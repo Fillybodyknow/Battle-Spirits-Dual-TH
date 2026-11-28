@@ -327,7 +327,7 @@ describe('Booster Set 17 (ฟ้า)', () => {
     expect(cardLevel(s, db, gk)).toBe(2);
   });
 
-  it('อัลติเมท ออริฮาลคอน โกเล็ม: Crush ที่ได้รับทำงานจริง (ตัวที่โจมตีทิ้งเด็คคู่แข่งเท่ากับ Lv ของตัวมันเอง · ตัวมันเองไม่ได้)', () => {
+  it('อัลติเมท ออริฮาลคอน โกเล็ม: Crush ที่ได้รับทำงานจริง (ตัวที่โจมตีทิ้งเด็คคู่แข่งเท่ากับ Lv ของตัวมันเอง · ตัวมันเองก็ได้)', () => {
     for (const ultFirst of [true, false]) {
       let s = setup();
       if (ultFirst) put(s, 'p1', no('อัลติเมท ออริฮาลคอน โกเล็ม'), 1);
@@ -339,15 +339,15 @@ describe('Booster Set 17 (ฟ้า)', () => {
       s = settle(act(s, { type: 'declareAttack', player: 'p1', attackerId: gk }));
       expect(s.players.p2.deck.length, ultFirst ? 'อัลติเมทลงก่อน' : 'อัลติเมทลงทีหลัง').toBe(deck - lv);
     }
-    // ตัวออริฮาลคอน โกเล็มเองไม่ได้รับ Crush (เจ้าของโปรเจกต์กำหนด): โจมตีเอง = ไม่ทิ้งเด็ค (Lv3 · ยังไม่ถึง U Trigger Lv4)
+    // ตัวออริฮาลคอน โกเล็มเองก็ได้รับ Crush ("ทั้งหมดของเรา" ตามข้อความการ์ด · เจ้าของโปรเจกต์กำหนด 68.0.0): โจมตีเอง Lv3 = ทิ้ง 3 (ยังไม่ถึง U Trigger Lv4)
     let s = setup();
     const ult = put(s, 'p1', no('อัลติเมท ออริฮาลคอน โกเล็ม'), 1);
     put(s, 'p1', no('เก็คโค โกเล็ม'), 1);
     const deck = s.players.p2.deck.length;
     s = act(s, { type: 'endMain', player: 'p1' });
+    expect(matchesFilter(s, db, ult, { textIncludes: ['Crush'] })).toBe(true);
     s = settle(act(s, { type: 'declareAttack', player: 'p1', attackerId: ult }));
-    expect(s.players.p2.deck.length, 'ออริฮาลคอนโจมตีเอง').toBe(deck);
-    expect(matchesFilter(s, db, ult, { textIncludes: ['Crush'] })).toBe(false);
+    expect(s.players.p2.deck.length, 'ออริฮาลคอนโจมตีเอง').toBe(deck - 3);
     // อัลติเมท [ทหารสังเคราะห์] ตัวอื่น (คาสเซิลโกเล็ม Lv3) ได้ Crush: ทิ้ง 3 + U Trigger เปิด 1 + ฮิตคอสต์ 1 × 3 = 7
     let t = setup();
     put(t, 'p1', no('อัลติเมท ออริฮาลคอน โกเล็ม'), 1);

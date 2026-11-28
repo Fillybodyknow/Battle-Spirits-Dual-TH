@@ -18,7 +18,7 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
           return r ? <span className={`my-1 inline-block rounded px-1.5 text-xs font-black ${RARITY_BADGE[r.rank]}`}>{r.code} · {r.label}</span> : null;
         })()}
         {BANLIST.cards[def.name] !== undefined && (
-          <span className={`my-1 ml-1 inline-block rounded px-1.5 text-xs font-black ${BANLIST.cards[def.name] === 0 ? 'bg-rose-600 text-white' : 'bg-orange-500 text-white'}`}>
+          <span className={`my-1 ml-1 inline-block rounded px-1.5 text-xs font-black bg-red-600 text-white`}>
             Banlist · {BAN_LABEL[BANLIST.cards[def.name]!]}
           </span>
         )}

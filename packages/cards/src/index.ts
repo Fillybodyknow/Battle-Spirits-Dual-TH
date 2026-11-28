@@ -58,6 +58,10 @@ import bs18 from '../data/bs18.json';
 import { BS18_SCRIPTS } from '../data/bs18-scripts';
 import bs19 from '../data/bs19.json';
 import { BS19_SCRIPTS } from '../data/bs19-scripts';
+import bs20 from '../data/bs20.json';
+import { BS20_SCRIPTS } from '../data/bs20-scripts';
+import bs21 from '../data/bs21.json';
+import { BS21_SCRIPTS } from '../data/bs21-scripts';
 import bsc01 from '../data/bsc01.json';
 import { BSC01_SCRIPTS } from '../data/bsc01-scripts';
 import bsc02 from '../data/bsc02.json';
@@ -151,6 +155,8 @@ export function loadAllCards(): CardDatabase {
     ...loadBSC04Cards().all(),
     ...loadBS18Cards().all(),
     ...loadBS19Cards().all(),
+    ...loadBS20Cards().all(),
+    ...loadBS21Cards().all(),
   ]);
 }
 
@@ -224,6 +230,16 @@ export function loadBS18Cards(): CardDatabase {
 /** การ์ดชุด Booster Set 19 (การ์ด "ชุด: BS19" = BS26 เขียว/เหลือง/ฟ้า ใน assets/files/cards/ + data/bs19-scripts.ts) */
 export function loadBS19Cards(): CardDatabase {
   return createCardDatabase(attachScripts(bs19, BS19_SCRIPTS));
+}
+
+/** การ์ดชุด Booster Set 20 (การ์ด "ชุด: BS20" = BS27 แดง/ขาว/ม่วง ใน assets/files/cards/ + data/bs20-scripts.ts) */
+export function loadBS20Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(bs20, BS20_SCRIPTS));
+}
+
+/** การ์ดชุด Booster Set 21 (การ์ด "ชุด: BS21" = BS27 เขียว/เหลือง/ฟ้า ใน assets/files/cards/ + data/bs21-scripts.ts) */
+export function loadBS21Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(bs21, BS21_SCRIPTS));
 }
 
 /** การ์ดชุด BSC01 (การ์ด "ชุด: BSC01" = ต้นรหัส BSC15 ใน assets/files/cards/ + data/bsc01-scripts.ts) */

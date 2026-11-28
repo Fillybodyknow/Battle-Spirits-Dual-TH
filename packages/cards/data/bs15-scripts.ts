@@ -354,7 +354,7 @@ export const BS15_SCRIPTS: Record<string, CardScript> = {
           do: 'chooseOne',
           if: { all: [{ usedFewerThan: { key: 'assault', max: 2 } }, { selfExhausted: true }, { allyHas: { types: ['nexus'], state: 'refresh' } }] },
           options: [
-            { label: '[Assault: 2] เสื่อมสภาพเน็กซัสเรา 1 ใบ: ฟื้นสภาพสปิริตนี้', steps: [{ do: 'markOnce', key: 'assault' }, { do: 'exhaustOwn', filter: { types: ['nexus'], state: 'refresh' } }, { do: 'refreshSelf' }] },
+            { label: '[Assault: 2] เสื่อมสภาพเน็กซัสเรา 1 ใบ: ฟื้นสภาพสปิริตนี้', steps: [{ do: 'markOnce', key: 'assault' }, { do: 'exhaustOwn', filter: { types: ['nexus'], state: 'refresh' } }, { do: 'refreshSelf' }, { do: 'assaultFired' }] },
             NO,
           ],
         },

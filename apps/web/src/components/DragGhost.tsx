@@ -49,14 +49,21 @@ export function installDragCleanup() {
  * ลากด้วยนิ้ว: มือถือ/แท็บเล็ตส่วนใหญ่ไม่รองรับการลากของเบราว์เซอร์ (HTML5 drag & drop)
  * → แปลงการลากนิ้วบนการ์ดที่ draggable เป็นเหตุการณ์ dragstart / dragenter / dragover / dragleave / drop / dragend
  * ตัวรับเดิมทั้งหมด (สนาม, ช่อง Burst, การ์ดในมือ, Core, ผู้ร่วมร่าง) ใช้ได้ทันทีโดยไม่ต้องแก้
- *  - เริ่มลากเมื่อนิ้วขยับเกิน TOUCH_DRAG_PX · การ์ดในมือที่ปัดแนวนอน = เลื่อนพัดการ์ดตามเดิม (ไม่เริ่มลาก)
+ *  - เริ่มลากเมื่อนิ้วขยับเกิน TOUCH_DRAG_PX (พิกเซลบนจอจริง: มือถือที่ย่อหน้าเว็บให้พอดีจอ = ระยะ CSS มากขึ้นตาม)
+ *  - การ์ดในมือที่ปัดแนวนอนชัด ๆ = เลื่อนพัดการ์ด · ปัดเฉียงขึ้นไปทางสนาม = ลาก · เลื่อนพัดอยู่แล้วนิ้วขึ้นไปทางสนามไกลพอ = เริ่มลากต่อได้
  *  - กดค้างโดยไม่ขยับ = เปิดดูการ์ด (touch.ts) ตามเดิม · ลากแล้ว = ไม่นับเป็นการแตะ (ไม่เปิดเมนู)
  */
 const TOUCH_DRAG_PX = 10;
+/** เลื่อนพัดการ์ดในมืออยู่ แล้วนิ้วขึ้นไปทางสนามเกินระยะนี้ (พิกเซลบนจอ) = เปลี่ยนเป็นลาก */
+const TOUCH_LIFT_PX = 36;
+/** ระยะบนจอจริง → ระยะ CSS (หน้าเว็บถูกย่อให้พอดีจอบนมือถือ: 10px บนจอ = ~24px CSS) */
+const screenPx = (px: number) => px / (window.visualViewport?.scale || 1);
 export function installTouchDrag() {
   if (typeof document === 'undefined') return;
   let src: HTMLElement | null = null;
   let start = { x: 0, y: 0 };
+  /** การ์ดในมือที่เริ่มเป็นการเลื่อนพัด */
+  let swiping = false;
   let dragging = false;
   let over: Element | null = null;
   let dt: DataTransfer | null = null;
@@ -91,6 +98,7 @@ export function installTouchDrag() {
   const reset = () => {
     src = null;
     dragging = false;
+    swiping = false;
     over = null;
     dt = null;
   };
@@ -102,6 +110,7 @@ export function installTouchDrag() {
       if (!el) return reset();
       src = el;
       dragging = false;
+      swiping = false;
       start = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY };
     },
     { capture: true, passive: true },
@@ -114,9 +123,12 @@ export function installTouchDrag() {
       if (!dragging) {
         const dx = t.clientX - start.x;
         const dy = t.clientY - start.y;
-        if (Math.hypot(dx, dy) < TOUCH_DRAG_PX) return;
-        // ปัดพัดการ์ดในมือแนวนอน = เลื่อน ไม่ใช่ลาก
-        if (src.closest('[data-hand-card]') && Math.abs(dx) > Math.abs(dy)) return reset();
+        if (Math.hypot(dx, dy) < screenPx(TOUCH_DRAG_PX)) return;
+        if (src.closest('[data-hand-card]')) {
+          // ปัดพัดการ์ดในมือแนวนอนชัด ๆ = เลื่อน (ปัดเฉียงขึ้น = ลาก) · ระหว่างเลื่อน นิ้วขึ้นไปทางสนามไกลพอ = เริ่มลาก
+          if (!swiping && Math.abs(dx) > Math.abs(dy) * 2) swiping = true;
+          if (swiping && -dy < screenPx(TOUCH_LIFT_PX)) return;
+        }
         dt = makeTransfer();
         dragging = true;
         fire(src, 'dragstart', start.x, start.y);

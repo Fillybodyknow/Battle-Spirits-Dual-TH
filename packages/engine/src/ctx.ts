@@ -326,9 +326,18 @@ export function checkDepletion(ctx: Ctx): string[] {
       if (counts && (levelOf(def, card.cores.length) === 0 || cardLevel(ctx.s, ctx.db, cardId) === 0) && !lv1CostZeroSource(ctx.s, ctx.db, cardId)) {
         // สูญสลายเพราะ "Lv คอสต์ +N" (คอร์ถึง Lv1 ตามที่พิมพ์ แต่ไม่ถึงเมื่อรวม +N) → เรืองแสงการ์ดต้นเหตุก่อน
         if (levelOf(def, card.cores.length) > 0) emitStatic(ctx, levelBoostSources(ctx.s, ctx.db, cardId));
+        const underCount = card.under?.length ?? 0;
         sendToTrash(ctx, cardId);
         emit(ctx, { type: 'depleted', cardId });
         depleted.push(cardId);
+        // BS27 เบรฟแคปริคอร์น / จูเดคก้า: "เมื่อสปิริต/อัลติเมทของคู่แข่งสูญสลาย" (สูญสลายเอง เช่น จ่ายคอร์ / Lv คอสต์ +N)
+        if (isSpiritLike(def)) {
+          const batch = newBatch(ctx);
+          for (const id of [...ctx.s.players[opponentOf(player)].field]) {
+            queueTriggers(ctx, id, 'oppDepleted', batch, { subject: cardId });
+            queueTriggers(ctx, id, 'oppSelfDepleted', batch, { subject: cardId, underCount });
+          }
+        }
       } else if (counts && ctx.start?.players[player].field.includes(cardId)) {
         // "Lv คอสต์ +N" เพิ่งมีผลกับการ์ดที่อยู่บนสนามอยู่แล้วใน action นี้ จนเลเวลตก (อาเมะลงสนาม / ได้โซลคอร์)
         const was = summonLevelCostBoost(ctx.start, ctx.db, cardId);

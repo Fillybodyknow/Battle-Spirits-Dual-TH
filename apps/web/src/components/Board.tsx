@@ -365,15 +365,19 @@ function OwnerTag({ cardId, top }: { cardId: string; top: boolean }) {
   );
 }
 
-/** การ์ดที่วางคว่ำใต้เน็กซัส (ออร์แกนปีกทองคำ): กองการ์ดคว่ำเหลื่อมลงมุมซ้ายล่าง + ป้ายจำนวน · data-under = ปลายทางแอนิเมชันบินเข้า/ออก */
-function UnderStack({ nexusId, count }: { nexusId: string; count: number }) {
+/**
+ * การ์ดที่วางคว่ำใต้การ์ดบนสนาม (ออร์แกนปีกทองคำ: ใต้เน็กซัส · BS27 Poison Blade: ใต้สปิริต/อัลติเมท)
+ * กองการ์ดคว่ำเหลื่อมลงมุมซ้ายล่าง + ป้ายจำนวน · data-under = ปลายทางแอนิเมชันบินเข้า/ออก
+ */
+function UnderStack({ nexusId, count, big }: { nexusId: string; count: number; /** ขนาดสปิริต (h-40 w-28) */ big?: boolean }) {
   const shown = Math.min(count, 3);
+  const size = big ? 'h-40 w-28' : 'h-24 w-[4.2rem]';
   return (
-    <div data-under={nexusId} className="pointer-events-none absolute top-1/2 left-1/2 h-24 w-[4.2rem] -translate-x-1/2 -translate-y-1/2" title={`การ์ดใต้เน็กซัสนี้ ${count} ใบ`}>
+    <div data-under={nexusId} className={`pointer-events-none absolute top-1/2 left-1/2 ${size} -translate-x-1/2 -translate-y-1/2`} title={`การ์ดที่อยู่ใต้การ์ดนี้ ${count} ใบ`}>
       {Array.from({ length: shown }, (_, i) => (
         <div
           key={i}
-          className="absolute h-24 w-[4.2rem] overflow-hidden rounded shadow-[0_2px_6px_rgba(0,0,0,0.6)] ring-1 ring-black/40"
+          className={`absolute ${size} overflow-hidden rounded shadow-[0_2px_6px_rgba(0,0,0,0.6)] ring-1 ring-black/40`}
           style={{ transform: `translate(${-5 - i * 4}px, ${5 + i * 4}px) rotate(${-4 - i * 3}deg)`, zIndex: 0 }}
         >
           <CardBack />
@@ -628,8 +632,10 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
         }}
         onDragEnd={() => useGame.getState().endBraveDrag()}
       >
+        {/* BS27 Poison Blade: การ์ดที่วางคว่ำใต้สปิริต/อัลติเมทนี้ */}
+        {card.under && card.under.length > 0 && <UnderStack nexusId={cardId} count={card.under.length} big />}
         <div
-          className={`h-40 w-28 shrink-0 rounded-lg transition-transform duration-300 ${exhausted ? 'rotate-90 brightness-75' : ''} ${ring}`}
+          className={`relative z-[1] h-40 w-28 shrink-0 rounded-lg transition-transform duration-300 ${exhausted ? 'rotate-90 brightness-75' : ''} ${ring}`}
           style={
             candidate
               ? { animation: 'fx-choice-glow 1.4s ease-in-out infinite' }

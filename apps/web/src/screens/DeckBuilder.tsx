@@ -34,10 +34,18 @@ interface Draft {
   entries: DeckEntry[];
 }
 
-/** ป้าย Banlist บนการ์ด: ห้ามใช้ = แดง · จำกัด 1/2 = ส้ม/เหลือง */
+/** ป้าย Banlist บนการ์ด: วงกลมแดง เลขจำนวนที่ใส่ได้ (จำกัด 1 = "1") · ห้ามใช้ = "ห้าม" */
 export function BanBadge({ level, className = '' }: { level: 0 | 1 | 2; className?: string }) {
-  const tone = level === 0 ? 'bg-rose-600 text-white' : level === 1 ? 'bg-orange-500 text-white' : 'bg-amber-300 text-slate-900';
-  return <span className={`rounded px-1 text-[9px] leading-tight font-black shadow ${tone} ${className}`}>{level === 0 ? 'ห้าม' : `จำกัด ${level}`}</span>;
+  return (
+    <span
+      className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 leading-none font-black text-white shadow-[0_1px_4px_rgba(0,0,0,0.6)] ring-2 ring-white ${
+        level === 0 ? 'text-[9px]' : 'text-[12px]'
+      } ${className}`}
+      title={BAN_LABEL[level]}
+    >
+      {level === 0 ? 'ห้าม' : level}
+    </span>
+  );
 }
 
 /** หน้าจัดเด็ค: รายละเอียดการ์ด (ซ้าย) · การ์ดในเด็ค (กลาง) · คลังการ์ดทุกชุด (ขวา) */
@@ -300,6 +308,9 @@ export function DeckBuilder() {
                     title={db.get(cardNo).name}
                   >
                     <CardArt cardNo={cardNo} foil={foil} className="pointer-events-none aspect-[0.686] w-full" />
+                    {BANLIST.cards[db.get(cardNo).name] !== undefined && (
+                      <BanBadge level={BANLIST.cards[db.get(cardNo).name]!} className="absolute top-0.5 right-0.5" />
+                    )}
                   </button>
                 ))}
               </div>
@@ -314,7 +325,7 @@ export function DeckBuilder() {
         >
           <FilterBar fl={fl} />
           {fl.open && <FilterPanel fl={fl} />}
-          {!fl.open && <div className="text-xs text-slate-400">{pool.length} ใบ · ลากการ์ดเข้าเด็ค หรือกดการ์ดแล้วกด + (ชื่อเดียวกันไม่เกิน {MAX} ใบ · ป้ายแดง/ส้ม = Banlist)</div>}
+          {!fl.open && <div className="text-xs text-slate-400">{pool.length} ใบ · ลากการ์ดเข้าเด็ค หรือกดการ์ดแล้วกด + (ชื่อเดียวกันไม่เกิน {MAX} ใบ · ป้ายวงกลมแดง = Banlist ใส่ได้ตามเลข)</div>}
           <div className={`min-h-0 flex-1 overflow-y-auto pr-1 ${fl.open ? 'hidden' : ''}`}>
             {pool.length === 0 && (
               <div className="flex flex-col items-center gap-2 py-10 text-sm text-slate-400">

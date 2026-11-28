@@ -88,6 +88,17 @@ describe('Booster Set 12', () => {
     expect(s.players.p2.field).toContain(foe);
   });
 
+  it('โดจิ ห้ามงคล: สปิริตที่มีเอฟเฟกต์ [เมื่อสปิริตนี้ถูกอัญเชิญ] = เอฟเฟกต์ทั้งหมดของใบนั้นไม่ทำงาน (ตัวที่ไม่มี = ปกติ)', async () => {
+    const { effectsNegated } = await import('../src/rules');
+    const s = setup();
+    const ros = put(s, 'p1', no('จักรพรรดิเปลือกทอง โรเซนเบิร์ก'), 1); // มี [เมื่อถูกอัญเชิญ] + [เมื่อโจมตี]
+    const plain = put(s, 'p1', no('นักมวยเกราะ มุกุริ'), 1); // ไม่มี [เมื่อถูกอัญเชิญ]
+    expect(effectsNegated(s, db, ros)).toBe(false);
+    put(s, 'p2', no('โดจิ ห้ามงคล'), 1);
+    expect(effectsNegated(s, db, ros)).toBe(true);
+    expect(effectsNegated(s, db, plain)).toBe(false);
+  });
+
   it('โดจิ ห้ามงคล: มีโซลคอร์ + ถูกทำลายโดยเอฟเฟกต์คู่แข่ง = ทิ้งเด็คคู่แข่ง 5 ใบ (ไม่มีโซลคอร์ = ไม่ทำงาน)', () => {
     for (const soul of [true, false]) {
       let s = setup();
@@ -157,6 +168,19 @@ describe('Booster Set 12', () => {
     expect(extraSymbols(s, db, senju).blue ?? 0).toBe(0);
     s.phase = 'attack';
     expect(extraSymbols(s, db, senju).blue).toBe(2);
+  });
+
+  it('อามิตะเนียวไรโช Lv2: ขณะที่เซ็นจูของเราโจมตี เน็กซัสนี้นับเป็น 3 ใบ (เจ็มฟ้าของเซ็นจู +3)', () => {
+    const s = setup();
+    const senju = put(s, 'p1', no('ราชันดอกบัว เซ็นจู'), 2); // Lv2
+    const amida = put(s, 'p1', no('อามิตะเนียวไรโช'), 3); // Lv2
+    s.phase = 'attack';
+    expect(extraSymbols(s, db, senju).blue).toBe(1); // ยังไม่ได้โจมตี = 1 ใบ
+    s.battle = { attackerId: senju, blockers: [] } as never;
+    expect(extraSymbols(s, db, senju).blue).toBe(3);
+    // Lv1 = นับ 1 ใบตามปกติ
+    s.cards[amida]!.cores = s.cards[amida]!.cores.slice(0, 1);
+    expect(extraSymbols(s, db, senju).blue).toBe(1);
   });
 
   it('เซ็นจู Catalyze: หลังเบิร์ส ทำลายสปิริต/อัลติเมทคู่แข่งคอสต์รวมไม่เกิน 10', () => {

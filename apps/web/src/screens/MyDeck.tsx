@@ -428,7 +428,7 @@ function BanlistView() {
             .map((g) => (
               <section key={g.lv} className="mb-5">
                 <h2 className="mb-2 flex items-center gap-2 text-lg font-black text-white">
-                  <BanBadge level={g.lv} className="!text-sm" />
+                  <BanBadge level={g.lv} className="!h-7 !min-w-7 !text-base" />
                   {BAN_LABEL[g.lv]}
                   <span className="text-sm font-normal text-slate-400">{g.lv === 0 ? 'ใส่ในเด็คไม่ได้' : `ใส่ในเด็คได้ไม่เกิน ${g.lv} ใบ`} · {g.cards.length} ใบ</span>
                 </h2>

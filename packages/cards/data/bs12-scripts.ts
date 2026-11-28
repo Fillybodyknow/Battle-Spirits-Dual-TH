@@ -64,7 +64,7 @@ const assault = (levels: number[], n: number, granted = false): ScriptAbility =>
         {
           label: `[Assault: ${n}] เสื่อมสภาพเน็กซัสเรา 1 ใบ: ฟื้นสภาพสปิริตนี้`,
           if: READY_NEXUS,
-          steps: [{ do: 'markOnce', key: 'assault' }, { do: 'exhaustOwn', filter: { types: ['nexus'], state: 'refresh' } }, { do: 'refreshSelf' }],
+          steps: [{ do: 'markOnce', key: 'assault' }, { do: 'exhaustOwn', filter: { types: ['nexus'], state: 'refresh' } }, { do: 'refreshSelf' }, { do: 'assaultFired' }],
         },
         {
           label: `[Assault: ${n}] นำเน็กซัสในแทรชกลับขึ้นมือ (กันดาละ-ไฮดรา): ฟื้นสภาพสปิริตนี้`,

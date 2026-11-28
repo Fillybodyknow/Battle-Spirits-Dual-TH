@@ -352,6 +352,9 @@ function parseCardBlock(block: Line[], autoCardNo: string, errors: string[]): Ca
     const minCost = all.match(/คอสต์ตั้งแต่\s*(\d+)/);
     // "ร่วมร่างกับสปิริตเผ่าดีว่า" / "เผ่า [ดีว่า]" (BS07 ชุดตุ๊กตาฟูริน)
     const family = braveField.value.match(/เผ่า\s*\[?([^\],\s]+)\]?/);
+    // BS27: "เผ่า [A]/[B]/[C]" = เผ่าใดเผ่าหนึ่ง · "เผ่า [A] หรือสปิริตคอสต์ตั้งแต่ N" = อย่างใดอย่างหนึ่ง
+    const familyList = [...(braveField.value.match(/เผ่า\s*((?:\[[^\]]+\]\s*\/?\s*)+)/)?.[1] ?? '').matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]!.trim());
+    const orMinCost = !!minCost && !!family && /หรือ/.test(braveField.value);
     const bp = all.match(/BP\s*\+\s*(\d+)/);
     // "ร่วมร่างกับสปิริตที่ไม่มีข้อความเอฟเฟกต์" (BS09)
     const noEffectText = /ไม่มีข้อความเอฟเฟกต์/.test(braveField.value);
@@ -363,7 +366,8 @@ function parseCardBlock(block: Line[], autoCardNo: string, errors: string[]): Ca
     braveCondition = {
       maxSpirits: 1,
       ...(minCost ? { minCost: Number(minCost[1]) } : {}),
-      ...(family ? { family: family[1]! } : {}),
+      ...(familyList.length > 1 ? { families: familyList } : family ? { family: family[1]! } : {}),
+      ...(orMinCost ? { orMinCost: true } : {}),
       ...(noEffectText ? { noEffectText: true } : {}),
       ...(keyword ? { textIncludes: keyword[1]!.trim() } : {}),
       ...(ultimate ? { ultimate: true } : {}),

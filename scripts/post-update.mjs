@@ -66,16 +66,68 @@ const thDate = (d) => {
   const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   return `${da} ${months[mo - 1]} ${y + 543}`;
 };
+/**
+ * จัดรายการให้อ่านง่ายใน Discord: แยกหมวด (embed fields) · หัวข้อก่อน ":" เป็นตัวหนา · ข้อย่อยที่คั่นด้วย " · " ขึ้นบรรทัดใหม่
+ */
+const GROUPS = [
+  { key: 'new', name: '🆕 ของใหม่' },
+  { key: 'fix', name: '🛠️ แก้บั๊ก / แก้การ์ด' },
+  { key: 'improve', name: '✨ ปรับปรุง' },
+  { key: 'notice', name: '⚠️ สำคัญ' },
+];
+const groupOf = (t) =>
+  /^เวอร์ชันหลักเปลี่ยน/.test(t) ? 'notice' : /^(แก้บั๊ก|แก้การ์ด)/.test(t) ? 'fix' : /^(การ์ดชุดใหม่|เพิ่ม)/.test(t) ? 'new' : 'improve';
+const formatItem = (t) => {
+  const body = t.replace(/^(แก้บั๊ก|แก้การ์ด)\s*:\s*/, '');
+  const m = body.match(/^([^:]{2,140}):\s*([\s\S]+)$/);
+  const [head, rest] = m ? [`**${m[1].trim()}**`, m[2]] : ['', body];
+  // แยกข้อย่อยที่ " · " เฉพาะที่อยู่นอกวงเล็บ
+  const parts = [];
+  let depth = 0;
+  let buf = '';
+  for (let i = 0; i < rest.length; i++) {
+    const ch = rest[i];
+    if (ch === '(') depth++;
+    else if (ch === ')') depth = Math.max(0, depth - 1);
+    if (depth === 0 && rest.startsWith(' · ', i)) {
+      parts.push(buf.trim());
+      buf = '';
+      i += 2;
+      continue;
+    }
+    buf += ch;
+  }
+  if (buf.trim()) parts.push(buf.trim());
+  const first = head ? `${head} — ${parts[0] ?? ''}` : (parts[0] ?? '');
+  return [`• ${first}`, ...parts.slice(1).map((x) => `  ◦ ${x}`)].join('\n');
+};
+/** แบ่งค่า field ไม่ให้เกิน 1024 ตัวอักษร (ตัดที่ขอบรายการ) */
+const chunks = (lines) => {
+  const out = [];
+  let cur = '';
+  for (const l of lines) {
+    const piece = l.length > 1000 ? l.slice(0, 1000) + '…' : l;
+    if (cur && cur.length + piece.length + 2 > 1024) {
+      out.push(cur);
+      cur = piece;
+    } else cur = cur ? `${cur}\n\n${piece}` : piece;
+  }
+  if (cur) out.push(cur);
+  return out;
+};
 let before = prevTop;
 const embeds = fresh.map((e) => {
   const k = kind(e.version, before);
   before = e.version;
-  let desc = e.items.map((t) => `• ${t}`).join('\n');
-  if (desc.length > 3900) desc = desc.slice(0, 3900) + '\n…';
+  const fields = [];
+  for (const g of GROUPS) {
+    const lines = e.items.filter((t) => groupOf(t) === g.key).map(formatItem);
+    chunks(lines).forEach((value, i) => fields.push({ name: i === 0 ? g.name : `${g.name} (ต่อ)`, value }));
+  }
   return {
     title: `${k} v${e.version}`,
     ...(site ? { url: site } : {}),
-    description: desc,
+    fields: fields.slice(0, 25),
     color: k === 'อัปเดตใหญ่' ? 0xf59e0b : k === 'อัปเดต' ? 0x38bdf8 : 0x94a3b8,
     footer: { text: `Battle Spirits Dual TH · ${thDate(e.date)}` },
   };

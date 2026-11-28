@@ -40,6 +40,7 @@ import {
   currentBp,
   minCores,
   summonMinCores,
+  effectSummonTax,
   payableCost,
   magicBanned,
   magicBurstTax,
@@ -200,12 +201,12 @@ export function braveHosts(s: GameState, cardId: string): string[] {
   return p.field.filter((id) => {
     const host = s.cards[id]!;
     const hd = db.get(host.cardNo);
-    if (id === current || !braveFits(def, hd)) return false;
+    if (id === current || !braveFits(def, hd, { state: s, db, hostId: id })) return false;
     const swapOut = braveToSwap(s, db, id, cardId);
     if (!swapOut) return true;
     // สปิริตที่มีเบรฟอยู่แล้ว: สลับเบรฟได้ถ้าเบรฟนี้ร่วมร่างอยู่ และเบรฟอีกตัวร่วมร่างกับร่างเดิมของเบรฟนี้ได้ (กติกา 04)
     if (!current) return false;
-    return braveFits(db.get(s.cards[swapOut]!.cardNo), db.get(s.cards[current]!.cardNo));
+    return braveFits(db.get(s.cards[swapOut]!.cardNo), db.get(s.cards[current]!.cardNo), { state: s, db, hostId: current });
   });
 }
 
@@ -382,14 +383,20 @@ export function multiHosts(s: GameState, m: MultiPlan | null, braveId: string): 
   return s.players[c.player].field.filter((id) => {
     const card = s.cards[id]!;
     const d = db.get(card.cardNo);
-    return braveFits(def, d) && braveRoom(s, db, id, braveId) && !taken.has(id);
+    return braveFits(def, d, { state: s, db, hostId: id }) && braveRoom(s, db, id, braveId) && !taken.has(id);
   });
 }
 
 /** ใบที่กำลังจัดเป็น Brave ที่รอเลือกผู้ร่วมร่าง (ยังไม่ได้เลือกลงเป็นสปิริต) */
 export function multiNeedsHost(s: GameState, m: MultiPlan | null): boolean {
   const cur = multiCurrent(s, m);
-  return !!cur && !m!.asSpirit.includes(cur) && multiHosts(s, m, cur).length > 0;
+  // ต้องจ่ายคอสต์เพิ่ม (สิงโตควันม่วง): ลงเป็นสปิริตพร้อมเลือก Core (ไม่ถามผู้ร่วมร่าง)
+  return !!cur && !m!.asSpirit.includes(cur) && multiTax(s, cur) === 0 && multiHosts(s, m, cur).length > 0;
+}
+
+/** BS10 สิงโตควันม่วง: Core ที่ต้องจ่ายเพิ่มก่อนวาง เมื่ออัญเชิญการ์ดนี้หลายใบพร้อมกันด้วยเอฟเฟกต์ */
+export function multiTax(s: GameState, cardId: string): number {
+  return effectSummonTax(s, db, cardId).cost;
 }
 
 /** สปิริตบนสนามนี้เป็นผู้ร่วมร่างที่คลิกได้ของ Brave ที่กำลังจัด */
@@ -4507,7 +4514,7 @@ export const useGame = create<Store>((set, get) => {
           ? []
           : prev && 'cores' in prev
             ? prev.cores
-            : autoCores(state, c.player, summonMinCores(state, db, id), used);
+            : autoCores(state, c.player, summonMinCores(state, db, id) + multiTax(state, id), used);
         set({ multi: at, selectedCores: cores });
       };
       if (m.phase === 'pick') {
@@ -4551,7 +4558,7 @@ export const useGame = create<Store>((set, get) => {
       delete plans[cur];
       set({
         multi: { ...m, plans, asSpirit: [...m.asSpirit, cur] },
-        selectedCores: autoCores(state, state.choice!.player, summonMinCores(state, db, cur), used),
+        selectedCores: autoCores(state, state.choice!.player, summonMinCores(state, db, cur) + multiTax(state, cur), used),
       });
     },
     autoSelectCores(n) {

@@ -151,8 +151,8 @@ export const BS08_SCRIPTS: Record<string, CardScript> = {
       steps: [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, minCost: 8 } }, { do: 'summonThisFree' }],
     },
     { kind: 'trigger', on: 'summon', levels: [1, 2], steps: [{ do: 'voidCore', to: 'self', count: 1 }] },
-    // "ราชันดอกบัว เซ็นจู" ยังไม่มีในเกม
-    null,
+    // ขณะที่ราชันดอกบัว เซ็นจู ของเราโจมตี เน็กซัสนี้นับเป็น 3 ใบ (เจ็มของเซ็นจู "ต่อจำนวนเน็กซัส" ฯลฯ)
+    { kind: 'countsAs', levels: [2], count: 3, whileOwnAttacker: { names: ['ราชันดอกบัว เซ็นจู'] } },
   ],
   ยอดแหลมแห่งหิมะพันปี: [
     {

@@ -24,6 +24,8 @@
 | BSC04 | BSC18 (48 ดีว่าสีเหลือง) | ✅ (58.0.0 · ชุด bsc04: data/bsc04-scripts.ts + loadBSC04Cards · ถอดจากภาพเอง: `cards-list/BSC18.text` · ชื่อใหม่ยังไม่ได้ให้เจ้าของโปรเจกต์ตรวจ) |
 | BS18 | BS26 แดง (16) + ขาว (15) + ม่วง (15) | แดง ✅ (63.0.0 · ชุด bs18: data/bs18-scripts.ts + loadBS18Cards · ถอดจากภาพเอง: `cards-list/BS26/แดง.text` · ชื่อ/เผ่าใหม่ยังไม่ได้ให้เจ้าของโปรเจกต์ตรวจ) · ขาว ✅ (63.0.0 · `cards-list/BS26/ขาว.text`) · ม่วง ✅ (63.0.0 · `cards-list/BS26/ม่วง.text` · ครบ 46 ใบ) |
 | BS19 | BS26 เขียว (16) + เหลือง (15) + ฟ้า (14) | เขียว ✅ (64.0.0 · ชุด bs19: data/bs19-scripts.ts + loadBS19Cards · `cards-list/BS26/เขียว.text`) · เหลือง ✅ (64.0.0 · `cards-list/BS26/เหลือง.text`) · ฟ้า ✅ (64.0.0 · `cards-list/BS26/ฟ้า.text` · ครบ 45 ใบ) |
+| BS20 | BS27 แดง (15) + ขาว (15) + ม่วง (15) | แดง ✅ (68.0.0 · ชุด bs20: data/bs20-scripts.ts + loadBS20Cards · ถอดจากภาพเอง: `cards-list/BS27/แดง.text` · BS27-008 / BS27-070 (แดง+เขียว) นำเข้ากับแดงแล้ว: **ไม่ต้องใส่ใน เขียว.text**) · ขาว ✅ (68.0.0 · `cards-list/BS27/ขาว.text`) · ม่วง ✅ (68.0.0 · `cards-list/BS27/ม่วง.text` · ครบ 45 ใบ) |
+| BS21 | BS27 เขียว (17 − 2 ใบที่ซ้ำกับแดง) + เหลือง (15) + ฟ้า (16) | เขียว ✅ เหลือง ✅ ฟ้า ✅ (68.0.0 · ชุด bs21: data/bs21-scripts.ts + loadBS21Cards · `cards-list/BS27/<สี>.text` · ครบ 46 ใบ) |
 
 **การ์ด BSC = ชุดในเกมแยกชื่อ "BSC01, BSC02, …"** (เจ้าของโปรเจกต์กำหนด ไม่ใช้ BS16) · BSC15 = BSC01, BSC16 = BSC02 (แยกสองชุด) ·
 `BOOSTER_SETS` (bot-helpers.ts) และแบนเนอร์ชุดล่าสุด (`useLatestBoosters` ใน Home.tsx) รับ `/^BSC?\d+$/` แล้ว (แบนเนอร์เรียงตามลำดับใน `loadAllCards()` = ชุดที่เพิ่มทีหลังอยู่บน)
@@ -127,6 +129,35 @@
 - `destroyedByThis[].id` + เงื่อนไข `destroyedByThisMatch` (destroyHighestCostOpponent จดแล้ว) · CountPer `bpSum` · `attackReserveTax.filter` (มีตัวกรอง = ไม่สนโซลคอร์)
 - step `opponentHandColorBanMilled` (`state.handColorBans` ใน summonBanned / magicBanned) / `destroyBattlingUltByHitCost` (คอสต์จาก U Trigger ที่รอ gate) / `opponentDestroysOwnLowest`
 - เผ่า: 闘神 = วิญญาณนักรบ · 獣頭 = สมิงหัว · 剣使 = จอมดาบ · 造兵 = ทหารสังเคราะห์ · 異合 = ร่างประกอบ (ตามของเดิม ยังไม่ได้ตรวจคู่ญี่ปุ่น)
+
+## กลไกที่เพิ่มแล้วระหว่างงานนี้ (BS20 แดง)
+
+- step `uTriggerHitToHand` (บุลเล็ตไฟร์ Trigger Counter: การ์ดที่ฮิตจากแทรชเราขึ้นมือ · หา gate แบบ guardUTriggerIf) · ตัวกรอง `nameNotOnField` (เรย์แลนเซอร์: ยังไม่มีชื่อเดียวกันบนสนามเจ้าของ)
+- `braveSlots.granted` + `.braves` (เบรฟซาจิทาเรียส: เบรฟให้ผู้ร่วมร่างรวมร่างได้ N ใบเมื่อเบรฟทุกใบตรงตัวกรอง · `grantedBraveSlots` ใน braveRoom) · เงื่อนไข `battleDestroyedOnly` (บาลิสต้า: การ์ดคู่แข่งที่ถูกทำลายจากการเทียบ BP ทุกใบตรงตัวกรอง · `battle.bpDestroyed`)
+- เผ่า (เจ้าของโปรเจกต์กำหนด): 神将 = แม่ทัพเทพ · 虚神 = เทพสมิง · ชื่อใหม่ (ยังไม่ได้ตรวจ): 獅神将 = แม่ทัพเทพสิงห์ · 猛星鎧 = เกราะดาวดุร้าย · 射手星鎧 = เกราะดาวพลธนู · 暴皇 = จักรพรรดิคลั่ง · 賢龍 = มังกรปราชญ์ · 聖龍皇 = จักรพรรดิมังกรศักดิ์สิทธิ์
+
+## กลไกที่เพิ่มแล้วระหว่างงานนี้ (BS20 ขาว)
+
+- Brave Condition `families` ("เผ่า [A]/[B]/[C]" = เผ่าใดเผ่าหนึ่ง) / `orMinCost` ("เผ่า [A] หรือสปิริตคอสต์ตั้งแต่ N") · `braveFits(brave, host, { state, db, hostId })` = ตรวจคอสต์บนสนาม + ไม่สนเงื่อนไขร่วมร่าง (ability `braveIgnoreCondition` / `braveNoIgnore` · `braveIgnoreSource`) **ผู้เรียกที่มี state ต้องส่ง ctx**
+- ability `bravedAttackOnBlock` (M6: [เมื่อโจมตีขณะร่วมร่าง] ทำงานตอนป้องกัน ใน queueTriggers: ability ที่มี selfBraved หรือ granted) · step `unblockableBySpiritsThisTurn` (`state.spiritUnblockTurns` ใน blockersFor) / `costSetChosenThisTurn` (`state.turnCostSets` ใน fieldCost) · ตัวกรอง `lowestCost`
+- ชื่อใหม่ (ยังไม่ได้ตรวจ): 鋼神将 = แม่ทัพเทพเหล็ก · 戦機皇 = จักรพรรดิเครื่องรบ · 運命姫神ウルズ = เทพธิดาโชคชะตา อูร์ด · 戦乙女 = สาวศึก · 勇星鎧 = เกราะดาวผู้กล้า · 獅子星鎧 = เกราะดาวสิงห์ · 常冬の街 = เมืองเหมันต์นิรันดร์ · タンク・モービル = แทงก์โมบิล (ตามของเดิม)
+
+## กลไกที่เพิ่มแล้วระหว่างงานนี้ (BS20 ม่วง · Poison Blade)
+
+- **Poison Blade** (กติกา 14) = step `poisonBlade.count` (ตัวช่วย `poisonBlade()` ใน bs20-scripts: on attack/block) · การ์ดที่อยู่ใต้ = `card.under` (ที่เดียวกับใต้เน็กซัส: leaveField ส่งลงแทรชเจ้าของ) · เลือกเป้าทีละใบ (ต่างเป้าได้) · ชีลด์กันได้ (hits) · event `deckToUnder` · หน้าเว็บ `UnderStack big` บนสปิริต
+  · ตัวกรอง `minUnder` · CountPer `underCount` (trigger oppSelfDepleted) / `opponentUnder` · `underTotal()` ใน rules.ts · [ร่วมร่าง] วางเพิ่ม = ability `poisonBladeBoost` (granted)
+- อาริอค `underCoreTax` (`coreTaxedCard` / `underTaxSource`: ใช้แทน coreTaxed ทุกจุดที่ตรวจโจมตี/ป้องกัน · payCoreTax ส่งคอร์ไปแทรชเจ้าของ) · แซนด์ดีมอน `opponentCostBoost.perUnder` · พรีสเนค `negateOpponentNexus.fewerCoresThanUnder` · เนเมซิส `battleLifeIfBlocked.perOpponentUnder` (นับตอนถูกป้องกัน)
+- จูเดคก้า `battleColorlessAllies` / `bpStayExhausted` (`battleAllySource`) · trigger `oppSelfDepleted` + `oppDepleted` จาก checkDepletion (สูญสลายเอง) · ไลท์นิ่งพอยซัน step `destroyMoveUnder` → `placeUnderOpponent` · บาอารัล step `levelCostBoostThisTurn` (`state.turnLevelBoosts` ใน levelCostBoostOf) · เดธคิงสเนค `handCostSet.self`
+- กติกา 14 ข้อ 3: เบรฟที่อยู่เดี่ยวและมีการ์ดใต้ไปร่วมร่าง = การ์ดใต้รวมเข้ากับผู้ร่วมร่าง (`mergeUnderInto` ทุกจุดที่ push เข้า braves) · poisonBlade อยู่ใน KAGE_STEPS (ถามเป้าเสมอแม้มีตัวเดียว: Kagemusha / ซิกเฟซุลดักได้)
+- ชื่อ/เผ่า (ยังไม่ได้ตรวจ): 堕天騎士 = อัศวินตกสวรรค์ · 蛇神官 = นักบวชเทพอสรพิษ · 冥神将 = แม่ทัพเทพนรก · 悪魔姫 = เจ้าหญิงปีศาจ · 護星鎧 = เกราะดาวผู้พิทักษ์ · 磨羯星鎧 = เกราะดาวมกร · 魂の古都 = เมืองโบราณแห่งวิญญาณ · 闇騎神 = เทพอัศวินทมิฬ · 妖蛇 = ภูตอสรพิษ · 魔影 = เงามาร · 護将 = ผู้พิทักษ์ · 冥主 = เจ้านรก (ตามของเดิม)
+
+## กลไกที่เพิ่มแล้วระหว่างงานนี้ (BS21)
+
+- เขียว: `opponentNoRefresh.bothSides` (มุกุริ) · ability `coreStepDraw` (ป่าแห่งสายลม: คอร์สเต็ป enqueue chooseOne → step `returnCoresToVoid` + จั่ว) · `summonExhausted.granted` (เบรฟแอรีส: เบรฟให้ผู้ร่วมร่าง · เฉพาะการ์ดคู่แข่ง · ทุกสเต็ป) · `handCostSet.self` + if
+- เหลือง: `grantTriggerCounterMagic` (โรเมด้า: `triggerCounterOf()` ใน effects.ts ใช้แทนการหา ability triggerCounter ตรง ๆ ทุกจุด) · `levelLifeShield` (โอริวโต: ใน lifeShielded) · `summonConditionPseudo` (หอดูดาว: `withPseudoSpirits` ใน summonConditionOk) · `bpStayExhausted.vsUltimate` (ดอลลี่) · step `bpStayThisTurn` (ลีน: `state.turnBpStay`) / `levelOneChosenThisTurn` (`state.levelOneCards` ใน cardLevel)
+- ฟ้า: trigger `allyAssaultNexus` + step `assaultFired` (ใส่ในตัวช่วย Assault ทุกชุดแล้ว: bs03/12/15/19/21) · `summonBoltFromTrash` (บาร์บารอส: summonFromHandFree.summonBolt เติมการ์ดในแทรช เทิร์นละ 1) · `effectDestroyStay` · `noSummonTriggers.all` (ออสเทีย: รวมเบรฟ/เน็กซัส) · step `nextAttackerCostBoost` (ชีดัส: beginAttack → `state.cardCostBoosts`) / `levelPlusThisTurn` (`state.turnLevelPlus` ใน levelPlusFor) / `opponentMagicBanThisBattle` (`battle.magicBan` ใน magicBanned) · `markOnce.subject` + เงื่อนไข `subjectUsedFewerThan` (ภูเขาสัตว์ร้าย: Assault ที่ได้รับ นับแยกต่อสปิริต) · เงื่อนไข `destroyedBravedByThis` (`destroyedByThis[].braved`) / `milledByThisMatch`
+- มุกุริ `bounceImmuneAllies.fromTypes` (เฉพาะเอฟเฟกต์ของสปิริต/เมจิคของคู่แข่ง) · ลูริ-โอสะ `voidCore.notChosen` (สปิริตแดง 2 ตัวคนละตัว · Lv2 ตัวเองนับเป็นสีแดงด้วย) · เจ้าของโปรเจกต์ยืนยันแล้ว: แอมโมดรา "ในการต่อสู้นี้ Lv สูงสุด" = ในเทิร์นนี้ (maxLevelThisTurn) · เลโอเบรฟ เงื่อนไขร่วมร่าง "ขุนพลดวงดาว／คอสต์ 8+" = อย่างใดอย่างหนึ่ง (orMinCost) · Assault แบบ "ถือว่าเสื่อมสภาพเน็กซัสแล้ว" (กันดาละ-ไฮดรา) ไม่นับเป็นเน็กซัสเสื่อมสภาพให้เคเฟอุส
+- เผ่า (เจ้าของโปรเจกต์กำหนด): 四道 = ไพ่ · ชื่อการ์ดใหม่ (ยังไม่ได้ตรวจ) ใน cards-list/BS27/เขียว|เหลือง|ฟ้า.text
 
 ## ข้อตกลงคำ/เผ่าที่เจ้าของโปรเจกต์ยืนยันแล้ว (ใช้ต่อ)
 

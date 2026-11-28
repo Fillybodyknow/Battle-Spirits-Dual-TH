@@ -364,6 +364,31 @@ describe('Booster Set 10', () => {
     expect(s.players.p1.trashCards).toContain(clone);
   });
 
+  it('สิงโตควันม่วง Lv2: อัญเชิญหลายใบจากที่เปิดเด็ค (revealSummon) ต้องใช้ Core เพิ่ม 5 (จ่ายคอสต์เพิ่ม) พร้อมกับ Core ที่วาง', () => {
+    const start = () => {
+      const s = setup();
+      put(s, 'p2', no('สิงโตควันม่วง'), 2);
+      const src = put(s, 'p1', DARIU, 1);
+      s.queue = [{ controller: 'p1', sourceId: src, steps: [{ do: 'revealSummon', count: 1, filter: { types: ['spirit'] }, max: null }], paidWithSoul: false, trashWhenDone: false }];
+      return { s: act(s, { type: 'endMain', player: 'p1' }), topId: s.players.p1.deck[0]! };
+    };
+    // Core 1 ดวง (ไม่พอจ่ายเพิ่ม) = เลือกไม่ได้
+    {
+      const { s, topId } = start();
+      expect(s.choice?.kind).toBe('multiSummon');
+      expect(fails(s, { type: 'choose', player: 'p1', pick: { summons: [{ cardId: topId, cores: normalCores(s).slice(0, 1) }] } } as Action)).toBe('NOT_ENOUGH_CORES');
+    }
+    // Core 6 ดวง = จ่ายเพิ่ม 5 ลงแทรช + วาง 1
+    {
+      let { s, topId } = start();
+      const trash = s.players.p1.trashCores.length;
+      s = choose(s, { summons: [{ cardId: topId, cores: normalCores(s).slice(0, 6) }] } as never);
+      expect(s.players.p1.field).toContain(topId);
+      expect(s.cards[topId]!.cores.length).toBe(1);
+      expect(s.players.p1.trashCores.length - trash).toBe(5);
+    }
+  });
+
   it('โฮเนะสุมิ: เอฟเฟกต์จบแอทแท็คสเต็ปของเมจิคคู่แข่ง → ไร้ผลถ้าไม่จ่ายเพิ่ม 2', () => {
     const run = (pay: boolean) => {
       let s = setup();

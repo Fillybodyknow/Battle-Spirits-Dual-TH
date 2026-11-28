@@ -18,6 +18,7 @@ import {
   cardLevel,
   currentBp,
   effectsNegated,
+  effectSummonTax,
   handMagic,
   isSpiritLike,
   payableCost,
@@ -452,7 +453,7 @@ function choiceActions(s: GameState, db: CardDatabase, me: PlayerId, c: PendingC
       for (const id of ranked) {
         if (c.max !== null && summons.length >= c.max) break;
         const def = db.get(s.cards[id]!.cardNo);
-        const need = def.type === 'nexus' ? 0 : (def.levels[0]?.cores ?? 1);
+        const need = def.type === 'nexus' ? 0 : (def.levels[0]?.cores ?? 1) + effectSummonTax(s, db, id).cost;
         const cores = payFrom(s, me, need, used);
         if (!cores) continue;
         used.push(...cores);

@@ -29,6 +29,10 @@ export const BraveConditionSchema = z.object({
   minCost: z.number().int().min(0).optional(),
   /** ผู้ร่วมร่างต้องเป็นสปิริตเผ่านี้ (BS07 ชุดตุ๊กตาฟูริน) */
   family: z.string().optional(),
+  /** BS27 เลโอไมเนอร์: ผู้ร่วมร่างอยู่ในเผ่าใดเผ่าหนึ่งเหล่านี้ ("เผ่า [A]/[B]/[C]") */
+  families: z.array(z.string()).optional(),
+  /** BS27 เลโอเบรฟ: "เผ่า [A] หรือคอสต์ตั้งแต่ N" = เงื่อนไขเผ่า หรือ คอสต์ อย่างใดอย่างหนึ่ง */
+  orMinCost: z.boolean().optional(),
   /** ผู้ร่วมร่างต้องเป็นสปิริตที่ไม่มีข้อความเอฟเฟกต์ (BS09 ไดกิว-อาร์มส์) */
   noEffectText: z.boolean().optional(),
   /** BS26 เบรฟอาร์โก: ผู้ร่วมร่างต้องมีคีย์เวิร์ดนี้ (เช่น Summon Bolt) */

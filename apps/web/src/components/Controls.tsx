@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { blockForced, bpOf, cardLevel, currentBp, isSpiritLike, levelOf, minCores, onStageAbilities, opponentOf, PLAYERS, levelBoostSources, summonLevelCostBoost, summonMinCores, trashSummonRule, type GameState, type PlayerId } from '@bs/engine';
+import { blockForced, bpOf, cardLevel, currentBp, effectSummonTax, isSpiritLike, levelOf, minCores, onStageAbilities, opponentOf, PLAYERS, levelBoostSources, summonLevelCostBoost, summonMinCores, trashSummonRule, type GameState, type PlayerId } from '@bs/engine';
 import { cardName, formatEvent, playerLabel } from '../format';
 import {
   actingPlayer,
@@ -19,6 +19,7 @@ import {
   isFxBlocking,
   isInlineChoice,
   multiNeedsHost,
+  multiTax,
   responseOptions,
   simulateEvolve,
   useGame,
@@ -325,10 +326,13 @@ export function PromptBar() {
           detail = `${src} · หรือกด "ลงเป็นสปิริต" เพื่อวาง Core เอง`;
           add('spirit', 'ลงเป็นสปิริต', multiAsSpirit, 'primary');
         } else {
-          const min = summonMinCores(state, db, cur);
+          const tax = multiTax(state, cur);
+          const min = summonMinCores(state, db, cur) + tax;
           tag = 'core';
-          title = `อัญเชิญ: วาง Core (${step})`;
-          detail = `${src} · เลือก ${selectedCores.length} ดวง (ขั้นต่ำ ${min}) · ปรับ Lv ได้ที่แผงมุมสนาม`;
+          title = tax > 0 ? `อัญเชิญ: จ่ายเพิ่ม ${tax} + วาง Core (${step})` : `อัญเชิญ: วาง Core (${step})`;
+          detail = tax > 0
+            ? `${src} · เลือก ${selectedCores.length} ดวง: ${tax} ดวงแรกจ่ายคอสต์เพิ่ม (ลงแทรช) ที่เหลือวางบนการ์ด (ขั้นต่ำ ${min}) · ไม่อยากจ่าย = ย้อนกลับไปเอาการ์ดนี้ออก`
+            : `${src} · เลือก ${selectedCores.length} ดวง (ขั้นต่ำ ${min}) · ปรับ Lv ได้ที่แผงมุมสนาม`;
           add('next', last ? `ลงสนาม ${m.picks.length} ใบ` : 'ถัดไป', multiNext, 'primary', selectedCores.length < min, `เลือก Core อีก ${min - selectedCores.length} ดวง`);
         }
       }
@@ -1023,6 +1027,7 @@ export function SummonPanel() {
   let cardId: string | null = null;
   let min = 0;
   let pay: number | null = null;
+  let tax = 0;
   if (c.kind === 'placeCores') {
     cardId = c.cardId;
     min = c.min;
@@ -1031,7 +1036,10 @@ export function SummonPanel() {
     pay = c.cost;
   } else if (c.kind === 'multiSummon' && multi?.phase === 'place' && !multiNeedsHost(state, multi)) {
     cardId = multi.picks[multi.index] ?? null;
-    if (cardId) min = summonMinCores(state, db, cardId);
+    if (cardId) {
+      tax = multiTax(state, cardId);
+      min = summonMinCores(state, db, cardId) + tax;
+    }
   }
   if (!cardId) return null;
   // มุมขวาของสนามผู้เลือก (ตำแหน่งเดียวกับแผงลงการ์ดจากมือ): ไม่บังแถบกลาง และไม่โดนหน้าต่างรายละเอียดการ์ดมุมซ้ายบัง
@@ -1039,13 +1047,13 @@ export function SummonPanel() {
   return (
     <div className="pointer-events-none fixed inset-y-0 left-0 right-[var(--sidebar)] z-[38]">
       <div className="hud-panel pointer-events-auto absolute flex w-72 gap-2.5 rounded-xl p-2.5" style={style}>
-        <SummonCoreDetail state={state} cardId={cardId} selected={selected} min={min} pay={pay} />
+        <SummonCoreDetail state={state} cardId={cardId} selected={selected} min={min} pay={pay} tax={tax} />
       </div>
     </div>
   );
 }
 
-function SummonCoreDetail({ state, cardId, selected, min, pay }: { state: GameState; cardId: string; selected: string[]; min: number; pay: number | null }) {
+function SummonCoreDetail({ state, cardId, selected, min, pay, tax = 0 }: { state: GameState; cardId: string; selected: string[]; min: number; pay: number | null; /** สิงโตควันม่วง: Core ที่เลือก tax ดวงแรกจ่ายคอสต์เพิ่ม */ tax?: number }) {
   const autoSelectCores = useGame((s) => s.autoSelectCores);
   const hover = useGame((s) => s.hover);
   const def = db.get(state.cards[cardId]!.cardNo);
@@ -1053,8 +1061,8 @@ function SummonCoreDetail({ state, cardId, selected, min, pay }: { state: GameSt
   // "Lv คอสต์ +N" จากเอฟเฟกต์คู่แข่ง (อาเมะโอชิโนะมิโคโตะ): ต้องวาง Core เพิ่มต่อเลเวล ไม่งั้นลงมาแล้วสูญสลาย
   const boost = summonLevelCostBoost(state, db, cardId);
   const needLv1 = minCores(def) + boost;
-  const lv = levelOf(def, selected.length - boost);
-  const bp = bpOf(def, selected.length - boost);
+  const lv = levelOf(def, selected.length - tax - boost);
+  const bp = bpOf(def, selected.length - tax - boost);
   // Core ที่ดึงจากการ์ดบนสนาม: การ์ดที่ Core เหลือไม่ถึง Lv1 จะสูญสลาย
   const depleting = state.players[owner].field.filter((id) => {
     const c = state.cards[id]!;
@@ -1082,21 +1090,26 @@ function SummonCoreDetail({ state, cardId, selected, min, pay }: { state: GameSt
                 <button
                   key={l.level}
                   type="button"
-                  onClick={() => autoSelectCores(l.cores + boost)}
+                  onClick={() => autoSelectCores(l.cores + boost + tax)}
                   className={`rounded px-1.5 py-0.5 text-[11px] font-black ${lv === l.level ? 'bg-emerald-400 text-slate-950' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}`}
-                  title={`วาง Core ${l.cores + boost} ดวงจาก Reserve`}
+                  title={tax > 0 ? `จ่ายเพิ่ม ${tax} + วาง Core ${l.cores + boost} ดวงจาก Reserve` : `วาง Core ${l.cores + boost} ดวงจาก Reserve`}
                 >
-                  Lv{l.level} · {l.cores + boost}
+                  Lv{l.level} · {l.cores + boost + tax}
                 </button>
               ))}
             </div>
+            {tax > 0 && (
+              <div className="font-bold text-amber-300">
+                จ่ายคอสต์เพิ่ม {tax} ({[...new Set(effectSummonTax(state, db, cardId).sources.map((x) => cardName(state, x.cardId)))].join(', ')}) · Core {Math.min(selected.length, tax)}/{tax} ดวงแรกลงแทรช
+              </div>
+            )}
             {boost > 0 && (
               <div className="font-bold text-amber-300">
                 Lv คอสต์ +{boost} ({[...new Set(levelBoostSources(state, db, cardId).map((x) => cardName(state, x.cardId)))].join(', ')}): Lv1 ต้องวาง {needLv1} ดวง
               </div>
             )}
             <div>
-              เลือก <b>{selected.length}</b> ดวง (ขั้นต่ำ {min})
+              เลือก <b>{selected.length}</b> ดวง{tax > 0 ? ` (วางบนการ์ด ${Math.max(0, selected.length - tax)})` : ''} (ขั้นต่ำ {min})
               {lv > 0 ? (
                 <b className="text-emerald-300">
                   {' '}

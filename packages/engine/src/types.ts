@@ -188,9 +188,11 @@ export interface Battle {
   winSteps?: { cardId: string; controller: PlayerId; steps: Step[] }[];
 
   /** เฟลมมังกรคลั่ง: ถ้าผู้โจมตี (ของ player ที่มีโซลคอร์) ถูกป้องกัน ส่งคอร์ไลฟ์ของฝ่ายป้องกันลงรีเสิร์ฟ amount เม็ด */
-  lifeOnBlocked?: { player: PlayerId; amount: number; done?: boolean; /** ผู้โจมตีต้องมีโซลคอร์ */ soul?: boolean; /** ผู้ป้องกันต้องตรงตัวกรอง */ blocker?: CardFilter };
+  lifeOnBlocked?: { player: PlayerId; amount: number; done?: boolean; /** BS27 เนเมซิส: × (การ์ดใต้ของคู่แข่ง ÷ N) ตอนถูกป้องกัน */ perOpponentUnder?: number; /** ผู้โจมตีต้องมีโซลคอร์ */ soul?: boolean; /** ผู้ป้องกันต้องตรงตัวกรอง */ blocker?: CardFilter };
   /** ผู้โจมตีถือว่าไร้สีในการต่อสู้นี้ (ไลท์นิ่ง-ชิออน) */
   colorless?: boolean;
+  /** BS27 คลอเดียส: ในการต่อสู้นี้ player ใช้การ์ดเมจิคที่ตรงตัวกรองไม่ได้ */
+  magicBan?: { player: PlayerId; filter: CardFilter };
   /** การ์ดที่ออกจากสนามไปแล้วระหว่างการต่อสู้นี้ (กลับมาบนสนามอีก = การ์ดใหม่ ไม่ใช่ผู้โจมตี/ผู้ป้องกันเดิม) */
   left?: string[];
   /** ผู้เล่นที่ใช้การ์ดในมือในช่วง Flash ไม่ได้ในการต่อสู้นี้ */
@@ -261,7 +263,7 @@ export interface QueuedEffect {
   /** การ์ดที่ถูกทิ้งด้วย mill ล่าสุดของเอฟเฟกต์นี้ */
   milled?: string[];
   /** การ์ดที่เอฟเฟกต์นี้ทำลาย (BP ตอนถูกทำลาย / ประเภท) ใช้กับ ifDestroyed */
-  destroyedByThis?: { bp: number; type: string; opponent: boolean; /** เจ็มรวมตอนถูกทำลาย */ symbols?: number; /** BS26 */ id?: string }[];
+  destroyedByThis?: { bp: number; type: string; opponent: boolean; /** เจ็มรวมตอนถูกทำลาย */ symbols?: number; /** BS26 */ id?: string; /** BS27 มีเบรฟร่วมร่างอยู่ตอนถูกทำลาย */ braved?: boolean }[];
   /** BS09 refreshAllAllies: การ์ดที่ฟื้นสภาพโดยเอฟเฟกต์นี้ */
   refreshedByThis?: string[];
   /** BS10 สปิริตที่คู่แข่งเลือกเสื่อมสภาพด้วยเอฟเฟกต์นี้ (ไยบะโนะคามิ) */
@@ -280,6 +282,8 @@ export interface QueuedEffect {
   subjectId?: string;
   /** trigger lifeLost: จำนวนคอร์ไลฟ์ที่ลดลง */
   lifeLost?: number;
+  /** BS27 จูเดคก้า: จำนวนการ์ดที่อยู่ใต้การ์ดต้นเหตุตอนออกจากสนาม */
+  underCount?: number;
   /** trigger summon: การ์ดถูกอัญเชิญมาจากไหน */
   summonFrom?: string;
   /** เอฟเฟกต์นี้ทำให้การ์ดที่มี Soul Core สูญสลายแล้ว */
@@ -536,6 +540,22 @@ export interface GameState {
   bigMillLife?: { player: PlayerId; turn: number; min: number; sourceId: string }[];
   /** BSC03 ทามาโมโนะอิน: ในเทิร์นนี้ การ์ดของ player ที่ตรงตัวกรองไม่ถูกป้องกันโดยอัลติเมท */
   ultUnblockTurns?: { player: PlayerId; turn: number; filter: CardFilter }[];
+  /** BS27 วาลคิรี่: ในเทิร์นนี้ ผู้โจมตีที่ตรงตัวกรองไม่ถูกสปิริตป้องกัน */
+  spiritUnblockTurns?: { player: PlayerId; turn: number; filter: CardFilter }[];
+  /** BS27 เซเว่นธ์ฟอร์ซ: ในเทิร์นนี้ การ์ดนี้ถือว่ามีคอสต์ cost */
+  turnCostSets?: { cardId: string; turn: number; cost: number }[];
+  /** BS27 อัลติเมท ลีน: ในเทิร์นนี้ การ์ดของ player ที่ตรงตัวกรองถูกทำลายจากการเทียบ BP = อยู่ต่อแบบฟื้นสภาพ */
+  turnBpStay?: { player: PlayerId; turn: number; filter: CardFilter; by: string; source: number }[];
+  /** BS27 ดีเฟนส์เนบิวลา: ในเทิร์นนี้การ์ดนี้ถือว่าเป็น Lv1 */
+  levelOneCards?: { cardId: string; turn: number }[];
+  /** BS27 ชีดัส: การ์ดที่โจมตีครั้งถัดไปคอสต์ +amount → cardCostBoosts */
+  nextAttackCostBoost?: { player: PlayerId; turn: number; filter: CardFilter; amount: number }[];
+  /** BS27 ชีดัส: ในเทิร์นนี้การ์ดนี้คอสต์ +amount */
+  cardCostBoosts?: { cardId: string; turn: number; amount: number }[];
+  /** BS27 แมดโอเปอเรชัน: ในเทิร์นนี้การ์ดของ player ที่ตรงตัวกรอง Lv +amount */
+  turnLevelPlus?: { player: PlayerId; turn: number; filter: CardFilter; amount: number }[];
+  /** BS27 บาอารัล: ในเทิร์นนี้ การ์ดของผู้เล่น target ที่ตรงตัวกรอง Lv คอสต์ +amount */
+  turnLevelBoosts?: { target: PlayerId; turn: number; filter: CardFilter; amount: number; by: string; source: number }[];
   /** (สำรอง) การ์ดที่ U Trigger กำลังเปิด ถือว่าคอสต์ +N */
   uTriggerExtraCost?: { cardId: string; amount: number };
   /** "ในเทิร์นนี้ สปิริต/เน็กซัสของคู่แข่งทั้งหมดสูญเสียเอฟเฟกต์ทั้งหมด": การ์ดของ player เสียเอฟเฟกต์ในเทิร์น turn */

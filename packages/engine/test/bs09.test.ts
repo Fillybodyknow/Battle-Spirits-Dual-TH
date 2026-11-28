@@ -237,6 +237,18 @@ describe('Booster Set 09', () => {
     expect(run(true)).toBe(false);
   });
 
+  it('เมียวโอสยบมาร: ให้คู่แข่งทิ้งการ์ดในมือ "ทั้งหมด" (เดิมทิ้งได้ครึ่งเดียว) แล้วจั่ว 2 ใบ', () => {
+    let s = setup();
+    const m = put(s, 'p1', no('เมียวโอสยบมาร'), 1);
+    for (let i = 0; i < 4; i++) card(s, 'p2', DARIU, 'hand');
+    const before = [...s.players.p2.hand];
+    expect(before.length).toBeGreaterThanOrEqual(8);
+    s.queue = [{ controller: 'p1', sourceId: m, steps: [{ do: 'opponentDiscardHandDraw', draw: 2 }], paidWithSoul: false, trashWhenDone: false }];
+    s = act(s, { type: 'endMain', player: 'p1' });
+    expect(s.players.p2.hand.length).toBe(2);
+    for (const id of before) expect(s.players.p2.trashCards).toContain(id);
+  });
+
   it('ไดบีท Lv2: ต้องป้องกันด้วยสปิริต 2 ตัว แล้วผู้โจมตีเลือกสู้ 1 ตัว', () => {
     let s = setup();
     const daibeat = put(s, 'p1', no('นินจาแห่งแผ่นดิน ไดบีท'), 3);

@@ -342,7 +342,7 @@ export const BS03_SCRIPTS: Record<string, CardScript> = {
             {
               label: '[Assault: 2] เสื่อมสภาพเน็กซัสเรา 1 ใบ: ฟื้นสภาพสปิริตนี้',
               if: { allyHas: { types: ['nexus'], state: 'refresh' } },
-              steps: [{ do: 'markOnce', key: 'assault' }, { do: 'exhaustOwn', filter: { types: ['nexus'], state: 'refresh' } }, { do: 'refreshSelf' }],
+              steps: [{ do: 'markOnce', key: 'assault' }, { do: 'exhaustOwn', filter: { types: ['nexus'], state: 'refresh' } }, { do: 'refreshSelf' }, { do: 'assaultFired' }],
             },
             {
               label: '[Assault: 2] นำเน็กซัสในแทรชกลับขึ้นมือ (กันดาละ-ไฮดรา): ฟื้นสภาพสปิริตนี้',

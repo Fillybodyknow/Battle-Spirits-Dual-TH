@@ -15,6 +15,10 @@ import {
   nexusExhaustPayMax,
   effectSummonTax,
   coreTaxed,
+  coreTaxedCard,
+  mergeUnderInto,
+  underTaxSource,
+  underTotal,
   symbolsZeroCard,
   magicBanned,
   magicBurstTax,
@@ -229,6 +233,7 @@ function afterStart(ctx: Ctx): void {
   const player = s.turnPlayer;
   const p = s.players[player];
   setPhase(ctx, 'core');
+  const coresBefore = new Set(p.reserve);
   if (!(s.turn === 1 && s.config.firstPlayerSkipsCoreStep)) {
     // 2VS2: ทั้งสองคนในทีมได้คอร์ (กติกา 15 ข้อ 3)
     for (const seat of seatsOf(s, player)) {
@@ -266,6 +271,30 @@ function afterStart(ctx: Ctx): void {
           }
         });
       }
+    }
+  }
+
+  // BS27 ป่าแห่งสายลมไม่หยุดพัด: สามารถไม่รับคอร์จากคอร์สเต็ปนี้ เพื่อจั่วการ์ด 1 ใบ (ไม่ซ้ำซ้อน = ใบเดียว)
+  if (!(s.turn === 1 && s.config.firstPlayerSkipsCoreStep)) {
+    const gained = p.reserve.filter((c) => !coresBefore.has(c));
+    const src = gained.length > 0 ? staticSources(s, ctx.db, [player], 'coreStepDraw')[0] : undefined;
+    if (src) {
+      enqueue(ctx, {
+        controller: player,
+        sourceId: src.cardId,
+        source: src.source,
+        steps: [
+          {
+            do: 'chooseOne',
+            options: [
+              { label: `ไม่รับคอร์จากคอร์สเต็ป (${gained.length} เม็ดกลับวอยด์): เราจั่วการ์ด 1 ใบ`, steps: [{ do: 'returnCoresToVoid', coreIds: gained }, { do: 'draw', count: 1 }] },
+              { label: 'ไม่ใช้ (รับคอร์ตามปกติ)', steps: [] },
+            ],
+          },
+        ],
+        paidWithSoul: false,
+        trashWhenDone: false,
+      });
     }
   }
 
@@ -946,7 +975,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
         return;
       }
     }
-    if (coreTaxed(s, player) && !payCoreTax(ctx, attackerId)) {
+    if (coreTaxedCard(s, ctx.db, attackerId) && !payCoreTax(ctx, attackerId)) {
       runQueue(ctx);
       return;
     }
@@ -1019,7 +1048,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       fail('CANNOT_BLOCK', battle.consecutiveBlade ? 'ต้องป้องกันด้วยสปิริตที่ไม่มีชีลด์ให้ครบก่อน ([Consecutive Blade])' : 'ป้องกันด้วยการ์ดนี้ไม่ได้');
     }
 
-    if (coreTaxed(ctx.s, player) && !payCoreTax(ctx, blockerId)) {
+    if (coreTaxedCard(ctx.s, ctx.db, blockerId) && !payCoreTax(ctx, blockerId)) {
       runQueue(ctx);
       return;
     }
@@ -1246,12 +1275,13 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
         const otherId = swapOut;
         const other = s.cards[otherId]!;
         const fromHost = s.cards[from]!;
-        if (!braveFits(db.get(other.cardNo), db.get(fromHost.cardNo))) fail('INVALID_HOST', `${db.get(other.cardNo).name} ร่วมร่างกับสปิริตนั้นไม่ได้`);
+        if (!braveFits(db.get(other.cardNo), db.get(fromHost.cardNo), { state: s, db, hostId: from })) fail('INVALID_HOST', `${db.get(other.cardNo).name} ร่วมร่างกับสปิริตนั้นไม่ได้`);
         // สภาพหลังสลับ: เบรฟติดสภาพของร่างเดิมมาด้วย ฝ่ายใดเสื่อมสภาพ = ร่างที่รวมแล้วเสื่อมสภาพ
         const anyExhausted = fromHost.state === 'exhausted' || host.state === 'exhausted' ? 'exhausted' : 'refresh';
         removeFrom(fromHost.braves, braveId);
         removeFrom(host.braves, otherId);
         host.braves.push(braveId);
+        mergeUnderInto(s, braveId, host.id);
         fromHost.braves.push(otherId);
         host.state = anyExhausted;
         fromHost.state = anyExhausted;
@@ -1272,6 +1302,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
         brave.cores = [];
       }
       host.braves.push(braveId);
+      mergeUnderInto(ctx.s, braveId, host.id);
       // ฝ่ายใดฝ่ายหนึ่งเสื่อมสภาพ = ร่างที่รวมแล้วเสื่อมสภาพ (กติกา 04 สปิริตรวมร่าง ข้อ 1)
       // (เดิมใช้สภาพของเบรฟทับ ทำให้แปะเบรฟที่ฟื้นสภาพบนสปิริตที่โจมตีไปแล้ว = ฟื้นสภาพโจมตีซ้ำได้)
       const merged = host.state === 'exhausted' || carried === 'exhausted' ? 'exhausted' : 'refresh';
@@ -1303,9 +1334,11 @@ function braveHost(ctx: Ctx, player: PlayerId, def: CardDef, hostId: string, bra
   const hostDef = ctx.db.get(host.cardNo);
   if (hostDef.type !== 'spirit') fail('INVALID_HOST', 'ร่วมร่างได้กับสปิริตเท่านั้น');
   if (!swapping && !braveRoom(ctx.s, ctx.db, hostId, braveId)) fail('INVALID_HOST', 'สปิริตนี้มี Brave ร่วมร่างอยู่แล้ว');
-  const min = def.braveCondition?.minCost ?? 0;
-  if (hostDef.cost < min) fail('INVALID_HOST', `ผู้ร่วมร่างต้องมีคอสต์ตั้งแต่ ${min} ขึ้นไป`);
-  if (!braveFits(def, hostDef)) fail('INVALID_HOST', `ผู้ร่วมร่างต้องเป็นสปิริตเผ่า ${def.braveCondition?.family}`);
+  if (!braveFits(def, hostDef, { state: ctx.s, db: ctx.db, hostId })) {
+    const c = def.braveCondition;
+    const min = c?.minCost ?? 0;
+    fail('INVALID_HOST', c?.family || c?.families ? `ผู้ร่วมร่างต้องเป็นสปิริตเผ่า ${(c.families ?? [c.family]).join('/')}${min ? ` ${c.orMinCost ? 'หรือ' : 'และ'}คอสต์ตั้งแต่ ${min}` : ''}` : `ผู้ร่วมร่างต้องมีคอสต์ตั้งแต่ ${min} ขึ้นไป`);
+  }
   return host;
 }
 
@@ -1358,7 +1391,8 @@ function lifeOnBlocked(ctx: Ctx): void {
   if (lb.blocker && !b.blockers.some((x) => matchesFilter(s, ctx.db, x, lb.blocker!))) return;
   lb.done = true;
   const defender = opponentOf(lb.player);
-  if (!loseLife(ctx, defender, lb.amount, lb.player)) queueLifeLostTriggers(ctx, defender, lb.amount);
+  const amount = lb.perOpponentUnder ? lb.amount * Math.floor(underTotal(s, defender) / lb.perOpponentUnder) : lb.amount;
+  if (amount > 0 && !loseLife(ctx, defender, amount, lb.player)) queueLifeLostTriggers(ctx, defender, amount);
 }
 
 function openFlashAfterBlock(battle: NonNullable<GameState['battle']>, defender: PlayerId): void {
@@ -1380,8 +1414,16 @@ function payCoreTax(ctx: Ctx, cardId: string): boolean {
   const core = card.cores.find((c) => !s.cores[c]!.isSoul);
   if (!core) return true;
   card.cores = card.cores.filter((c) => c !== core);
-  delete s.cores[core];
-  emit(ctx, { type: 'coresRemoved', cardId, count: 1, to: 'void' });
+  // BS10 = ไปวอยด์ · BS27 อาริอค (มีการ์ดอยู่ใต้) = ไปแทรชเจ้าของ
+  if (coreTaxed(s, card.owner)) {
+    delete s.cores[core];
+    emit(ctx, { type: 'coresRemoved', cardId, count: 1, to: 'void' });
+  } else {
+    const src = underTaxSource(s, ctx.db, cardId);
+    if (src) emitStatic(ctx, src);
+    s.players[card.owner].trashCores.push(core);
+    emit(ctx, { type: 'coresRemoved', cardId, count: 1, to: 'trash' });
+  }
   checkDepletion(ctx);
   return s.players[card.owner].field.includes(cardId);
 }
@@ -1390,6 +1432,15 @@ function payCoreTax(ctx: Ctx, cardId: string): boolean {
 function beginAttack(ctx: Ctx, player: PlayerId, attackerId: string, fa: { attackerId: string; holderId: string } | null | undefined): void {
   const { s } = ctx;
   const card = s.cards[attackerId]!;
+  // BS27 ชีดัส: "อัลติเมท…ที่โจมตีครั้งถัดไป คอสต์ +N" (ในเทิร์นนี้)
+  {
+    const next = (s.nextAttackCostBoost ?? []).filter((t) => t.turn === s.turn && t.player === player);
+    const hit = next.filter((t) => matchesFilter(s, ctx.db, attackerId, t.filter));
+    if (hit.length) {
+      s.nextAttackCostBoost = (s.nextAttackCostBoost ?? []).filter((t) => !hit.includes(t));
+      s.cardCostBoosts = [...(s.cardCostBoosts ?? []).filter((t) => t.turn === s.turn), ...hit.map((t) => ({ cardId: attackerId, turn: s.turn, amount: t.amount }))];
+    }
+  }
     card.state = 'exhausted';
     // BS14 "การต่อสู้ครั้งแรกในเทิร์น" (สตีม ไทรเซรา)
     s.battlesThisTurn = { turn: s.turn, count: (s.battlesThisTurn?.turn === s.turn ? s.battlesThisTurn.count : 0) + 1 };
