@@ -53,6 +53,8 @@ export function braveCounts(state: GameState, db: CardDatabase, hostId: string, 
 export function braveFits(braveDef: CardDef, hostDef: CardDef, at?: { state: GameState; db: CardDatabase; hostId: string }): boolean {
   const c = braveDef.braveCondition;
   if (!(hostDef.type === 'spirit' || (hostDef.type === 'ultimate' && !!c?.ultimate))) return false;
+  // SD26: ร่วมร่างกับอัลติเมทเท่านั้น
+  if (c?.ultimateOnly && hostDef.type !== 'ultimate') return false;
   // กติกา 14 Bunshin ข้อ 1: สปิริตร่างแยกรวมร่างไม่ได้
   if (hostDef.cardNo === 'SMP-BUNSHIN') return false;
   // BS27 แทงก์โมบิล ทีเกอร์: ร่วมร่างได้โดยไม่สนเงื่อนไขร่วมร่าง (เว้นเบรฟที่เขียนว่าไม่สนไม่ได้: เลโอเบรฟ)
@@ -61,6 +63,8 @@ export function braveFits(braveDef: CardDef, hostDef: CardDef, at?: { state: Gam
   const hostCost = at && at.state.cards[at.hostId] ? fieldCost(at.state, at.db, at.hostId, true) : hostDef.cost;
   const costOk = hostCost >= (c?.minCost ?? 0);
   const famOk = (!c?.family || hostDef.family.includes(c.family)) && (!c?.families || c.families.some((f) => hostDef.family.includes(f)));
+  // SD27 โซดิแอคซอร์ด: สปิริตต้องตรงเผ่า · อัลติเมทต้องคอสต์ถึง
+  if (c?.orUltimateMinCost) return hostDef.type === 'ultimate' ? costOk : famOk;
   return (
     (c?.orMinCost ? costOk || famOk : costOk && famOk) &&
     // BS09 ไดกิว-อาร์มส์: ร่วมร่างกับสปิริตที่ไม่มีข้อความเอฟเฟกต์
@@ -789,7 +793,7 @@ export function fieldCost(state: GameState, db: CardDatabase, cardId: string, ig
   // BS17 ไนท์ไอบิส: ร่างแยกซ้อน = คอสต์ถือว่าเป็น N ในการต่อสู้นี้
   let cost = card.battleStack?.cost ?? def.cost;
   // สปิริตที่ร่วมร่างกับ Brave: คอสต์ = คอสต์สปิริต + คอสต์ Brave
-  if (!ignoreBraveCost && !(card.braves.length > 0 && bravesCostZero(state, db))) for (const b of card.braves) cost += braveFieldCost(db, state.cards[b]!.cardNo);
+  if (!ignoreBraveCost && !(card.braves.length > 0 && bravesCostZero(state, db))) for (const b of card.braves) cost += braveFieldCost(db, state.cards[b]!.cardNo, card.cardNo);
   // ระหว่างคำนวณ Lv คอสต์ +N: ไม่นับ "คอสต์ +N" ที่ต้องใช้เลเวล (กันวนไม่จบ)
   if (levelBoostDepth > 0) return cost;
   // BS16 อาพาโท: "ถือว่ามีคอสต์ N" (แทนคอสต์บนการ์ด)
@@ -836,9 +840,11 @@ export function fieldCost(state: GameState, db: CardDatabase, cardId: string, ig
 }
 
 /** คอสต์ของเบรฟที่ร่วมร่างอยู่ (BS12 โอคุริดาระ: "[ร่วมร่าง] เบรฟนี้ถือว่ามีคอสต์ 2") */
-export function braveFieldCost(db: CardDatabase, cardNo: string): number {
+export function braveFieldCost(db: CardDatabase, cardNo: string, hostCardNo?: string): number {
   const def = db.get(cardNo);
   const as = def.abilities.find((a) => a.kind === 'braveCostAs');
+  // SD28 ไกอาโนะโฮโกะ: ผู้ร่วมร่างมี XU Trigger = ไม่ถือว่าคอสต์ 0
+  if (as?.kind === 'braveCostAs' && as.unlessHostText && hostCardNo && textHas(db.get(hostCardNo), as.unlessHostText)) return def.cost;
   return as?.kind === 'braveCostAs' ? as.cost : def.cost;
 }
 
@@ -1199,7 +1205,7 @@ export function cardSymbolTotal(state: GameState, db: CardDatabase, cardId: stri
 
 /** BSC03 เบรดร้า: สีที่เจ็มอัลติเมทของผู้เล่นนี้ถือว่าเป็นด้วย */
 let checkingUltAlso = false;
-export function ultimateAlsoColors(state: GameState, db: CardDatabase, player: PlayerId): SymbolColor[] {
+export function ultimateAlsoColors(state: GameState, db: CardDatabase, player: PlayerId, cardId?: string): SymbolColor[] {
   if (checkingUltAlso) return [];
   if (!state.players[player].field.some((id) => db.get(state.cards[id]!.cardNo).abilities.some((a) => a.kind === 'ultimateSymbolsAlso'))) return [];
   checkingUltAlso = true;
@@ -1207,7 +1213,10 @@ export function ultimateAlsoColors(state: GameState, db: CardDatabase, player: P
     const out = new Set<SymbolColor>();
     for (const src of staticSources(state, db, [player], 'ultimateSymbolsAlso')) {
       const a = db.get(state.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'ultimateSymbolsAlso' && x.source === src.source);
-      if (a?.kind === 'ultimateSymbolsAlso' && conditionHolds(state, src.cardId, a.if, false, false, db)) for (const c of a.colors) out.add(c as SymbolColor);
+      if (a?.kind !== 'ultimateSymbolsAlso' || !conditionHolds(state, src.cardId, a.if, false, false, db)) continue;
+      // SD28 โคงาเนะฮิเมะ: เฉพาะอัลติเมทที่ตรงตัวกรอง (ไม่ระบุการ์ด = นับรวมทั้งผู้เล่น)
+      if (a.filter && cardId && !matchesFilter(state, db, cardId, a.filter)) continue;
+      for (const c of a.colors) out.add(c as SymbolColor);
     }
     return [...out];
   } finally {
@@ -1271,7 +1280,7 @@ export function cardGems(state: GameState, db: CardDatabase, cardId: string): { 
   const lv = cardLevel(state, db, cardId);
   const also = effectsNegated(state, db, cardId) ? [] : def.abilities.flatMap((a) => (a.kind === 'symbolAlsoColor' && a.levels.includes(lv) ? [a.color as SymbolColor] : []));
   // "เจ็มของสปิริตนี้ถือว่าเป็นสี...ด้วย" มีผลกับทุกเจ็มของการ์ดนี้ (รวมเจ็มจากเบรฟ/เอฟเฟกต์) · เจ็มอัลติเมทไม่เปลี่ยน
-  const ultAlso = ultimateAlsoColors(state, db, card.owner);
+  const ultAlso = ultimateAlsoColors(state, db, card.owner, cardId);
   const alsoFor = (c: SymbolColor) => (c === 'ultimate' ? ultAlso : [...new Set(also.filter((x) => x !== c))]);
   const gems: CardGem[] = list(own).map(([c, n]) => ({ color: c, count: n, also: alsoFor(c) }));
   for (const [c, n] of list(added)) gems.push({ color: c, count: n, also: alsoFor(c), added: true });
@@ -1860,6 +1869,19 @@ export function nexusExhaustPayMax(state: GameState, db: CardDatabase, player: P
   return { max: 0, src: null };
 }
 
+/** SD27 เอริดานัส: การ์ดของเราที่เสื่อมสภาพได้เพื่อให้การ์ดในมือนี้ลดคอสต์ครบทุกช่อง (เมนสเต็ปของเรา) */
+export function fullReductionExhaustSources(state: GameState, db: CardDatabase, player: PlayerId, cardId: string): string[] {
+  if (state.phase !== 'main' || state.turnPlayer !== player || state.battle) return [];
+  if (!state.players[player].hand.includes(cardId)) return [];
+  const out: string[] = [];
+  for (const src of staticSources(state, db, [player], 'exhaustFullReduction')) {
+    if (state.cards[src.cardId]!.state !== 'refresh' || out.includes(src.cardId)) continue;
+    const ab = db.get(state.cards[src.cardId]!.cardNo).abilities.find((a) => a.kind === 'exhaustFullReduction' && a.source === src.source);
+    if (ab?.kind === 'exhaustFullReduction' && matchesFilter(state, db, cardId, ab.filter)) out.push(src.cardId);
+  }
+  return out;
+}
+
 /** BS12 แคพิทัลแคพิทัล: จำนวนคอร์ในรีเสิร์ฟที่ต้องส่งลงแทรชเพื่อสั่งการ์ดนี้โจมตี (การ์ดที่ไม่มีโซลคอร์ · 0 = ไม่มี) */
 export function attackReserveTaxFor(state: GameState, db: CardDatabase, attackerId: string): { cores: number; src: StaticSource[] } {
   const card = state.cards[attackerId]!;
@@ -1896,7 +1918,7 @@ export function gemColorCount(state: GameState, db: CardDatabase, player: Player
   for (const id of state.players[player].field) {
     const card = state.cards[id]!;
     const also = effectsNegated(state, db, id) ? [] : db.get(card.cardNo).abilities.flatMap((a) => (a.kind === 'symbolAlsoColor' && a.levels.includes(cardLevel(state, db, id)) ? [a.color as string] : []));
-    const ultAlso = ultimateAlsoColors(state, db, player);
+    const ultAlso = ultimateAlsoColors(state, db, player, id);
     const add = (color: string, n: number) => {
       for (let i = 0; i < n; i++) gems.push([color, ...(color === 'ultimate' ? ultAlso : also)].filter((c) => c !== 'ultimate'));
     };

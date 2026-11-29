@@ -231,6 +231,8 @@ export interface CountPer {
   destroyedSymbolsByThis?: true;
   /** BS11: จำนวนการ์ดที่มือคู่แข่งเพิ่มขึ้น (trigger oppHandIncreased) */
   handIncrease?: true;
+  /** SD28 เอ็กซอสต์เอนด์: จำนวนการ์ดในมือคู่แข่ง (ใช้คู่กับ div) */
+  opponentHand?: true;
   /** BS11: จำนวนสีเจ็มบนฟิลด์เรา (true = ทุกการ์ด / ตัวกรอง = เฉพาะสปิริตที่ตรง) */
   gemColors?: true | CardFilter;
   /** BS11: จำนวนการ์ดของคู่แข่งที่เอฟเฟกต์นี้นำกลับขึ้นมือ/เด็ค */
@@ -467,7 +469,7 @@ export type Step =
    */
   | { do: 'lifeOnBlockerDestroyed'; amount: number; if?: Condition; onlyConsecutiveBlade?: true; /** ส่งคอร์ไลฟ์ไปแทรชแทนรีเสิร์ฟ */ to?: 'trash' }
   /** ในการต่อสู้นี้ เมื่อสปิริตคู่แข่งที่ต่อสู้อยู่ถูกทำลาย/สูญสลาย (ด้วยเหตุใดก็ได้) ส่งคอร์ไลฟ์คู่แข่ง amount เม็ดไป to */
-  | { do: 'lifeOnBattlerGone'; amount: number; to: 'reserve' | 'trash' }
+  | { do: 'lifeOnBattlerGone'; amount: number; to: 'reserve' | 'trash'; /** SD25 ซาจิตโต้-อพอลโลดราก้อน: เฉพาะเมื่อ U Trigger ของผู้โจมตีฮิตแล้วในการต่อสู้นี้ */ ifUTriggerHit?: true }
   /** (Draw Step) จำนวนจั่วของ Draw Step นี้ +amount */
   | { do: 'addDrawStepDraw'; amount: number }
   /** คู่แข่งเลือกทิ้งการ์ดบนมือตัวเอง count ใบ */
@@ -487,7 +489,7 @@ export type Step =
   /** ส่งคอร์ทั้งหมดบนเน็กซัสคู่แข่งทั้งหมดลงแทรชคู่แข่ง */
   | { do: 'opponentNexusCoresToTrash' }
   /** "ในเทิร์นนี้, เมื่อสปิริตของเราถูกทำลาย": ทำ steps (subject = สปิริตที่ถูกทำลาย) */
-  | { do: 'turnTrigger'; /** turnEnd = "เมื่อจบเทิร์นนี้" (ทำในเอนด์สเต็ป) · allyUltExhausted = อัลติเมทของเราเสื่อมสภาพ (BS26) */ on: 'allyDestroyed' | 'turnEnd' | 'allyUltExhausted'; steps: Step[] }
+  | { do: 'turnTrigger'; /** turnEnd = "เมื่อจบเทิร์นนี้" (ทำในเอนด์สเต็ป) · allyUltExhausted = อัลติเมทของเราเสื่อมสภาพ (BS26) · allyBravedWonBattle = สปิริต/อัลติเมทร่วมร่างของเราทำลายเฉพาะฝ่ายคู่แข่งจากการเทียบ BP (SD26 ซันเบรกเกอร์) */ on: 'allyDestroyed' | 'turnEnd' | 'allyUltExhausted' | 'allyBravedWonBattle'; steps: Step[] }
   /** นำการ์ดต้นเหตุ (subject) ในแทรชเรากลับขึ้นมือ */
   | { do: 'subjectToHand'; if?: Condition }
   /** ส่ง Soul Core บนสปิริตนี้ไปที่แทรชเรา */
@@ -694,6 +696,8 @@ export type Step =
   | { do: 'reverseAllStates' }
   /** SD24 ปโตเลไมออส: เปิดใบบนสุดเด็คคู่แข่ง count ใบ ทิ้ง 1 ใบในนั้นลงแทรช ที่เหลือนำกลับบนสุดเด็คโดยเรียงลำดับได้ */
   | { do: 'opponentDeckDiscardOne'; count: number }
+  /** SD28 อัลติเมทเกน: อัลติเมทร่วมร่างทั้งหมดของเราฟื้นสภาพ · ในเทิร์นนี้ U Trigger ของตัวที่ฟื้นสภาพโดยเอฟเฟกต์นี้ไม่ทำงาน */
+  | { do: 'refreshBravedUltimatesNoUTrigger' }
   /** SD24 เมืองหลวงอเล็กซานโดรา: เลือกการ์ดของเรา 1 ตัวที่ตรงตัวกรอง แล้วจดไว้ในเทิร์นนี้ (ตรวจด้วย SubjectFilter marked) */
   | { do: 'markChosenAlly'; key: string; filter: CardFilter }
   /** ฟื้นสภาพสปิริตเรา 1 ตัวที่ตรงตัวกรอง */
@@ -1498,6 +1502,8 @@ export type TriggerEvent =
   | 'allySoulEvolvedOnto'
   /** การ์ดนี้ถูกทิ้งจากเด็คโดยเอฟเฟกต์ทิ้งเด็คของผู้เล่นคนใดก็ได้ (การ์ดอยู่ในแทรชแล้ว) */
   | 'milledAny'
+  /** SD28 อะคะกะเนะ: การ์ดของเรา (subject, อยู่ในแทรชแล้ว) ถูกวางที่แทรชโดย U Trigger ของคู่แข่ง */
+  | 'allyUTriggeredByOpponent'
   // ---------------- BS09
   /** สปิริต/อัลติเมทของเรา (subject) ชนะและทำลายสปิริตคู่แข่งจากการต่อสู้เทียบ BP */
   | 'allyWonBattle'
@@ -2090,7 +2096,7 @@ type AbilityCore =
   /** การ์ดในแทรชของผู้เล่นทุกคนไม่รับผลเอฟเฟกต์อื่นและใช้เอฟเฟกต์ของการ์ดนั้นไม่ได้ (เมียวโอสยบมาร) */
   | { kind: 'trashLock'; source: number; levels: number[] }
   /** BSC03 เบรดร้า: เจ็มอัลติเมททั้งหมดของเรา ถือว่าเป็นเจ็มสีเหล่านี้ด้วย */
-  | { kind: 'ultimateSymbolsAlso'; source: number; levels: number[]; if?: Condition; colors: Color[] }
+  | { kind: 'ultimateSymbolsAlso'; source: number; levels: number[]; if?: Condition; colors: Color[]; /** SD28 โคงาเนะฮิเมะ: เฉพาะอัลติเมทของเราที่ตรงตัวกรอง */ filter?: CardFilter }
   /** BSC03 ดอน ดิเอกอด: ผู้เล่นทุกคนเพิ่มคอร์จากวอยด์ด้วยเอฟเฟกต์ของสปิริตไม่ได้ */
   | { kind: 'noVoidGainBySpirits'; source: number; levels: number[] }
   /** BSC03 กิ-กาชา: คอสต์ Lv1 ของการ์ดของเราที่ตรงตัวกรองเป็น 0 (ไม่ถูกเปลี่ยนด้วยเอฟเฟกต์อื่น) */
@@ -2139,12 +2145,16 @@ type AbilityCore =
   | { kind: 'bounceImmuneAllies'; source: number; levels: number[]; filter: CardFilter; /** BS27 มุกุริ: เฉพาะเอฟเฟกต์ของการ์ดประเภทนี้ของคู่แข่ง */ fromTypes?: CardType[] }
   /** คาเมะมิสึ: เมนสเต็ปของเรา เมื่ออัญเชิญการ์ดชื่อเหล่านี้ เสื่อมสภาพเน็กซัสของเรากี่ใบก็ได้ ใบละ = จ่ายแล้ว 1 คอสต์ */
   | { kind: 'nexusExhaustPay'; source: number; levels: number[]; names: string[] }
+  /** SD27 เอริดานัส: เมนสเต็ปของเรา อัญเชิญการ์ดที่ตรงตัวกรอง สามารถเสื่อมสภาพการ์ดนี้ เพื่อถือว่าลดคอสต์ครบทุกช่อง (action summon `exhaustForReduction`) */
+  | { kind: 'exhaustFullReduction'; source: number; levels: number[]; filter: CardFilter }
+  /** SD27 ไบเออร์: เทิร์นของเรา เอฟเฟกต์ของสปิริตที่ตรงตัวกรองที่เลือกเป้าเป็นสปิริตของคู่แข่ง เลือกอัลติเมทของคู่แข่งได้ด้วย */
+  | { kind: 'oppUltimatesTargetable'; source: number; levels: number[]; filter: CardFilter; /** SD28 ดอร์ซาริส: เฉพาะเอฟเฟกต์ของการ์ดนี้เอง / เฉพาะ step เหล่านี้ / เงื่อนไข · ไม่จำกัดเทิร์นเรา (ใช้ if แทน) */ selfOnly?: true; steps?: string[]; if?: Condition; anyTurn?: true }
   /** โดจิ ห้ามงคล: เอฟเฟกต์ [เมื่อสปิริตนี้ถูกอัญเชิญ] ของสปิริตทั้งหมดของผู้เล่นทุกคนไม่ทำงาน */
   | { kind: 'noSummonTriggers'; source: number; levels: number[]; /** BS27 ออสเทีย: สปิริต/เบรฟ "เมื่อถูกอัญเชิญ" + เน็กซัส "เมื่อถูกวาง" */ all?: true }
   /** BS27 บาร์บารอส: Summon Bolt ของสปิริตเราอัญเชิญการ์ดสปิริตจากแทรชได้ด้วย (เทิร์นละ 1 ครั้ง) */
   | { kind: 'summonBoltFromTrash'; source: number; levels: number[]; if?: Condition }
   /** BS27 บาร์บารอส: การ์ดนี้ถูกทำลายโดยเอฟเฟกต์ของคู่แข่ง = อยู่บนสนามต่อแบบเสื่อมสภาพ */
-  | { kind: 'effectDestroyStay'; source: number; levels: number[] }
+  | { kind: 'effectDestroyStay'; source: number; levels: number[]; /** SD26 ดินแดนศักดิ์สิทธิ์ฯ: การ์ดของเราที่ตรงตัวกรอง (แทนการ์ดนี้) */ allies?: CardFilter; if?: Condition }
   /** กันดาละ-ไฮดรา: แอทแท็คสเต็ปของเรา Assault ของสปิริตเรานำเน็กซัสในแทรชกลับขึ้นมือแทนการเสื่อมสภาพเน็กซัสได้ */
   | { kind: 'assaultTrashNexus'; source: number; levels: number[] }
   /**
@@ -2178,7 +2188,7 @@ type AbilityCore =
   /** BS27 แทงก์โมบิล M6: เอฟเฟกต์ [เมื่อสปิริตนี้โจมตีขณะร่วมร่าง] ของสปิริตร่วมร่างของเราที่ตรงตัวกรอง ทำงานตอนป้องกันด้วย */
   | { kind: 'bravedAttackOnBlock'; source: number; levels: number[]; if?: Condition; filter: CardFilter }
   /** โอคุริดาระ: [ร่วมร่าง] เบรฟนี้ถือว่ามีคอสต์ cost */
-  | { kind: 'braveCostAs'; source: number; levels: number[]; cost: number; granted: true }
+  | { kind: 'braveCostAs'; source: number; levels: number[]; cost: number; granted: true; /** SD28 ไกอาโนะโฮโกะ: ไม่มีผลเมื่อผู้ร่วมร่างมีข้อความนี้ (XU Trigger) */ unlessHostText?: string }
   /** แคพิทัลแคพิทัล: แอทแท็คสเต็ปของคู่แข่ง สปิริต/อัลติเมทที่ไม่มีโซลคอร์จะโจมตีได้ต่อเมื่อส่งคอร์ในรีเสิร์ฟ cores เม็ดลงแทรช (+soulBonus ถ้าการ์ดนี้มีโซลคอร์) */
   | { kind: 'attackReserveTax'; source: number; levels: number[]; cores: number; soulBonus: number; /** BS26 ทะเลสายฟ้า: เฉพาะการ์ดคู่แข่งที่ตรงตัวกรอง (มีโซลคอร์ก็ต้องจ่าย) */ filter?: CardFilter }
   // ---------------- BS13

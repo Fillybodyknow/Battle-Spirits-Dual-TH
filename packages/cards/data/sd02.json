@@ -1,1 +1,30 @@
-[]
+[
+  {
+    "cardNo": "SD02-U017",
+    "name": "สตรองดรอว์",
+    "type": "magic",
+    "cost": 3,
+    "colors": [
+      "blue"
+    ],
+    "reduction": {
+      "blue": 2
+    },
+    "symbols": {},
+    "family": [],
+    "levels": [],
+    "burst": false,
+    "effects": [
+      {
+        "timing": "main",
+        "text": "เราจั่วการ์ด 3 ใบ. หลังจากนั้น เลือกทิ้งการ์ดในมือเรา 2 ใบ."
+      },
+      {
+        "timing": "flash",
+        "text": "ในเทิร์นนี้, สปิริต 1 ตัว BP+3000."
+      }
+    ],
+    "rarity": "U",
+    "set": "SD02"
+  }
+]

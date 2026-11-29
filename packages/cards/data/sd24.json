@@ -499,7 +499,12 @@
     "type": "spirit",
     "cost": 5,
     "colors": [
-      "red"
+      "red",
+      "purple",
+      "green",
+      "white",
+      "yellow",
+      "blue"
     ],
     "reduction": {
       "red": 3

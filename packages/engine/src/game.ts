@@ -13,6 +13,7 @@ import {
   forcedBlocker,
   attackReserveTaxFor,
   nexusExhaustPayMax,
+  fullReductionExhaustSources,
   effectSummonTax,
   coreTaxed,
   coreTaxedCard,
@@ -618,7 +619,7 @@ function cardInHand(ctx: Ctx, player: PlayerId, cardId: string): CardDef {
 type Handler<T extends Action['type']> = (ctx: Ctx, action: Extract<Action, { type: T }>) => void;
 
 const handlers: { [T in Action['type']]: Handler<T> } = {
-  summon(ctx, { player, cardId, payment, placement, braveOnto, mill, exhaustNexus }) {
+  summon(ctx, { player, cardId, payment, placement, braveOnto, mill, exhaustNexus, exhaustForReduction }) {
     const { s, db } = ctx;
     const flash = s.battle?.flash;
     if (!flash) requireMain(ctx, player);
@@ -733,9 +734,21 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
         emitStatic(ctx, src);
         milled += ids.length;
       }
+      // SD27 เอริดานัส: เสื่อมสภาพการ์ดนี้ = ถือว่าลดคอสต์ครบทุกช่อง
+      let payDef = def;
+      if (exhaustForReduction) {
+        if (inTrash || flash || !fullReductionExhaustSources(s, db, player, cardId).includes(exhaustForReduction)) fail('NO_SUCH_EFFECT', 'เสื่อมสภาพการ์ดนี้เพื่อลดคอสต์ครบไม่ได้');
+        const ex = s.cards[exhaustForReduction]!;
+        ex.state = 'exhausted';
+        emit(ctx, { type: 'exhausted', cardId: exhaustForReduction });
+        const abx = db.get(ex.cardNo).abilities.find((a) => a.kind === 'exhaustFullReduction');
+        if (abx) emitStatic(ctx, { cardId: exhaustForReduction, source: abx.source });
+        milled += Object.values(def.reduction).reduce<number>((n, v) => n + (v ?? 0), 0);
+        payDef = { ...def, reduction: {} };
+      }
       // ฮาคุโดวโทคาเงะ: สัญลักษณ์บนสนามลดคอสต์ได้แต่ถูกห้าม = จ่ายแพงขึ้นจริง → เรืองแสงก่อนการ์ดลงสนาม
-      emitStatic(ctx, noReductionBlocked(s, db, player, def, baseCost(s, db, cardId)));
-      ({ paid, placed } = payCost(ctx, player, def, payment, placement, {
+      if (!exhaustForReduction) emitStatic(ctx, noReductionBlocked(s, db, player, def, baseCost(s, db, cardId)));
+      ({ paid, placed } = payCost(ctx, player, payDef, payment, placement, {
         reserveOnly: !!flash && !trashRule && !quickAnyCores(s, db, player),
         baseCost: Math.max(0, baseCost(s, db, cardId) - milled),
         minPlacement: summonMinCores(s, db, cardId),
@@ -1629,6 +1642,14 @@ function resolveBattle(ctx: Ctx): void {
         // BS16 เอ็นเตอร์ไพรซ์: "เมื่อทำลายได้ด้วยการเทียบ BP เท่านั้น"
         for (const ws of battle.winSteps ?? []) if (ws.cardId === w) enqueue(ctx, { controller: ws.controller, sourceId: w, steps: [...ws.steps], paidWithSoul: false, trashWhenDone: false });
         for (const id of [...s.players[s.cards[w]!.owner].field]) queueTriggers(ctx, id, 'allyWonBattle', batch, { subject: w });
+        // SD26 ซันเบรกเกอร์: "ในเทิร์นนี้ เมื่อสปิริต/อัลติเมทร่วมร่างของเราทำลายเฉพาะฝ่ายคู่แข่งจากการเทียบ BP"
+        if (s.cards[w]!.braves.length > 0) {
+          const owner = s.cards[w]!.owner;
+          for (const t of s.turnTriggers ?? []) {
+            if (t.player !== owner || t.turn !== s.turn || t.on !== 'allyBravedWonBattle') continue;
+            enqueue(ctx, { controller: owner, sourceId: t.sourceId, steps: [...t.steps], paidWithSoul: t.paidWithSoul, trashWhenDone: false, subjectId: w, batch });
+          }
+        }
       }
     }
     // "ชนะและทำลายสปิริตคู่แข่งจากการเทียบ BP → ฟื้นสภาพ" (คาราคุริโอโอคามิ)

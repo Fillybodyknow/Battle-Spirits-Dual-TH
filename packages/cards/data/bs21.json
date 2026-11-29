@@ -98,9 +98,7 @@
     "reduction": {
       "yellow": 1
     },
-    "symbols": {
-      "yellow": 1
-    },
+    "symbols": {},
     "family": [
       "สัตว์มายา",
       "วิญญาณดวงดาว"
@@ -222,9 +220,7 @@
     "reduction": {
       "blue": 3
     },
-    "symbols": {
-      "blue": 1
-    },
+    "symbols": {},
     "family": [
       "ทหารสังเคราะห์",
       "ดาราจักร"

@@ -31,7 +31,11 @@
 | SD22 | SD22 (17 · Starter อัลติเมท คิงทอรัส) | ✅ (70.0.0 · ชุด sd22: data/sd22-scripts.ts + loadSD22Cards · `cards-list/SD22/SD22.text`) |
 | SD23 | SD23 (17 · Starter อัลติเมท วาริเอล) | ✅ (70.0.0 · ชุด sd23: data/sd23-scripts.ts + loadSD23Cards · `cards-list/SD23/SD23.text`) |
 | SD24 | SD24 (17 · Starter อัลติเมท อเล็กซานเดอร์) | ✅ (70.0.0 · ชุด sd24: data/sd24-scripts.ts + loadSD24Cards · `cards-list/SD24/SD24.text`) |
-| SD02 / SD25–SD28 | ภาพใน `cards-list/<SD>/` | ยังไม่ทำ · ทำทีละ SD (ชุดในเกม = รหัส SD นั้น) |
+| SD25 | SD25 (9 · Starter อัลติเมท ซาจิตโต้-อพอลโลดราก้อน) | ✅ (71.0.0 · ชุด sd25: data/sd25-scripts.ts + loadSD25Cards · `cards-list/SD25/SD25.text`) |
+| SD26 | SD26 (17 · Starter อัลติเมท อาร์ค) | ✅ (71.0.0 · ชุด sd26: data/sd26-scripts.ts + loadSD26Cards · `cards-list/SD26/SD26.text`) |
+| SD27 | SD27 (8 · Starter อัลติเมท โซดิแอค) | ✅ (71.0.0 · ชุด sd27: data/sd27-scripts.ts + loadSD27Cards · `cards-list/SD27/SD27.text`) |
+| SD28 | SD28 (17 · Starter อัลติเมท อุชิวากะ) | ✅ (71.0.0 · ชุด sd28: data/sd28-scripts.ts + loadSD28Cards · `cards-list/SD28/SD28.text`) |
+| SD02 | สตรองดรอว์ (SD02-U017) | ✅ (71.0.0 · ชุด sd02 เดิม (เด็ค SD2.text) · สคริปต์ต่อท้ายใน data/sd02-scripts.ts · `cards-list/SD02/SD02.text`) |
 
 **การ์ด BSC = ชุดในเกมแยกชื่อ "BSC01, BSC02, …"** (เจ้าของโปรเจกต์กำหนด ไม่ใช้ BS16) · BSC15 = BSC01, BSC16 = BSC02 (แยกสองชุด) ·
 `BOOSTER_SETS` (bot-helpers.ts) และแบนเนอร์ชุดล่าสุด (`useLatestBoosters` ใน Home.tsx) รับ `/^BSC?\d+$/` แล้ว (แบนเนอร์เรียงตามลำดับใน `loadAllCards()` = ชุดที่เพิ่มทีหลังอยู่บน)
@@ -168,6 +172,13 @@
 ## ข้อตกลงคำ/เผ่าที่เจ้าของโปรเจกต์ยืนยันแล้ว (ใช้ต่อ)
 
 **ชุด Starter Deck (SD19…)**: ชุดในเกม = รหัส SD ที่พิมพ์บนการ์ด (SD19 → "ชุด: SD19") ชุดละไฟล์สคริปต์ `data/sd<nn>-scripts.ts` · การ์ดที่มีอยู่แล้ว = ต่างอาร์ต (ชื่อเดียวกัน ชุดเดิม) · ยังไม่ทำเด็ค Starter สำเร็จรูป (รอรายการเด็คจากเจ้าของโปรเจกต์) ·
+SD28: XU Trigger = step uTrigger ซ้ำหลัง U Trigger แรก (ลาสต์เอ็มเพอเรอร์) · อัลติเมทเกน = step `refreshBravedUltimatesNoUTrigger` (`state.uTriggerOff`) · trigger `allyUTriggeredByOpponent` (อะคะกะเนะ) ·
+`ultimateSymbolsAlso.filter` (โคงาเนะฮิเมะ: ultimateAlsoColors รับ cardId) · `braveCostAs.unlessHostText` (ไกอาโนะโฮโกะ: braveFieldCost รับการ์ดผู้ร่วมร่าง) · `oppUltimatesTargetable.selfOnly/steps/if/anyTurn` (ดอร์ซาริส) · CountPer `opponentHand` · เบิร์ส afterOpponentHandIncreased มี handIncrease (pendingBursts.count) ·
+SD27: 手元に置く = วางแสดงนอกมือ · ยังไม่มีการ์ด**สปิริต**เผ่าดาราจักร (เทสต์ยืมสปิริตอื่นมาติดเผ่า) · เอริดานัส = ability `exhaustFullReduction` + action summon `exhaustForReduction` (`fullReductionExhaustSources` · ปุ่มใน PlayDialog) ·
+ไบเออร์ = `oppUltimatesTargetable` (execStep เติม 'ultimate' ใน filter ของ step ใน KAGE_STEPS เมื่อต้นเหตุเป็นสปิริตที่ตรงตัวกรองในเทิร์นเรา) · โซดิแอคซอร์ด `braveCondition.orUltimateMinCost` · เงื่อนไขอัญเชิญ "สปิริต/อัลติเมทสี…" · อัลติเมท โซดิแอค "เปิดไม่เกิน 12" = chooseOne จำนวน → revealSummon ·
+SD26: 剣刃 = ดาบกระบี่ · リューマン = ริวแมน · เบรฟ "ร่วมร่างกับอัลติเมท" = `braveCondition.ultimateOnly` (ตัวแปลง + braveFits) · "[ร่วมร่าง] เมื่ออัลติเมทนี้โจมตีขณะร่วมร่าง: เมื่อ U Trigger ฮิต" = trigger `allyUTriggerHit` granted + subject self + selfAttacking (queueTriggers ส่ง `uTriggerCardId` ให้เงื่อนไข uTriggerCard) ·
+`effectDestroyStay.allies` / `.if` (ดินแดนศักดิ์สิทธิ์ฯ: "สามารถ" = ถาม chooseOne แบบ replaceDestroy.ask) · turnTrigger `allyBravedWonBattle` (ซันเบรกเกอร์: ใน resolveBattle) ·
+SD25: ซาจิตโต้-อพอลโลดราก้อน (ชื่อจากเจ้าของโปรเจกต์) Lv4 = chooseBlockers direct + `lifeOnBattlerGone.ifUTriggerHit` (`battle.uTriggerHit` ตั้งใน step uTrigger) · เบลซซิ่ง-ดราก้อน ไม่ใช่เผ่ามังกรดวงดาว (ไม่ฟื้นสภาพตอนตัวเองโจมตี) ·
 SD24: ability `reductionAlsoColors` (โนวา: สัญลักษณ์ลดคอสต์ของการ์ดนี้ถือว่าเป็นหลายสี · payableCostInner ช่องละหลายสี) · Spirit Soul ∞ = `summonSymbol.filter.color` ทีละสี ·
 `bravesCostZero` (แอนติโกนอส: ใน fieldCost · `opponentTotalBp` รับ `filter.ignoreBraveCost`) · `lifePerAttackCapAll` (การ์กันด์: ใน perAttackLifeCapped) · lifeShieldThisTurn `refreshedOnly` ·
 step `opponentDeckDiscardOne` (ปโตเลไมออส) / `discardOpponentBurst.ifMagic` · "ได้รับ Assault ในเทิร์นนี้" = step `markChosenAlly` + SubjectFilter `marked` (อเล็กซานโดรา: Assault ถามจากเน็กซัสตอนอัลติเมทนั้นโจมตี) ·

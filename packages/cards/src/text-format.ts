@@ -359,7 +359,9 @@ function parseCardBlock(block: Line[], autoCardNo: string, errors: string[]): Ca
     // "ร่วมร่างกับสปิริตที่ไม่มีข้อความเอฟเฟกต์" (BS09)
     const noEffectText = /ไม่มีข้อความเอฟเฟกต์/.test(braveField.value);
     // "ร่วมร่างกับสปิริต/อัลติเมท" (BS12 โอคุริดาระ)
-    const ultimate = braveField.value.includes('สปิริต/อัลติเมท');
+    const ultimateOnly = /ร่วมร่างกับอัลติเมท/.test(braveField.value);
+    const orUltimateMinCost = /หรืออัลติเมทคอสต์ตั้งแต่/.test(braveField.value);
+    const ultimate = braveField.value.includes('สปิริต/อัลติเมท') || ultimateOnly || orUltimateMinCost;
     // "ร่วมร่างกับสปิริตที่มี Summon Bolt" (BS26 เบรฟอาร์โก)
     const keyword = braveField.value.match(/สปิริตที่มี\s+([A-Za-z][A-Za-z ]*?)\s*,/);
     if (!minCost && !family && !noEffectText && !keyword) errIn(braveField.line, 'Brave ต้องระบุ "คอสต์ตั้งแต่ N ขึ้นไป" หรือ "สปิริตเผ่า..." หรือ "สปิริตที่ไม่มีข้อความเอฟเฟกต์"');
@@ -367,10 +369,12 @@ function parseCardBlock(block: Line[], autoCardNo: string, errors: string[]): Ca
       maxSpirits: 1,
       ...(minCost ? { minCost: Number(minCost[1]) } : {}),
       ...(familyList.length > 1 ? { families: familyList } : family ? { family: family[1]! } : {}),
-      ...(orMinCost ? { orMinCost: true } : {}),
+      ...(orMinCost && !orUltimateMinCost ? { orMinCost: true } : {}),
+      ...(orUltimateMinCost ? { orUltimateMinCost: true } : {}),
       ...(noEffectText ? { noEffectText: true } : {}),
       ...(keyword ? { textIncludes: keyword[1]!.trim() } : {}),
       ...(ultimate ? { ultimate: true } : {}),
+      ...(ultimateOnly ? { ultimateOnly: true } : {}),
       ...(bp ? { bp: Number(bp[1]) } : {}),
     };
     for (const line of children.get('Brave') ?? []) {
@@ -419,9 +423,10 @@ function parseSummonCondition(text: string, err: (msg: string) => void): unknown
   // BSC17: "สปิริตสีแดง/ม่วงของเรา…" (สีใดสีหนึ่ง) · "อัลติเมทของเราตั้งแต่ 1 ตัวขึ้นไป" · "สปิริตเผ่า [ผีอมตะ] ของเราตั้งแต่ 3 ตัวขึ้นไป"
   const one = (p: string): unknown => {
     // BS26 ฮิโนโกะ: "สปิริตคอสต์ตั้งแต่ 1 ขึ้นไปของเรา…"
-    const m = p.trim().match(/^(สปิริต|อัลติเมท)(?:สี(\S+?)|เผ่า\s*\[(.+?)\]\s*|คอสต์ตั้งแต่\s*(\d+)\s*ขึ้นไป)?ของเราตั้งแต่\s*(\d+)\s*ตัว(ขึ้นไป)?$/);
+    const m = p.trim().match(/^(สปิริต\/อัลติเมท|สปิริต|อัลติเมท)(?:สี(\S+?)|เผ่า\s*\[(.+?)\]\s*|คอสต์ตั้งแต่\s*(\d+)\s*ขึ้นไป)?ของเราตั้งแต่\s*(\d+)\s*ตัว(ขึ้นไป)?$/);
     if (!m) return null;
-    const filter: Record<string, unknown> = { types: m[1] === 'อัลติเมท' ? ['ultimate'] : ['spirit', 'brave'] };
+    // SD27 อัลติเมท โซดิแอค: "สปิริต/อัลติเมทสีแดงของเรา…"
+    const filter: Record<string, unknown> = { types: m[1] === 'อัลติเมท' ? ['ultimate'] : m[1] === 'สปิริต/อัลติเมท' ? ['spirit', 'brave', 'ultimate'] : ['spirit', 'brave'] };
     if (m[2]) {
       const colors = m[2].split('/').map((c) => COLOR_TH[c]);
       if (colors.some((c) => !c)) return null;

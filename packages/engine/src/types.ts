@@ -151,7 +151,9 @@ export interface Battle {
   /** เหมือน lifeOnBlockerDestroyed แต่นับเฉพาะเมื่อใช้ [Consecutive Blade] */
   lifeOnBlockerDestroyedByBlade: number;
   /** สปิริตคู่แข่งที่ต่อสู้อยู่ถูกทำลาย/สูญสลาย → ส่งคอร์ไลฟ์ของเจ้าของ (ดุ๊คคิงเทารอส) */
-  lifeOnBattlerGone?: { amount: number; to: 'reserve' | 'trash' };
+  lifeOnBattlerGone?: { amount: number; to: 'reserve' | 'trash'; ifUTriggerHit?: true };
+  /** SD25: U Trigger ของผู้โจมตีฮิตแล้วในการต่อสู้นี้ */
+  uTriggerHit?: true;
   /** สปิริตที่ฟื้นสภาพเมื่อชนะและทำลายสปิริตคู่แข่งจากการเทียบ BP */
   refreshOnWin?: string[];
   /** ตีระบุ / ถูกบังคับให้โจมตีมาหา: ไม่มีแฟลชหลังโจมตี ผู้ป้องกันที่เลือกไว้ป้องกันทันที (กติกา 14 ตีระบุ) */
@@ -483,6 +485,8 @@ export interface GameState {
     subjectId?: string;
     /** ต้นเหตุทุกตัวเป็นอัลติเมท: เบิร์ส "หลังจากสปิริต..." (subjectSpiritsOnly) ไม่เปิด */
     ultimateOnly?: true;
+    /** SD28 เอ็กซอสต์เอนด์: จำนวนการ์ดที่มือคู่แข่งเพิ่ม (afterOpponentHandIncreased) */
+    count?: number;
   }[];
   /** ขั้นตอนของเทิร์นที่ต้องเดินต่อเมื่อเลือกเสร็จ (เช่น เอฟเฟกต์ใน Draw Step ให้เลือกทิ้งการ์ด) */
   resume: 'afterDraw' | 'afterStart' | 'resolveBattle' | 'endBattle' | 'endTurn' | 'drawStepStart' | 'declareAttack' | null;
@@ -519,7 +523,7 @@ export interface GameState {
   /** สปิริตที่ไม่ถูกป้องกันในเทิร์นนี้ */
   unblockableTurn?: { cardId: string; turn: number }[];
   /** "ในเทิร์นนี้, เมื่อ..." ที่เมจิคตั้งไว้ (ล้างเมื่อจบเทิร์น) */
-  turnTriggers?: { player: PlayerId; turn: number; on: 'allyDestroyed' | 'turnEnd' | 'allyUltExhausted'; steps: Step[]; sourceId: string; paidWithSoul: boolean }[];
+  turnTriggers?: { player: PlayerId; turn: number; on: 'allyDestroyed' | 'turnEnd' | 'allyUltExhausted' | 'allyBravedWonBattle'; steps: Step[]; sourceId: string; paidWithSoul: boolean }[];
   /** Draw Step แบบกดจั่วเอง: ผู้เล่นที่ต้องกดจั่ว (ระหว่างนี้ทำ action อื่นไม่ได้) */
   awaitingDraw?: PlayerId;
   /** "ในเทิร์นนี้ สปิริตนั้นจะโจมตี/ป้องกันไม่ได้" */
@@ -652,6 +656,8 @@ export interface GameState {
   /** ในเทิร์นนี้ ไลฟ์ของ player เสียหายรวมได้ไม่เกิน 1 (กำแพงผลึกขาว · used = ที่เสียไปแล้วหลังเริ่มมีผล) */
   lifeCapOne?: { player: PlayerId; turn: number; used?: number }[];
   /** SD19 เบลซซิ่งเบิร์ส: ในเทิร์นนี้ การโจมตีของสปิริตคู่แข่งทำให้ไลฟ์ของ player ลดลงได้ครั้งละ 1 */
+  /** SD28 อัลติเมทเกน: U Trigger ของการ์ดเหล่านี้ไม่ทำงานในเทิร์นนั้น */
+  uTriggerOff?: { cardId: string; turn: number }[];
   lifePerAttackCap?: { player: PlayerId; turn: number }[];
   /** SD20 โลการ์ด: ไลฟ์ของ player ที่ลดไปแล้วในเทิร์นนี้จากเอฟเฟกต์ของอัลติเมทคู่แข่ง */
   ultEffectLifeLost?: { player: PlayerId; turn: number; used: number }[];
@@ -684,7 +690,7 @@ type ActionBody =
    * อัญเชิญจากมือ: Main Step หรือ (การ์ดที่มี [Quick]) ใน Flash timing
    * braveOnto = Brave ร่วมร่างกับสปิริตนี้ (ไม่วาง Core บน Brave)
    */
-  | { type: 'summon'; player: PlayerId; cardId: string; payment: string[]; placement: string[]; braveOnto?: string; /** สิงโตควันม่วง: ทิ้งใบบนสุดเด็คก่อนจ่าย ใบละคอสต์ -1 */ mill?: number; /** BS12 คาเมะมิสึ: เสื่อมสภาพเน็กซัสของเรา N ใบ ใบละ = จ่ายแล้ว 1 คอสต์ */ exhaustNexus?: number }
+  | { type: 'summon'; player: PlayerId; cardId: string; payment: string[]; placement: string[]; braveOnto?: string; /** สิงโตควันม่วง: ทิ้งใบบนสุดเด็คก่อนจ่าย ใบละคอสต์ -1 */ mill?: number; /** BS12 คาเมะมิสึ: เสื่อมสภาพเน็กซัสของเรา N ใบ ใบละ = จ่ายแล้ว 1 คอสต์ */ exhaustNexus?: number; /** SD27 เอริดานัส: เสื่อมสภาพการ์ดนี้ = ลดคอสต์ครบทุกช่อง */ exhaustForReduction?: string }
   | { type: 'deployNexus'; player: PlayerId; cardId: string; payment: string[]; placement: string[] }
   /** timing: เอฟเฟกต์ที่จะใช้ ([Main] หรือ [Flash]) ไม่ระบุ = [Main] ถ้ามี ไม่งั้น [Flash]; ระหว่าง Flash timing ใช้ได้แค่ [Flash] */
   | { type: 'useMagic'; player: PlayerId; cardId: string; payment: string[]; timing?: 'main' | 'flash' }

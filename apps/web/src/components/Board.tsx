@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { burstSetDone, activatableOptions, blockForced, nexusExhaustPayMax, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId } from '@bs/engine';
+import { burstSetDone, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId } from '@bs/engine';
 import { COLOR_LABEL, playerLabel } from '../format';
 import { GEM_IMG, IMG } from '../assets';
 import type { Fx } from '../store';
@@ -1879,7 +1879,12 @@ function HandCard({ cardId, hidden, small, fan, shown: order }: { cardId: string
   const millCut = millAb?.kind === 'millCostReduce' ? Math.min(millAb.max, state.players[card.owner].deck.length) : 0;
   const handBase = Math.max(0, baseCost(state, db, cardId) - millCut);
   const nexusCut = state.players[card.owner].hand.includes(cardId) ? nexusExhaustPayMax(state, db, card.owner, cardId, handBase).max : 0;
-  const pay = payableCost(state, db, card.owner, def, Math.max(0, handBase - nexusCut));
+  // SD27 เอริดานัส: เสื่อมสภาพได้ = ลดคอสต์ครบทุกช่อง
+  const fullRed = state.players[card.owner].hand.includes(cardId) && fullReductionExhaustSources(state, db, card.owner, cardId).length > 0;
+  const redTotal = Object.values(def.reduction).reduce<number>((n, v) => n + (v ?? 0), 0);
+  const pay = fullRed
+    ? Math.min(payableCost(state, db, card.owner, def, Math.max(0, handBase - nexusCut)), payableCost(state, db, card.owner, { ...def, reduction: {} }, Math.max(0, handBase - nexusCut - redTotal)))
+    : payableCost(state, db, card.owner, def, Math.max(0, handBase - nexusCut));
   const affordable = pay <= state.players[card.owner].reserve.length + state.players[card.owner].field.reduce((n, id) => n + state.cards[id]!.cores.length, 0);
   const quick = canQuickSummon(state, cardId);
   const playable = ((main || (flash && timings.includes('flash'))) && affordable) || quick;

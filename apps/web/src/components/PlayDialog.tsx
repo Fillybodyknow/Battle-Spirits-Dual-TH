@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { baseCost, bpOf, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelOf, minCores, nexusExhaustPayMax, noReductionBlocked, payableCost, quickAbility, quickAnyCores, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
+import { baseCost, bpOf, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
 import { cardName, playerLabel } from '../format';
 import { db, flashPlayer, layoutRect, useGame, type MagicTiming, type PlayKind } from '../store';
 import { CardFace } from './CardFace';
@@ -101,11 +101,16 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   // BS12 คาเมะมิสึ: เสื่อมสภาพเน็กซัสของเรา ใบละ = จ่ายแล้ว 1 คอสต์ (อัญเชิญเซ็นจูจากมือในเมนสเต็ป)
   const nexusMax = kind === 'summon' && !braveOnto && !fromTrash ? nexusExhaustPayMax(state, db, player, cardId, Math.max(0, baseCost(state, db, cardId) - Math.min(mill, millMax))).max : 0;
   const [nexusPay, setNexusPay] = useState(0);
-  const base = Math.max(0, baseCost(state, db, cardId) - Math.min(mill, millMax) - Math.min(nexusPay, nexusMax));
+  // SD27 เอริดานัส: เสื่อมสภาพการ์ดของเรา = ถือว่าลดคอสต์ครบทุกช่อง
+  const fullRedSrc = kind === 'summon' && !braveOnto && !fromTrash ? (fullReductionExhaustSources(state, db, player, cardId)[0] ?? null) : null;
+  const [fullRed, setFullRed] = useState(false);
+  const useFullRed = fullRed && !!fullRedSrc;
+  const reductionTotal = Object.values(def.reduction).reduce<number>((n, v) => n + (v ?? 0), 0);
+  const base = Math.max(0, baseCost(state, db, cardId) - Math.min(mill, millMax) - Math.min(nexusPay, nexusMax) - (useFullRed ? reductionTotal : 0));
   // จินเบร์: แอทแท็คสเต็ปของคู่แข่ง ใช้เมจิคต้องจ่ายคอสต์เพิ่ม
   // สิงโตควันม่วง: อัญเชิญโดยเอฟเฟกต์ ([Quick] / จากแทรช) ต้องจ่ายเพิ่ม
   const tax = kind === 'useMagic' ? magicBurstTax(state, db, player).amount : kind === 'summon' && (quickAb || fromTrash) ? effectSummonTax(state, db, cardId).cost : 0;
-  const cost = soulQuick ? tax : payableCost(state, db, player, def, base) + tax;
+  const cost = soulQuick ? tax : payableCost(state, db, player, useFullRed ? { ...def, reduction: {} } : def, base) + tax;
   const allowPlace = kind !== 'useMagic' && !braveOnto;
   // [Quick] + ไซเลนท์ฮิล: ใช้คอร์บนการ์ดในสนามได้ด้วย (ใช้คอร์ในรีเสิร์ฟก่อน)
   const fieldPool = quickAb && !soulQuick && quickAnyCores(state, db, player) ? p.field.flatMap((id) => state.cards[id]!.cores) : [];
@@ -181,7 +186,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
     if (kind === 'useMagic') dispatch({ type: 'useMagic', player, cardId, payment, timing });
     else if (braveOnto) dispatch({ type: 'summon', player, cardId, payment, placement: [], braveOnto });
     else if (soulQuick && reserveSoul) dispatch({ type: 'summon', player, cardId, payment: [reserveSoul, ...payment.filter((id) => id !== reserveSoul)], placement });
-    else if (kind === 'summon' && ((mill > 0 && millMax > 0) || (nexusPay > 0 && nexusMax > 0)))
+    else if (kind === 'summon' && ((mill > 0 && millMax > 0) || (nexusPay > 0 && nexusMax > 0) || useFullRed))
       dispatch({
         type: 'summon',
         player,
@@ -190,6 +195,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
         placement,
         ...(mill > 0 && millMax > 0 ? { mill: Math.min(mill, millMax) } : {}),
         ...(nexusPay > 0 && nexusMax > 0 ? { exhaustNexus: Math.min(nexusPay, nexusMax) } : {}),
+        ...(useFullRed && fullRedSrc ? { exhaustForReduction: fullRedSrc } : {}),
       });
     else dispatch({ type: kind, player, cardId, payment, placement });
   };
@@ -269,6 +275,22 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
                   className={`rounded px-1.5 py-0.5 text-[11px] font-black transition ${n === nexusPay ? 'bg-sky-400 text-slate-950' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}`}
                 >
                   {n === 0 ? 'ไม่ใช้' : `${n} ใบ`}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {fullRedSrc && (
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="text-[11px] text-slate-400">เสื่อมสภาพ{db.get(state.cards[fullRedSrc]!.cardNo).name}: ลดคอสต์ครบ</span>
+              {[false, true].map((on) => (
+                <button
+                  key={String(on)}
+                  type="button"
+                  onClick={() => setFullRed(on)}
+                  className={`rounded px-1.5 py-0.5 text-[11px] font-black transition ${on === fullRed ? 'bg-sky-400 text-slate-950' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}`}
+                >
+                  {on ? 'ใช้' : 'ไม่ใช้'}
                 </button>
               ))}
             </div>

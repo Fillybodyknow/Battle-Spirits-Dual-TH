@@ -53,9 +53,7 @@
     "reduction": {
       "red": 3
     },
-    "symbols": {
-      "red": 1
-    },
+    "symbols": {},
     "family": [
       "เขี้ยวเวหา",
       "วิญญาณดวงดาว"
@@ -316,9 +314,7 @@
     "reduction": {
       "purple": 5
     },
-    "symbols": {
-      "purple": 1
-    },
+    "symbols": {},
     "family": [
       "เงามาร",
       "ดาราจักร"

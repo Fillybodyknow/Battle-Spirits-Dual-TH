@@ -72,6 +72,14 @@ import sd23 from '../data/sd23.json';
 import { SD23_SCRIPTS } from '../data/sd23-scripts';
 import sd24 from '../data/sd24.json';
 import { SD24_SCRIPTS } from '../data/sd24-scripts';
+import sd25 from '../data/sd25.json';
+import { SD25_SCRIPTS } from '../data/sd25-scripts';
+import sd26 from '../data/sd26.json';
+import { SD26_SCRIPTS } from '../data/sd26-scripts';
+import sd27 from '../data/sd27.json';
+import { SD27_SCRIPTS } from '../data/sd27-scripts';
+import sd28 from '../data/sd28.json';
+import { SD28_SCRIPTS } from '../data/sd28-scripts';
 import bsc01 from '../data/bsc01.json';
 import { BSC01_SCRIPTS } from '../data/bsc01-scripts';
 import bsc02 from '../data/bsc02.json';
@@ -172,6 +180,10 @@ export function loadAllCards(): CardDatabase {
     ...loadSD22Cards().all(),
     ...loadSD23Cards().all(),
     ...loadSD24Cards().all(),
+    ...loadSD25Cards().all(),
+    ...loadSD26Cards().all(),
+    ...loadSD27Cards().all(),
+    ...loadSD28Cards().all(),
   ]);
 }
 
@@ -280,6 +292,26 @@ export function loadSD23Cards(): CardDatabase {
 /** การ์ดชุด SD24 (Starter Deck อัลติเมท อเล็กซานเดอร์: assets/files/cards/SD24/ + data/sd24-scripts.ts) */
 export function loadSD24Cards(): CardDatabase {
   return createCardDatabase(attachScripts(sd24, SD24_SCRIPTS));
+}
+
+/** การ์ดชุด SD25 (Starter Deck อัลติเมท ซาจิตโต้-อพอลโลดราก้อน: assets/files/cards/SD25/ + data/sd25-scripts.ts) */
+export function loadSD25Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(sd25, SD25_SCRIPTS));
+}
+
+/** การ์ดชุด SD26 (Starter Deck อัลติเมท อาร์ค: assets/files/cards/SD26/ + data/sd26-scripts.ts) */
+export function loadSD26Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(sd26, SD26_SCRIPTS));
+}
+
+/** การ์ดชุด SD27 (Starter Deck อัลติเมท โซดิแอค: assets/files/cards/SD27/ + data/sd27-scripts.ts) */
+export function loadSD27Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(sd27, SD27_SCRIPTS));
+}
+
+/** การ์ดชุด SD28 (Starter Deck อัลติเมท อุชิวากะ: assets/files/cards/SD28/ + data/sd28-scripts.ts) */
+export function loadSD28Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(sd28, SD28_SCRIPTS));
 }
 
 /** การ์ดชุด BSC01 (การ์ด "ชุด: BSC01" = ต้นรหัส BSC15 ใน assets/files/cards/ + data/bsc01-scripts.ts) */

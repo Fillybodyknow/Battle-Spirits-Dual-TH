@@ -215,4 +215,9 @@ export const SD02_SCRIPTS: Record<string, CardScript> = {
       ],
     },
   ],
+  // ---------------- การ์ด "ชุด: SD02" (assets/files/cards/SD02/ → data/sd02.json)
+  สตรองดรอว์: [
+    { kind: 'magic', timing: 'main', steps: [{ do: 'draw', count: 3 }, { do: 'discard', count: 2 }] },
+    { kind: 'magic', timing: 'flash', steps: [{ do: 'buffChosen', amount: 3000, filter: SPIRIT }] },
+  ],
 };

@@ -84,8 +84,11 @@ export function drawCard(ctx: Ctx, player: PlayerId, byEffect = false): void {
 }
 
 /** มือของผู้เล่นเพิ่มขึ้นโดยเอฟเฟกต์ของตัวเอง → Burst "หลังจากมือของคู่แข่งเพิ่มขึ้น" ของอีกฝ่าย */
-export function handIncreasedByEffect(ctx: Ctx, player: PlayerId): void {
+export function handIncreasedByEffect(ctx: Ctx, player: PlayerId, n = 1): void {
   pendBurst(ctx, opponentOf(player), 'afterOpponentHandIncreased');
+  // SD28 เอ็กซอสต์เอนด์: นับจำนวนการ์ดที่เพิ่ม (CountPer handIncrease ของเบิร์ส)
+  const p = ctx.s.pendingBursts.find((b) => b.player === opponentOf(player) && b.on === 'afterOpponentHandIncreased');
+  if (p) p.count = (p.count ?? 0) + n;
 }
 
 /** จดเงื่อนไข Burst ไว้ ถามเจ้าของเมื่อเอฟเฟกต์ที่กำลังทำงานจบ (ดู flushBursts) */
@@ -179,7 +182,7 @@ export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts:
 
 export function sendToTrash(ctx: Ctx, cardId: string): void {
   const battle = ctx.s.battle;
-  const gone = !!battle?.lifeOnBattlerGone && battle.blockers.includes(cardId) && ctx.s.players[ctx.s.cards[cardId]!.owner].field.includes(cardId);
+  const gone = !!battle?.lifeOnBattlerGone && (!battle.lifeOnBattlerGone.ifUTriggerHit || !!battle.uTriggerHit) && battle.blockers.includes(cardId) && ctx.s.players[ctx.s.cards[cardId]!.owner].field.includes(cardId);
   // BS10 บลานโบอา: ตัวที่ต่อสู้กับสปิริตนี้ถูกทำลาย/สูญสลาย → สปิริตนี้ฟื้นสภาพ
   const fighting = battle && ctx.s.players[ctx.s.cards[cardId]!.owner].field.includes(cardId) && (battle.attackerId === cardId || battle.blockers.includes(cardId));
   const refresh = fighting

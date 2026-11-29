@@ -39,6 +39,10 @@ export const BraveConditionSchema = z.object({
   textIncludes: z.string().optional(),
   /** BS12 โอคุริดาระ: "ร่วมร่างกับสปิริต/อัลติเมท" = ร่วมร่างกับอัลติเมทได้ด้วย */
   ultimate: z.boolean().optional(),
+  /** SD26 อัลแทร์ / โซลคาลิเบอร์: "ร่วมร่างกับอัลติเมท" = ร่วมร่างกับอัลติเมทเท่านั้น */
+  ultimateOnly: z.boolean().optional(),
+  /** SD27 โซดิแอคซอร์ด: "สปิริตเผ่า [X] หรืออัลติเมทคอสต์ตั้งแต่ N" = สปิริตต้องตรงเผ่า · อัลติเมทต้องคอสต์ถึง */
+  orUltimateMinCost: z.boolean().optional(),
   /** เอฟเฟกต์ติดตัวที่ให้ผู้ร่วมร่าง: BP+ */
   bp: z.number().int().min(0).optional(),
   /** เงื่อนไขอื่นเก็บเป็นข้อมูลดิบไว้ก่อน */
