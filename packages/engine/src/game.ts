@@ -1346,7 +1346,10 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
 function braveHost(ctx: Ctx, player: PlayerId, def: CardDef, hostId: string, braveId: string, swapping = false) {
   const host = fieldCard(ctx.s, player, hostId);
   const hostDef = ctx.db.get(host.cardNo);
-  if (hostDef.type !== 'spirit') fail('INVALID_HOST', 'ร่วมร่างได้กับสปิริตเท่านั้น');
+  // เบรฟที่ร่วมร่างกับอัลติเมทได้ ("สปิริต/อัลติเมท" / "อัลติเมท") = ตรวจใน braveFits
+  const c0 = def.braveCondition;
+  if (hostDef.type !== 'spirit' && !(hostDef.type === 'ultimate' && c0?.ultimate)) fail('INVALID_HOST', c0?.ultimate ? 'ร่วมร่างได้กับสปิริต/อัลติเมทเท่านั้น' : 'ร่วมร่างได้กับสปิริตเท่านั้น');
+  if (hostDef.type !== 'ultimate' && c0?.ultimateOnly) fail('INVALID_HOST', 'ร่วมร่างได้กับอัลติเมทเท่านั้น');
   if (!swapping && !braveRoom(ctx.s, ctx.db, hostId, braveId)) fail('INVALID_HOST', 'สปิริตนี้มี Brave ร่วมร่างอยู่แล้ว');
   if (!braveFits(def, hostDef, { state: ctx.s, db: ctx.db, hostId })) {
     const c = def.braveCondition;

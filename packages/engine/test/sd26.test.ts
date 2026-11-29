@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadAllCards, loadSD26Cards } from '@bs/cards';
 import type { Step } from '@bs/cards';
-import { applyAction, braveFits, createGame, currentBp, fieldCost, type Action, type GameState, type PlayerId } from '../src';
+import { applyAction, braveFits, createGame, currentBp, fieldCost, payableCost, type Action, type GameState, type PlayerId } from '../src';
 import { lifeShielded } from '../src/rules';
 
 const db = loadAllCards();
@@ -170,5 +170,19 @@ describe('SD26 (Starter Deck อัลติเมท อาร์ค)', () => {
     while (s.battle?.flash) s = settle(act(s, { type: 'passFlash', player: s.battle.flash.priority }));
     expect(s.players.p2.field).not.toContain(blocker);
     expect(s.players.p2.life.length).toBe(life - 1);
+  });
+  it('กดร่วมร่างเอง (action summon braveOnto): เบรฟ "สปิริต/อัลติเมท" ร่วมร่างกับอัลติเมทได้ · เบรฟ "อัลติเมท" ร่วมร่างกับสปิริตไม่ได้', () => {
+    const run = (braveName: string, hostNo: string) => {
+      const s = setup();
+      const host = put(s, 'p1', hostNo, 3);
+      const b = card(s, 'p1', no(braveName), 'hand');
+      const cost = payableCost(s, db, 'p1', db.get(no(braveName)));
+      const r = applyAction(s, { type: 'summon', player: 'p1', cardId: b, payment: s.players.p1.reserve.slice(0, cost), placement: [], braveOnto: host }, db);
+      return r.ok ? r.state.cards[host]!.braves.includes(b) : r.error.message;
+    };
+    expect(run('โอคุริดาระ', no('อัลติเมท อาร์ค'))).toBe(true);
+    expect(run('ดาบเทพสุริยะ โซลคาลิเบอร์', no('อัลติเมท อาร์ค'))).toBe(true);
+    const bigSpirit = db.all().find((c) => c.type === 'spirit' && c.cost >= 6 && c.effects.length === 0)!;
+    expect(run('ดาบเทพสุริยะ โซลคาลิเบอร์', bigSpirit.cardNo)).toBe('ร่วมร่างได้กับอัลติเมทเท่านั้น');
   });
 });
