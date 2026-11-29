@@ -396,4 +396,26 @@ describe('Booster Set 08', () => {
     expect(run(false)).toBe(1);
     expect(run(true)).toBe(2);
   });
+  it('No.2 บลูฟอเรส: คอร์วอยด์ 2 เม็ด "วางบนฟิลด์เรา" วางบนอัลติเมทได้ (มีแต่อัลติเมท)', () => {
+    let s = setup();
+    put(s, 'p1', no('No.2 บลูฟอเรส'), 0);
+    const ult = put(s, 'p1', 'BS33-X06', 3); // อัลติเมท เผ่า สมิงหัว
+    const foe = put(s, 'p2', DARIU, 1);
+    s.queue = [{ controller: 'p1', sourceId: ult, steps: [{ do: 'destroyChosenOpponent', filter: { types: ['spirit'] } }], paidWithSoul: false, trashWhenDone: false }];
+    s = act(s, { type: 'endMain', player: 'p1' });
+    let offered = false;
+    for (let n = 0; n < 10 && s.choice; n++) {
+      const c = s.choice;
+      if (c.kind === 'card') {
+        if (c.candidates.includes(ult)) offered = true;
+        s = choose(s, c.candidates.includes(foe) ? foe : c.candidates.includes(ult) ? ult : c.candidates[0]!);
+      } else if (c.kind === 'distribute') {
+        offered = offered || c.candidates.includes(ult);
+        s = choose(s, { alloc: { [ult]: 2 } } as never);
+      } else s = choose(s, 0);
+    }
+    expect(s.players.p2.field).not.toContain(foe);
+    expect(offered || s.cards[ult]!.cores.length === 5).toBe(true);
+    expect(s.cards[ult]!.cores.length).toBe(5);
+  });
 });

@@ -167,6 +167,40 @@ describe('Booster Set 20 (แดง)', () => {
     expect(matchesFilter(s, db, inDeck, f)).toBe(false);
   });
 
+  it('เซเบอร์ (เบิร์ส): อัลติเมทที่อัญเชิญด้วยเอฟเฟกต์ต้องผ่านเงื่อนไขอัญเชิญ (ไม่มีสปิริตสีแดง = ไม่ลงสนาม ไปแทรช)', () => {
+    const run = (withRed: boolean) => {
+      let s = setup();
+      if (withRed) put(s, 'p1', DARIU, 1); // สปิริตสีแดง
+      const saber = card(s, 'p1', no('จักรพรรดิมังกรศักดิ์สิทธิ์ อัลติเมท เซเบอร์'), 'hand');
+      s.players.p1.hand = s.players.p1.hand.filter((x) => x !== saber);
+      s.players.p1.burst = saber;
+      while (s.players.p1.life.length > 3) s.players.p1.reserve.push(s.players.p1.life.pop()!);
+      const ab = db.get(s.cards[saber]!.cardNo).abilities.find((x) => x.kind === 'burst')!;
+      if (ab.kind !== 'burst') throw new Error('burst');
+      s.players.p1.burst = null;
+      s.queue = [{ controller: 'p1', sourceId: saber, steps: [...ab.steps], paidWithSoul: false, trashWhenDone: true }];
+      s = settle(act(s, { type: 'endMain', player: 'p1' }));
+      return { s, saber };
+    };
+    const no1 = run(false);
+    expect(no1.s.players.p1.field).not.toContain(no1.saber);
+    expect(no1.s.players.p1.trashCards).toContain(no1.saber);
+    expect(no1.s.players.p1.life.length).toBe(4); // ท่อนวางคอร์ที่ไลฟ์ยังทำงาน
+    const ok = run(true);
+    expect(ok.s.players.p1.field).toContain(ok.saber);
+  });
+
+  it('ฟอร์บิดเดนเกรฟ: อัญเชิญอัลติเมทจากแทรช "โดยไม่สนเงื่อนไขอัญเชิญ" = ไม่ต้องผ่านเงื่อนไข', () => {
+    let s = setup();
+    const ult = db.all().find((c) => c.type === 'ultimate' && c.summonCondition && (c.family.includes('รุ่นใหม่') || c.family.includes('มารต้องสาป')))!;
+    const id = card(s, 'p1', ult.cardNo, 'trashCards');
+    const ab = db.get(no('ฟอร์บิดเดนเกรฟ')).abilities[0]!;
+    if (ab.kind !== 'magic') throw new Error('magic');
+    s.queue = [{ controller: 'p1', sourceId: id, steps: [...ab.steps], paidWithSoul: false, trashWhenDone: false }];
+    s = settle(act(s, { type: 'endMain', player: 'p1' }), [id]);
+    expect(s.players.p1.field).toContain(id);
+  });
+
   it('ริวแมน แลนด์แอ็กซ์ Lv3: อัลติเมทของเรามีแต่สามเทพมังกร = ถือว่า Lv สูงสุด', async () => {
     const { cardLevel } = await import('../src/rules');
     const s = setup();

@@ -252,7 +252,7 @@ export function ReportButton({ className, label }: { className: string; label?: 
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)} title="แจ้งปัญหา / ข้อเสนอแนะ">
-        <Icon name="flag" className={label ? 'text-base' : undefined} />
+        <Icon name="alert" className={label ? 'text-base' : undefined} />
         {label}
       </button>
       {/* portal ไป body: ปุ่มอยู่ในแถบเครื่องมือในเกม (fixed z-[45]) ถ้าไม่ย้ายออก หน้าต่างจะอยู่ใต้หน้าจั่ว/เอฟเฟกต์ */}

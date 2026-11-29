@@ -6,7 +6,9 @@ export const db = loadAllCards();
 export const STARTERS: Record<string, readonly DeckEntry[]> = { sd01: SD01_DECK, sd02: SD02_DECK, sd03: SD03_DECK, sd04: SD04_DECK };
 
 /** ชุดการ์ด Booster ทั้งหมด (BS01… / BSC01…) */
-export const BOOSTER_SETS = [...new Set(db.all().map((c) => c.set).filter((x): x is string => !!x && /^BSC?[0-9]+$/.test(x)))].sort();
+// ชุดบูสเตอร์ (BS / BSC) + ชุด Starter ที่มีการ์ดของตัวเองพอจัดเด็ค (SD19…: SD01 มีการ์ดใบเดียว)
+const setSize = (set: string) => db.all().filter((c) => c.set === set).length;
+export const BOOSTER_SETS = [...new Set(db.all().map((c) => c.set).filter((x): x is string => !!x && (/^BSC?[0-9]+$/.test(x) || (/^SD[0-9]+$/.test(x) && setSize(x) >= 8))))].sort();
 
 /**
  * เด็คทดสอบจากการ์ดทั้งชุด (ใบละ 1 ใบ เติมจนครบอย่างน้อย 40 ใบ) ไว้ให้บอทลองเอฟเฟกต์ของทุกใบ

@@ -81,6 +81,7 @@ function Toolbar() {
     return (
       <div className="fixed top-2 left-2 z-[45] flex items-center gap-1.5">
         <Settings />
+        <ConcedeButton />
         <ReportButton className={ICON_BTN} />
         <WatchersBadge />
       </div>
@@ -103,8 +104,31 @@ function Toolbar() {
         <Icon name="home" />
       </button>
       <Settings />
+      <ConcedeButton />
       <ReportButton className={ICON_BTN} />
     </div>
+  );
+}
+
+/** ปุ่มยอมแพ้ (ธง) ที่มุมซ้ายบน: ออนไลน์ระหว่างเล่น (ไม่ใช่ผู้ชม) / ดวลกับบอท · ถามยืนยันก่อน */
+function ConcedeButton() {
+  const online = useGame((s) => s.online);
+  const botSeat = useGame((s) => s.botSeat);
+  const winner = useGame((s) => s.state.winner);
+  if (winner) return null;
+  const player = online ? (online.status === 'playing' && !online.spectator ? online.me : null) : botSeat ? opponentOf(botSeat) : null;
+  if (!player) return null;
+  return (
+    <button
+      type="button"
+      className={`${ICON_BTN} hover:!bg-rose-600/80`}
+      title="ยอมแพ้"
+      onClick={() => {
+        if (confirm('ยอมแพ้เกมนี้?')) useGame.getState().dispatch({ type: 'concede', player });
+      }}
+    >
+      <Icon name="flag" />
+    </button>
   );
 }
 

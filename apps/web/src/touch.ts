@@ -7,8 +7,11 @@
 import { useEffect, useState } from 'react';
 import { hiddenFrom, useGame } from './store';
 
-const LONG_PRESS_MS = 450;
+const LONG_PRESS_MS = 350;
+/** นิ้วขยับเกินนี้ (พิกเซลบนจอจริง) = ไม่ใช่กดค้าง · เท่ากับระยะเริ่มลากการ์ด (TOUCH_DRAG_PX ใน DragGhost) */
 const MOVE_TOLERANCE = 10;
+/** พิกเซลบนจอจริง → พิกเซลของหน้าเว็บ (index.html ย่อกระดานด้วย viewport: ระหว่างดวลย่อ ~0.4–0.6 เท่า เดิม 10px ของหน้าเว็บเหลือแค่ ~5px บนจอ นิ้วสั่นนิดเดียวก็ยกเลิก) */
+const screenPx = (px: number) => px / (window.visualViewport?.scale || 1);
 const CARD_SELECTOR = '[data-field-card],[data-hand-card],[data-brave-card],[data-spell-card],[data-cast-slot],[data-pick-card],[data-reveal-card],[data-song-card]';
 
 let lastWasTouch = false;
@@ -137,7 +140,7 @@ export function installTouch(): void {
   window.addEventListener(
     'pointermove',
     (e) => {
-      if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > MOVE_TOLERANCE) cancel();
+      if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > screenPx(MOVE_TOLERANCE)) cancel();
     },
     { capture: true },
   );

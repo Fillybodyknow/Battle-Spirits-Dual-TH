@@ -97,6 +97,9 @@ describe('Booster Set 12', () => {
     put(s, 'p2', no('โดจิ ห้ามงคล'), 1);
     expect(effectsNegated(s, db, ros)).toBe(true);
     expect(effectsNegated(s, db, plain)).toBe(false);
+    // เบรฟที่อยู่เดี่ยว: [เมื่อเบรฟนี้ถูกอัญเชิญ] ไม่ใช่ [เมื่อสปิริตนี้ถูกอัญเชิญ] = ไม่โดน
+    const brave = put(s, 'p1', no('คุวะกาแทงก์'), 1);
+    expect(effectsNegated(s, db, brave)).toBe(false);
   });
 
   it('โดจิ ห้ามงคล: มีโซลคอร์ + ถูกทำลายโดยเอฟเฟกต์คู่แข่ง = ทิ้งเด็คคู่แข่ง 5 ใบ (ไม่มีโซลคอร์ = ไม่ทำงาน)', () => {

@@ -185,6 +185,8 @@ cd /d && npx vitest run --root /d/Coding/Battle-Spirits-Dual-TH   # เทสต
   ข้อความ "ถูกทำลาย/สูญสลาย" = trigger `on: ['destroyedByOpponent', 'depletedByOpponent']` / เบิร์ส `alsoDepleted: true` · "ถูกทำลายโดยเอฟเฟกต์ของคู่แข่ง" (ไม่นับแพ้เทียบ BP) = `destroyedByOpponentEffect`
   · เอฟเฟกต์ "เมื่อถูกทำลาย" ทำงานขณะยังอยู่บนสนาม (engine ส่งลงแทรชก่อน: "วางคอร์บนสปิริตนี้" = คอร์กลับรีเสิร์ฟ)
 - **BP0 ไม่ถูกทำลายเอง** (เจ้าของโปรเจกต์กำหนด): ทำลายเฉพาะการ์ดที่เขียน "ทำลาย…ที่กลายเป็น BP0" = `debuffChosenOpponent.destroyAtZero`
+- **อัลติเมทที่อัญเชิญด้วยเอฟเฟกต์ต้องผ่านเงื่อนไขอัญเชิญด้วย** (เจ้าของโปรเจกต์กำหนด 70.0.0): ตรวจที่ `placeCores` / `multiSummon` + กรองตัวเลือก (`conditionOk` / `freeSummonOk` ใน execStep, `effectSummonConditionOk`) · ไม่ผ่าน = ไม่ลงสนาม (เบิร์สอัญเชิญตัวเอง = การ์ดไปแทรช) ·
+  การ์ดที่เขียน "โดยไม่สนเงื่อนไขอัญเชิญ" ใส่ `ignoreCondition: true` ที่ step (summonFromTrashFree / revealTakeAll / revealSummon / placeCores)
 - **อัลติเมทไม่ใช่สปิริต** (58.0.0): `attachScripts` ปรับสคริปต์ตามข้อความการ์ดเอง (`spiritWording` ใน abilities.ts) ·
   บรรทัดที่ไม่พูดถึงอัลติเมท หรือมีคำว่า "สปิริต" เดี่ยว ๆ (`hasBareSpirit`) = `spiritsOnly` → `spiritLike` ใน execStep ไม่รวมอัลติเมท (ยกเว้นการ์ดนี้เอง และ step ที่ `filter.types` มี 'ultimate') ·
   บรรทัดที่ไม่พูดถึงอัลติเมทเลย: ตัด 'ultimate' ออกจาก types สปิริต/อัลติเมท + เงื่อนไข allyHas/opponentHas/alliesAtLeast ที่ไม่ระบุประเภทนับแค่สปิริต (ยกเว้นอ้างชื่อการ์ด) ·

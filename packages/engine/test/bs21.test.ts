@@ -267,6 +267,32 @@ describe('Booster Set 21 (ฟ้า)', () => {
     expect(s.players.p2.field.includes(oppNexus)).toBe(false);
   });
 
+  it('ภูเขาสัตว์ร้าย Lv2: สปิริตที่มี Summon Bolt ของเราโจมตี = ขึ้นตัวเลือก Assault (เงื่อนไขซ้อนใน all ต้องตรวจได้)', () => {
+    let s = setup();
+    put(s, 'p1', no('ภูเขาสัตว์ร้าย'), 1); // Lv2
+    const terry = put(s, 'p1', no('โจรสลัดฝึกหัด เทอร์รี่'), 1);
+    s = toAttack(s);
+    s = attackFirst(s, terry, (e) => e.sourceId !== terry);
+    expect((s.choice as { options?: string[] } | null)?.options?.some((o) => o.startsWith('[Assault: 1 จากภูเขาสัตว์ร้าย]'))).toBe(true);
+    s = settle(option(s, '[Assault'));
+    expect(s.cards[terry]!.state).toBe('refresh');
+  });
+
+  it('บาร์บารอส Lv1: Summon Bolt อัญเชิญการ์ดสปิริตจากแทรชได้ (ไม่มีในมือก็ขึ้นตัวเลือก)', () => {
+    let s = setup();
+    put(s, 'p1', no('ยักษ์เคราแดง บาร์บารอส'), 1); // Lv1
+    const terry = put(s, 'p1', no('โจรสลัดฝึกหัด เทอร์รี่'), 1); // Summon Bolt คอสต์ 3/4 เผ่าวิญญาณนักรบ
+    const target = db.all().find((c) => c.type === 'spirit' && c.family.includes('วิญญาณนักรบ') && (c.cost === 3 || c.cost === 4))!;
+    const inTrash = card(s, 'p1', target.cardNo, 'trashCards');
+    s.players.p1.hand = s.players.p1.hand.filter((id) => db.get(s.cards[id]!.cardNo).cardNo === DARIU);
+    s = settle(attack(toAttack(s), terry));
+    while (s.battle?.flash) s = settle(act(s, { type: 'passFlash', player: s.battle.flash.priority }));
+    s = act(s, { type: 'noBlock', player: 'p2' });
+    expect((s.choice as { options?: string[] } | null)?.options?.some((o) => o.startsWith('Summon Bolt: ทำลายสปิริตนี้'))).toBe(true);
+    s = settle(option(s, 'Summon Bolt: ทำลายสปิริตนี้'), [inTrash]);
+    expect(s.players.p1.field).toContain(inTrash);
+  });
+
   it('บาร์บารอส Lv2: ถูกทำลายโดยเอฟเฟกต์ของคู่แข่ง = อยู่ต่อแบบเสื่อมสภาพ', () => {
     let s = setup();
     const bar = put(s, 'p2', no('ยักษ์เคราแดง บาร์บารอส'), 2);
@@ -377,5 +403,22 @@ describe('BS21 แก้ตามเจ้าของโปรเจกต์',
     }
     expect(s.cards[red]!.cores.length).toBe(2);
     expect(s.cards[luri]!.cores.length).toBe(3);
+  });
+
+  it('ทหารกายกรรม ฟ็อก: วางคอร์จากวอยด์บนเน็กซัสของเรา 2 ใบ ใบละ 1 เม็ด (ห้ามซ้ำใบเดิม)', () => {
+    let s = setup();
+    const fog = put(s, 'p1', no('ทหารกายกรรม ฟ็อก'), 1);
+    const n1 = put(s, 'p1', no('อารามคันนงพันรูป'), 0);
+    const n2 = put(s, 'p1', no('อารามคันนงพันรูป'), 0);
+    const ab = db.get(s.cards[fog]!.cardNo).abilities[0]!;
+    if (ab.kind !== 'trigger') throw new Error('trigger');
+    s.queue = [{ controller: 'p1', sourceId: fog, steps: [...ab.steps], paidWithSoul: false, trashWhenDone: false }];
+    s = act(s, { type: 'endMain', player: 'p1' });
+    expect((s.choice as { candidates: string[] }).candidates).toEqual(expect.arrayContaining([n1, n2]));
+    s = choose(s, n1);
+    const second = s.choice as { kind: string; candidates: string[] } | null;
+    if (second?.kind === 'card') s = choose(s, second.candidates[0]!);
+    expect(s.cards[n1]!.cores.length).toBe(1);
+    expect(s.cards[n2]!.cores.length).toBe(1);
   });
 });

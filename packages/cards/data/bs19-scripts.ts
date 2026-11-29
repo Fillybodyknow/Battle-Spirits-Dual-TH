@@ -47,12 +47,12 @@ const summonBolt = (levels: number[], costs: number[], summons: Step[] = [boltSu
           options: [
             {
               label: `Summon Bolt: ทำลายสปิริตนี้ เพื่ออัญเชิญสปิริตคอสต์ ${costs.join('/')} เผ่าเดียวกันจากมือไม่จ่ายคอสต์`,
-              if: { all: [{ selfCoresAtLeast: 1 }, { handHas: boltFilter(costs) }] } as Condition,
+              if: { all: [{ selfCoresAtLeast: 1 }, { summonBoltCandidate: boltFilter(costs) }] } as Condition,
               steps: [{ do: 'destroySelf' } as Step, ...summons],
             },
             {
               label: `Summon Bolt: อัญเชิญสปิริตคอสต์ ${costs.join('/')} เผ่าเดียวกันจากมือไม่จ่ายคอสต์`,
-              if: { all: [{ summonBoltAfterBattleLoss: true }, { handHas: boltFilter(costs) }] } as Condition,
+              if: { all: [{ summonBoltAfterBattleLoss: true }, { summonBoltCandidate: boltFilter(costs) }] } as Condition,
               steps: summons,
             },
             NO,
@@ -274,7 +274,7 @@ export const BS19_SCRIPTS: Record<string, CardScript> = {
       steps: [
         may(
           'เปิดการ์ด 5 ใบจากบนสุดเด็ค: เมจิคขึ้นมือ อัญเชิญอัลติเมท [คนธรรพ์] ได้ 1 ใบ',
-          [{ do: 'revealTakeAll', count: 5, filter: { types: ['magic'] }, rest: 'bottom', thenSummon: { types: ['ultimate'], family: 'คนธรรพ์' } }],
+          [{ do: 'revealTakeAll', count: 5, filter: { types: ['magic'] }, rest: 'bottom', thenSummon: { types: ['ultimate'], family: 'คนธรรพ์' }, ignoreCondition: true }],
           { deckAtLeast: 1 },
         ),
       ],

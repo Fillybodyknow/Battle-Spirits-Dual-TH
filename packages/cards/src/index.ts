@@ -62,6 +62,16 @@ import bs20 from '../data/bs20.json';
 import { BS20_SCRIPTS } from '../data/bs20-scripts';
 import bs21 from '../data/bs21.json';
 import { BS21_SCRIPTS } from '../data/bs21-scripts';
+import sd19 from '../data/sd19.json';
+import { SD19_SCRIPTS } from '../data/sd19-scripts';
+import sd20 from '../data/sd20.json';
+import { SD20_SCRIPTS } from '../data/sd20-scripts';
+import sd22 from '../data/sd22.json';
+import { SD22_SCRIPTS } from '../data/sd22-scripts';
+import sd23 from '../data/sd23.json';
+import { SD23_SCRIPTS } from '../data/sd23-scripts';
+import sd24 from '../data/sd24.json';
+import { SD24_SCRIPTS } from '../data/sd24-scripts';
 import bsc01 from '../data/bsc01.json';
 import { BSC01_SCRIPTS } from '../data/bsc01-scripts';
 import bsc02 from '../data/bsc02.json';
@@ -157,6 +167,11 @@ export function loadAllCards(): CardDatabase {
     ...loadBS19Cards().all(),
     ...loadBS20Cards().all(),
     ...loadBS21Cards().all(),
+    ...loadSD19Cards().all(),
+    ...loadSD20Cards().all(),
+    ...loadSD22Cards().all(),
+    ...loadSD23Cards().all(),
+    ...loadSD24Cards().all(),
   ]);
 }
 
@@ -240,6 +255,31 @@ export function loadBS20Cards(): CardDatabase {
 /** การ์ดชุด Booster Set 21 (การ์ด "ชุด: BS21" = BS27 เขียว/เหลือง/ฟ้า ใน assets/files/cards/ + data/bs21-scripts.ts) */
 export function loadBS21Cards(): CardDatabase {
   return createCardDatabase(attachScripts(bs21, BS21_SCRIPTS));
+}
+
+/** การ์ดชุด SD19 (Starter Deck อัลติเมท ซีคฟรีด: assets/files/cards/SD19/ + data/sd19-scripts.ts) */
+export function loadSD19Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(sd19, SD19_SCRIPTS));
+}
+
+/** การ์ดชุด SD20 (Starter Deck อัลติเมท โอดิน: assets/files/cards/SD20/ + data/sd20-scripts.ts) */
+export function loadSD20Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(sd20, SD20_SCRIPTS));
+}
+
+/** การ์ดชุด SD22 (Starter Deck อัลติเมท คิงทอรัส: assets/files/cards/SD22/ + data/sd22-scripts.ts) */
+export function loadSD22Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(sd22, SD22_SCRIPTS));
+}
+
+/** การ์ดชุด SD23 (Starter Deck อัลติเมท วาริเอล: assets/files/cards/SD23/ + data/sd23-scripts.ts) */
+export function loadSD23Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(sd23, SD23_SCRIPTS));
+}
+
+/** การ์ดชุด SD24 (Starter Deck อัลติเมท อเล็กซานเดอร์: assets/files/cards/SD24/ + data/sd24-scripts.ts) */
+export function loadSD24Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(sd24, SD24_SCRIPTS));
 }
 
 /** การ์ดชุด BSC01 (การ์ด "ชุด: BSC01" = ต้นรหัส BSC15 ใน assets/files/cards/ + data/bsc01-scripts.ts) */

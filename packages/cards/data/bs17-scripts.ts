@@ -55,8 +55,8 @@ const summonBolt = (levels: number[], min: number, max: number) => {
           {
             do: 'chooseOne' as const,
             options: [
-              { label: `Summon Bolt: ทำลายสปิริตนี้ เพื่ออัญเชิญสปิริตคอสต์ ${min}/${max} เผ่าเดียวกันจากมือไม่จ่ายคอสต์`, if: { all: [{ selfCoresAtLeast: 1 }, { handHas: f }] } as Condition, steps: [{ do: 'destroySelf' } as Step, summon] },
-              { label: `Summon Bolt: อัญเชิญสปิริตคอสต์ ${min}/${max} เผ่าเดียวกันจากมือไม่จ่ายคอสต์`, if: { all: [{ summonBoltAfterBattleLoss: true }, { handHas: f }] } as Condition, steps: [summon] },
+              { label: `Summon Bolt: ทำลายสปิริตนี้ เพื่ออัญเชิญสปิริตคอสต์ ${min}/${max} เผ่าเดียวกันจากมือไม่จ่ายคอสต์`, if: { all: [{ selfCoresAtLeast: 1 }, { summonBoltCandidate: f }] } as Condition, steps: [{ do: 'destroySelf' } as Step, summon] },
+              { label: `Summon Bolt: อัญเชิญสปิริตคอสต์ ${min}/${max} เผ่าเดียวกันจากมือไม่จ่ายคอสต์`, if: { all: [{ summonBoltAfterBattleLoss: true }, { summonBoltCandidate: f }] } as Condition, steps: [summon] },
               NO,
             ],
           },

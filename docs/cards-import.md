@@ -26,6 +26,12 @@
 | BS19 | BS26 เขียว (16) + เหลือง (15) + ฟ้า (14) | เขียว ✅ (64.0.0 · ชุด bs19: data/bs19-scripts.ts + loadBS19Cards · `cards-list/BS26/เขียว.text`) · เหลือง ✅ (64.0.0 · `cards-list/BS26/เหลือง.text`) · ฟ้า ✅ (64.0.0 · `cards-list/BS26/ฟ้า.text` · ครบ 45 ใบ) |
 | BS20 | BS27 แดง (15) + ขาว (15) + ม่วง (15) | แดง ✅ (68.0.0 · ชุด bs20: data/bs20-scripts.ts + loadBS20Cards · ถอดจากภาพเอง: `cards-list/BS27/แดง.text` · BS27-008 / BS27-070 (แดง+เขียว) นำเข้ากับแดงแล้ว: **ไม่ต้องใส่ใน เขียว.text**) · ขาว ✅ (68.0.0 · `cards-list/BS27/ขาว.text`) · ม่วง ✅ (68.0.0 · `cards-list/BS27/ม่วง.text` · ครบ 45 ใบ) |
 | BS21 | BS27 เขียว (17 − 2 ใบที่ซ้ำกับแดง) + เหลือง (15) + ฟ้า (16) | เขียว ✅ เหลือง ✅ ฟ้า ✅ (68.0.0 · ชุด bs21: data/bs21-scripts.ts + loadBS21Cards · `cards-list/BS27/<สี>.text` · ครบ 46 ใบ) |
+| SD19 | SD19 (17 · Starter อัลติเมท ซีคฟรีด) | ✅ (70.0.0 · ชุด sd19: data/sd19-scripts.ts + loadSD19Cards · `cards-list/SD19/SD19.text`) |
+| SD20 | SD20 (17 · Starter อัลติเมท โอดิน) | ✅ (70.0.0 · ชุด sd20: data/sd20-scripts.ts + loadSD20Cards · `cards-list/SD20/SD20.text`) |
+| SD22 | SD22 (17 · Starter อัลติเมท คิงทอรัส) | ✅ (70.0.0 · ชุด sd22: data/sd22-scripts.ts + loadSD22Cards · `cards-list/SD22/SD22.text`) |
+| SD23 | SD23 (17 · Starter อัลติเมท วาริเอล) | ✅ (70.0.0 · ชุด sd23: data/sd23-scripts.ts + loadSD23Cards · `cards-list/SD23/SD23.text`) |
+| SD24 | SD24 (17 · Starter อัลติเมท อเล็กซานเดอร์) | ✅ (70.0.0 · ชุด sd24: data/sd24-scripts.ts + loadSD24Cards · `cards-list/SD24/SD24.text`) |
+| SD02 / SD25–SD28 | ภาพใน `cards-list/<SD>/` | ยังไม่ทำ · ทำทีละ SD (ชุดในเกม = รหัส SD นั้น) |
 
 **การ์ด BSC = ชุดในเกมแยกชื่อ "BSC01, BSC02, …"** (เจ้าของโปรเจกต์กำหนด ไม่ใช้ BS16) · BSC15 = BSC01, BSC16 = BSC02 (แยกสองชุด) ·
 `BOOSTER_SETS` (bot-helpers.ts) และแบนเนอร์ชุดล่าสุด (`useLatestBoosters` ใน Home.tsx) รับ `/^BSC?\d+$/` แล้ว (แบนเนอร์เรียงตามลำดับใน `loadAllCards()` = ชุดที่เพิ่มทีหลังอยู่บน)
@@ -160,6 +166,15 @@
 - เผ่า (เจ้าของโปรเจกต์กำหนด): 四道 = ไพ่ · ชื่อการ์ดใหม่ (ยังไม่ได้ตรวจ) ใน cards-list/BS27/เขียว|เหลือง|ฟ้า.text
 
 ## ข้อตกลงคำ/เผ่าที่เจ้าของโปรเจกต์ยืนยันแล้ว (ใช้ต่อ)
+
+**ชุด Starter Deck (SD19…)**: ชุดในเกม = รหัส SD ที่พิมพ์บนการ์ด (SD19 → "ชุด: SD19") ชุดละไฟล์สคริปต์ `data/sd<nn>-scripts.ts` · การ์ดที่มีอยู่แล้ว = ต่างอาร์ต (ชื่อเดียวกัน ชุดเดิม) · ยังไม่ทำเด็ค Starter สำเร็จรูป (รอรายการเด็คจากเจ้าของโปรเจกต์) ·
+SD24: ability `reductionAlsoColors` (โนวา: สัญลักษณ์ลดคอสต์ของการ์ดนี้ถือว่าเป็นหลายสี · payableCostInner ช่องละหลายสี) · Spirit Soul ∞ = `summonSymbol.filter.color` ทีละสี ·
+`bravesCostZero` (แอนติโกนอส: ใน fieldCost · `opponentTotalBp` รับ `filter.ignoreBraveCost`) · `lifePerAttackCapAll` (การ์กันด์: ใน perAttackLifeCapped) · lifeShieldThisTurn `refreshedOnly` ·
+step `opponentDeckDiscardOne` (ปโตเลไมออส) / `discardOpponentBurst.ifMagic` · "ได้รับ Assault ในเทิร์นนี้" = step `markChosenAlly` + SubjectFilter `marked` (อเล็กซานโดรา: Assault ถามจากเน็กซัสตอนอัลติเมทนั้นโจมตี) ·
+SD23: 妖精 = "ภูต" ในชื่อการ์ด · 光芒 = Radiance · trigger `battleResolve` (ตอนตัดสินผล ทุกการต่อสู้ subject = การ์ดของคู่แข่งที่ต่อสู้อยู่) / `oppBattlerBpZero` / `allyReturnedByOpponent` (SubjectFilter `sourceTypes` = ประเภทการ์ดต้นเหตุ: ไอลีนนับเฉพาะสปิริต/เมจิค เจ้าของโปรเจกต์กำหนด) · debuff `zeroFirstThen` (`state.bpZeroCards`) · step `reverseAllStates` · lifeShieldThisTurn `costs` · returnFromTrash `all` · negateChosenThisTurn `opponentOnly` / `lock` · handCostDelta `selfInBattle` ·
+SD22: step `discardAllHand` (นีโอ แฮนด์รีเวิร์ส) · U Trigger อัลติเมทเขียว = `opponentExhaustsOwn` 2 ตัว (greenExhaustTrigger) · มุเก็นดราก้อน = colorAlso แยกตาม Lv · ไทรแองเกิลเบิร์ส 「召喚する」 = อัญเชิญไม่จ่ายคอสต์ ·
+SD20: ムゲンドラ สีขาว = "มุเก็นดรา (ขาว)" คนละใบกับมุเก็นดราสีแดงของ SD19 (นับลิมิตแยกกัน เจ้าของโปรเจกต์กำหนด) · โลการ์ด Lv2 = ability `ultEffectLifeCap` (loseLife `bySource`: ไลฟ์ลดจากเอฟเฟกต์ของอัลติเมทคู่แข่ง รวมไม่เกิน 1 ต่อเทิร์น ไม่นับการโจมตี) · 武装 = อาวุธ · 甲竜 = มังกรติดเกราะ ·
+SD19 (2013): 新生 = ร่างคืนจุติ · 竜人 = มนุษย์มังกร · 真・覚醒 = True-Evolution (activated attackFlash + step `allyCoreToSelf`) · เบลซซิ่งเบิร์ส = step `lifePerAttackCapThisTurn` · trigger `oppSpiritDestroyed` subject `byBattle` · SubjectFilter `firstAttackOfTurn`
 
 覚醒 = Evolution · 激突 = Rage · 重装甲 = Heavy Shield · 呪滅撃 = Destructive Curse · 新生 (BS24) = ร่างคืนจุติ (BS33/34 ใช้ "รุ่นใหม่" ตามเดิม) ·
 滅龍 = มังกรล้างสังหาร · 武装 = อาวุธ · 動器 = จักรกลมีชีวิต · 空魚 = ปลาบิน · 怪虫 = ปรสิต · 無魔 = ผีอมตะ · 冥主 = เจ้านรก · 遊精 = หมู่ภมร ·

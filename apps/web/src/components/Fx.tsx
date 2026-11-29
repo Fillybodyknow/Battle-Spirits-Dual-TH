@@ -3066,8 +3066,11 @@ export function RevealFan({
   // การ์ดซ้อนกันเยอะ: ใบที่ชี้อยู่ขึ้นมาบนสุดให้เห็นทั้งใบ
   const hovered = useGame((s) => s.hovered);
   const pos = fanLayout(owner, cardIds.length);
-  const top = Math.min(...pos.map((p) => p.y)) - 44;
-  const cx = pos.length ? (pos[0]!.x + pos[pos.length - 1]!.x + pos[0]!.W) / 2 : 0;
+  // การ์ดเยอะจนทับกันเกินครึ่งใบ (เช่น เรียงการ์ดทั้งแทรชกลับเด็ค): แถวเลื่อนซ้าย-ขวาได้ทีละใบแทนพัด (แตะใบกลางบน iPad ได้)
+  const strip = pos.length > 6 && pos[1]!.x - pos[0]!.x < pos[0]!.W * 0.75;
+  const cy = pos.length ? pos[Math.floor(pos.length / 2)]!.y : 0;
+  const top = strip ? cy - 64 : Math.min(...pos.map((p) => p.y)) - 44;
+  const cx = strip ? (innerWidth - sidebarWidth()) / 2 : pos.length ? (pos[0]!.x + pos[pos.length - 1]!.x + pos[0]!.W) / 2 : 0;
   // จอสลัวเว้นแถบกลางไว้: ปุ่มบนแถบ (ไม่อัญเชิญ / ถัดไป) สว่างเท่ากับการ์ดที่แสดง ไม่จมอยู่ใต้ความมืด
   const bar = layoutRect(document.querySelector('[data-setup="bar"]'));
   return (
@@ -3082,6 +3085,7 @@ export function RevealFan({
       )}
       <div className="absolute -translate-x-1/2 rounded-full bg-black/75 px-4 py-1 text-sm font-bold text-sky-100 shadow" style={{ left: cx, top }}>
         {title}
+        {strip && <span className="ml-2 text-xs font-normal text-sky-300/80">· เลื่อนซ้าย-ขวาเพื่อดูทั้งหมด</span>}
         {onSkip && (
           <button type="button" onClick={onSkip} className="pointer-events-auto ml-3 rounded-full bg-slate-200 px-3 py-0.5 text-xs font-black text-slate-900 hover:bg-white">
             {skipLabel ?? 'ไม่เลือก'}
@@ -3098,7 +3102,23 @@ export function RevealFan({
           </button>
         )}
       </div>
-      {cardIds.map((id, i) => {
+      {strip && (
+        <div
+          className="pointer-events-auto absolute inset-x-0 overflow-x-auto overflow-y-hidden overscroll-x-contain"
+          style={{ top: cy - 28, height: pos[0]!.H + 64 }}
+          // ล้อเมาส์ (แนวตั้ง) = เลื่อนแถวซ้าย-ขวา
+          onWheel={(e) => {
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY;
+          }}
+        >
+          <div className="mx-auto flex w-max gap-3 px-8 pt-7">{cardIds.map((id, i) => renderCard(id, i))}</div>
+        </div>
+      )}
+      {!strip && cardIds.map((id, i) => renderCard(id, i))}
+    </div>
+  );
+
+  function renderCard(id: string, i: number) {
         const card = cards[id];
         const p = pos[i]!;
         if (!card) return null;
@@ -3109,13 +3129,12 @@ export function RevealFan({
           <div
             key={id}
             data-reveal-card={id}
-            className={`pointer-events-auto absolute transition-[transform,filter] duration-300 ${can ? 'cursor-pointer hover:-translate-y-3' : ''}`}
+            className={`pointer-events-auto ${strip ? 'relative shrink-0' : 'absolute'} transition-[transform,filter] duration-300 ${can ? 'cursor-pointer hover:-translate-y-3' : ''}`}
             style={{
-              left: p.x,
-              top: p.y,
+              ...(strip ? {} : { left: p.x, top: p.y }),
               width: p.W,
               height: p.H,
-              transform: isChosen && !flatChosen ? 'rotate(0deg) translateY(-36px) scale(1.12)' : `rotate(${p.rot}deg)`,
+              transform: isChosen && !flatChosen ? `rotate(0deg) translateY(${strip ? -16 : -36}px) scale(${strip ? 1.05 : 1.12})` : `rotate(${strip ? 0 : p.rot}deg)`,
               filter: dim ? 'brightness(0.45) grayscale(0.5)' : undefined,
               zIndex: hovered === id ? 200 : isChosen ? 100 + i : i,
             }}
@@ -3136,9 +3155,7 @@ export function RevealFan({
             {isChosen && <div className="absolute inset-x-2 -bottom-3 rounded bg-yellow-300 py-0.5 text-center text-xs font-black text-slate-900 shadow">{chosenLabels?.[id] ?? chosenLabel ?? 'เลือก ✓ ขึ้นมือ'}</div>}
           </div>
         );
-      })}
-    </div>
-  );
+  }
 }
 
 function RevealFx({ fx, onDone }: { fx: Extract<Fx, { kind: 'reveal' }>; onDone: () => void }) {

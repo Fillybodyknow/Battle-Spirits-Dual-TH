@@ -134,7 +134,9 @@ export const BS08_SCRIPTS: Record<string, CardScript> = {
       levels: [1, 2],
       ownTurnOnly: true,
       attackStepOnly: true,
-      steps: [{ do: 'voidCore', to: 'ally', count: 2 }],
+      spiritsOnly: false,
+      // "วางบนฟิลด์เรา" = สปิริต/อัลติเมท/เน็กซัสของเรา (ข้อความไม่พูดถึงอัลติเมท แต่ฟิลด์รวมอัลติเมทด้วย)
+      steps: [{ do: 'voidCore', to: 'ally', count: 2, filter: { types: [...SPIRITISH, 'nexus'] } }],
     },
     { kind: 'trigger', on: 'oppEndStep', levels: [2], if: { anyAllySoul: true }, steps: [{ do: 'opponentDiscardTo', keep: 3 }] },
   ],
@@ -520,11 +522,23 @@ export const BS08_SCRIPTS: Record<string, CardScript> = {
         {
           do: 'atBattleEnd',
           steps: [
-            may(
-              'Summon Bolt: ทำลายสปิริตนี้ เพื่ออัญเชิญสปิริตคอสต์ 2-8 เผ่าเดียวกันจากมือไม่จ่ายคอสต์',
-              [{ do: 'destroySelf' }, { do: 'summonFromHandFree', filter: { types: ['spirit'], minCost: 2, maxCost: 8, sameFamilyAs: 'self' } }],
-              { all: [{ selfCoresAtLeast: 1 }, { handHas: { types: ['spirit'], minCost: 2, maxCost: 8, sameFamilyAs: 'self' } }] },
-            ),
+            // Summon Bolt (summonBolt: BS27 บาร์บารอส อัญเชิญจากแทรชได้ · ธงโจรสลัด: แพ้เทียบ BP ยังใช้ได้)
+            {
+              do: 'chooseOne',
+              options: [
+                {
+                  label: 'Summon Bolt: ทำลายสปิริตนี้ เพื่ออัญเชิญสปิริตคอสต์ 2-8 เผ่าเดียวกันจากมือไม่จ่ายคอสต์',
+                  if: { all: [{ selfCoresAtLeast: 1 }, { summonBoltCandidate: { types: ['spirit'], minCost: 2, maxCost: 8, sameFamilyAs: 'self' } }] },
+                  steps: [{ do: 'destroySelf' }, { do: 'summonFromHandFree', filter: { types: ['spirit'], minCost: 2, maxCost: 8, sameFamilyAs: 'self' }, summonBolt: true }],
+                },
+                {
+                  label: 'Summon Bolt: อัญเชิญสปิริตคอสต์ 2-8 เผ่าเดียวกันจากมือไม่จ่ายคอสต์',
+                  if: { all: [{ summonBoltAfterBattleLoss: true }, { summonBoltCandidate: { types: ['spirit'], minCost: 2, maxCost: 8, sameFamilyAs: 'self' } }] },
+                  steps: [{ do: 'summonFromHandFree', filter: { types: ['spirit'], minCost: 2, maxCost: 8, sameFamilyAs: 'self' }, summonBolt: true }],
+                },
+                { label: 'ไม่ใช้', steps: [] },
+              ],
+            },
           ],
         },
       ],

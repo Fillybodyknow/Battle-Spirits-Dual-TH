@@ -1,0 +1,776 @@
+[
+  {
+    "cardNo": "SD20-C013",
+    "name": "อัลติเมทพาวเวอร์",
+    "type": "magic",
+    "cost": 2,
+    "colors": [
+      "white"
+    ],
+    "reduction": {
+      "white": 2
+    },
+    "symbols": {},
+    "family": [],
+    "levels": [],
+    "burst": false,
+    "effects": [
+      {
+        "timing": "flash",
+        "text": "ในเทิร์นนี้, สปิริต/อัลติเมท 1 ตัว BP+3000."
+      }
+    ],
+    "rarity": "C",
+    "set": "SD20"
+  },
+  {
+    "cardNo": "SD20-U014",
+    "name": "เบิร์สชิลด์",
+    "type": "magic",
+    "cost": 4,
+    "colors": [
+      "white"
+    ],
+    "reduction": {
+      "white": 1
+    },
+    "symbols": {},
+    "family": [],
+    "levels": [],
+    "burst": true,
+    "effects": [
+      {
+        "timing": "burst",
+        "text": "หลังจากเราเสียไลฟ์: นำคอร์จากวอยด์ 1 เม็ด มาวางบนสปิริตสีขาวของเรา. หลังจากนั้นสามารถจ่ายคอสต์, เพื่อให้เอฟเฟกต์ Flash ของการ์ดนี้ทำงาน."
+      },
+      {
+        "timing": "flash",
+        "text": "ในเทิร์นนี้, ไลฟ์ของเราจะไม่ลดลงจากการโจมตีของสปิริตคอสต์ตั้งแต่ 4 ขึ้นไป."
+      }
+    ],
+    "rarity": "U",
+    "set": "SD20"
+  },
+  {
+    "cardNo": "SD20-C015",
+    "name": "ลาสต์รีเบลเลียน",
+    "type": "magic",
+    "cost": 6,
+    "colors": [
+      "white"
+    ],
+    "reduction": {
+      "white": 4
+    },
+    "symbols": {},
+    "family": [],
+    "levels": [],
+    "burst": false,
+    "effects": [
+      {
+        "timing": "flash",
+        "text": "นำสปิริตคอสต์ไม่เกิน 3 ของคู่แข่งทั้งหมดกลับขึ้นมือ. หรือ นำสปิริตที่ไม่ได้ร่วมร่างของคู่แข่ง 1 ตัวกลับขึ้นมือ."
+      }
+    ],
+    "rarity": "C",
+    "set": "SD20"
+  },
+  {
+    "cardNo": "SD20-R016",
+    "name": "บลิทซ์ออเดอร์",
+    "type": "magic",
+    "cost": 7,
+    "colors": [
+      "white"
+    ],
+    "reduction": {
+      "white": 4
+    },
+    "symbols": {},
+    "family": [],
+    "levels": [],
+    "burst": false,
+    "effects": [
+      {
+        "timing": "flash",
+        "text": "นำสปิริตของคู่แข่ง 1 ตัวกลับขึ้นมือ. หลังจากนั้น สปิริตของเรา 1 ตัวฟื้นสภาพ."
+      }
+    ],
+    "rarity": "R",
+    "set": "SD20"
+  },
+  {
+    "cardNo": "SD20-U011",
+    "name": "กองบัญชาการภาคเหนือแห่งโลการ์ด",
+    "type": "nexus",
+    "cost": 4,
+    "colors": [
+      "white"
+    ],
+    "reduction": {
+      "white": 2
+    },
+    "symbols": {
+      "white": 1
+    },
+    "family": [],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 0
+      },
+      {
+        "level": 2,
+        "cores": 1
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          1,
+          2
+        ],
+        "text": "แอทแท็คสเต็ปของคู่แข่ง: สปิริต/อัลติเมทสีขาวของเราทั้งหมด BP+2000."
+      },
+      {
+        "levels": [
+          2
+        ],
+        "text": "แอทแท็คสเต็ปของคู่แข่ง: ขณะที่ไลฟ์ของเราไม่เกิน 3, ในแต่ละเทิร์น เอฟเฟกต์ของอัลติเมทคู่แข่งทำให้ไลฟ์ของเราลดลงได้ไม่เกิน 1."
+      }
+    ],
+    "rarity": "U",
+    "set": "SD20"
+  },
+  {
+    "cardNo": "SD20-U012",
+    "name": "โลกที่กำลังร่วงหล่น",
+    "type": "nexus",
+    "cost": 4,
+    "colors": [
+      "white"
+    ],
+    "reduction": {
+      "white": 3
+    },
+    "symbols": {
+      "white": 1
+    },
+    "family": [],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 0
+      },
+      {
+        "level": 2,
+        "cores": 1
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          1,
+          2
+        ],
+        "text": "เมื่อสปิริต/อัลติเมทของเราถูกทำลายโดยคู่แข่ง: นำเน็กซัสคู่แข่ง 1 ใบกลับขึ้นมือ."
+      },
+      {
+        "levels": [
+          2
+        ],
+        "text": "แอทแท็คสเต็ปของคู่แข่ง: เมื่อสปิริต/อัลติเมทของเราถูกทำลายโดยคู่แข่ง: นำสปิริตของคู่แข่ง 1 ตัวกลับขึ้นมือ."
+      }
+    ],
+    "rarity": "U",
+    "set": "SD20"
+  },
+  {
+    "cardNo": "SD20-C001",
+    "name": "มิสไซล์โมบิล",
+    "type": "spirit",
+    "cost": 1,
+    "colors": [
+      "white"
+    ],
+    "reduction": {
+      "white": 1
+    },
+    "symbols": {
+      "white": 1
+    },
+    "family": [
+      "อาวุธ"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 1,
+        "bp": 1000
+      },
+      {
+        "level": 2,
+        "cores": 2,
+        "bp": 3000
+      },
+      {
+        "level": 3,
+        "cores": 4,
+        "bp": 4000
+      }
+    ],
+    "burst": false,
+    "effects": [],
+    "rarity": "C",
+    "set": "SD20"
+  },
+  {
+    "cardNo": "SD20-U002",
+    "name": "มุเก็นดรา (ขาว)",
+    "type": "spirit",
+    "cost": 1,
+    "colors": [
+      "white"
+    ],
+    "reduction": {
+      "white": 1,
+      "red": 1
+    },
+    "symbols": {
+      "white": 1
+    },
+    "family": [
+      "ร่างคืนจุติ"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 1,
+        "bp": 1000
+      },
+      {
+        "level": 2,
+        "cores": 2,
+        "bp": 2000
+      },
+      {
+        "level": 3,
+        "cores": 4,
+        "bp": 3000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          1,
+          2,
+          3
+        ],
+        "text": "สีและเจ็มของสปิริตนี้ถือว่าเป็นสีแดงด้วย."
+      }
+    ],
+    "rarity": "U",
+    "set": "SD20"
+  },
+  {
+    "cardNo": "SD20-C003",
+    "name": "ดีเฟนซาร์ด",
+    "type": "spirit",
+    "cost": 2,
+    "colors": [
+      "white"
+    ],
+    "reduction": {
+      "white": 2
+    },
+    "symbols": {
+      "white": 1
+    },
+    "family": [
+      "มังกรติดเกราะ"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 1,
+        "bp": 2000
+      },
+      {
+        "level": 2,
+        "cores": 2,
+        "bp": 4000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          1,
+          2
+        ],
+        "text": "เมื่อสปิริตนี้ป้องกัน: สปิริตนี้ BP+3000. ถ้าไลฟ์ของเราไม่เกิน 3, นอกจากนี้ สปิริตนี้ BP+3000."
+      }
+    ],
+    "rarity": "C",
+    "set": "SD20"
+  },
+  {
+    "cardNo": "SD20-C004",
+    "name": "ชิลด์โมบิล",
+    "type": "spirit",
+    "cost": 3,
+    "colors": [
+      "white"
+    ],
+    "reduction": {
+      "white": 1
+    },
+    "symbols": {
+      "white": 1
+    },
+    "family": [
+      "อาวุธ"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 1,
+        "bp": 3000
+      },
+      {
+        "level": 2,
+        "cores": 2,
+        "bp": 5000
+      },
+      {
+        "level": 3,
+        "cores": 4,
+        "bp": 6000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          1,
+          2,
+          3
+        ],
+        "text": "แอทแท็คสเต็ปของคู่แข่ง: สปิริตนี้ป้องกันได้ในรูปแบบเสื่อมสภาพ."
+      },
+      {
+        "levels": [
+          2,
+          3
+        ],
+        "text": "Heavy Shield : แดง สปิริตนี้จะไม่รับผลเอฟเฟกต์สปิริต/เบรฟ/เน็กซัส/เมจิคสีแดงของคู่แข่ง."
+      }
+    ],
+    "rarity": "C",
+    "set": "SD20"
+  },
+  {
+    "cardNo": "SD20-C005",
+    "name": "ทรูปเปอร์โมบิล",
+    "type": "spirit",
+    "cost": 3,
+    "colors": [
+      "white"
+    ],
+    "reduction": {
+      "white": 2
+    },
+    "symbols": {
+      "white": 1
+    },
+    "family": [
+      "อาวุธ"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 1,
+        "bp": 3000
+      },
+      {
+        "level": 2,
+        "cores": 2,
+        "bp": 5000
+      },
+      {
+        "level": 3,
+        "cores": 5,
+        "bp": 7000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          1,
+          2,
+          3
+        ],
+        "text": "Heavy Shield : แดง สปิริตนี้จะไม่รับผลเอฟเฟกต์สปิริต/เบรฟ/เน็กซัส/เมจิคสีแดงของคู่แข่ง."
+      },
+      {
+        "levels": [
+          2,
+          3
+        ],
+        "text": "เมื่อสปิริตนี้ป้องกัน: นำคอร์จากวอยด์ 1 เม็ด มาวางบนสปิริตสีขาวของเรา."
+      }
+    ],
+    "rarity": "C",
+    "set": "SD20"
+  },
+  {
+    "cardNo": "SD20-C006",
+    "name": "วิงโซลเจอร์",
+    "type": "spirit",
+    "cost": 4,
+    "colors": [
+      "white"
+    ],
+    "reduction": {
+      "white": 2
+    },
+    "symbols": {
+      "white": 1
+    },
+    "family": [
+      "อาวุธ"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 1,
+        "bp": 2000
+      },
+      {
+        "level": 2,
+        "cores": 3,
+        "bp": 4000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          1,
+          2
+        ],
+        "text": "เมื่อสปิริตนี้ถูกอัญเชิญ: นำสปิริต BP ไม่เกิน 5000 ของคู่แข่ง 1 ตัวกลับขึ้นมือ. ถ้าไลฟ์ของเราไม่เกิน 3, นอกจากนี้ นำสปิริต BP ไม่เกิน 5000 ของคู่แข่ง 1 ตัวกลับขึ้นมือ."
+      }
+    ],
+    "rarity": "C",
+    "set": "SD20"
+  },
+  {
+    "cardNo": "SD20-C007",
+    "name": "ไวท์เจ็ทดรากูน",
+    "type": "spirit",
+    "cost": 5,
+    "colors": [
+      "white"
+    ],
+    "reduction": {
+      "white": 4
+    },
+    "symbols": {
+      "white": 1
+    },
+    "family": [
+      "มังกรติดเกราะ"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 1,
+        "bp": 3000
+      },
+      {
+        "level": 2,
+        "cores": 3,
+        "bp": 6000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          1,
+          2
+        ],
+        "text": "ถ้าไลฟ์ของเราไม่เกิน 3, สปิริตนี้ BP+4000."
+      },
+      {
+        "levels": [
+          2
+        ],
+        "text": "เมื่อสปิริตนี้โจมตี: ทิ้งเบิร์สของคู่แข่ง 1 ใบ."
+      }
+    ],
+    "rarity": "C",
+    "set": "SD20"
+  },
+  {
+    "cardNo": "SD20-U008",
+    "name": "อัลติเมท แคนนอนเบล",
+    "type": "ultimate",
+    "cost": 4,
+    "colors": [
+      "white"
+    ],
+    "reduction": {
+      "white": 2
+    },
+    "symbols": {
+      "ultimate": 1
+    },
+    "family": [
+      "ร่างคืนจุติ",
+      "อาวุธ"
+    ],
+    "levels": [
+      {
+        "level": 3,
+        "cores": 1,
+        "bp": 7000
+      },
+      {
+        "level": 4,
+        "cores": 2,
+        "bp": 8000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          4
+        ],
+        "text": "U Trigger เมื่ออัลติเมทนี้โจมตี: เมื่อ U Trigger ฮิต, อัลติเมทนี้จะไม่ถูกป้องกันโดยสปิริตของคู่แข่ง. (U Trigger : นำการ์ดใบบนสุดเด็คคู่แข่ง 1 ใบไปวางที่แทรช. ถ้าการ์ดนั้นมีคอสต์ต่ำกว่าอัลติเมทนี้ ถือว่าฮิต)"
+      }
+    ],
+    "rarity": "U",
+    "summonCondition": {
+      "alliesMatchAtLeast": {
+        "filter": {
+          "types": [
+            "spirit",
+            "brave"
+          ],
+          "color": "white"
+        },
+        "count": 1
+      },
+      "text": "สปิริตสีขาวของเราตั้งแต่ 1 ตัวขึ้นไป"
+    },
+    "set": "SD20"
+  },
+  {
+    "cardNo": "SD20-U009",
+    "name": "อัลติเมท อาสค์",
+    "type": "ultimate",
+    "cost": 5,
+    "colors": [
+      "white"
+    ],
+    "reduction": {
+      "white": 3
+    },
+    "symbols": {
+      "ultimate": 1
+    },
+    "family": [
+      "ร่างคืนจุติ",
+      "อาวุธ"
+    ],
+    "levels": [
+      {
+        "level": 3,
+        "cores": 1,
+        "bp": 8000
+      },
+      {
+        "level": 4,
+        "cores": 2,
+        "bp": 10000
+      },
+      {
+        "level": 5,
+        "cores": 4,
+        "bp": 13000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          3,
+          4,
+          5
+        ],
+        "text": "U Trigger เมื่ออัลติเมทนี้โจมตี: เมื่อ U Trigger ฮิต, อัลติเมทนี้จะไม่ถูกป้องกันโดยสปิริตของคู่แข่ง. (U Trigger : นำการ์ดใบบนสุดเด็คคู่แข่ง 1 ใบไปวางที่แทรช. ถ้าการ์ดนั้นมีคอสต์ต่ำกว่าอัลติเมทนี้ ถือว่าฮิต)"
+      }
+    ],
+    "rarity": "U",
+    "summonCondition": {
+      "alliesMatchAtLeast": {
+        "filter": {
+          "types": [
+            "spirit",
+            "brave"
+          ],
+          "color": "white"
+        },
+        "count": 1
+      },
+      "text": "สปิริตสีขาวของเราตั้งแต่ 1 ตัวขึ้นไป"
+    },
+    "set": "SD20"
+  },
+  {
+    "cardNo": "SD20-M010",
+    "name": "อัลติเมท ซูร์ต",
+    "type": "ultimate",
+    "cost": 6,
+    "colors": [
+      "white"
+    ],
+    "reduction": {
+      "white": 3
+    },
+    "symbols": {
+      "ultimate": 1
+    },
+    "family": [
+      "ร่างคืนจุติ",
+      "อาวุธ"
+    ],
+    "levels": [
+      {
+        "level": 3,
+        "cores": 1,
+        "bp": 11000
+      },
+      {
+        "level": 4,
+        "cores": 2,
+        "bp": 14000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          3,
+          4
+        ],
+        "text": "U Trigger เมื่ออัลติเมทนี้โจมตี: เมื่อ U Trigger ฮิต, อัลติเมทนี้จะไม่ถูกป้องกันโดยสปิริตของคู่แข่ง. (U Trigger : นำการ์ดใบบนสุดเด็คคู่แข่ง 1 ใบไปวางที่แทรช. ถ้าการ์ดนั้นมีคอสต์ต่ำกว่าอัลติเมทนี้ ถือว่าฮิต)"
+      },
+      {
+        "levels": [
+          4
+        ],
+        "text": "เอนด์สเต็ปของเรา: อัลติเมทนี้ฟื้นสภาพ."
+      }
+    ],
+    "rarity": "M",
+    "summonCondition": {
+      "alliesMatchAtLeast": {
+        "filter": {
+          "types": [
+            "spirit",
+            "brave"
+          ],
+          "color": "white"
+        },
+        "count": 1
+      },
+      "text": "สปิริตสีขาวของเราตั้งแต่ 1 ตัวขึ้นไป"
+    },
+    "set": "SD20"
+  },
+  {
+    "cardNo": "SD20-X01",
+    "name": "อัลติเมท โอดิน",
+    "type": "ultimate",
+    "cost": 6,
+    "colors": [
+      "white"
+    ],
+    "reduction": {
+      "white": 4
+    },
+    "symbols": {
+      "ultimate": 1
+    },
+    "family": [
+      "ร่างคืนจุติ",
+      "อาวุธ"
+    ],
+    "levels": [
+      {
+        "level": 3,
+        "cores": 1,
+        "bp": 10000
+      },
+      {
+        "level": 4,
+        "cores": 3,
+        "bp": 15000
+      },
+      {
+        "level": 5,
+        "cores": 4,
+        "bp": 20000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          3,
+          4,
+          5
+        ],
+        "text": "เมื่ออัลติเมทนี้ถูกอัญเชิญ: นำสปิริตของคู่แข่ง 1 ตัวกลับขึ้นมือ."
+      },
+      {
+        "levels": [
+          3,
+          4,
+          5
+        ],
+        "text": "U Trigger เมื่ออัลติเมทนี้โจมตี: เมื่อ U Trigger ฮิต, อัลติเมทนี้จะไม่ถูกป้องกันโดยสปิริตของคู่แข่ง. (U Trigger : นำการ์ดใบบนสุดเด็คคู่แข่ง 1 ใบไปวางที่แทรช. ถ้าการ์ดนั้นมีคอสต์ต่ำกว่าอัลติเมทนี้ ถือว่าฮิต)"
+      },
+      {
+        "levels": [
+          4,
+          5
+        ],
+        "text": "เอนด์สเต็ปของเรา: อัลติเมทนี้ฟื้นสภาพ."
+      }
+    ],
+    "rarity": "X",
+    "summonCondition": {
+      "alliesMatchAtLeast": {
+        "filter": {
+          "types": [
+            "spirit",
+            "brave"
+          ],
+          "color": "white"
+        },
+        "count": 1
+      },
+      "text": "สปิริตสีขาวของเราตั้งแต่ 1 ตัวขึ้นไป"
+    },
+    "set": "SD20"
+  }
+]

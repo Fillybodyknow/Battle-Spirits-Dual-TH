@@ -125,6 +125,8 @@ describe('BSC03 (BSC17)', () => {
     s.cards[burst] = { id: burst, cardNo: no('อัลติเมท แซงค์ ไชน์'), owner: 'p1', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
     s.players.p1.burst = burst;
     put(s, 'p1', no('อัลติเมท ทามาโมโนะอิน'), 1);
+    // เงื่อนไขอัญเชิญของแซงค์ ไชน์: สปิริตสีขาวตั้งแต่ 1 ตัว (อัญเชิญด้วยเอฟเฟกต์ก็ต้องผ่าน)
+    put(s, 'p1', db.all().find((c) => c.type === 'spirit' && c.colors.includes('white') && c.abilities.length === 0)!.cardNo, 1);
     s = act(s, { type: 'endMain', player: 'p1' });
     s = act(s, { type: 'declareAttack', player: 'p1', attackerId: ult });
     s = settle(s);

@@ -154,7 +154,7 @@ function useLatestBoosters(n: number): { set: string; count: number; highlights:
     for (const c of db.all()) {
       // ชุดในเกม (BS01… / BSC01…) จากข้อมูลการ์ด: รหัสการ์ดเป็นรหัสที่พิมพ์บนการ์ดจริง (BS31-C003 ฯลฯ) ใช้แยกชุดไม่ได้
       // ลำดับใน db = ลำดับที่ชุดถูกเพิ่มเข้าเกม (loadAllCards) → ชุดล่าสุดอยู่ท้าย
-      if (c.set && /^BSC?\d+$/.test(c.set)) bySet.set(c.set, [...(bySet.get(c.set) ?? []), c.cardNo]);
+      if (c.set && /^(BSC?|SD)\d+$/.test(c.set) && c.set !== 'SD01') bySet.set(c.set, [...(bySet.get(c.set) ?? []), c.cardNo]);
     }
     return [...bySet.keys()]
       .reverse()

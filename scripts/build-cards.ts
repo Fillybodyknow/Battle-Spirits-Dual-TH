@@ -36,10 +36,14 @@ for (const prefix of prefixes) {
   for (const f of readdirSync(cardsDir + prefix).filter((x) => x.endsWith('.text')).sort()) {
     const file = `assets/files/cards/${prefix}/${f}`;
     try {
-      const r = parseCardText(readFileSync(root + file, 'utf8'), { setCode: prefix, typeCounters: counters, skipDeck: true });
+      const text = readFileSync(root + file, 'utf8');
+      const r = parseCardText(text, { setCode: prefix, typeCounters: counters, skipDeck: true });
+      // บล็อกของการ์ดแต่ละใบ (คั่นด้วยบรรทัดว่าง): ต้องเขียน "ชุด:" เอง (ชุดในเกมชื่อเดียวกับโฟลเดอร์ได้ เช่น SD19)
+      const blocks = text.split(/\r?\n\s*\r?\n/);
+      const hasSet = (cardNo: string) => blocks.some((b) => new RegExp(`^รหัส:\\s*${cardNo}\\s*$`, 'm').test(b) && /^ชุด:/m.test(b));
       for (const c of r.cards) {
         if (!c.cardNo.startsWith(prefix + '-')) fail(`${file}: (${c.name}) รหัส ${c.cardNo} ไม่ได้ขึ้นต้นด้วย ${prefix}: ย้ายไปไว้ในโฟลเดอร์ cards/${c.cardNo.split('-')[0]}/`);
-        if (!c.set || c.set === prefix) fail(`${file}: (${c.name}) ต้องมีหัวข้อ "ชุด:" บอกชุดในเกม เช่น "ชุด: BS01"`);
+        if (!c.set || !hasSet(c.cardNo)) fail(`${file}: (${c.name}) ต้องมีหัวข้อ "ชุด:" บอกชุดในเกม เช่น "ชุด: BS01"`);
       }
       all.push(...r.cards);
     } catch (e) {

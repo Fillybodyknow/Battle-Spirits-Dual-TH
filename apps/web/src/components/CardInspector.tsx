@@ -94,6 +94,9 @@ export function EffectText({ text }: { text: string }) {
 }
 
 function Gem({ color }: { color: SymbolColor }) {
+  // ภาพเจ็มเดียวกับบนกระดาน (assets/images/app/gem_symbol · รวมเจ็มอัลติเมท) · ไม่มีภาพ = จุดสี
+  const src = GEM_IMG[color];
+  if (src) return <img src={src} alt="" draggable={false} className="inline-block h-4 w-4 object-contain" style={{ filter: 'drop-shadow(0 0 1px rgba(0,0,0,0.9))' }} />;
   return <span className={`inline-block h-3 w-3 rounded-full border border-white/70 ${COLOR_BG[color]}`} />;
 }
 

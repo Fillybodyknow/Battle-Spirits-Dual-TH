@@ -138,6 +138,8 @@ export interface Battle {
   endEffects: QueuedEffect[];
   /** BS17 เอฟเฟกต์ "เมื่อตัดสินผลการต่อสู้" (ทำตอนเริ่ม resolveBattle ก่อนเทียบ BP) */
   resolveEffects?: QueuedEffect[];
+  /** SD23: ปลุก trigger battleResolve ของการต่อสู้นี้แล้ว */
+  resolveTriggersQueued?: true;
   /** BS14 Curse: ผู้ป้องกันตอนตัดสินผลการต่อสู้ */
   blockersAtResolve?: string[];
   /** BS15 โคริสทัล: ไม่ถูกทำลายในการต่อสู้นี้ */
@@ -240,6 +242,8 @@ export interface QueuedEffect {
   seat?: Seat;
   /** 2VS2: กำลังทำ step ที่ลงผลกับโซนส่วนตัวของคู่แข่งที่นั่งนี้ (ดู OPP_ZONE_STEPS ใน effects.ts) */
   oppSeat?: Seat;
+  /** 2VS2: การ์ดที่ทิ้งจากเด็คคู่แข่งระหว่างทำทีละที่นั่ง (step ใน OPP_ZONE_STEPS) · ปลุก trigger "เด็คคู่แข่งถูกทิ้ง" ครั้งเดียวรวมทุกที่นั่งตอนจบ */
+  millBuffer?: string[];
   /** 2VS2: ที่นั่งเดิมก่อน step selfSeat (เจ้าของเอฟเฟกต์เลือกว่าใครในทีมจั่ว) */
   seatPrev?: Seat;
   /** การ์ดที่เป็นเจ้าของเอฟเฟกต์ */
@@ -564,8 +568,10 @@ export interface GameState {
   symbolsZero?: { turn: number; minSymbols: number };
   /** เทิร์นที่มีสปิริตกลายเป็น BP0 โดย debuff ไปแล้ว */
   bpZeroTurn?: number;
+  /** SD23: การ์ดที่กลายเป็น BP0 แล้วในเทิร์นนี้ ("ครั้งแรกในเทิร์นนี้" ต่อใบ) */
+  bpZeroCards?: { turn: number; ids: string[] };
   /** ในเทิร์นนี้ ไลฟ์ของผู้เล่นนี้ไม่ได้รับความเสียหายจากการโจมตีของสปิริต/อัลติเมทคอสต์ตั้งแต่ minCost (ลิมิเต็ดบาเรีย) */
-  lifeShields?: { player: PlayerId; minCost: number; turn: number; /** BSC01 เบิร์สต์แบริเออร์: คอสต์ไม่เกิน / เฉพาะสปิริต */ maxCost?: number; spiritsOnly?: true; /** BS26: เฉพาะสปิริตร่วมร่าง */ braved?: true }[];
+  lifeShields?: { player: PlayerId; minCost: number; turn: number; /** BSC01 เบิร์สต์แบริเออร์: คอสต์ไม่เกิน / เฉพาะสปิริต */ maxCost?: number; spiritsOnly?: true; /** BS26: เฉพาะสปิริตร่วมร่าง */ braved?: true; /** SD23 เบิร์สสแนป: เฉพาะคอสต์เหล่านี้ */ costs?: number[]; /** SD24 มัสเซิลวอลล์: เฉพาะผู้โจมตีที่ฟื้นสภาพอยู่ */ refreshedOnly?: true }[];
   /** สปิริต/อัลติเมทที่ทำให้ไลฟ์ของ player เสียหายแล้วในเทิร์นนี้ (ลองเคพ) */
   lifeDamageBy?: { turn: number; player: PlayerId; ids: string[] };
   /** การโจมตีใบแรกสุดของเทิร์น */
@@ -645,6 +651,10 @@ export interface GameState {
   skipSteps?: { player: PlayerId; turn: number; steps: ('refresh' | 'main')[] }[];
   /** ในเทิร์นนี้ ไลฟ์ของ player เสียหายรวมได้ไม่เกิน 1 (กำแพงผลึกขาว · used = ที่เสียไปแล้วหลังเริ่มมีผล) */
   lifeCapOne?: { player: PlayerId; turn: number; used?: number }[];
+  /** SD19 เบลซซิ่งเบิร์ส: ในเทิร์นนี้ การโจมตีของสปิริตคู่แข่งทำให้ไลฟ์ของ player ลดลงได้ครั้งละ 1 */
+  lifePerAttackCap?: { player: PlayerId; turn: number }[];
+  /** SD20 โลการ์ด: ไลฟ์ของ player ที่ลดไปแล้วในเทิร์นนี้จากเอฟเฟกต์ของอัลติเมทคู่แข่ง */
+  ultEffectLifeLost?: { player: PlayerId; turn: number; used: number }[];
   /** ในเทิร์นนี้ การ์ดนี้โจมตีไม่ได้ */
   turnNoAttack?: { cardId: string; turn: number }[];
   /** เทิร์นที่ [เมื่อป้องกัน] ทำงานตอนโจมตีแทน (แอทแท็คชิฟท์) */

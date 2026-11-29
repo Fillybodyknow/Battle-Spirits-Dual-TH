@@ -408,7 +408,7 @@ export const BS18_SCRIPTS: Record<string, CardScript> = {
       steps: [{ do: 'removeOpponentCores', count: 1, filter: { types: SPIRIT } }, when({ depletedByThis: { types: SPIRIT, minCost: 5 } }, [{ do: 'trashCoreToLife', count: 1 }])],
     },
   ],
-  ฟอร์บิดเดนเกรฟ: [{ kind: 'magic', timing: 'flash', steps: [{ do: 'summonFromTrashFree', filter: { types: ['ultimate'], families: ['รุ่นใหม่', 'มารต้องสาป'] } }] }],
+  ฟอร์บิดเดนเกรฟ: [{ kind: 'magic', timing: 'flash', steps: [{ do: 'summonFromTrashFree', filter: { types: ['ultimate'], families: ['รุ่นใหม่', 'มารต้องสาป'] }, ignoreCondition: true }] }],
   'เกราะดาวมีนคู่ เบรฟพิสเกส': [
     { kind: 'trigger', on: 'summon', levels: [1], steps: [{ do: 'coresOffEveryOpponent' }, { do: 'draw', count: 1, per: { depletedByThis: { types: ['ultimate'] } } } as Step] },
     {

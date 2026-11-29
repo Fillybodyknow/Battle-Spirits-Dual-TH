@@ -45,6 +45,30 @@ function summon(s: GameState, seat: Seat): { s: GameState; id: string } {
 }
 
 describe('2VS2', () => {
+  it('อารามคันนงพันรูป: เอฟเฟกต์ทิ้งเด็คคู่แข่ง (ทีละคนทั้งสองที่นั่ง) = trigger "เด็คคู่แข่งถูกทิ้ง" ทำงานครั้งเดียว', () => {
+    let s = setup();
+    const mk = (cardNo: string, cores: number, soul = false) => {
+      const id = `mill-${Object.keys(s.cards).length}`;
+      const cs = Array.from({ length: cores }, (_, i) => {
+        const c = `${id}-c${i}`;
+        s.cores[c] = { id: c, owner: 'p1', isSoul: soul && i === 0 };
+        return c;
+      });
+      s.cards[id] = { id, cardNo, owner: 'p1', state: 'refresh', cores: cs, turnBp: 0, usedThisTurn: [], braves: [] };
+      s.players.p1.field.push(id);
+      return id;
+    };
+    mk(no('อารามคันนงพันรูป'), 1); // Lv2
+    const sea = mk(no('เมียวโอทะเลคราม'), 1, true); // เมื่อโจมตี: ทิ้งเด็คคู่แข่ง 7 (มีโซลคอร์)
+    const before = [z(s, 'p2', 0).deck.length, z(s, 'p2', 1).deck.length];
+    s = act(act(s, { type: 'endMain', player: 'p1' }), { type: 'endMain', player: 'p1', seat: 1 });
+    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: sea });
+    for (let i = 0; i < 10 && s.choice; i++) s = act(s, { type: 'choose', player: s.choice.player, pick: 0 } as Action);
+    // ทะเลคราม 7 + คันนง 5 (ครั้งเดียว) ต่อที่นั่ง
+    expect(before[0]! - z(s, 'p2', 0).deck.length).toBe(12);
+    expect(before[1]! - z(s, 'p2', 1).deck.length).toBe(12);
+  });
+
   it('เริ่มเกม: ทุกคนมีไลฟ์ 5 มือ 4 (ทีมที่เริ่มก่อนจั่วแล้ว = 5) รีเสิร์ฟ 3 + โซลคอร์ ของตัวเอง', () => {
     const s = setup();
     expect(s.mode).toBe('2v2');

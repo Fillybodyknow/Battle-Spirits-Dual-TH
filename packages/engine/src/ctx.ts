@@ -1,5 +1,5 @@
 import type { CardDatabase, CardDef } from '@bs/cards';
-import { cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, braveSpiritBanSource, payableCost, removeCore, removeFrom, summonLevelCostBoost, type StaticSource } from './rules';
+import { ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, braveSpiritBanSource, payableCost, removeCore, removeFrom, summonLevelCostBoost, type StaticSource } from './rules';
 import { PLAYERS, opponentOf, type EndReason, type GameEvent, type GameState, type Phase, type PlayerId } from './types';
 import { newBatch, queueLifeLostTriggers, queueTriggers } from './effects';
 import { activeSeat, allZones, ownerZones, seatOfCard, zonesOf } from './seats';
@@ -228,7 +228,23 @@ export function destroy(ctx: Ctx, cardId: string, by?: PlayerId, bySource?: stri
 }
 
 /** ไลฟ์ไปรีเสิร์ฟของเจ้าของ; คืน true ถ้าไลฟ์หมดแล้วจบเกม */
-export function loseLife(ctx: Ctx, player: PlayerId, amount: number, winner: PlayerId, to: 'reserve' | 'trash' | 'void' = 'reserve', attack = false, opts: { selfOnly?: boolean; /** BS26 ควีนไนท์แมร์ */ noBurst?: boolean } = {}): boolean {
+export function loseLife(ctx: Ctx, player: PlayerId, amount: number, winner: PlayerId, to: 'reserve' | 'trash' | 'void' = 'reserve', attack = false, opts: { selfOnly?: boolean; /** BS26 ควีนไนท์แมร์ */ noBurst?: boolean; /** การ์ดต้นเหตุ (เอฟเฟกต์ ไม่ใช่การโจมตี) */ bySource?: string } = {}): boolean {
+  // SD20 โลการ์ด: เอฟเฟกต์ของอัลติเมทคู่แข่งทำให้ไลฟ์ลดรวมได้ไม่เกิน 1 ต่อเทิร์น
+  const src = opts.bySource ? ctx.s.cards[opts.bySource] : undefined;
+  const ultCap =
+    src && !attack && src.owner !== player && ctx.db.get(src.cardNo).type === 'ultimate' ? ultEffectLifeCapSource(ctx.s, ctx.db, player) : null;
+  let ultRec: { player: PlayerId; turn: number; used: number } | undefined;
+  if (ultCap) {
+    ultRec = (ctx.s.ultEffectLifeLost ?? []).find((l) => l.player === player && l.turn === ctx.s.turn);
+    if (!ultRec) {
+      ultRec = { player, turn: ctx.s.turn, used: 0 };
+      ctx.s.ultEffectLifeLost = [...(ctx.s.ultEffectLifeLost ?? []).filter((l) => l.turn === ctx.s.turn), ultRec];
+    }
+    const left = Math.max(0, 1 - ultRec.used);
+    if (amount > left) emitStatic(ctx, ultCap);
+    amount = Math.min(amount, left);
+    ultRec.used += amount;
+  }
   // กำแพงผลึกขาว: ทั้งเทิร์นไลฟ์เสียรวมไม่เกิน 1 (ทุกความเสียหาย ทั้งโจมตีและเอฟเฟกต์ · ไม่นับการจ่ายไลฟ์ของเราเอง)
   const cap = opts.selfOnly ? undefined : (ctx.s.lifeCapOne ?? []).find((l) => l.player === player && l.turn === ctx.s.turn);
   if (cap) amount = Math.min(amount, Math.max(0, 1 - (cap.used ?? 0)));

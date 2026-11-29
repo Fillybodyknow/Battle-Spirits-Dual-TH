@@ -11,9 +11,7 @@
       "red": 2,
       "white": 1
     },
-    "symbols": {
-      "red": 1
-    },
+    "symbols": {},
     "family": [
       "เขี้ยวเวหา"
     ],
@@ -98,9 +96,7 @@
     "reduction": {
       "purple": 4
     },
-    "symbols": {
-      "purple": 1
-    },
+    "symbols": {},
     "family": [
       "เงามาร"
     ],

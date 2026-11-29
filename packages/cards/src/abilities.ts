@@ -105,6 +105,8 @@ export type Condition =
   | { summonedBySummonBolt: true }
   /** BS17 ธงโจรสลัดมังกรสามหัว: การ์ดนี้ถูกทำลายจากการเทียบ BP ในการต่อสู้นี้ และมีการ์ด summonBoltOnBattleLoss ของเราที่มีผล */
   | { summonBoltAfterBattleLoss: true }
+  /** Summon Bolt: มีการ์ดที่อัญเชิญได้ = ในมือ หรือในแทรชเมื่อ BS27 บาร์บารอส ใช้ได้ (ตรวจในคิวเท่านั้น) */
+  | { summonBoltCandidate: CardFilter }
   /** สปิริตนี้ถูกนำไปวางชิดด้านข้างโดย My Unit ในการต่อสู้นี้ */
   | { inUnit: true }
   /** BSC04 ชุดซานต้า: การ์ดนี้ (ผู้ร่วมร่างสำหรับความสามารถที่เบรฟให้) มีเผ่านี้ที่พิมพ์บนการ์ด */
@@ -454,9 +456,9 @@ export type Step =
   /** แสดงใบบนสุดเด็ค N ใบ เลือก 1 ใบที่ตรงตัวกรองขึ้นมือ ที่เหลือลง Trash */
   | { do: 'revealPickRestTrash'; count: number; filter: CardFilter; /** BSC04 แคธี่-เรม: count × จำนวนนี้ */ per?: CountPer; /** การ์ดที่เหลือ: ลงแทรช (ค่าเริ่มต้น) / ใต้สุดเด็ค / บนสุดเด็ค เรียงลำดับได้ */ rest?: 'trash' | 'bottom' | 'top' }
   /** แสดงใบบนสุดเด็ค N ใบ นำการ์ดที่ตรงตัวกรองทั้งหมดขึ้นมือ ที่เหลือลงแทรช */
-  | { do: 'revealTakeAll'; count: number; filter: CardFilter; /** ที่เหลือ: แทรช (ค่าเริ่มต้น) / ใต้สุดเด็คเรียงลำดับได้ */ rest?: 'trash' | 'bottom' | 'top'; /** BS26 มาริกะ: ที่เหลือ = อัญเชิญการ์ดที่ตรงตัวกรองได้ 1 ใบโดยไม่จ่ายคอสต์ แล้วไว้ใต้สุดเด็ค */ thenSummon?: CardFilter; /** BS11: ชื่อการ์ดละ 1 ใบ */ distinctNames?: true }
+  | { do: 'revealTakeAll'; count: number; filter: CardFilter; /** BS19 มาริกะ: thenSummon อัญเชิญโดยไม่สนเงื่อนไขอัญเชิญ */ ignoreCondition?: true; /** ที่เหลือ: แทรช (ค่าเริ่มต้น) / ใต้สุดเด็คเรียงลำดับได้ */ rest?: 'trash' | 'bottom' | 'top'; /** BS26 มาริกะ: ที่เหลือ = อัญเชิญการ์ดที่ตรงตัวกรองได้ 1 ใบโดยไม่จ่ายคอสต์ แล้วไว้ใต้สุดเด็ค */ thenSummon?: CardFilter; /** BS11: ชื่อการ์ดละ 1 ใบ */ distinctNames?: true }
   /** นำการ์ดในแทรชเรา 1 ใบที่ตรงตัวกรอง กลับขึ้นมือ */
-  | { do: 'returnFromTrash'; filter: CardFilter; if?: Condition; /** จำนวนใบ (ไม่ระบุ = 1) */ count?: number; per?: CountPer }
+  | { do: 'returnFromTrash'; filter: CardFilter; if?: Condition; /** จำนวนใบ (ไม่ระบุ = 1) */ count?: number; per?: CountPer; /** SD23 วาริเอล: ทั้งหมดที่ตรงตัวกรอง (ไม่ต้องเลือก) */ all?: true }
   /** เมื่อจบการต่อสู้นี้ จบ Attack Step */
   | { do: 'endAttackStepAfterBattle'; /** (engine ใช้ภายใน) ถามโฮเนะสุมิแล้ว */ checked?: true }
   /**
@@ -558,6 +560,8 @@ export type Step =
       belowSubjectCost?: true;
       /** BSC04 ชูว: อัญเชิญได้ N ใบ (ไม่ระบุ = 1) */
       max?: number;
+      /** BS18 ฟอร์บิดเดนเกรฟ: อัญเชิญโดยไม่สนเงื่อนไขอัญเชิญ */
+      ignoreCondition?: true;
     }
   /** ทำลายสปิริต/อัลติเมทของคู่แข่งที่คอสต์สูงสุด 1 ตัว (คอสต์สูงสุดเท่ากันหลายตัว = เลือก) */
   | { do: 'destroyHighestCostOpponent'; filter: CardFilter }
@@ -568,7 +572,7 @@ export type Step =
   /** ทิ้งใบบนสุดเด็คคู่แข่ง 1 ใบ ต่อคอสต์รวมของการ์ดคู่แข่งที่ถูกทำลายโดยเอฟเฟกต์นี้ */
   | { do: 'millPerDestroyedCost' }
   /** ทิ้งเบิร์สที่เซ็ทอยู่ของคู่แข่ง */
-  | { do: 'discardOpponentBurst' }
+  | { do: 'discardOpponentBurst'; /** SD24 ปโตเลไมออส: ถ้าเบิร์สที่ถูกทิ้งเป็นการ์ดเมจิค ทำต่อ */ ifMagic?: Step[] }
   /** BSC01 ทัวร์มาลีนดรากูน: นำเบิร์สของคู่แข่ง 1 ใบกลับขึ้นมือ (ไม่ใช่การทิ้ง) */
   | { do: 'bounceOpponentBurst' }
   /** สปิริตที่เป็นต้นเหตุของ trigger (เช่น สปิริตที่ทิ้งเด็ค) ฟื้นสภาพ */
@@ -606,6 +610,8 @@ export type Step =
       exhaustAtZero?: true;
       /** BS11 "เมื่อสปิริตนั้นกลายเป็น BP0 โดยเอฟเฟกต์นี้, ...และ...": ทำต่อเมื่อกลายเป็น BP0 (ไม่ขึ้นกับว่าทำลายได้หรือไม่) */
       zeroThen?: Step[];
+      /** SD23 อีแวร์: ทำต่อเมื่อสปิริตนั้นกลายเป็น BP0 เป็นครั้งแรกในเทิร์นนี้ */
+      zeroFirstThen?: Step[];
       count?: number;
       countPerAllyFamily?: string;
       if?: Condition;
@@ -677,11 +683,19 @@ export type Step =
    * แสดงใบบนสุดเด็ค N ใบ อัญเชิญไม่จ่ายคอสต์ใบที่ตรงตัวกรองได้สูงสุด max ใบ (null = กี่ใบก็ได้)
    * ที่เหลือไว้ใต้สุดเด็ค (เรียงลำดับได้)
    */
-  | { do: 'revealSummon'; count: number; filter: CardFilter; max: number | null; /** ที่เหลือ: ใต้สุดเด็ค (ค่าเริ่มต้น) / ลงแทรช */ rest?: 'bottom' | 'trash'; /** BSC02 ฮาร์ดบีท: "เมื่อสปิริตนี้ถูกอัญเชิญ" ไม่ทำงาน */ noTriggers?: true }
+  | { do: 'revealSummon'; count: number; filter: CardFilter; max: number | null; /** อัญเชิญโดยไม่สนเงื่อนไขอัญเชิญ */ ignoreCondition?: true; /** ที่เหลือ: ใต้สุดเด็ค (ค่าเริ่มต้น) / ลงแทรช */ rest?: 'bottom' | 'trash'; /** BSC02 ฮาร์ดบีท: "เมื่อสปิริตนี้ถูกอัญเชิญ" ไม่ทำงาน */ noTriggers?: true }
   /** (Burst) หลังเอฟเฟกต์นี้ อัญเชิญการ์ดสปิริตนี้ไม่จ่ายคอสต์ */
   | { do: 'summonThisFree' }
   /** ทิ้งการ์ดบนมือเราทั้งหมด แล้วจั่วการ์ดเท่าจำนวนการ์ดบนมือคู่แข่ง */
   | { do: 'discardHandDrawOpponentCount' }
+  /** SD22 นีโอ แฮนด์รีเวิร์ส: ทิ้งการ์ดในมือเราทั้งหมด (ไม่รวมนอกมือ) */
+  | { do: 'discardAllHand' }
+  /** SD23 รีเวิร์สซอลฟอร์ซ: สปิริตที่เสื่อมสภาพทั้งหมด (ทั้งสองฝ่าย) ฟื้นสภาพ และที่ฟื้นสภาพทั้งหมดเสื่อมสภาพ (พร้อมกัน) */
+  | { do: 'reverseAllStates' }
+  /** SD24 ปโตเลไมออส: เปิดใบบนสุดเด็คคู่แข่ง count ใบ ทิ้ง 1 ใบในนั้นลงแทรช ที่เหลือนำกลับบนสุดเด็คโดยเรียงลำดับได้ */
+  | { do: 'opponentDeckDiscardOne'; count: number }
+  /** SD24 เมืองหลวงอเล็กซานโดรา: เลือกการ์ดของเรา 1 ตัวที่ตรงตัวกรอง แล้วจดไว้ในเทิร์นนี้ (ตรวจด้วย SubjectFilter marked) */
+  | { do: 'markChosenAlly'; key: string; filter: CardFilter }
   /** ฟื้นสภาพสปิริตเรา 1 ตัวที่ตรงตัวกรอง */
   | {
       do: 'refreshChosenAlly';
@@ -849,6 +863,8 @@ export type Step =
       millAsked?: true;
       /** เอฟเฟกต์ [เมื่อสปิริตนี้ถูกอัญเชิญ] ของการ์ดนี้ไม่ทำงาน */
       noTriggers?: true;
+      /** อัญเชิญโดยไม่สนเงื่อนไขอัญเชิญ (ปกติอัลติเมทที่อัญเชิญด้วยเอฟเฟกต์ต้องผ่านเงื่อนไขอัญเชิญ: เจ้าของโปรเจกต์กำหนด) */
+      ignoreCondition?: true;
       /** (engine ใช้ภายใน) BS15 ดังกาโร: ถามแล้วว่าจะใช้คอร์จากวอยด์ไหม / วางคอร์จากวอยด์ 1 เม็ดแทนรีเสิร์ฟ */
       voidAsked?: true;
       fromVoid?: true;
@@ -948,7 +964,7 @@ export type Step =
   /** สามารถเลือกสปิริตของคู่แข่ง 1 ตัว: ตัวนั้นต้องโจมตีมาที่สปิริตนี้เป็นใบแรกสุดของสเต็ป ถ้าทำได้ */
   | { do: 'forceAttackChosen'; /** BS16 ซันสโตน ดรากูน: "สปิริตนั้นต้องโจมตีถ้าทำได้" (ไม่ต้องโจมตีมาที่สปิริตนี้) */ noHolder?: true }
   /** ในเทิร์นนี้ ไลฟ์เราไม่ได้รับความเสียหายจากการโจมตีของสปิริต/อัลติเมทคอสต์ตั้งแต่ minCost */
-  | { do: 'lifeShieldThisTurn'; /** BS26 แอนตี้เบรฟแบริเออร์: เฉพาะสปิริตร่วมร่าง */ braved?: true; minCost?: number; /** BSC01 เบิร์สต์แบริเออร์: การโจมตีของสปิริตคอสต์ไม่เกิน N (อัลติเมทไม่นับ) */ maxCost?: number; spiritsOnly?: true }
+  | { do: 'lifeShieldThisTurn'; /** SD23 เบิร์สสแนป: เฉพาะคอสต์เหล่านี้ */ costs?: number[]; /** BS26 แอนตี้เบรฟแบริเออร์: เฉพาะสปิริตร่วมร่าง */ braved?: true; minCost?: number; /** BSC01 เบิร์สต์แบริเออร์: การโจมตีของสปิริตคอสต์ไม่เกิน N (อัลติเมทไม่นับ) */ maxCost?: number; spiritsOnly?: true; /** SD24 มัสเซิลวอลล์: เฉพาะผู้โจมตีที่อยู่ในรูปแบบฟื้นสภาพ */ refreshedOnly?: true }
   /** (engine ใช้ภายใน) Kagemusha: จดว่าการ์ดนี้ถูกอัญเชิญแล้ว เอฟเฟกต์ที่เล็งอยู่ต้องเล็งการ์ดนี้แทน */
   | { do: 'kageSet'; cardId: string }
   // ---------------- BS07
@@ -1120,6 +1136,10 @@ export type Step =
     }
   /** ในเทิร์นนี้ ไลฟ์ของเราเสียหายได้ไม่เกิน 1 ต่อครั้ง */
   | { do: 'lifeCapOneThisTurn' }
+  /** SD19 เบลซซิ่งเบิร์ส: ในเทิร์นนี้ การโจมตีของสปิริตคู่แข่ง (ไม่ใช่อัลติเมท) ทำให้ไลฟ์ของเราลดลงได้ครั้งละ 1 เท่านั้น */
+  | { do: 'lifePerAttackCapThisTurn' }
+  /** SD19 อัลติเมท ซีคฟรีด (True-Evolution): นำคอร์บนสปิริตของเรา (ไม่ใช่การ์ดนี้) count เม็ดมาวางบนการ์ดนี้ (fromId: engine ใช้ภายใน) */
+  | { do: 'allyCoreToSelf'; count: number; fromId?: string }
   /** ฟื้นสภาพสปิริต/อัลติเมทของเราทั้งหมด (noAttack = ตัวที่ฟื้นสภาพโดยเอฟเฟกต์นี้โจมตีไม่ได้ในเทิร์นนี้) */
   | { do: 'refreshAllAllies'; noAttack?: true; /** เฉพาะตัวที่ตรงตัวกรอง (เช่น สปิริตเท่านั้น) */ filter?: CardFilter }
   /** ในเทิร์นนี้ เอฟเฟกต์ [เมื่อสปิริต/อัลติเมทนี้ป้องกัน] ทั้งหมดทำงานตอนโจมตีแทน */
@@ -1284,7 +1304,7 @@ export type Step =
   /** เลือกระบุสปิริต/อัลติเมทของคู่แข่ง count ตัว: ในเทิร์นนี้ทำความเสียหายแก่ไลฟ์เราไม่ได้ */
   | { do: 'noLifeDamageChosen'; count: number; filter: CardFilter; /** (engine ใช้ภายใน) ขยายจำนวนเป้าด้วย Dispersion แล้ว */ dispersed?: true }
   /** ในเทิร์นนี้ สปิริต/อัลติเมท 1 ตัว (ฝ่ายใดก็ได้) สูญเสียเอฟเฟกต์ทั้งหมดและรับเพิ่มไม่ได้ */
-  | { do: 'negateChosenThisTurn'; filter: CardFilter; /** BS26 ราบิตต้า: เฉพาะในการต่อสู้นี้ */ untilBattleEnd?: true }
+  | { do: 'negateChosenThisTurn'; filter: CardFilter; /** BS26 ราบิตต้า: เฉพาะในการต่อสู้นี้ */ untilBattleEnd?: true; /** SD23 เบิร์สสแนป: เฉพาะของคู่แข่ง · ในเทิร์นนี้โจมตี/ป้องกันไม่ได้ด้วย */ opponentOnly?: true; lock?: true }
   /** นำคอร์ในแทรชเรา (รวมโซลคอร์) ไม่เกิน max เม็ดมาวางบนสปิริตนี้ (ไม่ระบุ = ทั้งหมด) */
   | { do: 'trashCoresToSelf'; max?: number }
   /** นำคอร์ไลฟ์ของเรา count เม็ดมาวางบนสปิริตนี้ (ไม่นับเป็นการเสียไลฟ์ที่สั่งใช้เบิร์สได้) */
@@ -1483,6 +1503,12 @@ export type TriggerEvent =
   | 'allyWonBattle'
   /** สปิริตของเรา (subject) ถูกนำกลับขึ้นมือโดยเอฟเฟกต์ของคู่แข่ง */
   | 'allyBouncedByOpponent'
+  /** SD23 ไอลีน: สปิริตของเรา (subject) ถูกนำกลับขึ้นมือ/เด็คโดยเอฟเฟกต์ของคู่แข่ง (ประเภทการ์ดต้นเหตุ = subject.sourceTypes) */
+  | 'allyReturnedByOpponent'
+  /** SD23 โมนา / แอคทิเอ / ไรเอล: ตอนตัดสินผลการต่อสู้ (ทุกการต่อสู้) · subject = สปิริต/อัลติเมทของคู่แข่งที่กำลังต่อสู้อยู่ */
+  | 'battleResolve'
+  /** SD23 ไอลีน: สปิริต/อัลติเมทของคู่แข่งที่กำลังต่อสู้อยู่ (subject) กลายเป็น BP0 เป็นครั้งแรกในเทิร์นนี้ */
+  | 'oppBattlerBpZero'
   /** (การ์ดในมือ) โซลคอร์ของคู่แข่งถูกนำไปวางที่แทรชของคู่แข่ง */
   | 'oppSoulToTrash'
   // ---------------- BS10
@@ -1520,8 +1546,14 @@ export type TriggerEvent =
 
 /** เงื่อนไขของสปิริตที่ทำให้ trigger แบบ ally* ทำงาน */
 export interface SubjectFilter {
-  /** BS16 เกรย์การ์ม: ถูกทำลายจากการเทียบ BP (ไม่ใช่เอฟเฟกต์) */
+  /** SD23 ไอลีน: ประเภทของการ์ดต้นเหตุ (เอฟเฟกต์ของการ์ดประเภทนี้) */
+  sourceTypes?: CardType[];
+  /** BS16 เกรย์การ์ม: ถูกทำลายจากการเทียบ BP (ไม่ใช่เอฟเฟกต์) · SD19 oppSpiritDestroyed ด้วย */
   byBattle?: true;
+  /** SD19 ท้องฟ้ารุ่งอรุณสีชาด: ต้นเหตุเป็นผู้โจมตีครั้งแรกของเทิร์นนี้ (allyAttack) */
+  firstAttackOfTurn?: true;
+  /** SD24 อเล็กซานโดรา: การ์ดต้นเหตุถูกจดด้วย markChosenAlly key นี้ในเทิร์นนี้ */
+  marked?: string;
   family?: string;
   /** oppDestroyed: การ์ดของคู่แข่งที่ถูกทำลายมี Soul Core วางอยู่ (เลออนแลนเซอร์) */
   victimSoul?: true;
@@ -1818,7 +1850,7 @@ type AbilityCore =
       fewerCoresThanUnder?: true;
     }
   /** "แอทแท็คสเต็ปของเรา: การ์ดในมือเราที่ตรงตัวกรองทั้งหมดคอสต์ +delta" */
-  | { kind: 'handCostDelta'; source: number; levels: number[]; filter: CardFilter; delta: number; ownAttackStepOnly?: true; /** BS14 สึจิกุดีมอน: เมนสเต็ปของเรา */ ownMainStepOnly?: true }
+  | { kind: 'handCostDelta'; source: number; levels: number[]; filter: CardFilter; delta: number; /** SD23 เวอร์ทู: ขณะที่การ์ดนี้กำลังต่อสู้ */ selfInBattle?: true; ownAttackStepOnly?: true; /** BS14 สึจิกุดีมอน: เมนสเต็ปของเรา */ ownMainStepOnly?: true }
   /**
    * "แอทแท็คสเต็ปของคู่แข่ง: สปิริตของคู่แข่งที่ตรงตัวกรองทั้งหมด จะต้องโจมตีมาที่สปิริตนี้ ถ้าทำได้"
    * = คู่แข่งจบแอทแท็คสเต็ปไม่ได้ถ้าตัวที่ตรงยังโจมตีได้ · ตัวที่ตรงโจมตี → สปิริตนี้เข้าป้องกันเอง (ถ้าป้องกันได้)
@@ -1949,6 +1981,14 @@ type AbilityCore =
       braves?: CardFilter;
     }
   /** ไลฟ์ของเราได้รับความเสียหายจากสปิริต/อัลติเมทของคู่แข่งได้เพียง 1 เม็ดต่อ 1 ตัวต่อเทิร์น */
+  /** SD20 กองบัญชาการภาคเหนือแห่งโลการ์ด: ในแต่ละเทิร์น เอฟเฟกต์ของอัลติเมทคู่แข่งทำให้ไลฟ์ของเราลดลงรวมได้ไม่เกิน 1 (ไม่นับการโจมตี) */
+  | { kind: 'ultEffectLifeCap'; source: number; levels: number[]; if?: Condition }
+  /** SD24 มุเก็นดราก้อน โนวา: การ์ดนี้ (ในมือ) สัญลักษณ์ลดคอสต์ทุกช่องถือว่าเป็นสีเหล่านี้ด้วย */
+  | { kind: 'reductionAlsoColors'; source: number; levels: number[]; colors: Color[] }
+  /** SD24 แอนติโกนอส: เบรฟทั้งหมดของสปิริตร่วมร่างของผู้เล่นทุกคน ถือว่ามีคอสต์ 0 (ใน fieldCost) */
+  | { kind: 'bravesCostZero'; source: number; levels: number[] }
+  /** SD24 ประตูเมืองแห่งการ์กันด์: ไลฟ์ของผู้เล่นทุกคน ลดจากการโจมตีแต่ละครั้งของสปิริต (ไม่รวมอัลติเมท) ได้ไม่เกิน 1 */
+  | { kind: 'lifePerAttackCapAll'; source: number; levels: number[] }
   | { kind: 'lifeDamageCap'; source: number; levels: number[]; /** BSC04 แบ็คสเตจ: เฉพาะผู้โจมตีที่มีเจ็มตั้งแต่ N เม็ด */ minSymbols?: number }
   // ---------------- BS07
   /**

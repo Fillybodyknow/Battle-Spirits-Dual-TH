@@ -34,6 +34,7 @@ import {
   activeForcedAttack,
   quickAbility,
   lifeDamageCapped,
+  perAttackLifeCapped,
   lifeImmuneLowCostSource,
   staticSources,
   handCostDeltaSources,
@@ -1392,7 +1393,7 @@ function lifeOnBlocked(ctx: Ctx): void {
   lb.done = true;
   const defender = opponentOf(lb.player);
   const amount = lb.perOpponentUnder ? lb.amount * Math.floor(underTotal(s, defender) / lb.perOpponentUnder) : lb.amount;
-  if (amount > 0 && !loseLife(ctx, defender, amount, lb.player)) queueLifeLostTriggers(ctx, defender, amount);
+  if (amount > 0 && !loseLife(ctx, defender, amount, lb.player, 'reserve', false, { bySource: b.attackerId })) queueLifeLostTriggers(ctx, defender, amount, b.attackerId);
 }
 
 function openFlashAfterBlock(battle: NonNullable<GameState['battle']>, defender: PlayerId): void {
@@ -1513,9 +1514,23 @@ function queueBlockedTriggers(ctx: Ctx, attackerId: string, blockerId: string, b
 function resolveBattle(ctx: Ctx): void {
   const { s, db } = ctx;
   const battle = s.battle!;
+  // SD23 โมนา / แอคทิเอ / ไรเอล: trigger "ตอนตัดสินผลการต่อสู้" (subject = การ์ดของคู่แข่งที่กำลังต่อสู้อยู่) · ครั้งเดียวต่อการต่อสู้
+  let resolveTriggers = false;
+  if (!battle.resolveTriggersQueued) {
+    battle.resolveTriggersQueued = true;
+    const before = s.queue.length;
+    const batch = newBatch(ctx);
+    const battlers = [battle.attackerId, ...battle.blockers].filter((id) => s.cards[id] && inBattle(s, id));
+    for (const p of PLAYERS) {
+      for (const id of [...s.players[p].field]) {
+        for (const b of battlers) if (s.cards[b]!.owner !== p) queueTriggers(ctx, id, 'battleResolve', batch, { subject: b });
+      }
+    }
+    resolveTriggers = s.queue.length > before;
+  }
   // BS17 เบียคุ-กาโร: เอฟเฟกต์ "เมื่อตัดสินผลการต่อสู้" ทำก่อนเทียบ BP
-  if (battle.resolveEffects?.length) {
-    s.queue.push(...battle.resolveEffects);
+  if (battle.resolveEffects?.length || resolveTriggers) {
+    s.queue.push(...(battle.resolveEffects ?? []));
     battle.resolveEffects = [];
     runQueue(ctx);
     if (s.winner || !s.battle) return;
@@ -1564,6 +1579,8 @@ function resolveBattle(ctx: Ctx): void {
     if ((s.noLifeDamageCards ?? []).some((l) => l.cardId === attacker.id && l.player === defender && l.turn === s.turn)) dmg = 0;
     // BS08 กำแพงผลึกขาว (โซลคอร์): ในเทิร์นนี้ไลฟ์เสียหายรวมได้ไม่เกิน 1 (loseLife ตัดซ้ำอีกชั้นสำหรับความเสียหายทุกแบบ)
     dmg = Math.min(dmg, lifeDamageLeft(s, defender));
+    // SD19 เบลซซิ่งเบิร์ส: ในเทิร์นนี้ การโจมตีของสปิริตคู่แข่งทำให้ไลฟ์ลดลงได้ครั้งละ 1
+    if (dmg > 1 && perAttackLifeCapped(s, db, defender, attacker.id)) dmg = 1;
     // ลองเคพ: เสียหายได้ 1 เม็ดต่อสปิริต 1 ตัวต่อเทิร์น
     if (dmg > 0 && lifeDamageCapped(s, db, defender, attacker.id)) {
       const rec = s.lifeDamageBy?.turn === s.turn && s.lifeDamageBy.player === defender ? s.lifeDamageBy : { turn: s.turn, player: defender, ids: [] as string[] };
@@ -1578,7 +1595,7 @@ function resolveBattle(ctx: Ctx): void {
       if (toVoid && dmg > 0) emitStatic(ctx, toVoid);
       if (loseLife(ctx, defender, dmg, attacker.owner, toVoid ? 'void' : 'reserve', true)) return;
       lostLife = true;
-      queueLifeLostTriggers(ctx, defender, dmg);
+      queueLifeLostTriggers(ctx, defender, dmg, attacker.id);
     }
   } else if (battle.noCompare) {
     // BS15 แบทเทิลแคนเซิล: จบการต่อสู้โดยไม่เทียบ BP (ไม่มีใครถูกทำลายจากการต่อสู้)
@@ -1626,7 +1643,7 @@ function resolveBattle(ctx: Ctx): void {
     if (destroyedBlockers.length > 0 && perBlocker > 0) {
       if (loseLife(ctx, defender, perBlocker * destroyedBlockers.length, attacker.owner)) return;
       lostLife = true;
-      queueLifeLostTriggers(ctx, defender, perBlocker * destroyedBlockers.length);
+      queueLifeLostTriggers(ctx, defender, perBlocker * destroyedBlockers.length, attacker.id);
     }
     // อุสึบะคาเงโร่: ชนะและทำลายจากการเทียบ BP → ส่งคอร์ไลฟ์คู่แข่งลงแทรช
     // [Consecutive Blade] ทำลายผู้ป้องกันได้ 2 ตัว ก็เกิดผลครั้งเดียว (กติกา 14 Consecutive Blade ข้อควรรู้ 2: เบรฟแบบเบโอวูฟ)
@@ -1634,7 +1651,7 @@ function resolveBattle(ctx: Ctx): void {
     if (destroyedBlockers.length > 0 && toTrash > 0) {
       if (loseLife(ctx, defender, toTrash, attacker.owner, 'trash')) return;
       lostLife = true;
-      queueLifeLostTriggers(ctx, defender, toTrash);
+      queueLifeLostTriggers(ctx, defender, toTrash, attacker.id);
     }
   }
 

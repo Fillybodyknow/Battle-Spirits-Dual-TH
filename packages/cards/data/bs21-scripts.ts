@@ -46,12 +46,12 @@ const summonBolt = (levels: number[], costs: number[]) => ({
             {
               label: `Summon Bolt: ทำลายสปิริตนี้ เพื่ออัญเชิญสปิริตคอสต์ ${costs.join('/')} เผ่าเดียวกันจากมือไม่จ่ายคอสต์`,
               // BS27 บาร์บารอส: จากแทรชก็ได้ (engine เติมตัวเลือกให้เอง)
-              if: { all: [{ selfCoresAtLeast: 1 }, { any: [{ handHas: boltFilter(costs) }, { trashHas: boltFilter(costs) }] }] } as Condition,
+              if: { all: [{ selfCoresAtLeast: 1 }, { summonBoltCandidate: boltFilter(costs) }] } as Condition,
               steps: [{ do: 'destroySelf' } as Step, { do: 'summonFromHandFree', filter: boltFilter(costs), summonBolt: true } as Step],
             },
             {
               label: `Summon Bolt: อัญเชิญสปิริตคอสต์ ${costs.join('/')} เผ่าเดียวกันจากมือไม่จ่ายคอสต์`,
-              if: { all: [{ summonBoltAfterBattleLoss: true }, { handHas: boltFilter(costs) }] } as Condition,
+              if: { all: [{ summonBoltAfterBattleLoss: true }, { summonBoltCandidate: boltFilter(costs) }] } as Condition,
               steps: [{ do: 'summonFromHandFree', filter: boltFilter(costs), summonBolt: true } as Step],
             },
             NO,
@@ -292,7 +292,7 @@ export const BS21_SCRIPTS: Record<string, CardScript> = {
     { kind: 'trigger', on: 'uTriggerGuarded', ownTurnOnly: true, attackStepOnly: true, levels: ALL3, steps: [{ do: 'maxLevelThisTurn', target: 'subject' }] },
   ],
   'ทหารกายกรรม ฟ็อก': [
-    { kind: 'trigger', on: 'summon', levels: ALL2, steps: [{ do: 'voidCore', to: 'ally', count: 1, filter: NEXUS }, { do: 'voidCore', to: 'ally', count: 1, filter: NEXUS }] },
+    { kind: 'trigger', on: 'summon', levels: ALL2, steps: [{ do: 'voidCore', to: 'ally', count: 1, filter: NEXUS }, { do: 'voidCore', to: 'ally', count: 1, filter: NEXUS, notChosen: true }] }, // 2 ใบคนละใบ
   ],
   'อัศวินมนุษย์สัตว์ วอเตอร์บัค': [
     { kind: 'trigger', on: 'summon', levels: ALL2, steps: [destroy({ types: SPIRIT, hasBraves: true, maxCost: 8 })] },

@@ -676,7 +676,7 @@ export function conditionHolds(
   if ('usedFewerThan' in cond) return (state.usedOncePerTurn ?? []).filter((k) => k === `${sourceId}:${cond.usedFewerThan.key}`).length < cond.usedFewerThan.max;
   if ('onceFree' in cond) return !(state.usedOncePerTurn ?? []).includes(`${sourceId}:${cond.onceFree}`);
   // ตรวจได้เฉพาะตอนประมวลผลเอฟเฟกต์ในคิว (ดู holds ใน effects.ts)
-  if ('summonedByOnStage' in cond || 'summonedBy' in cond || 'summonedBySummonBolt' in cond || 'summonBoltAfterBattleLoss' in cond || 'uTriggerHitsAtLeast' in cond) return false;
+  if ('summonedByOnStage' in cond || 'summonedBy' in cond || 'summonedBySummonBolt' in cond || 'summonBoltAfterBattleLoss' in cond || 'summonBoltCandidate' in cond || 'uTriggerHitsAtLeast' in cond) return false;
   if ('catalyzable' in cond) {
     if (!card.cores.some((id) => state.cores[id]!.isSoul) || !db) return false;
     // 2VS2: Catalyze สั่งใช้เบิร์สของเพื่อนร่วมทีมได้ (เจ้าของโปรเจกต์กำหนด)
@@ -767,6 +767,20 @@ function currentBpRaw(state: GameState, db: CardDatabase, cardId: string): numbe
 
 /** การ์ดตรงตัวกรองหรือไม่ (maxBp ใช้ BP ปัจจุบันบนสนาม) */
 /** คอสต์ของการ์ดบนสนาม (คอสต์ที่พิมพ์ + เอฟเฟกต์ "คอสต์ +N" ของการ์ดฝ่ายเดียวกัน) การ์ดนอกสนาม = คอสต์ที่พิมพ์ */
+/** SD24 แอนติโกนอส: เบรฟทั้งหมดของสปิริตร่วมร่างของผู้เล่นทุกคนถือว่ามีคอสต์ 0 */
+let checkingBravesZero = false;
+function bravesCostZero(state: GameState, db: CardDatabase): boolean {
+  if (checkingBravesZero) return false;
+  const has = (p: PlayerId) => state.players[p].field.some((id) => db.get(state.cards[id]!.cardNo).abilities.some((a) => a.kind === 'bravesCostZero'));
+  if (!has('p1') && !has('p2')) return false;
+  checkingBravesZero = true;
+  try {
+    return staticSources(state, db, ['p1', 'p2'], 'bravesCostZero').length > 0;
+  } finally {
+    checkingBravesZero = false;
+  }
+}
+
 export function fieldCost(state: GameState, db: CardDatabase, cardId: string, ignoreBraveCost = false, out?: (StaticSource & { amount: number })[]): number {
   const card = state.cards[cardId]!;
   const def = db.get(card.cardNo);
@@ -775,7 +789,7 @@ export function fieldCost(state: GameState, db: CardDatabase, cardId: string, ig
   // BS17 ไนท์ไอบิส: ร่างแยกซ้อน = คอสต์ถือว่าเป็น N ในการต่อสู้นี้
   let cost = card.battleStack?.cost ?? def.cost;
   // สปิริตที่ร่วมร่างกับ Brave: คอสต์ = คอสต์สปิริต + คอสต์ Brave
-  if (!ignoreBraveCost) for (const b of card.braves) cost += braveFieldCost(db, state.cards[b]!.cardNo);
+  if (!ignoreBraveCost && !(card.braves.length > 0 && bravesCostZero(state, db))) for (const b of card.braves) cost += braveFieldCost(db, state.cards[b]!.cardNo);
   // ระหว่างคำนวณ Lv คอสต์ +N: ไม่นับ "คอสต์ +N" ที่ต้องใช้เลเวล (กันวนไม่จบ)
   if (levelBoostDepth > 0) return cost;
   // BS16 อาพาโท: "ถือว่ามีคอสต์ N" (แทนคอสต์บนการ์ด)
@@ -1342,6 +1356,7 @@ function baseCostInner(state: GameState, db: CardDatabase, cardId: string, zone:
         if (ab.kind !== 'handCostDelta' || !ab.levels.includes(level) || !matchesFilter(state, db, cardId, ab.filter)) continue;
         if (ab.ownAttackStepOnly && (state.phase !== 'attack' || state.turnPlayer !== card.owner)) continue;
         if (ab.ownMainStepOnly && (state.phase !== 'main' || state.turnPlayer !== card.owner)) continue;
+        if (ab.selfInBattle && !(state.battle && (state.battle.attackerId === id || state.battle.blockers.includes(id)))) continue;
         delta += ab.delta;
       }
     }
@@ -2049,6 +2064,8 @@ function payableCostInner(state: GameState, db: CardDatabase, player: PlayerId, 
       if (ab.nameIncludes && !nameHas(def, ab.nameIncludes)) continue;
       // Spirit Soul: "เมื่อเราทำการอัญเชิญการ์ดอัลติเมท"
       if (ab.filter?.types && !ab.filter.types.includes(def.type)) continue;
+      // SD24 โนวา Spirit Soul ∞: เจ็มสีเดียวกับการ์ดอัลติเมทที่อัญเชิญ
+      if (ab.filter?.color && !def.colors.includes(ab.filter.color)) continue;
       if (!ab.levels.includes(cardLevel(state, db, id)) || !conditionHolds(state, id, ab.if, false, false, db)) continue;
       // BS15 นางฟ้าร่อน: สปิริตดีว่าทุกตัวของเราได้รับเจ็ม = เจ็ม × จำนวนตัว
       const k = ab.perAllies ? countAllies(state, db, player, ab.perAllies) : 1;
@@ -2056,7 +2073,10 @@ function payableCostInner(state: GameState, db: CardDatabase, player: PlayerId, 
     }
   }
   // ไม่มีการ์ด "เจ็มถือว่าเป็นสี...ด้วย" บนสนาม: เจ็มแต่ละเม็ดมีสีเดียว นับตามสีได้เลย (เร็ว)
-  if (!state.players[player].field.some((id) => hasSymbolAlso(db, state.cards[id]!.cardNo)) && ultimateAlsoColors(state, db, player).length === 0) {
+  // SD24 โนวา: สัญลักษณ์ลดคอสต์ของการ์ดนี้ถือว่าเป็นหลายสี
+  const slotAlso = def.abilities.find((a) => a.kind === 'reductionAlsoColors');
+  const extraSlotColors: string[] = slotAlso?.kind === 'reductionAlsoColors' ? slotAlso.colors : [];
+  if (extraSlotColors.length === 0 && !state.players[player].field.some((id) => hasSymbolAlso(db, state.cards[id]!.cardNo)) && ultimateAlsoColors(state, db, player).length === 0) {
     const symbols = { ...fieldSymbols(state, db, player) };
     for (const c of summonGems) symbols[c] = (symbols[c] ?? 0) + 1;
     let reduced = 0;
@@ -2069,12 +2089,12 @@ function payableCostInner(state: GameState, db: CardDatabase, player: PlayerId, 
     for (const g of cardGems(state, db, id).gems) for (let i = 0; i < g.count; i++) gems.push([g.color, ...g.also]);
   }
   // ช่องลดคอสต์ทีละช่อง แล้วจับคู่เจ็ม → ช่อง ให้ลดได้มากที่สุด (เจ็มหนึ่งเม็ดใช้ได้ช่องเดียว)
-  const slots: string[] = [];
-  for (const [color, max] of Object.entries(def.reduction) as [SymbolColor, number][]) for (let i = 0; i < (max ?? 0); i++) slots.push(color);
+  const slots: string[][] = [];
+  for (const [color, max] of Object.entries(def.reduction) as [SymbolColor, number][]) for (let i = 0; i < (max ?? 0); i++) slots.push(color === 'ultimate' ? [color] : [color, ...extraSlotColors]);
   const owner: (number | undefined)[] = slots.map(() => undefined);
   const tryGem = (g: number, seen: boolean[]): boolean => {
     for (let k = 0; k < slots.length; k++) {
-      if (seen[k] || !gems[g]!.includes(slots[k]!)) continue;
+      if (seen[k] || !gems[g]!.some((c) => slots[k]!.includes(c))) continue;
       seen[k] = true;
       if (owner[k] === undefined || tryGem(owner[k]!, seen)) {
         owner[k] = g;
@@ -2133,6 +2153,7 @@ export function handCostDeltaSources(state: GameState, db: CardDatabase, cardId:
       if (ab.kind !== 'handCostDelta' || !ab.levels.includes(level) || !matchesFilter(state, db, cardId, ab.filter)) continue;
       if (ab.ownAttackStepOnly && (state.phase !== 'attack' || state.turnPlayer !== card.owner)) continue;
       if (ab.ownMainStepOnly && (state.phase !== 'main' || state.turnPlayer !== card.owner)) continue;
+      if (ab.selfInBattle && !(state.battle && (state.battle.attackerId === id || state.battle.blockers.includes(id)))) continue;
       if (ab.delta !== 0) out.push({ cardId: id, source: ab.source });
     }
   }
@@ -2336,7 +2357,8 @@ function dojiNegator(state: GameState, db: CardDatabase, cardId: string): Static
   const c = state.cards[cardId];
   if (!c || !state.players[c.owner].field.includes(cardId)) return null;
   const def = db.get(c.cardNo);
-  if (def.type !== 'spirit' && def.type !== 'brave') return null;
+  // เฉพาะการ์ดสปิริต: เบรฟ (แม้อยู่เดี่ยวเป็นสปิริต) มีแค่ [เมื่อเบรฟนี้ถูกอัญเชิญ] ไม่ใช่ [เมื่อสปิริตนี้ถูกอัญเชิญ] → ไม่โดน
+  if (def.type !== 'spirit') return null;
   if (!def.abilities.some((a) => a.kind === 'trigger' && !a.granted && (Array.isArray(a.on) ? a.on : [a.on]).includes('summon'))) return null;
   checkingNegation = true;
   try {
@@ -2434,6 +2456,8 @@ export function lifeShielded(state: GameState, db: CardDatabase, defender: Playe
     if (l.maxCost !== undefined && cost > l.maxCost) return false;
     if (l.spiritsOnly && db.get(state.cards[attackerId]!.cardNo).type === 'ultimate') return false;
     if (l.braved && (state.cards[attackerId]!.braves.length === 0)) return false;
+    if (l.costs && !l.costs.includes(cost)) return false;
+    if (l.refreshedOnly && state.cards[attackerId]!.state !== 'refresh') return false;
     return true;
   });
 }
@@ -2481,11 +2505,30 @@ export function attackLifeDamage(state: GameState, db: CardDatabase, attackerId:
   // กำแพงผลึกขาว: ในเทิร์นนี้ไลฟ์เสียหายรวมได้ไม่เกิน 1 (ที่เสียไปแล้วหลังเริ่มมีผลนับด้วย)
   const capOne = (state.lifeCapOne ?? []).find((l) => l.player === defender && l.turn === state.turn);
   if (capOne) dmg = Math.min(dmg, Math.max(0, 1 - (capOne.used ?? 0)));
+  if (dmg > 1 && perAttackLifeCapped(state, db, defender, attackerId)) dmg = 1;
   if (dmg > 0 && lifeDamageCapped(state, db, defender, attackerId)) {
     const rec = state.lifeDamageBy?.turn === state.turn && state.lifeDamageBy.player === defender ? state.lifeDamageBy : null;
     dmg = rec?.ids.includes(attackerId) ? 0 : 1;
   }
   return dmg;
+}
+
+/** SD20 โลการ์ด: การ์ดของ player ที่จำกัดไลฟ์ลดจากเอฟเฟกต์ของอัลติเมทคู่แข่ง (ultEffectLifeCap ที่เงื่อนไขเป็นจริง) */
+export function ultEffectLifeCapSource(state: GameState, db: CardDatabase, player: PlayerId): StaticSource | null {
+  for (const src of staticSources(state, db, [player], 'ultEffectLifeCap')) {
+    const a = db.get(state.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'ultEffectLifeCap' && x.source === src.source);
+    if (a?.kind === 'ultEffectLifeCap' && (!a.if || conditionHolds(state, src.cardId, a.if, false, false, db))) return src;
+  }
+  return null;
+}
+
+/** SD19 เบลซซิ่งเบิร์ส: ในเทิร์นนี้ การโจมตีของสปิริตคู่แข่ง (ไม่ใช่อัลติเมท) ทำให้ไลฟ์ของ player ลดลงได้ครั้งละ 1 */
+export function perAttackLifeCapped(state: GameState, db: CardDatabase, player: PlayerId, attackerId: string): boolean {
+  const c = state.cards[attackerId];
+  if (!c || db.get(c.cardNo).type === 'ultimate') return false;
+  if ((state.lifePerAttackCap ?? []).some((l) => l.player === player && l.turn === state.turn)) return true;
+  // SD24 ประตูเมืองแห่งการ์กันด์: ไลฟ์ของผู้เล่นทุกคน (ความสามารถถาวรของการ์ดฝ่ายใดก็ได้)
+  return staticSources(state, db, ['p1', 'p2'], 'lifePerAttackCapAll').length > 0;
 }
 
 export function lifeDamageCapped(state: GameState, db: CardDatabase, player: PlayerId, attackerId?: string): boolean {
@@ -3163,7 +3206,7 @@ export function freezeForCache(state: GameState): void {
 }
 let checkingMaxLevelIf = false;
 function memo<T>(state: GameState, db: CardDatabase, key: string, compute: () => T): T {
-  if (!frozenStates.has(state) || checkingMaxLevel || checkingMaxLevelIf || checkingLevelPlus || boostingLevel.size > 0 || levelBoostDepth > 0 || checkingNegation || checkingAllColor || checkingCopy || checkingBpZero || checkingSymbolOverride || checkingLv1Zero || checkingUltAlso) return compute();
+  if (!frozenStates.has(state) || checkingMaxLevel || checkingMaxLevelIf || checkingLevelPlus || boostingLevel.size > 0 || levelBoostDepth > 0 || checkingNegation || checkingAllColor || checkingCopy || checkingBpZero || checkingSymbolOverride || checkingLv1Zero || checkingUltAlso || checkingBravesZero) return compute();
   let entry = memoStore.get(state);
   if (!entry || entry.db !== db) {
     entry = { db, map: new Map() };
