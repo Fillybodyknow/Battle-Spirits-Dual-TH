@@ -229,6 +229,17 @@ describe('SD03 ทิ้งเด็คคู่แข่ง', () => {
     expect(trashCount(x, 'p2')).toBe(1 + 5);
   });
 
+  it('อารามคันนงพันรูป Lv2: อัลติเมทที่มีโซลคอร์ทิ้งเด็คตอนโจมตี = ไม่ทิ้งเพิ่ม ("ของสปิริตเรา")', () => {
+    const s = setup();
+    put(s, 'p1', TEMPLE, 1);
+    const golem = put(s, 'p1', db.all().find((c) => c.cardNo === 'BS24-X08')!.cardNo, 1, true);
+    const before = s.players.p2.deck.length;
+    let x = attack(toAttack(s), golem);
+    while (x.choice) x = act(x, { type: 'choose', player: x.choice.player, pick: 0 });
+    const milled = before - x.players.p2.deck.length;
+    expect(milled % 3 === 1 || milled === 1).toBe(true); // U Trigger 1 + ฮิต 3×คอสต์ · ไม่มี +5
+  });
+
   it('ฮะไดเมียวโอ เนอวาน่า: ทำลายสปิริตคอสต์สูงสุด แล้วทิ้งเด็คเท่าคอสต์', () => {
     const s = setup();
     const big = put(s, 'p2', FONG, 1); // คอสต์ 7

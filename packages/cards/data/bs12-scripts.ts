@@ -368,7 +368,7 @@ export const BS12_SCRIPTS: Record<string, CardScript> = {
   เมียวโอบัวม่วง: [catalyze(ALL3, null, ''), { kind: 'burstMagicBan', levels: L23, mode: 'nexusCost', ownAttackStepOnly: true }],
   โอโอจิโระไทเกอร์: [
     [
-      { kind: 'maxLevelAllies', levels: ALL3, filter: { soul: true } },
+      { kind: 'maxLevelAllies', levels: ALL3, filter: { types: SPIRIT, soul: true } }, // "สปิริตของเรา" = อัลติเมทไม่นับ
       { kind: 'maxLevelIf', levels: ALL3, if: soulOnSelf },
     ],
     { kind: 'trigger', on: 'allyWonBattle', levels: [3], subject: { self: true }, if: { selfAttacking: true }, steps: [{ do: 'peekHandDiscard', count: 2 }] },

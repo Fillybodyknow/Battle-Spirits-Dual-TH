@@ -1687,6 +1687,8 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         break;
       }
       case 'catalyze':
+        // บาเซล (U Trigger) สั่งใช้เบิร์สธรรมดา ไม่ใช่ Catalyze: ไม่ขึ้นป้าย CATALYZE (ป้าย BURST! ของเบิร์สนั้นตามมาเอง)
+        if (e.plain) break;
         out.push({ kind: 'banner', tone: 'burst', title: 'CATALYZE!', sub: db.get(s.cards[e.burstId]!.cardNo).name, delay: t });
         t += 600;
         break;

@@ -53,7 +53,7 @@ export const SD03_SCRIPTS: Record<string, CardScript> = {
     {
       kind: 'trigger',
       on: 'oppDeckMilled',
-      subject: { soul: true, attackEffect: true },
+      subject: { soul: true, attackEffect: true, types: ['spirit', 'brave'] }, // "ของสปิริตเรา" = อัลติเมทไม่นับ
       levels: [2],
       ownTurnOnly: true,
       attackStepOnly: true,

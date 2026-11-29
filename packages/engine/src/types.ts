@@ -817,7 +817,7 @@ export type GameEvent =
   | { type: 'braved'; cardId: string; hostId: string }
   /** ผู้ร่วมร่างออกจากสนาม: Brave อยู่ต่อ (stays) หรือลง Trash */
   | { type: 'braveSeparated'; cardId: string; stays: boolean }
-  | { type: 'catalyze'; cardId: string; burstId: string }
+  | { type: 'catalyze'; cardId: string; burstId: string; /** BSC03 บาเซล (U Trigger): สั่งใช้เบิร์สธรรมดาโดยไม่สนเงื่อนไข ไม่ใช่ Catalyze */ plain?: true }
   /** การ์ดของ player โจมตีไม่ได้ในเทิร์นนี้ */
   | { type: 'attackBanned'; player: PlayerId }
   // ---------------- BS07

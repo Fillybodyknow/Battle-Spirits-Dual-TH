@@ -130,5 +130,7 @@ describe('BSC03 (BSC17)', () => {
     s = settle(s);
     expect(s.players.p1.burst).toBeNull();
     expect(s.players.p1.field).toContain(burst);
+    // ผลของ U Trigger ไม่ใช่ Catalyze: event ติดธง plain (หน้าเว็บไม่ขึ้นป้าย CATALYZE)
+    expect(s.log.find((e) => e.type === 'catalyze')).toMatchObject({ plain: true });
   });
 });

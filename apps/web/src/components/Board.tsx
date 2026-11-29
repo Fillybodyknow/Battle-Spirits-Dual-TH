@@ -635,7 +635,7 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
         {/* BS27 Poison Blade: การ์ดที่วางคว่ำใต้สปิริต/อัลติเมทนี้ */}
         {card.under && card.under.length > 0 && <UnderStack nexusId={cardId} count={card.under.length} big />}
         <div
-          className={`relative z-[1] h-40 w-28 shrink-0 rounded-lg transition-transform duration-300 ${exhausted ? 'rotate-90 brightness-75' : ''} ${ring}`}
+          className={`relative h-40 w-28 shrink-0 rounded-lg transition-transform duration-300 ${exhausted ? 'rotate-90 brightness-75' : ''} ${ring}`}
           style={
             candidate
               ? { animation: 'fx-choice-glow 1.4s ease-in-out infinite' }

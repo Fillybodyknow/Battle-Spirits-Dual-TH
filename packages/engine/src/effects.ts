@@ -2843,8 +2843,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         item.steps.unshift({
           do: 'chooseOne',
           options: [
-            { label: 'Catalyze: สั่งใช้เบิร์สของเรา', steps: [{ ...step, burstSeat: mine }] },
-            { label: 'Catalyze: สั่งใช้เบิร์สของเพื่อนร่วมทีม', steps: [{ ...step, burstSeat: other }] },
+            { label: `${step.anyBurst ? '' : 'Catalyze: '}สั่งใช้เบิร์สของเรา`, steps: [{ ...step, burstSeat: mine }] },
+            { label: `${step.anyBurst ? '' : 'Catalyze: '}สั่งใช้เบิร์สของเพื่อนร่วมทีม`, steps: [{ ...step, burstSeat: other }] },
           ],
         });
         return;
@@ -2854,7 +2854,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const def = db.get(s.cards[burstId]!.cardNo);
       const ab = def.abilities.find((x) => x.kind === 'burst');
       if (!ab || ab.kind !== 'burst') return;
-      emit(ctx, { type: 'catalyze', cardId: item.sourceId, burstId });
+      emit(ctx, { type: 'catalyze', cardId: item.sourceId, burstId, ...(step.anyBurst ? { plain: true as const } : {}) });
       // BS12 มิสึรุกิ: นับสปิริตคู่แข่งที่เบิร์สนี้ทำลาย/ทำให้สูญสลาย (นับใน destroy ของ ctx.ts และ depleteByOpponent)
       if (step.countKills) s.burstKills = { burstId, controller: me, count: 0 };
       // สั่งใช้ทันทีหลังเอฟเฟกต์นี้

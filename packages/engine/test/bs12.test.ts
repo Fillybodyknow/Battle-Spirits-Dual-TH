@@ -299,6 +299,9 @@ describe('Booster Set 12', () => {
     expect(cardLevel(s, db, tiger)).toBe(1);
     const soulTiger = put(s, 'p1', no('โอโอจิโระไทเกอร์'), 1, true);
     expect(cardLevel(s, db, soulTiger)).toBe(3);
+    // อัลติเมทไม่ใช่สปิริต: คาสเซิลโกเล็ม (Lv3–5) ที่มีโซลคอร์ 1 เม็ด = Lv3 ตามคอร์
+    const golem = put(s, 'p1', 'BS24-X08', 1, true);
+    expect(cardLevel(s, db, golem)).toBe(3);
   });
 
   it('กันดาละ-ไฮดรา Assault (เมื่อโจมตี): เสื่อมสภาพเน็กซัสเพื่อฟื้นสภาพ · Lv2 นำเน็กซัสในแทรชกลับขึ้นมือแทนได้', () => {

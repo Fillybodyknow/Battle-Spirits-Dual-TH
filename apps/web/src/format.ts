@@ -198,7 +198,9 @@ export function formatEvent(e: GameEvent, s: GameState): string | null {
     case 'braveSeparated':
       return e.stays ? `${name(e.cardId)} แยกร่างและอยู่บนสนามต่อ` : `${name(e.cardId)} ลง Trash พร้อมผู้ร่วมร่าง`;
     case 'catalyze':
-      return `[Catalyze] ${name(e.cardId)} สั่งใช้ Soul Burst: ${name(e.burstId)}`;
+      return e.plain
+        ? `${name(e.cardId)} สั่งใช้เบิร์ส: ${name(e.burstId)} (ไม่สนเงื่อนไขเบิร์ส)`
+        : `[Catalyze] ${name(e.cardId)} สั่งใช้ Soul Burst: ${name(e.burstId)}`;
     case 'attackBanned':
       return `ในเทิร์นนี้ สปิริตของ${playerLabel(e.player)}โจมตีไม่ได้`;
     case 'activated': {

@@ -76,6 +76,33 @@ describe('Booster Set 08', () => {
     expect(s.players.p1.hand).toHaveLength(hand);
   });
 
+  it('No.43 แบร์บุ๊ค: อัญเชิญสปิริตที่มี Showdown = คอร์ที่ไม่ใช่โซลคอร์ในแทรช 1 เม็ดกลับรีเสิร์ฟ', () => {
+    let s = setup();
+    put(s, 'p1', no('No.43 แบร์บุ๊ค'), 0);
+    s.cores['bb-soul'] = { id: 'bb-soul', owner: 'p1', isSoul: true };
+    s.cores['bb-core'] = { id: 'bb-core', owner: 'p1', isSoul: false };
+    s.players.p1.trashCores.push('bb-soul', 'bb-core');
+    const before = s.players.p1.reserve.length;
+    const c = inHand(s, 'p1', no('ขุนศึกผู้งามสง่า เฮียวจินดราก้อน'));
+    const res = normalCores(s);
+    const cost = payableCost(s, db, 'p1', db.get(s.cards[c]!.cardNo));
+    s = act(s, { type: 'summon', player: 'p1', cardId: c, payment: res.slice(0, cost), placement: res.slice(cost, cost + 1) });
+    while (s.choice) s = choose(s, 0);
+    expect(s.players.p1.reserve).toContain('bb-core');
+    expect(s.players.p1.trashCores).toContain('bb-soul');
+  });
+
+  it('No.43 แบร์บุ๊ค: แทรชว่างก่อนอัญเชิญ = คอร์ที่จ่ายคอสต์ไปแล้วกลับมา 1 เม็ด', () => {
+    let s = setup();
+    put(s, 'p1', no('No.43 แบร์บุ๊ค'), 0);
+    const c = inHand(s, 'p1', no('ขุนศึกผู้งามสง่า เฮียวจินดราก้อน'));
+    const res = normalCores(s);
+    const cost = payableCost(s, db, 'p1', db.get(s.cards[c]!.cardNo));
+    s = act(s, { type: 'summon', player: 'p1', cardId: c, payment: res.slice(0, cost), placement: res.slice(cost, cost + 1) });
+    while (s.choice) s = choose(s, 0);
+    expect(s.players.p1.trashCores).toHaveLength(cost - 1);
+  });
+
   it('กำแพงผลึกขาว (โซลคอร์): ในเทิร์นนี้โดนสปิริต 2 เจ็มตี = ไลฟ์ลดแค่ 1', () => {
     const run = (cap: boolean) => {
       let s = setup();
