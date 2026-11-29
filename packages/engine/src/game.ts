@@ -1,6 +1,6 @@
 import type { CardDatabase, CardDef, Step } from '@bs/cards';
 import { assertUsableCore, checkDepletion, checkLifeZero, destroy, drawCard, emit, emitStatic, endGame, lifeDamageLeft, loseLife, newCore, payCost, pendBurst, setPhase, trashBannedBraves, type Ctx } from './ctx';
-import { destroyCard, enqueue, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue } from './effects';
+import { destroyCard, enqueue, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue } from './effects';
 import { nextRandom, shuffle } from './rng';
 import { normalizeSeats } from './seats';
 import { burstSetDone } from './seats';
@@ -925,6 +925,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     ctx.s.burstSetThisTurn = true;
     if (ctx.s.mode === '2v2') ctx.s.burstSetSeats = [...(ctx.s.burstSetSeats ?? []), activeSeat(ctx.s, player)];
     emit(ctx, { type: 'burstSet', player, replacedCardId: replaced });
+    queueBurstSetTriggers(ctx, player);
   },
 
   discardBurst(ctx, { player }) {
@@ -1346,7 +1347,10 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
 function braveHost(ctx: Ctx, player: PlayerId, def: CardDef, hostId: string, braveId: string, swapping = false) {
   const host = fieldCard(ctx.s, player, hostId);
   const hostDef = ctx.db.get(host.cardNo);
-  if (hostDef.type !== 'spirit') fail('INVALID_HOST', 'ร่วมร่างได้กับสปิริตเท่านั้น');
+  // เบรฟที่ร่วมร่างกับอัลติเมทได้ ("สปิริต/อัลติเมท" / "อัลติเมท") = ตรวจใน braveFits
+  const c0 = def.braveCondition;
+  if (hostDef.type !== 'spirit' && !(hostDef.type === 'ultimate' && c0?.ultimate)) fail('INVALID_HOST', c0?.ultimate ? 'ร่วมร่างได้กับสปิริต/อัลติเมทเท่านั้น' : 'ร่วมร่างได้กับสปิริตเท่านั้น');
+  if (hostDef.type !== 'ultimate' && c0?.ultimateOnly) fail('INVALID_HOST', 'ร่วมร่างได้กับอัลติเมทเท่านั้น');
   if (!swapping && !braveRoom(ctx.s, ctx.db, hostId, braveId)) fail('INVALID_HOST', 'สปิริตนี้มี Brave ร่วมร่างอยู่แล้ว');
   if (!braveFits(def, hostDef, { state: ctx.s, db: ctx.db, hostId })) {
     const c = def.braveCondition;

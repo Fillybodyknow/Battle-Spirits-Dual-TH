@@ -1159,40 +1159,57 @@ function flushBursts(ctx: Ctx): boolean {
   // 2VS2: เบิร์สของทั้งสองคนในทีมเปิดได้เมื่อเงื่อนไขเกิดกับทีม (กติกา 15 ข้อ 5)
   for (const player of [opponentOf(s.turnPlayer), s.turnPlayer]) for (const seat of seatsOf(s, player)) asSeat(s, player, seat, () => {
     const events = pending.filter((p) => p.player === player).map((p) => p.on);
-    const burstId = s.players[player].burst;
-    if (events.length === 0 || !burstId) return;
-    if (burstBlocked(s, ctx.db, player, ctx.db.get(s.cards[burstId]!.cardNo))) {
-      emitStatic(ctx, cardBanSource(s, ctx.db, player, ctx.db.get(s.cards[burstId]!.cardNo)));
-      return;
-    }
+    if (events.length === 0) return;
     const extra = extraBurstEvents(s, ctx.db, player);
     const anyExtra = events.some((e) => extra.includes(e));
-    const ab = ctx.db.get(s.cards[burstId]!.cardNo).abilities.find((x) => {
-      if (x.kind !== 'burst') return false;
-      // อัลติเมทไม่ใช่สปิริต: "หลังจากสปิริต..." ต้องมีสปิริตที่ไม่ใช่อัลติเมทเป็นต้นเหตุ
-      const evs = x.subjectSpiritsOnly ? pending.filter((p) => p.player === player && !p.ultimateOnly).map((p) => p.on) : events;
-      return evs.includes(x.on) || (!!x.alsoDepleted && evs.includes('afterAllyDepletedByOpponent')) || anyExtra;
+    const burstOf = (cardNo: string) =>
+      ctx.db.get(cardNo).abilities.find((x) => {
+        if (x.kind !== 'burst') return false;
+        // อัลติเมทไม่ใช่สปิริต: "หลังจากสปิริต..." ต้องมีสปิริตที่ไม่ใช่อัลติเมทเป็นต้นเหตุ
+        const evs = x.subjectSpiritsOnly ? pending.filter((p) => p.player === player && !p.ultimateOnly).map((p) => p.on) : events;
+        return evs.includes(x.on) || (!!x.alsoDepleted && evs.includes('afterAllyDepletedByOpponent')) || anyExtra;
+      });
+    // BS28 U Hand: การ์ดสีที่ระบุในมือที่เข้าเงื่อนไขเบิร์ส (เทิร์นละ 1 ครั้ง · ไม่รับผล "สั่งใช้เบิร์สไม่ได้")
+    const uHandColors = (s.usedOncePerTurn ?? []).includes(`${player}:uhand`) ? [] : uHandColorsOf(s, ctx.db, player);
+    const handBursts = uHandColors.length === 0 ? [] : handCards(s, player).flatMap((id) => {
+      const def = ctx.db.get(s.cards[id]!.cardNo);
+      if (!def.colors.some((c) => uHandColors.includes(c))) return [];
+      const hb = burstOf(def.cardNo);
+      return hb && hb.kind === 'burst' ? [{ id, ab: hb }] : [];
     });
-    if (!ab || ab.kind !== 'burst') return;
+    let burstId = s.players[player].burst;
+    if (burstId && burstBlocked(s, ctx.db, player, ctx.db.get(s.cards[burstId]!.cardNo))) {
+      emitStatic(ctx, cardBanSource(s, ctx.db, player, ctx.db.get(s.cards[burstId]!.cardNo)));
+      burstId = null;
+    }
+    const setAb = burstId ? burstOf(s.cards[burstId]!.cardNo) : undefined;
+    if ((!setAb || setAb.kind !== 'burst') && handBursts.length === 0) return;
+    const ab = setAb && setAb.kind === 'burst' ? setAb : handBursts[0]!.ab;
+    if (ab.kind !== 'burst') return;
     const subjectId = pending.find((p) => p.player === player && (p.on === ab.on || (ab.alsoDepleted && p.on === 'afterAllyDepletedByOpponent')))?.subjectId;
     const handInc = ab.on === 'afterOpponentHandIncreased' ? pending.find((p) => p.player === player && p.on === ab.on)?.count : undefined;
     // BS09 จินเบร์: ต้องจ่ายคอสต์เพิ่มเพื่อสั่งใช้เบิร์ส (คอร์ไม่พอ = เปิดไม่ได้)
     const tax = magicBurstTax(s, ctx.db, player).amount;
-    const openSteps: Step[] = [{ do: 'openBurst' }, ...ab.steps];
     if (tax > 0 && usableCores(ctx, player).length < tax) return;
+    const withTax = (label: string, open: Step[]) => (tax > 0 ? { label: `${label} (จ่ายคอสต์เพิ่ม ${tax})`, steps: [{ do: 'payBurstTax' as const, cost: tax, then: open }] } : { label, steps: open });
+    // มี U Hand ให้เลือกด้วย: ป้ายบอกที่มาของแต่ละใบ (เบิร์สที่เซ็ท / การ์ดในมือ) · ไม่มี = ป้ายเดิม "เปิด Burst"
+    const uh = handBursts.length > 0;
+    const options = [
+      ...(setAb && setAb.kind === 'burst' ? [withTax(uh ? `Burst ที่เซ็ทไว้: ${ctx.db.get(s.cards[burstId!]!.cardNo).name}` : 'เปิด Burst', [{ do: 'openBurst' }, ...setAb.steps])] : []),
+      ...handBursts.map((h) => withTax(`U Hand (จากมือ): ${ctx.db.get(s.cards[h.id]!.cardNo).name}`, [{ do: 'openHandBurst' as const, cardId: h.id, steps: h.ab.kind === 'burst' ? h.ab.steps : [] }])),
+      { label: uh ? 'ไม่สั่งใช้เบิร์ส' : 'ไม่เปิด', steps: [] as Step[] },
+    ];
     enqueue(ctx, {
       ...(subjectId ? { subjectId } : {}),
       ...(handInc ? { handIncrease: handInc } : {}),
       controller: player,
       ...(seat ? { seat } : {}),
-      sourceId: burstId,
+      sourceId: burstId ?? handBursts[0]!.id,
       steps: [
         {
           do: 'chooseOne',
-          options: [
-            tax > 0 ? { label: `เปิด Burst (จ่ายคอสต์เพิ่ม ${tax})`, steps: [{ do: 'payBurstTax', cost: tax, then: openSteps }] } : { label: 'เปิด Burst', steps: openSteps },
-            { label: 'ไม่เปิด', steps: [] },
-          ],
+          options,
+          ...(uh ? { prompt: 'เงื่อนไขเบิร์สเกิดขึ้น: สั่งใช้ได้ 1 ใบ' } : {}),
         },
       ],
       paidWithSoul: false,
@@ -1684,7 +1701,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
   const inTrashOk = (id: string) => !trashImmune(db, s, id);
   /** BS12 ทรูธ-อีเด็น: การ์ดที่ต้องจ่ายคอสต์อย่างน้อย N อัญเชิญไม่จ่ายคอสต์ไม่ได้ */
   /** อัลติเมทที่อัญเชิญด้วยเอฟเฟกต์ต้องผ่านเงื่อนไขอัญเชิญ เว้นแต่เอฟเฟกต์ระบุว่าไม่สนเงื่อนไข (เจ้าของโปรเจกต์กำหนด) */
-  const conditionOk = (id: string, ignore?: boolean) => ignore || effectSummonConditionOk(s, db, id);
+  const conditionOk = (id: string, ignore?: boolean) => ignore || effectSummonConditionOk(s, db, id, !!item.isBurst);
   const freeSummonOk = (id: string, ignore?: boolean) => !db.get(s.cards[id]!.cardNo).abilities.some((a) => a.kind === 'minSummonPay') && conditionOk(id, ignore);
   /**
    * Dispersion: เมจิคของเราที่เล็งเป้าการ์ดคู่แข่ง 1 ตัว ระหว่างที่ไรกะโจมตี/ป้องกัน = เล็งได้ N ตัว
@@ -3048,8 +3065,9 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     case 'destroyAllOpponent': {
       const f = bpBoost && step.filter.maxBp !== undefined ? { ...step.filter, maxBp: step.filter.maxBp + bpBoost.amount } : step.filter;
       if (bpBoost) emitStatic(ctx, bpBoost.src);
-      for (const id of [...s.players[opp].field]) {
-        if (matchesFilter(s, db, id, f) && hits(id)) {
+      // BS28 อัลติเมทเฟลม: ของผู้เล่นทุกคน (การ์ดของเราไม่ต้องผ่าน hits)
+      for (const id of [...(step.bothSides ? s.players[me].field : []), ...s.players[opp].field]) {
+        if (matchesFilter(s, db, id, f) && (s.cards[id]!.owner === me || hits(id))) {
           recordDestroyed(ctx, item, id);
           destroyCard(ctx, id, me, { bySource: item.sourceId, effect: true });
         }
@@ -3295,6 +3313,42 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const hand = handCards(s, me).filter((id) => !step.filter || matchesFilter(s, db, id, step.filter));
       if (step.count < 1 || hand.length === 0 || !holds(step.if)) return;
       ask(ctx, item, { kind: 'card', prompt: step.filter ? 'เลือกการ์ดบนมือ 1 ใบที่จะทิ้ง (ตามเงื่อนไข)' : 'เลือกการ์ดบนมือ 1 ใบที่จะทิ้ง', candidates: hand, step });
+      return;
+    }
+
+    case 'openHandBurst': {
+      // U Hand: เอฟเฟกต์ใหม่ของการ์ดในมือ (ทำก่อนสิ่งอื่น)
+      if (!s.players[me].hand.includes(step.cardId)) return;
+      s.usedOncePerTurn = [...(s.usedOncePerTurn ?? []), `${me}:uhand`];
+      const uh = staticSources(s, db, [me], 'uHand')[0];
+      if (uh) emitStatic(ctx, uh);
+      s.queue.unshift({
+        controller: me,
+        sourceId: step.cardId,
+        steps: [{ do: 'openHandBurstNow' }, ...step.steps],
+        paidWithSoul: false,
+        trashWhenDone: false,
+        ...(item.subjectId ? { subjectId: item.subjectId } : {}),
+        ...(item.handIncrease ? { handIncrease: item.handIncrease } : {}),
+        ...(item.seat !== undefined ? { seat: item.seat } : {}),
+      });
+      return;
+    }
+
+    case 'openHandBurstNow': {
+      const p = s.players[me];
+      if (!p.hand.includes(item.sourceId)) return;
+      removeFrom(p.hand, item.sourceId);
+      s.shownCards = (s.shownCards ?? []).filter((x) => x !== item.sourceId);
+      item.trashWhenDone = true;
+      item.isBurst = true;
+      emit(ctx, { type: 'burstActivated', player: me, cardId: item.sourceId });
+      emit(ctx, { type: 'effectResolving', player: me, cardId: item.sourceId, source: null });
+      {
+        const batch = newBatch(ctx);
+        for (const id of [...teamHand(s, opp), ...s.players[opp].field]) queueTriggers(ctx, id, 'oppBurstActivated', batch);
+        for (const id of [...s.players[me].field, ...teamTrash(s, me)]) queueTriggers(ctx, id, 'allyBurstActivated', batch, { subject: item.sourceId });
+      }
       return;
     }
 
@@ -5069,7 +5123,14 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     case 'destroyAllOpponentBraves': {
-      for (const host of step.bothSides ? [...s.players[me].field, ...s.players[opp].field] : [...s.players[opp].field]) {
+      // BS28 โอเชียนร็อด: เลือกสปิริตร่วมร่างของคู่แข่ง 1 ตัว แล้วทำลายเบรฟทั้งหมดของตัวนั้น
+      if (step.oneHost && !step.hostId) {
+        const cands = s.players[opp].field.filter((id) => s.cards[id]!.braves.some((b) => hits(b)));
+        if (cands.length === 0) return;
+        ask(ctx, item, { kind: 'card', prompt: 'เลือกสปิริตร่วมร่างของคู่แข่ง 1 ตัว: ทำลายเบรฟทั้งหมดของตัวนั้น', candidates: cands, step });
+        return;
+      }
+      for (const host of step.hostId ? [step.hostId] : step.bothSides ? [...s.players[me].field, ...s.players[opp].field] : [...s.players[opp].field]) {
         const mine = s.cards[host]?.owner === me;
         for (const b of [...(s.cards[host]?.braves ?? [])]) {
           if (!mine && !hits(b)) continue;
@@ -5964,7 +6025,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       // ตัวเลือกที่ทำไม่ได้ (เช่น "สามารถ X เพื่อ Y" ที่ทำได้ไม่ครบสองท่อน) ไม่แสดง
       const options = step.options.filter((o) => (o.steps[0]?.do === 'soulToTrash' ? holdsFree(o.if) : holds(o.if)));
       if (!options.some((o) => o.steps.length > 0)) return;
-      ask(ctx, item, { kind: 'option', prompt: 'เลือก 1 อย่าง', options: options.map((o) => o.label), step: { ...step, options } });
+      ask(ctx, item, { kind: 'option', prompt: step.prompt ?? 'เลือก 1 อย่าง', options: options.map((o) => o.label), step: { ...step, options } });
       return;
     }
   }
@@ -6276,7 +6337,7 @@ function multiSummon(ctx: Ctx, player: PlayerId, choice: Extract<PendingChoice, 
     if (tax > 0) taxOf.set(pk.cardId, tax);
     if (def.abilities.some((a) => a.kind === 'minSummonPay')) fail('INVALID_PICK', `${def.name} อัญเชิญไม่จ่ายคอสต์ไม่ได้`);
     const ignoreCond = (choice.step as { ignoreCondition?: true } | undefined)?.ignoreCondition;
-    if (!ignoreCond && !effectSummonConditionOk(s, db, pk.cardId)) fail('SUMMON_CONDITION', `${def.name} ยังไม่ครบเงื่อนไขอัญเชิญ`);
+    if (!ignoreCond && !effectSummonConditionOk(s, db, pk.cardId, !!s.queue[0]?.isBurst)) fail('SUMMON_CONDITION', `${def.name} ยังไม่ครบเงื่อนไขอัญเชิญ`);
     if (pk.braveOnto) {
       if (def.type !== 'brave') fail('WRONG_CARD_TYPE', 'ร่วมร่างได้เฉพาะ Brave');
       if (usedHosts.has(pk.braveOnto) || !braveHostsFor(ctx, player, pk.cardId).includes(pk.braveOnto)) {
@@ -6764,6 +6825,9 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
         if (rest.length > 0) cur.steps.unshift({ do: 'toDeckTop', cardIds: rest });
       }
       break;
+    case 'destroyAllOpponentBraves':
+      cur.steps.unshift({ ...step, hostId: pick });
+      break;
     case 'markChosenAlly':
       s.usedOncePerTurn = [...(s.usedOncePerTurn ?? []), `${pick}:mark:${step.key}`];
       break;
@@ -7164,6 +7228,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
         takeFromTrash(s, pick);
         p.burst = pick;
         emit(ctx, { type: 'burstSet', player, replacedCardId: old ?? null });
+        queueBurstSetTriggers(ctx, player);
         break;
       }
       case 'ownCoreToVoid': {
@@ -7298,6 +7363,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       removeFrom(p.hand, pick);
       p.burst = pick;
       emit(ctx, { type: 'burstSet', player, replacedCardId: replaced });
+      queueBurstSetTriggers(ctx, player);
       if (step.then) cur.steps.unshift(...step.then);
       break;
     }
@@ -7364,6 +7430,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       s.shownCards = (s.shownCards ?? []).filter((id) => id !== pick);
       p.burst = pick;
       emit(ctx, { type: 'burstSet', player, replacedCardId: replaced });
+      queueBurstSetTriggers(ctx, player);
       break;
     }
     case 'moveOpponentCore': {
@@ -7525,6 +7592,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       if (replaced) p.trashCards.push(replaced);
       p.burst = pick;
       emit(ctx, { type: 'burstSet', player, replacedCardId: replaced });
+      queueBurstSetTriggers(ctx, player);
       break;
     }
     case 'exhaustOpponentTotalCost': {
@@ -7795,8 +7863,25 @@ function conditionHoldsFor(ctx: Ctx, item: QueuedEffect, cond: Parameters<typeof
 }
 
 /** อัลติเมทที่อัญเชิญด้วยเอฟเฟกต์ต้องผ่านเงื่อนไขอัญเชิญด้วย (การ์ดประเภทอื่นไม่มีเงื่อนไข · การอัญเชิญด้วยเอฟเฟกต์ไม่ได้จ่ายด้วยโซลคอร์) */
-function effectSummonConditionOk(s: GameState, db: Ctx['db'], cardId: string): boolean {
-  return db.get(s.cards[cardId]!.cardNo).type !== 'ultimate' || summonConditionOk(s, db, cardId, { paidWithSoul: false });
+function effectSummonConditionOk(s: GameState, db: Ctx['db'], cardId: string, byBurst = false): boolean {
+  if (db.get(s.cards[cardId]!.cardNo).type !== 'ultimate') return true;
+  // BS28 ดาบเทพเพลิงเจิดจ้า: อัญเชิญด้วยเอฟเฟกต์เบิร์ส = ไม่สนเงื่อนไขอัญเชิญ
+  if (byBurst && staticSources(s, db, [s.cards[cardId]!.owner], 'burstSummonIgnoreCondition').length > 0) return true;
+  return summonConditionOk(s, db, cardId, { paidWithSoul: false });
+}
+
+/** BS28 U Hand: สีของการ์ดในมือที่สั่งใช้เบิร์สจากมือได้ตอนนี้ */
+function uHandColorsOf(s: GameState, db: Ctx['db'], player: PlayerId): string[] {
+  return staticSources(s, db, [player], 'uHand').flatMap((x) => {
+    const a = db.get(s.cards[x.cardId]!.cardNo).abilities.find((y) => y.kind === 'uHand' && y.source === x.source);
+    return a?.kind === 'uHand' ? [a.color] : [];
+  });
+}
+
+/** BS28: "เมื่อเราเซ็ทเบิร์ส" (การ์ดบนสนามของผู้เซ็ท) */
+export function queueBurstSetTriggers(ctx: Ctx, player: PlayerId): void {
+  const batch = newBatch(ctx);
+  for (const id of [...ctx.s.players[player].field]) queueTriggers(ctx, id, 'allyBurstSet', batch);
 }
 
 /** SD27 ไบเออร์: เอฟเฟกต์นี้มาจากสปิริตของเรา (ในเทิร์นเรา) ที่ตรงตัวกรองของ oppUltimatesTargetable บนสนามเรา */

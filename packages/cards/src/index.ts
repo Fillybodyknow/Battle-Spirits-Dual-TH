@@ -62,6 +62,8 @@ import bs20 from '../data/bs20.json';
 import { BS20_SCRIPTS } from '../data/bs20-scripts';
 import bs21 from '../data/bs21.json';
 import { BS21_SCRIPTS } from '../data/bs21-scripts';
+import bs22 from '../data/bs22.json';
+import { BS22_SCRIPTS } from '../data/bs22-scripts';
 import sd19 from '../data/sd19.json';
 import { SD19_SCRIPTS } from '../data/sd19-scripts';
 import sd20 from '../data/sd20.json';
@@ -175,6 +177,7 @@ export function loadAllCards(): CardDatabase {
     ...loadBS19Cards().all(),
     ...loadBS20Cards().all(),
     ...loadBS21Cards().all(),
+    ...loadBS22Cards().all(),
     ...loadSD19Cards().all(),
     ...loadSD20Cards().all(),
     ...loadSD22Cards().all(),
@@ -267,6 +270,11 @@ export function loadBS20Cards(): CardDatabase {
 /** การ์ดชุด Booster Set 21 (การ์ด "ชุด: BS21" = BS27 เขียว/เหลือง/ฟ้า ใน assets/files/cards/ + data/bs21-scripts.ts) */
 export function loadBS21Cards(): CardDatabase {
   return createCardDatabase(attachScripts(bs21, BS21_SCRIPTS));
+}
+
+/** การ์ดชุด Booster Set 22 (การ์ด "ชุด: BS22" = BS28 แดง/ขาว/ม่วง ใน assets/files/cards/ + data/bs22-scripts.ts) */
+export function loadBS22Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(bs22, BS22_SCRIPTS));
 }
 
 /** การ์ดชุด SD19 (Starter Deck อัลติเมท ซีคฟรีด: assets/files/cards/SD19/ + data/sd19-scripts.ts) */

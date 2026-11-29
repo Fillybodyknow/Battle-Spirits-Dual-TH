@@ -9,7 +9,7 @@ import { usePrefs, type HandLayout } from '../prefs';
 import { castHandSlots, sortHand } from '../store';
 import { CastRestCard, pickingCores } from './Fx';
 import { allocOf, isDistributeCandidate, isMultiCardCandidate, pickedOf } from '../store';
-import { actingPlayer, canEvolve, db, isMultiHostCandidate, flashPlayer, inMain, isChoiceCandidate, isFxBlocking, handMagicTimings, kagemushaChoice, responseOptions, simulateEvolve, simulateMove, useGame } from '../store';
+import { actingPlayer, burstPrompted, burstUseChoice, burstUsePicked, canEvolve, db, isMultiHostCandidate, flashPlayer, inMain, isChoiceCandidate, isFxBlocking, handMagicTimings, kagemushaChoice, responseOptions, simulateEvolve, simulateMove, useGame } from '../store';
 import { useFlashUsable } from './Controls';
 import { useHeld, useShownLife } from './useHeld';
 import { CardBack, CardFace } from './CardFace';
@@ -1087,6 +1087,14 @@ function BurstSlot({ player, partner }: { player: PlayerId; partner?: boolean })
   const [menu, setMenu] = useState(false);
   const showMenu = menu && myMain && !!burst;
   const dragging = useGame((s) => !!burst && s.burstDrag === burst);
+  // BS28 U Hand: กำลังเลือกระหว่างเบิร์สที่เซ็ทกับการ์ดในมือ = คลิกช่องนี้เพื่อเลือกเบิร์สที่เซ็ท
+  const burstPickable = useGame((s) => {
+    const b = burstUseChoice(s.state);
+    return !partner && !!b && b.player === player && !!b.set && mine(player) && !isFxBlocking(s.fx);
+  });
+  const burstPicked = useGame((s) => burstPickable && burstUsePicked(s)?.fromHand === false);
+  // ถามสั่งใช้เบิร์ส: หน้าการ์ดจางสลับกับหลังการ์ด (เฉพาะเจ้าของที่มองเห็นเบิร์สของตัวเอง)
+  const peek = useGame((s) => !partner && !!burst && visible && mine(player) && burstPrompted(s.state, player) && !isFxBlocking(s.fx));
   return (
     <MatSlot
       label="Burst"
@@ -1112,6 +1120,10 @@ function BurstSlot({ player, partner }: { player: PlayerId; partner?: boolean })
             setMenu(false);
           }}
           onClick={() => {
+            if (burstPickable) {
+              useGame.setState({ burstPick: null });
+              return;
+            }
             if (visible) pin(burst);
             if (myMain && burst) setMenu((v) => !v);
           }}
@@ -1126,8 +1138,23 @@ function BurstSlot({ player, partner }: { player: PlayerId; partner?: boolean })
           }}
           onDragEnd={() => useGame.setState({ burstDrag: null })}
         >
+          {burstPickable && (
+            <div className={`pointer-events-none absolute inset-x-0 -bottom-2 z-10 rounded py-0.5 text-center text-[9px] font-black shadow ${burstPicked ? 'bg-yellow-300 text-slate-900' : 'bg-orange-500 text-white'}`}>
+              {burstPicked ? 'เลือกอยู่ ✓' : 'คลิกเลือก'}
+            </div>
+          )}
           {burst ? (
-            <CardBack />
+            peek ? (
+              // หน้าการ์ดอยู่ด้านล่าง · หลังการ์ดทับด้านบนแล้วค่อย ๆ จาง
+              <>
+                <CardFace def={db.get(state.cards[burst]!.cardNo)} size="sm" />
+                <div className="pointer-events-none absolute inset-0" style={{ animation: 'fx-burst-peek 6s ease-in-out infinite' }}>
+                  <CardBack />
+                </div>
+              </>
+            ) : (
+              <CardBack />
+            )
           ) : (
             <div className="flex h-full w-full items-center justify-center rounded-lg border border-dashed border-slate-400/30 text-[11px] text-slate-500"><span className="upright">ว่าง</span></div>
           )}
@@ -1893,7 +1920,13 @@ function HandCard({ cardId, hidden, small, fan, shown: order }: { cardId: string
   // ถาม Kagemusha: การ์ดในมือที่ใช้ได้ = เรืองแสง คลิกใช้ได้เลย
   const kageChoice = kagemushaChoice(state);
   const kage = !readOnly && !fxBlocking && kageChoice && mine(kageChoice.player) ? (kageChoice.byCard[cardId] ?? null) : null;
-  const glow = candidate || !!kage;
+  // BS28 U Hand: การ์ดในมือที่สั่งใช้เบิร์สได้ = เรืองแสง คลิกเพื่อเลือก (สลับกับเบิร์สที่เซ็ท)
+  const uHandOk = useGame((s) => {
+    const b = burstUseChoice(s.state);
+    return !readOnly && !isFxBlocking(s.fx) && !!b && mine(b.player) && cardId in b.hand;
+  });
+  const uHandPicked = useGame((s) => uHandOk && burstUsePicked(s)?.cardId === cardId);
+  const glow = candidate || !!kage || uHandOk;
   // ป้ายบนการ์ดในมือ (เลือก / KAGEMUSHA / FLASH): หลบวงคอสต์มุมซ้ายบน · มือที่หมุนกลับหัว (คู่แข่งด้านบน) วงคอสต์อยู่ขวาล่าง = ป้ายไปซ้ายล่าง
   const rotated = !!fan?.top && !(hovering || selected);
   const tagPos = rotated ? 'bottom-1 left-1 right-[32%]' : 'top-1 left-[32%] right-1';
@@ -1921,6 +1954,11 @@ function HandCard({ cardId, hidden, small, fan, shown: order }: { cardId: string
           // มือของเพื่อน: คลิก = ปักแผงรายละเอียดเท่านั้น
           if (readOnly) {
             useGame.setState({ pinned: cardId });
+            return;
+          }
+          // U Hand: คลิก = เลือกใบนี้เป็นเบิร์สที่จะสั่งใช้ (กดสั่งใช้ที่แผงคำสั่ง)
+          if (uHandOk) {
+            useGame.setState({ burstPick: cardId, pinned: cardId });
             return;
           }
           // Kagemusha: คลิกการ์ด = ใช้ใบนี้ (ใช้ได้ 2 แบบ = เปิดเมนูเลือก จ่ายคอสต์ / ฟรี)
@@ -1990,6 +2028,11 @@ function HandCard({ cardId, hidden, small, fan, shown: order }: { cardId: string
         </div>
         {candidate && (
           <div className={`absolute ${tagPos} truncate rounded py-0.5 text-center text-[11px] font-bold whitespace-nowrap shadow ${picked ? 'bg-yellow-300 text-slate-900' : 'bg-fuchsia-500 text-white'}`}>{picked ? 'เลือกแล้ว ✓' : 'คลิกเลือก'}</div>
+        )}
+        {uHandOk && !candidate && (
+          <div className={`pointer-events-none absolute ${tagPos} truncate rounded py-0.5 text-center text-[9px] font-black tracking-tight whitespace-nowrap shadow ${uHandPicked ? 'bg-yellow-300 text-slate-900' : 'bg-rose-500 text-white'}`}>
+            {uHandPicked ? '✓ เลือกอยู่' : 'U HAND'}
+          </div>
         )}
         {kage && !candidate && (
           <div className={`pointer-events-none absolute ${tagPos} truncate rounded bg-fuchsia-500 py-0.5 text-center text-[9px] font-black tracking-tight whitespace-nowrap text-white shadow`}>KAGEMUSHA</div>

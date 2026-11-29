@@ -26,6 +26,8 @@
 | BS19 | BS26 เขียว (16) + เหลือง (15) + ฟ้า (14) | เขียว ✅ (64.0.0 · ชุด bs19: data/bs19-scripts.ts + loadBS19Cards · `cards-list/BS26/เขียว.text`) · เหลือง ✅ (64.0.0 · `cards-list/BS26/เหลือง.text`) · ฟ้า ✅ (64.0.0 · `cards-list/BS26/ฟ้า.text` · ครบ 45 ใบ) |
 | BS20 | BS27 แดง (15) + ขาว (15) + ม่วง (15) | แดง ✅ (68.0.0 · ชุด bs20: data/bs20-scripts.ts + loadBS20Cards · ถอดจากภาพเอง: `cards-list/BS27/แดง.text` · BS27-008 / BS27-070 (แดง+เขียว) นำเข้ากับแดงแล้ว: **ไม่ต้องใส่ใน เขียว.text**) · ขาว ✅ (68.0.0 · `cards-list/BS27/ขาว.text`) · ม่วง ✅ (68.0.0 · `cards-list/BS27/ม่วง.text` · ครบ 45 ใบ) |
 | BS21 | BS27 เขียว (17 − 2 ใบที่ซ้ำกับแดง) + เหลือง (15) + ฟ้า (16) | เขียว ✅ เหลือง ✅ ฟ้า ✅ (68.0.0 · ชุด bs21: data/bs21-scripts.ts + loadBS21Cards · `cards-list/BS27/<สี>.text` · ครบ 46 ใบ) |
+| BS22 | BS28 แดง (15) + ขาว (15) + ม่วง (15) | แดง ✅ (73.0.0 · ชุด bs22: data/bs22-scripts.ts + loadBS22Cards · `cards-list/BS28/แดง.text`) · ขาว / ม่วง ยังไม่ทำ |
+| BS23 | BS28 เขียว (16) + เหลือง (15) + ฟ้า (15) | ยังไม่ทำ |
 | SD19 | SD19 (17 · Starter อัลติเมท ซีคฟรีด) | ✅ (70.0.0 · ชุด sd19: data/sd19-scripts.ts + loadSD19Cards · `cards-list/SD19/SD19.text`) |
 | SD20 | SD20 (17 · Starter อัลติเมท โอดิน) | ✅ (70.0.0 · ชุด sd20: data/sd20-scripts.ts + loadSD20Cards · `cards-list/SD20/SD20.text`) |
 | SD22 | SD22 (17 · Starter อัลติเมท คิงทอรัส) | ✅ (70.0.0 · ชุด sd22: data/sd22-scripts.ts + loadSD22Cards · `cards-list/SD22/SD22.text`) |
@@ -172,6 +174,8 @@
 ## ข้อตกลงคำ/เผ่าที่เจ้าของโปรเจกต์ยืนยันแล้ว (ใช้ต่อ)
 
 **ชุด Starter Deck (SD19…)**: ชุดในเกม = รหัส SD ที่พิมพ์บนการ์ด (SD19 → "ชุด: SD19") ชุดละไฟล์สคริปต์ `data/sd<nn>-scripts.ts` · การ์ดที่มีอยู่แล้ว = ต่างอาร์ต (ชื่อเดียวกัน ชุดเดิม) · ยังไม่ทำเด็ค Starter สำเร็จรูป (รอรายการเด็คจากเจ้าของโปรเจกต์) ·
+BS28 แดง (BS22): 極竜 = สุดยอดมังกร · 超覚醒 = Ultimate-Evolution · Uハンド = U Hand (กติกา 05 ข้อ 2: ability `uHand` · flushBursts เสนอเบิร์สของการ์ดในมือ step `openHandBurst` → `openHandBurstNow` · เทิร์นละครั้ง `${player}:uhand` · ข้าม burstBlocked) · Uエナジー = Ultimate Energy (extraSymbol allies) ·
+trigger `allyBurstSet` (`queueBurstSetTriggers` ทุกจุดที่ emit burstSet) · `burstSummonIgnoreCondition` (effectSummonConditionOk byBurst) · `destroyAllOpponentBraves.oneHost` · `destroyAllOpponent.bothSides` ·
 SD28: XU Trigger = step uTrigger ซ้ำหลัง U Trigger แรก (ลาสต์เอ็มเพอเรอร์) · อัลติเมทเกน = step `refreshBravedUltimatesNoUTrigger` (`state.uTriggerOff`) · trigger `allyUTriggeredByOpponent` (อะคะกะเนะ) ·
 `ultimateSymbolsAlso.filter` (โคงาเนะฮิเมะ: ultimateAlsoColors รับ cardId) · `braveCostAs.unlessHostText` (ไกอาโนะโฮโกะ: braveFieldCost รับการ์ดผู้ร่วมร่าง) · `oppUltimatesTargetable.selfOnly/steps/if/anyTurn` (ดอร์ซาริส) · CountPer `opponentHand` · เบิร์ส afterOpponentHandIncreased มี handIncrease (pendingBursts.count) ·
 SD27: 手元に置く = วางแสดงนอกมือ · ยังไม่มีการ์ด**สปิริต**เผ่าดาราจักร (เทสต์ยืมสปิริตอื่นมาติดเผ่า) · เอริดานัส = ability `exhaustFullReduction` + action summon `exhaustForReduction` (`fullReductionExhaustSources` · ปุ่มใน PlayDialog) ·

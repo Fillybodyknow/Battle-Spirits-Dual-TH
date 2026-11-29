@@ -6,6 +6,8 @@ import {
   actingPlayer,
   isChoiceCandidate,
   kagemushaChoice,
+  burstUseChoice,
+  burstUsePicked,
   isMultiCardCandidate,
   allocOf,
   pickedOf,
@@ -138,7 +140,9 @@ const DECLINE = /^(ไม่|ข้าม|ยกเลิก)/;
 /** การ์ดในมือของผู้เลือกที่ชื่ออยู่ในข้อความตัวเลือก (ชื่อยาวสุดก่อน: กันชื่อสั้นที่เป็นส่วนหนึ่งของชื่ออื่น) */
 function cardInLabel(state: GameState, player: PlayerId, label: string): string | undefined {
   let best: { no: string; len: number } | undefined;
-  for (const id of state.players[player].hand) {
+  // BS28 U Hand: ตัวเลือก "เปิด Burst ที่เซ็ทไว้: ชื่อ" = ภาพเบิร์สที่เซ็ท
+  const burst = state.players[player].burst;
+  for (const id of [...state.players[player].hand, ...(burst ? [burst] : [])]) {
     const no = state.cards[id]?.cardNo;
     if (!no) continue;
     const name = db.get(no).name;
@@ -158,6 +162,7 @@ export function PromptBar() {
   const state = useGame((s) => s.state);
   const selectedCores = useGame((s) => s.selectedCores);
   const evolveCard = useGame((s) => s.evolveCard);
+  const burstPick = useGame((s) => s.burstPick);
   const blocking = useGame((s) => isFxBlocking(s.fx));
   const truth = useGame((s) => s.truth);
   const bottom = useGame(viewPlayer);
@@ -259,6 +264,20 @@ export function PromptBar() {
     if (choice.kind === 'order') {
       tag = 'option';
       detail = `${playerLabel(choice.player)} · เอฟเฟกต์ ${choice.effects.length} อันเกิดพร้อมกัน คลิกอันที่จะทำงานก่อน (ผลเกิดทันที แล้วค่อยเลือกอันถัดไป)`;
+    } else if (choice.kind === 'option' && burstUseChoice(state)) {
+      // BS28 U Hand: เลือกแบบ Selected (ค่าเริ่มต้น = เบิร์สที่เซ็ท) · การ์ด U Hand ในมือเรืองแสง คลิกเพื่อสลับ
+      const b = burstUseChoice(state)!;
+      const picked = burstUsePicked({ state, burstPick });
+      tag = 'option';
+      if (picked) source = picked.cardId;
+      title = picked ? `สั่งใช้เบิร์ส: ${cardName(state, picked.cardId)}${picked.fromHand ? ' (U Hand จากมือ)' : ' (ที่เซ็ทไว้)'}` : choice.prompt;
+      // ข้อความเบิร์สของใบที่เลือก (ทำอะไรได้)
+      const burstLine = picked ? (db.get(state.cards[picked.cardId]!.cardNo).effects as { timing?: string; text?: string }[]).find((e) => e.timing === 'burst')?.text : undefined;
+      detail = mine
+        ? `${burstLine ? `Burst: ${burstLine}\n` : ''}เลือกได้ 1 ใบ · คลิกการ์ดที่เรืองแสงในมือ (U Hand)${b.set ? ' หรือช่อง Burst' : ''} เพื่อสลับ · U Hand ใช้ได้เทิร์นละ 1 ครั้ง`
+        : `${playerLabel(b.player)} กำลังเลือกว่าจะสั่งใช้เบิร์สไหม`;
+      if (b.decline >= 0) add('decline', choice.options[b.decline]!, () => choose(b.decline), 'secondary');
+      if (picked) add('useBurst', 'สั่งใช้เบิร์ส', () => choose(picked.index), 'primary');
     } else if (choice.kind === 'option' && kagemushaChoice(state)) {
       // Kagemusha: เลือกจากการ์ดที่เรืองแสงในมือโดยตรง (ไม่เปิดแผงบังมือ) · แถบมีแค่ปุ่ม "ไม่ใช้"
       const k = kagemushaChoice(state)!;
@@ -270,7 +289,9 @@ export function PromptBar() {
       if (k.decline >= 0) add(`opt${k.decline}`, choice.options[k.decline]!, () => choose(k.decline), 'secondary');
     } else if (choice.kind === 'option') {
       tag = 'option';
-      detail = src;
+      // BS28 U Hand: เบิร์สที่เซ็ทกับการ์ดในมือเข้าเงื่อนไขพร้อมกัน = บอกกติกาแทนชื่อการ์ดต้นเหตุ
+      const uHandChoice = choice.prompt.startsWith('เงื่อนไขเบิร์สเกิดขึ้น');
+      detail = uHandChoice ? 'เลือกเบิร์สที่เซ็ทไว้ หรือการ์ดในมือด้วย U Hand ได้อย่างใดอย่างหนึ่ง · U Hand ใช้ได้เทิร์นละ 1 ครั้ง' : src;
       // ข้อความเดียวกันซ้ำ (เช่น Kagemusha ชื่อเดียวกัน 3 ใบ) = ปุ่มเดียว + ×N · "ไม่ใช้/ข้าม" = ปุ่มเทาไว้ท้าย
       const byLabel = new Map<string, PromptAction>();
       const declines: PromptAction[] = [];
@@ -631,7 +652,7 @@ export function PromptBar() {
                 </button>
               </div>
               <div className="text-base leading-snug font-black text-white">{title}</div>
-              {detail && <div className="text-xs leading-relaxed text-slate-300">{detail}</div>}
+              {detail && <div className="text-xs leading-relaxed whitespace-pre-line text-slate-300">{detail}</div>}
             </div>
           </div>
           {actionsInPanel && <OptionList actions={actions} renderBtn={renderBtn} />}
@@ -650,10 +671,16 @@ function OptionList({ actions, renderBtn }: { actions: PromptAction[]; renderBtn
   const rest = actions.filter((a) => a.kind !== 'primary');
   const tiles = main.filter((a) => a.cardNo);
   const plain = main.filter((a) => !a.cardNo);
+  // ตัวเลือกที่มีภาพการ์ดหลายแผ่น (U Hand หลายใบ ฯลฯ): แผ่นเล็กลง 4 คอลัมน์ + เลื่อนดูได้ในกรอบ ไม่ให้แผงยาวลงไปชนพัดมือ
+  const compact = tiles.length > 4;
   return (
     <div className="mt-3 flex flex-col gap-2">
+      {/* หลายแผ่น: ปุ่ม "ไม่..." ไว้ด้านบน (แผงสูง = ด้านล่างอาจโดนพัดมือบัง) */}
+      {compact && rest.length > 0 && <div className="flex flex-wrap justify-end gap-1.5">{rest.map((a) => renderBtn(a))}</div>}
       {tiles.length > 0 && (
-        <div className={`grid gap-2 ${tiles.length === 1 ? 'grid-cols-1' : tiles.length === 2 || tiles.length === 4 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+        <div
+          className={`grid gap-2 ${compact ? 'max-h-[7.8rem] grid-cols-4 overflow-y-auto pr-1' : tiles.length === 1 ? 'grid-cols-1' : tiles.length === 2 || tiles.length === 4 ? 'grid-cols-2' : 'grid-cols-3'}`}
+        >
           {tiles.map((a) => (
             <button
               key={a.key}
@@ -664,10 +691,10 @@ function OptionList({ actions, renderBtn }: { actions: PromptAction[]; renderBtn
               disabled={a.disabled}
               className="group relative flex items-center gap-2 rounded-lg border-2 border-yellow-300/70 bg-gradient-to-b from-yellow-300/15 to-amber-600/10 p-1.5 text-left transition hover:border-yellow-200 hover:from-yellow-300/30 disabled:opacity-40"
             >
-              <div className="relative h-[4.2rem] w-12 shrink-0">
+              <div className={`relative shrink-0 ${compact ? 'h-[3rem] w-[2.15rem]' : 'h-[4.2rem] w-12'}`}>
                 <CardFace def={db.get(a.cardNo!)} size="xs" />
               </div>
-              <span className="min-w-0 text-xs leading-snug font-bold text-yellow-50">{a.label.replace(/^Kagemusha:s*/, '')}</span>
+              <span className={`min-w-0 leading-snug font-bold text-yellow-50 ${compact ? 'line-clamp-3 text-[10px]' : 'text-xs'}`}>{a.label.replace(/^Kagemusha:s*/, '')}</span>
               {(a.count ?? 1) > 1 && (
                 <span className="absolute -top-2 -right-2 rounded-full bg-yellow-300 px-1.5 text-[11px] leading-5 font-black text-slate-900 shadow">×{a.count}</span>
               )}
@@ -685,7 +712,7 @@ function OptionList({ actions, renderBtn }: { actions: PromptAction[]; renderBtn
           ))}
         </div>
       )}
-      {rest.length > 0 && <div className="flex flex-wrap justify-end gap-1.5">{rest.map((a) => renderBtn(a))}</div>}
+      {!compact && rest.length > 0 && <div className="flex flex-wrap justify-end gap-1.5">{rest.map((a) => renderBtn(a))}</div>}
     </div>
   );
 }

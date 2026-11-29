@@ -336,6 +336,46 @@ export function kagemushaChoice(s: GameState): { player: PlayerId; byCard: Recor
   return { player: c.player, byCard, decline, target: s.queue.find((q) => q.kageForce)?.kageForce?.orig ?? null };
 }
 
+/**
+ * BS28 U Hand: เงื่อนไขเบิร์สเกิดขึ้นพร้อมกันทั้งเบิร์สที่เซ็ทและการ์ดในมือ (U Hand) = เลือกแบบ "Selected"
+ *  - ค่าเริ่มต้น = เบิร์สที่เซ็ท · การ์ด U Hand ในมือเรืองแสง คลิกเพื่อเลือก · คลิกช่อง Burst = กลับไปเลือกเบิร์สที่เซ็ท
+ *  - แผงคำสั่งแสดงใบที่เลือกอยู่ + ปุ่มสั่งใช้ (store.burstPick = ใบที่เลือก)
+ */
+export function burstUseChoice(s: GameState): { player: PlayerId; set: { cardId: string; index: number } | null; hand: Record<string, number>; decline: number } | null {
+  const c = s.choice;
+  if (!c || c.kind !== 'option' || c.step.do !== 'chooseOne' || !c.prompt.startsWith('เงื่อนไขเบิร์สเกิดขึ้น')) return null;
+  let set: { cardId: string; index: number } | null = null;
+  const hand: Record<string, number> = {};
+  let decline = -1;
+  c.step.options.forEach((o, index) => {
+    const first = o.steps[0]?.do === 'payBurstTax' ? (o.steps[0] as { then: { do: string; cardId?: string }[] }).then[0] : o.steps[0];
+    if (!first) decline = index;
+    else if (first.do === 'openBurst') set = { cardId: s.players[c.player].burst ?? c.sourceId, index };
+    else if (first.do === 'openHandBurst' && first.cardId) hand[first.cardId] ??= index;
+  });
+  return { player: c.player, set, hand, decline };
+}
+
+/** กำลังถามผู้เล่นนี้ว่าจะสั่งใช้เบิร์สที่เซ็ทไว้ไหม (ปกติ / U Hand) */
+export function burstPrompted(s: GameState, player: PlayerId): boolean {
+  const c = s.choice;
+  if (!c || c.kind !== 'option' || c.player !== player || c.step.do !== 'chooseOne' || !s.players[player].burst) return false;
+  return c.step.options.some((o) => {
+    const first = o.steps[0]?.do === 'payBurstTax' ? (o.steps[0] as { then: { do: string }[] }).then[0] : o.steps[0];
+    return first?.do === 'openBurst';
+  });
+}
+
+/** ใบที่เลือกอยู่ในการเลือกเบิร์ส (U Hand): ค่าที่ผู้เล่นคลิก ถ้ายังใช้ได้ ไม่งั้น = เบิร์สที่เซ็ท / U Hand ใบแรก */
+export function burstUsePicked(s: { state: GameState; burstPick: string | null }): { cardId: string; index: number; fromHand: boolean } | null {
+  const b = burstUseChoice(s.state);
+  if (!b) return null;
+  if (s.burstPick && s.burstPick in b.hand) return { cardId: s.burstPick, index: b.hand[s.burstPick]!, fromHand: true };
+  if (b.set) return { ...b.set, fromHand: false };
+  const first = Object.keys(b.hand)[0];
+  return first ? { cardId: first, index: b.hand[first]!, fromHand: true } : null;
+}
+
 export function isChoiceCandidate(s: GameState, cardId: string): boolean {
   return isInlineChoice(s) && s.choice?.kind === 'card' && mine(s.choice.player) && s.choice.candidates.includes(cardId);
 }
@@ -2570,6 +2610,8 @@ interface Store {
 
   /** การ์ดบนมือที่เปิดเมนูอยู่ */
   selectedHandCard: string | null;
+  /** BS28 U Hand: ใบที่เลือกจะสั่งใช้ (การ์ดในมือ) · null = เบิร์สที่เซ็ท */
+  burstPick: string | null;
   /** Core ที่เลือกไว้ (คลิกเลือกหลายดวงแล้วลาก/คลิกปลายทาง) */
   selectedCores: string[];
   /** อัญเชิญหลายใบจากที่แสดงบนกระดาน (ดู MultiPlan) */
@@ -4125,6 +4167,7 @@ export const useGame = create<Store>((set, get) => {
     },
     fx: [{ id: ++fxSeq, kind: 'banner', tone: 'turn', title: 'เทิร์นที่ 1', sub: 'เริ่มเกม' }],
     selectedHandCard: null,
+    burstPick: null,
     selectedCores: [],
     multi: null,
     dragging: null,
@@ -4484,6 +4527,8 @@ export const useGame = create<Store>((set, get) => {
     },
     choose(pick) {
       const { state, dispatch } = get();
+      // U Hand: การเลือกเบิร์สครั้งถัดไปเริ่มที่เบิร์สที่เซ็ทเสมอ
+      if (get().burstPick) set({ burstPick: null });
       if (state.choice) dispatch({ type: 'choose', player: state.choice.player, pick });
     },
 

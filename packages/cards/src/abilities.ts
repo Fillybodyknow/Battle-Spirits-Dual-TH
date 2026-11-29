@@ -454,7 +454,7 @@ export type Step =
       spiritsOnly?: true;
     }
   /** ทำลายการ์ดของคู่แข่งทั้งหมดที่ตรงตัวกรอง */
-  | { do: 'destroyAllOpponent'; filter: CardFilter }
+  | { do: 'destroyAllOpponent'; filter: CardFilter; /** BS28 อัลติเมทเฟลม: ของผู้เล่นทุกคน */ bothSides?: true }
   /** แสดงใบบนสุดเด็ค N ใบ เลือก 1 ใบที่ตรงตัวกรองขึ้นมือ ที่เหลือลง Trash */
   | { do: 'revealPickRestTrash'; count: number; filter: CardFilter; /** BSC04 แคธี่-เรม: count × จำนวนนี้ */ per?: CountPer; /** การ์ดที่เหลือ: ลงแทรช (ค่าเริ่มต้น) / ใต้สุดเด็ค / บนสุดเด็ค เรียงลำดับได้ */ rest?: 'trash' | 'bottom' | 'top' }
   /** แสดงใบบนสุดเด็ค N ใบ นำการ์ดที่ตรงตัวกรองทั้งหมดขึ้นมือ ที่เหลือลงแทรช */
@@ -698,6 +698,9 @@ export type Step =
   | { do: 'opponentDeckDiscardOne'; count: number }
   /** SD28 อัลติเมทเกน: อัลติเมทร่วมร่างทั้งหมดของเราฟื้นสภาพ · ในเทิร์นนี้ U Trigger ของตัวที่ฟื้นสภาพโดยเอฟเฟกต์นี้ไม่ทำงาน */
   | { do: 'refreshBravedUltimatesNoUTrigger' }
+  /** (engine ใช้ภายใน) U Hand: สั่งใช้เบิร์สของการ์ดในมือ (เอฟเฟกต์ใหม่ sourceId = การ์ดนั้น) */
+  | { do: 'openHandBurst'; cardId: string; steps: Step[] }
+  | { do: 'openHandBurstNow' }
   /** SD24 เมืองหลวงอเล็กซานโดรา: เลือกการ์ดของเรา 1 ตัวที่ตรงตัวกรอง แล้วจดไว้ในเทิร์นนี้ (ตรวจด้วย SubjectFilter marked) */
   | { do: 'markChosenAlly'; key: string; filter: CardFilter }
   /** ฟื้นสภาพสปิริตเรา 1 ตัวที่ตรงตัวกรอง */
@@ -888,7 +891,7 @@ export type Step =
    * options[].if = ตัวเลือกนี้เลือกได้เฉพาะเมื่อเงื่อนไขเป็นจริง ("สามารถ X เพื่อ Y": ต้องทำได้ทั้งสองท่อน)
    * ถ้าเหลือแต่ตัวเลือกที่ไม่ทำอะไร = ไม่ถาม
    */
-  | { do: 'chooseOne'; options: { label: string; steps: Step[]; if?: Condition }[]; if?: Condition }
+  | { do: 'chooseOne'; options: { label: string; steps: Step[]; if?: Condition }[]; if?: Condition; /** คำถามของแผงตัวเลือก (ไม่ระบุ = "เลือก 1 อย่าง") */ prompt?: string }
   // ---------------- BS05
   /** ถ้าการ์ดที่ returnFromTrash ล่าสุดของเอฟเฟกต์นี้นำขึ้นมือตรงตัวกรอง: ทำ steps */
   | { do: 'ifReturned'; filter: CardFilter; steps: Step[] }
@@ -1239,7 +1242,7 @@ export type Step =
   /** BS12 โอนิมารุ: นำโซลคอร์ในแทรชเรามาวางที่สปิริตของเรา 1 ตัวที่ตรงตัวกรอง (เลือก) */
   | { do: 'trashSoulToAlly'; filter: CardFilter }
   /** ทำลายเบรฟที่ร่วมร่างอยู่ของคู่แข่งทั้งหมด */
-  | { do: 'destroyAllOpponentBraves'; /** BS16 โนวา-เรมแนนต์: ของผู้เล่นทุกคน */ bothSides?: true }
+  | { do: 'destroyAllOpponentBraves'; /** BS16 โนวา-เรมแนนต์: ของผู้เล่นทุกคน */ bothSides?: true; /** BS28 โอเชียนร็อด: เบรฟทั้งหมดของสปิริตร่วมร่างของคู่แข่ง 1 ตัว (เลือก) */ oneHost?: true; hostId?: string }
   /** เราดูการ์ดในมือคู่แข่งทั้งหมด แล้วเลือกทิ้ง count ใบ (ที่ตรงตัวกรอง) */
   | { do: 'peekHandDiscard'; count: number; filter?: CardFilter }
   /** (engine ใช้ภายใน) จินเบร์: จ่ายคอสต์เพิ่ม cost เพื่อสั่งใช้เบิร์ส แล้วทำ then (ไม่จ่าย = ไม่เปิด) */
@@ -1504,6 +1507,8 @@ export type TriggerEvent =
   | 'milledAny'
   /** SD28 อะคะกะเนะ: การ์ดของเรา (subject, อยู่ในแทรชแล้ว) ถูกวางที่แทรชโดย U Trigger ของคู่แข่ง */
   | 'allyUTriggeredByOpponent'
+  /** BS28 (BS22): เราเซ็ทเบิร์ส (ทุกทาง) */
+  | 'allyBurstSet'
   // ---------------- BS09
   /** สปิริต/อัลติเมทของเรา (subject) ชนะและทำลายสปิริตคู่แข่งจากการต่อสู้เทียบ BP */
   | 'allyWonBattle'
@@ -2147,6 +2152,10 @@ type AbilityCore =
   | { kind: 'nexusExhaustPay'; source: number; levels: number[]; names: string[] }
   /** SD27 เอริดานัส: เมนสเต็ปของเรา อัญเชิญการ์ดที่ตรงตัวกรอง สามารถเสื่อมสภาพการ์ดนี้ เพื่อถือว่าลดคอสต์ครบทุกช่อง (action summon `exhaustForReduction`) */
   | { kind: 'exhaustFullReduction'; source: number; levels: number[]; filter: CardFilter }
+  /** BS28 ริวแมน เบิร์ส: U Hand — การ์ดสี color ในมือเราที่เข้าเงื่อนไขเบิร์ส สั่งใช้เบิร์สจากมือได้ (เทิร์นละ 1 ครั้ง · ไม่รับผล "สั่งใช้เบิร์สไม่ได้") */
+  | { kind: 'uHand'; source: number; levels: number[]; color: Color }
+  /** BS28 ดาบเทพเพลิงเจิดจ้า: การ์ดอัลติเมทของเราที่อัญเชิญด้วยเอฟเฟกต์เบิร์ส ไม่สนเงื่อนไขอัญเชิญ */
+  | { kind: 'burstSummonIgnoreCondition'; source: number; levels: number[] }
   /** SD27 ไบเออร์: เทิร์นของเรา เอฟเฟกต์ของสปิริตที่ตรงตัวกรองที่เลือกเป้าเป็นสปิริตของคู่แข่ง เลือกอัลติเมทของคู่แข่งได้ด้วย */
   | { kind: 'oppUltimatesTargetable'; source: number; levels: number[]; filter: CardFilter; /** SD28 ดอร์ซาริส: เฉพาะเอฟเฟกต์ของการ์ดนี้เอง / เฉพาะ step เหล่านี้ / เงื่อนไข · ไม่จำกัดเทิร์นเรา (ใช้ if แทน) */ selfOnly?: true; steps?: string[]; if?: Condition; anyTurn?: true }
   /** โดจิ ห้ามงคล: เอฟเฟกต์ [เมื่อสปิริตนี้ถูกอัญเชิญ] ของสปิริตทั้งหมดของผู้เล่นทุกคนไม่ทำงาน */

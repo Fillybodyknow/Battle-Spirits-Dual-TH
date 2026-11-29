@@ -250,14 +250,24 @@ export const RARITY_BADGE: Record<number, string> = {
 };
 
 /** ข้อความเงื่อนไขร่วมร่างของ Brave */
-export function braveText(b: { minCost?: number; bp?: number; maxSpirits?: number; family?: string } | undefined): { cond: string; bonus: string | null } | null {
+export function braveText(
+  b:
+    | { minCost?: number; bp?: number; maxSpirits?: number; family?: string; families?: string[]; orMinCost?: boolean; ultimate?: boolean; ultimateOnly?: boolean; orUltimateMinCost?: boolean }
+    | undefined,
+): { cond: string; bonus: string | null } | null {
   if (!b) return null;
+  // ผู้ร่วมร่าง: สปิริต / สปิริต/อัลติเมท / อัลติเมท (BS12 โอคุริดาระ, SD26 โซลคาลิเบอร์)
+  const who = b.ultimateOnly ? 'อัลติเมท' : b.ultimate && !b.orUltimateMinCost ? 'สปิริต/อัลติเมท' : 'สปิริต';
+  const fam = b.families?.length ? b.families.map((x) => `[${x}]`).join('/') : b.family ? b.family : null;
+  const cost = b.minCost !== undefined ? `คอสต์ตั้งแต่ ${b.minCost} ขึ้นไป` : null;
   return {
-    cond: b.family
-      ? `ร่วมร่างกับสปิริตเผ่า ${b.family}`
-      : b.minCost !== undefined
-        ? `ร่วมร่างกับสปิริตคอสต์ตั้งแต่ ${b.minCost} ขึ้นไป`
-        : 'ร่วมร่างกับสปิริตได้',
+    cond: b.orUltimateMinCost
+      ? `ร่วมร่างกับสปิริตเผ่า ${fam} หรืออัลติเมท${cost ?? ''}`
+      : fam
+        ? `ร่วมร่างกับ${who}เผ่า ${fam}${cost ? ` ${b.orMinCost ? 'หรือ' : 'และ'}${cost}` : ''}`
+        : cost
+          ? `ร่วมร่างกับ${who}${cost}`
+          : `ร่วมร่างกับ${who}ได้`,
     bonus: b.bp ? `ผู้ร่วมร่าง BP +${b.bp.toLocaleString()}` : null,
   };
 }
