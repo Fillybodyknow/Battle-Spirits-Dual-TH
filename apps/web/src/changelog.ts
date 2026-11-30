@@ -16,6 +16,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '74.1.0',
+    date: '2026-11-30',
+    items: ['กระดาน: ย้ายที่วางสปิริต/อัลติเมทขึ้นไปด้านบนของสนาม (ใกล้กลางกระดาน) ช่องเน็กซัสย้ายลงมาด้านล่าง (ฝั่งคู่แข่งกลับด้านกัน)'],
+  },
+  {
     version: '74.0.1',
     date: '2026-11-30',
     items: [
