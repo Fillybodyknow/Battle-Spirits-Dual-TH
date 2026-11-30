@@ -439,7 +439,13 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
     { kind: 'trigger', on: 'attack', levels: U45, if: { selfBraved: true }, steps: [{ do: 'buffAllies', amount: 3000, filter: { types: ULT, hasBraves: true } }] },
   ],
   // P066
-  พริซมอร์โฟ: [[...(['red', 'purple', 'white', 'yellow', 'blue'] as Color[]).map((color) => ({ kind: 'colorAlso' as const, levels: ALL2, color }))]],
+  // "สีและเจ็มของสปิริตนี้ถือว่าเป็นสี...ด้วย" = สีการ์ด (colorAlso) + เจ็ม (symbolAlsoColor) ทุกสี
+  พริซมอร์โฟ: [
+    (['red', 'purple', 'white', 'yellow', 'blue'] as Color[]).flatMap((color) => [
+      { kind: 'colorAlso' as const, levels: ALL2, color },
+      { kind: 'symbolAlsoColor' as const, levels: ALL2, color },
+    ]),
+  ],
   // SD06-C013
   เบิร์สดรอว์: [
     { kind: 'burst', on: 'afterOpponentSummonEffect', steps: [draw(2), { do: 'payToUseFlash', main: true }] },

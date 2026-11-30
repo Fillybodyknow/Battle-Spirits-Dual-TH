@@ -22,14 +22,68 @@
             var width = landscape ? Math.max(1280, Math.ceil((window.__fitH * w) / h)) : 1280;
             content = 'width=' + width + ', viewport-fit=cover';
           }
+          want = coarse || w < 1280 ? width : 0;
           if (meta.getAttribute('content') !== content) meta.setAttribute('content', content);
-          appH();
-          requestAnimationFrame(appH);
+          measure();
+          requestAnimationFrame(measure);
         }
-        // ความสูงเต็มจอ = ความสูงที่เห็นจริง (ใช้แทน 100vh ผ่าน .h-screen ใน index.css)
+
+        // ---- สำรอง: เบราว์เซอร์ไม่สน meta viewport (Chrome Android โหมดเว็บไซต์เดสก์ท็อป / ตั้งซูมหน้าเว็บ ฯลฯ)
+        // หน้ากว้างเท่าจอจริง (เช่น 800) แทนที่จะเป็นความกว้างที่ขอ = ทุกอย่างใหญ่เหมือนซูมเข้า
+        // → ย่อทั้งหน้าด้วย CSS zoom แล้วแปลงพิกัดที่แอปอ่าน (innerWidth/Height, getBoundingClientRect, clientX/Y, elementFromPoint)
+        //   เป็นพิกัดของหน้าเว็บ (÷ zoom) ให้โค้ดเดิมใช้ได้เหมือนจอที่ meta viewport ทำงาน · เครื่องปกติ zoom = 1 ไม่ติดตั้งตัวแปลง
+        var want = 0, zoom = 1, patched = false;
+        var W = window, d = document;
+        var iwD = Object.getOwnPropertyDescriptor(W, 'innerWidth');
+        var ihD = Object.getOwnPropertyDescriptor(W, 'innerHeight');
+        var realW = function () { return iwD && iwD.get ? iwD.get.call(W) : W.innerWidth; };
+        var realH = function () { return ihD && ihD.get ? ihD.get.call(W) : W.innerHeight; };
+        function patch() {
+          if (patched) return;
+          patched = true;
+          try {
+            if (iwD && iwD.get) Object.defineProperty(W, 'innerWidth', { configurable: true, get: function () { return realW() / zoom; } });
+            if (ihD && ihD.get) Object.defineProperty(W, 'innerHeight', { configurable: true, get: function () { return realH() / zoom; } });
+            var gbr = Element.prototype.getBoundingClientRect;
+            Element.prototype.getBoundingClientRect = function () {
+              var r = gbr.call(this);
+              return zoom === 1 ? r : new DOMRect(r.x / zoom, r.y / zoom, r.width / zoom, r.height / zoom);
+            };
+            [W.MouseEvent && MouseEvent.prototype, W.Touch && Touch.prototype].forEach(function (P) {
+              if (!P) return;
+              ['clientX', 'clientY', 'pageX', 'pageY'].forEach(function (k) {
+                var pd = Object.getOwnPropertyDescriptor(P, k);
+                if (!pd || !pd.get) return;
+                Object.defineProperty(P, k, { configurable: true, enumerable: pd.enumerable, get: function () { return pd.get.call(this) / zoom; } });
+              });
+            });
+            var efp = d.elementFromPoint, efps = d.elementsFromPoint;
+            d.elementFromPoint = function (x, y) { return efp.call(this, x * zoom, y * zoom); };
+            if (efps) d.elementsFromPoint = function (x, y) { return efps.call(this, x * zoom, y * zoom); };
+          } catch (e) {}
+        }
+        function measure() {
+          var real = realW();
+          var z = want && real && real < want - 2 ? real / want : 1;
+          if (z !== zoom) {
+            if (z !== 1) patch();
+            zoom = z;
+            d.documentElement.style.zoom = z === 1 ? '' : String(z);
+          }
+          appH();
+        }
+        // ความสูงเต็มจอ = ความสูงที่เห็นจริง (ใช้แทน 100vh ผ่าน .h-screen ใน index.css) · --app-w ใช้แทน 100vw
         // Chrome Android ที่เปิด "เว็บไซต์เวอร์ชันเดสก์ท็อป" ไม่สน meta viewport ข้างบน: 100vh คิดจากหน้ากว้าง 980 = สั้นกว่าจอจริง ล่างจอเหลือแถบว่าง
         function appH() {
-          document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px');
+          var st = d.documentElement.style, w = realW() / zoom, h = realH() / zoom;
+          st.setProperty('--app-h', h + 'px');
+          st.setProperty('--app-w', w + 'px');
+          // หน่วย vw/vh ใน CSS ถูกแปลงเป็น var(--vw, 1vw) ตอน build (vite.config.ts): ตั้งเฉพาะตอนย่อด้วย zoom
+          var u = { vw: w / 100, vh: h / 100, vmin: Math.min(w, h) / 100, vmax: Math.max(w, h) / 100 };
+          for (var k in u) {
+            if (zoom === 1) st.removeProperty('--' + k);
+            else st.setProperty('--' + k, u[k] + 'px');
+          }
         }
         fit();
         window.__refit = fit;

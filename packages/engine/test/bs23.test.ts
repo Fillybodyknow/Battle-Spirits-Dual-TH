@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadAllCards, loadBS23Cards } from '@bs/cards';
 import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
-import { cardFamilies, cardSymbolTotal, coreFloorOf, currentBp, effectBlocked, fieldCost, matchesFilter, payableCost, summonExhaustedSource } from '../src/rules';
+import { cardColors, cardFamilies, cardSymbolTotal, fieldSymbols, coreFloorOf, currentBp, effectBlocked, fieldCost, matchesFilter, payableCost, summonExhaustedSource } from '../src/rules';
 
 const db = loadAllCards();
 const no = (name: string, i = 0) => db.all().filter((c) => c.name === name)[i]!.cardNo;
@@ -281,5 +281,14 @@ describe('Booster Set 23 (X ยุค 12 ราศี + CP14)', () => {
     s = choose(s, { summons: blades.slice(0, 3).map((id) => ({ cardId: id, cores: [s.players.p1.reserve[0]!] })).map((x, i) => ({ ...x, cores: [s.players.p1.reserve[i]!] })) } as never);
     expect(blades.slice(0, 3).every((id) => s.players.p1.field.includes(id))).toBe(true);
     expect(s.players.p1.hand.length).toBe(hand - 3 + 1);
+  });
+});
+
+describe('BS23 พริซมอร์โฟ', () => {
+  it('สีและเจ็มของสปิริตนี้ถือว่าเป็นสีแดง/ม่วง/ขาว/เหลือง/ฟ้าด้วย', () => {
+    const s = setup();
+    const id = put(s, 'p1', no('พริซมอร์โฟ'), 1);
+    expect(cardColors(s, db, id)).toEqual(expect.arrayContaining(['green', 'red', 'purple', 'white', 'yellow', 'blue']));
+    expect(fieldSymbols(s, db, 'p1')).toMatchObject({ green: 1, red: 1, purple: 1, white: 1, yellow: 1, blue: 1 });
   });
 });
