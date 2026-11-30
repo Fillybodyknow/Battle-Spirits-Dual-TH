@@ -7,12 +7,13 @@
 export type BanLevel = 0 | 1 | 2;
 
 export const BANLIST: { updated: string; cards: Record<string, BanLevel> } = {
-  updated: '2026-11-28',
+  updated: '2026-11-30',
   cards: {
     // จำกัด 1
     'ยักษ์นักสู้สวมเกราะ ราโชว': 1,
     สิงโตควันม่วง: 1,
     สถานที่ศักดิ์สิทธิ์ต้องห้าม: 1,
+    ฟอร์บิดเดนเกรฟ: 1,
   },
 };
 

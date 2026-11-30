@@ -57,8 +57,31 @@ function assetManifest(): Plugin {
   };
 }
 
+/**
+ * หน่วย vw / vh / vmin / vmax ใน CSS → calc(N * var(--vw, 1vw)) …
+ * เครื่องปกติไม่ได้ตั้งตัวแปร = ค่าเดิมทุกอย่าง · เครื่องที่เบราว์เซอร์ไม่สน meta viewport (index.html ย่อหน้าด้วย CSS zoom)
+ * ตั้ง --vw ฯลฯ เป็นขนาดของหน้าเว็บ ไม่งั้นหน่วยเหล่านี้คิดจากจอจริงแล้วถูกย่อซ้ำ (หน้าไตเติล/แผงต่าง ๆ เล็กผิดสัดส่วน)
+ * ข้าม @keyframes (แอนิเมชันที่วนห้ามใช้ตัวแปร CSS: การ์ดจอทำแทนไม่ได้)
+ */
+function viewportUnitVars() {
+  const re = /(-?(?:\d+\.?\d*|\.\d+))(vw|vh|vmin|vmax)\b/g;
+  type Node = { type?: string; name?: string; parent?: Node };
+  // PostCSS เรียก Declaration ซ้ำกับค่าที่เพิ่งแก้ (ค่าใหม่มี 1vw ใน fallback) → จำไว้ ไม่งั้นวนไม่จบ
+  const done = new WeakSet<object>();
+  return {
+    postcssPlugin: 'bs-viewport-unit-vars',
+    Declaration(decl: Node & { value: string }) {
+      if (done.has(decl) || !/\d(vw|vh|vmin|vmax)\b/.test(decl.value)) return;
+      done.add(decl);
+      for (let p = decl.parent; p; p = p.parent) if (p.type === 'atrule' && /keyframes$/i.test(p.name ?? '')) return;
+      decl.value = decl.value.replace(re, (_, n: string, u: string) => `calc(${n} * var(--${u}, 1${u}))`);
+    },
+  };
+}
+
 export default defineConfig({
   // GitHub Pages เสิร์ฟที่ /<repo>/ (ตั้งผ่าน VITE_BASE ใน workflow) ในเครื่องใช้ '/'
   base: process.env.VITE_BASE ?? '/',
   plugins: [react(), tailwindcss(), versionFile(), assetManifest()],
+  css: { postcss: { plugins: [viewportUnitVars()] } },
 });

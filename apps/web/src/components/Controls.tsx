@@ -833,7 +833,7 @@ export function ErrorToast() {
   const clearError = useGame((s) => s.clearError);
   if (!error) return null;
   return (
-    <div className="fixed bottom-6 left-[calc((100vw-var(--sidebar))/2)] z-50 flex -translate-x-1/2 items-center gap-3 rounded-lg bg-rose-700 px-4 py-2.5 text-sm shadow-xl">
+    <div className="fixed bottom-6 left-[calc((var(--app-w,100vw)-var(--sidebar))/2)] z-50 flex -translate-x-1/2 items-center gap-3 rounded-lg bg-rose-700 px-4 py-2.5 text-sm shadow-xl">
       <span>⚠ {error}</span>
       <button type="button" onClick={clearError} className="text-rose-200 hover:text-white">
         ✕
