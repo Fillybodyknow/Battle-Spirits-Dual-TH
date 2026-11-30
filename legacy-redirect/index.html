@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Battle Spirits Dual TH ย้ายบ้านแล้ว</title>
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href="__SITE__" />
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #020617; color: #e2e8f0; font-family: system-ui, sans-serif; text-align: center; padding: 16px; box-sizing: border-box; }
+      a { color: #fbbf24; font-size: 1.2em; word-break: break-all; }
+      p { line-height: 1.7; }
+    </style>
+    <script>
+      // เว็บเก่า (GitHub Pages) → เว็บใหม่: เก็บ path/query/hash ต่อท้าย (เช่น ?online=local)
+      (function () {
+        var site = '__SITE__';
+        var rest = location.pathname.replace(/^\/Battle-Spirits-Dual-TH\/?/, '').replace(/^index\.html$/, '');
+        var to = site + rest + location.search + location.hash;
+        // ถอด Service Worker ของแอปเดิมก่อน ไม่งั้นแอปที่ติดตั้งไว้เปิดของเก่าจากแคช
+        var go = function () { location.replace(to); };
+        try {
+          var jobs = [];
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+            jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+          }
+          if (window.caches && caches.keys) {
+            jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+          }
+          Promise.all(jobs).then(go, go);
+          setTimeout(go, 1500);
+        } catch (e) {
+          go();
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div>
+      <p>Battle Spirits Dual TH ย้ายไปที่เว็บใหม่แล้ว<br />กำลังพาไป…</p>
+      <p><a href="__SITE__">__SITE__</a></p>
+      <p style="opacity: 0.7; font-size: 0.9em">เด็คและการตั้งค่าตามบัญชีอยู่ครบ แค่ล็อกอินบัญชีเดิม · ถ้าติดตั้งแอปไว้ ให้ติดตั้งจากเว็บใหม่อีกครั้ง</p>
+    </div>
+  </body>
+</html>

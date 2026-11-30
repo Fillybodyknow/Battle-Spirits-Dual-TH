@@ -142,7 +142,7 @@ export function FloatingInspector({ enabled }: { enabled: boolean }) {
     <div
       // อยู่เหนือภาพเอฟเฟกต์ระหว่างเกม (แถบ Final Blow z-[59] ฯลฯ): ผู้เล่นเปิดดูเอง ต้องอ่านได้เสมอ
       // ขนาดเป็น rem: ผู้เล่นที่ตั้งตัวอักษรเบราว์เซอร์ใหญ่ขึ้น แผงขยายตามเนื้อหา (เดิม 320px ตายตัว = เนื้อหาล้นกรอบ)
-      className={`fixed top-14 left-2 z-[60] flex h-[min(37.5rem,calc(100vh-150px))] w-[20rem] max-w-[calc(100vw-1rem)] flex-col rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.7)] ${sticky ? 'pointer-events-auto' : 'pointer-events-none'}`}
+      className={`fixed top-14 left-2 z-[60] flex h-[min(37.5rem,calc(var(--app-h,100vh)-150px))] w-[20rem] max-w-[calc(100vw-1rem)] flex-col rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.7)] ${sticky ? 'pointer-events-auto' : 'pointer-events-none'}`}
       style={{ animation: 'fx-fade-in 0.12s ease-out both' }}
     >
       <CardInspector />

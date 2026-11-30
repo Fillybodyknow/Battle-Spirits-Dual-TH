@@ -57,8 +57,11 @@ export interface ParseOptions {
   typeCounters?: Record<string, number>;
 }
 
-/** รหัสที่พิมพ์บนการ์ดจริง: <ชุด>-<ระดับ><เลข> (BS31-C003, BS19-X08, BSC23-XCP01) · ต่างอาร์ตรหัสเดียวกัน = ต่อท้าย -2 */
-const PRINTED_CODE = /^[A-Z]+\d*-[A-Z]+\d+(-\d+)?$/;
+/**
+ * รหัสที่พิมพ์บนการ์ดจริง: <ชุด>-<ระดับ><เลข> (BS31-C003, BS19-X08, BSC23-XCP01) · ต่างอาร์ตรหัสเดียวกัน = ต่อท้าย -2
+ * ตัวอักษรท้ายเลข = การ์ดชื่อเดียวคนละสี (CP14-X01A / X01D …) · การ์ดโปรโมที่ไม่มีระดับ = ระดับ P (CP14-P01, P-P066)
+ */
+const PRINTED_CODE = /^[A-Z]+\d*-[A-Z]+\d+[A-Z]?(-\d+)?$/;
 
 /** ตัวย่อประเภทการ์ดในรหัส (Booster Set) */
 export const TYPE_CODE: Record<CardDefInput['type'], string> = { spirit: 'SP', ultimate: 'UL', brave: 'BR', nexus: 'NX', magic: 'MG' };

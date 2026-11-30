@@ -1,0 +1,42 @@
+# ปิดเว็บเก่าบน GitHub Pages (รันเองครั้งเดียวในแท็บ Actions หลังเว็บใหม่บน Cloudflare ใช้งานได้แล้ว)
+# แทนเว็บเก่าด้วยหน้าพาไปเว็บใหม่ (legacy-redirect/) + Service Worker ที่ถอดตัวเอง + version.json เลขสูง
+# (แอปเก่าที่เปิดค้างไว้เห็นป้ายอัปเดต → โหลดใหม่ → ถูกพาไปเว็บใหม่)
+name: Retire GitHub Pages (redirect to new site)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: legacy-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare redirect site
+        run: |
+          site="${SITE_URL:-https://battle-eternal-duel.app/}"
+          mkdir -p out
+          sed "s#__SITE__#${site}#g" legacy-redirect/index.html > out/index.html
+          cp out/index.html out/404.html
+          cp legacy-redirect/sw.js out/sw.js
+          echo '{"version":"999.0.0"}' > out/version.json
+          echo "redirect → ${site}"
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+      - id: deployment
+        uses: actions/deploy-pages@v4

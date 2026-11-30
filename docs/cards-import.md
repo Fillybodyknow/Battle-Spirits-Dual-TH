@@ -38,6 +38,7 @@
 | SD27 | SD27 (8 · Starter อัลติเมท โซดิแอค) | ✅ (71.0.0 · ชุด sd27: data/sd27-scripts.ts + loadSD27Cards · `cards-list/SD27/SD27.text`) |
 | SD28 | SD28 (17 · Starter อัลติเมท อุชิวากะ) | ✅ (71.0.0 · ชุด sd28: data/sd28-scripts.ts + loadSD28Cards · `cards-list/SD28/SD28.text`) |
 | SD02 | สตรองดรอว์ (SD02-U017) | ✅ (71.0.0 · ชุด sd02 เดิม (เด็ค SD2.text) · สคริปต์ต่อท้ายใน data/sd02-scripts.ts · `cards-list/SD02/SD02.text`) |
+| BS23 | X ยุค 12 ราศี BS10–BS13 (ใบปกติบางใบด้วย) + CP14 (โปรโมอัลติเมท 2013) + P066 + SD06-013/014 = 66 ใบ / 51 ชื่อ | ✅ (73.0.0 · ชุด bs23: data/bs23-scripts.ts + loadBS23Cards · ถอดจากภาพเอง: `cards-list/BS23.text` · branch `cards/bs12-bs13-cp14` แยกจาก Dev (Dev ใช้ BS22)) |
 
 **การ์ด BSC = ชุดในเกมแยกชื่อ "BSC01, BSC02, …"** (เจ้าของโปรเจกต์กำหนด ไม่ใช้ BS16) · BSC15 = BSC01, BSC16 = BSC02 (แยกสองชุด) ·
 `BOOSTER_SETS` (bot-helpers.ts) และแบนเนอร์ชุดล่าสุด (`useLatestBoosters` ใน Home.tsx) รับ `/^BSC?\d+$/` แล้ว (แบนเนอร์เรียงตามลำดับใน `loadAllCards()` = ชุดที่เพิ่มทีหลังอยู่บน)
@@ -246,3 +247,18 @@ SD19 (2013): 新生 = ร่างคืนจุติ · 竜人 = มนุษ
 - ability `summonExhausted` (เซฟี่-แอริส: `summonExhaustedSource` ใน summon / placeCores / multiSummon) · `coreLock` (กาแล็กซี่เอ็กซ์โป: deployNexus + moveCores) · `oppNoBraveSpirit` ("ให้เบรฟอยู่ในรูปแบบสปิริตไม่ได้": action summon / placeCores → braveOrSpirit.noSpirit ร่วมร่างอย่างเดียว / multiSummon / แยกร่างใน action brave / braveFate = ลงแทรช · เบรฟที่ยืนเดี่ยวอยู่ก่อนลงแทรช `trashBannedBraves` ใน checkDepletion + ท้าย applyAction, event depleted.braveBan) · `onStageReplace.exhaustSelf` (แบ็คสเตจ) · `lifeDamageCap.minSymbols` · `maxLevelAllies.if` (นับการ์ดต้นเหตุเองด้วยถ้าตรงตัวกรอง: โอโอจิโระไทเกอร์ / เวนดี้-เคท) · `familyAlso.granted` + เงื่อนไข `selfFamily` (ชุดซานต้า)
 - step `separateOwnBrave` / `separateOpponentBraves` (`separateBrave` → braveFate ของเจ้าของเบรฟ: อยู่ต่อด้วยคอร์จากรีเสิร์ฟ หรือลงแทรช) · `braveFromHandOnto` · `trashCoresSpread` · `selfToDeckBottom` · เบิร์ส afterAllyDestroyedByOpponent มี subject = สปิริตที่ถูกทำลาย (subjectToHand ของวินด์เซอร์เคิล / คอสตูมเชนจ์)
 - ชื่อ/คำที่ใช้: ทีม ไชนี่ฮาร์ท / แอปโซลูท / พริตตี้เอนิมอลส์ / ทไวไลท์โกธิค / ลีเจนด์ดอล (ตามของเดิม) · 歌姫X = "นักร้อง X" · ชื่อใหม่: โลล่า-เบียคุรัน, โปรอน-ซาจิต้า, การ์เน็ต-รูตี้, เลโอน่า-ไลค์บูม, เวนดี้-เคท, ชูว, แคธี่-เรม, ไม-อาสึกะ, นักร้อง โรเมด้า, นักร้อง คาน่อน
+
+## กลไกที่เพิ่มแล้วระหว่างงานนี้ (BS23)
+
+- **การ์ดชื่อเดียวคนละสี** (CP14-X01 / X02 / X14 อย่างละ 6 สี A/D/E/R/S/T): รหัสมีตัวอักษรท้ายเลข (`PRINTED_CODE`) · build-cards ยอมชื่อซ้ำเมื่อต่างกันแค่ สี/ลดคอสต์/เจ็ม/เงื่อนไขอัญเชิญ/คำในเอฟเฟกต์ (`colorVariant`) · สคริปต์ใช้ร่วมกัน: สีของใบนั้น = `symbolThisTurn.color: 'own'` · ลิมิตในเด็คนับรวมทุกสี
+- **ระดับ P** (โปรโมที่ไม่มีระดับพิมพ์บนการ์ด): CP14-01 → `CP14-P01`, P 066 → `P-P066` (โฟลเดอร์ cards/P/) · ตัวกรองหน้าจัดเด็คมี P
+- เบรฟ [ดาบกระบี่]: `ultimateSymbolsAlso.granted` · เจมิไนซ์: SubjectFilter `paid` (allyMagicUsed จ่ายคอสต์ใช้) + step `revealTopSummonOrHand` (= revealSummon `rest: 'hand'`) ·
+  ไชนิ่ง-ริวแมน: `summonFromHandFree.maxTotalCost` (multiSummon ตรวจคอสต์รวม + `then` ครั้งเดียว) · เพอร์ซิอุส: `chooseOne.per` (ถามซ้ำ k ครั้ง) · CountPer `selfBraves`
+- ในการต่อสู้: `noLifeDamageWhileRefreshed` (ลิบรา: `battle.noLifeIfRefreshed`) · `symbolCompareLife` (ทอรัส: เทียบเจ็มกับผู้ป้องกัน, `bonus`/`bonusLevels`) · `battleOpponentCoresToVoid` · `buffSelfByChosenBp` · `ultBlockedLifeThisTurn` (ยามาโตะ: `state.ultBlockedLife` ใน lifeOnBlocked) · `buffChosen.symbol` · `bounceOpponent.bpFrom: 'self'`
+- ถาวร: `braveSpiritStats` (สกอร์-สเปียร์: `braveSpiritStatsOf` ใน fieldCost / cardFamiliesRaw / currentBpRaw) · `refreshStepLimit` (อควา: รีเฟรชสเต็ปสปิริตไม่ร่วมร่างฟื้นได้ 1 ตัว **เจ้าของเทิร์นเลือกเอง** = step ภายใน `refreshStepPick` เข้าคิวก่อนเมนสเต็ป · เน็กซัสฟื้นไม่ได้) ·
+  `oppReserveToTrash` (ชไตน์-บอร์ก: coresOff byOpponent → แทรช + opponentLifeToReserve) · `noEffectTextAllies` (เลเวียดัน: ใน filter noEffectText) · ตัวกรอง `costMatchesAlly` ·
+  `familiesFromAllies` (รีน) · `countsAsTwo` (ไลรา: ใน countWeight) · `effectImmune.ownColors` (Heavy Shield : เปลี่ยนแปลง) · `coreFloor.bothSides` / `.attackStepOnly` · `coreRemovalImmune.bothSides` · `replaceDestroy.battleOnly`
+- ใช้ของเดิม: เซฟิโร-แอรีส = `summonExhausted` (anyOf) · ลิบรา Crush ฟื้นสภาพ = trigger `oppDeckMilled` subject self · สกายร็อด "ไม่ถูกป้องกันโดย Lv3/Lv5" = `restrictBlockers` + anyOf ช่วงเลเวล
+- เซฟิโร-แอรีส Lv3 (เจ้าของโปรเจกต์กำหนด): คอร์บนสปิริตของผู้เล่นทุกคนนำออกไม่ได้**ทุกกรณี** ยกเว้น **Tribute** (ยังไม่มีการ์ด) = `coreTakeLock` ใน rules.ts ตรวจที่ coresOff + `assertUsableCore` (จ่ายคอสต์ / ย้ายคอร์) · 転召 = **Tribute**
+- เผ่าที่เจ้าของโปรเจกต์แก้: 遊精 (เซฟิโร-แอรีส) = **หมู่ภมร** · เผ่าของรีน = **นักล่า** (ไม่ใช่นักล่าสนุก)
+- ตีความไว้ (ยังไม่ได้ยืนยันกับเจ้าของโปรเจกต์): แอสเคลปิโอซ "นำกลับมาที่ฟิลด์ในรูปแบบฟื้นสภาพ" = ไม่ถูกทำลาย อยู่ต่อแบบฟื้นสภาพ (replaceDestroy battleOnly) · รีน "เผ่าเดียวกันกับสปิริตนี้" = 3 เผ่าที่พิมพ์บนการ์ด

@@ -64,6 +64,8 @@ import bs21 from '../data/bs21.json';
 import { BS21_SCRIPTS } from '../data/bs21-scripts';
 import bs22 from '../data/bs22.json';
 import { BS22_SCRIPTS } from '../data/bs22-scripts';
+import bs23 from '../data/bs23.json';
+import { BS23_SCRIPTS } from '../data/bs23-scripts';
 import sd19 from '../data/sd19.json';
 import { SD19_SCRIPTS } from '../data/sd19-scripts';
 import sd20 from '../data/sd20.json';
@@ -178,6 +180,7 @@ export function loadAllCards(): CardDatabase {
     ...loadBS20Cards().all(),
     ...loadBS21Cards().all(),
     ...loadBS22Cards().all(),
+    ...loadBS23Cards().all(),
     ...loadSD19Cards().all(),
     ...loadSD20Cards().all(),
     ...loadSD22Cards().all(),
@@ -275,6 +278,11 @@ export function loadBS21Cards(): CardDatabase {
 /** การ์ดชุด Booster Set 22 (การ์ด "ชุด: BS22" = BS28 แดง/ขาว/ม่วง ใน assets/files/cards/ + data/bs22-scripts.ts) */
 export function loadBS22Cards(): CardDatabase {
   return createCardDatabase(attachScripts(bs22, BS22_SCRIPTS));
+}
+
+/** การ์ดชุด Booster Set 23 (การ์ด "ชุด: BS23" = X ยุค 12 ราศี BS10–BS13 + CP14 + P066 + SD06 ใน assets/files/cards/ + data/bs23-scripts.ts) */
+export function loadBS23Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(bs23, BS23_SCRIPTS));
 }
 
 /** การ์ดชุด SD19 (Starter Deck อัลติเมท ซีคฟรีด: assets/files/cards/SD19/ + data/sd19-scripts.ts) */

@@ -60,7 +60,7 @@ function thai(e: unknown): AccountError {
 
 /**
  * ล็อกอิน Google ใช้ป๊อปอัปเป็นหลัก (รวมแอปที่ติดตั้งไว้)
- * แบบเปลี่ยนหน้า (redirect) ใช้ไม่ได้บนเบราว์เซอร์รุ่นใหม่ เมื่อเว็บ (github.io) กับ authDomain (firebaseapp.com) คนละโดเมน:
+ * แบบเปลี่ยนหน้า (redirect) ใช้ไม่ได้บนเบราว์เซอร์รุ่นใหม่ เมื่อเว็บ (pages.dev) กับ authDomain (firebaseapp.com) คนละโดเมน:
  * Chrome 115+ / Safari / Firefox แยกที่เก็บข้อมูลข้ามโดเมน กลับมาแล้วผลล็อกอินหาย → ใช้เป็นทางสำรองตอนเปิดป๊อปอัปไม่ได้เท่านั้น
  */
 const REDIRECT_KEY = 'bs-google-redirect';

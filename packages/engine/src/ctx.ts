@@ -1,5 +1,5 @@
 import type { CardDatabase, CardDef } from '@bs/cards';
-import { ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, braveSpiritBanSource, payableCost, removeCore, removeFrom, summonLevelCostBoost, type StaticSource } from './rules';
+import { ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, payableCost, removeCore, removeFrom, summonLevelCostBoost, type StaticSource } from './rules';
 import { PLAYERS, opponentOf, type EndReason, type GameEvent, type GameState, type Phase, type PlayerId } from './types';
 import { newBatch, queueLifeLostTriggers, queueTriggers } from './effects';
 import { activeSeat, allZones, ownerZones, seatOfCard, zonesOf } from './seats';
@@ -379,6 +379,8 @@ export function assertUsableCore(ctx: Ctx, player: PlayerId, coreId: string): vo
   if (!loc || loc.player !== player || (loc.area !== 'reserve' && loc.area !== 'card')) {
     fail('CORE_NOT_USABLE', `Core ${coreId} ต้องอยู่ใน Reserve หรือบนการ์ดในสนาม`);
   }
+  // BS23 เซฟิโร-แอรีส Lv3: คอร์บนสปิริตนำออกไม่ได้ (จ่ายคอสต์ / ย้ายคอร์)
+  if (loc.area === 'card' && loc.cardId && coreTakeLock(ctx.s, ctx.db, loc.cardId)) fail('CORE_LOCKED', 'คอร์บนสปิริตนี้นำออกไม่ได้ (เอฟเฟกต์ของเซฟิโร-แอรีส)');
 }
 
 /**

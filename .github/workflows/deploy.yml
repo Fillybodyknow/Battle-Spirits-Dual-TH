@@ -1,7 +1,9 @@
-# Build เว็บเกมแล้ว deploy ขึ้น GitHub Pages ทุกครั้งที่ push เข้า main (หรือกดรันเองในแท็บ Actions)
-# ค่า Firebase (VITE_FIREBASE_*) อ่านจาก Environment variables ของ environment "github-pages"
+# Build เว็บเกมแล้ว deploy ขึ้น Cloudflare Pages ทุกครั้งที่ push เข้า main (หรือกดรันเองในแท็บ Actions)
+# ค่า Firebase (VITE_FIREBASE_*) อ่านจาก Environment variables ของ environment "github-pages" (ชื่อเดิมตั้งแต่ใช้ GitHub Pages: ค่าที่ตั้งไว้ยังอยู่ที่นี่)
 # (หรือ Repository variables ก็ได้) ที่ Settings → Environments → github-pages
-name: Deploy to GitHub Pages
+# Cloudflare: Secret CLOUDFLARE_API_TOKEN (สิทธิ์ Account → Cloudflare Pages: Edit) + CLOUDFLARE_ACCOUNT_ID
+# ชื่อโปรเจกต์ Pages = ค่าคงที่ PAGES_PROJECT ด้านล่าง (ยังไม่มี = สร้างให้เอง) · เว็บอยู่ที่ https://battle-eternal-duel.app/ (Custom domain ของโปรเจกต์) และ https://<PAGES_PROJECT>.pages.dev
+name: Deploy to Cloudflare Pages
 
 on:
   push:
@@ -10,12 +12,13 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: false
+
+env:
+  PAGES_PROJECT: battle-spirits-eternal-duel
 
 jobs:
   deploy:
@@ -23,7 +26,7 @@ jobs:
     # ผูกกับ environment นี้ทั้ง job เพื่อให้ขั้น build อ่าน Environment variables ได้
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
+      url: ${{ steps.site.outputs.url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,8 +45,8 @@ jobs:
           if [ -z "$VITE_REPORT_WEBHOOK_BUG$VITE_REPORT_WEBHOOK_CARD$VITE_REPORT_WEBHOOK_IDEA" ]; then echo "::warning::ยังไม่ได้ตั้ง VITE_REPORT_WEBHOOK_*: ปุ่มแจ้งปัญหาจะถูกซ่อน"; fi
           npm run build
         env:
-          # เว็บอยู่ที่ https://<user>.github.io/<repo>/
-          VITE_BASE: /${{ github.event.repository.name }}/
+          # Cloudflare Pages เสิร์ฟที่รากโดเมน
+          VITE_BASE: /
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_DATABASE_URL: ${{ vars.VITE_FIREBASE_DATABASE_URL }}
@@ -53,25 +56,27 @@ jobs:
           VITE_REPORT_WEBHOOK_BUG: ${{ vars.VITE_REPORT_WEBHOOK_BUG }}
           VITE_REPORT_WEBHOOK_CARD: ${{ vars.VITE_REPORT_WEBHOOK_CARD }}
           VITE_REPORT_WEBHOOK_IDEA: ${{ vars.VITE_REPORT_WEBHOOK_IDEA }}
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: apps/web/dist
-      # บางครั้ง GitHub ยังหา artifact ที่เพิ่งอัปโหลดไม่เจอ ("No artifacts named github-pages")
-      # = ปัญหาชั่วคราวฝั่ง GitHub: รอสักครู่แล้ว deploy ซ้ำเองอีกครั้ง
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      # โปรเจกต์ Pages ยังไม่มี = สร้างแบบอัปโหลดตรง (มีแล้ว = คำสั่งนี้ error เฉย ๆ ข้ามไป)
+      - name: Create Pages project (first time)
         continue-on-error: true
-      - if: steps.deployment.outcome == 'failure'
-        run: sleep 45
-      - id: deployment_retry
-        if: steps.deployment.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+        run: npx --yes wrangler@4 pages project create "$PAGES_PROJECT" --production-branch=main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Deploy
+        run: npx --yes wrangler@4 pages deploy apps/web/dist --project-name="$PAGES_PROJECT" --branch=main --commit-hash="$GITHUB_SHA" --commit-dirty=true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # ลิงก์เว็บ (ใส่ในโพสต์ Discord): ค่าเริ่มต้น = โดเมนหลัก · เปลี่ยนได้ด้วย Repository variable SITE_URL
+      - id: site
+        run: echo "url=${SITE_URL:-https://battle-eternal-duel.app/}" >> "$GITHUB_OUTPUT"
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
       # โพสต์ changelog ของเวอร์ชันใหม่เข้าห้อง "อัปเดตเกม" ใน Discord (Secret DISCORD_UPDATE_WEBHOOK · ไม่ตั้ง = ข้าม · เวอร์ชันไม่เปลี่ยน = ไม่โพสต์)
       - name: Post update to Discord
-        if: steps.deployment.outcome == 'success' || steps.deployment_retry.outcome == 'success'
         continue-on-error: true
         run: node scripts/post-update.mjs
         env:
           DISCORD_UPDATE_WEBHOOK: ${{ secrets.DISCORD_UPDATE_WEBHOOK }}
-          SITE_URL: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
+          SITE_URL: ${{ steps.site.outputs.url }}

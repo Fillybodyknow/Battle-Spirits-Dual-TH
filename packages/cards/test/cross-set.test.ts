@@ -112,14 +112,19 @@ describe('การ์ดข้ามชุด (Starter Deck ที่มีก�
     expect(validateDeck([...SD03_DECK], loadAllCards())).toMatchObject({ valid: true, total: 40 });
   });
 
-  it('ฐานข้อมูลรวมไม่มีรหัสซ้ำ · ชื่อซ้ำได้เฉพาะต่างอาร์ตที่ข้อมูลเหมือนกันทุกช่องยกเว้นรหัส', () => {
+  it('ฐานข้อมูลรวมไม่มีรหัสซ้ำ · ชื่อซ้ำได้เฉพาะต่างอาร์ต (ข้อมูลเหมือนกันทุกช่องยกเว้นรหัส) หรือชื่อเดียวคนละสี', () => {
     const all = loadAllCards().all();
     expect(new Set(all.map((c) => c.cardNo)).size).toBe(all.length);
     const byName = new Map<string, (typeof all)[number]>();
     for (const c of all) {
       const first = byName.get(c.name);
       if (!first) byName.set(c.name, c);
-      else expect({ ...c, cardNo: '' }).toEqual({ ...first, cardNo: '' });
+      else if (c.colors.join() === first.colors.join()) expect({ ...c, cardNo: '' }).toEqual({ ...first, cardNo: '' });
+      else {
+        // BS23 CP14: ชื่อเดียวคนละสี ต่างกันได้แค่ สี / ลดคอสต์ / เจ็ม / เงื่อนไขอัญเชิญ / คำในข้อความเอฟเฟกต์ (สคริปต์ใช้ร่วมกัน)
+        const strip = (x: typeof c) => ({ ...x, cardNo: '', colors: [], reduction: {}, symbols: {}, summonCondition: undefined, effects: x.effects.map((e) => ({ ...(e as object), text: '' })) });
+        expect(strip(c)).toEqual(strip(first));
+      }
     }
   });
 });

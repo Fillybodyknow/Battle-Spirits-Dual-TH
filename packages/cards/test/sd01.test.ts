@@ -11,8 +11,10 @@ describe('Starter Deck 01', () => {
 
   it('JSON ใน data/ ตรงกับ assets/files/SD1.text + cards/SD06 (ถ้าไม่ตรง ให้รัน npm run cards)', () => {
     const wall = parseCardText(burstWallText, { setCode: 'SD06', typeCounters: {}, skipDeck: true });
-    expect(wall.cards).toEqual(sd01Json);
-    const parsed = parseCardText(sd1Text, { setCode: 'SD01', otherCards: [...loadBS01Cards().all(), ...wall.cards] });
+    // cards/SD06 มีการ์ดของชุดอื่นด้วย (BS23: เบิร์สดรอว์ / เบิร์สครอส)
+    const sd01Cards = wall.cards.filter((c) => c.set === 'SD01');
+    expect(sd01Cards).toEqual(sd01Json);
+    const parsed = parseCardText(sd1Text, { setCode: 'SD01', otherCards: [...loadBS01Cards().all(), ...sd01Cards] });
     expect(parsed.cards).toEqual([]);
     expect(parsed.deck).toEqual(sd01DeckJson);
   });

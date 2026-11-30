@@ -195,6 +195,10 @@ export interface Battle {
   lifeOnBlocked?: { player: PlayerId; amount: number; done?: boolean; /** BS27 เนเมซิส: × (การ์ดใต้ของคู่แข่ง ÷ N) ตอนถูกป้องกัน */ perOpponentUnder?: number; /** ผู้โจมตีต้องมีโซลคอร์ */ soul?: boolean; /** ผู้ป้องกันต้องตรงตัวกรอง */ blocker?: CardFilter };
   /** ผู้โจมตีถือว่าไร้สีในการต่อสู้นี้ (ไลท์นิ่ง-ชิออน) */
   colorless?: boolean;
+  /** BS23 ลิบรา-โกเล็ม: ขณะที่ผู้โจมตีตัวนี้อยู่ในรูปแบบฟื้นสภาพ ไลฟ์ของคู่แข่งไม่ลดลง */
+  noLifeIfRefreshed?: string;
+  /** BS23 ยามาโตะ: ทำผล "อัลติเมทของเราถูกป้องกันโดยสปิริต" ของการต่อสู้นี้แล้ว */
+  ultBlockedLifeDone?: boolean;
   /** BS27 คลอเดียส: ในการต่อสู้นี้ player ใช้การ์ดเมจิคที่ตรงตัวกรองไม่ได้ */
   magicBan?: { player: PlayerId; filter: CardFilter };
   /** การ์ดที่ออกจากสนามไปแล้วระหว่างการต่อสู้นี้ (กลับมาบนสนามอีก = การ์ดใหม่ ไม่ใช่ผู้โจมตี/ผู้ป้องกันเดิม) */
@@ -583,6 +587,8 @@ export interface GameState {
   // ---------------- BS07
   /** ในเทิร์นนี้ การ์ดนี้เจ็มสี color เพิ่ม count เม็ด */
   turnSymbols?: { cardId: string; turn: number; color: string; count: number }[];
+  /** BS23 ยามาโตะ: ในเทิร์นนี้ เมื่ออัลติเมทของ player ถูกป้องกันโดยสปิริตของคู่แข่ง ส่งคอร์ไลฟ์คู่แข่ง 1 เม็ดไปรีเสิร์ฟ (นับต่อการ์ดที่ให้ผล) */
+  ultBlockedLife?: { player: PlayerId; turn: number; sourceId: string }[];
   /** ในเทิร์นนี้ การ์ดนี้ป้องกันได้แม้อยู่ในรูปแบบเสื่อมสภาพ */
   turnBlockExhausted?: { cardId: string; turn: number; /** BSC04 ซายะ-ไชน์: สปิริตทั้งหมดของผู้เล่นนี้ (cardId ว่าง) */ player?: PlayerId }[];
   /** ในเทิร์นนี้ การ์ดในมือ/นอกมือของ player ที่ตรงตัวกรอง คอสต์ +delta */
@@ -810,6 +816,8 @@ export type GameEvent =
   | { type: 'lifeGained'; player: PlayerId; amount: number }
   /** BS15 แบทเทิลแคนเซิล: การต่อสู้จบโดยไม่เทียบ BP */
   | { type: 'battleCancelled' }
+  /** เปิดการ์ดเพื่ออัญเชิญ (revealSummon) แต่ไม่มีใบที่ตรงเงื่อนไข (แจ้งผู้เล่นว่าไม่ใช่บั๊ก) */
+  | { type: 'noSummonTargets'; player: PlayerId; cardId: string; count: number }
   | { type: 'costPaid'; player: PlayerId; cardId: string; paid: number }
   | { type: 'soulToTrash'; cardId: string }
   | { type: 'consecutiveBlade'; cardId: string }

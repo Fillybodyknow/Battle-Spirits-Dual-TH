@@ -13,7 +13,10 @@ import { installGfx } from './gfx';
 import { installDragCleanup, installTouchDrag } from './components/DragGhost';
 import { installAccount } from './account/account';
 import { checkGameData } from './gameData';
+import { installTranslateGuard } from './translateGuard';
 
+// ต้องติดตั้งก่อน React render (กันจอดำเมื่อเปิดแปลภาษาของเบราว์เซอร์)
+installTranslateGuard();
 registerPwa();
 installTouch();
 startUpdateCheck();

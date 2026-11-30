@@ -7,7 +7,8 @@
 **Battle Spirits Dual TH**: เว็บแอปเล่นการ์ดเกม Battle Spirits ภาษาไทย (กติกายุค Double Drive) สองคน
 เล่นเครื่องเดียวสลับกัน หรือดวลออนไลน์ผ่าน Firebase · ติดตั้งเป็นเว็บแอป (PWA) ได้ · เล่นบนคอม มือถือ และ iPad (แนวนอน)
 
-- เว็บจริง: https://fillybodyknow.github.io/Battle-Spirits-Dual-TH/ (deploy อัตโนมัติเมื่อ push เข้า `main`)
+- เว็บจริง: https://battle-eternal-duel.app/ (โดเมนจดที่ Cloudflare Registrar · Cloudflare Pages โปรเจกต์ `battle-spirits-eternal-duel` = https://battle-spirits-eternal-duel.pages.dev/ · deploy อัตโนมัติเมื่อ push เข้า `main`)
+  เว็บเก่า https://fillybodyknow.github.io/Battle-Spirits-Dual-TH/ = หน้าพาไปเว็บใหม่ (`legacy-redirect/` + workflow `legacy-github-pages.yml` รันเอง)
 - หน้าตาและฟีลการเล่นอ้างอิงแนว Yu-Gi-Oh Master Duel (เจ้าของโปรเจกต์ส่งภาพมาเทียบบ่อย) แต่ **ออกแบบเองทั้งหมด** ห้ามคัดลอกภาพ/โลโก้/asset ของเกมอื่น
 - **กติกา: `docs/rules/`** (เจ้าของโปรเจกต์รวบรวม 14 เรื่อง, สารบัญใน README) อ่านส่วนที่เกี่ยวข้องก่อนแก้ engine หรือเขียนสคริปต์การ์ด
   อ้างในคอมเมนต์/เทสต์ด้วยเลขไฟล์ + ข้อ (`// กติกา 02 ข้อ 6.1`)
@@ -175,6 +176,7 @@ cd /d && npx vitest run --root /d/Coding/Battle-Spirits-Dual-TH   # เทสต
   `opponentNoRefresh.if` / `.anyRefresh` ("ฟื้นสภาพไม่ได้" ทุกทาง: `noRefreshSource` ตรวจในรีเฟรชสเต็ป, `refreshByEffect`, `unexhaustSelf`, `refreshOnBattlerGone`) ·
   magic `notMain` ("ทำงานในเมนสเต็ปไม่ได้": engine useMagic + `handMagicTimings` ในเว็บ) · step `refreshChosen` (ตัวที่ `voidCore to: 'ally'` เพิ่งเลือก) · `bounceOpponent.coresToTrashIf`
 - **BS13 เพิ่มเติม**: เลออนแลนเซอร์ = trigger `oppDestroyed` + subject `victimSoul` (การ์ดคู่แข่งที่ถูกทำลายมีโซลคอร์) · ก็อด-เซคส์ -รูปแบบทำลายล้าง- = `allyBattleEnd` ทำงานจากการ์ดในมือ/แทรชได้ (`zone`) + subject `attacker` ("เมื่อจบการโจมตีของ…") · ตัวแปลงรับบรรทัดที่ขึ้นต้น `เมื่อจบการโจมตีของ` · ลดคอสต์ = เจ็มเม็ดละ 1 ช่อง (จับคู่เฉพาะเมื่อมีการ์ด symbolAlsoColor บนสนาม: `hasSymbolAlso`)
+- **BS23** (X ยุค 12 ราศี + CP14): การ์ดชื่อเดียวคนละสี (รหัสท้ายตัวอักษร `CP14-X01A`, ต่างกันได้แค่ สี/ลดคอสต์/เจ็ม/เงื่อนไขอัญเชิญ/คำในเอฟเฟกต์ = `colorVariant` ใน build-cards · สีของใบนั้นในสคริปต์ = `color: 'own'`) · ระดับ P (โปรโมไม่มีระดับ) · กลไกใหม่ดู `docs/cards-import.md` หัวข้อ BS23
 - **BS13 หกเทพพิสุทธิ์ / เทนคาฟุบุ (XX)**: เงื่อนไข `trashMatchAtLeast` / `opponentTrashAtLeast` / `totalCoresAtLeast` (ฟิลด์+รีเสิร์ฟ+แทรช) / `ownGemsAtLeast` ·
   `coreStepBonus` (afterStart ใน game.ts) · `noLoseAtZeroLife` (ไลฟ์ 0 ทุกจุดผ่าน `lifeZeroLose` ใน ctx.ts + `checkLifeZero` ท้าย applyAction: ผลหาย = แพ้) ·
   `opponentBpZero` (`opponentBpZeroSource` ใน currentBpRaw) · `symbolOverrideAllies` (ใช้ `symbolOverrideOf` แทน `battle.symbolOverride` ทุกจุดที่นับเจ็ม) — ตัวกันวนซ้ำ `checkingBpZero` / `checkingSymbolOverride` อยู่ในเงื่อนไข memo ·
@@ -360,6 +362,6 @@ cd /d && npx vitest run --root /d/Coding/Battle-Spirits-Dual-TH   # เทสต
 
 - commit และ push **เฉพาะเมื่อเจ้าของโปรเจกต์สั่ง** · **ทำงานบน branch `Dev`** (commit/push เข้า `Dev` ได้เมื่อสั่ง · push เข้า `Dev` ไม่รัน Actions ไม่ deploy)
 - **ขึ้นเว็บ** = รวม `Dev` เข้า `main` แล้ว push `main` (เฉพาะเมื่อเจ้าของโปรเจกต์สั่งให้ขึ้นเว็บ) แล้วกลับมาทำงานต่อบน `Dev`
-- หลัง push: GitHub Actions รันเทสต์ + build + deploy Pages · รอผลจาก
+- หลัง push: GitHub Actions รันเทสต์ + build + deploy ขึ้น Cloudflare Pages (`wrangler pages deploy`, Secret `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`, ชื่อโปรเจกต์ `PAGES_PROJECT` ใน deploy.yml) · ส่วนหัว cache ของ Cloudflare = `apps/web/public/_headers` · รอผลจาก
   `https://api.github.com/repos/Fillybodyknow/Battle-Spirits-Dual-TH/actions/runs?head_sha=<sha>` แล้วรายงาน
 - ค่า Firebase อยู่ใน environment variables ของ GitHub (`VITE_FIREBASE_*`) ไม่อยู่ใน repo

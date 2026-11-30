@@ -455,8 +455,23 @@ function refreshStep(ctx: Ctx): void {
   /** การ์ดของคู่แข่งที่ทำให้การ์ดนี้ฟื้นสภาพไม่ได้ (โซอุม) */
   // BS13: ตรวจเงื่อนไข (Six Heaven's Rush) และเอฟเฟกต์ที่ถูกลบล้างด้วย
   const noRefreshBy = (id: string) => noRefreshSource(s, ctx.db, id, false);
+  // BS23 อควา-เอลิซิออน: สปิริตที่ไม่ได้ร่วมร่างฟื้นสภาพได้เพียง 1 ตัว และเน็กซัสฟื้นสภาพไม่ได้
+  const limit = staticSources(s, ctx.db, ['p1', 'p2'], 'refreshStepLimit').find((src) => {
+    if (s.cards[src.cardId]!.owner === player) return true;
+    const a = ctx.db.get(s.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'refreshStepLimit' && x.source === src.source);
+    return a?.kind === 'refreshStepLimit' && !!a.bothPlayers;
+  });
+  const unbraved = (id: string) => ['spirit', 'brave'].includes(ctx.db.get(s.cards[id]!.cardNo).type) && s.cards[id]!.braves.length === 0;
+  // ตัวที่ได้ฟื้นสภาพ 1 ตัว: เจ้าของเทิร์นเลือกเอง (มีตัวเดียว = ฟื้นทันที · หลายตัว = ถามด้วย step refreshStepPick)
+  const pickable = limit ? p.field.filter((id) => unbraved(id) && s.cards[id]!.state === 'exhausted' && !locks.includes(id) && !noRefreshBy(id)) : [];
+  const allowed = pickable.length === 1 ? pickable[0] : undefined;
+  if (limit && pickable.length > 1) enqueue(ctx, { controller: player, sourceId: limit.cardId, steps: [{ do: 'refreshStepPick', ids: pickable }], paidWithSoul: false, trashWhenDone: false });
   for (const id of p.field) {
     if (locks.includes(id)) continue;
+    if (limit && s.cards[id]!.state === 'exhausted' && (ctx.db.get(s.cards[id]!.cardNo).type === 'nexus' || (unbraved(id) && id !== allowed))) {
+      emitStatic(ctx, limit);
+      continue;
+    }
     const by = noRefreshBy(id);
     // เสื่อมสภาพอยู่แล้วฟื้นไม่ได้เพราะโซอุม → เรืองแสงโซอุม
     if (by) {
@@ -888,7 +903,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     }
     // BS10 เฟรกรันส์รีเวอร์: จดเมจิคที่ใช้งานในการต่อสู้นี้
     if (s.battle) s.battleMagic = [...(s.battleMagic ?? []), { cardId, player }];
-    queueMagicUsedTriggers(ctx, player, cardId, !fromShown, paidWithSoul);
+    queueMagicUsedTriggers(ctx, player, cardId, !fromShown, paidWithSoul, true);
     runQueue(ctx);
   },
 
@@ -1402,6 +1417,16 @@ function applyChosenBlockers(ctx: Ctx): void {
 function lifeOnBlocked(ctx: Ctx): void {
   const { s } = ctx;
   const b = s.battle;
+  // BS23 ยามาโตะ: ในเทิร์นนี้ อัลติเมทของเราถูกป้องกันโดยสปิริตของคู่แข่ง
+  if (b && !b.ultBlockedLifeDone && b.blockers.length > 0) {
+    const atk = s.cards[b.attackerId]!;
+    const marks = (s.ultBlockedLife ?? []).filter((m) => m.turn === s.turn && m.player === atk.owner);
+    if (marks.length > 0 && ctx.db.get(atk.cardNo).type === 'ultimate' && b.blockers.some((x) => ['spirit', 'brave'].includes(ctx.db.get(s.cards[x]!.cardNo).type))) {
+      b.ultBlockedLifeDone = true;
+      const defender = opponentOf(atk.owner);
+      for (const m of marks) if (!loseLife(ctx, defender, 1, atk.owner, 'reserve', false, { bySource: m.sourceId })) queueLifeLostTriggers(ctx, defender, 1, b.attackerId);
+    }
+  }
   const lb = b?.lifeOnBlocked;
   if (!b || !lb || lb.done || b.blockers.length === 0) return;
   const attacker = s.cards[b.attackerId]!;
@@ -1592,6 +1617,8 @@ function resolveBattle(ctx: Ctx): void {
     }
     // ลิมิเต็ดบาเรีย: ไลฟ์ไม่ได้รับความเสียหายจากการโจมตีของสปิริตคอสต์ตั้งแต่ N
     if (lifeShielded(s, db, defender, attacker.id)) dmg = 0;
+    // BS23 ลิบรา-โกเล็ม: ขณะที่สปิริตนี้อยู่ในรูปแบบฟื้นสภาพ ไลฟ์ของคู่แข่งไม่ลดลง
+    if (s.battle?.noLifeIfRefreshed === attacker.id && attacker.state === 'refresh') dmg = 0;
     // BS11 หิมะน้ำแข็ง เซอร์เคิล: การ์ดที่ถูกระบุทำความเสียหายแก่ไลฟ์ไม่ได้ในเทิร์นนี้
     if ((s.noLifeDamageCards ?? []).some((l) => l.cardId === attacker.id && l.player === defender && l.turn === s.turn)) dmg = 0;
     // BS08 กำแพงผลึกขาว (โซลคอร์): ในเทิร์นนี้ไลฟ์เสียหายรวมได้ไม่เกิน 1 (loseLife ตัดซ้ำอีกชั้นสำหรับความเสียหายทุกแบบ)
