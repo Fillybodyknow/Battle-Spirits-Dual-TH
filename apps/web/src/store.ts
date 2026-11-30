@@ -40,6 +40,7 @@ import {
   currentBp,
   minCores,
   summonMinCores,
+  summonConditionOk,
   effectSummonTax,
   payableCost,
   magicBanned,
@@ -182,6 +183,8 @@ export function canQuickSummon(s: GameState, cardId: string): boolean {
   const reserve = s.players[card.owner].reserve;
   const normal = reserve.filter((id) => !s.cores[id]!.isSoul).length;
   if (quick.soul) return normal >= summonMinCores(s, db, cardId) && reserve.some((id) => s.cores[id]!.isSoul);
+  // BS28 เซย์ริวบิ [Intense Quick]: คอร์ในแทรชครบ = แบ่งคอร์ในแทรชวาง แล้วอัญเชิญไม่จ่ายคอสต์
+  if (quick.intense) return s.players[card.owner].trashCores.length >= quick.intense && summonConditionOk(s, db, cardId);
   // ไซเลนท์ฮิล: ใช้คอร์บนการ์ดในสนามได้ด้วย
   const extra = quickAnyCores(s, db, card.owner) ? s.players[card.owner].field.reduce((n, id) => n + s.cards[id]!.cores.length, 0) : 0;
   return reserve.length + extra >= payableCost(s, db, card.owner, def, baseCost(s, db, cardId)) + summonMinCores(s, db, cardId);
@@ -2955,8 +2958,18 @@ let roomTouchTimer: ReturnType<typeof setInterval> | null = null;
 /** เวลาเซิร์ฟเวอร์ - เวลาเครื่องนี้: นาฬิกาเครื่องผู้เล่นคลาดเคลื่อนได้ (ตั้งวันผิด) → ดัชนีห้อง / การกวาดใช้เวลาเซิร์ฟเวอร์เสมอ */
 let serverOffset: number | null = null;
 async function serverNow(): Promise<number> {
-  if (serverOffset === null) serverOffset = (await transport.serverTimeOffset?.().catch(() => 0)) ?? 0;
-  return Date.now() + serverOffset;
+  return Date.now() + ((await serverOffsetKnown()) ?? 0);
+}
+
+/** ส่วนต่างนาฬิกาเครื่องกับเซิร์ฟเวอร์ (null = ยังรู้ไม่ได้: ต่อไม่ติด) · จำเฉพาะค่าที่อ่านได้จริง */
+async function serverOffsetKnown(): Promise<number | null> {
+  if (serverOffset !== null) return serverOffset;
+  if (!transport.serverTimeOffset) return (serverOffset = 0);
+  try {
+    return (serverOffset = await transport.serverTimeOffset());
+  } catch {
+    return null;
+  }
 }
 
 /** จดว่าห้องนี้ยังมีคนอยู่ (และเริ่มจดซ้ำเป็นระยะระหว่างที่เครื่องนี้อยู่ในห้อง) */
@@ -2992,13 +3005,27 @@ export async function sweepRooms(force = false): Promise<number> {
   }
   try {
     await transport.signIn();
+    // ไม่รู้เวลาเซิร์ฟเวอร์ = ไม่กวาด (นาฬิกาเครื่องที่เพี้ยนจะลบห้องที่ยังเล่นกันอยู่)
+    const offset = await serverOffsetKnown();
+    if (offset === null) return 0;
     const index = ((await transport.readPath(ROOM_INDEX)) ?? {}) as Record<string, unknown>;
-    const cut = (await serverNow()) - ROOM_STALE_MS;
+    const now = Date.now() + offset;
+    const cut = now - ROOM_STALE_MS;
     const stale = Object.entries(index)
       .filter(([, t]) => typeof t !== 'number' || t < cut)
       .map(([code]) => code);
-    for (const code of stale) await removeRoom(code);
-    return stale.length;
+    let removed = 0;
+    for (const code of stale) {
+      // ยังมีคนต่ออยู่ (สมาชิกห้องดวล / ปิงของห้องเกม ลบเองเมื่อหลุด) = ไม่ลบ แค่จดเวลาใหม่
+      const [members, pings] = await Promise.all([transport.readPath(`rooms/${code}/members`), transport.readPath(`rooms/${code}/pings`)]);
+      if ((members && Object.keys(members as object).length > 0) || (pings && Object.keys(pings as object).length > 0)) {
+        await transport.setPath(`${ROOM_INDEX}/${code}`, now).catch(() => {});
+        continue;
+      }
+      await removeRoom(code);
+      removed++;
+    }
+    return removed;
   } catch {
     return 0;
   }

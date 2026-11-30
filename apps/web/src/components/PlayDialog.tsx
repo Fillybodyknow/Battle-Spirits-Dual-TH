@@ -84,6 +84,8 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   // [Quick] ใน Flash timing: ใช้ Core จากรีเสิร์ฟเท่านั้น / [Soul Quick]: จ่ายด้วย Soul Core 1 ดวง
   const quickAb = kind === 'summon' && flashPlayer(state) === player ? quickAbility(state, db, cardId) : undefined;
   const soulQuick = quickAb?.kind === 'quick' && !!quickAb.soul;
+  // BS28 เซย์ริวบิ [Intense Quick]: ไม่จ่าย/ไม่วางคอร์ที่นี่ (แบ่งคอร์ในแทรชแล้ววางคอร์ในขั้นถัดไปบนกระดาน)
+  const intenseQuick = quickAb?.kind === 'quick' && !!quickAb.intense;
   const reserveSoul = p.reserve.find((id) => state.cores[id]!.isSoul);
   // อัญเชิญจากแทรช: คอสต์ตาม "ถือว่ามีคอสต์" ในแทรช และบางเอฟเฟกต์ต้องใช้ Soul Core ร่วมจ่าย
   const fromTrash = p.trashCards.includes(cardId);
@@ -145,8 +147,8 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   // จินเบร์: แอทแท็คสเต็ปของคู่แข่ง ใช้เมจิคต้องจ่ายคอสต์เพิ่ม
   // สิงโตควันม่วง: อัญเชิญโดยเอฟเฟกต์ ([Quick] / จากแทรช) ต้องจ่ายเพิ่ม
   const tax = kind === 'useMagic' ? magicBurstTax(state, db, player).amount : kind === 'summon' && (quickAb || fromTrash) ? effectSummonTax(state, db, cardId).cost : 0;
-  const cost = soulQuick ? tax : payableCost(state, db, player, useFullRed ? { ...def, reduction: {} } : def, base) + tax;
-  const allowPlace = kind !== 'useMagic' && !braveOnto;
+  const cost = intenseQuick ? 0 : soulQuick ? tax : payableCost(state, db, player, useFullRed ? { ...def, reduction: {} } : def, base) + tax;
+  const allowPlace = kind !== 'useMagic' && !braveOnto && !intenseQuick;
   // [Quick] + ไซเลนท์ฮิล: ใช้คอร์บนการ์ดในสนามได้ด้วย (ใช้คอร์ในรีเสิร์ฟก่อน)
   const fieldPool = quickAb && !soulQuick && quickAnyCores(state, db, player) ? p.field.flatMap((id) => state.cards[id]!.cores) : [];
   // รีเสิร์ฟก่อน แล้วค่อยคอร์ส่วนเกินบนสนาม (ไม่พอแค่รีเสิร์ฟ = ดึงจากสนามให้เอง)
@@ -198,7 +200,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   }
 
   // Core ที่คลิกปรับได้: Reserve + Core บนการ์ดในสนาม ([Quick] ใช้ได้แค่ Reserve เว้นแต่มีเอฟเฟกต์ให้ใช้ Core บนสนาม)
-  const pool = quickAb && fieldPool.length === 0 ? p.reserve : [...p.reserve, ...p.field.flatMap((id) => state.cards[id]!.cores)];
+  const pool = intenseQuick ? [] : quickAb && fieldPool.length === 0 ? p.reserve : [...p.reserve, ...p.field.flatMap((id) => state.cards[id]!.cores)];
   // แบบอัตโนมัติ: แสดง Core ที่จะจ่าย/วางบนกระดานทันที (คลิก Core ไหนก็ได้ = เริ่มปรับเองจากชุดนี้)
   const nexusKey = [...nexusPickable, '|', ...nexusPicked, '|', nexusMax].join(',');
   const autoKey = [...auto.pay, '|', ...auto.place, '|', ...pool, '|', nexusKey].join(',');
@@ -228,6 +230,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   const confirm = () => {
     if (kind === 'useMagic') dispatch({ type: 'useMagic', player, cardId, payment, timing });
     else if (braveOnto) dispatch({ type: 'summon', player, cardId, payment, placement: [], braveOnto });
+    else if (intenseQuick) dispatch({ type: 'summon', player, cardId, payment: [], placement: [] });
     else if (soulQuick && reserveSoul) dispatch({ type: 'summon', player, cardId, payment: [reserveSoul, ...payment.filter((id) => id !== reserveSoul)], placement });
     else if (kind === 'summon' && ((mill > 0 && millMax > 0) || (nexusPay > 0 && nexusMax > 0) || useFullRed))
       dispatch({
@@ -268,7 +271,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
             <div className="text-[11px] font-bold text-emerald-300">
               {playerLabel(player)} · {braveOnto ? 'ร่วมร่าง' : TITLE[kind]}
               {timing && <span className="ml-1 text-yellow-300">[{timing === 'main' ? 'Main' : 'Flash'}]</span>}
-              {quickAb && <span className="ml-1 text-emerald-200">[{soulQuick ? 'Soul Quick' : 'Quick'}]</span>}
+              {quickAb && <span className="ml-1 text-emerald-200">[{soulQuick ? 'Soul Quick' : intenseQuick ? 'Intense Quick: แบ่งคอร์ในแทรชวาง แล้วอัญเชิญไม่จ่ายคอสต์' : 'Quick'}]</span>}
               {fromTrash && <span className="ml-1 text-purple-300">[จากแทรช{mustSoul ? ' · ต้องใช้ Soul Core จ่าย' : ''}]</span>}
               {ignoreCond && <span className="ml-1 text-purple-300">[ไม่สนเงื่อนไขอัญเชิญ · ต้องใช้ Soul Core จ่าย]</span>}
               {tax > 0 && <span className="ml-1 text-rose-300">[จ่ายเพิ่ม {tax}]</span>}

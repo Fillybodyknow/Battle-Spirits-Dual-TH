@@ -41,6 +41,17 @@ export interface DeckValidation {
   errors: DeckError[];
 }
 
+/** ชื่อการ์ดที่ใส่ในเด็คได้กี่ใบก็ได้ (ability unlimitedCopies · คาเมจูจิ แห่งสี่เกราะสวรรค์) */
+const unlimitedCache = new WeakMap<CardDatabase, Set<string>>();
+export function unlimitedNames(db: CardDatabase): Set<string> {
+  let set = unlimitedCache.get(db);
+  if (!set) {
+    set = new Set(db.all().filter((c) => c.abilities.some((a) => a.kind === 'unlimitedCopies')).map((c) => c.name));
+    unlimitedCache.set(db, set);
+  }
+  return set;
+}
+
 /** ตรวจเด็คตามหมวด 5: ขั้นต่ำ 40 ใบ, ชื่อเดียวกันไม่เกิน 3 ใบ, รายการ Banned/Restricted */
 export function validateDeck(
   entries: DeckEntry[],
@@ -73,7 +84,7 @@ export function validateDeck(
     const restrictedMax = rules.restricted[name];
     if (restrictedMax !== undefined && count > restrictedMax) {
       errors.push({ code: 'RESTRICTED', name, count, max: restrictedMax });
-    } else if (count > rules.maxCopiesPerName) {
+    } else if (count > rules.maxCopiesPerName && !unlimitedNames(db).has(name)) {
       errors.push({ code: 'TOO_MANY_COPIES', name, count, max: rules.maxCopiesPerName });
     }
   }

@@ -659,6 +659,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     if (flash) {
       if (flash.priority !== player) fail('NOT_YOUR_PRIORITY', 'ยังไม่ถึงตาคุณใน Flash timing');
       if (!quick && !trashRule) fail('WRONG_PHASE', 'อัญเชิญใน Flash timing ได้เฉพาะการ์ดที่มี [Quick]');
+      if (quick?.intense && s.players[player].trashCores.length < quick.intense) fail('NOT_ENOUGH_CORES', `[Intense Quick] ต้องมีคอร์ในแทรชตั้งแต่ ${quick.intense} เม็ด`);
       if (s.battle?.noFlash === player) fail('NO_FLASH', 'ในการต่อสู้นี้ใช้เอฟเฟกต์แฟลชไม่ได้');
       if (!inTrash && s.battle?.noHandFlash === player && !(s.shownCards ?? []).includes(cardId)) fail('NO_FLASH', 'ในการต่อสู้นี้ใช้การ์ดในมือในช่วง Flash ไม่ได้');
       // เบรฟที่มี [Quick] อัญเชิญมาร่วมร่างทันทีในแอทแท็คสเต็ปได้ (กติกา 04)
@@ -675,6 +676,24 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     if (summonBanned(s, db, player, def)) fail('SUMMON_BANNED', 'ในเทิร์นนี้อัญเชิญการ์ดนี้ไม่ได้ (เอฟเฟกต์ของคู่แข่ง)');
     // BSC04 ไดอาน่า-เฟลอร์ X: คู่แข่งอัญเชิญเบรฟในรูปแบบสปิริตไม่ได้ (ร่วมร่างโดยตรงได้)
     if (def.type === 'brave' && !braveOnto && braveSpiritBanSource(s, db, player)) fail('SUMMON_BANNED', 'ให้เบรฟอยู่ในรูปแบบสปิริตไม่ได้ (เอฟเฟกต์ของคู่แข่ง)');
+
+    // BS28 เซย์ริวบิ [Intense Quick]: แบ่งคอร์ทั้งหมดในแทรชวางบนการ์ดในสนาม/รีเสิร์ฟของเราตามต้องการ แล้วอัญเชิญไม่จ่ายคอสต์ (วางคอร์แบบอัญเชิญด้วยเอฟเฟกต์)
+    if (flash && !inTrash && quick?.intense) {
+      flash.consecutivePasses = 0;
+      flash.priority = opponentOf(player);
+      delete flash.seatsPassed;
+      emit(ctx, { type: 'activated', player, cardId, source: quick.source });
+      enqueue(ctx, {
+        controller: player,
+        sourceId: cardId,
+        source: quick.source,
+        steps: [{ do: 'trashCoresSpread', anywhere: true }, { do: 'summonCardFree', which: 'self' }],
+        paidWithSoul: false,
+        trashWhenDone: false,
+      });
+      runQueue(ctx);
+      return;
+    }
 
     const p = s.players[player];
     const card = s.cards[cardId]!;
@@ -1619,6 +1638,8 @@ function resolveBattle(ctx: Ctx): void {
   battle.blockersAtResolve = [...blockers];
   // BS11 อิตทัน โมเมน: ผู้โจมตีมี Lv เท่ากับหรือมากกว่าผู้ป้องกัน = ไม่เทียบ BP และถือว่าไม่ถูกป้องกัน
   if (battle.levelUnblock === attacker.owner && blockers.length > 0 && blockers.every((id) => cardLevel(s, db, attacker.id) >= cardLevel(s, db, id))) blockers = [];
+  // BS28 โลกจันทราฯ: ไม่เทียบ BP และถือว่าไม่ถูกป้องกัน
+  if (battle.asUnblocked) blockers = [];
   if (blockers.length === 0) {
     // BS10 เพลิงจิ้งจอกอิมแพ็ค: สปิริตเผ่าที่ระบุของผู้ใช้ไม่ถูกป้องกัน → เจ็มกลายเป็นสีนั้น N เม็ด
     const siu = battle.symbolIfUnblocked;
@@ -1641,6 +1662,8 @@ function resolveBattle(ctx: Ctx): void {
     if (lifeShielded(s, db, defender, attacker.id)) dmg = 0;
     // BS23 ลิบรา-โกเล็ม: ขณะที่สปิริตนี้อยู่ในรูปแบบฟื้นสภาพ ไลฟ์ของคู่แข่งไม่ลดลง
     if (s.battle?.noLifeIfRefreshed === attacker.id && attacker.state === 'refresh') dmg = 0;
+    // BS28 บับบลี่คอนฟิวส์: ในการต่อสู้นี้ ไลฟ์ของผู้ป้องกันไม่ลดจากการโจมตี
+    if (s.battle?.lifeShield === defender) dmg = 0;
     // BS11 หิมะน้ำแข็ง เซอร์เคิล: การ์ดที่ถูกระบุทำความเสียหายแก่ไลฟ์ไม่ได้ในเทิร์นนี้
     if ((s.noLifeDamageCards ?? []).some((l) => l.cardId === attacker.id && l.player === defender && l.turn === s.turn)) dmg = 0;
     // BS08 กำแพงผลึกขาว (โซลคอร์): ในเทิร์นนี้ไลฟ์เสียหายรวมได้ไม่เกิน 1 (loseLife ตัดซ้ำอีกชั้นสำหรับความเสียหายทุกแบบ)

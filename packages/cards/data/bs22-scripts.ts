@@ -22,6 +22,70 @@ const BURST_SET: Condition = { ownBurstSet: true };
 const MECH = 'สมิงจักรกล';
 /** 魔影 */
 const SHADOW = 'เงามาร';
+/** 四甲天 (ชื่อการ์ด) */
+const SHIKOTEN = 'สี่เกราะสวรรค์';
+/** 星将 */
+const STAR_GENERAL = 'ขุนพลดวงดาว';
+/** 剣獣 */
+const SWORD_BEAST = 'ศาสตราสมิง';
+/** 殻人 */
+const INSECTOID = 'มนุษย์แมลง';
+/** 詩姫 */
+const DIVA = 'ดีว่า';
+/** 想獣 */
+const IMAGINARY = 'สัตว์มายา';
+/** 極竜 */
+const ULT_DRAGON = 'สุดยอดมังกร';
+/** 新生 */
+const REBORN = 'ร่างคืนจุติ';
+const SHINY = 'ไชนี่ฮาร์ท';
+/** 闘神 */
+const WARRIOR_SPIRIT = 'วิญญาณนักรบ';
+const READY_NEXUS: Condition = { allyHas: { types: ['nexus'], state: 'refresh' } };
+/** Summon Bolt: คอสต์ a/b "เมื่อสปิริตนี้โจมตี/ป้องกัน": เมื่อจบการต่อสู้ ทำลายสปิริตนี้ เพื่ออัญเชิญสปิริตเผ่าเดียวกันคอสต์ a หรือ b จากมือไม่จ่ายคอสต์ (แบบ BS21) */
+const boltFilter = (costs: number[]): CardFilter => ({ types: ['spirit'], costIn: costs, sameFamilyAs: 'self' });
+const summonBolt = (levels: number[], costs: number[]) => ({
+  kind: 'trigger' as const,
+  on: ['attack', 'block'] as ('attack' | 'block')[],
+  levels,
+  steps: [
+    {
+      do: 'atBattleEnd' as const,
+      steps: [
+        {
+          do: 'chooseOne' as const,
+          options: [
+            {
+              label: `Summon Bolt: ทำลายสปิริตนี้ เพื่ออัญเชิญสปิริตคอสต์ ${costs.join('/')} เผ่าเดียวกันจากมือไม่จ่ายคอสต์`,
+              if: { all: [{ selfCoresAtLeast: 1 }, { summonBoltCandidate: boltFilter(costs) }] } as Condition,
+              steps: [{ do: 'destroySelf' } as Step, { do: 'summonFromHandFree', filter: boltFilter(costs), summonBolt: true } as Step],
+            },
+            {
+              label: `Summon Bolt: อัญเชิญสปิริตคอสต์ ${costs.join('/')} เผ่าเดียวกันจากมือไม่จ่ายคอสต์`,
+              if: { all: [{ summonBoltAfterBattleLoss: true }, { summonBoltCandidate: boltFilter(costs) }] } as Condition,
+              steps: [{ do: 'summonFromHandFree', filter: boltFilter(costs), summonBolt: true } as Step],
+            },
+            NO,
+          ],
+        },
+      ],
+    },
+  ],
+});
+/** Assault: N "เมื่อสปิริตนี้โจมตี": เทิร์นละไม่เกิน N ครั้ง เสื่อมสภาพเน็กซัสเรา 1 ใบ เพื่อฟื้นสภาพ (แบบ BS12) */
+const assault = (levels: number[], n: number) => ({
+  kind: 'trigger' as const,
+  on: 'attack' as const,
+  levels,
+  steps: [
+    may(
+      `[Assault: ${n}] เสื่อมสภาพเน็กซัสเรา 1 ใบ: ฟื้นสภาพสปิริตนี้`,
+      [{ do: 'markOnce', key: 'assault' }, { do: 'exhaustOwn', filter: { types: ['nexus'], state: 'refresh' } }, { do: 'refreshSelf' }, { do: 'assaultFired' }],
+      { all: [{ usedFewerThan: { key: 'assault', max: n } }, { selfExhausted: true }, READY_NEXUS] },
+    ),
+  ],
+});
+const ABSOLUTE = 'แอปโซลูท';
 /** สปิริตที่มี Poison Blade */
 const HAS_POISON: CardFilter = { textIncludes: ['Poison Blade'] };
 /** Poison Blade : N เมื่อสปิริตนี้โจมตี/ป้องกัน */
@@ -36,6 +100,7 @@ const draw = (count = 1): Step => ({ do: 'draw', count });
 const destroyBp = (maxBp: number, types: CardFilter['types'] = SPIRIT, count?: number): Step => ({ do: 'destroyChosenOpponent', filter: { types, maxBp }, ...(count ? { count } : {}) });
 const destroyNexus = (count?: number): Step => ({ do: 'destroyChosenOpponent', filter: NEXUS, ...(count ? { count } : {}) });
 const rush = (color: 'green', n = 1): Condition => ({ rush: { color, count: n } });
+const rushOf = (color: 'red' | 'green' | 'white' | 'yellow' | 'blue' | 'purple', n = 1): Condition => ({ rush: { color, count: n } });
 /** U Trigger เมื่ออัลติเมทนี้โจมตี */
 const uTrigger = (levels: number[], then: Step[]) => ({ kind: 'trigger' as const, on: 'attack' as const, levels, steps: [{ do: 'uTrigger' as const, then }] });
 const doubleUTrigger = (levels: number[], then: Step[]) => ({ kind: 'trigger' as const, on: 'attack' as const, levels, steps: [{ do: 'uTrigger' as const, double: true as const, then }] });
@@ -393,6 +458,354 @@ export const BS22_SCRIPTS: Record<string, CardScript> = {
           all: [{ alliesAtLeast: 2 }, { opponentHas: { types: ['ultimate'] } }],
         }),
         when(BURST_SET, [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxCost: 3, state: 'exhausted' } }]),
+      ],
+    },
+  ],
+
+  // ---------------- เขียว: สปิริต (BS28 · ชุด BS22)
+  'เบลด-จี': [{ kind: 'quick' }],
+  'คาเมจูจิ แห่งสี่เกราะสวรรค์': [{ kind: 'unlimitedCopies' }, { kind: 'trigger', on: 'summon', levels: ALL2, steps: [{ do: 'voidCore', to: 'self', count: 1 }] }],
+  ทานุกริน: [
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: ALL2,
+      steps: [
+        { do: 'voidCore', to: 'ally', count: 1, filter: { types: SPIRIT, color: 'red' } },
+        when(rushOf('red'), [destroyNexus()]),
+        when(rushOf('red', 2), [destroyBp(4000)]),
+      ],
+    },
+  ],
+  ไนฟ์ซิเคดา: [{ kind: 'trigger', on: 'summon', levels: ALL2, steps: [{ do: 'voidCore', to: 'reserve', count: 1 }, when(BURST_SET, [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } }])] }],
+  'โฮตารุฮิเมะ แห่งสี่เกราะสวรรค์': [{ kind: 'quick' }, { kind: 'blockOpponentBurst', levels: [2], anyTurn: true, if: { allyHas: { nameIncludes: [SHIKOTEN], inBattle: true } } }],
+  'แคนเซอร์ด-รีเวิร์ส': [
+    { kind: 'trigger', on: 'summon', levels: ALL2, steps: [{ do: 'voidCore', to: 'self', count: 1 }, { do: 'voidCore', to: 'otherAlly', count: 1, filter: { family: STAR_GENERAL } }] },
+    {
+      kind: 'trigger',
+      on: 'allyAttackHitLife',
+      subject: { card: { family: STAR_GENERAL, hasBraves: true } },
+      levels: [2],
+      ownTurnOnly: true,
+      steps: [{ do: 'opponentLifeToReserve', count: 1, to: 'trash' }],
+    },
+  ],
+  'ไดโกกุ แห่งสี่เกราะสวรรค์': [
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: ALL3,
+      steps: [may('ทิ้งการ์ดในมือทั้งหมด: จั่วการ์ดเท่ากับจำนวนการ์ดในมือคู่แข่ง', [{ do: 'discardHandDrawOpponentCount' }], { handAtLeast: 1 })],
+    },
+    { kind: 'replaceDestroy', levels: L23, subject: { nameIncludes: [SHIKOTEN] }, battle: true, state: 'refresh', ownCore: 1, if: { ownAttackStep: true } },
+  ],
+  ชิวาวังโกะ: [
+    {
+      kind: 'burst',
+      on: 'afterLifeLost',
+      steps: [{ do: 'voidCore', to: 'reserve', count: 1 }, when({ allyHas: { types: ['ultimate'], color: 'green' } }, [{ do: 'exhaustOpponent', count: 2, filter: { types: SPIRIT } }]), { do: 'summonThisFree' }],
+    },
+  ],
+  'ไรดีน-วูล์ฟ': [
+    {
+      kind: 'burst',
+      on: 'afterAllyDestroyedByOpponent',
+      steps: [
+        { do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } },
+        { do: 'refreshChosenAlly', filter: { types: ['ultimate'], family: SWORD_BEAST, state: 'exhausted' } },
+        { do: 'summonThisFree' },
+      ],
+    },
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: L23,
+      steps: [
+        may('เสื่อมสภาพสปิริตคอสต์ไม่เกิน 4 ของคู่แข่ง 1 ตัว: ฟื้นสภาพสปิริตนี้', [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT, maxCost: 4 } }, { do: 'refreshSelf' }], {
+          opponentHas: { types: SPIRIT, maxCost: 4, state: 'refresh' },
+        }),
+      ],
+    },
+  ],
+  จักรพรรดิเกราะปฐมกาล: [
+    {
+      kind: 'burst',
+      on: 'afterLifeLost',
+      steps: [when({ lifeAtMost: 3 }, [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRITISH } }]), { do: 'summonThisFree' }],
+    },
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: [2],
+      steps: [
+        may(
+          'อัญเชิญไม่จ่ายคอสต์การ์ดสปิริตเผ่า [มนุษย์แมลง] ในมือ 1 ใบ: ฟื้นสภาพสปิริตนี้',
+          [{ do: 'markOnce', key: 'shikotei' }, { do: 'summonFromHandFree', filter: { types: ['spirit'], family: INSECTOID }, then: [{ do: 'refreshSelf' }] }],
+          { all: [{ usedFewerThan: { key: 'shikotei', max: 1 } }, { handHas: { types: ['spirit'], family: INSECTOID } }] },
+        ),
+      ],
+    },
+  ],
+
+  // ---------------- เขียว: อัลติเมท
+  'อัลติเมท โชคัตสึเรียว': [
+    {
+      kind: 'burst',
+      on: 'afterAllyDestroyedByOpponent',
+      steps: [{ do: 'summonThisFree' }, when({ not: { handAtLeast: 3 } }, [{ do: 'exhaustAllOpponent', filter: { types: SPIRIT } }])],
+    },
+    uTrigger([4], [{ do: 'refreshAllAllies', filter: { types: SPIRIT } }]),
+  ],
+  'สวรรค์อัสนี ธันเดอร์-วูล์ฟ': [{ kind: 'trigger', on: 'summon', levels: U34, steps: [{ do: 'voidCore', to: 'reserve', count: 2 }] }, { kind: 'uHand', levels: U34, color: 'green' }],
+  'อัลติเมท เซย์ริวบิ': [
+    { kind: 'quick', intense: 5 },
+    { kind: 'trigger', on: ['attack', 'block'], levels: [4], steps: [{ do: 'uTrigger', then: [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRITISH } }] }] },
+  ],
+
+  // ---------------- เขียว: เน็กซัส / เมจิค
+  ปราสาทสวรรค์เกราะตระหง่าน: [
+    {
+      kind: 'trigger',
+      on: 'startStep',
+      levels: ALL2,
+      steps: [may('เปิดการ์ดใบบนสุดเด็คของเรา 1 ใบ', [{ do: 'revealSummon', count: 1, filter: { types: ['spirit'], nameIncludes: [SHIKOTEN] }, max: 1, rest: 'top' }], { deckAtLeast: 1 })],
+    },
+    [
+      { kind: 'destroyImmune', levels: [2], if: { allyHas: { types: SPIRIT, nameIncludes: [SHIKOTEN] } }, scope: { self: true } },
+      { kind: 'bounceImmuneAllies', levels: [2], if: { allyHas: { types: SPIRIT, nameIncludes: [SHIKOTEN] } }, filter: { names: ['ปราสาทสวรรค์เกราะตระหง่าน'] } },
+    ],
+  ],
+  บีทเทิลสตอร์ม: [
+    {
+      kind: 'magic',
+      timing: 'flash',
+      noDispersion: true,
+      steps: [
+        may(
+          'ฟื้นสภาพสปิริตที่มีชื่อ "สี่เกราะสวรรค์" ของเรา 1 ตัว: เสื่อมสภาพสปิริตของคู่แข่ง 1 ตัว',
+          [{ do: 'refreshChosenAlly', filter: { types: SPIRIT, nameIncludes: [SHIKOTEN], state: 'exhausted' } }, { do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } }],
+          { all: [{ allyHas: { types: SPIRIT, nameIncludes: [SHIKOTEN], state: 'exhausted' } }, { opponentHas: { types: SPIRIT, state: 'refresh' } }] },
+        ),
+        when(BURST_SET, [{ do: 'refreshChosenAlly', filter: { types: SPIRIT, state: 'exhausted' } }]),
+      ],
+    },
+  ],
+  ไบน์ดิ้งรูท: [
+    { kind: 'burst', on: 'afterOpponentHandIncreased', steps: [{ do: 'opponentDiscards', count: 1, perHandIncrease: true }, { do: 'payToUseFlash' }] },
+    {
+      kind: 'magic',
+      timing: 'flash',
+      steps: [
+        {
+          do: 'chooseOne',
+          options: [
+            { label: 'เสื่อมสภาพสปิริตของคู่แข่ง 1 ตัว', if: { opponentHas: { types: SPIRIT, state: 'refresh' } }, steps: [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } }] },
+            { label: 'เสื่อมสภาพสปิริตคอสต์ไม่เกิน 3 ทั้งหมดของคู่แข่ง', steps: [{ do: 'exhaustAllOpponent', filter: { types: SPIRIT, maxCost: 3 } }] },
+          ],
+        },
+      ],
+    },
+  ],
+
+  // ---------------- เหลือง: สปิริต (BS28 · ชุด BS22)
+  คาจิคาจิอุซางิ: [
+    {
+      kind: 'trigger',
+      on: ['destroyedByOpponent', 'depletedByOpponent'],
+      levels: ALL2,
+      steps: [draw(1), when(BURST_SET, [{ do: 'refreshChosenAlly', filter: { types: SPIRIT, color: 'yellow', state: 'exhausted' } }])],
+    },
+  ],
+  คาจิคาจิทานุกิ: [
+    { kind: 'summonSymbol', levels: ALL3, filter: { types: ['ultimate'] }, color: 'yellow', count: 1 },
+    [
+      { kind: 'colorAlso', levels: ALL3, color: 'red' },
+      { kind: 'symbolAlsoColor', levels: ALL3, color: 'red' },
+    ],
+  ],
+  'นักร้อง มาร์ล': [
+    {
+      kind: 'activated',
+      levels: ALL3,
+      timing: 'attackFlash',
+      label: 'เสื่อมสภาพสปิริตนี้: สปิริตเผ่า [ดีว่า] ของเราที่กำลังต่อสู้ 1 ตัว BP+3000',
+      if: { all: [{ not: { selfExhausted: true } }, { allyHas: { types: SPIRIT, family: DIVA, inBattle: true } }] },
+      steps: [{ do: 'exhaustSelf' }, { do: 'buffChosen', amount: 3000, ally: true, filter: { types: SPIRIT, family: DIVA, inBattle: true }, untilBattleEnd: true }],
+    },
+    { kind: 'teamAlso', levels: [3], teams: [SHINY, ABSOLUTE] },
+  ],
+  เคปเพนต้นฝึกหัด: [
+    { kind: 'unblockableByCost', levels: ALL3, attacker: { types: SPIRIT, nameIncludes: ['เพนต้น'] }, byUltimates: true },
+  ],
+  'ปริ๊นเซส ฮาจิคาซึกิ': [
+    { kind: 'burstOnDiscardAllies', levels: ALL3, filter: { types: ['magic'] } },
+    { kind: 'replaceDestroy', levels: L23, subject: { self: true }, battle: true, state: 'exhausted' },
+  ],
+  'สัตว์ศักดิ์สิทธิ์ ไคจิ': [
+    [
+      { kind: 'unblockableByCost', levels: [2], attacker: { types: SPIRIT, family: IMAGINARY }, maxLevel: 1 },
+      { kind: 'unblockableByCost', levels: [2], if: BURST_SET, attacker: { types: SPIRIT, family: IMAGINARY }, maxLevel: 2 },
+    ],
+  ],
+  'นักวิชาการภูต ซาเคีย': [
+    { kind: 'trigger', on: 'summon', levels: ALL2, steps: [{ do: 'revealPickRestTrash', count: 4, filter: { types: ['magic'] }, rest: 'top' }] },
+    { kind: 'reductionAlsoColors', levels: ALL2, colors: ['yellow'], allies: { types: ['magic'] }, attackStepOnly: true },
+  ],
+  'ผู้บัญชาการนักร้อง มิเรฟา': [
+    { kind: 'burst', on: 'afterLifeLost', steps: [{ do: 'summonThisFree' }] },
+    { kind: 'burstOnDiscard', steps: [{ do: 'bounceOpponent', filter: { types: SPIRIT }, to: 'deckBottom' }] },
+    { kind: 'symbolOverrideAllies', levels: L23, if: BURST_SET, filter: { types: SPIRIT, family: DIVA }, color: 'yellow', count: 2 },
+  ],
+  'นางฟ้าปืนใหญ่ คาน่อน': [
+    {
+      kind: 'burst',
+      on: 'afterLifeLost',
+      steps: [when({ lifeAtMost: 3 }, [{ do: 'debuffAllOpponent', amount: 10000, filter: { types: SPIRITISH }, destroyAtZero: true }]), { do: 'summonThisFree' }],
+    },
+    { kind: 'destroyOppAtZero', levels: L23 },
+  ],
+
+  // ---------------- เหลือง: อัลติเมท
+  'สวรรค์วารี ปริ๊นเซส-โอโตะ': [
+    { kind: 'uHand', levels: U345, color: 'yellow' },
+    { kind: 'replaceDestroy', levels: [4, 5], subject: { self: true }, battle: true, state: 'exhausted', exhaustOwn: { types: SPIRIT, color: 'yellow' } },
+  ],
+  'อัลติเมท ช็อคโกดรา': [
+    { kind: 'burst', on: 'afterAllyDestroyedByOpponent', steps: [{ do: 'summonThisFree' }] },
+    uTrigger([3, 4, 5, 6], [
+      may('อัญเชิญไม่จ่ายคอสต์การ์ดอัลติเมทเผ่า [ร่างคืนจุติ] ในมือ 1 ใบ', [{ do: 'summonFromHandFree', filter: { types: ['ultimate'], family: REBORN } }], { handHas: { types: ['ultimate'], family: REBORN } }),
+    ]),
+    { kind: 'effectDestroyStay', levels: [4, 5, 6], allies: { types: ['ultimate'], family: ULT_DRAGON }, if: { ownAttackStep: true }, auto: true },
+  ],
+  'อัลติเมท คางุยะ': [
+    {
+      kind: 'burst',
+      on: 'afterLifeLost',
+      steps: [{ do: 'gainLifeFromVoid', count: 1 }, { do: 'opponentCannotAttack', types: ['spirit', 'brave'] }, { do: 'summonThisFree' }],
+    },
+    uTrigger([4, 5], [{ do: 'bounceAllOpponent', filter: { types: SPIRIT, minLevel: 2, maxLevel: 2 } }, { do: 'ifBounced', steps: [{ do: 'opponentLifeToReserve', count: 1 }] }]),
+  ],
+
+  // ---------------- เหลือง: เน็กซัส / เมจิค
+  โลกจันทราอันไกลโพ้น: [
+    { kind: 'extraSymbol', levels: ALL2, if: BURST_SET, color: 'yellow', count: 1 },
+    {
+      kind: 'trigger',
+      on: 'battleResolve',
+      levels: [2],
+      ownTurnOnly: true,
+      if: { allyHas: { types: ['ultimate'], hasBurst: true, inBattle: true } },
+      steps: [may('เสื่อมสภาพเน็กซัสนี้: ไม่เทียบ BP และถือว่าไม่ถูกป้องกัน', [{ do: 'exhaustSelf' }, { do: 'battleAsUnblocked' }], { not: { selfExhausted: true } })],
+    },
+  ],
+  บับบลี่คอนฟิวส์: [
+    {
+      kind: 'magic',
+      timing: 'flash',
+      noDispersion: true,
+      steps: [{ do: 'rearrangeOpponentCores', count: 2, filter: { types: SPIRITISH } }, when(BURST_SET, [{ do: 'battleLifeShield' }])],
+    },
+  ],
+  อิแมจินารี่เกต: [
+    {
+      kind: 'burst',
+      on: 'afterLifeLost',
+      steps: [
+        may('อัญเชิญการ์ดสปิริตสีเหลืองในมือ 1 ใบ (ไม่จ่ายคอสต์ · [เมื่อสปิริตนี้ถูกอัญเชิญ] ไม่ทำงาน)', [{ do: 'summonFromHandFree', filter: { types: ['spirit'], color: 'yellow' }, noTriggers: true }], {
+          handHas: { types: ['spirit'], color: 'yellow' },
+        }),
+        { do: 'payToUseFlash' },
+      ],
+    },
+    { kind: 'burstOnDiscard' },
+    { kind: 'magic', timing: 'flash', steps: [{ do: 'debuffChosenOpponent', amount: 5000, filter: { types: SPIRITISH }, untilBattleEnd: true }] },
+  ],
+
+  // ---------------- ฟ้า: สปิริต (BS28 · ชุด BS22)
+  'นักรบสมิง โอเซล็อต': [
+    { kind: 'summonSymbol', levels: ALL2, filter: { types: ['ultimate'] }, color: 'blue', count: 1 },
+    { kind: 'staticBp', levels: [2], if: { ownAttackStep: true }, scope: { ownNamed: ['นักรบสมิง'] }, amount: 2000 },
+  ],
+  ทวินเน็คไฮดรา: [
+    { kind: 'trigger', zone: 'trash', on: 'allySummoned', subject: { types: ['ultimate'], family: REBORN }, levels: [], steps: [{ do: 'selfFromTrashToHand' }] },
+    { kind: 'trigger', on: 'attack', levels: L23, steps: [{ do: 'voidCore', to: 'ally', count: 1, filter: { types: ['ultimate'] } }] },
+  ],
+  'นักรบสมิง โคโยตี้': [{ kind: 'trigger', on: 'attack', levels: ALL2, steps: [draw(2), { do: 'discard', count: 2 }] }],
+  'หัวหน้าโจรสลัด เอ็ดการ์': [
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: ALL3,
+      steps: [
+        may('อัญเชิญไม่จ่ายคอสต์การ์ดสปิริตคอสต์ไม่เกิน 3 ที่มี Summon Bolt ในแทรช 1 ใบ', [{ do: 'summonFromTrashFree', filter: { types: ['spirit'], maxCost: 3, textIncludes: ['Summon Bolt'] } }], {
+          trashHas: { types: ['spirit'], maxCost: 3, textIncludes: ['Summon Bolt'] },
+        }),
+      ],
+    },
+    { kind: 'staticBp', levels: L23, if: { ownAttackStep: true }, scope: { own: { types: SPIRITISH, family: WARRIOR_SPIRIT } }, amount: 2000 },
+  ],
+  'เสนาธิการโจรสลัด เซฟาส': [
+    {
+      kind: 'burst',
+      on: 'afterAllyDestroyedByOpponent',
+      steps: [
+        may(
+          'นำการ์ดสปิริต/อัลติเมทเผ่า [วิญญาณนักรบ] ในแทรช 1 ใบกลับขึ้นมือ: อัญเชิญไม่จ่ายคอสต์การ์ดสปิริตนี้',
+          [{ do: 'returnFromTrash', filter: { types: ['spirit', 'ultimate'], family: WARRIOR_SPIRIT } }, { do: 'summonThisFree' }],
+          { trashHas: { types: ['spirit', 'ultimate'], family: WARRIOR_SPIRIT } },
+        ),
+      ],
+    },
+    summonBolt(L23, [4, 8]),
+  ],
+  'นักรบสมิง อามูร์': [
+    { kind: 'burst', on: 'afterLifeLost', steps: [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxCost: 6 } }, { do: 'summonThisFree' }] },
+    [
+      { kind: 'trigger', on: 'allyAttack', levels: [2], subject: { types: ['ultimate'], family: ULT_DRAGON }, steps: [{ do: 'opponentMagicBanThisBattle', filter: {} }] },
+      { kind: 'trigger', on: 'allyBlock', levels: [2], subject: { types: ['ultimate'], family: ULT_DRAGON }, steps: [{ do: 'opponentMagicBanThisBattle', filter: {} }] },
+    ],
+  ],
+  'สัตว์ทะเลยักษ์ สเตลลาร์': [assault(ALL2, 3)],
+  คริสตัลไฮดรา: [
+    { kind: 'burst', on: 'afterOpponentHandIncreased', steps: [when({ opponentHandAtLeast: 5 }, [{ do: 'opponentDiscardTo', keep: 3 }]), { do: 'summonThisFree' }] },
+  ],
+
+  // ---------------- ฟ้า: อัลติเมท
+  'อัลติเมท เอลจิเนียส': [
+    { kind: 'ultimateSymbolsAlso', levels: U34, if: { ownMainStep: true }, colors: ['red', 'blue'] },
+    uTrigger([4], [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxCost: 7 } }]),
+  ],
+  'สวรรค์สมิง ยูกิเฮียวดอร์': [{ kind: 'uHand', levels: U345, color: 'blue' }, { kind: 'trigger', on: 'attack', levels: [4, 5], steps: [draw(2), { do: 'discard', count: 2 }] }],
+  'อัลติเมท ซีซาร์': [
+    { kind: 'burst', on: 'afterLifeLost', steps: [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, textIncludes: ['Rush'] }, count: 2 }, { do: 'summonThisFree' }] },
+    uTrigger([4], [when({ oncePerGameFree: 'caesar' }, [{ do: 'markOncePerGame', key: 'caesar' }, { do: 'opponentSkipStepsNextTurn', steps: ['main'] }])]),
+  ],
+  'อัลติเมท ดรายแอน': [
+    doubleUTrigger([3, 4, 5, 6], [
+      when({ uTriggerHitsAtLeast: 1 }, [{ do: 'levelPlusThisTurn', filter: { names: ['อัลติเมท ดรายแอน'] }, amount: 1 }]),
+      when({ uTriggerHitsAtLeast: 2 }, [{ do: 'levelPlusThisTurn', filter: { names: ['อัลติเมท ดรายแอน'] }, amount: 1 }, { do: 'refreshSelf' }]),
+    ]),
+    { kind: 'maxLevelAllies', levels: [6], ownAttackStepOnly: true, filter: { types: ['ultimate'], excludeNames: ['อัลติเมท ดรายแอน'] } },
+  ],
+
+  // ---------------- ฟ้า: เน็กซัส / เมจิค
+  สมบัติลับแห่งจักรวรรดิทะเล: [{ kind: 'handImmune', levels: ALL2 }, { kind: 'discardReduce', levels: [2], color: 'blue' }],
+  สวอลโลว์เทล: [
+    { kind: 'triggerCounter', levels: [], steps: [{ do: 'ifUTriggerCard', filter: { color: 'blue' }, steps: [{ do: 'negateChosenThisTurn', filter: { types: ['ultimate'] }, opponentOnly: true }] }] },
+    { kind: 'magic', timing: 'main', steps: [draw(2), { do: 'discard', count: 1 }] },
+  ],
+  โกลด์เดียสเวฟ: [
+    {
+      kind: 'magic',
+      timing: 'flash',
+      noDispersion: true,
+      steps: [
+        may(
+          'ทำลายเบรฟ 1 ใบของสปิริตร่วมร่างของคู่แข่ง: ในการต่อสู้นี้ สปิริตนั้นสูญเสียเอฟเฟกต์ทั้งหมด',
+          [{ do: 'destroyOpponentBrave' }, { do: 'negateChosenThisTurn', filter: {}, chosen: true, untilBattleEnd: true }],
+          { opponentHas: { hasBraves: true } },
+        ),
+        when(BURST_SET, [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxCost: 3 } }]),
       ],
     },
   ],

@@ -4,17 +4,42 @@
  * - ระหว่างเกม: ตาที่ต้องรอคู่แข่ง (actorOf) แล้วไม่มี action ใหม่ 30 วิ = ถือว่าหลุด (ขึ้นป้าย) · อีก 30 วิ = แพ้
  *   (เครื่องเราส่ง concede timeout แทนเขา) · คู่แข่งไม่เคยมี action ในเกมนี้เลย = หลุดก่อนได้เล่น → ไม่นับผล ออกได้
  * - ตาของเราเองไม่มีการกระทำ 30 วิ = ป้ายเตือนว่าจะแพ้อัตโนมัติ
+ * - "การกระทำ" รวมการแตะ/คลิกหน้าจอที่ยังไม่เป็น action (จัดคอร์ในเมนสเต็ป ฯลฯ): ปิงของเขาบอกว่าแตะหน้าจอล่าสุดเมื่อไร (useNet peers.activeAt)
  * Team Battle (มีเพื่อนร่วมทีม) ยังไม่ใช้กฎนี้
  */
 import { useEffect, useRef, useState } from 'react';
 import { actorOf, opponentOf } from '@bs/engine';
 import { actedInRound, forfeitOpponent, pregameTimeout, PREGAME_CHOOSE_MS, PREGAME_GRACE_MS, useGame } from '../store';
 import { useNow } from './NetStatus';
+import { useNet } from '../online/net';
+import { seatKey } from '../online/transport';
 
 export const AFK_MS = 30_000;
 export const FORFEIT_MS = 60_000;
 /** ตัวสำรองช่วงเลือกเริ่มก่อน/หลัง: นับจากตอนเข้าช่วงเลือก (รวมฉากโยนเหรียญราว 5.5 วิ) */
 const PREGAME_FALLBACK_MS = 6_000 + PREGAME_CHOOSE_MS + PREGAME_GRACE_MS + 3_000;
+
+/** เวลาที่ผู้เล่นเครื่องนี้แตะ/คลิก/กดปุ่มล่าสุด */
+function useLocalActivity(on: boolean): number {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    if (!on) return;
+    let last = 0;
+    const mark = () => {
+      const t = Date.now();
+      // ไม่ต้องอัปเดตถี่ (ป้ายนับถอยหลังละเอียดระดับวินาที)
+      if (t - last < 1000) return;
+      last = t;
+      setAt(t);
+    };
+    const events = ['pointerdown', 'keydown', 'wheel', 'dragstart'] as const;
+    for (const e of events) window.addEventListener(e, mark, { capture: true, passive: true });
+    return () => {
+      for (const e of events) window.removeEventListener(e, mark, { capture: true });
+    };
+  }, [on]);
+  return at;
+}
 
 export function AfkWatch() {
   const online = useGame((s) => s.online);
@@ -39,7 +64,10 @@ export function AfkWatch() {
 
   const me = online?.me ?? 'p1';
   const opp = opponentOf(me);
-  const elapsed = now - since.current.at;
+  // คู่แข่งแตะหน้าจออยู่ (จัดคอร์/คิด) = ยังไม่นับว่าหลุด · เราเอง = เวลาที่แตะล่าสุดในเครื่อง
+  const oppActive = useNet((s) => s.peers[seatKey(opp, 0)]?.activeAt ?? 0);
+  const myActive = useLocalActivity(playing);
+  const elapsed = now - Math.max(since.current.at, actor === opp ? oppActive : myActive);
   const waitOpp = playing && actor === opp;
   const waitMe = playing && actor === me;
 

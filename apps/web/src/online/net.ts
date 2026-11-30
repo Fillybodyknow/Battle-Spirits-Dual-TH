@@ -6,6 +6,8 @@
  * - ปิงของคนอื่น: ฟัง rooms/<code>/pings · ไม่ได้ข่าวเกิน STALE_MS = "ไม่ตอบสนอง" · หลุดจริง = เซิร์ฟเวอร์ลบค่าของเขาให้ (removeOnDisconnect)
  * - action ที่ส่งแล้วยังไม่กลับมา (ออนไลน์ action มีผลเมื่อเซิร์ฟเวอร์ส่งกลับ): pendingSince → ป้าย "กำลังส่ง…"
  * - หลุดจากเซิร์ฟเวอร์ (Firebase .info/connected) → connected = false
+ * - a = จำนวนครั้งที่ผู้เล่นแตะ/คลิก/กดปุ่มในหน้าเกม (นับเพิ่มเมื่อมีการกระทำในเครื่องตั้งแต่ปิงครั้งก่อน) → activeAt ของที่นั่งนั้น
+ *   AfkWatch ใช้แยก "ยังคิด/จัดคอร์อยู่" (ร่างในเครื่องยังไม่ส่ง action) ออกจาก "ไม่อยู่หน้าจอ" · เครื่องเวอร์ชันเก่าไม่ส่ง a = ดูแค่ action
  * ไม่กระทบ engine (ข้อมูลแสดงผลเท่านั้น)
  */
 import { create } from 'zustand';
@@ -15,8 +17,8 @@ const PROBE_MS = 3000;
 /** ไม่ได้ข่าวจากที่นั่งนั้นนานเท่านี้ = ไม่ตอบสนอง */
 export const STALE_MS = 10_000;
 
-/** ms = ปิงที่เขาวัดได้ · gone = ค่าของเขาถูกลบ (หลุด/ออกจากเกม) · seenAt = ได้ข่าวล่าสุด */
-export type PeerPing = { ms: number; seenAt: number; gone?: boolean };
+/** ms = ปิงที่เขาวัดได้ · gone = ค่าของเขาถูกลบ (หลุด/ออกจากเกม) · seenAt = ได้ข่าวล่าสุด · activeAt = เห็นว่าเขาแตะหน้าจอล่าสุด */
+export type PeerPing = { ms: number; seenAt: number; gone?: boolean; activeAt?: number };
 
 export interface NetState {
   /** ต่อกับเซิร์ฟเวอร์อยู่ (หลุด = false) */
@@ -75,16 +77,21 @@ export function startNet(transport: Transport, code: string, seat: TableSeat | n
   const path = `rooms/${code}/pings`;
   let stopped = false;
   const lastN: Partial<Record<TableSeat, number>> = {};
+  const lastA: Partial<Record<TableSeat, number>> = {};
   const unsubPeers = transport.watchPath(path, (v) => {
-    const all = (v ?? {}) as Partial<Record<TableSeat, { ms?: number; n?: number }>>;
+    const all = (v ?? {}) as Partial<Record<TableSeat, { ms?: number; n?: number; a?: number }>>;
     const now = Date.now();
     const prev = useNet.getState().peers;
     const peers: Partial<Record<TableSeat, PeerPing>> = {};
-    for (const [k, p] of Object.entries(all) as [TableSeat, { ms?: number; n?: number }][]) {
+    for (const [k, p] of Object.entries(all) as [TableSeat, { ms?: number; n?: number; a?: number }][]) {
       if (k === seat || !p) continue;
       const fresh = p.n !== lastN[k];
       lastN[k] = p.n;
-      peers[k] = { ms: p.ms ?? 0, seenAt: fresh ? now : (prev[k]?.seenAt ?? now) };
+      // a เปลี่ยน = เขาแตะหน้าจอ (ค่าแรกที่เห็นไม่นับ)
+      const active = p.a !== undefined && lastA[k] !== undefined && p.a !== lastA[k];
+      lastA[k] = p.a;
+      const activeAt = active ? now : prev[k]?.activeAt;
+      peers[k] = { ms: p.ms ?? 0, seenAt: fresh ? now : (prev[k]?.seenAt ?? now), ...(activeAt ? { activeAt } : {}) };
     }
     // เคยเห็นแล้วหายไป = เซิร์ฟเวอร์ลบให้ตอนหลุด (หรือออกจากเกม)
     for (const [k, p] of Object.entries(prev) as [TableSeat, PeerPing][]) if (!peers[k] && p) peers[k] = { ...p, gone: true };
@@ -98,13 +105,23 @@ export function startNet(transport: Transport, code: string, seat: TableSeat | n
     }) ?? (() => {});
 
   let n = 0;
+  // การกระทำในเครื่อง (แตะ/คลิก/กดปุ่ม/ลาก) ตั้งแต่ปิงครั้งก่อน
+  let acts = 0;
+  let touched = false;
+  const onInput = () => {
+    touched = true;
+  };
+  const inputEvents = ['pointerdown', 'keydown', 'wheel', 'dragstart'] as const;
+  for (const e of inputEvents) window.addEventListener(e, onInput, { capture: true, passive: true });
   const samples: number[] = [];
   const probe = () => {
     if (stopped || !seat || useNet.getState().probeSince !== null) return;
     const t0 = Date.now();
     useNet.setState({ probeSince: t0 });
+    if (touched) acts++;
+    touched = false;
     transport
-      .setPath(`${path}/${seat}`, { ms: useNet.getState().rtt ?? 0, n: ++n })
+      .setPath(`${path}/${seat}`, { ms: useNet.getState().rtt ?? 0, n: ++n, a: acts })
       .then(() => {
         if (stopped) return;
         samples.push(Date.now() - t0);
@@ -126,6 +143,7 @@ export function startNet(transport: Transport, code: string, seat: TableSeat | n
   return () => {
     stopped = true;
     clearInterval(timer);
+    for (const e of inputEvents) window.removeEventListener(e, onInput, { capture: true });
     unsubPeers();
     unsubConn();
     if (seat) void transport.removePath(`${path}/${seat}`).catch(() => {});

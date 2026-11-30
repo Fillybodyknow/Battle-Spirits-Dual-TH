@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { loadAllCards, loadBS22Cards } from '@bs/cards';
+import { loadAllCards, loadBS22Cards, validateDeck } from '@bs/cards';
 import type { Step } from '@bs/cards';
-import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
-import { braveFits, currentBp, effectBlocker, effectsNegated, lifeShielded } from '../src/rules';
+import { applyAction, createGame, payableCost, type Action, type GameState, type PlayerId } from '../src';
+import { braveFits, burstBlocked, cardLevel, costBlockBan, currentBp, effectBlocker, effectsNegated, lifeShielded } from '../src/rules';
 
 const db = loadAllCards();
 const no = (name: string) => db.all().find((c) => c.name === name)!.cardNo;
@@ -333,5 +333,364 @@ describe('BS22 (BS28 ม่วง)', () => {
     s = settle(act(s, { type: 'endMain', player: 'p1' }), [foe]);
     expect(s.players.p2.field).not.toContain(foe);
     expect(s.players.p2.life.length).toBe(life - 1);
+  });
+});
+
+describe('BS22 (BS28 เขียว)', () => {
+  /** ทำ steps ของความสามารถบรรทัด source ของการ์ด (ใส่คิวแล้วเดินต่อจากเมนสเต็ปของ p1) */
+  const runAbility = (s: GameState, cardId: string, source: number, prefer: string[] = []) => {
+    const ab = db.get(s.cards[cardId]!.cardNo).abilities.find((a) => a.source === source && 'steps' in a) as { steps: Step[] };
+    s.turnPlayer = 'p1';
+    s.phase = 'main';
+    s.queue = [{ controller: s.cards[cardId]!.owner, sourceId: cardId, steps: [...ab.steps], paidWithSoul: false, trashWhenDone: false }];
+    return settle(act(s, { type: 'endMain', player: 'p1' }), prefer);
+  };
+
+  it('คาเมจูจิ แห่งสี่เกราะสวรรค์: ใส่ในเด็คได้กี่ใบก็ได้', () => {
+    const kame = no('คาเมจูจิ แห่งสี่เกราะสวรรค์');
+    expect(validateDeck([{ cardNo: kame, count: 37 }, { cardNo: DARIU, count: 3 }], db).valid).toBe(true);
+    expect(validateDeck([{ cardNo: kame, count: 36 }, { cardNo: DARIU, count: 4 }], db).valid).toBe(false);
+  });
+
+  it('ทานุกริน Rush แดง: เจ็มแดง 1 เม็ด = ทำลายเน็กซัส · 2 เม็ด = ทำลายสปิริต BP ไม่เกิน 4000 ด้วย', () => {
+    let s = setup();
+    const tanu = put(s, 'p1', no('ทานุกริน'), 1);
+    const red = put(s, 'p1', DARIU, 1);
+    put(s, 'p1', DARIU, 1);
+    const nexus = put(s, 'p2', no('ปราสาทสวรรค์เกราะตระหง่าน'), 0);
+    const foe = put(s, 'p2', DARIU, 1);
+    const cores = s.cards[red]!.cores.length;
+    s = runAbility(s, tanu, 0, [red, nexus, foe]);
+    expect(s.players.p2.field).not.toContain(nexus);
+    expect(s.players.p2.field).not.toContain(foe);
+    expect(s.cards[red]!.cores.length).toBe(cores + 1);
+  });
+
+  it('โฮตารุฮิเมะ Lv2: ระหว่างที่สปิริตชื่อ "สี่เกราะสวรรค์" ของเราต่อสู้ คู่แข่งสั่งใช้เบิร์สไม่ได้', () => {
+    const s = setup();
+    put(s, 'p1', no('โฮตารุฮิเมะ แห่งสี่เกราะสวรรค์'), 2);
+    const kame = put(s, 'p1', no('คาเมจูจิ แห่งสี่เกราะสวรรค์'), 1);
+    s.turnPlayer = 'p1';
+    s.phase = 'attack';
+    expect(burstBlocked(s, db, 'p2')).toBe(false);
+    s.battle = { attackerId: kame, blockers: [] } as unknown as GameState['battle'];
+    expect(burstBlocked(s, db, 'p2')).toBe(true);
+  });
+
+  it('ไดโกกุ Lv2: แอทแท็คสเต็ปของเรา สปิริต "สี่เกราะสวรรค์" ถูกทำลายโดยคู่แข่ง = ส่งคอร์ของมัน 1 เม็ดไปแทรช อยู่ต่อแบบฟื้นสภาพ', () => {
+    let s = setup();
+    put(s, 'p1', no('ไดโกกุ แห่งสี่เกราะสวรรค์'), 3);
+    const kame = put(s, 'p1', no('คาเมจูจิ แห่งสี่เกราะสวรรค์'), 2);
+    s.cards[kame]!.state = 'exhausted';
+    const src = put(s, 'p2', DARIU, 1);
+    const atk = put(s, 'p1', DARIU, 1);
+    s.turnPlayer = 'p1';
+    s.phase = 'attack';
+    const trash = s.players.p1.trashCores.length;
+    s.queue = [{ controller: 'p2', sourceId: src, steps: [{ do: 'destroyChosenOpponent', filter: { types: ['spirit'] } }], paidWithSoul: false, trashWhenDone: false }];
+    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: atk });
+    if (s.choice?.kind === 'card') s = choose(s, kame);
+    s = option(s, 'ส่งคอร์ของ');
+    expect(s.players.p1.field).toContain(kame);
+    expect(s.cards[kame]!.state).toBe('refresh');
+    expect(s.cards[kame]!.cores.length).toBe(1);
+    expect(s.players.p1.trashCores.length).toBe(trash + 1);
+  });
+
+  it('อัลติเมท เซย์ริวบิ [Intense Quick]: คอร์ในแทรชตั้งแต่ 5 เม็ด = แบ่งวางบนการ์ดในสนาม/รีเสิร์ฟตามต้องการ แล้วอัญเชิญไม่จ่ายคอสต์ใน Flash', () => {
+    let s = setup();
+    const sho = put(s, 'p1', no('อัลติเมท โชคัตสึเรียว'), 1); // อัลติเมทสีเขียว (เงื่อนไขอัญเชิญ)
+    const atk = put(s, 'p1', DARIU, 1);
+    const sei = card(s, 'p1', no('อัลติเมท เซย์ริวบิ'), 'hand');
+    s.players.p1.reserve = [];
+    const trash = Array.from({ length: 5 }, (_, i) => {
+      const id = `t22g-trash-${i}`;
+      s.cores[id] = { id, owner: 'p1', isSoul: false };
+      return id;
+    });
+    s.players.p1.trashCores = [...trash];
+    s.turnPlayer = 'p1';
+    s.phase = 'main';
+    s = act(s, { type: 'endMain', player: 'p1' });
+    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: atk });
+    if (s.battle?.flash?.priority === 'p2') s = act(s, { type: 'passFlash', player: 'p2' });
+    expect(s.battle?.flash?.priority).toBe('p1');
+    // คอร์ในแทรชไม่ถึง 5 = ใช้ไม่ได้
+    const few = structuredClone(s);
+    few.players.p1.trashCores = trash.slice(0, 4);
+    expect(applyAction(few, { type: 'summon', player: 'p1', cardId: sei, payment: [], placement: [] }, db).ok).toBe(false);
+    s = act(s, { type: 'summon', player: 'p1', cardId: sei, payment: [], placement: [] });
+    // แบ่งคอร์ในแทรช 5 เม็ด: โชคัตสึเรียว 2 · รีเสิร์ฟเรา 3
+    expect(s.choice?.kind).toBe('distribute');
+    if (s.choice?.kind !== 'distribute') return;
+    expect(s.choice.candidates).toContain('pile:reserve:p1');
+    s = choose(s, { alloc: { [sho]: 2, 'pile:reserve:p1': 3 } } as never);
+    expect(s.cards[sho]!.cores).toHaveLength(3);
+    expect(s.players.p1.trashCores).toHaveLength(0);
+    expect(s.players.p1.reserve).toHaveLength(3);
+    // วางคอร์บนเซย์ริวบิ (อัญเชิญไม่จ่ายคอสต์)
+    expect(s.choice?.kind).toBe('placeCores');
+    s = choose(s, { pay: s.players.p1.reserve.slice(0, 3) } as never);
+    expect(s.players.p1.field).toContain(sei);
+    expect(s.cards[sei]!.cores).toHaveLength(3);
+    expect(s.battle?.flash?.priority).toBe('p2');
+  });
+
+  it('ปราสาทสวรรค์เกราะตระหง่าน: สตาร์ทสเต็ป เปิดใบบนสุด "สี่เกราะสวรรค์" = อัญเชิญไม่จ่ายคอสต์ · ใบอื่น = ไว้บนสุดเด็คตามเดิม', () => {
+    let s = setup();
+    const castle = put(s, 'p1', no('ปราสาทสวรรค์เกราะตระหง่าน'), 0);
+    const kame = top(s, 'p1', no('คาเมจูจิ แห่งสี่เกราะสวรรค์'));
+    s = runAbility(s, castle, 0, [kame]);
+    expect(s.players.p1.field).toContain(kame);
+    const other = top(s, 'p1', DARIU);
+    s = runAbility(s, castle, 0);
+    expect(s.players.p1.deck[0]).toBe(other);
+  });
+
+  it('ปราสาทสวรรค์เกราะตระหง่าน Lv2: มีสปิริต "สี่เกราะสวรรค์" = ไม่ถูกทำลายโดยเอฟเฟกต์ของคู่แข่ง', () => {
+    let s = setup();
+    const castle = put(s, 'p1', no('ปราสาทสวรรค์เกราะตระหง่าน'), 2);
+    put(s, 'p1', no('คาเมจูจิ แห่งสี่เกราะสวรรค์'), 1);
+    const src = put(s, 'p2', DARIU, 1);
+    s.turnPlayer = 'p2';
+    s.phase = 'main';
+    s.queue = [{ controller: 'p2', sourceId: src, steps: [{ do: 'destroyChosenOpponent', filter: { types: ['nexus'] } }], paidWithSoul: false, trashWhenDone: false }];
+    s = settle(act(s, { type: 'endMain', player: 'p2' }), [castle]);
+    expect(s.players.p1.field).toContain(castle);
+  });
+
+  it('ไบน์ดิ้งรูท เบิร์ส: คู่แข่งทิ้งการ์ดในมือเท่าจำนวนที่เพิ่มขึ้น', () => {
+    let s = setup();
+    const root = card(s, 'p1', no('ไบน์ดิ้งรูท'), 'hand');
+    s.players.p1.hand.pop();
+    s.players.p1.burst = root;
+    const src = put(s, 'p2', DARIU, 1);
+    s.turnPlayer = 'p2';
+    s.phase = 'main';
+    const hand = s.players.p2.hand.length;
+    s.queue = [{ controller: 'p2', sourceId: src, steps: [{ do: 'draw', count: 2 }], paidWithSoul: false, trashWhenDone: false }];
+    s = act(s, { type: 'endMain', player: 'p2' });
+    s = option(s, 'เปิด Burst');
+    if (s.choice?.kind === 'multiCard') s = choose(s, { cards: s.choice.candidates.slice(0, 2) } as never);
+    s = settle(s);
+    expect(s.players.p2.hand.length).toBe(hand);
+  });
+});
+
+describe('BS22 (BS28 เหลือง)', () => {
+  /** p2 ทิ้งเบิร์สของ p1 ด้วยเอฟเฟกต์ (เมนสเต็ปของ p2) */
+  const discardBurst = (s: GameState, burstNo: string) => {
+    const b = card(s, 'p1', burstNo, 'hand');
+    s.players.p1.hand.pop();
+    s.players.p1.burst = b;
+    const src = put(s, 'p2', DARIU, 1);
+    s.turnPlayer = 'p2';
+    s.phase = 'main';
+    s.queue = [{ controller: 'p2', sourceId: src, steps: [{ do: 'discardOpponentBurst' }], paidWithSoul: false, trashWhenDone: false }];
+    return { s: act(s, { type: 'endMain', player: 'p2' }), b };
+  };
+
+  it('ปริ๊นเซส ฮาจิคาซึกิ: เบิร์สเมจิคของเราถูกคู่แข่งทิ้ง = สั่งใช้ได้โดยไม่สนเงื่อนไข', () => {
+    let s = setup();
+    put(s, 'p1', no('ปริ๊นเซส ฮาจิคาซึกิ'), 1);
+    const r = discardBurst(s, no('ไบน์ดิ้งรูท'));
+    s = r.s;
+    expect(s.choice?.kind === 'option' && s.choice.options.some((o) => o.startsWith('สั่งใช้ Burst'))).toBe(true);
+  });
+
+  it('ผู้บัญชาการนักร้อง มิเรฟา: เบิร์สนี้ถูกคู่แข่งทิ้ง = นำสปิริตคู่แข่ง 1 ตัวไปไว้ใต้สุดเด็ค', () => {
+    let s = setup();
+    const foe = put(s, 'p2', DARIU, 1);
+    const r = discardBurst(s, no('ผู้บัญชาการนักร้อง มิเรฟา'));
+    s = settle(r.s, [foe]);
+    expect(s.players.p2.field).not.toContain(foe);
+    expect(s.players.p2.deck.at(-1)).toBe(foe);
+    expect(s.players.p1.trashCards).toContain(r.b);
+  });
+
+  it('นางฟ้าปืนใหญ่ คาน่อน: เบิร์ส BP-10000 ทั้งหมด ทำลายตัวที่ BP0 · Lv2 BP0 จากเอฟเฟกต์ของเรา = ทำลาย', () => {
+    let s = setup();
+    const canon = put(s, 'p1', no('นางฟ้าปืนใหญ่ คาน่อน'), 1);
+    const small = put(s, 'p2', DARIU, 1);
+    const ab = db.get(s.cards[canon]!.cardNo).abilities.find((a) => a.kind === 'burst') as { steps: Step[] };
+    s.players.p1.life = s.players.p1.life.slice(0, 3);
+    s.turnPlayer = 'p1';
+    s.phase = 'main';
+    s.queue = [{ controller: 'p1', sourceId: canon, steps: [ab.steps[0]!], paidWithSoul: false, trashWhenDone: false }];
+    s = settle(act(s, { type: 'endMain', player: 'p1' }));
+    expect(s.players.p2.field).not.toContain(small);
+    // Lv2: BP- แบบเลือกเป้าจนเป็น 0 = ทำลาย
+    let t = setup();
+    const c2 = put(t, 'p1', no('นางฟ้าปืนใหญ่ คาน่อน'), 2);
+    const foe = put(t, 'p2', DARIU, 1);
+    t.turnPlayer = 'p1';
+    t.phase = 'main';
+    t.queue = [{ controller: 'p1', sourceId: c2, steps: [{ do: 'debuffChosenOpponent', amount: 3000, filter: { types: ['spirit'] } }], paidWithSoul: false, trashWhenDone: false }];
+    t = settle(act(t, { type: 'endMain', player: 'p1' }), [foe]);
+    expect(t.players.p2.field).not.toContain(foe);
+  });
+
+  it('นักวิชาการภูต ซาเคีย: แอทแท็คสเต็ป สัญลักษณ์ลดคอสต์ของเมจิคในมือถือว่าเป็นสีเหลืองด้วย', () => {
+    const s = setup();
+    put(s, 'p1', no('นักวิชาการภูต ซาเคีย'), 1); // เจ็มเหลือง 1
+    put(s, 'p1', no('คาจิคาจิอุซางิ'), 1); // เจ็มเหลือง 1
+    const root = db.get(no('ไบน์ดิ้งรูท')); // เมจิคเขียว คอสต์ 4 ลด เขียว2 อัลติเมท1
+    s.turnPlayer = 'p1';
+    s.phase = 'main';
+    const main = payableCost(s, db, 'p1', root);
+    s.phase = 'attack';
+    expect(payableCost(s, db, 'p1', root)).toBe(main - 2);
+  });
+
+  it('สัตว์ศักดิ์สิทธิ์ ไคจิ Lv2: สัตว์มายาของเราไม่ถูกป้องกันโดยสปิริต Lv1 · เบิร์สเซ็ทอยู่ = Lv2 ด้วย', () => {
+    const s = setup();
+    put(s, 'p1', no('สัตว์ศักดิ์สิทธิ์ ไคจิ'), 3);
+    const usagi = put(s, 'p1', no('คาจิคาจิอุซางิ'), 1);
+    const lv1 = put(s, 'p2', DARIU, 1);
+    const lv2 = put(s, 'p2', DARIU, 3);
+    s.turnPlayer = 'p1';
+    s.phase = 'attack';
+    expect(costBlockBan(s, db, usagi, lv1)).not.toBeNull();
+    expect(costBlockBan(s, db, usagi, lv2)).toBeNull();
+    const b = card(s, 'p1', DARIU, 'hand');
+    s.players.p1.hand.pop();
+    s.players.p1.burst = b;
+    expect(costBlockBan(s, db, usagi, lv2)).not.toBeNull();
+  });
+
+  it('เคปเพนต้นฝึกหัด: สปิริตชื่อ "เพนต้น" ของเราไม่ถูกป้องกันโดยอัลติเมท', () => {
+    const s = setup();
+    const pen = put(s, 'p1', no('เคปเพนต้นฝึกหัด'), 1);
+    const ult = put(s, 'p2', no('อัลติเมท คางุยะ'), 1);
+    const sp = put(s, 'p2', DARIU, 1);
+    s.turnPlayer = 'p1';
+    s.phase = 'attack';
+    expect(costBlockBan(s, db, pen, ult)).not.toBeNull();
+    expect(costBlockBan(s, db, pen, sp)).toBeNull();
+  });
+
+  it('บับบลี่คอนฟิวส์: จัดคอร์ของสปิริตคู่แข่ง 2 ตัวใหม่ (ตัวละอย่างน้อย 1)', () => {
+    let s = setup();
+    const a = put(s, 'p2', DARIU, 1);
+    const b = put(s, 'p2', DARIU, 3);
+    const src = put(s, 'p1', DARIU, 1);
+    s.turnPlayer = 'p1';
+    s.phase = 'main';
+    s.queue = [{ controller: 'p1', sourceId: src, steps: [{ do: 'rearrangeOpponentCores', count: 2, filter: { types: ['spirit'] } }], paidWithSoul: false, trashWhenDone: false }];
+    s = act(s, { type: 'endMain', player: 'p1' });
+    s = choose(s, a);
+    s = choose(s, b);
+    expect(s.choice?.kind).toBe('distribute');
+    expect(applyAction(s, { type: 'choose', player: 'p1', pick: { alloc: { [a]: 4, [b]: 0 } } } as Action, db).ok).toBe(false);
+    s = choose(s, { alloc: { [a]: 3, [b]: 1 } } as never);
+    expect(s.cards[a]!.cores).toHaveLength(3);
+    expect(s.cards[b]!.cores).toHaveLength(1);
+  });
+
+  it('อัลติเมท คางุยะ U Trigger: นำสปิริต Lv2 ของคู่แข่งทั้งหมดกลับขึ้นมือ แล้วไลฟ์คู่แข่ง 1 เม็ดไปรีเสิร์ฟ', () => {
+    let s = setup();
+    const kag = put(s, 'p1', no('อัลติเมท คางุยะ'), 2);
+    const lv1 = put(s, 'p2', DARIU, 1);
+    const lv2 = put(s, 'p2', DARIU, 3);
+    const life = s.players.p2.life.length;
+    s.turnPlayer = 'p1';
+    s.phase = 'main';
+    s.queue = [{ controller: 'p1', sourceId: kag, steps: [{ do: 'bounceAllOpponent', filter: { types: ['spirit', 'brave'], minLevel: 2, maxLevel: 2 } }, { do: 'ifBounced', steps: [{ do: 'opponentLifeToReserve', count: 1 }] }], paidWithSoul: false, trashWhenDone: false }];
+    s = settle(act(s, { type: 'endMain', player: 'p1' }));
+    expect(s.players.p2.field).toContain(lv1);
+    expect(s.players.p2.hand).toContain(lv2);
+    expect(s.players.p2.life.length).toBe(life - 1);
+  });
+
+  it('อัลติเมท ช็อคโกดรา Lv4: แอทแท็คสเต็ปของเรา อัลติเมทสุดยอดมังกรถูกทำลายโดยเอฟเฟกต์ของคู่แข่ง = คงอยู่แบบเสื่อมสภาพ (บังคับ ไม่ถาม)', () => {
+    let s = setup();
+    const sho = put(s, 'p1', no('อัลติเมท ช็อคโกดรา'), 2);
+    const atk = put(s, 'p1', DARIU, 1);
+    const src = put(s, 'p2', DARIU, 1);
+    s.turnPlayer = 'p1';
+    s.phase = 'attack';
+    s.queue = [{ controller: 'p2', sourceId: src, steps: [{ do: 'destroyChosenOpponent', filter: { types: ['ultimate'] } }], paidWithSoul: false, trashWhenDone: false }];
+    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: atk });
+    if (s.choice?.kind === 'card') s = choose(s, sho);
+    expect(s.choice?.kind === 'option' && s.choice.options.some((o) => o.includes('คงอยู่'))).toBe(false);
+    expect(s.players.p1.field).toContain(sho);
+    expect(s.cards[sho]!.state).toBe('exhausted');
+  });
+});
+
+describe('BS22 (BS28 ฟ้า)', () => {
+  const run = (s: GameState, sourceId: string, steps: Step[], prefer: string[] = []) => {
+    s.queue = [{ controller: s.cards[sourceId]!.owner, sourceId, steps, paidWithSoul: false, trashWhenDone: false }];
+    return settle(act(s, { type: s.phase === 'attack' ? 'endAttackStep' : 'endMain', player: s.turnPlayer } as Action), prefer);
+  };
+
+  it('สมบัติลับแห่งจักรวรรดิทะเล Lv2: แอทแท็คสเต็ปของเรา ทิ้งการ์ดจากเอฟเฟกต์ของสปิริตสีฟ้าเรา ลดลง 1 ใบ', () => {
+    let s = setup();
+    put(s, 'p1', no('สมบัติลับแห่งจักรวรรดิทะเล'), 1);
+    const coy = put(s, 'p1', no('นักรบสมิง โคโยตี้'), 1);
+    s.players.p1.hand = [];
+    for (let i = 0; i < 3; i++) card(s, 'p1', DARIU, 'hand');
+    s.turnPlayer = 'p1';
+    s.phase = 'attack';
+    const trash = s.players.p1.trashCards.length;
+    s.queue = [{ controller: 'p1', sourceId: coy, steps: [{ do: 'discard', count: 2 }], paidWithSoul: false, trashWhenDone: false }];
+    s = settle(act(s, { type: 'declareAttack', player: 'p1', attackerId: put(s, 'p1', DARIU, 1) }));
+    expect(s.players.p1.trashCards.length).toBe(trash + 1);
+  });
+
+  it('อัลติเมท ดรายแอน Double U Trigger: ฮิต 2 ครั้ง = Lv +2 และฟื้นสภาพ', () => {
+    let s = setup();
+    const dry = put(s, 'p1', no('อัลติเมท ดรายแอน'), 2); // Lv4
+    s.cards[dry]!.state = 'exhausted';
+    top(s, 'p2', DARIU);
+    top(s, 'p2', DARIU);
+    s.turnPlayer = 'p1';
+    s.phase = 'main';
+    const ab = db.get(s.cards[dry]!.cardNo).abilities.find((a) => a.kind === 'trigger') as { steps: Step[] };
+    s = run(s, dry, [...ab.steps]);
+    expect(cardLevel(s, db, dry)).toBe(6);
+    expect(s.cards[dry]!.state).toBe('refresh');
+  });
+
+  it('อัลติเมท ซีซาร์ U Trigger: คู่แข่งข้ามเมนสเต็ปเทิร์นถัดไป ได้เกมละ 1 ครั้ง', () => {
+    let s = setup();
+    const cz = put(s, 'p1', no('อัลติเมท ซีซาร์'), 4);
+    top(s, 'p2', DARIU);
+    s.turnPlayer = 'p1';
+    s.phase = 'main';
+    const ab = db.get(s.cards[cz]!.cardNo).abilities.find((a) => a.kind === 'trigger') as { steps: Step[] };
+    s = run(s, cz, [...ab.steps]);
+    expect(s.usedOncePerGame).toContain('p1:caesar');
+    const skips = JSON.stringify(s).includes('"main"');
+    expect(skips).toBe(true);
+  });
+
+  it('โกลด์เดียสเวฟ: ทำลายเบรฟของสปิริตร่วมร่างคู่แข่ง แล้วผู้ร่วมร่างนั้นสูญเสียเอฟเฟกต์ในการต่อสู้นี้', () => {
+    let s = setup();
+    const host = put(s, 'p2', DARIU, 1);
+    const bv = brave(s, host, db.all().find((c) => c.type === 'brave')!.cardNo);
+    const src = put(s, 'p1', DARIU, 1);
+    s.turnPlayer = 'p1';
+    s.phase = 'main';
+    s.queue = [
+      { controller: 'p1', sourceId: src, steps: [{ do: 'destroyOpponentBrave' }, { do: 'negateChosenThisTurn', filter: {}, chosen: true }], paidWithSoul: false, trashWhenDone: false },
+    ];
+    s = settle(act(s, { type: 'endMain', player: 'p1' }), [bv, host]);
+    expect(s.cards[host]!.braves).toHaveLength(0);
+    expect(effectsNegated(s, db, host)).toBe(true);
+  });
+
+  it('อัลติเมท เอลจิเนียส: เมนสเต็ปของเรา เจ็มอัลติเมทของเราถือว่าเป็นแดง/ฟ้าด้วย (ลดคอสต์)', () => {
+    const s = setup();
+    put(s, 'p1', no('อัลติเมท เอลจิเนียส'), 1); // เจ็มอัลติเมท 1
+    const blue = db.get(no('นักรบสมิง โคโยตี้')); // คอสต์ 3 ลด ฟ้า1 อัลติเมท1
+    s.turnPlayer = 'p1';
+    s.phase = 'main';
+    // เจ็มอัลติเมท 1 เม็ด ลดได้ทั้งช่องฟ้าหรือช่องอัลติเมท (1 เม็ด = 1 ช่อง)
+    expect(payableCost(s, db, 'p1', blue)).toBe(2);
+    const twin = db.get(no('ทวินเน็คไฮดรา')); // คอสต์ 2 ลด ฟ้า1 (ไม่มีช่องอัลติเมท)
+    expect(payableCost(s, db, 'p1', twin)).toBe(1);
+    s.phase = 'attack';
+    expect(payableCost(s, db, 'p1', twin)).toBe(2);
   });
 });

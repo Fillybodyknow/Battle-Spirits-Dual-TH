@@ -380,9 +380,13 @@ function flashPlays(s: GameState, db: CardDatabase, me: PlayerId): Action[] {
     if (seen.has(def.cardNo)) continue;
     seen.add(def.cardNo);
     const pay = payAny(s, db, me, handCost(s, db, me, id, def));
-    if (!pay) continue;
-    if (handMagic(s, db, id).some((m) => m.timing === 'flash')) out.push({ type: 'useMagic', player: me, cardId: id, payment: pay, timing: 'flash' });
-    if (quickAbility(s, db, id)) {
+    const q = quickAbility(s, db, id);
+    if (!pay && !q?.intense) continue;
+    if (pay && handMagic(s, db, id).some((m) => m.timing === 'flash')) out.push({ type: 'useMagic', player: me, cardId: id, payment: pay, timing: 'flash' });
+    if (q?.intense) {
+      // เซย์ริวบิ [Intense Quick]: ไม่จ่ายคอสต์ · แบ่งคอร์ในแทรช/วางคอร์เป็นตัวเลือกของเอฟเฟกต์ถัดไป
+      if (s.players[me].trashCores.length >= q.intense) out.push({ type: 'summon', player: me, cardId: id, payment: [], placement: [] });
+    } else if (q && pay) {
       const place = payFrom(s, me, def.levels[0]?.cores ?? 1, pay);
       if (place) out.push({ type: 'summon', player: me, cardId: id, payment: pay, placement: place });
     }

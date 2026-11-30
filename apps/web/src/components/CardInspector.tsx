@@ -519,7 +519,9 @@ export function CardInspector() {
                         {TIMING_LABEL[e.timing]}
                       </span>
                     )}
-                    {e.granted && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ผู้ร่วมร่างได้รับ</span>}
+                    {/* Flash [Quick] / [Intense Quick] ฯลฯ ของสปิริตในมือ (เหมือนหน้าดูการ์ด) */}
+                    {!e.timing && (e.keyword || e.flash) && <span className="rounded bg-indigo-600 px-1 text-[10px] font-bold text-white">Flash{e.keyword ? ` [${e.keyword}]` : ''}</span>}
+                    {e.granted &&<span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ผู้ร่วมร่างได้รับ</span>}
                     {e.hand && <span className="rounded bg-sky-700 px-1 text-[10px] font-bold text-white">บนมือ</span>}
                     {e.whileBraved && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ขณะร่วมร่าง</span>}
                     {hot && <span className="rounded bg-amber-400 px-1 text-[10px] font-black text-slate-900">กำลังทำงาน</span>}

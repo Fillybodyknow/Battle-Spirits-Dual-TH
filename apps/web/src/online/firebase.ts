@@ -259,6 +259,19 @@ const rawTransport: Transport = {
     await onDisconnect(ref(database(), path)).remove();
   },
   async serverTimeOffset() {
+    // ค่านี้ถูกต้องหลังต่อเซิร์ฟเวอร์ติดแล้วเท่านั้น (ก่อนหน้านั้นเป็น 0 = ใช้นาฬิกาเครื่องซึ่งอาจเพี้ยน)
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        off();
+        reject(new Error('not connected'));
+      }, 10_000);
+      const off = onValue(ref(database(), '.info/connected'), (snap) => {
+        if (snap.val() !== true) return;
+        clearTimeout(timer);
+        setTimeout(() => off());
+        resolve();
+      });
+    });
     return Number((await get(ref(database(), '.info/serverTimeOffset'))).val()) || 0;
   },
   watchConnected(cb) {

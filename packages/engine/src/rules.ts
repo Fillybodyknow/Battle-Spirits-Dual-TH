@@ -1085,7 +1085,8 @@ export function destroyImmuneSource(state: GameState, db: CardDatabase, cardId: 
       if (ab.kind !== 'destroyImmune' || !ab.levels.includes(lv) || !conditionHolds(state, id, ab.if, false, false, db)) continue;
       if (ab.fromTypes && (!fromType || !ab.fromTypes.includes(fromType))) continue;
       const ok = 'ownNamed' in ab.scope ? nameHas(def, ab.scope.ownNamed) : 'self' in ab.scope ? id === cardId : matchesFilter(state, db, cardId, ab.scope.own);
-      if (ok && isSpiritLike(def)) return { cardId: id, source: ab.source };
+      // การ์ดนี้เอง (self) ใช้กับเน็กซัสได้ด้วย (BS28 ปราสาทสวรรค์เกราะตระหง่าน)
+      if (ok && (isSpiritLike(def) || 'self' in ab.scope)) return { cardId: id, source: ab.source };
     }
   }
   return null;
@@ -1103,6 +1104,11 @@ export function onStageAbilities(state: GameState, db: CardDatabase, player: Pla
     .abilities.filter((a): a is Extract<Ability, { kind: 'onStage' }> => a.kind === 'onStage' && a.levels.includes(level) && conditionHolds(state, cardId, a.if, false, false, db));
 }
 
+/** BS28 คาน่อน: การ์ดของ player ที่ทำให้สปิริต/อัลติเมทของคู่แข่งที่กลายเป็น BP0 ถูกทำลาย */
+export function destroyOppAtZeroSource(state: GameState, db: CardDatabase, player: PlayerId): StaticSource | null {
+  return staticSources(state, db, [player], 'destroyOppAtZero')[0] ?? null;
+}
+
 /** โนอา-เฟลอร์: การ์ดของเราที่ทำให้ผู้โจมตีนี้ไม่ถูกป้องกันโดยการ์ดนี้ (คอสต์ไม่เกิน N) */
 export function costBlockBan(state: GameState, db: CardDatabase, attackerId: string, blockerId: string): StaticSource | null {
   const owner = state.cards[attackerId]!.owner;
@@ -1118,6 +1124,7 @@ export function costBlockBan(state: GameState, db: CardDatabase, attackerId: str
       if (ab.maxLevel !== undefined && ['spirit', 'brave'].includes(db.get(state.cards[blockerId]!.cardNo).type) && cardLevel(state, db, blockerId) <= ab.maxLevel) return { cardId: id, source: ab.source };
       // BSC02 วันหยุดของดีว่า: ไม่ถูกป้องกันโดยสปิริตใด ๆ
       if (ab.bySpirits && ['spirit', 'brave'].includes(db.get(state.cards[blockerId]!.cardNo).type)) return { cardId: id, source: ab.source };
+      if (ab.byUltimates && db.get(state.cards[blockerId]!.cardNo).type === 'ultimate') return { cardId: id, source: ab.source };
     }
   }
   return null;
@@ -2214,8 +2221,19 @@ function payableCostInner(state: GameState, db: CardDatabase, player: PlayerId, 
   }
   // ไม่มีการ์ด "เจ็มถือว่าเป็นสี...ด้วย" บนสนาม: เจ็มแต่ละเม็ดมีสีเดียว นับตามสีได้เลย (เร็ว)
   // SD24 โนวา: สัญลักษณ์ลดคอสต์ของการ์ดนี้ถือว่าเป็นหลายสี
-  const slotAlso = def.abilities.find((a) => a.kind === 'reductionAlsoColors');
-  const extraSlotColors: string[] = slotAlso?.kind === 'reductionAlsoColors' ? slotAlso.colors : [];
+  const slotAlso = def.abilities.find((a) => a.kind === 'reductionAlsoColors' && !a.allies);
+  const extraSlotColors: string[] = slotAlso?.kind === 'reductionAlsoColors' ? [...slotAlso.colors] : [];
+  // BS28 ซาเคีย: การ์ดบนสนามของเราให้สัญลักษณ์ลดคอสต์ของการ์ดในมือที่ตรงตัวกรองถือว่าเป็นสีนี้ด้วย
+  for (const id of state.players[player].field) {
+    if (effectsNegated(state, db, id)) continue;
+    const lv = cardLevel(state, db, id);
+    for (const a of db.get(state.cards[id]!.cardNo).abilities) {
+      if (a.kind !== 'reductionAlsoColors' || !a.allies || !a.levels.includes(lv)) continue;
+      if (a.attackStepOnly && state.phase !== 'attack') continue;
+      if (a.allies.types && !a.allies.types.includes(def.type)) continue;
+      for (const c of a.colors) if (!extraSlotColors.includes(c)) extraSlotColors.push(c);
+    }
+  }
   if (extraSlotColors.length === 0 && !state.players[player].field.some((id) => hasSymbolAlso(db, state.cards[id]!.cardNo)) && ultimateAlsoColors(state, db, player).length === 0) {
     const symbols = { ...fieldSymbols(state, db, player) };
     for (const c of summonGems) symbols[c] = (symbols[c] ?? 0) + 1;

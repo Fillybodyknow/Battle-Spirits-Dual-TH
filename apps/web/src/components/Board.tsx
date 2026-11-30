@@ -950,6 +950,8 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
 export function PileAlloc({ pileId, label }: { pileId: string; label: string }) {
   const candidate = useGame((s) => isDistributeCandidate(s.state, pileId) && !isFxBlocking(s.fx));
   const n = useGame((s) => allocOf(s)[pileId] ?? 0);
+  // BS28 เซย์ริวบิ: แบ่งคอร์ในแทรชมาวางที่รีเสิร์ฟของเรา = "วาง"
+  const place = useGame((s) => s.state.choice?.kind === 'distribute' && s.state.choice.to === 'place');
   // ฝั่งคู่แข่งหมุน 180°: หมุนป้ายกลับให้อ่านได้
   const matTop = useContext(MatTopCtx);
   if (!candidate) return null;
@@ -976,7 +978,7 @@ export function PileAlloc({ pileId, label }: { pileId: string; label: string }) 
           >
             −
           </button>
-          <span className="rounded-md bg-fuchsia-500 px-2 py-0.5 text-sm font-black whitespace-nowrap text-white shadow-lg">ส่ง {n}</span>
+          <span className="rounded-md bg-fuchsia-500 px-2 py-0.5 text-sm font-black whitespace-nowrap text-white shadow-lg">{place ? 'วาง' : 'ส่ง'} {n}</span>
         </div>
       ) : (
         <span className="rounded bg-fuchsia-500 px-1.5 py-0.5 text-[11px] font-bold text-white shadow">คลิก: คอร์จาก{label}</span>

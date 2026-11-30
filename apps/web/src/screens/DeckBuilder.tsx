@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BAN_LABEL, BANLIST, copyLimit, DEFAULT_DECK_RULES, rarityOf, validateDeck, type DeckEntry, type DeckError } from '@bs/cards';
+import { BAN_LABEL, BANLIST, copyLimit, DEFAULT_DECK_RULES, rarityOf, unlimitedNames, validateDeck, type DeckEntry, type DeckError } from '@bs/cards';
 import { RARITY_BADGE } from '../format';
 import { db, useGame } from '../store';
 import { deckInfo, deckSizeOf, deleteMyDeck, loadMyDecks, newDeckId, saveMyDeck, STARTER_DECKS, type SavedDeck } from '../decks';
@@ -11,8 +11,10 @@ import { byTypeCost, FilterBar, FilterPanel, useCardFilters } from './DeckFilter
 
 const MAX = DEFAULT_DECK_RULES.maxCopiesPerName;
 const MIN = DEFAULT_DECK_RULES.minCards;
-/** ใส่ได้กี่ใบ (Banlist: ห้าม 0 / จำกัด 1 / จำกัด 2 · ไม่อยู่ในลิสต์ = 3) */
-const limitOf = (name: string) => copyLimit(name, MAX);
+/** ใส่ได้กี่ใบ (Banlist: ห้าม 0 / จำกัด 1 / จำกัด 2 · ไม่อยู่ในลิสต์ = 3 · การ์ดที่ใส่กี่ใบก็ได้ = ไม่จำกัด) */
+const limitOf = (name: string) => copyLimit(name, unlimitedNames(db).has(name) ? Infinity : MAX);
+/** แสดงจำนวนสูงสุด (ไม่จำกัด = ∞) */
+const limText = (lim: number) => (lim === Infinity ? '∞' : String(lim));
 function errorText(e: DeckError): string {
   switch (e.code) {
     case 'TOO_FEW_CARDS':
@@ -257,7 +259,7 @@ export function DeckBuilder() {
                 <div className="text-center leading-tight">
                   <div className="text-xs text-slate-400">ในเด็ค</div>
                   <div className={`text-xl font-black ${n >= lim ? 'text-yellow-300' : 'text-white'}`}>
-                    {n} / {lim}
+                    {n} / {limText(lim)}
                   </div>
                 </div>
                 <button
@@ -349,14 +351,14 @@ export function DeckBuilder() {
                     onPointerDown={(e) => !full && startPress(e, c.cardNo, 'pool')}
                     onClick={() => pick(c.cardNo)}
                     className={`relative touch-pan-y rounded-md transition ${full ? 'opacity-40' : 'hover:-translate-y-0.5'} ${focus === c.cardNo ? 'ring-2 ring-yellow-300' : ''}`}
-                    title={ban !== undefined ? `${c.name} · Banlist: ${BAN_LABEL[ban]}` : full ? `${c.name} ครบ ${lim} ใบแล้ว` : c.name}
+                    title={ban !== undefined ? `${c.name} · Banlist: ${BAN_LABEL[ban]}` : full ? `${c.name} ครบ ${limText(lim)} ใบแล้ว` : c.name}
                   >
                     <CardArt cardNo={c.cardNo} className="pointer-events-none aspect-[0.686] w-full" />
                     {r && <span className={`absolute top-0.5 left-0.5 rounded px-1 text-[9px] leading-tight font-black ${RARITY_BADGE[r.rank]}`}>{r.code}</span>}
                     {ban !== undefined && <BanBadge level={ban} className="absolute top-0.5 right-0.5" />}
                     {n > 0 && (
                       <span className="absolute -right-1 -bottom-1 rounded-full bg-slate-950 px-1.5 text-xs font-black text-yellow-300 ring-1 ring-yellow-300/60">
-                        {n}/{lim}
+                        {n}/{limText(lim)}
                       </span>
                     )}
                   </button>
