@@ -16,6 +16,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '75.0.1',
+    date: '2026-11-30',
+    items: ['แก้หน้าจอบนคอม/โน้ตบุ๊กจอเล็ก: ทั้งหน้าเล็กลงผิดปกติ (การย่อหน้าให้พอดีจอใช้เฉพาะมือถือ/แท็บเล็ตแล้ว)'],
+  },
+  {
     version: '75.0.0',
     date: '2026-11-30',
     items: [

@@ -22,7 +22,9 @@
             var width = landscape ? Math.max(1280, Math.ceil((window.__fitH * w) / h)) : 1280;
             content = 'width=' + width + ', viewport-fit=cover';
           }
-          want = coarse || w < 1280 ? width : 0;
+          // ย่อด้วย zoom สำรองเฉพาะจอสัมผัส (มือถือ/แท็บเล็ต): เบราว์เซอร์บนคอม (เมาส์) ไม่สน meta viewport อยู่แล้วโดยปกติ
+          // ห้ามย่อให้ (75.0.0 เคยย่อทั้งหน้าบนโน้ตบุ๊กจอเล็กกว่า 1280 = UI เล็ก/เพี้ยน)
+          want = coarse ? width : 0;
           if (meta.getAttribute('content') !== content) meta.setAttribute('content', content);
           measure();
           requestAnimationFrame(measure);
