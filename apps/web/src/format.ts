@@ -225,7 +225,7 @@ export function formatEvent(e: GameEvent, s: GameState): string | null {
     case 'magicNegated':
       return `เอฟเฟกต์ของ ${name(e.cardId)} ไร้ผล (${name(e.bySource)})`;
     case 'extraStep':
-      return `${name(e.cardId)}: ${playerLabel(e.player)} เข้า${e.step === 'refresh' ? 'รีเฟรชสเต็ป' : 'แอทแท็คสเต็ป'}อีกครั้ง`;
+      return `${name(e.cardId)}: ${playerLabel(e.player)} เข้า${e.step === 'refresh' ? 'รีเฟรชสเต็ป' : e.step === 'draw' ? 'ดรอว์สเต็ป' : 'แอทแท็คสเต็ป'}อีกครั้ง`;
     case 'cleansed':
       return `เอฟเฟกต์ของคู่แข่งบน ${name(e.cardId)} ไร้ผล`;
     case 'showdown':

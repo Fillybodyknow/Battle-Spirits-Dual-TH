@@ -166,6 +166,8 @@ export interface Transport {
   removeOnDisconnect(path: string): Promise<void>;
   /** สถานะการเชื่อมต่อกับเซิร์ฟเวอร์ (true = ต่ออยู่) · ไม่มี = ถือว่าต่ออยู่เสมอ */
   watchConnected?(cb: (connected: boolean) => void): () => void;
+  /** เวลาเซิร์ฟเวอร์ลบเวลาเครื่องนี้ (ms) · ไม่มี = 0 (ใช้เวลาเครื่อง) */
+  serverTimeOffset?(): Promise<number>;
 }
 
 export const actionKey = (index: number) => String(index).padStart(6, '0');

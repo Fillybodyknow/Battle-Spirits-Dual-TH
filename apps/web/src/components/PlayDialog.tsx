@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { baseCost, bpOf, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
+import { baseCost, bpOf, cardLevel, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
 import { cardName, playerLabel } from '../format';
 import { db, flashPlayer, layoutRect, useGame, type MagicTiming, type PlayKind } from '../store';
 import { CardFace } from './CardFace';
@@ -100,13 +100,48 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   });
   // BS12 คาเมะมิสึ: เสื่อมสภาพเน็กซัสของเรา ใบละ = จ่ายแล้ว 1 คอสต์ (อัญเชิญเซ็นจูจากมือในเมนสเต็ป)
   const nexusMax = kind === 'summon' && !braveOnto && !fromTrash ? nexusExhaustPayMax(state, db, player, cardId, Math.max(0, baseCost(state, db, cardId) - Math.min(mill, millMax))).max : 0;
-  const [nexusPay, setNexusPay] = useState(0);
+  // เน็กซัสของเราที่ฟื้นสภาพ (คลิกบนกระดานเพื่อเลือก ใบละ = จ่าย 1 คอสต์)
+  const nexusPickable = nexusMax > 0 ? p.field.filter((id) => db.get(state.cards[id]!.cardNo).type === 'nexus' && state.cards[id]!.state === 'refresh' && (state.cards[id]!.seat ?? 0) === (p.active ?? 0)) : [];
   // SD27 เอริดานัส: เสื่อมสภาพการ์ดของเรา = ถือว่าลดคอสต์ครบทุกช่อง
   const fullRedSrc = kind === 'summon' && !braveOnto && !fromTrash ? (fullReductionExhaustSources(state, db, player, cardId)[0] ?? null) : null;
   const [fullRed, setFullRed] = useState(false);
   const useFullRed = fullRed && !!fullRedSrc;
   const reductionTotal = Object.values(def.reduction).reduce<number>((n, v) => n + (v ?? 0), 0);
-  const base = Math.max(0, baseCost(state, db, cardId) - Math.min(mill, millMax) - Math.min(nexusPay, nexusMax) - (useFullRed ? reductionTotal : 0));
+  // คอร์ส่วนเกินบนการ์ดในสนามของเรา (ไม่ใช่โซลคอร์): ใช้เมื่อรีเสิร์ฟไม่พอ · ไม่ลดเลเวลก่อน แล้วค่อยลดได้ถึง Lv1 (ไม่ทำให้สูญสลาย)
+  const surplus = (() => {
+    if (quickAb) return [];
+    const keep: string[] = [];
+    const drop: string[] = [];
+    for (const id of p.field) {
+      if (id === cardId || (state.cards[id]!.seat ?? 0) !== (p.active ?? 0)) continue;
+      const c = state.cards[id]!;
+      const d = db.get(c.cardNo);
+      const normals = c.cores.filter((x) => !state.cores[x]!.isSoul);
+      const lv = cardLevel(state, db, id);
+      const atLevel = d.levels.find((l) => l.level === lv)?.cores ?? 0;
+      const lv1 = d.type === 'nexus' ? 0 : minCores(d);
+      const free = Math.max(0, Math.min(normals.length, c.cores.length - atLevel));
+      const more = Math.max(0, Math.min(normals.length - free, atLevel - lv1));
+      keep.push(...normals.slice(0, free));
+      drop.push(...normals.slice(free, free + more));
+    }
+    return [...keep, ...drop];
+  })();
+  const reserveNormal = p.reserve.filter((id) => !state.cores[id]!.isSoul).length + (reserveSoul ? 1 : 0);
+  const baseWith = (n: number) => Math.max(0, baseCost(state, db, cardId) - Math.min(mill, millMax) - n - (useFullRed ? reductionTotal : 0));
+  // เลือกให้อัตโนมัติ (ผู้เล่นยังไม่คลิกเน็กซัสเอง): จำนวนน้อยที่สุดที่ทำให้อัญเชิญ Lv1 ได้ ใช้รีเสิร์ฟก่อน แล้วค่อยคอร์ส่วนเกินบนสนาม
+  const nexusAuto = (() => {
+    if (nexusMax === 0) return 0;
+    const lv1 = (def.levels[0]?.cores ?? 0) + summonLevelCostBoost(state, db, cardId);
+    for (const pool of [reserveNormal, reserveNormal + surplus.length]) {
+      for (let n = 0; n <= nexusMax; n++) if (payableCost(state, db, player, def, baseWith(n)) + lv1 <= pool) return n;
+    }
+    return nexusMax;
+  })();
+  const nexusState = playCores?.nexus;
+  const nexusPicked = (nexusState?.touched ? nexusState.picked.filter((id) => nexusPickable.includes(id)) : nexusPickable.slice(0, nexusAuto)).slice(0, nexusMax);
+  const nexusPay = nexusPicked.length;
+  const base = baseWith(Math.min(nexusPay, nexusMax));
   // จินเบร์: แอทแท็คสเต็ปของคู่แข่ง ใช้เมจิคต้องจ่ายคอสต์เพิ่ม
   // สิงโตควันม่วง: อัญเชิญโดยเอฟเฟกต์ ([Quick] / จากแทรช) ต้องจ่ายเพิ่ม
   const tax = kind === 'useMagic' ? magicBurstTax(state, db, player).amount : kind === 'summon' && (quickAb || fromTrash) ? effectSummonTax(state, db, cardId).cost : 0;
@@ -114,7 +149,8 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   const allowPlace = kind !== 'useMagic' && !braveOnto;
   // [Quick] + ไซเลนท์ฮิล: ใช้คอร์บนการ์ดในสนามได้ด้วย (ใช้คอร์ในรีเสิร์ฟก่อน)
   const fieldPool = quickAb && !soulQuick && quickAnyCores(state, db, player) ? p.field.flatMap((id) => state.cards[id]!.cores) : [];
-  const normal = [...p.reserve, ...fieldPool].filter((id) => !state.cores[id]!.isSoul);
+  // รีเสิร์ฟก่อน แล้วค่อยคอร์ส่วนเกินบนสนาม (ไม่พอแค่รีเสิร์ฟ = ดึงจากสนามให้เอง)
+  const normal = [...p.reserve, ...fieldPool, ...surplus].filter((id) => !state.cores[id]!.isSoul);
   const soul = soulQuick ? undefined : reserveSoul;
 
   // "Lv คอสต์ +N" จากเอฟเฟกต์คู่แข่ง (อาเมะโอชิโนะมิโคโตะ): ต้องวาง Core เพิ่มต่อเลเวล ไม่งั้นลงมาแล้วสูญสลาย
@@ -164,13 +200,20 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   // Core ที่คลิกปรับได้: Reserve + Core บนการ์ดในสนาม ([Quick] ใช้ได้แค่ Reserve เว้นแต่มีเอฟเฟกต์ให้ใช้ Core บนสนาม)
   const pool = quickAb && fieldPool.length === 0 ? p.reserve : [...p.reserve, ...p.field.flatMap((id) => state.cards[id]!.cores)];
   // แบบอัตโนมัติ: แสดง Core ที่จะจ่าย/วางบนกระดานทันที (คลิก Core ไหนก็ได้ = เริ่มปรับเองจากชุดนี้)
-  const autoKey = [...auto.pay, '|', ...auto.place, '|', ...pool].join(',');
+  const nexusKey = [...nexusPickable, '|', ...nexusPicked, '|', nexusMax].join(',');
+  const autoKey = [...auto.pay, '|', ...auto.place, '|', ...pool, '|', nexusKey].join(',');
+  const nexusOut = nexusMax > 0 ? { pickable: nexusPickable, picked: nexusPicked, max: nexusMax, ...(nexusState?.touched ? { touched: true } : {}) } : undefined;
   useEffect(() => {
-    if (manual) return;
+    if (manual) {
+      // ปรับ Core เอง: อัปเดตเฉพาะเน็กซัส (เลือกได้ตลอด)
+      const pc = useGame.getState().playCores;
+      if (pc && nexusOut && JSON.stringify(pc.nexus) !== JSON.stringify(nexusOut)) setPlayCores({ ...pc, nexus: nexusOut });
+      return;
+    }
     const m: Record<string, 'pay' | 'place'> = {};
     auto.pay.forEach((id) => (m[id] = 'pay'));
     auto.place.forEach((id) => (m[id] = 'place'));
-    setPlayCores({ marks: m, manual: false, allowPlace, pool });
+    setPlayCores({ marks: m, manual: false, allowPlace, pool, ...(nexusOut ? { nexus: nexusOut } : {}) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoKey, manual]);
   useEffect(() => () => setPlayCores(null), [setPlayCores]);
@@ -194,7 +237,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
         payment,
         placement,
         ...(mill > 0 && millMax > 0 ? { mill: Math.min(mill, millMax) } : {}),
-        ...(nexusPay > 0 && nexusMax > 0 ? { exhaustNexus: Math.min(nexusPay, nexusMax) } : {}),
+        ...(nexusPay > 0 && nexusMax > 0 ? { exhaustNexus: nexusPicked } : {}),
         ...(useFullRed && fullRedSrc ? { exhaustForReduction: fullRedSrc } : {}),
       });
     else dispatch({ type: kind, player, cardId, payment, placement });
@@ -265,18 +308,9 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
           )}
 
           {nexusMax > 0 && (
-            <div className="flex flex-wrap items-center gap-1">
-              <span className="text-[11px] text-slate-400">เสื่อมสภาพเน็กซัสแทนคอสต์</span>
-              {Array.from({ length: nexusMax + 1 }, (_, n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setNexusPay(n)}
-                  className={`rounded px-1.5 py-0.5 text-[11px] font-black transition ${n === nexusPay ? 'bg-sky-400 text-slate-950' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}`}
-                >
-                  {n === 0 ? 'ไม่ใช้' : `${n} ใบ`}
-                </button>
-              ))}
+            <div className="rounded bg-sky-950/60 px-1.5 py-1 text-[11px] ring-1 ring-sky-400/40">
+              <b className="text-sky-200">เสื่อมสภาพเน็กซัสแทนคอสต์: {nexusPay}/{nexusMax} ใบ</b>
+              <span className="text-slate-400"> · คลิกเน็กซัสที่เรืองแสงบนสนามเพื่อเลือก/ยกเลิก (ใบละ 1 คอสต์)</span>
             </div>
           )}
 
@@ -343,7 +377,11 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
               )}
             </div>
           ) : (
-            !auto.ok && <div className="font-bold text-rose-300">Core ใน Reserve ไม่พอ: เลือก Lv ต่ำลง หรือคลิก Core บนการ์ดในสนามเพื่อดึงมาใช้</div>
+            !auto.ok && (
+              <div className="font-bold text-rose-300">
+                Core ไม่พอ (ขาด {Math.max(0, cost + chosen.need - normal.length - (soul ? 1 : 0))} ดวง): เลือก Lv ต่ำลง{nexusMax > nexusPay ? ' / คลิกเน็กซัสที่เรืองแสงเพื่อจ่ายแทน' : ''}
+              </div>
+            )
           )}
           {boost > 0 && (
             <div className="font-bold text-amber-300">
@@ -378,7 +416,15 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
               ยกเลิก
             </button>
             <button type="button" disabled={!ok || (soulQuick && !reserveSoul)} onClick={confirm} className={`${BTN.primary} !px-3 !py-1 text-xs`}>
-              {braveOnto ? 'ร่วมร่าง' : TITLE[kind]}
+              {!ok && manual && manualPay.length !== cost
+                ? `จ่ายให้ครบ ${cost} (${manualPay.length})`
+                : !ok && manual && allowPlace && manualPlace.length < needLv1
+                  ? `วางให้ถึง ${needLv1}`
+                  : !ok && !manual
+                    ? 'Core ไม่พอ'
+                    : braveOnto
+                      ? 'ร่วมร่าง'
+                      : TITLE[kind]}
             </button>
           </div>
         </div>

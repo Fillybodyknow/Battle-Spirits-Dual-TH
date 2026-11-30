@@ -26,7 +26,7 @@
 | BS19 | BS26 เขียว (16) + เหลือง (15) + ฟ้า (14) | เขียว ✅ (64.0.0 · ชุด bs19: data/bs19-scripts.ts + loadBS19Cards · `cards-list/BS26/เขียว.text`) · เหลือง ✅ (64.0.0 · `cards-list/BS26/เหลือง.text`) · ฟ้า ✅ (64.0.0 · `cards-list/BS26/ฟ้า.text` · ครบ 45 ใบ) |
 | BS20 | BS27 แดง (15) + ขาว (15) + ม่วง (15) | แดง ✅ (68.0.0 · ชุด bs20: data/bs20-scripts.ts + loadBS20Cards · ถอดจากภาพเอง: `cards-list/BS27/แดง.text` · BS27-008 / BS27-070 (แดง+เขียว) นำเข้ากับแดงแล้ว: **ไม่ต้องใส่ใน เขียว.text**) · ขาว ✅ (68.0.0 · `cards-list/BS27/ขาว.text`) · ม่วง ✅ (68.0.0 · `cards-list/BS27/ม่วง.text` · ครบ 45 ใบ) |
 | BS21 | BS27 เขียว (17 − 2 ใบที่ซ้ำกับแดง) + เหลือง (15) + ฟ้า (16) | เขียว ✅ เหลือง ✅ ฟ้า ✅ (68.0.0 · ชุด bs21: data/bs21-scripts.ts + loadBS21Cards · `cards-list/BS27/<สี>.text` · ครบ 46 ใบ) |
-| BS22 | BS28 แดง (15) + ขาว (15) + ม่วง (15) | แดง ✅ (73.0.0 · ชุด bs22: data/bs22-scripts.ts + loadBS22Cards · `cards-list/BS28/แดง.text`) · ขาว / ม่วง ยังไม่ทำ |
+| BS22 | BS28 แดง (15) + ขาว (15) + ม่วง (15) | แดง ✅ (73.0.0 · ชุด bs22: data/bs22-scripts.ts + loadBS22Cards · `cards-list/BS28/แดง.text`) · ขาว ✅ (75.0.0 · `cards-list/BS28/ขาว.text`) · ม่วง ✅ (75.0.0 · `cards-list/BS28/ม่วง.text` · ครบ 45 ใบ) |
 | BS23 | BS28 เขียว (16) + เหลือง (15) + ฟ้า (15) | ยังไม่ทำ |
 | SD19 | SD19 (17 · Starter อัลติเมท ซีคฟรีด) | ✅ (70.0.0 · ชุด sd19: data/sd19-scripts.ts + loadSD19Cards · `cards-list/SD19/SD19.text`) |
 | SD20 | SD20 (17 · Starter อัลติเมท โอดิน) | ✅ (70.0.0 · ชุด sd20: data/sd20-scripts.ts + loadSD20Cards · `cards-list/SD20/SD20.text`) |
@@ -38,7 +38,7 @@
 | SD27 | SD27 (8 · Starter อัลติเมท โซดิแอค) | ✅ (71.0.0 · ชุด sd27: data/sd27-scripts.ts + loadSD27Cards · `cards-list/SD27/SD27.text`) |
 | SD28 | SD28 (17 · Starter อัลติเมท อุชิวากะ) | ✅ (71.0.0 · ชุด sd28: data/sd28-scripts.ts + loadSD28Cards · `cards-list/SD28/SD28.text`) |
 | SD02 | สตรองดรอว์ (SD02-U017) | ✅ (71.0.0 · ชุด sd02 เดิม (เด็ค SD2.text) · สคริปต์ต่อท้ายใน data/sd02-scripts.ts · `cards-list/SD02/SD02.text`) |
-| BS23 | X ยุค 12 ราศี BS10–BS13 (ใบปกติบางใบด้วย) + CP14 (โปรโมอัลติเมท 2013) + P066 + SD06-013/014 = 66 ใบ / 51 ชื่อ | ✅ (73.0.0 · ชุด bs23: data/bs23-scripts.ts + loadBS23Cards · ถอดจากภาพเอง: `cards-list/BS23.text` · branch `cards/bs12-bs13-cp14` แยกจาก Dev (Dev ใช้ BS22)) |
+| BS23 | X ยุค 12 ราศี BS10–BS13 (ใบปกติบางใบด้วย) + CP14 (โปรโมอัลติเมท 2013) + P066 + SD06-013/014 = 67 ใบ / 52 ชื่อ | ✅ (73.0.0 · BS10-X02 พิสเคกาเลออน เพิ่มใน 75.0.0 · ชุด bs23: data/bs23-scripts.ts + loadBS23Cards · ถอดจากภาพเอง: `cards-list/BS23.text` · branch `cards/bs12-bs13-cp14` แยกจาก Dev (Dev ใช้ BS22)) |
 
 **การ์ด BSC = ชุดในเกมแยกชื่อ "BSC01, BSC02, …"** (เจ้าของโปรเจกต์กำหนด ไม่ใช้ BS16) · BSC15 = BSC01, BSC16 = BSC02 (แยกสองชุด) ·
 `BOOSTER_SETS` (bot-helpers.ts) และแบนเนอร์ชุดล่าสุด (`useLatestBoosters` ใน Home.tsx) รับ `/^BSC?\d+$/` แล้ว (แบนเนอร์เรียงตามลำดับใน `loadAllCards()` = ชุดที่เพิ่มทีหลังอยู่บน)
@@ -176,6 +176,11 @@
 
 **ชุด Starter Deck (SD19…)**: ชุดในเกม = รหัส SD ที่พิมพ์บนการ์ด (SD19 → "ชุด: SD19") ชุดละไฟล์สคริปต์ `data/sd<nn>-scripts.ts` · การ์ดที่มีอยู่แล้ว = ต่างอาร์ต (ชื่อเดียวกัน ชุดเดิม) · ยังไม่ทำเด็ค Starter สำเร็จรูป (รอรายการเด็คจากเจ้าของโปรเจกต์) ·
 BS28 แดง (BS22): 極竜 = สุดยอดมังกร · 超覚醒 = Ultimate-Evolution · Uハンド = U Hand (กติกา 05 ข้อ 2: ability `uHand` · flushBursts เสนอเบิร์สของการ์ดในมือ step `openHandBurst` → `openHandBurstNow` · เทิร์นละครั้ง `${player}:uhand` · ข้าม burstBlocked) · Uエナジー = Ultimate Energy (extraSymbol allies) ·
+BS28 ขาว (BS22): 機獣 = สมิงจักรกล (เผ่าเดิมในเกม) · 超装甲 = Ultra Shield (重装甲 = Heavy Shield) · 可変 = เปลี่ยนแปลง · 運命合神 = เทพรวมร่างโชคชะตา · 運命姫神 = เทพธิดาโชคชะตา ·
+`extraSteps` `'draw'` (รีดดิ้ง โอริกซ์: ดรอว์สเต็ปเพิ่มหลังแอทแท็คสเต็ป จั่วทันที · resume `extraDraw`) · ability `shieldsFrom` (นอร์น: ได้รับ Ultra Shield ของสปิริตเราที่ตรงตัวกรอง · `shieldsFromHolds` ใน effectBlocker) ·
+`opponentTotalBp.action: 'deckBottom'` (โลกิ: ย้ายแล้วเรียงทีเดียวด้วย toDeckBottom · `item.deckBottomPicked`) · `immuneAlliesThisTurn.targets: 'ultimate'` (เจโรนิมอนด์) · `effectDestroyStay.fromTypes` / `.may` (แทงค์ โมบิล เมาส์: ถามเจ้าของ) · เงื่อนไข `battleUTriggerHit` (บลิซซา-ไลก้า) ·
+BS28 ม่วง (BS22): 霊獣 = วิญญาณสมิง · 夜族 = อสูรราตรี · 冥腐獣 = ซอมบีสต์ · 堕天姫 = เจ้าหญิงตกสวรรค์ · 黒骸竜 = มังกรกระดูกดำ · 暗極天 = สวรรค์มืด ·
+ability `braveBanUnder` (การ์กอยล์: `braveBanUnderSource` ใน braveFits) · `negateUnderOppAttackStep` (เอลชา: `underOppAttackNegator` ใน effectsNegated / negatedBy) · step `allyPoisonBlade` (ออร์คัส / เบิร์สเวน่อม: `poisonCountOf`) · `bounceImmuneAllies.if` ·
 trigger `allyBurstSet` (`queueBurstSetTriggers` ทุกจุดที่ emit burstSet) · `burstSummonIgnoreCondition` (effectSummonConditionOk byBurst) · `destroyAllOpponentBraves.oneHost` · `destroyAllOpponent.bothSides` ·
 SD28: XU Trigger = step uTrigger ซ้ำหลัง U Trigger แรก (ลาสต์เอ็มเพอเรอร์) · อัลติเมทเกน = step `refreshBravedUltimatesNoUTrigger` (`state.uTriggerOff`) · trigger `allyUTriggeredByOpponent` (อะคะกะเนะ) ·
 `ultimateSymbolsAlso.filter` (โคงาเนะฮิเมะ: ultimateAlsoColors รับ cardId) · `braveCostAs.unlessHostText` (ไกอาโนะโฮโกะ: braveFieldCost รับการ์ดผู้ร่วมร่าง) · `oppUltimatesTargetable.selfOnly/steps/if/anyTurn` (ดอร์ซาริส) · CountPer `opponentHand` · เบิร์ส afterOpponentHandIncreased มี handIncrease (pendingBursts.count) ·

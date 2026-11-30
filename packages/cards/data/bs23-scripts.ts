@@ -95,6 +95,20 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
     { kind: 'trigger', on: 'allyAttack', subject: { families: [GALAXY, STAR_SOUL] }, ownTurnOnly: true, attackStepOnly: true, levels: ALL2, steps: [{ do: 'pairBlock', count: 2, attacker: 'subject' }] },
     { kind: 'trigger', on: 'attackHitLife', levels: [2], if: { allyHas: { types: SPIRIT, hasBraves: true } }, steps: [lifeToReserve()] },
   ],
+  // BS10-X02
+  'เทพโจรมัจฉาคู่ พิสเคกาเลออน': [
+    { kind: 'trigger', on: 'summon', levels: ALL2, steps: [{ do: 'coresOffEverySpirit', to: 'reserve', notSelf: true, drawPerEmptied: true }] },
+    // ต่อสปิริต [ดาราจักร]/[วิญญาณดวงดาว] ของเรา 1 ตัว: เราและคู่แข่งทิ้งการ์ดในมือคนละ 1 ใบ (นับตอนเอฟเฟกต์ทำงาน)
+    {
+      kind: 'trigger',
+      on: 'destroyed',
+      levels: [2],
+      steps: [
+        { do: 'discard', count: 1, per: { allies: { types: SPIRIT, families: [GALAXY, STAR_SOUL] } } } as Step,
+        { do: 'opponentDiscards', count: 1, per: { allies: { types: SPIRIT, families: [GALAXY, STAR_SOUL] } } } as Step,
+      ],
+    },
+  ],
   // BS10-X06
   'อัศวินเทพพิจิก สกอร์-สเปียร์': [
     { kind: 'braveSpiritStats', levels: ALL3, cost: 5, families: [GALAXY, 'ร่างประกอบ'], bp: 7000 },

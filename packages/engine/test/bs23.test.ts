@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadAllCards, loadBS23Cards } from '@bs/cards';
+import type { Step } from '@bs/cards';
 import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
 import { cardColors, cardFamilies, cardSymbolTotal, fieldSymbols, coreFloorOf, currentBp, effectBlocked, fieldCost, matchesFilter, payableCost, summonExhaustedSource } from '../src/rules';
 
@@ -79,8 +80,8 @@ function finishBattle(s: GameState): GameState {
 describe('Booster Set 23 (X ยุค 12 ราศี + CP14)', () => {
   it('การ์ดทุกใบผูกสคริปต์ได้ และทุกบรรทัดมีสคริปต์', () => {
     const cards = loadBS23Cards().all();
-    expect(cards.length).toBe(66);
-    expect(new Set(cards.map((c) => c.name)).size).toBe(51);
+    expect(cards.length).toBe(67);
+    expect(new Set(cards.map((c) => c.name)).size).toBe(52);
     for (const c of cards) {
       const covered = new Set(c.abilities.map((a) => a.source));
       c.effects.forEach((_, i) => expect(covered.has(i), `${c.name} บรรทัด ${i + 1}`).toBe(true));
@@ -290,5 +291,64 @@ describe('BS23 พริซมอร์โฟ', () => {
     const id = put(s, 'p1', no('พริซมอร์โฟ'), 1);
     expect(cardColors(s, db, id)).toEqual(expect.arrayContaining(['green', 'red', 'purple', 'white', 'yellow', 'blue']));
     expect(fieldSymbols(s, db, 'p1')).toMatchObject({ green: 1, red: 1, purple: 1, white: 1, yellow: 1, blue: 1 });
+  });
+});
+
+describe('ตีระบุ: ตัวที่ถูกระบุออกจากสนามก่อนป้องกัน = การโจมตีจบ (เจ้าของโปรเจกต์กำหนด)', () => {
+  it('ซาจิตโต้-อพอลโลดราก้อน Lv3 ร่วมร่าง: ตีระบุแล้วทำลายตัวที่ระบุเอง → การต่อสู้จบ ไลฟ์คู่แข่งไม่ลด', () => {
+    let s = setup();
+    const sagi = put(s, 'p1', no('เทพอัศวินมังกรแสง ซาจิตโต้-อพอลโลดราก้อน'), 5); // Lv3
+    brave(s, sagi, no('เกราะดาวกระทิงทอง เบรฟทอรัส'));
+    const foe = put(s, 'p2', DARIU, 1); // BP 3000
+    const life = s.players.p2.life.length;
+    s = toAttack(s);
+    {
+      // เรียงลำดับเอง: ตีระบุ (บรรทัด 2) ก่อน แล้วค่อยทำลาย (บรรทัด 3)
+      const r = applyAction(s, { type: 'declareAttack', player: 'p1', attackerId: sagi }, db);
+      if (!r.ok) throw new Error(r.error.message);
+      s = r.state;
+      while (s.choice?.kind === 'order') {
+        const c = s.choice;
+        const i = c.effects.findIndex((e) => e.sourceId === sagi && e.source === 1);
+        s = act(s, { type: 'choose', player: c.player, pick: Math.max(0, i) });
+      }
+    }
+    const log: string[] = [];
+    // ทำตามลำดับ: ตีระบุก่อน แล้วค่อยทำลาย (เลือกตัวที่ถูกระบุ)
+    for (let i = 0; i < 20 && s.choice; i++) {
+      const c = s.choice;
+      log.push(`${c.kind}: ${c.prompt}`);
+      if (c.kind === 'option') s = choose(s, c.options.findIndex((o) => o.startsWith('เลือกโจมตี')) >= 0 ? c.options.findIndex((o) => o.startsWith('เลือกโจมตี')) : 0);
+      else if (c.kind === 'card') s = choose(s, foe);
+      else s = choose(s, 0);
+    }
+    expect(s.players.p2.field).not.toContain(foe);
+    s = finishBattle(s);
+    log.push(...s.log.slice(-25).map((e) => JSON.stringify(e)));
+    expect(s.battle, log.join('\n')).toBeNull();
+    expect(s.players.p2.life.length, log.join('\n')).toBe(life);
+  });
+});
+
+describe('BS10-X02 เทพโจรมัจฉาคู่ พิสเคกาเลออน', () => {
+  it('เมื่อถูกอัญเชิญ: คอร์บนสปิริตอื่นทุกตัว (ทั้งสองฝ่าย) ตัวละ 1 เม็ดไปรีเสิร์ฟเจ้าของ · จั่วต่อสปิริตที่คอร์เหลือ 0', () => {
+    let s = setup();
+    const pis = put(s, 'p1', no('เทพโจรมัจฉาคู่ พิสเคกาเลออน'), 1);
+    const mine = put(s, 'p1', DARIU, 1); // เหลือ 0
+    const foe1 = put(s, 'p2', DARIU, 1); // เหลือ 0
+    const foe2 = put(s, 'p2', DARIU, 3); // เหลือ 2
+    const hand = s.players.p1.hand.length;
+    const r1 = s.players.p1.reserve.length;
+    const r2 = s.players.p2.reserve.length;
+    s.queue = [{ controller: 'p1', sourceId: pis, steps: [{ do: 'coresOffEverySpirit', to: 'reserve', notSelf: true, drawPerEmptied: true } as Step], paidWithSoul: false, trashWhenDone: false }];
+    s = act(s, { type: 'endMain', player: 'p1' });
+    for (let i = 0; i < 10 && s.choice; i++) s = choose(s, s.choice.kind === 'card' ? s.choice.candidates[0]! : 0);
+    expect(s.cards[pis]!.cores.length).toBe(1);
+    expect(s.players.p1.field).not.toContain(mine);
+    expect(s.players.p2.field).not.toContain(foe1);
+    expect(s.cards[foe2]!.cores.length).toBe(2);
+    expect(s.players.p1.reserve.length).toBe(r1 + 1);
+    expect(s.players.p2.reserve.length).toBe(r2 + 2);
+    expect(s.players.p1.hand.length).toBe(hand + 2);
   });
 });

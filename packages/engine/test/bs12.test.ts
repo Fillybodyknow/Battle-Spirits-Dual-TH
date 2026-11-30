@@ -64,7 +64,8 @@ const useMagic = (s: GameState, name: string) => {
 };
 const summon = (s: GameState, cardId: string, place = 1, extra: Partial<Extract<Action, { type: 'summon' }>> = {}) => {
   const def = db.get(s.cards[cardId]!.cardNo);
-  const cost = Math.max(0, payableCost(s, db, 'p1', def) - (extra.exhaustNexus ?? 0));
+  const nx = extra.exhaustNexus;
+  const cost = Math.max(0, payableCost(s, db, 'p1', def) - (Array.isArray(nx) ? nx.length : (nx ?? 0)));
   const res = normalCores(s);
   return act(s, { type: 'summon', player: 'p1', cardId, payment: res.slice(0, cost), placement: res.slice(cost, cost + place), ...extra });
 };
@@ -160,6 +161,20 @@ describe('Booster Set 12', () => {
     expect(s.players.p1.field).toContain(senju);
     expect(s.players.p1.trashCores.length - trash).toBe(full - 2);
     expect(s.cards[n1]!.state).toBe('exhausted');
+    expect(s.cards[n2]!.state).toBe('exhausted');
+  });
+
+  it('คาเมะมิสึ: ผู้เล่นเลือกเน็กซัสที่จะเสื่อมสภาพเอง (ใบที่ไม่เลือกยังฟื้นสภาพ) · เลือกใบที่ไม่ใช่เน็กซัสของเรา = ไม่ได้', () => {
+    let s = setup();
+    put(s, 'p1', no('ปรมาจารย์ช่างตีเหล็ก คาเมะมิสึ'), 1);
+    const n1 = put(s, 'p1', no('No.26 แคพิทัลแคพิทัล'), 0);
+    const n2 = put(s, 'p1', no('เจย์ดีห้าชั้นแห่งบัวบาน'), 0);
+    const senju = card(s, 'p1', no('ราชันดอกบัว เซ็นจู'), 'hand');
+    const bad = applyAction(s, { type: 'summon', player: 'p1', cardId: senju, payment: [], placement: [], exhaustNexus: [n2, n2] }, db);
+    expect(bad.ok).toBe(false);
+    s = summon(s, senju, 1, { exhaustNexus: [n2] });
+    expect(s.players.p1.field).toContain(senju);
+    expect(s.cards[n1]!.state).toBe('refresh');
     expect(s.cards[n2]!.state).toBe('exhausted');
   });
 

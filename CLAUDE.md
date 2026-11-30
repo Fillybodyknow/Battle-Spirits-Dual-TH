@@ -183,6 +183,9 @@ cd /d && npx vitest run --root /d/Coding/Battle-Spirits-Dual-TH   # เทสต
   `gainLockExceptColor` (ชโตรม-ไฮด์: `gainLocked` ใน effects.ts = step draw / opponentDiscardHandDraw / discardHandDrawOpponentCount / gainLifeFromVoid / takeVoid / reveal...ขึ้นมือ: เพิ่มทางใหม่ที่การ์ดจากเด็คขึ้นมือหรือคอร์จากวอยด์ต้องเช็กด้วย) ·
   trigger `leftByOpponentEffect` (ถูกนำกลับมือ/เด็คโดยเอฟเฟกต์คู่แข่ง: ใน `returnCard` · ใช้คู่กับ destroyedByOpponentEffect / depletedByOpponent) · subject `byOwnEffect` (oppExhausted: `queueExhaustTriggers(..., byEffect)`) ·
   step `opponentAllCoresToTrash` / `destroySubject` / `soulDriveOthers` (Soul Drive ของการ์ด = ตัวเลือก chooseOne ที่ขึ้นต้นด้วย soulToVoid: `soulDriveOf`) · `handCostSet.cost: 'life'` + `if`
+- **BS28 ขาว (ชุด BS22)**: `extraSteps` `'draw'` (ดรอว์สเต็ปเพิ่ม: resume `extraDraw`) · `shieldsFrom` (ได้รับ Ultra Shield ของการ์ดเราที่ตรงตัวกรอง: `shieldsFromHolds` ใน effectBlocker) · `opponentTotalBp.action: 'deckBottom'` (เรียงทีเดียว: `item.deckBottomPicked` → toDeckBottom) ·
+  BS28 ม่วง: `braveBanUnder` (ใน braveFits) · `negateUnderOppAttackStep` (ใน effectsNegated) · step `allyPoisonBlade` (`poisonCountOf`) · `bounceImmuneAllies.if` ·
+  `immuneAlliesThisTurn.targets: 'ultimate'` · `effectDestroyStay.fromTypes` / `.may` (การ์ดนี้เอง "สามารถคงอยู่" = ถาม) · เงื่อนไข `battleUTriggerHit` · 超装甲 = Ultra Shield, 重装甲 = Heavy Shield
 - **สูญสลายไม่ใช่การถูกทำลาย** (กติกา 10): สูญสลายโดยคู่แข่ง = trigger `depletedByOpponent` + เบิร์ส `afterAllyDepletedByOpponent` เท่านั้น
   ข้อความ "ถูกทำลาย/สูญสลาย" = trigger `on: ['destroyedByOpponent', 'depletedByOpponent']` / เบิร์ส `alsoDepleted: true` · "ถูกทำลายโดยเอฟเฟกต์ของคู่แข่ง" (ไม่นับแพ้เทียบ BP) = `destroyedByOpponentEffect`
   · เอฟเฟกต์ "เมื่อถูกทำลาย" ทำงานขณะยังอยู่บนสนาม (engine ส่งลงแทรชก่อน: "วางคอร์บนสปิริตนี้" = คอร์กลับรีเสิร์ฟ)
@@ -198,7 +201,7 @@ cd /d && npx vitest run --root /d/Coding/Battle-Spirits-Dual-TH   # เทสต
 - **กติกา 14 (ตรวจแล้ว 23.0.0)**: บังคับป้องกัน True-Rage / Consecutive Blade ตรวจที่ `blockForced` ใน rules.ts (engine + หน้าเว็บใช้ตัวเดียวกัน; ป้องกันต้องจ่ายก่อน/ต้องใช้ Lv รวม = ไม่บังคับ) ·
   Dispersion (`disperse` ใน effects.ts): เมจิคที่เล็งหลายเป้าพร้อมกัน ("อย่างละ 1 ตัว" / "นอกจากนั้น") ใส่ `noDispersion: true` ที่ ability magic, เล็งเน็กซัสกระจายไม่ได้,
   สปิริตที่ใช้เป็นเมจิค (`item.asMagic`) และ [Flash] ที่จ่ายต่อจากเบิร์สกระจายได้ (เจ้าของโปรเจกต์กำหนด) · Kagemusha: การ์ด Kagemusha ที่ไม่รับผลเอฟเฟกต์นั้น = ดูดมาแล้วลบทิ้ง,
-  step ใหม่ที่เล็งสปิริตคู่แข่งต้องเพิ่มใน `KAGE_STEPS` · เอฟเฟกต์ "…ทั้งหมด" (destroyAll / bounceAll ฯลฯ) ไม่ใช่การเล็งเป้า = Kagemusha ไม่ทำงาน (เจ้าของโปรเจกต์ยืนยัน เช่น Burst ชิโรนากัส) · My Unit ใช้คู่เดิมซ้ำในการต่อสู้เดียวได้ (เจ้าของโปรเจกต์กำหนด) · ยังไม่มีการ์ด: Rage ธรรมดา (ไม่บังคับอัลติเมท) · Poison Blade = BS20 ม่วง (ดู docs/cards-import.md)
+  step ใหม่ที่เล็งสปิริตคู่แข่งต้องเพิ่มใน `KAGE_STEPS` · เอฟเฟกต์ "…ทั้งหมด" (destroyAll / bounceAll ฯลฯ) ไม่ใช่การเล็งเป้า = Kagemusha ไม่ทำงาน (เจ้าของโปรเจกต์ยืนยัน เช่น Burst ชิโรนากัส) · My Unit ใช้คู่เดิมซ้ำในการต่อสู้เดียวได้ (เจ้าของโปรเจกต์กำหนด) · ตีระบุ (`chooseBlockers.direct`): ตัวที่ถูกระบุออกจากสนามหมดก่อนป้องกัน = การโจมตีจบ ไม่ลดไลฟ์ (`applyChosenBlockers` ใน game.ts · เจ้าของโปรเจกต์กำหนด) · ยังไม่มีการ์ด: Rage ธรรมดา (ไม่บังคับอัลติเมท) · Poison Blade = BS20 ม่วง (ดู docs/cards-import.md)
 - **รหัสการ์ดเปลี่ยน (ย้ายชุด / แก้รหัส) ต้องเพิ่มรหัสเดิม → รหัสใหม่** ใน `packages/cards/src/legacy-card-no.ts` (มีตารางรหัสแบบเดิม `BS01-SP-R001` → รหัสที่พิมพ์บนการ์ดอยู่แล้วทุกใบ) และเปลี่ยนชื่อไฟล์ภาพตาม
   (เด็คที่ผู้เล่นจัดไว้ / รหัสเด็คออนไลน์แปลงตอนโหลดด้วย `migrateEntries` ใน decks.ts) ไม่งั้นเด็คเก่าหาการ์ดไม่เจอ
 

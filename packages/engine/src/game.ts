@@ -538,6 +538,16 @@ function afterAttackStep(ctx: Ctx): void {
       for (const st of ab.steps) {
         emit(ctx, { type: 'extraStep', player, step: st, cardId: id });
         if (st === 'refresh') refreshStep(ctx);
+        if (st === 'draw') {
+          // ดรอว์สเต็ปเพิ่ม: จั่ว + เอฟเฟกต์ "ดรอว์สเต็ปของเรา" (จั่วเพิ่ม / หลังจั่ว) แล้วไปเอนด์สเต็ป
+          setPhase(ctx, 'draw');
+          drawStep(ctx);
+          if (s.winner) return;
+          if (s.choice) {
+            s.resume = 'extraDraw';
+            return;
+          }
+        }
       }
       if (ab.steps.includes('attack')) {
         enterAttackStep(ctx, player);
@@ -737,11 +747,16 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
         if (ids.length > 0) emit(ctx, { type: 'milled', player, cardIds: ids });
       }
       // BS12 คาเมะมิสึ: เสื่อมสภาพเน็กซัสของเรา ใบละ = จ่ายแล้ว 1 คอสต์
-      if (exhaustNexus && exhaustNexus > 0) {
+      const nexusCount = Array.isArray(exhaustNexus) ? exhaustNexus.length : (exhaustNexus ?? 0);
+      if (nexusCount > 0) {
         if (inTrash || flash) fail('NO_SUCH_EFFECT', 'เสื่อมสภาพเน็กซัสแทนการจ่ายคอสต์ได้เฉพาะตอนอัญเชิญจากมือในเมนสเต็ป');
         const { max, src } = nexusExhaustPayMax(s, db, player, cardId, Math.max(0, baseCost(s, db, cardId) - milled));
-        if (exhaustNexus > max) fail('NO_SUCH_EFFECT', `เสื่อมสภาพเน็กซัสแทนการจ่ายคอสต์ได้ไม่เกิน ${max} ใบ`);
-        const ids = p.field.filter((id) => db.get(s.cards[id]!.cardNo).type === 'nexus' && s.cards[id]!.state === 'refresh').slice(0, exhaustNexus);
+        if (nexusCount > max) fail('NO_SUCH_EFFECT', `เสื่อมสภาพเน็กซัสแทนการจ่ายคอสต์ได้ไม่เกิน ${max} ใบ`);
+        const ready = p.field.filter((id) => db.get(s.cards[id]!.cardNo).type === 'nexus' && s.cards[id]!.state === 'refresh');
+        // ผู้เล่นเลือกใบเอง: ต้องเป็นเน็กซัสของเราที่ฟื้นสภาพ ไม่ซ้ำ
+        if (Array.isArray(exhaustNexus) && (new Set(exhaustNexus).size !== exhaustNexus.length || exhaustNexus.some((id) => !ready.includes(id) || (s.cards[id]!.seat ?? 0) !== activeSeat(s, player))))
+          fail('INVALID_NEXUS', 'เลือกเน็กซัสที่จะเสื่อมสภาพไม่ถูกต้อง');
+        const ids = Array.isArray(exhaustNexus) ? exhaustNexus : ready.slice(0, nexusCount);
         for (const id of ids) {
           s.cards[id]!.state = 'exhausted';
           emit(ctx, { type: 'exhausted', cardId: id });
@@ -1395,6 +1410,11 @@ function applyChosenBlockers(ctx: Ctx): void {
   const battle = s.battle!;
   const defender = opponentOf(s.turnPlayer);
   const chosen = battle.chosenBlockers.filter((id) => inBattle(s, id));
+  // ตีระบุ: ตัวที่ถูกระบุออกจากสนามไปหมดก่อนป้องกัน = การโจมตีจบ ไม่มีการป้องกัน ไม่ลดไลฟ์ (เจ้าของโปรเจกต์กำหนด · กติกา 14 ตีระบุ)
+  if (chosen.length === 0 && battle.direct && battle.chosenBlockers.length > 0) {
+    endBattle(ctx);
+    return;
+  }
   if (chosen.length === 0) return;
   payBlockTax(ctx, defender, battle.attackerId, chosen[0]);
   for (const id of chosen) {
@@ -1896,6 +1916,7 @@ export function applyAction(state: GameState, input: Action, db: CardDatabase): 
         if (ctx.s.battle) resolveBattle(ctx);
       } else if (resume === 'endTurn') finishTurn(ctx);
       else if (resume === 'drawStepStart') startDraw(ctx);
+      else if (resume === 'extraDraw') endTurn(ctx);
       else if (resume === 'declareAttack') {
         // สุสานของจักรพรรดิมาร: จ่ายคอร์แล้ว ผู้โจมตียังอยู่ = โจมตีต่อ
         const pa = ctx.s.pendingAttack;

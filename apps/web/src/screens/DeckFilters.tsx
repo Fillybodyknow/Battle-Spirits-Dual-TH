@@ -41,6 +41,8 @@ const bpBucket = (c: CardDef) => {
 };
 /** จำนวนสัญลักษณ์ (2 = 2 ขึ้นไป) */
 const SYMBOLS = [0, 1, 2];
+/** สีของสัญลักษณ์ลดคอสต์ (ช่องลดคอสต์ที่พิมพ์บนการ์ด) */
+const reductionColors = (c: CardDef) => Object.keys(c.reduction as Record<string, number | undefined>).filter((k) => ((c.reduction as Record<string, number | undefined>)[k] ?? 0) > 0);
 const symbolCount = (c: CardDef) => Math.min(2, Object.values(c.symbols as Record<string, number | undefined>).reduce<number>((n, v) => n + (v ?? 0), 0));
 
 /** ความสามารถ/คำสำคัญ (ค้นจากข้อความการ์ด) · ตัวที่ไม่มีการ์ดเลยจะไม่แสดง */
@@ -99,6 +101,8 @@ interface Filters {
   /** ค้นในข้อความเอฟเฟกต์ด้วย */
   inText: boolean;
   colors: Color[];
+  /** สีของสัญลักษณ์ลดคอสต์ */
+  reductions: Color[];
   types: CardType[];
   sets: string[];
   costs: number[];
@@ -116,6 +120,7 @@ const EMPTY: Filters = {
   query: '',
   inText: false,
   colors: [],
+  reductions: [],
   types: [],
   sets: [],
   costs: [],
@@ -130,7 +135,7 @@ const EMPTY: Filters = {
   desc: false,
 };
 /** กลุ่มที่ใช้กรอง (กลุ่มเดียวกันเลือกหลายค่า = "หรือ" ยกเว้นความสามารถ = "และ") */
-const GROUPS = ['query', 'colors', 'types', 'sets', 'costs', 'bps', 'symbols', 'rarities', 'families', 'teams', 'keywords', 'owned'] as const;
+const GROUPS = ['query', 'colors', 'reductions', 'types', 'sets', 'costs', 'bps', 'symbols', 'rarities', 'families', 'teams', 'keywords', 'owned'] as const;
 type Group = (typeof GROUPS)[number];
 
 /** จำตัวกรองไว้ในเครื่อง (ไม่ซิงก์บัญชี) · คำค้นไม่จำ */
@@ -175,6 +180,7 @@ export function useCardFilters(cards: CardDef[], nameCounts: Map<string, number>
     const t: Record<Group, (c: CardDef) => boolean> = {
       query: (c) => terms.every((w) => names.get(c.cardNo)!.includes(w) || (f.inText && texts.get(c.cardNo)!.toLowerCase().includes(w))),
       colors: (c) => !f.colors.length || c.colors.some((x) => f.colors.includes(x)),
+      reductions: (c) => !f.reductions.length || reductionColors(c).some((x) => f.reductions.includes(x as Color)),
       types: (c) => !f.types.length || f.types.includes(c.type),
       // ตัวกรองชุดถูกเอาออก (รหัสการ์ดเป็นรหัสที่พิมพ์บนการ์ดจริง): ค่าที่บันทึกไว้เดิมไม่มีผล
       sets: () => true,
@@ -275,6 +281,7 @@ export function FilterBar({ fl }: { fl: FilterState }) {
   const active: { key: string; label: string; off: () => void }[] = [];
   if (f.query.trim()) active.push({ key: 'q', label: `ค้นหา "${f.query.trim()}"${f.inText ? ' (รวมเอฟเฟกต์)' : ''}`, off: () => update({ query: '' }) });
   f.colors.forEach((x) => active.push({ key: `c${x}`, label: `สี${COLOR_LABEL[x]}`, off: () => update({ colors: toggle(f.colors, x) }) }));
+  f.reductions.forEach((x) => active.push({ key: `d${x}`, label: `ลดคอสต์สี${COLOR_LABEL[x]}`, off: () => update({ reductions: toggle(f.reductions, x) }) }));
   f.types.forEach((x) => active.push({ key: `t${x}`, label: TYPE_LABEL[x], off: () => update({ types: toggle(f.types, x) }) }));
   f.costs.forEach((x) => active.push({ key: `k${x}`, label: `คอสต์ ${x === 7 ? '7+' : x}`, off: () => update({ costs: toggle(f.costs, x) }) }));
   f.bps.forEach((x) => active.push({ key: `b${x}`, label: `BP ${BP_BUCKETS[x]?.label ?? ''}`, off: () => update({ bps: toggle(f.bps, x) }) }));
@@ -421,6 +428,19 @@ export function FilterPanel({ fl }: { fl: FilterState }) {
             {BP_BUCKETS.map((b, i) => (
               <Chip key={b.label} on={f.bps.includes(i)} n={count('bps', (x) => bpBucket(x) === i)} tone="bg-orange-500 text-white ring-orange-300" title={`BP ${b.label}`} onClick={() => update({ bps: toggle(f.bps, i) })}>
                 {b.short}
+              </Chip>
+            ))}
+          </Grid>
+        </Section>
+
+        <Section title="สัญลักษณ์ลดคอสต์" hint="สีของช่องลดคอสต์ · เลือกหลายสี = มีสีใดสีหนึ่ง" picked={f.reductions.length} onClear={() => update({ reductions: [] })}>
+          <Grid cols={3}>
+            {COLORS.map((c) => (
+              <Chip key={c.id} on={f.reductions.includes(c.id)} n={count('reductions', (x) => reductionColors(x).includes(c.id))} tone="bg-sky-500 text-white ring-sky-300" onClick={() => update({ reductions: toggle(f.reductions, c.id) })}>
+                <span className="flex items-center gap-1.5">
+                  <span className={`h-3 w-3 shrink-0 rounded-full ${c.swatch}`} />
+                  {COLOR_LABEL[c.id]}
+                </span>
               </Chip>
             ))}
           </Grid>

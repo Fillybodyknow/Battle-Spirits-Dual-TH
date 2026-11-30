@@ -258,6 +258,9 @@ const rawTransport: Transport = {
   async removeOnDisconnect(path) {
     await onDisconnect(ref(database(), path)).remove();
   },
+  async serverTimeOffset() {
+    return Number((await get(ref(database(), '.info/serverTimeOffset'))).val()) || 0;
+  },
   watchConnected(cb) {
     // ตอนเปิดแอปค่าแรกเป็น false ชั่วครู่ก่อนต่อติด: รายงาน false เฉพาะหลังจากเคยต่อติดแล้ว
     let was = false;

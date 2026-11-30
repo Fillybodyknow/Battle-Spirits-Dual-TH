@@ -77,7 +77,14 @@ type DeckChoice = Record<PlayerId, DeckId>;
 
 export type PlayKind = 'summon' | 'deployNexus' | 'useMagic';
 /** Core ที่เลือกไว้ตอนเล่นการ์ด: pay = จ่ายคอสต์, place = วางบนการ์ด · manual = ผู้เล่นปรับเอง (ไม่งั้นจัดให้อัตโนมัติ) · pool = Core ที่คลิกได้ */
-export type PlayCores = { marks: Record<string, 'pay' | 'place'>; manual: boolean; allowPlace: boolean; pool: string[] };
+export type PlayCores = {
+  marks: Record<string, 'pay' | 'place'>;
+  manual: boolean;
+  allowPlace: boolean;
+  pool: string[];
+  /** BS12 คาเมะมิสึ: เน็กซัสของเราที่คลิกเลือกได้ (ใบละ = จ่าย 1 คอสต์) · picked = ที่เลือกไว้ · max = เลือกได้สูงสุด · touched = ผู้เล่นคลิกเองแล้ว (ไม่เลือกให้อัตโนมัติอีก) */
+  nexus?: { pickable: string[]; picked: string[]; max: number; touched?: boolean };
+};
 export type MagicTiming = 'main' | 'flash';
 
 // ---------------------------------------------------------------- บทเรียน (tutorial)
@@ -1519,7 +1526,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         t += 800;
         break;
       case 'extraStep':
-        out.push({ kind: 'banner', tone: 'step', player: s.cards[e.cardId]!.owner, title: e.step === 'refresh' ? 'REFRESH STEP' : 'ATTACK STEP', sub: `อีกครั้ง (${db.get(s.cards[e.cardId]!.cardNo).name})`, delay: t });
+        out.push({ kind: 'banner', tone: 'step', player: s.cards[e.cardId]!.owner, title: e.step === 'refresh' ? 'REFRESH STEP' : e.step === 'draw' ? 'DRAW STEP' : 'ATTACK STEP', sub: `อีกครั้ง (${db.get(s.cards[e.cardId]!.cardNo).name})`, delay: t });
         t += 900;
         break;
       case 'cleansed':
@@ -2639,6 +2646,8 @@ interface Store {
   setPlayCores(v: PlayCores | null): void;
   /** คลิก Core บนกระดานระหว่างเล่นการ์ด: ว่าง → จ่าย → วางบนการ์ด → ว่าง */
   cyclePlayCore(coreId: string): void;
+  /** คลิกเน็กซัสระหว่างจ่ายคอสต์ (คาเมะมิสึ): เลือก/ยกเลิกเสื่อมสภาพแทน 1 คอสต์ */
+  togglePlayNexus(cardId: string): void;
   /**
    * กำลังแบ่งคอร์ที่จะส่งออก (choice distribute): key = choice ที่แบ่งอยู่ (เปลี่ยน choice = เริ่มใหม่) · n = จำนวนต่อการ์ด
    * อ่านผ่าน allocOf() เสมอ
@@ -2943,15 +2952,25 @@ const ROOM_STALE_MS = 12 * 3600_000;
 const ROOM_TOUCH_MS = 10 * 60_000;
 const SWEEP_KEY = 'bs-room-sweep';
 let roomTouchTimer: ReturnType<typeof setInterval> | null = null;
+/** เวลาเซิร์ฟเวอร์ - เวลาเครื่องนี้: นาฬิกาเครื่องผู้เล่นคลาดเคลื่อนได้ (ตั้งวันผิด) → ดัชนีห้อง / การกวาดใช้เวลาเซิร์ฟเวอร์เสมอ */
+let serverOffset: number | null = null;
+async function serverNow(): Promise<number> {
+  if (serverOffset === null) serverOffset = (await transport.serverTimeOffset?.().catch(() => 0)) ?? 0;
+  return Date.now() + serverOffset;
+}
 
 /** จดว่าห้องนี้ยังมีคนอยู่ (และเริ่มจดซ้ำเป็นระยะระหว่างที่เครื่องนี้อยู่ในห้อง) */
 function touchRoom(code: string) {
-  void transport.setPath(`${ROOM_INDEX}/${code}`, Date.now()).catch(() => {});
+  void serverNow().then((now) => transport.setPath(`${ROOM_INDEX}/${code}`, now)).catch(() => {});
   if (roomTouchTimer) return;
   roomTouchTimer = setInterval(() => {
     const st = useGame.getState();
-    if (st.duel) void transport.setPath(`${ROOM_INDEX}/${st.duel.code}`, Date.now()).catch(() => {});
-    if (st.online && !st.online.spectator) void transport.setPath(`${ROOM_INDEX}/${st.online.code}`, Date.now()).catch(() => {});
+    void serverNow()
+      .then((now) => {
+        if (st.duel) void transport.setPath(`${ROOM_INDEX}/${st.duel.code}`, now).catch(() => {});
+        if (st.online && !st.online.spectator) void transport.setPath(`${ROOM_INDEX}/${st.online.code}`, now).catch(() => {});
+      })
+      .catch(() => {});
   }, ROOM_TOUCH_MS);
 }
 
@@ -2974,7 +2993,7 @@ export async function sweepRooms(force = false): Promise<number> {
   try {
     await transport.signIn();
     const index = ((await transport.readPath(ROOM_INDEX)) ?? {}) as Record<string, unknown>;
-    const cut = Date.now() - ROOM_STALE_MS;
+    const cut = (await serverNow()) - ROOM_STALE_MS;
     const stale = Object.entries(index)
       .filter(([, t]) => typeof t !== 'number' || t < cut)
       .map(([code]) => code);
@@ -3262,6 +3281,8 @@ function onDuel(code: string, uid: string, room: DuelRoom | null) {
     const n = Object.keys(room.members ?? {}).length;
     if (n < room.meta.max) {
       void transport.setPath(`${roomPath(code)}/members/${uid}`, myMember(lastLobbyDeck)).then(() => transport.removeOnDisconnect(`${roomPath(code)}/members/${uid}`)).catch(() => {});
+      // เจ้าของห้องต่อกลับมา: รายการห้องถูกลบตอนหลุด → ลงใหม่
+      relistRoom(code, room, uid);
     }
   }
   useGame.setState({ duel: { code, uid, room } });
@@ -3344,7 +3365,31 @@ function myMember(deck: DeckId): DuelMember {
 
 function lobbyCount(code: string, room: DuelRoom | null) {
   if (!room?.meta.listed) return;
-  void transport.setPath(`lobby/${code}/count`, Object.keys(room.members ?? {}).length).catch(() => {});
+  // แก้เฉพาะรายการที่ยังอยู่ (ถูกลบไปแล้ว = ไม่สร้างรายการที่มีแต่ count ค้างไว้)
+  const count = Object.keys(room.members ?? {}).length;
+  void transport.transactPath(`lobby/${code}`, (cur: Record<string, unknown> | null) => (cur ? { ...cur, count } : undefined)).catch(() => {});
+}
+
+/**
+ * เจ้าของห้องกลับเข้าห้อง (รีเฟรชหน้า / เน็ตหลุดแล้วต่อใหม่): รายการห้อง lobby/<code> ถูกลบไปตอนหลุด (onDisconnect ของ publishRoom)
+ * → ลงรายการใหม่ ไม่งั้นห้องหายจากรายการทั้งที่ยังเล่นกันอยู่
+ */
+function relistRoom(code: string, room: DuelRoom | null, uid: string) {
+  if (!room?.meta.listed || room.host !== uid) return;
+  const name = useGame.getState().playerName;
+  void transport
+    .publishRoom({
+      code,
+      name: room.meta.name,
+      comment: room.meta.comment,
+      host: name,
+      createdAt: room.meta.createdAt,
+      version: APP_VERSION,
+      count: Math.max(1, Object.keys(room.members ?? {}).length),
+      max: room.meta.max,
+      ...(room.meta.team ? { team: true } : {}),
+    })
+    .catch(() => {});
 }
 
 export async function duelCreate(meta: { name: string; comment: string; listed: boolean; max: number; team?: boolean }, deck: DeckId): Promise<void> {
@@ -3409,7 +3454,8 @@ export async function duelJoin(rawCode: string, deck: DeckId): Promise<boolean> 
     const room = res.value as DuelRoom | null;
     if (!res.committed || !room) throw new Error(reason || 'ไม่พบห้องนี้');
     void transport.removeOnDisconnect(`${roomPath(code)}/members/${uid}`).catch(() => {});
-    lobbyCount(code, room);
+    if (room.host === uid) relistRoom(code, room, uid);
+    else lobbyCount(code, room);
     watchDuel(code, uid);
     return true;
   } catch (e) {
@@ -4492,6 +4538,15 @@ export const useGame = create<Store>((set, get) => {
     },
     closePlay: () => set({ play: null, playCores: null }),
     setPlayCores: (v) => set({ playCores: v }),
+    togglePlayNexus(cardId) {
+      const pc = get().playCores;
+      const nx = pc?.nexus;
+      if (!pc || !nx || !nx.pickable.includes(cardId)) return;
+      const picked = nx.picked.includes(cardId) ? nx.picked.filter((id) => id !== cardId) : nx.picked.length < nx.max ? [...nx.picked, cardId] : nx.picked;
+      if (picked === nx.picked) return;
+      sfx('core');
+      set({ playCores: { ...pc, nexus: { ...nx, picked, touched: true } } });
+    },
     cyclePlayCore(coreId) {
       const pc = get().playCores;
       if (!pc || !pc.pool.includes(coreId)) return;

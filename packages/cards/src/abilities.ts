@@ -63,6 +63,8 @@ export type Condition =
   | { noLifeDamageThisTurn: true }
   /** สปิริตนี้ต่อสู้อยู่ (โจมตีหรือป้องกัน) */
   | { selfInBattle: true }
+  /** BS28 บลิซซา-ไลก้า: การ์ดนี้เป็นผู้โจมตีในการต่อสู้นี้ และ U Trigger ของมันฮิตแล้ว */
+  | { battleUTriggerHit: true }
   /** การต่อสู้นี้ใช้ตีระบุแล้ว */
   | { directAttack: true }
   /** ผู้โจมตีของการต่อสู้ตอนนี้เป็นสปิริตของเราเผ่านี้ */
@@ -830,6 +832,8 @@ export type Step =
    * BS27 Poison Blade (กติกา 14): นำการ์ดใบบนสุดเด็คคู่แข่ง count ใบไปวางคว่ำใต้สปิริต/อัลติเมทของคู่แข่ง (เลือกเป้าทีละใบ ต่างเป้าได้)
    * การ์ดที่อยู่ใต้ถูกทิ้งเมื่อการ์ดนั้นออกจากสนาม (leaveField) · ชีลด์กันการเล็งได้ (hits)
    */
+  /** BS28 ออร์คัส / เบิร์สเวน่อม: "ให้ Poison Blade ของสปิริตของเรา N ตัวทำงาน" (เลือกทีละตัว ไม่ซ้ำ) */
+  | { do: 'allyPoisonBlade'; count: number; exclude?: string[] }
   | { do: 'poisonBlade'; count: number; /** (engine ใช้ภายใน) รวมจำนวนจากเบรฟ (poisonBladeBoost) แล้ว */ boosted?: true }
   /** BS27 ไลท์นิ่งพอยซัน: ทำลายสปิริต/อัลติเมทของคู่แข่งที่ตรงตัวกรอง 1 ตัว แล้วนำการ์ดที่อยู่ใต้ทั้งหมดไปไว้ใต้สปิริต/อัลติเมทอื่นของคู่แข่ง */
   | { do: 'destroyMoveUnder'; filter: CardFilter }
@@ -1054,7 +1058,7 @@ export type Step =
   /** BS26 แอมเบอร์ เลออน / อควาเรียส: นำเบรฟที่ร่วมร่างกับสปิริตของเรา 1 ใบที่ตรงตัวกรองกลับขึ้นมือ (then = ทำต่อเมื่อนำกลับได้) */
   | { do: 'ownBraveToHand'; filter: CardFilter; then?: Step[]; /** BS26 เคทอส: เฉพาะเบรฟของสปิริตนี้ */ ofSelf?: true }
   /** BS26 ซอร์ดฟิช: ในเทิร์นนี้สปิริตทั้งหมดของเราไม่รับผลเอฟเฟกต์ของการ์ดประเภทเหล่านี้ของคู่แข่ง */
-  | { do: 'immuneAlliesThisTurn'; fromTypes: CardType[] }
+  | { do: 'immuneAlliesThisTurn'; fromTypes: CardType[]; /** BS28 เจโรนิมอนด์: อัลติเมทของเรา (ไม่ระบุ = สปิริตของเรา) */ targets?: 'ultimate' }
   /** (engine ใช้ภายใน) BS26 ซิกเฟซุล: การ์ดนี้ไม่รับผลเอฟเฟกต์ที่เล็งอยู่ */
   | { do: 'dodgeSet'; cardId: string }
   /** (engine ใช้ภายใน) ทำ steps ถ้าการ์ดนี้อยู่บนสนาม (รวมเบรฟที่ร่วมร่างอยู่) */
@@ -1074,7 +1078,7 @@ export type Step =
   /** แสดงใบบนสุดเด็ค count ใบ นำการ์ดที่ตรงตัวกรองแต่ละตัวอย่างละ 1 ใบขึ้นมือ ที่เหลือลงแทรช (picked: engine ใช้ภายใน) */
   | { do: 'revealPickEach'; count: number; filters: CardFilter[]; revealed?: string[]; index?: number }
   /** นำสปิริตคู่แข่งกี่ตัวก็ได้ BP รวมไม่เกิน maxTotal กลับขึ้นมือ / ทำลาย */
-  | { do: 'opponentTotalBp'; maxTotal: number; action: 'bounce' | 'destroy' | /** BSC04 ฟงนีน่า: ในการต่อสู้นี้ป้องกันไม่ได้ */ 'noBlock'; used?: number; /** (engine ใช้ภายใน) เลือกครบแล้ว ไม่ถามต่อ */ final?: true; /** BS12: รวมคอสต์ (บนสนาม) แทน BP */ metric?: 'cost'; /** BS12: ตัวกรองเป้า (ไม่ระบุ = สปิริต/อัลติเมท) */ filter?: CardFilter; /** (engine ใช้ภายใน) บวกขอบเขตจาก [เอฟเฟกต์ทำลาย BP] แล้ว */ boosted?: true }
+  | { do: 'opponentTotalBp'; maxTotal: number; action: 'bounce' | 'destroy' | /** BS28 โลกิ: กลับไปไว้ใต้สุดเด็ค (ลำดับที่เลือก = ลำดับที่วาง) */ 'deckBottom' | /** BSC04 ฟงนีน่า: ในการต่อสู้นี้ป้องกันไม่ได้ */ 'noBlock'; used?: number; /** (engine ใช้ภายใน) เลือกครบแล้ว ไม่ถามต่อ */ final?: true; /** BS12: รวมคอสต์ (บนสนาม) แทน BP */ metric?: 'cost'; /** BS12: ตัวกรองเป้า (ไม่ระบุ = สปิริต/อัลติเมท) */ filter?: CardFilter; /** (engine ใช้ภายใน) บวกขอบเขตจาก [เอฟเฟกต์ทำลาย BP] แล้ว */ boosted?: true }
   /** ในเทิร์นนี้ สปิริตนี้เจ็มสี color เพิ่ม count เม็ด */
   | {
       do: 'symbolThisTurn';
@@ -1323,7 +1327,15 @@ export type Step =
   /** นำคอร์ไลฟ์ของเรา count เม็ดมาวางบนสปิริตนี้ (ไม่นับเป็นการเสียไลฟ์ที่สั่งใช้เบิร์สได้) */
   | { do: 'ownLifeToSelf'; count: number }
   /** ส่งคอร์บนสปิริต/อัลติเมทของผู้เล่นทุกคนตัวละ 1 เม็ดลงแทรชเจ้าของ */
-  | { do: 'coresOffEverySpirit' }
+  | {
+      do: 'coresOffEverySpirit';
+      /** BS10 พิสเคกาเลออน: ไปรีเสิร์ฟของเจ้าของ (ไม่ระบุ = แทรช) */
+      to?: 'reserve';
+      /** ไม่รวมการ์ดนี้ */
+      notSelf?: true;
+      /** จั่ว 1 ใบต่อสปิริตที่คอร์กลายเป็น 0 เม็ดโดยเอฟเฟกต์นี้ */
+      drawPerEmptied?: true;
+    }
   /** BSC01 ซาโตริดีมอน: ส่งคอร์บนสปิริตทั้งหมดของคู่แข่งไปรีเสิร์ฟคู่แข่ง จนเหลือตัวละ 1 เม็ด (ไม่ใช่การเล็งเป้า) */
   | { do: 'opponentCoresDownToOne' }
   /** ในการต่อสู้นี้ สปิริตของเราที่กำลังโจมตีอยู่ได้รับเจ็มสีนี้เพิ่ม */
@@ -1876,6 +1888,8 @@ type AbilityCore =
       /** ไม่รับผลเอฟเฟกต์ใด ๆ รวมของเราเอง ยกเว้นการ์ดที่ชื่อมีคำเหล่านี้ (ทาเคะนาชิ ฟอร์เทรส) */
       exceptNamed?: string[];
     }
+  /** BS28 นอร์น: "สปิริตนี้ได้รับ Heavy Shield ทั้งหมดที่สปิริตของเราที่ตรงตัวกรองมี" (effectImmune scope self ของการ์ดเหล่านั้นคุ้มครองการ์ดนี้ด้วย) */
+  | { kind: 'shieldsFrom'; source: number; levels: number[]; if?: Condition; filter: CardFilter }
   /** ป้องกันได้แม้อยู่ในรูปแบบเสื่อมสภาพ */
   | { kind: 'blockWhileExhausted'; source: number; levels: number[]; if?: Condition; /** BS14 การ์เน็ตดราก้อน: สปิริตของเราที่ตรงตัวกรองทั้งหมด (ไม่ระบุ = การ์ดนี้) */ allies?: CardFilter }
   /** "สปิริต/อัลติเมทของคู่แข่งทั้งหมดที่จะกลับขึ้นมือจะกลับไปไว้ใต้สุดเด็คแทน" */
@@ -2063,7 +2077,7 @@ type AbilityCore =
   /** การ์ดของเราที่ตรง scope ไม่ถูกทำลายโดยเอฟเฟกต์ของคู่แข่ง (soloPart = เป็นความสามารถ Solo Part) */
   | { kind: 'destroyImmune'; source: number; levels: number[]; if?: Condition; /** BS17 อาร์เชีย: เฉพาะเอฟเฟกต์ของการ์ดประเภทนี้ */ fromTypes?: CardType[]; scope: { ownNamed: string[] } | { own: CardFilter } | /** BS16 เซอร์ไวเวอร์: การ์ดนี้เอง */ { self: true }; soloPart?: true }
   /** "หลังจากจบแอทแท็คสเต็ปของเรา: เข้า [รีเฟรชสเต็ป] / [แอทแท็คสเต็ป] อีก 1 ครั้ง" once = ไม่เกินเทิร์นละ/เกมละ 1 ครั้ง */
-  | { kind: 'extraSteps'; source: number; levels: number[]; if?: Condition; steps: ('refresh' | 'attack')[]; once: 'turn' | 'game' }
+  | { kind: 'extraSteps'; source: number; levels: number[]; if?: Condition; /** draw = BS28 รีดดิ้ง โอริกซ์: เข้าดรอว์สเต็ป (จั่วทันที ไม่รอกด) */ steps: ('refresh' | 'attack' | 'draw')[]; once: 'turn' | 'game' }
   /** "เมื่อ <attacker> ของเราโจมตี คู่แข่งป้องกันได้ด้วยสปิริต/อัลติเมทตั้งแต่ 1 ตัวที่ Lv รวมตั้งแต่ minLevel แล้วเราเลือกสู้ 1 ตัว" */
   | { kind: 'blockLevelSum'; source: number; levels: number[]; if?: Condition; attacker: CardFilter; minLevel: number }
   /** "แอทแท็คสเต็ปของเรา: <attacker> ของเราจะไม่ถูกป้องกันโดยสปิริต/อัลติเมทคอสต์ไม่เกิน maxCost ของคู่แข่ง" */
@@ -2199,7 +2213,11 @@ type AbilityCore =
   | { kind: 'copyStatsAllies'; source: number; levels: number[]; if?: Condition; filter: CardFilter }
   // ---------------- BS12
   /** สปิริตของเราที่ตรงตัวกรองทั้งหมด จะไม่กลับขึ้นมือ/เข้ากองจากบนฟิลด์โดยเอฟเฟกต์ของคู่แข่ง */
-  | { kind: 'bounceImmuneAllies'; source: number; levels: number[]; filter: CardFilter; /** BS27 มุกุริ: เฉพาะเอฟเฟกต์ของการ์ดประเภทนี้ของคู่แข่ง */ fromTypes?: CardType[] }
+  /** BS28 ลีฟวิ่ง การ์กอยล์: สปิริตทั้งหมดของคู่แข่งที่มีการ์ดอยู่ใต้ จะร่วมร่างไม่ได้ */
+  | { kind: 'braveBanUnder'; source: number; levels: number[] }
+  /** BS28 เอลชา: แอทแท็คสเต็ปของคู่แข่ง การ์ดของคู่แข่งที่ตรงตัวกรอง (เช่น การ์ดอยู่ใต้ตั้งแต่ 2 ใบ) สูญเสียเอฟเฟกต์ทั้งหมด */
+  | { kind: 'negateUnderOppAttackStep'; source: number; levels: number[]; filter: CardFilter }
+  | { kind: 'bounceImmuneAllies'; source: number; levels: number[]; filter: CardFilter; /** BS28 ลีฟวิ่ง การ์กอยล์ */ if?: Condition; /** BS27 มุกุริ: เฉพาะเอฟเฟกต์ของการ์ดประเภทนี้ของคู่แข่ง */ fromTypes?: CardType[] }
   /** คาเมะมิสึ: เมนสเต็ปของเรา เมื่ออัญเชิญการ์ดชื่อเหล่านี้ เสื่อมสภาพเน็กซัสของเรากี่ใบก็ได้ ใบละ = จ่ายแล้ว 1 คอสต์ */
   | { kind: 'nexusExhaustPay'; source: number; levels: number[]; names: string[] }
   /** SD27 เอริดานัส: เมนสเต็ปของเรา อัญเชิญการ์ดที่ตรงตัวกรอง สามารถเสื่อมสภาพการ์ดนี้ เพื่อถือว่าลดคอสต์ครบทุกช่อง (action summon `exhaustForReduction`) */
@@ -2215,7 +2233,18 @@ type AbilityCore =
   /** BS27 บาร์บารอส: Summon Bolt ของสปิริตเราอัญเชิญการ์ดสปิริตจากแทรชได้ด้วย (เทิร์นละ 1 ครั้ง) */
   | { kind: 'summonBoltFromTrash'; source: number; levels: number[]; if?: Condition }
   /** BS27 บาร์บารอส: การ์ดนี้ถูกทำลายโดยเอฟเฟกต์ของคู่แข่ง = อยู่บนสนามต่อแบบเสื่อมสภาพ */
-  | { kind: 'effectDestroyStay'; source: number; levels: number[]; /** SD26 ดินแดนศักดิ์สิทธิ์ฯ: การ์ดของเราที่ตรงตัวกรอง (แทนการ์ดนี้) */ allies?: CardFilter; if?: Condition }
+  | {
+      kind: 'effectDestroyStay';
+      source: number;
+      levels: number[];
+      /** SD26 ดินแดนศักดิ์สิทธิ์ฯ: การ์ดของเราที่ตรงตัวกรอง (แทนการ์ดนี้) */
+      allies?: CardFilter;
+      if?: Condition;
+      /** BS28 แทงค์ โมบิล เมาส์: เฉพาะเอฟเฟกต์ของการ์ดคู่แข่งประเภทนี้ */
+      fromTypes?: CardType[];
+      /** การ์ดนี้เอง "สามารถคงอยู่" = ถามเจ้าของ (allies ถามเสมอ) */
+      may?: true;
+    }
   /** กันดาละ-ไฮดรา: แอทแท็คสเต็ปของเรา Assault ของสปิริตเรานำเน็กซัสในแทรชกลับขึ้นมือแทนการเสื่อมสภาพเน็กซัสได้ */
   | { kind: 'assaultTrashNexus'; source: number; levels: number[] }
   /**

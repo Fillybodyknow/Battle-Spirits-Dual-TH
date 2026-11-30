@@ -401,6 +401,9 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
   const kageTarget = useGame((s) => kagemushaChoice(s.state)?.target === cardId && !isFxBlocking(s.fx));
   /** เลือกหลายใบทีเดียว: ตัวนี้ถูกเลือกไว้ */
   const picked = useGame((s) => pickedOf(s).includes(cardId));
+  /** BS12 คาเมะมิสึ: เน็กซัสนี้คลิกเลือกเสื่อมสภาพแทนคอสต์ได้ / เลือกไว้แล้ว */
+  const nexusPayPick = useGame((s) => !!s.playCores?.nexus?.pickable.includes(cardId));
+  const nexusPayPicked = useGame((s) => !!s.playCores?.nexus?.picked.includes(cardId));
   /** แบ่งคอร์ที่จะส่งออก: จำนวนที่เลือกจากการ์ดนี้ */
   const allocN = useGame((s) => allocOf(s)[cardId] ?? 0);
   // เทนเซย์: แบ่งคอร์วอยด์ไปวาง (ไม่ใช่ส่งออก)
@@ -506,8 +509,13 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
       <div
         ref={boxRef}
         data-field-card={cardId}
+        data-nexus-pay={nexusPayPick ? (nexusPayPicked ? 'picked' : 'pickable') : undefined}
         className={`relative flex shrink-0 items-center gap-1 rounded-lg bg-black/40 p-1 transition ${flying ? 'invisible' : ''} ${
-          candidate
+          nexusPayPicked
+            ? 'cursor-pointer ring-4 ring-sky-300'
+            : nexusPayPick
+              ? 'cursor-pointer ring-4 ring-sky-400/50'
+              : candidate
             ? 'cursor-pointer ring-4 ring-fuchsia-400'
             : flashReady
               ? 'cursor-pointer ring-4 ring-cyan-300'
@@ -522,6 +530,11 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
         onMouseEnter={() => hover(cardId)}
         onMouseLeave={() => hover(null)}
         onClick={() => {
+          // กำลังจ่ายคอสต์ (คาเมะมิสึ): คลิกเน็กซัส = เลือก/ยกเลิกเสื่อมสภาพแทน 1 คอสต์
+          if (nexusPayPick) {
+            useGame.getState().togglePlayNexus(cardId);
+            return;
+          }
           // เน็กซัสที่มีเอฟเฟกต์ Flash กดใช้ได้ (BSC02 งานขอบคุณแฟนคลับ): เปิด/ปิดเมนู Flash เหมือนสปิริต
           const st = useGame.getState();
           if (menuCount > 0 && !st.state.choice && !isChoiceCandidate(st.state, cardId) && st.selectedCores.length === 0) {
@@ -543,6 +556,15 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
           </div>
         )}
         {flashOpen && menuCount > 0 && <FlashMenu cardId={cardId} anchor={boxRef} onClose={() => setFlashOpen(false)} />}
+        {/* จ่ายคอสต์ด้วยการเสื่อมสภาพเน็กซัส (คาเมะมิสึ) */}
+        {nexusPayPick && (
+          <div
+            data-arrow-avoid
+            className={`pointer-events-none absolute -top-2 left-1/2 z-[6] -translate-x-1/2 rounded-md px-1.5 py-0.5 text-[10px] font-black whitespace-nowrap shadow ${nexusPayPicked ? 'bg-sky-300 text-slate-900' : 'bg-slate-800 text-sky-200 ring-1 ring-sky-400/60'}`}
+          >
+            {nexusPayPicked ? 'เสื่อมสภาพ · จ่าย 1' : 'คลิกจ่าย 1'}
+          </div>
+        )}
         {/* เสื่อมสภาพ: หมุน 90° เหมือนสปิริต (กรอบขยายตามให้ไม่ทับช่อง Core) */}
         <div
           className={`relative flex shrink-0 cursor-pointer items-center justify-center transition-[height,width] duration-300 ${exhausted ? 'h-[4.2rem] w-24' : 'h-24 w-[4.2rem]'}`}

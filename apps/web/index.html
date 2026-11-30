@@ -62,8 +62,17 @@
             if (efps) d.elementsFromPoint = function (x, y) { return efps.call(this, x * zoom, y * zoom); };
           } catch (e) {}
         }
+        // ความกว้างหน้าเว็บจริง (layout viewport): ใช้ clientWidth ไม่ใช่ innerWidth
+        // (iOS Safari: innerWidth = ส่วนที่เห็นหลังถ่างนิ้วซูม → เคยทำให้ย่อหน้าผิด ๆ) · วัดตอนไม่มี zoom ของเรา
+        function layoutW() {
+          var html = d.documentElement, prev = html.style.zoom;
+          if (prev) html.style.zoom = '';
+          var w = html.clientWidth;
+          if (prev) html.style.zoom = prev;
+          return w;
+        }
         function measure() {
-          var real = realW();
+          var real = layoutW();
           var z = want && real && real < want - 2 ? real / want : 1;
           if (z !== zoom) {
             if (z !== 1) patch();
@@ -75,7 +84,7 @@
         // ความสูงเต็มจอ = ความสูงที่เห็นจริง (ใช้แทน 100vh ผ่าน .h-screen ใน index.css) · --app-w ใช้แทน 100vw
         // Chrome Android ที่เปิด "เว็บไซต์เวอร์ชันเดสก์ท็อป" ไม่สน meta viewport ข้างบน: 100vh คิดจากหน้ากว้าง 980 = สั้นกว่าจอจริง ล่างจอเหลือแถบว่าง
         function appH() {
-          var st = d.documentElement.style, w = realW() / zoom, h = realH() / zoom;
+          var st = d.documentElement.style, w = (zoom === 1 ? d.documentElement.clientWidth || realW() : realW()) / zoom, h = realH() / zoom;
           st.setProperty('--app-h', h + 'px');
           st.setProperty('--app-w', w + 'px');
           // หน่วย vw/vh ใน CSS ถูกแปลงเป็น var(--vw, 1vw) ตอน build (vite.config.ts): ตั้งเฉพาะตอนย่อด้วย zoom

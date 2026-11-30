@@ -244,6 +244,8 @@ export interface Battle {
 /** เอฟเฟกต์ที่รอประมวลผล (หัวคิวคือที่กำลังทำ) */
 export interface QueuedEffect {
   controller: PlayerId;
+  /** BS28 โลกิ: การ์ดคู่แข่งที่ opponentTotalBp (deckBottom) ย้ายไปใต้สุดเด็คแล้ว รอเรียงลำดับ */
+  deckBottomPicked?: string[];
   /** 2VS2: ที่นั่งของผู้ควบคุม ("ไลฟ์/มือ/รีเสิร์ฟของเรา" = ของที่นั่งนี้) ไม่มี = 0 */
   seat?: Seat;
   /** 2VS2: กำลังทำ step ที่ลงผลกับโซนส่วนตัวของคู่แข่งที่นั่งนี้ (ดู OPP_ZONE_STEPS ใน effects.ts) */
@@ -493,7 +495,8 @@ export interface GameState {
     count?: number;
   }[];
   /** ขั้นตอนของเทิร์นที่ต้องเดินต่อเมื่อเลือกเสร็จ (เช่น เอฟเฟกต์ใน Draw Step ให้เลือกทิ้งการ์ด) */
-  resume: 'afterDraw' | 'afterStart' | 'resolveBattle' | 'endBattle' | 'endTurn' | 'drawStepStart' | 'declareAttack' | null;
+  /** extraDraw = ดรอว์สเต็ปเพิ่มหลังแอทแท็คสเต็ปจบแล้ว (มีตัวเลือกค้าง) → เดินต่อไปเอนด์สเต็ป */
+  resume: 'afterDraw' | 'afterStart' | 'resolveBattle' | 'endBattle' | 'endTurn' | 'drawStepStart' | 'declareAttack' | 'extraDraw' | null;
   /** BS09 สุสานของจักรพรรดิมาร: การโจมตีที่รอผู้เล่นเลือกคอร์ที่จะจ่ายก่อน */
   pendingAttack?: { attackerId: string; fa?: { attackerId: string; holderId: string } };
   burstSetThisTurn: boolean;
@@ -612,7 +615,7 @@ export interface GameState {
   /** ในเทิร์นนี้ การ์ดนี้ไม่รับเอฟเฟกต์ทั้งหมดของคู่แข่ง (เฟเธอร์บาเรีย) */
   turnImmune?: { cardId: string; turn: number }[];
   /** BS26 ซอร์ดฟิช: ในเทิร์นนี้สปิริตทั้งหมดของ player ไม่รับผลเอฟเฟกต์ของการ์ดคู่แข่งประเภทเหล่านี้ */
-  turnImmuneAll?: { player: PlayerId; turn: number; fromTypes: string[] }[];
+  turnImmuneAll?: { player: PlayerId; turn: number; fromTypes: string[]; /** อัลติเมทของเรา (ไม่ระบุ = สปิริตของเรา) */ targets?: 'ultimate' }[];
   /** BS26 ซิกเฟซุล: การ์ดที่เลือกไม่รับผลเอฟเฟกต์ที่เล็งอยู่ (ใช้แล้วลบ) */
   dodged?: string[];
   /** BS26 เนินโซลูจ: การ์ดที่รอเจ้าของเลือกว่าจะใช้คอร์ไลฟ์กันสูญสลายไหม (checkDepletion ข้ามไว้ก่อน) */
@@ -672,7 +675,7 @@ export interface GameState {
   /** เทิร์นที่ [เมื่อป้องกัน] ทำงานตอนโจมตีแทน (แอทแท็คชิฟท์) */
   attackShiftTurn?: number;
   /** สเต็ปที่ต้องเข้าเพิ่มหลังจบแอทแท็คสเต็ป (จาก extraSteps) */
-  extraSteps?: ('refresh' | 'attack')[];
+  extraSteps?: ('refresh' | 'attack' | 'draw')[];
   /** อิจิโกะฮิโทฟุริ: สปิริตของ attackerOwner ตัวนี้ต้องโจมตีเป็นใบแรกของสเต็ป และ holder เข้าป้องกันเอง */
   forcedAttack?: { turn: number; attackerId: string; holderId: string };
   players: Record<PlayerId, PlayerState>;
@@ -696,7 +699,7 @@ type ActionBody =
    * อัญเชิญจากมือ: Main Step หรือ (การ์ดที่มี [Quick]) ใน Flash timing
    * braveOnto = Brave ร่วมร่างกับสปิริตนี้ (ไม่วาง Core บน Brave)
    */
-  | { type: 'summon'; player: PlayerId; cardId: string; payment: string[]; placement: string[]; braveOnto?: string; /** สิงโตควันม่วง: ทิ้งใบบนสุดเด็คก่อนจ่าย ใบละคอสต์ -1 */ mill?: number; /** BS12 คาเมะมิสึ: เสื่อมสภาพเน็กซัสของเรา N ใบ ใบละ = จ่ายแล้ว 1 คอสต์ */ exhaustNexus?: number; /** SD27 เอริดานัส: เสื่อมสภาพการ์ดนี้ = ลดคอสต์ครบทุกช่อง */ exhaustForReduction?: string }
+  | { type: 'summon'; player: PlayerId; cardId: string; payment: string[]; placement: string[]; braveOnto?: string; /** สิงโตควันม่วง: ทิ้งใบบนสุดเด็คก่อนจ่าย ใบละคอสต์ -1 */ mill?: number; /** BS12 คาเมะมิสึ: เสื่อมสภาพเน็กซัสของเรา ใบละ = จ่ายแล้ว 1 คอสต์ · จำนวน (engine เลือกใบให้) หรือรายชื่อเน็กซัสที่ผู้เล่นเลือก */ exhaustNexus?: number | string[]; /** SD27 เอริดานัส: เสื่อมสภาพการ์ดนี้ = ลดคอสต์ครบทุกช่อง */ exhaustForReduction?: string }
   | { type: 'deployNexus'; player: PlayerId; cardId: string; payment: string[]; placement: string[] }
   /** timing: เอฟเฟกต์ที่จะใช้ ([Main] หรือ [Flash]) ไม่ระบุ = [Main] ถ้ามี ไม่งั้น [Flash]; ระหว่าง Flash timing ใช้ได้แค่ [Flash] */
   | { type: 'useMagic'; player: PlayerId; cardId: string; payment: string[]; timing?: 'main' | 'flash' }
@@ -856,7 +859,7 @@ export type GameEvent =
   /** เอฟเฟกต์ของการ์ดเมจิคถูกทำให้ไร้ผล */
   | { type: 'magicNegated'; cardId: string; bySource: string }
   /** สเต็ปเพิ่มจากเอฟเฟกต์ (รีเฟรช/แอทแท็คสเต็ปอีกครั้ง) */
-  | { type: 'extraStep'; player: PlayerId; step: 'refresh' | 'attack'; cardId: string }
+  | { type: 'extraStep'; player: PlayerId; step: 'refresh' | 'attack' | 'draw'; cardId: string }
   /** เอฟเฟกต์ของคู่แข่งบนการ์ดนี้ถูกล้าง */
   | { type: 'cleansed'; cardId: string }
   // ---------------- BS08

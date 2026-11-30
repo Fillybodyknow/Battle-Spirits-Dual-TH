@@ -691,21 +691,31 @@ export function destroyCard(ctx: Ctx, cardId: string, by: PlayerId, opts: { bySo
   }
   if (!opts.noReplace && opts.effect && by !== owner && isSpiritLike(db.get(card.cardNo)) && !effectsNegated(s, db, cardId)) {
     const lv = cardLevel(s, db, cardId);
-    const own = db.get(card.cardNo).abilities.find((x) => x.kind === 'effectDestroyStay' && !x.allies && x.levels.includes(lv));
+    const stayType = opts.bySource && s.cards[opts.bySource] ? db.get(s.cards[opts.bySource]!.cardNo).type : undefined;
+    const own = db
+      .get(card.cardNo)
+      .abilities.find((x) => x.kind === 'effectDestroyStay' && !x.allies && x.levels.includes(lv) && (!x.fromTypes || (!!stayType && x.fromTypes.includes(stayType))));
     // SD26 ดินแดนศักดิ์สิทธิ์แห่งมนุษย์มังกรที่ลุกโชน: การ์ดบนสนามของเราให้การ์ดที่ตรงตัวกรอง
     const ally = own
       ? null
       : s.players[owner].field
           .filter((id) => !effectsNegated(s, db, id))
           .flatMap((id) => db.get(s.cards[id]!.cardNo).abilities.filter((x) => x.kind === 'effectDestroyStay' && !!x.allies && x.levels.includes(cardLevel(s, db, id))).map((x) => ({ id, x })))
-          .find(({ id, x }) => x.kind === 'effectDestroyStay' && matchesFilter(s, db, cardId, x.allies!) && conditionHolds(s, id, x.if, false, false, db));
-    // "สามารถคงอยู่บนฟิลด์" (ดินแดนศักดิ์สิทธิ์ฯ) = เจ้าของเลือก (เจ้าของโปรเจกต์กำหนด)
-    if (!own && ally) {
+          .find(
+            ({ id, x }) =>
+              x.kind === 'effectDestroyStay' &&
+              matchesFilter(s, db, cardId, x.allies!) &&
+              (!x.fromTypes || (!!stayType && x.fromTypes.includes(stayType))) &&
+              conditionHolds(s, id, x.if, false, false, db),
+          );
+    // "สามารถคงอยู่บนฟิลด์" (ดินแดนศักดิ์สิทธิ์ฯ / แทงค์ โมบิล เมาส์) = เจ้าของเลือก (เจ้าของโปรเจกต์กำหนด)
+    const ask = !own && ally ? ally : own && own.kind === 'effectDestroyStay' && own.may ? { id: cardId, x: own } : null;
+    if (ask) {
       const name = db.get(card.cardNo).name;
       s.queue.unshift({
         controller: owner,
-        sourceId: ally.id,
-        source: ally.x.source,
+        sourceId: ask.id,
+        source: ask.x.source,
         steps: [
           {
             do: 'chooseOne',
@@ -1443,6 +1453,22 @@ function askBudget(ctx: Ctx, item: QueuedEffect, candidates: string[], step: Ste
   const values: Record<string, number> = {};
   for (const id of candidates) values[id] = value(id);
   ask(ctx, item, { kind: 'multiCard', prompt, candidates, count: candidates.length, step, budget: { max, values, label } });
+}
+
+/** จำนวน Poison Blade ของการ์ดนี้ตอนนี้ (บรรทัด Poison Blade ที่เลเวลตอนนี้ใช้ได้ + [ร่วมร่าง] วางเพิ่ม) · 0 = ไม่มี */
+function poisonCountOf(ctx: Ctx, id: string): number {
+  const { s, db } = ctx;
+  const card = s.cards[id];
+  if (!card || effectsNegated(s, db, id)) return 0;
+  const lv = cardLevel(s, db, id);
+  let n = 0;
+  for (const a of db.get(card.cardNo).abilities) {
+    if (a.kind !== 'trigger' || !a.levels.includes(lv)) continue;
+    for (const st of a.steps) if (st.do === 'poisonBlade') n = Math.max(n, st.count);
+  }
+  if (n === 0) return 0;
+  for (const b of card.braves) for (const a of db.get(s.cards[b]!.cardNo).abilities) if (a.kind === 'poisonBladeBoost') n += a.amount;
+  return n;
 }
 
 /** step ที่เลือกหลายเป้า (count > 1) ได้ทีเดียว: choice multiCard → applyPicks */
@@ -2837,6 +2863,15 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const ids = p.deck.splice(0, Math.min(step.n, max));
       s.cards[self]!.under = [...(s.cards[self]!.under ?? []), ...ids];
       emit(ctx, { type: 'deckToUnder', player: me, cardId: self, cardIds: ids });
+      return;
+    }
+
+    case 'allyPoisonBlade': {
+      // BS28 ออร์คัส / เบิร์สเวน่อม: เลือกสปิริตของเราที่มี Poison Blade (ทำงานได้ตอนนี้) ทีละตัว
+      if (step.count <= 0) return;
+      const candidates = s.players[me].field.filter((id) => spiritLike(id) && !(step.exclude ?? []).includes(id) && poisonCountOf(ctx, id) > 0);
+      if (candidates.length === 0) return;
+      ask(ctx, item, { kind: 'card', prompt: `เลือกสปิริตของเราที่จะให้ Poison Blade ทำงาน (เหลือ ${step.count} ตัว)`, candidates, step });
       return;
     }
 
@@ -5026,7 +5061,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     case 'immuneAlliesThisTurn':
-      s.turnImmuneAll = [...(s.turnImmuneAll ?? []).filter((t) => t.turn === s.turn), { player: me, turn: s.turn, fromTypes: step.fromTypes }];
+      s.turnImmuneAll = [...(s.turnImmuneAll ?? []).filter((t) => t.turn === s.turn), { player: me, turn: s.turn, fromTypes: step.fromTypes, ...(step.targets ? { targets: step.targets } : {}) }];
       return;
 
     case 'dodgeSet':
@@ -5147,9 +5182,17 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const byCost = step.metric === 'cost';
       const value = (id: string) => (byCost ? fieldCost(s, db, id, !!step.filter?.ignoreBraveCost) : currentBp(s, db, id));
       const candidates = s.players[opp].field.filter((id) => (step.filter ? matchesFilter(s, db, id, step.filter) : spiritLike(id)) && value(id) <= step.maxTotal && hits(id));
-      if (candidates.length === 0 || step.final) return;
+      if (candidates.length === 0 || step.final) {
+        // โลกิ: เลือกครบแล้ว (ไม่มีใบที่รอทำผลอยู่) = เรียงลำดับการ์ดที่ไปใต้สุดเด็คทีเดียว
+        if (step.action === 'deckBottom' && item.deckBottomPicked?.length && !item.steps.some((x) => x.do === 'applyPicks')) {
+          const ids = item.deckBottomPicked;
+          item.deckBottomPicked = undefined;
+          if (ids.length > 1) item.steps.unshift({ do: 'toDeckBottom', cardIds: ids });
+        }
+        return;
+      }
       const what = byCost ? `คอสต์รวมไม่เกิน ${step.maxTotal}` : `BP รวมไม่เกิน ${step.maxTotal.toLocaleString()}`;
-      const verb = step.action === 'bounce' ? 'กลับขึ้นมือ' : step.action === 'noBlock' ? 'ป้องกันไม่ได้ในการต่อสู้นี้' : 'ทำลาย';
+      const verb = step.action === 'bounce' ? 'กลับขึ้นมือ' : step.action === 'deckBottom' ? 'นำกลับไปไว้ใต้สุดเด็ค (ตามลำดับที่เลือก)' : step.action === 'noBlock' ? 'ป้องกันไม่ได้ในการต่อสู้นี้' : 'ทำลาย';
       askBudget(ctx, item, candidates, step, `เลือกสปิริต/อัลติเมทของคู่แข่งที่จะ${verb} (${what})`, byCost ? 'คอสต์' : 'BP', step.maxTotal, value);
       return;
     }
@@ -5563,13 +5606,18 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     case 'coresOffEverySpirit': {
       // ส่งคอร์บนสปิริต/อัลติเมทของผู้เล่นทุกคนตัวละ 1 เม็ดลงแทรชเจ้าของ (ทำพร้อมกัน: ฝั่งคู่แข่งเลือกด้วยผู้ควบคุม)
       const steps: Step[] = [];
+      let emptied = 0;
       for (const p of PLAYERS) {
         for (const id of s.players[p].field) {
           if (!spiritLike(id) || s.cards[id]!.cores.length === 0) continue;
+          if (step.notSelf && id === self) continue;
           if (p !== me && !hits(id)) continue;
-          steps.push({ do: 'coresOff', cardId: id, n: 1, to: 'trash', byOpponent: p !== me });
+          if (s.cards[id]!.cores.length === 1) emptied++;
+          steps.push({ do: 'coresOff', cardId: id, n: 1, to: step.to ?? 'trash', byOpponent: p !== me });
         }
       }
+      // BS10 พิสเคกาเลออน: จั่วตามจำนวนสปิริตที่คอร์กลายเป็น 0 เม็ด (มีคอร์ 1 เม็ดก่อนเอฟเฟกต์)
+      if (step.drawPerEmptied && emptied > 0) steps.push({ do: 'draw', count: emptied });
       item.steps.unshift(...steps);
       return;
     }
@@ -7098,6 +7146,13 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       s.levelOneCards = [...(s.levelOneCards ?? []).filter((t) => t.turn === s.turn), { cardId: pick, turn: s.turn }];
       emit(ctx, { type: 'bpBuffed', cardId: pick, amount: 0 });
       break;
+    case 'allyPoisonBlade': {
+      // Poison Blade ของตัวที่เลือก (จำนวนตามเลเวลตอนนี้ + เบรฟ) ทำงานก่อน แล้วเลือกตัวถัดไป
+      const n = poisonCountOf(ctx, pick);
+      if (step.count > 1) cur.steps.unshift({ ...step, count: step.count - 1, exclude: [...(step.exclude ?? []), pick] });
+      if (n > 0) cur.steps.unshift({ do: 'poisonBlade', count: n, boosted: true });
+      break;
+    }
     case 'poisonBlade':
       poisonOne(ctx, opponentOf(player), pick);
       if (step.count > 1) cur.steps.unshift({ ...step, count: step.count - 1 });
@@ -7666,6 +7721,11 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
         // BSC04 ฟงนีน่า: ในการต่อสู้นี้ตัวที่ถูกระบุป้องกันไม่ได้
         if (s.battle) s.battle.noBlockIds = [...(s.battle.noBlockIds ?? []), pick];
         emit(ctx, { type: 'cardLocked', cardId: pick });
+      } else if (step.action === 'deckBottom') {
+        returnCard(ctx, pick, 'deckBottom');
+        cur.deckBottomPicked = [...(cur.deckBottomPicked ?? []), pick];
+        // เลือกทีเดียว (final): ให้ step กลับมาตรวจเพื่อเรียงลำดับตอนจบ
+        if (step.final) cur.steps.unshift({ ...step, maxTotal: step.maxTotal - bp });
       } else if (step.action === 'bounce' && !bounceRedirect(ctx, cur, player, [pick], cur.steps)) {
         returnCard(ctx, pick, 'hand');
         cur.bouncedCount = (cur.bouncedCount ?? 0) + 1;

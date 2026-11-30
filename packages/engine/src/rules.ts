@@ -57,6 +57,8 @@ export function braveFits(braveDef: CardDef, hostDef: CardDef, at?: { state: Gam
   if (c?.ultimateOnly && hostDef.type !== 'ultimate') return false;
   // กติกา 14 Bunshin ข้อ 1: สปิริตร่างแยกรวมร่างไม่ได้
   if (hostDef.cardNo === 'SMP-BUNSHIN') return false;
+  // BS28 ลีฟวิ่ง การ์กอยล์: สปิริตของคู่แข่งที่มีการ์ดอยู่ใต้ ร่วมร่างไม่ได้
+  if (at && braveBanUnderSource(at.state, at.db, at.hostId)) return false;
   // BS27 แทงก์โมบิล ทีเกอร์: ร่วมร่างได้โดยไม่สนเงื่อนไขร่วมร่าง (เว้นเบรฟที่เขียนว่าไม่สนไม่ได้: เลโอเบรฟ)
   if (at && hostDef.type === 'spirit' && !braveDef.abilities.some((a) => a.kind === 'braveNoIgnore') && braveIgnoreSource(at.state, at.db, at.hostId)) return true;
   // คอสต์ของผู้ร่วมร่าง: บนสนาม = รวมผล "ถือว่ามีคอสต์" (ไม่รวมคอสต์เบรฟที่ร่วมร่างอยู่)
@@ -547,6 +549,7 @@ export function conditionHolds(
   if ('oppTurn' in cond) return state.turnPlayer !== card.owner;
   if ('noLifeDamageThisTurn' in cond) return !(state.lifeDamagedThisTurn ?? []).includes(card.owner);
   if ('directAttack' in cond) return !!state.battle?.direct;
+  if ('battleUTriggerHit' in cond) return !!state.battle && state.battle.attackerId === sourceId && !!state.battle.uTriggerHit;
   if ('selfInBattle' in cond) return !!state.battle && (state.battle.attackerId === sourceId || state.battle.blockers.includes(sourceId));
   if ('battleBlockedBy' in cond) {
     const b = state.battle;
@@ -1174,6 +1177,8 @@ function effectsNegatedRaw(state: GameState, db: CardDatabase, cardId: string): 
   // BS12 โดจิ ห้ามงคล: สปิริตที่มีเอฟเฟกต์ [เมื่อสปิริตนี้ถูกอัญเชิญ] = เอฟเฟกต์ทั้งหมดของใบนั้นไม่ทำงาน (ผู้เล่นทุกคน · ไม่รับผล/ชีลด์ = ยังใช้ได้)
   if (!checkingNegation && dojiNegator(state, db, cardId)) return true;
   if (state.phase !== 'attack') return false;
+  // BS28 เอลชา: แอทแท็คสเต็ปของคู่แข่ง (เจ้าของเทิร์น) การ์ดของเจ้าของเทิร์นที่ตรงตัวกรองสูญเสียเอฟเฟกต์
+  if (!checkingNegation && underOppAttackNegator(state, db, cardId)) return true;
   const card = state.cards[cardId];
   if (!card || card.owner === state.turnPlayer) return false;
   if (!state.players[card.owner].field.includes(cardId)) return false;
@@ -1586,7 +1591,14 @@ export function effectBlocker(state: GameState, db: CardDatabase, sourceId: stri
   // BS09 เฟเธอร์บาเรีย: ในเทิร์นนี้ไม่รับเอฟเฟกต์ทั้งหมดของคู่แข่ง
   if ((state.turnImmune ?? []).some((t) => t.cardId === targetId && t.turn === state.turn)) return 'battle';
   // BS26 ซอร์ดฟิช: ในเทิร์นนี้สปิริตทั้งหมดของเราไม่รับผลเอฟเฟกต์ของอัลติเมทของคู่แข่ง
-  if (tDef.type !== 'ultimate' && tDef.type !== 'nexus' && (state.turnImmuneAll ?? []).some((t) => t.player === target.owner && t.turn === state.turn && t.fromTypes.includes(srcType))) return 'battle';
+  // BS28 เจโรนิมอนด์: ในเทิร์นนี้อัลติเมทของเราไม่รับผลเอฟเฟกต์เมจิคของคู่แข่ง (targets: 'ultimate')
+  if (
+    tDef.type !== 'nexus' &&
+    (state.turnImmuneAll ?? []).some(
+      (t) => t.player === target.owner && t.turn === state.turn && t.fromTypes.includes(srcType) && (t.targets === 'ultimate' ? tDef.type === 'ultimate' : tDef.type !== 'ultimate'),
+    )
+  )
+    return 'battle';
   for (const p of ['p1', 'p2'] as const) {
     if (p === src.owner) continue; // ผู้ถือความสามารถต้องเป็นคู่แข่งของต้นเหตุ
     for (const holder of state.players[p].field.flatMap((f) => [f, ...state.cards[f]!.braves])) {
@@ -1607,7 +1619,7 @@ export function effectBlocker(state: GameState, db: CardDatabase, sourceId: stri
         const sc = ab.scope;
         const inScope =
           sc === 'self'
-            ? targetId === host
+            ? targetId === host || (target.owner === p && shieldsFromHolds(state, db, targetId, host))
             : sc === 'allNexus'
               ? tDef.type === 'nexus' || targetId === host
               : target.owner === p &&
@@ -1623,6 +1635,16 @@ export function effectBlocker(state: GameState, db: CardDatabase, sourceId: stri
     }
   }
   return null;
+}
+
+/** BS28 นอร์น: การ์ดนี้ได้รับ Heavy Shield (effectImmune scope self) ของ host ด้วย ตามความสามารถ shieldsFrom */
+function shieldsFromHolds(state: GameState, db: CardDatabase, targetId: string, host: string): boolean {
+  const owner = state.cards[targetId]!.owner;
+  if (!state.players[owner].field.includes(targetId) || state.cards[host]?.owner !== owner || effectsNegated(state, db, targetId)) return false;
+  const lv = cardLevel(state, db, targetId);
+  return db
+    .get(state.cards[targetId]!.cardNo)
+    .abilities.some((ab) => ab.kind === 'shieldsFrom' && ab.levels.includes(lv) && conditionHolds(state, targetId, ab.if, false, false, db) && matchesFilter(state, db, host, ab.filter));
 }
 
 /** การ์ดของผู้เล่นนี้ที่ถูกนำกลับขึ้นมือ ต้องไปไว้ใต้สุดเด็คแทน (คองโก) */
@@ -1906,7 +1928,7 @@ export function bounceImmuneSource(state: GameState, db: CardDatabase, cardId: s
   if (!card || !state.players[card.owner].field.includes(cardId)) return null;
   for (const src of staticSources(state, db, [card.owner], 'bounceImmuneAllies')) {
     const ab = db.get(state.cards[src.cardId]!.cardNo).abilities.find((a) => a.kind === 'bounceImmuneAllies' && a.source === src.source);
-    if (ab?.kind !== 'bounceImmuneAllies' || !matchesFilter(state, db, cardId, ab.filter)) continue;
+    if (ab?.kind !== 'bounceImmuneAllies' || !matchesFilter(state, db, cardId, ab.filter) || !conditionHolds(state, src.cardId, ab.if, false, false, db)) continue;
     if (ab.fromTypes && (!fromType || !ab.fromTypes.includes(fromType))) continue;
     if (ab?.kind === 'bounceImmuneAllies') return src;
   }
@@ -2463,6 +2485,35 @@ export function staticSources(state: GameState, db: CardDatabase, players: reado
   return out;
 }
 
+/** BS28 ลีฟวิ่ง การ์กอยล์: การ์ดที่ทำให้สปิริตนี้ (มีการ์ดอยู่ใต้) ร่วมร่างไม่ได้ */
+export function braveBanUnderSource(state: GameState, db: CardDatabase, hostId: string): StaticSource | null {
+  const host = state.cards[hostId];
+  if (!host || !(host.under?.length ?? 0)) return null;
+  const opp = host.owner === 'p1' ? 'p2' : 'p1';
+  return staticSources(state, db, [opp], 'braveBanUnder')[0] ?? null;
+}
+
+/** BS28 เอลชา: แอทแท็คสเต็ปของเจ้าของเทิร์น การ์ดของเจ้าของเทิร์นที่ตรงตัวกรองของ negateUnderOppAttackStep (ฝั่งที่ไม่ใช่เจ้าของเทิร์น) สูญเสียเอฟเฟกต์ */
+function underOppAttackNegator(state: GameState, db: CardDatabase, cardId: string): StaticSource | null {
+  const c = state.cards[cardId];
+  if (state.phase !== 'attack' || !c || c.owner !== state.turnPlayer || !state.players[c.owner].field.includes(cardId)) return null;
+  const holder = c.owner === 'p1' ? 'p2' : 'p1';
+  if (!state.players[holder].field.some((id) => db.get(state.cards[id]!.cardNo).abilities.some((a) => a.kind === 'negateUnderOppAttackStep'))) return null;
+  if (checkingNegation) return null;
+  checkingNegation = true;
+  try {
+    for (const id of state.players[holder].field) {
+      const level = cardLevel(state, db, id);
+      for (const a of db.get(state.cards[id]!.cardNo).abilities) {
+        if (a.kind === 'negateUnderOppAttackStep' && a.levels.includes(level) && matchesFilter(state, db, cardId, a.filter)) return { cardId: id, source: a.source };
+      }
+    }
+    return null;
+  } finally {
+    checkingNegation = false;
+  }
+}
+
 /**
  * BS12 โดจิ ห้ามงคล (ตามคำอธิบายทางการ): การ์ดสปิริตบนสนามที่มีเอฟเฟกต์ [เมื่อสปิริตนี้ถูกอัญเชิญ] ของตัวเอง
  * = เอฟเฟกต์ทั้งหมดของการ์ดนั้นไม่ทำงาน · ตัวที่ไม่รับผลเอฟเฟกต์ของโดจิ (ชีลด์ ฯลฯ) ไม่โดน
@@ -2499,6 +2550,8 @@ export function negatedBy(state: GameState, db: CardDatabase, cardId: string): S
   {
     const doji = dojiNegator(state, db, cardId);
     if (doji) return doji;
+    const under = underOppAttackNegator(state, db, cardId);
+    if (under) return under;
   }
   const def = db.get(c.cardNo);
   const opp = c.owner === 'p1' ? 'p2' : 'p1';

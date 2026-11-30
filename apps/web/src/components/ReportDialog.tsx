@@ -65,9 +65,38 @@ function lastSent(): number {
   }
 }
 
-/** ข้อมูลเกมตอนนี้สำหรับแนบ (สถานะ + บันทึกเกมล่าสุด) */
-function gameAttachment(): { json: string; summary: string } | null {
-  const g = useGame.getState();
+type GameSnap = { json: string; summary: string; at: number };
+/** เกมล่าสุดที่ออกมาแล้ว (แจ้งปัญหาจากหน้าหลัก) · เก็บในเครื่องด้วย เผื่อผู้เล่นรีเฟรชหน้าก่อนแจ้ง */
+const LAST_GAME_KEY = 'bs-last-game';
+/** แนบเกมล่าสุดได้ภายในเวลานี้หลังออกจากเกม */
+const LAST_GAME_MAX_AGE = 3 * 60 * 60_000;
+let lastGame: GameSnap | null = null;
+function loadLastGame(): GameSnap | null {
+  if (!lastGame) {
+    try {
+      const raw = localStorage.getItem(LAST_GAME_KEY);
+      if (raw) lastGame = JSON.parse(raw) as GameSnap;
+    } catch {
+      /* อ่านไม่ได้ = ไม่มี */
+    }
+  }
+  return lastGame && Date.now() - lastGame.at < LAST_GAME_MAX_AGE ? lastGame : null;
+}
+// ออกจากหน้าเกม (จบ / กลับหน้าหลัก): จำสถานะเกมตอนนั้นไว้
+useGame.subscribe((g, prev) => {
+  if (prev.screen !== 'game' || g.screen === 'game' || prev.replay) return;
+  const a = gameAttachment(prev);
+  if (!a) return;
+  lastGame = { ...a, at: Date.now() };
+  try {
+    localStorage.setItem(LAST_GAME_KEY, JSON.stringify(lastGame));
+  } catch {
+    /* เก็บไม่ได้ (เต็ม) ก็ยังมีในหน่วยความจำ */
+  }
+});
+
+/** ข้อมูลเกมสำหรับแนบ (สถานะ + บันทึกเกมล่าสุด) · ไม่ระบุ = เกมที่กำลังเล่น */
+function gameAttachment(g = useGame.getState()): { json: string; summary: string } | null {
   if (g.screen !== 'game') return null;
   const s = g.state;
   const mode = g.online ? `ออนไลน์ ${g.online.code} (${g.online.me}${g.online.spectator ? ' ผู้ชม' : ''})` : g.botSeat ? 'ดวลกับบอท' : 'เครื่องเดียว';
@@ -80,11 +109,17 @@ function gameAttachment(): { json: string; summary: string } | null {
   return { json: json + '\n', summary: summary + (log.length ? `\n\nบันทึกล่าสุด:\n${log.slice(-12).join('\n')}` : '') };
 }
 
+/** "5 นาทีที่แล้ว" */
+function agoText(at: number): string {
+  const m = Math.max(0, Math.round((Date.now() - at) / 60_000));
+  return m < 1 ? 'เมื่อสักครู่' : m < 60 ? `${m} นาทีที่แล้ว` : `${Math.round(m / 60)} ชั่วโมงที่แล้ว`;
+}
+
 /** ข้อมูลแจ้งปัญหาแบบข้อความ (ปุ่ม "คัดลอกข้อมูลแจ้งปัญหา": ไว้วางในโพสต์ที่ผู้เล่นตั้งเองใน Discord พร้อมรูป/คลิป) */
 function reportInfoText(): string {
   const user = useAccount.getState().user;
   const g = useGame.getState();
-  const game = gameAttachment();
+  const game = gameAttachment() ?? loadLastGame();
   return [
     `เวอร์ชัน: ${APP_VERSION}`,
     `ผู้เล่น: ${g.playerName || '-'}${user ? ` · ID ${playerId(user.uid)}` : ''}`,
@@ -96,7 +131,8 @@ function reportInfoText(): string {
 async function sendReport(category: Category, text: string, attachGame: boolean): Promise<void> {
   const user = useAccount.getState().user;
   const name = useGame.getState().playerName;
-  const game = attachGame ? gameAttachment() : null;
+  // ในเกม = เกมตอนนี้ · หน้าอื่น = เกมล่าสุดที่เพิ่งออกมา
+  const game = attachGame ? (gameAttachment() ?? loadLastGame()) : null;
   const firstLine = text.split('\n')[0]!.trim().slice(0, 60) || category;
   const embed = {
     title: `[${category}] ${firstLine}`.slice(0, 250),
@@ -106,7 +142,7 @@ async function sendReport(category: Category, text: string, attachGame: boolean)
       { name: 'ผู้เล่น', value: `${name || '-'}${user ? ` · ID ${playerId(user.uid)}` : ''}`.slice(0, 1000), inline: true },
       { name: 'เวอร์ชัน', value: APP_VERSION, inline: true },
       { name: 'อุปกรณ์', value: `${navigator.userAgent.slice(0, 200)}\nจอ ${window.innerWidth}×${window.innerHeight}`, inline: false },
-      ...(game ? [{ name: 'เกม', value: game.summary.slice(0, 1000), inline: false }] : []),
+      ...(game ? [{ name: 'เกม', value: (('at' in game ? `(เกมล่าสุด ${agoText((game as GameSnap).at)})\n` : '') + game.summary).slice(0, 1000), inline: false }] : []),
     ],
     timestamp: new Date().toISOString(),
   };
@@ -142,12 +178,15 @@ async function sendReport(category: Category, text: string, attachGame: boolean)
 /** หน้าต่างแจ้งปัญหา */
 export function ReportDialog({ onClose }: { onClose: () => void }) {
   const inGame = useGame((s) => s.screen === 'game');
+  // หน้าอื่น: เกมล่าสุดที่เพิ่งออกมา (แนบได้)
+  const [last] = useState(() => (inGame ? null : loadLastGame()));
+  const canAttach = inGame || !!last;
   const [category, setCategory] = useState<Category>(() => {
     const want: Category = inGame ? 'การ์ดทำงานผิด' : 'แจ้งบั๊ก';
     return CATEGORIES.includes(want) ? want : CATEGORIES[0]!;
   });
   const [text, setText] = useState('');
-  const [attach, setAttach] = useState(inGame);
+  const [attach, setAttach] = useState(canAttach);
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [err, setErr] = useState('');
   const [copied, setCopied] = useState(false);
@@ -170,7 +209,7 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
     }
     setStatus('sending');
     try {
-      await sendReport(category, text.trim(), attach && inGame);
+      await sendReport(category, text.trim(), attach && canAttach);
       setStatus('sent');
     } catch (e) {
       setStatus('error');
@@ -215,10 +254,10 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
         className="w-full resize-none rounded-lg border border-white/15 bg-slate-950/70 p-3 text-sm text-slate-100 outline-none focus:border-sky-400"
       />
       <div className="flex items-center justify-between text-xs text-slate-400">
-        {inGame ? (
+        {canAttach ? (
           <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-200">
             <input type="checkbox" checked={attach} onChange={(e) => setAttach(e.target.checked)} />
-            แนบสถานะเกมตอนนี้ (ช่วยให้แก้บั๊กได้เร็ว)
+            {inGame ? 'แนบสถานะเกมตอนนี้ (ช่วยให้แก้บั๊กได้เร็ว)' : `แนบสถานะเกมล่าสุด (ออกจากเกม ${agoText(last!.at)})`}
           </label>
         ) : (
           <span />
@@ -227,7 +266,7 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
           {text.length}/{MAX_TEXT}
         </span>
       </div>
-      <p className="text-xs text-slate-500">ข้อมูลที่ส่งไปด้วย: ชื่อผู้เล่น, Player ID, เวอร์ชันแอป, ชนิดเบราว์เซอร์และขนาดจอ{inGame && attach ? ', สถานะเกมและบันทึกเกมล่าสุด' : ''}</p>
+      <p className="text-xs text-slate-500">ข้อมูลที่ส่งไปด้วย: ชื่อผู้เล่น, Player ID, เวอร์ชันแอป, ชนิดเบราว์เซอร์และขนาดจอ{canAttach && attach ? ', สถานะเกมและบันทึกเกมล่าสุด' : ''}</p>
       {status === 'error' && <p className="text-sm text-rose-300">{err}</p>}
       <div className="flex items-center justify-end gap-2">
         {/* โพสต์เองใน Discord (แนบรูป/คลิปได้): คัดลอกเวอร์ชัน อุปกรณ์ Player ID ไปวาง */}
