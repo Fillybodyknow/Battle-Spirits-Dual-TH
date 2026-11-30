@@ -268,6 +268,21 @@ describe('BS22 (BS28 ม่วง)', () => {
     expect(braveFits(b, db.get(DARIU), { state: s, db, hostId: host })).toBe(false);
   });
 
+  it('ลีฟวิ่ง การ์กอยล์: เบรฟที่อยู่เดี่ยวเป็นสปิริตแล้วมีการ์ดใต้ ก็ร่วมร่างไม่ได้', () => {
+    const s = setup();
+    put(s, 'p1', no('ลีฟวิ่ง การ์กอยล์'), 1);
+    s.turnPlayer = 'p2';
+    s.phase = 'main';
+    const host = put(s, 'p2', DARIU, 1);
+    const b = anyBrave();
+    const brave = put(s, 'p2', b.cardNo, 1);
+    expect(braveFits(b, db.get(DARIU), { state: s, db, hostId: host, braveId: brave })).toBe(true);
+    s.cards[brave]!.under = [s.players.p2.deck.shift()!];
+    expect(braveFits(b, db.get(DARIU), { state: s, db, hostId: host, braveId: brave })).toBe(false);
+    const r = applyAction(s, { type: 'brave', player: 'p2', braveId: brave, hostId: host }, db);
+    expect(r.ok ? 'ok' : r.error.code).toBe('INVALID_HOST');
+  });
+
   it('เจ้าหญิงตกสวรรค์ เอลชา Lv2: แอทแท็คสเต็ปของคู่แข่ง การ์ดของคู่แข่งที่มีการ์ดอยู่ใต้ตั้งแต่ 2 ใบ สูญเสียเอฟเฟกต์', () => {
     const s = setup();
     put(s, 'p1', no('เจ้าหญิงตกสวรรค์ เอลชา'), 2);

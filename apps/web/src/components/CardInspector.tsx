@@ -1,6 +1,6 @@
 import { rarityOf, type CardDef, type SymbolColor, type TextEffect } from '@bs/cards';
 import { baseCost, bpOf, cardLevel, currentBp, payableCost, type GameState } from '@bs/engine';
-import { cardArt, GEM_IMG } from '../assets';
+import { cardArt, GEM_IMG, IMG } from '../assets';
 import { braveText, COLOR_BG, COLOR_LABEL, RARITY_BADGE, TYPE_LABEL, playerLabel } from '../format';
 import { useEffect, useRef } from 'react';
 import { actingPlayer, db, useGame, hiddenFrom, resolvingEffect } from '../store';
@@ -39,12 +39,173 @@ function InlineGem({ color }: { color: string }) {
   return src ? <img src={src} alt={`เจ็ม${color}`} draggable={false} className="mx-px inline-block h-[1.15em] w-auto -translate-y-px align-middle" /> : null;
 }
 
+/** แยกข้อความเบิร์ส: "[Soul Burst]: หลังจากเราเสียไลฟ์: เอฟเฟกต์" → { soul, cond, rest } · ไม่มีเงื่อนไข = null */
+export function splitBurst(text: string): { soul: boolean; cond: string; rest: string } | null {
+  const soul = /^\[Soul Burst\]:\s*/.exec(text);
+  const body = soul ? text.slice(soul[0].length) : text;
+  const m = /^((?:หลังจาก|เมื่อ)[^:]*?):\s*([\s\S]*)$/.exec(body);
+  return m ? { soul: !!soul, cond: m[1]!.trim(), rest: m[2]! } : null;
+}
+
+/** ตราโล่ของความสามารถอัลติเมท (ขอบทอง พื้นแดง ตัวอักษรทอง): U = U Trigger / U Hand / U Battou · W = Double U Trigger */
+function UEmblem({ letter }: { letter: string }) {
+  return (
+    <svg viewBox="0 0 24 26" className="relative z-[1] -mr-1.5 h-[22px] w-[20px] shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" aria-hidden>
+      <defs>
+        <linearGradient id="u-rim" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#fde68a" />
+          <stop offset="55%" stopColor="#d97706" />
+          <stop offset="100%" stopColor="#78350f" />
+        </linearGradient>
+        <linearGradient id="u-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ef4444" />
+          <stop offset="100%" stopColor="#7f1d1d" />
+        </linearGradient>
+      </defs>
+      <path d="M2 2h20v12c0 5.5-4.5 9-10 11C6.5 23 2 19.5 2 14z" fill="url(#u-rim)" />
+      <path d="M4.5 4.5h15v9.5c0 4-3.3 6.8-7.5 8.4-4.2-1.6-7.5-4.4-7.5-8.4z" fill="url(#u-fill)" />
+      <text x="12" y="17.2" textAnchor="middle" fontSize="13" fontWeight="900" fill="#fde047" stroke="#78350f" strokeWidth="0.6" fontFamily="Arial Black, Arial, sans-serif">
+        {letter}
+      </text>
+    </svg>
+  );
+}
+
+const ULT_COLORS = '(?:แดง|ม่วง|เขียว|ขาว|เหลือง|ฟ้า)';
+const ULT_RE = new RegExp(`^(Double U Trigger|U Trigger|U Battou|U Hand)((?: : ${ULT_COLORS}(?:/${ULT_COLORS})*)?)\\s*([\\s\\S]*)$`);
+
+/** แยกบรรทัดที่ขึ้นต้นด้วยความสามารถอัลติเมท: ชื่อ (+ สี) · จังหวะ (ข้อความก่อน ":" แรก) · เอฟเฟกต์ */
+export function splitUltimate(text: string): { name: string; letter: string; timing: string | null; rest: string } | null {
+  const m = ULT_RE.exec(text);
+  if (!m) return null;
+  const name = m[1]! + (m[2] ?? '');
+  const letter = m[1] === 'Double U Trigger' ? 'W' : 'U';
+  const body = m[3] ?? '';
+  // U Hand ไม่มีจังหวะ · ที่เหลือ = "เมื่ออัลติเมทนี้โจมตี: เอฟเฟกต์"
+  const t = m[1] === 'U Hand' ? null : /^((?:เมื่อ|แอทแท็คสเต็ป)[^:]*?):\s*([\s\S]*)$/.exec(body);
+  return { name, letter, timing: t ? t[1]!.trim() : null, rest: t ? t[2]! : body };
+}
+
+/** ข้อความเอฟเฟกต์ทั่วไป · บรรทัดที่ขึ้นต้นด้วยความสามารถอัลติเมท = ป้ายแบบการ์ดจริง (ตามภาพที่เจ้าของโปรเจกต์ส่งมา) */
+export function AbilityText({ text }: { text: string }) {
+  // XU Trigger กลางบรรทัด ("…ทำ XU Trigger. XU Trigger : เมื่อ XU Trigger ฮิต, …") = ขึ้นป้ายใหม่แบบการ์ดจริง
+  // (ข้อความอธิบายท้ายบรรทัด "(U Trigger / XU Trigger : …)" ไม่นับ: ต้องตามหลัง ". ")
+  const [head, ...xus] = text.split(/(?<=\. )XU Trigger : /);
+  const u = splitUltimate(head!);
+  if (!u && !xus.length) return <EffectText text={text} />;
+  return (
+    <>
+      {u ? (
+        <>
+          <UltBanner letter={u.letter} name={u.name} timing={u.timing} />
+          <EffectText text={u.rest} />
+        </>
+      ) : (
+        <EffectText text={head!} />
+      )}
+      {xus.map((x, i) => {
+        const t = /^(เมื่อ[^,]*?),\s*([\s\S]*)$/.exec(x);
+        return (
+          <span key={i} className="mt-1.5 block">
+            <UltBanner letter="X" name="XU Trigger" timing={t ? t[1]!.trim() : null} />
+            <EffectText text={t ? t[2]! : x} />
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+/** ป้ายความสามารถอัลติเมท: ตรา + ป้ายเอียงแดง-ดำตัวเหลือง + แถบจังหวะทองไล่ไปดำ (ตามการ์ดจริง) */
+function UltBanner({ letter, name, timing }: { letter: string; name: string; timing: string | null }) {
+  return (
+    <span className="mb-1 flex w-fit max-w-full flex-wrap items-center">
+      <UEmblem letter={letter} />
+      <span className="-skew-x-12 bg-[linear-gradient(90deg,#b91c1c_0%,#7f1d1d_55%,#1c0606_100%)] py-0.5 pr-2 pl-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.7)]">
+        <span className="inline-block skew-x-12 text-[12px] leading-snug font-black whitespace-nowrap text-yellow-300 [text-shadow:0_1px_1px_rgba(0,0,0,0.9)]">{name}</span>
+      </span>
+      {timing && (
+        <span className="ml-0.5 rounded-r-sm bg-[linear-gradient(90deg,#c9a227_0%,#7a5a12_18%,#1a1204_45%,#000_75%)] px-2 py-0.5 text-[12px] leading-snug font-bold text-white ring-1 ring-amber-300/60 [text-shadow:0_1px_2px_rgba(0,0,0,0.9)]">
+          『{timing}』
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** ไอคอน Burst บนการ์ดจริง: ประกายระเบิดสีส้ม-เหลือง */
+function BurstIcon({ className }: { className?: string }) {
+  const rays = Array.from({ length: 12 }, (_, i) => {
+    const a = (i * Math.PI) / 6;
+    const r = i % 2 ? 7.5 : 11.5;
+    return `${(12 + Math.cos(a) * r).toFixed(2)},${(12 + Math.sin(a) * r).toFixed(2)}`;
+  });
+  const pts = rays.flatMap((pt, i) => {
+    const a = ((i + 0.5) * Math.PI) / 6;
+    return [pt, `${(12 + Math.cos(a) * 5).toFixed(2)},${(12 + Math.sin(a) * 5).toFixed(2)}`];
+  });
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <defs>
+        <radialGradient id="burst-core" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#fffbe6" />
+          <stop offset="35%" stopColor="#fde047" />
+          <stop offset="75%" stopColor="#f97316" />
+          <stop offset="100%" stopColor="#dc2626" />
+        </radialGradient>
+      </defs>
+      <polygon points={pts.join(' ')} fill="url(#burst-core)" stroke="#b91c1c" strokeWidth="0.6" />
+      <circle cx="12" cy="12" r="3.2" fill="#fffbe6" opacity="0.9" />
+    </svg>
+  );
+}
+
 /**
- * เน้นคำสำคัญในข้อความเอฟเฟกต์: [คีย์เวิร์ด], (โซลคอร์), Rush
+ * ข้อความเบิร์ส: เงื่อนไขเป็นแถบแบบบนการ์ดจริง (ไอคอนทางซ้าย + แถบดำ-แดง-ดำ ตัวหนังสือขาว) แล้วตามด้วยเอฟเฟกต์
+ * · Burst = ไอคอนประกายระเบิด · Soul Burst = ไอคอน Soul Core (ตามภาพการ์ดจริงที่เจ้าของโปรเจกต์ส่งมา)
+ */
+export function BurstText({ text }: { text: string }) {
+  const b = splitBurst(text);
+  if (!b) return <EffectText text={text} />;
+  return (
+    <>
+      <span className="mb-1 flex w-fit items-center">
+        {b.soul ? (
+          <img src={IMG.soulCore} alt="" className="relative z-[1] -mr-2 h-6 w-6 shrink-0 drop-shadow-[0_0_3px_rgba(0,0,0,0.9)]" draggable={false} />
+        ) : (
+          <BurstIcon className="relative z-[1] -mr-2 h-6 w-6 shrink-0 drop-shadow-[0_0_3px_rgba(0,0,0,0.9)]" />
+        )}
+        <span className="rounded-r-sm bg-[linear-gradient(90deg,#0b0204_0%,#c8101a_22%,#e11d24_50%,#9f0b12_78%,#0b0204_100%)] py-0.5 pr-3 pl-3.5 text-[13px] leading-snug font-black text-white shadow-[0_1px_4px_rgba(0,0,0,0.6)] [text-shadow:0_1px_2px_rgba(0,0,0,0.8)]">
+          {b.soul ? 'Soul Burst' : 'Burst'} : {b.cond}
+        </span>
+      </span>
+      <EffectText text={b.rest} />
+    </>
+  );
+}
+
+/**
+ * ชื่อความสามารถที่บนการ์ดจริงพิมพ์ในกล่องดำ (สปิริตโซล / 超装甲 / 毒刃 / トリガーカウンター ฯลฯ) · เรียงยาวก่อนสั้น (True-Rage ก่อน Rage)
+ * ค่าที่ตามหลัง " : " รวมอยู่ในกล่องด้วยเฉพาะค่าสั้น ๆ: สี / ทุกสี / เปลี่ยนแปลง / ∞ / ตัวเลข / คอสต์N-N ("Rush : เงื่อนไข…" = แค่ชื่อ)
+ */
+const KEYWORDS = [
+  'Double U Trigger', 'XU Trigger', 'U Trigger', 'Critical Hit', 'Double Hit', 'Ultra Shield', 'Heavy Shield', 'Spirit Soul', 'Six Heaven Rush', 'Rush',
+  'Summon Bolt', 'True-Rage', 'Rage', 'Assault', 'Charge', 'Poison Blade', 'Holy Life', 'Solo Part', 'Showdown', 'Crush', 'Kagemusha', 'Soul Drive', 'Bunshin',
+  'Destructive Curse', 'U Battou', 'Consecutive Blade', 'Infinite Blade', 'U Hand', 'Brilliant', 'Radiance', 'Immortality', 'Ultimate Energy',
+  'Ultimate-Evolution', 'True-Evolution', 'Evolution', 'Tribute', 'On Stage', 'My Unit', 'Catalyze', 'Trigger Counter', 'Soul Quick', 'Quick', 'Dispersion', 'Soul Burst',
+].sort((a, b) => b.length - a.length);
+const COLOR_TH = '(?:แดง|ม่วง|เขียว|ขาว|เหลือง|ฟ้า)';
+const KW_VALUE = `(?: : (?:${COLOR_TH}(?:/${COLOR_TH})*|ทุกสี|เปลี่ยนแปลง|∞|\\d+|คอสต์\\d+(?:[-/]\\d+)?))?`;
+const KW_SRC = `\\b(?:${KEYWORDS.map((k) => k.replace(/[-]/g, '\\-')).join('|')})\\b${KW_VALUE}`;
+const KEYWORD_ONLY_RE = new RegExp(`^${KW_SRC}$`);
+const SPLIT_RE = new RegExp(`(\\[[^\\]]+\\]|\\(โซลคอร์\\)|โซลคอร์|<เจ็ม[^>]*>|\\(เจ็ม${COLOR_TH}(?: \\d+ เม็ด)?\\)|${KW_SRC})`, 'g');
+
+/**
+ * เน้นคำสำคัญในข้อความเอฟเฟกต์: [คีย์เวิร์ด], (โซลคอร์), ชื่อความสามารถ (กล่องดำ)
  * เจ็มในข้อความ = รูปเจ็ม: "<เจ็มม่วง>" (เงื่อนไข Rush) · "(เจ็มขาว 2 เม็ด)" = (เจ็ม×2)
  */
 export function EffectText({ text }: { text: string }) {
-  const parts = text.split(/(\[[^\]]+\]|\(โซลคอร์\)|โซลคอร์|<เจ็ม[^>]*>|\(เจ็ม(?:แดง|ม่วง|เขียว|ขาว|เหลือง|ฟ้า)(?: \d+ เม็ด)?\)|\bRush\b)/g);
+  const parts = text.split(SPLIT_RE);
   return (
     <>
       {parts.map((part, i) => {
@@ -70,8 +231,15 @@ export function EffectText({ text }: { text: string }) {
               )
             </span>
           );
-        // <เจ็ม N สี> / Rush
-        if (/^<เจ็ม.*>$/.test(part) || part === 'Rush')
+        // ชื่อความสามารถ (+ ค่า): กล่องดำแบบบนการ์ดจริง
+        if (KEYWORD_ONLY_RE.test(part))
+          return (
+            <span key={i} className="mx-0.5 inline-block rounded-[3px] bg-black px-1 py-px align-[1px] text-[0.86em] leading-tight font-bold whitespace-nowrap text-white ring-1 ring-white/25">
+              {part}
+            </span>
+          );
+        // <เจ็ม N สี>
+        if (/^<เจ็ม.*>$/.test(part))
           return (
             <span key={i} className="font-semibold text-orange-300">
               {part}
@@ -346,7 +514,7 @@ export function CardInspector() {
                         Lv{l}
                       </span>
                     ))}
-                    {e.timing && (
+                    {e.timing && (e.timing !== 'burst' || !splitBurst(e.text)) && (
                       <span className={`rounded px-1 text-[10px] font-bold text-white ${e.timing === 'burst' ? 'bg-orange-600' : 'bg-indigo-600'}`}>
                         {TIMING_LABEL[e.timing]}
                       </span>
@@ -363,7 +531,7 @@ export function CardInspector() {
                     </span>
                   </div>
                   <p className={`text-[15px] leading-relaxed ${hot ? 'font-semibold text-amber-200' : active ? 'text-sky-200' : 'text-slate-300'}`}>
-                    <EffectText text={e.text} />
+                    {e.timing === 'burst' ? <BurstText text={e.text} /> : <AbilityText text={e.text} />}
                   </p>
                 </div>
               );

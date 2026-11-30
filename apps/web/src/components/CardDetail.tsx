@@ -2,7 +2,7 @@ import { BAN_LABEL, BANLIST, rarityOf, type TextEffect } from '@bs/cards';
 import { braveText, COLOR_LABEL, RARITY_BADGE, TYPE_LABEL } from '../format';
 import { db } from '../store';
 import { CardArt } from '../screens/shared';
-import { EffectText } from './CardInspector';
+import { AbilityText, BurstText, splitBurst } from './CardInspector';
 
 /** แผงรายละเอียดการ์ด (ภาพ, ระดับ, ประเภท/สี/คอสต์, เลเวล, เอฟเฟกต์) ใช้ในหน้าดูเด็คและหน้าจัดเด็ค */
 export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string; className?: string }) {
@@ -69,7 +69,7 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
                     Lv{l}
                   </span>
                 ))}
-                {e.timing && (
+                {e.timing && (e.timing !== 'burst' || !splitBurst(e.text)) && (
                   <span className={`rounded px-1 text-[10px] font-bold text-white ${e.timing === 'burst' ? 'bg-orange-600' : 'bg-indigo-600'}`}>
                     {e.timing === 'burst' ? 'Burst' : e.timing === 'main' ? 'Main' : 'Flash'}
                   </span>
@@ -81,7 +81,7 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
               </div>
             )}
             <p className="text-[15px] leading-relaxed text-sky-200">
-              <EffectText text={e.text} />
+              {e.timing === 'burst' ? <BurstText text={e.text} /> : <AbilityText text={e.text} />}
             </p>
           </div>
         ))}

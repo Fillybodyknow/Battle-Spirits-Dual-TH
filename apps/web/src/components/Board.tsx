@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { burstSetDone, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId } from '@bs/engine';
+import { burstSetDone, fieldCost, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId } from '@bs/engine';
 import { COLOR_LABEL, playerLabel } from '../format';
 import { GEM_IMG, IMG } from '../assets';
 import type { Fx } from '../store';
@@ -254,6 +254,26 @@ function GemIcon({ color, className }: { color: string; className: string }) {
     <span className={`${className} flex items-center justify-center`}>
       <span className="h-[62%] w-[62%] rotate-45 rounded-[2px] border border-white/80" style={{ background: GEM_HEX[color] ?? '#facc15' }} />
     </span>
+  );
+}
+
+/** ป้ายคอสต์ ณ ตอนนี้ของการ์ดบนสนาม (มุมซ้ายบน ทับเลขคอสต์ที่พิมพ์บนการ์ด) */
+function CostBadge({ cardId, top, compact }: { cardId: string; top?: boolean; compact?: boolean }) {
+  const cost = useGame((s) => (s.state.cards[cardId] && s.state.players[s.state.cards[cardId]!.owner].field.includes(cardId) ? fieldCost(s.state, db, cardId) : null));
+  const printed = useGame((s) => (s.state.cards[cardId] ? db.get(s.state.cards[cardId]!.cardNo).cost : 0));
+  if (cost === null) return null;
+  const changed = cost !== printed;
+  return (
+    <div
+      data-arrow-avoid
+      data-cost={cardId}
+      title={changed ? `คอสต์ตอนนี้ ${cost} (บนการ์ด ${printed})` : `คอสต์ ${cost}`}
+      className={`pointer-events-auto absolute z-[6] flex items-center justify-center rounded-full font-black shadow ring-2 ${top ? 'rotate-180' : ''} ${
+        compact ? '-top-1.5 -left-1.5 h-5 min-w-5 px-1 text-[11px]' : '-top-2.5 -left-2.5 h-7 min-w-7 px-1.5 text-sm'
+      } ${changed ? 'bg-yellow-300 text-slate-900 ring-yellow-100' : 'bg-black/85 text-white ring-white/40'}`}
+    >
+      {cost}
+    </div>
   );
 }
 
@@ -574,6 +594,7 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
           <div className={`relative z-[1] h-24 w-[4.2rem] shrink-0 transition-transform duration-300 ${exhausted ? 'rotate-90 brightness-75' : ''}`}>
             <CardFace def={def} size="xs" level={level} />
           </div>
+          <CostBadge cardId={cardId} top={matTop} compact />
           {/* เจ็มของเน็กซัสนี้ */}
           <GemBadge cardId={cardId} compact />
         </div>
@@ -682,6 +703,8 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
             {bp.toLocaleString()}
           </div>
         )}
+        {/* คอสต์ ณ ตอนนี้ (รวมเบรฟที่ร่วมร่าง / เอฟเฟกต์เปลี่ยนคอสต์) · ต่างจากคอสต์บนการ์ด = สีเหลือง */}
+        <CostBadge cardId={cardId} top={matTop} />
         {/* เจ็มของการ์ดนี้ (ทุกการ์ดที่มีเจ็ม) */}
         <GemBadge cardId={cardId} />
         {/* 2VS2: เจ้าของการ์ด (สนามรวมของทีม: จัดคอร์/โจมตีได้เฉพาะของตัวเอง) */}

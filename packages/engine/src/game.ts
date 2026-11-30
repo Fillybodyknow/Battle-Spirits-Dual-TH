@@ -42,6 +42,7 @@ import {
   noReductionBlocked,
   levelBoostSources,
   fieldCost,
+  braveBanUnderSource,
   braveFits,
   braveRoom,
   braveToSwap,
@@ -1320,7 +1321,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
         const otherId = swapOut;
         const other = s.cards[otherId]!;
         const fromHost = s.cards[from]!;
-        if (!braveFits(db.get(other.cardNo), db.get(fromHost.cardNo), { state: s, db, hostId: from })) fail('INVALID_HOST', `${db.get(other.cardNo).name} ร่วมร่างกับสปิริตนั้นไม่ได้`);
+        if (!braveFits(db.get(other.cardNo), db.get(fromHost.cardNo), { state: s, db, hostId: from, braveId: otherId })) fail('INVALID_HOST', `${db.get(other.cardNo).name} ร่วมร่างกับสปิริตนั้นไม่ได้`);
         // สภาพหลังสลับ: เบรฟติดสภาพของร่างเดิมมาด้วย ฝ่ายใดเสื่อมสภาพ = ร่างที่รวมแล้วเสื่อมสภาพ
         const anyExhausted = fromHost.state === 'exhausted' || host.state === 'exhausted' ? 'exhausted' : 'refresh';
         removeFrom(fromHost.braves, braveId);
@@ -1382,7 +1383,8 @@ function braveHost(ctx: Ctx, player: PlayerId, def: CardDef, hostId: string, bra
   if (hostDef.type !== 'spirit' && !(hostDef.type === 'ultimate' && c0?.ultimate)) fail('INVALID_HOST', c0?.ultimate ? 'ร่วมร่างได้กับสปิริต/อัลติเมทเท่านั้น' : 'ร่วมร่างได้กับสปิริตเท่านั้น');
   if (hostDef.type !== 'ultimate' && c0?.ultimateOnly) fail('INVALID_HOST', 'ร่วมร่างได้กับอัลติเมทเท่านั้น');
   if (!swapping && !braveRoom(ctx.s, ctx.db, hostId, braveId)) fail('INVALID_HOST', 'สปิริตนี้มี Brave ร่วมร่างอยู่แล้ว');
-  if (!braveFits(def, hostDef, { state: ctx.s, db: ctx.db, hostId })) {
+  if (braveBanUnderSource(ctx.s, ctx.db, hostId) || braveBanUnderSource(ctx.s, ctx.db, braveId)) fail('INVALID_HOST', 'สปิริตที่มีการ์ดอยู่ใต้ ร่วมร่างไม่ได้ (เอฟเฟกต์ของคู่แข่ง)');
+  if (!braveFits(def, hostDef, { state: ctx.s, db: ctx.db, hostId, braveId })) {
     const c = def.braveCondition;
     const min = c?.minCost ?? 0;
     fail('INVALID_HOST', c?.family || c?.families ? `ผู้ร่วมร่างต้องเป็นสปิริตเผ่า ${(c.families ?? [c.family]).join('/')}${min ? ` ${c.orMinCost ? 'หรือ' : 'และ'}คอสต์ตั้งแต่ ${min}` : ''}` : `ผู้ร่วมร่างต้องมีคอสต์ตั้งแต่ ${min} ขึ้นไป`);

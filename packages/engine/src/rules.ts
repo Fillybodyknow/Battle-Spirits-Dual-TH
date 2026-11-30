@@ -50,7 +50,7 @@ export function braveCounts(state: GameState, db: CardDatabase, hostId: string, 
 }
 
 /** การ์ดสปิริตนี้ตรงเงื่อนไขร่วมร่างของเบรฟนี้ (คอสต์ตั้งแต่ N / เผ่า) ไม่ตรวจที่ว่าง */
-export function braveFits(braveDef: CardDef, hostDef: CardDef, at?: { state: GameState; db: CardDatabase; hostId: string }): boolean {
+export function braveFits(braveDef: CardDef, hostDef: CardDef, at?: { state: GameState; db: CardDatabase; hostId: string; /** เบรฟบนสนาม (ตรวจการ์ดใต้ของเบรฟเอง) */ braveId?: string }): boolean {
   const c = braveDef.braveCondition;
   if (!(hostDef.type === 'spirit' || (hostDef.type === 'ultimate' && !!c?.ultimate))) return false;
   // SD26: ร่วมร่างกับอัลติเมทเท่านั้น
@@ -58,7 +58,8 @@ export function braveFits(braveDef: CardDef, hostDef: CardDef, at?: { state: Gam
   // กติกา 14 Bunshin ข้อ 1: สปิริตร่างแยกรวมร่างไม่ได้
   if (hostDef.cardNo === 'SMP-BUNSHIN') return false;
   // BS28 ลีฟวิ่ง การ์กอยล์: สปิริตของคู่แข่งที่มีการ์ดอยู่ใต้ ร่วมร่างไม่ได้
-  if (at && braveBanUnderSource(at.state, at.db, at.hostId)) return false;
+  // (เบรฟที่อยู่เดี่ยวเป็นสปิริตแล้วมีการ์ดใต้ ก็ร่วมร่างไม่ได้เช่นกัน)
+  if (at && (braveBanUnderSource(at.state, at.db, at.hostId) || (at.braveId && braveBanUnderSource(at.state, at.db, at.braveId)))) return false;
   // BS27 แทงก์โมบิล ทีเกอร์: ร่วมร่างได้โดยไม่สนเงื่อนไขร่วมร่าง (เว้นเบรฟที่เขียนว่าไม่สนไม่ได้: เลโอเบรฟ)
   if (at && hostDef.type === 'spirit' && !braveDef.abilities.some((a) => a.kind === 'braveNoIgnore') && braveIgnoreSource(at.state, at.db, at.hostId)) return true;
   // คอสต์ของผู้ร่วมร่าง: บนสนาม = รวมผล "ถือว่ามีคอสต์" (ไม่รวมคอสต์เบรฟที่ร่วมร่างอยู่)
@@ -1256,6 +1257,9 @@ function fieldSymbolsRaw(state: GameState, db: CardDatabase, player: PlayerId): 
 /** จำนวนเจ็มทั้งหมดของการ์ดบนสนามนี้ (รวม Brave และเจ็มที่เพิ่มจากเอฟเฟกต์) */
 export function cardSymbolTotal(state: GameState, db: CardDatabase, cardId: string): number {
   const card = state.cards[cardId]!;
+  // เจ็มถูกเปลี่ยน (ดรากุ-แม็กนา "กลายเป็นเจ็มแดง 3 เม็ด" / โอคิดาคุ) = นับตามค่าที่เปลี่ยน (ตัวกรอง "เจ็มตั้งแต่ N เม็ด" ฯลฯ)
+  const override = symbolOverrideOf(state, db, cardId);
+  if (override) return override.count;
   let n = 0;
   for (const id of [cardId, ...card.braves]) n += symbolCount(db.get(state.cards[id]!.cardNo));
   for (const v of Object.values(extraSymbols(state, db, cardId))) n += v ?? 0;

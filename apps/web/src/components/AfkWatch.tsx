@@ -1,9 +1,9 @@
 /**
  * ออนไลน์ 1VS1: จับคนที่ไม่มีการกระทำนานเกิน (หลุด / ไม่อยู่หน้าจอ) · เจ้าของโปรเจกต์กำหนด
  * - เลือกเริ่มก่อน/หลัง: 10 วิ (นับถอยหลังใน MatchIntro) หมดเวลา = สุ่ม · ตัวสำรองที่นี่เผื่อฉากเปิดไม่ได้เล่น
- * - ระหว่างเกม: ตาที่ต้องรอคู่แข่ง (actorOf) แล้วไม่มี action ใหม่ 60 วิ = ถือว่าหลุด (ขึ้นป้าย) · อีก 60 วิ = แพ้
+ * - ระหว่างเกม: ตาที่ต้องรอคู่แข่ง (actorOf) แล้วไม่มี action ใหม่ 30 วิ = ถือว่าหลุด (ขึ้นป้าย) · อีก 30 วิ = แพ้
  *   (เครื่องเราส่ง concede timeout แทนเขา) · คู่แข่งไม่เคยมี action ในเกมนี้เลย = หลุดก่อนได้เล่น → ไม่นับผล ออกได้
- * - ตาของเราเองไม่มีการกระทำ 60 วิ = ป้ายเตือนว่าจะแพ้อัตโนมัติ
+ * - ตาของเราเองไม่มีการกระทำ 30 วิ = ป้ายเตือนว่าจะแพ้อัตโนมัติ
  * Team Battle (มีเพื่อนร่วมทีม) ยังไม่ใช้กฎนี้
  */
 import { useEffect, useRef, useState } from 'react';
@@ -11,8 +11,8 @@ import { actorOf, opponentOf } from '@bs/engine';
 import { actedInRound, forfeitOpponent, pregameTimeout, PREGAME_CHOOSE_MS, PREGAME_GRACE_MS, useGame } from '../store';
 import { useNow } from './NetStatus';
 
-export const AFK_MS = 60_000;
-export const FORFEIT_MS = 120_000;
+export const AFK_MS = 30_000;
+export const FORFEIT_MS = 60_000;
 /** ตัวสำรองช่วงเลือกเริ่มก่อน/หลัง: นับจากตอนเข้าช่วงเลือก (รวมฉากโยนเหรียญราว 5.5 วิ) */
 const PREGAME_FALLBACK_MS = 6_000 + PREGAME_CHOOSE_MS + PREGAME_GRACE_MS + 3_000;
 

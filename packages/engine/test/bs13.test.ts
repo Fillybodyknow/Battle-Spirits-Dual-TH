@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadAllCards, loadBS13Cards } from '@bs/cards';
+import { matchesFilter } from '../src/rules';
 import { applyAction, baseCost, cardColors, cardGems, createGame, currentBp, fieldSymbols, payableCost, type Action, type GameState, type PlayerId } from '../src';
 
 const db = loadAllCards();
@@ -481,6 +482,16 @@ describe('BS13 หกเทพพิสุทธิ์ / เทนคาฟุ�
     s.cards[d]!.turnBp = 30000;
     expect(cardGems(s, db, d).gems).toEqual([{ color: 'red', count: 3, also: [] }]);
     expect(fieldSymbols(s, db, 'p1').red).toBe(1 + 3);
+  });
+
+  it('ดรากุ-แม็กนา: เจ็มที่กลายเป็น 3 เม็ด = ตัวกรอง "เจ็มตั้งแต่ 2 เม็ด" นับด้วย (ท่าฟันดาบสะบั้นเพลิงสวรรค์)', () => {
+    let s = setup();
+    const m = put(s, 'p1', MAGNA, 5);
+    const d = put(s, 'p1', DARIU, 1);
+    s = pickAll(attack(s, d));
+    expect(matchesFilter(s, db, m, { minSymbols: 2 })).toBe(false);
+    s.cards[m]!.turnBp = 30000;
+    expect(matchesFilter(s, db, m, { minSymbols: 2 })).toBe(true);
   });
 
   it('ดรากุ-แม็กนา Lv2: เมื่อโจมตี สปิริตแดงของเรา 1 ตัว BP+10000', () => {

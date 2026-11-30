@@ -208,12 +208,12 @@ export function braveHosts(s: GameState, cardId: string): string[] {
   return p.field.filter((id) => {
     const host = s.cards[id]!;
     const hd = db.get(host.cardNo);
-    if (id === current || !braveFits(def, hd, { state: s, db, hostId: id })) return false;
+    if (id === current || !braveFits(def, hd, { state: s, db, hostId: id, braveId: cardId })) return false;
     const swapOut = braveToSwap(s, db, id, cardId);
     if (!swapOut) return true;
     // สปิริตที่มีเบรฟอยู่แล้ว: สลับเบรฟได้ถ้าเบรฟนี้ร่วมร่างอยู่ และเบรฟอีกตัวร่วมร่างกับร่างเดิมของเบรฟนี้ได้ (กติกา 04)
     if (!current) return false;
-    return braveFits(db.get(s.cards[swapOut]!.cardNo), db.get(s.cards[current]!.cardNo), { state: s, db, hostId: current });
+    return braveFits(db.get(s.cards[swapOut]!.cardNo), db.get(s.cards[current]!.cardNo), { state: s, db, hostId: current, braveId: swapOut });
   });
 }
 
@@ -430,7 +430,7 @@ export function multiHosts(s: GameState, m: MultiPlan | null, braveId: string): 
   return s.players[c.player].field.filter((id) => {
     const card = s.cards[id]!;
     const d = db.get(card.cardNo);
-    return braveFits(def, d, { state: s, db, hostId: id }) && braveRoom(s, db, id, braveId) && !taken.has(id);
+    return braveFits(def, d, { state: s, db, hostId: id, braveId }) && braveRoom(s, db, id, braveId) && !taken.has(id);
   });
 }
 

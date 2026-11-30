@@ -5293,7 +5293,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const candidates = [
         ...s.players[me].field.filter((id) => id !== host && db.get(s.cards[id]!.cardNo).type === 'brave'),
         ...s.players[me].field.filter((id) => id !== host).flatMap((id) => s.cards[id]!.braves),
-      ].filter((b) => braveFits(db.get(s.cards[b]!.cardNo), hostDef, { state: s, db, hostId: host }) && braveRoom(s, db, host, b));
+      ].filter((b) => braveFits(db.get(s.cards[b]!.cardNo), hostDef, { state: s, db, hostId: host, braveId: b }) && braveRoom(s, db, host, b));
       if (candidates.length === 0) return;
       ask(ctx, item, { kind: 'card', prompt: `เลือกเบรฟบนฟิลด์เราที่จะรวมร่างกับ ${hostDef.name} (อีกไม่เกิน ${step.max} ใบ)`, candidates, optional: true, skipLabel: 'พอแล้ว', step });
       return;
@@ -5744,7 +5744,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const candidates = s.players[me].field.filter(
         (id) =>
           id !== host &&
-          braveFits(db.get(s.cards[brave]!.cardNo), db.get(s.cards[id]!.cardNo), { state: s, db, hostId: id }) &&
+          braveFits(db.get(s.cards[brave]!.cardNo), db.get(s.cards[id]!.cardNo), { state: s, db, hostId: id, braveId: brave }) &&
           braveRoom(s, db, id, brave),
       );
       if (candidates.length === 0) return;
@@ -6303,7 +6303,7 @@ function moveTrashCores(ctx: Ctx, player: PlayerId, cardId: string, n: number): 
 
 function braveHostsFor(ctx: Ctx, player: PlayerId, braveId: string): string[] {
   const braveDef = ctx.db.get(ctx.s.cards[braveId]!.cardNo);
-  return ctx.s.players[player].field.filter((id) => braveFits(braveDef, ctx.db.get(ctx.s.cards[id]!.cardNo), { state: ctx.s, db: ctx.db, hostId: id }) && braveRoom(ctx.s, ctx.db, id, braveId));
+  return ctx.s.players[player].field.filter((id) => braveFits(braveDef, ctx.db.get(ctx.s.cards[id]!.cardNo), { state: ctx.s, db: ctx.db, hostId: id, braveId }) && braveRoom(ctx.s, ctx.db, id, braveId));
 }
 
 /** Core ที่ผู้เล่นใช้วางได้: ในรีเสิร์ฟ และบนการ์ดในสนามของตัวเอง */
