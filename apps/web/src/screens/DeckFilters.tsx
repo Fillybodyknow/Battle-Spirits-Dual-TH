@@ -20,8 +20,8 @@ const COLORS: { id: Color; swatch: string }[] = [
 /** ช่วงคอสต์ (7 = 7 ขึ้นไป) */
 const COSTS = [0, 1, 2, 3, 4, 5, 6, 7];
 const costBucket = (c: CardDef) => Math.min(7, c.cost);
-/** ระดับความหายาก (X = X-Rare ขึ้นไป) */
-const RARITIES = ['C', 'U', 'R', 'M', 'X'];
+/** ระดับความหายาก (X = X-Rare ขึ้นไป · P = โปรโมที่ไม่มีระดับ) */
+const RARITIES = ['C', 'U', 'R', 'M', 'X', 'P'];
 const rarityCode = (c: CardDef) => {
   const r = rarityOf(c.rarity);
   return !r ? '' : r.rank >= 5 ? 'X' : r.code;

@@ -8,7 +8,7 @@
  *    ทุกใบต้องมี "รหัส:" (รหัสที่พิมพ์บนการ์ด ต้นรหัสตรงกับโฟลเดอร์) และ "ชุด:" (ชุดในเกม BS01 … ที่การ์ดอยู่)
  *  - assets/files/<ตัวอักษร><เลข>.text เช่น SD1.text → SD01: Starter Deck (รายการเด็คท้ายไฟล์ อ้างชื่อการ์ดจาก cards/)
  * ผลลัพธ์แยกตามชุดในเกม: data/<ชุด>.json (+ <ชุด>-deck.json) · สคริปต์เอฟเฟกต์ยังแยกตามชุดในเกม (<ชุด>-scripts.ts)
- * - ชื่อการ์ดหรือรหัสการ์ดซ้ำกัน = error (ยกเว้นต่างอาร์ตในชุดเดียวกัน: ข้อมูลเหมือนกันทุกช่องยกเว้นรหัส)
+ * - ชื่อการ์ดหรือรหัสการ์ดซ้ำกัน = error (ยกเว้นต่างอาร์ตในชุดเดียวกัน: ข้อมูลเหมือนกันทุกช่องยกเว้นรหัส · หรือชื่อเดียวคนละสี: ดู colorVariant)
  */
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -56,12 +56,31 @@ for (const prefix of prefixes) {
 const seenName = new Map<string, CardDefInput>();
 const seenNo = new Set<string>();
 const sameExceptNo = (a: CardDefInput, b: CardDefInput) => JSON.stringify({ ...a, cardNo: '' }) === JSON.stringify({ ...b, cardNo: '' });
+/**
+ * การ์ดชื่อเดียวกันคนละสี (CP14-X01A / X01D …): ต่างกันได้แค่ สี / ลดคอสต์ / เจ็ม / เงื่อนไขอัญเชิญ และคำในข้อความเอฟเฟกต์ (เช่น "เพิ่มสัญลักษณ์สีม่วง")
+ * จำนวนบรรทัดเอฟเฟกต์ + เลเวลของแต่ละบรรทัดต้องตรงกัน (สคริปต์ใช้ร่วมกันตามชื่อ)
+ */
+const colorVariant = (a: CardDefInput, b: CardDefInput) => {
+  const strip = (c: CardDefInput) => ({
+    ...c,
+    cardNo: '',
+    colors: [],
+    reduction: {},
+    symbols: {},
+    // เงื่อนไขอัญเชิญตามสีของใบนั้น ("สปิริตสีม่วงของเรา…") อยู่ในข้อมูลการ์ดแต่ละใบ ไม่ได้อยู่ในสคริปต์
+    summonCondition: undefined,
+    effects: (c.effects ?? []).map((e) => ({ ...(e as object), text: '' })),
+  });
+  return JSON.stringify(a.colors) !== JSON.stringify(b.colors) && JSON.stringify(strip(a)) === JSON.stringify(strip(b));
+};
 for (const c of all) {
   const seen = seenName.get(c.name);
   if (seen && seen.set !== c.set) {
     fail(`การ์ด "${c.name}" เขียนไว้ทั้งใน ${seen.set} (${seen.cardNo}) และ ${c.set} (${c.cardNo}): การ์ดหนึ่งใบอยู่ได้ชุดเดียว`);
-  } else if (seen && !sameExceptNo(seen, c)) {
-    fail(`การ์ด "${c.name}" (${seen.cardNo} กับ ${c.cardNo}) ชื่อซ้ำแต่ข้อมูลไม่ตรงกัน: ถ้าเป็นต่างอาร์ต ข้อมูลทุกช่องต้องเหมือนกันยกเว้นรหัส`);
+  } else if (seen && !sameExceptNo(seen, c) && !colorVariant(seen, c)) {
+    fail(
+      `การ์ด "${c.name}" (${seen.cardNo} กับ ${c.cardNo}) ชื่อซ้ำแต่ข้อมูลไม่ตรงกัน: ถ้าเป็นต่างอาร์ต ข้อมูลทุกช่องต้องเหมือนกันยกเว้นรหัส · ถ้าเป็นการ์ดชื่อเดียวคนละสี ต่างกันได้แค่ สี/ลดคอสต์/เจ็ม/ข้อความเอฟเฟกต์`,
+    );
   }
   if (seenNo.has(c.cardNo)) fail(`รหัสการ์ด ${c.cardNo} ซ้ำกัน`);
   if (!seen) seenName.set(c.name, c);

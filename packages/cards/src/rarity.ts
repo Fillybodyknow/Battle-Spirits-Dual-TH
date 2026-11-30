@@ -17,6 +17,8 @@ const TABLE: Record<string, Omit<RarityInfo, 'code'>> = {
   R: { label: 'Rare', rank: 3 },
   M: { label: 'Master Rare', rank: 4 },
   X: { label: 'X-Rare', rank: 5 },
+  // การ์ดโปรโมที่ไม่มีระดับพิมพ์บนการ์ด (CP14-01, P 066)
+  P: { label: 'Promo', rank: 2 },
 };
 
 export function rarityOf(raw: string | undefined): RarityInfo | null {

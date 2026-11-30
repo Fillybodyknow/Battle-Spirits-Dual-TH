@@ -1464,6 +1464,11 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         out.push({ kind: 'banner', tone: 'turn', title: 'EXTRA TURN!', sub: `${db.get(s.cards[e.cardId]!.cardNo).name} · ได้เล่นอีก 1 เทิร์นหลังจบเทิร์นนี้`, delay: t });
         t += 1100;
         break;
+      case 'noSummonTargets':
+        // เปิดการ์ดแล้วไม่มีใบที่อัญเชิญได้ (เช่น อัลติเมท โซดิแอค เปิดเจอแต่เบรฟ): บอกให้รู้ว่าไม่ใช่บั๊ก
+        out.push({ kind: 'banner', tone: 'step', title: 'ไม่มีการ์ดที่อัญเชิญได้', sub: `${db.get((s.cards[e.cardId] ?? prev.cards[e.cardId])!.cardNo).name} · เปิด ${e.count} ใบ ไม่มีใบที่ตรงเงื่อนไข`, delay: t });
+        t += 900;
+        break;
       case 'battleCancelled':
         // BS15 แบทเทิลแคนเซิล
         out.push({ kind: 'banner', tone: 'burst', title: 'BATTLE CANCEL', sub: 'จบการต่อสู้โดยไม่เทียบ BP', delay: t });

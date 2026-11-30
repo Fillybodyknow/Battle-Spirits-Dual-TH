@@ -1,0 +1,285 @@
+import { describe, expect, it } from 'vitest';
+import { loadAllCards, loadBS23Cards } from '@bs/cards';
+import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
+import { cardFamilies, cardSymbolTotal, coreFloorOf, currentBp, effectBlocked, fieldCost, matchesFilter, payableCost, summonExhaustedSource } from '../src/rules';
+
+const db = loadAllCards();
+const no = (name: string, i = 0) => db.all().filter((c) => c.name === name)[i]!.cardNo;
+const DARIU = no('มุฉะดาริว'); // สีแดง คอสต์ 1 BP 3000 (Core 1/3/5) ไม่มีเอฟเฟกต์
+
+function setup(): GameState {
+  const deck = Array<string>(40).fill(DARIU);
+  return createGame({
+    db,
+    decks: { p1: deck, p2: deck },
+    seed: 1,
+    firstPlayer: 'p1',
+    shuffleDecks: false,
+    config: { initialReserve: 12, firstPlayerSkipsAttackStep: false },
+  }).state;
+}
+
+let seq = 0;
+function put(s: GameState, player: PlayerId, cardNo: string, cores: number): string {
+  const id = `t23-card-${++seq}`;
+  const coreIds = Array.from({ length: cores }, () => {
+    const coreId = `t23-core-${++seq}`;
+    s.cores[coreId] = { id: coreId, owner: player, isSoul: false };
+    return coreId;
+  });
+  s.cards[id] = { id, cardNo, owner: player, state: 'refresh', cores: coreIds, turnBp: 0, usedThisTurn: [], braves: [] };
+  s.players[player].field.push(id);
+  return id;
+}
+function card(s: GameState, player: PlayerId, cardNo: string, zone: 'hand' | 'trashCards'): string {
+  const id = `t23-card-${++seq}`;
+  s.cards[id] = { id, cardNo, owner: player, state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+  s.players[player][zone].push(id);
+  return id;
+}
+function brave(s: GameState, host: string, cardNo: string): string {
+  const id = `t23-card-${++seq}`;
+  s.cards[id] = { id, cardNo, owner: s.cards[host]!.owner, state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+  s.cards[host]!.braves.push(id);
+  return id;
+}
+function top(s: GameState, player: PlayerId, cardNo: string): string {
+  const id = card(s, player, cardNo, 'hand');
+  s.players[player].hand.pop();
+  s.players[player].deck.unshift(id);
+  return id;
+}
+function act(s: GameState, action: Action): GameState {
+  const r = applyAction(s, action, db);
+  if (!r.ok) throw new Error(`${action.type}: ${r.error.code} ${r.error.message}`);
+  let next = r.state;
+  while (next.choice?.kind === 'order') next = act(next, { type: 'choose', player: next.choice.player, pick: 0 });
+  return next;
+}
+const choose = (s: GameState, pick: Extract<Action, { type: 'choose' }>['pick']) => act(s, { type: 'choose', player: s.choice!.player, pick });
+const option = (s: GameState, prefix: string) => {
+  const c = s.choice!;
+  if (c.kind !== 'option') throw new Error(`ไม่ใช่ตัวเลือก: ${c.kind} ${c.prompt}`);
+  const i = c.options.findIndex((o) => o.startsWith(prefix));
+  if (i < 0) throw new Error(`ไม่มีตัวเลือก "${prefix}": ${c.options.join(' | ')}`);
+  return choose(s, i);
+};
+const toAttack = (s: GameState) => act(s, { type: 'endMain', player: 'p1' });
+const attack = (s: GameState, attackerId: string) => act(s, { type: 'declareAttack', player: 'p1', attackerId });
+/** ผ่านแฟลช / ไม่ป้องกัน จนจบการต่อสู้ */
+function finishBattle(s: GameState): GameState {
+  for (let i = 0; i < 30 && s.battle; i++) {
+    if (s.choice) s = choose(s, s.choice.kind === 'card' ? s.choice.candidates[0]! : 0);
+    else if (s.battle.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+    else if (s.battle.step === 'declareBlock') s = act(s, { type: 'noBlock', player: 'p2' });
+  }
+  return s;
+}
+
+describe('Booster Set 23 (X ยุค 12 ราศี + CP14)', () => {
+  it('การ์ดทุกใบผูกสคริปต์ได้ และทุกบรรทัดมีสคริปต์', () => {
+    const cards = loadBS23Cards().all();
+    expect(cards.length).toBe(66);
+    expect(new Set(cards.map((c) => c.name)).size).toBe(51);
+    for (const c of cards) {
+      const covered = new Set(c.abilities.map((a) => a.source));
+      c.effects.forEach((_, i) => expect(covered.has(i), `${c.name} บรรทัด ${i + 1}`).toBe(true));
+    }
+  });
+
+  it('การ์ดชื่อเดียวคนละสี: ใช้ชื่อเดียวกัน คนละสี และเงื่อนไขอัญเชิญตามสีของใบนั้น', () => {
+    const vars = db.all().filter((c) => c.name === 'จักรพรรดิมังกรมาร อัลติเมท ซีคฟรีด');
+    expect(vars.map((c) => c.colors[0]).sort()).toEqual(['blue', 'green', 'purple', 'red', 'white', 'yellow']);
+    const purple = vars.find((c) => c.colors[0] === 'purple')!;
+    expect(JSON.stringify(purple.summonCondition)).toContain('purple');
+  });
+
+  it('อีเทอร์นัล ดราโกนิส: Lv3 โจมตีขณะมีอัลติเมท = เจ็มสีของใบนั้น +1', () => {
+    for (const [i, color] of [
+      [0, 'purple'],
+      [1, 'white'],
+    ] as const) {
+      let s = setup();
+      const nis = put(s, 'p1', no('มังกรอมตะ อีเทอร์นัล ดราโกนิส', i), 4);
+      put(s, 'p2', no('อัลติเมท ซีคฟรีด เบบี้'), 1);
+      expect(db.get(s.cards[nis]!.cardNo).colors[0]).toBe(color);
+      const before = cardSymbolTotal(s, db, nis);
+      s = attack(toAttack(s), nis);
+      expect(cardSymbolTotal(s, db, nis)).toBe(before + 1);
+      expect(s.cards[nis]!.battleSymbols?.[0]?.color).toBe(color);
+    }
+  });
+
+  it('เพนดรากอน: ถอดคอร์ 2 เม็ดจนสูญสลาย = จั่ว 1 ใบ', () => {
+    let s = setup();
+    const victim = put(s, 'p2', DARIU, 2);
+    const hand = s.players.p1.hand.length;
+    const pen = card(s, 'p1', no('ราชาอสรพิษอัศวิน เพนดรากอน'), 'hand');
+    s = act(s, { type: 'summon', player: 'p1', cardId: pen, payment: s.players.p1.reserve.slice(0, 5), placement: s.players.p1.reserve.slice(5, 6) } as Action);
+    for (let i = 0; i < 6 && s.choice; i++) s = choose(s, s.choice.kind === 'card' ? victim : 0);
+    expect(s.players.p2.field.includes(victim)).toBe(false);
+    expect(s.players.p1.hand.length).toBe(hand + 1); // +1 (เพนดรากอนเข้ามือ) -1 (อัญเชิญ) +1 (จั่ว)
+  });
+
+  it('สกอร์-สเปียร์: เบรฟที่อยู่เดี่ยวของเรา = คอสต์ 5 / เผ่า [ดาราจักร] / BP 7000', () => {
+    const s = setup();
+    const lone = put(s, 'p1', no('เกราะเปลือกกระดูก โบน-โลดเดอร์'), 1);
+    expect(currentBp(s, db, lone)).toBe(3000);
+    put(s, 'p1', no('อัศวินเทพพิจิก สกอร์-สเปียร์'), 1);
+    expect(currentBp(s, db, lone)).toBe(7000);
+    expect(fieldCost(s, db, lone)).toBe(5);
+    expect(cardFamilies(s, db, lone)).toContain('ดาราจักร');
+  });
+
+  it('ลิบรา-โกเล็ม Lv3: Crush ทิ้งการ์ดสปิริตได้ = ฟื้นสภาพ และขณะฟื้นสภาพไลฟ์คู่แข่งไม่ลด', () => {
+    let s = setup();
+    const libra = put(s, 'p1', no('เทพสร้างตุลย์ ลิบรา-โกเล็ม'), 4);
+    const life = s.players.p2.life.length;
+    s = attack(toAttack(s), libra);
+    s = finishBattle(s);
+    expect(s.cards[libra]!.state).toBe('refresh');
+    expect(s.players.p2.life.length).toBe(life);
+  });
+
+  it('ดราโกนิก-ทอรัส: ถูกป้องกัน = ต่อเจ็มที่มากกว่าผู้ป้องกัน 1 เม็ด ไลฟ์คู่แข่ง 1 เม็ดไปรีเสิร์ฟ (Lv3 +เจ็มต่อเผ่า)', () => {
+    let s = setup();
+    const tau = put(s, 'p1', no('เทพมังกรพฤษภทอง ดราโกนิก-ทอรัส'), 5); // Lv3 เจ็ม 1 + โบนัส (ตัวเอง 1 = ดาราจักร)
+    const blocker = put(s, 'p2', DARIU, 1);
+    const life = s.players.p2.life.length;
+    s = attack(toAttack(s), tau);
+    while (s.battle?.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+    s = act(s, { type: 'declareBlock', player: 'p2', blockerId: blocker });
+    expect(s.players.p2.life.length).toBe(life - (cardSymbolTotal(s, db, tau) + 1 - 1));
+  });
+
+  it('ชไตน์-บอร์ก Lv2: คอร์ที่ส่งไปรีเสิร์ฟคู่แข่งโดยเอฟเฟกต์ของเรา ลงแทรชคู่แข่งแทน', () => {
+    let s = setup();
+    const borg = put(s, 'p1', no('เทพชั่วมกรมาร ชไตน์-บอร์ก'), 3);
+    const victim = put(s, 'p2', DARIU, 3);
+    const trash = s.players.p2.trashCores.length;
+    s = attack(toAttack(s), borg);
+    for (let i = 0; i < 4 && s.choice; i++) s = choose(s, s.choice.kind === 'card' ? victim : s.choice.kind === 'distribute' ? ({ alloc: { [victim]: 1 } } as never) : 0);
+    expect(s.cards[victim]!.cores.length).toBe(2);
+    expect(s.players.p2.trashCores.length).toBe(trash + 1);
+  });
+
+  it('อควา-เอลิซิออน: รีเฟรชสเต็ป สปิริตไม่ร่วมร่างฟื้นสภาพแค่ 1 ตัว (เจ้าของเทิร์นเลือก) เน็กซัสฟื้นไม่ได้', () => {
+    let s = setup();
+    put(s, 'p2', no('จักรกลเทพคนโท อควา-เอลิซิออน'), 1);
+    const big = put(s, 'p1', no('เทพมังกรพฤษภทอง ดราโกนิก-ทอรัส'), 1);
+    const small = put(s, 'p1', DARIU, 1);
+    const nexus = put(s, 'p1', no('มหาดาราจักรเปล่งประกาย'), 0);
+    for (const id of [big, small, nexus]) s.cards[id]!.state = 'exhausted';
+    s = act(s, { type: 'endMain', player: 'p1' });
+    s = act(s, { type: 'endAttackStep', player: 'p1' });
+    // เทิร์น p2 → จบ → เทิร์น p1 รีเฟรชสเต็ป
+    for (let i = 0; i < 6 && s.turnPlayer !== 'p1'; i++) s = act(s, { type: s.phase === 'attack' ? 'endAttackStep' : 'endMain', player: s.turnPlayer } as Action);
+    const c = s.choice!;
+    expect(c.kind === 'card' && c.player === 'p1' && c.candidates.sort()).toEqual([big, small].sort());
+    s = choose(s, small);
+    expect(s.cards[small]!.state).toBe('refresh');
+    expect(s.cards[big]!.state).toBe('exhausted');
+    expect(s.cards[nexus]!.state).toBe('exhausted');
+  });
+
+  it('เลเวียดัน: ทำลายสปิริตคู่แข่งทั้งหมดที่คอสต์เท่ากับสปิริตเผ่า [สมิงหัว] ของเรา', () => {
+    const s = setup();
+    put(s, 'p1', no('เด็กสมิง แพนเซอร์'), 1); // [สมิงหัว] คอสต์ 3
+    const three = put(s, 'p2', no('มังกรไฟน้อย ฮิโนโกะ'), 1); // คอสต์ 3
+    const one = put(s, 'p2', DARIU, 1);
+    const f = { types: ['spirit', 'brave'] as ('spirit' | 'brave')[], costMatchesAlly: { types: ['spirit', 'brave'] as ('spirit' | 'brave')[], family: 'สมิงหัว' } };
+    expect(matchesFilter(s, db, three, f)).toBe(true);
+    expect(matchesFilter(s, db, one, f)).toBe(false);
+  });
+
+  it('ลูนาเทค (Heavy Shield : เปลี่ยนแปลง): ไม่รับผลเอฟเฟกต์ของคู่แข่งสีเดียวกับตัวเอง', () => {
+    const s = setup();
+    const luna = put(s, 'p2', no('เทพมังกรแสงจันทร์ ลูนาเทค-สไตรค์เวิร์ม'), 1); // สีขาว
+    const white = put(s, 'p1', no('มนุษย์สายฟ้า เทรน'), 1);
+    const red = put(s, 'p1', DARIU, 1);
+    expect(effectBlocked(s, db, white, luna)).toBe(true);
+    expect(effectBlocked(s, db, red, luna)).toBe(false);
+  });
+
+  it('แมนติกส์-มาซามุเนะ: แอทแท็คสเต็ป คอร์บนสปิริตของผู้เล่นทุกคนไม่ลดต่ำกว่า Lv1', () => {
+    const s = setup();
+    put(s, 'p1', no('เทพนักรบตาเดียว แมนติกส์-มาซามุเนะ'), 1);
+    const theirs = put(s, 'p2', DARIU, 2);
+    expect(coreFloorOf(s, db, theirs)).toBeNull();
+    s.phase = 'attack';
+    expect(coreFloorOf(s, db, theirs)?.min).toBe(1);
+  });
+
+  it('เซฟิโร-แอรีส: เมนสเต็ป ผู้เล่นทุกคนอัญเชิญสปิริตที่ไม่ใช่ [หมู่ภมร] / เบรฟ แบบเสื่อมสภาพ', () => {
+    const s = setup();
+    put(s, 'p2', no('เทพพฤกษาแกะขาว เซฟิโร-แอรีส'), 1);
+    const sp = card(s, 'p1', DARIU, 'hand');
+    const br = card(s, 'p1', no('ทเรส-เบลูก้า'), 'hand');
+    expect(summonExhaustedSource(s, db, sp)).not.toBeNull();
+    expect(summonExhaustedSource(s, db, br)).not.toBeNull();
+  });
+
+  it('เซฟิโร-แอรีส Lv3: คอร์บนสปิริตของผู้เล่นทุกคนนำออกไม่ได้ (เอฟเฟกต์ / จ่ายคอสต์ / ย้ายคอร์)', () => {
+    let s = setup();
+    put(s, 'p2', no('เทพพฤกษาแกะขาว เซฟิโร-แอรีส'), 4);
+    const mine = put(s, 'p1', DARIU, 3);
+    const r = applyAction(s, { type: 'moveCores', player: 'p1', moves: [{ coreId: s.cards[mine]!.cores[0]!, to: { area: 'reserve' } }] } as Action, db);
+    expect(!r.ok && r.error.code).toBe('CORE_LOCKED');
+    // เอฟเฟกต์ของคู่แข่งก็ถอดไม่ได้ (ชไตน์-บอร์ก p2 โจมตี… ใช้ coresOff ตรง ๆ แทน)
+    const borg = put(s, 'p1', no('เทพชั่วมกรมาร ชไตน์-บอร์ก'), 1);
+    const victim = put(s, 'p2', DARIU, 2);
+    s = attack(toAttack(s), borg);
+    for (let i = 0; i < 4 && s.choice; i++) s = choose(s, s.choice.kind === 'card' ? victim : 0);
+    expect(s.cards[victim]!.cores.length).toBe(2);
+  });
+
+  it('อัลติเมท โซดิแอค (SD27): เปิดเจอแต่เบรฟ [ดาราจักร] = แจ้งว่าไม่มีการ์ดที่อัญเชิญได้ · เจอสปิริต [ดาราจักร] BS23 = อัญเชิญได้', () => {
+    for (const [topNo, summonable] of [
+      [no('เกราะดาวตุลย์ เบรฟลิบรา'), false],
+      [no('เทพมังกรพฤษภทอง ดราโกนิก-ทอรัส'), true],
+    ] as const) {
+      let s = setup();
+      put(s, 'p1', DARIU, 1); // เงื่อนไขอัญเชิญ: สปิริตสีแดง
+      const zod = put(s, 'p1', no('ดาราสูงสุด อัลติเมท โซดิแอค'), 1);
+      top(s, 'p1', topNo);
+      s = attack(toAttack(s), zod); // ใบบนสุดเด็คคู่แข่ง = มุฉะดาริว คอสต์ 1 = ฮิต
+      s = option(s, 'เปิดการ์ดจากบนสุดเด็ค 1 ใบ');
+      if (summonable) expect(s.choice?.kind).toBe('multiSummon');
+      else {
+        expect(s.choice?.kind).not.toBe('multiSummon');
+        expect(s.log.some((e) => e.type === 'noSummonTargets')).toBe(true);
+      }
+    }
+  });
+
+  it('รีน Lv3: ได้รับเผ่าทั้งหมดของสปิริตเรา · ไลรา: นับเป็นสปิริต 2 ตัว', async () => {
+    const { countAllies } = await import('../src/rules');
+    const s = setup();
+    const rean = put(s, 'p1', no('สัตว์ดวงดาวกิเลน รีน'), 4);
+    put(s, 'p1', no('เด็กสมิง แพนเซอร์'), 1);
+    expect(cardFamilies(s, db, rean)).toContain('สมิงหัว');
+    const s2 = setup();
+    put(s2, 'p1', no('นักร้องดาวคู่ พี่น้องไลรา'), 1);
+    expect(countAllies(s2, db, 'p1', { family: 'ดีว่า' })).toBe(2);
+  });
+
+  it('ไชนิ่ง-ริวแมน (U Battou): อัญเชิญเบรฟ [ดาบกระบี่] จากมือ คอสต์รวมไม่เกิน 7 แล้วจั่ว 1 ใบ', () => {
+    let s = setup();
+    const blades = ['กำปั้นเพลิงชาด ฮิโนโกะนัคเคิล', 'ดาบปีศาจ เดวิดซิซเซอร์', 'ธนูหงส์มรกต นิกซ์โบว์', 'หอกเทพสายฟ้า เทรนแลนซ์'].map((n) => card(s, 'p1', no(n), 'hand'));
+    put(s, 'p1', no('มังกรไฟน้อย ฮิโนโกะ'), 1); // คอสต์ 3 (เงื่อนไขอัญเชิญ)
+    const ryu = card(s, 'p1', no('จักรพรรดิมังกรดาบเจิดจรัส ไชนิ่ง-ริวแมน', 3), 'hand'); // สีแดง
+    const cost = payableCost(s, db, 'p1', db.get(s.cards[ryu]!.cardNo));
+    s = act(s, { type: 'summon', player: 'p1', cardId: ryu, payment: s.players.p1.reserve.slice(0, cost), placement: s.players.p1.reserve.slice(cost, cost + 1) } as Action);
+    s = option(s, '[U Battou]');
+    const c = s.choice!;
+    expect(c.kind).toBe('multiSummon');
+    if (c.kind !== 'multiSummon') return;
+    expect(c.max).toBe(3);
+    const r = applyAction(s, { type: 'choose', player: 'p1', pick: { summons: blades.slice(0, 4).map((id) => ({ cardId: id })) } } as Action, db);
+    expect(r.ok).toBe(false); // 4 ใบ = คอสต์ 8
+    const hand = s.players.p1.hand.length;
+    s = choose(s, { summons: blades.slice(0, 3).map((id) => ({ cardId: id, cores: [s.players.p1.reserve[0]!] })).map((x, i) => ({ ...x, cores: [s.players.p1.reserve[i]!] })) } as never);
+    expect(blades.slice(0, 3).every((id) => s.players.p1.field.includes(id))).toBe(true);
+    expect(s.players.p1.hand.length).toBe(hand - 3 + 1);
+  });
+});

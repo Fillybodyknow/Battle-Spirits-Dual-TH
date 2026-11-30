@@ -169,6 +169,8 @@ export function formatEvent(e: GameEvent, s: GameState): string | null {
       return `${playerLabel(e.player)} ได้ไลฟ์ +${e.amount}`;
     case 'battleCancelled':
       return 'การต่อสู้จบโดยไม่เทียบ BP';
+    case 'noSummonTargets':
+      return `${name(e.cardId)} เปิดการ์ด ${e.count} ใบ: ไม่มีการ์ดที่ตรงเงื่อนไขให้อัญเชิญ`;
     case 'costPaid':
       return `${playerLabel(e.player)} จ่ายคอสต์ ${e.paid} ให้ ${name(e.cardId)}`;
     case 'soulToTrash':
