@@ -1539,7 +1539,8 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
           <span className="text-[11px] tracking-[0.4em] text-white/15">สนาม</span>
           <span className="font-serif text-6xl font-bold tracking-wide text-white/10 [text-shadow:0_2px_0_rgba(0,0,0,0.3)]">Field</span>
         </div>
-        {/* แถวล่างของสนาม (ฝั่งขอบนอก · order-last: สปิริต/อัลติเมทอยู่บน ใกล้กลางกระดาน): ป้ายผู้เล่น (ซ้าย) + ช่อง Nexus (กลาง) */}
+        {/* แถวล่างของสนาม (ฝั่งขอบนอก · order-last: สปิริต/อัลติเมทอยู่บน ใกล้กลางกระดาน): ป้ายผู้เล่น (ซ้าย) + ช่อง Nexus (กลาง) + นอกมือ/เพลง (ขวา)
+            นอกมือ/เพลงลอยอยู่มุมขวา (absolute): ความสูงของแถว = ช่อง Nexus เสมอ ไม่ดันแผ่นสนามลงไปใต้การ์ดในมือ */}
         <div className="relative order-last flex shrink-0 items-end gap-2">
           <div className="upright flex w-36 shrink-0 flex-wrap items-center gap-1.5">
             <span className={`rounded px-2 py-0.5 text-xs font-black ${acting ? 'player-tag-active' : 'player-tag text-slate-200'}`}>
@@ -1574,8 +1575,12 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
                   )}
                 </div>
               </div>
-              {/* ขวา: เมจิคไทป์ [เพลง] ที่วางบนฟิลด์ (BS07) · ถ่วงให้ช่อง Nexus อยู่กลางสนาม */}
-              <SongZone player={player} />
+              {/* ขวา: ช่องว่างถ่วงให้ Nexus อยู่กลางสนาม · การ์ดนอกมือ + เมจิคไทป์ [เพลง] (BS07) ลอยชิดมุมขวาล่าง */}
+              <div className="relative w-36 shrink-0 self-stretch">
+                <div className="absolute right-0 bottom-0 z-10">
+                  <SongZone player={player} />
+                </div>
+              </div>
             </>
           )}
         </div>
