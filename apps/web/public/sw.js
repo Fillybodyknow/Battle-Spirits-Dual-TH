@@ -22,6 +22,14 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+/**
+ * ไฟล์ใน assets/ ที่ได้กลับมาเป็นหน้าเว็บ (text/html) = ไม่มีไฟล์นี้บนเว็บ (Cloudflare ตอบ index.html แทน สถานะ 200)
+ * เกิดตอนเปิดเว็บตรงช่วงที่กำลังสลับเวอร์ชัน · ห้ามเก็บ ไม่งั้น CSS/JS เสียถาวร (หน้าไม่มีสไตล์ / จอดำ จนกว่าจะล้างแคช)
+ */
+function wrongAsset(url, res) {
+  return /text\/html/i.test(res.headers.get('content-type') || '') && !/\.html?$/i.test(url.pathname);
+}
+
 /** ตอบคำขอแบบช่วง (Range: เพลงใน <audio>) จากไฟล์เต็มที่เก็บไว้ → 206 */
 async function rangeFromCache(req, hit) {
   const buf = await hit.arrayBuffer();
@@ -82,9 +90,11 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       caches.open(CACHE).then(async (cache) => {
         const hit = await cache.match(req);
-        if (hit) return hit;
+        // ของเสียที่เคยเก็บไว้ (หน้าเว็บแทนไฟล์): ลบทิ้งแล้วโหลดใหม่
+        if (hit && !wrongAsset(url, hit)) return hit;
+        if (hit) await cache.delete(req);
         const res = await fetch(req);
-        if (res.ok && res.status === 200) cache.put(req, res.clone());
+        if (res.ok && res.status === 200 && !wrongAsset(url, res)) cache.put(req, res.clone());
         return res;
       }),
     );

@@ -194,6 +194,8 @@ export async function downloadGameData(): Promise<void> {
         try {
           const res = await fetch(url, { signal: ctrl.signal });
           if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
+          // ได้หน้าเว็บแทนไฟล์ (ไฟล์ยังไม่มี / กำลังสลับเวอร์ชัน): ห้ามเก็บ ลองใหม่
+          if (/text\/html/i.test(res.headers.get('content-type') ?? '') && !/\.html?$/i.test(url)) throw new Error('HTML แทนไฟล์');
           await cache.put(url, res);
           cached.add(url);
           ok = true;

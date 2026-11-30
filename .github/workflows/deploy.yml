@@ -9,6 +9,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      prev_version:
+        description: "เวอร์ชันที่ใช้เทียบตอนโพสต์อัปเดตเข้า Discord (เช่น 74.1.2 = โพสต์ทุกเวอร์ชันที่ใหม่กว่านี้) · ว่าง = เวอร์ชันบนเว็บตอนนี้"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -63,6 +68,12 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # เวอร์ชันที่อยู่บนเว็บก่อน deploy (ใช้เทียบตอนโพสต์อัปเดต: รวม Dev เข้า main หลาย commit = commit ก่อนหน้าไม่ใช่เวอร์ชันที่ขึ้นเว็บครั้งก่อน)
+      - id: live
+        continue-on-error: true
+        run: echo "version=$(curl -fsS --max-time 15 "${SITE_URL:-https://battle-eternal-duel.app/}version.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(JSON.parse(s).version||"")}catch{}})')" >> "$GITHUB_OUTPUT"
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
       - name: Deploy
         run: npx --yes wrangler@4 pages deploy apps/web/dist --project-name="$PAGES_PROJECT" --branch=main --commit-hash="$GITHUB_SHA" --commit-dirty=true
         env:
@@ -80,3 +91,4 @@ jobs:
         env:
           DISCORD_UPDATE_WEBHOOK: ${{ secrets.DISCORD_UPDATE_WEBHOOK }}
           SITE_URL: ${{ steps.site.outputs.url }}
+          PREV_VERSION: ${{ inputs.prev_version || steps.live.outputs.version }}

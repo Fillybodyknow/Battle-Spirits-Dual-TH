@@ -1,7 +1,8 @@
 // โพสต์ changelog ของเวอร์ชันใหม่เข้าห้อง "อัปเดตเกม" ใน Discord (GitHub Actions เรียกหลัง deploy สำเร็จ)
 //   DISCORD_UPDATE_WEBHOOK = Webhook ของห้องอัปเดตเกม (GitHub Secret · ไม่ตั้ง = ข้าม)
 //   SITE_URL = ลิงก์เว็บ (ใส่ในโพสต์)
-// โพสต์เฉพาะเวอร์ชันที่ใหม่กว่า changelog ของ commit ก่อนหน้า (รัน deploy ซ้ำ = ไม่โพสต์ซ้ำ)
+//   PREV_VERSION = เวอร์ชันที่อยู่บนเว็บก่อน deploy (version.json) · ไม่มี = เทียบกับ changelog ของ commit ก่อนหน้า
+// โพสต์เฉพาะเวอร์ชันที่ใหม่กว่านั้น (รัน deploy ซ้ำ = ไม่โพสต์ซ้ำ)
 // ทดสอบในเครื่อง: node scripts/post-update.mjs --dry (พิมพ์ข้อความที่จะส่ง ไม่ส่งจริง)
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -11,24 +12,21 @@ const dry = process.argv.includes('--dry');
 const webhook = process.env.DISCORD_UPDATE_WEBHOOK ?? '';
 const site = process.env.SITE_URL ?? '';
 
-/** อ่านรายการ changelog จากข้อความไฟล์ (ไฟล์นี้ไม่ import อะไร: อ่านด้วยการหาข้อความแบบเดียวกับ vite.config) */
+/**
+ * อ่านรายการ changelog จากข้อความไฟล์ (ไฟล์นี้ไม่ import อะไร: อ่านด้วยการหาข้อความแบบเดียวกับ vite.config)
+ * ตัดเป็นช่วงตามตำแหน่ง "version:" ของแต่ละรายการ แล้วอ่าน date / items ในช่วงนั้นเท่านั้น
+ * (เดิมใช้ regex ข้ามบรรทัด: รายการที่ items อยู่บรรทัดเดียวลามไปรวมกับรายการถัดไป)
+ */
 function parse(src) {
   const body = src.slice(src.indexOf('export const CHANGELOG'));
-  const out = [];
-  const re = /version:\s*'([^']+)',\s*date:\s*'([^']+)',\s*items:\s*\[([\s\S]*?)\n\s*\],?\s*\n\s*\}/g;
-  let m;
-  while ((m = re.exec(body))) {
-    const items = [...m[3].matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((x) => x[1].replace(/\\'/g, "'"));
-    out.push({ version: m[1], date: m[2], items });
-  }
-  // รายการ items บรรทัดเดียว: items: ['...'],
-  if (out.length === 0 || !out[0].items.length) {
-    const re1 = /version:\s*'([^']+)',\s*date:\s*'([^']+)',\s*items:\s*\[([^\]]*)\]/g;
-    const alt = [];
-    while ((m = re1.exec(body))) alt.push({ version: m[1], date: m[2], items: [...m[3].matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((x) => x[1]) });
-    if (alt.length && (!out.length || alt[0].version === out[0].version || !out[0].items.length)) return alt;
-  }
-  return out;
+  const starts = [...body.matchAll(/version:\s*'([^']+)'/g)];
+  return starts.map((m, i) => {
+    const seg = body.slice(m.index, i + 1 < starts.length ? starts[i + 1].index : body.length);
+    const date = /date:\s*'([^']+)'/.exec(seg)?.[1] ?? '';
+    const itemsAt = seg.indexOf('items:');
+    const strings = itemsAt < 0 ? [] : [...seg.slice(itemsAt).matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((x) => x[1].replace(/\\'/g, "'"));
+    return { version: m[1], date, items: strings };
+  });
 }
 
 const cmp = (a, b) => {
@@ -43,8 +41,8 @@ if (!now.length) {
   console.log('อ่าน changelog ไม่ได้: ข้าม');
   process.exit(0);
 }
-let prevTop = null;
-try {
+let prevTop = /^\d+\.\d+\.\d+$/.test(process.env.PREV_VERSION ?? '') ? process.env.PREV_VERSION : null;
+if (!prevTop) try {
   const prev = parse(execSync(`git show HEAD~1:${FILE}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
   prevTop = prev[0]?.version ?? null;
 } catch {
@@ -132,24 +130,53 @@ const embeds = fresh.map((e) => {
     footer: { text: `Battle Spirits Dual TH · ${thDate(e.date)}` },
   };
 });
-const payload = {
+/**
+ * Discord: ข้อความละไม่เกิน 10 embed และตัวอักษรใน embed รวมกันไม่เกิน 6000 · embed ละ field ไม่เกิน 25
+ * → แตก embed ที่ยาวเป็นหลายอัน (หัวเรื่อง "(ต่อ)") แล้วรวมใส่ข้อความทีละไม่เกิน LIMIT
+ */
+const LIMIT = 5500;
+const size = (e) => (e.title ?? '').length + (e.footer?.text ?? '').length + (e.fields ?? []).reduce((n, x) => n + x.name.length + x.value.length, 0);
+const parts = embeds.flatMap((e) => {
+  const out = [];
+  let cur = { ...e, fields: [] };
+  for (const fl of e.fields) {
+    if (cur.fields.length && (size(cur) + fl.name.length + fl.value.length > LIMIT || cur.fields.length >= 25)) {
+      out.push(cur);
+      cur = { ...e, title: `${e.title} (ต่อ)`, fields: [] };
+    }
+    cur.fields.push(fl);
+  }
+  out.push(cur);
+  return out;
+});
+const messages = [];
+for (const e of parts) {
+  const last = messages[messages.length - 1];
+  if (last && last.length < 10 && last.reduce((n, x) => n + size(x), 0) + size(e) <= LIMIT) last.push(e);
+  else messages.push([e]);
+}
+const payloads = messages.map((list, i) => ({
   username: 'อัปเดตเกม · Battle Spirits Dual TH',
-  content: site ? `เปิดเกมใหม่เพื่อรับอัปเดต (หรือกดปุ่มอัปเดตที่ขึ้นในเกม) · ${site}` : '',
-  embeds,
+  // ลิงก์เว็บอยู่ข้อความแรกเท่านั้น
+  content: i === 0 && site ? `เปิดเกมใหม่เพื่อรับอัปเดต (หรือกดปุ่มอัปเดตที่ขึ้นในเกม) · ${site}` : '',
+  embeds: list,
   allowed_mentions: { parse: [] },
-};
+}));
 
 if (dry) {
-  console.log(JSON.stringify(payload, null, 2));
+  console.log(JSON.stringify(payloads, null, 2));
+  console.log(`ข้อความ ${payloads.length} ข้อความ · ขนาด embed: ${payloads.map((x) => x.embeds.reduce((n, e) => n + size(e), 0)).join(', ')}`);
   process.exit(0);
 }
 if (!webhook.startsWith('https://')) {
   console.log('ยังไม่ได้ตั้ง DISCORD_UPDATE_WEBHOOK: ข้าม');
   process.exit(0);
 }
-const res = await fetch(webhook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-if (!res.ok) {
-  console.log(`::warning::โพสต์อัปเดตเข้า Discord ไม่สำเร็จ (${res.status}): ${(await res.text()).slice(0, 300)}`);
-  process.exit(0);
+for (const payload of payloads) {
+  const res = await fetch(webhook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  if (!res.ok) {
+    console.log(`::warning::โพสต์อัปเดตเข้า Discord ไม่สำเร็จ (${res.status}): ${(await res.text()).slice(0, 300)}`);
+    process.exit(0);
+  }
 }
 console.log(`โพสต์อัปเดต ${fresh.map((e) => e.version).join(', ')} เข้า Discord แล้ว`);
