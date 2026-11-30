@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { blockForced, bpOf, cardLevel, currentBp, effectSummonTax, isSpiritLike, levelOf, minCores, onStageAbilities, opponentOf, PLAYERS, levelBoostSources, summonLevelCostBoost, summonMinCores, trashSummonRule, type GameState, type PlayerId } from '@bs/engine';
+import { activatableOptions, blockForced, bpOf, cardLevel, currentBp, effectSummonTax, isSpiritLike, levelOf, minCores, onStageAbilities, opponentOf, PLAYERS, levelBoostSources, summonLevelCostBoost, summonMinCores, trashSummonRule, type GameState, type PlayerId } from '@bs/engine';
 import { cardName, formatEvent, playerLabel } from '../format';
 import {
   actingPlayer,
@@ -390,7 +390,8 @@ export function PromptBar() {
       o.magic.length > 0 && `Magic [Flash] บนมือ ${o.magic.length} ใบ`,
       o.quick.length > 0 && `[Quick] บนมือ ${o.quick.length} ใบ`,
       o.evolve.length > 0 && `Evolution บนสนาม ${o.evolve.length} ตัว`,
-      o.activate.length > 0 && `เอฟเฟกต์ Flash บนสนาม ${o.activate.length} ใบ`,
+      // ระบุชื่อการ์ด (เอฟเฟกต์ที่เบรฟให้ = ชื่อเบรฟ) + บอกวิธีใช้: เอฟเฟกต์ Flash บนสนามต้องกดใช้เอง ผู้เล่นมักนึกว่าทำงานเอง
+      o.activate.length > 0 && `เอฟเฟกต์ Flash: ${flashFieldNames(state, fp, o.activate)} (แตะการ์ดนั้นเพื่อใช้)`,
       o.trash.length > 0 && `อัญเชิญจากแทรช ${o.trash.length} ใบ`,
     ].filter(Boolean);
     detail = parts.length > 0 ? `ใช้ได้: ${parts.join(' · ')} (การ์ดที่ใช้ได้มีกรอบสีฟ้า) · ไม่ใช้ = กด PASS` : 'ไม่มีการ์ดที่ใช้ได้';
@@ -699,6 +700,18 @@ function Bolt({ className = '' }: { className?: string }) {
   );
 }
 
+/** ชื่อการ์ดที่มีเอฟเฟกต์ Flash บนสนามใช้ได้ตอนนี้ (เอฟเฟกต์ที่เบรฟให้ผู้ร่วมร่าง = "ร่าง (เบรฟ)") */
+function flashFieldNames(state: GameState, player: PlayerId, ids: string[]): string {
+  return ids
+    .map((id) => {
+      const froms = [...new Set(activatableOptions(state, db, player, id).map((x) => x.from))];
+      const host = cardName(state, id);
+      const others = froms.filter((f) => f !== id).map((f) => cardName(state, f));
+      return others.length > 0 ? `${host} (${others.join(', ')})` : host;
+    })
+    .join(', ');
+}
+
 /**
  * ป้าย "FLASH TIMING" กลางจอชั่วครู่ เมื่อสิทธิ์ใช้ Flash มาถึงผู้เล่นที่มีการ์ดใช้ได้ (ไม่บังการคลิก)
  * แสดงครั้งเดียวต่อช่วง (สเต็ปของการต่อสู้ + ผู้ถือสิทธิ์) ถึงจะสลับสิทธิ์ไปมาก็ไม่ขึ้นซ้ำ
@@ -711,13 +724,15 @@ export function FlashCue() {
     const o = responseOptions(s.state, fp);
     const n = o.magic.length + o.evolve.length + o.quick.length + o.activate.length + o.trash.length;
     if (n === 0) return null;
-    return `${s.state.turn}|${b.attackerId}|${b.step}|${b.blockers.join(',')}|${fp}|${n}`;
+    // ชื่อการ์ดที่มีเอฟเฟกต์ Flash บนสนาม (ใส่ท้ายสุด ไม่อยู่ใน key ของช่วง)
+    const names = o.activate.length > 0 ? flashFieldNames(s.state, fp, o.activate).split('|').join(' ') : '';
+    return `${s.state.turn}|${b.attackerId}|${b.step}|${b.blockers.join(',')}|${fp}|${n}|${names}`;
   });
   const [shown, setShown] = useState<string | null>(null);
   const seen = useRef(new Set<string>());
   useEffect(() => {
     if (!cue) return;
-    const key = cue.slice(0, cue.lastIndexOf('|'));
+    const key = cue.split('|').slice(0, 5).join('|');
     if (seen.current.has(key)) return;
     seen.current.add(key);
     setShown(cue);
@@ -726,9 +741,9 @@ export function FlashCue() {
   }, [cue]);
   if (!shown) return null;
   // ช่วงนั้นจบแล้ว (ผ่าน/ประกาศป้องกัน/มีแอนิเมชันเล่นต่อ): เก็บป้ายทันที ไม่ให้ค้างทับแอนิเมชันถัดไป
-  const key = (c: string) => c.slice(0, c.lastIndexOf('|'));
+  const key = (c: string) => c.split('|').slice(0, 5).join('|');
   if (!cue || key(cue) !== key(shown)) return null;
-  const [, , step, , fp, n] = shown.split('|');
+  const [, , step, , fp, n, names] = shown.split('|');
   return (
     <div
       key={shown}
@@ -742,6 +757,7 @@ export function FlashCue() {
       <div className="text-sm font-semibold text-white">
         {playerLabel(fp as PlayerId)} {step === 'flashBeforeBlock' ? 'ก่อนประกาศป้องกัน' : 'ก่อนตัดสินการต่อสู้'} · มีการ์ด/เอฟเฟกต์ที่ใช้ได้ {n} อย่าง
       </div>
+      {names && <div className="text-xs font-bold text-cyan-200">เอฟเฟกต์ Flash: {names} · แตะการ์ดนั้นเพื่อใช้</div>}
       <div className="text-xs text-cyan-100">การ์ดที่ใช้ได้มีกรอบสีฟ้า · ไม่ใช้ = กด PASS</div>
     </div>
   );

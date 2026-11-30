@@ -1,0 +1,12 @@
+# ส่วนหัวของ Cloudflare Pages (GitHub Pages / dev ไม่อ่านไฟล์นี้)
+# assets/ ชื่อไฟล์มีแฮช = เนื้อหาไม่เปลี่ยน: ให้เบราว์เซอร์เก็บได้นาน
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# ต้องได้ของใหม่เสมอ (แอปเช็กเวอร์ชัน / Service Worker อัปเดตตัวเอง)
+/version.json
+  Cache-Control: no-store
+/asset-manifest.json
+  Cache-Control: no-store
+/sw.js
+  Cache-Control: no-cache

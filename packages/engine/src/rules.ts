@@ -1362,7 +1362,9 @@ export function baseCost(state: GameState, db: CardDatabase, cardId: string): nu
   const def = db.get(card.cardNo);
   const owner = ownerZones(state, cardId);
   // การ์ดที่วางแสดงนอกมือ (อันโกะ) ไม่ใช่การ์ดในมือ: ไม่รับผล "การ์ดในมือเรา...คอสต์" (กติกา 14 นอกมือ)
-  const zone = owner.trashCards.includes(cardId) ? 'trash' : owner.hand.includes(cardId) && !(state.shownCards ?? []).includes(cardId) ? 'hand' : null;
+  // ยกเว้นการ์ดที่เขียน "ในมือ/นอกมือ" (ตัวกรอง withShown เช่น SD27 พิกซิสลิซาร์ด) = zone 'shown'
+  const shown = (state.shownCards ?? []).includes(cardId);
+  const zone = owner.trashCards.includes(cardId) ? 'trash' : owner.hand.includes(cardId) ? (shown ? 'shown' : 'hand') : null;
   // BS07: "การ์ดสปิริตนี้, เมื่อมี ... ของเราอยู่, จะถือว่ามีคอสต์ N" / "ในเทิร์นนี้ การ์ด...ในมือ/นอกมือเรา คอสต์ -1" (ในมือหรือนอกมือ)
   if (owner.hand.includes(cardId)) {
     const own = def.abilities.find((a) => a.kind === 'selfCostIf');
@@ -1371,18 +1373,33 @@ export function baseCost(state: GameState, db: CardDatabase, cardId: string): nu
       .filter((t) => t.player === card.owner && t.turn === state.turn && matchesFilter(state, db, cardId, t.filter))
       .reduce((n, t) => n + t.delta, 0);
     if (c !== null || turnDelta !== 0) {
-      if (c === null) c = zone === 'hand' ? baseCostInner(state, db, cardId, zone) : def.cost;
+      if (c === null) c = zone === 'hand' || zone === 'shown' ? baseCostInner(state, db, cardId, zone) : def.cost;
       return Math.max(0, c + turnDelta);
     }
   }
   return baseCostInner(state, db, cardId, zone);
 }
 
-function baseCostInner(state: GameState, db: CardDatabase, cardId: string, zone: 'trash' | 'hand' | null): number {
+function baseCostInner(state: GameState, db: CardDatabase, cardId: string, zone: 'trash' | 'hand' | 'shown' | null): number {
   const card = state.cards[cardId]!;
   const def = db.get(card.cardNo);
   const owner = state.players[card.owner];
   if (!zone) return def.cost;
+  if (zone === 'shown') {
+    // นอกมือ: รับผลเฉพาะ "การ์ด...ในมือเรา/ที่วางแสดงนอกมือ ถือว่ามีคอสต์ N" (handCostSet ที่ตัวกรองมี withShown)
+    let shownCost: number | null = null;
+    for (const id of owner.field) {
+      if (effectsNegated(state, db, id)) continue;
+      const level = cardLevel(state, db, id);
+      for (const ab of db.get(state.cards[id]!.cardNo).abilities) {
+        if (ab.kind !== 'handCostSet' || !ab.filter.withShown || !ab.levels.includes(level) || !matchesFilter(state, db, cardId, ab.filter)) continue;
+        if (!conditionHolds(state, id, ab.if, false, false, db)) continue;
+        const v = ab.cost === 'life' ? owner.life.length : ab.cost;
+        shownCost = shownCost === null ? v : Math.min(shownCost, v);
+      }
+    }
+    return shownCost ?? def.cost;
+  }
   let cost: number | null = null;
   for (const id of owner.field) {
     if (effectsNegated(state, db, id)) continue;
