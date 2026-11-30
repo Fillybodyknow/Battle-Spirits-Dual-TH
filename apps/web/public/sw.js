@@ -93,7 +93,9 @@ self.addEventListener('fetch', (event) => {
         // ของเสียที่เคยเก็บไว้ (หน้าเว็บแทนไฟล์): ลบทิ้งแล้วโหลดใหม่
         if (hit && !wrongAsset(url, hit)) return hit;
         if (hit) await cache.delete(req);
-        const res = await fetch(req);
+        let res = await fetch(req);
+        // ได้หน้าเว็บแทนไฟล์: แคชของเบราว์เซอร์อาจเก็บของเสียไว้ (เคยตั้ง immutable 1 ปี) → โหลดใหม่ข้ามแคชอีกครั้ง
+        if (wrongAsset(url, res)) res = await fetch(new Request(req, { cache: 'reload' }));
         if (res.ok && res.status === 200 && !wrongAsset(url, res)) cache.put(req, res.clone());
         return res;
       }),

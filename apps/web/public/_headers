@@ -1,7 +1,9 @@
 # ส่วนหัวของ Cloudflare Pages (GitHub Pages / dev ไม่อ่านไฟล์นี้)
-# assets/ ชื่อไฟล์มีแฮช = เนื้อหาไม่เปลี่ยน: ให้เบราว์เซอร์เก็บได้นาน
+# assets/: ห้ามตั้ง immutable / max-age ยาว · ไฟล์ที่ยังไม่มี (ช่วงสลับเวอร์ชัน) Cloudflare ตอบ index.html แทน
+# แล้วได้ส่วนหัวนี้ไปด้วย = เบราว์เซอร์เก็บหน้า HTML แทน CSS/JS นาน 1 ปี (75.0.0: หน้าเว็บไม่มีสไตล์)
+# ให้ถามเว็บทุกครั้ง (ไฟล์เดิม = 304 เล็ก ๆ) · เล่นออฟไลน์/โหลดเร็วใช้แคชของ Service Worker อยู่แล้ว
 /assets/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=0, must-revalidate
 
 # ต้องได้ของใหม่เสมอ (แอปเช็กเวอร์ชัน / Service Worker อัปเดตตัวเอง)
 /version.json
