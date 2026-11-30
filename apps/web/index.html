@@ -23,6 +23,13 @@
             content = 'width=' + width + ', viewport-fit=cover';
           }
           if (meta.getAttribute('content') !== content) meta.setAttribute('content', content);
+          appH();
+          requestAnimationFrame(appH);
+        }
+        // ความสูงเต็มจอ = ความสูงที่เห็นจริง (ใช้แทน 100vh ผ่าน .h-screen ใน index.css)
+        // Chrome Android ที่เปิด "เว็บไซต์เวอร์ชันเดสก์ท็อป" ไม่สน meta viewport ข้างบน: 100vh คิดจากหน้ากว้าง 980 = สั้นกว่าจอจริง ล่างจอเหลือแถบว่าง
+        function appH() {
+          document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px');
         }
         fit();
         window.__refit = fit;

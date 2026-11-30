@@ -10,6 +10,12 @@
   --sidebar: 0px;
 }
 
+/* h-screen = ความสูงที่เห็นจริง (--app-h ตั้งจากสคริปต์ใน index.html) แทน 100vh
+ * Chrome Android โหมด "เว็บไซต์เวอร์ชันเดสก์ท็อป" คิด 100vh จากหน้ากว้าง 980 = สั้นกว่าจอ (อยู่นอก @layer = ชนะคลาสของ Tailwind) */
+.h-screen {
+  height: var(--app-h, 100vh);
+}
+
 html,
 body {
   background: #0f1117;
