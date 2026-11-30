@@ -8,8 +8,15 @@
     <link rel="canonical" href="__SITE__" />
     <style>
       body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #020617; color: #e2e8f0; font-family: system-ui, sans-serif; text-align: center; padding: 16px; box-sizing: border-box; }
-      a { color: #fbbf24; font-size: 1.2em; word-break: break-all; }
-      p { line-height: 1.7; }
+      a { color: #fbbf24; word-break: break-all; }
+      p { line-height: 1.6; margin: 0.5em 0; }
+      h1 { font-size: 1.3em; margin: 0 0 0.4em; }
+      ol { text-align: left; display: inline-block; margin: 0.4em 0; padding-left: 1.4em; line-height: 1.6; }
+      .btn { display: inline-block; margin: 0.6em 0; padding: 0.7em 1.4em; border-radius: 999px; background: #fbbf24; color: #1e1b4b; font-weight: 700; text-decoration: none; font-size: 1.05em; }
+      .dim { opacity: 0.7; font-size: 0.9em; }
+      #app { display: none; }
+      .standalone #app { display: block; }
+      .standalone #web { display: none; }
     </style>
     <script>
       // เว็บเก่า (GitHub Pages) → เว็บใหม่: เก็บ path/query/hash ต่อท้าย (เช่น ?online=local)
@@ -17,8 +24,14 @@
         var site = '__SITE__';
         var rest = location.pathname.replace(/^\/Battle-Spirits-Dual-TH\/?/, '').replace(/^index\.html$/, '');
         var to = site + rest + location.search + location.hash;
-        // ถอด Service Worker ของแอปเดิมก่อน ไม่งั้นแอปที่ติดตั้งไว้เปิดของเก่าจากแคช
-        var go = function () { location.replace(to); };
+        // เปิดจากแอปที่ติดตั้งไว้ (ไอคอนเก่า): ห้ามพาไปเฉย ๆ เพราะเว็บใหม่จะเปิดซ้อนในแอปเก่าเป็นหน้าเว็บ (มีแถบเบราว์เซอร์ เต็มจอไม่ได้)
+        // → บอกให้ลบแอปเก่า แล้วเปิดเว็บใหม่ใน Chrome เพื่อติดตั้งใหม่
+        var standalone = window.matchMedia && window.matchMedia('(display-mode: fullscreen), (display-mode: standalone), (display-mode: minimal-ui)').matches;
+        if (navigator.standalone) standalone = true;
+        window.__legacy = { to: to, standalone: standalone };
+        if (standalone) document.documentElement.className = 'standalone';
+        // ถอด Service Worker + แคชของแอปเดิมเสมอ ไม่งั้นแอปที่ติดตั้งไว้เปิดของเก่าจากแคช
+        var go = function () { if (!standalone) location.replace(to); };
         try {
           var jobs = [];
           if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
@@ -36,10 +49,31 @@
     </script>
   </head>
   <body>
-    <div>
+    <div id="web">
       <p>Battle Spirits Dual TH ย้ายไปที่เว็บใหม่แล้ว<br />กำลังพาไป…</p>
       <p><a href="__SITE__">__SITE__</a></p>
-      <p style="opacity: 0.7; font-size: 0.9em">เด็คและการตั้งค่าตามบัญชีอยู่ครบ แค่ล็อกอินบัญชีเดิม · ถ้าติดตั้งแอปไว้ ให้ติดตั้งจากเว็บใหม่อีกครั้ง</p>
+      <p class="dim">เด็คและการตั้งค่าตามบัญชีอยู่ครบ แค่ล็อกอินบัญชีเดิม</p>
     </div>
+    <div id="app">
+      <h1>แอปนี้เป็นเวอร์ชันเก่า: เกมย้ายไปเว็บใหม่แล้ว</h1>
+      <ol>
+        <li>กดปุ่มด้านล่าง เพื่อเปิดเว็บใหม่ในเบราว์เซอร์</li>
+        <li>ติดตั้งแอปจากเว็บใหม่ (Chrome: ⋮ → ติดตั้งแอป / เพิ่มลงในหน้าจอหลัก)</li>
+        <li>ลบไอคอนแอปเก่านี้ทิ้ง</li>
+      </ol>
+      <div><a id="open" class="btn" href="__SITE__" target="_blank" rel="noopener">เปิดเว็บใหม่ในเบราว์เซอร์</a></div>
+      <p><a href="__SITE__" target="_blank" rel="noopener">__SITE__</a></p>
+      <p class="dim">เด็คและการตั้งค่าตามบัญชีอยู่ครบ แค่ล็อกอินบัญชีเดิม</p>
+    </div>
+    <script>
+      // Android: บังคับเปิดในแอป Chrome (ลิงก์ธรรมดาจากในแอปที่ติดตั้งอาจเปิดซ้อนในแอปเก่าอีก) · ไม่มี Chrome = ลิงก์ปกติ
+      (function () {
+        var a = document.getElementById('open');
+        if (!/android/i.test(navigator.userAgent) || !window.__legacy) return;
+        var url = window.__legacy.to;
+        var fallback = encodeURIComponent(url);
+        a.href = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + fallback + ';end';
+      })();
+    </script>
   </body>
 </html>
