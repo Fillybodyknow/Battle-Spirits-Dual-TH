@@ -946,7 +946,6 @@ function returnCard(ctx: Ctx, cardId: string, to: 'hand' | 'deckTop' | 'deckBott
   }
   if (dest === 'hand') {
     emit(ctx, { type: 'bounced', player: owner, cardId });
-    if (s.queue[0]?.controller === owner) handIncreasedByEffect(ctx, owner);
     // BS09 ริคุโดว: "เมื่อสปิริตของเราถูก...กลับขึ้นมือโดยเอฟเฟกต์ของคู่แข่ง"
     const cur = s.queue[0];
     if (spirit && cur && cur.controller !== owner) {
@@ -1320,6 +1319,7 @@ function checkVoidGain(ctx: Ctx): void {
 
 function drainQueue(ctx: Ctx): void {
   const { s } = ctx;
+  flushChoiceHands(ctx);
   while (!s.choice && !s.winner && s.queue.length > 0) {
     // เอฟเฟกต์จากบนมือ/ในแทรชที่ยังไม่เริ่ม แต่การ์ดย้ายออกไปแล้ว (เช่น อัญเชิญไปด้วย trigger อันก่อน): ตัดทิ้ง
     // ไม่งั้นการ์ดใบเดียวถูกอัญเชิญซ้ำ (เมียวโอแห่งการไถ่บาป เมื่อเด็คคู่แข่งถูกทิ้งสองครั้ง)
@@ -1368,9 +1368,46 @@ function drainQueue(ctx: Ctx): void {
       }
       continue;
     }
+    const hands = handSnap(s);
     execStep(ctx, item, step);
+    noteHandGains(ctx, hands, item.controller);
     normalizeSeats(s);
   }
+}
+
+/** การ์ดในมือของแต่ละฝ่าย (รวมมือของเพื่อนร่วมทีม 2VS2) ณ ตอนนี้ */
+function handSnap(s: GameState): Record<PlayerId, Set<string>> {
+  const of = (p: PlayerId) => new Set([...s.players[p].hand, ...(s.players[p].partner?.hand ?? [])]);
+  return { p1: of('p1'), p2: of('p2') };
+}
+
+/**
+ * มือของผู้ควบคุมเอฟเฟกต์เพิ่มขึ้นระหว่าง step นี้ = "มือเพิ่มขึ้นโดยเอฟเฟกต์ของตัวเอง" ทุกทาง (จั่ว / จากแทรช / จากเด็ค / นำกลับขึ้นมือ)
+ * → Burst "หลังจากมือของคู่แข่งเพิ่มขึ้น…" + trigger oppHandIncreased ของอีกฝ่าย (ทำงานต่อจากเอฟเฟกต์นี้)
+ * ดรอว์สเต็ป (รวม "ดรอว์สเต็ป จั่ว +N") ไม่ผ่านคิวเอฟเฟกต์ = ไม่นับ (เจ้าของโปรเจกต์กำหนด)
+ */
+function noteHandGains(ctx: Ctx, before: Record<PlayerId, Set<string>>, controller: PlayerId): void {
+  const { s } = ctx;
+  const now = handSnap(s)[controller];
+  let n = 0;
+  for (const id of now) if (!before[controller].has(id)) n++;
+  if (n <= 0) return;
+  handIncreasedByEffect(ctx, controller, n);
+  const opp = opponentOf(controller);
+  queueRightAfterCurrent(ctx, () => {
+    const batch = newBatch(ctx);
+    // 2VS2: จดที่นั่งที่มือเพิ่มขึ้น
+    const handSeat = s.players[controller].partner ? activeSeat(s, controller) : undefined;
+    for (const id of [...s.players[opp].field]) queueTriggers(ctx, id, 'oppHandIncreased', batch, { handIncrease: n, ...(handSeat !== undefined ? { handSeat } : {}) });
+  });
+}
+
+/** มือที่เพิ่มขึ้นตอนใช้ผลการเลือก (resolveChoice) ของเอฟเฟกต์ที่ถามอยู่ */
+export function flushChoiceHands(ctx: Ctx): void {
+  const pending = ctx.choiceHands;
+  if (!pending) return;
+  ctx.choiceHands = undefined;
+  noteHandGains(ctx, pending.before, pending.controller);
 }
 
 /** ประกาศว่าเอฟเฟกต์นี้เริ่มทำงาน (ผลเกิดทันที ไม่ต้องรอ resolve) */
@@ -1834,15 +1871,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         massToDeckBottom(ctx, me);
         return;
       }
-      if (n > 0) {
-        // "เมื่อมือของคู่แข่งเพิ่มขึ้นโดยเอฟเฟกต์" ของอีกฝ่าย (ทำงานต่อจากเอฟเฟกต์นี้)
-        queueRightAfterCurrent(ctx, () => {
-          const batch = newBatch(ctx);
-          // 2VS2: จดที่นั่งที่จั่ว (มือของคนนั้นเพิ่มขึ้น)
-          const handSeat = s.players[me].partner ? activeSeat(s, me) : undefined;
-          for (const id of [...s.players[opp].field]) queueTriggers(ctx, id, 'oppHandIncreased', batch, { handIncrease: n, ...(handSeat !== undefined ? { handSeat } : {}) });
-        });
-      }
+      // "เมื่อมือของคู่แข่งเพิ่มขึ้นโดยเอฟเฟกต์" ตรวจรวมที่ noteHandGains (ทุกทางที่การ์ดขึ้นมือ ไม่ใช่แค่การจั่ว)
       return;
     }
 
@@ -2112,7 +2141,6 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         p.hand.push(top);
         s.shownCards = [...(s.shownCards ?? []), top];
         emit(ctx, { type: 'cardToHand', player: me, cardId: top, from: 'deck' });
-        handIncreasedByEffect(ctx, me);
       } else item.steps.unshift({ do: 'toDeckBottom', cardIds: [top] });
       return;
     }
@@ -2311,7 +2339,6 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         s.players[me].hand.push(id);
         emit(ctx, { type: 'cardToHand', player: me, cardId: id, from: 'deck' });
       }
-      if (take.length > 0) handIncreasedByEffect(ctx, me, take.length);
       const rest = revealed.filter((id) => !take.includes(id));
       // BS26 มาริกะ: ที่เหลือ (ยังอยู่บนสุดเด็ค) อัญเชิญได้ 1 ใบ แล้วที่เหลือไว้ใต้สุดเด็ค
       if (rest.length > 0 && step.thenSummon) item.steps.unshift({ do: 'revealSummon', count: rest.length, filter: step.thenSummon, max: 1, rest: 'bottom', ...(step.ignoreCondition ? { ignoreCondition: true as const } : {}) });
@@ -3025,7 +3052,6 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       if (!onField(ctx, item.sourceId)) return;
       if (leaveField(ctx, item.sourceId, 'hand') === 'trash') return;
       emit(ctx, { type: 'bounced', player: me, cardId: item.sourceId });
-      handIncreasedByEffect(ctx, me);
       if (step.then) item.steps.unshift(...step.then);
       return;
 
@@ -3276,7 +3302,6 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
           s.players[me].hand.push(id);
           emit(ctx, { type: 'cardToHand', player: me, cardId: id, from: 'trash' });
         }
-        handIncreasedByEffect(ctx, me, candidates.length);
         return;
       }
       ask(ctx, item, { kind: 'card', prompt: 'เลือกการ์ดในแทรช 1 ใบกลับขึ้นมือ', candidates, step });
@@ -3835,7 +3860,6 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         p.hand.push(id);
         emit(ctx, { type: 'cardToHand', player: me, cardId: id, from: 'trash' });
       }
-      handIncreasedByEffect(ctx, me, ids.length);
       return;
     }
 
@@ -4408,7 +4432,6 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       takeFromTrash(s, id);
       s.players[me].hand.push(id);
       emit(ctx, { type: 'cardToHand', player: me, cardId: id, from: 'trash' });
-      handIncreasedByEffect(ctx, me);
       return;
     }
 
@@ -4618,7 +4641,6 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         emit(ctx, { type: 'cardToHand', player: me, cardId: id, from: 'trash' });
       }
       item.returnedCount = (item.returnedCount ?? 0) + ids.length;
-      handIncreasedByEffect(ctx, me, ids.length);
       return;
     }
 
@@ -5044,7 +5066,6 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       removeFrom(s.players[me].trashCards, id);
       s.players[me].hand.push(id);
       emit(ctx, { type: 'cardToHand', player: me, cardId: id, from: 'trash' });
-      handIncreasedByEffect(ctx, me);
       return;
     }
 
@@ -5332,18 +5353,17 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     case 'returnSubjectToDeck': {
-      // มาคินะ: "เอฟเฟกต์ของสปิริต/เบรฟ 1 ตัวไร้ผล, นำสปิริต/เบรฟนั้นกลับไปไว้ใต้สุดเด็ค"
-      // ข้อความไม่ได้เจาะจงการ์ดที่เพิ่งถูกอัญเชิญ และไม่ได้ระบุฝ่าย → เลือกสปิริต/เบรฟบนสนาม 1 ตัวเอง (ทั้งสองฝ่าย รวมเบรฟที่ร่วมร่าง)
-      // ทั้งตอนเบิร์สเปิดตามเงื่อนไข และตอนสั่งใช้ด้วย Catalyze · การ์ดของคู่แข่งที่มี Shield กันเอฟเฟกต์นี้ = เลือกไม่ได้
-      const pool = PLAYERS.flatMap((p) => [...s.players[p].field.filter((c) => spiritLike(c)), ...s.players[p].field.flatMap((c) => s.cards[c]!.braves)]);
-      const candidates = pool.filter((c) => s.cards[c]!.owner === me || hits(c));
+      // มาคินะ: "เอฟเฟ็คของสปิริต/อัลติเมทของคู่แข่ง 1 ตัวจะไร้ผล, นำสปิริต/อัลติเมทนั้นกลับไปไว้ใต้สุดเด็ค"
+      // ไม่เจาะจงการ์ดที่เพิ่งถูกอัญเชิญ → เลือกสปิริต/อัลติเมทของคู่แข่ง 1 ตัวเอง (ทั้งตอนเบิร์สเปิดตามเงื่อนไข และตอนสั่งใช้ด้วย Catalyze)
+      // (79.0.0: เดิมข้อความในไฟล์การ์ดพิมพ์ผิดเป็น "สปิริต/เบรฟ 1 ตัว" ไม่ระบุฝ่าย → เคยเล็งทั้งสองฝ่ายและเบรฟที่ร่วมร่าง)
+      const candidates = s.players[opp].field.filter((c) => isSpiritLike(db.get(s.cards[c]!.cardNo)) && hits(c));
       if (candidates.length === 0) return;
-      // BS10 มิโคโตะ: สั่งใช้โดย Catalyze ที่ "เลือกเป้า 1 ตัว = ทั้งหมด" → สปิริต/เบรฟทั้งหมด (ข้อความไม่ระบุฝ่าย = ทั้งสองฝ่าย · เจ้าของโปรเจกต์กำหนด)
+      // BS10 มิโคโตะ: สั่งใช้โดย Catalyze ที่ "เลือกเป้า 1 ตัว = ทั้งหมด" → สปิริต/อัลติเมทของคู่แข่งทั้งหมด
       if (item.allTargets) {
         item.steps.unshift({ do: 'applyPicks', picks: candidates, step, player: me, kage: true });
         return;
       }
-      ask(ctx, item, { kind: 'card', prompt: 'เลือกสปิริต/เบรฟ 1 ตัว: เอฟเฟกต์ไร้ผล แล้วนำกลับไปไว้ใต้สุดเด็ค', candidates, step });
+      ask(ctx, item, { kind: 'card', prompt: 'เลือกสปิริต/อัลติเมทของคู่แข่ง 1 ตัว: เอฟเฟกต์ไร้ผล แล้วนำกลับไปไว้ใต้สุดเด็ค', candidates, step });
       return;
     }
 
@@ -5608,7 +5628,6 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       takeFromTrash(s, id);
       p.hand.push(id);
       emit(ctx, { type: 'cardToHand', player: me, cardId: id, from: 'trash' });
-      handIncreasedByEffect(ctx, me);
       return;
     }
 
@@ -5711,7 +5730,6 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         removeFrom(p.trashCards, top);
         p.hand.push(top);
         emit(ctx, { type: 'cardToHand', player: me, cardId: top, from: 'trash' });
-        handIncreasedByEffect(ctx, me);
       }
       return;
     }
@@ -5903,7 +5921,6 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         removeFrom(p.deck, top);
         p.hand.push(top);
         emit(ctx, { type: 'cardToHand', player: me, cardId: top, from: 'deck' });
-        handIncreasedByEffect(ctx, me);
       }
       return;
     }
@@ -6706,7 +6723,6 @@ function revealedToHand(ctx: Ctx, item: QueuedEffect, player: PlayerId, ids: str
     p.hand.push(id);
     emit(ctx, { type: 'cardToHand', player, cardId: id, from: 'deck' });
   }
-  handIncreasedByEffect(ctx, player);
 }
 
 /** BS12 ฮาคุไร: step ที่นำการ์ดบนสนามกลับขึ้นมือ/เข้ากอง */
@@ -6807,6 +6823,8 @@ export function resolveChoice(ctx: Ctx, player: PlayerId, pick: ChoicePick): voi
   const choice = s.choice;
   if (!choice) fail('NO_CHOICE', 'ไม่มีอะไรให้เลือก');
   if (choice.player !== player) fail('NOT_YOUR_CHOICE', 'ยังไม่ถึงตาคุณเลือก');
+  // ผลการเลือกอาจนำการ์ดขึ้นมือ: เทียบมือตอนคิวเดินต่อ (drainQueue → flushChoiceHands)
+  if (s.queue[0]?.started) ctx.choiceHands = { before: handSnap(s), controller: s.queue[0].controller };
   if (choice.kind === 'order') {
     if (typeof pick !== 'number' || !choice.effects[pick]) fail('INVALID_PICK', 'ตัวเลือกไม่ถูกต้อง');
     const [chosen] = s.queue.splice(pick, 1);
@@ -7167,7 +7185,6 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       removeFrom(p.deck, pick);
       p.hand.push(pick);
       emit(ctx, { type: 'cardToHand', player, cardId: pick, from: 'deck' });
-      handIncreasedByEffect(ctx, player);
       if (step.rest === 'bottom') cur.steps.unshift({ do: 'toDeckBottom', cardIds: (choice.revealed ?? []).filter((id) => id !== pick) });
       else if (step.rest === 'top') cur.steps.unshift({ do: 'toDeckTop', cardIds: (choice.revealed ?? []).filter((id) => id !== pick) });
       else mill(ctx, player, (choice.revealed ?? []).filter((id) => id !== pick));
@@ -7746,7 +7763,6 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       p.hand.push(pick);
       cur.returned = pick;
       emit(ctx, { type: 'cardToHand', player, cardId: pick, from: 'trash' });
-      handIncreasedByEffect(ctx, player);
       if ((step.count ?? 1) > 1) cur.steps.unshift({ ...step, count: step.count! - 1 });
       break;
     case 'disableChosenOpponent': {
@@ -7850,7 +7866,6 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
         p.hand.push(pick);
         emit(ctx, { type: 'songRemoved', player, cardId: pick, to: 'hand' });
       }
-      handIncreasedByEffect(ctx, player);
       break;
     }
     case 'myUnit':
@@ -7860,7 +7875,6 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       removeFrom(p.deck, pick);
       p.hand.push(pick);
       emit(ctx, { type: 'cardToHand', player, cardId: pick, from: 'deck' });
-      handIncreasedByEffect(ctx, player);
       cur.steps.unshift({ ...step, index: (step.index ?? 0) + 1 });
       break;
     case 'opponentTotalBp': {

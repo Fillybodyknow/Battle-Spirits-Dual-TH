@@ -13,6 +13,8 @@ export interface Ctx {
   start?: GameState;
   /** loseLife ครั้งล่าสุด: ไลฟ์ลดจริงเท่าไร (หลังเพดานความเสียหาย) · queueLifeLostTriggers ใช้ค่านี้ */
   lastLifeLost?: { player: PlayerId; amount: number };
+  /** มือก่อนเลือก (resolveChoice): ตรวจว่ามือเพิ่มขึ้นโดยเอฟเฟกต์ระหว่างใช้ผลการเลือก (effects.ts flushChoiceHands) */
+  choiceHands?: { before: Record<PlayerId, Set<string>>; controller: PlayerId };
 }
 
 /** ไลฟ์เสียได้อีกเท่าไรในเทิร์นนี้ (กำแพงผลึกขาว: รวมทั้งเทิร์นไม่เกิน 1) · ไม่มีเพดาน = Infinity */
@@ -66,7 +68,6 @@ export function drawCard(ctx: Ctx, player: PlayerId, byEffect = false): void {
   if (!id) return;
   p.hand.push(id);
   emit(ctx, { type: 'cardDrawn', player, cardId: id });
-  if (byEffect) handIncreasedByEffect(ctx, player);
   // BS14 "เมื่อเราจั่วการ์ด" (สมรภูมิโบราณหมื่นหอก)
   {
     const own = ctx.s.players[player].field;
@@ -83,7 +84,10 @@ export function drawCard(ctx: Ctx, player: PlayerId, byEffect = false): void {
   }
 }
 
-/** มือของผู้เล่นเพิ่มขึ้นโดยเอฟเฟกต์ของตัวเอง → Burst "หลังจากมือของคู่แข่งเพิ่มขึ้น" ของอีกฝ่าย */
+/**
+ * มือของผู้เล่นเพิ่มขึ้นโดยเอฟเฟกต์ของตัวเอง → Burst "หลังจากมือของคู่แข่งเพิ่มขึ้น" ของอีกฝ่าย
+ * เรียกจากที่เดียว: noteHandGains ใน effects.ts (เทียบมือก่อน/หลังทุก step ของเอฟเฟกต์) ห้ามเรียกเพิ่มที่ step เอง (นับซ้ำ)
+ */
 export function handIncreasedByEffect(ctx: Ctx, player: PlayerId, n = 1): void {
   pendBurst(ctx, opponentOf(player), 'afterOpponentHandIncreased');
   // SD28 เอ็กซอสต์เอนด์: นับจำนวนการ์ดที่เพิ่ม (CountPer handIncrease ของเบิร์ส)

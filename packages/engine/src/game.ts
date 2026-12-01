@@ -1,6 +1,6 @@
 import type { CardDatabase, CardDef, Step } from '@bs/cards';
 import { assertUsableCore, checkDepletion, checkLifeZero, destroy, drawCard, emit, emitStatic, endGame, lifeDamageLeft, loseLife, newCore, payCost, pendBurst, setPhase, trashBannedBraves, type Ctx } from './ctx';
-import { destroyCard, enqueue, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue } from './effects';
+import { destroyCard, enqueue, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue } from './effects';
 import { nextRandom, shuffle } from './rng';
 import { normalizeSeats } from './seats';
 import { burstSetDone } from './seats';
@@ -1380,6 +1380,11 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
 
   choose(ctx, { player, pick }) {
     resolveChoice(ctx, player, pick);
+    // ผลการเลือกที่ไม่ได้เดินคิวต่อ: ยังต้องตรวจมือที่เพิ่มขึ้น
+    if (ctx.choiceHands) {
+      flushChoiceHands(ctx);
+      runQueue(ctx);
+    }
   },
 
   drawStep(ctx, { player }) {

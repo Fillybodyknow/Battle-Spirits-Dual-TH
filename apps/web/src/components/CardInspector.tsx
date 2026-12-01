@@ -1,7 +1,7 @@
 import { rarityOf, type CardDef, type SymbolColor, type TextEffect } from '@bs/cards';
 import { baseCost, bpOf, cardLevel, currentBp, payableCost, type GameState } from '@bs/engine';
 import { cardArt, GEM_IMG, IMG } from '../assets';
-import { braveText, COLOR_BG, COLOR_LABEL, RARITY_BADGE, TYPE_LABEL, playerLabel } from '../format';
+import { braveBanner, braveText, COLOR_BG, COLOR_LABEL, RARITY_BADGE, TYPE_LABEL, playerLabel } from '../format';
 import { useEffect, useRef } from 'react';
 import { actingPlayer, db, useGame, hiddenFrom, resolvingEffect } from '../store';
 import { CardBack, CardFace } from './CardFace';
@@ -133,6 +133,46 @@ function UltBanner({ letter, name, timing }: { letter: string; name: string; tim
   );
 }
 
+/**
+ * ป้ายเงื่อนไขร่วมร่างแบบบนการ์ดจริง: แถบเอียงดำ-แดง-ดำ มีขีดเฉียงสองข้าง "เงื่อนไขร่วมร่าง : …"
+ * ตัวหนังสือขาว = ร่วมร่างกับสปิริต · สีทอง = มีเงื่อนไขร่วมร่างกับอัลติเมท (ตามภาพการ์ดจริงที่เจ้าของโปรเจกต์ส่งมา)
+ */
+export function BraveBanner({ def }: { def: CardDef }) {
+  const b = braveBanner(def.braveCondition);
+  if (!b) return null;
+  const slash = <span className="w-[3px] shrink-0 -skew-x-[20deg] bg-red-500" />;
+  return (
+    <span className="mb-1 flex min-h-6 w-fit max-w-full items-stretch gap-[3px]" data-brave-banner={b.ultimate ? 'ultimate' : 'spirit'}>
+      {slash}
+      {slash}
+      <span className="flex min-w-0 -skew-x-[20deg] items-center bg-[linear-gradient(90deg,#120203_0%,#9f0b12_18%,#d0121b_50%,#9f0b12_82%,#120203_100%)] px-3 py-0.5 shadow-[0_1px_4px_rgba(0,0,0,0.6)]">
+        <span
+          className={`inline-block skew-x-[20deg] text-[13px] leading-snug font-black [text-shadow:0_1px_2px_rgba(0,0,0,0.9)] ${b.ultimate ? 'text-yellow-300' : 'text-white'}`}
+        >
+          เงื่อนไขร่วมร่าง : {b.text}
+        </span>
+      </span>
+      {slash}
+      {slash}
+    </span>
+  );
+}
+
+/** มีป้าย ทีม / ไทป์ ให้แสดง */
+export const hasTypeChips = (def: CardDef) => def.teams.length > 0 || def.magicTypes.length > 0;
+
+/** ทีม ("ทีม : เซ็นโกคุ-เรียวรัน") / ไทป์ของเมจิค ("ไทป์ : เพลง") แบบบนการ์ดจริง: กล่องขาวตัวหนังสือดำ ขอบดำ เหนือข้อความเอฟเฟกต์ */
+export function MagicTypeChip({ def }: { def: CardDef }) {
+  if (!hasTypeChips(def)) return null;
+  const chip = 'inline-block rounded-[3px] border-2 border-slate-900 bg-white px-2 text-[13px] leading-snug font-black text-slate-900 shadow-[0_0_0_1px_rgba(255,255,255,0.35)]';
+  return (
+    <span className="mb-1.5 flex flex-wrap gap-1">
+      {def.teams.length > 0 && <span className={chip}>ทีม : {def.teams.join(' / ')}</span>}
+      {def.magicTypes.length > 0 && <span className={chip}>ไทป์ : {def.magicTypes.join(' / ')}</span>}
+    </span>
+  );
+}
+
 /** ไอคอน Burst บนการ์ดจริง: ประกายระเบิดสีส้ม-เหลือง */
 function BurstIcon({ className }: { className?: string }) {
   const rays = Array.from({ length: 12 }, (_, i) => {
@@ -195,7 +235,8 @@ const KEYWORDS = [
   'Ultimate-Evolution', 'True-Evolution', 'Evolution', 'Tribute', 'On Stage', 'My Unit', 'Catalyze', 'Trigger Counter', 'Soul Quick', 'Quick', 'Dispersion', 'Soul Burst',
 ].sort((a, b) => b.length - a.length);
 const COLOR_TH = '(?:แดง|ม่วง|เขียว|ขาว|เหลือง|ฟ้า)';
-const KW_VALUE = `(?: : (?:${COLOR_TH}(?:/${COLOR_TH})*|ทุกสี|เปลี่ยนแปลง|∞|\\d+|คอสต์\\d+(?:[-/]\\d+)?))?`;
+// " : " หรือ ": " (ไฟล์การ์ดเขียนทั้งสองแบบ เช่น "Catalyze: ทุกสี")
+const KW_VALUE = `(?: ?: (?:${COLOR_TH}(?:/${COLOR_TH})*|ทุกสี|เปลี่ยนแปลง|∞|\\d+|คอสต์\\d+(?:[-/]\\d+)?))?`;
 const KW_SRC = `\\b(?:${KEYWORDS.map((k) => k.replace(/[-]/g, '\\-')).join('|')})\\b${KW_VALUE}`;
 const KEYWORD_ONLY_RE = new RegExp(`^${KW_SRC}$`);
 const SPLIT_RE = new RegExp(`(\\[[^\\]]+\\]|\\(โซลคอร์\\)|โซลคอร์|<เจ็ม[^>]*>|\\(เจ็ม${COLOR_TH}(?: \\d+ เม็ด)?\\)|${KW_SRC})`, 'g');
@@ -247,6 +288,12 @@ export function EffectText({ text }: { text: string }) {
           );
         return /^\[.+\]$/.test(part) ? (
           <span key={i} className="font-semibold text-orange-300">
+            {part}
+          </span>
+        ) : part === '(โซลคอร์)' ? (
+          // การ์ดจริงพิมพ์รูป Soul Core หน้า (โซลคอร์)
+          <span key={i} className="font-semibold whitespace-nowrap text-rose-300">
+            <img src={IMG.soulCore} alt="" draggable={false} className="mr-0.5 inline-block h-[1.15em] w-[1.15em] align-[-0.2em] drop-shadow-[0_0_2px_rgba(0,0,0,0.8)]" />
             {part}
           </span>
         ) : /โซลคอร์/.test(part) ? (
@@ -436,8 +483,6 @@ export function CardInspector() {
       <div className="border-y border-sky-400/20 bg-slate-700/70 px-3 py-1 text-sm font-semibold text-slate-100">
         [{typeLine}]
         {/* BS07: ทีม / ไทป์ของเมจิค */}
-        {def.teams.length > 0 && <span className="ml-2 rounded bg-pink-500/80 px-1.5 text-xs font-black text-white">ทีม: {def.teams.join(' / ')}</span>}
-        {def.magicTypes.length > 0 && <span className="ml-2 rounded bg-fuchsia-600/80 px-1.5 text-xs font-black text-white">ไทป์: {def.magicTypes.join(' / ')}</span>}
       </div>
       {/* BS08: เงื่อนไขอัญเชิญของอัลติเมท */}
       {(def.summonCondition as { text?: string } | undefined)?.text && (
@@ -479,16 +524,13 @@ export function CardInspector() {
 
       {/* เอฟเฟกต์ (เลื่อนอ่านได้) */}
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+        <MagicTypeChip def={def} />
         {(() => {
           const bt = braveText(def.braveCondition);
           if (!bt) return null;
           return (
-            <div className="mb-2.5 rounded-lg bg-teal-900/30 px-2 py-1.5 ring-1 ring-teal-400/30">
-              <div className="mb-0.5 flex items-center gap-1">
-                <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">Brave</span>
-                <span className="text-[11px] font-bold text-teal-200">เงื่อนไขร่วมร่าง</span>
-              </div>
-              <p className="text-[15px] leading-relaxed text-teal-100">{bt.cond}</p>
+            <div className="mb-2.5">
+              <BraveBanner def={def} />
               {bt.bonus && <p className="text-[15px] leading-relaxed text-sky-200">เอฟเฟกต์ติดตัวที่ให้ผู้ร่วมร่าง: {bt.bonus}</p>}
             </div>
           );

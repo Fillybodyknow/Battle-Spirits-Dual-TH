@@ -434,7 +434,7 @@ describe('Booster Set 10', () => {
     expect(s.players.p2.trashCards).toContain(b);
   });
 
-  it('มิโคโตะ Catalyze + เบิร์สมาคินะ: นำสปิริต/เบรฟทั้งหมดไปใต้สุดเด็ค (ไม่ระบุฝ่าย = ทั้งสองฝ่าย)', () => {
+  it('มิโคโตะ Catalyze + เบิร์สมาคินะ: นำสปิริต/อัลติเมทของคู่แข่งทั้งหมดไปใต้สุดเด็ค (ของเราไม่โดน)', () => {
     let s = setup();
     const mikoto = put(s, 'p1', no('เซ็นโงคุฮิเมะ มิโคโตะ'), 3, true);
     const mine = put(s, 'p1', DARIU, 1);
@@ -449,9 +449,8 @@ describe('Booster Set 10', () => {
     expect(s.players.p2.field).not.toContain(a);
     expect(s.players.p2.field).not.toContain(b);
     expect(s.players.p2.deck.slice(-2).sort()).toEqual([a, b].sort());
-    expect(s.players.p1.field).not.toContain(mine);
-    expect(s.players.p1.field).not.toContain(mikoto);
-    expect(s.players.p1.deck).toContain(mine);
+    expect(s.players.p1.field).toContain(mine);
+    expect(s.players.p1.field).toContain(mikoto);
   });
 
   it('มิโคโตะ Catalyze + เบิร์สสวนลอยฟ้าฯ: "สปิริต 1 ตัวไม่ถูกทำลายในเทิร์นนี้" = ทั้งหมด', () => {

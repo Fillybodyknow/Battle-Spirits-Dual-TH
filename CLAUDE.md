@@ -102,6 +102,7 @@ cd /d && npx vitest run --root /d/Coding/Battle-Spirits-Dual-TH   # เทสต
   ทุก step ที่เลือก/ทำกับการ์ดคู่แข่งต้องกรองด้วย `hits`), `bounceOpponent` (`to`: มือ/บนสุด/ใต้สุดเด็ค, `anySide`, `costFrom`) / `bounceAllOpponent` / `bounceToBottom`,
   `blockWhileExhausted`, `battleUnblockable` / `unblockableThisTurn`, `battleNoHandFlash`, `battleStaysOnDestroy`, `useMagicFromHandFree`, `handCostDelta`,
   `negateOpponentNexus`, trigger `oppEndStep` / `oppHandIncreased` / `oncePerTurnByName`, เงื่อนไข `noLifeDamageThisTurn` / `oppTurn` / `selfInBattle` / `attackerFamily`
+- **มือเพิ่มขึ้นโดยเอฟเฟกต์** (trigger `oppHandIncreased` + เบิร์ส `afterOpponentHandIncreased`): ตรวจรวมที่ `noteHandGains` ใน effects.ts (เทียบมือก่อน/หลังทุก step และหลัง resolveChoice: การ์ดใหม่เข้ามือของผู้ควบคุมเอฟเฟกต์ = นับทุกทาง) · ดรอว์สเต็ป (รวม "จั่ว +N") ไม่นับ (เจ้าของโปรเจกต์กำหนด) · **step ใหม่ห้ามเรียก `handIncreasedByEffect` เอง** (นับซ้ำ)
 - **นอกมือ** (กติกา 14 ข้อ 1): การ์ดยังอยู่ใน `hand` + อยู่ใน `state.shownCards` · step ที่เลือกจาก "ในมือ" (summonFromHand / summonFromHandFree / useMagicFromHandFree / setBurstFromHand / ทิ้งการ์ด)
   ใช้ `handCards` = ไม่รวมนอกมือ · การ์ดที่เขียน "ในมือ/นอกมือ" ใส่ `withShown: true` ในตัวกรอง · หน้าเว็บแสดงในโซน `OutsideZone` บนสนาม (ไม่อยู่ในพัดการ์ดในมือ)
 - "เมื่อสปิริตของเราถูกอัญเชิญ" (`allySummoned`) อัญเชิญหลายตัวพร้อมกันในครั้งเดียว = ทำงานครั้งเดียว (กติกาทั่วไป เจ้าของโปรเจกต์กำหนด) · trigger อื่นที่อยากได้แบบเดียวกันใส่ `oncePerBatch`

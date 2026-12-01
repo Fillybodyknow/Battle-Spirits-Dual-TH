@@ -554,3 +554,54 @@ describe('BS13 หกเทพพิสุทธิ์ / เทนคาฟุ�
     for (const f of foes) expect(s.players.p2.field).not.toContain(f);
   });
 });
+
+describe('เกาะโรงงานในทะเลปรอท: มือคู่แข่งเพิ่มขึ้นโดยเอฟเฟกต์ของคู่แข่ง (ทุกทาง ยกเว้นดรอว์สเต็ป)', () => {
+  const ISLAND = () => no('เกาะโรงงานในทะเลปรอท');
+  const queueReturn = (s: GameState, step: object) => {
+    const src = put(s, 'p1', DARIU, 1);
+    s.queue = [{ controller: 'p1', sourceId: src, steps: [step as never], paidWithSoul: false, trashWhenDone: false }];
+  };
+  const settleDiscard = (s: GameState) => {
+    for (let i = 0; i < 6 && s.choice; i++) s = s.choice.kind === 'card' ? choose(s, s.choice.candidates[0]!) : choose(s, 0);
+    return s;
+  };
+
+  it('นำการ์ดจากแทรชขึ้นมือ (ไม่ต้องเลือก) = คู่แข่งทิ้ง 1 ใบ', () => {
+    let s = setup();
+    put(s, 'p2', ISLAND(), 0);
+    card(s, 'p1', DARIU, 'trashCards');
+    queueReturn(s, { do: 'returnFromTrash', filter: { types: ['spirit'] }, all: true });
+    const hand = s.players.p1.hand.length;
+    const trash = s.players.p1.trashCards.length;
+    s = settleDiscard(act(s, { type: 'endMain', player: 'p1' }));
+    // +1 จากแทรช แล้วทิ้ง 1
+    expect(s.players.p1.hand.length).toBe(hand);
+    expect(s.players.p1.trashCards.length).toBe(trash);
+  });
+
+  it('นำการ์ดจากแทรชขึ้นมือแบบเลือก = คู่แข่งทิ้ง 1 ใบ (นับหลังเลือก)', () => {
+    let s = setup();
+    put(s, 'p2', ISLAND(), 0);
+    card(s, 'p1', DARIU, 'trashCards');
+    card(s, 'p1', DARIU, 'trashCards');
+    queueReturn(s, { do: 'returnFromTrash', filter: { types: ['spirit'] } });
+    const hand = s.players.p1.hand.length;
+    s = act(s, { type: 'endMain', player: 'p1' });
+    expect(s.choice?.kind).toBe('card');
+    s = choose(s, (s.choice as { candidates: string[] }).candidates[0]!);
+    // ทิ้งจากการ์ดเกาะโรงงาน (เลือกทิ้ง)
+    expect(s.choice?.player).toBe('p1');
+    s = settleDiscard(s);
+    expect(s.players.p1.hand.length).toBe(hand);
+  });
+
+  it('จั่วในดรอว์สเต็ปไม่นับ', () => {
+    let s = setup();
+    put(s, 'p1', ISLAND(), 0);
+    // จบเทิร์น p1 → เทิร์น p2 ดรอว์สเต็ป (จั่วเอง)
+    s = act(act(s, { type: 'endMain', player: 'p1' }), { type: 'endAttackStep', player: 'p1' });
+    expect(s.turnPlayer).toBe('p2');
+    expect(s.choice).toBeNull();
+    expect(s.log.some((e) => e.type === 'discarded')).toBe(false);
+  });
+});

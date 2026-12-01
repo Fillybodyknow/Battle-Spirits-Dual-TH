@@ -251,6 +251,28 @@ export const RARITY_BADGE: Record<number, string> = {
   6: 'bg-gradient-to-r from-yellow-200 via-amber-400 to-fuchsia-500 text-slate-950',
 };
 
+/**
+ * ป้ายเงื่อนไขร่วมร่างแบบบนการ์ดจริง: "เงื่อนไขร่วมร่าง : <text>" (ผู้ร่วมร่างเป็นสปิริตธรรมดา = ไม่เขียน "สปิริต")
+ * ultimate = ร่วมร่างกับอัลติเมทได้ → การ์ดจริงพิมพ์ตัวหนังสือสีทอง
+ */
+export function braveBanner(
+  b: { minCost?: number; family?: string; families?: string[]; orMinCost?: boolean; ultimate?: boolean; ultimateOnly?: boolean; orUltimateMinCost?: boolean } | undefined,
+): { text: string; ultimate: boolean } | null {
+  if (!b) return null;
+  const fam = b.families?.length ? b.families.map((x) => `[${x}]`).join('/') : b.family ? b.family : null;
+  const cost = b.minCost !== undefined ? `คอสต์ตั้งแต่ ${b.minCost} ขึ้นไป` : null;
+  const ultimate = !!(b.ultimate || b.ultimateOnly || b.orUltimateMinCost);
+  if (b.orUltimateMinCost) return { text: `สปิริตเผ่า ${fam} หรืออัลติเมท${cost ?? ''}`, ultimate };
+  const who = b.ultimateOnly ? 'อัลติเมท' : b.ultimate ? 'สปิริต/อัลติเมท' : '';
+  const famText = fam ? `${who}เผ่า ${fam}` : null;
+  const text = famText
+    ? `${famText}${cost ? ` ${b.orMinCost ? 'หรือ' : 'และ'}${cost}` : ''}`
+    : cost
+      ? `${who}${cost}`
+      : who || 'สปิริต';
+  return { text, ultimate };
+}
+
 /** ข้อความเงื่อนไขร่วมร่างของ Brave */
 export function braveText(
   b:

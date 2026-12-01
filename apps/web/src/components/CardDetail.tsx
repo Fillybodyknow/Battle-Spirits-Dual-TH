@@ -2,7 +2,7 @@ import { BAN_LABEL, BANLIST, rarityOf, type TextEffect } from '@bs/cards';
 import { braveText, COLOR_LABEL, RARITY_BADGE, TYPE_LABEL } from '../format';
 import { db } from '../store';
 import { CardArt } from '../screens/shared';
-import { AbilityText, BurstText, splitBurst } from './CardInspector';
+import { AbilityText, BraveBanner, BurstText, hasTypeChips, MagicTypeChip, splitBurst } from './CardInspector';
 
 /** แผงรายละเอียดการ์ด (ภาพ, ระดับ, ประเภท/สี/คอสต์, เลเวล, เอฟเฟกต์) ใช้ในหน้าดูเด็คและหน้าจัดเด็ค */
 export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string; className?: string }) {
@@ -31,12 +31,8 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
       const bt = braveText(def.braveCondition);
       if (!bt) return null;
       return (
-        <div className="rounded-lg bg-teal-900/30 px-3 py-2 ring-1 ring-teal-400/30">
-          <div className="mb-0.5 flex items-center gap-1">
-            <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">Brave</span>
-            <span className="text-[11px] font-bold text-teal-200">เงื่อนไขร่วมร่าง</span>
-          </div>
-          <p className="text-[15px] leading-relaxed text-teal-100">{bt.cond}</p>
+        <div>
+          <BraveBanner def={def} />
           {bt.bonus && <p className="text-[15px] leading-relaxed text-sky-200">เอฟเฟกต์ติดตัวที่ให้ผู้ร่วมร่าง: {bt.bonus}</p>}
         </div>
       );
@@ -59,6 +55,11 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
         </div>
       )}
       <div className="flex flex-col gap-2">
+        {hasTypeChips(def) && (
+          <div>
+            <MagicTypeChip def={def} />
+          </div>
+        )}
         {/* ป้ายเลเวล/จังหวะ + เน้นคำสำคัญ แบบเดียวกับหน้าดูการ์ดในเกม (CardInspector) */}
         {(def.effects as TextEffect[]).map((e, i) => (
           <div key={i} className="rounded-lg bg-black/30 p-2">
