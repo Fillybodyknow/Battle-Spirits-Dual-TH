@@ -253,11 +253,14 @@ describe('Booster Set 23 (X ยุค 12 ราศี + CP14)', () => {
     }
   });
 
-  it('รีน Lv3: ได้รับเผ่าทั้งหมดของสปิริตเรา · ไลรา: นับเป็นสปิริต 2 ตัว', async () => {
+  it('รีน [ร่วมร่าง][Lv3]: ได้รับเผ่าทั้งหมดของสปิริตเรา · ไลรา: นับเป็นสปิริต 2 ตัว', async () => {
     const { countAllies } = await import('../src/rules');
     const s = setup();
     const rean = put(s, 'p1', no('สัตว์ดวงดาวกิเลน รีน'), 4);
     put(s, 'p1', no('เด็กสมิง แพนเซอร์'), 1);
+    // [ร่วมร่าง]: ต้องมีเบรฟร่วมร่าง
+    s.cards['rean-brave'] = { id: 'rean-brave', cardNo: db.all().find((c) => c.type === 'brave')!.cardNo, owner: 'p1', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.cards[rean]!.braves.push('rean-brave');
     expect(cardFamilies(s, db, rean)).toContain('สมิงหัว');
     const s2 = setup();
     put(s2, 'p1', no('นักร้องดาวคู่ พี่น้องไลรา'), 1);
@@ -327,6 +330,33 @@ describe('ตีระบุ: ตัวที่ถูกระบุออก�
     log.push(...s.log.slice(-25).map((e) => JSON.stringify(e)));
     expect(s.battle, log.join('\n')).toBeNull();
     expect(s.players.p2.life.length, log.join('\n')).toBe(life);
+  });
+});
+
+describe('บรรทัด [ร่วมร่าง] ของสปิริต = มีผลเฉพาะตอนมีเบรฟร่วมร่าง', () => {
+  it('สไตรค์เวิร์ม-เลโอ [ร่วมร่าง][Lv3]: สปิริต [ดาราจักร] ของเราได้รับเจ็มขาว +1 เฉพาะตอนเลโอมีเบรฟร่วมร่าง (รายงานผู้เล่น: เคยแจกโดยไม่ได้ร่วมร่าง)', () => {
+    const s = setup();
+    const leo = put(s, 'p1', no('เทพมังกรจักรกลสิงห์ สไตรค์เวิร์ม-เลโอ'), 4); // Lv3
+    const white = () => fieldSymbols(s, db, 'p1').white ?? 0;
+    const alone = white();
+    const bv = db.all().find((c) => c.type === 'brave')!.cardNo;
+    const id = 'leo-brave';
+    s.cards[id] = { id, cardNo: bv, owner: 'p1', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.cards[leo]!.braves.push(id);
+    // ร่วมร่างแล้ว: เลโอ (ดาราจักร) ได้เจ็มขาวเพิ่ม 1 เม็ด
+    expect(white()).toBe(alone + 1);
+  });
+
+  it('กิเลน รีน [ร่วมร่าง][Lv3]: ได้รับเผ่าของสปิริตอื่นเฉพาะตอนมีเบรฟร่วมร่าง', () => {
+    const s = setup();
+    const rin = put(s, 'p1', no('สัตว์ดวงดาวกิเลน รีน'), 5); // Lv3
+    put(s, 'p1', DARIU, 1);
+    const dariuFam = db.get(DARIU).family[0]!;
+    expect(cardFamilies(s, db, rin)).not.toContain(dariuFam);
+    const bv = db.all().find((c) => c.type === 'brave')!.cardNo;
+    s.cards['rin-brave'] = { id: 'rin-brave', cardNo: bv, owner: 'p1', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.cards[rin]!.braves.push('rin-brave');
+    expect(cardFamilies(s, db, rin)).toContain(dariuFam);
   });
 });
 

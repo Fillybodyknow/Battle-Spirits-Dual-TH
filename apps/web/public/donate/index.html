@@ -10,7 +10,8 @@
     <link rel="icon" type="image/png" href="../icons/icon-192.png" />
     <style>
       /*
-       * QR = สร้างเฉพาะรายการผ่าน Opn Payments (Omise): /api/donate/* (functions/ + server/donate.ts)
+       * QR PromptPay ของบัญชีเจ้าของเกม (โอนตรง): ภาพ = qr.png ในโฟลเดอร์นี้ (apps/web/public/donate/qr.png)
+       * ชื่อบัญชี = config.js (ใช้ร่วมกับหน้าสร้างใบขอบคุณ /donate/thanks/) · ไม่มีภาพ = ขึ้นข้อความว่ายังไม่ได้ใส่
        */
       :root {
         --bg-1: #1b2d6b;
@@ -59,7 +60,6 @@
         font-size: 30px;
         font-weight: 900;
         font-style: italic;
-        letter-spacing: -0.01em;
         line-height: 1.2;
         background: linear-gradient(180deg, #fffbeb 0%, var(--gold-1) 40%, var(--gold-2) 100%);
         -webkit-background-clip: text;
@@ -76,7 +76,6 @@
       }
       .lead {
         margin: 0;
-        color: var(--text);
         font-size: 16px;
       }
       .panel {
@@ -124,15 +123,12 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 8px;
         min-height: 44px;
         padding: 0 20px;
         border-radius: 999px;
         font-weight: 800;
         font-size: 15px;
         text-decoration: none;
-        cursor: pointer;
-        border: 0;
       }
       .btn-gold {
         background: linear-gradient(180deg, var(--gold-1), var(--gold-2));
@@ -140,7 +136,6 @@
         box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
       }
       .btn-ghost {
-        background: transparent;
         color: #bae6fd;
         border: 1px solid var(--line);
       }
@@ -176,119 +171,6 @@
         font-size: 12px;
         color: #64748b;
       }
-      form {
-        width: 100%;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        text-align: left;
-      }
-      .field {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        font-size: 14px;
-        font-weight: 700;
-        color: #cbd5e1;
-      }
-      .field small {
-        font-weight: 400;
-        color: var(--muted);
-      }
-      input[type='text'],
-      input[type='number'] {
-        font: inherit;
-        font-size: 16px;
-        color: var(--text);
-        background: rgba(2, 6, 23, 0.6);
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        padding: 10px 12px;
-        width: 100%;
-      }
-      input:disabled {
-        opacity: 0.45;
-      }
-      .amounts {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 8px;
-      }
-      .amounts button {
-        font: inherit;
-        font-weight: 800;
-        font-size: 15px;
-        min-height: 42px;
-        border-radius: 10px;
-        border: 1px solid var(--line);
-        background: rgba(2, 6, 23, 0.5);
-        color: var(--text);
-        cursor: pointer;
-      }
-      .amounts button.on {
-        background: linear-gradient(180deg, var(--gold-1), var(--gold-2));
-        color: #1c1203;
-        border-color: transparent;
-      }
-      .check {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 15px;
-        cursor: pointer;
-      }
-      .check input {
-        width: 18px;
-        height: 18px;
-        accent-color: var(--gold-2);
-      }
-      .btn:disabled {
-        opacity: 0.6;
-        cursor: wait;
-      }
-      .err {
-        min-height: 20px;
-        margin: 0;
-        font-size: 14px;
-        color: #fca5a5;
-        text-align: center;
-      }
-      .big {
-        margin: 0;
-        font-size: 26px;
-        font-weight: 900;
-        color: var(--gold-1);
-      }
-      .wait {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 14px;
-        color: #bae6fd;
-      }
-      .dot {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        background: #38bdf8;
-        animation: pulse 1.2s ease-in-out infinite;
-      }
-      @keyframes pulse {
-        50% {
-          opacity: 0.25;
-        }
-      }
-      .badge {
-        font-size: 12px;
-        font-weight: 800;
-        color: #1c1203;
-        background: #fde68a;
-        border-radius: 6px;
-        padding: 1px 8px;
-      }
-      [hidden] {
-        display: none !important;
-      }
     </style>
   </head>
   <body>
@@ -303,57 +185,20 @@
         เกมนี้เปิดให้เล่นฟรี และจะฟรีต่อไป
       </p>
 
-      <!-- 1) กรอกยอด/ชื่อ → 2) QR PromptPay เฉพาะรายการ (Omise) → 3) จ่ายสำเร็จ = ขอบคุณ (โพสต์ลง Discord อัตโนมัติ) -->
-      <section class="panel" id="step-form">
-        <form id="form">
-          <div class="field">
-            จำนวนเงิน (บาท)
-            <div class="amounts" id="amounts">
-              <button type="button" data-v="20">20</button>
-              <button type="button" data-v="50" class="on">50</button>
-              <button type="button" data-v="100">100</button>
-              <button type="button" data-v="300">300</button>
-            </div>
-            <input type="number" id="amount" min="20" max="50000" step="1" value="50" inputmode="numeric" />
-            <small>ขั้นต่ำ 20 บาท</small>
-          </div>
-          <label class="field">
-            ชื่อที่จะแสดงในห้อง Discord
-            <input type="text" id="name" maxlength="40" placeholder="เช่น ชื่อในเกม / ชื่อ Discord" />
-          </label>
-          <label class="check"><input type="checkbox" id="anon" /> ไม่ประสงค์ออกนาม</label>
-          <label class="field">
-            ข้อความถึงทีมงาน <small>(ไม่บังคับ · แสดงในห้อง Discord)</small>
-            <input type="text" id="message" maxlength="120" />
-          </label>
-          <button type="submit" class="btn btn-gold" id="create">สร้าง QR สำหรับสแกนจ่าย</button>
-          <p class="err" id="err"></p>
-        </form>
-      </section>
-
-      <section class="panel" id="step-qr" hidden>
-        <span class="badge" id="test-badge" hidden>โหมดทดสอบ · ไม่มีการตัดเงินจริง</span>
-        <p class="big" id="qr-amount"></p>
-        <div class="qr"><img id="qr-img" alt="PromptPay QR สำหรับรายการนี้" /></div>
-        <a class="btn btn-gold" id="save" download="battle-eternal-duel-promptpay.svg">บันทึกภาพ QR</a>
-        <p class="hint">สแกนด้วยแอปธนาคารใดก็ได้ · บนมือถือ: กดบันทึกภาพ แล้วเปิดแอปธนาคาร → สแกน → เลือกรูปจากเครื่อง</p>
-        <div class="wait"><span class="dot"></span>รอการชำระเงิน… (หน้านี้จะเปลี่ยนเองเมื่อจ่ายสำเร็จ)</div>
-        <p class="err" id="qr-err"></p>
-        <button type="button" class="btn btn-ghost" id="cancel">เปลี่ยนจำนวนเงิน</button>
-      </section>
-
-      <section class="panel" id="step-done" hidden>
-        <p class="big">ขอบคุณมากครับ 🙏</p>
-        <p class="lead" id="done-text"></p>
-        <p class="hint">ชื่อของคุณจะขึ้นในห้องสนับสนุนของ Discord (ถ้าไม่ได้เลือกไม่ประสงค์ออกนาม)</p>
+      <section class="panel">
+        <div class="qr" id="qr">
+          <img src="qr.png" alt="PromptPay QR สำหรับสนับสนุน" id="qr-img" />
+        </div>
+        <p class="account" id="account-row">ชื่อบัญชีที่จะขึ้นตอนสแกน: <b id="account"></b></p>
+        <a class="btn btn-gold" href="qr.png" download="battle-eternal-duel-promptpay.png" id="save">บันทึกภาพ QR</a>
+        <p class="hint">บนมือถือ: กดบันทึกภาพ แล้วเปิดแอปธนาคาร → สแกน → เลือกรูปจากเครื่อง</p>
       </section>
 
       <section class="panel">
         <ul>
-          <li><span>💳</span><span>สแกนจ่ายผ่าน PromptPay ได้จากแอปธนาคารทุกธนาคาร ชำระผ่านระบบของ Opn Payments (Omise)</span></li>
+          <li><span>💳</span><span>สแกนได้จากแอปธนาคารทุกธนาคาร (PromptPay) จะสนับสนุนเท่าไหร่ก็ได้ ไม่มีขั้นต่ำ</span></li>
           <li><span>🛠️</span><span>เงินสนับสนุนใช้เป็นค่าโดเมน ค่าเซิร์ฟเวอร์ออนไลน์ และเวลาทำการ์ดชุดใหม่ ๆ</span></li>
           <li><span>🎮</span><span>ไม่สนับสนุนก็เล่นได้ครบทุกอย่างเหมือนเดิม ไม่มีของในเกมที่ต้องจ่ายเงิน</span></li>
-          <li class="warn"><span>⚠️</span><span>ทีมงานไม่ทักไปขอเงินก่อนเด็ดขาด ถ้ามีคนทักมาอ้างชื่อเกมเพื่อขอโอน อย่าโอน</span></li>
         </ul>
       </section>
 
@@ -361,99 +206,17 @@
       <footer>Battle Eternal Duel</footer>
     </main>
 
+    <!-- ชื่อบัญชี: แก้ที่ config.js (ใช้ร่วมกับหน้าสร้างใบขอบคุณ) -->
+    <script src="config.js"></script>
     <script>
       (function () {
-        var $ = function (id) {
-          return document.getElementById(id);
-        };
-        var current = null,
-          timer = 0,
-          since = 0;
-        function show(step) {
-          ['step-form', 'step-qr', 'step-done'].forEach(function (id) {
-            $(id).hidden = id !== step;
-          });
-        }
-        // ปุ่มยอดสำเร็จรูป
-        $('amounts').addEventListener('click', function (e) {
-          var b = e.target.closest('button');
-          if (!b) return;
-          $('amount').value = b.dataset.v;
-          mark();
-        });
-        function mark() {
-          [].forEach.call($('amounts').children, function (b) {
-            b.classList.toggle('on', b.dataset.v === String($('amount').value));
-          });
-        }
-        $('amount').addEventListener('input', mark);
-        $('anon').addEventListener('change', function () {
-          $('name').disabled = $('anon').checked;
-        });
-
-        $('form').addEventListener('submit', function (e) {
-          e.preventDefault();
-          $('err').textContent = '';
-          var amount = Math.round(Number($('amount').value));
-          if (!(amount >= 20)) return ($('err').textContent = 'ขั้นต่ำ 20 บาท');
-          $('create').disabled = true;
-          fetch('/api/donate/create', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ amount: amount, name: $('name').value, anonymous: $('anon').checked, message: $('message').value }),
-          })
-            .then(function (r) {
-              return r.json().then(function (d) {
-                if (!r.ok) throw new Error(d.error || 'สร้าง QR ไม่สำเร็จ');
-                return d;
-              });
-            })
-            .then(function (d) {
-              current = d;
-              $('qr-img').src = d.qr;
-              $('save').href = d.qr;
-              $('qr-amount').textContent = d.amount.toLocaleString('th-TH') + ' บาท';
-              $('test-badge').hidden = !d.test;
-              $('qr-err').textContent = '';
-              show('step-qr');
-              since = Date.now();
-              poll();
-            })
-            .catch(function (err) {
-              $('err').textContent = err && err.message ? err.message : 'สร้าง QR ไม่สำเร็จ ลองใหม่อีกครั้ง';
-            })
-            .then(function () {
-              $('create').disabled = false;
-            });
-        });
-
-        // ถามสถานะทุก 3 วิ (ไม่เกิน 20 นาที)
-        function poll() {
-          clearTimeout(timer);
-          if (!current) return;
-          if (Date.now() - since > 20 * 60 * 1000) return ($('qr-err').textContent = 'หมดเวลารอ ถ้าจ่ายแล้ว ระบบยังบันทึกให้ตามปกติ');
-          timer = setTimeout(function () {
-            fetch('/api/donate/status?id=' + encodeURIComponent(current.id), { cache: 'no-store' })
-              .then(function (r) {
-                return r.json();
-              })
-              .then(function (d) {
-                if (d.status === 'successful') {
-                  $('done-text').textContent = 'ได้รับการสนับสนุน ' + current.amount.toLocaleString('th-TH') + ' บาทเรียบร้อยแล้ว';
-                  current = null;
-                  show('step-done');
-                } else if (d.status === 'failed' || d.status === 'expired') {
-                  $('qr-err').textContent = 'QR นี้หมดอายุหรือไม่สำเร็จ กด "เปลี่ยนจำนวนเงิน" เพื่อสร้างใหม่';
-                  current = null;
-                } else poll();
-              })
-              .catch(poll);
-          }, 3000);
-        }
-        $('cancel').addEventListener('click', function () {
-          current = null;
-          clearTimeout(timer);
-          show('step-form');
+        var name = (window.DONATE && window.DONATE.accountName) || '';
+        if (name) document.getElementById('account').textContent = name;
+        else document.getElementById('account-row').hidden = true;
+        // ไม่มีภาพ qr.png (เว็บตอบหน้าแอปแทน = ภาพเสีย): ขึ้นข้อความแทน และซ่อนปุ่มบันทึก
+        document.getElementById('qr-img').addEventListener('error', function () {
+          document.getElementById('qr').innerHTML = '<div class="missing">ยังไม่ได้ใส่ภาพ QR<br />(apps/web/public/donate/qr.png)</div>';
+          document.getElementById('save').style.display = 'none';
         });
       })();
     </script>

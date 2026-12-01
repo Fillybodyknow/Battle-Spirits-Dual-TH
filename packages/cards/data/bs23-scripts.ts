@@ -118,7 +118,8 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
   'จักรกลเทพคนโท อควา-เอลิซิออน': [
     { kind: 'refreshStepLimit', levels: ALL3, bothPlayers: true },
     { kind: 'effectImmune', levels: L23, scope: { own: { types: SPIRIT, ...GGS } }, colors: ['red', 'purple', 'blue'], types: ['spirit', 'nexus', 'magic'] },
-    { kind: 'opponentNoRefresh', levels: [3], filter: { types: SPIRIT, hasBraves: true } },
+    // [ร่วมร่าง][Lv3]
+    { kind: 'opponentNoRefresh', levels: [3], filter: { types: SPIRIT, hasBraves: true }, if: { selfBraved: true } },
   ],
   // BS11-X05
   'เทพแฝดจอมเวท เจมิไนซ์': [
@@ -191,7 +192,8 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
       ownTurnOnly: true,
       attackStepOnly: true,
       levels: [2],
-      if: { battleDestroyedOnly: { types: SPIRIT } },
+      // [ร่วมร่าง][Lv2]
+      if: { all: [{ selfBraved: true }, { battleDestroyedOnly: { types: SPIRIT } }] },
       steps: [lifeToReserve()],
     },
   ],
@@ -273,7 +275,8 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
   'เทพมังกรจักรกลสิงห์ สไตรค์เวิร์ม-เลโอ': [
     { kind: 'effectImmune', levels: ALL3, scope: 'self', colors: ['purple', 'green', 'white', 'yellow'], types: ['spirit', 'brave', 'nexus', 'magic'] },
     { kind: 'trigger', on: 'allyExhausted', subject: { families: [GALAXY, STAR_SOUL], other: true }, levels: ALL3, steps: [{ do: 'refreshSelf' }] },
-    { kind: 'extraSymbol', levels: [3], color: 'white', count: 1, allies: { types: SPIRIT, ...GS } },
+    // [ร่วมร่าง][Lv3]
+    { kind: 'extraSymbol', levels: [3], color: 'white', count: 1, allies: { types: SPIRIT, ...GS }, if: { selfBraved: true } },
   ],
   // BS13-X05
   'สัตว์ดวงดาวกิเลน รีน': [
@@ -288,7 +291,8 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
       // "เผ่าเดียวกันกับสปิริตนี้" = เผ่าที่พิมพ์บนการ์ด (สัตว์มายา/นักล่า/วิญญาณดวงดาว)
       exhaustOwn: { types: SPIRIT, families: ['สัตว์มายา', 'นักล่า', STAR_SOUL] },
     },
-    { kind: 'familiesFromAllies', levels: [3] },
+    // [ร่วมร่าง][Lv3]
+    { kind: 'familiesFromAllies', levels: [3], braved: true },
   ],
   // BS13-X06
   'ผู้กล้ายักษ์ เพอร์ซิอุส': [

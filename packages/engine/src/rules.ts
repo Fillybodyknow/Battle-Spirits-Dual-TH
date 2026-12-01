@@ -986,7 +986,7 @@ function cardFamiliesRaw(state: GameState, db: CardDatabase, cardId: string): st
   // BS23 รีน: ได้รับเผ่าทั้งหมดที่สปิริตทั้งหมดของเรามี
   if (!checkingFamiliesFromAllies && def.abilities.some((a) => a.kind === 'familiesFromAllies') && !effectsNegated(state, db, cardId)) {
     const lv = levelOf(def, card.cores.length - levelCostBoost(state, db, cardId));
-    if (def.abilities.some((a) => a.kind === 'familiesFromAllies' && a.levels.includes(lv))) {
+    if (def.abilities.some((a) => a.kind === 'familiesFromAllies' && a.levels.includes(lv) && (!a.braved || card.braves.length > 0))) {
       checkingFamiliesFromAllies = true;
       try {
         const all = state.players[card.owner].field.filter((id) => id !== cardId && isSpiritLike(db.get(state.cards[id]!.cardNo))).flatMap((id) => cardFamilies(state, db, id));

@@ -2062,7 +2062,7 @@ type AbilityCore =
   /** เลเวียดัน: สปิริตทั้งหมดของเรา ถือว่าเป็นสปิริตที่ไม่มีข้อความเอฟเฟกต์ */
   | { kind: 'noEffectTextAllies'; source: number; levels: number[] }
   /** รีน: การ์ดนี้ได้รับเผ่าทั้งหมดที่สปิริตทั้งหมดของเรามี */
-  | { kind: 'familiesFromAllies'; source: number; levels: number[] }
+  | { kind: 'familiesFromAllies'; source: number; levels: number[]; /** บรรทัด [ร่วมร่าง]: มีผลเฉพาะตอนมีเบรฟร่วมร่าง */ braved?: true }
   /** พี่น้องไลรา: นับจำนวนสปิริตด้วยเอฟเฟกต์ของสปิริตของเรา = การ์ดนี้นับเป็น 2 ตัว */
   | { kind: 'countsAsTwo'; source: number; levels: number[] }
   | {
