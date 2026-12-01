@@ -6741,6 +6741,8 @@ function countPer(ctx: Ctx, item: QueuedEffect, per: CountPer): number {
     const field = per.anySide ? [...s.players.p1.field, ...s.players.p2.field] : s.players[me].field;
     void field;
     n = countAllies(s, db, me, f, field.filter((id) => f.types || isSpiritLike(db.get(s.cards[id]!.cardNo))));
+    // เมื่อถูกทำลาย: การ์ดนี้ลงแทรชไปแล้ว แต่ข้อความนับตอนยังอยู่บนสนาม
+    if (per.withSelf && s.cards[self] && !field.includes(self) && matchesFilter(s, db, self, f)) n++;
   } else if (per.songs) n = (s.players[me].songs ?? []).length;
   else if (per.subjectBraves) n = item.subjectId && s.cards[item.subjectId] ? s.cards[item.subjectId]!.braves.length : 0;
   // BS23 ซาจิตโต้-อพอลโลดราก้อน: เบรฟที่ร่วมร่างอยู่กับการ์ดนี้

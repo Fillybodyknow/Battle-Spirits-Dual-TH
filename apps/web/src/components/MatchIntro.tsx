@@ -308,7 +308,7 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
       {phase === 'ready' && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
           <div className="text-sm font-bold tracking-[0.8em] text-sky-300/80" style={{ animation: 'fx-slide-up 0.5s ease-out both' }}>
-            BATTLE SPIRITS DUAL
+            BATTLE ETERNAL DUEL
           </div>
           <div className="text-8xl font-black italic text-white" style={{ textShadow: '0 0 28px rgba(186,230,253,0.9), 0 0 2px #fff', animation: 'intro-ready 1.1s ease-out both' }}>
             READY

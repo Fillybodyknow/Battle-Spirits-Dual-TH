@@ -98,14 +98,14 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
   // BS10-X02
   'เทพโจรมัจฉาคู่ พิสเคกาเลออน': [
     { kind: 'trigger', on: 'summon', levels: ALL2, steps: [{ do: 'coresOffEverySpirit', to: 'reserve', notSelf: true, drawPerEmptied: true }] },
-    // ต่อสปิริต [ดาราจักร]/[วิญญาณดวงดาว] ของเรา 1 ตัว: เราและคู่แข่งทิ้งการ์ดในมือคนละ 1 ใบ (นับตอนเอฟเฟกต์ทำงาน)
+    // ต่อสปิริต [ดาราจักร]/[วิญญาณดวงดาว] ของเรา 1 ตัว (รวมตัวนี้เอง: นับตอนยังอยู่บนสนาม): เราและคู่แข่งทิ้งการ์ดในมือคนละ 1 ใบ
     {
       kind: 'trigger',
       on: 'destroyed',
       levels: [2],
       steps: [
-        { do: 'discard', count: 1, per: { allies: { types: SPIRIT, families: [GALAXY, STAR_SOUL] } } } as Step,
-        { do: 'opponentDiscards', count: 1, per: { allies: { types: SPIRIT, families: [GALAXY, STAR_SOUL] } } } as Step,
+        { do: 'discard', count: 1, per: { allies: { types: SPIRIT, families: [GALAXY, STAR_SOUL] }, withSelf: true } } as Step,
+        { do: 'opponentDiscards', count: 1, per: { allies: { types: SPIRIT, families: [GALAXY, STAR_SOUL] }, withSelf: true } } as Step,
       ],
     },
   ],

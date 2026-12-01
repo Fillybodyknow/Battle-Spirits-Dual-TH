@@ -351,4 +351,18 @@ describe('BS10-X02 เทพโจรมัจฉาคู่ พิสเคก
     expect(s.players.p2.reserve.length).toBe(r2 + 2);
     expect(s.players.p1.hand.length).toBe(hand + 2);
   });
+
+  it('[Lv2] เมื่อถูกทำลาย: นับตัวเองด้วย (นับตอนยังอยู่บนสนาม) · อยู่ตัวเดียว = ผู้เล่นทุกคนทิ้ง 1 ใบ (รายงานผู้เล่น: เคยไม่ทิ้ง)', () => {
+    let s = setup();
+    const pis = put(s, 'p1', no('เทพโจรมัจฉาคู่ พิสเคกาเลออน'), 3); // Lv2
+    const foe = put(s, 'p2', DARIU, 1);
+    const h1 = s.players.p1.hand.length;
+    const h2 = s.players.p2.hand.length;
+    s.queue = [{ controller: 'p2', sourceId: foe, steps: [{ do: 'destroyChosenOpponent', filter: {} } as Step], paidWithSoul: false, trashWhenDone: false }];
+    s = act(s, { type: 'endMain', player: 'p1' });
+    for (let i = 0; i < 10 && s.choice; i++) s = choose(s, s.choice.kind === 'card' ? s.choice.candidates[0]! : 0);
+    expect(s.players.p1.field).not.toContain(pis);
+    expect(s.players.p1.hand.length).toBe(h1 - 1);
+    expect(s.players.p2.hand.length).toBe(h2 - 1);
+  });
 });

@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- หน้าสร้างใบขอบคุณผู้สนับสนุน (สำหรับแอดมิน): ไม่มีลิงก์จากที่ไหน · ไม่ให้เครื่องมือค้นหาเก็บ -->
+    <meta name="robots" content="noindex, nofollow" />
+    <title>ใบขอบคุณผู้สนับสนุน</title>
+    <meta name="theme-color" content="#0b1530" />
+    <link rel="icon" type="image/png" href="../../icons/icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;800;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg-1: #1b2d6b;
+        --bg-2: #070b1f;
+        --gold-1: #fde68a;
+        --gold-2: #f59e0b;
+        --text: #e5e7eb;
+        --muted: #94a3b8;
+        --panel: rgba(15, 23, 42, 0.78);
+        --line: rgba(125, 211, 252, 0.25);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        min-height: 100vh;
+        background: radial-gradient(ellipse at 50% 0%, var(--bg-1), var(--bg-2) 70%) fixed, var(--bg-2);
+        color: var(--text);
+        font-family: 'Noto Sans Thai', 'Leelawadee UI', 'Segoe UI', Tahoma, system-ui, sans-serif;
+        padding: 24px 16px 40px;
+      }
+      h1 {
+        margin: 0 0 16px;
+        font-size: 22px;
+        font-weight: 900;
+        color: var(--gold-1);
+      }
+      .wrap {
+        max-width: 1280px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+      }
+      @media (max-width: 860px) {
+        .wrap {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      form {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #cbd5e1;
+      }
+      input[type='text'],
+      input[type='number'],
+      textarea {
+        font: inherit;
+        font-size: 15px;
+        color: var(--text);
+        background: rgba(2, 6, 23, 0.6);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 10px;
+        width: 100%;
+      }
+      textarea {
+        resize: vertical;
+        min-height: 64px;
+      }
+      input[type='range'] {
+        width: 100%;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+      .row > * {
+        flex: 1;
+        min-width: 0;
+      }
+      .hint {
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--muted);
+      }
+      .err {
+        color: #fca5a5;
+      }
+      fieldset {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 12px 12px;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      legend {
+        padding: 0 6px;
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--gold-1);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 42px;
+        padding: 0 16px;
+        border-radius: 999px;
+        font: inherit;
+        font-weight: 800;
+        font-size: 15px;
+        cursor: pointer;
+        border: 0;
+      }
+      .btn-gold {
+        background: linear-gradient(180deg, var(--gold-1), var(--gold-2));
+        color: #1c1203;
+      }
+      .btn-ghost {
+        background: transparent;
+        color: #bae6fd;
+        border: 1px solid var(--line);
+      }
+      .preview {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      canvas {
+        width: 100%;
+        height: auto;
+        border-radius: 10px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+        background: #070b1f;
+      }
+      #status {
+        min-height: 20px;
+        font-size: 13px;
+        color: #86efac;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>ใบขอบคุณผู้สนับสนุน</h1>
+    <div class="wrap">
+      <form id="form" onsubmit="return false">
+        <label>
+          ชื่อผู้สนับสนุน
+          <input type="text" id="name" value="ผู้สนับสนุน" maxlength="40" />
+        </label>
+        <label>
+          จำนวนเงิน (บาท)
+          <input type="number" id="amount" value="20" min="0" step="1" />
+        </label>
+        <label>
+          ข้อความ
+          <textarea id="message">ร่วมสนับสนุนค่าเซิร์ฟเวอร์และการพัฒนาเกม
+ให้ทุกคนได้เล่นฟรีต่อไป</textarea>
+        </label>
+
+        <fieldset>
+          <legend>รูปในวงกลม</legend>
+          <label>
+            รหัสการ์ดในเกม
+            <div class="row">
+              <input type="text" id="cardNo" placeholder="เช่น BS33-X05" />
+              <button type="button" class="btn btn-ghost" id="loadCard" style="flex: none">ใช้รูปนี้</button>
+            </div>
+            <span class="hint" id="cardHint">ใช้รูปการ์ดในเกม (รหัสบนการ์ด ล่างขวา)</span>
+          </label>
+          <label>
+            หรือ อัปโหลดรูป
+            <input type="file" id="file" accept="image/*" />
+          </label>
+          <label>
+            ซูม
+            <input type="range" id="zoom" min="1" max="3" step="0.01" value="1.4" />
+          </label>
+          <div class="row">
+            <label>
+              เลื่อนซ้าย-ขวา
+              <input type="range" id="offX" min="-1" max="1" step="0.01" value="0" />
+            </label>
+            <label>
+              เลื่อนขึ้น-ลง
+              <input type="range" id="offY" min="-1" max="1" step="0.01" value="-0.6" />
+            </label>
+          </div>
+        </fieldset>
+      </form>
+
+      <section class="preview">
+        <canvas id="card" width="1600" height="1130"></canvas>
+        <div class="row" style="flex-wrap: wrap">
+          <button type="button" class="btn btn-gold" id="save" style="flex: none">บันทึกภาพ (PNG)</button>
+          <button type="button" class="btn btn-ghost" id="copy" style="flex: none">คัดลอกภาพ (วางใน Discord ได้)</button>
+        </div>
+        <div id="status"></div>
+      </section>
+    </div>
+
+    <script src="../config.js"></script>
+    <script>
+      (function () {
+        var cfg = window.DONATE || { accountName: '', link: '' };
+        var W = 1600,
+          H = 1130;
+        var canvas = document.getElementById('card');
+        var ctx = canvas.getContext('2d');
+        var $ = function (id) {
+          return document.getElementById(id);
+        };
+        var FONT = "'Noto Sans Thai', 'Leelawadee UI', Tahoma, sans-serif";
+
+        function loadImg(src) {
+          return new Promise(function (ok) {
+            var im = new Image();
+            im.onload = function () {
+              ok(im);
+            };
+            im.onerror = function () {
+              ok(null);
+            };
+            im.src = src;
+          });
+        }
+
+        var logo = null,
+          qr = null,
+          photo = null;
+
+        // ---------------------------------------------------------------- ตัวช่วยวาด
+        function roundRect(x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        }
+        function goldGrad(y0, y1) {
+          var g = ctx.createLinearGradient(0, y0, 0, y1);
+          g.addColorStop(0, '#fffbeb');
+          g.addColorStop(0.4, '#fde68a');
+          g.addColorStop(1, '#f59e0b');
+          return g;
+        }
+        /** ข้อความบรรทัดเดียว ย่อขนาดให้พอดีความกว้าง */
+        function fitText(text, x, y, maxW, size, weight, fill) {
+          var s = size;
+          do {
+            ctx.font = weight + ' ' + s + 'px ' + FONT;
+            if (ctx.measureText(text).width <= maxW) break;
+            s -= 2;
+          } while (s > 16);
+          ctx.fillStyle = fill;
+          ctx.fillText(text, x, y);
+        }
+        /** ตัดบรรทัดตามความกว้าง (ภาษาไทยไม่มีวรรค: ตัดตามตัวอักษรเมื่อคำยาวเกิน) */
+        function wrap(text, maxW) {
+          var out = [];
+          text.split('\n').forEach(function (para) {
+            var line = '';
+            Array.from(para).forEach(function (ch) {
+              var t = line + ch;
+              if (ctx.measureText(t).width > maxW && line) {
+                // ถอยไปตัดที่ช่องว่างล่าสุดถ้ามี
+                var sp = line.lastIndexOf(' ');
+                if (sp > 0) {
+                  out.push(line.slice(0, sp));
+                  line = line.slice(sp + 1) + ch;
+                } else {
+                  out.push(line);
+                  line = ch;
+                }
+              } else line = t;
+            });
+            out.push(line);
+          });
+          return out;
+        }
+        function diamond(cx, cy, r) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(Math.PI / 4);
+          ctx.fillStyle = goldGrad(-r, r);
+          ctx.fillRect(-r, -r, r * 2, r * 2);
+          ctx.fillStyle = '#7f1d1d';
+          ctx.fillRect(-r * 0.45, -r * 0.45, r * 0.9, r * 0.9);
+          ctx.restore();
+        }
+
+        // ---------------------------------------------------------------- วาดใบขอบคุณ
+        function draw() {
+          ctx.clearRect(0, 0, W, H);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'alphabetic';
+
+          // พื้น: กรมท่าไล่สี + แสงเฉียง
+          var bg = ctx.createRadialGradient(W * 0.6, H * 0.1, 50, W * 0.5, H * 0.4, W * 0.9);
+          bg.addColorStop(0, '#22367a');
+          bg.addColorStop(1, '#060a1c');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, W, H);
+          ctx.save();
+          ctx.globalAlpha = 0.08;
+          ctx.fillStyle = '#7dd3fc';
+          ctx.beginPath();
+          ctx.moveTo(W * 0.42, 0);
+          ctx.lineTo(W * 0.62, 0);
+          ctx.lineTo(W * 0.3, H);
+          ctx.lineTo(W * 0.1, H);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+          // กรอบทองบาง
+          ctx.strokeStyle = 'rgba(253, 230, 138, 0.55)';
+          ctx.lineWidth = 3;
+          roundRect(22, 22, W - 44, H - 44, 26);
+          ctx.stroke();
+
+          // ริบบิ้นแดงขอบทอง (ซ้ายบน)
+          var rx = 150,
+            rw = 440;
+          var rg = ctx.createLinearGradient(rx, 0, rx + rw, 0);
+          rg.addColorStop(0, '#7f1d1d');
+          rg.addColorStop(0.5, '#dc2626');
+          rg.addColorStop(1, '#7f1d1d');
+          ctx.fillStyle = rg;
+          ctx.fillRect(rx, 0, rw, 440);
+          ctx.fillStyle = goldGrad(0, 440);
+          ctx.fillRect(rx + 34, 0, 8, 440);
+          ctx.fillRect(rx + rw - 42, 0, 8, 440);
+
+          // วงกลมรูป + กรอบทอง
+          var cx = 370,
+            cy = 520,
+            R = 290;
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.6)';
+          ctx.shadowBlur = 40;
+          ctx.beginPath();
+          ctx.arc(cx, cy, R + 26, 0, Math.PI * 2);
+          ctx.fillStyle = goldGrad(cy - R, cy + R);
+          ctx.fill();
+          ctx.restore();
+          ctx.beginPath();
+          ctx.arc(cx, cy, R + 8, 0, Math.PI * 2);
+          ctx.fillStyle = '#0b1530';
+          ctx.fill();
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, cy, R, 0, Math.PI * 2);
+          ctx.clip();
+          if (photo) {
+            var zoom = +$('zoom').value,
+              ox = +$('offX').value,
+              oy = +$('offY').value;
+            // เต็มวงกลมแบบ cover แล้วซูม/เลื่อน
+            var base = Math.max((R * 2) / photo.width, (R * 2) / photo.height) * zoom;
+            var w = photo.width * base,
+              h = photo.height * base;
+            var x = cx - w / 2 - ox * (w / 2 - R),
+              y = cy - h / 2 - oy * (h / 2 - R);
+            ctx.drawImage(photo, x, y, w, h);
+          } else {
+            var ph = ctx.createLinearGradient(0, cy - R, 0, cy + R);
+            ph.addColorStop(0, '#1e3a8a');
+            ph.addColorStop(1, '#0b1530');
+            ctx.fillStyle = ph;
+            ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+            if (logo) ctx.drawImage(logo, cx - 120, cy - 120, 240, 240);
+          }
+          ctx.restore();
+
+          // คอลัมน์ขวา
+          var mx = 1140;
+          if (logo) ctx.drawImage(logo, mx - 70, 60, 140, 140);
+          ctx.font = 'italic 900 64px ' + FONT;
+          ctx.fillStyle = goldGrad(220, 290);
+          ctx.fillText('Battle Eternal Duel', mx, 282);
+          ctx.font = '600 38px ' + FONT;
+          ctx.fillStyle = '#e0f2fe';
+          ctx.fillText('ขอขอบคุณ', mx, 340);
+
+          // ป้ายชื่อ: แคปซูลแดงขอบทอง + เพชรสองข้าง
+          var pw = 680,
+            px = mx - pw / 2,
+            py = 380,
+            ph2 = 120;
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.5)';
+          ctx.shadowBlur = 20;
+          roundRect(px - 8, py - 8, pw + 16, ph2 + 16, (ph2 + 16) / 2);
+          ctx.fillStyle = goldGrad(py, py + ph2);
+          ctx.fill();
+          ctx.restore();
+          var pg = ctx.createLinearGradient(px, 0, px + pw, 0);
+          pg.addColorStop(0, '#7f1d1d');
+          pg.addColorStop(0.5, '#b91c1c');
+          pg.addColorStop(1, '#7f1d1d');
+          roundRect(px, py, pw, ph2, ph2 / 2);
+          ctx.fillStyle = pg;
+          ctx.fill();
+          diamond(px - 46, py + ph2 / 2, 18);
+          diamond(px + pw + 46, py + ph2 / 2, 18);
+          var name = $('name').value.trim() || 'ผู้สนับสนุน';
+          fitText('คุณ' + name, mx, py + 80, pw - 80, 62, '900', '#ffffff');
+
+          // ข้อความ
+          ctx.font = '400 34px ' + FONT;
+          ctx.fillStyle = '#e5e7eb';
+          var lines = wrap($('message').value.trim(), 760).slice(0, 3);
+          lines.forEach(function (l, i) {
+            ctx.fillText(l, mx, 600 + i * 50);
+          });
+
+          // จำนวนเงิน
+          var amt = Math.max(0, Math.round(+$('amount').value || 0)).toLocaleString('th-TH');
+          var ay = 600 + lines.length * 50 + 100;
+          fitText('จำนวนเงิน  ' + amt + '  บาท', mx, ay, 780, 88, '900', goldGrad(ay - 80, ay));
+
+          // แถบล่าง: ช่องทางสนับสนุน + QR
+          var by = 870,
+            bh = 210;
+          roundRect(60, by, W - 120, bh, 20);
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(253, 230, 138, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.textAlign = 'left';
+          ctx.font = '900 34px ' + FONT;
+          ctx.fillStyle = '#fde68a';
+          ctx.fillText('ช่องทางการสนับสนุน', 110, by + 58);
+          ctx.font = '400 28px ' + FONT;
+          ctx.fillStyle = '#e5e7eb';
+          ctx.fillText('สแกนจ่ายผ่าน PromptPay ได้ทุกธนาคาร', 110, by + 104);
+          var ly = by + 146;
+          if (cfg.accountName) {
+            ctx.fillText('ชื่อบัญชี  ' + cfg.accountName, 110, ly);
+            ly += 42;
+          }
+          ctx.fillStyle = '#7dd3fc';
+          ctx.font = '600 30px ' + FONT;
+          ctx.fillText(cfg.link || '', 110, ly);
+
+          var qx = 1120,
+            qs = 170,
+            qy = by + (bh - qs) / 2;
+          // ภาพ QR (ถ้ามีไฟล์ donate/qr.png) · ไม่มี = ไม่วาดกล่อง
+          if (qr) {
+            roundRect(qx - 10, qy - 10, qs + 20, qs + 20, 12);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.drawImage(qr, qx, qy, qs, qs);
+            ctx.font = '400 26px ' + FONT;
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillText('สแกน QR Code', 1330, by + 96);
+            ctx.fillText('เพื่อร่วมสนับสนุน', 1330, by + 136);
+          } else {
+            ctx.textAlign = 'right';
+            ctx.font = 'italic 900 40px ' + FONT;
+            ctx.fillStyle = goldGrad(by + 80, by + 130);
+            ctx.fillText('ขอบคุณที่ร่วมสนับสนุน', W - 110, by + 124);
+            ctx.textAlign = 'left';
+          }
+          ctx.textAlign = 'center';
+        }
+
+        // ---------------------------------------------------------------- รูปจากการ์ดในเกม (asset-manifest.json ของ build)
+        var manifest = null;
+        function cardPath(no) {
+          if (!manifest) return null;
+          var code = no.trim().toUpperCase();
+          var re = new RegExp('^assets/' + code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '-[A-Za-z0-9_-]{8}\\.webp$');
+          // ภาพเต็ม = ไฟล์ใหญ่สุด (อีกไฟล์คือภาพย่อ)
+          var hits = manifest.files.filter(function (f) {
+            return re.test(f.path);
+          });
+          hits.sort(function (a, b) {
+            return b.size - a.size;
+          });
+          return hits.length ? '../../' + hits[0].path : null;
+        }
+        function setHint(text, bad) {
+          var h = $('cardHint');
+          h.textContent = text;
+          h.className = 'hint' + (bad ? ' err' : '');
+        }
+        $('loadCard').addEventListener('click', function () {
+          var no = $('cardNo').value;
+          if (!no.trim()) return;
+          if (!manifest) return setHint('โหลดรายการภาพการ์ดไม่ได้ (ใช้ได้บนเว็บจริงเท่านั้น) · อัปโหลดรูปแทนได้', true);
+          var p = cardPath(no);
+          if (!p) return setHint('ไม่พบภาพการ์ด ' + no.trim().toUpperCase(), true);
+          loadImg(p).then(function (im) {
+            if (!im) return setHint('โหลดภาพไม่สำเร็จ', true);
+            photo = im;
+            $('zoom').value = 1.4;
+            $('offX').value = 0;
+            $('offY').value = -0.6;
+            setHint('ใช้ภาพการ์ด ' + no.trim().toUpperCase());
+            draw();
+          });
+        });
+        $('file').addEventListener('change', function (e) {
+          var f = e.target.files && e.target.files[0];
+          if (!f) return;
+          var url = URL.createObjectURL(f);
+          loadImg(url).then(function (im) {
+            if (!im) return;
+            photo = im;
+            $('zoom').value = 1;
+            $('offX').value = 0;
+            $('offY').value = 0;
+            draw();
+          });
+        });
+        ['name', 'amount', 'message', 'zoom', 'offX', 'offY'].forEach(function (id) {
+          $(id).addEventListener('input', draw);
+        });
+
+        // ---------------------------------------------------------------- บันทึก / คัดลอก
+        function fileName() {
+          return 'ขอบคุณ-' + ($('name').value.trim() || 'ผู้สนับสนุน').replace(/[\\/:*?"<>|]/g, '') + '.png';
+        }
+        function status(t) {
+          $('status').textContent = t;
+          setTimeout(function () {
+            if ($('status').textContent === t) $('status').textContent = '';
+          }, 3000);
+        }
+        $('save').addEventListener('click', function () {
+          canvas.toBlob(function (b) {
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(b);
+            a.download = fileName();
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            status('บันทึกแล้ว');
+          }, 'image/png');
+        });
+        $('copy').addEventListener('click', function () {
+          if (!navigator.clipboard || !window.ClipboardItem) return status('เบราว์เซอร์นี้คัดลอกภาพไม่ได้ ใช้ปุ่มบันทึกแทน');
+          canvas.toBlob(function (b) {
+            navigator.clipboard
+              .write([new ClipboardItem({ 'image/png': b })])
+              .then(function () {
+                status('คัดลอกแล้ว วางใน Discord ได้เลย (Ctrl+V)');
+              })
+              .catch(function () {
+                status('คัดลอกไม่ได้ ใช้ปุ่มบันทึกแทน');
+              });
+          }, 'image/png');
+        });
+
+        // ---------------------------------------------------------------- เริ่ม: รอฟอนต์ + โลโก้ + QR
+        Promise.all([
+          loadImg('../../icons/icon-512.png'),
+          loadImg('../qr.png'),
+          fetch('../../asset-manifest.json', { cache: 'no-store' })
+            .then(function (r) {
+              return r.ok ? r.json() : null;
+            })
+            .catch(function () {
+              return null;
+            }),
+          document.fonts ? document.fonts.load('900 40px "Noto Sans Thai"').catch(function () {}) : null,
+          document.fonts ? document.fonts.load('400 40px "Noto Sans Thai"').catch(function () {}) : null,
+        ]).then(function (r) {
+          logo = r[0];
+          qr = r[1];
+          manifest = r[2] && r[2].files ? r[2] : null;
+          draw();
+        });
+        draw();
+      })();
+    </script>
+  </body>
+</html>

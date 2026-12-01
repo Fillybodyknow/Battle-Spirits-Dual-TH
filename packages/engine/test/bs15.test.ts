@@ -267,6 +267,18 @@ describe('Booster Set 15 (เหลือง)', () => {
     expect(blockersFor(s, db, 'p2')).toContain(high);
   });
 
+  it('วิงบีฮีมอธ ถูกทำลายโดยคู่แข่ง: นับตัวเองด้วย (นับตอนยังอยู่บนสนาม) · อยู่ตัวเดียว = สปิริตคู่แข่ง 1 ตัวไปใต้สุดเด็ค', () => {
+    let s = setup();
+    const wing = put(s, 'p1', no('สัตว์ปีก วิงบีฮีมอธ'), 1);
+    const foe = put(s, 'p2', DARIU, 1);
+    s.queue = [{ controller: 'p2', sourceId: foe, steps: [{ do: 'destroyChosenOpponent', filter: {} } as Step], paidWithSoul: false, trashWhenDone: false }];
+    s = act(s, { type: 'endMain', player: 'p1' });
+    for (let i = 0; i < 10 && s.choice; i++) s = choose(s, s.choice.kind === 'card' ? s.choice.candidates[0]! : s.choice.kind === 'arrange' ? ({ order: s.choice.cardIds } as never) : 0);
+    expect(s.players.p1.field).not.toContain(wing);
+    expect(s.players.p2.field).not.toContain(foe);
+    expect(s.players.p2.deck.at(-1)).toBe(foe);
+  });
+
   it('มิคาฟาร์ (U Trigger ฮิต): เมจิคของเรานำสปิริตคู่แข่งกลับเด็ค = ไลฟ์คู่แข่ง 1 เม็ด (เทิร์นละครั้ง)', () => {
     let s = setup();
     const src = put(s, 'p1', DARIU, 1);

@@ -4,7 +4,7 @@
 
 ## แอปนี้คืออะไร
 
-**Battle Spirits Dual TH**: เว็บแอปเล่นการ์ดเกม Battle Spirits ภาษาไทย (กติกายุค Double Drive) สองคน
+**Battle Eternal Duel** (เดิมชื่อ Battle Spirits Dual TH · repo ยังใช้ชื่อเดิม): เว็บแอปเล่นการ์ดเกม Battle Spirits ภาษาไทย (กติกายุค Double Drive) สองคน
 เล่นเครื่องเดียวสลับกัน หรือดวลออนไลน์ผ่าน Firebase · ติดตั้งเป็นเว็บแอป (PWA) ได้ · เล่นบนคอม มือถือ และ iPad (แนวนอน)
 
 - เว็บจริง: https://battle-eternal-duel.app/ (โดเมนจดที่ Cloudflare Registrar · Cloudflare Pages โปรเจกต์ `battle-spirits-eternal-duel` = https://battle-spirits-eternal-duel.pages.dev/ · deploy อัตโนมัติเมื่อ push เข้า `main`)
@@ -325,6 +325,9 @@ cd /d && npx vitest run --root /d/Coding/Battle-Spirits-Dual-TH   # เทสต
     · ดูได้เฉพาะ MAJOR เดียวกัน (`replayPlayable`) เพราะ engine เปลี่ยนแล้วเดินไม่ตรง · ทดสอบด้วยบอท 2 แท็บ: แท็บพื้นหลังไม่เล่นแอนิเมชัน (headless) ต้อง `Page.bringToFront` สลับแท็บ
 - **แจ้งปัญหา (`components/ReportDialog.tsx`)**: ส่งเข้า Discord ผ่าน Webhook ห้องละตัว (Forum: แจ้งบั๊ก / การ์ดทำงานผิด / ข้อเสนอแนะ) จาก GitHub variables `VITE_REPORT_WEBHOOK_BUG` / `_CARD` / `_IDEA` (ไม่ตั้ง = ไม่มีประเภทนั้น, ไม่ตั้งเลย = ซ่อนปุ่ม) ·
   URL อยู่ในโค้ดหน้าเว็บ (ไม่มีเซิร์ฟเวอร์): ปิด @ ทุกแบบ + ส่งได้ 1 ครั้ง/นาที/เครื่อง · แจ้งจากในเกมแนบ `game-state.json` (สถานะเกมทั้งหมด) · ห้องข้อความธรรมดาไม่รับ `thread_name` = ส่งซ้ำแบบไม่มี · ติดแท็ก Forum อัตโนมัติ = รหัสแท็กใน `TAGS` (รหัสผิด = ส่งซ้ำแบบไม่ติดแท็ก)
+- **หน้าสนับสนุน (ซ่อน: ไม่มีลิงก์จากในแอป · noindex)**: `/donate/` (apps/web/public/donate/) = กรอกยอด/ชื่อ → QR PromptPay เฉพาะรายการผ่าน Opn Payments (Omise) → จ่ายสำเร็จ = โพสต์ขอบคุณลง Discord อัตโนมัติ · `/donate/thanks/` = สร้างภาพใบขอบคุณเอง (canvas) ·
+  ฝั่งเซิร์ฟเวอร์ = Cloudflare Pages Functions `functions/api/donate/` (create / status / webhook) ตรรกะที่ `server/donate.ts` (เทสต์ `server/donate.test.ts`) · Secret ใน Cloudflare Pages: `OMISE_SECRET_KEY`, `DISCORD_DONATE_WEBHOOK` · Omise Webhook → `/api/donate/webhook` ·
+  ไม่เชื่อข้อมูลใน webhook (ถาม Omise ซ้ำ) · โพสต์ครั้งเดียว = จด `metadata.discord_posted` บนรายการ · SW ไม่แคช `/api/*` และเก็บหน้าแอปเฉพาะหน้าแรก (หน้าอื่นบนโดเมนเดียวกันห้ามทับหน้าแอปออฟไลน์)
 - **โพสต์อัปเดตเข้า Discord**: หลัง deploy สำเร็จ `scripts/post-update.mjs` ส่ง changelog ของเวอร์ชันที่ใหม่กว่า commit ก่อนหน้าเข้าห้อง "อัปเดตเกม" (Secret `DISCORD_UPDATE_WEBHOOK` · ไม่ตั้ง = ข้าม · ทดสอบ `node scripts/post-update.mjs --dry`) → ข้อความ changelog = ข้อความที่ผู้เล่นเห็นใน Discord ด้วย
 - **บทเรียน (`src/tutorial/`)**: เมนู TUTORIAL หน้าหลัก + ชวนเล่นครั้งเดียวสำหรับ ID ใหม่ (บัญชีสร้างตั้งแต่ `TUTORIAL_SINCE`, กดข้ามได้): ค้างฉากวาร์ปของ Login.tsx (`WarpOut hold`) แล้วขึ้นแผง: ตั้งชื่อ (`WelcomeName`) → เลือกรูปโปรไฟล์ (`WelcomeAvatar`) → ชวนเล่นบทเรียน · ป้ายในหน้าหลักเป็นทางสำรอง · ใช้การ์ด SD01 · กล่องข้อความล้วน (เจ้าของโปรเจกต์กำหนด)
   - `lessons.ts` = ข้อมูลบทเรียน: `setup()` จัด state ด้วย engine (เด็คไม่สับ, `put` วางการ์ดลงสนาม) · ขั้น = `focus`/`allow` (selector ที่ส่องไฟ/กดได้), `expect` (action ที่รอ), `until` (รอ state), `draw` (โชว์หน้ากดจั่ว), `free` (เล่นอิสระ: action ฝั่งเราได้หมด กล่องข้อความย่อ) · `bot` = คู่แข่งตัดสินใจ (null = `smartBot`: จั่ว/อัญเชิญเทิร์นละ 1 ถ้า `botSummons`/โจมตี/ป้องกันเมื่อ BP สูงกว่า/ผ่าน Flash) · `passed` = ด่านที่ต้องชนะ (แพ้ = ลองใหม่)

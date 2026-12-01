@@ -41,7 +41,7 @@ function ChangelogList({ entries }: { entries: ChangelogEntry[] }) {
 /** หน้าต่าง Changelog (all = ดูทุกเวอร์ชันจากป้ายเวอร์ชัน) */
 export function ChangelogDialog({ entries, onClose, title }: { entries: ChangelogEntry[]; onClose: () => void; title: string }) {
   return (
-    <Modal title={title} subtitle={`Battle Spirits Dual TH · เวอร์ชัน ${APP_VERSION}`} onClose={onClose}>
+    <Modal title={title} subtitle={`Battle Eternal Duel · เวอร์ชัน ${APP_VERSION}`} onClose={onClose}>
       <ChangelogList entries={entries} />
       <div className="flex justify-end">
         <button type="button" className={BTN.primary} onClick={onClose}>

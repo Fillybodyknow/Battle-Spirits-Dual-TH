@@ -127,7 +127,7 @@ const embeds = fresh.map((e) => {
     ...(site ? { url: site } : {}),
     fields: fields.slice(0, 25),
     color: k === 'อัปเดตใหญ่' ? 0xf59e0b : k === 'อัปเดต' ? 0x38bdf8 : 0x94a3b8,
-    footer: { text: `Battle Spirits Dual TH · ${thDate(e.date)}` },
+    footer: { text: `Battle Eternal Duel · ${thDate(e.date)}` },
   };
 });
 /**
@@ -156,7 +156,7 @@ for (const e of parts) {
   else messages.push([e]);
 }
 const payloads = messages.map((list, i) => ({
-  username: 'อัปเดตเกม · Battle Spirits Dual TH',
+  username: 'อัปเดตเกม · Battle Eternal Duel',
   // ลิงก์เว็บอยู่ข้อความแรกเท่านั้น
   content: i === 0 && site ? `เปิดเกมใหม่เพื่อรับอัปเดต (หรือกดปุ่มอัปเดตที่ขึ้นในเกม) · ${site}` : '',
   embeds: list,

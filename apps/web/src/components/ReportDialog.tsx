@@ -153,7 +153,7 @@ async function sendReport(category: Category, text: string, attachGame: boolean)
     form.append(
       'payload_json',
       JSON.stringify({
-        username: 'แจ้งปัญหา · Battle Spirits Dual TH',
+        username: 'แจ้งปัญหา · Battle Eternal Duel',
         embeds: [embed],
         allowed_mentions: { parse: [] },
         ...(forum ? { thread_name: `[${category}] ${firstLine}`.slice(0, 100) } : {}),

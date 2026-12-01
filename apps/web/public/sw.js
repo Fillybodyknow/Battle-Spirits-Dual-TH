@@ -63,6 +63,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   // เลขเวอร์ชัน / รายชื่อไฟล์บนเว็บ: ต้องถามเน็ตทุกครั้ง (ห้ามใช้ที่เก็บไว้ ไม่งั้นไม่รู้ว่ามีเวอร์ชันใหม่)
   if (url.pathname.endsWith('/version.json') || url.pathname.endsWith('/asset-manifest.json')) return;
+  // API ฝั่งเซิร์ฟเวอร์ (Pages Functions เช่น /api/donate/status): ห้ามเก็บ ไม่งั้นได้ผลเก่าค้าง
+  if (url.pathname.startsWith('/api/')) return;
   const asset = url.pathname.includes('/assets/');
 
   // คำขอแบบช่วง (เพลง/เสียง → 206): Cache API เก็บไม่ได้ · ถ้ามีไฟล์เต็มที่ดาวน์โหลดไว้ ตัดช่วงให้เอง (เล่นออฟไลน์ได้)
@@ -78,6 +80,10 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (req.mode === 'navigate') {
+    // เก็บเป็นหน้าแอป (สำหรับเปิดออฟไลน์) เฉพาะหน้าแรกของแอป · หน้าอื่นบนเว็บเดียวกัน (/donate/) ปล่อยให้เบราว์เซอร์โหลดเอง
+    // ไม่งั้นเปิด /donate/ ครั้งเดียว = หน้าแอปที่เก็บไว้กลายเป็นหน้าโดเนท
+    const root = new URL('./', self.registration.scope).pathname;
+    if (url.pathname !== root && url.pathname !== root + 'index.html') return;
     event.respondWith(
       fetch(req)
         .then((res) => {

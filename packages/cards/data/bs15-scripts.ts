@@ -216,7 +216,7 @@ export const BS15_SCRIPTS: Record<string, CardScript> = {
       kind: 'trigger',
       on: ['destroyedByOpponent', 'depletedByOpponent'],
       levels: ALL3,
-      steps: [{ do: 'bounceOpponent', filter: { types: SPIRIT }, to: 'deckBottom', per: { allies: { types: SPIRIT, nameIncludes: [BEHEMOTH] } } }],
+      steps: [{ do: 'bounceOpponent', filter: { types: SPIRIT }, to: 'deckBottom', per: { allies: { types: SPIRIT, nameIncludes: [BEHEMOTH] }, withSelf: true } }],
     },
     { kind: 'unblockableByCost', levels: L23, if: ownAttackStep, attacker: { types: SPIRIT, nameIncludes: [BEHEMOTH] }, maxLevel: 2 },
   ],

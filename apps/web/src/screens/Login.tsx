@@ -478,10 +478,10 @@ export function Login({ onEnter }: { onEnter: () => void }) {
                 filter: 'drop-shadow(0 4px 0 #0c0a09) drop-shadow(0 0 26px rgba(251,191,36,0.4))',
               }}
             >
-              BATTLE SPIRITS
+              BATTLE ETERNAL
             </div>
             <div className={`mt-2 text-[clamp(1rem,1.8vw,1.6rem)] font-black tracking-[0.55em] text-slate-100 transition-opacity duration-500 [text-shadow:0_0_16px_rgba(96,165,250,0.9)] ${login ? 'opacity-0' : ''}`}>
-              DUAL · TH
+              DUEL
             </div>
           </div>
         </div>
@@ -529,7 +529,7 @@ export function Login({ onEnter }: { onEnter: () => void }) {
       </div>
 
       {/* มุมซ้ายล่าง: ชื่อเกม */}
-      <div className="absolute bottom-4 left-6 text-xs font-semibold tracking-wide text-slate-300/80">Battle Spirits Dual TH</div>
+      <div className="absolute bottom-4 left-6 text-xs font-semibold tracking-wide text-slate-300/80">Battle Eternal Duel</div>
 
       {/* มุมขวาล่าง: โอนข้อมูล/บัญชี (หลังล็อกอิน) · ตั้งค่า */}
       {!login && (

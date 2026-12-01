@@ -1,4 +1,6 @@
-# Battle-Spirits-Dual-TH
+# Battle Eternal Duel
+
+(repo: Battle-Spirits-Dual-TH)
 
 เว็บแอปเล่นการ์ดเกมสองคน ตามกติกาไทยยุค Double Drive
 กติกาอ้างอิงจาก `assets/Battle Spirits — คู่มือกติกาเกมสำหรับวางโครงเว็บแอป.pdf`
