@@ -434,6 +434,43 @@ describe('Booster Set 10', () => {
     expect(s.players.p2.trashCards).toContain(b);
   });
 
+  it('มิโคโตะ Catalyze + เบิร์สมาคินะ: นำสปิริต/เบรฟทั้งหมดไปใต้สุดเด็ค (ไม่ระบุฝ่าย = ทั้งสองฝ่าย)', () => {
+    let s = setup();
+    const mikoto = put(s, 'p1', no('เซ็นโงคุฮิเมะ มิโคโตะ'), 3, true);
+    const mine = put(s, 'p1', DARIU, 1);
+    const burst = card(s, 'p1', no('เซ็นโงคุฮิเมะ มาคินะ'), 'hand');
+    s.players.p1.hand = s.players.p1.hand.filter((id) => id !== burst);
+    s.players.p1.burst = burst;
+    const a = put(s, 'p2', DARIU, 1);
+    const b = put(s, 'p2', DARIU, 1);
+    s = attack(s, mikoto);
+    s = choose(s, optionIndex(s, 'Catalyze'));
+    while (s.choice?.kind === 'placeCores' || s.choice?.kind === 'option') s = s.choice.kind === 'placeCores' ? choose(s, { pay: s.players.p1.reserve.slice(0, 1) } as never) : choose(s, 0);
+    expect(s.players.p2.field).not.toContain(a);
+    expect(s.players.p2.field).not.toContain(b);
+    expect(s.players.p2.deck.slice(-2).sort()).toEqual([a, b].sort());
+    expect(s.players.p1.field).not.toContain(mine);
+    expect(s.players.p1.field).not.toContain(mikoto);
+    expect(s.players.p1.deck).toContain(mine);
+  });
+
+  it('มิโคโตะ Catalyze + เบิร์สสวนลอยฟ้าฯ: "สปิริต 1 ตัวไม่ถูกทำลายในเทิร์นนี้" = ทั้งหมด', () => {
+    let s = setup();
+    const mikoto = put(s, 'p1', no('เซ็นโงคุฮิเมะ มิโคโตะ'), 3, true);
+    const x = put(s, 'p1', DARIU, 1);
+    const y = put(s, 'p1', DARIU, 1);
+    const burst = card(s, 'p1', no('สวนลอยฟ้าของเหล่าเจ้าหญิง'), 'hand');
+    s.players.p1.hand = s.players.p1.hand.filter((id) => id !== burst);
+    s.players.p1.burst = burst;
+    put(s, 'p2', DARIU, 1);
+    s = attack(s, mikoto);
+    s = choose(s, optionIndex(s, 'Catalyze'));
+    while (s.choice?.kind === 'placeCores' || s.choice?.kind === 'option') s = s.choice.kind === 'placeCores' ? choose(s, { pay: s.players.p1.reserve.slice(0, 1) } as never) : choose(s, 0);
+    const safe = (s.noDestroyTurn ?? []).map((t) => t.cardId);
+    expect(safe).toContain(x);
+    expect(safe).toContain(y);
+  });
+
   it('สิงโตควันม่วง: อัญเชิญด้วยเอฟเฟกต์ (จ่ายคอสต์) ก็เลือกทิ้งเด็คลดคอสต์ได้', () => {
     let s = setup();
     const lion = card(s, 'p1', no('สิงโตควันม่วง'), 'trashCards');

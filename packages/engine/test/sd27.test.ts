@@ -128,6 +128,9 @@ describe('SD27 (Starter Deck อัลติเมท โซดิแอค)', (
     const s = setup();
     const horo = card(s, 'p1', no('ผู้เฝ้ามองกาลเวลา โฮโรโร-กิอุม'), 'hand');
     expect(baseCost(s, db, horo)).toBe(s.players.p1.life.length);
+    // ไลฟ์ 2 (รายงานผู้เล่น: เคยต้องจ่ายคอสต์เต็ม 5)
+    s.players.p1.life = s.players.p1.life.slice(0, 2);
+    expect(baseCost(s, db, horo)).toBe(2);
     const g = card(s, 'p1', galaxy().cardNo, 'hand');
     put(s, 'p1', no('พิกซิสลิซาร์ด'), 2); // Lv2
     expect(baseCost(s, db, g)).toBe(5);

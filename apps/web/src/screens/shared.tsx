@@ -1,6 +1,6 @@
 import type { Foil } from '@bs/cards';
 import { isXRare } from '@bs/cards';
-import { cardArt } from '../assets';
+import { cardArt, retryImage } from '../assets';
 import { CardFace } from '../components/CardFace';
 import { db, type DeckId } from '../store';
 import { deckInfo, deckSizeOf } from '../decks';
@@ -38,7 +38,7 @@ export const GLOW: Record<string, string> = {
 export function CardArt({ cardNo, className = '', foil }: { cardNo: string; className?: string; foil?: Foil | null }) {
   const art = cardArt(cardNo);
   const face = art ? (
-    <img src={art} alt={db.get(cardNo).name} draggable={false} className={`rounded-xl object-cover ${foil ? 'h-full w-full' : className}`} />
+    <img src={art} alt={db.get(cardNo).name} draggable={false} onError={retryImage} className={`rounded-xl object-cover ${foil ? 'h-full w-full' : className}`} />
   ) : (
     <div className={foil ? 'h-full w-full' : className}>
       <CardFace def={db.get(cardNo)} />

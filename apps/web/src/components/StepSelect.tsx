@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
 import type { GameState } from '@bs/engine';
 import { actingPlayer, controls, isFxBlocking, useGame, viewPlayer } from '../store';
@@ -120,7 +121,7 @@ export function StepSelectDialog({ onClose }: { onClose: () => void }) {
         </div>
       </div>
     </div>,
-    document.body,
+    portalRoot(),
   );
 }
 

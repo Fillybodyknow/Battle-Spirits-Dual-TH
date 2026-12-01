@@ -337,7 +337,7 @@ function afterStart(ctx: Ctx): void {
           if (stacked.has(key)) continue;
           stacked.add(key);
         }
-        const amount = ab.extraDraw.filter((x) => conditionHolds(s, id, x.if)).reduce((n, x) => n + x.amount, 0);
+        const amount = ab.extraDraw.filter((x) => conditionHolds(s, id, x.if, false, false, ctx.db)).reduce((n, x) => n + x.amount, 0);
         if (amount !== 0) enqueue(ctx, { controller: player, sourceId: id, source: ab.source, steps: [{ do: 'addDrawStepDraw', amount }], paidWithSoul: false, trashWhenDone: false });
       }
     }
@@ -408,7 +408,7 @@ function drawStep(ctx: Ctx): void {
       // 2VS2: จั่วเพิ่มถามไปแล้วก่อนจั่ว (afterStart) อยู่ใน drawStepExtraSeats
       if (team && ab.extraDraw.length > 0 && !ab.after) continue;
       emit(ctx, { type: 'abilityTriggered', cardId: id, source: ab.source });
-      if (!team) for (const extra of ab.extraDraw) if (conditionHolds(s, id, extra.if)) count += extra.amount;
+      if (!team) for (const extra of ab.extraDraw) if (conditionHolds(s, id, extra.if, false, false, db)) count += extra.amount;
       if (ab.after) after.push({ sourceId: id, steps: ab.after });
     }
   }

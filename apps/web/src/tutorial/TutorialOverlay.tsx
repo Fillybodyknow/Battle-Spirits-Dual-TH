@@ -3,6 +3,7 @@
  * ระหว่างบทเรียนบล็อกการกด/ลากทุกที่ ยกเว้นจุดที่ขั้นนั้นให้ทำ และกล่องข้อความ
  */
 import { useEffect, useState } from 'react';
+import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
 import { useGame } from '../store';
 import { BTN } from '../components/Modal';
@@ -179,6 +180,6 @@ export function TutorialOverlay() {
         </div>
       </div>
     </>,
-    document.body,
+    portalRoot(),
   );
 }

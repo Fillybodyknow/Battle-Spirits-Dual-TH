@@ -9,7 +9,24 @@
       (function () {
         var meta = document.querySelector('meta[name=viewport]');
         window.__fitH = 860;
+        // เว้นขอบจอ (ตั้งค่า → กราฟิก → หน้าจอ · เก็บเฉพาะเครื่องนี้ bs-edge): จอขอบโค้ง/จอที่ขอบแตะไม่ติด
+        // กรอบ #app หดเข้าจากขอบจอรอบด้าน pad (พิกเซลของหน้าเว็บ) และเป็นกรอบอ้างอิงของ position: fixed (transform ใน index.css)
+        // → ทุกอย่างรวมถึงของลอย/ปุ่มมุมจอเข้ามาอยู่ในกรอบ · พิกัดที่แอปอ่าน (ตัวแปลงด้านล่าง) นับจากมุมกรอบ #app
+        // ขอความกว้างหน้าเพิ่มให้กระดานยังพอดีเท่าเดิม
+        var pad = 0;
+        var EDGE_PX = [0, 16, 32, 48];
+        function edgePx() {
+          try { return EDGE_PX[Number(localStorage.getItem('bs-edge')) || 0] || 0; } catch (e) { return 0; }
+        }
+        window.__setEdge = function (n) {
+          try { localStorage.setItem('bs-edge', String(n)); } catch (e) {}
+          fit();
+        };
         function fit() {
+          pad = edgePx();
+          document.documentElement.style.setProperty('--edge', pad + 'px');
+          if (pad) document.documentElement.setAttribute('data-edge', '');
+          else document.documentElement.removeAttribute('data-edge');
           var sw = screen.width, sh = screen.height;
           var landscape = window.matchMedia('(orientation: landscape)').matches;
           var w = landscape ? Math.max(sw, sh) : Math.min(sw, sh);
@@ -19,7 +36,7 @@
           var coarse = window.matchMedia('(pointer: coarse)').matches;
           var content = 'width=device-width, initial-scale=1.0, viewport-fit=cover';
           if (coarse || w < 1280) {
-            var width = landscape ? Math.max(1280, Math.ceil((window.__fitH * w) / h)) : 1280;
+            var width = landscape ? Math.max(1280 + 2 * pad, Math.ceil(((window.__fitH + 2 * pad) * w) / h)) : 1280 + 2 * pad;
             content = 'width=' + width + ', viewport-fit=cover';
           }
           // ย่อด้วย zoom สำรองเฉพาะจอสัมผัส (มือถือ/แท็บเล็ต): เบราว์เซอร์บนคอม (เมาส์) ไม่สน meta viewport อยู่แล้วโดยปกติ
@@ -44,24 +61,24 @@
           if (patched) return;
           patched = true;
           try {
-            if (iwD && iwD.get) Object.defineProperty(W, 'innerWidth', { configurable: true, get: function () { return realW() / zoom; } });
-            if (ihD && ihD.get) Object.defineProperty(W, 'innerHeight', { configurable: true, get: function () { return realH() / zoom; } });
+            if (iwD && iwD.get) Object.defineProperty(W, 'innerWidth', { configurable: true, get: function () { return realW() / zoom - 2 * pad; } });
+            if (ihD && ihD.get) Object.defineProperty(W, 'innerHeight', { configurable: true, get: function () { return realH() / zoom - 2 * pad; } });
             var gbr = Element.prototype.getBoundingClientRect;
             Element.prototype.getBoundingClientRect = function () {
               var r = gbr.call(this);
-              return zoom === 1 ? r : new DOMRect(r.x / zoom, r.y / zoom, r.width / zoom, r.height / zoom);
+              return zoom === 1 && !pad ? r : new DOMRect(r.x / zoom - pad, r.y / zoom - pad, r.width / zoom, r.height / zoom);
             };
             [W.MouseEvent && MouseEvent.prototype, W.Touch && Touch.prototype].forEach(function (P) {
               if (!P) return;
               ['clientX', 'clientY', 'pageX', 'pageY'].forEach(function (k) {
                 var pd = Object.getOwnPropertyDescriptor(P, k);
                 if (!pd || !pd.get) return;
-                Object.defineProperty(P, k, { configurable: true, enumerable: pd.enumerable, get: function () { return pd.get.call(this) / zoom; } });
+                Object.defineProperty(P, k, { configurable: true, enumerable: pd.enumerable, get: function () { return pd.get.call(this) / zoom - pad; } });
               });
             });
             var efp = d.elementFromPoint, efps = d.elementsFromPoint;
-            d.elementFromPoint = function (x, y) { return efp.call(this, x * zoom, y * zoom); };
-            if (efps) d.elementsFromPoint = function (x, y) { return efps.call(this, x * zoom, y * zoom); };
+            d.elementFromPoint = function (x, y) { return efp.call(this, (x + pad) * zoom, (y + pad) * zoom); };
+            if (efps) d.elementsFromPoint = function (x, y) { return efps.call(this, (x + pad) * zoom, (y + pad) * zoom); };
           } catch (e) {}
         }
         // ความกว้างหน้าเว็บจริง (layout viewport): ใช้ clientWidth ไม่ใช่ innerWidth
@@ -74,25 +91,26 @@
           return w;
         }
         function measure() {
+          if (pad) patch();
           var real = layoutW();
           var z = want && real && real < want - 2 ? real / want : 1;
           if (z !== zoom) {
-            if (z !== 1) patch();
             zoom = z;
             d.documentElement.style.zoom = z === 1 ? '' : String(z);
           }
+          if (zoom !== 1) patch();
           appH();
         }
         // ความสูงเต็มจอ = ความสูงที่เห็นจริง (ใช้แทน 100vh ผ่าน .h-screen ใน index.css) · --app-w ใช้แทน 100vw
         // Chrome Android ที่เปิด "เว็บไซต์เวอร์ชันเดสก์ท็อป" ไม่สน meta viewport ข้างบน: 100vh คิดจากหน้ากว้าง 980 = สั้นกว่าจอจริง ล่างจอเหลือแถบว่าง
         function appH() {
-          var st = d.documentElement.style, w = (zoom === 1 ? d.documentElement.clientWidth || realW() : realW()) / zoom, h = realH() / zoom;
+          var st = d.documentElement.style, w = (zoom === 1 ? d.documentElement.clientWidth || realW() : realW()) / zoom - 2 * pad, h = realH() / zoom - 2 * pad;
           st.setProperty('--app-h', h + 'px');
           st.setProperty('--app-w', w + 'px');
           // หน่วย vw/vh ใน CSS ถูกแปลงเป็น var(--vw, 1vw) ตอน build (vite.config.ts): ตั้งเฉพาะตอนย่อด้วย zoom
           var u = { vw: w / 100, vh: h / 100, vmin: Math.min(w, h) / 100, vmax: Math.max(w, h) / 100 };
           for (var k in u) {
-            if (zoom === 1) st.removeProperty('--' + k);
+            if (zoom === 1 && !pad) st.removeProperty('--' + k);
             else st.setProperty('--' + k, u[k] + 'px');
           }
         }
@@ -116,7 +134,10 @@
     <meta name="apple-mobile-web-app-title" content="BS Dual" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="app">
+      <div id="root"></div>
+      <div id="portal"></div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

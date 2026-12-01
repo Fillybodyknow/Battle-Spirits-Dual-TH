@@ -7,6 +7,7 @@
  * ในเกม: แนบไฟล์สถานะเกม (game-state.json) ให้เปิดกระดานเดียวกันซ้ำได้
  */
 import { useState } from 'react';
+import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
 import { APP_VERSION } from '../changelog';
 import { playerId, useAccount } from '../account/account';
@@ -295,7 +296,7 @@ export function ReportButton({ className, label }: { className: string; label?: 
         {label}
       </button>
       {/* portal ไป body: ปุ่มอยู่ในแถบเครื่องมือในเกม (fixed z-[45]) ถ้าไม่ย้ายออก หน้าต่างจะอยู่ใต้หน้าจั่ว/เอฟเฟกต์ */}
-      {open && createPortal(<ReportDialog onClose={() => setOpen(false)} />, document.body)}
+      {open && createPortal(<ReportDialog onClose={() => setOpen(false)} />, portalRoot())}
     </>
   );
 }

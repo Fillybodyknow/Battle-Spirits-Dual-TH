@@ -3,6 +3,7 @@
  * เปิดได้ทั้งจากหน้าหลักและในเกม · ของที่ใช้เฉพาะในเกม (เลือกเด็ค, seed, ออกจากห้อง) ส่งเข้ามาทาง playExtra
  */
 import { useEffect, useRef, useState } from 'react';
+import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
 import { resetGfx, setComfort, setEffect, setQuality, useGfx, type Quality } from '../gfx';
 import { setSfx, sfx, sfxSettings } from '../sfx';
@@ -85,6 +86,17 @@ function GraphicsTab() {
   const cutIn = useGame((s) => s.cutIn);
   const { toggleAnimations, setCutIn } = useGame.getState();
   const tiltOn = usePrefs((p) => p.boardTilt);
+  const [edge, setEdgeState] = useState(() => {
+    try {
+      return Number(localStorage.getItem('bs-edge')) || 0;
+    } catch {
+      return 0;
+    }
+  });
+  const setEdge = (n: number) => {
+    setEdgeState(n);
+    (window as unknown as { __setEdge?: (n: number) => void }).__setEdge?.(n);
+  };
   const qualityHint =
     settings.quality === 'auto'
       ? `เลือกให้ตามความแรงเครื่อง · ตอนนี้ใช้ชุด "${autoPreset === 'low' ? 'ต่ำ' : autoPreset === 'medium' ? 'กลาง' : 'สูง'}"`
@@ -160,6 +172,18 @@ function GraphicsTab() {
       <Section title="หน้าจอ">
         <Row title="เอียงกระดาน" hint="มองสนามแบบนั่งอยู่หน้าโต๊ะ: ฝั่งไกลเล็กลง ฝั่งใกล้ใหญ่ขึ้น · ปิด = มองจากด้านบนตรง ๆ · มือถือ/iPad ตัวหนังสือบนกระดานอาจไม่คม (ค่าเริ่มต้นปิด)" cost="ต่ำ">
           <Segmented value={tiltOn ? 'on' : 'off'} options={[{ v: 'on', label: 'เปิด' }, { v: 'off', label: 'ปิด' }]} onChange={(v) => setPrefs({ boardTilt: v === 'on' })} />
+        </Row>
+        <Row title="เว้นขอบจอ" hint="ย่อหน้าเกมให้ห่างจากขอบจอ สำหรับมือถือจอขอบโค้ง/ขอบจอที่แตะไม่ค่อยติด (ตั้งแยกแต่ละเครื่อง)">
+          <Segmented
+            value={String(edge)}
+            options={[
+              { v: '0', label: 'ไม่เว้น' },
+              { v: '1', label: 'น้อย' },
+              { v: '2', label: 'กลาง' },
+              { v: '3', label: 'มาก' },
+            ]}
+            onChange={(v) => setEdge(Number(v))}
+          />
         </Row>
         <Row title="แสดง FPS" hint="ตัวเลขเฟรมต่อวินาทีที่ขอบขวาของจอ (ใช้บอกอาการกระตุก)">
           <Segmented value={settings.showFps ? 'on' : 'off'} options={[{ v: 'off', label: 'ปิด' }, { v: 'on', label: 'เปิด' }]} onChange={(v) => setComfort({ showFps: v === 'on' })} />
@@ -339,7 +363,7 @@ export function SettingsDialog({ onClose, playExtra }: { onClose: () => void; pl
       </div>
     </Modal>
     </div>,
-    document.body,
+    portalRoot(),
   );
 }
 

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
 import { burstSetDone, fieldCost, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId } from '@bs/engine';
 import { COLOR_LABEL, playerLabel } from '../format';
@@ -64,9 +65,35 @@ function dropHandlers(active: boolean, onDrop: () => void, setOver: (v: boolean)
 
 // ---------------------------------------------------------------- field
 
-/** เมนู Brave ใน Main Step: ร่วมร่าง / ย้ายผู้ร่วมร่าง / แยกร่าง */
-function BraveMenu({ braveId, onClose }: { braveId: string; onClose: () => void }) {
+/**
+ * เมนู Brave ใน Main Step: ร่วมร่าง / ย้ายผู้ร่วมร่าง / แยกร่าง
+ * เปิดเป็นแผงลอยเหนือกระดาน (portal ตามตำแหน่งการ์ด แบบ FlashMenu): เดิมวางในกล่องการ์ด
+ * แล้วถูกแถบกลางกระดาน/ฝั่งคู่แข่งบังปุ่ม "ย้ายไปร่วมร่างกับ…" จนกดไม่ได้
+ */
+function BraveMenu({ braveId, anchor, onClose }: { braveId: string; anchor: React.RefObject<HTMLDivElement | null>; onClose: () => void }) {
   const state = useGame((s) => s.state);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [rect, setRect] = useState<DOMRect | null>(() => anchor.current?.getBoundingClientRect() ?? null);
+  useEffect(() => {
+    let raf = 0;
+    const loop = () => {
+      const r = anchor.current?.getBoundingClientRect();
+      if (r) setRect((p) => (p && Math.abs(p.left - r.left) < 0.5 && Math.abs(p.top - r.top) < 0.5 && Math.abs(p.width - r.width) < 0.5 ? p : r));
+      raf = requestAnimationFrame(loop);
+    };
+    loop();
+    return () => cancelAnimationFrame(raf);
+  }, [anchor]);
+  // คลิกที่อื่น (นอกเมนูและนอกการ์ด) = ปิด
+  useEffect(() => {
+    const down = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (menuRef.current?.contains(t) || anchor.current?.contains(t)) return;
+      onClose();
+    };
+    document.addEventListener('pointerdown', down, true);
+    return () => document.removeEventListener('pointerdown', down, true);
+  }, [anchor, onClose]);
   const dispatch = useGame((s) => s.dispatch);
   const card = state.cards[braveId]!;
   const attached = !state.players[card.owner].field.includes(braveId);
@@ -76,9 +103,16 @@ function BraveMenu({ braveId, onClose }: { braveId: string; onClose: () => void 
     onClose();
     dispatch({ type: 'brave', player: card.owner, braveId, hostId, ...(hostId === null && placement ? { placement } : {}) });
   };
-  return (
+  if (!rect) return null;
+  const cx = Math.min(Math.max(rect.left + rect.width / 2, 120), window.innerWidth - 120);
+  const below = rect.top + rect.height / 2 < window.innerHeight / 2;
+  const pos: React.CSSProperties = below ? { top: rect.bottom + 10 } : { bottom: window.innerHeight - rect.top + 10 };
+  return createPortal(
     <div
-      className="absolute inset-x-[-1.5rem] bottom-full z-30 mb-2 flex flex-col gap-1 rounded-lg border border-emerald-300/60 bg-slate-900 p-1.5 shadow-xl"
+      ref={menuRef}
+      data-brave-menu={braveId}
+      className="fixed z-[65] flex w-[15rem] -translate-x-1/2 flex-col gap-1 rounded-lg border border-emerald-300/60 bg-slate-900/95 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.7)]"
+      style={{ left: cx, ...pos, animation: 'fx-fade-in 0.15s ease-out both' }}
       onClick={(e) => e.stopPropagation()}
     >
       <span className="px-1 text-[11px] font-bold text-emerald-300">{db.get(card.cardNo).name}</span>
@@ -104,7 +138,8 @@ function BraveMenu({ braveId, onClose }: { braveId: string; onClose: () => void 
       <button type="button" className="rounded px-2 py-0.5 text-xs text-slate-400 hover:text-white" onClick={onClose}>
         ปิด
       </button>
-    </div>
+    </div>,
+    portalRoot(),
   );
 }
 
@@ -239,7 +274,7 @@ function FlashMenu({ cardId, anchor, onClose }: { cardId: string; anchor: React.
         style={{ left: `calc(50% + ${rect.left + rect.width / 2 - cx}px)` }}
       />
     </div>,
-    document.body,
+    portalRoot(),
   );
 }
 
@@ -783,7 +818,7 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
           </div>
           );
         })}
-        {braveMenu && (braveMenu === cardId ? ownTurnMain : braveOwnMain(braveMenu)) && <BraveMenu braveId={braveMenu} onClose={() => setBraveMenu(null)} />}
+        {braveMenu && (braveMenu === cardId ? ownTurnMain : braveOwnMain(braveMenu)) && <BraveMenu braveId={braveMenu} anchor={boxRef} onClose={() => setBraveMenu(null)} />}
         {(braveDrop || fieldBraveDrop) && (
           <div data-arrow-avoid className="absolute inset-x-1 bottom-1 z-10 rounded bg-emerald-400 py-0.5 text-center text-xs font-bold text-slate-900 shadow">
             {over ? 'ปล่อยเพื่อร่วมร่าง' : 'ร่วมร่างได้'}
@@ -2204,7 +2239,7 @@ function HandMenuPortal({ anchor, below, children }: { anchor: React.RefObject<H
     >
       {children}
     </div>,
-    document.body,
+    portalRoot(),
   );
 }
 

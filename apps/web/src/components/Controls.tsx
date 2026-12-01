@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
 import { activatableOptions, blockForced, bpOf, cardLevel, currentBp, effectSummonTax, isSpiritLike, levelOf, minCores, onStageAbilities, opponentOf, PLAYERS, levelBoostSources, summonLevelCostBoost, summonMinCores, trashSummonRule, type GameState, type PlayerId } from '@bs/engine';
 import { cardName, formatEvent, playerLabel } from '../format';
@@ -1307,7 +1308,7 @@ export function ShownFan() {
               </button>
             ))}
           </div>,
-          document.body,
+          portalRoot(),
         )}
     </>
   );

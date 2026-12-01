@@ -1443,9 +1443,11 @@ function baseCostInner(state: GameState, db: CardDatabase, cardId: string, zone:
     }
     // BS27 เดธคิงสเนค: "การ์ดสปิริตนี้ในมือถือว่ามีคอสต์ N" ขณะเงื่อนไขจริง
     for (const ab of db.get(card.cardNo).abilities) {
-      if (ab.kind !== 'handCostSet' || !ab.self || ab.cost === 'life') continue;
+      if (ab.kind !== 'handCostSet' || !ab.self) continue;
       if (!conditionHolds(state, cardId, ab.if, false, false, db)) continue;
-      cost = cost === null ? ab.cost : Math.min(cost, ab.cost);
+      // SD27 โฮโรโร-กิอุม: "การ์ดสปิริตนี้ในมือ ถือว่ามีคอสต์เท่ากับจำนวนไลฟ์ของเรา"
+      const v = ab.cost === 'life' ? owner.life.length : ab.cost;
+      cost = cost === null ? v : Math.min(cost, v);
     }
     // BS26 ประกายแห่งซูเปอร์โนวา: ในเทิร์นนี้คอสต์เท่ากับจำนวนไลฟ์
     for (const t of state.turnHandCostLife ?? []) {

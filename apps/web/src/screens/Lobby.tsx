@@ -5,6 +5,7 @@
  *  - หน้าห้อง: โต๊ะ 1 โต๊ะ 2 ที่นั่ง กด ENTRY เพื่อนั่ง (ครบสองคน = เริ่มเกม)
  */
 import { useEffect, useRef, useState } from 'react';
+import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
 import type { DuelRoom, LobbyEntry, TableSeat } from '../online/transport';
 import { sfx } from '../sfx';
@@ -491,7 +492,7 @@ function CasualDetails({ onClose }: { onClose: () => void }) {
         <li>กด "ดู Replay" ในประวัติเพื่อดูเกมนั้นซ้ำได้ (เก็บ 30 เกมล่าสุด · Replay จากแอปเวอร์ชันหลักเก่าดูไม่ได้)</li>
       </ul>
     </Modal>,
-    document.body,
+    portalRoot(),
   );
 }
 
@@ -537,7 +538,7 @@ function CasualHistoryPanel({ onClose }: { onClose: () => void }) {
         </>
       )}
     </Modal>,
-    document.body,
+    portalRoot(),
   );
 }
 

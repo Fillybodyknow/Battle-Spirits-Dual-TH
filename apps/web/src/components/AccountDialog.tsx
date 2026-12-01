@@ -3,6 +3,7 @@
  * อยู่นอกเกม จึงใช้หน้าต่าง (Modal) ได้
  */
 import { useEffect, useMemo, useState } from 'react';
+import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
 import { isXRare } from '@bs/cards';
 import { account, playerId, useAccount } from '../account/account';
@@ -53,7 +54,7 @@ export function AccountDialog({ onClose, fallbackAvatar, allowSyncNow }: { onClo
         </>
       )}
     </Modal>,
-    document.body,
+    portalRoot(),
   );
 }
 

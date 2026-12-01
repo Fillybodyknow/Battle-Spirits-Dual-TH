@@ -57,3 +57,18 @@ export const cardThumb = (cardNo: string): string | undefined => CARD_THUMB[card
 
 /** URL ภาพของการ์ด หรือ undefined ถ้ายังไม่มีภาพ */
 export const cardArt = (cardNo: string): string | undefined => CARD_ART[cardNo];
+
+/**
+ * ภาพการ์ดโหลดไม่สำเร็จ (เน็ตสะดุด / แคชในเครื่องเสีย): ลองใหม่สูงสุด 2 ครั้งด้วย URL ที่ต่อท้าย ?r= (ข้ามแคชเดิม · เซิร์ฟเวอร์ไม่สนพารามิเตอร์นี้)
+ * ใช้เป็น onError ของ <img> ภาพการ์ด
+ */
+export function retryImage(e: { currentTarget: HTMLImageElement }): void {
+  const img = e.currentTarget;
+  const n = Number(img.dataset.retry ?? 0);
+  if (n >= 2) return;
+  img.dataset.retry = String(n + 1);
+  const base = img.src.split('?')[0];
+  setTimeout(() => {
+    if (img.isConnected) img.src = `${base}?r=${Date.now()}`;
+  }, n === 0 ? 300 : 2000);
+}

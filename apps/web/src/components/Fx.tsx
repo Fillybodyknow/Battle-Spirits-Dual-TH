@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { portalRoot } from '../portal';
 import { opponentOf, type PlayerId } from '@bs/engine';
 import { cardArt, GEM_IMG } from '../assets';
 import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_MS, CUTIN_SLAM, castCards, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, fieldScaleOf, GHOST_MS, isFxBlocking, layoutRect, MILL_MS, millBreakAt, millDuration, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
@@ -1275,7 +1276,7 @@ function zoomPunch(x: number, y: number, duration = 520, hold = 0.4) {
 function spawnFx(style: Partial<CSSStyleDeclaration>, keyframes: Keyframe[], opts: KeyframeAnimationOptions) {
   const el = document.createElement('div');
   Object.assign(el.style, { position: 'fixed', pointerEvents: 'none', zIndex: '44' }, style);
-  document.body.appendChild(el);
+  portalRoot().appendChild(el);
   el.animate(keyframes, { fill: 'both', ...opts }).onfinish = () => el.remove();
 }
 

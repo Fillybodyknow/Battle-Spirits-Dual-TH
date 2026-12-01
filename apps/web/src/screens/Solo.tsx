@@ -3,6 +3,7 @@
  * ข้อมูลด่าน: solo/gates.ts · ความคืบหน้า: solo/progress.ts
  */
 import { useEffect, useRef, useState } from 'react';
+import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
 import { BTN } from '../components/Modal';
 import { Icon, type IconName } from '../components/Icon';
@@ -760,7 +761,7 @@ function SoloDeckMenu({ deck, onClose }: { deck: DeckId; onClose: () => void }) 
         </button>
       </div>
     </div>,
-    document.body,
+    portalRoot(),
   );
 }
 
@@ -825,7 +826,7 @@ function OpponentDeck({ deck, name, description, onClose }: { deck: DeckId; name
         </div>
       </div>
     </div>,
-    document.body,
+    portalRoot(),
   );
 }
 

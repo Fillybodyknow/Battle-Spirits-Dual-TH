@@ -27,7 +27,11 @@ self.addEventListener('activate', (event) => {
  * เกิดตอนเปิดเว็บตรงช่วงที่กำลังสลับเวอร์ชัน · ห้ามเก็บ ไม่งั้น CSS/JS เสียถาวร (หน้าไม่มีสไตล์ / จอดำ จนกว่าจะล้างแคช)
  */
 function wrongAsset(url, res) {
-  return /text\/html/i.test(res.headers.get('content-type') || '') && !/\.html?$/i.test(url.pathname);
+  const type = res.headers.get('content-type') || '';
+  if (/text\/html/i.test(type) && !/\.html?$/i.test(url.pathname)) return true;
+  // ภาพที่ไม่ได้เป็นภาพ (ตอบผิดชนิด) = ของเสีย
+  if (/\.(webp|png|jpe?g|gif|avif)$/i.test(url.pathname) && type && !/^image\//i.test(type)) return true;
+  return false;
 }
 
 /** ตอบคำขอแบบช่วง (Range: เพลงใน <audio>) จากไฟล์เต็มที่เก็บไว้ → 206 */

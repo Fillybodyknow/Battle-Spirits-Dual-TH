@@ -1438,7 +1438,7 @@ function ask(ctx: Ctx, item: QueuedEffect, choice: DistributiveOmit<PendingChoic
     player === item.controller &&
     !choice.optional &&
     !choice.revealed &&
-    MULTI_STEPS.has(choice.step.do) &&
+    (MULTI_STEPS.has(choice.step.do) || ALL_TARGET_EXTRA.has(choice.step.do)) &&
     ((choice.step as { count?: number }).count ?? 1) === 1 &&
     choice.candidates.length > 1
   ) {
@@ -1480,6 +1480,8 @@ function poisonCountOf(ctx: Ctx, id: string): number {
 }
 
 /** step ที่เลือกหลายเป้า (count > 1) ได้ทีเดียว: choice multiCard → applyPicks */
+/** BS10 มิโคโตะ: step เลือกเป้า 1 ตัวที่ไม่อยู่ใน MULTI_STEPS แต่ "1 ตัว = ทั้งหมด" ได้ (BP+ ของเรา / ไม่ถูกทำลายในเทิร์นนี้) */
+const ALL_TARGET_EXTRA = new Set<Step['do']>(['buffChosen', 'noDestroyChosenThisTurn']);
 const MULTI_STEPS = new Set<Step['do']>([
   'destroyChosenOpponent',
   'exhaustOpponent',
@@ -2893,7 +2895,9 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         return;
       }
       if (step.count <= 0 || s.players[opp].deck.length === 0) return;
-      const candidates = s.players[opp].field.filter((id) => spiritLike(id) && isSpiritLike(db.get(s.cards[id]!.cardNo)) && hits(id));
+      // เป้าของ Poison Blade = สปิริต/อัลติเมทของคู่แข่งเสมอ (ตามคำอธิบายคีย์เวิร์ด) ไม่ขึ้นกับถ้อยคำของการ์ดที่สั่งให้ทำงาน
+      // (เบิร์สเวน่อม "ให้ Poison Blade ของสปิริตของเรา…ทำงาน" = spiritsOnly → เคยเล็งอัลติเมทไม่ได้)
+      const candidates = s.players[opp].field.filter((id) => isSpiritLike(db.get(s.cards[id]!.cardNo)) && hits(id));
       if (candidates.length === 0) return;
       // ถามเสมอแม้มีเป้าตัวเดียว: Kagemusha / ซิกเฟซุล ของคู่แข่งดักได้ตอนเลือกเป้า
       ask(ctx, item, { kind: 'card', prompt: `Poison Blade: เลือกสปิริต/อัลติเมทของคู่แข่งที่จะวางการ์ดใบบนสุดเด็คคู่แข่งไว้ใต้ (เหลือ ${step.count} ใบ)`, candidates, step });
@@ -5334,6 +5338,11 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const pool = PLAYERS.flatMap((p) => [...s.players[p].field.filter((c) => spiritLike(c)), ...s.players[p].field.flatMap((c) => s.cards[c]!.braves)]);
       const candidates = pool.filter((c) => s.cards[c]!.owner === me || hits(c));
       if (candidates.length === 0) return;
+      // BS10 มิโคโตะ: สั่งใช้โดย Catalyze ที่ "เลือกเป้า 1 ตัว = ทั้งหมด" → สปิริต/เบรฟทั้งหมด (ข้อความไม่ระบุฝ่าย = ทั้งสองฝ่าย · เจ้าของโปรเจกต์กำหนด)
+      if (item.allTargets) {
+        item.steps.unshift({ do: 'applyPicks', picks: candidates, step, player: me, kage: true });
+        return;
+      }
       ask(ctx, item, { kind: 'card', prompt: 'เลือกสปิริต/เบรฟ 1 ตัว: เอฟเฟกต์ไร้ผล แล้วนำกลับไปไว้ใต้สุดเด็ค', candidates, step });
       return;
     }

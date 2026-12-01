@@ -17,6 +17,14 @@
 .h-screen {
   height: var(--app-h, 100vh);
 }
+/* เว้นขอบจอ (จอขอบโค้ง · ตั้งค่า bs-edge): สคริปต์ใน index.html ตั้ง data-edge + --edge แล้วหด --app-w/--app-h ให้เท่ากรอบ
+ * transform = กรอบนี้เป็นที่อ้างอิงของ position: fixed ข้างใน (ปุ่มมุมจอ/แผงลอยเข้ามาอยู่ในกรอบด้วย) · ของลอยต้องวางใน #portal (portal.ts) */
+html[data-edge] #app {
+  position: fixed;
+  inset: var(--edge);
+  transform: translateZ(0);
+  overflow: hidden;
+}
 
 html,
 body {

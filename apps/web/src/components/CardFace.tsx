@@ -1,6 +1,6 @@
 import type { CardDef, SymbolColor } from '@bs/cards';
 import { useEffect, useRef, useState } from 'react';
-import { CARD_THUMB_W, IMG, cardArt, cardThumb } from '../assets';
+import { CARD_THUMB_W, IMG, cardArt, cardThumb, retryImage } from '../assets';
 import { COLOR_BG, COLOR_BORDER, TYPE_LABEL } from '../format';
 
 function Gems({ map, shape }: { map: CardDef['symbols']; shape: 'diamond' | 'dot' }) {
@@ -54,7 +54,7 @@ function ArtImg({ def, art }: { def: CardDef; art: string }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [full]);
-  return <img ref={ref} src={full ? art : thumb} alt={def.name} draggable={false} decoding="async" className="h-full w-full object-cover" />;
+  return <img ref={ref} src={full ? art : thumb} alt={def.name} draggable={false} decoding="async" onError={retryImage} className="h-full w-full object-cover" />;
 }
 
 function CardArt({ def, art, level, payCost }: { def: CardDef; art: string; level?: number; payCost?: number }) {

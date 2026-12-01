@@ -394,4 +394,15 @@ describe('Booster Set 14 (ม่วง)', () => {
     expect(s.players.p1.field).toContain(b);
     expect(s.players.p1.hand.length).toBe(hand);
   });
+
+  it('บทโหมโรงสู่หายนะ Lv2: ดรอว์สเต็ปของเรา มีสปิริตเผ่า [มนุษย์มังกร] = จั่วเพิ่ม 1 ใบ', () => {
+    let s = setup();
+    put(s, 'p2', no('บทโหมโรงสู่หายนะ'), 2);
+    put(s, 'p2', 'BS26-C001', 1); // มนุษย์มังกร/มังกรดวงดาว
+    const hand = s.players.p2.hand.length;
+    s = act(s, { type: 'endMain', player: 'p1' });
+    while (s.turnPlayer === 'p1' && !s.choice) s = act(s, { type: 'endAttackStep', player: 'p1' });
+    expect(s.turnPlayer).toBe('p2');
+    expect(s.players.p2.hand.length).toBe(hand + 2);
+  });
 });

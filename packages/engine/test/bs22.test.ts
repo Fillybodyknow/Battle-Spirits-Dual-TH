@@ -312,6 +312,19 @@ describe('BS22 (BS28 ม่วง)', () => {
     expect(s.cards[foe]!.under?.length).toBe(1);
   });
 
+  it('เบิร์สเวน่อม [Flash]: Poison Blade ที่สั่งให้ทำงานเล็งอัลติเมทของคู่แข่งได้ (รายงานผู้เล่น: เคยเล็งไม่ได้)', () => {
+    let s = setup();
+    const tamuz = put(s, 'p1', no('อัศวินตกสวรรค์ ทามุซ'), 1);
+    const ult = put(s, 'p2', no('อัลติเมท เจโรนิมอนด์'), 3);
+    const venom = card(s, 'p1', no('เบิร์สเวน่อม'), 'hand');
+    s.queue = [{ controller: 'p1', sourceId: venom, steps: [{ do: 'allyPoisonBlade', count: 1 } as Step], paidWithSoul: false, trashWhenDone: false }];
+    s = act(s, { type: 'endMain', player: 'p1' });
+    s = choose(s, tamuz);
+    expect(s.choice?.kind === 'card' && s.choice.candidates).toEqual([ult]);
+    s = settle(s, [ult]);
+    expect(s.cards[ult]!.under?.length).toBe(1);
+  });
+
   it('อัลติเมท อาเธอร์ U Trigger: ทำลายสปิริตที่เสื่อมสภาพได้ = ไลฟ์คู่แข่ง 1 เม็ดไปรีเสิร์ฟ', () => {
     let s = setup();
     const art = put(s, 'p1', no('อัลติเมท อาเธอร์'), 1);
