@@ -1,8 +1,8 @@
 import { BAN_LABEL, BANLIST, rarityOf, type TextEffect } from '@bs/cards';
-import { braveText, COLOR_LABEL, RARITY_BADGE, TYPE_LABEL } from '../format';
+import { COLOR_LABEL, RARITY_BADGE, TYPE_LABEL } from '../format';
 import { db } from '../store';
 import { CardArt } from '../screens/shared';
-import { AbilityText, BraveBanner, BurstText, hasTypeChips, MagicTypeChip, splitBurst } from './CardInspector';
+import { AbilityText, BraveSection, braveSectionAt, BurstText, hasTypeChips, MagicTypeChip, splitBurst } from './CardInspector';
 
 /** แผงรายละเอียดการ์ด (ภาพ, ระดับ, ประเภท/สี/คอสต์, เลเวล, เอฟเฟกต์) ใช้ในหน้าดูเด็คและหน้าจัดเด็ค */
 export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string; className?: string }) {
@@ -27,16 +27,6 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
           {def.family.length > 0 && <> · {def.family.join(' / ')}</>}
         </div>
       </div>
-      {(() => {
-      const bt = braveText(def.braveCondition);
-      if (!bt) return null;
-      return (
-        <div>
-          <BraveBanner def={def} />
-          {bt.bonus && <p className="text-[15px] leading-relaxed text-sky-200">เอฟเฟกต์ติดตัวที่ให้ผู้ร่วมร่าง: {bt.bonus}</p>}
-        </div>
-      );
-    })()}
       {/* อัลติเมท: 《เงื่อนไขอัญเชิญ: ...》 */}
       {(def.summonCondition as { text?: string } | undefined)?.text && (
         <div className="rounded-lg bg-amber-900/30 px-3 py-2 ring-1 ring-amber-400/30">
@@ -61,7 +51,8 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
           </div>
         )}
         {/* ป้ายเลเวล/จังหวะ + เน้นคำสำคัญ แบบเดียวกับหน้าดูการ์ดในเกม (CardInspector) */}
-        {(def.effects as TextEffect[]).map((e, i) => (
+        {(def.effects as TextEffect[]).map((e, i) => [
+          i === braveSectionAt(def) && <BraveSection key="brave" def={def} />,
           <div key={i} className="rounded-lg bg-black/30 p-2">
             {(e.levels || e.timing || e.keyword || e.flash || e.granted || e.hand || e.whileBraved) && (
               <div className="mb-1 flex flex-wrap items-center gap-1">
@@ -84,8 +75,9 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
             <p className="text-[15px] leading-relaxed text-sky-200">
               {e.timing === 'burst' ? <BurstText text={e.text} /> : <AbilityText text={e.text} />}
             </p>
-          </div>
-        ))}
+          </div>,
+        ])}
+        {braveSectionAt(def) === def.effects.length && <BraveSection def={def} />}
       </div>
     </aside>
   );

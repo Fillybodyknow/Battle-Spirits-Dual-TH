@@ -662,11 +662,13 @@ function CutInTheme({ theme, dur, slam, special, rich }: { theme: CutInThemeName
  */
 function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDone: () => void }) {
   const dur = fx.special ? CUTIN_MS.special : CUTIN_MS.normal;
-  useAutoDismiss(onDone, fx.delay + dur);
-  const [shown, setShown] = useState(fx.delay === 0);
+  // อันที่ตามหลัง Cut-in อื่นในชุดเดียวกัน: รอนับจากตอนขึ้นเป็นอันแรกของคิว (wait)
+  const wait = fx.wait ?? fx.delay;
+  useAutoDismiss(onDone, wait + dur);
+  const [shown, setShown] = useState(wait === 0);
   useEffect(() => {
-    if (fx.delay === 0) return;
-    const t = setTimeout(() => setShown(true), fx.delay);
+    if (wait === 0) return;
+    const t = setTimeout(() => setShown(true), wait);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

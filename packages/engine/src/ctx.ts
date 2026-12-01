@@ -1,5 +1,5 @@
 import type { CardDatabase, CardDef } from '@bs/cards';
-import { ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, payableCost, removeCore, removeFrom, summonLevelCostBoost, type StaticSource } from './rules';
+import { symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, payableCost, removeCore, removeFrom, summonLevelCostBoost, type StaticSource } from './rules';
 import { PLAYERS, opponentOf, type EndReason, type GameEvent, type GameState, type Phase, type PlayerId } from './types';
 import { newBatch, queueLifeLostTriggers, queueTriggers } from './effects';
 import { activeSeat, allZones, ownerZones, seatOfCard, zonesOf } from './seats';
@@ -251,6 +251,14 @@ export function loseLife(ctx: Ctx, player: PlayerId, amount: number, winner: Pla
     if (amount > left) emitStatic(ctx, ultCap);
     amount = Math.min(amount, left);
     ultRec.used += amount;
+  }
+  // BS24 ซิลลิมาไนต์: เอฟเฟกต์ของสปิริตคู่แข่งที่มีเจ็ม N เม็ด ทำให้ไลฟ์ลดไม่ได้
+  if (src && !attack && opts.bySource) {
+    const sh = symbolLifeShieldSource(ctx.s, ctx.db, player, opts.bySource);
+    if (sh) {
+      emitStatic(ctx, sh);
+      amount = 0;
+    }
   }
   // กำแพงผลึกขาว: ทั้งเทิร์นไลฟ์เสียรวมไม่เกิน 1 (ทุกความเสียหาย ทั้งโจมตีและเอฟเฟกต์ · ไม่นับการจ่ายไลฟ์ของเราเอง)
   const cap = opts.selfOnly ? undefined : (ctx.s.lifeCapOne ?? []).find((l) => l.player === player && l.turn === ctx.s.turn);

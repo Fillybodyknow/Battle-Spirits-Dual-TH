@@ -585,6 +585,47 @@ function endTurn(ctx: Ctx): void {
 /** ส่งเทิร์นให้อีกฝ่าย */
 function finishTurn(ctx: Ctx): void {
   const { s } = ctx;
+  // BS24 มาร์สบริงเกอร์: เมื่อจบเทิร์นของเรา ฟื้นสภาพอัลติเมท 3 ตัว แล้วทำแอทแท็คสเต็ป + เอนด์สเต็ปอีกครั้งได้
+  const ex = s.turnEndExtra;
+  if (ex && ex.turn === s.turn && ex.player === s.turnPlayer) {
+    delete s.turnEndExtra;
+    enqueue(ctx, {
+      controller: ex.player,
+      sourceId: ex.sourceId,
+      steps: [
+        { do: 'refreshChosenAlly', filter: { types: ['ultimate'] }, count: 3 },
+        { do: 'chooseOne', options: [{ label: 'ทำแอทแท็คสเต็ปและเอนด์สเต็ปอีกครั้ง', steps: [{ do: 'extraAttackEndSteps' }] }, { label: 'ไม่ทำ', steps: [] }] },
+      ],
+      paidWithSoul: false,
+      trashWhenDone: false,
+    });
+    runQueue(ctx);
+    if (s.winner) return;
+    if (s.choice) {
+      s.resume = 'turnEndExtra';
+      return;
+    }
+    turnEndExtraDone(ctx);
+    return;
+  }
+  passTurn(ctx);
+}
+
+/** BS24 มาร์สบริงเกอร์: เลือกทำแอทแท็คสเต็ปเพิ่ม = เข้าแอทแท็คสเต็ป (จบแล้วไปเอนด์สเต็ปตามปกติ) ไม่งั้นส่งเทิร์น */
+function turnEndExtraDone(ctx: Ctx): void {
+  const { s } = ctx;
+  if (s.extraAttackPending) {
+    const src = s.extraAttackPending;
+    delete s.extraAttackPending;
+    emit(ctx, { type: 'extraStep', player: s.turnPlayer, step: 'attack', cardId: src });
+    enterAttackStep(ctx, s.turnPlayer);
+    return;
+  }
+  passTurn(ctx);
+}
+
+function passTurn(ctx: Ctx): void {
+  const { s } = ctx;
   for (const card of Object.values(s.cards)) {
     card.turnBp = 0;
     card.usedThisTurn = [];
@@ -1689,6 +1730,12 @@ function resolveBattle(ctx: Ctx): void {
       if (toVoid && dmg > 0) emitStatic(ctx, toVoid);
       if (loseLife(ctx, defender, dmg, attacker.owner, toVoid ? 'void' : 'reserve', true)) return;
       lostLife = true;
+      battle.lifeHitBy = attacker.id;
+      // BS24 ไดเมนชันชิลด์: ไลฟ์ลดจากผู้โจมตีที่ตรงตัวกรอง = ทำลายผู้โจมตีนั้น
+      const dh = battle.destroyOnLifeHit;
+      if (dh && dh.player === defender && s.players[attacker.owner].field.includes(attacker.id) && matchesFilter(s, db, attacker.id, dh.filter)) {
+        destroyCard(ctx, attacker.id, defender, { bySource: dh.sourceId, effect: true });
+      }
       queueLifeLostTriggers(ctx, defender, dmg, attacker.id);
     }
   } else if (battle.noCompare) {
@@ -1712,6 +1759,12 @@ function resolveBattle(ctx: Ctx): void {
     for (const id of destroyedBlockers) destroyCard(ctx, id, attacker.owner, { bySource: attacker.id });
     if (s.winner) return;
     if (attackerLoses) destroyCard(ctx, attacker.id, defender, { bySource: results.find((r) => bpA <= r.bp)!.id });
+    // BS24 อัลฟาร์ด: อัลติเมทนี้ถูกทำลายจากการเทียบ BP เพียงฝ่ายเดียว = ทำลายการ์ดคู่แข่งที่ต่อสู้อยู่ 1 ตัว
+    if (attackerLoses && destroyedBlockers.length === 0 && (battle.lossRevenge ?? []).includes(attacker.id)) {
+      const foe = blockers.find((id) => s.players[defender].field.includes(id));
+      if (foe) destroyCard(ctx, foe, attacker.owner, { bySource: attacker.id, effect: true });
+      if (s.winner) return;
+    }
     // BS09 "เมื่อสปิริตของเราชนะและทำลายสปิริตคู่แข่งจากการต่อสู้เทียบ BP"
     {
       const batch = newBatch(ctx);
@@ -1947,6 +2000,7 @@ export function applyAction(state: GameState, input: Action, db: CardDatabase): 
       } else if (resume === 'endTurn') finishTurn(ctx);
       else if (resume === 'drawStepStart') startDraw(ctx);
       else if (resume === 'extraDraw') endTurn(ctx);
+      else if (resume === 'turnEndExtra') turnEndExtraDone(ctx);
       else if (resume === 'declareAttack') {
         // สุสานของจักรพรรดิมาร: จ่ายคอร์แล้ว ผู้โจมตียังอยู่ = โจมตีต่อ
         const pa = ctx.s.pendingAttack;

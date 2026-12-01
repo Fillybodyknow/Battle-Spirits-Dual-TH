@@ -267,14 +267,14 @@ describe('Booster Set 23 (X ยุค 12 ราศี + CP14)', () => {
     expect(countAllies(s2, db, 'p1', { family: 'ดีว่า' })).toBe(2);
   });
 
-  it('ไชนิ่ง-ริวแมน (U Battou): อัญเชิญเบรฟ [ดาบกระบี่] จากมือ คอสต์รวมไม่เกิน 7 แล้วจั่ว 1 ใบ', () => {
+  it('ไชนิ่ง-ริวแมน (U Draw Blade): อัญเชิญเบรฟ [ดาบกระบี่] จากมือ คอสต์รวมไม่เกิน 7 แล้วจั่ว 1 ใบ', () => {
     let s = setup();
     const blades = ['กำปั้นเพลิงชาด ฮิโนโกะนัคเคิล', 'ดาบปีศาจ เดวิดซิซเซอร์', 'ธนูหงส์มรกต นิกซ์โบว์', 'หอกเทพสายฟ้า เทรนแลนซ์'].map((n) => card(s, 'p1', no(n), 'hand'));
     put(s, 'p1', no('มังกรไฟน้อย ฮิโนโกะ'), 1); // คอสต์ 3 (เงื่อนไขอัญเชิญ)
     const ryu = card(s, 'p1', no('จักรพรรดิมังกรดาบเจิดจรัส ไชนิ่ง-ริวแมน', 3), 'hand'); // สีแดง
     const cost = payableCost(s, db, 'p1', db.get(s.cards[ryu]!.cardNo));
     s = act(s, { type: 'summon', player: 'p1', cardId: ryu, payment: s.players.p1.reserve.slice(0, cost), placement: s.players.p1.reserve.slice(cost, cost + 1) } as Action);
-    s = option(s, '[U Battou]');
+    s = option(s, '[U Draw Blade]');
     const c = s.choice!;
     expect(c.kind).toBe('multiSummon');
     if (c.kind !== 'multiSummon') return;

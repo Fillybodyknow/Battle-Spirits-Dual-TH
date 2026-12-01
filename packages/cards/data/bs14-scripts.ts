@@ -447,7 +447,7 @@ export const BS14_SCRIPTS: Record<string, CardScript> = {
     { ...curse([1]), granted: true },
   ],
   'นครนรก ไคน่า': [
-    { kind: 'trigger', on: 'allyExhausted', levels: ALL2, attackStepOnly: true, subject: { card: { types: SPIRIT, textIncludes: ['Curse'] } }, steps: [{ do: 'draw', count: 1 }] },
+    { kind: 'trigger', on: 'allyExhausted', levels: ALL2, attackStepOnly: true, subject: { card: { types: SPIRIT, textIncludes: ['Curse', 'Destructive Curse'] } }, steps: [{ do: 'draw', count: 1 }] },
     { kind: 'trigger', on: 'endStep', levels: [2], steps: [{ do: 'summonFromTrash', filter: { types: ['spirit'], family: CURSED } }] },
   ],
   ดีมอนส์พัพเพ็ต: [{ kind: 'magic', timing: 'flash', steps: [{ do: 'summonFromTrashFree', filter: { types: ['spirit'], maxCost: 6, family: CURSED }, noTriggers: true }] }],

@@ -197,6 +197,16 @@ export interface Battle {
   colorless?: boolean;
   /** BS23 ลิบรา-โกเล็ม: ขณะที่ผู้โจมตีตัวนี้อยู่ในรูปแบบฟื้นสภาพ ไลฟ์ของคู่แข่งไม่ลดลง */
   noLifeIfRefreshed?: string;
+  /** BS24 แกครักซ์: U Trigger ของการ์ดนี้ไม่ทำงานในการต่อสู้นี้ */
+  uTriggerSkip?: string;
+  /** การ์ดที่ U Trigger ทำงานแล้วในการต่อสู้นี้ */
+  uTriggerFired?: string[];
+  /** BS24 ไดเมนชันชิลด์: ไลฟ์ของ player ลดจากผู้โจมตีที่ตรงตัวกรอง = ทำลายผู้โจมตี */
+  destroyOnLifeHit?: { player: PlayerId; sourceId: string; filter: import('@bs/cards').CardFilter };
+  /** ผู้โจมตีที่ทำให้ไลฟ์ลดในการต่อสู้นี้ */
+  lifeHitBy?: string;
+  /** BS24 อัลฟาร์ด: ผู้โจมตีนี้ถูกทำลายจากการเทียบ BP เพียงฝ่ายเดียว = ทำลายผู้ต่อสู้ของคู่แข่ง 1 ตัว */
+  lossRevenge?: string[];
   /** BS28 โลกจันทราฯ: ตอนตัดสินผล ไม่เทียบ BP และถือว่าผู้โจมตีไม่ถูกป้องกัน */
   asUnblocked?: boolean;
   /** BS28 บับบลี่คอนฟิวส์: ผู้เล่นนี้ไม่เสียไลฟ์จากการโจมตีในการต่อสู้นี้ */
@@ -500,7 +510,7 @@ export interface GameState {
   }[];
   /** ขั้นตอนของเทิร์นที่ต้องเดินต่อเมื่อเลือกเสร็จ (เช่น เอฟเฟกต์ใน Draw Step ให้เลือกทิ้งการ์ด) */
   /** extraDraw = ดรอว์สเต็ปเพิ่มหลังแอทแท็คสเต็ปจบแล้ว (มีตัวเลือกค้าง) → เดินต่อไปเอนด์สเต็ป */
-  resume: 'afterDraw' | 'afterStart' | 'resolveBattle' | 'endBattle' | 'endTurn' | 'drawStepStart' | 'declareAttack' | 'extraDraw' | null;
+  resume: 'afterDraw' | 'afterStart' | 'resolveBattle' | 'endBattle' | 'endTurn' | 'drawStepStart' | 'declareAttack' | 'extraDraw' | 'turnEndExtra' | null;
   /** BS09 สุสานของจักรพรรดิมาร: การโจมตีที่รอผู้เล่นเลือกคอร์ที่จะจ่ายก่อน */
   pendingAttack?: { attackerId: string; fa?: { attackerId: string; holderId: string } };
   burstSetThisTurn: boolean;
@@ -604,6 +614,10 @@ export interface GameState {
   usedOncePerGame?: string[];
   /** BS14 จัดจ์เมนต์ ดราโกนิส: ผู้เล่นที่ได้เล่นเทิร์นของตัวเองอีก 1 เทิร์นหลังจบเทิร์นนี้ (turn = เทิร์นที่ได้สิทธิ์) */
   extraTurn?: { player: PlayerId; turn: number };
+  /** BS24 มาร์สบริงเกอร์: เมื่อจบเทิร์นนี้ ฟื้นสภาพอัลติเมท 3 ตัว แล้วแอทแท็คสเต็ป + เอนด์สเต็ปอีกครั้ง */
+  turnEndExtra?: { player: PlayerId; turn: number; sourceId: string };
+  /** (ภายใน) เลือกทำแอทแท็คสเต็ปเพิ่มแล้ว รอเข้าสเต็ป */
+  extraAttackPending?: string;
   /** BS14: จำนวนการต่อสู้ที่เกิดในเทิร์นนี้ (นับตอนเริ่มการต่อสู้) */
   battlesThisTurn?: { turn: number; count: number };
   // ---------------- BS08

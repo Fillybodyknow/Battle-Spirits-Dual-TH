@@ -47,6 +47,8 @@ export type Condition =
   | { anyAllySoul: true }
   /** สปิริตนี้ร่วมร่างกับ Brave อยู่ */
   | { selfBraved: true }
+  /** BS24 ราสตาบาน: เบรฟนี้ร่วมร่างอยู่กับอัลติเมท */
+  | { braveOnUltimate: true }
   /** เด็คเรามีอย่างน้อย N ใบ */
   | { deckAtLeast: number }
   /** การ์ดของเราบนสนามที่ตรงตัวกรองมีอย่างน้อย 1 ใบ (ไม่ระบุ types = สปิริต/อัลติเมท) */
@@ -188,7 +190,9 @@ export type Condition =
    * Rush (กติกา 14 Rush): มีเจ็มสี color บนฟิลด์เราอย่างน้อย count เม็ด
    * (เบรฟที่ให้ "Rush ไม่สนเงื่อนไข" กับผู้ร่วมร่าง = rushIgnore ทำให้เป็นจริงเสมอ)
    */
-  | { rush: { color: Color; count: number } }
+  | { rush: { color: Color | /** BS24 เฟลมซอว์: เจ็มอัลติเมท */ 'ultimate'; count: number } }
+  /** BS24 แกครักซ์: U Trigger ของการ์ดนี้ยังไม่ทำงานในการต่อสู้นี้ */
+  | { uTriggerPending: true }
   /** "เมนสเต็ปของเรา" */
   | { ownMainStep: true }
   /** กลับเงื่อนไข */
@@ -219,6 +223,8 @@ export interface CountPer {
   anySide?: true;
   /** allies: นับการ์ดนี้เองด้วยแม้ออกจากสนามแล้ว ("เมื่อสปิริตนี้ถูกทำลาย: ต่อสปิริต…ของเรา" = นับตอนยังอยู่บนสนาม: พิสเคกาเลออน) */
   withSelf?: true;
+  /** allies: นับการ์ดต้นเหตุ (subject) ที่ออกจากสนามไปแล้วด้วย (BS24 ฟลิก: ตัวที่ถูกทำลาย) */
+  withSubject?: true;
   /** BS10: สปิริต/อัลติเมทของคู่แข่งที่ตรงตัวกรอง */
   opponents?: CardFilter;
   /** BS10: เลเวลของการ์ดนี้ */
@@ -325,6 +331,8 @@ export interface CardFilter {
   minSymbols?: number;
   /** BS26 พาร์ฟูม: ร่วมร่างกับเบรฟเผ่านี้อยู่ */
   braveFamily?: string;
+  /** BS24 โมโนนิคัส: ร่วมร่างกับเบรฟสีใดสีหนึ่งในนี้ */
+  braveColors?: Color[];
   /** BS26 วาร์โกเบรฟ: คอสต์ (บนสนาม) เป็นค่าใดค่าหนึ่งในนี้ */
   costIn?: number[];
   /** BS26 อควาเรียส: ไม่มีคำเหล่านี้ในข้อความ */
@@ -483,7 +491,7 @@ export type Step =
   /** (Draw Step) จำนวนจั่วของ Draw Step นี้ +amount */
   | { do: 'addDrawStepDraw'; amount: number }
   /** คู่แข่งเลือกทิ้งการ์ดบนมือตัวเอง count ใบ */
-  | { do: 'opponentDiscards'; count: number; if?: Condition; /** BS15 เคลียร์เอดจ์: ทิ้งการ์ดที่วางแสดงนอกมือได้ด้วย */ withShown?: true; /** จำนวนใบ = จำนวนการ์ดที่มือคู่แข่งเพิ่มขึ้น (trigger oppHandIncreased) */ perHandIncrease?: true }
+  | { do: 'opponentDiscards'; count: number; if?: Condition; /** BS24 แซทเทิร์น: count × จำนวนนี้ */ per?: CountPer; /** BS15 เคลียร์เอดจ์: ทิ้งการ์ดที่วางแสดงนอกมือได้ด้วย */ withShown?: true; /** จำนวนใบ = จำนวนการ์ดที่มือคู่แข่งเพิ่มขึ้น (trigger oppHandIncreased) */ perHandIncrease?: true }
   /** ถ้าเอฟเฟกต์นี้ทำให้การ์ดที่มี Soul Core วางอยู่สูญสลาย: ทำ steps */
   | { do: 'ifDepletedSoul'; steps: Step[] }
   /** ส่งคอร์ในรีเสิร์ฟคู่แข่งทั้งหมดไปแทรชคู่แข่ง */
@@ -553,7 +561,7 @@ export type Step =
   /** ถ้าเอฟเฟกต์นี้ทำลายการ์ดที่ตรงเงื่อนไขได้ (BP ตอนถูกทำลาย / ประเภท) ทำ steps ต่อ */
   | { do: 'ifDestroyed'; filter: { minBp?: number; types?: CardType[]; opponent?: true }; steps: Step[] }
   /** ทำลาย Brave ที่ร่วมร่างอยู่ของคู่แข่ง 1 ใบ (เลือก) */
-  | { do: 'destroyOpponentBrave'; if?: Condition }
+  | { do: 'destroyOpponentBrave'; if?: Condition; /** BS24 ซอร์ดเบรกเกอร์: เฉพาะเบรฟของผู้ร่วมร่างที่ตรงตัวกรอง */ hostFilter?: CardFilter }
   /** คู่แข่งเลือกทำลายการ์ดของตัวเองที่ตรงตัวกรอง 1 ใบ */
   | { do: 'opponentDestroysOwn'; filter: CardFilter }
   /** BS26 ซิกเฟซุล: คู่แข่งเลือกการ์ดของตัวเอง 1 ใบกลับไปไว้ใต้สุดเด็ค */
@@ -738,6 +746,8 @@ export type Step =
   | {
       do: 'removeOpponentCores';
       count: number;
+      /** BS24 โบน-เซนทอรัส: ตัวละไม่เกิน 1 เม็ด (คนละตัว) */
+      distinct?: true;
       filter?: CardFilter;
       /** void = ออกจากเกม (ไปวอยด์) */
       to?: 'reserve' | 'trash' | 'void';
@@ -1011,7 +1021,13 @@ export type Step =
   /** BSC04 ดีว่าซิมโฟนี: แยกเบรฟทั้งหมดออกจากสปิริต/อัลติเมทร่วมร่างของคู่แข่ง 1 ตัว (คู่แข่งจัดคอร์เอง) */
   | { do: 'separateOpponentBraves' }
   /** BSC04 คอสตูมเชนจ์: สามารถอัญเชิญไม่จ่ายคอสต์การ์ดเบรฟในมือเรา (filter) ร่วมร่างกับสปิริตของเรา (host) โดยตรง (braveId: engine ใช้ภายใน) */
-  | { do: 'braveFromHandOnto'; filter: CardFilter; host: CardFilter; braveId?: string }
+  | { do: 'braveFromHandOnto'; filter: CardFilter; host: CardFilter; braveId?: string; /** BS24 Giant Draw Blade: ร่วมร่างกับการ์ดนี้เท่านั้น (อัลติเมทได้) */ ontoSelf?: true }
+  /** BS24 มาร์สบริงเกอร์: เมื่อจบเทิร์นนี้ ฟื้นสภาพอัลติเมทของเรา 3 ตัว แล้วทำแอทแท็คสเต็ป + เอนด์สเต็ปอีกครั้งได้ */
+  | { do: 'turnEndExtraAttack' }
+  /** (engine ใช้ภายใน) จดว่าความสามารถของเบรฟนี้ใช้แล้วในเทิร์นนี้ */
+  | { do: 'markBraveUsed'; braveId: string; source: number }
+  /** (engine ใช้ภายใน) เลือกทำแอทแท็คสเต็ป + เอนด์สเต็ปอีกครั้ง */
+  | { do: 'extraAttackEndSteps' }
   /** นำการ์ดเมจิคไทป์ [เพลง] จากแทรชหรือบนฟิลด์เรา 1 ใบกลับขึ้นมือ */
   | { do: 'songToHand' }
   /** My Unit: นำสปิริตเผ่า [ดีว่า] ที่ฟื้นสภาพของเรา count ตัวมาวางชิดสปิริตนี้ */
@@ -1061,7 +1077,7 @@ export type Step =
   /** (engine ใช้ภายใน) ทิ้งการ์ดนี้ถ้ายังอยู่ในเด็ค */
   | { do: 'deckCardToTrash'; cardId: string }
   /** BS26 เบรฟพิสเกส: ส่งคอร์บนสปิริตและอัลติเมททั้งหมดของคู่แข่งตัวละ 1 เม็ดไปรีเสิร์ฟคู่แข่ง */
-  | { do: 'coresOffEveryOpponent' }
+  | { do: 'coresOffEveryOpponent'; /** BS24: เฉพาะที่ตรงตัวกรอง */ filter?: CardFilter }
   /** BS26 ไฮม์แคนนอน: อัลติเมทของเราที่กำลังต่อสู้ 1 ตัวฟื้นสภาพ และในเทิร์นนี้โจมตีไม่ได้ */
   | { do: 'refreshBattlingUltimateNoAttack' }
   /** BS26 แอมเบอร์ เลออน / อควาเรียส: นำเบรฟที่ร่วมร่างกับสปิริตของเรา 1 ใบที่ตรงตัวกรองกลับขึ้นมือ (then = ทำต่อเมื่อนำกลับได้) */
@@ -1332,7 +1348,7 @@ export type Step =
   /** ในเทิร์นนี้ สปิริต/อัลติเมท 1 ตัว (ฝ่ายใดก็ได้) สูญเสียเอฟเฟกต์ทั้งหมดและรับเพิ่มไม่ได้ */
   | { do: 'negateChosenThisTurn'; filter: CardFilter; /** BS28 โกลด์เดียสเวฟ: เฉพาะการ์ดที่ step ก่อนหน้าเลือก (chosenId: ผู้ร่วมร่างของเบรฟที่ถูกทำลาย) */ chosen?: true; /** BS26 ราบิตต้า: เฉพาะในการต่อสู้นี้ */ untilBattleEnd?: true; /** SD23 เบิร์สสแนป: เฉพาะของคู่แข่ง · ในเทิร์นนี้โจมตี/ป้องกันไม่ได้ด้วย */ opponentOnly?: true; lock?: true }
   /** นำคอร์ในแทรชเรา (รวมโซลคอร์) ไม่เกิน max เม็ดมาวางบนสปิริตนี้ (ไม่ระบุ = ทั้งหมด) */
-  | { do: 'trashCoresToSelf'; max?: number }
+  | { do: 'trashCoresToSelf'; max?: number; /** BS24 เมกิโด: max × จำนวนนี้ */ per?: CountPer }
   /** นำคอร์ไลฟ์ของเรา count เม็ดมาวางบนสปิริตนี้ (ไม่นับเป็นการเสียไลฟ์ที่สั่งใช้เบิร์สได้) */
   | { do: 'ownLifeToSelf'; count: number }
   /** ส่งคอร์บนสปิริต/อัลติเมทของผู้เล่นทุกคนตัวละ 1 เม็ดลงแทรชเจ้าของ */
@@ -1375,7 +1391,7 @@ export type Step =
    * U Trigger (กติกา 05 ข้อ 4): นำการ์ดใบบนสุดเด็คคู่แข่ง 1 ใบไปวางที่แทรช (ไม่ใช่ [เอฟเฟกต์ทิ้งเด็ค])
    * คอสต์ของการ์ดนั้นต่ำกว่าคอสต์ของอัลติเมทนี้ (บนสนาม) = ฮิต → ทำ then (CountPer uTriggerCost = คอสต์ของการ์ดที่วาง)
    */
-  | { do: 'uTrigger'; then: Step[]; /** BS16 เบลิท: U Trigger ตอนอัลติเมทนี้ถูกทำลาย (ไม่อยู่บนสนามแล้ว: เทียบกับคอสต์บนการ์ด) */ fromTrash?: true; /** (engine ใช้ภายใน) 2VS2: เลือกเด็คของคู่แข่งแล้ว (then ทำหลังคืนที่นั่งคู่แข่ง) */ seatPicked?: true; /** (engine ใช้ภายใน) BS17 ออร์แกนปีกทองคำ: วางที่แทรชแล้ว รอตัดสินฮิต */ milledId?: string; /** BSC03 Double U Trigger: วางใบบนสุด 2 ใบ แต่ละใบที่คอสต์ต่ำกว่า = ฮิต (item.uTriggerHits) */ double?: true }
+  | { do: 'uTrigger'; then: Step[]; /** BS16 เบลิท: U Trigger ตอนอัลติเมทนี้ถูกทำลาย (ไม่อยู่บนสนามแล้ว: เทียบกับคอสต์บนการ์ด) */ fromTrash?: true; /** (engine ใช้ภายใน) 2VS2: เลือกเด็คของคู่แข่งแล้ว (then ทำหลังคืนที่นั่งคู่แข่ง) */ seatPicked?: true; /** (engine ใช้ภายใน) BS17 ออร์แกนปีกทองคำ: วางที่แทรชแล้ว รอตัดสินฮิต */ milledId?: string; /** BSC03 Double U Trigger: วางใบบนสุด 2 ใบ แต่ละใบที่คอสต์ต่ำกว่า = ฮิต (item.uTriggerHits) */ double?: true; /** BS24 กริฟฟอน: ทำซ้ำตามจำนวนนี้ */ per?: CountPer }
   /** "หลังจบเทิร์นนี้ เราได้เล่นเทิร์นของเราอีก 1 เทิร์น" · key = เกมละ 1 ครั้ง (เงื่อนไข oncePerGameFree) */
   | { do: 'extraTurn'; key?: string }
   /** "ในเอฟเฟกต์นี้ คู่แข่งไม่สามารถสั่งใช้เบิร์ส 'หลังจากสปิริตของเราถูกทำลายโดยคู่แข่ง'" (เฟลมบรีซ) */
@@ -1432,7 +1448,19 @@ export type Step =
   /** จดว่าใช้แล้ว (เกมละ 1 ครั้ง · เงื่อนไข oncePerGameFree) */
   | { do: 'markOncePerGame'; key: string }
   /** BS28 บับบลี่คอนฟิวส์: ในการต่อสู้นี้ การโจมตีของสปิริต/อัลติเมทของคู่แข่งไม่ทำให้ไลฟ์ของเราลดลง */
-  | { do: 'battleLifeShield' }
+  | { do: 'battleLifeShield'; /** BS24 แบร์ดอีเกิล: ไลฟ์ของคู่แข่ง (การโจมตีนี้ไม่ทำให้ไลฟ์คู่แข่งลดลง) */ opponent?: true }
+  /** BS24 แกครักซ์: ในการต่อสู้นี้ U Trigger ของการ์ดนี้ไม่ทำงาน */
+  | { do: 'skipUTriggerThisBattle' }
+  /** BS24 คอร์ลอสต์: ส่งคอร์ของการ์ดคู่แข่งที่โจมตีอยู่ (ตรงตัวกรอง) ไปรีเสิร์ฟจนเหลือ 1 เม็ด */
+  | { do: 'attackerCoresDownToOne'; filter: CardFilter }
+  /** BS24 เบรฟพิออซ: สามารถนำคอร์ไลฟ์ของเรากี่เม็ดก็ได้ไปแทรช แล้วทำ then ต่อ 1 เม็ด */
+  | { do: 'ownLifeToTrashAny'; then: Step; /** (engine ใช้ภายใน) จำนวนที่เลือก */ n?: number }
+  /** BS24 อัลฟาร์ด: ในการต่อสู้นี้ ถ้าการ์ดนี้ถูกทำลายจากการเทียบ BP เพียงฝ่ายเดียว ทำลายการ์ดคู่แข่งที่ต่อสู้อยู่ 1 ตัว */
+  | { do: 'battleLossRevenge' }
+  /** BS24 ไดเมนชันชิลด์: ในการต่อสู้นี้ ไลฟ์เราลดจากผู้โจมตีที่ตรงตัวกรอง = ทำลายผู้โจมตีนั้น (ลดไปแล้วตอนเบิร์สถูกสั่งใช้ = ทำลายทันที) */
+  | { do: 'battleDestroyOnLifeHit'; filter: CardFilter }
+  /** BS24 ซิกูร์ด: นำเบรฟของเราบนฟิลด์ (ยืนเดี่ยว/ร่วมร่างตัวอื่น) ที่ตรงตัวกรอง มาร่วมร่างกับสปิริตนี้ · ย้ายได้ = ทำ then */
+  | { do: 'braveOntoSelfFromField'; filter: CardFilter; then?: Step[] }
   /** BS28 บับบลี่คอนฟิวส์: ระบุสปิริต/อัลติเมทของคู่แข่ง count ตัว แล้ว (สามารถ) จัดคอร์ของตัวที่ระบุใหม่ (แต่ละตัวอย่างน้อย 1 เม็ด) · picked = engine ใช้ภายใน */
   | { do: 'rearrangeOpponentCores'; count: number; filter: CardFilter; picked?: string[] }
   /** BS28 คาน่อน: ในเทิร์นนี้ สปิริต/อัลติเมทของคู่แข่งทั้งหมดที่ตรงตัวกรอง BP-amount · destroyAtZero = ทำลายตัวที่กลายเป็น BP0 */
@@ -1476,6 +1504,10 @@ export type TriggerEvent =
   | 'blockKeyword'
   | 'block'
   | 'allyAttack'
+  /** BS24 โบน-ท็อปส์: การ์ดของคู่แข่งฟื้นสภาพด้วยเอฟเฟกต์ (subject = การ์ดนั้น) */
+  | 'oppRefreshed'
+  /** BS24 ป่าเสียบหอก: การ์ดถูกวางใต้สปิริต/อัลติเมทของคู่แข่ง (subject = การ์ดที่มีการ์ดใต้) */
+  | 'oppUnderPlaced'
   | 'attackHitLife'
   | 'allyAttackHitLife'
   /** BS17 ผลของหญ้าเขี้ยวมรกต: U Trigger ของอัลติเมทของเราฮิต (subject = อัลติเมทนั้น) */
@@ -1818,6 +1850,14 @@ type AbilityCore =
       /** BS28 ไดโกกุ: จ่ายด้วยการส่งคอร์ N เม็ดของการ์ดที่ถูกทำลายนั้นไปแทรชเรา */
       ownCore?: number;
       if?: Condition;
+      /** BS24 เรกูลัส: เบรฟให้ผู้ร่วมร่าง (subject self = ผู้ร่วมร่าง) */
+      granted?: true;
+      /** BS24 เรกูลัส: การ์ดที่ทำลาย (ผู้ต่อสู้ / การ์ดต้นเหตุของเอฟเฟกต์) ต้องตรงตัวกรอง */
+      destroyer?: CardFilter;
+      /** เทิร์นละ 1 ครั้ง */
+      oncePerTurn?: true;
+      /** BS24 กอธิค-กราฟ: จำนวนใบที่ทิ้ง (discard) */
+      discardCount?: number;
     }
   /** "ถ้าเรามี <name> อยู่, การลดคอสต์ทั้งหมดของการ์ดนี้ถือว่าลดจนครบแล้ว" */
   | { kind: 'fullReductionIfAlly'; source: number; name: string }
@@ -1888,6 +1928,8 @@ type AbilityCore =
       allies?: CardFilter;
       /** BS12 เซ็นจู: count × จำนวนการ์ดของเราที่ตรงตัวกรองนี้ (เช่น เน็กซัส) */
       perAllies?: CardFilter;
+      /** BS24 ศิลาดาบเจาะปฐพี: count × จำนวนเบรฟของเราบนสนามที่ตรงตัวกรอง (รวมที่ร่วมร่างอยู่) */
+      perBraves?: CardFilter;
     }
   /** "เจ็มของสปิริตนี้ถือว่าเป็นเจ็มสี color ด้วย" */
   | { kind: 'symbolAlsoColor'; source: number; levels: number[]; color: Color }
@@ -2099,7 +2141,7 @@ type AbilityCore =
   | { kind: 'bravesCostZero'; source: number; levels: number[] }
   /** SD24 ประตูเมืองแห่งการ์กันด์: ไลฟ์ของผู้เล่นทุกคน ลดจากการโจมตีแต่ละครั้งของสปิริต (ไม่รวมอัลติเมท) ได้ไม่เกิน 1 */
   | { kind: 'lifePerAttackCapAll'; source: number; levels: number[] }
-  | { kind: 'lifeDamageCap'; source: number; levels: number[]; /** BSC04 แบ็คสเตจ: เฉพาะผู้โจมตีที่มีเจ็มตั้งแต่ N เม็ด */ minSymbols?: number }
+  | { kind: 'lifeDamageCap'; source: number; levels: number[]; if?: Condition; /** BS24 ชิลด์ไรนอส: เฉพาะผู้โจมตีที่ตรงตัวกรอง */ attacker?: CardFilter; /** BSC04 แบ็คสเตจ: เฉพาะผู้โจมตีที่มีเจ็มตั้งแต่ N เม็ด */ minSymbols?: number }
   // ---------------- BS07
   /**
    * On Stage (แอทแท็คสเต็ปของเรา): สปิริตนี้กลับไปใต้เด็คแทนการโจมตี แล้วทำ steps (action onStage)
@@ -2174,7 +2216,11 @@ type AbilityCore =
   /** บรรทัดที่ไม่มีผลเอง (ผลอยู่ในสคริปต์ของการ์ดอื่น เช่น โฟคาลอร์ → เบลเซบีท) */
   | { kind: 'textOnly'; source: number; levels: number[] }
   /** BS16 เอ็นเตอร์ไพรซ์: เอฟเฟกต์ [เมื่อสปิริตนี้ป้องกัน] ของสปิริตเราทั้งหมด ทำงานเมื่อโจมตีด้วย */
-  | { kind: 'blockTriggersOnAttack'; source: number; levels: number[]; if?: Condition }
+  | { kind: 'blockTriggersOnAttack'; source: number; levels: number[]; if?: Condition; /** BS24 เด็คเมาน์เทน: เฉพาะสปิริตของเราที่ตรงตัวกรอง */ filter?: CardFilter }
+  /** BS24 ซิลลิมาไนต์: ไลฟ์ของเราไม่ลดลงจากการโจมตี/เอฟเฟกต์ของสปิริตคู่แข่งที่มีเจ็ม symbols เม็ดพอดี */
+  | { kind: 'symbolLifeShield'; source: number; levels: number[]; if?: Condition; symbols: number }
+  /** BS24 เด็คเมาน์เทน: เมนสเต็ปของผู้เล่นทุกคน สัญลักษณ์ลดคอสต์ที่ไม่ใช่สีเหล่านี้ของการ์ดสปิริต/อัลติเมทคอสต์ไม่เกิน maxCost ในมือ ถือว่าไม่มี */
+  | { kind: 'reductionOnlyColors'; source: number; levels: number[]; if?: Condition; colors: Color[]; maxCost: number }
   /** BS16 ลานล่าของมังกรติดเกราะ: เมนสเต็ปของคู่แข่ง "เมื่อสปิริต/เบรฟนี้ถูกอัญเชิญ" ของการ์ดคู่แข่งไม่ทำงาน */
   | { kind: 'opponentNoSummonTriggers'; source: number; levels: number[] }
   /** BS16 ไวท์แคร็ก: การ์ดนี้ในมือ ระหว่างที่คู่แข่งไม่ได้เซ็ทเบิร์ส ได้รับสัญลักษณ์ลดคอสต์เพิ่ม */
@@ -2276,7 +2322,7 @@ type AbilityCore =
   /** BS28 ดาบเทพเพลิงเจิดจ้า: การ์ดอัลติเมทของเราที่อัญเชิญด้วยเอฟเฟกต์เบิร์ส ไม่สนเงื่อนไขอัญเชิญ */
   | { kind: 'burstSummonIgnoreCondition'; source: number; levels: number[] }
   /** SD27 ไบเออร์: เทิร์นของเรา เอฟเฟกต์ของสปิริตที่ตรงตัวกรองที่เลือกเป้าเป็นสปิริตของคู่แข่ง เลือกอัลติเมทของคู่แข่งได้ด้วย */
-  | { kind: 'oppUltimatesTargetable'; source: number; levels: number[]; filter: CardFilter; /** SD28 ดอร์ซาริส: เฉพาะเอฟเฟกต์ของการ์ดนี้เอง / เฉพาะ step เหล่านี้ / เงื่อนไข · ไม่จำกัดเทิร์นเรา (ใช้ if แทน) */ selfOnly?: true; steps?: string[]; if?: Condition; anyTurn?: true }
+  | { kind: 'oppUltimatesTargetable'; source: number; levels: number[]; filter: CardFilter; /** SD28 ดอร์ซาริส: เฉพาะเอฟเฟกต์ของการ์ดนี้เอง / เฉพาะ step เหล่านี้ / เงื่อนไข · ไม่จำกัดเทิร์นเรา (ใช้ if แทน) */ selfOnly?: true; steps?: string[]; if?: Condition; anyTurn?: true; /** BS24 ริวแมน ลุคซ์: ต้นเหตุเป็นอัลติเมทได้ */ sourceUltimates?: true; /** BS24: เฉพาะผลฮิตของ U Trigger */ uTriggerOnly?: true }
   /** โดจิ ห้ามงคล: เอฟเฟกต์ [เมื่อสปิริตนี้ถูกอัญเชิญ] ของสปิริตทั้งหมดของผู้เล่นทุกคนไม่ทำงาน */
   | { kind: 'noSummonTriggers'; source: number; levels: number[]; /** BS27 ออสเทีย: สปิริต/เบรฟ "เมื่อถูกอัญเชิญ" + เน็กซัส "เมื่อถูกวาง" */ all?: true }
   /** BS27 บาร์บารอส: Summon Bolt ของสปิริตเราอัญเชิญการ์ดสปิริตจากแทรชได้ด้วย (เทิร์นละ 1 ครั้ง) */
@@ -2323,12 +2369,17 @@ type AbilityCore =
   /** BS27 หอดูดาว: ตอนเราอัญเชิญการ์ดอัลติเมท นับการ์ดนี้เป็นสปิริตสี color คอสต์ cost จำนวน count ตัวในเงื่อนไขอัญเชิญ */
   | { kind: 'summonConditionPseudo'; source: number; levels: number[]; if?: Condition; count: number; color: Color; cost: number }
   /** BS27 แทงก์โมบิล ทีเกอร์: สปิริตของเราที่ตรงตัวกรอง ร่วมร่างกับเบรฟได้โดยไม่สนเงื่อนไขร่วมร่าง */
-  | { kind: 'braveIgnoreCondition'; source: number; levels: number[]; filter: CardFilter }
+  | { kind: 'braveIgnoreCondition'; source: number; levels: number[]; filter: CardFilter; /** BS24 เบอร์ซิคาร่า: เฉพาะเบรฟที่ตรงตัวกรองนี้ */ brave?: CardFilter }
   /** BS27 เลโอเบรฟ: เบรฟนี้ร่วมร่างโดยไม่สนเงื่อนไขร่วมร่างไม่ได้ */
   | { kind: 'braveNoIgnore'; source: number }
   /** BS27 แทงก์โมบิล M6: เอฟเฟกต์ [เมื่อสปิริตนี้โจมตีขณะร่วมร่าง] ของสปิริตร่วมร่างของเราที่ตรงตัวกรอง ทำงานตอนป้องกันด้วย */
   | { kind: 'bravedAttackOnBlock'; source: number; levels: number[]; if?: Condition; filter: CardFilter }
   /** โอคุริดาระ: [ร่วมร่าง] เบรฟนี้ถือว่ามีคอสต์ cost */
+  /**
+   * BS24 มาร์สบริงเกอร์ [ร่วมร่าง]: เมื่ออัลติเมทนี้โจมตี การ์ดที่ฮิตจาก U Trigger คอสต์ไม่เกิน maxCost ทั้งหมด =
+   * เลือกทำ steps แทนผลฮิตได้ (เทิร์นละ 1 ครั้ง)
+   */
+  | { kind: 'uTriggerHitReplace'; source: number; levels: number[]; granted: true; maxCost: number; label: string; steps: Step[] }
   | { kind: 'braveCostAs'; source: number; levels: number[]; cost: number; granted: true; /** SD28 ไกอาโนะโฮโกะ: ไม่มีผลเมื่อผู้ร่วมร่างมีข้อความนี้ (XU Trigger) */ unlessHostText?: string }
   /** แคพิทัลแคพิทัล: แอทแท็คสเต็ปของคู่แข่ง สปิริต/อัลติเมทที่ไม่มีโซลคอร์จะโจมตีได้ต่อเมื่อส่งคอร์ในรีเสิร์ฟ cores เม็ดลงแทรช (+soulBonus ถ้าการ์ดนี้มีโซลคอร์) */
   | { kind: 'attackReserveTax'; source: number; levels: number[]; cores: number; soulBonus: number; /** BS26 ทะเลสายฟ้า: เฉพาะการ์ดคู่แข่งที่ตรงตัวกรอง (มีโซลคอร์ก็ต้องจ่าย) */ filter?: CardFilter }

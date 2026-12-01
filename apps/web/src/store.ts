@@ -599,7 +599,20 @@ export type Fx =
       delay: number;
       duration: number;
     }
-  | { id: number; kind: 'summon'; cardId: string; level: number; bp: number; delay: number; special?: boolean; /** เบรฟที่อัญเชิญไปร่วมร่างทันที: ชื่อผู้ร่วมร่าง (bp = BP+ ที่ให้) */ braveOnto?: string }
+  | {
+      id: number;
+      kind: 'summon';
+      cardId: string;
+      level: number;
+      bp: number;
+      /** เวลาบนไทม์ไลน์ของชุด (เสียง / จุดจบ) */
+      delay: number;
+      /** Cut-in ที่ตามหลัง Cut-in อื่นในชุดเดียวกัน: เวลารอนับจากตอนขึ้นเป็นอันแรกของคิว (อันก่อนหน้าเล่นจบ) · ไม่มี = ใช้ delay */
+      wait?: number;
+      special?: boolean;
+      /** เบรฟที่อัญเชิญไปร่วมร่างทันที: ชื่อผู้ร่วมร่าง (bp = BP+ ที่ให้) */
+      braveOnto?: string;
+    }
   | { id: number; kind: 'activate'; cardId: string; label: string; text: string; delay: number }
   /** การ์ดบนสนามที่เอฟเฟกต์ทำงาน: ยกขึ้น + เรืองแสง ก่อนผลของเอฟเฟกต์จะเกิด */
   | {
@@ -1939,6 +1952,15 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
     if (f.kind !== 'banner' || f.tone === 'win') continue;
     if (bannerSeen) f.delay = 0;
     bannerSeen = true;
+  }
+  // Cut-in แสดงทีละอัน (คิวเดียวกับป้าย) และนับเวลารอตอนขึ้นเป็นอันแรกของคิว: X-Rare หลายตัวในชุดเดียวกัน
+  // อันที่ตามมารอแค่ช่วงห่างจากอันก่อนหน้าเล่นจบ ให้ตรงกับจังหวะการ์ดบินลงสนาม (เดิมรอซ้ำ = การ์ดลงสนามก่อน Cut-in ของตัวเองขึ้น)
+  let cutInEnd: number | null = null;
+  for (const f of out) {
+    if (f.kind === 'banner' && f.tone !== 'win') cutInEnd = null;
+    if (f.kind !== 'summon') continue;
+    if (cutInEnd !== null) f.wait = Math.max(0, f.delay - cutInEnd);
+    cutInEnd = f.delay + (f.special ? CUTIN_MS.special : CUTIN_MS.normal);
   }
   return out.map((f) => ({ ...f, id: ++fxSeq }) as Fx);
 }

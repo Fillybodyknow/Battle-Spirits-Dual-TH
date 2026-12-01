@@ -47,7 +47,7 @@ export function splitBurst(text: string): { soul: boolean; cond: string; rest: s
   return m ? { soul: !!soul, cond: m[1]!.trim(), rest: m[2]! } : null;
 }
 
-/** ตราโล่ของความสามารถอัลติเมท (ขอบทอง พื้นแดง ตัวอักษรทอง): U = U Trigger / U Hand / U Battou · W = Double U Trigger */
+/** ตราโล่ของความสามารถอัลติเมท (ขอบทอง พื้นแดง ตัวอักษรทอง): U = U Trigger / U Hand / U Draw Blade · W = Double U Trigger */
 function UEmblem({ letter }: { letter: string }) {
   return (
     <svg viewBox="0 0 24 26" className="relative z-[1] -mr-1.5 h-[22px] w-[20px] shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" aria-hidden>
@@ -72,7 +72,7 @@ function UEmblem({ letter }: { letter: string }) {
 }
 
 const ULT_COLORS = '(?:แดง|ม่วง|เขียว|ขาว|เหลือง|ฟ้า)';
-const ULT_RE = new RegExp(`^(Double U Trigger|U Trigger|U Battou|U Hand)((?: : ${ULT_COLORS}(?:/${ULT_COLORS})*)?)\\s*([\\s\\S]*)$`);
+const ULT_RE = new RegExp(`^(Double U Trigger|U Trigger|U Draw Blade|U Hand)((?: : ${ULT_COLORS}(?:/${ULT_COLORS})*)?)\\s*([\\s\\S]*)$`);
 
 /** แยกบรรทัดที่ขึ้นต้นด้วยความสามารถอัลติเมท: ชื่อ (+ สี) · จังหวะ (ข้อความก่อน ":" แรก) · เอฟเฟกต์ */
 export function splitUltimate(text: string): { name: string; letter: string; timing: string | null; rest: string } | null {
@@ -158,6 +158,29 @@ export function BraveBanner({ def }: { def: CardDef }) {
   );
 }
 
+/** ป้ายเงื่อนไขร่วมร่าง + เอฟเฟกต์ติดตัวที่ให้ผู้ร่วมร่าง (การ์ดเบรฟ) */
+export function BraveSection({ def, className = '' }: { def: CardDef; className?: string }) {
+  const bt = braveText(def.braveCondition);
+  if (!bt) return null;
+  return (
+    <div className={className}>
+      <BraveBanner def={def} />
+      {bt.bonus && <p className="text-[15px] leading-relaxed text-sky-200">เอฟเฟกต์ติดตัวที่ให้ผู้ร่วมร่าง: {bt.bonus}</p>}
+    </div>
+  );
+}
+
+/**
+ * ตำแหน่งป้ายเงื่อนไขร่วมร่างในรายการเอฟเฟกต์ แบบการ์ดเบรฟจริง: เอฟเฟกต์ [Lv] ของการ์ดเอง → ป้าย → เอฟเฟกต์ [ร่วมร่าง] ที่ผู้ร่วมร่างได้รับ
+ * = ก่อนบรรทัด granted บรรทัดแรก (ไม่มี = ท้ายสุด) · ไม่ใช่การ์ดเบรฟ = -1
+ */
+export function braveSectionAt(def: CardDef): number {
+  if (!braveText(def.braveCondition)) return -1;
+  const effects = def.effects as TextEffect[];
+  const i = effects.findIndex((e) => e.granted);
+  return i < 0 ? effects.length : i;
+}
+
 /** มีป้าย ทีม / ไทป์ ให้แสดง */
 export const hasTypeChips = (def: CardDef) => def.teams.length > 0 || def.magicTypes.length > 0;
 
@@ -231,7 +254,7 @@ export function BurstText({ text }: { text: string }) {
 const KEYWORDS = [
   'Double U Trigger', 'XU Trigger', 'U Trigger', 'Critical Hit', 'Double Hit', 'Ultra Shield', 'Heavy Shield', 'Spirit Soul', 'Six Heaven Rush', 'Rush',
   'Summon Bolt', 'True-Rage', 'Rage', 'Assault', 'Charge', 'Poison Blade', 'Holy Life', 'Solo Part', 'Showdown', 'Crush', 'Kagemusha', 'Soul Drive', 'Bunshin',
-  'Destructive Curse', 'U Battou', 'Consecutive Blade', 'Infinite Blade', 'U Hand', 'Brilliant', 'Radiance', 'Immortality', 'Ultimate Energy',
+  'Destructive Curse', 'Curse', 'Giant Draw Blade', 'U Draw Blade', 'Consecutive Blade', 'Infinite Blade', 'U Hand', 'Brilliant', 'Radiance', 'Immortality', 'Ultimate Energy',
   'Ultimate-Evolution', 'True-Evolution', 'Evolution', 'Tribute', 'On Stage', 'My Unit', 'Catalyze', 'Trigger Counter', 'Soul Quick', 'Quick', 'Dispersion', 'Soul Burst',
 ].sort((a, b) => b.length - a.length);
 const COLOR_TH = '(?:แดง|ม่วง|เขียว|ขาว|เหลือง|ฟ้า)';
@@ -400,6 +423,7 @@ export function CardInspector() {
   const art = cardArt(def.cardNo);
   const scripted = new Set(def.abilities.map((a) => a.source));
   const effects = def.effects as TextEffect[];
+  const braveAt = braveSectionAt(def);
   const rarity = rarityOf(def.rarity);
   const typeLine = [TYPE_LABEL[def.type], ...def.family].join(' / ');
 
@@ -525,64 +549,59 @@ export function CardInspector() {
       {/* เอฟเฟกต์ (เลื่อนอ่านได้) */}
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
         <MagicTypeChip def={def} />
-        {(() => {
-          const bt = braveText(def.braveCondition);
-          if (!bt) return null;
-          return (
-            <div className="mb-2.5">
-              <BraveBanner def={def} />
-              {bt.bonus && <p className="text-[15px] leading-relaxed text-sky-200">เอฟเฟกต์ติดตัวที่ให้ผู้ร่วมร่าง: {bt.bonus}</p>}
-            </div>
-          );
-        })()}
         {effects.length === 0 ? (
-          def.braveCondition ? null : 
+          def.braveCondition ? <BraveSection def={def} /> :
           <p className="text-sm text-slate-500">ไม่มีเอฟเฟกต์</p>
         ) : (
           <div className="flex flex-col gap-2.5">
             {effects.map((e, i) => {
-              const active = level === null || !e.levels || e.levels.includes(level);
-              const auto = scripted.has(i);
-              const hot = firing.includes(i);
-              return (
-                <div
-                  key={i}
-                  ref={hot && firing[0] === i ? firingRef : undefined}
-                  className={hot ? 'effect-firing -mx-1.5 rounded-lg px-1.5 py-1' : active ? '' : 'opacity-45'}
-                >
-                  <div className="mb-0.5 flex flex-wrap items-center gap-1">
-                    {e.levels?.map((l) => (
-                      <span key={l} className={`rounded px-1 text-[10px] font-bold ${level === l ? 'bg-yellow-300 text-slate-900' : 'bg-slate-700 text-slate-200'}`}>
-                        Lv{l}
-                      </span>
-                    ))}
-                    {e.timing && (e.timing !== 'burst' || !splitBurst(e.text)) && (
-                      <span className={`rounded px-1 text-[10px] font-bold text-white ${e.timing === 'burst' ? 'bg-orange-600' : 'bg-indigo-600'}`}>
-                        {TIMING_LABEL[e.timing]}
-                      </span>
-                    )}
-                    {/* Flash [Quick] / [Intense Quick] ฯลฯ ของสปิริตในมือ (เหมือนหน้าดูการ์ด) */}
-                    {!e.timing && (e.keyword || e.flash) && <span className="rounded bg-indigo-600 px-1 text-[10px] font-bold text-white">Flash{e.keyword ? ` [${e.keyword}]` : ''}</span>}
-                    {e.granted &&<span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ผู้ร่วมร่างได้รับ</span>}
-                    {e.hand && <span className="rounded bg-sky-700 px-1 text-[10px] font-bold text-white">บนมือ</span>}
-                    {e.whileBraved && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ขณะร่วมร่าง</span>}
-                    {hot && <span className="rounded bg-amber-400 px-1 text-[10px] font-black text-slate-900">กำลังทำงาน</span>}
-                    <span
-                      className={`ml-auto rounded px-1 text-[10px] ${auto ? 'text-emerald-300' : 'text-amber-300'}`}
-                      title={auto ? 'engine ประมวลผลให้อัตโนมัติ' : 'engine ยังไม่รองรับ ผู้เล่นต้องจัดการเอง'}
-                    >
-                      {auto ? '● อัตโนมัติ' : '● ทำเอง'}
-                    </span>
-                  </div>
-                  <p className={`text-[15px] leading-relaxed ${hot ? 'font-semibold text-amber-200' : active ? 'text-sky-200' : 'text-slate-300'}`}>
-                    {e.timing === 'burst' ? <BurstText text={e.text} /> : <AbilityText text={e.text} />}
-                  </p>
-                </div>
-              );
+              const row = renderEffect(e, i);
+              return i === braveAt ? [<BraveSection key="brave" def={def} />, row] : row;
             })}
+            {braveAt === effects.length && <BraveSection def={def} />}
           </div>
         )}
       </div>
     </div>
   );
+  function renderEffect(e: TextEffect, i: number) {
+    const active = level === null || !e.levels || e.levels.includes(level);
+    const auto = scripted.has(i);
+    const hot = firing.includes(i);
+    return (
+      <div
+        key={i}
+        ref={hot && firing[0] === i ? firingRef : undefined}
+        className={hot ? 'effect-firing -mx-1.5 rounded-lg px-1.5 py-1' : active ? '' : 'opacity-45'}
+      >
+        <div className="mb-0.5 flex flex-wrap items-center gap-1">
+          {e.levels?.map((l) => (
+            <span key={l} className={`rounded px-1 text-[10px] font-bold ${level === l ? 'bg-yellow-300 text-slate-900' : 'bg-slate-700 text-slate-200'}`}>
+              Lv{l}
+            </span>
+          ))}
+          {e.timing && (e.timing !== 'burst' || !splitBurst(e.text)) && (
+            <span className={`rounded px-1 text-[10px] font-bold text-white ${e.timing === 'burst' ? 'bg-orange-600' : 'bg-indigo-600'}`}>
+              {TIMING_LABEL[e.timing]}
+            </span>
+          )}
+          {/* Flash [Quick] / [Intense Quick] ฯลฯ ของสปิริตในมือ (เหมือนหน้าดูการ์ด) */}
+          {!e.timing && (e.keyword || e.flash) && <span className="rounded bg-indigo-600 px-1 text-[10px] font-bold text-white">Flash{e.keyword ? ` [${e.keyword}]` : ''}</span>}
+          {e.granted &&<span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ผู้ร่วมร่างได้รับ</span>}
+          {e.hand && <span className="rounded bg-sky-700 px-1 text-[10px] font-bold text-white">บนมือ</span>}
+          {e.whileBraved && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ขณะร่วมร่าง</span>}
+          {hot && <span className="rounded bg-amber-400 px-1 text-[10px] font-black text-slate-900">กำลังทำงาน</span>}
+          <span
+            className={`ml-auto rounded px-1 text-[10px] ${auto ? 'text-emerald-300' : 'text-amber-300'}`}
+            title={auto ? 'engine ประมวลผลให้อัตโนมัติ' : 'engine ยังไม่รองรับ ผู้เล่นต้องจัดการเอง'}
+          >
+            {auto ? '● อัตโนมัติ' : '● ทำเอง'}
+          </span>
+        </div>
+        <p className={`text-[15px] leading-relaxed ${hot ? 'font-semibold text-amber-200' : active ? 'text-sky-200' : 'text-slate-300'}`}>
+          {e.timing === 'burst' ? <BurstText text={e.text} /> : <AbilityText text={e.text} />}
+        </p>
+      </div>
+    );
+  }
 }

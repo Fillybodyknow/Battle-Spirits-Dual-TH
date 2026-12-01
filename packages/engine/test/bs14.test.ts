@@ -405,4 +405,12 @@ describe('Booster Set 14 (ม่วง)', () => {
     expect(s.turnPlayer).toBe('p2');
     expect(s.players.p2.hand.length).toBe(hand + 2);
   });
+  it('นครนรก ไคน่า: สปิริตที่มี Destructive Curse (ควีน เมดูค) เสื่อมสภาพตอนโจมตี = จั่ว 1 ใบ', () => {
+    let s = setup();
+    put(s, 'p1', no('นครนรก ไคน่า'), 0);
+    const medusa = put(s, 'p1', no('สามผู้ยิ่งใหญ่แห่งยมโลก ควีน เมดูค'), 1);
+    const hand = s.players.p1.hand.length;
+    s = attack(s, medusa);
+    expect(s.players.p1.hand.length).toBe(hand + 1);
+  });
 });

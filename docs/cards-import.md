@@ -28,6 +28,7 @@
 | BS21 | BS27 เขียว (17 − 2 ใบที่ซ้ำกับแดง) + เหลือง (15) + ฟ้า (16) | เขียว ✅ เหลือง ✅ ฟ้า ✅ (68.0.0 · ชุด bs21: data/bs21-scripts.ts + loadBS21Cards · `cards-list/BS27/<สี>.text` · ครบ 46 ใบ) |
 | BS22 | BS28 แดง (15) + ขาว (15) + ม่วง (15) | แดง ✅ (73.0.0 · ชุด bs22: data/bs22-scripts.ts + loadBS22Cards · `cards-list/BS28/แดง.text`) · ขาว ✅ (75.0.0 · `cards-list/BS28/ขาว.text`) · ม่วง ✅ (75.0.0 · `cards-list/BS28/ม่วง.text` · ครบ 45 ใบ) |
 | BS22 (ต่อ) | BS28 เขียว (16) + เหลือง (15) + ฟ้า (15) — เจ้าของโปรเจกต์ให้รวมในชุด BS22 (BS23 ใช้กับ X 12 ราศีแล้ว) | เขียว ✅ (77.0.0 · `cards-list/BS28/เขียว.text` ถอดจากภาพเอง) · เหลือง ✅ (77.0.0 · `cards-list/BS28/เหลือง.text`) · ฟ้า ✅ (77.0.0 · `cards-list/BS28/ฟ้า.text` · ครบ BS28 91 ใบ · เจ้าของโปรเจกต์ยืนยันชื่อ/การตีความแล้ว) |
+| BS24 | BS29 แดง (15) + ขาว (15) + ม่วง (16) + เขียว (15) + เหลือง (15) + ฟ้า (15) — ชุดเดียว (ต่อจาก BS22 / BS23) | แดง ✅ (82.0.0 · ชุด bs24: data/bs24-scripts.ts + loadBS24Cards · `cards-list/BS29/แดง.text` ถอดจากภาพเอง · ชื่อ/คำใหม่ยังไม่ได้ให้เจ้าของโปรเจกต์ตรวจ · ครบทุกบรรทัด) · ขาว ✅ (82.0.0 · `cards-list/BS29/ขาว.text` · ชื่อใหม่ยังไม่ได้ตรวจ) · ม่วง ✅ (82.0.0 · `cards-list/BS29/ม่วง.text`) |
 | SD19 | SD19 (17 · Starter อัลติเมท ซีคฟรีด) | ✅ (70.0.0 · ชุด sd19: data/sd19-scripts.ts + loadSD19Cards · `cards-list/SD19/SD19.text`) |
 | SD20 | SD20 (17 · Starter อัลติเมท โอดิน) | ✅ (70.0.0 · ชุด sd20: data/sd20-scripts.ts + loadSD20Cards · `cards-list/SD20/SD20.text`) |
 | SD22 | SD22 (17 · Starter อัลติเมท คิงทอรัส) | ✅ (70.0.0 · ชุด sd22: data/sd22-scripts.ts + loadSD22Cards · `cards-list/SD22/SD22.text`) |
@@ -208,6 +209,24 @@ SD19 (2013): 新生 = ร่างคืนจุติ · 竜人 = มนุษ
 覚醒 = Evolution · 激突 = Rage · 重装甲 = Heavy Shield · 呪滅撃 = Destructive Curse · 新生 (BS24) = ร่างคืนจุติ (BS33/34 ใช้ "รุ่นใหม่" ตามเดิม) ·
 滅龍 = มังกรล้างสังหาร · 武装 = อาวุธ · 動器 = จักรกลมีชีวิต · 空魚 = ปลาบิน · 怪虫 = ปรสิต · 無魔 = ผีอมตะ · 冥主 = เจ้านรก · 遊精 = หมู่ภมร ·
 翼竜 = มังกรบิน · 戦竜 = มังกรศึก (คนละเผ่ากับ มังกรยุทธ์ ของยุคเซ็นโงคุ BS31–34) · 「バトルした時」 = "เมื่อ…โจมตี/ป้องกัน" (ไม่ใช้ "เมื่อ…ต่อสู้" เจ้าของโปรเจกต์กำหนด) · 星竜 = มังกรดวงดาว (เดิม มังกรดารา) · 護将 = ผู้พิทักษ์ · 神星 = เทพดวงดาว · 戦騎 = นักรบ · 調査員 = นักวิจัย · 戦獣 = สมิงสงคราม · 闘神 = วิญญาณนักรบ · 天霊 = คนธรรพ์ · 皇獣 = เจ้าสมิง · 古竜 = มังกรโบราณ · 地竜 = มังกรดิน · 歌鳥 = วิหคสังคีต · 漂精 = ภูตพเนจร · ペンタン = เพนต้น · ฟงนีน่า · โอเซโร เผ่า เจ้านรก/เงามาร
+
+## กลไกที่เพิ่มแล้วระหว่างงานนี้ (BS24 = BS29 แดง)
+
+- 覚醒 = Evolution (ability evolution เดิม) · 大抜刀 = **Giant Draw Blade** (เจ้าของโปรเจกต์กำหนด · บังคับร่วมร่างกับการ์ดนี้: step `braveFromHandOnto.ontoSelf` ×2) · 連鎖 = Rush (เงื่อนไข `rush.color` รับ `'ultimate'` แล้ว)
+- ตัวกรอง `braveColors` (ร่วมร่างกับเบรฟสีใดสีหนึ่ง) · `braveIgnoreCondition.brave` (เฉพาะเบรฟที่ตรงตัวกรอง · ไม่สนเงื่อนไข = ไม่สนว่าต้องเป็นอัลติเมทด้วย) · `extraSymbol.perBraves` (`countBraves`: เบรฟของเราบนสนาม รวมที่ร่วมร่าง)
+- step `skipUTriggerThisBattle` (`battle.uTriggerSkip`) + เงื่อนไข `uTriggerPending` (`battle.uTriggerFired` จดใน step uTrigger) · `battleLifeShield.opponent` (แบร์ดอีเกิล: จั่วแทนการลดไลฟ์) · `trashCoresToSelf.per` (คูณ max)
+- `oppUltimatesTargetable.sourceUltimates` / `.uTriggerOnly` (ริวแมน ลุคซ์: ผลฮิตของ U Trigger ของอัลติเมทร่วมร่าง "โอเวอร์เลย์"/"ริวแมน" เล็งอัลติเมทได้ = ทุก step ใน KAGE_STEPS ของเอฟเฟกต์ที่เปิด U Trigger แล้ว)
+- มาร์สบริงเกอร์ = ability `uTriggerHitReplace` (granted · `hitReplaced` ใน step uTrigger ทั้งเดี่ยว/Double: ผลฮิตกลายเป็นตัวเลือก) → step `turnEndExtraAttack` (`state.turnEndExtra`) · finishTurn: ฟื้นสภาพอัลติเมท 3 ตัว + ถามทำแอทแท็คสเต็ปเพิ่ม (`extraAttackPending` → enterAttackStep → จบแล้วเอนด์สเต็ปตามปกติ · resume `turnEndExtra`)
+- ตีความไว้: โมโนนิคัส "ได้รับ True-Rage" = trigger allyAttack ของโมโนนิคัส (mustBlock subject) · ดาร์ก-ไทรันโนซอรัส: สปิริต [มังกรดิน] โจมตี = ถามใช้ U Trigger (เทียบคอสต์ / BP ของอัลติเมทนี้)
+- ขาว: ability `symbolLifeShield` (ซิลลิมาไนต์: ไลฟ์ไม่ลดจากการโจมตี/เอฟเฟกต์ของสปิริตคู่แข่งที่มีเจ็ม N เม็ดพอดี · `symbolLifeShieldSource` ใน lifeShielded + loseLife) · `reductionOnlyColors` (เด็คเมาน์เทน: ใน payableCostInner เมนสเต็ป) ·
+  `lifeDamageCap.if` / `.attacker` · `blockTriggersOnAttack.filter` · `replaceDestroy.granted` / `.destroyer` / `.oncePerTurn` (เรกูลัส: findReplacement ดูเบรฟของการ์ดที่ถูกทำลาย + ผู้ทำลาย = bySource) ·
+  step `braveOntoSelfFromField` (ซิกูร์ด: เบรฟยืนเดี่ยว = คอร์ไปรีเสิร์ฟ) / `battleDestroyOnLifeHit` (ไดเมนชันชิลด์: `battle.destroyOnLifeHit` ตรวจหลัง loseLife ใน resolveBattle · เบิร์สหลังไลฟ์ลด = ทำลาย `battle.lifeHitBy` ทันที) · `uTrigger.per` = ทำซ้ำ (กริฟฟอน: เจ็มม่วง)
+  · ตีความไว้: ซีฮอร์ส แทงเกอร์ Spirit Soul ม่วง/ขาว = เจ็มขาวที่ถือว่าเป็นม่วงด้วย · เรกูลัส "สามารถ" = ถาม แต่ใช้สิทธิ์เทิร์นละครั้งไปตั้งแต่ตอนถาม
+- ม่วง: trigger `oppRefreshed` (ใน refreshByEffect) / `oppUnderPlaced` (ใน poisonOne) · step `attackerCoresDownToOne` (คอร์ลอสต์ Trigger Counter) / `ownLifeToTrashAny` (เบรฟพิออซ: chooseOne จำนวน → loseLife selfOnly ไปแทรช + then ×N) / `battleLossRevenge` (อัลฟาร์ด: `battle.lossRevenge` ใน resolveBattle) ·
+  `destroyOpponentBrave.hostFilter` · `coresOffEveryOpponent.filter` · `removeOpponentCores.distinct` (ตัวละ 1 เม็ด) · `replaceDestroy.discardCount` · `opponentDiscards.per` · เงื่อนไข `braveOnUltimate`
+  · ฟลิก นับนักวิจัยที่ถูกทำลายด้วย (เจ้าของโปรเจกต์กำหนด: CountPer `withSubject`) · oppDepleted จาก depleteByOpponent ส่ง `subjectByEffect` (สูญสลายโดยเอฟเฟกต์ของเรา ≠ สูญสลายเอง) · เบรฟพิออซ [ร่วมร่าง] ถูกทำลาย/สูญสลาย = ต้นเหตุเป็นเอฟเฟกต์ของเราเท่านั้น
+  · ตีความไว้: เบรฟพิออซ นำคอร์ไลฟ์ไปแทรช = ไลฟ์ลด (เบิร์สหลังเสียไลฟ์ของเราเปิดได้ · ไลฟ์ 0 = แพ้)
+- คำ: 翼竜 = มังกรบิน · 地竜 = มังกรดิน · 甲竜 = มังกรติดเกราะ · 妖蛇 = ภูตอสรพิษ · 魔影 = เงามาร · 冥主 = เจ้านรก · 呪鬼 = มารต้องสาป · 無魔 = ผีอมตะ · 調査員 = นักวิจัย · 氷姫 = เจ้าหญิงหิมะ · 巨獣 = สัตว์ยักษ์ · 武装 = อาวุธ · 古竜 = มังกรโบราณ · 皇獣 = เจ้าสมิง · 星竜 = มังกรดวงดาว · 剣使 = จอมดาบ · 竜人 = มนุษย์มังกร · 次代 = รุ่นใหม่ · 新生 = ร่างคืนจุติ · 星将 = ขุนพลดวงดาว (ตามที่ตกลงไว้)
 
 ## กลไกที่เพิ่มแล้วระหว่างงานนี้ (BS16 แดง)
 

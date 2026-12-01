@@ -420,3 +420,18 @@ describe('Poison Blade กรณีขอบ (กติกา 14)', () => {
     expect(s.cards[target]!.under).toBeUndefined();
   });
 });
+
+describe('เลโอเบรฟ (รายงานผู้เล่น)', () => {
+  it('ร่วมร่างอยู่: แอทแท็คสเต็ปของเรา สปิริตคู่แข่ง Lv3 ลงมาเสื่อมสภาพ (ป้องกัน) = ผู้ร่วมร่างฟื้นสภาพ', () => {
+    let s = setup();
+    const host = put(s, 'p1', no('ผู้เฝ้ามองกาลเวลา โฮโรโร-กิอุม'), 3);
+    brave(s, host, no('เกราะดาวสิงห์ เลโอเบรฟ'));
+    const blocker = put(s, 'p2', DARIU, 1); // Lv1 BP 3000
+    s = settle(attack(toAttack(s), host));
+    expect(s.cards[host]!.state).toBe('exhausted');
+    while (s.battle?.flash) s = settle(act(s, { type: 'passFlash', player: s.battle.flash.priority }));
+    s = settle(act(s, { type: 'declareBlock', player: 'p2', blockerId: blocker }));
+    while (s.battle?.flash) s = settle(act(s, { type: 'passFlash', player: s.battle.flash.priority }));
+    expect(s.cards[host]!.state).toBe('refresh');
+  });
+});

@@ -448,7 +448,7 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
       levels: U345,
       steps: [
         may(
-          '[U Battou] อัญเชิญการ์ดเบรฟเผ่า [ดาบกระบี่] ในมือ คอสต์รวมไม่เกิน 7 โดยไม่ต้องจ่ายคอสต์',
+          '[U Draw Blade] อัญเชิญการ์ดเบรฟเผ่า [ดาบกระบี่] ในมือ คอสต์รวมไม่เกิน 7 โดยไม่ต้องจ่ายคอสต์',
           [{ do: 'summonFromHandFree', filter: { types: ['brave'], family: 'ดาบกระบี่' }, max: 99, maxTotalCost: 7, then: [draw()] }],
           { handHas: { types: ['brave'], family: 'ดาบกระบี่', maxCost: 7 } },
         ),
