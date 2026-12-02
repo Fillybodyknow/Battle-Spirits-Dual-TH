@@ -30,6 +30,7 @@ import { NetWarning } from './components/NetStatus';
 import { AfkWatch } from './components/AfkWatch';
 import { ReportButton } from './components/ReportDialog';
 import { ReplayBar } from './components/ReplayBar';
+import { AutoDeclineBar } from './components/QuickDecline';
 
 const ICON_BTN =
   'flex h-10 w-10 items-center justify-center rounded-full border border-sky-300/50 bg-gradient-to-b from-slate-700 to-slate-900 text-lg text-sky-200 shadow-[0_0_12px_rgba(56,189,248,0.25),inset_0_1px_0_rgba(255,255,255,0.15)] transition hover:scale-105 hover:text-white hover:shadow-[0_0_16px_rgba(56,189,248,0.55)] disabled:opacity-40';
@@ -321,6 +322,8 @@ function GameScreen() {
         {/* 2VS2: มือของคนที่สองของแต่ละทีม (พัดเดียวกับคนหลัก แบ่งครึ่งจอ: คู่แข่ง 2 = บนซ้าย · เพื่อนร่วมทีม = ล่างขวา หงายหน้า ดูได้อย่างเดียว) */}
         {topTeam && <HandFan player={top} top partner />}
         {bottomTeam && !partnerHidden && <HandFan player={bottom} partner />}
+        {/* ปฏิเสธเบิร์ส/แฟลชที่จำไว้: ป้ายเหนือการ์ดในมือ + ตอบให้เอง */}
+        {!replay && <AutoDeclineBar />}
       </div>
 
       {/* HUD: ป้ายผู้เล่น / รายละเอียดการ์ดลอย / ปุ่มมุมขวาล่าง */}

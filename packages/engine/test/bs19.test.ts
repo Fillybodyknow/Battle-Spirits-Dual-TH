@@ -319,7 +319,7 @@ describe('Booster Set 19 (เหลือง)', () => {
     let s = setup();
     const marika = put(s, 'p2', no('นักร้องนาเดชิโกะ มาริกะ'), 1);
     s.cards[marika]!.turnBp = -1000; // BP 3000
-    const ult = db.all().find((c) => c.type === 'ultimate' && c.family.includes('คนธรรพ์'))!;
+    const ult = db.all().find((c) => c.type === 'ultimate' && c.family.includes('วิญญาณเทพ'))!;
     const u = top(s, 'p2', ult.cardNo);
     const m = top(s, 'p2', no('แคนนอนบอล'));
     const allo = put(s, 'p1', no('อัลโลเบลดเดอร์'), 1);

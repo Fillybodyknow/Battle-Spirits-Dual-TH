@@ -90,7 +90,7 @@ export const SD23_SCRIPTS: Record<string, CardScript> = {
     {
       kind: 'trigger',
       on: 'allyReturnedByOpponent',
-      subject: { card: { types: SPIRIT, family: 'คนธรรพ์' }, sourceTypes: ['spirit', 'brave', 'magic'] },
+      subject: { card: { types: SPIRIT, family: 'วิญญาณเทพ' }, sourceTypes: ['spirit', 'brave', 'magic'] },
       levels: ALL2,
       steps: [{ do: 'gainLifeFromVoid', count: 1 }],
     },

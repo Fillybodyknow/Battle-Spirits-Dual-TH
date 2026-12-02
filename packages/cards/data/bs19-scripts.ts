@@ -22,7 +22,8 @@ const INSECT_MAN = 'มนุษย์แมลง';
 const BLADE_INSECT = 'แมลงดาบ';
 const SWORD_BEAST = 'ศาสตราสมิง';
 const DIVA = 'ดีว่า';
-const MUSIC = 'เผ่าดนตรี';
+/** 楽族 = คนธรรพ์ (เจ้าของโปรเจกต์กำหนด · เดิมแปลว่า เผ่าดนตรี) */
+const MUSIC = 'คนธรรพ์';
 const HAS_TC_MAGIC: CardFilter = { types: ['magic'], textIncludes: ['Trigger Counter'] };
 const WARRIOR = 'วิญญาณนักรบ';
 const BEAST_HEAD = 'สมิงหัว';
@@ -274,7 +275,7 @@ export const BS19_SCRIPTS: Record<string, CardScript> = {
       steps: [
         may(
           'เปิดการ์ด 5 ใบจากบนสุดเด็ค: เมจิคขึ้นมือ อัญเชิญอัลติเมท [คนธรรพ์] ได้ 1 ใบ',
-          [{ do: 'revealTakeAll', count: 5, filter: { types: ['magic'] }, rest: 'bottom', thenSummon: { types: ['ultimate'], family: 'คนธรรพ์' }, ignoreCondition: true }],
+          [{ do: 'revealTakeAll', count: 5, filter: { types: ['magic'] }, rest: 'bottom', thenSummon: { types: ['ultimate'], family: 'วิญญาณเทพ' }, ignoreCondition: true }],
           { deckAtLeast: 1 },
         ),
       ],

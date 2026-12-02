@@ -15,6 +15,8 @@ const screenPx = (px: number) => px / (window.visualViewport?.scale || 1);
 const CARD_SELECTOR = '[data-field-card],[data-hand-card],[data-brave-card],[data-spell-card],[data-cast-slot],[data-pick-card],[data-reveal-card],[data-song-card]';
 
 let lastWasTouch = false;
+/** การกดล่าสุดมาจากนิ้ว (ไม่ใช่ hook: ใช้ในตัวจัดการ event) */
+export const lastInputWasTouch = () => lastWasTouch;
 const listeners = new Set<(touch: boolean) => void>();
 
 /** การ์ดที่กดค้างเปิดดูอยู่ (ใช้นิ้ว) แยกจากการปักการ์ดด้วยการคลิกบนคอม */

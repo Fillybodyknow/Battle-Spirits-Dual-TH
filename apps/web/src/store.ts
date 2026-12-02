@@ -99,6 +99,16 @@ export interface TutorialHooks {
   after(action: Action): void;
 }
 let tutorialHooks: TutorialHooks | null = null;
+/** กำลังเล่นบทเรียน (ทางลัดปฏิเสธ / ตอบอัตโนมัติไม่ทำงาน) */
+export const tutorialRunning = () => tutorialHooks !== null;
+
+/** การปฏิเสธที่ผู้เล่นสั่งให้จำ (ทำในเครื่องนี้เท่านั้น) */
+export interface AutoDecline {
+  /** ไม่เปิดเบิร์สใบนี้จนจบเทิร์นนี้ (เบิร์สเปลี่ยนใบ = เลิกจำ) */
+  burst: { player: PlayerId; cardId: string; turn: number } | null;
+  /** PASS แฟลชจนจบแอทแท็คสเต็ปของเทิร์นนี้ */
+  flash: { player: PlayerId; turn: number } | null;
+}
 export function setTutorialHooks(h: TutorialHooks | null) {
   tutorialHooks = h;
 }
@@ -2640,6 +2650,12 @@ interface Store {
   animations: boolean;
   /** Pass/ไม่ป้องกันให้อัตโนมัติเมื่อไม่มีตัวเลือก */
   autoPass: boolean;
+  /**
+   * จำการปฏิเสธของผู้เล่น (QuickDecline.tsx): ตอบให้เองด้วย action ปกติของเครื่องนี้ (ไม่อยู่ใน autoAdvance: ออนไลน์ทุกเครื่องต้องเดินเหมือนกัน)
+   * burst = "ไม่เปิด" เบิร์สใบนี้จนจบเทิร์น · flash = PASS แฟลชจนจบแอทแท็คสเต็ปนี้
+   */
+  autoDecline: AutoDecline;
+  setAutoDecline(kind: keyof AutoDecline, value: AutoDecline[keyof AutoDecline]): void;
   /** คิวเอฟเฟกต์ภาพที่กำลังแสดง */
   fx: Fx[];
   /** BP/Lv ที่ยังแสดงค่าเดิมไว้ระหว่างแอนิเมชัน (cardId → ค่าเดิม + เวลาเลิกหน่วง) */
@@ -4098,6 +4114,7 @@ export const useGame = create<Store>((set, get) => {
     animations: true,
     holds: {},
     autoPass: true,
+    autoDecline: { burst: null, flash: null },
     online: null,
     replay: null,
     screen: 'home',
@@ -4543,6 +4560,7 @@ export const useGame = create<Store>((set, get) => {
       set({ cutIn: mode });
     },
     toggleAutoPass: () => set((s) => ({ autoPass: !s.autoPass })),
+    setAutoDecline: (kind, value) => set((s) => ({ autoDecline: { ...s.autoDecline, [kind]: value } })),
     dismissFx: (id) => set((s) => settleView(s, s.fx.filter((f) => f.id !== id))),
     showFx: (id) => set((s) => settleView(s, s.fx.map((f) => (f.id === id && 'delay' in f ? { ...f, delay: 0 } : f)))),
     skipFx: () => {

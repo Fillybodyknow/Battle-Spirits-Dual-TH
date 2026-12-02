@@ -25,7 +25,8 @@ const oppAttackStep: Condition = { all: [{ attackStep: true }, { oppTurn: true }
 const U45 = [4, 5];
 const DIVA = 'ดีว่า';
 const RESEARCHER = 'นักวิจัย';
-const GANDHARVA = 'คนธรรพ์';
+/** 天霊 = วิญญาณเทพ (เจ้าของโปรเจกต์กำหนด · เดิมแปลว่า คนธรรพ์ ซึ่งเป็นของ 楽族) */
+const GANDHARVA = 'วิญญาณเทพ';
 /** สปิริตเผ่า [ดีว่า]/[นักวิจัย] ของเรารวมกันตั้งแต่ 3 ตัว */
 const DIVA3: Condition = { alliesMatchAtLeast: { filter: { types: SPIRIT, families: [DIVA, RESEARCHER] }, count: 3 } };
 /** มีอัลติเมทของเราอยู่บนสนาม */

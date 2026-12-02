@@ -18,6 +18,7 @@ import { FieldCracks } from './Cracks';
 import { Note } from './IdolFx';
 import { Core, CoreRow, CoreTray } from './Core';
 import { beginCardDrag } from './DragGhost';
+import { BurstMuteBadge } from './QuickDecline';
 
 /** การ์ดนี้มีแอนิเมชันกำลังบินมาที่ตำแหน่งของมัน (ซ่อนตัวจริงไว้ก่อน) */
 function useFlying(cardId: string): boolean {
@@ -1243,6 +1244,8 @@ function BurstSlot({ player, partner }: { player: PlayerId; partner?: boolean })
           {burst && !showMenu && (
             <span className="pointer-events-none absolute inset-x-1 bottom-1 rounded bg-orange-500/95 py-px text-center text-[10px] font-black whitespace-nowrap text-white shadow">เซ็ทอยู่!</span>
           )}
+          {/* ปฏิเสธเร็ว: เบิร์สใบนี้ตอบ "ไม่เปิด" ให้เองจนจบเทิร์น */}
+          {burst && !partner && <BurstMuteBadge player={player} />}
           {showMenu && (
             <button
               type="button"

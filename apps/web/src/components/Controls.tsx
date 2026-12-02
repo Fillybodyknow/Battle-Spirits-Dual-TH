@@ -33,6 +33,8 @@ import { CardFace } from './CardFace';
 import { playOptions } from './Board';
 import { useHeld } from './useHeld';
 import { ChainTracker, RevealFan } from './Fx';
+import { burstDeclineIndex, useQuickDecline } from './QuickDecline';
+import { useLastInputTouch } from '../touch';
 import { BTN, Modal } from './Modal';
 import { panelStyle } from './PlayDialog';
 import { TurnBadge } from './StepSelect';
@@ -128,6 +130,8 @@ type PromptAction = {
   onClick: () => void;
   kind: keyof typeof BTN;
   disabled: boolean;
+  /** ปุ่มนี้กดได้ด้วยคลิกขวา / Space (QuickDecline) */
+  shortcut?: true;
   hint?: string;
   /** ตัวเลือกที่พูดถึงการ์ดในมือ (เช่น Kagemusha): แสดงเป็นแผ่นมีภาพการ์ด */
   cardNo?: string;
@@ -186,7 +190,10 @@ export function PromptBar() {
   let source: string | null = null;
   const actions: PromptAction[] = [];
   /** ปุ่มหลักของ Phase (จบ Main / จบ Attack / Pass Flash): ปุ่มกลมใหญ่ที่ปลายขวาของเส้นกลางกระดาน */
-  let phaseBtn: { label: string; sub: string; onClick: () => void } | null = null;
+  let phaseBtn: { label: string; sub: string; onClick: () => void; shortcut?: true } | null = null;
+  /** คลิกขวา / Space = ตัวเลือกปฏิเสธของคำถามนี้ (ไม่เปิดเบิร์ส / PASS แฟลช / ไม่ใช้…) · ไม่ใช้กับการป้องกัน */
+  let quick: (() => void) | null = null;
+  const { setAutoDecline } = useGame.getState();
   const add = (key: string, label: string, onClick: () => void, kind: keyof typeof BTN = 'primary', disabled = false, hint?: string) =>
     actions.push({ key, label, onClick, kind, disabled, ...(hint ? { hint } : {}) });
 
@@ -277,7 +284,11 @@ export function PromptBar() {
       detail = mine
         ? `${burstLine ? `Burst: ${burstLine}\n` : ''}เลือกได้ 1 ใบ · คลิกการ์ดที่เรืองแสงในมือ (U Hand)${b.set ? ' หรือช่อง Burst' : ''} เพื่อสลับ · U Hand ใช้ได้เทิร์นละ 1 ครั้ง`
         : `${playerLabel(b.player)} กำลังเลือกว่าจะสั่งใช้เบิร์สไหม`;
-      if (b.decline >= 0) add('decline', choice.options[b.decline]!, () => choose(b.decline), 'secondary');
+      if (b.decline >= 0) {
+        add('decline', choice.options[b.decline]!, () => choose(b.decline), 'secondary');
+        actions[actions.length - 1]!.shortcut = true;
+        quick = () => choose(b.decline);
+      }
       if (picked) add('useBurst', 'สั่งใช้เบิร์ส', () => choose(picked.index), 'primary');
     } else if (choice.kind === 'option' && kagemushaChoice(state)) {
       // Kagemusha: เลือกจากการ์ดที่เรืองแสงในมือโดยตรง (ไม่เปิดแผงบังมือ) · แถบมีแค่ปุ่ม "ไม่ใช้"
@@ -287,7 +298,11 @@ export function PromptBar() {
       detail = mine
         ? `คลิกการ์ด Kagemusha ที่เรืองแสงในมือเพื่ออัญเชิญ แล้วเอฟเฟกต์ต้องเล็งการ์ดใบนั้นแทน${k.target ? ` (ถูกเล็ง: ${cardName(state, k.target)})` : ''}`
         : `${playerLabel(k.player)} กำลังเลือกว่าจะใช้ Kagemusha ไหม`;
-      if (k.decline >= 0) add(`opt${k.decline}`, choice.options[k.decline]!, () => choose(k.decline), 'secondary');
+      if (k.decline >= 0) {
+        add(`opt${k.decline}`, choice.options[k.decline]!, () => choose(k.decline), 'secondary');
+        actions[actions.length - 1]!.shortcut = true;
+        quick = () => choose(k.decline);
+      }
     } else if (choice.kind === 'option') {
       tag = 'option';
       // BS28 U Hand: เบิร์สที่เซ็ทกับการ์ดในมือเข้าเงื่อนไขพร้อมกัน = บอกกติกาแทนชื่อการ์ดต้นเหตุ
@@ -308,7 +323,23 @@ export function PromptBar() {
         byLabel.set(label, a);
         (decline ? declines : actions).push(a);
       });
+      // ปฏิเสธเร็ว: ตัวเลือกปฏิเสธอันแรก (คำถามเปิดเบิร์ส = "ไม่เปิด")
+      const bd = burstDeclineIndex(state);
+      const first = bd >= 0 ? declines.find((d) => d.key === `opt${bd}`) : declines[0];
+      if (first) {
+        first.shortcut = true;
+        quick = first.onClick;
+      }
       actions.push(...declines);
+      // จำการปฏิเสธเบิร์สใบนี้จนจบเทิร์น
+      if (bd >= 0 && mine) {
+        const burstId = state.players[choice.player].burst!;
+        const who = choice.player;
+        add('declineTurn', 'ไม่เปิด (ทั้งเทิร์นนี้)', () => {
+          setAutoDecline('burst', { player: who, cardId: burstId, turn: state.turn });
+          choose(bd);
+        }, 'secondary');
+      }
     } else if (choice.kind === 'payCost') {
       tag = 'core';
       // อัญเชิญด้วยเอฟเฟกต์ (จ่ายคอสต์): ขั้นที่ 1 จ่าย → ขั้นที่ 2 วาง Core กำหนด Lv
@@ -417,7 +448,15 @@ export function PromptBar() {
       o.trash.length > 0 && `อัญเชิญจากแทรช ${o.trash.length} ใบ`,
     ].filter(Boolean);
     detail = parts.length > 0 ? `ใช้ได้: ${parts.join(' · ')} (การ์ดที่ใช้ได้มีกรอบสีฟ้า) · ไม่ใช้ = กด PASS` : 'ไม่มีการ์ดที่ใช้ได้';
-    phaseBtn = { label: 'PASS', sub: 'ไม่ใช้', onClick: () => dispatch({ type: 'passFlash', player: fp }) };
+    phaseBtn = { label: 'PASS', sub: 'ไม่ใช้', onClick: () => dispatch({ type: 'passFlash', player: fp }), shortcut: true };
+    quick = phaseBtn.onClick;
+    // จำ: PASS ให้เองจนจบแอทแท็คสเต็ปนี้
+    if (mine && state.phase === 'attack') {
+      add('passAll', 'ผ่านจนจบแอทแท็คสเต็ปนี้', () => {
+        setAutoDecline('flash', { player: fp, turn: state.turn });
+        dispatch({ type: 'passFlash', player: fp });
+      }, 'secondary');
+    }
   } else if (battle?.step === 'declareBlock') {
     const candidates = blockCandidates(state);
     highlight = true;
@@ -467,6 +506,8 @@ export function PromptBar() {
     title = 'Attack Step';
     detail = 'คลิกสปิริตที่มีกรอบสีเหลืองเพื่อโจมตี';
   }
+
+  useQuickDecline(mine && !blocking ? quick : null);
 
   // ---- แผงกาง: ตัวเลือกแบบปุ่ม / ปุ่มเยอะ = กางเอง · ข้อความถูกตัด = กดที่คำถามเพื่อกาง
   const titleRef = useRef<HTMLSpanElement>(null);
@@ -537,6 +578,7 @@ export function PromptBar() {
         disabled={a.disabled}
       >
         {a.label}
+        {a.shortcut && <ShortcutTag />}
       </button>
     );
 
@@ -792,7 +834,18 @@ export function FlashCue() {
 }
 
 /** ปุ่มจบ Step / Pass ทรงแคปซูล อยู่ปลายขวาในแถบกลาง (ไม่ทับช่องบนกระดาน) — ไม่มีอะไรให้กดก็ไม่แสดง */
-function PhaseButton({ btn }: { btn: { label: string; sub: string; onClick: () => void } | null }) {
+/** ป้ายเล็กบนปุ่มที่กดด้วยคลิกขวา / Space ได้ (ซ่อนบนจอสัมผัส: ไม่มีคลิกขวา) */
+function ShortcutTag() {
+  const touch = useLastInputTouch();
+  if (touch) return null;
+  return (
+    <span title="คลิกขวาที่ไหนก็ได้ หรือกด Space" className="ml-1.5 rounded bg-slate-950/60 px-1 py-px align-middle text-[9px] font-bold text-slate-300 ring-1 ring-white/20">
+      คลิกขวา
+    </span>
+  );
+}
+
+function PhaseButton({ btn }: { btn: { label: string; sub: string; onClick: () => void; shortcut?: true } | null }) {
   if (!btn) return null;
   return (
     <button
@@ -805,6 +858,7 @@ function PhaseButton({ btn }: { btn: { label: string; sub: string; onClick: () =
       <span className="rounded-full bg-slate-950/85 px-2 py-0.5 text-[10px] leading-none tracking-wider text-amber-200">{btn.label}</span>
       <span className="text-sm leading-none">{btn.sub}</span>
       <span className="text-xs leading-none">▶</span>
+      {btn.shortcut && <ShortcutTag />}
     </button>
   );
 }

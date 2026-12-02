@@ -1717,6 +1717,8 @@ export function effectBlocker(state: GameState, db: CardDatabase, sourceId: stri
             : sc === 'allNexus'
               ? tDef.type === 'nexus' || targetId === host
               : target.owner === p &&
+                // "สปิริต…ของเราทั้งหมด" ตามสี/เผ่า/ชื่อ ไม่ครอบเน็กซัส (ซันเทะสึ: เน็กซัสสีขาวเคยกันเมจิคสีแดงได้) · own = ตัวกรองระบุประเภทเอง
+                ('own' in sc || tDef.type !== 'nexus') &&
                 ('ownFamily' in sc
                   ? tDef.family.includes(sc.ownFamily)
                   : 'ownNamed' in sc
