@@ -896,3 +896,74 @@ describe('Booster Set 24 (BS29 ฟ้า)', () => {
     expect(s.players.p2.field).toContain(ultP2);
   });
 });
+
+describe('เรียงลำดับเอฟเฟกต์ที่เกิดพร้อมกัน (เรียงทีเดียว / รวมอันที่เหมือนกัน)', () => {
+  /** actWithOrder: ไม่ตอบ choice order ให้อัตโนมัติ */
+  const raw = (s: GameState, action: Action) => {
+    const r = applyAction(s, action, db);
+    if (!r.ok) throw new Error(r.error.message);
+    return r;
+  };
+  it('การ์ดชื่อเดียวกันคนละใบ เอฟเฟกต์ไม่อ้างถึงการ์ดนี้ = ผลเหมือนกัน ไม่ถามลำดับ', () => {
+    let s = setup();
+    const a = put(s, 'p1', no('นักรบสมิง สกายลาร์ค'), 1);
+    put(s, 'p1', no('นักรบสมิง สกายลาร์ค'), 1);
+    put(s, 'p1', no('ต้นไม้เฒ่าสีหยก'), 0); // เน็กซัสให้วางคอร์
+    s = toAttack(s);
+    const r = raw(s, { type: 'declareAttack', player: 'p1', attackerId: a });
+    expect(r.state.choice?.kind).not.toBe('order');
+  });
+
+  it('เลือกลำดับทั้งหมดทีเดียว { order } = ทำงานตามนั้นต่อกันโดยไม่ถามซ้ำ', () => {
+    let s = setup();
+    const a = put(s, 'p1', no('นักรบสมิง สกายลาร์ค'), 1);
+    put(s, 'p1', no('นักรบสมิง สกายลาร์ค'), 1);
+    const mau = put(s, 'p1', no('สุสานที่จักรพรรดิดาบหลับใหล'), 2); // Lv2: [จอมดาบ] โจมตี = ทำลายสปิริตคอสต์ไม่เกิน 6
+    const target = put(s, 'p2', DARIU, 1);
+    s = toAttack(s);
+    let r = raw(s, { type: 'declareAttack', player: 'p1', attackerId: a });
+    const c = r.state.choice!;
+    expect(c.kind).toBe('order');
+    if (c.kind !== 'order') return;
+    expect(c.effects).toHaveLength(3);
+    const keys = c.effects.map((e) => e.key);
+    expect(new Set(keys).size).toBe(2); // สกายลาร์ค 2 ใบรวมเป็นกลุ่มเดียว
+    // สุสานก่อน แล้วสกายลาร์คสองใบ
+    const order = [c.effects.findIndex((e) => e.sourceId === mau), ...c.effects.map((_, i) => i).filter((i) => c.effects[i]!.sourceId !== mau)];
+    r = raw(r.state, { type: 'choose', player: 'p1', pick: { order: order.map(String) } });
+    expect(r.state.choice?.kind).toBe('card'); // เลือกเป้าทำลายของสุสาน (ไม่ถามลำดับซ้ำ)
+    r = raw(r.state, { type: 'choose', player: 'p1', pick: target });
+    const ev = r.events.map((e) => e.type);
+    // ที่เหลือ = สกายลาร์ค 2 ใบ (เลือกเน็กซัสที่จะวางคอร์) ไม่มีการถามลำดับอีก
+    for (let i = 0; i < 4 && r.state.choice; i++) {
+      expect(r.state.choice.kind).toBe('card');
+      const cc = r.state.choice;
+      r = raw(r.state, { type: 'choose', player: 'p1', pick: cc.kind === 'card' ? cc.candidates[0]! : 0 });
+      ev.push(...r.events.map((e) => e.type));
+    }
+    expect(r.state.players.p2.field).not.toContain(target);
+    expect(ev.indexOf('destroyed')).toBeLessThan(ev.indexOf('voidCore'));
+    expect(r.state.cards[mau]!.cores).toHaveLength(4);
+  });
+  it('เอฟเฟกต์ใหม่แทรกเข้ามาระหว่างลำดับที่เรียงไว้ = ถามลำดับใหม่รวมกับอันที่ยังไม่ทำ (เจ้าของเทิร์นเลือกได้)', () => {
+    let s = setup();
+    const a = put(s, 'p1', no('นักรบสมิง สกายลาร์ค'), 1);
+    put(s, 'p1', no('นักรบสมิง สกายลาร์ค'), 1);
+    const mau = put(s, 'p1', no('สุสานที่จักรพรรดิดาบหลับใหล'), 2);
+    const bou = put(s, 'p2', no('บูแบล็ค'), 2); // Lv2: เมื่อถูกทำลายโดยคู่แข่ง → BP-5000 (เอฟเฟกต์ใหม่ของ p2)
+    s = toAttack(s);
+    let r = raw(s, { type: 'declareAttack', player: 'p1', attackerId: a });
+    const c = r.state.choice!;
+    if (c.kind !== 'order') throw new Error('order');
+    const order = [c.effects.findIndex((e) => e.sourceId === mau), ...c.effects.map((_, i) => i).filter((i) => c.effects[i]!.sourceId !== mau)];
+    r = raw(r.state, { type: 'choose', player: 'p1', pick: { order: order.map(String) } });
+    r = raw(r.state, { type: 'choose', player: 'p1', pick: bou }); // ทำลายบูแบล็ค
+    const c2 = r.state.choice!;
+    expect(c2.kind).toBe('order');
+    if (c2.kind !== 'order') return;
+    expect(c2.player).toBe('p1'); // เจ้าของเทิร์นเรียง
+    expect(c2.effects.map((e) => e.sourceId)).toContain(bou);
+    expect(c2.effects).toHaveLength(3); // บูแบล็ค + สกายลาร์ค 2 ใบที่ยังไม่ทำ
+  });
+
+});

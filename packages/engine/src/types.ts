@@ -289,6 +289,8 @@ export interface QueuedEffect {
   source?: number;
   /** เอฟเฟกต์ที่เกิดพร้อมกัน (batch เดียวกัน + ผู้ควบคุมเดียวกัน) ผู้ควบคุมเลือกลำดับได้ */
   batch?: number;
+  /** เรียงลำดับทั้งชุดไว้แล้ว (choice order แบบ { order }): ไม่ถามลำดับซ้ำ */
+  preOrdered?: true;
   /** เริ่มทำงานแล้ว (ประกาศ effectResolving แล้ว) */
   started?: boolean;
   /** false = ไม่ประกาศตอนเริ่ม (Burst: ประกาศตอนเปิดจริง) */
@@ -486,7 +488,7 @@ export type PendingChoice =
       to: 'reserve' | 'trash' | 'void' | 'place';
       step: Step;
     }
-  /** เอฟเฟกต์หลายอันเกิดพร้อมกัน: เลือกอันที่จะทำงานก่อน (pick = index ใน effects) ที่เหลือจะถามต่อ */
+  /** เอฟเฟกต์หลายอันเกิดพร้อมกัน: pick = index ใน effects (อันนั้นทำงานก่อน ที่เหลือถามต่อ) หรือ { order: [index…] } เรียงทั้งหมดทีเดียว */
   | {
       kind: 'order';
       player: PlayerId;

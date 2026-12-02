@@ -1295,8 +1295,15 @@ export function enqueue(ctx: Ctx, item: QueuedEffect): void {
 }
 
 /** เอฟเฟกต์สองอันที่ผลเหมือนกันทุกอย่าง (ใช้ตัดสินว่าต้องถามลำดับไหม) */
-export function effectKey(q: { sourceId: string; source?: number | null; subjectId?: string; fromAttack?: boolean; soulSnapshot?: boolean; paidWithSoul?: boolean }): string {
-  return [q.sourceId, q.source ?? '-', q.subjectId ?? '-', q.fromAttack ? 1 : 0, q.soulSnapshot ?? '-', q.paidWithSoul ? 1 : 0].join('|');
+export function effectKey(
+  q: { sourceId: string; source?: number | null; subjectId?: string; fromAttack?: boolean; soulSnapshot?: boolean; paidWithSoul?: boolean; steps?: Step[]; grantedHost?: string; controller?: PlayerId },
+  s?: GameState,
+): string {
+  // การ์ดชื่อเดียวกันคนละใบ (บรรทัดเดียวกัน ต้นเหตุเดียวกัน) ที่ขั้นตอนไม่อ้างถึง "การ์ดนี้" เลย = ผลเหมือนกันทุกอย่าง → ใช้รหัสการ์ดแทน id
+  // (เช่น ซาจิต 2 ใบที่ให้สปิริตที่โจมตีเลือกโจมตีไปที่สปิริตคู่แข่ง) · มีคำว่า self ในขั้นตอน = อาจต่างกันตามใบ ใช้ id ตามเดิม
+  const card = s?.cards[q.sourceId];
+  const generic = !!card && !!q.steps && !q.grantedHost && !/self/i.test(JSON.stringify(q.steps));
+  return [generic ? `#${card!.cardNo}@${q.controller ?? "-"}:${card!.seat ?? 0}` : q.sourceId, q.source ?? '-', q.subjectId ?? '-', q.fromAttack ? 1 : 0, q.soulSnapshot ?? '-', q.paidWithSoul ? 1 : 0].join('|');
 }
 
 /** เดินคิวจนหมด หรือจนต้องรอผู้เล่นเลือก */
@@ -1378,15 +1385,19 @@ function drainQueue(ctx: Ctx): void {
     if (!item.started) {
       // เอฟเฟกต์ที่รอทำงาน (ที่เพิ่งเกิด + ที่ค้างจากก่อนหน้า เช่น เอฟเฟกต์ของ Brave ตอนโจมตี) ของทั้งสองฝ่าย:
       // เจ้าของเทิร์นเป็นผู้เรียงว่าอันไหนทำงานก่อน รวมถึงเอฟเฟกต์ของคู่แข่ง (กติกา 11)
+      // เรียงไว้แล้วทั้งชุด (เลือกลำดับทีเดียว): ทำต่อตามนั้นโดยไม่ถามซ้ำ
+      // มีเอฟเฟกต์ใหม่เกิดระหว่างนั้น (เข้าคิวหน้าสุด ต่อจากอันที่ทำให้เกิด) = ถามลำดับใหม่รวมกับอันที่เรียงไว้แต่ยังไม่ทำ (เจ้าของเทิร์นเลือกจากทั้งหมด แบบเดิม)
       const group: QueuedEffect[] = [];
       for (const q of s.queue) {
         if (q.started || q.batch === undefined || item.batch === undefined) break;
         group.push(q);
       }
+      if (item.preOrdered) group.length = 0;
       // เอฟเฟกต์ที่เหมือนกันทุกอย่าง (การ์ด/บรรทัด/ต้นเหตุเดียวกัน) ลำดับไม่มีผล: ไม่ต้องถาม
       // เช่น เมียวโอทะเลคราม Lv2 ที่เกิดสองครั้งจากการทิ้งเด็คของตัวเอง + ของเรือมังกรคู่ที่ร่วมร่าง
-      const distinct = new Set(group.map(effectKey));
+      const distinct = new Set(group.map((q) => effectKey(q, s)));
       if (group.length >= 2 && distinct.size >= 2) {
+        for (const q of group) delete q.preOrdered;
         const both = group.some((q) => q.controller !== s.turnPlayer);
         s.choice = {
           kind: 'order',
@@ -1395,7 +1406,7 @@ function drainQueue(ctx: Ctx): void {
           prompt: both
             ? 'เอฟเฟกต์ของทั้งสองฝ่ายเกิดพร้อมกัน: เจ้าของเทิร์นเลือกอันที่จะทำงานก่อน'
             : 'เอฟเฟกต์เกิดพร้อมกัน: เลือกอันที่จะทำงานก่อน',
-          effects: group.map((q) => ({ sourceId: q.sourceId, source: q.source ?? null, key: effectKey(q) })),
+          effects: group.map((q) => ({ sourceId: q.sourceId, source: q.source ?? null, key: effectKey(q, s) })),
         };
         break;
       }
@@ -7105,6 +7116,20 @@ export function resolveChoice(ctx: Ctx, player: PlayerId, pick: ChoicePick): voi
   // ผลการเลือกอาจนำการ์ดขึ้นมือ: เทียบมือตอนคิวเดินต่อ (drainQueue → flushChoiceHands)
   if (s.queue[0]?.started) ctx.choiceHands = { before: handSnap(s), controller: s.queue[0].controller };
   if (choice.kind === 'order') {
+    // เรียงทั้งหมดทีเดียว: { order: [index…] } ครบทุกอันไม่ซ้ำ → จัดคิวตามนั้น แล้วทำงานต่อกันโดยไม่ถามซ้ำ
+    if (pick && typeof pick === 'object' && 'order' in pick) {
+      const idx = pick.order.map(Number);
+      const n = choice.effects.length;
+      if (idx.length !== n || new Set(idx).size !== n || idx.some((i) => !Number.isInteger(i) || i < 0 || i >= n)) fail('INVALID_PICK', 'ลำดับไม่ถูกต้อง');
+      const group = s.queue.splice(0, n);
+      const ordered = idx.map((i) => group[i]!);
+      for (const q of ordered) q.preOrdered = true;
+      s.queue.unshift(...ordered);
+      s.choice = null;
+      startEffect(ctx, ordered[0]!);
+      runQueue(ctx);
+      return;
+    }
     if (typeof pick !== 'number' || !choice.effects[pick]) fail('INVALID_PICK', 'ตัวเลือกไม่ถูกต้อง');
     const [chosen] = s.queue.splice(pick, 1);
     s.queue.unshift(chosen!);

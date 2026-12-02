@@ -264,7 +264,7 @@ export function PromptBar() {
     const src = `เอฟเฟกต์ของ ${cardName(state, choice.sourceId)}`;
     if (choice.kind === 'order') {
       tag = 'option';
-      detail = `${playerLabel(choice.player)} · เอฟเฟกต์ ${choice.effects.length} อันเกิดพร้อมกัน คลิกอันที่จะทำงานก่อน (ผลเกิดทันที แล้วค่อยเลือกอันถัดไป)`;
+      detail = `${playerLabel(choice.player)} · เอฟเฟกต์ ${choice.effects.length} อันเกิดพร้อมกัน แตะเรียงลำดับแล้วยืนยัน (หรือ "ตามลำดับที่แสดง")`;
     } else if (choice.kind === 'option' && burstUseChoice(state)) {
       // BS28 U Hand: เลือกแบบ Selected (ค่าเริ่มต้น = เบิร์สที่เซ็ท) · การ์ด U Hand ในมือเรืองแสง คลิกเพื่อสลับ
       const b = burstUseChoice(state)!;
@@ -1173,62 +1173,103 @@ function SummonCoreDetail({ state, cardId, selected, min, pay, tax = 0 }: { stat
   );
 }
 
-/** เอฟเฟกต์หลายอันเกิดพร้อมกัน: แผงให้เจ้าของเลือกว่าอันไหนทำงานก่อน */
+/**
+ * เอฟเฟกต์หลายอันเกิดพร้อมกัน: เรียงลำดับทั้งหมดทีเดียว (แตะการ์ดตามลำดับ = ขึ้นเลข 1, 2, 3… แล้วยืนยัน)
+ * เอฟเฟกต์ที่ผลเหมือนกัน (key เดียวกัน) รวมเป็นแผ่นเดียว ×N และทำงานติดกัน · "ตามลำดับที่แสดง" = ยืนยันลำดับจากซ้ายไปขวา
+ * ส่ง pick = { order: [index…] } (engine จัดคิวตามนั้นและไม่ถามซ้ำ)
+ */
 function OrderPanel() {
   const state = useGame((s) => s.state);
   const choose = useGame((s) => s.choose);
   const hover = useGame((s) => s.hover);
   const choice = state.choice;
+  const [seq, setSeq] = useState<number[]>([]);
+  const effKey = choice?.kind === 'order' ? choice.effects.map((e) => e.key ?? `${e.sourceId}|${e.source}`).join(',') : '';
+  // ตัวเลือกชุดใหม่ = เริ่มเรียงใหม่
+  useEffect(() => setSeq([]), [effKey]);
   if (choice?.kind !== 'order') return null;
-  // เอฟเฟกต์ที่เหมือนกันทุกอย่างแสดงอันเดียวพร้อมจำนวน (เลือกอันไหนก็ผลเท่ากัน)
-  const entries: { eff: (typeof choice.effects)[number]; index: number; count: number }[] = [];
+  const keyOf = (x: (typeof choice.effects)[number]) => x.key ?? `${x.sourceId}|${x.source}`;
+  // แผ่นละกลุ่ม: index ทั้งหมดที่ผลเหมือนกัน
+  const entries: { eff: (typeof choice.effects)[number]; indices: number[] }[] = [];
   choice.effects.forEach((eff, index) => {
-    const keyOf = (x: typeof eff) => x.key ?? `${x.sourceId}|${x.source}`;
-    const key = keyOf(eff);
-    const same = entries.find((e) => keyOf(e.eff) === key);
-    if (same) same.count++;
-    else entries.push({ eff, index, count: 1 });
+    const same = entries.find((e) => keyOf(e.eff) === keyOf(eff));
+    if (same) same.indices.push(index);
+    else entries.push({ eff, indices: [index] });
   });
+  const submit = (order: number[]) => choose({ order: order.flatMap((k) => entries[k]!.indices).map(String) });
+  const tap = (k: number) => {
+    const at = seq.indexOf(k);
+    // แตะใบที่มีเลขแล้ว = ยกเลิกตั้งแต่ใบนั้นเป็นต้นไป
+    if (at >= 0) return setSeq(seq.slice(0, at));
+    const next = [...seq, k];
+    // เหลือใบเดียวที่ยังไม่มีเลข = ใส่ให้เอง
+    const rest = entries.map((_, i) => i).filter((i) => !next.includes(i));
+    setSeq(rest.length === 1 ? [...next, rest[0]!] : next);
+  };
+  const done = seq.length === entries.length;
   return (
     <div className="pointer-events-none fixed inset-y-0 left-0 right-[var(--sidebar)] z-40 flex items-center justify-center bg-black/55">
       <div className="hud-panel pointer-events-auto flex max-w-4xl flex-col gap-3 rounded-xl p-4">
         <div>
           <div className="text-xs text-slate-400">{playerLabel(choice.player)} · เอฟเฟกต์ {choice.effects.length} อันเกิดพร้อมกัน</div>
-          <div className="text-lg font-black text-white">เลือกเอฟเฟกต์ที่จะทำงานก่อน</div>
-          <div className="text-xs text-slate-400">อันที่เลือกเกิดผลทันที แล้วค่อยเลือกอันถัดไป</div>
+          <div className="text-lg font-black text-white">เรียงลำดับเอฟเฟกต์</div>
+          <div className="text-xs text-slate-400">แตะการ์ดตามลำดับที่จะให้ทำงาน (1 → {entries.length}) แตะซ้ำเพื่อแก้ แล้วกดยืนยัน</div>
         </div>
         <div className="flex flex-wrap justify-center gap-3">
-          {entries.map(({ eff, index: i, count }) => {
+          {entries.map(({ eff, indices }, k) => {
             const card = state.cards[eff.sourceId]!;
             const def = db.get(card.cardNo);
             const text = eff.source === null ? '' : ((def.effects as { text: string }[])[eff.source]?.text ?? '');
+            const no = seq.indexOf(k);
             return (
               <button
-                key={i}
+                key={k}
                 type="button"
-                onClick={() => choose(i)}
+                data-tutorial={`order-${k}`}
+                onClick={() => tap(k)}
                 onMouseEnter={() => hover(eff.sourceId)}
                 onMouseLeave={() => hover(null)}
-                className="group flex w-64 cursor-pointer gap-2 rounded-lg bg-slate-900/90 p-2 text-left ring-2 ring-fuchsia-400/60 transition hover:-translate-y-1 hover:ring-fuchsia-300 hover:shadow-[0_0_20px_rgba(232,121,249,0.5)]"
+                className={`group relative flex w-64 cursor-pointer gap-2 rounded-lg bg-slate-900/90 p-2 text-left ring-2 transition hover:-translate-y-1 ${
+                  no >= 0 ? 'ring-amber-300 shadow-[0_0_18px_rgba(252,211,77,0.45)]' : 'ring-fuchsia-400/60 hover:ring-fuchsia-300 hover:shadow-[0_0_20px_rgba(232,121,249,0.5)]'
+                }`}
               >
+                {no >= 0 && (
+                  <span className="absolute -top-3 -left-3 z-10 grid size-8 place-items-center rounded-full bg-amber-300 text-base font-black text-slate-900 shadow-lg ring-2 ring-slate-900">{no + 1}</span>
+                )}
                 <div className="h-24 w-[4.3rem] shrink-0">
                   <CardFace def={def} size="xs" />
                 </div>
                 <div className="flex min-w-0 flex-col gap-1">
                   <span className="flex items-center gap-1.5">
                     <span className="truncate text-sm font-bold text-white">{def.name}</span>
-                    {count > 1 && (
-                      <span className="shrink-0 rounded-full bg-amber-400 px-1.5 text-[11px] font-black text-slate-900" title={`เกิดขึ้น ${count} ครั้ง`}>
-                        ×{count}
+                    {indices.length > 1 && (
+                      <span className="shrink-0 rounded-full bg-amber-400 px-1.5 text-[11px] font-black text-slate-900" title={`เกิดขึ้น ${indices.length} ครั้ง (ผลเหมือนกัน ทำงานต่อกัน)`}>
+                        ×{indices.length}
                       </span>
                     )}
                   </span>
                   <span className="line-clamp-4 text-xs text-slate-300">{text}</span>
-                  <span className="mt-auto rounded bg-fuchsia-500 px-1.5 py-0.5 text-center text-xs font-black text-white group-hover:bg-fuchsia-400">ทำงานก่อน</span>
+                  <span className={`mt-auto rounded px-1.5 py-0.5 text-center text-xs font-black ${no >= 0 ? 'bg-amber-300 text-slate-900' : 'bg-fuchsia-500 text-white group-hover:bg-fuchsia-400'}`}>
+                    {no >= 0 ? `ลำดับที่ ${no + 1}` : `เลือกเป็นลำดับที่ ${seq.length + 1}`}
+                  </span>
                 </div>
               </button>
             );
           })}
+        </div>
+        <div className="flex justify-center gap-2">
+          <button type="button" className={BTN.secondary} data-tutorial="order-default" onClick={() => submit(entries.map((_, i) => i))}>
+            ตามลำดับที่แสดง
+          </button>
+          <button
+            type="button"
+            disabled={!done}
+            data-tutorial="order-confirm"
+            className={`${BTN.primary} ${done ? '' : 'cursor-not-allowed opacity-50'}`}
+            onClick={() => done && submit(seq)}
+          >
+            ยืนยันลำดับ{done ? '' : ` (${seq.length}/${entries.length})`}
+          </button>
         </div>
       </div>
     </div>
