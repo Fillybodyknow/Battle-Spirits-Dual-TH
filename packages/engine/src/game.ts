@@ -1659,7 +1659,7 @@ function resolveBattle(ctx: Ctx): void {
   }
   // BS17 เบียคุ-กาโร: เอฟเฟกต์ "เมื่อตัดสินผลการต่อสู้" ทำก่อนเทียบ BP
   if (battle.resolveEffects?.length || resolveTriggers) {
-    s.queue.push(...(battle.resolveEffects ?? []));
+    s.queue.push(...(battle.resolveEffects ?? []).filter((e) => !e.grantedHost || onFieldAny(s, e.grantedHost)));
     battle.resolveEffects = [];
     runQueue(ctx);
     if (s.winner || !s.battle) return;
@@ -1819,6 +1819,12 @@ function resolveBattle(ctx: Ctx): void {
     for (const hs of battle.hitLifeSteps ?? []) if (hs.cardId === attacker.id) enqueue(ctx, { controller: hs.controller, sourceId: attacker.id, steps: [...hs.steps], paidWithSoul: false, trashWhenDone: false });
     const batch = newBatch(ctx);
     queueTriggers(ctx, attacker.id, 'attackHitLife', batch);
+    // BS24 แมนทิส: "ในเทิร์นนี้ เมื่อการโจมตีของสปิริต/อัลติเมท…ของเราทำให้ไลฟ์ของคู่แข่งลดลง"
+    for (const t of s.turnTriggers ?? []) {
+      if (t.player !== attacker.owner || t.turn !== s.turn || t.on !== 'allyAttackHitLife') continue;
+      if (t.filter && !matchesFilter(s, ctx.db, attacker.id, t.filter)) continue;
+      enqueue(ctx, { controller: attacker.owner, sourceId: t.sourceId, steps: [...t.steps], paidWithSoul: t.paidWithSoul, trashWhenDone: false, subjectId: attacker.id, batch });
+    }
     for (const id of [...s.players[attacker.owner].field]) queueTriggers(ctx, id, 'allyAttackHitLife', batch, { subject: attacker.id });
   }
   // Burst (เช่น "หลังจากเราเสียไลฟ์") ทำงานก่อนการต่อสู้จบ (เอฟเฟกต์ [Flash] ของมันอ้างถึง "การต่อสู้นี้")
@@ -1854,7 +1860,8 @@ function endBattle(ctx: Ctx): void {
   }
   // เอฟเฟกต์ "เมื่อจบการต่อสู้นี้" (ไฮวินด์)
   if (battle.endEffects.length > 0 || ended) {
-    ctx.s.queue.push(...battle.endEffects);
+    // [ร่วมร่าง] "เมื่อจบการต่อสู้" ของผู้ร่วมร่างที่ออกจากสนามไปแล้ว = ไม่ทำงาน (สปิริตนี้ไม่อยู่แล้ว · ไม่ตกไปที่เบรฟที่เหลือเดี่ยว)
+    ctx.s.queue.push(...battle.endEffects.filter((e) => !e.grantedHost || onFieldAny(ctx.s, e.grantedHost)));
     battle.endEffects = [];
     runQueue(ctx);
     if (ctx.s.winner) return;
@@ -2021,4 +2028,9 @@ export function applyAction(state: GameState, input: Action, db: CardDatabase): 
   normalizeSeats(ctx.s);
   restoreSeats(ctx.s);
   return { ok: true, state: ctx.s, events: ctx.events };
+}
+
+/** การ์ดอยู่บนสนามของผู้เล่นคนใดคนหนึ่ง */
+function onFieldAny(s: GameState, cardId: string): boolean {
+  return s.players.p1.field.includes(cardId) || s.players.p2.field.includes(cardId);
 }

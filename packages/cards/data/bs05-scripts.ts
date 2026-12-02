@@ -90,7 +90,7 @@ export const BS05_SCRIPTS: Record<string, CardScript> = {
   พยัคฆ์ควันม่วง: [
     // ถูกทิ้งจากเด็คโดยเอฟเฟกต์ทิ้งเด็คของผู้เล่นทุกคน: อัญเชิญไม่จ่ายคอสต์ได้ (U Trigger ยังไม่มีในเกม)
     { kind: 'trigger', on: 'milledAny', zone: 'trash', levels: [], steps: [may('อัญเชิญพยัคฆ์ควันม่วงไม่จ่ายคอสต์', [{ do: 'summonCardFree', which: 'self' }])] },
-    { kind: 'trigger', on: 'attack', levels: [2, 3], steps: [{ do: 'discardUpTo', max: 3 }, { do: 'removeCoresPerDiscarded', to: 'trash' }] },
+    { kind: 'trigger', on: 'attack', levels: [2, 3], steps: [{ do: 'discardUpTo', max: 3 }, { do: 'removeCoresPerDiscarded', to: 'trash', oneTarget: true }] },
   ],
   'โยวจุทสึชิ ยาคุโมะ': [
     {

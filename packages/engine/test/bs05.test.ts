@@ -520,8 +520,8 @@ describe('Booster Set 05', () => {
       expect(s.choice).toMatchObject({ kind: 'option', player: 'p1' });
       s = choose(s, keep ? 0 : 1);
       if (keep) s = choose(s, { pay: normalCores(s).slice(0, 1) });
-      // เอฟเฟกต์บาซาระ: คอร์บนบาซาระ 3 เม็ด = ส่ง 3 (ไลท์นิ่ง-ชิออนไม่ได้ร่วมร่างแล้ว)
-      expect(s.choice).toMatchObject({ kind: 'distribute', total: 3 });
+      // เอฟเฟกต์บาซาระ: คอร์บนบาซาระ 3 เม็ด = ส่ง 3 (ไลท์นิ่ง-ชิออนไม่ได้ร่วมร่างแล้ว) · "1 ตัว" = เป้าเดียว 3 เม็ด (Q28699)
+      expect(s.choice).toMatchObject({ kind: 'card', step: { do: 'removeOpponentCores', count: 1, perPick: 3 } });
       expect(s.players.p1.field.includes(shion)).toBe(keep);
     }
   });

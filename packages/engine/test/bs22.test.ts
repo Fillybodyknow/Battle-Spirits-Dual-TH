@@ -665,6 +665,22 @@ describe('BS22 (BS28 ฟ้า)', () => {
     expect(s.cards[dry]!.state).toBe('refresh');
   });
 
+  it('อัลติเมท ดรายแอน Lv6 จาก Double U Trigger (Lv4 + ฮิต 2): แอทแท็คสเต็ปของเรา อัลติเมทตัวอื่นถือว่าเป็น Lv สูงสุด', () => {
+    let s = setup();
+    const dry = put(s, 'p1', no('อัลติเมท ดรายแอน'), 2); // Lv4 (คอร์)
+    const other = put(s, 'p1', no('อัลติเมท ซีซาร์'), 1); // Lv3
+    top(s, 'p2', DARIU);
+    top(s, 'p2', DARIU);
+    s.turnPlayer = 'p1';
+    s.phase = 'main';
+    const ab = db.get(s.cards[dry]!.cardNo).abilities.find((a) => a.kind === 'trigger') as { steps: Step[] };
+    s = run(s, dry, [...ab.steps]); // จบเมนสเต็ป → แอทแท็คสเต็ปของเรา
+    expect(s.phase).toBe('attack');
+    expect(cardLevel(s, db, dry)).toBe(6);
+    const max = Math.max(...db.get(s.cards[other]!.cardNo).levels.map((l) => l.level));
+    expect(cardLevel(s, db, other)).toBe(max);
+  });
+
   it('อัลติเมท ซีซาร์ U Trigger: คู่แข่งข้ามเมนสเต็ปเทิร์นถัดไป ได้เกมละ 1 ครั้ง', () => {
     let s = setup();
     const cz = put(s, 'p1', no('อัลติเมท ซีซาร์'), 4);

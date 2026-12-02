@@ -116,6 +116,8 @@ export type BattleStep = 'flashBeforeBlock' | 'declareBlock' | 'flashAfterBlock'
 
 export interface Battle {
   attackerId: string;
+  /** กติกา 04 ข้อ 3: ผู้โจมตีที่ร่วมร่าง (host) หายไปในแฟลช 1 → เบรฟที่อยู่ต่อ (ids) · ใบแรกรับช่วงโจมตีทันที, ตั้งแต่ 2 ใบ = step pickContinuingAttacker ให้เจ้าของเลือก */
+  continuedBraves?: { host: string; ids: string[] };
   /** 2VS2: ที่นั่งของฝ่ายป้องกันที่โหวต "ไม่ป้องกัน" แล้ว (ครบทุกคน = ไม่ป้องกัน) */
   noBlockVotes?: Seat[];
   /** ผู้ป้องกัน (ปกติไม่เกิน 1 ตัว, [Consecutive Blade] ได้ 2 ตัว) */
@@ -270,6 +272,13 @@ export interface QueuedEffect {
   seatPrev?: Seat;
   /** การ์ดที่เป็นเจ้าของเอฟเฟกต์ */
   sourceId: string;
+  /** BS24 ต้นไม้เฒ่าสีหยก: จำนวนใบที่ผู้เล่นแต่ละฝ่ายจั่วไปแล้วด้วยเอฟเฟกต์นี้ (รวมท่อน Flash ที่จ่ายต่อจากเบิร์ส · Q22650) */
+  capDraws?: Partial<Record<PlayerId, number>>;
+  /**
+   * เอฟเฟกต์ที่ผู้ร่วมร่างได้รับจากเบรฟ ([ร่วมร่าง]): ผู้ร่วมร่างตอนที่ trigger เกิด = "สปิริตนี้" ของเอฟเฟกต์
+   * (ผู้ร่วมร่างออกจากสนามระหว่างทาง เบรฟเหลือเดี่ยว ห้ามกลายเป็นตัวเบรฟเอง · ชิซุรุ + มิคาซึกิ โดนนำกลับมือกลางการต่อสู้)
+   */
+  grantedHost?: string;
   /** ขั้นตอนที่ยังไม่ได้ทำ */
   steps: Step[];
   /** ใช้ Soul Core ร่วมจ่ายคอสต์ (Magic) */
@@ -284,6 +293,11 @@ export interface QueuedEffect {
   started?: boolean;
   /** false = ไม่ประกาศตอนเริ่ม (Burst: ประกาศตอนเปิดจริง) */
   announce?: boolean;
+  /**
+   * trigger ที่ขั้นแรกเป็น "สามารถ…" (chooseOne ที่มีตัวเลือกไม่ใช้): ยังไม่ประกาศ effectResolving ตอนเริ่ม
+   * ประกาศเมื่อผู้เล่นเลือกใช้ · เลือกไม่ใช้ = เอฟเฟกต์ไม่ได้ทำงาน ไม่มีแอนิเมชัน "เอฟเฟกต์ทำงาน" (กฎทางการ 9-1-2)
+   */
+  announceOnUse?: true;
   /** Burst ที่ถูกสั่งใช้โดย [Catalyze] */
   catalyzed?: boolean;
   /** การ์ดที่ถูกทิ้งด้วย mill ล่าสุดของเอฟเฟกต์นี้ */
@@ -328,6 +342,8 @@ export interface QueuedEffect {
   uTriggerCost?: number;
   /** BS14 เฟลมบรีซ: ในเอฟเฟกต์นี้ คู่แข่งสั่งใช้เบิร์ส "หลังจากสปิริตของเราถูกทำลายโดยคู่แข่ง" ไม่ได้ */
   noDestroyBurst?: true;
+  /** BS24 แฮมเมอร์อิมแพ็ค: การ์ดที่เอฟเฟกต์นี้ทำลาย เอฟเฟกต์ทั้งหมดไม่ทำงาน */
+  destroyNoEffects?: true;
   /** 2VS2: ที่นั่งของคู่แข่งที่มือเพิ่มขึ้น (ทิ้งการ์ด "ต่อจำนวนที่เพิ่มขึ้น" = คนนั้นคนเดียว) */
   handSeat?: Seat;
   /** เอฟเฟกต์นี้ทิ้งเบิร์สของคู่แข่งได้ */
@@ -364,6 +380,8 @@ export interface QueuedEffect {
   shownCount?: number;
   /** BS16 Critical Hit: การ์ดที่ U Trigger ของเอฟเฟกต์นี้วางที่แทรช */
   uTriggerCardId?: string;
+  /** BS24 หอดนตรีริธมิค (oncePerBatch): ต้นเหตุอื่นในครั้งเดียวกัน */
+  batchSubjects?: string[];
   /** BSC03 Double U Trigger: จำนวนครั้งที่ฮิต */
   uTriggerHits?: number;
   /** BS26 การ์ดที่เอฟเฟกต์นี้ทำให้สูญสลาย */
@@ -544,7 +562,7 @@ export interface GameState {
   /** สปิริตที่ไม่ถูกป้องกันในเทิร์นนี้ */
   unblockableTurn?: { cardId: string; turn: number }[];
   /** "ในเทิร์นนี้, เมื่อ..." ที่เมจิคตั้งไว้ (ล้างเมื่อจบเทิร์น) */
-  turnTriggers?: { player: PlayerId; turn: number; on: 'allyDestroyed' | 'turnEnd' | 'allyUltExhausted' | 'allyBravedWonBattle'; steps: Step[]; sourceId: string; paidWithSoul: boolean }[];
+  turnTriggers?: { player: PlayerId; turn: number; on: 'allyDestroyed' | 'turnEnd' | 'allyUltExhausted' | 'allyBravedWonBattle' | 'allyAttackHitLife'; steps: Step[]; sourceId: string; paidWithSoul: boolean; filter?: CardFilter }[];
   /** Draw Step แบบกดจั่วเอง: ผู้เล่นที่ต้องกดจั่ว (ระหว่างนี้ทำ action อื่นไม่ได้) */
   awaitingDraw?: PlayerId;
   /** "ในเทิร์นนี้ สปิริตนั้นจะโจมตี/ป้องกันไม่ได้" */
@@ -630,6 +648,8 @@ export interface GameState {
   burstBans?: { player: PlayerId; turn: number }[];
   /** ในเทิร์นนี้ ผู้เล่นนี้ใช้งานการ์ดเมจิคไม่ได้ */
   magicBans?: { player: PlayerId; turn: number }[];
+  /** BS24 เอเตะ: ในเทิร์นนี้ ผู้เล่นนี้ใช้งานได้เฉพาะการ์ดเมจิคที่มีสีเดียวกับเจ็มบนฟิลด์ของตัวเอง */
+  magicGemColorBans?: { player: PlayerId; turn: number }[];
   /** ในเทิร์นนี้ การ์ดนี้ไม่รับเอฟเฟกต์ทั้งหมดของคู่แข่ง (เฟเธอร์บาเรีย) */
   turnImmune?: { cardId: string; turn: number }[];
   /** BS26 ซอร์ดฟิช: ในเทิร์นนี้สปิริตทั้งหมดของ player ไม่รับผลเอฟเฟกต์ของการ์ดคู่แข่งประเภทเหล่านี้ */
@@ -646,7 +666,7 @@ export interface GameState {
   /** ในเทิร์นนี้ เจ็มของการ์ดนี้เป็น 0 (โทฟุบอย) */
   symbolsZeroCards?: { cardId: string; turn: number }[];
   /** ในเทิร์นนี้ สปิริตทั้งหมดของ player ถือว่าเป็น Lv1 (สวนลอยฟ้า) */
-  levelOneTurn?: { player: PlayerId; turn: number }[];
+  levelOneTurn?: { player: PlayerId; turn: number; /** BS24 บีฮีมอธ: อัลติเมทด้วย */ ultimates?: true }[];
   /** BS12 อาบิส-อโพคาลิพส์ / พันหัตถ์คันนนจู่โจม: ในเทิร์นนี้ถือว่าเป็น Lv สูงสุด (cardId ว่าง = สปิริตทั้งหมดของผู้เล่นนี้) */
   maxLevelTurn?: { player: PlayerId; turn: number; cardId?: string }[];
   /** BS12 มิสึรุกิ: จำนวนสปิริต/อัลติเมทของคู่แข่ง (ของ controller) ที่เบิร์ส burstId ทำลาย/ทำให้สูญสลาย */

@@ -1,5 +1,5 @@
 import type { CardDatabase, CardDef } from '@bs/cards';
-import { symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, payableCost, removeCore, removeFrom, summonLevelCostBoost, type StaticSource } from './rules';
+import { symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, payableCost, removeCore, removeFrom, summonLevelCostBoost, staticSources, type StaticSource } from './rules';
 import { PLAYERS, opponentOf, type EndReason, type GameEvent, type GameState, type Phase, type PlayerId } from './types';
 import { newBatch, queueLifeLostTriggers, queueTriggers } from './effects';
 import { activeSeat, allZones, ownerZones, seatOfCard, zonesOf } from './seats';
@@ -63,6 +63,36 @@ export function newCore(ctx: Ctx, owner: PlayerId, isSoul = false, seat = active
 
 /** byEffect = จั่วด้วยเอฟเฟกต์ (มือเพิ่มขึ้นโดยเอฟเฟกต์ → เงื่อนไข Burst ของคู่แข่ง) */
 export function drawCard(ctx: Ctx, player: PlayerId, byEffect = false): void {
+  // BS24 สุสานที่จักรพรรดิดาบหลับใหล: จั่วด้วยเอฟเฟกต์เบิร์สของการ์ดที่ไม่ใช่สีฟ้าไม่ได้ (ผู้เล่นทุกคน)
+  if (byEffect) {
+    const item = ctx.s.queue[0]?.started ? ctx.s.queue[0] : undefined;
+    if (item?.isBurst && ctx.s.cards[item.sourceId]) {
+      const colors = ctx.db.get(ctx.s.cards[item.sourceId]!.cardNo).colors;
+      for (const src of staticSources(ctx.s, ctx.db, PLAYERS, 'burstDrawBan')) {
+        const ab = ctx.db.get(ctx.s.cards[src.cardId]!.cardNo).abilities.find((a) => a.kind === 'burstDrawBan' && a.source === src.source);
+        if (ab?.kind === 'burstDrawBan' && !colors.includes(ab.exceptColor)) {
+          emitStatic(ctx, src);
+          return;
+        }
+      }
+    }
+  }
+  // BS24 ต้นไม้เฒ่าสีหยก (เน็กซัสของคู่แข่ง): จั่วด้วยเอฟเฟกต์ได้ไม่เกิน cap ใบต่อ 1 เอฟเฟกต์ (Q&A ทางการ Q22646 / Q22648 / Q22650)
+  // นับรวมทั้งเอฟเฟกต์ (เบิร์ส + เอฟเฟกต์ที่จ่ายคอสต์ต่อ) · จั่วในดรอว์สเต็ป (รวมที่ +1 ใบ) ไม่ใช่การจั่วด้วยเอฟเฟกต์ = ไม่จำกัด (Q22647)
+  if (byEffect) {
+    const capSrc = staticSources(ctx.s, ctx.db, [opponentOf(player)], 'opponentDrawCap')[0];
+    if (capSrc) {
+      const ab = ctx.db.get(ctx.s.cards[capSrc.cardId]!.cardNo).abilities.find((a) => a.kind === 'opponentDrawCap' && a.source === capSrc.source);
+      const cap = ab?.kind === 'opponentDrawCap' ? ab.cap : 1;
+      const item = ctx.s.queue[0]?.started ? ctx.s.queue[0] : undefined;
+      const used = item?.capDraws?.[player] ?? 0;
+      if (used >= cap) {
+        emitStatic(ctx, capSrc);
+        return;
+      }
+      if (item) item.capDraws = { ...(item.capDraws ?? {}), [player]: used + 1 };
+    }
+  }
   const p = ctx.s.players[player];
   const id = p.deck.shift();
   if (!id) return;
@@ -168,11 +198,14 @@ export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts:
   // กติกา 04 ข้อ 2: ร่างต้นออกจากสนาม (ถูกทำลาย / สูญสลาย / กลับขึ้นมือ / กลับใต้กอง) → เลือกเรื่องเบรฟทันที
   // แทรกต่อจากเอฟเฟกต์ที่กำลังทำงาน ก่อนเอฟเฟกต์อื่นที่รอคิวอยู่ (เดิมต่อท้ายคิว = เอฟเฟกต์ที่รออยู่ทำงานก่อน ระหว่างนั้นเบรฟไม่อยู่บนสนาม)
   let at = ctx.s.queue[0]?.started ? 1 : 0;
-  for (const braveId of card.braves) {
+  const braves = card.braves;
+  for (const braveId of braves) {
+    // เบรฟใบสุดท้าย: ถามเรื่องเบรฟครบแล้ว ถ้าอยู่ต่อตั้งแต่ 2 ใบและผู้ร่วมร่างกำลังโจมตี = เลือกใบที่ต่อสู้ต่อ
+    const last = braves.length >= 2 && braveId === braves[braves.length - 1];
     ctx.s.queue.splice(at++, 0, {
       controller: card.owner,
       sourceId: braveId,
-      steps: [{ do: 'braveFate', cardId: braveId, state: hostState, continuesAttackOf: cardId }],
+      steps: [{ do: 'braveFate', cardId: braveId, state: hostState, continuesAttackOf: cardId }, ...(last ? [{ do: 'pickContinuingAttacker' as const, host: cardId }] : [])],
       paidWithSoul: false,
       trashWhenDone: false,
       announce: false,

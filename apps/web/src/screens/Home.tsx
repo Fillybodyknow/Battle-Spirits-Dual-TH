@@ -1,4 +1,6 @@
-import { isXRare } from '@bs/cards';
+import { isXRare, rarityOf, type CardDef } from '@bs/cards';
+import type { SymbolColor } from '@bs/cards';
+import { COLOR_LABEL } from '../format';
 import { browserKind, useInstall } from '../pwa';
 import { VersionBadge } from '../components/Updates';
 import { CHANGELOG } from '../changelog';
@@ -147,30 +149,42 @@ function MenuItem({ title, sub, onClick, big, disabled, badge }: { title: string
 /** สไลด์ของแบนเนอร์ข่าวสาร: แสดงอย่างเดียว ไม่มีปุ่มพาไปไหน */
 type NewsSlide = { key: string; tag: string; tagClass: string; title: string; sub: string; glow: string; cards: string[]; big?: string };
 
-/** ชุด Booster ล่าสุด n ชุดในฐานข้อมูลการ์ด (ใหม่สุดก่อน): เลขชุด + จำนวนการ์ด + การ์ดเด่น (X-Rare ก่อน) */
-function useLatestBoosters(n: number): { set: string; count: number; highlights: string[] }[] {
+/** สีของแท็บชุดการ์ดใหม่ (ลำดับแสดง) */
+const NEW_SET_COLORS: SymbolColor[] = ['red', 'purple', 'green', 'white', 'yellow', 'blue'];
+
+/**
+ * ชุด Booster ล่าสุดในฐานข้อมูลการ์ด แยกแท็บตามสี (เจ้าของโปรเจกต์กำหนด: 6 แท็บ สีละการ์ดเด่น 3 ใบ)
+ * ชื่อชุด = ต้นรหัสที่พิมพ์บนการ์ด (BS29 → "Booster Set 29") ไม่ใช่ชุดในเกม (BS24)
+ * ชุดล่าสุด = ชุดในเกม (BS… ไม่รวม Starter Deck SD / Collection BSC) ที่ถูกเพิ่มเข้าเกมทีหลังสุด (ลำดับใน db: loadAllCards)
+ */
+function useLatestBooster(): { title: string; total: number; color: SymbolColor; count: number; highlights: string[] }[] {
   return useMemo(() => {
-    const bySet = new Map<string, string[]>();
-    for (const c of db.all()) {
-      // ชุดในเกม (BS01… / BSC01…) จากข้อมูลการ์ด: รหัสการ์ดเป็นรหัสที่พิมพ์บนการ์ดจริง (BS31-C003 ฯลฯ) ใช้แยกชุดไม่ได้
-      // ลำดับใน db = ลำดับที่ชุดถูกเพิ่มเข้าเกม (loadAllCards) → ชุดล่าสุดอยู่ท้าย
-      if (c.set && /^(BSC?|SD)\d+$/.test(c.set) && c.set !== 'SD01') bySet.set(c.set, [...(bySet.get(c.set) ?? []), c.cardNo]);
+    const bySet = new Map<string, CardDef[]>();
+    for (const c of db.all()) if (c.set && /^BS\d+$/.test(c.set)) bySet.set(c.set, [...(bySet.get(c.set) ?? []), c]);
+    const latest = [...bySet.keys()].at(-1);
+    if (!latest) return [];
+    // ต้นรหัสที่พิมพ์บนการ์ดที่มีมากที่สุดในชุดนั้น (BS24 = การ์ดพิมพ์ BS29) · ไม่นับใบต่างอาร์ต
+    const prefixCount = new Map<string, number>();
+    for (const c of bySet.get(latest)!) {
+      const p = c.cardNo.split('-')[0]!;
+      prefixCount.set(p, (prefixCount.get(p) ?? 0) + 1);
     }
-    return [...bySet.keys()]
-      .reverse()
-      .slice(0, n)
-      .map((set) => {
-        const cards = bySet.get(set)!;
-        const withArt = cards.filter((no) => cardArt(no));
-        const xr = withArt.filter((no) => isXRare(db.get(no)));
-        return { set, count: cards.length, highlights: [...xr, ...withArt.filter((no) => !xr.includes(no))].slice(0, 3) };
-      });
-  }, [n]);
+    const prefix = [...prefixCount.entries()].sort((a, b) => b[1] - a[1])[0]![0];
+    const cards = bySet.get(latest)!.filter((c) => c.cardNo.startsWith(prefix + '-') && !/-\d+$/.test(c.cardNo.slice(prefix.length + 1)));
+    const title = /^BS\d+$/.test(prefix) ? `Booster Set ${prefix.slice(2)}` : prefix;
+    const rank = (c: CardDef) => rarityOf(c.rarity)?.rank ?? 0;
+    return NEW_SET_COLORS.map((color) => {
+      const mine = cards.filter((c) => c.colors[0] === color);
+      // การ์ดเด่น: ระดับสูงก่อน (X-Rare → M → R …) แล้วตามรหัส · เฉพาะใบที่มีภาพ
+      const picks = mine.filter((c) => cardArt(c.cardNo)).sort((a, b) => rank(b) - rank(a) || a.cardNo.localeCompare(b.cardNo));
+      return { title, total: cards.length, color, count: mine.length, highlights: picks.slice(0, 3).map((c) => c.cardNo) };
+    }).filter((x) => x.count > 0);
+  }, []);
 }
 
 /** แบนเนอร์ข่าวสารมุมซ้ายล่าง: อัปเดตล่าสุด / ชุดการ์ด 3 ชุดล่าสุด (สไลด์ละชุด) / Starter Deck (หมุนเอง หยุดเมื่อชี้ หรือกดลูกศร/จุด) */
 function NewsBanner() {
-  const boosters = useLatestBoosters(3);
+  const boosters = useLatestBooster();
   const starters = (Object.keys(DECKS) as DeckId[]).filter((id) => id.startsWith('sd'));
   const latest = CHANGELOG[0]!;
   const slides: NewsSlide[] = [
@@ -184,13 +198,13 @@ function NewsBanner() {
       cards: [],
       big: `v${latest.version}`,
     },
-    ...boosters.map((b, k) => ({
-      key: `booster-${b.set}`,
-      tag: k === 0 ? 'ชุดการ์ดใหม่' : 'ชุดการ์ด',
+    ...boosters.map((b) => ({
+      key: `booster-${b.color}`,
+      tag: 'ชุดการ์ดใหม่',
       tagClass: 'from-fuchsia-400 to-rose-500',
-      title: b.set.startsWith('BSC') ? `Collection ${b.set}` : `Booster Set ${b.set.slice(2)}`,
-      sub: `การ์ด ${b.count} ใบ${b.highlights[0] ? ` · การ์ดเด่น ${db.get(b.highlights[0]).name}` : ''}`,
-      glow: GLOW[db.get(b.highlights[0] ?? db.all()[0]!.cardNo).colors[0] ?? 'blue'] ?? GLOW.blue!,
+      title: b.title,
+      sub: `สี${COLOR_LABEL[b.color]} ${b.count} ใบ (ทั้งชุด ${b.total} ใบ)${b.highlights[0] ? ` · การ์ดเด่น ${db.get(b.highlights[0]).name}` : ''}`,
+      glow: GLOW[b.color] ?? GLOW.blue!,
       cards: b.highlights,
     })),
     {

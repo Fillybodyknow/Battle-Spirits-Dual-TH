@@ -515,7 +515,7 @@ describe('Booster Set 02 / 03', () => {
       const target = put(s, 'p2', DARIU, 5);
       s = act(endMain(s), { type: 'declareAttack', player: 'p1', attackerId: hiren });
       s = choose(s, 0);
-      s = choose(s, { alloc: { [target]: 4 } }); // เด็คเป็นมุฉะดาริวทั้งหมด = สปิริต 4 ใบ
+      s = choose(s, target); // เด็คเป็นมุฉะดาริวทั้งหมด = สปิริต 4 ใบ · เป้า "1 ตัว" = เลือกตัวเดียว ถอด 4 เม็ดจากตัวนั้น (Q28699)
       expect(s.cards[target]!.cores).toHaveLength(1);
     });
 

@@ -349,7 +349,7 @@ export const BS20_SCRIPTS: Record<string, CardScript> = {
       cost: 4,
       if: { allyHas: { types: SPIRIT, anyOf: [{ family: 'ภูตอสรพิษ' }, { family: 'วิญญาณดวงดาว' }] } },
     },
-    bravedAttack([2], [{ do: 'removeOpponentCores', count: 1, filter: { types: SPIRIT }, per: { selfSymbols: true } } as Step]),
+    bravedAttack([2], [{ do: 'removeOpponentCores', count: 1, oneTarget: true, filter: { types: SPIRIT }, per: { selfSymbols: true } } as Step]),
   ],
   'เจ้าหญิงปีศาจ ไบซัค': [
     {

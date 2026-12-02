@@ -198,7 +198,7 @@ export const BS03_SCRIPTS: Record<string, CardScript> = {
             {
               label: 'ทิ้งใบบนสุดเด็คเรา 4 ใบ: ต่อการ์ดสปิริตที่ทิ้ง 1 ใบ ส่งคอร์คู่แข่ง 1 เม็ดไปรีเสิร์ฟ',
               if: { deckAtLeast: 1 },
-              steps: [{ do: 'millSelf', count: 4 }, { do: 'removeOpponentCores', count: 1, countPerMilled: { types: ['spirit'] }, filter: { types: SPIRITISH } }],
+              steps: [{ do: 'millSelf', count: 4 }, { do: 'removeOpponentCores', count: 1, oneTarget: true, countPerMilled: { types: ['spirit'] }, filter: { types: SPIRITISH } }],
             },
             { label: 'ไม่ใช้', steps: [] },
           ],
@@ -270,7 +270,7 @@ export const BS03_SCRIPTS: Record<string, CardScript> = {
       on: 'summon',
       levels: ALL_LV,
       steps: [
-        { do: 'removeOpponentCores', count: 1, countPerSelfCore: true, filter: { types: SPIRITISH } },
+        { do: 'removeOpponentCores', count: 1, oneTarget: true, countPerSelfCore: true, filter: { types: SPIRITISH } },
         { do: 'ifDepletedSoul', steps: [{ do: 'opponentReserveToTrash' }] },
       ],
     },

@@ -191,6 +191,9 @@ function cardLevelRaw(state: GameState, db: CardDatabase, cardId: string): numbe
     if (state.players[card.owner].field.includes(cardId) && maxLevelAllySource(state, db, cardId)) return def.levels.at(-1)?.level ?? level;
     // BS10 สวนลอยฟ้าของเหล่าเจ้าหญิง: ในเทิร์นนี้สปิริตทั้งหมดของผู้เล่นนี้ถือว่าเป็น Lv1
     if ((def.type === 'spirit' || def.type === 'brave') && (state.levelOneTurn ?? []).some((t) => t.player === card.owner && t.turn === state.turn)) return 1;
+    // BS24 อัลติเมท บีฮีมอธ: อัลติเมทถือว่าอยู่ที่ Lv ต่ำสุด
+    if (def.type === 'ultimate' && (state.levelOneTurn ?? []).some((t) => t.player === card.owner && t.turn === state.turn && t.ultimates))
+      return Math.min(...def.levels.map((l) => l.level));
     // BS27 ดีเฟนส์เนบิวลา: ตัวที่ถูกเลือก
     if ((state.levelOneCards ?? []).some((t) => t.cardId === cardId && t.turn === state.turn)) return 1;
     // BS14 ริวแมน วัลคา / คาราเวล โกเล็ม: "ถือว่ามีเลเวลสูงขึ้น N เลเวล" (ไม่เกินเลเวลสูงสุดของการ์ด)
@@ -249,12 +252,25 @@ export function destroyBurstBanSource(state: GameState, db: CardDatabase, bp: nu
   return null;
 }
 
+/** BS24 หอดนตรีริธมิค: การ์ดที่ทำให้สปิริตนี้ถือว่าไม่มี Spirit Soul */
+export function spiritSoulNullSource(state: GameState, db: CardDatabase, cardId: string): StaticSource | null {
+  if (!['spirit', 'brave'].includes(db.get(state.cards[cardId]!.cardNo).type)) return null;
+  for (const src of staticSources(state, db, ['p1', 'p2'], 'spiritSoulNull')) {
+    const ab = db.get(state.cards[src.cardId]!.cardNo).abilities.find((a) => a.kind === 'spiritSoulNull' && a.source === src.source);
+    if (ab?.kind === 'spiritSoulNull' && fieldCost(state, db, cardId) <= ab.maxCost) return src;
+  }
+  return null;
+}
+
 /** BS14 เอคลิปส์ ดราก้อน: แอทแท็คสเต็ป การโจมตีของสปิริตคอสต์ต่ำ ไลฟ์ของผู้เล่นทุกคนไม่ลดลง */
 export function lifeImmuneLowCostSource(state: GameState, db: CardDatabase, attackerId: string): StaticSource | null {
   if (state.phase !== 'attack' || !['spirit', 'brave'].includes(db.get(state.cards[attackerId]!.cardNo).type)) return null;
   for (const src of staticSources(state, db, ['p1', 'p2'], 'lifeImmuneLowCost')) {
     const ab = db.get(state.cards[src.cardId]!.cardNo).abilities.find((a) => a.kind === 'lifeImmuneLowCost' && a.source === src.source);
-    if (ab?.kind === 'lifeImmuneLowCost' && fieldCost(state, db, attackerId) <= ab.maxCost) return src;
+    if (ab?.kind !== 'lifeImmuneLowCost') continue;
+    if (ab.maxCost !== undefined && fieldCost(state, db, attackerId) > ab.maxCost) continue;
+    if (ab.filter && !matchesFilter(state, db, attackerId, ab.filter)) continue;
+    return src;
   }
   return null;
 }
@@ -278,7 +294,10 @@ function maxLevelAllySourceInner(state: GameState, db: CardDatabase, cardId: str
     const def = db.get(state.cards[id]!.cardNo);
     if (!def.abilities.some((a) => a.kind === 'maxLevelAllies')) continue;
     if (effectsNegated(state, db, id)) continue;
-    const lv = levelOf(def, state.cards[id]!.cores.length - levelCostBoost(state, db, id));
+    const base = levelOf(def, state.cards[id]!.cores.length - levelCostBoost(state, db, id));
+    // BS22 อัลติเมท ดรายแอน: Lv ที่สูงขึ้นจากเอฟเฟกต์ (Double U Trigger ฮิต → Lv6) นับด้วย
+    const plus = base > 0 ? levelPlusFor(state, db, id) : 0;
+    const lv = plus > 0 ? Math.min(def.levels.at(-1)?.level ?? base, base + plus) : base;
     for (const ab of def.abilities) {
       if (ab.kind !== 'maxLevelAllies' || !ab.levels.includes(lv)) continue;
       // การ์ดต้นเหตุเองนับด้วยถ้าตรงตัวกรอง ("สปิริตทั้งหมดของเรา" รวมตัวเอง: โอโอจิโระไทเกอร์ / เวนดี้-เคท)
@@ -396,6 +415,30 @@ let levelBoostDepth = 0;
 export function cardNames(def: CardDef): string[] {
   const alias = def.abilities.flatMap((a) => (a.kind === 'nameAlias' ? a.names : []));
   return [def.name, ...alias];
+}
+
+/**
+ * BS24 ต้นไม้เฒ่าสีหยก (nameAliasAllies): การ์ดสปิริตของเจ้าของ (บนฟิลด์/ในมือ) ที่ตรงตัวกรอง ถือว่ามีคำเหล่านี้ในชื่อด้วย
+ * ตรวจเฉพาะตัวกรอง nameIncludes ใน matchesFilter (ต้องรู้ state) · กันวนซ้ำด้วย checkingNameAliasAllies
+ */
+let checkingNameAliasAllies = false;
+function allyNameAliasHas(state: GameState, db: CardDatabase, cardId: string, words: readonly string[]): boolean {
+  if (checkingNameAliasAllies) return false;
+  const card = state.cards[cardId];
+  if (!card) return false;
+  const p = state.players[card.owner];
+  if (!p.field.includes(cardId) && !p.hand.includes(cardId)) return false;
+  checkingNameAliasAllies = true;
+  try {
+    for (const src of staticSources(state, db, [card.owner], 'nameAliasAllies')) {
+      const a = db.get(state.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'nameAliasAllies' && x.source === src.source);
+      if (a?.kind !== 'nameAliasAllies' || !a.names.some((n) => words.some((w) => n.includes(w)))) continue;
+      if (matchesFilter(state, db, cardId, a.filter)) return true;
+    }
+  } finally {
+    checkingNameAliasAllies = false;
+  }
+  return false;
 }
 
 /** ชื่อการ์ด (รวมชื่อแฝง) มีคำใดคำหนึ่งนี้ */
@@ -534,6 +577,7 @@ export function conditionHolds(
   if ('ownAttackStep' in cond) return state.phase === 'attack' && state.turnPlayer === card.owner;
   if ('anyAllySoul' in cond) return owner.field.some((id) => state.cards[id]!.cores.some((x) => state.cores[x]!.isSoul));
   if ('selfBraved' in cond) return card.braves.length > 0;
+  if ('braveOnHost' in cond) return Object.values(state.cards).some((c) => c.braves.includes(sourceId));
   if ('braveOnUltimate' in cond) {
     const host = Object.values(state.cards).find((c) => c.braves.includes(sourceId));
     return !!host && !!db && db.get(host.cardNo).type === 'ultimate';
@@ -897,7 +941,14 @@ export function matchesFilter(state: GameState, db: CardDatabase, cardId: string
   const costOf = () => (inTrash ? baseCost(state, db, cardId) : fieldCost(state, db, cardId, !!filter.ignoreBraveCost));
   if (filter.onlyIds && !filter.onlyIds.includes(cardId)) return false;
   // "การ์ดสปิริตนี้ ถือว่าเป็นการ์ดเมจิคด้วย" (ยูคิเกิร์ล / โบคุโบคุ)
-  if (filter.types && !filter.types.includes(def.type) && !(filter.types.includes('magic') && def.abilities.some((a) => a.kind === 'alsoMagic'))) return false;
+  if (
+    filter.types &&
+    !filter.types.includes(def.type) &&
+    !(filter.types.includes('magic') && def.abilities.some((a) => a.kind === 'alsoMagic')) &&
+    // BS24 อัลติเมท บีฮีมอธ: ในมือถือว่าเป็นการ์ดสปิริตด้วย
+    !(filter.types.includes('spirit') && def.abilities.some((a) => a.kind === 'alsoSpiritInHand' && !a.summonBoltOnly) && ownerZones(state, cardId).hand.includes(cardId))
+  )
+    return false;
   // เผ่า (รวมเผ่าที่ได้รับ: โอโทโนะซามะ)
   const fam = filter.family || filter.families || filter.notFamilies ? cardFamilies(state, db, cardId) : def.family;
   if (filter.family && !fam.includes(filter.family)) return false;
@@ -914,7 +965,7 @@ export function matchesFilter(state: GameState, db: CardDatabase, cardId: string
     const c = costOf();
     if (!state.players[other].field.some((id) => matchesFilter(state, db, id, filter.costMatchesAlly!) && fieldCost(state, db, id) === c)) return false;
   }
-  if (filter.nameIncludes && !nameHas(def, filter.nameIncludes)) return false;
+  if (filter.nameIncludes && !nameHas(def, filter.nameIncludes) && !allyNameAliasHas(state, db, cardId, filter.nameIncludes)) return false;
   if (filter.names && !filter.names.includes(def.name)) return false;
   if (filter.hasBurst && !def.burst) return false;
   if (filter.color && !cardColors(state, db, cardId).includes(filter.color)) return false;
@@ -953,7 +1004,12 @@ export function matchesFilter(state: GameState, db: CardDatabase, cardId: string
   if (filter.notShown && (state.shownCards ?? []).includes(cardId)) return false;
   if (filter.excludeIds?.includes(cardId)) return false;
   // ---------------- BS08
-  if (filter.textIncludes && !filter.textIncludes.some((w) => textHas(def, w) || grantedText(state, db, cardId, w))) return false;
+  if (
+    filter.textIncludes &&
+    // BS24 หอดนตรีริธมิค: สปิริตคอสต์ต่ำถือว่าไม่มี Spirit Soul (รวมที่ได้รับจากการ์ดอื่น)
+    !filter.textIncludes.some((w) => (w !== 'Spirit Soul' || !spiritSoulNullSource(state, db, cardId)) && (textHas(def, w) || grantedText(state, db, cardId, w)))
+  )
+    return false;
   if (filter.noTextIncludes && filter.noTextIncludes.some((w) => textHas(def, w))) return false;
   // ---------------- BS26
   if (filter.braveFamily && !card.braves.some((b) => db.get(state.cards[b]!.cardNo).family.includes(filter.braveFamily!))) return false;
@@ -1917,6 +1973,11 @@ export function magicBanned(state: GameState, player: PlayerId, db?: CardDatabas
     if (!f.costIn || f.costIn.includes(def.cost)) return true;
   }
   if (def && handColorBanned(state, player, def)) return true;
+  // BS24 เอเตะ: ในเทิร์นนี้ ใช้ได้เฉพาะการ์ดเมจิคที่มีสีเดียวกับเจ็มบนฟิลด์ของตัวเอง
+  if (db && def && def.type === 'magic' && (state.magicGemColorBans ?? []).some((b) => b.player === player && b.turn === state.turn)) {
+    const gems = ownGemColors(state, db, player);
+    if (!def.colors.some((c) => gems.has(c))) return true;
+  }
   return !!db && !!def && cardBanSource(state, db, player, def) !== null;
 }
 
@@ -2245,6 +2306,8 @@ function payableCostInner(state: GameState, db: CardDatabase, player: PlayerId, 
   for (const id of state.players[player].field) {
     for (const ab of db.get(state.cards[id]!.cardNo).abilities) {
       if (ab.kind !== 'summonSymbol' || effectsNegated(state, db, id)) continue;
+      // BS24 หอดนตรีริธมิค: Spirit Soul ของสปิริตคอสต์ต่ำถือว่าไม่มี
+      if (ab.filter?.types?.includes('ultimate') && spiritSoulNullSource(state, db, id)) continue;
       if (ab.nameIncludes && !nameHas(def, ab.nameIncludes)) continue;
       // Spirit Soul: "เมื่อเราทำการอัญเชิญการ์ดอัลติเมท"
       if (ab.filter?.types && !ab.filter.types.includes(def.type)) continue;

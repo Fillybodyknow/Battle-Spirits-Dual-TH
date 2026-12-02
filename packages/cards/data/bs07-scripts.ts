@@ -396,7 +396,7 @@ export const BS07_SCRIPTS: Record<string, CardScript> = {
         {
           do: 'when',
           if: { summonedBy: { nameIncludes: ['มุโดเนีย'], family: PRIVATE } },
-          steps: [{ do: 'removeOpponentCores', count: 1, to: 'void', per: { songs: true } }],
+          steps: [{ do: 'removeOpponentCores', count: 1, oneTarget: true, to: 'void', per: { songs: true } }],
         },
       ],
     },
