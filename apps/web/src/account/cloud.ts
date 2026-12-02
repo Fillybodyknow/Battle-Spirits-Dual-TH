@@ -42,6 +42,8 @@ export interface CloudData {
   profile: CloudProfile | null;
   decks: Record<string, CloudDeck>;
   settings: CloudSettings | null;
+  /** เวลาที่ข้อมูลบัญชีเปลี่ยนล่าสุด (เครื่องที่เขียนตั้งให้) · ไม่มี = 0 */
+  rev?: number;
 }
 
 /** ข้อผิดพลาดที่แสดงให้ผู้เล่นอ่านได้ (ข้อความไทยแล้ว) */
@@ -63,4 +65,8 @@ export interface CloudBackend {
   saveProfile(uid: string, profile: CloudProfile): Promise<void>;
   saveDeck(uid: string, id: string, deck: CloudDeck): Promise<void>;
   saveSettings(uid: string, settings: CloudSettings): Promise<void>;
+  /** อ่านแค่ rev (เล็กมาก: ใช้เช็กก่อนดึงข้อมูลทั้งหมด) */
+  readRev(uid: string): Promise<number>;
+  /** ตั้ง rev หลังเขียนข้อมูลบัญชี (เครื่องอื่นรู้ว่าต้องดึงใหม่) */
+  touchRev(uid: string, rev: number): Promise<void>;
 }

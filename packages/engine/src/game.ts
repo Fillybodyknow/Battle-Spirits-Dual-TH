@@ -45,6 +45,7 @@ import {
   braveBanUnderSource,
   braveFits,
   braveRoom,
+  noBravingSource,
   braveToSwap,
   blockersFor,
   blockForced,
@@ -301,7 +302,30 @@ function afterStart(ctx: Ctx): void {
     }
   }
 
+  // BS25 ทวีปพลิกผัน: "คอร์สเต็ปของเรา: …" (ข้ามคอร์สเต็ปในเทิร์นแรก = ไม่ทำงาน)
+  if (!(s.turn === 1 && s.config.firstPlayerSkipsCoreStep)) {
+    const batch = newBatch(ctx);
+    for (const id of [...p.field]) queueTriggers(ctx, id, 'coreStep', batch);
+  }
+
   setPhase(ctx, 'draw');
+  queueBeforeDraw(ctx);
+  if (s.queue.length > 0) {
+    runQueue(ctx);
+    if (s.winner) return;
+    if (s.choice) {
+      s.resume = 'drawStepStart';
+      return;
+    }
+  }
+  startDraw(ctx);
+}
+
+/** เอฟเฟกต์ที่ทำก่อนจั่วของ Draw Step (ทิ้งการ์ดในมือเพื่อจั่วเพิ่ม / "แทนการจั่ว" / 2VS2 จั่วเพิ่ม) · ใช้กับดรอว์สเต็ปเพิ่มด้วย */
+function queueBeforeDraw(ctx: Ctx): void {
+  const { s } = ctx;
+  const player = s.turnPlayer;
+  const p = s.players[player];
   // BS16 ไอนี่: การ์ดในมือที่ทิ้งเพื่อจำนวนจั่ว +N
   for (const id of [...p.hand]) {
     if ((s.shownCards ?? []).includes(id)) continue;
@@ -342,15 +366,6 @@ function afterStart(ctx: Ctx): void {
       }
     }
   }
-  if (s.queue.length > 0) {
-    runQueue(ctx);
-    if (s.winner) return;
-    if (s.choice) {
-      s.resume = 'drawStepStart';
-      return;
-    }
-  }
-  startDraw(ctx);
 }
 
 /** Draw Step: รอกดจั่ว (หน้าเว็บ) หรือจั่วเลย */
@@ -540,8 +555,17 @@ function afterAttackStep(ctx: Ctx): void {
         emit(ctx, { type: 'extraStep', player, step: st, cardId: id });
         if (st === 'refresh') refreshStep(ctx);
         if (st === 'draw') {
-          // ดรอว์สเต็ปเพิ่ม: จั่ว + เอฟเฟกต์ "ดรอว์สเต็ปของเรา" (จั่วเพิ่ม / หลังจั่ว) แล้วไปเอนด์สเต็ป
+          // ดรอว์สเต็ปเพิ่ม: เอฟเฟกต์ก่อนจั่ว ("แทนการจั่ว" ทุ่งหญ้าเหล็กกล้าซิกซาร์ล ฯลฯ · รายงานผู้เล่น 83.0.0) + จั่ว + เอฟเฟกต์ "ดรอว์สเต็ปของเรา" แล้วไปเอนด์สเต็ป
           setPhase(ctx, 'draw');
+          queueBeforeDraw(ctx);
+          if (s.queue.length > 0) {
+            runQueue(ctx);
+            if (s.winner) return;
+            if (s.choice) {
+              s.resume = 'extraDrawBefore';
+              return;
+            }
+          }
           drawStep(ctx);
           if (s.winner) return;
           if (s.choice) {
@@ -1315,6 +1339,14 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     }
 
     const soul = cores.some((id) => s.cores[id]!.isSoul);
+    // เลเวล/โซลคอร์ของการ์ดที่ถูกดึงคอร์ก่อนย้าย: สูญสลายด้วย Evolution = สูญสลายโดยเอฟเฟกต์ของสปิริต (มูนโบว์ ดรากูน)
+    const evoBefore = new Map<string, { level: number; soul: boolean }>();
+    for (const id of cores) {
+      const from = locateCore(s, id)!;
+      if (from.area === 'card' && !evoBefore.has(from.cardId)) {
+        evoBefore.set(from.cardId, { level: cardLevel(s, db, from.cardId), soul: s.cards[from.cardId]!.cores.some((c) => s.cores[c]!.isSoul) });
+      }
+    }
     for (const id of cores) {
       removeCore(s, id);
       card.cores.push(id);
@@ -1338,6 +1370,11 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       const batch = newBatch(ctx);
       // การ์ดในมือก็ทำงาน (สุเมรากิ-ดราก้อน: อัญเชิญไม่จ่ายคอสต์)
       for (const id of [...s.players[player].field, ...teamHand(s, player)]) queueTriggers(ctx, id, 'allyDepletedByEvolution', batch);
+      // BS16 มูนโบว์ ดรากูน: "เมื่อสปิริตนี้สูญสลาย…โดยเอฟเฟกต์ของสปิริต/อัลติเมท" (Evolution = เอฟเฟกต์ของสปิริต ของผู้เล่นใดก็ได้)
+      for (const id of depleted) {
+        const b = evoBefore.get(id);
+        if (b && b.level > 0) queueTriggers(ctx, id, 'destroyedBySpiritEffect', batch, { level: b.level, soulSnapshot: b.soul });
+      }
       runQueue(ctx);
     }
   },
@@ -1447,6 +1484,11 @@ function braveHost(ctx: Ctx, player: PlayerId, def: CardDef, hostId: string, bra
   const c0 = def.braveCondition;
   if (hostDef.type !== 'spirit' && !(hostDef.type === 'ultimate' && c0?.ultimate)) fail('INVALID_HOST', c0?.ultimate ? 'ร่วมร่างได้กับสปิริต/อัลติเมทเท่านั้น' : 'ร่วมร่างได้กับสปิริตเท่านั้น');
   if (hostDef.type !== 'ultimate' && c0?.ultimateOnly) fail('INVALID_HOST', 'ร่วมร่างได้กับอัลติเมทเท่านั้น');
+  // BS16 โนวา-เรมแนนต์: บอกต้นเหตุ (เดิมขึ้นว่า "มี Brave ร่วมร่างอยู่แล้ว" · รายงานผู้เล่น 83.0.0)
+  {
+    const ban = noBravingSource(ctx.s, ctx.db, hostId);
+    if (ban) fail('INVALID_HOST', `${ctx.db.get(ctx.s.cards[ban.cardId]!.cardNo).name}: สปิริตทั้งหมดร่วมร่างไม่ได้`);
+  }
   if (!swapping && !braveRoom(ctx.s, ctx.db, hostId, braveId)) fail('INVALID_HOST', 'สปิริตนี้มี Brave ร่วมร่างอยู่แล้ว');
   if (braveBanUnderSource(ctx.s, ctx.db, hostId) || braveBanUnderSource(ctx.s, ctx.db, braveId)) fail('INVALID_HOST', 'สปิริตที่มีการ์ดอยู่ใต้ ร่วมร่างไม่ได้ (เอฟเฟกต์ของคู่แข่ง)');
   if (!braveFits(def, hostDef, { state: ctx.s, db: ctx.db, hostId, braveId })) {
@@ -1923,6 +1965,15 @@ function payBlockTax(ctx: Ctx, defender: PlayerId, attackerId: string, blockerId
     loseLife(ctx, defender, tax.lifeToReserve, opponentOf(defender), 'reserve', false, { selfOnly: true, noBurst: true });
     return;
   }
+  // BS25 ซันเดะ-มิลเลียน: ฝ่ายป้องกันเลือกทำลายสปิริต/อัลติเมทร่วมร่างของตัวเอง 1 ตัว (ไม่ใช่ตัวที่ป้องกัน ถ้ามีตัวอื่น)
+  if (tax.destroyBraved) {
+    tax.paid = true;
+    const braved = ctx.s.players[defender].field.filter((x) => ctx.s.cards[x]!.braves.length > 0 && isSpiritLike(ctx.db.get(ctx.s.cards[x]!.cardNo)));
+    const others = braved.filter((x) => x !== blockerId);
+    const onlyIds = others.length > 0 ? others : braved;
+    enqueue(ctx, { controller: defender, sourceId: attackerId, steps: [{ do: 'destroyOwn', filter: { onlyIds } }], paidWithSoul: false, trashWhenDone: false, announce: false });
+    return;
+  }
   // อาคิตะ-ด็อก: ทิ้งการ์ดบนมือ (ฝ่ายป้องกันเลือก) แทนการส่งคอร์
   if (tax.discard) {
     tax.paid = true;
@@ -2007,6 +2058,11 @@ export function applyAction(state: GameState, input: Action, db: CardDatabase): 
       } else if (resume === 'endTurn') finishTurn(ctx);
       else if (resume === 'drawStepStart') startDraw(ctx);
       else if (resume === 'extraDraw') endTurn(ctx);
+      else if (resume === 'extraDrawBefore') {
+        drawStep(ctx);
+        if (ctx.s.choice) ctx.s.resume = 'extraDraw';
+        else if (!ctx.s.winner) endTurn(ctx);
+      }
       else if (resume === 'turnEndExtra') turnEndExtraDone(ctx);
       else if (resume === 'declareAttack') {
         // สุสานของจักรพรรดิมาร: จ่ายคอร์แล้ว ผู้โจมตียังอยู่ = โจมตีต่อ

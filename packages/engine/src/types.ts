@@ -118,6 +118,8 @@ export interface Battle {
   attackerId: string;
   /** กติกา 04 ข้อ 3: ผู้โจมตีที่ร่วมร่าง (host) หายไปในแฟลช 1 → เบรฟที่อยู่ต่อ (ids) · ใบแรกรับช่วงโจมตีทันที, ตั้งแต่ 2 ใบ = step pickContinuingAttacker ให้เจ้าของเลือก */
   continuedBraves?: { host: string; ids: string[] };
+  /** BS25 เดลลิง: ในการต่อสู้นี้ การ์ดในมือของ player ที่ตรงตัวกรองถือว่ามีคอสต์ cost */
+  handCostSet?: { player: PlayerId; filter: import('@bs/cards').CardFilter; cost: number }[];
   /** 2VS2: ที่นั่งของฝ่ายป้องกันที่โหวต "ไม่ป้องกัน" แล้ว (ครบทุกคน = ไม่ป้องกัน) */
   noBlockVotes?: Seat[];
   /** ผู้ป้องกัน (ปกติไม่เกิน 1 ตัว, [Consecutive Blade] ได้ 2 ตัว) */
@@ -177,7 +179,7 @@ export interface Battle {
   bpSub?: { player: PlayerId; cardId: string };
   /** BS26 เรกิออส: ฟื้นสภาพเมื่อชนะเฉพาะเมื่อทำลายแต่อัลติเมท */
   refreshOnWinUlt?: string[];
-  blockTax?: { discardFilter?: CardFilter; lifeToReserve?: number; ultimatesOnly?: true; reserveToTrash: number; discard?: number; /** BSC02: คอร์บนฟิลด์ (สนาม/รีเสิร์ฟ) ไปแทรช */ fieldToTrash?: number; paid?: boolean };
+  blockTax?: { destroyBraved?: true; discardFilter?: CardFilter; lifeToReserve?: number; ultimatesOnly?: true; reserveToTrash: number; discard?: number; /** BSC02: คอร์บนฟิลด์ (สนาม/รีเสิร์ฟ) ไปแทรช */ fieldToTrash?: number; paid?: boolean };
   /** BSC02 โซโลวิง: ผู้โจมตีไม่ถูกป้องกันโดยสปิริตเลเวลเหล่านี้ */
   unblockLevels?: number[];
   /** BS17 คู-ซี: ผู้โจมตีไม่ถูกป้องกันโดยสปิริต/อัลติเมทที่ Lv ต่ำกว่า */
@@ -530,7 +532,7 @@ export interface GameState {
   }[];
   /** ขั้นตอนของเทิร์นที่ต้องเดินต่อเมื่อเลือกเสร็จ (เช่น เอฟเฟกต์ใน Draw Step ให้เลือกทิ้งการ์ด) */
   /** extraDraw = ดรอว์สเต็ปเพิ่มหลังแอทแท็คสเต็ปจบแล้ว (มีตัวเลือกค้าง) → เดินต่อไปเอนด์สเต็ป */
-  resume: 'afterDraw' | 'afterStart' | 'resolveBattle' | 'endBattle' | 'endTurn' | 'drawStepStart' | 'declareAttack' | 'extraDraw' | 'turnEndExtra' | null;
+  resume: 'afterDraw' | 'afterStart' | 'resolveBattle' | 'endBattle' | 'endTurn' | 'drawStepStart' | 'declareAttack' | 'extraDraw' | 'extraDrawBefore' | 'turnEndExtra' | null;
   /** BS09 สุสานของจักรพรรดิมาร: การโจมตีที่รอผู้เล่นเลือกคอร์ที่จะจ่ายก่อน */
   pendingAttack?: { attackerId: string; fa?: { attackerId: string; holderId: string } };
   burstSetThisTurn: boolean;

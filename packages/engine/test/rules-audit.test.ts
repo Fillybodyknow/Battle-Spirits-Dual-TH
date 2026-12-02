@@ -223,6 +223,28 @@ describe('กติกา 04 สปิริตรวมร่าง ข้อ 3
     expect(s.players.p1.field).toContain(jet);
   });
 
+  it('"ร่างนี้จะไม่ถูกป้องกัน" ของร่างที่หายไป ไม่ติดมากับเบรฟที่โจมตีต่อ (รายงานผู้เล่น 83.0.0: บลิซซา-ไลก้า + ไกอาโนะโฮโกะ)', () => {
+    let s = setup();
+    const host = put(s, 'p1', DARIU, 1);
+    const jet = `ra-card-${++seq}`;
+    s.cards[jet] = { id: jet, cardNo: JET, owner: 'p1', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.cards[host]!.braves.push(jet);
+    const blocker = put(s, 'p2', DARIU, 1);
+    const palm = inHand(s, 'p2', PALM);
+    s = act(toAttack(s), { type: 'declareAttack', player: 'p1', attackerId: host });
+    s.battle!.unblockable = 'spirits'; // เช่น U Trigger ของบลิซซา-ไลก้าฮิต
+    const soul = s.players.p2.reserve.find((id) => s.cores[id]!.isSoul)!;
+    s = act(s, { type: 'useMagic', player: 'p2', cardId: palm, payment: [soul, ...normalReserve(s, 'p2').slice(0, 3)], timing: 'flash' });
+    if (s.choice?.kind === 'card') s = act(s, { type: 'choose', player: 'p2', pick: host });
+    s = act(s, { type: 'choose', player: 'p1', pick: 0 }); // ให้เบรฟอยู่ต่อ
+    s = act(s, { type: 'choose', player: 'p1', pick: { pay: normalReserve(s, 'p1').slice(0, 1) } });
+    expect(s.battle?.attackerId).toBe(jet);
+    expect(s.battle?.unblockable).toBeUndefined();
+    while (s.battle?.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+    s = act(s, { type: 'declareBlock', player: 'p2', blockerId: blocker });
+    expect(s.battle?.blockers ?? []).toContain(blocker);
+  });
+
   it('ส่งเบรฟลงแทรช: แฟลชหลังโจมตีจบแล้วจบการต่อสู้ ไม่เข้าไลฟ์', () => {
     let { s } = setupFusedAttack();
     s = act(s, { type: 'choose', player: 'p1', pick: 1 }); // ส่งเบรฟลง Trash

@@ -77,7 +77,7 @@ export function DeckViewer() {
                 >
                   <CardArt cardNo={cardNo} foil={foil} className="aspect-[0.686] w-full" />
                   {r && (
-                    <span className={`absolute top-0.5 left-0.5 rounded px-1 text-[9px] leading-tight font-black shadow ${RARITY_BADGE[r.rank]}`} title={r.label}>
+                    <span className={`absolute top-0.5 right-0.5 rounded px-1 text-[9px] leading-tight font-black shadow ${RARITY_BADGE[r.rank]}`} title={r.label}>
                       {r.code}
                     </span>
                   )}

@@ -218,10 +218,11 @@ export const localTransport: Transport = {
     delete l[code];
     localStorage.setItem(LOBBY, JSON.stringify(l));
   },
-  watchPath(path, cb) {
+  watchPath(path, cb, opts) {
     let last = '\u0000';
     const check = () => {
-      const v = getAt(readTree(), path);
+      let v = getAt(readTree(), path);
+      if (opts?.last && v && typeof v === 'object') v = Object.fromEntries(Object.entries(v as object).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).slice(-opts.last));
       const sig = JSON.stringify(v);
       if (sig === last) return;
       last = sig;

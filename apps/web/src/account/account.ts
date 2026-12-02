@@ -170,6 +170,33 @@ export const useAccount = create<AccountState>(() => ({
 /** ซิงก์ที่กำลังทำอยู่ (เรียกซ้ำระหว่างทำ = รอตัวเดิมจบ) */
 let running: Promise<void> | null = null;
 
+/**
+ * rev ของบัญชีที่เครื่องนี้รู้ล่าสุด + เวลาที่ดึงทั้งหมดครั้งล่าสุด
+ * กลับมาที่แท็บ = อ่านแค่ rev (ไม่กี่ไบต์) ดึงทั้งหมดเมื่อ rev เปลี่ยน หรือไม่ได้ดึงนานเกิน FULL_SYNC_MS
+ * (เดิมดึง users/<uid> ทั้งก้อนทุกครั้งที่กลับมาที่แท็บ = ดาวน์โหลดหลักของ Firebase อันดับต้น ๆ)
+ */
+let knownRev = 0;
+let fullAt = 0;
+const FULL_SYNC_MS = 30 * 60_000;
+
+/** หลังเขียนข้อมูลบัญชี: ตั้ง rev ใหม่ให้เครื่องอื่นรู้ (เครื่องนี้จำไว้ ไม่ดึงซ้ำเอง) */
+async function bumpRev(uid: string) {
+  const rev = Date.now();
+  knownRev = rev;
+  await cloud.touchRev(uid, rev).catch(() => {});
+}
+
+/** กลับมาที่แท็บ: ดึงทั้งหมดเฉพาะเมื่อมีเครื่องอื่นเปลี่ยนข้อมูล */
+async function checkSync(uid: string) {
+  if (running) return;
+  if (Date.now() - fullAt > FULL_SYNC_MS) return void (await sync(uid));
+  try {
+    if ((await cloud.readRev(uid)) !== knownRev) await sync(uid);
+  } catch {
+    /* อ่านไม่ได้ = รอบหน้าค่อยลอง */
+  }
+}
+
 /** ซิงก์เต็มสองทาง: ดึงจากคลาวด์ รวมกับในเครื่อง แล้วส่งส่วนที่ในเครื่องใหม่กว่าขึ้นไป */
 function sync(uid: string): Promise<void> {
   running ??= doSync(uid).finally(() => {
@@ -182,6 +209,8 @@ async function doSync(uid: string) {
   useAccount.setState({ syncing: true, error: null });
   try {
     const data = await cloud.load(uid);
+    knownRev = data.rev ?? 0;
+    let wrote = false;
     const st = readState();
     const same = st?.uid === uid;
     const now = Date.now();
@@ -189,10 +218,14 @@ async function doSync(uid: string) {
     const decks = mergeDecks(loadMyDecks().map(toSync), data.decks, same ? st.known : {}, now);
     replaceMyDecks(decks.local.map(fromSync).filter((d): d is SavedDeck => !!d));
     await Promise.all(Object.entries(decks.push).map(([id, d]) => cloud.saveDeck(uid, id, d)));
+    if (Object.keys(decks.push).length) wrote = true;
 
     const settings = mergeSettings(readSettings(), data.settings, same ? st.settings : null, now);
     if (settings.apply) applySettings(settings.apply);
-    if (settings.push) await cloud.saveSettings(uid, settings.push);
+    if (settings.push) {
+      await cloud.saveSettings(uid, settings.push);
+      wrote = true;
+    }
 
     // โปรไฟล์: ล็อกอินครั้งแรกในเครื่องนี้ = ใช้ของบัญชี (ถ้ามี) · หลังจากนั้นแก้ล่าสุดชนะ
     const mine = localProfile();
@@ -206,11 +239,14 @@ async function doSync(uid: string) {
     } else if (changed || !data.profile) {
       profile = { ...mine, updated: now };
       await cloud.saveProfile(uid, profile);
+      wrote = true;
     } else {
       profile = data.profile;
     }
 
     writeState({ uid, known: decks.known, settings: settings.state, profile: profileHash(localProfile()), profileUpdated: profile.updated });
+    if (wrote) await bumpRev(uid);
+    fullAt = Date.now();
     useAccount.setState((s) => ({ lastSync: Date.now(), pulledAt: s.pulledAt + 1 }));
   } catch (e) {
     useAccount.setState({ error: e instanceof AccountError ? e.message : 'ซิงก์ไม่สำเร็จ: จะลองใหม่อัตโนมัติ' });
@@ -251,6 +287,7 @@ async function push(uid: string) {
     await Promise.all(deckWrites.map(([id, d]) => cloud.saveDeck(uid, id, d)));
     if (settingsChanged) await cloud.saveSettings(uid, { values, updated: now });
     if (profChanged) await cloud.saveProfile(uid, { ...prof, updated: now });
+    await bumpRev(uid);
     writeState({
       ...st,
       known,
@@ -302,7 +339,7 @@ export function installAccount() {
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => {
       const u = useAccount.getState().user;
-      if (!document.hidden && u) void sync(u.uid);
+      if (!document.hidden && u) void checkSync(u.uid);
     });
   }
 }

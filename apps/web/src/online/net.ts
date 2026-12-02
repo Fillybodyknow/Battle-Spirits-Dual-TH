@@ -13,9 +13,10 @@
 import { create } from 'zustand';
 import type { TableSeat, Transport } from './transport';
 
-const PROBE_MS = 3000;
+// ทุก 7 วิ (เดิม 3 วิ: ปิงเป็นดาวน์โหลดหลักของ Firebase · ต้องน้อยกว่า STALE_MS ของเครื่องเวอร์ชันเก่า = 10 วิ)
+const PROBE_MS = 7000;
 /** ไม่ได้ข่าวจากที่นั่งนั้นนานเท่านี้ = ไม่ตอบสนอง */
-export const STALE_MS = 10_000;
+export const STALE_MS = 20_000;
 
 /** ms = ปิงที่เขาวัดได้ · gone = ค่าของเขาถูกลบ (หลุด/ออกจากเกม) · seenAt = ได้ข่าวล่าสุด · activeAt = เห็นว่าเขาแตะหน้าจอล่าสุด */
 export type PeerPing = { ms: number; seenAt: number; gone?: boolean; activeAt?: number };

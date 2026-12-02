@@ -155,7 +155,8 @@ export interface Transport {
   unpublishRoom(code: string): Promise<void>;
 
   // ---- อ่าน/เขียนตาม path (ใช้กับห้องดวล) ----
-  watchPath(path: string, cb: (value: unknown) => void): () => void;
+  /** opts.last = เอาแค่ N ลูกท้ายสุด (เรียงตามคีย์) */
+  watchPath(path: string, cb: (value: unknown) => void, opts?: { last?: number }): () => void;
   /** อ่านค่าที่ path หนึ่งครั้ง (ไม่มี = null) */
   readPath(path: string): Promise<unknown>;
   setPath(path: string, value: unknown): Promise<void>;

@@ -87,7 +87,7 @@ describe('Booster Set 09', () => {
   it('ไดกิว-อาร์มส์: ร่วมร่างได้เฉพาะสปิริตที่ไม่มีข้อความเอฟเฟกต์', () => {
     const brave = db.get(no('ไดกิว-อาร์มส์'));
     expect(brave.braveCondition).toMatchObject({ noEffectText: true, bp: 6000 });
-    expect(braveFits(brave, db.get(no('โคจิ คลื่นเล็ก')))).toBe(true);
+    expect(braveFits(brave, db.get(no('โดจิ คลื่นเล็ก')))).toBe(true);
     expect(braveFits(brave, db.get(no('อินทรีควันม่วง')))).toBe(false);
   });
 

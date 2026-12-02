@@ -398,7 +398,7 @@ export function checkDepletion(ctx: Ctx): string[] {
         if (isSpiritLike(def)) {
           const batch = newBatch(ctx);
           for (const id of [...ctx.s.players[opponentOf(player)].field]) {
-            queueTriggers(ctx, id, 'oppDepleted', batch, { subject: cardId });
+            queueTriggers(ctx, id, 'oppDepleted', batch, { subject: cardId, underCount });
             queueTriggers(ctx, id, 'oppSelfDepleted', batch, { subject: cardId, underCount });
           }
         }

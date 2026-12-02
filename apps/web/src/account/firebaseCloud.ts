@@ -164,12 +164,13 @@ export const firebaseCloud: CloudBackend = {
     const db = database();
     // ต่อฐานข้อมูลเฉพาะระหว่างซิงก์ (ไม่ค้างการเชื่อมต่อ: แผนฟรีรับพร้อมกันได้ 100)
     const [user, profile] = await withDb(() => Promise.all([get(ref(db, `users/${uid}`)), get(ref(db, `profiles/${uid}`))]));
-    const u = (user.val() ?? {}) as { decks?: Record<string, CloudDeck>; settings?: CloudData['settings'] };
+    const u = (user.val() ?? {}) as { decks?: Record<string, CloudDeck>; settings?: CloudData['settings']; rev?: number };
     const p = profile.val() as CloudData['profile'];
     return {
       profile: p && typeof p.name === 'string' ? p : null,
       decks: u.decks ?? {},
       settings: u.settings && typeof u.settings.updated === 'number' ? { values: u.settings.values ?? {}, updated: u.settings.updated } : null,
+      rev: typeof u.rev === 'number' ? u.rev : 0,
     };
   },
 
@@ -183,5 +184,14 @@ export const firebaseCloud: CloudBackend = {
 
   async saveSettings(uid, settings) {
     await withDb(() => set(ref(database(), `users/${uid}/settings`), settings));
+  },
+
+  async readRev(uid) {
+    const v = (await withDb(() => get(ref(database(), `users/${uid}/rev`)))).val();
+    return typeof v === 'number' ? v : 0;
+  },
+
+  async touchRev(uid, rev) {
+    await withDb(() => set(ref(database(), `users/${uid}/rev`), rev));
   },
 };

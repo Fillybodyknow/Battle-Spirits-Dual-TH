@@ -354,8 +354,8 @@ export function DeckBuilder() {
                     title={ban !== undefined ? `${c.name} · Banlist: ${BAN_LABEL[ban]}` : full ? `${c.name} ครบ ${limText(lim)} ใบแล้ว` : c.name}
                   >
                     <CardArt cardNo={c.cardNo} className="pointer-events-none aspect-[0.686] w-full" />
-                    {r && <span className={`absolute top-0.5 left-0.5 rounded px-1 text-[9px] leading-tight font-black ${RARITY_BADGE[r.rank]}`}>{r.code}</span>}
-                    {ban !== undefined && <BanBadge level={ban} className="absolute top-0.5 right-0.5" />}
+                    {r && <span className={`absolute top-0.5 right-0.5 rounded px-1 text-[9px] leading-tight font-black ${RARITY_BADGE[r.rank]}`}>{r.code}</span>}
+                    {ban !== undefined && <BanBadge level={ban} className={`absolute right-0.5 ${r ? 'top-5' : 'top-0.5'}`} />}
                     {n > 0 && (
                       <span className="absolute -right-1 -bottom-1 rounded-full bg-slate-950 px-1.5 text-xs font-black text-yellow-300 ring-1 ring-yellow-300/60">
                         {n}/{limText(lim)}

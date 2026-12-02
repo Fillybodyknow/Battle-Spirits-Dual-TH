@@ -99,4 +99,14 @@ export const localCloud: CloudBackend = {
     data(s, uid).settings = settings;
     write(s);
   },
+
+  async readRev(uid) {
+    return data(read(), uid).rev ?? 0;
+  },
+
+  async touchRev(uid, rev) {
+    const s = read();
+    data(s, uid).rev = rev;
+    write(s);
+  },
 };

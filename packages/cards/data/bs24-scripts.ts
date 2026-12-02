@@ -407,6 +407,8 @@ export const BS24_SCRIPTS: Record<string, CardScript> = {
       on: 'attack',
       levels: U45,
       if: braved,
+      // ข้อความบรรทัดนี้มีแค่ "อัลติเมทนี้" แต่ U Trigger ที่ทำงานเพิ่ม = ผลเดียวกับบรรทัดบน (สปิริต/อัลติเมทของคู่แข่ง)
+      spiritsOnly: false,
       steps: [{ do: 'uTrigger', then: [{ do: 'removeOpponentCores', count: 1, filter: { types: SPIRITISH }, to: 'reserve' }], per: { ownSymbols: 'purple' } }],
     },
   ],
@@ -505,8 +507,9 @@ export const BS24_SCRIPTS: Record<string, CardScript> = {
       on: 'oppUnderPlaced',
       levels: ALL2,
       attackStepOnly: true,
-      // เทิร์นละครั้ง: ตรวจตอนทำงาน (วางหลายใบพร้อมกัน = trigger หลายครั้ง)
-      steps: [when({ usedFewerThan: { key: 'bs24-skewer-forest', max: 1 } }, [{ do: 'markOnce', key: 'bs24-skewer-forest' }, draw(1)])],
+      // เทิร์นละครั้ง (ต่อใบ): นับตอน trigger เกิด → ใช้ไปแล้วไม่ขึ้น "ทำงาน" ซ้ำ (รายงานผู้เล่น 83.0.0) · วางหลายใบติดกันในเอฟเฟกต์เดียว = ครั้งเดียว
+      oncePerTurn: true,
+      steps: [draw(1)],
     },
     { kind: 'opponentNoRefresh', levels: [2], if: { attackStep: true }, anyRefresh: true, filter: { types: SPIRITISH, minUnder: 1 } },
   ],

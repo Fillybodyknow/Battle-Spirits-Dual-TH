@@ -439,10 +439,16 @@ function UnderStack({ nexusId, count, big }: { nexusId: string; count: number; /
           <CardBack />
         </div>
       ))}
-      <span className="absolute -bottom-2 -left-3 z-[2] rounded-full bg-slate-900/95 px-1.5 text-[10px] font-black text-amber-200 shadow ring-1 ring-amber-300/70">
-        ใต้ ×{count}
-      </span>
     </div>
+  );
+}
+
+/** ป้ายจำนวนการ์ดใต้ (วาดหลังการ์ด: อยู่ใน UnderStack แล้วถูกการ์ดทับ · รายงานผู้เล่น 83.0.0 Poison Blade) */
+function UnderCount({ count, flip }: { count: number; /** ฝั่งคู่แข่ง (กระดานหมุน 180°): หมุนกลับให้อ่านได้ */ flip?: boolean }) {
+  return (
+    <span className={`pointer-events-none absolute -bottom-1.5 -left-2 z-[5] ${flip ? 'rotate-180' : ''} rounded-full bg-slate-900/95 px-1.5 text-[10px] font-black whitespace-nowrap text-amber-200 shadow ring-1 ring-amber-300/70`}>
+      ใต้ ×{count}
+    </span>
   );
 }
 
@@ -630,6 +636,7 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
           <div className={`relative z-[1] h-24 w-[4.2rem] shrink-0 transition-transform duration-300 ${exhausted ? 'rotate-90 brightness-75' : ''}`}>
             <CardFace def={def} size="xs" level={level} />
           </div>
+          {card.under && card.under.length > 0 && <UnderCount count={card.under.length} flip={matTop} />}
           <CostBadge cardId={cardId} top={matTop} compact />
           {/* เจ็มของเน็กซัสนี้ */}
           <GemBadge cardId={cardId} compact />
@@ -730,6 +737,7 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
             </div>
           )}
         </div>
+        {card.under && card.under.length > 0 && <UnderCount count={card.under.length} flip={matTop} />}
         {spirit && (
           <div data-arrow-avoid
             className={`absolute -top-2.5 -right-2.5 rounded-md px-1.5 py-0.5 text-sm font-black shadow ${matTop ? 'rotate-180' : ''} ${

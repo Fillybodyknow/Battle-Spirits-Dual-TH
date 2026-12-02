@@ -565,7 +565,7 @@ export type Step =
       exclude?: string[];
       if?: Condition;
       /** BP ไม่เกิน: self = BP ปัจจุบันของสปิริตนี้, subjectLv1 = BP ที่ Lv1 ของสปิริตต้นเหตุ */
-      bpFrom?: 'self' | 'subjectLv1' | /** BS12 เมาท์เทนเชพ: BP ของสปิริตที่เพิ่งเลือก (soulToAlly) */ 'chosen';
+      bpFrom?: 'self' | 'subjectLv1' | /** BS12 เมาท์เทนเชพ: BP ของสปิริตที่เพิ่งเลือก (soulToAlly) */ 'chosen' | /** BS25 ฟัลชิออน: BP ปัจจุบันของการ์ดต้นเหตุ (อัลติเมทที่โจมตี) */ 'subject';
       /** เลือกการ์ดของฝ่ายไหนก็ได้ (รวมของเรา) */
       anySide?: true;
       /** (engine ใช้ภายใน) ขยายจำนวนเป้าด้วย Dispersion แล้ว */
@@ -621,7 +621,7 @@ export type Step =
    */
   | { do: 'summonFromHand'; filter: CardFilter; fullReductionIf?: Condition }
   /** (engine ใช้ภายใน) จ่ายคอสต์เพื่ออัญเชิญ cardId จากมือ */
-  | { do: 'payForSummon'; cardId: string; cost: number; /** (engine ใช้ภายใน) รวมคอสต์เพิ่มของสิงโตควันม่วงแล้ว */ taxPaid?: true; /** (engine ใช้ภายใน) ถามทิ้งเด็คลดคอสต์แล้ว */ millAsked?: true }
+  | { do: 'payForSummon'; cardId: string; cost: number; /** BS25 เบิร์นนิ่งซอร์ด: จ่ายแล้วร่วมร่างกับการ์ดนี้โดยตรง (แทนการวางคอร์) */ braveOnto?: { hostId: string; then?: Step[] }; /** (engine ใช้ภายใน) รวมคอสต์เพิ่มของสิงโตควันม่วงแล้ว */ taxPaid?: true; /** (engine ใช้ภายใน) ถามทิ้งเด็คลดคอสต์แล้ว */ millAsked?: true }
   /** (engine ใช้ภายใน) ทำลายการ์ด (ไม่ถามเอฟเฟกต์แทนที่ซ้ำ) */
   | { do: 'destroyCard'; cardId: string; by: 'p1' | 'p2'; bySource?: string }
   /** (engine ใช้ภายใน) การ์ดอยู่บนสนามต่อในรูปแบบเสื่อมสภาพ */
@@ -973,7 +973,7 @@ export type Step =
   /** ในการต่อสู้นี้ ผู้โจมตี (สปิริตนี้) ไม่ถูกป้องกันโดยสปิริตคู่แข่งที่คอสต์ไม่เกินคอสต์ของสปิริตนี้ */
   | { do: 'unblockableByCostAtMostSelf' }
   /** ในการต่อสู้นี้ คู่แข่งจะป้องกันได้ต้องส่งคอร์รีเสิร์ฟ N เม็ดลงแทรช */
-  | { do: 'blockTax'; /** BS26 มุคุโระ: การ์ดที่ทิ้ง (discard) ต้องตรงตัวกรอง */ discardFilter?: CardFilter; /** BS26 ควีนไนท์แมร์: ส่งคอร์ไลฟ์ N เม็ดไปรีเสิร์ฟ (เปิดเบิร์สไม่ได้) */ lifeToReserve?: number; /** BS26: ภาษีเฉพาะการป้องกันด้วยอัลติเมท */ ultimatesOnly?: true; reserveToTrash: number; /** ทิ้งการ์ดบนมือแทน (อาคิตะ-ด็อก) */ discard?: number; /** BSC02 มิเรีย: ส่งคอร์บนฟิลด์ของตัวเอง (สนาม/รีเสิร์ฟ) N เม็ดไปแทรช */ fieldToTrash?: number }
+  | { do: 'blockTax'; /** BS25 ซันเดะ-มิลเลียน: ฝ่ายป้องกันต้องทำลายสปิริต/อัลติเมทร่วมร่างของตัวเอง 1 ตัวก่อนป้องกัน */ destroyBraved?: true; /** BS26 มุคุโระ: การ์ดที่ทิ้ง (discard) ต้องตรงตัวกรอง */ discardFilter?: CardFilter; /** BS26 ควีนไนท์แมร์: ส่งคอร์ไลฟ์ N เม็ดไปรีเสิร์ฟ (เปิดเบิร์สไม่ได้) */ lifeToReserve?: number; /** BS26: ภาษีเฉพาะการป้องกันด้วยอัลติเมท */ ultimatesOnly?: true; reserveToTrash: number; /** ทิ้งการ์ดบนมือแทน (อาคิตะ-ด็อก) */ discard?: number; /** BSC02 มิเรีย: ส่งคอร์บนฟิลด์ของตัวเอง (สนาม/รีเสิร์ฟ) N เม็ดไปแทรช */ fieldToTrash?: number }
   /** ทำลายเบรฟที่ให้เอฟเฟกต์นี้ (ร่วมร่างอยู่) ถ้าทำได้ ทำ then */
   | { do: 'destroySourceBrave'; then?: Step[] }
   /** ถ้า debuff ของเอฟเฟกต์นี้ทำให้สปิริตคู่แข่งกลายเป็น BP0 เป็นตัวแรกของเทิร์น: ทำ steps */
@@ -1052,7 +1052,21 @@ export type Step =
   /** BSC04 ดีว่าซิมโฟนี: แยกเบรฟทั้งหมดออกจากสปิริต/อัลติเมทร่วมร่างของคู่แข่ง 1 ตัว (คู่แข่งจัดคอร์เอง) */
   | { do: 'separateOpponentBraves' }
   /** BSC04 คอสตูมเชนจ์: สามารถอัญเชิญไม่จ่ายคอสต์การ์ดเบรฟในมือเรา (filter) ร่วมร่างกับสปิริตของเรา (host) โดยตรง (braveId: engine ใช้ภายใน) */
-  | { do: 'braveFromHandOnto'; filter: CardFilter; host: CardFilter; braveId?: string; /** BS24 Giant Draw Blade: ร่วมร่างกับการ์ดนี้เท่านั้น (อัลติเมทได้) */ ontoSelf?: true }
+  | {
+      do: 'braveFromHandOnto';
+      filter: CardFilter;
+      /** ผู้ร่วมร่าง: ตัวกรองที่มี types 'ultimate' = เลือกอัลติเมทได้ */
+      host: CardFilter;
+      braveId?: string;
+      /** BS24 Giant Draw Blade: ร่วมร่างกับการ์ดนี้เท่านั้น (อัลติเมทได้) */
+      ontoSelf?: true;
+      /** BS25 เบิร์นนิ่งซอร์ด: จ่ายคอสต์ตามปกติ (ไม่ระบุ = ไม่จ่ายคอสต์) */
+      pay?: true;
+      /** (engine ใช้ภายใน) ผู้ร่วมร่างที่เลือกแล้ว */
+      hostId?: string;
+      /** ทำต่อเมื่อร่วมร่างสำเร็จ (chosenId = ผู้ร่วมร่าง) */
+      then?: Step[];
+    }
   /** BS24 มาร์สบริงเกอร์: เมื่อจบเทิร์นนี้ ฟื้นสภาพอัลติเมทของเรา 3 ตัว แล้วทำแอทแท็คสเต็ป + เอนด์สเต็ปอีกครั้งได้ */
   | { do: 'turnEndExtraAttack' }
   /** (engine ใช้ภายใน) จดว่าความสามารถของเบรฟนี้ใช้แล้วในเทิร์นนี้ */
@@ -1170,6 +1184,12 @@ export type Step =
   | { do: 'blockExhaustedThisTurn'; filter: CardFilter; /** chosen = การ์ดที่เพิ่งเลือก (buffChosen) แทนการเลือกใหม่ */ target?: 'chosen'; /** BSC04 ซายะ-ไชน์: สปิริตทั้งหมดของเรา (ไม่เลือก) */ all?: true }
   /** ในเทิร์นนี้ การ์ดในมือ/นอกมือเราที่ตรงตัวกรองทั้งหมด คอสต์ +delta */
   | { do: 'handCostThisTurn'; filter: CardFilter; delta: number }
+  /** BS25 เดลลิง: ในการต่อสู้นี้ การ์ดในมือเราที่ตรงตัวกรองทั้งหมดถือว่ามีคอสต์ cost (battle.handCostSet) */
+  | { do: 'handCostSetBattle'; filter: CardFilter; cost: number }
+  /** BS25 ซาเทิร์นสเลฟ: เลือก U Trigger (ตอนโจมตี) ของอัลติเมทตัวอื่นบนสนามของผู้เล่นใดก็ได้ 1 อย่าง ใช้เป็น U Trigger ของอัลติเมทนี้ (ไม่ใช้ก็ได้) */
+  | { do: 'copyUTrigger' }
+  /** BS25 ดาร์คแมทเทอร์: นำการ์ดในแทรชเราที่ตรงตัวกรองไม่เกิน max ใบ (เลือกเอง) กลับไปไว้บนสุดหรือใต้สุดเด็คอย่างใดอย่างหนึ่ง เรียงลำดับได้ */
+  | { do: 'trashToDeckChosen'; filter: CardFilter; max: number }
   /** ถ้าเงื่อนไขเป็นจริงทำ steps ไม่งั้นทำ else */
   | { do: 'when'; if: Condition; steps: Step[]; else?: Step[] }
   // ---------------- BS08
@@ -1609,6 +1629,8 @@ export type TriggerEvent =
   | 'oppAttack'
   /** สตาร์ทสเต็ปของเรา */
   | 'startStep'
+  /** BS25 ทวีปพลิกผัน: คอร์สเต็ปของเรา (หลังได้รับคอร์) */
+  | 'coreStep'
   /** สปิริตนี้ On Stage (การ์ดกลับไปใต้เด็คแล้ว) */
   | 'onStage'
   /** สปิริตของเรา (subject = ตัวที่ On Stage) On Stage */
@@ -2143,7 +2165,7 @@ type AbilityCore =
   /** ถ้าเงื่อนไขจริง การ์ดสปิริตในมือเราที่ตรงตัวกรองได้รับ [Quick] (เกรย์ไนท์) */
   | { kind: 'grantQuick'; source: number; levels: number[]; filter: CardFilter; if?: Condition }
   /** เด็คของผู้เล่นทุกคนจะไม่ถูกทิ้ง */
-  | { kind: 'noMill'; source: number; levels: number[]; /** BS17 เพนต้น: เฉพาะเด็คของเรา (ทิ้งโดยเอฟเฟกต์ของคู่แข่ง) */ ownOnly?: true }
+  | { kind: 'noMill'; source: number; levels: number[]; /** BS17 เพนต้น: เฉพาะเด็คของเรา (ทิ้งโดยเอฟเฟกต์ของคู่แข่ง) */ ownOnly?: true; /** BS25 เอ็กโซสคัล: [ร่วมร่าง] เท่านั้น */ if?: Condition }
   /** ผู้เล่นทุกคน: จั่วการ์ดตั้งแต่ 2 ใบใน 1 ครั้งโดยเอฟเฟกต์ = การ์ดบนสนาม/ในมือทั้งหมดของฝ่ายนั้นไปใต้สุดเด็ค (คิชูด็อก) */
   | { kind: 'multiDrawPunish'; source: number; levels: number[] }
   /** คู่แข่งอัญเชิญการ์ดสปิริตคอสต์ดั้งเดิมไม่เกิน maxCost: ใช้สัญลักษณ์ลดคอสต์ไม่ได้ */
@@ -2369,7 +2391,7 @@ type AbilityCore =
   | { kind: 'braveBanUnder'; source: number; levels: number[] }
   /** BS28 เอลชา: แอทแท็คสเต็ปของคู่แข่ง การ์ดของคู่แข่งที่ตรงตัวกรอง (เช่น การ์ดอยู่ใต้ตั้งแต่ 2 ใบ) สูญเสียเอฟเฟกต์ทั้งหมด */
   | { kind: 'negateUnderOppAttackStep'; source: number; levels: number[]; filter: CardFilter }
-  | { kind: 'bounceImmuneAllies'; source: number; levels: number[]; filter: CardFilter; /** BS28 ลีฟวิ่ง การ์กอยล์ */ if?: Condition; /** BS27 มุกุริ: เฉพาะเอฟเฟกต์ของการ์ดประเภทนี้ของคู่แข่ง */ fromTypes?: CardType[] }
+  | { kind: 'bounceImmuneAllies'; source: number; levels: number[]; filter: CardFilter; /** BS25 อาร์คทูรัส: [ร่วมร่าง] ผู้ร่วมร่างได้รับ (filter ไม่ใช้) */ granted?: true; /** BS28 ลีฟวิ่ง การ์กอยล์ */ if?: Condition; /** BS27 มุกุริ: เฉพาะเอฟเฟกต์ของการ์ดประเภทนี้ของคู่แข่ง */ fromTypes?: CardType[] }
   /** คาเมะมิสึ: เมนสเต็ปของเรา เมื่ออัญเชิญการ์ดชื่อเหล่านี้ เสื่อมสภาพเน็กซัสของเรากี่ใบก็ได้ ใบละ = จ่ายแล้ว 1 คอสต์ */
   | { kind: 'nexusExhaustPay'; source: number; levels: number[]; names: string[] }
   /** SD27 เอริดานัส: เมนสเต็ปของเรา อัญเชิญการ์ดที่ตรงตัวกรอง สามารถเสื่อมสภาพการ์ดนี้ เพื่อถือว่าลดคอสต์ครบทุกช่อง (action summon `exhaustForReduction`) */
@@ -2425,6 +2447,8 @@ type AbilityCore =
   | { kind: 'levelLifeShield'; source: number; levels: number[]; if?: Condition; spiritLevel: number; ultLevel?: number }
   /** BS27 หอดูดาว: ตอนเราอัญเชิญการ์ดอัลติเมท นับการ์ดนี้เป็นสปิริตสี color คอสต์ cost จำนวน count ตัวในเงื่อนไขอัญเชิญ */
   | { kind: 'summonConditionPseudo'; source: number; levels: number[]; if?: Condition; count: number; color: Color; cost: number }
+  /** BS25 โบน-สเกาท์: ตอนเราอัญเชิญการ์ดอัลติเมท สปิริตนี้นับเป็น weight ตัวในเงื่อนไขอัญเชิญ */
+  | { kind: 'summonConditionWeight'; source: number; levels: number[]; weight: number }
   /** BS27 แทงก์โมบิล ทีเกอร์: สปิริตของเราที่ตรงตัวกรอง ร่วมร่างกับเบรฟได้โดยไม่สนเงื่อนไขร่วมร่าง */
   | { kind: 'braveIgnoreCondition'; source: number; levels: number[]; filter: CardFilter; /** BS24 เบอร์ซิคาร่า: เฉพาะเบรฟที่ตรงตัวกรองนี้ */ brave?: CardFilter }
   /** BS27 เลโอเบรฟ: เบรฟนี้ร่วมร่างโดยไม่สนเงื่อนไขร่วมร่างไม่ได้ */
@@ -2451,10 +2475,14 @@ type AbilityCore =
       self?: true;
       /** life = เท่ากับจำนวนไลฟ์ของเรา (เทนคาฟุบุ) */
       cost: number | 'life';
+      /** BS25 ฟัลชิออน: "ในมือ/เด็ค" = การ์ดในเด็คเราก็ถือว่ามีคอสต์นี้ด้วย */
+      deck?: true;
       if?: Condition;
     }
   /** สถานที่ศักดิ์สิทธิ์ต้องห้าม: ต่อ 1 เทิร์น เด็คเราถูกทิ้งโดยเอฟเฟกต์ของคู่แข่งได้มากสุด max ใบ */
   | { kind: 'millCap'; source: number; levels: number[]; max: number }
+  /** BS25 ยอร์มุนกันด์: อัลติเมทของผู้เล่นทุกคน BP ที่ Lv ในรายการ ultLevels เป็น amount (แทน BP บนการ์ด · BP+ อื่นยังบวกเพิ่ม) */
+  | { kind: 'ultimateBpSet'; source: number; levels: number[]; amount: number; ultLevels: number[] }
   /** มิดไนท์-ซัน: [ร่วมร่าง] Rush ของผู้ร่วมร่างไม่สนเงื่อนไข */
   | { kind: 'rushIgnore'; source: number; levels: number[]; granted: true }
   // ---------------- BS14
@@ -2652,7 +2680,8 @@ function spiritWording(ab: Ability, text: string): Ability {
   if (!text) return ab;
   let out = ab;
   const scripted = out.spiritsOnly !== undefined;
-  if (!mentionsUltimate(text)) out = { ...(stripUltimates(out) as Ability), ...(scripted ? {} : { spiritsOnly: true }) };
+  // สคริปต์ใส่ spiritsOnly: false = ตั้งใจรวมอัลติเมท (ข้อความอ้างแค่ "อัลติเมทนี้" แต่เป้าคือสปิริต/อัลติเมท เช่น กริฟฟอน [ร่วมร่าง]) → ไม่ตัด
+  if (!mentionsUltimate(text) && out.spiritsOnly !== false) out = { ...(stripUltimates(out) as Ability), ...(scripted ? {} : { spiritsOnly: true }) };
   else if (!scripted && hasBareSpirit(text)) out = { ...out, spiritsOnly: true };
   if (!clauseSpiritsOnly(text)) return out;
   if (out.kind === 'trigger') {

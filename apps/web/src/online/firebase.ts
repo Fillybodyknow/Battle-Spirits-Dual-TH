@@ -4,7 +4,7 @@
  */
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, signInAnonymously } from 'firebase/auth';
-import { get, getDatabase, goOffline, goOnline, onChildAdded, onDisconnect, onValue, ref, remove, runTransaction, set, type Database } from 'firebase/database';
+import { get, getDatabase, goOffline, goOnline, limitToLast, onChildAdded, onDisconnect, onValue, query, ref, remove, runTransaction, set, type Database } from 'firebase/database';
 import { actionKey, decodeAction, encodeAction, type LobbyEntry, type RoomInfo, type Transport } from './transport';
 
 const env = import.meta.env;
@@ -82,6 +82,9 @@ export const dbConnection = () => ({ holds, online: dbOnline });
 
 const roomRef = (code: string) => ref(database(), `rooms/${code}`);
 
+/** ช่องของห้องเกมที่ toInfo ใช้ (watchRoom ฟังแค่นี้) */
+const ROOM_KEYS = ['seats', 'names', 'versions', 'avatars', 'levels', 'meta', 'setup'] as const;
+
 function toInfo(v: unknown): RoomInfo | null {
   if (!v || typeof v !== 'object') return null;
   const r = v as {
@@ -120,6 +123,8 @@ const rawTransport: Transport = {
   async signIn() {
     database();
     const auth = getAuth(app!);
+    // รอโหลดบัญชีเดิมจากเครื่องก่อน (รีเฟรชหน้ากลางเกม: currentUser ยังว่าง → เคยสมัครบัญชีไม่ระบุตัวใหม่ทับ uid เดิม = กลับเข้าห้องไม่ได้ / อ่านข้อมูลเดิมโดนปฏิเสธ)
+    await auth.authStateReady();
     if (auth.currentUser) return auth.currentUser.uid;
     const cred = await signInAnonymously(auth);
     return cred.user.uid;
@@ -162,7 +167,20 @@ const rawTransport: Transport = {
   },
 
   watchRoom(code, cb) {
-    return onValue(roomRef(code), (snap) => cb(toInfo(snap.val())));
+    // ฟังเฉพาะช่องที่ใช้ (ไม่ฟังทั้งห้อง: actions ทุกรอบ / pings / watchers ทำให้ดาวน์โหลดซ้ำโดยไม่จำเป็น)
+    // ส่งค่าเมื่อได้ค่าแรกครบทุกช่องแล้ว · เปลี่ยนทีละช่องหลังจากนั้น
+    const room: Record<string, unknown> = {};
+    const got = new Set<string>();
+    const offs = ROOM_KEYS.map((k) =>
+      onValue(ref(database(), `rooms/${code}/${k}`), (snap) => {
+        const v = snap.val();
+        if (v === null) delete room[k];
+        else room[k] = v;
+        got.add(k);
+        if (got.size === ROOM_KEYS.length) cb(toInfo(room));
+      }),
+    );
+    return () => offs.forEach((off) => off());
   },
 
   async countActions(code, round) {
@@ -239,8 +257,9 @@ const rawTransport: Transport = {
     await remove(ref(database(), `lobby/${code}`));
   },
 
-  watchPath(path, cb) {
-    return onValue(ref(database(), path), (snap) => cb(snap.val()));
+  watchPath(path, cb, opts) {
+    const r = ref(database(), path);
+    return onValue(opts?.last ? query(r, limitToLast(opts.last)) : r, (snap) => cb(snap.val()));
   },
   async readPath(path) {
     return (await get(ref(database(), path))).val();

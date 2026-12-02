@@ -423,6 +423,9 @@ describe('Booster Set 24 (BS29 ม่วง)', () => {
     for (let i = 0; i < 10 && s.choice; i++) s = settle(s, [foe]);
     expect(s.cards[foe]!.under?.length).toBe(2);
     expect(s.players.p1.hand.length).toBe(hand + 1);
+    // ใช้ไปแล้วในเทิร์นนี้: ไม่ขึ้น "ทำงาน" อีก (รายงานผู้เล่น 83.0.0: เห็นเหมือนทำงานหลายครั้ง)
+    const forest = s.players.p1.field.find((id) => s.cards[id]!.cardNo === no('ป่าเสียบหอก'))!;
+    expect(s.log.filter((e) => e.type === 'abilityTriggered' && e.cardId === forest)).toHaveLength(1);
     s.cards[foe]!.state = 'exhausted';
     expect(noRefreshSource(s, db, foe, true)).toBeTruthy();
   });
@@ -966,4 +969,12 @@ describe('เรียงลำดับเอฟเฟกต์ที่เก�
     expect(c2.effects).toHaveLength(3); // บูแบล็ค + สกายลาร์ค 2 ใบที่ยังไม่ทำ
   });
 
+  it('อัลติเมท กริฟฟอน [ร่วมร่าง]: U Trigger ที่ทำงานเพิ่มส่งคอร์ของอัลติเมทคู่แข่งได้ (รายงานผู้เล่น 83.0.0: เล็งอัลติเมท เบรดร้าไม่ได้)', () => {
+    const lines = db.get(no('อัลติเมท กริฟฟอน')).abilities.filter((a) => a.kind === 'trigger' && a.on === 'attack');
+    expect(lines).toHaveLength(2);
+    for (const a of lines) {
+      const then = JSON.stringify(a.kind === 'trigger' ? a.steps : null);
+      expect(then).toContain('"ultimate"');
+    }
+  });
 });

@@ -25,6 +25,7 @@ import {
   handMagic,
   quickAbility,
   braveFits,
+  noBravingSource,
   braveRoom,
   braveToSwap,
   baseCost,
@@ -222,6 +223,8 @@ export function braveHosts(s: GameState, cardId: string): string[] {
     const host = s.cards[id]!;
     const hd = db.get(host.cardNo);
     if (id === current || !braveFits(def, hd, { state: s, db, hostId: id, braveId: cardId })) return false;
+    // BS16 โนวา-เรมแนนต์: สปิริตทั้งหมดร่วมร่างไม่ได้ (ไม่แสดงเป็นตัวเลือก)
+    if (noBravingSource(s, db, id)) return false;
     const swapOut = braveToSwap(s, db, id, cardId);
     if (!swapOut) return true;
     // สปิริตที่มีเบรฟอยู่แล้ว: สลับเบรฟได้ถ้าเบรฟนี้ร่วมร่างอยู่ และเบรฟอีกตัวร่วมร่างกับร่างเดิมของเบรฟนี้ได้ (กติกา 04)
@@ -3642,11 +3645,12 @@ const chatPath = (code: string) => `rooms/${code}-chat`;
 
 /** ติดตามแชตของห้องดวล (เรียงตามเวลา เก็บ 100 ข้อความล่าสุด) */
 export function watchDuelChat(code: string, cb: (msgs: ChatMsg[]) => void): () => void {
+  // โหลดแค่ 100 ข้อความล่าสุด (คีย์ = เวลา: เรียงตามเวลาอยู่แล้ว)
   return transport.watchPath(chatPath(code), (v) => {
     const all = Object.values((v ?? {}) as Record<string, ChatMsg>).filter((m) => m && typeof m.text === 'string');
     all.sort((a, b) => a.at - b.at);
     cb(all.slice(-100));
-  });
+  }, { last: 100 });
 }
 
 export function duelChatSend(text: string) {

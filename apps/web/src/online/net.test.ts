@@ -54,13 +54,13 @@ describe('ปิง: การแตะหน้าจอ (AfkWatch)', () => {
     expect(useNet.getState().peers.p1?.activeAt).toBeGreaterThan(0);
     // ปิงของเครื่องนี้: แตะหน้าจอแล้ว a เพิ่มในรอบถัดไป
     const mine = () => data.get('rooms/ROOM/pings/p2') as { a: number };
-    await vi.advanceTimersByTimeAsync(3000);
+    await vi.advanceTimersByTimeAsync(7000);
     const before = mine().a;
     window.dispatchEvent(new Event('pointerdown'));
-    await vi.advanceTimersByTimeAsync(3000);
+    await vi.advanceTimersByTimeAsync(7000);
     expect(mine().a).toBe(before + 1);
     // ไม่แตะ = a เท่าเดิม
-    await vi.advanceTimersByTimeAsync(3000);
+    await vi.advanceTimersByTimeAsync(7000);
     expect(mine().a).toBe(before + 1);
     stop();
   });

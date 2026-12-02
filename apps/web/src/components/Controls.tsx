@@ -949,6 +949,24 @@ function PickCard({ cardId, disabled, onPick, note }: { cardId: string; disabled
   );
 }
 
+/** เลือกหลายใบจากแทรชทีเดียว (choice multiCard): คลิกสลับเลือก · ยืนยันที่แถบคำสั่ง (เหมือนเลือกหลายตัวบนสนาม) */
+function MultiTrashFan({ owner }: { owner: PlayerId }) {
+  const choice = useGame((s) => s.state.choice);
+  const picked = useGame(pickedOf);
+  if (choice?.kind !== 'multiCard') return null;
+  return (
+    <RevealFan
+      owner={choice.player}
+      cardIds={choice.candidates}
+      candidates={choice.candidates}
+      chosenIds={picked}
+      chosenLabel="เลือกแล้ว ✓"
+      onPick={(id) => useGame.getState().togglePick(id)}
+      title={`${choice.prompt} · จากแทรช${owner === choice.player ? '' : `ของ${playerLabel(owner)}`} · เลือกแล้ว ${picked.length} ใบ`}
+    />
+  );
+}
+
 /** หน้าต่างเลือกการ์ดที่ไม่ได้อยู่บนกระดาน (การ์ดที่เปิดจากเด็ค / ใน Trash) */
 export function ChoiceDialog() {
   const state = useGame((s) => s.state);
@@ -967,6 +985,12 @@ export function ChoiceDialog() {
   if (!blocking && choice?.kind === 'order') return <OrderPanel />;
   if (!blocking && choice?.kind === 'multiSummon') return <MultiPickFan />;
   if (!blocking && choice?.kind === 'arrange') return <ArrangeFan key={choice.cardIds.join('|')} />;
+  // เลือกหลายใบจากแทรช (BS25 ดาร์คแมทเทอร์): พัดการ์ด คลิกเพื่อเลือก/เลิกเลือก แล้วยืนยันที่แถบคำสั่ง
+  if (!blocking && choice?.kind === 'multiCard') {
+    const owner = PLAYERS.find((p) => choice.candidates.length > 0 && choice.candidates.every((id) => state.players[p].trashCards.includes(id)));
+    if (owner) return <MultiTrashFan owner={owner} />;
+    return null;
+  }
   if (blocking || !choice || choice.kind !== 'card') return null;
   // ทิ้งการ์ดในมือคู่แข่งแบบสุ่ม: พัดการ์ดคว่ำหน้า (สับลำดับแล้ว) ให้เราเลือก 1 ใบ
   if (choice.blind) {

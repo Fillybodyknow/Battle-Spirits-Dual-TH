@@ -438,5 +438,13 @@ describe('SD03 ถูกทำลาย', () => {
     let y = act(t, { type: 'useMagic', player: 'p1', cardId: m2, payment: pay(t, 'p1', MANTRA), timing: 'main' });
     y = choose(y, y.players.p1.hand[0]!);
     expect(y.choice).toBeNull();
+
+    // BS34 โดจิ คลื่นเล็ก (เดิมพิมพ์ชื่อผิดเป็น "โคจิ" → เคยต้องทิ้ง 2 ใบ · รายงานผู้เล่น 83.0.0)
+    const u = setup();
+    put(u, 'p1', no('โดจิ คลื่นเล็ก'), 1, true);
+    const m3 = inHand(u, 'p1', MANTRA);
+    let z = act(u, { type: 'useMagic', player: 'p1', cardId: m3, payment: pay(u, 'p1', MANTRA), timing: 'main' });
+    z = choose(z, z.players.p1.hand[0]!);
+    expect(z.choice).toBeNull();
   });
 });
