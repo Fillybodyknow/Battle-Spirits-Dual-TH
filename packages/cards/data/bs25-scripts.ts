@@ -919,7 +919,8 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
       kind: 'trigger',
       on: 'allySummoned',
       levels: ALL2,
-      subject: { card: { types: SPIRITISH, families: [COMPOSITE, INSECTOID] } },
+      // Q&A ทางการ Q5238: ไม่ทำงานตอนบิยาคีตัวนี้เองถูกอัญเชิญ (other) · รายงานผู้เล่น
+      subject: { card: { types: SPIRITISH, families: [COMPOSITE, INSECTOID] }, other: true },
       steps: [
         { do: 'destroyChosenOpponent', filter: { types: SPIRITISH }, costFrom: 'subject', costExact: true },
         when(rushGreen, [{ do: 'voidCore', to: 'reserve', count: 1 }]),

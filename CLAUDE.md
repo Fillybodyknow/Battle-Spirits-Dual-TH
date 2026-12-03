@@ -326,14 +326,14 @@ cd /d && npx vitest run --root /d/Coding/Battle-Spirits-Dual-TH   # เทสต
 - **ไม่มีการกระทำ / หลุด (ออนไลน์ 1VS1, `components/AfkWatch.tsx` · เจ้าของโปรเจกต์กำหนด)**: เลือกเริ่มก่อน/หลัง 10 วิ (`PREGAME_CHOOSE_MS`, นับใน MatchIntro) หมดเวลา = สุ่มจาก seed (`pregameTimeout` → setFirst ที่นั่งไหนเขียนก่อนก็ได้ ค่าเดียวกัน) ·
   ระหว่างเกม รอคู่แข่ง (`actorOf`) แล้วไม่มี action ใหม่และไม่แตะหน้าจอ (ปิงส่ง `a` = นับการแตะ/คลิก → `peers.activeAt` ใน online/net.ts) 30 วิ = ป้าย "ถือว่าหลุด" · อีก 30 วิ = เครื่องเราส่ง `concede` + `timeout: true` แทนเขา (`forfeitOpponent`, EndReason `timeout`) ·
   คู่แข่งไม่เคยมี action ในรอบนี้เลย (`actedInRound`) = หลุดก่อนได้เล่น → แผง "ไม่นับผล" ออกได้โดยไม่บันทึก · Team Battle ยังไม่ใช้
-- **Casual Match (จับคู่อัตโนมัติ 1VS1, `casualStart` / `casualCancel` ใน store, หน้าต่าง `CasualMatch` ใน Lobby.tsx)**: คิวที่ `match/queue/<MAJOR>/<uid>` (จับคู่เฉพาะเวอร์ชัน MAJOR เดียวกัน, หลุด = เซิร์ฟเวอร์ลบเอง) ·
+- **Casual Match (จับคู่อัตโนมัติ 1VS1, `casualStart` / `casualCancel` ใน store, หน้าต่าง `CasualMatch` ใน Lobby.tsx)**: คิวที่ `match/queue/<เลขกติกา engine>/<uid>` (จับคู่เฉพาะเลขกติกาเดียวกัน, หลุด = เซิร์ฟเวอร์ลบเอง) ·
   ทุก 2.5 วิ (`casualTick`): อัปเดตสัญญาณชีพ `seen` → คนที่มาทีหลังล็อกตัวเอง (`claimedBy` = ตัวเอง) แล้วจองคนที่รอนานที่สุดด้วย transaction (เรียงด้วย `at` แล้ว uid: สองคนไม่จองกันเอง) → สร้างห้องเกม `cm-…` (ผู้จอง = p1) แล้วเขียนรหัสห้องที่ `match/found/<uid>` ให้อีกฝ่ายเข้าเป็น p2
   · คนในคิวที่ "ยังมีชีวิต" = เห็น `seen` เปลี่ยนภายใน 10 วิตามนาฬิกาเครื่องเรา (ไม่เทียบนาฬิกาข้ามเครื่อง · ค้างนานกว่านั้นถูกลบ) · ถูกจองแต่ไม่มีห้องภายใน 15 วิ = ปลดเองกลับเข้าคิว
   · ออกจากเกม `cm-…` ครบทุกคน = ลบห้อง (เหมือนห้องของโต๊ะดวล) · รอเกิน 60 วิ หน้าต่างเสนอดวลกับบอท · ทดสอบ 2 แท็บ `?online=local` (แท็บละ uid)
   · หน้า Casual = `CasualPage` (view `'casual'`) · ประวัติ `casualHistory.ts` (localStorage `bs-casual-history` 50 เกม, บันทึกใน MatchResult · id = รหัสห้อง-รอบ)
   · **Replay** (เก็บในเครื่อง `bs-casual-replays` 30 เกม): `ReplayData` = seed + เด็ค + ผู้เริ่มก่อน + action ทั้งหมดของห้อง (จดใน `applyBuffered` → `replayLog`) · เล่นซ้ำด้วย applyAction + autoAdvance แบบเดียวกับออนไลน์
     · `store.replay` = โหมดดูอย่างเดียว (`dispatch` / `mine` / `controls` = ไม่ได้, มุมมอง/มือคว่ำตาม `replay.me` / `reveal`) · `ReplayBar` แทน PromptBar · `startReplay` / `replayStep` / `replaySeek` / `exitReplay`
-    · ดูได้เฉพาะ MAJOR เดียวกัน (`replayPlayable`) เพราะ engine เปลี่ยนแล้วเดินไม่ตรง · ทดสอบด้วยบอท 2 แท็บ: แท็บพื้นหลังไม่เล่นแอนิเมชัน (headless) ต้อง `Page.bringToFront` สลับแท็บ
+    · ดูได้เฉพาะเลขกติกา (engine) เดียวกัน (`replayPlayable`) เพราะ engine เปลี่ยนแล้วเดินไม่ตรง · ทดสอบด้วยบอท 2 แท็บ: แท็บพื้นหลังไม่เล่นแอนิเมชัน (headless) ต้อง `Page.bringToFront` สลับแท็บ
 - **แจ้งปัญหา (`components/ReportDialog.tsx`)**: ส่งเข้า Discord ผ่าน Webhook ห้องละตัว (Forum: แจ้งบั๊ก / การ์ดทำงานผิด / ข้อเสนอแนะ) จาก GitHub variables `VITE_REPORT_WEBHOOK_BUG` / `_CARD` / `_IDEA` (ไม่ตั้ง = ไม่มีประเภทนั้น, ไม่ตั้งเลย = ซ่อนปุ่ม) ·
   URL อยู่ในโค้ดหน้าเว็บ (ไม่มีเซิร์ฟเวอร์): ปิด @ ทุกแบบ + ส่งได้ 1 ครั้ง/นาที/เครื่อง · แจ้งจากในเกมแนบ `game-state.json` (สถานะเกมทั้งหมด) · ห้องข้อความธรรมดาไม่รับ `thread_name` = ส่งซ้ำแบบไม่มี · ติดแท็ก Forum อัตโนมัติ = รหัสแท็กใน `TAGS` (รหัสผิด = ส่งซ้ำแบบไม่ติดแท็ก)
 - **หน้าสนับสนุน (ซ่อน: ไม่มีลิงก์จากในแอป · noindex)**: `/donate/` (apps/web/public/donate/) = QR PromptPay บัญชีเจ้าของเกม (โอนตรง: `qr.png` + ชื่อบัญชีใน `config.js`) · `/donate/thanks/` = สร้างภาพใบขอบคุณเอง (canvas) ·
@@ -366,16 +366,18 @@ cd /d && npx vitest run --root /d/Coding/Battle-Spirits-Dual-TH   # เทสต
 ## เวอร์ชัน / Changelog
 
 - เลขเวอร์ชันและ Changelog อยู่ที่ `apps/web/src/changelog.ts` ที่เดียว (เวอร์ชันของแอป = รายการบนสุดของ `CHANGELOG`)
-- **ทุกครั้งที่จะ push ของที่ผู้เล่นเห็นได้ขึ้นเว็บ**: เพิ่มรายการใหม่บนสุด (PATCH = แก้บั๊ก, MINOR = ของใหม่,
-  MAJOR = เปลี่ยนใหญ่/ลำดับ action ของ engine เปลี่ยนจนเล่นออนไลน์กับเวอร์ชันเก่าไม่ได้) เขียนเป็นภาษาไทยแบบที่ผู้เล่นอ่านเข้าใจ
+- **ทุกครั้งที่จะ push ของที่ผู้เล่นเห็นได้ขึ้นเว็บ**: เพิ่มรายการใหม่บนสุด (ระบบเลขตั้งแต่ 86.0.0 · เจ้าของโปรเจกต์กำหนด: PATCH = แก้บั๊ก/แก้การ์ด, MINOR = การ์ดชุดใหม่/ฟีเจอร์ใหม่,
+  MAJOR = เปลี่ยนใหญ่จริง ๆ นาน ๆ ครั้ง — **ไม่ขึ้น MAJOR เพราะแก้ engine แล้ว**) เขียนเป็นภาษาไทยแบบที่ผู้เล่นอ่านเข้าใจ
+  · **เลขกติกา `engine`** (จำนวนเต็ม ในรายการ changelog): +1 ทุกครั้งที่ผลการเล่นของ engine เปลี่ยน (สคริปต์การ์ด / กติกา / ลำดับ action) · ใส่เฉพาะรายการที่เปลี่ยน (ไม่ใส่ = เท่าก่อนหน้า)
+    → `ENGINE_VERSION` / `WIRE_VERSION` (`86.0.1+r87`) / `engineOf` / `showVersion` ใน changelog.ts
   แล้วให้เจ้าของโปรเจกต์ดูข้อความก่อน commit
 - build เขียน `version.json` (vite.config.ts อ่านเลขจาก changelog.ts) แอปที่เปิดค้างไว้เช็กไฟล์นี้ทุก 10 นาที/ตอนกลับมาที่แท็บ
   ถ้าใหม่กว่า = ขึ้นป้ายให้อัปเดต · เปิดเวอร์ชันใหม่ครั้งแรก = เด้ง "มีอะไรใหม่" (`version.ts`, `components/Updates.tsx`)
 - Service Worker (`public/sw.js`) ห้าม cache `version.json` / `asset-manifest.json` · ชื่อ CACHE `bs-dual-v2` ต้องตรงกับ `src/gameData.ts` (ห้ามเปลี่ยน = ข้อมูลที่ผู้เล่นดาวน์โหลดไว้หาย)
 - **ดาวน์โหลดข้อมูลเกมทั้งหมด** (`src/gameData.ts` + `components/GameDataUi.tsx`, ตั้งค่า → ข้อมูลเกม): build เขียน `asset-manifest.json` (ทุกไฟล์ใน assets/ + ขนาด) → โหลดเก็บใน Cache ทีละ 6 ไฟล์ ·
   SW ตอบ assets/ จาก cache ก่อนเสมอ (ชื่อไฟล์มีแฮช) + ตัด Range (เพลง) จากไฟล์เต็มที่เก็บไว้ · เลือกโหลดไว้ (`bs-fulldata`) = เวอร์ชันใหม่แพตช์ส่วนที่ขาด + ลบไฟล์เก่าให้เอง · dev = unsupported (ทดสอบด้วย `vite preview` + build ที่ตั้ง `VITE_PERF_HOOKS=1` → `__gameData`)
-- ห้องออนไลน์เก็บเวอร์ชันของแต่ละที่นั่ง (`rooms/<code>/versions`, เขียนแยกหลังสร้าง/เข้าห้อง): MAJOR ไม่ตรง = เข้าห้องไม่ได้ / เจ้าของห้องเห็นคำเตือน
-  ดังนั้นการแก้ engine ที่ทำให้ผลการเล่นเปลี่ยน **ต้องขึ้น MAJOR** ไม่งั้นคนละเวอร์ชันจะเข้าห้องเดียวกันแล้วเดินไม่ตรงกัน
+- ห้องออนไลน์เก็บเวอร์ชันของแต่ละที่นั่ง (`rooms/<code>/versions` = `WIRE_VERSION`, เขียนแยกหลังสร้าง/เข้าห้อง): เลขกติกาไม่ตรง = เข้าห้องไม่ได้ / เจ้าของห้องเห็นคำเตือน (`compatibleVersion` / `sameMajor` เทียบ `engineOf`)
+  ดังนั้นการแก้ engine ที่ทำให้ผลการเล่นเปลี่ยน **ต้องเพิ่มเลข `engine`** ไม่งั้นคนละเวอร์ชันจะเข้าห้องเดียวกันแล้วเดินไม่ตรงกัน (คิว Casual `match/queue/<engine>` และ `replayPlayable` ใช้เลขนี้ด้วย)
 
 ## Git / deploy
 

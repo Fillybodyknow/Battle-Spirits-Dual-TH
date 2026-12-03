@@ -1017,6 +1017,22 @@ input:-webkit-autofill:focus {
 @keyframes draw-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 @keyframes draw-glow { 0%, 100% { opacity: 0.6; transform: scale(0.95); } 50% { opacity: 1; transform: scale(1.08); } }
 
+/* ทุกอุปกรณ์: คลิกซ้ำที่เดิม (ดับเบิลคลิก) ไม่ลากคลุมข้อความเป็นแถบสีฟ้า (เจ้าของโปรเจกต์ขอ) · ช่องพิมพ์ยังเลือกข้อความได้
+   อยู่ใน @layer base: คลาส select-text ของ Tailwind (ชั้น utilities) เปิดกลับได้เฉพาะจุดที่ต้องให้ก๊อปได้ */
+@layer base {
+  html,
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input,
+  textarea,
+  [contenteditable='true'] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
 /* ---------------------------------------------------------------- จอสัมผัส (มือถือ / iPad) */
 html.touch-ui,
 html.touch-ui body {

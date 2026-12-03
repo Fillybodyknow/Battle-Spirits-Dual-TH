@@ -65,6 +65,34 @@ function WatchersBadge() {
   );
 }
 
+/**
+ * ปุ่มเต็มจอ (ผู้เล่นรายงาน: จอโน้ตบุ๊ก 1366×768 กระดานเล็ก · เต็มจอได้ความสูงเพิ่มจากแถบเบราว์เซอร์) · Esc = ออก
+ * เบราว์เซอร์ที่ไม่รองรับ (iPhone Safari) = ไม่แสดงปุ่ม
+ */
+function FullscreenButton() {
+  const [on, setOn] = useState(() => !!document.fullscreenElement);
+  useEffect(() => {
+    const sync = () => setOn(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+  if (!document.fullscreenEnabled) return null;
+  return (
+    <button
+      type="button"
+      data-fullscreen
+      className={ICON_BTN}
+      title={on ? 'ออกจากเต็มจอ (Esc)' : 'เต็มจอ (กระดานใหญ่ขึ้น)'}
+      onClick={() => {
+        if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+        else void document.documentElement.requestFullscreen().catch(() => {});
+      }}
+    >
+      <Icon name={on ? 'fullscreen-exit' : 'fullscreen'} />
+    </button>
+  );
+}
+
 /** ปุ่มลอยมุมซ้ายบน (แทน TopBar) */
 function Toolbar({ extra }: { extra?: React.ReactNode }) {
   const online = useGame((s) => s.online);
@@ -74,6 +102,7 @@ function Toolbar({ extra }: { extra?: React.ReactNode }) {
     return (
       <div className="fixed top-2 left-2 z-[45] flex items-center gap-1.5">
         <Settings />
+        <FullscreenButton />
       </div>
     );
   }
@@ -95,6 +124,7 @@ function Toolbar({ extra }: { extra?: React.ReactNode }) {
           </button>
         )}
         <Settings />
+        <FullscreenButton />
         <ConcedeButton />
         <ReportButton className={ICON_BTN} />
         <WatchersBadge />
@@ -119,6 +149,7 @@ function Toolbar({ extra }: { extra?: React.ReactNode }) {
         <Icon name="home" />
       </button>
       <Settings />
+      <FullscreenButton />
       <ConcedeButton />
       <ReportButton className={ICON_BTN} />
       {extra}
@@ -294,9 +325,13 @@ function GfxNotice() {
  * กระดานสูงเกินพื้นที่ (จอเตี้ย / สนามการ์ดเยอะ) = ย่อทั้งกระดานลงให้พอดี แทนการล้นจอจนต้องเลื่อนเอง (เจ้าของโปรเจกต์รายงาน)
  * ย่อด้วย transform (กระดานใช้ transform อยู่แล้ว: เอียง / จอสั่น · หน้าต่างลอย portal ออกไปนอกกระดาน) แล้วหักความสูงที่หายไปด้วย marginBottom
  */
+/** ย่อได้ต่ำสุดตามตั้งค่า "ขนาดกระดาน" (ย่อถึงแล้วยังไม่พอ = เลื่อนดู) */
+const BOARD_MIN_SCALE = { auto: 0.8, large: 1, fit: 0.6 } as const;
+
 function BoardFit({ children }: { children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState({ scale: 1, lost: 0 });
+  const minScale = BOARD_MIN_SCALE[usePrefs((p) => p.boardScale)] ?? 0.8;
   useLayoutEffect(() => {
     const el = ref.current;
     const main = el?.parentElement;
@@ -307,7 +342,7 @@ function BoardFit({ children }: { children: React.ReactNode }) {
       const others = [...main.children].filter((c) => c !== el).reduce((n, c) => n + (c as HTMLElement).offsetHeight, 0);
       const gaps = parseFloat(getComputedStyle(main).rowGap || '0') * Math.max(0, main.children.length - 1);
       const avail = main.clientHeight - others - gaps;
-      const scale = natural > avail + 1 && avail > 0 ? Math.max(0.6, avail / natural) : 1;
+      const scale = natural > avail + 1 && avail > 0 ? Math.max(minScale, avail / natural) : 1;
       setFit((f) => (Math.abs(f.scale - scale) < 0.005 ? f : { scale, lost: natural * (1 - scale) }));
     };
     measure();
@@ -315,7 +350,7 @@ function BoardFit({ children }: { children: React.ReactNode }) {
     ro.observe(el);
     ro.observe(main);
     return () => ro.disconnect();
-  }, []);
+  }, [minScale]);
   return (
     <div
       ref={ref}
@@ -362,8 +397,8 @@ function GameScreen() {
         <Toolbar extra={docked ? <CornerButtons inspector={inspector} setInspector={setInspector} inline /> : undefined} />
         {/* สนามการ์ดเยอะจนกระดานสูงเกินจอ = เลื่อนได้ แต่ซ่อนแถบ scroll (เส้นยาวด้านขวาทำให้เสียบรรยากาศ · ผู้เล่นรายงาน) */}
         <main className="mx-auto flex min-h-0 w-full max-w-[1380px] flex-1 flex-col gap-1.5 no-scrollbar overflow-y-auto px-3 pt-0 pb-0">
-          {/* เว้นที่ให้มือคู่แข่งแบบพัดที่ลอยอยู่ขอบบน */}
-          <div className="h-[56px] shrink-0" />
+          {/* เว้นที่ให้มือคู่แข่งแบบพัดที่ลอยอยู่ขอบบน · 1VS1: พัดคู่แข่งเลื่อนขึ้นจนเห็นแค่ขอบล่างของหลังการ์ด (จำนวนการ์ดอยู่ที่ป้ายชื่อ) → เว้นน้อยลง กระดานใหญ่ขึ้น (ผู้เล่นรายงาน: จอเตี้ยกระดานเล็ก) */}
+          <div className={`${topTeam ? 'h-[56px]' : 'h-[22px]'} shrink-0`} />
           {/* โต๊ะ: สนามสองฝั่ง + แถบกลาง เอียงเป็นระนาบเดียว (ตั้งค่า → กราฟิก → เอียงกระดาน) */}
           {/* data-shake = ชั้นที่จอสั่น (แยกจาก main ที่ซูมกระแทก: แอนิเมชันสองตัวคนละ element → การ์ดจอทำแทนได้ทั้งคู่ ไม่ต้องวาดกระดานใหม่ทุกเฟรม) */}
           <BoardFit>
@@ -380,7 +415,7 @@ function GameScreen() {
           {/* เว้นที่ด้านล่าง: ป้ายชื่อเรา (ซ้ายล่าง) / แผงมือ (ขวาล่าง) / พัดมือกลางจอ อยู่ในแถบนี้ ไม่ทับกระดาน */}
           <div className={`${docked ? "h-[56px]" : "h-[104px]"} shrink-0`} />
         </main>
-        <HandFan player={top} top />
+        <HandFan player={top} top peek={!topTeam} />
         <BottomHand player={bottom} />
         {/* 2VS2: มือของคนที่สองของแต่ละทีม (พัดเดียวกับคนหลัก แบ่งครึ่งจอ: คู่แข่ง 2 = บนซ้าย · เพื่อนร่วมทีม = ล่างขวา หงายหน้า ดูได้อย่างเดียว) */}
         {topTeam && <HandFan player={top} top partner />}

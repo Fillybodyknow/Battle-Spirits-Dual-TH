@@ -9,6 +9,7 @@ import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
 import type { DuelRoom, LobbyEntry, TableSeat } from '../online/transport';
 import { sfx } from '../sfx';
+import { showVersion } from '../changelog';
 import {
   casualCancel,
   casualStart,
@@ -713,7 +714,7 @@ function RoomList({ onOpen, team }: { onOpen: (code: string) => void; team: bool
                 <div className="text-sm text-slate-300">
                   เจ้าของห้อง: {r.host} · ความคิดเห็น: {r.comment || 'ไม่มี'}
                 </div>
-                {!ok && <div className="text-xs font-bold text-amber-300">เวอร์ชันไม่ตรงกัน ({r.version}) เล่นด้วยกันไม่ได้</div>}
+                {!ok && <div className="text-xs font-bold text-amber-300">เวอร์ชันไม่ตรงกัน ({showVersion(r.version)}) เล่นด้วยกันไม่ได้</div>}
               </div>
               <div className="flex flex-col items-end gap-0.5 text-sm text-slate-300">
                 <span className="font-bold text-white">

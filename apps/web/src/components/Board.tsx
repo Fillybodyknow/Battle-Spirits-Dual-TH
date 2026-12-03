@@ -2325,6 +2325,7 @@ export function HandFan({
   noTarget,
   sink,
   dimUnusable,
+  peek,
 }: {
   player: PlayerId;
   top?: boolean;
@@ -2337,6 +2338,8 @@ export function HandFan({
   sink?: boolean;
   /** Flash: ใบที่ใช้ไม่ได้ตอนนี้แสดงจาง */
   dimUnusable?: boolean;
+  /** มือคู่แข่ง (บน): เลื่อนขึ้นพ้นจอบางส่วน เห็นแค่ขอบล่างของการ์ด · กระดานได้ที่เพิ่ม */
+  peek?: boolean;
 }) {
   const hidden = useGame((s) => hiddenFrom(s, player));
   /**
@@ -2543,7 +2546,7 @@ export function HandFan({
       data-player-target={split || noTarget ? undefined : player}
       data-setup={partner ? undefined : top ? 'hand-top' : 'hand-bottom'}
       data-hand-fan={partner ? undefined : true}
-      className={`pointer-events-none fixed z-20 flex h-0 justify-center ${!split ? 'left-0 right-[var(--sidebar)]' : SPLIT_FAN[top ? 'top' : 'bottom'][partner ? 'partner' : 'main']} ${top ? 'top-0 items-start' : 'bottom-0 items-end'}`}
+      className={`pointer-events-none fixed z-20 flex h-0 justify-center ${!split ? 'left-0 right-[var(--sidebar)]' : SPLIT_FAN[top ? 'top' : 'bottom'][partner ? 'partner' : 'main']} ${top ? `${peek ? 'top-[-34px]' : 'top-0'} items-start` : 'bottom-0 items-end'}`}
       style={{ transform: sink ? 'translateY(150px)' : undefined, transition: 'transform 220ms ease-out' }}
     >
       {/* 2VS2: เป้าของการโจมตีตรง = กลางจอระหว่างทั้งสองคนของทีม (ไลฟ์ลดทั้งคู่) ไม่ใช่พัดมือของคนแรก */}

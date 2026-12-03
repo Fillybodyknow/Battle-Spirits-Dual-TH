@@ -699,6 +699,18 @@ describe('Booster Set 25 (BS30)', () => {
     expect(s.players.p2.field).toContain(lower);
   });
 
+  it('บิยาคี: บิยาคีตัวนี้เองถูกอัญเชิญ = ไม่ทำงาน (Q&A ทางการ Q5238 · รายงานผู้เล่น)', () => {
+    let s = setup();
+    s.phase = 'main';
+    const same = put(s, 'p2', no('บิยาคี'), 1); // คอสต์ 3 เท่ากับบิยาคี
+    const biy = card(s, 'p1', no('บิยาคี'), 'hand');
+    const cost = payableCost(s, db, 'p1', db.get(no('บิยาคี')));
+    s = act(s, { type: 'summon', player: 'p1', cardId: biy, payment: s.players.p1.reserve.slice(0, cost), placement: s.players.p1.reserve.slice(cost, cost + 1) });
+    s = settle(s);
+    expect(s.players.p1.field).toContain(biy);
+    expect(s.players.p2.field).toContain(same);
+  });
+
   it('อัทไลอา-ไฮดรา: [ร่างประกอบ] ของเราถูกทำลายโดยเอฟเฟกต์คู่แข่ง = สุ่มทิ้งมือคู่แข่ง 1 ใบ แล้วอยู่ต่อแบบเสื่อมสภาพ', () => {
     let s = setup();
     s.phase = 'main';

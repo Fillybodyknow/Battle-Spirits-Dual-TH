@@ -9,7 +9,7 @@ import { resetGfx, setComfort, setEffect, setQuality, useGfx, type Quality } fro
 import { setSfx, sfx, sfxSettings } from '../sfx';
 import { bgmSettings, hasBgm, setBgmSettings } from '../bgm';
 import { useGame, type CutInMode } from '../store';
-import { setPrefs, usePrefs, type HandLayout, type HandSort, type PlayMode } from '../prefs';
+import { setPrefs, usePrefs, type BoardScale, type HandLayout, type HandSort, type PlayMode } from '../prefs';
 import { BTN, Modal } from './Modal';
 import { GameDataTab } from './GameDataUi';
 
@@ -298,6 +298,17 @@ function PlayTab({ extra }: { extra?: React.ReactNode }) {
               { v: 'manual' as HandSort, label: 'จัดเอง' },
             ]}
             onChange={(v) => setPrefs({ handSort: v })}
+          />
+        </Row>
+        <Row title="ขนาดกระดาน" hint="จอเตี้ย (เช่น โน้ตบุ๊ก) · อัตโนมัติ = ย่อได้ถึง 80% เกินนั้นเลื่อนดู · ใหญ่ = ไม่ย่อ เลื่อนดูแทน · พอดี = ย่อให้เห็นทั้งกระดานเสมอ · กดปุ่มเต็มจอ (มุมซ้ายบน) จะได้กระดานใหญ่ขึ้น">
+          <Segmented
+            value={p.boardScale}
+            options={[
+              { v: 'auto' as BoardScale, label: 'อัตโนมัติ' },
+              { v: 'large' as BoardScale, label: 'ใหญ่' },
+              { v: 'fit' as BoardScale, label: 'พอดี' },
+            ]}
+            onChange={(v) => setPrefs({ boardScale: v })}
           />
         </Row>
         <Row title="ตำแหน่งการ์ดในมือ" badge="ใหม่ · ทดลอง" hint="มุมขวาล่าง = ไม่บังสนาม แตะแผงมุมเพื่อเปิดกลางจอ (ถูกถาม เช่น Flash = ใบที่ใช้ได้เด้งมากลางจอเอง) · กลางจอ = พัดกลางขอบล่างตลอด">

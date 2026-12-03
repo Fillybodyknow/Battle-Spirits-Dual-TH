@@ -11,7 +11,7 @@ import { account, playerId, useAccount } from '../account/account';
 import { cardArt, IMG } from '../assets';
 import { effects } from '../gfx';
 import { db, useGame } from '../store';
-import { APP_VERSION } from '../changelog';
+import { WIRE_VERSION, showVersion } from '../changelog';
 import { AccountDialog, AvatarImg, AvatarPicker, SignInForm } from '../components/AccountDialog';
 import { SettingsDialog } from '../components/SettingsDialog';
 import { Icon } from '../components/Icon';
@@ -524,7 +524,7 @@ export function Login({ onEnter }: { onEnter: () => void }) {
 
       {/* มุมซ้ายบน: เวอร์ชัน / Player ID */}
       <div className="absolute top-4 left-14 text-sm leading-snug font-bold tracking-wide text-slate-200/90 [text-shadow:0_1px_2px_#000]">
-        <div>Ver: {APP_VERSION}</div>
+        <div>Ver: {showVersion(WIRE_VERSION)}</div>
         <div>Player ID: {user ? playerId(user.uid) : '---'}</div>
       </div>
 

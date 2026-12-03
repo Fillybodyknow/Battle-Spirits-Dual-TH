@@ -9,7 +9,7 @@
 import { useState } from 'react';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
-import { APP_VERSION } from '../changelog';
+import { WIRE_VERSION, showVersion } from '../changelog';
 import { playerId, useAccount } from '../account/account';
 import { formatEvent } from '../format';
 import { useGame } from '../store';
@@ -105,7 +105,7 @@ function gameAttachment(g = useGame.getState()): { json: string; summary: string
     .slice(-80)
     .map((e) => formatEvent(e, s))
     .filter((x): x is string => !!x);
-  const json = JSON.stringify({ version: APP_VERSION, at: new Date().toISOString(), mode, state: s }, null, 0);
+  const json = JSON.stringify({ version: WIRE_VERSION, at: new Date().toISOString(), mode, state: s }, null, 0);
   const summary = `${mode} · เทิร์น ${s.turn} · ${s.phase} · ตาของ ${s.turnPlayer}`;
   return { json: json + '\n', summary: summary + (log.length ? `\n\nบันทึกล่าสุด:\n${log.slice(-12).join('\n')}` : '') };
 }
@@ -122,7 +122,7 @@ function reportInfoText(): string {
   const g = useGame.getState();
   const game = gameAttachment() ?? loadLastGame();
   return [
-    `เวอร์ชัน: ${APP_VERSION}`,
+    `เวอร์ชัน: ${showVersion(WIRE_VERSION)}`,
     `ผู้เล่น: ${g.playerName || '-'}${user ? ` · ID ${playerId(user.uid)}` : ''}`,
     `อุปกรณ์: ${navigator.userAgent} · จอ ${window.innerWidth}×${window.innerHeight}`,
     ...(game ? [`เกม: ${game.summary.split('\n')[0]}`] : []),
@@ -141,7 +141,7 @@ async function sendReport(category: Category, text: string, attachGame: boolean)
     color: COLOR[category],
     fields: [
       { name: 'ผู้เล่น', value: `${name || '-'}${user ? ` · ID ${playerId(user.uid)}` : ''}`.slice(0, 1000), inline: true },
-      { name: 'เวอร์ชัน', value: APP_VERSION, inline: true },
+      { name: 'เวอร์ชัน', value: showVersion(WIRE_VERSION), inline: true },
       { name: 'อุปกรณ์', value: `${navigator.userAgent.slice(0, 200)}\nจอ ${window.innerWidth}×${window.innerHeight}`, inline: false },
       ...(game ? [{ name: 'เกม', value: (('at' in game ? `(เกมล่าสุด ${agoText((game as GameSnap).at)})\n` : '') + game.summary).slice(0, 1000), inline: false }] : []),
     ],

@@ -12,7 +12,7 @@ import { clearPending, markEchoed, markSent, startNet } from './online/net';
 import { expandDeck, loadAllCards, validateDeck } from '@bs/cards';
 import { deckChoices, deckInfo, deckToken, STARTER_DECKS, type DeckId } from './decks';
 import { rarityOf, type TextEffect } from '@bs/cards';
-import { APP_VERSION } from './changelog';
+import { ENGINE_VERSION, WIRE_VERSION, engineOf, showVersion } from './changelog';
 import {
   activatableAbilities,
   activeSeat,
@@ -2930,8 +2930,8 @@ export function watchRoomInfo(code: string, cb: (info: RoomInfo | null) => void)
   };
 }
 
-/** เลข MAJOR เดียวกัน = เล่นออนไลน์ด้วยกันได้ */
-export const compatibleVersion = (v: string | undefined) => !v || v.split('.')[0] === APP_VERSION.split('.')[0];
+/** เลขกติกา (engine) เดียวกัน = เล่นออนไลน์ด้วยกันได้ (changelog.ts) */
+export const compatibleVersion = (v: string | undefined) => !v || engineOf(v) === ENGINE_VERSION;
 
 const SESSION = 'bs-online';
 const randomCode = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
@@ -2958,10 +2958,10 @@ function stopSync() {
   buffer.clear();
 }
 
-/** เลข MAJOR เดียวกัน = engine เดินเหมือนกัน เล่นออนไลน์ด้วยกันได้ (ดูกติกาเลขเวอร์ชันใน changelog.ts) */
-const sameMajor = (a: string, b: string) => a.split('.')[0] === b.split('.')[0];
+/** เลขกติกา (engine) เดียวกัน = engine เดินเหมือนกัน เล่นออนไลน์ด้วยกันได้ (ดูกติกาเลขเวอร์ชันใน changelog.ts) */
+const sameMajor = (a: string, b: string) => engineOf(a) === engineOf(b);
 const versionMismatchText = (other: string) =>
-  `อีกฝ่ายใช้เวอร์ชัน ${other} แต่เครื่องนี้ใช้ ${APP_VERSION}: กติกาในเกมไม่ตรงกัน ให้ทั้งสองฝั่งอัปเดตเป็นเวอร์ชันล่าสุด (โหลดหน้าเว็บใหม่) ก่อนเล่นด้วยกัน`;
+  `อีกฝ่ายใช้เวอร์ชัน ${showVersion(other)} แต่เครื่องนี้ใช้ ${showVersion(WIRE_VERSION)}: กติกาในเกมไม่ตรงกัน ให้ทั้งสองฝั่งอัปเดตเป็นเวอร์ชันล่าสุด (โหลดหน้าเว็บใหม่) ก่อนเล่นด้วยกัน`;
 
 function enterRoom(code: string, me: PlayerId, uid: string, spectator = false, seat: Seat = 0) {
   stopSync();
@@ -3095,7 +3095,7 @@ function onRoom(code: string, info: RoomInfo | null) {
   const opponentHere = team ? gameSeats(info.setup).every((k) => !!info.seats[k]) : !!info.seats[opponentOf(on.me)];
   // คนอื่นในห้องใช้เวอร์ชันที่ engine ไม่ตรงกับเรา: เตือน (เครื่องเวอร์ชันเก่ามากจะไม่มีข้อมูลนี้ = ตรวจไม่ได้)
   const others = (team ? gameSeats(info.setup) : PLAYERS).filter((k) => k !== seatKey(on.me, on.seat));
-  const oppVersion = others.map((k) => info.versions?.[k]).find((v) => v && !sameMajor(v, APP_VERSION));
+  const oppVersion = others.map((k) => info.versions?.[k]).find((v) => v && !sameMajor(v, WIRE_VERSION));
   if (oppVersion && useGame.getState().error !== versionMismatchText(oppVersion)) {
     useGame.setState({ error: versionMismatchText(oppVersion) });
   }
@@ -3434,7 +3434,7 @@ let lastLobbyDeck: DeckId = 'sd01';
 function myMember(deck: DeckId): DuelMember {
   lastLobbyDeck = deck;
   const avatar = storedAvatar();
-  return { name: useGame.getState().playerName, deck: deckToken(deck), version: APP_VERSION, joinedAt: Date.now(), level: myLevel(), ...(avatar ? { avatar } : {}) };
+  return { name: useGame.getState().playerName, deck: deckToken(deck), version: WIRE_VERSION, joinedAt: Date.now(), level: myLevel(), ...(avatar ? { avatar } : {}) };
 }
 
 function lobbyCount(code: string, room: DuelRoom | null) {
@@ -3458,7 +3458,7 @@ function relistRoom(code: string, room: DuelRoom | null, uid: string) {
       comment: room.meta.comment,
       host: name,
       createdAt: room.meta.createdAt,
-      version: APP_VERSION,
+      version: WIRE_VERSION,
       count: Math.max(1, Object.keys(room.members ?? {}).length),
       max: room.meta.max,
       ...(room.meta.team ? { team: true } : {}),
@@ -3483,7 +3483,7 @@ export async function duelCreate(meta: { name: string; comment: string; listed: 
         createdAt: Date.now(),
         max,
         tables: meta.team ? Math.floor(max / 4) : Math.ceil(max / 2),
-        version: APP_VERSION,
+        version: WIRE_VERSION,
         ...(meta.team ? { team: true } : {}),
       },
       members: { [uid]: myMember(deck) },
@@ -3493,7 +3493,7 @@ export async function duelCreate(meta: { name: string; comment: string; listed: 
     void transport.removeOnDisconnect(`${roomPath(code)}/members/${uid}`).catch(() => {});
     if (room.meta.listed) {
       void transport
-        .publishRoom({ code, name: room.meta.name, comment: room.meta.comment, host: name, createdAt: room.meta.createdAt, version: APP_VERSION, count: 1, max, ...(meta.team ? { team: true } : {}) })
+        .publishRoom({ code, name: room.meta.name, comment: room.meta.comment, host: name, createdAt: room.meta.createdAt, version: WIRE_VERSION, count: 1, max, ...(meta.team ? { team: true } : {}) })
         .catch(() => {});
     }
     watchDuel(code, uid);
@@ -3707,7 +3707,7 @@ export function currentReplayData(): ReplayData | null {
   if (!on?.setup?.first || on.spectator || !replayLog || replayLog.code !== on.code || replayLog.round !== on.setup.round) return null;
   const d = on.setup.decks;
   return {
-    v: APP_VERSION,
+    v: WIRE_VERSION,
     seed: on.setup.seed,
     decks: { p1: d.p1, p2: d.p2 ?? d.p1 },
     first: on.setup.first,
@@ -3718,7 +3718,7 @@ export function currentReplayData(): ReplayData | null {
 }
 
 /** Replay นี้ดูได้ไหม (engine เปลี่ยนเมื่อขึ้น MAJOR = เล่นซ้ำไม่ตรง) */
-export const replayPlayable = (d: ReplayData) => d.v.split('.')[0] === APP_VERSION.split('.')[0];
+export const replayPlayable = (d: ReplayData) => engineOf(d.v) === ENGINE_VERSION;
 
 /** สถานะหลังเล่น action ไป k ตัว (ไม่มีแอนิเมชัน) */
 function replayStateAt(d: ReplayData, k: number): GameState {
@@ -3818,7 +3818,7 @@ interface CasualEntry {
   claimedBy?: string;
 }
 export const CASUAL_PREFIX = 'cm-';
-const casualQueuePath = (uid?: string) => `match/queue/${APP_VERSION.split('.')[0]}${uid ? `/${uid}` : ''}`;
+const casualQueuePath = (uid?: string) => `match/queue/${ENGINE_VERSION}${uid ? `/${uid}` : ''}`;
 const casualFoundPath = (uid: string) => `match/found/${uid}`;
 let casualTimer: ReturnType<typeof setInterval> | null = null;
 let casualUnsub: (() => void) | null = null;
@@ -3847,7 +3847,7 @@ export async function casualStart(deck: DeckId): Promise<void> {
   try {
     const uid = await transport.signIn();
     const avatar = storedAvatar();
-    const me: CasualEntry = { uid, name: st.playerName, deck: deckToken(deck), version: APP_VERSION, level: myLevel(), at: Date.now(), seen: Date.now(), ...(avatar ? { avatar } : {}) };
+    const me: CasualEntry = { uid, name: st.playerName, deck: deckToken(deck), version: WIRE_VERSION, level: myLevel(), at: Date.now(), seen: Date.now(), ...(avatar ? { avatar } : {}) };
     useGame.setState({ casual: { status: 'searching', since: Date.now(), deck, uid }, error: null });
     await transport.removePath(casualFoundPath(uid)).catch(() => {});
     casualUnsub = transport.watchPath(casualFoundPath(uid), (v) => {
@@ -4208,14 +4208,14 @@ export const useGame = create<Store>((set, get) => {
         const roomMeta = { name: meta?.name.trim() || `ห้องของ ${name}`, comment: meta?.comment ?? '', listed: meta?.listed ?? false, createdAt: Date.now() };
         await transport.createRoom(code, { seats: { p1: uid }, setup, names: { p1: name }, meta: roomMeta });
         // เวอร์ชันของเรา: เขียนแยก เขียนไม่ได้ก็เล่นได้ตามเดิม (แค่ตรวจเวอร์ชันไม่ได้)
-        void transport.setVersion(code, 'p1', APP_VERSION).catch(() => {});
+        void transport.setVersion(code, 'p1', WIRE_VERSION).catch(() => {});
         const av1 = storedAvatar();
         if (av1) void transport.setAvatar(code, 'p1', av1).catch(() => {});
         void transport.setLevel(code, 'p1', myLevel()).catch(() => {});
         // ลงรายการห้อง: ลงไม่ได้ (สิทธิ์ฐานข้อมูล) ก็ยังเข้าด้วยรหัสห้องได้
         if (roomMeta.listed) {
           void transport
-            .publishRoom({ code, name: roomMeta.name, comment: roomMeta.comment, host: name, createdAt: roomMeta.createdAt, version: APP_VERSION })
+            .publishRoom({ code, name: roomMeta.name, comment: roomMeta.comment, host: name, createdAt: roomMeta.createdAt, version: WIRE_VERSION })
             .catch(() => {});
         }
         enterRoom(code, 'p1', uid);
@@ -4229,14 +4229,14 @@ export const useGame = create<Store>((set, get) => {
         const c = code.trim().toUpperCase();
         // เจ้าของห้องใช้เวอร์ชันที่ engine ไม่ตรงกับเรา (MAJOR ต่างกัน): เล่นด้วยกันจะเดินไม่ตรงกัน ไม่ให้เข้า
         const host = (await transport.readRoom(c))?.versions?.p1;
-        if (host && !sameMajor(host, APP_VERSION)) {
+        if (host && !sameMajor(host, WIRE_VERSION)) {
           set({ error: versionMismatchText(host) });
           return;
         }
         await transport.joinRoom(c, uid, deckToken(deck), get().playerName);
         // ห้องเต็มแล้ว: เอาออกจากรายการห้อง
         void transport.unpublishRoom(c).catch(() => {});
-        void transport.setVersion(c, 'p2', APP_VERSION).catch(() => {});
+        void transport.setVersion(c, 'p2', WIRE_VERSION).catch(() => {});
         const av2 = storedAvatar();
         if (av2) void transport.setAvatar(c, 'p2', av2).catch(() => {});
         void transport.setLevel(c, 'p2', myLevel()).catch(() => {});
