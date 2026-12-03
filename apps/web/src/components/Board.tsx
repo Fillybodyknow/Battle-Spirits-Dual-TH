@@ -7,7 +7,7 @@ import { COLOR_LABEL, playerLabel } from '../format';
 import { GEM_IMG, IMG } from '../assets';
 import type { Fx } from '../store';
 import { blockCandidates, braveSlot, controls, hiddenFrom, mine, braveHostOf, braveHosts, canDropBurst, canQuickSummon, handFieldAction, separatePlacement, viewPlayer, mySeat, partnerName } from '../store';
-import { usePrefs, type HandLayout } from '../prefs';
+import { setPrefs, usePrefs, type HandLayout } from '../prefs';
 import { castHandSlots, lessonRunning, sortHand } from '../store';
 import { CastRestCard, pickingCores } from './Fx';
 import { allocOf, isDistributeCandidate, isMultiCardCandidate, pickedOf } from '../store';
@@ -2684,6 +2684,42 @@ function flyHandCards(player: PlayerId, before: Map<string, DOMRect>) {
  *   วางคอร์ / จ่ายคอสต์ / เลือกเป้าบนสนาม = พัดกลางจอจมลงชั่วคราว
  * - ปิด / 2VS2 (พัดแบ่งครึ่งจอ) / บทเรียน: พัดกลางขอบล่างแบบเดิม
  */
+/**
+ * ป้ายแนะนำมือมุมขวาล่าง (ฟีเจอร์ทดลอง ค่าเริ่มต้นปิด · เจ้าของโปรเจกต์กำหนด): ขึ้นครั้งเดียวในเกมแรกที่เห็น
+ * ลองเลย = เปิดทันที · ไว้ทีหลัง = ไม่ขึ้นอีก (จำใน prefs.handDockTipSeen ซิงก์ตามบัญชี) · ไม่ขึ้นตอนผู้ชม / ดู Replay / ระหว่างแอนิเมชันเปิดเกม
+ */
+function HandDockTip() {
+  const seen = usePrefs((p) => p.handDockTipSeen);
+  const watching = useGame((s) => !!s.replay || !!s.online?.spectator);
+  const ready = useGame((s) => (!s.pregame || s.pregame.chosen != null) && !isFxBlocking(s.fx) && s.state.turn >= 1 && !s.state.winner);
+  if (seen || watching || !ready) return null;
+  return (
+    <div
+      data-hand-dock-tip
+      className="pointer-events-auto fixed right-[calc(var(--sidebar)+16px)] bottom-[132px] z-[45] w-72 rounded-xl border border-emerald-300/60 bg-slate-950/95 p-3 text-sm text-slate-100 shadow-[0_8px_30px_rgba(0,0,0,0.6)]"
+      style={{ animation: 'fx-fade-in 0.3s ease-out both' }}
+    >
+      <div className="mb-1 flex items-center gap-1.5 font-black text-emerald-200">
+        <span className="rounded bg-emerald-400 px-1.5 text-[10px] text-slate-900">ใหม่</span>
+        เก็บการ์ดในมือไว้มุมขวาล่าง
+      </div>
+      <p className="text-xs leading-snug text-slate-300">การ์ดในมือไม่บังสนาม แตะแผงที่มุมเพื่อเปิดดูกลางจอ · ตอนใช้ Flash การ์ดที่ใช้ได้จะเด้งขึ้นมาเอง · เปลี่ยนกลับได้ที่ ตั้งค่า → การเล่น</p>
+      <div className="mt-2 flex justify-end gap-2">
+        <button type="button" onClick={() => setPrefs({ handDockTipSeen: true })} className="rounded-full px-3 py-1 text-xs font-bold text-slate-400 hover:text-white">
+          ไว้ทีหลัง
+        </button>
+        <button
+          type="button"
+          onClick={() => setPrefs({ handDock: true, handDockTipSeen: true })}
+          className="rounded-full bg-emerald-400 px-3 py-1 text-xs font-black text-slate-900 hover:bg-emerald-300"
+        >
+          ลองเลย
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function BottomHand({ player }: { player: PlayerId }) {
   const dockPref = usePrefs((p) => p.handDock);
   // 2VS2: มุมขวาล่างเป็นป้ายเพื่อนร่วมทีม = พัดแบบเดิม
@@ -2758,7 +2794,14 @@ export function BottomHand({ player }: { player: PlayerId }) {
     prevMode.current = mode;
     if (before) flyHandCards(player, before);
   }, [mode, player]);
-  if (!active) return <HandFan player={player} />;
+  if (!active) {
+    return (
+      <>
+        <HandFan player={player} />
+        {!dockPref && !split && !tutorial && <HandDockTip />}
+      </>
+    );
+  }
   if (centered) {
     return (
       <>

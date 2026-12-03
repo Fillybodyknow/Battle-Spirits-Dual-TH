@@ -41,12 +41,13 @@ function Segmented<T extends string>({ value, options, onChange, disabled }: { v
 }
 
 /** แถวตัวเลือก: ชื่อ + คำอธิบาย + ผลต่อความลื่น ทางซ้าย ตัวเลือกทางขวา */
-function Row({ title, hint, cost, children }: { title: string; hint?: string; cost?: 'สูง' | 'กลาง' | 'ต่ำ'; children: React.ReactNode }) {
+function Row({ title, hint, cost, badge, children }: { title: string; hint?: string; cost?: 'สูง' | 'กลาง' | 'ต่ำ'; /** ป้ายข้างชื่อ เช่น "ใหม่" */ badge?: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-3 border-b border-white/5 py-2 last:border-b-0">
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-center gap-2 text-sm text-slate-100">
           {title}
+          {badge && <span className="rounded bg-emerald-400 px-1.5 text-[10px] font-black text-slate-900">{badge}</span>}
           {cost && (
             <span
               title="ผลต่อความลื่นของเครื่อง (ปิด/ลดตัวที่ผลสูงก่อน ถ้าเครื่องกระตุก)"
@@ -299,7 +300,7 @@ function PlayTab({ extra }: { extra?: React.ReactNode }) {
             onChange={(v) => setPrefs({ handSort: v })}
           />
         </Row>
-        <Row title="ตำแหน่งการ์ดในมือ" hint="มุมขวาล่าง = ไม่บังสนาม แตะแผงมุมเพื่อเปิดกลางจอ (ถูกถาม เช่น Flash = ใบที่ใช้ได้เด้งมากลางจอเอง) · กลางจอ = พัดกลางขอบล่างตลอด">
+        <Row title="ตำแหน่งการ์ดในมือ" badge="ใหม่ · ทดลอง" hint="มุมขวาล่าง = ไม่บังสนาม แตะแผงมุมเพื่อเปิดกลางจอ (ถูกถาม เช่น Flash = ใบที่ใช้ได้เด้งมากลางจอเอง) · กลางจอ = พัดกลางขอบล่างตลอด">
           <Segmented
             value={p.handDock ? 'dock' : 'center'}
             options={[

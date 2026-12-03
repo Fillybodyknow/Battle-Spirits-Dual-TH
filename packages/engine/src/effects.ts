@@ -1212,10 +1212,13 @@ export function queueLifeLostTriggers(ctx: Ctx, player: PlayerId, amount = 1, by
   const cur = ctx.s.queue[0];
   const byEffect = !!cur?.started && cur.controller !== player;
   const subject = bySource ?? (byEffect ? cur.sourceId : undefined);
+  // "ไลฟ์ของเราลดโดยคู่แข่ง" (SD26 เรือธงใหญ่ ดรากนิค): การโจมตีของสปิริตคู่แข่ง / เอฟเฟกต์ของคู่แข่ง (เดิมไม่ส่งค่านี้ = ไม่เคยทำงาน · รายงานผู้เล่น)
+  const byOpponent = bySource ? ctx.s.cards[bySource]?.owner !== player : byEffect;
   queueRightAfterCurrent(ctx, () => {
     const batch = newBatch(ctx);
     const before = ctx.s.queue.length;
-    for (const id of [...ctx.s.players[player].field]) queueTriggers(ctx, id, 'lifeLost', batch, { lifeLost: amount, ...(subject && ctx.s.cards[subject] ? { subject } : {}) });
+    for (const id of [...ctx.s.players[player].field])
+      queueTriggers(ctx, id, 'lifeLost', batch, { lifeLost: amount, subjectByOpponent: byOpponent, ...(subject && ctx.s.cards[subject] ? { subject } : {}) });
     // BS17 เหมืองแร่หายาก: ไลฟ์ของคู่แข่งลดลง
     for (const id of [...ctx.s.players[opponentOf(player)].field]) queueTriggers(ctx, id, 'oppLifeLost', batch, { lifeLost: amount });
     if (byEffect) for (const q of ctx.s.queue.slice(before)) q.lifeLostByEffect = true;

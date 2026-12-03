@@ -14,13 +14,14 @@ export type PlayMode = 'menu' | 'direct';
 /**
  * skipAnim: แสดงปุ่ม "ข้าม ▸▸" ระหว่างแอนิเมชัน (ปิด = ดูแอนิเมชันจนจบเสมอ) · boardTilt: เอียงกระดานแบบมองจากที่นั่ง (มิติ)
  * handDock: การ์ดในมือเก็บไว้มุมขวาล่าง (แตะเพื่อเปิดกลางจอ · ถูกถาม = ใบที่ใช้ได้เด้งมากลางจอ) ไม่บังสนาม · ปิด = พัดกลางขอบล่างแบบเดิม
+ *   ค่าเริ่มต้น = ปิด (ฟีเจอร์ทดลอง · เจ้าของโปรเจกต์กำหนด) · handDockTipSeen: ป้ายแนะนำในเกมขึ้นแล้ว (ขึ้นครั้งเดียว)
  */
-export type Prefs = { confirmAttack: boolean; handSort: HandSort; handLayout: HandLayout; playMode: PlayMode; skipAnim: boolean; boardTilt: boolean; handDock: boolean };
+export type Prefs = { confirmAttack: boolean; handSort: HandSort; handLayout: HandLayout; playMode: PlayMode; skipAnim: boolean; boardTilt: boolean; handDock: boolean; handDockTipSeen: boolean };
 
 const KEY = 'bs-play-prefs';
 /** จอสัมผัส (มือถือ/iPad): หน้าเว็บถูกย่อทั้งหน้า เลเยอร์ 3D ถูกวาดที่ความละเอียดต่ำ ตัวหนังสือบนกระดานเบลอ → ปิดเอียงเป็นค่าเริ่มต้น */
 const COARSE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
-const DEFAULTS: Prefs = { confirmAttack: true, handSort: 'draw', handLayout: 'fan', playMode: 'menu', skipAnim: true, boardTilt: !COARSE, handDock: true };
+const DEFAULTS: Prefs = { confirmAttack: true, handSort: 'draw', handLayout: 'fan', playMode: 'menu', skipAnim: true, boardTilt: !COARSE, handDock: false, handDockTipSeen: false };
 
 function load(): Prefs {
   try {

@@ -186,3 +186,19 @@ describe('SD26 (Starter Deck อัลติเมท อาร์ค)', () => {
     expect(run('ดาบเทพสุริยะ โซลคาลิเบอร์', bigSpirit.cardNo)).toBe('ร่วมร่างได้กับอัลติเมทเท่านั้น');
   });
 });
+
+describe('SD26 เรือธงใหญ่ ดรากนิค (รายงานผู้เล่น: Lv1 ไม่ทำงาน)', () => {
+  it('แอทแท็คสเต็ปของคู่แข่ง: ไลฟ์ของเราลดโดยการโจมตีของคู่แข่ง = ทำลายสปิริต BP ไม่เกิน 5000 ของคู่แข่ง', () => {
+    let s = setup();
+    put(s, 'p2', no('เรือธงใหญ่ ดรากนิค'), 0);
+    const atk = put(s, 'p1', DARIU, 1);
+    const life = s.players.p2.life.length;
+    s = attack(toAttack(s), atk);
+    while (s.battle?.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+    s = act(s, { type: 'noBlock', player: 'p2' });
+    s = settle(s, [atk]);
+    expect(s.players.p2.life.length).toBe(life - 1);
+    expect(s.players.p1.field).not.toContain(atk);
+    expect(s.players.p1.trashCards).toContain(atk);
+  });
+});
