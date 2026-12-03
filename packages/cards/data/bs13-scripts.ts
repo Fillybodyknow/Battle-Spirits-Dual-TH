@@ -41,6 +41,22 @@ const alsoColor = (levels: number[], ...colors: Color[]): ScriptAbility[] => [
   ...colors.map((color) => ({ kind: 'symbolAlsoColor' as const, levels, color })),
 ];
 
+/** [Assault: N] (แบบ bs12-scripts): เสื่อมสภาพเน็กซัสเรา 1 ใบ ฟื้นสภาพสปิริตนี้ ไม่เกินเทิร์นละ N ครั้ง */
+const assault = (levels: number[], n: number): ScriptAbility => ({
+  kind: 'trigger',
+  on: 'attack',
+  levels,
+  steps: [
+    may(
+      `[Assault: ${n}] เสื่อมสภาพเน็กซัสเรา 1 ใบ: ฟื้นสภาพสปิริตนี้`,
+      [{ do: 'markOnce', key: 'assault' }, { do: 'exhaustOwn', filter: { types: ['nexus'], state: 'refresh' } }, { do: 'refreshSelf' }, { do: 'assaultFired' }],
+      { all: [{ usedFewerThan: { key: 'assault', max: n } }, { selfExhausted: true }, { allyHas: { types: ['nexus'], state: 'refresh' } }] },
+    ),
+  ],
+});
+/** "หลังจากนั้น, สามารถนำการ์ดเมจิคนี้ไปวางบนฟิลด์เราได้" (เพลง) */
+const song: Step = { do: 'chooseOne', options: [{ label: 'วางการ์ดเมจิคนี้บนฟิลด์ (เพลง)', steps: [{ do: 'placeThisSong' }] }, { label: 'ไม่วาง (ลงแทรช)', steps: [] }] };
+
 export const BS13_SCRIPTS: Record<string, CardScript> = {
   // ---------------------------------------------------------------- Spirit
   ซอร์ดดอล: [alsoColor(ALL2, 'white')],
@@ -328,4 +344,453 @@ export const BS13_SCRIPTS: Record<string, CardScript> = {
       ],
     },
   ],
+
+  // ---------------------------------------------------------------- โปรโม (เพิ่มภายหลัง)
+  'สมิงเกราะเขา ควาดรอน': [
+    { kind: 'trigger', on: 'summon', levels: [1, 2, 3], steps: [when(paidSoul, [{ do: 'destroyOpponentBrave' }])] },
+    { kind: 'trigger', on: 'attack', levels: [2, 3], steps: [{ do: 'mustBlock' }] },
+  ],
+  'นักรบวิญญาณ ริวกะ': [
+    { kind: 'burst', soul: true, on: 'afterLifeLost', steps: [{ do: 'draw', count: 1 }, { do: 'summonThisFree' }] },
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: [1, 2, 3],
+      steps: [{ do: 'revealPickEach', count: 5, filters: [{ hasSoulBurst: true }, { types: ['spirit'], family: 'ผู้ปลุกกระตุ้น' }] }],
+    },
+  ],
+
+
+  // ---------------------------------------------------------------- โปรโม/CP (การ์ดตกหล่น รอบ 2)
+  ขุนศึกคืนชีพ: [
+    {
+      kind: 'burst',
+      on: 'afterAllyDestroyedByOpponent',
+      // ต้นเหตุ = สปิริตที่ถูกทำลายตอนเบิร์สนี้ทำงาน (Catalyze = ไม่มีต้นเหตุ = ข้าม)
+      steps: [{ do: 'summonCardFree', which: 'subject', filter: { types: ['spirit'], family: 'มังกรยุทธ์' }, noTriggers: true }, { do: 'payToUseFlash' }],
+    },
+    { kind: 'magic', timing: 'flash', steps: [{ do: 'buffChosen', amount: 5000, ally: true, filter: { types: SPIRIT, family: 'มังกรยุทธ์' } }] },
+  ],
+  'ราชันน้ำแข็ง มิบร็อค-บารากัน': [
+    { kind: 'burst', soul: true, on: 'afterLifeLost', steps: [{ do: 'summonThisFree' }] },
+    { kind: 'trigger', on: 'allyBurstActivated', levels: ALL3, steps: [when({ not: { ownBurstSet: true } }, [{ do: 'setBurstFromHand' }])] },
+    {
+      kind: 'trigger',
+      on: 'oppAttackStepStart',
+      levels: L23,
+      steps: [
+        may(
+          'นำสปิริตของเรา 1 ตัวกลับขึ้นมือ: นำสปิริตของคู่แข่งคอสต์รวมไม่เกินคอสต์ของตัวนั้นกลับขึ้นมือ',
+          [{ do: 'returnOwnToHand', filter: { types: SPIRIT } }, { do: 'opponentTotalBp', maxTotal: 0, maxFrom: 'chosenCost', action: 'bounce', metric: 'cost', filter: { types: SPIRIT } }],
+          { all: [{ alliesAtLeast: 1 }, { opponentHas: { types: SPIRIT } }] },
+        ),
+      ],
+    },
+  ],
+  'นางฟ้าปืนใหญ่ คาน่อน (REVIVAL)': [
+    {
+      kind: 'burst',
+      soul: true,
+      on: 'afterLifeLost',
+      steps: [when({ lifeAtMost: 3 }, [{ do: 'debuffAllOpponent', amount: 10000, filter: { types: SPIRITISH }, destroyAtZero: true }]), { do: 'summonThisFree' }],
+    },
+    { kind: 'destroyOppAtZero', levels: L23 },
+  ],
+  กระสุนปราณแสงคู่: [
+    { kind: 'burst', soul: true, on: 'afterAllyDestroyedByOpponent', steps: [{ do: 'draw', count: 2 }, { do: 'payToUseFlash' }] },
+    {
+      kind: 'magic',
+      timing: 'flash',
+      noDispersion: true,
+      steps: [
+        {
+          do: 'chooseOne',
+          options: [
+            { label: 'ทำลายเบรฟของสปิริตร่วมร่างของคู่แข่ง 1 ใบ', if: { opponentHas: { hasBraves: true } }, steps: [{ do: 'destroyOpponentBrave' }] },
+            { label: 'ทำลายเน็กซัสของคู่แข่ง 1 ใบ', if: { opponentHas: NEXUS }, steps: [{ do: 'destroyChosenOpponent', filter: NEXUS }] },
+          ],
+        },
+      ],
+    },
+  ],
+  'ผู้ปลุกกระตุ้นเพลิงระเบิด อิซานะ': [
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: ALL2,
+      steps: [when(paidSoul, [{ do: 'catalyze', color: 'red', then: [{ do: 'draw', count: 1 }] }])],
+    },
+    { kind: 'trigger', on: ['attack', 'block'], levels: [2], steps: [{ do: 'setBurstFromHand' }] },
+  ],
+  'ผู้ปลุกกระตุ้นแห่งสนธยา นาคากามิ': [
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: ALL3,
+      steps: [when(paidSoul, [{ do: 'catalyze', color: 'purple', then: [{ do: 'draw', count: 1 }] }])],
+    },
+    { kind: 'trigger', on: ['attack', 'block'], levels: L23, steps: [{ do: 'setBurstFromHand' }] },
+  ],
+  'ผู้ปลุกกระตุ้นเงาเขียว อาโอกิริ': [
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: ALL3,
+      steps: [when(paidSoul, [{ do: 'catalyze', color: 'green', then: [{ do: 'draw', count: 1 }] }])],
+    },
+    { kind: 'trigger', on: ['attack', 'block'], levels: L23, steps: [{ do: 'setBurstFromHand' }] },
+  ],
+  'ผู้ปลุกกระตุ้นเครื่องกล กินเรย์': [
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: ALL2,
+      steps: [when(paidSoul, [{ do: 'catalyze', color: 'white', then: [{ do: 'draw', count: 1 }] }])],
+    },
+    { kind: 'trigger', on: ['attack', 'block'], levels: [2], steps: [{ do: 'setBurstFromHand' }] },
+  ],
+  'ผู้ปลุกกระตุ้นใต้แสงจันทร์ มิโอะ': [
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: ALL3,
+      steps: [when(paidSoul, [{ do: 'catalyze', color: 'yellow', then: [{ do: 'draw', count: 1 }] }])],
+    },
+    { kind: 'trigger', on: ['attack', 'block'], levels: L23, steps: [{ do: 'setBurstFromHand' }] },
+  ],
+  'ผู้ปลุกกระตุ้นใต้สมุทร อุนาโตะ': [
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: ALL3,
+      steps: [when(paidSoul, [{ do: 'catalyze', color: 'blue', then: [{ do: 'draw', count: 1 }] }])],
+    },
+    { kind: 'trigger', on: ['attack', 'block'], levels: L23, steps: [{ do: 'setBurstFromHand' }] },
+  ],
+  กุมารหมัดวารี: [
+    { kind: 'trigger', on: 'attack', levels: ALL3, steps: [{ do: 'mill', count: 'level' }] },
+    { kind: 'staticBp', levels: ALL3, if: soulOnSelf, scope: { ownFamily: 'วิญญาณนักรบ' }, amount: 3000 },
+  ],
+  กวางควันม่วง: [
+    { kind: 'trashCost', cost: 1 },
+    { kind: 'trigger', on: 'summon', levels: ALL2, steps: [{ do: 'draw', count: 1, if: { summonedFromTrash: true } }] },
+  ],
+  สึจิกุโมะคิด: [
+    {
+      kind: 'trigger',
+      on: 'allyDestroyed',
+      levels: ALL2,
+      ownTurnOnly: true,
+      attackStepOnly: true,
+      subject: { byOpponent: true, family: 'โยวไค', types: SPIRIT },
+      steps: [{ do: 'debuffChosenOpponent', amount: 2000, filter: { types: SPIRIT } }, { do: 'draw', count: 1, if: soulOnSelf }],
+    },
+  ],
+  'สมิงกลไก โครพาร์ด': [
+    { kind: 'staticBp', levels: ALL2, if: soulOnSelf, scope: { ownFamily: 'สมิงจักรกล' }, amount: 3000 },
+    { kind: 'trigger', on: 'allyWonBattle', levels: [2], oppTurnOnly: true, attackStepOnly: true, subject: { family: 'สมิงจักรกล', types: SPIRIT, spiritVictimsOnly: true }, steps: [{ do: 'opponentLifeToReserve', count: 1 }] },
+  ],
+  'มังกรฟ้าทมิฬ โฮคุชินดราก้อน': [
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: ALL3,
+      steps: [may('นำการ์ดที่มีเอฟเฟกต์เบิร์สในมือไปเซ็ท: สปิริตนี้ BP+3000', [{ do: 'setBurstFromHand', then: [{ do: 'buffSelf', amount: 3000, untilBattleEnd: true }] }], { handHas: { hasBurst: true } })],
+    },
+    { kind: 'trigger', on: 'attack', levels: L23, steps: [{ do: 'chooseBlockers', direct: true, filter: { types: SPIRITISH } }] },
+  ],
+  'ฟูมะ อาคาโอเบิร์ด': [
+    { kind: 'trigger', on: 'summon', levels: ALL2, steps: [{ do: 'voidCore', to: 'self', count: 1 }] },
+    { kind: 'trigger', on: 'allyBurstActivated', levels: [2], steps: [{ do: 'refreshChosenAlly', filter: { types: SPIRIT, family: 'วายุนินจา' } }] },
+  ],
+  'มังกรเซ็นโงคุ โซลดราก้อน-เมทสึ': [
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: ALL3,
+      steps: [
+        {
+          do: 'chooseOne',
+          // ตีระบุไปแล้ว: Consecutive Blade ไม่เกิดผล ไม่ต้องถาม (กติกา 14)
+          if: { all: [soulOnSelf, { not: { directAttack: true } }] },
+          options: [{ label: 'ส่ง Soul Core ลงแทรช: คู่แข่งต้องป้องกัน 2 ตัว', steps: [{ do: 'soulToTrash' }, { do: 'consecutiveBlade' }] }, NO],
+        },
+      ],
+    },
+    { kind: 'trigger', on: 'attack', levels: L23, steps: [{ do: 'battleDestroyedCoresToVoid', bladeOnly: true }] },
+  ],
+  'ฤดูร้อน แตงโม และนักเล่นกล': [
+    {
+      kind: 'trigger',
+      on: 'destroyedByOpponent',
+      levels: ALL3,
+      steps: [when({ not: soulOnSelf }, [{ do: 'returnFromTrash', filter: { types: ['magic'] } }]), when(soulOnSelf, [{ do: 'returnFromTrash', filter: { types: ['magic'] }, count: 2 }])],
+    },
+  ],
+  'โชกุนนินจาเงา ชิโรฮากาเนะ': [
+    {
+      kind: 'burst',
+      soul: true,
+      on: 'afterAllyDestroyedByOpponent',
+      alsoDepleted: true,
+      steps: [
+        { do: 'exhaustOpponent', count: 1, filter: { types: SPIRITISH } },
+        when({ catalyzed: true }, [{ do: 'refreshChosenAlly', filter: { types: SPIRIT, notInBattle: true } }]),
+        { do: 'summonThisFree' },
+      ],
+    },
+    { kind: 'trigger', on: 'attack', levels: [2], steps: [may('ส่ง Soul Core ลงแทรช: สปิริตนี้ฟื้นสภาพ', [{ do: 'soulToTrash' }, { do: 'unexhaustSelf' }], soulOnSelf)] },
+  ],
+  เทพราชาคลื่นขาว: [
+    { kind: 'burst', soul: true, on: 'afterOpponentHandIncreased', steps: [when({ opponentHandAtLeast: 4 }, [{ do: 'opponentDiscardTo', keep: 3 }]), { do: 'summonThisFree' }] },
+    { kind: 'trigger', on: 'attack', levels: L23, steps: [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT }, costFrom: 'self' }] },
+  ],
+
+
+  // ---------------------------------------------------------------- โปรโม (การ์ดตกหล่น รอบ 3: P15 / PX15)
+  'ฮาโลวีน ฟูริน': [{ kind: 'alsoMagic' }, { kind: 'magic', timing: 'flash', noDispersion: true, steps: [{ do: 'swapOpponentCores' }] }],
+  'จินไรดราก้อน-ชิน': [{ kind: 'trigger', on: 'attack', levels: ALL3, steps: [{ do: 'draw', count: 1 }, when(soulOnSelf, [{ do: 'mustBlock' }])] }],
+  'อสูรดาบเสือดาว กาคุ': [
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: ALL2,
+      steps: [
+        may(
+          'ทิ้งการ์ดสปิริต/อัลติเมทสีม่วงในมือ 1 ใบ: ทำลายสปิริตรูปแบบเสื่อมสภาพของคู่แข่ง 1 ตัว',
+          [{ do: 'discard', count: 1, filter: { color: 'purple', types: ['spirit', 'ultimate'] } }, { do: 'destroyChosenOpponent', filter: { types: SPIRIT, state: 'exhausted' } }],
+          { all: [{ handHas: { color: 'purple', types: ['spirit', 'ultimate'] } }, { opponentHas: { types: SPIRIT, state: 'exhausted' } }] },
+        ),
+      ],
+    },
+    { kind: 'trigger', on: 'destroyedByOpponent', levels: [2], spiritsOnly: false, steps: [{ do: 'returnFromTrash', filter: { color: 'purple', types: ['spirit', 'ultimate'] } }] },
+  ],
+  'มินีส์ งานกีฬาสี': [
+    { kind: 'unlimitedCopies' },
+    { kind: 'staticBp', levels: ALL3, scope: { own: { types: SPIRIT } }, amount: 1000, perAllies: { names: ['มินีส์ งานกีฬาสี'] } },
+  ],
+  เลดี้เคโจโร่: [{ kind: 'alsoMagic' }, { kind: 'magic', timing: 'flash', steps: [{ do: 'battleNoCompare' }] }],
+  สปิริตซานต้า: [
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: ALL3,
+      steps: [may('ส่ง Soul Core ลงแทรช: ผู้เล่นแต่ละคนเปิดใบบนสุดเด็ค 1 ใบ (การ์ดสปิริตอัญเชิญไม่จ่ายคอสต์ได้)', [{ do: 'soulToTrash' }, { do: 'eachRevealSummon', filter: { types: ['spirit'] } }], soulOnSelf)],
+    },
+  ],
+  'ผู้ปลุกกระตุ้น เมจิชิ': [
+    {
+      // ให้สปิริต [วายุนินจา] ของเรา: "Catalyze: เขียว เมื่อสปิริตนี้โจมตี: ส่งโซลคอร์บนสปิริตนี้ลงแทรช สั่งใช้โซลเบิร์สสีเขียวทันที"
+      kind: 'trigger',
+      on: 'allyAttack',
+      levels: ALL2,
+      subject: { family: 'วายุนินจา', soul: true },
+      steps: [may('ส่ง Soul Core ของสปิริตที่โจมตีลงแทรช: [Catalyze] สั่งใช้ Soul Burst สีเขียว', [{ do: 'soulToTrash', from: 'subject' }, { do: 'catalyze', color: 'green' }])],
+    },
+    { kind: 'trigger', on: 'attack', levels: [2], steps: [may('นำ Soul Core ในรีเสิร์ฟไปวางบนสปิริตของเรา', [{ do: 'moveAllySoul', fromId: 'reserve' }], { soulInReserve: true })] },
+  ],
+  ซิสเตอร์สซินโดรม: [
+    {
+      kind: 'magic',
+      timing: 'flash',
+      noDispersion: true,
+      steps: [
+        { do: 'debuffChosenOpponent', amount: 3000, filter: { types: SPIRITISH }, count: 2, destroyAtZero: true },
+        when(paidSoul, [
+          {
+            do: 'chooseOne',
+            options: [
+              { label: 'ฟื้นสภาพสปิริตทีม ไชนี่ฮาร์ท ของเรา 1 ตัว', if: { allyHas: { types: SPIRIT, team: 'ไชนี่ฮาร์ท', state: 'exhausted' } }, steps: [{ do: 'refreshChosenAlly', filter: { types: SPIRIT, team: 'ไชนี่ฮาร์ท' } }] },
+              { label: 'ฟื้นสภาพสปิริตทีม ทไวไลท์โกธิค ของเรา 1 ตัว', if: { allyHas: { types: SPIRIT, team: 'ทไวไลท์โกธิค', state: 'exhausted' } }, steps: [{ do: 'refreshChosenAlly', filter: { types: SPIRIT, team: 'ทไวไลท์โกธิค' } }] },
+            ],
+          },
+        ]),
+        song,
+      ],
+    },
+  ],
+  'เซ็นโงคุ ซีคเวิร์ม': [
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: ALL3,
+      steps: [
+        may('เปิดการ์ดจากบนสุดเด็ค 6 ใบ (อัญเชิญสปิริตคอสต์ 8 [มังกรยุทธ์]/[มังกรดวงดาว] ได้ 1 ใบ)', [
+          { do: 'revealSummon', count: 6, filter: { types: ['spirit'], families: ['มังกรยุทธ์', 'มังกรดวงดาว'], minCost: 8, maxCost: 8 }, max: 1, rest: 'bottom' },
+        ]),
+      ],
+    },
+    { kind: 'trigger', on: 'allyAttack', levels: L23, subject: { families: ['มังกรยุทธ์', 'มังกรดวงดาว'], types: SPIRIT }, steps: [{ do: 'mustBlock' }] },
+  ],
+  'นักรบคลื่น โดรุตสึกุ': [
+    { kind: 'burst', soul: true, on: 'afterLifeLost', steps: [{ do: 'destroyOpponentBrave' }, { do: 'summonThisFree' }] },
+    { kind: 'trigger', on: 'attack', levels: L23, steps: [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxCost: 4 } }] },
+  ],
+  'จักรพรรดิเขี้ยวปลอม เกลเบโรด': [
+    {
+      kind: 'trigger',
+      on: 'attack',
+      granted: true,
+      oncePerTurn: true,
+      levels: [],
+      steps: [may('ส่งคอร์ไลฟ์ของเรา 1 เม็ดลงแทรช: สปิริตนี้ฟื้นสภาพ (เบิร์สของเราเปิดไม่ได้)', [{ do: 'ownLifeToVoid', count: 1, to: 'trash', noBurst: true }, { do: 'unexhaustSelf' }])],
+    },
+  ],
+  'จักรพรรดิเซ็นโงคุ อเล็กซานเดอร์': [
+    assault(ALL3, 4),
+    {
+      kind: 'trigger',
+      on: 'allyAssaultNexus',
+      levels: L23,
+      ownTurnOnly: true,
+      attackStepOnly: true,
+      subject: { nexusSoul: true },
+      steps: [{ do: 'blockTax', reserveToTrash: 3 }],
+    },
+  ],
+  'เทพหอกเซ็นโงคุ คูเกล-ฮอร์น': [
+    [
+      { kind: 'effectImmune', levels: ALL3, scope: 'self', types: ['spirit', 'ultimate', 'brave'] },
+      { kind: 'effectImmune', levels: ALL3, scope: { own: { types: SPIRIT, soul: true } }, types: ['spirit', 'ultimate', 'brave'] },
+    ],
+    {
+      kind: 'trigger',
+      on: 'oppMagicUse',
+      levels: L23,
+      oppTurnOnly: true,
+      steps: [may('ส่ง Soul Core บนสปิริตของเราลงแทรช: เอฟเฟกต์ของเมจิคนั้นไร้ผล', [{ do: 'ownSoulToTrash', fieldOnly: true }, { do: 'negateSubjectMagic' }], { anyAllySoul: true })],
+    },
+  ],
+  'นินจาปูยักษ์ แคนซาร์ด': [
+    [
+      { kind: 'trigger', on: 'attack', levels: ALL2, ownTurnOnly: true, steps: [{ do: 'pairBlock' }] },
+      { kind: 'trigger', on: 'allyAttack', levels: ALL2, ownTurnOnly: true, subject: { soul: true, other: true, types: SPIRIT }, steps: [{ do: 'pairBlock', attacker: 'subject' }] },
+    ],
+    { kind: 'trigger', on: 'attack', levels: [2], steps: [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } }] },
+  ],
+  'ขุนพลมารเซ็นโงคุ เดสโทรด': [
+    { kind: 'trigger', on: 'attack', levels: ALL3, steps: [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, minLevel: 2, maxLevel: 2 } }] },
+    {
+      kind: 'trigger',
+      on: 'allyAttack',
+      levels: L23,
+      ownTurnOnly: true,
+      subject: { soul: true },
+      steps: [
+        may(
+          'ส่งคอร์ของสปิริต/อัลติเมทของคู่แข่ง 1 ตัว 2 เม็ดลงแทรช: นำคอร์วอยด์ 2 เม็ดวางรีเสิร์ฟเรา',
+          [{ do: 'removeOpponentCores', count: 2, oneTarget: true, to: 'trash', filter: { types: SPIRITISH } }, { do: 'voidCore', to: 'reserve', count: 2 }],
+          { opponentHas: { types: SPIRITISH, minCores: 2 } },
+        ),
+      ],
+    },
+  ],
+  'นางกำนัล มิคาฟาร์': [
+    { kind: 'magicSoulPay', levels: ALL3 },
+    { kind: 'trigger', on: 'allyExhausted', levels: L23, attackStepOnly: true, subject: { nameIncludes: ['เซ็นโงคุฮิเมะ'], types: SPIRIT }, steps: [{ do: 'draw', count: 1 }] },
+  ],
+  'มังกรสุดยอดเซ็นโงคุ ซีคเวิร์ม-โนวา': [
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: ALL3,
+      steps: [
+        {
+          do: 'chooseOne',
+          options: [
+            {
+              label: 'ส่งคอร์ทั้งหมดของสปิริต "ซีคเวิร์ม" ของเรา 1 ตัวลงแทรช: ไลฟ์เป็น 5',
+              if: { allyHas: { types: SPIRIT, nameIncludes: ['ซีคเวิร์ม'], notSelf: true } },
+              steps: [{ do: 'chosenAllyCoresToTrash', filter: { types: SPIRIT, nameIncludes: ['ซีคเวิร์ม'], notSelf: true }, then: [{ do: 'lifeUpTo', max: 5 }] }],
+            },
+            {
+              label: 'ส่งคอร์ทั้งหมดของสปิริต [ผู้เป็นนาย] ของเรา 1 ตัวลงแทรช: ไลฟ์เป็น 5',
+              if: { allyHas: { types: SPIRIT, family: 'ผู้เป็นนาย', notSelf: true } },
+              steps: [{ do: 'chosenAllyCoresToTrash', filter: { types: SPIRIT, family: 'ผู้เป็นนาย', notSelf: true }, then: [{ do: 'lifeUpTo', max: 5 }] }],
+            },
+            NO,
+          ],
+        },
+      ],
+    },
+    { kind: 'trigger', on: 'attack', levels: L23, steps: [{ do: 'opponentTotalBp', maxTotal: 10000, action: 'destroy' }, { do: 'mustBlock' }] },
+  ],
+  'ราชามังกรสิงห์ ลีออน-ฮาวล์': [
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: ALL3,
+      steps: [
+        { do: 'destroyAllBoth', filter: { types: SPIRIT, maxBp: 8000, notSelf: true } },
+        { do: 'draw', count: 1, per: { destroyedByThisAll: true } },
+        when(paidSoul, [{ do: 'destroyChosenOpponent', filter: { types: SPIRITISH, maxBp: 30000 } }, { do: 'draw', count: 1 }]),
+      ],
+    },
+    { kind: 'trigger', on: 'attack', levels: L23, steps: [{ do: 'buffSelf', amount: 10000, untilBattleEnd: true }] },
+  ],
+  '[นางรำเซ็นโงคุ] ฟงนีน่า': [
+    { kind: 'trigger', on: 'allyAttack', levels: ALL3, ownTurnOnly: true, subject: { family: 'ดีว่า' }, steps: [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } }] },
+    { kind: 'trigger', on: 'allyAttackHitLife', levels: L23, ownTurnOnly: true, subject: { family: 'ดีว่า' }, steps: [{ do: 'opponentLifeToReserve', count: 1, to: 'trash' }] },
+  ],
+
+  'มังกรเซ็นโงคุ โซลดราก้อน-คัตสึ': [
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: ALL3,
+      steps: [
+        {
+          do: 'chooseOne',
+          // ตีระบุไปแล้ว: Consecutive Blade ไม่เกิดผล ไม่ต้องถาม (กติกา 14)
+          if: { all: [soulOnSelf, { not: { directAttack: true } }] },
+          options: [{ label: 'ส่ง Soul Core ลงแทรช: คู่แข่งต้องป้องกัน 2 ตัว', steps: [{ do: 'soulToTrash' }, { do: 'consecutiveBlade' }] }, NO],
+        },
+      ],
+    },
+    { kind: 'trigger', on: 'attack', levels: ALL3, steps: [{ do: 'buffSelf', amount: 3000, untilBattleEnd: true }] },
+    { kind: 'trigger', on: 'attack', levels: L23, steps: [{ do: 'draw', count: 1 }] },
+  ],
+  'อันทาร์ค ใบหน้าที่แท้จริง': [
+    { kind: 'staticBp', levels: [3, 4, 5, 6], scope: { ownFamily: 'นักวิจัย' }, amount: 5000 },
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: [4, 5, 6],
+      steps: [
+        {
+          do: 'chooseOne',
+          if: soulOnSelf,
+          options: [
+            {
+              label: 'Soul Drive: นำโซลคอร์ออกจากเกม เพื่อเปิดการ์ด 20 ใบ อัญเชิญสปิริต [นักวิจัย] ไม่จ่ายคอสต์ได้ตามต้องการ',
+              steps: [{ do: 'soulToVoid' }, { do: 'revealSummon', count: 20, filter: { types: ['spirit'], family: 'นักวิจัย' }, max: null, rest: 'trash' }],
+            },
+            NO,
+          ],
+        },
+      ],
+    },
+  ],
+  'เซ็นริวคาคุ-คาเงโทระ': [
+    { kind: 'effectImmune', levels: [3, 4, 5], scope: 'self', colors: ['red', 'purple', 'white', 'blue'], types: ULTRA },
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: [4, 5],
+      steps: [
+        {
+          do: 'chooseOne',
+          options: [
+            { label: 'นำสปิริต/อัลติเมทคอสต์ไม่เกิน 5 ของคู่แข่ง 1 ตัวกลับขึ้นมือ', steps: [{ do: 'bounceOpponent', filter: { types: SPIRITISH, maxCost: 5 } }] },
+            {
+              label: 'Soul Drive: นำโซลคอร์ออกจากเกม เพื่อนำสปิริต/อัลติเมทคอสต์ไม่เกิน 5 ของคู่แข่งกลับขึ้นมือ และอัลติเมทนี้ไม่ถูกป้องกัน',
+              if: soulOnSelf,
+              steps: [{ do: 'soulToVoid' }, { do: 'bounceOpponent', filter: { types: SPIRITISH, maxCost: 5 } }, { do: 'battleUnblockable' }],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+
 };

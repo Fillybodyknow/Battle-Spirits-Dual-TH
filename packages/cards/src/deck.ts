@@ -1,5 +1,5 @@
 import type { CardDatabase } from './database';
-import { BANLIST } from './banlist';
+import { BANLIST, deckName } from './banlist';
 
 /** ฟอยของการ์ดแต่ละใบ: ฟอยขาว หรือ ฟอยรุ้ง (ไม่มี = การ์ดปกติ) */
 export type Foil = 'white' | 'rainbow';
@@ -46,7 +46,7 @@ const unlimitedCache = new WeakMap<CardDatabase, Set<string>>();
 export function unlimitedNames(db: CardDatabase): Set<string> {
   let set = unlimitedCache.get(db);
   if (!set) {
-    set = new Set(db.all().filter((c) => c.abilities.some((a) => a.kind === 'unlimitedCopies')).map((c) => c.name));
+    set = new Set(db.all().filter((c) => c.abilities.some((a) => a.kind === 'unlimitedCopies')).map((c) => deckName(c.name)));
     unlimitedCache.set(db, set);
   }
   return set;
@@ -73,8 +73,9 @@ export function validateDeck(
       continue;
     }
     total += count;
-    // นับตามชื่อ: การ์ดชื่อเดียวกันต่าง cardNo (เช่นพิมพ์ซ้ำ) นับรวมกัน
-    copiesByName.set(card.name, (copiesByName.get(card.name) ?? 0) + count);
+    // นับตามชื่อ: การ์ดชื่อเดียวกันต่าง cardNo (เช่นพิมพ์ซ้ำ) และใบ REVIVAL กับใบเดิม นับรวมกัน
+    const name = deckName(card.name);
+    copiesByName.set(name, (copiesByName.get(name) ?? 0) + count);
   }
 
   if (total < rules.minCards) {

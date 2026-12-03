@@ -83,7 +83,6 @@ export const BS03_SCRIPTS: Record<string, CardScript> = {
     { kind: 'magic', timing: 'flash', steps: [destroy({ types: SPIRITISH, maxCost: 6, state: 'exhausted' }, { if: paidSoul })] },
   ],
   โซลชูท: [{ kind: 'magic', timing: 'flash', steps: [removeCores(1, SPIRITISH), removeCores(1, SPIRITISH, { if: paidSoul })] }],
-  // ส่วน "เบรฟที่รวมร่างอยู่ถือว่ามีคอสต์ 0" ยังไม่รองรับ (เทียบคอสต์ตามสปิริตที่พิมพ์บนการ์ด)
   ไอโครบาคุริว: [
     {
       kind: 'magic',

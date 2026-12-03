@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { rarityOf, type CardDef } from '@bs/cards';
+import { deckName, rarityOf, type CardDef } from '@bs/cards';
 import { COLOR_LABEL, TYPE_LABEL } from '../format';
 
 /** ตัวกรอง + เรียงคลังการ์ดในหน้าจัดเด็ค */
@@ -176,7 +176,7 @@ export function useCardFilters(cards: CardDef[], nameCounts: Map<string, number>
 
   const tests = useMemo(() => {
     const terms = f.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const inDeck = (c: CardDef) => nameCounts.get(c.name) ?? 0;
+    const inDeck = (c: CardDef) => nameCounts.get(deckName(c.name)) ?? 0;
     const t: Record<Group, (c: CardDef) => boolean> = {
       query: (c) => terms.every((w) => names.get(c.cardNo)!.includes(w) || (f.inText && texts.get(c.cardNo)!.toLowerCase().includes(w))),
       colors: (c) => !f.colors.length || c.colors.some((x) => f.colors.includes(x)),

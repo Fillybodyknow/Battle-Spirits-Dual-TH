@@ -194,6 +194,10 @@ export interface Battle {
   noDestroyTriggers?: PlayerId;
   /** BS16 ไก-อสุรา: ในการต่อสู้นี้ สปิริตของคู่แข่งของผู้เล่นนี้ที่ถูกทำลาย คอร์ไปวอยด์ */
   destroyedCoresVoid?: PlayerId;
+  /** PX14 กริฟฟี-โอวล์: ผู้โจมตีไม่ถูกป้องกันโดยผู้ป้องกัน Lv ไม่เกินค่านี้ */
+  unblockMaxLevel?: number;
+  /** P15 โซลดราก้อน-เมทสึ: เหมือน destroyedCoresVoid แต่เฉพาะการเทียบ BP ตอน [Consecutive Blade] ทำงาน */
+  destroyedCoresVoidBlade?: PlayerId;
   /** BS16 เอ็นเตอร์ไพรซ์: การ์ดนี้ชนะการต่อสู้ (ทำลายด้วยการเทียบ BP) → ทำ steps */
   winSteps?: { cardId: string; controller: PlayerId; steps: Step[] }[];
 
@@ -391,6 +395,8 @@ export interface QueuedEffect {
   onStageSummonedId?: string;
   /** BSC02 งานขอบคุณแฟนคลับ: BP ของสปิริตที่ exhaustOwn เพิ่งเสื่อมสภาพ */
   exhaustedBp?: number;
+  /** การ์ดที่ exhaustOwn ล่าสุดในเอฟเฟกต์นี้เสื่อมสภาพ (Assault: เน็กซัสที่ใช้) */
+  exhaustedId?: string;
   /** BSC02 ทริคสเตอร์: จำนวนการ์ดที่ showFromHandAny วางแสดง */
   shownCount?: number;
   /** BS16 Critical Hit: การ์ดที่ U Trigger ของเอฟเฟกต์นี้วางที่แทรช */
@@ -538,6 +544,8 @@ export interface GameState {
     subjectId?: string;
     /** ต้นเหตุทุกตัวเป็นอัลติเมท: เบิร์ส "หลังจากสปิริต..." (subjectSpiritsOnly) ไม่เปิด */
     ultimateOnly?: true;
+    /** P14 อัลติเมทรีเทิร์น: อัลติเมทที่เป็นต้นเหตุ (มีอัลติเมทอย่างน้อย 1 ตัว) */
+    ultimateSubjectId?: string;
     /** SD28 เอ็กซอสต์เอนด์: จำนวนการ์ดที่มือคู่แข่งเพิ่ม (afterOpponentHandIncreased) */
     count?: number;
   }[];
@@ -574,10 +582,12 @@ export interface GameState {
   shownCards?: string[];
   /** การ์ดที่อัญเชิญเป็นใบแรกสุดของเทิร์นนี้ ของแต่ละผู้เล่น */
   firstSummon?: { turn: number; p1?: string; p2?: string };
+  /** P14 โคโตเนะ: จำนวนสปิริต/อัลติเมทที่ผู้เล่นแต่ละคนอัญเชิญในเทิร์นนี้ */
+  summonCount?: { turn: number; p1: number; p2: number };
   /** สปิริตที่ไม่ถูกป้องกันในเทิร์นนี้ */
   unblockableTurn?: { cardId: string; turn: number }[];
   /** "ในเทิร์นนี้, เมื่อ..." ที่เมจิคตั้งไว้ (ล้างเมื่อจบเทิร์น) */
-  turnTriggers?: { player: PlayerId; turn: number; on: 'allyDestroyed' | 'turnEnd' | 'allyUltExhausted' | 'allyBravedWonBattle' | 'allyAttackHitLife'; steps: Step[]; sourceId: string; paidWithSoul: boolean; filter?: CardFilter }[];
+  turnTriggers?: { player: PlayerId; turn: number; on: 'allyDestroyed' | 'turnEnd' | 'allyUltExhausted' | 'allyBravedWonBattle' | 'allyAttackHitLife' | 'allySpiritToHand'; steps: Step[]; sourceId: string; paidWithSoul: boolean; filter?: CardFilter }[];
   /** Draw Step แบบกดจั่วเอง: ผู้เล่นที่ต้องกดจั่ว (ระหว่างนี้ทำ action อื่นไม่ได้) */
   awaitingDraw?: PlayerId;
   /** "ในเทิร์นนี้ สปิริตนั้นจะโจมตี/ป้องกันไม่ได้" */
@@ -638,7 +648,7 @@ export interface GameState {
   firstAttack?: { turn: number; cardId: string };
   // ---------------- BS07
   /** ในเทิร์นนี้ การ์ดนี้เจ็มสี color เพิ่ม count เม็ด */
-  turnSymbols?: { cardId: string; turn: number; color: string; count: number }[];
+  turnSymbols?: { cardId: string; turn: number; color: string; count: number; /** P14 มาเลออน-ฮาวล์: นับเฉพาะในสเต็ปนี้ */ phase?: string }[];
   /** BS23 ยามาโตะ: ในเทิร์นนี้ เมื่ออัลติเมทของ player ถูกป้องกันโดยสปิริตของคู่แข่ง ส่งคอร์ไลฟ์คู่แข่ง 1 เม็ดไปรีเสิร์ฟ (นับต่อการ์ดที่ให้ผล) */
   ultBlockedLife?: { player: PlayerId; turn: number; sourceId: string }[];
   /** ในเทิร์นนี้ การ์ดนี้ป้องกันได้แม้อยู่ในรูปแบบเสื่อมสภาพ */

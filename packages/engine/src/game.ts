@@ -23,6 +23,7 @@ import {
   symbolsZeroCard,
   magicBanned,
   magicBurstTax,
+  magicSoulPaySource,
   ignoreSummonConditionSource,
   hasEvolutionNow,
   summonBanned,
@@ -37,6 +38,7 @@ import {
   lifeDamageCapped,
   perAttackLifeCapped,
   lifeImmuneLowCostSource,
+  lifeImmuneFromAttackerSource,
   staticSources,
   handCostDeltaSources,
   noReductionBlocked,
@@ -534,7 +536,8 @@ function enterAttackStep(ctx: Ctx, player: PlayerId): void {
     if (ctx.s.refreshLocksUntilAttack.length === 0) delete ctx.s.refreshLocksUntilAttack;
   }
   const batch = newBatch(ctx);
-  for (const id of [...ctx.s.players[player].field]) queueTriggers(ctx, id, 'ownAttackStepStart', batch);
+  // BSC22 รีเทิร์นดรอว์: การ์ดในแทรชที่มี trigger zone 'trash' ทำงานด้วย
+  for (const id of [...ctx.s.players[player].field, ...teamTrash(ctx.s, player)]) queueTriggers(ctx, id, 'ownAttackStepStart', batch);
   for (const id of [...ctx.s.players[opponentOf(player)].field]) queueTriggers(ctx, id, 'oppAttackStepStart', batch);
   runQueue(ctx);
 }
@@ -961,7 +964,16 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     // BS09 จินเบร์: แอทแท็คสเต็ปของคู่แข่ง ต้องจ่ายคอสต์เพิ่ม
     const tax = magicBurstTax(s, ctx.db, player);
     emitStatic(ctx, tax.sources);
-    const { paid } = payCost(ctx, player, def, payment, [], { noPlacement: true, baseCost: handCost, extra: tax.amount });
+    // PX15 นางกำนัลมิคาฟาร์: จ่ายคอสต์ทั้งหมดด้วยโซลคอร์ของเรา 1 เม็ด
+    const soulPay = payment.length === 1 && s.cores[payment[0]!]?.isSoul ? magicSoulPaySource(s, ctx.db, player) : null;
+    let paid: number;
+    if (soulPay) {
+      assertUsableCore(ctx, player, payment[0]!);
+      removeCore(s, payment[0]!);
+      s.players[player].trashCores.push(payment[0]!);
+      emitStatic(ctx, soulPay);
+      paid = 1;
+    } else paid = payCost(ctx, player, def, payment, [], { noPlacement: true, baseCost: handCost, extra: tax.amount }).paid;
     const once = def.abilities.find((a) => a.kind === 'magic' && a.timing === use && a.oncePerTurn);
     if (once) s.usedOncePerTurn = [...(s.usedOncePerTurn ?? []), `${player}:${def.cardNo}:${once.source}`];
     // ใช้จากการ์ดที่วางแสดงนอกมือ (ไม่ใช่ "จากในมือ")
@@ -1173,7 +1185,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     requireOwnSeat(ctx, player, blockerId);
     if (!isSpiritLike(ctx.db.get(card.cardNo))) fail('CANNOT_BLOCK', 'การ์ดนี้ป้องกันไม่ได้');
     if (card.state !== 'refresh' && !canBlockExhausted(ctx.s, ctx.db, blockerId)) fail('EXHAUSTED', 'การ์ดเสื่อมสภาพอยู่');
-    if (attackerUnblockable(ctx.s, battle.attackerId, ctx.db.get(card.cardNo).type)) fail('CANNOT_BLOCK', 'การโจมตีนี้ป้องกันไม่ได้');
+    if (attackerUnblockable(ctx.s, battle.attackerId, ctx.db.get(card.cardNo).type, cardLevel(ctx.s, ctx.db, card.id))) fail('CANNOT_BLOCK', 'การโจมตีนี้ป้องกันไม่ได้');
     if (battle.blockFilter && !matchesFilter(ctx.s, ctx.db, blockerId, battle.blockFilter)) fail('CANNOT_BLOCK', 'การต่อสู้นี้ป้องกันด้วยการ์ดนี้ไม่ได้');
     // BS15 แกลเลียน โกเล็ม: ต้องป้องกันด้วยสปิริตที่ถูกระบุ
     {
@@ -1767,6 +1779,14 @@ function resolveBattle(ctx: Ctx): void {
         dmg = 0;
       }
     }
+    // BS04 No.1 นอร์ธซีโรด: ไลฟ์ไม่ได้รับความเสียหายจากอัลติเมท BP ไม่เกิน N ของคู่แข่ง
+    {
+      const imm = dmg > 0 ? lifeImmuneFromAttackerSource(s, db, defender, attacker.id) : null;
+      if (imm) {
+        emitStatic(ctx, imm);
+        dmg = 0;
+      }
+    }
     // ลิมิเต็ดบาเรีย: ไลฟ์ไม่ได้รับความเสียหายจากการโจมตีของสปิริตคอสต์ตั้งแต่ N
     if (lifeShielded(s, db, defender, attacker.id)) dmg = 0;
     // BS23 ลิบรา-โกเล็ม: ขณะที่สปิริตนี้อยู่ในรูปแบบฟื้นสภาพ ไลฟ์ของคู่แข่งไม่ลดลง
@@ -1838,7 +1858,10 @@ function resolveBattle(ctx: Ctx): void {
         if (!s.cards[w] || !s.players[s.cards[w]!.owner].field.includes(w)) continue;
         // BS16 เอ็นเตอร์ไพรซ์: "เมื่อทำลายได้ด้วยการเทียบ BP เท่านั้น"
         for (const ws of battle.winSteps ?? []) if (ws.cardId === w) enqueue(ctx, { controller: ws.controller, sourceId: w, steps: [...ws.steps], paidWithSoul: false, trashWhenDone: false });
-        for (const id of [...s.players[s.cards[w]!.owner].field]) queueTriggers(ctx, id, 'allyWonBattle', batch, { subject: w });
+        // P15 โครพาร์ด: "ทำลายเฉพาะสปิริตของคู่แข่ง" = การ์ดที่แพ้เป็นสปิริตทั้งหมด
+        const victims = w === attacker.id ? destroyedBlockers : [attacker.id];
+        const victimsSpiritOnly = victims.every((v) => ctx.db.get(s.cards[v]!.cardNo).type !== 'ultimate');
+        for (const id of [...s.players[s.cards[w]!.owner].field]) queueTriggers(ctx, id, 'allyWonBattle', batch, { subject: w, victimsSpiritOnly });
         // SD26 ซันเบรกเกอร์: "ในเทิร์นนี้ เมื่อสปิริต/อัลติเมทร่วมร่างของเราทำลายเฉพาะฝ่ายคู่แข่งจากการเทียบ BP"
         if (s.cards[w]!.braves.length > 0) {
           const owner = s.cards[w]!.owner;

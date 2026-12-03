@@ -62,6 +62,10 @@ const ultBlade = (color: Color, attack: ScriptAbility): CardScript => [
   attack,
 ];
 
+/** P14 มาเลออน-ฮาวล์: เลือก 1 สี การ์ดนี้ได้รับเจ็มสีนั้นเพิ่ม 1 เม็ด "ในสเต็ปนี้" (เมนสเต็ปที่ใช้ · จบสเต็ปแล้วหาย) */
+const GEM_COLORS: [Color, string][] = [['red', 'แดง'], ['purple', 'ม่วง'], ['green', 'เขียว'], ['white', 'ขาว'], ['yellow', 'เหลือง'], ['blue', 'ฟ้า']];
+const gemColor = (): Step => ({ do: 'chooseOne', options: GEM_COLORS.map(([c, th]) => ({ label: 'เจ็ม' + th + ' 1 เม็ด', steps: [{ do: 'symbolThisTurn', color: c, count: 1, thisStep: true }] })) });
+
 export const BS23_SCRIPTS: Record<string, CardScript> = {
   // BS10-R062
   'มังกรปืนใหญ่วิหคเพลิง ฟีนิกซ์-แคนนอน': [
@@ -478,4 +482,419 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
     },
     { kind: 'magic', timing: 'main', steps: [{ do: 'returnFromTrash', filter: { hasBurst: true } }] },
   ],
+
+  // ---------------------------------------------------------------- P14 (การ์ดตกหล่น ยุคอัลติเมท)
+  'สโตนเอจ ดรากแมน': [
+    { kind: 'trigger', on: 'attack', levels: ALL2, steps: [when({ allyHas: { types: ULT } }, [destroy({ types: SPIRIT, maxBp: 5000 })], [destroy({ types: SPIRIT, maxBp: 3000 })])] },
+  ],
+  เดธเดมอน: [
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: ALL3,
+      steps: [
+        when(
+          { allyHas: { types: ULT } },
+          [{ do: 'coresOffEverySpirit', opponentOnly: true, filter: { types: SPIRIT, maxCost: 3 } }],
+          [{ do: 'coresOffEverySpirit', opponentOnly: true, to: 'reserve', filter: { types: SPIRIT, maxCost: 3 } }],
+        ),
+      ],
+    },
+  ],
+  ลีฟเบรเกอร์: [
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: ALL2,
+      steps: [{ do: 'voidCore', to: 'ally', count: 1, filter: { types: ULT } }, when({ rush: { color: 'red', count: 1 } }, [destroy({ types: SPIRIT, maxBp: 4000 })])],
+    },
+  ],
+  'พลปืนใหญ่ มิทเชล': [
+    { kind: 'trigger', on: 'summon', levels: ALL2, steps: [{ do: 'opponentTotalBp', maxTotal: 5000, action: 'bounce', filter: { types: SPIRIT } }] },
+    { kind: 'effectImmune', levels: [2], if: { allyHas: { types: ULT } }, scope: 'self', types: ['spirit'] },
+  ],
+  'เทวดา โปรติเอล': [{ kind: 'trigger', on: 'destroyedByOpponent', levels: ALL3, steps: [draw(), when({ allyHas: { types: ULT } }, [{ do: 'returnSelfToHand' }])] }],
+  'โรลเลอร์ โกเลม': [
+    { kind: 'trigger', on: 'attack', levels: ALL3, steps: [{ do: 'mill', count: 'level' }] },
+    [
+      {
+        kind: 'trigger',
+        on: 'allyDestroyed',
+        levels: ALL3,
+        if: { allyHas: { types: ULT } },
+        subject: { byOpponent: true, card: { textIncludes: ['Crush'] } },
+        steps: [{ do: 'mill', count: 'subjectCost' }],
+      },
+      // โกเลมเองก็มี Crush: ถูกคู่แข่งทำลายเอง = ทิ้งเด็คคู่แข่งเท่าคอสต์ของตัวเอง (4)
+      { kind: 'trigger', on: 'destroyedByOpponent', levels: ALL3, if: { allyHas: { types: ULT } }, steps: [{ do: 'mill', count: 4 }] },
+    ],
+  ],
+  'อัลติเมท วาลคิวเร': [
+    { kind: 'trigger', on: 'block', levels: [3, 4], steps: [{ do: 'buffSelf', amount: 3000, untilBattleEnd: true }] },
+    uTrigger([4], [{ do: 'battleUnblockable', by: 'spirits' }]),
+  ],
+  'แทงค์ โมบิล เชอร์ชิล': [{ kind: 'effectImmune', levels: ALL2, scope: 'self', colors: ['purple'], types: ['spirit', 'ultimate', 'nexus', 'magic'] }],
+  'อัศวินโจรสลัด เบรนดัน': [
+    {
+      // Summon Bolt : คอสต์5 (แบบ bs17-scripts summonBolt: อัญเชิญโดย Summon Bolt · ถูกทำลายจากการเทียบ BP แล้วก็ยังใช้ได้กับธงโจรสลัดมังกรสามหัว)
+      kind: 'trigger',
+      on: ['attack', 'block'],
+      levels: ALL2,
+      steps: [
+        {
+          do: 'atBattleEnd',
+          steps: [
+            {
+              do: 'chooseOne',
+              options: [
+                {
+                  label: 'Summon Bolt: ทำลายสปิริตนี้ เพื่ออัญเชิญสปิริตคอสต์ 5 เผ่าเดียวกันจากมือไม่จ่ายคอสต์',
+                  if: { all: [{ selfCoresAtLeast: 1 }, { summonBoltCandidate: { types: ['spirit'], minCost: 5, maxCost: 5, sameFamilyAs: 'self' } }] },
+                  steps: [{ do: 'destroySelf' }, { do: 'summonFromHandFree', filter: { types: ['spirit'], minCost: 5, maxCost: 5, sameFamilyAs: 'self' }, summonBolt: true }],
+                },
+                {
+                  label: 'Summon Bolt: อัญเชิญสปิริตคอสต์ 5 เผ่าเดียวกันจากมือไม่จ่ายคอสต์',
+                  if: { all: [{ summonBoltAfterBattleLoss: true }, { summonBoltCandidate: { types: ['spirit'], minCost: 5, maxCost: 5, sameFamilyAs: 'self' } }] },
+                  steps: [{ do: 'summonFromHandFree', filter: { types: ['spirit'], minCost: 5, maxCost: 5, sameFamilyAs: 'self' }, summonBolt: true }],
+                },
+                NO,
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  'สัตว์เขายมโลก อามด์-เกียส': [
+    {
+      kind: 'trigger',
+      on: 'destroyed',
+      levels: ALL3,
+      steps: [may('ทิ้งการ์ดในมือ 1 ใบ: ทำลายเบรฟของสปิริตร่วมร่างของคู่แข่ง 1 ใบ', [{ do: 'discard', count: 1 }, { do: 'destroyOpponentBrave' }], { all: [{ handAtLeast: 1 }, { opponentHas: { hasBraves: true } }] })],
+    },
+  ],
+  'อัลติเมท จูเอลก์ อัลฟา': [
+    uTrigger([3, 4], [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } }, when({ uTriggerCard: { maxCost: 3 } }, [{ do: 'opponentNoBurstThisTurn' }])]),
+  ],
+  'กรีเฟีย-ดาร์ค': [
+    {
+      // การ์ดไทย: กลับใต้เด็คแทนการโจมตี (On Stage ปกติ) · ชื่อในเกมมีทั้ง "กรีเฟีย ดาร์ค" และ "กรีเฟีย-ดาร์ค"
+      kind: 'onStage',
+      keyword: true,
+      levels: ALL3,
+      label: 'On Stage: อัญเชิญ "กรีเฟีย-ดาร์ค" [สเตจสไตล์] + จั่ว 1 ใบ',
+      if: { handHas: { types: ['spirit'], nameIncludes: ['กรีเฟีย ดาร์ค', 'กรีเฟีย-ดาร์ค'], family: 'สเตจสไตล์', withShown: true } },
+      steps: [{ do: 'summonFromHandFree', filter: { types: ['spirit'], nameIncludes: ['กรีเฟีย ดาร์ค', 'กรีเฟีย-ดาร์ค'], family: 'สเตจสไตล์', withShown: true } }, draw()],
+    },
+    { kind: 'trigger', on: 'attack', levels: L23, steps: [{ do: 'debuffChosenOpponent', amount: 3000, filter: { types: SPIRIT } }] },
+  ],
+  เฟิสต์สตาร์ดราก้อน: [
+    { kind: 'replaceDestroy', levels: ALL3, subject: { self: true }, battle: true, summonFromHand: { types: ['brave'], family: STAR_SOUL } },
+    [
+      { kind: 'trigger', on: 'attack', levels: L23, if: { selfBraved: true }, steps: [{ do: 'buffSelf', amount: 3000, untilBattleEnd: true }] },
+      { kind: 'trigger', on: 'blocked', levels: L23, if: { all: [{ selfBraved: true }, { battleBlocker: { types: ULT } }] }, steps: [{ do: 'buffSelf', amount: 5000, untilBattleEnd: true }] },
+    ],
+  ],
+  โลกผลึก: [
+    { kind: 'staticBp', levels: ALL2, if: { all: [{ oppTurn: true }, { battleAttacker: { types: ULT } }] }, scope: { own: { types: SPIRIT, inBattle: true } }, amount: 5000 },
+    { kind: 'trigger', on: 'allyBlocked', levels: [2], ownTurnOnly: true, subject: { card: { hasBraves: true } }, steps: [{ do: 'voidCore', to: 'ally', count: 1, filter: { types: SPIRIT } }] },
+  ],
+  บูบูแทรป: [{ kind: 'magic', timing: 'flash', steps: [{ do: 'exhaustAllOpponent', filter: { types: SPIRIT }, bothSides: true }] }],
+  'ผู้ทรยศ เบทเรเยอร์-เดมอน': [
+    { kind: 'handImmune', levels: ALL3 },
+    [
+      { kind: 'replaceDestroy', levels: L23, subject: { self: true }, battle: true, discard: {}, then: [{ do: 'voidCore', to: 'self', count: 1 }] },
+      // สูญสลายโดยคู่แข่ง: ถามเจ้าของ ทิ้งการ์ดในมือ 1 ใบ นำคอร์วอยด์มาวาง อยู่ต่อแบบเสื่อมสภาพ
+      { kind: 'depletionSave', levels: L23, filter: {}, selfDiscardVoid: true },
+    ],
+    { kind: 'magicColorless', levels: [3], if: { ownAttackStep: true } },
+  ],
+  'หัวหน้าทหารเกราะหนัก ปาร์เมนิออน': [
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: ALL2,
+      steps: [
+        may(
+          '[Assault: 1] เสื่อมสภาพเน็กซัสเรา 1 ใบ: ฟื้นสภาพสปิริตนี้',
+          [{ do: 'markOnce', key: 'assault' }, { do: 'exhaustOwn', filter: { types: ['nexus'], state: 'refresh' } }, { do: 'refreshSelf' }, { do: 'assaultFired' }],
+          { all: [{ usedFewerThan: { key: 'assault', max: 1 } }, { selfExhausted: true }, { allyHas: { types: ['nexus'], state: 'refresh' } }] },
+        ),
+      ],
+    },
+    { kind: 'trigger', on: 'attack', levels: ALL2, steps: [destroy({ types: SPIRIT, maxCost: 3 }), { do: 'ifDestroyed', filter: { opponent: true }, steps: [{ do: 'buffSelf', amount: 3000, untilBattleEnd: true }] }] },
+  ],
+  'เทพผู้พิทักษ์แท้ ดับเบิลเบิร์น': [
+    { kind: 'trigger', on: 'summon', levels: ALL3, steps: [{ do: 'braveFromHandOnto', filter: { types: ['brave'], family: 'ดาบกระบี่' }, host: {}, ontoSelf: true }] },
+    { kind: 'trigger', on: 'attack', levels: L23, oncePerTurn: true, if: { selfIs: { braveFamily: 'ดาบกระบี่' } }, steps: [{ do: 'unexhaustSelf' }] },
+  ],
+  'อัศวินตกสวรรค์ ฮารุต': [
+    { kind: 'staticBp', levels: ALL3, scope: { own: { types: SPIRIT, family: 'เงามาร', notSelf: true } }, amount: 2000 },
+    { kind: 'trigger', on: 'attack', levels: L23, steps: [{ do: 'returnFromTrash', filter: { types: ['spirit'], nameIncludes: ['อัศวินตกสวรรค์'] } }] },
+  ],
+
+
+  // ---------------------------------------------------------------- P14 รอบ B
+  'ริวแมน แกรนด์บัสเตอร์': [
+    { kind: 'bounceImmuneAllies', levels: ALL3, filter: { types: SPIRIT, nameIncludes: ['ริวแมน'] } },
+    {
+      kind: 'trigger',
+      on: 'allyUTriggerHit',
+      levels: L23,
+      ownTurnOnly: true,
+      attackStepOnly: true,
+      subject: { family: 'สามเทพมังกร' },
+      steps: [{ do: 'returnFromTrash', filter: { types: ['spirit'], color: 'red' } }],
+    },
+  ],
+  'นกวิญญาณทั้งสี่ โฮโอ': [
+    { kind: 'summonSymbol', levels: ALL3, filter: { types: ULT }, color: 'yellow', count: 1 },
+    { kind: 'unblockableByCost', levels: L23, attacker: { types: ULT, color: 'yellow' }, blockerLevels: [1, 3] },
+  ],
+  'ดีว่านิรันดร์ โคโตเนะ': [
+    { kind: 'opponentSummonCap', levels: ALL3, if: { alliesMatchAtLeast: { filter: { types: SPIRIT, family: DIVA }, count: 3 } }, count: 3 },
+    { kind: 'staticBp', levels: ALL3, scope: { ownFamily: DIVA }, amount: 3000 },
+    {
+      kind: 'trigger',
+      on: ['attack', 'block'],
+      levels: L23,
+      steps: [may('เลือกระบุสปิริตของคู่แข่ง 1 ตัว: ในเทิร์นนี้สูญเสียเอฟเฟกต์ทั้งหมด', [{ do: 'negateChosenThisTurn', filter: { types: SPIRIT } }], { opponentHas: { types: SPIRIT } })],
+    },
+  ],
+  'นักรบแมลงอาคม โคเมทสึกิ': [
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: ALL2,
+      steps: [
+        { do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT, hasBraves: true } },
+        when({ rush: { color: 'red', count: 1 } }, [destroy({ types: ['nexus'] })]),
+        when({ rush: { color: 'red', count: 2 } }, [destroy({ types: SPIRIT, maxBp: 4000 })]),
+      ],
+    },
+  ],
+  อัลติเมทรีเทิร์น: [
+    {
+      kind: 'burst',
+      on: 'afterAllyDestroyedByOpponent',
+      subjectUltimatesOnly: true,
+      steps: [{ do: 'summonCardFree', which: 'subject', filter: { types: ULT, family: 'สุดยอดมังกร' } }, { do: 'payToUseFlash' }],
+    },
+    { kind: 'magic', timing: 'flash', steps: [{ do: 'buffChosen', amount: 4000, filter: { types: SPIRITISH } }] },
+  ],
+  'ดีว่าแห่งเหล่าสัตว์ วอลทซ์': [{ kind: 'staticBp', levels: ALL3, scope: { own: { types: SPIRIT, families: [DIVA, 'หมู่ภมร', 'ศาสตราสมิง'] } }, amount: 1000 }],
+  'จักรพรรดิจันทร์บาน อัลติเมท วิสทีเรีย': [
+    uTrigger(U345, [
+      { do: 'levelCostBoostThisTurn', filter: { types: SPIRIT }, amount: 2 },
+      when({ uTriggerCard: { types: ['spirit'] } }, [{ do: 'levelCostBoostThisTurn', filter: { types: ['nexus'] }, amount: 1 }]),
+    ]),
+    { kind: 'indestructible', levels: [5] },
+  ],
+  'มาเลออน-ฮาวล์': [
+    {
+      kind: 'activated',
+      levels: [1],
+      timing: 'attackFlash',
+      mainOnly: true,
+      label: 'เสื่อมสภาพเน็กซัสนี้: เลือก 1 สี เน็กซัสนี้ได้รับเจ็มสีนั้นเพิ่ม 1 เม็ด',
+      if: { not: { selfExhausted: true } },
+      steps: [{ do: 'exhaustSelf' }, gemColor()],
+    },
+    {
+      kind: 'activated',
+      levels: [2],
+      timing: 'attackFlash',
+      mainOnly: true,
+      label: 'เสื่อมสภาพเน็กซัสนี้: เลือก 2 สี เน็กซัสนี้ได้รับเจ็มสีละ 1 เม็ด',
+      if: { not: { selfExhausted: true } },
+      steps: [{ do: 'exhaustSelf' }, gemColor(), gemColor()],
+    },
+  ],
+  'นักรบสมิง ลากอส': [
+    // "สปิริตของเราทั้งหมดที่ชื่อมีคำว่า 獣士 เมื่อถูกทำลายโดยคู่แข่ง สามารถคงอยู่บนฟิลด์ในรูปแบบเสื่อมสภาพได้" (ทุกครั้ง · ทั้งจากการต่อสู้และเอฟเฟกต์ · รวมลากอสเอง)
+    { kind: 'replaceDestroy', levels: ALL2, subject: { nameIncludes: ['นักรบสมิง'], types: SPIRIT }, battle: true },
+    { kind: 'staticBp', levels: [2], if: { ownAttackStep: true }, scope: { own: { types: ULT, family: 'สุดยอดมังกร' } }, amount: 2000 },
+  ],
+  'ปรมาจารย์ดาบจักรกล แทงค์ โมบิล แพตตัน': [
+    { kind: 'trigger', on: 'summon', levels: ALL2, steps: [{ do: 'braveFromHandOnto', filter: { types: ['brave'], family: 'ดาบกระบี่' }, host: {}, ontoSelf: true }] },
+    { kind: 'effectImmune', levels: [2], scope: { own: { hasBraves: true } }, colors: ['red', 'yellow'], types: ['spirit', 'ultimate', 'nexus', 'magic'] },
+  ],
+  ลีฟพิเจียน: [
+    { kind: 'quick' },
+    { kind: 'trigger', on: 'summon', levels: ALL2, steps: [when({ attackStep: true }, [{ do: 'voidCore', to: 'allAllies', count: 1, filter: { types: SPIRIT, family: GALAXY } }])] },
+  ],
+  'ปรมาจารย์ดาบแห่งทะเลคราม มาร์มาเรียน': [
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: ALL3,
+      if: { selfBraved: true },
+      steps: [draw(2), { do: 'discard', count: 1 }, when({ rush: { color: 'green', count: 1 } }, [{ do: 'voidCore', to: 'self', count: 1 }])],
+    },
+  ],
+  'ริวแมน ซาร์เจนท์': [
+    { kind: 'trigger', on: 'summon', levels: ALL2, steps: [{ do: 'returnFromTrash', filter: { types: ['spirit', 'ultimate'], nameIncludes: ['ริวแมน'], excludeNames: ['ริวแมน ซาร์เจนท์'] } }] },
+    { kind: 'summonSymbol', levels: [2], filter: { types: ULT }, color: 'red', count: 1 },
+  ],
+  'ไฮเปอร์โนวา-ดราก้อน': [
+    {
+      kind: 'trigger',
+      on: 'allyUTriggerHit',
+      levels: ALL3,
+      ownTurnOnly: true,
+      attackStepOnly: true,
+      if: { uTriggerCard: { maxCost: 6 } },
+      steps: [{ do: 'symbolThisTurn', color: 'ultimate', count: 1, untilBattleEnd: true, target: 'subject' }],
+    },
+  ],
+  '[เรนนี่สคิป] รัน-เบลเซีย': [
+    {
+      kind: 'onStage',
+      keyword: true,
+      levels: ALL3,
+      label: 'On Stage: อัญเชิญ "รัน-เบลเซีย" [สเตจสไตล์] + จั่ว 1 ใบ',
+      if: { handHas: { types: ['spirit'], nameIncludes: ['รัน-เบลเซีย'], family: 'สเตจสไตล์', withShown: true } },
+      steps: [{ do: 'summonFromHandFree', filter: { types: ['spirit'], nameIncludes: ['รัน-เบลเซีย'], family: 'สเตจสไตล์', withShown: true } }, draw()],
+    },
+    { kind: 'trigger', on: 'destroyed', levels: ALL3, steps: [draw()] },
+  ],
+  'ดาบราชาดารา อัลเฟกก้า': [
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: [1],
+      steps: [when({ lifeAtMost: 3 }, [{ do: 'destroyOpponentBrave', hostFilter: { types: SPIRITISH } }], [{ do: 'destroyOpponentBrave', hostFilter: { types: SPIRIT } }])],
+    },
+    { kind: 'trigger', on: 'attack', granted: true, levels: [], steps: [{ do: 'buffSelf', amount: 2000, untilBattleEnd: true, per: { allies: { types: SPIRITISH, hasBraves: true } } }] },
+  ],
+  '[มิชชั่นสคูล] ฟงนีน่า': [
+    {
+      kind: 'onStage',
+      keyword: true,
+      levels: ALL3,
+      label: 'On Stage: อัญเชิญ "ฟงนีน่า" [สเตจสไตล์] + จั่ว 1 ใบ',
+      if: { handHas: { types: ['spirit'], nameIncludes: ['ฟงนีน่า'], family: 'สเตจสไตล์', withShown: true } },
+      steps: [{ do: 'summonFromHandFree', filter: { types: ['spirit'], nameIncludes: ['ฟงนีน่า'], family: 'สเตจสไตล์', withShown: true } }, draw()],
+    },
+    { kind: 'replaceDestroy', levels: L23, subject: { self: true }, state: 'refresh', auto: true },
+  ],
+
+
+  // ---------------------------------------------------------------- P14-X / PX14 (การ์ดตกหล่น รอบสุดท้าย)
+  'ชายนิ่ง เพนต้น โอเวอร์เลย์': [
+    { kind: 'braveSlots', levels: ALL3, count: 2, allies: { nameIncludes: ['เพนต้น'] }, braves: { colorsAny: ['red', 'purple', 'yellow'] } },
+    { kind: 'staticBp', levels: [3], scope: { ownNamed: ['เพนต้น'] }, amount: 3000 },
+  ],
+  'อัลติเมท ฮีโร่ดราก้อน': [
+    { kind: 'ultimateSymbolsAlso', levels: U345, colors: ['red'] },
+    [
+      uTrigger(U45, [{ do: 'mustBlock' }]),
+      // "เมื่อถูกป้องกันโดยสปิริตของคู่แข่ง" (การโจมตีที่ U Trigger ฮิต)
+      { kind: 'trigger', on: 'blocked', levels: U45, if: { all: [{ battleUTriggerHit: true }, { battleBlocker: { types: SPIRIT } }] }, steps: [draw()] },
+    ],
+  ],
+  'อัลติเมท กาแล็กซี่ดราก้อน': [
+    { kind: 'ultimateSymbolsAlso', levels: U345, colors: ['blue'] },
+    uTrigger(U45, [{ do: 'mill', count: 2, per: { uTriggerCost: true } }]),
+  ],
+  'อัลติเมท กันดิโนส': [
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: U345,
+      steps: [
+        may(
+          '[Assault: 2] เสื่อมสภาพเน็กซัสเรา 1 ใบ: ฟื้นสภาพอัลติเมทนี้',
+          [{ do: 'markOnce', key: 'assault' }, { do: 'exhaustOwn', filter: { types: ['nexus'], state: 'refresh' } }, { do: 'refreshSelf' }, { do: 'assaultFired' }],
+          { all: [{ usedFewerThan: { key: 'assault', max: 2 } }, { selfExhausted: true }, { allyHas: { types: ['nexus'], state: 'refresh' } }] },
+        ),
+      ],
+    },
+    uTrigger(U345, [destroy({ types: SPIRIT, maxBp: 10000 })]),
+  ],
+  'ผู้นำทางแห่งความมืด รูทิล': [
+    { kind: 'trigger', zone: 'trash', on: 'allyDestroyed', levels: [], subject: { byOpponent: true, types: SPIRIT, card: { textIncludes: ['Rush'] } }, steps: [{ do: 'returnFromTrash', filter: { names: ['ผู้นำทางแห่งความมืด รูทิล'] } }] },
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: ALL3,
+      steps: [when({ lifeAtMost: 3 }, [{ do: 'summonFreeHandOrTrash', filter: { types: ['brave'], family: 'ดาบกระบี่' }, max: 1 }])],
+    },
+  ],
+  'ผู้นำทางแห่งแสง ลาพิส': [
+    { kind: 'trigger', zone: 'trash', on: 'allyDestroyed', levels: [], subject: { byOpponent: true, types: SPIRIT, card: { textIncludes: ['Charge'] } }, steps: [{ do: 'returnFromTrash', filter: { names: ['ผู้นำทางแห่งแสง ลาพิส'] } }] },
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: ALL3,
+      steps: [when({ lifeAtMost: 3 }, [{ do: 'summonFromHandFree', filter: { types: ['spirit'], family: 'จอมดาบ' } }])],
+    },
+  ],
+  'จักรพรรดิมังกร ซีคฟรีด 30': [
+    { kind: 'trigger', on: 'summon', levels: ALL3, steps: [{ do: 'destroyAllOpponent', filter: { types: SPIRITISH, maxBp: 3000 } }] },
+    { kind: 'trigger', on: 'attack', levels: [3], steps: [when({ alliesCostAtLeast: 30 }, [destroy({ types: ULT, maxBp: 30000 })])] },
+  ],
+  'อัลติเมท ลีออน-ฮาวล์': [
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: U345,
+      steps: [
+        may(
+          'ทำลายสปิริต BP ไม่เกิน 10000 ของคู่แข่ง 1 ตัว: นำการ์ดสปิริตสีแดงในแทรชกลับขึ้นมือ',
+          [destroy({ types: SPIRIT, maxBp: 10000 }), { do: 'ifDestroyed', filter: { opponent: true }, steps: [{ do: 'returnFromTrash', filter: { types: ['spirit'], color: 'red' } }] }],
+          { all: [{ opponentHas: { types: SPIRIT, maxBp: 10000 } }, { trashHas: { types: ['spirit'], color: 'red' } }] },
+        ),
+      ],
+    },
+    uTrigger(U45, [{ do: 'buffSelf', amount: 10000, untilBattleEnd: true }]),
+  ],
+  'อัลติเมท แกรน-ทอร์ทัส': [
+    uTrigger(U345, [{ do: 'buffSelf', amount: 10000, untilBattleEnd: true }, { do: 'refreshAllAllies', filter: { types: SPIRIT, family: 'สัตว์ร้ายหุ้มเกราะ' } }], 'block'),
+    {
+      kind: 'blockWhileExhausted',
+      levels: U45,
+      if: { all: [{ oppTurn: true }, { any: [{ battleAttacker: { types: SPIRIT, minLevel: 1, maxLevel: 1 } }, { battleAttacker: { types: ULT, minLevel: 3, maxLevel: 3 } }] }] },
+    },
+  ],
+  '[คุณหนูนักร้อง] กรีเฟีย ดาร์ค (PX14)': [
+    { kind: 'trigger', on: 'summon', levels: ALL3, steps: [when({ summonedByOnStage: true }, [draw(2)])] },
+    { kind: 'trigger', on: 'attack', levels: L23, steps: [{ do: 'revealTopToShown', filter: { types: ['spirit'], family: DIVA }, elseHand: true }] },
+  ],
+  'อัลติเมท กิกะ-การุเลฟ': [
+    { kind: 'trigger', on: 'summon', levels: U345, steps: [{ do: 'voidCore', to: 'allAllies', count: 1, filter: { types: SPIRITISH, color: 'green' } }] },
+    uTrigger(U45, [{ do: 'opponentNoBurstThisTurn' }, when({ uTriggerCard: { types: ['spirit'] } }, [{ do: 'voidCore', to: 'ally', count: 2, filter: { types: ULT } }])]),
+  ],
+  'อัลติเมท กริฟฟี-โอวล์': [
+    uTrigger(U345, [{ do: 'battleUnblockable', maxLevel: 4 }]),
+    { kind: 'replaceDestroy', levels: U45, subject: { self: true }, battle: true, returnTrashAll: { types: ['magic'], color: 'yellow' } },
+  ],
+  'อัลติเมท ดา-กอน': [
+    uTrigger(U345, [{ do: 'destroyAllOpponent', filter: { types: SPIRIT, maxCost: 5 } }, { do: 'mill', count: 4, per: { destroyedByThis: true } }]),
+    { kind: 'trigger', on: ['attack', 'block'], levels: U45, steps: [{ do: 'mill', count: 10 }] },
+  ],
+  'อัลติเมท เอล-บลัด': [
+    { kind: 'trigger', on: 'summon', levels: U345, steps: [{ do: 'opponentCoresDownToOne', ultimates: true, to: 'trash' }] },
+    doubleUTrigger(U45, [destroy({ types: SPIRIT, maxCores: 1 }), when({ uTriggerHitsAtLeast: 2 }, [destroy({ types: SPIRIT, maxCores: 1 }), draw()])]),
+  ],
+  'อัลติเมท ฟง-นี้ด': [
+    { kind: 'trigger', on: 'summon', levels: [3, 4], steps: [{ do: 'opponentTotalBp', maxTotal: 20000, action: 'exhaust', filter: { types: ULT } }] },
+    uTrigger([4], [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } }, when({ uTriggerCard: { types: ['spirit'] } }, [{ do: 'refreshChosenAlly', filter: { types: SPIRIT }, count: 2 }])]),
+  ],
+  '[เอเทอร์นัลไอดอล] โนอา-เฟลอร์': [
+    { kind: 'trigger', on: 'summon', levels: ALL3, steps: [{ do: 'summonFromHandFree', filter: { types: ['spirit'], family: DIVA }, max: 99, noTriggers: true }] },
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: L23,
+      steps: [
+        may(
+          'My Unit 2: ทำลายสปิริตของคู่แข่ง BP รวมไม่เกิน 10000',
+          [{ do: 'myUnit', count: 2 }, { do: 'opponentTotalBp', maxTotal: 10000, action: 'destroy', filter: { types: SPIRIT } }],
+          { alliesMatchAtLeast: { filter: { family: DIVA, state: 'refresh', notSelf: true }, count: 2 } },
+        ),
+      ],
+    },
+  ],
+
 };

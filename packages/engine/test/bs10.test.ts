@@ -80,7 +80,7 @@ describe('Booster Set 10', () => {
     const skip: Record<string, number[]> = {
     };
     const cards = loadBS10Cards().all();
-    expect(cards).toHaveLength(60);
+    expect(cards).toHaveLength(66);
     for (const c of cards) {
       const covered = new Set(c.abilities.map((a) => a.source));
       c.effects.forEach((_, i) => {

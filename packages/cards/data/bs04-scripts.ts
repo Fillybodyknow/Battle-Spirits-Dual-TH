@@ -89,8 +89,8 @@ export const BS04_SCRIPTS: Record<string, CardScript> = {
       mainStepOnly: true,
       steps: [{ do: 'voidCore', to: 'subject', count: 1 }],
     },
-    // ไม่รับความเสียหายจากอัลติเมท: ยังไม่มีอัลติเมทในเกม
-    null,
+    // Lv2 แอทแท็คสเต็ปของคู่แข่ง + มีโซลคอร์: ไลฟ์เราไม่ได้รับความเสียหายจากอัลติเมท BP ไม่เกิน 20000 ของคู่แข่ง
+    { kind: 'lifeImmuneFromAttacker', levels: [2], if: { all: [soulOnSelf, { oppTurn: true }] }, attacker: { types: ULTIMATE, maxBp: 20000 } },
   ],
   ปราสาทเครื่องกล: [
     { kind: 'trigger', on: 'oppEndStep', levels: [1, 2], if: noDamage, oncePerTurnByName: true, steps: [{ do: 'draw', count: 2 }] },
@@ -176,8 +176,25 @@ export const BS04_SCRIPTS: Record<string, CardScript> = {
   ],
   'ขุนพลเครื่องกล เกียวเทน': [
     { kind: 'trigger', on: 'oppEndStep', levels: [1, 2], if: noDamage, steps: [bounce({ types: SPIRITISH })] },
-    // ระบุอัลติเมทของคู่แข่งให้โจมตีไม่ได้: ยังไม่มีอัลติเมทในเกม
-    null,
+    // Lv2 เมื่อเริ่มแอทแท็คสเต็ปของคู่แข่ง: สามารถระบุอัลติเมทของคู่แข่ง 1 ตัว → ในเทิร์นนี้โจมตีไม่ได้ (ยังป้องกันได้)
+    {
+      kind: 'trigger',
+      on: 'oppAttackStepStart',
+      levels: [2],
+      steps: [
+        {
+          do: 'chooseOne',
+          options: [
+            {
+              label: 'ระบุอัลติเมทของคู่แข่ง 1 ตัว: ในเทิร์นนี้โจมตีไม่ได้',
+              if: { opponentHas: { types: ULTIMATE } },
+              steps: [{ do: 'disableChosenOpponent', filter: { types: ULTIMATE }, attackOnly: true }],
+            },
+            { label: 'ไม่ใช้', steps: [] },
+          ],
+        },
+      ],
+    },
   ],
   'จักรกลอสูรปืนใหญ่ ไลโอเนล': [
     {

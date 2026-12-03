@@ -88,8 +88,8 @@ export const BS05_SCRIPTS: Record<string, CardScript> = {
   ],
   'ผู้ใช้ศาสตร์มายา ชิมอน': [{ kind: 'trigger', on: 'summon', levels: [1, 2], steps: [{ do: 'removeOpponentCores', count: 1, perPick: 2 }] }, catalyze([1, 2])],
   พยัคฆ์ควันม่วง: [
-    // ถูกทิ้งจากเด็คโดยเอฟเฟกต์ทิ้งเด็คของผู้เล่นทุกคน: อัญเชิญไม่จ่ายคอสต์ได้ (U Trigger ยังไม่มีในเกม)
-    { kind: 'trigger', on: 'milledAny', zone: 'trash', levels: [], steps: [may('อัญเชิญพยัคฆ์ควันม่วงไม่จ่ายคอสต์', [{ do: 'summonCardFree', which: 'self' }])] },
+    // ถูกทิ้งจากเด็คโดยเอฟเฟกต์ทิ้งเด็คของผู้เล่นทุกคน / U Trigger ของคู่แข่ง: อัญเชิญไม่จ่ายคอสต์ได้
+    { kind: 'trigger', on: ['milledAny', 'uTriggeredByOpponent'], zone: 'trash', levels: [], steps: [may('อัญเชิญพยัคฆ์ควันม่วงไม่จ่ายคอสต์', [{ do: 'summonCardFree', which: 'self' }])] },
     { kind: 'trigger', on: 'attack', levels: [2, 3], steps: [{ do: 'discardUpTo', max: 3 }, { do: 'removeCoresPerDiscarded', to: 'trash', oneTarget: true }] },
   ],
   'โยวจุทสึชิ ยาคุโมะ': [

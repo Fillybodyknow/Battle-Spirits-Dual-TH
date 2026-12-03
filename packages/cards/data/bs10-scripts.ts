@@ -429,4 +429,77 @@ export const BS10_SCRIPTS: Record<string, CardScript> = {
     { kind: 'magic', timing: 'main', steps: [exhaustColor] },
     { kind: 'magic', timing: 'flash', steps: [when(paidSoul, [exhaustColor])] },
   ],
+
+  // ---------------------------------------------------------------- BSC22 ม่วง (เพิ่มภายหลัง)
+  'ไบ-ไพธอน': [
+    { kind: 'trigger', on: 'attack', levels: [1, 2], steps: [may('ส่ง Soul Core บนสปิริตนี้ลงแทรช: จั่วการ์ด 2 ใบ', [{ do: 'soulToTrash' }, { do: 'draw', count: 2 }], soulOnSelf)] },
+  ],
+  'มังกรมายา เชย์รอน': [
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: [1, 2],
+      steps: [
+        // มีโซลคอร์ในแทรชเรา + เทิร์นของเรา = ส่งไปแทรชคู่แข่งแทนรีเสิร์ฟ
+        when({ all: [soulInTrash, { not: { oppTurn: true } }] }, [{ do: 'opponentCoresDownToOne', ultimates: true, to: 'trash' }], [{ do: 'opponentCoresDownToOne', ultimates: true }]),
+      ],
+    },
+    // แอทแท็คสเต็ปของเรา: สปิริต [ภูตอสรพิษ] ของเราไม่ถูกป้องกันโดยสปิริต/อัลติเมทของคู่แข่งที่มีคอร์ 1 เม็ด
+    { kind: 'unblockableByCost', levels: [2], attacker: { types: SPIRIT, family: 'ภูตอสรพิษ' }, blockerCores: 1 },
+  ],
+  'อัศวินวิญญาณ ไนท์ไรเดอร์': [
+    {
+      kind: 'trigger',
+      zone: 'hand',
+      on: 'allyDestroyed',
+      subject: { byOpponent: true, color: 'purple', types: SPIRIT },
+      levels: [],
+      steps: [may('อัญเชิญ ไนท์ไรเดอร์ จากในมือไม่จ่ายคอสต์', [{ do: 'summonCardFree', which: 'self' }])],
+    },
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: [2, 3],
+      steps: [
+        // ทำลายสปิริตของคู่แข่งในรูปแบบเสื่อมสภาพ 1 ตัว เพื่อไม่ถูกป้องกันโดยสปิริตของคู่แข่ง (ข้อความไทยระบุ "ของคู่แข่ง" · เจ้าของโปรเจกต์แจ้ง)
+        may(
+          'ทำลายสปิริตของคู่แข่งในรูปแบบเสื่อมสภาพ 1 ตัว: สปิริตนี้ไม่ถูกป้องกันโดยสปิริตของคู่แข่ง',
+          [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, state: 'exhausted' } }, { do: 'battleUnblockable', by: 'spirits' }],
+          { opponentHas: { types: SPIRIT, state: 'exhausted' } },
+        ),
+      ],
+    },
+  ],
+  'รีเทิร์นดรอว์': [
+    // ในแทรช: เริ่มแอทแท็คสเต็ปของเรา "รีเทิร์นดรอว์" 1 ใบกลับขึ้นมือ (เทิร์นละ 1 ครั้ง ต่อชื่อ)
+    { kind: 'trigger', zone: 'trash', on: 'ownAttackStepStart', oncePerTurnByName: true, levels: [], steps: [{ do: 'returnFromTrash', filter: { names: ['รีเทิร์นดรอว์'] } }] },
+    { kind: 'magic', timing: 'main', steps: [{ do: 'turnTrigger', on: 'allySpiritToHand', steps: [{ do: 'draw', count: 1 }] }] },
+    { kind: 'magic', timing: 'flash', steps: [{ do: 'buffChosen', amount: 1000 }] },
+  ],
+  'เดดลี่บาลานซ์': [
+    {
+      kind: 'magic',
+      timing: 'flash',
+      steps: [
+        when(paidSoul, [{ do: 'opponentDestroysOwn', filter: { types: ['ultimate'] } }], [{ do: 'opponentDestroysOwn', filter: { types: SPIRIT } }]),
+        { do: 'destroyOwn', filter: { types: SPIRIT } },
+      ],
+    },
+  ],
+  'เจ็ดขุนพลแดนปีศาจ เดสเปราโด': [
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: [1, 2],
+      steps: [
+        when(
+          paidSoul,
+          [{ do: 'coresOffEverySpirit', to: 'reserve', notSelf: true, oppExtra: 2, voidPerEmptied: true }],
+          [{ do: 'coresOffEverySpirit', to: 'reserve', notSelf: true, voidPerEmptied: true }],
+        ),
+      ],
+    },
+    { kind: 'trigger', on: 'attack', levels: [2], steps: [{ do: 'removeOpponentCores', count: 1, untilOne: true, filter: { types: SPIRIT } }] },
+  ],
+
 };

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { portalRoot } from '../portal';
-import { BAN_LABEL, BANLIST, rarityOf, type TextEffect } from '@bs/cards';
+import { BAN_LABEL, BANLIST, deckName, rarityOf, type TextEffect } from '@bs/cards';
 import { COLOR_LABEL, RARITY_BADGE, TYPE_LABEL } from '../format';
 import { db } from '../store';
 import { CardArt } from '../screens/shared';
@@ -54,9 +54,9 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
           const r = rarityOf(def.rarity);
           return r ? <span className={`my-1 inline-block rounded px-1.5 text-xs font-black ${RARITY_BADGE[r.rank]}`}>{r.code} · {r.label}</span> : null;
         })()}
-        {BANLIST.cards[def.name] !== undefined && (
+        {BANLIST.cards[deckName(def.name)] !== undefined && (
           <span className={`my-1 ml-1 inline-block rounded px-1.5 text-xs font-black bg-red-600 text-white`}>
-            Banlist · {BAN_LABEL[BANLIST.cards[def.name]!]}
+            Banlist · {BAN_LABEL[BANLIST.cards[deckName(def.name)]!]}
           </span>
         )}
         <div className="text-xs text-slate-400">

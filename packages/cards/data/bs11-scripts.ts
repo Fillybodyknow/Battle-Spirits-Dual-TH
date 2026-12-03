@@ -331,8 +331,8 @@ export const BS11_SCRIPTS: Record<string, CardScript> = {
         ], { all: [{ opponentHas: { types: SPIRIT, maxBp: 12000 } }, { any: [{ trashCoreAtLeast: 1 }, soulInTrash] }] }),
       ],
     },
-    // ตีความ: ย้ายโซลคอร์ได้เฉพาะระหว่างสปิริตของเรา (ยังไม่รองรับการย้ายจากรีเสิร์ฟ/ไปเน็กซัส)
-    { kind: 'trigger', on: ['attack', 'block'], levels: [2], steps: [{ do: 'moveAllySoul' }] },
+    // ย้ายโซลคอร์จากสปิริตเราหรือรีเสิร์ฟเรา มาวางที่เน็กซัสหรือสปิริตของเรา (สามารถ = ไม่ย้ายก็ได้)
+    { kind: 'trigger', on: ['attack', 'block'], levels: [2], steps: [{ do: 'moveAllySoul', withReserve: true, toNexus: true }] },
   ],
   'จักรพรรดิมังกรเซ็นโงคุ เบิร์นนิ่ง-โซลดราก้อน': [
     { kind: 'burst', soul: true, on: 'afterLifeLost', steps: [when({ lifeAtMost: 3 }, [{ do: 'summonThisFree' }, { do: 'trashCoresToSelf' }])] },

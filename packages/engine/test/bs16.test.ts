@@ -352,7 +352,7 @@ describe('Booster Set 16 (ม่วง)', () => {
   it('อัลติเมท เบลเซบีท: มีโฟคาลอร์ Lv2 = U Trigger ฮิตอัญเชิญสปิริตม่วงจากแทรชได้ 2 ใบ', () => {
     let s = setup();
     const bz = put(s, 'p1', no('อัลติเมท เบลเซบีท'), 1);
-    put(s, 'p1', no('มาร์ควิสยมโลก โฟคาลอร์'), 3);
+    const foc = put(s, 'p1', no('มาร์ควิสยมโลก โฟคาลอร์'), 3);
     const a = card(s, 'p1', no('โบนเซเบอร์ไทเกอร์'), 'trashCards');
     const b = card(s, 'p1', no('อัศวินสิงห์ยมโลก อาโลเคน'), 'trashCards');
     s = act(s, { type: 'endMain', player: 'p1' });
@@ -364,5 +364,7 @@ describe('Booster Set 16 (ม่วง)', () => {
       else s = choose(s, 0);
     }
     expect(s.players.p1.field).toEqual(expect.arrayContaining([a, b]));
+    // หน้าเว็บ: โฟคาลอร์เรืองแสง "เอฟเฟกต์ถาวร" (ผู้เล่นรู้ว่าใบที่สองมาจากโฟคาลอร์)
+    expect(s.log.some((e) => e.type === 'staticApplied' && e.cardId === foc)).toBe(true);
   });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { baseCost, bpOf, cardLevel, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
+import { magicSoulPaySource, baseCost, bpOf, cardLevel, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
 import { cardName, playerLabel } from '../format';
 import { db, flashPlayer, layoutRect, useGame, type MagicTiming, type PlayKind } from '../store';
 import { CardFace } from './CardFace';
@@ -227,6 +227,11 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
     return d.type !== 'nexus' && c.cores.some((core) => used.has(core)) && levelOf(d, c.cores.filter((core) => !used.has(core)).length - summonLevelCostBoost(state, db, id)) === 0;
   });
 
+  // PX15 นางกำนัลมิคาฟาร์: ใช้เมจิคโดยจ่ายคอสต์ทั้งหมดด้วยโซลคอร์ 1 เม็ด (รีเสิร์ฟก่อน แล้วบนสนาม)
+  const soulPayCore =
+    kind === 'useMagic' && magicSoulPaySource(state, db, player)
+      ? (reserveSoul ?? p.field.flatMap((id) => state.cards[id]!.cores).find((c) => state.cores[c]!.isSoul))
+      : undefined;
   const confirm = () => {
     if (kind === 'useMagic') dispatch({ type: 'useMagic', player, cardId, payment, timing });
     else if (braveOnto) dispatch({ type: 'summon', player, cardId, payment, placement: [], braveOnto });
@@ -419,6 +424,11 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
               </button>
             )}
             <span className="flex-1" />
+            {soulPayCore && (
+              <button type="button" onClick={() => dispatch({ type: 'useMagic', player, cardId, payment: [soulPayCore], timing })} className={`${BTN.secondary} !px-3 !py-1 text-xs`} title="จ่ายคอสต์ทั้งหมดด้วยโซลคอร์ 1 เม็ด">
+                จ่ายด้วยโซลคอร์ 1 เม็ด
+              </button>
+            )}
             <button type="button" onClick={closePlay} className={`${BTN.secondary} !px-3 !py-1 text-xs`}>
               ยกเลิก
             </button>

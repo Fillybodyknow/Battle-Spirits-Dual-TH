@@ -21,6 +21,8 @@ export type Condition =
   | { soulInTrash: true }
   /** (trigger summon) การ์ดนี้ถูกอัญเชิญจากเด็ค */
   | { summonedFromDeck: true }
+  /** P15 กวางควันม่วง: เฉพาะ trigger อัญเชิญ = ถูกอัญเชิญจากแทรช (ตรวจใน holds แบบ summonedFromDeck) */
+  | { summonedFromTrash: true }
   /** มีการ์ดบนมือเราที่ตรงตัวกรอง */
   | { handHas: CardFilter; /** BSC01: ตั้งแต่ N ใบ (ไม่ระบุ = 1) */ count?: number }
   /** เอฟเฟกต์ (Burst) นี้ถูกสั่งใช้โดย [Catalyze] */
@@ -118,6 +120,8 @@ export type Condition =
   /** BSC04 ชุดซานต้า: การ์ดนี้ (ผู้ร่วมร่างสำหรับความสามารถที่เบรฟให้) มีเผ่านี้ที่พิมพ์บนการ์ด */
   | { selfFamily: string }
   /** สปิริต/อัลติเมทของเราที่ตรงตัวกรองอย่างน้อย count ตัว */
+  /** P14 ซีคฟรีด 30: คอสต์รวมของสปิริต/อัลติเมทของเราบนสนามตั้งแต่ N */
+  | { alliesCostAtLeast: number }
   | { alliesMatchAtLeast: { filter: CardFilter; count: number; /** BSC02: นับเฉพาะชื่อการ์ดที่ต่างกัน */ distinctNames?: true } }
   /** การ์ดนี้ยังไม่ได้ใช้ "เทิร์นละ 1 ครั้ง" ชื่อนี้ (ใช้คู่กับ step markOnce: นับเฉพาะครั้งที่ทำจริง) */
   | { onceFree: string }
@@ -140,6 +144,8 @@ export type Condition =
   | { subjectIs: CardFilter }
   /** BS26 ชิลด์แทงก์: ผู้โจมตีของการต่อสู้นี้ตรงตัวกรอง */
   | { battleAttacker: CardFilter }
+  /** P14 เฟิสต์สตาร์ดราก้อน: ในการต่อสู้นี้มีผู้ป้องกันที่ตรงตัวกรอง */
+  | { battleBlocker: CardFilter }
   /** BS26 โปรคิวัน: การต่อสู้ตอนนี้มีอัลติเมทของคู่แข่งร่วมต่อสู้ */
   | { battleOpponentUltimate: true }
   /** BS27 บาลิสต้าทะลวงฟ้า: การ์ดของคู่แข่งที่ถูกทำลายจากการเทียบ BP ในการต่อสู้นี้มีอย่างน้อย 1 ใบ และทุกใบตรงตัวกรอง */
@@ -243,6 +249,8 @@ export interface CountPer {
   distinctTeams?: true;
   /** จำนวนการ์ดของคู่แข่งที่เอฟเฟกต์นี้ทำลาย */
   destroyedByThis?: true;
+  /** PX15 ลีออน-ฮาวล์: การ์ดที่เอฟเฟกต์นี้ทำลาย ทั้งสองฝ่าย */
+  destroyedByThisAll?: true;
   /** BS09: จำนวนเจ็มรวมของการ์ดคู่แข่งที่เอฟเฟกต์นี้ทำลาย */
   destroyedSymbolsByThis?: true;
   /** BS11: จำนวนการ์ดที่มือคู่แข่งเพิ่มขึ้น (trigger oppHandIncreased) */
@@ -305,6 +313,8 @@ export interface CardFilter {
   names?: string[];
   /** การ์ดมีเอฟเฟกต์ Burst */
   hasBurst?: true;
+  /** BS32 ริวกะ: การ์ดมีเอฟเฟกต์ Soul Burst */
+  hasSoulBurst?: true;
   /** สีของการ์ด */
   color?: Color;
   /** BP ปัจจุบันตั้งแต่ค่านี้ (เฉพาะบนสนาม) */
@@ -396,6 +406,8 @@ export interface CardFilter {
   minColors?: number;
   /** มีคอร์วางอยู่อย่างน้อย N เม็ด (เฉพาะบนสนาม) */
   minCores?: number;
+  /** P14 เพนต้น โอเวอร์เลย์: มีสีใดสีหนึ่งในนี้ */
+  colorsAny?: Color[];
   /** BS14: มีคอร์ที่ไม่ใช่โซลคอร์วางอยู่อย่างน้อย N เม็ด (เฉพาะบนสนาม) */
   minNormalCores?: number;
   // ---------------- BS11
@@ -518,7 +530,7 @@ export type Step =
   /** ส่งคอร์ทั้งหมดบนเน็กซัสคู่แข่งทั้งหมดลงแทรชคู่แข่ง */
   | { do: 'opponentNexusCoresToTrash' }
   /** "ในเทิร์นนี้, เมื่อสปิริตของเราถูกทำลาย": ทำ steps (subject = สปิริตที่ถูกทำลาย) */
-  | { do: 'turnTrigger'; /** turnEnd = "เมื่อจบเทิร์นนี้" (ทำในเอนด์สเต็ป) · allyUltExhausted = อัลติเมทของเราเสื่อมสภาพ (BS26) · allyBravedWonBattle = สปิริต/อัลติเมทร่วมร่างของเราทำลายเฉพาะฝ่ายคู่แข่งจากการเทียบ BP (SD26 ซันเบรกเกอร์) */ on: 'allyDestroyed' | 'turnEnd' | 'allyUltExhausted' | 'allyBravedWonBattle' | /** BS24 แมนทิส: การโจมตีของสปิริต/อัลติเมทของเรา (ตรง filter) ทำให้ไลฟ์คู่แข่งลดลง */ 'allyAttackHitLife'; steps: Step[]; /** การ์ดต้นเหตุต้องตรงตัวกรองนี้ */ filter?: CardFilter }
+  | { do: 'turnTrigger'; /** turnEnd = "เมื่อจบเทิร์นนี้" (ทำในเอนด์สเต็ป) · allyUltExhausted = อัลติเมทของเราเสื่อมสภาพ (BS26) · allyBravedWonBattle = สปิริต/อัลติเมทร่วมร่างของเราทำลายเฉพาะฝ่ายคู่แข่งจากการเทียบ BP (SD26 ซันเบรกเกอร์) */ on: 'allyDestroyed' | 'turnEnd' | 'allyUltExhausted' | 'allyBravedWonBattle' | /** BS24 แมนทิส: การโจมตีของสปิริต/อัลติเมทของเรา (ตรง filter) ทำให้ไลฟ์คู่แข่งลดลง */ 'allyAttackHitLife' | /** BSC22 รีเทิร์นดรอว์: สปิริตของเรากลับขึ้นมือ (ทุกทาง) */ 'allySpiritToHand'; steps: Step[]; /** การ์ดต้นเหตุต้องตรงตัวกรองนี้ */ filter?: CardFilter }
   /** BS24 เทนากะโคกาเนะ: นำเบรฟ (ตรงตัวกรอง) ของเราบนฟิลด์ 1 ใบ ไปร่วมร่างกับอัลติเมทของเราที่ไม่ได้ร่วมร่าง (braveId: engine ใช้ภายใน) */
   | {
       do: 'braveFieldOntoUltimate';
@@ -538,7 +550,7 @@ export type Step =
   /** นำการ์ดต้นเหตุ (subject) ในแทรชเรากลับขึ้นมือ */
   | { do: 'subjectToHand'; if?: Condition; /** BS24 หอดนตรีริธมิค: ต้นเหตุทั้งหมดในครั้งเดียวกัน (ใช้คู่กับ oncePerBatch) */ batch?: true }
   /** ส่ง Soul Core บนสปิริตนี้ไปที่แทรชเรา */
-  | { do: 'soulToTrash' }
+  | { do: 'soulToTrash'; /** P15 เมจิชิ: Soul Core บนการ์ดต้นเหตุ (สปิริตที่โจมตี: allyAttack) แทนการ์ดนี้ */ from?: 'subject' }
   /** [Consecutive Blade]: คู่แข่งต้องป้องกันด้วย 2 ตัวถ้าทำได้ และต่อสู้พร้อมกัน */
   | { do: 'consecutiveBlade' }
   /**
@@ -615,7 +627,7 @@ export type Step =
   /** ทำลายสปิริต/อัลติเมทของคู่แข่งที่คอสต์สูงสุด 1 ตัว (คอสต์สูงสุดเท่ากันหลายตัว = เลือก) */
   | { do: 'destroyHighestCostOpponent'; filter: CardFilter }
   /** ทิ้งใบบนสุดเด็คคู่แข่ง N ใบ ('level' = เท่าเลเวลของสปิริตนี้: [Crush]) */
-  | { do: 'mill'; count: number | 'level' | /** BS17 ออริฮาลคอน โกเล็ม (Crush ที่ให้): Lv ของ subject */ 'subjectLevel'; /** BS23 พี่น้องไลรา: count × จำนวนนี้ */ per?: CountPer }
+  | { do: 'mill'; count: number | 'level' | /** BS17 ออริฮาลคอน โกเล็ม (Crush ที่ให้): Lv ของ subject */ 'subjectLevel' | /** P14 โรลเลอร์ โกเลม: คอสต์บนการ์ดของ subject (การ์ดที่ถูกทำลาย) */ 'subjectCost'; /** BS23 พี่น้องไลรา: count × จำนวนนี้ */ per?: CountPer }
   /** ถ้าการ์ดที่ถูกทิ้งด้วย mill ล่าสุดของเอฟเฟกต์นี้ ตรงตัวกรองอย่างน้อย 1 ใบ: ทำ steps */
   | { do: 'ifMilled'; filter: CardFilter; steps: Step[]; /** BS26: ไม่ตรง = ทำอันนี้ */ else?: Step[] }
   /** ทิ้งใบบนสุดเด็คคู่แข่ง 1 ใบ ต่อคอสต์รวมของการ์ดคู่แข่งที่ถูกทำลายโดยเอฟเฟกต์นี้ */
@@ -837,7 +849,7 @@ export type Step =
   /** ทิ้งใบบนสุดเด็คเราเอง */
   | { do: 'millSelf'; count: number }
   /** ในการต่อสู้นี้ ผู้โจมตีจะไม่ถูกป้องกัน (by: 'spirits' = ไม่ถูกป้องกันโดยสปิริตเท่านั้น) */
-  | { do: 'battleUnblockable'; /** spirits = ไม่ถูกป้องกันโดยสปิริต, ultimates = ไม่ถูกป้องกันโดยอัลติเมท */ by?: 'spirits' | 'ultimates'; if?: Condition }
+  | { do: 'battleUnblockable'; /** spirits = ไม่ถูกป้องกันโดยสปิริต, ultimates = ไม่ถูกป้องกันโดยอัลติเมท */ by?: 'spirits' | 'ultimates'; if?: Condition; /** PX14 กริฟฟี-โอวล์: เฉพาะผู้ป้องกัน Lv ไม่เกิน N */ maxLevel?: number }
   /** ในเทิร์นนี้ เลือกสปิริตเราที่ตรงตัวกรอง N ตัวให้ไม่ถูกป้องกัน (countPerNexus = จำนวนเน็กซัสของผู้เล่นทุกคน) */
   | { do: 'unblockableThisTurn'; filter: CardFilter; count?: number; countPerNexus?: true }
   /** ในการต่อสู้นี้ คู่แข่งใช้การ์ดในมือในช่วง Flash ไม่ได้ */
@@ -975,9 +987,9 @@ export type Step =
   /** ถ้าการ์ดที่ returnFromTrash ล่าสุดของเอฟเฟกต์นี้นำขึ้นมือตรงตัวกรอง: ทำ steps */
   | { do: 'ifReturned'; filter: CardFilter; steps: Step[] }
   /** ในเทิร์นนี้ เลือกการ์ดของคู่แข่งที่ตรงตัวกรอง count ตัว: โจมตี/ป้องกันไม่ได้ */
-  | { do: 'disableChosenOpponent'; filter: CardFilter; count?: number; countPerAllyFamily?: string; if?: Condition; dispersed?: true; per?: CountPer; /** BS15 คานาบูน: ป้องกันไม่ได้อย่างเดียว (ยังโจมตีได้) */ blockOnly?: true }
+  | { do: 'disableChosenOpponent'; filter: CardFilter; count?: number; countPerAllyFamily?: string; if?: Condition; dispersed?: true; per?: CountPer; /** BS15 คานาบูน: ป้องกันไม่ได้อย่างเดียว (ยังโจมตีได้) */ blockOnly?: true; /** BS04 เกียวเทน: โจมตีไม่ได้อย่างเดียว (ยังป้องกันได้) */ attackOnly?: true }
   /** อัญเชิญไม่จ่ายคอสต์: subject = การ์ดต้นเหตุ (เช่น การ์ดสปิริตที่ใช้เป็นเมจิค) / self = การ์ดนี้ (ในแทรช) */
-  | { do: 'summonCardFree'; which: 'subject' | 'self'; /** "เมื่อเป็นเช่นนั้น": ทำต่อเมื่ออัญเชิญสำเร็จ */ then?: Step[] }
+  | { do: 'summonCardFree'; which: 'subject' | 'self'; /** "เมื่อเป็นเช่นนั้น": ทำต่อเมื่ออัญเชิญสำเร็จ */ then?: Step[]; /** BS32-PCP02 ขุนศึกคืนชีพ: การ์ดต้องตรงตัวกรอง */ filter?: CardFilter; /** เอฟเฟกต์ [เมื่อสปิริตนี้ถูกอัญเชิญ] ไม่ทำงาน */ noTriggers?: true }
   /** สามารถทิ้งการ์ดในมือเราได้ไม่เกิน max ใบ (จำจำนวนไว้ใช้กับ removeCoresPerDiscarded) */
   | { do: 'discardUpTo'; max: number; filter?: CardFilter }
   /** ส่งคอร์ 1 เม็ดบนสปิริตคู่แข่ง ต่อการ์ดที่ discardUpTo ทิ้งไป 1 ใบ */
@@ -1030,9 +1042,9 @@ export type Step =
   | { do: 'destroyOwnForReturn'; filter: CardFilter; count?: number }
   // ---------------- BS06
   /** นำการ์ดของเรา 1 ใบที่ตรงตัวกรองกลับขึ้นมือ (บังคับถ้ามี) other = ไม่ใช่สปิริตนี้ */
-  | { do: 'returnOwnToHand'; filter: CardFilter; other?: true }
+  | { do: 'returnOwnToHand'; filter: CardFilter; other?: true } /* ตั้ง chosenId = การ์ดที่นำกลับ */
   /** สามารถย้าย Soul Core บนสปิริตของเรา ไปวางบนสปิริตอื่นของเรา (fromId: engine ใช้ภายใน) */
-  | { do: 'moveAllySoul'; fromId?: string; /** ย้ายจากสปิริตที่ตรงตัวกรองเท่านั้น */ filter?: CardFilter }
+  | { do: 'moveAllySoul'; fromId?: string; /** ย้ายจากสปิริตที่ตรงตัวกรองเท่านั้น */ filter?: CardFilter; /** BSC22 กีก้า: ย้ายจากรีเสิร์ฟได้ด้วย (fromId 'reserve') */ withReserve?: true; /** BSC22 กีก้า: วางบนเน็กซัสของเราได้ด้วย */ toNexus?: true; /** (engine ใช้ภายใน) ถามแหล่งแล้ว */ asked?: true }
   /** สามารถนำสปิริตของเราที่ตรงตัวกรอง 1 ตัวไปเซ็ทเบิร์ส */
   | { do: 'setBurstFromField'; filter: CardFilter }
   /** ในการต่อสู้นี้ สปิริตนี้ไม่รับผลเอฟเฟกต์ของการ์ดประเภทเหล่านี้ของคู่แข่ง */
@@ -1106,7 +1118,7 @@ export type Step =
   /** ทำลายสปิริตนี้ */
   | { do: 'destroySelf' }
   /** (engine ใช้ภายใน) On Stage: สปิริตกลับไปใต้สุดเด็ค (หรือเสื่อมสภาพแทน: รีเซ่-โดรมเวล) */
-  | { do: 'onStageLeave'; cardId: string; keyword: boolean; /** (ตัดสินแล้ว) เสื่อมสภาพแทนกลับใต้เด็ค */ exhaust?: boolean }
+  | { do: 'onStageLeave'; cardId: string; keyword: boolean; /** (ตัดสินแล้ว) เสื่อมสภาพแทนกลับใต้เด็ค */ exhaust?: boolean; }
   /** (engine ใช้ภายใน) ถ้าการ์ดนี้อยู่บนสนาม ทำ steps ("เมื่อเป็นเช่นนั้น" หลังอัญเชิญ) */
   | { do: 'ifOnField'; cardId: string; steps: Step[] }
   /** (engine ใช้ภายใน) BS26 Trigger Counter: ถามเจ้าของเด็คที่ U Trigger ฮิต / ใช้การ์ดที่เลือก / จ่ายคอสต์เมจิค */
@@ -1118,7 +1130,8 @@ export type Step =
   /** (engine ใช้ภายใน) จบช่วงที่สลับ "คู่แข่ง" เป็น "เรา" */
   | { do: 'mirrorEnd' }
   /** (engine ใช้ภายใน) BS26 เนินโซลูจ: ถามเจ้าของการ์ดที่กำลังจะสูญสลาย / ผลของแต่ละตัวเลือก */
-  | { do: 'askDepletionSave'; cardId: string; level: number; hadSoul: boolean; srcId: string; source: number }
+  | { do: 'askDepletionSave'; cardId: string; level: number; hadSoul: boolean; srcId: string; source: number; /** P14 เบทเรเยอร์-เดมอน: จ่ายด้วยการทิ้งการ์ดในมือ (คอร์จากวอยด์ อยู่ต่อแบบเสื่อมสภาพ) */ discardVoid?: true }
+  | { do: 'depletionDiscardSave'; cardId: string; srcId: string; source: number }
   | { do: 'depletionLifeSave'; cardId: string; srcId: string; source: number }
   | { do: 'depleteHeld'; cardId: string; level: number; hadSoul: boolean }
   /** BS26 เคทอส: ถือว่าไม่ถูกป้องกัน (ไม่เทียบ BP) */
@@ -1174,7 +1187,7 @@ export type Step =
   /** แสดงใบบนสุดเด็ค count ใบ นำการ์ดที่ตรงตัวกรองแต่ละตัวอย่างละ 1 ใบขึ้นมือ ที่เหลือลงแทรช (picked: engine ใช้ภายใน) */
   | { do: 'revealPickEach'; count: number; filters: CardFilter[]; revealed?: string[]; index?: number }
   /** นำสปิริตคู่แข่งกี่ตัวก็ได้ BP รวมไม่เกิน maxTotal กลับขึ้นมือ / ทำลาย */
-  | { do: 'opponentTotalBp'; maxTotal: number; action: 'bounce' | 'destroy' | /** BS28 โลกิ: กลับไปไว้ใต้สุดเด็ค (ลำดับที่เลือก = ลำดับที่วาง) */ 'deckBottom' | /** BSC04 ฟงนีน่า: ในการต่อสู้นี้ป้องกันไม่ได้ */ 'noBlock'; used?: number; /** (engine ใช้ภายใน) เลือกครบแล้ว ไม่ถามต่อ */ final?: true; /** BS12: รวมคอสต์ (บนสนาม) แทน BP */ metric?: 'cost'; /** BS12: ตัวกรองเป้า (ไม่ระบุ = สปิริต/อัลติเมท) */ filter?: CardFilter; /** (engine ใช้ภายใน) บวกขอบเขตจาก [เอฟเฟกต์ทำลาย BP] แล้ว */ boosted?: true }
+  | { do: 'opponentTotalBp'; maxTotal: number; action: 'bounce' | 'destroy' | /** BS28 โลกิ: กลับไปไว้ใต้สุดเด็ค (ลำดับที่เลือก = ลำดับที่วาง) */ 'deckBottom' | /** BSC04 ฟงนีน่า: ในการต่อสู้นี้ป้องกันไม่ได้ */ 'noBlock' | /** PX14 ฟง-นี้ด: เสื่อมสภาพ */ 'exhaust'; used?: number; /** (engine ใช้ภายใน) เลือกครบแล้ว ไม่ถามต่อ */ final?: true; /** BS12: รวมคอสต์ (บนสนาม) แทน BP */ metric?: 'cost'; /** BS33 มิบร็อค-บารากัน: ขอบเขต = คอสต์ของการ์ดที่ returnOwnToHand เพิ่งนำกลับขึ้นมือ (maxTotal ไม่ใช้) */ maxFrom?: 'chosenCost'; /** BS12: ตัวกรองเป้า (ไม่ระบุ = สปิริต/อัลติเมท) */ filter?: CardFilter; /** (engine ใช้ภายใน) บวกขอบเขตจาก [เอฟเฟกต์ทำลาย BP] แล้ว */ boosted?: true }
   /** ในเทิร์นนี้ สปิริตนี้เจ็มสี color เพิ่ม count เม็ด */
   | {
       do: 'symbolThisTurn';
@@ -1183,6 +1196,8 @@ export type Step =
       per?: CountPer;
       /** มีผลจนจบการต่อสู้นั้น */
       untilBattleEnd?: true;
+      /** P14 มาเลออน-ฮาวล์: "ในสเต็ปนี้" (นับเฉพาะตอนยังอยู่ในสเต็ปที่ได้รับ) */
+      thisStep?: true;
       /** BSC04 ไดยะ-รูน: การ์ดต้นเหตุ (subject) แทนการ์ดนี้ */
       target?: 'subject';
     }
@@ -1281,7 +1296,7 @@ export type Step =
   /** คู่แข่งเลือกเสื่อมสภาพสปิริตของตัวเอง count ตัว (ที่ฟื้นสภาพอยู่) */
   | { do: 'opponentExhaustsOwn'; count: number; filter?: CardFilter }
   /** ส่งโซลคอร์บนสปิริต/อัลติเมทของเรา หรือในรีเสิร์ฟเรา (เลือก) ลงแทรชเรา */
-  | { do: 'ownSoulToTrash' }
+  | { do: 'ownSoulToTrash'; /** PX15 คูเกล-ฮอร์น: เฉพาะโซลคอร์บนสปิริตของเรา (ไม่รวมรีเสิร์ฟ) */ fieldOnly?: true }
   /** ในเทิร์นนี้ คู่แข่งสั่งใช้เบิร์สไม่ได้ */
   | { do: 'opponentNoBurstThisTurn'; if?: Condition }
   /** ในเทิร์นนี้ คู่แข่งใช้งานการ์ดเมจิคไม่ได้ */
@@ -1313,7 +1328,7 @@ export type Step =
   /** ดีว่าสเตจ: เราชนะเกม */
   | { do: 'winGame' }
   /** นักร้อง เอ็นจู: เปิดใบบนสุดเด็ค ตรงตัวกรอง = วางแสดงนอกมือ (ใช้ได้เสมือนอยู่ในมือ) · ไม่ตรง = ใต้สุดเด็ค */
-  | { do: 'revealTopToShown'; filter: CardFilter }
+  | { do: 'revealTopToShown'; filter: CardFilter; /** PX14 กรีเฟีย: ไม่ตรง = ขึ้นมือ (แทนใต้สุดเด็ค) */ elseHand?: true }
   /** ทริคสเตอร์: สามารถนำการ์ดในมือที่ตรงตัวกรองกี่ใบก็ได้ไปวางแสดงนอกมือ แล้วทำ then (CountPer shownByThis) */
   | { do: 'showFromHandAny'; filter: CardFilter; then: Step[] }
   /** คัทลียา: เลือกระบุสปิริตคู่แข่ง 1 ตัว ในเทิร์นนี้เอฟเฟกต์ "แอทแท็คสเต็ปของคู่แข่ง" / "เมื่อสปิริตนี้ป้องกัน" ของตัวนั้นไม่ทำงาน */
@@ -1332,7 +1347,7 @@ export type Step =
   /** อัลติเมท ไก-อสุรา: นำคอร์ทั้งหมดบนสปิริตทั้งหมดของเรามาวางบนการ์ดนี้ แล้วถ้ามีคอร์ถูกวางตั้งแต่ 1 เม็ด ทำ then */
   | { do: 'allCoresToSelf'; then: Step[] }
   /** อัลติเมท ไก-อสุรา: ในการต่อสู้นี้ คอร์ทั้งหมดบนสปิริตคู่แข่งที่ถูกทำลายไปที่วอยด์ */
-  | { do: 'battleDestroyedCoresToVoid' }
+  | { do: 'battleDestroyedCoresToVoid'; /** P15 โซลดราก้อน-เมทสึ: เฉพาะการ์ดที่ถูกทำลายจากการเทียบ BP เมื่อ [Consecutive Blade] ทำงาน */ bladeOnly?: true }
   /** ฟรุงนีร์: เสื่อมสภาพสปิริตนี้ (จด BP ไว้ให้ buffChosen.amountFrom exhaustedBp) */
   | { do: 'exhaustSelf' }
   /** เอ็นเตอร์ไพรซ์: ในการต่อสู้นี้ เมื่อสปิริตนี้ทำลายการ์ดของคู่แข่งด้วยการเทียบ BP (ชนะ) ทำ steps */
@@ -1437,9 +1452,17 @@ export type Step =
       notSelf?: true;
       /** จั่ว 1 ใบต่อสปิริตที่คอร์กลายเป็น 0 เม็ดโดยเอฟเฟกต์นี้ */
       drawPerEmptied?: true;
+      /** BSC22 เดสเปราโด: ฝั่งคู่แข่งส่งเพิ่มอีก N เม็ดต่อตัว */
+      oppExtra?: number;
+      /** P14 เดธเดมอน: เฉพาะการ์ดของคู่แข่ง */
+      opponentOnly?: true;
+      /** P14 เดธเดมอน: เฉพาะการ์ดที่ตรงตัวกรอง */
+      filter?: CardFilter;
+      /** BSC22 เดสเปราโด: ต่อสปิริตที่สูญสลาย (คอร์กลายเป็น 0) วางคอร์จากวอยด์บนการ์ดนี้ 1 เม็ด */
+      voidPerEmptied?: true;
     }
   /** BSC01 ซาโตริดีมอน: ส่งคอร์บนสปิริตทั้งหมดของคู่แข่งไปรีเสิร์ฟคู่แข่ง จนเหลือตัวละ 1 เม็ด (ไม่ใช่การเล็งเป้า) */
-  | { do: 'opponentCoresDownToOne' }
+  | { do: 'opponentCoresDownToOne'; /** BSC22 เชย์รอน: รวมอัลติเมทด้วย */ ultimates?: true; /** BSC22 เชย์รอน: ส่งไปแทรช (ไม่ระบุ = รีเสิร์ฟ) */ to?: 'reserve' | 'trash' }
   /** ในการต่อสู้นี้ สปิริตของเราที่กำลังโจมตีอยู่ได้รับเจ็มสีนี้เพิ่ม */
   | { do: 'symbolAttackerBattle'; color: Color; count: number }
   /** ทิ้งใบบนสุดเด็คเรา 1 ใบ แล้วทำ steps ของกรณีแรกที่ตรง ไม่ตรงเลย = นำการ์ดที่ทิ้งขึ้นมือ (otherwiseToHand) */
@@ -1543,7 +1566,15 @@ export type Step =
   /** BS28 คาน่อน: ในเทิร์นนี้ สปิริต/อัลติเมทของคู่แข่งทั้งหมดที่ตรงตัวกรอง BP-amount · destroyAtZero = ทำลายตัวที่กลายเป็น BP0 */
   | { do: 'debuffAllOpponent'; amount: number; filter: CardFilter; destroyAtZero?: true; /** BS30 ไฟเอล: "ในการต่อสู้นี้" */ untilBattleEnd?: true }
   /** BS30 ไฟเอล: นำคอร์จากไลฟ์ของเรา count เม็ดไปวอยด์ */
-  | { do: 'ownLifeToVoid'; count: number }
+  | { do: 'ownLifeToVoid'; count: number; /** P15 เกลเบโรด: ส่งลงแทรชเราแทนวอยด์ */ to?: 'trash'; /** เบิร์สของเราเปิดจากเอฟเฟกต์นี้ไม่ได้ */ noBurst?: true }
+  /** P15 ฮาโลวีน ฟูริน: เลือกสปิริต/อัลติเมทของคู่แข่ง 2 ตัว แล้วสลับคอร์ทั้งหมดของทั้งสอง (first = ตัวแรกที่เลือกแล้ว: engine ใช้ภายใน) */
+  | { do: 'swapOpponentCores'; first?: string }
+  /** P15 สปิริตซานต้า: ผู้เล่นแต่ละคนเปิดใบบนสุดเด็คตัวเอง 1 ใบ การ์ดที่ตรงตัวกรองอัญเชิญไม่จ่ายคอสต์ได้ (คู่แข่งก่อน แล้วเรา) ไม่อัญเชิญ = ไว้ใต้สุดเด็ค */
+  | { do: 'eachRevealSummon'; filter: CardFilter }
+  /** (แสดงผลอย่างเดียว) การ์ดของเราที่ตรงตัวกรองเรืองแสง "เอฟเฟกต์ถาวร" (บรรทัด textOnly ของการ์ดนั้น) · BS16 โฟคาลอร์: ผลอยู่ในสคริปต์ของเบลเซบีท */
+  | { do: 'glowAllies'; filter: CardFilter }
+  /** PX15 ซีคเวิร์ม-โนวา: เลือกสปิริตของเรา 1 ตัวที่ตรงตัวกรอง ส่งคอร์ทั้งหมดบนตัวนั้นไปแทรชเรา แล้วทำ then */
+  | { do: 'chosenAllyCoresToTrash'; filter: CardFilter; then?: Step[] }
   /** (engine ใช้ภายใน) BS30 เวก้า: เบรฟของเราที่ร่วมร่างอยู่ ออกจากผู้ร่วมร่างขึ้นมือ (ผู้ร่วมร่างอยู่ต่อ) */
   | { do: 'braveIdToHand'; braveId: string }
   /** BS30 เฟเธอร์ล็อค: ในเทิร์นนี้ การ์ดของผู้เล่นทุกคนที่ตรงตัวกรองทั้งหมดโจมตี/ป้องกันไม่ได้ (รวมตัวที่ลงมาทีหลัง) */
@@ -1748,6 +1779,10 @@ export interface SubjectFilter {
   family?: string;
   /** oppDestroyed: การ์ดของคู่แข่งที่ถูกทำลายมี Soul Core วางอยู่ (เลออนแลนเซอร์) */
   victimSoul?: true;
+  /** PX15 อเล็กซานเดอร์ allyAssaultNexus: เน็กซัสที่ Assault เสื่อมสภาพมีโซลคอร์วางอยู่ */
+  nexusSoul?: true;
+  /** P15 โครพาร์ด allyWonBattle: การ์ดของคู่แข่งที่แพ้การเทียบ BP เป็นสปิริตทั้งหมด (ไม่นับเมื่อแพ้เป็นอัลติเมท) */
+  spiritVictimsOnly?: true;
   /** allyBattleEnd: ต้นเหตุคือผู้โจมตีของการต่อสู้นี้ ("เมื่อจบการโจมตีของ…") */
   attacker?: true;
   /** มี Soul Core วางอยู่ */
@@ -1951,6 +1986,10 @@ type AbilityCore =
       braveToHand?: true;
       /** BS30 อัทไลอา-ไฮดรา: จ่ายด้วยการสุ่มทิ้งการ์ดในมือคู่แข่ง 1 ใบ */
       oppRandomDiscard?: true;
+      /** P14 เฟิสต์สตาร์ดราก้อน: จ่ายด้วยการอัญเชิญการ์ดในมือเราที่ตรงตัวกรอง 1 ใบไม่จ่ายคอสต์ */
+      summonFromHand?: CardFilter;
+      /** PX14 กริฟฟี-โอวล์: จ่ายด้วยการนำการ์ดในแทรชเราที่ตรงตัวกรองทั้งหมดขึ้นมือ (อย่างน้อย 1 ใบ) */
+      returnTrashAll?: CardFilter;
     }
   /** "ถ้าเรามี <name> อยู่, การลดคอสต์ทั้งหมดของการ์ดนี้ถือว่าลดจนครบแล้ว" */
   | { kind: 'fullReductionIfAlly'; source: number; name: string }
@@ -1972,7 +2011,7 @@ type AbilityCore =
       noStack?: true;
     }
   /** เอฟเฟกต์ Burst: เมื่อเงื่อนไขเกิด เจ้าของเลือกเปิดได้ (ไม่เปิด = การ์ดยังเซ็ทอยู่) */
-  | { kind: 'burst'; source: number; on: BurstEvent; steps: Step[]; soul?: true; /** "ถูกทำลาย/สูญสลายโดยคู่แข่ง": เปิดได้ตอนสูญสลายโดยคู่แข่งด้วย */ alsoDepleted?: true }
+  | { kind: 'burst'; source: number; on: BurstEvent; steps: Step[]; soul?: true; /** "ถูกทำลาย/สูญสลายโดยคู่แข่ง": เปิดได้ตอนสูญสลายโดยคู่แข่งด้วย */ alsoDepleted?: true; /** P14 อัลติเมทรีเทิร์น: "หลังจากอัลติเมทของเรา..." = ต้นเหตุต้องมีอัลติเมท (subject = อัลติเมทนั้น) */ subjectUltimatesOnly?: true }
   /**
    * Flash [Quick]: อัญเชิญจากมือใน Flash timing โดยใช้ Core จากรีเสิร์ฟเท่านั้น
    * soul = [Soul Quick]: จ่ายคอสต์ทั้งหมดด้วย Soul Core ในรีเสิร์ฟ 1 ดวง (เฉพาะ Attack Step)
@@ -2121,7 +2160,7 @@ type AbilityCore =
    *  - if = ใช้ได้เมื่อเงื่อนไขเป็นจริง ("สามารถ X เพื่อ Y": ตรวจว่าทำได้ทั้งสองท่อน)
    *  - maxPerTurn = ใช้ได้เทิร์นละไม่เกิน N ครั้ง
    */
-  | { kind: 'activated'; source: number; levels: number[]; timing: 'attackFlash'; label: string; steps: Step[]; if?: Condition; maxPerTurn?: number; /** Brave: ผู้ร่วมร่างได้รับ (เงื่อนไขดูที่ผู้ร่วมร่าง) */ granted?: true }
+  | { kind: 'activated'; source: number; levels: number[]; timing: 'attackFlash'; label: string; steps: Step[]; if?: Condition; maxPerTurn?: number; /** P14 มาเลออน-ฮาวล์: ใช้ได้เฉพาะเมนสเต็ปของเรา */ mainOnly?: true; /** Brave: ผู้ร่วมร่างได้รับ (เงื่อนไขดูที่ผู้ร่วมร่าง) */ granted?: true }
   /** "รีเฟรชสเต็ปของคู่แข่ง: การ์ดของคู่แข่งที่ตรงตัวกรองทั้งหมดจะฟื้นสภาพไม่ได้" */
   | {
       kind: 'opponentNoRefresh';
@@ -2262,6 +2301,8 @@ type AbilityCore =
   | { kind: 'bravesCostZero'; source: number; levels: number[] }
   /** SD24 ประตูเมืองแห่งการ์กันด์: ไลฟ์ของผู้เล่นทุกคน ลดจากการโจมตีแต่ละครั้งของสปิริต (ไม่รวมอัลติเมท) ได้ไม่เกิน 1 */
   | { kind: 'lifePerAttackCapAll'; source: number; levels: number[] }
+  /** BS04 No.1 นอร์ธซีโรด: ไลฟ์ของเจ้าของการ์ดไม่ได้รับความเสียหายจากการโจมตีของการ์ดคู่แข่งที่ตรงตัวกรอง (attacker) */
+  | { kind: 'lifeImmuneFromAttacker'; source: number; levels: number[]; if?: Condition; attacker: CardFilter }
   | { kind: 'lifeDamageCap'; source: number; levels: number[]; if?: Condition; /** BS24 ชิลด์ไรนอส: เฉพาะผู้โจมตีที่ตรงตัวกรอง */ attacker?: CardFilter; /** BSC04 แบ็คสเตจ: เฉพาะผู้โจมตีที่มีเจ็มตั้งแต่ N เม็ด */ minSymbols?: number }
   // ---------------- BS07
   /**
@@ -2286,7 +2327,7 @@ type AbilityCore =
   /** "เมื่อ <attacker> ของเราโจมตี คู่แข่งป้องกันได้ด้วยสปิริต/อัลติเมทตั้งแต่ 1 ตัวที่ Lv รวมตั้งแต่ minLevel แล้วเราเลือกสู้ 1 ตัว" */
   | { kind: 'blockLevelSum'; source: number; levels: number[]; if?: Condition; attacker: CardFilter; minLevel: number }
   /** "แอทแท็คสเต็ปของเรา: <attacker> ของเราจะไม่ถูกป้องกันโดยสปิริต/อัลติเมทคอสต์ไม่เกิน maxCost ของคู่แข่ง" */
-  | { kind: 'unblockableByCost'; source: number; levels: number[]; if?: Condition; attacker: CardFilter; maxCost?: number; /** BS15 วิงบีฮีมอธ: ไม่ถูกป้องกันโดยสปิริต Lv ไม่เกินนี้ */ maxLevel?: number; /** BSC02 วันหยุดของดีว่า: ไม่ถูกป้องกันโดยสปิริตใด ๆ ของคู่แข่ง */ bySpirits?: true; /** BS28 เคปเพนต้นฝึกหัด: ไม่ถูกป้องกันโดยอัลติเมทของคู่แข่ง */ byUltimates?: true }
+  | { kind: 'unblockableByCost'; source: number; levels: number[]; if?: Condition; attacker: CardFilter; maxCost?: number; /** P14 โฮโอ: ไม่ถูกป้องกันโดยสปิริต/อัลติเมทที่มี Lv ตรงกับค่าเหล่านี้ */ blockerLevels?: number[]; /** BS15 วิงบีฮีมอธ: ไม่ถูกป้องกันโดยสปิริต Lv ไม่เกินนี้ */ maxLevel?: number; /** BSC02 วันหยุดของดีว่า: ไม่ถูกป้องกันโดยสปิริตใด ๆ ของคู่แข่ง */ bySpirits?: true; /** BSC22 เชย์รอน: ไม่ถูกป้องกันโดยสปิริต/อัลติเมทที่มีคอร์ N เม็ดพอดี */ blockerCores?: number; /** BS28 เคปเพนต้นฝึกหัด: ไม่ถูกป้องกันโดยอัลติเมทของคู่แข่ง */ byUltimates?: true }
   /** "การ์ดสปิริตนี้, เมื่อ..., จะถือว่ามีคอสต์ N" (ในมือ/นอกมือ) */
   | { kind: 'selfCostIf'; source: number; cost: number; if: Condition }
   /** "การ์ดนี้ที่เซ็ทอยู่ เมื่อถูกทิ้งโดยคู่แข่ง, สามารถสั่งใช้เบิร์สโดยไม่สนเงื่อนไขได้" */
@@ -2556,6 +2597,8 @@ type AbilityCore =
       selfVoid?: true;
       /** BS26 เนินโซลูจ: "สามารถ" นำคอร์ไลฟ์เรา 1 เม็ดมาวาง อยู่ต่อแบบฟื้นสภาพ (ถามเจ้าของ: ระหว่างถาม การ์ดยังไม่สูญสลาย) */
       lifeCore?: true;
+      /** P14 เบทเรเยอร์-เดมอน: การ์ดนี้เอง เมื่อจะสูญสลายโดยคู่แข่ง "สามารถ" ทิ้งการ์ดในมือ 1 ใบ นำคอร์จากวอยด์ 1 เม็ดมาวาง อยู่ต่อแบบเสื่อมสภาพ (ถามเจ้าของ) · เลเวล = ก่อนถูกถอดคอร์ */
+      selfDiscardVoid?: true;
     }
   // ---------------- BS13 หกเทพพิสุทธิ์
   /** เจียส: คอร์ที่ได้รับในคอร์สเต็ปของเรา +amount */
@@ -2613,7 +2656,13 @@ type AbilityCore =
   /** ไดอาน่า-เฟลอร์ X: คู่แข่งให้เบรฟอยู่ในรูปแบบสปิริตไม่ได้ (อัญเชิญเป็นสปิริต / แยกร่าง / อยู่ต่อหลังร่างต้นออกจากสนาม = ไม่ได้ · ร่วมร่างโดยตรงได้) */
   | { kind: 'oppNoBraveSpirit'; source: number; levels: number[] }
   /** BS28 คาเมจูจิ: การ์ดชื่อนี้ใส่ในเด็คได้กี่ใบก็ได้ (ตรวจใน validateDeck / หน้าจัดเด็ค · ไม่มีผลในเกม) */
-  | { kind: 'unlimitedCopies'; source: number };
+  | { kind: 'unlimitedCopies'; source: number }
+  /** PX15 นางกำนัลมิคาฟาร์: เราใช้การ์ดเมจิคโดยจ่ายคอสต์ทั้งหมดด้วยโซลคอร์ของเรา 1 เม็ดได้ */
+  | { kind: 'magicSoulPay'; source: number; levels: number[] }
+  /** P14 โคโตเนะ: คู่แข่งอัญเชิญสปิริต/อัลติเมทได้รวมไม่เกิน count ตัวต่อเทิร์น */
+  | { kind: 'opponentSummonCap'; source: number; levels: number[]; if?: Condition; count: number }
+  /** P14 เบทเรเยอร์-เดมอน: การ์ดเมจิคที่เราใช้ทั้งหมดถือว่าไร้สี (ชีลด์ตามสีกันไม่ได้) */
+  | { kind: 'magicColorless'; source: number; levels: number[]; if?: Condition };
 
 /** สคริปต์ของการ์ดหนึ่งใบ เรียงตาม effects (null = ยังไม่รองรับ, array = บรรทัดเดียวมีหลายความสามารถ) */
 export type CardScript = (DistributiveOmit<Ability, 'source'> | DistributiveOmit<Ability, 'source'>[] | null)[];

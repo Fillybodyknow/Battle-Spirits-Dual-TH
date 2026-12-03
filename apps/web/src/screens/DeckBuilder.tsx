@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BAN_LABEL, BANLIST, copyLimit, DEFAULT_DECK_RULES, rarityOf, unlimitedNames, validateDeck, type DeckEntry, type DeckError } from '@bs/cards';
+import { BAN_LABEL, BANLIST, copyLimit, deckName, DEFAULT_DECK_RULES, rarityOf, unlimitedNames, validateDeck, type DeckEntry, type DeckError } from '@bs/cards';
 import { RARITY_BADGE } from '../format';
 import { db, useGame } from '../store';
 import { deckInfo, deckSizeOf, deleteMyDeck, loadMyDecks, newDeckId, saveMyDeck, STARTER_DECKS, type SavedDeck } from '../decks';
@@ -12,7 +12,7 @@ import { byTypeCost, FilterBar, FilterPanel, useCardFilters } from './DeckFilter
 const MAX = DEFAULT_DECK_RULES.maxCopiesPerName;
 const MIN = DEFAULT_DECK_RULES.minCards;
 /** ใส่ได้กี่ใบ (Banlist: ห้าม 0 / จำกัด 1 / จำกัด 2 · ไม่อยู่ในลิสต์ = 3 · การ์ดที่ใส่กี่ใบก็ได้ = ไม่จำกัด) */
-const limitOf = (name: string) => copyLimit(name, unlimitedNames(db).has(name) ? Infinity : MAX);
+const limitOf = (name: string) => copyLimit(name, unlimitedNames(db).has(deckName(name)) ? Infinity : MAX);
 /** แสดงจำนวนสูงสุด (ไม่จำกัด = ∞) */
 const limText = (lim: number) => (lim === Infinity ? '∞' : String(lim));
 function errorText(e: DeckError): string {
@@ -76,7 +76,10 @@ export function DeckBuilder() {
   const allCards = useMemo(() => db.all().filter((c) => !c.cardNo.startsWith('SMP')), []);
   const nameCounts = useMemo(() => {
     const m = new Map<string, number>();
-    for (const e of draft.entries) m.set(db.get(e.cardNo).name, (m.get(db.get(e.cardNo).name) ?? 0) + e.count);
+    for (const e of draft.entries) {
+      const k = deckName(db.get(e.cardNo).name);
+      m.set(k, (m.get(k) ?? 0) + e.count);
+    }
     return m;
   }, [draft.entries]);
   const fl = useCardFilters(allCards, nameCounts, limitOf);
@@ -140,7 +143,7 @@ export function DeckBuilder() {
     setFocus(cardNo);
   };
 
-  const countOf = (name: string) => draft.entries.reduce((n, e) => n + (db.get(e.cardNo).name === name ? e.count : 0), 0);
+  const countOf = (name: string) => draft.entries.reduce((n, e) => n + (deckName(db.get(e.cardNo).name) === deckName(name) ? e.count : 0), 0);
   const total = deckSizeOf(draft.entries);
   const check = validateDeck(draft.entries, db);
   const copies = [...draft.entries]
@@ -155,7 +158,7 @@ export function DeckBuilder() {
   const add = (cardNo: string) =>
     change((entries) => {
       const name = db.get(cardNo).name;
-      const n = entries.reduce((k, e) => k + (db.get(e.cardNo).name === name ? e.count : 0), 0);
+      const n = entries.reduce((k, e) => k + (deckName(db.get(e.cardNo).name) === deckName(name) ? e.count : 0), 0);
       if (n >= limitOf(name)) return entries;
       const found = entries.find((e) => e.cardNo === cardNo);
       return found ? entries.map((e) => (e === found ? { ...e, count: e.count + 1 } : e)) : [...entries, { cardNo, count: 1 }];
@@ -310,8 +313,8 @@ export function DeckBuilder() {
                     title={db.get(cardNo).name}
                   >
                     <CardArt cardNo={cardNo} foil={foil} className="pointer-events-none aspect-[0.686] w-full" />
-                    {BANLIST.cards[db.get(cardNo).name] !== undefined && (
-                      <BanBadge level={BANLIST.cards[db.get(cardNo).name]!} className="absolute top-0.5 right-0.5" />
+                    {BANLIST.cards[deckName(db.get(cardNo).name)] !== undefined && (
+                      <BanBadge level={BANLIST.cards[deckName(db.get(cardNo).name)]!} className="absolute top-0.5 right-0.5" />
                     )}
                   </button>
                 ))}
@@ -342,7 +345,7 @@ export function DeckBuilder() {
                 const n = countOf(c.name);
                 const lim = limitOf(c.name);
                 const full = n >= lim;
-                const ban = BANLIST.cards[c.name];
+                const ban = BANLIST.cards[deckName(c.name)];
                 const r = rarityOf(c.rarity);
                 return (
                   <button

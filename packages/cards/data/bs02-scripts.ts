@@ -274,4 +274,21 @@ export const BS02_SCRIPTS: Record<string, CardScript> = {
       steps: [{ do: 'voidCore', to: 'reserve', count: 1 }, { do: 'voidCore', to: 'trash', count: 2, if: paidSoul }],
     },
   ],
+
+  // ---------------------------------------------------------------- PX (การ์ดตกหล่น)
+  'จักรพรรดิศึก ก็อดสเลเยอร์-ดราก้อน': [
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: [1, 2, 3],
+      steps: [{ do: 'destroyChosenOpponent', filter: { types: ['nexus'] } }, { do: 'ifDestroyed', filter: { types: ['nexus'] }, steps: [{ do: 'refreshSelf' }] }],
+    },
+    [
+      // ต่อสู้กับสปิริตของคู่แข่งที่ชื่อมีคำว่า "เทพ" (神): ถูกป้องกันโดยตัวนั้น / ป้องกันตัวนั้น
+      { kind: 'trigger', on: 'blocked', levels: [1, 2, 3], if: { battleBlocker: { types: ['spirit', 'brave'], nameIncludes: ['เทพ'] } }, steps: [{ do: 'buffSelf', amount: 5000, untilBattleEnd: true }] },
+      { kind: 'trigger', on: 'block', levels: [1, 2, 3], if: { battleAttacker: { types: ['spirit', 'brave'], nameIncludes: ['เทพ'] } }, steps: [{ do: 'buffSelf', amount: 5000, untilBattleEnd: true }] },
+    ],
+    { kind: 'trigger', on: 'attack', levels: [2, 3], steps: [{ do: 'chooseBlockers', direct: true, filter: { types: ['spirit', 'brave'] } }] },
+  ],
+
 };

@@ -40,6 +40,14 @@ export function emitStatic(ctx: Ctx, src: StaticSource | StaticSource[] | 'battl
 export function emit(ctx: Ctx, event: GameEvent): void {
   ctx.events.push(event);
   ctx.s.log.push(event);
+  // P14 โคโตเนะ: นับสปิริต/อัลติเมทที่อัญเชิญในเทิร์นนี้
+  if (event.type === 'summoned' && ctx.s.cards[event.cardId]) {
+    const t = ctx.db.get(ctx.s.cards[event.cardId]!.cardNo).type;
+    if (t === 'spirit' || t === 'ultimate') {
+      const c = ctx.s.summonCount?.turn === ctx.s.turn ? ctx.s.summonCount : { turn: ctx.s.turn, p1: 0, p2: 0 };
+      ctx.s.summonCount = { ...c, [event.player]: c[event.player] + 1 };
+    }
+  }
   // การ์ดที่วางแสดงนอกมือ ถูกนำไปใช้แล้ว (ออกจากมือ) = เลิกแสดง
   if (ctx.s.shownCards?.length && event.type !== 'cardShown' && 'cardId' in event) {
     const id = (event as { cardId: string }).cardId;
@@ -131,6 +139,7 @@ export function pendBurst(ctx: Ctx, player: PlayerId, on: GameState['pendingBurs
   const had = list.find((b) => b.player === player && b.on === on);
   // อัลติเมทไม่ใช่สปิริต: จดว่าต้นเหตุเป็นอัลติเมทล้วนหรือไม่ (มีสปิริตร่วมด้วย = เบิร์ส "หลังจากสปิริต..." เปิดได้)
   if (had) {
+    if (ultimate && subjectId && !had.ultimateSubjectId) had.ultimateSubjectId = subjectId;
     // ต้นเหตุเดิมเป็นอัลติเมทล้วน แล้วมีสปิริตตามมา: ใช้สปิริตเป็นต้นเหตุ
     if (!ultimate && had.ultimateOnly) {
       delete had.ultimateOnly;
@@ -138,7 +147,7 @@ export function pendBurst(ctx: Ctx, player: PlayerId, on: GameState['pendingBurs
     }
     return;
   }
-  list.push({ player, on, ...(subjectId ? { subjectId } : {}), ...(ultimate ? { ultimateOnly: true as const } : {}) });
+  list.push({ player, on, ...(subjectId ? { subjectId } : {}), ...(ultimate ? { ultimateOnly: true as const, ...(subjectId ? { ultimateSubjectId: subjectId } : {}) } : {}) });
 }
 
 export function setPhase(ctx: Ctx, phase: Phase): void {
@@ -255,7 +264,8 @@ export function destroy(ctx: Ctx, cardId: string, by?: PlayerId, bySource?: stri
   const bpBan = spirit && by && by !== owner ? destroyBurstBanSource(ctx.s, ctx.db, currentBp(ctx.s, ctx.db, cardId)) : null;
   const effectBan = !!ctx.s.queue[0]?.started && !!ctx.s.queue[0]?.noDestroyBurst && ctx.s.queue[0]?.controller === by;
   // BS16 ไก-อสุรา: ในการต่อสู้นี้ คอร์บนสปิริตคู่แข่งที่ถูกทำลายไปวอยด์ (โซลคอร์ไม่ไปวอยด์: กติกา 07 ข้อ 4)
-  if (by && by !== owner && ctx.s.battle?.destroyedCoresVoid === by) {
+  const b = ctx.s.battle;
+  if (by && by !== owner && b && (b.destroyedCoresVoid === by || (b.destroyedCoresVoidBlade === by && b.consecutiveBlade && bySource === b.attackerId))) {
     const card = ctx.s.cards[cardId]!;
     const gone = card.cores.filter((c) => !ctx.s.cores[c]!.isSoul);
     card.cores = card.cores.filter((c) => ctx.s.cores[c]!.isSoul);

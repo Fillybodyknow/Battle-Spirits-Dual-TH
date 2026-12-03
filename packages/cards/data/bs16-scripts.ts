@@ -358,7 +358,12 @@ export const BS16_SCRIPTS: Record<string, CardScript> = {
       // โฟคาลอร์ Lv2/Lv3 ของเรา (แอทแท็คสเต็ปของเรา): อัญเชิญได้ 2 ใบ
       when(
         { allyHas: { nameIncludes: ['โฟคาลอร์'], minLevel: 2 } },
-        [{ do: 'summonFromTrashFree', filter: { types: ['spirit'], color: 'purple' } }, { do: 'summonFromTrashFree', filter: { types: ['spirit'], color: 'purple' } }],
+        [
+          // หน้าเว็บ: โฟคาลอร์เรืองแสง (ผู้เล่นรู้ว่าใบที่สองมาจากโฟคาลอร์)
+          { do: 'glowAllies', filter: { nameIncludes: ['โฟคาลอร์'], minLevel: 2 } },
+          { do: 'summonFromTrashFree', filter: { types: ['spirit'], color: 'purple' } },
+          { do: 'summonFromTrashFree', filter: { types: ['spirit'], color: 'purple' } },
+        ],
         [{ do: 'summonFromTrashFree', filter: { types: ['spirit'], color: 'purple' } }],
       ),
       when({ uTriggerCard: { maxCost: 3 } }, [{ do: 'removeOpponentCores', count: 1, perPick: 99, to: 'trash', filter: { types: SPIRIT } }]),

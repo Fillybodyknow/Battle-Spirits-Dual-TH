@@ -73,7 +73,7 @@ const summon = (s: GameState, cardId: string, place = 1, extra: Partial<Extract<
 describe('Booster Set 13', () => {
   it('การ์ดทุกใบผูกสคริปต์ได้ และทุกบรรทัดมีสคริปต์', () => {
     const cards = loadBS13Cards().all();
-    expect(cards).toHaveLength(29);
+    expect(cards).toHaveLength(73);
     for (const c of cards) {
       const covered = new Set(c.abilities.map((a) => a.source));
       c.effects.forEach((_, i) => expect(covered.has(i), `${c.name} บรรทัด ${i + 1}`).toBe(true));

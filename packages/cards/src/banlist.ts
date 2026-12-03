@@ -19,7 +19,19 @@ export const BANLIST: { updated: string; cards: Record<string, BanLevel> } = {
   },
 };
 
-/** จำนวนสูงสุดที่ใส่ในเด็คได้ของการ์ดชื่อนี้ (ไม่อยู่ใน Banlist = max) */
-export const copyLimit = (name: string, max = 3): number => BANLIST.cards[name] ?? max;
+/**
+ * ชื่อที่ใช้นับลิมิตในเด็ค: การ์ด REVIVAL ("ชื่อ (REVIVAL)") นับรวมกับใบเดิม
+ * (กฎทางการ: リバイバル化 = 同名カードとして扱う 新旧合わせて3枚まで · ในเกมต้องแยกชื่อเพราะความสามารถต่างกัน)
+ */
+export const REVIVAL_SUFFIX = ' (REVIVAL)';
+/** ชื่อเดียวกันตามกฎทางการ แต่ความสามารถต่างกัน (ในเกมต้องแยกชื่อ): REVIVAL · PX14 [คุณหนูนักร้อง] กรีเฟีย ดาร์ค (คนละใบกับ BS26-U035) */
+export const SAME_NAME_SUFFIXES = [REVIVAL_SUFFIX, ' (PX14)'];
+export const deckName = (name: string): string => {
+  const sfx = SAME_NAME_SUFFIXES.find((x) => name.endsWith(x));
+  return sfx ? name.slice(0, -sfx.length) : name;
+};
+
+/** จำนวนสูงสุดที่ใส่ในเด็คได้ของการ์ดชื่อนี้ (ไม่อยู่ใน Banlist = max · REVIVAL ใช้ของใบเดิม) */
+export const copyLimit = (name: string, max = 3): number => BANLIST.cards[deckName(name)] ?? max;
 
 export const BAN_LABEL: Record<BanLevel, string> = { 0: 'ห้ามใช้', 1: 'จำกัด 1', 2: 'จำกัด 2' };
