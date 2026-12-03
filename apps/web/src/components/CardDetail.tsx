@@ -34,7 +34,8 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
   const focus = cardNo;
   const [zoom, setZoom] = useState(false);
   return (
-    <aside className={`hud-panel flex ${className} shrink-0 flex-col gap-3 overflow-y-auto rounded-xl p-4`}>
+    // select-text: ก๊อปชื่อ/ข้อความการ์ดได้ (ไว้ค้นหาการ์ด · ผู้เล่นขอ)
+    <aside className={`hud-panel flex ${className} shrink-0 select-text flex-col gap-3 overflow-y-auto rounded-xl p-4`}>
       <button
         type="button"
         onClick={() => setZoom(true)}

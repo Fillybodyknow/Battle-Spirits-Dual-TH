@@ -2868,7 +2868,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         p.trashCards.push(id);
         emit(ctx, { type: 'discarded', player: me, cardId: id });
       }
-      const n = s.players[opp].hand.length;
+      // "การ์ดบนมือคู่แข่ง" ไม่นับการ์ดที่วางแสดงนอกมือ (กติกา 14 ข้อ 1 · ผู้เล่นรายงาน: เท็ปโปนานะฟุชิ นับนอกมือด้วย)
+      const n = handCards(s, opp).length;
       if (!gainLocked(ctx, item.sourceId)) for (let i = 0; i < n; i++) drawCard(ctx, me, true);
       return;
     }
@@ -7252,7 +7253,7 @@ function countPer(ctx: Ctx, item: QueuedEffect, per: CountPer): number {
   // ---------------- BS11
   else if (per.handIncrease) n = item.handIncrease ?? 0;
   // SD28 เอ็กซอสต์เอนด์: จำนวนการ์ดในมือคู่แข่ง
-  else if (per.opponentHand) n = s.players[opponentOf(me)].hand.length;
+  else if (per.opponentHand) n = handCards(s, opponentOf(me)).length; // ไม่นับนอกมือ (กติกา 14 ข้อ 1)
   else if (per.bouncedByThis) n = item.bouncedCount ?? 0;
   // ---------------- BS12
   else if (per.burstKills) n = s.burstKills && s.burstKills.burstId === item.subjectId ? s.burstKills.count : 0;

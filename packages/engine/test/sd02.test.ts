@@ -392,6 +392,17 @@ describe('Brave: เท็ปโปนานะฟุชิ', () => {
     expect(s.players.p1.hand).toHaveLength(s.players.p2.hand.length);
   });
 
+  it('จั่วเท่าการ์ดบนมือคู่แข่ง: ไม่นับการ์ดที่วางแสดงนอกมือ (รายงานผู้เล่น 86.0.1)', () => {
+    let s = setup([TEPPO]);
+    const opp = s.players.p2.hand;
+    s.shownCards = [opp[0]!, opp[1]!]; // คู่แข่งวางแสดงนอกมือ 2 ใบ
+    const inHand = opp.length - 2;
+    const r = pay(s, 'p1', TEPPO);
+    s = act(s, { type: 'summon', player: 'p1', cardId: handId(s, 'p1', TEPPO), payment: r, placement: spare(s, 'p1', r, 1) });
+    s = choose(s, 0);
+    expect(s.players.p1.hand).toHaveLength(inHand);
+  });
+
   it('ผู้ร่วมร่างถูกทำลาย: เลือกให้เบรฟอยู่ต่อ (วาง Core จากรีเสิร์ฟ สภาพเดียวกับผู้ร่วมร่าง)', () => {
     let s = setup([TEPPO]);
     const host = put(s, 'p1', KABUTO, 1);

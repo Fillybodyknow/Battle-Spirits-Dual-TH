@@ -431,7 +431,8 @@ export function CardInspector() {
   const typeLine = [TYPE_LABEL[def.type], ...def.family].join(' / ');
 
   return (
-    <div className="m-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-sky-400/40 bg-gradient-to-b from-slate-800 to-slate-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+    // select-text: ก๊อปชื่อ/ข้อความการ์ดได้ (ไว้ค้นหาการ์ด · ผู้เล่นขอ หลัง 86.0.0 ปิดการเลือกข้อความทั้งหน้า)
+    <div className="m-2 flex min-h-0 flex-1 select-text flex-col overflow-hidden rounded-xl border border-sky-400/40 bg-gradient-to-b from-slate-800 to-slate-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
       {/* แถบชื่อ */}
       <div className="flex items-center gap-2 border-b border-sky-400/30 bg-gradient-to-r from-slate-700 via-slate-800 to-slate-700 px-3 py-2">
         <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-white [text-shadow:0_1px_2px_#000]">

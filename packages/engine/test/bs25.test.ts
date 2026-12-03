@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadAllCards, loadBS25Cards } from '@bs/cards';
 import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
-import { baseCost, blockersFor, bounceImmuneSource, braveRoom, canAttackWith, cardLevel, conditionHolds, currentBp, effectBlocker, fieldCost, matchesFilter, payableCost, summonConditionOk, symbolOverrideOf } from '../src/rules';
+import { activatableOptions, baseCost, blockersFor, bounceImmuneSource, braveRoom, canAttackWith, cardLevel, conditionHolds, currentBp, effectBlocker, fieldCost, matchesFilter, payableCost, summonConditionOk, symbolOverrideOf } from '../src/rules';
 
 const db = loadAllCards();
 const no = (name: string) => db.all().find((c) => c.name === name)!.cardNo;
@@ -774,6 +774,23 @@ describe('Booster Set 25 (BS30)', () => {
     expect(s.log.filter((e) => e.type === 'uTrigger' && e.cardId === leaf).length).toBeLessThanOrEqual(1);
   });
 
+  it('อบิสชาร์ค: เอฟเฟกต์ Flash บนสนามกดใช้ในเมนสเต็ปของเราได้ (เหมือนเมจิค [Flash] · รายงานผู้เล่น 86.0.1) แต่ไม่ใช่เมนสเต็ปของคู่แข่ง', () => {
+    let s = setup();
+    s.phase = 'main';
+    const shark = put(s, 'p1', no('สัตว์ทะเลต่างภพ อบิสชาร์ค'), 1);
+    const target = put(s, 'p2', DARIU, 1); // คอสต์ 1
+    expect(activatableOptions(s, db, 'p1', shark).length).toBe(1);
+    s = settle(act(s, { type: 'activate', player: 'p1', cardId: shark, source: 0 }), [target]);
+    expect(s.cards[shark]!.state).toBe('exhausted');
+    expect(s.players.p2.trashCards).toContain(target);
+    expect(s.phase).toBe('main');
+    // เมนสเต็ปของคู่แข่ง: ใช้ไม่ได้
+    const t = setup();
+    t.phase = 'main';
+    const s2 = put(t, 'p2', no('สัตว์ทะเลต่างภพ อบิสชาร์ค'), 1);
+    expect(activatableOptions(t, db, 'p2', s2).length).toBe(0);
+  });
+
   it('ลีฟ-ซีดรา Lv4 ไม่มีคาโนปุส: เอฟเฟกต์ Lv5 ไม่ทำงาน', () => {
     let s = setup();
     s.phase = 'main';
@@ -806,5 +823,51 @@ describe('Booster Set 25 (BS30)', () => {
     const total = [a, b, c].filter((id) => !left.includes(id)).reduce((n, id) => n + db.get(s.cards[id]!.cardNo).cost, 0);
     expect(total).toBeLessThanOrEqual(5);
     expect(left.length).toBeLessThan(3);
+  });
+});
+
+describe('รายงานผู้เล่น 86.0.1', () => {
+  it('อพอลโลดราก้อน + เลโอเบรฟ: เลือกโจมตีไปที่สปิริตคู่แข่ง (ตัวนั้นป้องกัน = เสื่อมสภาพ) → ผู้ร่วมร่างฟื้นสภาพ', () => {
+    let s = setup();
+    s.phase = 'main';
+    const apollo = put(s, 'p1', no('เทพอัศวินมังกรแสง ซาจิตโต้-อพอลโลดราก้อน'), 1); // Lv1
+    brave(s, apollo, no('เกราะดาวสิงห์ เลโอเบรฟ'));
+    const target = put(s, 'p2', DARIU, 1); // Lv1
+    s = attack(toAttack(s), apollo);
+    for (let i = 0; i < 6 && s.choice; i++) {
+      const c = s.choice;
+      if (c.kind === 'option') s = choose(s, Math.max(0, c.options.findIndex((o) => o.startsWith('เลือกโจมตี'))));
+      else if (c.kind === 'card') s = choose(s, target);
+      else break;
+    }
+    expect(s.battle?.blockers).toContain(target);
+    expect(s.cards[target]!.state).toBe('exhausted');
+    s = settle(s);
+    expect(s.cards[apollo]!.state).toBe('refresh');
+  });
+});
+
+describe('รายงานผู้เล่น 86.0.0: No.38 เลิฟพรินเซส', () => {
+  /** p2 มีทไวไลท์โกธิคสเตอ (แทนการจั่ว: นำเพลงขึ้นมือ) + เพลงในแทรช · p1 มี No.38 Lv2 (โซลคอร์?) → เข้าดรอว์สเต็ปของ p2 */
+  function run(withSoul: boolean) {
+    let s = setup();
+    s.phase = 'main';
+    const no38 = put(s, 'p1', no('No.38 เลิฟพรินเซส'), 2);
+    if (withSoul) s.cores[s.cards[no38]!.cores[0]!]!.isSoul = true;
+    put(s, 'p2', no('ทไวไลท์โกธิคสเตอแห่งคนึงหายามราตรี'), 0);
+    card(s, 'p2', no('ฮีลลิ่งเมโลดี้'), 'trashCards');
+    s = act(toAttack(s), { type: 'endAttackStep', player: 'p1' });
+    for (let i = 0; i < 6 && s.choice && s.choice.player !== 'p2'; i++) s = choose(s, 0);
+    return s;
+  }
+  it('No.38 มีโซลคอร์: เน็กซัสคู่แข่งที่ไม่มี "No." สูญเสียเอฟเฟกต์ → ทไวไลท์โกธิคสเตอไม่ถามแทนการจั่ว', () => {
+    const s = run(true);
+    const c = s.choice;
+    expect(c && c.kind === 'option' && c.options.some((o) => o.startsWith('แทนการจั่ว'))).toBeFalsy();
+  });
+  it('No.38 ไม่มีโซลคอร์: ทไวไลท์โกธิคสเตอทำงานตามปกติ', () => {
+    const s = run(false);
+    const c = s.choice;
+    expect(c?.kind === 'option' && c.options.some((o) => o.startsWith('แทนการจั่ว'))).toBe(true);
   });
 });

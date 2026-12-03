@@ -344,6 +344,8 @@ function queueBeforeDraw(ctx: Ctx): void {
   }
   // เอฟเฟกต์ "ดรอว์สเต็ปของเรา" ที่ทำก่อนจั่ว (ร็อคแฮนด์: ทิ้งการ์ดเพื่อจั่วเพิ่ม)
   for (const id of p.field) {
+    // การ์ดที่ถูกปิดเอฟเฟกต์ (No.38 เลิฟพรินเซส ฯลฯ) = เอฟเฟกต์ดรอว์สเต็ปไม่ทำงาน (ผู้เล่นรายงาน 86.0.0)
+    if (effectsNegated(s, ctx.db, id)) continue;
     const level = cardLevel(s, ctx.db, id);
     for (const ab of ctx.db.get(s.cards[id]!.cardNo).abilities) {
       if (ab.kind !== 'drawStep' || !ab.before || !ab.levels.includes(level)) continue;
@@ -354,6 +356,7 @@ function queueBeforeDraw(ctx: Ctx): void {
   if (p.partner) {
     const stacked = new Set<string>();
     for (const id of p.field) {
+      if (effectsNegated(s, ctx.db, id)) continue;
       const level = cardLevel(s, ctx.db, id);
       for (const ab of ctx.db.get(s.cards[id]!.cardNo).abilities) {
         if (ab.kind !== 'drawStep' || !ab.levels.includes(level) || ab.extraDraw.length === 0) continue;
@@ -377,6 +380,7 @@ function startDraw(ctx: Ctx): void {
   // ไม่มีอะไรให้จั่ว (สลากสืบทอดบัลลังก์: ทิ้งใบบนสุดเด็ค "แทนการจั่ว") = ไม่ต้องรอกดจั่ว
   const base = (s.solo === player ? 2 : 1) + (s.drawStepExtra ?? 0);
   const extraDraw = s.players[player].field.some((id) => {
+    if (effectsNegated(s, ctx.db, id)) return false;
     const level = cardLevel(s, ctx.db, id);
     return ctx.db.get(s.cards[id]!.cardNo).abilities.some((ab) => ab.kind === 'drawStep' && ab.levels.includes(level) && ab.extraDraw.length > 0);
   });
@@ -412,6 +416,7 @@ function drawStep(ctx: Ctx): void {
   const after: { sourceId: string; steps: Step[] }[] = [];
   const stacked = new Set<string>();
   for (const id of s.players[player].field) {
+    if (effectsNegated(s, db, id)) continue;
     const level = cardLevel(s, db, id);
     for (const ab of db.get(s.cards[id]!.cardNo).abilities) {
       if (ab.kind !== 'drawStep' || !ab.levels.includes(level)) continue;
@@ -1297,8 +1302,10 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
   activate(ctx, { player, cardId, source, from }) {
     const { s, db } = ctx;
     const flash = s.battle?.flash;
-    if (!flash) fail('WRONG_PHASE', 'ใช้เอฟเฟกต์ Flash ได้เฉพาะใน Flash timing');
-    if (flash.priority !== player) fail('NOT_YOUR_PRIORITY', 'ยังไม่ถึงตาคุณใน Flash timing');
+    // เอฟเฟกต์ Flash ใช้ได้ใน Flash timing และในเมนสเต็ปของเรา (เหมือนเมจิค [Flash] · ผู้เล่นรายงาน: อบิสชาร์คกดในเมนไม่ได้)
+    const mainNow = !flash && s.phase === 'main' && s.turnPlayer === player && !s.battle && s.queue.length === 0;
+    if (!flash && !mainNow) fail('WRONG_PHASE', 'ใช้เอฟเฟกต์ Flash ได้ใน Flash timing หรือเมนสเต็ปของเรา');
+    if (flash && flash.priority !== player) fail('NOT_YOUR_PRIORITY', 'ยังไม่ถึงตาคุณใน Flash timing');
     if (s.battle?.noFlash === player) fail('NO_FLASH', 'ในการต่อสู้นี้ใช้เอฟเฟกต์แฟลชไม่ได้');
     fieldCard(s, player, cardId);
     // from = การ์ดเจ้าของเอฟเฟกต์ (ผู้ร่วมร่างกับ Brave อาจมีเอฟเฟกต์บรรทัดเดียวกัน)
@@ -1310,9 +1317,11 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     // นับ "เทิร์นละ N ครั้ง" ที่การ์ดเจ้าของเอฟเฟกต์
     s.cards[opt.from]!.usedThisTurn.push(source);
     emit(ctx, { type: 'activated', player, cardId, source, ...(opt.from !== cardId ? { from: opt.from } : {}) });
-    flash.consecutivePasses = 0;
-    flash.priority = opponentOf(player);
-    delete flash.seatsPassed;
+    if (flash) {
+      flash.consecutivePasses = 0;
+      flash.priority = opponentOf(player);
+      delete flash.seatsPassed;
+    }
     enqueue(ctx, { controller: player, sourceId: ab.granted ? opt.from : cardId, steps: [...ab.steps], paidWithSoul: false, trashWhenDone: false, source });
     runQueue(ctx);
   },
@@ -1529,9 +1538,11 @@ function applyChosenBlockers(ctx: Ctx): void {
   }
   if (chosen.length === 0) return;
   payBlockTax(ctx, defender, battle.attackerId, chosen[0]);
+  const newlyExhausted: string[] = [];
   for (const id of chosen) {
     const wasExhausted = s.cards[id]!.state === 'exhausted';
     s.cards[id]!.state = battle.exhaustedBlock ? 'refresh' : 'exhausted';
+    if (!wasExhausted && s.cards[id]!.state === 'exhausted') newlyExhausted.push(id);
     battle.blockers.push(id);
     emit(ctx, { type: 'blockDeclared', blockerId: id });
     if (battle.exhaustedBlock && wasExhausted) refreshByEffect(ctx, id);
@@ -1540,8 +1551,12 @@ function applyChosenBlockers(ctx: Ctx): void {
   if (!(battle.blockers.length < battle.maxBlockers && canBlockWith(ctx, defender).length > 0)) openFlashAfterBlock(battle, defender);
   const batch = newBatch(ctx);
   for (const id of chosen) queueTriggers(ctx, id, 'block', batch);
+  // เหมือนประกาศป้องกันเอง (declareBlock): "เมื่อสปิริตเราป้องกัน" + "เมื่อสปิริตคู่แข่งเสื่อมสภาพ"
+  // (ผู้เล่นรายงาน: อพอลโลดราก้อนเลือกตัวที่จะสู้ → เลโอเบรฟ "สปิริต Lv3 ลงมาของคู่แข่งเสื่อมสภาพ = ฟื้นสภาพ" ไม่ทำงาน)
+  for (const id of chosen) for (const a of [...s.players[defender].field]) queueTriggers(ctx, a, 'allyBlock', batch, { subject: id });
   for (const id of chosen) queueBlockedTriggers(ctx, battle.attackerId, id, batch);
   lifeOnBlocked(ctx);
+  for (const id of newlyExhausted) queueExhaustTriggers(ctx, id, false);
   runQueue(ctx);
 }
 

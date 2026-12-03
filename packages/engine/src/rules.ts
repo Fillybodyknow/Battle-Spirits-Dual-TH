@@ -1685,7 +1685,9 @@ export function activatableOptions(state: GameState, db: CardDatabase, player: P
   if (!card || card.owner !== player || !state.players[player].field.includes(cardId)) return [];
   if (state.winner || state.choice) return [];
   const flash = state.battle?.flash;
-  if (!flash || flash.priority !== player || state.phase !== 'attack') return [];
+  // Flash timing (แอทแท็คสเต็ป) หรือเมนสเต็ปของเรา (เหมือนเมจิค [Flash])
+  const mainNow = !state.battle && state.phase === 'main' && state.turnPlayer === player && state.queue.length === 0;
+  if (!mainNow && (!flash || flash.priority !== player || state.phase !== 'attack')) return [];
   if (effectsNegated(state, db, cardId)) return [];
   const level = cardLevel(state, db, cardId);
   const isActivated = (a: Ability): a is Extract<Ability, { kind: 'activated' }> => a.kind === 'activated';
