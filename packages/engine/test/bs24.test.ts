@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadAllCards, loadBS24Cards } from '@bs/cards';
 import { applyAction, createGame, opponentOf, type Action, type GameState, type PlayerId } from '../src';
-import { braveFits, currentBp, extraSymbols, noRefreshSource, payableCost } from '../src/rules';
+import { braveFits, currentBp, extraSymbols, noRefreshSource, payableCost, baseCost } from '../src/rules';
 
 const db = loadAllCards();
 const no = (name: string) => db.all().find((c) => c.name === name)!.cardNo;
@@ -697,6 +697,32 @@ describe('Booster Set 24 (BS29 เหลือง)', () => {
     expect(s.cards[a]!.state).toBe('exhausted');
     expect(s.cards[b]!.state).toBe('exhausted');
     expect(s.usedOncePerTurn).toContain(`${oli}:bs24-olivier`);
+  });
+
+  it('โอลิเวียล: เบรฟ [ดาบกระบี่] ที่ร่วมร่างกับอัลติเมทเท่านั้น (ไกอาโนะโฮโกะ) อยู่บนสนามในรูปแบบสปิริต ย้ายมาร่วมร่างได้ (รายงานผู้เล่น 86.0.0)', () => {
+    let s = setup();
+    s.phase = 'main';
+    const oli = put(s, 'p1', no('ปรมาจารย์ดาบนักดนตรี โอลิเวียล'), 2);
+    const gaia = put(s, 'p1', no('ดาบเทพพิภพ ไกอาโนะโฮโกะ'), 1);
+    s = act(s, { type: 'brave', player: 'p1', braveId: gaia, hostId: oli });
+    expect(s.cards[oli]!.braves).toContain(gaia);
+    expect(s.players.p1.field).not.toContain(gaia);
+    // สปิริตอื่นที่ไม่มีเอฟเฟกต์ไม่สนเงื่อนไข ยังร่วมร่างไม่ได้
+    let t = setup();
+    t.phase = 'main';
+    const other = put(t, 'p1', DARIU, 1);
+    const gaia2 = put(t, 'p1', no('ดาบเทพพิภพ ไกอาโนะโฮโกะ'), 1);
+    expect(applyAction(t, { type: 'brave', player: 'p1', braveId: gaia2, hostId: other }, db).ok).toBe(false);
+  });
+
+  it('เบอร์ซิคาร่า: อัญเชิญมาร์สบริงเกอร์ (ร่วมร่างกับอัลติเมทเท่านั้น) จากมือมาร่วมร่างได้ (รายงานผู้เล่น 86.0.0)', () => {
+    let s = setup();
+    s.phase = 'main';
+    const bers = put(s, 'p1', no('นักดาบเลือดร้อน ริวแมน เบอร์ซิคาร่า'), 1);
+    const mars = card(s, 'p1', no('ดาบเทพดาวอังคาร มาร์สบริงเกอร์'), 'hand');
+    const cost = payableCost(s, db, 'p1', db.get(s.cards[mars]!.cardNo), baseCost(s, db, mars));
+    s = act(s, { type: 'summon', player: 'p1', cardId: mars, payment: s.players.p1.reserve.slice(0, cost), placement: [], braveOnto: bers });
+    expect(s.cards[bers]!.braves).toContain(mars);
   });
 
   it('สปิก้า: เมื่ออัญเชิญ นำเมจิคจากแทรชไปวางนอกมือ · ร่วมร่างอัลติเมทโจมตี = เอฟเฟกต์ Flash ของเมจิคคอสต์ 5 นอกมือทำงาน (การ์ดอยู่นอกมือต่อ)', () => {

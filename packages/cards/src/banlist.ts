@@ -15,6 +15,7 @@ export const BANLIST: { updated: string; cards: Record<string, BanLevel> } = {
     สถานที่ศักดิ์สิทธิ์ต้องห้าม: 1,
     ฟอร์บิดเดนเกรฟ: 1,
     'อัทไลอา-ไฮดรา': 1,
+    เนโครไบรต์: 1,
   },
 };
 

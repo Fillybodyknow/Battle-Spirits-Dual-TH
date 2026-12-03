@@ -44,6 +44,7 @@ import {
   fieldCost,
   braveBanUnderSource,
   braveFits,
+  braveIgnoreSource,
   braveRoom,
   noBravingSource,
   braveToSwap,
@@ -1483,7 +1484,9 @@ function braveHost(ctx: Ctx, player: PlayerId, def: CardDef, hostId: string, bra
   // เบรฟที่ร่วมร่างกับอัลติเมทได้ ("สปิริต/อัลติเมท" / "อัลติเมท") = ตรวจใน braveFits
   const c0 = def.braveCondition;
   if (hostDef.type !== 'spirit' && !(hostDef.type === 'ultimate' && c0?.ultimate)) fail('INVALID_HOST', c0?.ultimate ? 'ร่วมร่างได้กับสปิริต/อัลติเมทเท่านั้น' : 'ร่วมร่างได้กับสปิริตเท่านั้น');
-  if (hostDef.type !== 'ultimate' && c0?.ultimateOnly) fail('INVALID_HOST', 'ร่วมร่างได้กับอัลติเมทเท่านั้น');
+  // ไม่สนเงื่อนไขร่วมร่าง (BS24 เบอร์ซิคาร่า / BS29 โอลิเวียล) = ไม่สนว่าต้องเป็นอัลติเมทด้วย (แบบเดียวกับ braveFits · ผู้เล่นรายงาน: ไกอาโนะโฮโกะบนสนามร่วมร่างกับโอลิเวียลไม่ได้)
+  const ignored = hostDef.type === 'spirit' && !def.abilities.some((a) => a.kind === 'braveNoIgnore') && !!braveIgnoreSource(ctx.s, ctx.db, hostId, def);
+  if (hostDef.type !== 'ultimate' && c0?.ultimateOnly && !ignored) fail('INVALID_HOST', 'ร่วมร่างได้กับอัลติเมทเท่านั้น');
   // BS16 โนวา-เรมแนนต์: บอกต้นเหตุ (เดิมขึ้นว่า "มี Brave ร่วมร่างอยู่แล้ว" · รายงานผู้เล่น 83.0.0)
   {
     const ban = noBravingSource(ctx.s, ctx.db, hostId);
@@ -1665,6 +1668,9 @@ function beginAttack(ctx: Ctx, player: PlayerId, attackerId: string, fa: { attac
     // เอฟเฟกต์ "เมื่อสปิริตนี้โจมตี" + "เมื่อสปิริตเรา...โจมตี" (เกิดพร้อมกัน) ประมวลผลก่อนเปิด Flash timing
     const batch = newBatch(ctx);
     queueTriggers(ctx, attackerId, 'attack', batch);
+    // เลเวลเพิ่มระหว่างเอฟเฟกต์ตอนประกาศโจมตี = "เมื่อโจมตี" ที่เพิ่งเข้าเงื่อนไขทำงานได้ (recheckAttackLevel ใน effects.ts)
+    s.battle.attackWindow = true;
+    s.battle.attackLevels = [cardLevel(s, ctx.db, attackerId)];
     for (const id of [...s.players[player].field]) queueTriggers(ctx, id, 'allyAttack', batch, { subject: attackerId });
     for (const id of [...s.players[opponentOf(player)].field]) queueTriggers(ctx, id, 'oppAttack', batch, { subject: attackerId });
     queueExhaustTriggers(ctx, attackerId, false);

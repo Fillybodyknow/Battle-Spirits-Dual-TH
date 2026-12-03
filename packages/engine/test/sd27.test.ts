@@ -165,3 +165,25 @@ describe('SD27 (Starter Deck อัลติเมท โซดิแอค)', (
     expect(run(true)).toBe(false);
   });
 });
+
+describe('SD27 รายงานผู้เล่น', () => {
+  it('โซดิแอค อัญเชิญหลายใบจากเด็คโดยดึงคอร์จากพิกซิสลิซาร์ด: พิกซิสลิซาร์ดสูญสลายก่อน "เมื่ออัญเชิญ" ของแอสเคลปิโอซ (เลือกทำลายตัวที่สูญสลายไปแล้วไม่ได้)', () => {
+    let s = setup();
+    s.phase = 'main';
+    s.players.p1.reserve = [];
+    const zod = put(s, 'p1', no('ดาราสูงสุด อัลติเมท โซดิแอค'), 1);
+    const pixis = put(s, 'p1', no('พิกซิสลิซาร์ด'), 1);
+    const ascl = top(s, 'p1', no('เทพจักรพรรดิราชันอสรพิษ แอสเคลปิโอซ'));
+    s = toAttack(s);
+    s = attack(s, zod);
+    for (let i = 0; i < 10 && s.choice && s.choice.kind !== 'multiSummon'; i++) s = choose(s, 0);
+    expect(s.choice?.kind).toBe('multiSummon');
+    s = choose(s, { summons: [{ cardId: ascl, cores: [...s.cards[pixis]!.cores] }] } as never);
+    expect(s.players.p1.field).toContain(ascl);
+    expect(s.players.p1.field).not.toContain(pixis);
+    expect(s.players.p1.trashCards).toContain(pixis);
+    // ไม่มีตัวเลือกที่ชี้ไปการ์ดในแทรช
+    const c = s.choice;
+    if (c && 'candidates' in c) expect(c.candidates).not.toContain(pixis);
+  });
+});

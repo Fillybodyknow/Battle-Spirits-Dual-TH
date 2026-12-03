@@ -283,6 +283,16 @@ describe('Booster Set 25 (BS30)', () => {
     expect(s.cards[ally]!.state).toBe('refresh');
   });
 
+  it('ยอร์มุนกันด์ Lv2: อัลติเมทคู่แข่ง (BP เหลือ 1000) เลือกนำกลับขึ้นมือได้ (รายงานผู้เล่น 86.0.0)', () => {
+    let s = setup();
+    const j = put(s, 'p1', no('มังกรอสรพิษโลกจักรกล ยอร์มุนกันด์'), 2); // Lv2
+    const u1 = put(s, 'p2', no('อัลติเมท ลีน'), 1); // Lv3 → BP 1000
+    const u2 = put(s, 'p2', no('อัลติเมท ลีน'), 1);
+    s = settle(attack(toAttack(s), j), [u1, u2]);
+    expect(s.players.p2.hand).toContain(u1);
+    expect(s.players.p2.hand).toContain(u2);
+  });
+
   it('เทพจักรกลแห่งรุ่งอรุณ เดลลิง [ร่วมร่าง]: U Trigger ฮิต = ในการต่อสู้นี้ เมจิคสีขาวในมือคอสต์ 1', () => {
     let s = setup();
     const d = put(s, 'p1', no('เทพจักรกลแห่งรุ่งอรุณ เดลลิง'), 2); // Lv4
@@ -748,6 +758,29 @@ describe('Booster Set 25 (BS30)', () => {
     s = toAttack(s);
     s = settle(attack(s, host));
     expect(cardLevel(s, db, host)).toBe(2);
+  });
+
+  it('คาโนปุส + ลีฟ-ซีดรา Lv4: โจมตีแล้วกลายเป็น Lv5 = [Lv5] "เมื่อโจมตี: คู่แข่งใช้เมจิคไม่ได้" ทำงานด้วย (คำตอบบันได · รายงานผู้เล่น 86.0.0)', () => {
+    let s = setup();
+    s.phase = 'main';
+    const leaf = put(s, 'p1', no('อัลติเมท ลีฟ-ซีดรา'), 2); // Lv4
+    brave(s, leaf, no('กระบองกระดูกมังกร คาโนปุส'));
+    expect(cardLevel(s, db, leaf)).toBe(4);
+    s = toAttack(s);
+    s = settle(attack(s, leaf));
+    expect(cardLevel(s, db, leaf)).toBe(5);
+    expect(s.battle?.magicBan?.player).toBe('p2');
+    // U Trigger (Lv3–5) ทำงานครั้งเดียว ไม่ซ้ำตอนขึ้น Lv5
+    expect(s.log.filter((e) => e.type === 'uTrigger' && e.cardId === leaf).length).toBeLessThanOrEqual(1);
+  });
+
+  it('ลีฟ-ซีดรา Lv4 ไม่มีคาโนปุส: เอฟเฟกต์ Lv5 ไม่ทำงาน', () => {
+    let s = setup();
+    s.phase = 'main';
+    const leaf = put(s, 'p1', no('อัลติเมท ลีฟ-ซีดรา'), 2); // Lv4
+    s = toAttack(s);
+    s = settle(attack(s, leaf));
+    expect(s.battle?.magicBan).toBeUndefined();
   });
 
   it('โจรสลัดอสนี คิด: ตัวกรองอัลติเมทคอสต์สูงสุดของคู่แข่ง', () => {

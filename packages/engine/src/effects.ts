@@ -230,6 +230,8 @@ export function queueTriggers(
     subjectUTrigger?: boolean;
     /** SD26 allyUTriggerHit: การ์ดที่ฮิต (เงื่อนไข uTriggerCard) */
     uTriggerCardId?: string;
+    /** attack: ตรวจซ้ำหลังเลเวลเพิ่ม = เฉพาะเอฟเฟกต์ของการ์ดเองที่ไม่เคยเข้าเงื่อนไขในเลเวลเหล่านี้ (recheckAttackLevel) */
+    levelsSeen?: number[];
   } = {},
 ): void {
   const { s, db } = ctx;
@@ -251,6 +253,8 @@ export function queueTriggers(
     if (timingLocked(s, db, src, ab)) continue;
     const isGranted = src !== cardId;
     if (!isGranted && ab.granted) continue;
+    // ตรวจซ้ำหลังเลเวลเพิ่ม: เอฟเฟกต์ที่ได้รับจากเบรฟไม่มีเงื่อนไขเลเวล (ทำงานไปแล้วตอนประกาศ / เบรฟที่ร่วมร่างทีหลังไม่ทำงานในการโจมตีนั้น ตามคำตอบบันได)
+    if (opts.levelsSeen && (isGranted || ab.levels.some((l) => opts.levelsSeen!.includes(l)))) continue;
     if (ab.zone === 'hand') {
       // การ์ดที่วางแสดงนอกมือ (shownCards: ยังอยู่ใน hand) ไม่ใช่ "การ์ดในมือ" (กติกา 14 ข้อ 1 · เน-รันเทล BSC04)
       if (!inHand || (s.shownCards ?? []).includes(cardId)) continue;
@@ -1356,6 +1360,38 @@ export function runQueue(ctx: Ctx): void {
   runQueueInner(ctx);
 }
 
+/**
+ * เลเวลของผู้โจมตีเพิ่มระหว่างเอฟเฟกต์ตอนประกาศโจมตี (คาโนปุส "ถือว่าเป็นเลเวลสูงสุด" / ย้ายคอร์ด้วยเอฟเฟกต์):
+ * เอฟเฟกต์ "เมื่อโจมตี" ของการ์ดนั้นที่เพิ่งเข้าเงื่อนไขเลเวลทำงาน (ครั้งเดียวต่อเอฟเฟกต์ · ก่อน Flash timing)
+ * คำตอบบันได 2015: 「アタック宣言時に発揮する効果は、Lvの増減で新たに効果が発揮する場合がございます」 · เจ้าของโปรเจกต์กำหนดให้ตรงทางการ
+ * คืน true = มีเอฟเฟกต์เข้าคิวเพิ่ม · ปิดช่วงนี้เมื่อคิวว่างแล้วไม่มีอะไรเพิ่ม
+ */
+function recheckAttackLevel(ctx: Ctx): boolean {
+  const { s, db } = ctx;
+  const b = s.battle;
+  if (!b?.attackWindow) return false;
+  const id = b.attackerId;
+  const card = s.cards[id];
+  const seen = b.attackLevels ?? [];
+  if (!card || !s.players[card.owner].field.includes(id)) {
+    delete b.attackWindow;
+    return false;
+  }
+  const lv = cardLevel(s, db, id);
+  if (seen.includes(lv)) {
+    delete b.attackWindow;
+    return false;
+  }
+  const before = s.queue.length;
+  queueTriggers(ctx, id, 'attack', newBatch(ctx), { levelsSeen: seen });
+  b.attackLevels = [...seen, lv];
+  if (s.queue.length === before) {
+    delete b.attackWindow;
+    return false;
+  }
+  return true;
+}
+
 function runQueueInner(ctx: Ctx): void {
   const { s } = ctx;
   for (;;) {
@@ -1364,6 +1400,8 @@ function runQueueInner(ctx: Ctx): void {
     checkSoulToTrash(ctx);
     checkVoidGain(ctx);
     if (s.choice || s.winner) return;
+    // เอฟเฟกต์ตอนประกาศโจมตีทำงานจบ: เลเวลผู้โจมตีเพิ่ม = "เมื่อโจมตี" ที่เพิ่งเข้าเงื่อนไขทำงานต่อ
+    if (s.queue.length === 0 && recheckAttackLevel(ctx)) continue;
     // การ์ดที่สูญสลาย/Brave ที่ต้องเลือก หรือ Burst ที่เงื่อนไขเกิดระหว่างนี้ → ทำต่อ
     if (s.queue.length === 0 && !flushBursts(ctx)) return;
   }
@@ -7143,9 +7181,12 @@ function multiSummon(ctx: Ctx, player: PlayerId, choice: Extract<PendingChoice, 
     emit(ctx, { type: 'summoned', player, cardId: pk.cardId, paid: 0, from });
     summoned.push(pk.cardId);
   }
+  // กติกา 03: ดึงคอร์จากสปิริตบนสนามมาวาง = สปิริตนั้นสูญสลายทันที ก่อน "เมื่อสปิริตนี้ถูกอัญเชิญ" ทำงาน (แบบเดียวกับ placeCores)
+  // (ผู้เล่นรายงาน: โซดิแอคอัญเชิญหลายใบ ดึงคอร์จากพิกซิสลิซาร์ด → เอฟเฟกต์อัญเชิญที่ให้ทำลายสปิริตของเราเลือกตัวที่ควรสูญสลายไปแล้วได้)
+  checkDepletion(ctx);
   const batch = newBatch(ctx);
   const cur = s.queue[0];
-  for (const id of summoned)
+  for (const id of summoned.filter((x) => s.players[player].field.includes(x) || braveHostOf(s, x)))
     queueSummonTriggers(ctx, id, batch, {
       from,
       byOnStage: !!cur?.onStage,

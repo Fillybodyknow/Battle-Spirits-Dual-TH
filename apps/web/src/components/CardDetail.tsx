@@ -1,16 +1,52 @@
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { portalRoot } from '../portal';
 import { BAN_LABEL, BANLIST, rarityOf, type TextEffect } from '@bs/cards';
 import { COLOR_LABEL, RARITY_BADGE, TYPE_LABEL } from '../format';
 import { db } from '../store';
 import { CardArt } from '../screens/shared';
 import { AbilityText, BraveSection, braveSectionAt, BurstText, hasTypeChips, MagicTypeChip, splitBurst } from './CardInspector';
 
+/** ดูการ์ดเต็มใบ: ภาพใหญ่เต็มความสูงจอ แตะที่ไหนก็ได้ / Esc = ปิด (ผู้เล่นขอในหน้าจัดเด็ค) */
+function CardZoom({ cardNo, onClose }: { cardNo: string; onClose: () => void }) {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', key, true);
+    return () => window.removeEventListener('keydown', key, true);
+  }, [onClose]);
+  return createPortal(
+    <div className="fixed inset-0 z-[200] flex cursor-zoom-out items-center justify-center bg-black/80 p-4 backdrop-blur-sm" onClick={onClose}>
+      <CardArt cardNo={cardNo} className="h-[min(92vh,calc(92vw*88/63))] w-auto max-w-[92vw] shadow-[0_0_60px_rgba(0,0,0,0.8)]" />
+      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-xs text-slate-200">แตะเพื่อปิด</div>
+    </div>,
+    portalRoot(),
+  );
+}
+
 /** แผงรายละเอียดการ์ด (ภาพ, ระดับ, ประเภท/สี/คอสต์, เลเวล, เอฟเฟกต์) ใช้ในหน้าดูเด็คและหน้าจัดเด็ค */
 export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string; className?: string }) {
   const def = db.get(cardNo);
   const focus = cardNo;
+  const [zoom, setZoom] = useState(false);
   return (
     <aside className={`hud-panel flex ${className} shrink-0 flex-col gap-3 overflow-y-auto rounded-xl p-4`}>
-      <CardArt cardNo={focus} className="mx-auto w-60 shadow-2xl" />
+      <button
+        type="button"
+        onClick={() => setZoom(true)}
+        title="แตะเพื่อดูการ์ดเต็มใบ"
+        className="group relative mx-auto block cursor-zoom-in rounded-xl focus-visible:outline-2 focus-visible:outline-cyan-300"
+      >
+        <CardArt cardNo={focus} className="w-60 shadow-2xl" />
+        <span className="pointer-events-none absolute right-1.5 bottom-1.5 rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-bold text-white opacity-80 ring-1 ring-white/30 transition-opacity group-hover:opacity-100">
+          ขยาย
+        </span>
+      </button>
+      {zoom && <CardZoom cardNo={focus} onClose={() => setZoom(false)} />}
       <div>
         <div className="text-xl font-black text-white">{def.name}</div>
         {(() => {

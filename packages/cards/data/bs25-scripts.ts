@@ -460,7 +460,8 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
       on: ['attack', 'block'],
       levels: ALL3,
       steps: [
-        { do: 'opponentTotalBp', maxTotal: 5000, action: 'bounce' },
+        // "สปิริต/อัลติเมทของคู่แข่ง" = รวมอัลติเมท (บรรทัดนี้มีคำว่า "สปิริตเผ่า" เดี่ยว ๆ → spiritsOnly ทั้งบรรทัด ต้องระบุ types เอง · ผู้เล่นรายงาน 86.0.0: เลือกอัลติเมทไม่ได้)
+        { do: 'opponentTotalBp', maxTotal: 5000, action: 'bounce', filter: { types: SPIRITISH } },
         { do: 'refreshChosenAlly', filter: { types: SPIRIT, family: ARMORED_DRAGON }, per: { bouncedByThis: true } } as Step,
       ],
     },

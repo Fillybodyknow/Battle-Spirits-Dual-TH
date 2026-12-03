@@ -301,7 +301,11 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
                 <button
                   key={n}
                   type="button"
-                  onClick={() => setMill(n)}
+                  onClick={() => {
+                    setMill(n);
+                    // คอสต์เปลี่ยน: Core ที่คลิกเลือกเองไว้ (จ่ายตามคอสต์เดิม) ไม่ตรงแล้ว = กลับไปเลือกให้อัตโนมัติ (ผู้เล่นรายงาน: เลือกทิ้ง 3 ใบแล้วกดอัญเชิญไม่ได้)
+                    if (n !== mill) backToAuto();
+                  }}
                   className={`rounded px-1.5 py-0.5 text-[11px] font-black transition ${n === mill ? 'bg-violet-400 text-slate-950' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}`}
                 >
                   {n === 0 ? 'ไม่ทิ้ง' : `${n} ใบ`}

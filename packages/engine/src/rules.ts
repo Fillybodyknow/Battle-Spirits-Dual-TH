@@ -203,10 +203,16 @@ function cardLevelRaw(state: GameState, db: CardDatabase, cardId: string): numbe
       }
     }
     // BS12 อาบิส-อโพคาลิพส์ / พันหัตถ์คันนนจู่โจม: ในเทิร์นนี้ถือว่าเป็น Lv สูงสุด
+    // ระบุการ์ดเจาะจง (cardId) = ใช้กับอัลติเมทด้วย (BS30 คาโนปุส "สปิริต/อัลติเมทนี้" · BS27 แอมโมดรา: Q&A "Lv5まであるアルティメットはLv5") · ทั้งหมด (allies) = สปิริตเท่านั้น
     if (
-      (def.type === 'spirit' || def.type === 'brave') &&
       state.players[card.owner].field.includes(cardId) &&
-      (state.maxLevelTurn ?? []).some((t) => t.player === card.owner && t.turn === state.turn && (!t.cardId || t.cardId === cardId) && (!t.battleOf || state.battle?.attackerId === t.battleOf))
+      (state.maxLevelTurn ?? []).some(
+        (t) =>
+          t.player === card.owner &&
+          t.turn === state.turn &&
+          (t.cardId ? t.cardId === cardId : def.type === 'spirit' || def.type === 'brave') &&
+          (!t.battleOf || state.battle?.attackerId === t.battleOf),
+      )
     )
       return def.levels.at(-1)?.level ?? level;
     // BS09 โอวาริโนะเซได / วัดอรุณ: สปิริตของเราที่ตรงตัวกรองถือว่าเป็น Lv สูงสุด
