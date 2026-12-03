@@ -74,9 +74,9 @@ const GROUPS = [
   { key: 'notice', name: '⚠️ สำคัญ' },
 ];
 const groupOf = (t) =>
-  /^เวอร์ชันหลักเปลี่ยน/.test(t) ? 'notice' : /^(แก้บั๊ก|แก้การ์ด)/.test(t) ? 'fix' : /^(การ์ดชุดใหม่|เพิ่ม)/.test(t) ? 'new' : 'improve';
+  /^เวอร์ชันหลักเปลี่ยน/.test(t) ? 'notice' : /^(แก้บั๊ก|แก้การ์ด|แก้คำ|แก้\s*:)/.test(t) ? 'fix' : /^(การ์ดชุดใหม่|การ์ดใหม่|เพิ่ม|ใหม่)/.test(t) ? 'new' : 'improve';
 const formatItem = (t) => {
-  const body = t.replace(/^(แก้บั๊ก|แก้การ์ด)\s*:\s*/, '');
+  const body = t.replace(/^(แก้บั๊ก|แก้การ์ด|แก้)\s*:\s*/, '');
   const m = body.match(/^([^:]{2,140}):\s*([\s\S]+)$/);
   const [head, rest] = m ? [`**${m[1].trim()}**`, m[2]] : ['', body];
   // แยกข้อย่อยที่ " · " เฉพาะที่อยู่นอกวงเล็บ
