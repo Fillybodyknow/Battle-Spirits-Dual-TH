@@ -133,8 +133,9 @@ const embeds = fresh.map((e) => {
 /**
  * Discord: ข้อความละไม่เกิน 10 embed และตัวอักษรใน embed รวมกันไม่เกิน 6000 · embed ละ field ไม่เกิน 25
  * → แตก embed ที่ยาวเป็นหลายอัน (หัวเรื่อง "(ต่อ)") แล้วรวมใส่ข้อความทีละไม่เกิน LIMIT
+ * 85.0.0: ข้อความไทย ~4100 ตัวอักษร (ต่ำกว่า 6000) ถูกตอบ 413 Request entity too large แต่ ~2400 ผ่าน → จำกัดที่ 2500 + ส่งไม่ผ่าน 413 = แตกทีละ field ส่งใหม่
  */
-const LIMIT = 5500;
+const LIMIT = 2500;
 const size = (e) => (e.title ?? '').length + (e.footer?.text ?? '').length + (e.fields ?? []).reduce((n, x) => n + x.name.length + x.value.length, 0);
 const parts = embeds.flatMap((e) => {
   const out = [];
@@ -172,8 +173,17 @@ if (!webhook.startsWith('https://')) {
   console.log('ยังไม่ได้ตั้ง DISCORD_UPDATE_WEBHOOK: ข้าม');
   process.exit(0);
 }
+const post = (payload) => fetch(webhook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
 for (const payload of payloads) {
-  const res = await fetch(webhook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  let res = await post(payload);
+  // ใหญ่เกิน: แตกเป็นข้อความละ 1 field แล้วส่งใหม่ (ข้อความแรกยังมีลิงก์เว็บ)
+  if (res.status === 413) {
+    const small = payload.embeds.flatMap((e) => e.fields.map((fl, i) => ({ ...e, title: i === 0 ? e.title : `${e.title} (ต่อ)`, fields: [fl] })));
+    for (let i = 0; i < small.length; i++) {
+      res = await post({ ...payload, content: i === 0 ? payload.content : '', embeds: [small[i]] });
+      if (!res.ok) break;
+    }
+  }
   if (!res.ok) {
     console.log(`::warning::โพสต์อัปเดตเข้า Discord ไม่สำเร็จ (${res.status}): ${(await res.text()).slice(0, 300)}`);
     process.exit(0);
