@@ -4,7 +4,7 @@
  * เอฟเฟกต์ทำทีละ step จากหัวคิว ถ้า step ต้องให้ผู้เล่นเลือก engine จะตั้ง s.choice แล้วหยุด
  * action `choose` จะทำ step นั้นให้จบแล้วเดินคิวต่อ ระหว่างรอเลือก action อื่นถูกปฏิเสธ
  */
-import type { CardFilter, Condition, CountPer, Step, SubjectFilter, TriggerEvent } from '@bs/cards';
+import type { BraveDest, CardFilter, Condition, CountPer, Step, SubjectFilter, TriggerEvent } from '@bs/cards';
 import { assertUsableCore, checkDepletion, destroy, drawCard, emit, emitStatic, endGame, handIncreasedByEffect, leaveField, lifeZeroLose, loseLife, newCore, payCost, pendBurst, sendToTrash, type Ctx } from './ctx';
 import { gainLockSource, voidStealerOf, millBlockSources, cardColors,
   bpDestroyBoostFor,
@@ -477,6 +477,14 @@ function subjectMatches(
 }
 
 /** "สปิริตนี้" ของเอฟเฟกต์: Brave ที่ร่วมร่างอยู่ = ผู้ร่วมร่าง (เอฟเฟกต์ที่ผู้ร่วมร่างได้รับ) */
+/** ตัวเลือก "ไม่ให้เบรฟคงอยู่" ตามที่ร่างต้นไป (กติกา 04 ข้อ 2.1) */
+const BRAVE_FOLLOW_LABEL: Record<BraveDest, string> = {
+  trash: 'ส่งเบรฟลง Trash (ตามผู้ร่วมร่าง)',
+  hand: 'ให้เบรฟกลับขึ้นมือ (ตามผู้ร่วมร่าง)',
+  deckTop: 'ให้เบรฟไปบนสุดเด็ค (ตามผู้ร่วมร่าง)',
+  deckBottom: 'ให้เบรฟไปใต้สุดเด็ค (ตามผู้ร่วมร่าง)',
+};
+
 function selfOf(ctx: Ctx, item: QueuedEffect): string {
   // [ร่วมร่าง]: ผู้ร่วมร่างที่จดไว้ตอน trigger เกิด (ออกจากสนามไปแล้ว = step ที่ทำกับสปิริตนี้ไม่ทำอะไร)
   if (item.grantedHost) return item.grantedHost;
@@ -1004,7 +1012,7 @@ function returnCard(ctx: Ctx, cardId: string, to: 'hand' | 'deckTop' | 'deckBott
       });
     }
   };
-  if (leaveField(ctx, cardId, 'hand') === 'trash') {
+  if (leaveField(ctx, cardId, 'hand', { braveTo: dest }) === 'trash') {
     emit(ctx, { type: 'cloneDiscarded', player: owner, cardId });
     return;
   }
@@ -1447,7 +1455,8 @@ function drainQueue(ctx: Ctx): void {
     }
     const hands = handSnap(s);
     execStep(ctx, item, step);
-    noteHandGains(ctx, hands, item.controller);
+    const gainBy = item.handGainBy === undefined ? item.controller : item.handGainBy;
+    if (gainBy) noteHandGains(ctx, hands, gainBy);
     normalizeSeats(s);
   }
 }
@@ -2748,13 +2757,13 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         const ban = braveSpiritBanSource(s, db, me);
         if (ban) {
           emitStatic(ctx, ban);
-          item.steps.unshift({ do: 'braveTrash', cardId: step.cardId });
+          item.steps.unshift({ do: 'braveTrash', cardId: step.cardId, ...(step.to ? { to: step.to } : {}) });
           return;
         }
       }
-      // กติกา 04 ข้อ 2.2: คงอยู่ = กำหนดคอร์ใหม่โดยดึงจากรีเสิร์ฟ · รีเสิร์ฟไม่พอเลเวล 1 = คงอยู่ไม่ได้ ลงแทรชพร้อมร่างต้น
+      // กติกา 04 ข้อ 2.2: คงอยู่ = กำหนดคอร์ใหม่โดยดึงจากรีเสิร์ฟ · รีเสิร์ฟไม่พอเลเวล 1 = คงอยู่ไม่ได้ ตามร่างต้นไป
       if (s.players[me].reserve.length < summonMinCores(s, db, step.cardId)) {
-        item.steps.unshift({ do: 'braveTrash', cardId: step.cardId });
+        item.steps.unshift({ do: 'braveTrash', cardId: step.cardId, ...(step.to ? { to: step.to } : {}) });
         return;
       }
       item.steps.unshift({
@@ -2764,16 +2773,23 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
             label: 'ให้เบรฟอยู่บนสนามต่อ (วาง Core จากรีเสิร์ฟ)',
             steps: [{ do: 'placeCores', cardId: step.cardId, state: step.state, noSummon: true, ...(step.continuesAttackOf ? { continuesAttackOf: step.continuesAttackOf } : {}) }],
           },
-          { label: 'ส่งเบรฟลง Trash', steps: [{ do: 'braveTrash', cardId: step.cardId }] },
+          { label: step.to ? BRAVE_FOLLOW_LABEL[step.to] : 'ส่งเบรฟลง Trash', steps: [{ do: 'braveTrash', cardId: step.cardId, ...(step.to ? { to: step.to } : {}) }] },
         ],
       });
       return;
     }
 
-    case 'braveTrash':
-      s.players[me].trashCards.push(step.cardId);
-      emit(ctx, { type: 'braveSeparated', cardId: step.cardId, stays: false });
+    case 'braveTrash': {
+      // กติกา 04 ข้อ 2.1: ไปที่เดียวกับร่างต้น (โซนของเจ้าของการ์ด)
+      const z = ownerZones(s, step.cardId);
+      const to = step.to ?? 'trash';
+      if (to === 'hand') z.hand.push(step.cardId);
+      else if (to === 'deckTop') z.deck.unshift(step.cardId);
+      else if (to === 'deckBottom') z.deck.push(step.cardId);
+      else z.trashCards.push(step.cardId);
+      emit(ctx, { type: 'braveSeparated', cardId: step.cardId, stays: false, ...(to !== 'trash' ? { to } : {}) });
       return;
+    }
 
     case 'reverseAllStates': {
       const all = [...s.players[me].field, ...s.players[opp].field].filter((id) => spiritLike(id) && db.get(s.cards[id]!.cardNo).type !== 'ultimate');
@@ -5160,6 +5176,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     case 'uTriggerHitGate':
+      // Trigger Counter ทำให้การ์ดที่ U Trigger ฮิตสูญเสียเอฟเฟกต์ (BS29 แอบโซลูทซีโร่: "ก่อนเอฟเฟกต์ฮิตทำงาน") = ผลฮิตไม่เกิด (รายงานผู้เล่น)
+      if (effectsNegated(s, db, self) || (item.sourceId !== self && effectsNegated(s, db, item.sourceId))) return;
       if (!step.guarded) {
         if (step.mirrored) {
           item.mirrored = true;
@@ -7260,7 +7278,10 @@ export function resolveChoice(ctx: Ctx, player: PlayerId, pick: ChoicePick): voi
   if (!choice) fail('NO_CHOICE', 'ไม่มีอะไรให้เลือก');
   if (choice.player !== player) fail('NOT_YOUR_CHOICE', 'ยังไม่ถึงตาคุณเลือก');
   // ผลการเลือกอาจนำการ์ดขึ้นมือ: เทียบมือตอนคิวเดินต่อ (drainQueue → flushChoiceHands)
-  if (s.queue[0]?.started) ctx.choiceHands = { before: handSnap(s), controller: s.queue[0].controller };
+  if (s.queue[0]?.started) {
+    const gainBy = s.queue[0].handGainBy === undefined ? s.queue[0].controller : s.queue[0].handGainBy;
+    if (gainBy) ctx.choiceHands = { before: handSnap(s), controller: gainBy };
+  }
   if (choice.kind === 'order') {
     // เรียงทั้งหมดทีเดียว: { order: [index…] } ครบทุกอันไม่ซ้ำ → จัดคิวตามนั้น แล้วทำงานต่อกันโดยไม่ถามซ้ำ
     if (pick && typeof pick === 'object' && 'order' in pick) {
@@ -7740,7 +7761,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
     case 'negateChosenThisTurn':
       s.negatedCards = [...(s.negatedCards ?? []).filter((t) => t.turn === s.turn), { cardId: pick, turn: s.turn, ...(step.do === 'negateChosenThisTurn' && step.untilBattleEnd && s.battle ? { battle: true } : {}) }];
       if (step.do === 'negateChosenThisTurn' && step.lock) s.turnLocks = [...(s.turnLocks ?? []).filter((t) => t.turn === s.turn), { cardId: pick, turn: s.turn }];
-      emit(ctx, { type: 'cardLocked', cardId: pick });
+      emit(ctx, { type: 'cardLocked', cardId: pick, negated: step.do === 'negateChosenThisTurn' && step.lock ? 'locked' : 'only' });
       break;
     case 'noDestroyChosenThisTurn':
       s.noDestroyTurn = [...(s.noDestroyTurn ?? []).filter((t) => t.turn === s.turn), { cardId: pick, turn: s.turn }];
@@ -8455,7 +8476,8 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       break;
     }
     case 'setBurstFromField': {
-      if (leaveField(ctx, pick, 'hand') === 'trash') break;
+      // เบรฟที่ไม่คงอยู่: ช่อง Burst รับการ์ดได้ใบเดียว = ลงแทรช
+      if (leaveField(ctx, pick, 'hand', { braveTo: 'trash' }) === 'trash') break;
       removeFrom(p.hand, pick);
       const replaced = p.burst;
       if (replaced) p.trashCards.push(replaced);

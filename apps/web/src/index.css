@@ -58,6 +58,13 @@ body {
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
+/* ซ่อนแถบเลื่อน (ยังเลื่อนได้) · ต้องอยู่นอก @layer: กฎ * ข้างบนไม่อยู่ใน layer จึงชนะ utility ของ Tailwind เสมอ */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
 
 /* ---------------------------------------------------------------- FX */
 

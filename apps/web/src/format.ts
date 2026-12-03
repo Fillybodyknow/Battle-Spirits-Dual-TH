@@ -148,6 +148,8 @@ export function formatEvent(e: GameEvent, s: GameState): string | null {
     case 'discarded':
       return `${playerLabel(e.player)} ทิ้ง ${name(e.cardId)} จากมือ`;
     case 'cardLocked':
+      if (e.negated === 'only') return `${name(e.cardId)} สูญเสียเอฟเฟกต์ทั้งหมด`;
+      if (e.negated === 'locked') return `${name(e.cardId)} สูญเสียเอฟเฟกต์ทั้งหมด และโจมตี/ป้องกันไม่ได้ในเทิร์นนี้`;
       return `${name(e.cardId)} โจมตี/ป้องกันไม่ได้ในเทิร์นนี้`;
     case 'coresPaidToBlock':
       return `${playerLabel(e.player)} ส่งคอร์รีเสิร์ฟ ${e.count} เม็ดลงแทรชเพื่อป้องกัน`;
@@ -198,7 +200,11 @@ export function formatEvent(e: GameEvent, s: GameState): string | null {
     case 'braved':
       return `[Brave] ${name(e.cardId)} ร่วมร่างกับ ${name(e.hostId)}`;
     case 'braveSeparated':
-      return e.stays ? `${name(e.cardId)} แยกร่างและอยู่บนสนามต่อ` : `${name(e.cardId)} ลง Trash พร้อมผู้ร่วมร่าง`;
+      if (e.stays) return `${name(e.cardId)} แยกร่างและอยู่บนสนามต่อ`;
+      if (e.to === 'hand') return `${name(e.cardId)} กลับขึ้นมือพร้อมผู้ร่วมร่าง`;
+      if (e.to === 'deckTop') return `${name(e.cardId)} กลับบนสุดเด็คพร้อมผู้ร่วมร่าง`;
+      if (e.to === 'deckBottom') return `${name(e.cardId)} กลับใต้สุดเด็คพร้อมผู้ร่วมร่าง`;
+      return `${name(e.cardId)} ลง Trash พร้อมผู้ร่วมร่าง`;
     case 'catalyze':
       return e.plain
         ? `${name(e.cardId)} สั่งใช้เบิร์ส: ${name(e.burstId)} (ไม่สนเงื่อนไขเบิร์ส)`

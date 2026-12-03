@@ -1,4 +1,4 @@
-import type { CardDatabase, CardDef } from '@bs/cards';
+import type { BraveDest, CardDatabase, CardDef } from '@bs/cards';
 import { symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, payableCost, removeCore, removeFrom, summonLevelCostBoost, staticSources, type StaticSource } from './rules';
 import { PLAYERS, opponentOf, type EndReason, type GameEvent, type GameState, type Phase, type PlayerId } from './types';
 import { newBatch, queueLifeLostTriggers, queueTriggers } from './effects';
@@ -159,7 +159,7 @@ export function endGame(ctx: Ctx, winner: PlayerId, reason: EndReason): void {
  * การ์ดออกจากสนามไป Trash หรือมือ: Core บนการ์ดกลับ Reserve ของเจ้าของ
  * Brave ที่ร่วมร่างอยู่: เจ้าของเลือกให้อยู่บนสนามต่อหรือลง Trash (เข้าคิวเอฟเฟกต์)
  */
-export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts: { cloneToHand?: boolean } = {}): 'trash' | 'hand' {
+export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts: { cloneToHand?: boolean; /** ที่ที่ร่างต้นไปจริง (กลับเด็ค = ผ่านมือก่อน) · เบรฟที่ไม่คงอยู่ตามไปที่นี่ */ braveTo?: BraveDest } = {}): 'trash' | 'hand' {
   const card = ctx.s.cards[cardId]!;
   const field = ctx.s.players[card.owner].field;
   // 2VS2: การ์ดและคอร์บนการ์ดกลับไปโซนของเจ้าของการ์ด (กติกา 15 ข้อ 2)
@@ -196,19 +196,24 @@ export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts:
   card.usedThisTurn = [];
   (to === 'trash' ? p.trashCards : p.hand).push(cardId);
   // กติกา 04 ข้อ 2: ร่างต้นออกจากสนาม (ถูกทำลาย / สูญสลาย / กลับขึ้นมือ / กลับใต้กอง) → เลือกเรื่องเบรฟทันที
+  // ไม่คงอยู่ = ไปที่เดียวกับร่างต้น (กฎทางการ: 合体していたスピリットと同じ場所に移動する)
+  const braveTo: BraveDest = to === 'trash' ? 'trash' : (opts.braveTo ?? to);
   // แทรกต่อจากเอฟเฟกต์ที่กำลังทำงาน ก่อนเอฟเฟกต์อื่นที่รอคิวอยู่ (เดิมต่อท้ายคิว = เอฟเฟกต์ที่รออยู่ทำงานก่อน ระหว่างนั้นเบรฟไม่อยู่บนสนาม)
   let at = ctx.s.queue[0]?.started ? 1 : 0;
   const braves = card.braves;
+  // เบรฟตามร่างต้นขึ้นมือ = ผลของเอฟเฟกต์ที่นำร่างต้นออก (ไม่ใช่เอฟเฟกต์ของเจ้าของเบรฟ) · ไม่ได้ออกเพราะเอฟเฟกต์ = ไม่นับ
+  const handGainBy = ctx.s.queue[0]?.started ? ctx.s.queue[0].controller : null;
   for (const braveId of braves) {
     // เบรฟใบสุดท้าย: ถามเรื่องเบรฟครบแล้ว ถ้าอยู่ต่อตั้งแต่ 2 ใบและผู้ร่วมร่างกำลังโจมตี = เลือกใบที่ต่อสู้ต่อ
     const last = braves.length >= 2 && braveId === braves[braves.length - 1];
     ctx.s.queue.splice(at++, 0, {
       controller: card.owner,
       sourceId: braveId,
-      steps: [{ do: 'braveFate', cardId: braveId, state: hostState, continuesAttackOf: cardId }, ...(last ? [{ do: 'pickContinuingAttacker' as const, host: cardId }] : [])],
+      steps: [{ do: 'braveFate', cardId: braveId, state: hostState, continuesAttackOf: cardId, to: braveTo }, ...(last ? [{ do: 'pickContinuingAttacker' as const, host: cardId }] : [])],
       paidWithSoul: false,
       trashWhenDone: false,
       announce: false,
+      handGainBy,
       // ทำทันที ไม่รวมกลุ่มให้ถามลำดับกับเอฟเฟกต์อื่น
       started: true,
     });

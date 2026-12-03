@@ -1,0 +1,438 @@
+import { useEffect, type ReactNode } from 'react';
+import type { TextEffect } from '@bs/cards';
+import type { GameEvent, GameState, PlayerId } from '@bs/engine';
+import { formatEvent, playerLabel } from '../format';
+import { db, isFxBlocking, useGame } from '../store';
+import { setTouchInspected, useLastInputTouch } from '../touch';
+import { CardBack, CardFace } from './CardFace';
+
+/**
+ * Log แบบบัตรเหตุการณ์ (เจ้าของโปรเจกต์ขอ: แสดงแบบ Chain)
+ * อ่าน `state.log` แล้วจัดกลุ่ม: เอฟเฟกต์ที่ทำงาน (effectResolving) = บัตร 1 ใบ + ผลที่เกิดตามมา (ทำลาย / เด้ง / BP / ทิ้งเด็ค ฯลฯ)
+ * การต่อสู้ = บัตรโจมตี → ป้องกัน → ผล · การกระทำทั่วไป (อัญเชิญ / วางเน็กซัส) = บัตรเล็ก · ที่เหลือ = บรรทัดเล็ก
+ * ผลที่ตามมาหลังเอฟเฟกต์เริ่มทำงาน = ของเอฟเฟกต์นั้น (จนกว่าจะมีเอฟเฟกต์ใหม่ / ผ่าน Flash / เปลี่ยนสเต็ป)
+ */
+
+type Tone = 'bad' | 'good' | 'info' | 'mute';
+/** ผลหนึ่งบรรทัดใต้บัตร: ข้อความ + การ์ดที่เกี่ยวข้อง (null = การ์ดคว่ำ) */
+interface Item {
+  key: string;
+  label: string;
+  tone: Tone;
+  cards: (string | null)[];
+  after?: string;
+}
+interface Card {
+  kind: 'card';
+  id: number;
+  cardId: string;
+  player: PlayerId;
+  tag: string;
+  tagTone: 'effect' | 'magic' | 'burst' | 'attack' | 'block' | 'summon' | 'nexus';
+  lines: number[];
+  items: Item[];
+  /** การ์ดที่เปิดให้เห็นในกลุ่มนี้ (หยิบขึ้นมือแล้วแสดงหน้าได้) */
+  revealed: Set<string>;
+}
+type Row = Card | { kind: 'turn'; id: number; text: string } | { kind: 'line'; id: number; text: string };
+
+/** การ์ดของ owner ที่คนดูจอนี้ไม่ควรเห็น (มือ/จั่ว): ออนไลน์ / บอท / รีเพลย์ · เล่นเครื่องเดียว = เห็นหมด */
+function secretFor(st: ReturnType<typeof useGame.getState>, owner: PlayerId): boolean {
+  if (st.replay) return !st.replay.reveal && owner !== st.replay.me;
+  if (st.online) return !!st.online.spectator || owner !== st.online.me;
+  if (st.botSeat) return owner === st.botSeat;
+  return false;
+}
+
+/** บรรทัดเอฟเฟกต์ของเหตุการณ์ (source null = เมจิค/เบิร์ส: ดูจากเหตุการณ์ก่อนหน้า) */
+function effectLines(log: GameEvent[], at: number, cardId: string, source: number | null): number[] {
+  if (source !== null) return [source];
+  const card = useGame.getState().state.cards[cardId];
+  if (!card) return [];
+  const effects = db.get(card.cardNo).effects as TextEffect[];
+  const idx = (pred: (e: TextEffect) => boolean) => effects.map((e, i) => (pred(e) ? i : -1)).filter((i) => i >= 0);
+  for (let i = at; i >= Math.max(0, at - 12); i--) {
+    const e = log[i]!;
+    if (e.type === 'burstActivated' && e.cardId === cardId) return idx((x) => x.timing === 'burst');
+    if (e.type === 'magicUsed' && e.cardId === cardId) {
+      const t = idx((x) => x.timing === e.timing);
+      return t.length ? t : idx((x) => x.timing !== 'burst');
+    }
+  }
+  return idx((x) => x.timing !== 'burst');
+}
+
+const bp = (n: number) => (n > 0 ? `BP +${n.toLocaleString()}` : `BP ${n.toLocaleString().replace('-', '−')}`);
+
+export function buildRows(state: GameState, secret: (owner: PlayerId) => boolean, hideEnd: boolean): Row[] {
+  const log = state.log;
+  const rows: Row[] = [];
+  let cur: Card | null = null;
+  let battle: Card | null = null;
+  let id = 0;
+  const owner = (cid: string) => state.cards[cid]?.owner ?? 'p1';
+  const newCard = (c: Omit<Card, 'kind' | 'id' | 'items' | 'revealed' | 'lines'> & { lines?: number[] }): Card => {
+    const card: Card = { kind: 'card', id: id++, items: [], revealed: new Set(), lines: [], ...c };
+    rows.push(card);
+    return card;
+  };
+  /** ผลใต้บัตร: ผลเดียวกันติดกัน = รวมการ์ดไว้บรรทัดเดียว */
+  const add = (into: Card | null, label: string, tone: Tone, cards: (string | null)[], after?: string) => {
+    const target = into ?? cur ?? battle;
+    if (!target) {
+      // ไม่มีบัตรรองรับ: บรรทัดเล็ก
+      rows.push({ kind: 'line', id: id++, text: label + (after ? ` ${after}` : '') });
+      return;
+    }
+    const last = target.items[target.items.length - 1];
+    if (last && last.label === label && last.after === after && last.tone === tone) {
+      last.cards.push(...cards);
+      return;
+    }
+    target.items.push({ key: `${target.id}-${target.items.length}`, label, tone, cards: [...cards], ...(after ? { after } : {}) });
+  };
+  const fresh = () => !!cur && cur.items.length === 0;
+
+  for (let i = 0; i < log.length; i++) {
+    const e = log[i]!;
+    switch (e.type) {
+      case 'turnStarted':
+        cur = null;
+        battle = null;
+        rows.push({ kind: 'turn', id: id++, text: `เทิร์น ${e.turn}: ${playerLabel(e.player)}` });
+        break;
+      case 'gameStarted':
+        rows.push({ kind: 'line', id: id++, text: `เริ่มเกม: ${playerLabel(e.firstPlayer)} เริ่มก่อน` });
+        break;
+      case 'phaseChanged':
+      case 'battleEnded':
+      case 'noBlock':
+        cur = null;
+        if (e.type === 'noBlock' && battle) add(battle, 'ไม่ป้องกัน', 'mute', []);
+        if (e.type === 'battleEnded' || e.type === 'phaseChanged') battle = null;
+        break;
+      case 'flashPassed':
+        cur = null;
+        break;
+      case 'effectResolving': {
+        if (fresh() && cur!.cardId === e.cardId) {
+          cur!.lines = effectLines(log, i, e.cardId, e.source);
+          break;
+        }
+        cur = newCard({ cardId: e.cardId, player: e.player, tag: 'เอฟเฟกต์', tagTone: 'effect', lines: effectLines(log, i, e.cardId, e.source) });
+        break;
+      }
+      case 'activated':
+        cur = newCard({ cardId: e.from ?? e.cardId, player: e.player, tag: 'Flash', tagTone: 'effect', lines: [e.source] });
+        break;
+      case 'magicUsed':
+        if (fresh() && cur!.cardId === e.cardId) {
+          cur!.tag = e.timing === 'flash' ? 'Magic · Flash' : 'Magic';
+          cur!.tagTone = 'magic';
+          add(cur, `ใช้ Magic (จ่าย ${e.paid})`, 'mute', []);
+          break;
+        }
+        cur = newCard({ cardId: e.cardId, player: e.player, tag: e.timing === 'flash' ? 'Magic · Flash' : 'Magic', tagTone: 'magic', lines: effectLines(log, i, e.cardId, null) });
+        add(cur, `ใช้ Magic (จ่าย ${e.paid})`, 'mute', []);
+        break;
+      case 'burstActivated':
+        cur = newCard({ cardId: e.cardId, player: e.player, tag: 'Burst', tagTone: 'burst', lines: effectLines(log, i, e.cardId, null) });
+        break;
+      case 'summoned':
+        if (e.from || cur) {
+          add(null, e.from === 'burst' ? 'อัญเชิญ (จากเบิร์ส)' : 'อัญเชิญ', 'good', [e.cardId]);
+        } else {
+          battle = null;
+          const c = newCard({ cardId: e.cardId, player: e.player, tag: e.quick ? 'อัญเชิญ · Quick' : 'อัญเชิญ', tagTone: 'summon' });
+          add(c, `จ่ายคอสต์ ${e.paid}`, 'mute', []);
+          cur = null;
+        }
+        break;
+      case 'nexusDeployed': {
+        const c = newCard({ cardId: e.cardId, player: e.player, tag: 'วาง Nexus', tagTone: 'nexus' });
+        add(c, `จ่ายคอสต์ ${e.paid}`, 'mute', []);
+        cur = null;
+        break;
+      }
+      case 'attackDeclared':
+        cur = null;
+        battle = newCard({ cardId: e.attackerId, player: owner(e.attackerId), tag: 'โจมตี', tagTone: 'attack' });
+        break;
+      case 'blockDeclared':
+        cur = null;
+        if (battle) add(battle, 'ถูกป้องกันโดย', 'info', [e.blockerId]);
+        else rows.push({ kind: 'line', id: id++, text: formatEvent(e, state) ?? '' });
+        break;
+      case 'lifeLost':
+        if (e.attack && battle) add(battle, `${playerLabel(e.player)} เสียไลฟ์ ${e.amount}`, 'bad', []);
+        else add(null, `${playerLabel(e.player)} เสียไลฟ์ ${e.amount}`, 'bad', []);
+        break;
+      case 'lifeGained':
+        add(null, `${playerLabel(e.player)} ได้ไลฟ์ ${e.amount}`, 'good', []);
+        break;
+      case 'destroyed': {
+        const verb = e.stays ? 'ถูกทำลายแต่คงอยู่' : 'ถูกทำลาย';
+        // ผลการต่อสู้: ผู้ชนะเป็นต้นเหตุ (ไม่มีเอฟเฟกต์ที่กำลังทำงาน)
+        if (!cur && battle && e.bySource && e.bySource !== e.cardId) {
+          add(battle, 'ชนะการต่อสู้', 'good', [e.bySource]);
+          add(battle, 'ถูกทำลาย', 'bad', [e.cardId]);
+          break;
+        }
+        add(null, verb, 'bad', [e.cardId]);
+        break;
+      }
+      case 'depleted':
+        add(null, 'สูญสลาย', 'bad', [e.cardId]);
+        break;
+      case 'bounced':
+        add(null, 'กลับขึ้นมือ', 'info', [e.cardId]);
+        break;
+      case 'returnedToDeck':
+        add(null, e.where === 'top' ? 'กลับบนสุดเด็ค' : 'กลับใต้สุดเด็ค', 'info', [e.cardId]);
+        break;
+      case 'cardsToDeckBottom':
+        add(null, 'ไปใต้สุดเด็ค', 'info', e.cardIds);
+        break;
+      case 'bpBuffed':
+        add(null, bp(e.amount), e.amount >= 0 ? 'good' : 'bad', [e.cardId]);
+        break;
+      case 'exhausted':
+        add(null, 'เสื่อมสภาพ', 'info', [e.cardId]);
+        break;
+      case 'cardRefreshed':
+        add(null, 'ฟื้นสภาพ', 'good', [e.cardId]);
+        break;
+      case 'coresRemoved':
+        add(null, `ถอดคอร์ ${e.count} เม็ด (ไป${e.to === 'reserve' ? 'รีเสิร์ฟ' : e.to === 'trash' ? 'แทรช' : 'วอยด์'})`, 'bad', [e.cardId]);
+        break;
+      case 'coresToTrash':
+        add(null, `คอร์ ${e.count} เม็ดลงแทรช`, 'bad', [e.cardId]);
+        break;
+      case 'voidCore':
+        add(null, `${playerLabel(e.player)} ได้คอร์ ${e.count} เม็ด${e.cardId ? '' : ' (รีเสิร์ฟ)'}`, 'good', e.cardId ? [e.cardId] : []);
+        break;
+      case 'milled':
+        add(null, `ทิ้งเด็ค${playerLabel(e.player)} ${e.cardIds.length} ใบ`, 'bad', e.cardIds);
+        break;
+      case 'cardsRevealed':
+        for (const c of e.cardIds) cur?.revealed.add(c);
+        add(null, 'เปิด', 'info', e.cardIds);
+        break;
+      case 'cardToHand': {
+        const seen = !secret(e.player) || e.from === 'trash' || !!cur?.revealed.has(e.cardId);
+        add(null, e.from === 'trash' ? 'จากแทรชขึ้นมือ' : 'ขึ้นมือ', 'good', [seen ? e.cardId : null]);
+        break;
+      }
+      case 'cardDrawn':
+        if (!cur) break; // ดรอว์สเต็ป / มือเริ่ม: ไม่ต้องแสดง
+        add(null, `${playerLabel(e.player)} จั่ว`, 'good', [secret(e.player) ? null : e.cardId]);
+        break;
+      case 'discarded':
+        add(null, 'ทิ้งจากมือ', 'bad', [e.cardId]);
+        break;
+      case 'cardLocked':
+        add(null, e.negated === 'only' ? 'สูญเสียเอฟเฟกต์' : e.negated === 'locked' ? 'สูญเสียเอฟเฟกต์ · โจมตี/ป้องกันไม่ได้' : 'โจมตี/ป้องกันไม่ได้ในเทิร์นนี้', 'bad', [e.cardId]);
+        break;
+      case 'braved':
+        add(null, 'ร่วมร่างกับ', 'good', [e.cardId, e.hostId]);
+        break;
+      case 'braveSeparated':
+        add(null, e.stays ? 'เบรฟแยกร่าง อยู่บนสนามต่อ' : e.to === 'hand' ? 'เบรฟกลับขึ้นมือพร้อมผู้ร่วมร่าง' : e.to ? 'เบรฟกลับเด็คพร้อมผู้ร่วมร่าง' : 'เบรฟลงแทรชพร้อมผู้ร่วมร่าง', 'info', [e.cardId]);
+        break;
+      case 'uTrigger':
+        cur?.revealed.add(e.revealedId);
+        add(null, `U Trigger คอสต์ ${e.cost}`, e.hit ? 'good' : 'mute', [e.revealedId], e.hit ? 'HIT' : 'Guard');
+        break;
+      case 'uTriggerBonus':
+        add(null, e.bonus === 'critical' ? 'Critical Hit' : 'Double Hit', 'good', []);
+        break;
+      case 'showdown':
+        add(null, `Showdown ${e.bp.toLocaleString()} vs ${e.targetBp.toLocaleString()}`, 'info', [e.cardId, e.targetId]);
+        break;
+      case 'soulDrive':
+        add(null, 'Soul Drive', 'info', [e.cardId]);
+        break;
+      case 'burstDiscarded':
+        add(null, 'เบิร์สถูกทิ้ง', 'bad', [e.cardId]);
+        break;
+      case 'magicNegated':
+        add(null, 'เอฟเฟกต์เมจิคไร้ผล', 'bad', [e.cardId]);
+        break;
+      case 'evolved':
+        add(null, `Evolution (คอร์ ${e.count}${e.soul ? ' + โซลคอร์' : ''})`, 'good', [e.cardId]);
+        break;
+      case 'mustBlock':
+        add(null, 'ต้องป้องกัน', 'info', [e.cardId]);
+        break;
+      case 'soulToTrash':
+        add(null, 'โซลคอร์ลงแทรช', 'mute', [e.cardId]);
+        break;
+      case 'cardShown':
+        add(null, 'วางนอกมือ', 'info', [e.cardId]);
+        break;
+      case 'songPlaced':
+        add(null, 'วางเพลงบนฟิลด์', 'good', [e.cardId]);
+        break;
+      case 'songRemoved':
+        add(null, e.to === 'hand' ? 'เพลงกลับขึ้นมือ' : 'เพลงลงแทรช', 'info', [e.cardId]);
+        break;
+      case 'onStage':
+        add(null, e.exhaustedInstead ? 'On Stage (เสื่อมสภาพแทน)' : 'On Stage', 'info', [e.cardId]);
+        break;
+      case 'catalyze':
+        add(null, 'สั่งใช้เบิร์ส', 'info', [e.burstId]);
+        break;
+      case 'gameOver':
+        if (hideEnd) break;
+        cur = null;
+        rows.push({ kind: 'line', id: id++, text: formatEvent(e, state) ?? '' });
+        break;
+      // ไม่ต้องแสดง (ซ้ำกับบัตร / จุกจิก)
+      case 'abilityTriggered':
+      case 'staticApplied':
+      case 'costPaid':
+      case 'spellResolved':
+      case 'coresMoved':
+      case 'coreGained':
+      case 'refreshed':
+      case 'optionChosen':
+      case 'seatReady':
+      case 'kagemushaChance':
+      case 'blockerChosen':
+        break;
+      default: {
+        const text = formatEvent(e, state);
+        if (text) add(null, text, 'mute', []);
+      }
+    }
+  }
+  return rows;
+}
+
+const TAG: Record<Card['tagTone'], string> = {
+  effect: 'bg-amber-400/90 text-slate-900',
+  magic: 'bg-violet-400 text-slate-900',
+  burst: 'bg-rose-500 text-white',
+  attack: 'bg-orange-500 text-white',
+  block: 'bg-sky-400 text-slate-900',
+  summon: 'bg-emerald-400 text-slate-900',
+  nexus: 'bg-teal-300 text-slate-900',
+};
+const TONE: Record<Tone, string> = {
+  bad: 'text-rose-200',
+  good: 'text-emerald-200',
+  info: 'text-sky-100',
+  mute: 'text-slate-400',
+};
+
+/** ดูการ์ดจาก Log: ปักแผงรายละเอียด + ไฮไลต์บรรทัดเอฟเฟกต์ */
+function inspect(cardId: string, lines: number[], touch: boolean): void {
+  useGame.setState({ pinned: cardId, inspectLines: lines.length ? { cardId, lines } : null });
+  if (touch) setTouchInspected(cardId);
+}
+
+function Thumb({ cardId, lines = [], big }: { cardId: string | null; lines?: number[]; big?: boolean }) {
+  const card = useGame((s) => (cardId ? s.state.cards[cardId] : undefined));
+  const touch = useLastInputTouch();
+  const size = big ? 'h-[4.4rem] w-[3.2rem]' : 'h-11 w-8';
+  if (!cardId || !card) {
+    return (
+      <span className={`${size} inline-block shrink-0`} title="การ์ดคว่ำ">
+        <CardBack />
+      </span>
+    );
+  }
+  const def = db.get(card.cardNo);
+  return (
+    <button
+      type="button"
+      data-log-card={cardId}
+      title={def.name}
+      className={`${size} shrink-0 rounded-md transition hover:-translate-y-0.5 hover:ring-2 hover:ring-yellow-300/80`}
+      onClick={() => inspect(cardId, lines, touch)}
+      onMouseEnter={() => {
+        useGame.setState({ inspectLines: lines.length ? { cardId, lines } : null });
+        useGame.getState().hover(cardId);
+      }}
+      onMouseLeave={() => {
+        useGame.getState().hover(null);
+        const s = useGame.getState();
+        if (s.pinned !== cardId || !lines.length) useGame.setState({ inspectLines: s.pinned && s.inspectLines?.cardId === s.pinned ? s.inspectLines : null });
+      }}
+    >
+      <CardFace def={def} size="xs" />
+    </button>
+  );
+}
+
+function EventCard({ row }: { row: Card }) {
+  const card = useGame((s) => s.state.cards[row.cardId]);
+  if (!card) return null;
+  const def = db.get(card.cardNo);
+  const effects = def.effects as TextEffect[];
+  const text = row.lines.map((i) => effects[i]?.text).filter(Boolean).join(' / ');
+  return (
+    <li className={`rounded-lg bg-black/40 p-2 ring-1 ${row.player === 'p1' ? 'ring-sky-400/20' : 'ring-rose-400/20'}`}>
+      <div className="flex gap-2">
+        <Thumb cardId={row.cardId} lines={row.lines} big />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <span className={`shrink-0 rounded px-1.5 text-[10px] leading-4 font-black ${TAG[row.tagTone]}`}>{row.tag}</span>
+            <span className="truncate text-[11px] text-slate-400">{playerLabel(row.player)}</span>
+          </div>
+          <div className="truncate text-sm font-bold text-white">{def.name}</div>
+          {text && <div className="line-clamp-3 text-[11px] leading-snug text-slate-300">{text}</div>}
+        </div>
+      </div>
+      {row.items.length > 0 && (
+        <ul className="mt-1.5 flex flex-col gap-1 border-t border-white/10 pt-1.5">
+          {row.items.map((it) => (
+            <li key={it.key} className="flex items-center gap-1.5">
+              <span className="w-1 shrink-0 self-stretch rounded-full bg-white/15" />
+              <span className={`shrink-0 text-xs font-semibold ${TONE[it.tone]}`}>{it.label}</span>
+              {it.cards.length > 0 && (
+                <span className="flex min-w-0 flex-wrap gap-1">
+                  {it.cards.slice(0, 8).map((c, k) => (
+                    <Thumb key={k} cardId={c} />
+                  ))}
+                  {it.cards.length > 8 && <span className="self-center text-xs text-slate-400">+{it.cards.length - 8}</span>}
+                </span>
+              )}
+              {it.after && <span className={`shrink-0 rounded px-1 text-[10px] font-black ${it.after === 'HIT' ? 'bg-emerald-400 text-slate-900' : 'bg-slate-600 text-white'}`}>{it.after}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+export function GameLog() {
+  const state = useGame((s) => s.state);
+  const blocking = useGame((s) => isFxBlocking(s.fx));
+  // ไม่ต้องคำนวณใหม่ตอน hover: deps คือ log ของ state
+  const st = useGame.getState();
+  const rows = buildRows(state, (o) => secretFor(st, o), blocking);
+  // ปิดแผง = เลิกไฮไลต์
+  useEffect(() => () => useGame.setState({ inspectLines: null }), []);
+  const list: ReactNode[] = [];
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i]!;
+    if (r.kind === 'turn')
+      list.push(
+        <li key={r.id} className="mt-1 flex items-center gap-2 text-xs font-bold text-yellow-300">
+          <span className="h-px flex-1 bg-yellow-400/30" />
+          {r.text}
+          <span className="h-px flex-1 bg-yellow-400/30" />
+        </li>,
+      );
+    else if (r.kind === 'line')
+      list.push(
+        <li key={r.id} className="px-1 text-xs text-slate-400">
+          · {r.text}
+        </li>,
+      );
+    else list.push(<EventCard key={r.id} row={r} />);
+  }
+  return <ol className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-2.5 py-2">{list}</ol>;
+}

@@ -374,7 +374,10 @@ export function CardInspector() {
   const card = cardId ? state.cards[cardId] : undefined;
   // บรรทัดเอฟเฟกต์ที่กำลังทำงาน: ไฮไลต์สีทอง + เลื่อนให้เห็น
   const resolving = resolvingEffect(state);
-  const firing = card && resolving?.cardId === card.id ? resolving.lines : [];
+  // ดูจาก Log: ไฮไลต์บรรทัดเอฟเฟกต์ที่ทำงานในเหตุการณ์นั้น
+  const inspectLines = useGame((s) => s.inspectLines);
+  const live = !!card && resolving?.cardId === card.id;
+  const firing = live ? resolving!.lines : card && inspectLines?.cardId === card.id ? inspectLines.lines : [];
   const firingKey = firing.join(',');
   const firingRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -590,7 +593,7 @@ export function CardInspector() {
           {e.granted &&<span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ผู้ร่วมร่างได้รับ</span>}
           {e.hand && <span className="rounded bg-sky-700 px-1 text-[10px] font-bold text-white">บนมือ</span>}
           {e.whileBraved && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ขณะร่วมร่าง</span>}
-          {hot && <span className="rounded bg-amber-400 px-1 text-[10px] font-black text-slate-900">กำลังทำงาน</span>}
+          {hot && <span className="rounded bg-amber-400 px-1 text-[10px] font-black text-slate-900">{live ? 'กำลังทำงาน' : 'ทำงานในเหตุการณ์นี้'}</span>}
           <span
             className={`ml-auto rounded px-1 text-[10px] ${auto ? 'text-emerald-300' : 'text-amber-300'}`}
             title={auto ? 'engine ประมวลผลให้อัตโนมัติ' : 'engine ยังไม่รองรับ ผู้เล่นต้องจัดการเอง'}

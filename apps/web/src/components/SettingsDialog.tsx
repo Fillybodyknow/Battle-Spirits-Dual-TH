@@ -299,6 +299,16 @@ function PlayTab({ extra }: { extra?: React.ReactNode }) {
             onChange={(v) => setPrefs({ handSort: v })}
           />
         </Row>
+        <Row title="ตำแหน่งการ์ดในมือ" hint="มุมขวาล่าง = ไม่บังสนาม แตะแผงมุมเพื่อเปิดกลางจอ (ถูกถาม เช่น Flash = ใบที่ใช้ได้เด้งมากลางจอเอง) · กลางจอ = พัดกลางขอบล่างตลอด">
+          <Segmented
+            value={p.handDock ? 'dock' : 'center'}
+            options={[
+              { v: 'dock', label: 'มุมขวาล่าง' },
+              { v: 'center', label: 'กลางจอ' },
+            ]}
+            onChange={(v) => setPrefs({ handDock: v === 'dock' })}
+          />
+        </Row>
         <Row title="การจับการ์ด" hint="พัด = เอียงโค้ง · แถวตรง = เรียงซ้อนกัน · กาง = ไม่ซ้อน เห็นทั้งใบ (มือยาวเลื่อนซ้าย/ขวาได้)">
           <Segmented
             value={p.handLayout}

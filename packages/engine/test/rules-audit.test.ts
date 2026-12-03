@@ -255,6 +255,37 @@ describe('กติกา 04 สปิริตรวมร่าง ข้อ 3
   });
 });
 
+describe('กติกา 04 ข้อ 2.1: เบรฟที่ไม่คงอยู่ ไปที่เดียวกับร่างต้น (กฎทางการ: 合体していたスピリットと同じ場所に移動する)', () => {
+  const BUBBLE = byName('ดรีมบับเบิล'); // Flash: นำสปิริตคู่แข่ง 1 ตัวกลับขึ้นมือ
+
+  function bounceFused() {
+    let s = setup();
+    const host = put(s, 'p2', DARIU, 1);
+    const jet = `ra-card-${++seq}`;
+    s.cards[jet] = { id: jet, cardNo: JET, owner: 'p2', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.cards[host]!.braves.push(jet);
+    const bubble = inHand(s, 'p1', BUBBLE);
+    const cost = payableCost(s, db, 'p1', db.get(BUBBLE));
+    s = act(s, { type: 'useMagic', player: 'p1', cardId: bubble, payment: normalReserve(s, 'p1').slice(0, cost), timing: 'flash' });
+    if (s.choice?.kind === 'card' && s.choice.player === 'p1') s = act(s, { type: 'choose', player: 'p1', pick: host });
+    return { s, host, jet };
+  }
+
+  it('ร่างต้นกลับขึ้นมือ → เลือกไม่ให้คงอยู่ = เบรฟกลับขึ้นมือด้วย (เดิมลงแทรช)', () => {
+    let { s, host, jet } = bounceFused();
+    expect(s.players.p2.hand).toContain(host);
+    const c = s.choice;
+    expect(c?.kind === 'option' && c.player === 'p2').toBe(true);
+    if (c?.kind !== 'option') return;
+    const k = c.options.indexOf('ให้เบรฟกลับขึ้นมือ (ตามผู้ร่วมร่าง)');
+    expect(k).toBeGreaterThanOrEqual(0);
+    s = act(s, { type: 'choose', player: 'p2', pick: k });
+    expect(s.players.p2.hand).toContain(jet);
+    expect(s.players.p2.trashCards).not.toContain(jet);
+    expect(s.players.p2.field).not.toContain(jet);
+  });
+});
+
 describe('กติกา 04: สลับเบรฟบนสปิริตรวมร่างสองตัว โดยไม่ต้องแยกร่างก่อน', () => {
   const TEPPO = byName('เท็ปโปนานะฟุชิ'); // Brave ร่วมร่างคอสต์ 4+
   const KABUTO = db.all().find((c) => c.type === 'spirit' && c.cost >= 4 && c.cost <= 6)!.cardNo;

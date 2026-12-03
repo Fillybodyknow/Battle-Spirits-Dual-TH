@@ -439,6 +439,9 @@ export type VoidTarget =
   | 'refreshedByThis';
 
 /** ขั้นตอนของเอฟเฟกต์ ทำตามลำดับ */
+/** ที่ที่ร่างต้นไป เมื่อออกจากสนาม (เบรฟที่ไม่คงอยู่ตามไปที่เดียวกัน · กติกา 04 ข้อ 2.1) */
+export type BraveDest = 'trash' | 'hand' | 'deckTop' | 'deckBottom';
+
 export type Step =
   /** เราจั่วการ์ด */
   | { do: 'draw'; count: number; if?: Condition; /** (engine ใช้ภายใน) BS15 หอสมุดคัมภีร์: ถามจั่ว 2 เท่าแล้ว */ libAsked?: true; /** จำนวนใบ × จำนวนคอร์ไลฟ์ที่ลดลง (trigger lifeLost) */ perLifeLost?: true; per?: CountPer; }
@@ -949,16 +952,19 @@ export type Step =
     }
   /** (engine ใช้ภายใน) Brave ที่อัญเชิญด้วยเอฟเฟกต์: เลือกสปิริตที่จะร่วมร่าง หรือไม่เลือก = ลงเป็นสปิริต */
   | { do: 'braveOrSpirit'; cardId: string; /** BSC04 ไดอาน่า-เฟลอร์ X: ลงเป็นสปิริตไม่ได้ (ต้องร่วมร่าง) */ noSpirit?: true }
-  /** (engine ใช้ภายใน) เบรฟที่ผู้ร่วมร่างออกจากสนาม: เลือกให้อยู่ต่อหรือลง Trash */
-  /** (ภายใน engine) ร่างต้นออกจากสนาม: เบรฟจะคงอยู่ไหม · รีเสิร์ฟไม่พอ Lv1 = ลงแทรชเลย ไม่ถาม (กติกา 04 ข้อ 2) */
-  | { do: 'braveFate'; cardId: string; state: 'refresh' | 'exhausted'; continuesAttackOf?: string }
+  /**
+   * (ภายใน engine) ร่างต้นออกจากสนาม: เบรฟจะคงอยู่ไหม (กติกา 04 ข้อ 2) · ไม่คงอยู่ = ตามร่างต้นไปที่เดียวกัน (`to`: ไม่มี = แทรช เช่น ถูกแยกด้วยเอฟเฟกต์)
+   * รีเสิร์ฟไม่พอ Lv1 / ถูกห้ามคงอยู่ = ตามร่างต้นไปเลย ไม่ถาม
+   */
+  | { do: 'braveFate'; cardId: string; state: 'refresh' | 'exhausted'; continuesAttackOf?: string; to?: BraveDest }
   /** (ภายใน engine) ผู้โจมตีที่ร่วมร่างหายไปกลางการต่อสู้ แล้วเบรฟอยู่ต่อตั้งแต่ 2 ใบ: เจ้าของเลือกเบรฟ 1 ใบที่ต่อสู้ต่อ (Q&A ทางการ Q3321 / Q31125) */
   | { do: 'pickContinuingAttacker'; host: string }
   /** (ภายใน) 2VS2: step ถัดไปทำกับโซนส่วนตัวของคู่แข่งที่นั่งนี้ (null = จบ) · กติกา 15 ข้อ 8 */
   | { do: 'oppSeat'; seat: 0 | 1 | null }
   /** (ภายใน) 2VS2: step ถัดไปทำในฐานะที่นั่งนี้ของทีมเรา (เจ้าของเอฟเฟกต์เลือกให้เพื่อนจั่ว) · null = กลับเป็นที่นั่งเดิม */
   | { do: 'selfSeat'; seat: 0 | 1 | null }
-  | { do: 'braveTrash'; cardId: string }
+  /** (ภายใน engine) เบรฟที่ไม่คงอยู่: ไปที่เดียวกับร่างต้น (ไม่มี `to` = แทรช) */
+  | { do: 'braveTrash'; cardId: string; to?: BraveDest }
   /**
    * ผู้ควบคุมเลือก 1 ตัวเลือก (if = ถามเฉพาะเมื่อเงื่อนไขเป็นจริง)
    * options[].if = ตัวเลือกนี้เลือกได้เฉพาะเมื่อเงื่อนไขเป็นจริง ("สามารถ X เพื่อ Y": ต้องทำได้ทั้งสองท่อน)

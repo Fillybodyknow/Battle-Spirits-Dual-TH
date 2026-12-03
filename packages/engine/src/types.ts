@@ -264,6 +264,8 @@ export interface Battle {
 /** เอฟเฟกต์ที่รอประมวลผล (หัวคิวคือที่กำลังทำ) */
 export interface QueuedEffect {
   controller: PlayerId;
+  /** มือที่เพิ่มขึ้นระหว่างเอฟเฟกต์นี้นับให้ผู้เล่นนี้ (เบรฟตามร่างต้นขึ้นมือ = ผู้ควบคุมเอฟเฟกต์ที่นำร่างต้นออก · null = ไม่นับ) ไม่มี = controller */
+  handGainBy?: PlayerId | null;
   /** BS28 โลกิ: การ์ดคู่แข่งที่ opponentTotalBp (deckBottom) ย้ายไปใต้สุดเด็คแล้ว รอเรียงลำดับ */
   deckBottomPicked?: string[];
   /** 2VS2: ที่นั่งของผู้ควบคุม ("ไลฟ์/มือ/รีเสิร์ฟของเรา" = ของที่นั่งนี้) ไม่มี = 0 */
@@ -856,7 +858,7 @@ export type GameEvent =
   | { type: 'cardRefreshed'; cardId: string }
   | { type: 'discarded'; player: PlayerId; cardId: string }
   /** การ์ดนี้โจมตี/ป้องกันไม่ได้ในเทิร์นนี้ */
-  | { type: 'cardLocked'; cardId: string }
+  | { type: 'cardLocked'; cardId: string; /** สูญเสียเอฟเฟกต์ (negateChosenThisTurn): only = อย่างเดียว · locked = + โจมตี/ป้องกันไม่ได้ */ negated?: 'only' | 'locked' }
   /** ฝ่ายป้องกันส่งคอร์รีเสิร์ฟลงแทรชเพื่อป้องกัน */
   | { type: 'coresPaidToBlock'; player: PlayerId; count: number }
   | { type: 'burstActivated'; player: PlayerId; cardId: string }
@@ -889,7 +891,7 @@ export type GameEvent =
   | { type: 'cardsToDeckBottom'; player: PlayerId; cardIds: string[] }
   | { type: 'braved'; cardId: string; hostId: string }
   /** ผู้ร่วมร่างออกจากสนาม: Brave อยู่ต่อ (stays) หรือลง Trash */
-  | { type: 'braveSeparated'; cardId: string; stays: boolean }
+  | { type: 'braveSeparated'; cardId: string; stays: boolean; /** ไม่คงอยู่: ตามร่างต้นไป (ไม่มี = แทรช) */ to?: 'hand' | 'deckTop' | 'deckBottom' }
   | { type: 'catalyze'; cardId: string; burstId: string; /** BSC03 บาเซล (U Trigger): สั่งใช้เบิร์สธรรมดาโดยไม่สนเงื่อนไข ไม่ใช่ Catalyze */ plain?: true }
   /** การ์ดของ player โจมตีไม่ได้ในเทิร์นนี้ */
   | { type: 'attackBanned'; player: PlayerId }

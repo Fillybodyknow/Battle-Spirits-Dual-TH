@@ -740,6 +740,29 @@ describe('Booster Set 24 (BS29 เหลือง)', () => {
     expect(s.ultUnblockTurns?.some((t) => t.player === 'p1')).toBe(true);
   });
 
+  it('แอบโซลูทซีโร่ Trigger Counter: อัลติเมทที่ฮิตสูญเสียเอฟเฟกต์ก่อนผลฮิต = ผลฮิตไม่เกิด (รายงานผู้เล่น: คาสเซิลโกเล็มยังทิ้งเด็ค)', () => {
+    for (const use of [true, false]) {
+      let s = setup();
+      const castle = put(s, 'p1', no('อัลติเมท คาสเซิลโกเล็ม'), 1);
+      card(s, 'p2', no('แอบโซลูทซีโร่'), 'hand');
+      top(s, 'p2', no('แอบโซลูทซีโร่')); // สีเหลือง คอสต์ 3 < 7 = ฮิต
+      const deck = s.players.p2.deck.length;
+      s = attack(toAttack(s), castle);
+      for (let i = 0; i < 6 && s.choice?.kind === 'option'; i++) {
+        const c = s.choice;
+        const k = c.options.findIndex((o) => o.startsWith('ใช้ Trigger Counter'));
+        if (k < 0) break;
+        s = choose(s, use ? k : c.options.findIndex((o) => !o.startsWith('ใช้ Trigger Counter')));
+        break;
+      }
+      s = settle(s);
+      // U Trigger เปิด 1 ใบ · ไม่ใช้ = ผลฮิตทิ้งเด็คเพิ่ม
+      if (use) expect(deck - s.players.p2.deck.length, 'ใช้ Trigger Counter').toBe(1);
+      else expect(deck - s.players.p2.deck.length, 'ไม่ใช้').toBeGreaterThan(1);
+      if (use) expect(s.negatedCards?.some((t) => t.cardId === castle)).toBe(true);
+    }
+  });
+
   it('อัครเทวดา ซัน-ดาร์ก Lv2: สปิริตที่มี Dispersion ของเราโจมตี = ใช้เมจิคในมือไม่จ่ายคอสต์ได้ (เทิร์นละ 1 ครั้งต่อตัว)', () => {
     let s = setup();
     const sd = put(s, 'p1', no('อัครเทวดา ซัน-ดาร์ก'), 2);

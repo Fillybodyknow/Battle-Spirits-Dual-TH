@@ -28,6 +28,7 @@ import {
   useGame,
   viewPlayer,
   partnerTurn,
+  lessonRunning,
 } from '../store';
 import { CardFace } from './CardFace';
 import { playOptions } from './Board';
@@ -36,6 +37,7 @@ import { ChainTracker, RevealFan } from './Fx';
 import { burstDeclineIndex, useQuickDecline } from './QuickDecline';
 import { useLastInputTouch } from '../touch';
 import { BTN, Modal } from './Modal';
+import { usePrefs } from '../prefs';
 import { panelStyle } from './PlayDialog';
 import { TurnBadge } from './StepSelect';
 
@@ -664,6 +666,7 @@ export function PromptBar() {
             {!actionsInPanel && mainActions.length > 0 && <div className="btn-row flex min-w-0 gap-1.5">{mainActions.map((a) => renderBtn(a))}</div>}
             <span className="flex-1" />
             <ChainTracker side="opp" />
+            <AutoPill />
             <PhaseButton btn={phaseBtn} />
           </div>
           <TurnBadge />
@@ -845,6 +848,27 @@ function ShortcutTag() {
   );
 }
 
+/** มือมุมขวาล่าง: ปุ่ม AUTO ย้ายจากมุมขวาล่างมาอยู่ข้างปุ่ม PASS (2VS2 / บทเรียน = ปุ่มมุมเดิม) */
+function AutoPill() {
+  const dock = usePrefs((p) => p.handDock);
+  const online = useGame((s) => s.online);
+  const autoPass = useGame((s) => s.autoPass);
+  const team = useGame((s) => !!s.state.players[viewPlayer(s)].partner);
+  if (!dock || team || lessonRunning()) return null;
+  const auto = !!online || autoPass;
+  return (
+    <button
+      type="button"
+      disabled={!!online}
+      onClick={() => useGame.getState().toggleAutoPass()}
+      className={`h-7 shrink-0 rounded-full border-2 px-2.5 text-[11px] font-black transition disabled:cursor-default ${auto ? 'border-sky-300 bg-sky-900/60 text-sky-100' : 'border-slate-600 bg-slate-900/70 text-slate-500 hover:text-slate-300'}`}
+      title={online ? 'Auto Pass (ออนไลน์เปิดตลอด)' : 'Auto Pass: Pass/ไม่ป้องกันให้เองเมื่อไม่มีอะไรใช้ได้'}
+    >
+      AUTO
+    </button>
+  );
+}
+
 function PhaseButton({ btn }: { btn: { label: string; sub: string; onClick: () => void; shortcut?: true } | null }) {
   if (!btn) return null;
   return (
@@ -874,42 +898,6 @@ export function useFlashUsable(cardId: string): boolean {
 }
 
 /** สีและไอคอนของบรรทัด Log ตามเนื้อหา */
-function logStyle(line: string): { icon: string; cls: string } {
-  if (line.startsWith('──')) return { icon: '', cls: 'mt-2 border-t border-yellow-400/20 pt-1.5 font-bold text-yellow-300' };
-  if (line.includes('ชนะ')) return { icon: '🏆', cls: 'font-bold text-yellow-200' };
-  if (line.includes('เสีย Life')) return { icon: '💔', cls: 'text-rose-300' };
-  if (line.includes('ถูกทำลาย') || line.includes('สูญสลาย')) return { icon: '💥', cls: 'text-rose-200/90' };
-  if (line.includes('ประกาศโจมตี')) return { icon: '⚔', cls: 'text-orange-200' };
-  if (line.includes('บล็อก')) return { icon: '🛡', cls: 'text-sky-200' };
-  if (line.includes('อัญเชิญ') || line.includes('วาง Nexus')) return { icon: '✦', cls: 'text-emerald-200' };
-  if (line.includes('Magic') || line.includes('Burst')) return { icon: '✧', cls: 'text-violet-200' };
-  if (line.includes('เอฟเฟกต์') || line.includes('[')) return { icon: '⚡', cls: 'text-amber-100' };
-  return { icon: '·', cls: 'text-slate-400' };
-}
-
-export function GameLog() {
-  const state = useGame((s) => s.state);
-  const blocking = useGame((s) => isFxBlocking(s.fx));
-  // ยังไม่บอกผลแพ้ชนะใน Log จนกว่าแอนิเมชันจะเล่นจบ
-  const lines = state.log
-    .filter((e) => !(blocking && e.type === 'gameOver'))
-    .map((e) => formatEvent(e, state))
-    .filter((l): l is string => l !== null);
-  return (
-    <ol className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3 py-2 text-xs">
-      {[...lines].reverse().map((line, i) => {
-        const s = logStyle(line);
-        return (
-          <li key={lines.length - i} className={`flex gap-1.5 ${s.cls}`}>
-            {s.icon && <span className="w-4 shrink-0 text-center">{s.icon}</span>}
-            <span className="min-w-0">{line}</span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
 export function ErrorToast() {
   const error = useGame((s) => s.error);
   const clearError = useGame((s) => s.clearError);

@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Login } from './screens/Login';
 import { useAccount } from './account/account';
 import { opponentOf } from '@bs/engine';
-import { useGame, viewPlayer } from './store';
-import { HandFan, PlayerMat } from './components/Board';
+import { lessonRunning, useGame, viewPlayer } from './store';
+import { BottomHand, HandFan, PlayerMat } from './components/Board';
 import { ChoiceDialog, ErrorToast, FlashCue, PromptBar, SummonPanel, ShownFan, TrashDialog, TrashSummonFan } from './components/Controls';
 import { UpdateNotice, WhatsNew } from './components/Updates';
 import { CornerButtons, FinalBlowWarning, FloatingInspector, PlayerPlate, TeamMiniPlate, TurnAura } from './components/Hud';
@@ -66,7 +66,7 @@ function WatchersBadge() {
 }
 
 /** ปุ่มลอยมุมซ้ายบน (แทน TopBar) */
-function Toolbar() {
+function Toolbar({ extra }: { extra?: React.ReactNode }) {
   const online = useGame((s) => s.online);
   const replay = useGame((s) => !!s.replay);
   // ดู Replay: เหลือแค่ตั้งค่า (ตัวควบคุม + ปุ่มออกอยู่ที่แถบกลางกระดาน ReplayBar)
@@ -81,10 +81,24 @@ function Toolbar() {
   if (online) {
     return (
       <div className="fixed top-2 left-2 z-[45] flex items-center gap-1.5">
+        {/* ผู้ชม: ปุ่มออกจากการชมให้เห็นชัด (เดิมอยู่ในตั้งค่าอย่างเดียว · ผู้เล่นรายงานว่าหาไม่เจอ) */}
+        {online.spectator && (
+          <button
+            type="button"
+            className={ICON_BTN}
+            title="ออกจากการชม"
+            onClick={() => {
+              if (confirm('ออกจากการชมแล้วกลับห้องดวล?')) useGame.getState().onlineLeave();
+            }}
+          >
+            <Icon name="back" />
+          </button>
+        )}
         <Settings />
         <ConcedeButton />
         <ReportButton className={ICON_BTN} />
         <WatchersBadge />
+        {extra}
       </div>
     );
   }
@@ -107,6 +121,7 @@ function Toolbar() {
       <Settings />
       <ConcedeButton />
       <ReportButton className={ICON_BTN} />
+      {extra}
     </div>
   );
 }
@@ -275,12 +290,55 @@ function GfxNotice() {
   );
 }
 
+/**
+ * กระดานสูงเกินพื้นที่ (จอเตี้ย / สนามการ์ดเยอะ) = ย่อทั้งกระดานลงให้พอดี แทนการล้นจอจนต้องเลื่อนเอง (เจ้าของโปรเจกต์รายงาน)
+ * ย่อด้วย transform (กระดานใช้ transform อยู่แล้ว: เอียง / จอสั่น · หน้าต่างลอย portal ออกไปนอกกระดาน) แล้วหักความสูงที่หายไปด้วย marginBottom
+ */
+function BoardFit({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState({ scale: 1, lost: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const main = el?.parentElement;
+    if (!el || !main) return;
+    const measure = () => {
+      // ความสูงจริงของกระดาน (ไม่นับ transform) เทียบกับพื้นที่ที่เหลือใน main หลังหักแถบบน/ล่าง
+      const natural = el.offsetHeight;
+      const others = [...main.children].filter((c) => c !== el).reduce((n, c) => n + (c as HTMLElement).offsetHeight, 0);
+      const gaps = parseFloat(getComputedStyle(main).rowGap || '0') * Math.max(0, main.children.length - 1);
+      const avail = main.clientHeight - others - gaps;
+      const scale = natural > avail + 1 && avail > 0 ? Math.max(0.6, avail / natural) : 1;
+      setFit((f) => (Math.abs(f.scale - scale) < 0.005 ? f : { scale, lost: natural * (1 - scale) }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    ro.observe(main);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div
+      ref={ref}
+      className="flex flex-1 flex-col"
+      style={fit.scale < 1 ? { transform: `scale(${fit.scale})`, transformOrigin: '50% 0', marginBottom: -fit.lost } : undefined}
+    >
+      {children}
+    </div>
+  );
+}
+
 function GameScreen() {
   const [inspector, setInspector] = useState(true);
   // โหมดลดเอฟเฟกต์อัตโนมัติ: วัดเฟรมเรตบนกระดานหลังฉากเปิดเกม/แอนิเมชันจบ
   const settled = useGame((s) => !s.fx.some((f) => f.kind === 'intro') && !(s.pregame && !s.pregame.chosen));
   useEffect(() => {
     if (settled) probeGfx();
+  }, [settled]);
+  // จอเตี้ยจนกระดานล้น: เข้าเกม (ฉากเปิดจบ) = เลื่อนให้เห็นสนามฝั่งเราครบ (Reserve / Life อยู่ล่าง) ไม่ต้องเลื่อนเอง · ครั้งเดียวต่อเกม
+  useEffect(() => {
+    if (!settled) return;
+    const m = document.querySelector('main');
+    if (m && m.scrollHeight > m.clientHeight + 1) m.scrollTop = m.scrollHeight;
   }, [settled]);
   // ผู้เล่นที่ถือเทิร์นอยู่ด้านล่าง (มือใหญ่ กดง่าย) เว้นแต่ตั้งมุมมองคงที่
   const bottom = useGame(viewPlayer);
@@ -289,6 +347,8 @@ function GameScreen() {
   // 1VS2: ฝั่งที่เล่นคนเดียวไม่มีมือ/ป้ายคนที่สอง
   const topTeam = useGame((s) => !!s.state.players[opponentOf(viewPlayer(s))].partner);
   const bottomTeam = useGame((s) => !!s.state.players[viewPlayer(s)].partner);
+  // มือมุมขวาล่าง: ปุ่มมุมขวาล่าง (ดูการ์ด / Chain / Log) ย้ายไปแถวปุ่มมุมซ้ายบน · AUTO อยู่ข้างปุ่ม PASS ในแถบกลาง
+  const docked = usePrefs((p) => p.handDock) && !bottomTeam && !lessonRunning();
   const partnerHidden = useGame((s) => s.partnerHandHidden);
   const tilt = usePrefs((p) => p.boardTilt);
   const replay = useGame((s) => !!s.replay);
@@ -299,12 +359,14 @@ function GameScreen() {
       <TurnAura />
       {/* กระดาน */}
       <div className="relative z-[1] flex min-w-0 flex-1 flex-col">
-        <Toolbar />
-        <main className="mx-auto flex min-h-0 w-full max-w-[1380px] flex-1 flex-col gap-1.5 overflow-y-auto px-3 pt-0 pb-0">
+        <Toolbar extra={docked ? <CornerButtons inspector={inspector} setInspector={setInspector} inline /> : undefined} />
+        {/* สนามการ์ดเยอะจนกระดานสูงเกินจอ = เลื่อนได้ แต่ซ่อนแถบ scroll (เส้นยาวด้านขวาทำให้เสียบรรยากาศ · ผู้เล่นรายงาน) */}
+        <main className="mx-auto flex min-h-0 w-full max-w-[1380px] flex-1 flex-col gap-1.5 no-scrollbar overflow-y-auto px-3 pt-0 pb-0">
           {/* เว้นที่ให้มือคู่แข่งแบบพัดที่ลอยอยู่ขอบบน */}
           <div className="h-[56px] shrink-0" />
           {/* โต๊ะ: สนามสองฝั่ง + แถบกลาง เอียงเป็นระนาบเดียว (ตั้งค่า → กราฟิก → เอียงกระดาน) */}
           {/* data-shake = ชั้นที่จอสั่น (แยกจาก main ที่ซูมกระแทก: แอนิเมชันสองตัวคนละ element → การ์ดจอทำแทนได้ทั้งคู่ ไม่ต้องวาดกระดานใหม่ทุกเฟรม) */}
+          <BoardFit>
           <div data-shake className="flex flex-1 flex-col">
             <div className={`board-tilt flex flex-1 flex-col gap-1.5 ${tilt ? 'tilted' : ''}`}>
               <PlayerMat player={top} top />
@@ -314,11 +376,12 @@ function GameScreen() {
               <PlayerMat player={bottom} />
             </div>
           </div>
-          {/* เว้นที่ให้มือแบบพัดที่ลอยอยู่ขอบล่าง */}
-          <div className="h-[104px] shrink-0" />
+          </BoardFit>
+          {/* เว้นที่ด้านล่าง: ป้ายชื่อเรา (ซ้ายล่าง) / แผงมือ (ขวาล่าง) / พัดมือกลางจอ อยู่ในแถบนี้ ไม่ทับกระดาน */}
+          <div className={`${docked ? "h-[56px]" : "h-[104px]"} shrink-0`} />
         </main>
         <HandFan player={top} top />
-        <HandFan player={bottom} />
+        <BottomHand player={bottom} />
         {/* 2VS2: มือของคนที่สองของแต่ละทีม (พัดเดียวกับคนหลัก แบ่งครึ่งจอ: คู่แข่ง 2 = บนซ้าย · เพื่อนร่วมทีม = ล่างขวา หงายหน้า ดูได้อย่างเดียว) */}
         {topTeam && <HandFan player={top} top partner />}
         {bottomTeam && !partnerHidden && <HandFan player={bottom} partner />}
@@ -339,7 +402,7 @@ function GameScreen() {
       {bottomTeam && <TeamMiniPlate player={bottom} corner="bottom-right" />}
       {topTeam && <TeamMiniPlate player={top} corner="top-left" />}
       <FloatingInspector enabled={inspector} />
-      <CornerButtons inspector={inspector} setInspector={setInspector} />
+      {!docked && <CornerButtons inspector={inspector} setInspector={setInspector} />}
 
       <AttackArrow />
       <DragGhost />

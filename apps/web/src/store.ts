@@ -98,10 +98,14 @@ export type MagicTiming = 'main' | 'flash';
 export interface TutorialHooks {
   guard(action: Action): boolean;
   after(action: Action): void;
+  /** บทเรียนจริง (ดวลกับบอทก็ใช้ hooks นี้กั้น action ของบอท แต่ไม่ใช่บทเรียน) */
+  lesson?: boolean;
 }
 let tutorialHooks: TutorialHooks | null = null;
 /** กำลังเล่นบทเรียน (ทางลัดปฏิเสธ / ตอบอัตโนมัติไม่ทำงาน) */
 export const tutorialRunning = () => tutorialHooks !== null;
+/** กำลังเล่นบทเรียนจริง (ไม่รวมดวลกับบอท) · มือมุมขวาล่างปิดเฉพาะบทเรียน: บทเรียนส่องไฟตามตำแหน่งพัดกลางจอ */
+export const lessonRunning = () => !!tutorialHooks?.lesson;
 
 /** การปฏิเสธที่ผู้เล่นสั่งให้จำ (ทำในเครื่องนี้เท่านั้น) */
 export interface AutoDecline {
@@ -1787,7 +1791,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         if (e.amount < 0) t += 500;
         break;
       case 'cardLocked':
-        out.push({ kind: 'float', anchor: `[data-field-card="${e.cardId}"]`, text: 'โจมตี/ป้องกันไม่ได้ในเทิร์นนี้', tone: 'bad', delay: t });
+        out.push({ kind: 'float', anchor: `[data-field-card="${e.cardId}"]`, text: e.negated === 'only' ? 'สูญเสียเอฟเฟกต์' : e.negated === 'locked' ? 'สูญเสียเอฟเฟกต์ · โจมตี/ป้องกันไม่ได้' : 'โจมตี/ป้องกันไม่ได้ในเทิร์นนี้', tone: 'bad', delay: t });
         t += 450;
         break;
       case 'coresPaidToBlock':
@@ -2716,6 +2720,8 @@ interface Store {
   /** แผงรายละเอียด: การ์ดที่ชี้อยู่ และการ์ดที่คลิกปักไว้ */
   hovered: string | null;
   pinned: string | null;
+  /** Log: บรรทัดเอฟเฟกต์ที่จะไฮไลต์ในแผงรายละเอียด เมื่อดูการ์ดใบนี้จาก Log */
+  inspectLines: { cardId: string; lines: number[] } | null;
   /** ดู Trash ของผู้เล่น */
   trashView: PlayerId | null;
   /** 2VS2: Trash ที่ดูอยู่เป็นของคนที่สองของทีม */
@@ -4342,6 +4348,7 @@ export const useGame = create<Store>((set, get) => {
     evolveCard: null,
     hovered: null,
     pinned: null,
+    inspectLines: null,
     trashView: null,
     trashViewPartner: false,
     trashFan: null,

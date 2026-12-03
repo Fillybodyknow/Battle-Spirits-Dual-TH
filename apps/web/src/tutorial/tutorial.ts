@@ -207,6 +207,7 @@ export function startTutorial(id: string, opts: TutorialRun = {}): boolean {
   savedFixedView = g.fixedView;
   useGame.setState({ fixedView: true });
   setTutorialHooks({
+    lesson: true,
     guard: (a) => {
       if (bypass) return true;
       const t = useTutorial.getState();

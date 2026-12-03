@@ -1,13 +1,14 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { create } from 'zustand';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
-import { burstSetDone, fieldCost, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId } from '@bs/engine';
+import { burstSetDone, quickAbility, fieldCost, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId } from '@bs/engine';
 import { COLOR_LABEL, playerLabel } from '../format';
 import { GEM_IMG, IMG } from '../assets';
 import type { Fx } from '../store';
 import { blockCandidates, braveSlot, controls, hiddenFrom, mine, braveHostOf, braveHosts, canDropBurst, canQuickSummon, handFieldAction, separatePlacement, viewPlayer, mySeat, partnerName } from '../store';
 import { usePrefs, type HandLayout } from '../prefs';
-import { castHandSlots, sortHand } from '../store';
+import { castHandSlots, lessonRunning, sortHand } from '../store';
 import { CastRestCard, pickingCores } from './Fx';
 import { allocOf, isDistributeCandidate, isMultiCardCandidate, pickedOf } from '../store';
 import { actingPlayer, burstPrompted, burstUseChoice, burstUsePicked, canEvolve, db, isMultiHostCandidate, flashPlayer, inMain, isChoiceCandidate, isFxBlocking, handMagicTimings, kagemushaChoice, responseOptions, simulateEvolve, simulateMove, useGame } from '../store';
@@ -1952,7 +1953,7 @@ function OutsideZone({ player, partner }: { player: PlayerId; partner?: boolean 
 }
 
 
-function HandCard({ cardId, hidden, small, fan, shown: order }: { cardId: string; hidden: boolean; small?: boolean; fan?: FanPos; shown?: string[] }) {
+function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { cardId: string; hidden: boolean; small?: boolean; fan?: FanPos; shown?: string[]; /** มือมุมขวาล่าง (Flash): ใบที่มี Flash แต่ตอนนี้ใช้ไม่ได้ = แสดงจาง */ dimUnusable?: boolean }) {
   // 2VS2: การ์ดในมือของเพื่อนร่วมทีม (ที่นั่งของการ์ดไม่ใช่ที่นั่งที่แสดงอยู่) = ดูได้อย่างเดียว
   const readOnly = useGame((s) => s.state.mode === '2v2' && (s.state.cards[cardId]?.seat ?? 0) !== (s.state.players[s.state.cards[cardId]?.owner ?? 'p1'].active ?? 0));
   const state = useGame((s) => s.state);
@@ -1983,7 +1984,7 @@ function HandCard({ cardId, hidden, small, fan, shown: order }: { cardId: string
   /** การ์ดใบอื่นในมือเดียวกันกำลังถูกลากมาวาง (สลับตำแหน่ง) */
   const reorderOver = useGame((s) => !!order && !!s.handDrag && s.handDrag !== cardId && order.includes(s.handDrag));
   const [dropSide, setDropSide] = useState<'l' | 'r' | null>(null);
-  const style = fan ? fanStyle(fan, hovering || selected, flashUsable && !hidden) : undefined;
+  const style = fan ? fanStyle(fan, hovering || selected, (flashUsable || !!dimUnusable) && !hidden) : undefined;
 
   if (hidden && !shown) {
     // ใส่ data-hand-card ด้วย: แอนิเมชันจั่ว/ลงการ์ด/กลับขึ้นมือของมือที่คว่ำไว้ (มือคู่แข่ง) ต้องใช้ตำแหน่งนี้
@@ -2152,6 +2153,14 @@ function HandCard({ cardId, hidden, small, fan, shown: order }: { cardId: string
             FLASH
           </div>
         )}
+        {dimUnusable && !flashUsable && !candidate && (
+          <div
+            title="มีเอฟเฟกต์ Flash แต่ตอนนี้ใช้ไม่ได้ (เช่น คอร์ไม่พอ)"
+            className={`pointer-events-none absolute ${tagPos} rounded bg-slate-600 py-0.5 text-center text-[11px] font-black text-slate-100 shadow ring-1 ring-slate-400/60`}
+          >
+            ใช้ไม่ได้
+          </div>
+        )}
       </div>
       {kage && kageMenu && (
         <HandMenuPortal anchor={cardRef} below={!!fan?.top}>
@@ -2308,7 +2317,27 @@ const DRAG_START = 6;
  * มือแบบพัด ลอยทับขอบล่าง (มือคู่แข่ง = ขอบบน) และจมลงใต้ขอบเล็กน้อย
  * การ์ดขนาดเดิมเสมอ ถ้ามือยาวเกินหน้าต่าง: เลื่อนซ้าย/ขวาได้ด้วย เอาเมาส์ค้างที่ขอบ, กดลาก (เมาส์/นิ้ว), ลูกศรที่ขอบ, ลูกล้อเมาส์
  */
-export function HandFan({ player, top, partner = false }: { player: PlayerId; top?: boolean; partner?: boolean }) {
+export function HandFan({
+  player,
+  top,
+  partner = false,
+  only,
+  noTarget,
+  sink,
+  dimUnusable,
+}: {
+  player: PlayerId;
+  top?: boolean;
+  partner?: boolean;
+  /** มือมุมขวาล่าง: แสดงกลางจอเฉพาะใบเหล่านี้ (ถูกถาม) */
+  only?: string[];
+  /** ไม่ใส่ data-player-target (แผงมือที่มุมเป็นเป้าแทน) */
+  noTarget?: boolean;
+  /** จมลงชั่วคราว (วางคอร์ / เลือกเป้าบนสนาม) ไม่บังสนาม */
+  sink?: boolean;
+  /** Flash: ใบที่ใช้ไม่ได้ตอนนี้แสดงจาง */
+  dimUnusable?: boolean;
+}) {
   const hidden = useGame((s) => hiddenFrom(s, player));
   /**
    * 2VS2: มือของแต่ละทีมแยกสองฝั่ง ตรงกับช่องของเจ้าของบนแผ่นสนาม
@@ -2316,7 +2345,9 @@ export function HandFan({ player, top, partner = false }: { player: PlayerId; to
    */
   // ซ่อนมือเพื่อนแล้ว: มือเรา (ล่าง) กางเต็มความกว้างเหมือนปกติ
   const split = useGame((s) => !!s.state.players[player].partner && !(!top && s.partnerHandHidden));
-  const hand = useShownHand(player, hidden, partner);
+  const shownAll = useShownHand(player, hidden, partner);
+  const onlyKey = only?.join(',');
+  const hand = useMemo(() => (onlyKey === undefined ? shownAll : shownAll.filter((id) => onlyKey.split(',').includes(id))), [shownAll, onlyKey]);
   // เมจิกที่ยังร่ายไม่จบ: เว้นช่องเดิมในพัดไว้ (การ์ดพักลอยเหนือช่องระหว่างรอเลือก)
   // 2VS2: ช่องพักของเมจิกที่ร่ายอยู่ = พัดมือของเจ้าของการ์ด (ไม่ใช่ทุกใบของฝั่งนี้)
   const slotKey = useGame((s) => {
@@ -2509,10 +2540,11 @@ export function HandFan({ player, top, partner = false }: { player: PlayerId; to
   return (
     <div
       ref={outerRef}
-      data-player-target={split ? undefined : player}
+      data-player-target={split || noTarget ? undefined : player}
       data-setup={partner ? undefined : top ? 'hand-top' : 'hand-bottom'}
       data-hand-fan={partner ? undefined : true}
       className={`pointer-events-none fixed z-20 flex h-0 justify-center ${!split ? 'left-0 right-[var(--sidebar)]' : SPLIT_FAN[top ? 'top' : 'bottom'][partner ? 'partner' : 'main']} ${top ? 'top-0 items-start' : 'bottom-0 items-end'}`}
+      style={{ transform: sink ? 'translateY(150px)' : undefined, transition: 'transform 220ms ease-out' }}
     >
       {/* 2VS2: เป้าของการโจมตีตรง = กลางจอระหว่างทั้งสองคนของทีม (ไลฟ์ลดทั้งคู่) ไม่ใช่พัดมือของคนแรก */}
       {split && !partner && <div data-player-target={player} aria-hidden="true" className={`pointer-events-none fixed left-1/2 h-28 w-24 -translate-x-1/2 ${top ? 'top-0' : 'bottom-0'}`} />}
@@ -2547,7 +2579,7 @@ export function HandFan({ player, top, partner = false }: { player: PlayerId; to
                 // ช่องของเมจิกที่ยังร่ายไม่จบ: การ์ดพักในช่องเดิม ยกขึ้นเล็กน้อย ซ้อนกับใบข้าง ๆ ตามลำดับเหมือนการ์ดในมือ
                 <CastSlot key={`slot-${it.id}`} cardId={it.id} top={top} fan={{ index, off: index - center, spread, top, layout }} />
               ) : (
-                <HandCard key={it.id} cardId={it.id} hidden={hidden} shown={hidden ? undefined : hand} fan={{ index, off: index - center, spread, top, layout }} />
+                <HandCard key={it.id} cardId={it.id} hidden={hidden} shown={hidden ? undefined : hand} fan={{ index, off: index - center, spread, top, layout }} dimUnusable={dimUnusable} />
               ),
             )}
           </div>
@@ -2556,6 +2588,211 @@ export function HandFan({ player, top, partner = false }: { player: PlayerId; to
         {overflow && offset < maxOffset - 0.5 && arrow(1)}
       </div>
     </div>
+  );
+}
+
+/** มือมุมขวาล่าง: เปิดมือกลางจออยู่ (กดแผงที่มุม) · กลับมุมเมื่อกดเก็บ / เปลี่ยนสเต็ป / เปลี่ยนเทิร์น */
+export const useHandDock = create<{ centered: boolean }>(() => ({ centered: false }));
+
+/** ขนาดการ์ดย่อในแผงมุม */
+const DOCK_CARD_W = 60;
+const DOCK_MAX_W = 250;
+
+/** แผงการ์ดในมือที่มุมขวาล่าง: การ์ดย่อซ้อนกัน แตะ = เปิดมือกลางจอ · data-hand-card ใส่ทุกใบ (แอนิเมชันจั่ว/ลง/กลับขึ้นมือใช้ตำแหน่งนี้) */
+function HandDock({ player, exclude }: { player: PlayerId; exclude?: string[] }) {
+  const hidden = useGame((s) => hiddenFrom(s, player));
+  const state = useGame((s) => s.state);
+  const all = useShownHand(player, hidden);
+  const ex = exclude?.join(',') ?? '';
+  const ids = ex ? all.filter((id) => !ex.split(',').includes(id)) : all;
+  const n = ids.length;
+  const step = n > 1 ? Math.min(30, (DOCK_MAX_W - DOCK_CARD_W) / (n - 1)) : 0;
+  const width = DOCK_CARD_W + step * Math.max(0, n - 1);
+  return (
+    <button
+      type="button"
+      data-hand-dock
+      title={ex ? 'การ์ดในมือที่เหลือ: แตะเพื่อเปิดทั้งหมด' : 'แตะเพื่อเปิดการ์ดในมือ'}
+      onClick={() => useHandDock.setState({ centered: true })}
+      className="group pointer-events-auto fixed right-[calc(var(--sidebar)+14px)] bottom-2 z-20 flex flex-col items-center gap-1 rounded-2xl px-2 pt-2 pb-1 transition hover:-translate-y-1"
+    >
+      <div className="relative h-[86px]" style={{ width }}>
+        {ids.map((id, i) => {
+          const def = db.get(state.cards[id]!.cardNo);
+          const off = i - (n - 1) / 2;
+          return (
+            <div
+              key={id}
+              data-hand-card={id}
+              className="absolute bottom-0 h-[84px] overflow-hidden rounded-md shadow-[0_4px_10px_rgba(0,0,0,0.6)] ring-1 ring-black/40"
+              style={{ left: i * step, width: DOCK_CARD_W, transform: `rotate(${off * Math.min(4, 24 / Math.max(n, 1))}deg)`, transformOrigin: '50% 120%' }}
+            >
+              {hidden ? <CardBack /> : <CardFace def={def} size="xs" />}
+            </div>
+          );
+        })}
+      </div>
+      <span className="rounded-full border border-sky-300/50 bg-slate-950/90 px-2.5 py-0.5 text-[11px] font-black whitespace-nowrap text-sky-100 shadow group-hover:border-sky-200 group-hover:text-white">
+        มือ {all.length} {ex ? `· อีก ${n} ใบ` : '· แตะเพื่อเปิด'}
+      </span>
+    </button>
+  );
+}
+
+/** เป้าของการโจมตีตรง (แอนิเมชันพุ่งโจมตี / ไลฟ์ลด) = กลางขอบล่างจอ · มือเก็บที่มุมแล้วไม่ใช่เป้า (เดิมพุ่งไปที่มุม · เจ้าของโปรเจกต์รายงาน) */
+function PlayerTarget({ player }: { player: PlayerId }) {
+  return <div data-player-target={player} aria-hidden="true" className="pointer-events-none fixed bottom-0 left-[calc((100%-var(--sidebar))/2)] h-28 w-24 -translate-x-1/2" />;
+}
+
+/** ตำแหน่งการ์ดในมือของผู้เล่นนี้ที่แสดงอยู่ด้านล่าง (พัดกลางจอ / แผงมุม) */
+function handCardRects(player: PlayerId): Map<string, DOMRect> {
+  const hand = new Set(useGame.getState().state.players[player].hand);
+  const out = new Map<string, DOMRect>();
+  for (const el of document.querySelectorAll<HTMLElement>('[data-hand-fan] [data-hand-card], [data-hand-dock] [data-hand-card]')) {
+    const id = el.dataset.handCard!;
+    if (hand.has(id) && !out.has(id)) out.set(id, el.getBoundingClientRect());
+  }
+  return out;
+}
+
+/** FLIP: การ์ดที่ย้ายที่ (มุม ⇄ กลางจอ) เลื่อนจากตำแหน่งเดิมมาตำแหน่งใหม่ · ใช้ translate/scale (ซ้อนบน transform เอียงของพัด) · ไล่ทีละใบสั้น ๆ */
+function flyHandCards(player: PlayerId, before: Map<string, DOMRect>) {
+  const hand = new Set(useGame.getState().state.players[player].hand);
+  let k = 0;
+  for (const el of document.querySelectorAll<HTMLElement>('[data-hand-fan] [data-hand-card], [data-hand-dock] [data-hand-card]')) {
+    const id = el.dataset.handCard!;
+    const a = before.get(id);
+    if (!hand.has(id) || !a || !el.animate) continue;
+    const b = el.getBoundingClientRect();
+    if (b.width === 0) continue;
+    const dx = a.left + a.width / 2 - (b.left + b.width / 2);
+    const dy = a.top + a.height / 2 - (b.top + b.height / 2);
+    if (Math.abs(dx) < 3 && Math.abs(dy) < 3) continue;
+    el.animate([{ translate: `${dx}px ${dy}px`, scale: String(a.width / b.width) }, { translate: '0px 0px', scale: '1' }], {
+      duration: 300,
+      delay: Math.min(k++, 12) * 18,
+      easing: 'cubic-bezier(.2,.8,.25,1)',
+      fill: 'backwards',
+    });
+  }
+}
+
+/**
+ * มือของผู้เล่นด้านล่าง
+ * - ตั้งค่า "มือมุมขวาล่าง" (ค่าเริ่มต้น): ปกติเก็บที่มุม (ไม่บังสนาม) · กดแผงมุม = เปิดพัดกลางจอ + ปุ่มเก็บมือ
+ *   ถูกถาม (Flash ที่มีการ์ดในมือใช้ได้ / เลือกการ์ดจากมือ / Kagemusha) = เด้งเฉพาะใบที่ใช้ได้มากลางจอ ใบอื่นอยู่ที่มุม
+ *   วางคอร์ / จ่ายคอสต์ / เลือกเป้าบนสนาม = พัดกลางจอจมลงชั่วคราว
+ * - ปิด / 2VS2 (พัดแบ่งครึ่งจอ) / บทเรียน: พัดกลางขอบล่างแบบเดิม
+ */
+export function BottomHand({ player }: { player: PlayerId }) {
+  const dockPref = usePrefs((p) => p.handDock);
+  // 2VS2: มุมขวาล่างเป็นป้ายเพื่อนร่วมทีม = พัดแบบเดิม
+  const split = useGame((s) => !!s.state.players[player].partner);
+  const tutorial = lessonRunning();
+  const centered = useHandDock((s) => s.centered);
+  const stepKey = useGame((s) => `${s.state.turn}|${s.state.phase}`);
+  // เปลี่ยนสเต็ป/เทิร์น = กลับไปเก็บที่มุม
+  useEffect(() => {
+    useHandDock.setState({ centered: false });
+  }, [stepKey]);
+  // ใบที่ถูกถาม: Kagemusha / เลือกการ์ดจากมือ / Flash Timing ที่มีการ์ดในมือใช้ได้
+  const asked = useGame((s) => {
+    const hand = s.state.players[player].hand;
+    const k = kagemushaChoice(s.state);
+    if (k && k.player === player) return hand.filter((id) => id in k.byCard).join(',');
+    const c = s.state.choice;
+    if (c && c.player === player && (c.kind === 'card' || c.kind === 'multiCard')) {
+      const ids = hand.filter((id) => c.candidates.includes(id));
+      if (ids.length > 0) return ids.join(',');
+    }
+    // Trigger Counter / U Hand: ถามเป็นตัวเลือกที่มีชื่อการ์ดในมือ ("ใช้ Trigger Counter: X" / "U Hand (จากมือ): X")
+    if (c && c.player === player && c.kind === 'option') {
+      const labels = c.options.filter((o) => o.includes('Trigger Counter:') || o.startsWith('U Hand'));
+      const ids = labels.length ? hand.filter((id) => labels.some((o) => o.endsWith(db.get(s.state.cards[id]!.cardNo).name) || o.includes(`: ${db.get(s.state.cards[id]!.cardNo).name} (`))) : [];
+      if (ids.length > 0) return ids.join(',');
+    }
+    if (isFxBlocking(s.fx) || hiddenFrom(s, player) || flashPlayer(s.state) !== player) return '';
+    // Flash Timing: ทุกใบที่มีเอฟเฟกต์ Flash / Quick (ใช้ได้ = เรืองแสง · ใช้ไม่ได้ตอนนี้ = แสดงจาง · เจ้าของโปรเจกต์กำหนด)
+    const o = responseOptions(s.state, player);
+    return hand
+      .filter((id) => !(s.state.shownCards ?? []).includes(id))
+      .filter((id) => o.magic.includes(id) || o.quick.includes(id) || handMagicTimings(s.state, id).includes('flash') || !!quickAbility(s.state, db, id))
+      .join(',');
+  });
+  // พัดกลางจอที่ผู้เล่นเรียกเอง: แตะตรงไหนก็ได้นอกพัด = เก็บกลับมุม (เจ้าของโปรเจกต์กำหนด) · คลิกนั้นยังทำงานตามปกติ (ไม่กันเหตุการณ์)
+  // ยกเว้น: การ์ดในมือ / ปุ่มทุกชนิด / แผงเล่นการ์ด·เมนูการ์ด / ระหว่างเล่นการ์ด·วางคอร์·ลาก·เลือกคอร์ / ถูกถามเลือก
+  useEffect(() => {
+    if (!centered) return;
+    const onClick = (e: MouseEvent) => {
+      const t = e.target as Element | null;
+      if (!t?.closest || t.closest('[data-hand-card], [data-hand-collapse], [data-tutorial="hand-menu"], [data-tutorial="play-panel"], button, a, input, select, textarea, [role="dialog"]')) return;
+      const g = useGame.getState();
+      if (g.play || g.playCores || g.multi || g.dragging || g.evolveCard || g.selectedCores.length > 0 || g.state.choice) return;
+      useHandDock.setState({ centered: false });
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [centered]);
+  const flashTime = useGame((s) => flashPlayer(s.state) === player);
+  // วางคอร์ / จ่ายคอสต์ / เลือกเป้าบนสนาม: พัดกลางจอจมลง
+  const sink = useGame((s) => {
+    if (s.playCores || s.multi) return true;
+    const c = s.state.choice;
+    if (!c) return false;
+    if (c.kind === 'placeCores' || c.kind === 'payCost' || c.kind === 'distribute') return true;
+    if (c.kind === 'card' || c.kind === 'multiCard') {
+      const onField = (id: string) => s.state.players.p1.field.includes(id) || s.state.players.p2.field.includes(id);
+      return c.candidates.some(onField) && !c.candidates.some((id) => s.state.players[player].hand.includes(id));
+    }
+    return false;
+  });
+  // แอนิเมชันสลับมุม ⇄ กลางจอ: จำตำแหน่งการ์ดก่อนสลับ (ตอน render ยังเป็นหน้าจอเดิม) แล้วเลื่อนจากที่เดิมไปที่ใหม่หลังวาง
+  const active = dockPref && !split && !tutorial;
+  const mode = !active ? 'off' : centered ? 'center' : asked ? `asked:${asked}` : 'dock';
+  const prevMode = useRef(mode);
+  const snap = useRef<Map<string, DOMRect> | null>(null);
+  if (prevMode.current !== mode && !snap.current && prevMode.current !== 'off' && mode !== 'off') snap.current = handCardRects(player);
+  useLayoutEffect(() => {
+    const before = snap.current;
+    snap.current = null;
+    prevMode.current = mode;
+    if (before) flyHandCards(player, before);
+  }, [mode, player]);
+  if (!active) return <HandFan player={player} />;
+  if (centered) {
+    return (
+      <>
+        <HandFan player={player} sink={sink} />
+        <button
+          type="button"
+          data-hand-collapse
+          onClick={() => useHandDock.setState({ centered: false })}
+          className="pointer-events-auto fixed right-[calc(var(--sidebar)+18px)] bottom-4 z-20 flex items-center gap-1.5 rounded-full border border-sky-300/60 bg-slate-950/90 px-3 py-1.5 text-xs font-black text-sky-100 shadow-lg transition hover:border-sky-200 hover:text-white"
+          title="เก็บการ์ดในมือไปที่มุมขวาล่าง"
+        >
+          เก็บมือ
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="9 5 16 12 9 19" />
+          </svg>
+        </button>
+      </>
+    );
+  }
+  if (asked) {
+    const ids = asked.split(',');
+    return (
+      <>
+        <HandFan player={player} only={ids} noTarget sink={sink} dimUnusable={flashTime} />
+        <HandDock player={player} exclude={ids} />
+        <PlayerTarget player={player} />
+      </>
+    );
+  }
+  return (
+    <>
+      <HandDock player={player} />
+      <PlayerTarget player={player} />
+    </>
   );
 }
 

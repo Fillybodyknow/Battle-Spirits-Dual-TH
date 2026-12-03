@@ -5,7 +5,7 @@ import { playerLabel } from '../format';
 import { actingPlayer, chainEntries, db, isFxBlocking, partnerName, useGame, viewPlayer } from '../store';
 import { CardFace } from './CardFace';
 import { CardInspector } from './CardInspector';
-import { GameLog } from './Controls';
+import { GameLog } from './GameLog';
 import { seatKey } from '../online/transport';
 import { Icon } from './Icon';
 import { DiamondAvatar, useSeatAvatar } from './SeatAvatar';
@@ -135,7 +135,13 @@ export function FloatingInspector({ enabled }: { enabled: boolean }) {
   const touch = useLastInputTouch();
   const touchInspected = useTouchInspected();
   const shown = touch ? touchInspected : (hovered ?? pinned);
-  const show = enabled && !!shown;
+  // จังหวะที่ต้องคลิกคอร์ (วาง/จ่ายคอร์, เลือกหรือลากคอร์): ซ่อนแผงชั่วคราว ไม่บังคอร์ในรีเสิร์ฟ (จอเตี้ยแผงยาวลงมาทับมุมซ้ายล่าง · ผู้เล่นรายงาน)
+  const coreBusy = useGame((s) => {
+    if (s.playCores || s.multi || s.selectedCores.length > 0 || s.dragging) return true;
+    const k = s.state.choice?.kind;
+    return k === 'payCost' || k === 'placeCores' || k === 'distribute';
+  });
+  const show = enabled && !!shown && !coreBusy;
   if (!show) return null;
   const sticky = touch || (!!pinned && !hovered);
   return (
@@ -163,8 +169,12 @@ export function FloatingInspector({ enabled }: { enabled: boolean }) {
 const CORNER_BTN =
   'relative flex h-12 w-12 items-center justify-center rounded-full border-2 bg-gradient-to-b from-slate-700 to-slate-950 text-lg font-black shadow-[0_0_12px_rgba(56,189,248,0.35)] transition hover:scale-105';
 
+/** ขนาดเดียวกับปุ่มมุมซ้ายบน (ICON_BTN ใน App.tsx) */
+const INLINE_BTN =
+  'relative flex h-10 w-10 items-center justify-center rounded-full border bg-gradient-to-b from-slate-700 to-slate-900 text-lg shadow-[0_0_12px_rgba(56,189,248,0.25)] transition hover:scale-105';
+
 /** ปุ่มมุมขวาล่าง: Auto Pass / รายละเอียดการ์ด / Chain / Log */
-export function CornerButtons({ inspector, setInspector }: { inspector: boolean; setInspector: (v: boolean) => void }) {
+export function CornerButtons({ inspector, setInspector, inline }: { inspector: boolean; setInspector: (v: boolean) => void; /** มือมุมขวาล่าง: อยู่ในแถวปุ่มมุมซ้ายบน (ไม่มี AUTO: อยู่ข้างปุ่ม PASS) */ inline?: boolean }) {
   const online = useGame((s) => s.online);
   const autoPass = useGame((s) => s.autoPass);
   const toggleAutoPass = useGame((s) => s.toggleAutoPass);
@@ -176,33 +186,35 @@ export function CornerButtons({ inspector, setInspector }: { inspector: boolean;
 
   return (
     <>
-      <div className="fixed right-3 bottom-3 z-[44] flex items-end gap-2">
-        <button
-          type="button"
-          disabled={!!online}
-          onClick={toggleAutoPass}
-          className={`${CORNER_BTN} ${on(auto)} text-[11px] disabled:cursor-default`}
-          title={online ? 'Auto Pass (ออนไลน์เปิดตลอด)' : 'Auto Pass: Pass/ไม่ป้องกันให้เองเมื่อไม่มีอะไรใช้ได้'}
-        >
-          AUTO
-        </button>
-        <button type="button" onClick={() => setInspector(!inspector)} className={`${CORNER_BTN} ${on(inspector)}`} title="แสดงรายละเอียดการ์ดเมื่อชี้">
+      <div className={inline ? 'flex items-center gap-1.5' : 'fixed right-3 bottom-3 z-[44] flex items-end gap-2'}>
+        {!inline && (
+          <button
+            type="button"
+            disabled={!!online}
+            onClick={toggleAutoPass}
+            className={`${CORNER_BTN} ${on(auto)} text-[11px] disabled:cursor-default`}
+            title={online ? 'Auto Pass (ออนไลน์เปิดตลอด)' : 'Auto Pass: Pass/ไม่ป้องกันให้เองเมื่อไม่มีอะไรใช้ได้'}
+          >
+            AUTO
+          </button>
+        )}
+        <button type="button" onClick={() => setInspector(!inspector)} className={`${inline ? INLINE_BTN : CORNER_BTN} ${on(inspector)}`} title="แสดงรายละเอียดการ์ดเมื่อชี้">
           <Icon name="info" />
         </button>
-        <button type="button" onClick={() => setPanel(panel === 'chain' ? null : 'chain')} className={`${CORNER_BTN} ${on(panel === 'chain' || chain.length > 0)}`} title="Chain ปัจจุบัน">
+        <button type="button" onClick={() => setPanel(panel === 'chain' ? null : 'chain')} className={`${inline ? INLINE_BTN : CORNER_BTN} ${on(panel === 'chain' || chain.length > 0)}`} title="Chain ปัจจุบัน">
           <Icon name="chain" />
           {chain.length > 0 && (
             <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-amber-400 px-1.5 text-xs font-black text-slate-900 shadow">{chain.length}</span>
           )}
         </button>
-        <button type="button" onClick={() => setPanel(panel === 'log' ? null : 'log')} className={`${CORNER_BTN} ${on(panel === 'log')}`} title="Log">
+        <button type="button" onClick={() => setPanel(panel === 'log' ? null : 'log')} className={`${inline ? INLINE_BTN : CORNER_BTN} ${on(panel === 'log')}`} title="Log">
           <Icon name="log" />
         </button>
       </div>
 
       {panel && (
         <aside
-          className="fixed top-16 right-3 bottom-20 z-[44] flex w-[340px] flex-col overflow-hidden rounded-xl border border-sky-400/30 bg-slate-950/95 shadow-[0_10px_40px_rgba(0,0,0,0.7)] backdrop-blur"
+          className="fixed top-16 right-3 bottom-20 z-[44] flex w-[400px] max-w-[calc(var(--app-w,100vw)-1.5rem)] flex-col overflow-hidden rounded-xl border border-sky-400/30 bg-slate-950/95 shadow-[0_10px_40px_rgba(0,0,0,0.7)] backdrop-blur"
           style={{ animation: 'lobby-in-right 0.25s ease-out both' }}
         >
           <div className="flex items-center justify-between border-b border-slate-800 px-3 py-2">

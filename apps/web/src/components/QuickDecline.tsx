@@ -6,7 +6,7 @@
  */
 import { useEffect } from 'react';
 import type { GameState } from '@bs/engine';
-import { burstPrompted, burstUseChoice, controls, isFxBlocking, tutorialRunning, useGame, type AutoDecline } from '../store';
+import { burstPrompted, burstUseChoice, controls, isFxBlocking, lessonRunning, useGame, type AutoDecline } from '../store';
 import { lastInputWasTouch } from '../touch';
 
 /** ส่วนของการปฏิเสธที่จำไว้ที่ยังมีผล (เบิร์ส: ใบเดิม เทิร์นเดิม · แฟลช: แอทแท็คสเต็ปของเทิร์นเดิม) */
@@ -39,7 +39,7 @@ export function AutoDeclineBar() {
   });
 
   useEffect(() => {
-    if (blocking || state.winner || tutorialRunning()) return;
+    if (blocking || state.winner || lessonRunning()) return;
     let act: (() => void) | null = null;
     if (active.burst && state.choice?.player === active.burst.player && controls({ online }, active.burst.player)) {
       const i = burstDeclineIndex(state);
@@ -109,12 +109,12 @@ export function useQuickDecline(fn: (() => void) | null): void {
     };
     const onMenu = (e: MouseEvent) => {
       // กดค้างบนจอสัมผัส = เปิดดูการ์ด (touch.ts) ไม่ใช่ปฏิเสธ
-      if (lastInputWasTouch() || tutorialRunning()) return;
+      if (lastInputWasTouch() || lessonRunning()) return;
       e.preventDefault();
       fn();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || e.repeat || typing(e.target) || tutorialRunning()) return;
+      if (e.code !== 'Space' || e.repeat || typing(e.target) || lessonRunning()) return;
       e.preventDefault();
       fn();
     };
