@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { deckName, rarityOf, type CardDef } from '@bs/cards';
+import { BANLIST, deckName, rarityOf, type CardDef } from '@bs/cards';
 import { COLOR_LABEL, TYPE_LABEL } from '../format';
+import { NEW_CARDS } from '../newCards';
 
 /** ตัวกรอง + เรียงคลังการ์ดในหน้าจัดเด็ค */
 
@@ -17,28 +18,80 @@ const COLORS: { id: Color; swatch: string }[] = [
   { id: 'blue', swatch: 'bg-sky-500' },
 ];
 
-/** ช่วงคอสต์ (7 = 7 ขึ้นไป) */
-const COSTS = [0, 1, 2, 3, 4, 5, 6, 7];
-const costBucket = (c: CardDef) => Math.min(7, c.cost);
+/** แถบเลื่อนช่วงตัวเลข: [ต่ำสุด, สูงสุด] · ค่า max ของแถบ = "ขึ้นไป" */
+const RANGES = {
+  cost: { min: 0, max: 10, step: 1, label: 'คอสต์', fmt: (v: number) => (v >= 10 ? '10+' : String(v)) },
+  bp: { min: 0, max: 30000, step: 1000, label: 'BP', fmt: (v: number) => (v >= 30000 ? '30000+' : v.toLocaleString()) },
+  cores: { min: 0, max: 6, step: 1, label: 'คอร์ขั้นต่ำ', fmt: (v: number) => (v >= 6 ? '6+' : String(v)) },
+} as const;
+type RangeKey = keyof typeof RANGES;
+/** ค่าที่ใช้เทียบของแต่ละแถบ (BP = เลเวลสูงสุด · คอร์ขั้นต่ำ = คอร์ของเลเวลแรก) */
+const rangeValue: Record<RangeKey, (c: CardDef) => number | null> = {
+  cost: (c) => c.cost,
+  bp: (c) => (c.levels.some((l) => l.bp) ? maxBp(c) : null),
+  cores: (c) => (c.levels.length ? (c.levels[0]?.cores ?? 0) : null),
+};
+const inRange = (k: RangeKey, r: number[], c: CardDef) => {
+  if (r.length !== 2) return true;
+  const v = rangeValue[k](c);
+  if (v === null) return false;
+  const top = RANGES[k].max;
+  return v >= r[0]! && (r[1]! >= top || v <= r[1]!);
+};
+
+/** ชุด: ชุดในเกม (BS01…) หรือต้นรหัสที่พิมพ์บนการ์ด (BS31, P14 …) */
+const setOf = (c: CardDef) => (c as { set?: string }).set ?? '';
+const prefixOf = (c: CardDef) => c.cardNo.split('-')[0] ?? '';
+const NEW_SET = new Set(NEW_CARDS.cardNos);
+
+/** หมวดผลเอฟเฟกต์: อ่านจากสคริปต์ของการ์ด (ชื่อ step / ชนิดความสามารถ / opponentTotalBp:action) */
+const EFFECTS: { id: string; label: string; keys: string[] }[] = [
+  { id: 'destroy', label: 'ทำลาย', keys: ['destroyChosenOpponent', 'destroyAllOpponent', 'destroyAllBoth', 'destroyHighestCostOpponent', 'destroyOpponentBrave', 'destroyAllOpponentBraves', 'opponentDestroysOwn', 'opponentDestroysOwnLowest', 'peekOneHandDestroy', 'opponentTotalBp:destroy'] },
+  { id: 'bounce', label: 'กลับมือ/เด็ค', keys: ['bounceOpponent', 'bounceAllOpponent', 'bounceOpponentBrave', 'opponentBottomsOwn', 'opponentTotalBp:bounce', 'opponentTotalBp:deckBottom'] },
+  { id: 'exhaust', label: 'เสื่อมสภาพ', keys: ['exhaustOpponent', 'exhaustAllOpponent', 'opponentExhaustsOwn', 'opponentTotalBp:exhaust'] },
+  { id: 'cores', label: 'ถอดคอร์คู่แข่ง', keys: ['removeOpponentCores', 'coresOffEverySpirit', 'coresOffEveryOpponent', 'opponentCoresDownToOne', 'opponentAllCoresToTrash', 'opponentReserveToTrash', 'opponentNexusCoresToTrash'] },
+  { id: 'debuff', label: 'BP คู่แข่ง −', keys: ['debuffChosenOpponent', 'debuffAllOpponent'] },
+  { id: 'life', label: 'ลดไลฟ์คู่แข่ง', keys: ['opponentLifeToReserve', 'lifeOnBlockerDestroyed', 'battleLifeIfBlocked'] },
+  { id: 'mill', label: 'ทิ้งเด็คคู่แข่ง', keys: ['mill', 'millPerDestroyedCost'] },
+  { id: 'hand', label: 'ทิ้งมือ/เบิร์สคู่แข่ง', keys: ['opponentDiscards', 'opponentRandomDiscard', 'opponentDiscardTo', 'opponentDiscardHandDraw', 'discardOpponentBurst', 'peekHandDiscard'] },
+  { id: 'draw', label: 'จั่วการ์ด', keys: ['draw', 'addDrawStepDraw', 'discardHandDrawOpponentCount'] },
+  { id: 'search', label: 'หยิบการ์ดขึ้นมือ', keys: ['returnFromTrash', 'returnAllFromTrash', 'revealPickRestTrash', 'revealPickEach', 'revealTakeAll', 'revealTopToShown', 'selfFromTrashToHand', 'subjectToHand'] },
+  { id: 'core', label: 'เพิ่มคอร์', keys: ['voidCore', 'voidCoresSpread', 'trashCoreToReserve', 'trashCoresToSelf'] },
+  { id: 'gainLife', label: 'เพิ่มไลฟ์', keys: ['gainLifeFromVoid', 'lifeUpTo', 'reserveToLife', 'trashCoreToLife', 'allyCoreToLife'] },
+  { id: 'buff', label: 'BP +', keys: ['buffSelf', 'buffChosen', 'buffAllies', 'buffSubject', 'kind:staticBp'] },
+  { id: 'refresh', label: 'ฟื้นสภาพ', keys: ['refreshSelf', 'refreshChosenAlly', 'refreshAllAllies', 'refreshSubject', 'refreshChosen', 'unexhaustSelf'] },
+  { id: 'summon', label: 'อัญเชิญเพิ่ม', keys: ['summonFromHandFree', 'summonFromTrashFree', 'summonFromTrash', 'revealSummon', 'summonCardFree', 'summonFreeHandOrTrash', 'eachRevealSummon', 'braveFromHandOnto', 'useMagicFromHandFree'] },
+  { id: 'unblock', label: 'ตีระบุ/ไม่ถูกป้องกัน', keys: ['chooseBlockers', 'battleUnblockable', 'unblockableThisTurn', 'unblockableSelfThisTurn', 'battleUnblockableLevel', 'battleUnblockableLowerLevel', 'kind:unblockableByCost', 'kind:unblockableByExhausted'] },
+  { id: 'immune', label: 'ไม่รับผล/ไม่ถูกทำลาย', keys: ['kind:effectImmune', 'kind:handImmune', 'kind:indestructible', 'kind:bounceImmuneAllies', 'battleImmune', 'immuneAlliesThisTurn', 'kind:replaceDestroy', 'kind:depletionSave'] },
+  { id: 'lock', label: 'ห้ามโจมตี/ป้องกัน', keys: ['opponentCannotAttack', 'disableChosenOpponent', 'kind:opponentAttackBan', 'restrictBlockers'] },
+  { id: 'ban', label: 'ห้ามเมจิค/เบิร์ส', keys: ['opponentNoBurstThisTurn', 'opponentNoMagicThisTurn', 'battleNoBurst', 'battleNoFlash', 'battleNoHandFlash', 'opponentMagicBanThisBattle', 'kind:blockOpponentBurst'] },
+];
+/** ชื่อ step / ชนิดความสามารถทั้งหมดในสคริปต์ของการ์ด (ไล่ทุกชั้น: chooseOne / when / then ฯลฯ) */
+function scriptKeys(c: CardDef): Set<string> {
+  const out = new Set<string>();
+  const walk = (v: unknown) => {
+    if (Array.isArray(v)) return v.forEach(walk);
+    if (!v || typeof v !== 'object') return;
+    const o = v as Record<string, unknown>;
+    if (typeof o.do === 'string') {
+      out.add(o.do);
+      if (o.do === 'opponentTotalBp' && typeof o.action === 'string') out.add('opponentTotalBp:' + o.action);
+    }
+    if (typeof o.kind === 'string') out.add('kind:' + o.kind);
+    for (const x of Object.values(o)) walk(x);
+  };
+  walk(c.abilities);
+  return out;
+}
 /** ระดับความหายาก (X = X-Rare ขึ้นไป · P = โปรโมที่ไม่มีระดับ) */
 const RARITIES = ['C', 'U', 'R', 'M', 'X', 'P'];
 const rarityCode = (c: CardDef) => {
   const r = rarityOf(c.rarity);
   return !r ? '' : r.rank >= 5 ? 'X' : r.code;
 };
-/** ช่วง BP (ดูจาก BP เลเวลสูงสุด) */
-const BP_BUCKETS = [
-  { label: '≤3000', short: '≤3K', max: 3000 },
-  { label: '4000–6000', short: '4–6K', max: 6000 },
-  { label: '7000–9000', short: '7–9K', max: 9000 },
-  { label: '10000–14000', short: '10–14K', max: 14000 },
-  { label: '15000+', short: '15K+', max: Infinity },
-];
-const maxBp = (c: CardDef) => Math.max(0, ...c.levels.map((l) => l.bp ?? 0));
-const bpBucket = (c: CardDef) => {
-  const bp = maxBp(c);
-  return bp ? BP_BUCKETS.findIndex((b) => bp <= b.max) : -1;
-};
+function maxBp(c: CardDef) {
+  return Math.max(0, ...c.levels.map((l) => l.bp ?? 0));
+}
 /** จำนวนสัญลักษณ์ (2 = 2 ขึ้นไป) */
 const SYMBOLS = [0, 1, 2];
 /** สีของสัญลักษณ์ลดคอสต์ (ช่องลดคอสต์ที่พิมพ์บนการ์ด) */
@@ -104,9 +157,16 @@ interface Filters {
   /** สีของสัญลักษณ์ลดคอสต์ */
   reductions: Color[];
   types: CardType[];
+  /** "set:BS13" = ชุดในเกม · "no:P14" = ต้นรหัสบนการ์ด (เลือกหลายอัน = อันใดอันหนึ่ง) */
   sets: string[];
-  costs: number[];
-  bps: number[];
+  /** แถบเลื่อน [ต่ำสุด, สูงสุด] · [] = ไม่กรอง */
+  cost: number[];
+  bp: number[];
+  cores: number[];
+  /** new = การ์ดใหม่ของอัปเดตล่าสุด · banlist = การ์ดใน Banlist */
+  flags: string[];
+  /** หมวดผลเอฟเฟกต์ (เลือกหลายอัน = ต้องมีครบ) */
+  effects: string[];
   symbols: number[];
   rarities: string[];
   families: string[];
@@ -123,8 +183,11 @@ const EMPTY: Filters = {
   reductions: [],
   types: [],
   sets: [],
-  costs: [],
-  bps: [],
+  cost: [],
+  bp: [],
+  cores: [],
+  flags: [],
+  effects: [],
   symbols: [],
   rarities: [],
   families: [],
@@ -135,7 +198,7 @@ const EMPTY: Filters = {
   desc: false,
 };
 /** กลุ่มที่ใช้กรอง (กลุ่มเดียวกันเลือกหลายค่า = "หรือ" ยกเว้นความสามารถ = "และ") */
-const GROUPS = ['query', 'colors', 'reductions', 'types', 'sets', 'costs', 'bps', 'symbols', 'rarities', 'families', 'teams', 'keywords', 'owned'] as const;
+const GROUPS = ['query', 'colors', 'reductions', 'types', 'sets', 'cost', 'bp', 'cores', 'flags', 'effects', 'symbols', 'rarities', 'families', 'teams', 'keywords', 'owned'] as const;
 type Group = (typeof GROUPS)[number];
 
 /** จำตัวกรองไว้ในเครื่อง (ไม่ซิงก์บัญชี) · คำค้นไม่จำ */
@@ -173,6 +236,14 @@ export function useCardFilters(cards: CardDef[], nameCounts: Map<string, number>
   const families = useMemo(() => [...new Set(cards.flatMap((c) => c.family))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'th')), [cards]);
   const teams = useMemo(() => [...new Set(cards.flatMap((c) => c.teams))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'th')), [cards]);
   const keywords = useMemo(() => KEYWORDS.filter((k) => cards.some((c) => k.test(c, texts.get(c.cardNo) ?? ''))), [cards, texts]);
+  const scripts = useMemo(() => new Map(cards.map((c) => [c.cardNo, scriptKeys(c)])), [cards]);
+  const effects = useMemo(() => EFFECTS.filter((e) => cards.some((c) => e.keys.some((k) => scripts.get(c.cardNo)!.has(k)))), [cards, scripts]);
+  /** รายชื่อชุดในเกม / ต้นรหัส (เรียงตามตัวอักษร+เลข) */
+  const setList = useMemo(() => {
+    const sort = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true });
+    return { set: [...new Set(cards.map(setOf))].filter(Boolean).sort(sort), no: [...new Set(cards.map(prefixOf))].filter(Boolean).sort(sort) };
+  }, [cards]);
+  const hasEffect = (c: CardDef, id: string) => EFFECTS.find((e) => e.id === id)?.keys.some((k) => scripts.get(c.cardNo)?.has(k)) ?? false;
 
   const tests = useMemo(() => {
     const terms = f.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -182,10 +253,12 @@ export function useCardFilters(cards: CardDef[], nameCounts: Map<string, number>
       colors: (c) => !f.colors.length || c.colors.some((x) => f.colors.includes(x)),
       reductions: (c) => !f.reductions.length || reductionColors(c).some((x) => f.reductions.includes(x as Color)),
       types: (c) => !f.types.length || f.types.includes(c.type),
-      // ตัวกรองชุดถูกเอาออก (รหัสการ์ดเป็นรหัสที่พิมพ์บนการ์ดจริง): ค่าที่บันทึกไว้เดิมไม่มีผล
-      sets: () => true,
-      costs: (c) => !f.costs.length || f.costs.includes(costBucket(c)),
-      bps: (c) => !f.bps.length || f.bps.includes(bpBucket(c)),
+      sets: (c) => !f.sets.length || f.sets.some((x) => (x.startsWith('set:') ? setOf(c) === x.slice(4) : x.startsWith('no:') ? prefixOf(c) === x.slice(3) : true)),
+      cost: (c) => inRange('cost', f.cost, c),
+      bp: (c) => inRange('bp', f.bp, c),
+      cores: (c) => inRange('cores', f.cores, c),
+      flags: (c) => f.flags.every((x) => (x === 'new' ? NEW_SET.has(c.cardNo) : x === 'banlist' ? BANLIST.cards[deckName(c.name)] !== undefined : true)),
+      effects: (c) => f.effects.every((x) => hasEffect(c, x)),
       symbols: (c) => !f.symbols.length || f.symbols.includes(symbolCount(c)),
       rarities: (c) => !f.rarities.length || f.rarities.includes(rarityCode(c)),
       families: (c) => !f.families.length || c.family.some((x) => f.families.includes(x)),
@@ -194,7 +267,7 @@ export function useCardFilters(cards: CardDef[], nameCounts: Map<string, number>
       owned: (c) => (f.owned === 'inDeck' ? inDeck(c) > 0 : f.owned === 'notInDeck' ? inDeck(c) === 0 : f.owned === 'notFull' ? inDeck(c) < limitOf(c.name) : true),
     };
     return t;
-  }, [f, names, texts, nameCounts, limitOf]);
+  }, [f, names, texts, nameCounts, limitOf, scripts]);
 
   // แต่ละใบตกกลุ่มไหนบ้าง (นับตัวเลขข้างตัวเลือก = ถ้าเลือกตัวนี้จะเหลือกี่ใบ)
   const { pool, near } = useMemo(() => {
@@ -212,13 +285,13 @@ export function useCardFilters(cards: CardDef[], nameCounts: Map<string, number>
 
   /** จำนวนใบถ้าเลือกตัวเลือกนี้ในกลุ่ม g (ความสามารถ = เพิ่มเงื่อนไข "และ") */
   const count = (g: Group, test: (c: CardDef) => boolean) =>
-    g === 'keywords' ? pool.filter(test).length : pool.filter(test).length + near.get(g)!.filter(test).length;
+    g === 'keywords' || g === 'effects' || g === 'flags' ? pool.filter(test).length : pool.filter(test).length + near.get(g)!.filter(test).length;
 
   const update = (patch: Partial<Filters>) => setState((s) => ({ ...s, f: { ...s.f, ...patch } }));
   const clear = () => setState((s) => ({ ...s, f: { ...EMPTY, sort: s.f.sort, desc: s.f.desc } }));
   const setOpen = (open: boolean) => setState((s) => ({ ...s, open }));
 
-  return { f, open: state.open, setOpen, update, clear, pool, count, families, teams, keywords, texts };
+  return { f, open: state.open, setOpen, update, clear, pool, count, families, teams, keywords, texts, effects, setList, hasEffect };
 }
 
 type FilterState = ReturnType<typeof useCardFilters>;
@@ -283,8 +356,13 @@ export function FilterBar({ fl }: { fl: FilterState }) {
   f.colors.forEach((x) => active.push({ key: `c${x}`, label: `สี${COLOR_LABEL[x]}`, off: () => update({ colors: toggle(f.colors, x) }) }));
   f.reductions.forEach((x) => active.push({ key: `d${x}`, label: `ลดคอสต์สี${COLOR_LABEL[x]}`, off: () => update({ reductions: toggle(f.reductions, x) }) }));
   f.types.forEach((x) => active.push({ key: `t${x}`, label: TYPE_LABEL[x], off: () => update({ types: toggle(f.types, x) }) }));
-  f.costs.forEach((x) => active.push({ key: `k${x}`, label: `คอสต์ ${x === 7 ? '7+' : x}`, off: () => update({ costs: toggle(f.costs, x) }) }));
-  f.bps.forEach((x) => active.push({ key: `b${x}`, label: `BP ${BP_BUCKETS[x]?.label ?? ''}`, off: () => update({ bps: toggle(f.bps, x) }) }));
+  (Object.keys(RANGES) as RangeKey[]).forEach((k) => {
+    const r = f[k];
+    if (r.length === 2) active.push({ key: `r-${k}`, label: `${RANGES[k].label} ${RANGES[k].fmt(r[0]!)}–${RANGES[k].fmt(r[1]!)}`, off: () => update({ [k]: [] }) });
+  });
+  f.sets.forEach((x) => active.push({ key: `s${x}`, label: x.startsWith('set:') ? `ชุด ${x.slice(4)}` : `รหัส ${x.slice(3)}`, off: () => update({ sets: toggle(f.sets, x) }) }));
+  f.flags.forEach((x) => active.push({ key: `g${x}`, label: x === 'new' ? `การ์ดใหม่ (${NEW_CARDS.version})` : 'Banlist', off: () => update({ flags: toggle(f.flags, x) }) }));
+  f.effects.forEach((x) => active.push({ key: `e${x}`, label: `ผล: ${EFFECTS.find((e) => e.id === x)?.label ?? x}`, off: () => update({ effects: toggle(f.effects, x) }) }));
   f.symbols.forEach((x) => active.push({ key: `y${x}`, label: `สัญลักษณ์ ${x === 2 ? '2+' : x}`, off: () => update({ symbols: toggle(f.symbols, x) }) }));
   f.rarities.forEach((x) => active.push({ key: `r${x}`, label: `ระดับ ${x === 'X' ? 'X ขึ้นไป' : x}`, off: () => update({ rarities: toggle(f.rarities, x) }) }));
   f.families.forEach((x) => active.push({ key: `f${x}`, label: `เผ่า ${x}`, off: () => update({ families: toggle(f.families, x) }) }));
@@ -413,25 +491,34 @@ export function FilterPanel({ fl }: { fl: FilterState }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-black/30 ring-1 ring-white/10">
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
-        <Section title="คอสต์" picked={f.costs.length} onClear={() => update({ costs: [] })}>
-          <Grid cols={8}>
-            {COSTS.map((c) => (
-              <Chip key={c} on={f.costs.includes(c)} n={count('costs', (x) => costBucket(x) === c)} tone="bg-yellow-300 text-slate-900 ring-yellow-100" onClick={() => update({ costs: toggle(f.costs, c) })}>
-                {c === 7 ? '7+' : c}
+        <Section title="การ์ดใหม่ / Banlist" picked={f.flags.length} onClear={() => update({ flags: [] })}>
+          <Grid cols={2}>
+            <Chip on={f.flags.includes('new')} n={count('flags', (x) => NEW_SET.has(x.cardNo))} tone="bg-lime-400 text-slate-900 ring-lime-200" onClick={() => update({ flags: toggle(f.flags, 'new') })}>
+              การ์ดใหม่ ({NEW_CARDS.version})
+            </Chip>
+            <Chip on={f.flags.includes('banlist')} n={count('flags', (x) => BANLIST.cards[deckName(x.name)] !== undefined)} tone="bg-rose-500 text-white ring-rose-300" onClick={() => update({ flags: toggle(f.flags, 'banlist') })}>
+              อยู่ใน Banlist
+            </Chip>
+          </Grid>
+        </Section>
+
+        {(Object.keys(RANGES) as RangeKey[]).map((k) => (
+          <Section key={k} title={RANGES[k].label} hint={k === 'bp' ? 'ดูที่เลเวลสูงสุด' : k === 'cores' ? 'คอร์ที่ต้องวางให้ถึงเลเวลแรก' : undefined} picked={f[k].length ? 1 : 0} onClear={() => update({ [k]: [] })}>
+            <RangeSlider k={k} value={f[k]} onChange={(v) => update({ [k]: v })} />
+          </Section>
+        ))}
+
+        <Section title="ผลของเอฟเฟกต์" hint="อ่านจากเอฟเฟกต์ที่การ์ดทำได้ · เลือกหลายอัน = ต้องมีครบทุกอัน" picked={f.effects.length} onClear={() => update({ effects: [] })}>
+          <Grid cols={3}>
+            {fl.effects.map((e) => (
+              <Chip key={e.id} on={f.effects.includes(e.id)} n={count('effects', (x) => fl.hasEffect(x, e.id))} tone="bg-violet-500 text-white ring-violet-300" title={e.label} onClick={() => update({ effects: toggle(f.effects, e.id) })}>
+                {e.label}
               </Chip>
             ))}
           </Grid>
         </Section>
 
-        <Section title="BP" hint="ดูที่เลเวลสูงสุด" picked={f.bps.length} onClear={() => update({ bps: [] })}>
-          <Grid cols={5}>
-            {BP_BUCKETS.map((b, i) => (
-              <Chip key={b.label} on={f.bps.includes(i)} n={count('bps', (x) => bpBucket(x) === i)} tone="bg-orange-500 text-white ring-orange-300" title={`BP ${b.label}`} onClick={() => update({ bps: toggle(f.bps, i) })}>
-                {b.short}
-              </Chip>
-            ))}
-          </Grid>
-        </Section>
+        <SetSection fl={fl} />
 
         <Section title="สัญลักษณ์ลดคอสต์" hint="สีของช่องลดคอสต์ · เลือกหลายสี = มีสีใดสีหนึ่ง" picked={f.reductions.length} onClear={() => update({ reductions: [] })}>
           <Grid cols={3}>
@@ -542,5 +629,57 @@ export function FilterPanel({ fl }: { fl: FilterState }) {
         </button>
       </div>
     </div>
+  );
+}
+
+/** แถบเลื่อนสองหัว (ต่ำสุด–สูงสุด) · ค่าเต็มแถบ = ไม่กรอง */
+function RangeSlider({ k, value, onChange }: { k: RangeKey; value: number[]; onChange: (v: number[]) => void }) {
+  const r = RANGES[k];
+  const lo = value.length === 2 ? value[0]! : r.min;
+  const hi = value.length === 2 ? value[1]! : r.max;
+  const set = (a: number, b: number) => onChange(a <= r.min && b >= r.max ? [] : [a, b]);
+  const pct = (v: number) => ((v - r.min) / (r.max - r.min)) * 100;
+  return (
+    <div className="flex items-center gap-3 text-xs">
+      <span className="w-14 shrink-0 text-right font-bold text-sky-200 tabular-nums">{r.fmt(lo)}</span>
+      <div className="dual-range relative h-6 flex-1">
+        <div className="absolute top-1/2 h-1.5 w-full -translate-y-1/2 rounded-full bg-slate-700" />
+        <div className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-sky-400" style={{ left: `${pct(lo)}%`, right: `${100 - pct(hi)}%` }} />
+        <input type="range" min={r.min} max={r.max} step={r.step} value={lo} aria-label={`${r.label} ต่ำสุด`} onChange={(e) => set(Math.min(Number(e.target.value), hi), hi)} />
+        <input type="range" min={r.min} max={r.max} step={r.step} value={hi} aria-label={`${r.label} สูงสุด`} onChange={(e) => set(lo, Math.max(Number(e.target.value), lo))} />
+      </div>
+      <span className="w-14 shrink-0 font-bold text-sky-200 tabular-nums">{r.fmt(hi)}</span>
+    </div>
+  );
+}
+
+/** ชุด: สลับดูตามชุดในเกม / ต้นรหัสบนการ์ด */
+function SetSection({ fl }: { fl: FilterState }) {
+  const { f, update, count } = fl;
+  const [mode, setMode] = useState<'set' | 'no'>('set');
+  const list = fl.setList[mode];
+  const test = (id: string) => (c: CardDef) => (mode === 'set' ? setOf(c) === id : prefixOf(c) === id);
+  return (
+    <Section title="ชุด" hint="เลือกหลายชุด = ชุดใดชุดหนึ่ง" picked={f.sets.length} onClear={() => update({ sets: [] })}>
+      <div className="flex gap-1 text-[11px]">
+        {(['set', 'no'] as const).map((m) => (
+          <button key={m} type="button" onClick={() => setMode(m)} className={`rounded px-2 py-0.5 font-bold ${mode === m ? 'bg-sky-500 text-white' : 'bg-slate-800 text-slate-300 hover:text-white'}`}>
+            {m === 'set' ? 'ชุดในเกม' : 'รหัสบนการ์ด'}
+          </button>
+        ))}
+      </div>
+      <div className="max-h-40 overflow-y-auto pr-1">
+        <Grid cols={4}>
+          {list.map((id) => {
+            const key = `${mode}:${id}`;
+            return (
+              <Chip key={key} on={f.sets.includes(key)} n={count('sets', test(id))} tone="bg-cyan-500 text-white ring-cyan-300" onClick={() => update({ sets: toggle(f.sets, key) })}>
+                {id}
+              </Chip>
+            );
+          })}
+        </Grid>
+      </div>
+    </Section>
   );
 }

@@ -8,7 +8,7 @@ import { BAN_LABEL, BANLIST, validateDeck, type BanLevel } from '@bs/cards';
 import { BanBadge } from './DeckBuilder';
 import { CardDetail } from '../components/CardDetail';
 import { CASE_COLORS, DeckBox, autoKeyCards, keyCards } from '../components/DeckBox';
-import { decodeDeck, deckInfo, deckSizeOf, deleteMyDeck, encodeDeck, loadDeckAcc, loadMyDecks, newDeckId, saveDeckAcc, saveMyDeck, STARTER_DECKS, type DeckId } from '../decks';
+import { decodeDeck, deckInfo, deckSizeOf, deleteMyDeck, encodeDeck, loadDeckAcc, loadMyDecks, moveMyDeck, newDeckId, saveDeckAcc, saveMyDeck, STARTER_DECKS, type DeckId } from '../decks';
 import { sfx } from '../sfx';
 import { db, playableDecks, useGame } from '../store';
 import { useAccount } from '../account/account';
@@ -84,14 +84,22 @@ function DeckTileBox({ id, onClick }: { id: DeckId; onClick: () => void }) {
 
 // ---------------------------------------------------------------- ตาราง + เมนู
 
-function Grid({ starters, onOpen, onCreate, selected }: { starters: boolean; onOpen: (id: DeckId) => void; onCreate: () => void; selected?: DeckId | null }) {
+function Grid({ starters, onOpen, onCreate, selected, sorting = false }: { starters: boolean; onOpen: (id: DeckId) => void; onCreate: () => void; selected?: DeckId | null; sorting?: boolean }) {
   // วาดใหม่เมื่อซิงก์บัญชีดึงเด็คจากเครื่องอื่นลงมา
   useAccount((s) => s.pulledAt);
+  const [, setTick] = useState(0);
+  const [dragging, setDragging] = useState<string | null>(null);
   const mine = loadMyDecks().map((d) => `u:${d.id}`);
   const ids = starters ? Object.keys(STARTER_DECKS) : mine;
+  /** โหมดจัดเรียง: ย้ายเด็คไปตำแหน่ง to */
+  const move = (id: string, to: number) => {
+    moveMyDeck(id.slice(2), to);
+    sfx('click');
+    setTick((t) => t + 1);
+  };
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-5 overflow-y-auto px-16 py-6 pb-28">
-      {!starters && (
+      {!starters && !sorting && (
         <button
           type="button"
           onClick={() => (sfx('click'), onCreate())}
@@ -101,11 +109,46 @@ function Grid({ starters, onOpen, onCreate, selected }: { starters: boolean; onO
           <span className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-lime-300/70 text-6xl font-light text-lime-300 transition group-hover:scale-110">+</span>
         </button>
       )}
-      {ids.map((id) => (
-        <div key={id} className={`grid ${id === selected ? 'rounded-xl ring-4 ring-lime-300 shadow-[0_0_24px_rgba(190,242,100,0.5)]' : ''}`}>
-          <DeckTileBox id={id} onClick={() => onOpen(id)} />
-        </div>
-      ))}
+      {ids.map((id, i) =>
+        sorting ? (
+          // โหมดจัดเรียง: ลากไปวางทับเด็คอื่น (เมาส์/นิ้ว) หรือกด ◀ ▶
+          <div
+            key={id}
+            draggable
+            onDragStart={(e) => {
+              setDragging(id);
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('text/plain', id);
+            }}
+            onDragEnd={() => setDragging(null)}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              const from = dragging ?? e.dataTransfer.getData('text/plain');
+              setDragging(null);
+              if (from && from !== id) move(from, i);
+            }}
+            className={`relative grid cursor-grab rounded-xl ring-2 ring-dashed ring-sky-300/60 ${dragging === id ? 'opacity-40' : ''}`}
+          >
+            <div className="pointer-events-none grid">
+              <DeckTileBox id={id} onClick={() => {}} />
+            </div>
+            <span className="absolute top-2 left-2 rounded-full bg-sky-400 px-2 py-0.5 text-xs font-black text-slate-950">{i + 1}</span>
+            <div className="absolute inset-x-2 top-1/2 flex -translate-y-1/2 justify-between">
+              <button type="button" disabled={i === 0} onClick={() => move(id, i - 1)} className="h-8 w-8 rounded-full bg-black/80 text-lg font-black text-sky-200 ring-1 ring-sky-300/60 disabled:opacity-30" title="เลื่อนไปก่อนหน้า">
+                ◀
+              </button>
+              <button type="button" disabled={i === ids.length - 1} onClick={() => move(id, i + 1)} className="h-8 w-8 rounded-full bg-black/80 text-lg font-black text-sky-200 ring-1 ring-sky-300/60 disabled:opacity-30" title="เลื่อนไปถัดไป">
+                ▶
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div key={id} className={`grid ${id === selected ? 'rounded-xl ring-4 ring-lime-300 shadow-[0_0_24px_rgba(190,242,100,0.5)]' : ''}`}>
+            <DeckTileBox id={id} onClick={() => onOpen(id)} />
+          </div>
+        ),
+      )}
       {!starters && mine.length === 0 && <div className="col-span-full text-center text-sm text-slate-400">ยังไม่มีเด็คที่จัดเอง · กด + เพื่อสร้าง หรือดู "รายการ Starter Deck" แล้วคัดลอกมาจัดต่อ</div>}
     </div>
   );
@@ -464,6 +507,8 @@ export function MyDeck() {
   const [menu, setMenu] = useState<DeckId | null>(null);
   const [create, setCreate] = useState(false);
   const [starters, setStarters] = useState(false);
+  // โหมดจัดเรียงเด็ค (ลาก / ◀ ▶)
+  const [sorting, setSorting] = useState(false);
   const count = loadMyDecks().length;
   // โหมดเลือกเด็คให้ห้องดวล (กด "เปลี่ยนเด็ค" ในห้อง): คลิกเด็ค = ใช้เด็คนั้นแล้วกลับห้อง
   const pick = useGame((s) => s.deckPick);
@@ -514,13 +559,28 @@ export function MyDeck() {
             ใช้อยู่: {deckInfo(pick).label} · คลิกเด็คเพื่อเลือก
           </div>
         ) : (
-          view.kind === 'grid' && !starters && <div className="ml-auto rounded-full bg-black/60 px-4 py-1.5 text-sm font-bold text-slate-200 ring-1 ring-white/15">เด็คของฉัน {count} เด็ค</div>
+          view.kind === 'grid' &&
+          !starters && (
+            <div className="ml-auto flex items-center gap-3">
+              {sorting && <span className="text-sm font-bold text-sky-200">ลากเด็คไปวางตำแหน่งที่ต้องการ หรือกด ◀ ▶</span>}
+              {count > 1 && (
+                <button
+                  type="button"
+                  onClick={() => (sfx('click'), setSorting((v) => !v))}
+                  className={`rounded-full px-4 py-1.5 text-sm font-black ring-1 transition ${sorting ? 'bg-sky-300 text-slate-950 ring-sky-200' : 'bg-black/60 text-sky-200 ring-sky-300/50 hover:bg-sky-900/60'}`}
+                >
+                  {sorting ? 'เสร็จ' : 'จัดเรียง'}
+                </button>
+              )}
+              <div className="rounded-full bg-black/60 px-4 py-1.5 text-sm font-bold text-slate-200 ring-1 ring-white/15">เด็คของฉัน {count} เด็ค</div>
+            </div>
+          )
         )}
       </header>
 
       {view.kind === 'grid' ? (
         <>
-          <Grid starters={starters} onOpen={pick ? choosePick : setMenu} onCreate={() => setCreate(true)} selected={pick} />
+          <Grid starters={starters} onOpen={pick ? choosePick : setMenu} onCreate={() => setCreate(true)} selected={pick} sorting={sorting && !starters && !pick} />
           {pick && pickErr && (
             <div className="absolute bottom-24 left-1/2 z-20 -translate-x-1/2 rounded-lg bg-rose-600/90 px-4 py-2 text-sm font-bold text-white shadow-lg" onClick={() => setPickErr(null)}>
               {pickErr}

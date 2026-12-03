@@ -26,7 +26,7 @@ const useLocal = typeof location !== 'undefined' && new URLSearchParams(location
 export const cloud: CloudBackend = useLocal || !firebaseConfigured ? localCloud : firebaseCloud;
 
 /** การตั้งค่าที่ซิงก์ (คีย์ localStorage เก็บค่าดิบ) · ไม่ซิงก์: เกมที่ค้าง, เวอร์ชันที่ดูแล้ว, ผลวัดความเร็วเครื่อง */
-const SETTING_KEYS = ['bs-play-prefs', 'bs-sfx', 'bs-bgm', 'bs-gfx', 'bs-cutin', 'bs-lobby-deck', 'bs-deck-acc', 'bs-tutorial', 'bs-solo', 'bs-exp'] as const;
+const SETTING_KEYS = ['bs-play-prefs', 'bs-sfx', 'bs-bgm', 'bs-gfx', 'bs-cutin', 'bs-lobby-deck', 'bs-deck-acc', 'bs-tutorial', 'bs-solo', 'bs-exp', 'bs-deck-order'] as const;
 const AVATAR_KEY = 'bs-avatar';
 const STATE_KEY = 'bs-sync';
 const PUSH_MS = 2500;

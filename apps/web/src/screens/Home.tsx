@@ -20,6 +20,10 @@ import { useTutorial } from '../tutorial/tutorial';
 import { LESSONS } from '../tutorial/lessons';
 import { startVsBot } from '../bot/vsBot';
 import { CardArt, DeckTile, GLOW, deckColor, deckCover, deckSize } from './shared';
+import { NEW_CARDS } from '../newCards';
+import { CardDetail } from '../components/CardDetail';
+import { createPortal } from 'react-dom';
+import { portalRoot } from '../portal';
 import { ReportButton } from '../components/ReportDialog';
 
 /** ช่องทางคอมมูนิตี้ของเกม (Discord) */
@@ -146,8 +150,18 @@ function MenuItem({ title, sub, onClick, big, disabled, badge }: { title: string
   );
 }
 
-/** สไลด์ของแบนเนอร์ข่าวสาร: แสดงอย่างเดียว ไม่มีปุ่มพาไปไหน */
-type NewsSlide = { key: string; tag: string; tagClass: string; title: string; sub: string; glow: string; cards: string[]; big?: string };
+/** สไลด์ของแบนเนอร์ข่าวสาร · open = แตะสไลด์เพื่อดูรายการการ์ดเหล่านี้ */
+type NewsSlide = { key: string; tag: string; tagClass: string; title: string; sub: string; glow: string; cards: string[]; big?: string; open?: { title: string; cardNos: string[] } };
+
+const rankOf = (c: CardDef) => rarityOf(c.rarity)?.rank ?? 0;
+/** การ์ดเด่น: ระดับสูงก่อน แล้วตามรหัส · เฉพาะใบที่มีภาพ */
+const highlightsOf = (cardNos: string[], n = 3) =>
+  cardNos
+    .filter((no) => db.find(no) && cardArt(no))
+    .map((no) => db.get(no))
+    .sort((a, b) => rankOf(b) - rankOf(a) || a.cardNo.localeCompare(b.cardNo))
+    .slice(0, n)
+    .map((c) => c.cardNo);
 
 /** สีของแท็บชุดการ์ดใหม่ (ลำดับแสดง) */
 const NEW_SET_COLORS: SymbolColor[] = ['red', 'purple', 'green', 'white', 'yellow', 'blue'];
@@ -157,7 +171,7 @@ const NEW_SET_COLORS: SymbolColor[] = ['red', 'purple', 'green', 'white', 'yello
  * ชื่อชุด = ต้นรหัสที่พิมพ์บนการ์ด (BS29 → "Booster Set 29") ไม่ใช่ชุดในเกม (BS24)
  * ชุดล่าสุด = ชุดในเกม (BS… ไม่รวม Starter Deck SD / Collection BSC) ที่ถูกเพิ่มเข้าเกมทีหลังสุด (ลำดับใน db: loadAllCards)
  */
-function useLatestBooster(): { title: string; total: number; color: SymbolColor; count: number; highlights: string[] }[] {
+function useLatestBooster(): { title: string; total: number; color: SymbolColor; count: number; highlights: string[]; all: string[] }[] {
   return useMemo(() => {
     const bySet = new Map<string, CardDef[]>();
     for (const c of db.all()) if (c.set && /^BS\d+$/.test(c.set)) bySet.set(c.set, [...(bySet.get(c.set) ?? []), c]);
@@ -177,7 +191,7 @@ function useLatestBooster(): { title: string; total: number; color: SymbolColor;
       const mine = cards.filter((c) => c.colors[0] === color);
       // การ์ดเด่น: ระดับสูงก่อน (X-Rare → M → R …) แล้วตามรหัส · เฉพาะใบที่มีภาพ
       const picks = mine.filter((c) => cardArt(c.cardNo)).sort((a, b) => rank(b) - rank(a) || a.cardNo.localeCompare(b.cardNo));
-      return { title, total: cards.length, color, count: mine.length, highlights: picks.slice(0, 3).map((c) => c.cardNo) };
+      return { title, total: cards.length, color, count: mine.length, highlights: picks.slice(0, 3).map((c) => c.cardNo), all: mine.map((c) => c.cardNo) };
     }).filter((x) => x.count > 0);
   }, []);
 }
@@ -198,14 +212,30 @@ function NewsBanner() {
       cards: [],
       big: `v${latest.version}`,
     },
+    // การ์ดใหม่ของอัปเดตการ์ดล่าสุด (การ์ดอาจกระจายอยู่หลายชุดในเกม เช่น การ์ดโปรโม)
+    ...(NEW_CARDS.cardNos.length
+      ? [
+          {
+            key: 'new-cards',
+            tag: `การ์ดใหม่ ${NEW_CARDS.version}`,
+            tagClass: 'from-lime-300 to-emerald-500',
+            title: NEW_CARDS.title,
+            sub: `การ์ดใหม่ ${NEW_CARDS.cardNos.length} ใบ · แตะเพื่อดูทั้งหมด`,
+            glow: '#a3e635',
+            cards: highlightsOf(NEW_CARDS.cardNos),
+            open: { title: `การ์ดใหม่ ${NEW_CARDS.version} · ${NEW_CARDS.title}`, cardNos: NEW_CARDS.cardNos },
+          },
+        ]
+      : []),
     ...boosters.map((b) => ({
       key: `booster-${b.color}`,
       tag: 'ชุดการ์ดใหม่',
       tagClass: 'from-fuchsia-400 to-rose-500',
       title: b.title,
-      sub: `สี${COLOR_LABEL[b.color]} ${b.count} ใบ (ทั้งชุด ${b.total} ใบ)${b.highlights[0] ? ` · การ์ดเด่น ${db.get(b.highlights[0]).name}` : ''}`,
+      sub: `สี${COLOR_LABEL[b.color]} ${b.count} ใบ (ทั้งชุด ${b.total} ใบ)${b.highlights[0] ? ` · การ์ดเด่น ${db.get(b.highlights[0]).name}` : ''} · แตะเพื่อดูทั้งหมด`,
       glow: GLOW[b.color] ?? GLOW.blue!,
       cards: b.highlights,
+      open: { title: `${b.title} · สี${COLOR_LABEL[b.color]}`, cardNos: b.all },
     })),
     {
       key: 'starter',
@@ -219,6 +249,7 @@ function NewsBanner() {
   ];
   const [i, setI] = useState(0);
   const [hover, setHover] = useState(false);
+  const [viewing, setViewing] = useState<{ title: string; cardNos: string[] } | null>(null);
   useEffect(() => {
     if (hover) return;
     const t = setInterval(() => setI((x) => (x + 1) % slides.length), 7000);
@@ -228,7 +259,14 @@ function NewsBanner() {
   return (
     <div className="w-[420px]" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
       <div className="relative h-36 overflow-hidden rounded-xl border border-white/15 shadow-[0_10px_30px_rgba(0,0,0,0.6)]">
-        <div key={s.key} className="absolute inset-0" style={{ background: `linear-gradient(110deg, ${s.glow}44, #0b1020 55%)`, animation: 'fx-chain-pop 0.35s ease-out both' }}>
+        <div
+          key={s.key}
+          className={`absolute inset-0 ${s.open ? 'cursor-pointer' : ''}`}
+          style={{ background: `linear-gradient(110deg, ${s.glow}44, #0b1020 55%)`, animation: 'fx-chain-pop 0.35s ease-out both' }}
+          onClick={s.open ? () => (sfx('click'), setViewing(s.open!)) : undefined}
+          role={s.open ? 'button' : undefined}
+          title={s.open ? 'ดูการ์ดทั้งหมด' : undefined}
+        >
           <div className={`absolute top-0 left-0 rounded-br-lg bg-gradient-to-r px-3 py-0.5 text-xs font-black text-slate-950 ${s.tagClass}`}>{s.tag}</div>
           <div className={`absolute top-8 left-8 z-10 ${s.cards.length > 0 || s.big ? 'max-w-[56%]' : 'right-8'}`}>
             <div className="text-2xl font-black text-white drop-shadow">{s.title}</div>
@@ -257,7 +295,60 @@ function NewsBanner() {
           <button key={d.key} type="button" aria-label={d.title} onClick={() => setI(k)} className={`h-1.5 rounded-full transition-all ${k === i ? 'w-6 bg-yellow-300' : 'w-1.5 bg-white/40'}`} />
         ))}
       </div>
+      {viewing && <CardListDialog title={viewing.title} cardNos={viewing.cardNos} onClose={() => setViewing(null)} />}
     </div>
+  );
+}
+
+/** รายการการ์ด (จากแบนเนอร์ข่าว): ตารางภาพการ์ด + แผงรายละเอียดของใบที่เลือก */
+function CardListDialog({ title, cardNos, onClose }: { title: string; cardNos: string[]; onClose: () => void }) {
+  const TYPE_ORDER = ['spirit', 'ultimate', 'brave', 'nexus', 'magic'];
+  const COLOR_ORDER = ['red', 'purple', 'green', 'white', 'yellow', 'blue'];
+  const cards = useMemo(
+    () =>
+      cardNos
+        .map((no) => db.find(no))
+        .filter((c): c is CardDef => !!c)
+        .sort((a, b) => COLOR_ORDER.indexOf(a.colors[0] ?? '') - COLOR_ORDER.indexOf(b.colors[0] ?? '') || TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type) || a.cost - b.cost || a.cardNo.localeCompare(b.cardNo)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cardNos],
+  );
+  const [pick, setPick] = useState<string | null>(cards[0]?.cardNo ?? null);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [onClose]);
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-6 backdrop-blur-sm" onClick={onClose}>
+      <div className="hud-panel flex h-full max-h-[760px] w-full max-w-[1180px] flex-col overflow-hidden rounded-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-3 border-b border-white/10 px-5 py-3">
+          <div className="text-lg font-black text-white">{title}</div>
+          <div className="text-sm text-slate-400">{cards.length} ใบ</div>
+          <button type="button" onClick={onClose} className={`${BTN.secondary} ml-auto !px-3 !py-1 text-sm`}>
+            ปิด
+          </button>
+        </div>
+        <div className="flex min-h-0 flex-1">
+          <div className="grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] content-start gap-2 overflow-y-auto p-4">
+            {cards.map((c) => (
+              <button
+                key={c.cardNo}
+                type="button"
+                onClick={() => setPick(c.cardNo)}
+                onMouseEnter={() => setPick(c.cardNo)}
+                className={`rounded-md transition ${pick === c.cardNo ? 'ring-2 ring-yellow-300' : 'ring-1 ring-white/10 hover:ring-sky-300'}`}
+                title={c.name}
+              >
+                <CardArt cardNo={c.cardNo} className="w-full rounded-md" />
+              </button>
+            ))}
+          </div>
+          <div className="w-[380px] shrink-0 overflow-y-auto border-l border-white/10 p-3">{pick && <CardDetail cardNo={pick} className="w-full" />}</div>
+        </div>
+      </div>
+    </div>,
+    portalRoot(),
   );
 }
 

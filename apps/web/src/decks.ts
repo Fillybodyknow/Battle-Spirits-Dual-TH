@@ -46,15 +46,50 @@ export interface SavedDeck {
 // ---------------------------------------------------------------- เก็บในเครื่อง
 
 const KEY = 'bs-my-decks';
+/** ลำดับเด็คที่ผู้เล่นจัดเอง (รายการ id) · ซิงก์ตามบัญชี (SETTING_KEYS) · เด็คที่ไม่อยู่ในรายการ (สร้างใหม่) = อยู่บนสุด */
+export const DECK_ORDER_KEY = 'bs-deck-order';
+
+function readOrder(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(DECK_ORDER_KEY) ?? '[]') as unknown;
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** เรียงตามลำดับที่จัดเอง: เด็คใหม่ (ไม่อยู่ในลำดับ) ก่อน ตามลำดับเดิม (แก้ล่าสุดก่อน) แล้วตามด้วยเด็คที่จัดลำดับไว้ */
+function applyOrder(list: SavedDeck[]): SavedDeck[] {
+  const order = readOrder();
+  if (order.length === 0) return list;
+  const pos = new Map(order.map((id, i) => [id, i]));
+  const fresh = list.filter((d) => !pos.has(d.id));
+  const placed = list.filter((d) => pos.has(d.id)).sort((a, b) => pos.get(a.id)! - pos.get(b.id)!);
+  return [...fresh, ...placed];
+}
 
 export function loadMyDecks(): SavedDeck[] {
   try {
     const list = JSON.parse(localStorage.getItem(KEY) ?? '[]') as SavedDeck[];
     return Array.isArray(list)
-      ? list.filter((d) => d && typeof d.id === 'string' && Array.isArray(d.entries)).map((d) => ({ ...d, entries: migrateEntries(d.entries) }))
+      ? applyOrder(list.filter((d) => d && typeof d.id === 'string' && Array.isArray(d.entries)).map((d) => ({ ...d, entries: migrateEntries(d.entries) })))
       : [];
   } catch {
     return [];
+  }
+}
+
+/** ย้ายเด็คไปตำแหน่ง to (นับจากรายการที่แสดง) แล้วจำลำดับทั้งหมด */
+export function moveMyDeck(id: string, to: number): void {
+  const ids = loadMyDecks().map((d) => d.id);
+  const from = ids.indexOf(id);
+  if (from < 0) return;
+  ids.splice(from, 1);
+  ids.splice(Math.max(0, Math.min(ids.length, to)), 0, id);
+  try {
+    localStorage.setItem(DECK_ORDER_KEY, JSON.stringify(ids));
+  } catch {
+    /* เก็บไม่ได้ */
   }
 }
 

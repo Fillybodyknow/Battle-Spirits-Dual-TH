@@ -1274,3 +1274,43 @@ body.fx-soul-drive [data-attack-arrow] { opacity: 0; transition: opacity 0.2s; }
 }
 @keyframes solo-gate-flash-skip { 0% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes solo-gate-bg { 0%, 88% { opacity: 1; } 89%, 100% { opacity: 0; } }
+
+/* แถบเลื่อนสองหัว (ตัวกรองหน้าจัดเด็ค: RangeSlider) · input สองอันซ้อนกัน คลิกได้เฉพาะหัวจับ */
+.dual-range input[type='range'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  background: transparent;
+  pointer-events: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.dual-range input[type='range']::-webkit-slider-runnable-track {
+  background: transparent;
+  height: 100%;
+}
+.dual-range input[type='range']::-moz-range-track {
+  background: transparent;
+}
+.dual-range input[type='range']::-webkit-slider-thumb {
+  pointer-events: auto;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 18px;
+  width: 18px;
+  margin-top: 3px;
+  border-radius: 9999px;
+  background: #e0f2fe;
+  border: 2px solid #38bdf8;
+  cursor: grab;
+}
+.dual-range input[type='range']::-moz-range-thumb {
+  pointer-events: auto;
+  height: 14px;
+  width: 14px;
+  border-radius: 9999px;
+  background: #e0f2fe;
+  border: 2px solid #38bdf8;
+  cursor: grab;
+}
