@@ -5,6 +5,7 @@
  *  - จำว่าการกดล่าสุดมาจากนิ้วหรือเมาส์ (แผงรายละเอียดไม่ตามการ "ชี้" ที่เบราว์เซอร์จำลองจากการแตะ)
  */
 import { useEffect, useState } from 'react';
+import type { PlayerId } from '@bs/engine';
 import { hiddenFrom, useGame } from './store';
 
 const LONG_PRESS_MS = 350;
@@ -12,7 +13,7 @@ const LONG_PRESS_MS = 350;
 const MOVE_TOLERANCE = 10;
 /** พิกเซลบนจอจริง → พิกเซลของหน้าเว็บ (index.html ย่อกระดานด้วย viewport: ระหว่างดวลย่อ ~0.4–0.6 เท่า เดิม 10px ของหน้าเว็บเหลือแค่ ~5px บนจอ นิ้วสั่นนิดเดียวก็ยกเลิก) */
 const screenPx = (px: number) => px / (window.visualViewport?.scale || 1);
-const CARD_SELECTOR = '[data-field-card],[data-hand-card],[data-brave-card],[data-spell-card],[data-cast-slot],[data-pick-card],[data-reveal-card],[data-song-card]';
+const CARD_SELECTOR = '[data-field-card],[data-hand-card],[data-brave-card],[data-spell-card],[data-cast-slot],[data-pick-card],[data-reveal-card],[data-song-card],[data-burst-card]';
 
 let lastWasTouch = false;
 /** การกดล่าสุดมาจากนิ้ว (ไม่ใช่ hook: ใช้ในตัวจัดการ event) */
@@ -69,6 +70,14 @@ export function usePortraitPhone(tablet = false): boolean {
 
 /** การ์ดที่กดค้างเปิดดูได้ (การ์ดบนมือคู่แข่งที่คว่ำอยู่ = ไม่ได้) */
 function inspectable(el: Element): string | null {
+  // ช่อง Burst (ค่าของ attribute = ผู้เล่น): ดูได้เฉพาะเบิร์สที่มองเห็น (ของตัวเอง) · ของคู่แข่งคว่ำอยู่ = ดูไม่ได้
+  const burstOf = el.getAttribute('data-burst-card');
+  if (burstOf) {
+    const st = useGame.getState();
+    const p = burstOf as PlayerId;
+    const b = st.state.players[p]?.burst;
+    return b && !hiddenFrom(st, p) ? b : null;
+  }
   const id =
     el.getAttribute('data-field-card') ?? el.getAttribute('data-hand-card') ?? el.getAttribute('data-brave-card') ?? el.getAttribute('data-spell-card') ?? el.getAttribute('data-cast-slot') ?? el.getAttribute('data-pick-card') ?? el.getAttribute('data-reveal-card') ?? el.getAttribute('data-song-card');
   if (!id) return null;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadAllCards } from '@bs/cards';
-import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
+import { applyAction, createGame, payableCost, type Action, type GameState, type PlayerId } from '../src';
 
 const db = loadAllCards();
 const no = (name: string) => db.all().find((c) => c.name === name)!.cardNo;
@@ -153,5 +153,65 @@ describe('แก้บั๊ก 84.0.0', () => {
     s = option(s, 'อัญเชิญเครื่องบินรบปเทรา');
     s = settle(s);
     expect(s.players.p1.field).toContain(ptera);
+  });
+});
+
+describe('BSC18 นักร้อง โรเมด้า: สปิริตคอสต์ไม่เกิน 3 ของเราเท่านั้นที่คงอยู่ได้', () => {
+  const destroyBy = async (s: GameState, target: string) => {
+    const { destroyCard, runQueue } = await import('../src/effects');
+    const ctx = { s, db, events: [] };
+    destroyCard(ctx, target, 'p1', { effect: true, bySource: target });
+    runQueue(ctx);
+    return s;
+  };
+  it('มาริกะ (คอสต์ 4) ถูกทำลาย = ไม่มีตัวเลือกคงอยู่ · สปิริตคอสต์ 1 = มีตัวเลือก', async () => {
+    let s = setup();
+    put(s, 'p2', no('นักร้อง โรเมด้า'), 1);
+    const marika = put(s, 'p2', no('นักร้อง มาริกะ'), 1);
+    s = await destroyBy(s, marika);
+    expect(s.choice).toBeNull();
+    expect(s.players.p2.field).not.toContain(marika);
+    let s2 = setup();
+    put(s2, 'p2', no('นักร้อง โรเมด้า'), 1);
+    const small = put(s2, 'p2', DARIU, 1);
+    s2 = await destroyBy(s2, small);
+    expect(s2.choice?.kind).toBe('option');
+  });
+});
+
+describe('BS34 บอนโนจิเทมเพิลที่ลุกไหม้ Lv2: เฉพาะมือคู่แข่งเพิ่มจากเอฟเฟกต์สปิริต/เมจิค', () => {
+  const summon = (s: GameState, id: string) => {
+    const def = db.get(s.cards[id]!.cardNo);
+    const cost = payableCost(s, db, 'p1', def);
+    return act(s, { type: def.type === 'nexus' ? 'deployNexus' : 'summon', player: 'p1', cardId: id, payment: s.players.p1.reserve.slice(0, cost), placement: def.type === 'nexus' ? [] : s.players.p1.reserve.slice(cost, cost + 1) } as Action);
+  };
+  it('No.32 ไอส์แลนด์รูท (เน็กซัส) วางแล้วจั่ว = ไม่ทำงาน · ฮิเร็น (สปิริต) อัญเชิญแล้วจั่ว = ทำงาน', () => {
+    let s = setup();
+    put(s, 'p2', no('บอนโนจิเทมเพิลที่ลุกไหม้'), 1); // Lv2
+    const nexus = card(s, 'p1', no('No.32 ไอส์แลนด์รูท'), 'hand');
+    s = summon(s, nexus);
+    expect(s.choice).toBeNull();
+    const hiren = card(s, 'p1', no('องเมียวจิดูดเลือด ฮิเร็น'), 'hand');
+    s = summon(s, hiren);
+    expect(s.choice?.kind).toBe('option');
+    expect(s.choice?.player).toBe('p2');
+  });
+});
+
+describe('BS24-X01 จัดจ์เมนต์ ดราโกนิส: ลดคอสต์แดง 6 ช่อง (ตามภาพการ์ด)', () => {
+  it('เจ็มแดง 6 เม็ด = คอสต์ 10 จ่าย 4', () => {
+    const s = setup();
+    for (let i = 0; i < 6; i++) put(s, 'p2', DARIU, 1);
+    expect(payableCost(s, db, 'p2', db.get(no('มังกรล้างสังหารแห่งการตัดสินโทษ จัดจ์เมนต์ ดราโกนิส')))).toBe(4);
+  });
+});
+
+describe('BS28-C074 เบิร์สเวน่อม: ลดคอสต์ม่วง 2 ช่อง (ตามภาพการ์ด)', () => {
+  it('เจ็มม่วง 2 เม็ด = คอสต์ 3 จ่าย 1', () => {
+    const s = setup();
+    const purple = db.all().find((c) => c.type === 'spirit' && c.colors.length === 1 && c.colors[0] === 'purple' && c.symbols?.purple === 1 && Object.keys(c.symbols).length === 1 && c.abilities.length === 0)!;
+    put(s, 'p2', purple.cardNo, 1);
+    put(s, 'p2', purple.cardNo, 1);
+    expect(payableCost(s, db, 'p2', db.get(no('เบิร์สเวน่อม')))).toBe(1);
   });
 });

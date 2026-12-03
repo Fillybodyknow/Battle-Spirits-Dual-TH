@@ -1999,7 +1999,7 @@ function FinalBlowBanner({ fx, onDone }: { fx: Extract<Fx, { kind: 'finalBlowBan
   }, [on, active]);
   if (!on) return null;
   return (
-    <div className={`${BOARD} pointer-events-none z-[59] overflow-hidden`}>
+    <div className={`${BOARD} pointer-events-none z-[41] overflow-hidden`}>
       {(['left', 'right'] as const).map((side) => (
         <div
           key={side}

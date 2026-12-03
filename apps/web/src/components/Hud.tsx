@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { TextEffect } from '@bs/cards';
-import { opponentOf, symbolCount, type PlayerId } from '@bs/engine';
+import { attackLifeDamage, opponentOf, type PlayerId } from '@bs/engine';
 import { playerLabel } from '../format';
 import { actingPlayer, chainEntries, db, isFxBlocking, partnerName, useGame, viewPlayer } from '../store';
 import { CardFace } from './CardFace';
@@ -140,7 +140,7 @@ export function FloatingInspector({ enabled }: { enabled: boolean }) {
   const sticky = touch || (!!pinned && !hovered);
   return (
     <div
-      // อยู่เหนือภาพเอฟเฟกต์ระหว่างเกม (แถบ Final Blow z-[59] ฯลฯ): ผู้เล่นเปิดดูเอง ต้องอ่านได้เสมอ
+      // อยู่เหนือภาพเอฟเฟกต์ระหว่างเกม: ผู้เล่นเปิดดูเอง ต้องอ่านได้เสมอ
       // ขนาดเป็น rem: ผู้เล่นที่ตั้งตัวอักษรเบราว์เซอร์ใหญ่ขึ้น แผงขยายตามเนื้อหา (เดิม 320px ตายตัว = เนื้อหาล้นกรอบ)
       className={`fixed top-14 left-2 z-[60] flex h-[min(37.5rem,calc(var(--app-h,100vh)-150px))] w-[20rem] max-w-[calc(var(--app-w,100vw)-1rem)] flex-col rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.7)] ${sticky ? 'pointer-events-auto' : 'pointer-events-none'}`}
       style={{ animation: 'fx-fade-in 0.12s ease-out both' }}
@@ -298,8 +298,8 @@ export function TurnAura() {
 }
 
 /**
- * การโจมตีนี้ถึงตาย (ไม่นับเอฟเฟกต์): ยังไม่มีผู้ป้องกัน และ Life ที่จะเสีย ≥ Life ที่เหลือของฝ่ายป้องกัน
- * แสดงแถบ "Final Blow !" วิ่งตามขอบซ้าย-ขวาของจอ
+ * การโจมตีนี้ถึงตาย: ยังไม่มีผู้ป้องกัน และ Life ที่จะเสีย ≥ Life ที่เหลือของฝ่ายป้องกัน
+ * แสดงขอบจอแดงเรือง (แถบ "Final Blow !" สองข้างจอ = FinalBlowBanner ใน Fx.tsx ที่เดียว · เดิมมีสองชุดซ้อนกัน)
  */
 export function FinalBlowWarning() {
   const state = useGame((s) => s.state);
@@ -308,33 +308,8 @@ export function FinalBlowWarning() {
   if (!battle || state.winner || battle.blockers.length > 0 || battle.resolved) return null;
   const attacker = state.cards[battle.attackerId];
   if (!attacker) return null;
-  const defender = opponentOf(attacker.owner);
-  const dmg = symbolCount(db.get(attacker.cardNo)) + attacker.braves.reduce((n, b) => n + symbolCount(db.get(state.cards[b]!.cardNo)), 0);
-  const life = state.players[defender].life.length;
-  if (dmg <= 0 || dmg < life) return null;
-  // ข้อความสองท่อนเหมือนกัน (7 + 7): เลื่อนไปครึ่งความยาวพอดี = วนต่อกันเนียน
-  const text = Array.from({ length: 14 }, () => 'Final Blow !').join('  ') + '  ';
-  const band = (side: 'left' | 'right') => (
-    <div
-      className={`absolute inset-y-[-10%] w-14 overflow-hidden ${side === 'left' ? 'left-0' : 'right-0'}`}
-      style={{
-        background: 'linear-gradient(90deg, #a3e635, #fde047 50%, #a3e635)',
-        boxShadow: '0 0 24px 6px rgba(190,242,100,0.55)',
-        transform: `rotate(${side === 'left' ? 4 : -4}deg)`,
-        animation: `fb-band-in-${side} 0.45s cubic-bezier(.2,.9,.3,1) both`,
-      }}
-    >
-      {/* เลื่อนด้วย transform (การ์ดจอทำเอง ไม่ต้องจัดเลย์เอาต์/วาดข้อความใหม่ทุกเฟรม) */}
-      <div className="absolute top-0 left-1/2 will-change-transform" style={{ animation: `fb-band-scroll-${side} 22s linear infinite` }}>
-        <div
-          className="text-[2.1rem] font-black whitespace-nowrap text-rose-600 italic [text-shadow:0_2px_0_rgba(255,255,255,0.6)]"
-          style={{ writingMode: 'vertical-rl', transform: side === 'left' ? 'rotate(180deg)' : undefined }}
-        >
-          {text}
-        </div>
-      </div>
-    </div>
-  );
+  const life = state.players[opponentOf(attacker.owner)].life.length;
+  if (life <= 0 || attackLifeDamage(state, db, battle.attackerId) < life) return null;
   return (
     <div className="pointer-events-none fixed inset-0 z-[41] overflow-hidden" key={battle.attackerId}>
       {/* ขอบจอแดงเรือง */}
@@ -343,8 +318,6 @@ export function FinalBlowWarning() {
         className="absolute inset-0 will-change-[opacity]"
         style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(244,63,94,0.18) 75%, rgba(244,63,94,0.45) 100%)', animation: 'aura-pulse 1.2s ease-in-out infinite' }}
       />
-      {band('left')}
-      {band('right')}
     </div>
   );
 }

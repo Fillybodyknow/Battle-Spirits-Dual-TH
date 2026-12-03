@@ -5,17 +5,21 @@
  *   (เครื่องเราส่ง concede timeout แทนเขา) · คู่แข่งไม่เคยมี action ในเกมนี้เลย = หลุดก่อนได้เล่น → ไม่นับผล ออกได้
  * - ตาของเราเองไม่มีการกระทำ 30 วิ = ป้ายเตือนว่าจะแพ้อัตโนมัติ
  * - "การกระทำ" รวมการแตะ/คลิกหน้าจอที่ยังไม่เป็น action (จัดคอร์ในเมนสเต็ป ฯลฯ): ปิงของเขาบอกว่าแตะหน้าจอล่าสุดเมื่อไร (useNet peers.activeAt)
+ * - หน้าต่างเรียงลำดับการ์ด (choice arrange): ค้างเกิน 60 วิ (แม้ยังแตะจออยู่) = ป้ายนับถอยหลังทั้งสองฝ่าย · อีก 30 วิ = เครื่องฝ่ายที่รอส่ง "ตามลำดับที่แสดง" แทน (กันถ่วงเวลา)
  * Team Battle (มีเพื่อนร่วมทีม) ยังไม่ใช้กฎนี้
  */
 import { useEffect, useRef, useState } from 'react';
 import { actorOf, opponentOf } from '@bs/engine';
-import { actedInRound, forfeitOpponent, pregameTimeout, PREGAME_CHOOSE_MS, PREGAME_GRACE_MS, useGame } from '../store';
+import { actedInRound, autoArrangeOpponent, forfeitOpponent, pregameTimeout, PREGAME_CHOOSE_MS, PREGAME_GRACE_MS, useGame } from '../store';
 import { useNow } from './NetStatus';
 import { useNet } from '../online/net';
 import { seatKey } from '../online/transport';
 
 export const AFK_MS = 30_000;
 export const FORFEIT_MS = 60_000;
+/** หน้าต่างเรียงลำดับการ์ด: ขึ้นป้ายหลังค้าง 60 วิ · ส่งตามลำดับที่แสดงแทนเมื่อครบ 90 วิ */
+export const ARRANGE_WARN_MS = 60_000;
+export const ARRANGE_AUTO_MS = 90_000;
 /** ตัวสำรองช่วงเลือกเริ่มก่อน/หลัง: นับจากตอนเข้าช่วงเลือก (รวมฉากโยนเหรียญราว 5.5 วิ) */
 const PREGAME_FALLBACK_MS = 6_000 + PREGAME_CHOOSE_MS + PREGAME_GRACE_MS + 3_000;
 
@@ -70,6 +74,15 @@ export function AfkWatch() {
   const elapsed = now - Math.max(since.current.at, actor === opp ? oppActive : myActive);
   const waitOpp = playing && actor === opp;
   const waitMe = playing && actor === me;
+  // ค้างหน้าต่างเรียงลำดับ: นับจากตอนเริ่มรอ ไม่สนการแตะจอ
+  const arranging = useGame((s) => (s.truth ?? s.state).choice?.kind === 'arrange');
+  const arrangeElapsed = arranging && (waitOpp || waitMe) ? now - since.current.at : 0;
+  const arrangeFired = useRef('');
+  useEffect(() => {
+    if (!waitOpp || !arranging || arrangeElapsed < ARRANGE_AUTO_MS || arrangeFired.current === key) return;
+    arrangeFired.current = key;
+    autoArrangeOpponent();
+  }, [waitOpp, arranging, arrangeElapsed, key]);
 
   useEffect(() => {
     if (choosing && choosingAt.current && now - choosingAt.current >= PREGAME_FALLBACK_MS) pregameTimeout();
@@ -95,6 +108,17 @@ export function AfkWatch() {
         </button>
       </div>
     );
+  if (arranging && arrangeElapsed >= ARRANGE_WARN_MS) {
+    const leftArr = Math.max(0, Math.ceil((ARRANGE_AUTO_MS - arrangeElapsed) / 1000));
+    return (
+      <div
+        data-afk="arrange"
+        className="pointer-events-none fixed top-24 left-1/2 z-[60] -translate-x-1/2 rounded-full border border-amber-300/70 bg-amber-950/90 px-4 py-1.5 text-sm font-bold text-amber-100 shadow-lg"
+      >
+        {waitOpp ? `${oppName} เรียงการ์ดนานเกินไป · ` : 'เรียงการ์ดนานเกินไป · '}จะเรียงตามลำดับที่แสดงให้อัตโนมัติใน {leftArr} วิ
+      </div>
+    );
+  }
   if (elapsed < AFK_MS || (!waitOpp && !waitMe)) return null;
   const text = waitOpp
     ? `${oppName} ไม่ตอบสนอง (ถือว่าหลุดการเชื่อมต่อ) · ${actedInRound(opp) ? 'ชนะอัตโนมัติ' : 'เกมนี้ไม่นับผล'}ใน ${left} วิ`

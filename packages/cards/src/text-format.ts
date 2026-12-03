@@ -428,10 +428,13 @@ function parseSummonCondition(text: string, err: (msg: string) => void): unknown
   // BSC17: "สปิริตสีแดง/ม่วงของเรา…" (สีใดสีหนึ่ง) · "อัลติเมทของเราตั้งแต่ 1 ตัวขึ้นไป" · "สปิริตเผ่า [ผีอมตะ] ของเราตั้งแต่ 3 ตัวขึ้นไป"
   const one = (p: string): unknown => {
     // BS26 ฮิโนโกะ: "สปิริตคอสต์ตั้งแต่ 1 ขึ้นไปของเรา…" · BS25 ไวท์ฟ็อกซ์: "สปิริตสีขาวคอสต์ตั้งแต่ 3 ขึ้นไปของเรา…" (สี + คอสต์)
-    const m = p.trim().match(/^(สปิริต\/อัลติเมท|สปิริต|อัลติเมท)(?:สี(\S+?)|เผ่า\s*\[(.+?)\]\s*)?(?:คอสต์ตั้งแต่\s*(\d+)\s*ขึ้นไป)?ของเราตั้งแต่\s*(\d+)\s*ตัว(ขึ้นไป)?$/);
+    // BS30 มูนแบร์ / ลูลุยเอะ-โกเล็ม: "เน็กซัสของเราตั้งแต่ 1 ใบขึ้นไป"
+    const m = p.trim().match(/^(สปิริต\/อัลติเมท|สปิริต|อัลติเมท|เน็กซัส)(?:สี(\S+?)|เผ่า\s*\[(.+?)\]\s*)?(?:คอสต์ตั้งแต่\s*(\d+)\s*ขึ้นไป)?ของเราตั้งแต่\s*(\d+)\s*(?:ตัว|ใบ)(ขึ้นไป)?$/);
     if (!m) return null;
     // SD27 อัลติเมท โซดิแอค: "สปิริต/อัลติเมทสีแดงของเรา…"
-    const filter: Record<string, unknown> = { types: m[1] === 'อัลติเมท' ? ['ultimate'] : m[1] === 'สปิริต/อัลติเมท' ? ['spirit', 'brave', 'ultimate'] : ['spirit', 'brave'] };
+    const filter: Record<string, unknown> = {
+      types: m[1] === 'อัลติเมท' ? ['ultimate'] : m[1] === 'เน็กซัส' ? ['nexus'] : m[1] === 'สปิริต/อัลติเมท' ? ['spirit', 'brave', 'ultimate'] : ['spirit', 'brave'],
+    };
     if (m[2]) {
       const colors = m[2].split('/').map((c) => COLOR_TH[c]);
       if (colors.some((c) => !c)) return null;
@@ -442,9 +445,15 @@ function parseSummonCondition(text: string, err: (msg: string) => void): unknown
     if (m[4]) filter.minCost = Number(m[4]);
     return { alliesMatchAtLeast: { filter, count: Number(m[5]) } };
   };
-  const conds = text.split(/\s+และ\s*/).map(one);
-  if (conds.length > 0 && conds.every((c) => c)) {
-    return conds.length === 1 ? { ...(conds[0] as object), text } : { all: conds, text };
+  const allOf = (part: string): unknown => {
+    const conds = part.split(/\s+และ\s*/).map(one);
+    if (conds.length === 0 || !conds.every((c) => c)) return null;
+    return conds.length === 1 ? conds[0] : { all: conds };
+  };
+  // BS30 ลูลุยเอะ-โกเล็ม: "… หรือ …" = อย่างใดอย่างหนึ่ง
+  const anyOf = text.split(/\s+หรือ\s+/).map(allOf);
+  if (anyOf.length > 0 && anyOf.every((c) => c)) {
+    return anyOf.length === 1 ? { ...(anyOf[0] as object), text } : { any: anyOf, text };
   }
   err(`ยังไม่รองรับเงื่อนไขอัญเชิญ "${text}"`);
   return undefined;

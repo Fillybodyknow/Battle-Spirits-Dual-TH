@@ -188,7 +188,8 @@ export const BS11_SCRIPTS: Record<string, CardScript> = {
       ],
     },
     // ตีความ: ไม่แยกว่ามือเพิ่มจากเอฟเฟกต์สปิริต/เมจิค หรือเน็กซัส (นับทุกเอฟเฟกต์ของคู่แข่ง)
-    { kind: 'trigger', on: 'oppHandIncreased', levels: [2], steps: [may('จั่วการ์ดเท่าจำนวนที่มือคู่แข่งเพิ่มขึ้น', [{ do: 'draw', count: 1, per: { handIncrease: true } }])] },
+    // "เอฟเฟกต์สปิริต/เมจิคของคู่แข่ง" (ไม่นับเน็กซัส / อัลติเมท)
+    { kind: 'trigger', on: 'oppHandIncreased', levels: [2], subject: { sourceTypes: ['spirit', 'brave', 'magic'] }, steps: [may('จั่วการ์ดเท่าจำนวนที่มือคู่แข่งเพิ่มขึ้น', [{ do: 'draw', count: 1, per: { handIncrease: true } }])] },
   ],
   'No.40 กู๊ดลัคฮิล': [
     { kind: 'trigger', on: 'summon', levels: ALL2, steps: [{ do: 'bounceOpponent', filter: { types: ['nexus'] }, to: 'deckTop' }] },

@@ -2,16 +2,16 @@
 
 ## สถานะล่าสุด (ส่งต่องาน) — อัปเดต 2026-12-03
 
-**เวอร์ชัน**: เว็บจริง = **84.0.0** (แก้บั๊กจากรายงานผู้เล่น + ลดเน็ต Firebase · ไม่มี BS30) · บน Dev = **84.1.0 (wip)** = BS30 (แดง/ขาว/ม่วง เสร็จ) · ขึ้นเว็บเมื่อเจ้าของโปรเจกต์สั่ง "ขึ้นเว็บ" เท่านั้น (ให้ดูข้อความ changelog ก่อน) · กลไก engine ของ BS30 สามสีแรกขึ้นไปกับ 84.0.0 แล้ว: ถ้าสีถัดไปไม่แก้ engine = 84.1.0 (MINOR) · แก้ engine ที่ทำให้ผลเปลี่ยน = เปลี่ยนเป็น 85.0.0
+**เวอร์ชัน**: เว็บจริง = **84.0.0** (แก้บั๊กจากรายงานผู้เล่น + ลดเน็ต Firebase · ไม่มี BS30) · บน Dev = **85.0.0 (wip)** = BS30 (แดง/ขาว/ม่วง เสร็จ) + แก้ engine: replaceDestroy เช็ก subject types/families/color/maxCost/minCost แล้ว (โรเมด้า · ไดยะ-รูน: เดิมคุ้มกันทุกตัว) จึงเป็น MAJOR · ขึ้นเว็บเมื่อเจ้าของโปรเจกต์สั่ง "ขึ้นเว็บ" เท่านั้น (ให้ดูข้อความ changelog ก่อน) · สีถัดไปของ BS30 ใส่ต่อใน 85.0.0 ได้เลย
 - **ถ้าเจ้าของโปรเจกต์ขอขึ้นเว็บเฉพาะแก้บั๊ก ระหว่าง BS30 ยังไม่เสร็จ** (ทำแบบนี้ใน 84.0.0): `git stash push -u` ไฟล์ BS30 (assets/files/cards/BS30, assets/images/cards/BS30, card-thumbs/BS30, cards-list/BS30, data/bs25*, test/bs25.test.ts) + เอา loadBS25Cards ออกจาก packages/cards/src/index.ts + เอาบรรทัด BS30 ออกจาก changelog → typecheck/เทสต์/build → commit/merge main → stash pop แล้วคืน index.ts · เทสต์แก้บั๊กให้ใช้การ์ดเดิม (test/fixes-84.test.ts) ไม่ใช่การ์ด BS30
 
 **งานที่ทำอยู่: BS30 → ชุดในเกม BS25** (ชุดเดียวทั้ง 91 ใบ แบบ BS29 → BS24 · `data/bs25-scripts.ts` + `loadBS25Cards` + เทสต์ `test/bs25.test.ts`)
 - ภาพ: `cards-list/BS30/<สี>/` (แดง 18 · ขาว 18 · ม่วง 17 · เขียว 17 · เหลือง 18 · ฟ้า 18) · **การ์ด 6 สี BS30-040 / 054 / 071 อยู่ทุกโฟลเดอร์ นำเข้ากับแดงแล้ว: ไม่ต้องใส่ในสีอื่น** = เหลือ ขาว 15 · ม่วง 14 · เขียว 14 · เหลือง 15 · ฟ้า 15
-- เสร็จแล้ว: **แดง 18 · ขาว 15 · ม่วง 14** (`cards-list/BS30/<สี>.text` ถอดจากภาพเอง · ชื่อ/คำใหม่ยังไม่ได้ให้เจ้าของโปรเจกต์ตรวจ) · ถัดไป: **เขียว** → เหลือง → ฟ้า
+- **ครบ 91 ใบแล้ว**: แดง 18 · ขาว 15 · ม่วง 14 · เขียว 14 · เหลือง 15 · ฟ้า 15 (`cards-list/BS30/<สี>.text` ถอดจากภาพเอง · ชื่อ/คำใหม่ส่วนใหญ่ยังไม่ได้ให้เจ้าของโปรเจกต์ตรวจ) · ถัดไป: ให้เจ้าของโปรเจกต์ดู changelog 85.0.0 → commit / ขึ้นเว็บตามที่สั่ง
 - ขั้นตอนต่อสี: อ่านภาพทุกใบ (Read ไฟล์ .webp) → เขียน `cards-list/BS30/<สี>.text` ("ชุด: ?") →
   `node scripts/import-cards-list.cjs cards-list/BS30/<สี>.text BS25 cards-list/BS30/<สี>` → `npm run cards` → สคริปต์ต่อท้ายใน bs25-scripts.ts (ตัวช่วยบนสุดของไฟล์) →
   กลไกใหม่ใน abilities.ts / engine → เทสต์ใน bs25.test.ts → `npm run thumbs` → typecheck + เทสต์ทั้งหมด + build → เพิ่มสีในบรรทัด "การ์ดใหม่: Booster Set 30" ของ changelog (84.0.0 หรือเวอร์ชันถัดไป) → อัปเดตตารางแผนชุด + หัวข้อ "กลไกที่เพิ่มแล้ว (BS25)" + หัวข้อนี้
-- ก่อนตั้งชื่อการ์ดที่ถูกอ้างในข้อความ ให้ค้นชื่อเดิมก่อน (`grep -rh "^ชื่อ:.*<คำ>" assets/files/cards`) เช่น 大剣聖イーグレン = ปรมาจารย์ดาบใหญ่ อีเกิลเลน (BS29), 歌う調査員アーシア = นักวิจัย อาร์เชีย (BS25-R038)
+- ก่อนตั้งชื่อการ์ดที่ถูกอ้างในข้อความ ให้ค้นชื่อเดิมก่อน (`grep -rh "^ชื่อ:.*<คำ>" assets/files/cards`) เช่น 大剣聖イーグレン = ปรมาจารย์ดาบใหญ่ อีเกิลเลน (BS29), 調査員アーシア = นักวิจัย อาร์เชีย (BS25-R038) · 歌う調査員アーシア = นักวิจัยนักร้อง อาร์เชีย (BS30-C028: ทวีปพลิกผันอ้างใบนี้)
 - สัญลักษณ์สี: วงกลมส้ม = เหลือง · หกเหลี่ยมฟ้า = ฟ้า · เขียวมรกต/เขียวอมฟ้า = เขียว · ดาว = เจ็มอัลติเมท · หกเหลี่ยมเทา = ขาว
 - คำ/เผ่าใหม่ของ BS30 (ยังไม่ได้ตรวจ): 放浪者 = **นักเดินทาง** (เจ้าของโปรเจกต์กำหนด) · 極女王 = สุดยอดราชินี (ตาม 極竜 = สุดยอดมังกร) · 武竜 = มังกรยุทธ์ (ตามยุคเซ็นโงคุ) · 剣聖 = ปรมาจารย์ดาบ · 生還者 = ผู้รอดชีวิต · 甲獣 = **สัตว์ร้ายหุ้มเกราะ** (เจ้าของโปรเจกต์กำหนด)
 
@@ -58,7 +58,7 @@
 | BS22 | BS28 แดง (15) + ขาว (15) + ม่วง (15) | แดง ✅ (73.0.0 · ชุด bs22: data/bs22-scripts.ts + loadBS22Cards · `cards-list/BS28/แดง.text`) · ขาว ✅ (75.0.0 · `cards-list/BS28/ขาว.text`) · ม่วง ✅ (75.0.0 · `cards-list/BS28/ม่วง.text` · ครบ 45 ใบ) |
 | BS22 (ต่อ) | BS28 เขียว (16) + เหลือง (15) + ฟ้า (15) — เจ้าของโปรเจกต์ให้รวมในชุด BS22 (BS23 ใช้กับ X 12 ราศีแล้ว) | เขียว ✅ (77.0.0 · `cards-list/BS28/เขียว.text` ถอดจากภาพเอง) · เหลือง ✅ (77.0.0 · `cards-list/BS28/เหลือง.text`) · ฟ้า ✅ (77.0.0 · `cards-list/BS28/ฟ้า.text` · ครบ BS28 91 ใบ · เจ้าของโปรเจกต์ยืนยันชื่อ/การตีความแล้ว) |
 | BS24 | BS29 แดง (15) + ขาว (15) + ม่วง (16) + เขียว (15) + เหลือง (15) + ฟ้า (15) — ชุดเดียว (ต่อจาก BS22 / BS23) | แดง ✅ (82.0.0 · ชุด bs24: data/bs24-scripts.ts + loadBS24Cards · `cards-list/BS29/แดง.text` ถอดจากภาพเอง · ชื่อ/คำใหม่ยังไม่ได้ให้เจ้าของโปรเจกต์ตรวจ · ครบทุกบรรทัด) · ขาว ✅ (82.0.0 · `cards-list/BS29/ขาว.text` · ชื่อใหม่ยังไม่ได้ตรวจ) · ม่วง ✅ (82.0.0 · `cards-list/BS29/ม่วง.text`) · เขียว ✅ (82.0.0 · `cards-list/BS29/เขียว.text` · ชื่อใหม่ยังไม่ได้ตรวจ) · เหลือง ✅ (82.0.0 · `cards-list/BS29/เหลือง.text` · ชื่อใหม่ยังไม่ได้ตรวจ) · ฟ้า ✅ (82.0.0 · `cards-list/BS29/ฟ้า.text` · ครบ 91 ใบ · ชื่อใหม่ยังไม่ได้ตรวจ) |
-| BS25 | BS30 แดง (18 รวมการ์ด 6 สี 3 ใบ) + ขาว (15) + ม่วง (14) + เขียว (14) + เหลือง (15) + ฟ้า (15) — ชุดเดียว | แดง ✅ (84.0.0 · ชุด bs25: data/bs25-scripts.ts + loadBS25Cards · `cards-list/BS30/แดง.text` ถอดจากภาพเอง · ชื่อใหม่ยังไม่ได้ตรวจ) · ขาว ✅ (84.0.0 · `cards-list/BS30/ขาว.text`) · ม่วง ✅ (84.0.0 · `cards-list/BS30/ม่วง.text`) |
+| BS25 | BS30 แดง (18 รวมการ์ด 6 สี 3 ใบ) + ขาว (15) + ม่วง (14) + เขียว (14) + เหลือง (15) + ฟ้า (15) — ชุดเดียว | แดง ✅ (84.0.0 · ชุด bs25: data/bs25-scripts.ts + loadBS25Cards · `cards-list/BS30/แดง.text` ถอดจากภาพเอง · ชื่อใหม่ยังไม่ได้ตรวจ) · ขาว ✅ (84.0.0 · `cards-list/BS30/ขาว.text`) · ม่วง ✅ (84.0.0 · `cards-list/BS30/ม่วง.text`) · เขียว ✅ (85.0.0 · `cards-list/BS30/เขียว.text`) · เหลือง ✅ (85.0.0 · `cards-list/BS30/เหลือง.text`) · ฟ้า ✅ (85.0.0 · `cards-list/BS30/ฟ้า.text` · ครบ 91 ใบ) |
 | SD19 | SD19 (17 · Starter อัลติเมท ซีคฟรีด) | ✅ (70.0.0 · ชุด sd19: data/sd19-scripts.ts + loadSD19Cards · `cards-list/SD19/SD19.text`) |
 | SD20 | SD20 (17 · Starter อัลติเมท โอดิน) | ✅ (70.0.0 · ชุด sd20: data/sd20-scripts.ts + loadSD20Cards · `cards-list/SD20/SD20.text`) |
 | SD22 | SD22 (17 · Starter อัลติเมท คิงทอรัส) | ✅ (70.0.0 · ชุด sd22: data/sd22-scripts.ts + loadSD22Cards · `cards-list/SD22/SD22.text`) |
@@ -231,7 +231,7 @@ SD25: ซาจิตโต้-อพอลโลดราก้อน (ชื�
 SD24: ability `reductionAlsoColors` (โนวา: สัญลักษณ์ลดคอสต์ของการ์ดนี้ถือว่าเป็นหลายสี · payableCostInner ช่องละหลายสี) · Spirit Soul ∞ = `summonSymbol.filter.color` ทีละสี ·
 `bravesCostZero` (แอนติโกนอส: ใน fieldCost · `opponentTotalBp` รับ `filter.ignoreBraveCost`) · `lifePerAttackCapAll` (การ์กันด์: ใน perAttackLifeCapped) · lifeShieldThisTurn `refreshedOnly` ·
 step `opponentDeckDiscardOne` (ปโตเลไมออส) / `discardOpponentBurst.ifMagic` · "ได้รับ Assault ในเทิร์นนี้" = step `markChosenAlly` + SubjectFilter `marked` (อเล็กซานโดรา: Assault ถามจากเน็กซัสตอนอัลติเมทนั้นโจมตี) ·
-SD23: 妖精 = "ภูต" ในชื่อการ์ด · 光芒 = Radiance · trigger `battleResolve` (ตอนตัดสินผล ทุกการต่อสู้ subject = การ์ดของคู่แข่งที่ต่อสู้อยู่) / `oppBattlerBpZero` / `allyReturnedByOpponent` (SubjectFilter `sourceTypes` = ประเภทการ์ดต้นเหตุ: ไอลีนนับเฉพาะสปิริต/เมจิค เจ้าของโปรเจกต์กำหนด) · debuff `zeroFirstThen` (`state.bpZeroCards`) · step `reverseAllStates` · lifeShieldThisTurn `costs` · returnFromTrash `all` · negateChosenThisTurn `opponentOnly` / `lock` · handCostDelta `selfInBattle` ·
+SD23: 妖精 = "ภูต" ในชื่อการ์ด · 光芒 = Brilliance (เจ้าของโปรเจกต์กำหนด) · trigger `battleResolve` (ตอนตัดสินผล ทุกการต่อสู้ subject = การ์ดของคู่แข่งที่ต่อสู้อยู่) / `oppBattlerBpZero` / `allyReturnedByOpponent` (SubjectFilter `sourceTypes` = ประเภทการ์ดต้นเหตุ: ไอลีนนับเฉพาะสปิริต/เมจิค เจ้าของโปรเจกต์กำหนด) · debuff `zeroFirstThen` (`state.bpZeroCards`) · step `reverseAllStates` · lifeShieldThisTurn `costs` · returnFromTrash `all` · negateChosenThisTurn `opponentOnly` / `lock` · handCostDelta `selfInBattle` ·
 SD22: step `discardAllHand` (นีโอ แฮนด์รีเวิร์ส) · U Trigger อัลติเมทเขียว = `opponentExhaustsOwn` 2 ตัว (greenExhaustTrigger) · มุเก็นดราก้อน = colorAlso แยกตาม Lv · ไทรแองเกิลเบิร์ส 「召喚する」 = อัญเชิญไม่จ่ายคอสต์ ·
 SD20: ムゲンドラ สีขาว = "มุเก็นดรา (ขาว)" คนละใบกับมุเก็นดราสีแดงของ SD19 (นับลิมิตแยกกัน เจ้าของโปรเจกต์กำหนด) · โลการ์ด Lv2 = ability `ultEffectLifeCap` (loseLife `bySource`: ไลฟ์ลดจากเอฟเฟกต์ของอัลติเมทคู่แข่ง รวมไม่เกิน 1 ต่อเทิร์น ไม่นับการโจมตี) · 武装 = อาวุธ · 甲竜 = มังกรติดเกราะ ·
 SD19 (2013): 新生 = ร่างคืนจุติ · 竜人 = มนุษย์มังกร · 真・覚醒 = True-Evolution (activated attackFlash + step `allyCoreToSelf`) · เบลซซิ่งเบิร์ส = step `lifePerAttackCapThisTurn` · trigger `oppSpiritDestroyed` subject `byBattle` · SubjectFilter `firstAttackOfTurn`
@@ -378,3 +378,29 @@ SD19 (2013): 新生 = ร่างคืนจุติ · 竜人 = มนุษ
 - step `trashToDeckChosen` (ดาร์คแมทเทอร์: เลือกไม่เกิน N ใบจากแทรช (multiCard แบบ budget) → บนสุด/ใต้สุดเด็ค เรียงได้) · หน้าเว็บ `MultiTrashFan` (เลือกหลายใบจากแทรช)
 - `noMill.if` (เอ็กโซสคัล [ร่วมร่าง] · `noMillSources` ใน rules.ts) · trigger `oppSpiritDestroyed` / `oppDepleted` ส่ง `underCount` ของตัวที่ออกจากสนาม (เบเลียลด์: CountPer underCount)
 - ตีความไว้: โบน-สเกาท์ Lv2 อัญเชิญจากแทรช = จ่ายคอสต์ (ไม่มีคำว่าไม่จ่ายคอสต์) · ชูโทริ "ต่อ [เจ้านรก] 1 ตัว ส่งคอร์ของสปิริต 1 ตัว" = เป้าเดียว (oneTarget · Q28699 แบบเทพยักษ์บาซาระ · เจ้าของโปรเจกต์ยืนยัน) · ซาเทิร์นสเลฟ ใช้ U Trigger ของอัลติเมทที่เลเวลตอนนี้ทำงานได้เท่านั้น
+
+## กลไกที่เพิ่มแล้วระหว่างงานนี้ (BS25 = BS30 เขียว)
+
+- `noSummonTriggers.triggerOnly` + `.if` (อุบาตะแมน: แค่ [เมื่อสปิริตนี้ถูกอัญเชิญ] ของผู้เล่นทุกคนไม่ทำงาน ไม่ลบล้างทั้งใบแบบโดจิ · เมนสเต็ป + Rush เจ็มฟ้า ตรวจใน queueTriggers)
+- เงื่อนไข `oppBurstSet` (โกมาดาระ) · `summonFromHand.thisCard` / `.asCost` (แอคทีออน: trigger จากในมือ allySummoned ของเบรฟ [ดาบกระบี่] = อัญเชิญตัวเองในฐานะคอสต์ 3 → payableCost(…, base))
+- `exhaustOpponent.lockRefreshTypes` (ลีฟไบนด์: ล็อกการฟื้นสภาพเฉพาะอัลติเมท) · `buffChosen.vsUltimateBonus` (นีดเดิลไรด์: ตัวที่เลือกต่อสู้กับอัลติเมทของคู่แข่งตอนเอฟเฟกต์ทำงาน = BP+ เพิ่ม)
+- จูปิเตอร์เซเบอร์ [ร่วมร่าง]: `costBoost.granted` (fieldCost รวม costBoost ของเบรฟที่ร่วมร่างอยู่) + staticBp granted scope own `noBraves` + ability `ultimatesAsBraved` (`asBravedUltimate` ใน rules.ts: เงื่อนไข selfBraved ของอัลติเมทที่ไม่ได้ร่วมร่างเป็นจริง · ตัวกันวนซ้ำ `checkingAsBraved` อยู่ในเงื่อนไข memo)
+- ตีความไว้: อุบาตะแมน Rush นับเจ็มฟ้าที่ได้จากตัวเองด้วย (เมนสเต็ปจึงทำงานเสมอ) · นีดเดิลไรด์ ดูคู่ต่อสู้ตอนเอฟเฟกต์ทำงาน (ไม่ตามเปลี่ยนภายหลัง) · แม็กซิมัส "ถือว่ามีคอสต์ 3" ใช้กับการ์ดในมือตลอด (ไม่ใช่เฉพาะจังหวะอัญเชิญ) · จูปิเตอร์เซเบอร์ "ใช้เอฟเฟกต์ [ร่วมร่าง] ได้" = เอฟเฟกต์ [ร่วมร่าง] ของตัวอัลติเมทเอง (ไม่ใช่ของเบรฟใบอื่น)
+
+## กลไกที่เพิ่มแล้วระหว่างงานนี้ (BS25 = BS30 เหลือง)
+
+- `opponentCostBoost.perAllies` (โยนากุนิ: อัลติเมทคู่แข่งคอสต์ -1 ต่อสปิริตสีเหลืองของเรา) · `costBoost.selfOnly` / `.perAllies` (มาอิเอล: คอสต์ +1 ต่อ [วิญญาณเทพ] ของเรา รวมตัวเอง)
+- `braveSlots.distinctColors` (อาวริเอล: เบรฟสีละ 1 ใบ · `distinctColorSlots` ใน braveRoom · braveLimit ไม่นับ) · `replaceDestroy.braveToHand` (เวก้า [ร่วมร่าง]: จ่ายด้วยนำเบรฟนี้ขึ้นมือ = step ภายใน `braveIdToHand` · ชื่อ ownBraveToHand มีอยู่แล้ว = ให้เลือกเบรฟ)
+- step `lockFilterThisTurn` (เฟเธอร์ล็อค: `state.filterLocks` ตรวจด้วย `filterLocked` ใน canAttackWith / blockersFor · ตัวที่ลงทีหลังในเทิร์นก็โดน · ไม่รับผลเอฟเฟกต์ของต้นเหตุ = ไม่โดน) · `ownLifeToVoid` (ไฟเอล) · `debuffAllOpponent.untilBattleEnd` · `debuffChosenOpponent.destroyAtZeroTypes` (เอเลเมนทัลเบิร์น: ทำลายเฉพาะอัลติเมท)
+- step `debuffBattleFoes` (เชดาร์: `battle.foeDebuff` ใน currentBpRaw · ตัวที่มาป้องกันหลังประกาศโจมตีก็โดน)
+- 歌う調査員アーシア (BS30-C028) = **นักวิจัยนักร้อง อาร์เชีย** คนละใบกับ 調査員アーシア (BS25-R038 นักวิจัย อาร์เชีย) · ทวีปพลิกผัน (BS30-C071) อ้าง 歌う調査員アーシア = ใบ BS30 (เดิมสคริปต์ชี้ผิดไปที่ BS25 · เจ้าของโปรเจกต์ตรวจข้อความทางการแล้ว ถูกต้อง)
+- ตีความไว้: มาเอสเทล "ได้รับ Brilliance" = trigger allyBattleEnd ของมาเอสเทลเอง (ผู้โจมตีที่มีคำว่า Dispersion ในข้อความ · มาเอสเทลต้องอยู่บนสนามตอนจบการต่อสู้) · เชดาร์ "สปิริตที่ต่อสู้อยู่" ตอนโจมตียังไม่มีผู้ป้องกัน = มีผลกับตัวที่มาป้องกันในการต่อสู้นั้น · เคปเพนต้น ชื่อ "เพนต้น"/"อองเปอเรอร์" (アンプルール = อองเปอเรอร์ ตามอัลติเมท อองเปอเรอร์) · เลเวียร์ด นับเฉพาะ "เอฟเฟกต์ทิ้งเด็ค" (U Trigger ไม่นับ) · 導魔 = ขุนนางมาร (เจ้าของโปรเจกต์กำหนด)
+
+## กลไกที่เพิ่มแล้วระหว่างงานนี้ (BS25 = BS30 ฟ้า)
+
+- ตัวแปลง: เงื่อนไขอัญเชิญ "เน็กซัสของเราตั้งแต่ N ใบ" (types nexus) และ "… หรือ …" (= `any`) ใน `parseSummonCondition`
+- `replaceDestroy.oppRandomDiscard` (อัทไลอา-ไฮดรา: สุ่มทิ้งมือคู่แข่ง 1 ใบ = อยู่ต่อ · เฉพาะเอฟเฟกต์ของคู่แข่ง) · `destroyChosenOpponent.costExact` (บิยาคี: คอสต์เท่ากับ subject พอดี)
+- `symbolOverrideAllies.sameColor` (ลูลุยเอะ-โกเล็ม: เจ็มสีเดิม 2 เม็ด) · ตัวกรอง `sameFamilyAs: 'uTriggerCard'` (มูนแบร์: withTeamOf รับ item.uTriggerCardId) · ตัวกรอง `highestCost` (คิด: คอสต์สูงสุดในบรรดาการ์ดประเภทเดียวกันของเจ้าของ)
+- `maxLevelThisTurn.target 'self'` + `untilBattleEnd` (คาโนปุส: `maxLevelTurn.battleOf` = เฉพาะระหว่างการต่อสู้ของผู้โจมตีนั้น)
+- ตัวช่วย summonBolt / assault คัดลอกมาไว้ใน bs25-scripts (แบบ bs24) · noSummonTriggers `triggerOnly` (อัทไลอา-ไฮดรา / แอนทาเรส) · `all` (เครื่องตรวจจับฯ แห่งทะเลกว้าง: รวมเบรฟ/เน็กซัส)
+- ตีความไว้: ลีฟ-ซีดรา Lv5 "คู่แข่งใช้เมจิคไม่ได้" ไม่บอกระยะเวลา = ในการต่อสู้นี้ (opponentMagicBanThisBattle) · อบิสชาร์ค [Flash] = ช่วงแฟลชตามกติกา 02 (ระหว่างการโจมตีของผู้เล่นทุกคน · ต้องฟื้นสภาพอยู่) · Banlist: อัทไลอา-ไฮดรา จำกัด 1 (เจ้าของโปรเจกต์กำหนด) · บิยาคี นับตัวเองตอนถูกอัญเชิญด้วย (เป็น [ร่างประกอบ]) · คาโนปุส "ถือว่าเป็นเลเวลสูงสุด" = จนจบการต่อสู้นั้น

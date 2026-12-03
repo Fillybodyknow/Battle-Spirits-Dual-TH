@@ -105,7 +105,23 @@ export function braveRoom(state: GameState, db: CardDatabase, hostId: string, br
   const braves = state.cards[hostId]!.braves.filter((b) => b !== braveId);
   if (!braveCounts(state, db, hostId, braveId)) return true;
   const counted = braves.filter((b) => braveCounts(state, db, hostId, b));
-  return counted.length < Math.max(braveLimit(state, db, hostId), grantedBraveSlots(state, db, hostId, [...counted, braveId]));
+  return counted.length < Math.max(braveLimit(state, db, hostId), grantedBraveSlots(state, db, hostId, [...counted, braveId]), distinctColorSlots(state, db, hostId, [...counted, braveId]));
+}
+
+/** BS30 อาวริเอล: ร่วมร่างกับเบรฟสีละ 1 ใบ = ได้หลายใบเมื่อทุกใบ (รวมใบที่จะเพิ่ม) ไม่มีสีซ้ำกัน */
+function distinctColorSlots(state: GameState, db: CardDatabase, hostId: string, braveIds: string[]): number {
+  if (effectsNegated(state, db, hostId)) return 1;
+  const level = cardLevel(state, db, hostId);
+  const ab = db.get(state.cards[hostId]!.cardNo).abilities.find((a) => a.kind === 'braveSlots' && a.distinctColors && a.levels.includes(level));
+  if (ab?.kind !== 'braveSlots') return 1;
+  const seen = new Set<string>();
+  for (const b of braveIds) {
+    for (const c of db.get(state.cards[b]!.cardNo).colors) {
+      if (seen.has(c)) return 1;
+      seen.add(c);
+    }
+  }
+  return ab.count;
 }
 
 /** BS27 เบรฟซาจิทาเรียส: จำนวนเบรฟที่รวมร่างได้จาก braveSlots ที่เบรฟให้ผู้ร่วมร่าง (ทุกใบในชุดนี้ต้องตรงตัวกรอง braves) */
@@ -127,7 +143,7 @@ export function braveLimit(state: GameState, db: CardDatabase, hostId: string): 
   if (effectsNegated(state, db, hostId)) return 1;
   const level = cardLevel(state, db, hostId);
   let n = 1;
-  for (const a of db.get(state.cards[hostId]!.cardNo).abilities) if (a.kind === 'braveSlots' && !a.allies && a.levels.includes(level)) n = Math.max(n, a.count);
+  for (const a of db.get(state.cards[hostId]!.cardNo).abilities) if (a.kind === 'braveSlots' && !a.allies && !a.distinctColors && a.levels.includes(level)) n = Math.max(n, a.count);
   // สปิริตบนสนามของเราที่ให้ผลกับสปิริตเราที่ตรงตัวกรองทั้งหมด
   for (const src of state.players[state.cards[hostId]!.owner].field) {
     if (effectsNegated(state, db, src)) continue;
@@ -190,7 +206,7 @@ function cardLevelRaw(state: GameState, db: CardDatabase, cardId: string): numbe
     if (
       (def.type === 'spirit' || def.type === 'brave') &&
       state.players[card.owner].field.includes(cardId) &&
-      (state.maxLevelTurn ?? []).some((t) => t.player === card.owner && t.turn === state.turn && (!t.cardId || t.cardId === cardId))
+      (state.maxLevelTurn ?? []).some((t) => t.player === card.owner && t.turn === state.turn && (!t.cardId || t.cardId === cardId) && (!t.battleOf || state.battle?.attackerId === t.battleOf))
     )
       return def.levels.at(-1)?.level ?? level;
     // BS09 โอวาริโนะเซได / วัดอรุณ: สปิริตของเราที่ตรงตัวกรองถือว่าเป็น Lv สูงสุด
@@ -582,7 +598,7 @@ export function conditionHolds(
   if ('mainStep' in cond) return state.phase === 'main';
   if ('ownAttackStep' in cond) return state.phase === 'attack' && state.turnPlayer === card.owner;
   if ('anyAllySoul' in cond) return owner.field.some((id) => state.cards[id]!.cores.some((x) => state.cores[x]!.isSoul));
-  if ('selfBraved' in cond) return card.braves.length > 0;
+  if ('selfBraved' in cond) return card.braves.length > 0 || (!!db && asBravedUltimate(state, db, sourceId));
   if ('braveOnHost' in cond) return Object.values(state.cards).some((c) => c.braves.includes(sourceId));
   if ('braveOnUltimate' in cond) {
     const host = Object.values(state.cards).find((c) => c.braves.includes(sourceId));
@@ -734,6 +750,7 @@ export function conditionHolds(
   // ---------------- BS12
   // 2VS2: "มีเบิร์สของเราเซ็ทอยู่" นับเบิร์สของทั้งทีม (เจ้าของโปรเจกต์กำหนด)
   if ('ownBurstSet' in cond) return allZones(state, card.owner).some((z) => z.burst !== null && z.burst !== undefined);
+  if ('oppBurstSet' in cond) return allZones(state, card.owner === 'p1' ? 'p2' : 'p1').some((z) => z.burst !== null && z.burst !== undefined);
   // ---------------- BS13
   if ('rush' in cond) {
     if (!db) return false;
@@ -862,9 +879,34 @@ function currentBpRaw(state: GameState, db: CardDatabase, cardId: string): numbe
       if (ab?.kind === 'oppBattleBp') bp += ab.amount;
     }
   }
+  // BS30 เชดาร์: การ์ดของฝ่ายนี้ที่ต่อสู้อยู่ BP-N ในการต่อสู้นี้
+  if (state.battle?.foeDebuff && (state.battle.attackerId === cardId || state.battle.blockers.includes(cardId))) {
+    for (const d of state.battle.foeDebuff) if (d.player === card.owner) bp -= d.amount;
+  }
   // BS13 เอล-ราฟิล: สปิริต/อัลติเมทของคู่แข่งทั้งหมดกลายเป็น BP0
   if (opponentBpZeroSource(state, db, cardId)) return 0;
   return Math.max(0, bp);
+}
+
+/**
+ * BS30 จูปิเตอร์เซเบอร์ [ร่วมร่าง]: อัลติเมทของเราที่ไม่ได้ร่วมร่าง ใช้เอฟเฟกต์ [ร่วมร่าง] ของตัวเองได้
+ * = ถือว่าเงื่อนไข selfBraved เป็นจริง (เบรฟที่มี ultimatesAsBraved ร่วมร่างอยู่กับการ์ดของเราบนสนาม และผู้ร่วมร่างไม่ถูกลบล้าง)
+ */
+let checkingAsBraved = false;
+export function asBravedUltimate(state: GameState, db: CardDatabase, cardId: string): boolean {
+  const card = state.cards[cardId];
+  if (!card || checkingAsBraved || card.braves.length > 0 || db.get(card.cardNo).type !== 'ultimate') return false;
+  const field = state.players[card.owner].field;
+  if (!field.includes(cardId)) return false;
+  checkingAsBraved = true;
+  try {
+    return field.some(
+      (id) =>
+        state.cards[id]!.braves.some((b) => db.get(state.cards[b]!.cardNo).abilities.some((a) => a.kind === 'ultimatesAsBraved')) && !effectsNegated(state, db, id),
+    );
+  } finally {
+    checkingAsBraved = false;
+  }
 }
 
 /** การ์ดตรงตัวกรองหรือไม่ (maxBp ใช้ BP ปัจจุบันบนสนาม) */
@@ -910,11 +952,23 @@ export function fieldCost(state: GameState, db: CardDatabase, cardId: string, ig
     if (effectsNegated(state, db, id)) continue;
     const level = cardLevel(state, db, id);
     for (const ab of db.get(state.cards[id]!.cardNo).abilities) {
-      if (ab.kind !== 'costBoost' || !ab.levels.includes(level)) continue;
+      if (ab.kind !== 'costBoost' || ab.granted || !ab.levels.includes(level)) continue;
+      if (ab.selfOnly && id !== cardId) continue;
       // (costBoost ของการ์ดบนสนาม)
       if (!conditionHolds(state, id, ab.if, false, false, db) || !matchesFilter(state, db, cardId, ab.filter)) continue;
-      cost += ab.amount;
-      out?.push({ cardId: id, source: ab.source, amount: ab.amount });
+      const amt = ab.amount * (ab.perAllies ? countAllies(state, db, card.owner, ab.perAllies) : 1);
+      if (amt === 0) continue;
+      cost += amt;
+      out?.push({ cardId: id, source: ab.source, amount: amt });
+    }
+    // BS30 จูปิเตอร์เซเบอร์: costBoost [ร่วมร่าง] ของเบรฟที่ร่วมร่างอยู่
+    for (const b of state.cards[id]!.braves) {
+      for (const ab of db.get(state.cards[b]!.cardNo).abilities) {
+        if (ab.kind !== 'costBoost' || !ab.granted) continue;
+        if (!conditionHolds(state, id, ab.if, false, false, db) || !matchesFilter(state, db, cardId, ab.filter)) continue;
+        cost += ab.amount;
+        out?.push({ cardId: b, source: ab.source, amount: ab.amount });
+      }
     }
   }
   // BS26 ชิโรคาบุโตะ: คอสต์ของการ์ดเรา ± จากความสามารถของคู่แข่ง
@@ -924,7 +978,7 @@ export function fieldCost(state: GameState, db: CardDatabase, cardId: string, ig
     for (const ab of db.get(state.cards[id]!.cardNo).abilities) {
       if (ab.kind !== 'opponentCostBoost' || !ab.levels.includes(level)) continue;
       if (!conditionHolds(state, id, ab.if, false, false, db) || !matchesFilter(state, db, cardId, ab.filter)) continue;
-      const amt = ab.amount * (ab.perUnder ? (card.under?.length ?? 0) : 1);
+      const amt = ab.amount * (ab.perUnder ? (card.under?.length ?? 0) : 1) * (ab.perAllies ? countAllies(state, db, state.cards[id]!.owner, ab.perAllies) : 1);
       if (amt === 0) continue;
       cost += amt;
       out?.push({ cardId: id, source: ab.source, amount: amt });
@@ -1069,6 +1123,13 @@ export function matchesFilter(state: GameState, db: CardDatabase, cardId: string
     const cost = fieldCost(state, db, cardId);
     if (owner.field.some((x) => x !== cardId && isSpiritLike(db.get(state.cards[x]!.cardNo)) && fieldCost(state, db, x) < cost)) return false;
   }
+  if (filter.highestCost) {
+    const owner = state.players[card.owner];
+    if (!owner.field.includes(cardId)) return false;
+    const type = db.get(card.cardNo).type;
+    const cost = fieldCost(state, db, cardId);
+    if (owner.field.some((x) => x !== cardId && db.get(state.cards[x]!.cardNo).type === type && fieldCost(state, db, x) > cost)) return false;
+  }
   if (filter.highestBp) {
     const owner = state.players[card.owner];
     if (!owner.field.includes(cardId)) return false;
@@ -1161,12 +1222,13 @@ export function shareTeam(a: CardDef, b: CardDef): boolean {
 }
 
 /** ตัวกรอง sameTeamAs: แทนด้วยทีมของการ์ด refId (ไม่มีทีม = ไม่มีการ์ดใดตรง) */
-export function withTeamOf(state: GameState, db: CardDatabase, f: CardFilter, selfId: string, subjectId?: string): CardFilter {
-  // BS08 "มีเผ่าเดียวกันกับสปิริตนี้"
+export function withTeamOf(state: GameState, db: CardDatabase, f: CardFilter, selfId: string, subjectId?: string, uTriggerCardId?: string): CardFilter {
+  // BS08 "มีเผ่าเดียวกันกับสปิริตนี้" · BS30 มูนแบร์: เผ่าเดียวกับการ์ดที่ U Trigger วางที่แทรช
   if (f.sameFamilyAs) {
-    const fam = state.cards[selfId] ? db.get(state.cards[selfId]!.cardNo).family : [];
+    const ref = f.sameFamilyAs === 'uTriggerCard' ? uTriggerCardId : selfId;
+    const fam = ref && state.cards[ref] ? db.get(state.cards[ref]!.cardNo).family : [];
     const { sameFamilyAs: _f, ...rest } = f;
-    return withTeamOf(state, db, { ...rest, families: fam.length ? fam : ['\u0000'] }, selfId, subjectId);
+    return withTeamOf(state, db, { ...rest, families: fam.length ? fam : ['\u0000'] }, selfId, subjectId, uTriggerCardId);
   }
   if (!f.sameTeamAs) return f;
   const ref = f.sameTeamAs === 'self' ? selfId : subjectId;
@@ -2713,7 +2775,7 @@ function dojiNegator(state: GameState, db: CardDatabase, cardId: string): Static
       for (const id of state.players[p].field) {
         if (id === cardId) continue;
         for (const a of db.get(state.cards[id]!.cardNo).abilities) {
-          if (a.kind !== 'noSummonTriggers' || a.all || !a.levels.includes(cardLevel(state, db, id))) continue;
+          if (a.kind !== 'noSummonTriggers' || a.all || a.triggerOnly || !a.levels.includes(cardLevel(state, db, id))) continue;
           if (effectBlocked(state, db, id, cardId)) continue;
           return { cardId: id, source: a.source };
         }
@@ -3088,7 +3150,7 @@ export function canAttackWith(state: GameState, db: CardDatabase, cardId: string
   if (!card) return false;
   const def = db.get(card.cardNo);
   if (!isSpiritLike(def) || card.state !== 'refresh') return false;
-  if (turnLocked(state, cardId)) return false;
+  if (turnLocked(state, cardId) || filterLocked(state, db, cardId)) return false;
   if (attackOnceLocked(state, db, cardId)) return false;
   if (!effectsNegated(state, db, cardId)) {
     const level = cardLevel(state, db, cardId);
@@ -3155,6 +3217,13 @@ export function exhaustedBlockBanned(state: GameState, db: CardDatabase, attacke
   return false;
 }
 
+/** BS30 เฟเธอร์ล็อค: ในเทิร์นนี้การ์ดนี้ตรงตัวกรองที่ห้ามโจมตี/ป้องกัน (ไม่รับผลเอฟเฟกต์ของการ์ดต้นเหตุ = ไม่โดน) */
+export function filterLocked(state: GameState, db: CardDatabase, cardId: string): boolean {
+  return (state.filterLocks ?? []).some(
+    (l) => l.turn === state.turn && matchesFilter(state, db, cardId, l.filter) && !(state.cards[l.sourceId] && effectBlocked(state, db, l.sourceId, cardId)),
+  );
+}
+
 export function turnLocked(state: GameState, cardId: string, forBlock = false): boolean {
   return (state.turnLocks ?? []).some((l) => l.cardId === cardId && l.turn === state.turn && (!l.blockOnly || forBlock) && (!l.attackOnly || !forBlock));
 }
@@ -3185,7 +3254,7 @@ export function blockersFor(state: GameState, db: CardDatabase, defender: Player
     if (b?.noBlockIds?.includes(id)) return false; // BSC04 ฟงนีน่า: ในการต่อสู้นี้ป้องกันไม่ได้
     if (b?.blockFilter && !matchesFilter(state, db, id, b.blockFilter)) return false;
     if (attacker && attackerUnblockable(state, attacker.id, def.type)) return false;
-    if (turnLocked(state, id, true)) return false;
+    if (turnLocked(state, id, true) || filterLocked(state, db, id)) return false;
     if (oneCoreLocked(state, db, id)) return false;
     // BS26 พาร์ฟูม: ผู้โจมตีไม่ถูกป้องกันโดยสปิริต/อัลติเมทของคู่แข่ง
     if (attacker && alliesUnblockableBlocked(state, db, attacker.id, def.type)) return false;
@@ -3618,7 +3687,7 @@ export function freezeForCache(state: GameState): void {
 }
 let checkingMaxLevelIf = false;
 function memo<T>(state: GameState, db: CardDatabase, key: string, compute: () => T): T {
-  if (!frozenStates.has(state) || checkingMaxLevel || checkingMaxLevelIf || checkingLevelPlus || boostingLevel.size > 0 || levelBoostDepth > 0 || checkingNegation || checkingAllColor || checkingCopy || checkingBpZero || checkingSymbolOverride || checkingLv1Zero || checkingUltAlso || checkingBravesZero || checkingFamiliesFromAllies || checkingBraveStats) return compute();
+  if (!frozenStates.has(state) || checkingMaxLevel || checkingMaxLevelIf || checkingLevelPlus || boostingLevel.size > 0 || levelBoostDepth > 0 || checkingNegation || checkingAllColor || checkingCopy || checkingBpZero || checkingSymbolOverride || checkingLv1Zero || checkingUltAlso || checkingBravesZero || checkingFamiliesFromAllies || checkingBraveStats || checkingAsBraved) return compute();
   let entry = memoStore.get(state);
   if (!entry || entry.db !== db) {
     entry = { db, map: new Map() };
@@ -3742,6 +3811,12 @@ export function symbolOverrideOf(state: GameState, db: CardDatabase, cardId: str
       for (const a of abs) {
         if (a.kind !== 'symbolOverrideAllies' || !a.levels.includes(level) || !conditionHolds(state, src, a.if, false, false, db)) continue;
         if (!matchesFilter(state, db, cardId, a.filter)) continue;
+        // BS30 ลูลุยเอะ-โกเล็ม: สีเดียวกับเจ็มที่การ์ดนั้นมี (ไม่มีเจ็ม = ไม่เปลี่ยน)
+        if (a.sameColor) {
+          const own = Object.entries(db.get(state.cards[cardId]!.cardNo).symbols ?? {}).find(([, n]) => (n ?? 0) > 0)?.[0];
+          if (!own) continue;
+          return { color: own as SymbolColor, count: a.count, src: { cardId: src, source: a.source } };
+        }
         return { color: a.color as SymbolColor, count: a.count, src: { cardId: src, source: a.source } };
       }
     } finally {

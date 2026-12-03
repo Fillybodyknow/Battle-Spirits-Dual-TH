@@ -23,7 +23,7 @@ import { CardArt, DeckTile, GLOW, deckColor, deckCover, deckSize } from './share
 import { ReportButton } from '../components/ReportDialog';
 
 /** ช่องทางคอมมูนิตี้ของเกม (Discord) */
-export const COMMUNITY_URL = 'https://discord.gg/JbCjFdVBrN';
+export const COMMUNITY_URL = 'https://discord.gg/8PASnBSGdm';
 
 /** คู่การ์ด X-Rare ที่หมุนแสดงทางขวาของหน้าหลัก */
 function useShowcase(): string[][] {

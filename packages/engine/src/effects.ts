@@ -313,9 +313,12 @@ export function queueTriggers(
       }
       if (def.type === 'spirit' || def.type === 'brave' || def.type === 'nexus') {
         const ban = staticSources(s, db, PLAYERS, 'noSummonTriggers').find((x) => {
-          if (def.type === 'spirit') return true;
           const a = db.get(s.cards[x.cardId]!.cardNo).abilities.find((y) => y.kind === 'noSummonTriggers' && y.source === x.source);
-          return a?.kind === 'noSummonTriggers' && !!a.all;
+          if (a?.kind !== 'noSummonTriggers') return false;
+          // BS30 อุบาตะแมน: เมนสเต็ป + Rush
+          if (a.if && !conditionHolds(s, x.cardId, a.if, false, false, db)) return false;
+          if (def.type === 'spirit') return true;
+          return !!a.all;
         });
         if (ban) {
           emitStatic(ctx, ban);
@@ -582,6 +585,12 @@ function findReplacement(
       if (ab.subject.nameIncludes && !ab.subject.nameIncludes.some((w) => name.includes(w))) continue;
       if (ab.subject.names && !ab.subject.names.includes(name)) continue;
       if (ab.subject.family && !db.get(s.cards[cardId]!.cardNo).family.includes(ab.subject.family)) continue;
+      // ประเภท / เผ่า (หลายเผ่า) / สี / คอสต์ของการ์ดที่ถูกทำลาย (BSC18 โรเมด้า "สปิริตคอสต์ไม่เกิน 3": เดิมไม่ได้เช็ก = คุ้มกันทุกคอสต์)
+      if (ab.subject.types && !ab.subject.types.includes(db.get(s.cards[cardId]!.cardNo).type)) continue;
+      if (ab.subject.families && !ab.subject.families.some((f) => cardFamilies(s, db, cardId).includes(f))) continue;
+      if (ab.subject.color && !cardColors(s, db, cardId).includes(ab.subject.color)) continue;
+      if (ab.subject.maxCost !== undefined && fieldCost(s, db, cardId) > ab.subject.maxCost) continue;
+      if (ab.subject.minCost !== undefined && fieldCost(s, db, cardId) < ab.subject.minCost) continue;
       if (ab.subject.card && !matchesFilter(s, db, cardId, ab.subject.card)) continue;
       // BS14 Destructive Curse: ต้องมีคอร์ไลฟ์คู่แข่งพอ
       if (ab.oppLife && s.players[s.cards[cardId]!.owner === 'p1' ? 'p2' : 'p1'].life.length < ab.oppLife) continue;
@@ -599,6 +608,8 @@ function findReplacement(
       if (ab.oppUltCore && !s.players[opponentOf(s.cards[cardId]!.owner)].field.some((x) => db.get(s.cards[x]!.cardNo).type === 'ultimate' && s.cards[x]!.cores.length > 0)) continue;
       if (ab.millSelfIf && owner.deck.length === 0) continue;
       if (ab.ownCore && s.cards[cardId]!.cores.length < ab.ownCore) continue;
+      // BS30 อัทไลอา-ไฮดรา: ต้องมีการ์ดในมือคู่แข่งให้ทิ้ง
+      if (ab.oppRandomDiscard && handCards(s, opponentOf(s.cards[cardId]!.owner)).length === 0) continue;
       return { id, ab };
     }
   }
@@ -878,7 +889,11 @@ export function destroyCard(ctx: Ctx, cardId: string, by: PlayerId, opts: { bySo
                         ? [{ do: 'removeOpponentCores', count: 1, filter: { types: ['ultimate'] }, to: 'reserve' }]
                         : ab.ownCore
                           ? [{ do: 'subjectCoresToTrash', count: ab.ownCore }]
-                          : [];
+                          : ab.braveToHand && repl.braveId
+                            ? [{ do: 'braveIdToHand', braveId: repl.braveId } as Step]
+                            : ab.oppRandomDiscard
+                              ? [{ do: 'opponentRandomDiscard', count: 1 } as Step]
+                              : [];
       const price = ab.mill
         ? `ทิ้งเด็คคู่แข่ง ${ab.mill} ใบ`
         : ab.millSelf
@@ -899,7 +914,11 @@ export function destroyCard(ctx: Ctx, cardId: string, by: PlayerId, opts: { bySo
                         ? 'ส่งคอร์บนอัลติเมทคู่แข่ง 1 เม็ดไปรีเสิร์ฟ'
                         : ab.ownCore
                           ? `ส่งคอร์ของ${name} ${ab.ownCore} เม็ดไปแทรช`
-                          : 'ใช้เอฟเฟกต์';
+                          : ab.braveToHand && repl.braveId
+                            ? `นำ ${db.get(s.cards[repl.braveId]!.cardNo).name} กลับขึ้นมือ`
+                            : ab.oppRandomDiscard
+                              ? 'สุ่มทิ้งการ์ดในมือคู่แข่ง 1 ใบ'
+                              : 'ใช้เอฟเฟกต์';
       s.queue.unshift({
         controller: owner,
         sourceId: repl.id,
@@ -1452,11 +1471,15 @@ function noteHandGains(ctx: Ctx, before: Record<PlayerId, Set<string>>, controll
   if (n <= 0) return;
   handIncreasedByEffect(ctx, controller, n);
   const opp = opponentOf(controller);
+  // การ์ดต้นเหตุ (เอฟเฟกต์ที่ทำให้มือเพิ่ม): subject ของ trigger · ตัวกรอง sourceTypes = ประเภทการ์ดต้นเหตุ (BS11 บอนโนจิเทมเพิล: เฉพาะเอฟเฟกต์สปิริต/เมจิค)
+  const srcId = ctx.s.queue[0]?.sourceId;
+  const sourceType = srcId && ctx.s.cards[srcId] ? ctx.db.get(ctx.s.cards[srcId]!.cardNo).type : undefined;
   queueRightAfterCurrent(ctx, () => {
     const batch = newBatch(ctx);
     // 2VS2: จดที่นั่งที่มือเพิ่มขึ้น
     const handSeat = s.players[controller].partner ? activeSeat(s, controller) : undefined;
-    for (const id of [...s.players[opp].field]) queueTriggers(ctx, id, 'oppHandIncreased', batch, { handIncrease: n, ...(handSeat !== undefined ? { handSeat } : {}) });
+    for (const id of [...s.players[opp].field])
+      queueTriggers(ctx, id, 'oppHandIncreased', batch, { handIncrease: n, ...(handSeat !== undefined ? { handSeat } : {}), ...(srcId && sourceType ? { subject: srcId, sourceType } : {}) });
   });
 }
 
@@ -1925,7 +1948,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
   }
   // "ทีมเดียวกันกับสปิริตนี้/สปิริตที่...": แปลงเป็นชื่อทีมจริงก่อน
   if ('filter' in step && step.filter && ((step.filter as CardFilter).sameTeamAs || (step.filter as CardFilter).sameFamilyAs)) {
-    item.steps.unshift({ ...step, filter: withTeamOf(s, db, step.filter as CardFilter, self, item.subjectId) } as Step);
+    item.steps.unshift({ ...step, filter: withTeamOf(s, db, step.filter as CardFilter, self, item.subjectId, item.uTriggerCardId) } as Step);
     return;
   }
 
@@ -3725,7 +3748,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         const boosts = costBoostSources(s, db, capFrom);
         const cap = fieldCost(s, db, capFrom);
         const bonus = boosts.reduce((n, b) => n + b.amount, 0);
-        filter = { ...filter, maxCost: cap };
+        filter = { ...filter, maxCost: cap, ...(step.costExact ? { minCost: cap } : {}) };
         costCap = `คอสต์ไม่เกิน ${cap}`;
         if (bonus !== 0) {
           const names = [...new Set(boosts.map((b) => db.get(s.cards[b.cardId]!.cardNo).name))].join(', ');
@@ -4513,7 +4536,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     case 'summonFromHand': {
-      const candidates = handPool(me, step).filter((id) => matchesFilter(s, db, id, step.filter));
+      const candidates = handPool(me, step).filter((id) => (!step.thisCard || id === self) && matchesFilter(s, db, id, step.filter));
       if (candidates.length === 0) return;
       ask(ctx, item, { kind: 'card', prompt: 'เลือกการ์ดบนมือที่จะอัญเชิญ (จ่ายคอสต์)', candidates, optional: true, skipLabel: 'ไม่อัญเชิญ', step });
       return;
@@ -5462,9 +5485,11 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     case 'maxLevelThisTurn': {
-      const cardId = step.target === 'chosen' ? item.chosenId : step.target === 'subject' ? item.subjectId : undefined;
+      const cardId = step.target === 'chosen' ? item.chosenId : step.target === 'subject' ? item.subjectId : step.target === 'self' ? self : undefined;
       if (step.target !== 'allies' && (!cardId || !onField(ctx, cardId))) return;
-      s.maxLevelTurn = [...(s.maxLevelTurn ?? []).filter((t) => t.turn === s.turn), { player: me, turn: s.turn, ...(cardId ? { cardId } : {}) }];
+      const battleOf = step.untilBattleEnd ? s.battle?.attackerId : undefined;
+      if (step.untilBattleEnd && !battleOf) return;
+      s.maxLevelTurn = [...(s.maxLevelTurn ?? []).filter((t) => t.turn === s.turn), { player: me, turn: s.turn, ...(cardId ? { cardId } : {}), ...(battleOf ? { battleOf } : {}) }];
       return;
     }
 
@@ -6294,12 +6319,41 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       if (s.battle) s.battle.uTriggerSkip = self;
       return;
 
+    case 'ownLifeToVoid': {
+      // BS30 ไฟเอล: จ่ายด้วยคอร์ไลฟ์ของเราไปวอยด์
+      const n = Math.min(step.count, s.players[me].life.length);
+      if (n > 0) loseLife(ctx, me, n, opp, 'void', false, { selfOnly: true });
+      return;
+    }
+
+    case 'braveIdToHand': {
+      const host = PLAYERS.flatMap((p) => s.players[p].field).find((id) => s.cards[id]!.braves.includes(step.braveId));
+      if (!host) return;
+      removeFrom(s.cards[host]!.braves, step.braveId);
+      ownerZones(s, step.braveId).hand.push(step.braveId);
+      emit(ctx, { type: 'bounced', player: s.cards[step.braveId]!.owner, cardId: step.braveId });
+      checkDepletion(ctx);
+      return;
+    }
+
+    case 'lockFilterThisTurn':
+      s.filterLocks = [...(s.filterLocks ?? []).filter((l) => l.turn === s.turn), { turn: s.turn, filter: step.filter, sourceId: item.sourceId }];
+      return;
+
+    case 'debuffBattleFoes': {
+      // BS30 เชดาร์: ในการต่อสู้นี้ ฝ่ายตรงข้ามที่ต่อสู้กับการ์ดนี้ BP-N (ป้องกันทีหลังก็โดน)
+      if (!s.battle) return;
+      s.battle.foeDebuff = [...(s.battle.foeDebuff ?? []), { player: opp, amount: step.amount }];
+      return;
+    }
+
     case 'debuffAllOpponent': {
       // BS28 คาน่อน: ในเทิร์นนี้ ทั้งหมด BP- (ไม่ใช่การเล็งเป้า) แล้วทำลายตัวที่กลายเป็น BP0
       const targets = s.players[opp].field.filter((id) => spiritLike(id) && matchesFilter(s, db, id, step.filter) && hits(id));
       const zero: string[] = [];
       for (const id of targets) {
-        s.cards[id]!.turnBp -= step.amount;
+        if (step.untilBattleEnd && s.battle) s.cards[id]!.battleBp = (s.cards[id]!.battleBp ?? 0) - step.amount;
+        else s.cards[id]!.turnBp -= step.amount;
         emit(ctx, { type: 'bpBuffed', cardId: id, amount: -step.amount });
         if (currentBp(s, db, id) <= 0) zero.push(id);
       }
@@ -7574,20 +7628,26 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       emit(ctx, { type: 'bpBuffed', cardId: me2, amount });
       break;
     }
-    case 'buffChosen':
+    case 'buffChosen': {
       cur.chosenId = pick;
+      // BS30 นีดเดิลไรด์: ต่อสู้กับอัลติเมทของคู่แข่งอยู่ = BP+ เพิ่ม
+      const b = s.battle;
+      const foes = !b ? [] : b.attackerId === pick ? b.blockers : b.blockers.includes(pick) ? [b.attackerId] : [];
+      const vsUlt = !!step.vsUltimateBonus && foes.some((id) => s.cards[id] && ctx.db.get(s.cards[id]!.cardNo).type === 'ultimate');
+      const amount = step.amount + (vsUlt ? step.vsUltimateBonus! : 0);
       if (step.untilBattleEnd && s.battle) {
-        s.cards[pick]!.battleBp = (s.cards[pick]!.battleBp ?? 0) + step.amount;
-        emit(ctx, { type: 'bpBuffed', cardId: pick, amount: step.amount });
+        s.cards[pick]!.battleBp = (s.cards[pick]!.battleBp ?? 0) + amount;
+        emit(ctx, { type: 'bpBuffed', cardId: pick, amount });
         // BS23 มหาดาราจักรเปล่งประกาย: ได้รับเจ็มเพิ่มด้วย
         if (step.symbol) s.cards[pick]!.battleSymbols = [...(s.cards[pick]!.battleSymbols ?? []), { color: step.symbol, count: 1 }];
       } else {
-        addTurnBp(ctx, pick, step.amount);
+        addTurnBp(ctx, pick, amount);
         if (step.symbol) s.turnSymbols = [...(s.turnSymbols ?? []).filter((t) => t.turn === s.turn), { cardId: pick, turn: s.turn, color: step.symbol, count: 1 }];
       }
       // นีดเดิลเกลียวสว่าน: หลังจากนั้น BP ตั้งแต่ N → ฟื้นสภาพ
       if (step.refreshIfMinBp !== undefined && s.cards[pick]!.state === 'exhausted' && currentBp(s, ctx.db, pick) >= step.refreshIfMinBp) refreshByEffect(ctx, pick, cur.sourceId);
       break;
+    }
     case 'opponentDeckDiscardOne':
       mill(ctx, s.cards[pick]!.owner, [pick]);
       {
@@ -7881,7 +7941,9 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
         // BP0 ไม่ถูกทำลายเอง: ทำลายเฉพาะเอฟเฟกต์ที่เขียนว่า "ทำลาย…ที่กลายเป็น BP0 โดยเอฟเฟกต์นี้"
         const zeroKiller = !step.destroyAtZero ? destroyOppAtZeroSource(s, ctx.db, player) : null;
         if (zeroKiller) emitStatic(ctx, zeroKiller);
-        if (step.destroyAtZero || zeroKiller) destroyCard(ctx, pick, player, { bySource: cur.sourceId, effect: true });
+        // BS30 เอเลเมนทัลเบิร์น: ทำลายเฉพาะอัลติเมทที่กลายเป็น BP0
+        const killType = !step.destroyAtZeroTypes || step.destroyAtZeroTypes.includes(ctx.db.get(s.cards[pick]!.cardNo).type);
+        if ((step.destroyAtZero && killType) || zeroKiller) destroyCard(ctx, pick, player, { bySource: cur.sourceId, effect: true });
         // BS11 บุปผาร่ายรำดรอว์: "ทำลายสปิริตนั้นและเราจั่ว" = จั่วเมื่อกลายเป็น BP0 แม้ทำลายไม่ได้
         if (step.zeroThen?.length) cur.steps.unshift(...step.zeroThen);
         if (!step.destroyAtZero && step.exhaustAtZero && s.cards[pick]!.state === 'refresh') {
@@ -7896,7 +7958,8 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       const def = ctx.db.get(s.cards[pick]!.cardNo);
       const full = step.fullReductionIf && conditionHoldsFor(ctx, cur, step.fullReductionIf);
       const reduce = Object.values(def.reduction).reduce<number>((n, v) => n + (v ?? 0), 0);
-      const cost = full ? Math.max(0, def.cost - reduce) : payableCost(s, ctx.db, player, def);
+      const base = step.asCost ?? def.cost;
+      const cost = full ? Math.max(0, base - reduce) : payableCost(s, ctx.db, player, def, base);
       cur.steps.unshift({ do: 'payForSummon', cardId: pick, cost });
       break;
     }
@@ -7936,7 +7999,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
     case 'exhaustOpponent':
       s.cards[pick]!.state = 'exhausted';
       emit(ctx, { type: 'exhausted', cardId: pick });
-      if (step.lockRefresh) s.refreshLocks = [...(s.refreshLocks ?? []), pick];
+      if (step.lockRefresh && (!step.lockRefreshTypes || step.lockRefreshTypes.includes(ctx.db.get(s.cards[pick]!.cardNo).type))) s.refreshLocks = [...(s.refreshLocks ?? []), pick];
       if (step.lockUntilAttack) s.refreshLocksUntilAttack = [...(s.refreshLocksUntilAttack ?? []), { cardId: pick, by: cur.sourceId, source: cur.source ?? 0 }];
       cur.exhaustedCount = (cur.exhaustedCount ?? 0) + 1;
       queueExhaustTriggers(ctx, pick);

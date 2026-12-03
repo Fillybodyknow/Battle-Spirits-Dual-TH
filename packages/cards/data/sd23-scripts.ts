@@ -63,7 +63,7 @@ export const SD23_SCRIPTS: Record<string, CardScript> = {
   ],
   'อัลติเมท เอ็กซ์เซีย': [
     uTrigger(U345, [debuff(10000, { untilBattleEnd: true, destroyAtZero: true })]),
-    // Radiance (光芒): จบการต่อสู้ = เมจิคที่เราใช้ในการต่อสู้นี้กลับขึ้นมือ
+    // Brilliance (光芒): จบการต่อสู้ = เมจิคที่เราใช้ในการต่อสู้นี้กลับขึ้นมือ
     { kind: 'trigger', on: 'attack', levels: [5], steps: [{ do: 'atBattleEnd', steps: [{ do: 'returnBattleMagic' }] }] },
   ],
   'อัลติเมท วาริเอล': [

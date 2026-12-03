@@ -398,7 +398,11 @@ function flashPlays(s: GameState, db: CardDatabase, me: PlayerId): Action[] {
 function activations(s: GameState, db: CardDatabase, me: PlayerId): Action[] {
   const out: Action[] = [];
   for (const id of ownField(s, me)) {
-    for (const o of activatableOptions(s, db, me, id)) out.push({ type: 'activate', player: me, cardId: id, source: o.ability.source, from: o.from });
+    for (const o of activatableOptions(s, db, me, id)) {
+      // Flash ที่ไม่จำกัดครั้ง (เทนากะโคกาเนะ: ย้ายเบรฟไปมาระหว่างอัลติเมท) = บอทกดซ้ำไม่จบ → ใบเดียวกันเทิร์นละไม่เกิน 3 ครั้ง (เฉพาะบอท)
+      if (s.cards[o.from]!.usedThisTurn.filter((x) => x === o.ability.source).length >= 3) continue;
+      out.push({ type: 'activate', player: me, cardId: id, source: o.ability.source, from: o.from });
+    }
   }
   return out;
 }

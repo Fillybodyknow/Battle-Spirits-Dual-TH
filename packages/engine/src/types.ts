@@ -116,6 +116,8 @@ export type BattleStep = 'flashBeforeBlock' | 'declareBlock' | 'flashAfterBlock'
 
 export interface Battle {
   attackerId: string;
+  /** BS30 เชดาร์: การ์ดของ player ที่ต่อสู้อยู่ในการต่อสู้นี้ BP-amount */
+  foeDebuff?: { player: PlayerId; amount: number }[];
   /** กติกา 04 ข้อ 3: ผู้โจมตีที่ร่วมร่าง (host) หายไปในแฟลช 1 → เบรฟที่อยู่ต่อ (ids) · ใบแรกรับช่วงโจมตีทันที, ตั้งแต่ 2 ใบ = step pickContinuingAttacker ให้เจ้าของเลือก */
   continuedBraves?: { host: string; ids: string[] };
   /** BS25 เดลลิง: ในการต่อสู้นี้ การ์ดในมือของ player ที่ตรงตัวกรองถือว่ามีคอสต์ cost */
@@ -576,6 +578,8 @@ export interface GameState {
   forcedBlockers?: { cardId: string; turn: number }[];
   /** BS15 มิคาฟาร์: เทิร์นนี้ 1 ครั้ง เมจิคของ player นำสปิริตคู่แข่งกลับมือ/เด็ค = ไลฟ์คู่แข่ง 1 เม็ด */
   magicBounceLife?: { player: PlayerId; turn: number; used?: boolean };
+  /** BS30 เฟเธอร์ล็อค: ในเทิร์นนี้ การ์ดที่ตรงตัวกรองโจมตี/ป้องกันไม่ได้ (ตัวที่ไม่รับผลเอฟเฟกต์ของ sourceId ไม่โดน) */
+  filterLocks?: { turn: number; filter: import('@bs/cards').CardFilter; sourceId: string }[];
   turnLocks?: { cardId: string; turn: number; /** BS15: ป้องกันไม่ได้อย่างเดียว */ blockOnly?: boolean; /** BS26 ไฮม์แคนนอน: โจมตีไม่ได้อย่างเดียว */ attackOnly?: boolean }[];
   /** BSC02 คัทลียา: ในเทิร์นนี้ เอฟเฟกต์ "แอทแท็คสเต็ปของคู่แข่ง" / "เมื่อสปิริตนี้ป้องกัน" ของการ์ดนี้ไม่ทำงาน */
   timingLocks?: { cardId: string; turn: number }[];
@@ -672,7 +676,7 @@ export interface GameState {
   /** ในเทิร์นนี้ สปิริตทั้งหมดของ player ถือว่าเป็น Lv1 (สวนลอยฟ้า) */
   levelOneTurn?: { player: PlayerId; turn: number; /** BS24 บีฮีมอธ: อัลติเมทด้วย */ ultimates?: true }[];
   /** BS12 อาบิส-อโพคาลิพส์ / พันหัตถ์คันนนจู่โจม: ในเทิร์นนี้ถือว่าเป็น Lv สูงสุด (cardId ว่าง = สปิริตทั้งหมดของผู้เล่นนี้) */
-  maxLevelTurn?: { player: PlayerId; turn: number; cardId?: string }[];
+  maxLevelTurn?: { player: PlayerId; turn: number; cardId?: string; /** BS30 คาโนปุส: เฉพาะระหว่างการต่อสู้ที่ผู้โจมตีคือการ์ดนี้ */ battleOf?: string }[];
   /** BS12 มิสึรุกิ: จำนวนสปิริต/อัลติเมทของคู่แข่ง (ของ controller) ที่เบิร์ส burstId ทำลาย/ทำให้สูญสลาย */
   burstKills?: { burstId: string; controller: PlayerId; count: number };
   /** ในเทิร์นนี้ การ์ดนี้ไม่ถูกทำลาย */

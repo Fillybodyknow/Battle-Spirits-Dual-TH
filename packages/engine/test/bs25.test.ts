@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadAllCards, loadBS25Cards } from '@bs/cards';
 import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
-import { baseCost, bounceImmuneSource, currentBp, effectBlocker, matchesFilter, payableCost, summonConditionOk } from '../src/rules';
+import { baseCost, blockersFor, bounceImmuneSource, braveRoom, canAttackWith, cardLevel, conditionHolds, currentBp, effectBlocker, fieldCost, matchesFilter, payableCost, summonConditionOk, symbolOverrideOf } from '../src/rules';
 
 const db = loadAllCards();
 const no = (name: string) => db.all().find((c) => c.name === name)!.cardNo;
@@ -461,5 +461,305 @@ describe('Booster Set 25 (BS30)', () => {
     s = settle(s, [a]);
     expect(s.cards[a]!.cores.length).toBe(1); // 2 ตัว [เจ้านรก] = 2 เม็ด จากตัวเดียว
     expect(s.cards[b]!.cores.length).toBe(3);
+  });
+
+  // ---------------------------------------------------------------- เขียว
+  it('อุบาตะแมน: เมนสเต็ป มีเจ็มฟ้า (ได้จากตัวเอง) = [เมื่อสปิริตนี้ถูกอัญเชิญ] ของผู้เล่นทุกคนไม่ทำงาน', () => {
+    const run = (withUbata: boolean) => {
+      let s = setup();
+      s.phase = 'main';
+      if (withUbata) put(s, 'p2', no('อุบาตะแมน'), 1);
+      const bird = card(s, 'p1', no('โบน-เบิร์ด'), 'hand'); // เมื่อถูกอัญเชิญ: ทิ้งเด็ค 3 + จั่ว 1
+      const hand = s.players.p1.hand.length;
+      const cost = payableCost(s, db, 'p1', db.get(no('โบน-เบิร์ด')));
+      s = act(s, { type: 'summon', player: 'p1', cardId: bird, payment: s.players.p1.reserve.slice(0, cost), placement: s.players.p1.reserve.slice(cost, cost + 1) });
+      s = settle(s);
+      return s.players.p1.hand.length - (hand - 1);
+    };
+    expect(run(false)).toBe(1);
+    expect(run(true)).toBe(0);
+  });
+
+  it('โกมาดาระ: อัญเชิญ = คอร์จากวอยด์บนตัวเอง 1 · คู่แข่งเซ็ทเบิร์สอยู่ = สปิริตสีเขียวอีก 2 ตัวตัวละ 1', () => {
+    const run = (burst: boolean) => {
+      let s = setup();
+      s.phase = 'main';
+      const a = put(s, 'p1', no('ชิมะรีส'), 1);
+      const b = put(s, 'p1', no('แมวเทพ ชิรอน'), 1); // (อุบาตะแมนบนสนาม = เอฟเฟกต์ตอนอัญเชิญไม่ทำงาน)
+      if (burst) s.players.p2.burst = card(s, 'p2', DARIU, 'hand');
+      if (burst) s.players.p2.hand.pop();
+      const goma = card(s, 'p1', no('โกมาดาระ'), 'hand');
+      const cost = payableCost(s, db, 'p1', db.get(no('โกมาดาระ')));
+      s = act(s, { type: 'summon', player: 'p1', cardId: goma, payment: s.players.p1.reserve.slice(0, cost), placement: s.players.p1.reserve.slice(cost, cost + 1) });
+      s = settle(s, [a, b]);
+      return [s.cards[goma]!.cores.length, s.cards[a]!.cores.length, s.cards[b]!.cores.length];
+    };
+    expect(run(false)).toEqual([2, 1, 1]);
+    expect(run(true)).toEqual([2, 2, 2]);
+  });
+
+  it('มนุษย์แมลงสมิง แม็กซิมัส: มีสปิริตสีฟ้าของเรา = การ์ดในมือถือว่ามีคอสต์ 3', () => {
+    const s = setup();
+    const max = card(s, 'p1', no('มนุษย์แมลงสมิง แม็กซิมัส'), 'hand');
+    expect(baseCost(s, db, max)).toBe(8);
+    put(s, 'p1', no('อุบาตะแมน'), 1); // สีเขียว: ไม่ใช่สปิริตสีฟ้า
+    expect(baseCost(s, db, max)).toBe(8);
+    put(s, 'p1', no('ยาริสควิด'), 1);
+    expect(baseCost(s, db, max)).toBe(3);
+  });
+
+  it('ลีฟไบนด์: เสื่อมสภาพอัลติเมท = ฟื้นสภาพไม่ได้ในรีเฟรชสเต็ปถัดไป · สปิริต = ฟื้นสภาพตามปกติ', () => {
+    const run = (target: string) => {
+      let s = setup();
+      s.phase = 'main';
+      const t = put(s, 'p2', target, 3);
+      const m = card(s, 'p1', no('ลีฟไบนด์'), 'hand');
+      const cost = payableCost(s, db, 'p1', db.get(no('ลีฟไบนด์')));
+      s = act(s, { type: 'useMagic', player: 'p1', cardId: m, payment: s.players.p1.reserve.slice(0, cost), timing: 'flash' });
+      s = settle(s, [t]);
+      expect(s.cards[t]!.state).toBe('exhausted');
+      return (s.refreshLocks ?? []).includes(t);
+    };
+    expect(run(SWORDWING)).toBe(true);
+    expect(run(DARIU)).toBe(false);
+  });
+
+  it('จักรพรรดิดาบแมลง แอคทีออน (ในมือ): เบรฟเผ่า [ดาบกระบี่] ของเราถูกอัญเชิญ = อัญเชิญได้ในฐานะคอสต์ 3', () => {
+    let s = setup();
+    s.phase = 'main';
+    const act0 = card(s, 'p1', no('จักรพรรดิดาบแมลง แอคทีออน'), 'hand');
+    const ben = card(s, 'p1', no('ง้าวขุนเขาดวงดาว เบเนทแนช'), 'hand');
+    const cost = payableCost(s, db, 'p1', db.get(no('ง้าวขุนเขาดวงดาว เบเนทแนช')));
+    s = act(s, { type: 'summon', player: 'p1', cardId: ben, payment: s.players.p1.reserve.slice(0, cost), placement: s.players.p1.reserve.slice(cost, cost + 1) });
+    expect(s.choice?.kind).toBe('card');
+    s = choose(s, act0);
+    expect(s.choice?.kind === 'payCost' && s.choice.cost).toBe(3);
+    s = settle(s);
+    expect(s.players.p1.field).toContain(act0);
+  });
+
+  it('ดาบเทพดาวพฤหัส จูปิเตอร์เซเบอร์ [ร่วมร่าง]: อัลติเมทที่ไม่ได้ร่วมร่างของเรา คอสต์+2 BP+5000 และใช้เอฟเฟกต์ [ร่วมร่าง] ของตัวเองได้', () => {
+    const s = setup();
+    const host = put(s, 'p1', FORMULAR, 3);
+    const other = put(s, 'p1', no('เบลดแพนเธอร์'), 3);
+    const bp0 = currentBp(s, db, other);
+    expect(fieldCost(s, db, other)).toBe(3);
+    expect(conditionHolds(s, other, { selfBraved: true }, false, false, db)).toBe(false);
+    brave(s, host, no('ดาบเทพดาวพฤหัส จูปิเตอร์เซเบอร์'));
+    expect(fieldCost(s, db, other)).toBe(5);
+    expect(currentBp(s, db, other)).toBe(bp0 + 5000);
+    expect(conditionHolds(s, other, { selfBraved: true }, false, false, db)).toBe(true);
+    // ผู้ร่วมร่าง: คอสต์ 8 + เบรฟถือว่าคอสต์ 2 (ไม่ได้ +2 เพราะร่วมร่างอยู่)
+    expect(fieldCost(s, db, host)).toBe(10);
+  });
+
+  it('นีดเดิลไรด์: ในการต่อสู้นี้ [มนุษย์แมลง] BP+3000 · ต่อสู้กับอัลติเมทของคู่แข่ง = BP+10000', () => {
+    const run = (blocker: string) => {
+      let s = setup();
+      s.phase = 'main';
+      const atk = put(s, 'p1', no('อุบาตะแมน'), 1);
+      const blk = put(s, 'p2', blocker, 3);
+      const m = card(s, 'p1', no('นีดเดิลไรด์'), 'hand');
+      s = toAttack(s);
+      s = attack(s, atk);
+      s = passFlash(s);
+      s = act(s, { type: 'declareBlock', player: 'p2', blockerId: blk });
+      while (s.battle?.flash && s.battle.flash.priority !== 'p1') s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+      const bp = currentBp(s, db, atk);
+      const cost = payableCost(s, db, 'p1', db.get(no('นีดเดิลไรด์')));
+      s = act(s, { type: 'useMagic', player: 'p1', cardId: m, payment: s.players.p1.reserve.slice(0, cost), timing: 'flash' });
+      s = settle(s, [atk]);
+      return currentBp(s, db, atk) - bp;
+    };
+    expect(run(DARIU)).toBe(3000);
+    expect(run(SWORDWING)).toBe(10000);
+  });
+
+  // ---------------------------------------------------------------- เหลือง
+  it('แม่มดผีเสื้อแดง โยนากุนิ: ต่อสปิริตสีเหลืองของเรา 1 ตัว อัลติเมทของคู่แข่งคอสต์ -1', () => {
+    const s = setup();
+    const ult = put(s, 'p2', FORMULAR, 3);
+    expect(fieldCost(s, db, ult)).toBe(8);
+    put(s, 'p1', no('แม่มดผีเสื้อแดง โยนากุนิ'), 1);
+    expect(fieldCost(s, db, ult)).toBe(7);
+    put(s, 'p1', no('นางฟ้า บอมเอล'), 1);
+    expect(fieldCost(s, db, ult)).toBe(6);
+  });
+
+  it('มิโกะร่ายรำดาบ มาอิเอล Lv4: ต่อ [วิญญาณเทพ] ของเรา 1 ตัว (รวมตัวเอง) คอสต์ +1', () => {
+    const s = setup();
+    const mai = put(s, 'p1', no('มิโกะร่ายรำดาบ มาอิเอล'), 1); // Lv3
+    expect(fieldCost(s, db, mai)).toBe(5);
+    s.cards[mai]!.cores.push('t25-x1');
+    s.cores['t25-x1'] = { id: 't25-x1', owner: 'p1', isSoul: false }; // Lv4
+    expect(fieldCost(s, db, mai)).toBe(6);
+    put(s, 'p1', no('นางฟ้า บอมเอล'), 1);
+    expect(fieldCost(s, db, mai)).toBe(7);
+  });
+
+  it('เฟเธอร์ล็อค: ในเทิร์นนี้ อัลติเมทที่ไม่มีเผ่า [วิญญาณเทพ] ของผู้เล่นทุกคนโจมตี/ป้องกันไม่ได้', () => {
+    let s = setup();
+    s.phase = 'main';
+    const mine = put(s, 'p1', SWORDWING, 3);
+    const angel = put(s, 'p1', no('หัวหน้านางฟ้าปืนใหญ่ ไฟเอล'), 3);
+    const theirs = put(s, 'p2', FORMULAR, 3);
+    const m = card(s, 'p1', no('เฟเธอร์ล็อค'), 'hand');
+    const cost = payableCost(s, db, 'p1', db.get(no('เฟเธอร์ล็อค')));
+    s = act(s, { type: 'useMagic', player: 'p1', cardId: m, payment: s.players.p1.reserve.slice(0, cost), timing: 'flash' });
+    s = settle(s);
+    expect(canAttackWith(s, db, mine)).toBe(false);
+    expect(canAttackWith(s, db, angel)).toBe(true);
+    s = toAttack(s);
+    s = settle(attack(s, angel));
+    s = passFlash(s);
+    expect(blockersFor(s, db, 'p2')).not.toContain(theirs);
+  });
+
+  it('เอเลเมนทัลเบิร์น: BP-10000 · ทำลายเฉพาะอัลติเมทที่กลายเป็น BP0 (สปิริต BP0 ยังอยู่)', () => {
+    const run = (target: string) => {
+      let s = setup();
+      s.phase = 'main';
+      const t = put(s, 'p2', target, 1);
+      const m = card(s, 'p1', no('เอเลเมนทัลเบิร์น'), 'hand');
+      const cost = payableCost(s, db, 'p1', db.get(no('เอเลเมนทัลเบิร์น')));
+      s = act(s, { type: 'useMagic', player: 'p1', cardId: m, payment: s.players.p1.reserve.slice(0, cost), timing: 'flash' });
+      s = settle(s, [t]);
+      return s.players.p2.field.includes(t);
+    };
+    expect(run(DARIU)).toBe(true);
+    expect(run(SWORDWING)).toBe(false);
+  });
+
+  it('ดาบดาวสวรรค์ เชดาร์ [ร่วมร่าง]: โจมตี = ในการต่อสู้นี้ ตัวที่มาป้องกัน BP-4000', () => {
+    let s = setup();
+    s.phase = 'main';
+    const atk = put(s, 'p1', no('สัตว์เทพสมุทร เลเวียร์ด'), 1);
+    brave(s, atk, no('ดาบดาวสวรรค์ เชดาร์'));
+    const blk = put(s, 'p2', no('สัตว์เทพสมุทร เลเวียร์ด'), 1);
+    const before = currentBp(s, db, blk);
+    s = toAttack(s);
+    s = settle(attack(s, atk));
+    s = passFlash(s);
+    s = act(s, { type: 'declareBlock', player: 'p2', blockerId: blk });
+    expect(currentBp(s, db, blk)).toBe(before - 4000);
+  });
+
+  it('พัดพิณดวงดาว เวก้า [ร่วมร่าง]: ผู้ร่วมร่างถูกทำลายโดยคู่แข่ง = นำเวก้ากลับขึ้นมือ แล้วผู้ร่วมร่างอยู่ต่อแบบเสื่อมสภาพ', () => {
+    let s = setup();
+    s.phase = 'main';
+    const atk = put(s, 'p1', no('สัตว์เทพสมุทร เลเวียร์ด'), 1); // BP 12000
+    const blk = put(s, 'p2', DARIU, 1);
+    const vega = brave(s, blk, no('พัดพิณดวงดาว เวก้า'));
+    s = toAttack(s);
+    s = settle(attack(s, atk));
+    s = passFlash(s);
+    s = act(s, { type: 'declareBlock', player: 'p2', blockerId: blk });
+    while (s.battle?.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+    s = settle(s);
+    expect(s.players.p2.field).toContain(blk);
+    expect(s.cards[blk]!.state).toBe('exhausted');
+    expect(s.players.p2.hand).toContain(vega);
+  });
+
+  it('อัลติเมท อาวริเอล: ร่วมร่างกับเบรฟได้สีละ 1 ใบ (สีซ้ำ = ไม่ได้)', () => {
+    const s = setup();
+    const av = put(s, 'p1', no('อัลติเมท อาวริเอล'), 1); // Lv3
+    brave(s, av, ARCTURUS); // แดง
+    const red2 = card(s, 'p1', ALDEBARAN, 'hand');
+    const yellow = card(s, 'p1', no('ดาบดาวสวรรค์ เชดาร์'), 'hand');
+    expect(braveRoom(s, db, av, red2)).toBe(false);
+    expect(braveRoom(s, db, av, yellow)).toBe(true);
+  });
+
+  it('ทวีปพลิกผัน: [นักวิจัย ×5] + [นักวิจัยนักร้อง อาร์เชีย] = สปิริตของเราทั้งหมด BP+10000 (นักวิจัย อาร์เชีย BS25 ไม่นับ)', () => {
+    const s = setup();
+    const nexus = put(s, 'p1', no('ทวีปพลิกผัน'), 1); // Lv2
+    const others = ['นักวิจัย ออซซาเนีย', 'นักวิจัย ฟลิก', 'นักวิจัย ราเท็น', 'นักวิจัย เอวโร', 'นักวิจัย นอร์ด'].map((n) => put(s, 'p1', no(n), 1));
+    const bp = currentBp(s, db, others[0]!);
+    put(s, 'p1', no('นักวิจัย อาร์เชีย'), 1); // 調査員アーシア (BS25) คนละใบ
+    expect(currentBp(s, db, others[0]!)).toBe(bp);
+    put(s, 'p1', no('นักวิจัยนักร้อง อาร์เชีย'), 1);
+    expect(currentBp(s, db, others[0]!)).toBe(bp + 10000);
+    void nexus;
+  });
+
+  // ---------------------------------------------------------------- ฟ้า
+  it('บิยาคี: [ร่างประกอบ]/[มนุษย์แมลง] ของเราถูกอัญเชิญ = ทำลายสปิริต/อัลติเมทคู่แข่งที่คอสต์เท่ากันพอดี', () => {
+    let s = setup();
+    s.phase = 'main';
+    const same = put(s, 'p2', no('อุบาตะแมน'), 1); // คอสต์ 2
+    const lower = put(s, 'p2', DARIU, 1); // คอสต์ 1
+    put(s, 'p1', no('บิยาคี'), 1);
+    const sum = card(s, 'p1', no('ผู้รอดชีวิต บีเบิร์ด'), 'hand'); // [ร่างประกอบ] คอสต์ 2
+    const cost = payableCost(s, db, 'p1', db.get(no('ผู้รอดชีวิต บีเบิร์ด')));
+    s = act(s, { type: 'summon', player: 'p1', cardId: sum, payment: s.players.p1.reserve.slice(0, cost), placement: s.players.p1.reserve.slice(cost, cost + 1) });
+    expect(s.choice?.kind === 'card' && s.choice.candidates).toEqual([same]);
+    s = settle(s);
+    expect(s.players.p2.field).not.toContain(same);
+    expect(s.players.p2.field).toContain(lower);
+  });
+
+  it('อัทไลอา-ไฮดรา: [ร่างประกอบ] ของเราถูกทำลายโดยเอฟเฟกต์คู่แข่ง = สุ่มทิ้งมือคู่แข่ง 1 ใบ แล้วอยู่ต่อแบบเสื่อมสภาพ', () => {
+    let s = setup();
+    s.phase = 'main';
+    put(s, 'p1', no('อัทไลอา-ไฮดรา'), 1);
+    const biy = put(s, 'p1', no('บิยาคี'), 1);
+    s.turnPlayer = 'p2';
+    const magic = card(s, 'p2', no('อบิสซัลเคาน์เตอร์'), 'hand');
+    card(s, 'p2', DARIU, 'hand');
+    const hand = s.players.p2.hand.length;
+    const cost = payableCost(s, db, 'p2', db.get(no('อบิสซัลเคาน์เตอร์')));
+    s = act(s, { type: 'useMagic', player: 'p2', cardId: magic, payment: s.players.p2.reserve.slice(0, cost), timing: 'flash' });
+    s = option(s, 'ทำลายสปิริต/อัลติเมทคอสต์ไม่เกิน 3');
+    s = choose(s, biy);
+    s = option(s, 'สุ่มทิ้งการ์ดในมือคู่แข่ง 1 ใบ');
+    s = settle(s);
+    expect(s.players.p1.field).toContain(biy);
+    expect(s.cards[biy]!.state).toBe('exhausted');
+    expect(s.players.p2.hand.length).toBe(hand - 2); // ใช้เมจิค 1 + ถูกสุ่มทิ้ง 1
+  });
+
+  it('ลูลุยเอะ-โกเล็ม Lv4: เจ็มของสปิริต [ร่างประกอบ] ของเรา = สีเดิม 2 เม็ด', () => {
+    const s = setup();
+    const biy = put(s, 'p1', no('บิยาคี'), 1);
+    expect(symbolOverrideOf(s, db, biy)).toBe(null);
+    put(s, 'p1', no('ลูลุยเอะ-โกเล็ม'), 3); // Lv4
+    expect(symbolOverrideOf(s, db, biy)).toMatchObject({ color: 'blue', count: 2 });
+  });
+
+  it('กระบองกระดูกมังกร คาโนปุส [ร่วมร่าง]: โจมตี = ผู้ร่วมร่างเป็นเลเวลสูงสุดจนจบการต่อสู้', () => {
+    let s = setup();
+    s.phase = 'main';
+    const host = put(s, 'p1', no('บิยาคี'), 1); // Lv1 (Lv2 ต้องใช้คอร์ 4)
+    brave(s, host, no('กระบองกระดูกมังกร คาโนปุส'));
+    expect(cardLevel(s, db, host)).toBe(1);
+    s = toAttack(s);
+    s = settle(attack(s, host));
+    expect(cardLevel(s, db, host)).toBe(2);
+  });
+
+  it('โจรสลัดอสนี คิด: ตัวกรองอัลติเมทคอสต์สูงสุดของคู่แข่ง', () => {
+    const s = setup();
+    const big = put(s, 'p2', FORMULAR, 3); // คอสต์ 8
+    const small = put(s, 'p2', SWORDWING, 3); // คอสต์ 3
+    expect(matchesFilter(s, db, big, { types: ['ultimate'], highestCost: true })).toBe(true);
+    expect(matchesFilter(s, db, small, { types: ['ultimate'], highestCost: true })).toBe(false);
+  });
+
+  it('กรีดธันเดอร์ (Flash): ทำลายสปิริตของคู่แข่งคอสต์รวมไม่เกิน 5', () => {
+    let s = setup();
+    s.phase = 'main';
+    const a = put(s, 'p2', no('บิยาคี'), 1); // 3
+    const b = put(s, 'p2', no('อุบาตะแมน'), 1); // 2
+    const c = put(s, 'p2', DARIU, 1); // 1
+    const m = card(s, 'p1', no('กรีดธันเดอร์'), 'hand');
+    const cost = payableCost(s, db, 'p1', db.get(no('กรีดธันเดอร์')));
+    s = act(s, { type: 'useMagic', player: 'p1', cardId: m, payment: s.players.p1.reserve.slice(0, cost), timing: 'flash' });
+    s = s.choice?.kind === 'multiCard' ? choose(s, { cards: [a, b] } as never) : settle(s, [a, b]);
+    s = settle(s);
+    const left = [a, b, c].filter((id) => s.players.p2.field.includes(id));
+    const total = [a, b, c].filter((id) => !left.includes(id)).reduce((n, id) => n + db.get(s.cards[id]!.cardNo).cost, 0);
+    expect(total).toBeLessThanOrEqual(5);
+    expect(left.length).toBeLessThan(3);
   });
 });

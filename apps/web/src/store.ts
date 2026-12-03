@@ -4074,6 +4074,15 @@ export function forfeitOpponent() {
   if (!on?.setup || on.spectator || on.status !== 'playing') return;
   void transport.pushAction(on.code, on.setup.round, on.applied, { type: 'concede', player: opponentOf(on.me), timeout: true }).catch(() => {});
 }
+/** คู่แข่งค้างหน้าต่างเรียงลำดับการ์ด (choice arrange) นานเกิน: เครื่องเราส่ง "ตามลำดับที่แสดง" แทน (AfkWatch · เจ้าของโปรเจกต์กำหนด) */
+export function autoArrangeOpponent() {
+  const g = useGame.getState();
+  const on = g.online;
+  if (!on?.setup || on.spectator || on.status !== 'playing') return;
+  const c = (g.truth ?? g.state).choice;
+  if (c?.kind !== 'arrange' || c.player !== opponentOf(on.me)) return;
+  void transport.pushAction(on.code, on.setup.round, on.applied, { type: 'choose', player: c.player, pick: { order: c.cardIds } }).catch(() => {});
+}
 /** ผู้เล่นนี้มี action ในรอบนี้แล้วหรือยัง (ยังไม่เคยเลย = หลุดก่อนได้เล่น → ไม่นับผล) */
 export function actedInRound(p: PlayerId): boolean {
   const on = useGame.getState().online;

@@ -1092,11 +1092,20 @@ function ArrangeFan() {
   const labels = Object.fromEntries(
     order.map((id, i) => [id, choice.where === 'top' ? (i === 0 ? '1 · บนสุด' : `${i + 1}`) : i === n - 1 ? `${i + 1} · ล่างสุด` : `${i + 1}`]),
   );
-  const toggle = (id: string) => setOrder((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
+  const toggle = (id: string) =>
+    setOrder((o) => {
+      if (o.includes(id)) return o.filter((x) => x !== id);
+      const next = [...o, id];
+      // เหลือใบเดียวที่ยังไม่มีเลข = ใส่ให้เอง
+      const rest = choice.cardIds.filter((x) => !next.includes(x));
+      return rest.length === 1 ? [...next, rest[0]!] : next;
+    });
   return (
     <RevealFan
       owner={choice.player}
       cardIds={choice.cardIds}
+      onSkip={() => choose({ order: choice.cardIds })}
+      skipLabel="ตามลำดับที่แสดง"
       candidates={choice.cardIds}
       chosenIds={order}
       chosenLabels={labels}

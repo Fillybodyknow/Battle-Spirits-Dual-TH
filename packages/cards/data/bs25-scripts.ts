@@ -38,7 +38,7 @@ const ANTARC = 'ราชินีสูงสุด อันทาร์ค';
 const EAGREN = 'ปรมาจารย์ดาบใหญ่ อีเกิลเลน';
 const OVERLAY = 'เทพประกายสูงสุด อัลติเมท โอเวอร์เลย์';
 /** ทวีปพลิกผัน Lv2: นักวิจัย 6 คน */
-const SIX_RESEARCHERS = ['นักวิจัย ออซซาเนีย', 'นักวิจัย ฟลิก', 'นักวิจัย ราเท็น', 'นักวิจัย เอวโร', 'นักวิจัย อาร์เชีย', 'นักวิจัย นอร์ด'];
+const SIX_RESEARCHERS = ['นักวิจัย ออซซาเนีย', 'นักวิจัย ฟลิก', 'นักวิจัย ราเท็น', 'นักวิจัย เอวโร', 'นักวิจัยนักร้อง อาร์เชีย', 'นักวิจัย นอร์ด'];
 const SIX_COLORS: Color[] = ['red', 'purple', 'green', 'white', 'yellow', 'blue'];
 
 const may = (label: string, steps: Step[], cond?: Condition): Step => ({ do: 'chooseOne', ...(cond ? { if: cond } : {}), options: [{ label, steps }, NO] });
@@ -73,6 +73,56 @@ const HELL_LORD = 'เจ้านรก';
 const poisonBlade = (levels: number[], n: number): ScriptAbility => ({ kind: 'trigger', on: ['attack', 'block'], levels, steps: [{ do: 'poisonBlade', count: n }] });
 /** ป้องกัน = ตอนเทิร์นคู่แข่ง */
 const oppAttackStep: Condition = { all: [{ attackStep: true }, { oppTurn: true }] };
+
+/** 異合 */
+const COMPOSITE = 'ร่างประกอบ';
+/** 殻人 */
+const INSECTOID = 'มนุษย์แมลง';
+const rushGreen: Condition = { rush: { color: 'green', count: 1 } };
+/** Summon Bolt: คอสต์ a/b "เมื่อสปิริตนี้โจมตี/ป้องกัน": เมื่อจบการต่อสู้ ทำลายสปิริตนี้ เพื่ออัญเชิญสปิริตเผ่าเดียวกันคอสต์ a หรือ b จากมือไม่จ่ายคอสต์ (แบบ bs24-scripts) */
+const boltFilter = (costs: number[]): CardFilter => ({ types: ['spirit'], costIn: costs, sameFamilyAs: 'self' });
+const summonBolt = (levels: number[], costs: number[]): ScriptAbility => ({
+  kind: 'trigger',
+  on: ['attack', 'block'],
+  levels,
+  steps: [
+    {
+      do: 'atBattleEnd',
+      steps: [
+        {
+          do: 'chooseOne',
+          options: [
+            {
+              label: `Summon Bolt: ทำลายสปิริตนี้ เพื่ออัญเชิญสปิริตคอสต์ ${costs.join('/')} เผ่าเดียวกันจากมือไม่จ่ายคอสต์`,
+              if: { all: [{ selfCoresAtLeast: 1 }, { summonBoltCandidate: boltFilter(costs) }] },
+              steps: [{ do: 'destroySelf' }, { do: 'summonFromHandFree', filter: boltFilter(costs), summonBolt: true }],
+            },
+            {
+              label: `Summon Bolt: อัญเชิญสปิริตคอสต์ ${costs.join('/')} เผ่าเดียวกันจากมือไม่จ่ายคอสต์`,
+              if: { all: [{ summonBoltAfterBattleLoss: true }, { summonBoltCandidate: boltFilter(costs) }] },
+              steps: [{ do: 'summonFromHandFree', filter: boltFilter(costs), summonBolt: true }],
+            },
+            NO,
+          ],
+        },
+      ],
+    },
+  ],
+});
+const READY_NEXUS: Condition = { allyHas: { types: ['nexus'], state: 'refresh' } };
+/** Assault: N "เมื่อสปิริต/อัลติเมทนี้โจมตี": เทิร์นละไม่เกิน N ครั้ง เสื่อมสภาพเน็กซัสเรา 1 ใบ เพื่อฟื้นสภาพ (แบบ bs24-scripts) */
+const assault = (levels: number[], n: number): ScriptAbility => ({
+  kind: 'trigger',
+  on: 'attack',
+  levels,
+  steps: [
+    may(
+      `[Assault: ${n}] เสื่อมสภาพเน็กซัสเรา 1 ใบ: ฟื้นสภาพการ์ดนี้`,
+      [{ do: 'markOnce', key: 'assault' }, { do: 'exhaustOwn', filter: { types: ['nexus'], state: 'refresh' } }, { do: 'refreshSelf' }, { do: 'assaultFired' }],
+      { all: [{ usedFewerThan: { key: 'assault', max: n } }, { selfExhausted: true }, READY_NEXUS] },
+    ),
+  ],
+});
 
 export const BS25_SCRIPTS: Record<string, CardScript> = {
   // ---------------------------------------------------------------- แดง (BS30)
@@ -556,5 +606,439 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
       levels: U45,
       steps: [{ do: 'uTrigger', then: [{ do: 'summonFromTrashFree', filter: { types: ['ultimate'], color: 'purple' } }] }],
     },
+  ],
+  // ---------------------------------------------------------------- เขียว (BS30)
+  ชิมะรีส: [spiritSoul(ALL2, 'green'), { kind: 'trigger', on: 'destroyedByOpponent', levels: L2, steps: [{ do: 'voidCore', to: 'reserve', count: 2 }] }],
+  อุบาตะแมน: [
+    [
+      // เมนสเต็ปของผู้เล่นทุกคน: ได้รับเจ็มฟ้า 1 เม็ด
+      { kind: 'extraSymbol', levels: ALL2, if: { mainStep: true }, color: 'blue', count: 1 },
+      // Rush <เจ็มฟ้า>: [เมื่อสปิริตนี้ถูกอัญเชิญ] ของผู้เล่นทุกคนไม่ทำงาน (เฉพาะเมนสเต็ป)
+      { kind: 'noSummonTriggers', levels: ALL2, triggerOnly: true, if: { all: [{ mainStep: true }, { rush: { color: 'blue', count: 1 } }] } },
+    ],
+  ],
+  โกมาดาระ: [
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: ALL2,
+      steps: [
+        { do: 'voidCore', to: 'self', count: 1 },
+        // คู่แข่งเซ็ทเบิร์สอยู่: สปิริต/อัลติเมทสีเขียวของเรา 2 ตัว (ไม่รวมตัวนี้) ตัวละ 1 เม็ด
+        when({ oppBurstSet: true }, [
+          { do: 'voidCore', to: 'otherAlly', count: 1, filter: { types: SPIRITISH, color: 'green' } },
+          { do: 'voidCore', to: 'otherAlly', count: 1, filter: { types: SPIRITISH, color: 'green' }, notChosen: true },
+        ]),
+      ],
+    },
+  ],
+  ฮอร์เน็ตส์ผู้ใช้หอก: [
+    { kind: 'quick' },
+    // Rush <เจ็มฟ้า>: ถูกอัญเชิญในแอทแท็คสเต็ป = จั่ว 2 แล้วทิ้ง 1
+    { kind: 'trigger', on: 'summon', levels: ALL3, attackStepOnly: true, steps: [when({ rush: { color: 'blue', count: 1 } }, [draw(2), { do: 'discard', count: 1 }])] },
+  ],
+  'ผู้รอดชีวิต โคโรโค': [
+    { kind: 'quick' },
+    [
+      { kind: 'noMill', levels: ALL2 },
+      { kind: 'destroyImmune', levels: ALL2, scope: { self: true } },
+    ],
+  ],
+  'แมวเทพ ชิรอน': [
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: ALL3,
+      steps: [
+        may(
+          'เสื่อมสภาพสปิริตของคู่แข่ง 1 ตัว เพื่อวางคอร์จากวอยด์บนสปิริต/อัลติเมทของเรา 1 เม็ด',
+          [
+            { do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } },
+            { do: 'voidCore', to: 'ally', count: 1, filter: { types: SPIRITISH } },
+          ],
+          { opponentHas: { types: SPIRIT, state: 'refresh' } },
+        ),
+      ],
+    },
+  ],
+  'มนุษย์แมลงสมิง แม็กซิมัส': [
+    { kind: 'handCostSet', levels: [], self: true, filter: {}, cost: 3, if: { allyHas: { types: SPIRIT, color: 'blue' } } },
+    {
+      kind: 'trigger',
+      on: 'allyAttack',
+      levels: L23,
+      subject: { card: { types: ['ultimate'], families: ['มนุษย์แมลง', 'ร่างประกอบ'] } },
+      steps: [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } }],
+    },
+  ],
+  เบลดแพนเธอร์: [
+    { kind: 'blockOpponentBurst', levels: [3, 4], anyTurn: true, if: { allyHas: { types: SPIRITISH, family: 'ศาสตราสมิง', inBattle: true } } },
+    // [ร่วมร่าง][Lv4] U Trigger: ฮิต = อัญเชิญสปิริตเผ่า [ศาสตราสมิง] ในมือได้สูงสุด 2 ใบ ไม่จ่ายคอสต์
+    uTrigger([4], [{ do: 'summonFromHandFree', filter: { types: SPIRIT, family: 'ศาสตราสมิง' }, max: 2 }], braved),
+  ],
+  'เสือเทพ เบงกาวล์': [
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: U45,
+      steps: [
+        {
+          do: 'uTrigger',
+          then: [
+            { do: 'voidCore', to: 'self', count: 2 },
+            { do: 'refreshChosenAlly', filter: { types: SPIRIT, noBraves: true }, count: 2 },
+          ],
+        },
+        // หลัง U Trigger: ไลฟ์เราไม่เกิน 3 = XU Trigger (เสื่อมสภาพสปิริตและอัลติเมทของคู่แข่งทั้งหมด)
+        when({ lifeAtMost: 3 }, [{ do: 'uTrigger', then: [{ do: 'exhaustAllOpponent', filter: { types: SPIRITISH } }] }]),
+      ],
+    },
+  ],
+  'ง้าวขุนเขาดวงดาว เบเนทแนช': [
+    { kind: 'trigger', on: 'attack', granted: true, levels: [], if: { selfIs: { types: SPIRIT } }, steps: [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } }] },
+    { kind: 'trigger', on: 'attack', granted: true, levels: [], if: { selfIs: { types: ['ultimate'] } }, steps: [{ do: 'exhaustOpponent', count: 1, filter: { types: ['ultimate'] } }] },
+  ],
+  นีดเดิลไรด์: [
+    // ในแทรช: เอนด์สเต็ปของเรา กลับขึ้นมือ (การ์ดชื่อนี้ 1 ใบต่อเทิร์น)
+    { kind: 'trigger', on: 'endStep', zone: 'trash', levels: [], oncePerTurnByName: true, steps: [{ do: 'selfFromTrashToHand' }] },
+    {
+      kind: 'magic',
+      timing: 'flash',
+      steps: [{ do: 'buffChosen', amount: 3000, ally: true, filter: { types: SPIRIT, family: 'มนุษย์แมลง' }, untilBattleEnd: true, vsUltimateBonus: 7000 }],
+    },
+  ],
+  ลีฟไบนด์: [
+    {
+      kind: 'magic',
+      timing: 'flash',
+      steps: [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRITISH }, lockRefresh: true, lockRefreshTypes: ['ultimate'] }],
+    },
+  ],
+  'จักรพรรดิดาบแมลง แอคทีออน': [
+    // ในมือ: เบรฟเผ่า [ดาบกระบี่] ของเราถูกอัญเชิญ = อัญเชิญการ์ดนี้ได้ในฐานะคอสต์ 3 (จ่ายคอสต์)
+    {
+      kind: 'trigger',
+      zone: 'hand',
+      on: 'allySummoned',
+      levels: [],
+      subject: { types: ['brave'], family: SWORD },
+      steps: [{ do: 'summonFromHand', filter: {}, thisCard: true, asCost: 3 }],
+    },
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: ALL2,
+      steps: [
+        { do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } },
+        { do: 'exhaustOpponent', count: 1, filter: { types: ['ultimate'] } },
+      ],
+    },
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: L2,
+      if: braved,
+      steps: [
+        { do: 'exhaustOpponent', count: 1, filter: { types: SPIRITISH } },
+        { do: 'refreshChosenAlly', filter: { types: ['ultimate'], families: [SWORD_USER, 'มนุษย์แมลง'] } },
+      ],
+    },
+  ],
+  'ดาบเทพดาวพฤหัส จูปิเตอร์เซเบอร์': [
+    { kind: 'trigger', on: 'summon', levels: [1], steps: [{ do: 'voidCore', to: 'allAllies', count: 1, filter: { types: ['ultimate'] } }] },
+    { kind: 'braveCostAs', levels: [], cost: 2, granted: true },
+    [
+      // อัลติเมทที่ไม่ได้ร่วมร่างของเราทั้งหมด: คอสต์ +2, BP+5000, ใช้เอฟเฟกต์ [ร่วมร่าง] ของตัวเองได้
+      { kind: 'costBoost', levels: [], granted: true, filter: { types: ['ultimate'], noBraves: true }, amount: 2 },
+      { kind: 'staticBp', levels: [], granted: true, scope: { own: { types: ['ultimate'], noBraves: true } }, amount: 5000 },
+      { kind: 'ultimatesAsBraved', levels: [], granted: true },
+    ],
+  ],
+  // ---------------------------------------------------------------- เหลือง (BS30)
+  'ผู้รอดชีวิต นางฟ้า โครเอล': [
+    [
+      { kind: 'noMill', levels: ALL2 },
+      { kind: 'destroyImmune', levels: ALL2, scope: { self: true } },
+    ],
+    { kind: 'dispersion', levels: L2, count: 2 },
+  ],
+  // 歌う調査員アーシア (คนละใบกับ 調査員アーシア = นักวิจัย อาร์เชีย BS25-R038) · ทวีปพลิกผันอ้างใบนี้
+  'นักวิจัยนักร้อง อาร์เชีย': [
+    // สปิริตเผ่า [นักวิจัย] ของเราได้รับ "ถูกทำลายโดยคู่แข่ง: จั่ว 1"
+    { kind: 'trigger', on: 'allyDestroyed', levels: ALL3, subject: { byOpponent: true, types: SPIRIT, family: RESEARCHER }, steps: [draw()] },
+  ],
+  'นักดาบเวทมนตร์ เคปเพนต้น': [
+    {
+      kind: 'trigger',
+      on: 'allySummoned',
+      levels: ALL3,
+      ownTurnOnly: true,
+      mainStepOnly: true,
+      subject: { types: SPIRITISH, nameIncludes: ['เพนต้น', 'อองเปอเรอร์'] },
+      steps: [draw()],
+    },
+    { kind: 'staticBp', levels: L23, if: { attackStep: true }, scope: { own: { types: SPIRITISH, family: 'วิหคสังคีต' } }, amount: 3000 },
+  ],
+  'นางฟ้า บอมเอล': [
+    {
+      kind: 'trigger',
+      on: 'summon',
+      levels: ALL3,
+      steps: [may('เปิดการ์ด 3 ใบจากบนสุดเด็ค นำเบรฟทั้งหมดขึ้นมือ', [{ do: 'revealTakeAll', count: 3, filter: { types: ['brave'] }, rest: 'top' }])],
+    },
+    { kind: 'trigger', on: 'summon', levels: L23, steps: [{ do: 'debuffChosenOpponent', amount: 5000, filter: { types: SPIRIT }, destroyAtZero: true }] },
+  ],
+  'นางฟ้าวาทยกร มาเอสเทล': [
+    { kind: 'dispersion', levels: ALL3, count: 2 },
+    // สปิริตที่มี Dispersion ของเราได้รับ Brilliance: โจมตี = จบการต่อสู้ เมจิคที่เราใช้ในการต่อสู้นี้กลับขึ้นมือ
+    {
+      kind: 'trigger',
+      on: 'allyBattleEnd',
+      levels: L23,
+      subject: { attacker: true, types: SPIRIT, card: { textIncludes: ['Dispersion'] } },
+      steps: [{ do: 'returnBattleMagic' }],
+    },
+  ],
+  'แม่มดผีเสื้อแดง โยนากุนิ': [
+    { kind: 'opponentCostBoost', levels: ALL3, filter: { types: ['ultimate'] }, amount: -1, perAllies: { types: SPIRIT, color: 'yellow' } },
+  ],
+  'สัตว์เทพสมุทร เลเวียร์ด': [
+    {
+      kind: 'trigger',
+      on: 'milledByOpponent',
+      zone: 'trash',
+      levels: [],
+      steps: [{ do: 'bounceOpponent', filter: { types: ['ultimate'] }, to: 'deckBottom' }, { do: 'noMillThisTurn' }],
+    },
+    { kind: 'noMill', levels: ALL3 },
+  ],
+  'มิโกะร่ายรำดาบ มาอิเอล': [
+    {
+      kind: 'trigger',
+      on: 'ownAttackStepStart',
+      levels: U345,
+      steps: [{ do: 'uTrigger', then: [{ do: 'summonFromHandFree', filter: { types: ['brave'], family: SWORD } }] }],
+    },
+    { kind: 'costBoost', levels: U45, selfOnly: true, filter: {}, amount: 1, perAllies: { types: SPIRITISH, family: 'วิญญาณเทพ' } },
+  ],
+  'หัวหน้านางฟ้าปืนใหญ่ ไฟเอล': [
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: U45,
+      steps: [
+        {
+          do: 'uTrigger',
+          then: [
+            may(
+              'นำคอร์จากไลฟ์ของเรา 1 เม็ดไปวอยด์ เพื่อนำอัลติเมทของคู่แข่ง 1 ตัวกลับไปไว้ใต้สุดเด็ค',
+              [{ do: 'ownLifeToVoid', count: 1 }, { do: 'bounceOpponent', filter: { types: ['ultimate'] }, to: 'deckBottom' }],
+              { all: [{ opponentHas: { types: ['ultimate'] } }, { not: { lifeAtMost: 0 } }] },
+            ),
+          ],
+        },
+        // หลัง U Trigger: ไลฟ์เราไม่เกิน 3 = XU Trigger
+        when({ lifeAtMost: 3 }, [
+          { do: 'uTrigger', then: [{ do: 'trashCoreToLife', count: 2 }, { do: 'debuffAllOpponent', amount: 10000, filter: { types: SPIRIT }, untilBattleEnd: true }] },
+        ]),
+      ],
+    },
+  ],
+  'ดาบดาวสวรรค์ เชดาร์': [
+    spiritSoul([1], 'yellow'),
+    // [ร่วมร่าง] โจมตี: ในการต่อสู้นี้ ฝ่ายคู่แข่งที่ต่อสู้อยู่ BP-4000 (ตัวที่มาป้องกันทีหลังก็โดน)
+    { kind: 'trigger', on: 'attack', granted: true, levels: [], steps: [{ do: 'debuffBattleFoes', amount: 4000 }] },
+  ],
+  'พัดพิณดวงดาว เวก้า': [
+    { kind: 'trigger', on: 'summon', levels: [1], steps: [{ do: 'negateChosenThisTurn', filter: { types: SPIRITISH }, opponentOnly: true }] },
+    // [ร่วมร่าง] ถูกทำลายโดยคู่แข่ง: นำเบรฟนี้กลับขึ้นมือ = ผู้ร่วมร่างอยู่ต่อแบบเสื่อมสภาพ
+    { kind: 'replaceDestroy', levels: [], granted: true, subject: { self: true }, battle: true, braveToHand: true },
+  ],
+  เครื่องตรวจจับดาบกระบี่แห่งปีกสวรรค์: [
+    { kind: 'trigger', on: 'allySummoned', levels: ALL2, ownTurnOnly: true, oncePerTurn: true, subject: { types: ['brave'], family: SWORD }, steps: [draw()] },
+    {
+      kind: 'activated',
+      levels: L2,
+      timing: 'attackFlash',
+      label: 'เสื่อมสภาพเน็กซัสนี้: เปิดการ์ด 2 ใบจากบนสุดเด็ค นำเบรฟสีเหลืองเผ่า [ดาบกระบี่] 1 ใบขึ้นมือ',
+      if: { not: { selfExhausted: true } },
+      steps: [{ do: 'exhaustSelf' }, { do: 'revealPickRestTrash', count: 2, filter: { types: ['brave'], color: 'yellow', family: SWORD }, rest: 'bottom' }],
+    },
+  ],
+  เอเลเมนทัลเบิร์น: [
+    {
+      kind: 'magic',
+      timing: 'flash',
+      steps: [{ do: 'debuffChosenOpponent', amount: 10000, filter: { types: SPIRITISH }, destroyAtZero: true, destroyAtZeroTypes: ['ultimate'] }],
+    },
+  ],
+  เฟเธอร์ล็อค: [{ kind: 'magic', timing: 'flash', steps: [{ do: 'lockFilterThisTurn', filter: { types: ['ultimate'], notFamilies: ['วิญญาณเทพ'] } }] }],
+  'อัลติเมท อาวริเอล': [
+    { kind: 'braveSlots', levels: U345, count: 6, distinctColors: true },
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: U45,
+      steps: [
+        {
+          do: 'uTrigger',
+          then: [
+            // ต่อเจ็มของอัลติเมทนี้ 1 เม็ด: สปิริต Lv1/Lv2 หรือ อัลติเมท Lv3 ของคู่แข่ง 1 ตัว กลับใต้สุดเด็ค
+            {
+              do: 'chooseOne',
+              per: { selfSymbols: true },
+              options: [
+                { label: 'สปิริต Lv1/Lv2 ของคู่แข่ง 1 ตัว กลับใต้สุดเด็ค', if: { opponentHas: { types: SPIRIT, maxLevel: 2 } }, steps: [{ do: 'bounceOpponent', filter: { types: SPIRIT, maxLevel: 2 }, to: 'deckBottom' }] },
+                {
+                  label: 'อัลติเมท Lv3 ของคู่แข่ง 1 ตัว กลับใต้สุดเด็ค',
+                  if: { opponentHas: { types: ['ultimate'], minLevel: 3, maxLevel: 3 } },
+                  steps: [{ do: 'bounceOpponent', filter: { types: ['ultimate'], minLevel: 3, maxLevel: 3 }, to: 'deckBottom' }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  // ---------------------------------------------------------------- ฟ้า (BS30)
+  'ผู้รอดชีวิต บีเบิร์ด': [
+    [
+      { kind: 'noMill', levels: ALL2 },
+      { kind: 'destroyImmune', levels: ALL2, scope: { self: true } },
+    ],
+  ],
+  'อัทไลอา-ไฮดรา': [
+    { kind: 'noSummonTriggers', levels: ALL2, triggerOnly: true },
+    // สปิริต [ร่างประกอบ]/[มนุษย์แมลง] ของเราถูกทำลายโดยเอฟเฟกต์ของคู่แข่ง: สุ่มทิ้งมือคู่แข่ง 1 ใบ = อยู่ต่อแบบเสื่อมสภาพ
+    { kind: 'replaceDestroy', levels: ALL2, subject: { types: SPIRIT, families: [COMPOSITE, INSECTOID] }, oppRandomDiscard: true },
+    { kind: 'trigger', on: ['attack', 'block'], levels: L2, steps: [{ do: 'buffSelf', amount: 2000, untilBattleEnd: true }] },
+  ],
+  บิยาคี: [
+    {
+      kind: 'trigger',
+      on: 'allySummoned',
+      levels: ALL2,
+      subject: { card: { types: SPIRITISH, families: [COMPOSITE, INSECTOID] } },
+      steps: [
+        { do: 'destroyChosenOpponent', filter: { types: SPIRITISH }, costFrom: 'subject', costExact: true },
+        when(rushGreen, [{ do: 'voidCore', to: 'reserve', count: 1 }]),
+      ],
+    },
+  ],
+  'สัตว์ทะเลต่างภพ อบิสชาร์ค': [
+    {
+      kind: 'activated',
+      levels: ALL3,
+      timing: 'attackFlash',
+      label: 'เสื่อมสภาพสปิริตนี้: ทำลายสปิริตคอสต์ไม่เกิน 4 ของคู่แข่ง 1 ตัว',
+      if: { not: { selfExhausted: true } },
+      steps: [
+        { do: 'exhaustSelf' },
+        { do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxCost: 4 } },
+        when(rushGreen, [{ do: 'voidCore', to: 'reserve', count: 1 }]),
+      ],
+    },
+    { kind: 'trigger', on: 'attack', levels: L23, if: braved, steps: [draw(3), { do: 'discard', count: 2 }] },
+  ],
+  'โจรสลัดอสนี คิด': [
+    { kind: 'trigger', on: 'summon', levels: ALL2, steps: [when({ summonedBySummonBolt: true }, [{ do: 'destroyChosenOpponent', filter: { types: ['ultimate'], highestCost: true } }])] },
+    summonBolt(ALL2, [3, 8]),
+  ],
+  วัลแคนไบซัน: [
+    { kind: 'trigger', on: 'allyAssaultNexus', levels: ALL3, ownTurnOnly: true, attackStepOnly: true, steps: [draw(2), { do: 'discard', count: 1 }] },
+    assault(L23, 1),
+  ],
+  บาสเท็ด: [
+    [
+      { kind: 'ignoreSummonCondition', levels: U345, filter: { types: ['ultimate'], family: COMPOSITE }, always: true },
+      { kind: 'ultimateSymbolsAlso', levels: U345, colors: ['blue'], filter: { types: ['ultimate'], color: 'blue' } },
+    ],
+    uTrigger(U45, [{ do: 'returnFromTrash', filter: { types: ['nexus'] }, count: 2 }]),
+  ],
+  'ลูลุยเอะ-โกเล็ม': [
+    { kind: 'trigger', on: ['attack', 'block'], levels: [3, 4], if: braved, steps: [{ do: 'uTrigger', then: [{ do: 'destroyChosenOpponent', filter: { types: SPIRITISH, maxCost: 6 } }] }] },
+    // เจ็มของสปิริต [ร่างประกอบ] ของเรา = สีเดิม 2 เม็ด
+    { kind: 'symbolOverrideAllies', levels: [4], filter: { types: SPIRIT, family: COMPOSITE }, color: 'blue', count: 2, sameColor: true },
+  ],
+  'ปรมาจารย์ดาบหนัก มูนแบร์': [
+    assault(U345, 1),
+    uTrigger(U45, [{ do: 'destroyChosenOpponent', filter: { types: SPIRITISH, sameFamilyAs: 'uTriggerCard' } }], braved),
+  ],
+  'กระบองกระดูกมังกร คาโนปุส': [
+    spiritSoul([1], 'blue'),
+    // [ร่วมร่าง] โจมตี: ผู้ร่วมร่างถือว่าเป็นเลเวลสูงสุด (จนจบการต่อสู้นี้)
+    { kind: 'trigger', on: 'attack', granted: true, levels: [], steps: [{ do: 'maxLevelThisTurn', target: 'self', untilBattleEnd: true }] },
+  ],
+  'ดาบปืนดวงดาว แอนทาเรส': [
+    { kind: 'noSummonTriggers', levels: [1], triggerOnly: true },
+    {
+      kind: 'trigger',
+      on: 'attack',
+      granted: true,
+      levels: [],
+      steps: [{ do: 'buffSelf', amount: 3000, untilBattleEnd: true }, when(rushGreen, [{ do: 'symbolThisTurn', color: 'green', count: 1, untilBattleEnd: true }])],
+    },
+  ],
+  เครื่องตรวจจับดาบกระบี่แห่งทะเลกว้าง: [
+    { kind: 'noSummonTriggers', levels: ALL2, all: true },
+    {
+      kind: 'activated',
+      levels: L2,
+      timing: 'attackFlash',
+      label: 'เสื่อมสภาพเน็กซัสนี้: เปิดการ์ด 2 ใบจากบนสุดเด็ค นำเบรฟสีฟ้าเผ่า [ดาบกระบี่] 1 ใบขึ้นมือ',
+      if: { not: { selfExhausted: true } },
+      steps: [{ do: 'exhaustSelf' }, { do: 'revealPickRestTrash', count: 2, filter: { types: ['brave'], color: 'blue', family: SWORD }, rest: 'bottom' }],
+    },
+  ],
+  อบิสซัลเคาน์เตอร์: [
+    {
+      kind: 'triggerCounter',
+      levels: [],
+      steps: [{ do: 'ifUTriggerCard', filter: { anyOf: [{ color: 'green' }, { color: 'blue' }] }, steps: [{ do: 'destroyChosenOpponent', filter: { types: ['ultimate'], inBattle: true, costIn: [7, 9, 11] } }] }],
+    },
+    {
+      kind: 'magic',
+      timing: 'flash',
+      steps: [
+        {
+          do: 'chooseOne',
+          options: [
+            { label: 'ทำลายเบรฟของสปิริตร่วมร่างของคู่แข่ง 1 ใบ', if: { opponentHas: { types: SPIRIT, hasBraves: true } }, steps: [{ do: 'destroyOpponentBrave', hostFilter: { types: SPIRIT } }] },
+            { label: 'ทำลายสปิริต/อัลติเมทคอสต์ไม่เกิน 3 ของคู่แข่ง 1 ตัว', if: { opponentHas: { types: SPIRITISH, maxCost: 3 } }, steps: [{ do: 'destroyChosenOpponent', filter: { types: SPIRITISH, maxCost: 3 } }] },
+          ],
+        },
+      ],
+    },
+  ],
+  กรีดธันเดอร์: [
+    {
+      kind: 'burst',
+      on: 'afterOpponentHandIncreased',
+      steps: [when({ opponentHandAtLeast: 5 }, [{ do: 'opponentDiscardHandDraw', draw: 2 }]), { do: 'payToUseFlash' }],
+    },
+    { kind: 'magic', timing: 'flash', steps: [{ do: 'opponentTotalBp', maxTotal: 5, metric: 'cost', action: 'destroy', filter: { types: SPIRIT } }] },
+  ],
+  'อัลติเมท ลีฟ-ซีดรา': [
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: U345,
+      steps: [
+        { do: 'uTrigger', then: [{ do: 'discardOpponentBurst' }, { do: 'opponentLifeToReserve', count: 1 }] },
+        // หลัง U Trigger: ไลฟ์เราไม่เกิน 3 = XU Trigger
+        when({ lifeAtMost: 3 }, [
+          {
+            do: 'uTrigger',
+            then: [
+              { do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxCost: 7 } },
+              { do: 'destroyChosenOpponent', filter: { types: ['ultimate'], maxCost: 7 } },
+            ],
+          },
+        ]),
+      ],
+    },
+    // ไม่บอกระยะเวลา = ในการต่อสู้นี้
+    { kind: 'trigger', on: 'attack', levels: [5], steps: [{ do: 'opponentMagicBanThisBattle', filter: {} }] },
   ],
 };

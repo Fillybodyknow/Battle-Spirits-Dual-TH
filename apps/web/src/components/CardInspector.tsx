@@ -254,7 +254,7 @@ export function BurstText({ text }: { text: string }) {
 const KEYWORDS = [
   'Double U Trigger', 'XU Trigger', 'U Trigger', 'Critical Hit', 'Double Hit', 'Ultra Shield', 'Heavy Shield', 'Spirit Soul', 'Six Heaven Rush', 'Rush',
   'Summon Bolt', 'True-Rage', 'Rage', 'Assault', 'Charge', 'Poison Blade', 'Holy Life', 'Solo Part', 'Showdown', 'Crush', 'Kagemusha', 'Soul Drive', 'Bunshin',
-  'Destructive Curse', 'Curse', 'Giant Draw Blade', 'U Draw Blade', 'Consecutive Blade', 'Infinite Blade', 'U Hand', 'Brilliant', 'Radiance', 'Immortality', 'Ultimate Energy',
+  'Destructive Curse', 'Curse', 'Giant Draw Blade', 'U Draw Blade', 'Consecutive Blade', 'Infinite Blade', 'U Hand', 'Brilliant', 'Brilliance', 'Immortality', 'Ultimate Energy',
   'Ultimate-Evolution', 'True-Evolution', 'Evolution', 'Tribute', 'On Stage', 'My Unit', 'Catalyze', 'Trigger Counter', 'Soul Quick', 'Quick', 'Dispersion', 'Soul Burst',
 ].sort((a, b) => b.length - a.length);
 const COLOR_TH = '(?:แดง|ม่วง|เขียว|ขาว|เหลือง|ฟ้า)';
