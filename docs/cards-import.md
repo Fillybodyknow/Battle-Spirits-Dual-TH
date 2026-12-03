@@ -27,7 +27,7 @@
   กลไกใหม่: ตัวกรอง `colorsAny` · เงื่อนไข `alliesCostAtLeast` · `revealTopToShown.elseHand` · `battleUnblockable.maxLevel` (`battle.unblockMaxLevel` ใน attackerUnblockable) · `replaceDestroy.returnTrashAll` · `opponentTotalBp.action: exhaust`
 - **ถัดไป**: ให้เจ้าของโปรเจกต์ตรวจชื่อไทยใหม่ทั้งหมด (BSC22 / P15 / PX15 / BS32–34-CP / P14 / PX14) · ขึ้นเว็บเมื่อสั่ง (changelog ยังไม่ได้เขียน: การ์ดใหม่ = MINOR + เลข engine +1)
 
-**เวอร์ชัน**: เว็บจริง = **84.0.0** (แก้บั๊กจากรายงานผู้เล่น + ลดเน็ต Firebase · ไม่มี BS30) · บน Dev = **85.0.0 (wip)** = BS30 (แดง/ขาว/ม่วง เสร็จ) + แก้ engine: replaceDestroy เช็ก subject types/families/color/maxCost/minCost แล้ว (โรเมด้า · ไดยะ-รูน: เดิมคุ้มกันทุกตัว) จึงเป็น MAJOR · ขึ้นเว็บเมื่อเจ้าของโปรเจกต์สั่ง "ขึ้นเว็บ" เท่านั้น (ให้ดูข้อความ changelog ก่อน) · สีถัดไปของ BS30 ใส่ต่อใน 85.0.0 ได้เลย
+**เวอร์ชัน**: เว็บจริง = **86.1.0** (engine r89 · 2026-12-04: การ์ดตกหล่น 103 ใบ) · ขึ้นเว็บเมื่อเจ้าของโปรเจกต์สั่ง "ขึ้นเว็บ" เท่านั้น (ให้ดูข้อความ changelog ก่อน)
 - **ถ้าเจ้าของโปรเจกต์ขอขึ้นเว็บเฉพาะแก้บั๊ก ระหว่าง BS30 ยังไม่เสร็จ** (ทำแบบนี้ใน 84.0.0): `git stash push -u` ไฟล์ BS30 (assets/files/cards/BS30, assets/images/cards/BS30, card-thumbs/BS30, cards-list/BS30, data/bs25*, test/bs25.test.ts) + เอา loadBS25Cards ออกจาก packages/cards/src/index.ts + เอาบรรทัด BS30 ออกจาก changelog → typecheck/เทสต์/build → commit/merge main → stash pop แล้วคืน index.ts · เทสต์แก้บั๊กให้ใช้การ์ดเดิม (test/fixes-84.test.ts) ไม่ใช่การ์ด BS30
 
 **งานที่ทำอยู่: BS30 → ชุดในเกม BS25** (ชุดเดียวทั้ง 91 ใบ แบบ BS29 → BS24 · `data/bs25-scripts.ts` + `loadBS25Cards` + เทสต์ `test/bs25.test.ts`)
