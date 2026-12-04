@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '86.4.1',
+    date: '2026-12-05',
+    items: ['ปรับ: เบิร์สที่เซ็ทไว้ / สปิริตร่างแยก ที่สลับให้เห็นหน้าการ์ด: หลังการ์ดจางลงแค่ครึ่งเดียวและอยู่นานขึ้น (เดิมจางจนหายหมด ดูเหมือนการ์ดหงาย)'],
+  },
+  {
     version: '86.4.0',
     engine: 92,
     date: '2026-12-05',
