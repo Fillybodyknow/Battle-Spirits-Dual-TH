@@ -725,6 +725,19 @@ describe('Booster Set 24 (BS29 เหลือง)', () => {
     expect(s.cards[bers]!.braves).toContain(mars);
   });
 
+  it('สปิก้า: นำเมจิคจากแทรชไปวางนอกมือ ไม่นับว่ามือเพิ่ม (เกาะโรงงานในทะเลปรอทของคู่แข่งไม่บังคับทิ้ง · กติกา 14 ข้อ 1 · ผู้เล่นรายงาน 86.2.0)', () => {
+    let s = setup();
+    put(s, 'p2', no('เกาะโรงงานในทะเลปรอท'), 1);
+    const magic = card(s, 'p1', no('เฮฟเวนส์พันนิช'), 'trashCards');
+    const keep = card(s, 'p1', DARIU, 'hand');
+    const spica = card(s, 'p1', no('คทาวิญญาณดารา สปิก้า'), 'hand');
+    const cost = payableCost(s, db, 'p1', db.get(no('คทาวิญญาณดารา สปิก้า')));
+    s = settle(act(s, { type: 'summon', player: 'p1', cardId: spica, payment: s.players.p1.reserve.slice(0, cost), placement: s.players.p1.reserve.slice(cost, cost + 1) }));
+    expect(s.shownCards).toContain(magic);
+    expect(s.players.p1.hand).toContain(keep);
+    expect(s.log.some((e) => e.type === 'discarded')).toBe(false);
+  });
+
   it('สปิก้า: เมื่ออัญเชิญ นำเมจิคจากแทรชไปวางนอกมือ · ร่วมร่างอัลติเมทโจมตี = เอฟเฟกต์ Flash ของเมจิคคอสต์ 5 นอกมือทำงาน (การ์ดอยู่นอกมือต่อ)', () => {
     let s = setup();
     const magic = card(s, 'p1', no('เฮฟเวนส์พันนิช'), 'trashCards');

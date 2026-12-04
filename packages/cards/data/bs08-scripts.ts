@@ -439,7 +439,8 @@ export const BS08_SCRIPTS: Record<string, CardScript> = {
     {
       kind: 'trigger',
       on: 'allySummoned',
-      subject: { families: [SUMING], paidWithSoul: true },
+      // ไม่ทำงานตอนการ์ดนี้เองถูกอัญเชิญ (แนวเดียวกับ Q&A ทางการ Q5238 บิยาคี · 86.3.0)
+      subject: { families: [SUMING], paidWithSoul: true, other: true },
       levels: [1, 2],
       ownTurnOnly: true,
       mainStepOnly: true,

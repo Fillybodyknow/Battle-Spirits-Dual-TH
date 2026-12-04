@@ -181,7 +181,7 @@ export interface Battle {
   bpSub?: { player: PlayerId; cardId: string };
   /** BS26 เรกิออส: ฟื้นสภาพเมื่อชนะเฉพาะเมื่อทำลายแต่อัลติเมท */
   refreshOnWinUlt?: string[];
-  blockTax?: { destroyBraved?: true; discardFilter?: CardFilter; lifeToReserve?: number; ultimatesOnly?: true; reserveToTrash: number; discard?: number; /** BSC02: คอร์บนฟิลด์ (สนาม/รีเสิร์ฟ) ไปแทรช */ fieldToTrash?: number; paid?: boolean };
+  blockTax?: { /** BS25 ซันเดะ-มิลเลียน: จำนวนสปิริต/อัลติเมทร่วมร่างที่ต้องทำลายก่อนป้องกัน (หลายใบทำงาน = นับซ้อน · เจ้าของโปรเจกต์กำหนด) */ destroyBraved?: number; /** การ์ดต้นเหตุของ destroyBraved (ตรวจ Ultra Shield ของตัวที่จะทำลาย) */ destroyBravedSrc?: string; discardFilter?: CardFilter; lifeToReserve?: number; ultimatesOnly?: true; reserveToTrash: number; discard?: number; /** BSC02: คอร์บนฟิลด์ (สนาม/รีเสิร์ฟ) ไปแทรช */ fieldToTrash?: number; paid?: boolean };
   /** BSC02 โซโลวิง: ผู้โจมตีไม่ถูกป้องกันโดยสปิริตเลเวลเหล่านี้ */
   unblockLevels?: number[];
   /** BS17 คู-ซี: ผู้โจมตีไม่ถูกป้องกันโดยสปิริต/อัลติเมทที่ Lv ต่ำกว่า */

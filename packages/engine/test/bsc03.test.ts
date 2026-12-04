@@ -93,6 +93,19 @@ describe('BSC03 (BSC17)', () => {
     expect(s.players.p1.field).toContain(u);
   });
 
+  it('กิ-กาชา: ผีอมตะโดนคู่แข่งถอดคอร์จนเหลือ 0 ไม่สูญสลาย (ผู้เล่นรายงาน 86.2.0: โบน-วีเซล + ดรีมเนบิวล่า)', () => {
+    let s = setup();
+    put(s, 'p1', no('ราชันย์โครงกระดูก อัลติเมท กิ-กาชา'), 3); // Lv4
+    const weasel = put(s, 'p1', no('โบน-วีเซล'), 1);
+    const src = put(s, 'p2', DARIU, 1);
+    queue(s, 'p2', src, [{ do: 'removeOpponentCores', count: 1, filter: { types: ['spirit'] }, to: 'reserve' }]);
+    s = act(s, { type: 'endMain', player: 'p1' });
+    s = settle(s, [weasel]);
+    expect(s.cards[weasel]!.cores).toHaveLength(0);
+    expect(s.players.p1.field).toContain(weasel);
+    expect(s.log.some((e) => e.type === 'depleted' && e.cardId === weasel)).toBe(false);
+  });
+
   it('อัลติเมท ดอน ดิเอกอด: เพิ่มคอร์จากวอยด์ด้วยเอฟเฟกต์ของสปิริตไม่ได้ (อัลติเมททำได้)', () => {
     let s = setup();
     put(s, 'p2', no('อัลติเมท ดอน ดิเอกอด'), 1);

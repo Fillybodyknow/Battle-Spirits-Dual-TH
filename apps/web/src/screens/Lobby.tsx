@@ -43,7 +43,8 @@ import { DeckBox, keyCards } from '../components/DeckBox';
 import { COLOR_LABEL } from '../format';
 import { deckInfo, STARTER_DECKS } from '../decks';
 import { startVsBot } from '../bot/vsBot';
-import { casualHistory, getReplay } from '../casualHistory';
+import { casualHistory, getReplay, oppDeckOf, type CasualRecord } from '../casualHistory';
+import { DeckDetail } from './MyDeck';
 import { Modal } from '../components/Modal';
 import { Icon } from '../components/Icon';
 import { db, replayPlayable, startReplay } from '../store';
@@ -53,7 +54,7 @@ import { AvatarImg } from '../components/AccountDialog';
 const LOBBY_DECK_KEY = 'bs-lobby-deck';
 const COMMENTS = ['', 'ยินดีต้อนรับทุกคน', 'มือใหม่ ฝึกเล่น', 'เด็คสนุก ๆ', 'ดวลจริงจัง', 'Starter Deck เท่านั้น', 'ทดสอบเด็ค'];
 
-type View = { kind: 'menu' } | { kind: 'create' } | { kind: 'list' } | { kind: 'room'; code: string } | { kind: 'casual' };
+type View = { kind: 'menu' } | { kind: 'create' } | { kind: 'list' } | { kind: 'room'; code: string } | { kind: 'casual' } | { kind: 'casualHistory' } | { kind: 'casualDeck'; id: string };
 
 /** หน้าที่เปิดอยู่ (จำไว้ตอนไปหน้าดู/จัดเด็คแล้วกลับมา) */
 let lastView: View = { kind: 'menu' };
@@ -331,12 +332,12 @@ function DuelMenu({ onRoom, onTeam, onCasual }: { onRoom: () => void; onTeam: ()
 const CASUAL_BOT_AFTER = 60;
 
 /** หน้า Casual Match: แบนเนอร์ + คำอธิบาย (ซ้าย) · รายละเอียด / ประวัติ / เด็ค / ปุ่ม DUEL (ขวา) */
-function CasualPage({ deck }: { deck: DeckId }) {
+function CasualPage({ deck, onHistory }: { deck: DeckId; onHistory: () => void }) {
   const casual = useGame((s) => s.casual);
   const online = useGame((s) => s.online);
   const setScreen = useGame((s) => s.setScreen);
   const [now, setNow] = useState(() => Date.now());
-  const [panel, setPanel] = useState<'details' | 'history' | null>(null);
+  const [panel, setPanel] = useState<'details' | null>(null);
   const searching = casual?.status === 'searching';
   const found = casual?.status === 'found' || !!online;
   useEffect(() => {
@@ -435,8 +436,9 @@ function CasualPage({ deck }: { deck: DeckId }) {
           <button
             key={k}
             type="button"
-            onClick={() => setPanel(k)}
-            className="flex items-center justify-between rounded-lg border border-white/50 bg-black/80 px-5 py-3.5 text-left text-base font-bold text-white transition hover:border-yellow-300 hover:text-yellow-100"
+            disabled={k === 'history' && (searching || found)}
+            onClick={() => (k === 'history' ? onHistory() : setPanel(k))}
+            className="flex items-center justify-between rounded-lg border border-white/50 bg-black/80 px-5 py-3.5 text-left text-base font-bold text-white transition enabled:hover:border-yellow-300 enabled:hover:text-yellow-100 disabled:opacity-40"
           >
             {label}
             <Icon name="chevron" className="text-lg" />
@@ -474,7 +476,6 @@ function CasualPage({ deck }: { deck: DeckId }) {
       </div>
 
       {panel === 'details' && <CasualDetails onClose={() => setPanel(null)} />}
-      {panel === 'history' && <CasualHistoryPanel onClose={() => setPanel(null)} />}
     </div>
   );
 }
@@ -489,7 +490,7 @@ function CasualDetails({ onClose }: { onClose: () => void }) {
         <li>ใช้เด็คที่จัดถูกกติกาเท่านั้น (อย่างน้อย 40 ใบ ชื่อเดียวกันไม่เกิน 3 ใบ)</li>
         <li>เจอคู่แล้วเสี่ยงลำดับและเลือกเริ่มก่อน/หลังเหมือนห้องดวลปกติ · ชนะหรือแพ้ได้ EXP ตามปกติ</li>
         <li>รอนานเกิน 1 นาที เลือกดวลกับบอทระหว่างนี้ได้ · ปิดแอประหว่างรอ = ออกจากคิวเอง</li>
-        <li>ผลการดวล Casual Match ดูย้อนหลังได้ที่ "ประวัติการดวล" (เก็บในเครื่องนี้ 50 เกมล่าสุด)</li>
+        <li>ผลการดวล Casual Match ดูย้อนหลังได้ที่ "ประวัติการดวล" (เก็บในเครื่องนี้ 50 เกมล่าสุด) · กด "ดูเด็คคู่แข่ง" เพื่อดูการ์ด คัดลอกรหัสเด็ค หรือบันทึกเป็นเด็คของคุณ</li>
         <li>กด "ดู Replay" ในประวัติเพื่อดูเกมนั้นซ้ำได้ (เก็บ 30 เกมล่าสุด · Replay จากแอปเวอร์ชันหลักเก่าดูไม่ได้)</li>
       </ul>
     </Modal>,
@@ -497,54 +498,82 @@ function CasualDetails({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** ประวัติการดวล Casual Match (ในเครื่องนี้) */
-function CasualHistoryPanel({ onClose }: { onClose: () => void }) {
+/** หน้าประวัติการดวล Casual Match (ในเครื่องนี้) · แต่ละเกมกดดูเด็คคู่แข่ง / ดู Replay ได้ */
+function CasualHistoryPage({ onDeck }: { onDeck: (id: string) => void }) {
   const list = casualHistory();
   const wins = list.filter((r) => r.won).length;
   const rate = list.length ? Math.round((wins / list.length) * 100) : 0;
-  const when = (t: number) => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  return createPortal(
-    <Modal front title="ประวัติการดวล" subtitle="Casual Match · เก็บในเครื่องนี้" onClose={onClose}>
+  const stat = (label: string, value: string | number, cls: string) => (
+    <div className="flex flex-1 flex-col items-center rounded-xl border border-white/10 bg-black/50 py-3">
+      <span className={`text-3xl font-black ${cls}`}>{value}</span>
+      <span className="text-xs text-slate-400">{label}</span>
+    </div>
+  );
+  return (
+    <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-4 px-8 py-6">
+      <div className="flex gap-3">
+        {stat('เกมทั้งหมด', list.length, 'text-white')}
+        {stat('ชนะ', wins, 'text-emerald-300')}
+        {stat('แพ้', list.length - wins, 'text-rose-300')}
+        {stat('อัตราชนะ', `${rate}%`, 'text-yellow-200')}
+      </div>
+      <div className="text-xs text-slate-500">เก็บในเครื่องนี้ 50 เกมล่าสุด · Replay 30 เกมล่าสุด</div>
       {list.length === 0 ? (
-        <p className="py-6 text-center text-sm text-slate-400">ยังไม่มีประวัติการดวล · กด DUEL เพื่อเริ่มหาคู่</p>
+        <div className="flex flex-1 items-center justify-center rounded-xl border-2 border-dashed border-white/10 bg-black/40 text-slate-400">ยังไม่มีประวัติการดวล · กด DUEL ในหน้า Casual Match เพื่อเริ่มหาคู่</div>
       ) : (
-        <>
-          <div className="flex gap-6 text-sm text-slate-300">
-            <span>
-              ดวล <b className="text-white">{list.length}</b> เกม
-            </span>
-            <span>
-              ชนะ <b className="text-emerald-300">{wins}</b> · แพ้ <b className="text-rose-300">{list.length - wins}</b>
-            </span>
-            <span>
-              อัตราชนะ <b className="text-yellow-200">{rate}%</b>
-            </span>
-          </div>
-          <div className="flex max-h-[50vh] flex-col gap-1.5 overflow-y-auto pr-1">
-            {list.map((r) => (
-              <div key={r.id} className="flex items-center gap-3 rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm">
-                <span className={`w-14 shrink-0 rounded px-2 py-0.5 text-center text-xs font-black ${r.won ? 'bg-emerald-500/25 text-emerald-200' : 'bg-rose-500/25 text-rose-200'}`}>{r.won ? 'ชนะ' : 'แพ้'}</span>
-                {r.opponentAvatar ? <AvatarImg cardNo={r.opponentAvatar} className="h-8 w-8 shrink-0 rounded-full" /> : <span className="h-8 w-8 shrink-0 rounded-full bg-slate-700" />}
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-bold text-white">vs {r.opponent}</div>
-                  <div className="truncate text-xs text-slate-400">
-                    {r.myDeck} ปะทะ {r.oppDeck} · {r.turns} เทิร์น
-                  </div>
-                </div>
-                <span className="shrink-0 text-xs text-slate-500">{when(r.at)}</span>
-                <ReplayButton id={r.id} onOpen={onClose} />
-              </div>
-            ))}
-          </div>
-        </>
+        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1 pb-6">
+          {list.map((r) => (
+            <HistoryRow key={r.id} r={r} onDeck={() => onDeck(r.id)} />
+          ))}
+        </div>
       )}
-    </Modal>,
-    portalRoot(),
+    </div>
   );
 }
 
+function HistoryRow({ r, onDeck }: { r: CasualRecord; onDeck: () => void }) {
+  const code = oppDeckOf(r);
+  const when = new Date(r.at).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return (
+    <div className={`flex items-center gap-4 rounded-xl border bg-slate-950/80 px-4 py-3 ${r.won ? 'border-emerald-400/30' : 'border-rose-400/30'}`}>
+      <span className={`w-16 shrink-0 rounded-md py-1 text-center text-sm font-black ${r.won ? 'bg-emerald-500/25 text-emerald-200' : 'bg-rose-500/25 text-rose-200'}`}>{r.won ? 'ชนะ' : 'แพ้'}</span>
+      {r.opponentAvatar ? <AvatarImg cardNo={r.opponentAvatar} className="h-11 w-11 shrink-0 rounded-full" /> : <span className="h-11 w-11 shrink-0 rounded-full bg-slate-700" />}
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-base font-bold text-white">vs {r.opponent}</div>
+        <div className="truncate text-xs text-slate-400">
+          {r.myDeck} ปะทะ <span className="text-slate-200">{r.oppDeck}</span> · {r.turns} เทิร์น · {when}
+        </div>
+      </div>
+      {code && (
+        <div className="hidden shrink-0 gap-1 lg:flex">
+          {keyCards(code, 3).map((no) => (
+            <CardArt key={no} cardNo={no} className="w-9 rounded" />
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        disabled={!code}
+        onClick={() => (sfx('click'), onDeck())}
+        title={code ? 'ดูการ์ดในเด็คของคู่แข่ง · คัดลอกรหัสเด็ค / บันทึกเป็นเด็คของฉัน' : 'เกมนี้ไม่ได้เก็บเด็คคู่แข่งไว้ (ประวัติจากเวอร์ชันก่อน)'}
+        className="w-28 shrink-0 rounded-lg border border-amber-300/60 bg-black px-2 py-1.5 text-xs font-black text-amber-200 enabled:hover:border-amber-200 enabled:hover:text-white disabled:opacity-30"
+      >
+        ดูเด็คคู่แข่ง
+      </button>
+      <ReplayButton id={r.id} />
+    </div>
+  );
+}
+
+/** หน้าเด็คของคู่แข่งในเกมจากประวัติ: ดูการ์ด · สุ่มจั่ว · คัดลอกรหัสเด็ค · บันทึกเป็นเด็คของฉัน */
+function OpponentDeck({ record }: { record: CasualRecord | undefined }) {
+  const code = record ? oppDeckOf(record) : null;
+  if (!code) return <div className="relative z-10 flex flex-1 items-center justify-center text-slate-400">ไม่พบเด็คของคู่แข่งในเกมนี้</div>;
+  return <DeckDetail id={code} foreign onDone={() => {}} onCopied={() => {}} />;
+}
+
 /** ปุ่มดู Replay ของเกมในประวัติ (ไม่มี = เกมก่อนมีระบบ Replay / ถูกลบเพราะเก็บได้แค่เกมล่าสุด) */
-function ReplayButton({ id, onOpen }: { id: string; onOpen: () => void }) {
+function ReplayButton({ id, onOpen }: { id: string; onOpen?: () => void }) {
   const data = getReplay(id);
   if (!data) return <span className="w-20 shrink-0" />;
   if (!replayPlayable(data))
@@ -556,7 +585,7 @@ function ReplayButton({ id, onOpen }: { id: string; onOpen: () => void }) {
   return (
     <button
       type="button"
-      onClick={() => (sfx('click'), onOpen(), startReplay(data))}
+      onClick={() => (sfx('click'), onOpen?.(), startReplay(data))}
       className="w-20 shrink-0 rounded-lg bg-sky-600/80 px-2 py-1.5 text-xs font-black text-white hover:bg-sky-500"
     >
       ดู Replay
@@ -1073,6 +1102,7 @@ export function Lobby() {
   // อยู่ในห้องดวลแล้ว (สร้าง / เข้า / กลับมาจากกระดาน): แสดงหน้าห้อง
   // กำลังหาคู่ Casual Match (กลับมาจากหน้าอื่น) = หน้า Casual Match
   const current: View = duel ? { kind: 'room', code: duel.code } : casual ? { kind: 'casual' } : view.kind === 'room' ? { kind: 'list' } : view;
+  const deckRecord = current.kind === 'casualDeck' ? casualHistory().find((r) => r.id === current.id) : undefined;
   const back = () => {
     if (online && online.status !== 'waiting') return setScreen('game');
     if (duel) {
@@ -1083,6 +1113,8 @@ export function Lobby() {
       return;
     }
     if (current.kind === 'menu') return setScreen('home');
+    if (current.kind === 'casualHistory') return setView({ kind: 'casual' });
+    if (current.kind === 'casualDeck') return setView({ kind: 'casualHistory' });
     if (current.kind === 'casual') {
       if (casual?.status === 'searching') casualCancel();
       return setView({ kind: 'menu' });
@@ -1097,6 +1129,8 @@ export function Lobby() {
     list: [team ? 'TEAM BATTLE' : 'ROOM LIST', team ? 'รายการห้อง Team Battle' : 'รายการห้อง'],
     room: [roomTeam ? 'TEAM BATTLE' : 'ROOM MATCH', roomTeam ? 'ห้อง Team Battle (2VS2)' : 'ห้องดวล'],
     casual: ['CASUAL MATCH', 'จับคู่ดวลอัตโนมัติ'],
+    casualHistory: ['DUEL HISTORY', 'ประวัติการดวล Casual Match'],
+    casualDeck: ['OPPONENT DECK', deckRecord ? `เด็คของ ${deckRecord.opponent}` : 'เด็คคู่แข่ง'],
   }[current.kind];
 
   return (
@@ -1113,7 +1147,11 @@ export function Lobby() {
       ) : current.kind === 'create' ? (
         <CreateRoom key={String(team)} deck={deck} team={team} />
       ) : current.kind === 'casual' ? (
-        <CasualPage deck={deck} />
+        <CasualPage deck={deck} onHistory={() => setView({ kind: 'casualHistory' })} />
+      ) : current.kind === 'casualHistory' ? (
+        <CasualHistoryPage onDeck={(id) => setView({ kind: 'casualDeck', id })} />
+      ) : current.kind === 'casualDeck' ? (
+        <OpponentDeck record={deckRecord} />
       ) : current.kind === 'list' ? (
         <RoomList key={String(team)} onOpen={(code) => void duelJoin(code, deck)} team={team} />
       ) : (

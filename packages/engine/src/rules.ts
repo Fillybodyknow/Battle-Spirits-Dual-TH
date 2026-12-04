@@ -3279,6 +3279,16 @@ export function turnLocked(state: GameState, cardId: string, forBlock = false): 
  * สปิริตของ defender ที่ป้องกันการโจมตีปัจจุบันได้
  * โดโระเทอร์โบ: ถ้าผู้โจมตีเป็นเผ่าที่กำหนด ป้องกันได้เฉพาะตัวที่คอสต์เท่ากับผู้โจมตี
  */
+/**
+ * BS25 ซันเดะ-มิลเลียน: สปิริต/อัลติเมทร่วมร่างของฝ่ายป้องกันที่ทำลายเป็นค่าป้องกันได้
+ * Q&A ทางการ Q194072: ต้องไม่ใช่ตัวที่ป้องกัน (exclude) · Q194092: ตัวที่ไม่รับผลเอฟเฟกต์ของการ์ดต้นเหตุ (Ultra Shield สีม่วง) ใช้ไม่ได้
+ */
+export function bravedTaxPool(state: GameState, db: CardDatabase, defender: PlayerId, srcId: string | undefined, exclude?: string): string[] {
+  return state.players[defender].field.filter(
+    (x) => x !== exclude && state.cards[x]!.braves.length > 0 && isSpiritLike(db.get(state.cards[x]!.cardNo)) && !(srcId && state.cards[srcId] && effectBlocked(state, db, srcId, x)),
+  );
+}
+
 export function blockersFor(state: GameState, db: CardDatabase, defender: PlayerId): string[] {
   const attacker = state.battle ? state.cards[state.battle.attackerId] : undefined;
   let sameCost: number | null = null;
@@ -3340,7 +3350,13 @@ export function blockersFor(state: GameState, db: CardDatabase, defender: Player
   // BS26 ควีนไนท์แมร์: ป้องกันด้วยอัลติเมทต้องส่งไลฟ์ไปรีเสิร์ฟ (ไลฟ์ไม่พอ = อัลติเมทป้องกันไม่ได้)
   if (b?.blockTax?.lifeToReserve && b.blockTax.ultimatesOnly && !b.blockTax.paid && state.players[defender].life.length < b.blockTax.lifeToReserve) list = list.filter((x) => db.get(state.cards[x]!.cardNo).type !== 'ultimate');
   // BS25 ซันเดะ-มิลเลียน: ต้องทำลายสปิริต/อัลติเมทร่วมร่างของตัวเองก่อนป้องกัน (ไม่มี = ป้องกันไม่ได้)
-  if (b?.blockTax?.destroyBraved && !b.blockTax.paid && !state.players[defender].field.some((x) => state.cards[x]!.braves.length > 0 && isSpiritLike(db.get(state.cards[x]!.cardNo)))) return [];
+  // ตัวที่ป้องกันได้ = มีร่วมร่างตัวอื่น (ไม่ใช่ตัวมันเอง) ที่ทำลายได้ครบจำนวน (Q&A ทางการ Q194072 · หลายใบ = นับซ้อน)
+  if (b?.blockTax?.destroyBraved && !b.blockTax.paid) {
+    const need = b.blockTax.destroyBraved;
+    const src = b.blockTax.destroyBravedSrc;
+    list = list.filter((x) => bravedTaxPool(state, db, defender, src, x).length >= need);
+    if (list.length === 0) return [];
+  }
   // BSC02 มิเรีย: ต้องส่งคอร์บนฟิลด์ (สนาม/รีเสิร์ฟ) ลงแทรชก่อนป้องกัน
   if (b?.blockTax?.fieldToTrash && !b.blockTax.paid && fieldCoreCount(state, defender) < b.blockTax.fieldToTrash) return [];
   // BSC02 โซโลวิง: ในการต่อสู้นี้ ไม่ถูกป้องกันโดยสปิริตเลเวลที่ระบุ

@@ -775,7 +775,8 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
       levels: ALL3,
       ownTurnOnly: true,
       mainStepOnly: true,
-      subject: { types: SPIRITISH, nameIncludes: ['เพนต้น', 'อองเปอเรอร์'] },
+      // ไม่ทำงานตอนการ์ดนี้เองถูกอัญเชิญ (แนวเดียวกับ Q&A ทางการ Q5238 บิยาคี · 86.3.0)
+      subject: { types: SPIRITISH, nameIncludes: ['เพนต้น', 'อองเปอเรอร์'], other: true },
       steps: [draw()],
     },
     { kind: 'staticBp', levels: L23, if: { attackStep: true }, scope: { own: { types: SPIRITISH, family: 'วิหคสังคีต' } }, amount: 3000 },

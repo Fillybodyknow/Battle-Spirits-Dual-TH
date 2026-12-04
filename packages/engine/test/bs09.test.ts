@@ -345,3 +345,22 @@ describe('Booster Set 09', () => {
     expect(s.players.p2.field).toContain(gomafu);
   });
 });
+
+describe('No.23 เลิฟวิสต้อม (ผู้เล่นรายงาน 86.2.0)', () => {
+  const run = (trash: number) => {
+    let s = setup();
+    put(s, 'p2', no('No.23 เลิฟวิสต้อม'), 1);
+    for (let i = 0; i < trash; i++) card(s, 'p2', DARIU, 'trashCards');
+    const hand = s.players.p2.hand.length;
+    const logStart = s.log.length;
+    const st = act(act(s, { type: 'endMain', player: 'p1' }), { type: 'endAttackStep', player: 'p1' });
+    const events = st.log.slice(logStart).filter((e) => st.turnPlayer === 'p2' && e.type === 'abilityTriggered');
+    return { drawn: st.players.p2.hand.length - hand, triggered: events.some((e) => e.type === 'abilityTriggered') };
+  };
+  it('แทรชไม่ถึง 10 ใบ = จั่ว 1 ใบ และไม่ประกาศว่าเอฟเฟกต์ทำงาน', () => {
+    expect(run(9)).toEqual({ drawn: 1, triggered: false });
+  });
+  it('แทรชตั้งแต่ 10 ใบ = จั่ว 2 ใบ', () => {
+    expect(run(10)).toEqual({ drawn: 2, triggered: true });
+  });
+});

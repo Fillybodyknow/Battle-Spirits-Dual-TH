@@ -374,7 +374,8 @@ export const BS17_SCRIPTS: Record<string, CardScript> = {
   แรนดอมบอมบ์: [{ kind: 'magic', timing: 'flash', steps: [{ do: 'peekOneHandDestroy', filter: { types: SPIRITISH } }] }],
   'เทพยักษ์จ้าวสมุทร ดูแรน-คิด': [
     { kind: 'trigger', on: 'summon', levels: ALL3, steps: [{ do: 'returnAllFromTrash', filter: { types: ['spirit'], textIncludes: [SUMMON_BOLT] } }] },
-    { kind: 'trigger', on: 'allySummoned', subject: { bySummonBolt: true }, levels: L23, attackStepOnly: true, steps: [{ do: 'refreshSelf' }] },
+    // ไม่ทำงานตอนการ์ดนี้เองถูกอัญเชิญ (แนวเดียวกับ Q&A ทางการ Q5238 บิยาคี · 86.3.0)
+    { kind: 'trigger', on: 'allySummoned', subject: { bySummonBolt: true, other: true }, levels: L23, attackStepOnly: true, steps: [{ do: 'refreshSelf' }] },
     { kind: 'trigger', on: 'attack', levels: [3], steps: [{ do: 'summonFromHandFree', filter: { types: ['spirit'], textIncludes: [SUMMON_BOLT] } }] },
   ],
   'อัลติเมท ออริฮาลคอน โกเล็ม': [

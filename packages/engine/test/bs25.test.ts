@@ -406,6 +406,46 @@ describe('Booster Set 25 (BS30)', () => {
     expect(t.players.p2.trashCards).toContain(host);
   });
 
+  it('อัลติเมท ซันเด-มิลเลียน: ร่วมร่างตัวเดียวป้องกันโดยทำลายตัวเองไม่ได้ (Q&A ทางการ Q194072)', () => {
+    let s = setup();
+    const z = put(s, 'p1', no('อัลติเมท ซันเด-มิลเลียน'), 1);
+    const host = put(s, 'p2', no('มังกรดาบเทพ ฟัลชิออน'), 1);
+    brave(s, host, ARCTURUS);
+    const plain = put(s, 'p2', DARIU, 1);
+    s = passFlash(settle(attack(toAttack(s), z)));
+    expect(applyAction(s, { type: 'declareBlock', player: 'p2', blockerId: host }, db).ok).toBe(false);
+    // ตัวอื่นป้องกัน + ทำลายร่วมร่างตัวนั้นได้ตามปกติ
+    s = settle(act(s, { type: 'declareBlock', player: 'p2', blockerId: plain }));
+    expect(s.players.p2.trashCards).toContain(host);
+  });
+
+  it('อัลติเมท ซันเด-มิลเลียน 2 ใบ: ต้องทำลายร่วมร่าง 2 ตัวถึงป้องกันได้ (นับซ้อน · เจ้าของโปรเจกต์กำหนด)', () => {
+    // ร่วมร่างตัวเดียว = ป้องกันไม่ได้
+    let s = setup();
+    const z = put(s, 'p1', no('อัลติเมท ซันเด-มิลเลียน'), 1);
+    put(s, 'p1', no('อัลติเมท ซันเด-มิลเลียน'), 1);
+    const host = put(s, 'p2', no('มังกรดาบเทพ ฟัลชิออน'), 1);
+    brave(s, host, ARCTURUS);
+    const plain = put(s, 'p2', DARIU, 1);
+    s = passFlash(settle(attack(toAttack(s), z)));
+    expect(s.battle?.blockTax?.destroyBraved).toBe(2);
+    expect(applyAction(s, { type: 'declareBlock', player: 'p2', blockerId: plain }, db).ok).toBe(false);
+
+    // ร่วมร่าง 2 ตัว = ป้องกันได้ ทำลายทั้งสองตัว
+    let t = setup();
+    const z2 = put(t, 'p1', no('อัลติเมท ซันเด-มิลเลียน'), 1);
+    put(t, 'p1', no('อัลติเมท ซันเด-มิลเลียน'), 1);
+    const h1 = put(t, 'p2', no('มังกรดาบเทพ ฟัลชิออน'), 1);
+    brave(t, h1, ARCTURUS);
+    const h2 = put(t, 'p2', no('มังกรดาบเทพ ฟัลชิออน'), 1);
+    brave(t, h2, ARCTURUS);
+    const b2 = put(t, 'p2', DARIU, 1);
+    t = passFlash(settle(attack(toAttack(t), z2)));
+    t = settle(act(t, { type: 'declareBlock', player: 'p2', blockerId: b2 }));
+    expect(t.players.p2.trashCards).toEqual(expect.arrayContaining([h1, h2]));
+    expect(t.players.p2.field).toContain(b2);
+  });
+
   it('ดาบเทพดาวเสาร์ ซาเทิร์นสเลฟ: ใช้ U Trigger ของอัลติเมทอื่นเป็นของอัลติเมทนี้', () => {
     let s = setup();
     const ult = put(s, 'p1', no('ริวแมน ซอร์ดเบรกเกอร์'), 1); // Lv3: U Trigger ของตัวเองยังไม่ทำงาน

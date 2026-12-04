@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { opponentOf, type PlayerId } from '@bs/engine';
 import { sfx } from '../sfx';
 import { layoutRect, useGame, type Fx, type Rect } from '../store';
-import { deckInfo } from '../decks';
+import { deckInfo, deckToken } from '../decks';
 import { BTN } from './Modal';
 import { restartVsBot, vsBotExit, vsBotInfo } from '../bot/vsBot';
 import { addExp, matchExp } from '../progression/level';
@@ -193,6 +193,7 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
       ...(online.avatars?.[opp] ? { opponentAvatar: online.avatars[opp] } : {}),
       myDeck: deckInfo(decks[me]).label,
       oppDeck: deckInfo(decks[opp]).label,
+      oppDeckCode: deckToken(decks[opp]),
       turns: g.state.turn,
     });
     if (data) saveReplay(id, data);

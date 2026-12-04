@@ -14,7 +14,16 @@ export interface CasualRecord {
   /** ชื่อเด็คของเรา / ของคู่แข่ง */
   myDeck: string;
   oppDeck: string;
+  /** รหัสเด็คของคู่แข่ง (c:... / Starter) · ประวัติก่อน 86.3.0 ไม่มี = ใช้จาก Replay ถ้ายังเก็บอยู่ (`oppDeckOf`) */
+  oppDeckCode?: string;
   turns: number;
+}
+
+/** รหัสเด็คของคู่แข่งในเกมนั้น (ไม่มีทั้งในประวัติและ Replay = null) */
+export function oppDeckOf(r: CasualRecord): string | null {
+  if (r.oppDeckCode) return r.oppDeckCode;
+  const rp = getReplay(r.id);
+  return rp ? rp.decks[rp.me === 'p1' ? 'p2' : 'p1'] : null;
 }
 
 const KEY = 'bs-casual-history';

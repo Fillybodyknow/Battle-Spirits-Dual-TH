@@ -130,7 +130,8 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
     {
       kind: 'trigger',
       on: 'allySummoned',
-      subject: { families: [STAR_GOD, GALAXY, STAR_SOUL], fromHand: true },
+      // ไม่ทำงานตอนการ์ดนี้เองถูกอัญเชิญ (แนวเดียวกับ Q&A ทางการ Q5238 บิยาคี · 86.3.0)
+      subject: { families: [STAR_GOD, GALAXY, STAR_SOUL], fromHand: true, other: true },
       levels: ALL3,
       steps: [{ do: 'revealTopSummonOrHand', filter: { types: ['spirit', 'brave'] } }],
     },

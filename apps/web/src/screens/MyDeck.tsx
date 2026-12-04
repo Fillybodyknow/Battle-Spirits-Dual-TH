@@ -241,7 +241,8 @@ function CreateMenu({ onClose, onCreated }: { onClose: () => void; onCreated: (i
 
 // ---------------------------------------------------------------- ดู / คัดลอก / ลบ
 
-function DeckDetail({ id, onDone, onCopied }: { id: DeckId; onDone: () => void; onCopied: (id: DeckId) => void }) {
+/** ดูเด็ค · foreign = เด็คของคนอื่น (เด็คคู่แข่งในประวัติ Casual Match): ไม่มีปุ่มลบ, คัดลอก = บันทึกเป็นเด็คของฉันแล้วอยู่หน้าเดิม */
+export function DeckDetail({ id, onDone, onCopied, foreign }: { id: DeckId; onDone: () => void; onCopied: (id: DeckId) => void; foreign?: boolean }) {
   const info = deckInfo(id);
   const [focus, setFocus] = useState(info.entries[0]?.cardNo ?? '');
   const [draw, setDraw] = useState<string[] | null>(null);
@@ -292,14 +293,16 @@ function DeckDetail({ id, onDone, onCopied }: { id: DeckId; onDone: () => void; 
         {btn('คัดลอกรหัสเด็ค', () => {
           void navigator.clipboard?.writeText(encodeDeck(info.label, info.entries)).then(() => flash('คัดลอกรหัสเด็คแล้ว ส่งให้เพื่อนนำเข้าได้'));
         })}
-        {btn('คัดลอกเด็ค', () => {
+        {btn(foreign ? 'บันทึกเป็นเด็คของฉัน' : 'คัดลอกเด็ค', () => {
           const nid = newDeckId();
           saveMyDeck({ id: nid, name: `${info.label} (สำเนา)`, entries: info.entries.map((e) => ({ ...e })), updated: Date.now() });
           const acc = loadDeckAcc(id);
           if (acc.case || acc.main) saveDeckAcc(`u:${nid}`, acc);
+          if (foreign) flash(`บันทึกแล้ว: "${info.label} (สำเนา)" อยู่ในเด็คของฉัน`);
           onCopied(`u:${nid}`);
         })}
         {info.custom &&
+          !foreign &&
           btn(
             'ลบเด็ค',
             () => {

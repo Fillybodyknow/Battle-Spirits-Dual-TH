@@ -241,6 +241,19 @@ describe('SD04 อื่น ๆ', () => {
     expect(x.players.p1.hand.length).toBe(before - 1 + 1);
   });
 
+  it('ซาชิกิ เกิร์ล: อัญเชิญตัวเองพร้อมโซลคอร์ ไม่จั่ว (แนว Q&A ทางการ Q5238 · ผู้เล่นรายงาน 86.2.0)', () => {
+    const s = setup();
+    const card = newCard(s, 'p1', ZASHIKI, 'hand');
+    const before = s.players.p1.hand.length;
+    const soul = s.players.p1.reserve.find((id) => s.cores[id]!.isSoul)!;
+    expect(soul).toBeTruthy();
+    const payment = pay(s, 'p1', ZASHIKI).filter((id) => id !== soul);
+    const x = act(s, { type: 'summon', player: 'p1', cardId: card, payment, placement: [soul] });
+    expect(x.players.p1.field).toContain(card);
+    expect(x.cards[card]!.cores).toContain(soul);
+    expect(x.players.p1.hand.length).toBe(before - 1);
+  });
+
   it('โดโระเทอร์โบ (Soul Core): ผู้โจมตีเผ่าโยวไค → คู่แข่งป้องกันได้เฉพาะคอสต์เท่ากัน', () => {
     const s = setup();
     put(s, 'p1', DORO, 1, true);

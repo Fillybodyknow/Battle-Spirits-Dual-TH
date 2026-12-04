@@ -324,7 +324,7 @@ function CardListDialog({ title, cardNos, onClose }: { title: string; cardNos: s
       <div className="hud-panel flex h-full max-h-[760px] w-full max-w-[1180px] flex-col overflow-hidden rounded-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3 border-b border-white/10 px-5 py-3">
           <div className="text-lg font-black text-white">{title}</div>
-          <div className="text-sm text-slate-400">{cards.length} ใบ</div>
+          <div className="text-sm text-slate-400">{cards.length} ใบ · คลิกการ์ดเพื่อดูเอฟเฟกต์</div>
           <button type="button" onClick={onClose} className={`${BTN.secondary} ml-auto !px-3 !py-1 text-sm`}>
             ปิด
           </button>
@@ -335,9 +335,9 @@ function CardListDialog({ title, cardNos, onClose }: { title: string; cardNos: s
               <button
                 key={c.cardNo}
                 type="button"
+                // เลือกด้วยคลิกเท่านั้น (เดิมชี้แล้วเปลี่ยน: เลื่อนเมาส์ไปอ่านเอฟเฟกต์แล้วโดนใบอื่น · เจ้าของโปรเจกต์รายงาน)
                 onClick={() => setPick(c.cardNo)}
-                onMouseEnter={() => setPick(c.cardNo)}
-                className={`rounded-md transition ${pick === c.cardNo ? 'ring-2 ring-yellow-300' : 'ring-1 ring-white/10 hover:ring-sky-300'}`}
+                className={`cursor-pointer rounded-md transition ${pick === c.cardNo ? 'ring-2 ring-yellow-300' : 'ring-1 ring-white/10 hover:ring-sky-300'}`}
                 title={c.name}
               >
                 <CardArt cardNo={c.cardNo} className="w-full rounded-md" />

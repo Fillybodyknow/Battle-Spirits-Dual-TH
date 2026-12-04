@@ -125,7 +125,8 @@ export const BSC04_SCRIPTS: Record<string, CardScript> = {
 
   // ---------------------------------------------------------------- แอปโซลูท
   '[ไตรเซเลอร์] เดริส-เพลทิโอ': [
-    { kind: 'trigger', on: 'allySummoned', subject: { team: ABS, byOnStage: true }, levels: ALL3, ownTurnOnly: true, attackStepOnly: true, steps: [bpDown(5000)] },
+    // ไม่ทำงานตอนการ์ดนี้เองถูกอัญเชิญ (แนวเดียวกับ Q&A ทางการ Q5238 บิยาคี · 86.3.0)
+    { kind: 'trigger', on: 'allySummoned', subject: { team: ABS, byOnStage: true, other: true }, levels: ALL3, ownTurnOnly: true, attackStepOnly: true, steps: [bpDown(5000)] },
   ],
   '[อินโนเซนต์เวฟ] มิเรีย-ซันเดย์': [
     { kind: 'trigger', on: 'summon', levels: ALL3, steps: [{ do: 'songToTrash', opponent: true }, { do: 'removeOpponentCores', count: 1, filter: { types: SPIRIT } }] },

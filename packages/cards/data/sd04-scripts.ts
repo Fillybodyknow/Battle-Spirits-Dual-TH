@@ -46,7 +46,8 @@ export const SD04_SCRIPTS: Record<string, CardScript> = {
     {
       kind: 'trigger',
       on: 'allySummoned',
-      subject: { family: YOKAI },
+      // ไม่ทำงานตอนการ์ดนี้เองถูกอัญเชิญ (แนวเดียวกับ Q&A ทางการ Q5238 บิยาคี · 86.3.0)
+      subject: { family: YOKAI, other: true },
       levels: [1, 2],
       ownTurnOnly: true,
       mainStepOnly: true,

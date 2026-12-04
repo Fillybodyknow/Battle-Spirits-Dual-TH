@@ -4,7 +4,7 @@
  * เอฟเฟกต์ทำทีละ step จากหัวคิว ถ้า step ต้องให้ผู้เล่นเลือก engine จะตั้ง s.choice แล้วหยุด
  * action `choose` จะทำ step นั้นให้จบแล้วเดินคิวต่อ ระหว่างรอเลือก action อื่นถูกปฏิเสธ
  */
-import type { BraveDest, CardFilter, Condition, CountPer, Step, SubjectFilter, TriggerEvent } from '@bs/cards';
+import type { BraveDest, CardDef, CardFilter, Condition, CountPer, Step, SubjectFilter, TriggerEvent } from '@bs/cards';
 import { assertUsableCore, checkDepletion, destroy, drawCard, emit, emitStatic, endGame, handIncreasedByEffect, leaveField, lifeZeroLose, loseLife, newCore, payCost, pendBurst, sendToTrash, type Ctx } from './ctx';
 import { gainLockSource, voidStealerOf, millBlockSources, cardColors,
   bpDestroyBoostFor,
@@ -92,6 +92,7 @@ import { gainLockSource, voidStealerOf, millBlockSources, cardColors,
   summonConditionOk,
   summonCapReached,
   destroyOppAtZeroSource,
+  lv1CostZeroSource,
 } from './rules';
 import { shuffle } from './rng';
 import { teamHand, teamTrash } from './seats';
@@ -1069,6 +1070,18 @@ function returnCard(ctx: Ctx, cardId: string, to: 'hand' | 'deckTop' | 'deckBott
   leftTrigger();
 }
 
+/**
+ * คอร์ที่เหลือไม่ถึง Lv1 = สูญสลาย · ยกเว้น BSC03 กิ-กาชา (คอสต์ Lv1 เป็น 0: `lv1CostZeroSource`) แบบเดียวกับ checkDepletion
+ * glow = เรืองแสงกิ-กาชาเมื่อมันกันการสูญสลายจริง (ผู้เล่นรายงาน 86.2.0: โบน-วีเซลโดนถอดคอร์สูญสลายทั้งที่มีกิ-กาชา)
+ */
+function depletesAt(ctx: Ctx, cardId: string, def: CardDef, cores: number, glow = true): boolean {
+  if (levelOf(def, cores) > 0) return false;
+  const src = lv1CostZeroSource(ctx.s, ctx.db, cardId);
+  if (!src) return true;
+  if (glow) emitStatic(ctx, src);
+  return false;
+}
+
 /** การ์ดสูญสลายเพราะเอฟเฟกต์ของคู่แข่งถอดคอร์: ลงแทรชทันที + "เมื่อสปิริตนี้สูญสลายโดยคู่แข่ง" + Burst */
 function depleteByOpponent(ctx: Ctx, item: QueuedEffect, cardId: string, level: number, hadSoul: boolean, skipLifeSave = false): void {
   const owner = ctx.s.cards[cardId]!.owner;
@@ -1545,9 +1558,14 @@ function drainQueue(ctx: Ctx): void {
   }
 }
 
-/** การ์ดในมือของแต่ละฝ่าย (รวมมือของเพื่อนร่วมทีม 2VS2) ณ ตอนนี้ */
+/**
+ * การ์ดในมือของแต่ละฝ่าย (รวมมือของเพื่อนร่วมทีม 2VS2) ณ ตอนนี้
+ * ไม่รวมการ์ดนอกมือ (`shownCards`): นอกมือเป็นโซนแยก ไม่ใช่มือ (กติกา 14 ข้อ 1) = นำการ์ดจากแทรชไปวางนอกมือ (สปิก้า) ไม่นับว่ามือเพิ่ม
+ * (ผู้เล่นรายงาน 86.2.0: เกาะโรงงานในทะเลปรอทบังคับทิ้งการ์ด)
+ */
 function handSnap(s: GameState): Record<PlayerId, Set<string>> {
-  const of = (p: PlayerId) => new Set([...s.players[p].hand, ...(s.players[p].partner?.hand ?? [])]);
+  const shown = new Set(s.shownCards ?? []);
+  const of = (p: PlayerId) => new Set([...s.players[p].hand, ...(s.players[p].partner?.hand ?? [])].filter((id) => !shown.has(id)));
   return { p1: of('p1'), p2: of('p2') };
 }
 
@@ -3103,7 +3121,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         for (const c of moved) delete s.cores[c];
         emit(ctx, { type: 'coresRemoved', cardId: step.cardId, count: moved.length, to: 'void' });
         const pdef = db.get(card.cardNo);
-        if (isSpiritLike(pdef) && levelOf(pdef, card.cores.length) === 0) depleteByOpponent(ctx, item, step.cardId, preLevel, !!soulCore);
+        if (isSpiritLike(pdef) && depletesAt(ctx, step.cardId, pdef, card.cores.length)) depleteByOpponent(ctx, item, step.cardId, preLevel, !!soulCore);
         return;
       }
       if (step.soul === undefined && soulCore && n < card.cores.length && normals.length >= n) {
@@ -3130,14 +3148,14 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         emit(ctx, { type: 'coresRemoved', cardId: step.cardId, count: moved.length, to: step.to });
         const pdef = db.get(card.cardNo);
         // BS26 คิลเมดีส: สูญสลายแล้วนำกลับไปไว้บนสุดเด็คแทน
-        if (step.toDeckTop && isSpiritLike(pdef) && levelOf(pdef, card.cores.length) === 0) {
+        if (step.toDeckTop && isSpiritLike(pdef) && depletesAt(ctx, step.cardId, pdef, card.cores.length, false)) {
           emit(ctx, { type: 'depleted', cardId: step.cardId });
           item.depleted = true;
           item.depletedIds = [...(item.depletedIds ?? []), step.cardId];
           returnCard(ctx, step.cardId, 'deckTop');
           return;
         }
-        if (isSpiritLike(pdef) && levelOf(pdef, card.cores.length) === 0) depleteByOpponent(ctx, item, step.cardId, preLevel, hadSoul);
+        if (isSpiritLike(pdef) && depletesAt(ctx, step.cardId, pdef, card.cores.length)) depleteByOpponent(ctx, item, step.cardId, preLevel, hadSoul);
       } else {
         emit(ctx, { type: 'coresToTrash', cardId: step.cardId, count: moved.length });
       }
@@ -4963,9 +4981,13 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       }
       return;
 
-    case 'blockTax':
-      if (s.battle) s.battle.blockTax = { reserveToTrash: step.reserveToTrash, ...(step.destroyBraved ? { destroyBraved: true as const } : {}), ...(step.discard ? { discard: step.discard } : {}), ...(step.fieldToTrash ? { fieldToTrash: step.fieldToTrash } : {}), ...(step.discardFilter ? { discardFilter: step.discardFilter } : {}), ...(step.lifeToReserve ? { lifeToReserve: step.lifeToReserve } : {}), ...(step.ultimatesOnly ? { ultimatesOnly: true as const } : {}) };
+    case 'blockTax': {
+      // BS25 ซันเดะ-มิลเลียน หลายใบทำงานในการโจมตีเดียว = ต้องทำลายร่วมร่างตามจำนวนครั้ง (นับซ้อน · เจ้าของโปรเจกต์กำหนด: Q&A ทางการไม่ได้ระบุ)
+      const prevBraved = s.battle?.blockTax && !s.battle.blockTax.paid ? (s.battle.blockTax.destroyBraved ?? 0) : 0;
+      const bravedSrc = s.battle?.blockTax?.destroyBravedSrc ?? item.sourceId;
+      if (s.battle) s.battle.blockTax = { reserveToTrash: step.reserveToTrash, ...(step.destroyBraved ? { destroyBraved: prevBraved + 1, destroyBravedSrc: bravedSrc } : {}), ...(step.discard ? { discard: step.discard } : {}), ...(step.fieldToTrash ? { fieldToTrash: step.fieldToTrash } : {}), ...(step.discardFilter ? { discardFilter: step.discardFilter } : {}), ...(step.lifeToReserve ? { lifeToReserve: step.lifeToReserve } : {}), ...(step.ultimatesOnly ? { ultimatesOnly: true as const } : {}) };
       return;
+    }
 
     case 'destroySourceBrave': {
       const brave = item.sourceId;
@@ -5359,7 +5381,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const card = s.cards[step.cardId];
       if (!card || !s.players[card.owner].field.includes(step.cardId)) return;
       const def = db.get(card.cardNo);
-      if (levelOf(def, card.cores.length) === 0) depleteByOpponent(ctx, item, step.cardId, step.level, step.hadSoul, true);
+      if (depletesAt(ctx, step.cardId, def, card.cores.length)) depleteByOpponent(ctx, item, step.cardId, step.level, step.hadSoul, true);
       return;
     }
 
@@ -8210,7 +8232,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       const off: Step = { do: 'coresOff', cardId: pick, n, to: step.to ?? 'reserve', byOpponent: true };
       // BS26 คิลเมดีส: เป้าจะสูญสลาย → เลือกนำกลับไปไว้บนสุดเด็คแทนแทรชได้
       const pdef = ctx.db.get(card.cardNo);
-      if (step.depletedToDeckTop && isSpiritLike(pdef) && pdef.type !== 'ultimate' && levelOf(pdef, card.cores.length - n) === 0) {
+      if (step.depletedToDeckTop && isSpiritLike(pdef) && pdef.type !== 'ultimate' && depletesAt(ctx, pick, pdef, card.cores.length - n, false)) {
         const nm = pdef.name;
         cur.steps.unshift({
           do: 'chooseOne',

@@ -6,6 +6,7 @@ import { normalizeSeats } from './seats';
 import { burstSetDone } from './seats';
 import { activeSeat, allZones, asSeat, ownField, restoreSeats, seatOfCard, seatsOf, teamHand, teamTrash, useSeat } from './seats';
 import {
+  bravedTaxPool,
   lifeShielded,
   attackTaxFor,
   symbolOverrideOf,
@@ -430,8 +431,11 @@ function drawStep(ctx: Ctx): void {
       }
       // 2VS2: จั่วเพิ่มถามไปแล้วก่อนจั่ว (afterStart) อยู่ใน drawStepExtraSeats
       if (team && ab.extraDraw.length > 0 && !ab.after) continue;
+      const gained = team ? 0 : ab.extraDraw.filter((x) => conditionHolds(s, id, x.if, false, false, db)).reduce((n, x) => n + x.amount, 0);
+      // จั่วเพิ่มแบบมีเงื่อนไขที่ไม่ครบ (เลิฟวิสต้อม: แทรชไม่ถึง 10 ใบ) = ไม่ทำงาน ไม่ต้องประกาศ (ผู้เล่นรายงาน 86.2.0)
+      if (!team && ab.extraDraw.length > 0 && gained === 0 && !ab.after) continue;
       emit(ctx, { type: 'abilityTriggered', cardId: id, source: ab.source });
-      if (!team) for (const extra of ab.extraDraw) if (conditionHolds(s, id, extra.if, false, false, db)) count += extra.amount;
+      count += gained;
       if (ab.after) after.push({ sourceId: id, steps: ab.after });
     }
   }
@@ -2012,10 +2016,10 @@ function payBlockTax(ctx: Ctx, defender: PlayerId, attackerId: string, blockerId
   // BS25 ซันเดะ-มิลเลียน: ฝ่ายป้องกันเลือกทำลายสปิริต/อัลติเมทร่วมร่างของตัวเอง 1 ตัว (ไม่ใช่ตัวที่ป้องกัน ถ้ามีตัวอื่น)
   if (tax.destroyBraved) {
     tax.paid = true;
-    const braved = ctx.s.players[defender].field.filter((x) => ctx.s.cards[x]!.braves.length > 0 && isSpiritLike(ctx.db.get(ctx.s.cards[x]!.cardNo)));
-    const others = braved.filter((x) => x !== blockerId);
-    const onlyIds = others.length > 0 ? others : braved;
-    enqueue(ctx, { controller: defender, sourceId: attackerId, steps: [{ do: 'destroyOwn', filter: { onlyIds } }], paidWithSoul: false, trashWhenDone: false, announce: false });
+    // Q&A ทางการ Q194072: ไม่ใช่ตัวที่ป้องกัน · Q194092: ตัวที่มี Ultra Shield กันเอฟเฟกต์นี้ทำลายไม่ได้ · หลายใบ = ทำลายตามจำนวน (คนละตัว)
+    const onlyIds = bravedTaxPool(ctx.s, ctx.db, defender, tax.destroyBravedSrc, blockerId);
+    const steps: Step[] = Array.from({ length: tax.destroyBraved }, () => ({ do: 'destroyOwn' as const, filter: { onlyIds } }));
+    enqueue(ctx, { controller: defender, sourceId: tax.destroyBravedSrc ?? attackerId, steps, paidWithSoul: false, trashWhenDone: false, announce: false });
     return;
   }
   // อาคิตะ-ด็อก: ทิ้งการ์ดบนมือ (ฝ่ายป้องกันเลือก) แทนการส่งคอร์
