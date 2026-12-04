@@ -116,7 +116,7 @@ export const BS22_SCRIPTS: Record<string, CardScript> = {
       timing: 'attackFlash',
       label: 'ทิ้งเบิร์สของเรา 1 ใบ: ทำลายเน็กซัสของคู่แข่ง 1 ใบ',
       if: { all: [{ ownAttackStep: true }, BURST_SET, { opponentHas: NEXUS }] },
-      steps: [{ do: 'trashOwnBurst' }, destroyNexus()],
+      steps: [{ do: 'trashOwnBurst', any: true }, destroyNexus()],
     },
   ],
   'ริวแมน อินฟินิตี้': [

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadAllCards, loadBS25Cards, validateDeck } from '@bs/cards';
+import { enqueue, runQueue } from '../src/effects';
 import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
 import { costBlockBan, fieldSymbols, effectBlocked, activatableOptions, baseCost, blockersFor, bounceImmuneSource, braveRoom, canAttackWith, cardLevel, conditionHolds, currentBp, effectBlocker, fieldCost, matchesFilter, payableCost, summonConditionOk, symbolOverrideOf } from '../src/rules';
 
@@ -1567,6 +1568,18 @@ describe('การ์ดตกหล่น P14 รอบ A (ชุด BS23)', (
     expect(t.players.p2.deck.length).toBe(d2 - 1 - 4);
   });
 
+  it('ซีคฟรีด้า (มีโซลคอร์) ถูกคู่แข่งทำลายเอง = นับตัวเองเป็น "สปิริตทีม ไชนี่ฮาร์ท ของเรา" ได้ไลฟ์ 1 (เจ้าของโปรเจกต์กำหนด 86.3.1)', () => {
+    let s = setup();
+    s.phase = 'main';
+    const sieg = put(s, 'p1', no('[เจ้าหญิงมังกรเซ็นโงคุ] ซีคฟรีด้า'), 3); // Lv2
+    s.cores[s.cards[sieg]!.cores[0]!]!.isSoul = true;
+    const killer = put(s, 'p2', no('อัลติเมท ลีน'), 1);
+    const life = s.players.p1.life.length;
+    s = fight(attack(toAttack(s), sieg), killer);
+    expect(s.players.p1.trashCards).toContain(sieg);
+    expect(s.players.p1.life.length).toBe(life + 1);
+  });
+
   it('เฟิสต์สตาร์ดราก้อน: ถูกคู่แข่งทำลาย = อัญเชิญเบรฟ [วิญญาณดวงดาว] จากมือไม่จ่ายคอสต์ แล้วอยู่ต่อแบบเสื่อมสภาพ', () => {
     let s = setup();
     s.phase = 'main';
@@ -1860,5 +1873,40 @@ describe('การ์ดตกหล่น รอบสุดท้าย (P14-
     s = fightP2(attack(toAttack(s), lb), killer);
     expect(s.players.p1.trashCards).toContain(lb);
     expect(s.players.p1.hand).toContain(ru);
+  });
+});
+
+describe('Flash แอทแท็คสเต็ป (ผู้เล่นรายงาน 86.3.1)', () => {
+  it('เครื่องตรวจจับดาบกระบี่แห่งมังกรแดง: เมนสเต็ปกดไม่ได้ · แอทแท็คสเต็ปกดได้', () => {
+    let s = setup();
+    const nexus = put(s, 'p1', no('เครื่องตรวจจับดาบกระบี่แห่งมังกรแดง'), 1);
+    const att = put(s, 'p1', DARIU, 1);
+    expect(s.phase).toBe('main');
+    expect(activatableOptions(s, db, 'p1', nexus)).toEqual([]);
+    expect(applyAction(s, { type: 'activate', player: 'p1', cardId: nexus, source: 1 }, db).ok).toBe(false);
+    s = attack(toAttack(s), att);
+    if (s.battle!.flash!.priority !== 'p1') s = act(s, { type: 'passFlash', player: 'p2' });
+    expect(activatableOptions(s, db, 'p1', nexus).map((o) => o.ability.source)).toEqual([1]);
+  });
+  it('"Flash แอทแท็คสเต็ปของเรา/ของคู่แข่ง" ติดป้ายจากข้อความการ์ด · Flash เฉย ๆ ไม่ติด', () => {
+    const tagged = db.all().flatMap((c) => c.abilities.filter((a) => a.kind === 'activated' && a.attackStep).map((a) => (a as { attackStep: string }).attackStep));
+    expect(new Set(tagged)).toEqual(new Set(['any', 'own', 'opp']));
+  });
+});
+
+describe('เพนต้นถูกทิ้งระหว่างทิ้งเด็ค = การทิ้งหยุดทันที (Q4808 · ผู้เล่นรายงาน 86.3.1)', () => {
+  it('ทิ้ง 5 ใบ เพนต้นเป็นใบที่ 2: ทิ้งแค่ 2 ใบ แล้วเด็คไม่ถูกทิ้งอีกในเทิร์นนี้', () => {
+    let s = setup();
+    s.phase = 'main';
+    const penton = top(s, 'p2', no('อัศวินศักดิ์สิทธิ์ เพนต้น'));
+    const first = top(s, 'p2', DARIU); // ใบบนสุด
+    const deck = s.players.p2.deck.length;
+    const ctx = { s, db, events: [] } as never;
+    enqueue(ctx, { controller: 'p1', sourceId: s.players.p1.deck[0]!, steps: [{ do: 'mill', count: 5 } as never], paidWithSoul: false, trashWhenDone: false } as never);
+    runQueue(ctx);
+    s = settle(s);
+    expect(s.players.p2.trashCards).toContain(first);
+    expect(s.players.p2.trashCards.includes(penton) || s.players.p2.field.includes(penton)).toBe(true); // อัญเชิญได้
+    expect(s.players.p2.deck.length).toBe(deck - 2);
   });
 });

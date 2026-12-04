@@ -517,18 +517,15 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
   'เทวดา โปรติเอล': [{ kind: 'trigger', on: 'destroyedByOpponent', levels: ALL3, steps: [draw(), when({ allyHas: { types: ULT } }, [{ do: 'returnSelfToHand' }])] }],
   'โรลเลอร์ โกเลม': [
     { kind: 'trigger', on: 'attack', levels: ALL3, steps: [{ do: 'mill', count: 'level' }] },
-    [
-      {
-        kind: 'trigger',
-        on: 'allyDestroyed',
-        levels: ALL3,
-        if: { allyHas: { types: ULT } },
-        subject: { byOpponent: true, card: { textIncludes: ['Crush'] } },
-        steps: [{ do: 'mill', count: 'subjectCost' }],
-      },
-      // โกเลมเองก็มี Crush: ถูกคู่แข่งทำลายเอง = ทิ้งเด็คคู่แข่งเท่าคอสต์ของตัวเอง (4)
-      { kind: 'trigger', on: 'destroyedByOpponent', levels: ALL3, if: { allyHas: { types: ULT } }, steps: [{ do: 'mill', count: 4 }] },
-    ],
+    // โกเลมเองก็มี Crush: ถูกคู่แข่งทำลายเอง = นับด้วย (engine นับการ์ดที่ถูกทำลายเองใน allyDestroyed)
+    {
+      kind: 'trigger',
+      on: 'allyDestroyed',
+      levels: ALL3,
+      if: { allyHas: { types: ULT } },
+      subject: { byOpponent: true, card: { textIncludes: ['Crush'] } },
+      steps: [{ do: 'mill', count: 'subjectCost' }],
+    },
   ],
   'อัลติเมท วาลคิวเร': [
     { kind: 'trigger', on: 'block', levels: [3, 4], steps: [{ do: 'buffSelf', amount: 3000, untilBattleEnd: true }] },

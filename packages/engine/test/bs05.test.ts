@@ -368,10 +368,12 @@ describe('Booster Set 05', () => {
     });
   });
 
-  it('ดาร์คอินิทิเอชัน: ทำลายสปิริตเรากี่ตัวก็ได้ → นำการ์ดสปิริตในแทรชขึ้นมือตามจำนวน', () => {
+  it('ดาร์คอินิทิเอชัน: ทำลายสปิริตเรากี่ตัวก็ได้ → นำการ์ดสปิริตในแทรชขึ้นมือตามจำนวน · ตัวที่ทำลายนำกลับไม่ได้ (Q25428)', () => {
     let s = setup();
     const a = put(s, 'p1', DARIU, 1);
     const b = put(s, 'p1', DARIU, 1);
+    const old1 = inTrash(s, 'p1', DARIU);
+    const old2 = inTrash(s, 'p1', DARIU);
     const card = inHand(s, 'p1', no('ดาร์คอินิทิเอชัน'));
     const cost = payableCost(s, db, 'p1', db.get(no('ดาร์คอินิทิเอชัน')));
     s = act(s, { type: 'useMagic', player: 'p1', cardId: card, payment: normalCores(s).slice(0, cost), timing: 'main' });
@@ -379,7 +381,8 @@ describe('Booster Set 05', () => {
     s = choose(s, b); // ไม่มีสปิริตเหลือให้ทำลาย → เลือกการ์ดขึ้นมือ 2 ครั้ง
     s = choose(s, s.choice?.kind === 'card' ? s.choice.candidates[0]! : null);
     s = choose(s, s.choice?.kind === 'card' ? s.choice.candidates[0]! : null);
-    expect(s.players.p1.hand).toEqual(expect.arrayContaining([a, b]));
+    expect(s.players.p1.hand).toEqual(expect.arrayContaining([old1, old2]));
+    expect(s.players.p1.trashCards).toEqual(expect.arrayContaining([a, b]));
   });
 
   it('No.32 ไอส์แลนด์รูท: เมื่อเน็กซัสนี้ถูกวาง จั่วการ์ด 1 ใบ', () => {

@@ -392,7 +392,7 @@ describe('Booster Set 12', () => {
 
   it('มิสึรุกิ Catalyze: ต่อสปิริตคู่แข่งที่ถูกทำลายโดยเบิร์สนั้น ส่งไลฟ์คู่แข่ง 1 เม็ดลงรีเสิร์ฟ', () => {
     let s = setup();
-    const mitsu = put(s, 'p1', no('มังกรยุทธ์ดาบศักดิ์สิทธิ์ มิสึรุกิ-ดราก้อน'), 2, true); // Lv2
+    const mitsu = put(s, 'p1', no('มังกรยุทธ์ดาบศักดิ์สิทธิ์ มิสึรุกิ-ดราก้อน'), 3, true); // Lv2 · จ่ายโซลคอร์แล้วยัง Lv2 (ลดเป็น Lv1 = ท่อนหลังไม่ทำงาน Q9542)
     const burst = card(s, 'p1', no('ราชาราชสีห์'), 'hand');
     s.players.p1.hand = s.players.p1.hand.filter((id) => id !== burst);
     s.players.p1.burst = burst;
@@ -415,7 +415,7 @@ describe('Booster Set 12', () => {
 
   it('มิสึรุกิ Catalyze กิวมอนจิ (ทำลาย แล้วอัญเชิญตัวเอง): ส่งไลฟ์ตามจำนวนที่ทำลาย · คุจาคุเมียวโอของคู่แข่งไม่เปิด', () => {
     let s = setup();
-    const mitsu = put(s, 'p1', no('มังกรยุทธ์ดาบศักดิ์สิทธิ์ มิสึรุกิ-ดราก้อน'), 2, true); // Lv2
+    const mitsu = put(s, 'p1', no('มังกรยุทธ์ดาบศักดิ์สิทธิ์ มิสึรุกิ-ดราก้อน'), 3, true); // Lv2 · จ่ายโซลคอร์แล้วยัง Lv2 (ลดเป็น Lv1 = ท่อนหลังไม่ทำงาน Q9542)
     const burst = card(s, 'p1', no('จอมราชันเซ็นโงคุ กิวมอนจิ'), 'hand');
     s.players.p1.hand = s.players.p1.hand.filter((id) => id !== burst);
     s.players.p1.burst = burst;
@@ -446,7 +446,7 @@ describe('Booster Set 12', () => {
 
   it('มิสึรุกิ Catalyze เจย์ดีห้าชั้นแห่งบัวบาน (เน็กซัส: ทำลายคอสต์ไม่เกิน 4): ส่งไลฟ์ตามจำนวนที่ทำลาย · คุจาคุเมียวโอของคู่แข่งไม่เปิด', () => {
     let s = setup();
-    const mitsu = put(s, 'p1', no('มังกรยุทธ์ดาบศักดิ์สิทธิ์ มิสึรุกิ-ดราก้อน'), 2, true); // Lv2
+    const mitsu = put(s, 'p1', no('มังกรยุทธ์ดาบศักดิ์สิทธิ์ มิสึรุกิ-ดราก้อน'), 3, true); // Lv2 · จ่ายโซลคอร์แล้วยัง Lv2 (ลดเป็น Lv1 = ท่อนหลังไม่ทำงาน Q9542)
     const burst = card(s, 'p1', no('เจย์ดีห้าชั้นแห่งบัวบาน'), 'hand');
     s.players.p1.hand = s.players.p1.hand.filter((id) => id !== burst);
     s.players.p1.burst = burst;
@@ -477,7 +477,7 @@ describe('Booster Set 12', () => {
 
   it('มิสึรุกิ Catalyze โกวเท็น (ทำลาย แล้วอัญเชิญเบรฟร่วมร่าง): ส่งไลฟ์ 1 · คุจาคุเมียวโอของคู่แข่งไม่เปิด', () => {
     let s = setup();
-    const mitsu = put(s, 'p1', no('มังกรยุทธ์ดาบศักดิ์สิทธิ์ มิสึรุกิ-ดราก้อน'), 2, true); // Lv2
+    const mitsu = put(s, 'p1', no('มังกรยุทธ์ดาบศักดิ์สิทธิ์ มิสึรุกิ-ดราก้อน'), 3, true); // Lv2 · จ่ายโซลคอร์แล้วยัง Lv2 (ลดเป็น Lv1 = ท่อนหลังไม่ทำงาน Q9542)
     const burst = card(s, 'p1', no('ดาบมังกรเกราะ โกวเท็น'), 'hand');
     s.players.p1.hand = s.players.p1.hand.filter((id) => id !== burst);
     s.players.p1.burst = burst;

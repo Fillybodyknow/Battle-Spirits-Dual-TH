@@ -158,6 +158,13 @@ function cardInLabel(state: GameState, player: PlayerId, label: string): string 
   return best?.no;
 }
 
+/** การ์ดที่ตัวเลือกนั้นทำด้วยโดยตรง (ไม่ได้อยู่ในมือ): แยกเบรฟใบไหน (เบรฟเกินจำนวน) = ภาพเบรฟใบนั้น */
+function optionCard(state: GameState, step: unknown, i: number): string | undefined {
+  const first = (step as { do?: string; options?: { steps?: { do?: string; braveId?: string }[] }[] } | undefined)?.options?.[i]?.steps?.[0];
+  if (first?.do === 'separateBraveId' && first.braveId) return state.cards[first.braveId]?.cardNo;
+  return undefined;
+}
+
 /**
  * แถบกลางกระดาน: ที่เดียวของทุกการตัดสินใจ
  *  - แถบ: บรรทัดเดียวเสมอ = ใครต้องทำ · ป้ายประเภท (สี) · คำถามสั้น · ปุ่มไม่เกิน 2 + ปุ่มหลักของสเต็ป
@@ -320,7 +327,7 @@ export function PromptBar() {
           return;
         }
         const decline = DECLINE.test(label.trim());
-        const cardNo = decline ? undefined : cardInLabel(state, choice.player, label);
+        const cardNo = decline ? undefined : (optionCard(state, choice.step, i) ?? cardInLabel(state, choice.player, label));
         const a: PromptAction = { key: `opt${i}`, label, onClick: () => choose(i), kind: decline ? 'secondary' : 'primary', disabled: false, ...(cardNo ? { cardNo } : {}) };
         byLabel.set(label, a);
         (decline ? declines : actions).push(a);

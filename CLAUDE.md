@@ -192,6 +192,12 @@ cd /d && npx vitest run --root /d/Coding/Battle-Spirits-Dual-TH   # เทสต
 - **BS28 ขาว (ชุด BS22)**: `extraSteps` `'draw'` (ดรอว์สเต็ปเพิ่ม: resume `extraDraw`) · `shieldsFrom` (ได้รับ Ultra Shield ของการ์ดเราที่ตรงตัวกรอง: `shieldsFromHolds` ใน effectBlocker) · `opponentTotalBp.action: 'deckBottom'` (เรียงทีเดียว: `item.deckBottomPicked` → toDeckBottom) ·
   BS28 ม่วง: `braveBanUnder` (ใน braveFits) · `negateUnderOppAttackStep` (ใน effectsNegated) · step `allyPoisonBlade` (`poisonCountOf`) · `bounceImmuneAllies.if` ·
   `immuneAlliesThisTurn.targets: 'ultimate'` · `effectDestroyStay.fromTypes` / `.may` (การ์ดนี้เอง "สามารถคงอยู่" = ถาม) · เงื่อนไข `battleUTriggerHit` · 超装甲 = Ultra Shield, 重装甲 = Heavy Shield
+- **attachScripts อ่านข้อความการ์ดแล้วปรับสคริปต์ให้เอง (86.3.x · อย่าเขียนซ้ำในสคริปต์)**: `"Flash แอทแท็คสเต็ปของ…"` → activated `attackStep` (เมนสเต็ปใช้ไม่ได้) ·
+  `"[ร่วมร่าง] เมื่ออัลติเมทนี้/สปิริตนี้…"` → `hostType` (ผู้ร่วมร่างต้องเป็นประเภทนั้น) · `"เอฟเฟกต์นี้ใช้ได้เทิร์นละ 1 ครั้ง"` = นับรวมการ์ดชื่อเดียวกัน (Q217/Q22627: trigger → `oncePerTurnByName`, key ของ markOnce/usedFewerThan/onceFree ขึ้นต้น `@` → `onceKey` ใน rules.ts, ที่เหลือ `onceByName`) ·
+  trigger `allyExhausted`/`oppExhausted` → `oncePerBatch` (เสื่อมสภาพหลายตัวในเอฟเฟกต์เดียว = ครั้งเดียว Q22669 · batch เดียวกันต่อเอฟเฟกต์ `exhaustBatch` · ยกเว้นข้อความ "ต่อจำนวน/ทุกครั้ง") ·
+  Catalyze `then` ("หลังจากเบิร์สนั้นถูกสั่งใช้"): ต้องยังอยู่บนสนามที่เลเวลของ Catalyze (step ภายใน `requireSelfLevel` · Q5720/Q9542) และเกิดพร้อม trigger `allyBurstActivated` ของเบิร์สนั้น = ผู้ควบคุมเลือกลำดับ (`catalyzeThenFor` · Q29930) ·
+  `allyDestroyed` / `allyDepletedByOpponent` **นับการ์ดที่ถูกทำลาย/สูญสลายเองด้วย** (เจ้าของโปรเจกต์กำหนด · `selfSubject` เฉพาะความสามารถบนสนาม) ข้อความ "ที่ไม่ใช่สปิริตนี้/ตัวอื่น" → `subject.other`
+- **เบรฟเกินจำนวน** (ความสามารถ "ร่วมร่างได้ N ใบ" หายไป เช่น ชายนิ่ง เพนต้น โอเวอร์เลย์ออกจากสนาม · Q17922): `checkExcessBraves` ใน runQueueInner เทียบกับ `braveSlotsNow` (rules.ts) → เจ้าของเลือกเบรฟที่จะแยก (`separateBraveId` → braveFate)
 - **สูญสลายไม่ใช่การถูกทำลาย** (กติกา 10): สูญสลายโดยคู่แข่ง = trigger `depletedByOpponent` + เบิร์ส `afterAllyDepletedByOpponent` เท่านั้น
   ข้อความ "ถูกทำลาย/สูญสลาย" = trigger `on: ['destroyedByOpponent', 'depletedByOpponent']` / เบิร์ส `alsoDepleted: true` · "ถูกทำลายโดยเอฟเฟกต์ของคู่แข่ง" (ไม่นับแพ้เทียบ BP) = `destroyedByOpponentEffect`
   · เอฟเฟกต์ "เมื่อถูกทำลาย" ทำงานขณะยังอยู่บนสนาม (engine ส่งลงแทรชก่อน: "วางคอร์บนสปิริตนี้" = คอร์กลับรีเสิร์ฟ)

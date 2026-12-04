@@ -306,6 +306,8 @@ export interface QueuedEffect {
   source?: number;
   /** เอฟเฟกต์ที่เกิดพร้อมกัน (batch เดียวกัน + ผู้ควบคุมเดียวกัน) ผู้ควบคุมเลือกลำดับได้ */
   batch?: number;
+  /** batch ของ trigger "เมื่อ…เสื่อมสภาพ" ที่เอฟเฟกต์นี้ทำให้เกิด (เสื่อมสภาพหลายตัวในเอฟเฟกต์เดียว = ครั้งเดียว · Q22669) */
+  exhaustBatch?: number;
   /** เรียงลำดับทั้งชุดไว้แล้ว (choice order แบบ { order }): ไม่ถามลำดับซ้ำ */
   preOrdered?: true;
   /** เริ่มทำงานแล้ว (ประกาศ effectResolving แล้ว) */
@@ -319,6 +321,10 @@ export interface QueuedEffect {
   announceOnUse?: true;
   /** Burst ที่ถูกสั่งใช้โดย [Catalyze] */
   catalyzed?: boolean;
+  /** ท่อน "หลังจากเบิร์สนั้นถูกสั่งใช้" ของ Catalyze (id เบิร์ส): เกิดพร้อม trigger allyBurstActivated ของเบิร์สนั้น = เลือกลำดับได้ */
+  catalyzeThenFor?: string;
+  /** เลือกแยกเบรฟที่เกินจำนวนออกจากการ์ดนี้ (กันเข้าคิวซ้ำ) */
+  excessBraveFor?: string;
   /** การ์ดที่ถูกทิ้งด้วย mill ล่าสุดของเอฟเฟกต์นี้ */
   milled?: string[];
   /** การ์ดที่เอฟเฟกต์นี้ทำลาย (BP ตอนถูกทำลาย / ประเภท) ใช้กับ ifDestroyed */
@@ -825,6 +831,8 @@ export type GameEvent =
   | { type: 'coresMoved'; player: PlayerId; count: number }
   /** BS10 Bunshin: การ์ดบนสุดเด็คกลายเป็นสปิริตร่างแยก */
   | { type: 'bunshin'; player: PlayerId; cardIds: string[] }
+  /** BS10 Bunshin: สปิริตร่างแยก 1 ใบลงสนามแล้ว (sourceId = การ์ดที่ใช้ Bunshin · หน้าเว็บ = ฉากแยกร่าง) */
+  | { type: 'bunshinPlaced'; player: PlayerId; cardId: string; sourceId: string }
   /** BS17 ออร์แกนปีกทองคำ: นำใบบนสุดเด็คไปวางคว่ำใต้การ์ดนี้ */
   | { type: 'deckToUnder'; player: PlayerId; cardId: string; cardIds: string[] }
   /** BS17 ออร์แกนปีกทองคำ: ทิ้งการ์ดใต้การ์ดนี้ลงแทรช */

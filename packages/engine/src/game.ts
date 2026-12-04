@@ -84,6 +84,7 @@ import {
   summonExhaustedSource,
   coreLocked,
   braveSpiritBanSource,
+  onceKey,
 } from './rules';
 import {
   DEFAULT_CONFIG,
@@ -559,9 +560,13 @@ function afterAttackStep(ctx: Ctx): void {
     for (const ab of def.abilities) {
       if (ab.kind !== 'extraSteps' || !ab.levels.includes(lv) || !conditionHolds(s, id, ab.if, false, false, db)) continue;
       const key = `${player}:${def.name}:${ab.source}`;
-      const used = ab.once === 'turn' ? s.cards[id]!.usedThisTurn.includes(ab.source) : (s.usedOncePerGame ?? []).includes(key);
+      const nameKey = onceKey(s, db, id, '@extra' + ab.source);
+      const used = ab.once === 'turn' ? s.cards[id]!.usedThisTurn.includes(ab.source) || (!!ab.onceByName && (s.usedOncePerTurn ?? []).includes(nameKey)) : (s.usedOncePerGame ?? []).includes(key);
       if (used) continue;
-      if (ab.once === 'turn') s.cards[id]!.usedThisTurn.push(ab.source);
+      if (ab.once === 'turn') {
+        s.cards[id]!.usedThisTurn.push(ab.source);
+        if (ab.onceByName) s.usedOncePerTurn = [...(s.usedOncePerTurn ?? []), nameKey];
+      }
       else s.usedOncePerGame = [...(s.usedOncePerGame ?? []), key];
       emit(ctx, { type: 'abilityTriggered', cardId: id, source: ab.source });
       for (const st of ab.steps) {
@@ -979,7 +984,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       paid = 1;
     } else paid = payCost(ctx, player, def, payment, [], { noPlacement: true, baseCost: handCost, extra: tax.amount }).paid;
     const once = def.abilities.find((a) => a.kind === 'magic' && a.timing === use && a.oncePerTurn);
-    if (once) s.usedOncePerTurn = [...(s.usedOncePerTurn ?? []), `${player}:${def.cardNo}:${once.source}`];
+    if (once) s.usedOncePerTurn = [...(s.usedOncePerTurn ?? []), `${player}:${def.name}:${once.source}`];
     // ใช้จากการ์ดที่วางแสดงนอกมือ (ไม่ใช่ "จากในมือ")
     const fromShown = (s.shownCards ?? []).includes(cardId);
     removeFrom(s.players[player].hand, cardId);
@@ -1332,6 +1337,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     const ab = opt.ability;
     // นับ "เทิร์นละ N ครั้ง" ที่การ์ดเจ้าของเอฟเฟกต์
     s.cards[opt.from]!.usedThisTurn.push(source);
+    if (ab.onceByName) s.usedOncePerTurn = [...(s.usedOncePerTurn ?? []), onceKey(s, db, opt.from, '@act' + source)];
     emit(ctx, { type: 'activated', player, cardId, source, ...(opt.from !== cardId ? { from: opt.from } : {}) });
     if (flash) {
       flash.consecutivePasses = 0;

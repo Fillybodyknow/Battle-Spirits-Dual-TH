@@ -213,6 +213,8 @@ function loadSaved(): { f: Filters; open: boolean } {
         if (k !== 'query' && v !== undefined && Array.isArray(v) === Array.isArray(EMPTY[k]) && typeof v === typeof EMPTY[k]) (f as Record<string, unknown>)[k] = v;
       }
     }
+    // 86.3.1 เอาตัวกรอง "ชุดในเกม" ออก: ค่าเก่า set:… ที่ค้างในเครื่องไม่มีปุ่มให้เห็น = ทิ้ง (ไม่งั้นกรองการ์ดหายโดยไม่รู้ตัว)
+    f.sets = f.sets.filter((x) => x.startsWith('no:'));
   } catch {
     // อ่านไม่ได้ = เริ่มใหม่
   }

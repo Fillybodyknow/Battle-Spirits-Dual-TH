@@ -793,3 +793,23 @@ describe('ความปลอดภัยของการคำนวณ', (
     // สุ่มจากการ์ดทุกชุด: เพิ่มชุดใหม่ = ตัวอย่างที่สุ่มได้เปลี่ยน เวลาจึงแกว่งตามชุดการ์ด
   }, 120_000);
 });
+
+describe('"เมื่อ…เสื่อมสภาพ" หลายตัวพร้อมกัน = ครั้งเดียว (Q22669 · ผู้เล่นรายงาน 86.3.1)', () => {
+  it('สมรภูมิโบราณหมื่นหอก + เมจิคเสื่อมสภาพสปิริตคู่แข่ง 2 ตัว: จั่ว 1 ใบ', () => {
+    let s = setup();
+    put(s, 'p1', no('สมรภูมิโบราณหมื่นหอก'), 0);
+    put(s, 'p2', DARIU, 1);
+    put(s, 'p2', DARIU, 1);
+    const magic = inHand(s, 'p1', no('ไฮเพรสเชอร์'));
+    const cost = payableCost(s, db, 'p1', db.get(no('ไฮเพรสเชอร์')));
+    const hand = s.players.p1.hand.length;
+    s = act(s, { type: 'useMagic', player: 'p1', cardId: magic, payment: s.players.p1.reserve.filter((id) => !s.cores[id]!.isSoul).slice(0, cost), timing: 'flash' });
+    for (let i = 0; i < 5 && s.choice; i++) s = choose(s, s.choice.kind === 'multiCard' ? ({ cards: s.choice.candidates.slice(0, 2) } as never) : s.choice.kind === 'card' ? s.choice.candidates[0]! : 0);
+    expect(s.players.p2.field.filter((id) => s.cards[id]!.state === 'exhausted').length).toBe(2);
+    expect(s.players.p1.hand.length).toBe(hand - 1 + 1);
+  });
+  it('ข้อความ "ต่อจำนวน…" ยังนับต่อตัว (สมรภูมิโบราณต้องสาป ไม่ใส่ oncePerBatch)', () => {
+    const t = db.get(no('สมรภูมิโบราณต้องสาป')).abilities.find((a) => a.kind === 'trigger' && [a.on].flat().includes('oppExhausted')) as { oncePerBatch?: true };
+    expect(t.oncePerBatch).toBeUndefined();
+  });
+});

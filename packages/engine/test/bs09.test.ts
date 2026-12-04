@@ -142,6 +142,16 @@ describe('Booster Set 09', () => {
     expect(t.cards[atk]!.cores).toHaveLength(2);
     expect(t.players.p1.trashCores.length).toBe(trash + 2);
     expect(t.battle?.attackerId).toBe(atk);
+
+    // Q23614 / Q23615: คอร์ 3 เม็ด (จ่ายแล้วเหลือ 1) / 2 เม็ด (จ่ายแล้วเหลือ 0) = ประกาศโจมตีไม่ได้ ไม่ต้องจ่าย (ผู้เล่นรายงาน 86.3.1)
+    for (const n of [3, 2]) {
+      let u = setup();
+      put(u, 'p2', no('สุสานของจักรพรรดิมาร'), 3);
+      const a = put(u, 'p1', DARIU, n);
+      u = act(u, { type: 'endMain', player: 'p1' });
+      expect(fails(u, { type: 'declareAttack', player: 'p1', attackerId: a })).toBe('CANNOT_ATTACK');
+      expect(u.cards[a]!.cores).toHaveLength(n);
+    }
   });
 
   it('สุสานของจักรพรรดิมาร Lv2: ผู้โจมตีมีโซลคอร์ = เลือกได้ว่าจะจ่ายโซลคอร์ด้วยหรือไม่ แล้วโจมตีต่อ', () => {

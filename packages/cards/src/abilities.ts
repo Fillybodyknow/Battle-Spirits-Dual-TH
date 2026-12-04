@@ -1039,7 +1039,7 @@ export type Step =
   /** ในเทิร์นนี้ สปิริต/อัลติเมทที่มีเจ็มตั้งแต่ minSymbols เม็ดถือว่ามีเจ็ม 0 */
   | { do: 'symbolsZeroThisTurn'; minSymbols: number }
   /** สามารถทำลายสปิริตเรากี่ตัวก็ได้ แล้วนำการ์ดในแทรชที่ตรงตัวกรองกลับขึ้นมือ ต่อจำนวนที่ทำลาย (count: engine ใช้ภายใน) */
-  | { do: 'destroyOwnForReturn'; filter: CardFilter; count?: number }
+  | { do: 'destroyOwnForReturn'; filter: CardFilter; count?: number; /** (engine ใช้ภายใน) ตัวที่เอฟเฟกต์นี้ทำลาย: นำกลับขึ้นมือไม่ได้ (Q25428) */ destroyed?: string[] }
   // ---------------- BS06
   /** นำการ์ดของเรา 1 ใบที่ตรงตัวกรองกลับขึ้นมือ (บังคับถ้ามี) other = ไม่ใช่สปิริตนี้ */
   | { do: 'returnOwnToHand'; filter: CardFilter; other?: true } /* ตั้ง chosenId = การ์ดที่นำกลับ */
@@ -1180,8 +1180,10 @@ export type Step =
   | { do: 'handCostLifeThisTurn'; filter: CardFilter }
   | { do: 'triggerCounterUse'; cardId: string }
   | { do: 'payToUseCounter' }
-  /** (engine ใช้ภายใน) เบิร์สของเราที่ถูกคู่แข่งทิ้ง ไม่สั่งใช้: ลงแทรช */
-  | { do: 'trashOwnBurst' }
+  /** (engine ใช้ภายใน) เบิร์สของเราที่ถูกคู่แข่งทิ้ง ไม่สั่งใช้: ลงแทรช · any = "ทิ้งเบิร์สของเรา 1 ใบ" (เบิร์สที่เซ็ทอยู่ใบไหนก็ได้ · ไวท์โฮล-ดราก้อน) */
+  | { do: 'trashOwnBurst'; any?: true }
+  /** (engine ใช้ภายใน) Catalyze "หลังจากเบิร์สนั้นถูกสั่งใช้": การ์ดนี้ต้องยังอยู่บนสนามที่เลเวลของความสามารถ ไม่งั้นท่อนหลังไม่ทำงาน (Q5720 / Q9542 / Q9522) */
+  | { do: 'requireSelfLevel'; levels: number[] }
   /** (engine ใช้ภายใน) On Stage จบ: trigger "เมื่อสปิริตนี้/สปิริตของเรา On Stage" */
   | { do: 'onStageDone'; cardId: string; level: number; soul: boolean }
   /** แสดงใบบนสุดเด็ค count ใบ นำการ์ดที่ตรงตัวกรองแต่ละตัวอย่างละ 1 ใบขึ้นมือ ที่เหลือลงแทรช (picked: engine ใช้ภายใน) */
@@ -1894,6 +1896,8 @@ type AbilityCore =
       steps: Step[];
       /** "แอทแท็คสเต็ปของผู้เล่นทุกคน": ทำงานเฉพาะใน Attack Step (เทิร์นใครก็ได้) */
       attackStepOnly?: true;
+      /** [ร่วมร่าง] "เมื่ออัลติเมทนี้…" / "เมื่อสปิริตนี้…": ผู้ร่วมร่างต้องเป็นประเภทนั้น (attachScripts ใส่ให้จากข้อความการ์ด) */
+      hostType?: 'ultimate' | 'spirit';
       /** "...สเต็ปของเรา": ทำงานเฉพาะเทิร์นของเจ้าของ */
       ownTurnOnly?: true;
       /** "เทิร์นละ 1 ครั้ง" */
@@ -2165,7 +2169,7 @@ type AbilityCore =
    *  - if = ใช้ได้เมื่อเงื่อนไขเป็นจริง ("สามารถ X เพื่อ Y": ตรวจว่าทำได้ทั้งสองท่อน)
    *  - maxPerTurn = ใช้ได้เทิร์นละไม่เกิน N ครั้ง
    */
-  | { kind: 'activated'; source: number; levels: number[]; timing: 'attackFlash'; label: string; steps: Step[]; if?: Condition; maxPerTurn?: number; /** P14 มาเลออน-ฮาวล์: ใช้ได้เฉพาะเมนสเต็ปของเรา */ mainOnly?: true; /** Brave: ผู้ร่วมร่างได้รับ (เงื่อนไขดูที่ผู้ร่วมร่าง) */ granted?: true }
+  | { kind: 'activated'; source: number; levels: number[]; timing: 'attackFlash'; label: string; steps: Step[]; if?: Condition; maxPerTurn?: number; /** "เอฟเฟกต์นี้ใช้ได้เทิร์นละ 1 ครั้ง" = นับรวมการ์ดชื่อเดียวกัน (Q217 · attachScripts ใส่ให้) */ onceByName?: true; /** P14 มาเลออน-ฮาวล์: ใช้ได้เฉพาะเมนสเต็ปของเรา */ mainOnly?: true; /** "Flash แอทแท็คสเต็ปของผู้เล่นทุกคน/ของเรา/ของคู่แข่ง" = ใช้ในเมนสเต็ปไม่ได้ (attachScripts ใส่ให้จากข้อความการ์ด) */ attackStep?: 'any' | 'own' | 'opp'; /** Brave: ผู้ร่วมร่างได้รับ (เงื่อนไขดูที่ผู้ร่วมร่าง) */ granted?: true }
   /** "รีเฟรชสเต็ปของคู่แข่ง: การ์ดของคู่แข่งที่ตรงตัวกรองทั้งหมดจะฟื้นสภาพไม่ได้" */
   | {
       kind: 'opponentNoRefresh';
@@ -2213,11 +2217,11 @@ type AbilityCore =
       levels: number[];
       /** ไม่ระบุ = ทุกสี */
       colors?: Color[];
-      /** BS24 เคปเพนแทน: เฉพาะประเภทนี้ */
+      /** BS24 เคปเพนต้น: เฉพาะประเภทนี้ */
       types?: CardType[];
-      /** BS24 เคปเพนแทน: เฉพาะแอทแท็คสเต็ปของคู่แข่ง */
+      /** BS24 เคปเพนต้น: เฉพาะแอทแท็คสเต็ปของคู่แข่ง */
       attackStepOnly?: true;
-      /** BS24 เคปเพนแทน: ฟื้นสภาพด้วยเอฟเฟกต์เน็กซัสก็นับ */
+      /** BS24 เคปเพนต้น: ฟื้นสภาพด้วยเอฟเฟกต์เน็กซัสก็นับ */
       anySource?: true;
     }
   /** BS24 อัลติเมท บีฮีมอธ: การ์ดนี้ในมือถือว่าเป็นการ์ดสปิริตด้วย (ตัวกรอง types ที่มี 'spirit') */
@@ -2328,7 +2332,7 @@ type AbilityCore =
   /** การ์ดของเราที่ตรง scope ไม่ถูกทำลายโดยเอฟเฟกต์ของคู่แข่ง (soloPart = เป็นความสามารถ Solo Part) */
   | { kind: 'destroyImmune'; source: number; levels: number[]; if?: Condition; /** BS17 อาร์เชีย: เฉพาะเอฟเฟกต์ของการ์ดประเภทนี้ */ fromTypes?: CardType[]; scope: { ownNamed: string[] } | { own: CardFilter } | /** BS16 เซอร์ไวเวอร์: การ์ดนี้เอง */ { self: true }; soloPart?: true }
   /** "หลังจากจบแอทแท็คสเต็ปของเรา: เข้า [รีเฟรชสเต็ป] / [แอทแท็คสเต็ป] อีก 1 ครั้ง" once = ไม่เกินเทิร์นละ/เกมละ 1 ครั้ง */
-  | { kind: 'extraSteps'; source: number; levels: number[]; if?: Condition; /** draw = BS28 รีดดิ้ง โอริกซ์: เข้าดรอว์สเต็ป (จั่วทันที ไม่รอกด) */ steps: ('refresh' | 'attack' | 'draw')[]; once: 'turn' | 'game' }
+  | { kind: 'extraSteps'; source: number; levels: number[]; if?: Condition; /** draw = BS28 รีดดิ้ง โอริกซ์: เข้าดรอว์สเต็ป (จั่วทันที ไม่รอกด) */ steps: ('refresh' | 'attack' | 'draw')[]; once: 'turn' | 'game'; /** นับรวมการ์ดชื่อเดียวกัน (attachScripts ใส่ให้) */ onceByName?: true }
   /** "เมื่อ <attacker> ของเราโจมตี คู่แข่งป้องกันได้ด้วยสปิริต/อัลติเมทตั้งแต่ 1 ตัวที่ Lv รวมตั้งแต่ minLevel แล้วเราเลือกสู้ 1 ตัว" */
   | { kind: 'blockLevelSum'; source: number; levels: number[]; if?: Condition; attacker: CardFilter; minLevel: number }
   /** "แอทแท็คสเต็ปของเรา: <attacker> ของเราจะไม่ถูกป้องกันโดยสปิริต/อัลติเมทคอสต์ไม่เกิน maxCost ของคู่แข่ง" */
@@ -2502,7 +2506,7 @@ type AbilityCore =
       if?: Condition;
     }
   /** BS27 บาร์บารอส: Summon Bolt ของสปิริตเราอัญเชิญการ์ดสปิริตจากแทรชได้ด้วย (เทิร์นละ 1 ครั้ง) */
-  | { kind: 'summonBoltFromTrash'; source: number; levels: number[]; if?: Condition }
+  | { kind: 'summonBoltFromTrash'; source: number; levels: number[]; if?: Condition; /** นับรวมการ์ดชื่อเดียวกัน (attachScripts ใส่ให้) */ onceByName?: true }
   /** BS27 บาร์บารอส: การ์ดนี้ถูกทำลายโดยเอฟเฟกต์ของคู่แข่ง = อยู่บนสนามต่อแบบเสื่อมสภาพ */
   | {
       kind: 'effectDestroyStay';
@@ -2557,7 +2561,7 @@ type AbilityCore =
    * BS24 มาร์สบริงเกอร์ [ร่วมร่าง]: เมื่ออัลติเมทนี้โจมตี การ์ดที่ฮิตจาก U Trigger คอสต์ไม่เกิน maxCost ทั้งหมด =
    * เลือกทำ steps แทนผลฮิตได้ (เทิร์นละ 1 ครั้ง)
    */
-  | { kind: 'uTriggerHitReplace'; source: number; levels: number[]; granted: true; maxCost: number; label: string; steps: Step[] }
+  | { kind: 'uTriggerHitReplace'; source: number; levels: number[]; granted: true; maxCost: number; label: string; steps: Step[]; /** นับรวมการ์ดชื่อเดียวกัน (attachScripts ใส่ให้) */ onceByName?: true }
   | { kind: 'braveCostAs'; source: number; levels: number[]; cost: number; granted: true; /** SD28 ไกอาโนะโฮโกะ: ไม่มีผลเมื่อผู้ร่วมร่างมีข้อความนี้ (XU Trigger) */ unlessHostText?: string }
   /** แคพิทัลแคพิทัล: แอทแท็คสเต็ปของคู่แข่ง สปิริต/อัลติเมทที่ไม่มีโซลคอร์จะโจมตีได้ต่อเมื่อส่งคอร์ในรีเสิร์ฟ cores เม็ดลงแทรช (+soulBonus ถ้าการ์ดนี้มีโซลคอร์) */
   | { kind: 'attackReserveTax'; source: number; levels: number[]; cores: number; soulBonus: number; /** BS26 ทะเลสายฟ้า: เฉพาะการ์ดคู่แข่งที่ตรงตัวกรอง (มีโซลคอร์ก็ต้องจ่าย) */ filter?: CardFilter }
@@ -2693,10 +2697,73 @@ export function attachScripts<T extends { name: string; effects?: unknown[] }>(
       return typeof e?.text === 'string' ? e.text : '';
     };
     const abilities = script.flatMap((a, source) =>
-      a ? (Array.isArray(a) ? a : [a]).map((x) => spiritWording({ ...x, source } as Ability, textOf(source))) : [],
+      a ? (Array.isArray(a) ? a : [a]).map((x) => allyDestroyedSelfWording(exhaustBatchWording(onceByNameWording(flashStepWording(spiritWording({ ...x, source } as Ability, textOf(source)), textOf(source)), textOf(source)), textOf(source)), textOf(source))) : [],
     );
     return { ...card, abilities };
   });
+}
+
+/**
+ * "เมื่อสปิริต…เสื่อมสภาพ" (allyExhausted / oppExhausted): เสื่อมสภาพหลายตัวพร้อมกันในเอฟเฟกต์เดียว = ทำงานครั้งเดียว
+ * (กฎทางการ Q22669 สมรภูมิชี้ชะตาแห่งหอกนับพัน และอีกหลายใบ: 「1度に2体以上疲労しても「疲労したとき」は1回と数えます」)
+ * ยกเว้นข้อความ "ต่อจำนวน…" / "ทุกครั้ง…" (นับต่อตัว)
+ */
+/** "เมื่อสปิริต…ของเรา [ที่ไม่ใช่สปิริตนี้] ถูกทำลาย": engine นับการ์ดที่ถูกทำลายเองด้วย ยกเว้นข้อความที่ตัดตัวเองออก = subject.other */
+function allyDestroyedSelfWording(ab: Ability, text: string): Ability {
+  if (ab.kind !== 'trigger' || ab.subject?.other) return ab;
+  const on = Array.isArray(ab.on) ? ab.on : [ab.on];
+  if (!on.includes('allyDestroyed')) return ab;
+  if (!/ไม่ใช่สปิริตนี้|ไม่ใช่การ์ดนี้|นอกจากสปิริตนี้|ตัวอื่น|ใบอื่น/.test(text)) return ab;
+  return { ...ab, subject: { ...ab.subject, other: true } };
+}
+
+function exhaustBatchWording(ab: Ability, text: string): Ability {
+  if (ab.kind !== 'trigger' || ab.oncePerBatch) return ab;
+  const on = Array.isArray(ab.on) ? ab.on : [ab.on];
+  if (!on.some((e) => e === 'allyExhausted' || e === 'oppExhausted')) return ab;
+  if (/ต่อจำนวน|ทุกครั้ง/.test(text)) return ab;
+  return { ...ab, oncePerBatch: true };
+}
+
+/**
+ * "เอฟเฟกต์นี้ใช้ได้เทิร์นละ 1 ครั้ง" = การ์ดชื่อเดียวกันหลายใบใช้รวมกันได้เทิร์นละ 1 ครั้ง (กฎทางการ Q217 / Q22627 ·
+ * ต่างจาก "เทิร์นละ 1 ครั้ง," เฉย ๆ ที่ใช้ได้ใบละครั้ง) · ผู้เล่นรายงาน 86.3.1: ดาบเทพเพลิงเจิดจ้า 2 ใบจั่ว 2 ใบ
+ * trigger oncePerTurn → oncePerTurnByName · key ของ markOnce / usedFewerThan / onceFree → ขึ้นต้น "@" (engine นับตามชื่อ) · ความสามารถอื่น = onceByName
+ */
+function onceByNameWording(ab: Ability, text: string): Ability {
+  if (!text.includes('เอฟเฟกต์นี้ใช้ได้เทิร์นละ 1 ครั้ง')) return ab;
+  const named = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(named);
+    if (!v || typeof v !== 'object') return v;
+    const o: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v)) o[k] = named(x);
+    if (o.do === 'markOnce' && !o.subject && typeof o.key === 'string' && !o.key.startsWith('@')) o.key = '@' + o.key;
+    const u = o.usedFewerThan as { key: string } | undefined;
+    if (u && typeof u.key === 'string' && !u.key.startsWith('@')) o.usedFewerThan = { ...u, key: '@' + u.key };
+    if (typeof o.onceFree === 'string' && !o.onceFree.startsWith('@')) o.onceFree = '@' + o.onceFree;
+    return o;
+  };
+  let out = named(ab) as Ability;
+  // trigger: จดตอนเข้าคิว (ใบชื่อเดียวกันที่เกิดพร้อมกันไม่ผ่านซ้ำ · Q216 ใช้สิทธิ์แล้วแม้เอฟเฟกต์ไม่ได้ทำงาน)
+  if (out.kind === 'trigger') {
+    const { oncePerTurn: _drop, ...rest } = out;
+    out = { ...rest, oncePerTurnByName: true } as Ability;
+  }
+  if (out.kind === 'activated' || out.kind === 'extraSteps' || out.kind === 'summonBoltFromTrash' || out.kind === 'uTriggerHitReplace') out = { ...out, onceByName: true } as Ability;
+  return out;
+}
+
+/** "Flash แอทแท็คสเต็ปของ…:" = เอฟเฟกต์ Flash ที่กดใช้เองใช้ได้เฉพาะแอทแท็คสเต็ป (ไม่ใช่เมนสเต็ป · ผู้เล่นรายงาน 86.3.1: เครื่องตรวจจับดาบกระบี่กดในเมนได้) */
+function flashStepWording(ab: Ability, text: string): Ability {
+  // [ร่วมร่าง] "เมื่ออัลติเมทนี้…" = ทำงานเฉพาะตอนร่วมร่างกับอัลติเมท (ผู้เล่นรายงาน 86.3.1: แพนเซอร์แฮมเมอร์ร่วมร่างกับสปิริตแล้วทำลายได้)
+  if (ab.kind === 'trigger' && ab.granted && !ab.hostType) {
+    const m = /\[ร่วมร่าง\]\s*เมื่อ(อัลติเมท|สปิริต)นี้/.exec(text);
+    return m ? { ...ab, hostType: m[1] === 'อัลติเมท' ? 'ultimate' : 'spirit' } : ab;
+  }
+  if (ab.kind !== 'activated' || ab.attackStep) return ab;
+  const m = /Flash\]?\s*แอทแท็คสเต็ปของ(ผู้เล่นทุกคน|เรา|คู่แข่ง)/.exec(text);
+  if (!m) return ab;
+  return { ...ab, attackStep: m[1] === 'เรา' ? 'own' : m[1] === 'คู่แข่ง' ? 'opp' : 'any' };
 }
 
 // ---------------------------------------------------------------- อัลติเมทไม่ใช่สปิริต

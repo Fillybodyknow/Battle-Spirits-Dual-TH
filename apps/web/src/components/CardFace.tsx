@@ -29,6 +29,8 @@ interface CardFaceProps {
   size?: 'xs' | 'sm' | 'md';
   /** คอสต์ที่ต้องจ่ายจริงหลังลด (แสดงถ้าต่างจากคอสต์บนการ์ด) */
   payCost?: number;
+  /** BS10 Bunshin: การ์ดจริงที่คว่ำอยู่ (เฉพาะฝั่งที่มองเห็น) = หน้าการ์ดจางสลับกับหลังการ์ด แบบเบิร์สที่เซ็ท */
+  real?: CardDef;
 }
 
 /**
@@ -79,12 +81,21 @@ function CardArt({ def, art, level, payCost }: { def: CardDef; art: string; leve
 }
 
 /** หน้าการ์ด: ใช้ภาพการ์ดถ้ามี (assets/images/cards) ไม่งั้นแสดงแบบข้อความ */
-export function CardFace({ def, level, size = 'md', payCost }: CardFaceProps) {
+export function CardFace({ def, level, size = 'md', payCost, real }: CardFaceProps) {
   // BS10 Bunshin: สปิริตร่างแยก = การ์ดคว่ำ + ป้าย "ร่างแยก"
   if (def.cardNo === 'SMP-BUNSHIN') {
     return (
       <div className="relative h-full w-full">
-        <CardBack />
+        {real ? (
+          <>
+            <CardFace def={real} size={size} />
+            <div className="pointer-events-none absolute inset-0" style={{ animation: 'fx-burst-peek 6s ease-in-out infinite' }}>
+              <CardBack />
+            </div>
+          </>
+        ) : (
+          <CardBack />
+        )}
         <span className="absolute inset-x-0 bottom-1 mx-auto w-fit rounded bg-emerald-700/90 px-1.5 text-[10px] font-black text-white ring-1 ring-emerald-300/70">
           ร่างแยก
         </span>

@@ -723,3 +723,42 @@ describe('BS22 (BS28 ฟ้า)', () => {
     expect(payableCost(s, db, 'p1', twin)).toBe(2);
   });
 });
+
+describe('ไวท์โฮล-ดราก้อน (ผู้เล่นรายงาน 86.3.1)', () => {
+  it('Flash: ทิ้งเบิร์สของเราที่เซ็ทอยู่จริง แล้วทำลายเน็กซัสคู่แข่ง', () => {
+    let s = setup();
+    const wh = put(s, 'p1', no('ไวท์โฮล-ดราก้อน'), 2);
+    const att = put(s, 'p1', DARIU, 1);
+    const nexus = db.all().find((c) => c.type === 'nexus')!.cardNo;
+    const nx = put(s, 'p2', nexus, 0);
+    const burst = card(s, 'p1', DARIU, 'hand');
+    s.players.p1.hand = s.players.p1.hand.filter((x) => x !== burst);
+    s.players.p1.burst = burst;
+    s = attack(toAttack(s), att);
+    if (s.battle!.flash!.priority !== 'p1') s = act(s, { type: 'passFlash', player: 'p2' });
+    s = settle(act(s, { type: 'activate', player: 'p1', cardId: wh, source: 1 }), [nx]);
+    expect(s.players.p1.burst).toBeNull();
+    expect(s.players.p1.trashCards).toContain(burst);
+    expect(s.players.p2.field).not.toContain(nx);
+  });
+});
+
+describe('"เอฟเฟกต์นี้ใช้ได้เทิร์นละ 1 ครั้ง" นับรวมชื่อเดียวกัน (Q217 / Q22627 · ผู้เล่นรายงาน 86.3.1)', () => {
+  it('ดาบเทพเพลิงเจิดจ้า 2 ใบ: เซ็ทเบิร์สแล้วจั่วแค่ 1 ใบ', () => {
+    let s = setup();
+    put(s, 'p1', no('ดาบเทพเพลิงเจิดจ้า'), 0);
+    put(s, 'p1', no('ดาบเทพเพลิงเจิดจ้า'), 0);
+    const burst = db.all().find((c) => c.abilities.some((a) => a.kind === 'burst'))!.cardNo;
+    const b = card(s, 'p1', burst, 'hand');
+    const hand = s.players.p1.hand.length;
+    s = settle(act(s, { type: 'setBurst', player: 'p1', cardId: b }));
+    expect(s.players.p1.hand.length).toBe(hand - 1 + 1);
+  });
+  it('ป้ายจากข้อความการ์ด: trigger เปลี่ยนเป็น oncePerTurnByName · key markOnce ขึ้นต้น @', () => {
+    const koen = db.get(no('ดาบเทพเพลิงเจิดจ้า')).abilities.find((a) => a.kind === 'trigger')!;
+    expect(JSON.stringify(koen)).toContain('"@koen-draw"');
+    const sky = db.get(no('ซากโบราณน้ำแข็งเวหา สกาย ริโอ')).abilities.find((a) => a.kind === 'trigger') as { oncePerTurn?: true; oncePerTurnByName?: true };
+    expect(sky.oncePerTurnByName).toBe(true);
+    expect(sky.oncePerTurn).toBeUndefined();
+  });
+});

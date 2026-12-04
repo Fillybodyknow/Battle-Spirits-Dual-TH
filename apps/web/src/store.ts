@@ -712,7 +712,10 @@ export type Fx =
       toRect?: Rect;
       /** move = ย้ายโซน (ลง Trash / ขึ้นมือ / เซ็ท Burst), shrink = ย่อลงกลางปลายทาง (ช่อง Trash) */
       /** brave = ลอยขึ้นเหนือผู้ร่วมร่าง (via) แล้วหมุนเข้าช่องเบรฟ */
-      mode: 'draw' | 'play' | 'magic' | 'burst' | 'move' | 'brave';
+      /** split = Bunshin: ร่างแยกหลุดออกจากสปิริตต้นทาง (from) เป็นเงาโปร่งแสงแล้วกลายเป็นการ์ดคว่ำที่ช่องใหม่ */
+      mode: 'draw' | 'play' | 'magic' | 'burst' | 'move' | 'brave' | 'split';
+      /** (split) การ์ดต้นทางที่ใช้ Bunshin: ภาพเงาตอนหลุดออกมา */
+      sourceId?: string;
       /** (brave) ผู้ร่วมร่าง */
       via?: string;
       /** มุมหมุนตอนเริ่ม (การ์ดที่นอนอยู่บนสนาม = 90) แล้วค่อยตั้งตรงระหว่างบิน */
@@ -987,6 +990,8 @@ const T = {
   lunge: 520,
   /** เบรฟลอยไปร่วมร่าง */
   braveJoin: 900,
+  /** Bunshin: ร่างแยกหลุดออกจากต้นทางจนลงช่อง */
+  split: 1100,
   /** Magic / Burst ค้างกลางจอก่อนผลเกิด (แบบเดิม) */
   spell: 1250,
   /** Spell Stage: ยก/พลิก → ไปที่เวที → เรืองแสง ก่อนผลของการ์ดเริ่ม */
@@ -1256,6 +1261,14 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           hideTarget: true,
         });
         draws++;
+        break;
+      }
+      case 'bunshinPlaced': {
+        // Bunshin: ร่างแยกหลุดออกจากสปิริตที่ใช้ความสามารถ (ต้นทางไม่อยู่บนสนาม = ออกจากเด็ค)
+        const src = onAnyField(e.sourceId) ? `[data-field-card="${e.sourceId}"] > div:first-child` : `[data-deck="${e.player}"]`;
+        const srcOnField = onAnyField(e.sourceId);
+        out.push({ kind: 'fly', cardId: e.cardId, from: src, to: `[data-field-card="${e.cardId}"] > div:first-child`, mode: 'split', ...(srcOnField ? { sourceId: e.sourceId, fromRotate: lyingRot(e.sourceId) } : {}), delay: t, hideTarget: true });
+        t += T.split;
         break;
       }
       case 'summoned':
@@ -2007,7 +2020,7 @@ function fxEnd(f: FxInput): number {
   const d = 'delay' in f ? (f.delay ?? 0) : 0;
   switch (f.kind) {
     case 'fly':
-      return d + (f.mode === 'play' && f.heavy ? 1100 : { draw: 420, move: 480, play: 640, magic: 2000, burst: 1900, brave: 900 }[f.mode]);
+      return d + (f.mode === 'play' && f.heavy ? 1100 : { draw: 420, move: 480, play: 640, magic: 2000, burst: 1900, brave: 900, split: 1000 }[f.mode]);
     case 'summon':
       return d + (f.special ? CUTIN_MS.special : CUTIN_MS.normal);
     case 'spell':

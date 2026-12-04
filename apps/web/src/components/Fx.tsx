@@ -1463,6 +1463,8 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
     return !!owner && !hiddenFrom(s, owner);
   });
   const [revealed, setRevealed] = useState(!!fx.revealFirst || (!!fx.flipMid && ownerVisible));
+  // Bunshin: ภาพเงาของการ์ดต้นทาง (ร่างแยกที่เป็นการ์ดคว่ำเองก็ใช้ภาพจริงของมัน)
+  const splitSrcNo = useGame((s) => (fx.mode === 'split' && fx.sourceId ? (s.state.cards[fx.sourceId]?.realCardNo ?? s.state.cards[fx.sourceId]?.cardNo) : undefined));
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -1497,6 +1499,24 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
         { duration: fx.mode === 'magic' ? 2000 : 1900, delay: fx.delay, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' },
       );
       if (fx.mode === 'burst') setTimeout(() => setFlipped(true), fx.delay + 280);
+    } else if (fx.mode === 'split') {
+      // Bunshin: ต้นทางเรืองเขียว → เงาโปร่งแสงหลุดออกมาเยื้องข้าง ๆ → ลอยไปช่องใหม่ แล้วเงาจางเหลือการ์ดคว่ำ
+      const slot = rectOf(document.querySelector(fx.to)) ?? fx.toRect ?? null;
+      if (!slot) return onDone();
+      const dx = slot.x - from.x;
+      const peel = { x: from.x + Math.sign(dx || 1) * from.w * 0.35, y: from.y - 18, w: from.w * 1.06, h: from.h * 1.06 };
+      const glow = '0 0 28px 10px rgba(52,211,153,0.85)';
+      anim = el.animate(
+        [
+          frame(from, { opacity: 0, transform: `rotate(${fx.fromRotate ?? 0}deg)`, filter: 'brightness(2.2) saturate(0.6)', boxShadow: glow }),
+          frame(from, { offset: 0.12, opacity: 0.85, transform: `rotate(${fx.fromRotate ?? 0}deg)`, filter: 'brightness(2.2) saturate(0.6)', boxShadow: glow }),
+          frame(peel, { offset: 0.38, opacity: 0.75, transform: 'rotate(-6deg)', filter: 'brightness(1.6) saturate(0.7)', boxShadow: glow, easing: 'cubic-bezier(.5,0,.3,1)' }),
+          frame(slot, { opacity: 1, transform: 'rotate(0deg)', filter: 'brightness(1.4)', boxShadow: glow }),
+        ],
+        { duration: 1000, delay: fx.delay, fill: 'both' },
+      );
+      const srcEl = fx.sourceId ? document.querySelector(`[data-field-card="${fx.sourceId}"] > div:first-child`) : null;
+      if (srcEl) setTimeout(() => landImpact(srcEl, '#34d399', false), fx.delay);
     } else if (fx.mode === 'brave') {
       // ร่วมร่าง: ลอยขึ้นเหนือผู้ร่วมร่าง (ขนาดใกล้เคียงการ์ดบนสนาม) → หมุนลงช่องเบรฟที่มุมการ์ด
       const slotEl = document.querySelector<HTMLElement>(fx.to);
@@ -1560,6 +1580,10 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
       if (fx.revealFirst || fx.flipMid) setTimeout(() => setRevealed(false), fx.delay + (fx.revealLate ? 420 : 240));
     }
     anim.onfinish = () => {
+      if (fx.mode === 'split') {
+        const target = document.querySelector(fx.to);
+        if (target) landImpact(target, '#34d399', false);
+      }
       if (fx.mode === 'brave' && fx.via) {
         const host = document.querySelector(fx.via);
         if (host) landImpact(host, '#34d399', false);
@@ -1581,6 +1605,7 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
 
   if (!card) return null;
   const def = db.get(card.cardNo);
+  const splitSrc = splitSrcNo ? db.get(splitSrcNo) : null;
   const glow =
     fx.mode === 'magic'
       ? fx.timing === 'flash'
@@ -1602,6 +1627,12 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
       )}
       <Upside on={fx.mode !== 'magic' && fx.mode !== 'burst' && upsideFor(card?.owner)}>
         {(faceDown && !revealed) || !flipped ? <CardBack /> : <CardFace def={def} />}
+        {/* Bunshin: เงาของการ์ดต้นทางทับอยู่ แล้วค่อย ๆ จางเหลือการ์ดคว่ำ (ร่างแยก) */}
+        {fx.mode === 'split' && splitSrc && (
+          <div className="absolute inset-0" style={{ animation: `fx-split-fade 1000ms ${fx.delay}ms ease-in both` }}>
+            <CardFace def={splitSrc} />
+          </div>
+        )}
       </Upside>
     </div>
   );

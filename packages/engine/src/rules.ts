@@ -108,6 +108,12 @@ export function braveRoom(state: GameState, db: CardDatabase, hostId: string, br
   return counted.length < Math.max(braveLimit(state, db, hostId), grantedBraveSlots(state, db, hostId, [...counted, braveId]), distinctColorSlots(state, db, hostId, [...counted, braveId]));
 }
 
+/** จำนวนเบรฟ (ที่นับ) ที่สปิริตนี้มีได้พร้อมกันตอนนี้ (ใช้ตรวจเบรฟเกินเมื่อความสามารถ "ร่วมร่างได้ N ใบ" หายไป) */
+export function braveSlotsNow(state: GameState, db: CardDatabase, hostId: string): number {
+  const counted = state.cards[hostId]!.braves.filter((b) => braveCounts(state, db, hostId, b));
+  return Math.max(braveLimit(state, db, hostId), grantedBraveSlots(state, db, hostId, counted), distinctColorSlots(state, db, hostId, counted));
+}
+
 /** BS30 อาวริเอล: ร่วมร่างกับเบรฟสีละ 1 ใบ = ได้หลายใบเมื่อทุกใบ (รวมใบที่จะเพิ่ม) ไม่มีสีซ้ำกัน */
 function distinctColorSlots(state: GameState, db: CardDatabase, hostId: string, braveIds: string[]): number {
   if (effectsNegated(state, db, hostId)) return 1;
@@ -803,8 +809,11 @@ export function conditionHolds(
   if ('subjectIs' in cond || 'chosenIs' in cond || 'lifeLostByOpponentEffect' in cond) return false;
   if ('ownGemColorsAtLeast' in cond) return !!db && gemColorCount(state, db, card.owner) >= cond.ownGemColorsAtLeast;
   if ('selfIs' in cond) return !!db && matchesFilter(state, db, sourceId, cond.selfIs);
-  if ('usedFewerThan' in cond) return (state.usedOncePerTurn ?? []).filter((k) => k === `${sourceId}:${cond.usedFewerThan.key}`).length < cond.usedFewerThan.max;
-  if ('onceFree' in cond) return !(state.usedOncePerTurn ?? []).includes(`${sourceId}:${cond.onceFree}`);
+  if ('usedFewerThan' in cond) {
+    const k = onceKey(state, db, sourceId, cond.usedFewerThan.key);
+    return (state.usedOncePerTurn ?? []).filter((x) => x === k).length < cond.usedFewerThan.max;
+  }
+  if ('onceFree' in cond) return !(state.usedOncePerTurn ?? []).includes(onceKey(state, db, sourceId, cond.onceFree));
   // ตรวจได้เฉพาะตอนประมวลผลเอฟเฟกต์ในคิว (ดู holds ใน effects.ts)
   if ('summonedByOnStage' in cond || 'summonedBy' in cond || 'summonedBySummonBolt' in cond || 'summonBoltAfterBattleLoss' in cond || 'summonBoltCandidate' in cond || 'uTriggerHitsAtLeast' in cond) return false;
   if ('catalyzable' in cond) {
@@ -1733,7 +1742,10 @@ export function activatableOptions(state: GameState, db: CardDatabase, player: P
     ({ ability: a, from }) =>
       (a.granted || a.levels.includes(level)) &&
       (!a.mainOnly || mainNow) &&
+      // "Flash แอทแท็คสเต็ปของ…" = เฉพาะแอทแท็คสเต็ป (ของเรา / ของคู่แข่ง ตามข้อความ)
+      (!a.attackStep || (!mainNow && (a.attackStep === 'any' || (a.attackStep === 'own') === (state.turnPlayer === player)))) &&
       (a.maxPerTurn === undefined || state.cards[from]!.usedThisTurn.filter((x) => x === a.source).length < a.maxPerTurn) &&
+      (!a.onceByName || !(state.usedOncePerTurn ?? []).includes(onceKey(state, db, from, '@act' + a.source))) &&
       conditionHolds(state, cardId, a.if, false, false, db),
   );
 }
@@ -3211,10 +3223,19 @@ export function canAttackWith(state: GameState, db: CardDatabase, cardId: string
   if (opponentAttackBanned(state, db, cardId)) return false;
   // BS09 สุสานของจักรพรรดิมาร: คอร์ 1 เม็ดโจมตีไม่ได้ / ต้องส่งคอร์ 2 เม็ดลงแทรชเพื่อโจมตี
   if (oneCoreLocked(state, db, cardId)) return false;
-  if (card.cores.length < attackTaxFor(state, db, card.owner)) return false;
+  // เซฟิโร-แอรีส Lv3 (Q3334/Q3335): คอร์บนสปิริตนำออกไม่ได้ = จ่ายภาษีโจมตีจากคอร์บนตัวที่โจมตีไม่ได้ → โจมตีไม่ได้
+  {
+    const tax = attackTaxFor(state, db, card.owner);
+    if (card.cores.length < tax || (tax > 0 && coreTakeLock(state, db, cardId))) return false;
+    // สุสานของจักรพรรดิมาร (Q23614 / Q23615): ดูคอร์ที่เหลือหลังจ่าย · เหลือ 0 = สูญสลาย / เหลือ 1 + "คอร์ 1 เม็ดโจมตีไม่ได้" = ประกาศโจมตีไม่ได้ตั้งแต่แรก
+    if (tax > 0) {
+      const left = card.cores.length - tax;
+      if (left < 1 || (left === 1 && staticSources(state, db, ['p1', 'p2'], 'oneCoreNoBattle').length > 0)) return false;
+    }
+  }
   // BS12 แคพิทัลแคพิทัล: ต้องส่งคอร์ในรีเสิร์ฟลงแทรช
   if (ownerZones(state, cardId).reserve.length < attackReserveTaxFor(state, db, cardId).cores) return false;
-  if (coreTaxedCard(state, db, cardId) && !card.cores.some((c) => !state.cores[c]!.isSoul)) return false;
+  if (coreTaxedCard(state, db, cardId) && (!card.cores.some((c) => !state.cores[c]!.isSoul) || coreTakeLock(state, db, cardId))) return false;
   // "ในเทิร์นนี้ สปิริตคู่แข่งทั้งหมดโจมตีไม่ได้" ลงผลกับสปิริตแต่ละตัว: ตัวที่ไม่รับผลเอฟเฟกต์ของการ์ดต้นเหตุยังโจมตีได้ (เจ้าของโปรเจกต์กำหนด)
   return !(state.attackBans ?? []).some(
     (b) =>
@@ -3321,7 +3342,7 @@ export function blockersFor(state: GameState, db: CardDatabase, defender: Player
     if (attacker && alliesUnblockableBlocked(state, db, attacker.id, def.type)) return false;
     // BS26 ชิโรคาบุโตะ: ผู้โจมตีไม่ถูกป้องกันโดยการ์ดที่เสื่อมสภาพ
     if (attacker && card.state === 'exhausted' && exhaustedBlockBanned(state, db, attacker.id)) return false;
-    if (coreTaxedCard(state, db, id) && !card.cores.some((c) => !state.cores[c]!.isSoul)) return false;
+    if (coreTaxedCard(state, db, id) && (!card.cores.some((c) => !state.cores[c]!.isSoul) || coreTakeLock(state, db, id))) return false;
     // ไทรซอร์ดอน: ป้องกันสปิริตที่ BP น้อยกว่าสปิริตนี้ไม่ได้
     if (attacker && cannotBlockLowerBp(state, db, id) && currentBp(state, db, attacker.id) < currentBp(state, db, id)) return false;
     // โนอา-เฟลอร์: ไม่ถูกป้องกันโดยสปิริต/อัลติเมทคอสต์ไม่เกิน N
@@ -3493,12 +3514,23 @@ export function chargeBonus(
   return n;
 }
 
+/**
+ * key ของ "เทิร์นละ N ครั้ง" ใน state.usedOncePerTurn · key ขึ้นต้น "@" = นับรวมการ์ดชื่อเดียวกันของเจ้าของ
+ * ("เอฟเฟกต์นี้ใช้ได้เทิร์นละ 1 ครั้ง" · กฎทางการ Q217) ไม่งั้นนับต่อใบ
+ */
+export function onceKey(state: GameState, db: CardDatabase | undefined, cardId: string, key: string): string {
+  const c = state.cards[cardId];
+  if (!key.startsWith('@') || !c || !db) return `${cardId}:${key}`;
+  return `${c.owner}#${db.get(c.realCardNo ?? c.cardNo).name}:${key}`;
+}
+
 /** Magic "เอฟเฟกต์นี้ใช้ได้เทิร์นละ 1 ครั้ง" ที่ใช้ไปแล้วในเทิร์นนี้ */
 export function magicUsedUp(state: GameState, db: CardDatabase, player: PlayerId, cardNo: string, timing: 'main' | 'flash'): boolean {
   const def = db.get(cardNo);
   const ab = def.abilities.find((a) => a.kind === 'magic' && a.timing === timing);
   if (!ab || ab.kind !== 'magic' || !ab.oncePerTurn) return false;
-  return (state.usedOncePerTurn ?? []).includes(`${player}:${cardNo}:${ab.source}`);
+  // นับตามชื่อการ์ด (ต่างอาร์ต = ชื่อเดียวกัน)
+  return (state.usedOncePerTurn ?? []).includes(`${player}:${def.name}:${ab.source}`);
 }
 
 // ---------------------------------------------------------------- BS08

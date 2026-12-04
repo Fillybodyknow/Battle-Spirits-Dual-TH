@@ -11,7 +11,7 @@ import { setPrefs, usePrefs, type HandLayout } from '../prefs';
 import { castHandSlots, lessonRunning, sortHand } from '../store';
 import { CastRestCard, pickingCores } from './Fx';
 import { allocOf, isDistributeCandidate, isMultiCardCandidate, pickedOf } from '../store';
-import { actingPlayer, burstPrompted, burstUseChoice, burstUsePicked, canEvolve, db, isMultiHostCandidate, flashPlayer, inMain, isChoiceCandidate, isFxBlocking, handMagicTimings, kagemushaChoice, responseOptions, simulateEvolve, simulateMove, useGame } from '../store';
+import { actingPlayer, burstUseChoice, burstUsePicked, canEvolve, db, isMultiHostCandidate, flashPlayer, inMain, isChoiceCandidate, isFxBlocking, handMagicTimings, kagemushaChoice, responseOptions, simulateEvolve, simulateMove, useGame } from '../store';
 import { useFlashUsable } from './Controls';
 import { useHeld, useShownLife } from './useHeld';
 import { CardBack, CardFace } from './CardFace';
@@ -502,6 +502,9 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
 
   const card = state.cards[cardId]!;
   const def = db.get(card.cardNo);
+  // BS10 Bunshin: ฝั่งที่มองเห็นการ์ดจริงที่คว่ำอยู่ = หน้าการ์ดจางสลับกับหลังการ์ด (เหมือนเบิร์สที่เซ็ท)
+  const realHidden = useGame((s) => hiddenFrom(s, card.owner));
+  const bunshinReal = card.realCardNo && !realHidden ? db.get(card.realCardNo) : undefined;
   // ระหว่างแอนิเมชันเอฟเฟกต์: แสดง BP/Lv เดิมไว้ก่อน จนกว่าจะเล่นถึงจังหวะที่ค่าเปลี่ยน
   const held = useHeld(cardId);
   const level = held?.level ?? cardLevel(state, db, cardId);
@@ -635,7 +638,7 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
           {/* BS17 ออร์แกนปีกทองคำ: การ์ดที่วางคว่ำใต้เน็กซัสนี้ (โผล่มุมซ้ายล่าง + จำนวนใบ) */}
           {card.under && card.under.length > 0 && <UnderStack nexusId={cardId} count={card.under.length} />}
           <div className={`relative z-[1] h-24 w-[4.2rem] shrink-0 transition-transform duration-300 ${exhausted ? 'rotate-90 brightness-75' : ''}`}>
-            <CardFace def={def} size="xs" level={level} />
+            <CardFace def={def} size="xs" level={level} {...(bunshinReal ? { real: bunshinReal } : {})} />
           </div>
           {card.under && card.under.length > 0 && <UnderCount count={card.under.length} flip={matTop} />}
           <CostBadge cardId={cardId} top={matTop} compact />
@@ -731,7 +734,7 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
                 : undefined
           }
         >
-          <CardFace def={def} level={level} />
+          <CardFace def={def} level={level} {...(bunshinReal ? { real: bunshinReal } : {})} />
           {kageTarget && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg ring-4 ring-rose-500" style={{ animation: 'fx-choice-glow 1.4s ease-in-out infinite' }}>
               <span className="rounded bg-rose-600 px-1.5 py-0.5 text-xs font-black text-white shadow">ถูกเล็ง</span>
@@ -1185,8 +1188,8 @@ function BurstSlot({ player, partner }: { player: PlayerId; partner?: boolean })
     return !partner && !!b && b.player === player && !!b.set && mine(player) && !isFxBlocking(s.fx);
   });
   const burstPicked = useGame((s) => burstPickable && burstUsePicked(s)?.fromHand === false);
-  // ถามสั่งใช้เบิร์ส: หน้าการ์ดจางสลับกับหลังการ์ด (เฉพาะเจ้าของที่มองเห็นเบิร์สของตัวเอง)
-  const peek = useGame((s) => !partner && !!burst && visible && mine(player) && burstPrompted(s.state, player) && !isFxBlocking(s.fx));
+  // เบิร์สที่เซ็ทไว้: หน้าการ์ดจางสลับกับหลังการ์ดตลอด (เฉพาะฝั่งที่มองเห็นเบิร์สใบนี้ · เจ้าของโปรเจกต์กำหนด: เดิมเฉพาะตอนถามสั่งใช้)
+  const peek = !!burst && visible && mine(player);
   return (
     <MatSlot
       label="Burst"

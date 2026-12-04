@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { loadAllCards, loadBS23Cards } from '@bs/cards';
 import type { Step } from '@bs/cards';
 import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
-import { cardColors, cardFamilies, cardSymbolTotal, fieldSymbols, coreFloorOf, currentBp, effectBlocked, fieldCost, matchesFilter, payableCost, summonExhaustedSource } from '../src/rules';
+import { enqueue, runQueue } from '../src/effects';
+import { canAttackWith, cardColors, cardFamilies, cardSymbolTotal, fieldSymbols, coreFloorOf, currentBp, effectBlocked, fieldCost, matchesFilter, payableCost, summonExhaustedSource } from '../src/rules';
 
 const db = loadAllCards();
 const no = (name: string, i = 0) => db.all().filter((c) => c.name === name)[i]!.cardNo;
@@ -234,6 +235,20 @@ describe('Booster Set 23 (X ยุค 12 ราศี + CP14)', () => {
     expect(s.cards[victim]!.cores.length).toBe(2);
   });
 
+  it('เซฟิโร-แอรีส Lv3 + สุสานของจักรพรรดิมาร Lv2: ส่งคอร์บนตัวที่โจมตีลงแทรชไม่ได้ = โจมตีไม่ได้ (Q3335 · ผู้เล่นรายงาน 86.3.1)', () => {
+    let s = setup();
+    put(s, 'p2', no('เทพพฤกษาแกะขาว เซฟิโร-แอรีส'), 4);
+    const tomb = put(s, 'p2', no('สุสานของจักรพรรดิมาร'), 3);
+    const mine = put(s, 'p1', DARIU, 3);
+    s = toAttack(s);
+    expect(canAttackWith(s, db, mine)).toBe(false);
+    const r = applyAction(s, { type: 'declareAttack', player: 'p1', attackerId: mine }, db);
+    expect(r.ok).toBe(false);
+    // ไม่มีสุสาน = โจมตีได้ตามปกติ
+    s.players.p2.field = s.players.p2.field.filter((x) => x !== tomb);
+    expect(canAttackWith(s, db, mine)).toBe(true);
+  });
+
   it('อัลติเมท โซดิแอค (SD27): เปิดเจอแต่เบรฟ [ดาราจักร] = แจ้งว่าไม่มีการ์ดที่อัญเชิญได้ · เจอสปิริต [ดาราจักร] BS23 = อัญเชิญได้', () => {
     for (const [topNo, summonable] of [
       [no('เกราะดาวตุลย์ เบรฟลิบรา'), false],
@@ -394,5 +409,61 @@ describe('BS10-X02 เทพโจรมัจฉาคู่ พิสเคก
     expect(s.players.p1.field).not.toContain(pis);
     expect(s.players.p1.hand.length).toBe(h1 - 1);
     expect(s.players.p2.hand.length).toBe(h2 - 1);
+  });
+});
+
+describe('[ร่วมร่าง] เมื่ออัลติเมทนี้… (ผู้เล่นรายงาน 86.3.1)', () => {
+  const HAMMER = no('ค้อนสมิงน้ำเงิน แพนเซอร์แฮมเมอร์');
+  const run = (hostNo: string, cores: number) => {
+    let s = setup();
+    const host = put(s, 'p1', hostNo, cores);
+    brave(s, host, HAMMER);
+    const victim = put(s, 'p2', DARIU, 1);
+    s = attack(toAttack(s), host);
+    for (let i = 0; i < 5 && s.choice; i++) s = choose(s, s.choice.kind === 'card' ? s.choice.candidates[0]! : 0);
+    return { s, victim };
+  };
+  it('แพนเซอร์แฮมเมอร์ร่วมร่างกับสปิริต: โจมตีแล้วไม่ทำลาย', () => {
+    const { s, victim } = run(no('เด็กสมิง แพนเซอร์'), 1);
+    expect(s.players.p2.field).toContain(victim);
+  });
+  it('แพนเซอร์แฮมเมอร์ร่วมร่างกับอัลติเมท: โจมตีแล้วทำลายสปิริตคอสต์ไม่เกิน 3', () => {
+    const ult = db.all().find((c) => c.type === 'ultimate' && c.cost >= 3 && c.abilities.every((a) => a.kind !== 'trigger' && a.kind !== 'staticBp'))!;
+    const { s, victim } = run(ult.cardNo, 6);
+    expect(s.players.p2.field).not.toContain(victim);
+  });
+});
+
+describe('เบรฟเกินจำนวนเมื่อ "ร่วมร่างได้ 2 ใบ" หายไป (Q17922 · ผู้เล่นรายงาน 86.3.1)', () => {
+  it('ชายนิ่ง เพนต้น โอเวอร์เลย์ถูกทำลาย: เจ้าของเพนต้นเลือกแยกเบรฟ 1 ใบ', () => {
+    let s = setup();
+    s.phase = 'main';
+    const overlay = put(s, 'p2', no('ชายนิ่ง เพนต้น โอเวอร์เลย์'), 1);
+    const penton = put(s, 'p2', no('อัศวินศักดิ์สิทธิ์ เพนต้น'), 2);
+    const b1 = brave(s, penton, 'BS31-R074');
+    const b2 = brave(s, penton, 'BS31-C082');
+    const ctx = { s, db, events: [] } as never;
+    enqueue(ctx, { controller: 'p1', sourceId: s.players.p1.deck[0]!, steps: [{ do: 'destroyChosenOpponent', count: 1, filter: { nameIncludes: ['โอเวอร์เลย์'] } } as never], paidWithSoul: false, trashWhenDone: false } as never);
+    runQueue(ctx);
+    for (let i = 0; i < 4 && s.choice?.kind === 'card'; i++) s = choose(s, s.choice.candidates.includes(overlay) ? overlay : s.choice.candidates[0]!);
+    expect(s.players.p2.field).not.toContain(overlay);
+    expect(s.choice?.player).toBe('p2');
+    s = option(s, 'แยก โอคิดาคุ');
+    for (let i = 0; i < 4 && s.choice; i++) s = choose(s, s.choice.kind === 'option' ? s.choice.options.length - 1 : null);
+    expect(s.cards[penton]!.braves).toEqual([b1]);
+    expect(s.cards[penton]!.braves).not.toContain(b2);
+  });
+  it('มีโอเวอร์เลย์อยู่ = ร่วมร่าง 2 ใบได้ ไม่ถาม', () => {
+    let s = setup();
+    s.phase = 'main';
+    put(s, 'p2', no('ชายนิ่ง เพนต้น โอเวอร์เลย์'), 1);
+    const penton = put(s, 'p2', no('อัศวินศักดิ์สิทธิ์ เพนต้น'), 2);
+    brave(s, penton, 'BS31-R074');
+    brave(s, penton, 'BS31-C082');
+    const ctx = { s, db, events: [] } as never;
+    enqueue(ctx, { controller: 'p1', sourceId: s.players.p1.deck[0]!, steps: [{ do: 'draw', count: 1 } as never], paidWithSoul: false, trashWhenDone: false } as never);
+    runQueue(ctx);
+    expect(s.choice).toBeFalsy();
+    expect(s.cards[penton]!.braves.length).toBe(2);
   });
 });
