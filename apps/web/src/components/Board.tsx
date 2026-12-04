@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
@@ -6,7 +6,7 @@ import { burstSetDone, quickAbility, fieldCost, activatableOptions, blockForced,
 import { COLOR_LABEL, playerLabel } from '../format';
 import { GEM_IMG, IMG } from '../assets';
 import type { Fx } from '../store';
-import { blockCandidates, braveSlot, controls, hiddenFrom, mine, braveHostOf, braveHosts, canDropBurst, canQuickSummon, handFieldAction, separatePlacement, viewPlayer, mySeat, partnerName } from '../store';
+import { blockCandidates, braveExtent, braveSlot, controls, hiddenFrom, mine, braveHostOf, braveHosts, canDropBurst, canQuickSummon, handFieldAction, separatePlacement, viewPlayer, mySeat, partnerName } from '../store';
 import { setPrefs, usePrefs, type HandLayout } from '../prefs';
 import { castHandSlots, lessonRunning, sortHand } from '../store';
 import { CastRestCard, pickingCores } from './Fx';
@@ -22,6 +22,15 @@ import { beginCardDrag } from './DragGhost';
 import { BurstMuteBadge } from './QuickDecline';
 
 /** การ์ดนี้มีแอนิเมชันกำลังบินมาที่ตำแหน่งของมัน (ซ่อนตัวจริงไว้ก่อน) */
+/** เผื่อที่รอบการ์ดสำหรับเบรฟที่ยื่นออกไป (ตามกรอบที่เห็นบนจอ) */
+function braveMargins(n: number, exhausted: boolean): CSSProperties | undefined {
+  if (n === 0) return undefined;
+  const e = braveExtent(n, exhausted);
+  const r = (v: number) => (v > 0 ? `${v + 0.2}rem` : undefined);
+  // ด้านล่างมีถาดคอร์ (สูง ~2.2rem) รองอยู่แล้ว
+  return { marginLeft: r(e.left), marginRight: r(e.right), marginTop: r(e.top), marginBottom: r(Math.max(0, e.bottom - 2.2)) };
+}
+
 function useFlying(cardId: string): boolean {
   // ภาพวิ่งชน (charge) ซ่อนการ์ดตัวจริงเองตอนเริ่มวิ่ง
   return useGame((s) => s.fx.some((f) => f.kind === 'fly' && f.hideTarget && f.cardId === cardId));
@@ -676,10 +685,65 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
     );
   }
 
+  /** เบรฟที่ร่วมร่าง: การ์ดเกือบเต็มใบอยู่หลังผู้ร่วมร่าง โผล่ด้านบน (ตำแหน่งจาก braveSlot) */
+  const braveCard = (b: string, bi: number) => {
+          // เป็นเป้าหมายให้เลือก (เช่น ทำลายเบรฟที่ร่วมร่างอยู่)
+          const braveCandidate = !fxBlocking && isChoiceCandidate(state, b);
+          const slot = braveSlot(bi, card.braves.length);
+          const rot = exhausted ? 90 : 0;
+          // ขนาดการ์ดเบรฟ (rem) ตามแนวที่วาง: เสื่อมสภาพ = นอนที่ตำแหน่งเดิม
+          const bw = slot.scale * 7;
+          const bh = slot.scale * 10;
+          // แยกร่าง/ย้ายเบรฟ = เจ้าของเบรฟ (2VS2: เบรฟของเราที่ร่วมร่างกับสปิริตของเพื่อน ดึงกลับได้ · ของเพื่อนบนสปิริตเรา ไม่ได้)
+          const braveMain = braveOwnMain(b);
+          return (
+          <div
+            key={b}
+            data-brave-card={b}
+            data-brave-rot={rot}
+            className={`absolute rounded-lg ${exhausted ? 'brightness-75' : ''} ${flyingBraves.split(',').includes(b) ? 'invisible' : ''} shadow-[0_4px_14px_rgba(0,0,0,0.75)] ${
+              braveCandidate ? 'cursor-pointer ring-4 ring-fuchsia-400' : 'ring-2 ring-emerald-300'
+            }`}
+            title={`Brave: ${db.get(state.cards[b]!.cardNo).name}${braveMain ? ' · คลิกเพื่อแยกร่าง/ย้าย' : ''}`}
+            onMouseEnter={(e) => {
+              e.stopPropagation();
+              hover(b);
+            }}
+            onClick={(e) => {
+              if (braveCandidate) {
+                e.stopPropagation();
+                useGame.getState().choose(b);
+                return;
+              }
+              e.stopPropagation();
+              // คลิกเบรฟ = เปิดรายละเอียดของเบรฟ (ไม่ใช่ผู้ร่วมร่าง) · เทิร์นเราใน Main Step เปิดเมนูแยกร่าง/ย้ายด้วย
+              useGame.setState({ pinned: b });
+              if (!braveMain || state.choice) return;
+              setBraveMenu(braveMenu ? null : b);
+            }}
+            draggable={braveMain && !fxBlocking && !state.choice}
+            onDragStart={(e) => {
+              e.stopPropagation();
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('text/plain', 'brave:' + b);
+              beginCardDrag(e);
+              setBraveMenu(null);
+              useGame.getState().startBraveDrag(b);
+            }}
+            onDragEnd={() => useGame.getState().endBraveDrag()}
+            style={{ width: `${bw}rem`, height: `${bh}rem`, left: `calc(${slot.ax}% - ${bw / 2}rem)`, top: `calc(${slot.ay}% - ${bh / 2}rem)`, zIndex: slot.z, transform: `rotate(${rot}deg)`, transition: 'transform 0.3s', ...(braveCandidate ? { animation: 'fx-choice-glow 1.4s ease-in-out infinite' } : braveMain ? { cursor: 'pointer' } : {}) }}
+          >
+            <CardFace def={db.get(state.cards[b]!.cardNo)} size="sm" />
+          </div>
+          );
+  };
+
   return (
     <div
       data-field-card={cardId}
-      className={`flex shrink-0 flex-col items-center gap-1 transition-[width] duration-300 ${exhausted ? 'w-40' : 'w-28'} ${card.braves.length > 0 ? 'mr-7' : ''} ${card.braves.length > 1 ? 'ml-7' : ''} ${flying ? 'invisible' : ''}`}
+      className={`flex shrink-0 flex-col items-center gap-1 transition-[width,margin] duration-300 ${exhausted ? 'w-40' : 'w-28'} ${flying ? 'invisible' : ''}`}
+      // เบรฟที่ร่วมร่างโผล่ด้านบน (เสื่อมสภาพ = โผล่ด้านขวา): เผื่อที่ไว้ไม่ให้ทับการ์ดใบอื่น
+      style={braveMargins(card.braves.length, exhausted)}
       onMouseEnter={() => hover(cardId)}
       onMouseLeave={() => hover(null)}
       {...(braveDrop
@@ -711,7 +775,7 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
           clickFieldCard(cardId);
         }}
         ref={boxRef}
-        className={`card-lift relative flex items-center justify-center ${exhausted ? 'h-28 w-40' : 'h-40 w-28'} ${draggingThis ? 'opacity-40' : ''}`}
+        className={`card-lift relative isolate flex items-center justify-center ${exhausted ? 'h-28 w-40' : 'h-40 w-28'} ${draggingThis ? 'opacity-40' : ''}`}
         draggable={def.type === 'brave' && ownTurnMain && !fxBlocking && !state.choice}
         onDragStart={(e) => {
           e.dataTransfer.effectAllowed = 'move';
@@ -724,8 +788,13 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
       >
         {/* BS27 Poison Blade: การ์ดที่วางคว่ำใต้สปิริต/อัลติเมทนี้ */}
         {card.under && card.under.length > 0 && <UnderStack nexusId={cardId} count={card.under.length} big />}
+        {/* การ์ด + เบรฟที่ร่วมร่างหมุนไปด้วยกันตอนเสื่อมสภาพ */}
+        {/* เบรฟ (z-0) อยู่หลังการ์ด (z-1) · ป้าย BP / คอสต์ อยู่บนสุด · กล่องนี้ isolate = ไม่ซ้อนข้ามการ์ดใบอื่น */}
+        {card.braves.map((b, bi) => braveCard(b, bi))}
+        <div className={`relative z-[1] h-40 w-28 shrink-0 transition-transform duration-300 ${exhausted ? 'rotate-90' : ''}`}>
         <div
-          className={`relative h-40 w-28 shrink-0 rounded-lg transition-transform duration-300 ${exhausted ? 'rotate-90 brightness-75' : ''} ${ring}`}
+          data-card-face
+          className={`relative z-[1] h-40 w-28 shrink-0 rounded-lg ${exhausted ? 'brightness-75' : ''} ${ring}`}
           style={
             candidate
               ? { animation: 'fx-choice-glow 1.4s ease-in-out infinite' }
@@ -741,10 +810,11 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
             </div>
           )}
         </div>
+        </div>
         {card.under && card.under.length > 0 && <UnderCount count={card.under.length} flip={matTop} />}
         {spirit && (
           <div data-arrow-avoid
-            className={`absolute -top-2.5 -right-2.5 rounded-md px-1.5 py-0.5 text-sm font-black shadow ${matTop ? 'rotate-180' : ''} ${
+            className={`absolute -top-2.5 -right-2.5 z-[3] rounded-md px-1.5 py-0.5 text-sm font-black shadow ${matTop ? 'rotate-180' : ''} ${
               card.turnBp > 0 || bp > (def.levels.find((l) => l.level === level)?.bp ?? 0) ? 'bg-yellow-300 text-slate-900' : 'bg-black/85 text-yellow-300'
             }`}
           >
@@ -784,53 +854,6 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
             {flashPlayer(state) ? `Flash${menuCount > 1 ? ` ×${menuCount}` : ''}` : 'Evolution'}
           </div>
         )}
-        {/* Brave ที่ร่วมร่าง: ซ้อนมุมบนขวาของผู้ร่วมร่าง */}
-        {card.braves.map((b, bi) => {
-          // เป็นเป้าหมายให้เลือก (เช่น ทำลายเบรฟที่ร่วมร่างอยู่)
-          const braveCandidate = !fxBlocking && isChoiceCandidate(state, b);
-          const slot = braveSlot(bi, card.braves.length);
-          // แยกร่าง/ย้ายเบรฟ = เจ้าของเบรฟ (2VS2: เบรฟของเราที่ร่วมร่างกับสปิริตของเพื่อน ดึงกลับได้ · ของเพื่อนบนสปิริตเรา ไม่ได้)
-          const braveMain = braveOwnMain(b);
-          return (
-          <div
-            key={b}
-            data-brave-card={b}
-            className={`absolute z-[5] h-[4.6rem] w-[3.3rem] rounded ${slot.right ? '-right-8 rotate-12' : '-left-8 -rotate-12'} ${flyingBraves.split(',').includes(b) ? 'invisible' : ''} shadow-[0_4px_10px_rgba(0,0,0,0.7)] ${
-              braveCandidate ? 'cursor-pointer ring-4 ring-fuchsia-400' : 'ring-2 ring-emerald-300'
-            }`}
-            title={`Brave: ${db.get(state.cards[b]!.cardNo).name}${braveMain ? ' · คลิกเพื่อแยกร่าง/ย้าย' : ''}`}
-            onMouseEnter={(e) => {
-              e.stopPropagation();
-              hover(b);
-            }}
-            onClick={(e) => {
-              if (braveCandidate) {
-                e.stopPropagation();
-                useGame.getState().choose(b);
-                return;
-              }
-              e.stopPropagation();
-              // คลิกเบรฟ = เปิดรายละเอียดของเบรฟ (ไม่ใช่ผู้ร่วมร่าง) · เทิร์นเราใน Main Step เปิดเมนูแยกร่าง/ย้ายด้วย
-              useGame.setState({ pinned: b });
-              if (!braveMain || state.choice) return;
-              setBraveMenu(braveMenu ? null : b);
-            }}
-            draggable={braveMain && !fxBlocking && !state.choice}
-            onDragStart={(e) => {
-              e.stopPropagation();
-              e.dataTransfer.effectAllowed = 'move';
-              e.dataTransfer.setData('text/plain', 'brave:' + b);
-              beginCardDrag(e);
-              setBraveMenu(null);
-              useGame.getState().startBraveDrag(b);
-            }}
-            onDragEnd={() => useGame.getState().endBraveDrag()}
-            style={{ top: slot.top, ...(braveCandidate ? { animation: 'fx-choice-glow 1.4s ease-in-out infinite' } : braveMain ? { cursor: 'pointer' } : {}) }}
-          >
-            <CardFace def={db.get(state.cards[b]!.cardNo)} size="xs" />
-          </div>
-          );
-        })}
         {braveMenu && (braveMenu === cardId ? ownTurnMain : braveOwnMain(braveMenu)) && <BraveMenu braveId={braveMenu} anchor={boxRef} onClose={() => setBraveMenu(null)} />}
         {(braveDrop || fieldBraveDrop) && (
           <div data-arrow-avoid className="absolute inset-x-1 bottom-1 z-10 rounded bg-emerald-400 py-0.5 text-center text-xs font-bold text-slate-900 shadow">
@@ -967,7 +990,7 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
       {/* ถาด Core: ลากออกไปได้ วางเข้ามาได้ */}
       <div
         onClick={() => clickFieldCard(cardId)}
-        className={`tray-well flex h-8 w-full items-center justify-center rounded-md border px-1 py-0.5 ${
+        className={`tray-well relative z-[2] flex h-8 w-full items-center justify-center rounded-md border px-1 py-0.5 ${
           over ? 'border-emerald-400 bg-emerald-400/20' : 'border-white/10 bg-black/40'
         }`}
       >

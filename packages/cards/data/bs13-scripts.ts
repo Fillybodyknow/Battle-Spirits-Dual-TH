@@ -109,7 +109,8 @@ export const BS13_SCRIPTS: Record<string, CardScript> = {
     {
       kind: 'burst',
       on: 'afterLifeLost',
-      steps: [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxBp: 15000 }, if: { lifeAtMost: 3 } }, { do: 'summonThisFree' }],
+      // Q19304 (แนวเดียวกัน): ไลฟ์เกิน 3 = ท่อนแรกไม่ทำงาน และไม่อัญเชิญ
+      steps: [when({ lifeAtMost: 3 }, [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxBp: 15000 } }, { do: 'summonThisFree' }])],
     },
     // ตีระบุ (กติกา 14)
     { kind: 'trigger', on: 'attack', levels: [2, 3, 4], steps: [{ do: 'chooseBlockers', filter: { types: SPIRIT }, direct: true }] },
@@ -298,7 +299,8 @@ export const BS13_SCRIPTS: Record<string, CardScript> = {
   ],
   'หกเทพพิสุทธิ์ โครม-ริเซลฟาร์ แห่งปราการเหล็ก': [
     // คอสต์ 8 ขณะมีสปิริตที่ไม่ใช่สีขาวบนฟิลด์เรา (การ์ดในมือ: คอสต์อัญเชิญ)
-    { kind: 'selfCostIf', cost: 8, if: { allyHas: { types: SPIRIT, notColors: ['white'] } } },
+    // Q5349: สปิริตหลายสีที่มีสีอื่นนอกจากขาว (แดง+ขาว / เนก้า-ไทฟอน Lv2 ขาว+ม่วง) นับด้วย = มีสีใดสีหนึ่งที่ไม่ใช่ขาว (ผู้เล่นรายงาน 86.4.1)
+    { kind: 'selfCostIf', cost: 8, if: { allyHas: { types: SPIRIT, colorsAny: ['red', 'purple', 'green', 'yellow', 'blue'] } } },
     // Ultra Shield: แดง/ม่วง/เขียว/ขาว/เหลือง/ฟ้า
     { kind: 'effectImmune', levels: ALL2, scope: 'self', colors: ['red', 'purple', 'green', 'white', 'yellow', 'blue'], types: ULTRA },
     // ไลฟ์เหลือ 1: สปิริตสีขาวทั้งหมดของเราไม่รับผลเอฟเฟกต์ทั้งหมดของคู่แข่ง
@@ -392,7 +394,7 @@ export const BS13_SCRIPTS: Record<string, CardScript> = {
       kind: 'burst',
       soul: true,
       on: 'afterLifeLost',
-      steps: [when({ lifeAtMost: 3 }, [{ do: 'debuffAllOpponent', amount: 10000, filter: { types: SPIRITISH }, destroyAtZero: true }]), { do: 'summonThisFree' }],
+      steps: [when({ lifeAtMost: 3 }, [{ do: 'debuffAllOpponent', amount: 10000, filter: { types: SPIRITISH }, destroyAtZero: true }, { do: 'summonThisFree' }])],
     },
     { kind: 'destroyOppAtZero', levels: L23 },
   ],

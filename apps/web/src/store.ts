@@ -716,6 +716,8 @@ export type Fx =
       mode: 'draw' | 'play' | 'magic' | 'burst' | 'move' | 'brave' | 'split';
       /** (split) การ์ดต้นทางที่ใช้ Bunshin: ภาพเงาตอนหลุดออกมา */
       sourceId?: string;
+      /** (split) ด้านที่ร่างแยกหลุดออกจากร่างต้น (บนจอ): 1 = ขวา, -1 = ซ้าย */
+      side?: 1 | -1;
       /** (brave) ผู้ร่วมร่าง */
       via?: string;
       /** มุมหมุนตอนเริ่ม (การ์ดที่นอนอยู่บนสนาม = 90) แล้วค่อยตั้งตรงระหว่างบิน */
@@ -895,10 +897,35 @@ export const CUTIN_SLAM = 0.17;
  * ตำแหน่งเบรฟที่ร่วมร่าง (ใบที่ bi จากทั้งหมด n ใบ): สลับขวา/ซ้าย แล้วเรียงเป็นแถวลงมา
  * (ชิซุรุร่วมร่างได้ 3 ใบขึ้นไป: ใบที่ 3 ไม่ซ้อนทับใบแรก) · top = ระยะจากขอบบนการ์ด (rem)
  */
-export function braveSlot(bi: number, n: number): { right: boolean; top: string } {
-  const rows = Math.ceil(n / 2);
-  const step = rows > 1 ? Math.min(2.8, 4.6 / (rows - 1)) : 0;
-  return { right: bi % 2 === 0, top: `${(rows > 1 ? 0.6 : 1.5) + Math.floor(bi / 2) * step}rem` };
+/**
+ * ตำแหน่งเบรฟที่ร่วมร่าง (เจ้าของโปรเจกต์กำหนด): การ์ดเบรฟตั้งตรงอยู่ "หลัง" ผู้ร่วมร่าง จุดศูนย์กลางอยู่ที่มุม/ขอบของการ์ดตามที่เห็นบนจอ
+ *  1 = บนซ้าย · 2 = บนขวา · 3 = ล่างซ้าย · 4 = ล่างขวา · 5 = กลางซ้าย · 6 = กลางขวา (7 ขึ้นไป = วนซ้ำ เยื้องเข้าด้านใน)
+ *  เสื่อมสภาพ = เบรฟนอนอยู่ที่ตำแหน่งเดิมบนจอ (ไม่ย้ายตามมุมของผู้ร่วมร่าง) · มากกว่า 4 ใบ = การ์ดเล็กลงตามจำนวน
+ * ax / ay = จุดศูนย์กลางเป็น % ของกรอบการ์ดที่เห็น, scale = ขนาดเทียบการ์ด, z = ลำดับซ้อน
+ */
+export function braveScale(n: number): number {
+  return n <= 4 ? 0.8 : Math.max(0.52, 0.8 - 0.07 * (n - 4));
+}
+const BRAVE_ANCHORS: [number, number][] = [[0, 0], [100, 0], [0, 100], [100, 100], [0, 50], [100, 50]];
+export function braveSlot(bi: number, n: number): { ax: number; ay: number; right: boolean; scale: number; z: number } {
+  const [x, y] = BRAVE_ANCHORS[bi % 6]!;
+  const layer = Math.floor(bi / 6);
+  const inX = x === 0 ? layer * 12 : -layer * 12;
+  return { ax: x + inX, ay: y, right: x > 50, scale: braveScale(n), z: bi < 4 ? 0 : -1 };
+}
+/** ที่ที่เบรฟยื่นออกนอกกรอบการ์ดที่เห็น (rem): ซ้าย / ขวา / บน / ล่าง · การ์ดตั้ง 7×10rem, นอน 10×7rem */
+export function braveExtent(n: number, exhausted = false): { left: number; right: number; top: number; bottom: number } {
+  if (n <= 0) return { left: 0, right: 0, top: 0, bottom: 0 };
+  const s = braveScale(n);
+  const bw = s * (exhausted ? 10 : 7);
+  const bh = s * (exhausted ? 7 : 10);
+  const used = Array.from({ length: Math.min(n, 6) }, (_, i) => BRAVE_ANCHORS[i]!);
+  return {
+    left: used.some(([x]) => x === 0) ? bw / 2 : 0,
+    right: used.some(([x]) => x === 100) ? bw / 2 : 0,
+    top: used.some(([, y]) => y === 0) ? bh / 2 : 0,
+    bottom: used.some(([, y]) => y === 100) ? bh / 2 : 0,
+  };
 }
 
 /**
@@ -991,7 +1018,7 @@ const T = {
   /** เบรฟลอยไปร่วมร่าง */
   braveJoin: 900,
   /** Bunshin: ร่างแยกหลุดออกจากต้นทางจนลงช่อง */
-  split: 1100,
+  split: 1300,
   /** Magic / Burst ค้างกลางจอก่อนผลเกิด (แบบเดิม) */
   spell: 1250,
   /** Spell Stage: ยก/พลิก → ไปที่เวที → เรืองแสง ก่อนผลของการ์ดเริ่ม */
@@ -1267,7 +1294,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         // Bunshin: ร่างแยกหลุดออกจากสปิริตที่ใช้ความสามารถ (ต้นทางไม่อยู่บนสนาม = ออกจากเด็ค)
         const src = onAnyField(e.sourceId) ? `[data-field-card="${e.sourceId}"] > div:first-child` : `[data-deck="${e.player}"]`;
         const srcOnField = onAnyField(e.sourceId);
-        out.push({ kind: 'fly', cardId: e.cardId, from: src, to: `[data-field-card="${e.cardId}"] > div:first-child`, mode: 'split', ...(srcOnField ? { sourceId: e.sourceId, fromRotate: lyingRot(e.sourceId) } : {}), delay: t, hideTarget: true });
+        out.push({ kind: 'fly', cardId: e.cardId, from: src, to: `[data-field-card="${e.cardId}"] > div:first-child`, mode: 'split', side: e.index % 2 === 0 ? 1 : -1, ...(srcOnField ? { sourceId: e.sourceId, fromRotate: lyingRot(e.sourceId) } : {}), delay: t, hideTarget: true });
         t += T.split;
         break;
       }
@@ -2020,7 +2047,7 @@ function fxEnd(f: FxInput): number {
   const d = 'delay' in f ? (f.delay ?? 0) : 0;
   switch (f.kind) {
     case 'fly':
-      return d + (f.mode === 'play' && f.heavy ? 1100 : { draw: 420, move: 480, play: 640, magic: 2000, burst: 1900, brave: 900, split: 1000 }[f.mode]);
+      return d + (f.mode === 'play' && f.heavy ? 1100 : { draw: 420, move: 480, play: 640, magic: 2000, burst: 1900, brave: 900, split: 1200 }[f.mode]);
     case 'summon':
       return d + (f.special ? CUTIN_MS.special : CUTIN_MS.normal);
     case 'spell':

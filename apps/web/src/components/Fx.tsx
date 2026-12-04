@@ -1205,6 +1205,17 @@ function boardCenter(w: number, h: number): Rect {
 }
 
 /** คีย์เฟรมกล่องแบบ left/top/width/height (ต้องจัดหน้า + วาดการ์ดใหม่ทุกเฟรม: ใช้กับท่าที่ยังไม่ได้ย้ายไปใช้ boxFrame เท่านั้น) */
+/** กรอบของเบรฟที่ร่วมร่าง: ขนาดจริงของการ์ด (ไม่ใช่กรอบที่ขยายเพราะหมุน) วางกลางตำแหน่งบนจอ · กระดานที่ถูกย่อคิดสัดส่วนจากกล่องนอกของผู้ร่วมร่าง */
+function braveRect(el: HTMLElement | null): Rect | null {
+  const r = rectOf(el);
+  if (!el || !r) return null;
+  const box = el.closest('[data-field-card]')?.firstElementChild as HTMLElement | null;
+  const k = box && box.offsetWidth ? box.getBoundingClientRect().width / box.offsetWidth : 1;
+  const w = el.offsetWidth * k;
+  const h = el.offsetHeight * k;
+  return { x: r.x + r.w / 2 - w / 2, y: r.y + r.h / 2 - h / 2, w, h };
+}
+
 const frame = (r: Rect, extra: Keyframe = {}): Keyframe => ({ left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px`, ...extra });
 
 /**
@@ -1503,28 +1514,32 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
       // Bunshin: ต้นทางเรืองเขียว → เงาโปร่งแสงหลุดออกมาเยื้องข้าง ๆ → ลอยไปช่องใหม่ แล้วเงาจางเหลือการ์ดคว่ำ
       const slot = rectOf(document.querySelector(fx.to)) ?? fx.toRect ?? null;
       if (!slot) return onDone();
-      const dx = slot.x - from.x;
-      const peel = { x: from.x + Math.sign(dx || 1) * from.w * 0.35, y: from.y - 18, w: from.w * 1.06, h: from.h * 1.06 };
+      // หลุดออกข้างร่างต้น: ใบแรกออกขวา ใบที่สองออกซ้าย สลับกันไป (บนจอ) แล้วค่อยลอยไปช่องของตัวเอง
+      // ด้านตามช่องจริงบนจอ (ฝั่งคู่แข่งกระดานหมุน 180°) · ช่องตรงกันพอดี = ใช้ลำดับ
+      const side = Math.abs(slot.x - from.x) > 4 ? (slot.x > from.x ? 1 : -1) : (fx.side ?? 1);
+      const peel = { x: from.x + side * from.w * 1.08, y: from.y - 14, w: from.w * 1.04, h: from.h * 1.04 };
       const glow = '0 0 28px 10px rgba(52,211,153,0.85)';
       anim = el.animate(
         [
           frame(from, { opacity: 0, transform: `rotate(${fx.fromRotate ?? 0}deg)`, filter: 'brightness(2.2) saturate(0.6)', boxShadow: glow }),
           frame(from, { offset: 0.12, opacity: 0.85, transform: `rotate(${fx.fromRotate ?? 0}deg)`, filter: 'brightness(2.2) saturate(0.6)', boxShadow: glow }),
-          frame(peel, { offset: 0.38, opacity: 0.75, transform: 'rotate(-6deg)', filter: 'brightness(1.6) saturate(0.7)', boxShadow: glow, easing: 'cubic-bezier(.5,0,.3,1)' }),
+          frame(peel, { offset: 0.34, opacity: 0.8, transform: `rotate(${side * 5}deg)`, filter: 'brightness(1.6) saturate(0.7)', boxShadow: glow }),
+          // ค้างข้างร่างต้นครู่หนึ่ง (เห็นว่าแยกออกมาเป็นอีกร่าง)
+          frame(peel, { offset: 0.52, opacity: 0.8, transform: `rotate(${side * 3}deg)`, filter: 'brightness(1.5) saturate(0.7)', boxShadow: glow, easing: 'cubic-bezier(.5,0,.3,1)' }),
           frame(slot, { opacity: 1, transform: 'rotate(0deg)', filter: 'brightness(1.4)', boxShadow: glow }),
         ],
-        { duration: 1000, delay: fx.delay, fill: 'both' },
+        { duration: 1200, delay: fx.delay, fill: 'both' },
       );
       const srcEl = fx.sourceId ? document.querySelector(`[data-field-card="${fx.sourceId}"] > div:first-child`) : null;
       if (srcEl) setTimeout(() => landImpact(srcEl, '#34d399', false), fx.delay);
     } else if (fx.mode === 'brave') {
       // ร่วมร่าง: ลอยขึ้นเหนือผู้ร่วมร่าง (ขนาดใกล้เคียงการ์ดบนสนาม) → หมุนลงช่องเบรฟที่มุมการ์ด
       const slotEl = document.querySelector<HTMLElement>(fx.to);
-      const slot = rectOf(slotEl);
+      const slot = braveRect(slotEl);
       if (!slotEl || !slot) return onDone();
       const host = fx.via ? rectOf(document.querySelector(fx.via)) : null;
-      const rot = slotEl.className.includes('-rotate-12') ? -12 : 12;
-      const over = host ? { x: host.x + host.w * 0.15, y: host.y - host.h * 0.45, w: host.w * 0.7, h: host.h * 0.7 } : slot;
+      const rot = Number(slotEl.dataset.braveRot ?? 0);
+      const over = host ? { x: host.x + host.w * 0.1, y: host.y - host.h * 0.75, w: host.w * 0.8, h: host.h * 0.8 } : slot;
       const glow = '0 0 26px 8px rgba(52,211,153,0.85)';
       anim = el.animate(
         [
@@ -1629,7 +1644,7 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
         {(faceDown && !revealed) || !flipped ? <CardBack /> : <CardFace def={def} />}
         {/* Bunshin: เงาของการ์ดต้นทางทับอยู่ แล้วค่อย ๆ จางเหลือการ์ดคว่ำ (ร่างแยก) */}
         {fx.mode === 'split' && splitSrc && (
-          <div className="absolute inset-0" style={{ animation: `fx-split-fade 1000ms ${fx.delay}ms ease-in both` }}>
+          <div className="absolute inset-0" style={{ animation: `fx-split-fade 1200ms ${fx.delay}ms ease-in both` }}>
             <CardFace def={splitSrc} />
           </div>
         )}
@@ -1724,7 +1739,7 @@ function CardActivate({ fx, onDone }: { fx: Extract<Fx, { kind: 'cardActivate' }
     if ((!el && !fx.rect) || !owner) return onDone();
     // การ์ดบนสนาม: ซ่อนแค่หน้าการ์ด (ป้าย BP / Brave ที่ร่วมร่างยังอยู่)
     const faceOf = () =>
-      el ? (!fx.hand && !fx.brave && !fx.trash ? ((el.firstElementChild as HTMLElement | null) ?? el) : el) : document.querySelector<HTMLElement>(`[data-ghost-card="${fx.cardId}"]`);
+      el ? (!fx.hand && !fx.brave && !fx.trash ? (el.querySelector<HTMLElement>('[data-card-face]') ?? (el.firstElementChild as HTMLElement | null) ?? el) : el) : document.querySelector<HTMLElement>(`[data-ghost-card="${fx.cardId}"]`);
     let face: HTMLElement | null = null;
     // ขนาดจริงของกล่อง (ไม่รวมการหมุนของพัดบนมือ) วางกลางกรอบที่เห็นบนจอ
     // (การ์ดบนสนามที่แถวถูกย่อ: ใช้ขนาดหลังย่อ)
@@ -3762,8 +3777,9 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
   /** Brave ที่ร่วมร่าง: ตำแหน่งบนกระดานตอนเริ่ม (ลอยออกจากช่อง แล้วพุ่งเคียงข้างผู้ร่วมร่าง) · หาไม่เจอ = ติดไปกับการ์ดแบบเดิม */
   const [braves] = useState(() =>
     (card?.braves ?? []).flatMap((b, bi, all) => {
-      const r = rectOf(document.querySelector(`[data-brave-card="${b}"]`));
-      return r ? [{ id: b, cardNo: useGame.getState().state.cards[b]!.cardNo, x: r.x + r.w / 2, y: r.y + r.h / 2, right: braveSlot(bi, all.length).right }] : [];
+      const el = document.querySelector<HTMLElement>(`[data-brave-card="${b}"]`);
+      const r = braveRect(el);
+      return r && el ? [{ id: b, cardNo: useGame.getState().state.cards[b]!.cardNo, x: r.x + r.w / 2, y: r.y + r.h / 2, w: r.w, h: r.h, rot: Number(el.dataset.braveRot ?? 0), right: braveSlot(bi, all.length).right }] : [];
     }),
   );
   const braveRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -3898,7 +3914,7 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
         const sy = b.y - cy;
         const side = sx * nx + sy * ny >= 0 ? 1 : -1;
         const d = cardW * (1.22 + 0.8 * Math.floor(j / 2));
-        const slotRot = b.right ? 12 : -12;
+        const slotRot = b.rot;
         const at = (px: number, py: number, lat: number, fwd: number) => [px + nx * side * lat + ux * fwd - sx, py + ny * side * lat + uy * fwd - sy] as const;
         // ลอยออกจากช่อง (LIFT) → ถอยชาร์จพร้อมกันเป็นแถวข้างตัว (WIND) → พุ่งหุบเข้าชน (HIT) → กลับเข้าช่อง
         const lift = at(P.lift[0]!, P.lift[1]!, d * 0.75, -cardH * 0.08);
@@ -3911,10 +3927,10 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
             [
               // มุมเดียวกับการ์ดที่ตี: บิดตัวง้างไปพร้อมกัน → หันหัวเข้าเป้า → เอียงเลยนิดตอนชน (+ กางออกเล็กน้อยตามข้าง)
               { transform: tr(0, 0, slotRot, 1), easing: E.lift },
-              { transform: tr(lift[0], lift[1], twist + slotRot * 0.3, 1.35), offset: LIFT, easing: E.wind },
-              { transform: tr(form[0], form[1], aim - side * 4, 1.5), offset: WIND, easing: E.dash },
-              { transform: tr(hit[0], hit[1], aim * 1.15, 1.62), offset: HIT_AT, easing: fx.dies ? E.recoil : E.recoil },
-              { transform: tr(back[0], back[1], aim + side * 3, 1.4), offset: BACK, easing: E.home },
+              { transform: tr(lift[0], lift[1], twist, 0.75), offset: LIFT, easing: E.wind },
+              { transform: tr(form[0], form[1], aim - side * 4, 0.8), offset: WIND, easing: E.dash },
+              { transform: tr(hit[0], hit[1], aim * 1.15, 0.86), offset: HIT_AT, easing: fx.dies ? E.recoil : E.recoil },
+              { transform: tr(back[0], back[1], aim + side * 3, 0.75), offset: BACK, easing: E.home },
               { transform: tr(end[0], end[1], slotRot, 1), offset: HOME },
               { transform: tr(end[0], end[1], slotRot, 1) },
             ].map((k) => ({ ...k, opacity: 1 })),
@@ -4024,10 +4040,10 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
             {(detached ? [] : (card?.braves ?? [])).map((b, bi, all) => (
               <div
                 key={b}
-                className={`absolute h-[4.6rem] w-[3.3rem] rounded shadow-[0_4px_10px_rgba(0,0,0,0.7)] ring-2 ring-emerald-300 ${braveSlot(bi, all.length).right ? '-right-8 rotate-12' : '-left-8 -rotate-12'}`}
-                style={{ top: braveSlot(bi, all.length).top }}
+                className="absolute -z-10 rounded-lg shadow-[0_4px_10px_rgba(0,0,0,0.7)] ring-2 ring-emerald-300"
+                style={(() => { const sl = braveSlot(bi, all.length); return { width: `${sl.scale * 100}%`, height: `${sl.scale * 100}%`, left: `${sl.ax - sl.scale * 50}%`, top: `${sl.ay - sl.scale * 50}%` }; })()}
               >
-                <CardFace def={db.get(useGame.getState().state.cards[b]!.cardNo)} size="xs" />
+                <CardFace def={db.get(useGame.getState().state.cards[b]!.cardNo)} size="sm" />
               </div>
             ))}
           </div>
@@ -4042,11 +4058,11 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
               braveRefs.current[j] = el;
             }}
             className="pointer-events-none fixed z-[42] rounded ring-2 ring-emerald-300 shadow-[0_8px_22px_rgba(0,0,0,0.75),0_0_18px_rgba(110,231,183,0.55)]"
-            style={{ left: b.x - 26.4, top: b.y - 36.8, width: 52.8, height: 73.6, ...(onBoard ? { opacity: 0 } : {}) }}
+            style={{ left: b.x - b.w / 2, top: b.y - b.h / 2, width: b.w, height: b.h, ...(onBoard ? { opacity: 0 } : {}) }}
           >
             <Upside on={upsideFor(card?.owner)}>
               <div className="h-full w-full">
-                <CardFace def={db.get(b.cardNo)} size="xs" />
+                <CardFace def={db.get(b.cardNo)} size="sm" />
               </div>
             </Upside>
           </div>

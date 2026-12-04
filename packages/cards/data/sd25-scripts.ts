@@ -54,7 +54,7 @@ export const SD25_SCRIPTS: Record<string, CardScript> = {
     { kind: 'trigger', on: ['attack', 'block'], levels: L23, steps: [draw(1), destroyBp(3000)] },
   ],
   'หกดาวทักษิณ เบลซซิ่ง-ดราก้อน': [
-    { kind: 'burst', on: 'afterLifeLost', steps: [when({ lifeAtMost: 3 }, [destroyBp(10000)]), { do: 'summonThisFree' }] },
+    { kind: 'burst', on: 'afterLifeLost', steps: [when({ lifeAtMost: 3 }, [destroyBp(10000), { do: 'summonThisFree' }])] },
     { kind: 'trigger', on: ['attack', 'block'], levels: L23, steps: [draw(1)] },
     // ตัวนี้เองไม่ใช่เผ่ามังกรดวงดาว (ขุนพลดวงดาว/มังกรโบราณ) = ไม่นับตอนตัวเองโจมตี
     {

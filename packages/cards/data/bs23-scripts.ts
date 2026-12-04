@@ -442,7 +442,7 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
   ],
   // CP14-X13
   'มังกรจ้าวสูงสุด อัลติเมท ยามาโตะ': [
-    { kind: 'burst', on: 'afterLifeLost', steps: [when({ lifeAtMost: 3 }, [destroy({ types: ULT, maxBp: 20000 })]), { do: 'summonThisFree' }] },
+    { kind: 'burst', on: 'afterLifeLost', steps: [when({ lifeAtMost: 3 }, [destroy({ types: ULT, maxBp: 20000 }), { do: 'summonThisFree' }])] },
     uTrigger([4, 5, 6], [{ do: 'ultBlockedLifeThisTurn' }]),
   ],
   // CP14-X14A … X14T (6 สี)

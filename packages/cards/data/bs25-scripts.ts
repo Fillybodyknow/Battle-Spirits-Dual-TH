@@ -272,7 +272,8 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
       kind: 'trigger',
       on: 'attack',
       levels: ALL3,
-      steps: [draw(), { do: 'atBattleEnd', steps: [{ do: 'summonFromHandFree', filter: { types: ['spirit', 'ultimate'], families: [SWORD_USER, RYUJIN] } }] }],
+      // Q5247: ถูกทำลาย (ออกจากสนาม) ก่อนจบการต่อสู้ = ท่อนอัญเชิญไม่ทำงาน (ผู้เล่นรายงาน 86.3.1)
+      steps: [draw(), { do: 'atBattleEnd', steps: [{ do: 'requireSelfLevel', levels: ALL3 }, { do: 'summonFromHandFree', filter: { types: ['spirit', 'ultimate'], families: [SWORD_USER, RYUJIN] } }] }],
     },
     [
       { kind: 'trigger', on: 'attack', levels: L23, if: braved, steps: [{ do: 'chooseBlockers', direct: true, filter: { types: SPIRITISH } }] },

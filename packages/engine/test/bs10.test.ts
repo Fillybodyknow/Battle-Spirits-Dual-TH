@@ -292,6 +292,10 @@ describe('Booster Set 10', () => {
       expect(c.realCardNo).toBe(DARIU);
       expect(currentBp(s, db, id)).toBe(3000);
     }
+    // ร่างต้นอยู่กลาง: ใบแรกขวา ใบที่สองซ้าย
+    const f = s.players.p1.field;
+    expect(f.indexOf(top[1]!)).toBe(f.indexOf(yoroi) - 1);
+    expect(f.indexOf(top[0]!)).toBe(f.indexOf(yoroi) + 1);
     // ร่างแยกรวมร่างไม่ได้
     expect(braveFits(db.get(no('ไดกิว-อาร์มส์')), db.get('SMP-BUNSHIN'))).toBe(false);
   });

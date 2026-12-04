@@ -203,6 +203,21 @@ describe('Booster Set 25 (BS30)', () => {
     expect(s.players.p1.field).toContain(god);
   });
 
+  it('เทพดาบไร้เทียมทาน ริวแมน ก็อดซอร์ด: ถูกทำลายก่อนจบการต่อสู้ = ไม่อัญเชิญจากมือ · รอด = อัญเชิญได้ (Q5247 · ผู้เล่นรายงาน 86.3.1)', () => {
+    for (const blocked of [true, false]) {
+      let s = setup();
+      const god = put(s, 'p1', no('เทพดาบไร้เทียมทาน ริวแมน ก็อดซอร์ด'), 1); // Lv1 BP 4000
+      const inHand = card(s, 'p1', no('เทพดาบไร้เทียมทาน ริวแมน ก็อดซอร์ด'), 'hand');
+      const blocker = put(s, 'p2', FORMULAR, 1); // BP 15000
+      s = passFlash(settle(attack(toAttack(s), god)));
+      s = blocked ? act(s, { type: 'declareBlock', player: 'p2', blockerId: blocker }) : act(s, { type: 'noBlock', player: 'p2' });
+      s = passFlash(settle(s));
+      s = settle(s, [inHand]);
+      expect(s.players.p1.field.includes(god)).toBe(!blocked);
+      expect(s.players.p1.field.includes(inHand)).toBe(!blocked);
+    }
+  });
+
   it('ขวานดาวใหญ่ อัลเดบารัน [ร่วมร่าง]: U Trigger ของอัลติเมทนี้ถูก Guard = ทำลายสปิริต/อัลติเมท BP ไม่เกิน 20000', () => {
     let s = setup();
     const ult = put(s, 'p1', no('ริวแมน ซอร์ดเบรกเกอร์'), 2); // Lv4 · คอสต์ 5 + เบรฟ 3 = 8

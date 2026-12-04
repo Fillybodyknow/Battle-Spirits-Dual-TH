@@ -832,7 +832,7 @@ export type GameEvent =
   /** BS10 Bunshin: การ์ดบนสุดเด็คกลายเป็นสปิริตร่างแยก */
   | { type: 'bunshin'; player: PlayerId; cardIds: string[] }
   /** BS10 Bunshin: สปิริตร่างแยก 1 ใบลงสนามแล้ว (sourceId = การ์ดที่ใช้ Bunshin · หน้าเว็บ = ฉากแยกร่าง) */
-  | { type: 'bunshinPlaced'; player: PlayerId; cardId: string; sourceId: string }
+  | { type: 'bunshinPlaced'; player: PlayerId; cardId: string; sourceId: string; /** ลำดับในครั้งนี้ (0, 1, …) */ index: number }
   /** BS17 ออร์แกนปีกทองคำ: นำใบบนสุดเด็คไปวางคว่ำใต้การ์ดนี้ */
   | { type: 'deckToUnder'; player: PlayerId; cardId: string; cardIds: string[] }
   /** BS17 ออร์แกนปีกทองคำ: ทิ้งการ์ดใต้การ์ดนี้ลงแทรช */

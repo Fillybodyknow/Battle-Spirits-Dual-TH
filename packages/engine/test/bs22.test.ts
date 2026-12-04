@@ -762,3 +762,25 @@ describe('"เอฟเฟกต์นี้ใช้ได้เทิร์น
     expect(sky.oncePerTurn).toBeUndefined();
   });
 });
+
+describe('เบิร์ส "เมื่อไลฟ์เราไม่เกิน 3, X. หลังจากเอฟเฟกต์นี้ทำงาน, อัญเชิญ" (Q19304 · ผู้เล่นรายงาน 86.4.1)', () => {
+  for (const life of [5, 3]) {
+    it(`สมิงจักรกลรุ่นใหม่ บลิซซา-ไลก้า: ไลฟ์ ${life} = ${life <= 3 ? 'อัญเชิญ' : 'ไม่อัญเชิญ'}`, () => {
+      let s = setup();
+      const blz = card(s, 'p1', no('สมิงจักรกลรุ่นใหม่ บลิซซา-ไลก้า'), 'hand');
+      s.players.p1.hand = s.players.p1.hand.filter((x) => x !== blz);
+      s.players.p1.burst = blz;
+      const big = db.all().find((c) => c.type === 'spirit' && c.cost >= 3 && c.abilities.length === 0)!;
+      put(s, 'p1', big.cardNo, 1); // เงื่อนไขอัญเชิญ: สปิริตคอสต์ 3 ขึ้นไป
+      while (s.players.p1.life.length > life) s.players.p1.trashCores.push(s.players.p1.life.pop()!);
+      const atk = put(s, 'p2', DARIU, 1);
+      s.turnPlayer = 'p2';
+      s.phase = 'main';
+      s = act(s, { type: 'endMain', player: 'p2' });
+      s = act(s, { type: 'declareAttack', player: 'p2', attackerId: atk });
+      s = option(s, 'เปิด Burst');
+      s = settle(s, [atk]);
+      expect(s.players.p1.field.includes(blz)).toBe(life <= 3);
+    });
+  }
+});

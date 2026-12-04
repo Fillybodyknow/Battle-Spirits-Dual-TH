@@ -306,7 +306,7 @@ export const BSC04_SCRIPTS: Record<string, CardScript> = {
     },
   ],
   'นักร้อง คาน่อน': [
-    { kind: 'burst', on: 'afterLifeLost', steps: [when({ lifeAtMost: 3 }, [bpDown(10000)]), { do: 'summonThisFree' }] },
+    { kind: 'burst', on: 'afterLifeLost', steps: [when({ lifeAtMost: 3 }, [bpDown(10000), { do: 'summonThisFree' }])] },
     { kind: 'trigger', on: ['attack', 'block'], levels: L23, steps: [bpDown(5000)] },
   ],
   '[ท็อปไอดอล] ทริคสเตอร์': [

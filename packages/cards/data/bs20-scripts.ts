@@ -167,7 +167,7 @@ export const BS20_SCRIPTS: Record<string, CardScript> = {
     },
   ],
   'จักรพรรดิมังกรศักดิ์สิทธิ์ อัลติเมท เซเบอร์': [
-    { kind: 'burst', on: 'afterOpponentAttack', steps: [when({ lifeAtMost: 3 }, [{ do: 'reserveToLife', count: 1 }]), { do: 'summonThisFree' }] },
+    { kind: 'burst', on: 'afterOpponentAttack', steps: [when({ lifeAtMost: 3 }, [{ do: 'reserveToLife', count: 1 }, { do: 'summonThisFree' }])] },
     {
       kind: 'trigger',
       on: ['attack', 'block'],

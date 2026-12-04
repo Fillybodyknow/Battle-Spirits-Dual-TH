@@ -291,8 +291,7 @@ export const BS22_SCRIPTS: Record<string, CardScript> = {
       kind: 'burst',
       on: 'afterAllyDestroyedByOpponent',
       steps: [
-        when({ lifeAtMost: 3 }, [{ do: 'opponentTotalBp', maxTotal: 8, action: 'deckBottom', metric: 'cost', filter: { types: SPIRITISH } }]),
-        { do: 'summonThisFree' },
+        when({ lifeAtMost: 3 }, [{ do: 'opponentTotalBp', maxTotal: 8, action: 'deckBottom', metric: 'cost', filter: { types: SPIRITISH } }, { do: 'summonThisFree' }]),
       ],
     },
     { kind: 'effectImmune', levels: L23, scope: 'self', ownColors: true, types: SHIELD_TYPES },
@@ -308,7 +307,7 @@ export const BS22_SCRIPTS: Record<string, CardScript> = {
     { kind: 'trigger', on: 'block', levels: [4, 5], steps: [{ do: 'bounceOpponent', filter: { types: SPIRIT } }] },
   ],
   'สมิงจักรกลรุ่นใหม่ บลิซซา-ไลก้า': [
-    { kind: 'burst', on: 'afterOpponentAttack', steps: [when({ lifeAtMost: 3 }, [{ do: 'bounceOpponent', filter: { types: SPIRIT }, to: 'deckTop' }]), { do: 'summonThisFree' }] },
+    { kind: 'burst', on: 'afterOpponentAttack', steps: [when({ lifeAtMost: 3 }, [{ do: 'bounceOpponent', filter: { types: SPIRIT }, to: 'deckTop' }, { do: 'summonThisFree' }])] },
     [
       uTrigger([4, 5], [{ do: 'battleUnblockable', by: 'spirits' }]),
       // U Trigger ฮิตในการต่อสู้นี้: เทิร์นละ 1 ครั้ง ลดไลฟ์คู่แข่งแล้วฟื้นสภาพ
@@ -531,7 +530,7 @@ export const BS22_SCRIPTS: Record<string, CardScript> = {
     {
       kind: 'burst',
       on: 'afterLifeLost',
-      steps: [when({ lifeAtMost: 3 }, [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRITISH } }]), { do: 'summonThisFree' }],
+      steps: [when({ lifeAtMost: 3 }, [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRITISH } }, { do: 'summonThisFree' }])],
     },
     {
       kind: 'trigger',
@@ -660,7 +659,7 @@ export const BS22_SCRIPTS: Record<string, CardScript> = {
     {
       kind: 'burst',
       on: 'afterLifeLost',
-      steps: [when({ lifeAtMost: 3 }, [{ do: 'debuffAllOpponent', amount: 10000, filter: { types: SPIRITISH }, destroyAtZero: true }]), { do: 'summonThisFree' }],
+      steps: [when({ lifeAtMost: 3 }, [{ do: 'debuffAllOpponent', amount: 10000, filter: { types: SPIRITISH }, destroyAtZero: true }, { do: 'summonThisFree' }])],
     },
     { kind: 'destroyOppAtZero', levels: L23 },
   ],

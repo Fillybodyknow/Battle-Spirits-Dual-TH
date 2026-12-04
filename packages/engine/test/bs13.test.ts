@@ -425,6 +425,16 @@ describe('BS13 หกเทพพิสุทธิ์ / เทนคาฟุ�
     expect(baseCost(s, db, c)).toBe(8);
   });
 
+  it('โครม-ริเซลฟาร์: เนก้า-ไทฟอน Lv2 (ขาว + ถือว่าเป็นม่วงด้วย) นับเป็นสปิริตที่ไม่ใช่สีขาว = คอสต์ 8 · Lv1 (ขาวล้วน) = คอสต์ 0 (Q5349 · ผู้เล่นรายงาน 86.4.1)', () => {
+    const s = setup();
+    const c = card(s, 'p1', CHROM, 'hand');
+    const typhon = put(s, 'p1', no('เนก้า-ไทฟอน'), 1);
+    expect(baseCost(s, db, c)).toBe(0);
+    s.cards[typhon]!.cores.push(...s.players.p1.reserve.splice(0, 2)); // Lv2
+    expect(cardColors(s, db, typhon)).toContain('purple');
+    expect(baseCost(s, db, c)).toBe(8);
+  });
+
   it('เจียส: มีแต่เจ็มเขียว = คอร์สเต็ป +3', () => {
     let s = setup();
     put(s, 'p1', ZIAS, 1);

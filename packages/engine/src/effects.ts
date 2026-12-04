@@ -4041,7 +4041,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         card.usedThisTurn = [];
         card.braves = [];
       }
-      item.steps.unshift(...ids.map((id) => ({ do: 'placeCores' as const, cardId: id, clone: true as const })));
+      item.steps.unshift(...ids.map((id, i) => ({ do: 'placeCores' as const, cardId: id, clone: true as const, cloneIndex: i })));
       emit(ctx, { type: 'bunshin', player: me, cardIds: ids });
       return;
     }
@@ -7272,7 +7272,15 @@ function putOnField(ctx: Ctx, item: QueuedEffect, step: Extract<Step, { do: 'pla
   card.state = step.state ?? 'refresh';
   // Bunshin: กลายเป็นสปิริตร่างแยก (ไม่ใช่การอัญเชิญ)
   if (step.clone) {
-    emit(ctx, { type: 'bunshinPlaced', player: me, cardId: step.cardId, sourceId: item.sourceId });
+    // ร่างแยกวางข้างร่างต้น: ใบแรกขวา ใบที่สองซ้าย สลับกันขยายออกไป (ร่างต้นอยู่กลาง · เจ้าของโปรเจกต์กำหนด)
+    const field = s.players[me].field;
+    if (field.includes(item.sourceId) && item.sourceId !== step.cardId) {
+      field.splice(field.indexOf(step.cardId), 1);
+      const i = step.cloneIndex ?? 0;
+      const src = field.indexOf(item.sourceId);
+      field.splice(i % 2 === 0 ? src + 1 + i / 2 : src - (i - 1) / 2, 0, step.cardId);
+    }
+    emit(ctx, { type: 'bunshinPlaced', player: me, cardId: step.cardId, sourceId: item.sourceId, index: step.cloneIndex ?? 0 });
     return;
   }
   if (step.noSummon) {
