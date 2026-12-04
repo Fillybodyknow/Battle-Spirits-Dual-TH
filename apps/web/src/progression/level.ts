@@ -67,6 +67,21 @@ export function reloadLevel() {
 export function addExp(key: string, gained: number, note: string): ExpAward | null {
   const st = useLevel.getState();
   if (st.last?.key === key) return st.last;
+  // ได้ EXP ของเกมนี้ไปแล้ว (เช่น แท็บโหลดใหม่แล้วกลับเข้าห้องที่เกมจบ = หน้าผลขึ้นซ้ำ) = ไม่ให้ซ้ำ
+  const AWARDED = 'bs-exp-awarded';
+  let awarded: string[] = [];
+  try {
+    const v = JSON.parse(localStorage.getItem(AWARDED) ?? '[]') as unknown;
+    if (Array.isArray(v)) awarded = v.filter((x): x is string => typeof x === 'string');
+  } catch {
+    /* อ่านไม่ได้ = ถือว่ายังไม่เคยได้ */
+  }
+  if (awarded.includes(key)) return null;
+  try {
+    localStorage.setItem(AWARDED, JSON.stringify([key, ...awarded].slice(0, 30)));
+  } catch {
+    /* เก็บไม่ได้ก็ไม่เป็นไร */
+  }
   const before = st.exp;
   const after = before + Math.max(0, Math.round(gained));
   save(after);

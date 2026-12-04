@@ -653,25 +653,17 @@ function RangeSlider({ k, value, onChange }: { k: RangeKey; value: number[]; onC
   );
 }
 
-/** ชุด: สลับดูตามชุดในเกม / ต้นรหัสบนการ์ด */
+/** ชุด: ต้นรหัสที่พิมพ์บนการ์ด (BS31, P14 …) · เอาตัวเลือก "ชุดในเกม" ออกแล้ว (เจ้าของโปรเจกต์กำหนด 86.3.1) */
 function SetSection({ fl }: { fl: FilterState }) {
   const { f, update, count } = fl;
-  const [mode, setMode] = useState<'set' | 'no'>('set');
-  const list = fl.setList[mode];
-  const test = (id: string) => (c: CardDef) => (mode === 'set' ? setOf(c) === id : prefixOf(c) === id);
+  const list = fl.setList.no;
+  const test = (id: string) => (c: CardDef) => prefixOf(c) === id;
   return (
-    <Section title="ชุด" hint="เลือกหลายชุด = ชุดใดชุดหนึ่ง" picked={f.sets.length} onClear={() => update({ sets: [] })}>
-      <div className="flex gap-1 text-[11px]">
-        {(['set', 'no'] as const).map((m) => (
-          <button key={m} type="button" onClick={() => setMode(m)} className={`rounded px-2 py-0.5 font-bold ${mode === m ? 'bg-sky-500 text-white' : 'bg-slate-800 text-slate-300 hover:text-white'}`}>
-            {m === 'set' ? 'ชุดในเกม' : 'รหัสบนการ์ด'}
-          </button>
-        ))}
-      </div>
+    <Section title="ชุด (รหัสบนการ์ด)" hint="เลือกหลายชุด = ชุดใดชุดหนึ่ง" picked={f.sets.length} onClear={() => update({ sets: [] })}>
       <div className="max-h-40 overflow-y-auto pr-1">
         <Grid cols={4}>
           {list.map((id) => {
-            const key = `${mode}:${id}`;
+            const key = `no:${id}`;
             return (
               <Chip key={key} on={f.sets.includes(key)} n={count('sets', test(id))} tone="bg-cyan-500 text-white ring-cyan-300" onClick={() => update({ sets: toggle(f.sets, key) })}>
                 {id}

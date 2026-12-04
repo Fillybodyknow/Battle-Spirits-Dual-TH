@@ -1718,7 +1718,11 @@ export function activatableOptions(state: GameState, db: CardDatabase, player: P
   if (effectsNegated(state, db, cardId)) return [];
   const level = cardLevel(state, db, cardId);
   const isActivated = (a: Ability): a is Extract<Ability, { kind: 'activated' }> => a.kind === 'activated';
-  const own = db.get(card.cardNo).abilities.filter((a): a is Extract<Ability, { kind: 'activated' }> => isActivated(a) && !timingLocked(state, db, cardId, a)).map((ability) => ({ ability, from: cardId }));
+  // [ร่วมร่าง] (granted) ใช้ได้เฉพาะตอนร่วมร่าง (ผ่านผู้ร่วมร่างด้านล่าง) · เบรฟที่อยู่เดี่ยวเป็นสปิริตใช้ไม่ได้ (ผู้เล่นรายงาน 86.3.0: มุราซาเมะ)
+  const own = db
+    .get(card.cardNo)
+    .abilities.filter((a): a is Extract<Ability, { kind: 'activated' }> => isActivated(a) && !a.granted && !timingLocked(state, db, cardId, a))
+    .map((ability) => ({ ability, from: cardId }));
   const granted = card.braves.flatMap((b) =>
     db
       .get(state.cards[b]!.cardNo)

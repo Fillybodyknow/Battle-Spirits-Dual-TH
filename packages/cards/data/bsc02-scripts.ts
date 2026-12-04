@@ -200,7 +200,7 @@ export const BSC02_SCRIPTS: Record<string, CardScript> = {
       levels: ALL3,
       steps: [{ do: 'debuffChosenOpponent', amount: 5000, filter: { types: SPIRIT }, untilBattleEnd: true, zeroThen: [{ do: 'ifFirstZeroBp', steps: [draw1] }] }],
     },
-    { kind: 'replaceDestroy', levels: L23, subject: { family: DIVA }, battle: true, toHand: true, ask: true },
+    { kind: 'replaceDestroy', levels: L23, subject: { family: DIVA }, battle: true, toHand: true, afterDestroy: true, ask: true },
   ],
 
   // ---------------------------------------------------------------- เบรฟ

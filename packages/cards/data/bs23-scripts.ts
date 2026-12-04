@@ -212,7 +212,7 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
   'เทพสงครามกันย์ วิแอร์เจ': [
     { kind: 'trigger', on: 'summon', levels: ALL3, steps: [when({ lifeAtMost: 5 }, [{ do: 'gainLifeFromVoid', count: 1 }])] },
     { kind: 'opponentAttackBan', levels: ALL3, filter: { types: SPIRIT, costIn: [2, 3, 5, 7, 11] } },
-    { kind: 'replaceDestroy', levels: L23, subject: { card: { types: SPIRIT, families: [GALAXY, 'วิญญาณเทพ'] } }, toHand: true, battle: true, auto: true },
+    { kind: 'replaceDestroy', levels: L23, subject: { card: { types: SPIRIT, families: [GALAXY, 'วิญญาณเทพ'] } }, toHand: true, afterDestroy: true, battle: true, auto: true },
   ],
   // BS12-X06
   'ราชาโจรสลัด เลเวียดัน': [

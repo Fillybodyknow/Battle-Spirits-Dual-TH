@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadAllCards } from '@bs/cards';
-import { applyAction, blockersFor, canAttackWith, cardColors, cardLevel, matchesFilter, createGame, currentBp, effectsNegated, payableCost, summonLevelCostBoost, summonMinCores, type Action, type GameState, type PlayerId } from '../src';
+import { activatableAbilities, applyAction, blockersFor, canAttackWith, cardColors, cardLevel, matchesFilter, createGame, currentBp, effectsNegated, payableCost, summonLevelCostBoost, summonMinCores, type Action, type GameState, type PlayerId } from '../src';
 
 const db = loadAllCards();
 const no = (name: string) => db.all().find((c) => c.name === name)!.cardNo;
@@ -620,6 +620,29 @@ describe('Booster Set 05', () => {
     const mura = put(t, 'p1', no('ดาบภูต มุราซาเมะ'), 1);
     t = act(t, { type: 'brave', player: 'p1', braveId: mura, hostId: sz });
     expect(t.cards[sz]!.braves).toHaveLength(2);
+  });
+
+  it('มุราซาเมะ: [ร่วมร่าง] Flash ใช้ได้เฉพาะตอนร่วมร่าง · อยู่เดี่ยวเป็นสปิริตแล้วโจมตี = ใช้ไม่ได้ (ผู้เล่นรายงาน 86.3.0)', () => {
+    const flashOf = (s: GameState, id: string) => {
+      let x = s;
+      if (x.battle?.flash?.priority === 'p2') x = act(x, { type: 'passFlash', player: 'p2' });
+      return activatableAbilities(x, db, 'p1', id).map((a) => a.source);
+    };
+    // เดี่ยว
+    let s = setup();
+    const mura = put(s, 'p1', no('ดาบภูต มุราซาเมะ'), 1);
+    put(s, 'p2', DARIU, 1);
+    put(s, 'p2', DARIU, 1);
+    s = attack(s, mura);
+    expect(flashOf(s, mura)).toEqual([]);
+    // ร่วมร่าง: ผู้ร่วมร่างใช้ได้
+    let t = setup();
+    const host = put(t, 'p1', DARIU, 1);
+    brave(t, host, 'ดาบภูต มุราซาเมะ');
+    put(t, 'p2', DARIU, 1);
+    put(t, 'p2', DARIU, 1);
+    t = attack(t, host);
+    expect(flashOf(t, host)).toEqual([1]);
   });
 
   it('ชาร์ล: ใช้เมจิคจากในมือ → ถามวางแสดงนอกมือ · ใช้เมจิคจากนอกมือ → ไม่ทำงาน', () => {

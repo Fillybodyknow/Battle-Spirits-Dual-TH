@@ -173,7 +173,8 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
     const me = online && !online.spectator ? online.me : bot && botSeat ? opponentOf(botSeat) : null;
     if (!me) return null;
     const r = matchExp({ mode: online ? 'online' : 'bot', won: fx.winner === me, stars: bot?.stars, story: bot?.story, firstClearBonus: bot?.firstClearBonus, turn: useGame.getState().state.turn, reason: fx.reason });
-    return addExp(`result-${online?.code ?? 'bot'}-${fx.id}`, r.exp, r.note);
+    // ออนไลน์: คีย์ = ห้อง + รอบ (หน้าผลขึ้นซ้ำหลังกลับเข้าห้อง = ไม่ได้ EXP ซ้ำ) · บอท = ต่อหน้าผล
+    return addExp(online ? `result-${online.code}-${online.setup?.round ?? 1}` : `result-bot-${useGame.getState().seed}-${fx.id}`, r.exp, r.note);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fx.id]);
 

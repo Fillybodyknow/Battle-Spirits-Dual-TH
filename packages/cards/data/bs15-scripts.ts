@@ -48,7 +48,7 @@ const bunshin = (on: 'summon' | 'attack', levels: number[]) => ({ kind: 'trigger
 
 export const BS15_SCRIPTS: Record<string, CardScript> = {
   // ---------------------------------------------------------------- เขียว (BS24)
-  แอกซ์มอธ: [{ kind: 'replaceDestroy', levels: ALL2, subject: { self: true }, toHand: true }],
+  แอกซ์มอธ: [{ kind: 'replaceDestroy', levels: ALL2, subject: { self: true }, toHand: true, afterDestroy: true }],
   // คอร์บนสปิริตนี้ไม่ลดต่ำกว่า Lv1 โดยคู่แข่ง เมื่อมีการ์ดอัลติเมทในมือให้เปิดแสดง (ตีความ: มีการ์ดอัลติเมทในมือ = มีผลเสมอ)
   โยโรอิฟุคุโร: [
     { kind: 'trigger', on: 'summon', levels: ALL2, steps: [{ do: 'voidCore', to: 'self', count: 1 }] },

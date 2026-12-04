@@ -159,6 +159,48 @@ describe('Booster Set 15 (เขียว)', () => {
     expect(s.players.p2.hand).toContain(moth);
   });
 
+  it('แอกซ์มอธ: "เมื่อถูกทำลาย…กลับขึ้นมือ" = ถูกทำลายจริงก่อน แล้วค่อยกลับขึ้นมือ (86.3.1)', () => {
+    let s = setup();
+    const moth = put(s, 'p2', no('แอกซ์มอธ'), 1);
+    const src = put(s, 'p1', DARIU, 1);
+    s.queue = [{ controller: 'p1', sourceId: src, steps: [{ do: 'destroyChosenOpponent', filter: { types: ['spirit'] } }], paidWithSoul: false, trashWhenDone: false }];
+    s = act(s, { type: 'endMain', player: 'p1' });
+    if (s.choice?.kind === 'card') s = choose(s, moth);
+    expect(s.log.some((e) => e.type === 'destroyed' && e.cardId === moth)).toBe(true);
+    expect(s.players.p2.hand).toContain(moth);
+    expect(s.players.p2.trashCards).not.toContain(moth);
+  });
+
+  it('วิแอร์เจ: วิญญาณเทพของเราถูกทำลาย = ถูกทำลายจริง → เบิร์ส "หลังจากสปิริตเราถูกทำลายโดยคู่แข่ง" เปิดได้ แล้วการ์ดกลับขึ้นมือ (Q&A ทางการ Q3197 · ผู้เล่นรายงาน 86.3.0)', () => {
+    let s = setup();
+    put(s, 'p2', no('เทพสงครามกันย์ วิแอร์เจ'), 2); // Lv2
+    const noel = put(s, 'p2', no('เทวดา โปรติเอล'), 1); // วิญญาณเทพ · เมื่อถูกทำลายโดยคู่แข่ง: จั่ว 1
+    const hand0 = s.players.p2.hand.length;
+    const burst = 't15-burst-sym';
+    s.cards[burst] = { id: burst, cardNo: no('ซิมโฟนิกเบิร์ส'), owner: 'p2', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.players.p2.burst = burst;
+    const src = put(s, 'p1', DARIU, 1);
+    s.queue = [{ controller: 'p1', sourceId: src, steps: [{ do: 'destroyChosenOpponent', filter: { types: ['spirit'] } }], paidWithSoul: false, trashWhenDone: false }];
+    s = act(s, { type: 'endMain', player: 'p1' });
+    let burstOffered = false;
+    for (let i = 0; i < 10 && s.choice; i++) {
+      const c = s.choice;
+      if (c.kind === 'card') s = choose(s, c.candidates.includes(noel) ? noel : c.candidates[0]!);
+      else if (c.kind === 'option') {
+        const k = c.options.findIndex((o) => o.includes('เปิด Burst'));
+        if (k >= 0) {
+          burstOffered = true;
+          s = choose(s, c.options.findIndex((o) => o.startsWith('ไม่')));
+        } else s = choose(s, 0);
+      } else break;
+    }
+    expect(s.log.some((e) => e.type === 'destroyed' && e.cardId === noel)).toBe(true);
+    expect(burstOffered).toBe(true);
+    expect(s.players.p2.hand).toContain(noel);
+    // เอฟเฟกต์ "เมื่อถูกทำลาย" ของการ์ดนั้นเองยังทำงาน (จั่ว 1) = มือเพิ่ม 2 (การ์ด + จั่ว)
+    expect(s.players.p2.hand.length).toBe(hand0 + 2);
+  });
+
   it('แชโดว์ลีฟ (เบิร์ส): ให้ Bunshin ของสปิริตของเราทำงาน', () => {
     let s = setup();
     put(s, 'p1', no('ซอร์ดพูมา'), 1);

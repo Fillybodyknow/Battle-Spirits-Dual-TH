@@ -195,6 +195,9 @@ cd /d && npx vitest run --root /d/Coding/Battle-Spirits-Dual-TH   # เทสต
 - **สูญสลายไม่ใช่การถูกทำลาย** (กติกา 10): สูญสลายโดยคู่แข่ง = trigger `depletedByOpponent` + เบิร์ส `afterAllyDepletedByOpponent` เท่านั้น
   ข้อความ "ถูกทำลาย/สูญสลาย" = trigger `on: ['destroyedByOpponent', 'depletedByOpponent']` / เบิร์ส `alsoDepleted: true` · "ถูกทำลายโดยเอฟเฟกต์ของคู่แข่ง" (ไม่นับแพ้เทียบ BP) = `destroyedByOpponentEffect`
   · เอฟเฟกต์ "เมื่อถูกทำลาย" ทำงานขณะยังอยู่บนสนาม (engine ส่งลงแทรชก่อน: "วางคอร์บนสปิริตนี้" = คอร์กลับรีเสิร์ฟ)
+- **เปลี่ยนระหว่างเอฟเฟกต์ตอนประกาศโจมตี** (เจ้าของโปรเจกต์ยืนยัน 86.3.1 · ตามทางการ): **เลเวลเปลี่ยน** (คาโนปุส / ย้ายคอร์) = "เมื่อโจมตี" ของการ์ดนั้นที่เพิ่งเข้าเงื่อนไขทำงาน (`recheckAttackLevel` · คำตอบบันได 2015) ·
+  **การ์ดหรือเบรฟที่เพิ่งเข้ามา** (Catalyze เรียกเบรฟมาร่วมร่าง เช่น ชิซุรุ + มิคาซึกิ) = จังหวะผ่านไปแล้ว "[ร่วมร่าง] เมื่อโจมตี" ไม่ทำงานในการโจมตีนั้น (แนว Q&A ทางการ Q17016 · recheck ข้ามเอฟเฟกต์ granted)
+- **"เมื่อถูกทำลาย…กลับขึ้นมือ" ≠ "…กลับขึ้นมือแทน"** (86.3.1 · Q&A ทางการ Q3197 วิแอร์เจ): แบบแรก = ถูกทำลายจริง (event destroyed / trigger / เบิร์ส "ถูกทำลาย") แล้วนำจากแทรชขึ้นมือ = `replaceDestroy.toHand` + `afterDestroy: true` (`afterDestroyReturn` เข้า batch เดียวกับ trigger ถูกทำลาย) · แบบหลัง (ซิลบาร์ ยันมะ) = `toHand` เฉย ๆ (แทนที่ ไม่ถูกทำลาย)
 - **BP0 ไม่ถูกทำลายเอง** (เจ้าของโปรเจกต์กำหนด): ทำลายเฉพาะการ์ดที่เขียน "ทำลาย…ที่กลายเป็น BP0" = `debuffChosenOpponent.destroyAtZero`
 - **อัลติเมทที่อัญเชิญด้วยเอฟเฟกต์ต้องผ่านเงื่อนไขอัญเชิญด้วย** (เจ้าของโปรเจกต์กำหนด 70.0.0): ตรวจที่ `placeCores` / `multiSummon` + กรองตัวเลือก (`conditionOk` / `freeSummonOk` ใน execStep, `effectSummonConditionOk`) · ไม่ผ่าน = ไม่ลงสนาม (เบิร์สอัญเชิญตัวเอง = การ์ดไปแทรช) ·
   การ์ดที่เขียน "โดยไม่สนเงื่อนไขอัญเชิญ" ใส่ `ignoreCondition: true` ที่ step (summonFromTrashFree / revealTakeAll / revealSummon / placeCores)

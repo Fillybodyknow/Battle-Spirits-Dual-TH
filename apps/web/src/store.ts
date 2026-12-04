@@ -4517,7 +4517,9 @@ export const useGame = create<Store>((set, get) => {
       // ออนไลน์: Auto Pass เปิดเสมอ (ทั้งสองเครื่องต้องเดิน state เหมือนกัน)
       const next = asMySeat(get().autoPass || get().online || get().replay ? autoAdvance(result.state, events) : result.state);
       const newFx = eventsToFx(events, next, state, rects, action.type === 'choose' ? action.pick : undefined);
-      const fx = animate ? [...get().fx, ...newFx] : [];
+      // ไม่มีแอนิเมชัน (ปิดแอนิเมชัน / เล่นซ้ำแบบเงียบตอนกลับเข้าห้อง) แต่เกมจบใน action นี้ = ยังต้องขึ้นหน้าผลการดวล
+      // ไม่งั้นค้างอยู่ที่ "🏆 ชนะ!" ออกไม่ได้ (ผู้เล่นรายงาน 86.3.0: มือถือ Android โหลดแท็บใหม่ระหว่างเกมจบ)
+      const fx = animate ? [...get().fx, ...newFx] : next.winner && !state.winner ? newFx.filter((f) => f.kind === 'result').map((f) => ({ ...f, delay: 0 })) : [];
       let holds: Record<string, Hold> = {};
       if (animate) {
         playFxSounds(newFx);

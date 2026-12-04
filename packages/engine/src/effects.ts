@@ -159,6 +159,22 @@ export function fireTriggers(ctx: Ctx, cardId: string, on: TriggerEvent): void {
 }
 
 /** ใส่ trigger ที่ตรงเงื่อนไขเข้าคิวโดยไม่ประมวลผล (ใช้ได้ระหว่างที่คิวกำลังทำงาน) */
+/** เงื่อนไขที่ต้องดูจากเอฟเฟกต์ในคิว (holds ใน execStep) = ตรวจล่วงหน้าไม่ได้ ถือว่าใช้ได้ */
+const ITEM_COND = /"(soulOnSelf|summonedFrom\w*|summonedBy\w*|summonBolt\w*|subject\w*|chosenIs|uTrigger\w*|lifeLost\w*|lifeAtMost|destroyedBy\w*|depletedByThis|destroyed\w*ByThis\w*|milledByThis\w*|catalyzed|paidWithSoul)"/;
+/**
+ * trigger ที่ขั้นแรกเป็น "สามารถ…" (chooseOne ที่มีตัวเลือกไม่ทำอะไร): ตอนนี้มีตัวเลือกที่ใช้ได้ไหม
+ * ใช้ตัดสินว่าจะประกาศ "เอฟเฟกต์ทำงาน" ตอนเข้าคิวหรือไม่ (ไม่กระทบผลการเล่น)
+ */
+function mayUsableNow(ctx: Ctx, src: string, first: Step | undefined, paidWithSoul: boolean): boolean {
+  if (first?.do !== 'chooseOne' || !first.options.some((o) => o.steps.length === 0)) return true;
+  const ok = (c: Condition | undefined) => !c || ITEM_COND.test(JSON.stringify(c)) || conditionHolds(ctx.s, src, c, paidWithSoul, false, ctx.db);
+  // may(): เงื่อนไขอยู่ที่ step (ทั้งคำถาม) ไม่ผ่าน = ไม่ถาม
+  if (!ok(first.if)) return false;
+  const real = first.options.filter((o) => o.steps.length > 0);
+  if (real.length === 0) return true;
+  return real.some((o) => ok(o.if));
+}
+
 export function queueTriggers(
   ctx: Ctx,
   cardId: string,
@@ -363,7 +379,9 @@ export function queueTriggers(
       if (used.includes(ab.source)) continue;
       used.push(ab.source);
     }
-    emit(ctx, { type: 'abilityTriggered', cardId: src, source: ab.source });
+    // "สามารถ…" ที่ไม่มีตัวเลือกให้ใช้เลยตอนนี้ (เดสโทรด: ไม่มีสปิริตคู่แข่งที่มีคอร์ 2 เม็ด) = ไม่ประกาศว่าทำงาน
+    // (ยังเข้าคิวตามเดิม: ถ้าตัวเลือกใช้ได้ตอนถึงคิว ก็ถามและประกาศตอนเลือกใช้ · กฎ 9-1-2 · ผู้เล่นรายงาน 86.3.0)
+    if (mayUsableNow(ctx, src, ab.steps[0], !!opts.paidWithSoul)) emit(ctx, { type: 'abilityTriggered', cardId: src, source: ab.source });
     enqueue(ctx, {
       controller: card.owner,
       sourceId: src,
@@ -642,6 +660,14 @@ function findReplacement(
   return null;
 }
 
+/** replaceDestroy.afterDestroy: เอฟเฟกต์ "นำการ์ดที่ถูกทำลายจากแทรชกลับขึ้นมือ" ของการ์ดต้นเหตุ (ask = "สามารถ…") */
+function afterDestroyReturn(ctx: Ctx, cardId: string, by: { id: string; source: number; ask: boolean }, batch?: number): QueuedEffect {
+  const owner = ctx.s.cards[cardId]!.owner;
+  const name = ctx.db.get(ctx.s.cards[cardId]!.cardNo).name;
+  const steps: Step[] = by.ask ? [{ do: 'chooseOne', options: [{ label: `นำ ${name} จากแทรชกลับขึ้นมือ`, steps: [{ do: 'subjectToHand' }] }, { label: 'ไม่ใช้', steps: [] }] }] : [{ do: 'subjectToHand' }];
+  return { controller: owner, sourceId: by.id, source: by.source, subjectId: cardId, steps, paidWithSoul: false, trashWhenDone: false, ...(batch !== undefined ? { batch } : {}) };
+}
+
 /** trigger หลังการ์ดถูกทำลาย: "เมื่อถูกทำลาย" / "ถูกทำลายโดยคู่แข่ง" ของการ์ดนั้น และ "เมื่อสปิริตเราถูกทำลาย" ของการ์ดอื่น (สนาม/มือ) */
 function queueDestroyTriggers(
   ctx: Ctx,
@@ -650,7 +676,14 @@ function queueDestroyTriggers(
   level: number,
   hadSoul: boolean,
   negated: boolean,
-  cause: { bySource?: string; effect?: boolean; braves?: string[]; /** การ์ดใต้ของการ์ดที่ถูกทำลาย (ก่อนออกจากสนาม) · BS25 เบเลียลด์ */ underCount?: number } = {},
+  cause: {
+    bySource?: string;
+    effect?: boolean;
+    braves?: string[];
+    /** การ์ดใต้ของการ์ดที่ถูกทำลาย (ก่อนออกจากสนาม) · BS25 เบเลียลด์ */ underCount?: number;
+    /** replaceDestroy.afterDestroy: เอฟเฟกต์ "เมื่อถูกทำลาย…กลับขึ้นมือ" (การ์ดต้นเหตุ) */
+    returnBy?: { id: string; source: number; ask: boolean };
+  } = {},
 ): void {
   const { s, db } = ctx;
   const owner = s.cards[cardId]!.owner;
@@ -664,6 +697,7 @@ function queueDestroyTriggers(
   const bySpiritEffect = !!effSrc && ['spirit', 'ultimate', 'brave'].includes(db.get(s.cards[effSrc]!.cardNo).type);
   queueRightAfterCurrent(ctx, () => {
     const batch = newBatch(ctx);
+    if (cause.returnBy) enqueue(ctx, afterDestroyReturn(ctx, cardId, cause.returnBy, batch));
     if (level > 0 && !negated && bySpiritEffect) queueTriggers(ctx, cardId, 'destroyedBySpiritEffect', batch, { level, soulSnapshot: hadSoul });
     if (level > 0 && !negated && !destroyLocked) {
       const braves = cause.braves ? { braves: cause.braves } : {};
@@ -840,9 +874,12 @@ export function destroyCard(ctx: Ctx, cardId: string, by: PlayerId, opts: { bySo
     stayDestroyed(ctx, cardId, by, opts.bySource, 'exhausted');
     return;
   }
+  let returnBy: { id: string; source: number; ask: boolean } | undefined;
   if (!opts.noReplace) {
     const repl = findReplacement(ctx, cardId, !!opts.effect, by === owner, opts.bySource);
-    if (repl) {
+    // "เมื่อถูกทำลาย…กลับขึ้นมือ" (วิแอร์เจ ฯลฯ): ไม่ใช่การแทนที่ = ถูกทำลายจริงก่อน
+    if (repl?.ab.toHand && repl.ab.afterDestroy) returnBy = { id: repl.id, source: repl.ab.source, ask: !!repl.ab.ask };
+    else if (repl) {
       const { ab } = repl;
       if (repl.braveId && ab.oncePerTurn) s.cards[repl.braveId]!.usedThisTurn.push(ab.source);
       const state = ab.state === 'same' ? card.state : (ab.state ?? 'exhausted');
@@ -979,7 +1016,7 @@ export function destroyCard(ctx: Ctx, cardId: string, by: PlayerId, opts: { bySo
   const braves = [...card.braves];
   const underCount = card.under?.length ?? 0;
   destroy(ctx, cardId, by, opts.bySource);
-  queueDestroyTriggers(ctx, cardId, by, level, hadSoul, negated, { ...opts, braves, underCount });
+  queueDestroyTriggers(ctx, cardId, by, level, hadSoul, negated, { ...opts, braves, underCount, ...(returnBy ? { returnBy } : {}) });
 }
 
 /** การ์ดเสื่อมสภาพโดยเอฟเฟกต์: "เมื่อ...ของเราเสื่อมสภาพ" ของการ์ดบนสนามของเจ้าของ (ทำงานต่อจากเอฟเฟกต์ที่กำลังทำงาน) */
@@ -1147,7 +1184,8 @@ function depleteByOpponent(ctx: Ctx, item: QueuedEffect, cardId: string, level: 
   }
   // BS10 นาเดชิโกะ: ถูกทำลาย/สูญสลายโดยเอฟเฟกต์ของคู่แข่ง → กลับขึ้นมือแทน
   const repl = findReplacement(ctx, cardId, true);
-  if (repl?.ab.toHand && !repl.ab.ask) {
+  const afterReturn = repl?.ab.toHand && repl.ab.afterDestroy ? { id: repl.id, source: repl.ab.source, ask: !!repl.ab.ask } : undefined;
+  if (repl?.ab.toHand && !repl.ab.ask && !repl.ab.afterDestroy) {
     emitStatic(ctx, { cardId: repl.id, source: repl.ab.source });
     leaveField(ctx, cardId, 'hand');
     emit(ctx, { type: 'bounced', player: owner, cardId });
@@ -1155,6 +1193,8 @@ function depleteByOpponent(ctx: Ctx, item: QueuedEffect, cardId: string, level: 
   }
   sendToTrash(ctx, cardId);
   emit(ctx, { type: 'depleted', cardId });
+  // "เมื่อถูกทำลาย/สูญสลาย…กลับขึ้นมือ" (นาเดชิโกะ): สูญสลายจริงแล้วนำจากแทรชขึ้นมือ
+  if (afterReturn) enqueue(ctx, afterDestroyReturn(ctx, cardId, afterReturn));
   // BS12 มิสึรุกิ: สูญสลายโดยเอฟเฟกต์ของเบิร์สที่นับอยู่
   const bk = ctx.s.burstKills;
   if (bk && item.sourceId === bk.burstId && owner !== bk.controller) bk.count++;

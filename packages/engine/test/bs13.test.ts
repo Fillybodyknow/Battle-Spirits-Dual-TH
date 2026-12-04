@@ -604,4 +604,32 @@ describe('เกาะโรงงานในทะเลปรอท: มื�
     expect(s.choice).toBeNull();
     expect(s.log.some((e) => e.type === 'discarded')).toBe(false);
   });
+
+  it('นักรบวิญญาณ ริวกะ: ลดคอสต์ได้ทั้ง 6 สี (รวมเหลือง · ตามภาพการ์ด · ผู้เล่นรายงาน 86.3.0)', () => {
+    const s = setup();
+    const ryuka = db.get(no('นักรบวิญญาณ ริวกะ'));
+    expect(ryuka.reduction).toMatchObject({ red: 1, purple: 1, green: 1, white: 1, yellow: 1, blue: 1 });
+    const base = payableCost(s, db, 'p1', ryuka);
+    put(s, 'p1', no('เซ็นโงคุฮิเมะ ทันโปโปะ'), 1); // สีเหลือง เจ็มเหลือง 1
+    expect(payableCost(s, db, 'p1', ryuka)).toBe(base - 1);
+  });
+
+  describe('ขุนพลมารเซ็นโงคุ เดสโทรด: "สามารถ…" ที่ใช้ไม่ได้ ไม่ประกาศว่าทำงาน (ผู้เล่นรายงาน 86.3.0)', () => {
+    const run = (targetCores: number) => {
+      const s0 = setup();
+      const des = put(s0, 'p1', no('ขุนพลมารเซ็นโงคุ เดสโทรด'), 3); // Lv2
+      const atk = put(s0, 'p1', DARIU, 1, true); // มีโซลคอร์
+      put(s0, 'p2', DARIU, targetCores);
+      const start = s0.log.length;
+      const s = attack(s0, atk);
+      const events = s.log.slice(start);
+      return { announced: events.some((e) => e.type === 'abilityTriggered' && e.cardId === des && e.source === 1), asked: s.choice?.kind === 'option' };
+    };
+    it('สปิริตคู่แข่งมีคอร์ 1 เม็ด (Q&A ทางการ Q17086 แบบเดียวกัน) = ไม่ประกาศ ไม่ถาม', () => {
+      expect(run(1)).toEqual({ announced: false, asked: false });
+    });
+    it('สปิริตคู่แข่งมีคอร์ 2 เม็ด = ประกาศ และถามว่าจะใช้ไหม', () => {
+      expect(run(2)).toEqual({ announced: true, asked: true });
+    });
+  });
 });
