@@ -43,7 +43,7 @@ const L2 = [2];
 const ARMORED_DRAGON = 'มังกรติดเกราะ';
 /** 調査員 */
 const RESEARCHER = 'นักวิจัย';
-const ULTRA: ('spirit' | 'ultimate' | 'brave' | 'nexus' | 'magic')[] = ['spirit', 'ultimate', 'brave', 'nexus', 'magic'];
+const ULTRA: ('spirit' | 'ultimate' | 'nexus' | 'magic')[] = ['spirit', 'ultimate', 'nexus', 'magic']; // ไม่รวมเบรฟ (คู่มือทางการ Q&A เบรฟ Q2)
 /** Ultra Shield : สี — ไม่รับผลเอฟเฟกต์ของการ์ดสีนั้นของคู่แข่ง */
 const ultraShield = (levels: number[], colors: Color[]) => ({ kind: 'effectImmune' as const, levels, scope: 'self' as const, colors, types: ULTRA });
 const oppAttackStep: Condition = { all: [{ attackStep: true }, { oppTurn: true }] };
@@ -304,7 +304,7 @@ export const BS24_SCRIPTS: Record<string, CardScript> = {
     ],
     alsoColor(L2, 'purple'),
   ],
-  'นักวิจัย เอวโร': [{ kind: 'effectImmune', levels: ALL2, scope: { own: { types: SPIRIT, family: RESEARCHER } }, types: ['spirit', 'brave', 'magic'] }],
+  'นักวิจัย เอวโร': [{ kind: 'effectImmune', levels: ALL2, scope: { own: { types: SPIRIT, family: RESEARCHER } }, types: ['spirit', 'magic'] }],
   ฟ็อกซ์เซเบอร์: [
     [
       { kind: 'uTriggerGuard', levels: [], maxCost: 99 },

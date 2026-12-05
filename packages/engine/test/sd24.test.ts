@@ -125,8 +125,8 @@ describe('SD24 (Starter Deck อัลติเมท อเล็กซาน�
   it('มุเก็นดราก้อน โนวา Spirit Soul ∞: อัญเชิญอัลติเมทสีฟ้า = เจ็มฟ้า 2 เม็ด (ลดคอสต์)', () => {
     const s = setup();
     put(s, 'p1', no('มุเก็นดราก้อน โนวา'), 1);
-    // อัลติเมท อเล็กซานเดอร์ คอสต์ 6 ลดคอสต์ ฟ้า2: เจ็มของโนวา (ฟ้าด้วย) 1 + Spirit Soul 2 = ลดเต็ม 2
-    expect(payableCost(s, db, 'p1', db.get(no('อัลติเมท อเล็กซานเดอร์')))).toBe(4);
+    // อัลติเมท อเล็กซานเดอร์ คอสต์ 6 ลดคอสต์ ฟ้า3: เจ็มของโนวา (ฟ้าด้วย) 1 + Spirit Soul 2 = ลดเต็ม 3
+    expect(payableCost(s, db, 'p1', db.get(no('อัลติเมท อเล็กซานเดอร์')))).toBe(3);
     // อัลติเมทสีเหลือง: Spirit Soul ให้เจ็มเหลือง (ไม่ใช่ฟ้า)
     const yellowUlt = db.all().find((c) => c.type === 'ultimate' && c.colors.length === 1 && c.colors[0] === 'yellow' && (c.reduction.yellow ?? 0) >= 3)!;
     expect(payableCost(s, db, 'p1', yellowUlt)).toBe(Math.max(0, yellowUlt.cost - 3));

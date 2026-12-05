@@ -217,7 +217,7 @@ export const BS10_SCRIPTS: Record<string, CardScript> = {
   // ---------------------------------------------------------------- Spirit เหลือง
   'เซ็นโงคุฮิเมะ ทันโปโปะ': [{ kind: 'burstProtect', levels: ALL3 }],
   'เซ็นโงคุฮิเมะ นาเดชิโกะ': [
-    { kind: 'replaceDestroy', levels: ALL3, subject: { family: 'เจ้าหญิงสงคราม' }, if: soulOnSelf, toHand: true, afterDestroy: true, auto: true },
+    { kind: 'replaceDestroy', levels: ALL3, subject: { family: 'เจ้าหญิงสงคราม' }, if: soulOnSelf, toHand: true, afterDestroy: true, alsoDepleted: true, auto: true },
   ],
   มาคุระกาเอชิคิด: [{ kind: 'trigger', on: 'attack', levels: ALL3, steps: [{ do: 'flipDeckTop' }] }],
   'เจเนอรัล เซโตะไดโช': [{ kind: 'alsoMagic' }, { kind: 'magic', timing: 'flash', steps: [{ do: 'battleCompareLevel' }] }],

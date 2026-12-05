@@ -8,6 +8,12 @@ import type { PlayerId } from '@bs/engine';
 import { pingLevel, shownRtt, STALE_MS, useNet } from '../online/net';
 import { seatKey, type TableSeat } from '../online/transport';
 import { useGame } from '../store';
+import { detectPlatform, PLATFORM_LABEL, platformKind, type Platform } from '../platform';
+import iconDesktop from '../../../../assets/images/app/icons/platform-desktop.webp';
+import iconPhone from '../../../../assets/images/app/icons/platform-phone.webp';
+import iconTablet from '../../../../assets/images/app/icons/platform-tablet.webp';
+
+const PLATFORM_ICON = { desktop: iconDesktop, phone: iconPhone, tablet: iconTablet } as const;
 
 /** รีเฟรชทุก ms (ตัวเลขที่ขึ้นกับเวลา: รอนานเท่าไร / ไม่ได้ข่าวนานเท่าไร) · ไม่ใช่ออนไลน์ = ไม่ตั้งเวลา (ไม่วาดใหม่เปล่า ๆ) */
 export function useNow(ms: number, enabled: boolean): number {
@@ -37,7 +43,7 @@ export function PingBars({ level, className = '' }: { level: 0 | 1 | 2 | 3; clas
 }
 
 /** ปิงของที่นั่ง (ไม่ใช่ออนไลน์ / ยังไม่มีข้อมูล = ไม่แสดง) */
-function useSeatPing(key: TableSeat | null): { ms: number | null; level: 0 | 1 | 2 | 3; label: string } | null {
+function useSeatPing(key: TableSeat | null): { ms: number | null; level: 0 | 1 | 2 | 3; label: string; pf?: Platform } | null {
   const net = useNet();
   const online = useGame((s) => s.online);
   const now = useNow(500, !!online);
@@ -46,13 +52,13 @@ function useSeatPing(key: TableSeat | null): { ms: number | null; level: 0 | 1 |
   if (mine) {
     const ms = shownRtt(net, now);
     const level = pingLevel(ms, net.connected);
-    return { ms, level, label: !net.connected ? 'หลุด' : ms === null ? '…' : `${ms} ms` };
+    return { ms, level, label: !net.connected ? 'หลุด' : ms === null ? '…' : `${ms} ms`, pf: detectPlatform() };
   }
   const p = net.peers[key];
   if (!p) return null;
   const stale = p.gone || now - p.seenAt > STALE_MS;
   const level = pingLevel(p.ms, !stale);
-  return { ms: p.ms, level, label: p.gone ? 'หลุด' : stale ? 'ไม่ตอบสนอง' : `${p.ms} ms` };
+  return { ms: p.ms, level, label: p.gone ? 'หลุด' : stale ? 'ไม่ตอบสนอง' : `${p.ms} ms`, pf: p.pf };
 }
 
 /** ป้ายปิงเล็ก ๆ ข้างชื่อผู้เล่น */
@@ -61,14 +67,26 @@ export function SeatPing({ player, seat }: { player: PlayerId; seat: number }) {
   const ping = useSeatPing(key);
   if (!ping) return null;
   return (
-    <span
-      data-ping={key}
-      title={`การเชื่อมต่อ: ${LEVEL_TEXT[ping.level]}${ping.ms !== null && ping.level > 0 ? ` (ปิง ${ping.ms} ms)` : ''}`}
-      className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold tabular-nums"
-      style={{ color: LEVEL_COLOR[ping.level] }}
-    >
-      <PingBars level={ping.level} />
-      {ping.label}
+    <span className="inline-flex shrink-0 items-center gap-1.5">
+      <span
+        data-ping={key}
+        title={`การเชื่อมต่อ: ${LEVEL_TEXT[ping.level]}${ping.ms !== null && ping.level > 0 ? ` (ปิง ${ping.ms} ms)` : ''}`}
+        className="inline-flex items-center gap-1 text-[10px] font-bold tabular-nums"
+        style={{ color: LEVEL_COLOR[ping.level] }}
+      >
+        <PingBars level={ping.level} />
+        {ping.label}
+      </span>
+      {ping.pf && <PlatformTag pf={ping.pf} />}
+    </span>
+  );
+}
+
+/** ไอคอนเครื่อง (คอม / มือถือ / แท็บเล็ต) · ชื่อแพลตฟอร์มอยู่ใน tooltip */
+export function PlatformTag({ pf }: { pf: Platform }) {
+  return (
+    <span data-platform={pf} title={`เล่นผ่าน ${PLATFORM_LABEL[pf]}`} className="inline-flex shrink-0 items-center">
+      <img src={PLATFORM_ICON[platformKind(pf)]} alt={PLATFORM_LABEL[pf]} width={16} height={16} draggable={false} className="h-4 w-4 select-none" />
     </span>
   );
 }

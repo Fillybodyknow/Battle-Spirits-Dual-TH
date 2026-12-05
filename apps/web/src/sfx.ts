@@ -55,6 +55,10 @@ export type SfxName =
   | 'duelStart'
   /** ฉากเปิดเกม: ป้าย "KAIHO!!" กระแทกลง (ไม่มีไฟล์ = ใช้ไฟล์ bigdamage) */
   | 'kaiho'
+  /** หน้าไตเติล: แตะเริ่ม → ฉากวาร์ปการ์ดพุ่ง (ไม่มีไฟล์ = ใช้ไฟล์ whoosh) */
+  | 'titleWarp'
+  /** หน้าไตเติล: โหลดเสร็จ → แสงวาบเข้าหน้าหลัก (ไม่มีไฟล์ = ใช้ไฟล์ impact) */
+  | 'titleEnter'
   /** โยนเหรียญตัดสินใครเริ่มก่อน (จุดเหรียญตกอยู่ที่ ~780ms) */
   | 'coin'
   | 'win'
@@ -68,7 +72,7 @@ for (const [path, url] of Object.entries(files)) {
   (FILE[name] ??= []).push(url);
 }
 /** ไม่มีไฟล์ของเสียงนี้ = ใช้ไฟล์ของอีกเสียงแทน (ถ้ามี) ก่อนตกไปใช้เสียงสังเคราะห์ */
-const ALIAS: Partial<Record<SfxName, SfxName>> = { magic: 'activate', flash: 'activate', burstCard: 'activate', attackHit: 'impact', kaiho: 'bigdamage' };
+const ALIAS: Partial<Record<SfxName, SfxName>> = { magic: 'activate', flash: 'activate', burstCard: 'activate', attackHit: 'impact', kaiho: 'bigdamage', titleWarp: 'whoosh', titleEnter: 'impact' };
 const lastPick = new Map<SfxName, number>();
 function fileFor(name: SfxName): string | undefined {
   const list = FILE[name] ?? (ALIAS[name] ? FILE[ALIAS[name]!] : undefined);
@@ -326,6 +330,8 @@ const SYNTH: Record<SfxName, (t: number) => void> = {
   attackHit: (t) => SYNTH.impact(t),
   duelStart: (t) => SYNTH.xrare(t),
   kaiho: (t) => SYNTH.bigdamage(t),
+  titleWarp: (t) => SYNTH.whoosh(t),
+  titleEnter: (t) => SYNTH.impact(t),
   coin: (t) => {
     // เหรียญหมุนกลางอากาศ แล้วตกกระทบ (ที่ ~0.78s)
     for (let i = 0; i < 6; i++) tone(t + i * 0.11, 3200 + (i % 2) * 400, 0.05, { type: 'sine', gain: 0.025 });

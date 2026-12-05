@@ -118,6 +118,20 @@ describe('BSC03 (BSC17)', () => {
     expect(s.players.p1.reserve.length).toBe(r + 1);
   });
 
+  it('อัลติเมท ดอน ดิเอกอด: วางคอร์จากวอยด์ที่ไลฟ์ด้วยเอฟเฟกต์ของสปิริตไม่ได้ (Q&A ทางการ Q19580) · อัลติเมททำได้', () => {
+    let s = setup();
+    put(s, 'p2', no('อัลติเมท ดอน ดิเอกอด'), 1);
+    const sp = put(s, 'p1', DARIU, 1);
+    const ul = put(s, 'p1', no('อัลติเมท เบรดร้า'), 1);
+    s.players.p1.life.pop();
+    s.players.p1.life.pop();
+    const life = s.players.p1.life.length;
+    queue(s, 'p1', sp, [{ do: 'gainLifeFromVoid', count: 1 }]);
+    queue(s, 'p1', ul, [{ do: 'gainLifeFromVoid', count: 1 }]);
+    s = act(s, { type: 'endMain', player: 'p1' });
+    expect(s.players.p1.life.length).toBe(life + 1);
+  });
+
   it('อัลติเมท ทามาโมโนะอิน: ในเทิร์นนี้ สปิริตที่ตรงตัวกรองไม่ถูกป้องกันโดยอัลติเมทของคู่แข่ง', () => {
     let s = setup();
     const a = put(s, 'p1', DARIU, 1);

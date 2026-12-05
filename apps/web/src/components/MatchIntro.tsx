@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { sfx } from '../sfx';
 import { flashScale, shakeScale } from '../gfx';
-import { pregameTimeout, PREGAME_CHOOSE_MS, PREGAME_GRACE_MS, useGame, type Fx, type IntroSide } from '../store';
+import { db, pregameTimeout, PREGAME_CHOOSE_MS, PREGAME_GRACE_MS, useGame, type Fx, type IntroSide } from '../store';
+import { CardFace } from './CardFace';
 import { playerId } from '../account/account';
 import { IMG } from '../assets';
 import { coverOf, DiamondAvatar } from './SeatAvatar';
@@ -247,6 +248,11 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
   const firstText = chosen === null ? '' : online && !spec ? (chosen === online.me ? 'คุณเริ่มก่อน!' : 'คุณเริ่มทีหลัง') : `${seatName(chosen)} เริ่มก่อน!`;
   // ดวลกับบอท: บอทเลือกเอง (bot/vsBot.ts) ไม่แสดงปุ่มให้กดแทน
   const iChoose = online ? !online.spectator && online.me === winner : !(botSeat && botSeat === winner);
+  // มือเริ่มต้นของเรา: กติกาทางการจั่ว 4 ใบก่อนเป่ายิ้งฉุบเลือกเริ่มก่อน/หลัง (Game Setup ข้อ 5→6) = ดูมือได้ระหว่างเลือก
+  // (มือไม่ขึ้นกับผู้เริ่มก่อน: createGame จั่วก่อนกำหนดผู้เริ่ม) · เครื่องเดียวสองคนไม่แสดง (เห็นมือกันเอง) · ผู้ชมไม่แสดง
+  const handOwner = online ? (spec ? null : online.me) : botSeat ? (botSeat === 'p1' ? 'p2' : 'p1') : null;
+  const gs = useGame((s) => s.state);
+  const myHand = handOwner ? gs.players[handOwner].hand.map((id) => gs.cards[id]!.cardNo) : [];
 
   // ออนไลน์: เลือกภายใน 10 วิ หมดเวลา = สุ่ม (คนเลือกเขียนเองตอนหมดเวลา · ฝั่งที่รอเขียนแทนหลังเผื่ออีกนิด เผื่อคนเลือกหลุด)
   const timed = !!online && !spec && phase === 'choose' && chosen === null;
@@ -374,6 +380,18 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
             </div>
           )}
           {phase === 'final' && chosen !== null && strip('ลำดับการเล่น', firstText, '#fde68a', '#facc15')}
+          {(phase === 'result' || phase === 'choose' || phase === 'final') && myHand.length > 0 && (
+            <div data-intro-hand className="absolute inset-x-0 bottom-5 z-10 flex flex-col items-center gap-1.5" style={{ animation: 'fx-slide-up 0.4s ease-out both' }}>
+              <div className="text-xs font-bold tracking-[0.3em] text-sky-200/80">มือเริ่มต้นของคุณ</div>
+              <div className="flex gap-2">
+                {myHand.map((no, i) => (
+                  <div key={i} className="h-[126px] w-[90px] overflow-hidden rounded-md shadow-lg shadow-black/60 ring-1 ring-white/20">
+                    <CardFace def={db.get(no)} size="sm" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </>
       )}
 

@@ -29,6 +29,47 @@
         ".validate": "newData.hasChildren(['name', 'host', 'createdAt', 'version'])"
       }
     },
+    "ids": {
+      "$pid": {
+        ".read": "auth != null",
+        ".write": "auth != null && newData.val() === auth.uid && (!data.exists() || data.val() === auth.uid)",
+        ".validate": "$pid.matches(/^[0-9]{3}-[0-9]{3}-[0-9]{3}$/) && newData.isString()"
+      }
+    },
+    "friends": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$other": {
+          ".write": "auth != null && (auth.uid === $uid || (auth.uid === $other && (!newData.exists() || root.child('friendReq').child($other).child($uid).exists())))",
+          ".validate": "!newData.exists() || (newData.child('at').isNumber() && (!newData.child('name').exists() || (newData.child('name').isString() && newData.child('name').val().length <= 16)) && (!newData.child('avatar').exists() || (newData.child('avatar').isString() && newData.child('avatar').val().length <= 40)))"
+        }
+      }
+    },
+    "friendReq": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$from": {
+          ".write": "auth != null && (auth.uid === $from || (auth.uid === $to && !newData.exists()))",
+          ".validate": "!newData.exists() || (newData.child('name').isString() && newData.child('name').val().length <= 16 && newData.child('at').isNumber() && (!newData.child('avatar').exists() || (newData.child('avatar').isString() && newData.child('avatar').val().length <= 40)))"
+        }
+      }
+    },
+    "invites": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$from": {
+          ".write": "auth != null && ((auth.uid === $from && (!newData.exists() || root.child('friends').child($to).child($from).exists())) || (auth.uid === $to && !newData.exists()))",
+          ".validate": "!newData.exists() || (newData.child('room').isString() && newData.child('room').val().length <= 12 && newData.child('name').isString() && newData.child('name').val().length <= 16 && newData.child('roomName').isString() && newData.child('roomName').val().length <= 60 && newData.child('at').isNumber())"
+        }
+      }
+    },
+    "presence": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "!newData.exists() || (newData.child('state').isString() && newData.child('at').isNumber())"
+      }
+    },
     "profiles": {
       "$uid": {
         ".read": "auth != null",

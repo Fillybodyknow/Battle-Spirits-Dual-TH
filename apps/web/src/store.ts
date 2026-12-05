@@ -2933,6 +2933,8 @@ export interface OnlineState {
   levels?: Partial<Record<TableSeat, number>>;
   /** ผู้ชมที่อยู่ในห้องเกมตอนนี้ (uid → ชื่อ) จาก rooms/<code>/watchers · ผู้ชมลบตัวเองเมื่อออก/หลุดการเชื่อมต่อ */
   watchers?: Record<string, string>;
+  /** uid ของแต่ละที่นั่ง (ปุ่มเพิ่มเพื่อนในหน้าผลการดวล) */
+  uids?: Partial<Record<TableSeat, string>>;
 }
 
 /** รูปโปรไฟล์ที่เลือกไว้ (เก็บโดย account.ts) · ยังไม่เลือก = undefined */
@@ -2950,6 +2952,8 @@ const transport: Transport = useLocal ? localTransport : firebaseTransport;
 /** เล่นออนไลน์ได้หรือไม่ (ตั้งค่า Firebase แล้ว หรือใช้โหมดทดสอบในเครื่อง) */
 export const onlineAvailable = useLocal || firebaseConfigured;
 export const onlineVia = transport.name;
+/** transport ที่ใช้อยู่ (ระบบเพื่อน online/friends.ts ใช้ตัวเดียวกับห้อง) */
+export const onlineTransport = (): Transport => transport;
 
 /** รายการห้องที่เปิดให้เห็น (ใหม่สุดก่อน · ตัดห้องเก่าเกิน 6 ชั่วโมง) */
 export async function listRooms(): Promise<LobbyEntry[]> {
@@ -3148,17 +3152,18 @@ function onRoom(code: string, info: RoomInfo | null) {
   const names = info.names ?? {};
   const avatars = info.avatars ?? {};
   const levels = info.levels ?? {};
+  const uids = info.seats;
   lastSeats = info.seats;
   if (ready && (on.status === 'waiting' || on.setup?.round !== info.setup.round)) {
-    useGame.setState({ online: { ...on, names, avatars, levels } });
+    useGame.setState({ online: { ...on, names, avatars, levels, uids } });
     void startRound(code, info.setup, opponentHere);
   } else if (on.status === 'choosing' && info.setup.first && on.setup?.round === info.setup.round) {
     // คนชนะการเสี่ยงเลือกแล้ว: สร้างเกมด้วยผู้เริ่มก่อนที่เลือก แล้วเริ่มรับ action
-    useGame.setState({ online: { ...on, opponentHere, names, avatars, levels } });
+    useGame.setState({ online: { ...on, opponentHere, names, avatars, levels, uids } });
     beginPlay(code, info.setup, opponentHere, 0);
   } else {
     // ยังรอคู่แข่ง: เก็บ setup ของห้องไว้ (หน้า Lobby แสดงเด็คที่เลือกจริงจากห้อง)
-    useGame.setState({ online: { ...on, opponentHere, names, avatars, levels, ...(on.status === 'waiting' ? { setup: info.setup } : {}) } });
+    useGame.setState({ online: { ...on, opponentHere, names, avatars, levels, uids, ...(on.status === 'waiting' ? { setup: info.setup } : {}) } });
   }
 }
 

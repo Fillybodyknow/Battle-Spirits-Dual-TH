@@ -27,6 +27,8 @@ export const BraveConditionSchema = z.object({
   maxSpirits: z.number().int().min(1).max(2).default(1),
   /** ผู้ร่วมร่างต้องมีคอสต์ตั้งแต่ค่านี้ */
   minCost: z.number().int().min(0).optional(),
+  /** CP14 เบรฟทอรัส: ผู้ร่วมร่างต้องมีคอสต์เท่ากับค่านี้พอดี ("คอสต์ 8" = コスト8 ไม่มี 以上) */
+  exactCost: z.number().int().min(0).optional(),
   /** ผู้ร่วมร่างต้องเป็นสปิริตเผ่านี้ (BS07 ชุดตุ๊กตาฟูริน) */
   family: z.string().optional(),
   /** BS27 เลโอไมเนอร์: ผู้ร่วมร่างอยู่ในเผ่าใดเผ่าหนึ่งเหล่านี้ ("เผ่า [A]/[B]/[C]") */

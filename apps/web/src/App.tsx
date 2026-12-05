@@ -29,6 +29,7 @@ import { GameDataAsk, GameDataPill } from './components/GameDataUi';
 import { NetWarning } from './components/NetStatus';
 import { AfkWatch } from './components/AfkWatch';
 import { ReportButton } from './components/ReportDialog';
+import { FriendToasts } from './components/Friends';
 import { ReplayBar } from './components/ReplayBar';
 import { AutoDeclineBar } from './components/QuickDecline';
 
@@ -273,6 +274,8 @@ export function App() {
       <div className="pointer-events-none fixed inset-0 z-[150] bg-white" style={{ animation: 'login-flash-out 0.6s ease-out both' }} />
       {screen === 'home' ? <Home /> : screen === 'solo' ? <Solo /> : screen === 'lobby' ? <Lobby /> : screen === 'decks' ? <DeckViewer /> : screen === 'mydeck' ? <MyDeck /> : screen === 'builder' ? <DeckBuilder /> : <GameScreen />}
       {screen !== 'game' && <ErrorToast />}
+      {/* คำชวนเข้าห้องดวล / คำขอเป็นเพื่อน: ทุกหน้านอกกระดานเกม */}
+      {screen !== 'game' && <FriendToasts />}
       {/* อัปเดตแอป: แจ้งเวอร์ชันใหม่ / มีอะไรใหม่หลังอัปเดต */}
       <UpdateNotice />
       {/* ดาวน์โหลดข้อมูลเกมทั้งหมด: ชวนครั้งแรก (หน้าหลัก) + ป้ายความคืบหน้า */}

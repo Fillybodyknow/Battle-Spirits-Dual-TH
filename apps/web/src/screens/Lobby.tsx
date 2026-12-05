@@ -50,6 +50,7 @@ import { Icon } from '../components/Icon';
 import { db, replayPlayable, startReplay } from '../store';
 import { BackButton, CardArt, deckColor, deckSize } from './shared';
 import { AvatarImg } from '../components/AccountDialog';
+import { AddFriendButton, FriendsPanel } from '../components/Friends';
 
 const LOBBY_DECK_KEY = 'bs-lobby-deck';
 const COMMENTS = ['', 'ยินดีต้อนรับทุกคน', 'มือใหม่ ฝึกเล่น', 'เด็คสนุก ๆ', 'ดวลจริงจัง', 'Starter Deck เท่านั้น', 'ทดสอบเด็ค'];
@@ -287,7 +288,7 @@ function DeckMenu({
         </div>
           <div className="flex flex-col gap-3 bg-gradient-to-b from-sky-900/30 to-transparent px-16 py-6">
             {item(custom ? 'แก้ไขเด็ค' : 'จัดเด็คใหม่จากเด็คนี้', lockedReason ?? (custom ? 'เปิดหน้าจัดเด็ค' : 'คัดลอก Starter Deck ไปจัดเอง'), lockedReason ? undefined : onEdit)}
-            {item('เปลี่ยนเด็ค', lockedReason ?? 'ไปหน้าเด็คของฉันเพื่อเลือกเด็คที่จะใช้ในห้องนี้', lockedReason ? undefined : onChange && (() => pickDeckScreen(deck)))}
+            {item('เปลี่ยนเด็ค', lockedReason ?? 'ไปหน้าเด็คของฉันเพื่อเลือกเด็คที่จะใช้ดวล', lockedReason ? undefined : onChange && (() => pickDeckScreen(deck)))}
             {item('ดูการ์ดในเด็ค', 'รายการการ์ดทั้งหมดของเด็คนี้', onView)}
           </div>
         <div className="flex justify-center pt-2">
@@ -339,7 +340,7 @@ function CasualPage({ deck, onHistory }: { deck: DeckId; onHistory: () => void }
   const online = useGame((s) => s.online);
   const setScreen = useGame((s) => s.setScreen);
   const [now, setNow] = useState(() => Date.now());
-  const [panel, setPanel] = useState<'details' | null>(null);
+  const [panel, setPanel] = useState<'details' | 'deck' | null>(null);
   const searching = casual?.status === 'searching';
   const found = casual?.status === 'found' || !!online;
   // พบคู่แล้วแต่เกมยังไม่เริ่ม (อีกฝ่ายยังไม่เข้าห้อง)
@@ -473,16 +474,16 @@ function CasualPage({ deck, onHistory }: { deck: DeckId; onHistory: () => void }
         <button
           type="button"
           disabled={searching || found}
-          onClick={() => pickDeckScreen(deck)}
+          onClick={() => (sfx('click'), setPanel('deck'))}
           className="flex flex-col items-center gap-1 rounded-xl border border-white/10 bg-slate-800/70 px-4 py-4 transition hover:border-sky-300/60 disabled:cursor-default disabled:hover:border-white/10"
-          title="เปลี่ยนเด็ค"
+          title="เมนูเด็ค"
         >
           <DeckBox deck={deck} open size={0.9} />
           <div className="mt-1 text-base font-black text-white">{deckInfo(deck).label}</div>
           <div className="text-xs text-slate-400">
             {deckSize(deck)} ใบ · สี {colors.map((c) => COLOR_LABEL[c as keyof typeof COLOR_LABEL] ?? c).join(' / ')}
           </div>
-          {!searching && !found && <div className="text-xs font-bold text-sky-300">แตะเพื่อเปลี่ยนเด็ค</div>}
+          {!searching && !found && <div className="text-xs font-bold text-sky-300">แตะเพื่อเปิดเมนูเด็ค (แก้ไข / เปลี่ยน / ดูการ์ด)</div>}
         </button>
         {searching ? (
           <button type="button" onClick={() => casualCancel()} className="rounded-xl border-2 border-white/40 bg-black py-4 text-2xl font-black tracking-widest text-lime-300 hover:border-lime-300">
@@ -501,6 +502,19 @@ function CasualPage({ deck, onHistory }: { deck: DeckId; onHistory: () => void }
       </div>
 
       {panel === 'details' && <CasualDetails onClose={() => setPanel(null)} />}
+      {panel === 'deck' &&
+        !searching &&
+        !found &&
+        createPortal(
+          <DeckMenu
+            deck={deck}
+            onClose={() => setPanel(null)}
+            onChange={() => pickDeckScreen(deck)}
+            onEdit={() => openDeckScreen(deck, 'builder')}
+            onView={() => openDeckScreen(deck, 'decks')}
+          />,
+          portalRoot(),
+        )}
     </div>
   );
 }
@@ -564,7 +578,10 @@ function HistoryRow({ r, onDeck }: { r: CasualRecord; onDeck: () => void }) {
       <span className={`w-16 shrink-0 rounded-md py-1 text-center text-sm font-black ${r.won ? 'bg-emerald-500/25 text-emerald-200' : 'bg-rose-500/25 text-rose-200'}`}>{r.won ? 'ชนะ' : 'แพ้'}</span>
       {r.opponentAvatar ? <AvatarImg cardNo={r.opponentAvatar} className="h-11 w-11 shrink-0 rounded-full" /> : <span className="h-11 w-11 shrink-0 rounded-full bg-slate-700" />}
       <div className="min-w-0 flex-1">
-        <div className="truncate text-base font-bold text-white">vs {r.opponent}</div>
+        <div className="flex items-center gap-2 text-base font-bold text-white">
+          <span className="truncate">vs {r.opponent}</span>
+          <AddFriendButton uid={r.opponentUid} name={r.opponent} />
+        </div>
         <div className="truncate text-xs text-slate-400">
           {r.myDeck} ปะทะ <span className="text-slate-200">{r.oppDeck}</span> · {r.turns} เทิร์น · {when}
         </div>
@@ -938,6 +955,7 @@ function RoomView({ deck, setDeck }: { deck: DeckId; setDeck: (id: DeckId) => vo
   const setScreen = useGame((s) => s.setScreen);
   const [copied, setCopied] = useState(false);
   const [details, setDetails] = useState(false);
+  const [friends, setFriends] = useState(false);
   const room = duel.room;
   const uid = duel.uid;
   // เกมของโต๊ะเราเริ่มแล้ว / กดเข้าชม: เข้ากระดานเมื่อพร้อม
@@ -1011,6 +1029,7 @@ function RoomView({ deck, setDeck }: { deck: DeckId; setDeck: (id: DeckId) => vo
                       {m.name}
                       {u === uid && <span className="ml-1 text-lime-300">(คุณ)</span>}
                     </span>
+                    <AddFriendButton uid={u} name={m.name} />
                     <span className="text-xs text-slate-400">{u === room.host ? 'เจ้าของห้อง · ' : ''}{s ? `โต๊ะ ${s.t}` : 'ผู้ชม'}</span>
                   </div>
                 );
@@ -1023,6 +1042,8 @@ function RoomView({ deck, setDeck }: { deck: DeckId; setDeck: (id: DeckId) => vo
               setTimeout(() => setCopied(false), 1500);
             });
           })}
+          {menu('ชวนเพื่อนเข้าห้อง', () => setFriends(true))}
+          {friends && <FriendsPanel onClose={() => setFriends(false)} />}
           {menu(host ? 'ยุบห้อง' : 'ออกจากห้อง', () => confirm(host ? 'ยุบห้องนี้? (ทุกคนจะถูกพาออก)' : 'ออกจากห้อง?') && void duelLeave(), true)}
           <RoomChat code={duel.code} uid={uid} />
           <div className="shrink-0">

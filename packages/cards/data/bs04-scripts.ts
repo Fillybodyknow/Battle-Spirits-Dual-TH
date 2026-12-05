@@ -15,7 +15,7 @@ const SPIRIT: CardFilter['types'] = ['spirit', 'brave'];
 const SPIRITISH: CardFilter['types'] = ['spirit', 'ultimate', 'brave'];
 const ULTIMATE: CardFilter['types'] = ['ultimate'];
 /** การ์ดต้นเหตุที่เป็นสปิริต/อัลติเมท (ภูมิคุ้มกัน "เอฟเฟกต์สปิริต/อัลติเมทของคู่แข่ง") */
-const SPIRIT_SOURCES: ('spirit' | 'ultimate' | 'brave')[] = ['spirit', 'ultimate', 'brave'];
+const SPIRIT_SOURCES: ('spirit' | 'ultimate')[] = ['spirit', 'ultimate']; // "สปิริต/อัลติเมท" ไม่รวมเอฟเฟกต์ของเบรฟ (คู่มือทางการ Q&A เบรฟ Q2)
 /** Ultra Shield: ไม่รับผลเอฟเฟกต์ของสปิริต/อัลติเมท/เน็กซัส/เมจิค (ไม่รวมเบรฟ: กติกา 14 Shield) */
 const ULTRA: ('spirit' | 'ultimate' | 'nexus' | 'magic')[] = ['spirit', 'ultimate', 'nexus', 'magic'];
 const soulOnSelf: Condition = { soulOnSelf: true };

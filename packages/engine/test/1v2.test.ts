@@ -107,4 +107,56 @@ describe('1VS2 บอทเล่นกันเอง', () => {
   it.each(BOOSTER_SETS.slice(0, 4).map((set, i) => [set, BOOSTER_SETS[(i + 1) % BOOSTER_SETS.length]!] as const))('%s vs %s: เล่นจนจบเกมได้', (a, b) => {
     expect(play1v2([a, b, b], 5).winner).not.toBeNull();
   }, 300_000);
+
+  it('ทิ้งเด็คคู่แข่งทั้งทีม: "การ์ดสปิริตถูกวางที่แทรชโดยเอฟเฟกต์นี้" นับของทั้งสองคน (เบรฟลิบรา · ผู้เล่นรายงาน 86.5.4)', () => {
+    let s = setup('p1');
+    const src = 'v-src';
+    s.cards[src] = { id: src, cardNo: DARIU, owner: 'p1', state: 'exhausted', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    const c = 'v-core';
+    s.cores[c] = { id: c, owner: 'p1', isSoul: false };
+    s.cards[src]!.cores.push(c);
+    s.players.p1.field.push(src);
+    // คนแรก: บนสุดเป็นสปิริต · คนที่สอง: บนสุดเป็นเน็กซัส (ใบหลังเคยเขียนทับใบแรก = ไม่ฟื้นสภาพ)
+    const nexus = 'v-nexus';
+    s.cards[nexus] = { id: nexus, cardNo: no('ศิลาดาบเจาะปฐพี'), owner: 'p2', seat: 1, state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    zonesOf(s, 'p2', 1).deck.unshift(nexus);
+    s.queue = [
+      {
+        controller: 'p1',
+        sourceId: src,
+        steps: [{ do: 'mill', count: 1 }, { do: 'when', if: { milledByThisMatch: { types: ['spirit', 'ultimate'] } }, steps: [{ do: 'refreshSelf' }] }],
+        paidWithSoul: false,
+        trashWhenDone: false,
+      } as never,
+    ];
+    s = act(s, { type: 'endMain', player: 'p1' });
+    expect(zonesOf(s, 'p2', 1).trashCards).toContain(nexus);
+    expect(s.cards[src]!.state).toBe('refresh');
+  });
+
+  it('สมบัติลับแห่งจักรวรรดิทะเล: กันมือของเจ้าของเน็กซัสจากจูซุมารุ (ดูมือแล้วทิ้งเมจิค) · มือเพื่อนร่วมทีมไม่ได้กัน (ผู้เล่นรายงาน 86.5.4)', () => {
+    let s = setup('p1');
+    const src = 'h-src';
+    s.cards[src] = { id: src, cardNo: DARIU, owner: 'p1', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.players.p1.field.push(src);
+    const nexus = 'h-nexus';
+    s.cards[nexus] = { id: nexus, cardNo: no('สมบัติลับแห่งจักรวรรดิทะเล'), owner: 'p2', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.players.p2.field.push(nexus);
+    const MAGIC = no('ดรีมเชส');
+    const m0 = 'h-m0';
+    const m1 = 'h-m1';
+    s.cards[m0] = { id: m0, cardNo: MAGIC, owner: 'p2', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.cards[m1] = { id: m1, cardNo: MAGIC, owner: 'p2', seat: 1, state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    zonesOf(s, 'p2', 0).hand.push(m0);
+    zonesOf(s, 'p2', 1).hand.push(m1);
+    s.queue = [{ controller: 'p1', sourceId: src, steps: [{ do: 'peekHandDiscard', count: 1, filter: { types: ['magic'] } }], paidWithSoul: false, trashWhenDone: false } as never];
+    s = act(s, { type: 'endMain', player: 'p1' });
+    for (let i = 0; i < 5 && s.choice; i++) {
+      const c = s.choice;
+      expect(c.kind).toBe('card');
+      if (c.kind === 'card') s = act(s, { type: 'choose', player: c.player, pick: c.candidates[0]! });
+    }
+    expect(zonesOf(s, 'p2', 0).hand).toContain(m0);
+    expect(zonesOf(s, 'p2', 1).trashCards).toContain(m1);
+  });
 });

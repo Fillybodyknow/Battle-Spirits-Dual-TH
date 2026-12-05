@@ -1530,7 +1530,8 @@ function braveHost(ctx: Ctx, player: PlayerId, def: CardDef, hostId: string, bra
   if (!braveFits(def, hostDef, { state: ctx.s, db: ctx.db, hostId, braveId })) {
     const c = def.braveCondition;
     const min = c?.minCost ?? 0;
-    fail('INVALID_HOST', c?.family || c?.families ? `ผู้ร่วมร่างต้องเป็นสปิริตเผ่า ${(c.families ?? [c.family]).join('/')}${min ? ` ${c.orMinCost ? 'หรือ' : 'และ'}คอสต์ตั้งแต่ ${min}` : ''}` : `ผู้ร่วมร่างต้องมีคอสต์ตั้งแต่ ${min} ขึ้นไป`);
+    const costTxt = c?.exactCost !== undefined ? `คอสต์ ${c.exactCost}` : min ? `คอสต์ตั้งแต่ ${min}` : '';
+    fail('INVALID_HOST', c?.family || c?.families ? `ผู้ร่วมร่างต้องเป็นสปิริตเผ่า ${(c.families ?? [c.family]).join('/')}${costTxt ? ` ${c.orMinCost ? 'หรือ' : 'และ'}${costTxt}` : ''}` : c?.exactCost !== undefined ? `ผู้ร่วมร่างต้องมีคอสต์ ${c.exactCost}` : `ผู้ร่วมร่างต้องมีคอสต์ตั้งแต่ ${min} ขึ้นไป`);
   }
   return host;
 }

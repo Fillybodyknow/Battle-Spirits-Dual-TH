@@ -264,11 +264,11 @@ export const RARITY_BADGE: Record<number, string> = {
  * ultimate = ร่วมร่างกับอัลติเมทได้ → การ์ดจริงพิมพ์ตัวหนังสือสีทอง
  */
 export function braveBanner(
-  b: { minCost?: number; family?: string; families?: string[]; orMinCost?: boolean; ultimate?: boolean; ultimateOnly?: boolean; orUltimateMinCost?: boolean } | undefined,
+  b: { minCost?: number; exactCost?: number; family?: string; families?: string[]; orMinCost?: boolean; ultimate?: boolean; ultimateOnly?: boolean; orUltimateMinCost?: boolean } | undefined,
 ): { text: string; ultimate: boolean } | null {
   if (!b) return null;
   const fam = b.families?.length ? b.families.map((x) => `[${x}]`).join('/') : b.family ? b.family : null;
-  const cost = b.minCost !== undefined ? `คอสต์ตั้งแต่ ${b.minCost} ขึ้นไป` : null;
+  const cost = b.exactCost !== undefined ? `คอสต์ ${b.exactCost}` : b.minCost !== undefined ? `คอสต์ตั้งแต่ ${b.minCost} ขึ้นไป` : null;
   const ultimate = !!(b.ultimate || b.ultimateOnly || b.orUltimateMinCost);
   if (b.orUltimateMinCost) return { text: `สปิริตเผ่า ${fam} หรืออัลติเมท${cost ?? ''}`, ultimate };
   const who = b.ultimateOnly ? 'อัลติเมท' : b.ultimate ? 'สปิริต/อัลติเมท' : '';
@@ -284,14 +284,14 @@ export function braveBanner(
 /** ข้อความเงื่อนไขร่วมร่างของ Brave */
 export function braveText(
   b:
-    | { minCost?: number; bp?: number; maxSpirits?: number; family?: string; families?: string[]; orMinCost?: boolean; ultimate?: boolean; ultimateOnly?: boolean; orUltimateMinCost?: boolean }
+    | { minCost?: number; exactCost?: number; bp?: number; maxSpirits?: number; family?: string; families?: string[]; orMinCost?: boolean; ultimate?: boolean; ultimateOnly?: boolean; orUltimateMinCost?: boolean }
     | undefined,
 ): { cond: string; bonus: string | null } | null {
   if (!b) return null;
   // ผู้ร่วมร่าง: สปิริต / สปิริต/อัลติเมท / อัลติเมท (BS12 โอคุริดาระ, SD26 โซลคาลิเบอร์)
   const who = b.ultimateOnly ? 'อัลติเมท' : b.ultimate && !b.orUltimateMinCost ? 'สปิริต/อัลติเมท' : 'สปิริต';
   const fam = b.families?.length ? b.families.map((x) => `[${x}]`).join('/') : b.family ? b.family : null;
-  const cost = b.minCost !== undefined ? `คอสต์ตั้งแต่ ${b.minCost} ขึ้นไป` : null;
+  const cost = b.exactCost !== undefined ? `คอสต์ ${b.exactCost}` : b.minCost !== undefined ? `คอสต์ตั้งแต่ ${b.minCost} ขึ้นไป` : null;
   return {
     cond: b.orUltimateMinCost
       ? `ร่วมร่างกับสปิริตเผ่า ${fam} หรืออัลติเมท${cost ?? ''}`

@@ -346,7 +346,7 @@ export function Login({ onEnter }: { onEnter: () => void }) {
     sfx('click');
     markPrompted();
     setLeaving(true);
-    setTimeout(() => sfx('impact'), 80);
+    setTimeout(() => sfx('titleEnter'), 80);
     setTimeout(() => {
       if (tutorial) startTutorial(LESSONS[0]!.id);
       onEnter();
@@ -361,7 +361,7 @@ export function Login({ onEnter }: { onEnter: () => void }) {
   const enteredAt = useRef(0);
   const enter = useCallback(() => {
     setPhase('entering');
-    sfx('whoosh');
+    sfx('titleWarp');
     setHold(true);
     enteredAt.current = Date.now();
     // เรียกในจังหวะที่ผู้เล่นแตะ: สร้าง AudioContext สำหรับถอดรหัสเสียงได้
@@ -382,7 +382,7 @@ export function Login({ onEnter }: { onEnter: () => void }) {
     if (!loaded || needsWelcome) return;
     const t = setTimeout(() => {
       setLeaving(true);
-      sfx('impact');
+      sfx('titleEnter');
       setTimeout(onEnter, 520);
     }, Math.max(0, MIN_WARP_MS - (Date.now() - enteredAt.current)));
     return () => clearTimeout(t);

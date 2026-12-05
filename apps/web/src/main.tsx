@@ -12,6 +12,7 @@ import { startUpdateCheck } from './version';
 import { installGfx } from './gfx';
 import { installDragCleanup, installTouchDrag } from './components/DragGhost';
 import { installAccount } from './account/account';
+import { installFriends } from './online/friends';
 import { checkGameData } from './gameData';
 import { installTranslateGuard } from './translateGuard';
 
@@ -24,6 +25,7 @@ installGfx();
 installDragCleanup();
 installTouchDrag();
 installAccount();
+installFriends();
 // ข้อมูลเกมที่ดาวน์โหลดไว้: เช็กหลังหน้าแรกโหลดเสร็จ (ไม่แย่งเน็ตกับหน้า Preload) · เลือกดาวน์โหลดไว้ = แพตช์ส่วนที่ขาดให้เอง
 window.addEventListener('load', () => setTimeout(() => void checkGameData(), 4000));
 

@@ -1433,7 +1433,7 @@
     "rarity": "X",
     "braveCondition": {
       "maxSpirits": 1,
-      "minCost": 8,
+      "exactCost": 8,
       "family": "ขุนพลดวงดาว",
       "orMinCost": true,
       "bp": 3000

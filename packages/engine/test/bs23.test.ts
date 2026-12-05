@@ -3,7 +3,7 @@ import { loadAllCards, loadBS23Cards } from '@bs/cards';
 import type { Step } from '@bs/cards';
 import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
 import { enqueue, runQueue } from '../src/effects';
-import { canAttackWith, cardColors, cardFamilies, cardSymbolTotal, fieldSymbols, coreFloorOf, currentBp, effectBlocked, fieldCost, matchesFilter, payableCost, summonExhaustedSource } from '../src/rules';
+import { braveFits, canAttackWith, cardColors, cardFamilies, cardSymbolTotal, fieldSymbols, coreFloorOf, currentBp, effectBlocked, fieldCost, matchesFilter, payableCost, summonExhaustedSource } from '../src/rules';
 
 const db = loadAllCards();
 const no = (name: string, i = 0) => db.all().filter((c) => c.name === name)[i]!.cardNo;
@@ -465,5 +465,17 @@ describe('เบรฟเกินจำนวนเมื่อ "ร่วม�
     runQueue(ctx);
     expect(s.choice).toBeFalsy();
     expect(s.cards[penton]!.braves.length).toBe(2);
+  });
+  it('เกราะดาวกระทิงทอง เบรฟทอรัส: ร่วมร่างกับเผ่า [ขุนพลดวงดาว] หรือสปิริตคอสต์ 8 พอดี (การ์ดญี่ปุ่น コスト8 ไม่มี 以上 · ผู้เล่นรายงาน 86.5.4)', () => {
+    const taurus = db.get(no('เกราะดาวกระทิงทอง เบรฟทอรัส'));
+    const spirits = db.all().filter((c) => c.type === 'spirit' && !c.family.includes('ขุนพลดวงดาว'));
+    const c8 = spirits.find((c) => c.cost === 8)!;
+    const c9 = spirits.find((c) => c.cost === 9)!;
+    const star = db.all().find((c) => c.type === 'spirit' && c.family.includes('ขุนพลดวงดาว') && c.cost !== 8)!;
+    expect(braveFits(taurus, c8)).toBe(true);
+    expect(braveFits(taurus, c9)).toBe(false);
+    expect(braveFits(taurus, star)).toBe(true);
+    // เลโอเบรฟ (コスト8以上) ยังเป็น "ตั้งแต่ 8"
+    expect(braveFits(db.get(no('เกราะดาวสิงห์ เลโอเบรฟ')), c9)).toBe(true);
   });
 });

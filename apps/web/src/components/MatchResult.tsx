@@ -7,6 +7,7 @@ import { BTN } from './Modal';
 import { restartVsBot, vsBotExit, vsBotInfo } from '../bot/vsBot';
 import { addExp, matchExp } from '../progression/level';
 import { ExpGain } from './LevelBadge';
+import { AddFriendButton } from './Friends';
 import { recordCasual, saveReplay } from '../casualHistory';
 import { CASUAL_PREFIX, currentReplayData, exitReplay, replaySeek } from '../store';
 
@@ -192,6 +193,7 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
       won: fx.winner === me,
       opponent: names?.[opp] ?? 'คู่แข่ง',
       ...(online.avatars?.[opp] ? { opponentAvatar: online.avatars[opp] } : {}),
+      ...(online.uids?.[opp] ? { opponentUid: online.uids[opp] } : {}),
       myDeck: deckInfo(decks[me]).label,
       oppDeck: deckInfo(decks[opp]).label,
       oppDeckCode: deckToken(decks[opp]),
@@ -287,7 +289,10 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
                       <div className="flex-1">
                         <div className="h-[3px]" style={{ background: `linear-gradient(${i === 0 ? '90deg' : '270deg'}, ${accent}, transparent)` }} />
                         <div className={`bg-gradient-to-r py-2 ${i === 0 ? 'from-slate-950/90 to-transparent pl-3' : 'from-transparent to-slate-950/90 pr-3'}`}>
-                          <div className="text-lg font-black text-white">{label(p)}</div>
+                          <div className={`flex items-center gap-2 text-lg font-black text-white ${i === 1 ? 'flex-row-reverse' : ''}`}>
+                            {label(p)}
+                            {online && !online.spectator && p !== online.me && <AddFriendButton uid={online.uids?.[p]} name={label(p)} />}
+                          </div>
                           <div className="text-xs" style={{ color: won ? '#fde68a' : '#94a3b8' }}>
                             {won ? 'ชนะ' : 'แพ้'} · {deckInfo(decks[p]).label}
                           </div>

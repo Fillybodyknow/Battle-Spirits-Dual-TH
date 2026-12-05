@@ -65,7 +65,7 @@ export function braveFits(braveDef: CardDef, hostDef: CardDef, at?: { state: Gam
   if (at && hostDef.type === 'spirit' && !braveDef.abilities.some((a) => a.kind === 'braveNoIgnore') && braveIgnoreSource(at.state, at.db, at.hostId, braveDef)) return true;
   // คอสต์ของผู้ร่วมร่าง: บนสนาม = รวมผล "ถือว่ามีคอสต์" (ไม่รวมคอสต์เบรฟที่ร่วมร่างอยู่)
   const hostCost = at && at.state.cards[at.hostId] ? fieldCost(at.state, at.db, at.hostId, true) : hostDef.cost;
-  const costOk = hostCost >= (c?.minCost ?? 0);
+  const costOk = c?.exactCost !== undefined ? hostCost === c.exactCost : hostCost >= (c?.minCost ?? 0);
   const famOk = (!c?.family || hostDef.family.includes(c.family)) && (!c?.families || c.families.some((f) => hostDef.family.includes(f)));
   // SD27 โซดิแอคซอร์ด: สปิริตต้องตรงเผ่า · อัลติเมทต้องคอสต์ถึง
   if (c?.orUltimateMinCost) return hostDef.type === 'ultimate' ? costOk : famOk;
@@ -1121,7 +1121,7 @@ export function matchesFilter(state: GameState, db: CardDatabase, cardId: string
   if (
     filter.textIncludes &&
     // BS24 หอดนตรีริธมิค: สปิริตคอสต์ต่ำถือว่าไม่มี Spirit Soul (รวมที่ได้รับจากการ์ดอื่น)
-    !filter.textIncludes.some((w) => (w !== 'Spirit Soul' || !spiritSoulNullSource(state, db, cardId)) && (textHas(def, w) || grantedText(state, db, cardId, w)))
+    !filter.textIncludes.some((w) => (w !== 'Spirit Soul' || !spiritSoulNullSource(state, db, cardId)) && (textHas(textDefAtLevel(state, db, cardId, def, filter.textAtLevel), w) || grantedText(state, db, cardId, w)))
   )
     return false;
   if (filter.noTextIncludes && filter.noTextIncludes.some((w) => textHas(def, w))) return false;
@@ -2347,9 +2347,9 @@ export function dispersionCount(state: GameState, db: CardDatabase, player: Play
   return n;
 }
 
-/** การ์ดในมือของผู้เล่นนี้ไม่รับผลเอฟเฟกต์ของคู่แข่ง (คานิคอง) */
+/** การ์ดในมือของผู้เล่นนี้ไม่รับผลเอฟเฟกต์ของคู่แข่ง (คานิคอง) · 2VS2: "มือของเรา" = มือของเจ้าของการ์ดที่ให้ผล (กติกา 15 ข้อ 9) → นับเฉพาะการ์ดของที่นั่งที่ทำงานอยู่ */
 export function handImmune(state: GameState, db: CardDatabase, player: PlayerId): boolean {
-  return state.players[player].field.some((id) => {
+  return ownField(state, player).some((id) => {
     if (effectsNegated(state, db, id)) return false;
     const level = cardLevel(state, db, id);
     return db
@@ -3556,6 +3556,14 @@ function grantedText(state: GameState, db: CardDatabase, cardId: string, word: s
     if (a?.kind === 'grantText' && a.text === word && conditionHolds(state, src.cardId, a.if, false, false, db) && matchesFilter(state, db, cardId, a.filter)) return true;
   }
   return false;
+}
+
+/** textAtLevel: การ์ดบนสนามมีเฉพาะบรรทัดเอฟเฟกต์ของเลเวลตอนนี้ (บรรทัดที่ไม่ระบุเลเวลนับเสมอ) */
+function textDefAtLevel(state: GameState, db: CardDatabase, cardId: string, def: CardDef, atLevel?: true): CardDef {
+  const owner = state.cards[cardId]?.owner;
+  if (!atLevel || !owner || !state.players[owner].field.includes(cardId)) return def;
+  const lv = cardLevel(state, db, cardId);
+  return { ...def, effects: (def.effects as { levels?: number[] }[]).filter((e) => !e.levels?.length || e.levels.includes(lv)) } as CardDef;
 }
 
 export function textHas(def: CardDef, word: string): boolean {

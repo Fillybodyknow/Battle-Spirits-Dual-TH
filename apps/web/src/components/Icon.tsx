@@ -91,6 +91,14 @@ const PATHS: Record<IconName, React.ReactNode> = {
   // เต็มจอ: มุมสี่ด้านชี้ออก · ออกจากเต็มจอ: มุมชี้เข้า
   fullscreen: <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />,
   'fullscreen-exit': <path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" />,
+  // เพื่อน: คนสองคน
+  friends: (
+    <>
+      <circle cx="9" cy="8.5" r="3.2" />
+      <path d="M3 19.5a6 6 0 0 1 12 0" />
+      <path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.2a6 6 0 0 1 3.5 5.3" />
+    </>
+  ),
   // แจ้งปัญหา: สามเหลี่ยมเตือน (ธง = ยอมแพ้)
   alert: (
     <>
@@ -100,7 +108,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
   ),
 };
 
-export type IconName = 'home' | 'settings' | 'undo' | 'restart' | 'globe' | 'info' | 'chain' | 'log' | 'eye' | 'back' | 'book' | 'cap' | 'swords' | 'flag' | 'lock' | 'check' | 'star' | 'chevron' | 'close' | 'download' | 'chat' | 'alert' | 'fullscreen' | 'fullscreen-exit';
+export type IconName = 'home' | 'settings' | 'undo' | 'restart' | 'globe' | 'info' | 'chain' | 'log' | 'eye' | 'back' | 'book' | 'cap' | 'swords' | 'flag' | 'lock' | 'check' | 'star' | 'chevron' | 'close' | 'download' | 'chat' | 'alert' | 'fullscreen' | 'fullscreen-exit' | 'friends';
 
 export function Icon({ name, className = '' }: { name: IconName; className?: string }) {
   return (

@@ -353,11 +353,13 @@ function parseCardBlock(block: Line[], autoCardNo: string, errors: string[]): Ca
   if (braveField) {
     const all = [braveField.value, ...(children.get('Brave') ?? []).map((l) => l.text.trim())].join(' ');
     const minCost = all.match(/คอสต์ตั้งแต่\s*(\d+)/);
+    // CP14 เบรฟทอรัส "สปิริตคอสต์ 8" (การ์ดญี่ปุ่น コスト8 ไม่มี 以上) = คอสต์เท่ากันพอดี
+    const exactCost = minCost ? null : braveField.value.match(/คอสต์\s*(\d+)(?!\d)(?!\s*ขึ้นไป)/);
     // "ร่วมร่างกับสปิริตเผ่าดีว่า" / "เผ่า [ดีว่า]" (BS07 ชุดตุ๊กตาฟูริน)
     const family = braveField.value.match(/เผ่า\s*\[?([^\],\s]+)\]?/);
     // BS27: "เผ่า [A]/[B]/[C]" = เผ่าใดเผ่าหนึ่ง · "เผ่า [A] หรือสปิริตคอสต์ตั้งแต่ N" = อย่างใดอย่างหนึ่ง
     const familyList = [...(braveField.value.match(/เผ่า\s*((?:\[[^\]]+\]\s*\/?\s*)+)/)?.[1] ?? '').matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]!.trim());
-    const orMinCost = !!minCost && !!family && /หรือ/.test(braveField.value);
+    const orMinCost = !!(minCost || exactCost) && !!family && /หรือ/.test(braveField.value);
     const bp = all.match(/BP\s*\+\s*(\d+)/);
     // "ร่วมร่างกับสปิริตที่ไม่มีข้อความเอฟเฟกต์" (BS09)
     const noEffectText = /ไม่มีข้อความเอฟเฟกต์/.test(braveField.value);
@@ -367,10 +369,11 @@ function parseCardBlock(block: Line[], autoCardNo: string, errors: string[]): Ca
     const ultimate = braveField.value.includes('สปิริต/อัลติเมท') || ultimateOnly || orUltimateMinCost;
     // "ร่วมร่างกับสปิริตที่มี Summon Bolt" (BS26 เบรฟอาร์โก)
     const keyword = braveField.value.match(/สปิริตที่มี\s+([A-Za-z][A-Za-z ]*?)\s*,/);
-    if (!minCost && !family && !noEffectText && !keyword) errIn(braveField.line, 'Brave ต้องระบุ "คอสต์ตั้งแต่ N ขึ้นไป" หรือ "สปิริตเผ่า..." หรือ "สปิริตที่ไม่มีข้อความเอฟเฟกต์"');
+    if (!minCost && !exactCost && !family && !noEffectText && !keyword) errIn(braveField.line, 'Brave ต้องระบุ "คอสต์ตั้งแต่ N ขึ้นไป" หรือ "สปิริตเผ่า..." หรือ "สปิริตที่ไม่มีข้อความเอฟเฟกต์"');
     braveCondition = {
       maxSpirits: 1,
       ...(minCost ? { minCost: Number(minCost[1]) } : {}),
+      ...(exactCost ? { exactCost: Number(exactCost[1]) } : {}),
       ...(familyList.length > 1 ? { families: familyList } : family ? { family: family[1]! } : {}),
       ...(orMinCost && !orUltimateMinCost ? { orMinCost: true } : {}),
       ...(orUltimateMinCost ? { orUltimateMinCost: true } : {}),

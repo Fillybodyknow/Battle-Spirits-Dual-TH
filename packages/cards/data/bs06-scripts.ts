@@ -150,7 +150,7 @@ export const BS06_SCRIPTS: Record<string, CardScript> = {
   'ทหารจักรกลพลปืนยาว ทาเนงาชิมะ': [
     [
       { kind: 'noMill', levels: [1, 2, 3] },
-      { kind: 'effectImmune', levels: [1, 2, 3], scope: 'self', types: ['spirit', 'ultimate', 'nexus', 'brave'], if: soulOnSelf },
+      { kind: 'effectImmune', levels: [1, 2, 3], scope: 'self', types: ['spirit', 'ultimate', 'nexus'], if: soulOnSelf },
     ],
   ],
   'สุนัขเครื่องกล คิชูด็อก': [
@@ -164,7 +164,7 @@ export const BS06_SCRIPTS: Record<string, CardScript> = {
   ],
   'เสนาธิการเครื่องกล ชิโมะคาเสะ': [
     { kind: 'kagemusha' },
-    { kind: 'effectImmune', levels: [1, 2, 3], scope: 'self', types: ['spirit', 'magic', 'brave'] },
+    { kind: 'effectImmune', levels: [1, 2, 3], scope: 'self', types: ['spirit', 'magic'] },
     { kind: 'trigger', on: 'block', levels: [2, 3], steps: [{ do: 'bounceOpponent', filter: { types: SPIRIT, maxBp: 15000 } }] },
   ],
   ฮาคุโดวโทคาเงะ: [

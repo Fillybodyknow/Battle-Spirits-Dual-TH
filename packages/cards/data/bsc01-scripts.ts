@@ -89,7 +89,7 @@ export const BSC01_SCRIPTS: Record<string, CardScript> = {
         when(ownUltimate('yellow'), [summonThis, { do: 'setBurstFromHand' }]),
       ],
     },
-    { kind: 'effectImmune', levels: [3], if: { ownBurstSet: true }, scope: 'self', types: ['spirit', 'brave'] },
+    { kind: 'effectImmune', levels: [3], if: { ownBurstSet: true }, scope: 'self', types: ['spirit'] },
   ],
   'บริแกน โกเล็ม': [
     { kind: 'burst', on: 'afterAllyDestroyedByOpponent', steps: [summonThis] },

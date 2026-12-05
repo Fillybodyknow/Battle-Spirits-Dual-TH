@@ -132,7 +132,7 @@ export const BS16_SCRIPTS: Record<string, CardScript> = {
       if: { all: [{ oppTurn: true }, { not: { selfExhausted: true } }] },
       steps: [{ do: 'exhaustSelf' }, { do: 'buffChosen', amount: 0, ally: true, amountFrom: 'exhaustedBp' }],
     },
-    { kind: 'effectImmune', levels: L23, if: { all: [{ selfExhausted: true }, { not: { selfInBattle: true } }] }, scope: 'self', types: ['spirit', 'brave', 'magic'] },
+    { kind: 'effectImmune', levels: L23, if: { all: [{ selfExhausted: true }, { not: { selfInBattle: true } }] }, scope: 'self', types: ['spirit', 'magic'] },
   ],
   'แทงก์โมบิล เฮทเซอร์': [
     [

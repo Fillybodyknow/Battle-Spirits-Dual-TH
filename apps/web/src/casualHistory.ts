@@ -11,6 +11,8 @@ export interface CasualRecord {
   won: boolean;
   opponent: string;
   opponentAvatar?: string;
+  /** uid ของคู่แข่ง (ปุ่มเพิ่มเพื่อน · ประวัติก่อน 86.6.0 ไม่มี) */
+  opponentUid?: string;
   /** ชื่อเด็คของเรา / ของคู่แข่ง */
   myDeck: string;
   oppDeck: string;

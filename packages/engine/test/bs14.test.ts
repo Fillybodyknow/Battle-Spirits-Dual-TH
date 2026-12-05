@@ -294,6 +294,21 @@ describe('Booster Set 14 (ม่วง)', () => {
     expect(s.players.p2.trashCores.length).toBe(trash + 1);
   });
 
+  it('ควีน เมดูค: ให้ Destructive Curse เฉพาะสปิริตที่มี Curse ที่เลเวลตอนนี้ (แบทไนท์ Curse [Lv2] · Lv1 ไม่ได้)', () => {
+    for (const [cores, stays] of [[1, false], [2, true]] as const) {
+      let s = setup();
+      put(s, 'p2', MEDOOK, 1);
+      const bat = put(s, 'p2', BATNIGHT, cores);
+      const atk = put(s, 'p1', ZIAS, 7);
+      const life = s.players.p1.life.length;
+      s = passAll(attack(s, atk));
+      s = act(s, { type: 'declareBlock', player: 'p2', blockerId: bat });
+      s = settle(s, undefined, 0);
+      expect(s.players.p2.field.includes(bat)).toBe(stays);
+      expect(s.players.p1.life.length).toBe(stays ? life - 1 : life);
+    }
+  });
+
   it('ควีน เมดูค Lv2: สปิริตที่มี Destructive Curse ทำให้ไลฟ์คู่แข่งลด = คอร์ไลฟ์ไปวอยด์', () => {
     let s = setup();
     const m = put(s, 'p1', MEDOOK, 3);

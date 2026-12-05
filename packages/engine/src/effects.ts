@@ -599,6 +599,8 @@ function findReplacement(
   byEffect: boolean,
   own = false,
   destroyerId?: string,
+  /** สูญสลาย (ไม่ใช่ถูกทำลาย): เฉพาะความสามารถที่เขียน "ถูกทำลาย/สูญสลาย" (alsoDepleted) */
+  depleted = false,
 ): { id: string; ab: Extract<Ability, { kind: 'replaceDestroy' }>; braveId?: string } | null {
   const { s, db } = ctx;
   const owner = s.players[s.cards[cardId]!.owner];
@@ -608,6 +610,7 @@ function findReplacement(
     for (const b of s.cards[cardId]!.braves) {
       for (const ab of db.get(s.cards[b]!.cardNo).abilities) {
         if (ab.kind !== 'replaceDestroy' || !ab.granted) continue;
+        if (depleted && !ab.alsoDepleted) continue;
         if (!byEffect && !ab.battle) continue;
         if (byEffect && ab.battleOnly) continue;
         if (own && !ab.ownToo) continue;
@@ -623,6 +626,7 @@ function findReplacement(
     const level = cardLevel(s, db, id);
     for (const ab of db.get(s.cards[id]!.cardNo).abilities) {
       if (ab.kind !== 'replaceDestroy' || ab.granted || !ab.levels.includes(level)) continue;
+      if (depleted && !ab.alsoDepleted) continue;
       if (!byEffect && !ab.battle) continue;
       // BS23 แอสเคลปิโอซ: เฉพาะการถูกทำลายจากการต่อสู้
       if (byEffect && ab.battleOnly) continue;
@@ -1196,8 +1200,8 @@ function depleteByOpponent(ctx: Ctx, item: QueuedEffect, cardId: string, level: 
       return;
     }
   }
-  // BS10 นาเดชิโกะ: ถูกทำลาย/สูญสลายโดยเอฟเฟกต์ของคู่แข่ง → กลับขึ้นมือแทน
-  const repl = findReplacement(ctx, cardId, true);
+  // BS10 นาเดชิโกะ: ถูกทำลาย/สูญสลายโดยเอฟเฟกต์ของคู่แข่ง → กลับขึ้นมือ · การ์ดที่เขียนแค่ "ถูกทำลาย" (วิแอร์เจ แอกซ์มอธ เวียร์จ) ไม่ทำงานตอนสูญสลาย (กติกา 10 · ผู้เล่นรายงาน 86.5.4)
+  const repl = findReplacement(ctx, cardId, true, false, undefined, true);
   const afterReturn = repl?.ab.toHand && repl.ab.afterDestroy ? { id: repl.id, source: repl.ab.source, ask: !!repl.ab.ask } : undefined;
   if (repl?.ab.toHand && !repl.ab.ask && !repl.ab.afterDestroy) {
     emitStatic(ctx, { cardId: repl.id, source: repl.ab.source });
@@ -1975,6 +1979,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       return;
     }
     if (item.oppSeat === undefined && OPP_ZONE_STEPS.has(step.do) && s.players[opponentOf(me)].partner) {
+      // ทิ้งเด็คทีละที่นั่ง: รวมการ์ดที่ถูกทิ้งของทั้งสองคน (เบรฟลิบรา "เมื่อการ์ดสปิริตถูกวางที่แทรชโดยเอฟเฟกต์นี้" · ผู้เล่นรายงาน 86.5.4)
+      if (step.do === 'mill') item.milled = [];
       item.steps.unshift({ do: 'oppSeat', seat: 0 }, step, { do: 'oppSeat', seat: 1 }, step, { do: 'oppSeat', seat: null });
       return;
     }
@@ -3889,6 +3895,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
 
     case 'gainLifeFromVoid': {
       if (step.count > 0 && gainLocked(ctx, item.sourceId)) return;
+      if (step.count > 0 && spiritVoidLocked(ctx, item.sourceId)) return;
       if (step.count > 0 && stealVoid(ctx, me, step.count)) return;
       // องเมียววาราชิ: คอร์มาจากไลฟ์ของเจ้าของเอฟเฟกต์เอง = ไลฟ์ไม่เปลี่ยน
       // ฟุทสึโนะมิทามะ: ผู้เล่นทุกคนนำคอร์จากวอยด์มาวางที่ไลฟ์ไม่ได้
@@ -4573,7 +4580,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         const stop = ids.findIndex((id) => millStopper(db, s.cards[id]!.cardNo));
         if (stop >= 0) ids = ids.slice(0, stop + 1);
       }
-      item.milled = ids;
+      // 2VS2 ทิ้งเด็คทีละที่นั่ง = สะสม (ล้างตอนแยกที่นั่ง)
+      item.milled = item.oppSeat !== undefined ? [...(item.milled ?? []), ...ids] : ids;
       if (ids.length === 0) return;
       if (capped) {
         const rec = s.milledByOpponent?.turn === s.turn ? s.milledByOpponent : { turn: s.turn };
@@ -5797,7 +5805,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
 
     case 'peekHandDiscard': {
       const hand = s.players[opp].hand;
-      if (hand.length === 0) return;
+      // สมบัติลับแห่งจักรวรรดิทะเล / คานิคอง: มือไม่รับผลเอฟเฟกต์ของคู่แข่ง = ดู/ทิ้งไม่ได้ (ผู้เล่นรายงาน 86.5.4)
+      if (hand.length === 0 || handImmune(s, db, opp)) return;
       // เราดูการ์ดในมือคู่แข่งทั้งหมด (แสดงให้เราเห็น) แล้วเลือกทิ้งใบที่ตรงตัวกรอง
       emit(ctx, { type: 'cardsRevealed', player: opp, cardIds: [...hand] });
       const candidates = hand.filter((id) => !step.filter || matchesFilter(s, db, id, step.filter));
@@ -7139,6 +7148,19 @@ function addVoidCores(ctx: Ctx, player: PlayerId, cardId: string, count: number)
 }
 
 /**
+ * BSC03 ดอน ดิเอกอด: เพิ่มคอร์จากวอยด์ด้วยเอฟเฟกต์ของสปิริตไม่ได้ (ผู้เล่นทุกคน) · รวมวางคอร์จากวอยด์ที่ไลฟ์ (Q&A ทางการ Q19580)
+ * ถูกห้าม = เรืองแสงต้นเหตุ + คืน true
+ */
+function spiritVoidLocked(ctx: Ctx, sourceId: string | undefined): boolean {
+  const { s, db } = ctx;
+  const src = sourceId ? s.cards[sourceId] : undefined;
+  const lock = src && ['spirit', 'brave'].includes(db.get(src.cardNo).type) ? staticSources(s, db, PLAYERS, 'noVoidGainBySpirits')[0] : undefined;
+  if (!lock) return false;
+  emitStatic(ctx, lock);
+  return true;
+}
+
+/**
  * คอร์ที่ "นำจากวอยด์" โดยเอฟเฟกต์ของผู้เล่นนี้
  * องเมียววาราชิ (เมนสเต็ปของผู้เล่นทุกคน): มาจากไลฟ์ของเจ้าของเอฟเฟกต์แทน (ไลฟ์ไม่พอ = ได้เท่าที่มี)
  * การเสียไลฟ์นี้สั่งใช้เบิร์สไม่ได้ · ไลฟ์หมด = แพ้
@@ -7146,15 +7168,7 @@ function addVoidCores(ctx: Ctx, player: PlayerId, cardId: string, count: number)
 function takeVoid(ctx: Ctx, player: PlayerId, count: number): string[] {
   const { s, db } = ctx;
   if (count > 0 && gainLocked(ctx, s.queue[0]?.sourceId)) return [];
-  // BSC03 ดอน ดิเอกอด: เพิ่มคอร์จากวอยด์ด้วยเอฟเฟกต์ของสปิริตไม่ได้ (ผู้เล่นทุกคน)
-  if (count > 0) {
-    const src = s.queue[0]?.sourceId ? s.cards[s.queue[0]!.sourceId] : undefined;
-    const lock = src && ['spirit', 'brave'].includes(db.get(src.cardNo).type) ? staticSources(s, db, PLAYERS, 'noVoidGainBySpirits')[0] : undefined;
-    if (lock) {
-      emitStatic(ctx, lock);
-      return [];
-    }
-  }
+  if (count > 0 && spiritVoidLocked(ctx, s.queue[0]?.sourceId)) return [];
   if (count > 0 && stealVoid(ctx, player, count)) return [];
   if (!voidFromLife(s, db)) {
     // บิรันบะ "ยกเว้นในคอร์สเต็ป": คอร์ที่ได้จากเอฟเฟกต์คอร์สเต็ป (ทวีปพลิกผัน) ไม่นับ (ผู้เล่นรายงาน 86.5.3)

@@ -1,3 +1,4 @@
+import { FriendsButton } from '../components/Friends';
 import { isXRare, rarityOf, type CardDef } from '@bs/cards';
 import type { SymbolColor } from '@bs/cards';
 import { COLOR_LABEL } from '../format';
@@ -590,6 +591,7 @@ export function Home() {
           <Icon name="chat" className="text-base" />
           Discord
         </a>
+        <FriendsButton />
         <ReportButton
           label="แจ้งปัญหา"
           className="flex h-10 items-center gap-1.5 rounded-full border border-rose-300/50 bg-rose-500/15 px-3 text-xs font-bold text-rose-100 hover:bg-rose-500/30 hover:text-white"

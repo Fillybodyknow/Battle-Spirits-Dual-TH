@@ -106,9 +106,14 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   const nexusPickable = nexusMax > 0 ? p.field.filter((id) => db.get(state.cards[id]!.cardNo).type === 'nexus' && state.cards[id]!.state === 'refresh' && (state.cards[id]!.seat ?? 0) === (p.active ?? 0)) : [];
   // SD27 เอริดานัส: เสื่อมสภาพการ์ดของเรา = ถือว่าลดคอสต์ครบทุกช่อง
   const fullRedSrc = kind === 'summon' && !braveOnto && !fromTrash ? (fullReductionExhaustSources(state, db, player, cardId)[0] ?? null) : null;
-  const [fullRed, setFullRed] = useState(false);
-  const useFullRed = fullRed && !!fullRedSrc;
   const reductionTotal = Object.values(def.reduction).reduce<number>((n, v) => n + (v ?? 0), 0);
+  // คอสต์ที่ประหยัดได้ถ้าใช้ (0 = ลดครบอยู่แล้ว) · ประหยัดได้ = เปิดใช้ไว้ก่อน (ผู้เล่นเคยแจ้งว่าไม่เห็นปุ่มแล้วคิดว่าลดคอสต์ไม่ทำงาน)
+  const fullRedSave = fullRedSrc
+    ? payableCost(state, db, player, def, baseCost(state, db, cardId)) -
+      payableCost(state, db, player, { ...def, reduction: {} }, Math.max(0, baseCost(state, db, cardId) - reductionTotal))
+    : 0;
+  const [fullRed, setFullRed] = useState(() => fullRedSave > 0);
+  const useFullRed = fullRed && !!fullRedSrc;
   // คอร์ส่วนเกินบนการ์ดในสนามของเรา (ไม่ใช่โซลคอร์): ใช้เมื่อรีเสิร์ฟไม่พอ · ไม่ลดเลเวลก่อน แล้วค่อยลดได้ถึง Lv1 (ไม่ทำให้สูญสลาย)
   const surplus = (() => {
     if (quickAb) return [];
@@ -327,8 +332,11 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
           )}
 
           {fullRedSrc && (
-            <div className="flex flex-wrap items-center gap-1">
-              <span className="text-[11px] text-slate-400">เสื่อมสภาพ{db.get(state.cards[fullRedSrc]!.cardNo).name}: ลดคอสต์ครบ</span>
+            <div data-full-reduction className="flex flex-wrap items-center gap-1 rounded bg-sky-950/60 px-1.5 py-1 ring-1 ring-sky-400/40">
+              <span className="text-[11px] text-sky-100">
+                <b>เสื่อมสภาพ{db.get(state.cards[fullRedSrc]!.cardNo).name}: ลดคอสต์ครบ</b>
+                {fullRedSave > 0 && <span className="text-sky-300"> (คอสต์ −{fullRedSave})</span>}
+              </span>
               {[false, true].map((on) => (
                 <button
                   key={String(on)}

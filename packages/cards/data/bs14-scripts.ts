@@ -408,8 +408,8 @@ export const BS14_SCRIPTS: Record<string, CardScript> = {
     // Destructive Curse: ถูกทำลายโดยคู่แข่ง → สามารถส่งไลฟ์คู่แข่ง 1 เม็ดไปแทรช เพื่ออยู่ต่อแบบฟื้นสภาพ
     { kind: 'replaceDestroy', levels: ALL3, subject: { self: true }, oppLife: 1, battle: true, state: 'refresh' },
     // เทิร์นของคู่แข่ง: สปิริตของเราที่มี Curse ได้รับ Destructive Curse
-    { kind: 'replaceDestroy', levels: ALL3, subject: { card: { types: SPIRIT, textIncludes: ['Curse'] } }, oppLife: 1, battle: true, state: 'refresh', if: { oppTurn: true } },
-    { kind: 'lifeToVoidOnHit', levels: L23, filter: { types: SPIRIT, textIncludes: ['Destructive Curse'] } },
+    { kind: 'replaceDestroy', levels: ALL3, subject: { card: { types: SPIRIT, textIncludes: ['Curse'], textAtLevel: true } }, oppLife: 1, battle: true, state: 'refresh', if: { oppTurn: true } },
+    { kind: 'lifeToVoidOnHit', levels: L23, filter: { types: SPIRIT, textIncludes: ['Destructive Curse'], textAtLevel: true } },
   ],
   'อัลติเมท ชาซู': [
     { kind: 'trigger', on: 'destroyed', levels: U34, steps: [{ do: 'exhaustOpponent', count: 2, filter: { types: SPIRIT } }] },
@@ -447,7 +447,7 @@ export const BS14_SCRIPTS: Record<string, CardScript> = {
     { ...curse([1]), granted: true },
   ],
   'นครนรก ไคน่า': [
-    { kind: 'trigger', on: 'allyExhausted', levels: ALL2, attackStepOnly: true, subject: { card: { types: SPIRIT, textIncludes: ['Curse', 'Destructive Curse'] } }, steps: [{ do: 'draw', count: 1 }] },
+    { kind: 'trigger', on: 'allyExhausted', levels: ALL2, attackStepOnly: true, subject: { card: { types: SPIRIT, textIncludes: ['Curse', 'Destructive Curse'], textAtLevel: true } }, steps: [{ do: 'draw', count: 1 }] },
     { kind: 'trigger', on: 'endStep', levels: [2], steps: [{ do: 'summonFromTrash', filter: { types: ['spirit'], family: CURSED } }] },
   ],
   ดีมอนส์พัพเพ็ต: [{ kind: 'magic', timing: 'flash', steps: [{ do: 'summonFromTrashFree', filter: { types: ['spirit'], maxCost: 6, family: CURSED }, noTriggers: true }] }],

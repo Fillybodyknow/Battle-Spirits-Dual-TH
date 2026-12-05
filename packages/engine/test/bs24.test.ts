@@ -516,6 +516,23 @@ describe('Booster Set 24 (BS29 ม่วง) เพิ่มเติม', () =>
     expect(s.cards[foe]!.cores.length).toBe(5 - 2);
   });
 
+  it('นักวิจัย เอวโร: ไม่กันเอฟเฟกต์ "เมื่อเบรฟนี้ถูกอัญเชิญ" ของเบรฟที่ลงเดี่ยว (คู่มือทางการ Q&A เบรฟ Q2: ยังเป็นเอฟเฟกต์ของเบรฟ)', () => {
+    let s = setup();
+    s.phase = 'main';
+    const e1 = put(s, 'p2', no('นักวิจัย เอวโร'), 1); // Lv1 BP 3000
+    const e2 = put(s, 'p2', no('นักวิจัย เอวโร'), 2); // Lv2 BP 4000 (Charge ไชนิ่ง-ซอร์ด +1000 = ขอบเขต 4000)
+    const sword = card(s, 'p1', no('ดาบศักดิ์สิทธิ์แห่งแสง ไชนิ่ง-ซอร์ด'), 'hand');
+    const hand = s.players.p1.hand.length;
+    const cost = payableCost(s, db, 'p1', db.get(no('ดาบศักดิ์สิทธิ์แห่งแสง ไชนิ่ง-ซอร์ด')));
+    const r = s.players.p1.reserve;
+    s = act(s, { type: 'summon', player: 'p1', cardId: sword, payment: r.slice(0, cost), placement: r.slice(cost, cost + 1) });
+    s = settle(s);
+    expect(s.players.p1.field).toContain(sword);
+    expect(s.players.p2.field).not.toContain(e1);
+    expect(s.players.p2.field).not.toContain(e2);
+    expect(s.players.p1.hand.length).toBe(hand - 1 + 2);
+  });
+
   it('เบรฟพิออซ [ร่วมร่าง]: สปิริตคู่แข่งสูญสลายโดยเอฟเฟกต์ของเรา (แอทแท็คสเต็ปของเรา) = คู่แข่งทิ้งการ์ดในมือ 1 ใบ', () => {
     let s = setup();
     const host = put(s, 'p1', no('กอธิค-กราฟ'), 1);

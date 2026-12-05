@@ -171,6 +171,24 @@ describe('Booster Set 15 (เขียว)', () => {
     expect(s.players.p2.trashCards).not.toContain(moth);
   });
 
+  it('วิแอร์เจ: วิญญาณเทพของเราสูญสลายโดยคู่แข่ง (ถอดคอร์) = ไม่ใช่ถูกทำลาย → ไม่กลับขึ้นมือ (กติกา 10 · ผู้เล่นรายงาน 86.5.4)', () => {
+    let s = setup();
+    put(s, 'p2', no('เทพสงครามกันย์ วิแอร์เจ'), 2); // Lv2
+    const noel = put(s, 'p2', no('เทวดา โปรติเอล'), 1);
+    const src = put(s, 'p1', DARIU, 1);
+    s.queue = [{ controller: 'p1', sourceId: src, steps: [{ do: 'removeOpponentCores', count: 1, filter: { types: ['spirit'] }, to: 'reserve' }], paidWithSoul: false, trashWhenDone: false }];
+    s = act(s, { type: 'endMain', player: 'p1' });
+    for (let i = 0; i < 10 && s.choice; i++) {
+      const c = s.choice;
+      if (c.kind === 'card') s = choose(s, c.candidates.includes(noel) ? noel : c.candidates[0]!);
+      else if (c.kind === 'option') s = choose(s, Math.max(0, c.options.findIndex((o) => o.startsWith('ไม่'))));
+      else break;
+    }
+    expect(s.log.some((e) => e.type === 'depleted' && e.cardId === noel)).toBe(true);
+    expect(s.players.p2.trashCards).toContain(noel);
+    expect(s.players.p2.hand).not.toContain(noel);
+  });
+
   it('วิแอร์เจ: วิญญาณเทพของเราถูกทำลาย = ถูกทำลายจริง → เบิร์ส "หลังจากสปิริตเราถูกทำลายโดยคู่แข่ง" เปิดได้ แล้วการ์ดกลับขึ้นมือ (Q&A ทางการ Q3197 · ผู้เล่นรายงาน 86.3.0)', () => {
     let s = setup();
     put(s, 'p2', no('เทพสงครามกันย์ วิแอร์เจ'), 2); // Lv2

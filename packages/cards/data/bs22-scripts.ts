@@ -91,7 +91,7 @@ const HAS_POISON: CardFilter = { textIncludes: ['Poison Blade'] };
 /** Poison Blade : N เมื่อสปิริตนี้โจมตี/ป้องกัน */
 const poisonBlade = (levels: number[], n: number) => ({ kind: 'trigger' as const, on: ['attack', 'block'] as ('attack' | 'block')[], levels, steps: [{ do: 'poisonBlade' as const, count: n }] });
 /** Ultra Shield ตามสี: ไม่รับผลเอฟเฟกต์สปิริต/อัลติเมท/เน็กซัส/เมจิค (เบรฟของคู่แข่ง = สปิริต) */
-const SHIELD_TYPES: ('spirit' | 'ultimate' | 'brave' | 'nexus' | 'magic')[] = ['spirit', 'ultimate', 'brave', 'nexus', 'magic'];
+const SHIELD_TYPES: ('spirit' | 'ultimate' | 'nexus' | 'magic')[] = ['spirit', 'ultimate', 'nexus', 'magic']; // Ultra Shield ไม่เขียนเบรฟ = ไม่กันเอฟเฟกต์ของเบรฟ (คู่มือทางการ Q&A เบรฟ Q2)
 const heavyShield = (levels: number[], colors: ('red' | 'purple' | 'green' | 'white' | 'yellow' | 'blue')[]) => ({ kind: 'effectImmune' as const, levels, scope: 'self' as const, colors, types: SHIELD_TYPES });
 const may = (label: string, steps: Step[], cond?: Condition): Step => ({ do: 'chooseOne', ...(cond ? { if: cond } : {}), options: [{ label, steps }, NO] });
 
