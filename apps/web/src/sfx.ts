@@ -21,6 +21,8 @@ export type SfxName =
   | 'burstSet'
   /** Brave ร่วมร่าง */
   | 'brave'
+  /** Bunshin: ร่างแยกหลุดออกจากร่างต้น (เสียงแยกร่าง + เสียงสะท้อน) */
+  | 'bunshin'
   | 'turn'
   | 'step'
   | 'tick'
@@ -220,6 +222,16 @@ const SYNTH: Record<SfxName, (t: number) => void> = {
     noise(t, 0.12, { type: 'highpass', freq: 4000, gain: 0.1 });
     tone(t, 140, 0.3, { type: 'sine', gain: 0.22, to: 60 });
     [523, 784, 1047].forEach((f, i) => tone(t + 0.05 + i * 0.05, f, 0.4, { type: 'triangle', gain: 0.08 }));
+  },
+  bunshin: (t) => {
+    // แยกร่าง: ลมวูบ + เสียงใสไล่ขึ้นแล้วสะท้อนซ้ำ 3 ครั้ง (ร่างเงาที่ซ้อนกัน)
+    noise(t, 0.28, { type: 'bandpass', freq: 1200, to: 5000, q: 1.2, gain: 0.14, attack: 0.04 });
+    [0, 0.09, 0.18].forEach((d, i) => {
+      const g = 0.1 * (1 - i * 0.3);
+      tone(t + d, 660, 0.22, { type: 'triangle', gain: g, to: 1320 });
+      tone(t + d + 0.02, 990, 0.25, { type: 'sine', gain: g * 0.7, to: 1980 });
+    });
+    tone(t, 220, 0.35, { type: 'sine', gain: 0.12, to: 110 });
   },
   turn: (t) => {
     tone(t, 196, 1.2, { type: 'sine', gain: 0.16 });

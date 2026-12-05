@@ -19,6 +19,7 @@
 | burst | ป้ายใหญ่ (CATALYZE ฯลฯ) / Final Blow |
 | burstSet | เซ็ทการ์ด Burst |
 | brave | Brave ร่วมร่าง |
+| bunshin | Bunshin: ร่างแยกหลุดออกจากร่างต้น (จุดแยกร่างควรอยู่ต้นไฟล์ · ยาว ~0.5 วิ) |
 | chainIn / chainRattle / chainLock / chainLockHeavy / chainNumber / chainDrone | ฉากต่อ Chain |
 | turn / step | ป้ายเทิร์นใหม่ / ATTACK STEP |
 | chain / resolve | แสดง CHAIN / RESOLVE |

@@ -899,14 +899,14 @@ export const CUTIN_SLAM = 0.17;
  */
 /**
  * ตำแหน่งเบรฟที่ร่วมร่าง (เจ้าของโปรเจกต์กำหนด): การ์ดเบรฟตั้งตรงอยู่ "หลัง" ผู้ร่วมร่าง จุดศูนย์กลางอยู่ที่มุม/ขอบของการ์ดตามที่เห็นบนจอ
- *  1 = บนซ้าย · 2 = บนขวา · 3 = ล่างซ้าย · 4 = ล่างขวา · 5 = กลางซ้าย · 6 = กลางขวา (7 ขึ้นไป = วนซ้ำ เยื้องเข้าด้านใน)
+ *  1 = บนขวา · 2 = บนซ้าย · 3 = ล่างขวา · 4 = ล่างซ้าย · 5 = กลางขวา · 6 = กลางซ้าย (7 ขึ้นไป = วนซ้ำ เยื้องเข้าด้านใน)
  *  เสื่อมสภาพ = เบรฟนอนอยู่ที่ตำแหน่งเดิมบนจอ (ไม่ย้ายตามมุมของผู้ร่วมร่าง) · มากกว่า 4 ใบ = การ์ดเล็กลงตามจำนวน
  * ax / ay = จุดศูนย์กลางเป็น % ของกรอบการ์ดที่เห็น, scale = ขนาดเทียบการ์ด, z = ลำดับซ้อน
  */
 export function braveScale(n: number): number {
   return n <= 4 ? 0.8 : Math.max(0.52, 0.8 - 0.07 * (n - 4));
 }
-const BRAVE_ANCHORS: [number, number][] = [[0, 0], [100, 0], [0, 100], [100, 100], [0, 50], [100, 50]];
+const BRAVE_ANCHORS: [number, number][] = [[100, 0], [0, 0], [100, 100], [0, 100], [100, 50], [0, 50]];
 export function braveSlot(bi: number, n: number): { ax: number; ay: number; right: boolean; scale: number; z: number } {
   const [x, y] = BRAVE_ANCHORS[bi % 6]!;
   const layer = Math.floor(bi / 6);
@@ -2501,6 +2501,11 @@ function playFxSounds(list: Fx[]) {
         else if (f.mode === 'brave') {
           sfx('swish', f.delay);
           sfx('whoosh', f.delay + 560);
+        } else if (f.mode === 'split') {
+          // Bunshin: แยกร่าง (ตอนเงาหลุดออกจากร่างต้น) → ลอยไป → ลงช่อง
+          sfx('bunshin', f.delay + 100);
+          sfx('whoosh', f.delay + 650);
+          sfx('place', f.delay + 1180);
         }
         break;
       case 'cardActivate':

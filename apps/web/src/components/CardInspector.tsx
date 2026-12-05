@@ -2,7 +2,7 @@ import { rarityOf, type CardDef, type SymbolColor, type TextEffect } from '@bs/c
 import { baseCost, bpOf, cardLevel, currentBp, payableCost, type GameState } from '@bs/engine';
 import { cardArt, GEM_IMG, IMG } from '../assets';
 import { braveBanner, braveText, COLOR_BG, COLOR_LABEL, RARITY_BADGE, TYPE_LABEL, playerLabel } from '../format';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { actingPlayer, db, useGame, hiddenFrom, resolvingEffect } from '../store';
 import { CardBack, CardFace } from './CardFace';
 import { CoreRow } from './Core';
@@ -380,6 +380,8 @@ export function CardInspector() {
   const firing = live ? resolving!.lines : card && inspectLines?.cardId === card.id ? inspectLines.lines : [];
   const firingKey = firing.join(',');
   const firingRef = useRef<HTMLDivElement>(null);
+  // Bunshin: เจ้าของเห็นการ์ดจริงที่คว่ำอยู่เป็นค่าเริ่มต้น · กดสลับไปดูข้อมูลร่างแยกได้ (จำเป็นรายใบ)
+  const [cloneView, setCloneView] = useState<string | null>(null);
   useEffect(() => {
     if (firingKey) firingRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [firingKey, cardId]);
@@ -415,8 +417,11 @@ export function CardInspector() {
       </div>
     );
   }
-  const def = db.get(card.cardNo);
-  const onField = place === 'field';
+  // Bunshin: ฝั่งที่มองเห็นการ์ดจริง (เจ้าของ) = แสดงการ์ดที่คว่ำอยู่ (กติกา 14 Bunshin ข้อ 3) · กดสลับดูร่างแยกได้
+  const realVisible = !!card.realCardNo && !hiddenFrom(useGame.getState(), card.owner);
+  const showReal = realVisible && cloneView !== card.id;
+  const def = db.get(showReal ? card.realCardNo! : card.cardNo);
+  const onField = place === 'field' && !showReal;
   const level = onField ? cardLevel(state, db, card.id) : null;
   const main = def.colors[0] ?? 'white';
   const pay = place === 'hand' ? payableCost(state, db, card.owner, def, baseCost(state, db, card.id)) : null;
@@ -437,9 +442,21 @@ export function CardInspector() {
       <div className="flex items-center gap-2 border-b border-sky-400/30 bg-gradient-to-r from-slate-700 via-slate-800 to-slate-700 px-3 py-2">
         <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-white [text-shadow:0_1px_2px_#000]">
           {def.name}
-          {/* Bunshin: เจ้าของดูการ์ดที่คว่ำอยู่ได้ (กติกา 14 Bunshin ข้อ 3) */}
-          {card.realCardNo && !hiddenFrom(useGame.getState(), card.owner) && (
-            <span className="block truncate text-xs font-normal text-emerald-300">การ์ดที่คว่ำอยู่: {db.get(card.realCardNo).name}</span>
+          {/* Bunshin: ป้ายบอกว่ากำลังดูอะไร + ปุ่มสลับ (การ์ดที่คว่ำอยู่ ⇄ ร่างแยก) */}
+          {realVisible && (
+            <span className="mt-0.5 flex items-center gap-1.5 text-xs font-normal">
+              <span className="truncate text-emerald-300">{showReal ? 'การ์ดที่คว่ำอยู่ (สปิริตร่างแยก)' : `ร่างแยก · การ์ดที่คว่ำอยู่: ${db.get(card.realCardNo!).name}`}</span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCloneView(showReal ? card.id : null);
+                }}
+                className="shrink-0 rounded bg-emerald-700/80 px-1.5 py-px font-bold text-white ring-1 ring-emerald-300/60 hover:bg-emerald-600"
+              >
+                {showReal ? 'ดูร่างแยก' : 'ดูการ์ดที่คว่ำ'}
+              </button>
+            </span>
           )}
         </h2>
         <span
