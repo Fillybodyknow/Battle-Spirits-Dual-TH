@@ -154,6 +154,20 @@ describe('Booster Set 09', () => {
     }
   });
 
+  it('สุสานของจักรพรรดิมาร Lv2 สองใบ = ส่งคอร์รวม 4 เม็ด (ผู้เล่นรายงาน 86.5.1)', () => {
+    let s = setup();
+    put(s, 'p2', no('สุสานของจักรพรรดิมาร'), 3);
+    put(s, 'p2', no('สุสานของจักรพรรดิมาร'), 3);
+    const five = put(s, 'p1', DARIU, 5); // จ่าย 4 แล้วเหลือ 1 = โจมตีไม่ได้
+    const six = put(s, 'p1', DARIU, 6);
+    s = act(s, { type: 'endMain', player: 'p1' });
+    expect(fails(s, { type: 'declareAttack', player: 'p1', attackerId: five })).toBe('CANNOT_ATTACK');
+    const trash = s.players.p1.trashCores.length;
+    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: six });
+    expect(s.cards[six]!.cores).toHaveLength(2);
+    expect(s.players.p1.trashCores.length).toBe(trash + 4);
+  });
+
   it('สุสานของจักรพรรดิมาร Lv2: ผู้โจมตีมีโซลคอร์ = เลือกได้ว่าจะจ่ายโซลคอร์ด้วยหรือไม่ แล้วโจมตีต่อ', () => {
     let s = setup();
     put(s, 'p2', no('สุสานของจักรพรรดิมาร'), 3);

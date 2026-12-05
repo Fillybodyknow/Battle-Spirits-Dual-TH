@@ -2295,7 +2295,8 @@ export function attackTaxFor(state: GameState, db: CardDatabase, attacker: Playe
   let n = 0;
   for (const src of staticSources(state, db, [attacker === 'p1' ? 'p2' : 'p1'], 'attackTax')) {
     const ab = db.get(state.cards[src.cardId]!.cardNo).abilities.find((a) => a.kind === 'attackTax' && a.source === src.source);
-    if (ab?.kind === 'attackTax') n = Math.max(n, ab.cores);
+    // หลายใบ = นับรวม (ใบละเงื่อนไขแยกกัน · การ์ดไม่มี 重複不可 · เจ้าของโปรเจกต์กำหนด 86.5.2: สุสาน 2 ใบ = 4 เม็ด)
+    if (ab?.kind === 'attackTax') n += ab.cores;
   }
   return n;
 }
