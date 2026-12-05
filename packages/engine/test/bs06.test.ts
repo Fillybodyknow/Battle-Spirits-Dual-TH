@@ -476,6 +476,24 @@ describe('Booster Set 06', () => {
     expect(s.players.p2.trashCores.length).toBeGreaterThan(trash);
   });
 
+  it('เบิร์สโอเทนตะ "อัญเชิญเบรฟนี้" ตอนผู้ร่วมร่างที่มีอยู่มีแต่ ทาเคะนาชิ ฟอร์เทรส (ไม่รับผลเอฟเฟกต์): ลงเป็นสปิริต ไม่หายไปจากเกม (รายงานผู้เล่น)', () => {
+    let s = setup();
+    const attacker = put(s, 'p1', DARIU, 1);
+    const target = put(s, 'p1', DARIU, 1);
+    const fort = put(s, 'p2', no('แปดอัศวินเก็นจิ ทาเคะนาชิ ฟอร์เทรส'), 6);
+    const burst = inHand(s, 'p2', no('ดาบเทพธรณี โอเทนตะ'));
+    s.players.p2.hand = s.players.p2.hand.filter((x) => x !== burst);
+    s.players.p2.burst = burst;
+    s.players.p2.reserve = s.players.p2.reserve.slice(0, 1);
+    s = attack(s, attacker);
+    s = choose(s, optionIndex(s, 'เปิด'));
+    s = choose(s, target);
+    expect(s.choice).toMatchObject({ kind: 'placeCores', player: 'p2', cardId: burst });
+    s = choose(s, { pay: [s.cards[fort]!.cores[0]!] });
+    expect(s.players.p2.field).toContain(burst);
+    expect(s.cards[fort]!.braves).toEqual([]);
+  });
+
   it('โอเทนตะ [Flash เมื่อโจมตี]: นำ Soul Core ในแทรชมาวางบนผู้ร่วมร่าง แล้วนำสปิริตคู่แข่งกลับขึ้นมือ', () => {
     let s = setup();
     const host = put(s, 'p1', no('แปดอัศวินเก็นจิ ฮิสะมารุ บัสเตอร์'), 1);

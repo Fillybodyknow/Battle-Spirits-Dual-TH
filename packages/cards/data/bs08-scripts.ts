@@ -298,7 +298,7 @@ export const BS08_SCRIPTS: Record<string, CardScript> = {
         may(
           'Infinite Blade: เลือกโจมตีสปิริต/อัลติเมทของคู่แข่ง 1 ตัว (สปิริตนี้ไม่เสื่อมสภาพ)',
           // เลือกเป้าแล้วเท่านั้นสปิริตนี้จึงไม่เสื่อมสภาพ ("เมื่อเป็นเช่นนั้น") · ตัวที่มี Shield เลือกไม่ได้ (กติกา 14 Infinite Blade)
-          [{ do: 'chooseBlockers', direct: true, filter: { types: SPIRITISH } }, when({ directAttack: true }, [{ do: 'unexhaustSelf' }])],
+          [{ do: 'chooseBlockers', direct: true, filter: { types: SPIRITISH } }, when({ directAttack: true }, [{ do: 'unexhaustSelf', notExhausted: true }])],
           { opponentHas: { types: SPIRITISH } },
         ),
       ],

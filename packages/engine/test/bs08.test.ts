@@ -246,6 +246,19 @@ describe('Booster Set 08', () => {
     expect(s.cards[amatsu]!.state).toBe('refresh');
   });
 
+  it('Infinite Blade "สปิริตนี้จะไม่เสื่อมสภาพ" ไม่ใช่การฟื้นสภาพ: ล็อกฟื้นสภาพไม่ได้ทุกทาง (มุกุริ) ไม่กัน (รายงานผู้เล่น)', () => {
+    let s = setup();
+    const amatsu = put(s, 'p1', no('มังกรยอดนักดาบ ซามูไร-ดราก้อน-อามาสึ'), 1, true);
+    put(s, 'p2', no('นักมวยเกราะ มุกุริ'), 1); // แอทแท็คสเต็ป: สปิริตคอสต์ 5+ ฟื้นสภาพไม่ได้ (ทั้งสองฝ่าย)
+    const target = put(s, 'p2', DARIU, 1, false, 'exhausted');
+    s = attack(s, amatsu);
+    s = choose(s, optionIndex(s, 'Infinite Blade'));
+    const ch = s.choice!;
+    s = ch.kind === 'multiCard' ? choose(s, { cards: [target] }) : choose(s, target);
+    expect(s.battle?.blockers).toEqual([target]);
+    expect(s.cards[amatsu]!.state).toBe('refresh');
+  });
+
   it('Infinite Blade: เลือกใช้แต่ไม่เลือกเป้า = เสื่อมสภาพตามปกติ', () => {
     let s = setup();
     const amatsu = put(s, 'p1', no('มังกรยอดนักดาบ ซามูไร-ดราก้อน-อามาสึ'), 1, true);

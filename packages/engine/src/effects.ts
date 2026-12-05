@@ -2875,7 +2875,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         const ban = braveSpiritBanSource(s, db, me);
         if (ban) {
           emitStatic(ctx, ban);
-          if (braveHostsFor(ctx, me, step.cardId).length > 0) item.steps.unshift({ do: 'braveOrSpirit', cardId: step.cardId, noSpirit: true });
+          if (braveHostsFor(ctx, me, step.cardId, item.sourceId).length > 0) item.steps.unshift({ do: 'braveOrSpirit', cardId: step.cardId, noSpirit: true });
           else if (step.cardId === item.sourceId && !inAnyZone(ctx, me, step.cardId)) item.trashWhenDone = true;
           else if (!inAnyZone(ctx, me, step.cardId)) s.players[me].trashCards.push(step.cardId);
           return;
@@ -2911,7 +2911,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         }
       }
       // Brave ที่อัญเชิญด้วยเอฟเฟกต์: เลือกได้ว่าจะร่วมร่างหรือลงเป็นสปิริต
-      if (def.type === 'brave' && !step.noSummon && !step.asSpirit && braveHostsFor(ctx, me, step.cardId).length > 0) {
+      if (def.type === 'brave' && !step.noSummon && !step.asSpirit && braveHostsFor(ctx, me, step.cardId, item.sourceId).length > 0) {
         item.steps.unshift({ do: 'braveOrSpirit', cardId: step.cardId });
         return;
       }
@@ -2946,7 +2946,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       ask(ctx, item, {
         kind: 'card',
         prompt: step.noSpirit ? `${name}: เลือกสปิริตที่จะร่วมร่าง (ลงเป็นสปิริตไม่ได้)` : `${name}: เลือกสปิริตที่จะร่วมร่าง หรือลงสนามเป็นสปิริต`,
-        candidates: braveHostsFor(ctx, me, step.cardId),
+        candidates: braveHostsFor(ctx, me, step.cardId, item.sourceId),
         ...(step.noSpirit ? {} : { optional: true, skipLabel: 'ลงสนามเป็นสปิริต' }),
         step,
       });
@@ -3986,7 +3986,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         const cap = fieldCost(s, db, capFrom);
         const bonus = boosts.reduce((n, b) => n + b.amount, 0);
         filter = { ...filter, maxCost: cap, ...(step.costExact ? { minCost: cap } : {}) };
-        costCap = `คอสต์ไม่เกิน ${cap}`;
+        // บิยาคี "ที่มีคอสต์เท่ากับการ์ดนั้น" (costExact) = คอสต์พอดี ไม่ใช่ "ไม่เกิน"
+        costCap = step.costExact ? `คอสต์ ${cap}` : `คอสต์ไม่เกิน ${cap}`;
         if (bonus !== 0) {
           const names = [...new Set(boosts.map((b) => db.get(s.cards[b.cardId]!.cardNo).name))].join(', ');
           costNote = ` (${db.get(s.cards[capFrom]!.cardNo).name} ${cap - bonus} ${bonus > 0 ? '+' : ''}${bonus} จาก ${names})`;
@@ -6121,7 +6122,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     case 'unexhaustSelf':
-      if (onField(ctx, self) && s.cards[self]!.state === 'exhausted' && !noRefreshSource(s, db, self, true)) {
+      if (onField(ctx, self) && s.cards[self]!.state === 'exhausted' && (step.notExhausted || !noRefreshSource(s, db, self, true))) {
         s.cards[self]!.state = 'refresh';
         emit(ctx, { type: 'cardRefreshed', cardId: self });
       }
@@ -7129,9 +7130,18 @@ function moveTrashCores(ctx: Ctx, player: PlayerId, cardId: string, n: number): 
   emit(ctx, { type: 'coresMoved', player, count: moved.length });
 }
 
-function braveHostsFor(ctx: Ctx, player: PlayerId, braveId: string): string[] {
+/**
+ * sourceId = เอฟเฟกต์ที่อัญเชิญเบรฟ: ผู้ร่วมร่างที่ไม่รับผลเอฟเฟกต์นั้น (ทาเคะนาชิ ฟอร์เทรส) ร่วมร่างด้วยไม่ได้
+ * (เดิม ask() ตัดตัวเลือกทิ้งจนว่าง = step braveOrSpirit หายไปทั้งข้อ รวมทางเลือก "ลงสนามเป็นสปิริต" → การ์ดเบิร์สหายไปจากเกม)
+ */
+function braveHostsFor(ctx: Ctx, player: PlayerId, braveId: string, sourceId?: string): string[] {
   const braveDef = ctx.db.get(ctx.s.cards[braveId]!.cardNo);
-  return ctx.s.players[player].field.filter((id) => braveFits(braveDef, ctx.db.get(ctx.s.cards[id]!.cardNo), { state: ctx.s, db: ctx.db, hostId: id, braveId }) && braveRoom(ctx.s, ctx.db, id, braveId));
+  return ctx.s.players[player].field.filter(
+    (id) =>
+      braveFits(braveDef, ctx.db.get(ctx.s.cards[id]!.cardNo), { state: ctx.s, db: ctx.db, hostId: id, braveId }) &&
+      braveRoom(ctx.s, ctx.db, id, braveId) &&
+      (!sourceId || !namedOnlyBlocker(ctx.s, ctx.db, sourceId, id)),
+  );
 }
 
 /** Core ที่ผู้เล่นใช้วางได้: ในรีเสิร์ฟ และบนการ์ดในสนามของตัวเอง */

@@ -17,6 +17,21 @@ Fantasy trading card game sound effect, polished mobile game quality, punchy and
 - สร้าง 3–4 แบบต่อ prompt แล้วเลือกแบบที่เข้ากับเสียงอื่นที่สุด
 - Prompt Influence: ยาวเกิน/มีดนตรีปน → เพิ่ม 10–20% · จืด/เหมือนกันทุกรอบ → ลดลง
 
+## ทำใหม่: `whoosh` / `impact` (2026-12-06 · ไฟล์เดิมไม่เข้ากับฉาก)
+
+ไฟล์เดิมสร้างจาก prompt "สัตว์พุ่งชน / ชกลำตัว" แต่เกมใช้สองเสียงนี้กับ **การ์ด** เกือบทุกจังหวะ (ผู้โจมตีชนเป้าใช้ `attackHit` แยกแล้ว)
+สร้างใหม่แล้ววางทับไฟล์เดิม: `whoosh-1.wav`, `whoosh-2.wav`, `impact-1.wav`, `impact-2.wav` (เกมสุ่มสลับแบบไม่ซ้ำครั้งก่อน · จะทำ 3 แบบก็ได้ `-3`)
+แต่ละแบบควรฟังเป็นเสียงเดียวกันคนละเทค ไม่ใช่คนละนิสัย (ใช้ prompt หลักเดียวกัน ต่างกันแค่รายละเอียดท้าย)
+
+| ไฟล์ | ยาว | Influence | Prompt | เล่นเมื่อ |
+|---|---|---|---|---|
+| `whoosh-1` | 0.35s | 50% | Magical trading card swept quickly through the air, light airy swoosh with a soft shimmering sparkle trail, clean and fast, no creature, no wind storm, no impact | การ์ดบินลงสนาม / เบรฟบินไปร่วมร่าง / ร่างแยก / เมจิค-เบิร์สบินลงแทรช / U Trigger บินออก / ร่างที่ถูกทำลายแตก-สลาย / ม่าน On Stage / ป้าย Final Blow / ฉาก VS และวาร์ปตอนเริ่มเกม / วาร์ปหน้าไตเติล (แทน `titleWarp`) |
+| `whoosh-2` | 0.35s | 50% | Magical trading card swept quickly through the air, airy swoosh rising slightly in pitch with a faint glittering tail, clean and fast, no creature, no wind storm, no impact | เหมือน `whoosh-1` (สุ่มสลับ) |
+| `impact-1` | 0.4s | 50% | Heavy magical card slammed down onto a stone table, deep solid thud with a short bright energy crack on top, punchy and tight, no body hit, no explosion, no rumble tail | การ์ด X-rare กระแทกลงสนาม (ซ้อนกับ `bigdamage`) / Final Blow / Soul Drive / On Stage พิเศษ / เหรียญตก / ฉาก VS / ร่างถูกทำลาย / แสงวาบเข้าหน้าหลัก (แทน `titleEnter`) |
+| `impact-2` | 0.4s | 50% | Heavy magical card slammed down onto a stone table, deep solid thud with a short crystalline energy snap, punchy and tight, no body hit, no explosion, no rumble tail | เหมือน `impact-1` (สุ่มสลับ) |
+
+**ฟังเทียบก่อนเลือก:** `whoosh` ต้องเบากว่า `swish` (ประกาศโจมตี) และไม่ทับ `place` ที่ตามมาทันที · `impact` เล่นพร้อม `bigdamage` บ่อย ให้เป็นหัวกระแทกสั้น ๆ ส่วนเสียงทุ้มยาวให้ `bigdamage` ทำ
+
 ## ยังไม่มีไฟล์ (ทำชุดนี้ก่อน · ตรวจเมื่อ 2026-11-21)
 
 มีไฟล์แล้ว 25 ชื่อ ส่วนชื่อด้านล่างยังใช้เสียงสังเคราะห์อยู่ (เรียงตามความถี่ที่ได้ยินในเกม)
@@ -30,8 +45,8 @@ Fantasy trading card game sound effect, polished mobile game quality, punchy and
 | 5 | `burst` | 1.0s | 35% | Hidden trap card bursts open, sudden dark explosive whoomp with a dramatic brass-like stab | ป้ายใหญ่ CATALYZE ฯลฯ / Final Blow |
 | 6 | `duelStart` | 0.9s | 40% | Massive magical gate unlocking and opening, deep mechanical rumble rising into a bright energy shimmer, anticipation building, no final hit | ฉากเปิดเกม ป้าย "GATE OPEN" (ประตูเปิด · เสียงต้องค้างความตื่นเต้นไว้ให้ KAIHO!! ทุบต่อ) |
 | 6.1 | `kaiho` | 1.2s | 45% | Colossal cinematic impact slam, huge low boom with explosive crack at the very start, shockwave whoosh and deep rumble tail, battle has begun | ฉากเปิดเกม ป้าย "KAIHO!!" กระแทกลง (จุดกระแทกต้องอยู่ต้นไฟล์ · ไม่มีไฟล์ = ใช้ bigdamage) |
-| 6.2 | `titleWarp` | 3.0s | 45% | Launching into a magical warp tunnel, a bright sweeping whoosh at the start then a continuous rushing stream of energy and glowing cards flying past, airy shimmering hum that steadily accelerates and rises in pitch, building anticipation, fades out softly at the end, no impact, no hit | หน้าไตเติล แตะเริ่ม → ฉากวาร์ป (อุโมงค์หมุนเร่งขึ้น 3.3 วิ · แสงวาบเร็วสุดที่ 2.8 วิ · ไม่มีไฟล์ = ใช้ whoosh) |
-| 6.3 | `titleEnter` | 1.2s | 50% | Bursting out of a warp tunnel into blinding white light, soft deep whoomp with a radiant crystalline shimmer flash at the very start, gentle sparkling tail, welcoming and uplifting, not aggressive, no explosion | หน้าไตเติล โหลดเสร็จ → แสงวาบขาว (ขาวเต็มจอที่ 0.18 วิ) เข้าหน้าหลัก (ไม่มีไฟล์ = ใช้ impact) |
+| 6.2 | `titleWarp` | 3.0s | 55% | Pharaoh tomb seal bursts open with a heavy stone boom and golden crack, then a continuous swirling sandstorm rush with a mystical hum, rising in pitch for the full 3 seconds, no silence, no music | หน้าไตเติล แตะเริ่ม → ฉากวาร์ป (สไตล์ "อียิปต์ ฟาโรห์" · prompt สั้น: ช่อง prompt ของ ElevenLabs ใส่ได้จำกัด ไม่ต้องต่อท้ายข้อความกลาง · Impact ที่ 0 วิพอดี = ตรงกับนิ้วแตะ · เสียงต้องเต็ม 3 วิ: ได้ก้อนสั้นกลางไฟล์ = เพิ่ม Influence · `titleEnter` เล่นต่อที่ 2.8 วิ) |
+| 6.3 | `titleEnter` | 1.0s | 45% | Stepping through a portal into a bright welcoming world, instant airy bloom of white light with a soft round low whoomp and a crystalline chime shimmer right at the start, gentle sparkles floating down in the tail, warm and uplifting, not aggressive, no explosion, no crack | หน้าไตเติล โหลดเสร็จ → แสงวาบขาว (ขาวเต็มจอที่ 0.18 วิ · เปลี่ยนหน้าที่ 0.52 วิ) เข้าหน้าหลัก · หัวเสียงต้องมาทันที (ไม่มีไฟล์ = ใช้ impact) |
 | 7 | `win` | 1.5s | 35% | Short victory fanfare sting, triumphant bright brass and chime | ป้ายชนะ / หน้าผลการแข่ง |
 | 8 | `resolve` | 0.5s | 40% | Effect resolves, quick magical swoosh rising up and releasing | ป้าย RESOLVE |
 | 9 | `chain` | 0.25s | 60% | Short metallic chain clink | ป้าย CHAIN |
@@ -61,8 +76,8 @@ Fantasy trading card game sound effect, polished mobile game quality, punchy and
 | # | ไฟล์ | ยาว | Influence | Prompt | เล่นเมื่อ |
 |---|---|---|---|---|---|
 | 1 | `click` | 0.08s | 75% | Crisp soft UI button click, subtle glassy tick, very short | กดปุ่ม |
-| 2 | `impact` | 0.4s | 55% | Heavy fantasy creature hit impact, deep thud with a sharp crack on top, body blow | ชนเป้าหมาย |
-| 3 | `whoosh` | 0.35s | 55% | Fast air whoosh of a creature charging forward, rising swoosh | ผู้โจมตีวิ่ง |
+| 2 | `impact` | 0.4s | 50% | Heavy magical card slammed down onto a stone table, deep solid thud with a short bright energy crack on top, punchy and tight, no body hit, no explosion, no rumble tail | การ์ดกระแทกลงสนาม / ร่างถูกทำลาย / เหรียญตก (ดูหัวข้อ "ทำใหม่") |
+| 3 | `whoosh` | 0.35s | 50% | Magical trading card swept quickly through the air, light airy swoosh with a soft shimmering sparkle trail, clean and fast, no creature, no wind storm, no impact | การ์ดบิน / ร่างแตกสลาย (ดูหัวข้อ "ทำใหม่") |
 | 4 | `swish` | 0.2s | 55% | Quick sword-like swish, declaring an attack, sharp and energetic | ประกาศโจมตี |
 | 5 | `place` | 0.3s | 55% | Card slammed onto a stone table, solid low thump with slight magical shimmer | การ์ดลงสนาม |
 | 6 | `draw` | 0.2s | 75% | Single playing card sliding off a deck, crisp paper slide | จั่วการ์ด |

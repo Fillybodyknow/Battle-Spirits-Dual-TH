@@ -138,9 +138,48 @@ function audio(): AudioContext | null {
 /** AudioContext กลาง (BGM ใช้ร่วม) */
 export const audioContext = audio;
 
+/**
+ * โหลดไฟล์เสียงที่ต้องตรงกับการแตะครั้งแรก (หน้าไตเติล: titleWarp) ไว้ก่อนผู้เล่นแตะ
+ * เดิมไฟล์ถูกโหลด + ถอดรหัสตอนเล่นครั้งแรก (preloadAll เริ่มหลังแตะเริ่ม) = เสียงวาร์ปช้ากว่าการแตะ
+ * ดึงไฟล์ได้ทันที แต่ถอดรหัสต้องมี AudioContext = ทำตอน pointerdown แรก (ก่อน click ที่สั่งเล่น)
+ */
+const raw = new Map<string, Promise<ArrayBuffer | null>>();
+export function primeSfx(names: SfxName[]) {
+  for (const name of names) {
+    for (const url of FILE[name] ?? (ALIAS[name] ? FILE[ALIAS[name]!] : undefined) ?? []) {
+      if (buffers.has(url) || raw.has(url)) continue;
+      raw.set(
+        url,
+        fetch(url)
+          .then((r) => r.arrayBuffer())
+          .catch(() => null),
+      );
+    }
+  }
+  if (ctx) decodePrimed();
+}
+function decodePrimed() {
+  const c = ctx;
+  if (!c) return;
+  for (const [url, p] of raw) {
+    raw.delete(url);
+    void p.then(async (bytes) => {
+      if (!bytes || buffers.has(url)) return;
+      try {
+        buffers.set(url, await c.decodeAudioData(bytes));
+      } catch {
+        /* ตอนเล่นจะลองโหลดใหม่ */
+      }
+    });
+  }
+}
+
 // เบราว์เซอร์ให้เริ่มเสียงได้หลังผู้ใช้กด/คลิกครั้งแรก
 if (typeof window !== 'undefined') {
-  const unlock = () => audio();
+  const unlock = () => {
+    audio();
+    decodePrimed();
+  };
   window.addEventListener('pointerdown', unlock, { once: true });
   window.addEventListener('keydown', unlock, { once: true });
 }
@@ -406,12 +445,18 @@ async function playFile(name: SfxName, url: string) {
 /** เล่นเสียง (delayMs = หน่วงตามไทม์ไลน์แอนิเมชัน) */
 export function sfx(name: SfxName, delayMs = 0) {
   if (!settings.on) return;
-  const run = () => {
-    const c = audio();
-    if (!c || c.state !== 'running') return;
+  const play = (c: AudioContext) => {
     const file = fileFor(name);
     if (file) void playFile(name, file);
     else SYNTH[name](c.currentTime + 0.005);
+  };
+  const run = () => {
+    const c = audio();
+    if (!c) return;
+    // แตะครั้งแรกของหน้า: AudioContext เพิ่งสร้าง/กำลัง resume = รอให้พร้อมแล้วเล่นทันที (เดิมทิ้งเสียงนั้นไปเลย)
+    if (c.state === 'suspended' && delayMs <= 0) return void c.resume().then(() => play(c));
+    if (c.state !== 'running') return;
+    play(c);
   };
   if (delayMs <= 0) return run();
   const id = setTimeout(() => {
