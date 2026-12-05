@@ -310,7 +310,9 @@ function afterStart(ctx: Ctx): void {
   // BS25 ทวีปพลิกผัน: "คอร์สเต็ปของเรา: …" (ข้ามคอร์สเต็ปในเทิร์นแรก = ไม่ทำงาน)
   if (!(s.turn === 1 && s.config.firstPlayerSkipsCoreStep)) {
     const batch = newBatch(ctx);
+    const before = s.queue.length;
     for (const id of [...p.field]) queueTriggers(ctx, id, 'coreStep', batch);
+    for (const q of s.queue.slice(before)) q.inCoreStep = true;
   }
 
   setPhase(ctx, 'draw');

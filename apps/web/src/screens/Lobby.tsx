@@ -330,6 +330,8 @@ function DuelMenu({ onRoom, onTeam, onCasual }: { onRoom: () => void; onTeam: ()
 
 /** หลังรอกี่วินาทีจึงเสนอดวลกับบอท */
 const CASUAL_BOT_AFTER = 60;
+/** พบคู่แล้วแต่อีกฝ่ายยังไม่เข้าห้อง (ปิดแอป / สลับแท็บ / หลุด) กี่วินาที จึงให้ออกไปหาคู่ใหม่ได้ (ผู้เล่นรายงาน 86.5.3: ค้างที่ "พบคู่ดวลแล้ว") */
+const CASUAL_JOIN_WAIT = 20;
 
 /** หน้า Casual Match: แบนเนอร์ + คำอธิบาย (ซ้าย) · รายละเอียด / ประวัติ / เด็ค / ปุ่ม DUEL (ขวา) */
 function CasualPage({ deck, onHistory }: { deck: DeckId; onHistory: () => void }) {
@@ -340,11 +342,21 @@ function CasualPage({ deck, onHistory }: { deck: DeckId; onHistory: () => void }
   const [panel, setPanel] = useState<'details' | null>(null);
   const searching = casual?.status === 'searching';
   const found = casual?.status === 'found' || !!online;
+  // พบคู่แล้วแต่เกมยังไม่เริ่ม (อีกฝ่ายยังไม่เข้าห้อง)
+  const joining = found && (!online || online.status === 'waiting');
+  const [joinSince, setJoinSince] = useState<number | null>(null);
+  useEffect(() => setJoinSince(joining ? Date.now() : null), [joining]);
   useEffect(() => {
-    if (!searching) return;
+    if (!searching && !joining) return;
     const t = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(t);
-  }, [searching]);
+  }, [searching, joining]);
+  const joinStuck = joining && joinSince !== null && now - joinSince >= CASUAL_JOIN_WAIT * 1000;
+  const leaveJoin = (again: boolean) => {
+    useGame.getState().onlineLeave();
+    casualCancel();
+    if (again) void casualStart(deck);
+  };
   // เกมเริ่มแล้ว (ทั้งสองคนเข้าห้อง): ไปกระดาน
   const go = !!online && online.status !== 'waiting';
   useEffect(() => {
@@ -394,6 +406,19 @@ function CasualPage({ deck, onHistory }: { deck: DeckId; onHistory: () => void }
                 <>
                   <div className="text-4xl font-black text-yellow-300 drop-shadow">พบคู่ดวลแล้ว!</div>
                   <div className="text-sm text-slate-300">กำลังเข้าห้องดวล…</div>
+                  {joinStuck && (
+                    <div className="mt-2 flex flex-col items-center gap-2 rounded-lg border border-amber-300/40 bg-amber-500/15 px-5 py-3 text-sm text-amber-100">
+                      คู่ดวลยังไม่เข้าห้อง (อาจปิดแอปหรือเน็ตหลุด)
+                      <div className="flex gap-2">
+                        <button type="button" onClick={() => leaveJoin(true)} className="rounded-md bg-yellow-400 px-3 py-1 font-black text-slate-900 hover:bg-yellow-300">
+                          หาคู่ใหม่
+                        </button>
+                        <button type="button" onClick={() => leaveJoin(false)} className="rounded-md bg-slate-700 px-3 py-1 font-bold text-white hover:bg-slate-600">
+                          ยกเลิก
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </>
               ) : (
                 <>

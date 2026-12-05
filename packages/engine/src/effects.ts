@@ -3907,7 +3907,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const gain = step.maxLife !== undefined ? Math.max(0, Math.min(step.count, step.maxLife - s.players[me].life.length)) : step.count;
       if (gain <= 0) return;
       for (let i = 0; i < gain; i++) s.players[me].life.push(newCore(ctx, me));
-      s.voidGained = { ...(s.voidGained ?? {}), [me]: (s.voidGained?.[me] ?? 0) + gain };
+      if (!item.inCoreStep) s.voidGained = { ...(s.voidGained ?? {}), [me]: (s.voidGained?.[me] ?? 0) + gain };
       emit(ctx, { type: 'lifeGained', player: me, amount: gain });
       return;
     }
@@ -7157,7 +7157,8 @@ function takeVoid(ctx: Ctx, player: PlayerId, count: number): string[] {
   }
   if (count > 0 && stealVoid(ctx, player, count)) return [];
   if (!voidFromLife(s, db)) {
-    if (count > 0) s.voidGained = { ...(s.voidGained ?? {}), [player]: (s.voidGained?.[player] ?? 0) + count };
+    // บิรันบะ "ยกเว้นในคอร์สเต็ป": คอร์ที่ได้จากเอฟเฟกต์คอร์สเต็ป (ทวีปพลิกผัน) ไม่นับ (ผู้เล่นรายงาน 86.5.3)
+    if (count > 0 && !s.queue[0]?.inCoreStep) s.voidGained = { ...(s.voidGained ?? {}), [player]: (s.voidGained?.[player] ?? 0) + count };
     return Array.from({ length: count }, () => newCore(ctx, player));
   }
   if (count > 0) emitStatic(ctx, staticSources(s, db, PLAYERS, 'voidFromLife'));

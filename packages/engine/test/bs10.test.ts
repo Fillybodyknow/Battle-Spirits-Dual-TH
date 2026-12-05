@@ -424,6 +424,29 @@ describe('Booster Set 10', () => {
     expect(s.players.p2.field).toContain(biran);
   });
 
+  it('บิรันบะ: คอร์จากเอฟเฟกต์คอร์สเต็ป (ทวีปพลิกผัน) = "ยกเว้นในคอร์สเต็ป" ไม่ทำงาน (ผู้เล่นรายงาน 86.5.3)', () => {
+    let s = setup();
+    card(s, 'p2', no('ยักษ์หน้ามังกร บิรันบะ'), 'hand');
+    put(s, 'p1', no('ทวีปพลิกผัน'), 0);
+    const res = put(s, 'p1', no('นักวิจัย ฟลิก'), 1);
+    const before = s.cards[res]!.cores.length;
+    // p1 จบเทิร์น → p2 จบเทิร์น → คอร์สเต็ปของ p1 (ทวีปพลิกผันวางคอร์วอยด์บนนักวิจัย)
+    for (let i = 0; i < 8 && !(s.turnPlayer === 'p1' && s.turn === 3); i++) {
+      if (s.choice) {
+        expect(s.choice.kind === 'option' && s.choice.options.some((o) => o.startsWith('อัญเชิญ บิรันบะ'))).toBe(false);
+        s = choose(s, s.choice.kind === 'card' ? s.choice.candidates[0]! : 0);
+        continue;
+      }
+      s = act(s, { type: s.phase === 'attack' ? 'endAttackStep' : 'endMain', player: s.turnPlayer } as Action);
+    }
+    for (let i = 0; i < 4 && s.choice; i++) {
+      expect(s.choice.kind === 'option' && s.choice.options.some((o) => o.startsWith('อัญเชิญ บิรันบะ'))).toBe(false);
+      s = choose(s, s.choice.kind === 'card' ? s.choice.candidates[0]! : 0);
+    }
+    expect(s.turn).toBe(3);
+    expect(s.cards[res]!.cores.length).toBe(before + 1);
+  });
+
   it('มิโคโตะ Catalyze: เบิร์สที่เลือกเป้า 1 ตัว = ทั้งหมด', () => {
     let s = setup();
     const mikoto = put(s, 'p1', no('เซ็นโงคุฮิเมะ มิโคโตะ'), 3, true);
