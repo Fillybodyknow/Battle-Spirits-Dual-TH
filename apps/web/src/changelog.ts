@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '86.5.2',
+    date: '2026-12-05',
+    items: ['แก้: เบิร์สที่เซ็ทไว้และสปิริตร่างแยกหลายใบ สลับหน้า/หลังการ์ดไม่พร้อมกัน (ตาลาย) · ตอนนี้ทุกใบสลับพร้อมกัน'],
+  },
+  {
     version: '86.5.1',
     date: '2026-12-05',
     items: [

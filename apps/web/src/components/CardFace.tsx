@@ -1,5 +1,5 @@
 import type { CardDef, SymbolColor } from '@bs/cards';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CARD_THUMB_W, IMG, cardArt, cardThumb, retryImage } from '../assets';
 import { COLOR_BG, COLOR_BORDER, TYPE_LABEL } from '../format';
 
@@ -80,6 +80,37 @@ function CardArt({ def, art, level, payCost }: { def: CardDef; art: string; leve
   );
 }
 
+/**
+ * หลังการ์ดที่จางลงเป็นจังหวะให้แอบเห็นหน้าการ์ดข้างใต้ (เบิร์สที่เซ็ท / สปิริตร่างแยก)
+ * ทุกใบใช้นาฬิกากลางเดียวกัน (startTime = 0 ของ document.timeline) = จางพร้อมกันทุกใบ ไม่ว่าจะขึ้นจอตอนไหน (เจ้าของโปรเจกต์กำหนด)
+ * หลังการ์ดเป็นหลัก แล้วจางลงครึ่งเดียว (ไม่หายหมด: กันเข้าใจผิดว่าการ์ดหงาย)
+ */
+export function PeekBack() {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el?.animate) return;
+    const e = 'ease-in-out';
+    const a = el.animate(
+      [
+        { opacity: 1, offset: 0, easing: e },
+        { opacity: 1, offset: 0.5, easing: e },
+        { opacity: 0.45, offset: 0.65, easing: e },
+        { opacity: 0.45, offset: 0.85, easing: e },
+        { opacity: 1, offset: 1 },
+      ],
+      { duration: 6000, iterations: Infinity },
+    );
+    a.startTime = 0;
+    return () => a.cancel();
+  }, []);
+  return (
+    <div ref={ref} className="pointer-events-none absolute inset-0">
+      <CardBack />
+    </div>
+  );
+}
+
 /** หน้าการ์ด: ใช้ภาพการ์ดถ้ามี (assets/images/cards) ไม่งั้นแสดงแบบข้อความ */
 export function CardFace({ def, level, size = 'md', payCost, real }: CardFaceProps) {
   // BS10 Bunshin: สปิริตร่างแยก = การ์ดคว่ำ + ป้าย "ร่างแยก"
@@ -89,9 +120,7 @@ export function CardFace({ def, level, size = 'md', payCost, real }: CardFacePro
         {real ? (
           <>
             <CardFace def={real} size={size} />
-            <div className="pointer-events-none absolute inset-0" style={{ animation: 'fx-burst-peek 6s ease-in-out infinite' }}>
-              <CardBack />
-            </div>
+            <PeekBack />
           </>
         ) : (
           <CardBack />

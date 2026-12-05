@@ -14,7 +14,7 @@ import { allocOf, isDistributeCandidate, isMultiCardCandidate, pickedOf } from '
 import { actingPlayer, burstUseChoice, burstUsePicked, canEvolve, db, isMultiHostCandidate, flashPlayer, inMain, isChoiceCandidate, isFxBlocking, handMagicTimings, kagemushaChoice, responseOptions, simulateEvolve, simulateMove, useGame } from '../store';
 import { useFlashUsable } from './Controls';
 import { useHeld, useShownLife } from './useHeld';
-import { CardBack, CardFace } from './CardFace';
+import { CardBack, CardFace, PeekBack } from './CardFace';
 import { FieldCracks } from './Cracks';
 import { Note } from './IdolFx';
 import { Core, CoreRow, CoreTray } from './Core';
@@ -1266,9 +1266,7 @@ function BurstSlot({ player, partner }: { player: PlayerId; partner?: boolean })
               // หน้าการ์ดอยู่ด้านล่าง · หลังการ์ดทับด้านบนแล้วค่อย ๆ จาง
               <>
                 <CardFace def={db.get(state.cards[burst]!.cardNo)} size="sm" />
-                <div className="pointer-events-none absolute inset-0" style={{ animation: 'fx-burst-peek 6s ease-in-out infinite' }}>
-                  <CardBack />
-                </div>
+                <PeekBack />
               </>
             ) : (
               <CardBack />
