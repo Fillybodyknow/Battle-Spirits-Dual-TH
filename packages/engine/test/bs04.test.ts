@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadAllCards } from '@bs/cards';
 import {
+  activatableAbilities,
   applyAction,
   baseCost,
   blockersFor,
@@ -84,6 +85,16 @@ function magic(s: GameState, name: string, opts: { soul?: boolean; player?: Play
 }
 
 describe('Booster Set 04', () => {
+  it('เซ็นโงคุฮิเมะ นายูทะ: "แอทแท็คสเต็ปของผู้เล่นทุกคน" ใช้เมจิคฟรีในเมนสเต็ปไม่ได้ (ผู้เล่นรายงาน 86.6.1)', () => {
+    const s = setup();
+    const nayuta = put(s, 'p1', no('เซ็นโงคุฮิเมะ นายูทะ'), 2, true); // Lv2 มีโซลคอร์
+    inHand(s, 'p1', db.all().find((c) => c.type === 'magic' && c.abilities.some((a) => a.kind === 'magic' && a.timing === 'flash'))!.cardNo);
+    expect(s.phase).toBe('main');
+    expect(activatableAbilities(s, db, 'p1', nayuta)).toEqual([]);
+    const ab = db.get(no('เซ็นโงคุฮิเมะ นายูทะ')).abilities.find((a) => a.kind === 'activated');
+    expect(ab?.kind === 'activated' && ab.attackStep).toBe('any');
+  });
+
   it('Ultra Shield: ไม่รับผลเอฟเฟกต์ของการ์ดคู่แข่งสีที่ระบุ (ซันเทะสึ: แดง)', () => {
     const s = setup();
     const santetsu = put(s, 'p1', no('นักรบเครื่องกล ซันเทะสึ'), 1);

@@ -347,6 +347,21 @@ describe('Booster Set 06', () => {
     expect(s.cards[kaido]!.state).toBe('refresh');
   });
 
+  it('ไคโดว ทสึโนะชิงะ: โจมตีตอนมีเบรฟ 1 ใบ แล้วได้ใบที่ 2 ระหว่างการต่อสู้ = จบการต่อสู้ฟื้นสภาพ · ยังมีใบเดียว = ไม่ฟื้น (Q11713 · ผู้เล่นรายงาน 86.6.2)', () => {
+    const run = (second: boolean) => {
+      let s = setup();
+      const kaido = put(s, 'p1', no('ขุนศึกดาบศักดิ์สิทธิ์ ไคโดว ทสึโนะชิงะ'), 3);
+      brave(s, kaido, 'โฮทารุมารุ');
+      s = attack(s, kaido);
+      if (second) brave(s, kaido, 'อิจิโกะฮิโทฟุริ'); // เช่น Catalyze โซลเบิร์สเบรฟมาร่วมร่าง
+      while (s.battle?.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+      s = act(s, { type: 'noBlock', player: 'p2' });
+      return s.cards[kaido]!.state;
+    };
+    expect(run(true)).toBe('refresh');
+    expect(run(false)).toBe('exhausted');
+  });
+
   it('คราวน์-โซลาร์ (Charge): เอฟเฟกต์ฟื้นสภาพของเรา +1 ตัว → ร่วมร่างโจมตี ฟื้นสภาพสปิริตที่ไม่ได้รวมร่าง 2 ตัว', () => {
     let s = setup();
     const host = put(s, 'p1', no('แปดอัศวินเก็นจิ ฮิสะมารุ บัสเตอร์'), 1);

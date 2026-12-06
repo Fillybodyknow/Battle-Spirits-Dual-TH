@@ -1571,7 +1571,8 @@ function runQueueInner(ctx: Ctx): void {
 export function checkSoulToTrash(ctx: Ctx): void {
   const { s } = ctx;
   for (const p of PLAYERS) {
-    const now = s.players[p].trashCores.some((c) => s.cores[c]!.isSoul);
+    // 2VS2: ดูแทรชของทุกที่นั่งในฝั่ง (ไม่งั้นสลับที่นั่งแล้วค่าที่จำไว้สลับไปมา = trigger ซ้ำไม่จบ)
+    const now = allZones(s, p).some((z) => z.trashCores.some((c) => s.cores[c]!.isSoul));
     const seen = s.soulInTrashSeen?.[p] ?? false;
     if (now === seen) continue;
     s.soulInTrashSeen = { ...(s.soulInTrashSeen ?? {}), [p]: now };
@@ -7203,11 +7204,17 @@ function braveHostsFor(ctx: Ctx, player: PlayerId, braveId: string, sourceId?: s
   );
 }
 
-/** Core ที่ผู้เล่นใช้วางได้: ในรีเสิร์ฟ และบนการ์ดในสนามของตัวเอง */
+/** Core ที่ผู้เล่นใช้วางได้: ในรีเสิร์ฟ บนการ์ดในสนามของตัวเอง และบนการ์ดของตัวเองที่รอออกจากสนาม (locateCore) */
 function usableCores(ctx: Ctx, player: PlayerId): string[] {
-  const p = ctx.s.players[player];
+  const { s } = ctx;
+  const p = s.players[player];
   // 2VS2: เฉพาะคอร์บนการ์ดของตัวเอง (กติกา 15 ข้อ 2)
-  return [...p.reserve, ...ownField(ctx.s, player).flatMap((id) => ctx.s.cards[id]!.cores)];
+  const seat = p.partner ? activeSeat(s, player) : null;
+  const waiting = (s.depleting ?? []).filter((id) => {
+    const card = s.cards[id];
+    return !!card && card.owner === player && !card.waiting?.detached && (seat === null || seatOfCard(card) === seat);
+  });
+  return [...p.reserve, ...[...ownField(s, player), ...waiting].flatMap((id) => s.cards[id]!.cores)];
 }
 
 function addVoidCores(ctx: Ctx, player: PlayerId, cardId: string, count: number): void {
@@ -7405,7 +7412,7 @@ function putOnField(ctx: Ctx, item: QueuedEffect, step: Extract<Step, { do: 'pla
   checkDepletion(ctx);
   if (!s.players[me].field.includes(step.cardId)) return;
   // trigger ของการ์ดที่ลงสนามทำงานหลังเอฟเฟกต์นี้จบ
-  queueSummonTriggers(ctx, step.cardId, newBatch(ctx), { fromTrash: from === 'trash', from, byOnStage: !!item.onStage, bySummonBolt: !!item.summonBolt, bySource: item.sourceId, ...(step.noTriggers ? { noSummonTrigger: true } : {}) });
+  queueSummonTriggers(ctx, step.cardId, step.batch ?? newBatch(ctx), { fromTrash: from === 'trash', from, byOnStage: !!item.onStage, bySummonBolt: !!item.summonBolt, bySource: item.sourceId, ...(step.noTriggers ? { noSummonTrigger: true } : {}) });
 }
 
 /**
@@ -7912,6 +7919,7 @@ export function resolveChoice(ctx: Ctx, player: PlayerId, pick: ChoicePick): voi
         s.players[player].trashCores.push(id);
       }
       emit(ctx, { type: 'costPaid', player, cardId: choice.sourceId, paid: step.cost });
+      checkDepletion(ctx);
       cur.steps.unshift(...step.then);
     } else {
       // สิงโตควันม่วง: ไม่จ่าย = ไม่อัญเชิญ · การ์ดที่ไม่ได้อยู่ในโซนใด (เบิร์ส/ร่างแยกที่หงาย) ลงแทรช
@@ -7932,6 +7940,7 @@ export function resolveChoice(ctx: Ctx, player: PlayerId, pick: ChoicePick): voi
         s.players[player].trashCores.push(id);
       }
       emit(ctx, { type: 'costPaid', player, cardId: step.cardId, paid: step.cost });
+      checkDepletion(ctx);
       if (step.braveOnto) {
         if (s.players[player].hand.includes(step.cardId) && onField(ctx, step.braveOnto.hostId)) braveOntoDirect(ctx, cur, player, step.cardId, step.braveOnto.hostId, step.braveOnto.then);
       } else cur.steps.unshift({ do: 'placeCores', cardId: step.cardId, taxPaid: true, millAsked: true });
@@ -7943,6 +7952,9 @@ export function resolveChoice(ctx: Ctx, player: PlayerId, pick: ChoicePick): voi
       const def = ctx.db.get(s.cards[choice.sourceId]!.cardNo);
       const { paid } = payCost(ctx, player, def, pick.pay, []);
       emit(ctx, { type: 'costPaid', player, cardId: choice.sourceId, paid });
+      // จ่ายคอสต์จนสปิริตไม่มีคอร์ = สูญสลายตอนจ่าย (Q31611) · ไม่งั้นเอฟเฟกต์ที่ทำต่อ (แกรน-โวเดน ฯลฯ) ยังเห็นตัวนั้นบนสนาม
+      // แล้วถามเลือกเป้าที่หายไปก่อนตอบได้ = ค้าง (ผู้เล่นรายงาน 86.6.2: Trigger Counter สวอลโลว์เทล)
+      checkDepletion(ctx);
       item.paidWithSoul = pick.pay.some((id) => s.cores[id]!.isSoul);
       // แฟลชที่จ่ายคอสต์ต่อจากเบิร์ส ไม่ใช่ "เอฟเฟกต์จากเบิร์ส" แล้ว: กระจายด้วย Dispersion ได้ (เจ้าของโปรเจกต์กำหนด)
       item.isBurst = false;
@@ -8272,9 +8284,13 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       cur.steps.unshift({ do: 'payForSummon', cardId: pick, cost }, { do: 'ifOnField', cardId: pick, steps: step.then });
       break;
     }
-    case 'summonFreeHandOrTrash':
-      cur.steps.unshift({ do: 'placeCores', cardId: pick }, ...(step.max > 1 ? [{ ...step, max: step.max - 1 }] : []));
+    case 'summonFreeHandOrTrash': {
+      // อัญเชิญ "ไม่เกิน N ใบ" ทีละใบ แต่เป็นการอัญเชิญครั้งเดียวกัน = trigger อัญเชิญอยู่ batch เดียว
+      // (No.35 เมาท์เท่นเมาท์ "เมื่อสปิริต…ของเราถูกอัญเชิญ" ทำงานครั้งเดียว · ผู้เล่นรายงาน 86.6.2)
+      const batch = step.batch ?? newBatch(ctx);
+      cur.steps.unshift({ do: 'placeCores', cardId: pick, batch }, ...(step.max > 1 ? [{ ...step, max: step.max - 1, batch }] : []));
       break;
+    }
     case 'summonFromHandFree':
       // BS27 บาร์บารอส: เลือกจากแทรช = ใช้สิทธิ์เทิร์นนี้แล้ว
       if (myTrash(s, player).includes(pick)) {

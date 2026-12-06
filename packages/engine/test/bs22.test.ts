@@ -325,6 +325,19 @@ describe('BS22 (BS28 ม่วง)', () => {
     expect(s.cards[ult]!.under?.length).toBe(1);
   });
 
+  it('เบิร์สเวน่อม [Flash] / ออร์คัส Burst: เลือกอัลติเมทของเราที่มี Poison Blade ได้ (เจ้าของโปรเจกต์กำหนด 86.7.0)', () => {
+    for (const name of ['เบิร์สเวน่อม', 'อัศวินตกสวรรค์ ออร์คัส']) {
+      let s = setup();
+      const saturn = put(s, 'p1', no('เทพอัศวินตกสวรรค์ แซทเทิร์น'), 1); // อัลติเมท Lv3 Poison Blade : 2
+      const tamuz = put(s, 'p1', no('อัศวินตกสวรรค์ ทามุซ'), 1);
+      put(s, 'p2', DARIU, 1);
+      const src = card(s, 'p1', no(name), 'hand');
+      s.queue = [{ controller: 'p1', sourceId: src, steps: [{ do: 'allyPoisonBlade', count: 1 } as Step], paidWithSoul: false, trashWhenDone: false }];
+      s = act(s, { type: 'endMain', player: 'p1' });
+      expect(s.choice?.kind === 'card' && [...s.choice.candidates].sort()).toEqual([saturn, tamuz].sort());
+    }
+  });
+
   it('อัลติเมท อาเธอร์ U Trigger: ทำลายสปิริตที่เสื่อมสภาพได้ = ไลฟ์คู่แข่ง 1 เม็ดไปรีเสิร์ฟ', () => {
     let s = setup();
     const art = put(s, 'p1', no('อัลติเมท อาเธอร์'), 1);

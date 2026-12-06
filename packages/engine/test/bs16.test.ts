@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadAllCards, loadBS16Cards, type Step } from '@bs/cards';
 import { applyAction, cardLevel, createGame, payableCost, type Action, type GameState, type PlayerId } from '../src';
-import { fieldCost } from '../src/rules';
+import { fieldCost, summonConditionOk } from '../src/rules';
 
 const db = loadAllCards();
 const no = (name: string) => db.all().find((c) => c.name === name)!.cardNo;
@@ -271,6 +271,62 @@ describe('Booster Set 16 (ขาว)', () => {
     expect(s.players.p2.field).not.toContain(a);
     expect(s.players.p2.field).not.toContain(c);
     expect(s.players.p2.deck.slice(-2)).toEqual(expect.arrayContaining([a, c]));
+  });
+
+  it('อัลติเมท แกรน-โวเดน: คู่แข่งจ่ายคอสต์ Trigger Counter จนสปิริตสูญสลาย → ไม่อยู่ในตัวเลือก "คงไว้" (ผู้เล่นรายงาน 86.6.2: เคยค้าง)', () => {
+    let s = setup();
+    const gw = put(s, 'p1', no('อัลติเมท แกรน-โวเดน'), 1);
+    const gone = put(s, 'p2', DARIU, 1); // จ่ายคอร์นี้ = สูญสลาย
+    const stay = put(s, 'p2', DARIU, 1);
+    const tail = card(s, 'p2', no('สวอลโลว์เทล'), 'hand');
+    const two = db.all().find((c) => c.type === 'spirit' && c.cost === 2 && !c.colors.includes('blue'))!.cardNo;
+    s.players.p2.deck.unshift(card(s, 'p2', two, 'hand')); // คอสต์ 2 = คงไว้ 2 ตัว (ไม่ใช่สีฟ้า: สวอลโลว์เทลไม่มีผล)
+    s.players.p2.hand.pop();
+    queue(s, 'p1', gw, [{ do: 'uTrigger', then: [{ do: 'keepBounceRest', keep: { uTriggerCost: true } }] }]);
+    s = act(s, { type: 'endMain', player: 'p1' });
+    s = choose(s, optionIndex(s, 'Trigger Counter'));
+    expect(s.choice?.kind).toBe('payCost');
+    const cost = s.choice?.kind === 'payCost' ? s.choice.cost : 0;
+    s = choose(s, { pay: [s.cards[gone]!.cores[0]!, ...s.players.p2.reserve.slice(0, cost - 1)] });
+    for (let i = 0; i < 5 && s.choice && s.choice.kind !== 'multiCard'; i++) s = choose(s, s.choice.kind === 'option' ? 0 : null);
+    expect(s.players.p2.hand).not.toContain(tail);
+    // เหลือสปิริตบนสนามตัวเดียว (คงไว้ได้สูงสุด 2) = ไม่มีอะไรกลับใต้สุดเด็ค
+    if (s.choice?.kind === 'multiCard') {
+      expect(s.choice.candidates).not.toContain(gone);
+      s = choose(s, { cards: [stay] });
+    }
+    expect(s.choice).toBeNull();
+    expect(s.players.p2.field).toContain(stay);
+  });
+
+  it('โอเชี่ยนคอล อัญเชิญสปิริตไม่มีข้อความเอฟเฟกต์ 3 ใบ = No.35 เมาท์เท่นเมาท์ทำงานครั้งเดียว (ผู้เล่นรายงาน 86.6.2: เคยทำงาน 3 ครั้ง)', () => {
+    let s = setup();
+    const mouth = put(s, 'p1', no('No.35 เมาท์เท่นเมาท์'), 0);
+    const call = card(s, 'p1', no('โอเชี่ยนคอล'), 'hand');
+    const plain = db.all().find((c) => c.type === 'spirit' && c.effects.length === 0 && c.cost <= 3)!.cardNo;
+    const ids = [1, 2, 3].map(() => card(s, 'p1', plain, 'trashCards'));
+    const fires = () => s.log.filter((e) => e.type === 'effectResolving' && e.cardId === mouth).length;
+    queue(s, 'p1', call, [{ do: 'summonFreeHandOrTrash', filter: { types: ['spirit'], noEffectText: true }, max: 3 } as Step]);
+    s = act(s, { type: 'moveCores', player: 'p1', moves: [] });
+    for (let i = 0; i < 30 && s.choice; i++) {
+      const c = s.choice;
+      if (c.kind === 'card') s = choose(s, c.candidates.find((x) => ids.includes(x)) ?? c.candidates[0]!);
+      else if (c.kind === 'placeCores') s = choose(s, { pay: s.players.p1.reserve.slice(0, c.min) });
+      else if (c.kind === 'multiCard') s = choose(s, { cards: c.candidates.slice(0, c.count) });
+      else s = choose(s, 0);
+    }
+    expect(ids.every((id) => s.players.p1.field.includes(id))).toBe(true);
+    expect(fires()).toBe(1);
+  });
+
+  it('เงื่อนไขอัญเชิญ "สปิริตสีแดง 1 ตัว และสปิริตสีขาว 1 ตัว" ต้องเป็นคนละตัว: มุเก็นดราก้อน โนวา (6 สี) ตัวเดียวไม่พอ (เจ้าของโปรเจกต์กำหนด 86.7.0)', () => {
+    const s = setup();
+    put(s, 'p1', no('มุเก็นดราก้อน โนวา'), 1);
+    const sieg = card(s, 'p1', no('อัลติเมท ซีคฟรีเดน'), 'hand');
+    expect(summonConditionOk(s, db, sieg)).toBe(false);
+    const white = db.all().find((c) => c.type === 'spirit' && c.colors.length === 1 && c.colors[0] === 'white' && !c.summonCondition)!.cardNo;
+    put(s, 'p1', white, 1);
+    expect(summonConditionOk(s, db, sieg)).toBe(true);
   });
 
   it('เกรย์การ์ม: อัลติเมทสีขาวของเราถูกทำลายจากการเทียบ BP → กลับขึ้นมือ และเกรย์การ์มฟื้นสภาพ', () => {

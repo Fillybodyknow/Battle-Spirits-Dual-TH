@@ -969,6 +969,8 @@ export type Step =
       millAsked?: true;
       /** เอฟเฟกต์ [เมื่อสปิริตนี้ถูกอัญเชิญ] ของการ์ดนี้ไม่ทำงาน */
       noTriggers?: true;
+      /** (engine ใช้ภายใน) อัญเชิญหลายใบในเอฟเฟกต์เดียว (ทีละใบ) = batch เดียวกัน: "เมื่อสปิริตของเราถูกอัญเชิญ" ทำงานครั้งเดียว */
+      batch?: number;
       /** อัญเชิญโดยไม่สนเงื่อนไขอัญเชิญ (ปกติอัลติเมทที่อัญเชิญด้วยเอฟเฟกต์ต้องผ่านเงื่อนไขอัญเชิญ: เจ้าของโปรเจกต์กำหนด) */
       ignoreCondition?: true;
       /** (engine ใช้ภายใน) BS15 ดังกาโร: ถามแล้วว่าจะใช้คอร์จากวอยด์ไหม / วางคอร์จากวอยด์ 1 เม็ดแทนรีเสิร์ฟ */
@@ -1335,7 +1337,7 @@ export type Step =
   /** อัญเชิญการ์ดในแทรชเรา 1 ใบที่ตรงตัวกรอง (สามารถ, จ่ายคอสต์) · then = ทำต่อเมื่ออัญเชิญสำเร็จ */
   | { do: 'summonFromTrashThen'; filter: CardFilter; then: Step[] }
   /** อัญเชิญไม่จ่ายคอสต์การ์ดในมือ/แทรชเราที่ตรงตัวกรองได้ไม่เกิน max ใบ */
-  | { do: 'summonFreeHandOrTrash'; filter: CardFilter; max: number; /** BS12: เลือกจากโซนเหล่านี้เท่านั้น (ไม่ระบุ = มือและแทรช) */ zones?: ('hand' | 'trash' | /** BSC04 ราเควล: นอกมือเท่านั้น */ 'shown')[]; /** BS12: max × จำนวนนี้ */ per?: CountPer }
+  | { do: 'summonFreeHandOrTrash'; filter: CardFilter; max: number; /** BS12: เลือกจากโซนเหล่านี้เท่านั้น (ไม่ระบุ = มือและแทรช) */ zones?: ('hand' | 'trash' | /** BSC04 ราเควล: นอกมือเท่านั้น */ 'shown')[]; /** BS12: max × จำนวนนี้ */ per?: CountPer; /** (engine ใช้ภายใน) batch ของใบที่อัญเชิญไปแล้วในเอฟเฟกต์นี้ */ batch?: number }
   // ---------------- BS12
   /** ในเทิร์นนี้ ถือว่าเป็น Lv สูงสุด: allies = สปิริตเราทั้งหมด (รวมตัวที่ลงทีหลัง), chosen = สปิริตที่เพิ่งเลือก (refreshChosenAlly) */
   | { do: 'maxLevelThisTurn'; target: 'allies' | 'chosen' | 'subject' | /** BS30 คาโนปุส (granted): ผู้ร่วมร่าง */ 'self'; /** ไม่บอกระยะเวลา = จนจบการต่อสู้นี้ */ untilBattleEnd?: true }
@@ -2776,7 +2778,8 @@ function flashStepWording(ab: Ability, text: string): Ability {
     return m ? { ...ab, hostType: m[1] === 'อัลติเมท' ? 'ultimate' : 'spirit' } : ab;
   }
   if (ab.kind !== 'activated' || ab.attackStep) return ab;
-  const m = /Flash\]?\s*แอทแท็คสเต็ปของ(ผู้เล่นทุกคน|เรา|คู่แข่ง)/.exec(text);
+  // รวมบรรทัดที่ขึ้นต้นด้วย "แอทแท็คสเต็ปของ…:" (หลังป้ายเลเวล) แม้ไม่มีคำว่า Flash เช่น เซ็นโงคุฮิเมะ นายูทะ "…ในช่วงแฟลชไทม์มิ่ง" (ผู้เล่นรายงาน 86.6.1: กดใช้ในเมนสเต็ปได้)
+  const m = /(?:Flash\]?\s*|^\s*(?:\[[^\]]*\]\s*)*)แอทแท็คสเต็ปของ(ผู้เล่นทุกคน|เรา|คู่แข่ง)/.exec(text);
   if (!m) return ab;
   return { ...ab, attackStep: m[1] === 'เรา' ? 'own' : m[1] === 'คู่แข่ง' ? 'opp' : 'any' };
 }

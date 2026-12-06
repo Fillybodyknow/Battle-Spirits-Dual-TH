@@ -8,7 +8,7 @@ import { GEM_IMG, IMG } from '../assets';
 import type { Fx } from '../store';
 import { blockCandidates, braveExtent, braveSlot, controls, hiddenFrom, mine, braveHostOf, braveHosts, canDropBurst, canQuickSummon, handFieldAction, separatePlacement, viewPlayer, mySeat, partnerName } from '../store';
 import { setPrefs, usePrefs, type HandLayout } from '../prefs';
-import { castHandSlots, lessonRunning, sortHand } from '../store';
+import { castHandSlots, lessonRunning, sortHand, canSelectCore } from '../store';
 import { CastRestCard, pickingCores } from './Fx';
 import { allocOf, isDistributeCandidate, isMultiCardCandidate, pickedOf } from '../store';
 import { actingPlayer, burstUseChoice, burstUsePicked, canEvolve, db, isMultiHostCandidate, flashPlayer, inMain, isChoiceCandidate, isFxBlocking, handMagicTimings, kagemushaChoice, responseOptions, simulateEvolve, simulateMove, useGame } from '../store';
@@ -39,10 +39,17 @@ function useFlying(cardId: string): boolean {
 // ---------------------------------------------------------------- drag & drop
 
 /** ผลของการวาง Core ที่กำลังลากลงบนปลายทาง: ใช้แสดงตัวอย่างก่อนปล่อย */
+/** Core ที่กำลังจะย้าย: ที่ลากอยู่ หรือที่คลิกเลือกไว้ (เลือกด้วยการคลิกก็เห็นผล Lv/BP ก่อนวาง · ผู้เล่นรายงาน 86.6.2) */
+function useMovingCores(): string[] | null {
+  const dragging = useGame((s) => s.dragging);
+  const selected = useGame((s) => s.selectedCores);
+  return dragging ?? (selected.length > 0 ? selected : null);
+}
+
 function useDropPreview(to: CoreTarget | null) {
   const state = useGame((s) => s.state);
-  const dragging = useGame((s) => s.dragging);
-  return useMemo(() => (dragging && to ? simulateMove(state, dragging, to) : null), [state, dragging, to && ('cardId' in to ? to.cardId : 'r')]);
+  const moving = useMovingCores();
+  return useMemo(() => (moving && to ? simulateMove(state, moving, to) : null), [state, moving, to && ('cardId' in to ? to.cardId : 'r')]);
 }
 
 /** การ์ดที่จะสูญสลายถ้าย้าย Core ที่กำลังลากออกไป */
@@ -491,6 +498,8 @@ function WaitingCard({ cardId }: { cardId: string }) {
   const braveNo = useGame((s) => (card?.braves[0] ? s.state.cards[card.braves[0]]?.cardNo : undefined));
   const hover = useGame((s) => s.hover);
   const matTop = useContext(MatTopCtx);
+  /** คอร์บนการ์ดที่รอเลือกจ่าย/วางได้ (engine: locateCore) = ไม่จาง ให้เห็นแสงเรือง */
+  const pickable = useGame((s) => !!card?.waiting && card.cores.some((id) => canSelectCore(s.state, s.evolveCard, id, s.multi)));
   if (!card?.waiting) return null;
   const def = db.get(card.cardNo);
   const label = WAIT_LABEL[card.waiting.to ?? 'trash'];
@@ -510,10 +519,10 @@ function WaitingCard({ cardId }: { cardId: string }) {
           </div>
         )}
       </div>
-      <div className="flex h-24 w-8 flex-col items-center justify-center rounded bg-black/40 py-1 opacity-70 ring-1 ring-white/10">
+      <div className={`flex h-24 w-8 flex-col items-center justify-center rounded bg-black/40 py-1 ring-1 ring-white/10 ${pickable ? '' : 'opacity-70'}`}>
         {card.cores.map((id, i) => (
           <div key={id} className="relative" style={{ marginTop: i === 0 ? 0 : card.cores.length > 3 ? -Math.ceil((24 * card.cores.length - 84) / (card.cores.length - 1)) : 2 }}>
-            <Core coreId={id} size="md" />
+            <Core coreId={id} size="md" board />
           </div>
         ))}
       </div>
@@ -614,7 +623,7 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
   const dropTarget = ownTurnMain && (!!dragging || hasSelection);
 
   const target = useMemo<CoreTarget>(() => ({ cardId }), [cardId]);
-  const preview = useDropPreview(dragging && ownTurnMain ? target : null);
+  const preview = useDropPreview((dragging || hasSelection) && ownTurnMain && !evolveMode ? target : null);
   const previewText = (() => {
     if (evolving) {
       const after = simulateEvolve(state, cardId, selectedCores);
@@ -1032,7 +1041,7 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
         )}
         {previewText && (
           <div data-arrow-avoid
-            className={`absolute inset-x-1 bottom-1 rounded py-1 text-center text-sm font-bold shadow-lg ${
+            className={`pointer-events-none absolute inset-x-1 bottom-1 z-[5] rounded py-1 text-center text-sm font-bold shadow-lg ${
               previewText === 'สูญสลาย!' ? 'bg-rose-600 text-white' : 'bg-emerald-400 text-slate-900'
             }`}
           >
@@ -1040,14 +1049,14 @@ function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }
           </div>
         )}
         {spirit && level === 0 && !previewText && (
-          <div data-arrow-avoid className="absolute inset-x-1 top-1/3 rounded bg-rose-700/90 py-1 text-center text-xs font-bold text-white shadow-lg">
+          <div data-arrow-avoid className="pointer-events-none absolute inset-x-1 top-1/3 z-[5] rounded bg-rose-700/90 py-1 text-center text-xs font-bold text-white shadow-lg">
             Core ไม่พอ
             <br />
             <span className="font-normal">สูญสลายเมื่อยืนยัน</span>
           </div>
         )}
         {depleting && !previewText && level > 0 && (
-          <div data-arrow-avoid className="absolute inset-x-1 bottom-1 rounded bg-rose-600 py-1 text-center text-sm font-bold text-white shadow-lg">จะสูญสลาย!</div>
+          <div data-arrow-avoid className="pointer-events-none absolute inset-x-1 bottom-1 z-[5] rounded bg-rose-600 py-1 text-center text-sm font-bold text-white shadow-lg">จะสูญสลาย!</div>
         )}
       </div>
 

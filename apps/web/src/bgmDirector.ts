@@ -24,8 +24,10 @@ const PINCH_IN = 2;
 const PINCH_OUT = 4;
 
 function decide(s: Store, last: BgmTrack | null): BgmTrack | null {
-  // หน้าอื่น / ฉากเปิดเกม (โยนเหรียญ ฯลฯ) / จบเกมแล้ว = ไม่มีเพลง
-  if (s.screen !== 'game' || s.state.winner || inIntro(s) || (s.pregame && !s.pregame.chosen)) return null;
+  // หน้าอื่นที่ไม่ใช่หน้าดวล = เพลงหน้าเมนู (เจ้าของโปรเจกต์กำหนด 86.7.0)
+  if (s.screen !== 'game') return 'lobby';
+  // ฉากเปิดเกม (โยนเหรียญ ฯลฯ) / จบเกมแล้ว = ไม่มีเพลง
+  if (s.state.winner || inIntro(s) || (s.pregame && !s.pregame.chosen)) return null;
   const st = s.state;
   // Life ของผู้เล่นฝ่ายใดก็ได้ (ทั้งเราและคู่แข่งได้ยินเพลงเดียวกันเมื่อเกมเข้าช่วงตึงเครียด)
   const rivals = PLAYERS;

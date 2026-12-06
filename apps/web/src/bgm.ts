@@ -4,12 +4,13 @@
  *   duel  = ระหว่างดวลปกติ
  *   ace   = มีการ์ดระดับ X-Rare ขึ้นไปอยู่บนสนาม (เริ่มตรงจังหวะทุบของ Cut-in)
  *   pinch = Life ของคู่แข่งเหลือไม่เกิน 2 (เล่นเครื่องเดียว / ผู้ชม = ฝ่ายใดก็ได้) · เริ่มแล้วเล่นต่อจนกว่า Life คู่แข่งกลับมา 4 ขึ้นไป
+ *   lobby = ทุกหน้าที่ไม่ใช่หน้าดวล (หน้าไตเติล / หน้าหลัก / จัดเด็ค / DUEL / SOLO ฯลฯ)
  * - ไม่มีไฟล์ของช่วงไหน = ใช้เพลงของช่วงก่อนหน้า (pinch → ace → duel) · ไม่มีไฟล์เลย = เงียบ
  * - เล่นวนซ้ำ เปลี่ยนเพลงแบบ crossfade · ความดังแยกจาก SFX
  */
 import { audioContext } from './sfx';
 
-export type BgmTrack = 'duel' | 'ace' | 'pinch';
+export type BgmTrack = 'duel' | 'ace' | 'pinch' | 'lobby';
 
 const files = import.meta.glob('../../../assets/sounds/music/*.{mp3,ogg,m4a,wav}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const FILES: Partial<Record<BgmTrack, string[]>> = {};
@@ -17,7 +18,7 @@ for (const [path, url] of Object.entries(files)) {
   const name = path.split('/').pop()!.replace(/\.[^.]+$/, '').replace(/-\d+$/, '') as BgmTrack;
   (FILES[name] ??= []).push(url);
 }
-const FALLBACK: Record<BgmTrack, BgmTrack | null> = { pinch: 'ace', ace: 'duel', duel: null };
+const FALLBACK: Record<BgmTrack, BgmTrack | null> = { pinch: 'ace', ace: 'duel', duel: null, lobby: null };
 
 /** เพลงที่จะเล่นจริงของช่วงนี้ (เลือกสุ่มครั้งเดียวต่อเกม) */
 const picked = new Map<BgmTrack, string>();
@@ -30,9 +31,9 @@ function urlFor(track: BgmTrack | null): string | null {
   }
   return null;
 }
-/** เริ่มเกมใหม่: สุ่มเพลงใหม่ */
+/** เริ่มเกมใหม่: สุ่มเพลงใหม่ (เพลงหน้าเมนูไม่สุ่มใหม่: กลับจากเกมแล้วยังเป็นเพลงเดิม) */
 export function reshuffleBgm() {
-  picked.clear();
+  for (const t of [...picked.keys()]) if (t !== 'lobby') picked.delete(t);
 }
 
 // ---------------------------------------------------------------- settings

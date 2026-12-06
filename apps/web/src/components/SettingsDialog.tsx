@@ -230,7 +230,7 @@ function SoundTab() {
           aria-label="ความดังเสียง"
         />
       </Row>
-      <Row title="เพลงประกอบ (BGM)" hint={hasBgm() ? 'ระหว่างดวล · เปลี่ยนเพลงเมื่อการ์ด X-Rare ลงสนาม / Life คู่แข่งเหลือไม่เกิน 2' : 'ยังไม่มีไฟล์เพลง'}>
+      <Row title="เพลงประกอบ (BGM)" hint={hasBgm() ? 'หน้าเมนู และระหว่างดวล · เปลี่ยนเพลงเมื่อการ์ด X-Rare ลงสนาม / Life คู่แข่งเหลือไม่เกิน 2' : 'ยังไม่มีไฟล์เพลง'}>
         <Segmented value={music.on ? 'on' : 'off'} options={[{ v: 'on', label: 'เปิด' }, { v: 'off', label: 'ปิด' }]} onChange={(v) => updateMusic({ on: v === 'on' })} />
       </Row>
       <Row title="ความดังเพลง" hint={`${Math.round(music.volume * 100)}%`}>

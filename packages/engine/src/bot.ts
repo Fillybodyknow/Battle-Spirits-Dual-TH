@@ -27,7 +27,7 @@ import {
 } from './rules';
 import type { Action, ChoicePick, GameState, PendingChoice, PlayerId, Seat } from './types';
 import { burstSetDone } from './seats';
-import { allZones, itemSeat, ownField, seatOfCard, seatsOf, useSeat } from './seats';
+import { activeSeat, allZones, itemSeat, ownField, seatOfCard, seatsOf, useSeat } from './seats';
 
 const opp = (p: PlayerId): PlayerId => (p === 'p1' ? 'p2' : 'p1');
 
@@ -186,10 +186,20 @@ function payFrom(s: GameState, p: PlayerId, n: number, exclude: string[] = []): 
  * Core สำหรับวาง/จ่าย ที่ดึงจากการ์ดบนสนามได้ด้วย (รีเสิร์ฟก่อน แล้วค่อยดึงคอร์ส่วนเกินจากสปิริตเรา ไม่ให้ตัวไหนต่ำกว่า Lv1)
  * สุดท้ายถ้ายังไม่พอ ยอมดึงจนสปิริตสูญสลาย (ต้องทำตามกติกา "ต้องวางอย่างน้อย N")
  */
+/** คอร์บนการ์ดของเราที่รอออกจากสนาม (กำลังจะกลับรีเสิร์ฟอยู่แล้ว = ใช้ก่อนคอร์บนสนาม) */
+function waitingCores(s: GameState, p: PlayerId): string[] {
+  const seat = s.players[p].partner ? activeSeat(s, p) : null;
+  return (s.depleting ?? []).flatMap((id) => {
+    const card = s.cards[id];
+    if (!card || card.owner !== p || card.waiting?.detached || (seat !== null && seatOfCard(card) !== seat)) return [];
+    return card.cores;
+  });
+}
+
 function coresAnywhere(s: GameState, db: CardDatabase, p: PlayerId, n: number, exclude: string[] = []): string[] | null {
   if (n <= 0) return [];
   const out = payFrom(s, p, Math.min(n, s.players[p].reserve.filter((c) => !exclude.includes(c)).length), exclude) ?? [];
-  const surplus: string[] = [];
+  const surplus: string[] = waitingCores(s, p).filter((c) => !exclude.includes(c));
   const rest: string[] = [];
   for (const id of ownField(s, p)) {
     const card = s.cards[id]!;
@@ -215,7 +225,7 @@ function payAny(s: GameState, db: CardDatabase, p: PlayerId, n: number): string[
   const free = s.players[p].reserve.length;
   const out = payFrom(s, p, Math.min(n, free)) ?? [];
   if (out.length >= n) return out;
-  const surplus: string[] = [];
+  const surplus: string[] = waitingCores(s, p);
   for (const id of ownField(s, p)) {
     const card = s.cards[id]!;
     const def = db.get(card.cardNo);

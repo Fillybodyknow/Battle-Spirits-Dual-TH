@@ -148,3 +148,29 @@ describe('สถานะรอ: ตรวจการ์ด (ระยะ 5)', 
     }
   });
 });
+
+describe('สถานะรอ: คอร์บนการ์ดที่รอใช้วาง/จ่ายได้ (เจ้าของโปรเจกต์กำหนด 86.7.0)', () => {
+  it('คอร์ทั้งหมดอยู่บนตัวที่ถูกนำกลับขึ้นมือ (รีเสิร์ฟว่าง) → อัญเชิญด้วยเอฟเฟกต์ต่อในเอฟเฟกต์เดียวกัน ดึงคอร์จากตัวที่รอมาวางได้', () => {
+    let s = setup();
+    const src = put(s, 'p1', DARIU, 3); // ตัวที่ถูกนำกลับขึ้นมือ
+    const cores = [...s.cards[src]!.cores];
+    const user = 'dp-hand-src';
+    s.cards[user] = { id: user, cardNo: DARIU, owner: 'p1', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.players.p1.trashCores.push(...s.players.p1.reserve);
+    s.players.p1.reserve = [];
+    const inHand = 'dp-hand-1';
+    s.cards[inHand] = { id: inHand, cardNo: DARIU, owner: 'p1', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.players.p1.hand.push(inHand);
+    s.queue.push({ controller: 'p1', sourceId: user, steps: [{ do: 'bounceOpponent', filter: {}, anySide: true }, { do: 'summonFromHandFree', filter: {} }], paidWithSoul: false, trashWhenDone: false, started: true });
+    s = act(s, { type: 'moveCores', player: 'p1', moves: [] });
+    s = act(s, { type: 'choose', player: 'p1', pick: src });
+    expect(s.cards[src]!.waiting?.to).toBe('hand');
+    if (s.choice?.kind === 'card') s = act(s, { type: 'choose', player: 'p1', pick: inHand });
+    expect(s.choice).toMatchObject({ kind: 'placeCores', player: 'p1' });
+    s = act(s, { type: 'choose', player: 'p1', pick: { pay: cores.slice(0, 2) } });
+    expect(s.players.p1.field).toContain(inHand);
+    expect(s.cards[inHand]!.cores).toEqual(cores.slice(0, 2));
+    expect(s.players.p1.hand).toContain(src);
+    expect(s.players.p1.reserve).toEqual([cores[2]]);
+  });
+});

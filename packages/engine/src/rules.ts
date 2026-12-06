@@ -3176,6 +3176,12 @@ export function locateCore(state: GameState, coreId: string): CoreLocation | nul
       if (state.cards[cardId]!.cores.includes(coreId)) return { area: 'card', player, cardId };
     }
   }
+  // การ์ดที่รอ (待機状態): คอร์ยังอยู่บนการ์ด และผู้เล่นนำไปจ่ายคอสต์/วางบนการ์ดที่อัญเชิญได้ (เจ้าของโปรเจกต์กำหนด 86.7.0:
+  // ไม่งั้นคอร์ทั้งหมดที่อยู่บนตัวที่ถูกนำออกจะใช้ไม่ได้จนเอฟเฟกต์จบ) · เอฟเฟกต์ที่เล็งการ์ดบนสนามยังไม่เห็นการ์ดใบนี้
+  for (const cardId of state.depleting ?? []) {
+    const card = state.cards[cardId];
+    if (card && !card.waiting?.detached && card.cores.includes(coreId)) return { area: 'card', player: card.owner, cardId };
+  }
   return null;
 }
 
@@ -3707,7 +3713,29 @@ export function summonConditionOk(state: GameState, db: CardDatabase, cardId: st
       if (a?.kind === 'summonConditionWeight') cc = withWeightedAlly(state, db, cc, src.cardId, a.weight);
     }
   }
-  return conditionHolds(state, cardId, cc, false, false, db);
+  return conditionHolds(state, cardId, cc, false, false, db) && distinctAlliesOk(state, db, cardId, cc);
+}
+
+/**
+ * เงื่อนไขอัญเชิญหลายข้อ "สปิริตสีแดงของเรา 1 ตัว และสปิริตสีขาวของเรา 1 ตัว" = ต้องเป็นสปิริตคนละตัว
+ * (การ์ดหลายสีตัวเดียวนับได้แค่ข้อเดียว · เจ้าของโปรเจกต์กำหนด 86.7.0: มุเก็นดราก้อน โนวา 6 สีตัวเดียวอัญเชิญซีคฟรีเดนได้)
+ * จับคู่ "ช่อง" ของทุกข้อกับสปิริตบนสนามไม่ซ้ำตัว (ข้อ all ชั้นบนสุดที่เป็น alliesMatchAtLeast ตั้งแต่ 2 ข้อ)
+ */
+function distinctAlliesOk(state: GameState, db: CardDatabase, cardId: string, cc: Condition): boolean {
+  const all = (cc as { all?: Condition[] }).all;
+  if (!all) return true;
+  const clauses = all.flatMap((c) => ('alliesMatchAtLeast' in c && !c.alliesMatchAtLeast.distinctNames ? [c.alliesMatchAtLeast] : []));
+  if (clauses.length < 2) return true;
+  const field = state.players[state.cards[cardId]!.owner].field;
+  const slots: string[][] = [];
+  for (const m of clauses) {
+    const f = withTeamOf(state, db, m.filter, cardId);
+    const hits = field.filter((id) => !(f.notSelf && id === cardId) && (f.types || isSpiritLike(db.get(state.cards[id]!.cardNo))) && matchesFilter(state, db, id, f));
+    for (let i = 0; i < m.count; i++) slots.push(hits);
+  }
+  const used = new Set<string>();
+  const fill = (i: number): boolean => i >= slots.length || slots[i]!.some((id) => !used.has(id) && (used.add(id), fill(i + 1) || (used.delete(id), false)));
+  return fill(0);
 }
 
 /** BS25 โบน-สเกาท์: ลดจำนวนที่ต้องมีในเงื่อนไข "สปิริต…ของเราตั้งแต่ N ตัว" ถ้าการ์ดนี้ตรงตัวกรอง (นับเป็น weight ตัว) */

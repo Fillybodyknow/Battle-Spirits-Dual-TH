@@ -392,7 +392,8 @@ export const BS22_SCRIPTS: Record<string, CardScript> = {
     { kind: 'replaceDestroy', levels: [3], subject: { self: true }, oppLife: 1, battle: true, state: 'refresh' },
   ],
   'อัศวินตกสวรรค์ ออร์คัส': [
-    { kind: 'burst', on: 'afterOpponentAttack', steps: [{ do: 'summonThisFree' }, { do: 'allyPoisonBlade', count: 3 }] },
+    // "Poison Blade ของสปิริตของเรา" รวมอัลติเมทที่มี Poison Blade (เจ้าของโปรเจกต์กำหนด 86.7.0)
+    { kind: 'burst', on: 'afterOpponentAttack', spiritsOnly: false, steps: [{ do: 'summonThisFree' }, { do: 'allyPoisonBlade', count: 3 }] },
     poisonBlade(L23, 1),
   ],
   'มังกรกระดูกดำ ชาโดลการ์': [
@@ -445,7 +446,7 @@ export const BS22_SCRIPTS: Record<string, CardScript> = {
   เบิร์สเวน่อม: [
     { kind: 'burst', on: 'afterLifeLost', steps: [{ do: 'removeOpponentCores', count: 2, filter: { types: SPIRIT }, to: 'trash' }, { do: 'payToUseFlash' }] },
     { kind: 'burstOnDiscard' },
-    { kind: 'magic', timing: 'flash', notMain: true, steps: [{ do: 'allyPoisonBlade', count: 1 }] },
+    { kind: 'magic', timing: 'flash', notMain: true, spiritsOnly: false, steps: [{ do: 'allyPoisonBlade', count: 1 }] }, // รวมอัลติเมท (เหมือนออร์คัส)
   ],
   อัลติเมทเดดลี่: [
     {

@@ -130,7 +130,9 @@ export const BS06_SCRIPTS: Record<string, CardScript> = {
       on: ['attack', 'block'],
       levels: [2],
       oncePerTurn: true,
-      if: { selfBravesAtLeast: 2 },
+      // [ร่วมร่าง] = ตอนโจมตี/ป้องกันมีเบรฟอย่างน้อย 1 ใบ · "รวมร่างอยู่กับเบรฟ 2 ใบ" ตรวจตอนจบการต่อสู้
+      // (ใบที่ 2 มาทีหลังได้ เช่น Catalyze โซลเบิร์สเบรฟ · Q&A ทางการ Q11713 · ผู้เล่นรายงาน 86.6.2)
+      if: { selfBraved: true },
       steps: [{ do: 'atBattleEnd', steps: [{ do: 'refreshSelf', if: { selfBravesAtLeast: 2 } }] }],
     },
   ],
