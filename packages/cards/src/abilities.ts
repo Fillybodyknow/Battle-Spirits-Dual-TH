@@ -133,6 +133,8 @@ export type Condition =
   // ---------------- BS09
   /** ในแทรชเรามีการ์ดอย่างน้อย N ใบ */
   | { trashAtLeast: number }
+  /** ดรอว์สเต็ปนี้ถูก "แทนการจั่ว" ไปแล้ว (จั่วเพิ่ม/แทนการจั่วซ้ำ = ไม่มีผล) */
+  | { drawStepReplaced: true }
   /** เจ็มของการ์ดบนสนามเรารวมกันมีอย่างน้อย N สี (นับเม็ดละ 1 สี: เม็ดหลายสีเลือกนับเป็นสีที่ยังไม่มี) */
   | { ownGemColorsAtLeast: number }
   /** เงื่อนไขใดเงื่อนไขหนึ่งเป็นจริง */
@@ -516,7 +518,12 @@ export type Step =
   /** ในการต่อสู้นี้ เมื่อสปิริตคู่แข่งที่ต่อสู้อยู่ถูกทำลาย/สูญสลาย (ด้วยเหตุใดก็ได้) ส่งคอร์ไลฟ์คู่แข่ง amount เม็ดไป to */
   | { do: 'lifeOnBattlerGone'; amount: number; to: 'reserve' | 'trash'; /** SD25 ซาจิตโต้-อพอลโลดราก้อน: เฉพาะเมื่อ U Trigger ของผู้โจมตีฮิตแล้วในการต่อสู้นี้ */ ifUTriggerHit?: true }
   /** (Draw Step) จำนวนจั่วของ Draw Step นี้ +amount */
-  | { do: 'addDrawStepDraw'; amount: number }
+  | {
+      do: 'addDrawStepDraw';
+      amount: number;
+      /** "แทนการจั่ว": ดรอว์สเต็ปนี้ไม่จั่วเลย (รวมจั่วเพิ่มจากเอฟเฟกต์อื่น เช่น ร็อคแฮนด์ · รายงานผู้เล่น 86.6.2) · ใช้คู่กับเงื่อนไข drawStepReplaced */
+      replace?: true;
+    }
   /** คู่แข่งเลือกทิ้งการ์ดบนมือตัวเอง count ใบ */
   | { do: 'opponentDiscards'; count: number; if?: Condition; /** BS24 แซทเทิร์น: count × จำนวนนี้ */ per?: CountPer; /** BS15 เคลียร์เอดจ์: ทิ้งการ์ดที่วางแสดงนอกมือได้ด้วย */ withShown?: true; /** จำนวนใบ = จำนวนการ์ดที่มือคู่แข่งเพิ่มขึ้น (trigger oppHandIncreased) */ perHandIncrease?: true }
   /** ถ้าเอฟเฟกต์นี้ทำให้การ์ดที่มี Soul Core วางอยู่สูญสลาย: ทำ steps */

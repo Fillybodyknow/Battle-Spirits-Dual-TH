@@ -177,6 +177,8 @@ export function braveHostOf(state: GameState, braveId: string): string | null {
 /** เลเวลปัจจุบันของการ์ดบนสนาม (Brave ที่ร่วมร่างอยู่ = เลเวลต่ำสุดของตัวเอง) */
 function cardLevelRaw(state: GameState, db: CardDatabase, cardId: string): number {
   const card = state.cards[cardId]!;
+  // สถานะรอ: ใช้ Lv ก่อนรอ (กฎทางการ Ver.17.0: 消滅 = 直前のLv)
+  if (card.waiting) return card.waiting.level;
   const def = db.get(card.cardNo);
   if (def.type === 'brave' && braveHostOf(state, cardId)) return def.levels[0]?.level ?? 0;
   let level = levelOf(def, card.cores.length - levelCostBoost(state, db, cardId));
@@ -496,7 +498,7 @@ export function nameHas(def: CardDef, words: readonly string[]): boolean {
  * จำนวนการ์ดบนสนามของ player ที่ตรงตัวกรอง ("ต่อจำนวน…ของเรา")
  * BS08 อามิตะเนียวไรโช Lv2: ขณะที่ราชันดอกบัว เซ็นจู ของเราโจมตี เน็กซัสนี้นับเป็น 3 ใบ (ability countsAs)
  */
-export function countAllies(state: GameState, db: CardDatabase, player: PlayerId, filter: CardFilter, ids: string[] = state.players[player].field): number {
+export function countAllies(state: GameState, db: CardDatabase, player: PlayerId, filter: CardFilter, ids: string[] = presentIds(state, player)): number {
   let n = 0;
   for (const id of ids) {
     if (!matchesFilter(state, db, id, filter)) continue;
@@ -774,6 +776,7 @@ export function conditionHolds(
   // ---------------- BS14
   if ('firstBattleOfTurn' in cond) return !!state.battle && (state.battlesThisTurn?.turn === state.turn ? state.battlesThisTurn.count : 0) <= 1;
   if ('oncePerGameFree' in cond) return !(state.usedOncePerGame ?? []).includes(`${card.owner}:${cond.oncePerGameFree}`);
+  if ('drawStepReplaced' in cond) return (state.drawStepReplaced?.length ?? 0) > 0;
   if ('trashAtLeast' in cond) return teamTrash(state, card.owner).length >= cond.trashAtLeast;
   // ---------------- BS10
   if ('ownGemColor' in cond) return !!db && ownGemColors(state, db, card.owner).has(cond.ownGemColor);
@@ -1430,7 +1433,7 @@ function fieldSymbolsRaw(state: GameState, db: CardDatabase, player: PlayerId): 
   // เจ็มของการ์ดนี้ถูกเปลี่ยน (โอคิดาคุ: ในการต่อสู้นี้ / ดรากุ-แม็กนา): ใช้ค่าที่เปลี่ยนแทนเจ็มของการ์ดและ Brave ทั้งหมด
   const overridden = new Set<string>();
   // Brave ที่ร่วมร่าง: ผู้ร่วมร่างได้รับ gem symbol ของ Brave ด้วย
-  for (const f of state.players[player].field) {
+  for (const f of presentIds(state, player)) {
     if (zeroed(f) || symbolsZeroCard(state, f, db)) continue;
     const override = symbolOverrideOf(state, db, f);
     if (override) {
@@ -1445,7 +1448,7 @@ function fieldSymbolsRaw(state: GameState, db: CardDatabase, player: PlayerId): 
       }
     }
   }
-  for (const id of state.players[player].field) {
+  for (const id of presentIds(state, player)) {
     if (overridden.has(id) || zeroed(id)) continue;
     for (const [color, n] of Object.entries(extraSymbols(state, db, id)) as [SymbolColor, number][]) {
       out[color] = (out[color] ?? 0) + n;
@@ -2776,10 +2779,20 @@ export interface StaticSource {
 }
 
 /** การ์ดบนสนามของผู้เล่นเหล่านี้ที่มีความสามารถถาวรชนิดนี้ทำงานอยู่ (เลเวลตรง · ไม่ถูกปิดเอฟเฟกต์) */
+/** การ์ดที่รอ (待機状態) ของ player: ยังนับเจ็ม / จำนวนสปิริต / ความสามารถถาวร (กฎทางการ Ver.17.0) */
+export function waitingOf(state: GameState, player: PlayerId): string[] {
+  return (state.depleting ?? []).filter((id) => state.cards[id]?.waiting && !state.cards[id]!.waiting!.detached && state.cards[id]!.owner === player);
+}
+/** การ์ดบนสนาม + การ์ดที่รอ */
+export function presentIds(state: GameState, player: PlayerId): string[] {
+  const w = waitingOf(state, player);
+  return w.length ? [...state.players[player].field, ...w] : state.players[player].field;
+}
+
 export function staticSources(state: GameState, db: CardDatabase, players: readonly PlayerId[], kind: Ability['kind']): StaticSource[] {
   const out: StaticSource[] = [];
   for (const p of players) {
-    for (const id of state.players[p].field) {
+    for (const id of presentIds(state, p)) {
       const abilities = db.get(state.cards[id]!.cardNo).abilities;
       // ไม่มีความสามารถชนิดนี้: ไม่ต้องคำนวณเลเวล/การลบล้าง (ถูกเรียกบ่อยมาก)
       if (!abilities.some((a) => a.kind === kind)) continue;

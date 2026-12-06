@@ -147,10 +147,11 @@ describe('BSC02 (BSC16)', () => {
     queue(s, 'p1', src, [{ do: 'alliesToBottomReveal', filter: { types: ['spirit', 'brave'], family: 'ดีว่า' }, summon: { types: ['spirit'], family: 'ดีว่า' } }]);
     s = act(s, { type: 'endMain', player: 'p1' });
     s = choose(s, { cards: [diva] });
-    expect(s.players.p1.deck.at(-1)).toBe(diva);
+    expect(s.cards[diva]!.waiting?.to).toBe('deckBottom'); // 待機状態: ย้ายไปใต้สุดเด็คจริงเมื่อเอฟเฟกต์จบ
     expect(s.choice?.kind).toBe('multiSummon');
     s = choose(s, { summons: [{ cardId: top, cores: [s.players.p1.reserve[0]!] }] });
     expect(s.players.p1.field).toContain(top);
+    expect(s.players.p1.deck.at(-1)).toBe(diva);
   });
 
   it('นักร้อง เอ็นจู: เปิดใบบนสุด เป็นดีว่า = วางแสดงนอกมือ', () => {

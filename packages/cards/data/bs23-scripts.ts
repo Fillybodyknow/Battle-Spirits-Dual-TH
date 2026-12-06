@@ -741,8 +741,8 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
       levels: ALL3,
       ownTurnOnly: true,
       attackStepOnly: true,
-      if: { uTriggerCard: { maxCost: 6 } },
-      steps: [{ do: 'symbolThisTurn', color: 'ultimate', count: 1, untilBattleEnd: true, target: 'subject' }],
+      // เงื่อนไขการ์ดที่ฮิตต้องดูจากเอฟเฟกต์ในคิว (item.uTriggerCardId) = ตรวจที่ step · ใส่ที่ trigger = ไม่เคยทำงาน (รายงานผู้เล่น 86.6.2)
+      steps: [when({ uTriggerCard: { maxCost: 6 } }, [{ do: 'symbolThisTurn', color: 'ultimate', count: 1, untilBattleEnd: true, target: 'subject' }])],
     },
   ],
   '[เรนนี่สคิป] รัน-เบลเซีย': [

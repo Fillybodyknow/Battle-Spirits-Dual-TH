@@ -296,6 +296,19 @@ describe('Booster Set 06', () => {
     expect(s.log.some((e) => e.type === 'staticApplied' && e.cardId === dog)).toBe(true);
   });
 
+  it('คิชูด็อก: การ์ดที่ไม่รับผลเอฟเฟกต์ของคิชูด็อก (ทาเคะนาชิ ฟอร์เทรส) อยู่บนสนามต่อ (ผู้เล่นรายงาน 86.6.1)', () => {
+    let s = setup();
+    put(s, 'p2', no('สุนัขเครื่องกล คิชูด็อก'), 1);
+    const mine = put(s, 'p1', DARIU, 2);
+    const fortress = put(s, 'p1', no('แปดอัศวินเก็นจิ ทาเคะนาชิ ฟอร์เทรส'), 1); // ไม่รับผลเอฟเฟกต์ใด ๆ ยกเว้นสปิริต "เก็นจิ"
+    const draw2 = inHand(s, 'p1', no('ดับเบิ้ลดรอว์'));
+    s = useMagic(s, 'p1', draw2, 'main');
+    expect(s.players.p1.field).toEqual([fortress]);
+    expect(s.cards[fortress]!.cores).toHaveLength(1);
+    expect(s.players.p1.deck).toContain(mine);
+    expect(s.players.p1.hand).toHaveLength(0);
+  });
+
   it('ฮาคุโดวโทคาเงะ Lv2: คู่แข่งอัญเชิญสปิริตคอสต์ไม่เกิน 3 ใช้สัญลักษณ์ลดคอสต์ไม่ได้', () => {
     const s = setup();
     put(s, 'p1', DARIU, 1); // เจ็มแดง 1: ปกติดาริวคอสต์ 0

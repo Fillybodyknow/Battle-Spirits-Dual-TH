@@ -333,6 +333,8 @@ function queueBeforeDraw(ctx: Ctx): void {
   const { s } = ctx;
   const player = s.turnPlayer;
   const p = s.players[player];
+  // เกิดพร้อมกันทั้งหมด = ผู้เล่นเลือกลำดับ (เช่น "แทนการจั่ว" ก่อน แล้วจั่วเพิ่มของร็อคแฮนด์ใช้ไม่ได้)
+  const batch = newBatch(ctx);
   // BS16 ไอนี่: การ์ดในมือที่ทิ้งเพื่อจำนวนจั่ว +N
   for (const id of [...p.hand]) {
     if ((s.shownCards ?? []).includes(id)) continue;
@@ -343,9 +345,10 @@ function queueBeforeDraw(ctx: Ctx): void {
       controller: player,
       sourceId: id,
       source: ab.source,
-      steps: [{ do: 'chooseOne', options: [{ label: `ทิ้ง ${d.name}: จำนวนจั่ว +${ab.amount}`, steps: [{ do: 'discard', count: 1, filter: { names: [d.name] } }, { do: 'addDrawStepDraw', amount: ab.amount }] }, { label: 'ไม่ใช้', steps: [] }] }],
+      steps: [{ do: 'chooseOne', options: [{ label: `ทิ้ง ${d.name}: จำนวนจั่ว +${ab.amount}`, if: { not: { drawStepReplaced: true } }, steps: [{ do: 'discard', count: 1, filter: { names: [d.name] } }, { do: 'addDrawStepDraw', amount: ab.amount }] }, { label: 'ไม่ใช้', steps: [] }] }],
       paidWithSoul: false,
       trashWhenDone: false,
+      batch,
     });
   }
   // เอฟเฟกต์ "ดรอว์สเต็ปของเรา" ที่ทำก่อนจั่ว (ร็อคแฮนด์: ทิ้งการ์ดเพื่อจั่วเพิ่ม)
@@ -355,7 +358,7 @@ function queueBeforeDraw(ctx: Ctx): void {
     const level = cardLevel(s, ctx.db, id);
     for (const ab of ctx.db.get(s.cards[id]!.cardNo).abilities) {
       if (ab.kind !== 'drawStep' || !ab.before || !ab.levels.includes(level)) continue;
-      enqueue(ctx, { controller: player, sourceId: id, source: ab.source, steps: [...ab.before], paidWithSoul: false, trashWhenDone: false });
+      enqueue(ctx, { controller: player, sourceId: id, source: ab.source, steps: [...ab.before], paidWithSoul: false, trashWhenDone: false, batch });
     }
   }
   // 2VS2: จั่วเพิ่มของดรอว์สเต็ปจากการ์ดบนสนาม = เจ้าของการ์ดเลือกว่าใครในทีมจั่ว (ถามก่อนจั่ว: step addDrawStepDraw)
@@ -384,8 +387,8 @@ function startDraw(ctx: Ctx): void {
   const player = s.turnPlayer;
   // 2VS2 (ฝั่งที่มีเพื่อนร่วมทีม): จั่วอัตโนมัติ ไม่ต้องรอใครกด (เจ้าของโปรเจกต์กำหนด) · 1VS2 ฝั่งที่เล่นคนเดียวยังกดจั่วเอง
   // ไม่มีอะไรให้จั่ว (สลากสืบทอดบัลลังก์: ทิ้งใบบนสุดเด็ค "แทนการจั่ว") = ไม่ต้องรอกดจั่ว
-  const base = (s.solo === player ? 2 : 1) + (s.drawStepExtra ?? 0);
-  const extraDraw = s.players[player].field.some((id) => {
+  const base = s.drawStepReplaced?.includes(0) && !s.players[player].partner ? 0 : (s.solo === player ? 2 : 1) + (s.drawStepExtra ?? 0);
+  const extraDraw = !s.drawStepReplaced?.length && s.players[player].field.some((id) => {
     if (effectsNegated(s, ctx.db, id)) return false;
     const level = cardLevel(s, ctx.db, id);
     return ctx.db.get(s.cards[id]!.cardNo).abilities.some((ab) => ab.kind === 'drawStep' && ab.levels.includes(level) && ab.extraDraw.length > 0);
@@ -419,6 +422,9 @@ function drawStep(ctx: Ctx): void {
   const team = !!s.players[player].partner;
   const perSeat = s.drawStepExtraSeats ?? [0, 0];
   delete s.drawStepExtraSeats;
+  // "แทนการจั่ว": ที่นั่งนั้นไม่จั่วเลยในดรอว์สเต็ปนี้ (รวมจั่วเพิ่ม)
+  const replaced = s.drawStepReplaced ?? [];
+  delete s.drawStepReplaced;
   const after: { sourceId: string; steps: Step[] }[] = [];
   const stacked = new Set<string>();
   for (const id of s.players[player].field) {
@@ -444,7 +450,7 @@ function drawStep(ctx: Ctx): void {
   }
   // 2VS2: ทั้งสองคนจั่ว 1 ใบ + จั่วเพิ่มที่เจ้าของเอฟเฟกต์เลือกให้ที่นั่งนั้น
   for (const seat of seatsOf(s, player)) asSeat(s, player, seat, () => {
-    const n = team ? count + (perSeat[seat] ?? 0) : count;
+    const n = replaced.includes(team ? seat : 0) ? 0 : team ? count + (perSeat[seat] ?? 0) : count;
     for (let i = 0; i < n; i++) drawCard(ctx, player);
   });
   for (const a of after) {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadAllCards } from '@bs/cards';
 import { applyAction, baseCost, blockersFor, createGame, currentBp, fieldSymbols, payableCost, type Action, type GameState, type PlayerId } from '../src';
+import { lifeShielded } from '../src/rules';
 
 const db = loadAllCards();
 const no = (name: string) => db.all().find((c) => c.name === name)!.cardNo;
@@ -78,7 +79,7 @@ describe('Booster Set 07', () => {
     s = toAttack(s);
     const hand = s.players.p1.hand.length;
     s = act(s, { type: 'onStage', player: 'p1', cardId: kasane, source: onStageSource(kasane, s) });
-    expect(s.players.p1.deck.at(-1)).toBe(kasane);
+    expect(s.cards[kasane]!.waiting?.to).toBe('deckBottom'); // 待機状態: ย้ายไปใต้สุดเด็คจริงเมื่อเอฟเฟกต์จบ
     expect(s.choice).toMatchObject({ kind: 'card', candidates: [stage] });
     s = choose(s, stage);
     expect(s.choice).toMatchObject({ kind: 'placeCores' });
@@ -374,7 +375,8 @@ describe('Booster Set 07', () => {
     s = act(s, { type: 'activate', player: 'p1', cardId: reya, source: lv2 });
     expect(s.choice).toMatchObject({ kind: 'multiSummon', candidates: [a, b] });
     const cores = normalCores(s);
-    const reserve = s.players.p1.reserve.length;
+    // เลยาที่รอลงแทรช (待機状態) ยังมีคอร์อยู่บนการ์ด = กลับรีเสิร์ฟตอนลงแทรช
+    const reserve = s.players.p1.reserve.length + (s.depleting ?? []).reduce((n, id) => n + s.cards[id]!.cores.length, 0);
     s = choose(s, { summons: [{ cardId: a, cores: [cores[0]!] }, { cardId: b, cores: [cores[1]!] }] });
     expect(s.players.p1.field).toEqual(expect.arrayContaining([a, b]));
     // คอร์ 2 เม็ดออกจากรีเสิร์ฟไปวางบนการ์ด + คอร์วอยด์ 1 เม็ด (ไม่ใช่ตัวละเม็ด)
@@ -395,7 +397,7 @@ describe('Booster Set 07', () => {
     expect(s.choice).toMatchObject({ kind: 'card', player: 'p1' });
     expect((s.choice as { candidates: string[] }).candidates.sort()).toEqual([a, b].sort());
     s = choose(s, b);
-    expect(s.players.p2.deck.at(-1)).toBe(b);
+    expect(s.cards[b]!.waiting?.to).toBe('deckBottom'); // 待機状態: ย้ายไปใต้สุดเด็คจริงเมื่อเอฟเฟกต์จบ
     expect(s.players.p2.field).toContain(a);
     // หลังจากนั้นอัญเชิญมาคินะไม่จ่ายคอสต์
     expect(s.choice).toMatchObject({ kind: 'placeCores', cardId: makina });
@@ -411,6 +413,17 @@ describe('Booster Set 07', () => {
     expect(s.choice).toMatchObject({ kind: 'arrange', where: 'top', cardIds: top });
     s = choose(s, { order: [top[1]!, top[0]!] }); // 1 = บนสุด
     expect(s.players.p1.deck.slice(0, 2)).toEqual([top[1], top[0]]);
+  });
+
+  it('จงคุกเข่า เอฟวรี่วัน: กันเฉพาะสปิริตคอสต์ 4 ขึ้นไป อัลติเมทยังลดไลฟ์ได้ (ผู้เล่นรายงาน 86.6.1)', () => {
+    let s = setup();
+    const spirit = put(s, 'p2', no('[เจ้าหญิงเสียงเพลงแห่งการลงทัณฑ์] แจนนู-ดรานิเอส'), 3);
+    const ult = put(s, 'p2', no('อัลติเมท ทริคสเตอร์'), 2);
+    const m = inHand(s, 'p1', no('จงคุกเข่า เอฟวรี่วัน'));
+    s = useMagic(s, 'p1', m, 'flash');
+    if (s.choice) s = choose(s, optionIndex(s, 'ไม่'));
+    expect(lifeShielded(s, db, 'p1', spirit)).toBe(true);
+    expect(lifeShielded(s, db, 'p1', ult)).toBe(false);
   });
 
   it('ชุดตุ๊กตาฟูริน [ร่วมร่าง]: สปิริตนี้ถูกทำลายโดยคู่แข่ง → นำเมจิคในแทรชขึ้นมือ', () => {
@@ -491,9 +504,10 @@ describe('Booster Set 07', () => {
     expect(s.choice).toMatchObject({ kind: 'card', player: 'p2' });
     expect((s.choice as { candidates: string[] }).candidates).toContain(shining);
     s = choose(s, shining);
-    expect(s.players.p1.deck.at(-1)).toBe(shining);
+    expect(s.cards[shining]!.waiting?.to).toBe('deckBottom'); // 待機状態: ย้ายไปใต้สุดเด็คจริงเมื่อเอฟเฟกต์จบ
     s = choose(s, { pay: normalCores(s, 'p2').slice(0, 1) });
     expect(s.players.p2.field).toContain(makina);
+    expect(s.players.p1.deck.at(-1)).toBe(shining);
   });
 
   it('เซ็นโงคุฮิเมะ ยูสึกิ: เบิร์สที่เซ็ทอยู่ถูกคู่แข่งทิ้ง → สั่งใช้ได้โดยไม่สนเงื่อนไข', () => {

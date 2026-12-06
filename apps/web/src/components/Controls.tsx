@@ -415,7 +415,8 @@ export function PromptBar() {
         const sum = picked.reduce((n, id) => n + (choice.budget!.values[id] ?? 0), 0);
         detail = `${src} · คลิกการ์ดที่เรืองแสงสีชมพูเพื่อเลือก/ยกเลิก · ${choice.budget.label} รวม ${sum.toLocaleString()}/${choice.budget.max.toLocaleString()}`;
         add('reset', 'ล้าง', () => useGame.getState().clearPicks(), 'secondary', picked.length === 0);
-        add('ok', picked.length === 0 ? 'ไม่เลือก' : `ยืนยัน ${picked.length} ตัว`, () => choose({ cards: picked }), 'primary', sum > choice.budget.max);
+        const need = (choice.budget.min ?? 0) - picked.length;
+        add('ok', picked.length === 0 ? 'ไม่เลือก' : `ยืนยัน ${picked.length} ตัว`, () => choose({ cards: picked }), 'primary', sum > choice.budget.max || need > 0, need > 0 ? `เลือกอีก ${need} ตัว` : undefined);
       } else {
       detail = `${src} · คลิกการ์ดที่เรืองแสงสีชมพูเพื่อเลือก/ยกเลิก · เลือกแล้ว ${picked.length}/${choice.count}`;
       add('reset', 'ล้าง', () => useGame.getState().clearPicks(), 'secondary', picked.length === 0);

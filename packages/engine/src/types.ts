@@ -47,6 +47,25 @@ export interface CardInstance {
   id: string;
   cardNo: string;
   owner: PlayerId;
+  /**
+   * สถานะรอ (待機状態 · กฎทางการ Ver.17.0): ถูกทำลาย/สูญสลายแล้ว ออกจาก field แต่ยังไม่ลงแทรช (อยู่ใน state.depleting)
+   * คอร์/เบรฟยังอยู่บนการ์ด · level = Lv ก่อนรอ (cardLevel ใช้ค่านี้) · เจ็ม/จำนวนสปิริต/ความสามารถถาวรยังนับ (fieldSymbols / countAllies / staticSources)
+   */
+  waiting?: {
+    level: number;
+    /** รอเพราะกลับขึ้นมือ/เด็ค (ไม่มี = ถูกทำลาย/สูญสลาย → แทรช) */
+    to?: 'hand' | 'deckTop' | 'deckBottom';
+    /** มือเพิ่มขึ้นตอนย้ายจริง = ผลของเอฟเฟกต์ของผู้เล่นนี้ (noteHandGains) · sourceId ของเอฟเฟกต์นั้น */
+    gainBy?: PlayerId | null;
+    gainSrc?: string;
+    /**
+     * จำนวนเอฟเฟกต์ในคิวที่ "ไม่เกี่ยว" ตอนเข้ารอ (รออยู่หลังเอฟเฟกต์ที่ทำให้รอ) · คิวเหลือเท่านี้ = เอฟเฟกต์นั้นและ trigger ที่เกิดจากมันจบแล้ว → ย้ายจริง
+     * (กฎทางการ: 誘発する効果を解決してから移動)
+     */
+    behind: number;
+    /** เบรฟที่ร่วมร่างอยู่ถูกทำลายเอง: ไม่ได้อยู่บนสนามในรูปแบบสปิริต = ไม่นับเจ็ม/จำนวน · ลงแทรชตรง ๆ */
+    detached?: true;
+  };
   /** 2VS2: การ์ดของคนที่สองในทีม (ไม่มี = ที่นั่ง 0) */
   seat?: Seat;
   state: CardState;
@@ -497,7 +516,7 @@ export type PendingChoice =
       count: number;
       step: Step;
       /** เลือกกี่ใบก็ได้ (0 ถึง count) โดยค่ารวมไม่เกิน max (ฟง-นีด: BP รวมไม่เกิน 10000) */
-      budget?: { max: number; values: Record<string, number>; label: string };
+      budget?: { max: number; values: Record<string, number>; label: string; /** ต้องเลือกอย่างน้อยกี่ใบ (แกรน-โวเดน: คงไว้ให้ครบ) */ min?: number };
     }
   /**
    * แบ่งจำนวนคอร์ที่จะส่งออกจากสปิริต/อัลติเมทหลายตัวทีเดียว (removeOpponentCores หลายเม็ด): ตอบด้วย pick: { alloc: { [cardId]: n } }
@@ -579,6 +598,8 @@ export interface GameState {
   milledByOpponent?: { turn: number; p1?: number; p2?: number };
   /** จำนวนจั่วเพิ่มของ Draw Step ปัจจุบัน (เอฟเฟกต์ก่อนจั่ว) */
   drawStepExtra?: number;
+  /** ดรอว์สเต็ปนี้ถูก "แทนการจั่ว" (ที่นั่งที่ถูกแทน · 1VS1 = [0]) → ไม่จั่วเลย */
+  drawStepReplaced?: number[];
   /** 2VS2: จั่วเพิ่ม/ลดในดรอว์สเต็ปนี้ แยกต่อที่นั่ง [ที่นั่ง 0, ที่นั่ง 1] */
   drawStepExtraSeats?: number[];
   /** ผู้เล่นที่ไลฟ์ได้รับความเสียหายในเทิร์นนี้ (ล้างเมื่อเริ่มเทิร์นใหม่) */

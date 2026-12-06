@@ -329,8 +329,8 @@ export const BS10_SCRIPTS: Record<string, CardScript> = {
       kind: 'trigger',
       on: 'lifeLost',
       levels: [2],
-      if: { lifeLostByOpponentEffect: true },
-      steps: [may('ย้าย Soul Core บนเน็กซัสนี้ไปวางบนสปิริตเรา เพื่อส่งคอร์ไลฟ์คู่แข่ง 1 เม็ดลงรีเสิร์ฟ', [{ do: 'soulToAlly', then: [{ do: 'opponentLifeToReserve', count: 1 }] }], { all: [soulOnSelf, { alliesAtLeast: 1 }] })],
+      // "โดยเอฟเฟกต์ของคู่แข่ง" ต้องดูจากเอฟเฟกต์ในคิว (item.lifeLostByEffect) = ตรวจที่ step (ใส่ที่ trigger = ไม่เคยทำงาน)
+      steps: [may('ย้าย Soul Core บนเน็กซัสนี้ไปวางบนสปิริตเรา เพื่อส่งคอร์ไลฟ์คู่แข่ง 1 เม็ดลงรีเสิร์ฟ', [{ do: 'soulToAlly', then: [{ do: 'opponentLifeToReserve', count: 1 }] }], { all: [{ lifeLostByOpponentEffect: true }, soulOnSelf, { alliesAtLeast: 1 }] })],
     },
   ],
   'No.12 เธาซันด์ลีฟ': [

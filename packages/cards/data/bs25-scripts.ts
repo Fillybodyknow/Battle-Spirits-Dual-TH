@@ -562,8 +562,8 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
       before: [
         may(
           'แทนการจั่ว: นำการ์ดสีม่วงในแทรช 1 ใบ กลับขึ้นมือ',
-          [{ do: 'returnFromTrash', filter: { color: 'purple' } }, { do: 'addDrawStepDraw', amount: -1 }],
-          { trashHas: { color: 'purple' } },
+          [{ do: 'returnFromTrash', filter: { color: 'purple' } }, { do: 'addDrawStepDraw', amount: 0, replace: true }],
+          { all: [{ trashHas: { color: 'purple' } }, { not: { drawStepReplaced: true } }] },
         ),
       ],
     },

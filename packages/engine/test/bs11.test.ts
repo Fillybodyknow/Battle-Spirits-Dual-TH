@@ -302,10 +302,12 @@ describe('Booster Set 11', () => {
     s = summon(s, aya, 1);
     // อายาเมะ + ทามะกิ = 2 ตัว → กลับขึ้นมือ 2 ตัว (เลือกทีเดียว)
     if (s.choice?.kind === 'multiCard') s = choose(s, { cards: [f1, f2] });
-    expect(s.players.p2.hand).toEqual(expect.arrayContaining([f1, f2]));
+    // 待機状態: ขึ้นมือจริงเมื่อเอฟเฟกต์อายาเมะจบ
+    expect(s.depleting).toEqual(expect.arrayContaining([f1, f2]));
     if (s.choice?.kind === 'multiCard') s = choose(s, { cards: [m1, m2] });
     while (s.choice?.kind === 'card') s = choose(s, (s.choice as { candidates: string[] }).candidates[0]!);
     expect(s.players.p1.hand).toEqual(expect.arrayContaining([m1, m2]));
+    expect(s.players.p2.hand).toEqual(expect.arrayContaining([f1, f2]));
   });
 
   /** ตอบทุกตัวเลือกที่ค้าง: ตัวเลือกที่มีข้อความ prefer ก่อน / วางคอร์ 1 เม็ด / การ์ดใบแรก */

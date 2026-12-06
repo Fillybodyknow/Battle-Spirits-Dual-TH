@@ -1,7 +1,7 @@
 import type { BraveDest, CardDatabase, CardDef } from '@bs/cards';
 import { symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, payableCost, removeCore, removeFrom, summonLevelCostBoost, staticSources, type StaticSource } from './rules';
-import { PLAYERS, opponentOf, type EndReason, type GameEvent, type GameState, type Phase, type PlayerId } from './types';
-import { newBatch, queueLifeLostTriggers, queueTriggers } from './effects';
+import { PLAYERS, opponentOf, type CardInstance, type EndReason, type GameEvent, type GameState, type Phase, type PlayerId } from './types';
+import { handSnap, newBatch, noteHandGains, queueLifeLostTriggers, queueTriggers } from './effects';
 import { activeSeat, allZones, ownerZones, seatOfCard, zonesOf } from './seats';
 
 /** สถานะระหว่างประมวลผล action หนึ่งครั้ง (s เป็นสำเนาที่แก้ได้) */
@@ -168,7 +168,7 @@ export function endGame(ctx: Ctx, winner: PlayerId, reason: EndReason): void {
  * การ์ดออกจากสนามไป Trash หรือมือ: Core บนการ์ดกลับ Reserve ของเจ้าของ
  * Brave ที่ร่วมร่างอยู่: เจ้าของเลือกให้อยู่บนสนามต่อหรือลง Trash (เข้าคิวเอฟเฟกต์)
  */
-export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts: { cloneToHand?: boolean; /** ที่ที่ร่างต้นไปจริง (กลับเด็ค = ผ่านมือก่อน) · เบรฟที่ไม่คงอยู่ตามไปที่นี่ */ braveTo?: BraveDest } = {}): 'trash' | 'hand' {
+export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts: { cloneToHand?: boolean; /** ที่ที่ร่างต้นไปจริง (กลับเด็ค = ผ่านมือก่อน) · เบรฟที่ไม่คงอยู่ตามไปที่นี่ */ braveTo?: BraveDest; /** สถานะรอ: ผู้ควบคุมเอฟเฟกต์ที่นำร่างต้นออก (ตอนย้ายจริงคิวว่างแล้ว) */ handGainBy?: PlayerId | null } = {}): 'trash' | 'hand' {
   const card = ctx.s.cards[cardId]!;
   const field = ctx.s.players[card.owner].field;
   // 2VS2: การ์ดและคอร์บนการ์ดกลับไปโซนของเจ้าของการ์ด (กติกา 15 ข้อ 2)
@@ -183,7 +183,7 @@ export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts:
   removeFrom(field, cardId);
   // ออกจากสนามระหว่างการต่อสู้: ถ้าถูกอัญเชิญกลับมา (เช่น ชิคิงามิออฟเดอะเดด) ถือเป็นการ์ดใหม่ ไม่ได้โจมตี/ป้องกันอยู่
   const battle = ctx.s.battle;
-  if (battle && (battle.attackerId === cardId || battle.blockers.includes(cardId) || battle.chosenBlockers.includes(cardId))) {
+  if (battle && !battle.left?.includes(cardId) && (battle.attackerId === cardId || battle.blockers.includes(cardId) || battle.chosenBlockers.includes(cardId))) {
     battle.left = [...(battle.left ?? []), cardId];
   }
   p.reserve.push(...card.cores);
@@ -211,7 +211,7 @@ export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts:
   let at = ctx.s.queue[0]?.started ? 1 : 0;
   const braves = card.braves;
   // เบรฟตามร่างต้นขึ้นมือ = ผลของเอฟเฟกต์ที่นำร่างต้นออก (ไม่ใช่เอฟเฟกต์ของเจ้าของเบรฟ) · ไม่ได้ออกเพราะเอฟเฟกต์ = ไม่นับ
-  const handGainBy = ctx.s.queue[0]?.started ? ctx.s.queue[0].controller : null;
+  const handGainBy = opts.handGainBy !== undefined ? opts.handGainBy : ctx.s.queue[0]?.started ? ctx.s.queue[0].controller : null;
   for (const braveId of braves) {
     // เบรฟใบสุดท้าย: ถามเรื่องเบรฟครบแล้ว ถ้าอยู่ต่อตั้งแต่ 2 ใบและผู้ร่วมร่างกำลังโจมตี = เลือกใบที่ต่อสู้ต่อ
     const last = braves.length >= 2 && braveId === braves[braves.length - 1];
@@ -232,6 +232,13 @@ export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts:
 }
 
 export function sendToTrash(ctx: Ctx, cardId: string): void {
+  const after = battleGoneEffects(ctx, cardId);
+  leaveField(ctx, cardId, 'trash');
+  after();
+}
+
+/** ผลต่อการต่อสู้เมื่อตัวที่ต่อสู้อยู่ออกจากสนาม (ตรวจก่อนนำออก · ทำหลังนำออก) */
+function battleGoneEffects(ctx: Ctx, cardId: string): () => void {
   const battle = ctx.s.battle;
   const gone = !!battle?.lifeOnBattlerGone && (!battle.lifeOnBattlerGone.ifUTriggerHit || !!battle.uTriggerHit) && battle.blockers.includes(cardId) && ctx.s.players[ctx.s.cards[cardId]!.owner].field.includes(cardId);
   // BS10 บลานโบอา: ตัวที่ต่อสู้กับสปิริตนี้ถูกทำลาย/สูญสลาย → สปิริตนี้ฟื้นสภาพ
@@ -239,7 +246,7 @@ export function sendToTrash(ctx: Ctx, cardId: string): void {
   const refresh = fighting
     ? (battle!.refreshOnGone ?? []).filter((id) => id !== cardId && ctx.s.cards[id] && ctx.s.cards[id]!.owner !== ctx.s.cards[cardId]!.owner && ctx.s.players[ctx.s.cards[id]!.owner].field.includes(id))
     : [];
-  leaveField(ctx, cardId, 'trash');
+  return () => {
   for (const id of refresh) {
     if (ctx.s.cards[id]!.state !== 'exhausted' || noRefreshSource(ctx.s, ctx.db, id, true)) continue;
     ctx.s.cards[id]!.state = 'refresh';
@@ -251,6 +258,7 @@ export function sendToTrash(ctx: Ctx, cardId: string): void {
     const { amount, to } = battle.lifeOnBattlerGone;
     if (!loseLife(ctx, owner, amount, opponentOf(owner), to)) queueLifeLostTriggers(ctx, owner, amount);
   }
+  };
 }
 
 /** by = ผู้เล่นที่ทำลาย (การต่อสู้ / เอฟเฟกต์) ใช้ตรวจ Burst "ถูกทำลายโดยคู่แข่ง" */
@@ -436,22 +444,84 @@ export function checkDepletion(ctx: Ctx): string[] {
  * ระหว่างรอ: เอฟเฟกต์ที่อ้างการ์ดใบนั้นเจาะจง (ตัวเอง / การ์ดที่ถูกทำลาย) ยังหยิบได้ (`inMyTrash` ใน effects.ts) · การเลือกจากแทรชทั่วไปไม่เห็น
  * นอกเอฟเฟกต์ (ย้ายคอร์เอง) = ลงแทรชทันที
  */
-export function depleteToTrash(ctx: Ctx, cardId: string): void {
-  const before = new Set(ownerZones(ctx.s, cardId).trashCards);
-  sendToTrash(ctx, cardId);
-  const zones = ownerZones(ctx.s, cardId);
-  const held = zones.trashCards.filter((id) => !before.has(id));
-  if (held.length === 0) return;
-  zones.trashCards = zones.trashCards.filter((id) => before.has(id));
-  ctx.s.depleting = [...(ctx.s.depleting ?? []), ...held];
+export function depleteToTrash(ctx: Ctx, cardId: string, level?: number): void {
+  const { s } = ctx;
+  const card = s.cards[cardId]!;
+  const field = s.players[card.owner].field;
+  if (!field.includes(cardId)) return sendToTrash(ctx, cardId);
+  // Lv ก่อนรอ: สูญสลาย = Lv ก่อนคอร์หาย (ผู้เรียกส่งมา / สถานะก่อน action) · ถูกทำลาย = Lv ตอนนี้
+  const lv = level ?? (levelOf(ctx.db.get(card.cardNo), card.cores.length) > 0 ? cardLevel(s, ctx.db, cardId) : ctx.start?.players[card.owner].field.includes(cardId) ? cardLevel(ctx.start, ctx.db, cardId) : 1);
+  const after = battleGoneEffects(ctx, cardId);
+  beginWaiting(ctx, cardId, { level: Math.max(1, lv), behind: queueBehind(ctx) });
+  after();
 }
 
-/** การ์ด "กำลังสูญสลาย" (state.depleting) ลงแทรชของเจ้าของ · คืน true ถ้ามีการ์ดย้าย */
+/** จำนวนเอฟเฟกต์ที่รออยู่หลังเอฟเฟกต์ที่กำลังทำงาน (ไม่เกี่ยวกับการรอที่เพิ่งเกิด) */
+export function queueBehind(ctx: Ctx): number {
+  const q = ctx.s.queue;
+  return q[0]?.started ? q.length - 1 : q.length;
+}
+
+/** การ์ดที่รอซึ่งเอฟเฟกต์ต้นเหตุ + trigger ที่เกิดจากมันจบแล้ว: ย้ายจริง · คืน true ถ้ามีการ์ดย้าย */
+export function flushDueWaiting(ctx: Ctx): boolean {
+  const held = ctx.s.depleting;
+  if (!held || held.length === 0) return false;
+  const n = ctx.s.queue.length;
+  const due = held.filter((id) => (ctx.s.cards[id]?.waiting?.behind ?? 0) >= n);
+  for (const id of due) finishWaiting(ctx, id);
+  return due.length > 0;
+}
+
+/** เข้าสถานะรอ: ออกจาก field (เอฟเฟกต์ใหม่เล็งไม่ได้ · ถ้าต่อสู้อยู่ = ออกจากการต่อสู้) แต่คอร์/เบรฟยังอยู่บนการ์ด จนกว่า finishWaiting */
+export function beginWaiting(ctx: Ctx, cardId: string, waiting: NonNullable<CardInstance['waiting']>): void {
+  const { s } = ctx;
+  const card = s.cards[cardId]!;
+  removeFrom(s.players[card.owner].field, cardId);
+  const battle = s.battle;
+  if (battle && !battle.left?.includes(cardId) && (battle.attackerId === cardId || battle.blockers.includes(cardId) || battle.chosenBlockers.includes(cardId))) {
+    battle.left = [...(battle.left ?? []), cardId];
+  }
+  card.waiting = waiting;
+  s.depleting = [...(s.depleting ?? []), cardId];
+}
+
+/** การ์ดที่รอ: ลงแทรชจริง (คอร์ไปรีเสิร์ฟ, เบรฟเลือกคงอยู่/ตาม · งานของ leaveField) */
+export function finishWaiting(ctx: Ctx, cardId: string): void {
+  const { s } = ctx;
+  const card = s.cards[cardId];
+  if (!card || !s.depleting?.includes(cardId)) return;
+  s.depleting = s.depleting.filter((x) => x !== cardId);
+  if (s.depleting.length === 0) s.depleting = undefined;
+  if (!card.waiting || card.waiting.detached) {
+    // เบรฟที่ร่วมร่างอยู่ถูกทำลาย: ไม่ได้อยู่บนสนามในรูปแบบสปิริต
+    delete card.waiting;
+    ownerZones(s, cardId).trashCards.push(cardId);
+    return;
+  }
+  const w = card.waiting;
+  delete card.waiting;
+  s.players[card.owner].field.push(cardId);
+  if (!w.to) {
+    leaveField(ctx, cardId, 'trash');
+    return;
+  }
+  // กลับขึ้นมือ/เด็ค (ผ่านมือก่อน เหมือน returnCard เดิม) · มือเพิ่ม = ผลของเอฟเฟกต์ที่นำกลับ
+  const before = w.gainBy ? handSnap(s) : null;
+  leaveField(ctx, cardId, 'hand', { braveTo: w.to, handGainBy: w.gainBy ?? null });
+  if (w.to !== 'hand') {
+    const z = ownerZones(s, cardId);
+    removeFrom(z.hand, cardId);
+    if (w.to === 'deckTop') z.deck.unshift(cardId);
+    else z.deck.push(cardId);
+  }
+  if (before && w.gainBy) noteHandGains(ctx, before, w.gainBy, w.gainSrc);
+}
+
+/** การ์ดที่รอ (state.depleting) ลงแทรชของเจ้าของ · คืน true ถ้ามีการ์ดย้าย */
 export function flushDepleting(ctx: Ctx): boolean {
   const held = ctx.s.depleting;
   if (!held || held.length === 0) return false;
-  ctx.s.depleting = undefined;
-  for (const id of held) ownerZones(ctx.s, id).trashCards.push(id);
+  for (const id of [...held]) finishWaiting(ctx, id);
   return true;
 }
 

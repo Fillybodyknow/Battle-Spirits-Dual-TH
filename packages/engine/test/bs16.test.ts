@@ -264,6 +264,8 @@ describe('Booster Set 16 (ขาว)', () => {
     queue(s, 'p1', gw, [{ do: 'uTrigger', then: [{ do: 'keepBounceRest', keep: { uTriggerCost: true } }] }]);
     s = act(s, { type: 'endMain', player: 'p1' });
     expect(s.choice?.kind).toBe('multiCard');
+    // "คงไว้เท่ากับคอสต์" = ต้องเลือกให้ครบ: ไม่เลือกเลย (ส่งกลับทั้งสนาม) ไม่ได้ (ผู้เล่นรายงาน 86.6.1)
+    expect(() => choose(s, { cards: [] })).toThrow();
     s = choose(s, { cards: [b] });
     expect(s.players.p2.field).toContain(b);
     expect(s.players.p2.field).not.toContain(a);

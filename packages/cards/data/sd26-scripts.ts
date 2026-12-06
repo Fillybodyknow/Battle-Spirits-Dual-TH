@@ -39,8 +39,9 @@ const bravedUTriggerHit = (steps: Step[], cond?: Condition) => ({
   granted: true as const,
   levels: [],
   subject: { self: true as const },
-  if: { all: [{ selfAttacking: true }, ...(cond ? [cond] : [])] } as Condition,
-  steps,
+  if: { selfAttacking: true } as Condition,
+  // เงื่อนไขการ์ดที่ฮิต (uTriggerCard) ต้องดูจากเอฟเฟกต์ในคิว = ตรวจที่ step (ใส่ที่ trigger = ไม่เคยทำงาน)
+  steps: cond ? [{ do: 'when', if: cond, steps } as Step] : steps,
 });
 
 export const SD26_SCRIPTS: Record<string, CardScript> = {

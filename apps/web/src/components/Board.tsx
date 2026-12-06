@@ -462,6 +462,70 @@ function UnderCount({ count, flip }: { count: number; /** ฝั่งคู่�
   );
 }
 
+/** การ์ดที่รอ (待機状態) ของผู้เล่น แยกสปิริต/เน็กซัส · เบรฟที่ถูกทำลายขณะร่วมร่าง (detached) ไม่แสดง */
+function useWaiting(player: PlayerId): { spirits: string[]; nexus: string[] } {
+  const key = useGame((s) =>
+    (s.state.depleting ?? [])
+      .filter((id) => {
+        const c = s.state.cards[id];
+        return c?.waiting && !c.waiting.detached && c.owner === player;
+      })
+      .join(','),
+  );
+  return useMemo(() => {
+    const ids = key ? key.split(',') : [];
+    const isNexus = (id: string) => db.get(useGame.getState().state.cards[id]!.cardNo).type === 'nexus';
+    return { spirits: ids.filter((id) => !isNexus(id)), nexus: ids.filter(isNexus) };
+  }, [key]);
+}
+
+const WAIT_LABEL = { trash: 'รอลงแทรช', hand: 'รอขึ้นมือ', deckTop: 'รอกลับเด็ค', deckBottom: 'รอกลับเด็ค' } as const;
+
+/**
+ * การ์ดในสถานะรอ (กฎทางการ Ver.17.0): ออกจากสนามแล้ว เอฟเฟกต์ใหม่เลือกไม่ได้ แต่ยังนับเจ็ม/จำนวนสปิริต และคอร์/เบรฟยังอยู่บนการ์ด
+ * แสดงจาง + ป้ายปลายทาง · กดไม่ได้ (ชี้ = ดูรายละเอียด) · ย้ายจริงแล้วคอร์บินกลับรีเสิร์ฟจากตรงนี้
+ */
+function WaitingCard({ cardId }: { cardId: string }) {
+  const card = useGame((s) => s.state.cards[cardId]);
+  /** เบรฟที่ยังร่วมร่างอยู่ (ร่างต้นรอ = เบรฟยังให้ผล) */
+  const braveNo = useGame((s) => (card?.braves[0] ? s.state.cards[card.braves[0]]?.cardNo : undefined));
+  const hover = useGame((s) => s.hover);
+  const matTop = useContext(MatTopCtx);
+  if (!card?.waiting) return null;
+  const def = db.get(card.cardNo);
+  const label = WAIT_LABEL[card.waiting.to ?? 'trash'];
+  return (
+    <div
+      data-waiting-card={cardId}
+      className="relative flex shrink-0 items-center gap-1 select-none"
+      title={`${def.name} · ${label}: ออกจากสนามแล้ว ย้ายจริงเมื่อเอฟเฟกต์ที่เกี่ยวข้องจบ (ยังนับเจ็มและจำนวนสปิริต)`}
+      onMouseEnter={() => hover(cardId)}
+      onMouseLeave={() => hover(null)}
+    >
+      <div className="relative h-24 w-[4.2rem] shrink-0 opacity-45 grayscale-[60%]">
+        <CardFace def={def} size="xs" level={card.waiting.level} />
+        {braveNo && (
+          <div className="absolute -right-2 -bottom-2 h-12 w-[2.1rem] opacity-90">
+            <CardFace def={db.get(braveNo)} size="xs" />
+          </div>
+        )}
+      </div>
+      <div className="flex h-24 w-8 flex-col items-center justify-center rounded bg-black/40 py-1 opacity-70 ring-1 ring-white/10">
+        {card.cores.map((id, i) => (
+          <div key={id} className="relative" style={{ marginTop: i === 0 ? 0 : card.cores.length > 3 ? -Math.ceil((24 * card.cores.length - 84) / (card.cores.length - 1)) : 2 }}>
+            <Core coreId={id} size="md" />
+          </div>
+        ))}
+      </div>
+      <span
+        className={`absolute left-[2.1rem] -translate-x-1/2 rounded-full bg-slate-900/90 px-1.5 text-[10px] leading-4 font-bold whitespace-nowrap text-amber-200 ring-1 ring-amber-300/60 ${matTop ? 'bottom-full mb-0.5 rotate-180' : 'top-full mt-0.5'}`}
+      >
+        {label}
+      </span>
+    </div>
+  );
+}
+
 function FieldCard({ cardId, depleting }: { cardId: string; depleting: boolean }) {
   const state = useGame((s) => s.state);
   const dragging = useGame((s) => s.dragging);
@@ -1503,8 +1567,11 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
   const leaving = useGame((s) => s.fx).filter(
     (f): f is Extract<Fx, { kind: 'ghost' }> => f.kind === 'ghost' && f.owner === player && f.slot >= 0 && !p.field.includes(f.cardId),
   );
-  const slots: ({ id: string } | { gap: Extract<Fx, { kind: 'ghost' }> })[] = spirits.map((id) => ({ id }));
+  const slots: FieldSlot[] = spirits.map((id) => ({ id }));
   [...leaving].sort((a, b) => a.slot - b.slot).forEach((g) => slots.splice(Math.min(g.slot, slots.length), 0, { gap: g }));
+  // สถานะรอ (待機状態): การ์ดที่ออกจากสนามแล้วแต่ยังไม่ย้าย (เอฟเฟกต์ที่เกี่ยวข้องยังไม่จบ) · แสดงต่อท้ายแถวเมื่อภาพแตก/บินจบแล้ว
+  const waiting = useWaiting(player);
+  for (const id of waiting.spirits) if (!leaving.some((g) => g.cardId === id)) slots.push({ id, waiting: true });
 
   // แถว Spirit เป็นแถวเดียวเสมอ: ถ้ากว้างหรือสูงเกินสนาม ย่อทั้งแถวให้พอดี (กระดานจึงสูงคงที่ ไม่ต้องเลื่อนจอ)
   // ต้องดูความสูงด้วย: จอที่เตี้ยกว่า (iPad) หรือมีปุ่ม [Evolution]/Flash ใต้การ์ด แถวจะยาวลงจนถาด Core/ปุ่มล้นขอบล่างถูกตัด กดไม่ได้
@@ -1533,9 +1600,13 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
     return () => ro.disconnect();
   }, []);
 
-  const renderSlot = (slot: { id: string } | { gap: Extract<Fx, { kind: 'ghost' }> }) =>
+  const renderSlot = (slot: FieldSlot) =>
     'id' in slot ? (
-      <FieldCard key={slot.id} cardId={slot.id} depleting={depleting.has(slot.id)} />
+      slot.waiting ? (
+        <WaitingCard key={`wait-${slot.id}`} cardId={slot.id} />
+      ) : (
+        <FieldCard key={slot.id} cardId={slot.id} depleting={depleting.has(slot.id)} />
+      )
     ) : (
       // ช่องว่างของการ์ดที่กำลังแตก: rect วัดจากจอ (ย่อแล้ว) จึงหารกลับเป็นขนาดก่อนย่อ
       <div key={`gap-${slot.gap.id}`} className="shrink-0" style={{ width: slot.gap.rect.w / fieldScale, height: slot.gap.rect.h / fieldScale + 32 }} />
@@ -1686,8 +1757,11 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
             <>
               <div className="flex flex-1 justify-center">
                 <div className="flex flex-wrap items-center justify-center gap-2 rounded-md border border-dashed border-white/15 bg-black/15 p-1">
-                  {nexus.length > 0 ? (
-                    nexus.map((id) => <FieldCard key={id} cardId={id} depleting={depleting.has(id)} />)
+                  {nexus.length + waiting.nexus.length > 0 ? (
+                    <>
+                      {nexus.map((id) => <FieldCard key={id} cardId={id} depleting={depleting.has(id)} />)}
+                      {waiting.nexus.map((id) => <WaitingCard key={`wait-${id}`} cardId={id} />)}
+                    </>
                   ) : (
                     <span className="upright px-6 py-0.5 text-[10px] tracking-[0.3em] text-white/25 select-none">NEXUS</span>
                   )}
@@ -1736,7 +1810,7 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
   );
 }
 
-type FieldSlot = { id: string } | { gap: Extract<Fx, { kind: 'ghost' }> };
+type FieldSlot = { id: string; waiting?: true } | { gap: Extract<Fx, { kind: 'ghost' }> };
 
 /** สีของกลุ่มตามเจ้าของ (2VS2) */
 function teamTone(mineSide: boolean, partner: boolean): { box: string; chip: string } {

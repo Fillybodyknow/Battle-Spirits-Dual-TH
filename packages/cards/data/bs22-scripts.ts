@@ -330,8 +330,8 @@ export const BS22_SCRIPTS: Record<string, CardScript> = {
       before: [
         may(
           'แทนการจั่ว: เปิดการ์ดใบบนสุดเด็ค 1 ใบ (เผ่า [สมิงจักรกล] = คอร์วอยด์ 1 เม็ดไปรีเสิร์ฟ) แล้วนำขึ้นมือ',
-          [{ do: 'revealTopIf', filter: { family: MECH }, then: [{ do: 'voidCore', to: 'reserve', count: 1 }] }, { do: 'addDrawStepDraw', amount: -1 }],
-          { deckAtLeast: 1 },
+          [{ do: 'revealTopIf', filter: { family: MECH }, then: [{ do: 'voidCore', to: 'reserve', count: 1 }] }, { do: 'addDrawStepDraw', amount: 0, replace: true }],
+          { all: [{ deckAtLeast: 1 }, { not: { drawStepReplaced: true } }] },
         ),
       ],
     },

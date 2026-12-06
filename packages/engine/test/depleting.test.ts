@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadAllCards } from '@bs/cards';
 import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
+import { cardLevel, countAllies, fieldSymbols } from '../src/rules';
 
 const db = loadAllCards();
 const no = (name: string) => db.all().find((c) => c.name === name)!.cardNo;
@@ -55,5 +56,95 @@ describe('สูญสลายจากการอัญเชิญ ลงแ
     expect(s.players.p1.trashCards).toContain(nexus);
     expect(s.depleting).toBeUndefined();
     expect(s.log.some((e) => e.type === 'depleted' && e.cardId === nexus)).toBe(true);
+  });
+});
+
+describe('สถานะรอ (待機状態 · กฎทางการ Ver.17.0): การ์ดที่ถูกทำลายรอจนเอฟเฟกต์ที่เกี่ยวข้องจบ', () => {
+  it('ระหว่างรอ: คอร์ยังอยู่บนการ์ด, Lv ก่อนรอ, เจ็มยังนับ, นับเป็นจำนวนสปิริต แต่ไม่อยู่บนสนาม · ลงแทรชแล้วคอร์กลับรีเสิร์ฟ', () => {
+    let s = setup();
+    const self = put(s, 'p1', DARIU, 3);
+    put(s, 'p2', DARIU, 3);
+    const lv = cardLevel(s, db, self);
+    const sym = fieldSymbols(s, db, 'p1');
+    const allies = countAllies(s, db, 'p1', {});
+    const cores = [...s.cards[self]!.cores];
+    // ทำลายตัวเอง แล้วเอฟเฟกต์เดียวกันถามเป้าต่อ (การ์ดยังรอระหว่างนั้น)
+    s.queue.push({ controller: 'p1', sourceId: self, steps: [{ do: 'destroySelf' }, { do: 'removeOpponentCores', count: 1 }], paidWithSoul: false, trashWhenDone: false, started: true });
+    s = act(s, { type: 'moveCores', player: 'p1', moves: [] });
+    expect(s.choice).toMatchObject({ kind: 'card', player: 'p1' });
+    expect(s.players.p1.field).not.toContain(self);
+    expect(s.players.p1.trashCards).not.toContain(self);
+    expect(s.depleting).toContain(self);
+    expect(s.cards[self]!.cores).toEqual(cores);
+    expect(cardLevel(s, db, self)).toBe(lv);
+    expect(fieldSymbols(s, db, 'p1')).toEqual(sym);
+    expect(countAllies(s, db, 'p1', {})).toBe(allies);
+    s = act(s, { type: 'choose', player: 'p1', pick: (s.choice as { candidates: string[] }).candidates[0]! });
+    expect(s.depleting ?? []).not.toContain(self);
+    expect(s.players.p1.trashCards).toContain(self);
+    expect(s.cards[self]!.cores).toEqual([]);
+    expect(s.cards[self]!.waiting).toBeUndefined();
+    expect(s.players.p1.reserve).toEqual(expect.arrayContaining(cores));
+  });
+});
+
+describe('สถานะรอ: กลับขึ้นมือ/เด็ค (ระยะ 3)', () => {
+  it('นำสปิริตกลับขึ้นมือ: ระหว่างเอฟเฟกต์ยังรอ (คอร์อยู่บนการ์ด ไม่อยู่ในมือ) · เอฟเฟกต์จบ = ขึ้นมือ คอร์กลับรีเสิร์ฟ', () => {
+    let s = setup();
+    const src = put(s, 'p1', DARIU, 1);
+    const foe = put(s, 'p2', DARIU, 3);
+    put(s, 'p2', DARIU, 3);
+    const cores = [...s.cards[foe]!.cores];
+    s.queue.push({ controller: 'p1', sourceId: src, steps: [{ do: 'bounceOpponent', filter: {} }, { do: 'removeOpponentCores', count: 1 }], paidWithSoul: false, trashWhenDone: false, started: true });
+    s = act(s, { type: 'moveCores', player: 'p1', moves: [] });
+    s = act(s, { type: 'choose', player: 'p1', pick: foe });
+    expect(s.choice).toMatchObject({ kind: 'card', player: 'p1' });
+    expect(s.players.p2.field).not.toContain(foe);
+    expect(s.players.p2.hand).not.toContain(foe);
+    expect(s.cards[foe]!.waiting?.to).toBe('hand');
+    expect(s.cards[foe]!.cores).toEqual(cores);
+    expect((s.choice as { candidates: string[] }).candidates).not.toContain(foe);
+    s = act(s, { type: 'choose', player: 'p1', pick: (s.choice as { candidates: string[] }).candidates[0]! });
+    expect(s.players.p2.hand).toContain(foe);
+    expect(s.cards[foe]!.cores).toEqual([]);
+    expect(s.cards[foe]!.waiting).toBeUndefined();
+    expect(s.players.p2.reserve).toEqual(expect.arrayContaining(cores));
+  });
+
+  it('นำสปิริตของตัวเองกลับขึ้นมือ = มือเพิ่มโดยเอฟเฟกต์ของเรา (นับตอนขึ้นมือจริง) → เบิร์ส "หลังจากมือของคู่แข่งเพิ่มขึ้น" ของคู่แข่งเปิดได้', () => {
+    let s = setup();
+    const src = put(s, 'p1', DARIU, 1);
+    const mine = put(s, 'p1', DARIU, 1);
+    const burst = `dp-burst-${++seq}`;
+    s.cards[burst] = { id: burst, cardNo: no('นินจาเขี้ยวพิศวง จากัน'), owner: 'p2', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.players.p2.burst = burst;
+    s.queue.push({ controller: 'p1', sourceId: src, steps: [{ do: 'bounceOpponent', anySide: true, filter: {} }], paidWithSoul: false, trashWhenDone: false, started: true });
+    s = act(s, { type: 'moveCores', player: 'p1', moves: [] });
+    s = act(s, { type: 'choose', player: 'p1', pick: mine });
+    expect(s.players.p1.hand).toContain(mine);
+    expect(s.choice).toMatchObject({ kind: 'option', player: 'p2' });
+  });
+});
+
+describe('สถานะรอ: ตรวจการ์ด (ระยะ 5)', () => {
+  it('เทวดา โปรติเอล: ถูกทำลายโดยคู่แข่ง + มีอัลติเมทของเรา = จั่ว 1 แล้วสปิริตนี้กลับขึ้นมือ (เปลี่ยนจากรอลงแทรชเป็นรอขึ้นมือ) · คอร์กลับรีเสิร์ฟ', () => {
+    for (const withUlt of [true, false]) {
+      let s = setup();
+      const noel = put(s, 'p2', no('เทวดา โปรติเอล'), 2);
+      if (withUlt) put(s, 'p2', db.all().find((c) => c.type === 'ultimate')!.cardNo, 3);
+      const cores = [...s.cards[noel]!.cores];
+      const hand = s.players.p2.hand.length;
+      const src = put(s, 'p1', DARIU, 1);
+      s.queue.push({ controller: 'p1', sourceId: src, steps: [{ do: 'destroyChosenOpponent', filter: { types: ['spirit'] } }], paidWithSoul: false, trashWhenDone: false, started: true });
+      s = act(s, { type: 'moveCores', player: 'p1', moves: [] });
+      if (s.choice?.kind === 'card') s = act(s, { type: 'choose', player: 'p1', pick: noel });
+      for (let i = 0; i < 5 && s.choice; i++) s = act(s, { type: 'choose', player: s.choice.player, pick: s.choice.kind === 'option' ? 0 : (s.choice as { candidates: string[] }).candidates[0]! });
+      expect(s.log.some((e) => e.type === 'destroyed' && e.cardId === noel)).toBe(true);
+      expect(s.players.p2.hand.includes(noel)).toBe(withUlt);
+      expect(s.players.p2.trashCards.includes(noel)).toBe(!withUlt);
+      expect(s.players.p2.hand.length).toBe(hand + 1 + (withUlt ? 1 : 0));
+      expect(s.cards[noel]!.cores).toEqual([]);
+      expect(s.players.p2.reserve).toEqual(expect.arrayContaining(cores));
+    }
   });
 });

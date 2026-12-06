@@ -505,7 +505,7 @@ describe('Booster Set 05', () => {
     expect(cardColors(s, db, host)).toEqual(expect.arrayContaining([...def.colors, 'purple']));
   });
 
-  it('ร่างต้นถูกทำลายขณะมีเอฟเฟกต์อื่นรอคิว: ถามเรื่องเบรฟทันที ก่อนเอฟเฟกต์ที่รออยู่ (กติกา 04 ข้อ 2)', () => {
+  it('ร่างต้นถูกทำลายขณะมีเอฟเฟกต์อื่นรอคิว: ร่างต้นลงแทรชเมื่อเอฟเฟกต์ที่ทำลายจบ = ถามเรื่องเบรฟก่อนเอฟเฟกต์ที่รออยู่ (กติกา 04 ข้อ 2 + 待機状態: เอฟเฟกต์ที่ไม่เกี่ยวไม่ต้องรอ)', () => {
     let s = setup();
     const host = put(s, 'p1', no('แม่ทัพโยวไค คาฉะเนโกะ-อิคุสะ'), 3);
     brave(s, host, 'ดาบวิญญาณประกายม่วง ไลท์นิ่ง-ชิออน');
@@ -519,10 +519,11 @@ describe('Booster Set 05', () => {
     expect(s.choice).toMatchObject({ kind: 'option', player: 'p1' });
     expect(s.players.p1.hand.length).toBe(hand);
     s = choose(s, 1);
+    expect(s.players.p1.trashCards).toContain(host);
     expect(s.players.p1.hand.length).toBe(hand + 1);
   });
 
-  it('อัญเชิญด้วยเอฟเฟกต์ ดึงคอร์จากร่างที่ร่วมร่างไลท์นิ่ง-ชิออนจนสูญสลาย: ถามเรื่องเบรฟก่อน แล้วเทพยักษ์บาซาระนับคอร์ 3 = ส่ง 3 (ไม่ได้ Charge +1) · กติกา 03 / 04', () => {
+  it('อัญเชิญด้วยเอฟเฟกต์ ดึงคอร์จากร่างที่ร่วมร่างไลท์นิ่ง-ชิออนจนสูญสลาย: เทพยักษ์บาซาระนับคอร์ 3 = ส่ง 3 (Charge ของชิออนให้แค่ร่างต้น) แล้วร่างต้นลงแทรชจึงถามเรื่องเบรฟ · กติกา 03 / 04 + 待機状態', () => {
     for (const keep of [false, true]) {
       let s = setup();
       const host = put(s, 'p1', no('แม่ทัพโยวไค คาฉะเนโกะ-อิคุสะ'), 3); // คอสต์ 5
@@ -536,11 +537,13 @@ describe('Booster Set 05', () => {
       // วางคอร์ทั้ง 3 เม็ดของร่างที่ร่วมร่าง → ร่างนั้นสูญสลายทันที
       s = choose(s, { pay: [...s.cards[host]!.cores] });
       expect(s.players.p1.field).not.toContain(host);
+      // เอฟเฟกต์บาซาระ: คอร์บนบาซาระ 3 เม็ด = ส่ง 3 · "1 ตัว" = เป้าเดียว 3 เม็ด (Q28699)
+      expect(s.choice).toMatchObject({ kind: 'card', step: { do: 'removeOpponentCores', count: 1, perPick: 3 } });
+      s = choose(s, (s.choice as { candidates: string[] }).candidates[0]!);
+      // ร่างต้นที่รอลงแทรช = ถามเรื่องเบรฟ
       expect(s.choice).toMatchObject({ kind: 'option', player: 'p1' });
       s = choose(s, keep ? 0 : 1);
       if (keep) s = choose(s, { pay: normalCores(s).slice(0, 1) });
-      // เอฟเฟกต์บาซาระ: คอร์บนบาซาระ 3 เม็ด = ส่ง 3 (ไลท์นิ่ง-ชิออนไม่ได้ร่วมร่างแล้ว) · "1 ตัว" = เป้าเดียว 3 เม็ด (Q28699)
-      expect(s.choice).toMatchObject({ kind: 'card', step: { do: 'removeOpponentCores', count: 1, perPick: 3 } });
       expect(s.players.p1.field.includes(shion)).toBe(keep);
     }
   });

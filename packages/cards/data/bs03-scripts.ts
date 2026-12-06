@@ -118,7 +118,7 @@ export const BS03_SCRIPTS: Record<string, CardScript> = {
           options: [
             {
               label: 'ทิ้งสปิริตเผ่ามารต้องสาปในมือ 1 ใบ: จั่วเพิ่ม 2 ใบ',
-              if: { all: [{ handHas: { types: ['spirit'], family: CURSED } }, { deckAtLeast: 1 }] },
+              if: { all: [{ handHas: { types: ['spirit'], family: CURSED } }, { deckAtLeast: 1 }, { not: { drawStepReplaced: true } }] },
               steps: [{ do: 'discard', count: 1, filter: { types: ['spirit'], family: CURSED } }, { do: 'addDrawStepDraw', amount: 2 }],
             },
             { label: 'ไม่ใช้', steps: [] },

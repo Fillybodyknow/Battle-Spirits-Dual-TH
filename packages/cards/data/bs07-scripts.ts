@@ -561,7 +561,7 @@ export const BS07_SCRIPTS: Record<string, CardScript> = {
       ],
     },
   ],
-  'จงคุกเข่า เอฟวรี่วัน': [{ kind: 'magic', timing: 'flash', steps: [{ do: 'lifeShieldThisTurn', minCost: 4 }, song] }],
+  'จงคุกเข่า เอฟวรี่วัน': [{ kind: 'magic', timing: 'flash', steps: [{ do: 'lifeShieldThisTurn', minCost: 4, spiritsOnly: true }, song] }],
   บทเพลงวิญญาณสงครามอลวน: [
     { kind: 'burst', soul: true, on: 'afterLifeLost', steps: [{ do: 'gainLifeFromVoid', count: 1 }, { do: 'songToTrash', opponent: true }, { do: 'payToUseFlash' }] },
     { kind: 'magic', timing: 'flash', steps: [{ do: 'debuffChosenOpponent', amount: 10000, filter: { types: SPIRITISH }, destroyAtZero: true }, song] },
@@ -616,7 +616,7 @@ export const BS07_SCRIPTS: Record<string, CardScript> = {
       levels: [1, 2],
       extraDraw: [],
       before: [
-        may('แทนการจั่ว: นำเพลงจากแทรช/บนฟิลด์ขึ้นมือ 1 ใบ', [{ do: 'songToHand' }, { do: 'addDrawStepDraw', amount: -1 }], or({ trashHas: SONG }, { songsAtLeast: 1 })),
+        may('แทนการจั่ว: นำเพลงจากแทรช/บนฟิลด์ขึ้นมือ 1 ใบ', [{ do: 'songToHand' }, { do: 'addDrawStepDraw', amount: 0, replace: true }], { all: [or({ trashHas: SONG }, { songsAtLeast: 1 }), { not: { drawStepReplaced: true } }] }),
       ],
     },
     { kind: 'staticBp', levels: [2], scope: { own: { team: TG } }, amount: 2000, perSongs: true },

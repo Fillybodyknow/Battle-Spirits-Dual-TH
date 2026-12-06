@@ -204,7 +204,7 @@ export const BS11_SCRIPTS: Record<string, CardScript> = {
         may(
           'ทิ้งใบบนสุดเด็คแทนการจั่ว',
           [
-            { do: 'addDrawStepDraw', amount: -1 },
+            { do: 'addDrawStepDraw', amount: 0, replace: true },
             {
               do: 'millTopBranch',
               cases: [
@@ -214,7 +214,7 @@ export const BS11_SCRIPTS: Record<string, CardScript> = {
               otherwiseToHand: true,
             },
           ],
-          { deckAtLeast: 1 },
+          { all: [{ deckAtLeast: 1 }, { not: { drawStepReplaced: true } }] },
         ),
       ],
     },

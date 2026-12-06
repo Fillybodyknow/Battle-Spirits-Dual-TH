@@ -82,7 +82,7 @@ export const SD20_SCRIPTS: Record<string, CardScript> = {
   อัลติเมทพาวเวอร์: [{ kind: 'magic', timing: 'flash', steps: [{ do: 'buffChosen', amount: 3000, filter: { types: SPIRITISH } }] }],
   เบิร์สชิลด์: [
     { kind: 'burst', on: 'afterLifeLost', steps: [{ do: 'voidCore', to: 'ally', count: 1, filter: { types: SPIRIT, color: 'white' } }, { do: 'payToUseFlash' }] },
-    { kind: 'magic', timing: 'flash', steps: [{ do: 'lifeShieldThisTurn', minCost: 4 }] },
+    { kind: 'magic', timing: 'flash', steps: [{ do: 'lifeShieldThisTurn', minCost: 4, spiritsOnly: true }] },
   ],
   ลาสต์รีเบลเลียน: [
     {

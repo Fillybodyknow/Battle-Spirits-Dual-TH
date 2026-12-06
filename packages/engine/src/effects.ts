@@ -5,7 +5,7 @@
  * action `choose` จะทำ step นั้นให้จบแล้วเดินคิวต่อ ระหว่างรอเลือก action อื่นถูกปฏิเสธ
  */
 import type { BraveDest, CardDef, CardFilter, Condition, CountPer, Step, SubjectFilter, TriggerEvent } from '@bs/cards';
-import { assertUsableCore, checkDepletion, depleteToTrash, destroy, flushDepleting, drawCard, emit, emitStatic, endGame, handIncreasedByEffect, leaveField, lifeZeroLose, loseLife, newCore, payCost, pendBurst, sendToTrash, type Ctx } from './ctx';
+import { assertUsableCore, beginWaiting, checkDepletion, depleteToTrash, destroy, finishWaiting, flushDepleting, flushDueWaiting, queueBehind, drawCard, emit, emitStatic, endGame, handIncreasedByEffect, leaveField, lifeZeroLose, loseLife, newCore, payCost, pendBurst, sendToTrash, type Ctx } from './ctx';
 import { gainLockSource, voidStealerOf, millBlockSources, cardColors,
   bpDestroyBoostFor,
   bounceImmuneSource,
@@ -265,7 +265,9 @@ export function queueTriggers(
   const card = s.cards[cardId]!;
   const def = db.get(card.cardNo);
   const inHand = ownerZones(s, cardId).hand.includes(cardId);
-  const inTrash = ownerZones(s, cardId).trashCards.includes(cardId) || !!s.depleting?.includes(cardId);
+  const waitingNow = !!s.depleting?.includes(cardId);
+  // รอลงแทรช (ถูกทำลาย/สูญสลาย) = ถือว่าอยู่แทรชสำหรับ trigger · รอกลับมือ/เด็ค = ไม่ใช่
+  const inTrash = ownerZones(s, cardId).trashCards.includes(cardId) || (waitingNow && !card.waiting?.to);
   // เอฟเฟกต์ของการ์ดบนสนามที่ถูกปิด (เมียวโอดาบแดง / เลิฟพรินเซส): trigger ที่ควรทำงานถูกตัด → เรืองแสงการ์ดที่ปิด
   const negated = !inHand && opts.level === undefined && effectsNegated(s, db, cardId);
   const level = opts.level ?? cardLevel(s, db, cardId);
@@ -298,6 +300,8 @@ export function queueTriggers(
       // การ์ดในแทรช: ทำงานเฉพาะเอฟเฟกต์ zone 'trash' (เน็กซัสในแทรชมีคอร์ 0 = นับเป็น Lv1 ได้: No.1 นอร์ธซีโรด)
       // ยกเว้น "เมื่อถูกทำลาย/สูญสลาย" ที่ส่งเลเวลตอนอยู่บนสนามมา (opts.level)
       if (inTrash && opts.level === undefined) continue;
+      // สถานะรอ: ทำงานได้เฉพาะเอฟเฟกต์ที่เกี่ยวกับการรอ (ผู้เรียกส่งเลเวลมา) · กฎทางการ Ver.17.0
+      if (waitingNow && opts.level === undefined) continue;
       if (!isGranted && !ab.levels.includes(level)) continue;
     }
     {
@@ -1093,7 +1097,13 @@ function returnCard(ctx: Ctx, cardId: string, to: 'hand' | 'deckTop' | 'deckBott
       });
     }
   };
-  if (leaveField(ctx, cardId, 'hand', { braveTo: dest }) === 'trash') {
+  // สถานะรอ (กฎทางการ Ver.17.0): ออกจากสนามทันที (trigger "เมื่อกลับขึ้นมือ" เกิดตอนนี้) แต่คอร์/เบรฟยังอยู่บนการ์ด
+  // ย้ายไปมือ/เด็คจริงเมื่อเอฟเฟกต์ที่เกี่ยวข้องจบ (finishWaiting) · ร่างแยก Bunshin = ถูกทิ้งทันทีเหมือนเดิม
+  const waits = !s.cards[cardId]!.realCardNo && s.players[owner].field.includes(cardId);
+  if (waits) {
+    const by = s.queue[0]?.started ? s.queue[0] : undefined;
+    beginWaiting(ctx, cardId, { level: cardLevel(s, db, cardId), to: dest, behind: queueBehind(ctx), gainBy: by ? by.controller : null, ...(by ? { gainSrc: by.sourceId } : {}) });
+  } else if (leaveField(ctx, cardId, 'hand', { braveTo: dest }) === 'trash') {
     emit(ctx, { type: 'cloneDiscarded', player: owner, cardId });
     return;
   }
@@ -1117,10 +1127,12 @@ function returnCard(ctx: Ctx, cardId: string, to: 'hand' | 'deckTop' | 'deckBott
     leftTrigger();
     return;
   }
-  const p = ownerZones(s, cardId);
-  removeFrom(p.hand, cardId);
-  if (dest === 'deckTop') p.deck.unshift(cardId);
-  else p.deck.push(cardId);
+  if (!waits) {
+    const p = ownerZones(s, cardId);
+    removeFrom(p.hand, cardId);
+    if (dest === 'deckTop') p.deck.unshift(cardId);
+    else p.deck.push(cardId);
+  }
   emit(ctx, { type: 'returnedToDeck', player: owner, cardId, where: dest === 'deckTop' ? 'top' : 'bottom' });
   leftTrigger();
 }
@@ -1209,7 +1221,7 @@ function depleteByOpponent(ctx: Ctx, item: QueuedEffect, cardId: string, level: 
     emit(ctx, { type: 'bounced', player: owner, cardId });
     return;
   }
-  depleteToTrash(ctx, cardId);
+  depleteToTrash(ctx, cardId, level);
   emit(ctx, { type: 'depleted', cardId });
   // "เมื่อถูกทำลาย/สูญสลาย…กลับขึ้นมือ" (นาเดชิโกะ): สูญสลายจริงแล้วนำจากแทรชขึ้นมือ
   if (afterReturn) enqueue(ctx, afterDestroyReturn(ctx, cardId, afterReturn));
@@ -1588,6 +1600,8 @@ function drainQueue(ctx: Ctx): void {
   const { s } = ctx;
   flushChoiceHands(ctx);
   while (!s.choice && !s.winner && s.queue.length > 0) {
+    // การ์ดที่รอ: เอฟเฟกต์ที่ทำให้รอ + trigger ที่เกิดจากมันจบแล้ว = ย้ายจริง ก่อนเอฟเฟกต์อื่นที่รอคิวอยู่
+    if (flushDueWaiting(ctx)) continue;
     // เอฟเฟกต์จากบนมือ/ในแทรชที่ยังไม่เริ่ม แต่การ์ดย้ายออกไปแล้ว (เช่น อัญเชิญไปด้วย trigger อันก่อน): ตัดทิ้ง
     // ไม่งั้นการ์ดใบเดียวถูกอัญเชิญซ้ำ (เมียวโอแห่งการไถ่บาป เมื่อเด็คคู่แข่งถูกทิ้งสองครั้ง)
     const stale = s.queue.filter((q) => !q.started && q.zone && !zonesOf(s, q.controller, itemSeat(s, q))[q.zone === 'hand' ? 'hand' : 'trashCards'].includes(q.sourceId));
@@ -1652,7 +1666,7 @@ function drainQueue(ctx: Ctx): void {
  * ไม่รวมการ์ดนอกมือ (`shownCards`): นอกมือเป็นโซนแยก ไม่ใช่มือ (กติกา 14 ข้อ 1) = นำการ์ดจากแทรชไปวางนอกมือ (สปิก้า) ไม่นับว่ามือเพิ่ม
  * (ผู้เล่นรายงาน 86.2.0: เกาะโรงงานในทะเลปรอทบังคับทิ้งการ์ด)
  */
-function handSnap(s: GameState): Record<PlayerId, Set<string>> {
+export function handSnap(s: GameState): Record<PlayerId, Set<string>> {
   const shown = new Set(s.shownCards ?? []);
   const of = (p: PlayerId) => new Set([...s.players[p].hand, ...(s.players[p].partner?.hand ?? [])].filter((id) => !shown.has(id)));
   return { p1: of('p1'), p2: of('p2') };
@@ -1663,7 +1677,7 @@ function handSnap(s: GameState): Record<PlayerId, Set<string>> {
  * → Burst "หลังจากมือของคู่แข่งเพิ่มขึ้น…" + trigger oppHandIncreased ของอีกฝ่าย (ทำงานต่อจากเอฟเฟกต์นี้)
  * ดรอว์สเต็ป (รวม "ดรอว์สเต็ป จั่ว +N") ไม่ผ่านคิวเอฟเฟกต์ = ไม่นับ (เจ้าของโปรเจกต์กำหนด)
  */
-function noteHandGains(ctx: Ctx, before: Record<PlayerId, Set<string>>, controller: PlayerId): void {
+export function noteHandGains(ctx: Ctx, before: Record<PlayerId, Set<string>>, controller: PlayerId, srcOverride?: string): void {
   const { s } = ctx;
   const now = handSnap(s)[controller];
   let n = 0;
@@ -1672,7 +1686,7 @@ function noteHandGains(ctx: Ctx, before: Record<PlayerId, Set<string>>, controll
   handIncreasedByEffect(ctx, controller, n);
   const opp = opponentOf(controller);
   // การ์ดต้นเหตุ (เอฟเฟกต์ที่ทำให้มือเพิ่ม): subject ของ trigger · ตัวกรอง sourceTypes = ประเภทการ์ดต้นเหตุ (BS11 บอนโนจิเทมเพิล: เฉพาะเอฟเฟกต์สปิริต/เมจิค)
-  const srcId = ctx.s.queue[0]?.sourceId;
+  const srcId = srcOverride ?? ctx.s.queue[0]?.sourceId;
   const sourceType = srcId && ctx.s.cards[srcId] ? ctx.db.get(ctx.s.cards[srcId]!.cardNo).type : undefined;
   queueRightAfterCurrent(ctx, () => {
     const batch = newBatch(ctx);
@@ -1782,10 +1796,10 @@ function ask(ctx: Ctx, item: QueuedEffect, choice: DistributiveOmit<PendingChoic
 }
 
 /** เลือกหลายตัวทีเดียวโดยค่ารวม (BP / คอสต์) ไม่เกินงบ แล้วกดยืนยัน (choice multiCard แบบ budget) */
-function askBudget(ctx: Ctx, item: QueuedEffect, candidates: string[], step: Step, prompt: string, label: string, max: number, value: (id: string) => number): void {
+function askBudget(ctx: Ctx, item: QueuedEffect, candidates: string[], step: Step, prompt: string, label: string, max: number, value: (id: string) => number, min?: number): void {
   const values: Record<string, number> = {};
   for (const id of candidates) values[id] = value(id);
-  ask(ctx, item, { kind: 'multiCard', prompt, candidates, count: candidates.length, step, budget: { max, values, label } });
+  ask(ctx, item, { kind: 'multiCard', prompt, candidates, count: candidates.length, step, budget: { max, values, label, ...(min ? { min } : {}) } });
 }
 
 /** จำนวน Poison Blade ของการ์ดนี้ตอนนี้ (บรรทัด Poison Blade ที่เลเวลตอนนี้ใช้ได้ + [ร่วมร่าง] วางเพิ่ม) · 0 = ไม่มี */
@@ -1878,15 +1892,24 @@ const OPP_ZONE_STEPS = new Set<string>([
 function myTrash(s: GameState, me: PlayerId): string[] {
   return s.players[me].partner ? teamTrash(s, me) : s.players[me].trashCards;
 }
-function takeFromTrash(s: GameState, cardId: string): void {
-  const z = ownerZones(s, cardId);
+/**
+ * การ์ดที่รอกลับมือ/เด็ค: ย้ายไปปลายทางเลย เมื่อเอฟเฟกต์ที่นำกลับต้องจัดการการ์ดที่ปลายทางต่อทันที
+ * ("…ไว้บนสุด/ใต้สุดเด็คโดยเรียงลำดับได้" = การเรียงคือการวางการ์ด)
+ */
+function settleWaiting(ctx: Ctx, ids: readonly string[]): void {
+  for (const id of ids) if (ctx.s.depleting?.includes(id) && ctx.s.cards[id]?.waiting?.to) finishWaiting(ctx, id);
+}
+
+function takeFromTrash(ctx: Ctx, cardId: string): void {
+  // การ์ดที่รอ (待機状態): ลงแทรชจริงก่อน (คอร์กลับรีเสิร์ฟ / เบรฟ) แล้วค่อยหยิบ
+  if (ctx.s.depleting?.includes(cardId)) finishWaiting(ctx, cardId);
+  const z = ownerZones(ctx.s, cardId);
   if (z.trashCards.includes(cardId)) removeFrom(z.trashCards, cardId);
-  if (s.depleting?.includes(cardId)) s.depleting = s.depleting.filter((x) => x !== cardId);
 }
 /** การ์ดใบนี้อยู่ในแทรชของเรา หรือกำลัง "รอ" ลงแทรช (ถูกทำลาย/สูญสลาย) = เอฟเฟกต์ที่อ้างการ์ดใบนี้เจาะจงหยิบได้ */
 function inMyTrash(s: GameState, me: PlayerId, cardId: string): boolean {
   if (myTrash(s, me).includes(cardId)) return true;
-  if (!s.depleting?.includes(cardId)) return false;
+  if (!s.depleting?.includes(cardId) || s.cards[cardId]?.waiting?.to) return false;
   const owner = s.cards[cardId]?.owner;
   return owner === me;
 }
@@ -1896,7 +1919,7 @@ const DRAW_FOLLOW_STEPS = new Set<string>(['discard', 'discardUpTo']);
 
 /** 2VS2: step จั่วนี้ต้องถามว่าใครจั่วไหม (เงื่อนไขไม่ผ่าน / ไม่อยู่ในดรอว์สเต็ป = ไม่ถาม ปล่อยให้ step ข้ามเอง) */
 function drawAsks(ctx: Ctx, item: QueuedEffect, step: Step): boolean {
-  if (step.do === 'addDrawStepDraw') return ctx.s.phase === 'draw' && step.amount !== 0;
+  if (step.do === 'addDrawStepDraw') return ctx.s.phase === 'draw' && (step.amount !== 0 || !!step.replace);
   if (step.do !== 'draw') return false;
   if (step.count < 1) return false;
   if (step.perLifeLost && !(item.lifeLost ?? 0)) return false;
@@ -2188,8 +2211,9 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const n = s.players[me].hand.length - before;
       // คิชูด็อก: จั่วตั้งแต่ 2 ใบในครั้งเดียวโดยเอฟเฟกต์ → การ์ดบนสนามและในมือทั้งหมดของฝ่ายนี้ไปใต้สุดเด็ค
       if (n >= 2 && multiDrawPunished(s, db)) {
-        emitStatic(ctx, staticSources(s, db, PLAYERS, 'multiDrawPunish'));
-        massToDeckBottom(ctx, me);
+        const punishers = staticSources(s, db, PLAYERS, 'multiDrawPunish');
+        emitStatic(ctx, punishers);
+        massToDeckBottom(ctx, me, punishers.map((x) => x.cardId));
         return;
       }
       // "เมื่อมือของคู่แข่งเพิ่มขึ้นโดยเอฟเฟกต์" ตรวจรวมที่ noteHandGains (ทุกทางที่การ์ดขึ้นมือ ไม่ใช่แค่การจั่ว)
@@ -2393,6 +2417,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
           }
           for (const id of ids) returnCard(ctx, id, 'deckTop');
           item.bouncedCount = (item.bouncedCount ?? 0) + ids.length;
+          settleWaiting(ctx, ids);
           const onTop = all.filter((id) => s.players[opp].deck.includes(id));
           if (onTop.length > 0) item.steps.unshift({ do: 'toDeckBottom', cardIds: onTop });
           return;
@@ -2404,6 +2429,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         for (const id of ids) returnCard(ctx, id, step.to === 'deckTop' ? 'deckTop' : 'hand');
         item.bouncedCount = (item.bouncedCount ?? 0) + ids.length;
         // บนสุดเด็คโดยเรียงลำดับได้ (เซ็นริวดาคุ Soul Drive): ผู้ใช้เอฟเฟกต์เรียง
+        if (step.to === 'deckTop') settleWaiting(ctx, ids);
         const onTop = ids.filter((id) => s.players[opp].deck.includes(id));
         if (step.to === 'deckTop' && onTop.length > 1) item.steps.unshift({ do: 'toDeckTop', cardIds: onTop });
       }
@@ -2564,7 +2590,9 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         item.steps.unshift({ do: 'returnCardsTo', cardIds: targets, to: 'deckBottom' });
         return;
       }
-      askBudget(ctx, item, all, step, `เลือกสปิริตของคู่แข่งที่จะคงไว้ (ไม่เกิน ${n} ตัว) ที่เหลือกลับไปใต้สุดเด็ค`, 'จำนวน', n, () => 1);
+      // "คงไว้เท่ากับจำนวนคอสต์" = ต้องเลือกให้ครบ (ผู้เล่นรายงาน 86.6.1: เดิมกด "ไม่เลือก" แล้วส่งกลับทั้งสนาม)
+      const keep = Math.min(n, all.length);
+      askBudget(ctx, item, all, step, `เลือกสปิริตของคู่แข่งที่จะคงไว้ ${keep} ตัว ที่เหลือกลับไปใต้สุดเด็ค`, 'จำนวน', keep, () => 1, keep);
       return;
     }
 
@@ -2813,6 +2841,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     case 'toDeckTop': {
       // "นำกลับไปไว้บนสุดเด็คโดยเรียงลำดับได้": การ์ดยังอยู่บนสุดเด็ค เลือกใบที่จะอยู่ล่างสุดของกลุ่มก่อน
       const deckOwner = s.cards[step.cardIds[0]!]?.owner ?? me;
+      settleWaiting(ctx, step.cardIds);
       const left = step.cardIds.filter((id) => s.players[deckOwner].deck.includes(id));
       if (left.length <= 1 || left.every((id) => s.cards[id]!.cardNo === s.cards[left[0]!]!.cardNo)) return;
       ask(ctx, item, { kind: 'arrange', prompt: `เรียงลำดับการ์ดที่จะนำกลับไปไว้บนสุดเด็ค${deckOwner === me ? '' : 'คู่แข่ง'} (1 = บนสุด)`, cardIds: left, where: 'top', step });
@@ -2822,6 +2851,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     case 'toDeckBottom': {
       // เด็คของเจ้าของการ์ด (BS11: การ์ดของคู่แข่งไปใต้สุดเด็คคู่แข่ง ผู้ใช้เอฟเฟกต์เรียง)
       const deckOwner = s.cards[step.cardIds[0]!]?.owner ?? me;
+      settleWaiting(ctx, step.cardIds);
       const left = step.cardIds.filter((id) => s.players[deckOwner].deck.includes(id));
       if (left.length === 0) return;
       // ใบเดียว หรือการ์ดชื่อเดียวกันทั้งหมด: ลำดับไม่มีผล ไม่ต้องถาม
@@ -3440,7 +3470,19 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       });
       return;
 
-    case 'returnSelfToHand':
+    case 'returnSelfToHand': {
+      // การ์ดนี้กำลังรอลงแทรช (เอฟเฟกต์ "เมื่อถูกทำลาย…สปิริตนี้กลับขึ้นมือ" เช่น เทวดา โปรติเอล):
+      // เปลี่ยนสถานะรอเป็นรอขึ้นมือ (กฎทางการ Ver.17.0 ข้อ 8) · คอร์กลับรีเสิร์ฟตอนย้ายจริง
+      const w = s.cards[item.sourceId]?.waiting;
+      if (w && !w.detached && !w.to && s.depleting?.includes(item.sourceId)) {
+        w.to = 'hand';
+        w.gainBy = me;
+        w.gainSrc = item.sourceId;
+        emit(ctx, { type: 'bounced', player: s.cards[item.sourceId]!.owner, cardId: item.sourceId });
+        if (step.then) item.steps.unshift(...step.then);
+        return;
+      }
+    }
       if (!onField(ctx, item.sourceId)) return;
       if (leaveField(ctx, item.sourceId, 'hand') === 'trash') return;
       emit(ctx, { type: 'bounced', player: me, cardId: item.sourceId });
@@ -3695,7 +3737,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       if (candidates.length === 0) return;
       if (step.all) {
         for (const id of candidates) {
-          takeFromTrash(s, id);
+          takeFromTrash(ctx, id);
           s.players[me].hand.push(id);
           emit(ctx, { type: 'cardToHand', player: me, cardId: id, from: 'trash' });
         }
@@ -4621,7 +4663,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const ids = myTrash(s, me).filter(inTrashOk);
       if (ids.length === 0) return;
       for (const id of ids) {
-        takeFromTrash(s, id);
+        takeFromTrash(ctx, id);
         ownerZones(s, id).deck.push(id);
       }
       const mine = ids.filter((id) => p.deck.includes(id));
@@ -4839,6 +4881,11 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
 
     case 'addDrawStepDraw':
       if (s.phase !== 'draw') return;
+      if (step.replace) {
+        const seat = s.players[me].partner ? activeSeat(s, me) : 0;
+        if (!(s.drawStepReplaced ?? []).includes(seat)) s.drawStepReplaced = [...(s.drawStepReplaced ?? []), seat];
+        return;
+      }
       if (s.players[me].partner) {
         const seat = activeSeat(s, me);
         const extra = [...(s.drawStepExtraSeats ?? [0, 0])];
@@ -4878,7 +4925,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       if (!holds(step.if)) return;
       const ids = [item.subjectId, ...(step.batch ? (item.batchSubjects ?? []) : [])].filter((id): id is string => !!id && inMyTrash(s, me, id));
       for (const id of ids) {
-        takeFromTrash(s, id);
+        takeFromTrash(ctx, id);
         s.players[me].hand.push(id);
         emit(ctx, { type: 'cardToHand', player: me, cardId: id, from: 'trash' });
       }
@@ -5049,7 +5096,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     case 'showSubjectFromTrash': {
       const id = item.subjectId;
       if (!id || !inMyTrash(s, me, id) || !inTrashOk(id)) return;
-      takeFromTrash(s, id);
+      takeFromTrash(ctx, id);
       // 2VS2: เมจิคของเพื่อนร่วมทีม = วางแสดงนอกมือของเพื่อน (เจ้าของการ์ด) · เดิมใส่มือเราก่อน แล้ว event cardToHand
       // เห็นว่าการ์ดไม่อยู่ในมือเจ้าของ จึงลบออกจาก shownCards → การ์ดกลายเป็นการ์ดในมือเพื่อนธรรมดา
       ownerZones(s, id).hand.push(id);
@@ -5088,7 +5135,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const ids = myTrash(s, me).filter((id) => matchesFilter(s, db, id, step.filter) && inTrashOk(id));
       if (ids.length === 0) return;
       for (const id of ids) {
-        takeFromTrash(s, id);
+        takeFromTrash(ctx, id);
         p.hand.push(id);
         emit(ctx, { type: 'cardToHand', player: me, cardId: id, from: 'trash' });
       }
@@ -5551,7 +5598,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       if (!id || !s.cards[id]) return;
       const owner = s.cards[id]!.owner;
       if (owner !== me || !inMyTrash(s, me, id)) return;
-      takeFromTrash(s, id);
+      takeFromTrash(ctx, id);
       s.players[me].hand.push(id);
       emit(ctx, { type: 'cardToHand', player: me, cardId: id, from: 'trash' });
       return;
@@ -6126,7 +6173,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const id = item.sourceId;
       const p = s.players[me];
       if (!inMyTrash(s, me, id) || !inTrashOk(id)) return;
-      takeFromTrash(s, id);
+      takeFromTrash(ctx, id);
       p.hand.push(id);
       emit(ctx, { type: 'cardToHand', player: me, cardId: id, from: 'trash' });
       return;
@@ -6261,6 +6308,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       // บนสุด/ใต้สุดเด็คโดยเรียงลำดับได้: ผู้ใช้เอฟเฟกต์เรียง
       for (const id of ids) returnCard(ctx, id, 'deckTop');
       const owner = s.cards[ids[0]!]!.owner;
+      settleWaiting(ctx, ids);
       const onDeck = ids.filter((id) => s.cards[id]!.owner === owner && ownerZones(s, id).deck.includes(id));
       if (step.to === 'deckBottom' && onDeck.length > 0) item.steps.unshift({ do: 'toDeckBottom', cardIds: onDeck });
       else if (step.to === 'deckTop' && onDeck.length > 1) item.steps.unshift({ do: 'toDeckTop', cardIds: onDeck });
@@ -7228,6 +7276,8 @@ function inAnyZone(ctx: Ctx, player: PlayerId, cardId: string): boolean {
 }
 
 function detach(ctx: Ctx, player: PlayerId, cardId: string): 'deck' | 'hand' | 'burst' | 'trash' | 'other' {
+  // การ์ดที่รอ: ย้ายไปที่ปลายทางจริงก่อน แล้วหยิบจากที่นั่น
+  if (ctx.s.depleting?.includes(cardId)) finishWaiting(ctx, cardId);
   const p = ctx.s.cards[cardId]?.owner === player ? ownerZones(ctx.s, cardId) : ctx.s.players[player];
   if (p.deck.includes(cardId)) {
     removeFrom(p.deck, cardId);
@@ -7237,8 +7287,8 @@ function detach(ctx: Ctx, player: PlayerId, cardId: string): 'deck' | 'hand' | '
     removeFrom(p.hand, cardId);
     return 'hand';
   }
-  if (p.trashCards.includes(cardId) || ctx.s.depleting?.includes(cardId)) {
-    takeFromTrash(ctx.s, cardId);
+  if (p.trashCards.includes(cardId)) {
+    takeFromTrash(ctx, cardId);
     return 'trash';
   }
   if (p.burst === cardId) {
@@ -7707,6 +7757,7 @@ export function resolveChoice(ctx: Ctx, player: PlayerId, pick: ChoicePick): voi
     const budget = choice.budget;
     const sum = cards.reduce((n, id) => n + (budget.values[id] ?? 0), 0);
     if (sum > budget.max) fail('INVALID_PICK', `${budget.label} รวมเกิน ${budget.max}`);
+    if (budget.min && cards.length < budget.min) fail('INVALID_PICK', `ต้องเลือก ${budget.min} ใบ`);
     const picks = choice.candidates.filter((id) => cards.includes(id));
     // BS16 แกรน-โวเดน: ที่ไม่ได้เลือกคงไว้ กลับไปใต้สุดเด็ค (เฉพาะตัวที่รับผลเอฟเฟกต์นี้ได้)
     if (choice.step.do === 'keepBounceRest') {
@@ -7721,7 +7772,7 @@ export function resolveChoice(ctx: Ctx, player: PlayerId, pick: ChoicePick): voi
       if (picks.length > 0) {
         const deck = s.players[player].deck;
         for (const id of picks) {
-          takeFromTrash(s, id);
+          takeFromTrash(ctx, id);
           deck.unshift(id);
         }
         cur.steps.unshift({
@@ -8290,6 +8341,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
           cur.chosenId = id;
         }
       // เบรฟที่ถูกทำลายก็ "รอ" ลงแทรชเหมือนสปิริต (กฎทางการ Ver.7.0)
+      s.cards[pick]!.waiting = { level: 1, behind: queueBehind(ctx), detached: true };
       s.depleting = [...(s.depleting ?? []), pick];
       emit(ctx, { type: 'destroyed', cardId: pick, bySource: cur.sourceId });
       // เบรฟที่ร่วมร่างอยู่ไม่ใช่สปิริต: ไม่เปิดเบิร์ส "หลังจากสปิริตของเราถูกทำลายโดยคู่แข่ง" (เจ้าของโปรเจกต์กำหนด)
@@ -8466,7 +8518,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       case 'setBurstFromTrash': {
         const old = p.burst;
         if (old) p.trashCards.push(old);
-        takeFromTrash(s, pick);
+        takeFromTrash(ctx, pick);
         p.burst = pick;
         emit(ctx, { type: 'burstSet', player, replacedCardId: old ?? null });
         queueBurstSetTriggers(ctx, player);
@@ -8504,7 +8556,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
     case 'showFromHand':
       // BS24 สปิก้า: จากแทรช = เข้ามือแล้ววางแสดงนอกมือ
       if (myTrash(s, player).includes(pick)) {
-        takeFromTrash(s, pick);
+        takeFromTrash(ctx, pick);
         p.hand.push(pick);
         emit(ctx, { type: 'cardToHand', player, cardId: pick, from: 'trash' });
       }
@@ -8656,7 +8708,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       if (step.count > 1) cur.steps.unshift({ do: 'discard', count: step.count - 1, ...(step.filter ? { filter: step.filter } : {}), reduced: true });
       break;
     case 'returnFromTrash':
-      takeFromTrash(s, pick);
+      takeFromTrash(ctx, pick);
       p.hand.push(pick);
       cur.returned = pick;
       emit(ctx, { type: 'cardToHand', player, cardId: pick, from: 'trash' });
@@ -8807,7 +8859,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
     }
     case 'songToHand': {
       if (myTrash(s, player).includes(pick)) {
-        takeFromTrash(s, pick);
+        takeFromTrash(ctx, pick);
         p.hand.push(pick);
         emit(ctx, { type: 'cardToHand', player, cardId: pick, from: 'trash' });
       } else {
@@ -9097,9 +9149,14 @@ function kagemusha(ctx: Ctx, cur: QueuedEffect, step: Step, pick: string, fromEx
 }
 
 /** คิชูด็อก: การ์ดบนสนาม (รวมเบรฟ) และในมือทั้งหมดของผู้เล่นนี้ไปใต้สุดเด็ค (Core บนการ์ดกลับรีเสิร์ฟ) */
-function massToDeckBottom(ctx: Ctx, player: PlayerId): void {
-  const { s } = ctx;
+function massToDeckBottom(ctx: Ctx, player: PlayerId, sources: string[] = []): void {
+  const { s, db } = ctx;
   const p = s.players[player];
+  // การ์ดบนสนามที่ไม่รับผลเอฟเฟกต์ของการ์ดต้นเหตุ (ทาเคะนาชิ ฟอร์เทรส / Ultra Shield) อยู่ต่อ พร้อมเบรฟที่ร่วมร่าง (ผู้เล่นรายงาน 86.6.1: คิชูด็อก)
+  const staying = sources.length === 0 ? [] : p.field.filter((f) => sources.every((src) => effectBlocked(s, db, src, f)));
+  for (const f of staying) emitStatic(ctx, effectBlocker(s, db, sources[0]!, f));
+  const savedField = p.field;
+  p.field = p.field.filter((f) => !staying.includes(f));
   // Bunshin: สปิริตร่างแยกจะเข้าเด็ค = ถูกทิ้งแทน
   const clones = p.field.filter((f) => s.cards[f]!.realCardNo);
   for (const f of clones) {
@@ -9129,7 +9186,7 @@ function massToDeckBottom(ctx: Ctx, player: PlayerId): void {
     if (hit.length > 0) b.left = [...(b.left ?? []), ...hit];
   }
   s.shownCards = (s.shownCards ?? []).filter((id) => !p.hand.includes(id));
-  p.field = [];
+  p.field = savedField.filter((f) => staying.includes(f));
   p.hand = [];
   p.deck.push(...all);
   emit(ctx, { type: 'cardsToDeckBottom', player, cardIds: all });
