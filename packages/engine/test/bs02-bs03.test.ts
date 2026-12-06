@@ -551,10 +551,13 @@ describe('Booster Set 02 / 03', () => {
       const kasumi = put(s, 'p2', no('กาสุมิมิสุคุ'), 1);
       const mine = put(s, 'p1', DARIU, 3);
       let x = choose(magic(s, 'โซลชูท'), kasumi);
-      expect(x.players.p2.trashCards).toContain(kasumi);
+      // กำลังสูญสลาย: ออกจากสนามแล้ว ลงแทรชหลังเอฟเฟกต์จบ (Q&A ทางการ 消滅に関して)
+      expect(x.players.p2.field).not.toContain(kasumi);
+      expect(x.depleting).toContain(kasumi);
       expect(x.choice?.player).toBe('p2');
       x = choose(x, mine);
       expect(x.cards[mine]!.cores).toHaveLength(2);
+      expect(x.players.p2.trashCards).toContain(kasumi);
     });
 
     it('เทพยักษ์บาซาระ: ทำให้สปิริตที่มี Soul Core สูญสลาย → คอร์ในรีเสิร์ฟคู่แข่งลงแทรชทั้งหมด', () => {

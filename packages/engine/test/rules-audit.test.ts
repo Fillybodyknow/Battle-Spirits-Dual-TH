@@ -176,8 +176,8 @@ describe('กติกา 11: เอฟเฟกต์ที่เกิดพ�
     while (s.battle?.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
     s = act(s, { type: 'declareBlock', player: 'p2', blockerId: b });
     while (s.battle?.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
-    expect(s.players.p1.trashCards).toContain(a);
-    expect(s.players.p2.trashCards).toContain(b);
+    expect([...s.players.p1.trashCards, ...(s.depleting ?? [])]).toContain(a); // ถูกทำลาย = รอลงแทรชจนเอฟเฟกต์จบ (กฎทางการ)
+    expect([...s.players.p2.trashCards, ...(s.depleting ?? [])]).toContain(b); // ถูกทำลาย = รอลงแทรชจนเอฟเฟกต์จบ (กฎทางการ)
     expect(s.choice).toMatchObject({ kind: 'order', player: 'p1' });
     const sources = s.choice?.kind === 'order' ? s.choice.effects.map((e) => e.sourceId) : [];
     expect(sources).toEqual(expect.arrayContaining([a, b]));
@@ -203,7 +203,7 @@ describe('กติกา 04 สปิริตรวมร่าง ข้อ 3
     const others = normalReserve(s, 'p2').slice(0, 3);
     s = act(s, { type: 'useMagic', player: 'p2', cardId: palm, payment: [soul, ...others], timing: 'flash' });
     if (s.choice?.kind === 'card') s = act(s, { type: 'choose', player: 'p2', pick: host });
-    expect(s.players.p1.trashCards).toContain(host);
+    expect([...s.players.p1.trashCards, ...(s.depleting ?? [])]).toContain(host); // ถูกทำลาย = รอลงแทรชจนเอฟเฟกต์จบ (กฎทางการ)
     return { s, host, jet };
   }
 
@@ -333,28 +333,33 @@ describe('กติกา 04: สลับเบรฟบนสปิริต�
 });
 
 describe('กติกา 02 Q&A 3: ผู้โจมตีออกจากสนามระหว่าง Flash', () => {
-  it('ผู้โจมตีสูญสลายเพราะจ่ายคอร์ร่ายเมจิค แล้วถูกอัญเชิญกลับจากแทรช (ชิคิงามิออฟเดอะเดด) = การ์ดใหม่ การต่อสู้จบ ไม่มีการโจมตี', () => {
+  it('ผู้โจมตีสูญสลายเพราะจ่ายคอร์ร่ายเมจิค (ชิคิงามิออฟเดอะเดด) = ยังไม่อยู่ในแทรชตอนเมจิคทำงาน (Q&A ทางการ) · อัญเชิญใบอื่นในแทรช · การต่อสู้จบ ไม่มีการโจมตี', () => {
     const fam = db.all().find((c) => c.type === 'spirit' && c.family.includes('มารต้องสาป') && c.cost <= 3)!;
     let s = setup();
     const atk = put(s, 'p1', fam.cardNo, 1);
     put(s, 'p2', DARIU, 1);
     const magic = inHand(s, 'p1', byName('ชิคิงามิออฟเดอะเดด'));
+    const other = `ra-other-${atk}`;
+    s.cards[other] = { id: other, cardNo: fam.cardNo, owner: 'p1', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.players.p1.trashCards.push(other);
     s = toAttack(s);
     s = act(s, { type: 'declareAttack', player: 'p1', attackerId: atk });
     while (s.choice) s = act(s, { type: 'choose', player: s.choice.player, pick: 0 } as Action);
     s = act(s, { type: 'passFlash', player: 'p2' });
     const cost = payableCost(s, db, 'p1', db.get(byName('ชิคิงามิออฟเดอะเดด')));
     s = act(s, { type: 'useMagic', player: 'p1', cardId: magic, payment: [s.cards[atk]!.cores[0]!, ...normalReserve(s, 'p1').slice(0, cost - 1)], timing: 'flash' });
-    // เลือกอัญเชิญตัวที่เพิ่งสูญสลายกลับมา
+    // ตัวที่เพิ่งสูญสลายยังไม่อยู่ในแทรช = เลือกไม่ได้
     expect(s.choice).toMatchObject({ kind: 'card' });
-    s = act(s, { type: 'choose', player: 'p1', pick: atk });
+    expect((s.choice as { candidates: string[] }).candidates).not.toContain(atk);
+    s = act(s, { type: 'choose', player: 'p1', pick: other });
     while (s.choice) {
       const c = s.choice as { kind: string; player: PlayerId; cost?: number };
       if (c.kind === 'payCost') s = act(s, { type: 'choose', player: 'p1', pick: { pay: normalReserve(s, 'p1').slice(0, c.cost) } } as Action);
       else if (c.kind === 'placeCores') s = act(s, { type: 'choose', player: 'p1', pick: { pay: normalReserve(s, 'p1').slice(0, 1) } } as Action);
       else s = act(s, { type: 'choose', player: c.player, pick: 0 } as Action);
     }
-    expect(s.players.p1.field).toContain(atk);
+    expect(s.players.p1.field).toContain(other);
+    expect(s.players.p1.trashCards).toContain(atk);
     while (s.battle?.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
     expect(s.battle).toBeNull();
     expect(s.players.p2.life).toHaveLength(5);

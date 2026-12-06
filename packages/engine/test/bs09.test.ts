@@ -98,11 +98,17 @@ describe('Booster Set 09', () => {
     const before = s.players.p1.hand.length;
     s = useMagic(s, 'เฟลมมังกรคลั่ง');
     if (s.choice?.kind === 'card' && s.choice.player === 'p1') s = choose(s, tree);
-    expect(s.players.p2.trashCards).toContain(tree);
+    // ถูกทำลาย = "รอ" (待機状態): ออกจากสนามแล้ว แต่ยังไม่อยู่ในแทรชระหว่างเอฟเฟกต์ "เมื่อถูกทำลาย" ทำงาน (กฎทางการ Ver.7.0/11)
+    expect(s.players.p2.field).not.toContain(tree);
+    expect(s.players.p2.trashCards).not.toContain(tree);
+    expect(s.depleting).toContain(tree);
     // ทิ้งแบบสุ่ม = p2 เลือกการ์ดคว่ำหน้าในมือ p1 ทีละใบ
     while (s.choice?.kind === 'card' && s.choice.blind) s = choose(s, s.choice.candidates[0]!);
     const after1 = before - 1;
     expect(s.players.p1.hand.length).toBe(after1 >= 5 ? after1 - 2 : after1);
+    // เอฟเฟกต์จบ = ลงแทรช
+    expect(s.players.p2.trashCards).toContain(tree);
+    expect(s.depleting).toBeUndefined();
   });
 
   it('โอโทโนะซามะ: มีโซลคอร์ = ได้รับเผ่า [ผู้เป็นนาย]', () => {
@@ -121,7 +127,7 @@ describe('Booster Set 09', () => {
     const target = put(s, 'p2', DARIU, 1);
     s = passAll(attack(s, wolf));
     s = passAll(act(s, { type: 'declareBlock', player: 'p2', blockerId: blk }));
-    expect(s.players.p2.trashCards).toContain(blk);
+    expect([...s.players.p2.trashCards, ...(s.depleting ?? [])]).toContain(blk); // ถูกทำลาย = รอลงแทรชจนเอฟเฟกต์จบ (กฎทางการ)
     expect(s.choice).toMatchObject({ kind: 'card', player: 'p1' });
     s = choose(s, target);
     expect(s.players.p2.trashCards).toContain(target);
@@ -365,7 +371,7 @@ describe('Booster Set 09', () => {
     if (s.choice?.kind === 'card' && s.choice.player === 'p1') s = choose(s, victim);
     expect(s.choice).toMatchObject({ kind: 'option', player: 'p2' });
     s = choose(s, optionIndex(s, 'เปิด Burst'));
-    expect(s.players.p1.trashCards).toContain(mine);
+    expect([...s.players.p1.trashCards, ...(s.depleting ?? [])]).toContain(mine); // ถูกทำลาย = รอลงแทรชจนเอฟเฟกต์จบ (กฎทางการ)
     expect(s.players.p2.field).toContain(gomafu);
   });
 });

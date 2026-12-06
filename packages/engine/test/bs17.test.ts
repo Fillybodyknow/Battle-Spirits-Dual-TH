@@ -292,7 +292,7 @@ describe('Booster Set 17 (ฟ้า)', () => {
     const bl = put(s, 'p2', DARIU, 1);
     s.cards[bl]!.turnBp = 10000;
     s = attack(s, te, bl);
-    expect(s.players.p1.trashCards).toContain(te);
+    expect([...s.players.p1.trashCards, ...(s.depleting ?? [])]).toContain(te); // ถูกทำลาย = รอลงแทรชจนเอฟเฟกต์จบ (กฎทางการ)
     card(s, 'p1', DARIU, 'hand');
     s = settle(s, [ba]);
     expect(s.players.p1.field).toContain(ba);

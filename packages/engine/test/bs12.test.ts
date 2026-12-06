@@ -350,7 +350,7 @@ describe('Booster Set 12', () => {
     s = choose(s, optionIndex(s, 'เปิด Burst'));
     expect(s.choice?.kind).toBe('multiCard');
     s = choose(s, { cards: [target] });
-    expect(s.players.p1.trashCards).toContain(target);
+    expect([...s.players.p1.trashCards, ...(s.depleting ?? [])]).toContain(target); // ถูกทำลาย = รอลงแทรชจนเอฟเฟกต์จบ (กฎทางการ)
   });
 
   it('ไชนิ่ง-ซอร์ด: ทำลาย BP≤3000 ทั้งหมด แล้วจั่วต่อตัวที่ทำลาย', () => {

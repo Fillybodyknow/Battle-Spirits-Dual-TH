@@ -141,7 +141,7 @@ describe('Booster Set 07', () => {
     const song2 = inHand(s, 'p1', no('บทเพลงวิญญาณสงครามอลวน'));
     s = useMagic(s, 'p1', song2, 'flash');
     s = choose(s, rabiSolo);
-    expect(s.players.p2.trashCards).toContain(rabiSolo);
+    expect([...s.players.p2.trashCards, ...(s.depleting ?? [])]).toContain(rabiSolo); // ถูกทำลาย = รอลงแทรชจนเอฟเฟกต์จบ (กฎทางการ)
   });
 
   it('เมจิคไทป์เพลง + ทไวไลท์โกธิคสเตอ: สปิริตทีม ทไวไลท์โกธิค BP+2000 ต่อเพลงบนฟิลด์', () => {

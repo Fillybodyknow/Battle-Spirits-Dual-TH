@@ -393,12 +393,14 @@ describe('Flash [Evolution]', () => {
     const hand = s.players.p2.hand.length;
 
     s = act(s, { type: 'evolve', player: 'p2', cardId: byouha, cores: [s.cards[fodder]!.cores[0]!] });
-    expect(s.players.p2.trashCards).toContain(fodder);
+    expect(s.players.p2.field).not.toContain(fodder);
+    expect(s.depleting).toContain(fodder); // กำลังสูญสลาย: ลงแทรชหลังเอฟเฟกต์ที่เกิดต่อจบ
     expect(s.choice).toMatchObject({ kind: 'card', player: 'p2' });
     expect((s.choice as { candidates: string[] }).candidates).toHaveLength(2);
 
     s = act(s, { type: 'choose', player: 'p2', pick: attacker });
     expect(s.players.p1.trashCards).toContain(attacker);
+    expect(s.players.p2.trashCards).toContain(fodder);
     expect(s.players.p2.hand).toHaveLength(hand + 2);
     // ผู้โจมตีออกจากสนามระหว่าง Flash1: Flash1 ยังเปิดต่อจนทั้งสองฝ่ายผ่าน แล้วจบการต่อสู้ (กติกา 02 Q&A 3)
     expect(s.battle?.step).toBe('flashBeforeBlock');

@@ -1070,6 +1070,7 @@ export function matchesFilter(state: GameState, db: CardDatabase, cardId: string
   if (filter.minCost !== undefined && costOf() < filter.minCost) return false;
   if (filter.maxCost !== undefined && costOf() > filter.maxCost) return false;
   if (filter.cost !== undefined && costOf() !== filter.cost) return false;
+  if (filter.costAboveOf !== undefined && state.cards[filter.costAboveOf] && costOf() <= fieldCost(state, db, filter.costAboveOf)) return false;
   // BS23 เลเวียดัน: คอสต์เท่ากับการ์ดของฝ่ายตรงข้ามของการ์ดนี้ (= ฝ่ายผู้ใช้เอฟเฟกต์) ที่ตรงตัวกรองอย่างน้อย 1 ใบ
   if (filter.costMatchesAlly) {
     const other = state.cards[cardId]!.owner === 'p1' ? 'p2' : 'p1';

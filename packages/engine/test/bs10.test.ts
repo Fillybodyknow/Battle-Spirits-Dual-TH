@@ -199,7 +199,7 @@ describe('Booster Set 10', () => {
     put(s, 'p1', DARIU, 1);
     s = useMagic(s, 'เฟลมมังกรคลั่ง');
     if (s.choice?.kind === 'card' && s.choice.player === 'p1') s = choose(s, chasu);
-    expect(s.players.p2.trashCards).toContain(chasu);
+    expect([...s.players.p2.trashCards, ...(s.depleting ?? [])]).toContain(chasu); // ถูกทำลาย = รอลงแทรชจนเอฟเฟกต์จบ (กฎทางการ)
     const c = s.choice as { kind: string; candidates: string[] };
     expect(c.candidates).toContain(mine);
   });
@@ -457,8 +457,8 @@ describe('Booster Set 10', () => {
     const b = put(s, 'p2', DARIU, 1);
     s = attack(s, mikoto);
     s = choose(s, optionIndex(s, 'Catalyze'));
-    expect(s.players.p2.trashCards).toContain(a);
-    expect(s.players.p2.trashCards).toContain(b);
+    expect([...s.players.p2.trashCards, ...(s.depleting ?? [])]).toContain(a); // ถูกทำลาย = รอลงแทรชจนเอฟเฟกต์จบ (กฎทางการ)
+    expect([...s.players.p2.trashCards, ...(s.depleting ?? [])]).toContain(b); // ถูกทำลาย = รอลงแทรชจนเอฟเฟกต์จบ (กฎทางการ)
   });
 
   it('มิโคโตะ Catalyze + เบิร์สมาคินะ: นำสปิริต/อัลติเมทของคู่แข่งทั้งหมดไปใต้สุดเด็ค (ของเราไม่โดน)', () => {

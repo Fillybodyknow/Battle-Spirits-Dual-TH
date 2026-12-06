@@ -202,7 +202,7 @@ describe('Booster Set 08', () => {
     expect(currentBp(s, db, target)).toBe(currentBp(s, db, gai));
     s = toP2Turn(s);
     s = choose(s, target);
-    expect(s.players.p2.trashCards).toContain(target);
+    expect([...s.players.p2.trashCards, ...(s.depleting ?? [])]).toContain(target); // ถูกทำลาย = รอลงแทรชจนเอฟเฟกต์จบ (กฎทางการ)
     expect(s.players.p1.field).toContain(gai);
     s = choose(s, optionIndex(s, 'แดง'));
     expect(s.turnSymbolBuffs).toEqual([expect.objectContaining({ player: 'p2', color: 'red', count: -1 })]);
@@ -280,7 +280,7 @@ describe('Booster Set 08', () => {
     const before = s.players.p2.reserve.length;
     s = act(s, { type: 'useMagic', player: 'p1', cardId: magic, payment: normalCores(s).slice(0, cost), timing: 'flash' });
     if (s.choice?.kind === 'card') s = choose(s, liz);
-    expect(s.players.p2.trashCards).toContain(liz);
+    expect([...s.players.p2.trashCards, ...(s.depleting ?? [])]).toContain(liz); // ถูกทำลาย = รอลงแทรชจนเอฟเฟกต์จบ (กฎทางการ)
     expect(s.choice).toMatchObject({ kind: 'option', player: 'p2' });
     s = choose(s, optionIndex(s, 'แสดงการ์ดอัลติเมท'));
     expect(s.players.p2.reserve.length).toBe(before + 1 + 3);
@@ -309,7 +309,7 @@ describe('Booster Set 08', () => {
     s = passAll(s);
     expect(s.choice).toMatchObject({ kind: 'option' });
     s = choose(s, optionIndex(s, 'Summon Bolt'));
-    expect(s.players.p1.trashCards).toContain(kujaku);
+    expect([...s.players.p1.trashCards, ...(s.depleting ?? [])]).toContain(kujaku); // ถูกทำลาย = รอลงแทรชจนเอฟเฟกต์จบ (กฎทางการ)
     expect(s.choice).toMatchObject({ kind: 'card', candidates: [next] });
     s = choose(s, next);
     if (s.choice?.kind === 'placeCores') s = choose(s, { pay: normalCores(s).slice(0, 1) });

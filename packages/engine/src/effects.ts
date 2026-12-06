@@ -5,7 +5,7 @@
  * action `choose` จะทำ step นั้นให้จบแล้วเดินคิวต่อ ระหว่างรอเลือก action อื่นถูกปฏิเสธ
  */
 import type { BraveDest, CardDef, CardFilter, Condition, CountPer, Step, SubjectFilter, TriggerEvent } from '@bs/cards';
-import { assertUsableCore, checkDepletion, destroy, drawCard, emit, emitStatic, endGame, handIncreasedByEffect, leaveField, lifeZeroLose, loseLife, newCore, payCost, pendBurst, sendToTrash, type Ctx } from './ctx';
+import { assertUsableCore, checkDepletion, depleteToTrash, destroy, flushDepleting, drawCard, emit, emitStatic, endGame, handIncreasedByEffect, leaveField, lifeZeroLose, loseLife, newCore, payCost, pendBurst, sendToTrash, type Ctx } from './ctx';
 import { gainLockSource, voidStealerOf, millBlockSources, cardColors,
   bpDestroyBoostFor,
   bounceImmuneSource,
@@ -265,7 +265,7 @@ export function queueTriggers(
   const card = s.cards[cardId]!;
   const def = db.get(card.cardNo);
   const inHand = ownerZones(s, cardId).hand.includes(cardId);
-  const inTrash = ownerZones(s, cardId).trashCards.includes(cardId);
+  const inTrash = ownerZones(s, cardId).trashCards.includes(cardId) || !!s.depleting?.includes(cardId);
   // เอฟเฟกต์ของการ์ดบนสนามที่ถูกปิด (เมียวโอดาบแดง / เลิฟพรินเซส): trigger ที่ควรทำงานถูกตัด → เรืองแสงการ์ดที่ปิด
   const negated = !inHand && opts.level === undefined && effectsNegated(s, db, cardId);
   const level = opts.level ?? cardLevel(s, db, cardId);
@@ -1209,7 +1209,7 @@ function depleteByOpponent(ctx: Ctx, item: QueuedEffect, cardId: string, level: 
     emit(ctx, { type: 'bounced', player: owner, cardId });
     return;
   }
-  sendToTrash(ctx, cardId);
+  depleteToTrash(ctx, cardId);
   emit(ctx, { type: 'depleted', cardId });
   // "เมื่อถูกทำลาย/สูญสลาย…กลับขึ้นมือ" (นาเดชิโกะ): สูญสลายจริงแล้วนำจากแทรชขึ้นมือ
   if (afterReturn) enqueue(ctx, afterDestroyReturn(ctx, cardId, afterReturn));
@@ -1546,6 +1546,8 @@ function runQueueInner(ctx: Ctx): void {
     // เอฟเฟกต์ตอนประกาศโจมตีทำงานจบ: เลเวลผู้โจมตีเพิ่ม = "เมื่อโจมตี" ที่เพิ่งเข้าเงื่อนไขทำงานต่อ
     if (s.queue.length === 0 && recheckAttackLevel(ctx)) continue;
     // การ์ดที่สูญสลาย/Brave ที่ต้องเลือก หรือ Burst ที่เงื่อนไขเกิดระหว่างนี้ → ทำต่อ
+    // การ์ด "กำลังสูญสลาย" จากการอัญเชิญ ลงแทรชเมื่อเอฟเฟกต์ที่เกี่ยวข้องจบหมด (ก่อนเบิร์ส)
+    if (s.queue.length === 0 && flushDepleting(ctx)) continue;
     if (s.queue.length === 0 && !flushBursts(ctx)) return;
   }
 }
@@ -1877,7 +1879,16 @@ function myTrash(s: GameState, me: PlayerId): string[] {
   return s.players[me].partner ? teamTrash(s, me) : s.players[me].trashCards;
 }
 function takeFromTrash(s: GameState, cardId: string): void {
-  removeFrom(ownerZones(s, cardId).trashCards, cardId);
+  const z = ownerZones(s, cardId);
+  if (z.trashCards.includes(cardId)) removeFrom(z.trashCards, cardId);
+  if (s.depleting?.includes(cardId)) s.depleting = s.depleting.filter((x) => x !== cardId);
+}
+/** การ์ดใบนี้อยู่ในแทรชของเรา หรือกำลัง "รอ" ลงแทรช (ถูกทำลาย/สูญสลาย) = เอฟเฟกต์ที่อ้างการ์ดใบนี้เจาะจงหยิบได้ */
+function inMyTrash(s: GameState, me: PlayerId, cardId: string): boolean {
+  if (myTrash(s, me).includes(cardId)) return true;
+  if (!s.depleting?.includes(cardId)) return false;
+  const owner = s.cards[cardId]?.owner;
+  return owner === me;
 }
 
 /** 2VS2: step ที่ตามหลังการจั่วทันทีและทำกับมือของคนที่จั่ว (ทิ้งการ์ด) = ทำในนามคนเดียวกับที่จั่ว */
@@ -2001,7 +2012,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       return conditionHolds(s, self, { handHas: cond.summonBoltCandidate }, false, false, db) ||
         handCards(s, me).some((id) => boltAsSpirit(id, cond.summonBoltCandidate)) || (!!summonBoltTrashSource(ctx, me) && conditionHolds(s, self, { trashHas: cond.summonBoltCandidate }, false, false, db));
     if (cond && 'summonBoltAfterBattleLoss' in cond)
-      return !!s.battle?.bpDestroyed?.includes(self) && myTrash(s, me).includes(self) && staticSources(s, db, [me], 'summonBoltOnBattleLoss').some((src) => {
+      return !!s.battle?.bpDestroyed?.includes(self) && inMyTrash(s, me, self) && staticSources(s, db, [me], 'summonBoltOnBattleLoss').some((src) => {
         const a = db.get(s.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'summonBoltOnBattleLoss' && x.source === src.source);
         return a?.kind === 'summonBoltOnBattleLoss' && conditionHolds(s, src.cardId, a.if, false, false, db);
       });
@@ -4865,7 +4876,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
 
     case 'subjectToHand': {
       if (!holds(step.if)) return;
-      const ids = [item.subjectId, ...(step.batch ? (item.batchSubjects ?? []) : [])].filter((id): id is string => !!id && myTrash(s, me).includes(id));
+      const ids = [item.subjectId, ...(step.batch ? (item.batchSubjects ?? []) : [])].filter((id): id is string => !!id && inMyTrash(s, me, id));
       for (const id of ids) {
         takeFromTrash(s, id);
         s.players[me].hand.push(id);
@@ -4899,7 +4910,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     case 'payForSummon': {
-      if (!s.players[me].hand.includes(step.cardId) && !myTrash(s, me).includes(step.cardId) && s.players[me].deck[0] !== step.cardId) return;
+      if (!s.players[me].hand.includes(step.cardId) && !inMyTrash(s, me, step.cardId) && s.players[me].deck[0] !== step.cardId) return;
       // BS10 สิงโตควันม่วง: ทิ้งใบบนสุดเด็คลดคอสต์ (ทุกการอัญเชิญ)
       if (!step.millAsked) {
         const mab = db.get(s.cards[step.cardId]!.cardNo).abilities.find((a) => a.kind === 'millCostReduce');
@@ -4981,8 +4992,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const id = step.which === 'self' ? item.sourceId : item.subjectId;
       if (!id || !s.cards[id] || s.cards[id]!.owner !== me) return;
       const p = s.players[me];
-      if (!myTrash(s, me).includes(id) && !p.hand.includes(id)) return;
-      if (myTrash(s, me).includes(id) && !inTrashOk(id)) return;
+      if (!inMyTrash(s, me, id) && !p.hand.includes(id)) return;
+      if (inMyTrash(s, me, id) && !inTrashOk(id)) return;
       if (step.filter && !matchesFilter(s, db, id, step.filter)) return;
       item.steps.unshift({ do: 'placeCores', cardId: id, ...(step.noTriggers ? { noTriggers: true as const } : {}) }, ...(step.then ? [{ do: 'ifOnField' as const, cardId: id, steps: step.then }] : []));
       return;
@@ -5037,7 +5048,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
 
     case 'showSubjectFromTrash': {
       const id = item.subjectId;
-      if (!id || !myTrash(s, me).includes(id) || !inTrashOk(id)) return;
+      if (!id || !inMyTrash(s, me, id) || !inTrashOk(id)) return;
       takeFromTrash(s, id);
       // 2VS2: เมจิคของเพื่อนร่วมทีม = วางแสดงนอกมือของเพื่อน (เจ้าของการ์ด) · เดิมใส่มือเราก่อน แล้ว event cardToHand
       // เห็นว่าการ์ดไม่อยู่ในมือเจ้าของ จึงลบออกจาก shownCards → การ์ดกลายเป็นการ์ดในมือเพื่อนธรรมดา
@@ -5087,10 +5098,10 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
 
     case 'unblockableByCostAtMostSelf':
       if (s.battle?.attackerId === self && onField(ctx, self)) {
-        const min = fieldCost(s, db, self) + 1;
         const prev = s.battle.blockFilter ?? {};
-        // สปิริตคอสต์ไม่เกินสปิริตนี้ป้องกันไม่ได้ (อัลติเมทยังป้องกันได้)
-        s.battle.blockFilter = { anyOf: [{ ...prev, types: ['ultimate'] }, { ...prev, minCost: min }] };
+        // สปิริตคอสต์ไม่เกินสปิริตนี้ป้องกันไม่ได้ (อัลติเมทยังป้องกันได้) · เทียบคอสต์ตอนประกาศป้องกัน
+        // (Catalyze เรียกเบรฟมาร่วมร่างหลังเอฟเฟกต์นี้ = คอสต์รวมเบรฟ · ผู้เล่นรายงาน 86.6.1)
+        s.battle.blockFilter = { anyOf: [{ ...prev, types: ['ultimate'] }, { ...prev, costAboveOf: self }] };
       }
       return;
 
@@ -5539,8 +5550,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const id = target?.uTriggerCardId;
       if (!id || !s.cards[id]) return;
       const owner = s.cards[id]!.owner;
-      if (owner !== me || !s.players[me].trashCards.includes(id)) return;
-      removeFrom(s.players[me].trashCards, id);
+      if (owner !== me || !inMyTrash(s, me, id)) return;
+      takeFromTrash(s, id);
       s.players[me].hand.push(id);
       emit(ctx, { type: 'cardToHand', player: me, cardId: id, from: 'trash' });
       return;
@@ -6114,7 +6125,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     case 'selfFromTrashToHand': {
       const id = item.sourceId;
       const p = s.players[me];
-      if (!myTrash(s, me).includes(id) || !inTrashOk(id)) return;
+      if (!inMyTrash(s, me, id) || !inTrashOk(id)) return;
       takeFromTrash(s, id);
       p.hand.push(id);
       emit(ctx, { type: 'cardToHand', player: me, cardId: id, from: 'trash' });
@@ -7213,7 +7224,7 @@ function toBottom(ctx: Ctx, player: PlayerId, cardId: string): void {
 function inAnyZone(ctx: Ctx, player: PlayerId, cardId: string): boolean {
   // 2VS2: การ์ดของทีมเราอยู่ในโซนของเจ้าของการ์ด (ของเพื่อนร่วมทีมก็ได้)
   const p = ctx.s.cards[cardId]?.owner === player ? ownerZones(ctx.s, cardId) : ctx.s.players[player];
-  return p.deck.includes(cardId) || p.hand.includes(cardId) || p.trashCards.includes(cardId) || p.burst === cardId || onField(ctx, cardId);
+  return p.deck.includes(cardId) || p.hand.includes(cardId) || p.trashCards.includes(cardId) || p.burst === cardId || onField(ctx, cardId) || !!ctx.s.depleting?.includes(cardId);
 }
 
 function detach(ctx: Ctx, player: PlayerId, cardId: string): 'deck' | 'hand' | 'burst' | 'trash' | 'other' {
@@ -7226,8 +7237,8 @@ function detach(ctx: Ctx, player: PlayerId, cardId: string): 'deck' | 'hand' | '
     removeFrom(p.hand, cardId);
     return 'hand';
   }
-  if (p.trashCards.includes(cardId)) {
-    removeFrom(p.trashCards, cardId);
+  if (p.trashCards.includes(cardId) || ctx.s.depleting?.includes(cardId)) {
+    takeFromTrash(ctx.s, cardId);
     return 'trash';
   }
   if (p.burst === cardId) {
@@ -8278,7 +8289,8 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
           // BS28 โกลด์เดียสเวฟ: ผู้ร่วมร่างที่เบรฟถูกทำลาย
           cur.chosenId = id;
         }
-      s.players[owner].trashCards.push(pick);
+      // เบรฟที่ถูกทำลายก็ "รอ" ลงแทรชเหมือนสปิริต (กฎทางการ Ver.7.0)
+      s.depleting = [...(s.depleting ?? []), pick];
       emit(ctx, { type: 'destroyed', cardId: pick, bySource: cur.sourceId });
       // เบรฟที่ร่วมร่างอยู่ไม่ใช่สปิริต: ไม่เปิดเบิร์ส "หลังจากสปิริตของเราถูกทำลายโดยคู่แข่ง" (เจ้าของโปรเจกต์กำหนด)
       break;

@@ -1,5 +1,5 @@
 import type { CardDatabase, CardDef, Step } from '@bs/cards';
-import { assertUsableCore, checkDepletion, checkLifeZero, destroy, drawCard, emit, emitStatic, endGame, lifeDamageLeft, loseLife, newCore, payCost, pendBurst, setPhase, trashBannedBraves, type Ctx } from './ctx';
+import { assertUsableCore, checkDepletion, checkLifeZero, destroy, flushDepleting, drawCard, emit, emitStatic, endGame, lifeDamageLeft, loseLife, newCore, payCost, pendBurst, setPhase, trashBannedBraves, type Ctx } from './ctx';
 import { destroyCard, enqueue, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue } from './effects';
 import { nextRandom, shuffle } from './rng';
 import { normalizeSeats } from './seats';
@@ -909,10 +909,8 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       delete flash.seatsPassed;
     }
     checkDepletion(ctx);
-    if (p.field.includes(cardId)) {
-      queueSummonTriggers(ctx, cardId, newBatch(ctx), { paidWithSoul, fromTrash: inTrash, from: inTrash ? 'trash' : 'hand' });
-      runQueue(ctx);
-    }
+    if (p.field.includes(cardId)) queueSummonTriggers(ctx, cardId, newBatch(ctx), { paidWithSoul, fromTrash: inTrash, from: inTrash ? 'trash' : 'hand' });
+    runQueue(ctx);
   },
 
   deployNexus(ctx, { player, cardId, payment, placement }) {
@@ -1052,6 +1050,8 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     }
     emit(ctx, { type: 'coresMoved', player, count: moves.length });
     checkDepletion(ctx);
+    // ย้ายคอร์เอง (ไม่ใช่เอฟเฟกต์ / การอัญเชิญ) = ลงแทรชทันที
+    flushDepleting(ctx);
   },
 
   setBurst(ctx, { player, cardId }) {
@@ -2134,6 +2134,8 @@ export function applyAction(state: GameState, input: Action, db: CardDatabase): 
     if (!ctx.s.winner) trashBannedBraves(ctx);
     // BS13 เอล-ราฟิล: ไลฟ์ 0 อยู่แล้วไม่มีผล "ไม่แพ้" แล้ว = แพ้
     if (!ctx.s.winner && !ctx.s.choice) checkLifeZero(ctx);
+    // การ์ด "กำลังสูญสลาย" ที่ค้าง (ไม่มีเอฟเฟกต์รอทำงาน) ลงแทรช
+    if (!ctx.s.choice && ctx.s.queue.length === 0) flushDepleting(ctx);
   } catch (e) {
     if (e instanceof RuleError) return { ok: false, error: { code: e.code, message: e.message } };
     throw e;

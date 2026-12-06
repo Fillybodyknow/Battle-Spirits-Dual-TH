@@ -413,7 +413,7 @@ describe('Brave: เท็ปโปนานะฟุชิ', () => {
     s = passBoth(attack(toAttack(s), host));
     s = act(s, { type: 'declareBlock', player: 'p2', blockerId: big });
     s = passBoth(s);
-    expect(s.players.p1.trashCards).toContain(host);
+    expect([...s.players.p1.trashCards, ...(s.depleting ?? [])]).toContain(host); // ถูกทำลาย = รอลงแทรชจนเอฟเฟกต์จบ (กฎทางการ)
     expect(s.choice).toMatchObject({ kind: 'option', player: 'p1' });
     s = choose(s, 0);
     expect(s.choice).toMatchObject({ kind: 'placeCores', cardId: teppo });

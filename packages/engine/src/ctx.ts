@@ -272,7 +272,8 @@ export function destroy(ctx: Ctx, cardId: string, by?: PlayerId, bySource?: stri
     for (const c of gone) delete ctx.s.cores[c];
     if (gone.length > 0) emit(ctx, { type: 'coresRemoved', cardId, count: gone.length, to: 'void' });
   }
-  sendToTrash(ctx, cardId);
+  // ถูกทำลาย = รอ (待機状態) ลงแทรชหลังเอฟเฟกต์ที่เกี่ยวข้องจบ (กฎทางการ Ver.7.0 / Ver.11)
+  depleteToTrash(ctx, cardId);
   // BS12 มิสึรุกิ: ถูกทำลายโดยเอฟเฟกต์ของเบิร์สที่นับอยู่
   const bk = ctx.s.burstKills;
   if (bk && spirit && bySource === bk.burstId && owner !== bk.controller) bk.count++;
@@ -406,7 +407,7 @@ export function checkDepletion(ctx: Ctx): string[] {
         // สูญสลายเพราะ "Lv คอสต์ +N" (คอร์ถึง Lv1 ตามที่พิมพ์ แต่ไม่ถึงเมื่อรวม +N) → เรืองแสงการ์ดต้นเหตุก่อน
         if (levelOf(def, card.cores.length) > 0) emitStatic(ctx, levelBoostSources(ctx.s, ctx.db, cardId));
         const underCount = card.under?.length ?? 0;
-        sendToTrash(ctx, cardId);
+        depleteToTrash(ctx, cardId);
         emit(ctx, { type: 'depleted', cardId });
         depleted.push(cardId);
         // BS27 เบรฟแคปริคอร์น / จูเดคก้า: "เมื่อสปิริต/อัลติเมทของคู่แข่งสูญสลาย" (สูญสลายเอง เช่น จ่ายคอร์ / Lv คอสต์ +N)
@@ -427,6 +428,31 @@ export function checkDepletion(ctx: Ctx): string[] {
     }
   }
   return depleted;
+}
+
+/**
+ * สูญสลาย / ถูกทำลาย: ออกจากสนามทันที แต่ "รอ" (待機状態) ยังไม่อยู่ในแทรช → ลงแทรชเมื่อเอฟเฟกต์ที่ทำงานอยู่ (และที่เกิดต่อจากมัน) จบ (flushDepleting)
+ * กฎทางการ (rule/revised.html Ver.7.0 / Ver.11): 「同時に発揮する効果とそれによる派生効果をすべて解決してから、カードをトラッシュに置く」 + Q&A 消滅に関して Q5
+ * ระหว่างรอ: เอฟเฟกต์ที่อ้างการ์ดใบนั้นเจาะจง (ตัวเอง / การ์ดที่ถูกทำลาย) ยังหยิบได้ (`inMyTrash` ใน effects.ts) · การเลือกจากแทรชทั่วไปไม่เห็น
+ * นอกเอฟเฟกต์ (ย้ายคอร์เอง) = ลงแทรชทันที
+ */
+export function depleteToTrash(ctx: Ctx, cardId: string): void {
+  const before = new Set(ownerZones(ctx.s, cardId).trashCards);
+  sendToTrash(ctx, cardId);
+  const zones = ownerZones(ctx.s, cardId);
+  const held = zones.trashCards.filter((id) => !before.has(id));
+  if (held.length === 0) return;
+  zones.trashCards = zones.trashCards.filter((id) => before.has(id));
+  ctx.s.depleting = [...(ctx.s.depleting ?? []), ...held];
+}
+
+/** การ์ด "กำลังสูญสลาย" (state.depleting) ลงแทรชของเจ้าของ · คืน true ถ้ามีการ์ดย้าย */
+export function flushDepleting(ctx: Ctx): boolean {
+  const held = ctx.s.depleting;
+  if (!held || held.length === 0) return false;
+  ctx.s.depleting = undefined;
+  for (const id of held) ownerZones(ctx.s, id).trashCards.push(id);
+  return true;
 }
 
 /** Core ที่ใช้จ่าย/วางได้ ต้องเป็นของเรา และอยู่ใน Reserve หรือบนการ์ดในสนามเรา (ห้ามใช้จาก Trash) */

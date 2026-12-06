@@ -70,6 +70,22 @@ const normalCores = (s: GameState, p: PlayerId = 'p1') => s.players[p].reserve.f
 const attack = (s: GameState, attackerId: string) => act(act(s, { type: 'endMain', player: 'p1' }), { type: 'declareAttack', player: 'p1', attackerId });
 
 describe('Booster Set 05', () => {
+  it('ชิซุรุ Catalyze โอนิมารุ-ชินอุจิ มาร่วมร่าง: "คอสต์ไม่เกินสปิริตนี้" เทียบคอสต์ตอนป้องกัน (5+6 = 11) จัดจ์เมนต์คอสต์ 10 ป้องกันไม่ได้ (ผู้เล่นรายงาน 86.6.1)', () => {
+    let s = setup();
+    const chi = put(s, 'p1', no('เจ้าหญิงดาบศักดิ์สิทธิ์ ชิซุรุ'), 3, true);
+    const oni = inHand(s, 'p1', no('ดาบมังกรเพลิง โอนิมารุ-ชินอุจิ'));
+    s.players.p1.hand = s.players.p1.hand.filter((x) => x !== oni);
+    s.players.p1.burst = oni;
+    const jd = put(s, 'p2', no('มังกรล้างสังหารแห่งการตัดสินโทษ จัดจ์เมนต์ ดราโกนิส'), 1);
+    s = act(s, { type: 'endMain', player: 'p1' });
+    s = choose(s, s.choice!.kind === 'option' ? s.choice!.options.length - 1 : 0); // จัดจ์เมนต์ เริ่มแอทแท็คสเต็ป: ไม่ใช้
+    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: chi });
+    s = choose(s, 0); // Catalyze
+    s = choose(s, chi); // โอนิมารุร่วมร่างกับชิซุรุ
+    expect(s.cards[chi]!.braves).toEqual([oni]);
+    expect(blockersFor(s, db, 'p2')).not.toContain(jd);
+  });
+
   it('อาเมะโอชิโนะมิโคโตะ (มี Soul Core): สปิริตคู่แข่งคอสต์ 0/2/4/7 Lv คอสต์ +3', () => {
     const s = setup();
     put(s, 'p1', no('ราชาวิญญาณเทพ อาเมะโอชิโนะมิโคโตะ'), 1, true);
