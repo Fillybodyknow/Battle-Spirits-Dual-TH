@@ -597,7 +597,17 @@ function queueMillTriggers(ctx: Ctx, item: QueuedEffect, milled: string[]): void
  *  - คัปปัปปะ: มี Soul Core → อยู่ต่อแบบเสื่อมสภาพเอง (ต่อสู้ด้วย)
  *  - อินุงามิ: ทิ้งเมจิคบนมือ 1 ใบ → อยู่ต่อแบบฟื้นสภาพ (ต่อสู้ด้วย)
  */
-function findReplacement(
+type Replacement = { id: string; ab: Extract<Ability, { kind: 'replaceDestroy' }>; braveId?: string };
+
+function findReplacement(...args: Parameters<typeof findReplacements>): Replacement | null {
+  return findReplacements(...args)[0] ?? null;
+}
+
+/**
+ * เอฟเฟกต์ replaceDestroy ทุกอันที่ใช้กับการ์ดใบนี้ได้ตอนนี้ (เรียงตามลำดับบนสนาม)
+ * มีมากกว่า 1 อัน (เช่น แอสเคลปิโอซ "กลับมาที่ฟิลด์" + วิแอร์เจ "กลับขึ้นมือ") = เจ้าของเลือกเองว่าใช้อันไหน (ดู destroyCard)
+ */
+function findReplacements(
   ctx: Ctx,
   cardId: string,
   byEffect: boolean,
@@ -605,7 +615,8 @@ function findReplacement(
   destroyerId?: string,
   /** สูญสลาย (ไม่ใช่ถูกทำลาย): เฉพาะความสามารถที่เขียน "ถูกทำลาย/สูญสลาย" (alsoDepleted) */
   depleted = false,
-): { id: string; ab: Extract<Ability, { kind: 'replaceDestroy' }>; braveId?: string } | null {
+): Replacement[] {
+  const out: Replacement[] = [];
   const { s, db } = ctx;
   const owner = s.players[s.cards[cardId]!.owner];
   const name = db.get(s.cards[cardId]!.cardNo).name;
@@ -621,7 +632,7 @@ function findReplacement(
         if (ab.oncePerTurn && s.cards[b]!.usedThisTurn.includes(ab.source)) continue;
         if (ab.destroyer && !(destroyerId && s.cards[destroyerId] && s.cards[destroyerId]!.owner !== s.cards[cardId]!.owner && matchesFilter(s, db, destroyerId, ab.destroyer))) continue;
         if (ab.if && !conditionHolds(s, cardId, ab.if, false, false, db)) continue;
-        return { id: cardId, ab, braveId: b };
+        out.push({ id: cardId, ab, braveId: b });
       }
     }
   }
@@ -670,10 +681,10 @@ function findReplacement(
       if (ab.summonFromHand && !handCards(s, s.cards[cardId]!.owner).some((h) => matchesFilter(s, db, h, ab.summonFromHand!))) continue;
       // PX14 กริฟฟี-โอวล์: ต้องมีการ์ดในแทรชที่ตรงตัวกรองอย่างน้อย 1 ใบ
       if (ab.returnTrashAll && !owner.trashCards.some((t) => matchesFilter(s, db, t, ab.returnTrashAll!))) continue;
-      return { id, ab };
+      out.push({ id, ab });
     }
   }
-  return null;
+  return out;
 }
 
 /** replaceDestroy.afterDestroy: เอฟเฟกต์ "นำการ์ดที่ถูกทำลายจากแทรชกลับขึ้นมือ" ของการ์ดต้นเหตุ (ask = "สามารถ…") */
@@ -800,7 +811,12 @@ function stayDestroyed(
  *  - มีเอฟเฟกต์แทนที่: ทำเองเลย (auto) หรือถามเจ้าของก่อน (เข้าคิวหน้าสุด ทำก่อนขั้นถัดไปของเอฟเฟกต์ที่ทำลาย)
  *  - trigger "ถูกทำลาย" ของการ์ดที่ถูกทำลาย (ใช้เลเวล/Soul Core ก่อนออกจากสนาม) และของการ์ดอื่นของเจ้าของ
  */
-export function destroyCard(ctx: Ctx, cardId: string, by: PlayerId, opts: { bySource?: string; effect?: boolean; noReplace?: boolean } = {}): void {
+export function destroyCard(
+  ctx: Ctx,
+  cardId: string,
+  by: PlayerId,
+  opts: { bySource?: string; effect?: boolean; noReplace?: boolean; /** เจ้าของเลือกแล้วว่าใช้ replaceDestroy อันนี้ (มีหลายอันให้เลือก) */ only?: { id: string; source: number } } = {},
+): void {
   const { s, db } = ctx;
   const card = s.cards[cardId]!;
   const owner = card.owner;
@@ -896,7 +912,42 @@ export function destroyCard(ctx: Ctx, cardId: string, by: PlayerId, opts: { bySo
   }
   let returnBy: { id: string; source: number; ask: boolean } | undefined;
   if (!opts.noReplace) {
-    const repl = findReplacement(ctx, cardId, !!opts.effect, by === owner, opts.bySource);
+    const all = findReplacements(ctx, cardId, !!opts.effect, by === owner, opts.bySource);
+    // การ์ดชื่อเดียวกัน บรรทัดเดียวกัน (เช่น วิแอร์เจ 2 ใบ) ผลเหมือนกัน = นับเป็นอันเดียว
+    const distinct = all.filter((r, i) => all.findIndex((x) => s.cards[x.id]!.cardNo === s.cards[r.id]!.cardNo && x.ab.source === r.ab.source && x.braveId === r.braveId) === i);
+    // หลายเอฟเฟกต์ใช้กับการ์ดใบนี้ได้พร้อมกัน (แอสเคลปิโอซ "กลับมาที่ฟิลด์" + วิแอร์เจ "กลับขึ้นมือ"):
+    // เจ้าของเลือกว่าให้อันไหนทำงาน (อันแรกที่ทำงานย้ายการ์ดไปแล้ว อันอื่นไม่มีผล) · ผู้เล่นรายงาน 86.7.0
+    if (!opts.only && distinct.length > 1) {
+      const name = db.get(card.cardNo).name;
+      const label = (r: Replacement) => {
+        const src = db.get(s.cards[r.braveId ?? r.id]!.cardNo).name;
+        const what = r.ab.toHand
+          ? r.ab.afterDestroy
+            ? 'ถูกทำลาย แล้วกลับขึ้นมือ'
+            : 'กลับขึ้นมือแทนการถูกทำลาย'
+          : `อยู่บนฟิลด์ต่อแบบ${(r.ab.state === 'same' ? card.state : (r.ab.state ?? 'exhausted')) === 'refresh' ? 'ฟื้นสภาพ' : 'เสื่อมสภาพ'}`;
+        return `${src}: ${name} ${what}`;
+      };
+      s.queue.unshift({
+        controller: owner,
+        sourceId: distinct[0]!.id,
+        source: distinct[0]!.ab.source,
+        steps: [
+          {
+            do: 'chooseOne',
+            prompt: `${name} ถูกทำลาย: เลือกเอฟเฟกต์ที่จะใช้`,
+            options: distinct.map((r) => ({
+              label: label(r),
+              steps: [{ do: 'destroyCard', cardId, by, ...(opts.bySource ? { bySource: opts.bySource } : {}), effect: !!opts.effect, only: { id: r.braveId ?? r.id, source: r.ab.source } } as Step],
+            })),
+          },
+        ],
+        paidWithSoul: false,
+        trashWhenDone: false,
+      });
+      return;
+    }
+    const repl = opts.only ? (distinct.find((r) => (r.braveId ?? r.id) === opts.only!.id && r.ab.source === opts.only!.source) ?? null) : (distinct[0] ?? null);
     // "เมื่อถูกทำลาย…กลับขึ้นมือ" (วิแอร์เจ ฯลฯ): ไม่ใช่การแทนที่ = ถูกทำลายจริงก่อน
     if (repl?.ab.toHand && repl.ab.afterDestroy) returnBy = { id: repl.id, source: repl.ab.source, ask: !!repl.ab.ask };
     else if (repl) {
@@ -4468,10 +4519,20 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         const bab = db.get(s.cards[burst]!.cardNo).abilities.find((a) => a.kind === 'burst');
         if (bab?.kind === 'burst') {
           const banned = new Set<Step['do']>(['summonThisFree', 'payToUseFlash', 'summonCardFree', 'placeThisSong', 'openBurst']);
-          const strip = (steps: Step[]): Step[] =>
-            steps
-              .filter((x) => !banned.has(x.do))
-              .map((x) => (x.do === 'chooseOne' ? { ...x, options: x.options.map((o) => ({ ...o, steps: strip(o.steps) })) } : x));
+          // ตัดทุกชั้น (chooseOne / when / then …) · ตัดคำสั่งอัญเชิญ/วางแล้ว ตัดขั้นที่ตามหลังในรายการเดียวกันด้วย
+          // ("หลังจากนั้น…สปิริตนี้" หมายถึงการ์ดที่ไม่ได้ลงสนาม) ไม่งั้นทำงานกับอิกคาคุแทน
+          // (ผู้เล่นรายงาน 86.7.0: เบิร์นนิ่ง-โซลดราก้อน when(ไลฟ์≤3, [อัญเชิญ, คอร์แทรช→สปิริตนี้]) → อิกคาคุถูกอัญเชิญซ้ำเป็นฟื้นสภาพ + ได้คอร์)
+          const strip = (steps: Step[]): Step[] => {
+            const out: Step[] = [];
+            for (const x of steps) {
+              if (banned.has(x.do)) break;
+              const y = { ...x } as Record<string, unknown>;
+              for (const k of ['steps', 'else', 'then'] as const) if (Array.isArray(y[k])) y[k] = strip(y[k] as Step[]);
+              if (x.do === 'chooseOne') y.options = x.options.map((o) => ({ ...o, steps: strip(o.steps) }));
+              out.push(y as Step);
+            }
+            return out;
+          };
           const steps = strip(bab.steps);
           if (steps.length > 0) {
             const name = db.get(s.cards[burst]!.cardNo).name;
@@ -4996,7 +5057,9 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     case 'destroyCard':
-      if (onField(ctx, step.cardId)) destroyCard(ctx, step.cardId, step.by, { ...(step.bySource ? { bySource: step.bySource } : {}), effect: true, noReplace: true });
+      // only = เจ้าของเลือกเอฟเฟกต์แทนที่แล้ว (มีหลายอัน): ทำลายโดยใช้อันนั้น · ไม่มี = ทำลายจริง (ไม่ใช้เอฟเฟกต์แทนที่)
+      if (onField(ctx, step.cardId))
+        destroyCard(ctx, step.cardId, step.by, { ...(step.bySource ? { bySource: step.bySource } : {}), effect: step.effect ?? true, ...(step.only ? { only: step.only } : { noReplace: true }) });
       return;
 
     case 'destroyedButStays': {
@@ -7061,7 +7124,13 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       };
       if (!holdsFree(step.if)) return;
       // ตัวเลือกที่ทำไม่ได้ (เช่น "สามารถ X เพื่อ Y" ที่ทำได้ไม่ครบสองท่อน) ไม่แสดง
-      const options = step.options.filter((o) => (o.steps[0]?.do === 'soulToTrash' ? holdsFree(o.if) : holds(o.if)));
+      // "สามารถอัญเชิญไม่จ่ายคอสต์จากมือ" แต่ไม่มีการ์ดที่อัญเชิญแบบนี้ได้ (เช่น เลโอเบรฟ "อัญเชิญไม่ได้ถ้าไม่จ่ายคอสต์อย่างน้อย 1") = ไม่แสดง
+      const freeHandOk = (o: (typeof step.options)[number]): boolean => {
+        const f = o.steps[0];
+        if (f?.do !== 'summonFromHandFree' || f.summonBolt) return true;
+        return handPool(me, f).some((id) => matchesFilter(s, db, id, f.filter) && freeSummonOk(id));
+      };
+      const options = step.options.filter((o) => (o.steps[0]?.do === 'soulToTrash' ? holdsFree(o.if) : holds(o.if)) && freeHandOk(o));
       if (!options.some((o) => o.steps.length > 0)) return;
       ask(ctx, item, { kind: 'option', prompt: step.prompt ?? 'เลือก 1 อย่าง', options: options.map((o) => o.label), step: { ...step, options } });
       return;

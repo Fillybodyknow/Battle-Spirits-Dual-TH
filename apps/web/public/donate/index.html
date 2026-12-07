@@ -3,21 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- หน้าสนับสนุน: ไม่มีลิงก์จากในแอป (เข้าด้วยการพิมพ์ /donate เท่านั้น) · ไม่ให้เครื่องมือค้นหาเก็บ -->
+    <!-- หน้าสนับสนุน: ไม่มีลิงก์จากในแอป (แจกลิงก์ทาง Discord) · ไม่ให้เครื่องมือค้นหาเก็บ -->
     <meta name="robots" content="noindex, nofollow" />
     <title>สนับสนุน Battle Eternal Duel</title>
     <meta name="theme-color" content="#0b1530" />
     <link rel="icon" type="image/png" href="../icons/icon-192.png" />
     <style>
       /*
-       * QR PromptPay ของบัญชีเจ้าของเกม (โอนตรง): ภาพ = qr.png ในโฟลเดอร์นี้ (apps/web/public/donate/qr.png)
-       * ชื่อบัญชี = config.js (ใช้ร่วมกับหน้าสร้างใบขอบคุณ /donate/thanks/) · ไม่มีภาพ = ขึ้นข้อความว่ายังไม่ได้ใส่
+       * จ่ายเงินที่หน้า EasyDonate (ลิงก์ = easydonateUrl ใน config.js) · เว็บเราไม่รับเงินเอง
+       * โดเนทแล้ว: EasyDonate → /api/easydonate (server/easydonate.ts) → GitHub Actions สร้างภาพใบขอบคุณ → ห้อง Discord
+       * ภาพตัวอย่าง preview.png สร้างจาก scripts/donate-card/render.mjs (วิธีสร้างอยู่หัวไฟล์นั้น)
        */
       :root {
         --bg-1: #1b2d6b;
         --bg-2: #070b1f;
         --gold-1: #fde68a;
         --gold-2: #f59e0b;
+        --rose-1: #be123c;
+        --rose-2: #4c0519;
         --text: #e5e7eb;
         --muted: #94a3b8;
         --panel: rgba(15, 23, 42, 0.72);
@@ -42,7 +45,7 @@
       }
       main {
         width: 100%;
-        max-width: 440px;
+        max-width: 560px;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -53,7 +56,7 @@
         width: 72px;
         height: 72px;
         border-radius: 18px;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 24px rgba(56, 189, 248, 0.35);
       }
       h1 {
         margin: 0;
@@ -87,53 +90,38 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 12px;
-      }
-      .qr {
-        width: 100%;
-        max-width: 280px;
-        aspect-ratio: 1;
-        background: #fff;
-        border-radius: 12px;
-        padding: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.6), 0 10px 30px rgba(0, 0, 0, 0.5);
-      }
-      .qr img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-      }
-      .qr .missing {
-        color: #475569;
-        font-size: 14px;
-        padding: 16px;
-      }
-      .account {
-        margin: 0;
-        font-size: 15px;
-        color: var(--muted);
-      }
-      .account b {
-        color: var(--text);
+        gap: 14px;
       }
       .btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-height: 44px;
-        padding: 0 20px;
+        gap: 8px;
+        min-height: 48px;
+        padding: 0 26px;
         border-radius: 999px;
         font-weight: 800;
-        font-size: 15px;
+        font-size: 16px;
         text-decoration: none;
+        font-family: inherit;
+        border: 0;
+        cursor: pointer;
       }
-      .btn-gold {
-        background: linear-gradient(180deg, var(--gold-1), var(--gold-2));
-        color: #1c1203;
-        box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+      .btn-donate {
+        background: linear-gradient(180deg, var(--rose-1), var(--rose-2));
+        color: #fff1f2;
+        border: 2px solid var(--gold-2);
+        box-shadow: 0 0 20px rgba(190, 18, 60, 0.5);
+        font-size: 18px;
+        min-height: 56px;
+        padding: 0 34px;
+      }
+      .btn-donate:hover {
+        filter: brightness(1.12);
+      }
+      .btn-donate[aria-disabled='true'] {
+        filter: grayscale(0.8) brightness(0.7);
+        pointer-events: none;
       }
       .btn-ghost {
         color: #bae6fd;
@@ -143,6 +131,18 @@
         margin: 0;
         font-size: 13px;
         color: var(--muted);
+      }
+      .preview-title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+        color: #bae6fd;
+      }
+      .preview {
+        width: 100%;
+        height: auto;
+        border-radius: 10px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
       }
       ul {
         margin: 0;
@@ -163,9 +163,8 @@
         flex: none;
         width: 22px;
         text-align: center;
-      }
-      .warn {
-        color: #fecaca;
+        color: var(--gold-1);
+        font-weight: 900;
       }
       footer {
         font-size: 12px;
@@ -181,24 +180,26 @@
         <small>BATTLE ETERNAL DUEL</small>
       </h1>
       <p class="lead">
-        ขอบคุณทุกคนที่เล่นและอยากช่วยสนับสนุนนะครับ 🙏<br />
+        ขอบคุณทุกคนที่เล่นและอยากช่วยสนับสนุนนะครับ<br />
         เกมนี้เปิดให้เล่นฟรี และจะฟรีต่อไป
       </p>
 
       <section class="panel">
-        <div class="qr" id="qr">
-          <img src="qr.png" alt="PromptPay QR สำหรับสนับสนุน" id="qr-img" />
-        </div>
-        <p class="account" id="account-row">ชื่อบัญชีที่จะขึ้นตอนสแกน: <b id="account"></b></p>
-        <a class="btn btn-gold" href="qr.png" download="battle-eternal-duel-promptpay.png" id="save">บันทึกภาพ QR</a>
-        <p class="hint">บนมือถือ: กดบันทึกภาพ แล้วเปิดแอปธนาคาร → สแกน → เลือกรูปจากเครื่อง</p>
+        <a class="btn btn-donate" id="donate" href="#" target="_blank" rel="noopener" aria-disabled="true">สนับสนุนผ่าน EasyDonate</a>
+        <p class="hint" id="donate-hint">กดแล้วจะไปหน้าชำระเงินของ EasyDonate · ใส่ชื่อ จำนวนเงิน และข้อความได้ที่หน้านั้น</p>
+      </section>
+
+      <section class="panel">
+        <p class="preview-title">โดเนทแล้ว ใบขอบคุณพร้อมชื่อของคุณจะขึ้นในห้อง Discord แบบนี้</p>
+        <img class="preview" src="preview.png" width="720" height="480" alt="ตัวอย่างใบขอบคุณ: คุณผู้ใจดี จำนวนเงิน 100 บาท" />
+        <p class="hint">ชื่อและข้อความในภาพ = ที่กรอกในหน้า EasyDonate (อีโมจิจะไม่แสดงในภาพ) · ขึ้นภายในประมาณ 1 นาที</p>
       </section>
 
       <section class="panel">
         <ul>
-          <li><span>💳</span><span>สแกนได้จากแอปธนาคารทุกธนาคาร (PromptPay) จะสนับสนุนเท่าไหร่ก็ได้ ไม่มีขั้นต่ำ</span></li>
-          <li><span>🛠️</span><span>เงินสนับสนุนใช้เป็นค่าโดเมน ค่าเซิร์ฟเวอร์ออนไลน์ และเวลาทำการ์ดชุดใหม่ ๆ</span></li>
-          <li><span>🎮</span><span>ไม่สนับสนุนก็เล่นได้ครบทุกอย่างเหมือนเดิม ไม่มีของในเกมที่ต้องจ่ายเงิน</span></li>
+          <li><span>1</span><span>จ่ายได้หลายช่องทางผ่าน EasyDonate จะสนับสนุนเท่าไหร่ก็ได้</span></li>
+          <li><span>2</span><span>เงินสนับสนุนใช้เป็นค่าโดเมน ค่าเซิร์ฟเวอร์ออนไลน์ และเวลาทำการ์ดชุดใหม่ ๆ</span></li>
+          <li><span>3</span><span>ไม่สนับสนุนก็เล่นได้ครบทุกอย่างเหมือนเดิม ไม่มีของในเกมที่ต้องจ่ายเงิน</span></li>
         </ul>
       </section>
 
@@ -206,18 +207,19 @@
       <footer>Battle Eternal Duel</footer>
     </main>
 
-    <!-- ชื่อบัญชี: แก้ที่ config.js (ใช้ร่วมกับหน้าสร้างใบขอบคุณ) -->
+    <!-- ลิงก์หน้าชำระเงิน: แก้ที่ config.js (easydonateUrl) -->
     <script src="config.js"></script>
     <script>
       (function () {
-        var name = (window.DONATE && window.DONATE.accountName) || '';
-        if (name) document.getElementById('account').textContent = name;
-        else document.getElementById('account-row').hidden = true;
-        // ไม่มีภาพ qr.png (เว็บตอบหน้าแอปแทน = ภาพเสีย): ขึ้นข้อความแทน และซ่อนปุ่มบันทึก
-        document.getElementById('qr-img').addEventListener('error', function () {
-          document.getElementById('qr').innerHTML = '<div class="missing">ยังไม่ได้ใส่ภาพ QR<br />(apps/web/public/donate/qr.png)</div>';
-          document.getElementById('save').style.display = 'none';
-        });
+        var url = (window.DONATE && window.DONATE.easydonateUrl) || '';
+        var a = document.getElementById('donate');
+        if (/^https:\/\//.test(url)) {
+          a.href = url;
+          a.removeAttribute('aria-disabled');
+        } else {
+          a.textContent = 'ยังไม่เปิดรับสนับสนุน';
+          document.getElementById('donate-hint').textContent = 'กำลังเตรียมช่องทางสนับสนุน กลับมาใหม่เร็ว ๆ นี้นะครับ';
+        }
       })();
     </script>
   </body>

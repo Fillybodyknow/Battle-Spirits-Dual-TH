@@ -479,3 +479,45 @@ describe('เบรฟเกินจำนวนเมื่อ "ร่วม�
     expect(braveFits(db.get(no('เกราะดาวสิงห์ เลโอเบรฟ')), c9)).toBe(true);
   });
 });
+
+describe('เอฟเฟกต์ "เมื่อถูกทำลาย" หลายอันใช้กับการ์ดใบเดียว = เจ้าของเลือก (ผู้เล่นรายงาน 86.7.0)', () => {
+  const BIG = db.all().find((c) => c.type === 'spirit' && c.effects.length === 0 && c.levels[0]?.bp !== undefined && c.levels[0].bp >= 20000 && c.levels[0].cores === 1)!.cardNo;
+  /** วิแอร์เจ Lv2 อยู่บนสนามก่อน แอสเคลปิโอซ Lv2 · สปิริตดาราจักรอีกตัวโจมตีแล้วแพ้การเทียบ BP ในแอทแท็คสเต็ปของเรา */
+  function lose(): { s: GameState; atk: string } {
+    let s = setup();
+    put(s, 'p1', no('เทพสงครามกันย์ วิแอร์เจ'), 2);
+    put(s, 'p1', no('เทพจักรพรรดิราชันอสรพิษ แอสเคลปิโอซ'), 4);
+    const atk = put(s, 'p1', no('เทพจักรพรรดิราชันอสรพิษ แอสเคลปิโอซ'), 1);
+    const big = put(s, 'p2', BIG, 1);
+    s = attack(toAttack(s), atk);
+    while (s.battle?.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+    s = act(s, { type: 'declareBlock', player: 'p2', blockerId: big });
+    while (s.battle?.flash && !s.choice) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+    return { s, atk };
+  }
+
+  it('ถามเจ้าของ: แอสเคลปิโอซ (กลับมาที่ฟิลด์แบบฟื้นสภาพ) หรือ วิแอร์เจ (ถูกทำลายแล้วกลับขึ้นมือ)', () => {
+    const { s } = lose();
+    expect(s.choice?.kind).toBe('option');
+    const opts = (s.choice as { options: string[] }).options;
+    expect(opts.some((o) => o.startsWith('เทพจักรพรรดิราชันอสรพิษ แอสเคลปิโอซ:') && o.includes('ฟื้นสภาพ'))).toBe(true);
+    expect(opts.some((o) => o.startsWith('เทพสงครามกันย์ วิแอร์เจ:') && o.includes('กลับขึ้นมือ'))).toBe(true);
+  });
+
+  it('เลือกแอสเคลปิโอซ = อยู่บนฟิลด์แบบฟื้นสภาพ', () => {
+    let { s, atk } = lose();
+    s = option(s, 'เทพจักรพรรดิราชันอสรพิษ แอสเคลปิโอซ:');
+    s = finishBattle(s);
+    expect(s.players.p1.field).toContain(atk);
+    expect(s.cards[atk]!.state).toBe('refresh');
+  });
+
+  it('เลือกวิแอร์เจ = ถูกทำลายแล้วกลับขึ้นมือ', () => {
+    let { s, atk } = lose();
+    s = option(s, 'เทพสงครามกันย์ วิแอร์เจ:');
+    s = finishBattle(s);
+    expect(s.players.p1.field).not.toContain(atk);
+    expect(s.players.p1.hand).toContain(atk);
+    expect(s.log.some((e) => e.type === 'destroyed' && e.cardId === atk)).toBe(true);
+  });
+});

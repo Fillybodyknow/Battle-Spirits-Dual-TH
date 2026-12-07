@@ -136,6 +136,24 @@ describe('SD27 (Starter Deck อัลติเมท โซดิแอค)', (
     expect(baseCost(s, db, g)).toBe(5);
   });
 
+  it('โฮโรโร-กิอุม อัญเชิญ: เบรฟดาราจักรในมือมีแต่เลโอเบรฟ (อัญเชิญไม่ได้ถ้าไม่จ่ายคอสต์) = ไม่ถาม (ผู้เล่นรายงาน 86.7.0)', () => {
+    const summonHoro = (extra: string) => {
+      let s = setup();
+      const horo = card(s, 'p1', no('ผู้เฝ้ามองกาลเวลา โฮโรโร-กิอุม'), 'hand');
+      const b = card(s, 'p1', no(extra), 'hand');
+      const r = s.players.p1.reserve;
+      const cost = baseCost(s, db, horo);
+      s = act(s, { type: 'summon', player: 'p1', cardId: horo, payment: r.slice(0, cost), placement: r.slice(cost, cost + 1) });
+      return { s, b };
+    };
+    const leo = summonHoro('เกราะดาวสิงห์ เลโอเบรฟ');
+    expect(leo.s.choice).toBeNull();
+    expect(leo.s.players.p1.hand).toContain(leo.b);
+    // เบรฟดาราจักรที่อัญเชิญไม่จ่ายคอสต์ได้ = ยังถามตามปกติ
+    const sword = summonHoro('ดาบดาราจักร โซดิแอคซอร์ด');
+    expect(sword.s.choice?.kind).toBe('option');
+  });
+
   it('เอริดานัส Lv2: อัญเชิญสปิริตดาราจักร + เสื่อมสภาพเอริดานัส = ลดคอสต์ครบทุกช่อง', () => {
     let s = setup();
     const eri = put(s, 'p1', no('เอริดานัส-ดราก้อน'), 3); // Lv2

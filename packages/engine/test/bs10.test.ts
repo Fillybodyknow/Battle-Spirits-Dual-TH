@@ -522,6 +522,33 @@ describe('Booster Set 10', () => {
     expect(s.choice?.kind === 'payCost').toBe(false);
   });
 
+  it('อิกคาคุ Lv3 + เบิร์นนิ่ง-โซลดราก้อน: คำสั่งอัญเชิญที่ซ้อนในเงื่อนไขไม่ทำงาน · อิกคาคุไม่ถูกอัญเชิญซ้ำ/ไม่ได้คอร์ (ผู้เล่นรายงาน 86.7.0)', () => {
+    let s = setup();
+    const ikkaku = put(s, 'p1', no('ขุนศึกมังกรทะเล อิกคาคุ'), 4);
+    const burst = card(s, 'p2', no('จักรพรรดิมังกรเซ็นโงคุ เบิร์นนิ่ง-โซลดราก้อน'), 'hand');
+    s.players.p2.hand = s.players.p2.hand.filter((id) => id !== burst);
+    s.players.p2.burst = burst;
+    s.players.p1.life = s.players.p1.life.slice(0, 3); // ไลฟ์เราไม่เกิน 3
+    s.players.p1.trashCores.push(...s.players.p1.reserve.splice(0, 3)); // มีคอร์ในแทรช
+    const cores = s.cards[ikkaku]!.cores.length;
+    s = attack(s, ikkaku);
+    expect(s.players.p2.trashCards).toContain(burst);
+    const k = s.choice?.kind === 'option' ? optionIndex(s, 'สั่งใช้เอฟเฟกต์เบิร์ส') : -1;
+    expect(k).toBeGreaterThanOrEqual(0);
+    s = choose(s, k);
+    // ตอบคำถามที่ตามมาให้จบ (ถ้าคำสั่งอัญเชิญหลุดมา = ถามวางคอร์ให้อิกคาคุ)
+    for (let i = 0; i < 6 && s.choice; i++) {
+      const c = s.choice;
+      if (c.kind === 'placeCores') s = choose(s, { pay: s.players.p1.reserve.slice(0, Math.max(1, c.min)) });
+      else if (c.kind === 'option') s = choose(s, 0);
+      else break;
+    }
+    expect(s.cards[ikkaku]!.state).toBe('exhausted');
+    expect(s.cards[ikkaku]!.cores).toHaveLength(cores);
+    expect(s.players.p1.field).not.toContain(burst);
+    expect(s.log.some((e) => e.type === 'summoned' && e.cardId === ikkaku)).toBe(false);
+  });
+
   it('คำสาปบงการชีพ: ไร้สีเฉพาะเมื่อถูกสั่งใช้โดย Catalyze', () => {
     // เปิดตามเงื่อนไขปกติ (คู่แข่งโจมตี) = ไม่ไร้สี
     let s = setup();

@@ -665,7 +665,16 @@ export type Step =
   /** (engine ใช้ภายใน) จ่ายคอสต์เพื่ออัญเชิญ cardId จากมือ */
   | { do: 'payForSummon'; cardId: string; cost: number; /** BS25 เบิร์นนิ่งซอร์ด: จ่ายแล้วร่วมร่างกับการ์ดนี้โดยตรง (แทนการวางคอร์) */ braveOnto?: { hostId: string; then?: Step[] }; /** (engine ใช้ภายใน) รวมคอสต์เพิ่มของสิงโตควันม่วงแล้ว */ taxPaid?: true; /** (engine ใช้ภายใน) ถามทิ้งเด็คลดคอสต์แล้ว */ millAsked?: true }
   /** (engine ใช้ภายใน) ทำลายการ์ด (ไม่ถามเอฟเฟกต์แทนที่ซ้ำ) */
-  | { do: 'destroyCard'; cardId: string; by: 'p1' | 'p2'; bySource?: string }
+  | {
+      do: 'destroyCard';
+      cardId: string;
+      by: 'p1' | 'p2';
+      bySource?: string;
+      /** false = ถูกทำลายจากการต่อสู้ (ค่าเริ่มต้น true = เอฟเฟกต์) */
+      effect?: boolean;
+      /** เจ้าของเลือกเอฟเฟกต์แทนที่อันนี้แล้ว (ไม่มี = ทำลายจริง ไม่ใช้เอฟเฟกต์แทนที่) */
+      only?: { id: string; source: number };
+    }
   /** (engine ใช้ภายใน) การ์ดอยู่บนสนามต่อในรูปแบบเสื่อมสภาพ */
   | { do: 'exhaustCard'; cardId: string }
   /** (engine ใช้ภายใน) ถือว่าถูกทำลายแล้ว แต่ยังอยู่บนสนาม (เอฟเฟกต์แทนที่) ในสภาพ state (ไม่ระบุ = เสื่อมสภาพ) */

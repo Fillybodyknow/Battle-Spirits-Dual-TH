@@ -2092,6 +2092,13 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
   const reorderOver = useGame((s) => !!order && !!s.handDrag && s.handDrag !== cardId && order.includes(s.handDrag));
   const [dropSide, setDropSide] = useState<'l' | 'r' | null>(null);
   const style = fan ? fanStyle(fan, hovering || selected, (flashUsable || !!dimUnusable) && !hidden) : undefined;
+  // BS28 U Hand: การ์ดในมือที่สั่งใช้เบิร์สได้ = เรืองแสง คลิกเพื่อเลือก (สลับกับเบิร์สที่เซ็ท)
+  // hook ทุกตัวต้องอยู่ก่อน return ของการ์ดคว่ำ: ไม่งั้นการ์ดที่คว่ำ → หงาย (Replay กด "เปิดไพ่") = React พัง จอดำ (ผู้เล่นรายงาน 86.7.0)
+  const uHandOk = useGame((s) => {
+    const b = burstUseChoice(s.state);
+    return !readOnly && !isFxBlocking(s.fx) && !!b && mine(b.player) && cardId in b.hand;
+  });
+  const uHandPicked = useGame((s) => uHandOk && burstUsePicked(s)?.cardId === cardId);
 
   if (hidden && !shown) {
     // ใส่ data-hand-card ด้วย: แอนิเมชันจั่ว/ลงการ์ด/กลับขึ้นมือของมือที่คว่ำไว้ (มือคู่แข่ง) ต้องใช้ตำแหน่งนี้
@@ -2126,12 +2133,6 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
   // ถาม Kagemusha: การ์ดในมือที่ใช้ได้ = เรืองแสง คลิกใช้ได้เลย
   const kageChoice = kagemushaChoice(state);
   const kage = !readOnly && !fxBlocking && kageChoice && mine(kageChoice.player) ? (kageChoice.byCard[cardId] ?? null) : null;
-  // BS28 U Hand: การ์ดในมือที่สั่งใช้เบิร์สได้ = เรืองแสง คลิกเพื่อเลือก (สลับกับเบิร์สที่เซ็ท)
-  const uHandOk = useGame((s) => {
-    const b = burstUseChoice(s.state);
-    return !readOnly && !isFxBlocking(s.fx) && !!b && mine(b.player) && cardId in b.hand;
-  });
-  const uHandPicked = useGame((s) => uHandOk && burstUsePicked(s)?.cardId === cardId);
   const glow = candidate || !!kage || uHandOk;
   // ป้ายบนการ์ดในมือ (เลือก / KAGEMUSHA / FLASH): หลบวงคอสต์มุมซ้ายบน · มือที่หมุนกลับหัว (คู่แข่งด้านบน) วงคอสต์อยู่ขวาล่าง = ป้ายไปซ้ายล่าง
   const rotated = !!fan?.top && !(hovering || selected);

@@ -12,5 +12,5 @@
     "noEmit": true,
     "types": []
   },
-  "include": ["packages/*/src", "packages/*/test", "packages/*/data"]
+  "include": ["packages/*/src", "packages/*/test", "packages/*/data", "server", "functions"]
 }

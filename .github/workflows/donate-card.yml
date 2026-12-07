@@ -1,0 +1,54 @@
+# ภาพใบขอบคุณโดเนท → Discord
+# เริ่มจาก server/easydonate.ts (Pages Function /api/easydonate) สั่ง workflow นี้ (workflow_dispatch บน main) ตอนมีคนโดเนทผ่าน EasyDonate
+# ทดสอบเองได้ที่แท็บ Actions → "Donate thank-you card" → Run workflow (โพสต์ลง Discord จริง)
+name: Donate thank-you card
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: ชื่อผู้โดเนท
+        default: ทดสอบระบบ
+      amount:
+        description: จำนวนเงิน (บาท)
+        default: '1'
+      message:
+        description: ข้อความ
+        default: ทดสอบการโพสต์ใบขอบคุณ
+      time:
+        description: เวลาโดเนท (ISO-8601 · ว่าง = ตอนนี้)
+        default: ''
+      referenceNo:
+        description: เลขอ้างอิง EasyDonate
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: donate-card
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # เอาแค่ไฟล์ที่ใช้ (ไม่ต้องโหลดภาพการ์ดทั้ง repo)
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/donate-card
+            apps/web/public/icons
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install renderer
+        working-directory: scripts/donate-card
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Render and post
+        working-directory: scripts/donate-card
+        env:
+          DISCORD_DONATE_WEBHOOK: ${{ secrets.DISCORD_DONATE_WEBHOOK }}
+        run: node render.mjs

@@ -1,0 +1,11 @@
+{
+  "name": "donate-card",
+  "private": true,
+  "type": "module",
+  "description": "ภาพใบขอบคุณโดเนท (รันจาก GitHub Actions: .github/workflows/donate-card.yml · ไม่อยู่ใน workspaces · ติดตั้งด้วย npm install --no-package-lock)",
+  "dependencies": {
+    "@fontsource/noto-sans-thai": "5.1.1",
+    "@resvg/resvg-js": "2.6.2",
+    "satori": "0.12.2"
+  }
+}
