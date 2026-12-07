@@ -95,6 +95,8 @@ export interface CardInstance {
   usedThisTurn: number[];
   /** Brave ที่ร่วมร่างอยู่บนการ์ดนี้ (Brave ที่ร่วมร่างไม่อยู่ใน field ของผู้เล่น) */
   braves: string[];
+  /** อิมาจินเบรฟที่ร่วมร่างอยู่ (กติกา 17): ผู้ร่วมร่างฝั่งขวา/ซ้าย (id เดียวกันอยู่ใน braves ของผู้ร่วมร่างทั้งสองตัว) */
+  imagine?: { right?: string; left?: string };
 }
 
 /** ทุก array เก็บ id; deck[0] คือใบบนสุด */
@@ -204,7 +206,7 @@ export interface Battle {
   bpSub?: { player: PlayerId; cardId: string };
   /** BS26 เรกิออส: ฟื้นสภาพเมื่อชนะเฉพาะเมื่อทำลายแต่อัลติเมท */
   refreshOnWinUlt?: string[];
-  blockTax?: { /** BS25 ซันเดะ-มิลเลียน: จำนวนสปิริต/อัลติเมทร่วมร่างที่ต้องทำลายก่อนป้องกัน (หลายใบทำงาน = นับซ้อน · เจ้าของโปรเจกต์กำหนด) */ destroyBraved?: number; /** การ์ดต้นเหตุของ destroyBraved (ตรวจ Ultra Shield ของตัวที่จะทำลาย) */ destroyBravedSrc?: string; discardFilter?: CardFilter; lifeToReserve?: number; ultimatesOnly?: true; reserveToTrash: number; discard?: number; /** BSC02: คอร์บนฟิลด์ (สนาม/รีเสิร์ฟ) ไปแทรช */ fieldToTrash?: number; paid?: boolean };
+  blockTax?: { /** BS25 ซันเดะ-มิลเลียน: จำนวนสปิริต/อัลติเมทร่วมร่างที่ต้องทำลายก่อนป้องกัน (หลายใบทำงาน = นับซ้อน · เจ้าของโปรเจกต์กำหนด) */ destroyBraved?: number; /** การ์ดต้นเหตุของ destroyBraved (ตรวจ Ultra Shield ของตัวที่จะทำลาย) */ destroyBravedSrc?: string; discardFilter?: CardFilter; lifeToReserve?: number; ultimatesOnly?: true; reserveToTrash: number; discard?: number; /** BSC02: คอร์บนฟิลด์ (สนาม/รีเสิร์ฟ) ไปแทรช */ fieldToTrash?: number; /** SD34 บาสคาร์ล: คอร์ N เม็ดจากสปิริตตัวเดียวไปแทรช */ spiritCoresToTrash?: number; paid?: boolean };
   /** BSC02 โซโลวิง: ผู้โจมตีไม่ถูกป้องกันโดยสปิริตเลเวลเหล่านี้ */
   unblockLevels?: number[];
   /** BS17 คู-ซี: ผู้โจมตีไม่ถูกป้องกันโดยสปิริต/อัลติเมทที่ Lv ต่ำกว่า */
@@ -802,7 +804,7 @@ type ActionBody =
    * อัญเชิญจากมือ: Main Step หรือ (การ์ดที่มี [Quick]) ใน Flash timing
    * braveOnto = Brave ร่วมร่างกับสปิริตนี้ (ไม่วาง Core บน Brave)
    */
-  | { type: 'summon'; player: PlayerId; cardId: string; payment: string[]; placement: string[]; braveOnto?: string; /** สิงโตควันม่วง: ทิ้งใบบนสุดเด็คก่อนจ่าย ใบละคอสต์ -1 */ mill?: number; /** BS12 คาเมะมิสึ: เสื่อมสภาพเน็กซัสของเรา ใบละ = จ่ายแล้ว 1 คอสต์ · จำนวน (engine เลือกใบให้) หรือรายชื่อเน็กซัสที่ผู้เล่นเลือก */ exhaustNexus?: number | string[]; /** SD27 เอริดานัส: เสื่อมสภาพการ์ดนี้ = ลดคอสต์ครบทุกช่อง */ exhaustForReduction?: string }
+  | { type: 'summon'; player: PlayerId; cardId: string; payment: string[]; placement: string[]; braveOnto?: string; /** อิมาจินเบรฟ (กติกา 17): ร่วมร่างฝั่งไหน (ไม่ระบุ = ฝั่งแรกที่ว่างและเข้าเงื่อนไข) */ braveSide?: 'right' | 'left'; /** สิงโตควันม่วง: ทิ้งใบบนสุดเด็คก่อนจ่าย ใบละคอสต์ -1 */ mill?: number; /** BS12 คาเมะมิสึ: เสื่อมสภาพเน็กซัสของเรา ใบละ = จ่ายแล้ว 1 คอสต์ · จำนวน (engine เลือกใบให้) หรือรายชื่อเน็กซัสที่ผู้เล่นเลือก */ exhaustNexus?: number | string[]; /** SD27 เอริดานัส: เสื่อมสภาพการ์ดนี้ = ลดคอสต์ครบทุกช่อง */ exhaustForReduction?: string }
   | { type: 'deployNexus'; player: PlayerId; cardId: string; payment: string[]; placement: string[] }
   /** timing: เอฟเฟกต์ที่จะใช้ ([Main] หรือ [Flash]) ไม่ระบุ = [Main] ถ้ามี ไม่งั้น [Flash]; ระหว่าง Flash timing ใช้ได้แค่ [Flash] */
   | { type: 'useMagic'; player: PlayerId; cardId: string; payment: string[]; timing?: 'main' | 'flash' }
@@ -832,7 +834,7 @@ type ActionBody =
    *  - Brave ที่ร่วมร่างอยู่ → ย้ายไป hostId อื่น (ผู้ร่วมร่างใหม่มีสภาพตามผู้ร่วมร่างเดิม)
    *  - hostId null = แยกร่าง: วาง Core (placement) บน Brave, Brave มีสภาพตามผู้ร่วมร่างเดิม
    */
-  | { type: 'brave'; player: PlayerId; braveId: string; hostId: string | null; placement?: string[] }
+  | { type: 'brave'; player: PlayerId; braveId: string; hostId: string | null; placement?: string[]; /** อิมาจินเบรฟ: ฝั่งที่จะร่วมร่าง */ side?: 'right' | 'left'; /** อิมาจินเบรฟ: แยกร่างจากผู้ร่วมร่างตัวนี้ (hostId null) */ from?: string }
   /** timeout = ออนไลน์: อีกฝ่ายส่งแทนเมื่อผู้เล่นนี้ไม่มีการกระทำเกินเวลา (ผลเหมือนยอมแพ้ ต่างแค่เหตุผลที่แสดง) */
   | { type: 'concede'; player: PlayerId; timeout?: boolean }
   /** Draw Step แบบกดจั่วเอง (config.manualDraw) */

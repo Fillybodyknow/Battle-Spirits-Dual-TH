@@ -1532,6 +1532,39 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
       );
       const srcEl = fx.sourceId ? document.querySelector(`[data-field-card="${fx.sourceId}"] > div:first-child`) : null;
       if (srcEl) setTimeout(() => landImpact(srcEl, '#34d399', false), fx.delay);
+    } else if (fx.mode === 'hop') {
+      // แยกร่างจากอิมาจิน: สะบัดหลุด (เอียง + แสงแดงจาง) → กระโดดโค้งเตี้ยไปที่ใหม่ → ลงพื้นยุบนิด
+      const to = rectOf(document.querySelector(fx.to));
+      if (!to) return onDone();
+      const dir = to.x >= from.x ? 1 : -1;
+      const peak = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 70, w: to.w, h: to.h };
+      const red = '0 0 22px 6px rgba(244,63,94,0.75)';
+      anim = el.animate(
+        [
+          frame(from, { opacity: 1, transform: 'rotate(0deg) scaleY(1)' }),
+          frame({ ...from, x: from.x - dir * 6 }, { offset: 0.15, opacity: 1, transform: `rotate(${-dir * 8}deg) scaleY(0.92)`, boxShadow: red, easing: 'cubic-bezier(.2,.8,.4,1)' }),
+          frame(peak, { offset: 0.55, opacity: 1, transform: `rotate(${dir * 6}deg) scaleY(1.03)`, boxShadow: '0 30px 24px rgba(0,0,0,0.4)', easing: 'cubic-bezier(.6,0,.9,.5)' }),
+          frame(to, { offset: 0.85, opacity: 1, transform: 'rotate(0deg) scaleY(0.92)' }),
+          frame(to, { opacity: 1, transform: 'rotate(0deg) scaleY(1)' }),
+        ],
+        { duration: 560, delay: fx.delay, fill: 'both' },
+      );
+    } else if (fx.mode === 'jump') {
+      // อิมาจินเบรฟ: ผู้ร่วมร่างย่อตัว → กระโดดโค้งสูง → ลงข้างอิมาจิน (ยุบนิด แล้วเด้งกลับ) พร้อมแสงเขียว
+      const to = rectOf(document.querySelector(fx.to));
+      if (!to) return onDone();
+      const peak = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 120, w: to.w * 1.08, h: to.h * 1.08 };
+      const glow = '0 0 26px 8px rgba(52,211,153,0.85)';
+      anim = el.animate(
+        [
+          frame(from, { opacity: 1, transform: `rotate(${fx.fromRotate ?? 0}deg) scaleY(1)` }),
+          frame({ ...from, y: from.y + 6 }, { offset: 0.14, opacity: 1, transform: 'rotate(0deg) scaleY(0.9)', easing: 'cubic-bezier(.2,.8,.4,1)' }),
+          frame(peak, { offset: 0.55, opacity: 1, transform: 'rotate(-6deg) scaleY(1.04)', boxShadow: '0 40px 30px rgba(0,0,0,0.45)', easing: 'cubic-bezier(.6,0,.9,.5)' }),
+          frame(to, { offset: 0.86, opacity: 1, transform: 'rotate(0deg) scaleY(0.9)', boxShadow: glow, filter: 'brightness(1.6)' }),
+          frame(to, { opacity: 1, transform: 'rotate(0deg) scaleY(1)', boxShadow: glow, filter: 'brightness(1.2)' }),
+        ],
+        { duration: 700, delay: fx.delay, fill: 'both' },
+      );
     } else if (fx.mode === 'brave') {
       // ร่วมร่าง: ลอยขึ้นเหนือผู้ร่วมร่าง (ขนาดใกล้เคียงการ์ดบนสนาม) → หมุนลงช่องเบรฟที่มุมการ์ด
       const slotEl = document.querySelector<HTMLElement>(fx.to);

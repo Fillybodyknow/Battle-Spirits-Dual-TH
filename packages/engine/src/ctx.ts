@@ -1,5 +1,5 @@
 import type { BraveDest, CardDatabase, CardDef } from '@bs/cards';
-import { symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, payableCost, removeCore, removeFrom, summonLevelCostBoost, staticSources, type StaticSource } from './rules';
+import { symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, isImagine, payableCost, removeCore, removeFrom, summonLevelCostBoost, staticSources, type StaticSource } from './rules';
 import { PLAYERS, opponentOf, type CardInstance, type EndReason, type GameEvent, type GameState, type Phase, type PlayerId } from './types';
 import { handSnap, newBatch, noteHandGains, queueLifeLostTriggers, queueTriggers } from './effects';
 import { activeSeat, allZones, ownerZones, seatOfCard, zonesOf } from './seats';
@@ -168,6 +168,48 @@ export function endGame(ctx: Ctx, winner: PlayerId, reason: EndReason): void {
  * การ์ดออกจากสนามไป Trash หรือมือ: Core บนการ์ดกลับ Reserve ของเจ้าของ
  * Brave ที่ร่วมร่างอยู่: เจ้าของเลือกให้อยู่บนสนามต่อหรือลง Trash (เข้าคิวเอฟเฟกต์)
  */
+/**
+ * อิมาจินเบรฟ (กติกา 17): จัดข้อมูลฝั่งขวา/ซ้ายให้ตรงกับ braves ของผู้ร่วมร่างหลังทุก step
+ * (เอฟเฟกต์เดิมหลายจุดย้าย/นำเบรฟออกจากผู้ร่วมร่างตัวเดียวด้วย braveHostOf · อัญเชิญเบรฟด้วยเอฟเฟกต์ไม่ได้ตั้งฝั่ง)
+ * - อิมาจินอยู่ในโซนใดโซนหนึ่ง (สนามในรูปแบบสปิริต / มือ / แทรช …) = ไม่ได้ร่วมร่าง → นำออกจากผู้ร่วมร่างทุกตัว
+ * - ผู้ร่วมร่างที่มีอิมาจินใน braves แต่ไม่มีฝั่ง = ใส่ฝั่งที่ว่าง (ขวาก่อน) · ฝั่งที่ผู้ร่วมร่างไม่อยู่แล้ว = ลบ
+ * - อิมาจินเสื่อมสภาพไม่ได้ (ข้อ 5) = ฟื้นสภาพเสมอ
+ */
+export function normalizeImagine(ctx: Ctx): void {
+  const { s, db } = ctx;
+  const hostsOf = new Map<string, string[]>();
+  for (const p of PLAYERS) {
+    for (const id of s.players[p].field) {
+      const card = s.cards[id]!;
+      if (isImagine(db.get(card.cardNo))) {
+        if (card.state !== 'refresh') card.state = 'refresh';
+        if (card.imagine) delete card.imagine;
+      }
+      for (const b of card.braves) {
+        if (!isImagine(db.get(s.cards[b]!.cardNo))) continue;
+        hostsOf.set(b, [...(hostsOf.get(b) ?? []), id]);
+      }
+    }
+  }
+  for (const [b, hosts] of hostsOf) {
+    const brave = s.cards[b]!;
+    if (s.players.p1.field.includes(b) || s.players.p2.field.includes(b)) {
+      for (const h of hosts) removeFrom(s.cards[h]!.braves, b);
+      continue;
+    }
+    const im = brave.imagine ?? {};
+    for (const side of ['right', 'left'] as const) if (im[side] && !hosts.includes(im[side]!)) delete im[side];
+    for (const h of hosts) {
+      if (im.right === h || im.left === h) continue;
+      if (!im.right) im.right = h;
+      else if (!im.left) im.left = h;
+      else removeFrom(s.cards[h]!.braves, b);
+    }
+    brave.imagine = im;
+    if (brave.state !== 'refresh') brave.state = 'refresh';
+  }
+}
+
 export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts: { cloneToHand?: boolean; /** ที่ที่ร่างต้นไปจริง (กลับเด็ค = ผ่านมือก่อน) · เบรฟที่ไม่คงอยู่ตามไปที่นี่ */ braveTo?: BraveDest; /** สถานะรอ: ผู้ควบคุมเอฟเฟกต์ที่นำร่างต้นออก (ตอนย้ายจริงคิวว่างแล้ว) */ handGainBy?: PlayerId | null } = {}): 'trash' | 'hand' {
   const card = ctx.s.cards[cardId]!;
   const field = ctx.s.players[card.owner].field;
@@ -213,6 +255,25 @@ export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts:
   // เบรฟตามร่างต้นขึ้นมือ = ผลของเอฟเฟกต์ที่นำร่างต้นออก (ไม่ใช่เอฟเฟกต์ของเจ้าของเบรฟ) · ไม่ได้ออกเพราะเอฟเฟกต์ = ไม่นับ
   const handGainBy = opts.handGainBy !== undefined ? opts.handGainBy : ctx.s.queue[0]?.started ? ctx.s.queue[0].controller : null;
   for (const braveId of braves) {
+    // อิมาจินเบรฟ (กติกา 17 ข้อ 8): ยังร่วมร่างอีกฝั่งอยู่ = ไม่ตามไป · ไม่เหลือผู้ร่วมร่าง = ตามกติกาเบรฟปกติ แต่โจมตีต่อไม่ได้ (การต่อสู้จบ) และไม่เสื่อมสภาพ
+    const im = ctx.s.cards[braveId]?.imagine;
+    if (im) {
+      if (im.right === cardId) delete im.right;
+      if (im.left === cardId) delete im.left;
+      if (im.right || im.left) continue;
+      delete ctx.s.cards[braveId]!.imagine;
+      ctx.s.queue.splice(at++, 0, {
+        controller: card.owner,
+        sourceId: braveId,
+        steps: [{ do: 'braveFate', cardId: braveId, state: 'refresh', to: braveTo }],
+        paidWithSoul: false,
+        trashWhenDone: false,
+        announce: false,
+        handGainBy,
+        started: true,
+      });
+      continue;
+    }
     // เบรฟใบสุดท้าย: ถามเรื่องเบรฟครบแล้ว ถ้าอยู่ต่อตั้งแต่ 2 ใบและผู้ร่วมร่างกำลังโจมตี = เลือกใบที่ต่อสู้ต่อ
     const last = braves.length >= 2 && braveId === braves[braves.length - 1];
     ctx.s.queue.splice(at++, 0, {
@@ -261,6 +322,25 @@ function battleGoneEffects(ctx: Ctx, cardId: string): () => void {
   };
 }
 
+/**
+ * SD34 อเมทิสต์-ดราก้อน (Q16808): เอฟเฟกต์ [ร่วมร่าง] ของเบรฟที่ร่วมร่างกับสปิริตที่กำลังโจมตี (เอฟเฟกต์ที่ทำงานอยู่ = หัวคิว · grantedHost)
+ * ทำลาย/ทำให้สปิริตคู่แข่งสูญสลาย → ส่งคอร์ไลฟ์คู่แข่ง 1 เม็ดลงรีเสิร์ฟ (ครั้งละ 1 ต่อการ์ดที่ถูกทำลาย)
+ */
+export function braveKillLife(ctx: Ctx, victimId: string): void {
+  const { s, db } = ctx;
+  const item = s.queue[0]?.started ? s.queue[0] : undefined;
+  const hostId = item?.grantedHost;
+  if (!hostId || !s.battle || s.battle.attackerId !== hostId) return;
+  const host = s.cards[hostId];
+  const victim = s.cards[victimId];
+  if (!host || !victim || victim.owner === host.owner || !host.braves.includes(item.sourceId)) return;
+  if (!s.players[host.owner].field.includes(hostId)) return;
+  const src = staticSources(s, db, [host.owner], 'braveKillLife').find((x) => x.cardId === hostId);
+  if (!src) return;
+  emitStatic(ctx, src);
+  loseLife(ctx, victim.owner, 1, host.owner, 'reserve', false, { bySource: hostId });
+}
+
 /** by = ผู้เล่นที่ทำลาย (การต่อสู้ / เอฟเฟกต์) ใช้ตรวจ Burst "ถูกทำลายโดยคู่แข่ง" */
 export function destroy(ctx: Ctx, cardId: string, by?: PlayerId, bySource?: string): void {
   const owner = ctx.s.cards[cardId]!.owner;
@@ -285,6 +365,7 @@ export function destroy(ctx: Ctx, cardId: string, by?: PlayerId, bySource?: stri
   // BS12 มิสึรุกิ: ถูกทำลายโดยเอฟเฟกต์ของเบิร์สที่นับอยู่
   const bk = ctx.s.burstKills;
   if (bk && spirit && bySource === bk.burstId && owner !== bk.controller) bk.count++;
+  if (spirit) braveKillLife(ctx, cardId);
   emit(ctx, { type: 'destroyed', cardId, cost, ...(bySource ? { bySource } : {}) });
   if (bpBan) emitStatic(ctx, bpBan);
   // ต้นเหตุ = สปิริตที่ถูกทำลาย (วินด์เซอร์เคิล / คอสตูมเชนจ์: นำการ์ดที่ถูกทำลายขึ้นมือ)

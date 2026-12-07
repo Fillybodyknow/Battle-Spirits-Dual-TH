@@ -100,9 +100,69 @@ export function noBravingSource(state: GameState, db: CardDatabase, hostId: stri
   return staticSources(state, db, ['p1', 'p2'], 'noBraving')[0] ?? null;
 }
 
+/** อิมาจินเบรฟ (กติกา 17): ร่วมร่างได้ 2 ฝั่ง */
+export function isImagine(def: CardDef): boolean {
+  return !!def.braveCondition?.imagine;
+}
+
+/** อิมาจินเบรฟร่วมร่างกับสปิริตนี้ฝั่งไหน (undefined = ไม่ได้ร่วมร่าง / ไม่ใช่อิมาจิน) */
+export function imagineSide(state: GameState, braveId: string, hostId: string): 'right' | 'left' | undefined {
+  const im = state.cards[braveId]?.imagine;
+  return im?.right === hostId ? 'right' : im?.left === hostId ? 'left' : undefined;
+}
+
+/** การ์ดอิมาจินในมุมของฝั่งหนึ่ง: เงื่อนไขร่วมร่าง/BP+ ของฝั่งนั้น (ฝั่งขวา = เงื่อนไขหลัก) */
+export function imagineSideDef(def: CardDef, side: 'right' | 'left'): CardDef {
+  const c = def.braveCondition;
+  if (!c?.imagine || side === 'right' || !c.left) return def;
+  const { family: _f, families: _fs, minCost: _m, exactCost: _e, orMinCost: _o, bp: _b, ...rest } = c;
+  return { ...def, braveCondition: { ...rest, ...c.left } };
+}
+
+/** BP+ ที่เบรฟใบนี้ให้ผู้ร่วมร่างตัวนี้ (อิมาจิน = ตามฝั่ง) */
+export function braveBpFor(state: GameState, db: CardDatabase, braveId: string, hostId: string): number {
+  const def = db.get(state.cards[braveId]!.cardNo);
+  const side = imagineSide(state, braveId, hostId);
+  return (side ? imagineSideDef(def, side) : def).braveCondition?.bp ?? 0;
+}
+
+/** ฝั่งของอิมาจินที่ยังว่าง */
+export function imagineFreeSides(state: GameState, braveId: string): ('right' | 'left')[] {
+  const im = state.cards[braveId]?.imagine;
+  return (['right', 'left'] as const).filter((x) => !im?.[x]);
+}
+
+/** อิมาจินเบรฟ: ผู้ร่วมร่าง × ฝั่ง ที่นำไปร่วมร่างได้ตอนนี้ (ไม่ตรวจเฟส · ฝั่งที่มีผู้ร่วมร่างแล้ว = ย้ายมา) */
+export function imagineOptions(state: GameState, db: CardDatabase, braveId: string): { hostId: string; side: 'right' | 'left' }[] {
+  const brave = state.cards[braveId];
+  if (!brave) return [];
+  const def = db.get(brave.cardNo);
+  if (!isImagine(def)) return [];
+  const im = brave.imagine ?? {};
+  const out: { hostId: string; side: 'right' | 'left' }[] = [];
+  for (const id of state.players[brave.owner].field) {
+    if (id === braveId) continue;
+    const hd = db.get(state.cards[id]!.cardNo);
+    for (const side of ['right', 'left'] as const) {
+      if (im.right === id || im.left === id) continue;
+      if (!braveFits(imagineSideDef(def, side), hd, { state, db, hostId: id, braveId })) continue;
+      if (!braveRoom(state, db, id, braveId)) continue;
+      out.push({ hostId: id, side });
+    }
+  }
+  return out;
+}
+
+/** ความสามารถ granted ของเบรฟใบนี้ใช้กับผู้ร่วมร่างตัวนี้ได้ไหม (อิมาจิน: [ร่วมร่างขวา]/[ร่วมร่างซ้าย] ตามฝั่ง) */
+export function grantedForHost(state: GameState, ab: { side?: 'right' | 'left' }, braveId: string, hostId: string): boolean {
+  return !ab.side || imagineSide(state, braveId, hostId) === ab.side;
+}
+
 export function braveRoom(state: GameState, db: CardDatabase, hostId: string, braveId: string): boolean {
   if (noBravingSource(state, db, hostId)) return false;
   const braves = state.cards[hostId]!.braves.filter((b) => b !== braveId);
+  // กติกา 17 ข้อ 9: สปิริตที่ร่วมร่างกับอิมาจิน ร่วมร่างกับเบรฟใบอื่นไม่ได้ (และกลับกัน)
+  if (braves.length > 0 && (isImagine(db.get(state.cards[braveId]!.cardNo)) || braves.some((b) => isImagine(db.get(state.cards[b]!.cardNo))))) return false;
   if (!braveCounts(state, db, hostId, braveId)) return true;
   const counted = braves.filter((b) => braveCounts(state, db, hostId, b));
   return counted.length < Math.max(braveLimit(state, db, hostId), grantedBraveSlots(state, db, hostId, [...counted, braveId]), distinctColorSlots(state, db, hostId, [...counted, braveId]));
@@ -874,7 +934,7 @@ function currentBpRaw(state: GameState, db: CardDatabase, cardId: string): numbe
       bp += b.amount;
   }
   // เอฟเฟกต์ติดตัวที่ Brave ให้ผู้ร่วมร่าง
-  for (const b of card.braves) bp += db.get(state.cards[b]!.cardNo).braveCondition?.bp ?? 0;
+  for (const b of card.braves) bp += braveBpFor(state, db, b, cardId);
   // BS11 ฮะจิริว: BP+ ที่เบรฟให้ฮะจิริวก็ก๊อปปี้ด้วย (เหมือนเจ็ม: เจ้าของโปรเจกต์กำหนด)
   if (copy) for (const b of state.cards[copy]!.braves) bp += db.get(state.cards[b]!.cardNo).braveCondition?.bp ?? 0;
   const ownerP = state.players[card.owner];
@@ -3248,6 +3308,8 @@ export function canAttackWith(state: GameState, db: CardDatabase, cardId: string
   if (!card) return false;
   const def = db.get(card.cardNo);
   if (!isSpiritLike(def) || card.state !== 'refresh') return false;
+  // อิมาจินเบรฟในรูปแบบสปิริตโจมตีไม่ได้ (กติกา 17 ข้อ 5 · ไม่ใช่เอฟเฟกต์ = ลบไม่ได้)
+  if (isImagine(def)) return false;
   if (turnLocked(state, cardId) || filterLocked(state, db, cardId)) return false;
   if (attackOnceLocked(state, db, cardId)) return false;
   if (!effectsNegated(state, db, cardId)) {
@@ -3368,6 +3430,7 @@ export function blockersFor(state: GameState, db: CardDatabase, defender: Player
     const card = state.cards[id]!;
     const def = db.get(card.cardNo);
     if (b?.blockers.includes(id)) return false; // ประกาศป้องกันไปแล้ว (ป้องกันได้แม้เสื่อมสภาพก็ไม่นับซ้ำ)
+    if (isImagine(def)) return false; // อิมาจินเบรฟป้องกันไม่ได้ (กติกา 17 ข้อ 5)
     if (b?.noBlockIds?.includes(id)) return false; // BSC04 ฟงนีน่า: ในการต่อสู้นี้ป้องกันไม่ได้
     if (b?.blockFilter && !matchesFilter(state, db, id, b.blockFilter)) return false;
     if (attacker && attackerUnblockable(state, attacker.id, def.type, cardLevel(state, db, id))) return false;
@@ -3419,6 +3482,11 @@ export function blockersFor(state: GameState, db: CardDatabase, defender: Player
   }
   // BSC02 มิเรีย: ต้องส่งคอร์บนฟิลด์ (สนาม/รีเสิร์ฟ) ลงแทรชก่อนป้องกัน
   if (b?.blockTax?.fieldToTrash && !b.blockTax.paid && fieldCoreCount(state, defender) < b.blockTax.fieldToTrash) return [];
+  // SD34 บาสคาร์ล: ต้องมีสปิริตของตัวเองที่มีคอร์ถึง N เม็ด
+  {
+    const n = b?.blockTax?.spiritCoresToTrash;
+    if (n && !b.blockTax!.paid && !state.players[defender].field.some((id) => isSpiritLike(db.get(state.cards[id]!.cardNo)) && state.cards[id]!.cores.length >= n)) return [];
+  }
   // BSC02 โซโลวิง: ในการต่อสู้นี้ ไม่ถูกป้องกันโดยสปิริตเลเวลที่ระบุ
   // BS17 คู-ซี: ไม่ถูกป้องกันโดยสปิริต/อัลติเมทที่ Lv ต่ำกว่าผู้โจมตี
   // BSC03 ทามาโมโนะอิน: ในเทิร์นนี้ ผู้โจมตีที่ตรงตัวกรองไม่ถูกป้องกันโดยอัลติเมท

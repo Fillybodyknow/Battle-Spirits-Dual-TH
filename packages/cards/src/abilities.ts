@@ -640,6 +640,8 @@ export type Step =
       max?: number;
       /** BS18 ฟอร์บิดเดนเกรฟ: อัญเชิญโดยไม่สนเงื่อนไขอัญเชิญ */
       ignoreCondition?: true;
+      /** SD34 เนโครรีเบิร์ธ: เมื่อจบการต่อสู้ ทำลายสปิริตที่อัญเชิญด้วยเอฟเฟกต์นี้ */
+      destroyAtBattleEnd?: true;
     }
   /** ทำลายสปิริต/อัลติเมทของคู่แข่งที่คอสต์สูงสุด 1 ตัว (คอสต์สูงสุดเท่ากันหลายตัว = เลือก) */
   | { do: 'destroyHighestCostOpponent'; filter: CardFilter }
@@ -670,6 +672,8 @@ export type Step =
     }
   /** (engine ใช้ภายใน) จ่ายคอสต์เพื่ออัญเชิญ cardId จากมือ */
   | { do: 'payForSummon'; cardId: string; cost: number; /** BS25 เบิร์นนิ่งซอร์ด: จ่ายแล้วร่วมร่างกับการ์ดนี้โดยตรง (แทนการวางคอร์) */ braveOnto?: { hostId: string; then?: Step[] }; /** (engine ใช้ภายใน) รวมคอสต์เพิ่มของสิงโตควันม่วงแล้ว */ taxPaid?: true; /** (engine ใช้ภายใน) ถามทิ้งเด็คลดคอสต์แล้ว */ millAsked?: true }
+  /** (engine ใช้ภายใน) SD34 พระราชวังโบราณแห่งอเมทิสต์: มีเน็กซัส deathEffectToHand = การ์ดนี้ (รอลงแทรช) กลับขึ้นมือแทน */
+  | { do: 'deathEffectReturn' }
   /** (engine ใช้ภายใน) ทำลายการ์ด (ไม่ถามเอฟเฟกต์แทนที่ซ้ำ) */
   | {
       do: 'destroyCard';
@@ -1046,7 +1050,7 @@ export type Step =
   /** ในการต่อสู้นี้ ผู้โจมตี (สปิริตนี้) ไม่ถูกป้องกันโดยสปิริตคู่แข่งที่คอสต์ไม่เกินคอสต์ของสปิริตนี้ */
   | { do: 'unblockableByCostAtMostSelf' }
   /** ในการต่อสู้นี้ คู่แข่งจะป้องกันได้ต้องส่งคอร์รีเสิร์ฟ N เม็ดลงแทรช */
-  | { do: 'blockTax'; /** BS25 ซันเดะ-มิลเลียน: ฝ่ายป้องกันต้องทำลายสปิริต/อัลติเมทร่วมร่างของตัวเอง 1 ตัวก่อนป้องกัน */ destroyBraved?: true; /** BS26 มุคุโระ: การ์ดที่ทิ้ง (discard) ต้องตรงตัวกรอง */ discardFilter?: CardFilter; /** BS26 ควีนไนท์แมร์: ส่งคอร์ไลฟ์ N เม็ดไปรีเสิร์ฟ (เปิดเบิร์สไม่ได้) */ lifeToReserve?: number; /** BS26: ภาษีเฉพาะการป้องกันด้วยอัลติเมท */ ultimatesOnly?: true; reserveToTrash: number; /** ทิ้งการ์ดบนมือแทน (อาคิตะ-ด็อก) */ discard?: number; /** BSC02 มิเรีย: ส่งคอร์บนฟิลด์ของตัวเอง (สนาม/รีเสิร์ฟ) N เม็ดไปแทรช */ fieldToTrash?: number }
+  | { do: 'blockTax'; /** BS25 ซันเดะ-มิลเลียน: ฝ่ายป้องกันต้องทำลายสปิริต/อัลติเมทร่วมร่างของตัวเอง 1 ตัวก่อนป้องกัน */ destroyBraved?: true; /** BS26 มุคุโระ: การ์ดที่ทิ้ง (discard) ต้องตรงตัวกรอง */ discardFilter?: CardFilter; /** BS26 ควีนไนท์แมร์: ส่งคอร์ไลฟ์ N เม็ดไปรีเสิร์ฟ (เปิดเบิร์สไม่ได้) */ lifeToReserve?: number; /** BS26: ภาษีเฉพาะการป้องกันด้วยอัลติเมท */ ultimatesOnly?: true; reserveToTrash: number; /** ทิ้งการ์ดบนมือแทน (อาคิตะ-ด็อก) */ discard?: number; /** BSC02 มิเรีย: ส่งคอร์บนฟิลด์ของตัวเอง (สนาม/รีเสิร์ฟ) N เม็ดไปแทรช */ fieldToTrash?: number; /** SD34 บาสคาร์ล: ส่งคอร์ N เม็ดจากสปิริตของตัวเอง 1 ตัวไปแทรช */ spiritCoresToTrash?: number }
   /** ทำลายเบรฟที่ให้เอฟเฟกต์นี้ (ร่วมร่างอยู่) ถ้าทำได้ ทำ then */
   | { do: 'destroySourceBrave'; then?: Step[] }
   /** ถ้า debuff ของเอฟเฟกต์นี้ทำให้สปิริตคู่แข่งกลายเป็น BP0 เป็นตัวแรกของเทิร์น: ทำ steps */
@@ -1180,7 +1184,7 @@ export type Step =
   /** BS26 เชนจ์ลิง: ในการต่อสู้นี้ ฝั่งเราเทียบ BP ด้วยอัลติเมทของเราที่เลือกแทน */
   | { do: 'battleBpSubstitute' }
   /** BS26 วาร์โกเบรฟ: ส่งคอร์บนสปิริตของเรา 1 เม็ดไปแทรชของเรา */
-  | { do: 'ownSpiritCoreToTrash' }
+  | { do: 'ownSpiritCoreToTrash'; /** SD34 บาสคาร์ล: ส่งคอร์ N เม็ดจากสปิริตตัวเดียว (ไม่ระบุ = 1) */ n?: number }
   /** BS26 ฟ็อกซ์สตาร์ / ไฮเพรสเชอร์ (Trigger Counter): ถ้าการ์ดที่ฮิตตรงตัวกรอง = ถือว่า Guard */
   | { do: 'guardUTriggerIf'; filter: CardFilter }
   /** BS27 บุลเล็ตไฟร์ (Trigger Counter): นำการ์ดที่ฮิต (การ์ดของเราที่ U Trigger วางที่แทรช) ขึ้นมือ */
@@ -1357,7 +1361,7 @@ export type Step =
   /** อัญเชิญการ์ดในแทรชเรา 1 ใบที่ตรงตัวกรอง (สามารถ, จ่ายคอสต์) · then = ทำต่อเมื่ออัญเชิญสำเร็จ */
   | { do: 'summonFromTrashThen'; filter: CardFilter; then: Step[] }
   /** อัญเชิญไม่จ่ายคอสต์การ์ดในมือ/แทรชเราที่ตรงตัวกรองได้ไม่เกิน max ใบ */
-  | { do: 'summonFreeHandOrTrash'; filter: CardFilter; max: number; /** BS12: เลือกจากโซนเหล่านี้เท่านั้น (ไม่ระบุ = มือและแทรช) */ zones?: ('hand' | 'trash' | /** BSC04 ราเควล: นอกมือเท่านั้น */ 'shown')[]; /** BS12: max × จำนวนนี้ */ per?: CountPer; /** (engine ใช้ภายใน) batch ของใบที่อัญเชิญไปแล้วในเอฟเฟกต์นี้ */ batch?: number }
+  | { do: 'summonFreeHandOrTrash'; filter: CardFilter; max: number; /** SD34 อเมทิสต์-ดราก้อน: ทำต่อเมื่ออัญเชิญสำเร็จ (max 1) */ then?: Step[]; /** BS12: เลือกจากโซนเหล่านี้เท่านั้น (ไม่ระบุ = มือและแทรช) */ zones?: ('hand' | 'trash' | /** BSC04 ราเควล: นอกมือเท่านั้น */ 'shown')[]; /** BS12: max × จำนวนนี้ */ per?: CountPer; /** (engine ใช้ภายใน) batch ของใบที่อัญเชิญไปแล้วในเอฟเฟกต์นี้ */ batch?: number }
   // ---------------- BS12
   /** ในเทิร์นนี้ ถือว่าเป็น Lv สูงสุด: allies = สปิริตเราทั้งหมด (รวมตัวที่ลงทีหลัง), chosen = สปิริตที่เพิ่งเลือก (refreshChosenAlly) */
   | { do: 'maxLevelThisTurn'; target: 'allies' | 'chosen' | 'subject' | /** BS30 คาโนปุส (granted): ผู้ร่วมร่าง */ 'self'; /** ไม่บอกระยะเวลา = จนจบการต่อสู้นี้ */ untilBattleEnd?: true }
@@ -1912,6 +1916,8 @@ export interface AbilityMeta {
   spiritsOnly?: boolean;
   /** เบิร์ส: เงื่อนไข "หลังจากสปิริต..." (ไม่มีอัลติเมท) = ต้นเหตุที่เป็นอัลติเมทไม่เปิดเบิร์สนี้ */
   subjectSpiritsOnly?: true;
+  /** อิมาจินเบรฟ (กติกา 17): [ร่วมร่างขวา] / [ร่วมร่างซ้าย] = granted เฉพาะผู้ร่วมร่างฝั่งนั้น (attachScripts ใส่ให้จากข้อความการ์ด) */
+  side?: 'right' | 'left';
 }
 
 export type Ability = AbilityCore & AbilityMeta;
@@ -2241,6 +2247,10 @@ type AbilityCore =
     }
   /** "การ์ดสปิริตนี้ ถือว่าเป็นการ์ดเมจิคด้วย" (ตัวกรอง types magic นับการ์ดนี้ด้วย) */
   | { kind: 'alsoMagic'; source: number }
+  /** SD34 พระราชวังโบราณแห่งอเมทิสต์: สปิริตของเราที่เอฟเฟกต์ "เมื่อสปิริตนี้สูญสลาย/ถูกทำลายโดยคู่แข่ง" ทำงานแล้ว กลับขึ้นมือแทนแทรช (step ภายใน deathEffectReturn) */
+  | { kind: 'deathEffectToHand'; source: number; levels: number[] }
+  /** SD34 อเมทิสต์-ดราก้อน [ร่วมร่าง]: ระหว่างที่สปิริตนี้โจมตี เอฟเฟกต์ [ร่วมร่าง] ของเบรฟที่ร่วมร่างกับสปิริตนี้ ทำให้สปิริตคู่แข่งสูญสลาย/ถูกทำลาย = ส่งคอร์ไลฟ์คู่แข่ง 1 เม็ดลงรีเสิร์ฟ (Q16808) */
+  | { kind: 'braveKillLife'; source: number; levels: number[] }
   /** เบรฟนี้ไม่ถูกนับในจำนวนเบรฟที่รวมร่างได้ของสปิริตชื่อนี้ (ฮิเมะสึรุอิจิมอนจิ → ชิซุรุ) */
   | { kind: 'braveNotCounted'; source: number; hostName: string }
   /** สปิริตนี้โจมตีไม่ได้ */
@@ -2735,8 +2745,13 @@ export function attachScripts<T extends { name: string; effects?: unknown[] }>(
       const e = card.effects?.[i] as { text?: unknown } | undefined;
       return typeof e?.text === 'string' ? e.text : '';
     };
+    // อิมาจินเบรฟ (กติกา 17): บรรทัด [ร่วมร่างขวา] / [ร่วมร่างซ้าย] = granted ของฝั่งนั้น
+    const sideOf = (i: number): Partial<AbilityMeta> & { granted?: true } => {
+      const side = (card.effects?.[i] as { side?: 'right' | 'left' } | undefined)?.side;
+      return side ? { side, granted: true } : {};
+    };
     const abilities = script.flatMap((a, source) =>
-      a ? (Array.isArray(a) ? a : [a]).map((x) => allyDestroyedSelfWording(exhaustBatchWording(onceByNameWording(flashStepWording(spiritWording({ ...x, source } as Ability, textOf(source)), textOf(source)), textOf(source)), textOf(source)), textOf(source))) : [],
+      a ? (Array.isArray(a) ? a : [a]).map((x0) => ({ ...x0, ...sideOf(source) }) as typeof x0).map((x) => allyDestroyedSelfWording(exhaustBatchWording(onceByNameWording(flashStepWording(spiritWording({ ...x, source } as Ability, textOf(source)), textOf(source)), textOf(source)), textOf(source)), textOf(source))) : [],
     );
     return { ...card, abilities };
   });

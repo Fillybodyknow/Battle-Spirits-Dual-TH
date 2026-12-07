@@ -3,10 +3,13 @@
 ## สถานะล่าสุด (ส่งต่องาน) — อัปเดต 2026-12-07
 
 **งานปัจจุบัน: SD33–36 (ยุคสิบสองจักรพรรดิเทพ · ทีละชุด · เจ้าของโปรเจกต์ตรวจชื่อก่อนทำชุดถัดไป)** · คำทางการ/ข้อตกลงดูหัวข้อ "ข้อตกลงคำ/เผ่า" (SD33–36)
-- **SD33 เสร็จ (15 ใบ · ยังไม่ commit · พักไว้ใน `git stash` "SD33 cards" ของเครื่องที่ทำ ตอนขึ้นเว็บ 86.7.2 = แก้บั๊กอย่างเดียว · คืนด้วย `git stash pop` แล้วเพิ่ม changelog 86.8.0 การ์ดใหม่ + Seal (engine 102) + newCards.ts)**: `cards-list/SD33/SD33.text` → ชุด SD33 (`data/sd33-scripts.ts` + `loadSD33Cards` · เทสต์ `test/sd33.test.ts`) · ชื่อไทยทุกใบยกเว้น X01 = ทับศัพท์เอง **ยังไม่ได้ให้เจ้าของโปรเจกต์ตรวจ**
+- **SD33 เสร็จ (15 ใบ · ยังไม่ commit · changelog 86.8.0 engine 102 · กติกา Seal ใน engine ขึ้นเว็บไปแล้วกับ 86.7.2 แต่ยังไม่มีการ์ดใช้)**: `cards-list/SD33/SD33.text` → ชุด SD33 (`data/sd33-scripts.ts` + `loadSD33Cards` · เทสต์ `test/sd33.test.ts`) · ชื่อไทยทุกใบยกเว้น X01 = ทับศัพท์เอง **ยังไม่ได้ให้เจ้าของโปรเจกต์ตรวจ**
   กลไกใหม่: กติกา 16 Seal (`docs/rules/16-seal.md`) = step `seal` (โซลคอร์ไปหน้าสุดของไลฟ์ = ไลฟ์ลดเอาคอร์ปกติออกก่อน · ไปวอยด์ไม่ได้ = รีเสิร์ฟ ใน loseLife) · เงื่อนไข `sealed` (`isSealed` ใน rules.ts) / `blockedByDesignated` (`battle.designated` จด chooseBlockers) · CountPer `subjectSymbols` · `staticBp.noStack` · event `sealed` (ป้าย SEAL! + ป้าย "ระหว่าง Seal" ที่ช่องไลฟ์)
   Run The Distance ที่ X01 ให้ = trigger `allyAttack` (subject เผ่า) + chooseBlockers.direct + atBattleEnd (blockedByDesignated → opponentLifeToReserve per subjectSymbols)
-- **ถัดไป**: เจ้าของโปรเจกต์ตรวจชื่อ SD33 → SD34 (15) → SD35 (16) → SD36 (9) · ขั้นตอนเดียวกับ SD33 (ถอด → import-cards-list → npm run cards (คืน json ที่เปลี่ยนแค่ line ending ด้วย git checkout) → สคริปต์ → เทสต์ → thumbs)
+- **SD34 เสร็จ (15 ใบ · ยังไม่ commit · อยู่ใน 86.8.0 เดียวกับ SD33)**: `cards-list/SD34/SD34.text` → ชุด SD34 (`data/sd34-scripts.ts` + `loadSD34Cards` · เทสต์ `test/sd34.test.ts`) · ชื่อไทยทับศัพท์เอง (X01 เทพมารมังกร ตามแบบทางการ "เทพมารเครื่องกล") **ยังไม่ได้ให้เจ้าของโปรเจกต์ตรวจ**
+  กลไกใหม่: กติกา 17 อิมาจินเบรฟ (`docs/rules/17-imajin.md` จากสไลด์ไทยที่เจ้าของโปรเจกต์ส่งมา · รายละเอียด engine ดู CLAUDE.md หัวข้ออิมาจินเบรฟ) · เผ่า 異魔神 = **อิมาจิน** (คำทางการ) · 死竜 = มังกรมรณะ (ตั้งเอง)
+  ตีความไว้: X01 「〜することで」 = บังคับทำ แล้ว "เมื่อเป็นเช่นนั้น" (ไม่ใช่ "สามารถ") · อเมทิสต์บรรทัด 2 = ต่อการ์ดที่เอฟเฟกต์ [ร่วมร่าง] ของเบรฟทำลาย/ทำให้สูญสลายระหว่างที่อเมทิสต์โจมตี (Q16808)
+- **ถัดไป**: เจ้าของโปรเจกต์ตรวจชื่อ SD33/SD34 → SD35 (16) → SD36 (9) · ขั้นตอนเดียวกับ SD33 (ถอด → import-cards-list → npm run cards (คืน json ที่เปลี่ยนแค่ line ending ด้วย git checkout) → สคริปต์ → เทสต์ → thumbs)
 - ในรอบเดียวกัน: แก้กฎ Q372 (เบรฟที่ร่วมร่างระหว่างการต่อสู้: `checkLateBraves` · ดู CLAUDE.md) + ตัดบรรทัดคำแนะนำหน้าจัดเด็ค
 
 ## สถานะเดิม — อัปเดต 2026-12-04

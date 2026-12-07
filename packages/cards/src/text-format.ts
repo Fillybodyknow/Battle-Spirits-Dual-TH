@@ -27,6 +27,8 @@ export interface TextEffect {
   text: string;
   /** Brave: เอฟเฟกต์ที่ผู้ร่วมร่างได้รับ */
   granted?: true;
+  /** อิมาจินเบรฟ (กติกา 17): เอฟเฟกต์ [ร่วมร่างขวา] / [ร่วมร่างซ้าย] = ผู้ร่วมร่างฝั่งนั้นเท่านั้น */
+  side?: 'right' | 'left';
   /** ทำงานขณะการ์ดอยู่บนมือ */
   hand?: true;
   /** "[ร่วมร่าง][LvX] ..." บนสปิริต: ทำงานเฉพาะตอนสปิริตนี้ร่วมร่างกับ Brave อยู่ */
@@ -180,6 +182,7 @@ function parseCardBlock(block: Line[], autoCardNo: string, errors: string[]): Ca
   const children = new Map<string, Line[]>();
   let rarity: string | undefined;
   let section: string | null = null;
+  let imagine = false;
   const before = errors.length;
   const err = (line: Line, msg: string) => errors.push(`บรรทัด ${line.no}: ${msg}`);
 
@@ -204,7 +207,10 @@ function parseCardBlock(block: Line[], autoCardNo: string, errors: string[]): Ca
       err(line, `อ่านบรรทัดไม่ออก: "${line.text}"`);
       continue;
     }
-    const key = m[1]!.trim();
+    // อิมาจินเบรฟ (กติกา 17): "Brave ขวา:" = หัวข้อ Brave (ฝั่งขวา) + "Brave ซ้าย:"
+    const key0 = m[1]!.trim();
+    if (key0 === 'Brave ขวา') imagine = true;
+    const key = key0 === 'Brave ขวา' ? 'Brave' : key0;
     if (fields.has(key)) err(line, `หัวข้อ "${key}" ซ้ำ`);
     fields.set(key, { line, value: stripHint(m[2]!) });
     section = key;
@@ -230,7 +236,7 @@ function parseCardBlock(block: Line[], autoCardNo: string, errors: string[]): Ca
   const where = `(${name || cardNo})`;
   const errIn = (line: Line, msg: string) => err(line, `${where} ${msg}`);
 
-  const known = new Set(['ชื่อ', 'รหัส', 'ชุด', 'ประเภท', 'สี', 'คอสต์', 'ลดคอสต์', 'Gem symbol', 'เผ่า', 'เลเวล', 'Burst', 'เอฟเฟกต์', 'ระดับ', 'Brave']);
+  const known = new Set(['ชื่อ', 'รหัส', 'ชุด', 'ประเภท', 'สี', 'คอสต์', 'ลดคอสต์', 'Gem symbol', 'เผ่า', 'เลเวล', 'Burst', 'เอฟเฟกต์', 'ระดับ', 'Brave', ...(imagine ? ['Brave ซ้าย'] : [])]);
   // ชุดในเกม (BS01, BS02 …) ที่การ์ดใบนี้อยู่: ไฟล์การ์ดแยกโฟลเดอร์ตามต้นรหัส จึงต้องบอกชุดในเกมทุกใบ
   const setField = fields.get('ชุด');
   const set = setField?.value.trim().toUpperCase();
@@ -383,13 +389,33 @@ function parseCardBlock(block: Line[], autoCardNo: string, errors: string[]): Ca
       ...(ultimateOnly ? { ultimateOnly: true } : {}),
       ...(bp ? { bp: Number(bp[1]) } : {}),
     };
-    for (const line of children.get('Brave') ?? []) {
-      const text = line.text.trim();
-      if (text.startsWith('(')) continue; // หมายเหตุ
-      if (text.startsWith('[')) effects.push({ text, granted: true });
-      // บรรทัดต่อของเอฟเฟกต์ร่วมร่างก่อนหน้า ("เมื่อร่วมร่างกับสปิริตเผ่า [ดีว่า], นอกจากนี้...")
-      else if (effects.length > 0 && effects[effects.length - 1]!.granted) effects[effects.length - 1]!.text += ' ' + text;
+    // อิมาจินเบรฟ (กติกา 17): เงื่อนไข/BP+ ฝั่งซ้ายแยก · ร่วมร่างได้ 2 ตัว (ขวา + ซ้าย)
+    const leftField = imagine ? fields.get('Brave ซ้าย') : undefined;
+    if (imagine) {
+      if (!leftField) errIn(braveField.line, 'อิมาจินเบรฟ ("Brave ขวา:") ต้องมีหัวข้อ "Brave ซ้าย:"');
+      const lv = leftField?.value ?? '';
+      const lMin = lv.match(/คอสต์ตั้งแต่\s*(\d+)/);
+      const lBp = lv.match(/BP\s*\+\s*(\d+)/);
+      const lFam = [...(lv.match(/เผ่า\s*((?:\[[^\]]+\]\s*\/?\s*)+)/)?.[1] ?? '').matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]!.trim());
+      if (leftField && !lMin && lFam.length === 0) errIn(leftField.line, 'Brave ซ้าย ต้องระบุ "คอสต์ตั้งแต่ N ขึ้นไป" หรือ "สปิริตเผ่า..."');
+      braveCondition = {
+        ...braveCondition,
+        maxSpirits: 2,
+        imagine: true,
+        left: { ...(lMin ? { minCost: Number(lMin[1]) } : {}), ...(lFam.length > 0 ? { families: lFam } : {}), ...(lBp ? { bp: Number(lBp[1]) } : {}) },
+      };
     }
+    const grantedLines = (key: string, side?: 'right' | 'left') => {
+      for (const line of children.get(key) ?? []) {
+        const text = line.text.trim();
+        if (text.startsWith('(')) continue; // หมายเหตุ
+        if (text.startsWith('[')) effects.push({ text, granted: true, ...(side ? { side } : {}) });
+        // บรรทัดต่อของเอฟเฟกต์ร่วมร่างก่อนหน้า ("เมื่อร่วมร่างกับสปิริตเผ่า [ดีว่า], นอกจากนี้...")
+        else if (effects.length > 0 && effects[effects.length - 1]!.granted) effects[effects.length - 1]!.text += ' ' + text;
+      }
+    };
+    grantedLines('Brave', imagine ? 'right' : undefined);
+    if (imagine) grantedLines('Brave ซ้าย', 'left');
   } else if (type === 'brave') {
     errIn(block[0]!, 'การ์ด Brave ต้องมีหัวข้อ "Brave:"');
   }

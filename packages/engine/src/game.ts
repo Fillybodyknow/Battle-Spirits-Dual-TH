@@ -1,5 +1,5 @@
 import type { CardDatabase, CardDef, Step } from '@bs/cards';
-import { assertUsableCore, checkDepletion, checkLifeZero, destroy, flushDepleting, drawCard, emit, emitStatic, endGame, lifeDamageLeft, loseLife, newCore, payCost, pendBurst, setPhase, trashBannedBraves, type Ctx } from './ctx';
+import { normalizeImagine, assertUsableCore, checkDepletion, checkLifeZero, destroy, flushDepleting, drawCard, emit, emitStatic, endGame, lifeDamageLeft, loseLife, newCore, payCost, pendBurst, setPhase, trashBannedBraves, type Ctx } from './ctx';
 import { destroyCard, enqueue, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue } from './effects';
 import { nextRandom, shuffle } from './rng';
 import { normalizeSeats } from './seats';
@@ -47,6 +47,10 @@ import {
   fieldCost,
   braveBanUnderSource,
   braveFits,
+  imagineFreeSides,
+  imagineSideDef,
+  imagineSide,
+  isImagine,
   braveIgnoreSource,
   braveRoom,
   noBravingSource,
@@ -736,7 +740,7 @@ function cardInHand(ctx: Ctx, player: PlayerId, cardId: string): CardDef {
 type Handler<T extends Action['type']> = (ctx: Ctx, action: Extract<Action, { type: T }>) => void;
 
 const handlers: { [T in Action['type']]: Handler<T> } = {
-  summon(ctx, { player, cardId, payment, placement, braveOnto, mill, exhaustNexus, exhaustForReduction }) {
+  summon(ctx, { player, cardId, payment, placement, braveOnto, braveSide, mill, exhaustNexus, exhaustForReduction }) {
     const { s, db } = ctx;
     const flash = s.battle?.flash;
     if (!flash) requireMain(ctx, player);
@@ -799,12 +803,16 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       // "เมื่อเบรฟนี้ถูกอัญเชิญ" ทำงานเหมือนอัญเชิญเป็นสปิริต (กติกา 03 ข้อ 3, 04) โดยถือเป็นเลเวลต่ำสุดของการ์ด
       // (ตีความ: เบรฟที่ร่วมร่างไม่มี Core จึงใช้ [Lv1])
       if (def.type !== 'brave' || !def.braveCondition) fail('WRONG_CARD_TYPE', 'ร่วมร่างได้เฉพาะ Brave');
-      const host = braveHost(ctx, player, def, braveOnto, cardId);
+      // อิมาจินเบรฟ (กติกา 17 ข้อ 2): อัญเชิญแล้วร่วมร่างโดยตรงได้ทีละตัว (ระบุฝั่ง)
+      const side = isImagine(def) ? (braveSide ?? imagineAutoSide(ctx, def, braveOnto, cardId)) : undefined;
+      const host = braveHost(ctx, player, def, braveOnto, cardId, false, side);
       // [Quick] ใน Flash timing: คอร์ที่จ่ายต้องมาจากรีเสิร์ฟ
       const { paid } = payCost(ctx, player, def, payment, placement, { noPlacement: true, reserveOnly: !!flash && !quickAnyCores(s, db, player), extra: effTax.cost });
       removeFrom(p.hand, cardId);
       host.braves.push(cardId);
-      card.state = host.state;
+      // อิมาจินเสื่อมสภาพไม่ได้ (กติกา 17 ข้อ 5)
+      card.state = side ? 'refresh' : host.state;
+      if (side) card.imagine = { [side]: braveOnto };
       card.cores = [];
       emit(ctx, { type: 'summoned', player, cardId, paid, ...(flash ? { quick: true } : {}) });
       emit(ctx, { type: 'braved', cardId, hostId: braveOnto });
@@ -1421,7 +1429,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     }
   },
 
-  brave(ctx, { player, braveId, hostId, placement = [] }) {
+  brave(ctx, { player, braveId, hostId, placement = [], side, from: fromHost }) {
     // 2VS2: เจ้าของเบรฟเป็นคนสั่งร่วมร่าง/แยกร่าง (ร่วมร่างกับสปิริตของเพื่อนได้: กติกา 15 ข้อ 6)
     requireOwnSeat(ctx, player, braveId);
     requireMain(ctx, player);
@@ -1431,6 +1439,11 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     const def = db.get(brave.cardNo);
     if (def.type !== 'brave' || !def.braveCondition) fail('WRONG_CARD_TYPE', 'ใช้ได้เฉพาะ Brave');
     const p = s.players[player];
+    if (isImagine(def)) {
+      imagineBrave(ctx, player, braveId, hostId, placement, side, fromHost);
+      checkDepletion(ctx);
+      return;
+    }
     const from = braveHostOf(s, braveId);
     if (!from && !p.field.includes(braveId)) fail('NOT_ON_FIELD', 'Brave ต้องอยู่บนสนาม');
 
@@ -1519,8 +1532,69 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
 };
 
 /** ตรวจว่าสปิริตนี้เป็นผู้ร่วมร่างของ Brave ได้ (สปิริตของเรา, คอสต์ถึง, ยังไม่มี Brave ยกเว้นตอนสลับเบรฟ) */
-function braveHost(ctx: Ctx, player: PlayerId, def: CardDef, hostId: string, braveId: string, swapping = false) {
+/** อิมาจินเบรฟ (กติกา 17) ในเมนสเต็ป: ร่วมร่างฝั่งหนึ่ง (จากรูปแบบสปิริต / ย้ายฝั่ง) หรือแยกร่างจากผู้ร่วมร่างตัวหนึ่ง */
+function imagineBrave(ctx: Ctx, player: PlayerId, braveId: string, hostId: string | null, placement: string[], side: 'right' | 'left' | undefined, fromHost: string | undefined) {
+  const { s, db } = ctx;
+  const p = s.players[player];
+  const brave = s.cards[braveId]!;
+  const def = db.get(brave.cardNo);
+  const im = brave.imagine ?? {};
+  const hosts = (['right', 'left'] as const).filter((x) => im[x]);
+  const onField = p.field.includes(braveId);
+  if (!onField && hosts.length === 0) fail('NOT_ON_FIELD', 'Brave ต้องอยู่บนสนาม');
+  if (hostId === null) {
+    const sideOut = fromHost ? hosts.find((x) => im[x] === fromHost) : hosts.length === 1 ? hosts[0] : undefined;
+    if (!sideOut) fail('NOT_BRAVED', hosts.length > 1 ? 'เลือกผู้ร่วมร่างที่จะแยกร่าง' : 'Brave นี้ไม่ได้ร่วมร่างอยู่');
+    const last = hosts.length === 1;
+    if (last && braveSpiritBanSource(s, db, player)) fail('BRAVE_SPIRIT_BANNED', 'ให้เบรฟอยู่ในรูปแบบสปิริตไม่ได้ (เอฟเฟกต์ของคู่แข่ง)');
+    if (new Set(placement).size !== placement.length) fail('DUPLICATE_CORE', 'ใช้ Core ดวงเดียวกันซ้ำ');
+    for (const id of placement) assertUsableCore(ctx, player, id);
+    if (last && placement.length < summonMinCores(s, db, braveId)) fail('NOT_ENOUGH_CORES', `ต้องวาง Core อย่างน้อย ${summonMinCores(s, db, braveId)} ดวง`);
+    removeFrom(s.cards[im[sideOut]!]!.braves, braveId);
+    delete im[sideOut];
+    if (last) {
+      delete brave.imagine;
+      for (const id of placement) removeCore(s, id);
+      brave.cores = [...placement];
+      brave.state = 'refresh';
+      p.field.push(braveId);
+    } else brave.imagine = im;
+    emit(ctx, { type: 'braveSeparated', cardId: braveId, stays: true });
+    return;
+  }
+  const sideIn = side ?? imagineAutoSide(ctx, def, hostId, braveId);
+  const host = braveHost(ctx, player, def, hostId, braveId, false, sideIn);
+  // ย้ายฝั่งนี้จากผู้ร่วมร่างเดิม
+  const old = im[sideIn];
+  if (old && old !== hostId) removeFrom(s.cards[old]!.braves, braveId);
+  if (onField) {
+    removeFrom(p.field, braveId);
+    p.reserve.push(...brave.cores);
+    brave.cores = [];
+  }
+  if (!host.braves.includes(braveId)) host.braves.push(braveId);
+  brave.imagine = { ...im, [sideIn]: hostId };
+  brave.state = 'refresh';
+  emit(ctx, { type: 'braved', cardId: braveId, hostId });
+}
+
+/** อิมาจินเบรฟ: ฝั่งแรกที่ว่างและผู้ร่วมร่างตัวนี้เข้าเงื่อนไข (ไม่มี = ฝั่งขวา ให้ braveHost แจ้งเหตุผล) */
+function imagineAutoSide(ctx: Ctx, def: CardDef, hostId: string, braveId: string): 'right' | 'left' {
+  const host = ctx.s.cards[hostId];
+  const free = ctx.s.cards[braveId] ? imagineFreeSides(ctx.s, braveId) : (['right', 'left'] as const);
+  for (const side of free) if (host && braveFits(imagineSideDef(def, side), ctx.db.get(host.cardNo), { state: ctx.s, db: ctx.db, hostId, braveId })) return side;
+  return free[0] ?? 'right';
+}
+
+function braveHost(ctx: Ctx, player: PlayerId, def0: CardDef, hostId: string, braveId: string, swapping = false, side?: 'right' | 'left') {
   const host = fieldCard(ctx.s, player, hostId);
+  // อิมาจินเบรฟ (กติกา 17): ฝั่งต้องว่าง · ตรวจเงื่อนไขของฝั่งนั้น · สปิริตตัวเดียวร่วมร่างได้ฝั่งเดียว
+  if (side) {
+    const im = ctx.s.cards[braveId]?.imagine;
+    const other = side === 'right' ? 'left' : 'right';
+    if (im?.[other] === hostId) fail('INVALID_HOST', 'สปิริตนี้ร่วมร่างกับเบรฟนี้อีกฝั่งอยู่แล้ว');
+  }
+  const def = side ? imagineSideDef(def0, side) : def0;
   const hostDef = ctx.db.get(host.cardNo);
   // เบรฟที่ร่วมร่างกับอัลติเมทได้ ("สปิริต/อัลติเมท" / "อัลติเมท") = ตรวจใน braveFits
   const c0 = def.braveCondition;
@@ -2051,6 +2125,12 @@ function payBlockTax(ctx: Ctx, defender: PlayerId, attackerId: string, blockerId
   }
   const p = ctx.s.players[defender];
   // BSC02 มิเรีย: ฝ่ายป้องกันเลือกเองว่าจะส่งคอร์จากรีเสิร์ฟ หรือจากการ์ดใบไหนบนฟิลด์ของตัวเอง
+  // SD34 บาสคาร์ล: ฝ่ายป้องกันเลือกสปิริตของตัวเอง 1 ตัว ส่งคอร์ N เม็ดไปแทรช
+  if (tax.spiritCoresToTrash) {
+    tax.paid = true;
+    enqueue(ctx, { controller: defender, sourceId: attackerId, steps: [{ do: 'ownSpiritCoreToTrash', n: tax.spiritCoresToTrash }], paidWithSoul: false, trashWhenDone: false, announce: false });
+    return;
+  }
   if (tax.fieldToTrash) {
     tax.paid = true;
     const steps: Step[] = Array.from({ length: tax.fieldToTrash }, () => ({ do: 'fieldCoreToTrash' as const }));
@@ -2153,6 +2233,7 @@ export function applyAction(state: GameState, input: Action, db: CardDatabase): 
     throw e;
   }
   normalizeSeats(ctx.s);
+  normalizeImagine(ctx);
   restoreSeats(ctx.s);
   return { ok: true, state: ctx.s, events: ctx.events };
 }

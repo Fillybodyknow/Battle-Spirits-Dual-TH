@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { magicSoulPaySource, baseCost, bpOf, cardLevel, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
+import { braveFits, imagineSideDef, isImagine, magicSoulPaySource, baseCost, bpOf, cardLevel, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
 import { cardName, playerLabel } from '../format';
 import { db, flashPlayer, layoutRect, useGame, type MagicTiming, type PlayKind } from '../store';
 import { CardFace } from './CardFace';
@@ -92,6 +92,12 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   // อัลติเมทที่เงื่อนไขอัญเชิญไม่ครบ แต่อัญเชิญได้เพราะใช้โซลคอร์ร่วมจ่าย (เหล่าคนใกล้ชิด)
   const ignoreCond = kind === 'summon' && def.type === 'ultimate' && !summonConditionOk(state, db, cardId, { paidWithSoul: false });
   const mustSoul = (fromTrash && !!trashSummonRule(state, db, player, cardId)?.soulPayment) || ignoreCond;
+  // อิมาจินเบรฟ (กติกา 17): เลือกฝั่งที่จะร่วมร่าง (ฝั่งที่ผู้ร่วมร่างตัวนี้เข้าเงื่อนไข)
+  const imagineSides =
+    braveOnto && isImagine(def) && state.cards[braveOnto]
+      ? (['right', 'left'] as const).filter((x) => braveFits(imagineSideDef(def, x), db.get(state.cards[braveOnto]!.cardNo), { state, db, hostId: braveOnto, braveId: cardId }))
+      : [];
+  const [braveSide, setBraveSide] = useState<'right' | 'left' | undefined>(() => imagineSides[0]);
   // BS10 สิงโตควันม่วง: ทิ้งใบบนสุดเด็คเราไม่เกิน N ใบ ใบละคอสต์ -1
   const millAb = kind === 'summon' && !braveOnto ? def.abilities.find((a) => a.kind === 'millCostReduce') : undefined;
   const millMax = millAb?.kind === 'millCostReduce' ? Math.min(millAb.max, p.deck.length) : 0;
@@ -239,7 +245,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
       : undefined;
   const confirm = () => {
     if (kind === 'useMagic') dispatch({ type: 'useMagic', player, cardId, payment, timing });
-    else if (braveOnto) dispatch({ type: 'summon', player, cardId, payment, placement: [], braveOnto });
+    else if (braveOnto) dispatch({ type: 'summon', player, cardId, payment, placement: [], braveOnto, ...(braveSide ? { braveSide } : {}) });
     else if (intenseQuick) dispatch({ type: 'summon', player, cardId, payment: [], placement: [] });
     else if (soulQuick && reserveSoul) dispatch({ type: 'summon', player, cardId, payment: [reserveSoul, ...payment.filter((id) => id !== reserveSoul)], placement });
     else if (kind === 'summon' && ((mill > 0 && millMax > 0) || (nexusPay > 0 && nexusMax > 0) || useFullRed))
@@ -288,6 +294,22 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
             </div>
             <div className="truncate text-sm font-black text-white">{def.name}</div>
             {braveOnto && <div className="truncate text-emerald-300">→ {cardName(state, braveOnto)}</div>}
+            {imagineSides.length > 0 && (
+              <div className="mt-1 flex gap-1">
+                {(['right', 'left'] as const).map((x) => (
+                  <button
+                    key={x}
+                    type="button"
+                    data-imagine-side={x}
+                    disabled={!imagineSides.includes(x)}
+                    onClick={() => setBraveSide(x)}
+                    className={`rounded px-2 py-0.5 text-[11px] font-bold ${braveSide === x ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'} disabled:opacity-30`}
+                  >
+                    ร่วมร่าง{x === 'right' ? 'ขวา' : 'ซ้าย'}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <div>
             {soulQuick ? (

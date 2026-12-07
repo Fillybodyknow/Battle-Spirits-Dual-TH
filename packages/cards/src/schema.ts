@@ -47,6 +47,10 @@ export const BraveConditionSchema = z.object({
   orUltimateMinCost: z.boolean().optional(),
   /** เอฟเฟกต์ติดตัวที่ให้ผู้ร่วมร่าง: BP+ */
   bp: z.number().int().min(0).optional(),
+  /** อิมาจินเบรฟ (กติกา 17): ร่วมร่างได้ฝั่งขวา + ฝั่งซ้าย · เงื่อนไขหลัก = ฝั่งขวา */
+  imagine: z.boolean().optional(),
+  /** อิมาจินเบรฟ: เงื่อนไขร่วมร่าง/BP+ ฝั่งซ้าย */
+  left: z.object({ minCost: z.number().int().min(0).optional(), families: z.array(z.string()).optional(), bp: z.number().int().min(0).optional() }).optional(),
   /** เงื่อนไขอื่นเก็บเป็นข้อมูลดิบไว้ก่อน */
   requirement: z.unknown().optional(),
 });
@@ -102,7 +106,8 @@ export const CardDefSchema = z
     if (type !== 'nexus' && levels.some((l) => l.bp === undefined)) {
       issue(`${type} ต้องระบุ BP ทุกเลเวล`);
     }
-    if (type !== 'nexus' && levels[0]!.cores < 1) {
+    // อิมาจินเบรฟ (กติกา 17 ข้อ 6): Lv1 ใช้คอร์ 0 ได้
+    if (type !== 'nexus' && levels[0]!.cores < 1 && !card.braveCondition?.imagine) {
       issue(`${type} ต้องใช้ Core อย่างน้อย 1 ดวงที่เลเวลต่ำสุด`);
     }
     if (type === 'ultimate' && levels[0]!.level < 3) {

@@ -5,8 +5,8 @@
  * action `choose` จะทำ step นั้นให้จบแล้วเดินคิวต่อ ระหว่างรอเลือก action อื่นถูกปฏิเสธ
  */
 import type { BraveDest, CardDef, CardFilter, Condition, CountPer, Step, SubjectFilter, TriggerEvent } from '@bs/cards';
-import { assertUsableCore, beginWaiting, checkDepletion, depleteToTrash, destroy, finishWaiting, flushDepleting, flushDueWaiting, queueBehind, drawCard, emit, emitStatic, endGame, handIncreasedByEffect, leaveField, lifeZeroLose, loseLife, newCore, payCost, pendBurst, sendToTrash, type Ctx } from './ctx';
-import { gainLockSource, voidStealerOf, millBlockSources, cardColors,
+import { braveKillLife, normalizeImagine, assertUsableCore, beginWaiting, checkDepletion, depleteToTrash, destroy, finishWaiting, flushDepleting, flushDueWaiting, queueBehind, drawCard, emit, emitStatic, endGame, handIncreasedByEffect, leaveField, lifeZeroLose, loseLife, newCore, payCost, pendBurst, sendToTrash, type Ctx } from './ctx';
+import { grantedForHost, isImagine, gainLockSource, voidStealerOf, millBlockSources, cardColors,
   bpDestroyBoostFor,
   bounceImmuneSource,
   cardBanSource,
@@ -277,7 +277,7 @@ export function queueTriggers(
   // Brave ที่ร่วมร่างอยู่: เอฟเฟกต์ที่ผู้ร่วมร่างได้รับ
   const granted = inHand
     ? []
-    : (opts.lateBraves ?? opts.braves ?? card.braves).flatMap((b) => db.get(s.cards[b]!.cardNo).abilities.filter((a) => a.kind === 'trigger' && a.granted).map((ab) => ({ ab, src: b })));
+    : (opts.lateBraves ?? opts.braves ?? card.braves).flatMap((b) => db.get(s.cards[b]!.cardNo).abilities.filter((a) => a.kind === 'trigger' && a.granted && grantedForHost(s, a, b, cardId)).map((ab) => ({ ab, src: b })));
   for (const { ab: ab0, src } of [...(opts.lateBraves ? [] : own), ...granted]) {
     if (ab0.kind !== 'trigger') continue;
     // Q372: เบรฟที่ร่วมร่างทีหลัง = เฉพาะส่วนที่ไม่ใช่ผลทันที (ไม่มีเหลือ = ไม่ทำงาน)
@@ -400,10 +400,12 @@ export function queueTriggers(
     // "สามารถ…" ที่ไม่มีตัวเลือกให้ใช้เลยตอนนี้ (เดสโทรด: ไม่มีสปิริตคู่แข่งที่มีคอร์ 2 เม็ด) = ไม่ประกาศว่าทำงาน
     // (ยังเข้าคิวตามเดิม: ถ้าตัวเลือกใช้ได้ตอนถึงคิว ก็ถามและประกาศตอนเลือกใช้ · กฎ 9-1-2 · ผู้เล่นรายงาน 86.3.0)
     if (mayUsableNow(ctx, src, ab.steps[0], !!opts.paidWithSoul)) emit(ctx, { type: 'abilityTriggered', cardId: src, source: ab.source });
+    // SD34 พระราชวังโบราณแห่งอเมทิสต์ Lv2: สปิริตที่เอฟเฟกต์ "เมื่อสปิริตนี้สูญสลาย/ถูกทำลายโดยคู่แข่ง" ทำงาน กลับขึ้นมือแทนแทรช (ตรวจตอนเอฟเฟกต์จบ)
+    const deathReturn = src === cardId && (on === 'destroyedByOpponent' || on === 'depletedByOpponent') && [ab.on].flat().includes('destroyedByOpponent') && [ab.on].flat().includes('depletedByOpponent');
     enqueue(ctx, {
       controller: card.owner,
       sourceId: src,
-      steps: [...ab.steps],
+      steps: [...ab.steps, ...(deathReturn ? [{ do: 'deathEffectReturn' as const }] : [])],
       paidWithSoul: !!opts.paidWithSoul,
       trashWhenDone: false,
       source: ab.source,
@@ -1285,6 +1287,7 @@ function depleteByOpponent(ctx: Ctx, item: QueuedEffect, cardId: string, level: 
   // BS12 มิสึรุกิ: สูญสลายโดยเอฟเฟกต์ของเบิร์สที่นับอยู่
   const bk = ctx.s.burstKills;
   if (bk && item.sourceId === bk.burstId && owner !== bk.controller) bk.count++;
+  braveKillLife(ctx, cardId);
   if (hadSoul) item.depletedSoul = true;
   item.depleted = true;
   item.depletedIds = [...(item.depletedIds ?? []), cardId];
@@ -1755,6 +1758,7 @@ function drainQueue(ctx: Ctx): void {
     const gainBy = item.handGainBy === undefined ? item.controller : item.handGainBy;
     if (gainBy) noteHandGains(ctx, hands, gainBy);
     normalizeSeats(s);
+    normalizeImagine(ctx);
   }
 }
 
@@ -2334,7 +2338,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       }
       const pool = step.anySide ? [...s.players[me].field, ...s.players[opp].field] : s.players[opp].field;
       const candidates = pool.filter(
-        (id) => spiritLike(id) && s.cards[id]!.state === 'refresh' && (!step.filter || matchesFilter(s, db, id, step.filter)) && (s.cards[id]!.owner === me || hits(id)),
+        // อิมาจินเบรฟไม่รับเอฟเฟกต์เสื่อมสภาพ (กติกา 17 ข้อ 5)
+        (id) => spiritLike(id) && s.cards[id]!.state === 'refresh' && !isImagine(db.get(s.cards[id]!.cardNo)) && (!step.filter || matchesFilter(s, db, id, step.filter)) && (s.cards[id]!.owner === me || hits(id)),
       );
       if (candidates.length === 0) return;
       ask(ctx, item, { kind: 'card', prompt: `เลือกสปิริต${step.anySide ? '' : 'ของคู่แข่ง'}ที่จะเสื่อมสภาพ (${step.count} ตัว)`, candidates, step });
@@ -3583,6 +3588,15 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         ...(item.grantedHost ? { grantedHost: item.grantedHost } : {}),
       });
       return;
+
+    case 'deathEffectReturn': {
+      // SD34 พระราชวังโบราณแห่งอเมทิสต์ Lv2: ตรวจตอนเอฟเฟกต์ "เมื่อถูกทำลาย/สูญสลายโดยคู่แข่ง" ทำงานจบ
+      const src = staticSources(s, db, [s.cards[item.sourceId]?.owner ?? me], 'deathEffectToHand')[0];
+      if (!src || !s.depleting?.includes(item.sourceId)) return;
+      emitStatic(ctx, src);
+      item.steps.unshift({ do: 'returnSelfToHand' });
+      return;
+    }
 
     case 'returnSelfToHand': {
       // การ์ดนี้กำลังรอลงแทรช (เอฟเฟกต์ "เมื่อถูกทำลาย…สปิริตนี้กลับขึ้นมือ" เช่น เทวดา โปรติเอล):
@@ -5282,7 +5296,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       // BS25 ซันเดะ-มิลเลียน หลายใบทำงานในการโจมตีเดียว = ต้องทำลายร่วมร่างตามจำนวนครั้ง (นับซ้อน · เจ้าของโปรเจกต์กำหนด: Q&A ทางการไม่ได้ระบุ)
       const prevBraved = s.battle?.blockTax && !s.battle.blockTax.paid ? (s.battle.blockTax.destroyBraved ?? 0) : 0;
       const bravedSrc = s.battle?.blockTax?.destroyBravedSrc ?? item.sourceId;
-      if (s.battle) s.battle.blockTax = { reserveToTrash: step.reserveToTrash, ...(step.destroyBraved ? { destroyBraved: prevBraved + 1, destroyBravedSrc: bravedSrc } : {}), ...(step.discard ? { discard: step.discard } : {}), ...(step.fieldToTrash ? { fieldToTrash: step.fieldToTrash } : {}), ...(step.discardFilter ? { discardFilter: step.discardFilter } : {}), ...(step.lifeToReserve ? { lifeToReserve: step.lifeToReserve } : {}), ...(step.ultimatesOnly ? { ultimatesOnly: true as const } : {}) };
+      if (s.battle) s.battle.blockTax = { reserveToTrash: step.reserveToTrash, ...(step.destroyBraved ? { destroyBraved: prevBraved + 1, destroyBravedSrc: bravedSrc } : {}), ...(step.discard ? { discard: step.discard } : {}), ...(step.fieldToTrash ? { fieldToTrash: step.fieldToTrash } : {}), ...(step.spiritCoresToTrash ? { spiritCoresToTrash: step.spiritCoresToTrash } : {}), ...(step.discardFilter ? { discardFilter: step.discardFilter } : {}), ...(step.lifeToReserve ? { lifeToReserve: step.lifeToReserve } : {}), ...(step.ultimatesOnly ? { ultimatesOnly: true as const } : {}) };
       return;
     }
 
@@ -5605,9 +5619,10 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     case 'ownSpiritCoreToTrash': {
-      const candidates = s.players[me].field.filter((id) => spiritLike(id) && s.cards[id]!.cores.length > 0);
+      const n = step.n ?? 1;
+      const candidates = s.players[me].field.filter((id) => spiritLike(id) && s.cards[id]!.cores.length >= n);
       if (candidates.length === 0) return;
-      ask(ctx, item, { kind: 'card', prompt: 'เลือกสปิริตของเราที่จะส่งคอร์ 1 เม็ดไปแทรช', candidates, step });
+      ask(ctx, item, { kind: 'card', prompt: `เลือกสปิริตของเราที่จะส่งคอร์ ${n} เม็ดไปแทรช`, candidates, step });
       return;
     }
 
@@ -8423,7 +8438,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       // อัญเชิญ "ไม่เกิน N ใบ" ทีละใบ แต่เป็นการอัญเชิญครั้งเดียวกัน = trigger อัญเชิญอยู่ batch เดียว
       // (No.35 เมาท์เท่นเมาท์ "เมื่อสปิริต…ของเราถูกอัญเชิญ" ทำงานครั้งเดียว · ผู้เล่นรายงาน 86.6.2)
       const batch = step.batch ?? newBatch(ctx);
-      cur.steps.unshift({ do: 'placeCores', cardId: pick, batch }, ...(step.max > 1 ? [{ ...step, max: step.max - 1, batch }] : []));
+      cur.steps.unshift({ do: 'placeCores', cardId: pick, batch }, ...(step.then ? [{ do: 'ifSummoned' as const, cardId: pick, steps: step.then }] : []), ...(step.max > 1 ? [{ ...step, max: step.max - 1, batch }] : []));
       break;
     }
     case 'summonFromHandFree':
@@ -8443,6 +8458,8 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       );
       break;
     case 'summonFromTrashFree':
+      // SD34 เนโครรีเบิร์ธ: เมื่อจบการต่อสู้ ทำลายสปิริตที่อัญเชิญด้วยเอฟเฟกต์นี้
+      if (step.destroyAtBattleEnd && s.battle) s.battle.endEffects.push({ controller: player, sourceId: cur.sourceId, steps: [{ do: 'destroyCard', cardId: pick, by: player }], paidWithSoul: false, trashWhenDone: false });
       cur.steps.unshift(
         { do: 'placeCores', cardId: pick, ...(step.noTriggers ? { noTriggers: true as const } : {}), ...(step.ignoreCondition ? { ignoreCondition: true as const } : {}) },
         // BSC04 ชูว: อัญเชิญต่ออีก (สูงสุด max ใบ)
@@ -8453,7 +8470,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       if (s.battle) s.battle.bpSub = { player, cardId: pick };
       break;
     case 'ownSpiritCoreToTrash':
-      cur.steps.unshift({ do: 'coresOff', cardId: pick, n: 1, to: 'trash', byOpponent: false });
+      cur.steps.unshift({ do: 'coresOff', cardId: pick, n: step.n ?? 1, to: 'trash', byOpponent: false });
       break;
     case 'lockRefreshOpponent':
       s.refreshLocksUntilAttack = [...(s.refreshLocksUntilAttack ?? []), { cardId: pick, by: cur.sourceId, source: cur.source ?? 0 }];
