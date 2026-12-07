@@ -8,11 +8,15 @@
     <title>สนับสนุน Battle Eternal Duel</title>
     <meta name="theme-color" content="#0b1530" />
     <link rel="icon" type="image/png" href="../icons/icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;800;900&display=swap" rel="stylesheet" />
     <style>
       /*
-       * จ่ายเงินที่หน้า EasyDonate (ลิงก์ = easydonateUrl ใน config.js) · เว็บเราไม่รับเงินเอง
-       * โดเนทแล้ว: EasyDonate → /api/easydonate (server/easydonate.ts) → GitHub Actions สร้างภาพใบขอบคุณ → ห้อง Discord
-       * ภาพตัวอย่าง preview.png สร้างจาก scripts/donate-card/render.mjs (วิธีสร้างอยู่หัวไฟล์นั้น)
+       * กรอกชื่อ / ข้อความ / จำนวนเงิน / รูป ที่หน้านี้ → ปุ่มเปิดหน้าชำระเงิน EasyDonate (config.js easydonateUrl) โดยเติม ?name=&message=&amount= ให้
+       * การ์ดตัวอย่างด้านขวา = ใบขอบคุณที่จะโพสต์ Discord (วาดด้วย HTML ให้ตรงกับ scripts/donate-card/render.mjs · แก้แบบภาพต้องแก้ทั้งสองที่)
+       * โดเนทแล้ว: EasyDonate → /api/easydonate (server/easydonate.ts) → GitHub Actions สร้างภาพ → ห้อง Discord
+       * รูป: รูปโปรไฟล์ในเกม (bs-avatar → #<รหัสการ์ด>) หรืออัปโหลดเอง (/api/donate-image → R2 → #U-<id>) ต่อท้ายข้อความ
        */
       :root {
         --bg-1: #1b2d6b;
@@ -38,182 +42,113 @@
         background: radial-gradient(ellipse at 50% 0%, var(--bg-1), var(--bg-2) 70%) fixed, var(--bg-2);
         color: var(--text);
         font-family: 'Noto Sans Thai', 'Leelawadee UI', 'Segoe UI', Tahoma, system-ui, sans-serif;
-        line-height: 1.65;
-        display: flex;
-        justify-content: center;
-        padding: 32px 16px 48px;
+        line-height: 1.6;
+        padding: 24px 16px 40px;
       }
-      main {
-        width: 100%;
-        max-width: 560px;
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
         display: flex;
         flex-direction: column;
-        align-items: center;
         gap: 20px;
-        text-align: center;
       }
-      .logo {
-        width: 72px;
-        height: 72px;
-        border-radius: 18px;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 24px rgba(56, 189, 248, 0.35);
+      header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
       }
-      h1 {
+      header img {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        box-shadow: 0 0 20px rgba(56, 189, 248, 0.35);
+      }
+      header h1 {
         margin: 0;
-        font-size: 30px;
+        font-size: 26px;
         font-weight: 900;
         font-style: italic;
-        line-height: 1.2;
+        line-height: 1.1;
         background: linear-gradient(180deg, #fffbeb 0%, var(--gold-1) 40%, var(--gold-2) 100%);
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;
       }
-      h1 small {
+      header h1 small {
         display: block;
-        font-size: 15px;
+        font-size: 12px;
         font-style: normal;
         letter-spacing: 0.3em;
         color: #e0f2fe;
         -webkit-text-fill-color: #e0f2fe;
       }
-      .lead {
-        margin: 0;
-        font-size: 16px;
+      header p {
+        margin: 0 0 0 auto;
+        font-size: 14px;
+        color: var(--muted);
+        text-align: right;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(320px, 420px) 1fr;
+        gap: 20px;
+        align-items: start;
       }
       .panel {
-        width: 100%;
         background: var(--panel);
         border: 1px solid var(--line);
         border-radius: 16px;
         padding: 20px;
+      }
+      form {
         display: flex;
         flex-direction: column;
-        align-items: center;
-        gap: 14px;
-      }
-      .btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        min-height: 48px;
-        padding: 0 26px;
-        border-radius: 999px;
-        font-weight: 800;
-        font-size: 16px;
-        text-decoration: none;
-        font-family: inherit;
-        border: 0;
-        cursor: pointer;
-      }
-      .btn-donate {
-        background: linear-gradient(180deg, var(--rose-1), var(--rose-2));
-        color: #fff1f2;
-        border: 2px solid var(--gold-2);
-        box-shadow: 0 0 20px rgba(190, 18, 60, 0.5);
-        font-size: 18px;
-        min-height: 56px;
-        padding: 0 34px;
-      }
-      .btn-donate:hover {
-        filter: brightness(1.12);
-      }
-      .btn-donate[aria-disabled='true'] {
-        filter: grayscale(0.8) brightness(0.7);
-        pointer-events: none;
-      }
-      .btn-ghost {
-        color: #bae6fd;
-        border: 1px solid var(--line);
-      }
-      .hint {
+        gap: 16px;
         margin: 0;
-        font-size: 13px;
-        color: var(--muted);
       }
-      .preview-title {
-        margin: 0;
-        font-size: 15px;
+      label,
+      .label {
+        display: block;
+        font-size: 14px;
         font-weight: 700;
         color: #bae6fd;
+        margin-bottom: 6px;
       }
-      .preview {
-        width: 100%;
-        height: auto;
-        border-radius: 10px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
-      }
-      ul {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        width: 100%;
-        text-align: left;
+      .row {
         display: flex;
-        flex-direction: column;
-        gap: 10px;
-        font-size: 15px;
+        justify-content: space-between;
+        align-items: baseline;
       }
-      li {
-        display: flex;
-        gap: 10px;
+      .count {
+        font-size: 12px;
+        color: var(--muted);
       }
-      li span:first-child {
-        flex: none;
-        width: 22px;
-        text-align: center;
-        color: var(--gold-1);
-        font-weight: 900;
-      }
-      .me {
+      input[type='text'],
+      input[type='number'],
+      textarea {
         width: 100%;
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        text-align: left;
+        background: rgba(2, 6, 23, 0.6);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        color: var(--text);
+        font: inherit;
+        font-size: 16px;
+        padding: 10px 14px;
+        outline: none;
       }
-      .me[hidden] {
-        display: none;
+      textarea {
+        resize: vertical;
+        min-height: 84px;
       }
-      .me-pic {
-        flex: none;
-        width: 76px;
-        height: 76px;
-        border-radius: 999px;
-        padding: 3px;
-        background: linear-gradient(135deg, #fde68a, var(--gold-2) 50%, #b45309);
-        box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+      input:focus,
+      textarea:focus {
+        border-color: var(--gold-2);
+        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
       }
-      .me-clip {
-        position: relative;
-        width: 100%;
-        height: 100%;
-        border-radius: 999px;
-        overflow: hidden;
-        background: #0b1430;
-      }
-      /* ครอปแบบเดียวกับรูปโปรไฟล์ในแอป (AvatarImg: กว้าง 160% เลื่อนซ้าย 30% ขึ้น 18%) */
-      .me-clip img {
-        position: absolute;
-        left: -30%;
-        top: -18%;
-        width: 160%;
-        max-width: none;
-        display: block;
-      }
-      .me-clip img.full-pic {
-        left: 0;
-        top: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-      }
-      .pick {
+      .chips {
         display: flex;
         gap: 8px;
         flex-wrap: wrap;
-        justify-content: center;
       }
       .chip {
         min-height: 36px;
@@ -232,101 +167,617 @@
         background: rgba(245, 158, 11, 0.15);
         color: var(--gold-1);
       }
-      .me-clip img.logo-pic {
+      .chip:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .picker {
+        margin-top: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .picker[hidden] {
+        display: none;
+      }
+      .picker input {
+        font-size: 14px;
+        padding: 8px 12px;
+      }
+      .picker-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+        gap: 6px;
+        max-height: 260px;
+        overflow-y: auto;
+        padding: 2px;
+      }
+      /* ช่องรูป: ครอปแบบรูปโปรไฟล์ในแอป (กว้าง 160% เลื่อนซ้าย 30% ขึ้น 18%) */
+      .pk {
+        position: relative;
+        aspect-ratio: 1;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: #0b1430;
+        padding: 0;
+        cursor: pointer;
+      }
+      .pk img {
+        position: absolute;
+        left: -30%;
+        top: -18%;
+        width: 160%;
+        max-width: none;
+      }
+      .pk:hover {
+        border-color: rgba(255, 255, 255, 0.5);
+      }
+      .pk.on {
+        border: 2px solid #fcd34d;
+        box-shadow: 0 0 10px rgba(252, 211, 77, 0.6);
+      }
+      .crop-back {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: rgba(2, 6, 23, 0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .crop-back[hidden] {
+        display: none;
+      }
+      .crop-box {
+        width: 100%;
+        max-width: 360px;
+        background: #0f172a;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .crop-title {
+        font-weight: 800;
+        color: var(--gold-1);
+      }
+      .crop-view {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1;
+        overflow: hidden;
+        border-radius: 12px;
+        background: #0b1430;
+        touch-action: none;
+        cursor: grab;
+        user-select: none;
+      }
+      .crop-view:active {
+        cursor: grabbing;
+      }
+      .crop-view img {
+        position: absolute;
         left: 0;
         top: 0;
-        width: 100%;
-        height: 100%;
+        max-width: none;
+        transform-origin: 0 0;
+        pointer-events: none;
       }
-      .me-text {
-        min-width: 0;
+      /* มืดนอกวงกลม = ส่วนที่ไม่เห็นในใบขอบคุณ */
+      .crop-mask {
+        position: absolute;
+        inset: 0;
+        border-radius: 999px;
+        box-shadow: 0 0 0 999px rgba(2, 6, 23, 0.55);
+        outline: 2px solid var(--gold-2);
+        pointer-events: none;
       }
-      .me-label {
+      .crop-zoom {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--muted);
+        font-weight: 800;
+      }
+      .crop-zoom input {
+        flex: 1;
+        accent-color: var(--gold-2);
+      }
+      .crop-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      .btn-ok {
+        min-height: 40px;
+        padding: 0 20px;
+        font-size: 14px;
+        border: 2px solid var(--gold-2);
+        background: linear-gradient(180deg, var(--rose-1), var(--rose-2));
+        color: #fff1f2;
+      }
+      .amount {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .amount input {
+        flex: 1;
+        font-size: 22px;
+        font-weight: 800;
+        color: var(--gold-1);
+      }
+      .amount span {
+        font-weight: 700;
+      }
+      .note {
+        margin: 6px 0 0;
         font-size: 12px;
         color: var(--muted);
       }
-      .me-name {
+      .note.err {
+        color: #fca5a5;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border-radius: 999px;
+        font-weight: 800;
+        text-decoration: none;
+        font-family: inherit;
+        cursor: pointer;
+      }
+      .btn-donate {
+        width: 100%;
+        min-height: 56px;
         font-size: 18px;
+        background: linear-gradient(180deg, var(--rose-1), var(--rose-2));
+        color: #fff1f2;
+        border: 2px solid var(--gold-2);
+        box-shadow: 0 0 20px rgba(190, 18, 60, 0.5);
+      }
+      .btn-donate:hover {
+        filter: brightness(1.12);
+      }
+      .btn-donate[aria-disabled='true'] {
+        filter: grayscale(0.8) brightness(0.7);
+        pointer-events: none;
+      }
+      .btn-ghost {
+        background: transparent;
+        min-height: 40px;
+        padding: 0 18px;
+        font-size: 14px;
+        color: #bae6fd;
+        border: 1px solid var(--line);
+      }
+      .preview-col {
+        position: sticky;
+        top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .preview-title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+        color: #bae6fd;
+      }
+      /* การ์ดตัวอย่าง: วาดที่ 1200×800 แล้วย่อให้พอดีกรอบ (setScale ในสคริปต์) */
+      .stage {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 3 / 2;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      }
+      .card {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1200px;
+        height: 800px;
+        transform-origin: 0 0;
+        overflow: hidden;
+        color: #e2e8f0;
+        background: linear-gradient(160deg, #0a0f22 0%, #12214a 55%, #0b1226 100%);
+        font-family: 'Noto Sans Thai', sans-serif;
+        line-height: 1.35;
+      }
+      .card > * {
+        position: absolute;
+      }
+      .c-hex1 {
+        right: -120px;
+        top: -60px;
+        opacity: 0.1;
+      }
+      .c-hex2 {
+        right: 300px;
+        bottom: -180px;
+        opacity: 0.07;
+      }
+      .c-frame1 {
+        inset: 18px;
+        border: 2px solid rgba(125, 211, 252, 0.55);
+        border-radius: 18px;
+      }
+      .c-frame2 {
+        inset: 30px;
+        border: 1.5px solid rgba(251, 191, 36, 0.45);
+        border-radius: 12px;
+      }
+      .c-sash {
+        left: 120px;
+        top: 0;
+        width: 260px;
+        height: 330px;
+        background: linear-gradient(180deg, #be123c 0%, #4c0519 100%);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      }
+      .c-sash::before,
+      .c-sash::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        width: 6px;
+        height: 330px;
+        background: #fcd34d;
+      }
+      .c-sash::before {
+        left: 14px;
+      }
+      .c-sash::after {
+        right: 14px;
+      }
+      .c-ring {
+        left: 70px;
+        top: 170px;
+        width: 360px;
+        height: 360px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #fde68a, #f59e0b 50%, #b45309);
+        box-shadow: 0 0 40px rgba(56, 189, 248, 0.35);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .c-pic {
+        position: relative;
+        width: 326px;
+        height: 326px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 40%, #1e3a8a, #0b1430 75%);
+      }
+      .c-pic img {
+        position: absolute;
+        max-width: none;
+      }
+      /* ภาพการ์ด: ครอปแบบรูปโปรไฟล์ในแอป · อัปโหลด: เต็มวง · โลโก้: ตรงกลาง */
+      .c-pic img.card-pic {
+        left: -98px;
+        top: -59px;
+        width: 522px;
+      }
+      .c-pic img.full-pic {
+        left: 0;
+        top: 0;
+        width: 326px;
+        height: 326px;
+        object-fit: cover;
+      }
+      .c-pic img.logo-pic {
+        left: 38px;
+        top: 38px;
+        width: 250px;
+        height: 250px;
+        border-radius: 50px;
+      }
+      .c-gems {
+        left: 120px;
+        top: 560px;
+        width: 260px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 18px;
+      }
+      .c-date {
+        left: 90px;
+        top: 620px;
+        width: 320px;
+        text-align: center;
+        font-size: 22px;
+        font-weight: 600;
+        color: #93c5fd;
+      }
+      .c-right {
+        left: 470px;
+        top: 60px;
+        width: 680px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+      .c-title {
+        font-size: 50px;
+        font-weight: 900;
+        color: #f8fafc;
+        letter-spacing: 1px;
+        text-shadow: 0 0 18px rgba(56, 189, 248, 0.7);
+      }
+      .c-sub {
+        font-size: 30px;
+        font-weight: 600;
+        color: #fcd34d;
+        margin-top: 2px;
+      }
+      .c-ribbon-row {
+        margin-top: 26px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .c-ribbon {
+        min-width: 470px;
+        max-width: 540px;
+        height: 92px;
+        border-radius: 999px;
+        background: linear-gradient(180deg, #be123c 0%, #4c0519 100%);
+        border: 4px solid #f59e0b;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 34px;
+        box-shadow: 0 0 22px rgba(190, 18, 60, 0.55);
         font-weight: 800;
         color: #fff1f2;
-        overflow: hidden;
-        text-overflow: ellipsis;
         white-space: nowrap;
+        overflow: hidden;
       }
-      .me-hint {
-        font-size: 12px;
-        color: #7dd3fc;
+      .c-line {
+        font-size: 27px;
+        font-weight: 600;
+        color: #cbd5e1;
+      }
+      .c-line.first {
+        margin-top: 30px;
+      }
+      .c-amount-row {
+        margin-top: 22px;
+        display: flex;
+        align-items: baseline;
+        gap: 18px;
+        font-size: 46px;
+        font-weight: 800;
+      }
+      .c-amount {
+        font-weight: 900;
+        color: #fcd34d;
+        text-shadow: 0 0 20px rgba(245, 158, 11, 0.6);
+      }
+      .c-msg {
+        margin-top: 8px;
+        max-width: 600px;
+        font-size: 24px;
+        color: #94a3b8;
+      }
+      .c-foot {
+        left: 60px;
+        right: 60px;
+        bottom: 46px;
+        text-align: center;
+        font-size: 19px;
+        color: #94a3b8;
+      }
+      .c-foot b {
+        display: block;
+        font-weight: 600;
+        color: #cbd5e1;
+      }
+      .info {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .info div {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px 16px;
+        font-size: 14px;
+      }
+      .info b {
+        display: block;
+        color: var(--gold-1);
+        margin-bottom: 2px;
       }
       footer {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 14px;
         font-size: 12px;
         color: #64748b;
+      }
+      /* มือถือ / จอแคบ: การ์ดตัวอย่างอยู่บน ฟอร์มอยู่ล่าง */
+      @media (max-width: 860px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .preview-col {
+          position: static;
+          order: -1;
+        }
+        .info {
+          grid-template-columns: 1fr;
+        }
+        header p {
+          display: none;
+        }
       }
     </style>
   </head>
   <body>
-    <main>
-      <img class="logo" src="../icons/icon-192.png" alt="" />
-      <h1>
-        สนับสนุน
-        <small>BATTLE ETERNAL DUEL</small>
-      </h1>
-      <p class="lead">
-        ขอบคุณทุกคนที่เล่นและอยากช่วยสนับสนุนนะครับ<br />
-        เกมนี้เปิดให้เล่นฟรี และจะฟรีต่อไป
-      </p>
+    <div class="wrap">
+      <header>
+        <img src="../icons/icon-192.png" alt="" />
+        <h1>
+          สนับสนุน
+          <small>BATTLE ETERNAL DUEL</small>
+        </h1>
+        <p>ขอบคุณทุกคนที่เล่นและอยากช่วยสนับสนุนนะครับ<br />เกมนี้เปิดให้เล่นฟรี และจะฟรีต่อไป</p>
+      </header>
 
-      <section class="panel">
-        <!-- โดเนทในนาม: รูป (รูปโปรไฟล์ในเกม bs-avatar / รูปที่อัปโหลด) + ชื่อในเกม (bs-name) -->
-        <div class="me" id="me">
-          <div class="me-pic"><div class="me-clip"><img id="me-img" alt="" /></div></div>
-          <div class="me-text">
-            <div class="me-label">ใบขอบคุณจะใช้รูปและชื่อนี้</div>
-            <div class="me-name" id="me-name"></div>
-            <div class="me-hint" id="me-hint"></div>
+      <div class="grid">
+        <section class="panel">
+          <form id="form" onsubmit="return false">
+            <div>
+              <span class="label">รูปในใบขอบคุณ</span>
+              <div class="chips">
+                <button type="button" class="chip" id="pick-game">เลือกจากการ์ดในเกม</button>
+                <button type="button" class="chip" id="pick-upload">อัปโหลดรูปเอง</button>
+                <button type="button" class="chip" id="pick-logo">โลโก้เกม</button>
+              </div>
+              <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden />
+              <p class="note" id="pic-note"></p>
+              <!-- ตารางเลือกรูป (ชุดเดียวกับหน้าเลือกรูปโปรไฟล์ในแอป: donate/avatars.json สร้างตอน build) -->
+              <div class="picker" id="picker" hidden>
+                <input type="text" id="picker-q" placeholder="ค้นหาชื่อการ์ด" />
+                <div class="picker-grid" id="picker-grid"></div>
+                <p class="note" id="picker-note"></p>
+              </div>
+            </div>
+            <div>
+              <div class="row">
+                <label for="name">ชื่อของคุณ</label>
+                <span class="count" id="name-count"></span>
+              </div>
+              <input type="text" id="name" maxlength="50" placeholder="ผู้ใจดี" autocomplete="nickname" />
+            </div>
+            <div>
+              <div class="row">
+                <label for="msg">ข้อความ</label>
+                <span class="count" id="msg-count"></span>
+              </div>
+              <textarea id="msg" placeholder="อยากบอกอะไรก็พิมพ์ได้เลย (ไม่ใส่ก็ได้)"></textarea>
+              <p class="note">อีโมจิจะไม่แสดงในใบขอบคุณ</p>
+            </div>
+            <div>
+              <label for="amount">จำนวนเงิน</label>
+              <div class="amount">
+                <input type="number" id="amount" min="10" step="1" inputmode="numeric" value="100" />
+                <span>บาท</span>
+              </div>
+              <div class="chips" style="margin-top: 8px">
+                <button type="button" class="chip" data-amt="20">20</button>
+                <button type="button" class="chip" data-amt="50">50</button>
+                <button type="button" class="chip" data-amt="100">100</button>
+                <button type="button" class="chip" data-amt="300">300</button>
+                <button type="button" class="chip" data-amt="500">500</button>
+              </div>
+              <p class="note" id="amount-note">ขั้นต่ำ 10 บาท</p>
+            </div>
+            <a class="btn btn-donate" id="donate" href="#" target="_blank" rel="noopener" aria-disabled="true">ไปชำระเงินที่ EasyDonate</a>
+            <p class="note" id="donate-note">ข้อมูลที่กรอกจะถูกใส่ในหน้า EasyDonate ให้ (แก้ได้อีกครั้งที่หน้านั้น) · เลือกช่องทางจ่ายเงินที่หน้า EasyDonate</p>
+          </form>
+        </section>
+
+        <section class="preview-col">
+          <p class="preview-title">ตัวอย่างใบขอบคุณที่จะขึ้นในห้อง Discord</p>
+          <div class="stage" id="stage">
+            <div class="card" id="card" aria-hidden="true">
+              <svg class="c-hex1" width="520" height="520" viewBox="0 0 100 100"><path d="M50 4 L90 27 L90 73 L50 96 L10 73 L10 27 Z" fill="none" stroke="#7dd3fc" stroke-width="2" /></svg>
+              <svg class="c-hex2" width="380" height="380" viewBox="0 0 100 100"><path d="M50 4 L90 27 L90 73 L50 96 L10 73 L10 27 Z" fill="none" stroke="#7dd3fc" stroke-width="2" /></svg>
+              <div class="c-frame1"></div>
+              <div class="c-frame2"></div>
+              <div class="c-sash"></div>
+              <div class="c-ring"><div class="c-pic"><img id="c-img" alt="" /></div></div>
+              <div class="c-gems">
+                <svg width="26" height="26" viewBox="0 0 100 100"><path d="M50 4 L90 27 L90 73 L50 96 L10 73 L10 27 Z" fill="#38bdf8" stroke="#f59e0b" stroke-width="6" /></svg>
+                <svg width="40" height="40" viewBox="0 0 100 100"><path d="M50 4 L90 27 L90 73 L50 96 L10 73 L10 27 Z" fill="#be123c" stroke="#f59e0b" stroke-width="6" /></svg>
+                <svg width="26" height="26" viewBox="0 0 100 100"><path d="M50 4 L90 27 L90 73 L50 96 L10 73 L10 27 Z" fill="#38bdf8" stroke="#f59e0b" stroke-width="6" /></svg>
+              </div>
+              <div class="c-date" id="c-date"></div>
+              <div class="c-right">
+                <div class="c-title">Battle Eternal Duel</div>
+                <div class="c-sub">ขอขอบพระคุณ</div>
+                <div class="c-ribbon-row">
+                  <svg width="30" height="30" viewBox="0 0 100 100"><path d="M50 4 L90 27 L90 73 L50 96 L10 73 L10 27 Z" fill="#fcd34d" stroke="#f59e0b" stroke-width="6" /></svg>
+                  <div class="c-ribbon" id="c-name"></div>
+                  <svg width="30" height="30" viewBox="0 0 100 100"><path d="M50 4 L90 27 L90 73 L50 96 L10 73 L10 27 Z" fill="#fcd34d" stroke="#f59e0b" stroke-width="6" /></svg>
+                </div>
+                <div class="c-line first">ร่วมสนับสนุนค่าเซิร์ฟเวอร์และการพัฒนาเกม</div>
+                <div class="c-line">ให้ผู้เล่นทุกคนได้ดวลกันต่อไป</div>
+                <div class="c-amount-row"><span>จำนวนเงิน</span><span class="c-amount" id="c-amount"></span><span>บาท</span></div>
+                <div class="c-msg" id="c-msg"></div>
+              </div>
+              <div class="c-foot">
+                <b>ขออานิสงส์แห่งการสนับสนุนครั้งนี้ ดลบันดาลให้ท่านจั่วได้การ์ดที่ต้องการทุกเทิร์น</b>
+                เบิร์สเปิดถูกจังหวะ ไลฟ์ไม่หมดก่อนคู่แข่ง และชนะทุกการดวลตลอดไปเทอญ
+              </div>
+            </div>
           </div>
+          <p class="note">ใบขอบคุณขึ้นในห้อง Discord ภายในประมาณ 1 นาทีหลังจ่ายเงิน · รูปที่อัปโหลดใช้เฉพาะในใบขอบคุณ รูปไม่เหมาะสมจะถูกลบ</p>
+        </section>
+      </div>
+
+      <div class="info">
+        <div><b>จ่ายได้หลายช่องทาง</b>ผ่าน EasyDonate จะสนับสนุนเท่าไหร่ก็ได้</div>
+        <div><b>ใช้ทำอะไร</b>ค่าโดเมน ค่าเซิร์ฟเวอร์ออนไลน์ และเวลาทำการ์ดชุดใหม่ ๆ</div>
+        <div><b>ไม่สนับสนุนก็เล่นได้ครบ</b>ไม่มีของในเกมที่ต้องจ่ายเงิน</div>
+      </div>
+
+      <footer>
+        <a class="btn btn-ghost" href="../">กลับไปเล่นเกม</a>
+        <span>Battle Eternal Duel</span>
+      </footer>
+    </div>
+
+    <!-- ครอปรูปที่อัปโหลด: ลากเพื่อขยับ · แถบเลื่อน/ลูกกลิ้งเพื่อซูม · ผลลัพธ์ = สี่เหลี่ยมจัตุรัส 256×256 (วงกลม = ส่วนที่เห็นในใบขอบคุณ) -->
+    <div class="crop-back" id="crop" hidden>
+      <div class="crop-box" role="dialog" aria-modal="true" aria-labelledby="crop-title">
+        <div class="crop-title" id="crop-title">ครอปรูป</div>
+        <div class="crop-view" id="crop-view">
+          <img id="crop-img" alt="" draggable="false" />
+          <div class="crop-mask"></div>
         </div>
-        <div class="pick">
-          <button type="button" class="chip" id="pick-game">รูปโปรไฟล์ในเกม</button>
-          <button type="button" class="chip" id="pick-upload">อัปโหลดรูปเอง</button>
-          <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden />
+        <div class="crop-zoom">
+          <span>−</span>
+          <input type="range" id="crop-zoom" min="1" max="4" step="0.01" value="1" aria-label="ซูม" />
+          <span>+</span>
         </div>
-        <a class="btn btn-donate" id="donate" href="#" target="_blank" rel="noopener" aria-disabled="true">สนับสนุนผ่าน EasyDonate</a>
-        <p class="hint" id="donate-hint">กดแล้วจะไปหน้าชำระเงินของ EasyDonate (กรอกชื่อและรหัสรูปไว้ให้แล้ว) · ใส่จำนวนเงินและข้อความได้ที่หน้านั้น</p>
-      </section>
-
-      <section class="panel">
-        <p class="preview-title">โดเนทแล้ว ใบขอบคุณพร้อมชื่อของคุณจะขึ้นในห้อง Discord แบบนี้</p>
-        <img class="preview" src="preview.png" width="720" height="480" alt="ตัวอย่างใบขอบคุณ: คุณผู้ใจดี จำนวนเงิน 100 บาท" />
-        <p class="hint">ชื่อและข้อความในภาพ = ที่กรอกในหน้า EasyDonate (อีโมจิจะไม่แสดงในภาพ) · ขึ้นภายในประมาณ 1 นาที</p>
-        <p class="hint">รหัสรูป (เช่น #BS31-C003 หรือ #U-…) ในข้อความ = รูปในวงกลม · ลบออก = ใช้โลโก้เกม</p>
-        <p class="hint">รูปที่อัปโหลดใช้เฉพาะในใบขอบคุณ · รูปไม่เหมาะสมจะถูกลบ</p>
-      </section>
-
-      <section class="panel">
-        <ul>
-          <li><span>1</span><span>จ่ายได้หลายช่องทางผ่าน EasyDonate จะสนับสนุนเท่าไหร่ก็ได้</span></li>
-          <li><span>2</span><span>เงินสนับสนุนใช้เป็นค่าโดเมน ค่าเซิร์ฟเวอร์ออนไลน์ และเวลาทำการ์ดชุดใหม่ ๆ</span></li>
-          <li><span>3</span><span>ไม่สนับสนุนก็เล่นได้ครบทุกอย่างเหมือนเดิม ไม่มีของในเกมที่ต้องจ่ายเงิน</span></li>
-        </ul>
-      </section>
-
-      <a class="btn btn-ghost" href="../">กลับไปเล่นเกม</a>
-      <footer>Battle Eternal Duel</footer>
-    </main>
+        <p class="note">ลากรูปเพื่อขยับ · เลื่อนแถบเพื่อซูม · ส่วนในวงกลมคือที่แสดงในใบขอบคุณ</p>
+        <div class="crop-actions">
+          <button type="button" class="btn btn-ghost" id="crop-cancel">ยกเลิก</button>
+          <button type="button" class="btn btn-ok" id="crop-ok">ใช้รูปนี้</button>
+        </div>
+      </div>
+    </div>
 
     <!-- ลิงก์หน้าชำระเงิน: แก้ที่ config.js (easydonateUrl) -->
     <script src="config.js"></script>
     <script>
       (function () {
+        var $ = function (id) {
+          return document.getElementById(id);
+        };
         var url = (window.DONATE && window.DONATE.easydonateUrl) || '';
-        var a = document.getElementById('donate');
-        var hint = document.getElementById('donate-hint');
-        var img = document.getElementById('me-img');
-        var meHint = document.getElementById('me-hint');
-        var pickGame = document.getElementById('pick-game');
-        var pickUpload = document.getElementById('pick-upload');
-        var file = document.getElementById('file');
-        // ค่าในเครื่อง (หน้านี้อยู่เว็บเดียวกับเกม) · อ่าน/เขียนไม่ได้ = ไม่เติม
+        var MIN = 10; // ขั้นต่ำของ EasyDonate
+        var MSG_MAX = 250; // ความยาวข้อความของ EasyDonate (รวมรหัสรูปที่ต่อท้าย)
+        var CARD_BASE = 'https://raw.githubusercontent.com/Fillybodyknow/Battle-Spirits-Dual-TH/main/assets/images/';
+
+        // ---------- ค่าในเครื่อง (หน้านี้อยู่เว็บเดียวกับเกม) ----------
         var get = function (k) {
           try {
             return localStorage.getItem(k) || '';
@@ -341,105 +792,371 @@
             /* ไม่จำ */
           }
         };
-        var name = get('bs-name').slice(0, 50);
-        var avatar = get('bs-avatar');
-        if (!/^[A-Za-z0-9]+(-[A-Za-z0-9]+)+$/.test(avatar)) avatar = '';
-        // รูปที่อัปโหลดล่าสุด (จำไว้ใช้ครั้งหน้า) · รหัส = server/donate-image.ts (12 ตัว a-z0-9)
+        var CARD_NO = /^[A-Za-z0-9]+(-[A-Za-z0-9]+)+$/;
+        // การ์ดที่เลือก: ที่เคยเลือกในหน้านี้ → รูปโปรไฟล์ในเกมของเครื่องนี้ (ไม่ต้องล็อกอิน · เลือกการ์ดไหนก็ได้)
+        var avatar = get('bs-donate-card') || get('bs-avatar');
+        if (!CARD_NO.test(avatar)) avatar = '';
         var uploaded = get('bs-donate-image');
         if (!/^[a-z0-9]{12}$/.test(uploaded)) uploaded = '';
-        var mode = get('bs-donate-pick') === 'upload' && uploaded ? 'upload' : 'game';
+        var pick = get('bs-donate-pick');
+        if (pick === 'upload' && !uploaded) pick = '';
+        if (pick === 'game' && !avatar) pick = '';
+        if (pick !== 'game' && pick !== 'upload' && pick !== 'logo') pick = avatar ? 'game' : 'logo';
+        /** รายการรูปจาก donate/avatars.json: [{ n, t, u, x }] · โหลดตอนเปิดหน้า */
+        var cards = [];
+        var cardFile = {};
         var busy = false;
-        document.getElementById('me-name').textContent = name || 'ผู้ใจดี';
+        $('name').value = get('bs-name').slice(0, 50);
 
+        // ---------- ข้อความในภาพ (ตรงกับ render.mjs) ----------
+        /** ฟอนต์มีแค่ไทย + ละติน: ตัดอีโมจิ ฯลฯ */
+        var forImage = function (s) {
+          return String(s || '')
+            .replace(/[^ -ɏ฀-๿‐-‧‰-⁞]/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+        };
+        /** ความกว้างโดยประมาณ (ไม่นับสระบน/ล่าง วรรณยุกต์) */
+        var width = function (t) {
+          return Array.from(t).filter(function (c) {
+            return !/[ัิ-ฺ็-๎]/.test(c);
+          }).length;
+        };
+        var cut = function (t, max) {
+          var s = t;
+          while (width(s) > max) s = Array.from(s).slice(0, -1).join('');
+          return s === t ? t : s.replace(/\s+$/, '') + '…';
+        };
+
+        function tag() {
+          if (pick === 'upload' && uploaded) return 'U-' + uploaded;
+          if (pick === 'game' && avatar) return avatar;
+          return '';
+        }
+        function amountValue() {
+          var n = Number($('amount').value);
+          return isFinite(n) ? Math.floor(n) : 0;
+        }
+
+        /** ภาพย่อของการ์ด: ไฟล์ในเว็บเรา (จาก avatars.json) · ยังไม่โหลด/ไม่มี = ภาพย่อใน repo */
+        function cardSrc(no) {
+          return cardFile[no] ? '../' + cardFile[no] : CARD_BASE + 'card-thumbs/' + no.split('-')[0] + '/' + no + '.webp';
+        }
+
+        // ---------- การ์ดตัวอย่าง ----------
+        var img = $('c-img');
         function logo() {
           img.onerror = null;
-          img.src = '../icons/icon-192.png';
           img.className = 'logo-pic';
+          img.src = '../icons/icon-512.png';
         }
-        function render() {
-          pickGame.className = 'chip' + (mode === 'game' ? ' on' : '');
-          pickUpload.className = 'chip' + (mode === 'upload' ? ' on' : '');
-          var tag = '';
-          if (mode === 'upload' && uploaded) {
-            tag = 'U-' + uploaded;
+        function setPicture() {
+          if (pick === 'upload' && uploaded) {
             img.onerror = logo;
             img.className = 'full-pic';
             img.src = '../api/donate-image/' + uploaded;
-            meHint.textContent = 'รูปที่อัปโหลด · กด "อัปโหลดรูปเอง" อีกครั้งเพื่อเปลี่ยน';
-          } else if (avatar) {
-            tag = avatar;
-            // ภาพการ์ดย่อจาก repo (ชื่อไฟล์ = รหัสการ์ด) · ไม่มีภาพย่อ = ลองภาพเต็ม · ไม่มีเลย = โลโก้
-            var base = 'https://raw.githubusercontent.com/Fillybodyknow/Battle-Spirits-Dual-TH/main/assets/images/';
-            var folder = avatar.split('-')[0];
-            img.className = '';
-            img.onerror = function () {
-              img.onerror = logo;
-              img.src = base + 'cards/' + folder + '/' + avatar + '.webp';
-            };
-            img.src = base + 'card-thumbs/' + folder + '/' + avatar + '.webp';
-            meHint.textContent = 'เปลี่ยนรูปโปรไฟล์ได้ในเกม (บัญชีของฉัน → เลือกรูปโปรไฟล์)';
-          } else {
-            logo();
-            meHint.textContent = 'ยังไม่ได้ตั้งรูปโปรไฟล์ในเกม: ใบขอบคุณจะใช้โลโก้เกม หรืออัปโหลดรูปเอง';
-          }
+          } else if (pick === 'game' && avatar) {
+            img.className = 'card-pic';
+            img.onerror = logo;
+            img.src = cardSrc(avatar);
+          } else logo();
+        }
+        function renderCard() {
+          var shown = cut('คุณ' + (forImage($('name').value) || 'ผู้ใจดี'), 30);
+          var w = width(shown);
+          var nm = $('c-name');
+          nm.textContent = shown;
+          nm.style.fontSize = (w <= 12 ? 44 : w <= 18 ? 38 : w <= 24 ? 31 : 26) + 'px';
+          var amt = Math.max(0, amountValue()).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+          var am = $('c-amount');
+          am.textContent = amt;
+          am.style.fontSize = (amt.length <= 6 ? 78 : amt.length <= 9 ? 66 : 54) + 'px';
+          var m = cut(forImage($('msg').value), 90);
+          $('c-msg').textContent = m ? '“' + m + '”' : '';
+        }
+        $('c-date').textContent = new Date().toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'long', year: 'numeric' });
+        // ย่อการ์ด 1200×800 ให้พอดีกรอบ
+        function setScale() {
+          $('card').style.transform = 'scale(' + $('stage').clientWidth / 1200 + ')';
+        }
+        if (window.ResizeObserver) new ResizeObserver(setScale).observe($('stage'));
+        else window.addEventListener('resize', setScale);
+        setScale();
+
+        // ---------- ฟอร์ม + ลิงก์ EasyDonate ----------
+        function render() {
+          $('pick-game').className = 'chip' + (pick === 'game' ? ' on' : '');
+          $('pick-upload').className = 'chip' + (pick === 'upload' ? ' on' : '');
+          $('pick-logo').className = 'chip' + (pick === 'logo' ? ' on' : '');
+          $('pick-upload').disabled = busy;
+          var note = $('pic-note');
+          note.className = 'note';
+          if (busy) note.textContent = 'กำลังอัปโหลดรูป…';
+          else if (pick === 'upload') note.textContent = 'ใช้รูปที่อัปโหลด · กด "อัปโหลดรูปเอง" อีกครั้งเพื่อเปลี่ยนรูป';
+          else if (pick === 'game') note.textContent = 'ใช้ภาพการ์ด ' + ((cards.filter(function (c) { return c.n === avatar; })[0] || {}).t || avatar) + ' · เลือกการ์ดอื่นได้จากตารางด้านล่าง';
+          else note.textContent = 'ใช้โลโก้เกม';
+
+          // ข้อความ + รหัสรูปต้องไม่เกินลิมิตของ EasyDonate
+          var t = tag();
+          var room = MSG_MAX - (t ? t.length + 2 : 0);
+          var msg = $('msg');
+          msg.maxLength = room;
+          if (msg.value.length > room) msg.value = msg.value.slice(0, room);
+          $('msg-count').textContent = msg.value.length + '/' + room;
+          $('name-count').textContent = $('name').value.length + '/50';
+
+          var amount = amountValue();
+          var okAmount = amount >= MIN;
+          $('amount-note').className = 'note' + (okAmount ? '' : ' err');
+          $('amount-note').textContent = okAmount ? 'ขั้นต่ำ ' + MIN + ' บาท' : 'จำนวนเงินขั้นต่ำ ' + MIN + ' บาท';
+          Array.prototype.forEach.call(document.querySelectorAll('[data-amt]'), function (b) {
+            b.className = 'chip' + (Number(b.getAttribute('data-amt')) === amount ? ' on' : '');
+          });
+
+          renderCard();
+
+          var a = $('donate');
           if (!/^https:\/\//.test(url)) {
             a.textContent = 'ยังไม่เปิดรับสนับสนุน';
-            hint.textContent = 'กำลังเตรียมช่องทางสนับสนุน กลับมาใหม่เร็ว ๆ นี้นะครับ';
+            a.setAttribute('aria-disabled', 'true');
+            $('donate-note').textContent = 'กำลังเตรียมช่องทางสนับสนุน กลับมาใหม่เร็ว ๆ นี้นะครับ';
             return;
           }
+          var name = $('name').value.trim();
+          // รหัสรูปท้ายข้อความ: scripts/donate-card/render.mjs อ่านแล้วใส่รูปนั้นในใบขอบคุณ (ตัดออกจากข้อความในภาพ)
+          var text = (msg.value.trim() + (t ? ' #' + t : '')).trim();
           var q = [];
           if (name) q.push('name=' + encodeURIComponent(name));
-          // รหัสรูปในข้อความ: scripts/donate-card/render.mjs อ่านแล้วใส่รูปนั้นในใบขอบคุณ
-          if (tag) q.push('message=' + encodeURIComponent('#' + tag));
+          if (text) q.push('message=' + encodeURIComponent(text));
+          if (okAmount) q.push('amount=' + amount);
           a.href = url + (q.length ? (url.indexOf('?') < 0 ? '?' : '&') + q.join('&') : '');
-          if (busy) a.setAttribute('aria-disabled', 'true');
+          if (busy || !okAmount) a.setAttribute('aria-disabled', 'true');
           else a.removeAttribute('aria-disabled');
         }
 
-        /** ครอปตรงกลางเป็นสี่เหลี่ยมจัตุรัส ย่อเหลือ 256×256 แล้วแปลงเป็น JPEG (ไฟล์เล็ก · ตัดข้อมูลแฝงในไฟล์เดิมทิ้ง) */
-        function shrink(f) {
+        // ---------- ครอปรูปก่อนอัปโหลด ----------
+        // ตำแหน่ง/ซูม เก็บเป็นสัดส่วนของกรอบ (ขนาดกรอบบนจอเปลี่ยนได้) · scale = ขนาดภาพต่อความกว้างกรอบ 1 หน่วย
+        var crop = { url: '', w: 0, h: 0, base: 1, zoom: 1, x: 0, y: 0 };
+        var cropImg = $('crop-img');
+        var cropView = $('crop-view');
+        /** ภาพต้องคลุมกรอบเต็มเสมอ (ไม่มีช่องว่าง) */
+        function clampCrop() {
+          var s = crop.base * crop.zoom;
+          crop.x = Math.min(0, Math.max(1 - crop.w * s, crop.x));
+          crop.y = Math.min(0, Math.max(1 - crop.h * s, crop.y));
+        }
+        function drawCrop() {
+          var px = cropView.clientWidth;
+          var s = crop.base * crop.zoom * px;
+          cropImg.style.width = crop.w + 'px';
+          cropImg.style.transform = 'translate(' + crop.x * px + 'px,' + crop.y * px + 'px) scale(' + s + ')';
+        }
+        /** ซูมโดยให้จุด (cx, cy) ในกรอบ (สัดส่วน 0–1) อยู่ที่เดิม */
+        function zoomTo(z, cx, cy) {
+          var s0 = crop.base * crop.zoom;
+          z = Math.min(4, Math.max(1, z));
+          var s1 = crop.base * z;
+          crop.x = cx - ((cx - crop.x) * s1) / s0;
+          crop.y = cy - ((cy - crop.y) * s1) / s0;
+          crop.zoom = z;
+          $('crop-zoom').value = String(z);
+          clampCrop();
+          drawCrop();
+        }
+        function openCrop(f) {
+          var u = URL.createObjectURL(f);
+          var im = new Image();
+          im.onload = function () {
+            crop = { url: u, w: im.naturalWidth, h: im.naturalHeight, base: 1 / Math.min(im.naturalWidth, im.naturalHeight), zoom: 1, x: 0, y: 0 };
+            // เริ่มที่ตรงกลาง
+            crop.x = (1 - crop.w * crop.base) / 2;
+            crop.y = (1 - crop.h * crop.base) / 2;
+            cropImg.src = u;
+            $('crop-zoom').value = '1';
+            $('crop').hidden = false;
+            drawCrop();
+          };
+          im.onerror = function () {
+            URL.revokeObjectURL(u);
+            $('pic-note').className = 'note err';
+            $('pic-note').textContent = 'เปิดไฟล์รูปนี้ไม่ได้';
+          };
+          im.src = u;
+        }
+        function closeCrop() {
+          $('crop').hidden = true;
+          if (crop.url) URL.revokeObjectURL(crop.url);
+          crop.url = '';
+        }
+        /** ส่วนในกรอบ → 256×256 JPEG (ไฟล์เล็ก · ตัดข้อมูลแฝงในไฟล์เดิมทิ้ง) */
+        function cropBlob() {
           return new Promise(function (resolve, reject) {
-            var u = URL.createObjectURL(f);
-            var im = new Image();
-            im.onload = function () {
-              var s = Math.min(im.naturalWidth, im.naturalHeight);
-              var c = document.createElement('canvas');
-              c.width = c.height = 256;
-              var g = c.getContext('2d');
-              g.fillStyle = '#0b1430';
-              g.fillRect(0, 0, 256, 256);
-              g.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, 256, 256);
-              URL.revokeObjectURL(u);
-              c.toBlob(function (b) {
-                if (b) resolve(b);
-                else reject(new Error('แปลงรูปไม่สำเร็จ'));
-              }, 'image/jpeg', 0.85);
-            };
-            im.onerror = function () {
-              URL.revokeObjectURL(u);
-              reject(new Error('เปิดไฟล์รูปนี้ไม่ได้'));
-            };
-            im.src = u;
+            var c = document.createElement('canvas');
+            c.width = c.height = 256;
+            var g = c.getContext('2d');
+            g.fillStyle = '#0b1430';
+            g.fillRect(0, 0, 256, 256);
+            var s = crop.base * crop.zoom * 256;
+            g.drawImage(cropImg, crop.x * 256, crop.y * 256, crop.w * s, crop.h * s);
+            c.toBlob(function (b) {
+              if (b) resolve(b);
+              else reject(new Error('แปลงรูปไม่สำเร็จ'));
+            }, 'image/jpeg', 0.85);
           });
         }
+        // ลาก (เมาส์/นิ้ว) · ลูกกลิ้ง/สองนิ้ว = ซูม
+        var drag = null;
+        var pts = {};
+        cropView.addEventListener('pointerdown', function (e) {
+          cropView.setPointerCapture(e.pointerId);
+          pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+          drag = { x: e.clientX, y: e.clientY };
+        });
+        cropView.addEventListener('pointermove', function (e) {
+          if (!pts[e.pointerId]) return;
+          var px = cropView.clientWidth;
+          var ids = Object.keys(pts);
+          if (ids.length >= 2) {
+            // สองนิ้ว: ซูมตามระยะห่างที่เปลี่ยน รอบจุดกึ่งกลางสองนิ้ว
+            var a = pts[ids[0]];
+            var b = pts[ids[1]];
+            var d0 = Math.hypot(a.x - b.x, a.y - b.y);
+            pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+            a = pts[ids[0]];
+            b = pts[ids[1]];
+            var d1 = Math.hypot(a.x - b.x, a.y - b.y);
+            var r = cropView.getBoundingClientRect();
+            if (d0 > 0) zoomTo((crop.zoom * d1) / d0, ((a.x + b.x) / 2 - r.left) / px, ((a.y + b.y) / 2 - r.top) / px);
+            return;
+          }
+          pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+          if (!drag) return;
+          crop.x += (e.clientX - drag.x) / px;
+          crop.y += (e.clientY - drag.y) / px;
+          drag = { x: e.clientX, y: e.clientY };
+          clampCrop();
+          drawCrop();
+        });
+        var lift = function (e) {
+          delete pts[e.pointerId];
+          var ids = Object.keys(pts);
+          drag = ids.length === 1 ? { x: pts[ids[0]].x, y: pts[ids[0]].y } : null;
+        };
+        cropView.addEventListener('pointerup', lift);
+        cropView.addEventListener('pointercancel', lift);
+        cropView.addEventListener(
+          'wheel',
+          function (e) {
+            e.preventDefault();
+            var r = cropView.getBoundingClientRect();
+            zoomTo(crop.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+          },
+          { passive: false },
+        );
+        $('crop-zoom').addEventListener('input', function () {
+          zoomTo(Number(this.value), 0.5, 0.5);
+        });
+        window.addEventListener('resize', function () {
+          if (!$('crop').hidden) drawCrop();
+        });
+        $('crop-cancel').onclick = closeCrop;
+        $('crop').addEventListener('click', function (e) {
+          if (e.target === $('crop')) closeCrop();
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && !$('crop').hidden) closeCrop();
+        });
 
-        pickGame.onclick = function () {
-          mode = 'game';
-          set('bs-donate-pick', 'game');
+        function choose(p) {
+          pick = p;
+          set('bs-donate-pick', p);
+          setPicture();
           render();
+        }
+        // ---------- ตารางเลือกการ์ด ----------
+        var SHOW = 140; // แสดงทีละไม่เกินนี้ (เหมือนหน้าเลือกรูปโปรไฟล์ในแอป) · ค้นหาชื่อเพื่อหาใบอื่น
+        function renderGrid() {
+          var q = $('picker-q').value.trim();
+          var list = q
+            ? cards.filter(function (c) {
+                return c.t.indexOf(q) >= 0;
+              })
+            : cards;
+          var grid = $('picker-grid');
+          grid.textContent = '';
+          list.slice(0, SHOW).forEach(function (c) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'pk' + (pick === 'game' && c.n === avatar ? ' on' : '');
+            b.title = c.t;
+            var im = document.createElement('img');
+            im.loading = 'lazy';
+            im.alt = '';
+            im.src = '../' + c.u;
+            b.appendChild(im);
+            b.onclick = function () {
+              avatar = c.n;
+              set('bs-donate-card', c.n);
+              choose('game');
+              renderGrid();
+            };
+            grid.appendChild(b);
+          });
+          $('picker-note').textContent = !cards.length
+            ? 'กำลังโหลดรายการการ์ด…'
+            : list.length === 0
+              ? 'ไม่พบการ์ดชื่อนี้'
+              : list.length > SHOW
+                ? 'แสดง ' + SHOW + ' จาก ' + list.length + ' ใบ · พิมพ์ชื่อการ์ดเพื่อหาใบอื่น'
+                : list.length + ' ใบ';
+        }
+        function openPicker(open) {
+          $('picker').hidden = !open;
+          if (open) renderGrid();
+        }
+        $('picker-q').addEventListener('input', renderGrid);
+        fetch('avatars.json')
+          .then(function (r) {
+            return r.ok ? r.json() : [];
+          })
+          .then(function (list) {
+            cards = Array.isArray(list) ? list : [];
+            cards.forEach(function (c) {
+              cardFile[c.n] = c.u;
+            });
+            setPicture();
+            render();
+            if (!$('picker').hidden) renderGrid();
+          })
+          .catch(function () {
+            $('picker-note').textContent = 'โหลดรายการการ์ดไม่สำเร็จ';
+          });
+
+        $('pick-game').onclick = function () {
+          // ยังไม่มีการ์ดที่เลือก = เปิดตารางให้เลือกก่อน · มีแล้ว = ใช้ใบนั้น + เปิด/ปิดตาราง
+          if (avatar) choose('game');
+          openPicker($('picker').hidden);
         };
-        pickUpload.onclick = function () {
-          if (!busy) file.click();
+        $('pick-logo').onclick = function () {
+          openPicker(false);
+          choose('logo');
         };
-        file.onchange = function () {
-          var f = file.files && file.files[0];
-          file.value = '';
-          if (!f) return;
+        $('pick-upload').onclick = function () {
+          if (busy) return;
+          openPicker(false);
+          $('file').click();
+        };
+        $('file').onchange = function () {
+          var f = this.files && this.files[0];
+          this.value = '';
+          if (f) openCrop(f);
+        };
+        $('crop-ok').onclick = function () {
           busy = true;
-          meHint.textContent = 'กำลังอัปโหลด…';
           render();
-          shrink(f)
+          cropBlob()
             .then(function (blob) {
+              closeCrop();
               return fetch('../api/donate-image', { method: 'POST', body: blob, headers: { 'content-type': 'image/jpeg' } });
             })
             .then(function (r) {
@@ -449,19 +1166,28 @@
               });
             })
             .then(function (id) {
-              uploaded = id;
-              mode = 'upload';
-              set('bs-donate-image', id);
-              set('bs-donate-pick', 'upload');
               busy = false;
-              render();
+              uploaded = id;
+              set('bs-donate-image', id);
+              choose('upload');
             })
             .catch(function (e) {
               busy = false;
               render();
-              meHint.textContent = 'อัปโหลดไม่สำเร็จ: ' + ((e && e.message) || 'ลองใหม่อีกครั้ง');
+              $('pic-note').className = 'note err';
+              $('pic-note').textContent = 'อัปโหลดไม่สำเร็จ: ' + ((e && e.message) || 'ลองใหม่อีกครั้ง');
             });
         };
+        ['name', 'msg', 'amount'].forEach(function (id) {
+          $(id).addEventListener('input', render);
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-amt]'), function (b) {
+          b.onclick = function () {
+            $('amount').value = b.getAttribute('data-amt');
+            render();
+          };
+        });
+        setPicture();
         render();
       })();
     </script>

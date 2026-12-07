@@ -58,6 +58,47 @@ function assetManifest(): Plugin {
 }
 
 /**
+ * donate/avatars.json = รูปที่เลือกได้ในหน้า /donate/ (หน้า HTML ล้วน อ่านข้อมูลการ์ดของแอปเองไม่ได้)
+ * กติกาเดียวกับ AvatarPicker (components/AccountDialog.tsx): การ์ดที่มีภาพ ไม่ใช่เมจิค · X-Rare ขึ้นก่อน
+ * [{ n: รหัสการ์ด, t: ชื่อ, u: ไฟล์ภาพย่อใน dist (มีแฮช), x?: 1 = X-Rare }]
+ */
+function donateAvatars(): Plugin {
+  return {
+    name: 'bs-donate-avatars',
+    apply: 'build',
+    generateBundle(_, bundle) {
+      // ภาพการ์ดใน bundle: ชื่อไฟล์ต้นฉบับ = รหัสการ์ด · มีทั้งภาพเต็ม (cards/) และภาพย่อ (card-thumbs/) → เอาภาพย่อ (ไม่มี = ไฟล์ที่เล็กที่สุด)
+      const pic = new Map<string, { file: string; thumb: boolean; size: number }>();
+      for (const f of Object.values(bundle)) {
+        if (f.type !== 'asset') continue;
+        const orig = ((f as { originalFileNames?: string[] }).originalFileNames ?? []).join(' ').replace(/\\/g, '/');
+        const base = (f.names?.[0] ?? f.name ?? '').replace(/\.[^.]+$/, '');
+        if (!/\.(webp|png|jpe?g)$/i.test(f.fileName) || !/^[A-Za-z0-9]+(-[A-Za-z0-9]+)+$/.test(base)) continue;
+        const thumb = orig.includes('card-thumbs/');
+        const size = typeof f.source === 'string' ? f.source.length : f.source.byteLength;
+        const prev = pic.get(base);
+        if (!prev || (thumb && !prev.thumb) || (thumb === prev.thumb && size < prev.size)) pic.set(base, { file: f.fileName, thumb, size });
+      }
+      const dataDir = fileURLToPath(new URL('../../packages/cards/data/', import.meta.url));
+      const cards: { n: string; t: string; u: string; x?: 1 }[] = [];
+      const seen = new Set<string>();
+      for (const file of readdirSync(dataDir).filter((f) => f.endsWith('.json') && !f.endsWith('-deck.json'))) {
+        const list = JSON.parse(readFileSync(join(dataDir, file), 'utf8')) as { cardNo: string; name: string; type: string; rarity?: string }[];
+        if (!Array.isArray(list)) continue;
+        for (const c of list) {
+          const p = pic.get(c.cardNo);
+          if (!p || c.type === 'magic' || seen.has(c.cardNo)) continue;
+          seen.add(c.cardNo);
+          cards.push({ n: c.cardNo, t: c.name, u: p.file, ...(/^X/.test(c.rarity ?? '') ? { x: 1 as const } : {}) });
+        }
+      }
+      cards.sort((a, b) => (b.x ?? 0) - (a.x ?? 0));
+      this.emitFile({ type: 'asset', fileName: 'donate/avatars.json', source: JSON.stringify(cards) });
+    },
+  };
+}
+
+/**
  * หน่วย vw / vh / vmin / vmax ใน CSS → calc(N * var(--vw, 1vw)) …
  * เครื่องปกติไม่ได้ตั้งตัวแปร = ค่าเดิมทุกอย่าง · เครื่องที่เบราว์เซอร์ไม่สน meta viewport (index.html ย่อหน้าด้วย CSS zoom)
  * ตั้ง --vw ฯลฯ เป็นขนาดของหน้าเว็บ ไม่งั้นหน่วยเหล่านี้คิดจากจอจริงแล้วถูกย่อซ้ำ (หน้าไตเติล/แผงต่าง ๆ เล็กผิดสัดส่วน)
@@ -82,6 +123,6 @@ function viewportUnitVars() {
 export default defineConfig({
   // GitHub Pages เสิร์ฟที่ /<repo>/ (ตั้งผ่าน VITE_BASE ใน workflow) ในเครื่องใช้ '/'
   base: process.env.VITE_BASE ?? '/',
-  plugins: [react(), tailwindcss(), versionFile(), assetManifest()],
+  plugins: [react(), tailwindcss(), versionFile(), assetManifest(), donateAvatars()],
   css: { postcss: { plugins: [viewportUnitVars()] } },
 });
