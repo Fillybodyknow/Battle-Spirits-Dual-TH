@@ -225,7 +225,7 @@ export const BS17_SCRIPTS: Record<string, CardScript> = {
           amount: 5000,
           filter: { types: SPIRIT },
           untilBattleEnd: true,
-          zeroThen: [may('อัญเชิญไม่จ่ายคอสต์สปิริตเผ่า [ภูตพเนจร]/[ดีว่า]/[นักวิจัย] จากแทรช 1 ใบ', [{ do: 'summonFromTrashFree', filter: { types: ['spirit'], families: ['ภูตพเนจร', DIVA, RESEARCHER] } }])],
+          zeroThen: [may('อัญเชิญไม่จ่ายคอสต์สปิริตเผ่า [แปรรูป]/[ดีว่า]/[นักวิจัย] จากแทรช 1 ใบ', [{ do: 'summonFromTrashFree', filter: { types: ['spirit'], families: ['แปรรูป', DIVA, RESEARCHER] } }])],
         },
       ],
     },

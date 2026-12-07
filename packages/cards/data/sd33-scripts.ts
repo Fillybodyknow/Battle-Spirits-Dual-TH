@@ -29,7 +29,8 @@ const onAttack = (levels: number[], steps: Step[]) => ({ kind: 'trigger' as cons
 /** เมื่อจบการต่อสู้ที่ถูกป้องกัน: ส่งคอร์ไลฟ์คู่แข่งลงรีเสิร์ฟ (ต่อเจ็มของตัวที่โจมตี = Run The Distance) */
 const lifeWhenBlockedAtEnd = (cond: Condition, perAttackerSymbol: boolean): Step => ({
   do: 'atBattleEnd',
-  steps: [when(cond, [{ do: 'opponentLifeToReserve', count: 1, ...(perAttackerSymbol ? { per: { subjectSymbols: true } } : {}) }])],
+  // ผู้โจมตีออกจากสนามก่อนจบการต่อสู้ = ไม่ลดไลฟ์ (Battle Spirits Club Thailand: ข้อควรทราบ 2) · ตัวที่ป้องกันออกจากสนามหลังป้องกัน = ยังลด (ข้อ 3)
+  steps: [when({ all: [cond, { attackerOnField: true }] }, [{ do: 'opponentLifeToReserve', count: 1, ...(perAttackerSymbol ? { per: { subjectSymbols: true } } : {}) }])],
 });
 
 export const SD33_SCRIPTS: Record<string, CardScript> = {

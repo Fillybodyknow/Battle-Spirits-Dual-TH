@@ -70,6 +70,93 @@ const queue = (s: GameState, controller: PlayerId, sourceId: string, steps: Step
 const soulOf = (s: GameState, p: PlayerId) => Object.values(s.cores).find((c) => c.owner === p && c.isSoul)!.id;
 
 describe('SD33 (Starter Deck สิบสองจักรพรรดิเทพแห่งปีมะเมีย เอ็กซ์ซี้ด · Seal)', () => {
+  /** เอ็กซ์ซี้ด Lv3 ระหว่าง Seal โจมตี: Run The Distance ระบุ target (ไม่ทำลายด้วยบรรทัด 3) */
+  const rtdSetup = () => {
+    const s = setup();
+    const ex = put(s, 'p1', no(EXCEED), 4); // Lv3 (เจ็มแดง 2)
+    const sc = soulOf(s, 'p1');
+    s.players.p1.reserve = s.players.p1.reserve.filter((c) => c !== sc);
+    s.players.p1.life.unshift(sc);
+    const target = put(s, 'p2', DARIU, 5); // Lv3 BP 6000
+    return { s, ex, target };
+  };
+  /** โจมตี: Run The Distance ระบุ target · destroy = บรรทัด 3 ทำลาย target ด้วย (ไม่ = ไม่ใช้) */
+  const rtdAttack = (s: GameState, ex: string, target: string, destroy: boolean) => {
+    s = act(s, { type: 'endMain', player: 'p1' });
+    {
+      const r = applyAction(s, { type: 'declareAttack', player: 'p1', attackerId: ex }, db);
+      if (!r.ok) throw new Error(r.error.message);
+      s = r.state;
+    }
+    for (let i = 0; i < 12 && s.choice; i++) {
+      const c = s.choice;
+      // ลำดับเอฟเฟกต์: Run The Distance (บรรทัด 2) ก่อน แล้วค่อยบรรทัด 3 (ทำลาย)
+      if (c.kind === 'order') {
+        const i1 = c.effects.findIndex((e) => e.source === 1);
+        s = act(s, { type: 'choose', player: c.player, pick: Math.max(0, i1) });
+      } else if (c.kind === 'option') {
+        const rtd = c.options.findIndex((o) => o.startsWith('Run The Distance'));
+        const kill = c.options.findIndex((o) => o.startsWith('ทำลาย'));
+        const no = c.options.findIndex((o) => o.startsWith('ไม่'));
+        s = choose(s, rtd >= 0 ? rtd : destroy && kill >= 0 ? kill : Math.max(0, no));
+      } else if (c.kind === 'card' && c.candidates.includes(target)) s = choose(s, target);
+      else break;
+    }
+    return s;
+  };
+  const finish = (s: GameState) => {
+    for (let i = 0; i < 20 && s.battle; i++) {
+      if (s.choice) s = decline(s);
+      else if (s.battle.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+      else if (s.battle.step === 'declareBlock') s = act(s, { type: 'noBlock', player: 'p2' });
+      else break;
+    }
+    return s;
+  };
+
+  it('ตีระบุไม่สำเร็จ (Q24506): เป้าที่ระบุถูกทำลายก่อนป้องกัน = การโจมตีปกติ · ไม่ป้องกัน = เข้าไลฟ์ตามเจ็ม และ Run The Distance ไม่ส่งเพิ่ม (Q16802)', () => {
+    let { s, ex, target } = rtdSetup();
+    const life = s.players.p2.life.length;
+    s = finish(rtdAttack(s, ex, target, true));
+    expect(s.players.p2.field).not.toContain(target);
+    expect(s.players.p2.life).toHaveLength(life - 2); // เจ็มแดง 2 ของเอ็กซ์ซี้ด (โจมตีเข้าไลฟ์) · ไม่มีส่วนของ Run The Distance
+  });
+
+  it('ตีระบุไม่สำเร็จ (Q24506): แฟลชก่อนป้องกันเกิดตามปกติ (batspi Q324) แล้วป้องกันด้วยตัวอื่นได้ · Run The Distance ไม่ส่งคอร์ไลฟ์ (ไม่ได้ป้องกันด้วยตัวที่ระบุ)', () => {
+    let { s, ex, target } = rtdSetup();
+    const other = put(s, 'p2', DARIU, 1);
+    const life = s.players.p2.life.length;
+    s = rtdAttack(s, ex, target, true);
+    expect(s.players.p2.field).not.toContain(target);
+    // Q324: ตีระบุไม่สำเร็จ = แฟลชก่อนป้องกันเกิดตามปกติ
+    expect(s.battle?.step).toBe('flashBeforeBlock');
+    expect(s.battle?.flash).not.toBeNull();
+    for (let i = 0; i < 4 && s.battle?.flash; i++) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+    expect(s.battle?.step).toBe('declareBlock');
+    s = act(s, { type: 'declareBlock', player: 'p2', blockerId: other });
+    s = finish(s);
+    expect(s.players.p2.field).not.toContain(other);
+    expect(s.players.p2.life).toHaveLength(life);
+  });
+
+  it('Run The Distance ปกติ: ป้องกันด้วยตัวที่ระบุ = ส่งคอร์ไลฟ์ตามจำนวนเจ็ม', () => {
+    let { s, ex, target } = rtdSetup();
+    const life = s.players.p2.life.length;
+    s = finish(rtdAttack(s, ex, target, false));
+    expect(s.players.p2.life).toHaveLength(life - 2);
+  });
+
+  it('Run The Distance ข้อ 2: ผู้โจมตีหายไปก่อนจบการต่อสู้ (แพ้การเทียบ BP กับตัวที่ระบุ) = ไม่ได้ส่งคอร์ไลฟ์ (Battle Spirits Club Thailand)', () => {
+    let { s, ex, target } = rtdSetup();
+    s.cards[ex]!.state = 'exhausted';
+    // สปิริตเผ่า [สิบมงกุฎ] BP ต่ำกว่าตัวที่ระบุ (Lv3 6000) โจมตี แล้วแพ้
+    const jag = put(s, 'p1', no('จินจู จากัวร์เอดจ์'), 1);
+    const life = s.players.p2.life.length;
+    s = finish(rtdAttack(s, jag, target, false));
+    expect(s.players.p1.field).not.toContain(jag);
+    expect(s.players.p2.life).toHaveLength(life);
+  });
+
   it('การ์ดทุกใบผูกสคริปต์ได้ และทุกบรรทัดมีสคริปต์ · ครบ 15 ใบ', () => {
     const cards = loadSD33Cards().all();
     expect(cards).toHaveLength(15);
@@ -184,4 +271,33 @@ describe('SD33 (Starter Deck สิบสองจักรพรรดิเท
     expect(s.players.p2.field).not.toContain(target);
     expect(s.players.p2.life).toHaveLength(oppLife - 2);
   });
+
+  it('ไลฟ์ลดระหว่าง Seal: เจ้าของไลฟ์เลือกปลด Seal (เอาโซลคอร์ออกแทนคอร์ปกติ) หรือไม่ก็ได้ · กติกา 16 ข้อ 3', () => {
+    const sealed = () => {
+      let s = setup();
+      const ex = put(s, 'p1', no(EXCEED), 4, true);
+      queue(s, 'p1', ex, [{ do: 'seal', from: 'self' }]);
+      s = act(s, { type: 'moveCores', player: 'p1', moves: [] });
+      expect(isSealed(s, 'p1')).toBe(true);
+      // เอฟเฟกต์ของคู่แข่งส่งไลฟ์ 1 ดวงลงรีเสิร์ฟ
+      const foe = put(s, 'p2', DARIU, 1);
+      queue(s, 'p2', foe, [{ do: 'opponentLifeToReserve', count: 1 }]);
+      return act(s, { type: 'moveCores', player: s.turnPlayer, moves: [] });
+    };
+    // ปลด Seal: โซลคอร์ไปรีเสิร์ฟ คอร์ปกติกลับเข้าไลฟ์ (ไลฟ์ลด 1 เท่าเดิม)
+    let s = sealed();
+    const life = s.players.p1.life.length;
+    expect(s.choice).toMatchObject({ kind: 'option', player: 'p1' });
+    s = option(s, 'ปลด Seal');
+    expect(isSealed(s, 'p1')).toBe(false);
+    expect(s.players.p1.reserve).toContain(soulOf(s, 'p1'));
+    expect(s.players.p1.life).toHaveLength(life);
+    expect(s.log.some((e) => e.type === 'unsealed')).toBe(true);
+    // ไม่ปลด: โซลคอร์อยู่ในไลฟ์ต่อ
+    s = sealed();
+    s = option(s, 'ไม่ปลด Seal');
+    expect(isSealed(s, 'p1')).toBe(true);
+    expect(s.players.p1.life).toHaveLength(life);
+  });
+
 });

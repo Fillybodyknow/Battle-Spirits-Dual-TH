@@ -379,6 +379,31 @@ describe('Booster Set 16 (ม่วง)', () => {
     expect(r.ok).toBe(false);
   });
 
+  it('ดาร์คเวิร์ม โนวา-เรมแนนต์ ถูกอัญเชิญ: ทำลายเบรฟของสปิริตร่วมร่างทุกฝ่าย แต่ไม่ทำลายเบรฟบนอัลติเมท · เบรฟของเราลงแทรชของเรา (ผู้เล่นรายงาน 86.7.2)', () => {
+    let s = setup();
+    const braveNo = db.all().find((c) => c.type === 'brave' && !c.braveCondition?.family && !c.braveCondition?.imagine && (c.braveCondition?.minCost ?? 0) <= 6)!.cardNo;
+    const ownSpirit = put(s, 'p1', no('ช้างเพลิงระเบิด แม็กซิมัส'), 1);
+    const ownBrave = put(s, 'p1', braveNo, 1);
+    s = act(s, { type: 'brave', player: 'p1', braveId: ownBrave, hostId: ownSpirit });
+    const ult = put(s, 'p1', no('อัลติเมท เบลิท'), 1);
+    const ultBrave = put(s, 'p1', braveNo, 1);
+    s.players.p1.field = s.players.p1.field.filter((id) => id !== ultBrave);
+    s.cards[ult]!.braves.push(ultBrave);
+    const oppSpirit = put(s, 'p2', no('ช้างเพลิงระเบิด แม็กซิมัส'), 1);
+    const oppBrave = put(s, 'p2', braveNo, 1);
+    s.players.p2.field = s.players.p2.field.filter((id) => id !== oppBrave);
+    s.cards[oppSpirit]!.braves.push(oppBrave);
+    const nova = put(s, 'p1', no('ดาร์คเวิร์ม โนวา-เรมแนนต์'), 1);
+    queue(s, 'p1', nova, [{ do: 'destroyAllOpponentBraves', bothSides: true }]);
+    s = act(s, { type: 'endMain', player: 'p1' });
+    expect(s.cards[ult]!.braves).toEqual([ultBrave]);
+    expect(s.cards[ownSpirit]!.braves).toEqual([]);
+    expect(s.cards[oppSpirit]!.braves).toEqual([]);
+    expect(s.players.p1.trashCards).toContain(ownBrave);
+    expect(s.players.p2.trashCards).not.toContain(ownBrave);
+    expect(s.players.p2.trashCards).toContain(oppBrave);
+  });
+
   it('แมวงูยมโลก ไอนี่: ดรอว์สเต็ปของเรา ทิ้งการ์ดนี้จากมือ = จั่ว +1', () => {
     let s = setup();
     const aini = card(s, 'p2', no('แมวงูยมโลก ไอนี่'), 'hand');

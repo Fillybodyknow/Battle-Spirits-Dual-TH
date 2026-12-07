@@ -437,6 +437,12 @@ export function loseLife(ctx: Ctx, player: PlayerId, amount: number, winner: Pla
       else delete ctx.s.cores[c];
     }
   else (to === 'trash' ? p.trashCores : p.reserve).push(...gone);
+  // กติกา 16 ข้อ 3: ระหว่าง Seal ไลฟ์ลดแล้วโซลคอร์ยังอยู่ (เอาคอร์ปกติออกก่อน) = ให้เจ้าของไลฟ์เลือกเอาโซลคอร์ออกแทนได้ (ถามใน runQueue)
+  // ไปวอยด์ = คอร์ปกติหายไปแล้ว สลับคืนไม่ได้ (ไม่ถาม)
+  if (to !== 'void' && ctx.s.sealBy?.[player] && p.life.some((c) => ctx.s.cores[c]?.isSoul)) {
+    const normal = [...gone].reverse().find((c) => !ctx.s.cores[c]?.isSoul);
+    if (normal) ctx.s.unsealOffer = [...(ctx.s.unsealOffer ?? []), { player, coreId: normal, to }];
+  }
   lostNow(n);
   emit(ctx, { type: 'lifeLost', player, amount: n, ...(attack ? { attack: true } : {}) });
   if (n > 0 && !(ctx.s.lifeDamagedThisTurn ?? []).includes(player)) ctx.s.lifeDamagedThisTurn = [...(ctx.s.lifeDamagedThisTurn ?? []), player];

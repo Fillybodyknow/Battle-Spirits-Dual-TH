@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { PlayerId } from '@bs/engine';
-import { useGame } from '../store';
+import { SEAL_LAND, useGame } from '../store';
 
 /** ค่าที่หน่วงไว้ของการ์ดนี้ (ถ้ายังไม่ถึงเวลา) — render ใหม่เองเมื่อหมดเวลา */
 export function useHeld(cardId: string): { bp?: number; level?: number; exhausted?: true } | null {
@@ -37,6 +37,12 @@ export function useShownLife(player: PlayerId): number {
   const [shown, setShown] = useState(life);
   useEffect(() => {
     if (life >= shown) {
+      // กติกา 16 Seal: ไลฟ์ +1 ตอนวงอักขระผนึกลงช่องไลฟ์ (ไม่ใช่ทันทีที่ state เปลี่ยน)
+      const seal = life > shown ? useGame.getState().fx.find((f) => f.kind === 'idol' && f.variant === 'seal' && f.lifeOf === player) : undefined;
+      if (seal && seal.kind === 'idol') {
+        const t = setTimeout(() => setShown(life), seal.delay + Math.round(seal.duration * SEAL_LAND));
+        return () => clearTimeout(t);
+      }
       setShown(life);
       return;
     }

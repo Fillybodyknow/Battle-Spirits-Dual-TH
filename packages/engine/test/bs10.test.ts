@@ -113,6 +113,18 @@ describe('Booster Set 10', () => {
     expect(s.players.p2.burst).toBe(burst);
   });
 
+  it('สวนลอยฟ้าของเหล่าเจ้าหญิง Lv2: สปิริตคู่แข่งที่ต่อสู้อยู่ BP-3000 · ทาเคะนาชิ ฟอร์เทรส (ไม่รับผลเอฟเฟกต์) ไม่โดน (ผู้เล่นรายงาน 86.7.2)', () => {
+    let s = setup();
+    put(s, 'p1', no('สวนลอยฟ้าของเหล่าเจ้าหญิง'), 1); // Lv2
+    const atk = put(s, 'p1', DARIU, 5); // Lv3
+    const fort = put(s, 'p2', no('แปดอัศวินเก็นจิ ทาเคะนาชิ ฟอร์เทรส'), 2); // Lv2 BP 10000
+    const plain = put(s, 'p2', DARIU, 1);
+    s = act(act(s, { type: 'endMain', player: 'p1' }), { type: 'declareAttack', player: 'p1', attackerId: atk });
+    s.battle!.blockers = [fort, plain];
+    expect(currentBp(s, db, fort)).toBe(10000);
+    expect(currentBp(s, db, plain)).toBe(0);
+  });
+
   it('สวนลอยฟ้าของเหล่าเจ้าหญิง: เมื่อวาง → ในเทิร์นนี้สปิริตคู่แข่งถือว่าเป็น Lv1', () => {
     let s = setup();
     const foe = put(s, 'p2', DARIU, 5);

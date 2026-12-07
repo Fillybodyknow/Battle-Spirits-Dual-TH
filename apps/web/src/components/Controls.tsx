@@ -276,8 +276,10 @@ export function PromptBar() {
   } else if (choice) {
     highlight = true;
     title = choice.prompt;
-    source = choice.sourceId;
-    const src = `เอฟเฟกต์ของ ${cardName(state, choice.sourceId)}`;
+    // กติกา 16 ข้อ 3: คำถามปลด Seal มาจากกติกา ไม่ใช่เอฟเฟกต์ของการ์ด (การ์ดที่ Seal อาจออกจากสนามไปแล้ว) = ไม่แสดงการ์ดต้นเหตุ
+    const unsealAsk = choice.kind === 'option' && choice.step.do === 'chooseOne' && choice.step.options.some((o) => o.steps.some((st) => st.do === 'unsealSwap'));
+    source = unsealAsk ? null : choice.sourceId;
+    const src = unsealAsk ? 'กติกา Seal · ดวงที่เสียจะเป็นโซลคอร์ (ปลด Seal) หรือคอร์ปกติก็ได้ · จำนวนไลฟ์ที่ลดเท่าเดิม' : `เอฟเฟกต์ของ ${cardName(state, choice.sourceId)}`;
     if (choice.kind === 'order') {
       tag = 'option';
       detail = `${playerLabel(choice.player)} · เอฟเฟกต์ ${choice.effects.length} อันเกิดพร้อมกัน แตะเรียงลำดับแล้วยืนยัน (หรือ "ตามลำดับที่แสดง")`;

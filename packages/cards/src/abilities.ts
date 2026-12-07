@@ -15,6 +15,12 @@ export type Condition =
   | { paidWithSoul: true }
   /** ไลฟ์ของเจ้าของเอฟเฟกต์ไม่เกิน N */
   | { lifeAtMost: number }
+  /** SD36: ไลฟ์เราตั้งแต่ N */
+  | { lifeAtLeast: number }
+  /** SD33 Run The Distance: ผู้โจมตีของการต่อสู้นี้ยังอยู่บนสนาม */
+  | { attackerOnField: true }
+  /** SD36: เลเวลของการ์ดนี้ตั้งแต่ N */
+  | { selfLevelAtLeast: number }
   /** มี Soul Core อยู่ในรีเสิร์ฟของเจ้าของเอฟเฟกต์ */
   | { soulInReserve: true }
   /** มี Soul Core อยู่ในแทรชของเจ้าของเอฟเฟกต์ */
@@ -31,6 +37,8 @@ export type Condition =
   | { selfCoresAtLeast: number }
   /** มีการ์ดบนมือเจ้าของเอฟเฟกต์อย่างน้อย N ใบ */
   | { handAtLeast: number }
+  /** SD35: คอร์ในรีเสิร์ฟของเราตั้งแต่ N เม็ด */
+  | { reserveAtLeast: number; /** นับเฉพาะคอร์ปกติ (ไม่นับโซลคอร์) */ normalOnly?: true }
   /** [Catalyze] ใช้ได้: การ์ดนี้มี Soul Core วางอยู่ และ Burst ที่เซ็ทอยู่ของเราเป็น Soul Burst สีนี้ */
   | { catalyzable: Color | 'any' }
   /** มีสปิริตเราที่ชื่อมีคำใดคำหนึ่งนี้ และมี Soul Core วางอยู่ */
@@ -782,6 +790,10 @@ export type Step =
   | { do: 'voidCore'; to: VoidTarget; count: number; filter?: CardFilter; if?: Condition; /** จำนวนเม็ด = จำนวนสปิริตของเรา */ countPerAlly?: true; per?: CountPer; /** BS27 ลูริ-โอสะ: ห้ามเลือกตัวที่ voidCore ก่อนหน้าในเอฟเฟกต์นี้เลือกไปแล้ว */ notChosen?: true }
   /** ส่ง Soul Core บนสปิริตนี้ไปที่รีเสิร์ฟเรา */
   | { do: 'soulToReserve' }
+  /** SD35 เนซาโดวะ: ส่งคอร์ในรีเสิร์ฟของเรา count เม็ดไปที่แทรชของเรา (คอร์ปกติ · soul = โซลคอร์) */
+  | { do: 'ownReserveToTrash'; count: number; soul?: true }
+  /** SD35 ไวลด์ไรด์: ในเทิร์นนี้ สปิริตที่ buffChosen ก่อนหน้า (chosenId) ได้รับ "[เมื่อโจมตี/ป้องกัน] ทำลายเฉพาะสปิริตคู่แข่งด้วยการเทียบ BP = ฟื้นสภาพ" */
+  | { do: 'refreshOnWinChosenThisTurn' }
   /**
    * แสดงใบบนสุดเด็ค N ใบ อัญเชิญไม่จ่ายคอสต์ใบที่ตรงตัวกรองได้สูงสุด max ใบ (null = กี่ใบก็ได้)
    * ที่เหลือไว้ใต้สุดเด็ค (เรียงลำดับได้)
@@ -918,7 +930,9 @@ export type Step =
    * กติกา 16 Seal: นำโซลคอร์ของเราไปวางที่ไลฟ์ของเรา (ใส่ใน may(): "สามารถ…ได้")
    * from: self = โซลคอร์บนการ์ดนี้ · reserve = ในรีเสิร์ฟ · any = บนการ์ดนี้หรือรีเสิร์ฟ · โซลคอร์ไม่อยู่ที่นั่น = ไม่เกิดอะไร
    */
-  | { do: 'seal'; from: 'self' | 'reserve' | 'any' }
+  | { do: 'seal'; /** allies = โซลคอร์บนสปิริตของเราตัวไหนก็ได้ (SD35 มิสทรัล-บิท Quick Seal) */ from: 'self' | 'reserve' | 'any' | 'allies' }
+  /** (engine ใช้ภายใน) กติกา 16 ข้อ 3: ปลด Seal = โซลคอร์ในไลฟ์ของ player สลับที่กับคอร์ปกติ coreId ที่เพิ่งออกจากไลฟ์ไป to */
+  | { do: 'unsealSwap'; player: 'p1' | 'p2'; coreId: string; to: 'reserve' | 'trash' }
   /** (engine ใช้ภายใน) BS27 ป่าแห่งสายลม: คอร์ที่ได้ในคอร์สเต็ปนี้ (ยังอยู่ในรีเสิร์ฟ) กลับวอยด์ */
   | { do: 'returnCoresToVoid'; coreIds: string[] }
   /** BS27 อัลติเมท ลีน: ในเทิร์นนี้ การ์ดของเราที่ตรงตัวกรอง ถูกทำลายจากการเทียบ BP = อยู่บนสนามต่อ (ฟื้นสภาพ) */
@@ -1281,7 +1295,7 @@ export type Step =
    */
   | { do: 'showdown'; then: Step[]; /** (engine ใช้ภายใน) สปิริตคู่แข่งที่ถูกระบุ */ targetId?: string }
   /** ในเทิร์นนี้ คู่แข่งอัญเชิญการ์ดประเภทเหล่านี้ที่คอสต์ไม่เกิน maxCost ไม่ได้ */
-  | { do: 'summonBanThisTurn'; maxCost: number; types: CardType[] }
+  | { do: 'summonBanThisTurn'; maxCost: number; types: CardType[]; /** SD36 บรัม-ซันด์: จนถึงสตาร์ทสเต็ปของเราครั้งถัดไป (รวมเทิร์นของคู่แข่งถัดไป) */ untilOwnStart?: true }
   /** คู่แข่งเลือกทิ้งการ์ดบนมือจนเหลือ keep ใบ */
   | { do: 'opponentDiscardTo'; keep: number; /** BS15 เคลียร์เอดจ์: นับ/ทิ้งการ์ดที่วางแสดงนอกมือด้วย */ withShown?: true }
   /** สามารถนำการ์ดในแทรชเราที่ตรงตัวกรอง (มีเบิร์ส) 1 ใบไปเซ็ท */
@@ -1526,7 +1540,7 @@ export type Step =
    * Soul Drive ของการ์ด = ตัวเลือกใน chooseOne ที่ขึ้นต้นด้วย soulToVoid (ทำส่วนที่ต่อจาก soulToVoid โดยไม่ต้องจ่ายโซลคอร์ของตัวนั้น)
    * colorIdx / used = (engine ใช้ภายใน) สีถัดไปที่ต้องเลือก / ตัวที่เลือกแล้ว
    */
-  | { do: 'soulDriveOthers'; excludeNames: string[]; colorIdx?: number; used?: string[] }
+  | { do: 'soulDriveOthers'; excludeNames: string[]; colorIdx?: number; used?: string[]; /** SD36 บรัม-ซันด์: Soul Drive 1 อย่างของอัลติเมทเราตัวไหนก็ได้ (ไม่แยกสี) */ any?: true }
   // ---------------- BS14
   /**
    * U Trigger (กติกา 05 ข้อ 4): นำการ์ดใบบนสุดเด็คคู่แข่ง 1 ใบไปวางที่แทรช (ไม่ใช่ [เอฟเฟกต์ทิ้งเด็ค])
@@ -2072,6 +2086,8 @@ type AbilityCore =
       kind: 'quick';
       source: number;
       soul?: true;
+      /** SD35 [Quick Seal]: "หลังจากนั้น..." ทำต่อหลังอัญเชิญด้วย Quick (ก่อน "เมื่อถูกอัญเชิญ") */
+      then?: Step[];
       /** BS28 เซย์ริวบิ [Intense Quick]: คอร์ในแทรชเราตั้งแต่ N เม็ด = แบ่งคอร์ทั้งหมดในแทรชวางบนการ์ดในสนาม/รีเสิร์ฟของเราตามต้องการ แล้วอัญเชิญไม่จ่ายคอสต์ (step trashCoresSpread + summonCardFree) */
       intense?: number;
     }
@@ -2599,6 +2615,12 @@ type AbilityCore =
   | { kind: 'summonConditionPseudo'; source: number; levels: number[]; if?: Condition; count: number; color: Color; cost: number }
   /** BS25 โบน-สเกาท์: ตอนเราอัญเชิญการ์ดอัลติเมท สปิริตนี้นับเป็น weight ตัวในเงื่อนไขอัญเชิญ */
   | { kind: 'summonConditionWeight'; source: number; levels: number[]; weight: number }
+  /** SD36 บีทเทิลกอน: เมนสเต็ปของเรา ตอนอัญเชิญการ์ดอัลติเมท นับอัลติเมทนี้เป็นสปิริตในเงื่อนไขอัญเชิญได้ */
+  | { kind: 'selfAsSpiritForSummon'; source: number; levels: number[] }
+  /** SD36 อาณาเขตเทพอสูร: ตอนเราอัญเชิญการ์ดอัลติเมทจากมือ เสื่อมสภาพเน็กซัสนี้ = ไม่สนเงื่อนไขอัญเชิญ */
+  | { kind: 'exhaustIgnoreSummonCondition'; source: number; levels: number[] }
+  /** SD36 คริเก็ตส์: เทิร์นของเรา [เมื่อสปิริตนี้ถูกอัญเชิญ] ของสปิริตเราที่ตรงตัวกรอง เปลี่ยนเป็น [เมื่อสปิริตนี้โจมตี] */
+  | { kind: 'summonTriggersOnAttack'; source: number; levels: number[]; filter: CardFilter }
   /** BS27 แทงก์โมบิล ทีเกอร์: สปิริตของเราที่ตรงตัวกรอง ร่วมร่างกับเบรฟได้โดยไม่สนเงื่อนไขร่วมร่าง */
   | { kind: 'braveIgnoreCondition'; source: number; levels: number[]; filter: CardFilter; /** BS24 เบอร์ซิคาร่า: เฉพาะเบรฟที่ตรงตัวกรองนี้ */ brave?: CardFilter }
   /** BS27 เลโอเบรฟ: เบรฟนี้ร่วมร่างโดยไม่สนเงื่อนไขร่วมร่างไม่ได้ */
@@ -2775,7 +2797,8 @@ function exhaustBatchWording(ab: Ability, text: string): Ability {
   if (ab.kind !== 'trigger' || ab.oncePerBatch) return ab;
   const on = Array.isArray(ab.on) ? ab.on : [ab.on];
   if (!on.some((e) => e === 'allyExhausted' || e === 'oppExhausted')) return ab;
-  if (/ต่อจำนวน|ทุกครั้ง/.test(text)) return ab;
+  // BS32 เจียส: "ทำลาย…ทั้งหมดที่เสื่อมสภาพโดยเอฟเฟกต์ของเรา" = ทุกตัว ไม่ใช่ครั้งเดียวต่อเอฟเฟกต์ (ผู้เล่นรายงาน 86.7.2)
+  if (/ต่อจำนวน|ทุกครั้ง|ทั้งหมดที่(?:ถูก)?เสื่อมสภาพ/.test(text)) return ab;
   return { ...ab, oncePerBatch: true };
 }
 

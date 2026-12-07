@@ -664,6 +664,21 @@ describe('BS22 (BS28 ฟ้า)', () => {
     expect(s.players.p1.trashCards.length).toBe(trash + 1);
   });
 
+  it('สมบัติลับแห่งจักรวรรดิทะเล 2 ใบ (Lv2): ลดซ้อนกัน ทิ้ง 2 ใบ → ไม่ต้องทิ้ง (ผู้เล่นรายงาน 86.7.2)', () => {
+    let s = setup();
+    put(s, 'p1', no('สมบัติลับแห่งจักรวรรดิทะเล'), 1);
+    put(s, 'p1', no('สมบัติลับแห่งจักรวรรดิทะเล'), 1);
+    const coy = put(s, 'p1', no('นักรบสมิง โคโยตี้'), 1);
+    s.players.p1.hand = [];
+    for (let i = 0; i < 3; i++) card(s, 'p1', DARIU, 'hand');
+    s.turnPlayer = 'p1';
+    s.phase = 'attack';
+    const trash = s.players.p1.trashCards.length;
+    s.queue = [{ controller: 'p1', sourceId: coy, steps: [{ do: 'discard', count: 2 }], paidWithSoul: false, trashWhenDone: false }];
+    s = settle(act(s, { type: 'declareAttack', player: 'p1', attackerId: put(s, 'p1', DARIU, 1) }));
+    expect(s.players.p1.trashCards.length).toBe(trash);
+  });
+
   it('อัลติเมท ดรายแอน Double U Trigger: ฮิต 2 ครั้ง = Lv +2 และฟื้นสภาพ', () => {
     let s = setup();
     const dry = put(s, 'p1', no('อัลติเมท ดรายแอน'), 2); // Lv4

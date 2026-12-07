@@ -1207,6 +1207,57 @@ body.fx-soul-drive [data-attack-arrow] { opacity: 0; transition: opacity 0.2s; }
   60%, 88% { opacity: 1; transform: scale(1); }
   100% { opacity: 0; transform: scale(1.06); }
 }
+/* Seal (กติกา 16 · IdolFx Seal/Unseal · วงอักขระลงช่องไลฟ์ที่ 72% = SEAL_LAND · --dx/--dy = ระยะจากการ์ดถึงช่องไลฟ์ เล่นครั้งเดียว) */
+@keyframes seal-dim { 0% { opacity: 0; } 10%, 76% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes seal-orb {
+  0% { opacity: 0; transform: translate(0, 34px) scale(0.2); }
+  14% { opacity: 1; transform: translate(0, 0) scale(1.15); }
+  22%, 46% { opacity: 1; transform: translate(0, 0) scale(1); }
+  52% { transform: translate(0, -10px) scale(0.92); }
+  71% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(0.3); }
+  73%, 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.25); }
+}
+@keyframes seal-ring-move {
+  0%, 16% { opacity: 0; transform: translate(0, -8px) scale(0.15); }
+  34% { opacity: 1; transform: translate(0, -8px) scale(1.06); }
+  40%, 50% { opacity: 1; transform: translate(0, -8px) scale(1); }
+  72% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(var(--s)); }
+  86%, 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(var(--s)); }
+}
+@keyframes seal-spin { from { rotate: 0deg; } to { rotate: var(--rot); } }
+@keyframes seal-flash { 0%, 71% { opacity: 0; } 73% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes seal-wave { 0%, 71.5% { opacity: 0; transform: scale(0.4); } 73% { opacity: 1; } 92%, 100% { opacity: 0; transform: scale(2.8); } }
+@keyframes seal-wave2 { 0%, 73% { opacity: 0; transform: scale(0.4); } 75% { opacity: 0.9; } 98%, 100% { opacity: 0; transform: scale(3.6); } }
+@keyframes seal-title {
+  0%, 72% { opacity: 0; transform: scale(2.2); }
+  77% { opacity: 1; transform: scale(0.94); }
+  80% { transform: scale(1.04); }
+  83%, 93% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.04); }
+}
+@keyframes unseal-ring { 0% { opacity: 1; transform: scale(1); } 28% { opacity: 1; transform: scale(1.22); } 34%, 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes unseal-shard {
+  0%, 26% { opacity: 0; transform: translateY(0) rotate(0deg) scale(1); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(var(--d)) rotate(var(--r)) scale(0.4); }
+}
+/* ระหว่าง Seal: วงอักขระรอบโซลคอร์ในช่องไลฟ์ หมุนช้า (transform อย่างเดียว) */
+@keyframes seal-idle-spin { to { transform: rotate(360deg); } }
+/* อิมาจินเบรฟ: แสงพลังค้างบนผู้ร่วมร่างที่โจมตี (เต้นช้า ๆ ด้วย opacity) */
+.imagine-aura { animation: imagine-aura 1.6s ease-in-out infinite; }
+@keyframes imagine-aura { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+/* อิมาจินเบรฟ: เส้น Link พลังงานไปหาผู้โจมตี (เส้นเต้น · ลูกแสงไหล · จุดปลายเต้น) */
+.imagine-link-beam { animation: imagine-link-beam 1.2s ease-in-out infinite; }
+@keyframes imagine-link-beam { 0%, 100% { opacity: 0.55; } 50% { opacity: 0.95; } }
+.imagine-link-flow { animation: imagine-link-flow 1.2s linear infinite; opacity: 0; }
+@keyframes imagine-link-flow { 0% { transform: translateX(0); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
+/* อิมาจินเบรฟ: พลังระเบิดที่จุดชนตอนผู้ร่วมร่างวิ่งชน (ครั้งเดียว) */
+.imagine-hit-ring { animation: imagine-hit-ring 0.55s cubic-bezier(.2,.7,.3,1) both; }
+@keyframes imagine-hit-ring { 0% { transform: scale(0.2); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+.imagine-hit-core { animation: imagine-hit-core 0.45s ease-out both; }
+@keyframes imagine-hit-core { 0% { transform: scale(0.3); opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
+.imagine-link-node { animation: imagine-link-node 1.2s ease-in-out infinite; }
+@keyframes imagine-link-node { 0%, 100% { transform: scale(0.7); opacity: 0.6; } 50% { transform: scale(1.15); opacity: 1; } }
 @keyframes idol-ring-pulse { from { transform: scale(1); opacity: 0.85; } to { transform: scale(1.06); opacity: 1; } }
 @keyframes idol-ring { from { transform: scale(0.5); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
 @keyframes idol-note-fly { 0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1) rotate(14deg); opacity: 0; } }

@@ -177,6 +177,8 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   const [soulUse, setSoulUse] = useState<SoulUse>(() => {
     const need = levelChoices[Math.max(0, firstOk)]!.need;
     if (mustSoul) return 'pay';
+    // SD35 [Quick Seal]: Seal ได้เมื่อมีโซลคอร์บนสปิริตนี้ = วางโซลคอร์จากรีเสิร์ฟให้เป็นค่าเริ่มต้น
+    if (soul && quickAb?.then && JSON.stringify(quickAb.then).includes('"seal"') && normal.length >= cost + Math.max(0, need - 1)) return 'place';
     return normal.length >= cost + need ? 'keep' : cost > 0 ? 'pay' : 'place';
   });
   // ปรับเอง = คลิก Core บนกระดาน (เก็บใน store ให้ Core บนกระดานแสดงวงสีและคลิกได้)

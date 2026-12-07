@@ -82,7 +82,9 @@ function donateAvatars(): Plugin {
       const dataDir = fileURLToPath(new URL('../../packages/cards/data/', import.meta.url));
       const cards: { n: string; t: string; u: string; x?: 1 }[] = [];
       const seen = new Set<string>();
-      for (const file of readdirSync(dataDir).filter((f) => f.endsWith('.json') && !f.endsWith('-deck.json'))) {
+      // ชุดที่ยังไม่เปิดให้เล่น (ต้องตรงกับ HIDDEN_SETS ใน src/hiddenSets.ts)
+      const hidden = ['sd33', 'sd34', 'sd35', 'sd36'];
+      for (const file of readdirSync(dataDir).filter((f) => f.endsWith('.json') && !f.endsWith('-deck.json') && !hidden.includes(f.replace(/.json$/, '')))) {
         const list = JSON.parse(readFileSync(join(dataDir, file), 'utf8')) as { cardNo: string; name: string; type: string; rarity?: string }[];
         if (!Array.isArray(list)) continue;
         for (const c of list) {

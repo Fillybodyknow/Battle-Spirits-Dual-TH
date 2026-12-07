@@ -92,6 +92,10 @@ import sd33 from '../data/sd33.json';
 import { SD33_SCRIPTS } from '../data/sd33-scripts';
 import sd34 from '../data/sd34.json';
 import { SD34_SCRIPTS } from '../data/sd34-scripts';
+import sd35 from '../data/sd35.json';
+import { SD35_SCRIPTS } from '../data/sd35-scripts';
+import sd36 from '../data/sd36.json';
+import { SD36_SCRIPTS } from '../data/sd36-scripts';
 import bsc01 from '../data/bsc01.json';
 import { BSC01_SCRIPTS } from '../data/bsc01-scripts';
 import bsc02 from '../data/bsc02.json';
@@ -202,6 +206,8 @@ export function loadAllCards(): CardDatabase {
     ...loadSD28Cards().all(),
     ...loadSD33Cards().all(),
     ...loadSD34Cards().all(),
+    ...loadSD35Cards().all(),
+    ...loadSD36Cards().all(),
   ]);
 }
 
@@ -355,6 +361,16 @@ export function loadSD33Cards(): CardDatabase {
 /** การ์ดชุด SD34 (Starter Deck เทพมารมังกร · อิมาจินเบรฟ กติกา 17: assets/files/cards/SD34/ + data/sd34-scripts.ts) */
 export function loadSD34Cards(): CardDatabase {
   return createCardDatabase(attachScripts(sd34, SD34_SCRIPTS));
+}
+
+/** การ์ดชุด SD35 (Starter Deck สิบสองจักรพรรดิเทพแห่งปีเถาะ มิสทรัล-บิท · Quick Seal / Jump: assets/files/cards/SD35/ + data/sd35-scripts.ts) */
+export function loadSD35Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(sd35, SD35_SCRIPTS));
+}
+
+/** การ์ดชุด SD36 (Starter Deck เทพอสูร · อัลติเมทสีแดง/เขียว: assets/files/cards/SD36/ + data/sd36-scripts.ts) */
+export function loadSD36Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(sd36, SD36_SCRIPTS));
 }
 
 /** การ์ดชุด SD28 (Starter Deck อัลติเมท อุชิวากะ: assets/files/cards/SD28/ + data/sd28-scripts.ts) */

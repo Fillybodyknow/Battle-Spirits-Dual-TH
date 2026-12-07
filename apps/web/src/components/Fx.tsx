@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { portalRoot } from '../portal';
-import { opponentOf, type PlayerId } from '@bs/engine';
+import { isImagine, opponentOf, type PlayerId } from '@bs/engine';
 import { cardArt, GEM_IMG } from '../assets';
-import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_MS, CUTIN_SLAM, castCards, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, fieldScaleOf, GHOST_MS, isFxBlocking, layoutRect, MILL_MS, millBreakAt, millDuration, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
+import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_MS, CUTIN_SLAM, castCards, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, fieldScaleOf, GHOST_MS, IMAGINE_POWER_MS, isFxBlocking, layoutRect, MILL_MS, millBreakAt, millDuration, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
 import { CardBack, CardFace } from './CardFace';
 import { usePrefs } from '../prefs';
 import { setSfxTimeScale, sfx } from '../sfx';
@@ -1153,6 +1153,8 @@ export function FxLayer() {
           <Ghost key={f.id} fx={f} onDone={() => dismiss(f.id)} />
         ) : f.kind === 'charge' ? (
           <Charge key={f.id} fx={f} onDone={() => dismiss(f.id)} />
+        ) : f.kind === 'imaginePower' ? (
+          <ImaginePower key={f.id} fx={f} onDone={() => dismiss(f.id)} />
         ) : f.kind === 'drawReveal' ? (
           <DrawReveal key={f.id} fx={f} onDone={() => dismiss(f.id)} />
         ) : f.kind === 'finalBlowBanner' ? (
@@ -3789,6 +3791,106 @@ function whenChargeHits(player: PlayerId, cb: () => void): () => void {
  * ผู้โจมตีวิ่งชนเป้าหมาย: ลุกตั้งตรง → ถอยตั้งหลัก → พุ่งชน (จอสั่น + แสงกระแทก) → วิ่งกลับ / แตกสลายตรงจุดชน
  * ใช้การ์ดโคลนลอยเหนือกระดาน เพราะแผ่นรองเล่นตัดสิ่งที่ล้นขอบ การ์ดจริงถูกซ่อนระหว่างนี้
  */
+/**
+ * อิมาจินเบรฟส่งพลังให้ผู้ร่วมร่างที่โจมตี (แบบ A "สายพลัง"):
+ * อิมาจินเรืองแสง + ลูกพลังเต้นบนการ์ด → สายพลังโค้งแล่นไปหาผู้โจมตี ลูกแสงไหลตามสาย → ผู้โจมตีรับพลัง (วงคลื่น + BP+) → สายจางหาย
+ * ขยับแค่ transform / opacity (สายพลังวาดด้วย stroke-dashoffset ครั้งเดียว ไม่วน)
+ */
+function ImaginePower({ fx, onDone }: { fx: Extract<Fx, { kind: 'imaginePower' }>; onDone: () => void }) {
+  const [started, setStarted] = useState(fx.delay <= 0);
+  useEffect(() => {
+    if (started) return;
+    const id = setTimeout(() => setStarted(true), fx.delay);
+    return () => clearTimeout(id);
+  }, [started, fx.delay]);
+  return started ? <ImaginePowerRun fx={fx} onDone={onDone} /> : null;
+}
+
+function ImaginePowerRun({ fx, onDone }: { fx: Extract<Fx, { kind: 'imaginePower' }>; onDone: () => void }) {
+  const [geo] = useState(() => {
+    const a = rectOf(document.querySelector(`[data-imagine-center="${fx.imagineId}"]`));
+    const b = rectOf(document.querySelector(`[data-field-card="${fx.hostId}"] .card-lift`) ?? document.querySelector(`[data-field-card="${fx.hostId}"]`));
+    if (!a || !b) return null;
+    const ax = a.x + a.w / 2;
+    const ay = a.y + a.h / 2;
+    const bx = b.x + b.w / 2;
+    const by = b.y + b.h / 2;
+    // เส้นตรง: ต่อเนื่องกับเส้น Link ที่ค้างระหว่างการต่อสู้ (ImagineLink ใน Board.tsx)
+    const qx = (ax + bx) / 2;
+    const qy = (ay + by) / 2;
+    return { a, b, ax, ay, bx, by, qx, qy };
+  });
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el || !geo) return onDone();
+    const D = IMAGINE_POWER_MS;
+    const base: KeyframeAnimationOptions = { delay: 0, fill: 'both', easing: 'linear' };
+    const anims: Animation[] = [];
+    const q = <T extends Element>(sel: string) => el.querySelector<T>(sel);
+    const all = <T extends Element>(sel: string) => [...el.querySelectorAll<T>(sel)];
+    const go = (n: Element | null, frames: Keyframe[], o: KeyframeAnimationOptions) => n && anims.push(n.animate(frames, { ...base, ...o }));
+    // อิมาจินเรืองแสง (ค้างจนวิ่ง แล้วจางกลับ)
+    go(q('[data-p="im-glow"]'), [{ opacity: 0 }, { opacity: 1, offset: 0.18 }, { opacity: 0.85, offset: 0.62 }, { opacity: 0 }], { duration: D + 450 });
+    go(q('[data-p="im-orb"]'), [{ opacity: 0, transform: 'scale(.2)' }, { opacity: 1, transform: 'scale(1.15)', offset: 0.2 }, { opacity: 0.9, transform: 'scale(.85)', offset: 0.32 }, { opacity: 1, transform: 'scale(1.1)', offset: 0.44 }, { opacity: 0, transform: 'scale(.4)' }], { duration: D * 0.7 });
+    // สายพลัง: แล่นจากอิมาจินไปหาผู้โจมตี ค้าง แล้วจางบางลง
+    const len = 1;
+    go(q('[data-p="line"]'), [{ strokeDashoffset: len, opacity: 1 }, { strokeDashoffset: len, opacity: 1, offset: 0.18 }, { strokeDashoffset: 0, opacity: 1, offset: 0.5 }, { strokeDashoffset: 0, opacity: 0.9, offset: 0.72 }, { strokeDashoffset: 0, opacity: 0 }], { duration: D + 350, easing: 'cubic-bezier(.4,0,.2,1)' });
+    go(q('[data-p="line-glow"]'), [{ opacity: 0 }, { opacity: 0, offset: 0.2 }, { opacity: 0.8, offset: 0.5 }, { opacity: 0.6, offset: 0.72 }, { opacity: 0 }], { duration: D + 350 });
+    // ลูกแสงไหลตามสาย (เส้นโค้งกำลังสอง: จุดละ 1/8)
+    const pt = (t: number) => {
+      const u = 1 - t;
+      return [u * u * geo.ax + 2 * u * t * geo.qx + t * t * geo.bx, u * u * geo.ay + 2 * u * t * geo.qy + t * t * geo.by] as const;
+    };
+    all<HTMLElement>('[data-p="orb"]').forEach((o, i, list) => {
+      const steps = 8;
+      const frames: Keyframe[] = [];
+      for (let k = 0; k <= steps; k++) {
+        const [x, y] = pt(k / steps);
+        const sc = k === 0 ? 0.3 : k === steps ? 1.4 : 1 - 0.25 * Math.sin((k / steps) * Math.PI);
+        frames.push({ transform: `translate(${x}px,${y}px) scale(${sc})`, opacity: k === 0 ? 0 : k === steps ? 0 : 1 });
+      }
+      go(o, frames, { duration: D * 0.42, delay: D * 0.2 + (i * D * 0.32) / Math.max(1, list.length - 1), easing: 'cubic-bezier(.5,0,.6,1)' });
+    });
+    // ผู้โจมตีรับพลัง: แสงสีอิมาจินรอบการ์ด + วงคลื่น + BP+
+    go(q('[data-p="host-aura"]'), [{ opacity: 0 }, { opacity: 0, offset: 0.42 }, { opacity: 1, offset: 0.62 }, { opacity: 0.7, offset: 0.85 }, { opacity: 0 }], { duration: D + 400 });
+    go(q('[data-p="wave"]'), [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 0, transform: 'scale(.5)', offset: 0.5 }, { opacity: 1, transform: 'scale(.9)', offset: 0.58 }, { opacity: 0, transform: 'scale(1.9)' }], { duration: D + 200, easing: 'cubic-bezier(.2,.6,.3,1)' });
+    go(q('[data-p="bp"]'), [{ opacity: 0, transform: 'translateY(10px) scale(.7)' }, { opacity: 0, transform: 'translateY(10px) scale(.7)', offset: 0.5 }, { opacity: 1, transform: 'translateY(-6px) scale(1.15)', offset: 0.6 }, { opacity: 1, transform: 'translateY(-14px) scale(1)', offset: 0.88 }, { opacity: 0, transform: 'translateY(-24px) scale(1)' }], { duration: D });
+    const last = anims.reduce<Animation | null>((m, a) => (!m || Number(a.effect?.getComputedTiming().endTime ?? 0) > Number(m.effect?.getComputedTiming().endTime ?? 0) ? a : m), null);
+    if (last) last.onfinish = onDone;
+    else onDone();
+    return () => anims.forEach((a) => a.cancel());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!geo) return null;
+  const c = fx.color;
+  const orbs = fx.strong ? 9 : 5;
+  const { a, b } = geo;
+  return (
+    <div ref={root} className="pointer-events-none fixed inset-0 z-[41]">
+      {/* อิมาจิน: แสงเรือง + ลูกพลังเต้นกลางการ์ด */}
+      <div data-p="im-glow" className="absolute rounded-lg" style={{ left: a.x, top: a.y, width: a.w, height: a.h, opacity: 0, boxShadow: `0 0 26px 8px ${c}, inset 0 0 18px 4px ${c}` }} />
+      <div data-p="im-orb" className="absolute rounded-full" style={{ left: geo.ax - 22, top: geo.ay - 22, width: 44, height: 44, opacity: 0, background: `radial-gradient(circle, #fff 0%, ${c} 45%, transparent 72%)` }} />
+      {/* สายพลัง */}
+      <svg className="absolute inset-0 h-full w-full overflow-visible">
+        <path data-p="line-glow" d={`M${geo.ax},${geo.ay} Q${geo.qx},${geo.qy} ${geo.bx},${geo.by}`} fill="none" stroke={c} strokeWidth={fx.strong ? 16 : 11} strokeLinecap="round" style={{ opacity: 0, filter: 'blur(6px)' }} />
+        <path data-p="line" d={`M${geo.ax},${geo.ay} Q${geo.qx},${geo.qy} ${geo.bx},${geo.by}`} pathLength={1} strokeDasharray="1 1" fill="none" stroke="#fff" strokeWidth={fx.strong ? 4 : 3} strokeLinecap="round" style={{ strokeDashoffset: 1, filter: `drop-shadow(0 0 4px ${c})` }} />
+      </svg>
+      {Array.from({ length: orbs }, (_, i) => (
+        <div key={i} data-p="orb" className="absolute left-0 top-0 rounded-full" style={{ width: 16, height: 16, marginLeft: -8, marginTop: -8, opacity: 0, background: `radial-gradient(circle, #fff 0%, ${c} 55%, transparent 75%)`, boxShadow: `0 0 10px 3px ${c}` }} />
+      ))}
+      {/* ผู้โจมตีรับพลัง */}
+      <div data-p="host-aura" className="absolute rounded-lg" style={{ left: b.x, top: b.y, width: b.w, height: b.h, opacity: 0, boxShadow: `0 0 30px 10px ${c}, inset 0 0 14px 3px ${c}` }} />
+      <div data-p="wave" className="absolute rounded-full border-[3px]" style={{ left: geo.bx - Math.max(b.w, b.h) * 0.6, top: geo.by - Math.max(b.w, b.h) * 0.6, width: Math.max(b.w, b.h) * 1.2, height: Math.max(b.w, b.h) * 1.2, opacity: 0, borderColor: c, boxShadow: `0 0 16px ${c}` }} />
+      {fx.bp > 0 && (
+        <div data-p="bp" className="absolute -translate-x-1/2 whitespace-nowrap text-2xl font-black italic text-white" style={{ left: geo.bx, top: b.y - 34, opacity: 0, textShadow: `0 0 10px ${c}, 0 2px 4px #000` }}>
+          BP+{fx.bp}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: () => void }) {
   const [{ card, onBoard }] = useState(() => {
     const st = useGame.getState().state;
@@ -3808,8 +3910,10 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
   const cx = fx.from.x + fx.from.w / 2;
   const cy = fx.from.y + fx.from.h / 2;
   /** Brave ที่ร่วมร่าง: ตำแหน่งบนกระดานตอนเริ่ม (ลอยออกจากช่อง แล้วพุ่งเคียงข้างผู้ร่วมร่าง) · หาไม่เจอ = ติดไปกับการ์ดแบบเดิม */
+  /** Brave ที่วิ่งไปด้วย: อิมาจินเบรฟอยู่ที่เดิม (ส่งพลังให้ในฉาก ImaginePower) */
+  const [runBraves] = useState(() => (card?.braves ?? []).filter((b) => { const c = useGame.getState().state.cards[b]; return !!c && !isImagine(db.get(c.cardNo)); }));
   const [braves] = useState(() =>
-    (card?.braves ?? []).flatMap((b, bi, all) => {
+    runBraves.flatMap((b, bi, all) => {
       const el = document.querySelector<HTMLElement>(`[data-brave-card="${b}"]`);
       const r = braveRect(el);
       return r && el ? [{ id: b, cardNo: useGame.getState().state.cards[b]!.cardNo, x: r.x + r.w / 2, y: r.y + r.h / 2, w: r.w, h: r.h, rot: Number(el.dataset.braveRot ?? 0), right: braveSlot(bi, all.length).right }] : [];
@@ -3818,9 +3922,21 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
   const braveRefs = useRef<(HTMLDivElement | null)[]>([]);
   const gemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const gems = fx.gems ?? [];
-  const detached = braves.length > 0 && braves.length === (card?.braves.length ?? 0);
+  const detached = braves.length > 0 && braves.length === runBraves.length;
   /** เผ่าดีว่า: ท่าโจมตีธีมไอดอล (หางโน้ตดนตรี + สปอตไลต์ + แสงชมพูทอง) */
   const diva = isDivaCard(fx.cardNo);
+  /** อิมาจินเบรฟที่ร่วมร่างอยู่: เส้น Link ยืดตามผู้โจมตีไปถึงเป้า + พลังระเบิดตอนชน (อิมาจินอยู่ที่เดิม) */
+  const [imLink] = useState(() => {
+    const st = useGame.getState().state;
+    const id = runBraves.length === (card?.braves.length ?? 0) ? null : (card?.braves ?? []).find((b) => !runBraves.includes(b));
+    const r = id ? rectOf(document.querySelector(`[data-imagine-center="${id}"]`)) : null;
+    if (!id || !r) return null;
+    return { x: r.x + r.w / 2, y: r.y + r.h / 2, color: COLOR_HEX[db.get(st.cards[id]!.cardNo).colors[0] ?? 'yellow'] ?? '#facc15' };
+  });
+  const linkRef = useRef<HTMLDivElement>(null);
+  const linkNodeRef = useRef<HTMLDivElement>(null);
+  const linkOrbRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [linkHit, setLinkHit] = useState<{ x: number; y: number } | null>(null);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -3975,6 +4091,59 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
     // ---- Gem Symbol: เกาะตำแหน่งการ์ดจริงทุกเฟรม (อ่าน transform ของการ์ดที่วิ่ง) ใช้เวลาของแอนิเมชันการ์ด → ตรงกันเสมอ แม้ตอนสโลว์ Final Blow ----
     //  0 → LIFT: ถอดออกจากกลางการ์ด ลอยออกเป็นวง · LIFT → WIND: วนรอบการ์ดระหว่างชาร์จ
     //  WIND → HIT: หุบเข้าเรียงแถวที่หัวการ์ด พุ่งไปด้วยกัน · HIT: ชนพร้อมการ์ดที่ขอบหน้า แล้วแตกเป็นแสง
+    // ---- เส้น Link อิมาจิน: ปลายเกาะการ์ดที่วิ่ง (อ่าน transform ทุกเฟรม) · หนาขึ้น/ไหลเร็วขึ้นตอนพุ่ง · จางตอนกลับ ----
+    let linkRaf = 0;
+    if (imLink) {
+      const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+      let flow = 0;
+      let last = 0;
+      const linkLoop = () => {
+        const ct = Number(anim.currentTime ?? 0) - fx.delay;
+        const u = ct / CHARGE_MS;
+        let px = 0;
+        let py = 0;
+        try {
+          // transform มี perspective (ท่าง้าง): ฉายจุดกลางการ์ดด้วยเมทริกซ์ (หารด้วย w) ไม่ใช่อ่าน m41/m42 ตรง ๆ
+          const p = new DOMPoint(0, 0).matrixTransform(new DOMMatrixReadOnly(getComputedStyle(el).transform));
+          px = p.x / (p.w || 1);
+          py = p.y / (p.w || 1);
+        } catch {
+          /* อ่านไม่ได้: จุดเริ่ม */
+        }
+        const ex = cx + px;
+        const ey = cy + py;
+        const dx = ex - imLink.x;
+        const dy = ey - imLink.y;
+        const len = Math.hypot(dx, dy);
+        const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
+        const alpha = u <= 0 ? 0 : u < BACK ? smooth(u / 0.06) : u < HOME ? 1 - (u - BACK) / (HOME - BACK) : 0;
+        // พุ่ง (WIND → HIT) = เส้นหนาสุด
+        const surge = smooth((u - LIFT) / (WIND - LIFT)) * (u < HIT_AT + 0.05 ? 1 : Math.max(0, 1 - (u - HIT_AT - 0.05) / 0.15));
+        const thick = 1 + surge * 1.4;
+        const link = linkRef.current;
+        if (link) {
+          link.style.opacity = String(alpha);
+          link.style.transform = `translate(${imLink.x}px,${imLink.y}px) rotate(${ang}deg) scale(${len},${thick})`;
+        }
+        if (linkNodeRef.current) {
+          linkNodeRef.current.style.opacity = String(alpha);
+          linkNodeRef.current.style.transform = `translate(${imLink.x}px,${imLink.y}px) scale(${0.9 + surge * 0.6})`;
+        }
+        // ลูกแสงไหลจากอิมาจินไปหาผู้โจมตี (เร็วขึ้นตอนพุ่ง)
+        const now = performance.now();
+        flow += ((last ? now - last : 0) / 700) * (1 + surge * 2.5);
+        last = now;
+        const orbs = linkOrbRefs.current;
+        orbs.forEach((o, i) => {
+          if (!o) return;
+          const k = (flow + i / orbs.length) % 1;
+          o.style.opacity = String(alpha * Math.min(1, Math.sin(k * Math.PI) * 2));
+          o.style.transform = `translate(${imLink.x + dx * k}px,${imLink.y + dy * k}px) scale(${0.8 + surge * 0.6})`;
+        });
+        if (anim.playState !== 'finished' && u < HOME + 0.02) linkRaf = requestAnimationFrame(linkLoop);
+      };
+      linkRaf = requestAnimationFrame(linkLoop);
+    }
     let gemRaf = 0;
     if (gems.length > 0) {
       const m = gems.length;
@@ -4028,6 +4197,8 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
     const real = onBoard ? document.querySelector<HTMLElement>(`[data-field-card="${fx.cardId}"]`) : null;
     const swap = setTimeout(() => real && (real.style.visibility = 'hidden'), fx.delay);
     const hit = setTimeout(() => {
+      // พลังอิมาจินระเบิดที่จุดชน
+      if (imLink) setLinkHit({ x: cx + hx + (tx / len) * cardH * 0.5, y: cy + hy + (ty / len) * cardH * 0.5 });
       // แสงกระทบที่ขอบหน้าการ์ด (จุดที่แตะเป้าจริง)
       setImpact({ x: cx + hx + (tx / len) * cardH * 0.58, y: cy + hy + (ty / len) * cardH * 0.58 });
       // จอซูมเข้าหาจุดชนแบบกระแทก + สั่น (ทั้งกระดาน) · เป้าหมายสว่างวาบ
@@ -4042,6 +4213,7 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
     };
     return () => {
       cancelAnimationFrame(gemRaf);
+      cancelAnimationFrame(linkRaf);
       clearTimeout(hit);
       clearTimeout(swap);
       clearTimeout(flashAt);
@@ -4056,6 +4228,36 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
 
   return (
     <>
+      {imLink && (
+        <>
+          {/* เส้น Link (กว้าง 1px ขยายด้วย scale = transform อย่างเดียว · แสงเรืองเป็น gradient แนวตั้ง: box-shadow จะถูกยืดตาม scale) */}
+          <div ref={linkRef} className="pointer-events-none fixed left-0 top-0 z-[41] h-0 w-px" style={{ opacity: 0, transformOrigin: '0 0' }}>
+            <div className="absolute left-0 top-[-12px] h-6 w-px" style={{ background: `linear-gradient(180deg, transparent, ${imLink.color}99 50%, transparent)` }} />
+            <div className="absolute left-0 top-[-3px] h-[6px] w-px" style={{ background: `linear-gradient(180deg, ${imLink.color}, #fff 50%, ${imLink.color})` }} />
+          </div>
+          <div
+            ref={linkNodeRef}
+            className="pointer-events-none fixed left-0 top-0 z-[41] -ml-5 -mt-5 h-10 w-10 rounded-full"
+            style={{ opacity: 0, background: `radial-gradient(circle, #fff 0%, ${imLink.color} 45%, transparent 72%)` }}
+          />
+          {Array.from({ length: 6 }, (_, i) => (
+            <div
+              key={i}
+              ref={(n) => {
+                linkOrbRefs.current[i] = n;
+              }}
+              className="pointer-events-none fixed left-0 top-0 z-[41] -ml-2 -mt-2 h-4 w-4 rounded-full"
+              style={{ opacity: 0, background: `radial-gradient(circle, #fff 0%, ${imLink.color} 55%, transparent 78%)`, boxShadow: `0 0 10px 3px ${imLink.color}` }}
+            />
+          ))}
+        </>
+      )}
+      {linkHit && imLink && (
+        <div className="pointer-events-none fixed z-[43]" style={{ left: linkHit.x, top: linkHit.y }}>
+          <div className="imagine-hit-ring absolute -left-24 -top-24 h-48 w-48 rounded-full border-[6px]" style={{ borderColor: imLink.color, boxShadow: `0 0 24px ${imLink.color}, inset 0 0 24px ${imLink.color}` }} />
+          <div className="imagine-hit-core absolute -left-16 -top-16 h-32 w-32 rounded-full" style={{ background: `radial-gradient(circle, #fff 0%, ${imLink.color} 40%, transparent 70%)` }} />
+        </div>
+      )}
       <div
         ref={ref}
         className="pointer-events-none fixed z-[42] rounded-lg shadow-[0_10px_30px_rgba(0,0,0,0.7)]"
@@ -4070,7 +4272,7 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
             <div ref={whiteRef} className="absolute inset-0 rounded-lg" style={{ opacity: 0, background: 'radial-gradient(circle, #fff 0%, #fffbe8 55%, #fef3c7 100%)' }} />
             <div ref={grayRef} className="absolute inset-0 rounded-lg" style={{ opacity: 0, background: 'rgba(100,116,139,0.55)' }} />
             {/* Brave ที่ร่วมร่าง วิ่งไปพร้อมผู้ร่วมร่าง (หาตำแหน่งบนกระดานไม่เจอ: ติดไปกับการ์ด) */}
-            {(detached ? [] : (card?.braves ?? [])).map((b, bi, all) => (
+            {(detached ? [] : runBraves).map((b, bi, all) => (
               <div
                 key={b}
                 className="absolute -z-10 rounded-lg shadow-[0_4px_10px_rgba(0,0,0,0.7)] ring-2 ring-emerald-300"

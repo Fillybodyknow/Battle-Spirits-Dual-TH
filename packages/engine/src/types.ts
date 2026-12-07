@@ -702,7 +702,7 @@ export interface GameState {
   battlesThisTurn?: { turn: number; count: number };
   // ---------------- BS08
   /** ในเทิร์นนี้ player อัญเชิญการ์ดประเภท types คอสต์ไม่เกิน maxCost ไม่ได้ */
-  summonBans?: { player: PlayerId; turn: number; maxCost: number; types: string[] }[];
+  summonBans?: { player: PlayerId; turn: number; maxCost: number; types: string[]; /** มีผลถึงเทิร์นนี้ (ไม่ระบุ = เทิร์นเดียว) */ untilTurn?: number }[];
   /** BS26 เอ็ดเวิร์ด: ในเทิร์นนี้ player ใช้การ์ดในมือที่มีสีเหล่านี้ไม่ได้ (อัญเชิญ/เมจิค) */
   handColorBans?: { player: PlayerId; turn: number; colors: string[] }[];
   // ---------------- BS09
@@ -729,6 +729,10 @@ export interface GameState {
   noEndAttackStep?: { player: PlayerId; turn: number; filter: import('@bs/cards').CardFilter }[];
   /** โซลคอร์ที่อยู่ในแทรชของแต่ละฝ่ายตอนตรวจครั้งล่าสุด (trigger oppSoulToTrash) */
   soulInTrashSeen?: Partial<Record<PlayerId, boolean>>;
+  /** กติกา 16 Seal: การ์ดที่ Seal ล่าสุดของผู้เล่นนั้น (ต้นเหตุของตัวเลือกปลด Seal ตอนไลฟ์ลด) */
+  sealBy?: Partial<Record<PlayerId, string>>;
+  /** กติกา 16 ข้อ 3: ไลฟ์ลดระหว่าง Seal เอาคอร์ปกติออกไปแล้ว = ถามเจ้าของไลฟ์ว่าจะเอาโซลคอร์ออกแทนไหม (coreId = คอร์ปกติที่ออกไป · to = ที่ที่คอร์ไลฟ์ไป) */
+  unsealOffer?: { player: PlayerId; coreId: string; to: 'reserve' | 'trash' }[];
   // ---------------- BS10
   /** ในเทิร์นนี้ เจ็มของการ์ดนี้เป็น 0 (โทฟุบอย) */
   symbolsZeroCards?: { cardId: string; turn: number }[];
@@ -747,6 +751,8 @@ export interface GameState {
   symbolsZeroTurn?: { player: PlayerId; turn: number; filter: CardFilter }[];
   /** ในเทิร์นนี้ การ์ดนี้ทำความเสียหายแก่ไลฟ์ของ player ไม่ได้ (หิมะน้ำแข็ง เซอร์เคิล) */
   noLifeDamageCards?: { cardId: string; player: PlayerId; turn: number }[];
+  /** SD35 ไวลด์ไรด์: ในเทิร์นนี้ การ์ดนี้ทำลายเฉพาะสปิริตคู่แข่งด้วยการเทียบ BP = ฟื้นสภาพ */
+  refreshOnWinCards?: { cardId: string; turn: number }[];
   /** ในเทิร์นนี้ เอฟเฟกต์ของการ์ดที่ชื่อมีคำเหล่านี้ถือว่าได้ส่งโซลคอร์ลงแทรชแล้ว (ลองฟิลด์ cardId/source = ต้นเหตุ) */
   soulCostFree?: { player: PlayerId; turn: number; names: string[]; cardId: string; source: number }[];
   /** ในเทิร์นนี้ player โจมตี/ป้องกันได้ต่อเมื่อส่งคอร์ 1 เม็ดบนตัวนั้นไปวอยด์ (ผ่าวิบัติไร้ผนึก) */
@@ -976,6 +982,8 @@ export type GameEvent =
   | { type: 'soulDrive'; cardId: string }
   /** กติกา 16 Seal: โซลคอร์ของ player ไปอยู่ที่ไลฟ์ (cardId = การ์ดที่ใช้ Seal) */
   | { type: 'sealed'; player: PlayerId; cardId: string }
+  /** กติกา 16 ข้อ 3: ผู้เล่นเลือกเอาโซลคอร์ออกจากไลฟ์แทนคอร์ปกติ (ปลด Seal) */
+  | { type: 'unsealed'; player: PlayerId }
   /** BS14 U Trigger: เปิดการ์ด revealedId (คอสต์ cost) จากเด็คคู่แข่งไปแทรช · hit = คอสต์ต่ำกว่าอัลติเมท */
   | { type: 'uTrigger'; cardId: string; revealedId: string; cost: number; hit: boolean }
   /** Critical Hit / Double Hit ของ U Trigger ทำงาน (หน้าเว็บแสดงป้ายในฉาก U Trigger) */

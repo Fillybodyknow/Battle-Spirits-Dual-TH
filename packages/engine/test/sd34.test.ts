@@ -108,7 +108,9 @@ describe('SD34 อิมาจินเบรฟ (กติกา 17)', () => {
     s = act(s, { type: 'brave', player: 'p1', braveId: im, hostId: b, side: 'left' });
     s = act(s, { type: 'endMain', player: 'p1' });
     s = act(s, { type: 'declareAttack', player: 'p1', attackerId: a });
-    // ตัวขวา: เลือกทำลายสปิริตที่เสื่อมสภาพ (ไม่มีให้เลือกตัวที่ฟื้นสภาพ)
+    // ตัวขวา: "สามารถทำลายสปิริตที่เสื่อมสภาพ เพื่อ..." (「〜することで」 = สามารถ) → เลือกทำ → เลือกเป้า (ไม่มีให้เลือกตัวที่ฟื้นสภาพ)
+    expect(s.choice?.kind).toBe('option');
+    s = choose(s, 0);
     expect(s.choice?.kind).toBe('card');
     if (s.choice?.kind === 'card') expect(s.choice.candidates).toEqual([tired]);
     s = choose(s, tired);
@@ -121,6 +123,8 @@ describe('SD34 อิมาจินเบรฟ (กติกา 17)', () => {
     expect(s.battle).toBeNull();
     const hand = s.players.p1.hand.length;
     s = act(s, { type: 'declareAttack', player: 'p1', attackerId: b });
+    expect(s.choice?.kind).toBe('option');
+    s = choose(s, 0);
     if (s.choice?.kind === 'card') s = choose(s, fresh);
     expect(s.cards[fresh]!.state).toBe('exhausted');
     expect(s.players.p1.hand.length).toBe(hand + 1);

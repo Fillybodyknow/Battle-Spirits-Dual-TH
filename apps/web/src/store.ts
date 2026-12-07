@@ -9,7 +9,8 @@ import { localTransport } from './online/local';
 import type { DuelMember, DuelRoom, DuelTable, LobbyEntry, RoomInfo, RoomSetup, TableSeat, Transport } from './online/transport';
 import { gameSeats, keySeat, keySide, seatKey, TEAM_SEATS } from './online/transport';
 import { clearPending, markEchoed, markSent, startNet } from './online/net';
-import { expandDeck, loadAllCards, validateDeck } from '@bs/cards';
+import { createCardDatabase, expandDeck, loadAllCards, validateDeck } from '@bs/cards';
+import { HIDDEN_SETS, showHiddenSets } from './hiddenSets';
 import { deckChoices, deckInfo, deckToken, STARTER_DECKS, type DeckId } from './decks';
 import { rarityOf, type TextEffect } from '@bs/cards';
 import { ENGINE_VERSION, WIRE_VERSION, engineOf, showVersion } from './changelog';
@@ -28,6 +29,7 @@ import {
   isImagine,
   imagineOptions,
   imagineSide,
+  braveBpFor,
   noBravingSource,
   braveRoom,
   braveToSwap,
@@ -70,7 +72,11 @@ import {
 } from '@bs/engine';
 
 /** การ์ดทุกชุดที่ UI ใช้: Starter Deck 01–04 (SD01-…SD04-) */
-export const db = loadAllCards();
+// ชุดที่ยังไม่เปิดให้เล่น (hiddenSets.ts): เว็บจริงไม่โหลดเข้าฐานข้อมูลการ์ดของหน้าเว็บ
+export const db = (() => {
+  const all = loadAllCards();
+  return showHiddenSets() ? all : createCardDatabase(all.all().filter((c) => !HIDDEN_SETS.includes(c.set ?? '')));
+})();
 
 /** เด็คที่เลือกเล่นได้ (Starter + เด็คที่จัดเองซึ่งถูกกติกา) */
 export const playableDecks = (): DeckId[] => deckChoices().filter((id) => validateDeck(deckInfo(id).entries, db).valid);
@@ -610,7 +616,9 @@ export type Fx =
   | {
       id: number;
       kind: 'idol';
-      variant: 'onStage' | 'myUnit' | 'soloPart' | 'notes' | 'notesBurst' | 'soulDrive';
+      variant: 'onStage' | 'myUnit' | 'soloPart' | 'notes' | 'notesBurst' | 'soulDrive' | 'seal' | 'unseal';
+      /** seal / unseal: ผู้เล่นเจ้าของช่องไลฟ์ */
+      lifeOf?: PlayerId;
       /** onStage: การ์ดที่ขึ้นเวทีเป็น X-Rare ขึ้นไป (ฉากฉบับ X-Rare แทน Cut-in) */
       special?: boolean;
       cardId?: string;
@@ -773,6 +781,11 @@ export type Fx =
       gems?: string[];
       delay: number;
     }
+  /**
+   * อิมาจินเบรฟส่งพลังให้ผู้ร่วมร่างที่โจมตี (ก่อนวิ่งชน): อิมาจินเรืองแสงอยู่ที่เดิม สายพลัง + ลูกแสงไหลไปหาผู้โจมตี
+   * strong = เอฟเฟกต์ของอิมาจินทำงานในการโจมตีนี้ (ลูกแสงมากขึ้น/สว่างขึ้น)
+   */
+  | { id: number; kind: 'imaginePower'; imagineId: string; hostId: string; side: 'left' | 'right'; color: string; bp: number; strong: boolean; delay: number }
   /** ภาพการ์ดที่ออกจากสนามไปแล้ว: แตกกระจาย (ถูกทำลาย) หรือจางหาย (สูญสลาย) */
   | {
       id: number;
@@ -1000,6 +1013,11 @@ export const LETHAL_RELEASE = LETHAL_SLOW.hold + Math.round(LETHAL_SLOW.ramp * 0
 /** ฉาก Soul Drive: สัดส่วนของเวลาฉากที่โซลคอร์เริ่มถูกบีบ / โซลคอร์แตก (ตรงกับ keyframes sd-* ใน index.css) */
 export const SOUL_DRIVE_SQUEEZE = 0.18;
 export const SOUL_DRIVE_BREAK = 0.46;
+/** ฉาก Seal (กติกา 16): วงอักขระกางเสร็จ / โซลคอร์ผนึกลงช่องไลฟ์ (ตรงกับ keyframes seal-* ใน index.css) */
+/** เวลาฉากอิมาจินเบรฟส่งพลัง (ms) */
+export const IMAGINE_POWER_MS = 820;
+export const SEAL_OPEN = 0.34;
+export const SEAL_LAND = 0.72;
 export const ON_STAGE_CURTAIN = 0.24;
 export const ON_STAGE_REVEAL = 0.46;
 export const ON_STAGE_HANDOFF = 0.86;
@@ -1007,6 +1025,10 @@ export const ON_STAGE_HANDOFF = 0.86;
 const T = {
   /** ฉาก Soul Drive: บีบโซลคอร์จนแตก (จังหวะแตก = SOUL_DRIVE_BREAK) */
   soulDrive: 2100,
+  /** ฉาก Seal: โซลคอร์ลอย → วงอักขระกาง → พุ่งผนึกลงช่องไลฟ์ (จังหวะลง = SEAL_LAND) */
+  seal: 1800,
+  /** ฉาก Seal สลาย: วงอักขระที่ช่องไลฟ์แตก */
+  unseal: 1000,
   /** ฉากขึ้นเวที On Stage ทั้งฉาก (ms) · ฉบับ X-Rare ยาวขึ้น (ค้างโชว์นานขึ้น) */
   onStage: 2700,
   onStageX: 3200,
@@ -1024,6 +1046,8 @@ const T = {
   lunge: 520,
   /** เบรฟลอยไปร่วมร่าง */
   braveJoin: 900,
+  /** อิมาจินเบรฟส่งพลังให้ผู้โจมตี (ก่อนวิ่งชน · วิ่งเริ่มก่อนฉากนี้จบเล็กน้อย) */
+  imaginePower: IMAGINE_POWER_MS,
   /** อิมาจินเบรฟ: ผู้ร่วมร่างกระโดดเข้ากลุ่ม */
   imagineJump: 700,
   /** อิมาจินเบรฟ: ผู้ร่วมร่างกระโดดถอยออกตอนแยกร่าง */
@@ -1092,6 +1116,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
   const out: FxInput[] = [];
   lastEventAt = new Map();
   const newTurn = events.some((e) => e.type === 'turnStarted');
+  const unsealShown = new Set<PlayerId>();
   let t = 0;
   // ผลของการเลือกที่รออยู่: แสดงให้เห็นก่อนว่าเลือกอะไร แล้วผลค่อยตามมา
   const pc = prev.choice;
@@ -1542,9 +1567,18 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
       }
       case 'sealed':
         // กติกา 16 Seal: โซลคอร์ไปไลฟ์ (ป้าย + ข้อความลอยที่ช่องไลฟ์ของผู้เล่นนั้น)
-        out.push({ kind: 'banner', tone: 'burst', title: 'SEAL!', sub: `${db.get(s.cards[e.cardId]!.cardNo).name} นำโซลคอร์ไปวางที่ไลฟ์`, delay: t });
-        out.push({ kind: 'float', anchor: `[data-life="${e.player}"]`, text: 'ระหว่าง Seal', tone: 'good', delay: t + 300 });
-        t += 900;
+        out.push({ kind: 'idol', variant: 'seal', cardId: e.cardId, lifeOf: e.player, title: db.get(s.cards[e.cardId]!.cardNo).name, delay: t, duration: T.seal });
+        out.push({ kind: 'float', anchor: `[data-life="${e.player}"]`, text: '+1 Life', tone: 'good', delay: t + T.seal - 150 });
+        t += T.seal;
+        break;
+      case 'unsealed':
+        // กติกา 16 ข้อ 3: เลือกปลด Seal = วงอักขระที่ช่องไลฟ์แตก โซลคอร์ออกไป คอร์ปกติกลับเข้าไลฟ์ (จำนวนไลฟ์เท่าเดิม)
+        if (!unsealShown.has(e.player)) {
+          unsealShown.add(e.player);
+          out.push({ kind: 'idol', variant: 'unseal', lifeOf: e.player, delay: t, duration: T.unseal });
+          out.push({ kind: 'float', anchor: `[data-life="${e.player}"]`, text: 'ปลด Seal', tone: 'bad', delay: t + 200 });
+          t += 500;
+        }
         break;
       case 'soulDrive':
         // บีบโซลคอร์เหนือการ์ดจนแตกกระจาย + ป้าย SOUL DRIVE (ผลของ Soul Drive เกิดหลังฉากจบ)
@@ -1694,6 +1728,14 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         t += T.activate;
         break;
       case 'attackDeclared': {
+        // อิมาจินเบรฟส่งพลังให้ผู้ร่วมร่างที่โจมตี (อิมาจินอยู่ที่เดิม · ผู้โจมตีมีแสงสีอิมาจินค้างจนจบการต่อสู้: ImagineHost ใน Board.tsx)
+        // มีท่าพุ่ง = ส่งพลังหลังพุ่ง (การ์ดนอนลงแล้ว) ก่อนเอฟเฟกต์ "เมื่อโจมตี" · ไม่มี (ตัดสินทันที) = ส่งพลังก่อนวิ่งชน
+        const power = imaginePowerOf(prev.cards[e.attackerId] ? prev : s, e.attackerId, events);
+        const pushPower = () => {
+          if (!power) return;
+          out.push({ ...power, delay: t });
+          t += IMAGINE_POWER_MS - 220;
+        };
         // การโจมตีที่ถ้าไม่ป้องกัน Life คู่แข่งจะเป็น 0: แถบ Final Blow ขึ้นตั้งแต่ประกาศโจมตี
         {
           const atkOwner = prev.cards[e.attackerId]?.owner ?? s.cards[e.attackerId]!.owner;
@@ -1707,13 +1749,17 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           const i0 = events.indexOf(e);
           const iHit = events.findIndex((x, i) => i > i0 && ((x.type === 'destroyed' && (x.cardId === attackerId || blockers.includes(x.cardId))) || (x.type === 'lifeLost' && x.player === defender && (x.attack || blockers.length > 0))));
           const effectFirst = events.some((x, i) => i > i0 && (iHit < 0 || i < iHit) && x.type === 'effectResolving');
-          if (!effectFirst) break;
+          if (!effectFirst) {
+            pushPower();
+            break;
+          }
           if (charge.kind === 'charge' && !charge.fromExhausted) charge.startLying = true;
         }
         const target = opponentOf(s.cards[e.attackerId]!.owner);
         out.push({ kind: 'lunge', cardId: e.attackerId, target: `[data-player-target="${target}"]`, delay: t, max: 36 });
         // เอฟเฟกต์ "เมื่อสปิริตนี้โจมตี" เริ่มหลังพุ่งเสร็จ (การ์ดนอนลงแล้ว)
         t += T.lunge;
+        pushPower();
         break;
       }
       case 'blockDeclared': {
@@ -1753,7 +1799,15 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           // เสีย Life จากการโจมตีเอง = จังหวะชน, จากเอฟเฟกต์ที่ทำงานทีหลัง (เช่น ส่งไลฟ์ลงรีเสิร์ฟ) = ตามคิวเอฟเฟกต์
           // ไม่ถูกป้องกัน: นับเป็นจังหวะชนเฉพาะไลฟ์ที่หายเพราะการโจมตีจริง (เอฟเฟกต์ "เมื่อโจมตี" ส่งไลฟ์ เช่น มิสึรุกิ = ตามคิวเอฟเฟกต์)
           const fromBattle = e.player === defender && !effectAfterHit && (blockers.length > 0 || !!e.attack);
-          out.push({ kind: 'damage', player: e.player, amount: e.amount, big: direct && fromBattle, delay: at(fromBattle) });
+          const hitAt = at(fromBattle);
+          out.push({ kind: 'damage', player: e.player, amount: e.amount, big: direct && fromBattle, delay: hitAt });
+          // กติกา 16: โซลคอร์หลุดจากไลฟ์ = Seal สลาย (เทียบ state ก่อน/หลัง · ครั้งเดียวต่อ action)
+          const soulIn = (st: GameState) => st.players[e.player].life.some((c) => st.cores[c]?.isSoul);
+          if (!unsealShown.has(e.player) && soulIn(prev) && !soulIn(s)) {
+            unsealShown.add(e.player);
+            out.push({ kind: 'idol', variant: 'unseal', lifeOf: e.player, delay: hitAt + 250, duration: T.unseal });
+            out.push({ kind: 'float', anchor: `[data-life="${e.player}"]`, text: 'Seal สลาย', tone: 'bad', delay: hitAt + 450 });
+          }
           if (!fromBattle) t += 700;
         }
         break;
@@ -2110,6 +2164,8 @@ function fxEnd(f: FxInput): number {
       return d + f.duration;
     case 'charge':
       return d + T.chargeEnd;
+    case 'imaginePower':
+      return d + IMAGINE_POWER_MS + 500;
     case 'drawReveal':
       return d + DRAW_TIER[f.tier]!.ms;
     case 'ghost':
@@ -2296,6 +2352,25 @@ function settleView(s: { state: GameState; viewTurn: PlayerId }, fx: Fx[]): { fx
 /** เวลา (ms) ของจังหวะในฉากต่อ Chain สำหรับเสียง: ต้องตรงกับ CL_DRAW_AT / CL_LOCK_AT ใน Fx.tsx */
 const CHAIN_SFX = { draw: 420, lock: 800 };
 
+const POWER_HEX: Record<string, string> = { red: '#ef4444', purple: '#a855f7', green: '#22c55e', white: '#e2e8f0', yellow: '#facc15', blue: '#38bdf8' };
+
+/** ผู้โจมตีมีอิมาจินเบรฟร่วมร่าง: ฉากส่งพลัง (ไม่มี = null) */
+function imaginePowerOf(prev: GameState, attackerId: string, events: GameEvent[]): Omit<Extract<FxInput, { kind: 'imaginePower' }>, 'delay'> | null {
+  const host = prev.cards[attackerId];
+  if (!host) return null;
+  for (const b of host.braves) {
+    const im = prev.cards[b];
+    if (!im || !isImagine(db.get(im.cardNo))) continue;
+    const side = imagineSide(prev, b, attackerId);
+    if (!side) continue;
+    const def = db.get(im.cardNo);
+    const bp = braveBpFor(prev, db, b, attackerId);
+    const strong = events.some((e) => e.type === 'effectResolving' && e.cardId === b);
+    return { kind: 'imaginePower', imagineId: b, hostId: attackerId, side, color: POWER_HEX[def.colors[0] ?? 'yellow'] ?? '#facc15', bp, strong };
+  }
+  return null;
+}
+
 export function isFxBlocking(fx: Fx[]): boolean {
   return fx.some(
     (f) =>
@@ -2308,10 +2383,11 @@ export function isFxBlocking(fx: Fx[]): boolean {
       f.kind === 'chainAdd' ||
       f.kind === 'target' ||
       f.kind === 'finalBlow' ||
-      (f.kind === 'idol' && (f.variant === 'onStage' || f.variant === 'myUnit' || f.variant === 'soulDrive')) ||
+      (f.kind === 'idol' && (f.variant === 'onStage' || f.variant === 'myUnit' || f.variant === 'soulDrive' || f.variant === 'seal')) ||
       (f.kind === 'banner' && f.tone === 'win' && (f.delay ?? 0) > 0) ||
       (f.kind === 'result' && f.delay > 0) ||
       f.kind === 'charge' ||
+      f.kind === 'imaginePower' ||
       f.kind === 'drawReveal' ||
       f.kind === 'summon' ||
       f.kind === 'spell' ||
@@ -2411,6 +2487,14 @@ function coreDelays(prev: GameState, next: GameState, fx: Fx[], events: GameEven
       }
     }
   }
+  // กติกา 16 Seal: โซลคอร์ที่เพิ่งเข้าไลฟ์ = โผล่ตอนวงอักขระผนึกลงช่องไลฟ์
+  for (const e of events) {
+    if (e.type !== 'sealed') continue;
+    const at = lastEventAt.get(e);
+    if (at === undefined) continue;
+    const soul = next.players[e.player].life.find((c) => next.cores[c]?.isSoul && !prev.players[e.player].life.includes(c));
+    if (soul) out.set(soul, at + Math.round(T.seal * SEAL_LAND));
+  }
   // Core ที่เกิดใหม่ (Core Step / Void Core / ไลฟ์จากวอยด์): โผล่ตามจังหวะในไทม์ไลน์
   // จับคู่ทีละเม็ดตามลำดับที่เกิด: เอฟเฟกต์หลายอันที่ให้คอร์ (เช่น นอร์ธซีโรด 2 ใบ) โผล่คนละจังหวะ
   // (เดิมจับกับ event อันแรกที่ตรง → คอร์ของทุกเอฟเฟกต์โผล่พร้อมกันตอนอันแรก)
@@ -2509,6 +2593,18 @@ function playFxSounds(list: Fx[]) {
           sfx('bigdamage', f.delay + Math.round(f.duration * SOUL_DRIVE_BREAK) + 20);
           sfx('impact', f.delay + Math.round(f.duration * 0.5));
         }
+        // Seal: พลังรวม → วงอักขระกาง (ก้องต่ำ) → พุ่ง → ผนึกลงไลฟ์ (ตราประทับ) · Seal สลาย = แก้วแตกเบา ๆ
+        if (f.variant === 'seal') {
+          sfx('buff', f.delay + 60);
+          sfx('chainDrone', f.delay + Math.round(f.duration * 0.2));
+          sfx('whoosh', f.delay + Math.round(f.duration * 0.52));
+          sfx('chainLockHeavy', f.delay + Math.round(f.duration * SEAL_LAND));
+          sfx('impact', f.delay + Math.round(f.duration * SEAL_LAND) + 30);
+        }
+        if (f.variant === 'unseal') {
+          sfx('shatter', f.delay + 120);
+          sfx('fade', f.delay + 320);
+        }
         // ฉากขึ้นเวที: ม่านเปิด (ลม) → การ์ดเผยหน้า (เสียงระยิบ + ไฮไลต์)
         if (f.variant === 'onStage') {
           sfx('whoosh', f.delay + Math.round(f.duration * ON_STAGE_CURTAIN));
@@ -2591,6 +2687,10 @@ function playFxSounds(list: Fx[]) {
       case 'reveal':
         if (f.chosen) sfx('buff', f.delay + 100);
         else f.cardIds.forEach((_, i) => sfx('draw', f.delay + i * 90));
+        break;
+      case 'imaginePower':
+        sfx('buff', f.delay + 60);
+        sfx('swish', f.delay + 260);
         break;
       case 'charge':
         sfx('whoosh', f.delay + CHARGE_MS * CHARGE_WIND - 40);
@@ -4642,6 +4742,11 @@ export const useGame = create<Store>((set, get) => {
         // ออนไลน์กระดานไม่พลิกฝั่ง: Core บินตามปกติแม้เปลี่ยนเทิร์น
         const flipped = !get().online && !get().fixedView && !viewHeld(fx) && next.turnPlayer !== get().viewTurn;
         const delays = coreDelays(state, next, newFx, events);
+        // กติกา 16 Seal: ฉาก Seal พาโซลคอร์ไปช่องไลฟ์เอง = ไม่บินจากการ์ดซ้ำ แต่ซ่อนแล้วโผล่ที่ช่องไลฟ์ตอนผนึกลง (delays)
+        for (const e of events) {
+          if (e.type !== 'sealed') continue;
+          for (const id of next.players[e.player].life) if (next.cores[id]?.isSoul && !state.players[e.player].life.includes(id)) coreRects.delete(id);
+        }
         // จำเวลาโผล่ของ Core เกิดใหม่ไว้ เผื่อกระดานพลิกทีหลัง
         const now = performance.now();
         for (const [id, d] of delays) if (!state.cores[id]) coreAppearAt.set(id, now + d);

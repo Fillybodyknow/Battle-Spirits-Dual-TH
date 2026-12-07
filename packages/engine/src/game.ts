@@ -26,6 +26,7 @@ import {
   magicBurstTax,
   magicSoulPaySource,
   ignoreSummonConditionSource,
+  exhaustIgnoreSource,
   hasEvolutionNow,
   summonBanned,
   summonConditionOk,
@@ -766,7 +767,16 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     if (def.type === 'ultimate' && !summonConditionOk(s, db, cardId, { paidWithSoul: soulPay })) fail('SUMMON_CONDITION', `ยังไม่ครบเงื่อนไขอัญเชิญ: ${(def.summonCondition as { text?: string })?.text ?? ''}`);
     if (def.type === 'ultimate' && braveOnto) fail('WRONG_CARD_TYPE', 'อัลติเมทร่วมร่างไม่ได้');
     // เงื่อนไขไม่ครบแต่อัญเชิญได้เพราะจ่ายด้วยโซลคอร์: เรืองแสงการ์ดที่ให้ผล
-    if (def.type === 'ultimate' && soulPay && !summonConditionOk(s, db, cardId, { paidWithSoul: false })) emitStatic(ctx, ignoreSummonConditionSource(s, db, cardId));
+    if (def.type === 'ultimate' && soulPay && !summonConditionOk(s, db, cardId, { paidWithSoul: false, exhaust: false })) emitStatic(ctx, ignoreSummonConditionSource(s, db, cardId));
+    // SD36 อาณาเขตเทพอสูร: เงื่อนไขไม่ครบ (ไม่นับทางนี้) = เสื่อมสภาพเน็กซัสนั้นแทน
+    if (def.type === 'ultimate' && !summonConditionOk(s, db, cardId, { paidWithSoul: soulPay, exhaust: false })) {
+      const ex = exhaustIgnoreSource(s, db, cardId);
+      if (ex) {
+        s.cards[ex.cardId]!.state = 'exhausted';
+        emit(ctx, { type: 'exhausted', cardId: ex.cardId });
+        emitStatic(ctx, ex);
+      }
+    }
     // เฮียวจินดราก้อน: ในเทิร์นนี้อัญเชิญคอสต์ไม่เกิน N ไม่ได้
     if (summonBanned(s, db, player, def)) fail('SUMMON_BANNED', 'ในเทิร์นนี้อัญเชิญการ์ดนี้ไม่ได้ (เอฟเฟกต์ของคู่แข่ง)');
     // BSC04 ไดอาน่า-เฟลอร์ X: คู่แข่งอัญเชิญเบรฟในรูปแบบสปิริตไม่ได้ (ร่วมร่างโดยตรงได้)
@@ -923,6 +933,10 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       delete flash.seatsPassed;
     }
     checkDepletion(ctx);
+    // SD35 [Quick Seal]: "หลังจากนั้น..." ของ Quick ทำก่อน "เมื่อถูกอัญเชิญ"
+    if (flash && !inTrash && quick?.then && p.field.includes(cardId)) {
+      enqueue(ctx, { controller: player, sourceId: cardId, source: quick.source, steps: quick.then, paidWithSoul: false, trashWhenDone: false });
+    }
     if (p.field.includes(cardId)) queueSummonTriggers(ctx, cardId, newBatch(ctx), { paidWithSoul, fromTrash: inTrash, from: inTrash ? 'trash' : 'hand' });
     runQueue(ctx);
   },
@@ -1280,18 +1294,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       openFlashAfterBlock(battle, player);
       return;
     }
-    emit(ctx, { type: 'noBlock' });
-    // "เมื่อสปิริตนี้ไม่ถูกป้องกัน" (ทไวไลท์-แฟนตาเซีย) ทำงานก่อนตัดสินการต่อสู้
-    queueTriggers(ctx, battle.attackerId, 'unblocked', newBatch(ctx));
-    if (ctx.s.queue.length > 0) {
-      runQueue(ctx);
-      if (ctx.s.winner || !ctx.s.battle) return;
-      if (ctx.s.choice) {
-        ctx.s.resume = 'resolveBattle';
-        return;
-      }
-    }
-    resolveBattle(ctx);
+    resolveUnblocked(ctx);
   },
 
   endAttackStep(ctx, { player }) {
@@ -1633,14 +1636,33 @@ function canBlockWith(ctx: Ctx, player: PlayerId): string[] {
 }
 
 /** ผู้ป้องกันที่ฝ่ายโจมตีเลือกไว้ (ฮากาเนะวูม) ประกาศบล็อกอัตโนมัติ ตัวที่ออกจากสนามไปแล้วไม่นับ */
+/** ไม่ถูกป้องกัน: "เมื่อสปิริตนี้ไม่ถูกป้องกัน" แล้วตัดสินการต่อสู้ (ไลฟ์ลดตามเจ็ม) */
+function resolveUnblocked(ctx: Ctx): void {
+  const battle = ctx.s.battle!;
+  emit(ctx, { type: 'noBlock' });
+  // "เมื่อสปิริตนี้ไม่ถูกป้องกัน" (ทไวไลท์-แฟนตาเซีย) ทำงานก่อนตัดสินการต่อสู้
+  queueTriggers(ctx, battle.attackerId, 'unblocked', newBatch(ctx));
+  if (ctx.s.queue.length > 0) {
+    runQueue(ctx);
+    if (ctx.s.winner || !ctx.s.battle) return;
+    if (ctx.s.choice) {
+      ctx.s.resume = 'resolveBattle';
+      return;
+    }
+  }
+  resolveBattle(ctx);
+}
+
 function applyChosenBlockers(ctx: Ctx): void {
   const { s } = ctx;
   const battle = s.battle!;
   const defender = opponentOf(s.turnPlayer);
   const chosen = battle.chosenBlockers.filter((id) => inBattle(s, id));
-  // ตีระบุ: ตัวที่ถูกระบุออกจากสนามไปหมดก่อนป้องกัน = การโจมตีจบ ไม่มีการป้องกัน ไม่ลดไลฟ์ (เจ้าของโปรเจกต์กำหนด · กติกา 14 ตีระบุ)
+  // ตีระบุ: ตัวที่ถูกระบุออกจากสนามไปหมดก่อนป้องกัน = ตีระบุไม่สำเร็จ กลายเป็นการโจมตีปกติ: ฝ่ายป้องกันเลือกป้องกันด้วยตัวอื่นได้ / ไม่ป้องกัน = เข้าไลฟ์
+  // (Q&A ทางการ Q24506 キラーテレスコープ: "他のスピリットでブロックできます…指定アタックは成立しません" · Q16802 走破: ไม่ถูกป้องกัน = 走破 ไม่ลดไลฟ์)
   if (chosen.length === 0 && battle.direct && battle.chosenBlockers.length > 0) {
-    endBattle(ctx);
+    battle.direct = false;
+    battle.chosenBlockers = [];
     return;
   }
   if (chosen.length === 0) return;
@@ -1973,11 +1995,15 @@ function resolveBattle(ctx: Ctx): void {
     }
     // "ชนะและทำลายสปิริตคู่แข่งจากการเทียบ BP → ฟื้นสภาพ" (คาราคุริโอโอคามิ)
     const ultOnlyOk = (id: string, victims: string[]) => !(battle.refreshOnWinUlt ?? []).includes(id) || (victims.length > 0 && victims.every((v) => ctx.db.get(s.cards[v]!.cardNo).type === 'ultimate'));
-    if (!attackerLoses && destroyedBlockers.length > 0 && battle.refreshOnWin?.includes(attacker.id) && inBattle(s, attacker.id) && ultOnlyOk(attacker.id, destroyedBlockers)) {
+    // SD35 ไวลด์ไรด์ (ในเทิร์นนี้): ทำลาย "เฉพาะสปิริต" ของคู่แข่ง (ไม่ใช่อัลติเมท)
+    const turnWin = (id: string, victims: string[]) =>
+      (s.refreshOnWinCards ?? []).some((r) => r.cardId === id && r.turn === s.turn) && victims.length > 0 && victims.every((v) => ctx.db.get(s.cards[v]!.cardNo).type !== 'ultimate');
+    const winRefresh = (id: string, victims: string[]) => (battle.refreshOnWin?.includes(id) && ultOnlyOk(id, victims)) || turnWin(id, victims);
+    if (!attackerLoses && destroyedBlockers.length > 0 && inBattle(s, attacker.id) && winRefresh(attacker.id, destroyedBlockers)) {
       refreshByEffect(ctx, attacker.id, attacker.id);
     }
     // BS15 โคเคทริส: ผู้ป้องกันที่ชนะและทำลายผู้โจมตีจากการเทียบ BP → ฟื้นสภาพ
-    for (const r of results) if (r.bp > bpA && battle.refreshOnWin?.includes(r.id) && inBattle(s, r.id) && ultOnlyOk(r.id, [attacker.id])) refreshByEffect(ctx, r.id, r.id);
+    for (const r of results) if (r.bp > bpA && inBattle(s, r.id) && winRefresh(r.id, [attacker.id])) refreshByEffect(ctx, r.id, r.id);
 
     const perBlocker = battle.lifeOnBlockerDestroyed + (battle.consecutiveBlade ? battle.lifeOnBlockerDestroyedByBlade : 0);
     if (destroyedBlockers.length > 0 && perBlocker > 0) {
@@ -2192,9 +2218,16 @@ export function applyAction(state: GameState, input: Action, db: CardDatabase): 
       const b = ctx.s.battle;
       if (b && b.skipFlash1 && b.step === 'flashBeforeBlock' && b.flash && !ctx.s.choice && !ctx.s.winner && ctx.s.queue.length === 0) {
         b.skipFlash1 = false;
-        b.flash = null;
-        b.step = 'declareBlock';
-        applyChosenBlockers(ctx);
+        // ตัวที่ถูกระบุหายไปตอนประกาศโจมตี (เอฟเฟกต์เมื่อโจมตีทำลาย ฯลฯ) = ตีระบุไม่สำเร็จ: แฟลชก่อนป้องกันเกิดตามปกติ แล้วฝ่ายป้องกันเลือกป้องกันเอง
+        // (batspi ルールQ&A Q324 · Q&A ทางการ Q24506)
+        if (b.direct && b.chosenBlockers.length > 0 && !b.chosenBlockers.some((id) => inBattle(ctx.s, id))) {
+          b.direct = false;
+          b.chosenBlockers = [];
+        } else {
+          b.flash = null;
+          b.step = 'declareBlock';
+          applyChosenBlockers(ctx);
+        }
       }
     }
     if (ctx.s.resume && !ctx.s.choice && !ctx.s.winner) {

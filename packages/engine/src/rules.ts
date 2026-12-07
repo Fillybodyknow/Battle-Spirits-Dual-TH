@@ -707,6 +707,8 @@ export function conditionHolds(
   }
   if ('soulOnSelf' in cond) return card.cores.some((id) => state.cores[id]!.isSoul);
   if ('lifeAtMost' in cond) return owner.life.length <= cond.lifeAtMost;
+  if ('lifeAtLeast' in cond) return owner.life.length >= cond.lifeAtLeast;
+  if ('selfLevelAtLeast' in cond) return !!db && cardLevel(state, db, sourceId) >= cond.selfLevelAtLeast;
   if ('soulInReserve' in cond) return owner.reserve.some((id) => state.cores[id]!.isSoul);
   if ('soulInTrash' in cond) return owner.trashCores.some((id) => state.cores[id]!.isSoul);
   if ('handHas' in cond) {
@@ -719,6 +721,7 @@ export function conditionHolds(
   if ('catalyzed' in cond) return catalyzed;
   if ('selfCoresAtLeast' in cond) return card.cores.length >= cond.selfCoresAtLeast;
   if ('handAtLeast' in cond) return handCards(state, card.owner).length >= cond.handAtLeast;
+  if ('reserveAtLeast' in cond) return state.players[card.owner].reserve.filter((c) => !cond.normalOnly || !state.cores[c]?.isSoul).length >= cond.reserveAtLeast;
   if ('deckAtLeast' in cond) return owner.deck.length >= cond.deckAtLeast;
   if ('selfAttacking' in cond) return state.battle?.attackerId === sourceId;
   if ('selfExhausted' in cond) return card.state === 'exhausted';
@@ -754,6 +757,11 @@ export function conditionHolds(
   if ('blockedByDesignated' in cond) {
     const b = state.battle;
     return !!b && b.blockers.some((x) => (b.designated ?? []).includes(x));
+  }
+  if ('attackerOnField' in cond) {
+    const b = state.battle;
+    const atk = b && state.cards[b.attackerId];
+    return !!atk && state.players[atk.owner].field.includes(atk.id);
   }
   if ('battleAttacker' in cond) {
     const b = state.battle;
@@ -988,7 +996,8 @@ function currentBpRaw(state: GameState, db: CardDatabase, cardId: string): numbe
   if (state.phase === 'attack' && state.battle && (state.battle.attackerId === cardId || state.battle.blockers.includes(cardId)) && (def.type === 'spirit' || def.type === 'brave')) {
     for (const src of staticSources(state, db, [card.owner === 'p1' ? 'p2' : 'p1'], 'oppBattleBp')) {
       const ab = db.get(state.cards[src.cardId]!.cardNo).abilities.find((a) => a.kind === 'oppBattleBp' && a.source === src.source);
-      if (ab?.kind === 'oppBattleBp') bp += ab.amount;
+      // ไม่รับผลเอฟเฟกต์ของการ์ดนั้น (ทาเคะนาชิ ฟอร์เทรส / Ultra Shield ฯลฯ) = ไม่โดน (ผู้เล่นรายงาน 86.7.2)
+      if (ab?.kind === 'oppBattleBp' && !effectBlocked(state, db, src.cardId, cardId)) bp += ab.amount;
     }
   }
   // BS30 เชดาร์: การ์ดของฝ่ายนี้ที่ต่อสู้อยู่ BP-N ในการต่อสู้นี้
@@ -3745,7 +3754,7 @@ export function showdownBp(state: GameState, db: CardDatabase, cardId: string): 
 export function summonBanned(state: GameState, db: CardDatabase, player: PlayerId, def: CardDef): boolean {
   if (handColorBanned(state, player, def)) return true;
   if (summonCapReached(state, db, player, def)) return true;
-  return (state.summonBans ?? []).some((b) => b.player === player && b.turn === state.turn && b.types.includes(def.type) && def.cost <= b.maxCost);
+  return (state.summonBans ?? []).some((b) => b.player === player && state.turn >= b.turn && state.turn <= (b.untilTurn ?? b.turn) && b.types.includes(def.type) && def.cost <= b.maxCost);
 }
 
 /** P14 โคโตเนะ: คู่แข่งของ player จำกัดจำนวนสปิริต/อัลติเมทที่อัญเชิญได้ต่อเทิร์น และ player อัญเชิญครบแล้ว */
@@ -3765,7 +3774,23 @@ export function handColorBanned(state: GameState, player: PlayerId, def: CardDef
 }
 
 /** เงื่อนไขอัญเชิญของอัลติเมท ("ไลฟ์เราไม่เกิน N") ผ่านไหม */
-export function summonConditionOk(state: GameState, db: CardDatabase, cardId: string, opts: { paidWithSoul?: boolean } = {}): boolean {
+export function summonConditionOk(state: GameState, db: CardDatabase, cardId: string, opts: { paidWithSoul?: boolean; /** false = ไม่นับ "เสื่อมสภาพเน็กซัสเพื่อไม่สนเงื่อนไข" (SD36) */ exhaust?: boolean } = {}): boolean {
+  if (summonConditionOkBase(state, db, cardId, opts)) return true;
+  // SD36 อาณาเขตเทพอสูร: เสื่อมสภาพเน็กซัสนี้ = ไม่สนเงื่อนไขอัญเชิญ
+  return opts.exhaust !== false && !!exhaustIgnoreSource(state, db, cardId);
+}
+
+/** SD36 อาณาเขตเทพอสูร (ฟื้นสภาพอยู่): เสื่อมสภาพเพื่ออัญเชิญการ์ดอัลติเมทโดยไม่สนเงื่อนไข */
+export function exhaustIgnoreSource(state: GameState, db: CardDatabase, cardId: string): StaticSource | null {
+  const card = state.cards[cardId]!;
+  if (db.get(card.cardNo).type !== 'ultimate') return null;
+  for (const src of staticSources(state, db, [card.owner], 'exhaustIgnoreSummonCondition')) {
+    if (src.cardId !== cardId && state.cards[src.cardId]!.state === 'refresh') return src;
+  }
+  return null;
+}
+
+function summonConditionOkBase(state: GameState, db: CardDatabase, cardId: string, opts: { paidWithSoul?: boolean } = {}): boolean {
   const cond = db.get(state.cards[cardId]!.cardNo).summonCondition as (Condition & { text?: string }) | undefined;
   if (!cond) return true;
   // BS09 เหล่าคนใกล้ชิด: ใช้โซลคอร์ร่วมจ่ายคอสต์ = อัญเชิญโดยไม่สนเงื่อนไข (opts.paidWithSoul ไม่ระบุ = ถามว่า "อัญเชิญได้ถ้าจ่ายด้วยโซลคอร์" ด้วย)
@@ -3788,6 +3813,13 @@ export function summonConditionOk(state: GameState, db: CardDatabase, cardId: st
       if (a?.kind !== 'summonConditionPseudo' || !conditionHolds(state, src.cardId, a.if, false, false, db)) continue;
       if (minCost > a.cost) continue;
       cc = withPseudoSpirits(cc, a);
+    }
+    // SD36 บีทเทิลกอน: เมนสเต็ปของเรา นับอัลติเมทนี้เป็นสปิริตในเงื่อนไขอัญเชิญ
+    const owner = state.cards[cardId]!.owner;
+    if (state.phase === 'main' && state.turnPlayer === owner) {
+      for (const src of staticSources(state, db, [owner], 'selfAsSpiritForSummon')) {
+        if (src.cardId !== cardId) cc = withUltimateAsSpirit(state, db, cc, src.cardId);
+      }
     }
     // BS25 โบน-สเกาท์: สปิริตนี้นับเป็น N ตัวในเงื่อนไขอัญเชิญ
     for (const src of staticSources(state, db, [state.cards[cardId]!.owner], 'summonConditionWeight')) {
@@ -3827,6 +3859,21 @@ function withWeightedAlly(state: GameState, db: CardDatabase, c: Condition, ally
   if (x.alliesMatchAtLeast) {
     const m = x.alliesMatchAtLeast as { filter: CardFilter; count: number };
     if (matchesFilter(state, db, allyId, m.filter)) return { ...x, alliesMatchAtLeast: { ...m, count: Math.max(0, m.count - (weight - 1)) } } as Condition;
+  }
+  return c;
+}
+
+/** SD36 บีทเทิลกอน: เงื่อนไข "สปิริต…ของเรา N ตัว" (ไม่รวมอัลติเมท) นับอัลติเมทตัวนี้ด้วยถ้าตรงตัวกรอง (ถือเป็นสปิริต) */
+function withUltimateAsSpirit(state: GameState, db: CardDatabase, c: Condition, ultId: string): Condition {
+  const x = c as Record<string, unknown>;
+  if (x.all) return { all: (x.all as Condition[]).map((y) => withUltimateAsSpirit(state, db, y, ultId)) } as Condition;
+  if (x.any) return { any: (x.any as Condition[]).map((y) => withUltimateAsSpirit(state, db, y, ultId)) } as Condition;
+  if (x.alliesMatchAtLeast) {
+    const m = x.alliesMatchAtLeast as { filter: CardFilter; count: number };
+    const types = m.filter.types;
+    if (types && types.includes('spirit') && !types.includes('ultimate') && matchesFilter(state, db, ultId, { ...m.filter, types: [...types, 'ultimate'] })) {
+      return { ...x, alliesMatchAtLeast: { ...m, count: Math.max(0, m.count - 1) } } as Condition;
+    }
   }
   return c;
 }

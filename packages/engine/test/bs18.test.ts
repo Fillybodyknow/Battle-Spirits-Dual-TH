@@ -492,6 +492,14 @@ describe('Booster Set 18 (ม่วง)', () => {
     expect(s.players.p1.hand.length).toBe(hand - 1 + 1);
   });
 
+  it('ฟอร์บิดเดนเกรฟ: ลดคอสต์ ม่วง2 + เจ็มอัลติเมท2 ตามภาพการ์ด (ผู้เล่นรายงาน 86.7.2 · เดิมใส่ม่วง1)', () => {
+    const s = setup();
+    put(s, 'p1', no('ปราการยักษ์หิน'), 0); // เน็กซัส เจ็มม่วง 2
+    put(s, 'p1', no('ปรมาจารย์ดาบโครงกระดูก เอ็กโซสคัล'), 1); // เจ็มอัลติเมท 1
+    expect(db.get(no('ฟอร์บิดเดนเกรฟ')).reduction).toEqual({ purple: 2, ultimate: 2 });
+    expect(payableCost(s, db, 'p1', db.get(no('ฟอร์บิดเดนเกรฟ')))).toBe(3);
+  });
+
   it('โทรเมอา: อัญเชิญเบรฟด้วย Trigger Counter ไม่ต้องจ่ายคอสต์', () => {
     let s = setup();
     const nova = put(s, 'p1', no('อัลติเมท ซีคเวิร์ม โนวา'), 3);

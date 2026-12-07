@@ -7,7 +7,7 @@
  * ทุกอย่างวาดด้วย CSS/SVG เอง (ไม่ใช้อีโมจิ: Windows 7 แสดงเป็นกล่องว่าง)
  */
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { db, layoutRect, ON_STAGE_CURTAIN, ON_STAGE_REVEAL, SOUL_DRIVE_BREAK, useGame, type Fx, type Rect } from '../store';
+import { db, layoutRect, ON_STAGE_CURTAIN, ON_STAGE_REVEAL, SEAL_LAND, SOUL_DRIVE_BREAK, useGame, type Fx, type Rect } from '../store';
 import { IMG } from '../assets';
 import { CardBack, CardFace } from './CardFace';
 import { effects, flashScale, shakeScale, shakeTarget } from '../gfx';
@@ -168,6 +168,8 @@ export function IdolFxView({ fx, onDone }: { fx: IdolFx; onDone: () => void }) {
   if (fx.variant === 'myUnit') return <MyUnit fx={fx} />;
   if (fx.variant === 'soloPart') return <SoloPart fx={fx} />;
   if (fx.variant === 'soulDrive') return <SoulDrive fx={fx} />;
+  if (fx.variant === 'seal') return <Seal fx={fx} />;
+  if (fx.variant === 'unseal') return <Unseal fx={fx} />;
   return <Notes fx={fx} />;
 }
 
@@ -856,5 +858,160 @@ export function DivaImpact() {
         return i % 3 === 2 ? <Star key={i} size={20 + rnd(i) * 10} color={color} style={style} /> : <Note key={i} size={24 + rnd(i) * 12} color={color} double={i % 4 === 1} style={style} />;
       })}
     </>
+  );
+}
+
+// ---------------------------------------------------------------- Seal (กติกา 16)
+
+/**
+ * วงอักขระผนึก (ลวดลายออกแบบเอง: วงซ้อน + ขีดบอกองศา + เพชรเล็ก + ดาวหกแฉกกลาง) · ใช้ทั้งในฉาก Seal และค้างรอบโซลคอร์ในช่องไลฟ์
+ * color = สีเส้นหลัก (ทอง)
+ */
+export function RuneRing({ size, color = '#fcd34d', glow = true, style }: { size: number; color?: string; glow?: boolean; style?: CSSProperties }) {
+  const ticks = Array.from({ length: 24 }, (_, i) => i);
+  const gems = Array.from({ length: 8 }, (_, i) => i);
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      width={size}
+      height={size}
+      style={{ overflow: 'visible', filter: glow ? `drop-shadow(0 0 ${Math.max(2, size / 40)}px ${color})` : undefined, ...style }}
+    >
+      <circle cx="50" cy="50" r="47" fill="none" stroke={color} strokeWidth="2.2" />
+      <circle cx="50" cy="50" r="41" fill="none" stroke={color} strokeWidth="1" strokeDasharray="2 3" opacity="0.85" />
+      {ticks.map((i) => {
+        const a = (i / 24) * Math.PI * 2;
+        const r1 = i % 3 === 0 ? 41 : 43.5;
+        return <line key={i} x1={50 + Math.cos(a) * r1} y1={50 + Math.sin(a) * r1} x2={50 + Math.cos(a) * 47} y2={50 + Math.sin(a) * 47} stroke={color} strokeWidth={i % 3 === 0 ? 1.8 : 0.9} />;
+      })}
+      {gems.map((i) => {
+        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        const x = 50 + Math.cos(a) * 34;
+        const y = 50 + Math.sin(a) * 34;
+        return <path key={i} d={`M${x} ${y - 3.2} L${x + 2.2} ${y} L${x} ${y + 3.2} L${x - 2.2} ${y} Z`} fill={color} />;
+      })}
+      <circle cx="50" cy="50" r="28" fill="none" stroke={color} strokeWidth="1.4" />
+      <path d="M50 24 L72.5 63 L27.5 63 Z M50 76 L27.5 37 L72.5 37 Z" fill="none" stroke={color} strokeWidth="1.3" strokeLinejoin="round" opacity="0.9" />
+    </svg>
+  );
+}
+
+const SEAL_GOLD = '#fcd34d';
+const lifeRectOf = (p?: string): Rect | null => (p ? layoutRect(document.querySelector(`[data-life="${p}"]`)) : null);
+const center = (r: Rect) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+
+/**
+ * SEAL: โซลคอร์ลอยขึ้นจากการ์ดที่ใช้ Seal → วงอักขระทองกางซ้อน 3 ชั้นหมุนสวนกัน → พุ่งเป็นแสงไปช่องไลฟ์ → วงย่อปิดลงช่องไลฟ์ + คลื่นทอง + ป้าย SEAL
+ * เวลา = T.seal ใน store · จังหวะลง = SEAL_LAND (โซลคอร์โผล่ในช่องไลฟ์ตอนนี้: coreDelays)
+ */
+function Seal({ fx }: { fx: IdolFx }) {
+  const d = fx.duration;
+  useEffect(() => {
+    const k = shakeScale();
+    if (k === 0) return;
+    const t = setTimeout(() => {
+      shakeTarget()?.animate(
+        [[0, 0], [-6, 4], [5, -3], [-3, 2], [0, 0]].map(([x, y]) => ({ transform: `translate(${x! * k}px,${y! * k}px)` })),
+        { duration: 380, easing: 'ease-out' },
+      );
+    }, Math.round(d * SEAL_LAND));
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const life = lifeRectOf(fx.lifeOf);
+  // ต้นทาง: การ์ดที่ใช้ Seal (ออกจากสนามไปแล้ว = ช่องรีเสิร์ฟ / กลางจอ)
+  const src = (fx.cardId && cardRectOf(fx.cardId)) || (fx.lifeOf && layoutRect(document.querySelector(`[data-reserve="${fx.lifeOf}"]`))) || null;
+  if (!life) return null;
+  const from = src ? center(src) : { x: innerWidth / 2, y: innerHeight / 2 };
+  const to = center(life);
+  const S = Math.max(150, (src?.w ?? 110) * 1.45);
+  const orb = S * 0.42;
+  const dx = to.x - from.x;
+  const dy = to.y - (from.y - 8);
+  const landScale = Math.min(life.w, life.h) / (S * 1.05);
+  const box = (x: number, y: number, w: number, h = w): CSSProperties => ({ position: 'absolute', left: x - w / 2, top: y - h / 2, width: w, height: h });
+  const anim = (name: string, easing = 'linear') => `${name} ${d}ms ${easing} both`;
+  const move = { ['--dx' as string]: `${dx}px`, ['--dy' as string]: `${dy}px`, ['--s' as string]: String(landScale) } as CSSProperties;
+  const rings = [
+    { size: S, rot: '200deg', color: SEAL_GOLD, delay: 0 },
+    { size: S * 0.74, rot: '-260deg', color: '#fde68a', delay: 0 },
+    { size: S * 1.28, rot: '-140deg', color: '#f59e0b', delay: 0 },
+  ];
+  return (
+    <div className="pointer-events-none fixed inset-0 z-[49] overflow-hidden">
+      {/* จอมืดลงรอบการ์ด */}
+      <div className="absolute inset-0" style={{ background: `radial-gradient(circle at ${from.x}px ${from.y}px, rgba(120,53,15,0.2), rgba(2,6,23,0.7) 62%)`, animation: anim('seal-dim') }} />
+      {/* วงอักขระ 3 ชั้น: กางที่การ์ด → พุ่งตามโซลคอร์ → ย่อปิดลงช่องไลฟ์ */}
+      {rings.map((r, i) => (
+        <div key={i} style={{ ...box(from.x, from.y, r.size), ...move, ['--s' as string]: String((Math.min(life.w, life.h) * 1.05) / r.size), animation: anim('seal-ring-move', 'cubic-bezier(.5,0,.3,1)') }}>
+          <div style={{ width: '100%', height: '100%', ['--rot' as string]: r.rot, animation: anim('seal-spin', 'cubic-bezier(.2,.6,.3,1)') }}>
+            <RuneRing size={r.size} color={r.color} />
+          </div>
+        </div>
+      ))}
+      {/* แสงพลังหลังโซลคอร์ */}
+      <div style={{ ...box(from.x, from.y - 8, S * 1.2), ...move, borderRadius: '50%', background: 'radial-gradient(circle, rgba(253,230,138,0.9), rgba(245,158,11,0.45) 40%, transparent 70%)', animation: anim('seal-orb', 'cubic-bezier(.5,0,.3,1)') }} />
+      {/* โซลคอร์ */}
+      <div style={{ ...box(from.x, from.y - 8, orb), ...move, animation: anim('seal-orb', 'cubic-bezier(.5,0,.3,1)') }}>
+        <img src={IMG.soulCore} alt="" draggable={false} className="h-full w-full select-none" style={{ filter: 'drop-shadow(0 0 14px rgba(252,211,77,0.95)) brightness(1.15)' }} />
+      </div>
+      {/* ผนึกลงช่องไลฟ์: แสงวาบ + คลื่นทอง 2 ชั้น */}
+      <div className="absolute inset-0" style={{ opacity: flashScale() }}>
+        <div className="absolute inset-0" style={{ background: `radial-gradient(circle at ${to.x}px ${to.y}px, rgba(255,251,235,0.95), rgba(252,211,77,0.55) 10%, transparent 30%)`, animation: anim('seal-flash', 'ease-out') }} />
+      </div>
+      {[0, 1].map((i) => (
+        <div
+          key={i}
+          style={{ ...box(to.x, to.y, Math.max(life.w, life.h) * (i ? 0.9 : 0.7)), borderRadius: '50%', border: `${i ? 2 : 4}px solid ${i ? '#fde68a' : '#fffbeb'}`, boxShadow: '0 0 18px rgba(252,211,77,0.9), inset 0 0 12px rgba(252,211,77,0.6)', animation: anim(i ? 'seal-wave2' : 'seal-wave', 'ease-out') }}
+        />
+      ))}
+      {/* ป้าย SEAL กระแทกลงเหนือช่องไลฟ์ */}
+      <div className="absolute flex flex-col items-center" style={{ left: to.x, top: life.y - 6, translate: '-50% -100%', animation: anim('seal-title', 'ease-out') }}>
+        <span
+          className="whitespace-nowrap font-black italic tracking-[0.2em]"
+          style={{ fontSize: 40, lineHeight: 1, color: '#fffbeb', WebkitTextStroke: '2px #78350f', textShadow: '0 0 14px rgba(252,211,77,0.95), 0 3px 0 #78350f' }}
+        >
+          SEAL
+        </span>
+        {fx.title && <span className="mt-1 max-w-64 truncate rounded bg-black/70 px-2 py-0.5 text-xs font-bold text-amber-200">{fx.title}</span>}
+      </div>
+    </div>
+  );
+}
+
+/** Seal สลาย: วงอักขระที่ช่องไลฟ์พองแล้วแตกเป็นเสี่ยงหายไป (โซลคอร์ออกจากไลฟ์ตามแอนิเมชันเสียไลฟ์ปกติ) */
+function Unseal({ fx }: { fx: IdolFx }) {
+  const life = lifeRectOf(fx.lifeOf);
+  if (!life) return null;
+  const c = center(life);
+  const S = Math.min(life.w, life.h) * 1.05;
+  const d = fx.duration;
+  const box = (w: number, h = w): CSSProperties => ({ position: 'absolute', left: c.x - w / 2, top: c.y - h / 2, width: w, height: h });
+  const anim = (name: string, easing = 'linear') => `${name} ${d}ms ${easing} both`;
+  const shards = effects().matMotion ? 12 : 6;
+  return (
+    <div className="pointer-events-none fixed inset-0 z-[49] overflow-hidden">
+      <div style={{ ...box(S), animation: anim('unseal-ring', 'ease-out') }}>
+        <RuneRing size={S} />
+      </div>
+      {Array.from({ length: shards }, (_, i) => {
+        const deg = (360 / shards) * i + ((i * 29) % 13);
+        const size = S * (0.12 + ((i * 7) % 4) * 0.03);
+        return (
+          <div key={i} style={{ ...box(size), rotate: `${deg}deg` }}>
+            <div
+              className="h-full w-full"
+              style={{
+                clipPath: i % 2 ? 'polygon(50% 0, 100% 70%, 30% 100%)' : 'polygon(20% 0, 100% 30%, 60% 100%, 0 80%)',
+                background: 'linear-gradient(135deg, #fffbeb, #fcd34d 45%, #b45309)',
+                ['--d' as string]: `${-(S * (0.9 + ((i * 13) % 5) * 0.2))}px`,
+                ['--r' as string]: `${(i % 2 ? 1 : -1) * (160 + ((i * 41) % 200))}deg`,
+                animation: anim('unseal-shard', 'cubic-bezier(.15,.7,.3,1)'),
+              }}
+            />
+          </div>
+        );
+      })}
+    </div>
   );
 }

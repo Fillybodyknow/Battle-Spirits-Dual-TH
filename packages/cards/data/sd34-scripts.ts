@@ -99,9 +99,23 @@ export const SD34_SCRIPTS: Record<string, CardScript> = {
   // SD34-X01 อิมาจินเบรฟ (ไม่เสื่อมสภาพ/โจมตี/ป้องกันไม่ได้ = กติกาใน engine · cannotAttack ไว้แสดงว่ารองรับ)
   เทพมารมังกร: [
     { kind: 'cannotAttack', levels: [1] },
-    // [ร่วมร่างขวา] "ทำลายสปิริตที่เสื่อมสภาพ 1 ตัว เมื่อเป็นเช่นนั้น วางคอร์จากวอยด์บนสปิริตนี้"
-    { kind: 'trigger', on: 'attack', levels: [], steps: [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, state: 'exhausted' } }, { do: 'ifDestroyed', filter: { opponent: true }, steps: [{ do: 'voidCore', to: 'self', count: 1 }] }] },
-    // [ร่วมร่างซ้าย] "เสื่อมสภาพสปิริต 1 ตัว เมื่อเป็นเช่นนั้น จั่ว 1 ใบ"
-    { kind: 'trigger', on: 'attack', levels: [], steps: [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } }, { do: 'ifExhaustedAtLeast', n: 1, steps: [draw()] }] },
+    // [ร่วมร่างขวา] "สามารถทำลายสปิริตที่เสื่อมสภาพ 1 ตัว เพื่อวางคอร์จากวอยด์บนสปิริตนี้" (「〜することで」 = สามารถ ตามการ์ดไทยทางการ SD35-X01 · เจ้าของโปรเจกต์กำหนด)
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: [],
+      steps: [
+        may('ทำลายสปิริตที่เสื่อมสภาพของคู่แข่ง 1 ตัว: วางคอร์จากวอยด์ 1 เม็ดบนสปิริตนี้', [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, state: 'exhausted' } }, { do: 'ifDestroyed', filter: { opponent: true }, steps: [{ do: 'voidCore', to: 'self', count: 1 }] }], {
+          opponentHas: { types: SPIRIT, state: 'exhausted' },
+        }),
+      ],
+    },
+    // [ร่วมร่างซ้าย] "สามารถเสื่อมสภาพสปิริต 1 ตัว เพื่อจั่ว 1 ใบ"
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: [],
+      steps: [may('เสื่อมสภาพสปิริตของคู่แข่ง 1 ตัว: เราจั่วการ์ด 1 ใบ', [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } }, { do: 'ifExhaustedAtLeast', n: 1, steps: [draw()] }], { opponentHas: { types: SPIRIT, state: 'refresh' } })],
+    },
   ],
 };

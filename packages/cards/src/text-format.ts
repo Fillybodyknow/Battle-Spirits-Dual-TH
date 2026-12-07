@@ -453,6 +453,9 @@ function parseSummonCondition(text: string, err: (msg: string) => void): unknown
   if (text === 'ไม่มี') return { text };
   const life = text.match(/^ไลฟ์เราไม่เกิน\s*(\d+)$/);
   if (life) return { lifeAtMost: Number(life[1]), text };
+  // SD36: "ไลฟ์เราตั้งแต่ N ขึ้นไป"
+  const lifeMin = text.match(/^ไลฟ์เราตั้งแต่\s*(\d+)\s*ขึ้นไป$/);
+  if (lifeMin) return { lifeAtLeast: Number(lifeMin[1]), text };
   // BS24: "สปิริตสีแดงของเราตั้งแต่ 1 ตัวขึ้นไป" / "สปิริตสีแดงของเราตั้งแต่ 1 ตัว และสปิริตสีขาวของเราตั้งแต่ 1 ตัวขึ้นไป"
   // BSC17: "สปิริตสีแดง/ม่วงของเรา…" (สีใดสีหนึ่ง) · "อัลติเมทของเราตั้งแต่ 1 ตัวขึ้นไป" · "สปิริตเผ่า [ผีอมตะ] ของเราตั้งแต่ 3 ตัวขึ้นไป"
   const one = (p: string): unknown => {

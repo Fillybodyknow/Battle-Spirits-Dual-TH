@@ -16,7 +16,7 @@ import { useFlashUsable } from './Controls';
 import { useHeld, useShownLife } from './useHeld';
 import { CardBack, CardFace, PeekBack } from './CardFace';
 import { FieldCracks } from './Cracks';
-import { Note } from './IdolFx';
+import { Note, RuneRing } from './IdolFx';
 import { Core, CoreRow, CoreTray } from './Core';
 import { beginCardDrag } from './DragGhost';
 import { BurstMuteBadge } from './QuickDecline';
@@ -560,7 +560,7 @@ function WaitingCard({ cardId }: { cardId: string }) {
   );
 }
 
-function FieldCard({ cardId, depleting, trayAside }: { cardId: string; depleting: boolean; /** อิมาจินเบรฟ: ถาดคอร์ตั้งข้างการ์ดด้านนี้ (ใต้การ์ดเป็นปุ่มแยกร่าง) */ trayAside?: 'left' | 'right' }) {
+function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; depleting: boolean; /** อิมาจินเบรฟ: ถาดคอร์ตั้งข้างการ์ดด้านนี้ (ใต้การ์ดเป็นปุ่มแยกร่าง) */ trayAside?: 'left' | 'right'; /** แสงพลังรอบการ์ด (สีอิมาจินที่ส่งพลังให้ระหว่างโจมตี) */ aura?: string }) {
   const state = useGame((s) => s.state);
   const dragging = useGame((s) => s.dragging);
   const hasSelection = useGame((s) => s.selectedCores.length > 0);
@@ -895,6 +895,8 @@ function FieldCard({ cardId, depleting, trayAside }: { cardId: string; depleting
         }}
         onDragEnd={() => useGame.getState().endBraveDrag()}
       >
+        {/* อิมาจินเบรฟส่งพลังให้: แสงรอบการ์ดเต้นช้า ๆ จนจบการต่อสู้ (กล่องนี้ขนาดเท่าการ์ดที่เห็นจริง = ตามท่านอน) */}
+        {aura && <div className="imagine-aura pointer-events-none absolute inset-0 -z-10 rounded-lg" style={{ boxShadow: `0 0 22px 7px ${aura}` }} />}
         {/* BS27 Poison Blade: การ์ดที่วางคว่ำใต้สปิริต/อัลติเมทนี้ */}
         {card.under && card.under.length > 0 && <UnderStack nexusId={cardId} count={card.under.length} big />}
         {/* การ์ด + เบรฟที่ร่วมร่างหมุนไปด้วยกันตอนเสื่อมสภาพ */}
@@ -1237,13 +1239,22 @@ function LifeSlot({ player, partner }: { player: PlayerId; partner?: boolean }) 
     player !== state.turnPlayer &&
     !(blockForced(state, db) && blockCandidates(state).length > 0);
   const more = (battle?.blockers.length ?? 0) > 0;
+  /** กติกา 16 ระหว่าง Seal: โซลคอร์อยู่ในไลฟ์ (แสดงเมื่อฉาก Seal ผนึกลงแล้ว = ไลฟ์ที่แสดงครบ) */
+  const sealSoul = life.find((c) => state.cores[c]?.isSoul);
+  const sealShown = !!sealSoul && shownLife >= life.length;
   return (
     <MatSlot
       data-life={partner ? undefined : player}
       label="Life"
       sub="ไลฟ์"
       count={shownLife}
-      className={canTake ? 'cursor-pointer ring-4 ring-rose-400 shadow-[0_0_20px_rgba(251,113,133,0.6)] transition hover:brightness-125' : ''}
+      className={
+        canTake
+          ? 'cursor-pointer ring-4 ring-rose-400 shadow-[0_0_20px_rgba(251,113,133,0.6)] transition hover:brightness-125'
+          : sealShown
+            ? 'ring-2 ring-amber-300/70 shadow-[0_0_14px_rgba(252,211,77,0.45)]'
+            : ''
+      }
       style={canTake ? { animation: 'fx-choice-glow 1.4s ease-in-out infinite' } : undefined}
       onClick={canTake ? () => dispatch({ type: 'noBlock', player }) : undefined}
       title={canTake ? (more ? 'ไม่ป้องกันเพิ่ม' : 'ไม่ป้องกัน: รับการโจมตีด้วย Life') : undefined}
@@ -1254,7 +1265,7 @@ function LifeSlot({ player, partner }: { player: PlayerId; partner?: boolean }) 
         </span>
       )}
       {/* กติกา 16: โซลคอร์อยู่ในไลฟ์ = ระหว่าง Seal */}
-      {!canTake && life.some((c) => state.cores[c]?.isSoul) && (
+      {!canTake && sealShown && (
         <span className="pointer-events-none absolute -top-2 right-1 z-10 rounded bg-amber-400 px-1.5 py-px text-[9px] font-black whitespace-nowrap text-slate-950 shadow">ระหว่าง Seal</span>
       )}
       {/* 1VS2: ไลฟ์ 10 เม็ด = ช่องเล็กลง 4 คอลัมน์ (ช่องไม่สูงจนดัน Reserve ตกขอบ) */}
@@ -1262,9 +1273,16 @@ function LifeSlot({ player, partner }: { player: PlayerId; partner?: boolean }) 
         {Array.from({ length: slots }, (_, i) => (
           <div
             key={i}
-            className={`life-socket flex items-center justify-center rounded-full ${dense ? 'h-5 w-5' : 'h-6 w-6'}`}
+            className={`life-socket relative flex items-center justify-center rounded-full ${dense ? 'h-5 w-5' : 'h-6 w-6'}`}
           >
-            {life[i] && <Core coreId={life[i]!} size={dense ? 'sm' : 'md'} />}
+            {/* key = รหัสคอร์: โซลคอร์จาก Seal แทรกหน้าสุด = สร้างใหม่ (ซ่อนแล้วโผล่ตามจังหวะฉาก) ไม่ใช่ยึดคอร์เดิมของช่อง */}
+            {life[i] && <Core key={life[i]} coreId={life[i]!} size={dense ? 'sm' : 'md'} />}
+            {/* ระหว่าง Seal: วงอักขระทองหมุนช้ารอบโซลคอร์ */}
+            {sealShown && life[i] === sealSoul && (
+              <span className="pointer-events-none absolute flex items-center justify-center" style={{ animation: 'seal-idle-spin 9s linear infinite' }}>
+                <RuneRing size={dense ? 30 : 36} glow={false} style={{ opacity: 0.85 }} />
+              </span>
+            )}
           </div>
         ))}
       </div>
@@ -1904,12 +1922,75 @@ function useImagineMain(imagine: string): boolean {
 function ImagineGroup({ imagine, left, right, depleting }: { imagine: string; left?: string; right?: string; depleting: Set<string> }) {
   return (
     // แบบการ์ดจริง: อิมาจินอยู่ตรงกลางต่ำลงมา ผู้ร่วมร่างซ้าย/ขวาซ้อนทับมุมบนของอิมาจิน (ข้อความด้านล่างของอิมาจินยังเห็น)
-    <div data-imagine-group={imagine} className="flex shrink-0 items-start">
+    <div data-imagine-group={imagine} className="relative flex shrink-0 items-start">
       <div className="relative z-[2]">{left ? <ImagineHost imagine={imagine} host={left} side="left" depleting={depleting} /> : <ImagineSlot imagine={imagine} side="left" />}</div>
       <div className="relative z-[1] -mx-7 mt-[4.5rem]">
         <ImagineCenter imagine={imagine} left={left} right={right} depleting={depleting} />
       </div>
       <div className="relative z-[2]">{right ? <ImagineHost imagine={imagine} host={right} side="right" depleting={depleting} /> : <ImagineSlot imagine={imagine} side="right" />}</div>
+      <ImagineLink imagine={imagine} host={left} />
+      <ImagineLink imagine={imagine} host={right} />
+    </div>
+  );
+}
+
+/** จุดกลางของ element ในพิกัดของกล่องกลุ่ม (นับ offset จึงไม่ขึ้นกับการย่อกระดาน / ฝั่งคู่แข่งที่หมุน 180°) */
+function localCenter(el: HTMLElement, root: HTMLElement): { x: number; y: number } | null {
+  let x = el.offsetWidth / 2;
+  let y = el.offsetHeight / 2;
+  let n: HTMLElement | null = el;
+  while (n && n !== root) {
+    x += n.offsetLeft;
+    y += n.offsetTop;
+    n = n.offsetParent as HTMLElement | null;
+  }
+  return n === root ? { x, y } : null;
+}
+
+/**
+ * เส้น Link พลังงานระหว่างการโจมตี: อิมาจิน → ผู้ร่วมร่างที่โจมตี (หลังฉากส่งพลัง จนจบการต่อสู้ · ซ่อนตอนวิ่งชน)
+ * เส้นเรืองแสงเต้น + ลูกแสงไหลจากอิมาจินไปหาผู้โจมตี (transform / opacity อย่างเดียว)
+ */
+function ImagineLink({ imagine, host }: { imagine: string; host?: string }) {
+  const powered = useImaginePowered(host);
+  const tone = useGame((s) => GEM_HEX[db.get(s.state.cards[imagine]?.cardNo ?? '').colors?.[0] ?? 'yellow'] ?? '#facc15');
+  const ref = useRef<HTMLDivElement>(null);
+  const [line, setLine] = useState<{ x: number; y: number; len: number; ang: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!powered) return setLine(null);
+    const root = ref.current?.parentElement;
+    if (!root) return;
+    const measure = () => {
+      const a = root.querySelector<HTMLElement>(`[data-imagine-center="${imagine}"]`);
+      const b = root.querySelector<HTMLElement>(`[data-field-card="${host}"] .card-lift`) ?? root.querySelector<HTMLElement>(`[data-field-card="${host}"]`);
+      const p = a && localCenter(a, root);
+      const q = b && localCenter(b, root);
+      if (!p || !q) return setLine(null);
+      setLine({ x: p.x, y: p.y, len: Math.hypot(q.x - p.x, q.y - p.y), ang: (Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI });
+    };
+    measure();
+    // การ์ดนอนลง (ความกว้างเปลี่ยน) / ย้ายตำแหน่ง: วัดใหม่
+    const ro = new ResizeObserver(measure);
+    ro.observe(root);
+    return () => ro.disconnect();
+  }, [powered, imagine, host]);
+  return (
+    <div ref={ref} className="pointer-events-none absolute left-0 top-0 z-[3]">
+      {powered && line && (
+        <div className="absolute h-0" style={{ left: line.x, top: line.y, width: line.len, transform: `rotate(${line.ang}deg)`, transformOrigin: '0 0' }}>
+          {/* เส้นพลัง (ขอบสีอิมาจิน แกนขาว) */}
+          <div className="imagine-link-beam absolute left-0 top-0 h-[7px] w-full -translate-y-1/2 rounded-full" style={{ background: `linear-gradient(90deg, ${tone}, #fff 50%, ${tone})`, boxShadow: `0 0 12px 3px ${tone}` }} />
+          {/* ลูกแสงไหลไปหาผู้โจมตี */}
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="imagine-link-flow absolute left-0 top-0 w-full" style={{ animationDelay: `${i * 0.3}s` }}>
+              <div className="absolute -left-[7px] -top-[7px] h-3.5 w-3.5 rounded-full" style={{ background: `radial-gradient(circle, #fff 0%, ${tone} 60%, transparent 80%)`, boxShadow: `0 0 10px 3px ${tone}` }} />
+            </div>
+          ))}
+          {/* จุดต้นทาง / ปลายทาง */}
+          <div className="imagine-link-node absolute -left-3 -top-3 h-6 w-6 rounded-full" style={{ background: `radial-gradient(circle, #fff 0%, ${tone} 50%, transparent 75%)` }} />
+          <div className="imagine-link-node absolute -right-3 -top-3 h-6 w-6 rounded-full" style={{ background: `radial-gradient(circle, #fff 0%, ${tone} 50%, transparent 75%)`, animationDelay: '0.6s' }} />
+        </div>
+      )}
     </div>
   );
 }
@@ -1925,12 +2006,26 @@ function separateImagine(imagine: string, host: string): void {
 }
 
 /** ผู้ร่วมร่างในกลุ่มอิมาจิน: ปุ่ม ✕ ที่มุมบนด้านนอก = แยกร่าง · ลากออกไปที่ว่าง = แยกร่าง / ไปวางบนสปิริตอีกตัว = ย้ายฝั่งนี้ */
+/** ผู้ร่วมร่างอิมาจินที่กำลังโจมตี และรับพลังจากอิมาจินแล้ว (ฉากส่งพลังเล่นจบ · ไม่ใช่ระหว่างวิ่งชน) */
+function useImaginePowered(host?: string): boolean {
+  return useGame(
+    (s) =>
+      !!host &&
+      s.state.battle?.attackerId === host &&
+      !s.fx.some((f) => (f.kind === 'imaginePower' || f.kind === 'charge') && (f.kind === 'imaginePower' ? f.hostId : f.cardId) === host),
+  );
+}
+
 function ImagineHost({ imagine, host, side, depleting }: { imagine: string; host: string; side: 'left' | 'right'; depleting: Set<string> }) {
   const main = useImagineMain(imagine);
+  const powered = useImaginePowered(host);
+  const tone = useGame((s) => GEM_HEX[db.get(s.state.cards[imagine]?.cardNo ?? '').colors?.[0] ?? 'yellow'] ?? '#facc15');
+  /** เสื่อมสภาพ = การ์ดนอน (เตี้ยลง 3rem): เลื่อนลงครึ่งหนึ่งให้กึ่งกลางอยู่ที่เดิม ไม่ลอยขึ้นไปชิดขอบบน (เจ้าของโปรเจกต์ขอ) */
+  const lying = useGame((s) => s.state.cards[host]?.state === 'exhausted');
   return (
     <div
       // เผื่อที่ด้านนอกให้ถาดคอร์ที่ตั้งข้างการ์ด
-      className={`relative ${side === 'left' ? 'ml-11' : 'mr-11'}`}
+      className={`relative transition-[margin] duration-300 ${side === 'left' ? 'ml-11' : 'mr-11'} ${lying ? 'mt-6' : 'mt-0'}`}
       draggable={main}
       onDragStart={(e) => {
         // ลากคอร์ / เบรฟอื่นบนการ์ด = ของเดิม (ตัวที่เริ่มลากไม่ใช่กล่องนี้)
@@ -1942,50 +2037,43 @@ function ImagineHost({ imagine, host, side, depleting }: { imagine: string; host
       }}
       onDragEnd={() => useGame.getState().endBraveDrag()}
     >
-      <FieldCard cardId={host} depleting={depleting.has(host)} trayAside={side} />
-      {/* ใต้การ์ด (ที่เดิมของถาดคอร์): ปุ่มแยกร่างขนาดใหญ่ กดง่ายบนมือถือ */}
+      <FieldCard cardId={host} depleting={depleting.has(host)} trayAside={side} {...(powered ? { aura: tone } : {})} />
+      {/* ใต้การ์ด (ที่เดิมของถาดคอร์): ปุ่มแยกร่าง (เล็กลงตามที่เจ้าของโปรเจกต์ขอ · ยังกดบนมือถือได้) */}
       {main ? (
         <button
           type="button"
           data-imagine-unlink={host}
           title={`แยกออกจากอิมาจิน (ร่วมร่าง${SIDE_TH[side]})`}
-          className="relative z-[5] mt-1 flex h-8 w-full items-center justify-center gap-1 rounded-md border border-white/60 bg-rose-600 text-xs font-bold text-white shadow-[0_2px_6px_rgba(0,0,0,0.6)] hover:bg-rose-500 active:scale-95"
+          className="relative z-[5] mx-auto mt-1 flex h-6 items-center justify-center gap-1 rounded-md border border-white/50 bg-rose-600 px-2.5 text-[11px] font-bold text-white shadow-[0_2px_6px_rgba(0,0,0,0.6)] hover:bg-rose-500 active:scale-95"
           onClick={(e) => {
             e.stopPropagation();
             separateImagine(imagine, host);
           }}
         >
-          <span className="text-sm leading-none">✕</span> แยกร่าง
+          <span className="text-xs leading-none">✕</span> แยกร่าง
         </button>
       ) : (
-        <div className="mt-1 h-8" />
+        <div className="mt-1 h-6" />
       )}
     </div>
   );
 }
 
-/** อิมาจินตรงกลางกลุ่ม: ป้ายฝั่ง (มีผู้ร่วมร่าง = ปุ่ม × แยกร่าง) + การ์ด (ร่วมร่างอยู่ = การ์ดเบรฟ · ไม่ร่วมร่าง = การ์ดบนสนามในรูปแบบสปิริต) */
+/** อิมาจินตรงกลางกลุ่ม: ป้ายฝั่ง (บอกว่าฝั่งไหนมีผู้ร่วมร่าง · แยกร่าง = ปุ่มแดงใต้การ์ดผู้ร่วมร่าง) + การ์ด (ร่วมร่างอยู่ = การ์ดเบรฟ · ไม่ร่วมร่าง = การ์ดบนสนามในรูปแบบสปิริต) */
 function ImagineCenter({ imagine, left, right, depleting }: { imagine: string; left?: string; right?: string; depleting: Set<string> }) {
   const state = useGame((s) => s.state);
   const card = state.cards[imagine]!;
   const onField = state.players[card.owner].field.includes(imagine);
-  const main = useImagineMain(imagine);
   const candidate = useGame((s) => isChoiceCandidate(s.state, imagine) && !isFxBlocking(s.fx));
-  const { hover, dispatch } = useGame.getState();
-  const separate = (host: string) => {
-    const im = card.imagine ?? {};
-    const last = !(im.left && im.right);
-    const placement = last ? separatePlacement(state, imagine) : [];
-    dispatch({ type: 'brave', player: card.owner, braveId: imagine, hostId: null, from: host, ...(last && placement ? { placement } : {}) });
-  };
+  const { hover } = useGame.getState();
+  const poweredL = useImaginePowered(left);
+  const poweredR = useImaginePowered(right);
   const tag = (side: 'left' | 'right', host?: string) => (
-    <span className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-bold ${host ? 'bg-emerald-600 text-white' : 'bg-slate-700/70 text-slate-300'}`}>
+    <span
+      className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-bold ${(side === 'left' ? poweredL : poweredR) ? 'bg-amber-400 text-slate-900 shadow-[0_0_10px_rgba(251,191,36,0.9)]' : host ? 'bg-emerald-600 text-white' : 'bg-slate-700/70 text-slate-300'}`}
+    >
+      {/* ปุ่มแยกร่างอยู่ใต้การ์ดผู้ร่วมร่าง (ปุ่มแดงใหญ่) ไม่ซ้ำในป้ายนี้ · เจ้าของโปรเจกต์ยืนยัน */}
       {side === 'left' && '◀'} ร่วมร่าง{SIDE_TH[side]} {side === 'right' && '▶'}
-      {host && main && (
-        <button type="button" data-imagine-separate={side} title={`แยกร่าง${SIDE_TH[side]}`} className="ml-0.5 rounded bg-black/45 px-2 py-0.5 text-[11px] leading-4 hover:bg-rose-500" onClick={() => separate(host)}>
-          แยก ×
-        </button>
-      )}
     </span>
   );
   return (

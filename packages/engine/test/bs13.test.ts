@@ -462,6 +462,27 @@ describe('BS13 หกเทพพิสุทธิ์ / เทนคาฟุ�
     expect(s.players.p2.trashCards).toContain(foe);
   });
 
+  it('เจียส Lv3: เอฟเฟกต์เดียวเสื่อมสภาพหลายตัว = ทำลายทุกตัวที่เสื่อมสภาพ (ไม่ใช่ตัวเดียว · ผู้เล่นรายงาน 86.7.2)', () => {
+    let s = setup();
+    put(s, 'p1', ZIAS, 7);
+    for (let i = 0; i < 12; i++) {
+      const id = `xy-core-${i}`;
+      s.cores[id] = { id, owner: 'p1', isSoul: false };
+      s.players.p1.reserve.push(id);
+    }
+    const foes = [put(s, 'p2', DARIU, 1), put(s, 'p2', DARIU, 1), put(s, 'p2', DARIU, 1)];
+    s.queue = [{ controller: 'p1', sourceId: s.players.p1.field[0]!, steps: [{ do: 'exhaustOpponent', count: 3, filter: { types: ['spirit'] } }], paidWithSoul: false, trashWhenDone: false }];
+    s = act(s, { type: 'endMain', player: 'p1' });
+    for (let i = 0; i < 10 && s.choice; i++) {
+      const c = s.choice;
+      if (c.kind === 'multiCard') s = choose(s, { cards: c.candidates.slice(0, 3) });
+      else if (c.kind === 'card') s = choose(s, c.candidates[0]!);
+      else if (c.kind === 'option') s = choose(s, 0);
+      else break;
+    }
+    for (const f of foes) expect(s.players.p2.trashCards).toContain(f);
+  });
+
   it('เอล-ราฟิล: มีแต่เจ็มเหลือง = ไลฟ์ 0 ไม่แพ้ · เงื่อนไขหาย = แพ้', () => {
     let s = setup();
     put(s, 'p1', RAFIL, 1);
