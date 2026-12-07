@@ -33,6 +33,8 @@ jobs:
   post:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Secret ของโปรเจกต์อยู่ใน Environment secrets ของ "github-pages" (เหมือน deploy.yml) · ไม่ใส่บรรทัดนี้ = อ่านไม่เห็น
+    environment: github-pages
     steps:
       # เอาแค่ไฟล์ที่ใช้ (ไม่ต้องโหลดภาพการ์ดทั้ง repo)
       - uses: actions/checkout@v4
@@ -51,4 +53,8 @@ jobs:
         working-directory: scripts/donate-card
         env:
           DISCORD_DONATE_WEBHOOK: ${{ secrets.DISCORD_DONATE_WEBHOOK }}
+          # รูปโปรไฟล์ในเกม (ผู้โดเนทใส่ Player ID ในข้อความ) · ไม่ตั้ง = ใช้โลโก้เกมเสมอ
+          # คีย์ต้องเรียก Identity Toolkit จากเซิร์ฟเวอร์ได้ (ไม่จำกัด HTTP referrer) + เปิด Anonymous sign-in ใน Firebase Auth
+          FIREBASE_API_KEY: ${{ secrets.DONATE_FIREBASE_API_KEY }}
+          FIREBASE_DATABASE_URL: ${{ secrets.DONATE_FIREBASE_DATABASE_URL }}
         run: node render.mjs
