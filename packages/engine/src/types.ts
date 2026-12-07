@@ -151,6 +151,10 @@ export interface Battle {
   consecutiveBlade: boolean;
   /** ผู้ป้องกันที่ฝ่ายโจมตีเลือกให้ด้วยเอฟเฟกต์ (ประกาศอัตโนมัติเมื่อถึงช่วงบล็อก) */
   chosenBlockers: string[];
+  /** SD33 Run The Distance: ตัวที่ผู้โจมตีเลือกระบุด้วย chooseBlockers ในการต่อสู้นี้ (เงื่อนไข blockedByDesignated) */
+  designated?: string[];
+  /** Q372: เบรฟที่ร่วมร่างอยู่แล้วตอนประกาศโจมตี/ป้องกัน (ตัวที่โจมตี/ป้องกัน → id เบรฟ) · เบรฟที่มาทีหลัง = checkLateBraves ใน effects.ts */
+  bravesSeen?: Record<string, string[]>;
   step: BattleStep;
   flash: FlashWindow | null;
   /** [True-Rage]: ฝ่ายป้องกันต้องบล็อกถ้าทำได้ */
@@ -968,6 +972,8 @@ export type GameEvent =
   | { type: 'showdown'; cardId: string; targetId: string; bp: number; targetBp: number }
   /** Soul Drive: โซลคอร์บนการ์ดนี้ออกจากเกม */
   | { type: 'soulDrive'; cardId: string }
+  /** กติกา 16 Seal: โซลคอร์ของ player ไปอยู่ที่ไลฟ์ (cardId = การ์ดที่ใช้ Seal) */
+  | { type: 'sealed'; player: PlayerId; cardId: string }
   /** BS14 U Trigger: เปิดการ์ด revealedId (คอสต์ cost) จากเด็คคู่แข่งไปแทรช · hit = คอสต์ต่ำกว่าอัลติเมท */
   | { type: 'uTrigger'; cardId: string; revealedId: string; cost: number; hit: boolean }
   /** Critical Hit / Double Hit ของ U Trigger ทำงาน (หน้าเว็บแสดงป้ายในฉาก U Trigger) */

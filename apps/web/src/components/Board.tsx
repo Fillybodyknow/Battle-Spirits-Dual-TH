@@ -1215,6 +1215,10 @@ function LifeSlot({ player, partner }: { player: PlayerId; partner?: boolean }) 
           {more ? 'คลิก: ไม่ป้องกันเพิ่ม' : 'คลิก: รับด้วย Life'}
         </span>
       )}
+      {/* กติกา 16: โซลคอร์อยู่ในไลฟ์ = ระหว่าง Seal */}
+      {!canTake && life.some((c) => state.cores[c]?.isSoul) && (
+        <span className="pointer-events-none absolute -top-2 right-1 z-10 rounded bg-amber-400 px-1.5 py-px text-[9px] font-black whitespace-nowrap text-slate-950 shadow">ระหว่าง Seal</span>
+      )}
       {/* 1VS2: ไลฟ์ 10 เม็ด = ช่องเล็กลง 4 คอลัมน์ (ช่องไม่สูงจนดัน Reserve ตกขอบ) */}
       <div className={`grid self-center ${dense ? 'grid-cols-4 gap-1' : 'grid-cols-3 gap-x-1.5 gap-y-1'}`}>
         {Array.from({ length: slots }, (_, i) => (

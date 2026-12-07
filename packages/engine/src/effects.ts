@@ -259,6 +259,8 @@ export function queueTriggers(
     uTriggerCardId?: string;
     /** attack: ตรวจซ้ำหลังเลเวลเพิ่ม = เฉพาะเอฟเฟกต์ของการ์ดเองที่ไม่เคยเข้าเงื่อนไขในเลเวลเหล่านี้ (recheckAttackLevel) */
     levelsSeen?: number[];
+    /** Q372: เบรฟที่มาร่วมร่างหลังประกาศโจมตี/ป้องกัน = เฉพาะ [ร่วมร่าง] ของเบรฟเหล่านี้ และเฉพาะส่วนที่ไม่ใช่ผลทันที (checkLateBraves) */
+    lateBraves?: string[];
   } = {},
 ): void {
   const { s, db } = ctx;
@@ -275,9 +277,13 @@ export function queueTriggers(
   // Brave ที่ร่วมร่างอยู่: เอฟเฟกต์ที่ผู้ร่วมร่างได้รับ
   const granted = inHand
     ? []
-    : (opts.braves ?? card.braves).flatMap((b) => db.get(s.cards[b]!.cardNo).abilities.filter((a) => a.kind === 'trigger' && a.granted).map((ab) => ({ ab, src: b })));
-  for (const { ab, src } of [...own, ...granted]) {
-    if (ab.kind !== 'trigger') continue;
+    : (opts.lateBraves ?? opts.braves ?? card.braves).flatMap((b) => db.get(s.cards[b]!.cardNo).abilities.filter((a) => a.kind === 'trigger' && a.granted).map((ab) => ({ ab, src: b })));
+  for (const { ab: ab0, src } of [...(opts.lateBraves ? [] : own), ...granted]) {
+    if (ab0.kind !== 'trigger') continue;
+    // Q372: เบรฟที่ร่วมร่างทีหลัง = เฉพาะส่วนที่ไม่ใช่ผลทันที (ไม่มีเหลือ = ไม่ทำงาน)
+    const lateSteps = opts.lateBraves ? deferredSteps(ab0.steps) : null;
+    if (lateSteps && lateSteps.length === 0) continue;
+    const ab = lateSteps ? { ...ab0, steps: lateSteps } : ab0;
     // BSC02 คัทลียา
     if (timingLocked(s, db, src, ab)) continue;
     const isGranted = src !== cardId;
@@ -1545,6 +1551,43 @@ export function runQueue(ctx: Ctx): void {
  * คำตอบบันได 2015: 「アタック宣言時に発揮する効果は、Lvの増減で新たに効果が発揮する場合がございます」 · เจ้าของโปรเจกต์กำหนดให้ตรงทางการ
  * คืน true = มีเอฟเฟกต์เข้าคิวเพิ่ม · ปิดช่วงนี้เมื่อคิวว่างแล้วไม่มีอะไรเพิ่ม
  */
+/**
+ * Q372 (Q&A ทางการ อัปเดต 2024/10/31): เบรฟที่ถูกอัญเชิญแล้วร่วมร่างระหว่างการโจมตี "เมื่อสปิริตนี้โจมตี" ที่ผลเกิดทันที (ทำลาย, จั่ว)
+ * ไม่ทำงาน เพราะตอนประกาศโจมตียังไม่ได้ร่วมร่าง · ส่วนที่เพิ่ม BP ระหว่างการโจมตี / เกิดผลในจังหวะอื่น (แฟลช, ตัดสินผล, จบการต่อสู้) ทำงานได้
+ * → step ที่นับเป็น "จังหวะอื่น/มีผลตลอดการต่อสู้": ขึ้นต้นด้วย battle + รายการนี้ · chooseOne / when ต้องเป็นแบบนี้ทั้งหมด
+ */
+const DEFERRED_STEPS = new Set<string>(['atBattleEnd', 'atBattleResolve', 'lifeOnBlockerDestroyed', 'buffSelf', 'symbolThisTurn']);
+function deferredSteps(steps: Step[]): Step[] {
+  const ok = (st: Step): boolean => {
+    if (st.do === 'chooseOne') return st.options.every((o) => o.steps.every(ok));
+    if (st.do === 'when') return st.steps.every(ok) && (st.else ?? []).every(ok);
+    return DEFERRED_STEPS.has(st.do) || /^battle[A-Z]/.test(st.do);
+  };
+  return steps.filter(ok);
+}
+
+/**
+ * Q372: เบรฟที่มาร่วมร่างกับตัวที่โจมตี/ป้องกันหลังประกาศโจมตี/ป้องกัน (Flash Quick / Catalyze / Draw Blade ฯลฯ)
+ * → "[ร่วมร่าง] เมื่อสปิริตนี้โจมตี/ป้องกัน" ทำงานเฉพาะส่วนที่ไม่ใช่ผลทันที (deferredSteps) · ตรวจเมื่อคิวว่าง ครั้งเดียวต่อเบรฟต่อการต่อสู้
+ */
+function checkLateBraves(ctx: Ctx): boolean {
+  const { s } = ctx;
+  const b = s.battle;
+  if (!b?.bravesSeen) return false;
+  const before = s.queue.length;
+  const parts: [string, 'attack' | 'block'][] = [[b.attackerId, 'attack'], ...b.blockers.map((x) => [x, 'block'] as [string, 'block'])];
+  for (const [id, on] of parts) {
+    const card = s.cards[id];
+    const seen = b.bravesSeen[id];
+    if (!card || !seen || !s.players[card.owner].field.includes(id)) continue;
+    const late = card.braves.filter((x) => !seen.includes(x));
+    if (late.length === 0) continue;
+    b.bravesSeen[id] = [...seen, ...late];
+    queueTriggers(ctx, id, on, newBatch(ctx), { lateBraves: late });
+  }
+  return s.queue.length > before;
+}
+
 function recheckAttackLevel(ctx: Ctx): boolean {
   const { s, db } = ctx;
   const b = s.battle;
@@ -1608,6 +1651,8 @@ function runQueueInner(ctx: Ctx): void {
     if (s.choice || s.winner) return;
     // เอฟเฟกต์ตอนประกาศโจมตีทำงานจบ: เลเวลผู้โจมตีเพิ่ม = "เมื่อโจมตี" ที่เพิ่งเข้าเงื่อนไขทำงานต่อ
     if (s.queue.length === 0 && recheckAttackLevel(ctx)) continue;
+    // Q372: เบรฟที่ร่วมร่างทีหลังระหว่างการต่อสู้
+    if (s.queue.length === 0 && checkLateBraves(ctx)) continue;
     // การ์ดที่สูญสลาย/Brave ที่ต้องเลือก หรือ Burst ที่เงื่อนไขเกิดระหว่างนี้ → ทำต่อ
     // การ์ด "กำลังสูญสลาย" จากการอัญเชิญ ลงแทรชเมื่อเอฟเฟกต์ที่เกี่ยวข้องจบหมด (ก่อนเบิร์ส)
     if (s.queue.length === 0 && flushDepleting(ctx)) continue;
@@ -3508,6 +3553,23 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       if (s.battle && !s.battle.resolved)
         s.battle.resolveEffects = [...(s.battle.resolveEffects ?? []), { controller: me, sourceId: item.sourceId, steps: [...step.steps], paidWithSoul: item.paidWithSoul, trashWhenDone: false, ...(item.grantedHost ? { grantedHost: item.grantedHost } : {}) }];
       return;
+
+    case 'seal': {
+      // กติกา 16 ข้อ 1: โซลคอร์ของเรา (บนการ์ดนี้ / รีเสิร์ฟ) → ไลฟ์ของเรา · วางหน้าสุด = ไลฟ์ลดเอาคอร์ปกติออกก่อน (ข้อ 3)
+      const p = s.players[me];
+      const isSoul = (c: string) => !!s.cores[c]?.isSoul && s.cores[c]!.owner === me;
+      const onSelf = step.from !== 'reserve' && onField(ctx, self) ? s.cards[self]!.cores.find(isSoul) : undefined;
+      const inReserve = !onSelf && step.from !== 'self' ? p.reserve.find(isSoul) : undefined;
+      const soul = onSelf ?? inReserve;
+      if (!soul) return;
+      if (onSelf) s.cards[self]!.cores = s.cards[self]!.cores.filter((c) => c !== soul);
+      else p.reserve = p.reserve.filter((c) => c !== soul);
+      p.life.unshift(soul);
+      emit(ctx, { type: 'sealed', player: me, cardId: self });
+      // นำโซลคอร์ออกจากสปิริตจนคอร์ไม่พอเลเวล 1 = สูญสลาย (กติกา 16 ข้อ 1 · กติกา 09)
+      if (onSelf) checkDepletion(ctx);
+      return;
+    }
 
     case 'atBattleEnd':
       s.battle?.endEffects.push({
@@ -7714,6 +7776,8 @@ function countPer(ctx: Ctx, item: QueuedEffect, per: CountPer): number {
   else if (per.shownByThis) n = item.shownCount ?? 0;
   else if (per.selfCores) n = s.players[s.cards[self]!.owner].field.includes(self) ? s.cards[self]!.cores.length : 0;
   else if (per.selfSymbols) n = s.players[s.cards[self]!.owner].field.includes(self) ? cardSymbolTotal(s, db, self) : 0;
+  // SD33 Run The Distance: เจ็มของตัวที่โจมตี (subject) · ออกจากสนามแล้ว = 0
+  else if (per.subjectSymbols) n = item.subjectId && s.cards[item.subjectId] && s.players[s.cards[item.subjectId]!.owner].field.includes(item.subjectId) ? cardSymbolTotal(s, db, item.subjectId) : 0;
   else if (per.gemColors) {
     if (per.gemColors === true) n = gemColorCount(s, db, me);
     else {
@@ -8122,6 +8186,8 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
   switch (step.do) {
     case 'chooseBlockers':
       s.battle!.chosenBlockers.push(pick);
+      // SD33 Run The Distance: จำตัวที่ผู้โจมตีเลือกระบุ (เงื่อนไข blockedByDesignated)
+      s.battle!.designated = [...(s.battle!.designated ?? []), pick];
       if (step.direct) {
         const b = s.battle!;
         b.skipFlash1 = true;

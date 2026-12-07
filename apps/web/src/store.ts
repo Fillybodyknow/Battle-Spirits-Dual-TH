@@ -1529,6 +1529,12 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         t += 1300;
         break;
       }
+      case 'sealed':
+        // กติกา 16 Seal: โซลคอร์ไปไลฟ์ (ป้าย + ข้อความลอยที่ช่องไลฟ์ของผู้เล่นนั้น)
+        out.push({ kind: 'banner', tone: 'burst', title: 'SEAL!', sub: `${db.get(s.cards[e.cardId]!.cardNo).name} นำโซลคอร์ไปวางที่ไลฟ์`, delay: t });
+        out.push({ kind: 'float', anchor: `[data-life="${e.player}"]`, text: 'ระหว่าง Seal', tone: 'good', delay: t + 300 });
+        t += 900;
+        break;
       case 'soulDrive':
         // บีบโซลคอร์เหนือการ์ดจนแตกกระจาย + ป้าย SOUL DRIVE (ผลของ Soul Drive เกิดหลังฉากจบ)
         out.push({ kind: 'idol', variant: 'soulDrive', cardId: e.cardId, title: db.get(s.cards[e.cardId]!.cardNo).name, delay: t, duration: T.soulDrive });

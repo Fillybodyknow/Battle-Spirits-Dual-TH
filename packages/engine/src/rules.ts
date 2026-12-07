@@ -688,6 +688,13 @@ export function conditionHolds(
     const b = state.battle;
     return !!b && !!db && b.blockers.some((x) => state.cards[x] && matchesFilter(state, db, x, cond.battleBlocker));
   }
+  // กติกา 16 ข้อ 2: ระหว่าง Seal = โซลคอร์ของเราอยู่ในไลฟ์ของเรา
+  if ('sealed' in cond) return isSealed(state, state.cards[sourceId]?.owner ?? 'p1');
+  // SD33 Run The Distance: ถูกป้องกันโดยตัวที่ผู้โจมตีเลือกระบุ
+  if ('blockedByDesignated' in cond) {
+    const b = state.battle;
+    return !!b && b.blockers.some((x) => (b.designated ?? []).includes(x));
+  }
   if ('battleAttacker' in cond) {
     const b = state.battle;
     return !!b && !!db && !!state.cards[b.attackerId] && matchesFilter(state, db, b.attackerId, cond.battleAttacker);
@@ -873,6 +880,8 @@ function currentBpRaw(state: GameState, db: CardDatabase, cardId: string): numbe
   const ownerP = state.players[card.owner];
   // การ์ดบนสนาม + เบรฟที่ร่วมร่างอยู่ (ความสามารถที่ผู้ร่วมร่างได้รับ: "สปิริตนี้" = ผู้ร่วมร่าง)
   const sources = ownerP.field.flatMap((f) => [{ srcId: f, holder: f }, ...state.cards[f]!.braves.map((b) => ({ srcId: b, holder: f }))]);
+  /** staticBp.noStack ("เอฟเฟกต์นี้ไม่ซ้อนกัน"): การ์ดชื่อเดียวกัน บรรทัดเดียวกัน ให้ผลครั้งเดียว */
+  const stacked = new Set<string>();
   for (const { srcId, holder } of sources) {
     const src = state.cards[srcId]!;
     const srcDef = db.get(src.cardNo);
@@ -907,6 +916,11 @@ function currentBpRaw(state: GameState, db: CardDatabase, cardId: string): numbe
       const perGem = ab.perGemColors ? gemColorCount(state, db, card.owner) : 1;
       // BS14 เดสเปราโด: ต่อคอร์ 1 เม็ดในรีเสิร์ฟ/แทรชของคู่แข่ง
       const perPile = ab.perOpponentPileCores ? allZones(state, card.owner === 'p1' ? 'p2' : 'p1').reduce((n, z) => n + z.reserve.length + z.trashCores.length, 0) : 1;
+      if (applies && ab.noStack) {
+        const key = `${srcDef.name}:${ab.source}`;
+        if (stacked.has(key)) continue;
+        stacked.add(key);
+      }
       if (applies) bp += ab.amount * (ab.perSongs ? (ownerP.songs ?? []).length : 1) * perAllies * perGem * perPile;
     }
   }
@@ -4117,4 +4131,9 @@ export function timingLocked(state: GameState, db: CardDatabase, cardId: string,
   if (ab.kind === 'trigger' && (Array.isArray(ab.on) ? ab.on : [ab.on]).includes('block')) return true;
   const text = ((db.get(state.cards[cardId]!.cardNo).effects as { text?: string }[])[ab.source]?.text ?? '').trim();
   return /^(Flash\s*)?แอทแท็คสเต็ปของคู่แข่ง/.test(text) || text.includes('เมื่อสปิริตนี้ป้องกัน');
+}
+
+/** กติกา 16 ข้อ 2: ผู้เล่นนี้อยู่ "ระหว่าง Seal" = มีโซลคอร์อยู่ในไลฟ์ของตัวเอง (โซนที่นั่งที่ทำอยู่ · 2VS2 สลับโซนให้แล้ว) */
+export function isSealed(state: GameState, player: PlayerId): boolean {
+  return state.players[player].life.some((c) => state.cores[c]?.isSoul);
 }

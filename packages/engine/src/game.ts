@@ -1236,6 +1236,8 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       // [Consecutive Blade]: ประกาศตัวถัดไปได้ (บังคับถ้าทำได้)
       openFlashAfterBlock(battle, player);
     }
+    // Q372: จำเบรฟที่ร่วมร่างอยู่ตอนประกาศป้องกัน
+    if (battle.bravesSeen) battle.bravesSeen[blockerId] = [...ctx.s.cards[blockerId]!.braves];
     queueTriggers(ctx, blockerId, 'block', batch);
     for (const id of [...ctx.s.players[player].field]) if (id !== blockerId) queueTriggers(ctx, id, 'allyBlock', batch, { subject: blockerId });
     queueTriggers(ctx, blockerId, 'allyBlock', batch, { subject: blockerId });
@@ -1581,6 +1583,8 @@ function applyChosenBlockers(ctx: Ctx): void {
   // [Consecutive Blade] แต่ฝ่ายโจมตีเลือกไม่ครบ: ฝ่ายป้องกันประกาศตัวที่เหลือเอง
   if (!(battle.blockers.length < battle.maxBlockers && canBlockWith(ctx, defender).length > 0)) openFlashAfterBlock(battle, defender);
   const batch = newBatch(ctx);
+  // Q372: จำเบรฟที่ร่วมร่างอยู่ตอนเริ่มป้องกัน
+  for (const id of chosen) if (battle.bravesSeen) battle.bravesSeen[id] = [...s.cards[id]!.braves];
   for (const id of chosen) queueTriggers(ctx, id, 'block', batch);
   // เหมือนประกาศป้องกันเอง (declareBlock): "เมื่อสปิริตเราป้องกัน" + "เมื่อสปิริตคู่แข่งเสื่อมสภาพ"
   // (ผู้เล่นรายงาน: อพอลโลดราก้อนเลือกตัวที่จะสู้ → เลโอเบรฟ "สปิริต Lv3 ลงมาของคู่แข่งเสื่อมสภาพ = ฟื้นสภาพ" ไม่ทำงาน)
@@ -1712,6 +1716,8 @@ function beginAttack(ctx: Ctx, player: PlayerId, attackerId: string, fa: { attac
       }
     }
     // เอฟเฟกต์ "เมื่อสปิริตนี้โจมตี" + "เมื่อสปิริตเรา...โจมตี" (เกิดพร้อมกัน) ประมวลผลก่อนเปิด Flash timing
+    // Q372: จำเบรฟที่ร่วมร่างอยู่ตอนประกาศโจมตี (เบรฟที่มาทีหลัง = checkLateBraves)
+    s.battle.bravesSeen = { [attackerId]: [...s.cards[attackerId]!.braves] };
     const batch = newBatch(ctx);
     queueTriggers(ctx, attackerId, 'attack', batch);
     // เลเวลเพิ่มระหว่างเอฟเฟกต์ตอนประกาศโจมตี = "เมื่อโจมตี" ที่เพิ่งเข้าเงื่อนไขทำงานได้ (recheckAttackLevel ใน effects.ts)

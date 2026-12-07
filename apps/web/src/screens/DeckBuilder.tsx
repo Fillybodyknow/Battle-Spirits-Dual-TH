@@ -330,7 +330,6 @@ export function DeckBuilder() {
         >
           <FilterBar fl={fl} />
           {fl.open && <FilterPanel fl={fl} />}
-          {!fl.open && <div className="text-xs text-slate-400">{pool.length} ใบ · ลากการ์ดเข้าเด็ค หรือกดการ์ดแล้วกด + (ชื่อเดียวกันไม่เกิน {MAX} ใบ · ป้ายวงกลมแดง = Banlist ใส่ได้ตามเลข)</div>}
           <div className={`min-h-0 flex-1 overflow-y-auto pr-1 ${fl.open ? 'hidden' : ''}`}>
             {pool.length === 0 && (
               <div className="flex flex-col items-center gap-2 py-10 text-sm text-slate-400">

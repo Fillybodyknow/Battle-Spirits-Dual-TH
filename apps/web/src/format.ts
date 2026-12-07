@@ -240,6 +240,8 @@ export function formatEvent(e: GameEvent, s: GameState): string | null {
       return `[Showdown] ${name(e.cardId)} (BP ${e.bp.toLocaleString()}) vs ${name(e.targetId)} (BP ${e.targetBp.toLocaleString()})`;
     case 'soulDrive':
       return `[Soul Drive] ${name(e.cardId)} นำโซลคอร์ออกจากเกม`;
+    case 'sealed':
+      return `[Seal] ${name(e.cardId)} นำโซลคอร์ไปวางที่ไลฟ์ (ระหว่าง Seal)`;
     case 'uTrigger':
       return `[U Trigger] ${name(e.cardId)} เปิด ${name(e.revealedId)} (คอสต์ ${e.cost}) → ${e.hit ? 'ฮิต!' : 'Guard'}`;
     case 'extraTurn':

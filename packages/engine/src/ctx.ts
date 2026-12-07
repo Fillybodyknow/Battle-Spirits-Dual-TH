@@ -349,8 +349,12 @@ export function loseLife(ctx: Ctx, player: PlayerId, amount: number, winner: Pla
   const p = ctx.s.players[player];
   const n = Math.min(amount, p.life.length);
   const gone = p.life.splice(p.life.length - n, n);
-  // BS14 ควีน เมดูค: คอร์ไลฟ์ไปวอยด์
-  if (to === 'void') for (const c of gone) delete ctx.s.cores[c];
+  // BS14 ควีน เมดูค: คอร์ไลฟ์ไปวอยด์ · โซลคอร์ (ระหว่าง Seal) ไปวอยด์ไม่ได้ = ไปรีเสิร์ฟแทน (กติกา 16 ข้อ 4 · กติกา 07 ข้อ 4)
+  if (to === 'void')
+    for (const c of gone) {
+      if (ctx.s.cores[c]?.isSoul) p.reserve.push(c);
+      else delete ctx.s.cores[c];
+    }
   else (to === 'trash' ? p.trashCores : p.reserve).push(...gone);
   lostNow(n);
   emit(ctx, { type: 'lifeLost', player, amount: n, ...(attack ? { attack: true } : {}) });
