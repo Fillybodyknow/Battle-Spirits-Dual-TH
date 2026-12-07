@@ -166,6 +166,97 @@
         color: var(--gold-1);
         font-weight: 900;
       }
+      .me {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        text-align: left;
+      }
+      .me[hidden] {
+        display: none;
+      }
+      .me-pic {
+        flex: none;
+        width: 76px;
+        height: 76px;
+        border-radius: 999px;
+        padding: 3px;
+        background: linear-gradient(135deg, #fde68a, var(--gold-2) 50%, #b45309);
+        box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+      }
+      .me-clip {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 999px;
+        overflow: hidden;
+        background: #0b1430;
+      }
+      /* ครอปแบบเดียวกับรูปโปรไฟล์ในแอป (AvatarImg: กว้าง 160% เลื่อนซ้าย 30% ขึ้น 18%) */
+      .me-clip img {
+        position: absolute;
+        left: -30%;
+        top: -18%;
+        width: 160%;
+        max-width: none;
+        display: block;
+      }
+      .me-clip img.full-pic {
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .pick {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .chip {
+        min-height: 36px;
+        padding: 0 14px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: rgba(15, 23, 42, 0.6);
+        color: #bae6fd;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .chip.on {
+        border-color: var(--gold-2);
+        background: rgba(245, 158, 11, 0.15);
+        color: var(--gold-1);
+      }
+      .me-clip img.logo-pic {
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .me-text {
+        min-width: 0;
+      }
+      .me-label {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .me-name {
+        font-size: 18px;
+        font-weight: 800;
+        color: #fff1f2;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .me-hint {
+        font-size: 12px;
+        color: #7dd3fc;
+      }
       footer {
         font-size: 12px;
         color: #64748b;
@@ -185,15 +276,30 @@
       </p>
 
       <section class="panel">
+        <!-- โดเนทในนาม: รูป (รูปโปรไฟล์ในเกม bs-avatar / รูปที่อัปโหลด) + ชื่อในเกม (bs-name) -->
+        <div class="me" id="me">
+          <div class="me-pic"><div class="me-clip"><img id="me-img" alt="" /></div></div>
+          <div class="me-text">
+            <div class="me-label">ใบขอบคุณจะใช้รูปและชื่อนี้</div>
+            <div class="me-name" id="me-name"></div>
+            <div class="me-hint" id="me-hint"></div>
+          </div>
+        </div>
+        <div class="pick">
+          <button type="button" class="chip" id="pick-game">รูปโปรไฟล์ในเกม</button>
+          <button type="button" class="chip" id="pick-upload">อัปโหลดรูปเอง</button>
+          <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden />
+        </div>
         <a class="btn btn-donate" id="donate" href="#" target="_blank" rel="noopener" aria-disabled="true">สนับสนุนผ่าน EasyDonate</a>
-        <p class="hint" id="donate-hint">กดแล้วจะไปหน้าชำระเงินของ EasyDonate · ใส่ชื่อ จำนวนเงิน และข้อความได้ที่หน้านั้น</p>
+        <p class="hint" id="donate-hint">กดแล้วจะไปหน้าชำระเงินของ EasyDonate (กรอกชื่อและรหัสรูปไว้ให้แล้ว) · ใส่จำนวนเงินและข้อความได้ที่หน้านั้น</p>
       </section>
 
       <section class="panel">
         <p class="preview-title">โดเนทแล้ว ใบขอบคุณพร้อมชื่อของคุณจะขึ้นในห้อง Discord แบบนี้</p>
         <img class="preview" src="preview.png" width="720" height="480" alt="ตัวอย่างใบขอบคุณ: คุณผู้ใจดี จำนวนเงิน 100 บาท" />
         <p class="hint">ชื่อและข้อความในภาพ = ที่กรอกในหน้า EasyDonate (อีโมจิจะไม่แสดงในภาพ) · ขึ้นภายในประมาณ 1 นาที</p>
-        <p class="hint"><b style="color: #fde68a">ใส่ Player ID ของคุณในข้อความ</b> (เช่น 123-456-789 ดูได้ที่บัญชีของฉันในเกม) ใบขอบคุณจะใช้รูปโปรไฟล์ในเกมของคุณแทนโลโก้</p>
+        <p class="hint">รหัสรูป (เช่น #BS31-C003 หรือ #U-…) ในข้อความ = รูปในวงกลม · ลบออก = ใช้โลโก้เกม</p>
+        <p class="hint">รูปที่อัปโหลดใช้เฉพาะในใบขอบคุณ · รูปไม่เหมาะสมจะถูกลบ</p>
       </section>
 
       <section class="panel">
@@ -214,13 +320,149 @@
       (function () {
         var url = (window.DONATE && window.DONATE.easydonateUrl) || '';
         var a = document.getElementById('donate');
-        if (/^https:\/\//.test(url)) {
-          a.href = url;
-          a.removeAttribute('aria-disabled');
-        } else {
-          a.textContent = 'ยังไม่เปิดรับสนับสนุน';
-          document.getElementById('donate-hint').textContent = 'กำลังเตรียมช่องทางสนับสนุน กลับมาใหม่เร็ว ๆ นี้นะครับ';
+        var hint = document.getElementById('donate-hint');
+        var img = document.getElementById('me-img');
+        var meHint = document.getElementById('me-hint');
+        var pickGame = document.getElementById('pick-game');
+        var pickUpload = document.getElementById('pick-upload');
+        var file = document.getElementById('file');
+        // ค่าในเครื่อง (หน้านี้อยู่เว็บเดียวกับเกม) · อ่าน/เขียนไม่ได้ = ไม่เติม
+        var get = function (k) {
+          try {
+            return localStorage.getItem(k) || '';
+          } catch (e) {
+            return '';
+          }
+        };
+        var set = function (k, v) {
+          try {
+            localStorage.setItem(k, v);
+          } catch (e) {
+            /* ไม่จำ */
+          }
+        };
+        var name = get('bs-name').slice(0, 50);
+        var avatar = get('bs-avatar');
+        if (!/^[A-Za-z0-9]+(-[A-Za-z0-9]+)+$/.test(avatar)) avatar = '';
+        // รูปที่อัปโหลดล่าสุด (จำไว้ใช้ครั้งหน้า) · รหัส = server/donate-image.ts (12 ตัว a-z0-9)
+        var uploaded = get('bs-donate-image');
+        if (!/^[a-z0-9]{12}$/.test(uploaded)) uploaded = '';
+        var mode = get('bs-donate-pick') === 'upload' && uploaded ? 'upload' : 'game';
+        var busy = false;
+        document.getElementById('me-name').textContent = name || 'ผู้ใจดี';
+
+        function logo() {
+          img.onerror = null;
+          img.src = '../icons/icon-192.png';
+          img.className = 'logo-pic';
         }
+        function render() {
+          pickGame.className = 'chip' + (mode === 'game' ? ' on' : '');
+          pickUpload.className = 'chip' + (mode === 'upload' ? ' on' : '');
+          var tag = '';
+          if (mode === 'upload' && uploaded) {
+            tag = 'U-' + uploaded;
+            img.onerror = logo;
+            img.className = 'full-pic';
+            img.src = '../api/donate-image/' + uploaded;
+            meHint.textContent = 'รูปที่อัปโหลด · กด "อัปโหลดรูปเอง" อีกครั้งเพื่อเปลี่ยน';
+          } else if (avatar) {
+            tag = avatar;
+            // ภาพการ์ดย่อจาก repo (ชื่อไฟล์ = รหัสการ์ด) · ไม่มีภาพย่อ = ลองภาพเต็ม · ไม่มีเลย = โลโก้
+            var base = 'https://raw.githubusercontent.com/Fillybodyknow/Battle-Spirits-Dual-TH/main/assets/images/';
+            var folder = avatar.split('-')[0];
+            img.className = '';
+            img.onerror = function () {
+              img.onerror = logo;
+              img.src = base + 'cards/' + folder + '/' + avatar + '.webp';
+            };
+            img.src = base + 'card-thumbs/' + folder + '/' + avatar + '.webp';
+            meHint.textContent = 'เปลี่ยนรูปโปรไฟล์ได้ในเกม (บัญชีของฉัน → เลือกรูปโปรไฟล์)';
+          } else {
+            logo();
+            meHint.textContent = 'ยังไม่ได้ตั้งรูปโปรไฟล์ในเกม: ใบขอบคุณจะใช้โลโก้เกม หรืออัปโหลดรูปเอง';
+          }
+          if (!/^https:\/\//.test(url)) {
+            a.textContent = 'ยังไม่เปิดรับสนับสนุน';
+            hint.textContent = 'กำลังเตรียมช่องทางสนับสนุน กลับมาใหม่เร็ว ๆ นี้นะครับ';
+            return;
+          }
+          var q = [];
+          if (name) q.push('name=' + encodeURIComponent(name));
+          // รหัสรูปในข้อความ: scripts/donate-card/render.mjs อ่านแล้วใส่รูปนั้นในใบขอบคุณ
+          if (tag) q.push('message=' + encodeURIComponent('#' + tag));
+          a.href = url + (q.length ? (url.indexOf('?') < 0 ? '?' : '&') + q.join('&') : '');
+          if (busy) a.setAttribute('aria-disabled', 'true');
+          else a.removeAttribute('aria-disabled');
+        }
+
+        /** ครอปตรงกลางเป็นสี่เหลี่ยมจัตุรัส ย่อเหลือ 256×256 แล้วแปลงเป็น JPEG (ไฟล์เล็ก · ตัดข้อมูลแฝงในไฟล์เดิมทิ้ง) */
+        function shrink(f) {
+          return new Promise(function (resolve, reject) {
+            var u = URL.createObjectURL(f);
+            var im = new Image();
+            im.onload = function () {
+              var s = Math.min(im.naturalWidth, im.naturalHeight);
+              var c = document.createElement('canvas');
+              c.width = c.height = 256;
+              var g = c.getContext('2d');
+              g.fillStyle = '#0b1430';
+              g.fillRect(0, 0, 256, 256);
+              g.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, 256, 256);
+              URL.revokeObjectURL(u);
+              c.toBlob(function (b) {
+                if (b) resolve(b);
+                else reject(new Error('แปลงรูปไม่สำเร็จ'));
+              }, 'image/jpeg', 0.85);
+            };
+            im.onerror = function () {
+              URL.revokeObjectURL(u);
+              reject(new Error('เปิดไฟล์รูปนี้ไม่ได้'));
+            };
+            im.src = u;
+          });
+        }
+
+        pickGame.onclick = function () {
+          mode = 'game';
+          set('bs-donate-pick', 'game');
+          render();
+        };
+        pickUpload.onclick = function () {
+          if (!busy) file.click();
+        };
+        file.onchange = function () {
+          var f = file.files && file.files[0];
+          file.value = '';
+          if (!f) return;
+          busy = true;
+          meHint.textContent = 'กำลังอัปโหลด…';
+          render();
+          shrink(f)
+            .then(function (blob) {
+              return fetch('../api/donate-image', { method: 'POST', body: blob, headers: { 'content-type': 'image/jpeg' } });
+            })
+            .then(function (r) {
+              return r.json().then(function (j) {
+                if (!r.ok || !j.id) throw new Error(j.error || 'อัปโหลดไม่สำเร็จ');
+                return j.id;
+              });
+            })
+            .then(function (id) {
+              uploaded = id;
+              mode = 'upload';
+              set('bs-donate-image', id);
+              set('bs-donate-pick', 'upload');
+              busy = false;
+              render();
+            })
+            .catch(function (e) {
+              busy = false;
+              render();
+              meHint.textContent = 'อัปโหลดไม่สำเร็จ: ' + ((e && e.message) || 'ลองใหม่อีกครั้ง');
+            });
+        };
+        render();
       })();
     </script>
   </body>

@@ -53,8 +53,4 @@ jobs:
         working-directory: scripts/donate-card
         env:
           DISCORD_DONATE_WEBHOOK: ${{ secrets.DISCORD_DONATE_WEBHOOK }}
-          # รูปโปรไฟล์ในเกม (ผู้โดเนทใส่ Player ID ในข้อความ) · ไม่ตั้ง = ใช้โลโก้เกมเสมอ
-          # คีย์ต้องเรียก Identity Toolkit จากเซิร์ฟเวอร์ได้ (ไม่จำกัด HTTP referrer) + เปิด Anonymous sign-in ใน Firebase Auth
-          FIREBASE_API_KEY: ${{ secrets.DONATE_FIREBASE_API_KEY }}
-          FIREBASE_DATABASE_URL: ${{ secrets.DONATE_FIREBASE_DATABASE_URL }}
         run: node render.mjs

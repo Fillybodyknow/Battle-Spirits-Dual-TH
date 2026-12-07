@@ -13,7 +13,8 @@ import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const SITE = 'https://battle-eternal-duel.app';
+// DONATE_SITE = ทดสอบกับเซิร์ฟเวอร์ในเครื่อง (wrangler pages dev) · ปกติ = เว็บจริง
+const SITE = process.env.DONATE_SITE || 'https://battle-eternal-duel.app';
 
 // ---------- ข้อมูลโดเนท ----------
 const arg = (k) => {
@@ -46,86 +47,44 @@ export const forImage = (s) =>
 /** วันที่ไทย (เวลาไทย, พ.ศ.) เช่น 7 ธันวาคม 2569 */
 const thaiDate = (iso) => new Date(iso).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'long', year: 'numeric' });
 
-// ---------- รูปโปรไฟล์ในเกม: ผู้โดเนทใส่ Player ID (เช่น 832-410-658) ในข้อความ ----------
+// ---------- รูปโปรไฟล์ในเกม: หน้า /donate/ เติมรหัสรูป (รหัสการ์ด) ท้ายข้อความให้ เช่น "สู้ ๆ #BS31-C003" ----------
 const REPO = 'Fillybodyknow/Battle-Spirits-Dual-TH';
-export const PLAYER_ID = /(?<!\d)(\d{3}-\d{3}-\d{3})(?!\d)/;
-/** Player ID จาก uid: ต้องเหมือน playerId() ใน apps/web/src/account/account.ts */
-export function playerId(uid) {
-  let h = 2166136261;
-  for (let i = 0; i < uid.length; i++) h = Math.imul(h ^ uid.charCodeAt(i), 16777619) >>> 0;
-  const n = String(h % 1_000_000_000).padStart(9, '0');
-  return `${n.slice(0, 3)}-${n.slice(3, 6)}-${n.slice(6)}`;
-}
-/** ข้อความที่แสดงในภาพ: ตัด Player ID ออก (ใช้หารูปแล้ว) */
-export const withoutPlayerId = (message) => String(message ?? '').replace(PLAYER_ID, ' ').replace(/\s+/g, ' ').trim();
+/** #รหัสการ์ด (รูปแบบเดียวกับ cardNo: BS31-C003 / PX-X15 / BSC23-XCP01-2) */
+export const AVATAR_TAG = /(?:^|\s)#([A-Za-z0-9]+(?:-[A-Za-z0-9]+)+)(?=\s|$)/;
+/** ข้อความที่แสดงในภาพ: ตัดรหัสรูปออก */
+export const withoutAvatarTag = (message) => String(message ?? '').replace(AVATAR_TAG, ' ').replace(/\s+/g, ' ').trim();
 
 /**
- * Player ID ในข้อความ → รูปโปรไฟล์ในเกม (ภาพการ์ดที่ผู้เล่นเลือก) เป็น PNG data URI
- * ฐานข้อมูลอ่านได้เฉพาะคนล็อกอิน: สมัครบัญชีไม่ระบุตัวตนชั่วคราว (Firebase Auth REST) อ่านแล้วลบบัญชีทิ้ง
- * ids/<Player ID> = uid (ตรวจ playerId(uid) ซ้ำ กันคนจอง ID ของคนอื่น) → profiles/<uid>.avatar = รหัสการ์ด → ภาพจาก repo
- * ไม่มี ID / หาไม่เจอ / ผิดพลาด = null (ใช้โลโก้เกม) · ไม่ทำให้การโพสต์ล้ม
+ * รหัสรูปในข้อความ → ภาพการ์ดนั้น (จาก repo) เป็น PNG data URI
+ * ไม่มีรหัส / ไม่พบภาพ / ผิดพลาด = null (ใช้โลโก้เกม) · ไม่ทำให้การโพสต์ล้ม
  */
-export async function lookupAvatar(message, env = process.env) {
-  const m = PLAYER_ID.exec(String(message ?? ''));
+export async function lookupAvatar(message) {
+  const m = AVATAR_TAG.exec(String(message ?? ''));
   if (!m) return null;
-  const pid = m[1];
-  const key = env.FIREBASE_API_KEY;
-  const db = (env.FIREBASE_DATABASE_URL ?? '').replace(/\/+$/, '');
-  if (!key || !db) {
-    console.log('ไม่ได้ตั้งค่า Firebase: ใช้โลโก้เกม');
-    return null;
-  }
-  let token = '';
+  const cardNo = m[1];
+  const folder = cardNo.split('-')[0];
+  const base = `https://raw.githubusercontent.com/${REPO}/main/assets/images`;
+  // #U-<id> = รูปที่ผู้โดเนทอัปโหลดเอง (R2 ผ่าน /api/donate-image · server/donate-image.ts) · อื่น ๆ = รหัสการ์ด (รูปโปรไฟล์ในเกม)
+  const upload = /^U-([a-z0-9]{12})$/.exec(cardNo);
+  const urls = upload
+    ? [`${SITE}/api/donate-image/${upload[1]}`]
+    : [`${base}/card-thumbs/${folder}/${cardNo}.webp`, ...['webp', 'png', 'jpg', 'jpeg'].map((ext) => `${base}/cards/${folder}/${cardNo}.${ext}`)];
   try {
-    const su = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(key)}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ returnSecureToken: true }),
-    });
-    const sj = await su.json().catch(() => ({}));
-    token = sj.idToken ?? '';
-    // เหตุผลจาก Firebase (เช่น API_KEY_HTTP_REFERRER_BLOCKED = คีย์จำกัดเว็บไซต์ / ADMIN_ONLY_OPERATION = ปิด Anonymous sign-in)
-    if (!token) throw new Error(`signUp ${su.status} ${sj.error?.message ?? ''}`);
-    const get = async (p) => {
-      const r = await fetch(`${db}/${p}.json?auth=${encodeURIComponent(token)}`);
-      return r.ok ? r.json() : null;
-    };
-    const uid = await get(`ids/${pid}`);
-    if (typeof uid !== 'string' || playerId(uid) !== pid) {
-      console.log('ไม่พบ Player ID', pid);
-      return null;
-    }
-    const prof = await get(`profiles/${encodeURIComponent(uid)}`);
-    const cardNo = typeof prof?.avatar === 'string' ? prof.avatar : '';
-    if (!/^[A-Za-z0-9]+(-[A-Za-z0-9]+)+$/.test(cardNo)) {
-      console.log('ผู้เล่นยังไม่ได้ตั้งรูปโปรไฟล์', pid);
-      return null;
-    }
-    const folder = cardNo.split('-')[0];
-    const raw = `https://raw.githubusercontent.com/${REPO}/main/assets/images`;
-    for (const url of [`${raw}/card-thumbs/${folder}/${cardNo}.webp`, ...['webp', 'png', 'jpg', 'jpeg'].map((ext) => `${raw}/cards/${folder}/${cardNo}.${ext}`)]) {
+    for (const url of urls) {
       const r = await fetch(url);
       if (!r.ok) continue;
       // satori อ่าน webp ไม่ได้ → แปลงเป็น PNG กว้าง 480
       const { default: sharp } = await import('sharp');
       const { data, info } = await sharp(Buffer.from(await r.arrayBuffer())).resize({ width: 480 }).png().toBuffer({ resolveWithObject: true });
-      console.log('รูปโปรไฟล์', pid, cardNo);
-      return { src: 'data:image/png;base64,' + data.toString('base64'), w: info.width, h: info.height };
+      console.log('รูปโปรไฟล์', cardNo);
+      // full = รูปอัปโหลด (สี่เหลี่ยมจัตุรัสอยู่แล้ว) เต็มวงกลม · ภาพการ์ด = ครอปแบบรูปโปรไฟล์ในแอป
+      return { src: 'data:image/png;base64,' + data.toString('base64'), w: info.width, h: info.height, full: !!upload };
     }
     console.log('ไม่พบภาพการ์ด', cardNo);
-    return null;
   } catch (e) {
-    console.log('หารูปโปรไฟล์ไม่สำเร็จ:', e instanceof Error ? e.message : e);
-    return null;
-  } finally {
-    // ลบบัญชีชั่วคราว (ไม่ให้บัญชีไม่ระบุตัวตนสะสมทุกครั้งที่มีคนโดเนท)
-    if (token)
-      await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${encodeURIComponent(key)}`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ idToken: token }),
-      }).catch(() => {});
+    console.log('โหลดรูปโปรไฟล์ไม่สำเร็จ:', e instanceof Error ? e.message : e);
   }
+  return null;
 }
 
 // ---------- ภาพ ----------
@@ -163,7 +122,7 @@ export function card({ name, amount, message, time }, avatar = null) {
   const shown = cut(`คุณ${forImage(name) || 'ผู้ใจดี'}`, 30);
   const nameSize = width(shown) <= 12 ? 44 : width(shown) <= 18 ? 38 : width(shown) <= 24 ? 31 : 26;
   const amtSize = amt.length <= 6 ? 78 : amt.length <= 9 ? 66 : 54;
-  const msg = cut(forImage(withoutPlayerId(message)), 90);
+  const msg = cut(forImage(withoutAvatarTag(message)), 90);
   return h(
     'div',
     { width: W, height: H, position: 'relative', fontFamily: 'Latin, Thai', color: INK, background: 'linear-gradient(160deg, #0a0f22 0%, #12214a 55%, #0b1226 100%)' },
@@ -184,7 +143,9 @@ export function card({ name, amount, message, time }, avatar = null) {
         avatar
           ? // รูปโปรไฟล์: ครอปแบบเดียวกับ AvatarImg ในแอป (กว้าง 160% เลื่อนซ้าย 30% ขึ้น 18%)
             h('div', { position: 'relative', width: 326, height: 326, borderRadius: 999, overflow: 'hidden' },
-              img(avatar.src, { position: 'absolute', left: -98, top: -59, width: 522, height: Math.round((522 * avatar.h) / avatar.w) }),
+              avatar.full
+                ? img(avatar.src, { position: 'absolute', left: 0, top: 0, width: 326, height: 326 })
+                : img(avatar.src, { position: 'absolute', left: -98, top: -59, width: 522, height: Math.round((522 * avatar.h) / avatar.w) }),
             )
           : img(icon, { width: 250, height: 250, borderRadius: 50 }),
       ),
