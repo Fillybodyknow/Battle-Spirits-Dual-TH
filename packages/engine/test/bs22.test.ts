@@ -584,9 +584,9 @@ describe('BS22 (BS28 เหลือง)', () => {
     expect(costBlockBan(s, db, usagi, lv2)).not.toBeNull();
   });
 
-  it('เคปเพนต้นฝึกหัด: สปิริตชื่อ "เพนต้น" ของเราไม่ถูกป้องกันโดยอัลติเมท', () => {
+  it('เคปเพนตันฝึกหัด: สปิริตชื่อ "เพนตัน" ของเราไม่ถูกป้องกันโดยอัลติเมท', () => {
     const s = setup();
-    const pen = put(s, 'p1', no('เคปเพนต้นฝึกหัด'), 1);
+    const pen = put(s, 'p1', no('เคปเพนตันฝึกหัด'), 1);
     const ult = put(s, 'p2', no('อัลติเมท คางุยะ'), 1);
     const sp = put(s, 'p2', DARIU, 1);
     s.turnPlayer = 'p1';

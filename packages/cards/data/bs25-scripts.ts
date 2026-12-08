@@ -769,7 +769,7 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
     // สปิริตเผ่า [นักวิจัย] ของเราได้รับ "ถูกทำลายโดยคู่แข่ง: จั่ว 1"
     { kind: 'trigger', on: 'allyDestroyed', levels: ALL3, subject: { byOpponent: true, types: SPIRIT, family: RESEARCHER }, steps: [draw()] },
   ],
-  'นักดาบเวทมนตร์ เคปเพนต้น': [
+  'นักดาบเวทมนตร์ เคปเพนตัน': [
     {
       kind: 'trigger',
       on: 'allySummoned',
@@ -777,7 +777,7 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
       ownTurnOnly: true,
       mainStepOnly: true,
       // ไม่ทำงานตอนการ์ดนี้เองถูกอัญเชิญ (แนวเดียวกับ Q&A ทางการ Q5238 บิยาคี · 86.3.0)
-      subject: { types: SPIRITISH, nameIncludes: ['เพนต้น', 'อองเปอเรอร์'], other: true },
+      subject: { types: SPIRITISH, nameIncludes: ['เพนตัน', 'อองเปอเรอร์'], other: true },
       steps: [draw()],
     },
     { kind: 'staticBp', levels: L23, if: { attackStep: true }, scope: { own: { types: SPIRITISH, family: 'วิหคสังคีต' } }, amount: 3000 },

@@ -19,6 +19,7 @@ import {
   currentBp,
   effectsNegated,
   effectSummonTax,
+  handCards,
   handMagic,
   isSpiritLike,
   payableCost,
@@ -407,7 +408,7 @@ function flashPlays(s: GameState, db: CardDatabase, me: PlayerId): Action[] {
 
 function activations(s: GameState, db: CardDatabase, me: PlayerId): Action[] {
   const out: Action[] = [];
-  for (const id of ownField(s, me)) {
+  for (const id of [...ownField(s, me), ...handCards(s, me)]) {
     for (const o of activatableOptions(s, db, me, id)) {
       // Flash ที่ไม่จำกัดครั้ง (เทนากะโคกาเนะ: ย้ายเบรฟไปมาระหว่างอัลติเมท) = บอทกดซ้ำไม่จบ → ใบเดียวกันเทิร์นละไม่เกิน 3 ครั้ง (เฉพาะบอท)
       if (s.cards[o.from]!.usedThisTurn.filter((x) => x === o.ability.source).length >= 3) continue;
@@ -451,7 +452,13 @@ function choiceActions(s: GameState, db: CardDatabase, me: PlayerId, c: PendingC
       break;
     }
     case 'payCost': {
-      const pay = payFrom(s, me, c.cost) ?? coresAnywhere(s, db, me, c.cost);
+      let pay = payFrom(s, me, c.cost) ?? coresAnywhere(s, db, me, c.cost);
+      // BS35 บุเกชะ-ดราก้อน: ต้องจ่ายด้วยโซลคอร์ = ใส่โซลคอร์เป็นเม็ดแรก
+      if (c.step.do === 'payBurstTax' && c.step.soul) {
+        const soul = [...s.players[me].reserve, ...ownField(s, me).flatMap((id) => s.cards[id]!.cores)].find((id) => s.cores[id]?.isSoul);
+        const rest = (coresAnywhere(s, db, me, c.cost) ?? []).filter((id) => id !== soul);
+        pay = soul && rest.length >= c.cost - 1 ? [soul, ...rest.slice(0, c.cost - 1)] : null;
+      }
       if (pay) picks.push({ pay });
       picks.push(null);
       break;

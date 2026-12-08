@@ -171,6 +171,8 @@ export interface Battle {
   resolveEffects?: QueuedEffect[];
   /** SD23: ปลุก trigger battleResolve ของการต่อสู้นี้แล้ว */
   resolveTriggersQueued?: true;
+  /** BS35 กลอเรียส-ชีพ: ถามทิ้งเด็คแทนการเสียไลฟ์จากการโจมตีนี้แล้ว (asked) / ใช้แล้ว = ไลฟ์ไม่ลด (used) */
+  lifeGuard?: 'asked' | 'used';
   /** BS14 Curse: ผู้ป้องกันตอนตัดสินผลการต่อสู้ */
   blockersAtResolve?: string[];
   /** BS15 โคริสทัล: ไม่ถูกทำลายในการต่อสู้นี้ */
@@ -182,7 +184,7 @@ export interface Battle {
   /** เหมือน lifeOnBlockerDestroyed แต่นับเฉพาะเมื่อใช้ [Consecutive Blade] */
   lifeOnBlockerDestroyedByBlade: number;
   /** สปิริตคู่แข่งที่ต่อสู้อยู่ถูกทำลาย/สูญสลาย → ส่งคอร์ไลฟ์ของเจ้าของ (ดุ๊คคิงเทารอส) */
-  lifeOnBattlerGone?: { amount: number; to: 'reserve' | 'trash'; ifUTriggerHit?: true };
+  lifeOnBattlerGone?: { amount: number; to: 'reserve' | 'trash'; ifUTriggerHit?: true; soulCost?: true };
   /** SD25: U Trigger ของผู้โจมตีฮิตแล้วในการต่อสู้นี้ */
   uTriggerHit?: true;
   /** สปิริตที่ฟื้นสภาพเมื่อชนะและทำลายสปิริตคู่แข่งจากการเทียบ BP */
@@ -199,6 +201,8 @@ export interface Battle {
   unblockable?: 'all' | 'spirits' | 'ultimates';
   /** ในการต่อสู้นี้ ตัวที่เสื่อมสภาพป้องกันได้ (ตัวที่ฟื้นสภาพป้องกันไม่ได้) และฟื้นสภาพเมื่อป้องกัน (รินเนะ) */
   exhaustedBlock?: boolean;
+  /** BS35 Soar: ฝ่ายป้องกันสั่งป้องกันด้วยสปิริต/อัลติเมทที่เสื่อมสภาพได้ด้วย (ตัวที่ฟื้นสภาพก็ยังป้องกันได้) */
+  exhaustedMayBlock?: true;
   /** จบ Attack Step เมื่อจบการต่อสู้นี้ ถ้าเงื่อนไขของผู้เล่นนี้เป็นจริงตอนจบ (ยูคิเกิร์ล) */
   endAttackStepIf?: { player: PlayerId; sourceId: string; cond: Condition };
   /** คู่แข่งต้องส่งคอร์รีเสิร์ฟ N เม็ดลงแทรชก่อนป้องกัน (ฮิเมะเนโกะ) · paid = จ่ายแล้วในการต่อสู้นี้ */
@@ -287,6 +291,8 @@ export interface Battle {
   pairBlock?: boolean;
   /** BS10 เจเนอรัล: ในการต่อสู้นี้เทียบ Lv แทน BP */
   compareLevel?: boolean;
+  /** BS35 ฟรุตเชนจ์: เมื่อเทียบ BP สลับ BP ของทั้งสองฝ่าย */
+  swapBp?: boolean;
   /** BS11 อิตทัน โมเมน: ผู้เล่นนี้ (ฝ่ายโจมตี) ที่ Lv ผู้โจมตี ≥ ผู้ป้องกัน = ไม่เทียบ BP ถือว่าไม่ถูกป้องกัน */
   levelUnblock?: PlayerId;
   /** ปลุก trigger "เมื่อจบการต่อสู้ของสปิริตเรา" แล้ว (endBattle ถูกเรียกซ้ำหลังผู้เล่นเลือก) */
@@ -300,6 +306,10 @@ export interface Battle {
 /** เอฟเฟกต์ที่รอประมวลผล (หัวคิวคือที่กำลังทำ) */
 export interface QueuedEffect {
   controller: PlayerId;
+  /** BS35 No.44 บิ๊กมินิท: เอฟเฟกต์นี้ปลุก trigger oppReturnedToHand แล้ว (นำกลับหลายตัวในเอฟเฟกต์เดียว = ครั้งเดียว) */
+  oppReturnedFired?: true;
+  /** BS35 กลอเรียส-ชีพ: ถามคู่แข่งเรื่องทิ้งเด็คแทนการเสียไลฟ์ของเอฟเฟกต์นี้แล้ว */
+  lifeGuardAsked?: true;
   /** มือที่เพิ่มขึ้นระหว่างเอฟเฟกต์นี้นับให้ผู้เล่นนี้ (เบรฟตามร่างต้นขึ้นมือ = ผู้ควบคุมเอฟเฟกต์ที่นำร่างต้นออก · null = ไม่นับ) ไม่มี = controller */
   handGainBy?: PlayerId | null;
   /** BS28 โลกิ: การ์ดคู่แข่งที่ opponentTotalBp (deckBottom) ย้ายไปใต้สุดเด็คแล้ว รอเรียงลำดับ */
@@ -643,7 +653,7 @@ export interface GameState {
   turnRage?: { cardId: string; turn: number }[];
   /** BS16 โบนเซเบอร์ไทเกอร์: ในเทิร์นนี้ การ์ดของ player ที่ตรงตัวกรอง คอสต์ +amount */
   turnCostBoosts?: { player: PlayerId; turn: number; filter: CardFilter; amount: number }[];
-  /** BS17 เพนต้น / พาวเวอร์ดาวน์: ในเทิร์นนี้ เด็คของ player จะไม่ถูกทิ้ง (cardId/source = ต้นเหตุ) */
+  /** BS17 เพนตัน / พาวเวอร์ดาวน์: ในเทิร์นนี้ เด็คของ player จะไม่ถูกทิ้ง (cardId/source = ต้นเหตุ) */
   noMillTurns?: { player: PlayerId; turn: number; cardId: string; source: number }[];
   /** BS17 ออริฮาลคอน โกเล็ม: ในเทิร์นนี้ เมื่อ player ทิ้งเด็คคู่แข่งตั้งแต่ min ใบในครั้งเดียว = ไลฟ์คู่แข่ง 1 เม็ดไปรีเสิร์ฟ */
   bigMillLife?: { player: PlayerId; turn: number; min: number; sourceId: string }[];
@@ -731,6 +741,10 @@ export interface GameState {
   soulInTrashSeen?: Partial<Record<PlayerId, boolean>>;
   /** กติกา 16 Seal: การ์ดที่ Seal ล่าสุดของผู้เล่นนั้น (ต้นเหตุของตัวเลือกปลด Seal ตอนไลฟ์ลด) */
   sealBy?: Partial<Record<PlayerId, string>>;
+  /** BS35 วิริจิโอรัส: การ์ดที่ฟื้นสภาพไม่ได้ตลอดเกม (ล้างเมื่อออกจากสนาม) */
+  refreshLocksGame?: { cardId: string; by: string; source: number }[];
+  /** BS35 กลอเรียส-ชีพ: ผู้เล่นนี้เพิ่งทิ้งเด็คแทนการเสียไลฟ์ (step opponentLifeToReserve ที่รออยู่ข้าม 1 ครั้ง) */
+  lifeGuardUsed?: PlayerId;
   /** กติกา 16 ข้อ 3: ไลฟ์ลดระหว่าง Seal เอาคอร์ปกติออกไปแล้ว = ถามเจ้าของไลฟ์ว่าจะเอาโซลคอร์ออกแทนไหม (coreId = คอร์ปกติที่ออกไป · to = ที่ที่คอร์ไลฟ์ไป) */
   unsealOffer?: { player: PlayerId; coreId: string; to: 'reserve' | 'trash' }[];
   // ---------------- BS10
@@ -955,6 +969,8 @@ export type GameEvent =
   | { type: 'coresToTrash'; cardId: string; count: number }
   | { type: 'cardsToDeckBottom'; player: PlayerId; cardIds: string[] }
   | { type: 'braved'; cardId: string; hostId: string }
+  /** BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: การ์ดในมือสลับกับสปิริตบนสนาม (fieldId = ตำแหน่งบนสนาม ตอนนี้เป็นการ์ดใบใหม่ · handId = ใบเดิมที่ขึ้นมือ) */
+  | { type: 'cardSwapped'; player: PlayerId; fieldId: string; handId: string }
   /** ผู้ร่วมร่างออกจากสนาม: Brave อยู่ต่อ (stays) หรือลง Trash */
   | { type: 'braveSeparated'; cardId: string; stays: boolean; /** ไม่คงอยู่: ตามร่างต้นไป (ไม่มี = แทรช) */ to?: 'hand' | 'deckTop' | 'deckBottom' }
   | { type: 'catalyze'; cardId: string; burstId: string; /** BSC03 บาเซล (U Trigger): สั่งใช้เบิร์สธรรมดาโดยไม่สนเงื่อนไข ไม่ใช่ Catalyze */ plain?: true }

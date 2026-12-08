@@ -141,7 +141,7 @@ describe('SD35 (Starter Deck สิบสองจักรพรรดิเท
   it('มิสทรัล-บิท Leap (ระหว่าง Seal · Lv2): นำสปิริตเสื่อมสภาพของคู่แข่งขึ้นมือ → ไลฟ์คู่แข่ง 1 ไปรีเสิร์ฟ + วางคอร์บนจักรพรรดิเทพ/สิบมงกุฎทุกตัว', () => {
     let s = setup();
     const mb = put(s, 'p1', no(MISTRAL), 2);
-    const crown = put(s, 'p1', no('สัตว์กระโดดแห่งโอตสึ ดร็อปล็อป'), 1);
+    const crown = put(s, 'p1', no('สัตว์กระโดดลำดับที่สอง ดร็อปล็อป'), 1);
     const foe = put(s, 'p2', DARIU, 1);
     s.cards[foe]!.state = 'exhausted';
     // ระหว่าง Seal: โซลคอร์ของ p1 อยู่ในไลฟ์

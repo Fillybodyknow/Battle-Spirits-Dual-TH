@@ -1,16 +1,19 @@
 import type { CardDatabase, CardDef, Step } from '@bs/cards';
 import { normalizeImagine, assertUsableCore, checkDepletion, checkLifeZero, destroy, flushDepleting, drawCard, emit, emitStatic, endGame, lifeDamageLeft, loseLife, newCore, payCost, pendBurst, setPhase, trashBannedBraves, type Ctx } from './ctx';
-import { destroyCard, enqueue, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue } from './effects';
+import { destroyCard, enqueue, guardedLifeLoss, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue } from './effects';
 import { nextRandom, shuffle } from './rng';
 import { normalizeSeats } from './seats';
 import { burstSetDone } from './seats';
 import { activeSeat, allZones, asSeat, ownField, restoreSeats, seatOfCard, seatsOf, teamHand, teamTrash, useSeat } from './seats';
 import {
   bravedTaxPool,
+  handCards,
   lifeShielded,
   attackTaxFor,
   symbolOverrideOf,
   lifeVoidSource,
+  lifeMillGuardSource,
+  magicCoreTax,
   forcedBlocker,
   attackReserveTaxFor,
   nexusExhaustPayMax,
@@ -556,7 +559,8 @@ function enterAttackStep(ctx: Ctx, player: PlayerId): void {
   const batch = newBatch(ctx);
   // BSC22 รีเทิร์นดรอว์: การ์ดในแทรชที่มี trigger zone 'trash' ทำงานด้วย
   for (const id of [...ctx.s.players[player].field, ...teamTrash(ctx.s, player)]) queueTriggers(ctx, id, 'ownAttackStepStart', batch);
-  for (const id of [...ctx.s.players[opponentOf(player)].field]) queueTriggers(ctx, id, 'oppAttackStepStart', batch);
+  // BS35 มาจิกโรป: การ์ดในมือที่มี trigger zone 'hand' ทำงานด้วย (ใช้เมจิคจากมือ)
+  for (const id of [...ctx.s.players[opponentOf(player)].field, ...teamHand(ctx.s, opponentOf(player))]) queueTriggers(ctx, id, 'oppAttackStepStart', batch);
   runQueue(ctx);
 }
 
@@ -1040,6 +1044,12 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
             },
           ]
         : effects.flatMap((m) => m.steps);
+    // BS35 ดีเอส-เรย์ส: ใช้การ์ดเมจิค = นำคอร์ของสปิริตตัวเองไปวอยด์ก่อน (ภาษี · บังคับ)
+    const coreTax = def.type === 'magic' ? magicCoreTax(s, ctx.db, player) : { count: 0, src: null };
+    if (coreTax.count > 0) {
+      emitStatic(ctx, coreTax.src);
+      steps.unshift({ do: 'ownSpiritCoresToVoid', count: coreTax.count });
+    }
     enqueue(ctx, {
       controller: player,
       sourceId: cardId,
@@ -1349,7 +1359,8 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     if (!flash && !mainNow) fail('WRONG_PHASE', 'ใช้เอฟเฟกต์ Flash ได้ใน Flash timing หรือเมนสเต็ปของเรา');
     if (flash && flash.priority !== player) fail('NOT_YOUR_PRIORITY', 'ยังไม่ถึงตาคุณใน Flash timing');
     if (s.battle?.noFlash === player) fail('NO_FLASH', 'ในการต่อสู้นี้ใช้เอฟเฟกต์แฟลชไม่ได้');
-    fieldCard(s, player, cardId);
+    // BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: Flash ที่ใช้จากการ์ดในมือ (activated zone: 'hand')
+    if (!handCards(s, player).includes(cardId)) fieldCard(s, player, cardId);
     // from = การ์ดเจ้าของเอฟเฟกต์ (ผู้ร่วมร่างกับ Brave อาจมีเอฟเฟกต์บรรทัดเดียวกัน)
     const opt = activatableOptions(s, db, player, cardId).find((o) => o.ability.source === source && (from === undefined || o.from === from));
     if (!opt) fail('CANNOT_ACTIVATE', 'ใช้เอฟเฟกต์นี้ไม่ได้ตอนนี้');
@@ -1702,7 +1713,7 @@ function lifeOnBlocked(ctx: Ctx): void {
     if (marks.length > 0 && ctx.db.get(atk.cardNo).type === 'ultimate' && b.blockers.some((x) => ['spirit', 'brave'].includes(ctx.db.get(s.cards[x]!.cardNo).type))) {
       b.ultBlockedLifeDone = true;
       const defender = opponentOf(atk.owner);
-      for (const m of marks) if (!loseLife(ctx, defender, 1, atk.owner, 'reserve', false, { bySource: m.sourceId })) queueLifeLostTriggers(ctx, defender, 1, b.attackerId);
+      for (const m of marks) if (!guardedLifeLoss(ctx, defender, 1, atk.owner, 'reserve', m.sourceId) && !loseLife(ctx, defender, 1, atk.owner, 'reserve', false, { bySource: m.sourceId })) queueLifeLostTriggers(ctx, defender, 1, b.attackerId);
     }
   }
   const lb = b?.lifeOnBlocked;
@@ -1713,7 +1724,7 @@ function lifeOnBlocked(ctx: Ctx): void {
   lb.done = true;
   const defender = opponentOf(lb.player);
   const amount = lb.perOpponentUnder ? lb.amount * Math.floor(underTotal(s, defender) / lb.perOpponentUnder) : lb.amount;
-  if (amount > 0 && !loseLife(ctx, defender, amount, lb.player, 'reserve', false, { bySource: b.attackerId })) queueLifeLostTriggers(ctx, defender, amount, b.attackerId);
+  if (amount > 0 && !guardedLifeLoss(ctx, defender, amount, lb.player, 'reserve', b.attackerId) && !loseLife(ctx, defender, amount, lb.player, 'reserve', false, { bySource: b.attackerId })) queueLifeLostTriggers(ctx, defender, amount, b.attackerId);
 }
 
 function openFlashAfterBlock(battle: NonNullable<GameState['battle']>, defender: PlayerId): void {
@@ -1920,6 +1931,33 @@ function resolveBattle(ctx: Ctx): void {
     dmg = Math.min(dmg, lifeDamageLeft(s, defender));
     // SD19 เบลซซิ่งเบิร์ส: ในเทิร์นนี้ การโจมตีของสปิริตคู่แข่งทำให้ไลฟ์ลดลงได้ครั้งละ 1
     if (dmg > 1 && perAttackLifeCapped(s, db, defender, attacker.id)) dmg = 1;
+    // BS35 กลอเรียส-ชีพ: ไลฟ์จะลดโดยคู่แข่ง = เจ้าของไลฟ์เลือกทิ้งเด็คแทนได้ (ถามครั้งเดียวต่อการต่อสู้ · พักการตัดสินผลไว้ระหว่างถาม)
+    if (dmg > 0 && !battle.lifeGuard) {
+      const g = lifeMillGuardSource(s, db, defender);
+      if (g) {
+        battle.lifeGuard = 'asked';
+        const name = db.get(s.cards[g.cardId]!.cardNo).name;
+        enqueue(ctx, {
+          controller: defender,
+          sourceId: g.cardId,
+          source: g.source,
+          steps: [{ do: 'chooseOne', options: [{ label: `ทิ้งการ์ด ${g.count} ใบจากบนสุดเด็ค: ไลฟ์ไม่ลด (${name})`, steps: [{ do: 'lifeGuardMill', count: g.count, battle: true }] }, { label: 'ไม่ใช้: เสียไลฟ์ตามปกติ', steps: [] }] }],
+          paidWithSoul: false,
+          trashWhenDone: false,
+        });
+        runQueue(ctx);
+        if (s.winner || !s.battle) return;
+        if (s.choice) {
+          s.resume = 'resolveBattle';
+          return;
+        }
+        if (!inBattle(s, battle.attackerId)) {
+          endBattle(ctx);
+          return;
+        }
+      }
+    }
+    if (battle.lifeGuard === 'used') dmg = 0;
     // ลองเคพ: เสียหายได้ 1 เม็ดต่อสปิริต 1 ตัวต่อเทิร์น
     if (dmg > 0 && lifeDamageCapped(s, db, defender, attacker.id)) {
       const rec = s.lifeDamageBy?.turn === s.turn && s.lifeDamageBy.player === defender ? s.lifeDamageBy : { turn: s.turn, player: defender, ids: [] as string[] };
@@ -1955,14 +1993,15 @@ function resolveBattle(ctx: Ctx): void {
       return battle.compareLevel ? cardLevel(s, db, who) : currentBp(s, db, who);
     };
     const bpA = power(attacker.id);
-    const results = blockers.map((id) => ({ id, bp: power(id) }));
-    const destroyedBlockers = results.filter((r) => r.bp <= bpA).map((r) => r.id);
-    const attackerLoses = results.some((r) => bpA <= r.bp);
+    // BS35 ฟรุตเชนจ์: เมื่อเทียบ BP สลับ BP ของทั้งสองฝ่าย (atk = BP ของผู้โจมตีที่ใช้เทียบกับผู้ป้องกันตัวนั้น)
+    const results = blockers.map((id) => (battle.swapBp && !battle.compareLevel ? { id, bp: bpA, atk: power(id) } : { id, bp: power(id), atk: bpA }));
+    const destroyedBlockers = results.filter((r) => r.bp <= r.atk).map((r) => r.id);
+    const attackerLoses = results.some((r) => r.atk <= r.bp);
     // BS17 ธงโจรสลัดมังกรสามหัว: จดการ์ดที่ถูกทำลายจากการเทียบ BP
     battle.bpDestroyed = [...destroyedBlockers, ...(attackerLoses ? [attacker.id] : [])];
     for (const id of destroyedBlockers) destroyCard(ctx, id, attacker.owner, { bySource: attacker.id });
     if (s.winner) return;
-    if (attackerLoses) destroyCard(ctx, attacker.id, defender, { bySource: results.find((r) => bpA <= r.bp)!.id });
+    if (attackerLoses) destroyCard(ctx, attacker.id, defender, { bySource: results.find((r) => r.atk <= r.bp)!.id });
     // BS24 อัลฟาร์ด: อัลติเมทนี้ถูกทำลายจากการเทียบ BP เพียงฝ่ายเดียว = ทำลายการ์ดคู่แข่งที่ต่อสู้อยู่ 1 ตัว
     if (attackerLoses && destroyedBlockers.length === 0 && (battle.lossRevenge ?? []).includes(attacker.id)) {
       const foe = blockers.find((id) => s.players[defender].field.includes(id));
@@ -1974,7 +2013,7 @@ function resolveBattle(ctx: Ctx): void {
       const batch = newBatch(ctx);
       const winners: string[] = [];
       if (!attackerLoses && destroyedBlockers.length > 0) winners.push(attacker.id);
-      for (const r of results) if (r.bp > bpA) winners.push(r.id);
+      for (const r of results) if (r.bp > r.atk) winners.push(r.id);
       for (const w of winners) {
         if (!s.cards[w] || !s.players[s.cards[w]!.owner].field.includes(w)) continue;
         // BS16 เอ็นเตอร์ไพรซ์: "เมื่อทำลายได้ด้วยการเทียบ BP เท่านั้น"
@@ -2003,10 +2042,10 @@ function resolveBattle(ctx: Ctx): void {
       refreshByEffect(ctx, attacker.id, attacker.id);
     }
     // BS15 โคเคทริส: ผู้ป้องกันที่ชนะและทำลายผู้โจมตีจากการเทียบ BP → ฟื้นสภาพ
-    for (const r of results) if (r.bp > bpA && inBattle(s, r.id) && winRefresh(r.id, [attacker.id])) refreshByEffect(ctx, r.id, r.id);
+    for (const r of results) if (r.bp > r.atk && inBattle(s, r.id) && winRefresh(r.id, [attacker.id])) refreshByEffect(ctx, r.id, r.id);
 
     const perBlocker = battle.lifeOnBlockerDestroyed + (battle.consecutiveBlade ? battle.lifeOnBlockerDestroyedByBlade : 0);
-    if (destroyedBlockers.length > 0 && perBlocker > 0) {
+    if (destroyedBlockers.length > 0 && perBlocker > 0 && !guardedLifeLoss(ctx, defender, perBlocker * destroyedBlockers.length, attacker.owner, 'reserve', attacker.id)) {
       if (loseLife(ctx, defender, perBlocker * destroyedBlockers.length, attacker.owner)) return;
       lostLife = true;
       queueLifeLostTriggers(ctx, defender, perBlocker * destroyedBlockers.length, attacker.id);
@@ -2014,7 +2053,7 @@ function resolveBattle(ctx: Ctx): void {
     // อุสึบะคาเงโร่: ชนะและทำลายจากการเทียบ BP → ส่งคอร์ไลฟ์คู่แข่งลงแทรช
     // [Consecutive Blade] ทำลายผู้ป้องกันได้ 2 ตัว ก็เกิดผลครั้งเดียว (กติกา 14 Consecutive Blade ข้อควรรู้ 2: เบรฟแบบเบโอวูฟ)
     const toTrash = !attackerLoses ? (battle.lifeOnBlockerDestroyedTrash ?? 0) : 0;
-    if (destroyedBlockers.length > 0 && toTrash > 0) {
+    if (destroyedBlockers.length > 0 && toTrash > 0 && !guardedLifeLoss(ctx, defender, toTrash, attacker.owner, 'trash', attacker.id)) {
       if (loseLife(ctx, defender, toTrash, attacker.owner, 'trash')) return;
       lostLife = true;
       queueLifeLostTriggers(ctx, defender, toTrash, attacker.id);

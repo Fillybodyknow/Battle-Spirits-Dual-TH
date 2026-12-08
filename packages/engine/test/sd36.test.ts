@@ -147,7 +147,7 @@ describe('SD36 (Starter Deck เทพผู้ชั่วร้าย · อ�
     put(s, 'p1', no('นักบวชเทพผู้ชั่วร้าย คริเก็ตส์'), 3); // Lv4
     const res = normal(s, 'p1');
     // ดร็อปล็อป (SD35 สีเขียว): เมื่อถูกอัญเชิญ = วางคอร์จากวอยด์ที่รีเสิร์ฟ
-    const drop = card(s, 'p1', no('สัตว์กระโดดแห่งโอตสึ ดร็อปล็อป'), 'hand');
+    const drop = card(s, 'p1', no('สัตว์กระโดดลำดับที่สอง ดร็อปล็อป'), 'hand');
     s = act(s, { type: 'summon', player: 'p1', cardId: drop, payment: res.slice(0, 3), placement: res.slice(3, 4) });
     const reserve = s.players.p1.reserve.length;
     expect(s.choice).toBeNull();

@@ -235,13 +235,13 @@ export const BS17_SCRIPTS: Record<string, CardScript> = {
     { kind: 'lowBpLifeShield', levels: ALL3, if: oppAttackStep, maxBp: 5000 },
     { kind: 'costBoost', levels: L23, if: { ownAttackStep: true }, filter: { types: ['ultimate'], family: GANDHARVA }, amount: 2 },
   ],
-  'อัศวินศักดิ์สิทธิ์ เพนต้น': [
+  'อัศวินศักดิ์สิทธิ์ เพนตัน': [
     {
       kind: 'trigger',
       on: ['milledByOpponent', 'uTriggeredByOpponent'],
       zone: 'trash',
       levels: [],
-      steps: [may('อัญเชิญเพนต้นจากแทรชโดยไม่จ่ายคอสต์', [{ do: 'summonThisFree' }]), { do: 'noMillThisTurn' }],
+      steps: [may('อัญเชิญเพนตันจากแทรชโดยไม่จ่ายคอสต์', [{ do: 'summonThisFree' }]), { do: 'noMillThisTurn' }],
     },
     { kind: 'noMill', levels: ALL3, ownOnly: true },
     { kind: 'staticBp', levels: L23, if: { all: [{ attackStep: true }, ownUltimate] }, scope: { self: true }, amount: 10000 },

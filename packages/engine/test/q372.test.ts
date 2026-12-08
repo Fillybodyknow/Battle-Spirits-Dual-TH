@@ -92,3 +92,20 @@ describe('Q372: เบรฟที่ร่วมร่างหลังปร�
     expect(s.cards[other]!.state).toBe('exhausted');
   });
 });
+
+describe('เบรฟที่อัญเชิญมาร่วมร่างทันที กับ "เมื่อเบรฟ…ของเราถูกอัญเชิญ"', () => {
+  it('อัญเชิญดาบปีกวายุ โควจิกิริ มาร่วมร่างโดยตรง: แอคทีออนในมือทำงาน (ผู้เล่นรายงาน 86.7.3) · "เมื่อสปิริต…ถูกอัญเชิญ" ไม่ทำงาน', () => {
+    let s = setup();
+    const host = put(s, BIG, 1);
+    const brave = `q372-kj-${++seq}`;
+    s.cards[brave] = { id: brave, cardNo: no('ดาบปีกวายุ โควจิกิริ'), owner: 'p1', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    const acteon = `q372-ac-${++seq}`;
+    s.cards[acteon] = { id: acteon, cardNo: no('จักรพรรดิดาบแมลง แอคทีออน'), owner: 'p1', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.players.p1.hand.push(brave, acteon);
+    const cost = payableCost(s, db, 'p1', db.get(no('ดาบปีกวายุ โควจิกิริ')));
+    const res = s.players.p1.reserve.filter((c) => !s.cores[c]!.isSoul);
+    s = act(s, { type: 'summon', player: 'p1', cardId: brave, payment: res.slice(0, cost), placement: [], braveOnto: host });
+    expect(s.cards[host]!.braves).toContain(brave);
+    expect(s.choice?.sourceId).toBe(acteon);
+  });
+});

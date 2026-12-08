@@ -278,6 +278,19 @@ describe('Booster Set 15 (เหลือง)', () => {
     expect(s.cards[tired]!.state).toBe('exhausted');
   });
 
+  it('หอสมุดคัมภีร์: อัลติเมทไม่ใช่สปิริต = ฟื้นสภาพโดยเอฟเฟกต์ได้ (ผู้เล่นรายงาน 86.7.3: อัลติเมท ดรายแอน)', () => {
+    let s = setup();
+    put(s, 'p2', no('หอสมุดคัมภีร์เวทที่ถูกผนึก'), 0);
+    const ult = put(s, 'p1', no('อัลติเมท ดรายแอน'), 3);
+    const spirit = put(s, 'p1', DARIU, 1);
+    s.cards[ult]!.state = 'exhausted';
+    s.cards[spirit]!.state = 'exhausted';
+    queueItem(s, ult, [{ do: 'refreshAllAllies' }]);
+    s = act(s, { type: 'endMain', player: 'p1' });
+    expect(s.cards[ult]!.state).toBe('refresh');
+    expect(s.cards[spirit]!.state).toBe('exhausted');
+  });
+
   it('โคริสทัล: จบการต่อสู้ทำลายตัวเอง · U Trigger ฮิต = ในการต่อสู้นี้ไม่ถูกทำลาย', () => {
     for (const [top, survives] of [[DARIU, true], [BLADE, false]] as const) {
       let s = setup();

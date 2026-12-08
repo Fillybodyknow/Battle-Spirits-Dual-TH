@@ -200,7 +200,7 @@ export const BS15_SCRIPTS: Record<string, CardScript> = {
     { kind: 'trigger', on: ['attack', 'block'], levels: ALL3, steps: [{ do: 'disableChosenOpponent', filter: { types: SPIRIT } }] },
     { kind: 'effectImmune', levels: L23, scope: { own: { types: SPIRIT, family: DIVA } }, types: ['spirit'], if: ownUltimate },
   ],
-  อัศวินเพนต้น: [
+  อัศวินเพนตัน: [
     {
       kind: 'trigger',
       on: ['allyDestroyed', 'allyDepletedByOpponent'],
@@ -247,7 +247,7 @@ export const BS15_SCRIPTS: Record<string, CardScript> = {
     yellowUnblockTrigger(U45),
   ],
   'อัลติเมท อองเปอเรอร์': [
-    uTrigger(U345, [{ do: 'summonFromHandFree', filter: { types: ['spirit'], nameIncludes: ['เพนต้น'] }, noTriggers: true, per: { uTriggerCost: true } }]),
+    uTrigger(U345, [{ do: 'summonFromHandFree', filter: { types: ['spirit'], nameIncludes: ['เพนตัน'] }, noTriggers: true, per: { uTriggerCost: true } }]),
   ],
   'อัลติเมท มิคาฟาร์': [
     uTrigger(U345, [{ do: 'magicBounceLifeThisTurn' }]),

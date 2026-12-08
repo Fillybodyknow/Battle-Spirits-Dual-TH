@@ -164,9 +164,9 @@ export const BSC02_SCRIPTS: Record<string, CardScript> = {
   'ริวเนะ-มาโตะ': [onStage([1, 2, 3, 4], 'ริวเนะ-มาโตะ'), { kind: 'staticBp', levels: [2, 3, 4], if: ownAttackStep, scope: { own: { types: SPIRIT, team: ABS } }, amount: 2000 }],
 
   // ---------------------------------------------------------------- ดีว่าอื่น ๆ
-  ราเควลผู้รักเพนต้น: [
-    { kind: 'trigger', on: 'summon', levels: ALL2, steps: [{ do: 'summonFromHandFree', filter: { types: ['spirit', 'brave'], maxCost: 4, nameIncludes: ['เพนต้น'] } }] },
-    { kind: 'staticBp', levels: [2], if: attackStep, scope: { own: { types: SPIRIT, braveNamed: ['ชุดตุ๊กตาเพนต้น'] } }, amount: 3000 },
+  ราเควลผู้รักเพนตัน: [
+    { kind: 'trigger', on: 'summon', levels: ALL2, steps: [{ do: 'summonFromHandFree', filter: { types: ['spirit', 'brave'], maxCost: 4, nameIncludes: ['เพนตัน'] } }] },
+    { kind: 'staticBp', levels: [2], if: attackStep, scope: { own: { types: SPIRIT, braveNamed: ['ชุดตุ๊กตาเพนตัน'] } }, amount: 3000 },
   ],
   'พริม-อองจู': [{ kind: 'trigger', on: 'allyOnStage', levels: ALL3, ownTurnOnly: true, noStack: true, steps: [draw1] }],
   อาร์เชียในวันหยุด: [
@@ -205,7 +205,7 @@ export const BSC02_SCRIPTS: Record<string, CardScript> = {
 
   // ---------------------------------------------------------------- เบรฟ
   โกลเด้นวิงไมค์: [{ kind: 'trigger', on: 'attack', granted: true, levels: [], steps: [draw1] }],
-  ชุดตุ๊กตาเพนต้น: [{ kind: 'teamAlso', granted: true, levels: [], teams: [SH, ABS] }],
+  ชุดตุ๊กตาเพนตัน: [{ kind: 'teamAlso', granted: true, levels: [], teams: [SH, ABS] }],
   โซโลวิง: [
     {
       kind: 'trigger',

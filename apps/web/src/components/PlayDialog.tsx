@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { braveFits, imagineSideDef, isImagine, magicSoulPaySource, baseCost, bpOf, cardLevel, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
+import { soulPaysTwoSource, braveFits, imagineSideDef, isImagine, magicSoulPaySource, baseCost, bpOf, cardLevel, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
 import { cardName, playerLabel } from '../format';
 import { db, flashPlayer, layoutRect, useGame, type MagicTiming, type PlayKind } from '../store';
 import { CardFace } from './CardFace';
@@ -61,15 +61,17 @@ export function PlayDialog() {
 }
 
 /** จัด Core จาก Reserve อัตโนมัติ: Core ธรรมดาก่อน, Soul Core ตามที่เลือก */
-function autoAssign(normal: string[], soul: string | undefined, cost: number, need: number, soulUse: SoulUse) {
+function autoAssign(normal: string[], soul: string | undefined, cost: number, need: number, soulUse: SoulUse, soulTwo = false) {
   const pool = [...normal];
   const pay: string[] = [];
   const place: string[] = [];
   if (soul && soulUse === 'pay' && cost > 0) pay.push(soul);
   if (soul && soulUse === 'place' && need > 0) place.push(soul);
-  while (pay.length < cost && pool.length > 0) pay.push(pool.shift()!);
+  // BS35 เทือกเขาซากมังกร: โซลคอร์ที่จ่ายนับเป็นคอสต์ 2
+  const payTarget = soulTwo && pay.includes(soul ?? '') ? cost - 1 : cost;
+  while (pay.length < payTarget && pool.length > 0) pay.push(pool.shift()!);
   while (place.length < need && pool.length > 0) place.push(pool.shift()!);
-  return { pay, place, ok: pay.length === cost && place.length === need };
+  return { pay, place, ok: pay.length === payTarget && place.length === need };
 }
 
 function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; kind: PlayKind; timing?: MagicTiming; braveOnto?: string }) {
@@ -170,7 +172,9 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   const boost = allowPlace ? summonLevelCostBoost(state, db, cardId) : 0;
   // ตัวเลือกเลเวลที่จะวาง (จำนวน Core บนการ์ด)
   const levelChoices = allowPlace ? def.levels.map((l) => ({ level: l.level, need: l.cores + boost, bp: l.bp })) : [{ level: 0, need: 0, bp: undefined }];
-  const affordable = (need: number) => normal.length + (soul ? 1 : 0) >= cost + need;
+  // BS35 เทือกเขาซากมังกร: เมนสเต็ป จ่ายคอสต์อัญเชิญด้วยโซลคอร์ = นับเป็นคอสต์ 2
+  const soulTwo = kind === 'summon' && !braveOnto && cost >= 2 && !!soulPaysTwoSource(state, db, player, def);
+  const affordable = (need: number) => normal.length + (soul ? 1 : 0) + (soulTwo && soul ? 1 : 0) >= cost + need;
   const firstOk = levelChoices.findIndex((l) => affordable(l.need));
 
   const [pick, setPick] = useState(Math.max(0, firstOk));
@@ -186,7 +190,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   const marks = manual ? playCores!.marks : {};
 
   const chosen = levelChoices[pick]!;
-  const auto = autoAssign(normal, soul, cost, chosen.need, soulUse);
+  const auto = autoAssign(normal, soul, cost, chosen.need, soulUse, soulTwo);
 
   // โหมดปรับเอง
   const manualPay = Object.keys(marks).filter((id) => marks[id] === 'pay');
@@ -198,7 +202,8 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   const placement = manual ? manualPlace : auto.place;
   const soulPaid = payment.some((id) => state.cores[id]!.isSoul);
   // วาง Core ไม่ถึง Lv1 จริง (รวม Lv คอสต์ +N) = กดอัญเชิญไม่ได้ (engine ก็ไม่รับ)
-  const ok = (manual ? manualPay.length === cost && manualPlace.length >= needLv1 : auto.ok) && (!mustSoul || soulPaid);
+  const manualPayOk = manualPay.length === cost || (soulTwo && soulPaid && manualPay.length === cost - 1);
+  const ok = (manual ? manualPayOk && manualPlace.length >= needLv1 : auto.ok) && (!mustSoul || soulPaid);
   const level = allowPlace ? levelOf(def, placement.length - boost) : undefined;
   // คอสต์เปลี่ยนเพราะการ์ดบนสนาม: บอกก่อนตัดสินใจ (ตอนลงจริงการ์ดต้นเหตุจะเรืองแสงให้อีกฝ่ายเห็น)
   const sourceNames = (list: { cardId: string }[]) => [...new Set(list.map((x) => cardName(state, x.cardId)))].join(', ');
@@ -210,6 +215,10 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
       const noRed = noReductionBlocked(state, db, player, def, base);
       if (noRed.length > 0) costNotes.push(`ใช้สัญลักษณ์ลดคอสต์ไม่ได้ (${sourceNames(noRed)})`);
     }
+  }
+  if (soulTwo) {
+    const src = soulPaysTwoSource(state, db, player, def);
+    if (src) costNotes.push(`จ่ายด้วย (โซลคอร์) 1 เม็ด = คอสต์ 2 (${cardName(state, src.cardId)})`);
   }
 
   // Core ที่คลิกปรับได้: Reserve + Core บนการ์ดในสนาม ([Quick] ใช้ได้แค่ Reserve เว้นแต่มีเอฟเฟกต์ให้ใช้ Core บนสนาม)

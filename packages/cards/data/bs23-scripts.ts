@@ -779,9 +779,9 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
 
 
   // ---------------------------------------------------------------- P14-X / PX14 (การ์ดตกหล่น รอบสุดท้าย)
-  'ชายนิ่ง เพนต้น โอเวอร์เลย์': [
-    { kind: 'braveSlots', levels: ALL3, count: 2, allies: { nameIncludes: ['เพนต้น'] }, braves: { colorsAny: ['red', 'purple', 'yellow'] } },
-    { kind: 'staticBp', levels: [3], scope: { ownNamed: ['เพนต้น'] }, amount: 3000 },
+  'ชายนิ่ง เพนตัน โอเวอร์เลย์': [
+    { kind: 'braveSlots', levels: ALL3, count: 2, allies: { nameIncludes: ['เพนตัน'] }, braves: { colorsAny: ['red', 'purple', 'yellow'] } },
+    { kind: 'staticBp', levels: [3], scope: { ownNamed: ['เพนตัน'] }, amount: 3000 },
   ],
   'อัลติเมท ฮีโร่ดราก้อน': [
     { kind: 'ultimateSymbolsAlso', levels: U345, colors: ['red'] },

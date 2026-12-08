@@ -356,7 +356,7 @@ export const BSC04_SCRIPTS: Record<string, CardScript> = {
   ],
 
   // ---------------------------------------------------------------- เน็กซัส
-  'เวลคัม ทู เพนต้นแลนด์': [
+  'เวลคัม ทู เพนตันแลนด์': [
     { kind: 'trigger', on: 'allyDestroyed', subject: { family: DIVA, byOpponent: true }, levels: ALL2, attackStepOnly: true, steps: [{ do: 'voidCore', to: 'reserve', count: 1 }] },
     { kind: 'trigger', on: 'allyDestroyed', subject: { family: DIVA, byOpponent: true }, levels: [2], attackStepOnly: true, steps: [draw1] },
   ],

@@ -29,7 +29,9 @@ for (const b of blocks) {
   const tail = code.slice(prefix.length + 1);
   const num = tail.replace(/^[A-Z]+(?=\d)/, '');
   const isX = /^X\d/.test(tail);
-  const srcImg = path.join(imgDir, `${prefix}-${isX ? 'X' + num : num}.webp`);
+  // ชื่อไฟล์ภาพ: BS35-001 / BS35-X01 / BS35-XX02 (ระดับ XX) / BS35-CP01 (รหัส XCP01)
+  const names = [isX ? 'X' + num : num, tail, tail.replace(/^[A-Z](?=CP\d)/, '')];
+  const srcImg = names.map((n) => path.join(imgDir, `${prefix}-${n}.webp`)).find((p) => fs.existsSync(p)) ?? path.join(imgDir, `${prefix}-${names[0]}.webp`);
   const dstDir = root + `assets/images/cards/${prefix}`;
   fs.mkdirSync(dstDir, { recursive: true });
   if (!fs.existsSync(srcImg)) throw new Error('ไม่มีภาพ ' + srcImg);

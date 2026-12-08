@@ -68,7 +68,7 @@ export const SD35_SCRIPTS: Record<string, CardScript> = {
     },
   ],
   // SD35-C003
-  'สัตว์กระโดดแห่งโอตสึ ดร็อปล็อป': [onSummon(ALL2, [{ do: 'voidCore', to: 'reserve', count: 1 }]), backToHand(ALL2)],
+  'สัตว์กระโดดลำดับที่สอง ดร็อปล็อป': [onSummon(ALL2, [{ do: 'voidCore', to: 'reserve', count: 1 }]), backToHand(ALL2)],
   // SD35-C004
   'สัตว์นักมวย โอ-กังการ์': [
     { kind: 'staticBp', levels: ALL3, if: soulOnSelf, scope: { own: WILD }, amount: 4000 },
@@ -77,18 +77,18 @@ export const SD35_SCRIPTS: Record<string, CardScript> = {
   // SD35-C005
   มุซาซาบี: [{ kind: 'quick' }, onSummon(ALL2, [{ do: 'buffSelf', amount: 3000 }])],
   // SD35-C006
-  'สัตว์หอกแห่งคิ ยาริอาราชิ': [
+  'สัตว์หอกลำดับที่หก ยาริอาราชิ': [
     alsoColor(ALL3, 'white'),
     { kind: 'trigger', on: 'endStep', levels: ALL3, ownTurnOnly: true, steps: [{ do: 'refreshSelf' }] },
     { kind: 'trigger', on: 'destroyedByOpponent', levels: [2, 3], steps: [{ do: 'bounceOpponent', filter: oppExhausted, to: 'deckBottom' }] },
   ],
   // SD35-C007
-  'สัตว์กระโดดแห่งเท ร็อคเก็ต-เร็กกิส': [
+  'สัตว์กระโดดลำดับที่สี่ ร็อคเก็ต-เร็กกิส': [
     onSummon(ALL2, [{ do: 'opponentExhaustsOwn', count: 2, filter: { types: SPIRIT } }]),
     onAttack([2], [{ do: 'refreshSelf', if: { firstAttackOfTurn: true } }]),
   ],
   // SD35-M008 "สปิริต 2 ตัว หรืออัลติเมท 2 ตัว" = ป้องกันด้วย 2 ตัว (pairBlock · ยังไม่ห้ามผสมสปิริตกับอัลติเมท)
-  'ราชาสัตว์กระโดดแห่งคิ ไลโอ-บิท': [
+  'ราชาสัตว์กระโดดลำดับที่หก ไลโอ-บิท': [
     { kind: 'trigger', on: 'allyAttack', levels: ALL2, ownTurnOnly: true, subject: WILD, steps: [{ do: 'pairBlock', attacker: 'subject' }] },
     {
       kind: 'activated',

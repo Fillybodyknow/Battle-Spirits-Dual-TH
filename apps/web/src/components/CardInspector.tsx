@@ -262,7 +262,59 @@ const COLOR_TH = '(?:แดง|ม่วง|เขียว|ขาว|เหล�
 const KW_VALUE = `(?: ?: (?:${COLOR_TH}(?:/${COLOR_TH})*|ทุกสี|เปลี่ยนแปลง|∞|\\d+|คอสต์\\d+(?:[-/]\\d+)?))?`;
 const KW_SRC = `\\b(?:${KEYWORDS.map((k) => k.replace(/[-]/g, '\\-')).join('|')})\\b${KW_VALUE}`;
 const KEYWORD_ONLY_RE = new RegExp(`^${KW_SRC}$`);
-const SPLIT_RE = new RegExp(`(\\[[^\\]]+\\]|\\(โซลคอร์\\)|โซลคอร์|<เจ็ม[^>]*>|\\(เจ็ม${COLOR_TH}(?: \\d+ เม็ด)?\\)|${KW_SRC})`, 'g');
+const SPLIT_RE = new RegExp(`(\\[[^\\]]+\\]|\\(โซลคอร์\\)|โซลคอร์|<เจ็ม[^>]*>|\\(เจ็ม${COLOR_TH}(?: \\d+ เม็ด)?\\)|ระหว่าง Seal|\\bSeal\\b|${KW_SRC})`, 'g');
+
+/**
+ * กติกา 16: ป้าย Seal / ระหว่าง Seal / Quick Seal แบบที่พิมพ์บนการ์ดจริง (วาดเอง):
+ * แถบดำขอบขาว · ปลายสองข้าง = หัวลูกศรที่สูงกว่าตัวแถบ (บ่ายื่นขึ้นตรงรอยต่อ) + บั้ง "<" และจุดสีเหลืองชี้ออกด้านนอก · คำนำหน้า = บรรทัดเล็กด้านบน
+ * หน่วยใน viewBox: สูง 24 · ตัวแถบ y 2.5–21.5 (เส้นขอบ 1.5 อยู่กึ่งกลางเส้น) · หัวลูกศรกว้าง 14
+ */
+const SEAL_YELLOW = '#f2e30c';
+function SealCap({ h, flip }: { h: number; flip?: boolean }) {
+  return (
+    <svg viewBox="0 0 14 24" width={(h * 14) / 24} height={h} className={`block shrink-0 ${flip ? '-scale-x-100' : ''}`} style={{ margin: flip ? '0 0 0 -0.5px' : '0 -0.5px 0 0' }} aria-hidden>
+      <path d="M14.5 2.5 L12 2.5 L9.5 0.8 L0.9 12 L9.5 23.2 L12 21.5 L14.5 21.5 Z" fill="#000" />
+      <path d="M14.5 2.5 L12 2.5 L9.5 0.8 L0.9 12 L9.5 23.2 L12 21.5 L14.5 21.5" fill="none" stroke="#fff" strokeWidth={1.5} strokeLinejoin="miter" />
+      <path d="M6.6 7.4 L3.4 12 L6.6 16.6" fill="none" stroke={SEAL_YELLOW} strokeWidth={2.1} strokeLinecap="square" />
+      <circle cx={10.3} cy={12} r={1.5} fill={SEAL_YELLOW} />
+    </svg>
+  );
+}
+function SealTag({ top, className = '' }: { top?: string; className?: string }) {
+  const h = top ? 29 : 22;
+  const line = (1.5 * h) / 24;
+  return (
+    <span className={`inline-flex items-center leading-none ${className}`} style={{ height: h }}>
+      <SealCap h={h} />
+      <span
+        className="flex flex-col items-center justify-center bg-black px-0.5 font-black whitespace-nowrap text-white"
+        style={{ height: (20.5 * h) / 24, borderTop: `${line}px solid #fff`, borderBottom: `${line}px solid #fff` }}
+      >
+        {top ? (
+          <>
+            <span className="text-[8px] leading-[9px]">{top}</span>
+            <span className="text-[12px] leading-[12px] tracking-wide">Seal</span>
+          </>
+        ) : (
+          <span className="text-[12px] tracking-wide">Seal</span>
+        )}
+      </span>
+      <SealCap h={h} flip />
+    </span>
+  );
+}
+
+/** ป้าย Flash ของสปิริตในมือ: "Flash [Quick]" ฯลฯ · [Quick Seal] = ป้าย Seal สองบรรทัดต่อท้าย */
+export function FlashKeywordBadge({ keyword }: { keyword?: string }) {
+  if (keyword === 'Quick Seal')
+    return (
+      <span className="inline-flex items-center gap-1">
+        <span className="rounded bg-indigo-600 px-1 text-[10px] font-bold text-white">Flash</span>
+        <SealTag top="Quick" />
+      </span>
+    );
+  return <span className="rounded bg-indigo-600 px-1 text-[10px] font-bold text-white">Flash{keyword ? ` [${keyword}]` : ''}</span>;
+}
 
 /**
  * เน้นคำสำคัญในข้อความเอฟเฟกต์: [คีย์เวิร์ด], (โซลคอร์), ชื่อความสามารถ (กล่องดำ)
@@ -295,6 +347,7 @@ export function EffectText({ text }: { text: string }) {
               )
             </span>
           );
+        if (part === 'Seal' || part === 'ระหว่าง Seal') return <SealTag key={i} top={part === 'Seal' ? undefined : 'ระหว่าง'} className={part === 'Seal' ? 'mx-0.5 align-[-1px]' : 'mx-0.5 align-middle'} />;
         // ชื่อความสามารถ (+ ค่า): กล่องดำแบบบนการ์ดจริง
         if (KEYWORD_ONLY_RE.test(part))
           return (
@@ -607,7 +660,7 @@ export function CardInspector() {
             </span>
           )}
           {/* Flash [Quick] / [Intense Quick] ฯลฯ ของสปิริตในมือ (เหมือนหน้าดูการ์ด) */}
-          {!e.timing && (e.keyword || e.flash) && <span className="rounded bg-indigo-600 px-1 text-[10px] font-bold text-white">Flash{e.keyword ? ` [${e.keyword}]` : ''}</span>}
+          {!e.timing && (e.keyword || e.flash) && <FlashKeywordBadge keyword={e.keyword} />}
           {e.granted &&<span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ผู้ร่วมร่างได้รับ</span>}
           {e.hand && <span className="rounded bg-sky-700 px-1 text-[10px] font-bold text-white">บนมือ</span>}
           {e.whileBraved && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ขณะร่วมร่าง</span>}

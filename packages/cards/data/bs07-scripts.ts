@@ -200,9 +200,9 @@ export const BS07_SCRIPTS: Record<string, CardScript> = {
     },
   ],
   'เซ็นโงคุฮิเมะ อุไท': [{ kind: 'trigger', on: 'attack', levels: [1, 2], steps: [{ do: 'draw', count: 1, per: { allies: { family: SENGOKU }, div: 2 } }] }],
-  '[เทศกาลเพนต้น] ราเควล': [
-    { kind: 'trigger', on: 'summon', levels: [1, 2, 3], steps: [{ do: 'voidCore', to: 'allAllies', count: 1, filter: { nameIncludes: ['เพนต้น'] } }] },
-    { kind: 'destroyImmune', levels: [3], if: soulOnSelf, scope: { ownNamed: ['เพนต้น'] } },
+  '[เทศกาลเพนตัน] ราเควล': [
+    { kind: 'trigger', on: 'summon', levels: [1, 2, 3], steps: [{ do: 'voidCore', to: 'allAllies', count: 1, filter: { nameIncludes: ['เพนตัน'] } }] },
+    { kind: 'destroyImmune', levels: [3], if: soulOnSelf, scope: { ownNamed: ['เพนตัน'] } },
   ],
   '[เมเนเจอร์มือฉมัง] ลิลี่': [
     {

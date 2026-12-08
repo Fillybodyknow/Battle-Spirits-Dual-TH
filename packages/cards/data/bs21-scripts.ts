@@ -193,8 +193,8 @@ export const BS21_SCRIPTS: Record<string, CardScript> = {
     { kind: 'trigger', on: 'destroyedByOpponent', levels: L23, steps: [draw()] },
   ],
   โชโกดรา: [alsoColor(ALL3, 'red')],
-  เคปเพนต้น: [
-    { kind: 'staticBp', levels: ALL2, if: { ownAttackStep: true }, scope: { own: { types: SPIRIT, nameIncludes: ['เพนต้น'] } }, amount: 2000 },
+  เคปเพนตัน: [
+    { kind: 'staticBp', levels: ALL2, if: { ownAttackStep: true }, scope: { own: { types: SPIRIT, nameIncludes: ['เพนตัน'] } }, amount: 2000 },
     // อัลติเมทที่ U Trigger ถูก Guard = ผู้โจมตีของการต่อสู้นี้
     { kind: 'trigger', on: 'uTriggerGuarded', ownTurnOnly: true, attackStepOnly: true, levels: [2], steps: [{ do: 'battleUnblockable', by: 'ultimates' }] },
   ],

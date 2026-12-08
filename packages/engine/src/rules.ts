@@ -607,7 +607,8 @@ function extraSymbolsRaw(state: GameState, db: CardDatabase, cardId: string): Pa
     if (ab.kind !== 'extraSymbol' || ab.granted || ab.allies || !ab.levels.includes(level) || !conditionHolds(state, cardId, ab.if, false, false, db)) continue;
     if (timingLocked(state, db, cardId, ab)) continue;
     // BS12 เซ็นจู: ต่อจำนวนการ์ดของเราที่ตรงตัวกรอง (เน็กซัส)
-    const k = ab.perAllies ? countAllies(state, db, state.cards[cardId]!.owner, ab.perAllies) : ab.perBraves ? countBraves(state, db, state.cards[cardId]!.owner, ab.perBraves) : 1;
+    const k0 = ab.perAllies ? countAllies(state, db, state.cards[cardId]!.owner, ab.perAllies) : ab.perBraves ? countBraves(state, db, state.cards[cardId]!.owner, ab.perBraves) : 1;
+    const k = ab.perDiv ? Math.floor(k0 / ab.perDiv) : k0;
     if (k <= 0) continue;
     out[ab.color] = (out[ab.color] ?? 0) + ab.count * k;
   }
@@ -767,6 +768,7 @@ export function conditionHolds(
     const b = state.battle;
     return !!b && !!db && !!state.cards[b.attackerId] && matchesFilter(state, db, b.attackerId, cond.battleAttacker);
   }
+  if ('selfBraveHas' in cond) return !!db && (state.cards[sourceId]?.braves ?? []).some((b) => matchesFilter(state, db, b, cond.selfBraveHas));
   if ('ownBraveHas' in cond) {
     if (!db) return false;
     const me = state.cards[sourceId]!.owner;
@@ -1184,6 +1186,7 @@ export function matchesFilter(state: GameState, db: CardDatabase, cardId: string
   if (filter.noBraves && card.braves.length > 0) return false;
   if (filter.hasBraves && card.braves.length === 0) return false;
   if (filter.maxLevel !== undefined && (!state.players[card.owner].field.includes(cardId) || cardLevel(state, db, cardId) > filter.maxLevel)) return false;
+  if (filter.atMaxLevel && (!state.players[card.owner].field.includes(cardId) || cardLevel(state, db, cardId) !== (def.levels.at(-1)?.level ?? -1))) return false;
   // ---------------- BSC02
   if (filter.minLevel !== undefined && (!state.players[card.owner].field.includes(cardId) || cardLevel(state, db, cardId) < filter.minLevel)) return false;
   if (filter.braveNamed && !card.braves.some((b) => nameHas(db.get(state.cards[b]!.cardNo), filter.braveNamed!))) return false;
@@ -1235,6 +1238,7 @@ export function matchesFilter(state: GameState, db: CardDatabase, cardId: string
     if (!owner.field.some((x) => x !== cardId && matchesFilter(state, db, x, filter.sameColorAlly!) && cardColors(state, db, x).some((c) => mine.includes(c)))) return false;
   }
   if (filter.inBattle && !(state.battle && (state.battle.attackerId === cardId || state.battle.blockers.includes(cardId)))) return false;
+  if (filter.attacking && state.battle?.attackerId !== cardId) return false;
   // BSC04 ไดอาน่า-เฟลอร์: ต่อสู้อยู่กับการ์ดของคู่แข่งประเภทนี้
   if (filter.battlingTypes) {
     const b = state.battle;
@@ -1349,6 +1353,12 @@ export function shareTeam(a: CardDef, b: CardDef): boolean {
 /** ตัวกรอง sameTeamAs: แทนด้วยทีมของการ์ด refId (ไม่มีทีม = ไม่มีการ์ดใดตรง) */
 export function withTeamOf(state: GameState, db: CardDatabase, f: CardFilter, selfId: string, subjectId?: string, uTriggerCardId?: string): CardFilter {
   // BS08 "มีเผ่าเดียวกันกับสปิริตนี้" · BS30 มูนแบร์: เผ่าเดียวกับการ์ดที่ U Trigger วางที่แทรช
+  // BS35 เทพมารเจ้าหญิง: สีเดียวกับเจ็มของการ์ดนี้ (ผู้ร่วมร่าง)
+  if (f.sameColorAsSymbols) {
+    const { sameColorAsSymbols: _c, ...rest } = f;
+    const cols = symbolColorsOf(state, db, selfId);
+    return withTeamOf(state, db, { ...rest, colorsAny: (cols.length ? cols : ['none']) as NonNullable<CardFilter['colorsAny']> }, selfId, subjectId, uTriggerCardId);
+  }
   if (f.sameFamilyAs) {
     const ref = f.sameFamilyAs === 'uTriggerCard' ? uTriggerCardId : selfId;
     const fam = ref && state.cards[ref] ? db.get(state.cards[ref]!.cardNo).family : [];
@@ -1395,6 +1405,36 @@ export function onStageAbilities(state: GameState, db: CardDatabase, player: Pla
 }
 
 /** BS28 คาน่อน: การ์ดของ player ที่ทำให้สปิริต/อัลติเมทของคู่แข่งที่กลายเป็น BP0 ถูกทำลาย */
+/** BS35 เจ็มของการ์ดนี้มีสีอะไรบ้าง (เจ็มที่ถูกเปลี่ยน / พิมพ์บนการ์ด + ที่ได้รับเพิ่ม) */
+export function symbolColorsOf(state: GameState, db: CardDatabase, cardId: string): SymbolColor[] {
+  const card = state.cards[cardId];
+  if (!card) return [];
+  const ov = symbolOverrideOf(state, db, cardId);
+  if (ov) return ov.colors ?? [ov.color];
+  const out = new Set<SymbolColor>();
+  for (const [c, n] of Object.entries(db.get(card.cardNo).symbols ?? {})) if ((n ?? 0) > 0) out.add(c as SymbolColor);
+  for (const [c, n] of Object.entries(extraSymbols(state, db, cardId))) if ((n ?? 0) > 0) out.add(c as SymbolColor);
+  return [...out];
+}
+
+/** BS35 ดูเรียลบาที่ 27: การ์ดของเราที่ทำให้สปิริต/อัลติเมทของคู่แข่งที่กลายเป็น BP0 เสื่อมสภาพ */
+export function exhaustOppAtZeroSource(state: GameState, db: CardDatabase, player: PlayerId): StaticSource | null {
+  return staticSources(state, db, [player], 'exhaustOppAtZero')[0] ?? null;
+}
+
+/** BS35 เมาท์เทนแพร์: จำนวนการ์ดที่เปิดด้วย Mealtiply เพิ่มขึ้น */
+export function mealtiplyBoostFor(state: GameState, db: CardDatabase, player: PlayerId): { n: number; srcs: StaticSource[] } {
+  let n = 0;
+  const srcs: StaticSource[] = [];
+  for (const src of staticSources(state, db, [player], 'mealtiplyBoost')) {
+    const a = db.get(state.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'mealtiplyBoost' && x.source === src.source);
+    if (a?.kind !== 'mealtiplyBoost' || !conditionHolds(state, src.cardId, a.if, false, false, db)) continue;
+    n += a.count;
+    srcs.push(src);
+  }
+  return { n, srcs };
+}
+
 export function destroyOppAtZeroSource(state: GameState, db: CardDatabase, player: PlayerId): StaticSource | null {
   return staticSources(state, db, [player], 'destroyOppAtZero')[0] ?? null;
 }
@@ -1521,7 +1561,8 @@ function fieldSymbolsRaw(state: GameState, db: CardDatabase, player: PlayerId): 
     const override = symbolOverrideOf(state, db, f);
     if (override) {
       overridden.add(f);
-      out[override.color] = (out[override.color] ?? 0) + override.count;
+      if (override.colors) for (const c of override.colors) out[c] = (out[c] ?? 0) + 1;
+      else out[override.color] = (out[override.color] ?? 0) + override.count;
       continue;
     }
     for (const id of [f, ...state.cards[f]!.braves]) {
@@ -1631,6 +1672,7 @@ export function cardGems(state: GameState, db: CardDatabase, cardId: string): { 
   const zero = state.symbolsZero?.turn === state.turn ? state.symbolsZero.minSymbols : null;
   if (zero !== null && cardSymbolTotal(state, db, cardId) >= zero) return { gems: [], zeroed: true };
   const override = symbolOverrideOf(state, db, cardId);
+  if (override?.colors) return { gems: override.colors.map((color) => ({ color, count: 1, also: [] })), zeroed: false };
   if (override) return { gems: override.count > 0 ? [{ color: override.color, count: override.count, also: [] }] : [], zeroed: false };
   const def = db.get(card.cardNo);
   const own: Partial<Record<SymbolColor, number>> = {};
@@ -1805,19 +1847,36 @@ export interface ActivatableOption {
  */
 export function activatableOptions(state: GameState, db: CardDatabase, player: PlayerId, cardId: string): ActivatableOption[] {
   const card = state.cards[cardId];
-  if (!card || card.owner !== player || !state.players[player].field.includes(cardId)) return [];
+  if (!card || card.owner !== player) return [];
   if (state.winner || state.choice) return [];
   const flash = state.battle?.flash;
   // Flash timing (แอทแท็คสเต็ป) หรือเมนสเต็ปของเรา (เหมือนเมจิค [Flash])
   const mainNow = !state.battle && state.phase === 'main' && state.turnPlayer === player && state.queue.length === 0;
   if (!mainNow && (!flash || flash.priority !== player || state.phase !== 'attack')) return [];
+  // BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: Flash ที่ใช้จากการ์ดใบนี้ในมือ (ไม่ดูเลเวล · ดีไวน์เชน "ใช้การ์ดในมือในช่วง Flash ไม่ได้" = ใช้ไม่ได้)
+  if (handCards(state, player).includes(cardId)) {
+    if (state.battle?.noHandFlash === player) return [];
+    return db
+      .get(card.cardNo)
+      .abilities.filter((a): a is Extract<Ability, { kind: 'activated' }> => a.kind === 'activated' && a.zone === 'hand')
+      .filter(
+        (a) =>
+          (!a.mainOnly || mainNow) &&
+          (!a.attackStep || (!mainNow && (a.attackStep === 'any' || (a.attackStep === 'own') === (state.turnPlayer === player)))) &&
+          (a.maxPerTurn === undefined || card.usedThisTurn.filter((x) => x === a.source).length < a.maxPerTurn) &&
+          (!a.onceByName || !(state.usedOncePerTurn ?? []).includes(onceKey(state, db, cardId, '@act' + a.source))) &&
+          conditionHolds(state, cardId, a.if, false, false, db),
+      )
+      .map((ability) => ({ ability, from: cardId }));
+  }
+  if (!state.players[player].field.includes(cardId)) return [];
   if (effectsNegated(state, db, cardId)) return [];
   const level = cardLevel(state, db, cardId);
   const isActivated = (a: Ability): a is Extract<Ability, { kind: 'activated' }> => a.kind === 'activated';
   // [ร่วมร่าง] (granted) ใช้ได้เฉพาะตอนร่วมร่าง (ผ่านผู้ร่วมร่างด้านล่าง) · เบรฟที่อยู่เดี่ยวเป็นสปิริตใช้ไม่ได้ (ผู้เล่นรายงาน 86.3.0: มุราซาเมะ)
   const own = db
     .get(card.cardNo)
-    .abilities.filter((a): a is Extract<Ability, { kind: 'activated' }> => isActivated(a) && !a.granted && !timingLocked(state, db, cardId, a))
+    .abilities.filter((a): a is Extract<Ability, { kind: 'activated' }> => isActivated(a) && !a.granted && a.zone !== 'hand' && !timingLocked(state, db, cardId, a))
     .map((ability) => ({ ability, from: cardId }));
   const granted = card.braves.flatMap((b) =>
     db
@@ -1856,6 +1915,9 @@ export function attackerUnblockable(state: GameState, attackerId: string, blocke
 
 /** สปิริตนี้ป้องกันได้แม้อยู่ในรูปแบบเสื่อมสภาพ */
 export function canBlockExhausted(state: GameState, db: CardDatabase, cardId: string): boolean {
+  // BS35 Soar (เกล-ฟีนิกซ์): ในการต่อสู้นี้ฝ่ายป้องกันสั่งป้องกันด้วยตัวที่เสื่อมสภาพได้ด้วย
+  const b = state.battle;
+  if (b?.exhaustedMayBlock && state.cards[b.attackerId] && state.cards[b.attackerId]!.owner !== state.cards[cardId]!.owner) return true;
   if ((state.turnBlockExhausted ?? []).some((t) => t.cardId === cardId && t.turn === state.turn)) return true;
   // BSC04 ซายะ-ไชน์: ในเทิร์นนี้สปิริตทั้งหมดของเรา (รวมตัวที่ลงทีหลัง · ไม่รวมอัลติเมท)
   if (
@@ -2091,12 +2153,23 @@ export function forceAttackHolders(state: GameState, db: CardDatabase, player: P
 
 /** การ์ดนี้ในแทรชไม่รับผลเอฟเฟกต์ (เทปเปคิวอลล์) */
 export function trashImmune(db: CardDatabase, state: GameState, cardId: string): boolean {
-  return db.get(state.cards[cardId]!.cardNo).abilities.some((a) => a.kind === 'trashImmune') || !!trashLockSource(state, db);
+  return db.get(state.cards[cardId]!.cardNo).abilities.some((a) => a.kind === 'trashImmune') || !!trashLockSource(state, db, cardId);
 }
 
 /** BS09 เมียวโอสยบมาร: การ์ดในแทรชของผู้เล่นทุกคนไม่รับผลเอฟเฟกต์และใช้เอฟเฟกต์ไม่ได้ */
-export function trashLockSource(state: GameState, db: CardDatabase): StaticSource | null {
-  return staticSources(state, db, ['p1', 'p2'], 'trashLock')[0] ?? null;
+export function trashLockSource(state: GameState, db: CardDatabase, cardId?: string): StaticSource | null {
+  for (const src of staticSources(state, db, ['p1', 'p2'], 'trashLock')) {
+    const a = db.get(state.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'trashLock' && x.source === src.source);
+    if (a?.kind !== 'trashLock') continue;
+    // BS35 ซิลฟีดฮัสกี้: เฉพาะการ์ดของคู่แข่งที่ตรงตัวกรอง (ไม่รู้ว่าการ์ดไหน = ไม่นับ)
+    if (a.opponentOnly || a.filter) {
+      if (!cardId || !state.cards[cardId]) continue;
+      if (a.opponentOnly && state.cards[cardId]!.owner === state.cards[src.cardId]!.owner) continue;
+      if (a.filter && !matchesFilter(state, db, cardId, a.filter)) continue;
+    }
+    return src;
+  }
+  return null;
 }
 
 /** BS09 จินเบร์: คอสต์ที่ผู้เล่นนี้ต้องจ่ายเพิ่มเพื่อใช้งานเมจิค/สั่งใช้เบิร์สตอนนี้ (แอทแท็คสเต็ปของคู่แข่งที่มีจินเบร์) */
@@ -2239,6 +2312,11 @@ export function magicBanned(state: GameState, player: PlayerId, db?: CardDatabas
   if (db && def && def.type === 'magic' && (state.magicGemColorBans ?? []).some((b) => b.player === player && b.turn === state.turn)) {
     const gems = ownGemColors(state, db, player);
     if (!def.colors.some((c) => gems.has(c))) return true;
+  }
+  // BS35 ดีเอส-เรย์ส: ต้องนำคอร์ของสปิริตตัวเองไปวอยด์ N เม็ด · มีไม่พอ = ใช้ไม่ได้
+  if (db && def && def.type === 'magic') {
+    const tax = magicCoreTax(state, db, player);
+    if (tax.count > 0 && state.players[player].field.reduce((n, id) => n + (isSpiritLike(db.get(state.cards[id]!.cardNo)) ? state.cards[id]!.cores.length : 0), 0) < tax.count) return true;
   }
   return !!db && !!def && cardBanSource(state, db, player, def) !== null;
 }
@@ -2997,11 +3075,11 @@ export function millBlocked(state: GameState, db: CardDatabase, by?: PlayerId): 
 /** การ์ดที่ทำให้เด็คไม่ถูกทิ้ง (ผู้ทิ้งเด็ค = by) · BS15 คาสเซิลโกเล็ม: ของคู่แข่งที่เป็นสปิริตคอสต์ไม่เกิน N / เน็กซัส ไม่มีผลในแอทแท็คสเต็ปของ by */
 export function millBlockSources(state: GameState, db: CardDatabase, by: PlayerId): StaticSource[] {
   const all = noMillSources(state, db).filter((src) => {
-    // BS17 เพนต้น: เฉพาะเด็คของเจ้าของการ์ด (ผู้ทิ้ง = คู่แข่ง)
+    // BS17 เพนตัน: เฉพาะเด็คของเจ้าของการ์ด (ผู้ทิ้ง = คู่แข่ง)
     const a = db.get(state.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'noMill' && x.source === src.source);
     return !(a?.kind === 'noMill' && a.ownOnly && state.cards[src.cardId]!.owner === by);
   });
-  // BS17 เพนต้น / พาวเวอร์ดาวน์: ในเทิร์นนี้ เด็คของผู้เล่นนั้นจะไม่ถูกทิ้ง
+  // BS17 เพนตัน / พาวเวอร์ดาวน์: ในเทิร์นนี้ เด็คของผู้เล่นนั้นจะไม่ถูกทิ้ง
   for (const t of state.noMillTurns ?? []) if (t.turn === state.turn && t.player !== by) all.push({ cardId: t.cardId, source: t.source });
   if (all.length === 0 || state.phase !== 'attack' || state.turnPlayer !== by) return all;
   let maxCost = -1;
@@ -3137,7 +3215,7 @@ export function lifeDamageCapped(state: GameState, db: CardDatabase, player: Pla
 }
 
 /** BSC04 เซฟี่-แอริส: เมนสเต็ป การ์ดที่ตรงตัวกรองที่ถูกอัญเชิญ ลงสนามในรูปแบบเสื่อมสภาพ (ความสามารถของผู้เล่นคนใดก็ได้) */
-export function summonExhaustedSource(state: GameState, db: CardDatabase, cardId: string): StaticSource | null {
+export function summonExhaustedSource(state: GameState, db: CardDatabase, cardId: string, byEffect = false): StaticSource | null {
   // BS27 เบรฟแอรีส: [ร่วมร่าง] คู่แข่งอัญเชิญการ์ดที่ตรงตัวกรองในรูปแบบเสื่อมสภาพ (ทุกสเต็ป)
   const owner = state.cards[cardId]?.owner;
   if (owner) {
@@ -3149,10 +3227,13 @@ export function summonExhaustedSource(state: GameState, db: CardDatabase, cardId
       }
     }
   }
-  if (state.phase !== 'main') return null;
   for (const src of staticSources(state, db, ['p1', 'p2'], 'summonExhausted')) {
     const ab = db.get(state.cards[src.cardId]!.cardNo).abilities.find((a) => a.kind === 'summonExhausted' && a.source === src.source);
-    if (ab?.kind === 'summonExhausted' && matchesFilter(state, db, cardId, ab.filter)) return src;
+    if (ab?.kind !== 'summonExhausted' || ab.granted) continue;
+    if (!ab.anyStep && state.phase !== 'main') continue;
+    if (ab.byEffectOnly && !byEffect) continue;
+    if (ab.opponentOnly && state.cards[src.cardId]!.owner === owner) continue;
+    if (matchesFilter(state, db, cardId, ab.filter)) return src;
   }
   return null;
 }
@@ -3311,6 +3392,36 @@ export function burstBlocked(state: GameState, db: CardDatabase, player: PlayerI
   });
 }
 
+/**
+ * หน้าเว็บ: ผู้เล่นนี้ถูกห้ามสั่งใช้เบิร์ส "ทุกใบ" อยู่ตอนนี้ไหม (แอนิเมชันโซ่ผนึกช่อง Burst · ไม่มีผลกับการเล่น)
+ * นับเฉพาะการห้ามแบบไม่มีเงื่อนไขของใบเบิร์ส (ห้ามตามคอสต์/สีของเบิร์สแต่ละใบ = ไม่ผนึกทั้งช่อง)
+ * scope = ช่วงที่ห้ามนานที่สุด · sources = การ์ดต้นเหตุที่รู้ได้
+ */
+export function burstSealOf(state: GameState, db: CardDatabase, player: PlayerId): { scope: 'always' | 'turn' | 'attackStep' | 'battle'; sources: string[] } | null {
+  const opp = player === 'p1' ? 'p2' : 'p1';
+  const ownAttack = state.turnPlayer === opp && state.phase === 'attack';
+  const always: string[] = [];
+  const attackStep: string[] = [];
+  for (const id of state.players[opp].field) {
+    if (effectsNegated(state, db, id)) continue;
+    const level = cardLevel(state, db, id);
+    const abs = [
+      ...db.get(state.cards[id]!.cardNo).abilities.filter((a) => a.kind === 'blockOpponentBurst' && !a.granted && a.levels.includes(level)),
+      ...state.cards[id]!.braves.flatMap((b) => db.get(state.cards[b]!.cardNo).abilities.filter((a) => a.kind === 'blockOpponentBurst' && a.granted)),
+    ];
+    for (const a of abs) {
+      if (a.kind !== 'blockOpponentBurst' || !(a.anyTurn || ownAttack) || !conditionHolds(state, id, a.if, false, false, db)) continue;
+      (a.anyTurn ? always : attackStep).push(id);
+    }
+  }
+  if (always.length) return { scope: 'always', sources: always };
+  if ((state.burstBans ?? []).some((b) => b.player === player && b.turn === state.turn)) return { scope: 'turn', sources: [] };
+  if (attackStep.length) return { scope: 'attackStep', sources: attackStep };
+  const b = state.battle;
+  if (b?.noBurst === player) return { scope: 'battle', sources: [b.attackerId, ...b.blockers].filter((id) => state.cards[id]?.owner === opp) };
+  return null;
+}
+
 /** การ์ดนี้ประกาศโจมตีได้ตอนนี้หรือไม่ (ไม่ดูเฟส): สปิริตที่ฟื้นสภาพ และไม่ถูกห้ามโจมตีในเทิร์นนี้ */
 export function canAttackWith(state: GameState, db: CardDatabase, cardId: string): boolean {
   const card = state.cards[cardId];
@@ -3360,6 +3471,7 @@ export function alliesUnblockableBlocked(state: GameState, db: CardDatabase, att
   for (const src of staticSources(state, db, [owner], 'alliesUnblockableBy')) {
     const ab = db.get(state.cards[src.cardId]!.cardNo).abilities.find((a) => a.kind === 'alliesUnblockableBy' && a.source === src.source);
     if (ab?.kind !== 'alliesUnblockableBy' || !conditionHolds(state, src.cardId, ab.if, false, false, db) || !matchesFilter(state, db, attackerId, ab.filter)) continue;
+    if (ab.notSelf && src.cardId === attackerId) continue;
     if (ab.by === 'spirits' ? blockerType !== 'ultimate' : blockerType === 'ultimate') return true;
   }
   return false;
@@ -3445,6 +3557,8 @@ export function blockersFor(state: GameState, db: CardDatabase, defender: Player
     if (attacker && attackerUnblockable(state, attacker.id, def.type, cardLevel(state, db, id))) return false;
     if (turnLocked(state, id, true) || filterLocked(state, db, id)) return false;
     if (oneCoreLocked(state, db, id)) return false;
+    // BS35 ยูรอส-ฟัลคอน: สปิริตของคู่แข่งที่ตรงตัวกรองป้องกันไม่ได้
+    if (opponentNoBlockSource(state, db, id)) return false;
     // BS26 พาร์ฟูม: ผู้โจมตีไม่ถูกป้องกันโดยสปิริต/อัลติเมทของคู่แข่ง
     if (attacker && alliesUnblockableBlocked(state, db, attacker.id, def.type)) return false;
     // BS26 ชิโรคาบุโตะ: ผู้โจมตีไม่ถูกป้องกันโดยการ์ดที่เสื่อมสภาพ
@@ -4040,10 +4154,11 @@ export function noRefreshSource(state: GameState, db: CardDatabase, cardId: stri
   const card = state.cards[cardId];
   if (!card) return null;
   // BS26 ไฮเพรสเชอร์ / อีเกรต: ฟื้นสภาพไม่ได้ทุกทางจนถึงแอทแท็คสเต็ปครั้งถัดไปของเจ้าของ
-  const until = (state.refreshLocksUntilAttack ?? []).find((l) => l.cardId === cardId);
+  const until = (state.refreshLocksUntilAttack ?? []).find((l) => l.cardId === cardId) ?? (state.refreshLocksGame ?? []).find((l) => l.cardId === cardId);
   if (until) return { cardId: until.by, source: until.source };
-  // BS15 หอสมุดคัมภีร์: สปิริตของผู้เล่นทุกคนจะไม่ฟื้นสภาพโดยเอฟเฟกต์
-  if (byEffect) {
+  // BS15 หอสมุดคัมภีร์: "สปิริต" ของผู้เล่นทุกคนจะไม่ฟื้นสภาพโดยเอฟเฟกต์ (อัลติเมท / เน็กซัส ไม่ใช่สปิริต = ไม่โดน · ผู้เล่นรายงาน 86.7.3)
+  const cardType = db.get(card.cardNo).type;
+  if (byEffect && (cardType === 'spirit' || cardType === 'brave')) {
     const lib = staticSources(state, db, ['p1', 'p2'], 'noEffectRefresh')[0];
     if (lib) return lib;
   }
@@ -4097,7 +4212,7 @@ export function opponentBpZeroSource(state: GameState, db: CardDatabase, cardId:
 }
 
 /** เจ็มของการ์ดนี้ถูกเปลี่ยนทั้งหมด: โอคิดาคุ (battle.symbolOverride ในการต่อสู้นี้) / ดรากุ-แม็กนา (symbolOverrideAllies) */
-export function symbolOverrideOf(state: GameState, db: CardDatabase, cardId: string): { color: SymbolColor; count: number; src?: StaticSource } | null {
+export function symbolOverrideOf(state: GameState, db: CardDatabase, cardId: string): { color: SymbolColor; count: number; src?: StaticSource; /** BS35: หลายสี สีละ 1 เม็ด (count = จำนวนสี) */ colors?: SymbolColor[] } | null {
   const b = state.battle?.symbolOverride;
   if (b?.cardId === cardId) return { color: b.color as SymbolColor, count: b.count };
   if (checkingSymbolOverride) return null;
@@ -4111,14 +4226,16 @@ export function symbolOverrideOf(state: GameState, db: CardDatabase, cardId: str
       if (effectsNegated(state, db, src)) continue;
       const level = cardLevel(state, db, src);
       for (const a of abs) {
-        if (a.kind !== 'symbolOverrideAllies' || !a.levels.includes(level) || !conditionHolds(state, src, a.if, false, false, db)) continue;
-        if (!matchesFilter(state, db, cardId, a.filter)) continue;
+        // ตัวกรองก่อนเงื่อนไข: เงื่อนไขอย่าง "เจ็มครบ 6 สี" (gemColorCount) หนัก · ตัวกรองอย่าง "กำลังโจมตี" ตัดได้เร็ว
+        if (a.kind !== 'symbolOverrideAllies' || !a.levels.includes(level) || !matchesFilter(state, db, cardId, a.filter)) continue;
+        if (!conditionHolds(state, src, a.if, false, false, db)) continue;
         // BS30 ลูลุยเอะ-โกเล็ม: สีเดียวกับเจ็มที่การ์ดนั้นมี (ไม่มีเจ็ม = ไม่เปลี่ยน)
         if (a.sameColor) {
           const own = Object.entries(db.get(state.cards[cardId]!.cardNo).symbols ?? {}).find(([, n]) => (n ?? 0) > 0)?.[0];
           if (!own) continue;
           return { color: own as SymbolColor, count: a.count, src: { cardId: src, source: a.source } };
         }
+        if (a.colors?.length) return { color: a.colors[0] as SymbolColor, count: a.colors.length, colors: a.colors as SymbolColor[], src: { cardId: src, source: a.source } };
         return { color: a.color as SymbolColor, count: a.count, src: { cardId: src, source: a.source } };
       }
     } finally {
@@ -4177,6 +4294,66 @@ export function lifeVoidSource(state: GameState, db: CardDatabase, attackerId: s
   return null;
 }
 
+/** BS35 No.7 เกาะกู๊ดลัค: การ์ดของคู่แข่งของ player ที่ทำให้คอร์ไลฟ์ของ player ที่ลดลงไปวอยด์แทนรีเสิร์ฟ */
+export function oppLifeVoidSource(state: GameState, db: CardDatabase, player: PlayerId): StaticSource | null {
+  for (const src of staticSources(state, db, [player === 'p1' ? 'p2' : 'p1'], 'oppLifeToVoid')) {
+    const a = db.get(state.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'oppLifeToVoid' && x.source === src.source);
+    if (a?.kind === 'oppLifeToVoid' && conditionHolds(state, src.cardId, a.if, false, false, db)) return src;
+  }
+  return null;
+}
+
+/** BS35 ยูรอส-ฟัลคอน: การ์ดของคู่แข่งของการ์ดนี้ที่ทำให้การ์ดนี้ป้องกันไม่ได้ */
+export function opponentNoBlockSource(state: GameState, db: CardDatabase, cardId: string): StaticSource | null {
+  const owner = state.cards[cardId]?.owner;
+  if (!owner) return null;
+  for (const src of staticSources(state, db, [owner === 'p1' ? 'p2' : 'p1'], 'opponentNoBlock')) {
+    const a = db.get(state.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'opponentNoBlock' && x.source === src.source);
+    if (a?.kind === 'opponentNoBlock' && conditionHolds(state, src.cardId, a.if, false, false, db) && matchesFilter(state, db, cardId, a.filter)) return src;
+  }
+  return null;
+}
+
+/** BS35 เทือกเขาซากมังกร: เมนสเต็ปของ player จ่ายคอสต์อัญเชิญการ์ดสปิริตนี้ด้วยโซลคอร์ 1 เม็ด = นับเป็นคอสต์ 2 */
+export function soulPaysTwoSource(state: GameState, db: CardDatabase, player: PlayerId, def: CardDef): StaticSource | null {
+  if (state.phase !== 'main' || state.turnPlayer !== player || (def.type !== 'spirit' && def.type !== 'brave')) return null;
+  for (const src of staticSources(state, db, [player], 'soulPaysTwo')) {
+    const a = db.get(state.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'soulPaysTwo' && x.source === src.source);
+    if (a?.kind === 'soulPaysTwo' && def.family.includes(a.family)) return src;
+  }
+  return null;
+}
+
+/** BS35 ดีเอส-เรย์ส: player ใช้การ์ดเมจิคตอนนี้ต้องนำคอร์ของสปิริตตัวเองไปวอยด์กี่เม็ด (0 = ไม่มีภาษี) */
+export function magicCoreTax(state: GameState, db: CardDatabase, player: PlayerId): { count: number; src: StaticSource | null } {
+  const opp = player === 'p1' ? 'p2' : 'p1';
+  const b = state.battle;
+  // แอทแท็คสเต็ปของเจ้าของการ์ด ขณะสปิริตร่วมร่างของเจ้าของการ์ดกำลังโจมตี
+  if (state.phase !== 'attack' || state.turnPlayer !== opp || !b) return { count: 0, src: null };
+  const atk = state.cards[b.attackerId];
+  if (!atk || atk.owner !== opp || atk.braves.length === 0 || !state.players[opp].field.includes(atk.id)) return { count: 0, src: null };
+  let count = 0;
+  let src: StaticSource | null = null;
+  for (const s of staticSources(state, db, [opp], 'oppMagicCoreTax')) {
+    const a = db.get(state.cards[s.cardId]!.cardNo).abilities.find((x) => x.kind === 'oppMagicCoreTax' && x.source === s.source);
+    if (a?.kind !== 'oppMagicCoreTax') continue;
+    count += a.count;
+    src ??= s;
+  }
+  return { count, src };
+}
+
+/** BS35 กลอเรียส-ชีพ: การ์ดของ player ที่ให้ทิ้งเด็คแทนการเสียไลฟ์ได้ตอนนี้ (เงื่อนไข + เด็คพอ) */
+export function lifeMillGuardSource(state: GameState, db: CardDatabase, player: PlayerId): (StaticSource & { count: number }) | null {
+  for (const src of staticSources(state, db, [player], 'lifeLossMillGuard')) {
+    const a = db.get(state.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'lifeLossMillGuard' && x.source === src.source);
+    if (a?.kind !== 'lifeLossMillGuard' || !conditionHolds(state, src.cardId, a.if, false, false, db)) continue;
+    if (state.players[player].deck.length < a.count) continue;
+    return { ...src, count: a.count };
+  }
+  return null;
+}
+
 /** เอล-ราฟิล: การ์ดของผู้เล่นนี้ที่ทำให้ไลฟ์ 0 แล้วยังไม่แพ้ */
 export function noLoseSource(state: GameState, db: CardDatabase, player: PlayerId): StaticSource | null {
   for (const id of state.players[player].field) {
@@ -4217,7 +4394,7 @@ export function millCapLeft(state: GameState, db: CardDatabase, player: PlayerId
   return { left: Math.max(0, best.max - used), src: best.src };
 }
 
-/** ทีมของการ์ด: ทีมบนการ์ด + ทีมที่เบรฟร่วมร่างให้ (BSC02 ชุดตุ๊กตาเพนต้น: teamAlso granted) */
+/** ทีมของการ์ด: ทีมบนการ์ด + ทีมที่เบรฟร่วมร่างให้ (BSC02 ชุดตุ๊กตาเพนตัน: teamAlso granted) */
 export function cardTeams(state: GameState, db: CardDatabase, cardId: string): string[] {
   const card = state.cards[cardId];
   if (!card) return [];

@@ -1,7 +1,7 @@
 import type { BraveDest, CardDatabase, CardDef } from '@bs/cards';
-import { symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, isImagine, payableCost, removeCore, removeFrom, summonLevelCostBoost, staticSources, type StaticSource } from './rules';
+import { soulPaysTwoSource, oppLifeVoidSource, symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, isImagine, payableCost, removeCore, removeFrom, summonLevelCostBoost, staticSources, type StaticSource } from './rules';
 import { PLAYERS, opponentOf, type CardInstance, type EndReason, type GameEvent, type GameState, type Phase, type PlayerId } from './types';
-import { handSnap, newBatch, noteHandGains, queueLifeLostTriggers, queueTriggers } from './effects';
+import { enqueue, guardedLifeLoss, handSnap, newBatch, noteHandGains, queueLifeLostTriggers, queueTriggers } from './effects';
 import { activeSeat, allZones, ownerZones, seatOfCard, zonesOf } from './seats';
 
 /** สถานะระหว่างประมวลผล action หนึ่งครั้ง (s เป็นสำเนาที่แก้ได้) */
@@ -118,7 +118,11 @@ export function drawCard(ctx: Ctx, player: PlayerId, byEffect = false): void {
   const opp = ctx.s.players[opponentOf(player)];
   if (opp.field.length > 0) {
     const batch = newBatch(ctx);
-    for (const fid of [...opp.field]) queueTriggers(ctx, fid, 'oppDrew', batch);
+    // BS35 ต้นปีกสวรรค์: ประเภทการ์ดต้นเหตุของการจั่ว (subject.sourceTypes)
+    const by = ctx.s.queue[0]?.started ? ctx.s.queue[0] : undefined;
+    const srcCard = by ? ctx.s.cards[by.sourceId] : undefined;
+    const sourceType = srcCard ? ctx.db.get(srcCard.cardNo).type : undefined;
+    for (const fid of [...opp.field]) queueTriggers(ctx, fid, 'oppDrew', batch, sourceType ? { sourceType } : {});
   }
 }
 
@@ -213,6 +217,11 @@ export function normalizeImagine(ctx: Ctx): void {
 export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts: { cloneToHand?: boolean; /** ที่ที่ร่างต้นไปจริง (กลับเด็ค = ผ่านมือก่อน) · เบรฟที่ไม่คงอยู่ตามไปที่นี่ */ braveTo?: BraveDest; /** สถานะรอ: ผู้ควบคุมเอฟเฟกต์ที่นำร่างต้นออก (ตอนย้ายจริงคิวว่างแล้ว) */ handGainBy?: PlayerId | null } = {}): 'trash' | 'hand' {
   const card = ctx.s.cards[cardId]!;
   const field = ctx.s.players[card.owner].field;
+  // BS35 วิริจิโอรัส: ล็อกฟื้นสภาพตลอดเกม หมดเมื่อออกจากสนาม (กลับมาใหม่ = การ์ดใบใหม่)
+  if (ctx.s.refreshLocksGame?.some((l) => l.cardId === cardId)) {
+    ctx.s.refreshLocksGame = ctx.s.refreshLocksGame.filter((l) => l.cardId !== cardId);
+    if (ctx.s.refreshLocksGame.length === 0) delete ctx.s.refreshLocksGame;
+  }
   // 2VS2: การ์ดและคอร์บนการ์ดกลับไปโซนของเจ้าของการ์ด (กติกา 15 ข้อ 2)
   const p = zonesOf(ctx.s, card.owner, seatOfCard(card));
   // Bunshin: สปิริตร่างแยกออกจากสนาม = กลับเป็นการ์ดจริง · จะกลับขึ้นมือ/เข้าเด็ค = ถูกทิ้งแทน (กติกา 14 Bunshin ข้อ 2)
@@ -317,7 +326,19 @@ function battleGoneEffects(ctx: Ctx, cardId: string): () => void {
   if (gone && battle?.lifeOnBattlerGone && !ctx.s.winner) {
     const owner = ctx.s.cards[cardId]!.owner;
     const { amount, to } = battle.lifeOnBattlerGone;
-    if (!loseLife(ctx, owner, amount, opponentOf(owner), to)) queueLifeLostTriggers(ctx, owner, amount);
+    // BS35 ลามินิเฟนเซอร์: ถามผู้โจมตีว่าจะนำโซลคอร์ลงแทรชเพื่อส่งคอร์ไลฟ์ไหม (เอฟเฟกต์ของผู้โจมตีเข้าคิว)
+    if (battle.lifeOnBattlerGone.soulCost) {
+      const atk = battle.attackerId;
+      enqueue(ctx, {
+        controller: opponentOf(owner),
+        sourceId: atk,
+        steps: [{ do: 'chooseOne', if: { soulOnSelf: true }, options: [{ label: `นำ (โซลคอร์) ของสปิริตนี้ลงแทรช: ส่งคอร์ไลฟ์คู่แข่ง ${amount} เม็ดลงรีเสิร์ฟ`, steps: [{ do: 'soulToTrash' }, { do: 'opponentLifeToReserve', count: amount }] }, { label: 'ไม่ใช้', steps: [] }] }],
+        paidWithSoul: false,
+        trashWhenDone: false,
+      });
+      return;
+    }
+    if (!guardedLifeLoss(ctx, owner, amount, opponentOf(owner), to === 'trash' ? 'trash' : 'reserve', battle.attackerId) && !loseLife(ctx, owner, amount, opponentOf(owner), to)) queueLifeLostTriggers(ctx, owner, amount);
   }
   };
 }
@@ -338,6 +359,7 @@ export function braveKillLife(ctx: Ctx, victimId: string): void {
   const src = staticSources(s, db, [host.owner], 'braveKillLife').find((x) => x.cardId === hostId);
   if (!src) return;
   emitStatic(ctx, src);
+  if (guardedLifeLoss(ctx, victim.owner, 1, host.owner, 'reserve', hostId)) return;
   loseLife(ctx, victim.owner, 1, host.owner, 'reserve', false, { bySource: hostId });
 }
 
@@ -409,6 +431,14 @@ export function loseLife(ctx: Ctx, player: PlayerId, amount: number, winner: Pla
     if (cap) cap.used = (cap.used ?? 0) + n;
     ctx.lastLifeLost = { player, amount: n };
   };
+  // BS35 No.7 เกาะกู๊ดลัค: คอร์ไลฟ์ที่จะไปรีเสิร์ฟ ไปวอยด์แทน (โซลคอร์ไปวอยด์ไม่ได้ = รีเสิร์ฟตามเดิม ด้านล่าง)
+  if (to === 'reserve') {
+    const lv = oppLifeVoidSource(ctx.s, ctx.db, player);
+    if (lv) {
+      emitStatic(ctx, lv);
+      to = 'void';
+    }
+  }
   // 2VS2: ไลฟ์ของคู่แข่งลดพร้อมกันทั้งสองคน · ทีมแพ้เมื่อไลฟ์เป็น 0 ทั้งคู่ (กติกา 15 ข้อ 4, 7) · selfOnly = เฉพาะที่นั่งที่ทำอยู่ (จ่ายไลฟ์ของเราเอง)
   if (ctx.s.players[player].partner) {
     const zones = opts.selfOnly ? [ctx.s.players[player]] : allZones(ctx.s, player);
@@ -643,7 +673,10 @@ export function payCost(
   opts: { noPlacement?: boolean; reserveOnly?: boolean; /** คอสต์ก่อนลด (การ์ดในแทรช) */ baseCost?: number; /** Core ขั้นต่ำที่ต้องวาง (รวม Lv คอสต์ +N) */ minPlacement?: number; /** คอสต์ที่ต้องจ่ายเพิ่ม (จินเบร์) */ extra?: number } = {},
 ): { paid: number; placed: string[] } {
   const cost = payableCost(ctx.s, ctx.db, player, def, opts.baseCost ?? def.cost) + (opts.extra ?? 0);
-  if (payment.length !== cost) {
+  // BS35 เทือกเขาซากมังกร: โซลคอร์ 1 เม็ดนับเป็นคอสต์ 2 (จ่ายน้อยกว่าคอสต์ 1 เม็ดเมื่อมีโซลคอร์ในที่จ่าย)
+  const soulTwo = !opts.noPlacement && payment.length === cost - 1 && cost >= 2 && payment.some((id) => ctx.s.cores[id]?.isSoul) ? soulPaysTwoSource(ctx.s, ctx.db, player, def) : null;
+  if (soulTwo) emitStatic(ctx, soulTwo);
+  else if (payment.length !== cost) {
     fail('WRONG_PAYMENT', `ต้องจ่าย Core ${cost} ดวง แต่ส่งมา ${payment.length} ดวง`);
   }
   const all = [...payment, ...placement];

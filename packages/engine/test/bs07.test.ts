@@ -403,6 +403,34 @@ describe('Booster Set 07', () => {
     expect(s.choice).toMatchObject({ kind: 'placeCores', cardId: makina });
   });
 
+  it('มาคินะ: เลือกนัมบังมุฉะฮาคุไรได้ = เอฟเฟกต์ไร้ผลก่อน (กันเด้งของตัวเองหาย) แล้วกลับใต้สุดเด็ค · ตัวที่ฮาคุไรอีกใบกันไว้ = ไร้ผลแต่ไม่กลับ (ผู้เล่นรายงาน 86.7.3)', () => {
+    const fire = (s: GameState) => {
+      const makina = inHand(s, 'p1', no('เซ็นโงคุฮิเมะ มาคินะ'));
+      s.players.p1.hand = s.players.p1.hand.filter((x) => x !== makina);
+      s.players.p1.burst = makina;
+      const src = put(s, 'p1', DARIU, 1);
+      s.queue.push({ controller: 'p1', sourceId: src, steps: [{ do: 'catalyze' }], paidWithSoul: false, trashWhenDone: false });
+      return act(s, { type: 'moveCores', player: 'p1', moves: [] });
+    };
+    let s = setup();
+    const hk = put(s, 'p2', no('นัมบังมุฉะฮาคุไร'), 1);
+    s = fire(s);
+    expect((s.choice as { candidates: string[] }).candidates).toEqual([hk]);
+    s = choose(s, hk);
+    expect(s.cards[hk]!.waiting?.to).toBe('deckBottom');
+
+    let t = setup();
+    const h1 = put(t, 'p2', no('นัมบังมุฉะฮาคุไร'), 1);
+    const h2 = put(t, 'p2', no('นัมบังมุฉะฮาคุไร'), 1);
+    t = fire(t);
+    t = choose(t, h1);
+    // h2 ยังกัน h1 ไว้ (h1 ไร้ผลในเทิร์นนี้แต่อยู่บนสนาม)
+    expect(t.players.p2.field).toContain(h1);
+    expect(t.cards[h1]!.waiting).toBeUndefined();
+    expect((t.negatedCards ?? []).some((n) => n.cardId === h1)).toBe(true);
+    void h2;
+  });
+
   it('แอปโซลูทสเตอ: ที่เหลือนำกลับบนสุดเด็คโดยเรียงลำดับได้', () => {
     let s = setup();
     const top = [inHand(s, 'p1', no('มู')), inHand(s, 'p1', no('อัน'))];

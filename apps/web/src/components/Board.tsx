@@ -19,6 +19,7 @@ import { FieldCracks } from './Cracks';
 import { Note, RuneRing } from './IdolFx';
 import { Core, CoreRow, CoreTray } from './Core';
 import { beginCardDrag } from './DragGhost';
+import { BurstSeal } from './BurstSeal';
 import { BurstMuteBadge } from './QuickDecline';
 
 /** การ์ดนี้มีแอนิเมชันกำลังบินมาที่ตำแหน่งของมัน (ซ่อนตัวจริงไว้ก่อน) */
@@ -1412,6 +1413,8 @@ function BurstSlot({ player, partner }: { player: PlayerId; partner?: boolean })
           )}
           {/* ปฏิเสธเร็ว: เบิร์สใบนี้ตอบ "ไม่เปิด" ให้เองจนจบเทิร์น */}
           {burst && !partner && <BurstMuteBadge player={player} />}
+          {/* ถูกห้ามสั่งใช้เบิร์ส: โซ่ผนึกช่อง */}
+          <BurstSeal player={player} empty={!burst} />
           {showMenu && (
             <button
               type="button"
@@ -2342,6 +2345,12 @@ export function playOptions(state: GameState, cardId: string): { label: string; 
     options.push({ label: 'ใช้เป็นเมจิค [Flash]', run: () => openPlay(cardId, 'useMagic', 'flash') });
   }
   if (main && def.burst && !shownOut) options.push({ label: 'เซ็ทเป็น Burst', run: () => dispatch({ type: 'setBurst', player: card.owner, cardId }) });
+  // BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: Flash ที่ใช้จากการ์ดในมือ
+  if (mine(card.owner) && state.players[card.owner].hand.includes(cardId)) {
+    for (const o of activatableOptions(state, db, card.owner, cardId)) {
+      options.push({ label: `ใช้ Flash: ${o.ability.label}`, run: () => dispatch({ type: 'activate', player: card.owner, cardId, source: o.ability.source }) });
+    }
+  }
   return options;
 }
 
@@ -3198,7 +3207,7 @@ export function BottomHand({ player }: { player: PlayerId }) {
     const o = responseOptions(s.state, player);
     return hand
       .filter((id) => !(s.state.shownCards ?? []).includes(id))
-      .filter((id) => o.magic.includes(id) || o.quick.includes(id) || handMagicTimings(s.state, id).includes('flash') || !!quickAbility(s.state, db, id))
+      .filter((id) => o.magic.includes(id) || o.quick.includes(id) || o.activate.includes(id) || handMagicTimings(s.state, id).includes('flash') || !!quickAbility(s.state, db, id))
       .join(',');
   });
   // พัดกลางจอที่ผู้เล่นเรียกเอง: แตะตรงไหนก็ได้นอกพัด = เก็บกลับมุม (เจ้าของโปรเจกต์กำหนด) · คลิกนั้นยังทำงานตามปกติ (ไม่กันเหตุการณ์)

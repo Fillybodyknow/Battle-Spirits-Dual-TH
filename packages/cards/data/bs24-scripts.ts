@@ -645,7 +645,7 @@ export const BS24_SCRIPTS: Record<string, CardScript> = {
     { kind: 'summonSymbol', levels: ALL2, filter: { types: ['ultimate'] }, color: 'yellow', count: 1 },
     { kind: 'trigger', on: 'destroyedByOpponent', levels: [2], steps: [{ do: 'debuffChosenOpponent', amount: 5000, filter: { types: SPIRIT } }] },
   ],
-  เคปเพนต้นฝึกหัดเวทมนตร์: [
+  เคปเพนตันฝึกหัดเวทมนตร์: [
     { kind: 'replaceDestroy', levels: ALL3, subject: { self: true }, battle: true, discard: { color: 'yellow' }, state: 'exhausted' },
     // ฟื้นสภาพ (ด้วยเอฟเฟกต์ใดก็ได้) ในแอทแท็คสเต็ปของคู่แข่ง = ทำลาย
     { kind: 'destroyRefreshedByEffect', levels: ALL3, types: ['ultimate'], attackStepOnly: true, anySource: true },

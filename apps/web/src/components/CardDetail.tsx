@@ -5,7 +5,7 @@ import { BAN_LABEL, BANLIST, deckName, rarityOf, type TextEffect } from '@bs/car
 import { COLOR_LABEL, RARITY_BADGE, TYPE_LABEL } from '../format';
 import { db } from '../store';
 import { CardArt } from '../screens/shared';
-import { AbilityText, BraveSection, braveSectionAt, BurstText, hasTypeChips, MagicTypeChip, splitBurst } from './CardInspector';
+import { AbilityText, BraveSection, braveSectionAt, BurstText, FlashKeywordBadge, hasTypeChips, MagicTypeChip, splitBurst } from './CardInspector';
 
 /** ดูการ์ดเต็มใบ: ภาพใหญ่เต็มความสูงจอ แตะที่ไหนก็ได้ / Esc = ปิด (ผู้เล่นขอในหน้าจัดเด็ค) */
 function CardZoom({ cardNo, onClose }: { cardNo: string; onClose: () => void }) {
@@ -103,7 +103,7 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
                     {e.timing === 'burst' ? 'Burst' : e.timing === 'main' ? 'Main' : 'Flash'}
                   </span>
                 )}
-                {!e.timing && (e.keyword || e.flash) && <span className="rounded bg-indigo-600 px-1 text-[10px] font-bold text-white">Flash{e.keyword ? ` [${e.keyword}]` : ''}</span>}
+                {!e.timing && (e.keyword || e.flash) && <FlashKeywordBadge keyword={e.keyword} />}
                 {e.granted && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ผู้ร่วมร่างได้รับ</span>}
                 {e.hand && <span className="rounded bg-sky-700 px-1 text-[10px] font-bold text-white">บนมือ</span>}
                 {e.whileBraved && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ขณะร่วมร่าง</span>}

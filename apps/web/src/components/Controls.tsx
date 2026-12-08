@@ -903,7 +903,7 @@ export function useFlashUsable(cardId: string): boolean {
     const fp = flashPlayer(s.state);
     if (!fp) return false;
     const o = responseOptions(s.state, fp);
-    return o.magic.includes(cardId) || o.quick.includes(cardId);
+    return o.magic.includes(cardId) || o.quick.includes(cardId) || o.activate.includes(cardId);
   });
 }
 

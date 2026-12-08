@@ -69,6 +69,7 @@ import {
   freezeForCache,
   conditionHolds,
   fieldCost,
+  handCards,
 } from '@bs/engine';
 
 /** การ์ดทุกชุดที่ UI ใช้: Starter Deck 01–04 (SD01-…SD04-) */
@@ -289,7 +290,8 @@ export function responseOptions(
   // ดีไวน์เชน: ในการต่อสู้นี้ใช้การ์ดในมือในช่วง Flash ไม่ได้
   const noHand = s.battle?.noHandFlash === player;
   const quick = noHand ? [] : p.hand.filter((id) => canQuickSummon(s, id));
-  const activate = own.filter((id) => activatableAbilities(s, db, player, id).length > 0);
+  // BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: Flash ที่ใช้จากการ์ดในมือ (activated zone 'hand')
+  const activate = [...own, ...(noHand ? [] : handCards(s, player))].filter((id) => activatableAbilities(s, db, player, id).length > 0);
   const trash = p.trashCards.filter((id) => trashSummonRule(s, db, player, id) !== null);
   return { magic: noHand ? [] : magic, evolve, quick, activate, trash };
 }
@@ -1891,6 +1893,12 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           t += T.braveJoin;
         }
         out.push({ kind: 'float', anchor: `[data-field-card="${e.hostId}"]`, text: 'BRAVE!', tone: 'good', delay: t, sound: 'brave' });
+        break;
+      }
+      case 'cardSwapped': {
+        // BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: การ์ดบนสนามเปลี่ยนเป็นใบจากมือ (ตำแหน่งเดิม)
+        out.push({ kind: 'float', anchor: `[data-field-card="${e.fieldId}"]`, text: 'สลับจากมือ!', tone: 'good', delay: t });
+        t += 600;
         break;
       }
       case 'braveSeparated': {

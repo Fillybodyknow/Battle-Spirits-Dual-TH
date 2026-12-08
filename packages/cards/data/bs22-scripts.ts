@@ -634,8 +634,8 @@ export const BS22_SCRIPTS: Record<string, CardScript> = {
     },
     { kind: 'teamAlso', levels: [3], teams: [SHINY, ABSOLUTE] },
   ],
-  เคปเพนต้นฝึกหัด: [
-    { kind: 'unblockableByCost', levels: ALL3, attacker: { types: SPIRIT, nameIncludes: ['เพนต้น'] }, byUltimates: true },
+  เคปเพนตันฝึกหัด: [
+    { kind: 'unblockableByCost', levels: ALL3, attacker: { types: SPIRIT, nameIncludes: ['เพนตัน'] }, byUltimates: true },
   ],
   'ปริ๊นเซส ฮาจิคาซึกิ': [
     { kind: 'burstOnDiscardAllies', levels: ALL3, filter: { types: ['magic'] } },

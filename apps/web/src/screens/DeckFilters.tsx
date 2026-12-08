@@ -60,12 +60,28 @@ const EFFECTS: { id: string; label: string; keys: string[] }[] = [
   { id: 'gainLife', label: 'เพิ่มไลฟ์', keys: ['gainLifeFromVoid', 'lifeUpTo', 'reserveToLife', 'trashCoreToLife', 'allyCoreToLife'] },
   { id: 'buff', label: 'BP +', keys: ['buffSelf', 'buffChosen', 'buffAllies', 'buffSubject', 'kind:staticBp'] },
   { id: 'refresh', label: 'ฟื้นสภาพ', keys: ['refreshSelf', 'refreshChosenAlly', 'refreshAllAllies', 'refreshSubject', 'refreshChosen', 'unexhaustSelf'] },
+  // "นอนบล็อก": ป้องกันได้แม้อยู่ในรูปแบบเสื่อมสภาพ (ถาวร / ในเทิร์นนี้ / ในการต่อสู้นี้ เช่น Soar) · ผู้เล่นขอ 86.7.4
+  { id: 'exBlock', label: 'ป้องกันขณะเสื่อมสภาพ', keys: ['kind:blockWhileExhausted', 'blockExhaustedThisTurn', 'battleAllowExhaustedBlock'] },
   { id: 'summon', label: 'อัญเชิญเพิ่ม', keys: ['summonFromHandFree', 'summonFromTrashFree', 'summonFromTrash', 'revealSummon', 'summonCardFree', 'summonFreeHandOrTrash', 'eachRevealSummon', 'braveFromHandOnto', 'useMagicFromHandFree'] },
   { id: 'unblock', label: 'ตีระบุ/ไม่ถูกป้องกัน', keys: ['chooseBlockers', 'battleUnblockable', 'unblockableThisTurn', 'unblockableSelfThisTurn', 'battleUnblockableLevel', 'battleUnblockableLowerLevel', 'kind:unblockableByCost', 'kind:unblockableByExhausted'] },
   { id: 'immune', label: 'ไม่รับผล/ไม่ถูกทำลาย', keys: ['kind:effectImmune', 'kind:handImmune', 'kind:indestructible', 'kind:bounceImmuneAllies', 'battleImmune', 'immuneAlliesThisTurn', 'kind:replaceDestroy', 'kind:depletionSave'] },
   { id: 'lock', label: 'ห้ามโจมตี/ป้องกัน', keys: ['opponentCannotAttack', 'disableChosenOpponent', 'kind:opponentAttackBan', 'restrictBlockers'] },
+  // การ์ดคู่แข่งประเภทเน็กซัส: step ที่เล็งคู่แข่งและตัวกรองมีเน็กซัส (scriptKeys ใส่ 'hitNexus')
+  { id: 'nexus', label: 'จัดการเน็กซัสคู่แข่ง', keys: ['hitNexus', 'opponentNexusCoresToTrash', 'kind:negateOpponentNexus', 'kind:assaultTrashNexus', 'negateOpponentsThisTurn'] },
+  { id: 'noRefresh', label: 'ห้ามฟื้นสภาพ', keys: ['kind:opponentNoRefresh', 'kind:noEffectRefresh', 'lockRefreshOpponent', 'lockRefresh', 'kind:refreshStepLimit'] },
+  {
+    id: 'lifeGuard',
+    label: 'กันไลฟ์ลด',
+    keys: ['lifeShieldThisTurn', 'battleLifeShield', 'noLifeDamageChosen', 'lifeCapOneThisTurn', 'lifePerAttackCapThisTurn', 'kind:levelLifeShield', 'kind:lifeDamageCap', 'kind:lifeImmuneFromAttacker', 'kind:lifeImmuneLowCost', 'kind:lifePerAttackCapAll', 'kind:lowBpLifeShield', 'kind:symbolLifeShield', 'kind:ultEffectLifeCap', 'kind:lifeLossMillGuard'],
+  },
   { id: 'ban', label: 'ห้ามเมจิค/เบิร์ส', keys: ['opponentNoBurstThisTurn', 'opponentNoMagicThisTurn', 'battleNoBurst', 'battleNoFlash', 'battleNoHandFlash', 'opponentMagicBanThisBattle', 'kind:blockOpponentBurst'] },
 ];
+/** ตัวกรองของ step รวมการ์ดประเภทเน็กซัส (รวม anyOf) */
+function filterHasNexus(f: unknown): boolean {
+  if (!f || typeof f !== 'object') return false;
+  const o = f as { types?: string[]; anyOf?: unknown[] };
+  return !!o.types?.includes('nexus') || !!o.anyOf?.some(filterHasNexus);
+}
 /** ชื่อ step / ชนิดความสามารถทั้งหมดในสคริปต์ของการ์ด (ไล่ทุกชั้น: chooseOne / when / then ฯลฯ) */
 function scriptKeys(c: CardDef): Set<string> {
   const out = new Set<string>();
@@ -76,8 +92,16 @@ function scriptKeys(c: CardDef): Set<string> {
     if (typeof o.do === 'string') {
       out.add(o.do);
       if (o.do === 'opponentTotalBp' && typeof o.action === 'string') out.add('opponentTotalBp:' + o.action);
+      // เล็งการ์ดคู่แข่งที่เป็นเน็กซัส (ทำลาย / กลับมือ / เสื่อมสภาพ ฯลฯ)
+      if (/Opponent|^bounce|^levelCostBoost/.test(o.do) && filterHasNexus(o.filter)) out.add('hitNexus');
+      // ล็อกฟื้นสภาพหลังเสื่อมสภาพ (exhaustOpponent.lockRefresh / .lockGame)
+      if (o.lockRefresh || o.lockGame) out.add('lockRefresh');
     }
-    if (typeof o.kind === 'string') out.add('kind:' + o.kind);
+    if (typeof o.kind === 'string') {
+      out.add('kind:' + o.kind);
+      // เน็กซัสคู่แข่ง Lv คอสต์ +N (ราโชว)
+      if (o.kind === 'levelCostBoost' && filterHasNexus(o.filter)) out.add('hitNexus');
+    }
     for (const x of Object.values(o)) walk(x);
   };
   walk(c.abilities);
@@ -121,6 +145,16 @@ const KEYWORDS: { id: string; label: string; test: (c: CardDef, text: string) =>
   { id: 'onstage', label: 'On Stage', test: has('On Stage') },
   { id: 'solo', label: 'Solo Part', test: has('Solo Part') },
   { id: 'unit', label: 'My Unit', test: has('My Unit') },
+  { id: 'utrigger', label: 'U Trigger', test: has('U Trigger') },
+  { id: 'crush', label: 'Crush', test: has('Crush') },
+  { id: 'assault', label: 'Assault', test: has('Assault') },
+  { id: 'bunshin', label: 'Bunshin', test: has('Bunshin') },
+  { id: 'poison', label: 'Poison Blade', test: has('Poison Blade') },
+  { id: 'drawblade', label: 'Draw Blade', test: has('Draw Blade') },
+  { id: 'dispersion', label: 'Dispersion', test: has('Dispersion') },
+  { id: 'seal', label: 'Seal', test: has('Seal') },
+  { id: 'mealtiply', label: 'Mealtiply', test: has('Mealtiply') },
+  { id: 'imagine', label: 'อิมาจินเบรฟ', test: (c) => !!(c.braveCondition as { imagine?: unknown } | undefined)?.imagine },
   { id: 'soulcore', label: 'ใช้ Soul Core', test: (_c, t) => t.includes('โซลคอร์') || t.includes('Soul Core') },
   { id: 'song', label: 'เพลง', test: (c) => c.magicTypes.includes('เพลง') },
   { id: 'braved', label: 'เอฟเฟกต์ร่วมร่าง', test: (c) => (c.effects as { whileBraved?: boolean }[]).some((e) => e.whileBraved) },

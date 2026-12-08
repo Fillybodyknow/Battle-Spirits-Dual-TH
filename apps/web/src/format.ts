@@ -201,6 +201,8 @@ export function formatEvent(e: GameEvent, s: GameState): string | null {
       return `${playerLabel(e.player)} วาง ${e.cardIds.map(name).join(', ')} ไว้ใต้สุดเด็ค`;
     case 'braved':
       return `[Brave] ${name(e.cardId)} ร่วมร่างกับ ${name(e.hostId)}`;
+    case 'cardSwapped':
+      return `${playerLabel(e.player)} สลับ ${name(e.handId)} บนสนามกับ ${name(e.fieldId)} จากมือ (${name(e.handId)} ขึ้นมือ)`;
     case 'braveSeparated':
       if (e.stays) return `${name(e.cardId)} แยกร่างและอยู่บนสนามต่อ`;
       if (e.to === 'hand') return `${name(e.cardId)} กลับขึ้นมือพร้อมผู้ร่วมร่าง`;
