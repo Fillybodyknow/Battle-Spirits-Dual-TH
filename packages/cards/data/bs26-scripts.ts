@@ -69,6 +69,29 @@ const onBlock = (levels: number[], steps: Step[]) => ({ kind: 'trigger' as const
 const ultraShield = (levels: number[], colors: ('red' | 'purple' | 'green' | 'white' | 'yellow' | 'blue')[]) => ({ kind: 'effectImmune' as const, levels, scope: 'self' as const, colors, types: SHIELD_TYPES });
 /** "เมื่อเริ่มแอทแท็คสเต็ปของคู่แข่ง: สามารถเลือกระบุสปิริตของคู่แข่ง 1 ตัว ต้องโจมตีเป็นตัวแรกถ้าทำได้" */
 const forceAttackAtOppStart = (levels: number[]) => ({ kind: 'trigger' as const, on: 'oppAttackStepStart' as const, levels, steps: [{ do: 'forceAttackChosen' as const, noHolder: true as const }] });
+/** การ์ดในมือของเราไม่เกิน n ใบ (นอกมือไม่นับ) */
+const handAtMost = (n: number): Condition => ({ not: { handAtLeast: n + 1 } });
+const FUJIN = 'ฟูจินเมียวโอ';
+const RAIJIN = 'ไรจินเมียวโอ';
+/** มี [ฟูจินเมียวโอ] และ [ไรจินเมียวโอ] ของเรา */
+const fuRaiPresent: Condition = { all: [{ allyHas: { types: SPIRIT, nameIncludes: [FUJIN] } }, { allyHas: { types: SPIRIT, nameIncludes: [RAIJIN] } }] };
+/** มี [ฟูจินเมียวโอ] และ [ไรจินเมียวโอ] ที่ร่วมร่างอยู่ของเรา */
+const fuRaiBraved: Condition = {
+  all: [{ allyHas: { types: SPIRIT, nameIncludes: [FUJIN], hasBraves: true } }, { allyHas: { types: SPIRIT, nameIncludes: [RAIJIN], hasBraves: true } }],
+};
+/** Assault: N "เมื่อสปิริตนี้โจมตี: ไม่เกินเทิร์นละ N ครั้ง สามารถเสื่อมสภาพเน็กซัสเรา 1 ใบเพื่อฟื้นสภาพ" (แบบ bs21) */
+const assault = (levels: number[], n: number) => ({
+  kind: 'trigger' as const,
+  on: 'attack' as const,
+  levels,
+  steps: [
+    may(
+      `[Assault: ${n}] เสื่อมสภาพเน็กซัสเรา 1 ใบ: ฟื้นสภาพสปิริตนี้`,
+      [{ do: 'markOnce', key: 'assault' }, { do: 'exhaustOwn', filter: { types: ['nexus'], state: 'refresh' } }, { do: 'refreshSelf' }, { do: 'assaultFired' }],
+      { all: [{ usedFewerThan: { key: 'assault', max: n } }, { selfExhausted: true }, { allyHas: { types: ['nexus'], state: 'refresh' } }] },
+    ),
+  ],
+});
 /** "สามารถอัญเชิญ <ชื่อ> ในมือ/แทรชของเรา 1 ใบ" (จ่ายคอสต์) */
 const summonNamedHandOrTrash = (name: string): Step => ({
   do: 'chooseOne',
@@ -723,5 +746,139 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
     { kind: 'trigger', on: ['ownAttackStepStart', 'oppAttackStepStart'], levels: ALL3, steps: [{ do: 'debuffAllOpponent', amount: 3000, filter: { types: SPIRITISH }, per: { allies: { types: SPIRIT, family: FRUIT } } }] },
     { kind: 'exhaustOppAtZero', levels: L23 },
     onAttack([3], [may('ทำลายสปิริต BP0 ของคู่แข่ง 1 ตัว: สปิริตนี้ฟื้นสภาพ', [destroy({ types: SPIRIT, maxBp: 0 }), { do: 'refreshSelf' }], { opponentHas: { types: SPIRIT, maxBp: 0 } })]),
+  ],
+
+  // ================= ฟ้า (BS35) =================
+  // BS35-C056
+  'กองทหารรับจ้างทะเล สุนะ-เมรี่': [{ kind: 'trigger', on: ['destroyedByOpponent', 'depletedByOpponent'], levels: ALL2, steps: [destroy({ types: SPIRIT, maxCost: 3 })] }],
+  // BS35-C057
+  อิโนะสึจิบุตะ: [
+    onSummon(ALL2, [draw(2), { do: 'discard', count: 2 }]),
+    { kind: 'staticBp', levels: ALL2, if: handAtMost(3), scope: { self: true }, amount: 5000 },
+  ],
+  // BS35-C058 "ทำลาย ≤2 · สามารถทิ้งการ์ดในมือ 1 ใบ เพื่อทำลาย ≤4 แทน" = เลือกก่อน
+  'กองทหารรับจ้างทะเล โคจิรัก': [
+    // ทิ้งไม่ได้ (มือว่าง / ไม่มีเป้าคอสต์ ≤4) = ทำลาย ≤2 เลยไม่ถาม
+    onAttack(ALL3, [
+      when(
+        { all: [{ handAtLeast: 1 }, { opponentHas: { types: SPIRIT, maxCost: 4 } }] },
+        [
+          {
+            do: 'chooseOne',
+            options: [
+              { label: 'ทิ้งการ์ดในมือ 1 ใบ: ทำลายสปิริตคอสต์ไม่เกิน 4 ของคู่แข่งแทน', steps: [{ do: 'discard', count: 1 }, destroy({ types: SPIRIT, maxCost: 4 })] },
+              { label: 'ไม่ทิ้ง: ทำลายสปิริตคอสต์ไม่เกิน 2 ของคู่แข่ง', steps: [destroy({ types: SPIRIT, maxCost: 2 })] },
+            ],
+          },
+        ],
+        [destroy({ types: SPIRIT, maxCost: 2 })],
+      ),
+    ]),
+  ],
+  // BS35-C059
+  ชิมะคุมะ: [
+    { kind: 'destroyImmune', levels: ALL2, if: handAtMost(3), scope: { self: true } },
+    { kind: 'trigger', on: ['endStep', 'oppEndStep'], levels: ALL2, steps: [{ do: 'opponentDiscardTo', keep: 3 }, { do: 'discardTo', keep: 3 }] },
+  ],
+  // BS35-C060 "ทำลายสปิริตคอสต์ ≤3 ทั้งหมด" = ของผู้เล่นทุกคน (ข้อความญี่ปุ่นไม่มี 相手の) · มือ 0 ใบ = ทำลาย ≤10 ของคู่แข่งแทน
+  ฟอกชิกะ: [
+    onSummon(ALL3, [
+      when({ not: { handAtLeast: 1 } }, [{ do: 'destroyAllOpponent', filter: { types: SPIRIT, maxCost: 10 } }], [{ do: 'destroyAllOpponent', filter: { types: SPIRIT, maxCost: 3 }, bothSides: true }]),
+    ]),
+  ],
+  // BS35-M062
+  'กองทหารรับจ้างทะเล ชาร์กา': [
+    {
+      kind: 'trigger',
+      on: 'ownAttackStepStart',
+      levels: ALL3,
+      steps: [when(handAtMost(3), [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT }, costFrom: 'self' }], [destroy({ types: SPIRIT, maxCost: 4 })])],
+    },
+    // "เมื่อโจมตี: ระหว่างที่มือเราไม่เกิน 2 ใบ คู่แข่งใช้เมจิคในมือไม่ได้" = ระหว่างการโจมตีนั้น (ไม่บอกระยะเวลา = จนจบการต่อสู้)
+    { kind: 'burstMagicBan', levels: L23, mode: 'all', magicOnly: true, if: { all: [{ selfAttacking: true }, handAtMost(2)] } },
+  ],
+  // BS35-R063
+  คิเมไลออน: [
+    onSummon(ALL3, [draw(2), { do: 'discard', count: 1 }]),
+    onAttack(L23, [{ do: 'voidCore', to: 'ally', count: 2, filter: NEXUS }]),
+    onAttack([3], [{ do: 'restrictBlockers', filter: { types: SPIRIT, hasBraves: true } }], braved),
+  ],
+  // BS35-C064
+  'แม่ทัพทะเล คานิเมเดส': [
+    onSummon(ALL2, [{ do: 'destroyAllOpponent', filter: { types: SPIRIT, maxCost: 5 } }, { do: 'mill', count: 1, per: { destroyedByThis: true } }]),
+    { ...assault(L2, 2), if: braved },
+  ],
+  // BS35-R065 / R066 "[ฟูจินเมียวโอ] และ [ไรจินเมียวโอ] ที่ร่วมร่างอยู่ของเรา" = ต้องร่วมร่างทั้งสองตัว
+  ฟูจินเมียวโอ: [
+    onAttack(ALL2, [destroy({ types: SPIRIT, costIn: [2, 4, 6] }), when(fuRaiBraved, [{ do: 'mill', count: 15 }])]),
+    { kind: 'burstMagicBan', levels: L2, mode: 'notColor', color: 'blue', magicOnly: true, ownAttackStepOnly: true, if: fuRaiBraved },
+  ],
+  ไรจินเมียวโอ: [
+    onAttack(ALL3, [destroy({ types: SPIRIT, costIn: [1, 3, 5] }), when(fuRaiBraved, [{ do: 'mill', count: 15 }])]),
+    { kind: 'burstMagicBan', levels: L23, mode: 'notColor', color: 'blue', burstOnly: true, ownAttackStepOnly: true, if: fuRaiBraved },
+  ],
+  // BS35-C072
+  เทพมารฉลาม: [
+    { kind: 'cannotAttack', levels: [1] },
+    // [ร่วมร่างขวา] "สามารถทำลายสปิริตที่มีคอร์ ≤2 เม็ด เพื่อให้ในเทิร์นนี้คู่แข่งใช้เมจิคคอสต์ ≤3 ในมือไม่ได้"
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: [],
+      steps: [
+        may(
+          'ทำลายสปิริตที่มีคอร์ไม่เกิน 2 เม็ดของคู่แข่ง 1 ตัว: ในเทิร์นนี้คู่แข่งใช้การ์ดเมจิคคอสต์ไม่เกิน 3 ในมือไม่ได้',
+          [destroy({ types: SPIRIT, maxCores: 2 }), { do: 'ifDestroyed', filter: { opponent: true }, steps: [{ do: 'opponentNoMagicThisTurn', maxCost: 3 }] }],
+          { opponentHas: { types: SPIRIT, maxCores: 2 } },
+        ),
+      ],
+    },
+    // [ร่วมร่างซ้าย] ส่งคอร์ 1 เม็ดบนสปิริตคู่แข่งลงรีเสิร์ฟ
+    { kind: 'trigger', on: 'attack', levels: [], steps: [{ do: 'removeOpponentCores', count: 1, filter: { types: SPIRIT } }] },
+  ],
+  // BS35-C083
+  'No.27 บิ๊กสโลป': [
+    { kind: 'trigger', on: 'startStep', levels: ALL2, if: handAtMost(2), steps: [{ do: 'voidCore', to: 'self', count: 1 }] },
+    { kind: 'handCostDelta', levels: L2, filter: { types: ['spirit'], notColors: ['blue'] }, delta: 1, bothPlayers: true, mainStepOnly: true, if: soulOnSelf },
+  ],
+  // BS35-R084
+  ป่าหินหน้ายักษ์: [
+    { kind: 'trashLock', levels: ALL2 },
+    { kind: 'trigger', on: 'endStep', levels: L2, steps: [may('จั่วการ์ด 2 ใบ แล้วทิ้งการ์ดในมือจนเหลือไม่เกิน 3 ใบ', [draw(2), { do: 'discardTo', keep: 3 }], { deckAtLeast: 1 })] },
+  ],
+  // BS35-C100 "การ์ดในมือ 0 ใบ: จั่ว 3 แล้วทิ้ง 1" (ทิ้งเฉพาะเมื่อได้จั่ว)
+  โอเชียนเอนเนอร์จี: [
+    { kind: 'magic', timing: 'flash', steps: [{ do: 'buffChosen', amount: 3000, filter: { types: SPIRIT } }, when({ not: { handAtLeast: 1 } }, [draw(3), { do: 'discard', count: 1 }])] },
+  ],
+  // BS35-C101
+  เพิร์จแอทแท็ค: [
+    {
+      kind: 'magic',
+      timing: 'flash',
+      steps: [
+        destroy({ types: SPIRIT, maxCost: 4 }),
+        when({ paidWithSoul: true }, [may('วางการ์ดเน็กซัสในมือ 1 ใบ โดยไม่จ่ายคอสต์', [{ do: 'summonFromHandFree', filter: NEXUS }], { handHas: NEXUS })]),
+      ],
+    },
+  ],
+  // BS35-R102
+  ฟูไรฮะ: [
+    { kind: 'handCostSet', levels: [], self: true, filter: {}, cost: 3, if: fuRaiPresent },
+    {
+      kind: 'magic',
+      timing: 'flash',
+      // "อย่างละ 1 ตัว" = เล็งพร้อมกัน: Dispersion กระจายไม่ได้ (กติกา 14)
+      noDispersion: true,
+      steps: [
+        ...[0, 1, 2, 3, 4, 5].map((cost) => destroy({ types: SPIRIT, cost })),
+        when({ paidWithSoul: true }, [destroy({ types: SPIRITISH, minCost: 7 })]),
+      ],
+    },
+  ],
+  // BS35-X06
+  'ราชาแห่งพันสัตว์ร้าย ดอส-ไดมอส': [
+    { kind: 'burst', soul: true, on: 'afterLifeLost', steps: [{ do: 'summonThisFree' }] },
+    { kind: 'handCapDiscard', levels: ALL3, threshold: 4, keep: 3 },
+    onAttack(L23, [destroy({ types: SPIRIT, highestCost: true }), when(handAtMost(2), [{ do: 'symbolThisTurn', color: 'blue', count: 1, untilBattleEnd: true }])]),
   ],
 };

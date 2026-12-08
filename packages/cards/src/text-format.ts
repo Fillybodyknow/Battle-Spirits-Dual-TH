@@ -360,7 +360,9 @@ function parseCardBlock(block: Line[], autoCardNo: string, errors: string[]): Ca
     const all = [braveField.value, ...(children.get('Brave') ?? []).map((l) => l.text.trim())].join(' ');
     const minCost = all.match(/คอสต์ตั้งแต่\s*(\d+)/);
     // CP14 เบรฟทอรัส "สปิริตคอสต์ 8" (การ์ดญี่ปุ่น コスト8 ไม่มี 以上) = คอสต์เท่ากันพอดี
-    const exactCost = minCost ? null : braveField.value.match(/คอสต์\s*(\d+)(?!\d)(?!\s*ขึ้นไป)/);
+    // BS27 เทพมารเพลิง: "สปิริตคอสต์ไม่เกิน N" (コストN以下)
+    const maxCost = braveField.value.match(/คอสต์ไม่เกิน\s*(\d+)/);
+    const exactCost = minCost || maxCost ? null : braveField.value.match(/คอสต์\s*(\d+)(?!\d)(?!\s*ขึ้นไป)/);
     // "ร่วมร่างกับสปิริตเผ่าดีว่า" / "เผ่า [ดีว่า]" (BS07 ชุดตุ๊กตาฟูริน)
     const family = braveField.value.match(/เผ่า\s*\[?([^\],\s]+)\]?/);
     // BS27: "เผ่า [A]/[B]/[C]" = เผ่าใดเผ่าหนึ่ง · "เผ่า [A] หรือสปิริตคอสต์ตั้งแต่ N" = อย่างใดอย่างหนึ่ง
@@ -375,10 +377,11 @@ function parseCardBlock(block: Line[], autoCardNo: string, errors: string[]): Ca
     const ultimate = braveField.value.includes('สปิริต/อัลติเมท') || ultimateOnly || orUltimateMinCost;
     // "ร่วมร่างกับสปิริตที่มี Summon Bolt" (BS26 เบรฟอาร์โก)
     const keyword = braveField.value.match(/สปิริตที่มี\s+([A-Za-z][A-Za-z ]*?)\s*,/);
-    if (!minCost && !exactCost && !family && !noEffectText && !keyword) errIn(braveField.line, 'Brave ต้องระบุ "คอสต์ตั้งแต่ N ขึ้นไป" หรือ "สปิริตเผ่า..." หรือ "สปิริตที่ไม่มีข้อความเอฟเฟกต์"');
+    if (!minCost && !maxCost && !exactCost && !family && !noEffectText && !keyword) errIn(braveField.line, 'Brave ต้องระบุ "คอสต์ตั้งแต่ N ขึ้นไป" หรือ "สปิริตเผ่า..." หรือ "สปิริตที่ไม่มีข้อความเอฟเฟกต์"');
     braveCondition = {
       maxSpirits: 1,
       ...(minCost ? { minCost: Number(minCost[1]) } : {}),
+      ...(maxCost ? { maxCost: Number(maxCost[1]) } : {}),
       ...(exactCost ? { exactCost: Number(exactCost[1]) } : {}),
       ...(familyList.length > 1 ? { families: familyList } : family ? { family: family[1]! } : {}),
       ...(orMinCost && !orUltimateMinCost ? { orMinCost: true } : {}),
@@ -395,14 +398,15 @@ function parseCardBlock(block: Line[], autoCardNo: string, errors: string[]): Ca
       if (!leftField) errIn(braveField.line, 'อิมาจินเบรฟ ("Brave ขวา:") ต้องมีหัวข้อ "Brave ซ้าย:"');
       const lv = leftField?.value ?? '';
       const lMin = lv.match(/คอสต์ตั้งแต่\s*(\d+)/);
+      const lMax = lv.match(/คอสต์ไม่เกิน\s*(\d+)/);
       const lBp = lv.match(/BP\s*\+\s*(\d+)/);
       const lFam = [...(lv.match(/เผ่า\s*((?:\[[^\]]+\]\s*\/?\s*)+)/)?.[1] ?? '').matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]!.trim());
-      if (leftField && !lMin && lFam.length === 0) errIn(leftField.line, 'Brave ซ้าย ต้องระบุ "คอสต์ตั้งแต่ N ขึ้นไป" หรือ "สปิริตเผ่า..."');
+      if (leftField && !lMin && !lMax && lFam.length === 0) errIn(leftField.line, 'Brave ซ้าย ต้องระบุ "คอสต์ตั้งแต่ N ขึ้นไป" หรือ "สปิริตเผ่า..."');
       braveCondition = {
         ...braveCondition,
         maxSpirits: 2,
         imagine: true,
-        left: { ...(lMin ? { minCost: Number(lMin[1]) } : {}), ...(lFam.length > 0 ? { families: lFam } : {}), ...(lBp ? { bp: Number(lBp[1]) } : {}) },
+        left: { ...(lMin ? { minCost: Number(lMin[1]) } : {}), ...(lMax ? { maxCost: Number(lMax[1]) } : {}), ...(lFam.length > 0 ? { families: lFam } : {}), ...(lBp ? { bp: Number(lBp[1]) } : {}) },
       };
     }
     const grantedLines = (key: string, side?: 'right' | 'left') => {

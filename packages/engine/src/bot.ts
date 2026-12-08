@@ -323,6 +323,13 @@ function mainPlays(s: GameState, db: CardDatabase, me: PlayerId): Action[] {
     seen.add(def.cardNo);
     const cost = handCost(s, db, me, id, def);
     const pay = payAny(s, db, me, cost);
+    // BS27 ห้าปราชญ์จักรพรรดิมังกร: อัญเชิญในฐานะคอสต์ N (ไม่ได้ผล "จ่ายคอสต์เดิม") · วาง Lv1
+    const asCostAb = def.abilities.find((a) => a.kind === 'summonAsCost');
+    if (asCostAb?.kind === 'summonAsCost') {
+      const altPay = payAny(s, db, me, payableCost(s, db, me, def, asCostAb.cost));
+      const place = altPay ? payFrom(s, me, def.levels[0]?.cores ?? 1, altPay) : null;
+      if (altPay && place && place.length === (def.levels[0]?.cores ?? 1)) out.push({ type: 'summon', player: me, cardId: id, payment: altPay, placement: place, asCost: true });
+    }
     if (def.type === 'spirit' || def.type === 'ultimate' || def.type === 'brave') {
       if (!pay) continue;
       const left = p.reserve.filter((c) => !pay.includes(c)).length;

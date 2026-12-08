@@ -855,7 +855,8 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
       if: { all: [{ oppTurn: true }, { any: [{ battleAttacker: { types: SPIRIT, minLevel: 1, maxLevel: 1 } }, { battleAttacker: { types: ULT, minLevel: 3, maxLevel: 3 } }] }] },
     },
   ],
-  '[คุณหนูนักร้อง] กรีเฟีย ดาร์ค (PX14)': [
+  // PX14-03 [お嬢様アイドル] (คนละชื่อกับ BS26-U035 [歌姫令嬢] = นับลิมิตเด็คแยกกัน)
+  '[ไอดอลคุณหนู] กรีเฟีย ดาร์ค': [
     { kind: 'trigger', on: 'summon', levels: ALL3, steps: [when({ summonedByOnStage: true }, [draw(2)])] },
     { kind: 'trigger', on: 'attack', levels: L23, steps: [{ do: 'revealTopToShown', filter: { types: ['spirit'], family: DIVA }, elseHand: true }] },
   ],

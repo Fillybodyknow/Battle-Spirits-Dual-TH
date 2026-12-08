@@ -423,6 +423,8 @@ export function loseLife(ctx: Ctx, player: PlayerId, amount: number, winner: Pla
   // กำแพงผลึกขาว: ทั้งเทิร์นไลฟ์เสียรวมไม่เกิน 1 (ทุกความเสียหาย ทั้งโจมตีและเอฟเฟกต์ · ไม่นับการจ่ายไลฟ์ของเราเอง)
   const cap = opts.selfOnly ? undefined : (ctx.s.lifeCapOne ?? []).find((l) => l.player === player && l.turn === ctx.s.turn);
   if (cap) amount = Math.min(amount, Math.max(0, 1 - (cap.used ?? 0)));
+  // BS27 ดรีมแบริเออร์: ในเทิร์นนี้ไลฟ์ของเราไม่ลดลง (ทุกกรณี · ไม่นับการจ่ายไลฟ์ของเราเอง)
+  if (!opts.selfOnly && (ctx.s.lifeShields ?? []).some((l) => l.all && l.player === player && l.turn === ctx.s.turn)) amount = 0;
   if (amount <= 0) {
     ctx.lastLifeLost = { player, amount: 0 };
     return false;
@@ -670,7 +672,7 @@ export function payCost(
   def: CardDef,
   payment: string[],
   placement: string[],
-  opts: { noPlacement?: boolean; reserveOnly?: boolean; /** คอสต์ก่อนลด (การ์ดในแทรช) */ baseCost?: number; /** Core ขั้นต่ำที่ต้องวาง (รวม Lv คอสต์ +N) */ minPlacement?: number; /** คอสต์ที่ต้องจ่ายเพิ่ม (จินเบร์) */ extra?: number } = {},
+  opts: { noPlacement?: boolean; reserveOnly?: boolean; /** คอสต์ก่อนลด (การ์ดในแทรช) */ baseCost?: number; /** Core ขั้นต่ำที่ต้องวาง (รวม Lv คอสต์ +N) */ minPlacement?: number; /** คอสต์ที่ต้องจ่ายเพิ่ม (จินเบร์) */ extra?: number; /** BS27 ไวท์ไรเดอร์: จ่ายด้วยคอร์ในรีเสิร์ฟของคู่แข่ง (ไม่ใช่โซลคอร์) ได้ */ oppReserve?: boolean } = {},
 ): { paid: number; placed: string[] } {
   const cost = payableCost(ctx.s, ctx.db, player, def, opts.baseCost ?? def.cost) + (opts.extra ?? 0);
   // BS35 เทือกเขาซากมังกร: โซลคอร์ 1 เม็ดนับเป็นคอสต์ 2 (จ่ายน้อยกว่าคอสต์ 1 เม็ดเมื่อมีโซลคอร์ในที่จ่าย)
@@ -681,7 +683,9 @@ export function payCost(
   }
   const all = [...payment, ...placement];
   if (new Set(all).size !== all.length) fail('DUPLICATE_CORE', 'ใช้ Core ดวงเดียวกันซ้ำ');
-  for (const id of all) assertUsableCore(ctx, player, id);
+  const opp = player === 'p1' ? 'p2' : 'p1';
+  const fromOpp = (id: string) => !!opts.oppReserve && payment.includes(id) && ctx.s.players[opp].reserve.includes(id) && !ctx.s.cores[id]?.isSoul;
+  for (const id of all) if (!fromOpp(id)) assertUsableCore(ctx, player, id);
   if (opts.reserveOnly && all.some((id) => !ctx.s.players[player].reserve.includes(id))) {
     fail('RESERVE_ONLY', '[Quick] ใช้ได้เฉพาะ Core จากรีเสิร์ฟ');
   }
@@ -694,8 +698,10 @@ export function payCost(
 
   const p = ctx.s.players[player];
   for (const id of payment) {
+    // คอร์ของคู่แข่ง (ไวท์ไรเดอร์) = ลงแทรชของเจ้าของคอร์
+    const toOpp = fromOpp(id);
     removeCore(ctx.s, id);
-    p.trashCores.push(id);
+    (toOpp ? ctx.s.players[opp] : p).trashCores.push(id);
   }
   for (const id of placement) removeCore(ctx.s, id);
   return { paid: cost, placed: [...placement] };

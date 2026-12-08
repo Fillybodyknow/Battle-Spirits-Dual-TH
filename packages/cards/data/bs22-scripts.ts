@@ -760,10 +760,9 @@ export const BS22_SCRIPTS: Record<string, CardScript> = {
   ],
   'นักรบสมิง อามูร์': [
     { kind: 'burst', on: 'afterLifeLost', steps: [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxCost: 6 } }, { do: 'summonThisFree' }] },
-    [
-      { kind: 'trigger', on: 'allyAttack', levels: [2], subject: { types: ['ultimate'], family: ULT_DRAGON }, steps: [{ do: 'opponentMagicBanThisBattle', filter: {} }] },
-      { kind: 'trigger', on: 'allyBlock', levels: [2], subject: { types: ['ultimate'], family: ULT_DRAGON }, steps: [{ do: 'opponentMagicBanThisBattle', filter: {} }] },
-    ],
+    // "ระหว่างที่…กำลังต่อสู้" = ผลต่อเนื่อง (Rule Manual Ver.17.1 複数の効果が同時に発揮したとき: ผลต่อเนื่องก่อนเอฟเฟกต์ตามจังหวะ · แบบเดียวกับลีฟ-ซีดรา Q19423)
+    // = ห้ามตั้งแต่อัลติเมทนั้นเริ่มต่อสู้ ไม่ต้องรอเรียงลำดับกับเอฟเฟกต์ "เมื่อโจมตี/ป้องกัน" อื่น
+    { kind: 'burstMagicBan', levels: [2], mode: 'all', magicOnly: true, if: { all: [{ attackStep: true }, { allyHas: { types: ['ultimate'], family: ULT_DRAGON, inBattle: true } }] } },
   ],
   'สัตว์ทะเลยักษ์ สเตลลาร์': [assault(ALL2, 3)],
   คริสตัลไฮดรา: [

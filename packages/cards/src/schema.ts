@@ -27,6 +27,8 @@ export const BraveConditionSchema = z.object({
   maxSpirits: z.number().int().min(1).max(2).default(1),
   /** ผู้ร่วมร่างต้องมีคอสต์ตั้งแต่ค่านี้ */
   minCost: z.number().int().min(0).optional(),
+  /** BS27 เทพมารเพลิง: ผู้ร่วมร่างต้องมีคอสต์ไม่เกินค่านี้ */
+  maxCost: z.number().int().min(0).optional(),
   /** CP14 เบรฟทอรัส: ผู้ร่วมร่างต้องมีคอสต์เท่ากับค่านี้พอดี ("คอสต์ 8" = コスト8 ไม่มี 以上) */
   exactCost: z.number().int().min(0).optional(),
   /** ผู้ร่วมร่างต้องเป็นสปิริตเผ่านี้ (BS07 ชุดตุ๊กตาฟูริน) */
@@ -50,7 +52,7 @@ export const BraveConditionSchema = z.object({
   /** อิมาจินเบรฟ (กติกา 17): ร่วมร่างได้ฝั่งขวา + ฝั่งซ้าย · เงื่อนไขหลัก = ฝั่งขวา */
   imagine: z.boolean().optional(),
   /** อิมาจินเบรฟ: เงื่อนไขร่วมร่าง/BP+ ฝั่งซ้าย */
-  left: z.object({ minCost: z.number().int().min(0).optional(), families: z.array(z.string()).optional(), bp: z.number().int().min(0).optional() }).optional(),
+  left: z.object({ minCost: z.number().int().min(0).optional(), maxCost: z.number().int().min(0).optional(), families: z.array(z.string()).optional(), bp: z.number().int().min(0).optional() }).optional(),
   /** เงื่อนไขอื่นเก็บเป็นข้อมูลดิบไว้ก่อน */
   requirement: z.unknown().optional(),
 });

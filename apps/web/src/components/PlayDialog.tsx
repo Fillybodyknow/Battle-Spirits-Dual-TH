@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { soulPaysTwoSource, braveFits, imagineSideDef, isImagine, magicSoulPaySource, baseCost, bpOf, cardLevel, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
+import { oppReservePaySource, soulPaysTwoSource, braveFits, imagineSideDef, isImagine, magicSoulPaySource, baseCost, bpOf, cardLevel, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
 import { cardName, playerLabel } from '../format';
 import { db, flashPlayer, layoutRect, useGame, type MagicTiming, type PlayKind } from '../store';
 import { CardFace } from './CardFace';
@@ -61,7 +61,8 @@ export function PlayDialog() {
 }
 
 /** จัด Core จาก Reserve อัตโนมัติ: Core ธรรมดาก่อน, Soul Core ตามที่เลือก */
-function autoAssign(normal: string[], soul: string | undefined, cost: number, need: number, soulUse: SoulUse, soulTwo = false) {
+/** payOnly = คอร์ที่ใช้จ่ายได้แต่วางบนการ์ดเราไม่ได้ (BS27 ไวท์ไรเดอร์: คอร์ในรีเสิร์ฟของคู่แข่ง) */
+function autoAssign(normal: string[], soul: string | undefined, cost: number, need: number, soulUse: SoulUse, soulTwo = false, payOnly: string[] = []) {
   const pool = [...normal];
   const pay: string[] = [];
   const place: string[] = [];
@@ -70,7 +71,8 @@ function autoAssign(normal: string[], soul: string | undefined, cost: number, ne
   // BS35 เทือกเขาซากมังกร: โซลคอร์ที่จ่ายนับเป็นคอสต์ 2
   const payTarget = soulTwo && pay.includes(soul ?? '') ? cost - 1 : cost;
   while (pay.length < payTarget && pool.length > 0) pay.push(pool.shift()!);
-  while (place.length < need && pool.length > 0) place.push(pool.shift()!);
+  const placeable = pool.filter((id) => !payOnly.includes(id));
+  while (place.length < need && placeable.length > 0) place.push(placeable.shift()!);
   return { pay, place, ok: pay.length === payTarget && place.length === need };
 }
 
@@ -143,7 +145,13 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
     return [...keep, ...drop];
   })();
   const reserveNormal = p.reserve.filter((id) => !state.cores[id]!.isSoul).length + (reserveSoul ? 1 : 0);
-  const baseWith = (n: number) => Math.max(0, baseCost(state, db, cardId) - Math.min(mill, millMax) - n - (useFullRed ? reductionTotal : 0));
+  // BS27 ห้าปราชญ์จักรพรรดิมังกร: อัญเชิญจากมือในฐานะคอสต์ N (เอฟเฟกต์ "เมื่ออัญเชิญโดยจ่ายคอสต์เดิม" ไม่ทำงาน)
+  const asCostAb = kind === 'summon' && !braveOnto && !fromTrash && !soulQuick && !intenseQuick ? def.abilities.find((a) => a.kind === 'summonAsCost') : undefined;
+  const altCost = asCostAb?.kind === 'summonAsCost' ? asCostAb.cost : null;
+  // ค่าเริ่มต้น: จ่ายคอสต์เดิมถ้าจ่าย + วาง Lv1 ไหว ไม่งั้นใช้คอสต์ N
+  const [useAlt, setUseAlt] = useState(() => altCost !== null && payableCost(state, db, player, def, baseCost(state, db, cardId)) + (def.levels[0]?.cores ?? 0) > reserveNormal + surplus.length);
+  const alt = altCost !== null && useAlt;
+  const baseWith = (n: number) => Math.max(0, (alt ? altCost! : baseCost(state, db, cardId)) - Math.min(mill, millMax) - n - (useFullRed ? reductionTotal : 0));
   // เลือกให้อัตโนมัติ (ผู้เล่นยังไม่คลิกเน็กซัสเอง): จำนวนน้อยที่สุดที่ทำให้อัญเชิญ Lv1 ได้ ใช้รีเสิร์ฟก่อน แล้วค่อยคอร์ส่วนเกินบนสนาม
   const nexusAuto = (() => {
     if (nexusMax === 0) return 0;
@@ -164,8 +172,13 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   const allowPlace = kind !== 'useMagic' && !braveOnto && !intenseQuick;
   // [Quick] + ไซเลนท์ฮิล: ใช้คอร์บนการ์ดในสนามได้ด้วย (ใช้คอร์ในรีเสิร์ฟก่อน)
   const fieldPool = quickAb && !soulQuick && quickAnyCores(state, db, player) ? p.field.flatMap((id) => state.cards[id]!.cores) : [];
+  // BS27 ไวท์ไรเดอร์: จ่ายด้วยคอร์ในรีเสิร์ฟของคู่แข่งได้ (ไม่ใช่โซลคอร์) = ใช้ของคู่แข่งก่อน
+  const oppPool =
+    kind === 'summon' && !braveOnto && !fromTrash && !quickAb && oppReservePaySource(state, db, player, cardId)
+      ? state.players[player === 'p1' ? 'p2' : 'p1'].reserve.filter((id) => !state.cores[id]!.isSoul)
+      : [];
   // รีเสิร์ฟก่อน แล้วค่อยคอร์ส่วนเกินบนสนาม (ไม่พอแค่รีเสิร์ฟ = ดึงจากสนามให้เอง)
-  const normal = [...p.reserve, ...fieldPool, ...surplus].filter((id) => !state.cores[id]!.isSoul);
+  const normal = [...oppPool, ...p.reserve, ...fieldPool, ...surplus].filter((id) => !state.cores[id]!.isSoul);
   const soul = soulQuick ? undefined : reserveSoul;
 
   // "Lv คอสต์ +N" จากเอฟเฟกต์คู่แข่ง (อาเมะโอชิโนะมิโคโตะ): ต้องวาง Core เพิ่มต่อเลเวล ไม่งั้นลงมาแล้วสูญสลาย
@@ -174,7 +187,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   const levelChoices = allowPlace ? def.levels.map((l) => ({ level: l.level, need: l.cores + boost, bp: l.bp })) : [{ level: 0, need: 0, bp: undefined }];
   // BS35 เทือกเขาซากมังกร: เมนสเต็ป จ่ายคอสต์อัญเชิญด้วยโซลคอร์ = นับเป็นคอสต์ 2
   const soulTwo = kind === 'summon' && !braveOnto && cost >= 2 && !!soulPaysTwoSource(state, db, player, def);
-  const affordable = (need: number) => normal.length + (soul ? 1 : 0) + (soulTwo && soul ? 1 : 0) >= cost + need;
+  const affordable = (need: number) => normal.length + (soul ? 1 : 0) + (soulTwo && soul ? 1 : 0) >= cost + need && normal.length - oppPool.length + (soul ? 1 : 0) >= need;
   const firstOk = levelChoices.findIndex((l) => affordable(l.need));
 
   const [pick, setPick] = useState(Math.max(0, firstOk));
@@ -190,7 +203,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   const marks = manual ? playCores!.marks : {};
 
   const chosen = levelChoices[pick]!;
-  const auto = autoAssign(normal, soul, cost, chosen.need, soulUse, soulTwo);
+  const auto = autoAssign(normal, soul, cost, chosen.need, soulUse, soulTwo, oppPool);
 
   // โหมดปรับเอง
   const manualPay = Object.keys(marks).filter((id) => marks[id] === 'pay');
@@ -216,13 +229,18 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
       if (noRed.length > 0) costNotes.push(`ใช้สัญลักษณ์ลดคอสต์ไม่ได้ (${sourceNames(noRed)})`);
     }
   }
+  // BS27 ไวท์ไรเดอร์: บอกว่าคลิกคอร์ในรีเสิร์ฟคู่แข่งได้ (จ่ายอย่างเดียว)
+  if (oppPool.length > 0) {
+    const src = oppReservePaySource(state, db, player, cardId);
+    if (src) costNotes.push(`จ่ายด้วยคอร์ในรีเสิร์ฟคู่แข่งได้ · คลิกคอร์ฝั่งคู่แข่งเพื่อเลือก (จ่ายอย่างเดียว) (${cardName(state, src.cardId)})`);
+  }
   if (soulTwo) {
     const src = soulPaysTwoSource(state, db, player, def);
     if (src) costNotes.push(`จ่ายด้วย (โซลคอร์) 1 เม็ด = คอสต์ 2 (${cardName(state, src.cardId)})`);
   }
 
   // Core ที่คลิกปรับได้: Reserve + Core บนการ์ดในสนาม ([Quick] ใช้ได้แค่ Reserve เว้นแต่มีเอฟเฟกต์ให้ใช้ Core บนสนาม)
-  const pool = intenseQuick ? [] : quickAb && fieldPool.length === 0 ? p.reserve : [...p.reserve, ...p.field.flatMap((id) => state.cards[id]!.cores)];
+  const pool = intenseQuick ? [] : quickAb && fieldPool.length === 0 ? p.reserve : [...oppPool, ...p.reserve, ...p.field.flatMap((id) => state.cards[id]!.cores)];
   // แบบอัตโนมัติ: แสดง Core ที่จะจ่าย/วางบนกระดานทันที (คลิก Core ไหนก็ได้ = เริ่มปรับเองจากชุดนี้)
   const nexusKey = [...nexusPickable, '|', ...nexusPicked, '|', nexusMax].join(',');
   const autoKey = [...auto.pay, '|', ...auto.place, '|', ...pool, '|', nexusKey].join(',');
@@ -237,7 +255,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
     const m: Record<string, 'pay' | 'place'> = {};
     auto.pay.forEach((id) => (m[id] = 'pay'));
     auto.place.forEach((id) => (m[id] = 'place'));
-    setPlayCores({ marks: m, manual: false, allowPlace, pool, ...(nexusOut ? { nexus: nexusOut } : {}) });
+    setPlayCores({ marks: m, manual: false, allowPlace, pool, ...(oppPool.length > 0 ? { payOnly: oppPool } : {}), ...(nexusOut ? { nexus: nexusOut } : {}) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoKey, manual]);
   useEffect(() => () => setPlayCores(null), [setPlayCores]);
@@ -259,7 +277,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
     else if (braveOnto) dispatch({ type: 'summon', player, cardId, payment, placement: [], braveOnto, ...(braveSide ? { braveSide } : {}) });
     else if (intenseQuick) dispatch({ type: 'summon', player, cardId, payment: [], placement: [] });
     else if (soulQuick && reserveSoul) dispatch({ type: 'summon', player, cardId, payment: [reserveSoul, ...payment.filter((id) => id !== reserveSoul)], placement });
-    else if (kind === 'summon' && ((mill > 0 && millMax > 0) || (nexusPay > 0 && nexusMax > 0) || useFullRed))
+    else if (kind === 'summon' && ((mill > 0 && millMax > 0) || (nexusPay > 0 && nexusMax > 0) || useFullRed || alt))
       dispatch({
         type: 'summon',
         player,
@@ -269,6 +287,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
         ...(mill > 0 && millMax > 0 ? { mill: Math.min(mill, millMax) } : {}),
         ...(nexusPay > 0 && nexusMax > 0 ? { exhaustNexus: nexusPicked } : {}),
         ...(useFullRed && fullRedSrc ? { exhaustForReduction: fullRedSrc } : {}),
+        ...(alt ? { asCost: true as const } : {}),
       });
     else dispatch({ type: kind, player, cardId, payment, placement });
   };
@@ -336,6 +355,26 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
               </>
             )}
           </div>
+
+          {altCost !== null && (
+            <div data-as-cost className="flex flex-wrap items-center gap-1 rounded bg-rose-950/50 px-1.5 py-1 ring-1 ring-rose-400/40">
+              {[false, true].map((on) => (
+                <button
+                  key={String(on)}
+                  type="button"
+                  onClick={() => {
+                    setUseAlt(on);
+                    // คอสต์เปลี่ยน: กลับไปเลือก Core ให้อัตโนมัติ
+                    if (on !== useAlt) backToAuto();
+                  }}
+                  className={`rounded px-1.5 py-0.5 text-[11px] font-black transition ${on === useAlt ? 'bg-rose-400 text-slate-950' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}`}
+                >
+                  {on ? `ในฐานะคอสต์ ${altCost}` : `คอสต์เดิม ${def.cost}`}
+                </button>
+              ))}
+              {useAlt && <span className="text-[10px] text-rose-200">เอฟเฟกต์ "จ่ายคอสต์เดิม" ไม่ทำงาน</span>}
+            </div>
+          )}
 
           {millMax > 0 && (
             <div className="flex flex-wrap items-center gap-1">

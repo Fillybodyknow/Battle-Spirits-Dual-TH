@@ -2,7 +2,7 @@ import { type CSSProperties, createContext, useContext, useEffect, useLayoutEffe
 import { create } from 'zustand';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
-import { isImagine, imagineOptions, imagineSide, burstSetDone, quickAbility, fieldCost, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId } from '@bs/engine';
+import { oppReservePaySource, isImagine, imagineOptions, imagineSide, burstSetDone, quickAbility, fieldCost, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId } from '@bs/engine';
 import { COLOR_LABEL, playerLabel } from '../format';
 import { GEM_IMG, IMG } from '../assets';
 import type { Fx } from '../store';
@@ -2461,7 +2461,9 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
   // ลดคอสต์ที่เลือกได้ตอนเล่น (สิงโตควันม่วง: ทิ้งเด็ค · คาเมะมิสึ: เสื่อมสภาพเน็กซัส) = นับเต็มที่ตอนเช็กว่าจ่ายไหว (แผงเล่นการ์ดเลือกเองอีกที)
   const millAb = def.abilities.find((a) => a.kind === 'millCostReduce');
   const millCut = millAb?.kind === 'millCostReduce' ? Math.min(millAb.max, state.players[card.owner].deck.length) : 0;
-  const handBase = Math.max(0, baseCost(state, db, cardId) - millCut);
+  // BS27 ห้าปราชญ์จักรพรรดิมังกร: อัญเชิญในฐานะคอสต์ N ได้ = นับคอสต์ที่ถูกกว่า
+  const asCostAb = def.abilities.find((a) => a.kind === 'summonAsCost');
+  const handBase = Math.max(0, Math.min(baseCost(state, db, cardId), asCostAb?.kind === 'summonAsCost' ? asCostAb.cost : Infinity) - millCut);
   const nexusCut = state.players[card.owner].hand.includes(cardId) ? nexusExhaustPayMax(state, db, card.owner, cardId, handBase).max : 0;
   // SD27 เอริดานัส: เสื่อมสภาพได้ = ลดคอสต์ครบทุกช่อง
   const fullRed = state.players[card.owner].hand.includes(cardId) && fullReductionExhaustSources(state, db, card.owner, cardId).length > 0;
@@ -2469,7 +2471,9 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
   const pay = fullRed
     ? Math.min(payableCost(state, db, card.owner, def, Math.max(0, handBase - nexusCut)), payableCost(state, db, card.owner, { ...def, reduction: {} }, Math.max(0, handBase - nexusCut - redTotal)))
     : payableCost(state, db, card.owner, def, Math.max(0, handBase - nexusCut));
-  const affordable = pay <= state.players[card.owner].reserve.length + state.players[card.owner].field.reduce((n, id) => n + state.cards[id]!.cores.length, 0);
+  // BS27 ไวท์ไรเดอร์: นับคอร์ในรีเสิร์ฟของคู่แข่งด้วย (ไม่ใช่โซลคอร์)
+  const oppReserve = oppReservePaySource(state, db, card.owner, cardId) ? state.players[card.owner === 'p1' ? 'p2' : 'p1'].reserve.filter((c) => !state.cores[c]!.isSoul).length : 0;
+  const affordable = pay <= state.players[card.owner].reserve.length + oppReserve + state.players[card.owner].field.reduce((n, id) => n + state.cards[id]!.cores.length, 0);
   const quick = canQuickSummon(state, cardId);
   const playable = ((main || (flash && timings.includes('flash'))) && affordable) || quick;
 

@@ -94,6 +94,8 @@ export type PlayCores = {
   manual: boolean;
   allowPlace: boolean;
   pool: string[];
+  /** BS27 ไวท์ไรเดอร์: คอร์ในรีเสิร์ฟของคู่แข่ง = ใช้จ่ายได้อย่างเดียว (คลิกวน จ่าย ↔ ว่าง ไม่มี "วาง") */
+  payOnly?: string[];
   /** BS12 คาเมะมิสึ: เน็กซัสของเราที่คลิกเลือกได้ (ใบละ = จ่าย 1 คอสต์) · picked = ที่เลือกไว้ · max = เลือกได้สูงสุด · touched = ผู้เล่นคลิกเองแล้ว (ไม่เลือกให้อัตโนมัติอีก) */
   nexus?: { pickable: string[]; picked: string[]; max: number; touched?: boolean };
 };
@@ -487,10 +489,24 @@ export function isMultiHostCandidate(st: { state: GameState; multi: MultiPlan | 
 
 /** Core ในรีเสิร์ฟสำหรับวางอัตโนมัติ n ดวง: Core ธรรมดาก่อน Soul Core (ไม่เอาที่ใช้ไปแล้ว) */
 export function autoCores(s: GameState, player: PlayerId, n: number, exclude: string[] = []): string[] {
-  return [...s.players[player].reserve]
-    .filter((id) => !exclude.includes(id))
-    .sort((a, b) => Number(s.cores[a]!.isSoul) - Number(s.cores[b]!.isSoul))
-    .slice(0, n);
+  const soulLast = (a: string, b: string) => Number(s.cores[a]!.isSoul) - Number(s.cores[b]!.isSoul);
+  const reserve = [...s.players[player].reserve].filter((id) => !exclude.includes(id)).sort(soulLast);
+  // ต่อด้วยคอร์บนการ์ดของเราที่รอออกจากสนาม (待機状態: จะกลับรีเสิร์ฟอยู่แล้ว · On Stage Q862 วางบนร่างที่อัญเชิญได้)
+  // เบรฟคงอยู่ / ร่างแยก = รีเสิร์ฟเท่านั้น
+  const c = s.choice;
+  const reserveOnly = c?.kind === 'placeCores' && c.step.do === 'placeCores' && (c.step.noSummon || c.step.clone);
+  const seat = s.players[player].partner ? activeSeat(s, player) : null;
+  const waiting = reserveOnly
+    ? []
+    : (s.depleting ?? [])
+        .filter((id) => {
+          const card = s.cards[id];
+          return !!card && card.owner === player && !card.waiting?.detached && (seat === null || seatOfCard(card) === seat);
+        })
+        .flatMap((id) => s.cards[id]!.cores)
+        .filter((id) => !exclude.includes(id))
+        .sort(soulLast);
+  return [...reserve, ...waiting].slice(0, n);
 }
 
 export function canSelectCore(s: GameState, evolveCard: string | null, coreId: string, multi: MultiPlan | null = null): boolean {
@@ -4870,7 +4886,7 @@ export const useGame = create<Store>((set, get) => {
       const marks = { ...pc.marks };
       const cur = marks[coreId];
       if (!cur) marks[coreId] = 'pay';
-      else if (cur === 'pay' && pc.allowPlace) marks[coreId] = 'place';
+      else if (cur === 'pay' && pc.allowPlace && !pc.payOnly?.includes(coreId)) marks[coreId] = 'place';
       else delete marks[coreId];
       sfx('core');
       set({ playCores: { ...pc, marks, manual: true } });

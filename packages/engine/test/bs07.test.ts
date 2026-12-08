@@ -93,6 +93,23 @@ describe('Booster Set 07', () => {
     expect(s.cards[rabi]!.state).toBe('refresh');
   });
 
+  it('On Stage: คอร์บนสปิริตที่กลับใต้เด็ค (สถานะรอ) วางบนร่างที่อัญเชิญได้ทั้งหมด (Q862)', () => {
+    let s = setup();
+    const kasane = put(s, 'p1', no('คาซาเนะ'), 3);
+    const stage = inHand(s, 'p1', no('[แมวน้อยจอมซน] คาซาเนะ'));
+    s.players.p1.reserve = [];
+    s = toAttack(s);
+    s = act(s, { type: 'onStage', player: 'p1', cardId: kasane, source: onStageSource(kasane, s) });
+    const cores = [...s.cards[kasane]!.cores];
+    expect(cores.length).toBe(3);
+    s = choose(s, stage);
+    expect(s.choice).toMatchObject({ kind: 'placeCores' });
+    s = choose(s, { pay: cores });
+    expect(s.players.p1.field).toContain(stage);
+    expect(s.cards[stage]!.cores.sort()).toEqual(cores.sort());
+    expect(s.players.p1.deck.at(-1)).toBe(kasane); // ไม่มีคอร์เหลือ (消滅) แต่ยังกลับใต้สุดเด็ค
+  });
+
   it('On Stage: ไม่มีร่างในมือ / เสื่อมสภาพอยู่ = ใช้ไม่ได้', () => {
     let s = setup();
     const kasane = put(s, 'p1', no('คาซาเนะ'), 1);

@@ -24,8 +24,8 @@ export const BANLIST: { updated: string; cards: Record<string, BanLevel> } = {
  * (กฎทางการ: リバイバル化 = 同名カードとして扱う 新旧合わせて3枚まで · ในเกมต้องแยกชื่อเพราะความสามารถต่างกัน)
  */
 export const REVIVAL_SUFFIX = ' (REVIVAL)';
-/** ชื่อเดียวกันตามกฎทางการ แต่ความสามารถต่างกัน (ในเกมต้องแยกชื่อ): REVIVAL · PX14 [คุณหนูนักร้อง] กรีเฟีย ดาร์ค (คนละใบกับ BS26-U035) */
-export const SAME_NAME_SUFFIXES = [REVIVAL_SUFFIX, ' (PX14)'];
+/** ชื่อเดียวกันตามกฎทางการ แต่ความสามารถต่างกัน (ในเกมต้องแยกชื่อ): REVIVAL */
+export const SAME_NAME_SUFFIXES = [REVIVAL_SUFFIX];
 export const deckName = (name: string): string => {
   const sfx = SAME_NAME_SUFFIXES.find((x) => name.endsWith(x));
   return sfx ? name.slice(0, -sfx.length) : name;

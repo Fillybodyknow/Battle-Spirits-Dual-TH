@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadAllCards, loadBS25Cards, validateDeck } from '@bs/cards';
 import { enqueue, runQueue } from '../src/effects';
 import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
-import { costBlockBan, fieldSymbols, effectBlocked, activatableOptions, baseCost, blockersFor, bounceImmuneSource, braveRoom, canAttackWith, cardLevel, conditionHolds, currentBp, effectBlocker, fieldCost, matchesFilter, payableCost, summonConditionOk, symbolOverrideOf } from '../src/rules';
+import { costBlockBan, fieldSymbols, effectBlocked, activatableOptions, baseCost, blockersFor, bounceImmuneSource, braveRoom, canAttackWith, cardLevel, conditionHolds, currentBp, effectBlocker, fieldCost, magicBanned, matchesFilter, payableCost, summonConditionOk, symbolOverrideOf } from '../src/rules';
 
 const db = loadAllCards();
 const no = (name: string) => db.all().find((c) => c.name === name)!.cardNo;
@@ -825,7 +825,7 @@ describe('Booster Set 25 (BS30)', () => {
     s = toAttack(s);
     s = settle(attack(s, leaf));
     expect(cardLevel(s, db, leaf)).toBe(5);
-    expect(s.battle?.magicBan?.player).toBe('p2');
+    expect(magicBanned(s, 'p2', db, db.get(no('อัลติเมทอีเรเซอร์')))).toBeTruthy();
     // U Trigger (Lv3–5) ทำงานครั้งเดียว ไม่ซ้ำตอนขึ้น Lv5
     expect(s.log.filter((e) => e.type === 'uTrigger' && e.cardId === leaf).length).toBeLessThanOrEqual(1);
   });
@@ -853,7 +853,21 @@ describe('Booster Set 25 (BS30)', () => {
     const leaf = put(s, 'p1', no('อัลติเมท ลีฟ-ซีดรา'), 2); // Lv4
     s = toAttack(s);
     s = settle(attack(s, leaf));
-    expect(s.battle?.magicBan).toBeUndefined();
+    expect(magicBanned(s, 'p2', db, db.get(no('อัลติเมทอีเรเซอร์')))).toBeFalsy();
+  });
+
+  it('ลีฟ-ซีดรา Lv5 (Q&A ทางการ Q19423): โจมตี = คู่แข่งใช้ Trigger Counter ที่เป็นเมจิคตอบ U Trigger ไม่ได้ แม้ให้ U Trigger ทำงานก่อน', () => {
+    let s = setup();
+    s.phase = 'main';
+    const leaf = put(s, 'p1', no('อัลติเมท ลีฟ-ซีดรา'), 9); // Lv5
+    const counter = card(s, 'p2', no('อัลติเมทอีเรเซอร์'), 'hand');
+    expect(magicBanned(s, 'p2', db, db.get(no('อัลติเมทอีเรเซอร์')))).toBeFalsy();
+    s = attack(toAttack(s), leaf);
+    // ระหว่างที่ประกาศโจมตี (ก่อนเอฟเฟกต์ใดทำงาน) ก็ห้ามแล้ว
+    expect(magicBanned(s, 'p2', db, db.get(no('อัลติเมทอีเรเซอร์')))).toBeTruthy();
+    s = settle(s);
+    expect(s.players.p2.hand).toContain(counter);
+    expect(s.log.some((e) => e.type === 'magicUsed' && e.cardId === counter)).toBe(false);
   });
 
   it('โจรสลัดอสนี คิด: ตัวกรองอัลติเมทคอสต์สูงสุดของคู่แข่ง', () => {
@@ -1802,14 +1816,14 @@ describe('การ์ดตกหล่น รอบสุดท้าย (P14-
     return s;
   };
 
-  it('[คุณหนูนักร้อง] กรีเฟีย ดาร์ค (PX14): ลิมิตเด็คนับรวมกับใบ BS26 (ชื่อเดียวกัน)', () => {
+  it('[ไอดอลคุณหนู] กรีเฟีย ดาร์ค (PX14-03 [お嬢様アイドル]): คนละชื่อกับ [คุณหนูนักร้อง] (BS26-U035 [歌姫令嬢]) = ลิมิตเด็คแยกกัน ใบละ 3', () => {
     const base = Array.from({ length: 40 }, () => ({ cardNo: DARIU, count: 1 }));
     const err = (a: number, b: number) =>
-      validateDeck([...base, { cardNo: no('[คุณหนูนักร้อง] กรีเฟีย ดาร์ค'), count: a }, { cardNo: no('[คุณหนูนักร้อง] กรีเฟีย ดาร์ค (PX14)'), count: b }], db)
-        .errors.filter((e) => 'name' in e && e.name === '[คุณหนูนักร้อง] กรีเฟีย ดาร์ค')
+      validateDeck([...base, { cardNo: no('[คุณหนูนักร้อง] กรีเฟีย ดาร์ค'), count: a }, { cardNo: no('[ไอดอลคุณหนู] กรีเฟีย ดาร์ค'), count: b }], db)
+        .errors.filter((e) => 'name' in e && (e.name as string).includes('กรีเฟีย ดาร์ค'))
         .map((e) => e.code);
-    expect(err(2, 1)).toEqual([]);
-    expect(err(2, 2)).toContain('TOO_MANY_COPIES');
+    expect(err(3, 3)).toEqual([]);
+    expect(err(3, 4)).toContain('TOO_MANY_COPIES');
   });
 
   it('จักรพรรดิมังกร ซีคฟรีด 30 Lv3: คอสต์รวมสปิริต/อัลติเมทของเราตั้งแต่ 30 = ทำลายอัลติเมท BP ไม่เกิน 30000', () => {
@@ -1862,21 +1876,24 @@ describe('การ์ดตกหล่น รอบสุดท้าย (P14-
     expect(s.cards[u2]!.state).toBe('exhausted');
   });
 
-  it('[คุณหนูนักร้อง] กรีเฟีย ดาร์ค (PX14): โจมตี = เปิดใบบนสุด ดีว่า = วางนอกมือ · การ์ดอื่น = ขึ้นมือ', () => {
+  it('[ไอดอลคุณหนู] กรีเฟีย ดาร์ค (PX14): โจมตี = เปิดใบบนสุด ดีว่า = วางนอกมือ · การ์ดอื่น = ขึ้นมือ', () => {
     let s = setup();
     s.phase = 'main';
-    const g = put(s, 'p1', no('[คุณหนูนักร้อง] กรีเฟีย ดาร์ค (PX14)'), 3);
+    const g = put(s, 'p1', no('[ไอดอลคุณหนู] กรีเฟีย ดาร์ค'), 3);
     const topCard = s.players.p1.deck[0]!; // มุฉะดาริว (ไม่ใช่ดีว่า)
     s = settle(attack(toAttack(s), g));
     expect(s.players.p1.hand).toContain(topCard);
     expect(s.shownCards ?? []).not.toContain(topCard);
     let t = setup();
     t.phase = 'main';
-    const g2 = put(t, 'p1', no('[คุณหนูนักร้อง] กรีเฟีย ดาร์ค (PX14)'), 3);
+    const g2 = put(t, 'p1', no('[ไอดอลคุณหนู] กรีเฟีย ดาร์ค'), 3);
     const diva = top(t, 'p1', no('ดีว่าแห่งเหล่าสัตว์ วอลทซ์'));
     t = settle(attack(toAttack(t), g2));
     expect(t.players.p1.hand).toContain(diva);
     expect(t.shownCards ?? []).toContain(diva);
+    // log บอกว่าวางนอกมือ (ผู้เล่นรายงาน 86.7.3: เดิมขึ้นแค่ "นำขึ้นมือ")
+    expect(t.log.some((e) => e.type === 'cardShown' && e.cardId === diva)).toBe(true);
+    expect(s.log.some((e) => e.type === 'cardShown' && e.cardId === topCard)).toBe(false);
   });
 
   it('ผู้นำทางแห่งความมืด รูทิล (ในแทรช): สปิริตที่มี Rush ของเราถูกคู่แข่งทำลาย = กลับขึ้นมือ', () => {

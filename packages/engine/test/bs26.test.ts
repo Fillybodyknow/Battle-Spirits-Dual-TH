@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadAllCards, loadBS26Cards } from '@bs/cards';
 import type { Step } from '@bs/cards';
 import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
-import { activatableOptions, cardGems, currentBp, fieldSymbols, payableCost, trashImmune } from '../src/rules';
+import { activatableOptions, baseCost, blockersFor, burstBlocked, cardGems, currentBp, fieldSymbols, magicBanned, payableCost, trashImmune } from '../src/rules';
 
 const db = loadAllCards();
 const no = (name: string) => db.all().find((c) => c.name === name)!.cardNo;
@@ -1857,5 +1857,374 @@ describe('BS26 (การ์ดพิมพ์ BS35) · เหลือง', () 
     if (s.choice?.kind === 'card') s = choose(s, z);
     expect(s.players.p2.field).not.toContain(z);
     expect(s.cards[d]!.state).toBe('refresh');
+  });
+});
+
+// ---------------------------------------------------------------- ฟ้า
+describe('BS26 (การ์ดพิมพ์ BS35) · ฟ้า', () => {
+  const normal = (s: GameState, p: PlayerId = 'p1') => s.players[p].reserve.filter((c) => !s.cores[c]!.isSoul);
+  /** มือของผู้เล่นเหลือ n ใบ (การ์ดว่าง) */
+  const hand = (s: GameState, p: PlayerId, n: number) => {
+    s.players[p].hand = [];
+    for (let i = 0; i < n; i++) card(s, p, DARIU, 'hand');
+  };
+  /** คอสต์ที่ต้องจ่ายของการ์ดใบนี้ (รวมผลกับการ์ดในมือ) */
+  const costOf = (s: GameState, id: string) => payableCost(s, db, s.cards[id]!.owner, db.get(s.cards[id]!.cardNo), baseCost(s, db, id));
+  const useMagic = (s: GameState, m: string, soul = false, p: PlayerId = 'p1') => {
+    const cost = costOf(s, m);
+    const n = normal(s, p);
+    const payment = soul ? [s.players[p].reserve.find((c) => s.cores[c]!.isSoul)!, ...n.slice(0, cost - 1)] : n.slice(0, cost);
+    return act(s, { type: 'useMagic', player: p, cardId: m, payment, timing: 'flash' });
+  };
+  const summon = (s: GameState, id: string, place = 1) => {
+    const payment = normal(s).slice(0, costOf(s, id));
+    return act(s, { type: 'summon', player: 'p1', cardId: id, payment, placement: normal(s).filter((c) => !payment.includes(c)).slice(0, place) });
+  };
+  /** ตอบคำถามที่เหลือ: เลือกการ์ดใน prefer ก่อน (ไม่มี = ใบแรก) · ตัวเลือกข้อความ = ขึ้นต้นด้วย opt ถ้ามี ไม่งั้น "ไม่…" */
+  function resolve(s: GameState, prefer: string[] = [], opt?: string): GameState {
+    for (let i = 0; i < 12 && s.choice && !s.winner; i++) {
+      const c = s.choice;
+      if (c.kind === 'card') {
+        const hit = c.candidates.find((x) => prefer.includes(x));
+        s = choose(s, hit ?? (c.optional ? null : c.candidates[0]!));
+      } else if (c.kind === 'multiCard') {
+        const want = [...c.candidates.filter((x) => prefer.includes(x)), ...c.candidates.filter((x) => !prefer.includes(x))].slice(0, c.count);
+        s = choose(s, { cards: want });
+      } else if (c.kind === 'placeCores') {
+        s = choose(s, { pay: normal(s, c.player).slice(0, c.min) });
+      } else if (c.kind === 'option') {
+        const k = opt ? c.options.findIndex((o) => o.startsWith(opt)) : -1;
+        s = choose(s, k >= 0 ? k : Math.max(0, c.options.findIndex((o) => o.startsWith('ไม่'))));
+      } else break;
+    }
+    return s;
+  }
+  const COST4 = no('อิโนะเฮียวโซ'); // คอสต์ 4 ไม่มีเอฟเฟกต์
+  const imagineOn = (s: GameState, host: string, side: 'left' | 'right', name: string) => {
+    const im = `t26-im-${++seq}`;
+    s.cards[im] = { id: im, cardNo: no(name), owner: 'p1', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [], imagine: { [side]: host } } as never;
+    s.cards[host]!.braves.push(im);
+    return im;
+  };
+  const endTurn = (s: GameState) => act(act(s, { type: 'endMain', player: 'p1' }), { type: 'endAttackStep', player: 'p1' });
+
+  it('สุนะ-เมรี่: ถูกทำลายโดยคู่แข่ง = ทำลายสปิริตคอสต์ไม่เกิน 3 ของคู่แข่ง', () => {
+    let s = setup();
+    const m = put(s, 'p1', no('กองทหารรับจ้างทะเล สุนะ-เมรี่'), 1);
+    const foe = put(s, 'p2', DARIU, 1);
+    const big = put(s, 'p2', COST4, 1);
+    queue(s, 'p2', foe, [{ do: 'destroyChosenOpponent', filter: { types: ['spirit'] } }]);
+    s = run(s);
+    s = choose(s, m);
+    expect(s.choice).toMatchObject({ kind: 'card', candidates: [foe] }); // คอสต์ 4 เลือกไม่ได้
+    s = choose(s, foe);
+    expect(s.players.p2.field).toEqual([big]);
+  });
+
+  it('อิโนะสึจิบุตะ: อัญเชิญ = จั่ว 2 ทิ้ง 2 · มือไม่เกิน 3 ใบ = BP+5000', () => {
+    let s = setup();
+    hand(s, 'p1', 3);
+    const id = card(s, 'p1', no('อิโนะสึจิบุตะ'), 'hand');
+    s = summon(s, id);
+    expect(s.choice).toMatchObject({ kind: 'multiCard', count: 2 });
+    s = resolve(s);
+    expect(s.players.p1.hand.length).toBe(3); // 3 + 2 - 2
+    expect(currentBp(s, db, id)).toBe(6000);
+    card(s, 'p1', DARIU, 'hand');
+    expect(currentBp(s, db, id)).toBe(1000);
+  });
+
+  it('โคจิรัก: โจมตี = ทำลายคอสต์ไม่เกิน 2 · ทิ้งการ์ดในมือ 1 ใบ = ทำลายคอสต์ไม่เกิน 4 แทน · มือว่าง = ไม่มีตัวเลือกนั้น', () => {
+    let s = setup();
+    hand(s, 'p1', 1);
+    const k = put(s, 'p1', no('กองทหารรับจ้างทะเล โคจิรัก'), 1);
+    const big = put(s, 'p2', COST4, 1);
+    s = attack(s, k);
+    s = option(s, 'ทิ้งการ์ดในมือ');
+    s = resolve(s, [big]);
+    expect(s.players.p2.field).not.toContain(big);
+    expect(s.players.p1.hand.length).toBe(0);
+    s = setup();
+    hand(s, 'p1', 0);
+    const k2 = put(s, 'p1', no('กองทหารรับจ้างทะเล โคจิรัก'), 1);
+    const big2 = put(s, 'p2', COST4, 1);
+    const small = put(s, 'p2', DARIU, 1);
+    s = attack(s, k2);
+    expect(s.choice).toMatchObject({ kind: 'card', candidates: [small] }); // ไม่มีตัวเลือกทิ้งการ์ด
+    s = choose(s, small);
+    expect(s.players.p2.field).toEqual([big2]);
+  });
+
+  it('ชิมะคุมะ: มือไม่เกิน 3 ใบ = ไม่ถูกทำลายโดยเอฟเฟกต์คู่แข่ง (4 ใบ = ถูกทำลาย) · เอนด์สเต็ป = ทั้งสองฝ่ายทิ้งจนเหลือ 3 ใบ (คู่แข่งก่อน)', () => {
+    let s = setup();
+    hand(s, 'p1', 3);
+    const c = put(s, 'p1', no('ชิมะคุมะ'), 1);
+    const foe = put(s, 'p2', DARIU, 1);
+    queue(s, 'p2', foe, [{ do: 'destroyChosenOpponent', filter: { types: ['spirit'] } }]);
+    s = resolve(run(s), [c]);
+    expect(s.players.p1.field).toContain(c); // เลือกเป้าได้แต่ไม่ถูกทำลาย
+    card(s, 'p1', DARIU, 'hand'); // 4 ใบ
+    queue(s, 'p2', foe, [{ do: 'destroyChosenOpponent', filter: { types: ['spirit'] } }]);
+    s = resolve(run(s), [c]);
+    expect(s.players.p1.field).not.toContain(c);
+    // เอนด์สเต็ปของเรา: p2 ทิ้งก่อน แล้ว p1
+    s = setup();
+    put(s, 'p1', no('ชิมะคุมะ'), 1);
+    hand(s, 'p1', 5);
+    hand(s, 'p2', 6);
+    s = endTurn(s);
+    expect(s.choice).toMatchObject({ kind: 'multiCard', player: 'p2', count: 3 });
+    s = choose(s, { cards: (s.choice as { candidates: string[] }).candidates.slice(0, 3) });
+    expect(s.choice).toMatchObject({ kind: 'multiCard', player: 'p1', count: 2 });
+    s = resolve(s);
+    expect(s.players.p1.hand.length).toBe(3);
+    expect(s.players.p2.hand.length).toBe(4); // 3 + จั่วในเทิร์นของ p2
+  });
+
+  it('ฟอกชิกะ: อัญเชิญ = ทำลายสปิริตคอสต์ไม่เกิน 3 ทั้งหมด (ทั้งสองฝ่าย) · มือ 0 ใบ = ทำลายคอสต์ไม่เกิน 10 ของคู่แข่งทั้งหมดแทน', () => {
+    let s = setup();
+    hand(s, 'p1', 1);
+    const mine = put(s, 'p1', DARIU, 1);
+    put(s, 'p2', DARIU, 1);
+    const b = put(s, 'p2', COST4, 1);
+    const f = card(s, 'p1', no('ฟอกชิกะ'), 'hand');
+    s = summon(s, f);
+    expect(s.players.p1.field).not.toContain(mine);
+    expect(s.players.p2.field).toEqual([b]);
+    expect(s.players.p1.field).toContain(f);
+    s = setup();
+    hand(s, 'p1', 0);
+    const mine2 = put(s, 'p1', DARIU, 1);
+    put(s, 'p2', DARIU, 1);
+    put(s, 'p2', COST4, 1);
+    const f2 = card(s, 'p1', no('ฟอกชิกะ'), 'hand');
+    s = summon(s, f2);
+    expect(s.players.p2.field).toEqual([]);
+    expect(s.players.p1.field).toContain(mine2);
+  });
+
+  it('ชาร์กา: เริ่มแอทแท็คสเต็ป = ทำลายคอสต์ไม่เกิน 4 · มือไม่เกิน 3 = ไม่เกินคอสต์ของตัวนี้ (5) แทน · โจมตีขณะมือไม่เกิน 2 = คู่แข่งใช้เมจิคในมือไม่ได้', () => {
+    let s = setup();
+    hand(s, 'p1', 4);
+    put(s, 'p1', no('กองทหารรับจ้างทะเล ชาร์กา'), 2);
+    const five = put(s, 'p2', no('กองทหารรับจ้างทะเล ชาร์กา'), 1);
+    s = act(s, { type: 'endMain', player: 'p1' });
+    expect(s.choice).toBeFalsy(); // มือ 4 = ทำลายได้แค่คอสต์ไม่เกิน 4 (ไม่มีเป้า)
+    expect(s.players.p2.field).toContain(five);
+    s = setup();
+    hand(s, 'p1', 2);
+    const sh = put(s, 'p1', no('กองทหารรับจ้างทะเล ชาร์กา'), 2);
+    const five2 = put(s, 'p2', no('กองทหารรับจ้างทะเล ชาร์กา'), 1);
+    s = resolve(act(s, { type: 'endMain', player: 'p1' }), [five2]);
+    expect(s.players.p2.field).not.toContain(five2);
+    const red = db.all().find((c) => c.type === 'magic' && c.colors.includes('red'))!;
+    expect(magicBanned(s, 'p2', db, red)).toBe(false);
+    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: sh });
+    expect(magicBanned(s, 'p2', db, red)).toBe(true);
+    card(s, 'p1', DARIU, 'hand'); // มือ 3 ใบ = ใช้ได้
+    expect(magicBanned(s, 'p2', db, red)).toBe(false);
+  });
+
+  it('คิเมไลออน: อัญเชิญ = จั่ว 2 ทิ้ง 1 · Lv2 โจมตี = คอร์จากวอยด์ 2 เม็ดบนเน็กซัส · [ร่วมร่าง] Lv3 = ป้องกันได้เฉพาะสปิริตร่วมร่าง', () => {
+    let s = setup();
+    hand(s, 'p1', 0);
+    const k = card(s, 'p1', no('คิเมไลออน'), 'hand');
+    s = resolve(summon(s, k));
+    expect(s.players.p1.hand.length).toBe(1);
+    s = setup();
+    const k2 = put(s, 'p1', no('คิเมไลออน'), 3);
+    const nx = put(s, 'p1', no('No.27 บิ๊กสโลป'), 0);
+    s = resolve(attack(s, k2));
+    expect(s.cards[nx]!.cores.length).toBe(2);
+    // ไม่ร่วมร่าง = ป้องกันได้ตามปกติ
+    s = setup();
+    const k3 = put(s, 'p1', no('คิเมไลออน'), 6);
+    const foe = put(s, 'p2', DARIU, 1);
+    s = passFlashes(resolve(attack(s, k3)));
+    expect(blockersFor(s, db, 'p2')).toEqual([foe]);
+    s = setup();
+    const k4 = put(s, 'p1', no('คิเมไลออน'), 6);
+    imagineOn(s, k4, 'left', 'เทพมารฉลาม');
+    put(s, 'p2', DARIU, 1);
+    s = passFlashes(resolve(attack(s, k4)));
+    expect(blockersFor(s, db, 'p2')).toEqual([]);
+  });
+
+  it('คานิเมเดส: อัญเชิญ = ทำลายคอสต์ไม่เกิน 5 ทั้งหมด + ทิ้งเด็คคู่แข่ง 1 ใบต่อตัว', () => {
+    let s = setup();
+    put(s, 'p2', DARIU, 1);
+    put(s, 'p2', COST4, 1);
+    const deck = s.players.p2.deck.length;
+    const k = card(s, 'p1', no('แม่ทัพทะเล คานิเมเดส'), 'hand');
+    s = summon(s, k);
+    expect(s.players.p2.field).toEqual([]);
+    expect(s.players.p2.deck.length).toBe(deck - 2);
+  });
+
+  it('ฟูจิน/ไรจินเมียวโอ: โจมตี = ทำลายคอสต์ 2/4/6 · ร่วมร่างทั้งสองตัว = ทิ้งเด็คคู่แข่ง 15 ใบ + ห้ามเมจิค (ฟูจิน) / เบิร์ส (ไรจิน) ที่ไม่ใช่สีฟ้า', () => {
+    let s = setup();
+    const fu = put(s, 'p1', no('ฟูจินเมียวโอ'), 4);
+    put(s, 'p1', no('ไรจินเมียวโอ'), 2);
+    const one = put(s, 'p2', DARIU, 1); // คอสต์ 1 = ฟูจินทำลายไม่ได้
+    const four = put(s, 'p2', COST4, 1);
+    const deck = s.players.p2.deck.length;
+    s = attack(s, fu);
+    expect(s.choice).toMatchObject({ kind: 'card', candidates: [four] });
+    s = resolve(s, [four]);
+    expect(s.players.p2.field).toEqual([one]);
+    expect(s.players.p2.deck.length).toBe(deck); // ยังไม่ร่วมร่าง
+    // ร่วมร่างทั้งสองตัว
+    s = setup();
+    const fu2 = put(s, 'p1', no('ฟูจินเมียวโอ'), 4);
+    const rai2 = put(s, 'p1', no('ไรจินเมียวโอ'), 2);
+    imagineOn(s, fu2, 'left', 'เทพมารฉลาม');
+    imagineOn(s, rai2, 'right', 'เทพมารฉลาม');
+    const deck2 = s.players.p2.deck.length;
+    const redMagic = db.all().find((c) => c.type === 'magic' && c.colors.length === 1 && c.colors[0] === 'red')!;
+    const blueMagic = db.all().find((c) => c.type === 'magic' && c.colors.length === 1 && c.colors[0] === 'blue')!;
+    const redBurst = db.all().find((c) => !!c.burst && c.colors.length === 1 && c.colors[0] === 'red')!;
+    const blueBurst = db.all().find((c) => !!c.burst && c.colors.length === 1 && c.colors[0] === 'blue')!;
+    expect(magicBanned(s, 'p2', db, redMagic)).toBe(false); // เมนสเต็ป
+    s = resolve(attack(s, fu2));
+    expect(s.players.p2.deck.length).toBe(deck2 - 15);
+    expect(magicBanned(s, 'p2', db, redMagic)).toBe(true);
+    expect(magicBanned(s, 'p2', db, blueMagic)).toBe(false);
+    expect(burstBlocked(s, db, 'p2', redBurst)).toBe(true);
+    expect(burstBlocked(s, db, 'p2', blueBurst)).toBe(false);
+  });
+
+  it('เทพมารฉลาม [ขวา]: ทำลายสปิริตคอร์ไม่เกิน 2 เม็ด = เทิร์นนี้คู่แข่งใช้เมจิคคอสต์ไม่เกิน 3 ไม่ได้ · [ซ้าย]: คอร์สปิริตคู่แข่ง 1 เม็ดลงรีเสิร์ฟ', () => {
+    let s = setup();
+    const host = put(s, 'p1', COST4, 1);
+    imagineOn(s, host, 'right', 'เทพมารฉลาม');
+    const foe = put(s, 'p2', DARIU, 2);
+    const cheap = db.all().find((c) => c.type === 'magic' && c.cost <= 3)!;
+    const dear = db.all().find((c) => c.type === 'magic' && c.cost >= 4)!;
+    s = attack(s, host);
+    s = option(s, 'ทำลายสปิริตที่มีคอร์');
+    s = resolve(s, [foe]);
+    expect(s.players.p2.field).not.toContain(foe);
+    expect(magicBanned(s, 'p2', db, cheap)).toBe(true);
+    expect(magicBanned(s, 'p2', db, dear)).toBe(false);
+    s = setup();
+    const host2 = put(s, 'p1', COST4, 1);
+    imagineOn(s, host2, 'left', 'เทพมารฉลาม');
+    const foe2 = put(s, 'p2', DARIU, 3);
+    s = resolve(attack(s, host2));
+    expect(s.cards[foe2]!.cores.length).toBe(2);
+  });
+
+  it('บิ๊กสโลป: สตาร์ทสเต็ป มือไม่เกิน 2 = คอร์จากวอยด์บนเน็กซัสนี้ · Lv2 มีโซลคอร์ = เมนสเต็ปของทุกคน การ์ดสปิริตที่ไม่ใช่สีฟ้าในมือคอสต์ +1', () => {
+    let s = setup();
+    const nx = put(s, 'p2', no('No.27 บิ๊กสโลป'), 0);
+    hand(s, 'p2', 3);
+    s = resolve(endTurn(s));
+    expect(s.cards[nx]!.cores.length).toBe(0);
+    s = setup();
+    const nx2 = put(s, 'p2', no('No.27 บิ๊กสโลป'), 0);
+    hand(s, 'p2', 2);
+    s = resolve(endTurn(s));
+    expect(s.cards[nx2]!.cores.length).toBe(1);
+    // Lv2 + โซลคอร์ (ของ p2 บนเน็กซัส)
+    s = setup();
+    put(s, 'p2', no('No.27 บิ๊กสโลป'), 2, true);
+    const red = card(s, 'p1', DARIU, 'hand');
+    const blue = card(s, 'p1', no('อิโนะสึจิบุตะ'), 'hand');
+    const redOwn = card(s, 'p2', DARIU, 'hand');
+    expect(costOf(s, red)).toBe(2);
+    expect(costOf(s, redOwn)).toBe(2); // ของผู้เล่นทุกคน
+    expect(costOf(s, blue)).toBe(3); // สีฟ้า = ไม่ได้รับผล
+    s = setup();
+    put(s, 'p2', no('No.27 บิ๊กสโลป'), 2); // ไม่มีโซลคอร์
+    expect(costOf(s, card(s, 'p1', DARIU, 'hand'))).toBe(1);
+  });
+
+  it('ป่าหินหน้ายักษ์: การ์ดในแทรชของทุกคนไม่รับผลเอฟเฟกต์ · Lv2 เอนด์สเต็ปของเรา = จั่ว 2 แล้วทิ้งจนเหลือ 3 ใบ', () => {
+    let s = setup();
+    put(s, 'p1', no('ป่าหินหน้ายักษ์'), 1);
+    const a = card(s, 'p1', DARIU, 'trashCards');
+    const b = card(s, 'p2', DARIU, 'trashCards');
+    expect(trashImmune(db, s, a)).toBe(true);
+    expect(trashImmune(db, s, b)).toBe(true);
+    hand(s, 'p1', 3);
+    s = endTurn(s);
+    s = option(s, 'จั่วการ์ด 2 ใบ');
+    expect(s.choice).toMatchObject({ kind: 'multiCard', player: 'p1', count: 2 });
+    s = resolve(s);
+    expect(s.players.p1.hand.length).toBe(3);
+  });
+
+  it('โอเชียนเอนเนอร์จี: BP+3000 · มือ 0 ใบ = จั่ว 3 ทิ้ง 1 · มีมือ = ไม่จั่ว', () => {
+    let s = setup();
+    hand(s, 'p1', 0);
+    const t = put(s, 'p1', DARIU, 1);
+    const m = card(s, 'p1', no('โอเชียนเอนเนอร์จี'), 'hand');
+    s = useMagic(s, m);
+    s = resolve(s, [t]);
+    expect(currentBp(s, db, t)).toBe(6000); // 3000 + 3000
+    expect(s.players.p1.hand.length).toBe(2);
+    s = setup();
+    hand(s, 'p1', 1);
+    put(s, 'p1', DARIU, 1);
+    const m2 = card(s, 'p1', no('โอเชียนเอนเนอร์จี'), 'hand');
+    s = resolve(useMagic(s, m2));
+    expect(s.players.p1.hand.length).toBe(1);
+  });
+
+  it('เพิร์จแอทแท็ค: ทำลายคอสต์ไม่เกิน 4 · จ่ายด้วยโซลคอร์ = วางเน็กซัสในมือไม่จ่ายคอสต์ได้', () => {
+    let s = setup();
+    const foe = put(s, 'p2', COST4, 1);
+    const nx = card(s, 'p1', no('ป่าหินหน้ายักษ์'), 'hand');
+    const m = card(s, 'p1', no('เพิร์จแอทแท็ค'), 'hand');
+    s = useMagic(s, m, true);
+    s = resolve(s, [foe, nx], 'วางการ์ดเน็กซัส');
+    expect(s.players.p2.field).not.toContain(foe);
+    expect(s.players.p1.field).toContain(nx);
+    s = setup();
+    const nx2 = card(s, 'p1', no('ป่าหินหน้ายักษ์'), 'hand');
+    const m2 = card(s, 'p1', no('เพิร์จแอทแท็ค'), 'hand');
+    s = useMagic(s, m2);
+    s = resolve(s, [], 'วางการ์ดเน็กซัส');
+    expect(s.players.p1.hand).toContain(nx2);
+  });
+
+  it('ฟูไรฮะ: มีฟูจิน+ไรจินเมียวโอ = คอสต์ 3 · ทำลายคอสต์ 0–5 อย่างละ 1 ตัว · โซลคอร์ = ทำลายคอสต์ 7+ ด้วย', () => {
+    let s = setup();
+    const m = card(s, 'p1', no('ฟูไรฮะ'), 'hand');
+    expect(baseCost(s, db, m)).toBe(6);
+    put(s, 'p1', no('ฟูจินเมียวโอ'), 1);
+    put(s, 'p1', no('ไรจินเมียวโอ'), 1);
+    expect(baseCost(s, db, m)).toBe(3);
+    put(s, 'p2', DARIU, 1);
+    put(s, 'p2', COST4, 1);
+    put(s, 'p2', no('ฟูจินเมียวโอ'), 1);
+    s = resolve(useMagic(s, m, true));
+    expect(s.players.p2.field).toEqual([]);
+    // ไม่ใช้โซลคอร์ = คอสต์ 7 รอด
+    s = setup();
+    const m2 = card(s, 'p1', no('ฟูไรฮะ'), 'hand');
+    put(s, 'p2', DARIU, 1);
+    const seven = put(s, 'p2', no('ฟูจินเมียวโอ'), 1);
+    s = resolve(useMagic(s, m2));
+    expect(s.players.p2.field).toEqual([seven]);
+  });
+
+  it('ดอส-ไดมอส: มือของผู้เล่นคนใดถึง 4 ใบ = ทิ้งจนเหลือ 3 · Lv2 โจมตี = ทำลายสปิริตคอสต์สูงสุด · มือไม่เกิน 2 = เจ็มฟ้า +1', () => {
+    let s = setup();
+    hand(s, 'p1', 2);
+    hand(s, 'p2', 3);
+    const d = put(s, 'p1', no('ราชาแห่งพันสัตว์ร้าย ดอส-ไดมอส'), 3);
+    const low = put(s, 'p2', DARIU, 1);
+    const high = put(s, 'p2', COST4, 1);
+    card(s, 'p2', DARIU, 'hand'); // p2 มี 4 ใบ
+    s = run(s);
+    expect(s.choice).toMatchObject({ kind: 'card', player: 'p2' });
+    s = resolve(s);
+    expect(s.players.p2.hand.length).toBe(3);
+    const before = fieldSymbols(s, db, 'p1').blue ?? 0;
+    s = attack(s, d);
+    s = resolve(s, [high]);
+    expect(s.players.p2.field).toEqual([low]);
+    expect(fieldSymbols(s, db, 'p1').blue ?? 0).toBe(before + 1);
   });
 });

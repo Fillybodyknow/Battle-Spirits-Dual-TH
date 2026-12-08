@@ -1,6 +1,6 @@
 import type { CardDatabase, CardDef, Step } from '@bs/cards';
 import { normalizeImagine, assertUsableCore, checkDepletion, checkLifeZero, destroy, flushDepleting, drawCard, emit, emitStatic, endGame, lifeDamageLeft, loseLife, newCore, payCost, pendBurst, setPhase, trashBannedBraves, type Ctx } from './ctx';
-import { destroyCard, enqueue, guardedLifeLoss, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue } from './effects';
+import { destroyCard, enqueue, guardedLifeLoss, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue, handCapPending } from './effects';
 import { nextRandom, shuffle } from './rng';
 import { normalizeSeats } from './seats';
 import { burstSetDone } from './seats';
@@ -17,6 +17,7 @@ import {
   forcedBlocker,
   attackReserveTaxFor,
   nexusExhaustPayMax,
+  oppReservePaySource,
   fullReductionExhaustSources,
   effectSummonTax,
   coreTaxed,
@@ -232,6 +233,7 @@ function beginTurn(ctx: Ctx): void {
     for (const id of [...p.field]) queueTriggers(ctx, id, 'startStep', batch);
     // "สตาร์ทสเต็ปของคู่แข่ง" (BS08 Showdown)
     for (const id of [...s.players[opponentOf(player)].field]) queueTriggers(ctx, id, 'oppStartStep', batch);
+    queueOppStepStart(ctx, batch);
   }
   if (s.queue.length > 0) {
     runQueue(ctx);
@@ -244,12 +246,18 @@ function beginTurn(ctx: Ctx): void {
   afterStart(ctx);
 }
 
+/** BS27 อุโรโวเรียส: "เมื่อเริ่มแต่ละสเต็ปของคู่แข่ง" (การ์ดบนสนามของฝ่ายที่ไม่ใช่เจ้าของเทิร์น) */
+function queueOppStepStart(ctx: Ctx, batch: number = newBatch(ctx)): void {
+  for (const id of [...ctx.s.players[opponentOf(ctx.s.turnPlayer)].field]) queueTriggers(ctx, id, 'oppStepStart', batch);
+}
+
 /** Core Step → Draw Step (ต่อจาก Start Step) */
 function afterStart(ctx: Ctx): void {
   const { s } = ctx;
   const player = s.turnPlayer;
   const p = s.players[player];
   setPhase(ctx, 'core');
+  queueOppStepStart(ctx);
   const coresBefore = new Set(p.reserve);
   if (!(s.turn === 1 && s.config.firstPlayerSkipsCoreStep)) {
     // 2VS2: ทั้งสองคนในทีมได้คอร์ (กติกา 15 ข้อ 3)
@@ -324,6 +332,7 @@ function afterStart(ctx: Ctx): void {
   }
 
   setPhase(ctx, 'draw');
+  queueOppStepStart(ctx);
   queueBeforeDraw(ctx);
   if (s.queue.length > 0) {
     runQueue(ctx);
@@ -485,6 +494,7 @@ function afterDraw(ctx: Ctx): void {
   for (const id of [...s.players[player].field]) queueTriggers(ctx, id, 'ownMainStepStart', batch);
   // BS11 โททอลซอง: "เมื่อเริ่มเมนสเต็ปของคู่แข่ง"
   for (const id of [...s.players[player === 'p1' ? 'p2' : 'p1'].field]) queueTriggers(ctx, id, 'oppMainStepStart', batch);
+  queueOppStepStart(ctx, batch);
   runQueue(ctx);
 }
 
@@ -494,6 +504,7 @@ function refreshStep(ctx: Ctx): void {
   const player = s.turnPlayer;
   const p = s.players[player];
   setPhase(ctx, 'refresh');
+  queueOppStepStart(ctx);
   // ฟื้นสภาพไม่ได้: ถูกล็อกด้วยเอฟเฟกต์ (เคล็ดวิชาปลดปล่อยพสุธา) / เอฟเฟกต์ของคู่แข่งบนสนาม (โซอุม)
   const locks = s.refreshLocks ?? [];
   const opp = s.players[opponentOf(player)];
@@ -561,6 +572,7 @@ function enterAttackStep(ctx: Ctx, player: PlayerId): void {
   for (const id of [...ctx.s.players[player].field, ...teamTrash(ctx.s, player)]) queueTriggers(ctx, id, 'ownAttackStepStart', batch);
   // BS35 มาจิกโรป: การ์ดในมือที่มี trigger zone 'hand' ทำงานด้วย (ใช้เมจิคจากมือ)
   for (const id of [...ctx.s.players[opponentOf(player)].field, ...teamHand(ctx.s, opponentOf(player))]) queueTriggers(ctx, id, 'oppAttackStepStart', batch);
+  queueOppStepStart(ctx, batch);
   runQueue(ctx);
 }
 
@@ -625,6 +637,7 @@ function endTurn(ctx: Ctx): void {
   const batch = newBatch(ctx);
   for (const id of [...s.players[s.turnPlayer].field, ...teamTrash(s, s.turnPlayer)]) queueTriggers(ctx, id, 'endStep', batch);
   for (const id of [...s.players[opponentOf(s.turnPlayer)].field]) queueTriggers(ctx, id, 'oppEndStep', batch);
+  queueOppStepStart(ctx, batch);
   // BS14 เฟรยา: "เมื่อจบเทิร์นนี้, ..." (เอฟเฟกต์ที่ทำงานไปแล้วในเทิร์นนี้)
   for (const t of s.turnTriggers ?? []) {
     if (t.on !== 'turnEnd' || t.turn !== s.turn) continue;
@@ -745,7 +758,7 @@ function cardInHand(ctx: Ctx, player: PlayerId, cardId: string): CardDef {
 type Handler<T extends Action['type']> = (ctx: Ctx, action: Extract<Action, { type: T }>) => void;
 
 const handlers: { [T in Action['type']]: Handler<T> } = {
-  summon(ctx, { player, cardId, payment, placement, braveOnto, braveSide, mill, exhaustNexus, exhaustForReduction }) {
+  summon(ctx, { player, cardId, payment, placement, braveOnto, braveSide, mill, exhaustNexus, exhaustForReduction, asCost }) {
     const { s, db } = ctx;
     const flash = s.battle?.flash;
     if (!flash) requireMain(ctx, player);
@@ -807,6 +820,10 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     const p = s.players[player];
     const card = s.cards[cardId]!;
     const paidWithSoul = payment.some((id) => s.cores[id]?.isSoul);
+    // BS27 ห้าปราชญ์จักรพรรดิมังกร: อัญเชิญจากมือเป็นคอสต์ N (ไม่ใช่การจ่ายคอสต์เดิม)
+    const asCostAb = asCost ? def.abilities.find((a) => a.kind === 'summonAsCost') : undefined;
+    if (asCost && (asCostAb?.kind !== 'summonAsCost' || inTrash || braveOnto || quick?.soul)) fail('NO_SUCH_EFFECT', 'การ์ดนี้อัญเชิญเป็นคอสต์อื่นไม่ได้');
+    const summonBase = asCostAb?.kind === 'summonAsCost' ? asCostAb.cost : baseCost(s, db, cardId);
     // BS10 สิงโตควันม่วง: อัญเชิญโดยเอฟเฟกต์ ([Quick] / [Soul Quick] / อัญเชิญจากแทรชด้วยเอฟเฟกต์) ต้องจ่ายคอสต์เพิ่ม
     const effTax = flash || trashRule ? effectSummonTax(s, db, cardId) : { cost: 0, sources: [] };
     emitStatic(ctx, effTax.sources);
@@ -883,7 +900,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       const nexusCount = Array.isArray(exhaustNexus) ? exhaustNexus.length : (exhaustNexus ?? 0);
       if (nexusCount > 0) {
         if (inTrash || flash) fail('NO_SUCH_EFFECT', 'เสื่อมสภาพเน็กซัสแทนการจ่ายคอสต์ได้เฉพาะตอนอัญเชิญจากมือในเมนสเต็ป');
-        const { max, src } = nexusExhaustPayMax(s, db, player, cardId, Math.max(0, baseCost(s, db, cardId) - milled));
+        const { max, src } = nexusExhaustPayMax(s, db, player, cardId, Math.max(0, summonBase - milled));
         if (nexusCount > max) fail('NO_SUCH_EFFECT', `เสื่อมสภาพเน็กซัสแทนการจ่ายคอสต์ได้ไม่เกิน ${max} ใบ`);
         const ready = p.field.filter((id) => db.get(s.cards[id]!.cardNo).type === 'nexus' && s.cards[id]!.state === 'refresh');
         // ผู้เล่นเลือกใบเอง: ต้องเป็นเน็กซัสของเราที่ฟื้นสภาพ ไม่ซ้ำ
@@ -910,12 +927,16 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
         payDef = { ...def, reduction: {} };
       }
       // ฮาคุโดวโทคาเงะ: สัญลักษณ์บนสนามลดคอสต์ได้แต่ถูกห้าม = จ่ายแพงขึ้นจริง → เรืองแสงก่อนการ์ดลงสนาม
-      if (!exhaustForReduction) emitStatic(ctx, noReductionBlocked(s, db, player, def, baseCost(s, db, cardId)));
+      if (!exhaustForReduction) emitStatic(ctx, noReductionBlocked(s, db, player, def, summonBase));
+      // BS27 ไวท์ไรเดอร์: จ่ายด้วยคอร์ในรีเสิร์ฟของคู่แข่ง (เมนสเต็ปของเรา การ์ดที่ตรงตัวกรอง)
+      const oppPay = !flash && !inTrash ? oppReservePaySource(s, db, player, cardId) : null;
+      if (oppPay && payment.some((id) => s.players[opponentOf(player)].reserve.includes(id))) emitStatic(ctx, oppPay);
       ({ paid, placed } = payCost(ctx, player, payDef, payment, placement, {
         reserveOnly: !!flash && !trashRule && !quickAnyCores(s, db, player),
-        baseCost: Math.max(0, baseCost(s, db, cardId) - milled),
+        baseCost: Math.max(0, summonBase - milled),
         minPlacement: summonMinCores(s, db, cardId),
         extra: effTax.cost,
+        ...(oppPay ? { oppReserve: true } : {}),
       }));
     }
     removeFrom(inTrash ? p.trashCards : p.hand, cardId);
@@ -941,7 +962,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     if (flash && !inTrash && quick?.then && p.field.includes(cardId)) {
       enqueue(ctx, { controller: player, sourceId: cardId, source: quick.source, steps: quick.then, paidWithSoul: false, trashWhenDone: false });
     }
-    if (p.field.includes(cardId)) queueSummonTriggers(ctx, cardId, newBatch(ctx), { paidWithSoul, fromTrash: inTrash, from: inTrash ? 'trash' : 'hand' });
+    if (p.field.includes(cardId)) queueSummonTriggers(ctx, cardId, newBatch(ctx), { paidWithSoul, fromTrash: inTrash, from: inTrash ? 'trash' : 'hand', ...(asCost ? {} : { paidOriginal: true }) });
     runQueue(ctx);
   },
 
@@ -961,8 +982,8 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     card.cores = [...placed];
     emit(ctx, { type: 'nexusDeployed', player, cardId, paid });
     checkDepletion(ctx);
-    // "เมื่อเน็กซัสนี้ถูกวาง"
-    queueTriggers(ctx, cardId, 'summon', newBatch(ctx));
+    // "เมื่อเน็กซัสนี้ถูกวาง" (BS27 No.28: จ่ายคอสต์วางด้วยโซลคอร์ = paidWithSoul)
+    queueTriggers(ctx, cardId, 'summon', newBatch(ctx), { paidWithSoul: payment.some((id) => ctx.s.cores[id]?.isSoul) });
     runQueue(ctx);
   },
 
@@ -2250,7 +2271,7 @@ export function applyAction(state: GameState, input: Action, db: CardDatabase): 
     }
     (handlers[action.type] as Handler<Action['type']>)(ctx, action);
     // งานค้าง (Brave ที่ผู้ร่วมร่างสูญสลายจากการย้าย Core, Burst ที่เงื่อนไขเกิด)
-    if (!ctx.s.choice && !ctx.s.winner && (ctx.s.queue.length > 0 || ctx.s.pendingBursts.length > 0)) runQueue(ctx);
+    if (!ctx.s.choice && !ctx.s.winner && (ctx.s.queue.length > 0 || ctx.s.pendingBursts.length > 0 || handCapPending(ctx))) runQueue(ctx);
     checkBattleParticipants(ctx);
     // ตีระบุ / ราดัน: ไม่มีแฟลชหลังโจมตี ตัวที่ถูกเลือกป้องกันทันที (กติกา 14 ตีระบุ ข้อ 3-4)
     {

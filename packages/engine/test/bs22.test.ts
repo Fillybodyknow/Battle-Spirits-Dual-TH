@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadAllCards, loadBS22Cards, validateDeck } from '@bs/cards';
 import type { Step } from '@bs/cards';
 import { applyAction, createGame, payableCost, type Action, type GameState, type PlayerId } from '../src';
-import { braveFits, burstBlocked, cardLevel, costBlockBan, currentBp, effectBlocker, effectsNegated, lifeShielded } from '../src/rules';
+import { braveFits, burstBlocked, cardLevel, costBlockBan, currentBp, effectBlocker, effectsNegated, lifeShielded, magicBanned } from '../src/rules';
 
 const db = loadAllCards();
 const no = (name: string) => db.all().find((c) => c.name === name)!.cardNo;
@@ -811,4 +811,35 @@ describe('เบิร์ส "เมื่อไลฟ์เราไม่เ�
       expect(s.players.p1.field.includes(blz)).toBe(life <= 3);
     });
   }
+});
+
+describe('นักรบสมิง อามูร์ (ผลต่อเนื่อง · Rule Manual Ver.17.1 / Q19423 แบบเดียวกัน)', () => {
+  it('Lv2: ระหว่างที่อัลติเมท [สุดยอดมังกร] ของเรากำลังต่อสู้ คู่แข่งใช้การ์ดเมจิคไม่ได้ ตั้งแต่ประกาศโจมตี (ไม่ต้องรอเรียงลำดับ)', () => {
+    let s = setup();
+    s.phase = 'main';
+    put(s, 'p1', no('นักรบสมิง อามูร์'), 3);
+    const ult = put(s, 'p1', no('อัลติเมท ช็อคโกดรา'), 1);
+    const plain = put(s, 'p1', DARIU, 1);
+    const magic = db.get(no('อัลติเมทอีเรเซอร์'));
+    expect(magicBanned(s, 'p2', db, magic)).toBeFalsy();
+    s = attack(toAttack(s), plain);
+    expect(magicBanned(s, 'p2', db, magic)).toBeFalsy(); // สปิริตธรรมดาโจมตี
+    s = setup();
+    s.phase = 'main';
+    put(s, 'p1', no('นักรบสมิง อามูร์'), 3);
+    const ult2 = put(s, 'p1', no('อัลติเมท ช็อคโกดรา'), 1);
+    s = attack(toAttack(s), ult2);
+    expect(magicBanned(s, 'p2', db, magic)).toBeTruthy();
+    // ผลต่อเนื่อง: อามูร์เพิ่งขึ้น Lv2 กลางการต่อสู้ก็ห้ามทันที (ไม่ใช่เอฟเฟกต์ "เมื่อโจมตี" ที่ต้องเกิดตอนประกาศโจมตี)
+    let t = setup();
+    t.phase = 'main';
+    const amur = put(t, 'p1', no('นักรบสมิง อามูร์'), 1);
+    const ult3 = put(t, 'p1', no('อัลติเมท ช็อคโกดรา'), 1);
+    t = attack(toAttack(t), ult3);
+    expect(magicBanned(t, 'p2', db, magic)).toBeFalsy();
+    for (const c of ['amx1', 'amx2']) { t.cores[c] = { id: c, owner: 'p1', isSoul: false }; t.cards[amur]!.cores.push(c); }
+    expect(cardLevel(t, db, amur)).toBe(2);
+    expect(magicBanned(t, 'p2', db, magic)).toBeTruthy();
+    void ult;
+  });
 });

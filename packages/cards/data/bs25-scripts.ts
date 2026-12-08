@@ -1042,7 +1042,8 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
         ]),
       ],
     },
-    // ไม่บอกระยะเวลา = ในการต่อสู้นี้
-    { kind: 'trigger', on: 'attack', levels: [5], steps: [{ do: 'opponentMagicBanThisBattle', filter: {} }] },
+    // Q&A ทางการ Q19423: "คู่แข่งใช้การ์ดเมจิคไม่ได้" มีผลตลอดระหว่างที่โจมตีอยู่ที่ Lv5 (ไม่ใช่เอฟเฟกต์ที่ต้องรอเรียงลำดับ)
+    // = ใช้ Trigger Counter ที่เป็นเมจิคตอบ U Trigger ของตัวนี้ไม่ได้ ไม่ว่าเลือกให้อะไรทำงานก่อน (รายงานผู้เล่น 86.7.3)
+    { kind: 'burstMagicBan', levels: [5], mode: 'all', magicOnly: true, if: { selfAttacking: true } },
   ],
 };

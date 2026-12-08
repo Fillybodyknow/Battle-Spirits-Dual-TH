@@ -177,6 +177,8 @@ export interface Battle {
   blockersAtResolve?: string[];
   /** BS15 โคริสทัล: ไม่ถูกทำลายในการต่อสู้นี้ */
   noDestroy?: string[];
+  /** BS27 เฟลมแบริเคด: ในการต่อสู้นี้ไม่ถูกทำลายจากการเทียบ BP */
+  noBpDestroy?: string[];
   /** BS15 แบทเทิลแคนเซิล: จบการต่อสู้โดยไม่เทียบ BP */
   noCompare?: boolean;
   /** ไลฟ์ที่คู่แข่งเสีย ต่อผู้ป้องกัน 1 ตัวที่ถูกทำลายในการต่อสู้นี้ */
@@ -360,6 +362,8 @@ export interface QueuedEffect {
   catalyzeThenFor?: string;
   /** เลือกแยกเบรฟที่เกินจำนวนออกจากการ์ดนี้ (กันเข้าคิวซ้ำ) */
   excessBraveFor?: string;
+  /** BS35 ดอส-ไดมอส: ทิ้งการ์ดในมือจนเหลือ N ใบ (กันเข้าคิวซ้ำ) */
+  handCapFor?: string;
   /** เอฟเฟกต์ "คอร์สเต็ปของเรา: …" (ทำงานจริงหลังเข้าดรอว์สเต็ปแล้ว แต่ถือว่าเกิดในคอร์สเต็ป: บิรันบะ "ยกเว้นในคอร์สเต็ป") */
   inCoreStep?: true;
   /** การ์ดที่ถูกทิ้งด้วย mill ล่าสุดของเอฟเฟกต์นี้ */
@@ -388,6 +392,8 @@ export interface QueuedEffect {
   underCount?: number;
   /** trigger summon: การ์ดถูกอัญเชิญมาจากไหน */
   summonFrom?: string;
+  /** BS27 trigger summon: จ่ายคอสต์เดิมของการ์ด (เงื่อนไข paidOriginalCost) */
+  summonPaidOriginal?: boolean;
   /** เอฟเฟกต์นี้ทำให้การ์ดที่มี Soul Core สูญสลายแล้ว */
   depletedSoul?: boolean;
   /** เอฟเฟกต์จากเบิร์ส (แฟลชที่จ่ายคอสต์ต่อจากเบิร์สไม่นับ: เจ้าของโปรเจกต์กำหนด = กระจายด้วย Dispersion ได้) */
@@ -686,7 +692,7 @@ export interface GameState {
   /** SD23: การ์ดที่กลายเป็น BP0 แล้วในเทิร์นนี้ ("ครั้งแรกในเทิร์นนี้" ต่อใบ) */
   bpZeroCards?: { turn: number; ids: string[] };
   /** ในเทิร์นนี้ ไลฟ์ของผู้เล่นนี้ไม่ได้รับความเสียหายจากการโจมตีของสปิริต/อัลติเมทคอสต์ตั้งแต่ minCost (ลิมิเต็ดบาเรีย) */
-  lifeShields?: { player: PlayerId; minCost: number; turn: number; /** BSC01 เบิร์สต์แบริเออร์: คอสต์ไม่เกิน / เฉพาะสปิริต */ maxCost?: number; spiritsOnly?: true; /** BS26: เฉพาะสปิริตร่วมร่าง */ braved?: true; /** SD23 เบิร์สสแนป: เฉพาะคอสต์เหล่านี้ */ costs?: number[]; /** SD24 มัสเซิลวอลล์: เฉพาะผู้โจมตีที่ฟื้นสภาพอยู่ */ refreshedOnly?: true }[];
+  lifeShields?: { player: PlayerId; minCost: number; turn: number; /** BSC01 เบิร์สต์แบริเออร์: คอสต์ไม่เกิน / เฉพาะสปิริต */ maxCost?: number; spiritsOnly?: true; /** BS26: เฉพาะสปิริตร่วมร่าง */ braved?: true; /** SD23 เบิร์สสแนป: เฉพาะคอสต์เหล่านี้ */ costs?: number[]; /** SD24 มัสเซิลวอลล์: เฉพาะผู้โจมตีที่ฟื้นสภาพอยู่ */ refreshedOnly?: true; /** BS27 ดรีมแบริเออร์: ทุกกรณี */ all?: true; /** BS27 พอยซันเบรธ */ maxAttackerCores?: number }[];
   /** สปิริต/อัลติเมทที่ทำให้ไลฟ์ของ player เสียหายแล้วในเทิร์นนี้ (ลองเคพ) */
   lifeDamageBy?: { turn: number; player: PlayerId; ids: string[] };
   /** การโจมตีใบแรกสุดของเทิร์น */
@@ -719,7 +725,7 @@ export interface GameState {
   /** ในเทิร์นนี้ ผู้เล่นนี้สั่งใช้เบิร์สไม่ได้ */
   burstBans?: { player: PlayerId; turn: number }[];
   /** ในเทิร์นนี้ ผู้เล่นนี้ใช้งานการ์ดเมจิคไม่ได้ */
-  magicBans?: { player: PlayerId; turn: number }[];
+  magicBans?: { player: PlayerId; turn: number; /** BS35 เทพมารฉลาม: เฉพาะเมจิคคอสต์ไม่เกินนี้ */ maxCost?: number }[];
   /** BS24 เอเตะ: ในเทิร์นนี้ ผู้เล่นนี้ใช้งานได้เฉพาะการ์ดเมจิคที่มีสีเดียวกับเจ็มบนฟิลด์ของตัวเอง */
   magicGemColorBans?: { player: PlayerId; turn: number }[];
   /** ในเทิร์นนี้ การ์ดนี้ไม่รับเอฟเฟกต์ทั้งหมดของคู่แข่ง (เฟเธอร์บาเรีย) */
@@ -803,6 +809,8 @@ export interface GameState {
   extraSteps?: ('refresh' | 'attack' | 'draw')[];
   /** อิจิโกะฮิโทฟุริ: สปิริตของ attackerOwner ตัวนี้ต้องโจมตีเป็นใบแรกของสเต็ป และ holder เข้าป้องกันเอง */
   forcedAttack?: { turn: number; attackerId: string; holderId: string };
+  /** BS27 ดริลลาสมอส: ในเทิร์นนี้สปิริตเหล่านี้ต้องโจมตีถ้าทำได้ */
+  mustAttackTurn?: { turn: number; ids: string[] };
   players: Record<PlayerId, PlayerState>;
   cards: Record<string, CardInstance>;
   cores: Record<string, CoreInstance>;
@@ -824,7 +832,7 @@ type ActionBody =
    * อัญเชิญจากมือ: Main Step หรือ (การ์ดที่มี [Quick]) ใน Flash timing
    * braveOnto = Brave ร่วมร่างกับสปิริตนี้ (ไม่วาง Core บน Brave)
    */
-  | { type: 'summon'; player: PlayerId; cardId: string; payment: string[]; placement: string[]; braveOnto?: string; /** อิมาจินเบรฟ (กติกา 17): ร่วมร่างฝั่งไหน (ไม่ระบุ = ฝั่งแรกที่ว่างและเข้าเงื่อนไข) */ braveSide?: 'right' | 'left'; /** สิงโตควันม่วง: ทิ้งใบบนสุดเด็คก่อนจ่าย ใบละคอสต์ -1 */ mill?: number; /** BS12 คาเมะมิสึ: เสื่อมสภาพเน็กซัสของเรา ใบละ = จ่ายแล้ว 1 คอสต์ · จำนวน (engine เลือกใบให้) หรือรายชื่อเน็กซัสที่ผู้เล่นเลือก */ exhaustNexus?: number | string[]; /** SD27 เอริดานัส: เสื่อมสภาพการ์ดนี้ = ลดคอสต์ครบทุกช่อง */ exhaustForReduction?: string }
+  | { type: 'summon'; player: PlayerId; cardId: string; payment: string[]; placement: string[]; braveOnto?: string; /** อิมาจินเบรฟ (กติกา 17): ร่วมร่างฝั่งไหน (ไม่ระบุ = ฝั่งแรกที่ว่างและเข้าเงื่อนไข) */ braveSide?: 'right' | 'left'; /** สิงโตควันม่วง: ทิ้งใบบนสุดเด็คก่อนจ่าย ใบละคอสต์ -1 */ mill?: number; /** BS27 ห้าปราชญ์จักรพรรดิมังกร: อัญเชิญเป็นคอสต์ตาม summonAsCost (ไม่ใช่การจ่ายคอสต์เดิม) */ asCost?: true; /** BS12 คาเมะมิสึ: เสื่อมสภาพเน็กซัสของเรา ใบละ = จ่ายแล้ว 1 คอสต์ · จำนวน (engine เลือกใบให้) หรือรายชื่อเน็กซัสที่ผู้เล่นเลือก */ exhaustNexus?: number | string[]; /** SD27 เอริดานัส: เสื่อมสภาพการ์ดนี้ = ลดคอสต์ครบทุกช่อง */ exhaustForReduction?: string }
   | { type: 'deployNexus'; player: PlayerId; cardId: string; payment: string[]; placement: string[] }
   /** timing: เอฟเฟกต์ที่จะใช้ ([Main] หรือ [Flash]) ไม่ระบุ = [Main] ถ้ามี ไม่งั้น [Flash]; ระหว่าง Flash timing ใช้ได้แค่ [Flash] */
   | { type: 'useMagic'; player: PlayerId; cardId: string; payment: string[]; timing?: 'main' | 'flash' }
