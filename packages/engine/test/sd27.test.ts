@@ -38,7 +38,7 @@ function card(s: GameState, player: PlayerId, cardNo: string, zone: 'hand' | 'tr
   s.players[player][zone].push(id);
   return id;
 }
-/** เบรฟร่วมร่างกับ host */
+/** เบรฟรวมร่างกับ host */
 function brave(s: GameState, host: string, cardNo: string): string {
   const id = `t27-card-${++seq}`;
   s.cards[id] = { id, cardNo, owner: s.cards[host]!.owner, state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
@@ -115,7 +115,7 @@ describe('SD27 (Starter Deck อัลติเมท โซดิแอค)', (
   if (!GAL.family.includes('ดาราจักร')) GAL.family.push('ดาราจักร');
   const galaxy = () => GAL;
 
-  it('โซดิแอคซอร์ด: ร่วมร่างกับสปิริตเผ่าดาราจักร หรืออัลติเมทคอสต์ 6+ (สปิริตอื่นคอสต์สูงไม่ได้)', () => {
+  it('โซดิแอคซอร์ด: รวมร่างกับสปิริตเผ่าดาราจักร หรืออัลติเมทคอสต์ 6+ (สปิริตอื่นคอสต์สูงไม่ได้)', () => {
     const sword = db.get(no('ดาบดาราจักร โซดิแอคซอร์ด'));
     expect(braveFits(sword, galaxy())).toBe(true);
     const bigOther = db.all().find((c) => c.type === 'spirit' && c.cost >= 8 && !c.family.includes('ดาราจักร'))!;

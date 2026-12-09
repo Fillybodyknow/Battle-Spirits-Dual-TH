@@ -37,7 +37,7 @@ function card(s: GameState, player: PlayerId, cardNo: string, zone: 'hand' | 'tr
   s.players[player][zone].push(id);
   return id;
 }
-/** เบรฟร่วมร่างกับ host */
+/** เบรฟรวมร่างกับ host */
 function brave(s: GameState, host: string, cardNo: string): string {
   const id = `t19-card-${++seq}`;
   s.cards[id] = { id, cardNo, owner: s.cards[host]!.owner, state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
@@ -193,7 +193,7 @@ describe('Booster Set 19 (เขียว)', () => {
     expect(s.cards[victim]!.state).toBe('exhausted');
   });
 
-  it('เรกิออส [ร่วมร่าง]: ชนะการต่อสู้โดยทำลายแต่อัลติเมท = ฟื้นสภาพ (ทำลายสปิริต = ไม่ฟื้น)', () => {
+  it('เรกิออส [รวมร่าง]: ชนะการต่อสู้โดยทำลายแต่อัลติเมท = ฟื้นสภาพ (ทำลายสปิริต = ไม่ฟื้น)', () => {
     for (const [ultBlock, refreshed] of [
       [true, true],
       [false, false],
@@ -250,7 +250,7 @@ describe('Booster Set 19 (เหลือง)', () => {
     expect(s.players.p1.field).not.toContain(atk);
   });
 
-  it('เคทอส [ร่วมร่าง]: ถูกอัลติเมทป้องกัน → นำเบรฟกลับขึ้นมือ ถือว่าไม่ถูกป้องกัน (ไลฟ์คู่แข่งลด)', () => {
+  it('เคทอส [รวมร่าง]: ถูกอัลติเมทป้องกัน → นำเบรฟกลับขึ้นมือ ถือว่าไม่ถูกป้องกัน (ไลฟ์คู่แข่งลด)', () => {
     let s = setup();
     const cetus = put(s, 'p1', no('สัตว์ทะเล เคทอส'), 2); // Lv2
     const br = brave(s, cetus, no('เกราะดาวคนโท เบรฟอควาเรียส'));
@@ -265,7 +265,7 @@ describe('Booster Set 19 (เหลือง)', () => {
     expect(s.players.p2.life.length).toBe(life - 1);
   });
 
-  it('วาร์โกเบรฟ (ร่วมร่าง): แอทแท็คสเต็ปของคู่แข่ง อัลติเมทคอสต์ 2/3/5/7 ของคู่แข่งโจมตีไม่ได้', () => {
+  it('วาร์โกเบรฟ (รวมร่าง): แอทแท็คสเต็ปของคู่แข่ง อัลติเมทคอสต์ 2/3/5/7 ของคู่แข่งโจมตีไม่ได้', () => {
     const s = setup();
     const host = put(s, 'p2', DARIU, 1);
     brave(s, host, no('เกราะดาวกันย์ วาร์โกเบรฟ'));
@@ -330,7 +330,7 @@ describe('Booster Set 19 (เหลือง)', () => {
 });
 
 describe('Booster Set 19 (ฟ้า)', () => {
-  it('เบรฟอาร์โก: ร่วมร่างได้เฉพาะสปิริตที่มี Summon Bolt · Trigger Counter ทำลายอัลติเมทคอสต์ 6/7 ที่กำลังต่อสู้', () => {
+  it('เบรฟอาร์โก: รวมร่างได้เฉพาะสปิริตที่มี Summon Bolt · Trigger Counter ทำลายอัลติเมทคอสต์ 6/7 ที่กำลังต่อสู้', () => {
     const argo = db.get(no('เกราะดาวนาวา เบรฟอาร์โก'));
     expect(braveFits(argo, db.get(no('รองกัปตัน เชสเตอร์')))).toBe(true);
     expect(braveFits(argo, db.get(no('นักดาบแมว เบอร์แมน')))).toBe(false);
@@ -364,7 +364,7 @@ describe('Booster Set 19 (ฟ้า)', () => {
     }
   });
 
-  it('เอ็ดเวิร์ด [ร่วมร่าง]: ทิ้งเด็คคู่แข่ง 1 ใบ → คู่แข่งใช้การ์ดสีเดียวกันในมือไม่ได้ (เทิร์นนี้)', () => {
+  it('เอ็ดเวิร์ด [รวมร่าง]: ทิ้งเด็คคู่แข่ง 1 ใบ → คู่แข่งใช้การ์ดสีเดียวกันในมือไม่ได้ (เทิร์นนี้)', () => {
     let s = setup();
     const ed = put(s, 'p1', no('ขุนพลโจรสลัด เอ็ดเวิร์ด'), 2); // Lv2
     brave(s, ed, no('เกราะดาวคนโท เบรฟอควาเรียส'));

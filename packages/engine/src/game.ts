@@ -94,6 +94,7 @@ import {
   coreLocked,
   braveSpiritBanSource,
   onceKey,
+  coreTakeLock,
 } from './rules';
 import {
   DEFAULT_CONFIG,
@@ -511,7 +512,7 @@ function refreshStep(ctx: Ctx): void {
   /** การ์ดของคู่แข่งที่ทำให้การ์ดนี้ฟื้นสภาพไม่ได้ (โซอุม) */
   // BS13: ตรวจเงื่อนไข (Six Heaven's Rush) และเอฟเฟกต์ที่ถูกลบล้างด้วย
   const noRefreshBy = (id: string) => noRefreshSource(s, ctx.db, id, false);
-  // BS23 อควา-เอลิซิออน: สปิริตที่ไม่ได้ร่วมร่างฟื้นสภาพได้เพียง 1 ตัว และเน็กซัสฟื้นสภาพไม่ได้
+  // BS23 อควา-เอลิซิออน: สปิริตที่ไม่ได้รวมร่างฟื้นสภาพได้เพียง 1 ตัว และเน็กซัสฟื้นสภาพไม่ได้
   const limit = staticSources(s, ctx.db, ['p1', 'p2'], 'refreshStepLimit').find((src) => {
     if (s.cards[src.cardId]!.owner === player) return true;
     const a = ctx.db.get(s.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'refreshStepLimit' && x.source === src.source);
@@ -766,7 +767,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     const inTrash = s.players[player].trashCards.includes(cardId);
     const trashRule = inTrash ? trashSummonRule(s, db, player, cardId) : null;
     if (inTrash && !trashRule) fail('NOT_IN_HAND', 'อัญเชิญการ์ดนี้จากแทรชไม่ได้ในตอนนี้');
-    if (inTrash && braveOnto) fail('WRONG_PHASE', 'การ์ดจากแทรชร่วมร่างทันทีไม่ได้');
+    if (inTrash && braveOnto) fail('WRONG_PHASE', 'การ์ดจากแทรชรวมร่างทันทีไม่ได้');
     const def = inTrash ? db.get(s.cards[cardId]!.cardNo) : cardInHand(ctx, player, cardId);
     const quick = inTrash ? undefined : quickAbility(s, db, cardId);
     if (flash) {
@@ -775,14 +776,14 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       if (quick?.intense && s.players[player].trashCores.length < quick.intense) fail('NOT_ENOUGH_CORES', `[Intense Quick] ต้องมีคอร์ในแทรชตั้งแต่ ${quick.intense} เม็ด`);
       if (s.battle?.noFlash === player) fail('NO_FLASH', 'ในการต่อสู้นี้ใช้เอฟเฟกต์แฟลชไม่ได้');
       if (!inTrash && s.battle?.noHandFlash === player && !(s.shownCards ?? []).includes(cardId)) fail('NO_FLASH', 'ในการต่อสู้นี้ใช้การ์ดในมือในช่วง Flash ไม่ได้');
-      // เบรฟที่มี [Quick] อัญเชิญมาร่วมร่างทันทีในแอทแท็คสเต็ปได้ (กติกา 04)
-      if (braveOnto && !quick) fail('WRONG_PHASE', 'ร่วมร่าง Brave ได้เฉพาะ Main Step');
+      // เบรฟที่มี [Quick] อัญเชิญมารวมร่างทันทีในแอทแท็คสเต็ปได้ (กติกา 04)
+      if (braveOnto && !quick) fail('WRONG_PHASE', 'รวมร่าง Brave ได้เฉพาะ Main Step');
     }
     if (def.type !== 'spirit' && def.type !== 'brave' && def.type !== 'ultimate') fail('WRONG_CARD_TYPE', 'อัญเชิญได้เฉพาะ Spirit/Ultimate/Brave');
     // อัลติเมท: ตรวจเงื่อนไขอัญเชิญก่อน (กติกา 03 ข้อ 2.2)
     const soulPay = payment.some((id) => s.cores[id]?.isSoul);
     if (def.type === 'ultimate' && !summonConditionOk(s, db, cardId, { paidWithSoul: soulPay })) fail('SUMMON_CONDITION', `ยังไม่ครบเงื่อนไขอัญเชิญ: ${(def.summonCondition as { text?: string })?.text ?? ''}`);
-    if (def.type === 'ultimate' && braveOnto) fail('WRONG_CARD_TYPE', 'อัลติเมทร่วมร่างไม่ได้');
+    if (def.type === 'ultimate' && braveOnto) fail('WRONG_CARD_TYPE', 'อัลติเมทรวมร่างไม่ได้');
     // เงื่อนไขไม่ครบแต่อัญเชิญได้เพราะจ่ายด้วยโซลคอร์: เรืองแสงการ์ดที่ให้ผล
     if (def.type === 'ultimate' && soulPay && !summonConditionOk(s, db, cardId, { paidWithSoul: false, exhaust: false })) emitStatic(ctx, ignoreSummonConditionSource(s, db, cardId));
     // SD36 อาณาเขตเทพอสูร: เงื่อนไขไม่ครบ (ไม่นับทางนี้) = เสื่อมสภาพเน็กซัสนั้นแทน
@@ -796,7 +797,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     }
     // เฮียวจินดราก้อน: ในเทิร์นนี้อัญเชิญคอสต์ไม่เกิน N ไม่ได้
     if (summonBanned(s, db, player, def)) fail('SUMMON_BANNED', 'ในเทิร์นนี้อัญเชิญการ์ดนี้ไม่ได้ (เอฟเฟกต์ของคู่แข่ง)');
-    // BSC04 ไดอาน่า-เฟลอร์ X: คู่แข่งอัญเชิญเบรฟในรูปแบบสปิริตไม่ได้ (ร่วมร่างโดยตรงได้)
+    // BSC04 ไดอาน่า-เฟลอร์ X: คู่แข่งอัญเชิญเบรฟในรูปแบบสปิริตไม่ได้ (รวมร่างโดยตรงได้)
     if (def.type === 'brave' && !braveOnto && braveSpiritBanSource(s, db, player)) fail('SUMMON_BANNED', 'ให้เบรฟอยู่ในรูปแบบสปิริตไม่ได้ (เอฟเฟกต์ของคู่แข่ง)');
 
     // BS28 เซย์ริวบิ [Intense Quick]: แบ่งคอร์ทั้งหมดในแทรชวางบนการ์ดในสนาม/รีเสิร์ฟของเราตามต้องการ แล้วอัญเชิญไม่จ่ายคอสต์ (วางคอร์แบบอัญเชิญด้วยเอฟเฟกต์)
@@ -830,11 +831,11 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     if (trashRule?.soulPayment && !paidWithSoul) fail('SOUL_REQUIRED', 'ต้องใช้ Soul Core ร่วมจ่ายคอสต์เพื่ออัญเชิญจากแทรช');
 
     if (braveOnto) {
-      // อัญเชิญเพื่อร่วมร่างทันที: จ่ายคอสต์ ไม่วาง Core บน Brave
+      // อัญเชิญเพื่อรวมร่างทันที: จ่ายคอสต์ ไม่วาง Core บน Brave
       // "เมื่อเบรฟนี้ถูกอัญเชิญ" ทำงานเหมือนอัญเชิญเป็นสปิริต (กติกา 03 ข้อ 3, 04) โดยถือเป็นเลเวลต่ำสุดของการ์ด
-      // (ตีความ: เบรฟที่ร่วมร่างไม่มี Core จึงใช้ [Lv1])
-      if (def.type !== 'brave' || !def.braveCondition) fail('WRONG_CARD_TYPE', 'ร่วมร่างได้เฉพาะ Brave');
-      // อิมาจินเบรฟ (กติกา 17 ข้อ 2): อัญเชิญแล้วร่วมร่างโดยตรงได้ทีละตัว (ระบุฝั่ง)
+      // (ตีความ: เบรฟที่รวมร่างไม่มี Core จึงใช้ [Lv1])
+      if (def.type !== 'brave' || !def.braveCondition) fail('WRONG_CARD_TYPE', 'รวมร่างได้เฉพาะ Brave');
+      // อิมาจินเบรฟ (กติกา 17 ข้อ 2): อัญเชิญแล้วรวมร่างโดยตรงได้ทีละตัว (ระบุฝั่ง)
       const side = isImagine(def) ? (braveSide ?? imagineAutoSide(ctx, def, braveOnto, cardId)) : undefined;
       const host = braveHost(ctx, player, def, braveOnto, cardId, false, side);
       // [Quick] ใน Flash timing: คอร์ที่จ่ายต้องมาจากรีเสิร์ฟ
@@ -1289,7 +1290,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       // [Consecutive Blade]: ประกาศตัวถัดไปได้ (บังคับถ้าทำได้)
       openFlashAfterBlock(battle, player);
     }
-    // Q372: จำเบรฟที่ร่วมร่างอยู่ตอนประกาศป้องกัน
+    // Q372: จำเบรฟที่รวมร่างอยู่ตอนประกาศป้องกัน
     if (battle.bravesSeen) battle.bravesSeen[blockerId] = [...ctx.s.cards[blockerId]!.braves];
     queueTriggers(ctx, blockerId, 'block', batch);
     for (const id of [...ctx.s.players[player].field]) if (id !== blockerId) queueTriggers(ctx, id, 'allyBlock', batch, { subject: blockerId });
@@ -1382,10 +1383,10 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     if (s.battle?.noFlash === player) fail('NO_FLASH', 'ในการต่อสู้นี้ใช้เอฟเฟกต์แฟลชไม่ได้');
     // BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: Flash ที่ใช้จากการ์ดในมือ (activated zone: 'hand')
     if (!handCards(s, player).includes(cardId)) fieldCard(s, player, cardId);
-    // from = การ์ดเจ้าของเอฟเฟกต์ (ผู้ร่วมร่างกับ Brave อาจมีเอฟเฟกต์บรรทัดเดียวกัน)
+    // from = การ์ดเจ้าของเอฟเฟกต์ (ผู้รวมร่างกับ Brave อาจมีเอฟเฟกต์บรรทัดเดียวกัน)
     const opt = activatableOptions(s, db, player, cardId).find((o) => o.ability.source === source && (from === undefined || o.from === from));
     if (!opt) fail('CANNOT_ACTIVATE', 'ใช้เอฟเฟกต์นี้ไม่ได้ตอนนี้');
-    // 2VS2: เอฟเฟกต์ของการ์ดเพื่อน (รวมเบรฟของเราที่ร่วมร่างกับสปิริตเพื่อน = เราใช้ได้)
+    // 2VS2: เอฟเฟกต์ของการ์ดเพื่อน (รวมเบรฟของเราที่รวมร่างกับสปิริตเพื่อน = เราใช้ได้)
     requireOwnSeat(ctx, player, opt.from);
     const ab = opt.ability;
     // นับ "เทิร์นละ N ครั้ง" ที่การ์ดเจ้าของเอฟเฟกต์
@@ -1421,6 +1422,8 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       const loc = locateCore(s, id);
       const ok = loc?.area === 'card' && loc.player === player && loc.cardId !== cardId && isSpiritLike(db.get(s.cards[loc.cardId]!.cardNo));
       if (!ok) fail('CORE_NOT_USABLE', '[Evolution] ใช้ได้เฉพาะ Core บนสปิริตอื่นของเรา');
+      // BS23 เซฟิโร-แอรีส Lv3: คอร์บนสปิริตนำออกไม่ได้
+      if (loc?.area === 'card' && coreTakeLock(s, db, loc.cardId)) fail('CORE_LOCKED', 'คอร์บนสปิริตนี้นำออกไม่ได้ (เอฟเฟกต์ของเซฟิโร-แอรีส)');
     }
 
     const soul = cores.some((id) => s.cores[id]!.isSoul);
@@ -1465,7 +1468,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
   },
 
   brave(ctx, { player, braveId, hostId, placement = [], side, from: fromHost }) {
-    // 2VS2: เจ้าของเบรฟเป็นคนสั่งร่วมร่าง/แยกร่าง (ร่วมร่างกับสปิริตของเพื่อนได้: กติกา 15 ข้อ 6)
+    // 2VS2: เจ้าของเบรฟเป็นคนสั่งรวมร่าง/แยกร่าง (รวมร่างกับสปิริตของเพื่อนได้: กติกา 15 ข้อ 6)
     requireOwnSeat(ctx, player, braveId);
     requireMain(ctx, player);
     const { s, db } = ctx;
@@ -1483,8 +1486,8 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     if (!from && !p.field.includes(braveId)) fail('NOT_ON_FIELD', 'Brave ต้องอยู่บนสนาม');
 
     if (hostId === null) {
-      // แยกร่าง: Brave อยู่บนสนามเดี่ยว ๆ สภาพเดียวกับผู้ร่วมร่าง
-      if (!from) fail('NOT_BRAVED', 'Brave นี้ไม่ได้ร่วมร่างอยู่');
+      // แยกร่าง: Brave อยู่บนสนามเดี่ยว ๆ สภาพเดียวกับผู้รวมร่าง
+      if (!from) fail('NOT_BRAVED', 'Brave นี้ไม่ได้รวมร่างอยู่');
       // BSC04 ไดอาน่า-เฟลอร์ X: คู่แข่งให้เบรฟอยู่ในรูปแบบสปิริตไม่ได้ = แยกร่างไม่ได้
       if (braveSpiritBanSource(s, db, player)) fail('BRAVE_SPIRIT_BANNED', 'ให้เบรฟอยู่ในรูปแบบสปิริตไม่ได้ (เอฟเฟกต์ของคู่แข่ง)');
       if (new Set(placement).size !== placement.length) fail('DUPLICATE_CORE', 'ใช้ Core ดวงเดียวกันซ้ำ');
@@ -1499,7 +1502,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       p.field.push(braveId);
       emit(ctx, { type: 'braveSeparated', cardId: braveId, stays: true });
     } else {
-      if (hostId === from) fail('INVALID_HOST', 'ร่วมร่างกับสปิริตนี้อยู่แล้ว');
+      if (hostId === from) fail('INVALID_HOST', 'รวมร่างกับสปิริตนี้อยู่แล้ว');
       // สลับเบรฟบนสปิริตรวมร่างสองตัวได้เลย ไม่ต้องแยกร่างก่อน (กติกา 04 ข้อ 3)
       const target = from ? s.cards[hostId] : undefined;
       const swapOut = from && target && target.owner === player && p.field.includes(hostId) ? braveToSwap(s, db, hostId, braveId) : undefined;
@@ -1508,7 +1511,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
         const otherId = swapOut;
         const other = s.cards[otherId]!;
         const fromHost = s.cards[from]!;
-        if (!braveFits(db.get(other.cardNo), db.get(fromHost.cardNo), { state: s, db, hostId: from, braveId: otherId })) fail('INVALID_HOST', `${db.get(other.cardNo).name} ร่วมร่างกับสปิริตนั้นไม่ได้`);
+        if (!braveFits(db.get(other.cardNo), db.get(fromHost.cardNo), { state: s, db, hostId: from, braveId: otherId })) fail('INVALID_HOST', `${db.get(other.cardNo).name} รวมร่างกับสปิริตนั้นไม่ได้`);
         // สภาพหลังสลับ: เบรฟติดสภาพของร่างเดิมมาด้วย ฝ่ายใดเสื่อมสภาพ = ร่างที่รวมแล้วเสื่อมสภาพ
         const anyExhausted = fromHost.state === 'exhausted' || host.state === 'exhausted' ? 'exhausted' : 'refresh';
         removeFrom(fromHost.braves, braveId);
@@ -1526,7 +1529,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
         return;
       }
       const host = braveHost(ctx, player, def, hostId, braveId);
-      // สภาพที่ติดไปด้วย: Brave เดี่ยว = สภาพของ Brave, ย้ายจากผู้ร่วมร่างเดิม = สภาพของผู้ร่วมร่างเดิม
+      // สภาพที่ติดไปด้วย: Brave เดี่ยว = สภาพของ Brave, ย้ายจากผู้รวมร่างเดิม = สภาพของผู้รวมร่างเดิม
       const carried = from ? s.cards[from]!.state : brave.state;
       if (from) removeFrom(s.cards[from]!.braves, braveId);
       else {
@@ -1566,8 +1569,8 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
   },
 };
 
-/** ตรวจว่าสปิริตนี้เป็นผู้ร่วมร่างของ Brave ได้ (สปิริตของเรา, คอสต์ถึง, ยังไม่มี Brave ยกเว้นตอนสลับเบรฟ) */
-/** อิมาจินเบรฟ (กติกา 17) ในเมนสเต็ป: ร่วมร่างฝั่งหนึ่ง (จากรูปแบบสปิริต / ย้ายฝั่ง) หรือแยกร่างจากผู้ร่วมร่างตัวหนึ่ง */
+/** ตรวจว่าสปิริตนี้เป็นผู้รวมร่างของ Brave ได้ (สปิริตของเรา, คอสต์ถึง, ยังไม่มี Brave ยกเว้นตอนสลับเบรฟ) */
+/** อิมาจินเบรฟ (กติกา 17) ในเมนสเต็ป: รวมร่างฝั่งหนึ่ง (จากรูปแบบสปิริต / ย้ายฝั่ง) หรือแยกร่างจากผู้รวมร่างตัวหนึ่ง */
 function imagineBrave(ctx: Ctx, player: PlayerId, braveId: string, hostId: string | null, placement: string[], side: 'right' | 'left' | undefined, fromHost: string | undefined) {
   const { s, db } = ctx;
   const p = s.players[player];
@@ -1579,7 +1582,7 @@ function imagineBrave(ctx: Ctx, player: PlayerId, braveId: string, hostId: strin
   if (!onField && hosts.length === 0) fail('NOT_ON_FIELD', 'Brave ต้องอยู่บนสนาม');
   if (hostId === null) {
     const sideOut = fromHost ? hosts.find((x) => im[x] === fromHost) : hosts.length === 1 ? hosts[0] : undefined;
-    if (!sideOut) fail('NOT_BRAVED', hosts.length > 1 ? 'เลือกผู้ร่วมร่างที่จะแยกร่าง' : 'Brave นี้ไม่ได้ร่วมร่างอยู่');
+    if (!sideOut) fail('NOT_BRAVED', hosts.length > 1 ? 'เลือกผู้รวมร่างที่จะแยกร่าง' : 'Brave นี้ไม่ได้รวมร่างอยู่');
     const last = hosts.length === 1;
     if (last && braveSpiritBanSource(s, db, player)) fail('BRAVE_SPIRIT_BANNED', 'ให้เบรฟอยู่ในรูปแบบสปิริตไม่ได้ (เอฟเฟกต์ของคู่แข่ง)');
     if (new Set(placement).size !== placement.length) fail('DUPLICATE_CORE', 'ใช้ Core ดวงเดียวกันซ้ำ');
@@ -1599,7 +1602,7 @@ function imagineBrave(ctx: Ctx, player: PlayerId, braveId: string, hostId: strin
   }
   const sideIn = side ?? imagineAutoSide(ctx, def, hostId, braveId);
   const host = braveHost(ctx, player, def, hostId, braveId, false, sideIn);
-  // ย้ายฝั่งนี้จากผู้ร่วมร่างเดิม
+  // ย้ายฝั่งนี้จากผู้รวมร่างเดิม
   const old = im[sideIn];
   if (old && old !== hostId) removeFrom(s.cards[old]!.braves, braveId);
   if (onField) {
@@ -1613,7 +1616,7 @@ function imagineBrave(ctx: Ctx, player: PlayerId, braveId: string, hostId: strin
   emit(ctx, { type: 'braved', cardId: braveId, hostId });
 }
 
-/** อิมาจินเบรฟ: ฝั่งแรกที่ว่างและผู้ร่วมร่างตัวนี้เข้าเงื่อนไข (ไม่มี = ฝั่งขวา ให้ braveHost แจ้งเหตุผล) */
+/** อิมาจินเบรฟ: ฝั่งแรกที่ว่างและผู้รวมร่างตัวนี้เข้าเงื่อนไข (ไม่มี = ฝั่งขวา ให้ braveHost แจ้งเหตุผล) */
 function imagineAutoSide(ctx: Ctx, def: CardDef, hostId: string, braveId: string): 'right' | 'left' {
   const host = ctx.s.cards[hostId];
   const free = ctx.s.cards[braveId] ? imagineFreeSides(ctx.s, braveId) : (['right', 'left'] as const);
@@ -1623,32 +1626,32 @@ function imagineAutoSide(ctx: Ctx, def: CardDef, hostId: string, braveId: string
 
 function braveHost(ctx: Ctx, player: PlayerId, def0: CardDef, hostId: string, braveId: string, swapping = false, side?: 'right' | 'left') {
   const host = fieldCard(ctx.s, player, hostId);
-  // อิมาจินเบรฟ (กติกา 17): ฝั่งต้องว่าง · ตรวจเงื่อนไขของฝั่งนั้น · สปิริตตัวเดียวร่วมร่างได้ฝั่งเดียว
+  // อิมาจินเบรฟ (กติกา 17): ฝั่งต้องว่าง · ตรวจเงื่อนไขของฝั่งนั้น · สปิริตตัวเดียวรวมร่างได้ฝั่งเดียว
   if (side) {
     const im = ctx.s.cards[braveId]?.imagine;
     const other = side === 'right' ? 'left' : 'right';
-    if (im?.[other] === hostId) fail('INVALID_HOST', 'สปิริตนี้ร่วมร่างกับเบรฟนี้อีกฝั่งอยู่แล้ว');
+    if (im?.[other] === hostId) fail('INVALID_HOST', 'สปิริตนี้รวมร่างกับเบรฟนี้อีกฝั่งอยู่แล้ว');
   }
   const def = side ? imagineSideDef(def0, side) : def0;
   const hostDef = ctx.db.get(host.cardNo);
-  // เบรฟที่ร่วมร่างกับอัลติเมทได้ ("สปิริต/อัลติเมท" / "อัลติเมท") = ตรวจใน braveFits
+  // เบรฟที่รวมร่างกับอัลติเมทได้ ("สปิริต/อัลติเมท" / "อัลติเมท") = ตรวจใน braveFits
   const c0 = def.braveCondition;
-  if (hostDef.type !== 'spirit' && !(hostDef.type === 'ultimate' && c0?.ultimate)) fail('INVALID_HOST', c0?.ultimate ? 'ร่วมร่างได้กับสปิริต/อัลติเมทเท่านั้น' : 'ร่วมร่างได้กับสปิริตเท่านั้น');
-  // ไม่สนเงื่อนไขร่วมร่าง (BS24 เบอร์ซิคาร่า / BS29 โอลิเวียล) = ไม่สนว่าต้องเป็นอัลติเมทด้วย (แบบเดียวกับ braveFits · ผู้เล่นรายงาน: ไกอาโนะโฮโกะบนสนามร่วมร่างกับโอลิเวียลไม่ได้)
+  if (hostDef.type !== 'spirit' && !(hostDef.type === 'ultimate' && c0?.ultimate)) fail('INVALID_HOST', c0?.ultimate ? 'รวมร่างได้กับสปิริต/อัลติเมทเท่านั้น' : 'รวมร่างได้กับสปิริตเท่านั้น');
+  // ไม่สนเงื่อนไขรวมร่าง (BS24 เบอร์ซิคาร่า / BS29 โอลิเวียล) = ไม่สนว่าต้องเป็นอัลติเมทด้วย (แบบเดียวกับ braveFits · ผู้เล่นรายงาน: ไกอาโนะโฮโกะบนสนามรวมร่างกับโอลิเวียลไม่ได้)
   const ignored = hostDef.type === 'spirit' && !def.abilities.some((a) => a.kind === 'braveNoIgnore') && !!braveIgnoreSource(ctx.s, ctx.db, hostId, def);
-  if (hostDef.type !== 'ultimate' && c0?.ultimateOnly && !ignored) fail('INVALID_HOST', 'ร่วมร่างได้กับอัลติเมทเท่านั้น');
-  // BS16 โนวา-เรมแนนต์: บอกต้นเหตุ (เดิมขึ้นว่า "มี Brave ร่วมร่างอยู่แล้ว" · รายงานผู้เล่น 83.0.0)
+  if (hostDef.type !== 'ultimate' && c0?.ultimateOnly && !ignored) fail('INVALID_HOST', 'รวมร่างได้กับอัลติเมทเท่านั้น');
+  // BS16 โนวา-เรมแนนต์: บอกต้นเหตุ (เดิมขึ้นว่า "มี Brave รวมร่างอยู่แล้ว" · รายงานผู้เล่น 83.0.0)
   {
     const ban = noBravingSource(ctx.s, ctx.db, hostId);
-    if (ban) fail('INVALID_HOST', `${ctx.db.get(ctx.s.cards[ban.cardId]!.cardNo).name}: สปิริตทั้งหมดร่วมร่างไม่ได้`);
+    if (ban) fail('INVALID_HOST', `${ctx.db.get(ctx.s.cards[ban.cardId]!.cardNo).name}: สปิริตทั้งหมดรวมร่างไม่ได้`);
   }
-  if (!swapping && !braveRoom(ctx.s, ctx.db, hostId, braveId)) fail('INVALID_HOST', 'สปิริตนี้มี Brave ร่วมร่างอยู่แล้ว');
-  if (braveBanUnderSource(ctx.s, ctx.db, hostId) || braveBanUnderSource(ctx.s, ctx.db, braveId)) fail('INVALID_HOST', 'สปิริตที่มีการ์ดอยู่ใต้ ร่วมร่างไม่ได้ (เอฟเฟกต์ของคู่แข่ง)');
+  if (!swapping && !braveRoom(ctx.s, ctx.db, hostId, braveId)) fail('INVALID_HOST', 'สปิริตนี้มี Brave รวมร่างอยู่แล้ว');
+  if (braveBanUnderSource(ctx.s, ctx.db, hostId) || braveBanUnderSource(ctx.s, ctx.db, braveId)) fail('INVALID_HOST', 'สปิริตที่มีการ์ดอยู่ใต้ รวมร่างไม่ได้ (เอฟเฟกต์ของคู่แข่ง)');
   if (!braveFits(def, hostDef, { state: ctx.s, db: ctx.db, hostId, braveId })) {
     const c = def.braveCondition;
     const min = c?.minCost ?? 0;
     const costTxt = c?.exactCost !== undefined ? `คอสต์ ${c.exactCost}` : min ? `คอสต์ตั้งแต่ ${min}` : '';
-    fail('INVALID_HOST', c?.family || c?.families ? `ผู้ร่วมร่างต้องเป็นสปิริตเผ่า ${(c.families ?? [c.family]).join('/')}${costTxt ? ` ${c.orMinCost ? 'หรือ' : 'และ'}${costTxt}` : ''}` : c?.exactCost !== undefined ? `ผู้ร่วมร่างต้องมีคอสต์ ${c.exactCost}` : `ผู้ร่วมร่างต้องมีคอสต์ตั้งแต่ ${min} ขึ้นไป`);
+    fail('INVALID_HOST', c?.family || c?.families ? `ผู้รวมร่างต้องเป็นสปิริตเผ่า ${(c.families ?? [c.family]).join('/')}${costTxt ? ` ${c.orMinCost ? 'หรือ' : 'และ'}${costTxt}` : ''}` : c?.exactCost !== undefined ? `ผู้รวมร่างต้องมีคอสต์ ${c.exactCost}` : `ผู้รวมร่างต้องมีคอสต์ตั้งแต่ ${min} ขึ้นไป`);
   }
   return host;
 }
@@ -1711,7 +1714,7 @@ function applyChosenBlockers(ctx: Ctx): void {
   // [Consecutive Blade] แต่ฝ่ายโจมตีเลือกไม่ครบ: ฝ่ายป้องกันประกาศตัวที่เหลือเอง
   if (!(battle.blockers.length < battle.maxBlockers && canBlockWith(ctx, defender).length > 0)) openFlashAfterBlock(battle, defender);
   const batch = newBatch(ctx);
-  // Q372: จำเบรฟที่ร่วมร่างอยู่ตอนเริ่มป้องกัน
+  // Q372: จำเบรฟที่รวมร่างอยู่ตอนเริ่มป้องกัน
   for (const id of chosen) if (battle.bravesSeen) battle.bravesSeen[id] = [...s.cards[id]!.braves];
   for (const id of chosen) queueTriggers(ctx, id, 'block', batch);
   // เหมือนประกาศป้องกันเอง (declareBlock): "เมื่อสปิริตเราป้องกัน" + "เมื่อสปิริตคู่แข่งเสื่อมสภาพ"
@@ -1823,7 +1826,7 @@ function beginAttack(ctx: Ctx, player: PlayerId, attackerId: string, fa: { attac
     // BS16 นีโอ แอกเกรสซีฟเรจ: True-Rage ที่ได้รับในเทิร์นนี้
     if ((s.turnRage ?? []).some((t) => t.cardId === attackerId && t.turn === s.turn)) s.battle.mustBlock = true;
     emit(ctx, { type: 'attackDeclared', attackerId });
-    // อิจิโกะฮิโทฟุริ: ผู้ร่วมร่างที่ระบุไว้เข้าป้องกันเองถ้าป้องกันได้
+    // อิจิโกะฮิโทฟุริ: ผู้รวมร่างที่ระบุไว้เข้าป้องกันเองถ้าป้องกันได้
     if (fa) {
       const hc = fa.holderId ? s.cards[fa.holderId]! : null;
       if (hc)
@@ -1844,7 +1847,7 @@ function beginAttack(ctx: Ctx, player: PlayerId, attackerId: string, fa: { attac
       }
     }
     // เอฟเฟกต์ "เมื่อสปิริตนี้โจมตี" + "เมื่อสปิริตเรา...โจมตี" (เกิดพร้อมกัน) ประมวลผลก่อนเปิด Flash timing
-    // Q372: จำเบรฟที่ร่วมร่างอยู่ตอนประกาศโจมตี (เบรฟที่มาทีหลัง = checkLateBraves)
+    // Q372: จำเบรฟที่รวมร่างอยู่ตอนประกาศโจมตี (เบรฟที่มาทีหลัง = checkLateBraves)
     s.battle.bravesSeen = { [attackerId]: [...s.cards[attackerId]!.braves] };
     const batch = newBatch(ctx);
     queueTriggers(ctx, attackerId, 'attack', batch);
@@ -2043,7 +2046,7 @@ function resolveBattle(ctx: Ctx): void {
         const victims = w === attacker.id ? destroyedBlockers : [attacker.id];
         const victimsSpiritOnly = victims.every((v) => ctx.db.get(s.cards[v]!.cardNo).type !== 'ultimate');
         for (const id of [...s.players[s.cards[w]!.owner].field]) queueTriggers(ctx, id, 'allyWonBattle', batch, { subject: w, victimsSpiritOnly });
-        // SD26 ซันเบรกเกอร์: "ในเทิร์นนี้ เมื่อสปิริต/อัลติเมทร่วมร่างของเราทำลายเฉพาะฝ่ายคู่แข่งจากการเทียบ BP"
+        // SD26 ซันเบรกเกอร์: "ในเทิร์นนี้ เมื่อสปิริต/อัลติเมทรวมร่างของเราทำลายเฉพาะฝ่ายคู่แข่งจากการเทียบ BP"
         if (s.cards[w]!.braves.length > 0) {
           const owner = s.cards[w]!.owner;
           for (const t of s.turnTriggers ?? []) {
@@ -2108,7 +2111,7 @@ function resolveBattle(ctx: Ctx): void {
   endBattle(ctx);
 }
 
-/** gem symbol ที่ผู้ร่วมร่างได้รับจาก Brave */
+/** gem symbol ที่ผู้รวมร่างได้รับจาก Brave */
 function braveSymbols(ctx: Ctx, cardId: string): number {
   return ctx.s.cards[cardId]!.braves.reduce((n, b) => n + symbolCount(ctx.db.get(ctx.s.cards[b]!.cardNo)), 0);
 }
@@ -2131,7 +2134,7 @@ function endBattle(ctx: Ctx): void {
   }
   // เอฟเฟกต์ "เมื่อจบการต่อสู้นี้" (ไฮวินด์)
   if (battle.endEffects.length > 0 || ended) {
-    // [ร่วมร่าง] "เมื่อจบการต่อสู้" ของผู้ร่วมร่างที่ออกจากสนามไปแล้ว = ไม่ทำงาน (สปิริตนี้ไม่อยู่แล้ว · ไม่ตกไปที่เบรฟที่เหลือเดี่ยว)
+    // [รวมร่าง] "เมื่อจบการต่อสู้" ของผู้รวมร่างที่ออกจากสนามไปแล้ว = ไม่ทำงาน (สปิริตนี้ไม่อยู่แล้ว · ไม่ตกไปที่เบรฟที่เหลือเดี่ยว)
     ctx.s.queue.push(...battle.endEffects.filter((e) => !e.grantedHost || onFieldAny(ctx.s, e.grantedHost)));
     battle.endEffects = [];
     runQueue(ctx);
@@ -2194,7 +2197,7 @@ function payBlockTax(ctx: Ctx, defender: PlayerId, attackerId: string, blockerId
     loseLife(ctx, defender, tax.lifeToReserve, opponentOf(defender), 'reserve', false, { selfOnly: true, noBurst: true });
     return;
   }
-  // BS25 ซันเดะ-มิลเลียน: ฝ่ายป้องกันเลือกทำลายสปิริต/อัลติเมทร่วมร่างของตัวเอง 1 ตัว (ไม่ใช่ตัวที่ป้องกัน ถ้ามีตัวอื่น)
+  // BS25 ซันเดะ-มิลเลียน: ฝ่ายป้องกันเลือกทำลายสปิริต/อัลติเมทรวมร่างของตัวเอง 1 ตัว (ไม่ใช่ตัวที่ป้องกัน ถ้ามีตัวอื่น)
   if (tax.destroyBraved) {
     tax.paid = true;
     // Q&A ทางการ Q194072: ไม่ใช่ตัวที่ป้องกัน · Q194092: ตัวที่มี Ultra Shield กันเอฟเฟกต์นี้ทำลายไม่ได้ · หลายใบ = ทำลายตามจำนวน (คนละตัว)
@@ -2270,7 +2273,7 @@ export function applyAction(state: GameState, input: Action, db: CardDatabase): 
       useSeat(ctx.s, action.player, action.seat);
     }
     (handlers[action.type] as Handler<Action['type']>)(ctx, action);
-    // งานค้าง (Brave ที่ผู้ร่วมร่างสูญสลายจากการย้าย Core, Burst ที่เงื่อนไขเกิด)
+    // งานค้าง (Brave ที่ผู้รวมร่างสูญสลายจากการย้าย Core, Burst ที่เงื่อนไขเกิด)
     if (!ctx.s.choice && !ctx.s.winner && (ctx.s.queue.length > 0 || ctx.s.pendingBursts.length > 0 || handCapPending(ctx))) runQueue(ctx);
     checkBattleParticipants(ctx);
     // ตีระบุ / ราดัน: ไม่มีแฟลชหลังโจมตี ตัวที่ถูกเลือกป้องกันทันที (กติกา 14 ตีระบุ ข้อ 3-4)

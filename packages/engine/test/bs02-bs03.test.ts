@@ -161,7 +161,7 @@ describe('Booster Set 02 / 03', () => {
     expect(x.players.p1.deck).toHaveLength(5);
   });
 
-  it('โอริงามิ ฮอร์ส (ร่วมร่าง): คู่แข่งไม่มีสปิริตที่มีคอร์ = ไม่ถามให้ทิ้งการ์ด', () => {
+  it('โอริงามิ ฮอร์ส (รวมร่าง): คู่แข่งไม่มีสปิริตที่มีคอร์ = ไม่ถามให้ทิ้งการ์ด', () => {
     let s = setup();
     const host = put(s, 'p1', DARIU, 1);
     const brave = inHand(s, 'p1', no('โอริงามิ ฮอร์ส'));
@@ -569,7 +569,7 @@ describe('Booster Set 02 / 03', () => {
       expect(x.players.p2.reserve).toHaveLength(0);
     });
 
-    it('คาราคุริโอโอคามิ (ผู้ร่วมร่างมี Soul Core): ชนะและทำลายผู้ป้องกันจากการเทียบ BP → ฟื้นสภาพ', () => {
+    it('คาราคุริโอโอคามิ (ผู้รวมร่างมี Soul Core): ชนะและทำลายผู้ป้องกันจากการเทียบ BP → ฟื้นสภาพ', () => {
       let s = setup();
       const host = put(s, 'p1', no('มุฉะดาริว'), 5, true); // BP 8000 + 3000
       const brave = inHand(s, 'p1', no('คาราคุริโอโอคามิ'));
@@ -578,7 +578,7 @@ describe('Booster Set 02 / 03', () => {
       const blocker = put(s, 'p2', DARIU, 1);
       const other = put(s, 'p2', DARIU, 1);
       s = act(endMain(s), { type: 'declareAttack', player: 'p1', attackerId: host });
-      s = choose(s, other); // เอฟเฟกต์ผู้ร่วมร่าง: เสื่อมสภาพสปิริตคู่แข่ง 1 ตัว
+      s = choose(s, other); // เอฟเฟกต์ผู้รวมร่าง: เสื่อมสภาพสปิริตคู่แข่ง 1 ตัว
       s = passFlashes(s);
       expect(s.cards[host]!.state).toBe('exhausted');
       s = act(s, { type: 'declareBlock', player: 'p2', blockerId: blocker });
@@ -596,7 +596,7 @@ describe('Booster Set 02 / 03', () => {
       expect(x.cards[b]!.state).toBe('refresh');
     });
 
-    it('ไอโครบาคุริว: สปิริตที่ร่วมร่างคอสต์รวม Brave แต่เอฟเฟกต์นี้ถือว่า Brave คอสต์ 0', () => {
+    it('ไอโครบาคุริว: สปิริตที่รวมร่างคอสต์รวม Brave แต่เอฟเฟกต์นี้ถือว่า Brave คอสต์ 0', () => {
       const s = setup();
       const host = put(s, 'p2', no('นินจาผีเสื้อราตรีสวมเกราะ กิริโชว'), 1); // คอสต์ 4
       const brave = inHand(s, 'p2', no('คาราคุริโอโอคามิ')); // คอสต์ 4

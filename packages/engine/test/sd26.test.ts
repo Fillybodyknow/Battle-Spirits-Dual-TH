@@ -38,7 +38,7 @@ function card(s: GameState, player: PlayerId, cardNo: string, zone: 'hand' | 'tr
   s.players[player][zone].push(id);
   return id;
 }
-/** เบรฟร่วมร่างกับ host */
+/** เบรฟรวมร่างกับ host */
 function brave(s: GameState, host: string, cardNo: string): string {
   const id = `t26-card-${++seq}`;
   s.cards[id] = { id, cardNo, owner: s.cards[host]!.owner, state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
@@ -116,7 +116,7 @@ describe('SD26 (Starter Deck อัลติเมท อาร์ค)', () => {
     return settle(act(s, { type: 'endMain', player: 'p1' }), prefer);
   };
 
-  it('โซลคาลิเบอร์: ร่วมร่างกับอัลติเมทคอสต์ 4+ เท่านั้น (สปิริตไม่ได้) · ร่วมร่างแล้วเบรฟถือว่าคอสต์ 0', () => {
+  it('โซลคาลิเบอร์: รวมร่างกับอัลติเมทคอสต์ 4+ เท่านั้น (สปิริตไม่ได้) · รวมร่างแล้วเบรฟถือว่าคอสต์ 0', () => {
     const sol = db.get(no('ดาบเทพสุริยะ โซลคาลิเบอร์'));
     const bigSpirit = db.all().find((c) => c.type === 'spirit' && c.cost >= 6)!;
     expect(braveFits(sol, bigSpirit)).toBe(false);
@@ -128,7 +128,7 @@ describe('SD26 (Starter Deck อัลติเมท อาร์ค)', () => {
     expect(fieldCost(s, db, ark)).toBe(7);
   });
 
-  it('เอลนาธ: อัลติเมทร่วมร่างโจมตี U Trigger ฮิต = BP+7000', () => {
+  it('เอลนาธ: อัลติเมทรวมร่างโจมตี U Trigger ฮิต = BP+7000', () => {
     let s = setup();
     const ark = put(s, 'p1', no('อัลติเมท อาร์ค'), 3); // Lv4
     brave(s, ark, no('ขวานดาวเพลิง เอลนาธ'));
@@ -154,7 +154,7 @@ describe('SD26 (Starter Deck อัลติเมท อาร์ค)', () => {
     expect(run(false).onField).toBe(false);
   });
 
-  it('ซันเบรกเกอร์ [Flash]: ในเทิร์นนี้ สปิริตร่วมร่างของเราชนะจากการเทียบ BP = ไลฟ์คู่แข่ง 1 เม็ดไปรีเสิร์ฟ', () => {
+  it('ซันเบรกเกอร์ [Flash]: ในเทิร์นนี้ สปิริตรวมร่างของเราชนะจากการเทียบ BP = ไลฟ์คู่แข่ง 1 เม็ดไปรีเสิร์ฟ', () => {
     let s = setup();
     const sun = card(s, 'p1', no('ซันเบรกเกอร์'), 'hand');
     const host = put(s, 'p1', no('ริวแมน รีเบลเลียน'), 3); // Lv3 BP 6000
@@ -171,7 +171,7 @@ describe('SD26 (Starter Deck อัลติเมท อาร์ค)', () => {
     expect(s.players.p2.field).not.toContain(blocker);
     expect(s.players.p2.life.length).toBe(life - 1);
   });
-  it('กดร่วมร่างเอง (action summon braveOnto): เบรฟ "สปิริต/อัลติเมท" ร่วมร่างกับอัลติเมทได้ · เบรฟ "อัลติเมท" ร่วมร่างกับสปิริตไม่ได้', () => {
+  it('กดรวมร่างเอง (action summon braveOnto): เบรฟ "สปิริต/อัลติเมท" รวมร่างกับอัลติเมทได้ · เบรฟ "อัลติเมท" รวมร่างกับสปิริตไม่ได้', () => {
     const run = (braveName: string, hostNo: string) => {
       const s = setup();
       const host = put(s, 'p1', hostNo, 3);
@@ -183,7 +183,7 @@ describe('SD26 (Starter Deck อัลติเมท อาร์ค)', () => {
     expect(run('โอคุริดาระ', no('อัลติเมท อาร์ค'))).toBe(true);
     expect(run('ดาบเทพสุริยะ โซลคาลิเบอร์', no('อัลติเมท อาร์ค'))).toBe(true);
     const bigSpirit = db.all().find((c) => c.type === 'spirit' && c.cost >= 6 && c.effects.length === 0)!;
-    expect(run('ดาบเทพสุริยะ โซลคาลิเบอร์', bigSpirit.cardNo)).toBe('ร่วมร่างได้กับอัลติเมทเท่านั้น');
+    expect(run('ดาบเทพสุริยะ โซลคาลิเบอร์', bigSpirit.cardNo)).toBe('รวมร่างได้กับอัลติเมทเท่านั้น');
   });
 });
 

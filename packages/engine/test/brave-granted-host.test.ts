@@ -4,12 +4,12 @@ import { applyAction, createGame, type Action, type GameState, type PlayerId } f
 import { payableCost } from '../src/rules';
 
 /**
- * [ร่วมร่าง] ที่ตั้ง "เมื่อจบการต่อสู้" ไว้ แล้วผู้ร่วมร่างออกจากสนามกลางการต่อสู้:
- * เอฟเฟกต์ต้องไม่ไปตกที่เบรฟที่เหลือเดี่ยวบนสนาม (รายงานบั๊ก DreamS: ชิซุรุ + ฮิเมะสึรุอิจิมอนจิ + มิคาซึกิ โดนกำแพงผลึกขาว)
+ * [รวมร่าง] ที่ตั้ง "เมื่อจบการต่อสู้" ไว้ แล้วผู้รวมร่างออกจากสนามกลางการต่อสู้:
+ * เอฟเฟกต์ต้องไม่ไปตกที่เบรฟที่เหลือเดี่ยวบนสนาม (รายงานบั๊ก DreamS: ชีรุ + ฮิเมะสึรุอิจิมอนจิ + มิคาซึกิ โดนกำแพงผลึกขาว)
  */
 const db = loadAllCards();
 const no = (name: string) => db.all().find((c) => c.name === name)!.cardNo;
-const SHIZURU = no('เจ้าหญิงดาบศักดิ์สิทธิ์ ชิซุรุ');
+const SHIZURU = no('เจ้าหญิงดาบศักดิ์สิทธิ์ ชีรุ');
 const HIMETSURU = no('ฮิเมะสึรุอิจิมอนจิ');
 const MIKAZUKI = no('ดาบชีพอัสนี มิคาซึกิ');
 const WALL = no('กำแพงผลึกขาว');
@@ -71,7 +71,7 @@ function settle(s: GameState, asked: string[]): GameState {
   return x;
 }
 
-describe('[ร่วมร่าง] เมื่อผู้ร่วมร่างออกจากสนามกลางการต่อสู้', () => {
+describe('[รวมร่าง] เมื่อผู้รวมร่างออกจากสนามกลางการต่อสู้', () => {
   function attackWithShizuru(bounce: boolean) {
     const s = setup();
     const host = card(s, 'p1', SHIZURU, 3);
@@ -105,11 +105,11 @@ describe('[ร่วมร่าง] เมื่อผู้ร่วมร่�
     expect(asked.some((l) => l.includes('เซ็ทการ์ดที่มีเอฟเฟกต์ Burst'))).toBe(true);
   });
 
-  it('ชิซุรุโดนกำแพงผลึกขาวนำกลับมือ: เอฟเฟกต์ "เมื่อจบการต่อสู้" ของมิคาซึกิไม่ทำงานกับเบรฟที่เหลือ', () => {
+  it('ชีรุโดนกำแพงผลึกขาวนำกลับมือ: เอฟเฟกต์ "เมื่อจบการต่อสู้" ของมิคาซึกิไม่ทำงานกับเบรฟที่เหลือ', () => {
     const { x, host, mika, asked } = attackWithShizuru(true);
     expect(x.players.p1.hand).toContain(host);
     expect(asked.some((l) => l.includes('เซ็ทการ์ดที่มีเอฟเฟกต์ Burst'))).toBe(false);
-    // เบรฟที่อยู่ต่อบนสนามไม่ถูกฟื้นสภาพด้วยเอฟเฟกต์ของผู้ร่วมร่าง
+    // เบรฟที่อยู่ต่อบนสนามไม่ถูกฟื้นสภาพด้วยเอฟเฟกต์ของผู้รวมร่าง
     if (x.players.p1.field.includes(mika)) expect(x.cards[mika]!.state).toBe('exhausted');
     expect(x.battle).toBeNull();
   });

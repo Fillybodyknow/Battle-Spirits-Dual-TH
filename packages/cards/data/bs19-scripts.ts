@@ -4,7 +4,7 @@
  *
  * U Trigger / Trigger Counter: ดูคำอธิบายใน bs18-scripts.ts
  * Trigger Counter ที่ "ถ้าการ์ดที่ฮิต…ถือว่า Guard" = step guardUTriggerIf (ผลฮิตที่รออยู่ไม่ทำงาน)
- * บรรทัด [ร่วมร่าง] ของสปิริต = ใส่ if: { selfBraved: true } เอง
+ * บรรทัด [รวมร่าง] ของสปิริต = ใส่ if: { selfBraved: true } เอง
  */
 import type { CardFilter, CardScript, Condition, Step } from '../src/abilities';
 
@@ -190,7 +190,7 @@ export const BS19_SCRIPTS: Record<string, CardScript> = {
     { kind: 'opponentCostBoost', levels: ALL3, if: oppAttackStep, filter: { types: ['ultimate'] }, amount: -2 },
     bravedAttack(L23, [
       may(
-        'เสื่อมสภาพสปิริตของคู่แข่ง 2 ตัว: สปิริตร่วมร่างของเรา 1 ตัวฟื้นสภาพ',
+        'เสื่อมสภาพสปิริตของคู่แข่ง 2 ตัว: สปิริตรวมร่างของเรา 1 ตัวฟื้นสภาพ',
         [{ do: 'exhaustOpponent', count: 2, filter: { types: SPIRIT } }, { do: 'refreshChosenAlly', filter: { types: SPIRIT, hasBraves: true } }],
         { opponentHas: { types: SPIRIT, state: 'refresh' } },
       ),

@@ -157,7 +157,7 @@ const KEYWORDS: { id: string; label: string; test: (c: CardDef, text: string) =>
   { id: 'imagine', label: 'อิมาจินเบรฟ', test: (c) => !!(c.braveCondition as { imagine?: unknown } | undefined)?.imagine },
   { id: 'soulcore', label: 'ใช้ Soul Core', test: (_c, t) => t.includes('โซลคอร์') || t.includes('Soul Core') },
   { id: 'song', label: 'เพลง', test: (c) => c.magicTypes.includes('เพลง') },
-  { id: 'braved', label: 'เอฟเฟกต์ร่วมร่าง', test: (c) => (c.effects as { whileBraved?: boolean }[]).some((e) => e.whileBraved) },
+  { id: 'braved', label: 'เอฟเฟกต์รวมร่าง', test: (c) => (c.effects as { whileBraved?: boolean }[]).some((e) => e.whileBraved) },
   { id: 'summoncond', label: 'เงื่อนไขอัญเชิญ', test: (c) => !!c.summonCondition && (c.summonCondition as { text?: string }).text !== 'ไม่มี' },
 ];
 const cardText = (c: CardDef) => (c.effects as { text?: string }[]).map((e) => e.text ?? '').join(' ');

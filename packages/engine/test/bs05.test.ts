@@ -70,9 +70,9 @@ const normalCores = (s: GameState, p: PlayerId = 'p1') => s.players[p].reserve.f
 const attack = (s: GameState, attackerId: string) => act(act(s, { type: 'endMain', player: 'p1' }), { type: 'declareAttack', player: 'p1', attackerId });
 
 describe('Booster Set 05', () => {
-  it('ชิซุรุ Catalyze โอนิมารุ-ชินอุจิ มาร่วมร่าง: "คอสต์ไม่เกินสปิริตนี้" เทียบคอสต์ตอนป้องกัน (5+6 = 11) จัดจ์เมนต์คอสต์ 10 ป้องกันไม่ได้ (ผู้เล่นรายงาน 86.6.1)', () => {
+  it('ชีรุ Catalyze โอนิมารุ-ชินอุจิ มารวมร่าง: "คอสต์ไม่เกินสปิริตนี้" เทียบคอสต์ตอนป้องกัน (5+6 = 11) จัดจ์เมนต์คอสต์ 10 ป้องกันไม่ได้ (ผู้เล่นรายงาน 86.6.1)', () => {
     let s = setup();
-    const chi = put(s, 'p1', no('เจ้าหญิงดาบศักดิ์สิทธิ์ ชิซุรุ'), 3, true);
+    const chi = put(s, 'p1', no('เจ้าหญิงดาบศักดิ์สิทธิ์ ชีรุ'), 3, true);
     const oni = inHand(s, 'p1', no('ดาบมังกรเพลิง โอนิมารุ-ชินอุจิ'));
     s.players.p1.hand = s.players.p1.hand.filter((x) => x !== oni);
     s.players.p1.burst = oni;
@@ -81,7 +81,7 @@ describe('Booster Set 05', () => {
     s = choose(s, s.choice!.kind === 'option' ? s.choice!.options.length - 1 : 0); // จัดจ์เมนต์ เริ่มแอทแท็คสเต็ป: ไม่ใช้
     s = act(s, { type: 'declareAttack', player: 'p1', attackerId: chi });
     s = choose(s, 0); // Catalyze
-    s = choose(s, chi); // โอนิมารุร่วมร่างกับชิซุรุ
+    s = choose(s, chi); // โอนิมารุรวมร่างกับชีรุ
     expect(s.cards[chi]!.braves).toEqual([oni]);
     expect(blockersFor(s, db, 'p2')).not.toContain(jd);
   });
@@ -313,7 +313,7 @@ describe('Booster Set 05', () => {
     expect(s.players.p1.trashCards).toContain(c);
   });
 
-  it('แองเจลิคฟีเธอร์ (Charge): เอฟเฟกต์ BP- ของเรา -1000 เพิ่ม · ทำให้ BP0 ตัวแรกของเทิร์น = ผู้ร่วมร่างฟื้นสภาพ', () => {
+  it('แองเจลิคฟีเธอร์ (Charge): เอฟเฟกต์ BP- ของเรา -1000 เพิ่ม · ทำให้ BP0 ตัวแรกของเทิร์น = ผู้รวมร่างฟื้นสภาพ', () => {
     let s = setup();
     const host = put(s, 'p1', no('แม่ทัพโยวไค คาฉะเนโกะ-อิคุสะ'), 1);
     brave(s, host, 'ดาบเทพแห่งปีกแสง แองเจลิคฟีเธอร์');
@@ -494,7 +494,7 @@ describe('Booster Set 05', () => {
     expect(s.players.p1.field).toContain(shion);
   });
 
-  it('สีจากเบรฟ: สปิริตที่ร่วมร่างเบรฟสีม่วง นับเป็นสปิริตสีม่วงด้วย (กติกา 04)', () => {
+  it('สีจากเบรฟ: สปิริตที่รวมร่างเบรฟสีม่วง นับเป็นสปิริตสีม่วงด้วย (กติกา 04)', () => {
     const s = setup();
     const host = put(s, 'p1', no('แม่ทัพโยวไค คาฉะเนโกะ-อิคุสะ'), 1);
     const def = db.get(s.cards[host]!.cardNo);
@@ -523,7 +523,7 @@ describe('Booster Set 05', () => {
     expect(s.players.p1.hand.length).toBe(hand + 1);
   });
 
-  it('อัญเชิญด้วยเอฟเฟกต์ ดึงคอร์จากร่างที่ร่วมร่างไลท์นิ่ง-ชิออนจนสูญสลาย: เทพยักษ์บาซาระนับคอร์ 3 = ส่ง 3 (Charge ของชิออนให้แค่ร่างต้น) แล้วร่างต้นลงแทรชจึงถามเรื่องเบรฟ · กติกา 03 / 04 + 待機状態', () => {
+  it('อัญเชิญด้วยเอฟเฟกต์ ดึงคอร์จากร่างที่รวมร่างไลท์นิ่ง-ชิออนจนสูญสลาย: เทพยักษ์บาซาระนับคอร์ 3 = ส่ง 3 (Charge ของชิออนให้แค่ร่างต้น) แล้วร่างต้นลงแทรชจึงถามเรื่องเบรฟ · กติกา 03 / 04 + 待機状態', () => {
     for (const keep of [false, true]) {
       let s = setup();
       const host = put(s, 'p1', no('แม่ทัพโยวไค คาฉะเนโกะ-อิคุสะ'), 3); // คอสต์ 5
@@ -534,7 +534,7 @@ describe('Booster Set 05', () => {
       s.queue.push({ controller: 'p1', sourceId: basara, steps: [{ do: 'placeCores', cardId: basara }], paidWithSoul: false, trashWhenDone: false });
       s = act(s, { type: 'moveCores', player: 'p1', moves: [] });
       expect(s.choice).toMatchObject({ kind: 'placeCores' });
-      // วางคอร์ทั้ง 3 เม็ดของร่างที่ร่วมร่าง → ร่างนั้นสูญสลายทันที
+      // วางคอร์ทั้ง 3 เม็ดของร่างที่รวมร่าง → ร่างนั้นสูญสลายทันที
       s = choose(s, { pay: [...s.cards[host]!.cores] });
       expect(s.players.p1.field).not.toContain(host);
       // เอฟเฟกต์บาซาระ: คอร์บนบาซาระ 3 เม็ด = ส่ง 3 · "1 ตัว" = เป้าเดียว 3 เม็ด (Q28699)
@@ -548,7 +548,7 @@ describe('Booster Set 05', () => {
     }
   });
 
-  it('ดาบชีพอัสนี มิคาซึกิ [ร่วมร่าง]: จบการต่อสู้ เซ็ทเบิร์สจากในมือ (ไม่รวมนอกมือ) เพื่อฟื้นสภาพ · ไม่ใช้ = ไม่ฟื้นสภาพ', () => {
+  it('ดาบชีพอัสนี มิคาซึกิ [รวมร่าง]: จบการต่อสู้ เซ็ทเบิร์สจากในมือ (ไม่รวมนอกมือ) เพื่อฟื้นสภาพ · ไม่ใช้ = ไม่ฟื้นสภาพ', () => {
     const run = (use: boolean) => {
       let s = setup();
       const host = put(s, 'p1', no('แม่ทัพโยวไค คาฉะเนโกะ-อิคุสะ'), 1); // คอสต์ 5
@@ -621,9 +621,9 @@ describe('Booster Set 05', () => {
     expect(glows(lv1)).toBe(false); // Lv1 ไม่มีผล = ไม่เรืองแสง
   });
 
-  it('ฮิเมะสึรุอิจิมอนจิ: ไม่ถูกนับในจำนวนเบรฟของชิซุรุ → ชิซุรุมีเบรฟอื่น + ฮิเมะสึรุได้ · สปิริตอื่นมีได้ 1 ใบตามปกติ', () => {
-    const SHIZURU = no('เจ้าหญิงดาบศักดิ์สิทธิ์ ชิซุรุ');
-    const other = db.all().find((c) => c.type === 'spirit' && c.cost >= 5 && c.name !== 'เจ้าหญิงดาบศักดิ์สิทธิ์ ชิซุรุ')!.cardNo;
+  it('ฮิเมะสึรุอิจิมอนจิ: ไม่ถูกนับในจำนวนเบรฟของชีรุ → ชีรุมีเบรฟอื่น + ฮิเมะสึรุได้ · สปิริตอื่นมีได้ 1 ใบตามปกติ', () => {
+    const SHIZURU = no('เจ้าหญิงดาบศักดิ์สิทธิ์ ชีรุ');
+    const other = db.all().find((c) => c.type === 'spirit' && c.cost >= 5 && c.name !== 'เจ้าหญิงดาบศักดิ์สิทธิ์ ชีรุ')!.cardNo;
     let s = setup();
     const shizuru = put(s, 'p1', SHIZURU, 3);
     brave(s, shizuru, 'ดาบภูต มุราซาเมะ');
@@ -635,7 +635,7 @@ describe('Booster Set 05', () => {
     s = act(s, { type: 'brave', player: 'p1', braveId: hime, hostId: shizuru });
     expect(s.cards[shizuru]!.braves).toHaveLength(2);
     expect(currentBp(s, db, shizuru)).toBe(bpBefore + 3000);
-    // ชิซุรุที่มีแค่ฮิเมะสึรุ: รับเบรฟอื่นเพิ่มได้อีก 1 ใบ
+    // ชีรุที่มีแค่ฮิเมะสึรุ: รับเบรฟอื่นเพิ่มได้อีก 1 ใบ
     let t = setup();
     const sz = put(t, 'p1', SHIZURU, 3);
     brave(t, sz, 'ฮิเมะสึรุอิจิมอนจิ');
@@ -644,7 +644,7 @@ describe('Booster Set 05', () => {
     expect(t.cards[sz]!.braves).toHaveLength(2);
   });
 
-  it('มุราซาเมะ: [ร่วมร่าง] Flash ใช้ได้เฉพาะตอนร่วมร่าง · อยู่เดี่ยวเป็นสปิริตแล้วโจมตี = ใช้ไม่ได้ (ผู้เล่นรายงาน 86.3.0)', () => {
+  it('มุราซาเมะ: [รวมร่าง] Flash ใช้ได้เฉพาะตอนรวมร่าง · อยู่เดี่ยวเป็นสปิริตแล้วโจมตี = ใช้ไม่ได้ (ผู้เล่นรายงาน 86.3.0)', () => {
     const flashOf = (s: GameState, id: string) => {
       let x = s;
       if (x.battle?.flash?.priority === 'p2') x = act(x, { type: 'passFlash', player: 'p2' });
@@ -657,7 +657,7 @@ describe('Booster Set 05', () => {
     put(s, 'p2', DARIU, 1);
     s = attack(s, mura);
     expect(flashOf(s, mura)).toEqual([]);
-    // ร่วมร่าง: ผู้ร่วมร่างใช้ได้
+    // รวมร่าง: ผู้รวมร่างใช้ได้
     let t = setup();
     const host = put(t, 'p1', DARIU, 1);
     brave(t, host, 'ดาบภูต มุราซาเมะ');

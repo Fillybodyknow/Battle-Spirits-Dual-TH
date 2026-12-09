@@ -273,7 +273,7 @@ export const BS01_SCRIPTS: Record<string, CardScript> = {
       levels: ALL_LV,
       steps: [destroy({ types: SPIRITISH, maxBp: 10000 }), { do: 'summonFromHandFree', filter: { types: ['brave'], color: 'red' }, if: paidSoul }],
     },
-    // [ร่วมร่าง] แอทแท็คสเต็ปของผู้เล่นทุกคน: สปิริตคู่แข่งถูกทำลายโดยเอฟเฟกต์ของสปิริต/อัลติเมทเรา → จั่ว 2
+    // [รวมร่าง] แอทแท็คสเต็ปของผู้เล่นทุกคน: สปิริตคู่แข่งถูกทำลายโดยเอฟเฟกต์ของสปิริต/อัลติเมทเรา → จั่ว 2
     {
       kind: 'trigger',
       on: 'oppDestroyed',

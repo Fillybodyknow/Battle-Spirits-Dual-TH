@@ -110,7 +110,7 @@ export const BSC01_SCRIPTS: Record<string, CardScript> = {
   ],
   'ฟริเกต โกเล็ม': [
     { kind: 'burst', on: 'afterLifeLost', steps: [when(ownUltimate('blue'), [summonThis])] },
-    // "เบรฟของสปิริตร่วมร่างของคู่แข่งถือว่ามีคอสต์ 0" = ตอนเลือกเป้าของเอฟเฟกต์นี้ นับคอสต์ไม่รวมเบรฟ
+    // "เบรฟของสปิริตรวมร่างของคู่แข่งถือว่ามีคอสต์ 0" = ตอนเลือกเป้าของเอฟเฟกต์นี้ นับคอสต์ไม่รวมเบรฟ
     { kind: 'trigger', on: 'summon', levels: ALL3, steps: [destroy({ types: SPIRIT, maxCost: 8, ignoreBraveCost: true })] },
     { kind: 'staticBp', levels: L23, if: { oppTurn: true }, scope: { own: { types: SPIRITISH, family: SYNTH } }, amount: 2000 },
   ],

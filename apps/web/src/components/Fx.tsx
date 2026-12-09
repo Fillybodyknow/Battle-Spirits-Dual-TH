@@ -13,6 +13,7 @@ import { UTriggerFx } from './UTriggerFx';
 import { MatchResult } from './MatchResult';
 import { DAMAGE_SHOWN } from './useHeld';
 import { CutInIdol, DivaImpact, DivaTrail, IdolFxView, IdolSparkles, isDivaCard, isSongCard, SongWaves, Star } from './IdolFx';
+import { GRAY_FROM, LIFT_AT, NegateFxView, SHOCK_FROM, SHOCK_TO, ShockOverlay } from './NegateFx';
 
 /** เรียก onDone เมื่อครบเวลา (ms = null → ไม่ปิดเอง) */
 function useAutoDismiss(onDone: () => void, ms: number | null) {
@@ -910,7 +911,7 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
           <span className="text-sm text-slate-200">
             {fx.braveOnto ? (
               <>
-                อัญเชิญร่วมร่าง → {fx.braveOnto}
+                อัญเชิญรวมร่าง → {fx.braveOnto}
                 {fx.bp > 0 && <span className="ml-2 font-bold text-emerald-300">BP +{fx.bp.toLocaleString()}</span>}
               </>
             ) : (
@@ -1179,6 +1180,8 @@ export function FxLayer() {
           <Damage key={f.id} fx={f} onDone={() => dismiss(f.id)} />
         ) : f.kind === 'idol' ? (
           <IdolFxView key={f.id} fx={f} onDone={() => dismiss(f.id)} />
+        ) : f.kind === 'negate' ? (
+          <NegateFxView key={f.id} fx={f} onDone={() => dismiss(f.id)} />
         ) : null,
       )}
       <SpellStage />
@@ -1207,7 +1210,7 @@ function boardCenter(w: number, h: number): Rect {
 }
 
 /** คีย์เฟรมกล่องแบบ left/top/width/height (ต้องจัดหน้า + วาดการ์ดใหม่ทุกเฟรม: ใช้กับท่าที่ยังไม่ได้ย้ายไปใช้ boxFrame เท่านั้น) */
-/** กรอบของเบรฟที่ร่วมร่าง: ขนาดจริงของการ์ด (ไม่ใช่กรอบที่ขยายเพราะหมุน) วางกลางตำแหน่งบนจอ · กระดานที่ถูกย่อคิดสัดส่วนจากกล่องนอกของผู้ร่วมร่าง */
+/** กรอบของเบรฟที่รวมร่าง: ขนาดจริงของการ์ด (ไม่ใช่กรอบที่ขยายเพราะหมุน) วางกลางตำแหน่งบนจอ · กระดานที่ถูกย่อคิดสัดส่วนจากกล่องนอกของผู้รวมร่าง */
 function braveRect(el: HTMLElement | null): Rect | null {
   const r = rectOf(el);
   if (!el || !r) return null;
@@ -1552,7 +1555,7 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
         { duration: 560, delay: fx.delay, fill: 'both' },
       );
     } else if (fx.mode === 'jump') {
-      // อิมาจินเบรฟ: ผู้ร่วมร่างย่อตัว → กระโดดโค้งสูง → ลงข้างอิมาจิน (ยุบนิด แล้วเด้งกลับ) พร้อมแสงเขียว
+      // อิมาจินเบรฟ: ผู้รวมร่างย่อตัว → กระโดดโค้งสูง → ลงข้างอิมาจิน (ยุบนิด แล้วเด้งกลับ) พร้อมแสงเขียว
       const to = rectOf(document.querySelector(fx.to));
       if (!to) return onDone();
       const peak = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 120, w: to.w * 1.08, h: to.h * 1.08 };
@@ -1568,7 +1571,7 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
         { duration: 700, delay: fx.delay, fill: 'both' },
       );
     } else if (fx.mode === 'brave') {
-      // ร่วมร่าง: ลอยขึ้นเหนือผู้ร่วมร่าง (ขนาดใกล้เคียงการ์ดบนสนาม) → หมุนลงช่องเบรฟที่มุมการ์ด
+      // รวมร่าง: ลอยขึ้นเหนือผู้รวมร่าง (ขนาดใกล้เคียงการ์ดบนสนาม) → หมุนลงช่องเบรฟที่มุมการ์ด
       const slotEl = document.querySelector<HTMLElement>(fx.to);
       const slot = braveRect(slotEl);
       if (!slotEl || !slot) return onDone();
@@ -1758,6 +1761,8 @@ function CardActivate({ fx, onDone }: { fx: Extract<Fx, { kind: 'cardActivate' }
   const cloneRef = useRef<HTMLDivElement>(null);
   /** กล่องที่หมุนตามการ์ด (นอน/กลับหัว): วงไฮไลต์อยู่ที่นี่ ให้ขอบเรืองแสงตามรูปการ์ด */
   const ringRef = useRef<HTMLDivElement>(null);
+  /** หน้าการ์ด (ไร้ผล: เปลี่ยนเป็นสีเทาเฉพาะหน้าการ์ด ไม่ให้แสงไฟช็อตที่ซ้อนอยู่โดนทำให้เทาไปด้วย) */
+  const faceRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     // fx.rect: การ์ดที่ยังอยู่บนสนามตอนเอฟเฟกต์ทำงาน แต่ออกจากสนามทีหลังในชุดเดียวกัน (ไม่มีใน DOM แล้ว)
     // ภาพที่ยืนแทนที่ช่องเดิมคือภาพแตก (Ghost) ของการ์ดใบนี้: ซ่อนภาพนั้นระหว่างยกขึ้น
@@ -1772,7 +1777,7 @@ function CardActivate({ fx, onDone }: { fx: Extract<Fx, { kind: 'cardActivate' }
             : document.querySelector<HTMLElement>(`[data-field-card="${fx.cardId}"] > div:first-child`);
     const owner = useGame.getState().state.cards[fx.cardId]?.owner;
     if ((!el && !fx.rect) || !owner) return onDone();
-    // การ์ดบนสนาม: ซ่อนแค่หน้าการ์ด (ป้าย BP / Brave ที่ร่วมร่างยังอยู่)
+    // การ์ดบนสนาม: ซ่อนแค่หน้าการ์ด (ป้าย BP / Brave ที่รวมร่างยังอยู่)
     const faceOf = () =>
       el ? (!fx.hand && !fx.brave && !fx.trash ? (el.querySelector<HTMLElement>('[data-card-face]') ?? (el.firstElementChild as HTMLElement | null) ?? el) : el) : document.querySelector<HTMLElement>(`[data-ghost-card="${fx.cardId}"]`);
     let face: HTMLElement | null = null;
@@ -1801,11 +1806,12 @@ function CardActivate({ fx, onDone }: { fx: Extract<Fx, { kind: 'cardActivate' }
     }
     const upside = upsideFor(owner);
     // "ยกขึ้น" เข้าหาเจ้าของการ์ด: ฝั่งตรงข้ามเลื่อนลงบนจอ
-    const lift = fx.trash ? (upside ? 90 : -90) : fx.hand ? (upside ? 110 : -130) : fx.brave ? (upside ? 40 : -40) : upside ? 26 : -26;
+    // ไร้ผลหลายใบพร้อมกัน: ยกน้อย ไม่ให้การ์ดข้างกันทับกัน
+    const lift = fx.group ? (upside ? 10 : -10) : fx.trash ? (upside ? 90 : -90) : fx.hand ? (upside ? 110 : -130) : fx.brave ? (upside ? 40 : -40) : upside ? 26 : -26;
     setView({
       rect,
       lift,
-      k: fx.trash ? 2.4 : fx.hand ? 1.3 : fx.brave ? 1.9 : 1.24,
+      k: fx.group ? 1 : fx.trash ? 2.4 : fx.hand ? 1.3 : fx.brave ? 1.9 : 1.24,
       lying: !fx.hand && !fx.brave && !fx.trash && w > h,
       faceDown: !!fx.hand && hiddenFrom(useGame.getState(), owner),
       upside,
@@ -1833,6 +1839,28 @@ function CardActivate({ fx, onDone }: { fx: Extract<Fx, { kind: 'cardActivate' }
     const ring = '0 0 0 3px rgba(253,224,71,0.95), 0 0 26px 8px rgba(250,204,21,0.75)';
     // fill forwards: ระหว่างรอถึงคิว (delay) ใช้สไตล์ตั้งต้น opacity 0 = ยังไม่โผล่ (ไม่ทับการ์ดตัวจริงตอน Chain ก่อนหน้ายังเล่นอยู่)
     const timing = { duration: fx.duration, delay: fx.delay, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' } as const;
+    // ไร้ผล (สูญเสียเอฟเฟกต์): ท่าเดียวกัน แต่ไม่มีวงเรืองแสงที่ขอบ · ไฟช็อตภายในการ์ด (ShockOverlay) แล้วการ์ดค่อย ๆ เป็นสีเทาค้างไว้
+    if (fx.negated) {
+      const gray = 'grayscale(1) brightness(0.82) contrast(1.05)';
+      const anim = el.animate(
+        [
+          { transform: 'translateY(0) scale(1)', opacity: 1 },
+          { transform: `translateY(${view.lift}px) scale(${view.k})`, opacity: 1, offset: LIFT_AT },
+          { transform: `translateY(${view.lift}px) scale(${view.k * 1.02})`, opacity: 1, offset: 0.5 },
+          { transform: `translateY(${view.lift}px) scale(${view.k})`, opacity: 1, offset: 0.82 },
+          { transform: 'translateY(0) scale(1)', opacity: 1 },
+        ],
+        timing,
+      );
+      const faceAnim = faceRef.current?.animate(
+        [{ filter: 'none' }, { filter: 'none', offset: GRAY_FROM }, { filter: gray, offset: 0.62 }, { filter: gray }],
+        { ...timing, easing: 'linear' },
+      );
+      return () => {
+        anim.cancel();
+        faceAnim?.cancel();
+      };
+    }
     const anim = el.animate(
       [
         { transform: 'translateY(0) scale(1)', filter: 'none', opacity: 1 },
@@ -1869,13 +1897,16 @@ function CardActivate({ fx, onDone }: { fx: Extract<Fx, { kind: 'cardActivate' }
     <>
       {/* ทั้งจอสลัว (รวม HUD) */}
       <div className="pointer-events-none fixed inset-0 z-[45] bg-slate-950/75" style={{ animation: `fx-spot ${fx.duration}ms ${fx.delay}ms ease-out both` }} />
-      {burst && <Sunburst burst={{ ...rect, y: rect.y + view.lift + 18 }} duration={fx.duration} />}
-      {burst && isDivaCard(card.cardNo) && <IdolSparkles rect={{ ...rect, y: rect.y + view.lift }} delay={0} duration={fx.duration} />}
+      {burst && !fx.negated && <Sunburst burst={{ ...rect, y: rect.y + view.lift + 18 }} duration={fx.duration} />}
+      {burst && !fx.negated && isDivaCard(card.cardNo) && <IdolSparkles rect={{ ...rect, y: rect.y + view.lift }} delay={0} duration={fx.duration} />}
       {/* สำเนาการ์ดเหนือจอสลัว + วงไฮไลต์ */}
       <div className="pointer-events-none fixed z-[47] flex items-center justify-center" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}>
         <div ref={cloneRef} className="rounded-lg" style={{ width: cw, height: ch, transform: 'scale(1)', opacity: 0 }}>
-          <div ref={ringRef} className="h-full w-full rounded-lg" style={{ transform: `${view.lying ? 'rotate(90deg)' : ''} ${view.upside ? 'rotate(180deg)' : ''}`.trim() || undefined }}>
-            {view.faceDown ? <CardBack /> : <CardFace def={def} />}
+          <div ref={ringRef} className="relative h-full w-full rounded-lg" style={{ transform: `${view.lying ? 'rotate(90deg)' : ''} ${view.upside ? 'rotate(180deg)' : ''}`.trim() || undefined }}>
+            <div ref={faceRef} className="h-full w-full rounded-lg">
+              {view.faceDown ? <CardBack /> : <CardFace def={def} />}
+            </div>
+            {fx.negated && <ShockOverlay from={fx.delay + fx.duration * SHOCK_FROM} to={fx.delay + fx.duration * SHOCK_TO} seed={fx.id} />}
           </div>
         </div>
       </div>
@@ -1940,7 +1971,10 @@ function FinalBlow({ fx, onDone }: { fx: Extract<Fx, { kind: 'finalBlow' }>; onD
         (cancelWait = whenChargeHits(fx.loser, () => {
           setMat(layoutRect(document.querySelector(`[data-mat="${fx.loser}"]`)));
           const hit = directHits[fx.loser];
-          if (hit && performance.now() - hit.at < CHARGE_MS + 4000) setOrigin({ x: hit.x, y: hit.y });
+          // โจมตีตรง = จุดชน · เอฟเฟกต์ = จุดเดียวกับที่โจมตีตรงจะชน (เดิมไม่มีจุดชน = กลางจอ หรือหยิบจุดชนเก่าของการโจมตีก่อนหน้า)
+          const p = !fx.direct ? lethalPoint(fx.loser) : null;
+          if (fx.direct && hit && performance.now() - hit.at < CHARGE_MS + 4000) setOrigin({ x: hit.x, y: hit.y });
+          else if (p) setOrigin(p);
           setOn(true);
         })),
       fx.delay,
@@ -3404,7 +3438,10 @@ function Damage({ fx, onDone }: { fx: Extract<Fx, { kind: 'damage' }>; onDone: (
       // โจมตีตรง: ระเบิดตรงจุดที่ขอบหน้าการ์ดกระทบพอดี (เจ้าของโปรเจกต์กำหนด) · อื่น ๆ = กลางสนาม
       const hit = directHits[fx.player];
       // ตัวเลข −N LIFE เลื่อนลงให้อยู่ในแผ่นสนาม (ระเบิดยังอยู่ที่จุดกระทบ)
+      const lifeAt = fx.lethal && !fx.big ? lethalPoint(fx.player) : null;
       if (fx.big && hit && performance.now() - hit.at < CHARGE_MS + 4000) setPos({ x: hit.x, y: hit.y, textDy: Math.max(0, mat.y + Math.min(95, mat.h / 2) - hit.y) - Math.max(0, hit.y - (mat.y + mat.h - Math.min(95, mat.h / 2))) });
+      // ไลฟ์หมดจากเอฟเฟกต์: ระเบิดที่จุดเดียวกับโจมตีตรง (ไม่ใช่กลางสนาม · เจ้าของโปรเจกต์กำหนด 86.7.5) · ตัวเลขเลื่อนเข้าแผ่นสนาม
+      else if (lifeAt) setPos({ x: lifeAt.x, y: lifeAt.y, textDy: Math.max(0, mat.y + Math.min(95, mat.h / 2) - lifeAt.y) - Math.max(0, lifeAt.y - (mat.y + mat.h - Math.min(95, mat.h / 2))) });
       else setPos({ x: mat.x + mat.w / 2, y: mat.y + mat.h / 2, textDy: 0 });
       // ระเบิด: จอสั่น (ครั้งที่ Life หมด = แรงและนานกว่า)
       // ครั้งที่ Life หมด: จอสั่นตอนปล่อยสโลว์ (อยู่ใน FinalBlow)
@@ -3770,6 +3807,15 @@ const directHits: Partial<Record<PlayerId, { x: number; y: number; at: number; a
  * ตัวจับเวลา (setTimeout) อาจนำหน้าแอนิเมชันการ์ดไปเล็กน้อย: ช่วงพุ่งสั้นมาก ระเบิด/แสงวาบเลยขึ้นก่อนเห็นการ์ดแตะเป้า
  * ไม่มีการโจมตีตรงที่เพิ่งเกิด = เรียกทันที · รอไม่เกิน 400ms
  */
+/**
+ * จุดที่การโจมตีตรงจะชนผู้เล่นนี้ (เป้า `[data-player-target]` ของ Charge: จุดชนอยู่กลางเป้าพอดี) · ใช้กับไลฟ์หมดจากเอฟเฟกต์
+ * ให้ฉากระเบิด/FINAL BLOW อยู่ที่เดียวกับโจมตีตรง (เจ้าของโปรเจกต์กำหนด 86.7.5) · ไม่มีเป้า = ช่อง Life
+ */
+function lethalPoint(player: PlayerId): { x: number; y: number } | null {
+  const r = rectOf(document.querySelector(`[data-player-target="${player}"]`)) ?? rectOf(document.querySelector(`[data-life="${player}"]`));
+  return r ? { x: r.x + r.w / 2, y: r.y + r.h / 2 } : null;
+}
+
 function whenChargeHits(player: PlayerId, cb: () => void): () => void {
   const h = directHits[player];
   if (!h?.anim || performance.now() - h.at > CHARGE_MS + 4000) {
@@ -3792,7 +3838,7 @@ function whenChargeHits(player: PlayerId, cb: () => void): () => void {
  * ใช้การ์ดโคลนลอยเหนือกระดาน เพราะแผ่นรองเล่นตัดสิ่งที่ล้นขอบ การ์ดจริงถูกซ่อนระหว่างนี้
  */
 /**
- * อิมาจินเบรฟส่งพลังให้ผู้ร่วมร่างที่โจมตี (แบบ A "สายพลัง"):
+ * อิมาจินเบรฟส่งพลังให้ผู้รวมร่างที่โจมตี (แบบ A "สายพลัง"):
  * อิมาจินเรืองแสง + ลูกพลังเต้นบนการ์ด → สายพลังโค้งแล่นไปหาผู้โจมตี ลูกแสงไหลตามสาย → ผู้โจมตีรับพลัง (วงคลื่น + BP+) → สายจางหาย
  * ขยับแค่ transform / opacity (สายพลังวาดด้วย stroke-dashoffset ครั้งเดียว ไม่วน)
  */
@@ -3909,7 +3955,7 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
   const cardH = fx.fromExhausted ? fx.from.w : fx.from.h;
   const cx = fx.from.x + fx.from.w / 2;
   const cy = fx.from.y + fx.from.h / 2;
-  /** Brave ที่ร่วมร่าง: ตำแหน่งบนกระดานตอนเริ่ม (ลอยออกจากช่อง แล้วพุ่งเคียงข้างผู้ร่วมร่าง) · หาไม่เจอ = ติดไปกับการ์ดแบบเดิม */
+  /** Brave ที่รวมร่าง: ตำแหน่งบนกระดานตอนเริ่ม (ลอยออกจากช่อง แล้วพุ่งเคียงข้างผู้รวมร่าง) · หาไม่เจอ = ติดไปกับการ์ดแบบเดิม */
   /** Brave ที่วิ่งไปด้วย: อิมาจินเบรฟอยู่ที่เดิม (ส่งพลังให้ในฉาก ImaginePower) */
   const [runBraves] = useState(() => (card?.braves ?? []).filter((b) => { const c = useGame.getState().state.cards[b]; return !!c && !isImagine(db.get(c.cardNo)); }));
   const [braves] = useState(() =>
@@ -3925,7 +3971,7 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
   const detached = braves.length > 0 && braves.length === runBraves.length;
   /** เผ่าดีว่า: ท่าโจมตีธีมไอดอล (หางโน้ตดนตรี + สปอตไลต์ + แสงชมพูทอง) */
   const diva = isDivaCard(fx.cardNo);
-  /** อิมาจินเบรฟที่ร่วมร่างอยู่: เส้น Link ยืดตามผู้โจมตีไปถึงเป้า + พลังระเบิดตอนชน (อิมาจินอยู่ที่เดิม) */
+  /** อิมาจินเบรฟที่รวมร่างอยู่: เส้น Link ยืดตามผู้โจมตีไปถึงเป้า + พลังระเบิดตอนชน (อิมาจินอยู่ที่เดิม) */
   const [imLink] = useState(() => {
     const st = useGame.getState().state;
     const id = runBraves.length === (card?.braves.length ?? 0) ? null : (card?.braves ?? []).find((b) => !runBraves.includes(b));
@@ -4038,7 +4084,7 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
       { duration: CHARGE_MS, delay: fx.delay, easing: 'linear', fill: onBoard ? 'forwards' : 'both' },
     );
     if (direct) directHits[direct[1] as PlayerId]!.anim = anim;
-    // ---- ของที่พุ่งไปพร้อมกัน (Brave ที่ร่วมร่าง / Gem Symbol): offset + easing ตรงกับการ์ดทุกช่วง ----
+    // ---- ของที่พุ่งไปพร้อมกัน (Brave ที่รวมร่าง / Gem Symbol): offset + easing ตรงกับการ์ดทุกช่วง ----
     const ux = tx / len;
     const uy = ty / len;
     const nx = -uy;
@@ -4058,7 +4104,7 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
       braves.forEach((b, j) => {
         const el = braveRefs.current[j];
         if (!el) return;
-        // ข้างที่อยู่ตอนนี้ (ขวา/ซ้ายของผู้ร่วมร่างตามทิศที่วิ่ง) · ตัวที่ 3 ขึ้นไปออกห่างอีกชั้น
+        // ข้างที่อยู่ตอนนี้ (ขวา/ซ้ายของผู้รวมร่างตามทิศที่วิ่ง) · ตัวที่ 3 ขึ้นไปออกห่างอีกชั้น
         const sx = b.x - cx;
         const sy = b.y - cy;
         const side = sx * nx + sy * ny >= 0 ? 1 : -1;
@@ -4271,7 +4317,7 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
             {/* สว่างจ้า / ซีด (opacity อย่างเดียว) */}
             <div ref={whiteRef} className="absolute inset-0 rounded-lg" style={{ opacity: 0, background: 'radial-gradient(circle, #fff 0%, #fffbe8 55%, #fef3c7 100%)' }} />
             <div ref={grayRef} className="absolute inset-0 rounded-lg" style={{ opacity: 0, background: 'rgba(100,116,139,0.55)' }} />
-            {/* Brave ที่ร่วมร่าง วิ่งไปพร้อมผู้ร่วมร่าง (หาตำแหน่งบนกระดานไม่เจอ: ติดไปกับการ์ด) */}
+            {/* Brave ที่รวมร่าง วิ่งไปพร้อมผู้รวมร่าง (หาตำแหน่งบนกระดานไม่เจอ: ติดไปกับการ์ด) */}
             {(detached ? [] : runBraves).map((b, bi, all) => (
               <div
                 key={b}
@@ -4284,7 +4330,7 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
           </div>
         </Upside>
       </div>
-      {/* Brave ที่ร่วมร่าง: ลอยออกจากช่อง ขยายขึ้น แล้วพุ่งชนเคียงข้างผู้ร่วมร่าง กลับเข้าช่องเดิมตอนจบ */}
+      {/* Brave ที่รวมร่าง: ลอยออกจากช่อง ขยายขึ้น แล้วพุ่งชนเคียงข้างผู้รวมร่าง กลับเข้าช่องเดิมตอนจบ */}
       {detached &&
         braves.map((b, j) => (
           <div

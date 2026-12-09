@@ -95,7 +95,7 @@ export const SD33_SCRIPTS: Record<string, CardScript> = {
           do: 'chooseOne',
           options: [
             { label: 'ทำลายเน็กซัสของคู่แข่ง 1 ใบ', if: { opponentHas: NEXUS }, steps: [destroy(NEXUS)] },
-            { label: 'ทำลายสปิริตที่ร่วมร่างอยู่ BP ไม่เกิน 9000 ของคู่แข่ง 1 ตัว', if: { opponentHas: { types: SPIRIT, hasBraves: true, maxBp: 9000 } }, steps: [destroy({ types: SPIRIT, hasBraves: true, maxBp: 9000 })] },
+            { label: 'ทำลายสปิริตที่รวมร่างอยู่ BP ไม่เกิน 9000 ของคู่แข่ง 1 ตัว', if: { opponentHas: { types: SPIRIT, hasBraves: true, maxBp: 9000 } }, steps: [destroy({ types: SPIRIT, hasBraves: true, maxBp: 9000 })] },
           ],
         },
       ],

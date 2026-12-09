@@ -170,13 +170,13 @@ export function endGame(ctx: Ctx, winner: PlayerId, reason: EndReason): void {
 
 /**
  * การ์ดออกจากสนามไป Trash หรือมือ: Core บนการ์ดกลับ Reserve ของเจ้าของ
- * Brave ที่ร่วมร่างอยู่: เจ้าของเลือกให้อยู่บนสนามต่อหรือลง Trash (เข้าคิวเอฟเฟกต์)
+ * Brave ที่รวมร่างอยู่: เจ้าของเลือกให้อยู่บนสนามต่อหรือลง Trash (เข้าคิวเอฟเฟกต์)
  */
 /**
- * อิมาจินเบรฟ (กติกา 17): จัดข้อมูลฝั่งขวา/ซ้ายให้ตรงกับ braves ของผู้ร่วมร่างหลังทุก step
- * (เอฟเฟกต์เดิมหลายจุดย้าย/นำเบรฟออกจากผู้ร่วมร่างตัวเดียวด้วย braveHostOf · อัญเชิญเบรฟด้วยเอฟเฟกต์ไม่ได้ตั้งฝั่ง)
- * - อิมาจินอยู่ในโซนใดโซนหนึ่ง (สนามในรูปแบบสปิริต / มือ / แทรช …) = ไม่ได้ร่วมร่าง → นำออกจากผู้ร่วมร่างทุกตัว
- * - ผู้ร่วมร่างที่มีอิมาจินใน braves แต่ไม่มีฝั่ง = ใส่ฝั่งที่ว่าง (ขวาก่อน) · ฝั่งที่ผู้ร่วมร่างไม่อยู่แล้ว = ลบ
+ * อิมาจินเบรฟ (กติกา 17): จัดข้อมูลฝั่งขวา/ซ้ายให้ตรงกับ braves ของผู้รวมร่างหลังทุก step
+ * (เอฟเฟกต์เดิมหลายจุดย้าย/นำเบรฟออกจากผู้รวมร่างตัวเดียวด้วย braveHostOf · อัญเชิญเบรฟด้วยเอฟเฟกต์ไม่ได้ตั้งฝั่ง)
+ * - อิมาจินอยู่ในโซนใดโซนหนึ่ง (สนามในรูปแบบสปิริต / มือ / แทรช …) = ไม่ได้รวมร่าง → นำออกจากผู้รวมร่างทุกตัว
+ * - ผู้รวมร่างที่มีอิมาจินใน braves แต่ไม่มีฝั่ง = ใส่ฝั่งที่ว่าง (ขวาก่อน) · ฝั่งที่ผู้รวมร่างไม่อยู่แล้ว = ลบ
  * - อิมาจินเสื่อมสภาพไม่ได้ (ข้อ 5) = ฟื้นสภาพเสมอ
  */
 export function normalizeImagine(ctx: Ctx): void {
@@ -264,7 +264,7 @@ export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts:
   // เบรฟตามร่างต้นขึ้นมือ = ผลของเอฟเฟกต์ที่นำร่างต้นออก (ไม่ใช่เอฟเฟกต์ของเจ้าของเบรฟ) · ไม่ได้ออกเพราะเอฟเฟกต์ = ไม่นับ
   const handGainBy = opts.handGainBy !== undefined ? opts.handGainBy : ctx.s.queue[0]?.started ? ctx.s.queue[0].controller : null;
   for (const braveId of braves) {
-    // อิมาจินเบรฟ (กติกา 17 ข้อ 8): ยังร่วมร่างอีกฝั่งอยู่ = ไม่ตามไป · ไม่เหลือผู้ร่วมร่าง = ตามกติกาเบรฟปกติ แต่โจมตีต่อไม่ได้ (การต่อสู้จบ) และไม่เสื่อมสภาพ
+    // อิมาจินเบรฟ (กติกา 17 ข้อ 8): ยังรวมร่างอีกฝั่งอยู่ = ไม่ตามไป · ไม่เหลือผู้รวมร่าง = ตามกติกาเบรฟปกติ แต่โจมตีต่อไม่ได้ (การต่อสู้จบ) และไม่เสื่อมสภาพ
     const im = ctx.s.cards[braveId]?.imagine;
     if (im) {
       if (im.right === cardId) delete im.right;
@@ -283,7 +283,7 @@ export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts:
       });
       continue;
     }
-    // เบรฟใบสุดท้าย: ถามเรื่องเบรฟครบแล้ว ถ้าอยู่ต่อตั้งแต่ 2 ใบและผู้ร่วมร่างกำลังโจมตี = เลือกใบที่ต่อสู้ต่อ
+    // เบรฟใบสุดท้าย: ถามเรื่องเบรฟครบแล้ว ถ้าอยู่ต่อตั้งแต่ 2 ใบและผู้รวมร่างกำลังโจมตี = เลือกใบที่ต่อสู้ต่อ
     const last = braves.length >= 2 && braveId === braves[braves.length - 1];
     ctx.s.queue.splice(at++, 0, {
       controller: card.owner,
@@ -344,7 +344,7 @@ function battleGoneEffects(ctx: Ctx, cardId: string): () => void {
 }
 
 /**
- * SD34 อเมทิสต์-ดราก้อน (Q16808): เอฟเฟกต์ [ร่วมร่าง] ของเบรฟที่ร่วมร่างกับสปิริตที่กำลังโจมตี (เอฟเฟกต์ที่ทำงานอยู่ = หัวคิว · grantedHost)
+ * SD34 อเมทิสต์-ดราก้อน (Q16808): เอฟเฟกต์ [รวมร่าง] ของเบรฟที่รวมร่างกับสปิริตที่กำลังโจมตี (เอฟเฟกต์ที่ทำงานอยู่ = หัวคิว · grantedHost)
  * ทำลาย/ทำให้สปิริตคู่แข่งสูญสลาย → ส่งคอร์ไลฟ์คู่แข่ง 1 เม็ดลงรีเสิร์ฟ (ครั้งละ 1 ต่อการ์ดที่ถูกทำลาย)
  */
 export function braveKillLife(ctx: Ctx, victimId: string): void {
@@ -616,7 +616,7 @@ export function finishWaiting(ctx: Ctx, cardId: string): void {
   s.depleting = s.depleting.filter((x) => x !== cardId);
   if (s.depleting.length === 0) s.depleting = undefined;
   if (!card.waiting || card.waiting.detached) {
-    // เบรฟที่ร่วมร่างอยู่ถูกทำลาย: ไม่ได้อยู่บนสนามในรูปแบบสปิริต
+    // เบรฟที่รวมร่างอยู่ถูกทำลาย: ไม่ได้อยู่บนสนามในรูปแบบสปิริต
     delete card.waiting;
     ownerZones(s, cardId).trashCards.push(cardId);
     return;
@@ -690,7 +690,7 @@ export function payCost(
     fail('RESERVE_ONLY', '[Quick] ใช้ได้เฉพาะ Core จากรีเสิร์ฟ');
   }
   if (opts.noPlacement) {
-    if (placement.length > 0) fail('NO_PLACEMENT', 'Brave ที่ร่วมร่างไม่ต้องวาง Core');
+    if (placement.length > 0) fail('NO_PLACEMENT', 'Brave ที่รวมร่างไม่ต้องวาง Core');
   } else {
     const min = opts.minPlacement ?? minCores(def);
     if (placement.length < min) fail('NOT_ENOUGH_CORES', `ต้องวาง Core อย่างน้อย ${min} ดวง`);

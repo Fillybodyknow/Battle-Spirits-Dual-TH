@@ -93,7 +93,7 @@ export const SD20_SCRIPTS: Record<string, CardScript> = {
           do: 'chooseOne',
           options: [
             { label: 'นำสปิริตคอสต์ไม่เกิน 3 ของคู่แข่งทั้งหมดกลับขึ้นมือ', if: { opponentHas: { types: SPIRIT, maxCost: 3 } }, steps: [{ do: 'bounceAllOpponent', filter: { types: SPIRIT, maxCost: 3 } }] },
-            { label: 'นำสปิริตที่ไม่ได้ร่วมร่างของคู่แข่ง 1 ตัวกลับขึ้นมือ', if: { opponentHas: { types: SPIRIT, noBraves: true } }, steps: [bounce({ types: SPIRIT, noBraves: true })] },
+            { label: 'นำสปิริตที่ไม่ได้รวมร่างของคู่แข่ง 1 ตัวกลับขึ้นมือ', if: { opponentHas: { types: SPIRIT, noBraves: true } }, steps: [bounce({ types: SPIRIT, noBraves: true })] },
             NO,
           ],
         },

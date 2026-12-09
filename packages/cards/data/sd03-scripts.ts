@@ -1,7 +1,7 @@
 /**
  * สคริปต์เอฟเฟกต์ของ Starter Deck 03 ผูกกับการ์ดด้วยชื่อ
  * แต่ละช่องตรงกับบรรทัดเอฟเฟกต์ใน assets/files/SD3.text ตามลำดับ
- * (Burst อยู่ช่องแรก, เอฟเฟกต์ที่ Brave ให้ผู้ร่วมร่างอยู่ท้ายสุด)
+ * (Burst อยู่ช่องแรก, เอฟเฟกต์ที่ Brave ให้ผู้รวมร่างอยู่ท้ายสุด)
  */
 import type { CardFilter, CardScript, Condition, Step } from '../src/abilities';
 
@@ -39,7 +39,7 @@ export const SD03_SCRIPTS: Record<string, CardScript> = {
     },
   ],
   'เรือมังกรคู่ ไฮดร้าชิพ': [
-    // เอฟเฟกต์ที่ผู้ร่วมร่างได้รับ (BP+4000 อยู่ใน braveCondition)
+    // เอฟเฟกต์ที่ผู้รวมร่างได้รับ (BP+4000 อยู่ใน braveCondition)
     {
       kind: 'trigger',
       on: 'attack',

@@ -1243,7 +1243,7 @@ body.fx-soul-drive [data-attack-arrow] { opacity: 0; transition: opacity 0.2s; }
 }
 /* ระหว่าง Seal: วงอักขระรอบโซลคอร์ในช่องไลฟ์ หมุนช้า (transform อย่างเดียว) */
 @keyframes seal-idle-spin { to { transform: rotate(360deg); } }
-/* อิมาจินเบรฟ: แสงพลังค้างบนผู้ร่วมร่างที่โจมตี (เต้นช้า ๆ ด้วย opacity) */
+/* อิมาจินเบรฟ: แสงพลังค้างบนผู้รวมร่างที่โจมตี (เต้นช้า ๆ ด้วย opacity) */
 .imagine-aura { animation: imagine-aura 1.6s ease-in-out infinite; }
 @keyframes imagine-aura { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
 /* อิมาจินเบรฟ: เส้น Link พลังงานไปหาผู้โจมตี (เส้นเต้น · ลูกแสงไหล · จุดปลายเต้น) */
@@ -1251,7 +1251,7 @@ body.fx-soul-drive [data-attack-arrow] { opacity: 0; transition: opacity 0.2s; }
 @keyframes imagine-link-beam { 0%, 100% { opacity: 0.55; } 50% { opacity: 0.95; } }
 .imagine-link-flow { animation: imagine-link-flow 1.2s linear infinite; opacity: 0; }
 @keyframes imagine-link-flow { 0% { transform: translateX(0); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
-/* อิมาจินเบรฟ: พลังระเบิดที่จุดชนตอนผู้ร่วมร่างวิ่งชน (ครั้งเดียว) */
+/* อิมาจินเบรฟ: พลังระเบิดที่จุดชนตอนผู้รวมร่างวิ่งชน (ครั้งเดียว) */
 .imagine-hit-ring { animation: imagine-hit-ring 0.55s cubic-bezier(.2,.7,.3,1) both; }
 @keyframes imagine-hit-ring { 0% { transform: scale(0.2); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
 .imagine-hit-core { animation: imagine-hit-core 0.45s ease-out both; }
@@ -1374,3 +1374,13 @@ body.fx-soul-drive [data-attack-arrow] { opacity: 0; transition: opacity 0.2s; }
 @keyframes bs-link-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes bs-link-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes bs-pop { 0% { opacity: 0; transform: scale(.6); } 25% { opacity: 1; transform: scale(1.1); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translateY(-10px); } }
+
+/* ฉากไร้ผล (NegateFx.tsx): ไฟช็อตภายในการ์ด (ครั้งเดียว ไม่วน) */
+/* สายฟ้าแต่ละเส้น: แลบติด-ดับเร็ว ๆ 2 ครั้ง (ใช้กับ steps) */
+@keyframes neg-zap { 0% { opacity: 1; } 18% { opacity: 0; } 34% { opacity: 1; } 52% { opacity: .35; } 68% { opacity: 1; } 100% { opacity: 0; } }
+/* แสงวาบภายในการ์ด: กะพริบไม่สม่ำเสมอแล้วจาง */
+@keyframes neg-zap-flash {
+  0% { opacity: 1; } 6% { opacity: .9; } 11% { opacity: .2; } 17% { opacity: .95; } 24% { opacity: .3; }
+  33% { opacity: .85; } 41% { opacity: .15; } 50% { opacity: .7; } 60% { opacity: .2; } 70% { opacity: .5; } 82% { opacity: .1; } 100% { opacity: 0; }
+}
+@keyframes neg-tag { 0% { opacity: 0; transform: translateY(4px); } 12%, 82% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; } }

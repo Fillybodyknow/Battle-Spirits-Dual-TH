@@ -2,8 +2,8 @@
  * สคริปต์เอฟเฟกต์ของชุด SD26 (Starter Deck อัลติเมท อาร์ค · การ์ด "ชุด: SD26" ใน assets/files/cards/SD26/)
  * ช่องที่ i = บรรทัดเอฟเฟกต์ที่ i, null = ยังไม่รองรับใน engine
  *
- * เบรฟ "ร่วมร่างกับอัลติเมท" = braveCondition.ultimateOnly · "[ร่วมร่าง] เมื่ออัลติเมทนี้โจมตีขณะร่วมร่าง: เมื่อ U Trigger ฮิต"
- * = trigger allyUTriggerHit ที่เบรฟให้ผู้ร่วมร่าง (subject = อัลติเมทนี้เอง + กำลังโจมตี)
+ * เบรฟ "รวมร่างกับอัลติเมท" = braveCondition.ultimateOnly · "[รวมร่าง] เมื่ออัลติเมทนี้โจมตีขณะรวมร่าง: เมื่อ U Trigger ฮิต"
+ * = trigger allyUTriggerHit ที่เบรฟให้ผู้รวมร่าง (subject = อัลติเมทนี้เอง + กำลังโจมตี)
  */
 import type { CardFilter, CardScript, Condition, Step } from '../src/abilities';
 
@@ -32,7 +32,7 @@ const uTrigger = (levels: number[], then: Step[], extra: { on?: ('attack' | 'blo
   ...(extra.if ? { if: extra.if } : {}),
   steps: [{ do: 'uTrigger' as const, then }],
 });
-/** [ร่วมร่าง] เมื่ออัลติเมทนี้โจมตีขณะร่วมร่าง: เมื่อ U Trigger ฮิต (เบรฟให้ผู้ร่วมร่าง) */
+/** [รวมร่าง] เมื่ออัลติเมทนี้โจมตีขณะรวมร่าง: เมื่อ U Trigger ฮิต (เบรฟให้ผู้รวมร่าง) */
 const bravedUTriggerHit = (steps: Step[], cond?: Condition) => ({
   kind: 'trigger' as const,
   on: 'allyUTriggerHit' as const,
@@ -84,7 +84,7 @@ export const SD26_SCRIPTS: Record<string, CardScript> = {
 
   // ---------------- เบรฟ
   'หอกเพลิง อัลแทร์': [
-    // อยู่เดี่ยวเป็นสปิริต (ไม่ได้ร่วมร่าง) ในเมนสเต็ปของเรา
+    // อยู่เดี่ยวเป็นสปิริต (ไม่ได้รวมร่าง) ในเมนสเต็ปของเรา
     { kind: 'extraSymbol', levels: [1], if: { ownMainStep: true }, color: 'red', count: 1 },
     { kind: 'extraSymbol', levels: [], granted: true, if: { ownMainStep: true }, color: 'red', count: 1 },
   ],

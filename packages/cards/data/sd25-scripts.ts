@@ -106,7 +106,7 @@ export const SD25_SCRIPTS: Record<string, CardScript> = {
           do: 'chooseOne',
           options: [
             { label: 'ในเทิร์นนี้ สปิริต/อัลติเมท 1 ตัว BP+3000', steps: [{ do: 'buffChosen', amount: 3000, filter: { types: SPIRITISH } }] },
-            { label: 'ทำลายเบรฟของสปิริตร่วมร่างของคู่แข่ง 1 ใบ', if: { opponentHas: { hasBraves: true } }, steps: [{ do: 'destroyOpponentBrave' }] },
+            { label: 'ทำลายเบรฟของสปิริตรวมร่างของคู่แข่ง 1 ใบ', if: { opponentHas: { hasBraves: true } }, steps: [{ do: 'destroyOpponentBrave' }] },
           ],
         },
       ],

@@ -75,7 +75,7 @@ const FUJIN = 'ฟูจินเมียวโอ';
 const RAIJIN = 'ไรจินเมียวโอ';
 /** มี [ฟูจินเมียวโอ] และ [ไรจินเมียวโอ] ของเรา */
 const fuRaiPresent: Condition = { all: [{ allyHas: { types: SPIRIT, nameIncludes: [FUJIN] } }, { allyHas: { types: SPIRIT, nameIncludes: [RAIJIN] } }] };
-/** มี [ฟูจินเมียวโอ] และ [ไรจินเมียวโอ] ที่ร่วมร่างอยู่ของเรา */
+/** มี [ฟูจินเมียวโอ] และ [ไรจินเมียวโอ] ที่รวมร่างอยู่ของเรา */
 const fuRaiBraved: Condition = {
   all: [{ allyHas: { types: SPIRIT, nameIncludes: [FUJIN], hasBraves: true } }, { allyHas: { types: SPIRIT, nameIncludes: [RAIJIN], hasBraves: true } }],
 };
@@ -147,7 +147,7 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
   ],
   // BS35-C006 ไม่มีเอฟเฟกต์
   'มังกรอัศวินวิญญาณ เซย์กะ': [],
-  // BS35-R007 [ร่วมร่าง] แอทแท็คสเต็ปของเรา: สปิริตร่วมร่างทั้งหมดของเรา BP+5000
+  // BS35-R007 [รวมร่าง] แอทแท็คสเต็ปของเรา: สปิริตรวมร่างทั้งหมดของเรา BP+5000
   'มังกรโคจู ดราริออน': [
     onSummon(ALL3, [
       destroy({ types: SPIRIT, maxBp: 5000 }, 2),
@@ -159,7 +159,7 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
     ]),
     { kind: 'staticBp', levels: L23, if: { all: [braved, ownAttackStep] }, scope: { own: { types: SPIRITISH, hasBraves: true } }, amount: 5000 },
   ],
-  // BS35-R008 "ขณะร่วมร่าง: นอกจากนี้ BP+5000" = ไม่ขึ้นกับการเลือกระบุ
+  // BS35-R008 "ขณะรวมร่าง: นอกจากนี้ BP+5000" = ไม่ขึ้นกับการเลือกระบุ
   'มังกรซามูไรวิญญาณ ซามูไร-ดราก้อน-เฮเว่น': [
     onAttack(ALL3, [designate({ types: SPIRITISH }), when(braved, [{ do: 'buffSelf', amount: 5000, untilBattleEnd: true }])]),
     onAttack(L23, [
@@ -184,9 +184,9 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
   // BS35-M067 อิมาจินเบรฟ
   เทพมารมังกรยุทธ์: [
     { kind: 'cannotAttack', levels: [1] },
-    // [ร่วมร่างขวา] ในเทิร์นนี้ สปิริตเผ่า [มังกรยุทธ์] ของเรา 1 ตัว BP+5000 · คอสต์ (บนสนาม) ตั้งแต่ 10 = เจ็มแดง +1 ด้วย
+    // [รวมร่างขวา] ในเทิร์นนี้ สปิริตเผ่า [มังกรยุทธ์] ของเรา 1 ตัว BP+5000 · คอสต์ (บนสนาม) ตั้งแต่ 10 = เจ็มแดง +1 ด้วย
     { kind: 'trigger', on: 'attack', levels: [], steps: [{ do: 'buffChosen', amount: 5000, ally: true, filter: { types: SPIRIT, family: BUDRAGON }, symbol: 'red', symbolIfMinCost: 10 }] },
-    // [ร่วมร่างซ้าย] เทิร์นละ 1 ครั้ง สามารถอัญเชิญการ์ดสปิริตเผ่า [มังกรยุทธ์] ในแทรชโดยไม่จ่ายคอสต์
+    // [รวมร่างซ้าย] เทิร์นละ 1 ครั้ง สามารถอัญเชิญการ์ดสปิริตเผ่า [มังกรยุทธ์] ในแทรชโดยไม่จ่ายคอสต์
     {
       kind: 'trigger',
       on: 'attack',
@@ -218,7 +218,7 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
           do: 'chooseOne',
           options: [
             { label: 'ทำลายสปิริต BP ไม่เกิน 3000 ทั้งหมด (ทั้งของเราและคู่แข่ง)', steps: [{ do: 'destroyAllOpponent', filter: { types: SPIRIT, maxBp: 3000 }, bothSides: true }] },
-            { label: 'ทำลายเบรฟของสปิริตร่วมร่างของคู่แข่ง 1 ใบ', if: { opponentHas: { hasBraves: true } }, steps: [{ do: 'destroyOpponentBrave' }] },
+            { label: 'ทำลายเบรฟของสปิริตรวมร่างของคู่แข่ง 1 ใบ', if: { opponentHas: { hasBraves: true } }, steps: [{ do: 'destroyOpponentBrave' }] },
           ],
         },
       ],
@@ -395,14 +395,14 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
   // BS35-R070 อิมาจินเบรฟ
   เทพมารเครื่องกล: [
     { kind: 'cannotAttack', levels: [1] },
-    // [ร่วมร่างขวา] จั่ว 1 · สปิริตของเราที่มี Ultra Shield เสื่อมสภาพอยู่ = ทำลาย ≤5000 ด้วย
+    // [รวมร่างขวา] จั่ว 1 · สปิริตของเราที่มี Ultra Shield เสื่อมสภาพอยู่ = ทำลาย ≤5000 ด้วย
     {
       kind: 'trigger',
       on: ['attack', 'block'],
       levels: [],
       steps: [draw(), when({ allyHas: { types: SPIRIT, hasUltraShield: true, state: 'exhausted' } }, [destroy({ types: SPIRIT, maxBp: 5000 })])],
     },
-    // [ร่วมร่างซ้าย] Ultra Shield : ม่วง/เหลือง (ผู้ร่วมร่าง)
+    // [รวมร่างซ้าย] Ultra Shield : ม่วง/เหลือง (ผู้รวมร่าง)
     { kind: 'effectImmune', levels: [], scope: 'self', colors: ['purple', 'yellow'], types: SHIELD_TYPES },
   ],
   // BS35-C079
@@ -501,7 +501,7 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
       },
     ]),
   ],
-  // BS35-C068 อิมาจินเบรฟ (ไม่มีเอฟเฟกต์ร่วมร่าง)
+  // BS35-C068 อิมาจินเบรฟ (ไม่มีเอฟเฟกต์รวมร่าง)
   เทพมารภูตรับใช้: [{ kind: 'cannotAttack', levels: [1] }],
   // BS35-C075
   'No.4 พาเลซคาสเซิล': [
@@ -713,7 +713,7 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
     },
     onAttack(L23, [may('นำสปิริตเผ่า [แปรรูป] ของเรา 1 ตัวกลับขึ้นมือ: สปิริตนี้ไม่ถูกป้องกันโดยสปิริตของคู่แข่ง', [{ do: 'returnOwnToHand', filter: { types: SPIRIT, family: FRUIT } }, { do: 'battleUnblockable', by: 'spirits' }], { allyHas: { types: SPIRIT, family: FRUIT } })]),
   ],
-  // BS35-R071 อิมาจินเบรฟ · [ร่วมร่างขวา] ผู้ร่วมร่างโจมตีอยู่ เมื่อเราใช้เมจิค (หลังเอฟเฟกต์ของเมจิค) · [ร่วมร่างซ้าย] สีเดียวกับเจ็มของผู้ร่วมร่าง
+  // BS35-R071 อิมาจินเบรฟ · [รวมร่างขวา] ผู้รวมร่างโจมตีอยู่ เมื่อเราใช้เมจิค (หลังเอฟเฟกต์ของเมจิค) · [รวมร่างซ้าย] สีเดียวกับเจ็มของผู้รวมร่าง
   เทพมารเจ้าหญิง: [
     { kind: 'cannotAttack', levels: [1] },
     { kind: 'trigger', on: 'allyMagicUsed', levels: [], if: { selfAttacking: true }, steps: [{ do: 'removeOpponentCores', count: 2, filter: { types: SPIRIT } }] },
@@ -808,7 +808,7 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
     onSummon(ALL2, [{ do: 'destroyAllOpponent', filter: { types: SPIRIT, maxCost: 5 } }, { do: 'mill', count: 1, per: { destroyedByThis: true } }]),
     { ...assault(L2, 2), if: braved },
   ],
-  // BS35-R065 / R066 "[ฟูจินเมียวโอ] และ [ไรจินเมียวโอ] ที่ร่วมร่างอยู่ของเรา" = ต้องร่วมร่างทั้งสองตัว
+  // BS35-R065 / R066 "[ฟูจินเมียวโอ] และ [ไรจินเมียวโอ] ที่รวมร่างอยู่ของเรา" = ต้องรวมร่างทั้งสองตัว
   ฟูจินเมียวโอ: [
     onAttack(ALL2, [destroy({ types: SPIRIT, costIn: [2, 4, 6] }), when(fuRaiBraved, [{ do: 'mill', count: 15 }])]),
     { kind: 'burstMagicBan', levels: L2, mode: 'notColor', color: 'blue', magicOnly: true, ownAttackStepOnly: true, if: fuRaiBraved },
@@ -820,7 +820,7 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
   // BS35-C072
   เทพมารฉลาม: [
     { kind: 'cannotAttack', levels: [1] },
-    // [ร่วมร่างขวา] "สามารถทำลายสปิริตที่มีคอร์ ≤2 เม็ด เพื่อให้ในเทิร์นนี้คู่แข่งใช้เมจิคคอสต์ ≤3 ในมือไม่ได้"
+    // [รวมร่างขวา] "สามารถทำลายสปิริตที่มีคอร์ ≤2 เม็ด เพื่อให้ในเทิร์นนี้คู่แข่งใช้เมจิคคอสต์ ≤3 ในมือไม่ได้"
     {
       kind: 'trigger',
       on: 'attack',
@@ -833,7 +833,7 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
         ),
       ],
     },
-    // [ร่วมร่างซ้าย] ส่งคอร์ 1 เม็ดบนสปิริตคู่แข่งลงรีเสิร์ฟ
+    // [รวมร่างซ้าย] ส่งคอร์ 1 เม็ดบนสปิริตคู่แข่งลงรีเสิร์ฟ
     { kind: 'trigger', on: 'attack', levels: [], steps: [{ do: 'removeOpponentCores', count: 1, filter: { types: SPIRIT } }] },
   ],
   // BS35-C083

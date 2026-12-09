@@ -234,10 +234,10 @@ export function buildRows(state: GameState, secret: (owner: PlayerId) => boolean
         add(null, e.negated === 'only' ? 'สูญเสียเอฟเฟกต์' : e.negated === 'locked' ? 'สูญเสียเอฟเฟกต์ · โจมตี/ป้องกันไม่ได้' : 'โจมตี/ป้องกันไม่ได้ในเทิร์นนี้', 'bad', [e.cardId]);
         break;
       case 'braved':
-        add(null, 'ร่วมร่างกับ', 'good', [e.cardId, e.hostId]);
+        add(null, 'รวมร่างกับ', 'good', [e.cardId, e.hostId]);
         break;
       case 'braveSeparated':
-        add(null, e.stays ? 'เบรฟแยกร่าง อยู่บนสนามต่อ' : e.to === 'hand' ? 'เบรฟกลับขึ้นมือพร้อมผู้ร่วมร่าง' : e.to ? 'เบรฟกลับเด็คพร้อมผู้ร่วมร่าง' : 'เบรฟลงแทรชพร้อมผู้ร่วมร่าง', 'info', [e.cardId]);
+        add(null, e.stays ? 'เบรฟแยกร่าง อยู่บนสนามต่อ' : e.to === 'hand' ? 'เบรฟกลับขึ้นมือพร้อมผู้รวมร่าง' : e.to ? 'เบรฟกลับเด็คพร้อมผู้รวมร่าง' : 'เบรฟลงแทรชพร้อมผู้รวมร่าง', 'info', [e.cardId]);
         break;
       case 'uTrigger':
         cur?.revealed.add(e.revealedId);
@@ -256,7 +256,10 @@ export function buildRows(state: GameState, secret: (owner: PlayerId) => boolean
         add(null, 'เบิร์สถูกทิ้ง', 'bad', [e.cardId]);
         break;
       case 'magicNegated':
-        add(null, 'เอฟเฟกต์เมจิคไร้ผล', 'bad', [e.cardId]);
+        add(null, 'เอฟเฟกต์ไร้ผล', 'bad', [e.cardId]);
+        break;
+      case 'effectsLostAll':
+        add(null, 'การ์ดบนสนามทั้งหมดสูญเสียเอฟเฟกต์ในเทิร์นนี้', 'bad', [e.bySource]);
         break;
       case 'evolved':
         add(null, `Evolution (คอร์ ${e.count}${e.soul ? ' + โซลคอร์' : ''})`, 'good', [e.cardId]);

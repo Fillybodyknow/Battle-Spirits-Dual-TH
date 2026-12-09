@@ -51,7 +51,7 @@ function inHand(s: GameState, player: PlayerId, cardNo: string): string {
   s.players[player].hand.push(id);
   return id;
 }
-/** Brave ร่วมร่างกับ host */
+/** Brave รวมร่างกับ host */
 function brave(s: GameState, host: string, name: string): string {
   const owner = s.cards[host]!.owner;
   const id = inHand(s, owner, no(name));
@@ -104,7 +104,7 @@ describe('Booster Set 04', () => {
     expect(effectBlocked(s, db, green, santetsu)).toBe(false);
   });
 
-  it('Ultra Shield ที่ Brave ให้ผู้ร่วมร่าง (ไฟเตอร์: เขียว/ฟ้า): เมจิคสีเขียวของคู่แข่งเลือกตัวนั้นไม่ได้', () => {
+  it('Ultra Shield ที่ Brave ให้ผู้รวมร่าง (ไฟเตอร์: เขียว/ฟ้า): เมจิคสีเขียวของคู่แข่งเลือกตัวนั้นไม่ได้', () => {
     const s = setup();
     const host = put(s, 'p2', no('นักบวชนินจา ฮิกุราชิ'), 1); // คอสต์ 3
     const fighter = brave(s, host, 'แขนเสื้อเกราะ ไฟเตอร์');
@@ -296,7 +296,7 @@ describe('Booster Set 04', () => {
 
   describe('นอร์ธซีโรด: สปิริตสีขาวที่อัญเชิญเป็นใบแรกสุดของเทิร์น ได้คอร์วอยด์ 1 เม็ด', () => {
     const normalCores = (s: GameState) => s.players.p1.reserve.filter((id) => !s.cores[id]!.isSoul);
-    /** อัญเชิญจากมือ (วาง Core 1 ดวง) หรือร่วมร่างทันทีถ้าระบุ braveOnto */
+    /** อัญเชิญจากมือ (วาง Core 1 ดวง) หรือรวมร่างทันทีถ้าระบุ braveOnto */
     function summon(s: GameState, name: string, braveOnto?: string): { x: GameState; id: string } {
       const cardNo = no(name);
       const id = inHand(s, 'p1', cardNo);
@@ -333,7 +333,7 @@ describe('Booster Set 04', () => {
       expect(x.cards[id]!.cores).toHaveLength(1);
     });
 
-    it('อัญเชิญ Brave ร่วมร่างทันทีเป็นใบแรก แล้วอัญเชิญสปิริตขาว → ไม่ได้ (Brave นับเป็นการอัญเชิญ)', () => {
+    it('อัญเชิญ Brave รวมร่างทันทีเป็นใบแรก แล้วอัญเชิญสปิริตขาว → ไม่ได้ (Brave นับเป็นการอัญเชิญ)', () => {
       const s = setup();
       put(s, 'p1', no('No.1 นอร์ธซีโรด'), 0);
       const host = put(s, 'p1', no('นักบวชนินจา ฮิกุราชิ'), 1); // คอสต์ 3
@@ -344,7 +344,7 @@ describe('Booster Set 04', () => {
     });
   });
 
-  it('โอคิดาคุ (ร่วมร่าง): ผู้ร่วมร่างโจมตีแล้วเราใช้เมจิค → ในการต่อสู้นี้เจ็มกลายเป็นเหลือง 2 เม็ด (ไลฟ์คู่แข่ง -2)', () => {
+  it('โอคิดาคุ (รวมร่าง): ผู้รวมร่างโจมตีแล้วเราใช้เมจิค → ในการต่อสู้นี้เจ็มกลายเป็นเหลือง 2 เม็ด (ไลฟ์คู่แข่ง -2)', () => {
     let s = setup();
     const host = put(s, 'p1', no('นักรบเครื่องกล ชิรานุอิ'), 1); // คอสต์ 5 เจ็มขาว 1
     brave(s, host, 'โอคิดาคุ');
@@ -352,7 +352,7 @@ describe('Booster Set 04', () => {
     s = act(act(s, { type: 'endMain', player: 'p1' }), { type: 'declareAttack', player: 'p1', attackerId: host });
     if (s.battle?.flash?.priority === 'p2') s = act(s, { type: 'passFlash', player: 'p2' });
     s = magic(s, 'เยลโล่รีคัฟเวอร์');
-    // ร่างต้น (ขาว) ร่วมร่างโอคิดาคุ (เหลือง) = เป็นสปิริตสีเหลืองด้วย (กติกา 04: ได้รับสีจากเบรฟ) → ฟื้นสภาพตัวนี้ได้
+    // ร่างต้น (ขาว) รวมร่างโอคิดาคุ (เหลือง) = เป็นสปิริตสีเหลืองด้วย (กติกา 04: ได้รับสีจากเบรฟ) → ฟื้นสภาพตัวนี้ได้
     expect(s.choice).toMatchObject({ kind: 'card', candidates: [host] });
     s = choose(s, host);
     expect(s.cards[host]!.state).toBe('refresh');

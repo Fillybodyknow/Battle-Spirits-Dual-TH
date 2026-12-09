@@ -142,6 +142,40 @@ describe('Booster Set 16 (แดง)', () => {
     expect(s.players.p2.life.length).toBe(life - 1);
   });
 
+  it('อัลติเมท ไก-อสุรา + ดาร์คแมทเทอร์ดราก้อน/เดบริ-ซาร์ด: มีคอร์ตัวละ 1 เม็ด = ไม่มีคอร์ถูกวาง → ไม่ส่งไลฟ์ · มีคอร์เกิน = ย้ายส่วนเกิน เหลือตัวละ 1 → ส่งไลฟ์ (ผู้เล่นถาม 86.7.4)', () => {
+    for (const extra of [0, 1]) {
+      let s = setup();
+      const gai = put(s, 'p1', no('อัลติเมท ไก-อสุรา'), 1);
+      const dm = put(s, 'p1', no('ดาร์คแมทเทอร์ดราก้อน'), 1 + extra);
+      const db2 = put(s, 'p1', no('เดบริ-ซาร์ด'), 1 + extra);
+      s.players.p2.deck.unshift(card(s, 'p2', DARIU, 'hand'));
+      s.players.p2.hand.pop();
+      const life = s.players.p2.life.length;
+      queue(s, 'p1', gai, [{ do: 'uTrigger', then: [{ do: 'allCoresToSelf', then: [{ do: 'opponentLifeToReserve', count: 1 }] }] }]);
+      s = act(s, { type: 'endMain', player: 'p1' });
+      expect(s.cards[dm]!.cores).toHaveLength(1);
+      expect(s.cards[db2]!.cores).toHaveLength(1);
+      expect(s.cards[gai]!.cores).toHaveLength(1 + 2 * extra);
+      expect(s.players.p2.life.length).toBe(extra ? life - 1 : life);
+    }
+  });
+
+  it('อัลติเมท ไก-อสุรา: เซฟิโร-แอรีส Lv3 (ของคู่แข่ง) ล็อกคอร์บนสปิริตทุกคน = ย้ายคอร์ไม่ได้ → ไม่ส่งไลฟ์ (ผู้เล่นรายงาน 86.7.4)', () => {
+    let s = setup();
+    const gai = put(s, 'p1', no('อัลติเมท ไก-อสุรา'), 1);
+    const a = put(s, 'p1', DARIU, 2);
+    put(s, 'p2', no('เทพพฤกษาแกะขาว เซฟิโร-แอรีส'), 4); // Lv3
+    s.players.p2.deck.unshift(card(s, 'p2', DARIU, 'hand'));
+    s.players.p2.hand.pop();
+    const life = s.players.p2.life.length;
+    queue(s, 'p1', gai, [{ do: 'uTrigger', then: [{ do: 'allCoresToSelf', then: [{ do: 'opponentLifeToReserve', count: 1 }] }] }]);
+    s = act(s, { type: 'endMain', player: 'p1' });
+    expect(s.cards[a]!.cores).toHaveLength(2);
+    expect(s.players.p1.field).toContain(a);
+    expect(s.cards[gai]!.cores).toHaveLength(1);
+    expect(s.players.p2.life.length).toBe(life);
+  });
+
   it('อัลติเมท ซีคเวิร์ม: สปิริตเผ่า [มังกรดวงดาว] ตัวอื่นของเราโจมตี = True-Rage (คู่แข่งต้องป้องกันถ้าทำได้)', async () => {
     const { blockForced } = await import('../src/rules');
     let s = setup();
@@ -369,7 +403,7 @@ describe('Booster Set 16 (ม่วง)', () => {
     expect(fieldCost(s, db, ult)).toBe(7);
   });
 
-  it('ดาร์คเวิร์ม โนวา-เรมแนนต์: ระหว่างอยู่บนสนาม สปิริตทั้งหมดร่วมร่างไม่ได้', () => {
+  it('ดาร์คเวิร์ม โนวา-เรมแนนต์: ระหว่างอยู่บนสนาม สปิริตทั้งหมดรวมร่างไม่ได้', () => {
     const s = setup();
     put(s, 'p2', no('ดาร์คเวิร์ม โนวา-เรมแนนต์'), 1);
     const host = put(s, 'p1', no('ช้างเพลิงระเบิด แม็กซิมัส'), 1);
@@ -379,7 +413,7 @@ describe('Booster Set 16 (ม่วง)', () => {
     expect(r.ok).toBe(false);
   });
 
-  it('ดาร์คเวิร์ม โนวา-เรมแนนต์ ถูกอัญเชิญ: ทำลายเบรฟของสปิริตร่วมร่างทุกฝ่าย แต่ไม่ทำลายเบรฟบนอัลติเมท · เบรฟของเราลงแทรชของเรา (ผู้เล่นรายงาน 86.7.2)', () => {
+  it('ดาร์คเวิร์ม โนวา-เรมแนนต์ ถูกอัญเชิญ: ทำลายเบรฟของสปิริตรวมร่างทุกฝ่าย แต่ไม่ทำลายเบรฟบนอัลติเมท · เบรฟของเราลงแทรชของเรา (ผู้เล่นรายงาน 86.7.2)', () => {
     let s = setup();
     const braveNo = db.all().find((c) => c.type === 'brave' && !c.braveCondition?.family && !c.braveCondition?.imagine && (c.braveCondition?.minCost ?? 0) <= 6)!.cardNo;
     const ownSpirit = put(s, 'p1', no('ช้างเพลิงระเบิด แม็กซิมัส'), 1);

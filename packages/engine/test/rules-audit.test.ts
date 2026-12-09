@@ -9,8 +9,8 @@ const db = loadAllCards();
 const byName = (name: string) => db.all().find((c) => c.name === name)!.cardNo;
 
 const DARIU = byName('มุฉะดาริว'); // BS01 คอสต์ 1, Lv1 1 3000 / Lv2 3 6000 / Lv3 5 8000, ไม่มีเอฟเฟกต์
-const JET = byName('เจ็ทคารูร่า'); // Brave คอสต์ 5 (ลดฟ้า 4), เมื่อเบรฟนี้ถูกอัญเชิญ: จั่ว 2 แล้วทิ้ง 2, ร่วมร่างคอสต์ 1+
-const HAWK = byName('เหยี่ยวชุดเกราะ ชุยรัน-ฮอว์ค'); // Brave คอสต์ 1 Flash [Quick], ร่วมร่างคอสต์ 6+
+const JET = byName('เจ็ทคารูร่า'); // Brave คอสต์ 5 (ลดฟ้า 4), เมื่อเบรฟนี้ถูกอัญเชิญ: จั่ว 2 แล้วทิ้ง 2, รวมร่างคอสต์ 1+
+const HAWK = byName('เหยี่ยวชุดเกราะ ชุยรัน-ฮอว์ค'); // Brave คอสต์ 1 Flash [Quick], รวมร่างคอสต์ 6+
 const OGUMA = byName('นักพรตชั่วร้าย โอกุมะ'); // คอสต์ 6, Lv2 (2 คอร์) BP 7000, ถูกทำลายโดยคู่แข่ง: ทิ้งเด็คเรา 4 ใบเพื่อคงอยู่
 const KUROHAGANE = byName('ชิโนบิโชกุน คุโระฮางาเนะ'); // Soul Burst: หลังจากสปิริตเราถูกทำลาย/สูญสลายโดยคู่แข่ง
 
@@ -57,8 +57,8 @@ function fails(s: GameState, action: Action): string {
 const normalReserve = (s: GameState, p: PlayerId) => s.players[p].reserve.filter((id) => !s.cores[id]!.isSoul);
 const toAttack = (s: GameState) => act(s, { type: 'endMain', player: 'p1' });
 
-describe('กติกา 03 ข้อ 3 / 04: อัญเชิญเบรฟมาร่วมร่างทันที → "เมื่อเบรฟนี้ถูกอัญเชิญ" ทำงาน', () => {
-  it('เจ็ทคารูร่าร่วมร่างทันที: จั่ว 2 แล้วทิ้ง 2', () => {
+describe('กติกา 03 ข้อ 3 / 04: อัญเชิญเบรฟมารวมร่างทันที → "เมื่อเบรฟนี้ถูกอัญเชิญ" ทำงาน', () => {
+  it('เจ็ทคารูร่ารวมร่างทันที: จั่ว 2 แล้วทิ้ง 2', () => {
     let s = setup();
     const host = put(s, 'p1', DARIU, 1);
     const jet = inHand(s, 'p1', JET);
@@ -136,8 +136,8 @@ describe('กติกา 06 ข้อ 3.2: สปิริตรอด (ไม�
   });
 });
 
-describe('กติกา 04: เบรฟที่มี [Quick] อัญเชิญมาร่วมร่างทันทีในแอทแท็คสเต็ปได้', () => {
-  it('ชุยรัน-ฮอว์คร่วมร่างกับโอกุมะที่กำลังโจมตี ใน Flash1 (จ่ายจากรีเสิร์ฟ)', () => {
+describe('กติกา 04: เบรฟที่มี [Quick] อัญเชิญมารวมร่างทันทีในแอทแท็คสเต็ปได้', () => {
+  it('ชุยรัน-ฮอว์ครวมร่างกับโอกุมะที่กำลังโจมตี ใน Flash1 (จ่ายจากรีเสิร์ฟ)', () => {
     let s = setup();
     const host = put(s, 'p1', OGUMA, 1);
     const hawk = inHand(s, 'p1', HAWK);
@@ -155,7 +155,7 @@ describe('กติกา 04: เบรฟที่มี [Quick] อัญเ�
     expect(s.battle?.flash).toMatchObject({ priority: 'p2', consecutivePasses: 0 });
   });
 
-  it('เบรฟที่ไม่มี [Quick] ยังร่วมร่างใน Flash ไม่ได้', () => {
+  it('เบรฟที่ไม่มี [Quick] ยังรวมร่างใน Flash ไม่ได้', () => {
     let s = setup();
     const host = put(s, 'p1', DARIU, 1);
     const jet = inHand(s, 'p1', JET);
@@ -277,7 +277,7 @@ describe('กติกา 04 ข้อ 2.1: เบรฟที่ไม่คง
     const c = s.choice;
     expect(c?.kind === 'option' && c.player === 'p2').toBe(true);
     if (c?.kind !== 'option') return;
-    const k = c.options.indexOf('ให้เบรฟกลับขึ้นมือ (ตามผู้ร่วมร่าง)');
+    const k = c.options.indexOf('ให้เบรฟกลับขึ้นมือ (ตามผู้รวมร่าง)');
     expect(k).toBeGreaterThanOrEqual(0);
     s = act(s, { type: 'choose', player: 'p2', pick: k });
     expect(s.players.p2.hand).toContain(jet);
@@ -287,7 +287,7 @@ describe('กติกา 04 ข้อ 2.1: เบรฟที่ไม่คง
 });
 
 describe('กติกา 04: สลับเบรฟบนสปิริตรวมร่างสองตัว โดยไม่ต้องแยกร่างก่อน', () => {
-  const TEPPO = byName('เท็ปโปนานะฟุชิ'); // Brave ร่วมร่างคอสต์ 4+
+  const TEPPO = byName('เท็ปโปนานะฟุชิ'); // Brave รวมร่างคอสต์ 4+
   const KABUTO = db.all().find((c) => c.type === 'spirit' && c.cost >= 4 && c.cost <= 6)!.cardNo;
 
   function twoFused(opts: { exhaustedA?: boolean } = {}) {
@@ -317,7 +317,7 @@ describe('กติกา 04: สลับเบรฟบนสปิริต�
     expect(s.cards[b]!.state).toBe('exhausted');
   });
 
-  it('เบรฟอีกตัวร่วมร่างกับร่างเดิมไม่ได้ (คอสต์ไม่ถึง): สลับไม่ได้', () => {
+  it('เบรฟอีกตัวรวมร่างกับร่างเดิมไม่ได้ (คอสต์ไม่ถึง): สลับไม่ได้', () => {
     const s = setup();
     const small = put(s, 'p1', DARIU, 1); // คอสต์ 1
     const big = put(s, 'p1', KABUTO, 1);

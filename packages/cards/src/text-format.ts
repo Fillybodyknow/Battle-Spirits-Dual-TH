@@ -7,8 +7,8 @@
  *  - คำอธิบายท้ายบรรทัดหัวข้อ เช่น "      (มี/ไม่มี)" จะถูกตัดทิ้ง
  *  - บล็อกที่ไม่ได้ขึ้นต้นด้วยการ์ด = รายการเด็ค บรรทัดละ "<ชื่อการ์ด> <จำนวน>"
  *  - บรรทัดที่ขึ้นต้นด้วย "(" = หมายเหตุ (บรรทัดย่อหน้าที่ตามมาเป็นหมายเหตุด้วย) ไม่นำไปใช้
- *  - "Brave: เงื่อนไขร่วมร่าง : คอสต์ตั้งแต่ N ขึ้นไป" + ย่อหน้า "เอฟเฟกต์ติดตัวที่ให้ผู้ร่วมร่าง: BP +N"
- *    บรรทัดย่อหน้าใต้ Brave ที่ขึ้นต้นด้วย "[" = เอฟเฟกต์ที่ผู้ร่วมร่างได้รับ (เป็นบรรทัดเอฟเฟกต์ granted: true)
+ *  - "Brave: เงื่อนไขรวมร่าง : คอสต์ตั้งแต่ N ขึ้นไป" + ย่อหน้า "เอฟเฟกต์ติดตัวที่ให้ผู้รวมร่าง: BP +N"
+ *    บรรทัดย่อหน้าใต้ Brave ที่ขึ้นต้นด้วย "[" = เอฟเฟกต์ที่ผู้รวมร่างได้รับ (เป็นบรรทัดเอฟเฟกต์ granted: true)
  *  - เอฟเฟกต์ที่ขึ้นต้นด้วย "การ์ด...นี้บนมือเรา" = ทำงานขณะการ์ดอยู่บนมือ (hand: true)
  *
  * ไฟล์นี้ import แค่ type เพื่อให้สคริปต์รันด้วย node ได้ตรง ๆ (type stripping)
@@ -25,13 +25,13 @@ export interface TextEffect {
   keyword?: string;
   /** ข้อความเอฟเฟกต์ดิบ (ยังไม่แปลงเป็นข้อมูล รอขั้นที่ 3) */
   text: string;
-  /** Brave: เอฟเฟกต์ที่ผู้ร่วมร่างได้รับ */
+  /** Brave: เอฟเฟกต์ที่ผู้รวมร่างได้รับ */
   granted?: true;
-  /** อิมาจินเบรฟ (กติกา 17): เอฟเฟกต์ [ร่วมร่างขวา] / [ร่วมร่างซ้าย] = ผู้ร่วมร่างฝั่งนั้นเท่านั้น */
+  /** อิมาจินเบรฟ (กติกา 17): เอฟเฟกต์ [รวมร่างขวา] / [รวมร่างซ้าย] = ผู้รวมร่างฝั่งนั้นเท่านั้น */
   side?: 'right' | 'left';
   /** ทำงานขณะการ์ดอยู่บนมือ */
   hand?: true;
-  /** "[ร่วมร่าง][LvX] ..." บนสปิริต: ทำงานเฉพาะตอนสปิริตนี้ร่วมร่างกับ Brave อยู่ */
+  /** "[รวมร่าง][LvX] ..." บนสปิริต: ทำงานเฉพาะตอนสปิริตนี้รวมร่างกับ Brave อยู่ */
   whileBraved?: true;
   /** "Flash ..." ของสปิริต/การ์ดที่ไม่ใช่ Magic ที่ไม่มีคีย์เวิร์ด (ใช้ใน Flash Timing) */
   flash?: true;
@@ -131,6 +131,8 @@ function splitBlocks(text: string): Line[][] {
 }
 
 export function parseCardText(text: string, options: ParseOptions): ParsedCardSet {
+  // คำทางการ = "รวมร่าง" (合体 · เจ้าของโปรเจกต์กำหนด 86.7.5) · ไฟล์ที่ยังเขียนแบบเดิม "ร่วมร่าง" อ่านได้เหมือนกัน
+  text = text.split('ร่วมร่าง').join('รวมร่าง');
   const errors: string[] = [];
   const cards: CardDefInput[] = [];
   const deckLines: Line[] = [];
@@ -353,7 +355,7 @@ function parseCardBlock(block: Line[], autoCardNo: string, errors: string[]): Ca
   }
   for (const line of children.get('เอฟเฟกต์') ?? []) effectLine(line);
 
-  // Brave: เงื่อนไขร่วมร่าง + เอฟเฟกต์ติดตัวที่ให้ผู้ร่วมร่าง
+  // Brave: เงื่อนไขรวมร่าง + เอฟเฟกต์ติดตัวที่ให้ผู้รวมร่าง
   let braveCondition: CardDefInput['braveCondition'];
   const braveField = fields.get('Brave');
   if (braveField) {
@@ -363,19 +365,19 @@ function parseCardBlock(block: Line[], autoCardNo: string, errors: string[]): Ca
     // BS27 เทพมารเพลิง: "สปิริตคอสต์ไม่เกิน N" (コストN以下)
     const maxCost = braveField.value.match(/คอสต์ไม่เกิน\s*(\d+)/);
     const exactCost = minCost || maxCost ? null : braveField.value.match(/คอสต์\s*(\d+)(?!\d)(?!\s*ขึ้นไป)/);
-    // "ร่วมร่างกับสปิริตเผ่าดีว่า" / "เผ่า [ดีว่า]" (BS07 ชุดตุ๊กตาฟูริน)
+    // "รวมร่างกับสปิริตเผ่าดีว่า" / "เผ่า [ดีว่า]" (BS07 ชุดตุ๊กตาฟูริน)
     const family = braveField.value.match(/เผ่า\s*\[?([^\],\s]+)\]?/);
     // BS27: "เผ่า [A]/[B]/[C]" = เผ่าใดเผ่าหนึ่ง · "เผ่า [A] หรือสปิริตคอสต์ตั้งแต่ N" = อย่างใดอย่างหนึ่ง
     const familyList = [...(braveField.value.match(/เผ่า\s*((?:\[[^\]]+\]\s*\/?\s*)+)/)?.[1] ?? '').matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]!.trim());
     const orMinCost = !!(minCost || exactCost) && !!family && /หรือ/.test(braveField.value);
     const bp = all.match(/BP\s*\+\s*(\d+)/);
-    // "ร่วมร่างกับสปิริตที่ไม่มีข้อความเอฟเฟกต์" (BS09)
+    // "รวมร่างกับสปิริตที่ไม่มีข้อความเอฟเฟกต์" (BS09)
     const noEffectText = /ไม่มีข้อความเอฟเฟกต์/.test(braveField.value);
-    // "ร่วมร่างกับสปิริต/อัลติเมท" (BS12 โอคุริดาระ)
-    const ultimateOnly = /ร่วมร่างกับอัลติเมท/.test(braveField.value);
+    // "รวมร่างกับสปิริต/อัลติเมท" (BS12 โอคุริดาระ)
+    const ultimateOnly = /รวมร่างกับอัลติเมท/.test(braveField.value);
     const orUltimateMinCost = /หรืออัลติเมทคอสต์ตั้งแต่/.test(braveField.value);
     const ultimate = braveField.value.includes('สปิริต/อัลติเมท') || ultimateOnly || orUltimateMinCost;
-    // "ร่วมร่างกับสปิริตที่มี Summon Bolt" (BS26 เบรฟอาร์โก)
+    // "รวมร่างกับสปิริตที่มี Summon Bolt" (BS26 เบรฟอาร์โก)
     const keyword = braveField.value.match(/สปิริตที่มี\s+([A-Za-z][A-Za-z ]*?)\s*,/);
     if (!minCost && !maxCost && !exactCost && !family && !noEffectText && !keyword) errIn(braveField.line, 'Brave ต้องระบุ "คอสต์ตั้งแต่ N ขึ้นไป" หรือ "สปิริตเผ่า..." หรือ "สปิริตที่ไม่มีข้อความเอฟเฟกต์"');
     braveCondition = {
@@ -392,7 +394,7 @@ function parseCardBlock(block: Line[], autoCardNo: string, errors: string[]): Ca
       ...(ultimateOnly ? { ultimateOnly: true } : {}),
       ...(bp ? { bp: Number(bp[1]) } : {}),
     };
-    // อิมาจินเบรฟ (กติกา 17): เงื่อนไข/BP+ ฝั่งซ้ายแยก · ร่วมร่างได้ 2 ตัว (ขวา + ซ้าย)
+    // อิมาจินเบรฟ (กติกา 17): เงื่อนไข/BP+ ฝั่งซ้ายแยก · รวมร่างได้ 2 ตัว (ขวา + ซ้าย)
     const leftField = imagine ? fields.get('Brave ซ้าย') : undefined;
     if (imagine) {
       if (!leftField) errIn(braveField.line, 'อิมาจินเบรฟ ("Brave ขวา:") ต้องมีหัวข้อ "Brave ซ้าย:"');
@@ -414,7 +416,7 @@ function parseCardBlock(block: Line[], autoCardNo: string, errors: string[]): Ca
         const text = line.text.trim();
         if (text.startsWith('(')) continue; // หมายเหตุ
         if (text.startsWith('[')) effects.push({ text, granted: true, ...(side ? { side } : {}) });
-        // บรรทัดต่อของเอฟเฟกต์ร่วมร่างก่อนหน้า ("เมื่อร่วมร่างกับสปิริตเผ่า [ดีว่า], นอกจากนี้...")
+        // บรรทัดต่อของเอฟเฟกต์รวมร่างก่อนหน้า ("เมื่อรวมร่างกับสปิริตเผ่า [ดีว่า], นอกจากนี้...")
         else if (effects.length > 0 && effects[effects.length - 1]!.granted) effects[effects.length - 1]!.text += ' ' + text;
       }
     };
@@ -497,8 +499,8 @@ function parseSummonCondition(text: string, err: (msg: string) => void): unknown
 
 function parseEffectLine(line: Line, type: CardDefInput['type'] | undefined, err: (msg: string) => void): TextEffect {
   let rest = line.text.trim();
-  // "[ร่วมร่าง][Lv2][Lv3] ..." = เอฟเฟกต์ที่ทำงานตอนสปิริตนี้ร่วมร่างอยู่
-  const braved = rest.match(/^\[ร่วมร่าง\]\s*(?=\[Lv)/);
+  // "[รวมร่าง][Lv2][Lv3] ..." = เอฟเฟกต์ที่ทำงานตอนสปิริตนี้รวมร่างอยู่
+  const braved = rest.match(/^\[รวมร่าง\]\s*(?=\[Lv)/);
   if (braved) {
     const inner = parseEffectLine({ ...line, text: rest.slice(braved[0].length) }, type, err);
     return { ...inner, whileBraved: true };

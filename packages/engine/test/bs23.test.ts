@@ -165,7 +165,7 @@ describe('Booster Set 23 (X ยุค 12 ราศี + CP14)', () => {
     expect(s.players.p2.trashCores.length).toBe(trash + 1);
   });
 
-  it('อควา-เอลิซิออน: รีเฟรชสเต็ป สปิริตไม่ร่วมร่างฟื้นสภาพแค่ 1 ตัว (เจ้าของเทิร์นเลือก) เน็กซัสฟื้นไม่ได้', () => {
+  it('อควา-เอลิซิออน: รีเฟรชสเต็ป สปิริตไม่รวมร่างฟื้นสภาพแค่ 1 ตัว (เจ้าของเทิร์นเลือก) เน็กซัสฟื้นไม่ได้', () => {
     let s = setup();
     put(s, 'p2', no('จักรกลเทพคนโท อควา-เอลิซิออน'), 1);
     const big = put(s, 'p1', no('เทพมังกรพฤษภทอง ดราโกนิก-ทอรัส'), 1);
@@ -235,6 +235,77 @@ describe('Booster Set 23 (X ยุค 12 ราศี + CP14)', () => {
     expect(s.cards[victim]!.cores.length).toBe(2);
   });
 
+  describe('เซฟิโร-แอรีส Lv3: เอฟเฟกต์ที่นำคอร์ออกจากสปิริตเองก็ทำไม่ได้ (ไล่แก้ทุก step · 86.7.5)', () => {
+    /** สปิริตของ p1 ที่มีโซลคอร์ 1 + คอร์ธรรมดา 2 · lock = มีเซฟิโร-แอรีส Lv3 ของ p2 */
+    function base(lock: boolean) {
+      const s = setup();
+      if (lock) put(s, 'p2', no('เทพพฤกษาแกะขาว เซฟิโร-แอรีส'), 4);
+      const sp = put(s, 'p1', DARIU, 2);
+      const sc = s.players.p1.reserve.find((c) => s.cores[c]!.isSoul)!;
+      s.players.p1.reserve = s.players.p1.reserve.filter((c) => c !== sc);
+      s.cards[sp]!.cores.unshift(sc);
+      return { s, sp, sc };
+    }
+    const queue = (s: GameState, src: string, steps: Step[]) => {
+      s.queue = [...s.queue, { controller: 'p1', sourceId: src, steps, paidWithSoul: false, trashWhenDone: false }];
+    };
+    const run = (s: GameState) => act(s, { type: 'moveCores', player: 'p1', moves: [] });
+
+    it('"สามารถส่งโซลคอร์ลงแทรช เพื่อ…" = ล็อก → ไม่ถาม และไม่ได้ผลท่อนหลัง · ไม่ล็อก → ถาม', () => {
+      for (const lock of [false, true]) {
+        let { s, sp } = base(lock);
+        const hand = s.players.p1.hand.length;
+        queue(s, sp, [{ do: 'chooseOne', options: [{ label: 'ส่งโซลคอร์ลงแทรช: จั่ว 1 ใบ', steps: [{ do: 'soulToTrash' }, { do: 'draw', count: 1 }] }, { label: 'ไม่ใช้', steps: [] }] }]);
+        s = run(s);
+        expect(s.choice?.kind === 'option').toBe(!lock);
+        if (s.choice) s = choose(s, 0);
+        expect(s.players.p1.hand.length).toBe(lock ? hand : hand + 1);
+      }
+    });
+
+    it('Soul Drive (soulToVoid) / ส่งโซลคอร์ลงรีเสิร์ฟ / ย้ายโซลคอร์ไปสปิริตอื่น = โซลคอร์อยู่ที่เดิม', () => {
+      for (const steps of [[{ do: 'soulToVoid' }], [{ do: 'soulToReserve' }], [{ do: 'soulToAlly', from: 'self' }]] as Step[][]) {
+        let { s, sp, sc } = base(true);
+        put(s, 'p1', DARIU, 1);
+        queue(s, sp, steps);
+        s = run(s);
+        if (s.choice?.kind === 'card') s = choose(s, s.choice.candidates[0]!);
+        expect(s.cards[sp]!.cores).toContain(sc);
+        expect(s.cores[sc]).toBeTruthy();
+      }
+    });
+
+    it('นำคอร์จากสปิริตเรามาวาง / ส่งคอร์ทั้งหมดของสปิริตเราลงแทรช = ไม่มีตัวให้เลือก', () => {
+      for (const step of [{ do: 'allyCoreToSelf', count: 1 }, { do: 'chosenAllyCoresToTrash', filter: {} }] as Step[]) {
+        let { s, sp } = base(true);
+        const other = put(s, 'p1', DARIU, 2);
+        queue(s, sp, [step]);
+        s = run(s);
+        expect(s.choice).toBeFalsy();
+        expect(s.cards[other]!.cores).toHaveLength(2);
+      }
+    });
+
+    it('Seal จากโซลคอร์บนสปิริตนี้ = ไม่ย้าย (ไลฟ์ไม่เพิ่ม)', () => {
+      let { s, sp, sc } = base(true);
+      const life = s.players.p1.life.length;
+      queue(s, sp, [{ do: 'seal', from: 'self' }]);
+      s = run(s);
+      expect(s.cards[sp]!.cores).toContain(sc);
+      expect(s.players.p1.life.length).toBe(life);
+    });
+
+    it('[Evolution] ดึงคอร์จากสปิริตที่ถูกล็อกไม่ได้', () => {
+      const s = setup();
+      put(s, 'p2', no('เทพพฤกษาแกะขาว เซฟิโร-แอรีส'), 4);
+      const evo = db.all().find((c) => c.type === 'spirit' && c.abilities.some((a) => a.kind === 'evolution' && a.levels.includes(1)))!;
+      const host = put(s, 'p1', evo.cardNo, 1);
+      const from = put(s, 'p1', DARIU, 2);
+      const r = applyAction(s, { type: 'evolve', player: 'p1', cardId: host, cores: [s.cards[from]!.cores[0]!] } as Action, db);
+      expect(!r.ok && r.error.code).toBe('CORE_LOCKED');
+    });
+  });
+
   it('เซฟิโร-แอรีส Lv3 + สุสานของจักรพรรดิมาร Lv2: ส่งคอร์บนตัวที่โจมตีลงแทรชไม่ได้ = โจมตีไม่ได้ (Q3335 · ผู้เล่นรายงาน 86.3.1)', () => {
     let s = setup();
     put(s, 'p2', no('เทพพฤกษาแกะขาว เซฟิโร-แอรีส'), 4);
@@ -268,12 +339,12 @@ describe('Booster Set 23 (X ยุค 12 ราศี + CP14)', () => {
     }
   });
 
-  it('รีน [ร่วมร่าง][Lv3]: ได้รับเผ่าทั้งหมดของสปิริตเรา · ไลรา: นับเป็นสปิริต 2 ตัว', async () => {
+  it('รีน [รวมร่าง][Lv3]: ได้รับเผ่าทั้งหมดของสปิริตเรา · ไลรา: นับเป็นสปิริต 2 ตัว', async () => {
     const { countAllies } = await import('../src/rules');
     const s = setup();
     const rean = put(s, 'p1', no('สัตว์ดวงดาวกิเลน รีน'), 4);
     put(s, 'p1', no('เด็กสมิง แพนเซอร์'), 1);
-    // [ร่วมร่าง]: ต้องมีเบรฟร่วมร่าง
+    // [รวมร่าง]: ต้องมีเบรฟรวมร่าง
     s.cards['rean-brave'] = { id: 'rean-brave', cardNo: db.all().find((c) => c.type === 'brave')!.cardNo, owner: 'p1', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
     s.cards[rean]!.braves.push('rean-brave');
     expect(cardFamilies(s, db, rean)).toContain('สมิงหัว');
@@ -313,7 +384,7 @@ describe('BS23 พริซมอร์โฟ', () => {
 });
 
 describe('ตีระบุ: ตัวที่ถูกระบุออกจากสนามก่อนป้องกัน = การโจมตีจบ (เจ้าของโปรเจกต์กำหนด)', () => {
-  it('ซาจิตโต้-อพอลโลดราก้อน Lv3 ร่วมร่าง: ตีระบุแล้วทำลายตัวที่ระบุเอง → ตีระบุไม่สำเร็จ กลายเป็นการโจมตีปกติ ไม่ป้องกัน = ไลฟ์คู่แข่งลดตามเจ็ม (Q&A ทางการ Q24506 · เดิมจบการโจมตี)', () => {
+  it('ซาจิตโต้-อพอลโลดราก้อน Lv3 รวมร่าง: ตีระบุแล้วทำลายตัวที่ระบุเอง → ตีระบุไม่สำเร็จ กลายเป็นการโจมตีปกติ ไม่ป้องกัน = ไลฟ์คู่แข่งลดตามเจ็ม (Q&A ทางการ Q24506 · เดิมจบการโจมตี)', () => {
     let s = setup();
     const sagi = put(s, 'p1', no('เทพอัศวินมังกรแสง ซาจิตโต้-อพอลโลดราก้อน'), 5); // Lv3
     brave(s, sagi, no('เกราะดาวกระทิงทอง เบรฟทอรัส'));
@@ -348,8 +419,8 @@ describe('ตีระบุ: ตัวที่ถูกระบุออก�
   });
 });
 
-describe('บรรทัด [ร่วมร่าง] ของสปิริต = มีผลเฉพาะตอนมีเบรฟร่วมร่าง', () => {
-  it('สไตรค์เวิร์ม-เลโอ [ร่วมร่าง][Lv3]: สปิริต [ดาราจักร] ของเราได้รับเจ็มขาว +1 เฉพาะตอนเลโอมีเบรฟร่วมร่าง (รายงานผู้เล่น: เคยแจกโดยไม่ได้ร่วมร่าง)', () => {
+describe('บรรทัด [รวมร่าง] ของสปิริต = มีผลเฉพาะตอนมีเบรฟรวมร่าง', () => {
+  it('สไตรค์เวิร์ม-เลโอ [รวมร่าง][Lv3]: สปิริต [ดาราจักร] ของเราได้รับเจ็มขาว +1 เฉพาะตอนเลโอมีเบรฟรวมร่าง (รายงานผู้เล่น: เคยแจกโดยไม่ได้รวมร่าง)', () => {
     const s = setup();
     const leo = put(s, 'p1', no('เทพมังกรจักรกลสิงห์ สไตรค์เวิร์ม-เลโอ'), 4); // Lv3
     const white = () => fieldSymbols(s, db, 'p1').white ?? 0;
@@ -358,11 +429,11 @@ describe('บรรทัด [ร่วมร่าง] ของสปิริ
     const id = 'leo-brave';
     s.cards[id] = { id, cardNo: bv, owner: 'p1', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
     s.cards[leo]!.braves.push(id);
-    // ร่วมร่างแล้ว: เลโอ (ดาราจักร) ได้เจ็มขาวเพิ่ม 1 เม็ด
+    // รวมร่างแล้ว: เลโอ (ดาราจักร) ได้เจ็มขาวเพิ่ม 1 เม็ด
     expect(white()).toBe(alone + 1);
   });
 
-  it('กิเลน รีน [ร่วมร่าง][Lv3]: ได้รับเผ่าของสปิริตอื่นเฉพาะตอนมีเบรฟร่วมร่าง', () => {
+  it('กิเลน รีน [รวมร่าง][Lv3]: ได้รับเผ่าของสปิริตอื่นเฉพาะตอนมีเบรฟรวมร่าง', () => {
     const s = setup();
     const rin = put(s, 'p1', no('สัตว์ดวงดาวกิเลน รีน'), 5); // Lv3
     put(s, 'p1', DARIU, 1);
@@ -412,7 +483,7 @@ describe('BS10-X02 เทพโจรมัจฉาคู่ พิสเคก
   });
 });
 
-describe('[ร่วมร่าง] เมื่ออัลติเมทนี้… (ผู้เล่นรายงาน 86.3.1)', () => {
+describe('[รวมร่าง] เมื่ออัลติเมทนี้… (ผู้เล่นรายงาน 86.3.1)', () => {
   const HAMMER = no('ค้อนสมิงน้ำเงิน แพนเซอร์แฮมเมอร์');
   const run = (hostNo: string, cores: number) => {
     let s = setup();
@@ -423,18 +494,18 @@ describe('[ร่วมร่าง] เมื่ออัลติเมทน�
     for (let i = 0; i < 5 && s.choice; i++) s = choose(s, s.choice.kind === 'card' ? s.choice.candidates[0]! : 0);
     return { s, victim };
   };
-  it('แพนเซอร์แฮมเมอร์ร่วมร่างกับสปิริต: โจมตีแล้วไม่ทำลาย', () => {
+  it('แพนเซอร์แฮมเมอร์รวมร่างกับสปิริต: โจมตีแล้วไม่ทำลาย', () => {
     const { s, victim } = run(no('เด็กสมิง แพนเซอร์'), 1);
     expect(s.players.p2.field).toContain(victim);
   });
-  it('แพนเซอร์แฮมเมอร์ร่วมร่างกับอัลติเมท: โจมตีแล้วทำลายสปิริตคอสต์ไม่เกิน 3', () => {
+  it('แพนเซอร์แฮมเมอร์รวมร่างกับอัลติเมท: โจมตีแล้วทำลายสปิริตคอสต์ไม่เกิน 3', () => {
     const ult = db.all().find((c) => c.type === 'ultimate' && c.cost >= 3 && c.abilities.every((a) => a.kind !== 'trigger' && a.kind !== 'staticBp'))!;
     const { s, victim } = run(ult.cardNo, 6);
     expect(s.players.p2.field).not.toContain(victim);
   });
 });
 
-describe('เบรฟเกินจำนวนเมื่อ "ร่วมร่างได้ 2 ใบ" หายไป (Q17922 · ผู้เล่นรายงาน 86.3.1)', () => {
+describe('เบรฟเกินจำนวนเมื่อ "รวมร่างได้ 2 ใบ" หายไป (Q17922 · ผู้เล่นรายงาน 86.3.1)', () => {
   it('ชายนิ่ง เพนตัน โอเวอร์เลย์ถูกทำลาย: เจ้าของเพนตันเลือกแยกเบรฟ 1 ใบ', () => {
     let s = setup();
     s.phase = 'main';
@@ -453,7 +524,7 @@ describe('เบรฟเกินจำนวนเมื่อ "ร่วม�
     expect(s.cards[penton]!.braves).toEqual([b1]);
     expect(s.cards[penton]!.braves).not.toContain(b2);
   });
-  it('มีโอเวอร์เลย์อยู่ = ร่วมร่าง 2 ใบได้ ไม่ถาม', () => {
+  it('มีโอเวอร์เลย์อยู่ = รวมร่าง 2 ใบได้ ไม่ถาม', () => {
     let s = setup();
     s.phase = 'main';
     put(s, 'p2', no('ชายนิ่ง เพนตัน โอเวอร์เลย์'), 1);
@@ -466,7 +537,7 @@ describe('เบรฟเกินจำนวนเมื่อ "ร่วม�
     expect(s.choice).toBeFalsy();
     expect(s.cards[penton]!.braves.length).toBe(2);
   });
-  it('เกราะดาวกระทิงทอง เบรฟทอรัส: ร่วมร่างกับเผ่า [ขุนพลดวงดาว] หรือสปิริตคอสต์ 8 พอดี (การ์ดญี่ปุ่น コスト8 ไม่มี 以上 · ผู้เล่นรายงาน 86.5.4)', () => {
+  it('เกราะดาวกระทิงทอง เบรฟทอรัส: รวมร่างกับเผ่า [ขุนพลดวงดาว] หรือสปิริตคอสต์ 8 พอดี (การ์ดญี่ปุ่น コスト8 ไม่มี 以上 · ผู้เล่นรายงาน 86.5.4)', () => {
     const taurus = db.get(no('เกราะดาวกระทิงทอง เบรฟทอรัส'));
     const spirits = db.all().filter((c) => c.type === 'spirit' && !c.family.includes('ขุนพลดวงดาว'));
     const c8 = spirits.find((c) => c.cost === 8)!;

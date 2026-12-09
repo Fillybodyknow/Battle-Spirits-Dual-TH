@@ -87,7 +87,7 @@ export const BS03_SCRIPTS: Record<string, CardScript> = {
     {
       kind: 'magic',
       timing: 'flash',
-      // เบรฟที่ร่วมร่างอยู่ถือว่าคอสต์ 0 = เทียบเฉพาะคอสต์ของสปิริต
+      // เบรฟที่รวมร่างอยู่ถือว่าคอสต์ 0 = เทียบเฉพาะคอสต์ของสปิริต
       steps: [
         destroy({ types: SPIRITISH, maxCost: 6, ignoreBraveCost: true }, { if: notPaidSoul }),
         destroy({ types: SPIRITISH, maxCost: 6, ignoreBraveCost: true }, { count: 3, if: paidSoul }),

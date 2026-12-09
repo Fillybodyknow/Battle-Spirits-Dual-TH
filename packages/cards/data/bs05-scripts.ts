@@ -213,7 +213,7 @@ export const BS05_SCRIPTS: Record<string, CardScript> = {
       steps: [{ do: 'debuffChosenOpponent', amount: 10000, filter: { types: SPIRIT } }],
     },
   ],
-  'เจ้าหญิงดาบศักดิ์สิทธิ์ ชิซุรุ': [
+  'เจ้าหญิงดาบศักดิ์สิทธิ์ ชีรุ': [
     {
       kind: 'trigger',
       on: 'summon',
@@ -312,8 +312,8 @@ export const BS05_SCRIPTS: Record<string, CardScript> = {
   ],
   ฮิเมะสึรุอิจิมอนจิ: [
     { kind: 'burst', soul: true, on: 'afterLifeLost', steps: [{ do: 'returnFromTrash', filter: { color: 'yellow' } }, { do: 'summonThisFree' }] },
-    // ไม่ถูกนับในจำนวนเบรฟที่รวมร่างได้ของชิซุรุ: ชิซุรุมีฮิเมะสึรุ + เบรฟอื่นได้อีก 1 ใบ
-    { kind: 'braveNotCounted', hostName: 'เจ้าหญิงดาบศักดิ์สิทธิ์ ชิซุรุ' },
+    // ไม่ถูกนับในจำนวนเบรฟที่รวมร่างได้ของชีรุ: ชีรุมีฮิเมะสึรุ + เบรฟอื่นได้อีก 1 ใบ
+    { kind: 'braveNotCounted', hostName: 'เจ้าหญิงดาบศักดิ์สิทธิ์ ชีรุ' },
   ],
   'ดาบชีพอัสนี มิคาซึกิ': [
     { kind: 'burst', soul: true, on: 'afterAllyDestroyedByOpponent', alsoDepleted: true, steps: [{ do: 'negateOpponentsThisTurn' }, { do: 'summonThisFree' }] },

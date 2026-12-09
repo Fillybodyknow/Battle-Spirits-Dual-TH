@@ -3,7 +3,7 @@
  * ช่องที่ i = บรรทัดเอฟเฟกต์ที่ i, null = ยังไม่รองรับใน engine
  *
  * U Trigger / Trigger Counter: ดูคำอธิบายใน bs18-scripts.ts · Double U Trigger: ดู bsc03-scripts.ts
- * Rush = when({ rush: { color, count } }) · บรรทัด [ร่วมร่าง] ของสปิริต = ใส่ if: { selfBraved: true } เอง
+ * Rush = when({ rush: { color, count } }) · บรรทัด [รวมร่าง] ของสปิริต = ใส่ if: { selfBraved: true } เอง
  */
 import type { CardFilter, CardScript, Condition, Step } from '../src/abilities';
 import type { Color } from '../src/schema';
@@ -87,7 +87,7 @@ const when = (cond: Condition, steps: Step[], elseSteps?: Step[]): Step => ({ do
 /** U Trigger เมื่ออัลติเมทนี้โจมตี */
 const uTrigger = (levels: number[], then: Step[]) => ({ kind: 'trigger' as const, on: 'attack' as const, levels, steps: [{ do: 'uTrigger' as const, then }] });
 const doubleUTrigger = (levels: number[], then: Step[]) => ({ kind: 'trigger' as const, on: 'attack' as const, levels, steps: [{ do: 'uTrigger' as const, double: true as const, then }] });
-/** [ร่วมร่าง] เมื่อสปิริตนี้โจมตีขณะร่วมร่าง */
+/** [รวมร่าง] เมื่อสปิริตนี้โจมตีขณะรวมร่าง */
 const bravedAttack = (levels: number[], steps: Step[]) => ({ kind: 'trigger' as const, on: 'attack' as const, levels, if: braved, steps });
 /** "สีและเจ็มของสปิริตนี้ถือว่าเป็นสี…ด้วย" */
 const alsoColor = (levels: number[], ...colors: Color[]): ScriptAbility[] => [

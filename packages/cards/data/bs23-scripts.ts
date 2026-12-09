@@ -36,7 +36,7 @@ const may = (label: string, steps: Step[], cond?: Condition): Step => ({ do: 'ch
 const when = (cond: Condition, steps: Step[], elseSteps?: Step[]): Step => ({ do: 'when', if: cond, steps, ...(elseSteps ? { else: elseSteps } : {}) });
 const lifeToReserve = (count = 1): Step => ({ do: 'opponentLifeToReserve', count });
 
-/** [ร่วมร่าง] ของเบรฟ: ผู้ร่วมร่างได้รับ trigger นี้ */
+/** [รวมร่าง] ของเบรฟ: ผู้รวมร่างได้รับ trigger นี้ */
 const granted = (on: 'attack' | 'block' | 'blocked' | ('attack' | 'block')[], steps: Step[]): ScriptAbility => ({ kind: 'trigger', on, granted: true, levels: [], steps });
 /** Rage: คู่แข่งต้องป้องกันด้วยสปิริตถ้าทำได้ (อัลติเมทไม่บังคับ) */
 const RAGE: Step = { do: 'mustBlock', spiritsOnly: true };
@@ -55,7 +55,7 @@ const kid = (levels: number[], color: Color): CardScript => [
   { kind: 'summonSymbol', levels, filter: { types: ULT }, color, count: 1 },
 ];
 
-/** เบรฟเผ่า [ดาบกระบี่] CP14 (ร่วมร่างกับอัลติเมทได้): อัญเชิญอัลติเมทคอสต์ไม่เกิน 7 ไม่สนเงื่อนไข + [ร่วมร่าง] เจ็มอัลติเมทเป็นสี color */
+/** เบรฟเผ่า [ดาบกระบี่] CP14 (รวมร่างกับอัลติเมทได้): อัญเชิญอัลติเมทคอสต์ไม่เกิน 7 ไม่สนเงื่อนไข + [รวมร่าง] เจ็มอัลติเมทเป็นสี color */
 const ultBlade = (color: Color, attack: ScriptAbility): CardScript => [
   { kind: 'ignoreSummonCondition', levels: [1], filter: { types: ULT, maxCost: 7 }, always: true },
   { kind: 'ultimateSymbolsAlso', levels: [], colors: [color], granted: true },
@@ -122,7 +122,7 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
   'จักรกลเทพคนโท อควา-เอลิซิออน': [
     { kind: 'refreshStepLimit', levels: ALL3, bothPlayers: true },
     { kind: 'effectImmune', levels: L23, scope: { own: { types: SPIRIT, ...GGS } }, colors: ['red', 'purple', 'blue'], types: ['spirit', 'nexus', 'magic'] },
-    // [ร่วมร่าง][Lv3]
+    // [รวมร่าง][Lv3]
     { kind: 'opponentNoRefresh', levels: [3], filter: { types: SPIRIT, hasBraves: true }, if: { selfBraved: true } },
   ],
   // BS11-X05
@@ -197,7 +197,7 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
       ownTurnOnly: true,
       attackStepOnly: true,
       levels: [2],
-      // [ร่วมร่าง][Lv2]
+      // [รวมร่าง][Lv2]
       if: { all: [{ selfBraved: true }, { battleDestroyedOnly: { types: SPIRIT } }] },
       steps: [lifeToReserve()],
     },
@@ -280,7 +280,7 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
   'เทพมังกรจักรกลสิงห์ สไตรค์เวิร์ม-เลโอ': [
     { kind: 'effectImmune', levels: ALL3, scope: 'self', colors: ['purple', 'green', 'white', 'yellow'], types: ['spirit', 'brave', 'nexus', 'magic'] },
     { kind: 'trigger', on: 'allyExhausted', subject: { families: [GALAXY, STAR_SOUL], other: true }, levels: ALL3, steps: [{ do: 'refreshSelf' }] },
-    // [ร่วมร่าง][Lv3]
+    // [รวมร่าง][Lv3]
     { kind: 'extraSymbol', levels: [3], color: 'white', count: 1, allies: { types: SPIRIT, ...GS }, if: { selfBraved: true } },
   ],
   // BS13-X05
@@ -296,7 +296,7 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
       // "เผ่าเดียวกันกับสปิริตนี้" = เผ่าที่พิมพ์บนการ์ด (สัตว์มายา/นักล่า/วิญญาณดวงดาว)
       exhaustOwn: { types: SPIRIT, families: ['สัตว์มายา', 'นักล่า', STAR_SOUL] },
     },
-    // [ร่วมร่าง][Lv3]
+    // [รวมร่าง][Lv3]
     { kind: 'familiesFromAllies', levels: [3], braved: true },
   ],
   // BS13-X06
@@ -311,7 +311,7 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
           per: { allies: { types: ['nexus'] } },
           options: [
             { label: 'ทำลายเบรฟในรูปแบบสปิริตของคู่แข่ง 1 ตัว', if: { opponentHas: { types: ['brave'] } }, steps: [destroy({ types: ['brave'] })] },
-            { label: 'ทำลายเบรฟของสปิริตร่วมร่างของคู่แข่ง 1 ใบ', if: { opponentHas: { types: SPIRITISH, hasBraves: true } }, steps: [{ do: 'destroyOpponentBrave' }] },
+            { label: 'ทำลายเบรฟของสปิริตรวมร่างของคู่แข่ง 1 ใบ', if: { opponentHas: { types: SPIRITISH, hasBraves: true } }, steps: [{ do: 'destroyOpponentBrave' }] },
           ],
         },
       ],
@@ -419,8 +419,8 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
         {
           do: 'chooseOne',
           options: [
-            { label: 'ทำลายสปิริตที่ร่วมร่างอยู่ของคู่แข่ง 1 ตัว', if: { opponentHas: { types: SPIRITISH, hasBraves: true } }, steps: [destroy({ types: SPIRITISH, hasBraves: true })] },
-            { label: 'ทำลายเบรฟของสปิริตที่ร่วมร่างอยู่ของคู่แข่ง 1 ใบ', if: { opponentHas: { types: SPIRITISH, hasBraves: true } }, steps: [{ do: 'destroyOpponentBrave' }] },
+            { label: 'ทำลายสปิริตที่รวมร่างอยู่ของคู่แข่ง 1 ตัว', if: { opponentHas: { types: SPIRITISH, hasBraves: true } }, steps: [destroy({ types: SPIRITISH, hasBraves: true })] },
+            { label: 'ทำลายเบรฟของสปิริตที่รวมร่างอยู่ของคู่แข่ง 1 ใบ', if: { opponentHas: { types: SPIRITISH, hasBraves: true } }, steps: [{ do: 'destroyOpponentBrave' }] },
           ],
         },
       ],
@@ -568,7 +568,7 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
       kind: 'trigger',
       on: 'destroyed',
       levels: ALL3,
-      steps: [may('ทิ้งการ์ดในมือ 1 ใบ: ทำลายเบรฟของสปิริตร่วมร่างของคู่แข่ง 1 ใบ', [{ do: 'discard', count: 1 }, { do: 'destroyOpponentBrave' }], { all: [{ handAtLeast: 1 }, { opponentHas: { hasBraves: true } }] })],
+      steps: [may('ทิ้งการ์ดในมือ 1 ใบ: ทำลายเบรฟของสปิริตรวมร่างของคู่แข่ง 1 ใบ', [{ do: 'discard', count: 1 }, { do: 'destroyOpponentBrave' }], { all: [{ handAtLeast: 1 }, { opponentHas: { hasBraves: true } }] })],
     },
   ],
   'อัลติเมท จูเอลก์ อัลฟา': [

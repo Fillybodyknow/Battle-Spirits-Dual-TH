@@ -37,7 +37,7 @@ function card(s: GameState, player: PlayerId, cardNo: string, zone: 'hand' | 'tr
   s.players[player][zone].push(id);
   return id;
 }
-/** เบรฟร่วมร่างกับ host */
+/** เบรฟรวมร่างกับ host */
 function brave(s: GameState, host: string, cardNo: string): string {
   const id = `t24-card-${++seq}`;
   s.cards[id] = { id, cardNo, owner: s.cards[host]!.owner, state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
@@ -147,7 +147,7 @@ describe('Booster Set 24 (BS29 แดง)', () => {
     expect(s.players.p1.trashCores.length).toBe(3 + 7 - 2); // คอร์ที่จ่ายคอสต์ลงแทรช 7 · ย้ายมาวาง 2
   });
 
-  it('แกครักซ์: อัลติเมทร่วมร่างโจมตี เลือกไม่ใช้ U Trigger = BP+7000 และไม่เปิดเด็คคู่แข่ง', () => {
+  it('แกครักซ์: อัลติเมทรวมร่างโจมตี เลือกไม่ใช้ U Trigger = BP+7000 และไม่เปิดเด็คคู่แข่ง', () => {
     let s = setup();
     const ult = put(s, 'p1', no('อัลติเมท ดาร์ก-ไทรันโนซอรัส'), 1); // Lv3 11000
     brave(s, ult, no('หอกอัศวินดวงดาว แกครักซ์'));
@@ -160,7 +160,7 @@ describe('Booster Set 24 (BS29 แดง)', () => {
     expect(currentBp(s, db, ult)).toBe(11000 + 3000 + 7000);
   });
 
-  it('ศิลาดาบเจาะปฐพี: เบรฟไม่มีเจ็ม (ร่วมร่างอยู่) 1 ใบ = เน็กซัสได้เจ็มแดง +1', () => {
+  it('ศิลาดาบเจาะปฐพี: เบรฟไม่มีเจ็ม (รวมร่างอยู่) 1 ใบ = เน็กซัสได้เจ็มแดง +1', () => {
     const s = setup();
     const nexus = put(s, 'p1', no('ศิลาดาบเจาะปฐพี'), 0);
     const host = put(s, 'p1', DARIU, 3);
@@ -169,7 +169,7 @@ describe('Booster Set 24 (BS29 แดง)', () => {
     expect(extraSymbols(s, db, nexus).red).toBe(1);
   });
 
-  it('เบอร์ซิคาร่า: ร่วมร่างกับเบรฟ [ดาบกระบี่] โดยไม่สนเงื่อนไข (มาร์สบริงเกอร์ = อัลติเมทคอสต์ 6+)', () => {
+  it('เบอร์ซิคาร่า: รวมร่างกับเบรฟ [ดาบกระบี่] โดยไม่สนเงื่อนไข (มาร์สบริงเกอร์ = อัลติเมทคอสต์ 6+)', () => {
     const s = setup();
     const host = put(s, 'p1', no('นักดาบเลือดร้อน ริวแมน เบอร์ซิคาร่า'), 1);
     const other = put(s, 'p1', no('แบร์ดอีเกิล'), 1);
@@ -178,7 +178,7 @@ describe('Booster Set 24 (BS29 แดง)', () => {
     expect(braveFits(mars, db.get(s.cards[other]!.cardNo), { state: s, db, hostId: other })).toBe(false);
   });
 
-  it('โมโนนิคัส Lv2: อัลติเมทที่ร่วมร่างกับเบรฟสีแดงโจมตี = คู่แข่งต้องป้องกัน', () => {
+  it('โมโนนิคัส Lv2: อัลติเมทที่รวมร่างกับเบรฟสีแดงโจมตี = คู่แข่งต้องป้องกัน', () => {
     let s = setup();
     put(s, 'p1', no('โมโนนิคัส'), 3);
     const ult = put(s, 'p1', no('อัลติเมท ดาร์ก-ไทรันโนซอรัส'), 1);
@@ -188,7 +188,7 @@ describe('Booster Set 24 (BS29 แดง)', () => {
     expect(s.battle?.mustBlock).toBe(true);
   });
 
-  it('อัลติเมท ดาร์ก-ไทรันโนซอรัส [ร่วมร่าง]: สปิริตเผ่ามังกรดินโจมตี = ใช้ U Trigger ของอัลติเมทนี้ได้', () => {
+  it('อัลติเมท ดาร์ก-ไทรันโนซอรัส [รวมร่าง]: สปิริตเผ่ามังกรดินโจมตี = ใช้ U Trigger ของอัลติเมทนี้ได้', () => {
     let s = setup();
     const ult = put(s, 'p1', no('อัลติเมท ดาร์ก-ไทรันโนซอรัส'), 3); // Lv4
     brave(s, ult, no('หอกอัศวินดวงดาว แกครักซ์'));
@@ -200,12 +200,12 @@ describe('Booster Set 24 (BS29 แดง)', () => {
     expect(s.players.p2.deck.length).toBe(deck - 1);
     expect(s.players.p2.field).not.toContain(target); // มุฉะดาริว คอสต์ 1 < 7 = ฮิต
   });
-  it('อัลติเมท โอเวอร์เลย์: U Trigger ฮิต = ทำลายสปิริตคู่แข่งต่อเบรฟที่ร่วมร่าง · ริวแมน ลุคซ์ Lv2 ทำให้เล็งอัลติเมทได้', () => {
+  it('อัลติเมท โอเวอร์เลย์: U Trigger ฮิต = ทำลายสปิริตคู่แข่งต่อเบรฟที่รวมร่าง · ริวแมน ลุคซ์ Lv2 ทำให้เล็งอัลติเมทได้', () => {
     let s = setup();
     const ult = put(s, 'p1', no('เทพประกายสูงสุด อัลติเมท โอเวอร์เลย์'), 3); // Lv4
     brave(s, ult, no('หอกอัศวินดวงดาว แกครักซ์'));
     brave(s, ult, no('ดาบเทพดาวอังคาร มาร์สบริงเกอร์'));
-    put(s, 'p1', no('ริวแมน ลุคซ์'), 3); // Lv2
+    const luxe = put(s, 'p1', no('ริวแมน ลุคซ์'), 3); // Lv2
     const oppUlt = put(s, 'p2', no('นักดาบมังกร ริวแมน มาสเตอร์เอดจ์'), 1);
     const oppSp = put(s, 'p2', DARIU, 1);
     s = toAttack(s);
@@ -219,8 +219,30 @@ describe('Booster Set 24 (BS29 แดง)', () => {
     }
     expect(s.players.p2.field).not.toContain(oppUlt);
     expect(s.players.p2.field).not.toContain(oppSp);
+    // ทำลายอัลติเมทได้เพราะริวแมน ลุคซ์ = ป้ายเอฟเฟกต์ถาวรของลุคซ์ (ผู้เล่นสับสน 86.7.4)
+    expect(s.log.some((e) => e.type === 'staticApplied' && e.cardId === luxe)).toBe(true);
   });
-  it('อัลติเมท โอเวอร์เลย์ Giant Draw Blade: อัญเชิญเบรฟ [ดาบกระบี่] จากมือ 2 ใบ ร่วมร่างกับอัลติเมทนี้', () => {
+
+  it('อัลติเมท โอเวอร์เลย์ + ริวแมน ลุคซ์ Lv2: เลือกทำลายแต่สปิริต = ไม่ขึ้นป้ายของลุคซ์', () => {
+    let s = setup();
+    const ult = put(s, 'p1', no('เทพประกายสูงสุด อัลติเมท โอเวอร์เลย์'), 3);
+    brave(s, ult, no('หอกอัศวินดวงดาว แกครักซ์'));
+    const luxe = put(s, 'p1', no('ริวแมน ลุคซ์'), 3);
+    put(s, 'p2', no('นักดาบมังกร ริวแมน มาสเตอร์เอดจ์'), 1);
+    const oppSp = put(s, 'p2', DARIU, 1);
+    s = toAttack(s);
+    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: ult });
+    for (let i = 0; i < 12 && s.choice; i++) {
+      const c = s.choice;
+      if (c.kind === 'order') s = choose(s, 0);
+      else if (c.kind === 'option') s = choose(s, c.options.findIndex((o) => o.startsWith('ไม่')));
+      else if (c.kind === 'card') s = choose(s, oppSp);
+      else s = settle(s, [oppSp]);
+    }
+    expect(s.players.p2.field).not.toContain(oppSp);
+    expect(s.log.some((e) => e.type === 'staticApplied' && e.cardId === luxe)).toBe(false);
+  });
+  it('อัลติเมท โอเวอร์เลย์ Giant Draw Blade: อัญเชิญเบรฟ [ดาบกระบี่] จากมือ 2 ใบ รวมร่างกับอัลติเมทนี้', () => {
     let s = setup();
     put(s, 'p1', no('แบร์ดอีเกิล'), 1); // เงื่อนไขอัญเชิญ: สปิริตสีแดง
     const ult = card(s, 'p1', no('เทพประกายสูงสุด อัลติเมท โอเวอร์เลย์'), 'hand');
@@ -265,7 +287,7 @@ describe('Booster Set 24 (BS29 แดง)', () => {
 });
 
 describe('Booster Set 24 (BS29 ขาว)', () => {
-  it('ซิกูร์ด Lv2: Flash ขณะโจมตี นำเบรฟ [ดาบกระบี่] ที่ยืนเดี่ยวบนฟิลด์มาร่วมร่าง แล้วฟื้นสภาพ', () => {
+  it('ซิกูร์ด Lv2: Flash ขณะโจมตี นำเบรฟ [ดาบกระบี่] ที่ยืนเดี่ยวบนฟิลด์มารวมร่าง แล้วฟื้นสภาพ', () => {
     let s = setup();
     const sig = put(s, 'p1', no('นักดาบวีรชน ซิกูร์ด'), 2);
     const lone = put(s, 'p1', no('หอกอัศวินดวงดาว แกครักซ์'), 1);
@@ -280,11 +302,11 @@ describe('Booster Set 24 (BS29 ขาว)', () => {
     expect(s.cards[sig]!.state).toBe('refresh');
   });
 
-  it('เรกูลัส: อัลติเมทที่ร่วมร่างถูกสปิริตไม่ร่วมร่างของคู่แข่งทำลาย = คงอยู่แบบเสื่อมสภาพ (เทิร์นละครั้ง)', () => {
+  it('เรกูลัส: อัลติเมทที่รวมร่างถูกสปิริตไม่รวมร่างของคู่แข่งทำลาย = คงอยู่แบบเสื่อมสภาพ (เทิร์นละครั้ง)', () => {
     let s = setup();
     const ult = put(s, 'p1', no('จักรกลศึกนักดาบ เฟรย์'), 1); // 4000
     brave(s, ult, no('โล่เกราะสิงห์ เรกูลัส')); // +1000 = 5000
-    const big = put(s, 'p2', no('อัลติเมท ดาร์ก-ไทรันโนซอรัส'), 1); // อัลติเมทไม่ร่วมร่าง 11000
+    const big = put(s, 'p2', no('อัลติเมท ดาร์ก-ไทรันโนซอรัส'), 1); // อัลติเมทไม่รวมร่าง 11000
     s.turnPlayer = 'p2';
     s.phase = 'main';
     s = act(s, { type: 'endMain', player: 'p2' });
@@ -324,7 +346,7 @@ describe('Booster Set 24 (BS29 ขาว)', () => {
     expect(payableCost(s, db, 'p1', mono)).toBe(3);
   });
 
-  it('ไดเมนชันชิลด์ (เบิร์ส): ไลฟ์ลดจากสปิริตไม่ร่วมร่าง → จ่ายคอสต์ใช้ Flash = ทำลายผู้โจมตีนั้น และจบแอทแท็คสเต็ปเมื่อจบการต่อสู้', () => {
+  it('ไดเมนชันชิลด์ (เบิร์ส): ไลฟ์ลดจากสปิริตไม่รวมร่าง → จ่ายคอสต์ใช้ Flash = ทำลายผู้โจมตีนั้น และจบแอทแท็คสเต็ปเมื่อจบการต่อสู้', () => {
     let s = setup();
     const ds = card(s, 'p1', no('ไดเมนชันชิลด์'), 'hand');
     s.players.p1.hand.pop();
@@ -346,7 +368,7 @@ describe('Booster Set 24 (BS29 ขาว)', () => {
     expect(s.turnPlayer === 'p1' || s.phase !== 'attack').toBe(true);
   });
 
-  it('อัลติเมท กริฟฟอน [ร่วมร่าง]: U Trigger ทำงานเพิ่มตามจำนวนเจ็มม่วงของเรา', () => {
+  it('อัลติเมท กริฟฟอน [รวมร่าง]: U Trigger ทำงานเพิ่มตามจำนวนเจ็มม่วงของเรา', () => {
     let s = setup();
     const ult = put(s, 'p1', no('อัลติเมท กริฟฟอน'), 2); // Lv4
     brave(s, ult, no('โล่เกราะสิงห์ เรกูลัส'));
@@ -380,7 +402,7 @@ describe('Booster Set 24 (BS29 ม่วง)', () => {
     return settle(act(s, { type: 'declareAttack', player: 'p2', attackerId }));
   };
 
-  it('เคียวอสรพิษพิษ อัลฟาร์ด: อัลติเมทที่ร่วมร่างโจมตีแล้วแพ้เทียบ BP ฝ่ายเดียว = ทำลายผู้ป้องกัน', () => {
+  it('เคียวอสรพิษพิษ อัลฟาร์ด: อัลติเมทที่รวมร่างโจมตีแล้วแพ้เทียบ BP ฝ่ายเดียว = ทำลายผู้ป้องกัน', () => {
     let s = setup();
     const ult = put(s, 'p1', no('จักรกลศึกนักดาบ เฟรย์'), 1); // 4000 + 1000
     brave(s, ult, no('เคียวอสรพิษพิษ อัลฟาร์ด'));
@@ -393,7 +415,7 @@ describe('Booster Set 24 (BS29 ม่วง)', () => {
     expect(s.players.p2.field).not.toContain(big);
   });
 
-  it('กอธิค-กราฟ [ร่วมร่าง]: ถูกทำลายโดยคู่แข่ง ทิ้งการ์ดม่วง 2 ใบ = คงอยู่แบบฟื้นสภาพ', () => {
+  it('กอธิค-กราฟ [รวมร่าง]: ถูกทำลายโดยคู่แข่ง ทิ้งการ์ดม่วง 2 ใบ = คงอยู่แบบฟื้นสภาพ', () => {
     let s = setup();
     const g = put(s, 'p1', no('กอธิค-กราฟ'), 3); // Lv2 8000
     brave(s, g, no('หอกอัศวินดวงดาว แกครักซ์')); // +3000
@@ -474,7 +496,7 @@ describe('Booster Set 24 (BS29 ม่วง)', () => {
     expect(foes.map((id) => s.cards[id]!.cores.length)).toEqual([2, 2, 2]);
   });
 
-  it('ซอร์ดเบรกเกอร์: ทำลายเบรฟของอัลติเมทร่วมร่างคู่แข่ง (ไม่เลือกเบรฟของสปิริต) แล้วจั่ว 1', () => {
+  it('ซอร์ดเบรกเกอร์: ทำลายเบรฟของอัลติเมทรวมร่างคู่แข่ง (ไม่เลือกเบรฟของสปิริต) แล้วจั่ว 1', () => {
     let s = setup();
     const ult = put(s, 'p2', no('จักรกลศึกนักดาบ เฟรย์'), 1);
     const b1 = brave(s, ult, no('โล่เกราะสิงห์ เรกูลัส'));
@@ -533,7 +555,7 @@ describe('Booster Set 24 (BS29 ม่วง) เพิ่มเติม', () =>
     expect(s.players.p1.hand.length).toBe(hand - 1 + 2);
   });
 
-  it('เบรฟพิออซ [ร่วมร่าง]: สปิริตคู่แข่งสูญสลายโดยเอฟเฟกต์ของเรา (แอทแท็คสเต็ปของเรา) = คู่แข่งทิ้งการ์ดในมือ 1 ใบ', () => {
+  it('เบรฟพิออซ [รวมร่าง]: สปิริตคู่แข่งสูญสลายโดยเอฟเฟกต์ของเรา (แอทแท็คสเต็ปของเรา) = คู่แข่งทิ้งการ์ดในมือ 1 ใบ', () => {
     let s = setup();
     const host = put(s, 'p1', no('กอธิค-กราฟ'), 1);
     brave(s, host, no('เกราะดาวจักรพรรดิอสรพิษ เบรฟพิออซ'));
@@ -593,11 +615,11 @@ describe('Booster Set 24 (BS29 เขียว)', () => {
     expect(matchesFilter(s, db, put(s, 'p2', DARIU, 1), f)).toBe(false);
   });
 
-  it('เทนากะโคกาเนะ Flash: ย้ายเบรฟ [ดาบกระบี่] ที่อยู่เดี่ยวบนฟิลด์ ไปร่วมร่างกับอัลติเมทที่ไม่ได้ร่วมร่าง', () => {
+  it('เทนากะโคกาเนะ Flash: ย้ายเบรฟ [ดาบกระบี่] ที่อยู่เดี่ยวบนฟิลด์ ไปรวมร่างกับอัลติเมทที่ไม่ได้รวมร่าง', () => {
     let s = setup();
     const tena = put(s, 'p1', no('ปรมาจารย์ดาบด้วงเกราะ เทนากะโคกาเนะ'), 3); // Lv2
     const ult = put(s, 'p1', no('อัลติเมท ฮาชิบิโร'), 1);
-    const sirius = put(s, 'p1', no('หอกอสูรดารา ซิเรียส'), 1); // เบรฟอยู่เดี่ยวเป็นสปิริต (คอสต์ 4: เงื่อนไขร่วมร่าง คอสต์ ≥3)
+    const sirius = put(s, 'p1', no('หอกอสูรดารา ซิเรียส'), 1); // เบรฟอยู่เดี่ยวเป็นสปิริต (คอสต์ 4: เงื่อนไขรวมร่าง คอสต์ ≥3)
     const reserve = s.players.p1.reserve.length;
     s = settle(attack(toAttack(s), tena));
     if (s.battle?.flash?.priority === 'p2') s = act(s, { type: 'passFlash', player: 'p2' });
@@ -698,10 +720,10 @@ describe('Booster Set 24 (BS29 เหลือง)', () => {
     expect(s.players.p2.deck.at(-1)).toBe(theirs);
   });
 
-  it('โอลิเวียล: ร่วมร่างเบรฟ [ดาบกระบี่] ได้ไม่สนเงื่อนไข · โจมตี = ให้เอฟเฟกต์เมื่ออัญเชิญของเบรฟนั้นทำงาน (เทิร์นละ 1)', () => {
+  it('โอลิเวียล: รวมร่างเบรฟ [ดาบกระบี่] ได้ไม่สนเงื่อนไข · โจมตี = ให้เอฟเฟกต์เมื่ออัญเชิญของเบรฟนั้นทำงาน (เทิร์นละ 1)', () => {
     let s = setup();
     const oli = put(s, 'p1', no('ปรมาจารย์ดาบนักดนตรี โอลิเวียล'), 1);
-    expect(braveFits(db.get(no('ดาบเทพดาวศุกร์ วีนัสเซเบอร์')), db.get(no('ปรมาจารย์ดาบนักดนตรี โอลิเวียล')), { state: s, db, hostId: oli })).toBe(true); // ปกติร่วมร่างกับอัลติเมทเท่านั้น
+    expect(braveFits(db.get(no('ดาบเทพดาวศุกร์ วีนัสเซเบอร์')), db.get(no('ปรมาจารย์ดาบนักดนตรี โอลิเวียล')), { state: s, db, hostId: oli })).toBe(true); // ปกติรวมร่างกับอัลติเมทเท่านั้น
     brave(s, oli, no('หอกอสูรดารา ซิเรียส')); // เมื่ออัญเชิญ: คู่แข่งเลือกเสื่อมสภาพสปิริตของตัวเอง 2 ตัว
     const a = put(s, 'p2', DARIU, 1);
     const b = put(s, 'p2', DARIU, 1);
@@ -716,7 +738,7 @@ describe('Booster Set 24 (BS29 เหลือง)', () => {
     expect(s.usedOncePerTurn).toContain(`${oli}:bs24-olivier`);
   });
 
-  it('โอลิเวียล: เบรฟ [ดาบกระบี่] ที่ร่วมร่างกับอัลติเมทเท่านั้น (ไกอาโนะโฮโกะ) อยู่บนสนามในรูปแบบสปิริต ย้ายมาร่วมร่างได้ (รายงานผู้เล่น 86.0.0)', () => {
+  it('โอลิเวียล: เบรฟ [ดาบกระบี่] ที่รวมร่างกับอัลติเมทเท่านั้น (ไกอาโนะโฮโกะ) อยู่บนสนามในรูปแบบสปิริต ย้ายมารวมร่างได้ (รายงานผู้เล่น 86.0.0)', () => {
     let s = setup();
     s.phase = 'main';
     const oli = put(s, 'p1', no('ปรมาจารย์ดาบนักดนตรี โอลิเวียล'), 2);
@@ -724,7 +746,7 @@ describe('Booster Set 24 (BS29 เหลือง)', () => {
     s = act(s, { type: 'brave', player: 'p1', braveId: gaia, hostId: oli });
     expect(s.cards[oli]!.braves).toContain(gaia);
     expect(s.players.p1.field).not.toContain(gaia);
-    // สปิริตอื่นที่ไม่มีเอฟเฟกต์ไม่สนเงื่อนไข ยังร่วมร่างไม่ได้
+    // สปิริตอื่นที่ไม่มีเอฟเฟกต์ไม่สนเงื่อนไข ยังรวมร่างไม่ได้
     let t = setup();
     t.phase = 'main';
     const other = put(t, 'p1', DARIU, 1);
@@ -732,7 +754,7 @@ describe('Booster Set 24 (BS29 เหลือง)', () => {
     expect(applyAction(t, { type: 'brave', player: 'p1', braveId: gaia2, hostId: other }, db).ok).toBe(false);
   });
 
-  it('เบอร์ซิคาร่า: อัญเชิญมาร์สบริงเกอร์ (ร่วมร่างกับอัลติเมทเท่านั้น) จากมือมาร่วมร่างได้ (รายงานผู้เล่น 86.0.0)', () => {
+  it('เบอร์ซิคาร่า: อัญเชิญมาร์สบริงเกอร์ (รวมร่างกับอัลติเมทเท่านั้น) จากมือมารวมร่างได้ (รายงานผู้เล่น 86.0.0)', () => {
     let s = setup();
     s.phase = 'main';
     const bers = put(s, 'p1', no('นักดาบเลือดร้อน ริวแมน เบอร์ซิคาร่า'), 1);
@@ -755,7 +777,7 @@ describe('Booster Set 24 (BS29 เหลือง)', () => {
     expect(s.log.some((e) => e.type === 'discarded')).toBe(false);
   });
 
-  it('สปิก้า: เมื่ออัญเชิญ นำเมจิคจากแทรชไปวางนอกมือ · ร่วมร่างอัลติเมทโจมตี = เอฟเฟกต์ Flash ของเมจิคคอสต์ 5 นอกมือทำงาน (การ์ดอยู่นอกมือต่อ)', () => {
+  it('สปิก้า: เมื่ออัญเชิญ นำเมจิคจากแทรชไปวางนอกมือ · รวมร่างอัลติเมทโจมตี = เอฟเฟกต์ Flash ของเมจิคคอสต์ 5 นอกมือทำงาน (การ์ดอยู่นอกมือต่อ)', () => {
     let s = setup();
     const magic = card(s, 'p1', no('เฮฟเวนส์พันนิช'), 'trashCards');
     const spica = card(s, 'p1', no('คทาวิญญาณดารา สปิก้า'), 'hand');
@@ -764,7 +786,7 @@ describe('Booster Set 24 (BS29 เหลือง)', () => {
     s = settle(act(s, { type: 'summon', player: 'p1', cardId: spica, payment: s.players.p1.reserve.slice(0, cost), placement: s.players.p1.reserve.slice(cost, cost + 1) }));
     expect(s.players.p1.hand).toContain(magic);
     expect(s.shownCards).toContain(magic);
-    // ร่วมร่างกับอัลติเมท แล้วโจมตี
+    // รวมร่างกับอัลติเมท แล้วโจมตี
     const ult = put(s, 'p1', no('อัลติเมท บีฮีมอธ'), 1);
     s.players.p1.field = s.players.p1.field.filter((x) => x !== spica);
     s.cards[spica]!.cores = [];
@@ -785,7 +807,7 @@ describe('Booster Set 24 (BS29 เหลือง)', () => {
     expect(s.cards[target]!.turnBp).toBeLessThanOrEqual(-15000);
   });
 
-  it('วีนัสเซเบอร์: U Trigger ที่ฮิตของผู้ร่วมร่างถือว่าเป็น Critical Hit (บีฮีมอธ: การ์ดที่ฮิตคอสต์ 5 ก็ได้ผล Critical)', () => {
+  it('วีนัสเซเบอร์: U Trigger ที่ฮิตของผู้รวมร่างถือว่าเป็น Critical Hit (บีฮีมอธ: การ์ดที่ฮิตคอสต์ 5 ก็ได้ผล Critical)', () => {
     let s = setup();
     const ult = put(s, 'p1', no('อัลติเมท บีฮีมอธ'), 1);
     brave(s, ult, no('ดาบเทพดาวศุกร์ วีนัสเซเบอร์'));
@@ -846,7 +868,7 @@ describe('Booster Set 24 (BS29 ฟ้า)', () => {
     expect(s.players.p2.field).toContain(big);
   });
 
-  it('ช่างมนุษย์มังกร กากะ: แอทแท็คสเต็ป สปิริตร่วมร่าง [จอมดาบ] ถือว่าเป็น Lv สูงสุด', async () => {
+  it('ช่างมนุษย์มังกร กากะ: แอทแท็คสเต็ป สปิริตรวมร่าง [จอมดาบ] ถือว่าเป็น Lv สูงสุด', async () => {
     const { cardLevel } = await import('../src/rules');
     let s = setup();
     put(s, 'p1', no('ช่างมนุษย์มังกร กากะ'), 1);
@@ -859,7 +881,7 @@ describe('Booster Set 24 (BS29 ฟ้า)', () => {
     expect(cardLevel(s, db, solo)).toBe(1);
   });
 
-  it('ซอร์ดไฮดรา Flash: นำเบรฟ [ดาบกระบี่] บนฟิลด์มาร่วมร่าง เพื่อทำลายสปิริตที่มี Rush ของคู่แข่ง', () => {
+  it('ซอร์ดไฮดรา Flash: นำเบรฟ [ดาบกระบี่] บนฟิลด์มารวมร่าง เพื่อทำลายสปิริตที่มี Rush ของคู่แข่ง', () => {
     let s = setup();
     const hydra = put(s, 'p1', no('ปรมาจารย์ดาบสัตว์ทะเล ซอร์ดไฮดรา'), 2);
     const sirius = put(s, 'p1', no('หอกอสูรดารา ซิเรียส'), 1);
@@ -1048,7 +1070,7 @@ describe('เรียงลำดับเอฟเฟกต์ที่เก�
     expect(c2.effects).toHaveLength(3); // บูแบล็ค + สกายลาร์ค 2 ใบที่ยังไม่ทำ
   });
 
-  it('อัลติเมท กริฟฟอน [ร่วมร่าง]: U Trigger ที่ทำงานเพิ่มส่งคอร์ของอัลติเมทคู่แข่งได้ (รายงานผู้เล่น 83.0.0: เล็งอัลติเมท เบรดร้าไม่ได้)', () => {
+  it('อัลติเมท กริฟฟอน [รวมร่าง]: U Trigger ที่ทำงานเพิ่มส่งคอร์ของอัลติเมทคู่แข่งได้ (รายงานผู้เล่น 83.0.0: เล็งอัลติเมท เบรดร้าไม่ได้)', () => {
     const lines = db.get(no('อัลติเมท กริฟฟอน')).abilities.filter((a) => a.kind === 'trigger' && a.on === 'attack');
     expect(lines).toHaveLength(2);
     for (const a of lines) {

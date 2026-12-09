@@ -20,6 +20,7 @@ import { Note, RuneRing } from './IdolFx';
 import { Core, CoreRow, CoreTray } from './Core';
 import { beginCardDrag } from './DragGhost';
 import { BurstSeal } from './BurstSeal';
+import { NegatedBadge, NegatedTint, useNegated } from './NegateFx';
 import { BurstMuteBadge } from './QuickDecline';
 
 /** การ์ดนี้มีแอนิเมชันกำลังบินมาที่ตำแหน่งของมัน (ซ่อนตัวจริงไว้ก่อน) */
@@ -85,11 +86,11 @@ function dropHandlers(active: boolean, onDrop: () => void, setOver: (v: boolean)
 // ---------------------------------------------------------------- field
 
 /**
- * เมนู Brave ใน Main Step: ร่วมร่าง / ย้ายผู้ร่วมร่าง / แยกร่าง
+ * เมนู Brave ใน Main Step: รวมร่าง / ย้ายผู้รวมร่าง / แยกร่าง
  * เปิดเป็นแผงลอยเหนือกระดาน (portal ตามตำแหน่งการ์ด แบบ FlashMenu): เดิมวางในกล่องการ์ด
- * แล้วถูกแถบกลางกระดาน/ฝั่งคู่แข่งบังปุ่ม "ย้ายไปร่วมร่างกับ…" จนกดไม่ได้
+ * แล้วถูกแถบกลางกระดาน/ฝั่งคู่แข่งบังปุ่ม "ย้ายไปรวมร่างกับ…" จนกดไม่ได้
  */
-function BraveMenu({ braveId, anchor, onClose, fromHost }: { braveId: string; anchor: React.RefObject<HTMLDivElement | null>; onClose: () => void; /** อิมาจินเบรฟ: เปิดจากเบรฟที่อยู่บนผู้ร่วมร่างตัวนี้ */ fromHost?: string }) {
+function BraveMenu({ braveId, anchor, onClose, fromHost }: { braveId: string; anchor: React.RefObject<HTMLDivElement | null>; onClose: () => void; /** อิมาจินเบรฟ: เปิดจากเบรฟที่อยู่บนผู้รวมร่างตัวนี้ */ fromHost?: string }) {
   const state = useGame((s) => s.state);
   const menuRef = useRef<HTMLDivElement>(null);
   const [rect, setRect] = useState<DOMRect | null>(() => anchor.current?.getBoundingClientRect() ?? null);
@@ -122,7 +123,7 @@ function BraveMenu({ braveId, anchor, onClose, fromHost }: { braveId: string; an
     onClose();
     dispatch({ type: 'brave', player: card.owner, braveId, hostId, ...(hostId === null && placement ? { placement } : {}) });
   };
-  // อิมาจินเบรฟ (กติกา 17): ร่วมร่างได้ฝั่งขวา/ซ้าย · แยกร่างจากผู้ร่วมร่างตัวที่เปิดเมนู
+  // อิมาจินเบรฟ (กติกา 17): รวมร่างได้ฝั่งขวา/ซ้าย · แยกร่างจากผู้รวมร่างตัวที่เปิดเมนู
   const imagine = isImagine(db.get(card.cardNo));
   const sideTh = (x: 'right' | 'left') => (x === 'right' ? 'ขวา' : 'ซ้าย');
   const imOpts = imagine ? imagineOptions(state, db, braveId) : [];
@@ -148,7 +149,7 @@ function BraveMenu({ braveId, anchor, onClose, fromHost }: { braveId: string; an
         <>
           {imOpts.map((o) => (
             <button key={o.hostId + o.side} type="button" className="rounded bg-emerald-500/20 px-2 py-1 text-left text-xs text-emerald-100 hover:bg-emerald-500/40" onClick={() => runImagine(o.hostId, o.side)}>
-              ร่วมร่าง{sideTh(o.side)}กับ {db.get(state.cards[o.hostId]!.cardNo).name}
+              รวมร่าง{sideTh(o.side)}กับ {db.get(state.cards[o.hostId]!.cardNo).name}
               {card.imagine?.[o.side] ? ` (ย้ายจาก ${db.get(state.cards[card.imagine[o.side]!]!.cardNo).name})` : ''}
             </button>
           ))}
@@ -157,14 +158,14 @@ function BraveMenu({ braveId, anchor, onClose, fromHost }: { braveId: string; an
               แยกร่าง{sideTh(imagineSide(state, braveId, fromHost)!)}ออกจาก {db.get(state.cards[fromHost]!.cardNo).name}
             </button>
           )}
-          {imOpts.length === 0 && !fromHost && <span className="px-1 text-xs text-slate-400">ไม่มีสปิริตที่ร่วมร่างได้</span>}
+          {imOpts.length === 0 && !fromHost && <span className="px-1 text-xs text-slate-400">ไม่มีสปิริตที่รวมร่างได้</span>}
         </>
       )}
       {!imagine && hosts.map((h) => (
         <button key={h} type="button" className="rounded bg-emerald-500/20 px-2 py-1 text-left text-xs text-emerald-100 hover:bg-emerald-500/40" onClick={() => run(h)}>
           {braveToSwap(state, db, h, braveId)
             ? `สลับกับ ${db.get(state.cards[braveToSwap(state, db, h, braveId)!]!.cardNo).name} (บน ${db.get(state.cards[h]!.cardNo).name})`
-            : `${attached ? 'ย้ายไปร่วมร่างกับ' : 'ร่วมร่างกับ'} ${db.get(state.cards[h]!.cardNo).name}`}
+            : `${attached ? 'ย้ายไปรวมร่างกับ' : 'รวมร่างกับ'} ${db.get(state.cards[h]!.cardNo).name}`}
         </button>
       ))}
       {attached && !imagine && (
@@ -178,7 +179,7 @@ function BraveMenu({ braveId, anchor, onClose, fromHost }: { braveId: string; an
           แยกร่าง (วาง Core {placement?.length ?? 0} ดวงจากรีเสิร์ฟ)
         </button>
       )}
-      {!imagine && hosts.length === 0 && !attached && <span className="px-1 text-xs text-slate-400">ไม่มีสปิริตที่ร่วมร่างได้ (คอสต์ 4+)</span>}
+      {!imagine && hosts.length === 0 && !attached && <span className="px-1 text-xs text-slate-400">ไม่มีสปิริตที่รวมร่างได้ (คอสต์ 4+)</span>}
       <button type="button" className="rounded px-2 py-0.5 text-xs text-slate-400 hover:text-white" onClick={onClose}>
         ปิด
       </button>
@@ -201,7 +202,7 @@ function Bolt({ className = 'h-3 w-3' }: { className?: string }) {
 
 /**
  * เมนูเอฟเฟกต์ Flash ของการ์ดบนสนาม: ลอยเหนือการ์ด (portal ไป body: ไม่ถูกกรอบสนามตัด / มือไม่บัง)
- * แยกแถวตามการ์ดเจ้าของเอฟเฟกต์ (ตัวเอง / Brave ที่ร่วมร่าง) พร้อมข้อความย่อ · ชี้แถว = แผงข้อมูลของการ์ดใบนั้น
+ * แยกแถวตามการ์ดเจ้าของเอฟเฟกต์ (ตัวเอง / Brave ที่รวมร่าง) พร้อมข้อความย่อ · ชี้แถว = แผงข้อมูลของการ์ดใบนั้น
  * การ์ดอยู่ครึ่งบนของจอ (ฝั่งที่หมุนกลับ): เปิดลงด้านล่างแทน
  */
 function FlashMenu({ cardId, anchor, onClose }: { cardId: string; anchor: React.RefObject<HTMLDivElement | null>; onClose: () => void }) {
@@ -358,7 +359,7 @@ function CostBadge({ cardId, top, compact }: { cardId: string; top?: boolean; co
 
 /**
  * ป้ายเจ็มของการ์ดบนสนามทุกใบที่มีเจ็ม (สปิริต/อัลติเมท/เบรฟ/เน็กซัส · มุมขวาล่าง คู่กับป้าย Lv มุมซ้ายล่าง · ป้าย BP อยู่มุมขวาบน)
- * · เจ็มทีละเม็ดตามสี (มากกว่า 3 เม็ด = ภาพ + ×จำนวน) รวมเจ็มจากเบรฟที่ร่วมร่าง / เอฟเฟกต์
+ * · เจ็มทีละเม็ดตามสี (มากกว่า 3 เม็ด = ภาพ + ×จำนวน) รวมเจ็มจากเบรฟที่รวมร่าง / เอฟเฟกต์
  * · "เจ็มถือว่าเป็นสี X ด้วย" (ทุกเจ็มของการ์ด รวมจากเบรฟ/เอฟเฟกต์): เจ็มเม็ดนั้นตัดแบ่งแนวเฉียงเป็นสีเดิม/สี X (หลายสี = แถบเฉียง) + ขอบป้ายไล่สีทุกสีที่นับได้
  * · "สีถือว่าเป็นสี X ด้วย" (ไม่ได้รวมเจ็ม) และสีจากเบรฟ: จุดสีหลังเส้นคั่น
  * · เจ็มถูกทำให้เป็น 0 ในเทิร์นนี้: เจ็มจาง + ขีดฆ่า "0"
@@ -495,7 +496,7 @@ function UnderCount({ count, flip }: { count: number; /** ฝั่งคู่�
   );
 }
 
-/** การ์ดที่รอ (待機状態) ของผู้เล่น แยกสปิริต/เน็กซัส · เบรฟที่ถูกทำลายขณะร่วมร่าง (detached) ไม่แสดง */
+/** การ์ดที่รอ (待機状態) ของผู้เล่น แยกสปิริต/เน็กซัส · เบรฟที่ถูกทำลายขณะรวมร่าง (detached) ไม่แสดง */
 function useWaiting(player: PlayerId): { spirits: string[]; nexus: string[] } {
   const key = useGame((s) =>
     (s.state.depleting ?? [])
@@ -520,7 +521,7 @@ const WAIT_LABEL = { trash: 'รอลงแทรช', hand: 'รอขึ้�
  */
 function WaitingCard({ cardId }: { cardId: string }) {
   const card = useGame((s) => s.state.cards[cardId]);
-  /** เบรฟที่ยังร่วมร่างอยู่ (ร่างต้นรอ = เบรฟยังให้ผล) */
+  /** เบรฟที่ยังรวมร่างอยู่ (ร่างต้นรอ = เบรฟยังให้ผล) */
   const braveNo = useGame((s) => (card?.braves[0] ? s.state.cards[card.braves[0]]?.cardNo : undefined));
   const hover = useGame((s) => s.hover);
   const matTop = useContext(MatTopCtx);
@@ -566,7 +567,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
   const dragging = useGame((s) => s.dragging);
   const hasSelection = useGame((s) => s.selectedCores.length > 0);
   const pinned = useGame((s) => s.pinned === cardId);
-  /** เป็นตัวเลือกของเอฟเฟกต์ที่รออยู่ (คลิกเพื่อเลือก) · อัญเชิญหลายใบ: ผู้ร่วมร่างของ Brave ที่กำลังจัด */
+  /** เป็นตัวเลือกของเอฟเฟกต์ที่รออยู่ (คลิกเพื่อเลือก) · อัญเชิญหลายใบ: ผู้รวมร่างของ Brave ที่กำลังจัด */
   const candidate = useGame((s) => (isChoiceCandidate(s.state, cardId) || isMultiHostCandidate(s, cardId) || isDistributeCandidate(s.state, cardId) || isMultiCardCandidate(s.state, cardId)) && !isFxBlocking(s.fx));
   /** กำลังถาม Kagemusha: สปิริตตัวนี้คือตัวที่ถูกเล็ง */
   const kageTarget = useGame((s) => kagemushaChoice(s.state)?.target === cardId && !isFxBlocking(s.fx));
@@ -585,16 +586,16 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
   const evolveMode = useGame((s) => !!s.evolveCard);
   const selectedCores = useGame((s) => s.selectedCores);
   const flying = useFlying(cardId);
-  /** เบรฟที่กำลังบินมาร่วมร่าง: ช่องเบรฟซ่อนไว้จนบินถึง */
+  /** เบรฟที่กำลังบินมารวมร่าง: ช่องเบรฟซ่อนไว้จนบินถึง */
   const flyingBraves = useGame((s) => s.fx.filter((f) => f.kind === 'fly' && f.hideTarget).map((f) => (f.kind === 'fly' ? f.cardId : '')).join(','));
   const { clickFieldCard, moveCoresTo, openEvolve, closeEvolve, hover, openPlay } = useGame.getState();
   const [over, setOver] = useState(false);
-  /** กำลังลาก Brave จากมือ และสปิริตนี้ร่วมร่างได้ */
+  /** กำลังลาก Brave จากมือ และสปิริตนี้รวมร่างได้ */
   const braveDrop = useGame((s) => !!s.handDrag && braveHosts(s.state, s.handDrag).includes(cardId));
-  /** กำลังลาก Brave บนสนาม และสปิริตนี้รับร่วมร่างได้ */
+  /** กำลังลาก Brave บนสนาม และสปิริตนี้รับรวมร่างได้ */
   const fieldBraveDrop = useGame((s) => !!s.braveDrag && braveHosts(s.state, s.braveDrag).includes(cardId));
   const draggingThis = useGame((s) => s.braveDrag === cardId);
-  /** อิมาจินเบรฟ: กำลังเลือกสปิริตมาร่วมร่างฝั่งที่แตะไว้ และตัวนี้เลือกได้ */
+  /** อิมาจินเบรฟ: กำลังเลือกสปิริตมารวมร่างฝั่งที่แตะไว้ และตัวนี้เลือกได้ */
   const linkCand = useGame((s) => !!s.imagineLink && imagineOptions(s.state, db, s.imagineLink.imagine).some((o) => o.hostId === cardId && o.side === s.imagineLink!.side));
   const fxBlocking = useGame((s) => isFxBlocking(s.fx));
   /** Flash Timing: การ์ดนี้มีเอฟเฟกต์ Flash / [Evolution] ที่กดใช้ได้ตอนนี้ */
@@ -604,11 +605,13 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
     const o = responseOptions(s.state, fp);
     return o.activate.includes(cardId) || o.evolve.includes(cardId);
   });
-  /** เมนู Brave ที่เปิดอยู่ (Brave เดี่ยวตัวนี้ หรือ Brave ที่ร่วมร่างกับตัวนี้) */
+  /** เมนู Brave ที่เปิดอยู่ (Brave เดี่ยวตัวนี้ หรือ Brave ที่รวมร่างกับตัวนี้) */
   const [braveMenu, setBraveMenu] = useState<string | null>(null);
   /** เมนูเอฟเฟกต์ Flash ที่กดใช้เอง (เปิดเมื่อคลิกการ์ด) */
   const [flashOpen, setFlashOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
+  /** ตอนนี้การ์ดนี้ไม่มีเอฟเฟกต์ (ถูกทำให้สูญเสียเอฟเฟกต์): ป้ายค้าง กันผู้เล่นสงสัยว่าทำไมไม่ทำงาน */
+  const negated = useNegated(cardId);
 
   const card = state.cards[cardId]!;
   const def = db.get(card.cardNo);
@@ -637,7 +640,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
   // ป้องกัน: ใช้รายชื่อจาก engine (รวมตัวที่ป้องกันได้แม้เสื่อมสภาพ / กฎป้องกันพิเศษ)
   const canBlock = own && !state.winner && !state.choice && battle?.step === 'declareBlock' && card.owner !== state.turnPlayer && blockCandidates(state).includes(cardId);
   const ownTurnMain = own && inMain(state) && card.owner === state.turnPlayer;
-  /** เบรฟที่ร่วมร่างบนการ์ดนี้: เจ้าของเบรฟสั่งแยกร่าง/ย้ายได้ในเมนสเต็ป (2VS2: ดูที่นั่งของเบรฟ ไม่ใช่ของร่างหลัก) */
+  /** เบรฟที่รวมร่างบนการ์ดนี้: เจ้าของเบรฟสั่งแยกร่าง/ย้ายได้ในเมนสเต็ป (2VS2: ดูที่นั่งของเบรฟ ไม่ใช่ของร่างหลัก) */
   const braveOwnMain = (b: string) =>
     mine(card.owner) && (state.mode !== '2v2' || (state.cards[b]?.seat ?? 0) === (state.players[card.owner].active ?? 0)) && inMain(state) && card.owner === state.turnPlayer;
   const flashOpts = own && !evolveMode && !fxBlocking ? activatableOptions(state, db, card.owner, cardId) : [];
@@ -750,11 +753,13 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
           {card.under && card.under.length > 0 && <UnderStack nexusId={cardId} count={card.under.length} />}
           <div className={`relative z-[1] h-24 w-[4.2rem] shrink-0 transition-transform duration-300 ${exhausted ? 'rotate-90 brightness-75' : ''}`}>
             <CardFace def={def} size="xs" level={level} {...(bunshinReal ? { real: bunshinReal } : {})} />
+            {negated && <NegatedTint />}
           </div>
           {card.under && card.under.length > 0 && <UnderCount count={card.under.length} flip={matTop} />}
           <CostBadge cardId={cardId} top={matTop} compact />
           {/* เจ็มของเน็กซัสนี้ */}
           <GemBadge cardId={cardId} compact />
+          {negated && <NegatedBadge flip={matTop} compact />}
         </div>
         {/* ช่อง Core แคบ ๆ ข้างการ์ด เรียงแนวตั้ง (หลายดวงซ้อนกันให้พอดีช่อง) · ชื่อ/รายละเอียดดูจากแผงรายละเอียดการ์ด */}
         <div className="flex h-24 w-8 flex-col items-center justify-center rounded bg-black/50 py-1 ring-1 ring-white/10">
@@ -789,16 +794,16 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
 
   /** เบรฟที่แสดงหลังการ์ด: อิมาจินแสดงแยกตรงกลางกลุ่ม (ImagineGroup) */
   const shownBraves = card.braves.filter((b) => !isImagine(db.get(state.cards[b]!.cardNo)));
-  /** เบรฟที่ร่วมร่าง: การ์ดเกือบเต็มใบอยู่หลังผู้ร่วมร่าง โผล่ด้านบน (ตำแหน่งจาก braveSlot) */
+  /** เบรฟที่รวมร่าง: การ์ดเกือบเต็มใบอยู่หลังผู้รวมร่าง โผล่ด้านบน (ตำแหน่งจาก braveSlot) */
   const braveCard = (b: string, bi: number) => {
-          // เป็นเป้าหมายให้เลือก (เช่น ทำลายเบรฟที่ร่วมร่างอยู่)
+          // เป็นเป้าหมายให้เลือก (เช่น ทำลายเบรฟที่รวมร่างอยู่)
           const braveCandidate = !fxBlocking && isChoiceCandidate(state, b);
           const slot = braveSlot(bi, shownBraves.length);
           const rot = exhausted ? 90 : 0;
           // ขนาดการ์ดเบรฟ (rem) ตามแนวที่วาง: เสื่อมสภาพ = นอนที่ตำแหน่งเดิม
           const bw = slot.scale * 7;
           const bh = slot.scale * 10;
-          // แยกร่าง/ย้ายเบรฟ = เจ้าของเบรฟ (2VS2: เบรฟของเราที่ร่วมร่างกับสปิริตของเพื่อน ดึงกลับได้ · ของเพื่อนบนสปิริตเรา ไม่ได้)
+          // แยกร่าง/ย้ายเบรฟ = เจ้าของเบรฟ (2VS2: เบรฟของเราที่รวมร่างกับสปิริตของเพื่อน ดึงกลับได้ · ของเพื่อนบนสปิริตเรา ไม่ได้)
           const braveMain = braveOwnMain(b);
           return (
           <div
@@ -820,7 +825,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
                 return;
               }
               e.stopPropagation();
-              // คลิกเบรฟ = เปิดรายละเอียดของเบรฟ (ไม่ใช่ผู้ร่วมร่าง) · เทิร์นเราใน Main Step เปิดเมนูแยกร่าง/ย้ายด้วย
+              // คลิกเบรฟ = เปิดรายละเอียดของเบรฟ (ไม่ใช่ผู้รวมร่าง) · เทิร์นเราใน Main Step เปิดเมนูแยกร่าง/ย้ายด้วย
               useGame.setState({ pinned: b });
               if (!braveMain || state.choice) return;
               setBraveMenu(braveMenu ? null : b);
@@ -838,10 +843,10 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
             style={{ width: `${bw}rem`, height: `${bh}rem`, left: `calc(${slot.ax}% - ${bw / 2}rem)`, top: `calc(${slot.ay}% - ${bh / 2}rem)`, zIndex: slot.z, transform: `rotate(${rot}deg)`, transition: 'transform 0.3s', ...(braveCandidate ? { animation: 'fx-choice-glow 1.4s ease-in-out infinite' } : braveMain ? { cursor: 'pointer' } : {}) }}
           >
             <CardFace def={db.get(state.cards[b]!.cardNo)} size="sm" />
-            {/* อิมาจินเบรฟ: ป้ายฝั่งที่ร่วมร่าง */}
+            {/* อิมาจินเบรฟ: ป้ายฝั่งที่รวมร่าง */}
             {imagineSide(state, b, cardId) && (
               <span className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-emerald-600 px-1 text-[9px] font-bold text-white shadow">
-                {imagineSide(state, b, cardId) === 'right' ? 'ร่วมร่างขวา' : 'ร่วมร่างซ้าย'}
+                {imagineSide(state, b, cardId) === 'right' ? 'รวมร่างขวา' : 'รวมร่างซ้าย'}
               </span>
             )}
           </div>
@@ -852,7 +857,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
     <div
       data-field-card={cardId}
       className={`flex shrink-0 flex-col items-center gap-1 transition-[width,margin] duration-300 ${exhausted ? 'w-40' : 'w-28'} ${flying ? 'invisible' : ''}`}
-      // เบรฟที่ร่วมร่างโผล่ด้านบน (เสื่อมสภาพ = โผล่ด้านขวา): เผื่อที่ไว้ไม่ให้ทับการ์ดใบอื่น
+      // เบรฟที่รวมร่างโผล่ด้านบน (เสื่อมสภาพ = โผล่ด้านขวา): เผื่อที่ไว้ไม่ให้ทับการ์ดใบอื่น
       style={braveMargins(shownBraves.length, exhausted)}
       onMouseEnter={() => hover(cardId)}
       onMouseLeave={() => hover(null)}
@@ -869,7 +874,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
       {/* กล่องนอกมีขนาดเท่าการ์ดที่เห็นจริง (เสื่อมสภาพ = นอน 90°) ป้ายทั้งหมดอยู่ในกล่องนี้ จึงไม่หมุนตาม */}
       <div
         onClick={() => {
-          // Brave เดี่ยวของเราใน Main Step: เปิดเมนูร่วมร่าง
+          // Brave เดี่ยวของเราใน Main Step: เปิดเมนูรวมร่าง
           const st = useGame.getState();
           if (def.type === 'brave' && ownTurnMain && st.selectedCores.length === 0 && !st.state.choice && !isChoiceCandidate(st.state, cardId)) {
             setBraveMenu(braveMenu ? null : cardId);
@@ -900,7 +905,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
         {aura && <div className="imagine-aura pointer-events-none absolute inset-0 -z-10 rounded-lg" style={{ boxShadow: `0 0 22px 7px ${aura}` }} />}
         {/* BS27 Poison Blade: การ์ดที่วางคว่ำใต้สปิริต/อัลติเมทนี้ */}
         {card.under && card.under.length > 0 && <UnderStack nexusId={cardId} count={card.under.length} big />}
-        {/* การ์ด + เบรฟที่ร่วมร่างหมุนไปด้วยกันตอนเสื่อมสภาพ */}
+        {/* การ์ด + เบรฟที่รวมร่างหมุนไปด้วยกันตอนเสื่อมสภาพ */}
         {/* เบรฟ (z-0) อยู่หลังการ์ด (z-1) · ป้าย BP / คอสต์ อยู่บนสุด · กล่องนี้ isolate = ไม่ซ้อนข้ามการ์ดใบอื่น */}
         {shownBraves.map((b, bi) => braveCard(b, bi))}
         <div className={`relative z-[1] h-40 w-28 shrink-0 transition-transform duration-300 ${exhausted ? 'rotate-90' : ''}`}>
@@ -916,6 +921,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
           }
         >
           <CardFace def={def} level={level} {...(bunshinReal ? { real: bunshinReal } : {})} />
+          {negated && <NegatedTint />}
           {kageTarget && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg ring-4 ring-rose-500" style={{ animation: 'fx-choice-glow 1.4s ease-in-out infinite' }}>
               <span className="rounded bg-rose-600 px-1.5 py-0.5 text-xs font-black text-white shadow">ถูกเล็ง</span>
@@ -933,10 +939,11 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
             {bp.toLocaleString()}
           </div>
         )}
-        {/* คอสต์ ณ ตอนนี้ (รวมเบรฟที่ร่วมร่าง / เอฟเฟกต์เปลี่ยนคอสต์) · ต่างจากคอสต์บนการ์ด = สีเหลือง */}
+        {/* คอสต์ ณ ตอนนี้ (รวมเบรฟที่รวมร่าง / เอฟเฟกต์เปลี่ยนคอสต์) · ต่างจากคอสต์บนการ์ด = สีเหลือง */}
         <CostBadge cardId={cardId} top={matTop} />
         {/* เจ็มของการ์ดนี้ (ทุกการ์ดที่มีเจ็ม) */}
         <GemBadge cardId={cardId} />
+        {negated && <NegatedBadge flip={matTop} />}
         {/* 2VS2: เจ้าของการ์ด (สนามรวมของทีม: จัดคอร์/โจมตีได้เฉพาะของตัวเอง) */}
         {state.mode === '2v2' && <OwnerTag cardId={cardId} top={matTop} />}
         {/* แบ่งคอร์ที่จะส่งออก: จำนวนที่เลือกจากตัวนี้ + ปุ่มลด */}
@@ -969,7 +976,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
         {braveMenu && (braveMenu === cardId ? ownTurnMain : braveOwnMain(braveMenu)) && <BraveMenu braveId={braveMenu} anchor={boxRef} onClose={() => setBraveMenu(null)} {...(braveMenu !== cardId ? { fromHost: cardId } : {})} />}
         {(braveDrop || fieldBraveDrop) && (
           <div data-arrow-avoid className="absolute inset-x-1 bottom-1 z-10 rounded bg-emerald-400 py-0.5 text-center text-xs font-bold text-slate-900 shadow">
-            {over ? 'ปล่อยเพื่อร่วมร่าง' : 'ร่วมร่างได้'}
+            {over ? 'ปล่อยเพื่อรวมร่าง' : 'รวมร่างได้'}
           </div>
         )}
         {!isBlocker && battle?.chosenBlockers.includes(cardId) && (
@@ -1886,8 +1893,8 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
 }
 
 /**
- * อิมาจินเบรฟ (กติกา 17): รวมอิมาจิน + ผู้ร่วมร่างซ้าย/ขวาเป็นกลุ่มเดียว (วางแทนตำแหน่งของสมาชิกตัวแรกในแถว)
- * อิมาจินที่ร่วมร่างอยู่ไม่อยู่ใน field จึงหาจาก braves ของผู้ร่วมร่าง
+ * อิมาจินเบรฟ (กติกา 17): รวมอิมาจิน + ผู้รวมร่างซ้าย/ขวาเป็นกลุ่มเดียว (วางแทนตำแหน่งของสมาชิกตัวแรกในแถว)
+ * อิมาจินที่รวมร่างอยู่ไม่อยู่ใน field จึงหาจาก braves ของผู้รวมร่าง
  */
 function groupImagine(state: GameState, slots: FieldSlot[]): FieldSlot[] {
   const out: FieldSlot[] = [];
@@ -1913,7 +1920,7 @@ function groupImagine(state: GameState, slots: FieldSlot[]): FieldSlot[] {
 
 const SIDE_TH = { right: 'ขวา', left: 'ซ้าย' } as const;
 
-/** เจ้าของอิมาจินจัดการร่วมร่าง/แยกร่างได้ตอนนี้ (เมนสเต็ปของเรา ไม่มีคำถามค้าง) */
+/** เจ้าของอิมาจินจัดการรวมร่าง/แยกร่างได้ตอนนี้ (เมนสเต็ปของเรา ไม่มีคำถามค้าง) */
 function useImagineMain(imagine: string): boolean {
   return useGame((s) => {
     const card = s.state.cards[imagine];
@@ -1921,10 +1928,10 @@ function useImagineMain(imagine: string): boolean {
   });
 }
 
-/** กลุ่มอิมาจิน: [ผู้ร่วมร่างซ้าย | ช่องว่าง] [อิมาจิน] [ผู้ร่วมร่างขวา | ช่องว่าง] */
+/** กลุ่มอิมาจิน: [ผู้รวมร่างซ้าย | ช่องว่าง] [อิมาจิน] [ผู้รวมร่างขวา | ช่องว่าง] */
 function ImagineGroup({ imagine, left, right, depleting }: { imagine: string; left?: string; right?: string; depleting: Set<string> }) {
   return (
-    // แบบการ์ดจริง: อิมาจินอยู่ตรงกลางต่ำลงมา ผู้ร่วมร่างซ้าย/ขวาซ้อนทับมุมบนของอิมาจิน (ข้อความด้านล่างของอิมาจินยังเห็น)
+    // แบบการ์ดจริง: อิมาจินอยู่ตรงกลางต่ำลงมา ผู้รวมร่างซ้าย/ขวาซ้อนทับมุมบนของอิมาจิน (ข้อความด้านล่างของอิมาจินยังเห็น)
     <div data-imagine-group={imagine} className="relative flex shrink-0 items-start">
       <div className="relative z-[2]">{left ? <ImagineHost imagine={imagine} host={left} side="left" depleting={depleting} /> : <ImagineSlot imagine={imagine} side="left" />}</div>
       <div className="relative z-[1] -mx-7 mt-[4.5rem]">
@@ -1951,7 +1958,7 @@ function localCenter(el: HTMLElement, root: HTMLElement): { x: number; y: number
 }
 
 /**
- * เส้น Link พลังงานระหว่างการโจมตี: อิมาจิน → ผู้ร่วมร่างที่โจมตี (หลังฉากส่งพลัง จนจบการต่อสู้ · ซ่อนตอนวิ่งชน)
+ * เส้น Link พลังงานระหว่างการโจมตี: อิมาจิน → ผู้รวมร่างที่โจมตี (หลังฉากส่งพลัง จนจบการต่อสู้ · ซ่อนตอนวิ่งชน)
  * เส้นเรืองแสงเต้น + ลูกแสงไหลจากอิมาจินไปหาผู้โจมตี (transform / opacity อย่างเดียว)
  */
 function ImagineLink({ imagine, host }: { imagine: string; host?: string }) {
@@ -1998,7 +2005,7 @@ function ImagineLink({ imagine, host }: { imagine: string; host?: string }) {
   );
 }
 
-/** แยกผู้ร่วมร่างตัวนี้ออกจากอิมาจิน (ตัวสุดท้าย = อิมาจินกลับไปอยู่บนสนาม วางคอร์ Lv1 จากรีเสิร์ฟ) */
+/** แยกผู้รวมร่างตัวนี้ออกจากอิมาจิน (ตัวสุดท้าย = อิมาจินกลับไปอยู่บนสนาม วางคอร์ Lv1 จากรีเสิร์ฟ) */
 function separateImagine(imagine: string, host: string): void {
   const { state, dispatch } = useGame.getState();
   const card = state.cards[imagine]!;
@@ -2008,8 +2015,8 @@ function separateImagine(imagine: string, host: string): void {
   dispatch({ type: 'brave', player: card.owner, braveId: imagine, hostId: null, from: host, ...(last && placement ? { placement } : {}) });
 }
 
-/** ผู้ร่วมร่างในกลุ่มอิมาจิน: ปุ่ม ✕ ที่มุมบนด้านนอก = แยกร่าง · ลากออกไปที่ว่าง = แยกร่าง / ไปวางบนสปิริตอีกตัว = ย้ายฝั่งนี้ */
-/** ผู้ร่วมร่างอิมาจินที่กำลังโจมตี และรับพลังจากอิมาจินแล้ว (ฉากส่งพลังเล่นจบ · ไม่ใช่ระหว่างวิ่งชน) */
+/** ผู้รวมร่างในกลุ่มอิมาจิน: ปุ่ม ✕ ที่มุมบนด้านนอก = แยกร่าง · ลากออกไปที่ว่าง = แยกร่าง / ไปวางบนสปิริตอีกตัว = ย้ายฝั่งนี้ */
+/** ผู้รวมร่างอิมาจินที่กำลังโจมตี และรับพลังจากอิมาจินแล้ว (ฉากส่งพลังเล่นจบ · ไม่ใช่ระหว่างวิ่งชน) */
 function useImaginePowered(host?: string): boolean {
   return useGame(
     (s) =>
@@ -2046,7 +2053,7 @@ function ImagineHost({ imagine, host, side, depleting }: { imagine: string; host
         <button
           type="button"
           data-imagine-unlink={host}
-          title={`แยกออกจากอิมาจิน (ร่วมร่าง${SIDE_TH[side]})`}
+          title={`แยกออกจากอิมาจิน (รวมร่าง${SIDE_TH[side]})`}
           className="relative z-[5] mx-auto mt-1 flex h-6 items-center justify-center gap-1 rounded-md border border-white/50 bg-rose-600 px-2.5 text-[11px] font-bold text-white shadow-[0_2px_6px_rgba(0,0,0,0.6)] hover:bg-rose-500 active:scale-95"
           onClick={(e) => {
             e.stopPropagation();
@@ -2062,7 +2069,7 @@ function ImagineHost({ imagine, host, side, depleting }: { imagine: string; host
   );
 }
 
-/** อิมาจินตรงกลางกลุ่ม: ป้ายฝั่ง (บอกว่าฝั่งไหนมีผู้ร่วมร่าง · แยกร่าง = ปุ่มแดงใต้การ์ดผู้ร่วมร่าง) + การ์ด (ร่วมร่างอยู่ = การ์ดเบรฟ · ไม่ร่วมร่าง = การ์ดบนสนามในรูปแบบสปิริต) */
+/** อิมาจินตรงกลางกลุ่ม: ป้ายฝั่ง (บอกว่าฝั่งไหนมีผู้รวมร่าง · แยกร่าง = ปุ่มแดงใต้การ์ดผู้รวมร่าง) + การ์ด (รวมร่างอยู่ = การ์ดเบรฟ · ไม่รวมร่าง = การ์ดบนสนามในรูปแบบสปิริต) */
 function ImagineCenter({ imagine, left, right, depleting }: { imagine: string; left?: string; right?: string; depleting: Set<string> }) {
   const state = useGame((s) => s.state);
   const card = state.cards[imagine]!;
@@ -2075,8 +2082,8 @@ function ImagineCenter({ imagine, left, right, depleting }: { imagine: string; l
     <span
       className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-bold ${(side === 'left' ? poweredL : poweredR) ? 'bg-amber-400 text-slate-900 shadow-[0_0_10px_rgba(251,191,36,0.9)]' : host ? 'bg-emerald-600 text-white' : 'bg-slate-700/70 text-slate-300'}`}
     >
-      {/* ปุ่มแยกร่างอยู่ใต้การ์ดผู้ร่วมร่าง (ปุ่มแดงใหญ่) ไม่ซ้ำในป้ายนี้ · เจ้าของโปรเจกต์ยืนยัน */}
-      {side === 'left' && '◀'} ร่วมร่าง{SIDE_TH[side]} {side === 'right' && '▶'}
+      {/* ปุ่มแยกร่างอยู่ใต้การ์ดผู้รวมร่าง (ปุ่มแดงใหญ่) ไม่ซ้ำในป้ายนี้ · เจ้าของโปรเจกต์ยืนยัน */}
+      {side === 'left' && '◀'} รวมร่าง{SIDE_TH[side]} {side === 'right' && '▶'}
     </span>
   );
   return (
@@ -2099,7 +2106,7 @@ function ImagineCenter({ imagine, left, right, depleting }: { imagine: string; l
           <CardFace def={db.get(card.cardNo)} size="md" />
         </div>
       )}
-      {/* ป้ายฝั่งใต้อิมาจิน (ด้านบนถูกผู้ร่วมร่างทับ) · absolute = ไม่ดันความกว้างกลุ่ม */}
+      {/* ป้ายฝั่งใต้อิมาจิน (ด้านบนถูกผู้รวมร่างทับ) · absolute = ไม่ดันความกว้างกลุ่ม */}
       <div className="absolute bottom-0 left-1/2 z-[3] flex -translate-x-1/2 gap-1 whitespace-nowrap">
         {tag('left', left)}
         {tag('right', right)}
@@ -2108,7 +2115,7 @@ function ImagineCenter({ imagine, left, right, depleting }: { imagine: string; l
   );
 }
 
-/** ช่องว่างข้างอิมาจิน: แตะ = เลือกสปิริตที่จะมาร่วมร่างฝั่งนี้ (สปิริตที่ร่วมร่างได้เรืองแสง → แตะสปิริต) */
+/** ช่องว่างข้างอิมาจิน: แตะ = เลือกสปิริตที่จะมารวมร่างฝั่งนี้ (สปิริตที่รวมร่างได้เรืองแสง → แตะสปิริต) */
 function ImagineSlot({ imagine, side }: { imagine: string; side: 'left' | 'right' }) {
   const main = useImagineMain(imagine);
   // คืนเป็นข้อความ (selector ที่คืน array ใหม่ทุกครั้ง = render วนไม่จบ)
@@ -2117,7 +2124,7 @@ function ImagineSlot({ imagine, side }: { imagine: string; side: 'left' | 'right
   const can = main && hostKey !== '';
   useEffect(() => {
     if (!active) return;
-    // แตะสปิริตที่เรืองแสง = ร่วมร่าง · แตะที่อื่น = ยกเลิก (ช่องนี้จัดการคลิกของตัวเอง)
+    // แตะสปิริตที่เรืองแสง = รวมร่าง · แตะที่อื่น = ยกเลิก (ช่องนี้จัดการคลิกของตัวเอง)
     const down = (e: PointerEvent) => {
       const t = e.target as Element;
       if (t.closest?.(`[data-imagine-slot="${imagine}:${side}"]`)) return;
@@ -2151,13 +2158,13 @@ function ImagineSlot({ imagine, side }: { imagine: string; side: 'left' | 'right
       }`}
     >
       <span className="text-2xl leading-none">{active ? '…' : '+'}</span>
-      <span className="text-[11px] font-bold">ร่วมร่าง{SIDE_TH[side]}</span>
+      <span className="text-[11px] font-bold">รวมร่าง{SIDE_TH[side]}</span>
       <span className="px-1 text-[9px] leading-tight">{active ? 'แตะสปิริตที่เรืองแสง' : can ? 'แตะเพื่อเลือกสปิริต' : 'ว่าง'}</span>
     </button>
   );
 }
 
-type FieldSlot = { id: string; waiting?: true; /** อิมาจินเบรฟ (id = อิมาจิน): กลุ่ม ผู้ร่วมร่างซ้าย / อิมาจิน / ผู้ร่วมร่างขวา */ group?: { left?: string; right?: string } } | { gap: Extract<Fx, { kind: 'ghost' }> };
+type FieldSlot = { id: string; waiting?: true; /** อิมาจินเบรฟ (id = อิมาจิน): กลุ่ม ผู้รวมร่างซ้าย / อิมาจิน / ผู้รวมร่างขวา */ group?: { left?: string; right?: string } } | { gap: Extract<Fx, { kind: 'ghost' }> };
 
 /** สีของกลุ่มตามเจ้าของ (2VS2) */
 function teamTone(mineSide: boolean, partner: boolean): { box: string; chip: string } {
@@ -2327,7 +2334,7 @@ export function playOptions(state: GameState, cardId: string): { label: string; 
     options.push({ label: 'อัญเชิญ', run: () => openPlay(cardId, 'summon') });
   }
   for (const host of braveHosts(state, cardId)) {
-    options.push({ label: `ร่วมร่างกับ ${db.get(state.cards[host]!.cardNo).name}`, run: () => openPlay(cardId, 'summon', undefined, host) });
+    options.push({ label: `รวมร่างกับ ${db.get(state.cards[host]!.cardNo).name}`, run: () => openPlay(cardId, 'summon', undefined, host) });
   }
   if (quick) options.push({ label: 'อัญเชิญ [Quick]', run: () => openPlay(cardId, 'summon') });
   if (main && def.type === 'nexus') options.push({ label: 'วาง Nexus', run: () => openPlay(cardId, 'deployNexus') });

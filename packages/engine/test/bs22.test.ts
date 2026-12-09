@@ -38,7 +38,7 @@ function card(s: GameState, player: PlayerId, cardNo: string, zone: 'hand' | 'tr
   s.players[player][zone].push(id);
   return id;
 }
-/** เบรฟร่วมร่างกับ host */
+/** เบรฟรวมร่างกับ host */
 function brave(s: GameState, host: string, cardNo: string): string {
   const id = `t22b-card-${++seq}`;
   s.cards[id] = { id, cardNo, owner: s.cards[host]!.owner, state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
@@ -149,7 +149,7 @@ describe('BS22 (BS28 แดง/ขาว/ม่วง)', () => {
     expect(s.players.p1.hand.length).toBe(hand - 1 + 1 - 1);
   });
 
-  it('อัลติเมทเฟลม: ทำลายสปิริตร่วมร่างทั้งหมด (รวมของเรา)', () => {
+  it('อัลติเมทเฟลม: ทำลายสปิริตรวมร่างทั้งหมด (รวมของเรา)', () => {
     let s = setup();
     const mine = put(s, 'p1', DARIU, 1);
     brave(s, mine, db.all().find((c) => c.type === 'brave' && c.braveCondition && (c.braveCondition.minCost ?? 0) <= 1 && !c.braveCondition.family && !c.braveCondition.ultimateOnly)!.cardNo);
@@ -258,7 +258,7 @@ describe('BS22 (BS28 ขาว)', () => {
 describe('BS22 (BS28 ม่วง)', () => {
   const anyBrave = () => db.all().find((c) => c.type === 'brave' && c.braveCondition && (c.braveCondition.minCost ?? 0) <= 1 && !c.braveCondition.family && !c.braveCondition.ultimateOnly && !c.braveCondition.families)!;
 
-  it('ลีฟวิ่ง การ์กอยล์: สปิริตของคู่แข่งที่มีการ์ดอยู่ใต้ ร่วมร่างไม่ได้', () => {
+  it('ลีฟวิ่ง การ์กอยล์: สปิริตของคู่แข่งที่มีการ์ดอยู่ใต้ รวมร่างไม่ได้', () => {
     const s = setup();
     put(s, 'p1', no('ลีฟวิ่ง การ์กอยล์'), 1);
     const host = put(s, 'p2', DARIU, 1);
@@ -268,7 +268,7 @@ describe('BS22 (BS28 ม่วง)', () => {
     expect(braveFits(b, db.get(DARIU), { state: s, db, hostId: host })).toBe(false);
   });
 
-  it('ลีฟวิ่ง การ์กอยล์: เบรฟที่อยู่เดี่ยวเป็นสปิริตแล้วมีการ์ดใต้ ก็ร่วมร่างไม่ได้', () => {
+  it('ลีฟวิ่ง การ์กอยล์: เบรฟที่อยู่เดี่ยวเป็นสปิริตแล้วมีการ์ดใต้ ก็รวมร่างไม่ได้', () => {
     const s = setup();
     put(s, 'p1', no('ลีฟวิ่ง การ์กอยล์'), 1);
     s.turnPlayer = 'p2';
@@ -722,7 +722,7 @@ describe('BS22 (BS28 ฟ้า)', () => {
     expect(skips).toBe(true);
   });
 
-  it('โกลด์เดียสเวฟ: ทำลายเบรฟของสปิริตร่วมร่างคู่แข่ง แล้วผู้ร่วมร่างนั้นสูญเสียเอฟเฟกต์ในการต่อสู้นี้', () => {
+  it('โกลด์เดียสเวฟ: ทำลายเบรฟของสปิริตรวมร่างคู่แข่ง แล้วผู้รวมร่างนั้นสูญเสียเอฟเฟกต์ในการต่อสู้นี้', () => {
     let s = setup();
     const host = put(s, 'p2', DARIU, 1);
     const bv = brave(s, host, db.all().find((c) => c.type === 'brave')!.cardNo);

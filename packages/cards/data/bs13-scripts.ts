@@ -135,7 +135,7 @@ export const BS13_SCRIPTS: Record<string, CardScript> = {
       levels: L23,
       steps: [
         may('ทิ้งเบิร์สคู่แข่ง 1 ใบ: ฟื้นสภาพสปิริตเรา 1 ตัว', [{ do: 'discardOpponentBurst' }, { do: 'refreshChosenAlly', filter: { types: SPIRIT, state: 'exhausted' } }], {
-          all: [{ opponentHasBurst: true }, { allyHas: { types: SPIRIT, state: 'exhausted' } }],
+          all: [{ opponentHasBurst: true, discardable: true }, { allyHas: { types: SPIRIT, state: 'exhausted' } }],
         }),
       ],
     },
@@ -408,7 +408,7 @@ export const BS13_SCRIPTS: Record<string, CardScript> = {
         {
           do: 'chooseOne',
           options: [
-            { label: 'ทำลายเบรฟของสปิริตร่วมร่างของคู่แข่ง 1 ใบ', if: { opponentHas: { hasBraves: true } }, steps: [{ do: 'destroyOpponentBrave' }] },
+            { label: 'ทำลายเบรฟของสปิริตรวมร่างของคู่แข่ง 1 ใบ', if: { opponentHas: { hasBraves: true } }, steps: [{ do: 'destroyOpponentBrave' }] },
             { label: 'ทำลายเน็กซัสของคู่แข่ง 1 ใบ', if: { opponentHas: NEXUS }, steps: [{ do: 'destroyChosenOpponent', filter: NEXUS }] },
           ],
         },

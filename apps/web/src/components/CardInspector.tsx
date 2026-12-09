@@ -134,8 +134,8 @@ function UltBanner({ letter, name, timing }: { letter: string; name: string; tim
 }
 
 /**
- * ป้ายเงื่อนไขร่วมร่างแบบบนการ์ดจริง: แถบเอียงดำ-แดง-ดำ มีขีดเฉียงสองข้าง "เงื่อนไขร่วมร่าง : …"
- * ตัวหนังสือขาว = ร่วมร่างกับสปิริต · สีทอง = มีเงื่อนไขร่วมร่างกับอัลติเมท (ตามภาพการ์ดจริงที่เจ้าของโปรเจกต์ส่งมา)
+ * ป้ายเงื่อนไขรวมร่างแบบบนการ์ดจริง: แถบเอียงดำ-แดง-ดำ มีขีดเฉียงสองข้าง "เงื่อนไขรวมร่าง : …"
+ * ตัวหนังสือขาว = รวมร่างกับสปิริต · สีทอง = มีเงื่อนไขรวมร่างกับอัลติเมท (ตามภาพการ์ดจริงที่เจ้าของโปรเจกต์ส่งมา)
  */
 export function BraveBanner({ def }: { def: CardDef }) {
   const b = braveBanner(def.braveCondition);
@@ -149,7 +149,7 @@ export function BraveBanner({ def }: { def: CardDef }) {
         <span
           className={`inline-block skew-x-[20deg] text-[13px] leading-snug font-black [text-shadow:0_1px_2px_rgba(0,0,0,0.9)] ${b.ultimate ? 'text-yellow-300' : 'text-white'}`}
         >
-          เงื่อนไขร่วมร่าง : {b.text}
+          เงื่อนไขรวมร่าง : {b.text}
         </span>
       </span>
       {slash}
@@ -158,20 +158,20 @@ export function BraveBanner({ def }: { def: CardDef }) {
   );
 }
 
-/** ป้ายเงื่อนไขร่วมร่าง + เอฟเฟกต์ติดตัวที่ให้ผู้ร่วมร่าง (การ์ดเบรฟ) */
+/** ป้ายเงื่อนไขรวมร่าง + เอฟเฟกต์ติดตัวที่ให้ผู้รวมร่าง (การ์ดเบรฟ) */
 export function BraveSection({ def, className = '' }: { def: CardDef; className?: string }) {
   const bt = braveText(def.braveCondition);
   if (!bt) return null;
   return (
     <div className={className}>
       <BraveBanner def={def} />
-      {bt.bonus && <p className="text-[15px] leading-relaxed text-sky-200">เอฟเฟกต์ติดตัวที่ให้ผู้ร่วมร่าง: {bt.bonus}</p>}
+      {bt.bonus && <p className="text-[15px] leading-relaxed text-sky-200">เอฟเฟกต์ติดตัวที่ให้ผู้รวมร่าง: {bt.bonus}</p>}
     </div>
   );
 }
 
 /**
- * ตำแหน่งป้ายเงื่อนไขร่วมร่างในรายการเอฟเฟกต์ แบบการ์ดเบรฟจริง: เอฟเฟกต์ [Lv] ของการ์ดเอง → ป้าย → เอฟเฟกต์ [ร่วมร่าง] ที่ผู้ร่วมร่างได้รับ
+ * ตำแหน่งป้ายเงื่อนไขรวมร่างในรายการเอฟเฟกต์ แบบการ์ดเบรฟจริง: เอฟเฟกต์ [Lv] ของการ์ดเอง → ป้าย → เอฟเฟกต์ [รวมร่าง] ที่ผู้รวมร่างได้รับ
  * = ก่อนบรรทัด granted บรรทัดแรก (ไม่มี = ท้ายสุด) · ไม่ใช่การ์ดเบรฟ = -1
  */
 export function braveSectionAt(def: CardDef): number {
@@ -661,9 +661,9 @@ export function CardInspector() {
           )}
           {/* Flash [Quick] / [Intense Quick] ฯลฯ ของสปิริตในมือ (เหมือนหน้าดูการ์ด) */}
           {!e.timing && (e.keyword || e.flash) && <FlashKeywordBadge keyword={e.keyword} />}
-          {e.granted &&<span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ผู้ร่วมร่างได้รับ</span>}
+          {e.granted &&<span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ผู้รวมร่างได้รับ</span>}
           {e.hand && <span className="rounded bg-sky-700 px-1 text-[10px] font-bold text-white">บนมือ</span>}
-          {e.whileBraved && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ขณะร่วมร่าง</span>}
+          {e.whileBraved && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ขณะรวมร่าง</span>}
           {hot && <span className="rounded bg-amber-400 px-1 text-[10px] font-black text-slate-900">{live ? 'กำลังทำงาน' : 'ทำงานในเหตุการณ์นี้'}</span>}
           <span
             className={`ml-auto rounded px-1 text-[10px] ${auto ? 'text-emerald-300' : 'text-amber-300'}`}

@@ -104,9 +104,9 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
                   </span>
                 )}
                 {!e.timing && (e.keyword || e.flash) && <FlashKeywordBadge keyword={e.keyword} />}
-                {e.granted && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ผู้ร่วมร่างได้รับ</span>}
+                {e.granted && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ผู้รวมร่างได้รับ</span>}
                 {e.hand && <span className="rounded bg-sky-700 px-1 text-[10px] font-bold text-white">บนมือ</span>}
-                {e.whileBraved && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ขณะร่วมร่าง</span>}
+                {e.whileBraved && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ขณะรวมร่าง</span>}
               </div>
             )}
             <p className="text-[15px] leading-relaxed text-sky-200">

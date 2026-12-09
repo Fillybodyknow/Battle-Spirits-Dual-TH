@@ -103,7 +103,7 @@ export const SD27_SCRIPTS: Record<string, CardScript> = {
       on: 'attack',
       granted: true,
       levels: [],
-      steps: [may('ทิ้งเบิร์สของคู่แข่ง 1 ใบ: นำคอร์จากวอยด์ 2 เม็ดมาวางบนสปิริต/อัลติเมทนี้', [{ do: 'discardOpponentBurst' }, { do: 'voidCore', to: 'self', count: 2 }], { opponentHasBurst: true })],
+      steps: [may('ทิ้งเบิร์สของคู่แข่ง 1 ใบ: นำคอร์จากวอยด์ 2 เม็ดมาวางบนสปิริต/อัลติเมทนี้', [{ do: 'discardOpponentBurst' }, { do: 'voidCore', to: 'self', count: 2 }], { opponentHasBurst: true, discardable: true })],
     },
   ],
 };

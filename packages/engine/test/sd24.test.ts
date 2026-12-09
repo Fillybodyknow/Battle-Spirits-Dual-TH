@@ -38,7 +38,7 @@ function card(s: GameState, player: PlayerId, cardNo: string, zone: 'hand' | 'tr
   s.players[player][zone].push(id);
   return id;
 }
-/** เบรฟร่วมร่างกับ host */
+/** เบรฟรวมร่างกับ host */
 function brave(s: GameState, host: string, cardNo: string): string {
   const id = `t24-card-${++seq}`;
   s.cards[id] = { id, cardNo, owner: s.cards[host]!.owner, state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
@@ -132,7 +132,7 @@ describe('SD24 (Starter Deck อัลติเมท อเล็กซาน�
     expect(payableCost(s, db, 'p1', yellowUlt)).toBe(Math.max(0, yellowUlt.cost - 3));
   });
 
-  it('ขุนพลเพลิง แอนติโกนอส: เบรฟของสปิริตร่วมร่างของผู้เล่นทุกคนถือว่ามีคอสต์ 0', () => {
+  it('ขุนพลเพลิง แอนติโกนอส: เบรฟของสปิริตรวมร่างของผู้เล่นทุกคนถือว่ามีคอสต์ 0', () => {
     const s = setup();
     const host = put(s, 'p2', DARIU, 1);
     const b = db.all().find((c) => c.type === 'brave' && c.cost >= 2)!;

@@ -373,7 +373,7 @@ export const BS22_SCRIPTS: Record<string, CardScript> = {
       kind: 'activated',
       levels: ALL2,
       timing: 'attackFlash',
-      label: 'ทำลายสปิริตนี้: ทำลายเบรฟทั้งหมดของสปิริตร่วมร่างของคู่แข่ง 1 ตัว',
+      label: 'ทำลายสปิริตนี้: ทำลายเบรฟทั้งหมดของสปิริตรวมร่างของคู่แข่ง 1 ตัว',
       if: { opponentHas: { types: SPIRITISH, hasBraves: true } },
       steps: [{ do: 'destroySelf' }, { do: 'destroyAllOpponentBraves', oneHost: true }],
     },
@@ -800,7 +800,7 @@ export const BS22_SCRIPTS: Record<string, CardScript> = {
       noDispersion: true,
       steps: [
         may(
-          'ทำลายเบรฟ 1 ใบของสปิริตร่วมร่างของคู่แข่ง: ในการต่อสู้นี้ สปิริตนั้นสูญเสียเอฟเฟกต์ทั้งหมด',
+          'ทำลายเบรฟ 1 ใบของสปิริตรวมร่างของคู่แข่ง: ในการต่อสู้นี้ สปิริตนั้นสูญเสียเอฟเฟกต์ทั้งหมด',
           [{ do: 'destroyOpponentBrave' }, { do: 'negateChosenThisTurn', filter: {}, chosen: true, untilBattleEnd: true }],
           { opponentHas: { hasBraves: true } },
         ),

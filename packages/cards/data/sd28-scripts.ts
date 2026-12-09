@@ -68,7 +68,7 @@ export const SD28_SCRIPTS: Record<string, CardScript> = {
       ],
     },
     { kind: 'trigger', on: 'attack', levels: L23, steps: [exhaust(1)] },
-    // [ร่วมร่าง] แอทแท็คสเต็ปของเรา: เอฟเฟกต์เสื่อมสภาพของการ์ดนี้เลือกอัลติเมทเป็นเป้าแทนได้
+    // [รวมร่าง] แอทแท็คสเต็ปของเรา: เอฟเฟกต์เสื่อมสภาพของการ์ดนี้เลือกอัลติเมทเป็นเป้าแทนได้
     { kind: 'oppUltimatesTargetable', levels: [3], filter: {}, selfOnly: true, steps: ['exhaustOpponent'], if: { all: [braved, { ownAttackStep: true }] } },
   ],
 

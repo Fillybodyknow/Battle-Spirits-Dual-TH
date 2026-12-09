@@ -96,7 +96,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   // อัลติเมทที่เงื่อนไขอัญเชิญไม่ครบ แต่อัญเชิญได้เพราะใช้โซลคอร์ร่วมจ่าย (เหล่าคนใกล้ชิด)
   const ignoreCond = kind === 'summon' && def.type === 'ultimate' && !summonConditionOk(state, db, cardId, { paidWithSoul: false });
   const mustSoul = (fromTrash && !!trashSummonRule(state, db, player, cardId)?.soulPayment) || ignoreCond;
-  // อิมาจินเบรฟ (กติกา 17): เลือกฝั่งที่จะร่วมร่าง (ฝั่งที่ผู้ร่วมร่างตัวนี้เข้าเงื่อนไข)
+  // อิมาจินเบรฟ (กติกา 17): เลือกฝั่งที่จะรวมร่าง (ฝั่งที่ผู้รวมร่างตัวนี้เข้าเงื่อนไข)
   const imagineSides =
     braveOnto && isImagine(def) && state.cards[braveOnto]
       ? (['right', 'left'] as const).filter((x) => braveFits(imagineSideDef(def, x), db.get(state.cards[braveOnto]!.cardNo), { state, db, hostId: braveOnto, braveId: cardId }))
@@ -315,7 +315,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
         <div className="flex min-w-0 flex-1 flex-col gap-2 text-xs text-slate-200">
           <div>
             <div className="text-[11px] font-bold text-emerald-300">
-              {playerLabel(player)} · {braveOnto ? 'ร่วมร่าง' : TITLE[kind]}
+              {playerLabel(player)} · {braveOnto ? 'รวมร่าง' : TITLE[kind]}
               {timing && <span className="ml-1 text-yellow-300">[{timing === 'main' ? 'Main' : 'Flash'}]</span>}
               {quickAb && <span className="ml-1 text-emerald-200">[{soulQuick ? 'Soul Quick' : intenseQuick ? 'Intense Quick: แบ่งคอร์ในแทรชวาง แล้วอัญเชิญไม่จ่ายคอสต์' : 'Quick'}]</span>}
               {fromTrash && <span className="ml-1 text-purple-300">[จากแทรช{mustSoul ? ' · ต้องใช้ Soul Core จ่าย' : ''}]</span>}
@@ -335,7 +335,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
                     onClick={() => setBraveSide(x)}
                     className={`rounded px-2 py-0.5 text-[11px] font-bold ${braveSide === x ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'} disabled:opacity-30`}
                   >
-                    ร่วมร่าง{x === 'right' ? 'ขวา' : 'ซ้าย'}
+                    รวมร่าง{x === 'right' ? 'ขวา' : 'ซ้าย'}
                   </button>
                 ))}
               </div>
@@ -520,7 +520,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
                   : !ok && !manual
                     ? 'Core ไม่พอ'
                     : braveOnto
-                      ? 'ร่วมร่าง'
+                      ? 'รวมร่าง'
                       : TITLE[kind]}
             </button>
           </div>

@@ -37,7 +37,7 @@ function card(s: GameState, player: PlayerId, cardNo: string, zone: 'hand' | 'tr
   s.players[player][zone].push(id);
   return id;
 }
-/** เบรฟร่วมร่างกับ host */
+/** เบรฟรวมร่างกับ host */
 function brave(s: GameState, host: string, cardNo: string): string {
   const id = `t21-card-${++seq}`;
   s.cards[id] = { id, cardNo, owner: s.cards[host]!.owner, state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
@@ -138,7 +138,7 @@ describe('Booster Set 21 (เขียว)', () => {
     expect(s.players.p1.hand.length).toBe(hand + 2); // +1 จากเอฟเฟกต์ +1 จากดรอว์สเต็ปตามปกติ
   });
 
-  it('เบรฟแอรีส [ร่วมร่าง]: คู่แข่งอัญเชิญการ์ดอัลติเมทแบบเสื่อมสภาพ', async () => {
+  it('เบรฟแอรีส [รวมร่าง]: คู่แข่งอัญเชิญการ์ดอัลติเมทแบบเสื่อมสภาพ', async () => {
     const { summonExhaustedSource } = await import('../src/rules');
     const s = setup();
     const host = put(s, 'p1', no('จักรพรรดิเปลือกทอง โรเซนเบิร์ก'), 1);
@@ -325,7 +325,7 @@ describe('Booster Set 21 (ฟ้า)', () => {
     expect(fieldCost(s, db, ch)).toBe(6);
   });
 
-  it('ฟีนิกซ์โกเล็ม: ทำลายสปิริตร่วมร่างได้ = ไลฟ์คู่แข่ง -1', () => {
+  it('ฟีนิกซ์โกเล็ม: ทำลายสปิริตรวมร่างได้ = ไลฟ์คู่แข่ง -1', () => {
     for (const braved of [true, false]) {
       let s = setup();
       const ph = put(s, 'p1', no('อัลติเมท ฟีนิกซ์โกเล็ม'), 1);
@@ -338,7 +338,7 @@ describe('Booster Set 21 (ฟ้า)', () => {
     }
   });
 
-  it('เบรฟลิบรา [ร่วมร่าง]: ทิ้งเด็คคู่แข่ง 1 ใบ เป็นการ์ดสปิริต = ฟื้นสภาพ', () => {
+  it('เบรฟลิบรา [รวมร่าง]: ทิ้งเด็คคู่แข่ง 1 ใบ เป็นการ์ดสปิริต = ฟื้นสภาพ', () => {
     for (const [topNo, refresh] of [
       [DARIU, true],
       [no('แมดโอเปอเรชัน'), false],

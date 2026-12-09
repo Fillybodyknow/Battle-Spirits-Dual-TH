@@ -49,7 +49,7 @@ export const BS04_SCRIPTS: Record<string, CardScript> = {
       levels: [1],
       steps: [{ do: 'returnFromTrash', filter: { anyOf: [{ types: ['spirit'], family: PRINCESS }, { types: ['magic'], color: 'yellow' }] } }],
     },
-    // ผู้ร่วมร่างโจมตีอยู่ เมื่อเราใช้เมจิค (หลังเอฟเฟกต์ของเมจิค): ในการต่อสู้นี้ เจ็มกลายเป็นเหลือง 2 เม็ด
+    // ผู้รวมร่างโจมตีอยู่ เมื่อเราใช้เมจิค (หลังเอฟเฟกต์ของเมจิค): ในการต่อสู้นี้ เจ็มกลายเป็นเหลือง 2 เม็ด
     { kind: 'trigger', on: 'allyMagicUsed', granted: true, levels: [], if: { selfAttacking: true }, steps: [{ do: 'setSymbols', color: 'yellow', count: 2 }] },
   ],
 

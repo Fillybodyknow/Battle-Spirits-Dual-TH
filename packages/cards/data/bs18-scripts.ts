@@ -5,7 +5,7 @@
  * U Trigger (กติกา 05 ข้อ 4): step uTrigger · Critical Hit = when({ uTriggerCard: ตัวกรอง }, ...)
  * Trigger Counter (BS26): ability triggerCounter บนการ์ดในมือ → ถามเจ้าของเด็คตอน U Trigger ของคู่แข่งฮิต ก่อนผลฮิต
  *   (เบรฟ = จ่ายคอสต์อัญเชิญแล้วทำ steps · เมจิค = จ่ายคอสต์ใช้แล้วทำ steps)
- * บรรทัด [ร่วมร่าง] ของสปิริต = ใส่ if: { selfBraved: true } เอง
+ * บรรทัด [รวมร่าง] ของสปิริต = ใส่ if: { selfBraved: true } เอง
  */
 import type { CardFilter, CardScript, Condition, Step } from '../src/abilities';
 
@@ -33,7 +33,7 @@ const may = (label: string, steps: Step[], cond?: Condition): Step => ({ do: 'ch
 const when = (cond: Condition, steps: Step[], elseSteps?: Step[]): Step => ({ do: 'when', if: cond, steps, ...(elseSteps ? { else: elseSteps } : {}) });
 /** U Trigger เมื่ออัลติเมทนี้โจมตี */
 const uTrigger = (levels: number[], then: Step[]) => ({ kind: 'trigger' as const, on: 'attack' as const, levels, steps: [{ do: 'uTrigger' as const, then }] });
-/** [ร่วมร่าง] เมื่อสปิริตนี้โจมตีขณะร่วมร่าง */
+/** [รวมร่าง] เมื่อสปิริตนี้โจมตีขณะรวมร่าง */
 const bravedAttack = (levels: number[], steps: Step[]) => ({ kind: 'trigger' as const, on: 'attack' as const, levels, if: braved, steps });
 /** อัญเชิญเบรฟเผ่านี้จากมือโดยไม่จ่ายคอสต์ */
 const braveFromHand = (family: string): Step => ({ do: 'summonFromHandFree', filter: { types: ['brave'], family } });
@@ -168,7 +168,7 @@ export const BS18_SCRIPTS: Record<string, CardScript> = {
           do: 'chooseOne',
           options: [
             {
-              label: 'ทำลายสปิริตร่วมร่างของคู่แข่งที่มีเจ็ม 1 เม็ด 2 ตัว',
+              label: 'ทำลายสปิริตรวมร่างของคู่แข่งที่มีเจ็ม 1 เม็ด 2 ตัว',
               if: { opponentHas: { types: SPIRIT, hasBraves: true, minSymbols: 1, maxSymbols: 1 } },
               steps: [destroy({ types: SPIRIT, hasBraves: true, minSymbols: 1, maxSymbols: 1 }, 2)],
             },
@@ -198,7 +198,7 @@ export const BS18_SCRIPTS: Record<string, CardScript> = {
       levels: ALL2,
       steps: [
         may(
-          'นำเบรฟที่มี Trigger Counter ของสปิริตร่วมร่างของเรากลับขึ้นมือ: สปิริตนี้ BP+5000',
+          'นำเบรฟที่มี Trigger Counter ของสปิริตรวมร่างของเรากลับขึ้นมือ: สปิริตนี้ BP+5000',
           [{ do: 'ownBraveToHand', filter: { textIncludes: ['Trigger Counter'] }, then: [{ do: 'buffSelf', amount: 5000, untilBattleEnd: true }] }],
           { ownBraveHas: { textIncludes: ['Trigger Counter'] } },
         ),
@@ -318,7 +318,7 @@ export const BS18_SCRIPTS: Record<string, CardScript> = {
       levels: [],
       steps: [
         may(
-          'นำเบรฟที่ไม่มีเอฟเฟกต์ [เมื่อเบรฟนี้ถูกอัญเชิญ] ของสปิริตร่วมร่างของเรากลับขึ้นมือ: คอร์จากวอยด์ 1 เม็ดไปบนสปิริตของเรา',
+          'นำเบรฟที่ไม่มีเอฟเฟกต์ [เมื่อเบรฟนี้ถูกอัญเชิญ] ของสปิริตรวมร่างของเรากลับขึ้นมือ: คอร์จากวอยด์ 1 เม็ดไปบนสปิริตของเรา',
           [{ do: 'ownBraveToHand', filter: { noTextIncludes: ['เมื่อเบรฟนี้ถูกอัญเชิญ'] }, then: [{ do: 'voidCore', to: 'ally', count: 1 }] }],
           { ownBraveHas: { noTextIncludes: ['เมื่อเบรฟนี้ถูกอัญเชิญ'] } },
         ),

@@ -42,28 +42,28 @@ export function bpOf(def: CardDef, coreCount: number): number {
   return def.levels.find((l) => l.level === level)?.bp ?? 0;
 }
 
-/** ผู้ร่วมร่างของ Brave นี้ (null = ไม่ได้ร่วมร่าง) */
-/** เบรฟนี้นับในจำนวนเบรฟที่รวมร่างได้ของผู้ร่วมร่างนี้ไหม (ปกติสปิริต 1 ตัวมีเบรฟได้ 1 ใบ) */
+/** ผู้รวมร่างของ Brave นี้ (null = ไม่ได้รวมร่าง) */
+/** เบรฟนี้นับในจำนวนเบรฟที่รวมร่างได้ของผู้รวมร่างนี้ไหม (ปกติสปิริต 1 ตัวมีเบรฟได้ 1 ใบ) */
 export function braveCounts(state: GameState, db: CardDatabase, hostId: string, braveId: string): boolean {
   const hostName = db.get(state.cards[hostId]!.cardNo).name;
   return !db.get(state.cards[braveId]!.cardNo).abilities.some((a) => a.kind === 'braveNotCounted' && a.hostName === hostName);
 }
 
-/** การ์ดสปิริตนี้ตรงเงื่อนไขร่วมร่างของเบรฟนี้ (คอสต์ตั้งแต่ N / เผ่า) ไม่ตรวจที่ว่าง */
+/** การ์ดสปิริตนี้ตรงเงื่อนไขรวมร่างของเบรฟนี้ (คอสต์ตั้งแต่ N / เผ่า) ไม่ตรวจที่ว่าง */
 export function braveFits(braveDef: CardDef, hostDef: CardDef, at?: { state: GameState; db: CardDatabase; hostId: string; /** เบรฟบนสนาม (ตรวจการ์ดใต้ของเบรฟเอง) */ braveId?: string }): boolean {
   const c = braveDef.braveCondition;
   if (!(hostDef.type === 'spirit' || (hostDef.type === 'ultimate' && !!c?.ultimate))) return false;
-  // SD26: ร่วมร่างกับอัลติเมทเท่านั้น
-  // (ไม่สนเงื่อนไขร่วมร่าง = ไม่สนว่าต้องเป็นอัลติเมทด้วย: BS24 เบอร์ซิคาร่า + มาร์สบริงเกอร์)
+  // SD26: รวมร่างกับอัลติเมทเท่านั้น
+  // (ไม่สนเงื่อนไขรวมร่าง = ไม่สนว่าต้องเป็นอัลติเมทด้วย: BS24 เบอร์ซิคาร่า + มาร์สบริงเกอร์)
   if (c?.ultimateOnly && hostDef.type !== 'ultimate' && !(at && !braveDef.abilities.some((a) => a.kind === 'braveNoIgnore') && braveIgnoreSource(at.state, at.db, at.hostId, braveDef))) return false;
   // กติกา 14 Bunshin ข้อ 1: สปิริตร่างแยกรวมร่างไม่ได้
   if (hostDef.cardNo === 'SMP-BUNSHIN') return false;
-  // BS28 ลีฟวิ่ง การ์กอยล์: สปิริตของคู่แข่งที่มีการ์ดอยู่ใต้ ร่วมร่างไม่ได้
-  // (เบรฟที่อยู่เดี่ยวเป็นสปิริตแล้วมีการ์ดใต้ ก็ร่วมร่างไม่ได้เช่นกัน)
+  // BS28 ลีฟวิ่ง การ์กอยล์: สปิริตของคู่แข่งที่มีการ์ดอยู่ใต้ รวมร่างไม่ได้
+  // (เบรฟที่อยู่เดี่ยวเป็นสปิริตแล้วมีการ์ดใต้ ก็รวมร่างไม่ได้เช่นกัน)
   if (at && (braveBanUnderSource(at.state, at.db, at.hostId) || (at.braveId && braveBanUnderSource(at.state, at.db, at.braveId)))) return false;
-  // BS27 แทงก์โมบิล ทีเกอร์: ร่วมร่างได้โดยไม่สนเงื่อนไขร่วมร่าง (เว้นเบรฟที่เขียนว่าไม่สนไม่ได้: เลโอเบรฟ)
+  // BS27 แทงก์โมบิล ทีเกอร์: รวมร่างได้โดยไม่สนเงื่อนไขรวมร่าง (เว้นเบรฟที่เขียนว่าไม่สนไม่ได้: เลโอเบรฟ)
   if (at && hostDef.type === 'spirit' && !braveDef.abilities.some((a) => a.kind === 'braveNoIgnore') && braveIgnoreSource(at.state, at.db, at.hostId, braveDef)) return true;
-  // คอสต์ของผู้ร่วมร่าง: บนสนาม = รวมผล "ถือว่ามีคอสต์" (ไม่รวมคอสต์เบรฟที่ร่วมร่างอยู่)
+  // คอสต์ของผู้รวมร่าง: บนสนาม = รวมผล "ถือว่ามีคอสต์" (ไม่รวมคอสต์เบรฟที่รวมร่างอยู่)
   const hostCost = at && at.state.cards[at.hostId] ? fieldCost(at.state, at.db, at.hostId, true) : hostDef.cost;
   const costOk = c?.exactCost !== undefined ? hostCost === c.exactCost : hostCost >= (c?.minCost ?? 0) && (c?.maxCost === undefined || hostCost <= c.maxCost);
   const famOk = (!c?.family || hostDef.family.includes(c.family)) && (!c?.families || c.families.some((f) => hostDef.family.includes(f)));
@@ -71,14 +71,14 @@ export function braveFits(braveDef: CardDef, hostDef: CardDef, at?: { state: Gam
   if (c?.orUltimateMinCost) return hostDef.type === 'ultimate' ? costOk : famOk;
   return (
     (c?.orMinCost ? costOk || famOk : costOk && famOk) &&
-    // BS09 ไดกิว-อาร์มส์: ร่วมร่างกับสปิริตที่ไม่มีข้อความเอฟเฟกต์
+    // BS09 ไดกิว-อาร์มส์: รวมร่างกับสปิริตที่ไม่มีข้อความเอฟเฟกต์
     (!c?.noEffectText || effectText(hostDef).trim() === '') &&
-    // BS26 เบรฟอาร์โก: ผู้ร่วมร่างต้องมีคีย์เวิร์ดนี้
+    // BS26 เบรฟอาร์โก: ผู้รวมร่างต้องมีคีย์เวิร์ดนี้
     (!c?.textIncludes || textHas(hostDef, c.textIncludes))
   );
 }
 
-/** BS27 แทงก์โมบิล ทีเกอร์: การ์ดของเจ้าของที่ทำให้สปิริตนี้ร่วมร่างโดยไม่สนเงื่อนไขร่วมร่างได้ */
+/** BS27 แทงก์โมบิล ทีเกอร์: การ์ดของเจ้าของที่ทำให้สปิริตนี้รวมร่างโดยไม่สนเงื่อนไขรวมร่างได้ */
 export function braveIgnoreSource(state: GameState, db: CardDatabase, hostId: string, braveDef?: CardDef): StaticSource | null {
   const host = state.cards[hostId];
   if (!host) return null;
@@ -93,25 +93,25 @@ export function braveIgnoreSource(state: GameState, db: CardDatabase, hostId: st
 }
 
 /** สปิริตนี้รับเบรฟใบนี้มารวมร่างเพิ่มได้ไหม (ไม่ตรวจคอสต์) */
-/** BS16 โนวา-เรมแนนต์: "สปิริตทั้งหมดจะร่วมร่างไม่ได้" (เฉพาะผู้ร่วมร่างที่เป็นสปิริต · อัลติเมทร่วมร่างได้) */
+/** BS16 โนวา-เรมแนนต์: "สปิริตทั้งหมดจะรวมร่างไม่ได้" (เฉพาะผู้รวมร่างที่เป็นสปิริต · อัลติเมทรวมร่างได้) */
 export function noBravingSource(state: GameState, db: CardDatabase, hostId: string): StaticSource | null {
   const host = state.cards[hostId];
   if (!host || db.get(host.cardNo).type === 'ultimate') return null;
   return staticSources(state, db, ['p1', 'p2'], 'noBraving')[0] ?? null;
 }
 
-/** อิมาจินเบรฟ (กติกา 17): ร่วมร่างได้ 2 ฝั่ง */
+/** อิมาจินเบรฟ (กติกา 17): รวมร่างได้ 2 ฝั่ง */
 export function isImagine(def: CardDef): boolean {
   return !!def.braveCondition?.imagine;
 }
 
-/** อิมาจินเบรฟร่วมร่างกับสปิริตนี้ฝั่งไหน (undefined = ไม่ได้ร่วมร่าง / ไม่ใช่อิมาจิน) */
+/** อิมาจินเบรฟรวมร่างกับสปิริตนี้ฝั่งไหน (undefined = ไม่ได้รวมร่าง / ไม่ใช่อิมาจิน) */
 export function imagineSide(state: GameState, braveId: string, hostId: string): 'right' | 'left' | undefined {
   const im = state.cards[braveId]?.imagine;
   return im?.right === hostId ? 'right' : im?.left === hostId ? 'left' : undefined;
 }
 
-/** การ์ดอิมาจินในมุมของฝั่งหนึ่ง: เงื่อนไขร่วมร่าง/BP+ ของฝั่งนั้น (ฝั่งขวา = เงื่อนไขหลัก) */
+/** การ์ดอิมาจินในมุมของฝั่งหนึ่ง: เงื่อนไขรวมร่าง/BP+ ของฝั่งนั้น (ฝั่งขวา = เงื่อนไขหลัก) */
 export function imagineSideDef(def: CardDef, side: 'right' | 'left'): CardDef {
   const c = def.braveCondition;
   if (!c?.imagine || side === 'right' || !c.left) return def;
@@ -119,7 +119,7 @@ export function imagineSideDef(def: CardDef, side: 'right' | 'left'): CardDef {
   return { ...def, braveCondition: { ...rest, ...c.left } };
 }
 
-/** BP+ ที่เบรฟใบนี้ให้ผู้ร่วมร่างตัวนี้ (อิมาจิน = ตามฝั่ง) */
+/** BP+ ที่เบรฟใบนี้ให้ผู้รวมร่างตัวนี้ (อิมาจิน = ตามฝั่ง) */
 export function braveBpFor(state: GameState, db: CardDatabase, braveId: string, hostId: string): number {
   const def = db.get(state.cards[braveId]!.cardNo);
   const side = imagineSide(state, braveId, hostId);
@@ -132,7 +132,7 @@ export function imagineFreeSides(state: GameState, braveId: string): ('right' | 
   return (['right', 'left'] as const).filter((x) => !im?.[x]);
 }
 
-/** อิมาจินเบรฟ: ผู้ร่วมร่าง × ฝั่ง ที่นำไปร่วมร่างได้ตอนนี้ (ไม่ตรวจเฟส · ฝั่งที่มีผู้ร่วมร่างแล้ว = ย้ายมา) */
+/** อิมาจินเบรฟ: ผู้รวมร่าง × ฝั่ง ที่นำไปรวมร่างได้ตอนนี้ (ไม่ตรวจเฟส · ฝั่งที่มีผู้รวมร่างแล้ว = ย้ายมา) */
 export function imagineOptions(state: GameState, db: CardDatabase, braveId: string): { hostId: string; side: 'right' | 'left' }[] {
   const brave = state.cards[braveId];
   if (!brave) return [];
@@ -153,7 +153,7 @@ export function imagineOptions(state: GameState, db: CardDatabase, braveId: stri
   return out;
 }
 
-/** ความสามารถ granted ของเบรฟใบนี้ใช้กับผู้ร่วมร่างตัวนี้ได้ไหม (อิมาจิน: [ร่วมร่างขวา]/[ร่วมร่างซ้าย] ตามฝั่ง) */
+/** ความสามารถ granted ของเบรฟใบนี้ใช้กับผู้รวมร่างตัวนี้ได้ไหม (อิมาจิน: [รวมร่างขวา]/[รวมร่างซ้าย] ตามฝั่ง) */
 export function grantedForHost(state: GameState, ab: { side?: 'right' | 'left' }, braveId: string, hostId: string): boolean {
   return !ab.side || imagineSide(state, braveId, hostId) === ab.side;
 }
@@ -161,20 +161,20 @@ export function grantedForHost(state: GameState, ab: { side?: 'right' | 'left' }
 export function braveRoom(state: GameState, db: CardDatabase, hostId: string, braveId: string): boolean {
   if (noBravingSource(state, db, hostId)) return false;
   const braves = state.cards[hostId]!.braves.filter((b) => b !== braveId);
-  // กติกา 17 ข้อ 9: สปิริตที่ร่วมร่างกับอิมาจิน ร่วมร่างกับเบรฟใบอื่นไม่ได้ (และกลับกัน)
+  // กติกา 17 ข้อ 9: สปิริตที่รวมร่างกับอิมาจิน รวมร่างกับเบรฟใบอื่นไม่ได้ (และกลับกัน)
   if (braves.length > 0 && (isImagine(db.get(state.cards[braveId]!.cardNo)) || braves.some((b) => isImagine(db.get(state.cards[b]!.cardNo))))) return false;
   if (!braveCounts(state, db, hostId, braveId)) return true;
   const counted = braves.filter((b) => braveCounts(state, db, hostId, b));
   return counted.length < Math.max(braveLimit(state, db, hostId), grantedBraveSlots(state, db, hostId, [...counted, braveId]), distinctColorSlots(state, db, hostId, [...counted, braveId]));
 }
 
-/** จำนวนเบรฟ (ที่นับ) ที่สปิริตนี้มีได้พร้อมกันตอนนี้ (ใช้ตรวจเบรฟเกินเมื่อความสามารถ "ร่วมร่างได้ N ใบ" หายไป) */
+/** จำนวนเบรฟ (ที่นับ) ที่สปิริตนี้มีได้พร้อมกันตอนนี้ (ใช้ตรวจเบรฟเกินเมื่อความสามารถ "รวมร่างได้ N ใบ" หายไป) */
 export function braveSlotsNow(state: GameState, db: CardDatabase, hostId: string): number {
   const counted = state.cards[hostId]!.braves.filter((b) => braveCounts(state, db, hostId, b));
   return Math.max(braveLimit(state, db, hostId), grantedBraveSlots(state, db, hostId, counted), distinctColorSlots(state, db, hostId, counted));
 }
 
-/** BS30 อาวริเอล: ร่วมร่างกับเบรฟสีละ 1 ใบ = ได้หลายใบเมื่อทุกใบ (รวมใบที่จะเพิ่ม) ไม่มีสีซ้ำกัน */
+/** BS30 อาวริเอล: รวมร่างกับเบรฟสีละ 1 ใบ = ได้หลายใบเมื่อทุกใบ (รวมใบที่จะเพิ่ม) ไม่มีสีซ้ำกัน */
 function distinctColorSlots(state: GameState, db: CardDatabase, hostId: string, braveIds: string[]): number {
   if (effectsNegated(state, db, hostId)) return 1;
   const level = cardLevel(state, db, hostId);
@@ -190,7 +190,7 @@ function distinctColorSlots(state: GameState, db: CardDatabase, hostId: string, 
   return ab.count;
 }
 
-/** BS27 เบรฟซาจิทาเรียส: จำนวนเบรฟที่รวมร่างได้จาก braveSlots ที่เบรฟให้ผู้ร่วมร่าง (ทุกใบในชุดนี้ต้องตรงตัวกรอง braves) */
+/** BS27 เบรฟซาจิทาเรียส: จำนวนเบรฟที่รวมร่างได้จาก braveSlots ที่เบรฟให้ผู้รวมร่าง (ทุกใบในชุดนี้ต้องตรงตัวกรอง braves) */
 function grantedBraveSlots(state: GameState, db: CardDatabase, hostId: string, braveIds: string[]): number {
   if (effectsNegated(state, db, hostId)) return 1;
   let n = 1;
@@ -234,7 +234,7 @@ export function braveHostOf(state: GameState, braveId: string): string | null {
   return null;
 }
 
-/** เลเวลปัจจุบันของการ์ดบนสนาม (Brave ที่ร่วมร่างอยู่ = เลเวลต่ำสุดของตัวเอง) */
+/** เลเวลปัจจุบันของการ์ดบนสนาม (Brave ที่รวมร่างอยู่ = เลเวลต่ำสุดของตัวเอง) */
 function cardLevelRaw(state: GameState, db: CardDatabase, cardId: string): number {
   const card = state.cards[cardId]!;
   // สถานะรอ: ใช้ Lv ก่อนรอ (กฎทางการ Ver.17.0: 消滅 = 直前のLv)
@@ -264,7 +264,7 @@ function cardLevelRaw(state: GameState, db: CardDatabase, cardId: string): numbe
         if (ok) return def.levels.at(-1)?.level ?? level;
       }
     }
-    // BS12 จูซุมารุ: [ร่วมร่าง] "แอทแท็คสเต็ปของเรา: สปิริตนี้ถือว่าเป็น Lv สูงสุด"
+    // BS12 จูซุมารุ: [รวมร่าง] "แอทแท็คสเต็ปของเรา: สปิริตนี้ถือว่าเป็น Lv สูงสุด"
     for (const b of card.braves) {
       for (const ab of db.get(state.cards[b]!.cardNo).abilities) {
         if (ab.kind === 'maxLevelIf' && ab.granted && conditionHolds(state, cardId, ab.if, false, false, db)) return def.levels.at(-1)?.level ?? level;
@@ -567,7 +567,7 @@ export function countAllies(state: GameState, db: CardDatabase, player: PlayerId
   return n;
 }
 
-/** BS24 ศิลาดาบเจาะปฐพี: เบรฟของผู้เล่นบนสนาม (ยืนเดี่ยว + ที่ร่วมร่างอยู่) ที่ตรงตัวกรอง */
+/** BS24 ศิลาดาบเจาะปฐพี: เบรฟของผู้เล่นบนสนาม (ยืนเดี่ยว + ที่รวมร่างอยู่) ที่ตรงตัวกรอง */
 function countBraves(state: GameState, db: CardDatabase, player: PlayerId, filter: CardFilter): number {
   let n = 0;
   for (const id of state.players[player].field) {
@@ -624,7 +624,7 @@ function extraSymbolsRaw(state: GameState, db: CardDatabase, cardId: string): Pa
     }
   }
   // BS11 ฮะจิริว: เจ็มเหมือนฮะจิริว (ส่วนต่างจากเจ็มที่พิมพ์ของการ์ดนี้)
-  // เจ็มของฮะจิริว = เจ็มที่พิมพ์ + เจ็มของเบรฟที่ร่วมร่างกับฮะจิริว (เจ้าของโปรเจกต์กำหนด)
+  // เจ็มของฮะจิริว = เจ็มที่พิมพ์ + เจ็มของเบรฟที่รวมร่างกับฮะจิริว (เจ้าของโปรเจกต์กำหนด)
   {
     const copy = statCopySource(state, db, cardId);
     if (copy) {
@@ -656,7 +656,7 @@ function extraSymbolsRaw(state: GameState, db: CardDatabase, cardId: string): Pa
   for (const t of state.turnSymbols ?? []) {
     if (t.cardId === cardId && t.turn === state.turn && (!t.phase || t.phase === state.phase)) out[t.color as SymbolColor] = (out[t.color as SymbolColor] ?? 0) + t.count;
   }
-  // Brave ที่ร่วมร่าง: "[ร่วมร่าง] ถ้า... สปิริตนี้เจ็ม...เพิ่ม" (เงื่อนไขดูที่ผู้ร่วมร่าง)
+  // Brave ที่รวมร่าง: "[รวมร่าง] ถ้า... สปิริตนี้เจ็ม...เพิ่ม" (เงื่อนไขดูที่ผู้รวมร่าง)
   for (const b of state.cards[cardId]!.braves) {
     for (const ab of db.get(state.cards[b]!.cardNo).abilities) {
       if (ab.kind !== 'extraSymbol' || !ab.granted || !conditionHolds(state, cardId, ab.if, false, false, db)) continue;
@@ -787,7 +787,12 @@ export function conditionHolds(
     const a = state.cards[b.attackerId]!;
     return a.owner === card.owner && db.get(a.cardNo).family.includes(cond.attackerFamily);
   }
-  if ('opponentHasBurst' in cond) return allZones(state, card.owner === 'p1' ? 'p2' : 'p1').some((z) => !!z.burst);
+  if ('opponentHasBurst' in cond) {
+    const opp = card.owner === 'p1' ? 'p2' : 'p1';
+    if (!allZones(state, opp).some((z) => !!z.burst)) return false;
+    // ทิ้งไม่ได้ (ทันโปโปะ) = "สามารถทิ้ง…เพื่อ…" ทำไม่ได้ทั้งสองท่อน (ผู้เล่นรายงาน 86.7.4)
+    return !(cond.discardable && db && burstProtectSource(state, db, opp));
+  }
   if ('opponentHandAtLeast' in cond) return handCards(state, card.owner === 'p1' ? 'p2' : 'p1').length >= cond.opponentHandAtLeast;
   if ('opponentColorsAtLeast' in cond) {
     if (!db) return false;
@@ -837,7 +842,7 @@ export function conditionHolds(
   // ---------------- BS07
   if ('songsAtLeast' in cond) return (owner.songs ?? []).length >= cond.songsAtLeast;
   if ('inUnit' in cond) return !!state.battle?.unit?.includes(sourceId);
-  // BSC04 ชุดซานต้า: ผู้ร่วมร่าง (การ์ดนี้) มีเผ่านี้ที่พิมพ์บนการ์ด
+  // BSC04 ชุดซานต้า: ผู้รวมร่าง (การ์ดนี้) มีเผ่านี้ที่พิมพ์บนการ์ด
   if ('selfFamily' in cond) return !!db && db.get(card.cardNo).family.includes(cond.selfFamily);
   if ('alliesCostAtLeast' in cond) {
     if (!db) return false;
@@ -871,7 +876,7 @@ export function conditionHolds(
   // ---------------- BS13
   if ('rush' in cond) {
     if (!db) return false;
-    // มิดไนท์-ซัน: [ร่วมร่าง] Rush ไม่สนเงื่อนไข
+    // มิดไนท์-ซัน: [รวมร่าง] Rush ไม่สนเงื่อนไข
     if (owner.field.includes(sourceId) && card.braves.some((b) => db.get(state.cards[b]!.cardNo).abilities.some((a) => a.kind === 'rushIgnore'))) return true;
     return (fieldSymbols(state, db, card.owner)[cond.rush.color] ?? 0) >= cond.rush.count;
   }
@@ -948,12 +953,12 @@ function currentBpRaw(state: GameState, db: CardDatabase, cardId: string): numbe
     if (b.player === card.owner && b.turn === state.turn && (def.type === 'spirit' || def.type === 'brave') && (!b.filter || matchesFilter(state, db, cardId, b.filter)) && !namedOnlyBlocker(state, db, b.sourceId, cardId))
       bp += b.amount;
   }
-  // เอฟเฟกต์ติดตัวที่ Brave ให้ผู้ร่วมร่าง
+  // เอฟเฟกต์ติดตัวที่ Brave ให้ผู้รวมร่าง
   for (const b of card.braves) bp += braveBpFor(state, db, b, cardId);
   // BS11 ฮะจิริว: BP+ ที่เบรฟให้ฮะจิริวก็ก๊อปปี้ด้วย (เหมือนเจ็ม: เจ้าของโปรเจกต์กำหนด)
   if (copy) for (const b of state.cards[copy]!.braves) bp += db.get(state.cards[b]!.cardNo).braveCondition?.bp ?? 0;
   const ownerP = state.players[card.owner];
-  // การ์ดบนสนาม + เบรฟที่ร่วมร่างอยู่ (ความสามารถที่ผู้ร่วมร่างได้รับ: "สปิริตนี้" = ผู้ร่วมร่าง)
+  // การ์ดบนสนาม + เบรฟที่รวมร่างอยู่ (ความสามารถที่ผู้รวมร่างได้รับ: "สปิริตนี้" = ผู้รวมร่าง)
   const sources = ownerP.field.flatMap((f) => [{ srcId: f, holder: f }, ...state.cards[f]!.braves.map((b) => ({ srcId: b, holder: f }))]);
   /** staticBp.noStack ("เอฟเฟกต์นี้ไม่ซ้อนกัน"): การ์ดชื่อเดียวกัน บรรทัดเดียวกัน ให้ผลครั้งเดียว */
   const stacked = new Set<string>();
@@ -1017,8 +1022,8 @@ function currentBpRaw(state: GameState, db: CardDatabase, cardId: string): numbe
 }
 
 /**
- * BS30 จูปิเตอร์เซเบอร์ [ร่วมร่าง]: อัลติเมทของเราที่ไม่ได้ร่วมร่าง ใช้เอฟเฟกต์ [ร่วมร่าง] ของตัวเองได้
- * = ถือว่าเงื่อนไข selfBraved เป็นจริง (เบรฟที่มี ultimatesAsBraved ร่วมร่างอยู่กับการ์ดของเราบนสนาม และผู้ร่วมร่างไม่ถูกลบล้าง)
+ * BS30 จูปิเตอร์เซเบอร์ [รวมร่าง]: อัลติเมทของเราที่ไม่ได้รวมร่าง ใช้เอฟเฟกต์ [รวมร่าง] ของตัวเองได้
+ * = ถือว่าเงื่อนไข selfBraved เป็นจริง (เบรฟที่มี ultimatesAsBraved รวมร่างอยู่กับการ์ดของเราบนสนาม และผู้รวมร่างไม่ถูกลบล้าง)
  */
 let checkingAsBraved = false;
 export function asBravedUltimate(state: GameState, db: CardDatabase, cardId: string): boolean {
@@ -1039,7 +1044,7 @@ export function asBravedUltimate(state: GameState, db: CardDatabase, cardId: str
 
 /** การ์ดตรงตัวกรองหรือไม่ (maxBp ใช้ BP ปัจจุบันบนสนาม) */
 /** คอสต์ของการ์ดบนสนาม (คอสต์ที่พิมพ์ + เอฟเฟกต์ "คอสต์ +N" ของการ์ดฝ่ายเดียวกัน) การ์ดนอกสนาม = คอสต์ที่พิมพ์ */
-/** SD24 แอนติโกนอส: เบรฟทั้งหมดของสปิริตร่วมร่างของผู้เล่นทุกคนถือว่ามีคอสต์ 0 */
+/** SD24 แอนติโกนอส: เบรฟทั้งหมดของสปิริตรวมร่างของผู้เล่นทุกคนถือว่ามีคอสต์ 0 */
 let checkingBravesZero = false;
 function bravesCostZero(state: GameState, db: CardDatabase): boolean {
   if (checkingBravesZero) return false;
@@ -1060,7 +1065,7 @@ export function fieldCost(state: GameState, db: CardDatabase, cardId: string, ig
   if (!owner.field.includes(cardId)) return def.cost;
   // BS17 ไนท์ไอบิส: ร่างแยกซ้อน = คอสต์ถือว่าเป็น N ในการต่อสู้นี้ · BS23 สกอร์-สเปียร์: เบรฟที่อยู่เดี่ยวถือว่ามีคอสต์ N
   let cost = card.battleStack?.cost ?? braveSpiritStatsOf(state, db, cardId)?.cost ?? def.cost;
-  // สปิริตที่ร่วมร่างกับ Brave: คอสต์ = คอสต์สปิริต + คอสต์ Brave
+  // สปิริตที่รวมร่างกับ Brave: คอสต์ = คอสต์สปิริต + คอสต์ Brave
   if (!ignoreBraveCost && !(card.braves.length > 0 && bravesCostZero(state, db))) for (const b of card.braves) cost += braveFieldCost(db, state.cards[b]!.cardNo, card.cardNo);
   // ระหว่างคำนวณ Lv คอสต์ +N: ไม่นับ "คอสต์ +N" ที่ต้องใช้เลเวล (กันวนไม่จบ)
   if (levelBoostDepth > 0) return cost;
@@ -1089,7 +1094,7 @@ export function fieldCost(state: GameState, db: CardDatabase, cardId: string, ig
       cost += amt;
       out?.push({ cardId: id, source: ab.source, amount: amt });
     }
-    // BS30 จูปิเตอร์เซเบอร์: costBoost [ร่วมร่าง] ของเบรฟที่ร่วมร่างอยู่
+    // BS30 จูปิเตอร์เซเบอร์: costBoost [รวมร่าง] ของเบรฟที่รวมร่างอยู่
     for (const b of state.cards[id]!.braves) {
       for (const ab of db.get(state.cards[b]!.cardNo).abilities) {
         if (ab.kind !== 'costBoost' || !ab.granted) continue;
@@ -1119,11 +1124,11 @@ export function fieldCost(state: GameState, db: CardDatabase, cardId: string, ig
   return cost;
 }
 
-/** คอสต์ของเบรฟที่ร่วมร่างอยู่ (BS12 โอคุริดาระ: "[ร่วมร่าง] เบรฟนี้ถือว่ามีคอสต์ 2") */
+/** คอสต์ของเบรฟที่รวมร่างอยู่ (BS12 โอคุริดาระ: "[รวมร่าง] เบรฟนี้ถือว่ามีคอสต์ 2") */
 export function braveFieldCost(db: CardDatabase, cardNo: string, hostCardNo?: string): number {
   const def = db.get(cardNo);
   const as = def.abilities.find((a) => a.kind === 'braveCostAs');
-  // SD28 ไกอาโนะโฮโกะ: ผู้ร่วมร่างมี XU Trigger = ไม่ถือว่าคอสต์ 0
+  // SD28 ไกอาโนะโฮโกะ: ผู้รวมร่างมี XU Trigger = ไม่ถือว่าคอสต์ 0
   if (as?.kind === 'braveCostAs' && as.unlessHostText && hostCardNo && textHas(db.get(hostCardNo), as.unlessHostText)) return def.cost;
   return as?.kind === 'braveCostAs' ? as.cost : def.cost;
 }
@@ -1308,7 +1313,7 @@ function cardFamiliesRaw(state: GameState, db: CardDatabase, cardId: string): st
       if (def.type === a.allies.types?.[0] || (!a.allies.types && isSpiritLike(def))) given.push(a.family);
     }
   }
-  // BSC04 ชุดซานต้า: เบรฟที่ร่วมร่างให้เผ่า (granted · เงื่อนไขดูที่ผู้ร่วมร่าง)
+  // BSC04 ชุดซานต้า: เบรฟที่รวมร่างให้เผ่า (granted · เงื่อนไขดูที่ผู้รวมร่าง)
   for (const b of card.braves) {
     for (const a of db.get(state.cards[b]!.cardNo).abilities) {
       if (a.kind === 'familyAlso' && a.granted && conditionHolds(state, cardId, a.if, false, false, db)) given.push(a.family);
@@ -1359,7 +1364,7 @@ export function shareTeam(a: CardDef, b: CardDef): boolean {
 /** ตัวกรอง sameTeamAs: แทนด้วยทีมของการ์ด refId (ไม่มีทีม = ไม่มีการ์ดใดตรง) */
 export function withTeamOf(state: GameState, db: CardDatabase, f: CardFilter, selfId: string, subjectId?: string, uTriggerCardId?: string): CardFilter {
   // BS08 "มีเผ่าเดียวกันกับสปิริตนี้" · BS30 มูนแบร์: เผ่าเดียวกับการ์ดที่ U Trigger วางที่แทรช
-  // BS35 เทพมารเจ้าหญิง: สีเดียวกับเจ็มของการ์ดนี้ (ผู้ร่วมร่าง)
+  // BS35 เทพมารเจ้าหญิง: สีเดียวกับเจ็มของการ์ดนี้ (ผู้รวมร่าง)
   if (f.sameColorAsSymbols) {
     const { sameColorAsSymbols: _c, ...rest } = f;
     const cols = symbolColorsOf(state, db, selfId);
@@ -1561,7 +1566,7 @@ function fieldSymbolsRaw(state: GameState, db: CardDatabase, player: PlayerId): 
   const zeroed = (id: string) => zero !== null && cardSymbolTotal(state, db, id) >= zero;
   // เจ็มของการ์ดนี้ถูกเปลี่ยน (โอคิดาคุ: ในการต่อสู้นี้ / ดรากุ-แม็กนา): ใช้ค่าที่เปลี่ยนแทนเจ็มของการ์ดและ Brave ทั้งหมด
   const overridden = new Set<string>();
-  // Brave ที่ร่วมร่าง: ผู้ร่วมร่างได้รับ gem symbol ของ Brave ด้วย
+  // Brave ที่รวมร่าง: ผู้รวมร่างได้รับ gem symbol ของ Brave ด้วย
   for (const f of presentIds(state, player)) {
     if (zeroed(f) || symbolsZeroCard(state, f, db)) continue;
     const override = symbolOverrideOf(state, db, f);
@@ -1592,7 +1597,7 @@ function fieldSymbolsRaw(state: GameState, db: CardDatabase, player: PlayerId): 
       return { ...(out.ultimate ? { ultimate: out.ultimate } : {}), ...(total > 0 ? { [all]: total } : {}) };
     }
   }
-  // "เจ็มของสปิริตนี้ถือว่าเป็นเจ็มสี...ด้วย" (คานิคอง) · นับทุกเจ็มของการ์ดนี้ รวมเจ็มจากเบรฟที่ร่วมร่างและจากเอฟเฟกต์ (เจ้าของโปรเจกต์กำหนด)
+  // "เจ็มของสปิริตนี้ถือว่าเป็นเจ็มสี...ด้วย" (คานิคอง) · นับทุกเจ็มของการ์ดนี้ รวมเจ็มจากเบรฟที่รวมร่างและจากเอฟเฟกต์ (เจ้าของโปรเจกต์กำหนด)
   // BS13: ถือว่าเป็นหลายสีได้ (อิเทะคาชะ "สีแดง/ม่วงด้วย") = เจ็มนับเป็นทุกสีที่ระบุ
   const ultAlso = ultimateAlsoColors(state, db, player).length > 0;
   for (const id of state.players[player].field) {
@@ -1623,7 +1628,7 @@ export function ultimateAlsoColors(state: GameState, db: CardDatabase, player: P
   checkingUltAlso = true;
   try {
     const out = new Set<SymbolColor>();
-    // BS23 เบรฟ [ดาบกระบี่]: [ร่วมร่าง] ผลของเบรฟที่ร่วมร่างอยู่ (เงื่อนไขดูที่ผู้ร่วมร่าง)
+    // BS23 เบรฟ [ดาบกระบี่]: [รวมร่าง] ผลของเบรฟที่รวมร่างอยู่ (เงื่อนไขดูที่ผู้รวมร่าง)
     const grantedSrc = state.players[player].field.flatMap((host) =>
       effectsNegated(state, db, host)
         ? []
@@ -1664,7 +1669,7 @@ export interface CardGem {
   count: number;
   /** เจ็มของสปิริตนี้ถือว่าเป็นสีเหล่านี้ด้วย (symbolAlsoColor: ทุกเจ็มของการ์ดนี้ รวมจากเบรฟ/เอฟเฟกต์) */
   also: SymbolColor[];
-  /** มาจากเบรฟที่ร่วมร่าง / เอฟเฟกต์ (ไม่ใช่เจ็มที่พิมพ์บนการ์ดตัวเอง) */
+  /** มาจากเบรฟที่รวมร่าง / เอฟเฟกต์ (ไม่ใช่เจ็มที่พิมพ์บนการ์ดตัวเอง) */
   added?: boolean;
 }
 
@@ -1829,7 +1834,7 @@ function baseCostInner(state: GameState, db: CardDatabase, cardId: string, zone:
 }
 
 /** เอฟเฟกต์ Flash ที่กดใช้เอง (activated) ของการ์ดบนสนามนี้ที่ใช้ได้ตอนนี้ */
-/** เอฟเฟกต์ Flash ที่กดใช้ได้ตอนนี้ พร้อมการ์ดเจ้าของเอฟเฟกต์ (from = cardId เอง หรือ Brave ที่ร่วมร่างอยู่) */
+/** เอฟเฟกต์ Flash ที่กดใช้ได้ตอนนี้ พร้อมการ์ดเจ้าของเอฟเฟกต์ (from = cardId เอง หรือ Brave ที่รวมร่างอยู่) */
 export interface ActivatableOption {
   ability: Extract<Ability, { kind: 'activated' }>;
   from: string;
@@ -1837,8 +1842,8 @@ export interface ActivatableOption {
 
 /**
  * เอฟเฟกต์ Flash (activated) ของการ์ดบนสนามที่ใช้ได้ตอนนี้ แยกตามการ์ดเจ้าของ
- * ผู้ร่วมร่างกับ Brave อาจมีเอฟเฟกต์ที่บรรทัดเดียวกัน → ต้องรู้ว่าเป็นของใบไหน
- * "เทิร์นละ N ครั้ง" นับที่การ์ดเจ้าของเอฟเฟกต์ (เอฟเฟกต์ที่ Brave ให้ = นับที่ Brave ไม่ปนกับของผู้ร่วมร่าง)
+ * ผู้รวมร่างกับ Brave อาจมีเอฟเฟกต์ที่บรรทัดเดียวกัน → ต้องรู้ว่าเป็นของใบไหน
+ * "เทิร์นละ N ครั้ง" นับที่การ์ดเจ้าของเอฟเฟกต์ (เอฟเฟกต์ที่ Brave ให้ = นับที่ Brave ไม่ปนกับของผู้รวมร่าง)
  */
 export function activatableOptions(state: GameState, db: CardDatabase, player: PlayerId, cardId: string): ActivatableOption[] {
   const card = state.cards[cardId];
@@ -1868,7 +1873,7 @@ export function activatableOptions(state: GameState, db: CardDatabase, player: P
   if (effectsNegated(state, db, cardId)) return [];
   const level = cardLevel(state, db, cardId);
   const isActivated = (a: Ability): a is Extract<Ability, { kind: 'activated' }> => a.kind === 'activated';
-  // [ร่วมร่าง] (granted) ใช้ได้เฉพาะตอนร่วมร่าง (ผ่านผู้ร่วมร่างด้านล่าง) · เบรฟที่อยู่เดี่ยวเป็นสปิริตใช้ไม่ได้ (ผู้เล่นรายงาน 86.3.0: มุราซาเมะ)
+  // [รวมร่าง] (granted) ใช้ได้เฉพาะตอนรวมร่าง (ผ่านผู้รวมร่างด้านล่าง) · เบรฟที่อยู่เดี่ยวเป็นสปิริตใช้ไม่ได้ (ผู้เล่นรายงาน 86.3.0: มุราซาเมะ)
   const own = db
     .get(card.cardNo)
     .abilities.filter((a): a is Extract<Ability, { kind: 'activated' }> => isActivated(a) && !a.granted && a.zone !== 'hand' && !timingLocked(state, db, cardId, a))
@@ -1968,7 +1973,7 @@ export function effectBlocker(
   db: CardDatabase,
   sourceId: string,
   targetId: string,
-  /** asBrave = เอฟเฟกต์ของเบรฟเอง (เช่น "เมื่อเบรฟนี้ถูกอัญเชิญ") ไม่ใช่ความสามารถ [ร่วมร่าง] ที่ให้ผู้ร่วมร่าง: นับเป็นเบรฟ แม้ร่วมร่างอยู่ (เจ้าของโปรเจกต์กำหนด) */
+  /** asBrave = เอฟเฟกต์ของเบรฟเอง (เช่น "เมื่อเบรฟนี้ถูกอัญเชิญ") ไม่ใช่ความสามารถ [รวมร่าง] ที่ให้ผู้รวมร่าง: นับเป็นเบรฟ แม้รวมร่างอยู่ (เจ้าของโปรเจกต์กำหนด) */
   opts: { asBrave?: boolean } = {},
 ): StaticSource | 'battle' | null {
   const src = state.cards[sourceId];
@@ -1980,7 +1985,7 @@ export function effectBlocker(
   if (src.owner === target.owner) return null;
   const tDef = db.get(target.cardNo);
   const hostOf = (braveId: string) => braveHostOf(state, braveId);
-  // ต้นเหตุเป็นสปิริตรวมร่าง (หรือเบรฟที่ให้ความสามารถแก่ผู้ร่วมร่าง): นับเป็นสปิริต ได้สีของเบรฟด้วย (กติกา 04)
+  // ต้นเหตุเป็นสปิริตรวมร่าง (หรือเบรฟที่ให้ความสามารถแก่ผู้รวมร่าง): นับเป็นสปิริต ได้สีของเบรฟด้วย (กติกา 04)
   const srcHost = db.get(src.cardNo).type === 'brave' && !opts.asBrave ? (hostOf(sourceId) ?? sourceId) : sourceId;
   const hostCard = state.cards[srcHost]!;
   const srcType = db.get(hostCard.cardNo).type;
@@ -2083,8 +2088,8 @@ export function bounceBottomSource(state: GameState, db: CardDatabase, cardId: s
 }
 
 /**
- * สีของการ์ดบนสนาม: สีของตัวเอง + สีของเบรฟที่ร่วมร่างอยู่ (กติกา 04: สปิริต/อัลติเมทได้รับสีจากเบรฟ)
- * การ์ดนอกสนาม / เบรฟที่ร่วมร่างอยู่ = สีของตัวเอง
+ * สีของการ์ดบนสนาม: สีของตัวเอง + สีของเบรฟที่รวมร่างอยู่ (กติกา 04: สปิริต/อัลติเมทได้รับสีจากเบรฟ)
+ * การ์ดนอกสนาม / เบรฟที่รวมร่างอยู่ = สีของตัวเอง
  */
 function cardColorsRaw(state: GameState, db: CardDatabase, cardId: string): CardDef['colors'] {
   const card = state.cards[cardId];
@@ -2125,7 +2130,7 @@ export function forcedAttackers(state: GameState, db: CardDatabase, player: Play
   return [...new Set([...must, ...state.players[player].field.filter((id) => canAttackWith(state, db, id) && filters.some((f) => matchesFilter(state, db, id, f)))])];
 }
 
-/** อิจิโกะฮิโทฟุริที่ยังมีผล: สปิริตที่ถูกระบุยังโจมตีได้ และผู้ร่วมร่างที่ให้ผลยังอยู่บนสนาม */
+/** อิจิโกะฮิโทฟุริที่ยังมีผล: สปิริตที่ถูกระบุยังโจมตีได้ และผู้รวมร่างที่ให้ผลยังอยู่บนสนาม */
 export function activeForcedAttack(state: GameState, db: CardDatabase, player: PlayerId): { attackerId: string; holderId: string } | null {
   const fa = state.forcedAttack;
   if (!fa || fa.turn !== state.turn || state.turnPlayer !== player || state.phase !== 'attack') return null;
@@ -2226,7 +2231,7 @@ export function underTotal(state: GameState, player: PlayerId): number {
   return state.players[player].field.reduce((n, id) => n + (state.cards[id]!.under?.length ?? 0), 0);
 }
 
-/** Poison Blade (กติกา 14 ข้อ 3): เบรฟที่อยู่เดี่ยวและมีการ์ดอยู่ใต้ ไปร่วมร่าง = การ์ดใต้รวมเข้ากับผู้ร่วมร่าง */
+/** Poison Blade (กติกา 14 ข้อ 3): เบรฟที่อยู่เดี่ยวและมีการ์ดอยู่ใต้ ไปรวมร่าง = การ์ดใต้รวมเข้ากับผู้รวมร่าง */
 export function mergeUnderInto(state: GameState, braveId: string, hostId: string): void {
   const brave = state.cards[braveId];
   const host = state.cards[hostId];
@@ -2374,7 +2379,7 @@ export function bounceImmuneSource(state: GameState, db: CardDatabase, cardId: s
     if (ab.fromTypes && (!fromType || !ab.fromTypes.includes(fromType))) continue;
     if (ab?.kind === 'bounceImmuneAllies') return src;
   }
-  // BS25 อาร์คทูรัส: [ร่วมร่าง] เบรฟที่ร่วมร่างอยู่ทำให้ผู้ร่วมร่างไม่กลับขึ้นมือ/เด็ค
+  // BS25 อาร์คทูรัส: [รวมร่าง] เบรฟที่รวมร่างอยู่ทำให้ผู้รวมร่างไม่กลับขึ้นมือ/เด็ค
   if (!effectsNegated(state, db, cardId)) {
     for (const b of card.braves) {
       const ab = db.get(state.cards[b]!.cardNo).abilities.find((a) => a.kind === 'bounceImmuneAllies' && a.granted);
@@ -2386,7 +2391,7 @@ export function bounceImmuneSource(state: GameState, db: CardDatabase, cardId: s
   return null;
 }
 
-/** BS12 เมลสตอร์ม: Charge จำนวนทิ้งเด็คเพิ่มของผู้เล่นนี้ (การ์ดบนสนามตามเลเวล + เบรฟที่ให้ผู้ร่วมร่าง) */
+/** BS12 เมลสตอร์ม: Charge จำนวนทิ้งเด็คเพิ่มของผู้เล่นนี้ (การ์ดบนสนามตามเลเวล + เบรฟที่ให้ผู้รวมร่าง) */
 export function millBoostFor(state: GameState, db: CardDatabase, player: PlayerId): { amount: number; src: StaticSource[] } {
   let amount = 0;
   const src: StaticSource[] = [];
@@ -2899,7 +2904,7 @@ export function bpDestroyBoostFor(state: GameState, db: CardDatabase, cardId: st
   if (!card) return null;
   const def = db.get(card.cardNo);
   const out = { amount: 0, pierce: false, src: [] as StaticSource[] };
-  // BS12: ของการ์ดบนสนามเอง (ตามเลเวล) + ที่เบรฟให้ผู้ร่วมร่าง (Charge ของไชนิ่ง-ซอร์ด)
+  // BS12: ของการ์ดบนสนามเอง (ตามเลเวล) + ที่เบรฟให้ผู้รวมร่าง (Charge ของไชนิ่ง-ซอร์ด)
   for (const id of state.players[card.owner].field) {
     if (effectsNegated(state, db, id)) continue;
     const level = cardLevel(state, db, id);
@@ -2984,7 +2989,7 @@ export function staticSources(state: GameState, db: CardDatabase, players: reado
   return out;
 }
 
-/** BS28 ลีฟวิ่ง การ์กอยล์: การ์ดที่ทำให้สปิริตนี้ (มีการ์ดอยู่ใต้) ร่วมร่างไม่ได้ */
+/** BS28 ลีฟวิ่ง การ์กอยล์: การ์ดที่ทำให้สปิริตนี้ (มีการ์ดอยู่ใต้) รวมร่างไม่ได้ */
 export function braveBanUnderSource(state: GameState, db: CardDatabase, hostId: string): StaticSource | null {
   const host = state.cards[hostId];
   if (!host || !(host.under?.length ?? 0)) return null;
@@ -3258,7 +3263,7 @@ export function lifeDamageCapped(state: GameState, db: CardDatabase, player: Pla
 
 /** BSC04 เซฟี่-แอริส: เมนสเต็ป การ์ดที่ตรงตัวกรองที่ถูกอัญเชิญ ลงสนามในรูปแบบเสื่อมสภาพ (ความสามารถของผู้เล่นคนใดก็ได้) */
 export function summonExhaustedSource(state: GameState, db: CardDatabase, cardId: string, byEffect = false): StaticSource | null {
-  // BS27 เบรฟแอรีส: [ร่วมร่าง] คู่แข่งอัญเชิญการ์ดที่ตรงตัวกรองในรูปแบบเสื่อมสภาพ (ทุกสเต็ป)
+  // BS27 เบรฟแอรีส: [รวมร่าง] คู่แข่งอัญเชิญการ์ดที่ตรงตัวกรองในรูปแบบเสื่อมสภาพ (ทุกสเต็ป)
   const owner = state.cards[cardId]?.owner;
   if (owner) {
     for (const host of state.players[owner === 'p1' ? 'p2' : 'p1'].field) {
@@ -3426,7 +3431,7 @@ export function burstBlocked(state: GameState, db: CardDatabase, player: PlayerI
     const def = db.get(state.cards[id]!.cardNo);
     const level = cardLevel(state, db, id);
     const own = def.abilities.some((a) => a.kind === 'blockOpponentBurst' && !a.granted && a.levels.includes(level) && (a.anyTurn || ownAttack) && conditionHolds(state, id, a.if, false, false, db));
-    // เบรฟที่ร่วมร่าง: ผู้ร่วมร่างได้รับ (โฮทารุมารุ)
+    // เบรฟที่รวมร่าง: ผู้รวมร่างได้รับ (โฮทารุมารุ)
     const granted = state.cards[id]!.braves.some((b) =>
       db.get(state.cards[b]!.cardNo).abilities.some((a) => a.kind === 'blockOpponentBurst' && a.granted && (a.anyTurn || ownAttack) && conditionHolds(state, id, a.if, false, false, db)),
     );
@@ -3519,7 +3524,7 @@ export function alliesUnblockableBlocked(state: GameState, db: CardDatabase, att
   return false;
 }
 
-/** BS26 วาร์โกเบรฟ: การ์ดของคู่แข่งที่ห้ามการ์ดนี้โจมตี (ของบนสนาม + ที่เบรฟให้ผู้ร่วมร่าง) */
+/** BS26 วาร์โกเบรฟ: การ์ดของคู่แข่งที่ห้ามการ์ดนี้โจมตี (ของบนสนาม + ที่เบรฟให้ผู้รวมร่าง) */
 export function opponentAttackBanned(state: GameState, db: CardDatabase, cardId: string): boolean {
   const opp = state.cards[cardId]!.owner === 'p1' ? 'p2' : 'p1';
   for (const host of state.players[opp].field) {
@@ -3565,7 +3570,7 @@ export function turnLocked(state: GameState, cardId: string, forBlock = false): 
  * โดโระเทอร์โบ: ถ้าผู้โจมตีเป็นเผ่าที่กำหนด ป้องกันได้เฉพาะตัวที่คอสต์เท่ากับผู้โจมตี
  */
 /**
- * BS25 ซันเดะ-มิลเลียน: สปิริต/อัลติเมทร่วมร่างของฝ่ายป้องกันที่ทำลายเป็นค่าป้องกันได้
+ * BS25 ซันเดะ-มิลเลียน: สปิริต/อัลติเมทรวมร่างของฝ่ายป้องกันที่ทำลายเป็นค่าป้องกันได้
  * Q&A ทางการ Q194072: ต้องไม่ใช่ตัวที่ป้องกัน (exclude) · Q194092: ตัวที่ไม่รับผลเอฟเฟกต์ของการ์ดต้นเหตุ (Ultra Shield สีม่วง) ใช้ไม่ได้
  */
 export function bravedTaxPool(state: GameState, db: CardDatabase, defender: PlayerId, srcId: string | undefined, exclude?: string): string[] {
@@ -3637,8 +3642,8 @@ export function blockersFor(state: GameState, db: CardDatabase, defender: Player
   if (b?.blockTax?.discard && !b.blockTax.paid && handCards(state, defender).filter((h) => !b.blockTax!.discardFilter || matchesFilter(state, db, h, b.blockTax!.discardFilter)).length < b.blockTax.discard) return [];
   // BS26 ควีนไนท์แมร์: ป้องกันด้วยอัลติเมทต้องส่งไลฟ์ไปรีเสิร์ฟ (ไลฟ์ไม่พอ = อัลติเมทป้องกันไม่ได้)
   if (b?.blockTax?.lifeToReserve && b.blockTax.ultimatesOnly && !b.blockTax.paid && state.players[defender].life.length < b.blockTax.lifeToReserve) list = list.filter((x) => db.get(state.cards[x]!.cardNo).type !== 'ultimate');
-  // BS25 ซันเดะ-มิลเลียน: ต้องทำลายสปิริต/อัลติเมทร่วมร่างของตัวเองก่อนป้องกัน (ไม่มี = ป้องกันไม่ได้)
-  // ตัวที่ป้องกันได้ = มีร่วมร่างตัวอื่น (ไม่ใช่ตัวมันเอง) ที่ทำลายได้ครบจำนวน (Q&A ทางการ Q194072 · หลายใบ = นับซ้อน)
+  // BS25 ซันเดะ-มิลเลียน: ต้องทำลายสปิริต/อัลติเมทรวมร่างของตัวเองก่อนป้องกัน (ไม่มี = ป้องกันไม่ได้)
+  // ตัวที่ป้องกันได้ = มีรวมร่างตัวอื่น (ไม่ใช่ตัวมันเอง) ที่ทำลายได้ครบจำนวน (Q&A ทางการ Q194072 · หลายใบ = นับซ้อน)
   if (b?.blockTax?.destroyBraved && !b.blockTax.paid) {
     const need = b.blockTax.destroyBraved;
     const src = b.blockTax.destroyBravedSrc;
@@ -3688,7 +3693,7 @@ export function blockForced(state: GameState, db: CardDatabase): boolean {
   return blockersFor(state, db, defender).some((id) => spiritOk(id) && !effectBlocked(state, db, b.attackerId, id));
 }
 
-/** เอฟเฟกต์ Flash ที่เบรฟที่ร่วมร่างอยู่ให้ผู้ร่วมร่าง (มุราซาเมะ) */
+/** เอฟเฟกต์ Flash ที่เบรฟที่รวมร่างอยู่ให้ผู้รวมร่าง (มุราซาเมะ) */
 export function grantedActivated(state: GameState, db: CardDatabase, hostId: string): Extract<Ability, { kind: 'activated' }>[] {
   return state.cards[hostId]!.braves.flatMap((b) =>
     db.get(state.cards[b]!.cardNo).abilities.filter((a): a is Extract<Ability, { kind: 'activated' }> => a.kind === 'activated' && !!a.granted),
@@ -3763,7 +3768,7 @@ export function voidFromLife(state: GameState, db: CardDatabase): boolean {
 }
 const PLAYER_IDS = ['p1', 'p2'] as const;
 
-/** Charge ของผู้เล่นนี้ (เอฟเฟกต์ BP- / ถอดคอร์ลงรีเสิร์ฟ เพิ่มขึ้น) จากการ์ดบนสนามและเบรฟที่ร่วมร่าง */
+/** Charge ของผู้เล่นนี้ (เอฟเฟกต์ BP- / ถอดคอร์ลงรีเสิร์ฟ เพิ่มขึ้น) จากการ์ดบนสนามและเบรฟที่รวมร่าง */
 export function chargeBonus(
   state: GameState,
   db: CardDatabase,
@@ -4370,7 +4375,7 @@ export function soulPaysTwoSource(state: GameState, db: CardDatabase, player: Pl
 export function magicCoreTax(state: GameState, db: CardDatabase, player: PlayerId): { count: number; src: StaticSource | null } {
   const opp = player === 'p1' ? 'p2' : 'p1';
   const b = state.battle;
-  // แอทแท็คสเต็ปของเจ้าของการ์ด ขณะสปิริตร่วมร่างของเจ้าของการ์ดกำลังโจมตี
+  // แอทแท็คสเต็ปของเจ้าของการ์ด ขณะสปิริตรวมร่างของเจ้าของการ์ดกำลังโจมตี
   if (state.phase !== 'attack' || state.turnPlayer !== opp || !b) return { count: 0, src: null };
   const atk = state.cards[b.attackerId];
   if (!atk || atk.owner !== opp || atk.braves.length === 0 || !state.players[opp].field.includes(atk.id)) return { count: 0, src: null };
@@ -4436,7 +4441,7 @@ export function millCapLeft(state: GameState, db: CardDatabase, player: PlayerId
   return { left: Math.max(0, best.max - used), src: best.src };
 }
 
-/** ทีมของการ์ด: ทีมบนการ์ด + ทีมที่เบรฟร่วมร่างให้ (BSC02 ชุดตุ๊กตาเพนตัน: teamAlso granted) */
+/** ทีมของการ์ด: ทีมบนการ์ด + ทีมที่เบรฟรวมร่างให้ (BSC02 ชุดตุ๊กตาเพนตัน: teamAlso granted) */
 export function cardTeams(state: GameState, db: CardDatabase, cardId: string): string[] {
   const card = state.cards[cardId];
   if (!card) return [];

@@ -130,7 +130,7 @@ export const BS06_SCRIPTS: Record<string, CardScript> = {
       on: ['attack', 'block'],
       levels: [2],
       oncePerTurn: true,
-      // [ร่วมร่าง] = ตอนโจมตี/ป้องกันมีเบรฟอย่างน้อย 1 ใบ · "รวมร่างอยู่กับเบรฟ 2 ใบ" ตรวจตอนจบการต่อสู้
+      // [รวมร่าง] = ตอนโจมตี/ป้องกันมีเบรฟอย่างน้อย 1 ใบ · "รวมร่างอยู่กับเบรฟ 2 ใบ" ตรวจตอนจบการต่อสู้
       // (ใบที่ 2 มาทีหลังได้ เช่น Catalyze โซลเบิร์สเบรฟ · Q&A ทางการ Q11713 · ผู้เล่นรายงาน 86.6.2)
       if: { selfBraved: true },
       steps: [{ do: 'atBattleEnd', steps: [{ do: 'refreshSelf', if: { selfBravesAtLeast: 2 } }] }],
@@ -228,7 +228,7 @@ export const BS06_SCRIPTS: Record<string, CardScript> = {
   'ดาบสมบัติแห่งรัตติกาลสีขาว มิดไนท์-ซัน': [
     // Heavy Shield: ไม่รับผลเอฟเฟกต์สปิริต/เบรฟ/เน็กซัส/เมจิคสีเขียว/ขาว/เหลือง/ฟ้าของคู่แข่ง
     { kind: 'effectImmune', granted: true, levels: [], scope: 'self', colors: ['green', 'white', 'yellow', 'blue'], types: ['spirit', 'brave', 'nexus', 'magic'] },
-    // [ร่วมร่าง] Rush ไม่สนเงื่อนไข (BS13: rush ในเงื่อนไขของผู้ร่วมร่างเป็นจริงเสมอ)
+    // [รวมร่าง] Rush ไม่สนเงื่อนไข (BS13: rush ในเงื่อนไขของผู้รวมร่างเป็นจริงเสมอ)
     { kind: 'rushIgnore', granted: true, levels: [] },
   ],
   'ดาบเทพธรณี โอเทนตะ': [

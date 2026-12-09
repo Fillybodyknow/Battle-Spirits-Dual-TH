@@ -298,17 +298,17 @@ describe('Brave ที่อัญเชิญด้วยเอฟเฟกต�
     return { s, kuwaga, teppo: s.players.p1.deck[0]! };
   }
 
-  it('เลือกร่วมร่าง: ไม่วาง Core แต่ "เมื่อเบรฟนี้ถูกอัญเชิญ" ทำงานตามปกติ (กติกา 04) · ผู้ร่วมร่างที่เสื่อมสภาพ → เบรฟเสื่อมสภาพด้วย', () => {
+  it('เลือกรวมร่าง: ไม่วาง Core แต่ "เมื่อเบรฟนี้ถูกอัญเชิญ" ทำงานตามปกติ (กติกา 04) · ผู้รวมร่างที่เสื่อมสภาพ → เบรฟเสื่อมสภาพด้วย', () => {
     let { s, kuwaga, teppo } = revealTeppo();
     s = choose(s, { summons: [{ cardId: teppo, braveOnto: kuwaga }] });
     expect(s.cards[kuwaga]!.braves).toEqual([teppo]);
     expect(s.cards[teppo]!.state).toBe('exhausted');
     expect(s.players.p1.deck).not.toContain(teppo);
-    // กติกา 04: อัญเชิญแบบร่วมร่างโดยตรง ความสามารถเมื่อเบรฟนี้ถูกอัญเชิญทำงานตามปกติ
+    // กติกา 04: อัญเชิญแบบรวมร่างโดยตรง ความสามารถเมื่อเบรฟนี้ถูกอัญเชิญทำงานตามปกติ
     expect(s.choice).toMatchObject({ kind: 'option', options: ['ทิ้งการ์ดบนมือทั้งหมด แล้วจั่วเท่าการ์ดบนมือคู่แข่ง', 'ไม่ใช้'] });
   });
 
-  it('เบรฟที่อัญเชิญด้วยเอฟเฟกต์ทีละใบ (เบิร์ส/ไม่จ่ายคอสต์) แล้วเลือกร่วมร่าง: "เมื่อเบรฟนี้ถูกอัญเชิญ" ทำงาน (กติกา 04)', () => {
+  it('เบรฟที่อัญเชิญด้วยเอฟเฟกต์ทีละใบ (เบิร์ส/ไม่จ่ายคอสต์) แล้วเลือกรวมร่าง: "เมื่อเบรฟนี้ถูกอัญเชิญ" ทำงาน (กติกา 04)', () => {
     let s = setup();
     const kuwaga = put(s, 'p1', KUWAGA, 2);
     const teppo = put(s, 'p1', TEPPO, 0);
@@ -329,7 +329,7 @@ describe('Brave ที่อัญเชิญด้วยเอฟเฟกต�
     expect(s.choice).toMatchObject({ kind: 'option', options: ['ทิ้งการ์ดบนมือทั้งหมด แล้วจั่วเท่าการ์ดบนมือคู่แข่ง', 'ไม่ใช้'] });
   });
 
-  it('ร่วมร่างกับสปิริตที่คอสต์ไม่ถึงไม่ได้', () => {
+  it('รวมร่างกับสปิริตที่คอสต์ไม่ถึงไม่ได้', () => {
     let { s, teppo } = revealTeppo();
     const small = put(s, 'p1', PANTHER, 1);
     expect(fails(s, { type: 'choose', player: 'p1', pick: { summons: [{ cardId: teppo, braveOnto: small }] } })).toBe('INVALID_HOST');
@@ -362,7 +362,7 @@ describe('โทบิคาเงะ', () => {
 });
 
 describe('Brave: เท็ปโปนานะฟุชิ', () => {
-  it('ร่วมร่างกับสปิริตคอสต์ 4+: BP+2000, gem symbol +1, ไม่วาง Core บน Brave', () => {
+  it('รวมร่างกับสปิริตคอสต์ 4+: BP+2000, gem symbol +1, ไม่วาง Core บน Brave', () => {
     let s = setup([TEPPO]);
     const host = put(s, 'p1', KABUTO, 1);
     const small = put(s, 'p1', PANTHER, 1); // คอสต์ 3
@@ -373,7 +373,7 @@ describe('Brave: เท็ปโปนานะฟุชิ', () => {
     expect(s.cards[host]!.braves).toEqual([teppo]);
     expect(s.players.p1.field).not.toContain(teppo);
     expect(currentBp(s, db, host)).toBe(3000 + 2000);
-    // อัญเชิญไปร่วมร่างทันที: "เมื่อเบรฟนี้ถูกอัญเชิญ" ทำงานเหมือนอัญเชิญเป็นสปิริต (กติกา 03 ข้อ 3, 04) → ไม่ใช้
+    // อัญเชิญไปรวมร่างทันที: "เมื่อเบรฟนี้ถูกอัญเชิญ" ทำงานเหมือนอัญเชิญเป็นสปิริต (กติกา 03 ข้อ 3, 04) → ไม่ใช้
     expect(s.choice).toMatchObject({ kind: 'option', player: 'p1', sourceId: teppo });
     s = choose(s, 1);
     expect(s.choice).toBeNull();
@@ -403,7 +403,7 @@ describe('Brave: เท็ปโปนานะฟุชิ', () => {
     expect(s.players.p1.hand).toHaveLength(inHand);
   });
 
-  it('ผู้ร่วมร่างถูกทำลาย: เลือกให้เบรฟอยู่ต่อ (วาง Core จากรีเสิร์ฟ สภาพเดียวกับผู้ร่วมร่าง)', () => {
+  it('ผู้รวมร่างถูกทำลาย: เลือกให้เบรฟอยู่ต่อ (วาง Core จากรีเสิร์ฟ สภาพเดียวกับผู้รวมร่าง)', () => {
     let s = setup([TEPPO]);
     const host = put(s, 'p1', KABUTO, 1);
     const teppo = handId(s, 'p1', TEPPO);
@@ -423,7 +423,7 @@ describe('Brave: เท็ปโปนานะฟุชิ', () => {
   });
 });
 
-describe('Brave: ร่วมร่าง / แยกร่าง / ย้ายผู้ร่วมร่าง ใน Main Step', () => {
+describe('Brave: รวมร่าง / แยกร่าง / ย้ายผู้รวมร่าง ใน Main Step', () => {
   /** เท็ปโปลงสนามเดี่ยว ๆ (ไม่ใช้เอฟเฟกต์) */
   function teppoOnField() {
     let s = setup([TEPPO]);
@@ -433,7 +433,7 @@ describe('Brave: ร่วมร่าง / แยกร่าง / ย้าย
     return { s, teppo: s.players.p1.field.at(-1)! };
   }
 
-  it('เบรฟบนสนามไปร่วมร่าง: Core บนเบรฟกลับรีเสิร์ฟ ผู้ร่วมร่างมีสภาพตามเบรฟ', () => {
+  it('เบรฟบนสนามไปรวมร่าง: Core บนเบรฟกลับรีเสิร์ฟ ผู้รวมร่างมีสภาพตามเบรฟ', () => {
     let { s, teppo } = teppoOnField();
     const host = put(s, 'p1', KABUTO, 1);
     s.cards[teppo]!.state = 'exhausted';
@@ -446,13 +446,13 @@ describe('Brave: ร่วมร่าง / แยกร่าง / ย้าย
     expect(s.choice).toBeNull(); // ไม่ใช่การอัญเชิญ
   });
 
-  it('แยกร่าง: วาง Core ให้เบรฟ เบรฟมีสภาพตามผู้ร่วมร่าง / ย้ายไปผู้ร่วมร่างอื่น', () => {
+  it('แยกร่าง: วาง Core ให้เบรฟ เบรฟมีสภาพตามผู้รวมร่าง / ย้ายไปผู้รวมร่างอื่น', () => {
     let { s, teppo } = teppoOnField();
     const a = put(s, 'p1', KABUTO, 1);
     const b = put(s, 'p1', BENI, 1);
     s = act(s, { type: 'brave', player: 'p1', braveId: teppo, hostId: a });
     s.cards[a]!.state = 'exhausted';
-    // ย้ายไปผู้ร่วมร่างใหม่: สภาพของผู้ร่วมร่างเดิมติดไปด้วย
+    // ย้ายไปผู้รวมร่างใหม่: สภาพของผู้รวมร่างเดิมติดไปด้วย
     s = act(s, { type: 'brave', player: 'p1', braveId: teppo, hostId: b });
     expect(s.cards[a]!.braves).toEqual([]);
     expect(s.cards[b]!.braves).toEqual([teppo]);

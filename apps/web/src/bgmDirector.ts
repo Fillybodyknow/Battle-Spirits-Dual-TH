@@ -7,7 +7,7 @@ import { CUTIN_MS, CUTIN_SLAM, db, useGame } from './store';
 
 type Store = ReturnType<typeof useGame.getState>;
 
-/** มีการ์ด X-Rare ขึ้นไปบนสนาม (รวม Brave ที่ร่วมร่างอยู่) */
+/** มีการ์ด X-Rare ขึ้นไปบนสนาม (รวม Brave ที่รวมร่างอยู่) */
 function aceOnField(st: GameState): boolean {
   return PLAYERS.some((p) =>
     st.players[p].field.some((id) => [id, ...(st.cards[id]?.braves ?? [])].some((c) => {

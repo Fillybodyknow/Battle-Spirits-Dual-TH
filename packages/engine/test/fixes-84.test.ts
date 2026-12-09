@@ -36,7 +36,7 @@ function card(s: GameState, player: PlayerId, cardNo: string, zone: 'hand' | 'tr
   s.players[player][zone].push(id);
   return id;
 }
-/** เบรฟร่วมร่างกับ host */
+/** เบรฟรวมร่างกับ host */
 function brave(s: GameState, host: string, cardNo: string): string {
   const id = `t84-card-${++seq}`;
   s.cards[id] = { id, cardNo, owner: s.cards[host]!.owner, state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
@@ -95,11 +95,11 @@ const passFlash = (s: GameState) => {
 
 /** แก้บั๊กจากรายงานผู้เล่นใน 84.0.0 (ใช้การ์ดที่มีอยู่แล้ว ไม่พึ่ง BS30) */
 const GRIFFON = no('อัลติเมท กริฟฟอน'); // อัลติเมท คอสต์ 8 · U Trigger Lv4/5
-const GAIA = no('ดาบเทพพิภพ ไกอาโนะโฮโกะ'); // เบรฟ ร่วมร่างกับอัลติเมทคอสต์ 5+
-const JET = no('เจ็ทคารูร่า'); // เบรฟ ร่วมร่างคอสต์ 1+
+const GAIA = no('ดาบเทพพิภพ ไกอาโนะโฮโกะ'); // เบรฟ รวมร่างกับอัลติเมทคอสต์ 5+
+const JET = no('เจ็ทคารูร่า'); // เบรฟ รวมร่างคอสต์ 1+
 
 describe('แก้บั๊ก 84.0.0', () => {
-  it('"ทำลายเบรฟของสปิริตร่วมร่าง" ไม่รวมเบรฟของอัลติเมทร่วมร่าง (โซดิแอคซอร์ด)', () => {
+  it('"ทำลายเบรฟของสปิริตรวมร่าง" ไม่รวมเบรฟของอัลติเมทรวมร่าง (โซดิแอคซอร์ด)', () => {
     let s = setup();
     s.phase = 'main';
     const ult = put(s, 'p2', GRIFFON, 1);
@@ -114,7 +114,7 @@ describe('แก้บั๊ก 84.0.0', () => {
     expect(s.cards[sp]!.braves).not.toContain(onSp);
   });
 
-  it('โนวา-เรมแนนต์: สปิริตร่วมร่างไม่ได้ (บอกชื่อต้นเหตุ) · อัลติเมทยังร่วมร่างได้', () => {
+  it('โนวา-เรมแนนต์: สปิริตรวมร่างไม่ได้ (บอกชื่อต้นเหตุ) · อัลติเมทยังรวมร่างได้', () => {
     const s = setup();
     s.phase = 'main';
     put(s, 'p2', no('ดาร์คเวิร์ม โนวา-เรมแนนต์'), 1);

@@ -19,7 +19,7 @@ export type SfxName =
   | 'burstCard'
   /** เซ็ทการ์ด Burst คว่ำลงช่อง */
   | 'burstSet'
-  /** Brave ร่วมร่าง */
+  /** Brave รวมร่าง */
   | 'brave'
   /** Bunshin: ร่างแยกหลุดออกจากร่างต้น (เสียงแยกร่าง + เสียงสะท้อน) */
   | 'bunshin'
@@ -55,6 +55,8 @@ export type SfxName =
   | 'duelStart'
   /** ฉากเปิดเกม: ป้าย "KAIHO!!" กระแทกลง (ไม่มีไฟล์ = ใช้ไฟล์ bigdamage) */
   | 'kaiho'
+  /** Life เป็น 0: วงระเบิดตรงจุดชน + ช่วงสโลว์จนถึงจังหวะปล่อย (มีไฟล์ = เล่นความเร็วจริงไม่ช้าตามภาพ · ไม่มีไฟล์ = ใช้ไฟล์ bigdamage แบบเดิม) */
+  | 'lethalRing'
   /** หน้าไตเติล: แตะเริ่ม → ฉากวาร์ปการ์ดพุ่ง (ไม่มีไฟล์ = ใช้ไฟล์ whoosh) */
   | 'titleWarp'
   /** หน้าไตเติล: โหลดเสร็จ → แสงวาบเข้าหน้าหลัก (ไม่มีไฟล์ = ใช้ไฟล์ impact) */
@@ -72,7 +74,9 @@ for (const [path, url] of Object.entries(files)) {
   (FILE[name] ??= []).push(url);
 }
 /** ไม่มีไฟล์ของเสียงนี้ = ใช้ไฟล์ของอีกเสียงแทน (ถ้ามี) ก่อนตกไปใช้เสียงสังเคราะห์ */
-const ALIAS: Partial<Record<SfxName, SfxName>> = { magic: 'activate', flash: 'activate', burstCard: 'activate', attackHit: 'impact', kaiho: 'bigdamage', titleWarp: 'whoosh', titleEnter: 'impact' };
+const ALIAS: Partial<Record<SfxName, SfxName>> = { magic: 'activate', flash: 'activate', burstCard: 'activate', attackHit: 'impact', kaiho: 'bigdamage', lethalRing: 'bigdamage', titleWarp: 'whoosh', titleEnter: 'impact' };
+/** เสียงที่ออกแบบให้ยาวครอบช่วงสโลว์ทั้งหมดเอง = ไม่ช้าตามภาพ (เฉพาะเมื่อมีไฟล์ของตัวเอง · ยืมไฟล์อื่นอยู่ = ช้าตามเดิม) */
+const NO_SLOW = new Set<SfxName>(['lethalRing']);
 const lastPick = new Map<SfxName, number>();
 function fileFor(name: SfxName): string | undefined {
   const list = FILE[name] ?? (ALIAS[name] ? FILE[ALIAS[name]!] : undefined);
@@ -261,7 +265,7 @@ const SYNTH: Record<SfxName, (t: number) => void> = {
     tone(t + 0.04, 523, 0.35, { type: 'triangle', gain: 0.05 });
   },
   brave: (t) => {
-    // ร่วมร่าง: ล็อกโลหะ + คอร์ดขึ้น
+    // รวมร่าง: ล็อกโลหะ + คอร์ดขึ้น
     noise(t, 0.12, { type: 'highpass', freq: 4000, gain: 0.1 });
     tone(t, 140, 0.3, { type: 'sine', gain: 0.22, to: 60 });
     [523, 784, 1047].forEach((f, i) => tone(t + 0.05 + i * 0.05, f, 0.4, { type: 'triangle', gain: 0.08 }));
@@ -369,6 +373,7 @@ const SYNTH: Record<SfxName, (t: number) => void> = {
   attackHit: (t) => SYNTH.impact(t),
   duelStart: (t) => SYNTH.xrare(t),
   kaiho: (t) => SYNTH.bigdamage(t),
+  lethalRing: (t) => SYNTH.bigdamage(t),
   titleWarp: (t) => SYNTH.whoosh(t),
   titleEnter: (t) => SYNTH.impact(t),
   coin: (t) => {
@@ -421,7 +426,32 @@ export async function preloadSfx(urls: string[], onEach: () => void): Promise<vo
   );
 }
 
-async function playFile(name: SfxName, url: string) {
+/** เวลาที่เสียงในไฟล์ยังได้ยินจริง (วินาที · ตัดหางเงียบที่ ElevenLabs เติมให้ครบความยาว) */
+const audibleEnds = new WeakMap<AudioBuffer, number>();
+function audibleEnd(buf: AudioBuffer): number {
+  const hit = audibleEnds.get(buf);
+  if (hit !== undefined) return hit;
+  let last = 0;
+  for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+    const d = buf.getChannelData(ch);
+    for (let i = d.length - 1; i > last; i -= 32) {
+      if (Math.abs(d[i]!) > 0.004) {
+        last = i;
+        break;
+      }
+    }
+  }
+  const sec = last / buf.sampleRate;
+  audibleEnds.set(buf, sec);
+  return sec;
+}
+
+/** ตัวเลือกการเล่น · fillMs = เสียงต้องลากยาวถึงเวลานี้: ไฟล์สั้นกว่า = หลังหัวเสียงค่อย ๆ ยืดช้าลง (แบบสโลว์โมชัน) ให้ไม่มีช่วงเงียบ */
+export type SfxOptions = { fillMs?: number };
+/** สโลว์ของ fillMs: เล่นความเร็วจริง head วิ → ลดความเร็วถึง rate ภายใน ramp วิ → เฟดหาย fade วิก่อนครบ fillMs (ปรับฟีลสโลว์ที่นี่) */
+const FILL_SLOW = { head: 0.3, rate: 0.45, ramp: 0.5, fade: 0.35 };
+
+async function playFile(name: SfxName, url: string, opts?: SfxOptions) {
   const c = audio();
   if (!c) return;
   let buf = buffers.get(url);
@@ -435,19 +465,47 @@ async function playFile(name: SfxName, url: string) {
   }
   const s = c.createBufferSource();
   s.buffer = buf;
-  s.playbackRate.value = timeScale;
-  s.connect(master!);
-  playing.add(s);
-  s.onended = () => playing.delete(s);
+  const slow = !(NO_SLOW.has(name) && FILE[name]?.length);
+  s.playbackRate.value = slow ? timeScale : 1;
+  // Life เป็น 0 (lethalRing): หัวเสียงเล่นความเร็วจริง แล้วสโลว์ลง (ทุ้มเหมือนเทปช้า) ตามภาพจนถึงจังหวะปล่อย
+  // ช้าอย่างน้อย FILL_SLOW.rate (เจ้าของโปรเจกต์ขอให้สโลว์ชัดขึ้น) · ไฟล์สั้น = ช้ากว่านั้นอีกจนลากถึงจังหวะปล่อย (ไม่มีช่วงเงียบ)
+  // เสียงที่ยังไม่จบตอนถึงจังหวะปล่อย = เฟดหาย ไม่ทับเสียงตอนปล่อย
+  let out: AudioNode = s;
+  let stopAt = 0;
+  if (!slow && opts?.fillMs) {
+    const end = audibleEnd(buf);
+    const fill = opts.fillMs / 1000;
+    const head = Math.min(FILL_SLOW.head, end * 0.3);
+    if (end > head + 0.05) {
+      const fitRate = (end - head) / (fill - head);
+      const rate = Math.max(SFX_MIN_RATE, Math.min(FILL_SLOW.rate, fitRate));
+      const t0 = c.currentTime;
+      s.playbackRate.setValueAtTime(1, t0 + head);
+      s.playbackRate.linearRampToValueAtTime(rate, t0 + head + FILL_SLOW.ramp);
+      const g = c.createGain();
+      g.gain.setValueAtTime(1, t0 + fill - FILL_SLOW.fade);
+      g.gain.linearRampToValueAtTime(0.0001, t0 + fill);
+      s.connect(g);
+      out = g;
+      stopAt = t0 + fill + 0.05;
+    }
+  }
+  if (out !== s) out.connect(master!);
+  else s.connect(master!);
+  if (slow) {
+    playing.add(s);
+    s.onended = () => playing.delete(s);
+  }
   s.start();
+  if (stopAt) s.stop(stopAt);
 }
 
 /** เล่นเสียง (delayMs = หน่วงตามไทม์ไลน์แอนิเมชัน) */
-export function sfx(name: SfxName, delayMs = 0) {
+export function sfx(name: SfxName, delayMs = 0, opts?: SfxOptions) {
   if (!settings.on) return;
   const play = (c: AudioContext) => {
     const file = fileFor(name);
-    if (file) void playFile(name, file);
+    if (file) void playFile(name, file, opts);
     else SYNTH[name](c.currentTime + 0.005);
   };
   const run = () => {

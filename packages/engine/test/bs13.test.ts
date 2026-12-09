@@ -184,7 +184,7 @@ describe('Booster Set 13', () => {
     expect(cardGems(s, db, doll)).toEqual({ gems: [], zeroed: true });
   });
 
-  it('เจ็มถือว่าเป็นสี...ด้วย: มีผลกับเจ็มจากเบรฟที่ร่วมร่างด้วย (เจ้าของโปรเจกต์กำหนด)', () => {
+  it('เจ็มถือว่าเป็นสี...ด้วย: มีผลกับเจ็มจากเบรฟที่รวมร่างด้วย (เจ้าของโปรเจกต์กำหนด)', () => {
     const s = setup();
     const doll = put(s, 'p1', DOLL, 1);
     const brave = db.all().find((c) => c.type === 'brave' && (c.symbols.red ?? 0) === 1 && Object.keys(c.symbols).length === 1)!;
@@ -349,7 +349,7 @@ describe('Booster Set 13', () => {
     expect(s.players.p1.hand.length).toBe(hand - 1 + 1);
   });
 
-  it('มิดไนท์-ซัน [ร่วมร่าง]: Rush ของผู้ร่วมร่างไม่สนเงื่อนไข (เนก้า-ไทฟอนจั่วได้แม้ไม่มีเจ็มม่วง)', () => {
+  it('มิดไนท์-ซัน [รวมร่าง]: Rush ของผู้รวมร่างไม่สนเงื่อนไข (เนก้า-ไทฟอนจั่วได้แม้ไม่มีเจ็มม่วง)', () => {
     let s = setup();
     const ms = card(s, 'p1', no('ดาบสมบัติแห่งรัตติกาลสีขาว มิดไนท์-ซัน'), 'hand');
     s.players.p1.hand = s.players.p1.hand.filter((id) => id !== ms);
@@ -662,5 +662,32 @@ describe('เกาะโรงงานในทะเลปรอท: มื�
     it('สปิริตคู่แข่งมีคอร์ 2 เม็ด = ประกาศ และถามว่าจะใช้ไหม', () => {
       expect(run(2)).toEqual({ announced: true, asked: true });
     });
+  });
+});
+
+describe('"สามารถทิ้งเบิร์สคู่แข่ง เพื่อ…" กับเบิร์สที่ถูกทิ้งไม่ได้ (เซ็นโงคุฮิเมะ ทันโปโปะ · ผู้เล่นรายงาน 86.7.4)', () => {
+  /** ดิรุม-ไดน่า Lv2 โจมตี · คู่แข่งเซ็ทเบิร์ส · มีสปิริตเราเสื่อมสภาพ 1 ตัว → คืนว่าถามตัวเลือกทิ้งเบิร์สไหม และเบิร์สยังอยู่ไหม */
+  function run(withTanpopo: boolean) {
+    let s = setup();
+    const dd = put(s, 'p1', no('เทพจักรกลปืนคู่ ดิรุม-ไดน่า'), 2);
+    const tired = put(s, 'p1', DARIU, 1, false, 'exhausted');
+    if (withTanpopo) put(s, 'p2', no('เซ็นโงคุฮิเมะ ทันโปโปะ'), 1);
+    const b = card(s, 'p2', DARIU, 'hand');
+    s.players.p2.hand = s.players.p2.hand.filter((x) => x !== b);
+    s.players.p2.burst = b;
+    s = attack(s, dd);
+    const asked = s.choice?.kind === 'option' && s.choice.options.some((o) => o.startsWith('ทิ้งเบิร์สคู่แข่ง'));
+    if (asked) {
+      const c = s.choice as Extract<NonNullable<GameState['choice']>, { kind: 'option' }>;
+      s = act(s, { type: 'choose', player: 'p1', pick: c.options.findIndex((o) => o.startsWith('ทิ้งเบิร์สคู่แข่ง')) });
+      if (s.choice?.kind === 'card') s = act(s, { type: 'choose', player: 'p1', pick: tired });
+    }
+    return { asked, burstKept: s.players.p2.burst === b, refreshed: s.cards[tired]!.state === 'refresh' };
+  }
+  it('ไม่มีทันโปโปะ = ถาม → ทิ้งเบิร์สแล้วฟื้นสภาพ', () => {
+    expect(run(false)).toEqual({ asked: true, burstKept: false, refreshed: true });
+  });
+  it('มีทันโปโปะ (แอทแท็คสเต็ป เบิร์สถูกทิ้งไม่ได้) = ไม่ถาม ไม่ฟื้นสภาพ', () => {
+    expect(run(true)).toEqual({ asked: false, burstKept: true, refreshed: false });
   });
 });

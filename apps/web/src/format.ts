@@ -200,15 +200,15 @@ export function formatEvent(e: GameEvent, s: GameState): string | null {
     case 'cardsToDeckBottom':
       return `${playerLabel(e.player)} วาง ${e.cardIds.map(name).join(', ')} ไว้ใต้สุดเด็ค`;
     case 'braved':
-      return `[Brave] ${name(e.cardId)} ร่วมร่างกับ ${name(e.hostId)}`;
+      return `[Brave] ${name(e.cardId)} รวมร่างกับ ${name(e.hostId)}`;
     case 'cardSwapped':
       return `${playerLabel(e.player)} สลับ ${name(e.handId)} บนสนามกับ ${name(e.fieldId)} จากมือ (${name(e.handId)} ขึ้นมือ)`;
     case 'braveSeparated':
       if (e.stays) return `${name(e.cardId)} แยกร่างและอยู่บนสนามต่อ`;
-      if (e.to === 'hand') return `${name(e.cardId)} กลับขึ้นมือพร้อมผู้ร่วมร่าง`;
-      if (e.to === 'deckTop') return `${name(e.cardId)} กลับบนสุดเด็คพร้อมผู้ร่วมร่าง`;
-      if (e.to === 'deckBottom') return `${name(e.cardId)} กลับใต้สุดเด็คพร้อมผู้ร่วมร่าง`;
-      return `${name(e.cardId)} ลง Trash พร้อมผู้ร่วมร่าง`;
+      if (e.to === 'hand') return `${name(e.cardId)} กลับขึ้นมือพร้อมผู้รวมร่าง`;
+      if (e.to === 'deckTop') return `${name(e.cardId)} กลับบนสุดเด็คพร้อมผู้รวมร่าง`;
+      if (e.to === 'deckBottom') return `${name(e.cardId)} กลับใต้สุดเด็คพร้อมผู้รวมร่าง`;
+      return `${name(e.cardId)} ลง Trash พร้อมผู้รวมร่าง`;
     case 'catalyze':
       return e.plain
         ? `${name(e.cardId)} สั่งใช้เบิร์ส: ${name(e.burstId)} (ไม่สนเงื่อนไขเบิร์ส)`
@@ -234,6 +234,8 @@ export function formatEvent(e: GameEvent, s: GameState): string | null {
       return `[My Unit] ${e.cardIds.map(name).join(', ')} มาวางชิด ${name(e.attackerId)}`;
     case 'magicNegated':
       return `เอฟเฟกต์ของ ${name(e.cardId)} ไร้ผล (${name(e.bySource)})`;
+    case 'effectsLostAll':
+      return `ในเทิร์นนี้ การ์ดบนสนามของ${playerLabel(e.player)}ทั้งหมดสูญเสียเอฟเฟกต์ (${name(e.bySource)})`;
     case 'extraStep':
       return `${name(e.cardId)}: ${playerLabel(e.player)} เข้า${e.step === 'refresh' ? 'รีเฟรชสเต็ป' : e.step === 'draw' ? 'ดรอว์สเต็ป' : 'แอทแท็คสเต็ป'}อีกครั้ง`;
     case 'cleansed':
@@ -266,8 +268,8 @@ export const RARITY_BADGE: Record<number, string> = {
 };
 
 /**
- * ป้ายเงื่อนไขร่วมร่างแบบบนการ์ดจริง: "เงื่อนไขร่วมร่าง : <text>" (ผู้ร่วมร่างเป็นสปิริตธรรมดา = ไม่เขียน "สปิริต")
- * ultimate = ร่วมร่างกับอัลติเมทได้ → การ์ดจริงพิมพ์ตัวหนังสือสีทอง
+ * ป้ายเงื่อนไขรวมร่างแบบบนการ์ดจริง: "เงื่อนไขรวมร่าง : <text>" (ผู้รวมร่างเป็นสปิริตธรรมดา = ไม่เขียน "สปิริต")
+ * ultimate = รวมร่างกับอัลติเมทได้ → การ์ดจริงพิมพ์ตัวหนังสือสีทอง
  */
 export function braveBanner(
   b: { minCost?: number; exactCost?: number; family?: string; families?: string[]; orMinCost?: boolean; ultimate?: boolean; ultimateOnly?: boolean; orUltimateMinCost?: boolean } | undefined,
@@ -287,25 +289,25 @@ export function braveBanner(
   return { text, ultimate };
 }
 
-/** ข้อความเงื่อนไขร่วมร่างของ Brave */
+/** ข้อความเงื่อนไขรวมร่างของ Brave */
 export function braveText(
   b:
     | { minCost?: number; exactCost?: number; bp?: number; maxSpirits?: number; family?: string; families?: string[]; orMinCost?: boolean; ultimate?: boolean; ultimateOnly?: boolean; orUltimateMinCost?: boolean }
     | undefined,
 ): { cond: string; bonus: string | null } | null {
   if (!b) return null;
-  // ผู้ร่วมร่าง: สปิริต / สปิริต/อัลติเมท / อัลติเมท (BS12 โอคุริดาระ, SD26 โซลคาลิเบอร์)
+  // ผู้รวมร่าง: สปิริต / สปิริต/อัลติเมท / อัลติเมท (BS12 โอคุริดาระ, SD26 โซลคาลิเบอร์)
   const who = b.ultimateOnly ? 'อัลติเมท' : b.ultimate && !b.orUltimateMinCost ? 'สปิริต/อัลติเมท' : 'สปิริต';
   const fam = b.families?.length ? b.families.map((x) => `[${x}]`).join('/') : b.family ? b.family : null;
   const cost = b.exactCost !== undefined ? `คอสต์ ${b.exactCost}` : b.minCost !== undefined ? `คอสต์ตั้งแต่ ${b.minCost} ขึ้นไป` : null;
   return {
     cond: b.orUltimateMinCost
-      ? `ร่วมร่างกับสปิริตเผ่า ${fam} หรืออัลติเมท${cost ?? ''}`
+      ? `รวมร่างกับสปิริตเผ่า ${fam} หรืออัลติเมท${cost ?? ''}`
       : fam
-        ? `ร่วมร่างกับ${who}เผ่า ${fam}${cost ? ` ${b.orMinCost ? 'หรือ' : 'และ'}${cost}` : ''}`
+        ? `รวมร่างกับ${who}เผ่า ${fam}${cost ? ` ${b.orMinCost ? 'หรือ' : 'และ'}${cost}` : ''}`
         : cost
-          ? `ร่วมร่างกับ${who}${cost}`
-          : `ร่วมร่างกับ${who}ได้`,
-    bonus: b.bp ? `ผู้ร่วมร่าง BP +${b.bp.toLocaleString()}` : null,
+          ? `รวมร่างกับ${who}${cost}`
+          : `รวมร่างกับ${who}ได้`,
+    bonus: b.bp ? `ผู้รวมร่าง BP +${b.bp.toLocaleString()}` : null,
   };
 }

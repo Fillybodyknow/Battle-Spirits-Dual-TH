@@ -37,7 +37,7 @@ function card(s: GameState, player: PlayerId, cardNo: string, zone: 'hand' | 'tr
   s.players[player][zone].push(id);
   return id;
 }
-/** เบรฟร่วมร่างกับ host */
+/** เบรฟรวมร่างกับ host */
 function brave(s: GameState, host: string, cardNo: string): string {
   const id = `t18-card-${++seq}`;
   s.cards[id] = { id, cardNo, owner: s.cards[host]!.owner, state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
@@ -201,7 +201,7 @@ describe('Booster Set 18 (แดง)', () => {
     expect(s.players.p1.life.length).toBe(5);
   });
 
-  it('อัลโลเบลดเดอร์ [ร่วมร่าง]: ขอบเขตเอฟเฟกต์ทำลาย BP +6000 ในการต่อสู้นี้ (ทำลาย BP 10000)', () => {
+  it('อัลโลเบลดเดอร์ [รวมร่าง]: ขอบเขตเอฟเฟกต์ทำลาย BP +6000 ในการต่อสู้นี้ (ทำลาย BP 10000)', () => {
     let s = setup();
     const allo = put(s, 'p1', no('อัลโลเบลดเดอร์'), 3); // Lv2
     brave(s, allo, no('เกราะดาวปืนใหญ่ บัลด์ลิซาร์ด'));
@@ -214,7 +214,7 @@ describe('Booster Set 18 (แดง)', () => {
     expect(s.players.p2.field).not.toContain(target);
   });
 
-  it('ชิโซเบิร์ด [ร่วมร่าง]: เอฟเฟกต์ทำลาย BP ของผู้ร่วมร่างเลือกอัลติเมทได้ (อิฟริตทำลายอัลติเมท BP ไม่เกินตัวเอง)', () => {
+  it('ชิโซเบิร์ด [รวมร่าง]: เอฟเฟกต์ทำลาย BP ของผู้รวมร่างเลือกอัลติเมทได้ (อิฟริตทำลายอัลติเมท BP ไม่เกินตัวเอง)', () => {
     let s = setup();
     const ifrit = put(s, 'p1', no('แม่ทัพมังกรเพลิง อิฟริต'), 3); // Lv2 BP 6000 + เบรฟ 5000
     const bird = brave(s, ifrit, no('เกราะดาววิหค ชิโซเบิร์ด'));
@@ -288,7 +288,7 @@ describe('Booster Set 18 (ขาว)', () => {
     expect(s.players.p2.hand).toContain(sword);
   });
 
-  it('ซิกเฟซุล [ร่วมร่าง]: ตกเป็นเป้าของเอฟเฟกต์คู่แข่งในแอทแท็คสเต็ป → ทิ้งการ์ดในมือ 1 ใบเพื่อไม่รับผล (เทิร์นละครั้ง)', () => {
+  it('ซิกเฟซุล [รวมร่าง]: ตกเป็นเป้าของเอฟเฟกต์คู่แข่งในแอทแท็คสเต็ป → ทิ้งการ์ดในมือ 1 ใบเพื่อไม่รับผล (เทิร์นละครั้ง)', () => {
     let s = setup();
     const atk = put(s, 'p1', DARIU, 1);
     const sig = put(s, 'p2', no('ขุนพลอัศวินขาว ซิกเฟซุล'), 2); // Lv2
@@ -362,7 +362,7 @@ describe('Booster Set 18 (ขาว)', () => {
     expect(s.cards[onyx]!.cores.length).toBe(3);
   });
 
-  it('แอนตี้เบรฟแบริเออร์: ในเทิร์นนี้การโจมตีของสปิริตร่วมร่างไม่ลดไลฟ์เรา (สปิริตเดี่ยวยังลด)', () => {
+  it('แอนตี้เบรฟแบริเออร์: ในเทิร์นนี้การโจมตีของสปิริตรวมร่างไม่ลดไลฟ์เรา (สปิริตเดี่ยวยังลด)', () => {
     let s = setup();
     const braved = put(s, 'p1', no('แทงก์โมบิล เลโอพาร์ด'), 1);
     brave(s, braved, no('เกราะดาวโล่ ชิลด์แทงก์'));
@@ -423,7 +423,7 @@ describe('Booster Set 18 (ม่วง)', () => {
     const hand = s.players.p2.hand.length;
     const flare = card(s, 'p1', no('คริมสันแฟลร์'), 'hand');
     void flare;
-    // ทำลายด้วยเอฟเฟกต์โดยตรง: ซีคเวิร์ม โนวาไม่มี · ใช้ชิโซเบิร์ด (ร่วมร่าง) + อิฟริต
+    // ทำลายด้วยเอฟเฟกต์โดยตรง: ซีคเวิร์ม โนวาไม่มี · ใช้ชิโซเบิร์ด (รวมร่าง) + อิฟริต
     const ifrit = put(s, 'p1', no('แม่ทัพมังกรเพลิง อิฟริต'), 6); // Lv3 BP 10000
     const bird = brave(s, ifrit, no('เกราะดาววิหค ชิโซเบิร์ด'));
     s = settle(attackFirst(toAttack(s), ifrit, (e) => e.sourceId === bird), [david]);

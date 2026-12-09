@@ -46,7 +46,7 @@ const designate = (filter: CardFilter): Step =>
   may(`เลือกระบุ${filter.types?.includes('ultimate') ? 'สปิริต/อัลติเมท' : 'สปิริต'}ของคู่แข่ง 1 ตัวที่จะโจมตี`, [{ do: 'chooseBlockers', direct: true, filter }], { opponentHas: filter });
 /** "การ์ดสปิริตนี้ในมือ สามารถอัญเชิญในฐานะคอสต์ 5 ได้" */
 const asCost5 = { kind: 'summonAsCost' as const, levels: [] as number[], cost: 5 };
-/** สปิริตร่วมร่างของเราที่ร่วมร่างกับเบรฟที่ไม่มีเจ็ม */
+/** สปิริตรวมร่างของเราที่รวมร่างกับเบรฟที่ไม่มีเจ็ม */
 const BRAVED_NO_SYMBOL: CardFilter = { types: ['spirit'], hasBraves: true, bravedNoSymbol: true };
 const destroyNexus = destroy(NEXUS);
 /** 機人 */
@@ -146,7 +146,7 @@ export const BS27_SCRIPTS: Record<string, CardScript> = {
       {
         do: 'chooseOne',
         options: [
-          { label: 'ทำลายเบรฟของสปิริตร่วมร่างของคู่แข่ง 1 ใบ', if: { opponentHas: { hasBraves: true } }, steps: [{ do: 'destroyOpponentBrave' }] },
+          { label: 'ทำลายเบรฟของสปิริตรวมร่างของคู่แข่ง 1 ใบ', if: { opponentHas: { hasBraves: true } }, steps: [{ do: 'destroyOpponentBrave' }] },
           { label: 'ทำลายเน็กซัสของคู่แข่ง 1 ใบ', if: { opponentHas: NEXUS }, steps: [destroyNexus] },
         ],
       },
@@ -164,7 +164,7 @@ export const BS27_SCRIPTS: Record<string, CardScript> = {
     { kind: 'trigger', on: 'attack', levels: [], steps: [draw()] },
     { kind: 'trigger', on: 'attack', levels: [], steps: [{ do: 'voidCore', to: 'ally', count: 1 }] },
   ],
-  // BS36-066 ขณะมีโซลคอร์บนเน็กซัสนี้ = สปิริตทั้งหมดของเรา BP+5000 แทน (ไม่ซ้อนกับสปิริตร่วมร่าง)
+  // BS36-066 ขณะมีโซลคอร์บนเน็กซัสนี้ = สปิริตทั้งหมดของเรา BP+5000 แทน (ไม่ซ้อนกับสปิริตรวมร่าง)
   'No.31 เบิร์ดฮันติ้ง': [
     [
       { kind: 'staticBp', levels: ALL2, if: { all: [ownAttackStep, { not: { soulOnSelf: true } }] }, scope: { own: { types: SPIRIT, hasBraves: true } }, amount: 5000 },
@@ -219,7 +219,7 @@ export const BS27_SCRIPTS: Record<string, CardScript> = {
   ],
 
   // ---------------------------------------------------------------- ขาว
-  // BS36-029 ขณะร่วมร่างกับเบรฟที่ไม่มีเจ็ม: ไม่รับผลเอฟเฟกต์ของสปิริตคู่แข่ง
+  // BS36-029 ขณะรวมร่างกับเบรฟที่ไม่มีเจ็ม: ไม่รับผลเอฟเฟกต์ของสปิริตคู่แข่ง
   'บีม-อะแคท': [{ kind: 'effectImmune', levels: ALL2, scope: 'self', types: ['spirit'], if: { selfIs: { bravedNoSymbol: true } } }],
   // BS36-030
   'เซเบอร์-โฟเนอุส': [onAttack(ALL2, [bounce({ types: SPIRIT, maxCost: 5 })], braved)],
@@ -261,13 +261,13 @@ export const BS27_SCRIPTS: Record<string, CardScript> = {
   ],
   // BS36-037
   แกทลิ่งโพลาร์: [{ kind: 'unblockableByCost', levels: ALL2, if: ownAttackStep, attacker: BRAVED_NO_SYMBOL, bySpirits: true }],
-  // BS36-060 อิมาจินเบรฟ: ขวา โจมตี / ซ้าย ป้องกัน = ผู้ร่วมร่าง BP+5000 (จนจบการต่อสู้)
+  // BS36-060 อิมาจินเบรฟ: ขวา โจมตี / ซ้าย ป้องกัน = ผู้รวมร่าง BP+5000 (จนจบการต่อสู้)
   เทพมารหมาป่า: [
     { kind: 'cannotAttack', levels: [1] },
     { kind: 'trigger', on: 'attack', levels: [], steps: [{ do: 'buffSelf', amount: 5000, untilBattleEnd: true }] },
     { kind: 'trigger', on: 'block', levels: [], steps: [{ do: 'buffSelf', amount: 5000, untilBattleEnd: true }] },
   ],
-  // BS36-061 ขวา: ไม่ถูกป้องกันโดยสปิริตที่ไม่ได้ร่วมร่าง · ซ้าย: ไม่ถูกป้องกันโดยสปิริต Lv1/Lv2 (อัลติเมทป้องกันได้)
+  // BS36-061 ขวา: ไม่ถูกป้องกันโดยสปิริตที่ไม่ได้รวมร่าง · ซ้าย: ไม่ถูกป้องกันโดยสปิริต Lv1/Lv2 (อัลติเมทป้องกันได้)
   เทพมารเงินวิญญาณ: [
     { kind: 'cannotAttack', levels: [1] },
     { kind: 'trigger', on: 'attack', levels: [], steps: [{ do: 'restrictBlockers', filter: { anyOf: [{ types: ['ultimate'] }, { hasBraves: true }] } }] },
@@ -284,7 +284,7 @@ export const BS27_SCRIPTS: Record<string, CardScript> = {
     ]),
     { kind: 'trigger', on: 'oppAttack', levels: L2, steps: [{ do: 'voidCore', to: 'ally', count: 1, filter: { types: SPIRIT, family: MACHINE_MAN } }] },
   ],
-  // BS36-075 อิมาจินของเรา 1 ใบร่วมร่างทั้งสองฝั่ง = ในเทิร์นนี้ไลฟ์ของเราไม่ลด (ทุกกรณี)
+  // BS36-075 อิมาจินของเรา 1 ใบรวมร่างทั้งสองฝั่ง = ในเทิร์นนี้ไลฟ์ของเราไม่ลด (ทุกกรณี)
   ดรีมแบริเออร์: [{ kind: 'magic', timing: 'flash', steps: [bounce({ types: SPIRIT }), when({ imagineBoth: true }, [{ do: 'lifeShieldThisTurn', all: true }])] }],
   // BS36-X04
   'เทพรวมร่างจักรกลลำดับที่หก แมมโม-อีจิส': [

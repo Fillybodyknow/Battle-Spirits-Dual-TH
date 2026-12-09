@@ -399,9 +399,9 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
     },
   ],
   'กระบองสงครามดวงดาว อัลจีบา': [
-    // [ร่วมร่าง] ผู้ร่วมร่างเป็นสปิริต: ต่อสู้กับอัลติเมทของคู่แข่ง = BP+5000
+    // [รวมร่าง] ผู้รวมร่างเป็นสปิริต: ต่อสู้กับอัลติเมทของคู่แข่ง = BP+5000
     { kind: 'staticBp', levels: [], granted: true, if: { all: [{ selfIs: { types: SPIRIT } }, { battlingOpponentType: 'ultimate' }] }, scope: { self: true }, amount: 5000 },
-    // [ร่วมร่าง] ผู้ร่วมร่างเป็นอัลติเมท: โจมตี/ป้องกัน = วางคอร์จากวอยด์ 1 เม็ด
+    // [รวมร่าง] ผู้รวมร่างเป็นอัลติเมท: โจมตี/ป้องกัน = วางคอร์จากวอยด์ 1 เม็ด
     { kind: 'trigger', on: ['attack', 'block'], granted: true, levels: [], if: { selfIs: { types: ['ultimate'] } }, steps: [{ do: 'voidCore', to: 'self', count: 1 }] },
   ],
   'ดาบเทพแสงจันทร์ วิงออฟลูน่า': [
@@ -441,7 +441,7 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
           do: 'chooseOne',
           options: [
             { label: 'นำเน็กซัสของคู่แข่ง 1 ใบ กลับไปไว้บนสุดเด็ค', if: { opponentHas: { types: ['nexus'] } }, steps: [{ do: 'bounceOpponent', filter: { types: ['nexus'] }, to: 'deckTop' }] },
-            { label: 'นำเบรฟของสปิริต/อัลติเมทร่วมร่างของคู่แข่ง 1 ใบ กลับไปไว้บนสุดเด็ค', steps: [{ do: 'bounceOpponentBrave', to: 'deckTop' }] },
+            { label: 'นำเบรฟของสปิริต/อัลติเมทรวมร่างของคู่แข่ง 1 ใบ กลับไปไว้บนสุดเด็ค', steps: [{ do: 'bounceOpponentBrave', to: 'deckTop' }] },
           ],
         },
       ],
@@ -467,7 +467,7 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
       ],
     },
     { kind: 'ultimateBpSet', levels: L23, amount: 1000, ultLevels: [3, 4, 5] },
-    // เบรฟ: ความสามารถ [ร่วมร่าง] = เอฟเฟกต์ของสปิริต (โดนกัน) · "เมื่อเบรฟนี้ถูกอัญเชิญ" = เอฟเฟกต์ของเบรฟ (ไม่โดนกัน · เจ้าของโปรเจกต์กำหนด)
+    // เบรฟ: ความสามารถ [รวมร่าง] = เอฟเฟกต์ของสปิริต (โดนกัน) · "เมื่อเบรฟนี้ถูกอัญเชิญ" = เอฟเฟกต์ของเบรฟ (ไม่โดนกัน · เจ้าของโปรเจกต์กำหนด)
     { kind: 'effectImmune', levels: [3], scope: 'self', types: ['spirit', 'magic'] },
   ],
 
@@ -675,7 +675,7 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
   ],
   เบลดแพนเธอร์: [
     { kind: 'blockOpponentBurst', levels: [3, 4], anyTurn: true, if: { allyHas: { types: SPIRITISH, family: 'ศาสตราสมิง', inBattle: true } } },
-    // [ร่วมร่าง][Lv4] U Trigger: ฮิต = อัญเชิญสปิริตเผ่า [ศาสตราสมิง] ในมือได้สูงสุด 2 ใบ ไม่จ่ายคอสต์
+    // [รวมร่าง][Lv4] U Trigger: ฮิต = อัญเชิญสปิริตเผ่า [ศาสตราสมิง] ในมือได้สูงสุด 2 ใบ ไม่จ่ายคอสต์
     uTrigger([4], [{ do: 'summonFromHandFree', filter: { types: SPIRIT, family: 'ศาสตราสมิง' }, max: 2 }], braved),
   ],
   'เสือเทพ เบงกาวล์': [
@@ -750,7 +750,7 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
     { kind: 'trigger', on: 'summon', levels: [1], steps: [{ do: 'voidCore', to: 'allAllies', count: 1, filter: { types: ['ultimate'] } }] },
     { kind: 'braveCostAs', levels: [], cost: 2, granted: true },
     [
-      // อัลติเมทที่ไม่ได้ร่วมร่างของเราทั้งหมด: คอสต์ +2, BP+5000, ใช้เอฟเฟกต์ [ร่วมร่าง] ของตัวเองได้
+      // อัลติเมทที่ไม่ได้รวมร่างของเราทั้งหมด: คอสต์ +2, BP+5000, ใช้เอฟเฟกต์ [รวมร่าง] ของตัวเองได้
       { kind: 'costBoost', levels: [], granted: true, filter: { types: ['ultimate'], noBraves: true }, amount: 2 },
       { kind: 'staticBp', levels: [], granted: true, scope: { own: { types: ['ultimate'], noBraves: true } }, amount: 5000 },
       { kind: 'ultimatesAsBraved', levels: [], granted: true },
@@ -849,12 +849,12 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
   ],
   'ดาบดาวสวรรค์ เชดาร์': [
     spiritSoul([1], 'yellow'),
-    // [ร่วมร่าง] โจมตี: ในการต่อสู้นี้ ฝ่ายคู่แข่งที่ต่อสู้อยู่ BP-4000 (ตัวที่มาป้องกันทีหลังก็โดน)
+    // [รวมร่าง] โจมตี: ในการต่อสู้นี้ ฝ่ายคู่แข่งที่ต่อสู้อยู่ BP-4000 (ตัวที่มาป้องกันทีหลังก็โดน)
     { kind: 'trigger', on: 'attack', granted: true, levels: [], steps: [{ do: 'debuffBattleFoes', amount: 4000 }] },
   ],
   'พัดพิณดวงดาว เวก้า': [
     { kind: 'trigger', on: 'summon', levels: [1], steps: [{ do: 'negateChosenThisTurn', filter: { types: SPIRITISH }, opponentOnly: true }] },
-    // [ร่วมร่าง] ถูกทำลายโดยคู่แข่ง: นำเบรฟนี้กลับขึ้นมือ = ผู้ร่วมร่างอยู่ต่อแบบเสื่อมสภาพ
+    // [รวมร่าง] ถูกทำลายโดยคู่แข่ง: นำเบรฟนี้กลับขึ้นมือ = ผู้รวมร่างอยู่ต่อแบบเสื่อมสภาพ
     { kind: 'replaceDestroy', levels: [], granted: true, subject: { self: true }, battle: true, braveToHand: true },
   ],
   เครื่องตรวจจับดาบกระบี่แห่งปีกสวรรค์: [
@@ -971,7 +971,7 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
   ],
   'กระบองกระดูกมังกร คาโนปุส': [
     spiritSoul([1], 'blue'),
-    // [ร่วมร่าง] โจมตี: ผู้ร่วมร่างถือว่าเป็นเลเวลสูงสุด (จนจบการต่อสู้นี้)
+    // [รวมร่าง] โจมตี: ผู้รวมร่างถือว่าเป็นเลเวลสูงสุด (จนจบการต่อสู้นี้)
     { kind: 'trigger', on: 'attack', granted: true, levels: [], steps: [{ do: 'maxLevelThisTurn', target: 'self', untilBattleEnd: true }] },
   ],
   'ดาบปืนดวงดาว แอนทาเรส': [
@@ -1008,7 +1008,7 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
         {
           do: 'chooseOne',
           options: [
-            { label: 'ทำลายเบรฟของสปิริตร่วมร่างของคู่แข่ง 1 ใบ', if: { opponentHas: { types: SPIRIT, hasBraves: true } }, steps: [{ do: 'destroyOpponentBrave', hostFilter: { types: SPIRIT } }] },
+            { label: 'ทำลายเบรฟของสปิริตรวมร่างของคู่แข่ง 1 ใบ', if: { opponentHas: { types: SPIRIT, hasBraves: true } }, steps: [{ do: 'destroyOpponentBrave', hostFilter: { types: SPIRIT } }] },
             { label: 'ทำลายสปิริต/อัลติเมทคอสต์ไม่เกิน 3 ของคู่แข่ง 1 ตัว', if: { opponentHas: { types: SPIRITISH, maxCost: 3 } }, steps: [{ do: 'destroyChosenOpponent', filter: { types: SPIRITISH, maxCost: 3 } }] },
           ],
         },

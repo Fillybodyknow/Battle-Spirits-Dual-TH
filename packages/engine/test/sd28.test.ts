@@ -38,7 +38,7 @@ function card(s: GameState, player: PlayerId, cardNo: string, zone: 'hand' | 'tr
   s.players[player][zone].push(id);
   return id;
 }
-/** เบรฟร่วมร่างกับ host */
+/** เบรฟรวมร่างกับ host */
 function brave(s: GameState, host: string, cardNo: string): string {
   const id = `t28-card-${++seq}`;
   s.cards[id] = { id, cardNo, owner: s.cards[host]!.owner, state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
@@ -127,7 +127,7 @@ describe('SD28 (Starter Deck อัลติเมท อุชิวากะ) 
     expect(run(3)).toBe(1);
   });
 
-  it('อัลติเมทเกน: อัลติเมทร่วมร่างฟื้นสภาพ และ U Trigger ไม่ทำงานในเทิร์นนี้', () => {
+  it('อัลติเมทเกน: อัลติเมทรวมร่างฟื้นสภาพ และ U Trigger ไม่ทำงานในเทิร์นนี้', () => {
     let s = setup();
     const ult = put(s, 'p1', no('โคงาเนะฮิเมะ'), 3); // Lv4
     brave(s, ult, no('ใบมีดปีก ไกลด์'));
@@ -142,7 +142,7 @@ describe('SD28 (Starter Deck อัลติเมท อุชิวากะ) 
     expect(s.players.p2.deck.length).toBe(deck); // ไม่เปิด U Trigger
   });
 
-  it('ไกอาโนะโฮโกะ: ร่วมร่างกับอัลติเมทไม่มี XU Trigger = คอสต์ 0 · กับลาสต์เอ็มเพอเรอร์ = คอสต์เต็ม', () => {
+  it('ไกอาโนะโฮโกะ: รวมร่างกับอัลติเมทไม่มี XU Trigger = คอสต์ 0 · กับลาสต์เอ็มเพอเรอร์ = คอสต์เต็ม', () => {
     const s = setup();
     const a = put(s, 'p1', no('อัลติเมท อุชิวากะ'), 1);
     brave(s, a, no('ดาบเทพพิภพ ไกอาโนะโฮโกะ'));

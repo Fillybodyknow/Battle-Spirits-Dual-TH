@@ -38,7 +38,7 @@ function card(s: GameState, player: PlayerId, cardNo: string, zone: 'hand' | 'tr
   s.players[player][zone].push(id);
   return id;
 }
-/** เบรฟร่วมร่างกับ host */
+/** เบรฟรวมร่างกับ host */
 function brave(s: GameState, host: string, cardNo: string): string {
   const id = `t25-card-${++seq}`;
   s.cards[id] = { id, cardNo, owner: s.cards[host]!.owner, state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
@@ -96,7 +96,7 @@ const passFlash = (s: GameState) => {
 };
 
 const SWORDWING = no('ปรมาจารย์ดาบเพลิง ริวแมน ซอร์ดวิง'); // อัลติเมท คอสต์ 3 · จอมดาบ/มนุษย์มังกร
-const ARCTURUS = no('ดาบโล่ดวงดาว อาร์คทูรัส'); // เบรฟ คอสต์ 2 · ร่วมร่างคอสต์ 3+
+const ARCTURUS = no('ดาบโล่ดวงดาว อาร์คทูรัส'); // เบรฟ คอสต์ 2 · รวมร่างคอสต์ 3+
 const ALDEBARAN = no('ขวานดาวใหญ่ อัลเดบารัน'); // เบรฟ คอสต์ 3 · อัลติเมทคอสต์ 4+
 const FORMULAR = no('ริวแมน เดอะ ฟอร์มูลาร์'); // อัลติเมท คอสต์ 8
 
@@ -110,7 +110,7 @@ describe('Booster Set 25 (BS30)', () => {
     }
   });
 
-  it('เบิร์นนิ่งซอร์ด: จ่ายคอสต์อัญเชิญเบรฟในมือร่วมร่างกับอัลติเมทเผ่า [จอมดาบ] โดยตรง แล้วฟื้นสภาพอัลติเมทนั้น', () => {
+  it('เบิร์นนิ่งซอร์ด: จ่ายคอสต์อัญเชิญเบรฟในมือรวมร่างกับอัลติเมทเผ่า [จอมดาบ] โดยตรง แล้วฟื้นสภาพอัลติเมทนั้น', () => {
     let s = setup();
     s.phase = 'main';
     const ult = put(s, 'p1', SWORDWING, 1, 'exhausted');
@@ -119,7 +119,7 @@ describe('Booster Set 25 (BS30)', () => {
     const cost = payableCost(s, db, 'p1', db.get(no('เบิร์นนิ่งซอร์ด')));
     s = act(s, { type: 'useMagic', player: 'p1', cardId: magic, payment: s.players.p1.reserve.slice(0, cost), timing: 'flash' });
     s = choose(s, arc); // เลือกเบรฟ
-    if (s.choice?.kind === 'card') s = choose(s, ult); // เลือกผู้ร่วมร่าง
+    if (s.choice?.kind === 'card') s = choose(s, ult); // เลือกผู้รวมร่าง
     expect(s.choice?.kind).toBe('payCost');
     s = pay(s);
     s = settle(s);
@@ -142,7 +142,7 @@ describe('Booster Set 25 (BS30)', () => {
     expect(s.cards[ult]!.state).toBe('exhausted');
   });
 
-  it('อาร์คทูรัส [ร่วมร่าง]: ผู้ร่วมร่างไม่กลับขึ้นมือ/เด็คโดยเอฟเฟกต์ของคู่แข่ง', () => {
+  it('อาร์คทูรัส [รวมร่าง]: ผู้รวมร่างไม่กลับขึ้นมือ/เด็คโดยเอฟเฟกต์ของคู่แข่ง', () => {
     const s = setup();
     const ult = put(s, 'p1', SWORDWING, 1);
     expect(bounceImmuneSource(s, db, ult)).toBeNull();
@@ -189,7 +189,7 @@ describe('Booster Set 25 (BS30)', () => {
     expect(s.cards[ant]!.cores.length).toBe(cores + 1);
   });
 
-  it('เทพดาบไร้เทียมทาน ริวแมน ก็อดซอร์ด [ร่วมร่าง]: ตีระบุอัลติเมท = BP+15000', () => {
+  it('เทพดาบไร้เทียมทาน ริวแมน ก็อดซอร์ด [รวมร่าง]: ตีระบุอัลติเมท = BP+15000', () => {
     let s = setup();
     const god = put(s, 'p1', no('เทพดาบไร้เทียมทาน ริวแมน ก็อดซอร์ด'), 3); // Lv2
     brave(s, god, ARCTURUS);
@@ -218,7 +218,7 @@ describe('Booster Set 25 (BS30)', () => {
     }
   });
 
-  it('ขวานดาวใหญ่ อัลเดบารัน [ร่วมร่าง]: U Trigger ของอัลติเมทนี้ถูก Guard = ทำลายสปิริต/อัลติเมท BP ไม่เกิน 20000', () => {
+  it('ขวานดาวใหญ่ อัลเดบารัน [รวมร่าง]: U Trigger ของอัลติเมทนี้ถูก Guard = ทำลายสปิริต/อัลติเมท BP ไม่เกิน 20000', () => {
     let s = setup();
     const ult = put(s, 'p1', no('ริวแมน ซอร์ดเบรกเกอร์'), 2); // Lv4 · คอสต์ 5 + เบรฟ 3 = 8
     brave(s, ult, ALDEBARAN);
@@ -262,7 +262,7 @@ describe('Booster Set 25 (BS30)', () => {
     expect(summonConditionOk(s, db, ant)).toBe(true);
   });
 
-  it('"ทำลายเบรฟของสปิริตร่วมร่าง" ไม่รวมเบรฟของอัลติเมทร่วมร่าง (รายงานผู้เล่น 83.0.0: โซดิแอคซอร์ด)', () => {
+  it('"ทำลายเบรฟของสปิริตรวมร่าง" ไม่รวมเบรฟของอัลติเมทรวมร่าง (รายงานผู้เล่น 83.0.0: โซดิแอคซอร์ด)', () => {
     let s = setup();
     s.phase = 'main';
     const oppUlt = put(s, 'p2', SWORDWING, 1);
@@ -285,7 +285,7 @@ describe('Booster Set 25 (BS30)', () => {
     put(s, 'p1', no('มังกรอสรพิษโลกจักรกล ยอร์มุนกันด์'), 2); // Lv2
     expect(currentBp(s, db, mine)).toBe(1000);
     expect(currentBp(s, db, theirs)).toBe(1000);
-    brave(s, theirs, ARCTURUS); // ผู้ร่วมร่าง BP+3000
+    brave(s, theirs, ARCTURUS); // ผู้รวมร่าง BP+3000
     expect(currentBp(s, db, theirs)).toBe(4000);
   });
 
@@ -309,7 +309,7 @@ describe('Booster Set 25 (BS30)', () => {
     expect(s.players.p2.hand).toContain(u2);
   });
 
-  it('เทพจักรกลแห่งรุ่งอรุณ เดลลิง [ร่วมร่าง]: U Trigger ฮิต = ในการต่อสู้นี้ เมจิคสีขาวในมือคอสต์ 1', () => {
+  it('เทพจักรกลแห่งรุ่งอรุณ เดลลิง [รวมร่าง]: U Trigger ฮิต = ในการต่อสู้นี้ เมจิคสีขาวในมือคอสต์ 1', () => {
     let s = setup();
     const d = put(s, 'p1', no('เทพจักรกลแห่งรุ่งอรุณ เดลลิง'), 2); // Lv4
     brave(s, d, ARCTURUS);
@@ -333,7 +333,7 @@ describe('Booster Set 25 (BS30)', () => {
     expect(s.cards[t]!.state).toBe('refresh');
   });
 
-  it('กระบองสงครามดวงดาว อัลจีบา: ผู้ร่วมร่างที่เป็นสปิริต ต่อสู้กับอัลติเมท = BP+5000', () => {
+  it('กระบองสงครามดวงดาว อัลจีบา: ผู้รวมร่างที่เป็นสปิริต ต่อสู้กับอัลติเมท = BP+5000', () => {
     let s = setup();
     const sp = put(s, 'p1', no('บาซิแลนซ์'), 1); // คอสต์ 3 + เบรฟ 3 = 6
     brave(s, sp, no('กระบองสงครามดวงดาว อัลจีบา'));
@@ -349,7 +349,7 @@ describe('Booster Set 25 (BS30)', () => {
     put(s, 'p1', no('ผู้รอดชีวิต สโนว์แรบบี้'), 3); // Lv2
     const fox = top(s, 'p1', no('ไวท์ฟ็อกซ์')); // คอสต์ 6 ≥ อัลติเมทคู่แข่ง = Guard
     s.turnPlayer = 'p2';
-    const ult = put(s, 'p2', SWORDWING, 3); // Lv4 · ร่วมร่างเพื่อให้ U Trigger ทำงาน
+    const ult = put(s, 'p2', SWORDWING, 3); // Lv4 · รวมร่างเพื่อให้ U Trigger ทำงาน
     brave(s, ult, ARCTURUS);
     s.phase = 'attack';
     s = act(s, { type: 'declareAttack', player: 'p2', attackerId: ult });
@@ -357,14 +357,14 @@ describe('Booster Set 25 (BS30)', () => {
     expect(s.players.p1.hand).toContain(fox);
   });
 
-  it('ยอร์มุนกันด์ Lv3: ไม่รับผลเอฟเฟกต์สปิริต/เมจิค · เบรฟ [ร่วมร่าง] = สปิริต (โดนกัน) แต่ "เมื่อเบรฟนี้ถูกอัญเชิญ" = เบรฟ (ไม่โดนกัน)', () => {
+  it('ยอร์มุนกันด์ Lv3: ไม่รับผลเอฟเฟกต์สปิริต/เมจิค · เบรฟ [รวมร่าง] = สปิริต (โดนกัน) แต่ "เมื่อเบรฟนี้ถูกอัญเชิญ" = เบรฟ (ไม่โดนกัน)', () => {
     const s = setup();
     const j = put(s, 'p1', no('มังกรอสรพิษโลกจักรกล ยอร์มุนกันด์'), 5); // Lv3
     const host = put(s, 'p2', no('มังกรดาบเทพ ฟัลชิออน'), 1); // สปิริต
     const b = brave(s, host, ARCTURUS);
     expect(effectBlocker(s, db, put(s, 'p2', SWORDWING, 1), j)).toBeNull(); // อัลติเมท: ไม่กัน
     expect(effectBlocker(s, db, host, j)).not.toBeNull();
-    expect(effectBlocker(s, db, b, j)).not.toBeNull(); // [ร่วมร่าง]
+    expect(effectBlocker(s, db, b, j)).not.toBeNull(); // [รวมร่าง]
     expect(effectBlocker(s, db, b, j, { asBrave: true })).toBeNull(); // เมื่อเบรฟนี้ถูกอัญเชิญ
   });
 
@@ -382,7 +382,7 @@ describe('Booster Set 25 (BS30)', () => {
     expect(s.turnPlayer).toBe('p2');
   });
 
-  it('โนวา-เรมแนนต์บนสนาม: สปิริตร่วมร่างไม่ได้ (บอกชื่อต้นเหตุ ไม่ใช่ "มี Brave อยู่แล้ว") · อัลติเมทร่วมร่างได้ (รายงานผู้เล่น 83.0.0)', () => {
+  it('โนวา-เรมแนนต์บนสนาม: สปิริตรวมร่างไม่ได้ (บอกชื่อต้นเหตุ ไม่ใช่ "มี Brave อยู่แล้ว") · อัลติเมทรวมร่างได้ (รายงานผู้เล่น 83.0.0)', () => {
     const s = setup();
     s.phase = 'main';
     put(s, 'p2', no('ดาร์คเวิร์ม โนวา-เรมแนนต์'), 1);
@@ -404,12 +404,12 @@ describe('Booster Set 25 (BS30)', () => {
     expect(summonConditionOk(s, db, z)).toBe(true);
   });
 
-  it('อัลติเมท ซันเด-มิลเลียน: อัลติเมท [ผีอมตะ] โจมตี = คู่แข่งต้องทำลายสปิริต/อัลติเมทร่วมร่างของตัวเองก่อนป้องกัน', () => {
+  it('อัลติเมท ซันเด-มิลเลียน: อัลติเมท [ผีอมตะ] โจมตี = คู่แข่งต้องทำลายสปิริต/อัลติเมทรวมร่างของตัวเองก่อนป้องกัน', () => {
     let s = setup();
     const z = put(s, 'p1', no('อัลติเมท ซันเด-มิลเลียน'), 1);
     const blocker = put(s, 'p2', DARIU, 1);
     s = passFlash(settle(attack(toAttack(s), z)));
-    // ไม่มีการ์ดร่วมร่าง = ป้องกันไม่ได้
+    // ไม่มีการ์ดรวมร่าง = ป้องกันไม่ได้
     expect(applyAction(s, { type: 'declareBlock', player: 'p2', blockerId: blocker }, db).ok).toBe(false);
 
     let t = setup();
@@ -422,7 +422,7 @@ describe('Booster Set 25 (BS30)', () => {
     expect(t.players.p2.trashCards).toContain(host);
   });
 
-  it('อัลติเมท ซันเด-มิลเลียน: ร่วมร่างตัวเดียวป้องกันโดยทำลายตัวเองไม่ได้ (Q&A ทางการ Q194072)', () => {
+  it('อัลติเมท ซันเด-มิลเลียน: รวมร่างตัวเดียวป้องกันโดยทำลายตัวเองไม่ได้ (Q&A ทางการ Q194072)', () => {
     let s = setup();
     const z = put(s, 'p1', no('อัลติเมท ซันเด-มิลเลียน'), 1);
     const host = put(s, 'p2', no('มังกรดาบเทพ ฟัลชิออน'), 1);
@@ -430,13 +430,13 @@ describe('Booster Set 25 (BS30)', () => {
     const plain = put(s, 'p2', DARIU, 1);
     s = passFlash(settle(attack(toAttack(s), z)));
     expect(applyAction(s, { type: 'declareBlock', player: 'p2', blockerId: host }, db).ok).toBe(false);
-    // ตัวอื่นป้องกัน + ทำลายร่วมร่างตัวนั้นได้ตามปกติ
+    // ตัวอื่นป้องกัน + ทำลายรวมร่างตัวนั้นได้ตามปกติ
     s = settle(act(s, { type: 'declareBlock', player: 'p2', blockerId: plain }));
     expect(s.players.p2.trashCards).toContain(host);
   });
 
-  it('อัลติเมท ซันเด-มิลเลียน 2 ใบ: ต้องทำลายร่วมร่าง 2 ตัวถึงป้องกันได้ (นับซ้อน · เจ้าของโปรเจกต์กำหนด)', () => {
-    // ร่วมร่างตัวเดียว = ป้องกันไม่ได้
+  it('อัลติเมท ซันเด-มิลเลียน 2 ใบ: ต้องทำลายรวมร่าง 2 ตัวถึงป้องกันได้ (นับซ้อน · เจ้าของโปรเจกต์กำหนด)', () => {
+    // รวมร่างตัวเดียว = ป้องกันไม่ได้
     let s = setup();
     const z = put(s, 'p1', no('อัลติเมท ซันเด-มิลเลียน'), 1);
     put(s, 'p1', no('อัลติเมท ซันเด-มิลเลียน'), 1);
@@ -447,7 +447,7 @@ describe('Booster Set 25 (BS30)', () => {
     expect(s.battle?.blockTax?.destroyBraved).toBe(2);
     expect(applyAction(s, { type: 'declareBlock', player: 'p2', blockerId: plain }, db).ok).toBe(false);
 
-    // ร่วมร่าง 2 ตัว = ป้องกันได้ ทำลายทั้งสองตัว
+    // รวมร่าง 2 ตัว = ป้องกันได้ ทำลายทั้งสองตัว
     let t = setup();
     const z2 = put(t, 'p1', no('อัลติเมท ซันเด-มิลเลียน'), 1);
     put(t, 'p1', no('อัลติเมท ซันเด-มิลเลียน'), 1);
@@ -604,7 +604,7 @@ describe('Booster Set 25 (BS30)', () => {
     expect(s.players.p1.field).toContain(act0);
   });
 
-  it('ดาบเทพดาวพฤหัส จูปิเตอร์เซเบอร์ [ร่วมร่าง]: อัลติเมทที่ไม่ได้ร่วมร่างของเรา คอสต์+2 BP+5000 และใช้เอฟเฟกต์ [ร่วมร่าง] ของตัวเองได้', () => {
+  it('ดาบเทพดาวพฤหัส จูปิเตอร์เซเบอร์ [รวมร่าง]: อัลติเมทที่ไม่ได้รวมร่างของเรา คอสต์+2 BP+5000 และใช้เอฟเฟกต์ [รวมร่าง] ของตัวเองได้', () => {
     const s = setup();
     const host = put(s, 'p1', FORMULAR, 3);
     const other = put(s, 'p1', no('เบลดแพนเธอร์'), 3);
@@ -615,7 +615,7 @@ describe('Booster Set 25 (BS30)', () => {
     expect(fieldCost(s, db, other)).toBe(5);
     expect(currentBp(s, db, other)).toBe(bp0 + 5000);
     expect(conditionHolds(s, other, { selfBraved: true }, false, false, db)).toBe(true);
-    // ผู้ร่วมร่าง: คอสต์ 8 + เบรฟถือว่าคอสต์ 2 (ไม่ได้ +2 เพราะร่วมร่างอยู่)
+    // ผู้รวมร่าง: คอสต์ 8 + เบรฟถือว่าคอสต์ 2 (ไม่ได้ +2 เพราะรวมร่างอยู่)
     expect(fieldCost(s, db, host)).toBe(10);
   });
 
@@ -696,7 +696,7 @@ describe('Booster Set 25 (BS30)', () => {
     expect(run(SWORDWING)).toBe(false);
   });
 
-  it('ดาบดาวสวรรค์ เชดาร์ [ร่วมร่าง]: โจมตี = ในการต่อสู้นี้ ตัวที่มาป้องกัน BP-4000', () => {
+  it('ดาบดาวสวรรค์ เชดาร์ [รวมร่าง]: โจมตี = ในการต่อสู้นี้ ตัวที่มาป้องกัน BP-4000', () => {
     let s = setup();
     s.phase = 'main';
     const atk = put(s, 'p1', no('สัตว์เทพสมุทร เลเวียร์ด'), 1);
@@ -710,7 +710,7 @@ describe('Booster Set 25 (BS30)', () => {
     expect(currentBp(s, db, blk)).toBe(before - 4000);
   });
 
-  it('พัดพิณดวงดาว เวก้า [ร่วมร่าง]: ผู้ร่วมร่างถูกทำลายโดยคู่แข่ง = นำเวก้ากลับขึ้นมือ แล้วผู้ร่วมร่างอยู่ต่อแบบเสื่อมสภาพ', () => {
+  it('พัดพิณดวงดาว เวก้า [รวมร่าง]: ผู้รวมร่างถูกทำลายโดยคู่แข่ง = นำเวก้ากลับขึ้นมือ แล้วผู้รวมร่างอยู่ต่อแบบเสื่อมสภาพ', () => {
     let s = setup();
     s.phase = 'main';
     const atk = put(s, 'p1', no('สัตว์เทพสมุทร เลเวียร์ด'), 1); // BP 12000
@@ -727,7 +727,7 @@ describe('Booster Set 25 (BS30)', () => {
     expect(s.players.p2.hand).toContain(vega);
   });
 
-  it('อัลติเมท อาวริเอล: ร่วมร่างกับเบรฟได้สีละ 1 ใบ (สีซ้ำ = ไม่ได้)', () => {
+  it('อัลติเมท อาวริเอล: รวมร่างกับเบรฟได้สีละ 1 ใบ (สีซ้ำ = ไม่ได้)', () => {
     const s = setup();
     const av = put(s, 'p1', no('อัลติเมท อาวริเอล'), 1); // Lv3
     brave(s, av, ARCTURUS); // แดง
@@ -805,7 +805,7 @@ describe('Booster Set 25 (BS30)', () => {
     expect(symbolOverrideOf(s, db, biy)).toMatchObject({ color: 'blue', count: 2 });
   });
 
-  it('กระบองกระดูกมังกร คาโนปุส [ร่วมร่าง]: โจมตี = ผู้ร่วมร่างเป็นเลเวลสูงสุดจนจบการต่อสู้', () => {
+  it('กระบองกระดูกมังกร คาโนปุส [รวมร่าง]: โจมตี = ผู้รวมร่างเป็นเลเวลสูงสุดจนจบการต่อสู้', () => {
     let s = setup();
     s.phase = 'main';
     const host = put(s, 'p1', no('บิยาคี'), 1); // Lv1 (Lv2 ต้องใช้คอร์ 4)
@@ -897,7 +897,7 @@ describe('Booster Set 25 (BS30)', () => {
 });
 
 describe('รายงานผู้เล่น 86.0.1', () => {
-  it('อพอลโลดราก้อน + เลโอเบรฟ: เลือกโจมตีไปที่สปิริตคู่แข่ง (ตัวนั้นป้องกัน = เสื่อมสภาพ) → ผู้ร่วมร่างฟื้นสภาพ', () => {
+  it('อพอลโลดราก้อน + เลโอเบรฟ: เลือกโจมตีไปที่สปิริตคู่แข่ง (ตัวนั้นป้องกัน = เสื่อมสภาพ) → ผู้รวมร่างฟื้นสภาพ', () => {
     let s = setup();
     s.phase = 'main';
     const apollo = put(s, 'p1', no('เทพอัศวินมังกรแสง ซาจิตโต้-อพอลโลดราก้อน'), 1); // Lv1
@@ -1100,10 +1100,10 @@ describe('การ์ดตกหล่นที่เพิ่ม (BSC22 ม�
     expect(s.cards[r.id]!.cores.length).toBe(2); // วาง 1 + วอยด์ 1 (opp3 สูญสลาย)
   });
 
-  it('สมิงเกราะเขา ควาดรอน: จ่ายด้วยโซลคอร์ = ทำลายเบรฟของสปิริตร่วมร่างคู่แข่ง · นักรบวิญญาณ ริวกะ: อัญเชิญ = นำการ์ด Soul Burst + [ผู้ปลุกกระตุ้น] ขึ้นมือ', () => {
+  it('สมิงเกราะเขา ควาดรอน: จ่ายด้วยโซลคอร์ = ทำลายเบรฟของสปิริตรวมร่างคู่แข่ง · นักรบวิญญาณ ริวกะ: อัญเชิญ = นำการ์ด Soul Burst + [ผู้ปลุกกระตุ้น] ขึ้นมือ', () => {
     let s = setup();
     s.phase = 'main';
-    const host = put(s, 'p2', no('ไบ-ไพธอน'), 1); // สปิริต (ข้อความ: เบรฟของสปิริตร่วมร่าง)
+    const host = put(s, 'p2', no('ไบ-ไพธอน'), 1); // สปิริต (ข้อความ: เบรฟของสปิริตรวมร่าง)
     const br = brave(s, host, ARCTURUS);
     let r = summonFromHand(s, 'สมิงเกราะเขา ควาดรอน', 1, true);
     s = settle(r.s);
@@ -1219,7 +1219,7 @@ describe('การ์ดตกหล่น รอบ 2 (BS32/33/34-CP · P15 02
     expect(opp.filter((id) => s.players.p2.hand.includes(id)).length).toBe(3);
   });
 
-  it('มิบร็อค-บารากัน: ตัวที่นำกลับขึ้นมือมีเบรฟร่วมร่าง = ขอบเขตรวมคอสต์เบรฟด้วย (3 + 2 = 5)', () => {
+  it('มิบร็อค-บารากัน: ตัวที่นำกลับขึ้นมือมีเบรฟรวมร่าง = ขอบเขตรวมคอสต์เบรฟด้วย (3 + 2 = 5)', () => {
     let s = setup();
     put(s, 'p1', no('ราชันน้ำแข็ง มิบร็อค-บารากัน'), 3);
     const bi = put(s, 'p1', no('ไบ-ไพธอน'), 2); // คอสต์ 3
@@ -1411,7 +1411,7 @@ describe('การ์ดตกหล่น รอบ 3 (P15 12–25 · PX15)', 
     expect(s.players.p1.reserve.length).toBe(normal + 1); // + คอร์ของสปิริตเราที่เดดลี่บาลานซ์ทำลาย
   });
 
-  it('จักรพรรดิเขี้ยวปลอม เกลเบโรด [ร่วมร่าง]: ส่งคอร์ไลฟ์ 1 เม็ดลงแทรช = ผู้ร่วมร่างฟื้นสภาพ (เบิร์สของเราไม่เปิด)', () => {
+  it('จักรพรรดิเขี้ยวปลอม เกลเบโรด [รวมร่าง]: ส่งคอร์ไลฟ์ 1 เม็ดลงแทรช = ผู้รวมร่างฟื้นสภาพ (เบิร์สของเราไม่เปิด)', () => {
     let s = setup();
     s.phase = 'main';
     const host = put(s, 'p1', no('ผู้ปลุกกระตุ้นเพลิงระเบิด อิซานะ'), 1); // คอสต์ 5

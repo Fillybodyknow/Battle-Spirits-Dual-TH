@@ -3,7 +3,7 @@
  * ช่องที่ i = บรรทัดเอฟเฟกต์ที่ i, null = ยังไม่รองรับใน engine
  *
  * U Trigger / Trigger Counter: ดูคำอธิบายใน bs18-scripts.ts
- * Rush = when({ rush: { color, count } }) · บรรทัด [ร่วมร่าง] ของสปิริต = ใส่ if: { selfBraved: true } เอง
+ * Rush = when({ rush: { color, count } }) · บรรทัด [รวมร่าง] ของสปิริต = ใส่ if: { selfBraved: true } เอง
  */
 import type { CardFilter, CardScript, Condition, Step } from '../src/abilities';
 import type { Color } from '../src/schema';
@@ -54,7 +54,7 @@ const may = (label: string, steps: Step[], cond?: Condition): Step => ({ do: 'ch
 const when = (cond: Condition, steps: Step[], elseSteps?: Step[]): Step => ({ do: 'when', if: cond, steps, ...(elseSteps ? { else: elseSteps } : {}) });
 /** U Trigger เมื่ออัลติเมทนี้โจมตี */
 const uTrigger = (levels: number[], then: Step[]) => ({ kind: 'trigger' as const, on: 'attack' as const, levels, steps: [{ do: 'uTrigger' as const, then }] });
-/** [ร่วมร่าง] เมื่อสปิริตนี้โจมตีขณะร่วมร่าง */
+/** [รวมร่าง] เมื่อสปิริตนี้โจมตีขณะรวมร่าง */
 const bravedAttack = (levels: number[], steps: Step[]) => ({ kind: 'trigger' as const, on: 'attack' as const, levels, if: braved, steps });
 
 export const BS20_SCRIPTS: Record<string, CardScript> = {
@@ -248,7 +248,7 @@ export const BS20_SCRIPTS: Record<string, CardScript> = {
   'แทงก์โมบิล ทีเกอร์': [
     { kind: 'braveIgnoreCondition', levels: ALL3, filter: { types: SPIRIT, ...MOBILE } },
     // "ทิ้งเบิร์ส…เพื่อนำอัลติเมท…กลับขึ้นมือ" (ไม่มี "สามารถ") = บังคับ เมื่อทำได้ทั้งสองท่อน
-    bravedAttack(L23, [when({ all: [{ opponentHasBurst: true }, { opponentHas: { types: ['ultimate'] } }] }, [{ do: 'discardOpponentBurst' }, { do: 'bounceOpponent', filter: { types: ['ultimate'] } }])]),
+    bravedAttack(L23, [when({ all: [{ opponentHasBurst: true, discardable: true }, { opponentHas: { types: ['ultimate'] } }] }, [{ do: 'discardOpponentBurst' }, { do: 'bounceOpponent', filter: { types: ['ultimate'] } }])]),
   ],
   'สาวศึก วาลคิรี่': [
     {

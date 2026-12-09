@@ -320,7 +320,7 @@ describe('Booster Set 07', () => {
     expect(s.players.p1.trashCards).toContain(attacker);
   });
 
-  it('เบรฟเงื่อนไขเผ่า: ชุดตุ๊กตาฟูรินร่วมร่างได้เฉพาะสปิริตเผ่าดีว่า', () => {
+  it('เบรฟเงื่อนไขเผ่า: ชุดตุ๊กตาฟูรินรวมร่างได้เฉพาะสปิริตเผ่าดีว่า', () => {
     let s = setup();
     const plain = put(s, 'p1', DARIU, 1);
     const diva = put(s, 'p1', no('มู'), 1);
@@ -471,7 +471,7 @@ describe('Booster Set 07', () => {
     expect(lifeShielded(s, db, 'p1', ult)).toBe(false);
   });
 
-  it('ชุดตุ๊กตาฟูริน [ร่วมร่าง]: สปิริตนี้ถูกทำลายโดยคู่แข่ง → นำเมจิคในแทรชขึ้นมือ', () => {
+  it('ชุดตุ๊กตาฟูริน [รวมร่าง]: สปิริตนี้ถูกทำลายโดยคู่แข่ง → นำเมจิคในแทรชขึ้นมือ', () => {
     let s = setup();
     const diva = put(s, 'p2', no('มู'), 1);
     const furin = inHand(s, 'p2', no('ชุดตุ๊กตาฟูริน'));
@@ -489,7 +489,7 @@ describe('Booster Set 07', () => {
     expect(s.players.p2.hand).toContain(magic);
   });
 
-  it('ปิ่นปักผม: ในมือ เมื่อสปิริตเรา On Stage → อัญเชิญไม่จ่ายคอสต์ · [ร่วมร่าง] สปิริตนี้ + ทีมเดียวกัน BP+3000', () => {
+  it('ปิ่นปักผม: ในมือ เมื่อสปิริตเรา On Stage → อัญเชิญไม่จ่ายคอสต์ · [รวมร่าง] สปิริตนี้ + ทีมเดียวกัน BP+3000', () => {
     let s = setup();
     const kasane = put(s, 'p1', no('คาซาเนะ'), 1);
     const mate = put(s, 'p1', no('ซีคฟรีด้า'), 1); // ไชนี่ฮาร์ท
@@ -504,7 +504,7 @@ describe('Booster Set 07', () => {
     s = choose(s, { pay: normalCores(s).slice(0, 1) });
     expect(s.choice).toMatchObject({ kind: 'option' });
     s = choose(s, optionIndex(s, 'อัญเชิญเบรฟนี้'));
-    // ร่วมร่างกับ [แมวน้อยจอมซน] คาซาเนะ (คอสต์ 5)
+    // รวมร่างกับ [แมวน้อยจอมซน] คาซาเนะ (คอสต์ 5)
     expect(s.choice).toMatchObject({ kind: 'card' });
     s = choose(s, stage);
     expect(s.cards[stage]!.braves).toEqual([pin]);

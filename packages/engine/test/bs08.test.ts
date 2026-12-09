@@ -376,7 +376,7 @@ describe('Booster Set 08', () => {
     expect(s.players.p2.burst).toBe(burst);
   });
 
-  it('เบิร์ส "หลังจากสปิริตของเราถูกทำลายโดยคู่แข่ง": เบรฟที่ร่วมร่างถูกทำลายไม่นับ (เจ้าของโปรเจกต์กำหนด)', () => {
+  it('เบิร์ส "หลังจากสปิริตของเราถูกทำลายโดยคู่แข่ง": เบรฟที่รวมร่างถูกทำลายไม่นับ (เจ้าของโปรเจกต์กำหนด)', () => {
     let s = setup();
     const host = put(s, 'p2', DARIU, 1);
     const brave = `t8-card-${++seq}`;
@@ -430,5 +430,20 @@ describe('Booster Set 08', () => {
     expect(s.players.p2.field).not.toContain(foe);
     expect(offered || s.cards[ult]!.cores.length === 5).toBe(true);
     expect(s.cards[ult]!.cores.length).toBe(5);
+  });
+});
+
+describe('อามิตะเนียวไรโช (ผู้เล่นรายงาน 86.7.4)', () => {
+  it('เมื่อเน็กซัสนี้ถูกวาง: คอร์วอยด์ 1 เม็ด วางบนเน็กซัสของเราใบไหนก็ได้ (ไม่ใช่แค่ใบนี้)', () => {
+    let s = setup();
+    const other = put(s, 'p1', no('No.37 เฟรกรันส์รีเวอร์'), 0);
+    const am = inHand(s, 'p1', no('อามิตะเนียวไรโช'));
+    const pay = normalCores(s).slice(0, 6);
+    s = act(s, { type: 'deployNexus', player: 'p1', cardId: am, payment: pay, placement: [] });
+    expect(s.choice?.kind).toBe('card');
+    expect((s.choice as { candidates: string[] }).candidates).toEqual(expect.arrayContaining([am, other]));
+    s = choose(s, other);
+    expect(s.cards[other]!.cores).toHaveLength(1);
+    expect(s.cards[am]!.cores).toHaveLength(0);
   });
 });

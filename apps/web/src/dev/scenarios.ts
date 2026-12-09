@@ -30,7 +30,7 @@ const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
   seal: {
     title: 'Seal + อิมาจินเบรฟ',
     setup: (s, put, hand) => {
-      // ผู้เล่น 1: เอ็กซ์ซี้ด Lv3 (มีโซลคอร์ = Seal ได้ตอนโจมตี) · ผู้ร่วมร่างอิมาจิน 2 ตัว (คอสต์ 4) · มังกรมารเดสเลอร์
+      // ผู้เล่น 1: เอ็กซ์ซี้ด Lv3 (มีโซลคอร์ = Seal ได้ตอนโจมตี) · ผู้รวมร่างอิมาจิน 2 ตัว (คอสต์ 4) · มังกรมารเดสเลอร์
       put('p1', 'สิบสองจักรพรรดิเทพแห่งปีมะเมีย เอ็กซ์ซี้ด', 4, { soul: true });
       put('p1', 'โคจู ไซโอ', 2);
       put('p1', 'สัตว์หอกลำดับที่หก ยาริอาราชิ', 2);
@@ -47,7 +47,60 @@ const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
       for (let i = 0; i < 4; i++) hand('p2', FILLER);
     },
   },
+  lethal: {
+    title: 'ไลฟ์หมดจากเอฟเฟกต์ (อัลติเมท ไก-อสุรา U Trigger)',
+    setup: (s, put, hand) => {
+      // ผู้เล่น 1: ไก-อสุรา Lv3 + สปิริตที่มีคอร์ 3 เม็ด (ให้ U Trigger ฮิตแล้วย้ายคอร์มาได้ → ส่งไลฟ์เม็ดสุดท้าย)
+      // ผู้เล่น 2: ไลฟ์ 1 · บนสุดเด็ค = คอสต์ 1 (ฮิตแน่นอน) · ไม่ต้องป้องกัน: เกมจบตอน U Trigger ทำงานเลย
+      put('p1', 'อัลติเมท ไก-อสุรา', 1);
+      put('p1', FILLER, 3);
+      put('p2', FILLER, 1);
+      lifeTo(s, 'p2', 1);
+      for (let i = 0; i < 4; i++) hand('p2', FILLER);
+    },
+  },
+  negate: {
+    title: 'ไร้ผล (มาโกะอิจิ) + สูญเสียเอฟเฟกต์ (เวก้า)',
+    setup: (s, put, hand) => {
+      // ผู้เล่น 1 ใช้เมจิค "นีโอ ดับเบิ้ลดรอว์" → ผู้เล่น 2 ส่งโซลคอร์บนมาโกะอิจิ (Lv3) = เมจิคไร้ผล
+      // แล้วอัญเชิญ "พัดพิณดวงดาว เวก้า" → เลือกสปิริตคู่แข่ง 1 ตัว = สูญเสียเอฟเฟกต์ทั้งหมด (ป้าย "ไร้เอฟเฟกต์" ค้างบนการ์ด)
+      put('p1', FILLER, 3);
+      put('p1', FILLER, 1);
+      hand('p1', 'นีโอ ดับเบิ้ลดรอว์');
+      hand('p1', 'พัดพิณดวงดาว เวก้า');
+      put('p2', 'ขุนพลน่ารักที่สุดรุ่นที่เจ็ด มาโกะอิจิ', 3, { soul: true });
+      put('p2', 'ราชาเฮจู เบลโซมะ', 4);
+      for (let i = 0; i < 4; i++) hand('p2', FILLER);
+    },
+  },
+  myouou: {
+    title: 'ไร้ผลจากความสามารถถาวร (เมียวโอดาบแดง)',
+    setup: (s, put, hand) => {
+      // ผู้เล่น 1 จบเมนสเต็ป → แอทแท็คสเต็ปของเรา: สปิริตคู่แข่งคอสต์ไม่เกิน 4 ทั้งหมดเอฟเฟกต์ไม่ทำงาน (ฉากไร้ผลพร้อมกันทุกใบ)
+      put('p1', 'เมียวโอดาบแดง', 1);
+      put('p2', 'นักรบเครื่องกล ไซอุน', 1);
+      put('p2', 'ขุนพลเครื่องกล ชิงุเระ', 1);
+      put('p2', 'ราชาเฮจู เบลโซมะ', 4);
+      for (let i = 0; i < 4; i++) hand('p2', FILLER);
+    },
+  },
+  lethaldirect: {
+    title: 'ไลฟ์หมดจากการโจมตีตรง (ไว้เทียบกับ lethal)',
+    setup: (s, put, hand) => {
+      // ผู้เล่น 1 โจมตีด้วยสปิริตตัวไหนก็ได้ · ผู้เล่น 2 ไลฟ์ 1 ไม่มีสปิริตป้องกัน
+      put('p1', FILLER, 3);
+      lifeTo(s, 'p2', 1);
+      for (let i = 0; i < 4; i++) hand('p2', FILLER);
+    },
+  },
 };
+
+/** ไลฟ์ของผู้เล่นเหลือ n เม็ด (ที่เกินย้ายไปรีเสิร์ฟ · โซลคอร์ไม่อยู่ในไลฟ์) */
+function lifeTo(s: GameState, player: PlayerId, n: number): void {
+  const p = s.players[player];
+  p.reserve.push(...p.life.slice(n));
+  p.life = p.life.slice(0, n);
+}
 
 let seq = 0;
 
@@ -105,3 +158,16 @@ declare global {
 }
 
 window.__scenario = (name = 'seal') => startScenario(name);
+
+// เปิดสนามด้วยลิงก์: http://localhost:4352/?scenario=lethal (ไม่ต้องพิมพ์ในคอนโซล · เบราว์เซอร์กันการวางข้อความในคอนโซล)
+// รอจนล็อกอินแล้วอยู่หน้าหลัก แล้วเริ่มสนามครั้งเดียว
+{
+  const want = new URLSearchParams(location.search).get('scenario');
+  if (want) {
+    const timer = setInterval(() => {
+      if (useGame.getState().screen !== 'home') return;
+      clearInterval(timer);
+      console.log(startScenario(want));
+    }, 500);
+  }
+}

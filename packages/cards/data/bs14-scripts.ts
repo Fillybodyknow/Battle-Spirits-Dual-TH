@@ -170,7 +170,7 @@ export const BS14_SCRIPTS: Record<string, CardScript> = {
       kind: 'trigger',
       on: 'attack',
       levels: ALL2,
-      steps: [may('ทิ้งเบิร์สของคู่แข่ง 1 ใบ: นำสปิริตคู่แข่ง 1 ตัวกลับขึ้นมือ', [{ do: 'discardOpponentBurst' }, bounce({ types: SPIRIT })], { all: [{ opponentHasBurst: true }, { opponentHas: { types: SPIRIT } }] })],
+      steps: [may('ทิ้งเบิร์สของคู่แข่ง 1 ใบ: นำสปิริตคู่แข่ง 1 ตัวกลับขึ้นมือ', [{ do: 'discardOpponentBurst' }, bounce({ types: SPIRIT })], { all: [{ opponentHasBurst: true, discardable: true }, { opponentHas: { types: SPIRIT } }] })],
     },
     [
       { kind: 'colorAlso', levels: [2], color: 'purple' },
@@ -213,7 +213,7 @@ export const BS14_SCRIPTS: Record<string, CardScript> = {
       levels: U45,
       steps: [
         may(
-          'นำการ์ดสปิริตสีแดงในแทรช 1 ใบขึ้นมือ: ทำลายสปิริตร่วมร่างของคู่แข่ง 1 ตัว',
+          'นำการ์ดสปิริตสีแดงในแทรช 1 ใบขึ้นมือ: ทำลายสปิริตรวมร่างของคู่แข่ง 1 ตัว',
           [{ do: 'returnFromTrash', filter: { types: ['spirit'], color: 'red' } }, destroy({ types: SPIRIT, hasBraves: true })],
           { all: [{ trashHas: { types: ['spirit'], color: 'red' } }, { opponentHas: { types: SPIRIT, hasBraves: true } }] },
         ),
@@ -322,7 +322,7 @@ export const BS14_SCRIPTS: Record<string, CardScript> = {
         {
           do: 'chooseOne',
           options: [
-            { label: 'ทำลายเบรฟของสปิริตร่วมร่างของคู่แข่ง 1 ใบ', if: { opponentHas: { types: SPIRIT, hasBraves: true } }, steps: [{ do: 'destroyOpponentBrave' }] },
+            { label: 'ทำลายเบรฟของสปิริตรวมร่างของคู่แข่ง 1 ใบ', if: { opponentHas: { types: SPIRIT, hasBraves: true } }, steps: [{ do: 'destroyOpponentBrave' }] },
             { label: 'ทำลายสปิริต BP ไม่เกิน 3000 ของคู่แข่ง 1 ตัว', if: { opponentHas: { types: SPIRIT, maxBp: 3000 } }, steps: [destroy({ types: SPIRIT, maxBp: 3000 })] },
           ],
         },

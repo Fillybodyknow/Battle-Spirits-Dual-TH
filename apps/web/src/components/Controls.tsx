@@ -386,7 +386,7 @@ export function PromptBar() {
         add('back', 'ย้อนกลับ', multiBack, 'secondary');
         if (multiNeedsHost(state, m)) {
           tag = 'target';
-          title = `${cardName(state, cur)}: คลิกสปิริตที่จะร่วมร่าง (${step})`;
+          title = `${cardName(state, cur)}: คลิกสปิริตที่จะรวมร่าง (${step})`;
           detail = `${src} · หรือกด "ลงเป็นสปิริต" เพื่อวาง Core เอง`;
           add('spirit', 'ลงเป็นสปิริต', multiAsSpirit, 'primary');
         } else {
@@ -783,7 +783,7 @@ function Bolt({ className = '' }: { className?: string }) {
   );
 }
 
-/** ชื่อการ์ดที่มีเอฟเฟกต์ Flash บนสนามใช้ได้ตอนนี้ (เอฟเฟกต์ที่เบรฟให้ผู้ร่วมร่าง = "ร่าง (เบรฟ)") */
+/** ชื่อการ์ดที่มีเอฟเฟกต์ Flash บนสนามใช้ได้ตอนนี้ (เอฟเฟกต์ที่เบรฟให้ผู้รวมร่าง = "ร่าง (เบรฟ)") */
 function flashFieldNames(state: GameState, player: PlayerId, ids: string[]): string {
   return ids
     .map((id) => {

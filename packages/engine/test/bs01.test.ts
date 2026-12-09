@@ -11,7 +11,7 @@ const CHEETAH = no('โฮมุระชีตาร์'); // โจมตี: 
 const TIGER = no('เซนโกคุ-ไทเกอร์');
 const EMPEROR = no('จักรพรรดิมังกร ซีคฟรีด'); // Soul Core = Lv สูงสุด, Lv3 ถูกทำลายโดยคู่แข่ง → อยู่ต่อ
 const SIEG = no('เซ็นโงคุ ซีคฟรีด'); // Lv2-3 + Soul Core: เจ็มแดง +1
-const LION = no('ชุดเกราะขุนพลดาบ แอช-ไลอ้อน'); // Brave: ผู้ร่วมร่างโจมตี → คู่แข่งเลือกทำลายของตัวเอง
+const LION = no('ชุดเกราะขุนพลดาบ แอช-ไลอ้อน'); // Brave: ผู้รวมร่างโจมตี → คู่แข่งเลือกทำลายของตัวเอง
 const EAST = no('No.13 อีสท์แคพพิทัล');
 const STONE = no('No.17 สโตนริเวอร์');
 const DRAKNO = no('หมอผีดรัคโน่');
@@ -144,7 +144,7 @@ describe('Booster Set 01', () => {
     expect(x.players.p2.life.length).toBe(life - symbols - 1);
   });
 
-  it('แอช-ไลอ้อน: ผู้ร่วมร่างโจมตี → คู่แข่งเลือกทำลายสปิริตตัวเองที่ BP ≤ 7000 และไม่มี Soul Core', () => {
+  it('แอช-ไลอ้อน: ผู้รวมร่างโจมตี → คู่แข่งเลือกทำลายสปิริตตัวเองที่ BP ≤ 7000 และไม่มี Soul Core', () => {
     const s = setup();
     const host = put(s, 'p1', TIGER, 1);
     const brave = `t-card-${++seq}`;

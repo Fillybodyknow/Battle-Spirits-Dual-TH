@@ -40,6 +40,23 @@
 | `ace` | มีการ์ด X-Rare บนสนาม | 140–150 | `Instrumental epic boss battle anthem, powerful full orchestra with choir pads (no words), fast electric guitar riffs, thunderous drums, triumphant brass melody, legendary champion has entered the battlefield, loopable, no intro, no fade out` |
 | `pinch` | Life ฝ่ายใดเหลือ ≤ 2 | 155–170 | `Instrumental climactic final showdown music, urgent ticking rhythm, racing strings ostinato, heavy pounding drums, rising tension, dramatic minor key brass stabs, last turn decides everything, loopable, no intro, no fade out` |
 
+### เพลงสำรองชุด 2 (เนื้อเสียงเดียวกับเพลงเดิม · 2026-12-09)
+
+เจ้าของโปรเจกต์ขอเพลง Battle เพิ่มที่ฟังเป็นชุดเดียวกับ `duel` / `ace` / `pinch` เดิม
+หลัก: **ใช้คำบรรยายเครื่องดนตรี/การมิกซ์ชุดเดิมทุกคำ** (เนื้อเสียงมาจากคำพวกนี้) แล้วเปลี่ยนแค่ทำนอง/จังหวะ · ตั้งชื่อ `duel-2.mp3` / `ace-2.mp3` / `pinch-2.mp3` (เกมสุ่มเล่นทีละเกม ไม่ต้องแก้โค้ด)
+
+| ไฟล์ | BPM | Style prompt |
+|---|---|---|
+| `duel-2` | 112–118 | `Instrumental fantasy card battle music for the main phase of a duel, calm and strategic, steady mid-tempo groove, orchestral strings with a soft electronic pulse, light rock drums, subtle taiko accents, restrained brass motifs, confident thinking-ahead mood, memorable but relaxed melody, steady energy with no build-ups, not urgent, not climactic, leaves room for sound effects, loopable, no intro, no fade out, no vocals` · (แบบแรก "tense … energetic … syncopated" ออกมาเร่งเร้าเหมือน `pinch` · เจ้าของโปรเจกต์บอก) |
+| `ace-2` | 145 | `Instrumental epic boss battle anthem, powerful full orchestra with choir pads (no words), fast electric guitar riffs, thunderous drums, triumphant brass melody, call-and-response between guitar and brass, soaring heroic hook, legendary champion has entered the battlefield, loopable, no intro, no fade out, no vocals` |
+| `pinch-2` | 162 | `Instrumental climactic final showdown music, urgent ticking rhythm, racing strings ostinato, heavy pounding drums, rising tension, dramatic minor key brass stabs, stop-and-go hits that build back up, desperate driving melody, last turn decides everything, loopable, no intro, no fade out, no vocals` |
+
+**ให้เนื้อเสียงเหมือนเพลงเดิมที่สุด: ใช้ไฟล์เดิมเป็นต้นแบบ** (Suno: อัปโหลดเสียง → **Cover** / ElevenLabs Music: ใส่เพลงอ้างอิง ถ้ามี)
+- อัปโหลด `duel.mp3` (หรือ `ace` / `pinch`) แล้วทำ Cover ด้วย style prompt ด้านบน = ได้เครื่องดนตรี/มิกซ์ใกล้เดิม แต่ทำนองใหม่
+- ตั้ง **Audio Influence** ต่ำ ~25–40% (สูงไป = ได้เพลงเดิมเกือบทั้งเพลง) · Style Influence 70–75% · Weirdness 25–35%
+- ใช้ไฟล์ที่เราสร้างเองเป็นต้นแบบ (ของเราเอง) · ห้ามใช้เพลงของเกมอื่นเป็นต้นแบบ
+- ฟังเทียบ: เปิดเพลงใหม่ต่อจากเพลงเดิม ความดังต้องพอ ๆ กัน (เกมไม่ปรับระดับให้) · เลือกเวอร์ชันที่วนได้ ไม่มีอินโทร/ตอนจบจางหาย (ดูหัวข้อ "ทำให้วนซ้ำได้")
+
 ## เพลงใหม่ที่เสนอ (ต้องแก้โค้ดก่อนถึงจะได้ยิน: ตอนนี้นอกเกมเงียบหมด)
 
 เรียงจากสำคัญมากไปน้อย

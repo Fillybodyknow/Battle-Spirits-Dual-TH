@@ -60,7 +60,7 @@ const SHADOW = 'เงามาร';
 const curse = (levels: number[]) => ({ kind: 'trigger' as const, on: 'attack' as const, levels, steps: [{ do: 'atBattleEnd' as const, steps: [{ do: 'curseResolve' as const }] }] });
 /** Poison Blade : N เมื่อโจมตี/ป้องกัน */
 const poisonBlade = (levels: number[], n: number) => ({ kind: 'trigger' as const, on: ['attack', 'block'] as ('attack' | 'block')[], levels, steps: [{ do: 'poisonBlade' as const, count: n }] });
-/** Giant Draw Blade: อัญเชิญเบรฟ [ดาบกระบี่] ในมือไม่จ่ายคอสต์ ร่วมร่างกับการ์ดนี้ (ทีละใบ) */
+/** Giant Draw Blade: อัญเชิญเบรฟ [ดาบกระบี่] ในมือไม่จ่ายคอสต์ รวมร่างกับการ์ดนี้ (ทีละใบ) */
 const giantDrawBlade: Step = { do: 'braveFromHandOnto', filter: { types: ['brave'], family: SWORD }, host: {}, ontoSelf: true };
 /** Flash Evolution: ย้ายคอร์จากสปิริตของเรามาวางบนสปิริตนี้ */
 const evolution = (levels: number[]) => ({ kind: 'evolution' as const, levels });
@@ -97,7 +97,7 @@ const summonBolt = (levels: number[], costs: number[]) => ({
     },
   ],
 });
-/** Assault: N "เมื่อสปิริตนี้โจมตี": เทิร์นละไม่เกิน N ครั้ง เสื่อมสภาพเน็กซัสเรา 1 ใบ เพื่อฟื้นสภาพ (แบบ bs22-scripts · granted = ผลของเบรฟที่ผู้ร่วมร่างได้รับ) */
+/** Assault: N "เมื่อสปิริตนี้โจมตี": เทิร์นละไม่เกิน N ครั้ง เสื่อมสภาพเน็กซัสเรา 1 ใบ เพื่อฟื้นสภาพ (แบบ bs22-scripts · granted = ผลของเบรฟที่ผู้รวมร่างได้รับ) */
 const assault = (levels: number[], n: number, granted = false) => ({
   kind: 'trigger' as const,
   on: 'attack' as const,
@@ -117,7 +117,7 @@ export const BS24_SCRIPTS: Record<string, CardScript> = {
   ดราก้อนเฮด: [evolution(ALL3), { kind: 'trigger', on: 'attack', levels: [3], steps: [{ do: 'setSymbols', color: 'red', count: 2 }] }],
   'ริวแมน ลุคซ์': [
     { kind: 'summonSymbol', levels: ALL2, filter: { types: ['ultimate'] }, color: 'red', count: 1 },
-    // ผลฮิตของ U Trigger ของอัลติเมทร่วมร่างชื่อ "โอเวอร์เลย์"/"ริวแมน" เล็งอัลติเมทของคู่แข่งได้ด้วย
+    // ผลฮิตของ U Trigger ของอัลติเมทรวมร่างชื่อ "โอเวอร์เลย์"/"ริวแมน" เล็งอัลติเมทของคู่แข่งได้ด้วย
     {
       kind: 'oppUltimatesTargetable',
       levels: [2],
@@ -139,7 +139,7 @@ export const BS24_SCRIPTS: Record<string, CardScript> = {
         }),
       ],
     },
-    // อัลติเมทร่วมร่าง (กับเบรฟสีแดง/เขียว) ได้รับ True-Rage = เมื่อโจมตี: คู่แข่งต้องป้องกันถ้าทำได้
+    // อัลติเมทรวมร่าง (กับเบรฟสีแดง/เขียว) ได้รับ True-Rage = เมื่อโจมตี: คู่แข่งต้องป้องกันถ้าทำได้
     {
       kind: 'trigger',
       on: 'allyAttack',
@@ -195,7 +195,7 @@ export const BS24_SCRIPTS: Record<string, CardScript> = {
   ],
   'อัลติเมท ดาร์ก-ไทรันโนซอรัส': [
     uTrigger(U345, [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxBpSelf: true } }]),
-    // [ร่วมร่าง] สปิริตเผ่า [มังกรดิน] ของเราโจมตี: ใช้ U Trigger ของอัลติเมทนี้ได้
+    // [รวมร่าง] สปิริตเผ่า [มังกรดิน] ของเราโจมตี: ใช้ U Trigger ของอัลติเมทนี้ได้
     {
       kind: 'trigger',
       on: 'allyAttack',
@@ -207,7 +207,7 @@ export const BS24_SCRIPTS: Record<string, CardScript> = {
     },
   ],
   'เทพประกายสูงสุด อัลติเมท โอเวอร์เลย์': [
-    // Giant Draw Blade: เบรฟ [ดาบกระบี่] ในมือ ไม่เกิน 2 ใบ ไม่จ่ายคอสต์ ร่วมร่างกับอัลติเมทนี้โดยตรง (เจ้าของโปรเจกต์กำหนด)
+    // Giant Draw Blade: เบรฟ [ดาบกระบี่] ในมือ ไม่เกิน 2 ใบ ไม่จ่ายคอสต์ รวมร่างกับอัลติเมทนี้โดยตรง (เจ้าของโปรเจกต์กำหนด)
     { kind: 'trigger', on: 'summon', levels: U345, steps: [giantDrawBlade, giantDrawBlade] },
     { kind: 'braveSlots', levels: U345, count: 2 },
     uTrigger(U45, [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT }, per: { selfBraves: true } }], braved),
@@ -327,7 +327,7 @@ export const BS24_SCRIPTS: Record<string, CardScript> = {
       kind: 'activated',
       levels: L23,
       timing: 'attackFlash',
-      label: 'นำเบรฟ [ดาบกระบี่] บนฟิลด์มาร่วมร่างกับสปิริตนี้ แล้วฟื้นสภาพ',
+      label: 'นำเบรฟ [ดาบกระบี่] บนฟิลด์มารวมร่างกับสปิริตนี้ แล้วฟื้นสภาพ',
       maxPerTurn: 1,
       if: { all: [{ selfAttacking: true }, { not: { selfBraved: true } }] },
       steps: [{ do: 'braveOntoSelfFromField', filter: { family: SWORD }, then: [{ do: 'refreshSelf' }] }],
@@ -373,7 +373,7 @@ export const BS24_SCRIPTS: Record<string, CardScript> = {
   ],
   'โล่เกราะสิงห์ เรกูลัส': [
     { kind: 'summonSymbol', levels: [1], filter: { types: ['ultimate'] }, color: 'white', count: 1 },
-    // [ร่วมร่าง] ถูกทำลายโดยสปิริต/อัลติเมทที่ไม่ได้ร่วมร่างของคู่แข่ง: เทิร์นละครั้ง คงอยู่แบบเสื่อมสภาพ
+    // [รวมร่าง] ถูกทำลายโดยสปิริต/อัลติเมทที่ไม่ได้รวมร่างของคู่แข่ง: เทิร์นละครั้ง คงอยู่แบบเสื่อมสภาพ
     { kind: 'replaceDestroy', levels: [], granted: true, subject: { self: true }, battle: true, state: 'exhausted', destroyer: { types: SPIRITISH, noBraves: true }, oncePerTurn: true },
   ],
   'ปืนดาว โฟมัลเฮาต์': [
@@ -401,7 +401,7 @@ export const BS24_SCRIPTS: Record<string, CardScript> = {
   'อัลติเมท กริฟฟอน': [
     { kind: 'trigger', on: 'summon', levels: U345, steps: [{ do: 'bounceOpponent', filter: { types: SPIRIT }, to: 'deckBottom' }] },
     uTrigger(U45, [{ do: 'removeOpponentCores', count: 1, filter: { types: SPIRITISH }, to: 'reserve' }]),
-    // [ร่วมร่าง] U Trigger ทำงานเพิ่มตามจำนวนเจ็มม่วงของเรา
+    // [รวมร่าง] U Trigger ทำงานเพิ่มตามจำนวนเจ็มม่วงของเรา
     {
       kind: 'trigger',
       on: 'attack',
@@ -544,7 +544,7 @@ export const BS24_SCRIPTS: Record<string, CardScript> = {
       kind: 'activated',
       levels: L23,
       timing: 'attackFlash',
-      label: 'นำเบรฟ [ดาบกระบี่] บนฟิลด์ไปร่วมร่างกับอัลติเมทที่ไม่ได้ร่วมร่าง',
+      label: 'นำเบรฟ [ดาบกระบี่] บนฟิลด์ไปรวมร่างกับอัลติเมทที่ไม่ได้รวมร่าง',
       steps: [{ do: 'braveFieldOntoUltimate', filter: { types: ['brave'], family: SWORD } }],
     },
   ],
@@ -566,7 +566,7 @@ export const BS24_SCRIPTS: Record<string, CardScript> = {
   ],
   'ปรมาจารย์ดาบเกราะแข็ง บลูไมสเตอร์': [
     uTrigger(U345, [{ do: 'battleNoBurst' }, { do: 'exhaustOpponent', count: 1, filter: { types: SPIRITISH } }]),
-    // [ร่วมร่าง][Lv5] ถูกป้องกันโดยสปิริตของคู่แข่ง → ฟื้นสภาพ
+    // [รวมร่าง][Lv5] ถูกป้องกันโดยสปิริตของคู่แข่ง → ฟื้นสภาพ
     { kind: 'trigger', on: 'blocked', levels: [5], if: braved, blocker: { types: SPIRIT }, steps: [{ do: 'refreshSelf' }] },
   ],
   'อัลติเมท ฮาชิบิโร': [
@@ -629,7 +629,7 @@ export const BS24_SCRIPTS: Record<string, CardScript> = {
     },
   ],
   'อัลติเมท แมนทิส': [
-    // [ร่วมร่าง] เมื่อโจมตี/ป้องกันขณะร่วมร่าง: คู่แข่งเลือกเสื่อมสภาพอัลติเมทของตัวเอง 1 ตัว
+    // [รวมร่าง] เมื่อโจมตี/ป้องกันขณะรวมร่าง: คู่แข่งเลือกเสื่อมสภาพอัลติเมทของตัวเอง 1 ตัว
     { kind: 'trigger', on: ['attack', 'block'], levels: U345, if: braved, steps: [{ do: 'opponentExhaustsOwn', count: 1, filter: { types: ['ultimate'] } }] },
     uTrigger(U45, [
       {
@@ -683,7 +683,7 @@ export const BS24_SCRIPTS: Record<string, CardScript> = {
     { kind: 'trigger', on: 'attackHitLife', levels: L23, steps: [{ do: 'gainLifeFromVoid', count: 1 }] },
   ],
   'ปรมาจารย์ดาบนางฟ้า โมโมเอล': [
-    // [ร่วมร่าง] U Trigger: ฮิต = ในการต่อสู้นี้ BP-10000 · Critical Hit (การ์ดสปิริต/เมจิค) = ทำลายตัวนั้นถ้ากลายเป็น BP0 จากผลฮิตนี้
+    // [รวมร่าง] U Trigger: ฮิต = ในการต่อสู้นี้ BP-10000 · Critical Hit (การ์ดสปิริต/เมจิค) = ทำลายตัวนั้นถ้ากลายเป็น BP0 จากผลฮิตนี้
     uTrigger(
       U345,
       [
@@ -795,7 +795,7 @@ export const BS24_SCRIPTS: Record<string, CardScript> = {
       timing: 'attackFlash',
       if: { selfAttacking: true },
       maxPerTurn: 1,
-      label: 'นำเบรฟ [ดาบกระบี่] บนฟิลด์มาร่วมร่าง: ทำลายสปิริตที่มี Rush ของคู่แข่ง',
+      label: 'นำเบรฟ [ดาบกระบี่] บนฟิลด์มารวมร่าง: ทำลายสปิริตที่มี Rush ของคู่แข่ง',
       steps: [
         {
           do: 'braveFieldOntoUltimate',
@@ -812,7 +812,7 @@ export const BS24_SCRIPTS: Record<string, CardScript> = {
     uTrigger(U345, [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxCost: 7 } }]),
     { kind: 'trigger', on: 'attack', levels: U45, if: braved, steps: [{ do: 'voidCore', to: 'ally', count: 2, filter: { types: ['nexus'] } }] },
   ],
-  // "เบรฟของสปิริต/อัลติเมทร่วมร่างของคู่แข่งถือว่ามีคอสต์ 0" = ตอนเลือกเป้าของเอฟเฟกต์นี้ นับคอสต์ไม่รวมเบรฟ (แบบฟริเกต โกเล็ม)
+  // "เบรฟของสปิริต/อัลติเมทรวมร่างของคู่แข่งถือว่ามีคอสต์ 0" = ตอนเลือกเป้าของเอฟเฟกต์นี้ นับคอสต์ไม่รวมเบรฟ (แบบฟริเกต โกเล็ม)
   'อัลติเมท อิมพีเรียลไฮดรา': [uTrigger([4], [{ do: 'destroyChosenOpponent', filter: { types: ['spirit', 'ultimate', 'brave'], cost: 7, ignoreBraveCost: true } }])],
   'ยักษ์เทพรุ่นใหม่ ไบรเวอร์': [
     { kind: 'alsoSpiritInHand', levels: [], summonBoltOnly: true },

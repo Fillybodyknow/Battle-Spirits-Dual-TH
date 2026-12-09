@@ -236,7 +236,7 @@ export const BS16_SCRIPTS: Record<string, CardScript> = {
         may(
           'เสื่อมสภาพสปิริตเผ่า [อาวุธ] ของเรา 1 ตัว: ทิ้งเบิร์สของคู่แข่ง',
           [{ do: 'exhaustOwn', filter: { types: SPIRIT, family: ARMED, state: 'refresh' } }, { do: 'discardOpponentBurst' }],
-          { all: [{ allyHas: { types: SPIRIT, family: ARMED, state: 'refresh' } }, { opponentHasBurst: true }] },
+          { all: [{ allyHas: { types: SPIRIT, family: ARMED, state: 'refresh' } }, { opponentHasBurst: true, discardable: true }] },
         ),
       ],
     },
