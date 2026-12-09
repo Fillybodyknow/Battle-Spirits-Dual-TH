@@ -137,6 +137,8 @@ export type BattleStep = 'flashBeforeBlock' | 'declareBlock' | 'flashAfterBlock'
 
 export interface Battle {
   attackerId: string;
+  /** BS28 เทพมารช้าง: ในการต่อสู้นี้ คอสต์ Accel ของการ์ดในมือผู้เล่นนี้ลดลง */
+  accelCostDown?: { player: PlayerId; amount: number }[];
   /** BS30 เชดาร์: การ์ดของ player ที่ต่อสู้อยู่ในการต่อสู้นี้ BP-amount */
   foeDebuff?: { player: PlayerId; amount: number }[];
   /** กติกา 04 ข้อ 3: ผู้โจมตีที่รวมร่าง (host) หายไปในแฟลช 1 → เบรฟที่อยู่ต่อ (ids) · ใบแรกรับช่วงโจมตีทันที, ตั้งแต่ 2 ใบ = step pickContinuingAttacker ให้เจ้าของเลือก */
@@ -155,6 +157,12 @@ export interface Battle {
   chosenBlockers: string[];
   /** SD33 Run The Distance: ตัวที่ผู้โจมตีเลือกระบุด้วย chooseBlockers ในการต่อสู้นี้ (เงื่อนไข blockedByDesignated) */
   designated?: string[];
+  /** BS27 [พุ่งชน]: ทำลายผู้ป้องกันได้ = สปิริตคอสต์ต่ำที่สุดตัวถัดไปของคู่แข่งป้องกันต่อ */
+  chargeChain?: boolean;
+  /** (ภายใน) [Stampede]: การ์ดที่เลือกเป็นใบถัดไปไม่ได้ (ผู้ป้องกันที่ถูกทำลาย + เบรฟที่รวมร่างกับมัน · ข้อควรทราบ 3, 4) */
+  chargeExclude?: string[];
+  /** (ภายใน) [Stampede]: ตัวที่ระบุให้ป้องกันเป็นใบถัดไป (ป้องกันตอนจบการตัดสินผล · หายไปก่อน = จบการต่อสู้) */
+  chargeNext?: string;
   /** Q372: เบรฟที่รวมร่างอยู่แล้วตอนประกาศโจมตี/ป้องกัน (ตัวที่โจมตี/ป้องกัน → id เบรฟ) · เบรฟที่มาทีหลัง = checkLateBraves ใน effects.ts */
   bravesSeen?: Record<string, string[]>;
   step: BattleStep;
@@ -212,7 +220,7 @@ export interface Battle {
   bpSub?: { player: PlayerId; cardId: string };
   /** BS26 เรกิออส: ฟื้นสภาพเมื่อชนะเฉพาะเมื่อทำลายแต่อัลติเมท */
   refreshOnWinUlt?: string[];
-  blockTax?: { /** BS25 ซันเดะ-มิลเลียน: จำนวนสปิริต/อัลติเมทรวมร่างที่ต้องทำลายก่อนป้องกัน (หลายใบทำงาน = นับซ้อน · เจ้าของโปรเจกต์กำหนด) */ destroyBraved?: number; /** การ์ดต้นเหตุของ destroyBraved (ตรวจ Ultra Shield ของตัวที่จะทำลาย) */ destroyBravedSrc?: string; discardFilter?: CardFilter; lifeToReserve?: number; ultimatesOnly?: true; reserveToTrash: number; discard?: number; /** BSC02: คอร์บนฟิลด์ (สนาม/รีเสิร์ฟ) ไปแทรช */ fieldToTrash?: number; /** SD34 บาสคาร์ล: คอร์ N เม็ดจากสปิริตตัวเดียวไปแทรช */ spiritCoresToTrash?: number; paid?: boolean };
+  blockTax?: { /** BS25 ซันเดะ-มิลเลียน: จำนวนสปิริต/อัลติเมทรวมร่างที่ต้องทำลายก่อนป้องกัน (หลายใบทำงาน = นับซ้อน · เจ้าของโปรเจกต์กำหนด) */ destroyBraved?: number; /** การ์ดต้นเหตุของ destroyBraved (ตรวจ Ultra Shield ของตัวที่จะทำลาย) */ destroyBravedSrc?: string; discardFilter?: CardFilter; lifeToReserve?: number; ultimatesOnly?: true; reserveToTrash: number; discard?: number; /** BSC02: คอร์บนฟิลด์ (สนาม/รีเสิร์ฟ) ไปแทรช */ fieldToTrash?: number; /** SD34 บาสคาร์ล: คอร์ N เม็ดจากสปิริตตัวเดียวไปแทรช */ spiritCoresToTrash?: number; /** BS28 ชามีราม */ spiritAllCores?: true; paid?: boolean };
   /** BSC02 โซโลวิง: ผู้โจมตีไม่ถูกป้องกันโดยสปิริตเลเวลเหล่านี้ */
   unblockLevels?: number[];
   /** BS17 คู-ซี: ผู้โจมตีไม่ถูกป้องกันโดยสปิริต/อัลติเมทที่ Lv ต่ำกว่า */
@@ -295,6 +303,8 @@ export interface Battle {
   compareLevel?: boolean;
   /** BS35 ฟรุตเชนจ์: เมื่อเทียบ BP สลับ BP ของทั้งสองฝ่าย */
   swapBp?: boolean;
+  /** BS28 นีลา: ตัวที่ BP สูงกว่าถูกทำลายแทน */
+  reverseBp?: boolean;
   /** BS11 อิตทัน โมเมน: ผู้เล่นนี้ (ฝ่ายโจมตี) ที่ Lv ผู้โจมตี ≥ ผู้ป้องกัน = ไม่เทียบ BP ถือว่าไม่ถูกป้องกัน */
   levelUnblock?: PlayerId;
   /** ปลุก trigger "เมื่อจบการต่อสู้ของสปิริตเรา" แล้ว (endBattle ถูกเรียกซ้ำหลังผู้เล่นเลือก) */
@@ -376,6 +386,13 @@ export interface QueuedEffect {
   exhaustedChosen?: string;
   /** BS10 trigger lifeLost: ไลฟ์ลดเพราะเอฟเฟกต์ของคู่แข่ง */
   lifeLostByEffect?: boolean;
+  /** BS27 trigger allyMealtiply: คอสต์รวมของการ์ดที่ Mealtiply เปิด */
+  mealtiplyTotal?: number;
+  /**
+   * เอฟเฟกต์ "ชนะการเทียบ BP" ของผู้โจมตี (allyWonBattle / winSteps / allyBravedWonBattle): ไลฟ์คู่แข่งที่ลดจากเอฟเฟกต์นี้
+   * นับเป็น "ไลฟ์ลดด้วยการโจมตี" ของผู้โจมตีตัวนี้ (เหมือน Rage / อุสึบะคาเงโร่ ที่ทำในจังหวะตัดสินผล · เจ้าของโปรเจกต์กำหนดให้สม่ำเสมอ)
+   */
+  lifeAsAttack?: string;
   /** BS11 สุโอว: เบิร์สที่ Catalyze สั่งใช้ ถือว่าไลฟ์เราเป็นค่านี้ */
   lifeAs?: number;
   /** BS10 มิโคโตะ: เอฟเฟกต์เลือกเป้า 1 ตัวของเบิร์สนี้ = ทั้งหมด */
@@ -398,6 +415,10 @@ export interface QueuedEffect {
   depletedSoul?: boolean;
   /** เอฟเฟกต์จากเบิร์ส (แฟลชที่จ่ายคอสต์ต่อจากเบิร์สไม่นับ: เจ้าของโปรเจกต์กำหนด = กระจายด้วย Dispersion ได้) */
   isBurst?: boolean;
+  /** BS28: เอฟเฟกต์ Accel (action accel) */
+  accel?: true;
+  /** BS28 บลูบลูเบอร์รี่: Mealtiply ที่ทำงานอีกครั้ง (พลาดอีกไม่ปลุก mealtiplyMissed) */
+  mealtiplyRetry?: true;
   /** การ์ดสปิริตที่ใช้เป็นเมจิค (alsoMagic / grantMagic): นับเป็นเมจิคสำหรับ Dispersion (เจ้าของโปรเจกต์กำหนด) */
   asMagic?: boolean;
   /** trigger oppHandIncreased: จำนวนการ์ดที่มือคู่แข่งเพิ่มขึ้น */
@@ -518,6 +539,10 @@ export type PendingChoice =
       revealed: string[];
       candidates: string[];
       max: number | null;
+      /** คอสต์รวม (คอสต์บนการ์ด) ของการ์ดที่เลือกไม่เกินค่านี้ (ไชนิ่ง-ริวแมน / ยาคุโมะ / อิชู-บารัม) */
+      costBudget?: number;
+      /** costBudget นับคอสต์ในโซนปัจจุบัน (baseCost: การ์ดในแทรชที่มีคอสต์ในแทรชต่างออกไป · ยาคุโมะ) แทนคอสต์บนการ์ด */
+      zoneCost?: true;
       step: Step;
     }
   /**
@@ -638,7 +663,7 @@ export interface GameState {
   /** สปิริตที่ไม่ถูกป้องกันในเทิร์นนี้ */
   unblockableTurn?: { cardId: string; turn: number }[];
   /** "ในเทิร์นนี้, เมื่อ..." ที่เมจิคตั้งไว้ (ล้างเมื่อจบเทิร์น) */
-  turnTriggers?: { player: PlayerId; turn: number; on: 'allyDestroyed' | 'turnEnd' | 'allyUltExhausted' | 'allyBravedWonBattle' | 'allyAttackHitLife' | 'allySpiritToHand'; steps: Step[]; sourceId: string; paidWithSoul: boolean; filter?: CardFilter }[];
+  turnTriggers?: { player: PlayerId; turn: number; on: 'allyDestroyed' | 'turnEnd' | 'allyUltExhausted' | 'allyBravedWonBattle' | 'allyAttackHitLife' | 'allySpiritToHand' | 'allyBlocked'; steps: Step[]; sourceId: string; paidWithSoul: boolean; filter?: CardFilter }[];
   /** Draw Step แบบกดจั่วเอง: ผู้เล่นที่ต้องกดจั่ว (ระหว่างนี้ทำ action อื่นไม่ได้) */
   awaitingDraw?: PlayerId;
   /** "ในเทิร์นนี้ สปิริตนั้นจะโจมตี/ป้องกันไม่ได้" */
@@ -670,7 +695,7 @@ export interface GameState {
   /** BS27 เซเว่นธ์ฟอร์ซ: ในเทิร์นนี้ การ์ดนี้ถือว่ามีคอสต์ cost */
   turnCostSets?: { cardId: string; turn: number; cost: number }[];
   /** BS27 อัลติเมท ลีน: ในเทิร์นนี้ การ์ดของ player ที่ตรงตัวกรองถูกทำลายจากการเทียบ BP = อยู่ต่อแบบฟื้นสภาพ */
-  turnBpStay?: { player: PlayerId; turn: number; filter: CardFilter; by: string; source: number }[];
+  turnBpStay?: { player: PlayerId; turn: number; filter: CardFilter; by: string; source: number; /** BS28 สุครีพ: ถูกทำลายโดยเอฟเฟกต์ของคู่แข่งด้วย */ anyWay?: true; /** "สามารถคงอยู่" = ถามเจ้าของการ์ด */ may?: true }[];
   /** BS27 ดีเฟนส์เนบิวลา: ในเทิร์นนี้การ์ดนี้ถือว่าเป็น Lv1 */
   levelOneCards?: { cardId: string; turn: number }[];
   /** BS27 ชีดัส: การ์ดที่โจมตีครั้งถัดไปคอสต์ +amount → cardCostBoosts */
@@ -685,6 +710,12 @@ export interface GameState {
   uTriggerExtraCost?: { cardId: string; amount: number };
   /** "ในเทิร์นนี้ สปิริต/เน็กซัสของคู่แข่งทั้งหมดสูญเสียเอฟเฟกต์ทั้งหมด": การ์ดของ player เสียเอฟเฟกต์ในเทิร์น turn */
   effectsLost?: { player: PlayerId; turn: number }[];
+  /** BS28 เลเซอร์-เลออน: ในเทิร์นนี้ "ผู้รวมร่าง BP+" ของสปิริตรวมร่างของผู้เล่นนี้เป็น 0 */
+  braveBpZero?: { player: PlayerId; turn: number }[];
+  /** BS28 อิโบอิโนะคอง: เบรฟที่รวมร่างของผู้เล่นนี้ถือว่าคอสต์ 0 (ระหว่างเอฟเฟกต์) */
+  braveCostZero?: { player: PlayerId; turn: number }[];
+  /** BS28 วิชูเทน: จบเทิร์นนี้เมื่อเอฟเฟกต์ทั้งหมดจบ (ค่า = เลขเทิร์น) */
+  endTurnNow?: number;
   /** "ในเทิร์นนี้ สปิริต/อัลติเมทที่มีเจ็มตั้งแต่ N เม็ดถือว่ามีเจ็ม 0" */
   symbolsZero?: { turn: number; minSymbols: number };
   /** เทิร์นที่มีสปิริตกลายเป็น BP0 โดย debuff ไปแล้ว */
@@ -723,7 +754,7 @@ export interface GameState {
   handColorBans?: { player: PlayerId; turn: number; colors: string[] }[];
   // ---------------- BS09
   /** ในเทิร์นนี้ ผู้เล่นนี้สั่งใช้เบิร์สไม่ได้ */
-  burstBans?: { player: PlayerId; turn: number }[];
+  burstBans?: { player: PlayerId; turn: number; /** BS28 เทพมารด้วง: เฉพาะระหว่างที่สปิริตรวมร่างของคู่แข่ง (ผู้ห้าม) โจมตี */ whileBravedAttacking?: true }[];
   /** ในเทิร์นนี้ ผู้เล่นนี้ใช้งานการ์ดเมจิคไม่ได้ */
   magicBans?: { player: PlayerId; turn: number; /** BS35 เทพมารฉลาม: เฉพาะเมจิคคอสต์ไม่เกินนี้ */ maxCost?: number }[];
   /** BS24 เอเตะ: ในเทิร์นนี้ ผู้เล่นนี้ใช้งานได้เฉพาะการ์ดเมจิคที่มีสีเดียวกับเจ็มบนฟิลด์ของตัวเอง */
@@ -773,6 +804,8 @@ export interface GameState {
   noLifeDamageCards?: { cardId: string; player: PlayerId; turn: number }[];
   /** SD35 ไวลด์ไรด์: ในเทิร์นนี้ การ์ดนี้ทำลายเฉพาะสปิริตคู่แข่งด้วยการเทียบ BP = ฟื้นสภาพ */
   refreshOnWinCards?: { cardId: string; turn: number }[];
+  /** BS28 บาร์บาริฮอปเปอร์: ในเทิร์นนี้ ผู้โจมตีนี้ทำลายเฉพาะคู่แข่งจากการเทียบ BP = ไลฟ์คู่แข่ง 1 เม็ดลงแทรช */
+  lifeOnWinCards?: { cardId: string; turn: number }[];
   /** ในเทิร์นนี้ เอฟเฟกต์ของการ์ดที่ชื่อมีคำเหล่านี้ถือว่าได้ส่งโซลคอร์ลงแทรชแล้ว (ลองฟิลด์ cardId/source = ต้นเหตุ) */
   soulCostFree?: { player: PlayerId; turn: number; names: string[]; cardId: string; source: number }[];
   /** ในเทิร์นนี้ player โจมตี/ป้องกันได้ต่อเมื่อส่งคอร์ 1 เม็ดบนตัวนั้นไปวอยด์ (ผ่าวิบัติไร้ผนึก) */
@@ -832,10 +865,12 @@ type ActionBody =
    * อัญเชิญจากมือ: Main Step หรือ (การ์ดที่มี [Quick]) ใน Flash timing
    * braveOnto = Brave รวมร่างกับสปิริตนี้ (ไม่วาง Core บน Brave)
    */
-  | { type: 'summon'; player: PlayerId; cardId: string; payment: string[]; placement: string[]; braveOnto?: string; /** อิมาจินเบรฟ (กติกา 17): รวมร่างฝั่งไหน (ไม่ระบุ = ฝั่งแรกที่ว่างและเข้าเงื่อนไข) */ braveSide?: 'right' | 'left'; /** สิงโตควันม่วง: ทิ้งใบบนสุดเด็คก่อนจ่าย ใบละคอสต์ -1 */ mill?: number; /** BS27 ห้าปราชญ์จักรพรรดิมังกร: อัญเชิญเป็นคอสต์ตาม summonAsCost (ไม่ใช่การจ่ายคอสต์เดิม) */ asCost?: true; /** BS12 คาเมะมิสึ: เสื่อมสภาพเน็กซัสของเรา ใบละ = จ่ายแล้ว 1 คอสต์ · จำนวน (engine เลือกใบให้) หรือรายชื่อเน็กซัสที่ผู้เล่นเลือก */ exhaustNexus?: number | string[]; /** SD27 เอริดานัส: เสื่อมสภาพการ์ดนี้ = ลดคอสต์ครบทุกช่อง */ exhaustForReduction?: string }
+  | { type: 'summon'; player: PlayerId; cardId: string; payment: string[]; placement: string[]; braveOnto?: string; /** อิมาจินเบรฟ (กติกา 17): รวมร่างฝั่งไหน (ไม่ระบุ = ฝั่งแรกที่ว่างและเข้าเงื่อนไข) */ braveSide?: 'right' | 'left'; /** สิงโตควันม่วง: ทิ้งใบบนสุดเด็คก่อนจ่าย ใบละคอสต์ -1 */ mill?: number; /** BS27 ห้าปราชญ์จักรพรรดิมังกร: อัญเชิญเป็นคอสต์ตาม summonAsCost (ไม่ใช่การจ่ายคอสต์เดิม) */ asCost?: true; /** BS12 คาเมะมิสึ: เสื่อมสภาพเน็กซัสของเรา ใบละ = จ่ายแล้ว 1 คอสต์ · จำนวน (engine เลือกใบให้) หรือรายชื่อเน็กซัสที่ผู้เล่นเลือก */ exhaustNexus?: number | string[]; /** SD27 เอริดานัส: เสื่อมสภาพการ์ดนี้ = ลดคอสต์ครบทุกช่อง */ exhaustForReduction?: string; /** BS28 เนโร-ดรากดิอุส: เสื่อมสภาพการ์ดนี้ = ถือว่าจ่ายคอสต์แล้วสูงสุด N */ exhaustForPay?: string }
   | { type: 'deployNexus'; player: PlayerId; cardId: string; payment: string[]; placement: string[] }
   /** timing: เอฟเฟกต์ที่จะใช้ ([Main] หรือ [Flash]) ไม่ระบุ = [Main] ถ้ามี ไม่งั้น [Flash]; ระหว่าง Flash timing ใช้ได้แค่ [Flash] */
   | { type: 'useMagic'; player: PlayerId; cardId: string; payment: string[]; timing?: 'main' | 'flash' }
+  /** BS28 Accel: ใช้เอฟเฟกต์ Accel ของการ์ดสปิริตในมือ (จ่ายคอสต์ Accel ไม่วางคอร์) */
+  | { type: 'accel'; player: PlayerId; cardId: string; payment: string[]; /** BS28 ฮะนุมาริน: ใช้โดยไม่จ่ายคอสต์ แล้วอัญเชิญการ์ดนั้นแทนการวางนอกมือ */ free?: boolean }
   | { type: 'moveCores'; player: PlayerId; moves: { coreId: string; to: CoreTarget }[] }
   | { type: 'setBurst'; player: PlayerId; cardId: string }
   /** Main Step: ทิ้ง Burst ที่เซ็ทอยู่ลง Trash (ไม่นับเป็นการเซ็ท) */
@@ -890,6 +925,8 @@ export type GameEvent =
   | { type: 'summoned'; player: PlayerId; cardId: string; paid: number; from?: 'deck' | 'burst' | 'hand' | 'trash' | 'other'; quick?: boolean; /** อัญเชิญจากแทรชแบบจ่ายคอสต์ */ fromTrash?: true; /** BS07 อัญเชิญด้วย On Stage (หน้าเว็บเล่นฉากขึ้นเวที) */ onStage?: true }
   | { type: 'nexusDeployed'; player: PlayerId; cardId: string; paid: number }
   | { type: 'magicUsed'; player: PlayerId; cardId: string; paid: number; timing: 'main' | 'flash' }
+  /** BS28 ใช้ Accel ของการ์ดในมือ */
+  | { type: 'accelUsed'; player: PlayerId; cardId: string; paid: number }
   | { type: 'coresMoved'; player: PlayerId; count: number }
   /** BS10 Bunshin: การ์ดบนสุดเด็คกลายเป็นสปิริตร่างแยก */
   | { type: 'bunshin'; player: PlayerId; cardIds: string[] }
@@ -921,6 +958,8 @@ export type GameEvent =
   | { type: 'coresRemoved'; cardId: string; count: number; to: 'reserve' | 'trash' | 'void' }
   /** การ์ดในมือถูกวางแสดงนอกมือ */
   | { type: 'cardShown'; player: PlayerId; cardId: string }
+  /** BS28: การ์ดนอกมือกลับขึ้นมือ */
+  | { type: 'cardUnshown'; player: PlayerId; cardId: string }
   /** การ์ดบนสนามกลับไปไว้ในเด็ค (บนสุด/ใต้สุด) */
   | { type: 'returnedToDeck'; player: PlayerId; cardId: string; where: 'top' | 'bottom' }
   /** ผู้เล่นกดใช้เอฟเฟกต์ Flash ของการ์ดบนสนาม */
@@ -940,6 +979,8 @@ export type GameEvent =
   | { type: 'cardToHand'; player: PlayerId; cardId: string; from: 'deck' | 'trash' }
   /** player = เจ้าของเด็ค */
   | { type: 'milled'; player: PlayerId; cardIds: string[] }
+  /** การ์ดในแทรชถูกนำออกจากเกม (ไม่อยู่ในโซนใดอีก) */
+  | { type: 'cardsExiled'; player: PlayerId; cardIds: string[] }
   | { type: 'optionChosen'; player: PlayerId; option: string }
   | { type: 'evolved'; cardId: string; count: number; soul: boolean }
   | { type: 'cardRefreshed'; cardId: string }

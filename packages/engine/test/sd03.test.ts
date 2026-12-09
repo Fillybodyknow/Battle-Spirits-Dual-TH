@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadStarterCards, SD03_DECK } from '@bs/cards';
-import { applyAction, createGame, currentBp, payableCost, type Action, type GameState, type PlayerId } from '../src';
+import { applyAction, createGame, currentBp, effectsNegated, payableCost, type Action, type GameState, type PlayerId } from '../src';
 
 const db = loadStarterCards();
 // ชื่อการ์ดไม่ซ้ำกันทั้งฐานข้อมูล (การ์ดของ Starter Deck ส่วนใหญ่เขียนไว้ใน Booster Set)
@@ -124,6 +124,23 @@ describe('SD03 ทิ้งเด็คคู่แข่ง', () => {
     expect(currentBp(s, db, panther)).toBe(7000);
     const x = toAttack(s);
     expect(currentBp(x, db, panther)).toBe(3000);
+  });
+
+  it('เมียวโอดาบแดง: สปิริตที่มี Ultra Shield ฟ้าไม่ถูกปิดเอฟเฟกต์ → ไม่ถูกทำลาย (ผู้เล่นรายงาน: ฮิดาสุดีเฟนเดอร์)', () => {
+    const s = setup([], [DARIU, SOULDRAW, DARIU]);
+    const hidasu = put(s, 'p2', no('แปดอัศวินเก็นจิ ฮิดาสุดีเฟนเดอร์'), 1); // คอสต์ 3 Ultra Shield ม่วง/ฟ้า
+    const squid = put(s, 'p2', SQUID, 1);
+    const id = put(s, 'p1', RED, 2);
+    let x = attack(toAttack(s), id);
+    expect(effectsNegated(x, db, hidasu)).toBe(false);
+    expect(effectsNegated(x, db, squid)).toBe(true);
+    // เป้าทำลายเหลือแค่ยาริสควิด (ฮิดาสุไม่รับผล)
+    if (x.choice?.kind === 'card') {
+      expect(x.choice.candidates).not.toContain(hidasu);
+      x = choose(x, squid);
+    }
+    expect(x.players.p2.field).toContain(hidasu);
+    expect(x.players.p2.field).not.toContain(squid);
   });
 
   it('เรือมังกรคู่ ไฮดร้าชิพ: ผู้รวมร่าง BP+4000, โจมตีทิ้ง 1 ใบ เจอคอสต์ 6+ → ฟื้นสภาพ', () => {

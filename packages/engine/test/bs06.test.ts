@@ -536,6 +536,24 @@ describe('Booster Set 06', () => {
     expect(s.players.p2.hand).toContain(target);
   });
 
+  it('ชิโนบิโอว [Flash]: ส่งคอร์ 2 เม็ดลงรีเสิร์ฟ เพื่อเสื่อมสภาพ · เซฟิโร-แอรีส Lv3 ล็อกคอร์ = ส่งไม่ได้ ไม่เสื่อมสภาพ (ผู้เล่นรายงาน 86.7.4)', () => {
+    const run = (aries: boolean) => {
+      let s = setup();
+      const host = put(s, 'p1', no('ผู้นำมารวายุ ชิโนบิโอว'), 3); // Lv2
+      const atk = put(s, 'p1', DARIU, 1);
+      if (aries) put(s, 'p2', no('เทพพฤกษาแกะขาว เซฟิโร-แอรีส'), 4); // Lv3
+      const target = put(s, 'p2', DARIU, 1);
+      s = attack(s, atk);
+      s = act(s, { type: 'passFlash', player: 'p2' });
+      s = act(s, { type: 'activate', player: 'p1', cardId: host, source: 1 });
+      if (s.choice?.kind === 'option') s = choose(s, optionIndex(s, 'ส่งคอร์ 2 เม็ด'));
+      if (s.choice?.kind === 'card') s = choose(s, target);
+      return { cores: s.cards[host]!.cores.length, state: s.cards[target]!.state };
+    };
+    expect(run(false)).toEqual({ cores: 1, state: 'exhausted' });
+    expect(run(true)).toEqual({ cores: 3, state: 'refresh' });
+  });
+
   it('ไทคูน + Brave โอเทนตะ: Flash บรรทัดเดียวกันแยกด้วย from · เทิร์นละครั้งของโอเทนตะนับที่ Brave', async () => {
     const { activatableOptions } = await import('../src');
     let s = setup();

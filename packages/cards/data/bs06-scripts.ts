@@ -59,11 +59,11 @@ export const BS06_SCRIPTS: Record<string, CardScript> = {
         {
           do: 'chooseOne',
           options: [
-            { label: 'ส่งคอร์ 2 เม็ดลงรีเสิร์ฟ', steps: [{ do: 'selfCoresToTrash', count: 2, to: 'reserve' }], if: { selfCoresAtLeast: 2 } },
-            { label: 'ส่ง Soul Core 1 เม็ดลงรีเสิร์ฟ', steps: [{ do: 'soulToReserve' }], if: soulOnSelf },
+            // "สามารถ X เพื่อ Y": ส่งคอร์ไม่ได้ (เช่น เซฟิโร-แอรีส Lv3 ล็อกคอร์) = ไม่เสื่อมสภาพ (ผู้เล่นรายงาน 86.7.4)
+            { label: 'ส่งคอร์ 2 เม็ดลงรีเสิร์ฟ', steps: [{ do: 'selfCoresToTrash', count: 2, to: 'reserve' }, { do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } }], if: { selfCoresAtLeast: 2 } },
+            { label: 'ส่ง Soul Core 1 เม็ดลงรีเสิร์ฟ', steps: [{ do: 'soulToReserve' }, { do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } }], if: soulOnSelf },
           ],
         },
-        { do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } },
       ],
     },
   ],

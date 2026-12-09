@@ -18,6 +18,10 @@ import {
   cardLevel,
   currentBp,
   effectsNegated,
+  accelAbility,
+  accelCostDef,
+  accelUsable,
+  accelFreeSource,
   effectSummonTax,
   handCards,
   handMagic,
@@ -356,6 +360,11 @@ function mainPlays(s: GameState, db: CardDatabase, me: PlayerId): Action[] {
       for (const t of timings) out.push({ type: 'useMagic', player: me, cardId: id, payment: pay, timing: t });
     }
     if (def.burst && !burstSetDone(s, me) && !p.burst) out.push({ type: 'setBurst', player: me, cardId: id });
+    // BS28 Accel (เมนสเต็ป: ทั้ง Accel เมน/แฟลช)
+    if (accelAbility(def) && accelUsable(s, db, me, id)) {
+      const ap = payAny(s, db, me, payableCost(s, db, me, accelCostDef(def)));
+      if (ap) out.push({ type: 'accel', player: me, cardId: id, payment: ap });
+    }
   }
   out.push(...coreMoves(s, db, me));
   out.push(...activations(s, db, me));
@@ -401,6 +410,12 @@ function flashPlays(s: GameState, db: CardDatabase, me: PlayerId): Action[] {
     const q = quickAbility(s, db, id);
     if (!pay && !q?.intense) continue;
     if (pay && handMagic(s, db, id).some((m) => m.timing === 'flash')) out.push({ type: 'useMagic', player: me, cardId: id, payment: pay, timing: 'flash' });
+    if (accelAbility(def)?.timing === 'flash' && accelUsable(s, db, me, id)) {
+      const ap = payAny(s, db, me, payableCost(s, db, me, accelCostDef(def)));
+      if (ap) out.push({ type: 'accel', player: me, cardId: id, payment: ap });
+      // BS28 ฮะนุมาริน: ใช้ฟรีแล้วอัญเชิญ
+      if (accelFreeSource(s, db, me)) out.push({ type: 'accel', player: me, cardId: id, payment: [], free: true });
+    }
     if (q?.intense) {
       // เซย์ริวบิ [Intense Quick]: ไม่จ่ายคอสต์ · แบ่งคอร์ในแทรช/วางคอร์เป็นตัวเลือกของเอฟเฟกต์ถัดไป
       if (s.players[me].trashCores.length >= q.intense) out.push({ type: 'summon', player: me, cardId: id, payment: [], placement: [] });
@@ -482,13 +497,18 @@ function choiceActions(s: GameState, db: CardDatabase, me: PlayerId, c: PendingC
       const ranked = [...c.candidates].sort((a, b) => db.get(s.cards[b]!.cardNo).cost - db.get(s.cards[a]!.cardNo).cost);
       const summons: { cardId: string; cores: string[] }[] = [];
       const used: string[] = [];
+      let spent = 0;
       for (const id of ranked) {
         if (c.max !== null && summons.length >= c.max) break;
         const def = db.get(s.cards[id]!.cardNo);
+        // งบคอสต์รวม (costBudget): ข้ามใบที่ทำให้เกิน
+        const budgetCost = c.zoneCost ? baseCost(s, db, id) : def.cost;
+        if (c.costBudget !== undefined && spent + budgetCost > c.costBudget) continue;
         const need = def.type === 'nexus' ? 0 : (def.levels[0]?.cores ?? 1) + effectSummonTax(s, db, id).cost;
         const cores = payFrom(s, me, need, used);
         if (!cores) continue;
         used.push(...cores);
+        spent += budgetCost;
         summons.push({ cardId: id, cores });
       }
       picks.push({ summons });

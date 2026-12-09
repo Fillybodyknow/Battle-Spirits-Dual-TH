@@ -431,6 +431,30 @@ describe('Booster Set 08', () => {
     expect(offered || s.cards[ult]!.cores.length === 5).toBe(true);
     expect(s.cards[ult]!.cores.length).toBe(5);
   });
+  it('No.2 บลูฟอเรส: "วางบนฟิลด์เรา" = แบ่งคอร์วอยด์ 2 เม็ดวางบนอัลติเมท 1 + สปิริต 1 ได้ (ผู้เล่นรายงาน 86.7.4)', () => {
+    let s = setup();
+    const nx = put(s, 'p1', no('No.2 บลูฟอเรส'), 0);
+    const ult = put(s, 'p1', no('ราชาสมิงรุ่นใหม่ ไลโอดราส'), 3);
+    const shiro = put(s, 'p1', no('ไดเมียวเจ็ดดาบสมุทร ชิโรนากัส'), 3);
+    const foe = put(s, 'p2', DARIU, 1);
+    s.queue = [{ controller: 'p1', sourceId: ult, steps: [{ do: 'destroyChosenOpponent', filter: { types: ['spirit'] } }], paidWithSoul: false, trashWhenDone: false }];
+    s = act(s, { type: 'endMain', player: 'p1' });
+    let spread = false;
+    for (let n = 0; n < 10 && s.choice; n++) {
+      const c = s.choice;
+      if (c.kind === 'card') s = choose(s, c.candidates.includes(foe) ? foe : c.candidates[0]!);
+      else if (c.kind === 'distribute') {
+        spread = true;
+        expect(c.total).toBe(2);
+        expect(c.candidates).toEqual(expect.arrayContaining([nx, ult, shiro]));
+        s = choose(s, { alloc: { [ult]: 1, [shiro]: 1 } } as never);
+      } else s = choose(s, 0);
+    }
+    expect(spread).toBe(true);
+    expect(s.players.p2.field).not.toContain(foe);
+    expect(s.cards[ult]!.cores).toHaveLength(4);
+    expect(s.cards[shiro]!.cores).toHaveLength(4);
+  });
 });
 
 describe('อามิตะเนียวไรโช (ผู้เล่นรายงาน 86.7.4)', () => {

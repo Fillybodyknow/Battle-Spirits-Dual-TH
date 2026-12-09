@@ -206,7 +206,8 @@ export const BS17_SCRIPTS: Record<string, CardScript> = {
     { kind: 'trigger', on: 'allyAttack', subject: { types: ['ultimate'], nameIncludes: ['อิสฟีล'] }, levels: [2], ownTurnOnly: true, steps: [draw(2)] },
   ],
   'นักวิจัย อาร์เชีย': [
-    { kind: 'destroyImmune', levels: ALL3, if: { not: { selfExhausted: true } }, fromTypes: ['spirit', 'brave', 'magic'], scope: { self: true } },
+    // "เอฟเฟกต์สปิริต/เมจิค" = รวมเบรฟที่อยู่บนสนาม (engine นับเป็นสปิริต) · เบิร์สของการ์ดเบรฟไม่นับ
+    { kind: 'destroyImmune', levels: ALL3, if: { not: { selfExhausted: true } }, fromTypes: ['spirit', 'magic'], scope: { self: true } },
     { kind: 'drawStep', levels: L23, extraDraw: [{ amount: 1, if: DIVA3 }], noStack: true },
     { kind: 'coreStepBonus', levels: [3], amount: 1, if: DIVA3, noStack: true },
   ],

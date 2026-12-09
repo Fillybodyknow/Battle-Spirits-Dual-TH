@@ -852,6 +852,22 @@ describe('Booster Set 24 (BS29 เหลือง)', () => {
     expect(c?.kind === 'option' && c.options.some((o) => o.startsWith('ใช้งานการ์ดเมจิค'))).toBe(true);
     void sd;
   });
+
+  it('ซัน-ดาร์ก + มาเอสเทล (Brilliance): เมจิคที่ใช้ไม่จ่ายคอสต์ด้วยเอฟเฟกต์ระหว่างการต่อสู้ กลับขึ้นมือเมื่อจบการต่อสู้ (ผู้เล่นรายงาน 86.7.4)', () => {
+    let s = setup();
+    put(s, 'p1', no('อัครเทวดา ซัน-ดาร์ก'), 2);
+    const mae = put(s, 'p1', no('นางฟ้าวาทยกร มาเอสเทล'), 2);
+    const magic = card(s, 'p1', no('แอบโซลูทซีโร่'), 'hand');
+    s = toAttack(s);
+    s = option(attackFirst(s, mae, (e) => e.sourceId !== mae), 'ใช้งานการ์ดเมจิค');
+    s = settle(s, [magic]);
+    expect(s.players.p1.hand).not.toContain(magic);
+    s = passFlash(s);
+    s = settle(act(s, { type: 'noBlock', player: 'p2' }));
+    expect(s.battle).toBeNull();
+    expect(s.players.p1.hand).toContain(magic);
+    expect(s.players.p1.trashCards).not.toContain(magic);
+  });
 });
 
 describe('Booster Set 24 (BS29 ฟ้า)', () => {

@@ -68,6 +68,14 @@ const UNDEAD = 'ผีอมตะ';
 /** สปิริต [จักรพรรดิเทพ]/[สิบมงกุฎ] */
 const EMPEROR_OR_CROWN: CardFilter = { types: SPIRIT, anyOf: [{ family: EMPEROR }, { family: CROWN }] };
 /** นำคอร์ของสปิริตคู่แข่งไปรีเสิร์ฟคู่แข่ง (oneTarget = จากตัวเดียว) */
+/** 漂精 */
+const FRUIT = 'แปรรูป';
+/** 爆蒼 (ตั้งเอง ยังไม่ได้ตรวจ) */
+const BAKUSO = 'ครามดีเดือด';
+/** การ์ดสปิริตที่มีคำว่า "เมียวโอ" ในชื่อ */
+const MYOUOU: CardFilter = { types: ['spirit'], nameIncludes: ['เมียวโอ'] };
+/** 楽族 */
+const MINSTREL = 'คนธรรพ์';
 const coresOff = (count: number, oneTarget = false, filter: CardFilter = { types: SPIRIT }): Step => ({ do: 'removeOpponentCores', count, filter, ...(oneTarget ? { oneTarget: true as const } : {}) });
 
 export const BS27_SCRIPTS: Record<string, CardScript> = {
@@ -302,14 +310,14 @@ export const BS27_SCRIPTS: Record<string, CardScript> = {
         on: 'oppMagicUse',
         levels: ALL3,
         oppTurnOnly: true,
-        steps: [may('ทิ้งใบบนสุดเด็คเรา 3 ใบ: เอฟเฟกต์ของเมจิคนั้นไร้ผล', [{ do: 'markOnce', key: 'metro' }, { do: 'millSelfN', n: 3 }, { do: 'negateSubjectMagic' }], { all: [{ usedFewerThan: { key: 'metro', max: 1 } }, { deckAtLeast: 3 }] })],
+        steps: [may('ทิ้งใบบนสุดเด็คเรา 3 ใบ: เอฟเฟกต์ของเมจิคนั้นไร้ผล', [{ do: 'markOnce', key: 'metro' }, { do: 'millSelf', count: 3 }, { do: 'negateSubjectMagic' }], { all: [{ usedFewerThan: { key: 'metro', max: 1 } }, { deckAtLeast: 3 }] })],
       },
       {
         kind: 'trigger',
         on: 'oppBurstUse',
         levels: ALL3,
         oppTurnOnly: true,
-        steps: [may('ทิ้งใบบนสุดเด็คเรา 3 ใบ: เอฟเฟกต์ของเบิร์สนั้นไร้ผล', [{ do: 'markOnce', key: 'metro' }, { do: 'millSelfN', n: 3 }, { do: 'negateSubjectBurst' }], { all: [{ usedFewerThan: { key: 'metro', max: 1 } }, { deckAtLeast: 3 }] })],
+        steps: [may('ทิ้งใบบนสุดเด็คเรา 3 ใบ: เอฟเฟกต์ของเบิร์สนั้นไร้ผล', [{ do: 'markOnce', key: 'metro' }, { do: 'millSelf', count: 3 }, { do: 'negateSubjectBurst' }], { all: [{ usedFewerThan: { key: 'metro', max: 1 } }, { deckAtLeast: 3 }] })],
       },
     ],
     { kind: 'extraSteps', levels: L23, if: sealed, steps: ['refresh'], once: 'turn' },
@@ -401,4 +409,325 @@ export const BS27_SCRIPTS: Record<string, CardScript> = {
       steps: [{ do: 'opponentLifeToReserve', count: 1, to: 'void' }],
     },
   ],
+
+  // ---------------------------------------------------------------- เขียว
+  // BS36-020 交換 (กฎทางการ: ย้ายเบรฟจากสปิริตรวมร่างตัวหนึ่งไปรวมร่างกับอีกตัว) = เลือกเบรฟเดี่ยว หรือเบรฟที่รวมร่างตัวอื่นอยู่ มารวมร่างกับตัวนี้
+  'วิหคบริวาร ฮิซุย': [{ kind: 'quick' }, onSummon(ALL2, [{ do: 'braveOntoSelfFromField', filter: {} }])],
+  // BS36-021
+  'มนุษย์ผึ้ง บัมเบิล-บี': [
+    onSummon(ALL2, [{ do: 'voidCore', to: 'self', count: 1 }]),
+    onAttack(L2, [{ do: 'exhaustOpponent', count: 2, filter: { types: SPIRIT } }], { selfIs: { bravedNoSymbol: true } }),
+  ],
+  // BS36-022 "ไม่กลายเป็น 2 เม็ดหรือน้อยกว่าโดยคู่แข่ง" = เหลืออย่างน้อย 3 เม็ด (มีน้อยกว่านั้นอยู่แล้ว = นำออกไม่ได้เลย)
+  'อัศวินลำดับที่สอง เพริการ์ด': [
+    { kind: 'coreFloor', levels: ALL3, filter: EMPEROR_OR_CROWN, min: 3 },
+    onAttack(L23, [{ do: 'voidCore', to: 'self', count: 1 }, when(sealed, [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } }])]),
+  ],
+  // BS36-023
+  'มนุษย์ผึ้งลำดับที่หก มอน-ฮอร์เน็ต-บี': [
+    { kind: 'trigger', on: 'allyWonBattle', levels: ALL2, attackStepOnly: true, subject: { types: SPIRIT, card: BRAVED_NO_SYMBOL }, steps: [{ do: 'refreshSubject' }] },
+    onAttack(L2, [{ do: 'voidCore', to: 'reserve', count: 2 }], { all: [braved, { selfBraveHas: { family: IMAGINE } }] }),
+  ],
+  // BS36-024 "เมื่อเบรฟ [อิมาจิน] ถูกอัญเชิญโดยเอฟเฟกต์นี้" = เลือกเบรฟ [อิมาจิน] → เสื่อมสภาพหลังอัญเชิญสำเร็จ (แบบ ฮาฟลิงกัม)
+  'มนุษย์ผึ้ง คาร์เพนต้า-บี': [
+    onSummon(ALL2, [
+      {
+        do: 'chooseOne',
+        options: [
+          {
+            label: 'อัญเชิญเบรฟ [อิมาจิน] ที่ไม่มีเจ็มจากมือ (ไม่จ่ายคอสต์): เสื่อมสภาพสปิริตของคู่แข่ง 2 ตัว',
+            if: { handHas: { types: ['brave'], family: IMAGINE, maxSymbols: 0 } },
+            steps: [{ do: 'summonFromHandFree', filter: { types: ['brave'], family: IMAGINE, maxSymbols: 0 }, then: [{ do: 'exhaustOpponent', count: 2, filter: { types: SPIRIT } }] }],
+          },
+          {
+            label: 'อัญเชิญเบรฟที่ไม่มีเจ็มจากมือ (ไม่จ่ายคอสต์)',
+            if: { handHas: { types: ['brave'], maxSymbols: 0, notFamilies: [IMAGINE] } },
+            steps: [{ do: 'summonFromHandFree', filter: { types: ['brave'], maxSymbols: 0, notFamilies: [IMAGINE] } }],
+          },
+          NO,
+        ],
+      },
+    ]),
+  ],
+  // BS36-025 (ไม่มีเอฟเฟกต์)
+  'นินจาเขี้ยวพิสดาร ชีตาห์': [],
+  // BS36-026 เบิร์ส: อัญเชิญได้เฉพาะการ์ดต้นเหตุของเบิร์ส (ตัวที่ถูกทำลาย/สูญสลาย) ถ้าเป็น [จักรพรรดิเทพ]
+  //   Lv2 "เมื่อจบการต่อสู้ สามารถเซ็ทสปิริตนี้เป็นเบิร์ส เพื่อ…" = ต้องยังอยู่บนสนาม (เบิร์สเดิมลงแทรช)
+  'หัวหน้าอัศวินลำดับที่สี่ อินุวัชเชอร์': [
+    {
+      kind: 'burst',
+      on: 'afterAllyDestroyedByOpponent',
+      alsoDepleted: true,
+      steps: [
+        { do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } },
+        { do: 'summonFromTrashFree', filter: { types: ['spirit'], family: EMPEROR }, fromSubject: true },
+        { do: 'summonThisFree' },
+      ],
+    },
+    [
+      onAttack(L2, [inuwasherEnd()]),
+      { kind: 'trigger', on: 'block', levels: L2, steps: [inuwasherEnd()] },
+    ],
+  ],
+  // BS36-027 "สามารถเปิด 4 ใบ" (ไม่เปิด = ไม่ทิ้ง) · ฮาร์คิรีในเด็คถือว่าคอสต์ 3
+  'นินจาพเนจร นิจิโร่': [
+    onSummon(ALL2, [may('เปิดการ์ด 4 ใบจากบนสุดเด็ค (อัญเชิญสปิริตคอสต์ไม่เกิน 3 ได้ตามต้องการ)', [{ do: 'revealSummon', count: 4, filter: { types: ['spirit'], maxCost: 3 }, max: null, rest: 'trash' }], { deckAtLeast: 1 })]),
+    { kind: 'trigger', on: 'oppLifeLost', levels: L2, ownTurnOnly: true, attackStepOnly: true, subject: { types: SPIRIT, card: { hasBraves: true } }, steps: [{ do: 'opponentLifeToReserve', count: 1 }] },
+  ],
+  // BS36-028
+  'มนุษย์ผึ้ง ฮาร์คิรี-บี': [
+    { kind: 'handCostSet', levels: [], self: true, filter: {}, cost: 3, deckOnly: true },
+    { kind: 'braveIgnoreCondition', levels: ALL3, filter: { names: ['มนุษย์ผึ้ง ฮาร์คิรี-บี'] }, brave: { maxSymbols: 0 } },
+  ],
+  // BS36-059 อิมาจินเบรฟ: ขวา = การโจมตีของผู้รวมร่างทำให้ไลฟ์คู่แข่งลด → ไลฟ์อีก 1 เม็ด · ซ้าย = โจมตี ทำลาย BP ≤5000
+  เทพมารเขี้ยว: [
+    { kind: 'cannotAttack', levels: [1] },
+    { kind: 'trigger', on: 'oppLifeLost', levels: [], attackStepOnly: true, subject: { self: true }, steps: [{ do: 'opponentLifeToReserve', count: 1 }] },
+    onAttack([], [destroy({ types: SPIRIT, maxBp: 5000 })]),
+  ],
+  // BS36-068 "คอสต์ไม่เกิน 7" ของสปิริตรวมร่าง = คอสต์บนสนาม (รวมเบรฟ)
+  'No.8 ธอร์นคาสเซิล': [
+    {
+      kind: 'trigger',
+      on: 'endStep',
+      levels: ALL2,
+      ownTurnOnly: true,
+      steps: [
+        { do: 'refreshAllAllies', filter: { types: SPIRIT, hasBraves: true, maxCost: 7 } },
+        when({ soulOnSelf: true }, [{ do: 'refreshAllAllies', filter: { types: SPIRIT, maxCost: 3 } }]),
+      ],
+    },
+    { kind: 'trigger', on: 'oppAttack', levels: L2, oppTurnOnly: true, subject: { types: SPIRIT, card: { noBraves: true } }, steps: [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } }] },
+  ],
+  // BS36-074
+  โซนิคไบนด์: [
+    {
+      kind: 'magic',
+      timing: 'flash',
+      steps: [
+        { do: 'exhaustAllOpponent', filter: { types: SPIRIT, noBraves: true } },
+        when({ paidWithSoul: true }, [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT, hasBraves: true } }]),
+      ],
+    },
+  ],
+  // BS36-XCP02
+  'อัศวินลำดับที่สี่ เวดจ์เทล': [
+    onSummon(ALL3, [may('เปิดการ์ด 5 ใบจากบนสุดเด็ค (นำเบรฟ 1 ใบ และสปิริต [จักรพรรดิเทพ] 1 ใบขึ้นมือ)', [{ do: 'revealPickEach', count: 5, filters: [{ types: ['brave'] }, { types: ['spirit'], family: EMPEROR }] }], { deckAtLeast: 1 })]),
+    { kind: 'trigger', on: 'oppLifeLost', levels: L23, ownTurnOnly: true, attackStepOnly: true, if: braved, subject: { types: SPIRIT, card: { hasBraves: true, color: 'green' } }, steps: [{ do: 'opponentLifeToReserve', count: 1 }] },
+  ],
+  // BS36-X03 ระบุประเภทการ์ด (สปิริต/อัลติเมท/เบรฟ/เน็กซัส/เมจิค) → การ์ดประเภทนั้นในแทรชทุกคนออกจากเกม · จบการต่อสู้ กลับขึ้นมือได้ถ้ายังอยู่บนสนาม
+  'ผู้กล้าความเร็วลำดับที่แปด โซนิควอสป์-เอ': [
+    { kind: 'quick' },
+    onSummon(ALL3, [{ do: 'exileTrashType' }]),
+    [onAttack(L23, waspSteps()), { kind: 'trigger', on: 'block', levels: L23, steps: waspSteps() }],
+  ],
+
+  // ---------------------------------------------------------------- เหลือง
+  // BS36-038
+  ฮังเกียวรอน: [onAttack(ALL3, [{ do: 'debuffChosenOpponent', amount: 5000, filter: { types: SPIRIT }, destroyAtZero: true }], braved)],
+  // BS36-039 "ถูกทิ้งจากเด็คโดยเอฟเฟกต์ทิ้งเด็คของคู่แข่ง" (ในแทรชแล้ว) · Lv1-2 เด็คของทุกคนไม่ถูกทิ้ง
+  'ฟรุตเซล โมโมพีช': [
+    {
+      kind: 'trigger',
+      on: 'milledByOpponent',
+      zone: 'trash',
+      levels: [],
+      steps: [may('นำการ์ดทั้งหมดในแทรชเราไปไว้ใต้สุดเด็ค (เรียงลำดับได้)', [{ do: 'trashToDeckBottom' }])],
+    },
+    { kind: 'noMill', levels: ALL2 },
+  ],
+  // BS36-040 การ์ดในมือ: เบรฟที่ไม่มีเจ็มของเราถูกอัญเชิญ (ลงเป็นสปิริต/รวมร่าง) = อัญเชิญการ์ดนี้ไม่จ่ายคอสต์ได้
+  วูล์ฟบอย: [
+    {
+      kind: 'trigger',
+      on: 'allySummoned',
+      zone: 'hand',
+      levels: [],
+      subject: { types: ['brave'], card: { maxSymbols: 0 } },
+      steps: [may('อัญเชิญวูล์ฟบอยจากมือไม่จ่ายคอสต์', [{ do: 'summonCardFree', which: 'self' }])],
+    },
+  ],
+  // BS36-041 "ขณะถูกอัญเชิญ สปิริตของคู่แข่งสูญเสียเอฟเฟกต์" = trigger "เมื่อคู่แข่งอัญเชิญ" ของคู่แข่งไม่ทำงานกับการอัญเชิญการ์ดนี้
+  แจ็คโอแลนเทิร์น: [
+    { kind: 'summonNegatesOpp', levels: [] },
+    { kind: 'trigger', on: ['destroyedByOpponent', 'depletedByOpponent'], levels: ALL3, steps: [draw()] },
+    {
+      kind: 'activated',
+      levels: L23,
+      timing: 'attackFlash',
+      mainOnly: true,
+      label: 'เสื่อมสภาพสปิริตนี้: ในเทิร์นนี้ สปิริตของคู่แข่ง 1 ตัวสูญเสียเอฟเฟกต์ทั้งหมด',
+      if: { all: [{ not: { selfExhausted: true } }, { opponentHas: { types: SPIRIT } }] },
+      steps: [{ do: 'exhaustSelf' }, { do: 'negateChosenThisTurn', filter: { types: SPIRIT }, opponentOnly: true }],
+    },
+  ],
+  // BS36-042 (ไม่มีเอฟเฟกต์)
+  'ภูตแห่งรสเลิศ ซันเดย์': [],
+  // BS36-043 ในมือ/นอกมือ (手元) · Lv2 การ์ดที่มีเอฟเฟกต์เบิร์ส = เลือกใช้เอฟเฟกต์เบิร์สแทน Flash ได้
+  'เจ้าหญิงแอบเที่ยว สุเซริ': [
+    onSummon(ALL2, [
+      may('ทิ้งการ์ดเมจิคในมือ/นอกมือ 1 ใบ: จั่วการ์ด 2 ใบ', [{ do: 'discard', count: 1, filter: { types: ['magic'], withShown: true } }, draw(2)], {
+        all: [{ handHas: { types: ['magic'], withShown: true } }, { deckAtLeast: 2 }],
+      }),
+    ]),
+    onAttack(L2, [{ do: 'useMagicFromHandFree', filter: { types: ['magic'], color: 'yellow', withShown: true }, burstInstead: true }]),
+  ],
+  // BS36-044
+  'ฟรุตเซล ลา-ฟรองซ์': [onSummon(ALL2, [mealtiply(5)])],
+  // BS36-045 เบิร์ส: เปิด 5 ใบ เบรฟที่ไม่มีเจ็มทั้งหมดขึ้นมือ · Lv2-3 เบรฟที่ไม่มีเจ็มของเราถูกอัญเชิญ = ใช้ Mealtiply ของสปิริตเรา 1 ตัว
+  'ภูตแห่งรสเลิศ ซูเซ็ตต์': [
+    { kind: 'burst', on: 'afterLifeLost', steps: [{ do: 'revealTakeAll', count: 5, filter: { types: ['brave'], maxSymbols: 0 } }, { do: 'summonThisFree' }] },
+    { kind: 'trigger', on: 'allySummoned', levels: L23, subject: { types: ['brave'], card: { maxSymbols: 0 } }, steps: [{ do: 'activateMealtiply', which: 'chosen' }] },
+  ],
+  // BS36-046
+  บอนตัน: [
+    onSummon(ALL3, [mealtiply(6)]),
+    { kind: 'trigger', on: ['destroyedByOpponent', 'depletedByOpponent'], levels: ALL3, steps: [may('ใช้ Mealtiply ของบอนตัน', [{ do: 'activateMealtiply', which: 'self' }])] },
+  ],
+  // BS36-047 เปิดด้วย Mealtiply = คอสต์ 4 · เมนสเต็ปของเรา สปิริตเราใช้ Mealtiply = นำสปิริตคู่แข่งคอสต์ ≤ คอสต์รวมของการ์ดที่เปิด กลับขึ้นมือ
+  'ฟรุตเซล เคียว-ฮอร์น': [
+    { kind: 'mealtiplyCost', levels: [], cost: 4 },
+    { kind: 'trigger', on: 'allyMealtiply', levels: ALL3, ownTurnOnly: true, mainStepOnly: true, steps: [{ do: 'bounceOpponent', filter: { types: SPIRIT }, maxCostMealtiply: true }] },
+    { kind: 'unblockableByCost', levels: L23, if: ownAttackStep, attacker: { types: SPIRIT, anyOf: [{ family: FRUIT }, { family: MINSTREL }] }, blockerLevels: [2, 3], levelsSpiritsOnly: true },
+  ],
+  // BS36-062 อิมาจินเบรฟ: ขวา อัญเชิญคอสต์ ≤3 จากมือ/แทรช · ซ้าย ในเทิร์นนี้สปิริตคอสต์ ≤7 ของเรา BP+5000
+  เทพมารพุดดิ้ง: [
+    { kind: 'cannotAttack', levels: [1] },
+    onAttack([], [{ do: 'summonFreeHandOrTrash', filter: { types: ['spirit'], maxCost: 3 }, max: 1 }]),
+    onAttack([], [{ do: 'buffAllies', amount: 5000, filter: { types: SPIRIT, maxCost: 7 } }]),
+  ],
+  // BS36-063 อิมาจินเบรฟ: ขวา ทำลาย BP ≤6000 → ทำลายสำเร็จ = ทำลายเน็กซัส · ซ้าย BP-4000 ในเทิร์นนี้
+  เทพมารสวรรค์: [
+    { kind: 'cannotAttack', levels: [1] },
+    onAttack([], [destroy({ types: SPIRIT, maxBp: 6000 }), { do: 'ifDestroyed', filter: { opponent: true }, steps: [destroyNexus] }]),
+    onAttack([], [{ do: 'debuffChosenOpponent', amount: 4000, filter: { types: SPIRIT } }]),
+  ],
+  // BS36-070 Lv2 เทิร์นของเรา + โซลคอร์บนเน็กซัสนี้: สปิริตคอสต์ 3/6/9 ของคู่แข่งสูญเสียเอฟเฟกต์ (คอสต์บนสนาม)
+  'No.29 แอปเปิลกู้ด': [
+    { kind: 'staticBp', levels: ALL2, scope: { own: { types: SPIRIT, family: FRUIT } }, amount: 3000 },
+    { kind: 'negateOpponentSpirits', levels: L2, costs: [3, 6, 9], ownTurnOnly: true, if: { soulOnSelf: true } },
+  ],
+  // BS36-076
+  บอมบีม: [
+    {
+      kind: 'burst',
+      on: 'afterAllyDestroyedByOpponent',
+      alsoDepleted: true,
+      steps: [{ do: 'returnFromTrash', filter: { types: ['spirit'], anyOf: [{ family: FRUIT }, { family: MINSTREL }, { family: SONGBIRD }] }, count: 2 }, { do: 'payToUseFlash' }],
+    },
+    { kind: 'magic', timing: 'flash', steps: [{ do: 'debuffChosenOpponent', amount: 6000, filter: { types: SPIRIT }, destroyAtZero: true }] },
+  ],
+  // BS36-X05 เปิดด้วย Mealtiply = อัญเชิญไม่จ่ายคอสต์ได้ (ไม่ต้องตรงตัวกรอง) · [คนธรรพ์]/[แปรรูป] ถูกทำลายโดยเอฟเฟกต์คู่แข่ง = คงอยู่สภาพเดิมได้
+  'เจ้าหญิงภูตแห่งรสเลิศ ฟรอมาจ': [
+    { kind: 'mealtiplyFree', levels: [] },
+    { kind: 'effectDestroyStay', levels: ALL3, allies: { types: SPIRIT, anyOf: [{ family: MINSTREL }, { family: FRUIT }] }, sameState: true },
+    { kind: 'trigger', on: 'mealtiplySummoned', levels: L23, ownTurnOnly: true, mainStepOnly: true, steps: [{ do: 'milledToHand' }] },
+  ],
+
+  // ---------------------------------------------------------------- ฟ้า
+  // BS36-048 (ไม่มีเอฟเฟกต์)
+  อุริมาจิโร่: [],
+  // BS36-049 "เมื่อเด็คของคู่แข่งถูกทิ้ง" ไม่ระบุว่าใครทิ้ง = เอฟเฟกต์ของเรา (oppDeckMilled) หรือของคู่แข่งเอง (oppSelfMilled)
+  'คาโมโนะ เก็นไน': [{ kind: 'trigger', on: ['oppDeckMilled', 'oppSelfMilled'], levels: ALL2, attackStepOnly: true, steps: [draw(), { do: 'discard', count: 1 }] }],
+  // BS36-050 "เมื่อสปิริต…ของเราถูกอัญเชิญ" = ตัวอื่น (Q5238) · เทิร์นละ 1 ครั้ง (attachScripts จากข้อความ)
+  'สัตว์ดีเดือดลำดับที่สอง คาบาคูดะ': [
+    { kind: 'trigger', on: 'allySummoned', levels: ALL2, ownTurnOnly: true, mainStepOnly: true, subject: { ...EMPEROR_OR_CROWN, other: true }, steps: [{ do: 'voidCore', to: 'self', count: 1 }] },
+  ],
+  // BS36-051 ต่อการ์ดสปิริตที่ทิ้ง BP+5000 (จนจบการต่อสู้)
+  ทานุบีท: [{ kind: 'trigger', on: 'block', levels: ALL2, steps: [{ do: 'mill', count: 3 }, { do: 'buffSelf', amount: 5000, untilBattleEnd: true, per: { milledByThis: { types: ['spirit'] } } } as Step] }],
+  // BS36-052 Lv2 ระหว่าง Seal: แอทแท็คสเต็ปของเรา ขณะ [จักรพรรดิเทพ]/[สิบมงกุฎ] ของเราโจมตี = คู่แข่งต้องจ่ายคอสต์ของเบิร์สนั้นเพื่อสั่งใช้
+  'สัตว์ดีเดือดลำดับที่สิบ บาบิเรเซอร์': [
+    { kind: 'trigger', on: ['allyAttack', 'allyBlock'], levels: ALL2, attackStepOnly: true, subject: { types: SPIRIT, family: BAKUSO }, steps: [{ do: 'mill', count: 2 }] },
+    { kind: 'burstCostRequired', levels: L2, if: { all: [sealed, ownAttackStep, { allyHas: { ...EMPEROR_OR_CROWN, attacking: true } }] } },
+  ],
+  // BS36-053 จำนวนการ์ดในมือ (ไม่รวมนอกมือ)
+  'สัตว์แปลกประหลาดลำดับที่แปด ทวินเฮดไลอ้อน': [
+    [
+      { kind: 'destroyImmune', levels: ALL3, if: handAtMost(3), scope: { self: true } },
+      { kind: 'coreRemovalImmune', levels: ALL3, if: handAtMost(3), filter: { names: ['สัตว์แปลกประหลาดลำดับที่แปด ทวินเฮดไลอ้อน'] } },
+    ],
+    [
+      { kind: 'staticBp', levels: L23, if: handAtMost(2), scope: { self: true }, amount: 10000 },
+      { kind: 'extraSymbol', levels: L23, if: handAtMost(2), color: 'blue', count: 1 },
+    ],
+    onAttack(L3, [when(handAtMost(1), [{ do: 'opponentTotalBp', maxTotal: 10, metric: 'cost', action: 'destroy', filter: { types: SPIRITISH } }])]),
+  ],
+  // BS36-054 ทิ้งกี่ใบก็ได้ → ต่อใบ ทำลายคอสต์ ≤5 · Lv2 มือ 0 ใบ: ดูเบิร์ส ไม่ใช่สีฟ้า = ทิ้ง
+  สเนคิริน: [
+    onAttack(ALL3, [{ do: 'discardUpTo', max: 99 }, { ...destroy({ types: SPIRIT, maxCost: 5 }), per: { discardedByThis: true } } as Step]),
+    onAttack(L23, [when(handAtMost(0), [{ do: 'peekOpponentBurst', filter: { notColors: ['blue'] } }])]),
+  ],
+  // BS36-055 เมียวโอชื่อต่างกัน 2 ใบ (เลือกทีละใบ)
+  'เบนเท็นฮิเมะ สรัสวตี': [
+    onSummon(ALL2, [{ do: 'revealPickEach', count: 5, filters: [MYOUOU, MYOUOU], distinctNames: true }]),
+    { kind: 'handCostSet', levels: ALL2, filter: { names: ['ฟูจินเมียวโอ', 'ไรจินเมียวโอ'] }, cost: 3 },
+    onAttack(L2, [destroy({ types: SPIRIT, costs: [6, 9, 12] })]),
+  ],
+  // BS36-056 ในมือ ถูกทิ้งโดยเอฟเฟกต์ของเรา = อัญเชิญแทนการลงแทรชได้ · Lv2 ระหว่าง Seal โจมตี: ทิ้ง 7 ใบ มีเมจิค = ทำลายสปิริตคอสต์สูงสุด
+  'สัตว์ดีเดือดลำดับที่สิบ กริซแครช': [
+    { kind: 'summonOnOwnDiscard' },
+    onAttack(L23, [{ do: 'mill', count: 7 }, when({ milledByThisMatch: { types: ['magic'] } }, [{ do: 'destroyHighestCostOpponent', filter: { types: SPIRIT } }])], sealed),
+  ],
+  // BS36-064 อิมาจินเบรฟ: ขวา จั่ว 2 ทิ้ง 2 · ซ้าย ในเทิร์นนี้สปิริตคู่แข่ง 1 ตัวป้องกันไม่ได้
+  เทพมารกุ้ง: [
+    { kind: 'cannotAttack', levels: [1] },
+    onAttack([], [draw(2), { do: 'discard', count: 2 }]),
+    onAttack([], [{ do: 'disableChosenOpponent', filter: { types: SPIRIT }, blockOnly: true }]),
+  ],
+  // BS36-065 อิมาจินเบรฟ: ขวา ทิ้งเด็คคู่แข่ง 3 · ซ้าย สปิริตคอสต์ ≤4 ของคู่แข่งกลับบนสุดเด็ค
+  เทพมารสำริด: [
+    { kind: 'cannotAttack', levels: [1] },
+    onAttack([], [{ do: 'mill', count: 3 }]),
+    onAttack([], [{ do: 'bounceOpponent', filter: { types: SPIRIT, maxCost: 4 }, to: 'deckTop' }]),
+  ],
+  // BS36-071 สปิริตไม่รวมร่างของคู่แข่งโจมตี = จ่ายคอร์รีเสิร์ฟ 1 เม็ดลงแทรช · Lv2 ระหว่าง Seal: [ครามดีเดือด] ของเราโจมตีอยู่ = คู่แข่งใช้เมจิคไม่ได้
+  'No.47 ออฟฟิงโรป': [
+    { kind: 'attackReserveTax', levels: ALL2, cores: 1, soulBonus: 0, filter: { types: SPIRIT, noBraves: true } },
+    { kind: 'burstMagicBan', levels: L2, mode: 'all', magicOnly: true, if: { all: [sealed, ownAttackStep, { allyHas: { types: SPIRIT, family: BAKUSO, attacking: true } }] } },
+  ],
+  // BS36-077
+  ไวลด์แครช: [
+    {
+      kind: 'magic',
+      timing: 'flash',
+      steps: [{ do: 'destroyOpponentBrave' }, when(sealed, [{ do: 'turnTrigger', on: 'allyBlocked', filter: { types: SPIRIT, family: BAKUSO }, steps: [{ do: 'mill', count: 3 }] }])],
+    },
+  ],
+  // BS36-X06 Seal ตอนโจมตี · ระหว่าง Seal [Stampede] (突進) · Lv2 สปิริตที่ป้องกัน [จักรพรรดิเทพ]/[สิบมงกุฎ] ของเราถูกทำลาย/สูญสลาย = ทิ้งเด็คคู่แข่ง 8 ใบ
+  'สิบสองจักรพรรดิเทพแห่งปีกุน คาลามิตี้-โบอา': [
+    onAttack(ALL2, [may('Seal: นำ (โซลคอร์) ของสปิริตนี้ไปวางที่ไลฟ์', [{ do: 'seal', from: 'self' }], { soulOnSelf: true })]),
+    onAttack(ALL2, [{ do: 'chooseBlockers', direct: true, charge: true, filter: { types: SPIRIT, lowestCost: true } }], sealed),
+    {
+      kind: 'trigger',
+      on: ['oppDestroyed', 'oppDepleted'],
+      levels: L2,
+      ownTurnOnly: true,
+      attackStepOnly: true,
+      subject: { inBattle: true },
+      if: { battleAttacker: EMPEROR_OR_CROWN },
+      steps: [{ do: 'mill', count: 8 }],
+    },
+  ],
 };
+
+/** การ์ดในมือ (ไม่รวมนอกมือ) ไม่เกิน n ใบ */
+function handAtMost(n: number): Condition {
+  return { not: { handAtLeast: n + 1 } };
+}
+/** Mealtiply (増食): สามารถเปิดการ์ดจากบนสุดเด็ค 2 ใบ อัญเชิญสปิริตเผ่า [แปรรูป] คอสต์ไม่เกิน N 1 ใบไม่จ่ายคอสต์ · ไม่อัญเชิญ/ที่เหลือ = ทิ้ง (เหมือน BS26) */
+function mealtiply(maxCost: number): Step {
+  return may(`Mealtiply: เปิดการ์ดจากบนสุดเด็ค 2 ใบ (อัญเชิญสปิริตเผ่า [แปรรูป] คอสต์ไม่เกิน ${maxCost} 1 ใบ)`, [{ do: 'revealSummon', count: 2, filter: { types: ['spirit'], family: FRUIT, maxCost }, max: 1, rest: 'trash', mealtiply: true }], { deckAtLeast: 1 });
+}
+
+/** อินุวัชเชอร์: เมื่อจบการต่อสู้ สามารถเซ็ทสปิริตนี้เป็นเบิร์ส เพื่อนำคอร์วอยด์ไปรีเสิร์ฟ */
+function inuwasherEnd(): Step {
+  return {
+    do: 'atBattleEnd',
+    steps: [may('เซ็ทสปิริตนี้เป็นเบิร์ส: นำคอร์ 1 เม็ดจากวอยด์ไปวางที่รีเสิร์ฟเรา', [{ do: 'setBurstFromField', filter: {}, self: true, then: [{ do: 'voidCore', to: 'reserve', count: 1 }] }], { selfOnField: true })],
+  };
+}
+
+/** โซนิควอสป์-เอ: โจมตี/ป้องกัน = คอร์วอยด์บนตัวเอง + เมื่อจบการต่อสู้ กลับขึ้นมือได้ */
+function waspSteps(): Step[] {
+  return [{ do: 'voidCore', to: 'self', count: 1 }, { do: 'atBattleEnd', steps: [may('นำสปิริตนี้กลับขึ้นมือ', [{ do: 'returnSelfToHand' }], { selfOnField: true })] }];
+}

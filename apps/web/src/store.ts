@@ -73,6 +73,9 @@ import {
   handCards,
   effectsNegated,
   negatedBy,
+  accelCostDef,
+  accelUsable,
+  accelFreeSource,
 } from '@bs/engine';
 
 /** การ์ดทุกชุดที่ UI ใช้: Starter Deck 01–04 (SD01-…SD04-) */
@@ -90,7 +93,7 @@ export const DECKS = STARTER_DECKS;
 export type { DeckId };
 type DeckChoice = Record<PlayerId, DeckId>;
 
-export type PlayKind = 'summon' | 'deployNexus' | 'useMagic';
+export type PlayKind = 'summon' | 'deployNexus' | 'useMagic' | /** BS28 Accel (เอฟเฟกต์จากการ์ดในมือ จ่ายคอสต์ Accel ไม่วางคอร์) */ 'accel';
 /** Core ที่เลือกไว้ตอนเล่นการ์ด: pay = จ่ายคอสต์, place = วางบนการ์ด · manual = ผู้เล่นปรับเอง (ไม่งั้นจัดให้อัตโนมัติ) · pool = Core ที่คลิกได้ */
 export type PlayCores = {
   marks: Record<string, 'pay' | 'place'>;
@@ -298,6 +301,8 @@ export function responseOptions(
   const quick = noHand ? [] : p.hand.filter((id) => canQuickSummon(s, id));
   // BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: Flash ที่ใช้จากการ์ดในมือ (activated zone 'hand')
   const activate = [...own, ...(noHand ? [] : handCards(s, player))].filter((id) => activatableAbilities(s, db, player, id).length > 0);
+  // BS28 Accel จังหวะ Flash (ในมือเท่านั้น ไม่ใช่นอกมือ · จ่ายคอสต์ Accel ไหว) = นับรวมกับ Flash จากการ์ดในมือ
+  if (!noHand) for (const id of p.hand) if (accelUsable(s, db, player, id) && (payableCost(s, db, player, accelCostDef(db.get(s.cards[id]!.cardNo))) <= cores || accelFreeSource(s, db, player))) activate.push(id);
   const trash = p.trashCards.filter((id) => trashSummonRule(s, db, player, id) !== null);
   return { magic: noHand ? [] : magic, evolve, quick, activate, trash };
 }
@@ -706,7 +711,10 @@ export type Fx =
       delay: number;
       pulses: number[];
       end: number;
-      exit: 'trash' | 'field' | 'stay' | 'song';
+      /** outside = BS28 Accel จบ: ไปวางโซนนอกมือ */
+      exit: 'trash' | 'field' | 'stay' | 'song' | 'outside';
+      /** BS28 Accel: การ์ดยังอยู่ในมือ (จบแล้วอาจไปอยู่นอกมือแล้ว) = ร่ายตรงช่องเดิมในมือ (fromRect) */
+      accel?: boolean;
     }
   /** เอฟเฟกต์หลายอันทำงานพร้อมกัน: แสดงการ์ดเรียงพร้อมเลขลำดับและโซ่ (CHAIN → RESOLVE) */
   | { id: number; kind: 'chain'; cardIds: string[]; delay: number; duration: number }
@@ -1171,7 +1179,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
     }
   }
   // อัญเชิญหลายใบจากที่แสดงจากเด็ค (การ์ดจากมือ = ภาพบินจากมือตามปกติ ไม่ต้องเปิดพัด)
-  if (pc?.kind === 'multiSummon' && pc.step.do !== 'summonFromHandFree' && typeof pick === 'object' && pick !== null && 'summons' in pick) {
+  if (pc?.kind === 'multiSummon' && pc.step.do !== 'summonFromHandFree' && pc.step.do !== 'summonFromTrashBudget' && typeof pick === 'object' && pick !== null && 'summons' in pick) {
     pc.revealed.forEach((id) => revealed.add(id));
     out.push({ kind: 'reveal', owner: pc.player, cardIds: pc.revealed, chosen: null, delay: 0, duration: 650, title: 'อัญเชิญการ์ดที่เลือก · ที่เหลือไว้ใต้สุดเด็ค' });
     t = 650;
@@ -1189,7 +1197,8 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
 
   // Spell Stage: เมจิก/เบิร์สที่กำลังร่ายใน action นี้ + ที่ค้างอยู่บนเวทีจาก action ก่อน (รอเลือกจ่าย Flash / วาง Core ฯลฯ)
   type SpellIn = Extract<FxInput, { kind: 'spell' }>;
-  const casting = new Map<string, SpellIn & { fresh: boolean; exitSet: boolean }>();
+  /** accel = BS28 Accel (การ์ดยังอยู่ในมือ · เอฟเฟกต์แรกไม่ขึ้นป้ายซ้ำกับป้าย Accel) */
+  const casting = new Map<string, SpellIn & { fresh: boolean; exitSet: boolean; accelLabeled?: boolean }>();
   for (const id of castCards(prev)) {
     if (!s.cards[id]) continue;
     casting.set(id, { kind: 'spell', cardId: id, owner: s.cards[id]!.owner, tone: castTone(prev, id), from: 'stage', delay: 0, pulses: [], end: 0, exit: 'stay', fresh: false, exitSet: false });
@@ -1452,9 +1461,10 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
             cast.pulses.push(t + rise);
             t += rise + T.castPulse;
           }
-          if (e.source !== null) {
+          if (e.source !== null && !(cast.accel && !cast.accelLabeled)) {
             out.push({ kind: 'activate', cardId: e.cardId, label: 'เอฟเฟกต์ทำงาน', text: effectText(s.cards[e.cardId]!.cardNo, e.source), delay: t });
           }
+          if (cast.accel) cast.accelLabeled = true;
           // ต่อ Chain (ตั้งแต่ Chain 2): ผลของการ์ดรอจนฉาก Chain จบ
           const ci = chainPos.get(e) ?? -1;
           if (ci >= 1) {
@@ -1541,6 +1551,47 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         });
         t += T.cast;
         draws = 0;
+        break;
+      }
+      case 'accelUsed': {
+        // BS28 Accel: ฉากเดียวกับใช้ Magic (ยกขึ้นจากมือ → เวที → เรืองแสง) · จบแล้วบินไปโซน "นอกมือ" (cardShown)
+        const def = db.get(s.cards[e.cardId]!.cardNo);
+        const ab = def.abilities.find((a) => a.kind === 'accel');
+        const tone = ab?.kind === 'accel' && ab.timing === 'main' ? 'main' : 'flash';
+        const text = ab ? ((def.effects as TextEffect[])[ab.source]?.text ?? '') : '';
+        out.push({ kind: 'activate', cardId: e.cardId, label: `Accel [${tone === 'main' ? 'Main' : 'Flash'}]`, text, delay: t + T.castGlow });
+        casting.set(e.cardId, {
+          kind: 'spell',
+          cardId: e.cardId,
+          owner: e.player,
+          tone,
+          from: 'hand',
+          ...(rects[`hand:${e.cardId}`] ? { fromRect: rects[`hand:${e.cardId}`] } : {}),
+          delay: t,
+          pulses: [t + T.castGlow],
+          end: 0,
+          exit: 'stay',
+          fresh: true,
+          exitSet: false,
+          accel: true,
+        });
+        t += T.cast;
+        draws = 0;
+        break;
+      }
+      case 'cardShown': {
+        // ไปวางนอกมือ: การ์ดที่ใช้ Accel อยู่บนเวที = ออกจากเวทีไปโซนนอกมือ · อื่น ๆ = บินจากมือไปโซนนอกมือ
+        const c = casting.get(e.cardId);
+        if (c && !c.exitSet) {
+          const soFar = Math.max(t, ghostsEnd, ...out.filter((f) => f.kind !== 'banner' && f.kind !== 'result' && f.kind !== 'finalBlow' && f !== c).map(fxEnd));
+          Object.assign(c, { end: c.from === 'stage' ? soFar : Math.max(soFar, c.delay + T.cast), exit: 'outside', exitSet: true });
+        } else if (!c) {
+          const rect = rects[`hand:${e.cardId}`];
+          if (rect) {
+            out.push({ kind: 'fly', cardId: e.cardId, from: rect, to: `[data-outside-zone="${e.player}"] [data-hand-card="${e.cardId}"]`, mode: 'move', delay: t, hideTarget: true });
+            t += 480;
+          }
+        }
         break;
       }
       case 'spellResolved': {
@@ -1681,10 +1732,10 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         t += NEGATE_MS.effectStep;
         break;
       case 'effectsLostAll': {
-        // ทุกการ์ดบนสนามของฝั่งนั้นพร้อมกัน
-        const ids = s.players[e.player].field.filter((id) => s.cards[id]);
+        // สปิริต/เน็กซัสบนสนามของฝั่งนั้นพร้อมกัน (อัลติเมทไม่โดน)
+        const ids = s.players[e.player].field.filter((id) => s.cards[id] && db.get(s.cards[id]!.cardNo).type !== 'ultimate');
         for (const id of ids) out.push({ kind: 'cardActivate', cardId: id, delay: t, duration: NEGATE_MS.lost, negated: true, ...(ids.length > 1 ? { group: true } : {}), lying: exhaustedAt(id, events.indexOf(e)) });
-        out.push({ kind: 'banner', tone: 'mini', player: e.player, title: 'EFFECT LOST', sub: `ในเทิร์นนี้ การ์ดบนสนามของ${who(e.player)}ทั้งหมดสูญเสียเอฟเฟกต์`, delay: t });
+        out.push({ kind: 'banner', tone: 'mini', player: e.player, title: 'EFFECT LOST', sub: `ในเทิร์นนี้ สปิริต/เน็กซัสของ${who(e.player)}ทั้งหมดสูญเสียเอฟเฟกต์`, delay: t });
         if (ids.length) t += NEGATE_MS.lostStep;
         break;
       }
@@ -2179,7 +2230,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
     const endAll = Math.max(t, ghostsEnd, ...out.filter((f) => f.kind !== 'banner' && f.kind !== 'result' && f.kind !== 'finalBlow').map(fxEnd));
     const pending = new Set(castCards(s));
     for (const c of casting.values()) {
-      const { fresh: _fresh, exitSet, ...spell } = c;
+      const { fresh: _fresh, exitSet, accelLabeled: _al, ...spell } = c;
       castToneMemo.set(c.cardId, c.tone);
       if (!exitSet) {
         spell.end = spell.from === 'stage' ? endAll : Math.max(endAll, spell.delay + T.cast);
@@ -2242,7 +2293,7 @@ function fxEnd(f: FxInput): number {
     case 'summon':
       return d + (f.special ? CUTIN_MS.special : CUTIN_MS.normal);
     case 'spell':
-      return f.end + (f.exit === 'trash' || f.exit === 'song' ? T.castExit : 0);
+      return f.end + (f.exit === 'trash' || f.exit === 'song' || f.exit === 'outside' ? T.castExit : 0);
     case 'cardActivate':
     case 'chain':
     case 'reveal':
@@ -2767,7 +2818,7 @@ function playFxSounds(list: Fx[]) {
         // ยก/พลิกขึ้นเวที → เสียงประจำประเภทตอนเรืองแสงครั้งแรก · เรืองแสงซ้ำ = เสียงเอฟเฟกต์ทำงาน · ลง Trash = ปัด
         if (f.from !== 'stage') sfx('swish', f.delay);
         f.pulses.forEach((p, i) => sfx(i === 0 && f.from !== 'stage' ? (f.tone === 'burst' ? 'burstCard' : f.tone === 'flash' ? 'flash' : 'magic') : 'activate', p));
-        if (f.exit === 'trash' || f.exit === 'song') sfx('whoosh', f.end);
+        if (f.exit === 'trash' || f.exit === 'song' || f.exit === 'outside') sfx('whoosh', f.end);
         break;
       case 'chainAdd': {
         // ตรงกับไทม์ไลน์ของ ChainAddFx (Fx.tsx): พุ่งเข้า 0 · โซ่ลาก CL_DRAW_AT · ล็อก CL_LOCK_AT · เลขพลิกหลังล็อก
@@ -2850,7 +2901,26 @@ function playFxSounds(list: Fx[]) {
 // ---------------------------------------------------------------- ลากการ์ดจากมือ
 
 /** ปล่อยการ์ดบนมือที่สนาม จะทำอะไร (null = ปล่อยไม่ได้) */
-export function handFieldAction(s: GameState, cardId: string): { kind: PlayKind; timing?: MagicTiming; label: string } | null {
+export type HandFieldAction = { kind: PlayKind; timing?: MagicTiming; label: string };
+/**
+ * ลากการ์ดในมือลงสนามแล้วปล่อย: ทำอะไรได้บ้าง (หลายอย่าง = สนามแบ่งเป็นช่องให้ปล่อยตามที่ต้องการ)
+ * BS28 Accel: เมนสเต็ป = อัญเชิญ / ใช้ Accel [Main หรือ Flash] · จังหวะ Flash = ใช้ Accel [Flash] (+ Quick ถ้ามี)
+ */
+export function handFieldActions(s: GameState, cardId: string): HandFieldAction[] {
+  const card = s.cards[cardId];
+  if (!card || !s.players[card.owner].hand.includes(cardId) || !mine(card.owner)) return [];
+  const base = handFieldAction(s, cardId);
+  const out = base ? [base] : [];
+  if (accelUsable(s, db, card.owner, cardId)) {
+    const ab = db.get(card.cardNo).abilities.find((a) => a.kind === 'accel');
+    const t = ab?.kind === 'accel' && ab.timing === 'main' ? 'Main' : 'Flash';
+    out.push({ kind: 'accel', label: out.length ? `ใช้ Accel [${t}]` : `ปล่อยเพื่อใช้ Accel [${t}]` });
+    if (out.length > 1) out[0] = { ...out[0]!, label: out[0]!.label.replace(/^ปล่อยเพื่อ/, '') };
+  }
+  return out;
+}
+
+export function handFieldAction(s: GameState, cardId: string): HandFieldAction | null {
   const card = s.cards[cardId];
   if (!card || !s.players[card.owner].hand.includes(cardId) || !mine(card.owner)) return null;
   const def = db.get(card.cardNo);
@@ -3137,7 +3207,8 @@ interface Store {
   startHandDrag(cardId: string): void;
   endHandDrag(): void;
   /** ปล่อยการ์ดที่ลากจากมือ: สนาม = อัญเชิญ/วาง Nexus/ใช้ Magic, burst = เซ็ท Burst */
-  dropHand(on: 'field' | 'burst'): void;
+  /** index = ช่องที่ปล่อยเมื่อสนามแบ่งหลายช่อง (handFieldActions) */
+  dropHand(on: 'field' | 'burst', index?: number): void;
   /** Burst ที่กำลังลาก (ไปปล่อยที่ Trash = ทิ้ง Burst) */
   burstDrag: string | null;
   /** Brave บนสนาม (เดี่ยว หรือรวมร่างอยู่) ที่กำลังลาก */
@@ -4719,7 +4790,7 @@ export const useGame = create<Store>((set, get) => {
       setPrefs({ handSort: 'manual' });
       set({ handOrder: { ...get().handOrder, [player]: rest }, handDrag: null });
     },
-    dropHand(on) {
+    dropHand(on, index = 0) {
       const { handDrag, state, openPlay, dispatch, fx } = get();
       set({ handDrag: null });
       if (!handDrag || isFxBlocking(fx)) return;
@@ -4727,7 +4798,7 @@ export const useGame = create<Store>((set, get) => {
         if (canDropBurst(state, handDrag)) dispatch({ type: 'setBurst', player: state.cards[handDrag]!.owner, cardId: handDrag });
         return;
       }
-      const a = handFieldAction(state, handDrag);
+      const a = handFieldActions(state, handDrag)[index];
       if (a) openPlay(handDrag, a.kind, a.timing);
     },
 
@@ -5026,6 +5097,11 @@ export const useGame = create<Store>((set, get) => {
         return;
       }
       if (c.max !== null && m.picks.length >= c.max) return;
+      // คอสต์รวมไม่เกินงบ (ไชนิ่ง-ริวแมน / ยาคุโมะ / อิชู-บารัม)
+      if (c.costBudget !== undefined) {
+        const cost = (id: string) => (c.zoneCost ? baseCost(state, db, id) : db.get(state.cards[id]!.cardNo).cost);
+        if (m.picks.reduce((n, id) => n + cost(id), 0) + cost(cardId) > c.costBudget) return;
+      }
       sfx('click');
       set({ multi: { ...m, picks: [...m.picks, cardId] } });
     },

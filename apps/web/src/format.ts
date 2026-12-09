@@ -141,6 +141,12 @@ export function formatEvent(e: GameEvent, s: GameState): string | null {
       return `${playerLabel(e.player)} นำ ${name(e.cardId)} จาก${e.from === 'deck' ? 'เด็ค' : 'แทรช'}ขึ้นมือ`;
     case 'milled':
       return `${playerLabel(e.player)} ทิ้ง ${e.cardIds.length} ใบจากเด็คลง Trash`;
+    case 'cardUnshown':
+      return `${playerLabel(e.player)} นำ ${name(e.cardId)} จากนอกมือขึ้นมือ`;
+    case 'accelUsed':
+      return `${playerLabel(e.player)} ใช้ Accel ของ ${name(e.cardId)}`;
+    case 'cardsExiled':
+      return `การ์ดในแทรชของ${playerLabel(e.player)} ${e.cardIds.length} ใบถูกนำออกจากเกม: ${e.cardIds.map(name).join(', ')}`;
     case 'optionChosen':
       return `${playerLabel(e.player)} เลือก: ${e.option}`;
     case 'evolved':

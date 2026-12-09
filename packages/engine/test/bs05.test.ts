@@ -302,13 +302,11 @@ describe('Booster Set 05', () => {
     const normal = normalCores(s);
     s = act(s, { type: 'summon', player: 'p1', cardId: yaku, payment: [soul, ...normal.slice(0, cost - 1)], placement: normal.slice(cost - 1, cost) });
     s = choose(s, 0); // ใช้
-    expect(s.choice).toMatchObject({ kind: 'card', candidates: expect.arrayContaining([a, b, c]) });
-    s = choose(s, b);
-    s = choose(s, { pay: normalCores(s).slice(0, 1) });
-    // เหลืองบ 2: เลือกได้แค่ ชูวไค
-    expect(s.choice).toMatchObject({ kind: 'card', candidates: [a] });
-    s = choose(s, a);
-    s = choose(s, { pay: normalCores(s).slice(0, 1) });
+    // เลือกทีเดียว ลงพร้อมกัน (คอสต์ในแทรช 2 + 4 = 6 · 4 + 5 เกิน)
+    expect(s.choice).toMatchObject({ kind: 'multiSummon', candidates: expect.arrayContaining([a, b, c]), costBudget: 6 });
+    const cores = normalCores(s);
+    expect(() => choose(s, { summons: [{ cardId: b, cores: cores.slice(0, 1) }, { cardId: c, cores: cores.slice(1, 2) }] } as never)).toThrow();
+    s = choose(s, { summons: [{ cardId: b, cores: cores.slice(0, 1) }, { cardId: a, cores: cores.slice(1, 2) }] } as never);
     expect(s.players.p1.field).toEqual(expect.arrayContaining([a, b]));
     expect(s.players.p1.trashCards).toContain(c);
   });

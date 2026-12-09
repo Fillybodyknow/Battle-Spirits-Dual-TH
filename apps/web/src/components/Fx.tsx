@@ -2263,6 +2263,9 @@ export function restRect(owner: PlayerId, tone: 'main' | 'flash' | 'burst', card
   if (cardId) {
     const slot = rectOf(document.querySelector(`[data-cast-slot="${cardId}"]`));
     if (slot) return { ...slot, y: slot.y + (upside ? 1 : -1) * slot.h * 0.22 };
+    // BS28 Accel: การ์ดยังอยู่ในมือ = กลับไปที่ช่องของมันในพัดมือ
+    const own = rectOf(document.querySelector(`[data-hand-card="${cardId}"]`));
+    if (own) return own;
   }
   const W = 116;
   const H = 162;
@@ -2291,6 +2294,9 @@ function SpellCardBody({ cardId, tone, flipRef, pulse }: { cardId: string; tone:
   const upside = useGame((s) => !!card && viewPlayer(s) !== card.owner);
   if (!card) return null;
   const t = SPELL_TONE[tone];
+  // BS28 Accel (สปิริตที่ใช้ Accel จากมือ): ฉากเดียวกับเมจิค แต่ป้ายเป็น ACCEL
+  const def = db.get(card.cardNo);
+  const label = tone !== 'burst' && def.type !== 'magic' && def.abilities.some((a) => a.kind === 'accel') ? t.label.replace('MAGIC', 'ACCEL') : t.label;
   return (
     <>
       {/* เมจิคไทป์เพลง (BS07): คลื่นเสียง + โน้ตหมุนรอบการ์ดตลอดที่อยู่บนเวที */}
@@ -2346,7 +2352,7 @@ function SpellCardBody({ cardId, tone, flipRef, pulse }: { cardId: string; tone:
         className={`pointer-events-none absolute ${upside ? '-bottom-7' : '-top-7'} left-1/2 -translate-x-1/2 rounded-full px-3 py-0.5 text-xs font-black tracking-[0.2em] whitespace-nowrap text-slate-950 italic`}
         style={{ background: t.color, boxShadow: `0 0 14px ${t.glow}` }}
       >
-        {t.label}
+        {label}
       </div>
     </>
   );
@@ -2372,7 +2378,11 @@ function SpellFx({ fx, onDone }: { fx: Extract<Fx, { kind: 'spell' }>; onDone: (
     const anims: Animation[] = [];
     const D = fx.delay;
     // ทุกอย่างเกิดตรงที่เดิม: ช่องเดิมในมือ (ยกขึ้นเล็กน้อย) / ช่อง Burst · ไม่วิ่งไปกลางจอ
-    const rest = restRect(fx.owner, fx.tone, fx.cardId);
+    // BS28 Accel: การ์ดไม่ออกจากมือ (พัดมือไม่เว้นช่อง) = ร่ายตรงช่องเดิมในมือตอนสั่งใช้ ยกขึ้นเล็กน้อยแบบเมจิก
+    const rest =
+      fx.accel && fx.fromRect
+        ? { ...fx.fromRect, y: fx.fromRect.y + (viewPlayer(st) !== fx.owner ? 1 : -1) * fx.fromRect.h * 0.22 }
+        : restRect(fx.owner, fx.tone, fx.cardId);
     // เบิร์ส: ตอนทำงานยกขึ้นจากช่อง (ขยาย ~1.7 เท่า เยื้องเข้าหากลางกระดานไม่ให้ล้นขอบจอ) · กลับลงช่องตอนรอเลือก
     const stage = fx.tone === 'burst' ? liftFromSlot(rest) : rest;
     const base = placeBox(el, [stage, rest, ...(fx.fromRect ? [fx.fromRect] : [])]);
@@ -2449,6 +2459,17 @@ function SpellFx({ fx, onDone }: { fx: Extract<Fx, { kind: 'spell' }>; onDone: (
           if (!trash) return onDone();
           const small = { x: trash.x + trash.w / 2 - 22, y: trash.y + trash.h / 2 - 31, w: 44, h: 62 };
           const a = el.animate([f(cur, { opacity: 1, transform: 'rotate(0deg)' }), f(small, { opacity: 0.3, transform: 'rotate(-8deg)' })], {
+            duration: CAST_MS.exit,
+            easing: 'cubic-bezier(.5,0,.6,1)',
+            fill: 'forwards',
+          });
+          anims.push(a);
+          a.onfinish = onDone;
+        } else if (fx.exit === 'outside') {
+          // BS28 Accel จบ: ย่อลงไปวางที่โซนนอกมือ
+          const slot = rectOf(document.querySelector(`[data-outside-zone="${fx.owner}"] [data-hand-card="${fx.cardId}"]`));
+          if (!slot) return onDone();
+          const a = el.animate([f(cur, { opacity: 1, transform: 'rotate(0deg)' }), f(slot, { opacity: 1, transform: 'rotate(0deg)' })], {
             duration: CAST_MS.exit,
             easing: 'cubic-bezier(.5,0,.6,1)',
             fill: 'forwards',

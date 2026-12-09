@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
-import { activatableOptions, blockForced, bpOf, cardLevel, currentBp, effectSummonTax, isSpiritLike, levelOf, minCores, onStageAbilities, opponentOf, PLAYERS, levelBoostSources, summonLevelCostBoost, summonMinCores, trashSummonRule, type GameState, type PlayerId } from '@bs/engine';
+import { activatableOptions, baseCost, blockForced, bpOf, cardLevel, currentBp, effectSummonTax, isSpiritLike, levelOf, minCores, onStageAbilities, opponentOf, PLAYERS, levelBoostSources, summonLevelCostBoost, summonMinCores, trashSummonRule, type GameState, type PlayerId } from '@bs/engine';
 import { cardName, formatEvent, playerLabel } from '../format';
 import {
   actingPlayer,
@@ -428,9 +428,21 @@ export function PromptBar() {
       // แบ่งคอร์ที่จะส่งออก: คลิกการ์ด = +1 เม็ด · ปุ่ม − บนการ์ด = ลด · ครบแล้วยืนยันทีเดียว
       tag = 'target';
       const sum = Object.values(alloc).reduce((a, b) => a + b, 0);
-      detail = `${src} · คลิกการ์ดที่เรืองแสงสีชมพู 1 ครั้ง = 1 เม็ด (กด − บนการ์ดเพื่อลด) · เลือกแล้ว ${sum}/${choice.total}`;
+      // กองคอร์ (แทรช/รีเสิร์ฟ) ที่เลือกได้ด้วย: บอกให้ชัดว่าต้องคลิกที่ช่องนั้น (ผู้เล่นรายงาน 86.7.4: เลือกบนสนามครบแล้วไม่รู้ว่าเม็ดที่เหลือมาจากแทรช)
+      const piles = [
+        ...new Set(
+          choice.candidates
+            .filter((id) => id.startsWith('pile:'))
+            .map((id) => {
+              const [, kind, owner] = id.split(':');
+              return `ช่อง${kind === 'trash' ? 'แทรช' : 'รีเสิร์ฟ'}${owner === choice.player ? 'ของเรา' : 'คู่แข่ง'}`;
+            }),
+        ),
+      ];
+      const pileHint = piles.length > 0 ? `คลิก${piles.join(' / ')}ได้` : '';
+      detail = `${src} · คลิกการ์ด${pileHint ? `หรือ${piles.join(' / ')}` : ''}ที่เรืองแสงสีชมพู 1 ครั้ง = 1 เม็ด (กด − เพื่อลด) · เลือกแล้ว ${sum}/${choice.total}`;
       add('reset', 'ล้าง', () => useGame.getState().allocClear(), 'secondary', sum === 0);
-      add('ok', `ยืนยัน ${sum}/${choice.total}`, () => choose({ alloc }), 'primary', sum !== choice.total, `เลือกอีก ${choice.total - sum} เม็ด`);
+      add('ok', `ยืนยัน ${sum}/${choice.total}`, () => choose({ alloc }), 'primary', sum !== choice.total, `เลือกอีก ${choice.total - sum} เม็ด${pileHint ? ` · ${pileHint}` : ''}`);
     } else if (isInlineChoice(state) && choice.kind === 'card') {
       tag = 'target';
       detail = `${src} · คลิกการ์ดที่เรืองแสงสีชมพู`;
@@ -1124,17 +1136,25 @@ function MultiPickFan() {
   if (choice?.kind !== 'multiSummon') return null;
   const m = multi ?? EMPTY_MULTI;
   if (m.phase !== 'pick') return null;
+  // คอสต์รวมไม่เกินงบ (ไชนิ่ง-ริวแมน / ยาคุโมะ / อิชู-บารัม): ใบที่เลือกเพิ่มแล้วเกินงบ = ไม่เป็นตัวเลือก
+  const budget = choice.costBudget;
+  const costOf = (id: string) => (choice.zoneCost ? baseCost(state, db, id) : db.get(state.cards[id]!.cardNo).cost);
+  const used = m.picks.reduce((n, id) => n + costOf(id), 0);
+  const candidates = budget === undefined ? choice.candidates : choice.candidates.filter((id) => m.picks.includes(id) || used + costOf(id) <= budget);
+  const budgetText = budget === undefined ? '' : ` · คอสต์รวม ${used}/${budget}`;
   return (
     <RevealFan
       owner={choice.player}
       cardIds={choice.revealed}
-      candidates={choice.candidates}
+      candidates={candidates}
       chosenIds={m.picks}
       chosenLabel="เลือก ✓ อัญเชิญ"
       onPick={multiToggle}
       title={
-        choice.step.do === 'summonFromHandFree'
-          ? `เลือกการ์ดในมือที่จะอัญเชิญพร้อมกัน (สูงสุด ${choice.max} ใบ)`
+        choice.step.do === 'summonFromTrashBudget'
+          ? `เลือกการ์ดในแทรชที่จะอัญเชิญพร้อมกัน${budgetText}`
+          : choice.step.do === 'summonFromHandFree'
+          ? `เลือกการ์ดในมือที่จะอัญเชิญพร้อมกัน${budget === undefined ? ` (สูงสุด ${choice.max} ใบ)` : budgetText}`
           : `${playerLabel(choice.player)} แสดงการ์ดจากเด็ค · ${choice.max === null ? 'เลือกอัญเชิญได้กี่ใบก็ได้' : `เลือกอัญเชิญได้สูงสุด ${choice.max} ใบ`} · ที่เหลือไว้ใต้สุดเด็ค`
       }
     />

@@ -2,11 +2,11 @@ import { type CSSProperties, createContext, useContext, useEffect, useLayoutEffe
 import { create } from 'zustand';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
-import { oppReservePaySource, isImagine, imagineOptions, imagineSide, burstSetDone, quickAbility, fieldCost, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId } from '@bs/engine';
+import { accelCostDef, accelFreeSource, accelUsable, exhaustPaySources, millCostReduceAb, oppReservePaySource, isImagine, imagineOptions, imagineSide, burstSetDone, quickAbility, fieldCost, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId } from '@bs/engine';
 import { COLOR_LABEL, playerLabel } from '../format';
 import { GEM_IMG, IMG } from '../assets';
 import type { Fx } from '../store';
-import { blockCandidates, braveExtent, braveSlot, controls, hiddenFrom, mine, braveHostOf, braveHosts, canDropBurst, canQuickSummon, handFieldAction, separatePlacement, viewPlayer, mySeat, partnerName } from '../store';
+import { blockCandidates, braveExtent, braveSlot, controls, hiddenFrom, mine, braveHostOf, braveHosts, canDropBurst, canQuickSummon, handFieldActions, separatePlacement, viewPlayer, mySeat, partnerName } from '../store';
 import { setPrefs, usePrefs, type HandLayout } from '../prefs';
 import { castHandSlots, lessonRunning, sortHand, canSelectCore } from '../store';
 import { CastRestCard, pickingCores } from './Fx';
@@ -36,6 +36,11 @@ function braveMargins(n: number, exhausted: boolean): CSSProperties | undefined 
 function useFlying(cardId: string): boolean {
   // ภาพวิ่งชน (charge) ซ่อนการ์ดตัวจริงเองตอนเริ่มวิ่ง
   return useGame((s) => s.fx.some((f) => f.kind === 'fly' && f.hideTarget && f.cardId === cardId));
+}
+
+/** BS28 Accel: การ์ดในมือ/นอกมือที่กำลังเล่นฉากบนเวที (ยังอยู่ในมือตลอด) = ซ่อนตัวจริงไว้ */
+function useCasting(cardId: string): boolean {
+  return useGame((s) => s.fx.some((f) => f.kind === 'spell' && f.cardId === cardId));
 }
 
 // ---------------------------------------------------------------- drag & drop
@@ -1635,7 +1640,10 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
   const depleting = useDepletingWhileDragging();
   const col = 'flex-col';
   const handDrag = useGame((s) => s.handDrag);
-  const handAction = handDrag && state.cards[handDrag]!.owner === player ? handFieldAction(state, handDrag) : null;
+  const handActions = handDrag && state.cards[handDrag]!.owner === player ? handFieldActions(state, handDrag) : [];
+  const handAction = handActions[0] ?? null;
+  /** ปล่อยได้หลายแบบ (อัญเชิญ / ใช้ Accel): สนามแบ่งเป็นช่องซ้าย-ขวา ปล่อยที่ช่องไหน = ทำอย่างนั้น */
+  const [overIndex, setOverIndex] = useState<number | null>(null);
   const dropHand = useGame((s) => s.dropHand);
   const [fieldOver, setFieldOver] = useState(false);
   const separating = useGame((s) => !!s.braveDrag && s.state.cards[s.braveDrag]!.owner === player && !!braveHostOf(s.state, s.braveDrag));
@@ -1766,11 +1774,41 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
         className={`field-well relative flex min-w-0 flex-1 gap-2 rounded-md border bg-black/15 p-2 transition ${col} ${
           fieldDrop ? (fieldOver ? 'border-yellow-300 bg-yellow-300/15' : 'border-dashed border-yellow-300/80') : 'border-slate-300/15'
         }`}
-        {...(handAction
+        {...(handAction && handActions.length === 1
           ? dropHandlers(true, () => dropHand('field'), setFieldOver)
+          : handActions.length > 1
+          ? {}
           : dropHandlers(separating, () => useGame.getState().dropBrave('field'), setFieldOver))}
       >
-        {fieldDrop && (
+        {handActions.length > 1 && (
+          <div className="absolute inset-0 z-20 flex gap-2 p-1.5" data-field-drops={player}>
+            {handActions.map((a, i) => (
+              <div
+                key={a.kind}
+                data-field-drop={a.kind}
+                className={`flex flex-1 items-center justify-center rounded-md border-2 transition ${
+                  overIndex === i
+                    ? a.kind === 'accel'
+                      ? 'border-orange-300 bg-orange-400/25'
+                      : 'border-yellow-300 bg-yellow-300/20'
+                    : a.kind === 'accel'
+                      ? 'border-dashed border-orange-300/80 bg-black/30'
+                      : 'border-dashed border-yellow-300/80 bg-black/30'
+                }`}
+                {...dropHandlers(true, () => (setOverIndex(null), dropHand('field', i)), (v) => setOverIndex((o) => (v ? i : o === i ? null : o)))}
+              >
+                <span
+                  className={`pointer-events-none rounded-full px-4 py-1.5 text-sm font-bold shadow-lg ${
+                    overIndex === i ? (a.kind === 'accel' ? 'bg-orange-300 text-slate-900' : 'bg-yellow-300 text-slate-900') : a.kind === 'accel' ? 'bg-black/70 text-orange-200' : 'bg-black/70 text-yellow-200'
+                  }`}
+                >
+                  {a.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+        {fieldDrop && handActions.length <= 1 && (
           <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
             <span className={`rounded-full px-4 py-1.5 text-sm font-bold shadow-lg ${fieldOver ? 'bg-yellow-300 text-slate-900' : 'bg-black/70 text-yellow-200'}`}>
               {fieldDrop.label}
@@ -2352,6 +2390,14 @@ export function playOptions(state: GameState, cardId: string): { label: string; 
     options.push({ label: 'ใช้เป็นเมจิค [Flash]', run: () => openPlay(cardId, 'useMagic', 'flash') });
   }
   if (main && def.burst && !shownOut) options.push({ label: 'เซ็ทเป็น Burst', run: () => dispatch({ type: 'setBurst', player: card.owner, cardId }) });
+  // BS28 Accel: ใช้จากในมือเท่านั้น (นอกมือใช้ไม่ได้ · accelUsable ตรวจจังหวะ/นอกมือ)
+  if (mine(card.owner) && accelUsable(state, db, card.owner, cardId)) {
+    const ab = def.abilities.find((a) => a.kind === 'accel');
+    options.push({ label: `ใช้ Accel [${ab?.kind === 'accel' && ab.timing === 'flash' ? 'Flash' : 'Main'}]`, run: () => openPlay(cardId, 'accel') });
+    // BS28 ฮะนุมาริน: ใช้ Accel โดยไม่จ่ายคอสต์ แล้วอัญเชิญการ์ดนี้แทนการวางนอกมือ
+    const free = accelFreeSource(state, db, card.owner);
+    if (free) options.push({ label: `ใช้ Accel ฟรี แล้วอัญเชิญ (${db.get(state.cards[free.cardId]!.cardNo).name})`, run: () => dispatch({ type: 'accel', player: card.owner, cardId, payment: [], free: true }) });
+  }
   // BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: Flash ที่ใช้จากการ์ดในมือ
   if (mine(card.owner) && state.players[card.owner].hand.includes(cardId)) {
     for (const o of activatableOptions(state, db, card.owner, cardId)) {
@@ -2370,7 +2416,7 @@ function OutsideZone({ player, partner }: { player: PlayerId; partner?: boolean 
   const state = useGame((s) => s.state);
   const hover = useGame((s) => s.hover);
   const blocking = useGame((s) => isFxBlocking(s.fx));
-  const flying = useGame((s) => s.fx.filter((f) => f.kind === 'fly' && f.hideTarget).map((f) => (f.kind === 'fly' ? f.cardId : '')).join('|'));
+  const flying = useGame((s) => s.fx.filter((f) => (f.kind === 'fly' && f.hideTarget) || f.kind === 'spell').map((f) => (f.kind === 'fly' || f.kind === 'spell' ? f.cardId : '')).join('|'));
   const ids = (state.shownCards ?? []).filter((id) => zoneOf(state, player, partner).hand.includes(id));
   if (ids.length === 0) return null;
   // 2VS2: นอกมือของคนที่สองของทีม = ดูได้อย่างเดียว (ชี้ดูรายละเอียดได้)
@@ -2424,7 +2470,9 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
   /** ถาม Kagemusha: ใช้ได้ 2 แบบ (จ่ายคอสต์ / ฟรี) = เมนูเล็กบนการ์ด */
   const [kageMenu, setKageMenu] = useState(false);
   const flashUsable = useFlashUsable(cardId);
-  const flying = useFlying(cardId);
+  const flyingCard = useFlying(cardId);
+  const casting = useCasting(cardId);
+  const flying = flyingCard || casting;
   const dragged = useGame((s) => s.handDrag === cardId);
   const fxBlocking = useGame((s) => isFxBlocking(s.fx));
   const { startHandDrag, endHandDrag } = useGame.getState();
@@ -2466,12 +2514,15 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
   const flash = !readOnly && mine(card.owner) && flashPlayer(state) === card.owner;
   const timings = handMagicTimings(state, cardId);
   // ลดคอสต์ที่เลือกได้ตอนเล่น (สิงโตควันม่วง: ทิ้งเด็ค · คาเมะมิสึ: เสื่อมสภาพเน็กซัส) = นับเต็มที่ตอนเช็กว่าจ่ายไหว (แผงเล่นการ์ดเลือกเองอีกที)
-  const millAb = def.abilities.find((a) => a.kind === 'millCostReduce');
-  const millCut = millAb?.kind === 'millCostReduce' ? Math.min(millAb.max, state.players[card.owner].deck.length) : 0;
+  const millAb = millCostReduceAb(state, def, cardId);
+  const millCut = millAb ? Math.min(millAb.max, state.players[card.owner].deck.length) : 0;
   // BS27 ห้าปราชญ์จักรพรรดิมังกร: อัญเชิญในฐานะคอสต์ N ได้ = นับคอสต์ที่ถูกกว่า
   const asCostAb = def.abilities.find((a) => a.kind === 'summonAsCost');
   const handBase = Math.max(0, Math.min(baseCost(state, db, cardId), asCostAb?.kind === 'summonAsCost' ? asCostAb.cost : Infinity) - millCut);
-  const nexusCut = state.players[card.owner].hand.includes(cardId) ? nexusExhaustPayMax(state, db, card.owner, cardId, handBase).max : 0;
+  const nexusCut =
+    (state.players[card.owner].hand.includes(cardId) ? nexusExhaustPayMax(state, db, card.owner, cardId, handBase).max : 0) +
+    // BS28 เนโร-ดรากดิอุส: เสื่อมสภาพ = จ่ายคอสต์แล้วสูงสุด N
+    (exhaustPaySources(state, db, card.owner, cardId)[0]?.amount ?? 0);
   // SD27 เอริดานัส: เสื่อมสภาพได้ = ลดคอสต์ครบทุกช่อง
   const fullRed = state.players[card.owner].hand.includes(cardId) && fullReductionExhaustSources(state, db, card.owner, cardId).length > 0;
   const redTotal = Object.values(def.reduction).reduce<number>((n, v) => n + (v ?? 0), 0);
@@ -2482,7 +2533,14 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
   const oppReserve = oppReservePaySource(state, db, card.owner, cardId) ? state.players[card.owner === 'p1' ? 'p2' : 'p1'].reserve.filter((c) => !state.cores[c]!.isSoul).length : 0;
   const affordable = pay <= state.players[card.owner].reserve.length + oppReserve + state.players[card.owner].field.reduce((n, id) => n + state.cards[id]!.cores.length, 0);
   const quick = canQuickSummon(state, cardId);
-  const playable = ((main || (flash && timings.includes('flash'))) && affordable) || quick;
+  // BS28 Accel: จ่ายคอสต์ Accel ไหว (จังหวะ/นอกมือ ตรวจใน accelUsable)
+  const accelOk =
+    !readOnly &&
+    mine(card.owner) &&
+    accelUsable(state, db, card.owner, cardId) &&
+    (payableCost(state, db, card.owner, accelCostDef(def)) <= state.players[card.owner].reserve.length + state.players[card.owner].field.reduce((n, id) => n + state.cards[id]!.cores.length, 0) ||
+      !!accelFreeSource(state, db, card.owner));
+  const playable = ((main || (flash && timings.includes('flash'))) && affordable) || quick || accelOk;
 
   const options = playOptions(state, cardId);
   // ถาม Kagemusha: การ์ดในมือที่ใช้ได้ = เรืองแสง คลิกใช้ได้เลย

@@ -5,7 +5,7 @@ import { BAN_LABEL, BANLIST, deckName, rarityOf, type TextEffect } from '@bs/car
 import { COLOR_LABEL, RARITY_BADGE, TYPE_LABEL } from '../format';
 import { db } from '../store';
 import { CardArt } from '../screens/shared';
-import { AbilityText, BraveSection, braveSectionAt, BurstText, FlashKeywordBadge, hasTypeChips, MagicTypeChip, splitBurst } from './CardInspector';
+import { AbilityText, AccelHeader, accelSplit, BraveSection, braveSectionAt, BurstText, FlashKeywordBadge, hasTypeChips, MagicTypeChip, splitBurst } from './CardInspector';
 
 /** ดูการ์ดเต็มใบ: ภาพใหญ่เต็มความสูงจอ แตะที่ไหนก็ได้ / Esc = ปิด (ผู้เล่นขอในหน้าจัดเด็ค) */
 function CardZoom({ cardNo, onClose }: { cardNo: string; onClose: () => void }) {
@@ -88,7 +88,7 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
           </div>
         )}
         {/* ป้ายเลเวล/จังหวะ + เน้นคำสำคัญ แบบเดียวกับหน้าดูการ์ดในเกม (CardInspector) */}
-        {(def.effects as TextEffect[]).map((e, i) => [
+        {(def.effects as TextEffect[]).map((e, i, _all, accel = accelSplit(e)) => [
           i === braveSectionAt(def) && <BraveSection key="brave" def={def} />,
           <div key={i} className="rounded-lg bg-black/30 p-2">
             {(e.levels || e.timing || e.keyword || e.flash || e.granted || e.hand || e.whileBraved) && (
@@ -103,14 +103,15 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
                     {e.timing === 'burst' ? 'Burst' : e.timing === 'main' ? 'Main' : 'Flash'}
                   </span>
                 )}
-                {!e.timing && (e.keyword || e.flash) && <FlashKeywordBadge keyword={e.keyword} />}
+                {!e.timing && !accel && (e.keyword || e.flash) && <FlashKeywordBadge keyword={e.keyword} />}
+                {accel && <AccelHeader a={accel} />}
                 {e.granted && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ผู้รวมร่างได้รับ</span>}
                 {e.hand && <span className="rounded bg-sky-700 px-1 text-[10px] font-bold text-white">บนมือ</span>}
                 {e.whileBraved && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ขณะรวมร่าง</span>}
               </div>
             )}
             <p className="text-[15px] leading-relaxed text-sky-200">
-              {e.timing === 'burst' ? <BurstText text={e.text} /> : <AbilityText text={e.text} />}
+              {e.timing === 'burst' ? <BurstText text={e.text} /> : <AbilityText text={accel ? accel.body : e.text} />}
             </p>
           </div>,
         ])}

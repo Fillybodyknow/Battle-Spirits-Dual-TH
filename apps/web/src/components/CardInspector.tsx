@@ -262,7 +262,7 @@ const COLOR_TH = '(?:แดง|ม่วง|เขียว|ขาว|เหล�
 const KW_VALUE = `(?: ?: (?:${COLOR_TH}(?:/${COLOR_TH})*|ทุกสี|เปลี่ยนแปลง|∞|\\d+|คอสต์\\d+(?:[-/]\\d+)?))?`;
 const KW_SRC = `\\b(?:${KEYWORDS.map((k) => k.replace(/[-]/g, '\\-')).join('|')})\\b${KW_VALUE}`;
 const KEYWORD_ONLY_RE = new RegExp(`^${KW_SRC}$`);
-const SPLIT_RE = new RegExp(`(\\[[^\\]]+\\]|\\(โซลคอร์\\)|โซลคอร์|<เจ็ม[^>]*>|\\(เจ็ม${COLOR_TH}(?: \\d+ เม็ด)?\\)|ระหว่าง Seal|\\bSeal\\b|${KW_SRC})`, 'g');
+const SPLIT_RE = new RegExp(`(\\[[^\\]]+\\]|\\(โซลคอร์\\)|โซลคอร์|<เจ็ม[^>]*>|\\(เจ็ม${COLOR_TH}(?: \\d+ เม็ด)?\\)|ระหว่าง Seal|\\bSeal\\b|\\bAccel\\b|${KW_SRC})`, 'g');
 
 /**
  * กติกา 16: ป้าย Seal / ระหว่าง Seal / Quick Seal แบบที่พิมพ์บนการ์ดจริง (วาดเอง):
@@ -304,6 +304,103 @@ function SealTag({ top, className = '' }: { top?: string; className?: string }) 
   );
 }
 
+const ACCEL_COLOR: Record<string, SymbolColor> = { แดง: 'red', ม่วง: 'purple', เขียว: 'green', ขาว: 'white', เหลือง: 'yellow', ฟ้า: 'blue' };
+
+/** BS28 Accel: แยกหัวบรรทัด "คอสต์ N (ลดคอสต์ …) (ใช้ได้จากในมือเท่านั้น):" ออกจากข้อความเอฟเฟกต์ (ไม่ใช่ Accel = null) */
+export function accelSplit(e: TextEffect): { main: boolean; cost: number; reduction: [SymbolColor, number][]; handOnly: boolean; body: string } | null {
+  if (e.keyword !== 'Accel' && e.keyword !== 'Main Accel') return null;
+  const m = /^คอสต์\s*(\d+)\s*(?:\(ลดคอสต์\s*([^)]*)\))?\s*(\(ใช้ได้จากในมือเท่านั้น\))?\s*:\s*/.exec(e.text);
+  if (!m) return null;
+  const reduction = (m[2] ?? '')
+    .split(/[,，]/)
+    .map((x) => /^\s*(แดง|ม่วง|เขียว|ขาว|เหลือง|ฟ้า)\s*(\d+)/.exec(x))
+    .filter((x): x is RegExpExecArray => !!x)
+    .map((x) => [ACCEL_COLOR[x[1]!]!, Number(x[2])] as [SymbolColor, number]);
+  return { main: e.keyword === 'Main Accel', cost: Number(m[1]), reduction, handOnly: !!m[3], body: e.text.slice(m[0].length) };
+}
+
+/** สีล้วนของสัญลักษณ์ลดคอสต์ (ทาทับรูปทรงเจ็มของสีนั้น) */
+const REDUCE_FILL: Record<SymbolColor, string> = {
+  red: '#f87171',
+  purple: '#c084fc',
+  green: '#6ee7a0',
+  white: '#cbd5e1',
+  yellow: '#fde68a',
+  blue: '#7dd3fc',
+  ultimate: '#fcd34d',
+};
+
+/** สัญลักษณ์ลดคอสต์: รูปทรงจาก assets/images/app/gem_symbol ของสีนั้น ทาสีอ่อนล้วน + กรอบขาว (ไม่มีภาพ = วงกลม) */
+function ReduceGem({ color }: { color: SymbolColor }) {
+  const src = GEM_IMG[color];
+  const mask = src ? { maskImage: `url(${src})`, WebkitMaskImage: `url(${src})`, maskSize: 'contain', WebkitMaskSize: 'contain', maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat', maskPosition: 'center', WebkitMaskPosition: 'center' } : {};
+  const shape = src ? '' : 'rounded-full';
+  // ชั้นนอกสีขาว = กรอบ · ชั้นในหดเข้า 1.5px = สีของเจ็ม
+  return (
+    <span className="relative inline-block h-3 w-3 shrink-0" style={{ filter: 'drop-shadow(0 0 1px rgba(0,0,0,0.85))' }} title={COLOR_LABEL[color]}>
+      <span className={`absolute inset-0 ${shape}`} style={{ background: '#fff', ...mask }} />
+      <span className={`absolute inset-[1.5px] ${shape}`} style={{ background: REDUCE_FILL[color], ...mask }} />
+    </span>
+  );
+}
+
+/** BS28 ป้าย Accel ในข้อความเอฟเฟกต์ (แบบบนการ์ดจริง: ลูกศรโค้งสีฟ้า + คำว่า Accel บนแถบน้ำเงิน) */
+function AccelTag() {
+  return (
+    <span className="mx-0.5 inline-flex h-[1.15em] items-center gap-px rounded-r-[3px] border border-l-0 border-sky-300/90 bg-gradient-to-b from-[#16306b] to-[#081638] pr-1 align-[-0.2em] whitespace-nowrap">
+      <svg className="-ml-[0.15em] h-[1.35em] w-[1.15em] shrink-0" viewBox="0 0 36 40" aria-hidden>
+        <path d="M34 6 C16 6 4 12 4 20 C4 28 16 34 34 34 L30 29 C18 29 11 25 11 20 C11 15 18 11 30 11 Z" fill="#38bdf8" stroke="#0b1530" strokeWidth="1.5" />
+        <path d="M13 14 L24 20 L13 26 L16 20 Z" fill="#e0f2fe" />
+      </svg>
+      <span className="text-[0.78em] leading-none font-black text-sky-200 italic">Accel</span>
+    </span>
+  );
+}
+
+/** BS28 Accel: แถบหัวแบบบนการ์ดจริง (จังหวะ · ป้ายลูกศร Accel · คอสต์ · วงลดคอสต์ · ใช้ได้จากในมือเท่านั้น) */
+export function AccelHeader({ a }: { a: NonNullable<ReturnType<typeof accelSplit>> }) {
+  // ตัวอักษรขาวขอบดำ (แบบคำว่า Main / Flash บนการ์ด)
+  const outline = '-1px -1px 0 #0b1530, 1px -1px 0 #0b1530, -1px 1px 0 #0b1530, 1px 1px 0 #0b1530, 0 1px 3px rgba(0,0,0,0.8)';
+  return (
+    <span className="flex w-full items-center pt-2.5">
+      <span className="mr-3 shrink-0 text-[15px] leading-none font-black text-white italic" style={{ textShadow: outline }}>
+        {a.main ? 'Main' : 'Flash'}
+      </span>
+      <span className="relative flex min-h-7 min-w-0 flex-1 items-center gap-x-1.5 border-y border-r border-sky-300/90 bg-gradient-to-b from-[#16306b] via-[#0c1f4f] to-[#081638] py-0.5 pr-1.5 pl-7">
+        {/* ป้าย Accel: ลูกศรโค้งสีฟ้าครอบหัวแถบ + คำว่า Accel เหนือแถบ */}
+        <svg className="pointer-events-none absolute top-1/2 -left-2 h-10 w-9 -translate-y-1/2" viewBox="0 0 36 40" aria-hidden>
+          <defs>
+            <linearGradient id="accel-sweep" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#e0f2fe" />
+              <stop offset="0.45" stopColor="#38bdf8" />
+              <stop offset="1" stopColor="#0369a1" />
+            </linearGradient>
+          </defs>
+          <path d="M34 6 C16 6 4 12 4 20 C4 28 16 34 34 34 L30 29 C18 29 11 25 11 20 C11 15 18 11 30 11 Z" fill="url(#accel-sweep)" stroke="#0b1530" strokeWidth="1" />
+          <path d="M13 14 L24 20 L13 26 L16 20 Z" fill="#e0f2fe" opacity="0.9" />
+        </svg>
+        <span className="pointer-events-none absolute -top-3 left-3 text-[10px] leading-none font-black text-sky-300 italic" style={{ textShadow: outline }}>
+          Accel
+        </span>
+        <span className="flex shrink-0 items-baseline gap-0.5 font-black text-white italic">
+          <span className="text-[13px]">คอสต์</span>
+          <span className="text-xl leading-none">{a.cost}</span>
+        </span>
+        {a.reduction.length > 0 && (
+          <span className="flex shrink-0 items-center gap-0.5" title={'ลดคอสต์ ' + a.reduction.map(([c, n]) => `${COLOR_LABEL[c]}${n}`).join(', ')}>
+            {a.reduction.flatMap(([c, n]) =>
+              Array.from({ length: n }, (_, i) => (
+                <ReduceGem key={c + i} color={c} />
+              )),
+            )}
+          </span>
+        )}
+        {a.handOnly && <span className="min-w-0 text-[9px] leading-tight text-white">(เอฟเฟกต์นี้สามารถใช้งานได้จากในมือเท่านั้น)</span>}
+      </span>
+    </span>
+  );
+}
+
 /** ป้าย Flash ของสปิริตในมือ: "Flash [Quick]" ฯลฯ · [Quick Seal] = ป้าย Seal สองบรรทัดต่อท้าย */
 export function FlashKeywordBadge({ keyword }: { keyword?: string }) {
   if (keyword === 'Quick Seal')
@@ -313,6 +410,8 @@ export function FlashKeywordBadge({ keyword }: { keyword?: string }) {
         <SealTag top="Quick" />
       </span>
     );
+  // BS28 "Main Accel" = ใช้ได้ในเมนสเต็ป (ไม่ใช่ Flash)
+  if (keyword?.startsWith('Main ')) return <span className="rounded bg-amber-600 px-1 text-[10px] font-bold text-white">Main [{keyword.slice(5)}]</span>;
   return <span className="rounded bg-indigo-600 px-1 text-[10px] font-bold text-white">Flash{keyword ? ` [${keyword}]` : ''}</span>;
 }
 
@@ -347,6 +446,8 @@ export function EffectText({ text }: { text: string }) {
               )
             </span>
           );
+        // BS28: คำว่า Accel ในข้อความ = ป้าย Accel แบบบนการ์ดจริง
+        if (part === 'Accel') return <AccelTag key={i} />;
         if (part === 'Seal' || part === 'ระหว่าง Seal') return <SealTag key={i} top={part === 'Seal' ? undefined : 'ระหว่าง'} className={part === 'Seal' ? 'mx-0.5 align-[-1px]' : 'mx-0.5 align-middle'} />;
         // ชื่อความสามารถ (+ ค่า): กล่องดำแบบบนการ์ดจริง
         if (KEYWORD_ONLY_RE.test(part))
@@ -642,6 +743,7 @@ export function CardInspector() {
     const active = level === null || !e.levels || e.levels.includes(level);
     const auto = scripted.has(i);
     const hot = firing.includes(i);
+    const accel = accelSplit(e);
     return (
       <div
         key={i}
@@ -660,20 +762,21 @@ export function CardInspector() {
             </span>
           )}
           {/* Flash [Quick] / [Intense Quick] ฯลฯ ของสปิริตในมือ (เหมือนหน้าดูการ์ด) */}
-          {!e.timing && (e.keyword || e.flash) && <FlashKeywordBadge keyword={e.keyword} />}
+          {!e.timing && !accel && (e.keyword || e.flash) && <FlashKeywordBadge keyword={e.keyword} />}
+          {accel && <AccelHeader a={accel} />}
           {e.granted &&<span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ผู้รวมร่างได้รับ</span>}
           {e.hand && <span className="rounded bg-sky-700 px-1 text-[10px] font-bold text-white">บนมือ</span>}
           {e.whileBraved && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ขณะรวมร่าง</span>}
           {hot && <span className="rounded bg-amber-400 px-1 text-[10px] font-black text-slate-900">{live ? 'กำลังทำงาน' : 'ทำงานในเหตุการณ์นี้'}</span>}
-          <span
-            className={`ml-auto rounded px-1 text-[10px] ${auto ? 'text-emerald-300' : 'text-amber-300'}`}
-            title={auto ? 'engine ประมวลผลให้อัตโนมัติ' : 'engine ยังไม่รองรับ ผู้เล่นต้องจัดการเอง'}
-          >
-            {auto ? '● อัตโนมัติ' : '● ทำเอง'}
-          </span>
+          {/* บรรทัดที่ engine ยังไม่รองรับ = เตือนว่าผู้เล่นต้องจัดการเอง (ที่ทำงานอัตโนมัติไม่ต้องมีป้าย · เจ้าของโปรเจกต์กำหนด) */}
+          {!auto && (
+            <span className="ml-auto rounded px-1 text-[10px] text-amber-300" title="engine ยังไม่รองรับ ผู้เล่นต้องจัดการเอง">
+              ● ทำเอง
+            </span>
+          )}
         </div>
         <p className={`text-[15px] leading-relaxed ${hot ? 'font-semibold text-amber-200' : active ? 'text-sky-200' : 'text-slate-300'}`}>
-          {e.timing === 'burst' ? <BurstText text={e.text} /> : <AbilityText text={e.text} />}
+          {e.timing === 'burst' ? <BurstText text={e.text} /> : <AbilityText text={accel ? accel.body : e.text} />}
         </p>
       </div>
     );

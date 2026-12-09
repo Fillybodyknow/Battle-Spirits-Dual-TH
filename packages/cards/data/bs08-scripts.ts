@@ -135,8 +135,8 @@ export const BS08_SCRIPTS: Record<string, CardScript> = {
       ownTurnOnly: true,
       attackStepOnly: true,
       spiritsOnly: false,
-      // "วางบนฟิลด์เรา" = สปิริต/อัลติเมท/เน็กซัสของเรา (ข้อความไม่พูดถึงอัลติเมท แต่ฟิลด์รวมอัลติเมทด้วย)
-      steps: [{ do: 'voidCore', to: 'ally', count: 2, filter: { types: [...SPIRITISH, 'nexus'] } }],
+      // "วางบนฟิลด์เรา" = สปิริต/อัลติเมท/เน็กซัสของเรา (ข้อความไม่พูดถึงอัลติเมท แต่ฟิลด์รวมอัลติเมทด้วย) · แบ่งวางหลายใบได้ (spread · ผู้เล่นรายงาน 86.7.4)
+      steps: [{ do: 'voidCore', to: 'ally', count: 2, filter: { types: [...SPIRITISH, 'nexus'] }, spread: true }],
     },
     { kind: 'trigger', on: 'oppEndStep', levels: [2], if: { anyAllySoul: true }, steps: [{ do: 'opponentDiscardTo', keep: 3 }] },
   ],

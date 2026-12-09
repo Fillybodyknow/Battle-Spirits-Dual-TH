@@ -161,6 +161,15 @@ describe('Booster Set 02 / 03', () => {
     expect(x.players.p1.deck).toHaveLength(5);
   });
 
+  it('ราโชว: เด็คถูกห้ามทิ้ง (ทาเนงาชิมะของคู่แข่ง) = ทิ้งท่อนแรกไม่ได้ ไม่ได้จั่ว ไม่ถาม (ผู้เล่นถาม 86.7.4)', () => {
+    const s = setup();
+    put(s, 'p2', no('ทหารจักรกลพลปืนยาว ทาเนงาชิมะ'), 1);
+    const deck = s.players.p1.deck.length;
+    const x = summon(s, 'ยักษ์นักสู้สวมเกราะ ราโชว');
+    expect(x.choice).toBeFalsy();
+    expect(x.players.p1.deck).toHaveLength(deck);
+  });
+
   it('โอริงามิ ฮอร์ส (รวมร่าง): คู่แข่งไม่มีสปิริตที่มีคอร์ = ไม่ถามให้ทิ้งการ์ด', () => {
     let s = setup();
     const host = put(s, 'p1', DARIU, 1);
