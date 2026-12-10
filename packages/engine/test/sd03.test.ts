@@ -126,6 +126,20 @@ describe('SD03 ทิ้งเด็คคู่แข่ง', () => {
     expect(currentBp(x, db, panther)).toBe(3000);
   });
 
+  it('เมียวโอดาบแดง: "คอสต์ไม่เกิน 4" นับคอสต์บนสนาม (รวมเบรฟที่รวมร่าง) · ผู้เล่นรายงาน 86.7.5: จูปิเตอร์เซเบอร์คอสต์ +2', () => {
+    const s = setup();
+    const panther = put(s, 'p2', PANTHER, 2); // คอสต์ 3 · Lv2 BP+4000 (รีเสิร์ฟมีโซลคอร์)
+    const brave = `t-card-${++seq}`;
+    s.cards[brave] = { id: brave, cardNo: HYDRA, owner: 'p2', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.cards[panther]!.braves.push(brave); // + เบรฟคอสต์ 4 = คอสต์บนสนาม 7
+    const lone = put(s, 'p2', PANTHER, 2); // คอสต์ 3 ไม่มีเบรฟ = ยังถูกปิด
+    put(s, 'p1', RED, 1);
+    const x = toAttack(s);
+    expect(effectsNegated(x, db, panther)).toBe(false);
+    expect(currentBp(x, db, panther)).toBe(11000); // 3000 + เบรฟ 4000 + เอฟเฟกต์ตัวเอง 4000
+    expect(effectsNegated(x, db, lone)).toBe(true);
+  });
+
   it('เมียวโอดาบแดง: สปิริตที่มี Ultra Shield ฟ้าไม่ถูกปิดเอฟเฟกต์ → ไม่ถูกทำลาย (ผู้เล่นรายงาน: ฮิดาสุดีเฟนเดอร์)', () => {
     const s = setup([], [DARIU, SOULDRAW, DARIU]);
     const hidasu = put(s, 'p2', no('แปดอัศวินเก็นจิ ฮิดาสุดีเฟนเดอร์'), 1); // คอสต์ 3 Ultra Shield ม่วง/ฟ้า

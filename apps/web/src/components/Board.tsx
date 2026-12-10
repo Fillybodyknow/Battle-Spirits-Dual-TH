@@ -637,7 +637,8 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
   // (state อยู่ในมุมของที่นั่งเรา: ที่นั่งที่อยู่ที่ players[เจ้าของ] = ที่นั่งของเครื่องนี้)
   const own = mine(card.owner) && (state.mode !== '2v2' || (card.seat ?? 0) === (state.players[card.owner].active ?? 0));
   const ready = own && spirit && !exhausted && !state.winner && !state.choice;
-  const canAttack = ready && state.phase === 'attack' && !battle && card.owner === state.turnPlayer && canAttackWith(state, db, cardId);
+  // BS29 Double Drive: โจมตีต่อได้แม้เสื่อมสภาพ (canAttackWith ตรวจ attackAgain)
+  const canAttack = (ready || (own && spirit && !state.winner && !state.choice && state.attackAgain?.cardId === cardId)) && state.phase === 'attack' && !battle && card.owner === state.turnPlayer && canAttackWith(state, db, cardId);
   const confirming = useGame((s) => s.attackConfirm === cardId);
   const blockConfirming = useGame((s) => s.blockConfirm === cardId);
   /** On Stage (BS07) ที่ทำได้ตอนนี้: ทางเลือกแทนการโจมตี */
@@ -1691,7 +1692,7 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
   const renderSlot = (slot: FieldSlot) =>
     'id' in slot ? (
       slot.group ? (
-        <ImagineGroup key={`im-${slot.id}`} imagine={slot.id} left={slot.group.left} right={slot.group.right} depleting={depleting} />
+        <ImagineGroup key={`im-${slot.id}`} imagine={slot.id} left={slot.group.left} right={slot.group.right} linkedLeft={!!slot.group.linkedLeft} depleting={depleting} />
       ) : slot.waiting ? (
         <WaitingCard key={`wait-${slot.id}`} cardId={slot.id} />
       ) : (
@@ -1949,9 +1950,25 @@ function groupImagine(state: GameState, slots: FieldSlot[]): FieldSlot[] {
       out.push(slot);
       continue;
     }
-    const sides = state.cards[im]!.imagine ?? {};
-    for (const x of [im, sides.left, sides.right]) if (x) used.add(x);
-    out.push({ id: im, group: { ...(sides.left ? { left: sides.left } : {}), ...(sides.right ? { right: sides.right } : {}) } });
+    // BS29 ซาจิตโต้ REVIVAL: ผู้รวมร่างที่มีอิมาจิน 2 ใบ (ขวาของใบหนึ่ง + ซ้ายของอีกใบ) = กลุ่มต่อกันเป็นสาย [ซ้าย][อิมาจิน A][ผู้รวมร่าง][อิมาจิน B][ขวา]
+    const imOf = (host: string | undefined, side: 'left' | 'right', not: string) =>
+      host ? state.cards[host]?.braves.find((b) => b !== not && state.cards[b]?.imagine?.[side] === host) : undefined;
+    let head = im;
+    for (let i = 0; i < 4; i++) {
+      const prev = imOf(state.cards[head]!.imagine?.left, 'right', head);
+      if (!prev || used.has(prev) || prev === im) break;
+      head = prev;
+    }
+    let cur: string | undefined = head;
+    let linked = false;
+    for (let i = 0; cur && i < 4 && !used.has(cur); i++) {
+      const sides = state.cards[cur]!.imagine ?? {};
+      for (const x of [cur, sides.left, sides.right]) if (x) used.add(x);
+      out.push({ id: cur, group: { ...(sides.left && !linked ? { left: sides.left } : {}), ...(sides.right ? { right: sides.right } : {}), ...(linked ? { linkedLeft: true as const } : {}) } });
+      const next = imOf(sides.right, 'left', cur);
+      linked = !!next;
+      cur = next;
+    }
   }
   return out;
 }
@@ -1967,11 +1984,12 @@ function useImagineMain(imagine: string): boolean {
 }
 
 /** กลุ่มอิมาจิน: [ผู้รวมร่างซ้าย | ช่องว่าง] [อิมาจิน] [ผู้รวมร่างขวา | ช่องว่าง] */
-function ImagineGroup({ imagine, left, right, depleting }: { imagine: string; left?: string; right?: string; depleting: Set<string> }) {
+function ImagineGroup({ imagine, left, right, depleting, linkedLeft }: { imagine: string; left?: string; right?: string; depleting: Set<string>; linkedLeft?: boolean }) {
   return (
     // แบบการ์ดจริง: อิมาจินอยู่ตรงกลางต่ำลงมา ผู้รวมร่างซ้าย/ขวาซ้อนทับมุมบนของอิมาจิน (ข้อความด้านล่างของอิมาจินยังเห็น)
     <div data-imagine-group={imagine} className="relative flex shrink-0 items-start">
-      <div className="relative z-[2]">{left ? <ImagineHost imagine={imagine} host={left} side="left" depleting={depleting} /> : <ImagineSlot imagine={imagine} side="left" />}</div>
+      {/* ผู้รวมร่างฝั่งซ้ายอยู่ในกลุ่มก่อนหน้า (อิมาจิน 2 ใบ): ชิดกลุ่มนั้นแทนการวาดซ้ำ */}
+      {linkedLeft ? <div className="w-7 shrink-0" /> : <div className="relative z-[2]">{left ? <ImagineHost imagine={imagine} host={left} side="left" depleting={depleting} /> : <ImagineSlot imagine={imagine} side="left" />}</div>}
       <div className="relative z-[1] -mx-7 mt-[4.5rem]">
         <ImagineCenter imagine={imagine} left={left} right={right} depleting={depleting} />
       </div>
@@ -2202,7 +2220,7 @@ function ImagineSlot({ imagine, side }: { imagine: string; side: 'left' | 'right
   );
 }
 
-type FieldSlot = { id: string; waiting?: true; /** อิมาจินเบรฟ (id = อิมาจิน): กลุ่ม ผู้รวมร่างซ้าย / อิมาจิน / ผู้รวมร่างขวา */ group?: { left?: string; right?: string } } | { gap: Extract<Fx, { kind: 'ghost' }> };
+type FieldSlot = { id: string; waiting?: true; /** อิมาจินเบรฟ (id = อิมาจิน): กลุ่ม ผู้รวมร่างซ้าย / อิมาจิน / ผู้รวมร่างขวา */ group?: { left?: string; right?: string; linkedLeft?: true } } | { gap: Extract<Fx, { kind: 'ghost' }> };
 
 /** สีของกลุ่มตามเจ้าของ (2VS2) */
 function teamTone(mineSide: boolean, partner: boolean): { box: string; chip: string } {

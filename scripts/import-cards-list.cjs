@@ -30,7 +30,9 @@ for (const b of blocks) {
   const num = tail.replace(/^[A-Z]+(?=\d)/, '');
   const isX = /^X\d/.test(tail);
   // ชื่อไฟล์ภาพ: BS35-001 / BS35-X01 / BS35-XX02 (ระดับ XX) / BS35-CP01 (รหัส XCP01)
-  const names = [isX ? 'X' + num : num, tail, tail.replace(/^[A-Z](?=CP\d)/, '')];
+  // BS38 REVIVAL: รหัส BS38-CRV001 / BS38-XRVX01 = ภาพ BS38-RV001 / BS38-RVX01 (ลองชื่อที่ตรงที่สุดก่อน: เลขล้วน 001 เป็นการ์ดคนละใบ)
+  const noRarity = tail.replace(/^[A-Z](?=(?:CP|RV)[A-Z]?\d)/, '');
+  const names = [tail, noRarity, isX ? 'X' + num : num, tail.replace(/^[A-Z](?=CP\d)/, '')];
   const srcImg = names.map((n) => path.join(imgDir, `${prefix}-${n}.webp`)).find((p) => fs.existsSync(p)) ?? path.join(imgDir, `${prefix}-${names[0]}.webp`);
   const dstDir = root + `assets/images/cards/${prefix}`;
   fs.mkdirSync(dstDir, { recursive: true });

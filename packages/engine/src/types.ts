@@ -173,6 +173,8 @@ export interface Battle {
   mustBlockSpirits?: true;
   /** จบ Attack Step เมื่อการต่อสู้นี้จบ (เบิร์สวอลล์) */
   endAttackStepAfter: boolean;
+  /** BS29 กำแพงยาวแห่งโล่ขาว: จบการต่อสู้ทันทีเมื่อเอฟเฟกต์จบ (ท้าย applyAction) */
+  endNow?: true;
   /** เอฟเฟกต์ที่ทำงาน "เมื่อจบการต่อสู้นี้" */
   endEffects: QueuedEffect[];
   /** BS17 เอฟเฟกต์ "เมื่อตัดสินผลการต่อสู้" (ทำตอนเริ่ม resolveBattle ก่อนเทียบ BP) */
@@ -409,6 +411,8 @@ export interface QueuedEffect {
   underCount?: number;
   /** trigger summon: การ์ดถูกอัญเชิญมาจากไหน */
   summonFrom?: string;
+  /** BS29 โฮเกล: จำนวนการ์ดที่เอฟเฟกต์นี้อัญเชิญด้วย multiSummon */
+  summonedCount?: number;
   /** BS27 trigger summon: จ่ายคอสต์เดิมของการ์ด (เงื่อนไข paidOriginalCost) */
   summonPaidOriginal?: boolean;
   /** เอฟเฟกต์นี้ทำให้การ์ดที่มี Soul Core สูญสลายแล้ว */
@@ -643,6 +647,8 @@ export interface GameState {
   refreshLocksUntilAttack?: { cardId: string; by: string; source: number }[];
   /** BS13 สถานที่ศักดิ์สิทธิ์ต้องห้าม: จำนวนการ์ดในเด็คของแต่ละฝ่ายที่ถูกทิ้งโดยเอฟเฟกต์ของคู่แข่งในเทิร์นนี้ */
   milledByOpponent?: { turn: number; p1?: number; p2?: number };
+  /** BS29 คิกนา-สวอน: จำนวนใบที่เด็คแต่ละฝ่ายถูกทิ้งด้วยเอฟเฟกต์ในเทิร์นนี้ (ทุกต้นเหตุ) */
+  milledAll?: { turn: number; p1?: number; p2?: number };
   /** จำนวนจั่วเพิ่มของ Draw Step ปัจจุบัน (เอฟเฟกต์ก่อนจั่ว) */
   drawStepExtra?: number;
   /** ดรอว์สเต็ปนี้ถูก "แทนการจั่ว" (ที่นั่งที่ถูกแทน · 1VS1 = [0]) → ไม่จั่วเลย */
@@ -745,6 +751,8 @@ export interface GameState {
   turnEndExtra?: { player: PlayerId; turn: number; sourceId: string };
   /** (ภายใน) เลือกทำแอทแท็คสเต็ปเพิ่มแล้ว รอเข้าสเต็ป */
   extraAttackPending?: string;
+  /** BS29 Double Drive: การ์ดที่โจมตีต่อได้อีกครั้ง (แม้เสื่อมสภาพ) · ล้างเมื่อประกาศโจมตีครั้งถัดไป / เทิร์นเปลี่ยน */
+  attackAgain?: { cardId: string; turn: number };
   /** BS14: จำนวนการต่อสู้ที่เกิดในเทิร์นนี้ (นับตอนเริ่มการต่อสู้) */
   battlesThisTurn?: { turn: number; count: number };
   // ---------------- BS08
@@ -782,6 +790,10 @@ export interface GameState {
   refreshLocksGame?: { cardId: string; by: string; source: number }[];
   /** BS35 กลอเรียส-ชีพ: ผู้เล่นนี้เพิ่งทิ้งเด็คแทนการเสียไลฟ์ (step opponentLifeToReserve ที่รออยู่ข้าม 1 ครั้ง) */
   lifeGuardUsed?: PlayerId;
+  /** BS29 รีแอคทีฟแบริเออร์: ไลฟ์ของผู้เล่นนี้ลดได้เพียง 1 ในครั้งนี้ */
+  lifeGuardCap?: PlayerId;
+  /** BS29 เดลต้าแบริเออร์ */
+  lifeFloors?: { player: PlayerId; turn: number; attackMinCost: number }[];
   /** กติกา 16 ข้อ 3: ไลฟ์ลดระหว่าง Seal เอาคอร์ปกติออกไปแล้ว = ถามเจ้าของไลฟ์ว่าจะเอาโซลคอร์ออกแทนไหม (coreId = คอร์ปกติที่ออกไป · to = ที่ที่คอร์ไลฟ์ไป) */
   unsealOffer?: { player: PlayerId; coreId: string; to: 'reserve' | 'trash' }[];
   // ---------------- BS10
@@ -806,6 +818,8 @@ export interface GameState {
   refreshOnWinCards?: { cardId: string; turn: number }[];
   /** BS28 บาร์บาริฮอปเปอร์: ในเทิร์นนี้ ผู้โจมตีนี้ทำลายเฉพาะคู่แข่งจากการเทียบ BP = ไลฟ์คู่แข่ง 1 เม็ดลงแทรช */
   lifeOnWinCards?: { cardId: string; turn: number }[];
+  /** BS29 ดรีมรีเวนจ์: ชนะการเทียบ BP (ทำลายเฉพาะฝ่ายคู่แข่ง) ในเทิร์นนี้ = ทำ steps */
+  winStepsCards?: { cardId: string; turn: number; steps: Step[]; sourceId: string; controller: PlayerId }[];
   /** ในเทิร์นนี้ เอฟเฟกต์ของการ์ดที่ชื่อมีคำเหล่านี้ถือว่าได้ส่งโซลคอร์ลงแทรชแล้ว (ลองฟิลด์ cardId/source = ต้นเหตุ) */
   soulCostFree?: { player: PlayerId; turn: number; names: string[]; cardId: string; source: number }[];
   /** ในเทิร์นนี้ player โจมตี/ป้องกันได้ต่อเมื่อส่งคอร์ 1 เม็ดบนตัวนั้นไปวอยด์ (ผ่าวิบัติไร้ผนึก) */

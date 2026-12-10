@@ -1171,6 +1171,8 @@ export function SummonPanel() {
   const selected = useGame((s) => s.selectedCores);
   const blocking = useGame((s) => isFxBlocking(s.fx));
   const mine = useGame((s) => controls(s, s.state.choice?.player));
+  // หาตำแหน่งใหม่เมื่อแอนิเมชันเปลี่ยน: การ์ดที่รอลงแทรชโผล่ในแถวหลังภาพแตกจบ (ไม่งั้นแผงที่วางไว้ก่อนจะบังการ์ดนั้น)
+  useGame((s) => s.fx.length);
   const c = state.choice;
   if (!c || blocking || !mine) return null;
   let cardId: string | null = null;

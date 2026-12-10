@@ -29,7 +29,8 @@ export function panelStyle(player: string, width: number, height = 200): React.C
   ];
   const opp = layoutRect(document.querySelector(`[data-mat="${player === 'p1' ? 'p2' : 'p1'}"]`));
   if (opp) spots.push({ left: Math.max(opp.x + 150, opp.x + opp.w - 150 - width), edge: lower ? opp.y + opp.h - 12 : opp.y + 12, down: !lower });
-  const obstacles = [...document.querySelectorAll(`[data-mat="${player}"] [data-field-card], [data-mat="${player}"] [data-core]`)]
+  // การ์ดที่รอลงแทรช (สถานะรอ) ก็นับ: คอร์บนการ์ดนั้นใช้วาง/จ่ายได้ (ผู้เล่นรายงาน 86.7.5: แผงอัญเชิญบังการ์ดที่ถูกทำลาย)
+  const obstacles = [...document.querySelectorAll(`[data-mat="${player}"] [data-field-card], [data-mat="${player}"] [data-core], [data-mat="${player}"] [data-waiting-card]`)]
     .map((el) => el.getBoundingClientRect())
     .filter((r) => r.width > 0);
   const overlap = (sp: Spot) => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadAllCards, loadBS25Cards, validateDeck } from '@bs/cards';
 import { enqueue, runQueue } from '../src/effects';
 import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
-import { costBlockBan, fieldSymbols, effectBlocked, activatableOptions, baseCost, blockersFor, bounceImmuneSource, braveRoom, canAttackWith, cardLevel, conditionHolds, currentBp, effectBlocker, fieldCost, magicBanned, matchesFilter, payableCost, summonConditionOk, symbolOverrideOf } from '../src/rules';
+import { costBlockBan, fieldSymbols, effectBlocked, effectsNegated, activatableOptions, baseCost, blockersFor, bounceImmuneSource, braveRoom, canAttackWith, cardLevel, conditionHolds, currentBp, effectBlocker, fieldCost, magicBanned, matchesFilter, payableCost, summonConditionOk, symbolOverrideOf } from '../src/rules';
 
 const db = loadAllCards();
 const no = (name: string) => db.all().find((c) => c.name === name)!.cardNo;
@@ -617,6 +617,19 @@ describe('Booster Set 25 (BS30)', () => {
     expect(conditionHolds(s, other, { selfBraved: true }, false, false, db)).toBe(true);
     // ผู้รวมร่าง: คอสต์ 8 + เบรฟถือว่าคอสต์ 2 (ไม่ได้ +2 เพราะรวมร่างอยู่)
     expect(fieldCost(s, db, host)).toBe(10);
+  });
+
+  it('จูปิเตอร์เซเบอร์ คอสต์+2 พ้น "คอสต์ไม่เกิน 4" ของเมียวโอดาบแดง (ผู้เล่นรายงาน 86.7.5: ชวาเลียนฮัสกี้ยังถูกปิดเอฟเฟกต์)', () => {
+    const s = setup();
+    put(s, 'p1', no('เมียวโอดาบแดง'), 1);
+    const host = put(s, 'p2', FORMULAR, 3);
+    const husky = put(s, 'p2', no('ชวาเลียนฮัสกี้'), 3); // อัลติเมทคอสต์ 4
+    let x = toAttack(s);
+    expect(effectsNegated(x, db, husky)).toBe(true);
+    brave(s, host, no('ดาบเทพดาวพฤหัส จูปิเตอร์เซเบอร์'));
+    expect(fieldCost(s, db, husky)).toBe(6);
+    x = toAttack(s);
+    expect(effectsNegated(x, db, husky)).toBe(false);
   });
 
   it('นีดเดิลไรด์: ในการต่อสู้นี้ [มนุษย์แมลง] BP+3000 · ต่อสู้กับอัลติเมทของคู่แข่ง = BP+10000', () => {
@@ -1388,7 +1401,7 @@ describe('การ์ดตกหล่น รอบ 3 (P15 12–25 · PX15)', 
     const sieg = put(s, 'p1', no('เซ็นโงคุ ซีคเวิร์ม'), 3);
     s.players.p1.trashCores.push(...s.players.p1.life.splice(0, 3));
     expect(s.players.p1.life.length).toBe(2);
-    const r = summonFromHand(s, 'มังกรสุดยอดเซ็นโงคุ ซีคเวิร์ม-โนวา', 1);
+    const r = summonFromHand(s, 'สุดยอดมังกรเซ็นโงคุ ซีค-วูม-โน-ว่า', 1);
     s = option(r.s, 'ส่งคอร์ทั้งหมดของสปิริต "ซีคเวิร์ม"');
     s = settle(s, [sieg]);
     expect(s.players.p1.trashCards).toContain(sieg);

@@ -691,7 +691,9 @@ export const BS13_SCRIPTS: Record<string, CardScript> = {
     { kind: 'magicSoulPay', levels: ALL3 },
     { kind: 'trigger', on: 'allyExhausted', levels: L23, attackStepOnly: true, subject: { nameIncludes: ['เซ็นโงคุฮิเมะ'], types: SPIRIT }, steps: [{ do: 'draw', count: 1 }] },
   ],
-  'มังกรสุดยอดเซ็นโงคุ ซีคเวิร์ม-โนวา': [
+  // ชื่อทางการ 戦国超龍 磁威駆武流無・乃刃 = คันจิ อ่านว่า ซีควูม-โนวา แต่ไม่นับเป็นการ์ดที่มี "ซีคเวิร์ม" ในชื่อ (กติกาทางการ)
+  // → ใช้ชื่อการ์ดไทยทางการ "ซีค-วูม-โน-ว่า" (มีขีดคั่น) ตัวกรอง nameIncludes 'ซีคเวิร์ม' จะไม่จับใบนี้ (ผู้เล่นแนะนำ 86.7.5)
+  'สุดยอดมังกรเซ็นโงคุ ซีค-วูม-โน-ว่า': [
     {
       kind: 'trigger',
       on: 'summon',

@@ -70,7 +70,7 @@ export function newCore(ctx: Ctx, owner: PlayerId, isSoul = false, seat = active
 }
 
 /** byEffect = จั่วด้วยเอฟเฟกต์ (มือเพิ่มขึ้นโดยเอฟเฟกต์ → เงื่อนไข Burst ของคู่แข่ง) */
-export function drawCard(ctx: Ctx, player: PlayerId, byEffect = false): void {
+export function drawCard(ctx: Ctx, player: PlayerId, byEffect = false, fromBottom = false): void {
   // BS24 สุสานที่จักรพรรดิดาบหลับใหล: จั่วด้วยเอฟเฟกต์เบิร์สของการ์ดที่ไม่ใช่สีฟ้าไม่ได้ (ผู้เล่นทุกคน)
   if (byEffect) {
     const item = ctx.s.queue[0]?.started ? ctx.s.queue[0] : undefined;
@@ -102,7 +102,8 @@ export function drawCard(ctx: Ctx, player: PlayerId, byEffect = false): void {
     }
   }
   const p = ctx.s.players[player];
-  const id = p.deck.shift();
+  // BS29 ริโวลดรอว์: จั่วจากใต้สุดเด็ค
+  const id = fromBottom ? p.deck.pop() : p.deck.shift();
   if (!id) return;
   p.hand.push(id);
   emit(ctx, { type: 'cardDrawn', player, cardId: id });
@@ -205,8 +206,10 @@ export function normalizeImagine(ctx: Ctx): void {
     for (const side of ['right', 'left'] as const) if (im[side] && !hosts.includes(im[side]!)) delete im[side];
     for (const h of hosts) {
       if (im.right === h || im.left === h) continue;
-      if (!im.right) im.right = h;
-      else if (!im.left) im.left = h;
+      // BS29 ซาจิตโต้ REVIVAL: ผู้รวมร่างที่อยู่ฝั่งหนึ่งของอิมาจินอีกใบแล้ว = ใช้อีกฝั่ง
+      const taken = (side: 'right' | 'left') => s.cards[h]!.braves.some((o) => o !== b && s.cards[o]?.imagine?.[side] === h);
+      if (!im.right && !taken('right')) im.right = h;
+      else if (!im.left && !taken('left')) im.left = h;
       else removeFrom(s.cards[h]!.braves, b);
     }
     brave.imagine = im;
@@ -425,6 +428,12 @@ export function loseLife(ctx: Ctx, player: PlayerId, amount: number, winner: Pla
   if (cap) amount = Math.min(amount, Math.max(0, 1 - (cap.used ?? 0)));
   // BS27 ดรีมแบริเออร์: ในเทิร์นนี้ไลฟ์ของเราไม่ลดลง (ทุกกรณี · ไม่นับการจ่ายไลฟ์ของเราเอง)
   if (!opts.selfOnly && (ctx.s.lifeShields ?? []).some((l) => l.all && l.player === player && l.turn === ctx.s.turn)) amount = 0;
+  // BS29 เดลต้าแบริเออร์: ไลฟ์ไม่กลายเป็น 0 จากเอฟเฟกต์ของคู่แข่ง / การโจมตีของคอสต์ตั้งแต่ N
+  if (!opts.selfOnly && winner !== player && amount > 0) {
+    const atk = attack && ctx.s.battle ? ctx.s.battle.attackerId : undefined;
+    const floor = (ctx.s.lifeFloors ?? []).find((l) => l.player === player && l.turn === ctx.s.turn && (!attack || (!!atk && !!ctx.s.cards[atk] && fieldCost(ctx.s, ctx.db, atk) >= l.attackMinCost)));
+    if (floor) amount = Math.min(amount, Math.max(0, ctx.s.players[player].life.length - 1));
+  }
   if (amount <= 0) {
     ctx.lastLifeLost = { player, amount: 0 };
     return false;

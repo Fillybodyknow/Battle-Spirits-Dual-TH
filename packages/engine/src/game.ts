@@ -53,6 +53,9 @@ import {
   braveBanUnderSource,
   braveFits,
   imagineFreeSides,
+  blockNoExhaustSource,
+  attackAgainOk,
+  hostSideTaken,
   imagineSideDef,
   imagineSide,
   isImagine,
@@ -1029,7 +1032,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       flash.priority = opponentOf(player);
       delete flash.seatsPassed;
     }
-    enqueue(ctx, { controller: player, sourceId: cardId, source: ab!.source, steps: [...ab!.steps, freeSrc ? { do: 'accelSummonSelf' } : { do: 'accelDone' }], paidWithSoul: !freeSrc && payment.some((id) => s.cores[id]?.isSoul), trashWhenDone: false, accel: true });
+    enqueue(ctx, { controller: player, sourceId: cardId, source: ab!.source, steps: [...ab!.steps, freeSrc ? { do: 'accelSummonSelf' } : ab!.summonInsteadIf ? { do: 'when', if: ab!.summonInsteadIf, steps: [{ do: 'chooseOne', options: [{ label: 'อัญเชิญการ์ดนี้ไม่จ่ายคอสต์ (แทนการวางนอกมือ)', steps: [{ do: 'accelSummonSelf' }] }, { label: 'ไม่อัญเชิญ (วางนอกมือ)', steps: [{ do: 'accelDone' }] }] }], else: [{ do: 'accelDone' }] } : { do: 'accelDone' }], paidWithSoul: !freeSrc && payment.some((id) => s.cores[id]?.isSoul), trashWhenDone: false, accel: true });
     runQueue(ctx);
   },
 
@@ -1206,8 +1209,10 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     const card = fieldCard(s, player, attackerId);
     requireOwnSeat(ctx, player, attackerId);
     if (!isSpiritLike(ctx.db.get(card.cardNo))) fail('CANNOT_ATTACK', 'การ์ดนี้โจมตีไม่ได้');
-    if (card.state !== 'refresh') fail('EXHAUSTED', 'การ์ดเสื่อมสภาพอยู่');
+    if (card.state !== 'refresh' && !attackAgainOk(s, attackerId)) fail('EXHAUSTED', 'การ์ดเสื่อมสภาพอยู่');
     if (!canAttackWith(s, ctx.db, attackerId)) fail('CANNOT_ATTACK', 'การ์ดนี้โจมตีไม่ได้ในเทิร์นนี้');
+    // Double Drive: สิทธิ์โจมตีต่อใช้ได้กับการโจมตีครั้งถัดไปทันทีเท่านั้น
+    delete s.attackAgain;
     // อิจิโกะฮิโทฟุริ: ตัวที่ถูกระบุต้องโจมตีเป็นใบแรกของสเต็ป
     const fa = activeForcedAttack(s, ctx.db, player);
     if (fa && fa.attackerId !== attackerId) fail('MUST_ATTACK', `ต้องโจมตีด้วย ${ctx.db.get(s.cards[fa.attackerId]!.cardNo).name} ก่อน`);
@@ -1319,7 +1324,10 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     }
     payBlockTax(ctx, player, battle.attackerId, blockerId);
     delete battle.noBlockVotes;
-    card.state = battle.exhaustedBlock ? 'refresh' : 'exhausted';
+    // BS29 การ์ด-อูล: ป้องกันโดยไม่เสื่อมสภาพ
+    const noEx = battle.exhaustedBlock ? null : blockNoExhaustSource(ctx.s, ctx.db, blockerId);
+    if (noEx) emitStatic(ctx, noEx);
+    card.state = battle.exhaustedBlock ? 'refresh' : noEx ? card.state : 'exhausted';
     battle.blockers.push(blockerId);
     emit(ctx, { type: 'blockDeclared', blockerId });
     if (battle.exhaustedBlock) refreshByEffect(ctx, blockerId);
@@ -1666,7 +1674,7 @@ function imagineBrave(ctx: Ctx, player: PlayerId, braveId: string, hostId: strin
 function imagineAutoSide(ctx: Ctx, def: CardDef, hostId: string, braveId: string): 'right' | 'left' {
   const host = ctx.s.cards[hostId];
   const free = ctx.s.cards[braveId] ? imagineFreeSides(ctx.s, braveId) : (['right', 'left'] as const);
-  for (const side of free) if (host && braveFits(imagineSideDef(def, side), ctx.db.get(host.cardNo), { state: ctx.s, db: ctx.db, hostId, braveId })) return side;
+  for (const side of free) if (host && !hostSideTaken(ctx.s, hostId, braveId, side) && braveFits(imagineSideDef(def, side), ctx.db.get(host.cardNo), { state: ctx.s, db: ctx.db, hostId, braveId })) return side;
   return free[0] ?? 'right';
 }
 
@@ -1677,6 +1685,7 @@ function braveHost(ctx: Ctx, player: PlayerId, def0: CardDef, hostId: string, br
     const im = ctx.s.cards[braveId]?.imagine;
     const other = side === 'right' ? 'left' : 'right';
     if (im?.[other] === hostId) fail('INVALID_HOST', 'สปิริตนี้รวมร่างกับเบรฟนี้อีกฝั่งอยู่แล้ว');
+    if (hostSideTaken(ctx.s, hostId, braveId, side)) fail('INVALID_HOST', 'สปิริตนี้รวมร่างกับอิมาจินใบอื่นฝั่งนี้อยู่แล้ว');
   }
   const def = side ? imagineSideDef(def0, side) : def0;
   const hostDef = ctx.db.get(host.cardNo);
@@ -1751,7 +1760,9 @@ function applyChosenBlockers(ctx: Ctx): void {
   const newlyExhausted: string[] = [];
   for (const id of chosen) {
     const wasExhausted = s.cards[id]!.state === 'exhausted';
-    s.cards[id]!.state = battle.exhaustedBlock ? 'refresh' : 'exhausted';
+    const noEx = battle.exhaustedBlock ? null : blockNoExhaustSource(s, ctx.db, id);
+    if (noEx) emitStatic(ctx, noEx);
+    s.cards[id]!.state = battle.exhaustedBlock ? 'refresh' : noEx ? s.cards[id]!.state : 'exhausted';
     if (!wasExhausted && s.cards[id]!.state === 'exhausted') newlyExhausted.push(id);
     battle.blockers.push(id);
     emit(ctx, { type: 'blockDeclared', blockerId: id });
@@ -1843,6 +1854,8 @@ function beginAttack(ctx: Ctx, player: PlayerId, attackerId: string, fa: { attac
       s.cardCostBoosts = [...(s.cardCostBoosts ?? []).filter((t) => t.turn === s.turn), ...hit.map((t) => ({ cardId: attackerId, turn: s.turn, amount: t.amount }))];
     }
   }
+    // Double Drive: โจมตีต่อขณะเสื่อมสภาพอยู่แล้ว = ไม่ใช่การเสื่อมสภาพใหม่ (ไม่ปลุก trigger เสื่อมสภาพ)
+    const wasRefresh = card.state === 'refresh';
     card.state = 'exhausted';
     // BS14 "การต่อสู้ครั้งแรกในเทิร์น" (สตีม ไทรเซรา)
     s.battlesThisTurn = { turn: s.turn, count: (s.battlesThisTurn?.turn === s.turn ? s.battlesThisTurn.count : 0) + 1 };
@@ -1902,7 +1915,7 @@ function beginAttack(ctx: Ctx, player: PlayerId, attackerId: string, fa: { attac
     s.battle.attackLevels = [cardLevel(s, ctx.db, attackerId)];
     for (const id of [...s.players[player].field]) queueTriggers(ctx, id, 'allyAttack', batch, { subject: attackerId });
     for (const id of [...s.players[opponentOf(player)].field]) queueTriggers(ctx, id, 'oppAttack', batch, { subject: attackerId });
-    queueExhaustTriggers(ctx, attackerId, false);
+    if (wasRefresh) queueExhaustTriggers(ctx, attackerId, false);
     // Burst "หลังจากสปิริต/อัลติเมทคู่แข่งโจมตี" (เซ็นโงคุฮิเมะ คุอง)
     pendBurst(ctx, opponentOf(player), 'afterOpponentAttack', undefined, ctx.db.get(s.cards[attackerId]!.cardNo).type === 'ultimate');
     runQueue(ctx);
@@ -2127,6 +2140,15 @@ function resolveBattle(ctx: Ctx): void {
     // BS28 บาร์บาริฮอปเปอร์ (ในเทิร์นนี้): ผู้โจมตีทำลายเฉพาะสปิริต/อัลติเมทคู่แข่งจากการเทียบ BP (ตัวเองไม่ถูกทำลาย) = ไลฟ์คู่แข่ง 1 เม็ดลงแทรช
     if (!attackerLoses && destroyedBlockers.length > 0 && inBattle(s, attacker.id) && (s.lifeOnWinCards ?? []).some((r) => r.cardId === attacker.id && r.turn === s.turn)) {
       enqueue(ctx, { controller: attacker.owner, sourceId: attacker.id, steps: [{ do: 'opponentLifeToReserve', count: 1, to: 'trash' }], paidWithSoul: false, trashWhenDone: false, lifeAsAttack: attacker.id });
+    }
+    // BS29 ดรีมรีเวนจ์: สปิริตที่ฟื้นสภาพด้วยเมจิคนี้ทำลายเฉพาะฝ่ายคู่แข่งด้วยการเทียบ BP (โจมตี/ป้องกัน)
+    {
+      const winSteps = (id: string) => {
+        for (const r of (s.winStepsCards ?? []).filter((x) => x.cardId === id && x.turn === s.turn))
+          enqueue(ctx, { controller: r.controller, sourceId: r.sourceId, steps: [...r.steps], paidWithSoul: false, trashWhenDone: false });
+      };
+      if (!attackerLoses && destroyedBlockers.length > 0 && inBattle(s, attacker.id)) winSteps(attacker.id);
+      for (const r of results) if (!blockerLost(r) && attackerLost(r) && inBattle(s, r.id)) winSteps(r.id);
     }
     // BS15 โคเคทริส: ผู้ป้องกันที่ชนะและทำลายผู้โจมตีจากการเทียบ BP → ฟื้นสภาพ
     for (const r of results) if (!blockerLost(r) && attackerLost(r) && inBattle(s, r.id) && winRefresh(r.id, [attacker.id])) refreshByEffect(ctx, r.id, r.id);
@@ -2410,6 +2432,15 @@ export function applyAction(state: GameState, input: Action, db: CardDatabase): 
         if (pa && owner && ctx.s.players[owner].field.includes(pa.attackerId) && ctx.s.phase === 'attack' && !ctx.s.battle) beginAttack(ctx, owner, pa.attackerId, pa.fa);
       }
       else if (ctx.s.battle) endBattle(ctx);
+    }
+    // BS29 กำแพงยาวแห่งโล่ขาว: "จบการต่อสู้ทันที" (เอฟเฟกต์ที่ทำงานอยู่จบหมดแล้ว)
+    {
+      const s = ctx.s;
+      if (s.battle?.endNow && !s.battle.endTriggersDone && !s.choice && !s.winner && s.queue.length === 0 && s.pendingBursts.length === 0 && !s.resume) {
+        delete s.battle.endNow;
+        s.battle.flash = null;
+        endBattle(ctx);
+      }
     }
     // BS28 วิชูเทน: "ทำให้เทิร์นนั้นจบ" = เมื่อเอฟเฟกต์ทั้งหมดจบ เทิร์นจบทันที (ไม่มีเอนด์สเต็ป · การต่อสู้ที่ค้างอยู่จบ)
     if (ctx.s.endTurnNow !== undefined) {
