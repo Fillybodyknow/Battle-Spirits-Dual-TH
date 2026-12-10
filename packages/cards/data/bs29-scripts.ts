@@ -92,6 +92,79 @@ const SHIELD_TYPES: NonNullable<CardFilter['types']> = ['spirit', 'ultimate', 'n
 const ultraShield = (levels: number[], colors: Color[], cond?: Condition) => ({ kind: 'effectImmune' as const, levels, scope: 'self' as const, colors, types: SHIELD_TYPES, ...(cond ? { if: cond } : {}) });
 const COLOR_TH: Record<Color, string> = { red: 'แดง', purple: 'ม่วง', green: 'เขียว', white: 'ขาว', yellow: 'เหลือง', blue: 'ฟ้า' };
 
+/** 爆蒼 */
+const BLAST_BLUE = 'ครามดีเดือด';
+/** 異合 */
+const FUSED = 'ร่างประกอบ';
+/** 殻人 */
+const SHELL = 'มนุษย์แมลง';
+/** 獄海 (ในชื่อการ์ด) */
+const HELL_SEA = 'ทะเลนรก';
+const HELL_SEA_ALLIES: CardFilter = { types: SPIRITISH, nameIncludes: [HELL_SEA] };
+/** การ์ดสปิริตที่มี Accel (คีย์เวิร์ดจริง) */
+const ACCEL_SPIRIT: CardFilter = { types: ['spirit'], textIncludes: ['Accel'] };
+const OWN_ATTACK_STEP: Condition = { ownAttackStep: true };
+const BURST_SET: Condition = { ownBurstSet: true };
+const READY_NEXUS: Condition = { allyHas: { types: ['nexus'], state: 'refresh' } };
+/** [Assault: N] เสื่อมสภาพเน็กซัสเรา 1 ใบ: ฟื้นสภาพสปิริตนี้ (เทิร์นละ N ครั้ง) */
+const assault = (levels: number[], n: number) =>
+  onAttack(levels, [
+    may(
+      `[Assault: ${n}] เสื่อมสภาพเน็กซัสเรา 1 ใบ: ฟื้นสภาพสปิริตนี้`,
+      [{ do: 'markOnce', key: 'assault' }, { do: 'exhaustOwn', filter: { types: ['nexus'], state: 'refresh' } }, { do: 'refreshSelf' }, { do: 'assaultFired' }],
+      { all: [{ usedFewerThan: { key: 'assault', max: n } }, { selfExhausted: true }, READY_NEXUS] },
+    ),
+  ]);
+
+/** 魔影 */
+const SHADOW = 'เงามาร';
+/** 死竜 */
+const DEATH_DRAGON = 'มังกรมรณะ';
+/** 妖蛇 */
+const SERPENT = 'ภูตอสรพิษ';
+/** "นำคอร์ N เม็ดของสปิริต(/อัลติเมท)ของคู่แข่ง…" */
+const coresOff = (count: number, opts: { oneTarget?: true; types?: CardFilter['types']; to?: 'reserve' | 'trash' | 'void'; distinct?: true } = {}): Step => ({
+  do: 'removeOpponentCores',
+  count,
+  filter: { types: opts.types ?? SPIRIT },
+  ...(opts.oneTarget ? { oneTarget: true as const } : {}),
+  ...(opts.distinct ? { distinct: true as const } : {}),
+  ...(opts.to ? { to: opts.to } : {}),
+});
+/** Curse: เมื่อจบการต่อสู้ ทำลายสปิริตคู่แข่งที่ป้องกันอยู่ตอนตัดสินผล 1 ตัว */
+const curse = (levels: number[]) => onAttack(levels, [{ do: 'atBattleEnd', steps: [{ do: 'curseResolve' }] }]);
+const EVERY_OPP_CORE: Step = { do: 'coresOffEverySpirit', to: 'reserve', opponentOnly: true };
+// ---------- เขียว
+/** 邪神 */
+const EVIL_GOD = 'เทพผู้ชั่วร้าย';
+const ULT: CardFilter = { types: ['ultimate'] };
+const QUICK_SPIRIT: CardFilter = { types: ['spirit'], textIncludes: ['Quick'] };
+const ULT_RUSH = (count: number): Condition => ({ rush: { color: 'ultimate', count } });
+const QUICK = { kind: 'quick' as const };
+const exhaust = (filter: CardFilter, count = 1): Step => ({ do: 'exhaustOpponent', count, filter });
+const onceSteps = (key: string, steps: Step[]): Step => when(once(key), [{ do: 'markOnce', key }, ...steps]);
+/** เบรฟ/เมจิค "ป้องกัน/หลังถูกทำลาย…นำสปิริตนี้กลับขึ้นมือ" ของแดนเดอแรบบิท / โคโรคอร์น */
+
+// ---------- เหลือง
+/** 漂精 */
+const FRUIT = 'แปรรูป';
+const FRUIT_SPIRIT: CardFilter = { types: ['spirit'], family: FRUIT };
+const HANUMARIN = 'สิบสองจักรพรรดิเทพแห่งปีวอก ฮะนุมาริน';
+const JUGGLING = 'ตัวตลกลำดับที่เก้า จักกลิงกาเรียน';
+const TRAPEZE = 'ตัวตลกลำดับที่สาม ทราเปซ-เมาส์';
+const MAUCHU = 'สิบสองจักรพรรดิเทพแห่งปีชวด เมาชู';
+const ALL_COLORS: Color[] = ['red', 'purple', 'green', 'white', 'yellow', 'blue'];
+const ACCEL_YELLOW: CardFilter = { types: ['spirit'], textIncludes: ['Accel'], color: 'yellow' };
+/** "ในมือ/แทรชของเรา" (การ์ดนี้): trigger แยกตามโซน */
+const fromHandOrTrash = (on: 'ownSealed', steps: Step[]) =>
+  (['hand', 'trash'] as const).map((zone) => ({ kind: 'trigger' as const, zone, on, levels: [] as number[], steps }));
+const RESERVE_TO_HAND = {
+  kind: 'trigger' as const,
+  on: 'destroyedByOpponent' as const,
+  levels: L2,
+  steps: [may('นำคอร์ในรีเสิร์ฟ 1 เม็ดไปแทรช: นำสปิริตนี้กลับขึ้นมือ', [{ do: 'ownReserveToTrash', count: 1 }, { do: 'selfFromTrashToHand' }], { reserveAtLeast: 1 })],
+};
+
 export const BS29_SCRIPTS: Record<string, CardScript> = {
   // ---------- แดง ----------
   // BS38-XCP01: Double Drive = หลังจบการต่อสู้ โจมตีต่อได้อีกครั้ง (แม้เสื่อมสภาพ)
@@ -413,5 +486,618 @@ export const BS29_SCRIPTS: Record<string, CardScript> = {
     },
     onSummon(ALL3, [{ do: 'bounceOpponent', filter: { types: SPIRITISH }, to: 'deckBottom' }]),
     { kind: 'effectImmune', levels: L23, if: { all: [sealed, { oppTurn: true }] }, scope: { own: { ...EMPEROR_OR_CROWN, state: 'refresh' } } },
+  ],
+  // ---------- ฟ้า ----------
+  'ซึจิบุตะ-เกียร์': [{ kind: 'millBoost', levels: ALL3, amount: 1, if: OWN_ATTACK_STEP }],
+  อาชิกะโมชิกะ: [onSummon(ALL2, [when(BURST_SET, [{ do: 'voidCore', to: 'self', count: 1 }])])],
+  โจจินลิซาร์ด: [
+    onSummon(ALL2, [draw(), { do: 'discard', count: 1 }]),
+    { kind: 'summonSymbol', levels: ALL2, filter: { types: ['ultimate'] }, color: 'blue', count: 1 },
+  ],
+  // BS38-C043: เอฟเฟกต์ของสปิริตสีฟ้า [จักรพรรดิเทพ]/[สิบมงกุฎ] ของเรา เล็งอัลติเมทของคู่แข่งได้ด้วย · ระหว่าง Seal [ครามดีเดือด] ทั้งหมด BP+10000 (ไม่ซ้อน)
+  'สัตว์ดีเดือดลำดับที่แปด คาร์เนจ-เรดโบร์': [
+    { kind: 'oppUltimatesTargetable', levels: ALL2, filter: { ...EMPEROR_OR_CROWN, color: 'blue' }, anyTurn: true },
+    { kind: 'staticBp', levels: L2, if: sealed, scope: { own: { types: SPIRIT, family: BLAST_BLUE } }, amount: 10000, noStack: true },
+  ],
+  // BS38-C044: ถูกทำลายโดยคู่แข่ง ขณะเซ็ทเบิร์สอยู่ = คงอยู่เสื่อมสภาพได้ (ถาม) · Lv2 หลังจากเบิร์สของเราถูกสั่งใช้: ทำลาย ≤ คอสต์ของเบิร์สนั้น
+  'นักรบทะเลนรก สคิดเมน': [
+    { kind: 'trigger', on: 'destroyedByOpponent', levels: ALL2, if: BURST_SET, steps: [may('สปิริตนี้คงอยู่บนสนามในรูปแบบเสื่อมสภาพ', [{ do: 'staySelfFromWaiting', voidCores: 0, exhausted: true }])] },
+    { kind: 'trigger', on: 'allyBurstActivated', levels: L2, steps: [{ do: 'destroyChosenOpponent', filter: { types: SPIRITISH }, costFrom: 'subject' }] },
+  ],
+  // BS38-C045: การ์ดสปิริตที่มี Accel จากการเปิดไปวางนอกมือ · Lv2 โจมตี: ทำลายคอสต์ ≤ จำนวนการ์ดสปิริตที่มี Accel นอกมือ
+  'ขุนพลสวรรค์ วิรูปักษ์': [
+    onSummon(ALL3, [{ do: 'revealToOutside', count: 3, filter: ACCEL_SPIRIT }]),
+    onAttack(L23, [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxCost: 0 }, costPlusPer: { per: { outsideCards: ACCEL_SPIRIT }, amount: 1 } }]),
+  ],
+  'สัตว์ดีเดือดลำดับที่สี่ ดริลไซแครชเชอร์': [
+    onAttack(ALL3, [destroy({ types: SPIRITISH, lowestCost: true }), { do: 'millPerDestroyedCost' }]),
+    { kind: 'symbolOverrideAllies', levels: L23, if: { all: [sealed, OWN_ATTACK_STEP] }, filter: { types: SPIRITISH, family: BLAST_BLUE }, color: 'blue', count: 2 },
+  ],
+  // BS38-M047: เบิร์ส = ทิ้งเด็คคู่แข่งเท่าคอสต์ของตัวที่กำลังโจมตี (ไม่มีการต่อสู้ = 0) · ทิ้งได้การ์ดอัลติเมท = ทำลาย 1 ตัว
+  'แม่ทัพทะเลนรก สคิดเมน-เจเนอรัล': [
+    {
+      kind: 'burst',
+      soul: true,
+      on: 'afterLifeLost',
+      steps: [{ do: 'mill', count: 'attackerCost' }, { do: 'ifMilled', filter: { types: ['ultimate'] }, steps: [destroy({ types: SPIRITISH })] }, { do: 'summonThisFree' }],
+    },
+    { kind: 'extraSymbol', levels: L23, if: OWN_ATTACK_STEP, color: 'blue', count: 1, allies: HELL_SEA_ALLIES },
+  ],
+  // BS38-R058: U Trigger ฮิต = ในเทิร์นนี้ [จักรพรรดิเทพ]/[ครามดีเดือด] ของเรา (รวมอัลติเมท) เป็น Lv สูงสุด · Lv4 โจมตี: ทิ้งเด็คคู่แข่งเท่าจำนวนการ์ดในมือคู่แข่ง
+  'สัตว์ดีเดือดทองคำ แดช-ยามันชี': [
+    {
+      kind: 'trigger',
+      on: ['summon', 'attack'],
+      levels: U345,
+      steps: [{ do: 'uTrigger', then: [{ do: 'maxLevelThisTurn', target: 'allies', filter: { types: SPIRITISH, anyOf: [{ family: EMPEROR }, { family: BLAST_BLUE }] } }] }],
+    },
+    onAttack(U45, [{ do: 'mill', count: 1, per: { opponentHand: true } }]),
+  ],
+  'ผู้บัญชาการทะเลนรก สคิดเมน-แอดมิรัล': [
+    { kind: 'trigger', on: ['summon', 'attack'], levels: [3, 4], steps: [{ do: 'uTrigger', then: [destroy({ types: SPIRIT, lowestCost: true })] }] },
+    { kind: 'effectDestroyStay', levels: [4], allies: HELL_SEA_ALLIES },
+  ],
+  // BS38-R065: การ์ดในมือเราถูกทิ้ง (เอฟเฟกต์ใดก็ได้) = คอร์วอยด์ 1 บนเน็กซัสนี้ (เทิร์นละ 1) · Lv2 แอทแท็คสเต็ป มีโซลคอร์ = สปิริต/อัลติเมทของเรา Lv สูงสุด
+  'No.36 เวอร์ทูสไอแลนด์': [
+    { kind: 'trigger', on: 'ownHandDiscarded', levels: ALL2, steps: [{ do: 'voidCore', to: 'self', count: 1 }] },
+    { kind: 'maxLevelAllies', levels: L2, if: { all: [{ attackStep: true }, { soulOnSelf: true }] }, filter: { types: SPIRITISH } },
+  ],
+  // BS38-C076: เบิร์สจากในมือ (U Hand / อิล-อิมาโจ) ทิ้งน้อยลง 1 ใบ
+  ไฮโดรลิกเวฟ: [
+    {
+      kind: 'burst',
+      soul: true,
+      on: 'afterOpponentHandIncreased',
+      steps: [draw(3), when({ burstFromHand: true }, [{ do: 'discard', count: 1 }], [{ do: 'discard', count: 2 }]), { do: 'payToUseFlash' }],
+    },
+    { kind: 'magic', timing: 'flash', steps: [{ do: 'destroyChosenOpponent', filter: { types: SPIRITISH, maxCost: 8 }, count: 1, per: { allies: HELL_SEA_ALLIES } }] },
+  ],
+  สโครลดรอว์: [
+    { kind: 'handCostPer', levels: [], self: true, filter: {}, per: ACCEL_SPIRIT, delta: -1, perOutside: true },
+    {
+      kind: 'magic',
+      timing: 'flash',
+      steps: [destroy({ types: SPIRIT, maxCost: 6 }), { do: 'ifDestroyed', filter: { opponent: true }, steps: [may('จั่วการ์ด 2 ใบ แล้วทิ้งการ์ดในมือ 2 ใบ', [draw(2), { do: 'discard', count: 2 }], { deckAtLeast: 1 })] }],
+    },
+  ],
+  // BS38-PCP08 อิมาจินเบรฟ (ไม่มีเอฟเฟกต์ฝั่งรวมร่าง)
+  เทพมารทะเล: [
+    IMAGINE_RULE,
+    onSummon([1], [{ do: 'summonFromHandFree', filter: { types: ['spirit'], family: FUSED } }, { do: 'summonFromHandFree', filter: { types: ['spirit'], family: SHELL } }]),
+  ],
+  'ราชาสัตว์ดำ เคเฟอุส': [
+    accel('flash', 4, { blue: 3 }, [{ do: 'revealSummon', count: 3, filter: { types: ['brave'], family: IMAGINE }, max: null, rest: 'trash' }]),
+    { kind: 'maxLevelAllies', levels: L2, ownAttackStepOnly: true, filter: { types: SPIRITISH, hasBraves: true } },
+  ],
+  // BS38-CRV020: เบิร์ส ทำลายคอสต์ 5 / 6 / 7 อย่างละ 1 ตัว · โจมตี: ทำลายคอสต์ ≤4 เพื่อกลับขึ้นมือ · Lv2 คอสต์ ≤4 ของคู่แข่งโจมตีไม่ได้ (แอทแท็คสเต็ปของคู่แข่ง)
+  'สัตว์ทะเลดาว ซี-เซอร์เพนดาร์': [
+    {
+      kind: 'burst',
+      soul: true,
+      on: 'afterAllyDestroyedByOpponent',
+      alsoDepleted: true,
+      steps: [destroy({ types: SPIRITISH, costs: [5] }), destroy({ types: SPIRITISH, costs: [6] }), destroy({ types: SPIRITISH, costs: [7] }), { do: 'summonThisFree' }],
+    },
+    onAttack(ALL2, [may('ทำลายสปิริตคอสต์ไม่เกิน 4 ของคู่แข่ง 1 ตัว: สปิริตนี้กลับขึ้นมือ', [destroy({ types: SPIRIT, maxCost: 4 }), { do: 'returnSelfToHand' }], { opponentHas: { types: SPIRIT, maxCost: 4 } })]),
+    { kind: 'opponentAttackBan', levels: L2, if: { oppTurn: true }, filter: { types: SPIRITISH, maxCost: 4 } },
+  ],
+  // BS38-MRV021: เบิร์ส ต่อเน็กซัสของเรา 1 ใบ ทำลายสปิริต (จากในมือ = สปิริต/อัลติเมท)
+  'ผู้กล้ายักษ์ เพอร์ซิอุส (REVIVAL)': [
+    {
+      kind: 'burst',
+      soul: true,
+      on: 'afterOpponentSummonEffect',
+      steps: [
+        when({ burstFromHand: true }, [{ do: 'destroyChosenOpponent', filter: { types: SPIRITISH }, count: 1, per: { allies: { types: ['nexus'] } } }], [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT }, count: 1, per: { allies: { types: ['nexus'] } } }]),
+        { do: 'summonThisFree' },
+      ],
+    },
+    assault(L2, 3),
+  ],
+  'เรือรบโบราณที่ยังไม่สมบูรณ์ : กระดูกงู': [
+    { kind: 'blockWhileExhausted', levels: ALL2, if: OPP_ATTACK_STEP, allies: EMPEROR_OR_CROWN, vsAttacker: { types: SPIRIT, maxCost: 4 } },
+    { kind: 'levelPlus', levels: L2, filter: EMPEROR_OR_CROWN, amount: 1 },
+  ],
+  // BS38-CRV035: Constellation Seal · Lv2 [เมื่อสปิริต/เบรฟนี้ถูกอัญเชิญ] ไม่ทำงาน (ผู้เล่นทุกคน) · ระหว่าง Seal เอฟเฟกต์ของสปิริตที่ถูกทำลายไม่ทำงาน
+  'เรือรบโบราณที่ยังไม่สมบูรณ์ : ท้ายเรือ': [
+    onSummon(ALL2, [may('Seal: นำ (โซลคอร์) ของสปิริตเผ่า [ดาราจักร]/[วิญญาณดวงดาว] ของเราไปวางที่ไลฟ์', [{ do: 'seal', from: 'allies', filter: STARS }], { allyHas: { ...STARS, soul: true } })]),
+    [
+      { kind: 'noSummonTriggers', levels: L2, triggerOnly: true, braves: true },
+      { kind: 'noDestroyedEffects', levels: L2, if: sealed },
+    ],
+  ],
+  เมอร์คิวรีก็อบเล็ต: [
+    { kind: 'magic', timing: 'flash', steps: [when(sealed, [destroy({ types: SPIRITISH, highestCost: true })], [destroy({ types: SPIRITISH, lowestCost: true })])] },
+  ],
+  // BS38-RRV041: เบิร์ส คอสต์รวม ≤5 (จากในมือ ≤10) กี่ตัวก็ได้ · แฟลช ทำลายสปิริตรวมร่างทั้งหมด
+  เอริดานัสฟลัด: [
+    {
+      kind: 'burst',
+      soul: true,
+      on: 'afterOpponentSummonEffect',
+      steps: [
+        when(
+          { burstFromHand: true },
+          [{ do: 'opponentTotalBp', maxTotal: 10, metric: 'cost', action: 'destroy', filter: { types: SPIRITISH } }],
+          [{ do: 'opponentTotalBp', maxTotal: 5, metric: 'cost', action: 'destroy', filter: { types: SPIRITISH } }],
+        ),
+        { do: 'payToUseFlash' },
+      ],
+    },
+    { kind: 'magic', timing: 'flash', steps: [{ do: 'destroyAllOpponent', filter: { types: SPIRITISH, hasBraves: true } }] },
+  ],
+  // BS38-XRVX06: แอทแท็คสเต็ปของเรา อิมาจินเบรฟเดี่ยวที่มีคอร์ = สปิริตคอสต์ 10 [จักรพรรดิเทพ] Lv1 BP20000 (เสื่อมสภาพไม่ได้ = อิมาจินฟื้นสภาพเสมออยู่แล้ว · โจมตีเทิร์นละ 1) · Lv2 [จักรพรรดิเทพ]/[สิบมงกุฎ] ของเราโจมตี = ทำลายคอสต์ ≤ ตัวนั้น
+  'อัศวินเทพพิจิก สกอร์-สเปียร์ (REVIVAL)': [
+    { kind: 'braveSpiritStats', levels: ALL3, cost: 10, families: [EMPEROR], bp: 20000, imagineOnly: true, loseBraveEffects: true, attackOnce: true, if: OWN_ATTACK_STEP },
+    { kind: 'trigger', on: 'allyAttack', levels: L23, ownTurnOnly: true, subject: EMPEROR_OR_CROWN, steps: [{ do: 'destroyChosenOpponent', filter: { types: SPIRITISH }, costFrom: 'subject' }] },
+  ],
+  // BS38-X06: U Hand ทุกสี · Lv4 Soul Drive สั่งใช้การ์ดที่มีเอฟเฟกต์เบิร์สในมือกี่ใบก็ได้ โดยไม่สนเงื่อนไข
+  'สี่ขุนนางมารแห่งทะเลนรก อิล-อิมาโจ': [
+    { kind: 'uHand', levels: U345, color: 'all' },
+    onAttack(U45, [may('Soul Drive: นำ (โซลคอร์) บนอัลติเมทนี้ออกจากเกม เพื่อสั่งใช้การ์ดที่มีเอฟเฟกต์เบิร์สในมือ (ไม่สนเงื่อนไข)', [{ do: 'soulToVoid' }, { do: 'useHandBursts' }], { soulOnSelf: true })]),
+  ],
+  // ---------- ม่วง ----------
+  กัสนาโกะ: [{ kind: 'trigger', on: 'destroyedByOpponent', levels: ALL2, steps: [coresOff(1), when(HAS_ULT, [draw()])] }],
+  // "สามารถทิ้ง… เมื่อทำเช่นนั้น ทำลาย…"
+  โบลต์สเนก: [onAttack(ALL3, [may('ทิ้งการ์ดในมือ 1 ใบ: ทำลายสปิริตที่มีคอร์ไม่เกิน 1 เม็ดของคู่แข่ง', [{ do: 'discard', count: 1 }, destroy({ types: SPIRIT, maxCores: 1 })], { handAtLeast: 1 })])],
+  'อัศวินดินนรก เลฟทิส': [onSummon(ALL2, [draw()]), { kind: 'summonSymbol', levels: ALL2, filter: { types: ['ultimate'] }, color: 'purple', count: 1 }],
+  // BS38-R012: เอนด์สเต็ปของเรา [มังกรสี่อัศวิน] ชื่อต่างกัน 4 ตัว = คอร์ทั้งหมดของสปิริตคู่แข่ง 1 ตัวลงแทรช เพื่อไลฟ์คู่แข่ง 1
+  'มังกรสี่อัศวินลำดับที่ห้า บลูไรเดอร์': [
+    { kind: 'oppUltimatesTargetable', levels: ALL3, filter: { ...EMPEROR_OR_CROWN, color: 'purple' }, anyTurn: true },
+    {
+      kind: 'trigger',
+      on: 'endStep',
+      levels: L23,
+      ownTurnOnly: true,
+      if: { alliesMatchAtLeast: { filter: { types: SPIRIT, nameIncludes: ['มังกรสี่อัศวิน'] }, count: 4, distinctNames: true } },
+      steps: [
+        may('ส่งคอร์ทั้งหมดของสปิริตของคู่แข่ง 1 ตัวลงแทรช: ไลฟ์คู่แข่ง 1 เม็ดไปรีเสิร์ฟ', [coresOff(99, { oneTarget: true, to: 'trash' }), life()], {
+          opponentHas: { types: SPIRIT, minCores: 1 },
+        }),
+      ],
+    },
+  ],
+  กองอัศวินดินนรก: [onSummon(ALL2, [when(HAS_ULT, [coresOff(3, { oneTarget: true })], [coresOff(1)])])],
+  'ชิกิกามิ อุระ': [
+    curse(ALL3),
+    onAttack(L23, [may('ระบุสปิริตที่เสื่อมสภาพของคู่แข่ง 1 ตัว แล้วโจมตีสปิริตนั้น', [{ do: 'chooseBlockers', filter: { types: SPIRIT, state: 'exhausted' }, direct: true }], { opponentHas: { types: SPIRIT, state: 'exhausted' } })]),
+  ],
+  // BS38-M015: เบิร์ส คอร์ 1 เม็ดของสปิริตคู่แข่งทุกตัว (มีอัลติเมท = 3 เม็ด) · Lv2 อัลติเมทของเราที่โจมตีอยู่ไม่มีสี
+  'อัศวินใหญ่ดินนรก ออลดา-กรานาทอส': [
+    {
+      kind: 'burst',
+      soul: true,
+      on: 'afterAllyDestroyedByOpponent',
+      steps: [when(HAS_ULT, [EVERY_OPP_CORE, EVERY_OPP_CORE, EVERY_OPP_CORE], [EVERY_OPP_CORE]), { do: 'summonThisFree' }],
+    },
+    { kind: 'trigger', on: 'allyAttack', levels: L23, ownTurnOnly: true, subject: { types: ['ultimate'] }, steps: [{ do: 'battleColorless', subject: true }] },
+  ],
+  // BS38-C016: การ์ดในมือ: สปิริต/อัลติเมทของคู่แข่งสูญสลายโดยเอฟเฟกต์ของสปิริต [มังกรมรณะ]/[ภูตอสรพิษ] ของเรา = อัญเชิญไม่จ่ายคอสต์ได้
+  'อสรพิษซากปรักลำดับที่สี่ รูอินอีล': [
+    {
+      kind: 'trigger',
+      zone: 'hand',
+      on: 'oppDepleted',
+      levels: [],
+      subject: { cause: { types: SPIRIT, anyOf: [{ family: DEATH_DRAGON }, { family: SERPENT }] } },
+      steps: [may('อัญเชิญการ์ดนี้ไม่จ่ายคอสต์', [{ do: 'summonCardFree', which: 'self' }])],
+    },
+  ],
+  'สวรรค์มืดสูงสุด สปิเนลดราก้อน': [
+    [
+      { kind: 'uHand', levels: [3, 4], color: 'purple' },
+      { kind: 'uHand', levels: [3, 4], color: 'white' },
+    ],
+    { kind: 'trigger', on: ['attack', 'block'], levels: [4], steps: [{ do: 'uTrigger', then: [{ do: 'opponentReserveToTrash' }] }] },
+  ],
+  // BS38-R051: Soul Drive (โซลคอร์ในรีเสิร์ฟ) คอร์ทั้งหมดของสปิริต/อัลติเมทคู่แข่ง 1 ตัวไปรีเสิร์ฟ · ต่อคอร์ที่ย้าย 1 เม็ด อัญเชิญสปิริตสีม่วงในแทรช 1 ใบ
+  'จอมเวทดินนรก ไดนาเอียล': [
+    onSummon(U345, [
+      may(
+        'Soul Drive: นำ (โซลคอร์) ในรีเสิร์ฟออกจากเกม เพื่อนำคอร์ทั้งหมดของสปิริต/อัลติเมทของคู่แข่ง 1 ตัวไปรีเสิร์ฟ',
+        [{ do: 'soulToVoid', fromReserve: true }, coresOff(99, { oneTarget: true, types: SPIRITISH }), { do: 'summonFromTrashFree', filter: { types: ['spirit'], color: 'purple' }, maxPer: { coresRemovedByThis: true } }],
+        { all: [{ soulInReserve: true }, { opponentHas: { types: SPIRITISH, minCores: 1 } }] },
+      ),
+    ]),
+    onAttack(U45, [destroy({ types: SPIRIT, state: 'exhausted' })]),
+  ],
+  'No.45 พาเลสเคป': [
+    { kind: 'trigger', on: 'allyUTriggerHit', levels: ALL2, noStack: true, steps: [{ do: 'draw', count: 1, per: { uTriggerHits: true } }] },
+    { kind: 'trigger', on: 'allyAttack', levels: L2, ownTurnOnly: true, subject: { types: ['ultimate'], soul: true }, steps: [coresOff(2, { oneTarget: true })] },
+  ],
+  อินเฟกชันชูต: [
+    {
+      kind: 'magic',
+      timing: 'flash',
+      steps: [coresOff(1, { oneTarget: true }), when({ depletedByThis: {} }, [coresOff(2, { oneTarget: true })]), when({ depletedByThis: {}, atLeast: 2 }, [coresOff(3, { oneTarget: true, types: SPIRITISH })])],
+    },
+  ],
+  มาร์เทอร์สฮาร์ต: [
+    { kind: 'magic', timing: 'main', steps: [{ do: 'destroyOwn', filter: { types: SPIRIT } }, { do: 'draw', count: 1, per: { destroyedLevelByThis: true } }] },
+    { kind: 'magic', timing: 'flash', steps: [{ do: 'buffChosen', amount: 2000, filter: { types: SPIRIT } }] },
+  ],
+  // BS38-PCP04: เบิร์ส อัญเชิญอัลติเมทที่ถูกทำลาย/สูญสลายตอนนั้นจากแทรช (Catalyze = ทำลายตัวที่เสื่อมสภาพแทน)
+  ดีพาร์เทดโซล: [
+    {
+      kind: 'burst',
+      soul: true,
+      on: 'afterAllyDestroyedByOpponent',
+      alsoDepleted: true,
+      subjectUltimatesOnly: true,
+      steps: [
+        when({ catalyzed: true }, [destroy({ types: SPIRITISH, state: 'exhausted' })], [{ do: 'summonFromTrashFree', filter: { types: ['ultimate'] }, fromSubject: true }]),
+        { do: 'payToUseFlash' },
+      ],
+    },
+    { kind: 'magic', timing: 'flash', steps: [coresOff(2, { types: SPIRITISH })] },
+  ],
+  ฟลายสกัล: [{ kind: 'trigger', on: 'destroyed', levels: ALL2, steps: [coresOff(2, { distinct: true, types: SPIRITISH })] }],
+  'ผู้ใช้เครื่องมือมาร คาเอลุม': [accel('flash', 4, { purple: 2 }, [destroy({ types: SPIRITISH, maxCores: 2 })]), onAttack(L23, [coresOff(1)])],
+  'จักรพรรดิรถศึก ดิลกัน': [
+    { kind: 'exhaustImmuneAllies', levels: ALL3, filter: { types: SPIRIT, nameIncludes: ['จักรพรรดิรถศึก ดิลกัน'] } },
+    { kind: 'trigger', on: 'oppAttackStepStart', levels: L23, if: sealed, steps: [may('ทำลายสปิริต/อัลติเมทที่มีคอร์มากที่สุดของคู่แข่ง 1 ตัว', [destroy({ types: SPIRITISH, mostCores: true })], { opponentHas: { types: SPIRITISH } })] }],
+  'งูน้ำยักษ์ ไฮโดรเจน': [
+    accel('main', 4, { purple: 2 }, [
+      { do: 'summonFromTrashFree', filter: { anyOf: [{ types: ['spirit'], color: 'purple', family: CROWN }, { types: ['brave'], color: 'purple', family: STAR_SOUL }] } },
+    ]),
+    onSummon(ALL2, [{ ...coresOff(1, { types: SPIRITISH }), per: { allies: { types: SPIRIT, family: CROWN } } } as Step]),
+  ],
+  // BS38-CRV023 อิมาจินเบรฟ
+  'มังกรปีกดำ เบิร์น-โครว์': [
+    IMAGINE_RULE,
+    onAttack([], [coresOff(1), when({ depletedByThis: {} }, [destroy(NEXUS)])]),
+    onAttack([], [may('นำคอร์ 1 เม็ดของสปิริตของคู่แข่งไปรีเสิร์ฟ: จั่วการ์ด 1 ใบ', [coresOff(1), draw()], { opponentHas: { types: SPIRIT, minCores: 1 } })]),
+  ],
+  // BS38-CRV028: แอทแท็คสเต็ปของผู้เล่นทุกคน ตัวที่มีคอร์ ≤2 โจมตี = คอร์ทั้งหมดของตัวนั้นลงแทรชของเจ้าของ · Lv2 ดรอว์สเต็ป ทิ้ง [ดาราจักร]/[วิญญาณดวงดาว] = จั่วเพิ่ม 2
+  เครื่องมือมารอาบเลือด: [
+    { kind: 'trigger', on: ['allyAttack', 'oppAttack'], levels: ALL2, steps: [when({ subjectIs: { maxCores: 2 } }, [{ do: 'subjectCoresToTrash', count: 99 }])] },
+    {
+      kind: 'drawStep',
+      levels: L2,
+      extraDraw: [],
+      before: [
+        may('ทิ้งการ์ดสปิริตเผ่า [ดาราจักร]/[วิญญาณดวงดาว] ในมือ 1 ใบ: จั่วเพิ่ม 2 ใบ', [{ do: 'discard', count: 1, filter: STARS }, { do: 'addDrawStepDraw', amount: 2 }], {
+          all: [{ handHas: STARS }, { deckAtLeast: 1 }],
+        }),
+      ],
+    },
+  ],
+  หอดูดาวเซ็กสแตนท์: [
+    onSummon(ALL2, [may('Seal: นำ (โซลคอร์) ของสปิริตเผ่า [ดาราจักร]/[วิญญาณดวงดาว] ของเราไปวางที่ไลฟ์', [{ do: 'seal', from: 'allies', filter: STARS }], { allyHas: { ...STARS, soul: true } })]),
+    { kind: 'trigger', on: 'allySummoned', levels: L2, if: sealed, subject: { types: ['spirit'], families: [GALAXY, STAR_SOUL] }, steps: [destroy({ types: ['ultimate'], state: 'exhausted' })] },
+  ],
+  // BS38-XRVX02: ระหว่าง Seal คอร์ที่ไม่ใช่โซลคอร์ไปวอยด์แทนแทรช (โซลคอร์ยังลงแทรช)
+  'เทพชั่วมกรมาร ชไตน์-บอร์ก (REVIVAL)': [
+    { kind: 'trigger', on: ['summon', 'destroyed'], levels: ALL3, steps: [{ do: 'returnFromTrash', filter: { color: 'purple' }, count: 1, per: { allies: EMPEROR_OR_CROWN } }] },
+    {
+      kind: 'trigger',
+      on: 'allyAttack',
+      levels: L23,
+      ownTurnOnly: true,
+      subject: { family: EMPEROR },
+      steps: [when(sealed, [{ ...coresOff(1, { types: SPIRITISH, to: 'trash' }), voidExceptSoul: true } as Step], [coresOff(1, { types: SPIRITISH, to: 'trash' })])],
+    },
+  ],
+  // BS38-X02: Triple U Trigger · ต่อฮิต คอร์ 2 เม็ดลงแทรช · Double Hit ไลฟ์ 1 ลงแทรช · Triple Hit ทิ้งมือคู่แข่ง 2 ใบแบบสุ่ม
+  'สี่ขุนนางมารแห่งดินนรก แม็กนาไมเซอร์': [
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: [3, 4],
+      steps: [
+        {
+          do: 'uTrigger',
+          triple: true,
+          then: [
+            { ...coresOff(2, { types: SPIRITISH, to: 'trash' }), per: { uTriggerHits: true } } as Step,
+            when({ uTriggerHitsAtLeast: 2 }, [{ do: 'opponentLifeToReserve', count: 1, to: 'trash' }]),
+            when({ uTriggerHitsAtLeast: 3 }, [{ do: 'opponentRandomDiscard', count: 2 }]),
+          ],
+        },
+      ],
+    },
+  ],
+  // ---------- เขียว ----------
+  ทันโฮโตะ: [QUICK, [
+    { kind: 'staticBp', levels: ALL3, if: sealed, scope: { self: true }, amount: 3000 },
+    { kind: 'familyAlso', levels: ALL3, if: sealed, family: CROWN },
+  ]],
+  'หน่วยลมนรก แอนท์แมน': [onSummon(ALL2, [{ do: 'voidCore', to: 'self', count: 1 }]), { kind: 'summonSymbol', levels: ALL2, filter: ULT, color: 'green', count: 1 }],
+  // BS38-C019: Lv2/3 สปิริตของเราตัวอื่นกลับขึ้นมือ/เด็ค (ทุกทาง) ในแอทแท็คสเต็ป = อัญเชิญ [จักรพรรดิเทพ]/[สิบมงกุฎ] จากมือไม่จ่ายคอสต์
+  'อัศวินลำดับที่แปด บลูเฮด': [
+    onAttack(ALL3, [may('เสื่อมสภาพสปิริต/อัลติเมทของคู่แข่ง 1 ตัว: นำคอร์จากวอยด์ 1 เม็ดมาวางที่รีเสิร์ฟ', [exhaust({ types: SPIRITISH }), { do: 'voidCore', to: 'reserve', count: 1 }], { opponentHas: { types: SPIRITISH, state: 'refresh' } })]),
+    {
+      kind: 'trigger',
+      on: 'allyReturned',
+      levels: L23,
+      attackStepOnly: true,
+      subject: { other: true },
+      steps: [may('อัญเชิญสปิริตเผ่า [จักรพรรดิเทพ]/[สิบมงกุฎ] ในมือ 1 ใบไม่จ่ายคอสต์', [{ do: 'summonFromHandFree', filter: EMPEROR_OR_CROWN }], { handHas: EMPEROR_OR_CROWN })],
+    },
+  ],
+  'สัตว์กระโดดลำดับที่แปด บูสต์-เช็คเกอร์': [QUICK, onSummon(ALL2, [when({ attackStep: true }, [{ do: 'exhaustAllOpponent', filter: { types: SPIRIT } }])])],
+  // BS38-C021: Lv2 สปิริตนี้ + อัลติเมทของเรา คอร์จะเหลือ 2 เม็ดหรือต่ำกว่าโดยคู่แข่งไม่ได้ (= ขั้นต่ำ 3)
+  'ทหารยามลมนรก สึโนฮาสะ-ชีลเดอร์': [
+    onSummon(ALL2, [{ do: 'voidCore', to: 'self', count: 1 }, { do: 'voidCore', to: 'ally', count: 1, filter: ULT }]),
+    [
+      { kind: 'coreFloor', levels: L2, self: true, filter: {}, min: 3 },
+      { kind: 'coreFloor', levels: L2, filter: ULT, min: 3 },
+    ],
+  ],
+  'จอมเวทลมนรก เซนทอร์': [
+    onAttack(ALL3, [
+      exhaust({ types: SPIRITISH }),
+      when(ULT_RUSH(1), [{ do: 'bounceOpponent', filter: { types: SPIRITISH, state: 'exhausted' } }]),
+      when(ULT_RUSH(2), [onceSteps('centaur', [{ do: 'refreshSelf' }])]),
+    ]),
+  ],
+  'ราชินีสัตว์กระโดดลำดับที่สอง อาร์เร-ควีน': [
+    { kind: 'burst', soul: true, on: 'afterLifeLost', steps: [{ do: 'summonThisFree' }] },
+    onSummon(ALL3, [{ do: 'bounceAllOpponent', filter: { types: SPIRITISH, state: 'exhausted' }, to: 'deckBottom' }]),
+    {
+      kind: 'trigger',
+      on: 'allyExhausted',
+      levels: L23,
+      attackStepOnly: true,
+      subject: { types: SPIRIT, families: [EMPEROR, CROWN], card: { excludeNames: ['ราชินีสัตว์กระโดดลำดับที่สอง อาร์เร-ควีน'] } },
+      steps: [{ do: 'refreshSelf' }],
+    },
+  ],
+  'สวรรค์ลมนรกสูงสุด คูร์บิเดนส์': [
+    [
+      { kind: 'uHand', levels: [3, 4], color: 'red' },
+      { kind: 'uHand', levels: [3, 4], color: 'green' },
+    ],
+    { kind: 'extraSymbol', levels: [4], if: OWN_ATTACK_STEP, color: 'green', count: 1, allies: { types: ['ultimate'], family: EVIL_GOD } },
+  ],
+  // BS38-R053: XU Trigger (ไลฟ์เราไม่เกิน 3 หลัง U Trigger) ฮิต = ต่อสปิริตที่เสื่อมสภาพของคู่แข่ง 1 ตัว เจ็มอัลติเมท +1 (จนจบการต่อสู้)
+  'ปีกใหญ่ทองคำ ไลโชกุส': [
+    onAttack([3, 4], [
+      { do: 'uTrigger', then: [{ do: 'exhaustAllOpponent', filter: { types: SPIRIT } }] },
+      when({ lifeAtMost: 3 }, [
+        { do: 'uTrigger', then: [{ do: 'symbolThisTurn', color: 'ultimate', count: 1, untilBattleEnd: true, per: { opponents: { types: SPIRIT, state: 'exhausted' } } }] },
+      ]),
+    ]),
+  ],
+  'No.9 ฮอร์สเชสต์นัททรี': [
+    { kind: 'trigger', on: 'allyReturnedToHand', levels: ALL2, attackStepOnly: true, steps: [exhaust({ types: SPIRITISH })] },
+    { kind: 'blockOpponentBurst', levels: L2, if: sealed },
+  ],
+  อัลติเมทธันเดอร์โบลต์: [{ kind: 'magic', timing: 'flash', steps: [{ do: 'turnTrigger', on: 'allyWonBattle', filter: ULT, steps: [life()] }] }],
+  // BS38-R071: (โซลคอร์) ของเราถูกนำออกจากเกมแล้ว (ไม่เหลือโซลคอร์ของเรา) = เสื่อมสภาพทั้งหมด + คอร์ 3 เม็ด
+  อินเฟอร์นัลวินด์: [
+    {
+      kind: 'magic',
+      timing: 'flash',
+      steps: [
+        when(
+          { ownSoulGone: true },
+          [{ do: 'exhaustAllOpponent', filter: { types: SPIRIT } }, { do: 'voidCore', to: 'allAllies', count: 3, filter: ULT }],
+          [exhaust({ types: SPIRIT }, 2), { do: 'voidCore', to: 'allAllies', count: 1, filter: ULT }],
+        ),
+      ],
+    },
+  ],
+  // BS38-XCP02 อิมาจินเบรฟ · Double Drive [จักรพรรดิเทพ]: คู่แข่งใช้การ์ดในมือไม่ได้ (ในการต่อสู้นี้)
+  'ซูเปอร์-เทพมารลม': [
+    IMAGINE_RULE,
+    ...(['right', 'left'] as const).map(() => onAttack([], [{ do: 'battleNoBurst' }, when({ doubleDrive: EMPEROR }, [{ do: 'battleNoHandFlash' }])])),
+  ],
+  'ผู้สำรวจลมนรก คาเงโร่-ซีคเกอร์': [
+    onSummon([3, 4], [when({ paidWithSoul: true }, [{ do: 'revealPickRestTrash', count: 3, filter: ULT }])]),
+    { kind: 'ultimateSymbolsAlso', levels: [4], colors: ['red', 'green'] },
+  ],
+  แดนเดอแรบบิท: [
+    onSummon(ALL2, [{ do: 'voidCore', to: 'reserve', count: 1 }, { do: 'voidCore', to: 'otherAlly', count: 1, filter: { types: SPIRIT, families: [STAR_SOUL, CROWN] } }]),
+    RESERVE_TO_HAND,
+  ],
+  โคโรคอร์น: [
+    {
+      kind: 'activated',
+      levels: ALL2,
+      timing: 'attackFlash',
+      label: 'นำสปิริตที่มีเอฟเฟกต์ Quick ของเรา 1 ตัวกลับขึ้นมือ: ฟื้นสภาพสปิริตนี้',
+      if: { allyHas: QUICK_SPIRIT },
+      steps: [{ do: 'returnOwnToHand', filter: QUICK_SPIRIT }, { do: 'refreshSelf' }],
+    },
+    RESERVE_TO_HAND,
+  ],
+  'อัศวินดวงดาว เฮอร์คิวลี Ω': [
+    { kind: 'quick', soul: true, attackStepOnly: true },
+    { kind: 'trigger', on: ['attack', 'block'], levels: L23, steps: [onceSteps('hercules', [{ do: 'refreshChosenAlly', filter: QUICK_SPIRIT, count: 1 }])] },
+  ],
+  // BS38-RRV024 อิมาจินเบรฟ
+  'นกพันดาบ คาเครน': [
+    IMAGINE_RULE,
+    onAttack([], [
+      { do: 'bounceOpponent', filter: { types: SPIRIT, state: 'exhausted' } },
+      { do: 'bounceOpponent', filter: { types: ['ultimate'], state: 'exhausted' } },
+    ]),
+    onAttack([], [exhaust({ types: SPIRIT }), exhaust(ULT), { do: 'voidCore', to: 'ally', count: 1, per: { exhaustedByThis: true } }]),
+  ],
+  ศาลอ็อกแทนท์: [
+    onSummon(ALL2, [may('Seal: นำ (โซลคอร์) ของสปิริตเผ่า [ดาราจักร]/[วิญญาณดวงดาว] ของเราไปวางที่ไลฟ์', [{ do: 'seal', from: 'allies', filter: STARS }], { allyHas: { ...STARS, soul: true } })]),
+    { kind: 'trigger', on: 'endStep', levels: L2, ownTurnOnly: true, if: sealed, steps: [{ do: 'refreshAllAllies', filter: STARS }] },
+  ],
+  // BS38-RRV037: ล็อกฟื้นสภาพจนเอนด์สเต็ปของเราผ่านไป 5 ครั้ง (นับตอนจบเทิร์น) + คอร์ข้างเด็ค 5 เม็ด
+  แคสซิโอเปียซีล: [
+    { kind: 'trashImmune' },
+    { kind: 'magic', timing: 'flash', steps: [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRITISH }, lockEndSteps: 5 }, { do: 'deckSideCores', count: 5 }] },
+  ],
+  'เทพนักรบปูยักษ์ แคนเซิร์ด (REVIVAL)': [
+    { kind: 'trigger', on: 'allyAttack', levels: ALL2, ownTurnOnly: true, attackStepOnly: true, subject: { families: [EMPEROR, CROWN] }, steps: [{ do: 'pairBlock', count: 2, attacker: 'subject' }] },
+    { kind: 'trigger', on: 'attackHitLife', levels: L2, if: { selfBraveHas: { family: IMAGINE } }, steps: [life(), onceSteps('cancerd-rv', [{ do: 'refreshSelf' }])] },
+  ],
+  'อัศวินขาวลำดับที่สอง อัลไพน์-บิท': [
+    QUICK,
+    {
+      kind: 'trigger',
+      on: ['allyAttack', 'allyBlock'],
+      levels: ALL3,
+      attackStepOnly: true,
+      subject: { textIncludes: ['Quick'] },
+      steps: [{ do: 'trashCoresSpread', anywhere: true, upTo: true, filter: { types: SPIRIT, color: 'green' } }],
+    },
+  ],
+  // BS38-XX01: Soul Drive เปิดจนได้อัลติเมท 3 ใบ อัญเชิญทั้งหมดไม่สนเงื่อนไข · Lv4 การโจมตีของอัลติเมทเราทำให้ไลฟ์คู่แข่งลด = ไลฟ์ 1 ไปวอยด์
+  'สี่ขุนนางมารแห่งลมนรก แวนดีล': [
+    onAttack([3, 4], [
+      may(
+        'Soul Drive: นำ (โซลคอร์) บนอัลติเมทนี้ออกจากเกม เพื่อเปิดเด็คจนได้อัลติเมท 3 ใบ แล้วอัญเชิญทั้งหมด',
+        [{ do: 'soulToVoid' }, { do: 'revealSummon', count: 0, untilMatches: 3, filter: ULT, max: null, ignoreCondition: true, rest: 'trash' }],
+        { soulOnSelf: true },
+      ),
+    ]),
+    { kind: 'trigger', on: 'allyAttackHitLife', levels: [4], ownTurnOnly: true, attackStepOnly: true, subject: ULT, steps: [{ do: 'opponentLifeToReserve', count: 1, to: 'void' }] },
+  ],
+  // ---------- เหลือง ----------
+  เมโลฟูริน: [
+    { kind: 'trigger', on: ['attack', 'block'], levels: ALL3, steps: [{ do: 'atBattleEnd', steps: [{ do: 'destroySelf' }] }] },
+    { kind: 'trigger', on: 'destroyed', levels: L23, steps: [{ do: 'returnFromTrash', filter: { types: ['spirit'], family: EMPEROR }, count: 1 }] },
+  ],
+  // BS38-C033: ระหว่าง Seal นับคอสต์ 2/3 (แทนคอสต์ 2)
+  พิทเพนตัน: [
+    {
+      kind: 'trigger',
+      on: 'allyDestroyed',
+      levels: ALL3,
+      attackStepOnly: true,
+      subject: { types: SPIRIT, card: { costs: [2, 3] } },
+      steps: [when(sealed, [draw()], [when({ subjectIs: { cost: 2 } }, [draw()])])],
+    },
+  ],
+  'สึนะวาตะรี-เมาส์': [
+    { kind: 'staticBp', levels: ALL3, scope: { self: true }, amount: 2000, perAllies: { types: SPIRIT, cost: 2 } },
+    { kind: 'familyAlso', levels: L3, if: sealed, family: CROWN, allies: { types: SPIRIT, cost: 2 } },
+  ],
+  'ฟรุตเซล นานาบะ': [
+    onSummon(ALL2, [
+      may('Mealtiply: เปิดการ์ดจากบนสุดเด็ค 2 ใบ (อัญเชิญสปิริตเผ่า [แปรรูป] คอสต์ 2/4/6 1 ใบ)', [{ do: 'revealSummon', count: 2, filter: { ...FRUIT_SPIRIT, costs: [2, 4, 6] }, max: 1, rest: 'trash', mealtiply: true }], { deckAtLeast: 1 }),
+    ]),
+  ],
+  // BS38-R036: การ์ดในมือ/แทรช "เมื่อเรา Seal" อัญเชิญตัวเองไม่จ่ายคอสต์ได้
+  [TRAPEZE]: [
+    fromHandOrTrash('ownSealed', [may('อัญเชิญการ์ดนี้ไม่จ่ายคอสต์', [{ do: 'summonCardFree', which: 'self' }])]),
+    {
+      kind: 'trigger',
+      on: ['destroyedByOpponent', 'depletedByOpponent'],
+      levels: ALL2,
+      steps: [{ do: 'summonFreeHandOrTrash', filter: { ...FRUIT_SPIRIT, excludeNames: [TRAPEZE] }, max: 2 }],
+    },
+  ],
+  'วานรทองลำดับที่เจ็ด คันดามาดัน': [alsoColor(ALL3, 'blue'), { kind: 'handCostDelta', levels: ALL3, filter: { names: [HANUMARIN] }, delta: -1, perOutside: {} }],
+  'ภูตแห่งรสเลิศ คาโนโกะ': [
+    { kind: 'burst', soul: true, on: 'afterOpponentAttack', steps: [{ do: 'summonThisFree' }] },
+    onSummon(ALL3, [draw(), { do: 'draw', count: 1, per: { allies: { types: SPIRITISH, family: FRUIT } } }]),
+    { kind: 'trigger', on: ['attack', 'block'], levels: L23, steps: [{ do: 'debuffChosenOpponent', amount: 6000, filter: { types: SPIRIT }, destroyAtZero: true }] },
+  ],
+  // BS38-M039: ระหว่าง Seal ถือว่าคอสต์ 2 (บนสนาม/ในมือ) · เมื่อเรา Seal = นำสปิริต/อัลติเมทคู่แข่งกลับมือ · Lv2 ไม่เทียบ BP กับผู้ป้องกันคอสต์ ≥4
+  [JUGGLING]: [
+    [
+      { kind: 'allyCostSet', levels: ALL3, if: sealed, filter: { names: [JUGGLING] }, cost: 2 },
+      { kind: 'handCostSet', levels: [], self: true, filter: {}, cost: 2, if: sealed },
+    ],
+    { kind: 'trigger', on: 'ownSealed', levels: ALL3, steps: [{ do: 'bounceOpponent', filter: { types: SPIRITISH } }] },
+    { kind: 'unblockedVsCost', levels: L23, if: OWN_ATTACK_STEP, attacker: { types: SPIRIT, family: FRUIT }, minCost: 4 },
+  ],
+  // BS38-R056: เบิร์ส "ในเทิร์นนี้ สปิริต/อัลติเมทของคู่แข่งโจมตี/ป้องกันไม่ได้"
+  'เจ้าหญิงสวรรค์สูงสุด ฮิฟุมิ': [
+    { kind: 'burst', soul: true, on: 'afterLifeLost', steps: [{ do: 'opponentCannotAttack', types: ['spirit', 'ultimate', 'brave'], block: true }, { do: 'summonThisFree' }] },
+    [
+      { kind: 'uHand', levels: [4, 5], color: 'white' },
+      { kind: 'uHand', levels: [4, 5], color: 'yellow' },
+    ],
+  ],
+  'ตัวตลกทองคำ โกลเดนแฮม': [
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: [3, 4, 5],
+      steps: [
+        {
+          do: 'uTrigger',
+          double: true,
+          then: [
+            // ต่อ U Trigger ที่ฮิต 1 ครั้ง อัญเชิญ 1 ใบ (ฮิต 2 = ไม่เกิน 2 ใบ)
+            when({ uTriggerHitsAtLeast: 2 }, [{ do: 'summonFreeHandOrTrash', filter: FRUIT_SPIRIT, max: 2 }], [{ do: 'summonFreeHandOrTrash', filter: FRUIT_SPIRIT, max: 1 }]),
+            when({ uTriggerHitsAtLeast: 2 }, [{ do: 'battleUnblockable' }]),
+          ],
+        },
+      ],
+    },
+  ],
+  'No.39 ไฮวิสดอม': [
+    { kind: 'trigger', on: 'ownSealed', levels: ALL2, ownTurnOnly: true, mainStepOnly: true, if: { lifeAtMost: 5 }, steps: [{ do: 'gainLifeFromVoid', count: 1 }] },
+    { kind: 'allyCostSet', levels: L2, filter: { types: SPIRIT, hasBraves: true }, cost: 2, total: true },
+  ],
+  เมจิเชียนส์โพชั่น: [
+    { kind: 'trashImmune' },
+    { kind: 'magic', timing: 'flash', steps: [{ do: 'debuffChosenOpponent', amount: 2000, filter: { types: SPIRITISH } }, when(sealed, [{ do: 'refreshChosenAlly', filter: EMPEROR_OR_CROWN, count: 1 }])] },
+  ],
+  // BS38-R075: สปิริตที่อัญเชิญด้วยเอฟเฟกต์นี้ = chosenId (summonFromTrashFree)
+  ดราฟติงคอล: [
+    { kind: 'handCostSet', levels: [], self: true, filter: {}, cost: 3, if: sealed },
+    {
+      kind: 'magic',
+      timing: 'flash',
+      steps: [
+        may('อัญเชิญการ์ดสปิริตเผ่า [แปรรูป] ในแทรช 1 ใบไม่จ่ายคอสต์', [
+          { do: 'summonFromTrashFree', filter: FRUIT_SPIRIT, noTriggers: true },
+          when({ chosenIs: { costs: [2, 3] } }, [{ do: 'bounceOpponent', filter: { types: SPIRITISH } }]),
+        ]),
+      ],
+    },
+  ],
+  'วานรไม้ลำดับที่สาม นารา': [
+    accel('flash', 3, { yellow: 1, blue: 1 }, [{ do: 'showFromHandAny', filter: { ...ACCEL_SPIRIT, notSelf: true }, max: 1, then: [draw()] }]),
+    onSummon(ALL2, [{ do: 'outsideToHand', filter: { ...ACCEL_SPIRIT, colorsAny: ['green', 'yellow', 'blue'] }, any: true }]),
+  ],
+  'สุนัขดวงดาว โปเมรัน': [
+    {
+      kind: 'trigger',
+      on: 'destroyedByOpponent',
+      levels: ALL3,
+      steps: [
+        may('นำการ์ดสปิริตสีเหลืองที่มี Accel นอกมือ 1 ใบกลับขึ้นมือ: สปิริตนี้คงอยู่บนฟิลด์ (เสื่อมสภาพ)', [{ do: 'outsideToHand', filter: ACCEL_YELLOW }, { do: 'staySelfFromWaiting', voidCores: 0, exhausted: true }], {
+          outsideHas: ACCEL_YELLOW,
+        }),
+      ],
+    },
+  ],
+  โคกุมารุ: [{ kind: 'lifeLossOutsideGuard', levels: [] }, accel('main', 1, {}, [{ do: 'arrangeTop', count: 2 }])],
+  'ม้าดาวสวรรค์ เพกาซีดา': [
+    { kind: 'trigger', on: 'destroyedByOpponent', levels: ALL2, steps: [{ do: 'summonFreeHandOrTrash', filter: { types: ['spirit'], family: EMPEROR }, max: 1 }] },
+    { kind: 'trigger', on: 'destroyedByOpponent', levels: L2, steps: [draw(3), when(sealed, [may('ให้สปิริตนี้คงอยู่บนฟิลด์ (เสื่อมสภาพ)', [{ do: 'staySelfFromWaiting', voidCores: 0, exhausted: true }])])] },
+  ],
+  // BS38-CRV025 อิมาจินเบรฟ: ผู้รวมร่างถูกทำลาย = นำผู้รวมร่างจากแทรชขึ้นมือ (อิมาจินแยกออกตามกติกา)
+  ป๊อปโปล: [IMAGINE_RULE, ...(['right', 'left'] as const).map(() => ({ kind: 'trigger' as const, on: 'destroyed' as const, levels: [] as number[], steps: [{ do: 'selfFromTrashToHand' } as Step] }))],
+  นาฬิกาดอกไม้บอกเวลา: [
+    onSummon(ALL2, [may('Seal: นำ (โซลคอร์) ของสปิริตเผ่า [ดาราจักร]/[วิญญาณดวงดาว] ของเราไปวางที่ไลฟ์', [{ do: 'seal', from: 'allies', filter: STARS }], { allyHas: { ...STARS, soul: true } })]),
+    { kind: 'unblockableByCost', levels: L2, if: { all: [sealed, OWN_ATTACK_STEP] }, attacker: { types: SPIRIT, braveFamily: IMAGINE }, maxCost: 7 },
+  ],
+  มงกุฎแห่งท้องฟ้าดวงดาว: [
+    { kind: 'trigger', on: 'lifeLost', levels: ALL2, steps: [may('จั่วการ์ด 1 ใบ', [draw()], { deckAtLeast: 1 }), { do: 'summonFromHandFree', filter: { types: ['spirit'], maxCost: 2 } }] },
+    { kind: 'destroyRefreshedByEffect', levels: L2, colors: ['red', 'green', 'white', 'blue'], anySource: true },
+  ],
+  เมโลเดียสฮาร์ป: [{ kind: 'magic', timing: 'flash', steps: [{ do: 'negateChosenThisTurn', filter: { types: SPIRITISH } }] }],
+  'เทพแฝดจอมเวท เจมิไนซ์ (REVIVAL)': [
+    onSummon(ALL3, [draw(), { do: 'summonFromHandFree', filter: { types: ['spirit', 'brave'], families: [EMPEROR, CROWN, IMAGINE] } }]),
+    {
+      kind: 'trigger',
+      on: 'allySummoned',
+      levels: L23,
+      subject: { types: SPIRIT, families: [EMPEROR, CROWN], paid: true, other: true },
+      steps: [{ do: 'summonFromHandFree', filter: { types: ['spirit'], sameFamilyAs: 'subject' } }],
+    },
+  ],
+  [MAUCHU]: [
+    onSummon(ALL3, [may('Seal: นำ (โซลคอร์) ในรีเสิร์ฟไปวางที่ไลฟ์', [{ do: 'seal', from: 'reserve' }], { soulInReserve: true })]),
+    { kind: 'braveIgnoreCondition', levels: ALL3, filter: { names: [MAUCHU] } },
+    { kind: 'effectDestroyStay', levels: L23, if: { all: [sealed, { attackStep: true }] }, allies: EMPEROR_OR_CROWN, sameState: true },
+  ],
+  // BS38-XX02: วางการ์ดสปิริต/เมจิคในมือไม่เกิน 3 ใบนอกมือ จั่วเท่าจำนวน → ใช้ Accel ของการ์ดเหล่านั้นทั้งหมดฟรีได้
+  'มังกรต้นกำเนิดแห่งสีเหลือง เดลฟินิวต์': [
+    onSummon(ALL3, [{ do: 'showFromHandAny', filter: { types: ['spirit', 'magic'] }, max: 3, then: [{ do: 'draw', count: 1, per: { shownByThis: true } }, { do: 'runShownAccels' }] }]),
+    { kind: 'effectImmune', levels: L3, if: sealed, scope: 'self', colors: ALL_COLORS, types: [...SHIELD_TYPES, 'ultimate'] },
   ],
 };

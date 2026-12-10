@@ -8,7 +8,7 @@ import { CardBack, CardFace } from './CardFace';
 import { CoreRow } from './Core';
 import { useLastInputTouch, useTouchInspected } from '../touch';
 
-type Place = 'hand' | 'field' | 'trash' | 'burst' | 'deck' | 'other';
+type Place = 'hand' | 'field' | 'trash' | 'burst' | 'deck' | 'advent' | 'other';
 
 function whereIs(s: GameState, cardId: string): Place {
   const p = s.players[s.cards[cardId]!.owner];
@@ -17,6 +17,8 @@ function whereIs(s: GameState, cardId: string): Place {
   if (p.trashCards.includes(cardId)) return 'trash';
   if (p.burst === cardId) return 'burst';
   if (p.deck.includes(cardId)) return 'deck';
+  // BS30: การ์ดต้น Advent (อยู่ใต้สปิริตที่ Advent)
+  if (p.field.some((id) => s.cards[id]!.advented?.includes(cardId))) return 'advent';
   return 'other';
 }
 
@@ -26,6 +28,7 @@ const PLACE_LABEL: Record<Place, string> = {
   trash: 'ใน Trash',
   burst: 'เซ็ทเป็น Burst',
   deck: 'แสดงจากเด็ค',
+  advent: 'การ์ดต้น Advent (อยู่ใต้การ์ดบนสนาม)',
   other: 'กำลังประมวลผล',
 };
 
@@ -401,6 +404,44 @@ export function AccelHeader({ a }: { a: NonNullable<ReturnType<typeof accelSplit
   );
 }
 
+/** BS30 Advent: แยกหัวบรรทัด "เงื่อนไข จังหวะ:" ออกจากข้อความเอฟเฟกต์ (ไม่ใช่ Advent = null) */
+export function adventSplit(e: TextEffect): { cond: string; timing: string; body: string } | null {
+  if (e.keyword !== 'Advent') return null;
+  const m = /^(.*?)\s*((?:แอทแท็คสเต็ป|เมนสเต็ป)[^:]*?)\s*:\s*/.exec(e.text);
+  if (!m) return null;
+  // บนการ์ดจริงชื่อเผ่าไม่มีวงเล็บ: "สิบมงกุฎ&คอสต์ตั้งแต่ 5"
+  const cond = m[1]!.replace(/\[([^\]]+)\]/g, '$1').replace(/\s*&\s*/g, '&').trim();
+  return { cond, timing: m[2]!.trim(), body: e.text.slice(m[0].length) };
+}
+
+/** BS30 ป้าย Advent (แบบบนการ์ดจริง: แถบเฉียงสีแดงชมพู ตัวอักษรขาวเอียง) */
+function AdventTag() {
+  return (
+    <span className="relative inline-flex h-5 shrink-0 -skew-x-12 items-center rounded-[3px] border border-white/90 bg-gradient-to-b from-[#fb7185] via-[#e11d48] to-[#9f1239] px-1.5 shadow-[0_0_6px_rgba(244,63,94,0.7)]">
+      <span className="skew-x-12 text-[12px] leading-none font-black text-white italic" style={{ textShadow: '0 1px 1px rgba(0,0,0,0.6)' }}>
+        Advent
+      </span>
+    </span>
+  );
+}
+
+/** BS30 Advent: แถบหัวแบบบนการ์ดจริง (Flash · ป้าย Advent · เงื่อนไขร่างต้น · [จังหวะ]) */
+export function AdventHeader({ a }: { a: NonNullable<ReturnType<typeof adventSplit>> }) {
+  const outline = '-1px -1px 0 #0b1530, 1px -1px 0 #0b1530, -1px 1px 0 #0b1530, 1px 1px 0 #0b1530, 0 1px 3px rgba(0,0,0,0.8)';
+  return (
+    <span className="flex w-full items-center gap-2 pt-1">
+      <span className="shrink-0 text-[15px] leading-none font-black text-white italic" style={{ textShadow: outline }}>
+        Flash
+      </span>
+      <span className="flex min-h-7 min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-sm border border-amber-200/80 bg-gradient-to-b from-[#6b1424] via-[#4a0d1c] to-[#2c0712] py-1 pr-1.5 pl-1.5">
+        <AdventTag />
+        <span className="text-[12.5px] leading-tight font-black text-white">{a.cond}</span>
+        <span className="text-[11px] leading-tight font-bold text-amber-200">[{a.timing}]</span>
+      </span>
+    </span>
+  );
+}
+
 /** ป้าย Flash ของสปิริตในมือ: "Flash [Quick]" ฯลฯ · [Quick Seal] = ป้าย Seal สองบรรทัดต่อท้าย */
 export function FlashKeywordBadge({ keyword }: { keyword?: string }) {
   if (keyword === 'Quick Seal')
@@ -717,9 +758,14 @@ export function CardInspector() {
                 {lv.bp !== undefined && <> · {lv.bp.toLocaleString()}</>}
               </span>
             ))}
+            {/* BS30: การ์ดใต้ Advent = ชิปเล็กท้ายแถวเลเวล (ไม่ดันกรอบเอฟเฟกต์ลง) · แตะ = พัดบนกระดาน */}
+            {onField && (card.advented?.length ?? 0) > 0 && <AdventUnderButton cardId={card.id} n={card.advented!.length} />}
           </div>
         )}
       </div>
+
+      {/* BS30: กำลังดูการ์ดต้น Advent = กลับไปดูการ์ดบนสนาม */}
+      {place === 'advent' && <AdventHost cardId={card.id} />}
 
       {/* เอฟเฟกต์ (เลื่อนอ่านได้) */}
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
@@ -744,6 +790,7 @@ export function CardInspector() {
     const auto = scripted.has(i);
     const hot = firing.includes(i);
     const accel = accelSplit(e);
+    const advent = adventSplit(e);
     return (
       <div
         key={i}
@@ -762,8 +809,9 @@ export function CardInspector() {
             </span>
           )}
           {/* Flash [Quick] / [Intense Quick] ฯลฯ ของสปิริตในมือ (เหมือนหน้าดูการ์ด) */}
-          {!e.timing && !accel && (e.keyword || e.flash) && <FlashKeywordBadge keyword={e.keyword} />}
+          {!e.timing && !accel && !advent && (e.keyword || e.flash) && <FlashKeywordBadge keyword={e.keyword} />}
           {accel && <AccelHeader a={accel} />}
+          {advent && <AdventHeader a={advent} />}
           {e.granted &&<span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ผู้รวมร่างได้รับ</span>}
           {e.hand && <span className="rounded bg-sky-700 px-1 text-[10px] font-bold text-white">บนมือ</span>}
           {e.whileBraved && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ขณะรวมร่าง</span>}
@@ -775,10 +823,46 @@ export function CardInspector() {
             </span>
           )}
         </div>
-        <p className={`text-[15px] leading-relaxed ${hot ? 'font-semibold text-amber-200' : active ? 'text-sky-200' : 'text-slate-300'}`}>
-          {e.timing === 'burst' ? <BurstText text={e.text} /> : <AbilityText text={accel ? accel.body : e.text} />}
+        <p
+          className={`text-[15px] leading-relaxed ${hot ? 'font-semibold text-amber-200' : active ? 'text-sky-200' : 'text-slate-300'} ${advent ? 'rounded-b-md border border-t-0 border-amber-200/60 bg-white/[0.05] px-2 py-1' : ''}`}
+        >
+          {e.timing === 'burst' ? <BurstText text={e.text} /> : <AbilityText text={accel ? accel.body : advent ? advent.body : e.text} />}
         </p>
       </div>
     );
   }
+}
+
+/** BS30: การ์ดบนสนามมีการ์ดซ้อนอยู่ข้างใต้ (Advent) → ชิปท้ายแถวเลเวล เปิดพัดบนกระดาน */
+function AdventUnderButton({ cardId, n }: { cardId: string; n: number }) {
+  const open = useGame((s) => s.adventFanHost === cardId);
+  return (
+    <button
+      type="button"
+      data-advent-under={cardId}
+      title="การ์ดที่ซ้อนอยู่ข้างใต้ (Advent) · แตะเพื่อดูบนกระดาน"
+      className={`ml-auto flex items-center gap-1 rounded border px-1.5 py-0.5 font-bold transition ${open ? 'border-amber-300 bg-amber-300 text-slate-950' : 'border-amber-300/70 bg-amber-950/50 text-amber-100 hover:bg-amber-900/60'}`}
+      onClick={() => useGame.setState((s) => ({ adventFanHost: s.adventFanHost === cardId ? null : cardId }))}
+    >
+      <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden>
+        <rect x="7" y="2.5" width="9" height="12" rx="1.5" />
+        <path d="M4 6v10.5A1.5 1.5 0 0 0 5.5 18H12" />
+      </svg>
+      <span className="whitespace-nowrap">การ์ดใต้ ×{n} {open ? '▴' : '▸'}</span>
+    </button>
+  );
+}
+
+/** BS30: กำลังดูการ์ดต้น Advent → ปุ่มกลับไปดูการ์ดที่ซ้อนทับอยู่ */
+function AdventHost({ cardId }: { cardId: string }) {
+  const host = useGame((s) => Object.values(s.state.cards).find((c) => c.advented?.includes(cardId)));
+  if (!host) return null;
+  return (
+    <div className="mx-3 mt-2 flex items-center justify-between gap-2 rounded-lg border border-amber-300/50 bg-amber-950/30 px-2 py-1.5 text-[11px] text-amber-100">
+      <span className="truncate">อยู่ใต้ {db.get(host.cardNo).name}</span>
+      <button type="button" className="shrink-0 rounded bg-amber-300 px-2 py-0.5 text-[11px] font-bold text-slate-950" onClick={() => useGame.setState({ pinned: host.id, hovered: null })}>
+        กลับไปดูการ์ดบนสนาม
+      </button>
+    </div>
+  );
 }

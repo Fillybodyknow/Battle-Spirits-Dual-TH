@@ -1384,3 +1384,101 @@ body.fx-soul-drive [data-attack-arrow] { opacity: 0; transition: opacity 0.2s; }
   33% { opacity: .85; } 41% { opacity: .15; } 50% { opacity: .7; } 60% { opacity: .2; } 70% { opacity: .5; } 82% { opacity: .1; } 100% { opacity: 0; }
 }
 @keyframes neg-tag { 0% { opacity: 0; transform: translateY(4px); } 12%, 82% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; } }
+
+/* BS30 Advent: ร่างต้นที่ตรงเงื่อนไขตอนเลือก (AdventAura ใน Board.tsx · วนตลอด: opacity/transform เท่านั้น ไม่ใช้ตัวแปร CSS) */
+@keyframes adv-edge { from { opacity: 0.25; } to { opacity: 1; } }
+@keyframes adv-rise {
+  0% { opacity: 0; transform: translate(-50%, 16px) scaleY(0.5); }
+  12% { opacity: 1; }
+  45% { opacity: 0.85; }
+  62% { opacity: 0; transform: translate(-50%, -30px) scaleY(1); }
+  100% { opacity: 0; transform: translate(-50%, -30px) scaleY(1); }
+}
+
+/* BS30 Advent (AdventFx · เล่นครั้งเดียว) แบ่ง 3 ช่วง แต่ละ keyframes นับ 0–100% ในช่วงของตัวเอง:
+   a = เรียกแสง (ADVENT_CALL_MS): ป้ายเลือกขยายออก + ร่างต้นกลายเป็นแผ่นแสงขาวทอง → ลำแสงแคบพุ่งขึ้นสุดขอบจอ
+   b = การ์ด Advent กลางจอ (ADVENT_CENTER_MS · ไม่มีเมื่อเล่น Cut-in X-Rare): จอวาบ + การ์ดขาวจ้าแล้วสีค่อยกลับ + ริบบิ้นแสงวงรีใหญ่หมุนผ่าน + ละอองทอง → ค้างนิ่ง
+   l = โยนลงสนาม (ADVENT_LAND_MS): ซูมเข้ากล้อง → เอียงโฉบลง → ลอยเหนือร่างต้น (มีเงา) → วางลง 80% (การ์ดวาบขาว + แสงทองจากช่อง)
+   ท่าบินของการ์ด (ช่วง l / การ์ดที่ถูกถอด) ใช้ Web Animations API ใน AdventFx.tsx: ห้ามใช้ตัวแปร CSS ใน keyframes (การ์ดจอทำแทนไม่ได้ = กระตุกตอน React อัปเดตกระดาน)
+   d = ถอดการ์ดข้างใต้ (ADVENT_DETACH_MS · AdventDetachFx) */
+@keyframes adv-dim-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes adv-dim-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes adv-hide { to { opacity: 0; } }
+@keyframes adv-a-mark { 0% { opacity: 1; transform: scale(1); } 30%, 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes adv-a-glow {
+  0% { opacity: 0; }
+  28% { opacity: 1; }
+  100% { opacity: 0.92; }
+}
+@keyframes adv-a-aura {
+  0% { opacity: 0; transform: scale(0.6); }
+  30% { opacity: 1; transform: scale(1.1); }
+  60% { opacity: 0.8; transform: scale(1); }
+  85%, 100% { opacity: 0; transform: scale(0.8); }
+}
+/* ร่างต้น (แผ่นแสง) ยืดขึ้นไปกับลำแสงแล้วหายไป · ค้างหายจนจบฉาก (both) */
+@keyframes adv-a-lift {
+  0%, 40% { opacity: 1; transform: translateY(0) scale(1, 1); }
+  52% { opacity: 1; transform: translateY(-6%) scale(0.86, 1.12); }
+  68% { opacity: 0.5; transform: translateY(-40%) scale(0.5, 1.7); }
+  78%, 100% { opacity: 0; transform: translateY(-90%) scale(0.3, 2.2); }
+}
+@keyframes adv-a-beam {
+  0%, 34% { opacity: 0; transform: scaleY(0); }
+  40% { opacity: 1; transform: scaleY(0.12); }
+  62% { opacity: 1; transform: scaleY(1); }
+  85% { opacity: 0.9; transform: scaleX(0.8) scaleY(1); }
+  100% { opacity: 0; transform: scaleX(0.35) scaleY(1); }
+}
+@keyframes adv-a-haze {
+  0%, 36% { opacity: 0; transform: scaleY(0); }
+  64% { opacity: 0.45; transform: scaleY(1); }
+  100% { opacity: 0; transform: scaleY(1); }
+}
+@keyframes adv-b-card {
+  0% { opacity: 0; transform: scale(1.22); animation-timing-function: cubic-bezier(.2,.7,.3,1); }
+  9% { opacity: 1; transform: scale(0.975); animation-timing-function: ease-in-out; }
+  15% { transform: scale(1.012); animation-timing-function: ease-in-out; }
+  21% { transform: scale(1); animation-timing-function: ease-in-out; }
+  100% { opacity: 1; transform: scale(1.06); }
+}
+/* กลางจอ: ลอยขึ้นลงช้า ๆ + เอียงนิด (ไม่นิ่งแข็ง) · จบที่ตำแหน่งเดิม */
+@keyframes adv-b-float {
+  0%, 18% { transform: translateY(0) rotate(0deg); }
+  45% { transform: translateY(-7px) rotate(-0.8deg); }
+  75% { transform: translateY(3px) rotate(0.6deg); }
+  100% { transform: translateY(0) rotate(0deg); }
+}
+@keyframes adv-b-white { 0%, 6% { opacity: 1; } 32%, 100% { opacity: 0; } }
+@keyframes adv-b-flash { 0% { opacity: 0; } 5% { opacity: 1; } 22%, 100% { opacity: 0; } }
+@keyframes adv-b-wave { 0% { opacity: 0; transform: scale(0.3); } 2% { opacity: 0.9; transform: scale(0.34); } 30%, 100% { opacity: 0; transform: scale(1.6); } }
+@keyframes adv-b-swirl {
+  0% { opacity: 0; transform: rotate(0deg); }
+  6% { opacity: 1; }
+  38% { opacity: 0.9; }
+  52%, 100% { opacity: 0; transform: rotate(230deg); }
+}
+@keyframes adv-b-mote {
+  0% { opacity: 0; transform: translate(0, 10px) scale(0.6); }
+  20% { opacity: 1; transform: translate(0, 0) scale(1); }
+  70% { opacity: 0.8; }
+  100% { opacity: 0; transform: translate(0, -40px) scale(0.5); }
+}
+@keyframes adv-b-text { 0%, 18% { opacity: 0; transform: translateY(8px); } 28% { opacity: 1; transform: translateY(0); } 88% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes adv-l-white { 0%, 79% { opacity: 0; } 82% { opacity: 0.95; } 100% { opacity: 0; } }
+@keyframes adv-l-shadow { 0%, 46% { opacity: 0; transform: scale(1.35); } 66% { opacity: 0.55; transform: scale(1.18); } 80% { opacity: 0.6; transform: scale(1); } 84%, 100% { opacity: 0; transform: scale(1); } }
+@keyframes adv-l-zone { 0%, 79% { opacity: 0; transform: scale(0.95); } 83% { opacity: 1; transform: scale(1.05); } 100% { opacity: 0; transform: scale(1.12); } }
+@keyframes adv-l-ring { 0%, 79% { opacity: 0; transform: scale(0.4); } 81% { opacity: 1; transform: scale(0.5); } 100% { opacity: 0; transform: scale(2.6); } }
+@keyframes adv-l-pillar {
+  0%, 79% { opacity: 0; transform: scaleY(0); }
+  84% { opacity: 0.9; transform: scaleY(1); }
+  100% { opacity: 0; transform: scaleY(1); }
+}
+/* d: ถอดการ์ดข้างใต้ */
+@keyframes adv-d-host { 0% { opacity: 1; } 46% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes adv-d-hostflash { 0% { opacity: 0; } 12% { opacity: 0.9; } 30%, 100% { opacity: 0; } }
+@keyframes adv-d-column { 0% { opacity: 0; transform: scaleY(0.2); } 14% { opacity: 0.8; transform: scaleY(1); } 36%, 100% { opacity: 0; transform: scaleY(1); } }
+@keyframes adv-d-srcglow { 0%, 70% { opacity: 0; } 78% { opacity: 1; } 100% { opacity: 0.6; } }
+@keyframes adv-d-trail { 0%, 42% { opacity: 0; transform: scaleX(0); animation-timing-function: cubic-bezier(.45,0,.25,1); } 74% { opacity: 1; transform: scaleX(1); } 96%, 100% { opacity: 0; transform: scaleX(1); } }
+@keyframes adv-d-ring { 0%, 36% { opacity: 0; transform: rotate(0deg) scale(0.9); } 46% { opacity: 1; } 82% { opacity: 0.8; } 100% { opacity: 0; transform: rotate(320deg) scale(1.05); } }
+@keyframes adv-d-gy { 0%, 74% { opacity: 0; transform: rotate(0deg) scale(0.5); } 82% { opacity: 1; transform: rotate(120deg) scale(1); } 100% { opacity: 0; transform: rotate(320deg) scale(1.15); } }

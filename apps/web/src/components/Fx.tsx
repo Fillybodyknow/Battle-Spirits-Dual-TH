@@ -14,6 +14,7 @@ import { MatchResult } from './MatchResult';
 import { DAMAGE_SHOWN } from './useHeld';
 import { CutInIdol, DivaImpact, DivaTrail, IdolFxView, IdolSparkles, isDivaCard, isSongCard, SongWaves, Star } from './IdolFx';
 import { GRAY_FROM, LIFT_AT, NegateFxView, SHOCK_FROM, SHOCK_TO, ShockOverlay } from './NegateFx';
+import { AdventDetachFx, AdventFx, AdventPickBar } from './AdventFx';
 
 /** เรียก onDone เมื่อครบเวลา (ms = null → ไม่ปิดเอง) */
 function useAutoDismiss(onDone: () => void, ms: number | null) {
@@ -902,14 +903,22 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
         <div className="flex skew-x-12 flex-col items-center gap-1">
           {fx.special && (
             <span className="bg-gradient-to-r from-rose-400 via-yellow-200 to-sky-400 bg-clip-text text-sm font-black tracking-[0.5em] text-transparent">
-              {rarity} RARE · SPECIAL SUMMON
+              {rarity} RARE · SPECIAL {fx.advent ? 'ADVENT' : 'SUMMON'}
             </span>
+          )}
+          {fx.advent && !fx.special && (
+            <span className="bg-gradient-to-r from-amber-200 via-yellow-100 to-amber-300 bg-clip-text text-sm font-black tracking-[0.5em] text-transparent">{rarity} RARE · ADVENT</span>
           )}
           <span className="bg-gradient-to-b from-white via-white to-slate-300 bg-clip-text text-4xl font-black tracking-wide text-transparent italic" style={{ filter: `drop-shadow(0 3px 0 #0f172a) drop-shadow(0 0 14px ${ray})` }}>
             {def.name}
           </span>
           <span className="text-sm text-slate-200">
-            {fx.braveOnto ? (
+            {fx.advent ? (
+              <>
+                Advent → ซ้อนบน {fx.advent} · Lv{fx.level}
+                {fx.bp > 0 && <span className="ml-2 font-bold text-yellow-300">BP {fx.bp.toLocaleString()}</span>}
+              </>
+            ) : fx.braveOnto ? (
               <>
                 อัญเชิญรวมร่าง → {fx.braveOnto}
                 {fx.bp > 0 && <span className="ml-2 font-bold text-emerald-300">BP +{fx.bp.toLocaleString()}</span>}
@@ -1182,9 +1191,14 @@ export function FxLayer() {
           <IdolFxView key={f.id} fx={f} onDone={() => dismiss(f.id)} />
         ) : f.kind === 'negate' ? (
           <NegateFxView key={f.id} fx={f} onDone={() => dismiss(f.id)} />
+        ) : f.kind === 'advent' ? (
+          <AdventFx key={f.id} fx={f} onDone={() => dismiss(f.id)} />
+        ) : f.kind === 'advDetach' ? (
+          <AdventDetachFx key={f.id} fx={f} onDone={() => dismiss(f.id)} />
         ) : null,
       )}
       <SpellStage />
+      <AdventPickBar />
       <SkipOverlay />
     </>
   );

@@ -47,6 +47,8 @@ export interface CardInstance {
   id: string;
   cardNo: string;
   owner: PlayerId;
+  /** BS30 Advent: การ์ดต้นทาง (煌臨元) ที่อยู่ใต้การ์ดนี้ (เก่าสุดก่อน) · ออกจากสนาม = ไปที่เดียวกัน */
+  advented?: string[];
   /**
    * สถานะรอ (待機状態 · กฎทางการ Ver.17.0): ถูกทำลาย/สูญสลายแล้ว ออกจาก field แต่ยังไม่ลงแทรช (อยู่ใน state.depleting)
    * คอร์/เบรฟยังอยู่บนการ์ด · level = Lv ก่อนรอ (cardLevel ใช้ค่านี้) · เจ็ม/จำนวนสปิริต/ความสามารถถาวรยังนับ (fieldSymbols / countAllies / staticSources)
@@ -109,6 +111,10 @@ export interface PersonalZones {
   life: string[];
   reserve: string[];
   trashCores: string[];
+  /** BS29 แคสซิโอเปียซีล: คอร์ข้างเด็ค (ย้ายไปรีเสิร์ฟครั้งละ 1 เม็ดในเอนด์สเต็ปของเรา · ใช้ทำอย่างอื่นไม่ได้) */
+  sideCores?: string[];
+  /** การ์ดที่วางคอร์ข้างเด็ค */
+  sideCoresBy?: string;
   /** การ์ดเมจิคไทป์ [เพลง] ที่วางบนฟิลด์ (BS07: ไม่ใช่การ์ดนอกมือ ใช้งานไม่ได้ วางแสดงเฉย ๆ) */
   songs?: string[];
 }
@@ -301,6 +307,8 @@ export interface Battle {
   levelBlock?: number;
   /** BS09 ไดบีท: ต้องป้องกันด้วยสปิริต 2 ตัว หรืออัลติเมท 2 ตัว (ใช้กลไกเดียวกับ levelBlock: levelBlock = 2) */
   pairBlock?: boolean;
+  /** BS30 เอ็กซ์ซี้ด ฟอร์มูล่า: จำนวนสปิริต/อัลติเมทของคู่แข่งที่ฝ่ายโจมตีทำลายในการต่อสู้นี้ */
+  attackerKills?: number;
   /** BS10 เจเนอรัล: ในการต่อสู้นี้เทียบ Lv แทน BP */
   compareLevel?: boolean;
   /** BS35 ฟรุตเชนจ์: เมื่อเทียบ BP สลับ BP ของทั้งสองฝ่าย */
@@ -381,7 +389,7 @@ export interface QueuedEffect {
   /** การ์ดที่ถูกทิ้งด้วย mill ล่าสุดของเอฟเฟกต์นี้ */
   milled?: string[];
   /** การ์ดที่เอฟเฟกต์นี้ทำลาย (BP ตอนถูกทำลาย / ประเภท) ใช้กับ ifDestroyed */
-  destroyedByThis?: { bp: number; type: string; opponent: boolean; /** เจ็มรวมตอนถูกทำลาย */ symbols?: number; /** BS26 */ id?: string; /** BS27 มีเบรฟรวมร่างอยู่ตอนถูกทำลาย */ braved?: boolean }[];
+  destroyedByThis?: { bp: number; type: string; opponent: boolean; /** เจ็มรวมตอนถูกทำลาย */ symbols?: number; /** BS26 */ id?: string; /** BS27 มีเบรฟรวมร่างอยู่ตอนถูกทำลาย */ braved?: boolean; /** BS29 Lv ตอนถูกทำลาย */ level?: number }[];
   /** BS09 refreshAllAllies: การ์ดที่ฟื้นสภาพโดยเอฟเฟกต์นี้ */
   refreshedByThis?: string[];
   /** BS10 สปิริตที่คู่แข่งเลือกเสื่อมสภาพด้วยเอฟเฟกต์นี้ (ไยบะโนะคามิ) */
@@ -423,6 +431,8 @@ export interface QueuedEffect {
   accel?: true;
   /** BS28 บลูบลูเบอร์รี่: Mealtiply ที่ทำงานอีกครั้ง (พลาดอีกไม่ปลุก mealtiplyMissed) */
   mealtiplyRetry?: true;
+  /** BS29: เบิร์สนี้ถูกสั่งใช้จากในมือ (เงื่อนไข burstFromHand) */
+  fromHandBurst?: true;
   /** การ์ดสปิริตที่ใช้เป็นเมจิค (alsoMagic / grantMagic): นับเป็นเมจิคสำหรับ Dispersion (เจ้าของโปรเจกต์กำหนด) */
   asMagic?: boolean;
   /** trigger oppHandIncreased: จำนวนการ์ดที่มือคู่แข่งเพิ่มขึ้น */
@@ -473,6 +483,8 @@ export interface QueuedEffect {
   exhaustedId?: string;
   /** BSC02 ทริคสเตอร์: จำนวนการ์ดที่ showFromHandAny วางแสดง */
   shownCount?: number;
+  /** BS29 เดลฟินิวต์: การ์ดที่ showFromHandAny ของเอฟเฟกต์นี้วางนอกมือ */
+  shownIds?: string[];
   /** BS16 Critical Hit: การ์ดที่ U Trigger ของเอฟเฟกต์นี้วางที่แทรช */
   uTriggerCardId?: string;
   /** BS24 หอดนตรีริธมิค (oncePerBatch): ต้นเหตุอื่นในครั้งเดียวกัน */
@@ -481,6 +493,8 @@ export interface QueuedEffect {
   uTriggerHits?: number;
   /** BS26 การ์ดที่เอฟเฟกต์นี้ทำให้สูญสลาย */
   depletedIds?: string[];
+  /** BS29: จำนวนคอร์ที่เอฟเฟกต์นี้นำออกจากการ์ด (coresOff · CountPer coresRemovedByThis) */
+  coresRemoved?: number;
   /** BS26 จำนวนการ์ดที่ returnAllFromTrash นำขึ้นมือ */
   returnedCount?: number;
   /** BS16 เบรฟครีเมชัน: เบรฟของสปิริตที่เอฟเฟกต์นี้ทำลายล่าสุด */
@@ -636,7 +650,7 @@ export interface GameState {
   /** 2VS2: ที่นั่งของทีมเจ้าของเทิร์นที่เซ็ทเบิร์สแล้วในเทิร์นนี้ (ต่างคนต่างเซ็ทได้คนละครั้ง: กติกา 15) */
   burstSetSeats?: Seat[];
   /** "ในเทิร์นนี้ ... โจมตีไม่ได้": การ์ดของ player ประเภท types โจมตีไม่ได้ในเทิร์น turn */
-  attackBans?: { player: PlayerId; turn: number; types: string[]; /** การ์ดต้นเหตุ: ตัวที่ไม่รับผลเอฟเฟกต์ของการ์ดนี้ (Shield / ก็อด-เซคส์) ยังโจมตีได้ */ sourceId?: string; /** BSC01: เฉพาะตัวที่ตรงตัวกรอง */ filter?: CardFilter }[];
+  attackBans?: { player: PlayerId; turn: number; types: string[]; /** การ์ดต้นเหตุ: ตัวที่ไม่รับผลเอฟเฟกต์ของการ์ดนี้ (Shield / ก็อด-เซคส์) ยังโจมตีได้ */ sourceId?: string; /** BSC01: เฉพาะตัวที่ตรงตัวกรอง */ filter?: CardFilter; /** BS29 ฮิฟุมิ: ป้องกันไม่ได้ด้วย */ block?: true }[];
   /** "ในเทิร์นนี้ สปิริตเราทั้งหมด BP+": สปิริตของ player ที่ตรง filter BP+amount ในเทิร์น turn */
   turnBuffs?: { player: PlayerId; turn: number; amount: number; filter?: CardFilter; sourceId?: string }[];
   /** เอฟเฟกต์ "เทิร์นละ 1 ครั้ง" ที่ใช้ไปแล้ว (player:cardNo:source) ล้างตอนจบเทิร์น */
@@ -669,7 +683,7 @@ export interface GameState {
   /** สปิริตที่ไม่ถูกป้องกันในเทิร์นนี้ */
   unblockableTurn?: { cardId: string; turn: number }[];
   /** "ในเทิร์นนี้, เมื่อ..." ที่เมจิคตั้งไว้ (ล้างเมื่อจบเทิร์น) */
-  turnTriggers?: { player: PlayerId; turn: number; on: 'allyDestroyed' | 'turnEnd' | 'allyUltExhausted' | 'allyBravedWonBattle' | 'allyAttackHitLife' | 'allySpiritToHand' | 'allyBlocked'; steps: Step[]; sourceId: string; paidWithSoul: boolean; filter?: CardFilter }[];
+  turnTriggers?: { player: PlayerId; turn: number; on: 'allyDestroyed' | 'turnEnd' | 'allyUltExhausted' | 'allyBravedWonBattle' | 'allyWonBattle' | 'allyAttackHitLife' | 'allySpiritToHand' | 'allyBlocked'; steps: Step[]; sourceId: string; paidWithSoul: boolean; filter?: CardFilter }[];
   /** Draw Step แบบกดจั่วเอง: ผู้เล่นที่ต้องกดจั่ว (ระหว่างนี้ทำ action อื่นไม่ได้) */
   awaitingDraw?: PlayerId;
   /** "ในเทิร์นนี้ สปิริตนั้นจะโจมตี/ป้องกันไม่ได้" */
@@ -787,7 +801,9 @@ export interface GameState {
   /** กติกา 16 Seal: การ์ดที่ Seal ล่าสุดของผู้เล่นนั้น (ต้นเหตุของตัวเลือกปลด Seal ตอนไลฟ์ลด) */
   sealBy?: Partial<Record<PlayerId, string>>;
   /** BS35 วิริจิโอรัส: การ์ดที่ฟื้นสภาพไม่ได้ตลอดเกม (ล้างเมื่อออกจากสนาม) */
-  refreshLocksGame?: { cardId: string; by: string; source: number }[];
+  /** BS30 ทเวลฟ์เอนเนอร์จี: ในเทิร์นนี้ การ์ดในมือของ player ที่ตรง filter มีคอสต์ cost */
+  turnHandCostSets?: { player: PlayerId; turn: number; filter: CardFilter; cost: number | 'life' }[];
+  refreshLocksGame?: { cardId: string; by: string; source: number; /** BS29 แคสซิโอเปียซีล: เหลือเอนด์สเต็ปของ player อีกกี่ครั้งจึงปลด */ endSteps?: number; player?: PlayerId }[];
   /** BS35 กลอเรียส-ชีพ: ผู้เล่นนี้เพิ่งทิ้งเด็คแทนการเสียไลฟ์ (step opponentLifeToReserve ที่รออยู่ข้าม 1 ครั้ง) */
   lifeGuardUsed?: PlayerId;
   /** BS29 รีแอคทีฟแบริเออร์: ไลฟ์ของผู้เล่นนี้ลดได้เพียง 1 ในครั้งนี้ */
@@ -802,7 +818,7 @@ export interface GameState {
   /** ในเทิร์นนี้ สปิริตทั้งหมดของ player ถือว่าเป็น Lv1 (สวนลอยฟ้า) */
   levelOneTurn?: { player: PlayerId; turn: number; /** BS24 บีฮีมอธ: อัลติเมทด้วย */ ultimates?: true }[];
   /** BS12 อาบิส-อโพคาลิพส์ / พันหัตถ์คันนนจู่โจม: ในเทิร์นนี้ถือว่าเป็น Lv สูงสุด (cardId ว่าง = สปิริตทั้งหมดของผู้เล่นนี้) */
-  maxLevelTurn?: { player: PlayerId; turn: number; cardId?: string; /** BS30 คาโนปุส: เฉพาะระหว่างการต่อสู้ที่ผู้โจมตีคือการ์ดนี้ */ battleOf?: string }[];
+  maxLevelTurn?: { player: PlayerId; turn: number; cardId?: string; /** BS30 คาโนปุส: เฉพาะระหว่างการต่อสู้ที่ผู้โจมตีคือการ์ดนี้ */ battleOf?: string; /** BS29 แดช-ยามันชี */ filter?: CardFilter }[];
   /** BS12 มิสึรุกิ: จำนวนสปิริต/อัลติเมทของคู่แข่ง (ของ controller) ที่เบิร์ส burstId ทำลาย/ทำให้สูญสลาย */
   burstKills?: { burstId: string; controller: PlayerId; count: number };
   /** ในเทิร์นนี้ การ์ดนี้ไม่ถูกทำลาย */
@@ -884,6 +900,8 @@ type ActionBody =
   /** timing: เอฟเฟกต์ที่จะใช้ ([Main] หรือ [Flash]) ไม่ระบุ = [Main] ถ้ามี ไม่งั้น [Flash]; ระหว่าง Flash timing ใช้ได้แค่ [Flash] */
   | { type: 'useMagic'; player: PlayerId; cardId: string; payment: string[]; timing?: 'main' | 'flash' }
   /** BS28 Accel: ใช้เอฟเฟกต์ Accel ของการ์ดสปิริตในมือ (จ่ายคอสต์ Accel ไม่วางคอร์) */
+  /** BS30 Advent (煌臨): การ์ดในมือวางซ้อนบนสปิริต targetId ของเรา · soulCoreId = โซลคอร์ที่ไปแทรช (ไม่ระบุ = รีเสิร์ฟ → สนาม → ไลฟ์) */
+  | { type: 'advent'; player: PlayerId; cardId: string; targetId: string; soulCoreId?: string }
   | { type: 'accel'; player: PlayerId; cardId: string; payment: string[]; /** BS28 ฮะนุมาริน: ใช้โดยไม่จ่ายคอสต์ แล้วอัญเชิญการ์ดนั้นแทนการวางนอกมือ */ free?: boolean }
   | { type: 'moveCores'; player: PlayerId; moves: { coreId: string; to: CoreTarget }[] }
   | { type: 'setBurst'; player: PlayerId; cardId: string }
@@ -1019,7 +1037,7 @@ export type GameEvent =
   /** การ์ดบนสนามกลับขึ้นมือเจ้าของ */
   | { type: 'bounced'; player: PlayerId; cardId: string }
   /** Core ใหม่จากวอยด์ (cardId null = รีเสิร์ฟ) */
-  | { type: 'voidCore'; player: PlayerId; cardId: string | null; count: number; trash?: true }
+  | { type: 'voidCore'; player: PlayerId; cardId: string | null; count: number; trash?: true; /** BS29 แคสซิโอเปียซีล: วางข้างเด็ค */ side?: true }
   | { type: 'soulToReserve'; cardId: string }
   /** นำ Soul Core จากแทรชมาวางบนการ์ดนี้ (โอเทนตะ) */
   | { type: 'soulFromTrash'; cardId: string }
@@ -1034,6 +1052,10 @@ export type GameEvent =
   | { type: 'braved'; cardId: string; hostId: string }
   /** BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: การ์ดในมือสลับกับสปิริตบนสนาม (fieldId = ตำแหน่งบนสนาม ตอนนี้เป็นการ์ดใบใหม่ · handId = ใบเดิมที่ขึ้นมือ) */
   | { type: 'cardSwapped'; player: PlayerId; fieldId: string; handId: string }
+  /** BS30 Advent: การ์ดบนสนาม cardId กลายเป็นการ์ดจากมือ (การ์ดเดิมไปอยู่ใต้ = sourceId) */
+  | { type: 'advented'; player: PlayerId; cardId: string; sourceId: string }
+  /** BS30: การ์ด Advent ต้นทาง sourceId ของ cardId ถูกทิ้ง */
+  | { type: 'adventSourceDiscarded'; player: PlayerId; cardId: string; sourceId: string }
   /** ผู้รวมร่างออกจากสนาม: Brave อยู่ต่อ (stays) หรือลง Trash */
   | { type: 'braveSeparated'; cardId: string; stays: boolean; /** ไม่คงอยู่: ตามร่างต้นไป (ไม่มี = แทรช) */ to?: 'hand' | 'deckTop' | 'deckBottom' }
   | { type: 'catalyze'; cardId: string; burstId: string; /** BSC03 บาเซล (U Trigger): สั่งใช้เบิร์สธรรมดาโดยไม่สนเงื่อนไข ไม่ใช่ Catalyze */ plain?: true }

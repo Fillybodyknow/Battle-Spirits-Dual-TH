@@ -15,6 +15,8 @@ export interface Ctx {
   lastLifeLost?: { player: PlayerId; amount: number };
   /** มือก่อนเลือก (resolveChoice): ตรวจว่ามือเพิ่มขึ้นโดยเอฟเฟกต์ระหว่างใช้ผลการเลือก (effects.ts flushChoiceHands) */
   choiceHands?: { before: Record<PlayerId, Set<string>>; controller: PlayerId };
+  /** BS29 เวอร์ทูสไอแลนด์: ผู้เล่นที่การ์ดในมือถูกทิ้ง (event discarded) ที่ยังไม่ได้ปลุก trigger ownHandDiscarded */
+  discards?: Set<PlayerId>;
 }
 
 /** ไลฟ์เสียได้อีกเท่าไรในเทิร์นนี้ (กำแพงผลึกขาว: รวมทั้งเทิร์นไม่เกิน 1) · ไม่มีเพดาน = Infinity */
@@ -40,6 +42,7 @@ export function emitStatic(ctx: Ctx, src: StaticSource | StaticSource[] | 'battl
 export function emit(ctx: Ctx, event: GameEvent): void {
   ctx.events.push(event);
   ctx.s.log.push(event);
+  if (event.type === 'discarded') (ctx.discards ??= new Set()).add(event.player);
   // P14 โคโตเนะ: นับสปิริต/อัลติเมทที่อัญเชิญในเทิร์นนี้
   if (event.type === 'summoned' && ctx.s.cards[event.cardId]) {
     const t = ctx.db.get(ctx.s.cards[event.cardId]!.cardNo).type;
@@ -251,6 +254,17 @@ export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts:
   delete card.battleBpDestroyUlt;
   delete card.battleExhaustUlt;
   delete card.battleStack;
+  // BS30 Advent: การ์ดต้นทาง (煌臨元) ไปที่เดียวกับการ์ดนี้ (กฎทางการ: 同じ場所に移動する)
+  if (card.advented?.length) {
+    const dest: BraveDest = to === 'trash' ? 'trash' : (opts.braveTo ?? to);
+    for (const src of card.advented) {
+      if (dest === 'trash') p.trashCards.push(src);
+      else if (dest === 'deckTop') p.deck.unshift(src);
+      else if (dest === 'deckBottom') p.deck.push(src);
+      else p.hand.push(src);
+    }
+    delete card.advented;
+  }
   // BS17 ออร์แกนปีกทองคำ: การ์ดใต้เน็กซัสถูกทิ้งเมื่อเน็กซัสออกจากฟิลด์
   if (card.under?.length) {
     p.trashCards.push(...card.under);
@@ -390,6 +404,8 @@ export function destroy(ctx: Ctx, cardId: string, by?: PlayerId, bySource?: stri
   // BS12 มิสึรุกิ: ถูกทำลายโดยเอฟเฟกต์ของเบิร์สที่นับอยู่
   const bk = ctx.s.burstKills;
   if (bk && spirit && bySource === bk.burstId && owner !== bk.controller) bk.count++;
+  // BS30 เอ็กซ์ซี้ด ฟอร์มูล่า: สปิริต/อัลติเมทของคู่แข่งที่ฝ่ายโจมตีทำลายในการต่อสู้นี้ ("โดยเรา" = เอฟเฟกต์ใดก็ได้ของเรา + เทียบ BP)
+  if (spirit && b && by && by !== owner && ctx.s.cards[b.attackerId]?.owner === by) b.attackerKills = (b.attackerKills ?? 0) + 1;
   if (spirit) braveKillLife(ctx, cardId);
   emit(ctx, { type: 'destroyed', cardId, cost, ...(bySource ? { bySource } : {}) });
   if (bpBan) emitStatic(ctx, bpBan);

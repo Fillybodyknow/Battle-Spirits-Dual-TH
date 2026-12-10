@@ -186,6 +186,8 @@ export function PromptBar() {
   const picked = useGame(pickedOf);
   const { confirmAttack, confirmBlock } = useGame.getState();
   const blockConfirm = useGame((s) => s.blockConfirm);
+  const adventPick = useGame((s) => s.adventPick);
+  const adventTarget = useGame((s) => s.adventTarget);
   const { dispatch, clearCores, choose, confirmEvolve, closeEvolve, confirmCores, cancelCores, multiNext, multiBack, multiAsSpirit } = useGame.getState();
   const actor = actingPlayer(state);
   const { battle, choice } = state;
@@ -261,6 +263,18 @@ export function PromptBar() {
     detail = `BP ${currentBp(state, db, blockConfirm).toLocaleString()} · กดปุ่ม "ป้องกัน" เพื่อยืนยัน · คลิกสปิริตตัวเดิมอีกครั้งเพื่อยกเลิก`;
     add('cancel', 'ยกเลิก', () => confirmBlock(false), 'secondary');
     add('block', 'ป้องกัน', () => confirmBlock(true), 'primary');
+  } else if (adventPick && state.cards[adventPick]) {
+    // BS30 Advent: เลือกร่างต้นบนสนาม (ร่างต้นที่ตรงเงื่อนไขเรืองแสงทอง) → ปุ่ม ADVENT บนการ์ด / ในแถบนี้ = ยืนยัน
+    highlight = true;
+    tag = 'target';
+    source = adventPick;
+    title = `Advent: ${cardName(state, adventPick)}`;
+    detail = adventTarget
+      ? `ซ้อนบน ${cardName(state, adventTarget)} · กดปุ่ม "Advent" เพื่อยืนยัน · แตะร่างต้นตัวอื่นเพื่อเปลี่ยน`
+      : 'แตะร่างต้นที่เรืองแสงสีทองบนสนาม เพื่อเลือกตัวที่จะซ้อน';
+    add('cancel', 'ยกเลิก', () => useGame.getState().cancelAdvent(), 'secondary');
+    if (adventTarget) add('advent', 'Advent', () => useGame.getState().confirmAdvent(), 'primary');
+    quick = () => useGame.getState().cancelAdvent();
   } else if (evolveCard) {
     // [Evolution]: เลือก Core บนสปิริตอื่นของเรา
     const after = simulateEvolve(state, evolveCard, selectedCores);
@@ -977,6 +991,11 @@ function MultiTrashFan({ owner }: { owner: PlayerId }) {
   );
 }
 
+/** หัวพัดการ์ดที่แสดง (ต่อท้ายด้วยข้อความเลือก): ปกติ = "แสดงการ์ดจากเด็ค" · BS30 การ์ด Advent ต้นทาง (ใต้การ์ดบนสนาม) = ข้อความเลือกบอกอยู่แล้ว */
+function revealFrom(player: PlayerId, step: string): string {
+  return step === 'discardAdventSource' ? 'ใต้การ์ดบนสนาม · ' : `${playerLabel(player)} แสดงการ์ดจากเด็ค · `;
+}
+
 /** หน้าต่างเลือกการ์ดที่ไม่ได้อยู่บนกระดาน (การ์ดที่เปิดจากเด็ค / ใน Trash) */
 export function ChoiceDialog() {
   const state = useGame((s) => s.state);
@@ -990,7 +1009,7 @@ export function ChoiceDialog() {
     // การ์ดในมือที่เลือกอัญเชิญ (เลยา-ควาโทร): ไม่เปิดให้อีกฝ่ายเห็น
     const shown = choice.kind === 'card' ? choice.revealed : choice.kind === 'multiSummon' && choice.step.do !== 'summonFromHandFree' ? choice.revealed : undefined;
     if (!shown?.length) return null;
-    return <RevealFan owner={choice.player} cardIds={shown} title={`${playerLabel(choice.player)} แสดงการ์ดจากเด็ค · กำลังเลือก…`} />;
+    return <RevealFan owner={choice.player} cardIds={shown} title={`${revealFrom(choice.player, 'step' in choice ? choice.step.do : '')}กำลังเลือก…`} />;
   }
   if (!blocking && choice?.kind === 'order') return <OrderPanel />;
   if (!blocking && choice?.kind === 'multiSummon') return <MultiPickFan />;
@@ -1025,7 +1044,7 @@ export function ChoiceDialog() {
         cardIds={choice.revealed}
         candidates={choice.candidates}
         onPick={(id) => choose(id)}
-        title={`${playerLabel(choice.player)} แสดงการ์ดจากเด็ค · ${choice.step.do === 'revealPickRestTrash' ? 'เลือก 1 ใบขึ้นมือ ที่เหลือลง Trash' : choice.prompt}`}
+        title={`${revealFrom(choice.player, choice.step.do)}${choice.step.do === 'revealPickRestTrash' ? 'เลือก 1 ใบขึ้นมือ ที่เหลือลง Trash' : choice.prompt}`}
         onSkip={choice.optional ? () => choose(null) : undefined}
       />
     );

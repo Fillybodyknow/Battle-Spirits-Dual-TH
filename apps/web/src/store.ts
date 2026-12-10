@@ -75,6 +75,8 @@ import {
   negatedBy,
   accelCostDef,
   accelUsable,
+  adventUsable,
+  adventTargets,
   accelFreeSource,
 } from '@bs/engine';
 
@@ -303,6 +305,8 @@ export function responseOptions(
   const activate = [...own, ...(noHand ? [] : handCards(s, player))].filter((id) => activatableAbilities(s, db, player, id).length > 0);
   // BS28 Accel จังหวะ Flash (ในมือเท่านั้น ไม่ใช่นอกมือ · จ่ายคอสต์ Accel ไหว) = นับรวมกับ Flash จากการ์ดในมือ
   if (!noHand) for (const id of p.hand) if (accelUsable(s, db, player, id) && (payableCost(s, db, player, accelCostDef(db.get(s.cards[id]!.cardNo))) <= cores || accelFreeSource(s, db, player))) activate.push(id);
+  // BS30 Advent (煌臨): การ์ดในมือวางซ้อนบนสปิริตของเรา (จังหวะ Flash ของแอทแท็คสเต็ป)
+  if (!noHand) for (const id of p.hand) if (adventUsable(s, db, player, id) && !activate.includes(id)) activate.push(id);
   const trash = p.trashCards.filter((id) => trashSummonRule(s, db, player, id) !== null);
   return { magic: noHand ? [] : magic, evolve, quick, activate, trash };
 }
@@ -617,6 +621,24 @@ export type Fx =
     }
   /** ฉากจบเกม: สนามผู้แพ้แตก → VICTORY/DEFEAT → แผงสรุปผล (delay = รอแอนิเมชันก่อนหน้า, ระหว่างรอนับเป็นแอนิเมชันที่ต้องเล่นให้จบ) */
   | { id: number; kind: 'result'; winner: PlayerId; reason: EndReason; delay: number }
+  /** BS30 Advent (煌臨): การ์ดจากมือ (from) ลอยขึ้นแล้วกระแทกลงซ้อนบนสปิริต cardId · oldCardNo = ร่างต้นที่ค้างให้เห็นจนกระแทก */
+  | {
+      id: number;
+      kind: 'advent';
+      cardId: string;
+      cardNo: string;
+      oldCardNo: string;
+      owner: PlayerId;
+      delay: number;
+      /** ช่วงกลาง (ms): การ์ด Advent กลางจอ (ADVENT_CENTER_MS) หรือเวลา Cut-in ของ X-Rare */
+      mid: number;
+      /** X-Rare ขึ้นไปที่เล่น Cut-in: ช่วงกลางไม่แสดงอะไร (Cut-in เล่นแทน) */
+      cut?: boolean;
+      /** X-Rare ขึ้นไป: แสงสีรุ้ง */
+      xrare?: boolean;
+    }
+  /** BS30 Advent: ทิ้งการ์ดต้นทาง (ถอดการ์ดข้างใต้) → การ์ดเลื่อนออกจากใต้การ์ดบนสนาม แล้วบินลงแทรช */
+  | { id: number; kind: 'advDetach'; cardId: string; hostNo: string; sourceNo: string; owner: PlayerId; delay: number }
   /** ฉากเปิดเกม: READY → VS → โยนเหรียญ (heads = ด้านทอง: คนที่ดูจอนี้เริ่มก่อน) → วาร์ป → DUEL */
   | { id: number; kind: 'intro'; heads: boolean; left: IntroSide; right: IntroSide }
   /** กดจั่วใน Draw Step: การ์ดที่ลอยกลางจอพลิกเปิดหน้า (ลีลาตามระดับความหายาก DRAW_TIER[tier]) ก่อนบินเข้ามือ */
@@ -669,6 +691,8 @@ export type Fx =
       special?: boolean;
       /** เบรฟที่อัญเชิญไปรวมร่างทันที: ชื่อผู้รวมร่าง (bp = BP+ ที่ให้) */
       braveOnto?: string;
+      /** BS30 Advent (X-Rare ขึ้นไป): ชื่อการ์ดต้น Advent ที่ถูกซ้อนทับ */
+      advent?: string;
     }
   | { id: number; kind: 'activate'; cardId: string; label: string; text: string; delay: number }
   /** การ์ดบนสนามที่เอฟเฟกต์ทำงาน: ยกขึ้น + เรืองแสง ก่อนผลของเอฟเฟกต์จะเกิด */
@@ -1160,7 +1184,8 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
   // ผลของการเลือกที่รออยู่: แสดงให้เห็นก่อนว่าเลือกอะไร แล้วผลค่อยตามมา
   const pc = prev.choice;
   const revealed = new Set<string>();
-  if (pc?.kind === 'card' && typeof pick === 'string') {
+  // BS30 ทิ้งการ์ด Advent ต้นทาง: ฉากถอดการ์ดข้างใต้ (advDetach) แสดงใบที่เลือกเอง ไม่ต้องมีพัด
+  if (pc?.kind === 'card' && typeof pick === 'string' && pc.step.do !== 'discardAdventSource') {
     if (pc.revealed) {
       pc.revealed.forEach((id) => revealed.add(id));
       // พัดหายพอดีตอนการ์ดเริ่มบินออก (ภาพบินจับตำแหน่งจากพัดตอนเริ่ม) ไม่ซ้อนกัน
@@ -1925,7 +1950,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         out.push({
           kind: 'float',
           // คอร์วอยด์ลงแทรช (เอปวิป): ป้ายขึ้นที่แทรช ไม่ใช่รีเสิร์ฟ
-          anchor: e.cardId ? `[data-field-card="${e.cardId}"]` : e.trash ? `[data-trash="${e.player}"]` : `[data-reserve="${e.player}"]`,
+          anchor: e.cardId ? `[data-field-card="${e.cardId}"]` : e.trash ? `[data-trash="${e.player}"]` : e.side ? `[data-deck="${e.player}"]` : `[data-reserve="${e.player}"]`,
           text: `+${e.count} Core`,
           tone: 'good',
           delay: t,
@@ -1981,6 +2006,31 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           t += T.braveJoin;
         }
         out.push({ kind: 'float', anchor: `[data-field-card="${e.hostId}"]`, text: 'BRAVE!', tone: 'good', delay: t, sound: 'brave' });
+        break;
+      }
+      case 'advented': {
+        // BS30 Advent (煌臨): การ์ดจากมือลอยขึ้น → เสาแสง + ADVENT → กระแทกลงซ้อนบนสปิริต (ตำแหน่งเดิม)
+        // X-Rare ขึ้นไป: Cut-in แบบเดียวกับอัญเชิญ X-Rare (ป้าย ADVENT) ก่อน แล้วการ์ดลอยจากกลางจอลงซ้อน (เสาแสงรุ้ง)
+        const advNo = s.cards[e.cardId]!.cardNo;
+        const advRank = rarityOf(db.get(advNo).rarity)?.rank ?? 0;
+        const xr = advRank >= 5;
+        // ลำดับ: แสงโพยพุ่งจากร่างต้น → พุ่งขึ้นสุดขอบจอ (ADVENT_CALL_MS) → การ์ด Advent กลางจอ / Cut-in X-Rare (mid) → ลงจากกลางจอไปซ้อนบนร่างต้น (ADVENT_LAND_MS)
+        // ฉากแสดงการ์ดเดิมทับช่องเป้าตลอด จนการ์ดใหม่กระแทกลง
+        const cut = xr && wantCutIn(s, events, e, advNo);
+        const special = advRank >= 6;
+        const mid = cut ? (special ? T.cutInSpecial : T.cutIn) : ADVENT_CENTER_MS;
+        out.push({ kind: 'advent', cardId: e.cardId, cardNo: advNo, oldCardNo: s.cards[e.sourceId]!.cardNo, owner: e.player, delay: t, mid, ...(cut ? { cut: true } : {}), ...(xr ? { xrare: true } : {}) });
+        if (cut) out.push({ kind: 'summon', cardId: e.cardId, level: cardLevel(s, db, e.cardId), bp: currentBpSafe(s, e.cardId), delay: t + ADVENT_CALL_MS, special, advent: db.get(s.cards[e.sourceId]!.cardNo).name });
+        t += ADVENT_CALL_MS + mid + ADVENT_LAND_MS;
+        break;
+      }
+      case 'adventSourceDiscarded': {
+        const host = s.cards[e.cardId];
+        const src = s.cards[e.sourceId];
+        if (host && src) {
+          out.push({ kind: 'advDetach', cardId: e.cardId, hostNo: host.cardNo, sourceNo: src.cardNo, owner: src.owner, delay: t });
+          t += ADVENT_DETACH_MS;
+        }
         break;
       }
       case 'cardSwapped': {
@@ -2260,6 +2310,13 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
 
 /** เวลาที่การ์ดทุบลงสนาม (ms หลังเริ่มบิน) = duration ของการบินใน FlyCard */
 /** เวลาของภาพการ์ดออกจากสนาม (ms): แตก/รวมฝุ่น → ดวงวิญญาณลอยลง Trash */
+/** BS30 ฉาก Advent (AdventFx) */
+/** ฉาก Advent: แสงโพยพุ่งจากร่างต้นแล้วพุ่งขึ้นสุดขอบจอ / การ์ด Advent กลางจอ (ไม่มี Cut-in) / ลงจากกลางจอไปซ้อนบนร่างต้น */
+export const ADVENT_CALL_MS = 1000;
+export const ADVENT_CENTER_MS = 1700;
+export const ADVENT_LAND_MS = 1150;
+/** ถอดการ์ดต้นทาง (ทิ้งการ์ดใต้ Advent) */
+export const ADVENT_DETACH_MS = 1300;
 export const GHOST_MS = { destroyBreak: 380, destroy: 1300, depleteGather: 700, deplete: 1450 } as const;
 
 export const PLAY_HIT = { normal: 560, heavy: 900 } as const;
@@ -2514,6 +2571,8 @@ export function isFxBlocking(fx: Fx[]): boolean {
   return fx.some(
     (f) =>
       f.kind === 'cardActivate' ||
+      f.kind === 'advent' ||
+      f.kind === 'advDetach' ||
       f.kind === 'intro' ||
       f.kind === 'chain' ||
       f.kind === 'reveal' ||
@@ -2901,7 +2960,7 @@ function playFxSounds(list: Fx[]) {
 // ---------------------------------------------------------------- ลากการ์ดจากมือ
 
 /** ปล่อยการ์ดบนมือที่สนาม จะทำอะไร (null = ปล่อยไม่ได้) */
-export type HandFieldAction = { kind: PlayKind; timing?: MagicTiming; label: string };
+export type HandFieldAction = { kind: PlayKind | /** BS30 Advent: ปล่อยแล้วเลือกร่างต้นบนสนาม */ 'advent'; timing?: MagicTiming; label: string };
 /**
  * ลากการ์ดในมือลงสนามแล้วปล่อย: ทำอะไรได้บ้าง (หลายอย่าง = สนามแบ่งเป็นช่องให้ปล่อยตามที่ต้องการ)
  * BS28 Accel: เมนสเต็ป = อัญเชิญ / ใช้ Accel [Main หรือ Flash] · จังหวะ Flash = ใช้ Accel [Flash] (+ Quick ถ้ามี)
@@ -2915,6 +2974,11 @@ export function handFieldActions(s: GameState, cardId: string): HandFieldAction[
     const ab = db.get(card.cardNo).abilities.find((a) => a.kind === 'accel');
     const t = ab?.kind === 'accel' && ab.timing === 'main' ? 'Main' : 'Flash';
     out.push({ kind: 'accel', label: out.length ? `ใช้ Accel [${t}]` : `ปล่อยเพื่อใช้ Accel [${t}]` });
+    if (out.length > 1) out[0] = { ...out[0]!, label: out[0]!.label.replace(/^ปล่อยเพื่อ/, '') };
+  }
+  // BS30 Advent: ปล่อยที่ไหนบนสนามก็ได้ → เลือกร่างต้นที่เรืองแสง
+  if (adventUsable(s, db, card.owner, cardId)) {
+    out.push({ kind: 'advent', label: out.length ? 'Advent' : 'ปล่อยเพื่อ Advent' });
     if (out.length > 1) out[0] = { ...out[0]!, label: out[0]!.label.replace(/^ปล่อยเพื่อ/, '') };
   }
   return out;
@@ -3215,6 +3279,15 @@ interface Store {
   braveDrag: string | null;
   /** อิมาจินเบรฟ (กติกา 17): กำลังเลือกสปิริตมารวมร่างฝั่งนี้ (แตะช่องว่างข้างอิมาจิน) */
   imagineLink: { imagine: string; side: 'right' | 'left' } | null;
+  /** BS30 Advent: การ์ดในมือที่กำลังเลือกร่างต้น (ร่างต้นที่ตรงเงื่อนไขเรืองแสง · คลิก = ขึ้นปุ่ม ADVENT บนการ์ดนั้น) */
+  adventPick: string | null;
+  /** ร่างต้นที่เลือกไว้ (รอกดปุ่ม ADVENT ยืนยัน) */
+  adventTarget: string | null;
+  /** พัดการ์ดใต้ Advent ที่เปิดอยู่ (การ์ดบนสนามที่ซ้อน) · เปิดจากป้ายบนการ์ด / ปุ่มในแผงรายละเอียดการ์ด */
+  adventFanHost: string | null;
+  startAdvent(cardId: string): void;
+  confirmAdvent(): void;
+  cancelAdvent(): void;
   /** from = อิมาจิน: ลากผู้รวมร่างตัวนี้ออกจากกลุ่ม (แยก/ย้ายเฉพาะฝั่งของตัวนี้) */
   startBraveDrag(cardId: string, from?: string): void;
   braveDragFrom: string | null;
@@ -4747,6 +4820,25 @@ export const useGame = create<Store>((set, get) => {
     handOrder: {},
     braveDrag: null,
     imagineLink: null,
+    adventPick: null,
+    adventTarget: null,
+    adventFanHost: null,
+    startAdvent(cardId) {
+      const { state } = get();
+      const owner = state.cards[cardId]?.owner;
+      if (!owner || !adventUsable(state, db, owner, cardId)) return;
+      // เลือกร่างต้นบนสนามเสมอ (เป้าเดียวก็เลือก) → ปุ่ม ADVENT บนการ์ด = ยืนยัน
+      set({ adventPick: cardId, adventTarget: null, selectedHandCard: null, pinned: null });
+    },
+    confirmAdvent() {
+      const { adventPick: ap, adventTarget: tg, state, dispatch } = get();
+      set({ adventPick: null, adventTarget: null });
+      const owner = ap ? state.cards[ap]?.owner : undefined;
+      if (ap && tg && owner && adventUsable(state, db, owner, ap) && adventTargets(state, db, owner, ap).includes(tg)) dispatch({ type: 'advent', player: owner, cardId: ap, targetId: tg });
+    },
+    cancelAdvent() {
+      set({ adventPick: null, adventTarget: null });
+    },
     burstDrag: null,
 
     braveDragFrom: null,
@@ -4799,6 +4891,7 @@ export const useGame = create<Store>((set, get) => {
         return;
       }
       const a = handFieldActions(state, handDrag)[index];
+      if (a?.kind === 'advent') return get().startAdvent(handDrag);
       if (a) openPlay(handDrag, a.kind, a.timing);
     },
 
@@ -5012,7 +5105,7 @@ export const useGame = create<Store>((set, get) => {
 
     clickHandCard(cardId) {
       const { state, selectedHandCard, choose } = get();
-      set({ pinned: cardId });
+      togglePinned(cardId);
       if (isChoiceCandidate(state, cardId)) return choose(cardId);
       // เลือกหลายใบทีเดียว: คลิก = เลือก/ยกเลิก
       if (isMultiCardCandidate(state, cardId)) return get().togglePick(cardId);
@@ -5209,7 +5302,21 @@ export const useGame = create<Store>((set, get) => {
       const { state, selectedCores, moveCoresTo, dispatch, evolveCard, choose } = get();
       const card = state.cards[cardId]!;
       const def = db.get(card.cardNo);
-      set({ pinned: cardId });
+      // BS30 Advent: กำลังเลือกร่างต้น · คลิกร่างต้นที่ตรงเงื่อนไข = ขึ้นปุ่ม ADVENT (คลิกซ้ำ = ยืนยัน) · การ์ดอื่น = ดูการ์ดตามปกติ
+      {
+        const ap = get().adventPick;
+        if (ap) {
+          const owner = state.cards[ap]?.owner;
+          if (owner && adventUsable(state, db, owner, ap) && adventTargets(state, db, owner, ap).includes(cardId)) {
+            if (get().adventTarget === cardId) return get().confirmAdvent();
+            set({ adventTarget: cardId });
+            return;
+          }
+          togglePinned(cardId);
+          return;
+        }
+      }
+      togglePinned(cardId);
 
       if (isChoiceCandidate(state, cardId)) return choose(cardId);
       // เลือกหลายใบทีเดียว: คลิก = เลือก/ยกเลิก
@@ -5275,3 +5382,8 @@ useGame.subscribe((n, p) => {
 // เครื่องมือทดสอบระหว่างพัฒนา (เฉพาะ dev server)
 // dev / build ทดสอบความลื่น (VITE_PERF_HOOKS=1 ตั้งเฉพาะตอนวัดในเครื่อง ไม่มีใน build ที่ขึ้นเว็บ): ให้สคริปต์ทดสอบเข้าถึง store
 if (import.meta.env.DEV || import.meta.env.VITE_PERF_HOOKS) Object.assign(globalThis, { __game: useGame, __db: db, __setPrefs: setPrefs });
+
+/** คลิกการ์ด = ปักแผงรายละเอียดการ์ด · คลิกใบเดิมที่ปักอยู่ซ้ำ = เลิกปัก (ผู้เล่นเสนอ 86.7.5: แผงบังหน้าจอ) */
+export function togglePinned(cardId: string): void {
+  useGame.setState((s) => ({ pinned: s.pinned === cardId ? null : cardId }));
+}

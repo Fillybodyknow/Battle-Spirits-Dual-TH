@@ -333,6 +333,44 @@ describe('Booster Set 16 (ขาว)', () => {
     expect(s.players.p2.field).toContain(stay);
   });
 
+  it('อัลติเมท แกรน-โวเดน: สปิริตที่ไม่รับผลเอฟเฟกต์ (ทาเคะนาชิ ฟอร์เทรส) ไม่นับในตัวที่ต้องเลือกคงไว้ (ผู้เล่นรายงาน 86.7.5: ต้องเลือก 3 แต่เลือกได้ 2 = ค้าง)', () => {
+    let s = setup();
+    const gw = put(s, 'p1', no('อัลติเมท แกรน-โวเดน'), 1);
+    const fort = put(s, 'p2', no('แปดอัศวินเก็นจิ ทาเคะนาชิ ฟอร์เทรส'), 1);
+    const a = put(s, 'p2', DARIU, 1);
+    const b = put(s, 'p2', DARIU, 1);
+    const c = put(s, 'p2', DARIU, 1);
+    const two = db.all().find((x) => x.type === 'spirit' && x.cost === 2 && !x.colors.includes('blue'))!.cardNo;
+    s.players.p2.deck.unshift(card(s, 'p2', two, 'hand')); // คอสต์ 2 = คงไว้ 2 ตัว
+    s.players.p2.hand.pop();
+    queue(s, 'p1', gw, [{ do: 'uTrigger', then: [{ do: 'keepBounceRest', keep: { uTriggerCost: true } }] }]);
+    s = act(s, { type: 'endMain', player: 'p1' });
+    for (let i = 0; i < 5 && s.choice && s.choice.kind !== 'multiCard'; i++) s = choose(s, s.choice.kind === 'option' ? Math.max(0, s.choice.options.findIndex((o) => o.startsWith('ไม่'))) : null);
+    expect(s.choice?.kind).toBe('multiCard');
+    if (s.choice?.kind !== 'multiCard') return;
+    expect(s.choice.candidates).not.toContain(fort);
+    expect(s.choice.budget?.min).toBe(2);
+    s = choose(s, { cards: [a, b] });
+    expect(s.players.p2.field).toEqual(expect.arrayContaining([fort, a, b]));
+    expect(s.players.p2.field).not.toContain(c);
+  });
+
+  it('อัลติเมท แกรน-โวเดน: ตัวที่รับผลได้มีไม่เกินจำนวนที่คงไว้ = ไม่ถาม ไม่มีอะไรกลับใต้สุดเด็ค', () => {
+    let s = setup();
+    const gw = put(s, 'p1', no('อัลติเมท แกรน-โวเดน'), 1);
+    const fort = put(s, 'p2', no('แปดอัศวินเก็นจิ ทาเคะนาชิ ฟอร์เทรส'), 1);
+    const a = put(s, 'p2', DARIU, 1);
+    const b = put(s, 'p2', DARIU, 1);
+    const three = db.all().find((x) => x.type === 'spirit' && x.cost === 3 && !x.colors.includes('blue'))!.cardNo;
+    s.players.p2.deck.unshift(card(s, 'p2', three, 'hand')); // คอสต์ 3 = คงไว้ 3 ตัว แต่รับผลได้แค่ 2
+    s.players.p2.hand.pop();
+    queue(s, 'p1', gw, [{ do: 'uTrigger', then: [{ do: 'keepBounceRest', keep: { uTriggerCost: true } }] }]);
+    s = act(s, { type: 'endMain', player: 'p1' });
+    for (let i = 0; i < 5 && s.choice; i++) s = choose(s, s.choice.kind === 'option' ? Math.max(0, s.choice.options.findIndex((o) => o.startsWith('ไม่'))) : null);
+    expect(s.choice).toBeNull();
+    expect(s.players.p2.field).toEqual(expect.arrayContaining([fort, a, b]));
+  });
+
   it('โอเชี่ยนคอล อัญเชิญสปิริตไม่มีข้อความเอฟเฟกต์ 3 ใบ = No.35 เมาท์เท่นเมาท์ทำงานครั้งเดียว (ผู้เล่นรายงาน 86.6.2: เคยทำงาน 3 ครั้ง)', () => {
     let s = setup();
     const mouth = put(s, 'p1', no('No.35 เมาท์เท่นเมาท์'), 0);

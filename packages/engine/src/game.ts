@@ -106,6 +106,10 @@ import {
   whileSummoning,
   summonNegatesOppDef,
   millCostReduceAb,
+  unblockedVsCostSource,
+  adventAbility,
+  adventSoulCores,
+  adventTargets,
 } from './rules';
 import {
   DEFAULT_CONFIG,
@@ -650,6 +654,8 @@ function endTurn(ctx: Ctx): void {
   for (const id of [...s.players[s.turnPlayer].field, ...teamTrash(s, s.turnPlayer)]) queueTriggers(ctx, id, 'endStep', batch);
   for (const id of [...s.players[opponentOf(s.turnPlayer)].field]) queueTriggers(ctx, id, 'oppEndStep', batch);
   queueOppStepStart(ctx, batch);
+  // BS29 แคสซิโอเปียซีล: คอร์ข้างเด็ค 1 เม็ดไปรีเสิร์ฟ
+  if (s.players[s.turnPlayer].sideCores?.length) enqueue(ctx, { controller: s.turnPlayer, sourceId: s.players[s.turnPlayer].sideCoresBy!, steps: [{ do: 'sideCoreToReserve' }], paidWithSoul: false, trashWhenDone: false, announce: false, batch });
   // BS14 เฟรยา: "เมื่อจบเทิร์นนี้, ..." (เอฟเฟกต์ที่ทำงานไปแล้วในเทิร์นนี้)
   for (const t of s.turnTriggers ?? []) {
     if (t.on !== 'turnEnd' || t.turn !== s.turn) continue;
@@ -669,6 +675,11 @@ function endTurn(ctx: Ctx): void {
 /** ส่งเทิร์นให้อีกฝ่าย */
 function finishTurn(ctx: Ctx): void {
   const { s } = ctx;
+  // BS29 แคสซิโอเปียซีล: เอนด์สเต็ปของผู้ควบคุมผ่านไป 1 ครั้ง
+  if (s.refreshLocksGame?.some((l) => l.endSteps && l.player === s.turnPlayer)) {
+    s.refreshLocksGame = s.refreshLocksGame.map((l) => (l.endSteps && l.player === s.turnPlayer ? { ...l, endSteps: l.endSteps - 1 } : l)).filter((l) => l.endSteps !== 0);
+    if (s.refreshLocksGame.length === 0) delete s.refreshLocksGame;
+  }
   // BS24 มาร์สบริงเกอร์: เมื่อจบเทิร์นของเรา ฟื้นสภาพอัลติเมท 3 ตัว แล้วทำแอทแท็คสเต็ป + เอนด์สเต็ปอีกครั้งได้
   const ex = s.turnEndExtra;
   if (ex && ex.turn === s.turn && ex.player === s.turnPlayer) {
@@ -1009,6 +1020,54 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
   },
 
   /** BS28 Accel: เอฟเฟกต์ของสปิริตจากมือ (ไม่ใช่การใช้เมจิค) · จ่ายคอสต์ Accel · จบแล้วการ์ดไปวางนอกมือ */
+  /** BS30 Advent (煌臨 · คู่มือกติกาทางการ "ADVENT"): ไม่ใช่การอัญเชิญ · คอร์/สถานะ/ผลที่ได้รับ/การต่อสู้ ติดไปกับการ์ดใบใหม่ */
+  advent(ctx, { player, cardId, targetId, soulCoreId }) {
+    const { s, db } = ctx;
+    const flash = s.battle?.flash;
+    if (!flash || s.phase !== 'attack') fail('WRONG_TIMING', 'Advent ใช้ได้ในจังหวะ Flash ของแอทแท็คสเต็ป');
+    if (flash!.priority !== player) fail('NOT_YOUR_PRIORITY', 'ยังไม่ถึงตาคุณใน Flash timing');
+    if (s.battle?.noFlash === player) fail('NO_FLASH', 'ในการต่อสู้นี้ใช้เอฟเฟกต์แฟลชไม่ได้');
+    if (s.battle?.noHandFlash === player) fail('NO_FLASH', 'ในการต่อสู้นี้ใช้การ์ดในมือในช่วง Flash ไม่ได้');
+    const def = cardInHand(ctx, player, cardId);
+    if ((s.shownCards ?? []).includes(cardId)) fail('NOT_IN_HAND', 'Advent จากการ์ดที่วางนอกมือไม่ได้');
+    if (!adventAbility(def)) fail('NO_SUCH_EFFECT', 'การ์ดนี้ไม่มี Advent');
+    if (!adventTargets(s, db, player, cardId).includes(targetId)) fail('INVALID_TARGET', 'สปิริตนี้ไม่ตรงเงื่อนไข Advent');
+    // โซลคอร์ไปแทรช (สนาม/รีเสิร์ฟ/ไลฟ์ของเรา)
+    const souls = adventSoulCores(s, player);
+    const soul = soulCoreId ?? souls[0];
+    if (!soul || !souls.includes(soul)) fail('NO_SOUL', 'ไม่มีโซลคอร์ที่ใช้ Advent ได้');
+    const p = s.players[player];
+    const holder = p.field.find((id) => s.cards[id]!.cores.includes(soul!));
+    if (holder) {
+      removeFrom(s.cards[holder]!.cores, soul!);
+      emit(ctx, { type: 'coresRemoved', cardId: holder, count: 1, to: 'trash' });
+    } else if (p.reserve.includes(soul!)) removeFrom(p.reserve, soul!);
+    else {
+      removeFrom(p.life, soul!);
+      emit(ctx, { type: 'lifeLost', player, amount: 1 });
+    }
+    p.trashCores.push(soul!);
+    // สลับรหัสการ์ด: id บนสนามคงเดิม (คอร์ เบรฟ สถานะ ผลที่ได้รับ การโจมตี/ป้องกัน ติดไป) · ใบเดิมไปอยู่ใต้ (煌臨元)
+    const f = s.cards[targetId]!;
+    const h = s.cards[cardId]!;
+    [f.cardNo, h.cardNo] = [h.cardNo, f.cardNo];
+    removeFrom(p.hand, cardId);
+    f.advented = [...(f.advented ?? []), cardId];
+    f.usedThisTurn = [];
+    emit(ctx, { type: 'advented', player, cardId: targetId, sourceId: cardId });
+    flash!.consecutivePasses = 0;
+    flash!.priority = opponentOf(player);
+    delete flash!.seatsPassed;
+    // เบรฟที่ไม่ตรงเงื่อนไขรวมร่างแล้ว = แยกทันที
+    for (const b of [...f.braves]) {
+      if (!braveFits(db.get(s.cards[b]!.cardNo), db.get(f.cardNo), { state: s, db, hostId: targetId, braveId: b }))
+        enqueue(ctx, { controller: player, sourceId: b, steps: [{ do: 'separateBraveId', braveId: b } as Step], paidWithSoul: false, trashWhenDone: false, announce: false });
+    }
+    checkDepletion(ctx);
+    if (s.players[player].field.includes(targetId)) queueTriggers(ctx, targetId, 'advent', newBatch(ctx));
+    runQueue(ctx);
+  },
+
   accel(ctx, { player, cardId, payment, free }) {
     const { s, db } = ctx;
     const flash = s.battle?.flash;
@@ -1982,6 +2041,14 @@ function resolveBattle(ctx: Ctx): void {
   if (battle.levelUnblock === attacker.owner && blockers.length > 0 && blockers.every((id) => cardLevel(s, db, attacker.id) >= cardLevel(s, db, id))) blockers = [];
   // BS28 โลกจันทราฯ: ไม่เทียบ BP และถือว่าไม่ถูกป้องกัน
   if (battle.asUnblocked) blockers = [];
+  // BS29 จักกลิงกาเรียน: เทียบ BP กับผู้ป้องกันคอสต์ตั้งแต่ N = ไม่เทียบ BP ถือว่าไม่ถูกป้องกัน
+  if (blockers.length > 0) {
+    const src = unblockedVsCostSource(s, db, attacker.id, blockers);
+    if (src) {
+      emitStatic(ctx, src);
+      blockers = [];
+    }
+  }
   if (blockers.length === 0) {
     // BS10 เพลิงจิ้งจอกอิมแพ็ค: สปิริตเผ่าที่ระบุของผู้ใช้ไม่ถูกป้องกัน → เจ็มกลายเป็นสีนั้น N เม็ด
     const siu = battle.symbolIfUnblocked;
@@ -2116,6 +2183,14 @@ function resolveBattle(ctx: Ctx): void {
         const victims = w === attacker.id ? destroyedBlockers : [attacker.id];
         const victimsSpiritOnly = victims.every((v) => ctx.db.get(s.cards[v]!.cardNo).type !== 'ultimate');
         for (const id of [...s.players[s.cards[w]!.owner].field]) queueTriggers(ctx, id, 'allyWonBattle', batch, { subject: w, victimsSpiritOnly });
+        // BS29 อัลติเมทธันเดอร์โบลต์: "ในเทิร์นนี้ เมื่ออัลติเมทของเราทำลายเฉพาะสปิริต/อัลติเมทของคู่แข่งจากการเทียบ BP"
+        {
+          const owner = s.cards[w]!.owner;
+          for (const t of s.turnTriggers ?? []) {
+            if (t.player !== owner || t.turn !== s.turn || t.on !== 'allyWonBattle' || (t.filter && !matchesFilter(s, ctx.db, w, t.filter))) continue;
+            enqueue(ctx, { controller: owner, sourceId: t.sourceId, steps: [...t.steps], paidWithSoul: t.paidWithSoul, trashWhenDone: false, subjectId: w, batch });
+          }
+        }
         // SD26 ซันเบรกเกอร์: "ในเทิร์นนี้ เมื่อสปิริต/อัลติเมทรวมร่างของเราทำลายเฉพาะฝ่ายคู่แข่งจากการเทียบ BP"
         if (s.cards[w]!.braves.length > 0) {
           const owner = s.cards[w]!.owner;

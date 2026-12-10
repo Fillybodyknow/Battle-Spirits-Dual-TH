@@ -309,6 +309,31 @@ describe('Booster Set 06', () => {
     expect(s.players.p1.hand).toHaveLength(0);
   });
 
+  it('คิชูด็อก: การ์ดในมือไม่รับผลเอฟเฟกต์ของคู่แข่ง (สมบัติลับแห่งจักรวรรดิทะเล) = การ์ดในมืออยู่ต่อ สนามยังไปใต้สุดเด็ค (ผู้เล่นรายงาน 86.7.5)', () => {
+    let s = setup();
+    put(s, 'p2', no('สุนัขเครื่องกล คิชูด็อก'), 1);
+    const mine = put(s, 'p1', DARIU, 2);
+    const treasure = put(s, 'p1', no('สมบัติลับแห่งจักรวรรดิทะเล'), 0);
+    const draw2 = inHand(s, 'p1', no('ดับเบิ้ลดรอว์'));
+    const hand = s.players.p1.hand.length; // รวมดับเบิ้ลดรอว์
+    s = useMagic(s, 'p1', draw2, 'main');
+    expect(s.players.p1.deck).toContain(mine);
+    expect(s.players.p1.deck).toContain(treasure);
+    expect(s.players.p1.field).toHaveLength(0);
+    // มือ: ไม่รวมเมจิคที่ใช้ + 2 ใบที่จั่ว
+    expect(s.players.p1.hand).toHaveLength(hand - 1 + 2);
+    expect(s.log.some((e) => e.type === 'staticApplied' && e.cardId === treasure)).toBe(true);
+  });
+
+  it('คิชูด็อกของเราเอง: มือไม่รับผลเอฟเฟกต์ของ "คู่แข่ง" เท่านั้น = การ์ดในมือเรายังไปใต้สุดเด็ค', () => {
+    let s = setup();
+    put(s, 'p1', no('สุนัขเครื่องกล คิชูด็อก'), 1);
+    put(s, 'p1', no('สมบัติลับแห่งจักรวรรดิทะเล'), 0);
+    const draw2 = inHand(s, 'p1', no('ดับเบิ้ลดรอว์'));
+    s = useMagic(s, 'p1', draw2, 'main');
+    expect(s.players.p1.hand).toHaveLength(0);
+  });
+
   it('ฮาคุโดวโทคาเงะ Lv2: คู่แข่งอัญเชิญสปิริตคอสต์ไม่เกิน 3 ใช้สัญลักษณ์ลดคอสต์ไม่ได้', () => {
     const s = setup();
     put(s, 'p1', DARIU, 1); // เจ็มแดง 1: ปกติดาริวคอสต์ 0

@@ -209,6 +209,10 @@ export function formatEvent(e: GameEvent, s: GameState): string | null {
       return `[Brave] ${name(e.cardId)} รวมร่างกับ ${name(e.hostId)}`;
     case 'cardSwapped':
       return `${playerLabel(e.player)} สลับ ${name(e.handId)} บนสนามกับ ${name(e.fieldId)} จากมือ (${name(e.handId)} ขึ้นมือ)`;
+    case 'advented':
+      return `${playerLabel(e.player)} Advent ${name(e.cardId)} ซ้อนบน ${name(e.sourceId)}`;
+    case 'adventSourceDiscarded':
+      return `${playerLabel(e.player)} ทิ้งการ์ด Advent ต้นทาง ${name(e.sourceId)} ของ ${name(e.cardId)}`;
     case 'braveSeparated':
       if (e.stays) return `${name(e.cardId)} แยกร่างและอยู่บนสนามต่อ`;
       if (e.to === 'hand') return `${name(e.cardId)} กลับขึ้นมือพร้อมผู้รวมร่าง`;

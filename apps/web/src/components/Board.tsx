@@ -1,14 +1,14 @@
-import { type CSSProperties, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
-import { accelCostDef, accelFreeSource, accelUsable, exhaustPaySources, millCostReduceAb, oppReservePaySource, isImagine, imagineOptions, imagineSide, burstSetDone, quickAbility, fieldCost, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId } from '@bs/engine';
+import { accelCostDef, accelFreeSource, accelUsable, exhaustPaySources, millCostReduceAb, oppReservePaySource, isImagine, imagineOptions, imagineSide, burstSetDone, quickAbility, fieldCost, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId, adventUsable, adventTargets } from '@bs/engine';
 import { COLOR_LABEL, playerLabel } from '../format';
 import { GEM_IMG, IMG } from '../assets';
 import type { Fx } from '../store';
 import { blockCandidates, braveExtent, braveSlot, controls, hiddenFrom, mine, braveHostOf, braveHosts, canDropBurst, canQuickSummon, handFieldActions, separatePlacement, viewPlayer, mySeat, partnerName } from '../store';
 import { setPrefs, usePrefs, type HandLayout } from '../prefs';
-import { castHandSlots, lessonRunning, sortHand, canSelectCore } from '../store';
+import { castHandSlots, lessonRunning, sortHand, canSelectCore, togglePinned } from '../store';
 import { CastRestCard, pickingCores } from './Fx';
 import { allocOf, isDistributeCandidate, isMultiCardCandidate, pickedOf } from '../store';
 import { actingPlayer, burstUseChoice, burstUsePicked, canEvolve, db, isMultiHostCandidate, flashPlayer, inMain, isChoiceCandidate, isFxBlocking, handMagicTimings, kagemushaChoice, responseOptions, simulateEvolve, simulateMove, useGame } from '../store';
@@ -591,6 +591,11 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
   const evolveMode = useGame((s) => !!s.evolveCard);
   const selectedCores = useGame((s) => s.selectedCores);
   const flying = useFlying(cardId);
+  /** BS30 พัดการ์ดใต้ Advent (แตะป้ายบนการ์ด / ปุ่มในแผงรายละเอียด) */
+  const advFan = useGame((s) => s.adventFanHost === cardId);
+  const closeAdvFan = useCallback(() => useGame.setState((s) => (s.adventFanHost === cardId ? { adventFanHost: null } : {})), [cardId]);
+  /** BS30 ฉาก Advent กำลังเล่น: ซ่อนหน้าการ์ดจริง (ฉากวาดร่างต้น → แสง → การ์ดใหม่วางลงเอง) */
+  const adventHide = useGame((s) => s.fx.some((f) => f.kind === 'advent' && f.cardId === cardId));
   /** เบรฟที่กำลังบินมารวมร่าง: ช่องเบรฟซ่อนไว้จนบินถึง */
   const flyingBraves = useGame((s) => s.fx.filter((f) => f.kind === 'fly' && f.hideTarget).map((f) => (f.kind === 'fly' ? f.cardId : '')).join(','));
   const { clickFieldCard, moveCoresTo, openEvolve, closeEvolve, hover, openPlay } = useGame.getState();
@@ -602,6 +607,14 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
   const draggingThis = useGame((s) => s.braveDrag === cardId);
   /** อิมาจินเบรฟ: กำลังเลือกสปิริตมารวมร่างฝั่งที่แตะไว้ และตัวนี้เลือกได้ */
   const linkCand = useGame((s) => !!s.imagineLink && imagineOptions(s.state, db, s.imagineLink.imagine).some((o) => o.hostId === cardId && o.side === s.imagineLink!.side));
+  /** BS30 Advent: ร่างต้นที่เลือกไว้ (ขึ้นปุ่ม ADVENT) */
+  const adventChosen = useGame((s) => !!s.adventPick && s.adventTarget === cardId);
+  /** BS30 Advent: กำลังเลือกร่างต้นให้การ์ดในมือซ้อน และตัวนี้ตรงเงื่อนไข */
+  const adventCand = useGame((s) => {
+    const ap = s.adventPick;
+    const owner = ap ? s.state.cards[ap]?.owner : undefined;
+    return !!ap && !!owner && adventUsable(s.state, db, owner, ap) && adventTargets(s.state, db, owner, ap).includes(cardId);
+  });
   const fxBlocking = useGame((s) => isFxBlocking(s.fx));
   /** Flash Timing: การ์ดนี้มีเอฟเฟกต์ Flash / [Evolution] ที่กดใช้ได้ตอนนี้ */
   const flashReady = useGame((s) => {
@@ -679,6 +692,8 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
         [picked, 'ring-4 ring-yellow-300 cursor-pointer'],
         [candidate, 'ring-4 ring-fuchsia-400 cursor-pointer'],
         [linkCand, 'ring-4 ring-emerald-300 cursor-pointer'],
+        [adventChosen, 'ring-4 ring-amber-200 cursor-pointer -translate-y-1'],
+        [adventCand, 'cursor-pointer'],
         [flashReady, 'ring-4 ring-cyan-300'],
         [evolving || over, 'ring-4 ring-emerald-400'],
         [canAttack && confirming, 'ring-4 ring-rose-500 cursor-pointer -translate-y-1'],
@@ -724,7 +739,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
           // เน็กซัสที่มีเอฟเฟกต์ Flash กดใช้ได้ (BSC02 งานขอบคุณแฟนคลับ): เปิด/ปิดเมนู Flash เหมือนสปิริต
           const st = useGame.getState();
           if (menuCount > 0 && !st.state.choice && !isChoiceCandidate(st.state, cardId) && st.selectedCores.length === 0) {
-            useGame.setState({ pinned: cardId });
+            togglePinned(cardId);
             setFlashOpen(!flashOpen);
             return;
           }
@@ -832,7 +847,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
               }
               e.stopPropagation();
               // คลิกเบรฟ = เปิดรายละเอียดของเบรฟ (ไม่ใช่ผู้รวมร่าง) · เทิร์นเราใน Main Step เปิดเมนูแยกร่าง/ย้ายด้วย
-              useGame.setState({ pinned: b });
+              togglePinned(b);
               if (!braveMain || state.choice) return;
               setBraveMenu(braveMenu ? null : b);
             }}
@@ -889,14 +904,14 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
           // มีเอฟเฟกต์ Flash / [Evolution] ที่กดใช้ได้: เปิด/ปิดเมนูเหนือการ์ด (เลือก Core ไว้ = ย้าย Core มาวางตามปกติ)
           if (menuCount > 0 && !st.state.choice && !isChoiceCandidate(st.state, cardId) && st.selectedCores.length === 0) {
             // แตะการ์ด = ปักแผงรายละเอียดการ์ดด้วย (เหมือนการ์ดใบอื่น) พร้อมเปิดเมนู
-            useGame.setState({ pinned: cardId });
+            togglePinned(cardId);
             setFlashOpen(!flashOpen);
             return;
           }
           clickFieldCard(cardId);
         }}
         ref={boxRef}
-        className={`card-lift relative isolate flex items-center justify-center ${exhausted ? 'h-28 w-40' : 'h-40 w-28'} ${draggingThis ? 'opacity-40' : ''}`}
+        className={`card-lift relative isolate flex items-center justify-center ${exhausted ? 'h-28 w-40' : 'h-40 w-28'} ${draggingThis ? 'opacity-40' : ''} ${adventHide ? 'invisible' : ''}`}
         draggable={def.type === 'brave' && ownTurnMain && !fxBlocking && !state.choice}
         onDragStart={(e) => {
           e.dataTransfer.effectAllowed = 'move';
@@ -950,6 +965,9 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
         {/* เจ็มของการ์ดนี้ (ทุกการ์ดที่มีเจ็ม) */}
         <GemBadge cardId={cardId} />
         {negated && <NegatedBadge flip={matTop} />}
+        <LockCountBadge cardId={cardId} flip={matTop} />
+        <AdventBadge cardId={cardId} flip={matTop} onToggle={() => useGame.setState((s) => ({ adventFanHost: s.adventFanHost === cardId ? null : cardId }))} />
+        {advFan && <AdventFan hostId={cardId} anchor={boxRef} onClose={closeAdvFan} />}
         {/* 2VS2: เจ้าของการ์ด (สนามรวมของทีม: จัดคอร์/โจมตีได้เฉพาะของตัวเอง) */}
         {state.mode === '2v2' && <OwnerTag cardId={cardId} top={matTop} />}
         {/* แบ่งคอร์ที่จะส่งออก: จำนวนที่เลือกจากตัวนี้ + ปุ่มลด */}
@@ -980,6 +998,38 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
           </div>
         )}
         {braveMenu && (braveMenu === cardId ? ownTurnMain : braveOwnMain(braveMenu)) && <BraveMenu braveId={braveMenu} anchor={boxRef} onClose={() => setBraveMenu(null)} {...(braveMenu !== cardId ? { fromHost: cardId } : {})} />}
+        {/* BS30 Advent: ร่างต้นที่ตรงเงื่อนไข = ขอบทองเรืองแสง + แสงพุ่งขึ้นเป็นระยะ · เลือกแล้ว = ปุ่ม ADVENT ลอยเหนือการ์ด */}
+        {adventCand && <AdventAura chosen={adventChosen} />}
+        {adventCand && !adventChosen && (
+          <div data-arrow-avoid className="pointer-events-none absolute inset-x-1 bottom-1 z-10 rounded bg-amber-300/95 py-0.5 text-center text-[11px] font-black text-slate-900 shadow">
+            แตะเพื่อเลือก
+          </div>
+        )}
+        {adventChosen && (
+          <button
+            data-arrow-avoid
+            data-advent-confirm
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              useGame.getState().confirmAdvent();
+            }}
+            className="absolute -top-7 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center"
+            style={{ animation: 'attack-btn-in 0.25s cubic-bezier(.2,1.4,.4,1) both' }}
+            title="Advent"
+          >
+            <span className="relative flex h-14 w-14 items-center justify-center rounded-full border-2 border-amber-50 bg-gradient-to-b from-amber-300 to-orange-600 text-white shadow-[0_0_20px_rgba(251,191,36,0.95),inset_0_2px_6px_rgba(255,255,255,0.5)] transition hover:scale-110">
+              <span className="absolute inset-0 rounded-full border-2 border-amber-100/80" style={{ animation: 'login-ring 1.6s ease-out infinite' }} />
+              {/* แสงพุ่งขึ้น (ลูกศร + ประกาย) */}
+              <svg viewBox="0 0 24 24" className="h-7 w-7 drop-shadow" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M12 21V8" />
+                <path d="m6.5 12.5 5.5-5.5 5.5 5.5" />
+                <path d="M12 2.5v1.5M5 4.5l1 1M19 4.5l-1 1" />
+              </svg>
+            </span>
+            <span className="-mt-1 rounded bg-black/60 px-1.5 text-sm font-black text-amber-100 [text-shadow:0_0_6px_rgba(251,191,36,0.95)]">ADVENT</span>
+          </button>
+        )}
         {(braveDrop || fieldBraveDrop) && (
           <div data-arrow-avoid className="absolute inset-x-1 bottom-1 z-10 rounded bg-emerald-400 py-0.5 text-center text-xs font-bold text-slate-900 shadow">
             {over ? 'ปล่อยเพื่อรวมร่าง' : 'รวมร่างได้'}
@@ -1472,11 +1522,32 @@ function PileEdge({ count, face }: { count: number; face?: boolean }) {
   );
 }
 
+/** BS29 แคสซิโอเปียซีล: คอร์ข้างเด็ค (ไปรีเสิร์ฟเอนด์สเต็ปละ 1 เม็ด · ใช้ทำอย่างอื่นไม่ได้) */
+function SideCores({ player }: { player: PlayerId }) {
+  const side = useGame((s) => s.state.players[player].sideCores);
+  const matTop = useContext(MatTopCtx);
+  if (!side?.length) return null;
+  return (
+    <div
+      data-side-cores={player}
+      data-arrow-avoid
+      className="absolute top-1/2 -left-11 z-[3] grid -translate-y-1/2 grid-cols-2 place-items-center gap-0.5 rounded-md bg-black/70 p-1 ring-1 ring-emerald-300/50"
+      title={`คอร์ข้างเด็ค ${side.length} เม็ด: เอนด์สเต็ปของเจ้าของ ย้ายไปรีเสิร์ฟครั้งละ 1 เม็ด (ใช้ทำอย่างอื่นไม่ได้)`}
+    >
+      {side.map((id) => (
+        <Core key={id} coreId={id} size="sm" />
+      ))}
+      <span className={`h-4 w-4 text-center text-[10px] leading-4 font-black text-emerald-200 ${matTop ? 'rotate-180' : ''}`}>{side.length}</span>
+    </div>
+  );
+}
+
 function DeckSlot({ player, partner }: { player: PlayerId; partner?: boolean }) {
   const count = useGame((s) => zoneOf(s.state, player, partner).deck.length);
   return (
     <MatSlot label="Deck" sub="เด็ค" count={count}>
       <div data-deck={partner ? undefined : player} className="relative mx-auto h-16 w-11">
+        {!partner && <SideCores player={player} />}
         {count > 0 ? (
           <>
             <PileEdge count={count} />
@@ -1611,7 +1682,7 @@ function SongZone({ player, partner, compact }: { player: PlayerId; partner?: bo
                 style={{ marginLeft: i === 0 ? 0 : songs.length > 3 ? -28 : -18, zIndex: i }}
                 onMouseEnter={() => hover(id)}
                 onMouseLeave={() => hover(null)}
-                onClick={() => useGame.setState({ pinned: id })}
+                onClick={() => togglePinned(id)}
               >
                 <CardFace def={db.get(useGame.getState().state.cards[id]!.cardNo)} size="xs" />
               </div>
@@ -2156,7 +2227,7 @@ function ImagineCenter({ imagine, left, right, depleting }: { imagine: string; l
           onMouseLeave={() => hover(null)}
           onClick={() => {
             if (candidate) useGame.getState().choose(imagine);
-            else useGame.setState({ pinned: imagine });
+            else togglePinned(imagine);
           }}
         >
           <CardFace def={db.get(card.cardNo)} size="md" />
@@ -2416,6 +2487,11 @@ export function playOptions(state: GameState, cardId: string): { label: string; 
     const free = accelFreeSource(state, db, card.owner);
     if (free) options.push({ label: `ใช้ Accel ฟรี แล้วอัญเชิญ (${db.get(state.cards[free.cardId]!.cardNo).name})`, run: () => dispatch({ type: 'accel', player: card.owner, cardId, payment: [], free: true }) });
   }
+  // BS30 Advent (煌臨): ซ้อนบนสปิริตของเรา (จังหวะ Flash ของแอทแท็คสเต็ป · โซลคอร์ของเราไปแทรช)
+  if (mine(card.owner) && adventUsable(state, db, card.owner, cardId)) {
+    const n = adventTargets(state, db, card.owner, cardId).length;
+    options.push({ label: n === 1 ? `Advent: ซ้อนบน ${db.get(state.cards[adventTargets(state, db, card.owner, cardId)[0]!]!.cardNo).name}` : 'Advent: เลือกร่างต้น', run: () => useGame.getState().startAdvent(cardId) });
+  }
   // BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: Flash ที่ใช้จากการ์ดในมือ
   if (mine(card.owner) && state.players[card.owner].hand.includes(cardId)) {
     for (const o of activatableOptions(state, db, card.owner, cardId)) {
@@ -2488,6 +2564,8 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
   /** ถาม Kagemusha: ใช้ได้ 2 แบบ (จ่ายคอสต์ / ฟรี) = เมนูเล็กบนการ์ด */
   const [kageMenu, setKageMenu] = useState(false);
   const flashUsable = useFlashUsable(cardId);
+  /** BS30 Advent: ใช้ Advent ได้ตอนนี้ (ป้าย ADVENT แทน FLASH) */
+  const adventOk = useGame((s) => !!s.state.cards[cardId] && mine(s.state.cards[cardId]!.owner) && adventUsable(s.state, db, s.state.cards[cardId]!.owner, cardId));
   const flyingCard = useFlying(cardId);
   const casting = useCasting(cardId);
   const flying = flyingCard || casting;
@@ -2591,7 +2669,7 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
         onClick={() => {
           // มือของเพื่อน: คลิก = ปักแผงรายละเอียดเท่านั้น
           if (readOnly) {
-            useGame.setState({ pinned: cardId });
+            togglePinned(cardId);
             return;
           }
           // U Hand: คลิก = เลือกใบนี้เป็นเบิร์สที่จะสั่งใช้ (กดสั่งใช้ที่แผงคำสั่ง)
@@ -2607,7 +2685,8 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
             return;
           }
           // คลิกเดียวเล่นเลย (ตั้งค่า): มีทางเล่นทางเดียว = เปิดแผงเล่นการ์ดทันที
-          if (playMode === 'direct' && !candidate && !state.choice && options.length === 1) {
+          // BS30 Advent: ทางเล่นทางเดียวคือ Advent = เริ่มเลือกสปิริตทันที (ไม่ต้องผ่านเมนู)
+          if ((playMode === 'direct' || adventOk) && !candidate && !state.choice && options.length === 1) {
             useGame.setState({ pinned: cardId });
             options[0]!.run();
             return;
@@ -2684,7 +2763,16 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
           </div>
         )}
         {/* ป้าย FLASH บนส่วนที่โผล่พ้นขอบจอ (มือคู่แข่งกลับหัว: ส่วนที่เห็นคือขอบล่าง) */}
-        {flashUsable && !candidate && (
+        {adventOk && !candidate && (
+          <div
+            title="Advent ได้: คลิกแล้วเลือก Advent หรือลากการ์ดไปวางบนสปิริตกรอบสีทอง"
+            className={`pointer-events-none absolute ${tagPos} rounded bg-amber-300 py-0.5 text-center text-xs font-black tracking-[0.15em] text-slate-950 shadow`}
+            style={{ animation: 'fx-flash-glow 1.2s ease-in-out infinite' }}
+          >
+            ADVENT
+          </div>
+        )}
+        {flashUsable && !adventOk && !candidate && (
           <div
             title="ใช้ได้ใน Flash Timing นี้ · คลิกเพื่อใช้"
             className={`pointer-events-none absolute ${tagPos} rounded bg-cyan-300 py-0.5 text-center text-xs font-black tracking-[0.15em] text-slate-950 shadow`}
@@ -3390,6 +3478,165 @@ export function Hand({ player, small }: { player: PlayerId; small?: boolean }) {
       {hand.map((id) => (
         <HandCard key={id} cardId={id} hidden={hidden} small={small} />
       ))}
+    </div>
+  );
+}
+
+/** BS29 แคสซิโอเปียซีล: ฟื้นสภาพไม่ได้อีก N เอนด์สเต็ปของผู้ใช้เอฟเฟกต์ (นับลงตอนจบเทิร์นของผู้ใช้) */
+function LockCountBadge({ cardId, flip }: { cardId: string; flip?: boolean }) {
+  // selector คืนค่าแบบ primitive (ออบเจกต์ใหม่ทุกครั้ง = render วนไม่จบ)
+  const key = useGame((s) => {
+    const ls = (s.state.refreshLocksGame ?? []).filter((l) => l.cardId === cardId && l.endSteps);
+    if (ls.length === 0) return '';
+    const top = ls.reduce((a, b) => ((b.endSteps ?? 0) > (a.endSteps ?? 0) ? b : a));
+    return `${top.endSteps}:${top.player}`;
+  });
+  const lock = key ? { n: Number(key.split(':')[0]), by: key.split(':')[1] } : null;
+  const owner = useGame((s) => s.state.cards[cardId]?.owner);
+  if (!lock) return null;
+  // ฝั่งล่าง = เรา: ผู้ใช้เอฟเฟกต์อยู่ฝั่งเดียวกับเจ้าของการ์ดหรือไม่
+  const whose = (lock.by === owner ? !flip : !!flip) ? 'ของเรา' : 'ของคู่แข่ง';
+  return (
+    <div
+      data-arrow-avoid
+      className={`pointer-events-auto absolute top-1/2 -left-3 z-[4] flex -translate-y-1/2 flex-col items-center rounded-md border border-emerald-300/80 bg-slate-950/90 px-1 py-0.5 leading-none text-emerald-200 shadow-[0_0_8px_rgba(52,211,153,0.6)] ${flip ? 'rotate-180' : ''}`}
+      title={`ฟื้นสภาพไม่ได้ จนกว่าเอนด์สเต็ป${whose}จะผ่านไปอีก ${lock.n} ครั้ง`}
+    >
+      <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+        <rect x="2.2" y="5.3" width="7.6" height="5.2" rx="1" />
+        <path d="M3.9 5.3V3.8a2.1 2.1 0 0 1 4.2 0v1.5" />
+      </svg>
+      <span className="text-[13px] font-black">{lock.n}</span>
+    </div>
+  );
+}
+
+/** BS30 Advent: ตำแหน่งแสงที่พุ่งขึ้นจากขอบบนของร่างต้น (x %, หน่วงเวลา s) · ไม่พร้อมกันทั้งหมด = เป็นระยะ */
+const ADVENT_RISE = [
+  [10, 0],
+  [30, 0.85],
+  [50, 0.35],
+  [70, 1.2],
+  [90, 0.6],
+  [20, 1.55],
+  [80, 1.9],
+] as const;
+
+/** BS30 Advent: ขอบทองเรืองแสงรอบร่างต้นที่ตรงเงื่อนไข + เส้นแสงพุ่งขึ้นจากขอบบนเป็นระยะ (เล่นวน · transform/opacity เท่านั้น) */
+function AdventAura({ chosen }: { chosen: boolean }) {
+  return (
+    <div data-advent-aura className="pointer-events-none absolute inset-0 z-[5]">
+      <div className="absolute -inset-[3px] rounded-lg border-2 border-amber-200 shadow-[0_0_10px_2px_rgba(251,191,36,0.85)]" />
+      <div className="absolute -inset-[3px] rounded-lg shadow-[0_0_22px_8px_rgba(253,224,71,0.75)]" style={{ animation: `adv-edge ${chosen ? 0.9 : 1.6}s ease-in-out infinite alternate` }} />
+      {ADVENT_RISE.map(([x, d], i) => (
+        <span
+          key={i}
+          className="absolute bottom-[calc(100%-14px)] h-9 w-[3px] rounded-full"
+          style={{
+            left: `${x}%`,
+            background: 'linear-gradient(to top, rgba(253,224,71,0), rgba(253,224,71,0.95) 45%, rgba(255,251,235,1))',
+            boxShadow: '0 0 6px 1px rgba(251,191,36,0.9)',
+            opacity: 0,
+            animation: `adv-rise 2.2s ease-out ${d}s infinite`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** BS30 Advent: พัดการ์ดต้นทางเหนือการ์ดบนสนาม (เปิดจากป้าย ADV) · ชี้/แตะ = ดูรายละเอียดใบนั้น · แตะที่อื่น = ปิด */
+function AdventFan({ hostId, anchor, onClose }: { hostId: string; anchor: React.RefObject<HTMLDivElement | null>; onClose: () => void }) {
+  const idsKey = useGame((s) => (s.state.cards[hostId]?.advented ?? []).join('|'));
+  const ids = idsKey ? idsKey.split('|') : [];
+  const cards = useGame((s) => s.state.cards);
+  const fanRef = useRef<HTMLDivElement>(null);
+  const [rect, setRect] = useState<DOMRect | null>(() => anchor.current?.getBoundingClientRect() ?? null);
+  useEffect(() => {
+    let raf = 0;
+    const loop = () => {
+      const r = anchor.current?.getBoundingClientRect();
+      if (r) setRect((p) => (p && Math.abs(p.left - r.left) < 0.5 && Math.abs(p.top - r.top) < 0.5 && Math.abs(p.width - r.width) < 0.5 ? p : r));
+      raf = requestAnimationFrame(loop);
+    };
+    loop();
+    return () => cancelAnimationFrame(raf);
+  }, [anchor]);
+  useEffect(() => {
+    const down = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (fanRef.current?.contains(t) || anchor.current?.contains(t) || (t as Element).closest?.('[data-advent-under]')) return;
+      onClose();
+    };
+    document.addEventListener('pointerdown', down, true);
+    return () => document.removeEventListener('pointerdown', down, true);
+  }, [anchor, onClose]);
+  // ไม่มีการ์ดต้นแล้ว (ถูกทิ้งหมด / การ์ดออกจากสนาม) = ปิด
+  useEffect(() => {
+    if (ids.length === 0) onClose();
+  }, [ids.length, onClose]);
+  if (!rect || ids.length === 0) return null;
+  const w = ids.length * 104 + 24;
+  const cx = Math.min(Math.max(rect.left + rect.width / 2, w / 2 + 8), window.innerWidth - w / 2 - 8);
+  const below = rect.top + rect.height / 2 < window.innerHeight / 2;
+  const pos: React.CSSProperties = below ? { top: rect.bottom + 10 } : { bottom: window.innerHeight - rect.top + 10 };
+  const { hover } = useGame.getState();
+  return createPortal(
+    <div
+      ref={fanRef}
+      data-advent-fan={hostId}
+      className="fixed z-[65] -translate-x-1/2 rounded-xl border border-amber-300/70 bg-slate-950/92 px-3 pt-2 pb-3 shadow-[0_10px_30px_rgba(0,0,0,0.7),0_0_16px_rgba(251,191,36,0.35)]"
+      style={{ left: cx, ...pos, animation: 'fx-fade-in 0.15s ease-out both' }}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold text-amber-200">
+        <span className="rounded bg-amber-300 px-1 text-[10px] font-black text-slate-950">ADVENT</span>
+        การ์ดใต้ {ids.length} ใบ · 1 = ล่างสุด
+      </div>
+      <div className="flex gap-2">
+        {ids.map((id, i) => (
+          <button
+            key={id}
+            type="button"
+            data-advent-source={id}
+            className="relative h-[8.4rem] w-24 rounded-lg ring-1 ring-amber-300/40 transition hover:-translate-y-1 hover:ring-2 hover:ring-amber-300"
+            onMouseEnter={() => hover(id)}
+            onMouseLeave={() => hover(null)}
+            onClick={() => useGame.setState({ pinned: id, hovered: null })}
+          >
+            <CardFace def={db.get(cards[id]!.cardNo)} size="sm" />
+            <span className="absolute -top-1.5 -left-1.5 rounded-full bg-slate-950 px-1.5 text-[10px] font-black leading-4 text-amber-200 ring-1 ring-amber-300/70">{i + 1}</span>
+          </button>
+        ))}
+      </div>
+    </div>,
+    portalRoot(),
+  );
+}
+
+/** BS30 Advent (煌臨): จำนวนการ์ดต้นทางที่ซ้อนอยู่ใต้การ์ดนี้ · ชี้ค้าง = ชื่อการ์ด · แตะ = พัดการ์ดต้นทาง */
+function AdventBadge({ cardId, flip, onToggle }: { cardId: string; flip?: boolean; onToggle: () => void }) {
+  const names = useGame((s) => (s.state.cards[cardId]?.advented ?? []).map((id) => db.get(s.state.cards[id]!.cardNo).name).join(' / '));
+  if (!names) return null;
+  const n = names.split(' / ').length;
+  return (
+    <div
+      data-arrow-avoid
+      className={`group/adv pointer-events-auto absolute top-1/2 -right-3 z-[4] flex -translate-y-1/2 cursor-pointer items-center gap-1 rounded-full border border-amber-300/90 bg-slate-950/90 py-0.5 pr-1.5 pl-1 leading-none text-amber-100 shadow-[0_0_8px_rgba(251,191,36,0.6)] transition hover:bg-amber-300 hover:text-slate-950 ${flip ? 'rotate-180' : ''}`}
+      data-advent-badge={cardId}
+      title={`การ์ดที่ซ้อนอยู่ใต้การ์ดนี้ (Advent): ${names} · แตะเพื่อดู`}
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggle();
+      }}
+    >
+      {/* ไอคอนการ์ดซ้อนกัน */}
+      <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden>
+        <rect x="7" y="2.5" width="9" height="12" rx="1.5" />
+        <path d="M4 6v10.5A1.5 1.5 0 0 0 5.5 18H12" />
+      </svg>
+      <span className="text-[11px] font-black whitespace-nowrap">ใต้ ×{n}</span>
+      <span className="hidden text-[11px] font-black whitespace-nowrap group-hover/adv:inline">· ดู</span>
     </div>
   );
 }
