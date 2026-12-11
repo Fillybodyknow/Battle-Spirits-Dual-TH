@@ -2684,9 +2684,15 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       return;
     }
 
-    case 'exhaustAllOpponent':
+    case 'exhaustAllOpponent': {
       if (!holds(step.if)) return;
-      for (const id of step.bothSides ? [...s.players[me].field, ...s.players[opp].field] : s.players[opp].field) {
+      let pool = step.bothSides ? [...s.players[me].field, ...s.players[opp].field] : s.players[opp].field;
+      {
+        const g = kageAllGate(ctx, item, step, pool.filter((id) => s.cards[id]!.owner === opp && spiritLike(id) && s.cards[id]!.state === 'refresh' && matchesFilter(s, db, id, step.filter) && hits(id)));
+        if (g === 'asked') return;
+        if (g) pool = [g.only];
+      }
+      for (const id of pool) {
         if (spiritLike(id) && s.cards[id]!.state === 'refresh' && matchesFilter(s, db, id, step.filter) && (s.cards[id]!.owner === me || hits(id))) {
           s.cards[id]!.state = 'exhausted';
           emit(ctx, { type: 'exhausted', cardId: id });
@@ -2694,6 +2700,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         }
       }
       return;
+    }
 
     case 'millSelf': {
       if (millBlocked(s, db)) {
@@ -2851,7 +2858,13 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     case 'bounceAllOpponent':
       if (!holds(step.if)) return;
       {
-        const ids = s.players[opp].field.filter((id) => matchesFilter(s, db, id, step.filter) && hits(id));
+        let ids = s.players[opp].field.filter((id) => matchesFilter(s, db, id, step.filter) && hits(id));
+        // Q955–957: Kagemusha ใช้กับเอฟเฟกต์ "…ทั้งหมด" ได้
+        {
+          const g = kageAllGate(ctx, item, step, ids);
+          if (g === 'asked') return;
+          if (g) ids = [g.only].filter((id) => matchesFilter(s, db, id, step.filter) && hits(id));
+        }
         if (step.to === 'deckBottom') {
           // BS11 แปดเก็นจิ: ใต้สุดเด็คโดยเรียงลำดับได้ (รวมเบิร์สที่เซ็ทอยู่) ผู้ใช้เอฟเฟกต์เรียง
           const all = [...ids];
@@ -4570,7 +4583,14 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const f = bpBoost && step.filter.maxBp !== undefined ? { ...step.filter, maxBp: step.filter.maxBp + bpBoost.amount } : step.filter;
       if (bpBoost) emitStatic(ctx, bpBoost.src);
       // BS28 อัลติเมทเฟลม: ของผู้เล่นทุกคน (การ์ดของเราไม่ต้องผ่าน hits)
-      for (const id of [...(step.bothSides ? s.players[me].field : []), ...s.players[opp].field]) {
+      let pool = [...(step.bothSides ? s.players[me].field : []), ...s.players[opp].field];
+      // Q955–957: Kagemusha ใช้กับเอฟเฟกต์ "…ทั้งหมด" ได้ = เกิดผลกับตัว Kagemusha ตัวเดียว
+      {
+        const g = kageAllGate(ctx, item, step, pool.filter((id) => s.cards[id]!.owner === opp && matchesFilter(s, db, id, f) && hits(id)));
+        if (g === 'asked') return;
+        if (g) pool = [g.only];
+      }
+      for (const id of pool) {
         if (matchesFilter(s, db, id, f) && (s.cards[id]!.owner === me || hits(id))) {
           recordDestroyed(ctx, item, id);
           destroyCard(ctx, id, me, { bySource: item.sourceId, effect: true });
@@ -10735,6 +10755,31 @@ function dodgeOffer(ctx: Ctx, cur: QueuedEffect, pick: string): boolean {
     trashWhenDone: false,
   });
   return true;
+}
+
+/**
+ * Q&A ทางการ Q955–957 (【影武者】 2024/10/31): เอฟเฟกต์ "…ทั้งหมด" ที่สปิริตของคู่แข่ง (มีโซลคอร์) อยู่ในกลุ่มที่โดน = ใช้ Kagemusha ได้
+ * แล้วเอฟเฟกต์นั้นเกิดผลกับสปิริต Kagemusha ตัวเดียว (ไม่เข้าเงื่อนไข = ไม่เกิดผลกับใครเลย · Q957)
+ * คืน 'asked' = ถามแล้ว (step ถูกแทรกให้ทำใหม่) · { only } = เกิดผลกับตัวนี้ตัวเดียว · null = ทำตามปกติ
+ * (Q958: เอฟเฟกต์ที่มีผลต่อเนื่องตลอดสเต็ปใช้ไม่ได้ = ไม่เรียกตัวนี้)
+ */
+function kageAllGate(ctx: Ctx, item: QueuedEffect, step: Step, affected: string[]): 'asked' | { only: string } | null {
+  const { s } = ctx;
+  if (item.kageForce) {
+    const f = item.kageForce;
+    item.kageForce = undefined;
+    if (f.kage && s.cards[f.kage] && PLAYERS.some((p) => s.players[p].field.includes(f.kage!))) {
+      item.kageDone = [...(item.kageDone ?? []), f.kage];
+      return { only: f.kage };
+    }
+    return null;
+  }
+  if (affected.some((id) => (item.kageDone ?? []).includes(id))) return null;
+  for (const id of affected) {
+    if (s.cards[id]!.owner === item.controller) continue;
+    if (kagemusha(ctx, item, step, id, true)) return 'asked';
+  }
+  return null;
 }
 
 function kagemusha(ctx: Ctx, cur: QueuedEffect, step: Step, pick: string, fromExec = false): boolean {

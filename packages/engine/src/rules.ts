@@ -267,9 +267,17 @@ export function braveHostOf(state: GameState, braveId: string): string | null {
 /** เลเวลปัจจุบันของการ์ดบนสนาม (Brave ที่รวมร่างอยู่ = เลเวลต่ำสุดของตัวเอง) */
 let checkingLevelSet = false;
 /** BS30 เข็มทิศ: Lv ที่ถูกกำหนดโดยการ์ดของเจ้าของ (levelSetAllies) */
+const levelSetCards = new WeakMap<CardDatabase, Set<string>>();
 function levelSetFor(state: GameState, db: CardDatabase, cardId: string): number | null {
   if (checkingLevelSet) return null;
   const c = state.cards[cardId]!;
+  // ส่วนใหญ่ไม่มีการ์ดนี้บนสนาม: ตรวจเร็วจากชุดรหัสการ์ดที่มี levelSetAllies
+  let set = levelSetCards.get(db);
+  if (!set) {
+    set = new Set(db.all().filter((d) => d.abilities.some((a) => a.kind === 'levelSetAllies')).map((d) => d.cardNo));
+    levelSetCards.set(db, set);
+  }
+  if (set.size === 0 || !state.players[c.owner].field.some((id) => set!.has(state.cards[id]!.cardNo))) return null;
   if (!state.players[c.owner].field.includes(cardId)) return null;
   checkingLevelSet = true;
   try {

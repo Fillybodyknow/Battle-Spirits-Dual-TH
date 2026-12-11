@@ -748,3 +748,42 @@ describe('Kagemusha / Consecutive Blade ตามกติกา 14 (แก้�
     expect(s.players.p2.life.length).toBe(life - 1);
   });
 });
+
+describe('Kagemusha กับเอฟเฟกต์ "…ทั้งหมด" (Q&A ทางการ Q955–957)', () => {
+  const runSteps = (s: GameState, steps: import('@bs/cards').Step[]) => {
+    const src = put(s, 'p1', DARIU, 1);
+    s.queue = [...s.queue, { controller: 'p1', sourceId: src, steps, paidWithSoul: false, trashWhenDone: false }];
+    return act(s, { type: 'moveCores', player: 'p1', moves: [] });
+  };
+  const useKage = (s: GameState) => {
+    s = choose(s, optionIndex(s, 'อัญเชิญ'));
+    s = choose(s, { pay: normalCores(s, 'p2').slice(0, (s.choice as { cost: number }).cost) });
+    return choose(s, { pay: normalCores(s, 'p2').slice(0, 1) });
+  };
+  it('เซ็นริวดาคุ Soul Drive "นำทั้งหมดกลับบนสุดเด็ค": ใช้ Kagemusha ได้ = กลับเฉพาะตัว Kagemusha', () => {
+    let s = setup();
+    const soul = put(s, 'p2', DARIU, 1, true);
+    const other = put(s, 'p2', DARIU, 1);
+    const s23 = inHand(s, 'p2', no('นักรบเครื่องกล S23'));
+    s = runSteps(s, [{ do: 'bounceAllOpponent', filter: { types: ['spirit', 'ultimate', 'brave'] }, to: 'deckTop' }]);
+    expect(s.choice).toMatchObject({ kind: 'option', player: 'p2' });
+    s = useKage(s);
+    expect(s.players.p2.field).toEqual(expect.arrayContaining([soul, other]));
+    expect(s.players.p2.field).not.toContain(s23);
+    expect(s.players.p2.deck[0]).toBe(s23);
+  });
+  it('"ทำลาย BP ไม่เกิน 3000 ทั้งหมด": Kagemusha ที่ BP เกิน = ไม่มีใครถูกทำลาย (Q957) · ไม่ใช้ = ทำลายตามปกติ', () => {
+    let s = setup();
+    const soul = put(s, 'p2', DARIU, 1, true);
+    const other = put(s, 'p2', DARIU, 1);
+    inHand(s, 'p2', no('นักรบเครื่องกล S23'));
+    let t = runSteps(structuredClone(s), [{ do: 'destroyAllOpponent', filter: { types: ['spirit'], maxBp: 3000 } }]);
+    t = choose(t, optionIndex(t, 'ไม่ใช้'));
+    expect(t.players.p2.field).not.toContain(soul);
+    expect(t.players.p2.field).not.toContain(other);
+    let u = runSteps(s, [{ do: 'destroyAllOpponent', filter: { types: ['spirit'], maxBp: 1 } }]);
+    // ไม่มีใครเข้าเงื่อนไข = ไม่ถาม
+    expect(u.choice).toBeNull();
+    expect(u.players.p2.field).toEqual(expect.arrayContaining([soul, other]));
+  });
+});
