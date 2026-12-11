@@ -245,6 +245,18 @@ const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
       for (let i = 0; i < 4; i++) hand('p2', FILLER);
     },
   },
+  kishu: {
+    title: 'คิชูด็อก: จั่วตั้งแต่ 2 ใบในครั้งเดียว → การ์ดบนสนามและในมือทั้งหมดไปใต้สุดเด็ค',
+    setup: (s, put, hand) => {
+      // ผู้เล่น 2 มีคิชูด็อก · ผู้เล่น 1 ใช้ริโวลดรอว์ (จั่ว 2 ใบ) → สนาม + มือของผู้เล่น 1 กลับใต้สุดเด็ค (ป้ายอธิบาย + การ์ดบินจากที่เดิม)
+      put('p2', 'สุนัขเครื่องกล คิชูด็อก', 1);
+      put('p1', FILLER, 2);
+      put('p1', FILLER, 1);
+      put('p1', FILLER, 3);
+      hand('p1', 'ริโวลดรอว์');
+      for (let i = 0; i < 4; i++) hand('p1', FILLER);
+    },
+  },
   lethaldirect: {
     title: 'ไลฟ์หมดจากการโจมตีตรง (ไว้เทียบกับ lethal)',
     setup: (s, put, hand) => {

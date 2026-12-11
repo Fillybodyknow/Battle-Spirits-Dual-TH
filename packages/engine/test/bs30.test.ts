@@ -547,3 +547,245 @@ describe('BS30 แดง', () => {
     expect(s.players.p1.field).toContain(g);
   });
 });
+
+describe('BS30 ขาว (BS39)', () => {
+  const W = (name: string) => no(name);
+  it('ทุกการ์ดสีขาว (สีเดียว) 22 ใบ', () => {
+    expect(db.all().filter((c) => c.set === 'BS30' && c.colors.length === 1 && c.colors[0] === 'white').length).toBe(22);
+  });
+
+  it('แพนกอน: ผู้เล่นทุกคนลดคอสต์การ์ดสปิริตคอสต์ ≤3 ไม่ได้ (คอสต์ 4 ขึ้นไปลดได้)', () => {
+    const s = setup();
+    put(s, 'p1', W('แพนกอน'), 1);
+    for (let i = 0; i < 3; i++) put(s, 'p1', DARIU, 1);
+    expect(payableCost(s, db, 'p1', db.get(DARIU))).toBe(1);
+    expect(payableCost(s, db, 'p2', db.get(W('อะโครริส')))).toBe(4);
+    const ring = db.all().find((c) => c.cost === 3 && c.type === 'spirit' && c.reduction?.red)!;
+    expect(payableCost(s, db, 'p1', ring)).toBe(3);
+  });
+
+  it('อะโครริส: เปิด 2 ใบ เบรฟ [อิมาจิน] วางนอกมือ ที่เหลือเลือกบนสุด/ใต้สุด', () => {
+    let s = setup();
+    const im = card(s, 'p1', W('เทพมารมายา'), 'deck');
+    s.players.p1.deck = [im, ...s.players.p1.deck.filter((x) => x !== im)];
+    const ac = card(s, 'p1', W('อะโครริส'), 'hand');
+    s = summon(s, ac);
+    s = option(s, 'เปิดการ์ด');
+    s = option(s, 'การ์ดที่เหลือไว้ใต้สุด');
+    s = resolve(s);
+    expect(s.players.p1.hand).toContain(im);
+    expect(s.shownCards ?? []).toContain(im);
+  });
+
+  it('คิงอ็อกซ์ที่ 5: สิบมงกุฎโจมตีครั้งแรกไม่เสื่อมสภาพ · ตัวที่มีเจ็ม 2 เม็ดไม่ถูกอัลติเมทป้องกัน', () => {
+    let s = setup();
+    const ox = put(s, 'p1', W('เรือรบสมิงลำดับที่สิบ คิงอ็อกซ์ที่ 5'), 3);
+    s = resolve(attack(s, ox));
+    expect(s.cards[ox]!.state).toBe('refresh');
+  });
+
+  it('ทริปเปิลเฮฟวี่: การโจมตีของคอสต์ ≤4 ทำให้ไลฟ์ลดรวมไม่เกิน 1 ต่อเทิร์น', () => {
+    let s = setup();
+    put(s, 'p2', W('No.24 ทริปเปิลเฮฟวี่'), 0);
+    const a = put(s, 'p1', DARIU, 5);
+    const b = put(s, 'p1', DARIU, 5);
+    const life = s.players.p2.life.length;
+    s = finishBattle(resolve(attack(s, a)));
+    s = finishBattle(resolve(act(s, { type: 'declareAttack', player: 'p1', attackerId: b })));
+    expect(s.players.p2.life.length).toBe(life - 1);
+  });
+
+  it('แวคคั่มซิมโบล: ในเทิร์นคู่แข่ง สปิริตคู่แข่งเสียเจ็มสีที่ระบุ 1 เม็ด', () => {
+    let s = setup();
+    put(s, 'p1', DARIU, 1);
+    const m = card(s, 'p2', W('แวคคั่มซิมโบล'), 'hand');
+    const before = fieldSymbols(s, db, 'p1').red ?? 0;
+    queue(s, 'p2', m, [{ do: 'symbolLossThisTurn', color: 'red' }]);
+    s = run(s);
+    expect(fieldSymbols(s, db, 'p1').red ?? 0).toBe(before - 1);
+  });
+
+  it('เทพมารมายา: Ultra Shield ตามฝั่งที่รวมร่าง (ขวา = เขียว/ขาว/เหลือง ไม่กันแดง)', () => {
+    let s = setup();
+    const host = put(s, 'p2', W('เรือรบสมิงลำดับที่สิบ คิงอ็อกซ์ที่ 5'), 1);
+    imagineOn(s, host, 'right', 'เทพมารมายา');
+    const src = put(s, 'p1', DARIU, 1);
+    queue(s, 'p1', src, [{ do: 'destroyChosenOpponent', filter: { types: ['spirit'] } }]);
+    s = resolve(run(s), [host]);
+    expect(s.players.p2.field).not.toContain(host);
+  });
+
+  it('ช่างซ่อมบำรุง ชีลด์-โพลาร์แบร์: การ์ดในมือไม่รับผลเอฟเฟกต์ของคู่แข่ง (ทิ้งมือแบบสุ่มไม่ได้)', () => {
+    let s = setup();
+    put(s, 'p2', W('ช่างซ่อมบำรุงลำดับที่หก ชีลด์-โพลาร์แบร์'), 1);
+    const h = card(s, 'p2', DARIU, 'hand');
+    const src = put(s, 'p1', DARIU, 1);
+    queue(s, 'p1', src, [{ do: 'opponentRandomDiscard', count: 1 } as never]);
+    s = resolve(run(s));
+    expect(s.players.p2.hand).toContain(h);
+  });
+});
+
+describe('BS30 ขาว: ไบรออน / สแครมเบิลบูสเตอร์', () => {
+  const BRION = no('ราชาจักรกลลำดับที่หก ไบรออน');
+  it('ไบรออน [รวมร่าง] เมื่อโจมตี: ได้เจ็มของอิมาจินนอกมือ + เอฟเฟกต์ฝั่งที่เลือก (เทพมารขาว ขวา = นำสปิริตกลับขึ้นมือ) · จบการต่อสู้หาย', () => {
+    let s = setup();
+    const br = put(s, 'p1', BRION, 2);
+    imagineOn(s, br, 'right', 'เทพมารมายา');
+    const out = card(s, 'p1', no('เทพมารขาว'), 'hand');
+    s.shownCards = [out];
+    const v = put(s, 'p2', DARIU, 1);
+    const before = fieldSymbols(s, db, 'p1').white ?? 0;
+    s = attack(s, br);
+    s = resolve(s, [v], 'ได้รับเอฟเฟกต์ [รวมร่างขวา]');
+    expect(s.players.p2.hand).toContain(v);
+    expect(fieldSymbols(s, db, 'p1').white ?? 0).toBe(before + 2);
+    s = finishBattle(s);
+    expect(s.cards[br]!.borrowed).toBeUndefined();
+  });
+
+  it('สแครมเบิลบูสเตอร์: ในการต่อสู้นี้ตัวที่เลือกป้องกันในสภาพเสื่อมสภาพได้ · ชนะ = จั่ว 2', () => {
+    let s = setup();
+    const atk = put(s, 'p1', DARIU, 1);
+    const g = put(s, 'p2', BRION, 2);
+    s.cards[g]!.state = 'exhausted';
+    const m = card(s, 'p2', no('สแครมเบิลบูสเตอร์'), 'hand');
+    s = resolve(attack(s, atk));
+    // Flash ก่อนป้องกัน: ฝ่ายป้องกันใช้เมจิค
+    s = act(s, { type: 'useMagic', player: 'p2', cardId: m, timing: 'flash', payment: normal(s, 'p2').slice(0, payableCost(s, db, 'p2', db.get(s.cards[m]!.cardNo))) } as never);
+    s = resolve(s, [g]);
+    s = passFlashes(s);
+    const hand = s.players.p2.hand.length;
+    s = act(s, { type: 'declareBlock', player: 'p2', blockerId: g });
+    s = finishBattle(s);
+    expect(s.players.p1.field).not.toContain(atk);
+    expect(s.players.p2.hand.length).toBe(hand + 2);
+  });
+});
+
+describe('BS30 ฟ้า (BS39)', () => {
+  const B = (name: string) => no(name);
+  it('ฟ้า 22 ใบ (รวม No.41 ฟ้า/เขียว)', () => {
+    expect(db.all().filter((c) => c.set === 'BS30' && c.colors.includes('blue') && c.colors.length < 6).length).toBe(22);
+  });
+
+  it('ทวินเฮด-บูลเทอร์เรีย: เมจิคในมือผู้เล่นทุกคนคอสต์ +3', () => {
+    const s = setup();
+    put(s, 'p1', B('ทวินเฮด-บูลเทอร์เรีย'), 1);
+    const m = card(s, 'p2', B('โบอาอัป'), 'hand');
+    expect(payableCost(s, db, 'p2', db.get(s.cards[m]!.cardNo), baseCost(s, db, m))).toBe(6);
+  });
+
+  it('ทวินเฮด-บูลเทอร์เรีย Lv2: แพ้การเทียบ BP (คู่แข่ง) = เสื่อมสภาพสิบมงกุฎของเรา 1 ตัว แล้วคงอยู่', () => {
+    let s = setup();
+    const bt = put(s, 'p2', B('ทวินเฮด-บูลเทอร์เรีย'), 3);
+    const crown = put(s, 'p2', B('แฮมเมอร์เฮดแมน'), 1);
+    const atk = put(s, 'p1', no('เทพอัศวินมังกรแสง ซาจิตโต้-อพอลโลดราก้อน (REVIVAL)'), 1);
+    s = passFlashes(resolve(attack(s, atk)));
+    s = act(s, { type: 'declareBlock', player: 'p2', blockerId: bt });
+    s = passFlashes(s);
+    s = option(s, 'เสื่อมสภาพสปิริต [สิบมงกุฎ]');
+    s = finishBattle(resolve(s, [crown]));
+    expect(s.players.p2.field).toContain(bt);
+    expect(s.cards[bt]!.state).toBe('exhausted');
+    expect(s.cards[crown]!.state).toBe('exhausted');
+  });
+
+  it('กรีด-ด็อก Plunder: ดูมือคู่แข่ง ทิ้งเมจิค แล้วใช้ [Flash] ของเมจิคนั้นฟรี', () => {
+    let s = setup();
+    const g = put(s, 'p1', B('สิบสองจักรพรรดิเทพแห่งปีจอ กรีด-ด็อก'), 3);
+    seal(s, 'p1');
+    const m = card(s, 'p2', B('กรีดรีเจกต์'), 'hand');
+    const v = put(s, 'p2', DARIU, 1);
+    s = attack(s, g);
+    s = resolve(s, [m, v], 'ใช้เอฟเฟกต์ [Flash]');
+    expect(s.players.p2.trashCards).toContain(m);
+    expect(s.players.p2.field).not.toContain(v);
+  });
+
+  it('ใบเรือ: สปิริตคอสต์ ≤3 ของผู้เล่นทุกคนโจมตีไม่ได้', () => {
+    let s = setup();
+    put(s, 'p2', B('เรือรบโบราณที่ยังไม่สมบูรณ์ : ใบเรือ'), 0);
+    const a = put(s, 'p1', DARIU, 1);
+    s = act(s, { type: 'endMain', player: 'p1' });
+    expect(() => act(s, { type: 'declareAttack', player: 'p1', attackerId: a })).toThrow();
+  });
+
+  it('เข็มทิศ Lv2: เน็กซัส "เรือรบโบราณ" ทั้งหมดของเราถือว่า Lv2', () => {
+    const s = setup();
+    put(s, 'p1', B('เรือรบโบราณที่ยังไม่สมบูรณ์ : เข็มทิศ'), 2);
+    const sail = put(s, 'p1', B('เรือรบโบราณที่ยังไม่สมบูรณ์ : ใบเรือ'), 0);
+    expect(cardLevel(s, db, sail)).toBe(2);
+  });
+
+  it('คอนดรัด: [เมื่อถูกอัญเชิญ] ของการ์ดคอสต์ ≤3 ไม่ทำงาน', () => {
+    let s = setup();
+    put(s, 'p2', B('นักล่าแห่งผืนดิน คอนดรัด'), 1);
+    const rt = card(s, 'p1', no('สมิงลำดับที่สาม ริงเทล'), 'hand');
+    const v = put(s, 'p2', DARIU, 1);
+    s = resolve(summon(s, rt), [v]);
+    expect(s.players.p2.field).toContain(v);
+  });
+
+  it('คอนดรัด Lv2: ถูกเลือกเป็นเป้า = เสื่อมสภาพเพื่อไม่รับผล', () => {
+    let s = setup();
+    const c = put(s, 'p2', B('นักล่าแห่งผืนดิน คอนดรัด'), 3);
+    const src = put(s, 'p1', DARIU, 1);
+    queue(s, 'p1', src, [{ do: 'destroyChosenOpponent', filter: { types: ['spirit'] } }]);
+    s = run(s);
+    s = choose(s, c);
+    s = option(s, 'เสื่อมสภาพ');
+    s = resolve(s);
+    expect(s.players.p2.field).toContain(c);
+    expect(s.cards[c]!.state).toBe('exhausted');
+  });
+});
+
+describe('BS30 ฟ้า: แก้ตามเจ้าของโปรเจกต์', () => {
+  const ULT = no('สวรรค์เหล็กกล้าสูงสุด บัฟฟาแคนนอน');
+  it('ชุทรา: อัญเชิญอัลติเมทหลายใบพร้อมกันด้วยเอฟเฟกต์ = คืนอัลติเมทคอสต์ ≤6 ของเราใบละ 1 ตัว (มีไม่พอ = อัญเชิญไม่ได้)', () => {
+    let s = setup();
+    put(s, 'p2', no('ขุนพลสวรรค์ ชุทรา'), 1);
+    put(s, 'p1', DARIU, 1);
+    const old = put(s, 'p1', ULT, 1);
+    const a = card(s, 'p1', ULT, 'deck');
+    const b = card(s, 'p1', ULT, 'deck');
+    s.players.p1.deck = [a, b, ...s.players.p1.deck.filter((x) => x !== a && x !== b)];
+    const src = put(s, 'p1', DARIU, 1);
+    queue(s, 'p1', src, [{ do: 'revealSummon', count: 2, filter: { types: ['ultimate'] }, max: null }]);
+    s = run(s);
+    expect(s.choice?.kind).toBe('multiSummon');
+    // 2 ใบ แต่มีอัลติเมทให้คืนแค่ 1 ตัว = ไม่ได้
+    const pay = (n: number) => normal(s).slice(n, n + 1);
+    expect(() => choose(s, { summons: [{ cardId: a, cores: pay(0) }, { cardId: b, cores: pay(1) }] } as never)).toThrow();
+    s = choose(s, { summons: [{ cardId: a, cores: pay(0) }] } as never);
+    s = resolve(s, [old]);
+    expect(s.players.p1.field).toContain(a);
+    expect(s.players.p1.field).not.toContain(old);
+    expect(s.players.p1.deck.at(-1) === old || s.players.p1.deck.includes(old)).toBe(true);
+  });
+
+  it('โดเบิล-ด็อก Seal: ขณะ [สิบมงกุฎ] ของเราโจมตี คู่แข่งใช้การ์ดเมจิคในมือไม่ได้ (Flash อื่นยังใช้ได้)', () => {
+    let s = setup();
+    put(s, 'p1', no('ขุนพลปีจอลำดับที่เจ็ด โดเบิล-ด็อก'), 3);
+    seal(s, 'p1');
+    const atk = put(s, 'p1', no('แฮมเมอร์เฮดแมน'), 1);
+    const m = card(s, 'p2', no('ริโวลดรอว์'), 'hand');
+    s = resolve(attack(s, atk));
+    expect(magicBanned(s, 'p2', db, db.get(s.cards[m]!.cardNo))).toBe(true);
+  });
+
+  it('คอนดรัด Lv2: เอฟเฟกต์ที่เลือกเป้า 2 ตัวพร้อมกันก็ถามเสื่อมสภาพเพื่อไม่รับผลได้ ("สามารถ" = เลือกไม่ใช้ได้)', () => {
+    let s = setup();
+    const c = put(s, 'p2', no('นักล่าแห่งผืนดิน คอนดรัด'), 3);
+    const v = put(s, 'p2', DARIU, 1);
+    const src = put(s, 'p1', DARIU, 1);
+    queue(s, 'p1', src, [{ do: 'destroyChosenOpponent', filter: { types: ['spirit'] }, count: 2 }]);
+    s = run(s);
+    s = choose(s, { cards: [c, v] });
+    s = option(s, 'เสื่อมสภาพ');
+    s = resolve(s);
+    expect(s.players.p2.field).toContain(c);
+    expect(s.players.p2.field).not.toContain(v);
+  });
+});

@@ -13,6 +13,7 @@ import { useGame } from '../store';
 import { playerId } from '../account/account';
 import { AvatarImg } from './AccountDialog';
 import { Icon } from './Icon';
+import { askConfirm } from './ConfirmDialog';
 import {
   acceptFriend,
   acceptInvite,
@@ -202,7 +203,7 @@ export function FriendsPanel({ onClose }: { onClose: () => void }) {
                   ))}
                 <button
                   type="button"
-                  onClick={() => confirm(`ลบ ${p?.name ?? 'ผู้เล่นนี้'} ออกจากเพื่อน?`) && void removeFriend(u)}
+                  onClick={() => void askConfirm(`ลบ ${p?.name ?? 'ผู้เล่นนี้'} ออกจากเพื่อน?`, { confirm: 'ลบเพื่อน', danger: true }).then((ok) => { if (ok) void removeFriend(u); })}
                   className="rounded px-1.5 text-xs text-slate-500 opacity-0 group-hover:opacity-100 hover:text-rose-300 focus:opacity-100"
                   title="ลบเพื่อน"
                 >

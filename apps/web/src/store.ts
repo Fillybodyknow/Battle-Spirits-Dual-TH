@@ -1967,24 +1967,45 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         out.push({ kind: 'float', anchor: `[data-field-card="${e.cardId}"]`, text: `-${e.count} Core`, tone: 'bad', delay: t });
         t += 350;
         break;
-      case 'cardsToDeckBottom':
+      case 'cardsToDeckBottom': {
+        // BS32 คิชูด็อก ฯลฯ: การ์ดบนสนาม + ในมือทั้งหมดไปใต้สุดเด็ค = ป้ายอธิบายก่อน แล้วการ์ดบินจากที่เดิมทีละใบ (ผู้เล่นรายงานบ่อย: การ์ดหายไปเฉย ๆ)
+        if (e.mass) {
+          const src = e.mass.sourceIds.map((id) => s.cards[id] ?? prev.cards[id]).filter((c) => !!c);
+          const by = src.length ? db.get(src[0]!.cardNo).name : '';
+          const what = [e.mass.fieldCount ? `สนาม ${e.mass.fieldCount} ใบ` : '', e.mass.handCount ? `ในมือ ${e.mass.handCount} ใบ` : ''].filter(Boolean).join(' + ');
+          out.push({
+            kind: 'banner',
+            tone: 'burst',
+            title: 'กลับใต้สุดเด็คทั้งหมด!',
+            sub: `${by ? by + ': ' : ''}${who(e.player)}จั่วตั้งแต่ 2 ใบในครั้งเดียว → การ์ด${what}ไปใต้สุดเด็ค`,
+            delay: t,
+          });
+          // การ์ดเริ่มบินจากที่เดิมทันที (state ใหม่ไม่มีการ์ดเหล่านี้แล้ว: รอนาน = เห็นการ์ดหายก่อน)
+        }
+        const step = e.mass ? 140 : 120;
         e.cardIds.forEach((id, i) =>
           out.push({
             kind: 'fly',
             cardId: id,
-            from: fromReveal(id, `[data-deck="${e.player}"]`),
+            // การ์ดบนสนาม / เบรฟ / ในมือ: บินจากที่เดิม (เดิมเริ่มที่เด็ค = เหมือนหายไปเฉย ๆ)
+            from: rects[`field:${id}`] ?? rects[`brave:${id}`] ?? rects[`hand:${id}`] ?? fromReveal(id, `[data-deck="${e.player}"]`),
+            ...(rects[`field:${id}`] ? { fromRotate: lyingRot(id) } : {}),
             to: `[data-deck="${e.player}"]`,
             mode: 'move',
             shrink: true,
             faceDown: true,
             // การ์ดที่แสดงอยู่ในพัด: เริ่มแบบหงาย (ไม่บังพัด) แล้วพลิกคว่ำกลางทาง
-            ...(revealed.has(id) ? { revealFirst: true } : {}),
-            delay: t + i * 120,
+            ...(revealed.has(id) || (e.mass && rects[`field:${id}`]) ? { revealFirst: true } : {}),
+            delay: t + i * step,
             hideTarget: false,
           }),
         );
-        t += 300;
+        if (e.mass && e.cardIds.length) {
+          out.push({ kind: 'float', anchor: `[data-deck="${e.player}"]`, text: `ใต้สุดเด็ค ×${e.cardIds.length}`, tone: 'bad', delay: t + e.cardIds.length * step });
+          t += e.cardIds.length * step + 400;
+        } else t += 300;
         break;
+      }
       case 'braved': {
         // อัญเชิญมารวมร่างใน action นี้: ภาพบินเล่นไปแล้วตอน summoned
         const summonedNow = events.some((x) => x.type === 'summoned' && x.cardId === e.cardId);

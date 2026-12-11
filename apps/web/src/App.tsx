@@ -32,6 +32,7 @@ import { ReportButton } from './components/ReportDialog';
 import { FriendToasts } from './components/Friends';
 import { ReplayBar } from './components/ReplayBar';
 import { AutoDeclineBar } from './components/QuickDecline';
+import { ConfirmHost, askConfirm } from './components/ConfirmDialog';
 
 const ICON_BTN =
   'flex h-10 w-10 items-center justify-center rounded-full border border-sky-300/50 bg-gradient-to-b from-slate-700 to-slate-900 text-lg text-sky-200 shadow-[0_0_12px_rgba(56,189,248,0.25),inset_0_1px_0_rgba(255,255,255,0.15)] transition hover:scale-105 hover:text-white hover:shadow-[0_0_16px_rgba(56,189,248,0.55)] disabled:opacity-40';
@@ -118,7 +119,7 @@ function Toolbar({ extra }: { extra?: React.ReactNode }) {
             className={ICON_BTN}
             title="ออกจากการชม"
             onClick={() => {
-              if (confirm('ออกจากการชมแล้วกลับห้องดวล?')) useGame.getState().onlineLeave();
+              void askConfirm('ออกจากการชมแล้วกลับห้องดวล?', { confirm: 'ออกจากการชม' }).then((ok) => ok && useGame.getState().onlineLeave());
             }}
           >
             <Icon name="back" />
@@ -143,7 +144,10 @@ function Toolbar({ extra }: { extra?: React.ReactNode }) {
         onClick={() => {
           const g = useGame.getState();
           // ดวลกับบอท: ออกจากหน้าเกม = จบการดวลนี้
-          if (g.botSeat && !g.state.winner && !confirm('ออกจากการดวลนี้แล้วกลับหน้าหลัก?')) return;
+          if (g.botSeat && !g.state.winner) {
+            void askConfirm('ออกจากการดวลนี้แล้วกลับหน้าหลัก?', { confirm: 'ออกจากการดวล' }).then((ok) => ok && useGame.getState().setScreen('home'));
+            return;
+          }
           g.setScreen('home');
         }}
       >
@@ -172,7 +176,7 @@ function ConcedeButton() {
       className={`${ICON_BTN} hover:!bg-rose-600/80`}
       title="ยอมแพ้"
       onClick={() => {
-        if (confirm('ยอมแพ้เกมนี้?')) useGame.getState().dispatch({ type: 'concede', player });
+        void askConfirm('ยอมแพ้เกมนี้?', { confirm: 'ยอมแพ้', danger: true }).then((ok) => ok && useGame.getState().dispatch({ type: 'concede', player }));
       }}
     >
       <Icon name="flag" />
@@ -196,8 +200,8 @@ function OnlineExit() {
         className="rounded-lg bg-rose-700/80 px-3 py-1.5 text-sm font-bold text-white hover:bg-rose-600"
         onClick={() => {
           if (playing) {
-            if (confirm('ยอมแพ้เกมนี้?')) useGame.getState().dispatch({ type: 'concede', player: online.me });
-          } else if (confirm(online.spectator ? 'ออกจากการชมแล้วกลับห้องดวล?' : 'ออกจากเกม?')) useGame.getState().onlineLeave();
+            void askConfirm('ยอมแพ้เกมนี้?', { confirm: 'ยอมแพ้', danger: true }).then((ok) => ok && useGame.getState().dispatch({ type: 'concede', player: online.me }));
+          } else void askConfirm(online.spectator ? 'ออกจากการชมแล้วกลับห้องดวล?' : 'ออกจากเกม?', { confirm: online.spectator ? 'ออกจากการชม' : 'ออกจากเกม' }).then((ok) => ok && useGame.getState().onlineLeave());
         }}
       >
         {playing ? 'ยอมแพ้' : online.spectator ? 'ออกจากการชม' : 'ออกจากเกม'}
@@ -217,7 +221,7 @@ function BotConcede() {
         type="button"
         className="rounded-lg bg-rose-700/80 px-3 py-1.5 text-sm font-bold text-white hover:bg-rose-600"
         onClick={() => {
-          if (confirm('ยอมแพ้เกมนี้?')) useGame.getState().dispatch({ type: 'concede', player: opponentOf(botSeat) });
+          void askConfirm('ยอมแพ้เกมนี้?', { confirm: 'ยอมแพ้', danger: true }).then((ok) => ok && useGame.getState().dispatch({ type: 'concede', player: opponentOf(botSeat) }));
         }}
       >
         ยอมแพ้
@@ -265,6 +269,7 @@ export function App() {
         <UpdateNotice />
         <GameDataPill />
         <RotateHint />
+        <ConfirmHost />
       </>
     );
   }
@@ -283,6 +288,8 @@ export function App() {
       <GameDataPill />
       <WhatsNew />
       <FpsMeter />
+      {/* หน้าต่างยืนยัน / แจ้งเตือนในแอป (แทน confirm() / alert() ของเบราว์เซอร์) */}
+      <ConfirmHost />
       {/* มือถือ: เล่นแนวนอนเท่านั้น (ทุกหน้า) · แท็บเล็ต/iPad: เฉพาะหน้าเล่นเกม */}
       <RotateHint tablet={screen === 'game'} />
     </>

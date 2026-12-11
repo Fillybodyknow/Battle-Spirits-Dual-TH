@@ -42,6 +42,7 @@ import {
   activeForcedAttack,
   quickAbility,
   lifeDamageCapped,
+  lifeDamageCapTotal,
   perAttackLifeCapped,
   lifeImmuneLowCostSource,
   lifeImmuneFromAttackerSource,
@@ -53,6 +54,8 @@ import {
   braveBanUnderSource,
   braveFits,
   imagineFreeSides,
+  oppSummonLimitFor,
+  firstAttackNoExhaustSource,
   blockNoExhaustSource,
   attackAgainOk,
   hostSideTaken,
@@ -792,6 +795,16 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     if (inTrash && braveOnto) fail('WRONG_PHASE', 'การ์ดจากแทรชรวมร่างทันทีไม่ได้');
     const def = inTrash ? db.get(s.cards[cardId]!.cardNo) : cardInHand(ctx, player, cardId);
     const quick = inTrash ? undefined : quickAbility(s, db, cardId);
+    // BS30 ใบเรือ: คู่แข่งจำกัดจำนวนการอัญเชิญจากมือ/นอกมือต่อเทิร์น
+    if (!inTrash) {
+      const lim = oppSummonLimitFor(s, db, player, cardId);
+      if (lim) {
+        const used = s.limitedSummons?.turn === s.turn ? (s.limitedSummons[player] ?? 0) : 0;
+        if (used >= lim.max) fail('SUMMON_BANNED', `อัญเชิญการ์ดนี้ได้เทิร์นละ ${lim.max} ใบ (เอฟเฟกต์ของคู่แข่ง)`);
+        const rec = s.limitedSummons?.turn === s.turn ? s.limitedSummons : { turn: s.turn };
+        s.limitedSummons = { ...rec, [player]: used + 1 };
+      }
+    }
     if (flash) {
       if (flash.priority !== player) fail('NOT_YOUR_PRIORITY', 'ยังไม่ถึงตาคุณใน Flash timing');
       if (!quick && !trashRule) fail('WRONG_PHASE', 'อัญเชิญใน Flash timing ได้เฉพาะการ์ดที่มี [Quick]');
@@ -1915,7 +1928,10 @@ function beginAttack(ctx: Ctx, player: PlayerId, attackerId: string, fa: { attac
   }
     // Double Drive: โจมตีต่อขณะเสื่อมสภาพอยู่แล้ว = ไม่ใช่การเสื่อมสภาพใหม่ (ไม่ปลุก trigger เสื่อมสภาพ)
     const wasRefresh = card.state === 'refresh';
-    card.state = 'exhausted';
+    // BS30 คิงอ็อกซ์ที่ 5: โจมตีครั้งแรกของเทิร์นโดยไม่เสื่อมสภาพ
+    const noEx = wasRefresh ? firstAttackNoExhaustSource(s, ctx.db, attackerId) : null;
+    if (noEx) emitStatic(ctx, noEx);
+    else card.state = 'exhausted';
     // BS14 "การต่อสู้ครั้งแรกในเทิร์น" (สตีม ไทรเซรา)
     s.battlesThisTurn = { turn: s.turn, count: (s.battlesThisTurn?.turn === s.turn ? s.battlesThisTurn.count : 0) + 1 };
     s.battle = {
@@ -1973,8 +1989,13 @@ function beginAttack(ctx: Ctx, player: PlayerId, attackerId: string, fa: { attac
     s.battle.attackWindow = true;
     s.battle.attackLevels = [cardLevel(s, ctx.db, attackerId)];
     for (const id of [...s.players[player].field]) queueTriggers(ctx, id, 'allyAttack', batch, { subject: attackerId });
+    // BS30 โบอาอัป: "ในเทิร์นนี้ สปิริต…ของเราได้รับ [เมื่อสปิริตนี้โจมตี] …"
+    for (const t of s.turnTriggers ?? []) {
+      if (t.on !== 'allyAttack' || t.player !== player || t.turn !== s.turn || (t.filter && !matchesFilter(s, ctx.db, attackerId, t.filter))) continue;
+      enqueue(ctx, { controller: player, sourceId: attackerId, steps: [...t.steps], paidWithSoul: false, trashWhenDone: false, subjectId: attackerId, batch });
+    }
     for (const id of [...s.players[opponentOf(player)].field]) queueTriggers(ctx, id, 'oppAttack', batch, { subject: attackerId });
-    if (wasRefresh) queueExhaustTriggers(ctx, attackerId, false);
+    if (wasRefresh && !noEx) queueExhaustTriggers(ctx, attackerId, false);
     // Burst "หลังจากสปิริต/อัลติเมทคู่แข่งโจมตี" (เซ็นโงคุฮิเมะ คุอง)
     pendBurst(ctx, opponentOf(player), 'afterOpponentAttack', undefined, ctx.db.get(s.cards[attackerId]!.cardNo).type === 'ultimate');
     runQueue(ctx);
@@ -2117,7 +2138,8 @@ function resolveBattle(ctx: Ctx): void {
     // ลองเคพ: เสียหายได้ 1 เม็ดต่อสปิริต 1 ตัวต่อเทิร์น
     if (dmg > 0 && lifeDamageCapped(s, db, defender, attacker.id)) {
       const rec = s.lifeDamageBy?.turn === s.turn && s.lifeDamageBy.player === defender ? s.lifeDamageBy : { turn: s.turn, player: defender, ids: [] as string[] };
-      const capped = rec.ids.includes(attacker.id) ? 0 : 1;
+      // BS30 ทริปเปิลเฮฟวี่: รวมทุกการโจมตีในเทิร์นไม่เกิน 1
+      const capped = rec.ids.includes(attacker.id) || (lifeDamageCapTotal(s, db, defender, attacker.id) && rec.ids.length > 0) ? 0 : 1;
       if (capped < dmg) emitStatic(ctx, staticSources(s, db, [defender], 'lifeDamageCap'));
       dmg = capped;
       s.lifeDamageBy = { ...rec, ids: [...rec.ids, attacker.id] };
@@ -2219,7 +2241,7 @@ function resolveBattle(ctx: Ctx): void {
     // BS29 ดรีมรีเวนจ์: สปิริตที่ฟื้นสภาพด้วยเมจิคนี้ทำลายเฉพาะฝ่ายคู่แข่งด้วยการเทียบ BP (โจมตี/ป้องกัน)
     {
       const winSteps = (id: string) => {
-        for (const r of (s.winStepsCards ?? []).filter((x) => x.cardId === id && x.turn === s.turn))
+        for (const r of [...(s.winStepsCards ?? []).filter((x) => x.cardId === id && x.turn === s.turn), ...(battle.winStepsChosen ?? []).filter((x) => x.cardId === id)])
           enqueue(ctx, { controller: r.controller, sourceId: r.sourceId, steps: [...r.steps], paidWithSoul: false, trashWhenDone: false });
       };
       if (!attackerLoses && destroyedBlockers.length > 0 && inBattle(s, attacker.id)) winSteps(attacker.id);
@@ -2332,6 +2354,7 @@ function endBattle(ctx: Ctx): void {
   for (const c of Object.values(ctx.s.cards)) {
     delete c.battleBp;
     delete c.battleSymbols;
+    delete c.borrowed;
     delete c.battleBpDestroy;
     delete c.battleBpDestroyUlt;
     delete c.battleExhaustUlt;
@@ -2507,6 +2530,19 @@ export function applyAction(state: GameState, input: Action, db: CardDatabase): 
         if (pa && owner && ctx.s.players[owner].field.includes(pa.attackerId) && ctx.s.phase === 'attack' && !ctx.s.battle) beginAttack(ctx, owner, pa.attackerId, pa.fa);
       }
       else if (ctx.s.battle) endBattle(ctx);
+    }
+    // BS30 กรีด-ด็อก: "เมื่อการ์ดในมือของคู่แข่งลดลง" (เทียบจำนวนการ์ดในมือก่อน/หลัง action)
+    if (!ctx.s.winner && ctx.start) {
+      for (const pl of ['p1', 'p2'] as const) {
+        const before = ctx.start.players[pl].hand.length;
+        const after = ctx.s.players[pl].hand.length;
+        if (after >= before) continue;
+        const other = pl === 'p1' ? 'p2' : 'p1';
+        const n0 = ctx.s.queue.length;
+        const batch = newBatch(ctx);
+        for (const id of [...ctx.s.players[other].field]) queueTriggers(ctx, id, 'oppHandDecreased', batch);
+        if (ctx.s.queue.length > n0 && !ctx.s.choice) runQueue(ctx);
+      }
     }
     // BS29 กำแพงยาวแห่งโล่ขาว: "จบการต่อสู้ทันที" (เอฟเฟกต์ที่ทำงานอยู่จบหมดแล้ว)
     {

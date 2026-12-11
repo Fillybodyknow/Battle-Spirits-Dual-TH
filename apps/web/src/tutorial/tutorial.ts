@@ -8,6 +8,7 @@ import { blockersFor, canAttackWith, currentBp, payableCost, type Action, type G
 import { actingPlayer, db, isFxBlocking, setTutorialHooks, useGame, type Fx } from '../store';
 import { LESSONS, type Ids, type Lesson, type TutorialStep } from './lessons';
 import { STORY_LESSONS } from '../solo/lessons';
+import { askConfirm, notice } from '../components/ConfirmDialog';
 
 const KEY = 'bs-tutorial';
 interface Progress {
@@ -64,6 +65,8 @@ export interface TutorialRun {
   onDone?: () => void;
   /** ปุ่มออก/ปุ่มหลักตอนจบ แทน "กลับหน้าหลัก" */
   exit?: { label: string; run: () => void };
+  /** (ภายใน) ผู้เล่นยืนยันทิ้งเกมเครื่องเดียวที่ค้างแล้ว */
+  confirmed?: true;
 }
 let run: TutorialRun = {};
 export const tutorialRun = () => run;
@@ -196,10 +199,13 @@ export function startTutorial(id: string, opts: TutorialRun = {}): boolean {
   if (!lesson) return false;
   const g = useGame.getState();
   if (g.online) {
-    alert('ออกจากห้องออนไลน์ก่อนเล่นบทเรียน');
+    void notice('ออกจากห้องออนไลน์ก่อนเล่นบทเรียน');
     return false;
   }
-  if (g.localInProgress && !confirm('เกมเครื่องเดียวที่เล่นค้างอยู่จะหายไป เริ่มบทเรียนเลยไหม?')) return false;
+  if (g.localInProgress && !opts.confirmed) {
+    void askConfirm('เกมเครื่องเดียวที่เล่นค้างอยู่จะหายไป เริ่มบทเรียนเลยไหม?', { confirm: 'เริ่มบทเรียน' }).then((ok) => ok && startTutorial(id, { ...opts, confirmed: true }));
+    return false;
+  }
   endTutorial(false, true);
   run = opts;
   const { state, ids } = lesson.setup();

@@ -51,6 +51,7 @@ import { db, replayPlayable, startReplay } from '../store';
 import { BackButton, CardArt, deckColor, deckSize } from './shared';
 import { AvatarImg } from '../components/AccountDialog';
 import { AddFriendButton, FriendsPanel } from '../components/Friends';
+import { askConfirm } from '../components/ConfirmDialog';
 
 const LOBBY_DECK_KEY = 'bs-lobby-deck';
 const COMMENTS = ['', 'ยินดีต้อนรับทุกคน', 'มือใหม่ ฝึกเล่น', 'เด็คสนุก ๆ', 'ดวลจริงจัง', 'Starter Deck เท่านั้น', 'ทดสอบเด็ค'];
@@ -1044,7 +1045,7 @@ function RoomView({ deck, setDeck }: { deck: DeckId; setDeck: (id: DeckId) => vo
           })}
           {menu('ชวนเพื่อนเข้าห้อง', () => setFriends(true))}
           {friends && <FriendsPanel onClose={() => setFriends(false)} />}
-          {menu(host ? 'ยุบห้อง' : 'ออกจากห้อง', () => confirm(host ? 'ยุบห้องนี้? (ทุกคนจะถูกพาออก)' : 'ออกจากห้อง?') && void duelLeave(), true)}
+          {menu(host ? 'ยุบห้อง' : 'ออกจากห้อง', () => void askConfirm(host ? 'ยุบห้องนี้? (ทุกคนจะถูกพาออก)' : 'ออกจากห้อง?', { confirm: host ? 'ยุบห้อง' : 'ออกจากห้อง', danger: host }).then((ok) => { if (ok) void duelLeave(); }), true)}
           <RoomChat code={duel.code} uid={uid} />
           <div className="shrink-0">
             <DeckCard
@@ -1152,10 +1153,12 @@ export function Lobby() {
   const back = () => {
     if (online && online.status !== 'waiting') return setScreen('game');
     if (duel) {
-      if (confirm(duel.room?.host === duel.uid ? 'ยุบห้องนี้? (ทุกคนจะถูกพาออก)' : 'ออกจากห้อง?')) {
+      const host = duel.room?.host === duel.uid;
+      void askConfirm(host ? 'ยุบห้องนี้? (ทุกคนจะถูกพาออก)' : 'ออกจากห้อง?', { confirm: host ? 'ยุบห้อง' : 'ออกจากห้อง', danger: host }).then((ok) => {
+        if (!ok) return;
         void duelLeave();
         setView({ kind: 'list' });
-      }
+      });
       return;
     }
     if (current.kind === 'menu') return setScreen('home');

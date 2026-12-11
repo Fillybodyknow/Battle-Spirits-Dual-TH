@@ -13,6 +13,7 @@ import { sfx } from '../sfx';
 import { db, playableDecks, useGame } from '../store';
 import { useAccount } from '../account/account';
 import { BackButton, CardArt, deckColor } from './shared';
+import { askConfirm } from '../components/ConfirmDialog';
 
 type View = { kind: 'grid' } | { kind: 'detail'; deck: DeckId } | { kind: 'acc'; deck: DeckId } | { kind: 'banlist' };
 
@@ -306,9 +307,11 @@ export function DeckDetail({ id, onDone, onCopied, foreign }: { id: DeckId; onDo
           btn(
             'ลบเด็ค',
             () => {
-              if (!confirm(`ลบเด็ค "${info.label}"?`)) return;
-              deleteMyDeck(id.slice(2));
-              onDone();
+              void askConfirm(`ลบเด็ค "${info.label}"?`, { confirm: 'ลบเด็ค', danger: true }).then((ok) => {
+                if (!ok) return;
+                deleteMyDeck(id.slice(2));
+                onDone();
+              });
             },
             'border-rose-500/60 text-rose-400',
           )}

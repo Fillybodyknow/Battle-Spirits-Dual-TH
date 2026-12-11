@@ -12,6 +12,7 @@ import { useGame, type CutInMode } from '../store';
 import { setPrefs, usePrefs, type BoardScale, type HandLayout, type HandSort, type PlayMode } from '../prefs';
 import { BTN, Modal } from './Modal';
 import { GameDataTab } from './GameDataUi';
+import { askConfirm } from './ConfirmDialog';
 
 type Tab = 'graphics' | 'sound' | 'play' | 'data';
 const TABS: { id: Tab; label: string }[] = [
@@ -192,7 +193,7 @@ function GraphicsTab() {
       </Section>
 
       <div className="flex justify-end">
-        <button type="button" className={BTN.ghost} onClick={() => confirm('คืนค่ากราฟิกทั้งหมดเป็นค่าเริ่มต้น?') && resetGfx()}>
+        <button type="button" className={BTN.ghost} onClick={() => void askConfirm('คืนค่ากราฟิกทั้งหมดเป็นค่าเริ่มต้น?', { confirm: 'คืนค่า' }).then((ok) => ok && resetGfx())}>
           คืนค่าเริ่มต้น
         </button>
       </div>

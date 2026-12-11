@@ -6,6 +6,7 @@
 import { actorOf, actorSeats, botAction, seatFree, type Action, type PlayerId, type Seat } from '@bs/engine';
 import { db, isFxBlocking, setLocalPartners, setTutorialHooks, useGame, type Fx } from '../store';
 import { setSeatNames } from '../format';
+import { notice } from '../components/ConfirmDialog';
 
 const BOT: PlayerId = 'p2';
 /** เวลาคิด (ms) ก่อนบอทเดินแต่ละท่า ให้ผู้เล่นเห็นทีละจังหวะ */
@@ -123,7 +124,7 @@ function tick() {
 export function startVsBot(d: { p1: string; p2: string }, o: VsBotOptions = {}) {
   const g = useGame.getState();
   if (g.online) {
-    alert('ออกจากห้องออนไลน์ก่อนดวลกับบอท');
+    void notice('ออกจากห้องออนไลน์ก่อนดวลกับบอท');
     return;
   }
   endVsBot();

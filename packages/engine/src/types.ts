@@ -83,6 +83,8 @@ export interface CardInstance {
   battleBp?: number;
   /** เจ็มที่เพิ่มจากเอฟเฟกต์ที่ไม่บอกระยะเวลา: มีผลจนจบการต่อสู้นั้น */
   battleSymbols?: { color: string; count: number }[];
+  /** BS30 ไบรออน: เอฟเฟกต์ [รวมร่างซ้าย/ขวา] ที่ยืมจากการ์ดนอกมือ (จนจบการต่อสู้) */
+  borrowed?: { ids: string[]; side: 'right' | 'left' };
   /** BS26 อัลโลเบลดเดอร์: ในการต่อสู้นี้ขอบเขต [เอฟเฟกต์ทำลาย BP] ของการ์ดนี้ +amount (source = บรรทัดที่ให้ผล) */
   battleBpDestroy?: { amount: number; source: number };
   /** BS26 ชิโซเบิร์ด: ในการต่อสู้นี้ [เอฟเฟกต์ทำลาย BP] ของการ์ดนี้เลือกอัลติเมทได้ */
@@ -181,6 +183,10 @@ export interface Battle {
   endAttackStepAfter: boolean;
   /** BS29 กำแพงยาวแห่งโล่ขาว: จบการต่อสู้ทันทีเมื่อเอฟเฟกต์จบ (ท้าย applyAction) */
   endNow?: true;
+  /** BS30 สแครมเบิลบูสเตอร์: ป้องกันในสภาพเสื่อมสภาพได้ (การต่อสู้นี้) */
+  exhaustedBlockIds?: string[];
+  /** BS30 สแครมเบิลบูสเตอร์: ชนะการเทียบ BP ในการต่อสู้นี้ = steps */
+  winStepsChosen?: { cardId: string; steps: Step[]; sourceId: string; controller: PlayerId }[];
   /** เอฟเฟกต์ที่ทำงาน "เมื่อจบการต่อสู้นี้" */
   endEffects: QueuedEffect[];
   /** BS17 เอฟเฟกต์ "เมื่อตัดสินผลการต่อสู้" (ทำตอนเริ่ม resolveBattle ก่อนเทียบ BP) */
@@ -683,7 +689,7 @@ export interface GameState {
   /** สปิริตที่ไม่ถูกป้องกันในเทิร์นนี้ */
   unblockableTurn?: { cardId: string; turn: number }[];
   /** "ในเทิร์นนี้, เมื่อ..." ที่เมจิคตั้งไว้ (ล้างเมื่อจบเทิร์น) */
-  turnTriggers?: { player: PlayerId; turn: number; on: 'allyDestroyed' | 'turnEnd' | 'allyUltExhausted' | 'allyBravedWonBattle' | 'allyWonBattle' | 'allyAttackHitLife' | 'allySpiritToHand' | 'allyBlocked'; steps: Step[]; sourceId: string; paidWithSoul: boolean; filter?: CardFilter }[];
+  turnTriggers?: { player: PlayerId; turn: number; on: 'allyDestroyed' | 'turnEnd' | 'allyUltExhausted' | 'allyBravedWonBattle' | 'allyWonBattle' | 'allyAttackHitLife' | 'allyAttack' | 'allySpiritToHand' | 'allyBlocked'; steps: Step[]; sourceId: string; paidWithSoul: boolean; filter?: CardFilter }[];
   /** Draw Step แบบกดจั่วเอง: ผู้เล่นที่ต้องกดจั่ว (ระหว่างนี้ทำ action อื่นไม่ได้) */
   awaitingDraw?: PlayerId;
   /** "ในเทิร์นนี้ สปิริตนั้นจะโจมตี/ป้องกันไม่ได้" */
@@ -810,6 +816,10 @@ export interface GameState {
   lifeGuardCap?: PlayerId;
   /** BS29 เดลต้าแบริเออร์ */
   lifeFloors?: { player: PlayerId; turn: number; attackMinCost: number }[];
+  /** BS30 แวคคั่มซิมโบล: ในเทิร์นนี้สปิริต/อัลติเมทของผู้เล่นนี้เสียเจ็มสีนี้ 1 เม็ด */
+  symbolLoss?: { player: PlayerId; turn: number; color: string }[];
+  /** BS30 ใบเรือ: จำนวนการ์ดที่ตรงตัวกรองซึ่งผู้เล่นอัญเชิญจากมือ/นอกมือในเทิร์นนี้ */
+  limitedSummons?: { turn: number; p1?: number; p2?: number };
   /** กติกา 16 ข้อ 3: ไลฟ์ลดระหว่าง Seal เอาคอร์ปกติออกไปแล้ว = ถามเจ้าของไลฟ์ว่าจะเอาโซลคอร์ออกแทนไหม (coreId = คอร์ปกติที่ออกไป · to = ที่ที่คอร์ไลฟ์ไป) */
   unsealOffer?: { player: PlayerId; coreId: string; to: 'reserve' | 'trash' }[];
   // ---------------- BS10
@@ -1048,7 +1058,7 @@ export type GameEvent =
   /** สปิริตของ player ตกเป็นเป้า: เปิดให้ใช้ Kagemusha */
   | { type: 'kagemushaChance'; player: PlayerId; targetId: string }
   | { type: 'coresToTrash'; cardId: string; count: number }
-  | { type: 'cardsToDeckBottom'; player: PlayerId; cardIds: string[] }
+  | { type: 'cardsToDeckBottom'; player: PlayerId; cardIds: string[]; /** BS32 คิชูด็อก ฯลฯ: ส่งการ์ดบนสนามและในมือทั้งหมดไปใต้สุดเด็ค (หน้าเว็บขึ้นป้ายอธิบาย) */ mass?: { sourceIds: string[]; handCount: number; fieldCount: number } }
   | { type: 'braved'; cardId: string; hostId: string }
   /** BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: การ์ดในมือสลับกับสปิริตบนสนาม (fieldId = ตำแหน่งบนสนาม ตอนนี้เป็นการ์ดใบใหม่ · handId = ใบเดิมที่ขึ้นมือ) */
   | { type: 'cardSwapped'; player: PlayerId; fieldId: string; handId: string }

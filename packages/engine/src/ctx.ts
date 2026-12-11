@@ -250,6 +250,7 @@ export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts:
   card.turnBp = 0;
   delete card.battleBp;
   delete card.battleSymbols;
+  delete card.borrowed;
   delete card.battleBpDestroy;
   delete card.battleBpDestroyUlt;
   delete card.battleExhaustUlt;

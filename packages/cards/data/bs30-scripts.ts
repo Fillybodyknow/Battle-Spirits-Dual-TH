@@ -50,6 +50,18 @@ const onAttack = (levels: number[], steps: Step[], cond?: Condition) => ({ kind:
 const onSummon = (levels: number[], steps: Step[]) => ({ kind: 'trigger' as const, on: 'summon' as const, levels, steps });
 const IMAGINE_RULE = { kind: 'cannotAttack' as const, levels: [1] };
 /** "สามารถระบุสปิริต/อัลติเมทของคู่แข่ง 1 ตัวแล้วโจมตีได้" */
+const OPP_ATTACK_STEP: Condition = { all: [{ attackStep: true }, { oppTurn: true }] };
+const GLORIOUS_SHEEP = 'สิบสองจักรพรรดิเทพแห่งปีมะแม กลอเรียส-ชีพ';
+const BRION = 'ราชาจักรกลลำดับที่หก ไบรออน';
+/** Ultra Shield: ไม่รับผลเอฟเฟกต์ สปิริต/อัลติเมท/เน็กซัส/เมจิค สีที่ระบุของคู่แข่ง */
+const ultraShield = (levels: number[], colors: Color[], cond?: Condition) => ({ kind: 'effectImmune' as const, levels, scope: 'self' as const, colors, types: [...SHIELD_TYPES], ...(cond ? { if: cond } : {}) });
+/** สีและเจ็มของสปิริตนี้ถือว่าเป็นสี ... ด้วย */
+const alsoColor = (levels: number[], color: Color) => [
+  { kind: 'colorAlso' as const, levels, color },
+  { kind: 'symbolAlsoColor' as const, levels, color },
+];
+/** [Accel] คอสต์ N (ลดคอสต์ ...) */
+const accel = (timing: 'main' | 'flash', cost: number, reduction: Partial<Record<Color, number>>, steps: Step[]) => ({ kind: 'accel' as const, timing, cost, reduction, steps });
 const DESIGNATE: Step = may('ระบุสปิริต/อัลติเมทของคู่แข่ง 1 ตัวแล้วโจมตี', [{ do: 'chooseBlockers', filter: { types: SPIRITISH }, direct: true }], { opponentHas: { types: SPIRITISH } });
 const IMMUNE_ALL = (levels: number[], cond?: Condition) => ({ kind: 'effectImmune' as const, levels, scope: 'self' as const, colors: ALL_COLORS, types: [...SHIELD_TYPES], ...(cond ? { if: cond } : {}) });
 
@@ -239,6 +251,324 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
     onSummon(U345, [{ do: 'keepDestroyRest' }]),
     { kind: 'trigger', on: ['attack', 'block'], levels: U345, steps: [{ do: 'opponentLifeSoulToTrash' }] },
     { ...IMMUNE_ALL(U45), types: [...SHIELD_TYPES] },
+  ],
+  // ---------- ขาว ----------
+  // BS39-C025: ขณะมีโซลคอร์ = โจมตีไม่ได้ + ไม่รับผลเอฟเฟกต์ของคู่แข่ง · ผู้เล่นทุกคนลดคอสต์การ์ดคอสต์ ≤3 ไม่ได้
+  แพนกอน: [
+    [IMMUNE_ALL(ALL2, { soulOnSelf: true }), { kind: 'cannotAttack', levels: ALL2, if: { soulOnSelf: true } }],
+    { kind: 'opponentNoReduction', levels: ALL2, maxCost: 3, bothSides: true, types: ['spirit', 'ultimate'] },
+  ],
+  // BS39-C026
+  'มนุษย์จักรกลสำรวจ จิราฟ': [
+    {
+      kind: 'trigger',
+      on: ['summon', 'block'],
+      levels: ALL2,
+      steps: [may('เปิดการ์ดเบรฟในมือ 1 ใบวางนอกมือ เพื่อนำคอร์จากวอยด์ 1 เม็ดมาวางบนสปิริตนี้', [{ do: 'showFromHand', filter: { types: ['brave'] } }, { do: 'voidCore', to: 'self', count: 1 }], { handHas: { types: ['brave'] } })],
+    },
+    { kind: 'blockWhileExhausted', levels: L2, if: OPP_ATTACK_STEP },
+  ],
+  // BS39-C027
+  อะโครริส: [
+    { kind: 'trigger', on: ['summon', 'attack'], levels: ALL2, steps: [may('เปิดการ์ดจากบนสุดเด็ค 2 ใบ (เบรฟ [อิมาจิน] วางนอกมือ)', [{ do: 'revealToShown', count: 2, filter: IMAGINE_BRAVE, rest: 'arrange' }], { deckAtLeast: 1 })] },
+    { kind: 'trigger', on: ['attack', 'block'], levels: ALL2, steps: [{ do: 'bounceOpponent', filter: { types: SPIRIT, maxCost: 3 } }] },
+  ],
+  // BS39-C028
+  'ช่างซ่อมบำรุงลำดับที่หก ชีลด์-โพลาร์แบร์': [
+    [
+      { kind: 'bounceImmuneAllies', levels: ALL3, filter: { names: ['ช่างซ่อมบำรุงลำดับที่หก ชีลด์-โพลาร์แบร์'] } },
+      { kind: 'handImmune', levels: ALL3 },
+    ],
+    {
+      kind: 'trigger',
+      on: 'oppAttackStepStart',
+      levels: ALL3,
+      steps: [may('ระบุสปิริตรวมร่างของคู่แข่ง 2 ตัว: ในเทิร์นนี้โจมตีไม่ได้', [{ do: 'disableChosenOpponent', filter: { types: SPIRIT, hasBraves: true }, count: 2 }], { opponentHas: { types: SPIRIT, hasBraves: true } })],
+    },
+    alsoColor(L3, 'red'),
+  ],
+  // BS39-C029
+  'เรือพิฆาตสมิงลำดับที่สี่ เดสทริกซ์': [
+    { kind: 'trigger', on: 'allyBlock', levels: ALL3, oppTurnOnly: true, attackStepOnly: true, subject: { family: 'สมิงจักรกล' }, steps: [{ do: 'refreshSubject' }] },
+    ultraShield(L23, ['red', 'green']),
+  ],
+  // BS39-R030
+  'เจ้าหญิงสงครามแห่งชัยชนะ ซิกร์ดรีฟา': [
+    onSummon(ALL3, [may('เปิดการ์ดจากบนสุดเด็ค 7 ใบ (ไบรออน / เบรฟ [อิมาจิน] วางนอกมือ ที่เหลือทิ้ง)', [{ do: 'revealToShown', count: 7, filter: { anyOf: [{ names: [BRION] }, IMAGINE_BRAVE] }, rest: 'trash' }], { deckAtLeast: 1 })]),
+    { kind: 'trigger', on: 'oppAttack', levels: L23, steps: [{ do: 'refreshChosenAlly', filter: { types: SPIRIT, family: 'มนุษย์จักรกล' } }] },
+  ],
+  // BS39-R031: ถูกทิ้งจากเด็คโดยเอฟเฟกต์ของกลอเรียส-ชีพ = อัญเชิญไม่จ่ายคอสต์ได้
+  'สมิงดาวรุ่งลำดับที่หก แอโร-ชีพ': [
+    { kind: 'trigger', on: 'milledAny', zone: 'trash', subject: { names: [GLORIOUS_SHEEP] }, levels: [], steps: [may('อัญเชิญการ์ดนี้โดยไม่จ่ายคอสต์', [{ do: 'summonThisFree' }])] },
+    { kind: 'trigger', on: ['summon', 'attack'], levels: ALL3, steps: [{ do: 'bounceOpponent', filter: { types: SPIRIT } }] },
+    {
+      kind: 'trigger',
+      on: 'ownDeckMilled',
+      levels: L23,
+      oppTurnOnly: true,
+      attackStepOnly: true,
+      if: sealed,
+      steps: [{ do: 'bounceOpponent', filter: { types: SPIRITISH }, count: 1, per: { milledByThis: { types: ['spirit'] }, div: 2 } }],
+    },
+  ],
+  // BS39-M032
+  'เรือรบสมิงลำดับที่สิบ คิงอ็อกซ์ที่ 5': [
+    { kind: 'firstAttackNoExhaust', levels: ALL3, if: OWN_ATTACK_STEP, filter: EMPEROR_OR_CROWN },
+    [
+      { kind: 'unblockableBy', levels: L23, if: OWN_ATTACK_STEP, filter: { types: SPIRITISH, minSymbols: 2 }, by: 'ultimate' },
+      { kind: 'unblockableBy', levels: L23, if: { all: [OWN_ATTACK_STEP, sealed] }, filter: { types: SPIRITISH, minSymbols: 2 }, by: 'spirit' },
+    ],
+  ],
+  // BS39-C054: [รวมร่างขวา] Ultra Shield เขียว/ขาว/เหลือง · [รวมร่างซ้าย] Ultra Shield แดง/ม่วง/ฟ้า
+  เทพมารมายา: [IMAGINE_RULE, ultraShield([], ['green', 'white', 'yellow']), ultraShield([], ['red', 'purple', 'blue'])],
+  // BS39-R055
+  เทพมารขาว: [
+    IMAGINE_RULE,
+    onSummon([1], [{ do: 'bounceOpponent', filter: NEXUS, to: 'deckBottom' }]),
+    onAttack([], [{ do: 'bounceOpponent', filter: { types: SPIRITISH, noBraves: true } }]),
+    onAttack([], [{ do: 'bounceOpponent', filter: { types: SPIRITISH, noBraves: true } }]),
+  ],
+  // BS39-R063: การโจมตีของคอสต์ ≤4 ทำให้ไลฟ์ลดรวมได้ไม่เกิน 1 ต่อเทิร์น · Lv2 โซลคอร์บนเน็กซัส = เจ็มขาว 3 ตอนอัญเชิญ
+  'No.24 ทริปเปิลเฮฟวี่': [
+    { kind: 'lifeDamageCap', levels: ALL2, if: OPP_ATTACK_STEP, attacker: { maxCost: 4 }, total: true },
+    { kind: 'summonSymbol', levels: L2, if: { all: [{ soulOnSelf: true }, { ownMainStep: true }] }, filter: { types: ['spirit', 'brave'] }, color: 'white', count: 2 },
+  ],
+  // BS39-C072
+  สแครมเบิลบูสเตอร์: [
+    { kind: 'magic', timing: 'flash', steps: [{ do: 'battleBlockExhaustedChosen', filter: { types: SPIRITISH }, winSteps: [draw(2)] }] },
+  ],
+  // BS39-C073: ในแทรช เอนด์สเต็ปของเรา นำกลับขึ้นมือ เพื่อเปิดเบรฟในมือวางนอกมือ
+  ไบรบัสเตอร์: [
+    {
+      kind: 'trigger',
+      on: 'endStep',
+      zone: 'trash',
+      ownTurnOnly: true,
+      levels: [],
+      steps: [may('นำการ์ดนี้กลับขึ้นมือ เพื่อเปิดการ์ดเบรฟในมือ 1 ใบวางนอกมือ', [{ do: 'returnSelfToHand' }, { do: 'showFromHand', filter: { types: ['brave'] } }], { handHas: { types: ['brave'] } })],
+    },
+    { kind: 'magic', timing: 'flash', steps: [{ do: 'bounceOpponent', filter: { types: SPIRITISH } }] },
+  ],
+  // BS39-CRV011
+  เซลฟิช: [
+    { kind: 'effectImmune', levels: ALL2, if: { all: [{ oppTurn: true }, { mainStep: true }] }, scope: { own: EMPEROR_OR_CROWN }, types: ['brave'] },
+    { kind: 'effectImmune', levels: L2, scope: 'self', types: ['spirit', 'ultimate'] },
+  ],
+  // BS39-CRV012
+  ดอลฟิง: [
+    {
+      kind: 'trigger',
+      on: 'oppAttackStepStart',
+      levels: ALL2,
+      steps: [may('ระบุสปิริต/อัลติเมทรวมร่างของคู่แข่ง 1 ตัว: ในเทิร์นนี้โจมตีไม่ได้', [{ do: 'disableChosenOpponent', filter: { types: SPIRITISH, hasBraves: true } }], { opponentHas: { types: SPIRITISH, hasBraves: true } })],
+    },
+    ultraShield(L2, ['green', 'white']),
+  ],
+  // BS39-CRV013
+  'หุ่นดาวเทียม เทเลสโคด': [{ kind: 'attackOncePerTurn', levels: ALL3, filter: { types: SPIRITISH, minSymbols: 2 } }, ultraShield(L23, ['purple', 'green'])],
+  // BS39-RRV026: [รวมร่างขวา] ป้องกันแล้วชนะ = ไลฟ์ 2 · [รวมร่างซ้าย] เริ่มแอทแท็คสเต็ปของคู่แข่ง ระบุตัวที่ต้องโจมตีก่อน
+  เซเบอร์ชาร์ค: [
+    IMAGINE_RULE,
+    { kind: 'trigger', on: 'block', levels: [], steps: [{ do: 'onBattleWin', steps: [when({ battleDestroyedOnly: { types: SPIRITISH } }, [life(2)])] }] },
+    { kind: 'trigger', on: 'oppAttackStepStart', levels: [], steps: [{ do: 'forceAttackChosen', noHolder: true }] },
+  ],
+  // BS39-CRV033: ระหว่าง Seal สปิริตที่มี Shield ไม่รับผลเอฟเฟกต์เบรฟของคู่แข่งสีตาม Shield นั้น
+  หอคอยรวมแสงจันทร์: [
+    { kind: 'handImmune', levels: ALL2 },
+    { kind: 'effectImmune', levels: L2, if: sealed, scope: { own: { types: SPIRITISH } }, types: ['brave'], shieldColorsOfTarget: true },
+  ],
+  // BS39-CRV034
+  ปืนใหญ่ดาวเทียมไกลโพ้น: [
+    { kind: 'trigger', on: 'ownSealed', levels: ALL2, steps: [{ do: 'bounceOpponent', filter: { types: SPIRIT } }] },
+    {
+      kind: 'trigger',
+      on: 'oppAttack',
+      levels: L2,
+      subject: { types: ['ultimate'] },
+      steps: [may('ทำลายเน็กซัสนี้ เพื่อนำอัลติเมทที่โจมตีกลับขึ้นมือ', [{ do: 'destroySelf' }, { do: 'bounceOpponent', filter: { types: ['ultimate'], attacking: true } }])],
+    },
+  ],
+  // BS39-RRV041: Trigger Counter (การ์ดที่ฮิตเป็นสีขาว = Guard) · Flash เสียเจ็ม 1 สี (ใช้ในเทิร์นเราไม่ได้)
+  แวคคั่มซิมโบล: [
+    { kind: 'triggerCounter', levels: [], steps: [{ do: 'guardUTriggerIf', filter: { color: 'white' } }] },
+    { kind: 'magic', timing: 'flash', useIf: { oppTurn: true }, steps: [{ do: 'symbolLossThisTurn' }] },
+  ],
+  // BS39-XRVX04
+  'จักรกลเทพคนโท อควา-เอลิซิออน (REVIVAL)': [
+    [
+      { kind: 'opponentNoRefresh', levels: ALL3, filter: { types: SPIRITISH, noBraves: true } },
+      { kind: 'opponentNoRefresh', levels: ALL3, filter: NEXUS },
+    ],
+    { kind: 'effectImmune', levels: L23, if: braved, scope: { own: { types: SPIRIT, family: EMPEROR } }, colors: ['red', 'purple', 'green', 'blue'], types: [...SHIELD_TYPES] },
+    { kind: 'opponentNoRefresh', levels: L3, filter: ULT },
+  ],
+  // BS39-X04: Ultra Shield เปลี่ยนแปลง (สีของสปิริตนี้) · สีของเบรฟนอกมือ · [รวมร่าง] เมื่อโจมตี: ได้เจ็ม + เอฟเฟกต์ [รวมร่างซ้าย]/[รวมร่างขวา] ของอิมาจินนอกมือ (จนจบการต่อสู้)
+  [BRION]: [
+    { kind: 'effectImmune', levels: ALL3, scope: 'self', ownColors: true, types: [...SHIELD_TYPES] },
+    { kind: 'colorsFromOutside', levels: ALL3, filter: { types: ['brave'] } },
+    onAttack(L23, [{ do: 'borrowOutsideImagine', filter: IMAGINE_BRAVE }], braved),
+  ],
+  // ---------- ฟ้า ----------
+  // BS39-C041: ถูกทำลายโดยคู่แข่ง (ทุกทาง) = เสื่อมสภาพสปิริต [สิบมงกุฎ] ของเรา 1 ตัว เพื่อคงอยู่ในสภาพเสื่อมสภาพ
+  'ทวินเฮด-บูลเทอร์เรีย': [
+    alsoColor(ALL2, 'green'),
+    { kind: 'handCostDelta', levels: ALL2, filter: { types: ['magic'] }, delta: 3, bothPlayers: true },
+    {
+      kind: 'effectDestroyStay',
+      levels: L2,
+      may: true,
+      anyWay: true,
+      cost: { label: 'เสื่อมสภาพสปิริต [สิบมงกุฎ] ของเรา 1 ตัว', if: { allyHas: { types: SPIRIT, family: CROWN, state: 'refresh', notSelf: true } }, steps: [{ do: 'exhaustOwn', filter: { types: SPIRIT, family: CROWN, notSelf: true } }] },
+    },
+  ],
+  // BS39-C042
+  แฮมเมอร์เฮดแมน: [
+    { kind: 'costBoost', levels: ALL3, if: OWN_ATTACK_STEP, filter: {}, amount: 1, selfOnly: true, perAllies: EMPEROR_OR_CROWN },
+    onAttack(L23, [{ do: 'unblockableByCostAtMostSelf' }]),
+  ],
+  // BS39-C043: Rush เขียว 2 = การโจมตีครั้งแรกในเทิร์นของเรา ฟื้นสภาพ
+  'ทหารปีจอลำดับที่หนึ่ง ทวินเฮด-คอลลี่': [
+    onAttack(ALL3, [
+      may('ทำลายสปิริตคอสต์ 2/4 ของคู่แข่ง 1 ตัว เพื่อนำคอร์จากวอยด์ 1 เม็ดมาวางบนสปิริตนี้', [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, costs: [2, 4] } }, { do: 'voidCore', to: 'self', count: 1 }], { opponentHas: { types: SPIRIT, costs: [2, 4] } }),
+      when({ all: [{ rush: { color: 'green', count: 2 } }, { firstAttackOfTurn: true }] }, [{ do: 'refreshSelf' }]),
+    ]),
+  ],
+  // BS39-M044: เอฟเฟกต์ของ [ครามดีเดือด] ของเราทิ้งเด็คคู่แข่ง ต่อ 3 ใบ = คอร์จากวอยด์ 1 เม็ด
+  'สมิงปีกุนลำดับที่สิบ ดิซาสเตอร์-โบอา': [
+    { kind: 'trigger', on: 'oppDeckMilled', levels: ALL2, ownTurnOnly: true, attackStepOnly: true, subject: { family: 'ครามดีเดือด' }, steps: [{ do: 'voidCore', to: 'ally', count: 1, per: { milledByThis: {}, div: 3 } }] },
+    onAttack(L2, [{ do: 'mill', count: 3 }]),
+  ],
+  // BS39-C045: อัญเชิญอัลติเมทด้วยเอฟเฟกต์ = นำอัลติเมทคอสต์ ≤6 ของตัวเองกลับใต้สุดเด็ค · ถูกทำลายโดยคู่แข่ง = ทิ้งการ์ดสปิริตนอกมือเพื่อคงอยู่
+  'ขุนพลสวรรค์ ชุทรา': [
+    { kind: 'effectUltSummonTax', levels: ALL2, maxCost: 6 },
+    {
+      kind: 'effectDestroyStay',
+      levels: ALL2,
+      may: true,
+      anyWay: true,
+      cost: { label: 'ทิ้งการ์ดสปิริตที่วางอยู่นอกมือ 1 ใบ', if: { outsideHas: { types: ['spirit'] } }, steps: [{ do: 'discard', count: 1, filter: { types: ['spirit'] }, outside: true }] },
+    },
+  ],
+  // BS39-R046
+  'ทหารปีจอลำดับที่เก้า ทวินเฮด-บีเกิล': [
+    {
+      kind: 'trigger',
+      on: ['summon', 'attack'],
+      levels: ALL3,
+      steps: [
+        { do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxCost: 5 } },
+        when({ rush: { color: 'green', count: 1 } }, [{ do: 'voidCore', to: 'self', count: 1 }]),
+        when({ rush: { color: 'green', count: 2 } }, [{ do: 'bounceOpponent', filter: { types: SPIRIT, state: 'exhausted' }, to: 'deckBottom' }]),
+      ],
+    },
+    alsoColor(L23, 'green'),
+  ],
+  // BS39-M047: เบิร์ส = เบรฟที่รวมร่างของคู่แข่งคอสต์ 0 แล้วทำลายคอสต์ ≤6 ทั้งหมด · Seal = ขณะ [จักรพรรดิเทพ]/[สิบมงกุฎ] ของเราโจมตี คู่แข่งใช้เมจิคในมือไม่ได้
+  'ขุนพลปีจอลำดับที่เจ็ด โดเบิล-ด็อก': [
+    { kind: 'burst', soul: true, on: 'afterLifeLost', steps: [{ do: 'oppBraveCostZeroNow' }, { do: 'destroyAllOpponent', filter: { types: SPIRITISH, maxCost: 6 } }, { do: 'summonThisFree' }] },
+    { kind: 'trigger', on: 'allyAttack', levels: L23, ownTurnOnly: true, if: sealed, subject: EMPEROR_OR_CROWN, steps: [{ do: 'opponentMagicBanThisBattle', filter: {} }] },
+  ],
+  // BS39-C058: [ซ้าย/ขวา] เมื่อโจมตี: Lv สูงสุด · ผู้รวมร่างทั้งสองฝั่งเป็น [ร่างประกอบ]/[ศาสตราสมิง] = ดูมือคู่แข่งทิ้งการ์ดสปิริต 1 ใบ
+  เทพมารคำราม: [
+    IMAGINE_RULE,
+    ...(['right', 'left'] as const).map(() =>
+      onAttack([], [{ do: 'maxLevelThisTurn', target: 'self', untilBattleEnd: true }, when({ doubleDrive: ['ร่างประกอบ', 'ศาสตราสมิง'] }, [{ do: 'peekHandDiscard', count: 1, filter: { types: ['spirit'] } }])]),
+    ),
+  ],
+  // BS39-R059
+  เทพมารฟ้า: [
+    IMAGINE_RULE,
+    onSummon([1], [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxCost: 3 }, count: 2 }]),
+    ...(['right', 'left'] as const).map(() => onAttack([], [draw(2), { do: 'discard', count: 2 }])),
+  ],
+  // BS39-C065 (ฟ้า/เขียว): Lv2 ระหว่าง Seal แอทแท็คสเต็ป Plunder เลือกการ์ดสปิริตได้ด้วย (ใช้ Accel ฟรี การ์ดอยู่ในแทรช)
+  'No.41 ซัพพอร์ตเซเลเบรชั่น': [
+    { kind: 'trigger', on: 'oppAttack', levels: ALL2, subject: { types: SPIRITISH, braved: true }, steps: [may('จั่วการ์ด 1 ใบ แล้วทิ้งการ์ดในมือ 1 ใบ', [draw(), { do: 'discard', count: 1 }], { deckAtLeast: 1 })] },
+    { kind: 'plunderSpirits', levels: L2, if: { all: [sealed, { attackStep: true }] } },
+  ],
+  // BS39-C076
+  โบอาอัป: [
+    {
+      kind: 'magic',
+      timing: 'flash',
+      steps: [
+        { do: 'maxLevelThisTurn', target: 'allies', filter: EMPEROR_OR_CROWN },
+        when(sealed, [{ do: 'turnTrigger', on: 'allyAttack', filter: { types: SPIRIT, family: 'ครามดีเดือด' }, steps: [{ do: 'mill', count: 'subjectLevel' }] }]),
+      ],
+    },
+  ],
+  // BS39-R077
+  กรีดรีเจกต์: [
+    { kind: 'handCostSet', levels: [], self: true, filter: {}, cost: 4, if: { all: [{ not: { oppTurn: true } }, { battleAttacker: { types: SPIRIT, family: EMPEROR, color: 'blue' } }] } },
+    {
+      kind: 'magic',
+      timing: 'flash',
+      steps: [{ do: 'destroyChosenOpponent', filter: { types: SPIRITISH, maxCost: 6 } }, when(sealed, [{ do: 'ifDestroyed', filter: { opponent: true }, steps: [{ do: 'opponentDiscards', count: 1 }] }])],
+    },
+  ],
+  // BS39-CRV019: [เมื่อถูกอัญเชิญ]/[เมื่อถูกวาง] ของการ์ดคอสต์ ≤3 ไม่ทำงาน · Lv2 ถูกเลือกเป็นเป้า = เสื่อมสภาพเพื่อไม่รับผล
+  'นักล่าแห่งผืนดิน คอนดรัด': [
+    { kind: 'noSummonTriggers', levels: ALL2, all: true, maxCost: 3 },
+    { kind: 'targetDodge', levels: L2, exhaust: true },
+  ],
+  // BS39-RRV020: Trigger Counter (อัญเชิญก่อนผลฮิต) การ์ดที่ฮิตสีฟ้า = Guard + ทิ้งเด็คคู่แข่งเท่าคอสต์อัลติเมทที่ใช้ U Trigger
+  'เคนทอรอส-โกเลม': [{ kind: 'triggerCounter', levels: [], steps: [{ do: 'guardUTriggerIf', filter: { color: 'blue' }, millPerUltCost: true }] }],
+  // BS39-CRV021
+  'ยักษ์คนม้า ทรอยเดส': [
+    { kind: 'outsideSymbol', levels: [] },
+    accel('flash', 5, { blue: 3 }, [{ do: 'destroyChosenOpponent', filter: { types: SPIRITISH, maxCost: 3 }, count: 3 }, { do: 'mill', count: 3, per: { destroyedByThis: true } }]),
+  ],
+  // BS39-RRV022
+  'ทหารพรานยักษ์ โอไรออน': [
+    onSummon(ALL2, [{ do: 'mill', count: 12 }]),
+    { kind: 'extraSymbol', levels: L2, color: 'blue', count: 1, perOutside: { types: ['spirit'], color: 'blue', textIncludes: ['Accel'] }, perDiv: 2 },
+  ],
+  // BS39-RRV023: เน็กซัส "เรือรบโบราณ" ครบ 4 ชนิด = ทำลายสปิริต/อัลติเมททั้งหมดของคู่แข่ง
+  'เรือรบโบราณ อาร์โก-โกเลม': [
+    onSummon(ALL2, [when({ distinctAlliesAtLeast: { filter: { types: ['nexus'], nameIncludes: ['เรือรบโบราณ'] }, n: 4 } }, [{ do: 'destroyAllOpponent', filter: { types: SPIRITISH } }])]),
+    {
+      kind: 'trigger',
+      on: ['attack', 'block'],
+      levels: L2,
+      steps: [may('เสื่อมสภาพเน็กซัส "เรือรบโบราณ" ของเรา 1 ใบ เพื่อให้สปิริตนี้ฟื้นสภาพ', [{ do: 'exhaustOwn', filter: { types: ['nexus'], nameIncludes: ['เรือรบโบราณ'] } }, { do: 'refreshSelf' }], { allyHas: { types: ['nexus'], nameIncludes: ['เรือรบโบราณ'], state: 'refresh' } })],
+    },
+  ],
+  // BS39-CRV027: [ซ้าย/ขวา] Crush
+  'เรติเคิล-อาร์มส์': [
+    IMAGINE_RULE,
+    onSummon([1], [{ do: 'mill', count: 3 }]),
+    onAttack([], [{ do: 'mill', count: 'level' }]),
+    onAttack([], [{ do: 'mill', count: 'level' }]),
+  ],
+  // BS39-CRV036
+  'เรือรบโบราณที่ยังไม่สมบูรณ์ : ใบเรือ': [
+    { kind: 'attackBanAll', levels: ALL2, if: { attackStep: true }, filter: { types: SPIRITISH, maxCost: 3 } },
+    { kind: 'oppSummonLimit', levels: L2, if: { all: [{ oppTurn: true }, { mainStep: true }] }, filter: { types: ['spirit', 'ultimate'], hasEffectText: true }, max: 1 },
+  ],
+  // BS39-CRV037
+  'เรือรบโบราณที่ยังไม่สมบูรณ์ : เข็มทิศ': [
+    { kind: 'trigger', on: 'ownSealed', levels: ALL2, steps: [{ do: 'destroyChosenOpponent', filter: { types: SPIRITISH, maxCost: 5 } }] },
+    { kind: 'levelSetAllies', levels: L2, filter: { types: ['nexus'], nameIncludes: ['เรือรบโบราณ'] }, level: 2 },
+  ],
+  // BS39-XRVX06: ทิ้งเด็คคู่แข่ง 3 ใบต่อ [จักรพรรดิเทพ] · Lv3 ฟื้นสภาพอยู่ = ไลฟ์คู่แข่งไม่ลด · การ์ดสปิริตถูกทิ้ง = ฟื้นสภาพ [จักรพรรดิเทพ] 1 ตัว
+  'เทพสร้างตุลย์ ลิบรา-โกเล็ม (REVIVAL)': [
+    onAttack(ALL3, [{ do: 'mill', count: 3, per: { allies: { types: SPIRIT, family: EMPEROR } } }]),
+    [
+      onAttack(L3, [{ do: 'noLifeDamageWhileRefreshed' }]),
+      { kind: 'trigger', on: 'oppDeckMilled', levels: L3, subject: { self: true }, milled: { types: ['spirit'] }, steps: [{ do: 'refreshChosenAlly', filter: { types: SPIRIT, family: EMPEROR } }] },
+    ],
+  ],
+  // BS39-X06: Seal · Plunder (ระหว่าง Seal) · Lv3 มือคู่แข่งลด = ฟื้นสภาพ (เทิร์นละ 3 ครั้ง)
+  'สิบสองจักรพรรดิเทพแห่งปีจอ กรีด-ด็อก': [
+    onAttack(ALL3, [may('Seal: นำ (โซลคอร์) ของสปิริตนี้ไปวางที่ไลฟ์', [{ do: 'seal', from: 'self' }], { soulOnSelf: true })]),
+    { kind: 'trigger', on: ['attack', 'block'], levels: ALL3, if: sealed, steps: [{ do: 'peekHandDiscard', count: 1, filter: { types: ['magic'] }, plunder: true }] },
+    {
+      kind: 'trigger',
+      on: 'oppHandDecreased',
+      levels: L3,
+      if: { all: [{ attackStep: true }, { usedFewerThan: { key: 'bs30-greed-dog', max: 3 } }] },
+      steps: [{ do: 'markOnce', key: 'bs30-greed-dog' }, { do: 'refreshChosenAlly', filter: EMPEROR_OR_CROWN }],
+    },
   ],
 };
 

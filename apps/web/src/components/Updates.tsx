@@ -6,6 +6,7 @@ import { APP_VERSION, CHANGELOG, type ChangelogEntry } from '../changelog';
 import { useGame } from '../store';
 import { applyUpdate, markChangelogSeen, pendingChangelog, useNewVersion } from '../version';
 import { BTN, Modal } from './Modal';
+import { askConfirm } from './ConfirmDialog';
 
 /** วันที่แบบไทยสั้น ๆ: 16 พ.ย. 2569 */
 function thaiDate(iso: string): string {
@@ -90,7 +91,10 @@ export function UpdateNotice() {
   if (!next || dismissed === next) return null;
   const inGame = screen === 'game';
   const update = () => {
-    if (inGame && !confirm(online ? 'อัปเดตตอนนี้จะออกจากห้องที่เล่นอยู่ อัปเดตเลยไหม?' : 'อัปเดตตอนนี้เกมที่เล่นค้างอยู่จะหายไป อัปเดตเลยไหม?')) return;
+    if (inGame) {
+      void askConfirm(online ? 'อัปเดตตอนนี้จะออกจากห้องที่เล่นอยู่ อัปเดตเลยไหม?' : 'อัปเดตตอนนี้เกมที่เล่นค้างอยู่จะหายไป อัปเดตเลยไหม?', { confirm: 'อัปเดตเลย' }).then((ok) => ok && void applyUpdate());
+      return;
+    }
     void applyUpdate();
   };
   const later = () => {

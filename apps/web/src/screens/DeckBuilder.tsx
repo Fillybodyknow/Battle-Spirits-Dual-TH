@@ -8,6 +8,7 @@ import { useAccount } from '../account/account';
 import { CardDetail } from '../components/CardDetail';
 import { BackButton, CardArt } from './shared';
 import { byTypeCost, FilterBar, FilterPanel, useCardFilters } from './DeckFilters';
+import { askConfirm } from '../components/ConfirmDialog';
 
 const MAX = DEFAULT_DECK_RULES.maxCopiesPerName;
 const MIN = DEFAULT_DECK_RULES.minCards;
@@ -174,7 +175,10 @@ export function DeckBuilder() {
 
   /** ยังไม่บันทึก: ถามก่อนทิ้งการแก้ไข */
   const leave = (then: () => void) => {
-    if (dirty && !confirm('ยังไม่ได้บันทึกเด็คนี้ ทิ้งการแก้ไขหรือไม่?')) return;
+    if (dirty) {
+      void askConfirm('ยังไม่ได้บันทึกเด็คนี้ ทิ้งการแก้ไขหรือไม่?', { confirm: 'ทิ้งการแก้ไข', danger: true }).then((ok) => ok && then());
+      return;
+    }
     then();
   };
   const open = (d: Draft) =>
@@ -197,11 +201,15 @@ export function DeckBuilder() {
     flash(check.valid ? 'บันทึกแล้ว' : 'บันทึกแล้ว (เด็คยังไม่ครบกติกา เลือกเล่นไม่ได้จนกว่าจะครบ)');
   };
   const remove_ = () => {
-    if (!draft.id || !confirm(`ลบเด็ค "${draft.name}"?`)) return;
-    deleteMyDeck(draft.id);
-    setMyDecks(loadMyDecks());
-    setDraft({ id: null, name: 'เด็คใหม่', entries: [] });
-    setDirty(false);
+    const id = draft.id;
+    if (!id) return;
+    void askConfirm(`ลบเด็ค "${draft.name}"?`, { confirm: 'ลบเด็ค', danger: true }).then((ok) => {
+      if (!ok) return;
+      deleteMyDeck(id);
+      setMyDecks(loadMyDecks());
+      setDraft({ id: null, name: 'เด็คใหม่', entries: [] });
+      setDirty(false);
+    });
   };
 
 
