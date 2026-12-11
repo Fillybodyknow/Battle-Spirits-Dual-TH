@@ -2,7 +2,7 @@ import { rarityOf, type CardDef, type SymbolColor, type TextEffect } from '@bs/c
 import { baseCost, bpOf, cardLevel, currentBp, payableCost, type GameState } from '@bs/engine';
 import { cardArt, GEM_IMG, IMG } from '../assets';
 import { braveBanner, braveText, COLOR_BG, COLOR_LABEL, RARITY_BADGE, TYPE_LABEL, playerLabel } from '../format';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { actingPlayer, db, useGame, hiddenFrom, resolvingEffect } from '../store';
 import { CardBack, CardFace } from './CardFace';
 import { CoreRow } from './Core';
@@ -415,28 +415,82 @@ export function adventSplit(e: TextEffect): { cond: string; timing: string; body
 }
 
 /** BS30 ป้าย Advent (แบบบนการ์ดจริง: แถบเฉียงสีแดงชมพู ตัวอักษรขาวเอียง) */
+/**
+ * ทรงป้าย Advent (煌臨) ตามการ์ดจริง: สี่เหลี่ยมขอบหยักแหลมแบบสายฟ้า (ซ้าย/ขวาเป็นฟันเลื่อยลึก บน/ล่างหยักตื้น)
+ * viewBox 64×30
+ */
+const ADVENT_JAG =
+  '8,3 14,0 18,4 25,1 29,4 36,0 40,4 47,1 51,4 57,1 58,6 64,7 59,11 64,14 59,17 63,21 57,23 59,29 51,26 46,30 41,26 34,29 29,26 22,30 18,26 11,29 7,25 1,27 5,21 0,18 5,15 0,11 5,8 1,4';
+
+/** ป้าย Advent แบบบนการ์ดจริง: ทรงหยักสายฟ้าสีแดงเข้ม (กลางสว่าง) ขอบขาวบาง + เส้นนอกดำ · ตัวอักษรขาวตัดขอบแดงเข้ม · สูงกว่าแถบนิดเดียว ซ้อนหัวแถบ */
 function AdventTag() {
   return (
-    <span className="relative inline-flex h-5 shrink-0 -skew-x-12 items-center rounded-[3px] border border-white/90 bg-gradient-to-b from-[#fb7185] via-[#e11d48] to-[#9f1239] px-1.5 shadow-[0_0_6px_rgba(244,63,94,0.7)]">
-      <span className="skew-x-12 text-[12px] leading-none font-black text-white italic" style={{ textShadow: '0 1px 1px rgba(0,0,0,0.6)' }}>
+    <span className="relative -my-1 -ml-1 inline-flex h-[22px] w-[47px] shrink-0 items-center justify-center">
+      <svg viewBox="0 0 64 30" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+        <defs>
+          <radialGradient id="adv-jag" cx="0.5" cy="0.45" r="0.6">
+            <stop offset="0" stopColor="#ff3030" />
+            <stop offset="0.6" stopColor="#d10a14" />
+            <stop offset="1" stopColor="#6e0008" />
+          </radialGradient>
+        </defs>
+        <polygon points={ADVENT_JAG} fill="#000" stroke="#000" strokeWidth="3" strokeLinejoin="miter" />
+        <polygon points={ADVENT_JAG} fill="url(#adv-jag)" stroke="#fff" strokeWidth="1.2" strokeLinejoin="miter" />
+      </svg>
+      <span
+        className="relative text-[9.5px] leading-none font-black text-white italic"
+        style={{ textShadow: '-1px -1px 0 #4a0008, 1px -1px 0 #4a0008, -1px 1px 0 #4a0008, 1px 1px 0 #4a0008' }}
+      >
         Advent
       </span>
     </span>
   );
 }
 
-/** BS30 Advent: แถบหัวแบบบนการ์ดจริง (Flash · ป้าย Advent · เงื่อนไขร่างต้น · [จังหวะ]) */
-export function AdventHeader({ a }: { a: NonNullable<ReturnType<typeof adventSplit>> }) {
-  const outline = '-1px -1px 0 #0b1530, 1px -1px 0 #0b1530, -1px 1px 0 #0b1530, 1px 1px 0 #0b1530, 0 1px 3px rgba(0,0,0,0.8)';
+/** ข้อความบรรทัดเดียวไม่พับ: ยาวเกินช่อง = บีบแนวนอนให้พอดี (ไม่ต่ำกว่า 60%) · วัดใหม่เมื่อขนาดช่องเปลี่ยน */
+function FitLine({ className, children }: { className: string; children: React.ReactNode }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const inner = useRef<HTMLSpanElement>(null);
+  const [scale, setScale] = useState(1);
+  useLayoutEffect(() => {
+    const b = box.current;
+    const i = inner.current;
+    if (!b || !i) return;
+    const fit = () => {
+      const need = i.scrollWidth;
+      const have = b.clientWidth;
+      setScale(need > have && need > 0 ? Math.max(0.6, have / need) : 1);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(b);
+    return () => ro.disconnect();
+  }, [children]);
   return (
-    <span className="flex w-full items-center gap-2 pt-1">
-      <span className="shrink-0 text-[15px] leading-none font-black text-white italic" style={{ textShadow: outline }}>
+    <span ref={box} className={`block min-w-0 overflow-hidden whitespace-nowrap ${className}`}>
+      <span ref={inner} className="inline-block origin-left" style={scale < 1 ? { transform: `scaleX(${scale})` } : undefined}>
+        {children}
+      </span>
+    </span>
+  );
+}
+
+/** BS30 Advent: หัวเอฟเฟกต์แบบบนการ์ดจริง — "Flash" อยู่นอกแถบ (ซ้าย) · แถบดำ: ป้าย Advent ซ้อนหัวแถบ + เงื่อนไขร่างต้นตัวเหลือง + [จังหวะ] ตัวขาว */
+export function AdventHeader({ a }: { a: NonNullable<ReturnType<typeof adventSplit>> }) {
+  const outline = '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000';
+  return (
+    <span className="mt-1 mb-0.5 flex w-full items-center gap-1">
+      <span className="shrink-0 text-[11.5px] leading-none font-black text-white italic" style={{ textShadow: outline }}>
         Flash
       </span>
-      <span className="flex min-h-7 min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-sm border border-amber-200/80 bg-gradient-to-b from-[#6b1424] via-[#4a0d1c] to-[#2c0712] py-1 pr-1.5 pl-1.5">
+      <span className="flex min-w-0 flex-1 items-center gap-1 rounded-[2px] bg-gradient-to-b from-[#2b2b2b] via-[#0c0c0c] to-black py-[3px] pr-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]">
         <AdventTag />
-        <span className="text-[12.5px] leading-tight font-black text-white">{a.cond}</span>
-        <span className="text-[11px] leading-tight font-bold text-amber-200">[{a.timing}]</span>
+        {/* เงื่อนไข (เหลือง) กับช่วงเวลา (ขาว) แยกคนละบรรทัด */}
+        {/* ตัวใหญ่ขึ้นแต่บีบแคบ (font-stretch: แกนความกว้างของ Noto Sans Thai Variable · main.tsx โหลดรุ่น wdth) */}
+        <span className="flex min-w-0 flex-1 flex-col leading-tight font-black [font-stretch:72%]" style={{ textShadow: outline }}>
+          <FitLine className="text-[14.5px] text-[#ffe23a]">{a.cond}</FitLine>
+          <FitLine className="text-[13px] text-white">[{a.timing}]</FitLine>
+        </span>
       </span>
     </span>
   );
@@ -635,7 +689,8 @@ export function CardInspector() {
     <div className="m-2 flex min-h-0 flex-1 select-text flex-col overflow-hidden rounded-xl border border-sky-400/40 bg-gradient-to-b from-slate-800 to-slate-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
       {/* แถบชื่อ */}
       <div className="flex items-center gap-2 border-b border-sky-400/30 bg-gradient-to-r from-slate-700 via-slate-800 to-slate-700 px-3 py-2">
-        <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-white [text-shadow:0_1px_2px_#000]">
+        {/* ชื่อยาว = ขึ้นบรรทัดใหม่ (ไม่ตัดด้วย "…") · ยาวมากย่อตัวอักษรลงนิด */}
+        <h2 className={`min-w-0 flex-1 leading-snug font-bold break-words text-white [text-shadow:0_1px_2px_#000] ${def.name.length > 22 ? 'text-base' : 'text-lg'}`}>
           {def.name}
           {/* Bunshin: ป้ายบอกว่ากำลังดูอะไร + ปุ่มสลับ (การ์ดที่คว่ำอยู่ ⇄ ร่างแยก) */}
           {realVisible && (
