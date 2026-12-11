@@ -103,7 +103,9 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   const qxCut = qxPicks.reduce((n, id) => n + fieldCost(state, db, id), 0);
   // BS30 พิทาย่า: ตัวที่เลือกทำลายบนกระดานก่อนเปิดแผง
   const sdr = kind === 'summon' && !p.trashCards.includes(cardId) ? summonDestroyReduce(state, db, player, cardId) : null;
-  const sdrPicks = useGame((s) => s.play?.destroyForReduction ?? []).filter((id) => sdr?.candidates.includes(id));
+  // ห้าม `?? []` ใน selector (สร้างอาร์เรย์ใหม่ทุกครั้ง = zustand วนอัปเดตไม่จบ หน้าจอดำ · ผู้เล่นแจ้ง 86.8.1)
+  const sdrRaw = useGame((s) => s.play?.destroyForReduction);
+  const sdrPicks = (sdrRaw ?? []).filter((id) => sdr?.candidates.includes(id));
   const sdrCut = sdr ? sdrPicks.length * sdr.per : 0;
   const qxField = { ...(qxNeed > 0 ? { quickExhaust: qxPicks } : {}), ...(sdrPicks.length > 0 ? { destroyForReduction: sdrPicks } : {}) };
   // BS28 เซย์ริวบิ [Intense Quick]: ไม่จ่าย/ไม่วางคอร์ที่นี่ (แบ่งคอร์ในแทรชแล้ววางคอร์ในขั้นถัดไปบนกระดาน)

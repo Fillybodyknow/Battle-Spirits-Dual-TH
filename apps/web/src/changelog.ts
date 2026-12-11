@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '86.8.2',
+    date: '2026-12-12',
+    items: ['แก้ด่วน: กดอัญเชิญ / ใช้เมจิคแล้วหน้าจอดำ (เป็นตั้งแต่ 86.8.0) (ผู้เล่นแจ้ง)'],
+  },
+  {
     version: '86.8.1',
     date: '2026-12-12',
     items: [
