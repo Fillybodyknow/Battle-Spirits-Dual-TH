@@ -231,6 +231,29 @@ const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
       for (let i = 0; i < 4; i++) hand('p2', FILLER);
     },
   },
+  crane: {
+    title: 'คราวน์-เครน: อัญเชิญด้วย Quick = เลือกสปิริตคู่แข่งที่จะเสื่อมสภาพ แล้วคอสต์ลด',
+    setup: (s, put, hand) => {
+      // ผู้เล่น 1 โจมตีด้วยมุฉะดาริว → Flash อัญเชิญทราฟ-โอวล์ (Quick) จากมือ → แผงอัญเชิญมีปุ่มเลือกเป้าเสื่อมสภาพ
+      put('p1', 'อัศวินลำดับที่แปด คราวน์-เครน', 1);
+      put('p1', FILLER, 1);
+      hand('p1', 'อัศวินลำดับที่สี่ ทราฟ-โอวล์');
+      put('p2', 'อัศวินลำดับที่แปด คราวน์-เครน', 1);
+      put('p2', FILLER, 1);
+      for (let i = 0; i < 4; i++) hand('p2', FILLER);
+    },
+  },
+  pitaya: {
+    title: 'พิทาย่า: เลือกสปิริต [แปรรูป] ของเราที่จะทำลายตอนอัญเชิญ (ตัวละคอสต์ -2)',
+    setup: (s, put, hand) => {
+      put('p1', 'โรโบรอฟ', 1);
+      put('p1', 'แฮมทัน', 1);
+      put('p1', FILLER, 1);
+      hand('p1', 'ผลมังกรไฟ พิทาย่า');
+      put('p2', FILLER, 1);
+      for (let i = 0; i < 4; i++) hand('p2', FILLER);
+    },
+  },
   adventlife: {
     title: 'Advent ด้วยโซลคอร์ในไลฟ์ (ระหว่าง Seal · ไลฟ์ลด 1)',
     setup: (s, put, hand) => {

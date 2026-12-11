@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { accelCostDef, exhaustPaySources, millCostReduceAb, oppReservePaySource, soulPaysTwoSource, braveFits, imagineSideDef, isImagine, magicSoulPaySource, baseCost, bpOf, cardLevel, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
+import { accelCostDef, exhaustPaySources, millCostReduceAb, oppReservePaySource, soulPaysTwoSource, braveFits, imagineSideDef, isImagine, magicSoulPaySource, baseCost, bpOf, cardLevel, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, quickExtraCores, quickSummonExhaust, handFreeCostSource, summonDestroyReduce, fieldCost, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
 import { cardName, playerLabel } from '../format';
 import { db, flashPlayer, layoutRect, useGame, type MagicTiming, type PlayKind } from '../store';
 import { CardFace } from './CardFace';
@@ -89,6 +89,23 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   // [Quick] ใน Flash timing: ใช้ Core จากรีเสิร์ฟเท่านั้น / [Soul Quick]: จ่ายด้วย Soul Core 1 ดวง
   const quickAb = kind === 'summon' && flashPlayer(state) === player ? quickAbility(state, db, cardId) : undefined;
   const soulQuick = quickAb?.kind === 'quick' && !!quickAb.soul;
+  // BS30 คราวน์-เครน: เลือกสปิริตของคู่แข่งที่จะเสื่อมสภาพ แล้วคอสต์ -คอสต์ของตัวนั้น (ค่าเริ่มต้น = คอสต์สูงสุด)
+  const qx = kind === 'summon' && !p.trashCards.includes(cardId) ? quickSummonExhaust(state, db, player, cardId) : null;
+  const qxNeed = qx?.need ?? 0;
+  // เลือกบนกระดานก่อนเปิดแผง (store.quickExhaustPick → play.quickExhaust) · ไม่มี = ตัวคอสต์สูงสุด (กันพลาด)
+  const qxFromBoard = useGame((s) => s.play?.quickExhaust);
+  const qxByCost = qx ? [...qx.candidates].sort((a, b) => fieldCost(state, db, b) - fieldCost(state, db, a)) : [];
+  const qxPicks = (() => {
+    const kept = (qxFromBoard ?? []).filter((id) => qx?.candidates.includes(id)).slice(0, qxNeed);
+    for (const id of qxByCost) if (kept.length < qxNeed && !kept.includes(id)) kept.push(id);
+    return kept;
+  })();
+  const qxCut = qxPicks.reduce((n, id) => n + fieldCost(state, db, id), 0);
+  // BS30 พิทาย่า: ตัวที่เลือกทำลายบนกระดานก่อนเปิดแผง
+  const sdr = kind === 'summon' && !p.trashCards.includes(cardId) ? summonDestroyReduce(state, db, player, cardId) : null;
+  const sdrPicks = useGame((s) => s.play?.destroyForReduction ?? []).filter((id) => sdr?.candidates.includes(id));
+  const sdrCut = sdr ? sdrPicks.length * sdr.per : 0;
+  const qxField = { ...(qxNeed > 0 ? { quickExhaust: qxPicks } : {}), ...(sdrPicks.length > 0 ? { destroyForReduction: sdrPicks } : {}) };
   // BS28 เซย์ริวบิ [Intense Quick]: ไม่จ่าย/ไม่วางคอร์ที่นี่ (แบ่งคอร์ในแทรชแล้ววางคอร์ในขั้นถัดไปบนกระดาน)
   const intenseQuick = quickAb?.kind === 'quick' && !!quickAb.intense;
   const reserveSoul = p.reserve.find((id) => state.cores[id]!.isSoul);
@@ -156,7 +173,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   // ค่าเริ่มต้น: จ่ายคอสต์เดิมถ้าจ่าย + วาง Lv1 ไหว ไม่งั้นใช้คอสต์ N
   const [useAlt, setUseAlt] = useState(() => altCost !== null && payableCost(state, db, player, def, baseCost(state, db, cardId)) + (def.levels[0]?.cores ?? 0) > reserveNormal + surplus.length);
   const alt = altCost !== null && useAlt;
-  const baseWith = (n: number) => Math.max(0, (alt ? altCost! : baseCost(state, db, cardId)) - Math.min(mill, millMax) - n - (useFullRed ? reductionTotal : 0) - (useExPay ? exPaySrc!.amount : 0));
+  const baseWith = (n: number) => Math.max(0, (alt ? altCost! : quickAb?.asCost !== undefined ? quickAb.asCost : baseCost(state, db, cardId)) - qxCut - sdrCut - Math.min(mill, millMax) - n - (useFullRed ? reductionTotal : 0) - (useExPay ? exPaySrc!.amount : 0));
   // เลือกให้อัตโนมัติ (ผู้เล่นยังไม่คลิกเน็กซัสเอง): จำนวนน้อยที่สุดที่ทำให้อัญเชิญ Lv1 ได้ ใช้รีเสิร์ฟก่อน แล้วค่อยคอร์ส่วนเกินบนสนาม
   const nexusAuto = (() => {
     if (nexusMax === 0) return 0;
@@ -173,11 +190,14 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   // จินเบร์: แอทแท็คสเต็ปของคู่แข่ง ใช้เมจิคต้องจ่ายคอสต์เพิ่ม
   // สิงโตควันม่วง: อัญเชิญโดยเอฟเฟกต์ ([Quick] / จากแทรช) ต้องจ่ายเพิ่ม
   const tax = kind === 'useMagic' ? magicBurstTax(state, db, player).amount : kind === 'summon' && (quickAb || fromTrash) ? effectSummonTax(state, db, cardId).cost : 0;
-  const cost =
-    kind === 'accel' ? payableCost(state, db, player, accelCostDef(def)) : intenseQuick ? 0 : soulQuick ? tax : payableCost(state, db, player, useFullRed ? { ...def, reduction: {} } : def, base) + tax;
+  // BS30 เอแคลร์-ชิฟฟอน: Accel / เมจิคในมือ ใช้ได้โดยไม่จ่ายคอสต์ (แอทแท็คสเต็ป)
+  const handFree = (kind === 'accel' || kind === 'useMagic') && !!handFreeCostSource(state, db, player, cardId) && magicBurstTax(state, db, player).amount === 0;
+  const cost = handFree
+    ? 0
+    : kind === 'accel' ? payableCost(state, db, player, accelCostDef(def)) : intenseQuick ? 0 : soulQuick ? tax : payableCost(state, db, player, useFullRed ? { ...def, reduction: {} } : def, base) + tax;
   const allowPlace = kind !== 'useMagic' && kind !== 'accel' && !braveOnto && !intenseQuick;
   // [Quick] + ไซเลนท์ฮิล: ใช้คอร์บนการ์ดในสนามได้ด้วย (ใช้คอร์ในรีเสิร์ฟก่อน)
-  const fieldPool = quickAb && !soulQuick && quickAnyCores(state, db, player) ? p.field.flatMap((id) => state.cards[id]!.cores) : [];
+  const fieldPool = quickAb && !soulQuick && quickAnyCores(state, db, player) ? p.field.flatMap((id) => state.cards[id]!.cores) : quickAb && !soulQuick ? quickExtraCores(state, db, player) : [];
   // BS27 ไวท์ไรเดอร์: จ่ายด้วยคอร์ในรีเสิร์ฟของคู่แข่งได้ (ไม่ใช่โซลคอร์) = ใช้ของคู่แข่งก่อน
   const oppPool =
     kind === 'summon' && !braveOnto && !fromTrash && !quickAb && oppReservePaySource(state, db, player, cardId)
@@ -281,10 +301,10 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   const confirm = () => {
     if (kind === 'useMagic') dispatch({ type: 'useMagic', player, cardId, payment, timing });
     else if (kind === 'accel') dispatch({ type: 'accel', player, cardId, payment });
-    else if (braveOnto) dispatch({ type: 'summon', player, cardId, payment, placement: [], braveOnto, ...(braveSide ? { braveSide } : {}) });
-    else if (intenseQuick) dispatch({ type: 'summon', player, cardId, payment: [], placement: [] });
-    else if (soulQuick && reserveSoul) dispatch({ type: 'summon', player, cardId, payment: [reserveSoul, ...payment.filter((id) => id !== reserveSoul)], placement });
-    else if (kind === 'summon' && ((mill > 0 && millMax > 0) || (nexusPay > 0 && nexusMax > 0) || useFullRed || useExPay || alt))
+    else if (braveOnto) dispatch({ type: 'summon', player, cardId, payment, placement: [], braveOnto, ...(braveSide ? { braveSide } : {}), ...qxField });
+    else if (intenseQuick) dispatch({ type: 'summon', player, cardId, payment: [], placement: [], ...qxField });
+    else if (soulQuick && reserveSoul) dispatch({ type: 'summon', player, cardId, payment: [reserveSoul, ...payment.filter((id) => id !== reserveSoul)], placement, ...qxField });
+    else if (kind === 'summon' && ((mill > 0 && millMax > 0) || (nexusPay > 0 && nexusMax > 0) || useFullRed || useExPay || alt || qxNeed > 0 || sdrPicks.length > 0))
       dispatch({
         type: 'summon',
         player,
@@ -296,6 +316,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
         ...(useFullRed && fullRedSrc ? { exhaustForReduction: fullRedSrc } : {}),
         ...(useExPay && exPaySrc ? { exhaustForPay: exPaySrc.cardId } : {}),
         ...(alt ? { asCost: true as const } : {}),
+        ...qxField,
       });
     else dispatch({ type: kind, player, cardId, payment, placement });
   };
@@ -363,6 +384,30 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
               </>
             )}
           </div>
+
+          {qx && qxNeed > 0 && (
+            <div data-quick-exhaust className="flex items-center gap-1.5 rounded bg-yellow-950/50 px-1.5 py-1 text-[11px] ring-1 ring-yellow-300/40">
+              <span className="flex-1 text-yellow-100">
+                {db.get(state.cards[qx.sources[0]!.cardId]!.cardNo).name}: เสื่อมสภาพ {qxPicks.map((id) => db.get(state.cards[id]!.cardNo).name).join(', ')} · คอสต์ −{qxCut}
+              </span>
+              {qx.candidates.length > qxNeed && (
+                <button type="button" onClick={() => useGame.getState().repickQuickExhaust()} className="shrink-0 rounded bg-slate-700 px-1.5 py-0.5 font-black text-slate-200 hover:bg-slate-600">
+                  เลือกใหม่
+                </button>
+              )}
+            </div>
+          )}
+
+          {sdr && sdr.candidates.length > 0 && (
+            <div data-destroy-reduce className="flex items-center gap-1.5 rounded bg-yellow-950/50 px-1.5 py-1 text-[11px] ring-1 ring-yellow-300/40">
+              <span className="flex-1 text-yellow-100">
+                {sdrPicks.length > 0 ? `ทำลาย ${sdrPicks.map((id) => db.get(state.cards[id]!.cardNo).name).join(', ')} · คอสต์ −${sdrCut}` : 'ไม่ทำลายสปิริตเพื่อลดคอสต์'}
+              </span>
+              <button type="button" onClick={() => useGame.getState().repickQuickExhaust()} className="shrink-0 rounded bg-slate-700 px-1.5 py-0.5 font-black text-slate-200 hover:bg-slate-600">
+                เลือกใหม่
+              </button>
+            </div>
+          )}
 
           {altCost !== null && (
             <div data-as-cost className="flex flex-wrap items-center gap-1 rounded bg-rose-950/50 px-1.5 py-1 ring-1 ring-rose-400/40">

@@ -35,6 +35,10 @@ import {
   braveToSwap,
   baseCost,
   quickAnyCores,
+  quickExtraCores,
+  quickSummonExhaust,
+  handFreeCostSource,
+  summonDestroyReduce,
   trashSummonRule,
   applyAction,
   attackLifeDamage,
@@ -221,8 +225,11 @@ export function canQuickSummon(s: GameState, cardId: string): boolean {
   // BS28 เซย์ริวบิ [Intense Quick]: คอร์ในแทรชครบ = แบ่งคอร์ในแทรชวาง แล้วอัญเชิญไม่จ่ายคอสต์
   if (quick.intense) return s.players[card.owner].trashCores.length >= quick.intense && summonConditionOk(s, db, cardId);
   // ไซเลนท์ฮิล: ใช้คอร์บนการ์ดในสนามได้ด้วย
-  const extra = quickAnyCores(s, db, card.owner) ? s.players[card.owner].field.reduce((n, id) => n + s.cards[id]!.cores.length, 0) : 0;
-  return reserve.length + extra >= payableCost(s, db, card.owner, def, baseCost(s, db, cardId)) + summonMinCores(s, db, cardId);
+  const extra = quickAnyCores(s, db, card.owner) ? s.players[card.owner].field.reduce((n, id) => n + s.cards[id]!.cores.length, 0) : quickExtraCores(s, db, card.owner).length;
+  // BS30 คราวน์-เครน: คอสต์ลดตามตัวคอสต์สูงสุดของคู่แข่งที่เลือกเสื่อมสภาพได้
+  const qx = quickSummonExhaust(s, db, card.owner, cardId);
+  const qxCut = qx ? [...qx.candidates].map((id) => fieldCost(s, db, id)).sort((a, b) => b - a).slice(0, qx.need).reduce((n, c) => n + c, 0) : 0;
+  return reserve.length + extra >= payableCost(s, db, card.owner, def, Math.max(0, (quick.asCost ?? baseCost(s, db, cardId)) - qxCut)) + summonMinCores(s, db, cardId);
 }
 
 /** ผู้รวมร่างปัจจุบันของ Brave (null = ไม่ได้รวมร่าง) */
@@ -288,7 +295,7 @@ export function responseOptions(
       // วัดอรุณ: ในเทิร์นนี้ใช้งานการ์ดเมจิคไม่ได้
       !magicBanned(s, player, db, def) &&
       // คอสต์ในมือ (ทริคสเตอร์ -1) + จ่ายเพิ่ม (จินเบร์) ตรงกับที่ engine เรียกเก็บตอนใช้จริง
-      payableCost(s, db, player, def, baseCost(s, db, id)) + magicBurstTax(s, db, player).amount <= cores &&
+      (payableCost(s, db, player, def, baseCost(s, db, id)) + magicBurstTax(s, db, player).amount <= cores || !!handFreeCostSource(s, db, player, id)) &&
       !magicUsedUp(s, db, player, def.cardNo, 'flash')
     );
   });
@@ -304,7 +311,7 @@ export function responseOptions(
   // BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: Flash ที่ใช้จากการ์ดในมือ (activated zone 'hand')
   const activate = [...own, ...(noHand ? [] : handCards(s, player))].filter((id) => activatableAbilities(s, db, player, id).length > 0);
   // BS28 Accel จังหวะ Flash (ในมือเท่านั้น ไม่ใช่นอกมือ · จ่ายคอสต์ Accel ไหว) = นับรวมกับ Flash จากการ์ดในมือ
-  if (!noHand) for (const id of p.hand) if (accelUsable(s, db, player, id) && (payableCost(s, db, player, accelCostDef(db.get(s.cards[id]!.cardNo))) <= cores || accelFreeSource(s, db, player))) activate.push(id);
+  if (!noHand) for (const id of p.hand) if (accelUsable(s, db, player, id) && (payableCost(s, db, player, accelCostDef(db.get(s.cards[id]!.cardNo))) <= cores || accelFreeSource(s, db, player) || handFreeCostSource(s, db, player, id))) activate.push(id);
   // BS30 Advent (煌臨): การ์ดในมือวางซ้อนบนสปิริตของเรา (จังหวะ Flash ของแอทแท็คสเต็ป)
   if (!noHand) for (const id of p.hand) if (adventUsable(s, db, player, id) && !activate.includes(id)) activate.push(id);
   const trash = p.trashCards.filter((id) => trashSummonRule(s, db, player, id) !== null);
@@ -3152,7 +3159,15 @@ interface Store {
   autoSelectCores(n: number): void;
   /** Core ที่กำลังลาก */
   dragging: string[] | null;
-  play: { cardId: string; kind: PlayKind; timing?: MagicTiming; braveOnto?: string } | null;
+  play: { cardId: string; kind: PlayKind; timing?: MagicTiming; braveOnto?: string; /** BS30 คราวน์-เครน: สปิริตของคู่แข่งที่เลือกเสื่อมสภาพไว้แล้ว (เลือกบนกระดานก่อนเปิดแผง) */ quickExhaust?: string[]; /** BS30 พิทาย่า: สปิริตของเราที่เลือกทำลายเพื่อลดคอสต์ */ destroyForReduction?: string[] } | null;
+  /** BS30 คราวน์-เครน: กำลังเลือกสปิริตของคู่แข่งที่จะเสื่อมสภาพบนกระดาน ก่อนเปิดแผงอัญเชิญ (ตัวที่เลือกได้เรืองแสง) */
+  quickExhaustPick: { cardId: string; kind: PlayKind; timing?: MagicTiming; braveOnto?: string; picked: string[]; /** exhaust = คราวน์-เครน (สปิริตคู่แข่ง · ครบจำนวน = เปิดแผง) · destroy = พิทาย่า (สปิริตของเรา · กี่ตัวก็ได้ไม่เกิน max · กดยืนยัน) */ mode: 'exhaust' | 'destroy' } | null;
+  /** พิทาย่า: ยืนยันตัวที่เลือกทำลาย (0 ตัวก็ได้) แล้วเปิดแผงอัญเชิญ */
+  confirmPrePick(): void;
+  pickQuickExhaust(target: string): void;
+  cancelQuickExhaust(): void;
+  /** แผงอัญเชิญ: กลับไปเลือกตัวที่จะเสื่อมสภาพใหม่ */
+  repickQuickExhaust(): void;
   /** การ์ดที่กำลังเล่น (แผงเล่นการ์ดบนกระดาน): Core ที่จะจ่าย/วาง แสดงบน Core ในกระดาน · คลิก Core บนกระดาน = ปรับเอง */
   playCores: PlayCores | null;
   setPlayCores(v: PlayCores | null): void;
@@ -3270,7 +3285,7 @@ interface Store {
   openTrash(player: PlayerId | null): void;
 
   clickHandCard(cardId: string): void;
-  openPlay(cardId: string, kind: PlayKind, timing?: MagicTiming, braveOnto?: string): void;
+  openPlay(cardId: string, kind: PlayKind, timing?: MagicTiming, braveOnto?: string, picks?: { exhaust?: string[]; destroy?: string[] }): void;
   closePlay(): void;
   openEvolve(cardId: string): void;
   closeEvolve(): void;
@@ -5140,9 +5155,64 @@ export const useGame = create<Store>((set, get) => {
       set({ selectedHandCard: selectedHandCard === cardId ? null : cardId, selectedCores: canPlay ? [] : get().selectedCores });
     },
 
-    openPlay: (cardId, kind, timing, braveOnto) => {
+    openPlay: (cardId, kind, timing, braveOnto, picks) => {
       sfx('click');
-      set({ play: { cardId, kind, timing, ...(braveOnto ? { braveOnto } : {}) }, selectedHandCard: null });
+      if (kind === 'summon') {
+        const { state } = get();
+        const owner = state.cards[cardId]?.owner;
+        const fromHand = !!owner && !state.players[owner].trashCards.includes(cardId);
+        const base = { cardId, kind, timing, ...(braveOnto ? { braveOnto } : {}) };
+        // BS30 พิทาย่า: เลือกสปิริตของเราที่จะทำลายเพื่อลดคอสต์บนกระดานก่อน (มีตัวให้เลือก)
+        if (!picks?.destroy && fromHand && (summonDestroyReduce(state, db, owner!, cardId)?.candidates.length ?? 0) > 0) {
+          set({ quickExhaustPick: { ...base, picked: [], mode: 'destroy' }, play: null, playCores: null, selectedHandCard: null, pinned: null });
+          return;
+        }
+        // BS30 คราวน์-เครน: อัญเชิญการ์ด Quick ในแอทแท็คสเต็ป = เลือกสปิริตของคู่แข่งที่จะเสื่อมสภาพบนกระดานก่อน
+        if (!picks?.exhaust && fromHand && (quickSummonExhaust(state, db, owner!, cardId)?.need ?? 0) > 0) {
+          set({ quickExhaustPick: { ...base, picked: [], mode: 'exhaust' }, play: null, playCores: null, selectedHandCard: null, pinned: null });
+          return;
+        }
+      }
+      set({
+        play: { cardId, kind, timing, ...(braveOnto ? { braveOnto } : {}), ...(picks?.exhaust ? { quickExhaust: picks.exhaust } : {}), ...(picks?.destroy && picks.destroy.length > 0 ? { destroyForReduction: picks.destroy } : {}) },
+        quickExhaustPick: null,
+        selectedHandCard: null,
+      });
+    },
+    quickExhaustPick: null,
+    pickQuickExhaust(target) {
+      const { quickExhaustPick: q, state } = get();
+      if (!q) return;
+      const owner = state.cards[q.cardId]?.owner;
+      if (!owner) return;
+      if (q.mode === 'destroy') {
+        const sdr = summonDestroyReduce(state, db, owner, q.cardId);
+        if (!sdr?.candidates.includes(target)) return;
+        sfx('click');
+        // แตะซ้ำ = เอาออก · ครบ max แล้วแตะตัวใหม่ = ไม่เพิ่ม
+        const picked = q.picked.includes(target) ? q.picked.filter((x) => x !== target) : q.picked.length < sdr.max ? [...q.picked, target] : q.picked;
+        set({ quickExhaustPick: { ...q, picked } });
+        return;
+      }
+      const qx = quickSummonExhaust(state, db, owner, q.cardId);
+      if (!qx || !qx.candidates.includes(target) || q.picked.includes(target)) return;
+      const picked = [...q.picked, target];
+      sfx('click');
+      if (picked.length >= qx.need) get().openPlay(q.cardId, q.kind, q.timing, q.braveOnto, { exhaust: picked, destroy: [] });
+      else set({ quickExhaustPick: { ...q, picked } });
+    },
+    confirmPrePick() {
+      const q = get().quickExhaustPick;
+      if (q?.mode === 'destroy') get().openPlay(q.cardId, q.kind, q.timing, q.braveOnto, { destroy: q.picked });
+    },
+    cancelQuickExhaust() {
+      set({ quickExhaustPick: null });
+    },
+    repickQuickExhaust() {
+      const p = get().play;
+      if (!p) return;
+      const mode = p.destroyForReduction || !p.quickExhaust ? 'destroy' : 'exhaust';
+      set({ play: null, playCores: null, quickExhaustPick: { cardId: p.cardId, kind: p.kind, timing: p.timing, ...(p.braveOnto ? { braveOnto: p.braveOnto } : {}), picked: mode === 'destroy' ? (p.destroyForReduction ?? []) : [], mode } });
     },
     closePlay: () => set({ play: null, playCores: null }),
     setPlayCores: (v) => set({ playCores: v }),
@@ -5323,6 +5393,17 @@ export const useGame = create<Store>((set, get) => {
       const { state, selectedCores, moveCoresTo, dispatch, evolveCard, choose } = get();
       const card = state.cards[cardId]!;
       const def = db.get(card.cardNo);
+      // BS30 คราวน์-เครน: กำลังเลือกสปิริตของคู่แข่งที่จะเสื่อมสภาพ · ตัวที่เลือกได้ = เลือก · การ์ดอื่น = ดูการ์ดตามปกติ
+      {
+        const q = get().quickExhaustPick;
+        if (q) {
+          const owner = state.cards[q.cardId]?.owner;
+          const cands = !owner ? [] : q.mode === 'destroy' ? (summonDestroyReduce(state, db, owner, q.cardId)?.candidates ?? []) : (quickSummonExhaust(state, db, owner, q.cardId)?.candidates ?? []);
+          if (cands.includes(cardId)) return get().pickQuickExhaust(cardId);
+          togglePinned(cardId);
+          return;
+        }
+      }
       // BS30 Advent: กำลังเลือกร่างต้น · คลิกร่างต้นที่ตรงเงื่อนไข = ขึ้นปุ่ม ADVENT (คลิกซ้ำ = ยืนยัน) · การ์ดอื่น = ดูการ์ดตามปกติ
       {
         const ap = get().adventPick;

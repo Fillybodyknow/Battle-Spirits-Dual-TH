@@ -352,6 +352,34 @@ describe('Booster Set 21 (ฟ้า)', () => {
     }
   });
 
+  // ผู้เล่นรายงาน 86.7.6: Double U Trigger ฮิต 2 ใบ (ฟ้า + ขาว) · เดิมดูแค่ใบแรกที่ฮิต (ขาวก่อน = ไม่ Guard)
+  // Q&A ทางการ Q875: ผู้ใช้ Trigger Counter เลือกใบที่ฮิตมาอ้างอิง · Q877: Guard = U Trigger ทั้งหมดถูก Guard (ไม่มีผลฮิต ไม่มี Double Hit)
+  for (const order of ['ฟ้าก่อน', 'ขาวก่อน'] as const) {
+    it(`แมดโอเปอเรชัน Trigger Counter vs Double U Trigger (${order}): อ้างอิงใบสีฟ้า = Guard ทั้ง U Trigger · มุเก็นดราก้อนไม่ได้เจ็ม · ไม่มี Double Hit (Q875 / Q877)`, () => {
+      let s = setup();
+      const mugen = put(s, 'p1', no('อัลติเมท มุเก็นดราก้อน'), 1); // Lv3 คอสต์ 7
+      const weak = put(s, 'p2', DARIU, 1); // BP 3000: Double Hit จะทำลาย
+      card(s, 'p2', no('แมดโอเปอเรชัน'), 'hand');
+      const blue = no('แมดโอเปอเรชัน'); // ฟ้า คอสต์ 4
+      const white = no('กำแพงผลึกขาว'); // ขาว คอสต์ 4
+      if (order === 'ฟ้าก่อน') {
+        top(s, 'p2', white);
+        top(s, 'p2', blue);
+      } else {
+        top(s, 'p2', blue);
+        top(s, 'p2', white);
+      }
+      s.players.p1.deck.push(...s.players.p1.hand); // ทิ้งจนเหลือ 2: มือว่าง = ไม่ต้องเลือก
+      s.players.p1.hand = [];
+      s = attack(toAttack(s), mugen);
+      s = option(s, 'ใช้ Trigger Counter');
+      if (s.choice?.kind === 'payCost') s = pay(s);
+      s = settle(s);
+      expect(s.cards[mugen]!.battleSymbols ?? []).toEqual([]);
+      expect(s.players.p2.field).toContain(weak);
+    });
+  }
+
   it('แมดโอเปอเรชัน [Flash]: ในเทิร์นนี้สปิริตของเรา Lv +1', async () => {
     const { cardLevel } = await import('../src/rules');
     let s = setup();

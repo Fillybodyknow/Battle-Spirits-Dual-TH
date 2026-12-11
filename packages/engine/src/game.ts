@@ -41,6 +41,9 @@ import {
   handMagic,
   activeForcedAttack,
   quickAbility,
+  quickSummonExhaust,
+  handFreeCostSource,
+  summonDestroyReduce,
   lifeDamageCapped,
   lifeDamageCapTotal,
   perAttackLifeCapped,
@@ -784,7 +787,7 @@ function cardInHand(ctx: Ctx, player: PlayerId, cardId: string): CardDef {
 type Handler<T extends Action['type']> = (ctx: Ctx, action: Extract<Action, { type: T }>) => void;
 
 const handlers: { [T in Action['type']]: Handler<T> } = {
-  summon(ctx, { player, cardId, payment, placement, braveOnto, braveSide, mill, exhaustNexus, exhaustForReduction, exhaustForPay, asCost }) {
+  summon(ctx, { player, cardId, payment, placement, braveOnto, braveSide, mill, exhaustNexus, exhaustForReduction, exhaustForPay, asCost, quickExhaust, destroyForReduction }) {
     const { s, db } = ctx;
     const flash = s.battle?.flash;
     if (!flash) requireMain(ctx, player);
@@ -859,7 +862,33 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     // BS27 ห้าปราชญ์จักรพรรดิมังกร: อัญเชิญจากมือเป็นคอสต์ N (ไม่ใช่การจ่ายคอสต์เดิม)
     const asCostAb = asCost ? def.abilities.find((a) => a.kind === 'summonAsCost') : undefined;
     if (asCost && (asCostAb?.kind !== 'summonAsCost' || inTrash || braveOnto || quick?.soul)) fail('NO_SUCH_EFFECT', 'การ์ดนี้อัญเชิญเป็นคอสต์อื่นไม่ได้');
-    const summonBase = asCostAb?.kind === 'summonAsCost' ? asCostAb.cost : baseCost(s, db, cardId);
+    // BS30 คราวน์-เครน: เสื่อมสภาพสปิริตของคู่แข่ง (ผู้เล่นเลือก) ก่อนจ่าย แล้วคอสต์ -คอสต์ของตัวนั้น
+    let qxCut = 0;
+    const qx = inTrash ? null : quickSummonExhaust(s, db, player, cardId);
+    if (qx && qx.need > 0) {
+      const picks = [...new Set(quickExhaust ?? [])];
+      if (picks.length !== qx.need || picks.some((x) => !qx.candidates.includes(x))) fail('INVALID_TARGET', `ต้องเลือกสปิริตของคู่แข่งที่จะเสื่อมสภาพ ${qx.need} ตัว (คราวน์-เครน)`);
+      emitStatic(ctx, qx.sources.slice(0, qx.need));
+      for (const x of picks) {
+        qxCut += fieldCost(s, db, x);
+        s.cards[x]!.state = 'exhausted';
+        emit(ctx, { type: 'exhausted', cardId: x });
+        queueExhaustTriggers(ctx, x);
+      }
+    }
+    // BS30 พิทาย่า: ทำลายสปิริตของเรา (ผู้เล่นเลือก ≤ max) ก่อนจ่าย · ตัวละคอสต์ -per
+    if (destroyForReduction && destroyForReduction.length > 0) {
+      const sdr = inTrash ? null : summonDestroyReduce(s, db, player, cardId);
+      const picks = [...new Set(destroyForReduction)];
+      if (!sdr || picks.length > sdr.max || picks.some((x) => !sdr.candidates.includes(x))) fail('INVALID_TARGET', 'ทำลายสปิริตเพื่อลดคอสต์ไม่ได้');
+      emitStatic(ctx, { cardId, source: sdr!.source });
+      for (const x of picks) {
+        destroyCard(ctx, x, player, { bySource: cardId, effect: true });
+        qxCut += sdr!.per;
+      }
+    }
+    // BS30 เกล-ฟีนิกซ์ Z (Thunder Quick): อัญเชิญด้วย Quick ในฐานะคอสต์ N
+    const summonBase = Math.max(0, (asCostAb?.kind === 'summonAsCost' ? asCostAb.cost : flash && quick?.asCost !== undefined ? quick.asCost : baseCost(s, db, cardId)) - qxCut);
     // BS10 สิงโตควันม่วง: อัญเชิญโดยเอฟเฟกต์ ([Quick] / [Soul Quick] / อัญเชิญจากแทรชด้วยเอฟเฟกต์) ต้องจ่ายคอสต์เพิ่ม
     const effTax = flash || trashRule ? effectSummonTax(s, db, cardId) : { cost: 0, sources: [] };
     emitStatic(ctx, effTax.sources);
@@ -1096,7 +1125,10 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     const freeSrc = free ? accelFreeSource(s, db, player) : null;
     if (free && !freeSrc) fail('WRONG_TIMING', 'ตอนนี้ใช้ Accel โดยไม่จ่ายคอสต์ไม่ได้');
     if (freeSrc) emitStatic(ctx, freeSrc);
-    const { paid } = freeSrc ? { paid: 0 } : payCost(ctx, player, accelCostDef(def), payment, [], { noPlacement: true });
+    // BS30 เอแคลร์-ชิฟฟอน: Accel ในมือใช้ได้โดยไม่จ่ายคอสต์
+    const handFree = !freeSrc && payment.length === 0 ? handFreeCostSource(s, db, player, cardId) : null;
+    if (handFree) emitStatic(ctx, handFree);
+    const { paid } = freeSrc || handFree ? { paid: 0 } : payCost(ctx, player, accelCostDef(def), payment, [], { noPlacement: true });
     emit(ctx, { type: 'accelUsed', player, cardId, paid });
     checkDepletion(ctx);
     if (flash) {
@@ -1150,7 +1182,12 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     // PX15 นางกำนัลมิคาฟาร์: จ่ายคอสต์ทั้งหมดด้วยโซลคอร์ของเรา 1 เม็ด
     const soulPay = payment.length === 1 && s.cores[payment[0]!]?.isSoul ? magicSoulPaySource(s, ctx.db, player) : null;
     let paid: number;
-    if (soulPay) {
+    // BS30 เอแคลร์-ชิฟฟอน: การ์ดเมจิคในมือใช้ได้โดยไม่จ่ายคอสต์ (ภาษีจินเบร์ยังต้องจ่าย = ไม่ฟรี)
+    const handFree = payment.length === 0 && tax.amount === 0 ? handFreeCostSource(s, ctx.db, player, cardId) : null;
+    if (handFree) {
+      emitStatic(ctx, handFree);
+      paid = 0;
+    } else if (soulPay) {
       assertUsableCore(ctx, player, payment[0]!);
       removeCore(s, payment[0]!);
       s.players[player].trashCores.push(payment[0]!);
@@ -2080,6 +2117,17 @@ function resolveBattle(ctx: Ctx): void {
     // ทิพบอล: ในเทิร์นนี้การ์ดที่มีเจ็มตั้งแต่ N เม็ดถือว่ามีเจ็ม 0
     if (s.symbolsZero?.turn === s.turn && dmg >= s.symbolsZero.minSymbols) dmg = 0;
     if (symbolsZeroCard(s, attacker.id, db)) dmg = 0;
+    // BS30 ซิเบลซ่าหอกแรก: การโจมตีของตัวที่มีเจ็มตั้งแต่ N เม็ด ไม่ทำให้ไลฟ์ลด
+    if (dmg > 0) {
+      const noLife = staticSources(s, db, ['p1', 'p2'], 'symbolsNoLife').find((src) => {
+        const a2 = db.get(s.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'symbolsNoLife' && x.source === src.source);
+        return a2?.kind === 'symbolsNoLife' && dmg >= a2.minSymbols && (!a2.ownOnly || s.cards[src.cardId]!.owner !== attacker.owner);
+      });
+      if (noLife) {
+        emitStatic(ctx, noLife);
+        dmg = 0;
+      }
+    }
     // BS14 เอคลิปส์ ดราก้อน: การโจมตีของสปิริตคอสต์ไม่เกิน N ไลฟ์ของผู้เล่นทุกคนไม่ลดลง
     {
       const low = lifeImmuneLowCostSource(s, db, attacker.id);
@@ -2156,7 +2204,8 @@ function resolveBattle(ctx: Ctx): void {
       if (dh && dh.player === defender && s.players[attacker.owner].field.includes(attacker.id) && matchesFilter(s, db, attacker.id, dh.filter)) {
         destroyCard(ctx, attacker.id, defender, { bySource: dh.sourceId, effect: true });
       }
-      queueLifeLostTriggers(ctx, defender, dmg, attacker.id);
+      // ไลฟ์ลดด้วยการโจมตี (ไม่ถูกป้องกัน · ตามเจ็ม) = ทางเดียวที่นับเป็น "การโจมตีทำให้ไลฟ์ลด" (Q189)
+      queueLifeLostTriggers(ctx, defender, dmg, attacker.id, true);
     }
   } else if (battle.noCompare) {
     // BS15 แบทเทิลแคนเซิล: จบการต่อสู้โดยไม่เทียบ BP (ไม่มีใครถูกทำลายจากการต่อสู้)
@@ -2198,7 +2247,6 @@ function resolveBattle(ctx: Ctx): void {
       for (const r of results) if (!blockerLost(r) && attackerLost(r)) winners.push(r.id);
       for (const w of winners) {
         if (!s.cards[w] || !s.players[s.cards[w]!.owner].field.includes(w)) continue;
-        const queuedBefore = s.queue.length;
         // BS16 เอ็นเตอร์ไพรซ์: "เมื่อทำลายได้ด้วยการเทียบ BP เท่านั้น"
         for (const ws of battle.winSteps ?? []) if (ws.cardId === w) enqueue(ctx, { controller: ws.controller, sourceId: w, steps: [...ws.steps], paidWithSoul: false, trashWhenDone: false });
         // P15 โครพาร์ด: "ทำลายเฉพาะสปิริตของคู่แข่ง" = การ์ดที่แพ้เป็นสปิริตทั้งหมด
@@ -2221,8 +2269,7 @@ function resolveBattle(ctx: Ctx): void {
             enqueue(ctx, { controller: owner, sourceId: t.sourceId, steps: [...t.steps], paidWithSoul: t.paidWithSoul, trashWhenDone: false, subjectId: w, batch });
           }
         }
-        // ผู้โจมตีชนะ: ไลฟ์คู่แข่งที่ลดจากเอฟเฟกต์เหล่านี้ = ไลฟ์ลดด้วยการโจมตีของผู้โจมตี ("เมื่อการโจมตีของสปิริตนี้ทำให้ไลฟ์คู่แข่งลดลง")
-        if (w === attacker.id) for (const q of s.queue.slice(queuedBefore)) q.lifeAsAttack = w;
+        // ไลฟ์คู่แข่งที่ลดจากเอฟเฟกต์ "ชนะการเทียบ BP" เหล่านี้ = ไลฟ์ลดด้วยเอฟเฟกต์ ไม่ใช่การโจมตี (Q&A ทางการ Q189)
       }
     }
     // "ชนะและทำลายสปิริตคู่แข่งจากการเทียบ BP → ฟื้นสภาพ" (คาราคุริโอโอคามิ)
@@ -2236,7 +2283,7 @@ function resolveBattle(ctx: Ctx): void {
     }
     // BS28 บาร์บาริฮอปเปอร์ (ในเทิร์นนี้): ผู้โจมตีทำลายเฉพาะสปิริต/อัลติเมทคู่แข่งจากการเทียบ BP (ตัวเองไม่ถูกทำลาย) = ไลฟ์คู่แข่ง 1 เม็ดลงแทรช
     if (!attackerLoses && destroyedBlockers.length > 0 && inBattle(s, attacker.id) && (s.lifeOnWinCards ?? []).some((r) => r.cardId === attacker.id && r.turn === s.turn)) {
-      enqueue(ctx, { controller: attacker.owner, sourceId: attacker.id, steps: [{ do: 'opponentLifeToReserve', count: 1, to: 'trash' }], paidWithSoul: false, trashWhenDone: false, lifeAsAttack: attacker.id });
+      enqueue(ctx, { controller: attacker.owner, sourceId: attacker.id, steps: [{ do: 'opponentLifeToReserve', count: 1, to: 'trash' }], paidWithSoul: false, trashWhenDone: false });
     }
     // BS29 ดรีมรีเวนจ์: สปิริตที่ฟื้นสภาพด้วยเมจิคนี้ทำลายเฉพาะฝ่ายคู่แข่งด้วยการเทียบ BP (โจมตี/ป้องกัน)
     {
@@ -2258,16 +2305,16 @@ function resolveBattle(ctx: Ctx): void {
     }
     const perBlocker = battle.lifeOnBlockerDestroyed + (battle.consecutiveBlade ? battle.lifeOnBlockerDestroyedByBlade : 0);
     if (destroyedBlockers.length > 0 && perBlocker > 0 && !guardedLifeLoss(ctx, defender, perBlocker * destroyedBlockers.length, attacker.owner, 'reserve', attacker.id)) {
+      // ทำลายผู้ป้องกัน → ไลฟ์ลด = เอฟเฟกต์ (ไม่ใช่ "การโจมตีทำให้ไลฟ์ลด" · Q&A ทางการ Q189)
       if (loseLife(ctx, defender, perBlocker * destroyedBlockers.length, attacker.owner)) return;
-      lostLife = true;
       queueLifeLostTriggers(ctx, defender, perBlocker * destroyedBlockers.length, attacker.id);
     }
     // อุสึบะคาเงโร่: ชนะและทำลายจากการเทียบ BP → ส่งคอร์ไลฟ์คู่แข่งลงแทรช
     // [Consecutive Blade] ทำลายผู้ป้องกันได้ 2 ตัว ก็เกิดผลครั้งเดียว (กติกา 14 Consecutive Blade ข้อควรรู้ 2: เบรฟแบบเบโอวูฟ)
     const toTrash = !attackerLoses ? (battle.lifeOnBlockerDestroyedTrash ?? 0) : 0;
     if (destroyedBlockers.length > 0 && toTrash > 0 && !guardedLifeLoss(ctx, defender, toTrash, attacker.owner, 'trash', attacker.id)) {
+      // อุสึบะคาเงโร่: เอฟเฟกต์ ไม่ใช่ "การโจมตีทำให้ไลฟ์ลด" (Q189 · ผู้เล่นรายงาน 86.7.6: แคนเซิร์ด Lv2 เคยทำงาน)
       if (loseLife(ctx, defender, toTrash, attacker.owner, 'trash')) return;
-      lostLife = true;
       queueLifeLostTriggers(ctx, defender, toTrash, attacker.id);
     }
   }
@@ -2400,7 +2447,7 @@ function payBlockTax(ctx: Ctx, defender: PlayerId, attackerId: string, blockerId
   if (tax.ultimatesOnly && (!blockerId || ctx.db.get(ctx.s.cards[blockerId]!.cardNo).type !== 'ultimate')) return;
   if (tax.lifeToReserve) {
     tax.paid = true;
-    loseLife(ctx, defender, tax.lifeToReserve, opponentOf(defender), 'reserve', false, { selfOnly: true, noBurst: true });
+    loseLife(ctx, defender, tax.lifeToReserve, opponentOf(defender), tax.lifeToVoid ? 'void' : 'reserve', false, { selfOnly: true, noBurst: true });
     return;
   }
   // BS25 ซันเดะ-มิลเลียน: ฝ่ายป้องกันเลือกทำลายสปิริต/อัลติเมทรวมร่างของตัวเอง 1 ตัว (ไม่ใช่ตัวที่ป้องกัน ถ้ามีตัวอื่น)

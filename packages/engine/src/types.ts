@@ -234,7 +234,7 @@ export interface Battle {
   bpSub?: { player: PlayerId; cardId: string };
   /** BS26 เรกิออส: ฟื้นสภาพเมื่อชนะเฉพาะเมื่อทำลายแต่อัลติเมท */
   refreshOnWinUlt?: string[];
-  blockTax?: { /** BS25 ซันเดะ-มิลเลียน: จำนวนสปิริต/อัลติเมทรวมร่างที่ต้องทำลายก่อนป้องกัน (หลายใบทำงาน = นับซ้อน · เจ้าของโปรเจกต์กำหนด) */ destroyBraved?: number; /** การ์ดต้นเหตุของ destroyBraved (ตรวจ Ultra Shield ของตัวที่จะทำลาย) */ destroyBravedSrc?: string; discardFilter?: CardFilter; lifeToReserve?: number; ultimatesOnly?: true; reserveToTrash: number; discard?: number; /** BSC02: คอร์บนฟิลด์ (สนาม/รีเสิร์ฟ) ไปแทรช */ fieldToTrash?: number; /** SD34 บาสคาร์ล: คอร์ N เม็ดจากสปิริตตัวเดียวไปแทรช */ spiritCoresToTrash?: number; /** BS28 ชามีราม */ spiritAllCores?: true; paid?: boolean };
+  blockTax?: { /** BS25 ซันเดะ-มิลเลียน: จำนวนสปิริต/อัลติเมทรวมร่างที่ต้องทำลายก่อนป้องกัน (หลายใบทำงาน = นับซ้อน · เจ้าของโปรเจกต์กำหนด) */ destroyBraved?: number; /** การ์ดต้นเหตุของ destroyBraved (ตรวจ Ultra Shield ของตัวที่จะทำลาย) */ destroyBravedSrc?: string; discardFilter?: CardFilter; lifeToReserve?: number; /** BS30 เทียมาโด: คอร์ไลฟ์ไปวอยด์ */ lifeToVoid?: true; ultimatesOnly?: true; reserveToTrash: number; discard?: number; /** BSC02: คอร์บนฟิลด์ (สนาม/รีเสิร์ฟ) ไปแทรช */ fieldToTrash?: number; /** SD34 บาสคาร์ล: คอร์ N เม็ดจากสปิริตตัวเดียวไปแทรช */ spiritCoresToTrash?: number; /** BS28 ชามีราม */ spiritAllCores?: true; paid?: boolean };
   /** BSC02 โซโลวิง: ผู้โจมตีไม่ถูกป้องกันโดยสปิริตเลเวลเหล่านี้ */
   unblockLevels?: number[];
   /** BS17 คู-ซี: ผู้โจมตีไม่ถูกป้องกันโดยสปิริต/อัลติเมทที่ Lv ต่ำกว่า */
@@ -404,11 +404,6 @@ export interface QueuedEffect {
   lifeLostByEffect?: boolean;
   /** BS27 trigger allyMealtiply: คอสต์รวมของการ์ดที่ Mealtiply เปิด */
   mealtiplyTotal?: number;
-  /**
-   * เอฟเฟกต์ "ชนะการเทียบ BP" ของผู้โจมตี (allyWonBattle / winSteps / allyBravedWonBattle): ไลฟ์คู่แข่งที่ลดจากเอฟเฟกต์นี้
-   * นับเป็น "ไลฟ์ลดด้วยการโจมตี" ของผู้โจมตีตัวนี้ (เหมือน Rage / อุสึบะคาเงโร่ ที่ทำในจังหวะตัดสินผล · เจ้าของโปรเจกต์กำหนดให้สม่ำเสมอ)
-   */
-  lifeAsAttack?: string;
   /** BS11 สุโอว: เบิร์สที่ Catalyze สั่งใช้ ถือว่าไลฟ์เราเป็นค่านี้ */
   lifeAs?: number;
   /** BS10 มิโคโตะ: เอฟเฟกต์เลือกเป้า 1 ตัวของเบิร์สนี้ = ทั้งหมด */
@@ -497,6 +492,8 @@ export interface QueuedEffect {
   batchSubjects?: string[];
   /** BSC03 Double U Trigger: จำนวนครั้งที่ฮิต */
   uTriggerHits?: number;
+  /** Double / Triple U Trigger: การ์ดทุกใบที่ฮิต (Trigger Counter เลือก 1 ใบมาอ้างอิง: Q&A ทางการ Q875 · guardUTriggerIf / ifUTriggerCard) */
+  uTriggerHitIds?: string[];
   /** BS26 การ์ดที่เอฟเฟกต์นี้ทำให้สูญสลาย */
   depletedIds?: string[];
   /** BS29: จำนวนคอร์ที่เอฟเฟกต์นี้นำออกจากการ์ด (coresOff · CountPer coresRemovedByThis) */
@@ -905,7 +902,7 @@ type ActionBody =
    * อัญเชิญจากมือ: Main Step หรือ (การ์ดที่มี [Quick]) ใน Flash timing
    * braveOnto = Brave รวมร่างกับสปิริตนี้ (ไม่วาง Core บน Brave)
    */
-  | { type: 'summon'; player: PlayerId; cardId: string; payment: string[]; placement: string[]; braveOnto?: string; /** อิมาจินเบรฟ (กติกา 17): รวมร่างฝั่งไหน (ไม่ระบุ = ฝั่งแรกที่ว่างและเข้าเงื่อนไข) */ braveSide?: 'right' | 'left'; /** สิงโตควันม่วง: ทิ้งใบบนสุดเด็คก่อนจ่าย ใบละคอสต์ -1 */ mill?: number; /** BS27 ห้าปราชญ์จักรพรรดิมังกร: อัญเชิญเป็นคอสต์ตาม summonAsCost (ไม่ใช่การจ่ายคอสต์เดิม) */ asCost?: true; /** BS12 คาเมะมิสึ: เสื่อมสภาพเน็กซัสของเรา ใบละ = จ่ายแล้ว 1 คอสต์ · จำนวน (engine เลือกใบให้) หรือรายชื่อเน็กซัสที่ผู้เล่นเลือก */ exhaustNexus?: number | string[]; /** SD27 เอริดานัส: เสื่อมสภาพการ์ดนี้ = ลดคอสต์ครบทุกช่อง */ exhaustForReduction?: string; /** BS28 เนโร-ดรากดิอุส: เสื่อมสภาพการ์ดนี้ = ถือว่าจ่ายคอสต์แล้วสูงสุด N */ exhaustForPay?: string }
+  | { type: 'summon'; player: PlayerId; cardId: string; payment: string[]; placement: string[]; /** BS30 คราวน์-เครน: สปิริตของคู่แข่งที่เลือกเสื่อมสภาพ (ใบละ 1 ตัว · ลดคอสต์ตามคอสต์ของตัวนั้น) */ quickExhaust?: string[]; /** BS30 พิทาย่า: สปิริตของเราที่ทำลายเพื่อลดคอสต์ (summonDestroyReduce) */ destroyForReduction?: string[]; braveOnto?: string; /** อิมาจินเบรฟ (กติกา 17): รวมร่างฝั่งไหน (ไม่ระบุ = ฝั่งแรกที่ว่างและเข้าเงื่อนไข) */ braveSide?: 'right' | 'left'; /** สิงโตควันม่วง: ทิ้งใบบนสุดเด็คก่อนจ่าย ใบละคอสต์ -1 */ mill?: number; /** BS27 ห้าปราชญ์จักรพรรดิมังกร: อัญเชิญเป็นคอสต์ตาม summonAsCost (ไม่ใช่การจ่ายคอสต์เดิม) */ asCost?: true; /** BS12 คาเมะมิสึ: เสื่อมสภาพเน็กซัสของเรา ใบละ = จ่ายแล้ว 1 คอสต์ · จำนวน (engine เลือกใบให้) หรือรายชื่อเน็กซัสที่ผู้เล่นเลือก */ exhaustNexus?: number | string[]; /** SD27 เอริดานัส: เสื่อมสภาพการ์ดนี้ = ลดคอสต์ครบทุกช่อง */ exhaustForReduction?: string; /** BS28 เนโร-ดรากดิอุส: เสื่อมสภาพการ์ดนี้ = ถือว่าจ่ายคอสต์แล้วสูงสุด N */ exhaustForPay?: string }
   | { type: 'deployNexus'; player: PlayerId; cardId: string; payment: string[]; placement: string[] }
   /** timing: เอฟเฟกต์ที่จะใช้ ([Main] หรือ [Flash]) ไม่ระบุ = [Main] ถ้ามี ไม่งั้น [Flash]; ระหว่าง Flash timing ใช้ได้แค่ [Flash] */
   | { type: 'useMagic'; player: PlayerId; cardId: string; payment: string[]; timing?: 'main' | 'flash' }

@@ -1,5 +1,5 @@
 import type { BraveDest, CardDatabase, CardDef } from '@bs/cards';
-import { soulPaysTwoSource, oppLifeVoidSource, symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, isImagine, payableCost, removeCore, removeFrom, summonLevelCostBoost, staticSources, type StaticSource } from './rules';
+import { quickExtraCores, soulPaysTwoSource, oppLifeVoidSource, symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, isImagine, payableCost, removeCore, removeFrom, summonLevelCostBoost, staticSources, type StaticSource } from './rules';
 import { PLAYERS, opponentOf, type CardInstance, type EndReason, type GameEvent, type GameState, type Phase, type PlayerId } from './types';
 import { enqueue, guardedLifeLoss, handSnap, newBatch, noteHandGains, queueLifeLostTriggers, queueTriggers } from './effects';
 import { activeSeat, allZones, ownerZones, seatOfCard, zonesOf } from './seats';
@@ -17,6 +17,8 @@ export interface Ctx {
   choiceHands?: { before: Record<PlayerId, Set<string>>; controller: PlayerId };
   /** BS29 เวอร์ทูสไอแลนด์: ผู้เล่นที่การ์ดในมือถูกทิ้ง (event discarded) ที่ยังไม่ได้ปลุก trigger ownHandDiscarded */
   discards?: Set<PlayerId>;
+  /** BS30 วิหารบูชาจักรพรรดิเทพ: ผู้รวมร่างที่เพิ่งรวมร่าง (event braved) ที่ยังไม่ได้ปลุก trigger oppBraved */
+  braveds?: string[];
 }
 
 /** ไลฟ์เสียได้อีกเท่าไรในเทิร์นนี้ (กำแพงผลึกขาว: รวมทั้งเทิร์นไม่เกิน 1) · ไม่มีเพดาน = Infinity */
@@ -43,6 +45,7 @@ export function emit(ctx: Ctx, event: GameEvent): void {
   ctx.events.push(event);
   ctx.s.log.push(event);
   if (event.type === 'discarded') (ctx.discards ??= new Set()).add(event.player);
+  if (event.type === 'braved') (ctx.braveds ??= []).push(event.hostId);
   // P14 โคโตเนะ: นับสปิริต/อัลติเมทที่อัญเชิญในเทิร์นนี้
   if (event.type === 'summoned' && ctx.s.cards[event.cardId]) {
     const t = ctx.db.get(ctx.s.cards[event.cardId]!.cardNo).type;
@@ -356,7 +359,7 @@ function battleGoneEffects(ctx: Ctx, cardId: string): () => void {
       });
       return;
     }
-    if (!guardedLifeLoss(ctx, owner, amount, opponentOf(owner), to === 'trash' ? 'trash' : 'reserve', battle.attackerId) && !loseLife(ctx, owner, amount, opponentOf(owner), to)) queueLifeLostTriggers(ctx, owner, amount);
+    if (!guardedLifeLoss(ctx, owner, amount, opponentOf(owner), to === 'trash' ? 'trash' : 'reserve', battle.attackerId) && !loseLife(ctx, owner, amount, opponentOf(owner), to)) queueLifeLostTriggers(ctx, owner, amount, battle.attackerId); // เอฟเฟกต์ ไม่ใช่การโจมตี (Q189)
   }
   };
 }
@@ -712,7 +715,8 @@ export function payCost(
   const opp = player === 'p1' ? 'p2' : 'p1';
   const fromOpp = (id: string) => !!opts.oppReserve && payment.includes(id) && ctx.s.players[opp].reserve.includes(id) && !ctx.s.cores[id]?.isSoul;
   for (const id of all) if (!fromOpp(id)) assertUsableCore(ctx, player, id);
-  if (opts.reserveOnly && all.some((id) => !ctx.s.players[player].reserve.includes(id))) {
+  const quickExtra = opts.reserveOnly ? quickExtraCores(ctx.s, ctx.db, player) : [];
+  if (opts.reserveOnly && all.some((id) => !ctx.s.players[player].reserve.includes(id) && !quickExtra.includes(id))) {
     fail('RESERVE_ONLY', '[Quick] ใช้ได้เฉพาะ Core จากรีเสิร์ฟ');
   }
   if (opts.noPlacement) {

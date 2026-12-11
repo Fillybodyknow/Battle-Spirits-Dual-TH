@@ -394,3 +394,22 @@ describe('No.23 เลิฟวิสต้อม (ผู้เล่นรา�
     expect(run(10)).toEqual({ drawn: 2, triggered: true });
   });
 });
+
+describe('ข้ารับใช้ผู้ภักดี เอโสะวูล์ฟ', () => {
+  it('Lv2: มีสมิงไดเมียว ไยบะโนะคามิ + ผู้เป็นนายชนะและทำลายสปิริตคู่แข่งจากการเทียบ BP = ฟื้นสภาพ (เดิมพิมพ์ชื่อผิด "โยยะโนะคามิ" ไม่เคยทำงาน · ผู้เล่นแจ้ง)', () => {
+    let s = setup();
+    const yaiba = put(s, 'p1', no('สมิงไดเมียว ไยบะโนะคามิ'), 3);
+    put(s, 'p1', no('ข้ารับใช้ผู้ภักดี เอโสะวูล์ฟ'), 2);
+    put(s, 'p2', DARIU, 1);
+    put(s, 'p2', DARIU, 1); // ตัวที่คู่แข่งเลือกเสื่อมสภาพ (เอฟเฟกต์ไยบะโนะคามิ)
+    s = attack(s, yaiba);
+    for (let i = 0; i < 10 && s.choice; i++) s = choose(s, s.choice.kind === 'card' ? s.choice.candidates[0]! : 0);
+    s = passAll(s);
+    const foe = s.players.p2.field.find((id) => s.cards[id]!.state === 'refresh')!;
+    s = act(s, { type: 'declareBlock', player: 'p2', blockerId: foe });
+    s = passAll(s);
+    for (let i = 0; i < 10 && s.choice; i++) s = choose(s, s.choice.kind === 'card' ? s.choice.candidates[0]! : 0);
+    expect(s.players.p2.field).not.toContain(foe);
+    expect(s.cards[yaiba]!.state).toBe('refresh');
+  });
+});

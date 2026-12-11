@@ -43,6 +43,9 @@ const inRange = (k: RangeKey, r: number[], c: CardDef) => {
 const setOf = (c: CardDef) => (c as { set?: string }).set ?? '';
 const prefixOf = (c: CardDef) => c.cardNo.split('-')[0] ?? '';
 const NEW_SET = new Set(NEW_CARDS.cardNos);
+const NEW_SETS = new Set(NEW_CARDS.sets);
+/** การ์ดใหม่ของอัปเดตล่าสุด: ใบที่ระบุ หรืออยู่ในชุดที่เพิ่งเปิดให้เล่น */
+const isNewCard = (c: { cardNo: string; set?: string }) => NEW_SET.has(c.cardNo) || NEW_SETS.has(c.set ?? '');
 
 /** หมวดผลเอฟเฟกต์: อ่านจากสคริปต์ของการ์ด (ชื่อ step / ชนิดความสามารถ / opponentTotalBp:action) */
 const EFFECTS: { id: string; label: string; keys: string[] }[] = [
@@ -293,7 +296,7 @@ export function useCardFilters(cards: CardDef[], nameCounts: Map<string, number>
       cost: (c) => inRange('cost', f.cost, c),
       bp: (c) => inRange('bp', f.bp, c),
       cores: (c) => inRange('cores', f.cores, c),
-      flags: (c) => f.flags.every((x) => (x === 'new' ? NEW_SET.has(c.cardNo) : x === 'banlist' ? BANLIST.cards[deckName(c.name)] !== undefined : true)),
+      flags: (c) => f.flags.every((x) => (x === 'new' ? isNewCard(c) : x === 'banlist' ? BANLIST.cards[deckName(c.name)] !== undefined : true)),
       effects: (c) => f.effects.every((x) => hasEffect(c, x)),
       symbols: (c) => !f.symbols.length || f.symbols.includes(symbolCount(c)),
       rarities: (c) => !f.rarities.length || f.rarities.includes(rarityCode(c)),
@@ -529,7 +532,7 @@ export function FilterPanel({ fl }: { fl: FilterState }) {
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
         <Section title="การ์ดใหม่ / Banlist" picked={f.flags.length} onClear={() => update({ flags: [] })}>
           <Grid cols={2}>
-            <Chip on={f.flags.includes('new')} n={count('flags', (x) => NEW_SET.has(x.cardNo))} tone="bg-lime-400 text-slate-900 ring-lime-200" onClick={() => update({ flags: toggle(f.flags, 'new') })}>
+            <Chip on={f.flags.includes('new')} n={count('flags', (x) => isNewCard(x))} tone="bg-lime-400 text-slate-900 ring-lime-200" onClick={() => update({ flags: toggle(f.flags, 'new') })}>
               การ์ดใหม่ ({NEW_CARDS.version})
             </Chip>
             <Chip on={f.flags.includes('banlist')} n={count('flags', (x) => BANLIST.cards[deckName(x.name)] !== undefined)} tone="bg-rose-500 text-white ring-rose-300" onClick={() => update({ flags: toggle(f.flags, 'banlist') })}>

@@ -496,13 +496,13 @@ describe('Booster Set 25 (BS30)', () => {
     expect(s.players.p1.hand.length).toBe(hand + 1);
   });
 
-  it('อัศวินตกสวรรค์ เบเลียลด์: สปิริตคู่แข่งที่มีการ์ดอยู่ใต้ถูกทำลาย = ไลฟ์คู่แข่ง -1 · ไม่มีการ์ดใต้ = ไม่เกิด', () => {
+  it('อัศวินตกสวรรค์ เบเลียลด์: สปิริตคู่แข่งที่มีการ์ดอยู่ใต้ถูกทำลาย = ไลฟ์คู่แข่ง -1 (การ์ดใต้ 3 ใบก็ -1 ไม่คูณ · ผู้เล่นรายงาน 86.7.6) · ไม่มีการ์ดใต้ = ไม่เกิด', () => {
     let s = setup();
     put(s, 'p1', no('อัศวินตกสวรรค์ เบเลียลด์'), 1);
     const a = put(s, 'p2', DARIU, 1);
     const b = put(s, 'p2', DARIU, 1);
-    s.cards[a]!.under = [card(s, 'p2', DARIU, 'hand')];
-    s.players.p2.hand.pop();
+    s.cards[a]!.under = [card(s, 'p2', DARIU, 'hand'), card(s, 'p2', DARIU, 'hand'), card(s, 'p2', DARIU, 'hand')];
+    s.players.p2.hand.splice(-3, 3);
     s.phase = 'main';
     const life = s.players.p2.life.length;
     const flame = card(s, 'p1', no('เฟลมมีทิเออร์'), 'hand');
@@ -512,6 +512,26 @@ describe('Booster Set 25 (BS30)', () => {
     s = settle(s);
     expect(s.players.p2.trashCards).toContain(a);
     expect(s.players.p2.trashCards).toContain(b);
+    expect(s.players.p2.life.length).toBe(life - 1);
+  });
+
+  it('อัศวินตกสวรรค์ เบเลียลด์: สปิริตคู่แข่งที่มีการ์ดอยู่ใต้ถูกทำลายแต่ "คงอยู่บนฟิลด์" (คัปปัปปะ มีโซลคอร์) = ถูกทำลายแล้ว → ไลฟ์คู่แข่ง -1 (ผู้เล่นรายงาน 86.7.6)', () => {
+    let s = setup();
+    put(s, 'p1', no('อัศวินตกสวรรค์ เบเลียลด์'), 1);
+    const kappa = put(s, 'p2', no('คัปปัปปะ'), 1);
+    const soul = s.players.p2.reserve.find((c) => s.cores[c]!.isSoul)!;
+    s.players.p2.reserve = s.players.p2.reserve.filter((c) => c !== soul);
+    s.cards[kappa]!.cores.push(soul);
+    s.cards[kappa]!.under = [card(s, 'p2', DARIU, 'hand'), card(s, 'p2', DARIU, 'hand')];
+    s.players.p2.hand.splice(-2, 2);
+    s.phase = 'main';
+    const life = s.players.p2.life.length;
+    const flame = card(s, 'p1', no('เฟลมมีทิเออร์'), 'hand');
+    const cost = payableCost(s, db, 'p1', db.get(no('เฟลมมีทิเออร์')));
+    s = act(s, { type: 'useMagic', player: 'p1', cardId: flame, payment: s.players.p1.reserve.slice(0, cost), timing: 'flash' });
+    s = option(s, 'ทำลายสปิริต');
+    s = settle(s);
+    expect(s.players.p2.field).toContain(kappa);
     expect(s.players.p2.life.length).toBe(life - 1);
   });
 

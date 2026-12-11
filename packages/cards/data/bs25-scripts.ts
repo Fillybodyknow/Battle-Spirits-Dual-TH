@@ -523,13 +523,13 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
     { kind: 'trigger', on: 'allyDestroyed', subject: { byOpponent: true, types: SPIRITISH, family: SWORD_USER }, levels: L23, steps: [draw()] },
   ],
   'อัศวินตกสวรรค์ เบเลียลด์': [
-    // นับการ์ดใต้ของตัวที่ออกจากสนาม (underCount): ไม่มีการ์ดใต้ = ไม่เกิดผล
+    // ตัวที่ออกจากสนามมีการ์ดอยู่ใต้ = ไลฟ์ 1 เม็ด (ไม่คูณตามจำนวนใบ · การ์ดจริง「相手のライフのコア1個」· ผู้เล่นรายงาน 86.7.6) · ไม่มีการ์ดใต้ = ไม่เกิดผล
     {
       kind: 'trigger',
       on: ['oppSpiritDestroyed', 'oppDepleted'],
       subject: { types: SPIRITISH },
       levels: ALL3,
-      steps: [{ do: 'opponentLifeToReserve', count: 1, per: { underCount: true } } as Step],
+      steps: [{ do: 'opponentLifeToReserve', count: 1, per: { underAny: true } } as Step],
     },
     poisonBlade(L23, 3),
   ],

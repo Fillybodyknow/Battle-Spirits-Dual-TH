@@ -28,6 +28,8 @@ import {
   isSpiritLike,
   payableCost,
   quickAbility,
+  quickSummonExhaust,
+  fieldCost,
   symbolCount,
 } from './rules';
 import type { Action, ChoicePick, GameState, PendingChoice, PlayerId, Seat } from './types';
@@ -420,8 +422,18 @@ function flashPlays(s: GameState, db: CardDatabase, me: PlayerId): Action[] {
       // เซย์ริวบิ [Intense Quick]: ไม่จ่ายคอสต์ · แบ่งคอร์ในแทรช/วางคอร์เป็นตัวเลือกของเอฟเฟกต์ถัดไป
       if (s.players[me].trashCores.length >= q.intense) out.push({ type: 'summon', player: me, cardId: id, payment: [], placement: [] });
     } else if (q && pay) {
-      const place = payFrom(s, me, def.levels[0]?.cores ?? 1, pay);
-      if (place) out.push({ type: 'summon', player: me, cardId: id, payment: pay, placement: place });
+      // BS30 คราวน์-เครน: เสื่อมสภาพตัวคอสต์สูงสุดของคู่แข่ง แล้วคอสต์ลดตามนั้น
+      const qx = quickSummonExhaust(s, db, me, id);
+      if (qx && qx.need > 0) {
+        const picks = [...qx.candidates].sort((a, b) => fieldCost(s, db, b) - fieldCost(s, db, a)).slice(0, qx.need);
+        const cut = picks.reduce((n, x) => n + fieldCost(s, db, x), 0);
+        const qpay = payAny(s, db, me, payableCost(s, db, me, def, Math.max(0, (q.asCost ?? baseCost(s, db, id)) - cut)));
+        const place = qpay ? payFrom(s, me, def.levels[0]?.cores ?? 1, qpay) : null;
+        if (qpay && place) out.push({ type: 'summon', player: me, cardId: id, payment: qpay, placement: place, quickExhaust: picks });
+      } else {
+        const place = payFrom(s, me, def.levels[0]?.cores ?? 1, pay);
+        if (place) out.push({ type: 'summon', player: me, cardId: id, payment: pay, placement: place });
+      }
     }
   }
   out.push(...activations(s, db, me));

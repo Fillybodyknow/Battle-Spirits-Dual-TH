@@ -212,6 +212,33 @@ describe('Booster Set 19 (เขียว)', () => {
   });
 });
 
+describe('เบรฟแคนเซอร์: ผู้รวมร่างออกจากสนามระหว่างโจมตี', () => {
+  it('เบรฟอยู่ต่อแล้วโจมตีต่อ = ไม่ต้องป้องกันด้วย 2 ตัวแล้ว (ไม่ได้รวมร่าง · ผู้เล่นแจ้ง 86.7.6)', () => {
+    let s = setup();
+    const host = put(s, 'p1', no('จักรพรรดิเปลือกทอง โรเซนเบิร์ก'), 1);
+    const cancer = brave(s, host, no('เกราะดาวปูยักษ์ เบรฟแคนเซอร์'));
+    const b1 = put(s, 'p2', DARIU, 1);
+    put(s, 'p2', DARIU, 1);
+    const wall = card(s, 'p2', no('กำแพงผลึกขาว'), 'hand');
+    s = attack(toAttack(s), host);
+    s = settle(s);
+    expect(s.battle?.pairBlock).toBe(true);
+    for (let i = 0; i < 5 && s.battle?.flash && s.battle.flash.priority !== 'p2'; i++) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+    s = act(s, { type: 'useMagic', player: 'p2', cardId: wall, payment: s.players.p2.reserve.slice(0, payableCost(s, db, 'p2', db.get(s.cards[wall]!.cardNo))), timing: 'flash' });
+    for (let i = 0; i < 10 && s.choice; i++) {
+      const c = s.choice;
+      if (c.kind === 'card' && c.player === 'p2') s = choose(s, host);
+      else if (c.kind === 'option' && c.options.some((o) => o.startsWith('ให้เบรฟอยู่บนสนามต่อ'))) s = option(s, 'ให้เบรฟอยู่บนสนามต่อ');
+      else s = settle(s);
+    }
+    expect(s.battle?.attackerId).toBe(cancer);
+    expect(s.battle?.pairBlock).toBeFalsy();
+    for (let i = 0; i < 5 && s.battle?.flash; i++) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+    s = act(s, { type: 'declareBlock', player: 'p2', blockerId: b1 });
+    expect(s.battle?.blockers ?? []).toContain(b1);
+  });
+});
+
 describe('Booster Set 19 (เหลือง)', () => {
   const passFlashes = (x: GameState) => {
     while (x.battle?.flash) x = settle(act(x, { type: 'passFlash', player: x.battle.flash.priority }));

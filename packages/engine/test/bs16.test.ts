@@ -522,4 +522,22 @@ describe('Booster Set 16 (ม่วง)', () => {
     // หน้าเว็บ: โฟคาลอร์เรืองแสง "เอฟเฟกต์ถาวร" (ผู้เล่นรู้ว่าใบที่สองมาจากโฟคาลอร์)
     expect(s.log.some((e) => e.type === 'staticApplied' && e.cardId === foc)).toBe(true);
   });
+
+  it('อัลติเมท เบลเซบีท Lv4-5: "การโจมตีของอัลติเมทนี้/สปิริตของเรา" ทำให้ไลฟ์ลด = ทำลายสปิริตเสื่อมสภาพ (ตัวเองตีก็ทำงาน · ผู้เล่นแจ้ง)', () => {
+    let s = setup();
+    const bz = put(s, 'p1', no('อัลติเมท เบลเซบีท'), 5);
+    const sleeper = put(s, 'p2', DARIU, 1);
+    s.cards[sleeper]!.state = 'exhausted';
+    // U Trigger ไม่ฮิต (คอสต์ 8 ไม่ต่ำกว่า) = Critical Hit ไม่ถอดคอร์ตัวที่นอน
+    s.players.p2.deck.unshift(card(s, 'p2', no('อัลติเมท เบลเซบีท'), 'hand'));
+    s.players.p2.hand.pop();
+    s = act(s, { type: 'endMain', player: 'p1' });
+    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: bz });
+    for (let i = 0; i < 12 && s.choice; i++) s = choose(s, s.choice.kind === 'card' ? s.choice.candidates[0]! : 0);
+    s = passAll(s);
+    s = act(s, { type: 'noBlock', player: 'p2' });
+    for (let i = 0; i < 12 && (s.choice || s.battle?.flash); i++) s = s.choice ? choose(s, s.choice.kind === 'card' ? s.choice.candidates[0]! : 0) : passAll(s);
+    expect(s.players.p2.life.length).toBeLessThan(5);
+    expect(s.players.p2.field).not.toContain(sleeper);
+  });
 });

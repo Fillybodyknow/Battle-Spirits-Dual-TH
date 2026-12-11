@@ -1310,8 +1310,9 @@ describe('BS27 (การ์ดพิมพ์ BS36) · เขียว', () => 
   });
 });
 
-describe('ไลฟ์ลดด้วยการโจมตี (เจ้าของโปรเจกต์กำหนดให้สม่ำเสมอ)', () => {
-  it('เอฟเฟกต์ "ผู้โจมตีชนะการเทียบ BP → ส่งไลฟ์" (No.33 ฮิลเมาเทน) นับเป็นไลฟ์ลดด้วยการโจมตี = เทพมารเขี้ยวขวาทำงานต่อ', () => {
+// Q&A ทางการ Q189: 「アタックによって相手のライフを減らしたとき」= ไม่ถูกป้องกัน → ไลฟ์ลดตามจำนวนเจ็มในจังหวะตัดสินผล เท่านั้น · 効果でライフを減らしたときには発揮しません
+describe('ไลฟ์ลดด้วยการโจมตี = ไม่ถูกป้องกัน + ลดตามเจ็มเท่านั้น (Q&A ทางการ Q189)', () => {
+  it('เอฟเฟกต์ "ผู้โจมตีชนะการเทียบ BP → ส่งไลฟ์" (No.33 ฮิลเมาเทน) = ไลฟ์ลดด้วยเอฟเฟกต์ → เทพมารเขี้ยวขวา ("เมื่อการโจมตีทำให้ไลฟ์ลด") ไม่ทำงาน', () => {
     let s = setup();
     seal(s, 'p1');
     put(s, 'p1', no('No.33 ฮิลเมาเทน'), 2);
@@ -1324,8 +1325,31 @@ describe('ไลฟ์ลดด้วยการโจมตี (เจ้า�
     s = act(s, { type: 'declareBlock', player: 'p2', blockerId: foe });
     s = finishBattle(s);
     expect(s.players.p2.field).not.toContain(foe);
-    // ฮิลเมาเทน 1 + เทพมารเขี้ยว 1
-    expect(s.players.p2.life).toHaveLength(life - 2);
+    // ฮิลเมาเทน 1 เท่านั้น (เทพมารเขี้ยวไม่ทำงาน: ไลฟ์ลดด้วยเอฟเฟกต์)
+    expect(s.players.p2.life).toHaveLength(life - 1);
+  });
+
+  it('เทพนักรบปูยักษ์ แคนเซิร์ด Lv2 + อุสึบะคาเงโร่: ถูกป้องกัน ทำลายผู้ป้องกัน → ไลฟ์ลงแทรช (เอฟเฟกต์) = แคนเซิร์ดไม่ทำงาน · ไม่ถูกป้องกัน = ทำงาน (ผู้เล่นรายงาน 86.7.6)', () => {
+    const run = (blocked: boolean) => {
+      let s = setup();
+      const cancer = put(s, 'p1', no('เทพนักรบปูยักษ์ แคนเซิร์ด'), 4); // Lv2
+      const usuba = card(s, 'p1', no('ดาบมารแมลงดำ อุสึบะคาเงโร่'), 'hand');
+      s.players.p1.hand = s.players.p1.hand.filter((x) => x !== usuba);
+      s.cards[cancer]!.braves.push(usuba); // มีสปิริตรวมร่างบนฟิลด์ (ตัวนี้เอง)
+      // แคนเซิร์ด Lv1+: ป้องกันต้องใช้สปิริต 2 ตัว (ต่อสู้กับตัวเดียว)
+      const foes = blocked ? [put(s, 'p2', DARIU, 1), put(s, 'p2', DARIU, 1)] : [];
+      const life = s.players.p2.life.length;
+      s = resolve(attack(s, cancer));
+      s = passFlashes(s);
+      for (const f of foes) s = act(s, { type: 'declareBlock', player: 'p2', blockerId: f });
+      s = finishBattle(resolve(s, foes));
+      return { s, lost: life - s.players.p2.life.length, foes };
+    };
+    const blocked = run(true);
+    expect(blocked.foes.some((f) => !blocked.s.players.p2.field.includes(f))).toBe(true);
+    expect(blocked.lost).toBe(1); // อุสึบะคาเงโร่ 1 เท่านั้น
+    const open = run(false);
+    expect(open.lost).toBe(3); // เจ็ม 2 (แคนเซิร์ด 1 + อุสึบะ 1) + แคนเซิร์ด Lv2 1
   });
 });
 

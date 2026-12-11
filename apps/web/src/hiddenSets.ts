@@ -5,7 +5,7 @@
  * กับเครื่องที่ไม่มีข้อมูลการ์ด)
  * เปิดให้เล่น = ลบชุดออกจากรายการนี้ (และใน vite.config.ts ส่วน donateAvatars) แล้วใส่ใน newCards.ts / changelog
  */
-// BS26 = การ์ดพิมพ์ BS35 · BS27 = การ์ดพิมพ์ BS36 · BS28 = การ์ดพิมพ์ BS37 · BS29 = การ์ดพิมพ์ BS38 · BS30 = การ์ดพิมพ์ BS39 (ยังนำเข้าไม่ครบทุกสี)
-export const HIDDEN_SETS: readonly string[] = ['SD33', 'SD34', 'SD35', 'SD36', 'BS26', 'BS27', 'BS28', 'BS29', 'BS30'];
+// 86.8.0: เปิดให้เล่นครบทุกชุดแล้ว (SD33–36 + BS26–BS30 = การ์ดพิมพ์ BS35–BS39)
+export const HIDDEN_SETS: readonly string[] = [];
 
 export const showHiddenSets = (): boolean => import.meta.env.DEV;

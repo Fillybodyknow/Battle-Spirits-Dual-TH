@@ -812,6 +812,7 @@ export function conditionHolds(
   if ('selfCoresAtLeast' in cond) return card.cores.length >= cond.selfCoresAtLeast;
   if ('handAtLeast' in cond) return handCards(state, card.owner).length >= cond.handAtLeast;
   if ('outsideHas' in cond) return !!db && outsideCount(state, db, card.owner, cond.outsideHas) > 0;
+  if ('reserveTrashCoresAtLeast' in cond) return state.players[card.owner].reserve.length + state.players[card.owner].trashCores.length >= cond.reserveTrashCoresAtLeast;
   if ('reserveAtLeast' in cond) return state.players[card.owner].reserve.filter((c) => !cond.normalOnly || !state.cores[c]?.isSoul).length >= cond.reserveAtLeast;
   if ('opponentReserveAtLeast' in cond) return state.players[card.owner === 'p1' ? 'p2' : 'p1'].reserve.length >= cond.opponentReserveAtLeast;
   if ('deckAtLeast' in cond) return owner.deck.length >= cond.deckAtLeast;
@@ -1285,6 +1286,7 @@ export function matchesFilter(state: GameState, db: CardDatabase, cardId: string
   if (filter.cost !== undefined && costOf() !== filter.cost) return false;
   if (filter.costs && !filter.costs.includes(costOf())) return false;
   if (filter.costAboveOf !== undefined && state.cards[filter.costAboveOf] && costOf() <= fieldCost(state, db, filter.costAboveOf)) return false;
+  if (filter.coresAboveOf !== undefined && state.cards[filter.coresAboveOf] && state.cards[cardId]!.cores.length <= state.cards[filter.coresAboveOf]!.cores.length) return false;
   // BS23 เลเวียดัน: คอสต์เท่ากับการ์ดของฝ่ายตรงข้ามของการ์ดนี้ (= ฝ่ายผู้ใช้เอฟเฟกต์) ที่ตรงตัวกรองอย่างน้อย 1 ใบ
   if (filter.costMatchesAlly) {
     const other = state.cards[cardId]!.owner === 'p1' ? 'p2' : 'p1';
@@ -2511,6 +2513,12 @@ export function battleAllySource(state: GameState, db: CardDatabase, cardId: str
 
 /** BS10 ทันโปโปะ: แอทแท็คสเต็ป เบิร์สของผู้เล่นนี้ถูกทิ้งไม่ได้ */
 export function burstProtectSource(state: GameState, db: CardDatabase, player: PlayerId): StaticSource | null {
+  // BS30 แอสเคลปิโอซ (REVIVAL): การ์ดที่เซ็ทเองไม่ถูกคู่แข่งทิ้งเมื่อเงื่อนไขจริง (ทุกสเต็ป)
+  const set = state.players[player].burst;
+  if (set) {
+    const ab = db.get(state.cards[set]!.cardNo).abilities.find((a) => a.kind === 'burstSelfProtect');
+    if (ab?.kind === 'burstSelfProtect' && (!ab.if || conditionHolds(state, set, ab.if, false, false, db))) return { cardId: set, source: ab.source };
+  }
   if (state.phase !== 'attack') return null;
   return staticSources(state, db, [player], 'burstProtect')[0] ?? null;
 }
@@ -2785,6 +2793,38 @@ export function handImmune(state: GameState, db: CardDatabase, player: PlayerId)
 }
 
 /** Quick ของผู้เล่นนี้ใช้คอร์จากการ์ดบนสนามได้ (ไซเลนท์ฮิล: แอทแท็คสเต็ปของเรา) */
+/**
+ * BS30 คราวน์-เครน: อัญเชิญการ์ดสปิริตที่มีเอฟเฟกต์ชื่อ "Quick" ในแอทแท็คสเต็ป = ต้องเลือกสปิริตของคู่แข่งที่จะเสื่อมสภาพ (ใบละ 1 ตัวต่อคราวน์-เครน)
+ * แล้วคอสต์ที่อัญเชิญ -คอสต์ของตัวที่เสื่อมสภาพ · null = ไม่เกี่ยว
+ */
+export function quickSummonExhaust(state: GameState, db: CardDatabase, player: PlayerId, cardId: string): { sources: StaticSource[]; candidates: string[]; need: number } | null {
+  if (state.phase !== 'attack') return null;
+  const def = db.get(state.cards[cardId]!.cardNo);
+  if (def.type !== 'spirit' || !textHas(def, 'Quick')) return null;
+  const sources = staticSources(state, db, [player], 'quickSummonExhaust');
+  if (sources.length === 0) return null;
+  const opp: PlayerId = player === 'p1' ? 'p2' : 'p1';
+  const candidates = state.players[opp].field.filter((id) => {
+    const t = db.get(state.cards[id]!.cardNo).type;
+    return (t === 'spirit' || t === 'brave') && state.cards[id]!.state === 'refresh' && !sources.some((src) => effectBlocked(state, db, src.cardId, id)) && !exhaustImmuneSource(state, db, id);
+  });
+  return { sources, candidates, need: Math.min(sources.length, candidates.length) };
+}
+
+/** BS30 พิทาย่า: การ์ดนี้ (ในมือ) ตอนอัญเชิญทำลายสปิริตของเราที่ตรงตัวกรองได้ไม่เกิน max ตัว · ตัวละคอสต์ -per · null = ไม่มี */
+export function summonDestroyReduce(state: GameState, db: CardDatabase, player: PlayerId, cardId: string): { source: number; candidates: string[]; max: number; per: number } | null {
+  const def = db.get(state.cards[cardId]!.cardNo);
+  const ab = def.abilities.find((a) => a.kind === 'summonDestroyReduce');
+  if (ab?.kind !== 'summonDestroyReduce') return null;
+  const candidates = state.players[player].field.filter((id) => isSpiritLike(db.get(state.cards[id]!.cardNo)) && matchesFilter(state, db, id, ab.filter));
+  return { source: ab.source, candidates, max: ab.max, per: ab.per };
+}
+
+/** BS30 กังหันปีกรวมพลัง: คอร์บนการ์ดของเราที่ใช้จ่าย [Quick] ได้เหมือนคอร์ในรีเสิร์ฟ */
+export function quickExtraCores(state: GameState, db: CardDatabase, player: PlayerId): string[] {
+  return staticSources(state, db, [player], 'quickCoresAsReserve').flatMap((src) => state.cards[src.cardId]?.cores ?? []);
+}
+
 export function quickAnyCores(state: GameState, db: CardDatabase, player: PlayerId): boolean {
   if (state.phase !== 'attack' || state.turnPlayer !== player) return false;
   return state.players[player].field.some((id) => {
@@ -3503,6 +3543,11 @@ export function attackLifeDamage(state: GameState, db: CardDatabase, attackerId:
   const braves = attacker.braves.reduce((n, b) => n + symbolCount(db.get(state.cards[b]!.cardNo)), 0);
   let dmg = override ?? symbolCount(db.get(attacker.cardNo)) + braves + extra;
   if (state.symbolsZero?.turn === state.turn && dmg >= state.symbolsZero.minSymbols) dmg = 0;
+  // BS30 ซิเบลซ่าหอกแรก: การโจมตีของตัวที่มีเจ็มตั้งแต่ N เม็ด ไม่ทำให้ไลฟ์ลด (แอทแท็คสเต็ปของผู้เล่นทุกคน)
+  if (state.phase === 'attack' && staticSources(state, db, ['p1', 'p2'], 'symbolsNoLife').some((src) => {
+    const a = db.get(state.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'symbolsNoLife' && x.source === src.source);
+    return a?.kind === 'symbolsNoLife' && dmg >= a.minSymbols && (!a.ownOnly || state.cards[src.cardId]!.owner !== attacker.owner);
+  })) dmg = 0;
   if (symbolsZeroCard(state, attackerId, db)) dmg = 0;
   if (dmg > 0 && lifeImmuneFromAttackerSource(state, db, defender, attackerId)) dmg = 0;
   if (lifeShielded(state, db, defender, attackerId)) dmg = 0;
@@ -3619,6 +3664,7 @@ export function quickAbility(state: GameState, db: CardDatabase, cardId: string)
   // BS28 โรดบาซิลี / รุริมอน: เฉพาะการ์ดนี้ที่อยู่นอกมือ · ในแอทแท็คสเต็ป
   if (own?.outsideOnly && !(state.shownCards ?? []).includes(cardId)) return undefined;
   if (own?.attackStepOnly && state.phase !== 'attack') return undefined;
+  if (own?.if && !conditionHolds(state, cardId, own.if, false, false, db)) return undefined;
   if (own) return own;
   if (def.type !== 'spirit' || !handCards(state, card.owner).includes(cardId)) return undefined;
   for (const id of state.players[card.owner].field) {
@@ -3976,6 +4022,8 @@ export function blockersFor(state: GameState, db: CardDatabase, defender: Player
   if (b?.blockTax?.discard && !b.blockTax.paid && handCards(state, defender).filter((h) => !b.blockTax!.discardFilter || matchesFilter(state, db, h, b.blockTax!.discardFilter)).length < b.blockTax.discard) return [];
   // BS26 ควีนไนท์แมร์: ป้องกันด้วยอัลติเมทต้องส่งไลฟ์ไปรีเสิร์ฟ (ไลฟ์ไม่พอ = อัลติเมทป้องกันไม่ได้)
   if (b?.blockTax?.lifeToReserve && b.blockTax.ultimatesOnly && !b.blockTax.paid && state.players[defender].life.length < b.blockTax.lifeToReserve) list = list.filter((x) => db.get(state.cards[x]!.cardNo).type !== 'ultimate');
+  // BS30 เทียมาโด Divine Strike: ต้องส่งคอร์ไลฟ์ไปวอยด์ก่อนป้องกัน (ไลฟ์ไม่พอ = ป้องกันไม่ได้)
+  if (b?.blockTax?.lifeToReserve && !b.blockTax.ultimatesOnly && !b.blockTax.paid && state.players[defender].life.length < b.blockTax.lifeToReserve) return [];
   // BS25 ซันเดะ-มิลเลียน: ต้องทำลายสปิริต/อัลติเมทรวมร่างของตัวเองก่อนป้องกัน (ไม่มี = ป้องกันไม่ได้)
   // ตัวที่ป้องกันได้ = มีรวมร่างตัวอื่น (ไม่ใช่ตัวมันเอง) ที่ทำลายได้ครบจำนวน (Q&A ทางการ Q194072 · หลายใบ = นับซ้อน)
   if (b?.blockTax?.destroyBraved && !b.blockTax.paid) {
@@ -5000,6 +5048,12 @@ export function accelUsable(state: GameState, db: CardDatabase, player: PlayerId
 }
 
 /** BS28 ฮะนุมาริน: การ์ดของ player ที่ให้ใช้ Accel ในมือโดยไม่จ่ายคอสต์ได้ตอนนี้ (แอทแท็คสเต็ปของผู้เล่นทุกคน) */
+/** BS30 เอแคลร์-ชิฟฟอน: แอทแท็คสเต็ปของผู้เล่นทุกคน Accel / การ์ดเมจิคในมือ (ไม่ใช่นอกมือ) ใช้ได้โดยไม่จ่ายคอสต์ */
+export function handFreeCostSource(state: GameState, db: CardDatabase, player: PlayerId, cardId: string): StaticSource | null {
+  if (state.phase !== 'attack' || !handCards(state, player).includes(cardId)) return null;
+  return staticSources(state, db, [player], 'handMagicAccelFree')[0] ?? null;
+}
+
 export function accelFreeSource(state: GameState, db: CardDatabase, player: PlayerId): StaticSource | null {
   if (state.phase !== 'attack') return null;
   for (const src of staticSources(state, db, [player], 'accelFreeSummon')) {

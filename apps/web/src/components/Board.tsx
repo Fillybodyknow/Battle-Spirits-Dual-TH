@@ -2,7 +2,7 @@ import { type CSSProperties, createContext, useCallback, useContext, useEffect, 
 import { create } from 'zustand';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
-import { accelCostDef, accelFreeSource, accelUsable, exhaustPaySources, millCostReduceAb, oppReservePaySource, isImagine, imagineOptions, imagineSide, burstSetDone, quickAbility, fieldCost, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId, adventUsable, adventTargets } from '@bs/engine';
+import { accelCostDef, accelFreeSource, accelUsable, exhaustPaySources, millCostReduceAb, oppReservePaySource, isImagine, imagineOptions, imagineSide, burstSetDone, quickAbility, fieldCost, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId, adventUsable, adventTargets, quickSummonExhaust, summonDestroyReduce } from '@bs/engine';
 import { COLOR_LABEL, playerLabel } from '../format';
 import { GEM_IMG, IMG } from '../assets';
 import type { Fx } from '../store';
@@ -573,11 +573,22 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
   const hasSelection = useGame((s) => s.selectedCores.length > 0);
   const pinned = useGame((s) => s.pinned === cardId);
   /** เป็นตัวเลือกของเอฟเฟกต์ที่รออยู่ (คลิกเพื่อเลือก) · อัญเชิญหลายใบ: ผู้รวมร่างของ Brave ที่กำลังจัด */
-  const candidate = useGame((s) => (isChoiceCandidate(s.state, cardId) || isMultiHostCandidate(s, cardId) || isDistributeCandidate(s.state, cardId) || isMultiCardCandidate(s.state, cardId)) && !isFxBlocking(s.fx));
+  /** BS30 คราวน์-เครน: เลือกสปิริตของคู่แข่งที่จะเสื่อมสภาพก่อนเปิดแผงอัญเชิญ */
+  const qxCand = useGame((s) => {
+    const q = s.quickExhaustPick;
+    const owner = q ? s.state.cards[q.cardId]?.owner : undefined;
+    if (!q || !owner || q.picked.includes(cardId)) return false;
+    return q.mode === 'destroy' ? !!summonDestroyReduce(s.state, db, owner, q.cardId)?.candidates.includes(cardId) : !!quickSummonExhaust(s.state, db, owner, q.cardId)?.candidates.includes(cardId);
+  });
+  /** BS30 พิทาย่า: ตัวที่เลือกทำลายเพื่อลดคอสต์ (ไม่ใช่เสื่อมสภาพ) */
+  const qxDestroy = useGame((s) => (s.quickExhaustPick?.mode === 'destroy' && s.quickExhaustPick.picked.includes(cardId)) || !!s.play?.destroyForReduction?.includes(cardId));
+  /** BS30 คราวน์-เครน: ตัวที่เลือกเสื่อมสภาพไว้แล้ว (แผงอัญเชิญเปิดอยู่) */
+  const qxChosen = useGame((s) => !!s.quickExhaustPick?.picked.includes(cardId) || !!s.play?.quickExhaust?.includes(cardId) || !!s.play?.destroyForReduction?.includes(cardId));
+  const candidate = useGame((s) => (isChoiceCandidate(s.state, cardId) || isMultiHostCandidate(s, cardId) || isDistributeCandidate(s.state, cardId) || isMultiCardCandidate(s.state, cardId)) && !isFxBlocking(s.fx)) || qxCand;
   /** กำลังถาม Kagemusha: สปิริตตัวนี้คือตัวที่ถูกเล็ง */
   const kageTarget = useGame((s) => kagemushaChoice(s.state)?.target === cardId && !isFxBlocking(s.fx));
   /** เลือกหลายใบทีเดียว: ตัวนี้ถูกเลือกไว้ */
-  const picked = useGame((s) => pickedOf(s).includes(cardId));
+  const picked = useGame((s) => pickedOf(s).includes(cardId)) || qxChosen;
   /** BS12 คาเมะมิสึ: เน็กซัสนี้คลิกเลือกเสื่อมสภาพแทนคอสต์ได้ / เลือกไว้แล้ว */
   const nexusPayPick = useGame((s) => !!s.playCores?.nexus?.pickable.includes(cardId));
   const nexusPayPicked = useGame((s) => !!s.playCores?.nexus?.picked.includes(cardId));
@@ -1000,6 +1011,11 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
         {braveMenu && (braveMenu === cardId ? ownTurnMain : braveOwnMain(braveMenu)) && <BraveMenu braveId={braveMenu} anchor={boxRef} onClose={() => setBraveMenu(null)} {...(braveMenu !== cardId ? { fromHost: cardId } : {})} />}
         {/* BS30 Advent: ร่างต้นที่ตรงเงื่อนไข = ขอบทองเรืองแสง + แสงพุ่งขึ้นเป็นระยะ · เลือกแล้ว = ปุ่ม ADVENT ลอยเหนือการ์ด */}
         {adventCand && <AdventAura chosen={adventChosen} />}
+        {qxChosen && (
+          <div className={`pointer-events-none absolute -top-3 left-1/2 z-[5] -translate-x-1/2 rounded-full bg-yellow-300 px-2 py-0.5 text-[10px] font-black whitespace-nowrap text-slate-950 shadow ${matTop ? 'rotate-180' : ''}`}>
+            {qxDestroy ? 'ทำลายเพื่อลดคอสต์' : `เสื่อมสภาพ · คอสต์ −${fieldCost(state, db, cardId)}`}
+          </div>
+        )}
         {adventCand && !adventChosen && (
           <div data-arrow-avoid className="pointer-events-none absolute inset-x-1 bottom-1 z-10 rounded bg-amber-300/95 py-0.5 text-center text-[11px] font-black text-slate-900 shadow">
             แตะเพื่อเลือก

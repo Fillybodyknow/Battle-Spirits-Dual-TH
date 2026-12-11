@@ -368,6 +368,7 @@ export const BS16_SCRIPTS: Record<string, CardScript> = {
       ),
       when({ uTriggerCard: { maxCost: 3 } }, [{ do: 'removeOpponentCores', count: 1, perPick: 99, to: 'trash', filter: { types: SPIRIT } }]),
     ]),
-    { kind: 'trigger', on: 'allyAttackHitLife', levels: U45, ownTurnOnly: true, steps: [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, state: 'exhausted' } }] },
+    // "การโจมตีของอัลติเมทนี้/สปิริตของเรา" = ตัวเอง หรือสปิริตของเรา (เดิมนับแค่สปิริต: เบลเซบีทตีเองไม่ทำงาน · ผู้เล่นแจ้ง)
+    { kind: 'trigger', on: 'allyAttackHitLife', levels: U45, ownTurnOnly: true, subject: { types: SPIRIT, orSelf: true }, steps: [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, state: 'exhausted' } }] },
   ],
 };

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
-import { activatableOptions, baseCost, blockForced, bpOf, cardLevel, currentBp, effectSummonTax, isSpiritLike, levelOf, minCores, onStageAbilities, opponentOf, PLAYERS, levelBoostSources, summonLevelCostBoost, summonMinCores, trashSummonRule, type GameState, type PlayerId } from '@bs/engine';
+import { activatableOptions, baseCost, blockForced, bpOf, cardLevel, currentBp, effectSummonTax, isSpiritLike, levelOf, minCores, onStageAbilities, opponentOf, PLAYERS, levelBoostSources, summonLevelCostBoost, summonMinCores, trashSummonRule, quickSummonExhaust, summonDestroyReduce, type GameState, type PlayerId } from '@bs/engine';
 import { cardName, formatEvent, playerLabel } from '../format';
 import {
   actingPlayer,
@@ -188,6 +188,16 @@ export function PromptBar() {
   const blockConfirm = useGame((s) => s.blockConfirm);
   const adventPick = useGame((s) => s.adventPick);
   const adventTarget = useGame((s) => s.adventTarget);
+  /** BS30 คราวน์-เครน: เลือกสปิริตของคู่แข่งที่จะเสื่อมสภาพบนกระดาน */
+  const qxPick = useGame((s) => s.quickExhaustPick);
+  const qxInfo = qxPick && qxPick.mode === 'exhaust' && state.cards[qxPick.cardId] ? quickSummonExhaust(state, db, state.cards[qxPick.cardId]!.owner, qxPick.cardId) : null;
+  /** BS30 พิทาย่า: เลือกสปิริตของเราที่จะทำลายเพื่อลดคอสต์ */
+  const sdrInfo = qxPick && qxPick.mode === 'destroy' && state.cards[qxPick.cardId] ? summonDestroyReduce(state, db, state.cards[qxPick.cardId]!.owner, qxPick.cardId) : null;
+  // จังหวะเปลี่ยน (Flash จบ / การ์ดออกจากมือ / ไม่มีตัวให้เลือก) = ยกเลิกเอง
+  const qxStale = !!qxPick && (qxPick.mode === 'destroy' ? !sdrInfo || !state.players[state.cards[qxPick.cardId]!.owner].hand.includes(qxPick.cardId) : !qxInfo || qxInfo.need === 0 || !flashPlayer(state));
+  useEffect(() => {
+    if (qxStale) useGame.getState().cancelQuickExhaust();
+  }, [qxStale]);
   const { dispatch, clearCores, choose, confirmEvolve, closeEvolve, confirmCores, cancelCores, multiNext, multiBack, multiAsSpirit } = useGame.getState();
   const actor = actingPlayer(state);
   const { battle, choice } = state;
@@ -263,6 +273,25 @@ export function PromptBar() {
     detail = `BP ${currentBp(state, db, blockConfirm).toLocaleString()} · กดปุ่ม "ป้องกัน" เพื่อยืนยัน · คลิกสปิริตตัวเดิมอีกครั้งเพื่อยกเลิก`;
     add('cancel', 'ยกเลิก', () => confirmBlock(false), 'secondary');
     add('block', 'ป้องกัน', () => confirmBlock(true), 'primary');
+  } else if (qxPick && sdrInfo) {
+    // BS30 พิทาย่า: แตะสปิริตของเราที่เรืองแสงเพื่อเลือกทำลาย (แตะซ้ำ = เอาออก) แล้วกด "ต่อไป"
+    highlight = true;
+    tag = 'target';
+    source = qxPick.cardId;
+    title = `${cardName(state, qxPick.cardId)}: เลือกสปิริตของเราที่จะทำลายเพื่อลดคอสต์`;
+    detail = `แตะสปิริตที่เรืองแสง (ไม่เกิน ${sdrInfo.max} ตัว · ตัวละคอสต์ −${sdrInfo.per} · ไม่ทำลายก็ได้) · เลือกแล้ว ${qxPick.picked.length} ตัว = คอสต์ −${qxPick.picked.length * sdrInfo.per}`;
+    add('cancel', 'ยกเลิก', () => useGame.getState().cancelQuickExhaust(), 'secondary');
+    add('ok', qxPick.picked.length > 0 ? `ต่อไป (ทำลาย ${qxPick.picked.length} ตัว)` : 'ต่อไป (ไม่ทำลาย)', () => useGame.getState().confirmPrePick(), 'primary');
+    quick = () => useGame.getState().cancelQuickExhaust();
+  } else if (qxPick && qxInfo && qxInfo.need > 0) {
+    // BS30 คราวน์-เครน: แตะสปิริตของคู่แข่งที่เรืองแสง → เปิดแผงอัญเชิญ (คอสต์ลดแล้ว)
+    highlight = true;
+    tag = 'target';
+    source = qxInfo.sources[0]!.cardId;
+    title = `${cardName(state, qxInfo.sources[0]!.cardId)}: เลือกสปิริตของคู่แข่งที่จะเสื่อมสภาพ`;
+    detail = `อัญเชิญ ${cardName(state, qxPick.cardId)} · แตะสปิริตของคู่แข่งที่เรืองแสง${qxInfo.need > 1 ? ` (${qxPick.picked.length}/${qxInfo.need} ตัว)` : ''} · คอสต์ที่อัญเชิญลดลงเท่าคอสต์ของตัวที่เลือก`;
+    add('cancel', 'ยกเลิก', () => useGame.getState().cancelQuickExhaust(), 'secondary');
+    quick = () => useGame.getState().cancelQuickExhaust();
   } else if (adventPick && state.cards[adventPick]) {
     // BS30 Advent: เลือกร่างต้นบนสนาม (ร่างต้นที่ตรงเงื่อนไขเรืองแสงทอง) → ปุ่ม ADVENT บนการ์ด / ในแถบนี้ = ยืนยัน
     highlight = true;

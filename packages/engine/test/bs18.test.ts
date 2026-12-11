@@ -128,6 +128,42 @@ describe('Booster Set 18 (แดง)', () => {
     expect(s.cards[blocker]!.state).toBe('refresh');
   });
 
+  it('แคนนอนบอลทำลายอัลติเมทที่ U Trigger ฮิต = ผลฮิตไม่เกิด (กติกา 05 ข้อ 3 · ผู้เล่นแจ้ง: เบลเซบีทยังอัญเชิญจากแทรช + Critical Hit)', () => {
+    let s = setup();
+    const bz = put(s, 'p1', no('อัลติเมท เบลเซบีท'), 3); // Lv4 BP 24000
+    put(s, 'p1', DARIU, 1);
+    const inTrash = no('ทหารม้ายมโลก เอลิเกล');
+    const trashId = 'tc-trash-1';
+    s.cards[trashId] = { id: trashId, cardNo: inTrash, owner: 'p1', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.players.p1.trashCards.push(trashId);
+    const foe = put(s, 'p2', DARIU, 3);
+    card(s, 'p2', no('แคนนอนบอล'), 'hand');
+    top(s, 'p2', DARIU); // คอสต์ 1 = ฮิต + Critical Hit
+    s = attack(toAttack(s), bz);
+    s = option(s, 'ใช้ Trigger Counter');
+    s = pay(s);
+    s = settle(s);
+    expect(s.players.p1.field).not.toContain(bz);
+    // ผลฮิตไม่เกิด: ไม่อัญเชิญจากแทรช และ Critical Hit ไม่ส่งคอร์
+    expect(s.players.p1.trashCards).toContain(trashId);
+    expect(s.cards[foe]!.cores.length).toBe(3);
+  });
+
+  it('คอร์เดรนลดเลเวลอัลติเมทจนไม่ตรงเลเวลของ U Trigger = ผลฮิตไม่เกิด (Q&A ทางการ Q25306)', () => {
+    let s = setup();
+    const sw = put(s, 'p1', no('อัลติเมท ซีคเวิร์ม'), 3); // Lv4 (U Trigger Lv4-5: BP+10000)
+    put(s, 'p1', DARIU, 1);
+    put(s, 'p2', DARIU, 1);
+    card(s, 'p2', no('คอร์เดรน'), 'hand');
+    top(s, 'p2', DARIU);
+    s = attack(toAttack(s), sw);
+    s = option(s, 'ใช้ Trigger Counter');
+    s = pay(s);
+    s = settle(s);
+    expect(s.cards[sw]!.cores.length).toBe(1); // Lv3
+    expect(s.log.some((e) => e.type === 'bpBuffed' && e.cardId === sw)).toBe(false);
+  });
+
   it('ไม่ใช้ Trigger Counter = ผลฮิตทำงานตามปกติ (ซีคเวิร์ม โนวา: คู่แข่งต้องป้องกัน)', () => {
     let s = setup();
     const nova = put(s, 'p1', no('อัลติเมท ซีคเวิร์ม โนวา'), 3);

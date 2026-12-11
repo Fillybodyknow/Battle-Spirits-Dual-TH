@@ -1,7 +1,6 @@
 import { FriendsButton } from '../components/Friends';
 import { isXRare, rarityOf, type CardDef } from '@bs/cards';
 import type { SymbolColor } from '@bs/cards';
-import { COLOR_LABEL } from '../format';
 import { browserKind, useInstall } from '../pwa';
 import { VersionBadge } from '../components/Updates';
 import { CHANGELOG } from '../changelog';
@@ -21,7 +20,7 @@ import { useTutorial } from '../tutorial/tutorial';
 import { LESSONS } from '../tutorial/lessons';
 import { startVsBot } from '../bot/vsBot';
 import { CardArt, DeckTile, GLOW, deckColor, deckCover, deckSize } from './shared';
-import { NEW_CARDS } from '../newCards';
+import { NEW_BOXES } from '../newCards';
 import { CardDetail } from '../components/CardDetail';
 import { createPortal } from 'react-dom';
 import { portalRoot } from '../portal';
@@ -164,42 +163,28 @@ const highlightsOf = (cardNos: string[], n = 3) =>
     .slice(0, n)
     .map((c) => c.cardNo);
 
-/** สีของแท็บชุดการ์ดใหม่ (ลำดับแสดง) */
-const NEW_SET_COLORS: SymbolColor[] = ['red', 'purple', 'green', 'white', 'yellow', 'blue'];
-
 /**
- * ชุด Booster ล่าสุดในฐานข้อมูลการ์ด แยกแท็บตามสี (เจ้าของโปรเจกต์กำหนด: 6 แท็บ สีละการ์ดเด่น 3 ใบ)
- * ชื่อชุด = ต้นรหัสที่พิมพ์บนการ์ด (BS29 → "Booster Set 29") ไม่ใช่ชุดในเกม (BS24)
- * ชุดล่าสุด = ชุดในเกม (BS… ไม่รวม Starter Deck SD / Collection BSC) ที่ถูกเพิ่มเข้าเกมทีหลังสุด (ลำดับใน db: loadAllCards)
+ * ชุดการ์ดที่เพิ่งเปิดให้เล่น (NEW_BOXES ใน newCards.ts): สไลด์ละชุด · การ์ดเด่น 3 ใบ (ระดับสูงก่อน) · แตะ = ดูการ์ดทั้งชุด
+ * (เจ้าของโปรเจกต์ 86.8.0: ทำป้ายข่าวทุก Box ทั้ง BS และ SD · เดิม = ชุด BS ล่าสุดชุดเดียว แยกแท็บตามสี)
  */
-function useLatestBooster(): { title: string; total: number; color: SymbolColor; count: number; highlights: string[]; all: string[] }[] {
-  return useMemo(() => {
-    const bySet = new Map<string, CardDef[]>();
-    for (const c of db.all()) if (c.set && /^BS\d+$/.test(c.set)) bySet.set(c.set, [...(bySet.get(c.set) ?? []), c]);
-    const latest = [...bySet.keys()].at(-1);
-    if (!latest) return [];
-    // ต้นรหัสที่พิมพ์บนการ์ดที่มีมากที่สุดในชุดนั้น (BS24 = การ์ดพิมพ์ BS29) · ไม่นับใบต่างอาร์ต
-    const prefixCount = new Map<string, number>();
-    for (const c of bySet.get(latest)!) {
-      const p = c.cardNo.split('-')[0]!;
-      prefixCount.set(p, (prefixCount.get(p) ?? 0) + 1);
-    }
-    const prefix = [...prefixCount.entries()].sort((a, b) => b[1] - a[1])[0]![0];
-    const cards = bySet.get(latest)!.filter((c) => c.cardNo.startsWith(prefix + '-') && !/-\d+$/.test(c.cardNo.slice(prefix.length + 1)));
-    const title = /^BS\d+$/.test(prefix) ? `Booster Set ${prefix.slice(2)}` : prefix;
-    const rank = (c: CardDef) => rarityOf(c.rarity)?.rank ?? 0;
-    return NEW_SET_COLORS.map((color) => {
-      const mine = cards.filter((c) => c.colors[0] === color);
-      // การ์ดเด่น: ระดับสูงก่อน (X-Rare → M → R …) แล้วตามรหัส · เฉพาะใบที่มีภาพ
-      const picks = mine.filter((c) => cardArt(c.cardNo)).sort((a, b) => rank(b) - rank(a) || a.cardNo.localeCompare(b.cardNo));
-      return { title, total: cards.length, color, count: mine.length, highlights: picks.slice(0, 3).map((c) => c.cardNo), all: mine.map((c) => c.cardNo) };
-    }).filter((x) => x.count > 0);
-  }, []);
+function useNewBoxes(): { set: string; title: string; total: number; highlights: string[]; all: string[]; color: SymbolColor }[] {
+  return useMemo(
+    () =>
+      NEW_BOXES.map((b) => {
+        // ไม่นับใบต่างอาร์ต (รหัสต่อท้าย -2)
+        const cards = db.all().filter((c) => c.set === b.set && !/-\d+$/.test(c.cardNo.slice(c.cardNo.indexOf('-') + 1)));
+        const colorCount = new Map<SymbolColor, number>();
+        for (const c of cards) colorCount.set(c.colors[0] as SymbolColor, (colorCount.get(c.colors[0] as SymbolColor) ?? 0) + 1);
+        const color = [...colorCount.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? 'blue';
+        return { ...b, total: cards.length, highlights: highlightsOf(cards.map((c) => c.cardNo)), all: cards.map((c) => c.cardNo), color };
+      }).filter((b) => b.total > 0),
+    [],
+  );
 }
 
 /** แบนเนอร์ข่าวสารมุมซ้ายล่าง: อัปเดตล่าสุด / ชุดการ์ด 3 ชุดล่าสุด (สไลด์ละชุด) / Starter Deck (หมุนเอง หยุดเมื่อชี้ หรือกดลูกศร/จุด) */
 function NewsBanner() {
-  const boosters = useLatestBooster();
+  const boxes = useNewBoxes();
   const starters = (Object.keys(DECKS) as DeckId[]).filter((id) => id.startsWith('sd'));
   const latest = CHANGELOG[0]!;
   const slides: NewsSlide[] = [
@@ -213,30 +198,16 @@ function NewsBanner() {
       cards: [],
       big: `v${latest.version}`,
     },
-    // การ์ดใหม่ของอัปเดตการ์ดล่าสุด (การ์ดอาจกระจายอยู่หลายชุดในเกม เช่น การ์ดโปรโม)
-    ...(NEW_CARDS.cardNos.length
-      ? [
-          {
-            key: 'new-cards',
-            tag: `การ์ดใหม่ ${NEW_CARDS.version}`,
-            tagClass: 'from-lime-300 to-emerald-500',
-            title: NEW_CARDS.title,
-            sub: `การ์ดใหม่ ${NEW_CARDS.cardNos.length} ใบ · แตะเพื่อดูทั้งหมด`,
-            glow: '#a3e635',
-            cards: highlightsOf(NEW_CARDS.cardNos),
-            open: { title: `การ์ดใหม่ ${NEW_CARDS.version} · ${NEW_CARDS.title}`, cardNos: NEW_CARDS.cardNos },
-          },
-        ]
-      : []),
-    ...boosters.map((b) => ({
-      key: `booster-${b.color}`,
-      tag: 'ชุดการ์ดใหม่',
-      tagClass: 'from-fuchsia-400 to-rose-500',
+    // ชุดการ์ดที่เพิ่งเปิดให้เล่น: สไลด์ละ Box (BS / SD)
+    ...boxes.map((b) => ({
+      key: `box-${b.set}`,
+      tag: b.title.startsWith('Starter') ? 'STARTER DECK ใหม่' : 'ชุดการ์ดใหม่',
+      tagClass: b.title.startsWith('Starter') ? 'from-amber-300 to-orange-500' : 'from-fuchsia-400 to-rose-500',
       title: b.title,
-      sub: `สี${COLOR_LABEL[b.color]} ${b.count} ใบ (ทั้งชุด ${b.total} ใบ)${b.highlights[0] ? ` · การ์ดเด่น ${db.get(b.highlights[0]).name}` : ''} · แตะเพื่อดูทั้งหมด`,
+      sub: `การ์ด ${b.total} ใบ เล่นได้แล้ว${b.highlights[0] ? ` · การ์ดเด่น ${db.get(b.highlights[0]).name}` : ''} · แตะเพื่อดูทั้งหมด`,
       glow: GLOW[b.color] ?? GLOW.blue!,
       cards: b.highlights,
-      open: { title: `${b.title} · สี${COLOR_LABEL[b.color]}`, cardNos: b.all },
+      open: { title: `${b.title} · ${b.total} ใบ`, cardNos: b.all },
     })),
     {
       key: 'starter',

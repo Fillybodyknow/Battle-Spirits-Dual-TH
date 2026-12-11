@@ -165,7 +165,7 @@ export const BS09_SCRIPTS: Record<string, CardScript> = {
       on: 'allyWonBattle',
       levels: L23,
       attackStepOnly: true,
-      if: { allyHas: { nameIncludes: ['สมิงไดเมียว โยยะโนะคามิ'] } },
+      if: { allyHas: { nameIncludes: ['สมิงไดเมียว ไยบะโนะคามิ'] } },
       subject: { families: ['ผู้เป็นนาย', 'ข้ารับใช้'] },
       steps: [{ do: 'refreshSubject' }],
     },
