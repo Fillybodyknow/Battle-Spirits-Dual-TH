@@ -1307,12 +1307,18 @@ describe('BS37 เหลือง', () => {
     s = attack(s, atk);
     if (s.battle?.flash?.priority === 'p2') s = act(s, { type: 'passFlash', player: 'p2' });
     const bp = currentBp(s, db, atk);
+    const before = s;
     s = act(s, { type: 'accel', player: 'p1', cardId: sp, payment: [], free: true });
-    s = resolve(s);
+    s = resolve(s, [], 'อัญเชิญ');
     expect(currentBp(s, db, atk)).toBe(bp + 5000);
     expect(s.players.p1.field).toContain(sp);
     expect(s.players.p1.hand).not.toContain(sp);
     expect(shown(s, sp)).toBe(false);
+    // "สามารถอัญเชิญ…แทนการไปวางนอกมือได้" = เลือกไม่อัญเชิญได้ (ผู้เล่นแจ้ง 86.8.3) → วางนอกมือ
+    let t = act(before, { type: 'accel', player: 'p1', cardId: sp, payment: [], free: true });
+    t = resolve(t, [], 'ไม่อัญเชิญ');
+    expect(t.players.p1.field).not.toContain(sp);
+    expect(shown(t, sp)).toBe(true);
   });
 
   it('ฮะนุมาริน Lv3 ระหว่าง Seal: แอทแท็คสเต็ปของเรา ระหว่างที่ [จักรพรรดิเทพ]/[สิบมงกุฎ] โจมตี สปิริต Lv1/Lv2 ของคู่แข่งป้องกันไม่ได้', () => {

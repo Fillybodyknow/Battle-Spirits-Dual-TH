@@ -297,7 +297,7 @@ export function queueTriggers(
     /** attack: ตรวจซ้ำหลังเลเวลเพิ่ม = เฉพาะเอฟเฟกต์ของการ์ดเองที่ไม่เคยเข้าเงื่อนไขในเลเวลเหล่านี้ (recheckAttackLevel) */
     levelsSeen?: number[];
     /** attack: เพิ่งเข้าสถานะ Seal = เฉพาะเอฟเฟกต์ของการ์ดเองที่มีเงื่อนไข [ระหว่าง Seal] (recheckAttackLevel) */
-    sealNew?: number[];
+    sealNew?: number[] | true;
     /** Q372: เบรฟที่มารวมร่างหลังประกาศโจมตี/ป้องกัน = เฉพาะ [รวมร่าง] ของเบรฟเหล่านี้ และเฉพาะส่วนที่ไม่ใช่ผลทันที (checkLateBraves) */
     lateBraves?: string[];
     /** BS30 ไบรออน: เอฟเฟกต์ที่เพิ่งยืมมา (เฉพาะ granted ของการ์ดเหล่านี้ ไม่รวมของการ์ดเอง) */
@@ -335,7 +335,7 @@ export function queueTriggers(
     // ตรวจซ้ำหลังเลเวลเพิ่ม: เอฟเฟกต์ที่ได้รับจากเบรฟไม่มีเงื่อนไขเลเวล (ทำงานไปแล้วตอนประกาศ / เบรฟที่รวมร่างทีหลังไม่ทำงานในการโจมตีนั้น ตามคำตอบบันได)
     if (opts.levelsSeen && (isGranted || ab.levels.some((l) => opts.levelsSeen!.includes(l)))) continue;
     // เลเวลที่ไม่เคยตรวจ = ส่วนของ levelsSeen แล้ว (กันซ้ำ)
-    if (opts.sealNew && (isGranted || !JSON.stringify(ab.if ?? null).includes('"sealed"') || !ab.levels.some((l) => opts.sealNew!.includes(l)))) continue;
+    if (opts.sealNew && (isGranted || !JSON.stringify(ab.if ?? null).includes('"sealed"') || (opts.sealNew !== true && !ab.levels.some((l) => (opts.sealNew as number[]).includes(l))))) continue;
     if (ab.zone === 'hand') {
       // การ์ดที่วางแสดงนอกมือ (shownCards: ยังอยู่ใน hand) ไม่ใช่ "การ์ดในมือ" (กติกา 14 ข้อ 1 · เน-รันเทล BSC04)
       if (!inHand || (s.shownCards ?? []).includes(cardId)) continue;
@@ -1847,6 +1847,13 @@ function checkLateBraves(ctx: Ctx): boolean {
   return s.queue.length > before;
 }
 
+/** Seal ระหว่างเอฟเฟกต์ตอนประกาศโจมตี: "เมื่อสปิริตของเรา…โจมตี" [ระหว่าง Seal] ของการ์ดเราบนสนาม (เทียมาโด / เอ็กซ์ซี้ด / วาน-อีเกิล ฯลฯ · กติกา 9-4-1-3) */
+function queueSealAllyAttack(ctx: Ctx, attackerId: string): void {
+  const owner = ctx.s.cards[attackerId]!.owner;
+  const batch = newBatch(ctx);
+  for (const id of [...ctx.s.players[owner].field]) queueTriggers(ctx, id, 'allyAttack', batch, { subject: attackerId, sealNew: true });
+}
+
 function recheckAttackLevel(ctx: Ctx): boolean {
   const { s, db } = ctx;
   const b = s.battle;
@@ -1865,6 +1872,7 @@ function recheckAttackLevel(ctx: Ctx): boolean {
       b.attackSealSeen = true;
       const at = s.queue.length;
       queueTriggers(ctx, id, 'attack', newBatch(ctx), { sealNew: seen });
+      queueSealAllyAttack(ctx, id);
       if (s.queue.length > at) return true;
     }
     delete b.attackWindow;
@@ -1875,6 +1883,7 @@ function recheckAttackLevel(ctx: Ctx): boolean {
   if (!b.attackSealSeen && isSealed(s, card.owner)) {
     b.attackSealSeen = true;
     queueTriggers(ctx, id, 'attack', newBatch(ctx), { sealNew: seen });
+    queueSealAllyAttack(ctx, id);
   }
   b.attackLevels = [...seen, lv];
   if (s.queue.length === before) {

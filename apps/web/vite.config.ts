@@ -83,7 +83,7 @@ function donateAvatars(): Plugin {
       const cards: { n: string; t: string; u: string; x?: 1 }[] = [];
       const seen = new Set<string>();
       // ชุดที่ยังไม่เปิดให้เล่น (ต้องตรงกับ HIDDEN_SETS ใน src/hiddenSets.ts)
-      const hidden: string[] = ['BSC05'];
+      const hidden: string[] = [];
       for (const file of readdirSync(dataDir).filter((f) => f.endsWith('.json') && !f.endsWith('-deck.json') && !hidden.includes(f.replace(/.json$/, '')))) {
         const list = JSON.parse(readFileSync(join(dataDir, file), 'utf8')) as { cardNo: string; name: string; type: string; rarity?: string }[];
         if (!Array.isArray(list)) continue;

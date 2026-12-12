@@ -243,6 +243,23 @@ const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
       for (let i = 0; i < 4; i++) hand('p2', FILLER);
     },
   },
+  friend: {
+    title: 'Friend: แอนโจมตี → เปิดใบบนสุด (ฟรีดา-ไลฟา เน็กซ์ดีว่า = Soul Burst ทันที) · ใบถัดไปโชโกะ',
+    setup: (s, put, hand) => {
+      put('p1', '[ชุดนักเรียน] อัน', 1);
+      put('p1', '[ชุดนักเรียน] เซ็กเซีย-เท็นมะ', 3);
+      // ใบบนสุดเด็ค: เน็กซ์ดีว่า ฟรีดา-ไลฟา แล้ว โชโกะ (การ์ดในมือย้ายไปบนสุดเด็ค)
+      for (const name of ['[ชุดนักเรียน] โชโกะ', '[เน็กซ์ดีว่า] ฟรีดา-ไลฟา']) {
+        hand('p1', name);
+        const p = s.players.p1;
+        const id = p.hand.pop()!;
+        p.deck.unshift(id);
+      }
+      put('p2', FILLER, 1);
+      put('p2', FILLER, 1);
+      for (let i = 0; i < 4; i++) hand('p2', FILLER);
+    },
+  },
   pitaya: {
     title: 'พิทาย่า: เลือกสปิริต [แปรรูป] ของเราที่จะทำลายตอนอัญเชิญ (ตัวละคอสต์ -2)',
     setup: (s, put, hand) => {

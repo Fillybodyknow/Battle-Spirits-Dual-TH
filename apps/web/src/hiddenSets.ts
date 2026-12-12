@@ -6,6 +6,6 @@
  * เปิดให้เล่น = ลบชุดออกจากรายการนี้ (และใน vite.config.ts ส่วน donateAvatars) แล้วใส่ใน newCards.ts / changelog
  */
 // 86.8.0: เปิดให้เล่นครบทุกชุดแล้ว (SD33–36 + BS26–BS30 = การ์ดพิมพ์ BS35–BS39)
-export const HIDDEN_SETS: readonly string[] = ['BSC05'];
+export const HIDDEN_SETS: readonly string[] = [];
 
 export const showHiddenSets = (): boolean => import.meta.env.DEV;

@@ -381,3 +381,20 @@ describe('โปรโม BSC29 / LM16 / PB16', () => {
     expect(blockersFor(toBlock(attack(s, atk)), db, 'p2')).toContain(kou);
   });
 });
+
+describe('Seal ตอนโจมตี → เอฟเฟกต์ [ระหว่าง Seal] ในการโจมตีเดียวกัน (กติกา 9-4-1-3 · ผู้เล่นแจ้ง 86.8.3)', () => {
+  it('เอ็กซ์ซี้ด: Seal แล้ว Run The Distance ("เมื่อสปิริตของเราโจมตี" ระหว่าง Seal) ทำงานต่อ', () => {
+    let s = setup();
+    const ex = put(s, 'p1', no('สิบสองจักรพรรดิเทพแห่งปีมะเมีย เอ็กซ์ซี้ด'), 3, true);
+    put(s, 'p2', DARIU, 1);
+    s = attack(s, ex);
+    const seen: string[] = [];
+    for (let i = 0; i < 6 && s.choice?.kind === 'option'; i++) {
+      const opts = (s.choice as { options: string[] }).options;
+      seen.push(...opts);
+      const k = opts.findIndex((o) => o.startsWith('Seal'));
+      s = choose(s, k >= 0 ? k : Math.max(0, opts.findIndex((o) => o.startsWith('ไม่'))));
+    }
+    expect(seen.some((o) => o.includes('Run The Distance'))).toBe(true);
+  });
+});

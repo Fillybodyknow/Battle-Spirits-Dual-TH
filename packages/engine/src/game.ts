@@ -1140,7 +1140,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       flash.priority = opponentOf(player);
       delete flash.seatsPassed;
     }
-    enqueue(ctx, { controller: player, sourceId: cardId, source: ab!.source, steps: [...ab!.steps, freeSrc ? { do: 'accelSummonSelf' } : ab!.summonInsteadIf ? { do: 'when', if: ab!.summonInsteadIf, steps: [{ do: 'chooseOne', options: [{ label: 'อัญเชิญการ์ดนี้ไม่จ่ายคอสต์ (แทนการวางนอกมือ)', steps: [{ do: 'accelSummonSelf' }] }, { label: 'ไม่อัญเชิญ (วางนอกมือ)', steps: [{ do: 'accelDone' }] }] }], else: [{ do: 'accelDone' }] } : { do: 'accelDone' }], paidWithSoul: !freeSrc && payment.some((id) => s.cores[id]?.isSoul), trashWhenDone: false, accel: true });
+    enqueue(ctx, { controller: player, sourceId: cardId, source: ab!.source, steps: [...ab!.steps, freeSrc ? { do: 'chooseOne', options: [{ label: 'อัญเชิญการ์ดนี้ไม่จ่ายคอสต์ (แทนการวางนอกมือ)', steps: [{ do: 'accelSummonSelf' }] }, { label: 'ไม่อัญเชิญ (วางนอกมือ)', steps: [{ do: 'accelDone' }] }] } : ab!.summonInsteadIf ? { do: 'when', if: ab!.summonInsteadIf, steps: [{ do: 'chooseOne', options: [{ label: 'อัญเชิญการ์ดนี้ไม่จ่ายคอสต์ (แทนการวางนอกมือ)', steps: [{ do: 'accelSummonSelf' }] }, { label: 'ไม่อัญเชิญ (วางนอกมือ)', steps: [{ do: 'accelDone' }] }] }], else: [{ do: 'accelDone' }] } : { do: 'accelDone' }], paidWithSoul: !freeSrc && payment.some((id) => s.cores[id]?.isSoul), trashWhenDone: false, accel: true });
     runQueue(ctx);
   },
 
