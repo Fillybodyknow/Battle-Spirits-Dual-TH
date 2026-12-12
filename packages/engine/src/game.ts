@@ -281,6 +281,23 @@ function afterStart(ctx: Ctx): void {
   const p = s.players[player];
   setPhase(ctx, 'core');
   queueOppStepStart(ctx);
+  // "เมื่อเริ่มแต่ละสเต็ปของคู่แข่ง" ทำงานในคอร์สเต็ป (เดิมเลื่อนไปดรอว์สเต็ป · ผู้เล่นรายงาน 86.8.5: อุโรโวเรียสทำงาน 2 ครั้งติดกัน)
+  if (s.queue.length > 0) {
+    runQueue(ctx);
+    if (s.winner) return;
+    if (s.choice) {
+      s.resume = 'coreStepBody';
+      return;
+    }
+  }
+  coreStepBody(ctx);
+}
+
+/** คอร์สเต็ป (หลังเอฟเฟกต์ "เมื่อเริ่มสเต็ป") → ดรอว์สเต็ป */
+function coreStepBody(ctx: Ctx): void {
+  const { s } = ctx;
+  const player = s.turnPlayer;
+  const p = s.players[player];
   const coresBefore = new Set(p.reserve);
   if (!(s.turn === 1 && s.config.firstPlayerSkipsCoreStep)) {
     // 2VS2: ทั้งสองคนในทีมได้คอร์ (กติกา 15 ข้อ 3)
@@ -508,7 +525,28 @@ function afterDraw(ctx: Ctx): void {
   // ไทดัล-บลู (Soul Drive): เทิร์นนี้ข้ามรีเฟรชสเต็ป / เมนสเต็ป
   const skip = (s.skipSteps ?? []).filter((x) => x.player === player && x.turn === s.turn).flatMap((x) => x.steps);
   if (skip.includes('refresh')) setPhase(ctx, 'refresh');
-  else refreshStep(ctx);
+  else {
+    // "เมื่อเริ่มแต่ละสเต็ปของคู่แข่ง" ทำงานในรีเฟรชสเต็ปก่อนฟื้นสภาพ (เดิมเลื่อนไปเมนสเต็ป)
+    setPhase(ctx, 'refresh');
+    queueOppStepStart(ctx);
+    if (s.queue.length > 0) {
+      runQueue(ctx);
+      if (s.winner) return;
+      if (s.choice) {
+        s.resume = 'refreshStepBody';
+        return;
+      }
+    }
+    refreshStep(ctx, true);
+  }
+  afterRefresh(ctx);
+}
+
+/** หลังรีเฟรชสเต็ป → เมนสเต็ป */
+function afterRefresh(ctx: Ctx): void {
+  const { s } = ctx;
+  const player = s.turnPlayer;
+  const skip = (s.skipSteps ?? []).filter((x) => x.player === player && x.turn === s.turn).flatMap((x) => x.steps);
   if (skip.includes('main')) {
     enterAttackStep(ctx, player);
     return;
@@ -524,12 +562,15 @@ function afterDraw(ctx: Ctx): void {
 }
 
 /** Refresh Step ของผู้เล่นเทิร์น (ใช้ซ้ำกับ "เข้า [รีเฟรชสเต็ปของเรา] อีก 1 ครั้ง") */
-function refreshStep(ctx: Ctx): void {
+function refreshStep(ctx: Ctx, started = false): void {
   const { s } = ctx;
   const player = s.turnPlayer;
   const p = s.players[player];
-  setPhase(ctx, 'refresh');
-  queueOppStepStart(ctx);
+  // started = เข้าสเต็ปและทำเอฟเฟกต์ "เมื่อเริ่มสเต็ป" ไปแล้ว (afterDraw)
+  if (!started) {
+    setPhase(ctx, 'refresh');
+    queueOppStepStart(ctx);
+  }
   // ฟื้นสภาพไม่ได้: ถูกล็อกด้วยเอฟเฟกต์ (เคล็ดวิชาปลดปล่อยพสุธา) / เอฟเฟกต์ของคู่แข่งบนสนาม (โซอุม)
   const locks = s.refreshLocks ?? [];
   const opp = s.players[opponentOf(player)];
@@ -2590,6 +2631,11 @@ export function applyAction(state: GameState, input: Action, db: CardDatabase): 
       ctx.s.resume = null;
       if (resume === 'afterDraw') afterDraw(ctx);
       else if (resume === 'afterStart') afterStart(ctx);
+      else if (resume === 'coreStepBody') coreStepBody(ctx);
+      else if (resume === 'refreshStepBody') {
+        refreshStep(ctx, true);
+        afterRefresh(ctx);
+      }
       else if (resume === 'resolveBattle') {
         if (ctx.s.battle) resolveBattle(ctx);
       } else if (resume === 'endTurn') finishTurn(ctx);

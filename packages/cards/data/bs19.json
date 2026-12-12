@@ -392,7 +392,7 @@
       "yellow"
     ],
     "reduction": {
-      "yellow": 1,
+      "yellow": 2,
       "ultimate": 1
     },
     "symbols": {},
@@ -1546,7 +1546,7 @@
       "blue"
     ],
     "reduction": {
-      "blue": 1,
+      "blue": 2,
       "ultimate": 1
     },
     "symbols": {

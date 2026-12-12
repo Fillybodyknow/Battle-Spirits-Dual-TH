@@ -139,7 +139,7 @@
       "white"
     ],
     "reduction": {
-      "white": 1,
+      "white": 2,
       "purple": 1
     },
     "symbols": {
@@ -270,7 +270,7 @@
       "purple"
     ],
     "reduction": {
-      "purple": 1
+      "purple": 2
     },
     "symbols": {
       "purple": 1
@@ -1049,7 +1049,7 @@
       "red"
     ],
     "reduction": {
-      "red": 1,
+      "red": 2,
       "ultimate": 2
     },
     "symbols": {
@@ -1319,7 +1319,7 @@
       "white"
     ],
     "reduction": {
-      "white": 1,
+      "white": 2,
       "green": 1,
       "ultimate": 1
     },

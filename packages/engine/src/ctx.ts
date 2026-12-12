@@ -150,6 +150,7 @@ export function pendBurst(ctx: Ctx, player: PlayerId, on: GameState['pendingBurs
   const had = list.find((b) => b.player === player && b.on === on);
   // อัลติเมทไม่ใช่สปิริต: จดว่าต้นเหตุเป็นอัลติเมทล้วนหรือไม่ (มีสปิริตร่วมด้วย = เบิร์ส "หลังจากสปิริต..." เปิดได้)
   if (had) {
+    if (subjectId) had.subjects = [...(had.subjects ?? (had.subjectId ? [had.subjectId] : [])), subjectId];
     if (ultimate && subjectId && !had.ultimateSubjectId) had.ultimateSubjectId = subjectId;
     // ต้นเหตุเดิมเป็นอัลติเมทล้วน แล้วมีสปิริตตามมา: ใช้สปิริตเป็นต้นเหตุ
     if (!ultimate && had.ultimateOnly) {
@@ -158,7 +159,7 @@ export function pendBurst(ctx: Ctx, player: PlayerId, on: GameState['pendingBurs
     }
     return;
   }
-  list.push({ player, on, ...(subjectId ? { subjectId } : {}), ...(ultimate ? { ultimateOnly: true as const, ...(subjectId ? { ultimateSubjectId: subjectId } : {}) } : {}) });
+  list.push({ player, on, ...(subjectId ? { subjectId, subjects: [subjectId] } : {}), ...(ultimate ? { ultimateOnly: true as const, ...(subjectId ? { ultimateSubjectId: subjectId } : {}) } : {}) });
 }
 
 export function setPhase(ctx: Ctx, phase: Phase): void {

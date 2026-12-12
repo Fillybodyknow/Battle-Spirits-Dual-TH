@@ -313,7 +313,7 @@ export const BS29_SCRIPTS: Record<string, CardScript> = {
     { kind: 'twoImagines', levels: ALL3 },
     onAttack(
       L23,
-      [may('ทำลายสปิริต/อัลติเมท BP ไม่เกิน 10000 ของคู่แข่ง 1 ตัว เพื่อส่งคอร์ไลฟ์ของคู่แข่ง 1 เม็ดไปที่รีเสิร์ฟ', [destroy(bp(10000, SPIRITISH)), life()], { opponentHas: bp(10000, SPIRITISH) })],
+      [may('ทำลายสปิริต/อัลติเมท BP ไม่เกิน 10000 ของคู่แข่ง 1 ตัว เพื่อส่งคอร์ไลฟ์ของคู่แข่ง 1 เม็ดไปที่รีเสิร์ฟ', [destroy(bp(10000, SPIRITISH)), when({ destroyedByThisMatch: {} }, [life()])], { opponentHas: bp(10000, SPIRITISH) })],
       braved,
     ),
     {
@@ -881,7 +881,7 @@ export const BS29_SCRIPTS: Record<string, CardScript> = {
   // BS38-XCP02 อิมาจินเบรฟ · Double Drive [จักรพรรดิเทพ]: คู่แข่งใช้การ์ดในมือไม่ได้ (ในการต่อสู้นี้)
   'ซูเปอร์-เทพมารลม': [
     IMAGINE_RULE,
-    ...(['right', 'left'] as const).map(() => onAttack([], [{ do: 'battleNoBurst' }, when({ doubleDrive: EMPEROR }, [{ do: 'battleNoHandFlash' }])])),
+    ...(['right', 'left'] as const).map(() => onAttack([], [{ do: 'battleNoBurst' }, when({ doubleDrive: EMPEROR }, [{ do: 'battleNoHandFlash', all: true }])])),
   ],
   'ผู้สำรวจลมนรก คาเงโร่-ซีคเกอร์': [
     onSummon([3, 4], [when({ paidWithSoul: true }, [{ do: 'revealPickRestTrash', count: 3, filter: ULT }])]),

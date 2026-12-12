@@ -4955,7 +4955,7 @@
       "white"
     ],
     "reduction": {
-      "white": 2,
+      "white": 3,
       "ultimate": 1
     },
     "symbols": {
@@ -5475,7 +5475,7 @@
       "red"
     ],
     "reduction": {
-      "red": 2,
+      "red": 3,
       "ultimate": 3
     },
     "symbols": {
@@ -6053,7 +6053,7 @@
       "red"
     ],
     "reduction": {
-      "red": 2
+      "red": 3
     },
     "symbols": {
       "ultimate": 1
@@ -6260,7 +6260,7 @@
       "yellow"
     ],
     "reduction": {
-      "yellow": 2
+      "yellow": 3
     },
     "symbols": {
       "ultimate": 1
@@ -6467,7 +6467,7 @@
       "green"
     ],
     "reduction": {
-      "green": 2,
+      "green": 3,
       "ultimate": 1
     },
     "symbols": {

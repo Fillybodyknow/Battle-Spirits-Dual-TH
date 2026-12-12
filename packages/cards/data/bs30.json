@@ -62,7 +62,7 @@
       "red"
     ],
     "reduction": {
-      "red": 2
+      "red": 3
     },
     "symbols": {
       "red": 2
@@ -247,9 +247,7 @@
       "white": 2,
       "red": 2
     },
-    "symbols": {
-      "white": 1
-    },
+    "symbols": {},
     "family": [
       "อิมาจิน",
       "วิญญาณดวงดาว",
@@ -425,9 +423,7 @@
     "reduction": {
       "blue": 2
     },
-    "symbols": {
-      "blue": 1
-    },
+    "symbols": {},
     "family": [
       "อิมาจิน",
       "วิญญาณดวงดาว",
@@ -603,9 +599,7 @@
       "purple": 2,
       "red": 2
     },
-    "symbols": {
-      "purple": 1
-    },
+    "symbols": {},
     "family": [
       "อิมาจิน",
       "วิญญาณดวงดาว",
@@ -730,9 +724,7 @@
       "green": 2,
       "purple": 2
     },
-    "symbols": {
-      "green": 1
-    },
+    "symbols": {},
     "family": [
       "อิมาจิน",
       "กรงเล็บวิหค"
@@ -850,12 +842,10 @@
       "yellow"
     ],
     "reduction": {
-      "yellow": 1,
+      "yellow": 2,
       "green": 1
     },
-    "symbols": {
-      "yellow": 1
-    },
+    "symbols": {},
     "family": [
       "อิมาจิน",
       "ตัวตลก"
@@ -1189,7 +1179,7 @@
       "purple"
     ],
     "reduction": {
-      "purple": 2
+      "purple": 3
     },
     "symbols": {},
     "family": [],
@@ -1394,7 +1384,7 @@
       "red"
     ],
     "reduction": {
-      "red": 1
+      "red": 2
     },
     "symbols": {
       "red": 1
@@ -1484,7 +1474,7 @@
       "red"
     ],
     "reduction": {
-      "red": 2
+      "red": 3
     },
     "symbols": {
       "red": 1
@@ -1840,7 +1830,7 @@
       "purple"
     ],
     "reduction": {
-      "purple": 1
+      "purple": 2
     },
     "symbols": {
       "purple": 1
@@ -2019,7 +2009,7 @@
       "yellow"
     ],
     "reduction": {
-      "yellow": 1
+      "yellow": 2
     },
     "symbols": {
       "yellow": 1
@@ -2066,7 +2056,7 @@
       "yellow"
     ],
     "reduction": {
-      "yellow": 1
+      "yellow": 2
     },
     "symbols": {
       "yellow": 1
@@ -2497,7 +2487,7 @@
       "red"
     ],
     "reduction": {
-      "red": 4
+      "red": 5
     },
     "symbols": {
       "red": 1
@@ -2547,7 +2537,7 @@
       "red"
     ],
     "reduction": {
-      "red": 3
+      "red": 4
     },
     "symbols": {
       "red": 1
@@ -2822,7 +2812,7 @@
       "red"
     ],
     "reduction": {
-      "red": 3,
+      "red": 4,
       "blue": 1
     },
     "symbols": {
@@ -4812,7 +4802,7 @@
       "purple"
     ],
     "reduction": {
-      "purple": 4,
+      "purple": 5,
       "green": 1
     },
     "symbols": {
@@ -6520,7 +6510,7 @@
       "yellow"
     ],
     "reduction": {
-      "yellow": 2
+      "yellow": 3
     },
     "symbols": {
       "yellow": 1

@@ -291,6 +291,8 @@ export interface Battle {
   left?: string[];
   /** ผู้เล่นที่ใช้การ์ดในมือในช่วง Flash ไม่ได้ในการต่อสู้นี้ */
   noHandFlash?: PlayerId;
+  /** BS29 ซูเปอร์-เทพมารลม: ผู้เล่นนี้ใช้การ์ดในมือไม่ได้ทุกทางในการต่อสู้นี้ (มี noHandFlash ด้วยเสมอ) */
+  noHandAll?: PlayerId;
   /** ผู้เล่นที่สปิริตถูกทำลายโดยคู่แข่งแล้วยังอยู่บนสนาม (เสื่อมสภาพ) ในการต่อสู้นี้ */
   staysOnDestroy?: PlayerId;
   /** ฝ่ายป้องกันป้องกันได้เฉพาะการ์ดที่ตรงตัวกรอง */
@@ -648,6 +650,8 @@ export interface GameState {
   pendingBursts: {
     player: PlayerId;
     on: BurstEvent;
+    /** การ์ดต้นเหตุทั้งหมดของเหตุการณ์นี้ (เบิร์สที่มีตัวกรองต้นเหตุ subjectFilter) */
+    subjects?: string[];
     /** การ์ดต้นเหตุ (เช่น การ์ดของคู่แข่งที่เอฟเฟกต์อัญเชิญเพิ่งทำงาน) */
     subjectId?: string;
     /** ต้นเหตุทุกตัวเป็นอัลติเมท: เบิร์ส "หลังจากสปิริต..." (subjectSpiritsOnly) ไม่เปิด */
@@ -659,7 +663,7 @@ export interface GameState {
   }[];
   /** ขั้นตอนของเทิร์นที่ต้องเดินต่อเมื่อเลือกเสร็จ (เช่น เอฟเฟกต์ใน Draw Step ให้เลือกทิ้งการ์ด) */
   /** extraDraw = ดรอว์สเต็ปเพิ่มหลังแอทแท็คสเต็ปจบแล้ว (มีตัวเลือกค้าง) → เดินต่อไปเอนด์สเต็ป */
-  resume: 'afterDraw' | 'afterStart' | 'resolveBattle' | 'endBattle' | 'endTurn' | 'drawStepStart' | 'declareAttack' | 'extraDraw' | 'extraDrawBefore' | 'turnEndExtra' | null;
+  resume: 'afterDraw' | 'afterStart' | 'coreStepBody' | 'refreshStepBody' | 'resolveBattle' | 'endBattle' | 'endTurn' | 'drawStepStart' | 'declareAttack' | 'extraDraw' | 'extraDrawBefore' | 'turnEndExtra' | null;
   /** BS09 สุสานของจักรพรรดิมาร: การโจมตีที่รอผู้เล่นเลือกคอร์ที่จะจ่ายก่อน */
   pendingAttack?: { attackerId: string; fa?: { attackerId: string; holderId: string } };
   burstSetThisTurn: boolean;

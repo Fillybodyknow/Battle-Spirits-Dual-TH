@@ -96,7 +96,8 @@ const myUnit = (levels: number[], n: number, label: string, steps: Step[], cond?
 const onEffectSummon = (levels: number[], subject: Record<string, unknown>, steps: Step[]): ScriptAbility => ({
   kind: 'trigger',
   on: 'allySummoned',
-  subject: { types: SPIRIT, byEffect: true, ...subject },
+  // การ์ดบนสนามไม่ทำงานตอนตัวเองถูกอัญเชิญ (Q5238 · ผู้เล่นรายงาน 86.8.5: ริโอล-ทีดาถูก Friend เปิดแล้วทำงานกับตัวเอง)
+  subject: { types: SPIRIT, byEffect: true, other: true, ...subject },
   levels,
   ownTurnOnly: true,
   attackStepOnly: true,
@@ -141,7 +142,21 @@ export const BSC05_SCRIPTS: Record<string, CardScript> = {
   ],
   '[ไฟร์ปริ๊นเซส] เซนริ-ไทกะ': [
     { kind: 'trigger', on: 'summon', levels: ALL3, steps: [bpDown(12000)] },
-    { kind: 'trigger', on: 'attack', levels: L23, steps: [{ do: 'debuffChosenOpponent', amount: 7000, filter: { types: SPIRIT }, destroyAtZero: true }] },
+    // BP0 = ทำลาย และเทิร์นละ 1 ครั้งฟื้นสภาพสปิริตนี้ (ผู้เล่นรายงาน 86.8.5: เคยขาดส่วนฟื้นสภาพ)
+    {
+      kind: 'trigger',
+      on: 'attack',
+      levels: L23,
+      steps: [
+        {
+          do: 'debuffChosenOpponent',
+          amount: 7000,
+          filter: { types: SPIRIT },
+          destroyAtZero: true,
+          zeroThen: [when({ usedFewerThan: { key: 'senriTaigaRefresh', max: 1 } }, [{ do: 'markOnce', key: 'senriTaigaRefresh' }, { do: 'refreshSelf' }])],
+        },
+      ],
+    },
   ],
   '[ชุดนักเรียน] โฮคุโตะ-อพอลโลเนีย': [
     { kind: 'trigger', on: 'summon', levels: ALL3, steps: [may('อัญเชิญการ์ดเบรฟในมือ 1 ใบไม่จ่ายคอสต์', [{ do: 'summonFromHandFree', filter: { types: ['brave'] } }], { handHas: { types: ['brave'] } })] },
@@ -207,7 +222,7 @@ export const BSC05_SCRIPTS: Record<string, CardScript> = {
     { kind: 'extraSymbol', levels: [3], color: 'yellow', count: 1, perAllies: { types: SPIRIT, team: ABS }, perDiv: 2, if: { selfAttacking: true } },
   ],
   '[แกรนด์บลู] นานากะ-ชิโรนากะ': [
-    { kind: 'burst', on: 'afterAllyDestroyedByOpponent', soul: true, steps: [{ do: 'summonThisFree', exhausted: true }, { do: 'bounceAllOpponent', filter: { types: SPIRIT, notTeam: ABS }, bothSides: true }] },
+    { kind: 'burst', on: 'afterAllyDestroyedByOpponent', soul: true, subjectFilter: { family: DIVA }, steps: [{ do: 'summonThisFree', exhausted: true }, { do: 'bounceAllOpponent', filter: { types: SPIRIT, notTeam: ABS }, bothSides: true }] },
     opened('soulBurst', true),
   ],
 
@@ -347,7 +362,7 @@ export const BSC05_SCRIPTS: Record<string, CardScript> = {
     friend(L23, { max: 10 }),
   ],
   '[เจ้าหญิงเซ็นโงคุเพลิงร้อน] บันริ-โซระ': [
-    { kind: 'burst', on: 'afterAllyDestroyedByOpponent', soul: true, steps: [
+    { kind: 'burst', on: 'afterAllyDestroyedByOpponent', soul: true, subjectFilter: { family: DIVA }, steps: [
         {
           do: 'chooseOne',
           options: [
@@ -414,7 +429,7 @@ export const BSC05_SCRIPTS: Record<string, CardScript> = {
     { kind: 'trigger', on: 'endStep', levels: [2], steps: [{ do: 'refreshAllAllies', filter: { types: SPIRIT, family: SCHOOL } }] },
   ],
   ดีว่าอะคาเดมี่: [
-    { kind: 'trigger', on: 'endStep', levels: ALL2, steps: [may('เปิดการ์ดบนสุดเด็ค 3 ใบ แล้วเรียงกลับบนสุดเด็ค', [{ do: 'scry', count: 3 }], { deckAtLeast: 1 })] },
+    { kind: 'trigger', on: 'endStep', levels: ALL2, steps: [may('เปิดการ์ดบนสุดเด็ค 3 ใบ แล้วเรียงกลับบนสุดเด็ค', [{ do: 'arrangeTop', count: 3 }], { deckAtLeast: 1 })] },
     {
       kind: 'trigger',
       on: 'allyAttack',

@@ -118,9 +118,14 @@ export const SD33_SCRIPTS: Record<string, CardScript> = {
       subject: { types: SPIRIT, families: [EMPEROR, CROWN] },
       levels: ALL4,
       if: sealed,
+      // ผลตอนจบการต่อสู้อยู่ในตัวเลือกระบุ (ไม่ระบุ = ไม่มีอะไรเกิดตอนจบ) · ตอนจบการต่อสู้ต้องยังได้รับ Run The Distance อยู่:
+      // เอ็กซ์ซี้ด (ผู้ให้) ยังอยู่บนสนามและยังอยู่ระหว่าง Seal (ผู้เล่นรายงาน 86.8.5: เอ็กซ์ซี้ดถูกเด้งขึ้นมือแล้วผู้โจมตียังส่งไลฟ์)
       steps: [
-        may('Run The Distance: เลือกระบุสปิริต/อัลติเมทของคู่แข่ง 1 ตัวที่จะโจมตี', [{ do: 'chooseBlockers', direct: true, filter: { types: SPIRITISH } }], { opponentHas: { types: SPIRITISH } }),
-        lifeWhenBlockedAtEnd({ blockedByDesignated: true }, true),
+        may(
+          'Run The Distance: เลือกระบุสปิริต/อัลติเมทของคู่แข่ง 1 ตัวที่จะโจมตี',
+          [{ do: 'chooseBlockers', direct: true, filter: { types: SPIRITISH } }, lifeWhenBlockedAtEnd({ all: [{ blockedByDesignated: true }, { selfOnField: true }, sealed] }, true)],
+          { opponentHas: { types: SPIRITISH } },
+        ),
       ],
     },
     onAttack([2, 3, 4], [may('ทำลายสปิริต BP ไม่เกิน 15000 ของคู่แข่ง 1 ตัว', [destroy({ types: SPIRIT, maxBp: 15000 })], { opponentHas: { types: SPIRIT, maxBp: 15000 } })]),

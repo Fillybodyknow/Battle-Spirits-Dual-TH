@@ -688,6 +688,8 @@ export type Step =
       do: 'destroyChosenOpponent';
       filter: CardFilter;
       count?: number;
+      /** "กี่ตัวก็ได้ แต่ไม่เกิน count" (BS39 เอ็กซ์ซี้ด ฟอร์มูล่า): เลือก 0..count ตัวทีเดียว */
+      upTo?: true;
       /** BS15 แบร์เซนทอร์: คอสต์ที่ทำลายได้ (maxCost) +amount ต่อจำนวนนี้ */
       costPlusPer?: { per: CountPer; amount: number };
       exclude?: string[];
@@ -898,7 +900,7 @@ export type Step =
    * แสดงใบบนสุดเด็ค N ใบ อัญเชิญไม่จ่ายคอสต์ใบที่ตรงตัวกรองได้สูงสุด max ใบ (null = กี่ใบก็ได้)
    * ที่เหลือไว้ใต้สุดเด็ค (เรียงลำดับได้)
    */
-  | { do: 'revealSummon'; count: number; filter: CardFilter; max: number | null; /** อัญเชิญโดยไม่สนเงื่อนไขอัญเชิญ */ ignoreCondition?: true; /** ที่เหลือ: ใต้สุดเด็ค (ค่าเริ่มต้น) / ลงแทรช / ขึ้นมือ (BS23 เจมิไนซ์) */ rest?: 'bottom' | 'trash' | 'hand' | /** BS28 ปราสาทสวรรค์เกราะ: ไว้บนสุดเด็คตามเดิม (เปิด 1 ใบ) */ 'top'; /** BSC02 ฮาร์ดบีท: "เมื่อสปิริตนี้ถูกอัญเชิญ" ไม่ทำงาน */ noTriggers?: true; /** BS35 Mealtiply (増食): จำนวนที่เปิด + mealtiplyBoost */ mealtiply?: true; /** BS29 แวนดีล: เปิดจนกว่าจะได้การ์ดที่ตรงตัวกรองครบ N ใบ (count ไม่ใช้) */ untilMatches?: number; /** BSC05 ราเควล: อัญเชิญในรูปแบบเสื่อมสภาพ */ exhausted?: true }
+  | { do: 'revealSummon'; count: number; filter: CardFilter; max: number | null; /** อัญเชิญโดยไม่สนเงื่อนไขอัญเชิญ */ ignoreCondition?: true; /** ที่เหลือ: ใต้สุดเด็ค (ค่าเริ่มต้น) / ลงแทรช / ขึ้นมือ (BS23 เจมิไนซ์) */ rest?: 'bottom' | 'trash' | 'hand' | /** BS28 ปราสาทสวรรค์เกราะ: ไว้บนสุดเด็คตามเดิม (เปิด 1 ใบ) */ 'top'; /** BSC02 ฮาร์ดบีท: "เมื่อสปิริตนี้ถูกอัญเชิญ" ไม่ทำงาน */ noTriggers?: true; /** BS35 Mealtiply (増食): จำนวนที่เปิด + mealtiplyBoost */ mealtiply?: true; /** BS29 แวนดีล: เปิดจนกว่าจะได้การ์ดที่ตรงตัวกรองครบ N ใบ (count ไม่ใช้) */ untilMatches?: number; /** BSC05 ราเควล: อัญเชิญในรูปแบบเสื่อมสภาพ */ exhausted?: true; /** (engine ใช้ภายใน) การ์ดที่เปิดไว้แล้ว (ถามวางเน็กซัส No.14 ก่อน) */ fixed?: string[] }
   /** BS29 แคสซิโอเปียซีล: นำคอร์จากวอยด์ count เม็ดวางข้างเด็คเรา · เอนด์สเต็ปของเรา ย้ายไปรีเสิร์ฟครั้งละ 1 เม็ด (ใช้ทำอย่างอื่นไม่ได้) */
   | { do: 'deckSideCores'; count: number }
   /**
@@ -1026,7 +1028,7 @@ export type Step =
   /** ในเทิร์นนี้ เลือกสปิริตเราที่ตรงตัวกรอง N ตัวให้ไม่ถูกป้องกัน (countPerNexus = จำนวนเน็กซัสของผู้เล่นทุกคน) */
   | { do: 'unblockableThisTurn'; filter: CardFilter; count?: number; countPerNexus?: true }
   /** ในการต่อสู้นี้ คู่แข่งใช้การ์ดในมือในช่วง Flash ไม่ได้ */
-  | { do: 'battleNoHandFlash' }
+  | { do: 'battleNoHandFlash'; /** BS29 ซูเปอร์-เทพมารลม: "คู่แข่งใช้การ์ดในมือไม่ได้" ทุกทาง (ไม่ใช่แค่ช่วง Flash): trigger จากมือ / U Hand / Trigger Counter / Kagemusha */ all?: true }
   /** ในการต่อสู้นี้ สปิริตเราที่ถูกทำลายโดยคู่แข่งจะยังอยู่บนสนามในรูปแบบเสื่อมสภาพ */
   | { do: 'battleStaysOnDestroy'; if?: Condition }
   /** ใช้งานการ์ดเมจิค [Flash] 1 ใบในมือเราโดยไม่จ่ายคอสต์ */
@@ -1345,7 +1347,7 @@ export type Step =
   /** BSC04 ไดอาน่า-เฟลอร์: นำการ์ดนี้กลับไปไว้ใต้สุดเด็ค */
   | { do: 'selfToDeckBottom' }
   /** (engine ใช้ภายใน) แยกเบรฟใบนี้ */
-  | { do: 'separateBraveId'; braveId: string }
+  | { do: 'separateBraveId'; braveId: string; /** (อิมาจินเบรฟรวมร่าง 2 ตัว) แยกออกจากผู้รวมร่างตัวนี้ */ hostId?: string }
   /** BSC04 ดีว่าซิมโฟนี: แยกเบรฟทั้งหมดออกจากสปิริต/อัลติเมทรวมร่างของคู่แข่ง 1 ตัว (คู่แข่งจัดคอร์เอง) */
   | { do: 'separateOpponentBraves'; /** BS35 ทาชิงิ: แยกเบรฟ 1 ใบ (เลือกเบรฟ) แทนทั้งหมดของผู้รวมร่าง 1 ตัว */ one?: true }
   /** BSC04 คอสตูมเชนจ์: สามารถอัญเชิญไม่จ่ายคอสต์การ์ดเบรฟในมือเรา (filter) รวมร่างกับสปิริตของเรา (host) โดยตรง (braveId: engine ใช้ภายใน) */
@@ -2127,6 +2129,8 @@ export type TriggerEvent =
 
 /** เงื่อนไขของสปิริตที่ทำให้ trigger แบบ ally* ทำงาน */
 export interface SubjectFilter {
+  /** ตรงอย่างใดอย่างหนึ่ง (เช่น เผ่า [จักรพรรดิเทพ]/[สิบมงกุฎ] · ผู้เล่นรายงาน 86.8.5: เคยถูกละทิ้ง = นับทุกเผ่า) */
+  anyOf?: CardFilter[];
   /** BS28 คุโรเฮียวซัน: การ์ดต้นเหตุเป็นสปิริตรวมร่าง */
   braved?: true;
   /** BS28 ชามีราม: การ์ดต้นเหตุรวมร่างกับเบรฟเผ่านี้ */
@@ -2395,7 +2399,7 @@ type AbilityCore =
       noStack?: true;
     }
   /** เอฟเฟกต์ Burst: เมื่อเงื่อนไขเกิด เจ้าของเลือกเปิดได้ (ไม่เปิด = การ์ดยังเซ็ทอยู่) */
-  | { kind: 'burst'; source: number; on: BurstEvent; steps: Step[]; soul?: true; /** "ถูกทำลาย/สูญสลายโดยคู่แข่ง": เปิดได้ตอนสูญสลายโดยคู่แข่งด้วย */ alsoDepleted?: true; /** P14 อัลติเมทรีเทิร์น: "หลังจากอัลติเมทของเรา..." = ต้นเหตุต้องมีอัลติเมท (subject = อัลติเมทนั้น) */ subjectUltimatesOnly?: true }
+  | { kind: 'burst'; source: number; on: BurstEvent; steps: Step[]; soul?: true; /** "ถูกทำลาย/สูญสลายโดยคู่แข่ง": เปิดได้ตอนสูญสลายโดยคู่แข่งด้วย */ alsoDepleted?: true; /** P14 อัลติเมทรีเทิร์น: "หลังจากอัลติเมทของเรา..." = ต้นเหตุต้องมีอัลติเมท (subject = อัลติเมทนั้น) */ subjectUltimatesOnly?: true; /** BSC05 "หลังจากสปิริตเผ่า [ดีว่า] ของเรา…": การ์ดต้นเหตุต้องตรงตัวกรอง */ subjectFilter?: CardFilter }
   /**
    * Flash [Quick]: อัญเชิญจากมือใน Flash timing โดยใช้ Core จากรีเสิร์ฟเท่านั้น
    * soul = [Soul Quick]: จ่ายคอสต์ทั้งหมดด้วย Soul Core ในรีเสิร์ฟ 1 ดวง (เฉพาะ Attack Step)
@@ -2747,6 +2751,8 @@ type AbilityCore =
   | { kind: 'mealtiplyCost'; source: number; levels: number[]; cost: number }
   /** BS27 ฟรอมาจ: การ์ดนี้ที่ถูกเปิดด้วย Mealtiply อัญเชิญไม่จ่ายคอสต์ได้ (ไม่ต้องตรงตัวกรองของ Mealtiply) */
   | { kind: 'mealtiplyFree'; source: number; levels: number[] }
+  /** BS39 No.14 ก็อดแอปเปิลริเวอร์: การ์ดเน็กซัสนี้ที่ถูกเปิดโดย Mealtiply วางได้โดยไม่จ่ายคอสต์ */
+  | { kind: 'mealtiplyNexusFree'; source: number; levels: number[] }
   /** PB16 เทพมารแสง: อิมาจินเบรฟนี้ในรูปแบบสปิริต โจมตีและป้องกันได้ (ไม่เสื่อมสภาพ = กติกาอิมาจินเดิม) */
   | { kind: 'imagineBattles'; source: number; levels: number[] }
   /** BSC05 ซาวาเอล: การ์ดที่ถูกเปิดโดย Friend ของสปิริตนี้ นำกลับไปไว้บนสุดเด็คได้ (if = แอทแท็คสเต็ปของเรา) */
@@ -3360,7 +3366,8 @@ function flashStepWording(ab: Ability, text: string): Ability {
 
 /** ข้อความพูดถึงอัลติเมท (ไม่นับ "อัลติเมทนี้" / เจ็มอัลติเมท / ชื่อการ์ดในเครื่องหมายคำพูด) */
 export function mentionsUltimate(text: string): boolean {
-  const t = text.replace(/"[^"]*"|“[^”]*”|「[^」]*」/g, '').split('เจ็มอัลติเมท').join('');
+  // ชื่อการ์ดในคำพูด (สั้น) ไม่นับ · ความสามารถที่ "ได้รับ" ในคำพูด (ยาว เช่น "Run The Distance … สปิริต/อัลติเมท …") นับ (ผู้เล่นรายงาน 86.8.5: เอ็กซ์ซี้ดระบุอัลติเมทไม่ได้)
+  const t = text.replace(/"[^"]*"|“[^”]*”|「[^」]*」/g, (q) => (q.length > 40 ? q : '')).split('เจ็มอัลติเมท').join('');
   return /อัลติเมท(?!นี้)/.test(t);
 }
 

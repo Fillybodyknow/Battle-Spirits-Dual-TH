@@ -8,7 +8,7 @@
       "red"
     ],
     "reduction": {
-      "red": 1,
+      "red": 2,
       "white": 2
     },
     "symbols": {
@@ -415,12 +415,10 @@
       "yellow"
     ],
     "reduction": {
-      "yellow": 1,
+      "yellow": 2,
       "white": 1
     },
-    "symbols": {
-      "yellow": 1
-    },
+    "symbols": {},
     "family": [
       "อิมาจิน",
       "วิญญาณดวงดาว",
@@ -899,7 +897,7 @@
       "yellow"
     ],
     "reduction": {
-      "yellow": 1
+      "yellow": 2
     },
     "symbols": {},
     "family": [],
@@ -926,7 +924,7 @@
       "yellow"
     ],
     "reduction": {
-      "yellow": 1
+      "yellow": 2
     },
     "symbols": {},
     "family": [],
@@ -1455,7 +1453,7 @@
       "purple"
     ],
     "reduction": {
-      "purple": 1
+      "purple": 2
     },
     "symbols": {
       "purple": 1
@@ -1587,7 +1585,7 @@
       "yellow"
     ],
     "reduction": {
-      "yellow": 1
+      "yellow": 2
     },
     "symbols": {
       "yellow": 1
@@ -1631,7 +1629,7 @@
       "yellow"
     ],
     "reduction": {
-      "yellow": 1
+      "yellow": 2
     },
     "symbols": {
       "yellow": 1
@@ -1675,7 +1673,7 @@
       "yellow"
     ],
     "reduction": {
-      "yellow": 1
+      "yellow": 2
     },
     "symbols": {
       "yellow": 1
@@ -2194,7 +2192,7 @@
       "red"
     ],
     "reduction": {
-      "red": 1,
+      "red": 2,
       "white": 1
     },
     "symbols": {
@@ -2298,7 +2296,7 @@
       "red"
     ],
     "reduction": {
-      "red": 1,
+      "red": 2,
       "white": 1
     },
     "symbols": {
@@ -2565,7 +2563,7 @@
     ],
     "reduction": {
       "white": 2,
-      "blue": 1
+      "green": 1
     },
     "symbols": {
       "white": 1
@@ -3938,7 +3936,7 @@
       "purple"
     ],
     "reduction": {
-      "purple": 2
+      "purple": 3
     },
     "symbols": {
       "purple": 1
@@ -4037,7 +4035,7 @@
       "purple"
     ],
     "reduction": {
-      "purple": 2
+      "purple": 3
     },
     "symbols": {
       "purple": 1
@@ -4092,7 +4090,7 @@
       "purple"
     ],
     "reduction": {
-      "purple": 2,
+      "purple": 3,
       "ultimate": 2
     },
     "symbols": {
@@ -5011,7 +5009,7 @@
       "green"
     ],
     "reduction": {
-      "green": 2
+      "green": 3
     },
     "symbols": {
       "green": 1
@@ -5369,7 +5367,7 @@
       "yellow"
     ],
     "reduction": {
-      "yellow": 2
+      "yellow": 3
     },
     "symbols": {
       "yellow": 1
@@ -5488,7 +5486,7 @@
       "yellow"
     ],
     "reduction": {
-      "yellow": 1,
+      "yellow": 2,
       "blue": 2
     },
     "symbols": {
@@ -5536,7 +5534,7 @@
       "yellow"
     ],
     "reduction": {
-      "yellow": 1,
+      "yellow": 2,
       "white": 1
     },
     "symbols": {
@@ -6675,7 +6673,7 @@
       "green"
     ],
     "reduction": {
-      "green": 2,
+      "green": 3,
       "ultimate": 3
     },
     "symbols": {

@@ -8,7 +8,7 @@
       "red"
     ],
     "reduction": {
-      "red": 1
+      "red": 2
     },
     "symbols": {},
     "family": [],
@@ -966,7 +966,7 @@
       "red"
     ],
     "reduction": {
-      "red": 2,
+      "red": 3,
       "ultimate": 1
     },
     "symbols": {
@@ -2210,7 +2210,7 @@
       "green"
     ],
     "reduction": {
-      "green": 1
+      "green": 2
     },
     "symbols": {
       "green": 1
@@ -2357,7 +2357,7 @@
       "green"
     ],
     "reduction": {
-      "green": 4
+      "green": 3
     },
     "symbols": {
       "green": 2
@@ -3150,7 +3150,7 @@
       "blue"
     ],
     "reduction": {
-      "blue": 4
+      "blue": 5
     },
     "symbols": {
       "blue": 1
@@ -3192,7 +3192,7 @@
       "blue"
     ],
     "reduction": {
-      "blue": 3
+      "blue": 4
     },
     "symbols": {
       "blue": 2

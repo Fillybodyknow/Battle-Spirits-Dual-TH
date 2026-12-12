@@ -2172,19 +2172,24 @@ export function ChainTracker({ side }: { side: 'self' | 'opp' }) {
   const mine = (p: string) => (side === 'self' ? p === me : p !== me);
   if (!active || !entries.some((e) => mine(e.player))) return null;
   const color = side === 'self' ? 'text-amber-300 ring-amber-300/40' : 'text-sky-300 ring-sky-300/40';
+  // Chain ยาวมาก (ผู้เล่นรายงาน 86.8.5: 26 ใบดันแถบคำสั่งจนกดยืนยันไม่ได้) = แสดงล่าสุด CHAIN_MAX ใบ + ป้ายจำนวนที่ซ่อน
+  const myIdx = entries.flatMap((e, i) => (mine(e.player) && state.cards[e.cardId] ? [i] : []));
+  const shown = new Set(myIdx.slice(-CHAIN_MAX));
+  const more = myIdx.length - shown.size;
   return (
     <div className={`flex shrink-0 items-center gap-1 rounded-lg bg-black/40 py-0.5 pr-1.5 pl-1 ring-1 ${color} ${side === 'opp' ? 'flex-row-reverse' : ''}`}>
       <span className="px-1 text-[10px] leading-tight font-black tracking-widest [writing-mode:vertical-rl] rotate-180">CHAIN</span>
+      {more > 0 && <span className="shrink-0 rounded bg-white/10 px-1 text-[11px] font-black">+{more}</span>}
       {entries.map((e, i) => {
         const card = state.cards[e.cardId];
-        if (!card || !mine(e.player)) return null;
+        if (!card || !mine(e.player) || !shown.has(i)) return null;
         const hidden = flying.has(i);
         return (
           <div
             key={i}
             data-chain-slot={i}
             className={`relative h-12 w-[2.15rem] shrink-0 cursor-help ${hidden ? 'invisible' : ''}`}
-            style={{ marginLeft: i === 0 ? 0 : -6, zIndex: i, animation: hidden ? undefined : 'fx-chain-pop 0.35s ease-out both' }}
+            style={{ marginLeft: i === myIdx[myIdx.length - shown.size] ? 0 : -6, zIndex: i, animation: hidden ? undefined : 'fx-chain-pop 0.35s ease-out both' }}
             onMouseEnter={() => hover(e.cardId)}
             onMouseLeave={() => hover(null)}
             title={db.get(card.cardNo).name}
@@ -2202,6 +2207,8 @@ export function ChainTracker({ side }: { side: 'self' | 'opp' }) {
   );
 }
 
+/** จำนวนการ์ดในแถบ Chain ที่แสดง (ที่เกิน = ป้าย +N) */
+const CHAIN_MAX = 8;
 const CHAIN_LINK_MS = 2600;
 const CHAIN_HOLD_END = 0.83; // สัดส่วนเวลาที่การ์ดค้างในกอง Chain ก่อนจางหาย
 /** ขนาดการ์ดในกอง Chain (ใบที่ต่อมาก่อนจะถูกย่ออีกตอนแสดง: OLD_SCALE) */

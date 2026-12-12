@@ -2391,8 +2391,10 @@ function cardColorsRaw(state: GameState, db: CardDatabase, cardId: string): Card
 /** การ์ดในมือจริง (ไม่รวมการ์ดที่วางแสดงนอกมือ): ใช้กับเอฟเฟกต์ทิ้งการ์ด / เงื่อนไขจำนวนการ์ดในมือ */
 export function handCards(state: GameState, player: PlayerId): string[] {
   const shown = state.shownCards ?? [];
+  // การ์ดที่กำลังใช้ Accel อยู่ (เอฟเฟกต์ Accel ของมันยังไม่จบ) ไม่ใช่การ์ดในมือ: ทิ้ง/เลือกจากมือไม่ได้ (ผู้เล่นรายงาน 86.8.5: ลักษมณะทิ้งตัวเองได้)
+  const using = state.queue.filter((q) => q.accel).map((q) => q.sourceId);
   // คืนสำเนาเสมอ: ผู้เรียกที่วนลบการ์ดออกจากมือระหว่างวน (เมียวโอสยบมาร ทิ้งทั้งมือ) ต้องไม่ข้ามใบ
-  return shown.length ? state.players[player].hand.filter((id) => !shown.includes(id)) : [...state.players[player].hand];
+  return shown.length || using.length ? state.players[player].hand.filter((id) => !shown.includes(id) && !using.includes(id)) : [...state.players[player].hand];
 }
 
 /** การ์ดที่ต้องโจมตีของผู้เล่นนี้ (ราดัน): ฝั่งตรงข้ามมีเอฟเฟกต์บังคับ และตัวนั้นยังโจมตีได้ */
@@ -3026,6 +3028,9 @@ function payableCostInner(state: GameState, db: CardDatabase, player: PlayerId, 
       if (ab.filter?.types && !ab.filter.types.includes(def.type)) continue;
       // SD24 โนวา Spirit Soul ∞: เจ็มสีเดียวกับการ์ดอัลติเมทที่อัญเชิญ
       if (ab.filter?.color && !def.colors.includes(ab.filter.color)) continue;
+      // BS29 คาเมเลโอปุส: "การ์ดสปิริตที่มีคอสต์เดิมตั้งแต่ 7" (ผู้เล่นรายงาน 86.8.5: เคยได้เจ็มกับการ์ดทุกคอสต์)
+      if (ab.filter?.minCost !== undefined && def.cost < ab.filter.minCost) continue;
+      if (ab.filter?.maxCost !== undefined && def.cost > ab.filter.maxCost) continue;
       if (!ab.levels.includes(cardLevel(state, db, id)) || !conditionHolds(state, id, ab.if, false, false, db)) continue;
       // BS15 นางฟ้าร่อน: สปิริตดีว่าทุกตัวของเราได้รับเจ็ม = เจ็ม × จำนวนตัว
       const k = ab.perAllies ? countAllies(state, db, player, ab.perAllies) : 1;
@@ -3058,6 +3063,13 @@ function payableCostInner(state: GameState, db: CardDatabase, player: PlayerId, 
   const gems: string[][] = summonGems.map((c) => [c]);
   for (const id of state.players[player].field) {
     for (const g of cardGems(state, db, id).gems) for (let i = 0; i < g.count; i++) gems.push([g.color, ...g.also]);
+  }
+  // BS28 ลักษมณะ: เจ็มของการ์ดที่วางนอกมือถือว่าอยู่บนฟิลด์ (เหมือน fieldSymbols · ผู้เล่นรายงาน 86.8.5: สตรองดรอว์ไม่ลดคอสต์)
+  for (const id of state.players[player].hand) {
+    if (!(state.shownCards ?? []).includes(id)) continue;
+    const odef = db.get(state.cards[id]!.cardNo);
+    if (!odef.abilities.some((a) => a.kind === 'outsideSymbol')) continue;
+    for (const [color, n] of Object.entries(odef.symbols) as [SymbolColor, number][]) for (let i = 0; i < n; i++) gems.push([color]);
   }
   // ช่องลดคอสต์ทีละช่อง แล้วจับคู่เจ็ม → ช่อง ให้ลดได้มากที่สุด (เจ็มหนึ่งเม็ดใช้ได้ช่องเดียว)
   const slots: string[][] = [];
@@ -3731,6 +3743,8 @@ export function kagemushaOptions(state: GameState, db: CardDatabase, targetId: s
   const owner = target.owner;
   const p = state.players[owner];
   if (!p.field.includes(targetId) || !isSpiritLike(db.get(target.cardNo))) return [];
+  // ในการต่อสู้นี้ใช้การ์ดในมือไม่ได้ (ซูเปอร์-เทพมารลม) = ใช้ Kagemusha จากมือไม่ได้
+  if (state.battle?.noHandAll === owner) return [];
   const soul = target.cores.some((c) => state.cores[c]!.isSoul);
   if (!soul) {
     const fam = db.get(target.cardNo).family;

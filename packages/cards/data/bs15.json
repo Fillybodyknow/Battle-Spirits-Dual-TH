@@ -50,7 +50,7 @@
       "yellow"
     ],
     "reduction": {
-      "yellow": 2,
+      "yellow": 3,
       "red": 1
     },
     "symbols": {},
@@ -415,7 +415,7 @@
       "green"
     ],
     "reduction": {
-      "green": 2
+      "green": 3
     },
     "symbols": {
       "green": 1
@@ -503,7 +503,7 @@
       "yellow"
     ],
     "reduction": {
-      "yellow": 2
+      "yellow": 3
     },
     "symbols": {
       "yellow": 1
@@ -1059,7 +1059,7 @@
       "yellow"
     ],
     "reduction": {
-      "green": 2,
+      "green": 3,
       "yellow": 3
     },
     "symbols": {
@@ -1474,7 +1474,7 @@
     ],
     "reduction": {
       "yellow": 3,
-      "green": 2
+      "green": 3
     },
     "symbols": {
       "yellow": 1
@@ -2666,7 +2666,7 @@
       "blue"
     ],
     "reduction": {
-      "blue": 3
+      "blue": 4
     },
     "symbols": {
       "ultimate": 1

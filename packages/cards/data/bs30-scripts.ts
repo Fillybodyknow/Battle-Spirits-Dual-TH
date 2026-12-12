@@ -148,9 +148,9 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
     onAttack([], [{ do: 'returnFromTrash', filter: { types: ['magic'], color: 'yellow' } }]),
     onAttack([], [{ do: 'returnFromTrash', filter: { types: ['magic'], color: 'yellow' } }]),
   ],
-  // BS39-C064: บรรทัดแรก (เปิดด้วย Mealtiply แล้ววางเน็กซัสโดยไม่จ่ายคอสต์) ยังไม่รองรับ: Mealtiply อัญเชิญได้แค่สปิริต/อัลติเมท
+  // BS39-C064: บรรทัดแรก = mealtiplyNexusFree (revealSummon ถามวางก่อน แล้วเลือกอัญเชิญจากที่เหลือ · ผู้เล่นรายงาน 86.8.5)
   'No.14 ก็อดแอปเปิลริเวอร์': [
-    null,
+    { kind: 'mealtiplyNexusFree', levels: [] },
     [
       { kind: 'noMill', levels: ALL2 },
       { kind: 'destroyImmune', levels: ALL2, if: sealed, scope: { ownNamed: ['No.14 ก็อดแอปเปิลริเวอร์'] } },
@@ -280,7 +280,7 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
     onSummon([1], [{ do: 'exhaustOpponent', count: 2, filter: { types: SPIRITISH } }]),
     ...[0, 1].map(() =>
       onAttack([], [
-        may('ทำลายสปิริต/อัลติเมทที่เสื่อมสภาพของคู่แข่ง 1 ตัว เพื่อส่งคอร์ไลฟ์คู่แข่ง 1 เม็ดลงรีเสิร์ฟ', [destroy({ types: SPIRITISH, state: 'exhausted' }), life()], {
+        may('ทำลายสปิริต/อัลติเมทที่เสื่อมสภาพของคู่แข่ง 1 ตัว เพื่อส่งคอร์ไลฟ์คู่แข่ง 1 เม็ดลงรีเสิร์ฟ', [destroy({ types: SPIRITISH, state: 'exhausted' }), when({ destroyedByThisMatch: {} }, [life()])], {
           all: [{ doubleDrive: [CLAW, SWARM] }, { opponentHas: { types: SPIRITISH, state: 'exhausted' } }],
         }),
       ]),
@@ -382,7 +382,7 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
       kind: 'activated',
       levels: L2,
       timing: 'attackFlash',
-      maxPerTurn: 1,
+      // ข้อความไม่มีจำกัดจำนวนครั้ง (ผู้เล่นรายงาน 86.8.5: เคยใส่เทิร์นละ 1)
       label: 'Thunder Soar: จ่ายคอสต์ 1 ฟื้นสภาพ [จักรพรรดิเทพ] 1 ตัว และสปิริตนี้ไม่ถูกป้องกันโดยตัวที่มีคอร์ไม่เกินคอร์บนสปิริตนี้',
       if: { all: [sealed, { selfAttacking: true }] },
       steps: [{ do: 'payBurstTax', cost: 1, label: 'Thunder Soar: จ่ายคอสต์ 1', then: [{ do: 'refreshChosenAlly', filter: { types: SPIRIT, family: EMPEROR } }, { do: 'unblockableByCoresAtMostSelf' }] }],
@@ -429,7 +429,7 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
         do: 'summonFreeHandOrTrash',
         filter: { types: ['brave'] },
         max: 1,
-        then: [when({ chosenIs: IMAGINE_BRAVE }, [{ do: 'removeOpponentCores', count: 99, perPick: 99, filter: ULT, to: 'reserve' } as Step])],
+        then: [when({ chosenIs: IMAGINE_BRAVE }, [{ do: 'removeOpponentCores', count: 1, perPick: 99, filter: ULT, to: 'reserve' } as Step])],
       },
     ]),
     onAttack(L23, [{ do: 'removeOpponentCores', count: 1, filter: { types: SPIRIT }, to: 'reserve', per: { allies: EMPEROR_OR_CROWN } } as Step], braved),
@@ -507,7 +507,7 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
   // BS39-MRV006
   'เทพจักรพรรดิราชันอสรพิษ แอสเคลปิโอซ (REVIVAL)': [
     { kind: 'burstSelfProtect', levels: [], if: sealed },
-    { kind: 'burst', on: 'afterAllyDestroyedByOpponent', steps: [when({ lifeAtMost: 2 }, [{ do: 'removeOpponentCores', count: 99, perPick: 99, filter: { types: SPIRITISH }, to: 'void' } as Step]), { do: 'summonThisFree' }] },
+    { kind: 'burst', on: 'afterAllyDestroyedByOpponent', steps: [when({ lifeAtMost: 2 }, [{ do: 'removeOpponentCores', count: 1, perPick: 99, filter: { types: SPIRITISH }, to: 'void' } as Step]), { do: 'summonThisFree' }] },
     { kind: 'replaceDestroy', levels: L23, subject: { card: { types: SPIRIT, families: [EMPEROR, 'ภูตอสรพิษ'] } }, battle: true, battleOnly: true, state: 'refresh', if: OWN_ATTACK_STEP },
   ],
   // BS39-RRV024
@@ -736,9 +736,17 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
     onAttack(
       [2, 3, 4],
       [
-        { do: 'destroyChosenOpponent', filter: { types: SPIRITISH }, bpFrom: 'self', count: 1, per: { allies: EMPEROR_OR_CROWN } } as Step,
-        DESIGNATE,
-        { do: 'atBattleEnd', steps: [when({ blockedByDesignated: true }, [{ do: 'opponentLifeToReserve', count: 1, per: { battleKills: true } }])] },
+        // "กี่ตัวก็ได้ แต่ไม่เกินจำนวน [จักรพรรดิเทพ]/[สิบมงกุฎ] ของเรา" = เลือก 0..N (ผู้เล่นรายงาน 86.8.6: เดิมบังคับครบ)
+        { do: 'destroyChosenOpponent', filter: { types: SPIRITISH }, bpFrom: 'self', count: 1, upTo: true, per: { allies: EMPEROR_OR_CROWN } } as Step,
+        // ผลตอนจบการต่อสู้อยู่ในตัวเลือกระบุ (ไม่ระบุ = ไม่มีฉากเอฟเฟกต์ทำงานตอนจบ · ผู้เล่นรายงาน 86.8.5)
+        may(
+          'ระบุสปิริต/อัลติเมทของคู่แข่ง 1 ตัวแล้วโจมตี',
+          [
+            { do: 'chooseBlockers', filter: { types: SPIRITISH }, direct: true },
+            { do: 'atBattleEnd', steps: [when({ all: [{ blockedByDesignated: true }, { attackerOnField: true }] }, [{ do: 'opponentLifeToReserve', count: 1, per: { battleKills: true } }])] },
+          ],
+          { opponentHas: { types: SPIRITISH } },
+        ),
       ],
       sealed,
     ),
@@ -746,7 +754,7 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
   // BS39-XX01 / XX02: Advent (煌臨)
   'มังกรจักรพรรดิเทพต้นกำเนิด ไดออริจิน': [
     { kind: 'advent', target: { types: ['spirit'], family: CROWN, minCost: 5 } },
-    { kind: 'trigger', on: 'advent', levels: ALL3, steps: [may('ทำลายอัลติเมทของคู่แข่ง 1 ตัว: ไลฟ์คู่แข่ง 1 เม็ดไปรีเสิร์ฟ', [destroy(ULT), life()], { opponentHas: ULT })] },
+    { kind: 'trigger', on: 'advent', levels: ALL3, steps: [may('ทำลายอัลติเมทของคู่แข่ง 1 ตัว: ไลฟ์คู่แข่ง 1 เม็ดไปรีเสิร์ฟ', [destroy(ULT), when({ destroyedByThisMatch: {} }, [life()])], { opponentHas: ULT })] },
     {
       kind: 'activated',
       levels: L23,
@@ -859,7 +867,7 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
       zone: 'trash',
       ownTurnOnly: true,
       levels: [],
-      steps: [may('นำการ์ดนี้กลับขึ้นมือ เพื่อเปิดการ์ดเบรฟในมือ 1 ใบวางนอกมือ', [{ do: 'returnSelfToHand' }, { do: 'showFromHand', filter: { types: ['brave'] } }], { handHas: { types: ['brave'] } })],
+      steps: [may('นำการ์ดนี้กลับขึ้นมือ เพื่อเปิดการ์ดเบรฟในมือ 1 ใบวางนอกมือ', [{ do: 'selfFromTrashToHand' }, { do: 'showFromHand', filter: { types: ['brave'] } }], { handHas: { types: ['brave'] } })],
     },
     { kind: 'magic', timing: 'flash', steps: [{ do: 'bounceOpponent', filter: { types: SPIRITISH } }] },
   ],

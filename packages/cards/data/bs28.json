@@ -66,7 +66,7 @@
       "white"
     ],
     "reduction": {
-      "white": 1,
+      "white": 2,
       "blue": 2
     },
     "symbols": {
@@ -182,7 +182,7 @@
       "purple"
     ],
     "reduction": {
-      "purple": 1,
+      "purple": 2,
       "green": 2
     },
     "symbols": {
@@ -298,7 +298,7 @@
       "yellow"
     ],
     "reduction": {
-      "yellow": 1,
+      "yellow": 2,
       "blue": 2
     },
     "symbols": {
@@ -728,7 +728,7 @@
     ],
     "reduction": {
       "red": 3,
-      "white": 2
+      "white": 3
     },
     "symbols": {
       "red": 1
@@ -919,7 +919,7 @@
       "red"
     ],
     "reduction": {
-      "red": 4
+      "red": 5
     },
     "symbols": {
       "red": 1
@@ -1737,7 +1737,7 @@
       "white"
     ],
     "reduction": {
-      "white": 2,
+      "white": 3,
       "red": 1
     },
     "symbols": {
@@ -4285,7 +4285,7 @@
       "yellow"
     ],
     "reduction": {
-      "yellow": 2,
+      "yellow": 3,
       "blue": 1
     },
     "symbols": {

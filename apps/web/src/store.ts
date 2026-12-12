@@ -82,6 +82,7 @@ import {
   adventUsable,
   adventTargets,
   accelFreeSource,
+  canAttackWith,
 } from '@bs/engine';
 
 /** การ์ดทุกชุดที่ UI ใช้: Starter Deck 01–04 (SD01-…SD04-) */
@@ -5242,7 +5243,8 @@ export const useGame = create<Store>((set, get) => {
       if (!ok || !id) return;
       const { state, dispatch } = get();
       const card = state.cards[id];
-      if (card && state.phase === 'attack' && !state.battle && card.owner === state.turnPlayer && card.state === 'refresh') {
+      // Double Drive: ตัวที่โจมตีต่อได้อีกครั้งเสื่อมสภาพอยู่ (canAttackWith ตรวจ attackAgain · ผู้เล่นรายงาน 86.8.5: กดยืนยันแล้วไม่โจมตี)
+      if (card && state.phase === 'attack' && !state.battle && card.owner === state.turnPlayer && canAttackWith(state, db, id)) {
         dispatch({ type: 'declareAttack', player: card.owner, attackerId: id });
       }
     },
