@@ -385,7 +385,8 @@ export const BS11_SCRIPTS: Record<string, CardScript> = {
   'เจ้าหญิงจักรกล มานี': [
     { kind: 'trigger', on: 'attack', levels: ALL3, steps: [{ do: 'buffSelf', amount: 3000, untilBattleEnd: true }, when(soulOnSelf, [{ do: 'trashCoreToReserve', count: 3, withSoul: true }])] },
   ],
-  ราบิคริสต้า: [{ kind: 'trigger', on: 'attack', levels: ALL2, steps: [{ do: 'restrictBlockers', filter: { notColors: ['red', 'purple'] } }] }],
+  // "ไม่ถูกป้องกันโดยสปิริตสีแดง/สีม่วง" = อัลติเมทสีแดง/ม่วงป้องกันได้ (ผู้เล่นแจ้ง 86.8.7)
+  ราบิคริสต้า: [{ kind: 'trigger', on: 'attack', levels: ALL2, steps: [{ do: 'restrictBlockers', filter: { anyOf: [{ types: ['ultimate'] }, { notColors: ['red', 'purple'] }] } }] }],
   'เหล่าคนใกล้ชิด ชิบะด็อก': [
     SENGOKU6,
     { kind: 'extraSteps', levels: [2], if: { allyHas: { types: ['ultimate'], nameIncludes: ['หกขุนศึกเซ็นโงคุ เซ็นริวดาคุ'] } }, steps: ['refresh'], once: 'turn' },

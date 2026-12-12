@@ -72,7 +72,8 @@ export const BS10_SCRIPTS: Record<string, CardScript> = {
   ],
   'ริบ-รีพเพอร์': [{ kind: 'staticBp', levels: [1, 2], if: { ownGemColor: 'red' }, scope: { self: true }, amount: 8000 }],
   'โบน-กลาดิเอเตอร์': [
-    { kind: 'trigger', on: 'attack', levels: ALL3, steps: [{ do: 'restrictBlockers', filter: { notColors: ['green', 'white'] } }] },
+    // "ไม่ถูกป้องกันโดยสปิริตสีเขียวและขาว" = อัลติเมทป้องกันได้
+    { kind: 'trigger', on: 'attack', levels: ALL3, steps: [{ do: 'restrictBlockers', filter: { anyOf: [{ types: ['ultimate'] }, { notColors: ['green', 'white'] }] } }] },
   ],
   'ชา-ซู': [
     {

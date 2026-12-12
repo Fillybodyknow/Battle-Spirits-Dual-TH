@@ -129,7 +129,8 @@ export function drawCard(ctx: Ctx, player: PlayerId, byEffect = false, fromBotto
     const by = ctx.s.queue[0]?.started ? ctx.s.queue[0] : undefined;
     const srcCard = by ? ctx.s.cards[by.sourceId] : undefined;
     const sourceType = srcCard ? ctx.db.get(srcCard.cardNo).type : undefined;
-    for (const fid of [...opp.field]) queueTriggers(ctx, fid, 'oppDrew', batch, sourceType ? { sourceType } : {});
+    // subject = การ์ดต้นเหตุ: trigger ที่มีตัวกรอง subject ต้องมี subject ไม่งั้นถูกข้าม (ผู้เล่นแจ้ง 86.8.7: ต้นปีกสวรรค์ Lv2 ไม่เคยทำงาน)
+    for (const fid of [...opp.field]) queueTriggers(ctx, fid, 'oppDrew', batch, sourceType && srcCard ? { sourceType, subject: srcCard.id } : {});
   }
 }
 

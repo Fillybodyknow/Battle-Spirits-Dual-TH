@@ -1869,3 +1869,39 @@ describe('อิมาจินรวมร่างสองฝั่ง: Shiel
     expect(currentBp(s, db, right)).toBeGreaterThanOrEqual(3000);
   });
 });
+
+describe('ราบิคริสต้า "ไม่ถูกป้องกันโดยสปิริตสีแดง/ม่วง" = อัลติเมทสีแดงป้องกันได้ (ผู้เล่นแจ้ง 86.8.7)', () => {
+  it('อัลติเมทสีแดงป้องกันได้ · สปิริตสีแดงป้องกันไม่ได้', () => {
+    let s = setup();
+    const rabbit = put(s, 'p1', no('ราบิคริสต้า'), 1);
+    const redSpirit = put(s, 'p2', DARIU, 1);
+    const redUlt = put(s, 'p2', no('อัลติเมท เบรดร้า'), 1);
+    s = attack(s, rabbit);
+    s = passFlashes(s);
+    expect(s.battle?.step).toBe('declareBlock');
+    const ok = blockersFor(s, db, 'p2');
+    expect(ok).toContain(redUlt);
+    expect(ok).not.toContain(redSpirit);
+  });
+});
+
+describe('ต้นปีกสวรรค์เหนือเมฆขาว Lv2: คู่แข่งจั่วด้วยเอฟเฟกต์สปิริต = ใบละ 1 ตัวเสื่อมสภาพ (ผู้เล่นแจ้ง 86.8.7)', () => {
+  it('ฮอร์เน็ตส์จั่ว 2 ใบ = เสื่อมสภาพสปิริตคู่แข่ง 2 ตัว · เมจิคจั่ว = ไม่ทำงาน', () => {
+    let s = setup();
+    put(s, 'p1', no('ต้นปีกสวรรค์เหนือเมฆขาว'), 2);
+    const a = put(s, 'p2', DARIU, 1);
+    const b = put(s, 'p2', DARIU, 1);
+    const src = put(s, 'p2', no('ฮอร์เน็ตส์ผู้ใช้หอก'), 1);
+    queue(s, 'p2', src, [{ do: 'draw', count: 2 }]);
+    s = resolve(run(s), [a, b]);
+    expect(s.cards[a]!.state).toBe('exhausted');
+    expect(s.cards[b]!.state).toBe('exhausted');
+    let t = setup();
+    put(t, 'p1', no('ต้นปีกสวรรค์เหนือเมฆขาว'), 2);
+    const c = put(t, 'p2', DARIU, 1);
+    const mag = card(t, 'p2', no('อีวิลดรอว์'), 'hand');
+    queue(t, 'p2', mag, [{ do: 'draw', count: 1 }]);
+    t = resolve(run(t), [c]);
+    expect(t.cards[c]!.state).toBe('refresh');
+  });
+});
