@@ -398,3 +398,20 @@ describe('Seal ตอนโจมตี → เอฟเฟกต์ [ระห�
     expect(seen.some((o) => o.includes('Run The Distance'))).toBe(true);
   });
 });
+
+describe('เอแคลร์-ชิฟฟอน Accel (ผู้เล่นแจ้ง 86.8.4)', () => {
+  it('BP-13000 ทั้งหมด ทำลายตัวที่ BP0 → จั่วต่อสปิริตที่ถูกทำลาย', () => {
+    let s = setup();
+    put(s, 'p2', DARIU, 1);
+    put(s, 'p2', DARIU, 1);
+    const src = put(s, 'p1', DARIU, 1);
+    const hand = s.players.p1.hand.length;
+    const def = db.get(no('เทพภูตอาหารเลิศรส เอแคลร์-ชิฟฟอน'));
+    const ac = def.abilities.find((a) => a.kind === 'accel');
+    if (ac?.kind !== 'accel') throw new Error('no accel');
+    queue(s, 'p1', src, ac.steps);
+    s = run(s);
+    expect(s.players.p2.field.length).toBe(0);
+    expect(s.players.p1.hand.length).toBe(hand + 2);
+  });
+});

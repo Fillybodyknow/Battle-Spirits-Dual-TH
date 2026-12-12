@@ -140,23 +140,36 @@ function UltBanner({ letter, name, timing }: { letter: string; name: string; tim
  * ป้ายเงื่อนไขรวมร่างแบบบนการ์ดจริง: แถบเอียงดำ-แดง-ดำ มีขีดเฉียงสองข้าง "เงื่อนไขรวมร่าง : …"
  * ตัวหนังสือขาว = รวมร่างกับสปิริต · สีทอง = มีเงื่อนไขรวมร่างกับอัลติเมท (ตามภาพการ์ดจริงที่เจ้าของโปรเจกต์ส่งมา)
  */
-export function BraveBanner({ def }: { def: CardDef }) {
-  const b = braveBanner(def.braveCondition);
+export function BraveBanner({ def, side }: { def: CardDef; side?: 'right' | 'left' }) {
+  const bc = def.braveCondition;
+  const b = side === 'left' && bc?.left ? braveBanner({ minCost: bc.left.minCost, families: bc.left.families }) : braveBanner(bc);
   if (!b) return null;
   const slash = <span className="w-[3px] shrink-0 -skew-x-[20deg] bg-red-500" />;
+  // อิมาจินเบรฟ: ลูกศรทองชี้ไปฝั่งที่รวมร่าง (ขวา = ท้ายป้าย · ซ้าย = หน้าป้าย) แบบการ์ดจริง
+  const arrow = (dir: 'right' | 'left') => (
+    <svg viewBox="0 0 40 24" className="h-6 w-9 shrink-0 self-center" aria-hidden="true" data-imagine-arrow={dir}>
+      <g transform={dir === 'left' ? 'translate(40 0) scale(-1 1)' : undefined}>
+        <rect x="0" y="9.5" width="26" height="5" fill="#fde68a" stroke="#7c2d12" strokeWidth="0.8" />
+        <path d="M24 2 L39 12 L24 22 Z" fill="#facc15" stroke="#7c2d12" strokeWidth="1.2" strokeLinejoin="round" />
+      </g>
+    </svg>
+  );
+  const label = side === 'right' ? 'เงื่อนไขรวมร่างขวา' : side === 'left' ? 'เงื่อนไขรวมร่างซ้าย' : 'เงื่อนไขรวมร่าง';
   return (
     <span className="mb-1 flex min-h-6 w-fit max-w-full items-stretch gap-[3px]" data-brave-banner={b.ultimate ? 'ultimate' : 'spirit'}>
+      {side === 'left' && arrow('left')}
       {slash}
       {slash}
       <span className="flex min-w-0 -skew-x-[20deg] items-center bg-[linear-gradient(90deg,#120203_0%,#9f0b12_18%,#d0121b_50%,#9f0b12_82%,#120203_100%)] px-3 py-0.5 shadow-[0_1px_4px_rgba(0,0,0,0.6)]">
         <span
           className={`inline-block skew-x-[20deg] text-[13px] leading-snug font-black [text-shadow:0_1px_2px_rgba(0,0,0,0.9)] ${b.ultimate ? 'text-yellow-300' : 'text-white'}`}
         >
-          เงื่อนไขรวมร่าง : {b.text}
+          {label} : {b.text}
         </span>
       </span>
       {slash}
       {slash}
+      {side === 'right' && arrow('right')}
     </span>
   );
 }
@@ -165,6 +178,19 @@ export function BraveBanner({ def }: { def: CardDef }) {
 export function BraveSection({ def, className = '' }: { def: CardDef; className?: string }) {
   const bt = braveText(def.braveCondition);
   if (!bt) return null;
+  const bc = def.braveCondition!;
+  if (bc.imagine) {
+    // อิมาจินเบรฟ (กติกา 17): เงื่อนไขขวา / ซ้าย แยกป้าย พร้อมลูกศรชี้ฝั่ง (แบบการ์ดจริง)
+    const bpL = bc.left?.bp ?? bc.bp;
+    const bonus = bc.bp && bpL && bc.bp === bpL ? `ผู้รวมร่าง BP +${bc.bp.toLocaleString()}` : [bc.bp ? `ขวา BP +${bc.bp.toLocaleString()}` : null, bpL ? `ซ้าย BP +${bpL.toLocaleString()}` : null].filter(Boolean).join(' · ');
+    return (
+      <div className={className}>
+        <BraveBanner def={def} side="right" />
+        {bc.left && <BraveBanner def={def} side="left" />}
+        {bonus && <p className="text-[15px] leading-relaxed text-sky-200">เอฟเฟกต์ติดตัวที่ให้ผู้รวมร่าง: {bonus}</p>}
+      </div>
+    );
+  }
   return (
     <div className={className}>
       <BraveBanner def={def} />

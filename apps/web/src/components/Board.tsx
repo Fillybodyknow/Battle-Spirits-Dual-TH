@@ -2416,7 +2416,8 @@ function SeatZones({ player, partner }: { player: PlayerId; partner?: boolean })
  * ตำแหน่งในพัด: off = ห่างจากกลางส่วนที่มองเห็นกี่ใบ (ติดลบ = ซ้าย) · spread = จำนวนใบที่เห็นพร้อมกัน
  * มือยาวเกินจอ (เลื่อนได้): ความโค้งคิดจากกลางหน้าต่าง ใบที่อยู่ในจอจึงไม่จมลึก
  */
-type FanPos = { index: number; off: number; spread: number; top?: boolean; layout?: HandLayout };
+/** squeeze = ซ้อนเพิ่ม (px) ให้การ์ดทุกใบพอดีหน้าต่าง: ใช้ตอนถูกถามให้เลือกการ์ดจากมือ (ผู้เล่นขอ 86.8.4: ช่องเลือกโดนดันเลยขอบ) */
+type FanPos = { index: number; off: number; spread: number; top?: boolean; layout?: HandLayout; squeeze?: number };
 
 /** ท่าของการ์ดในพัด: เอียงตามตำแหน่ง ใบริมจมลึกกว่า ชี้/เลือกแล้วยกขึ้นตั้งตรง */
 function fanStyle(fan: FanPos, raised: boolean, lift = false): React.CSSProperties {
@@ -2434,7 +2435,7 @@ function fanStyle(fan: FanPos, raised: boolean, lift = false): React.CSSProperti
       transform: raised ? 'translateY(8%) rotate(0deg) scale(1.1)' : `translateY(calc(${lift ? -32 : -50}% - ${off * off * 2}px)) rotate(${-angle}deg)`,
       transformOrigin: '50% 0%',
       zIndex: raised ? 50 : lift ? 40 + fan.index : fan.index + 1,
-      marginLeft: fan.index === 0 ? 0 : overlapTop,
+      marginLeft: fan.index === 0 ? 0 : fan.squeeze ? `calc(${overlapTop} - ${fan.squeeze}px)` : overlapTop,
       transition: 'transform 160ms ease-out',
     };
   }
@@ -2442,7 +2443,7 @@ function fanStyle(fan: FanPos, raised: boolean, lift = false): React.CSSProperti
     transform: raised ? 'translateY(-8%) rotate(0deg) scale(1.1)' : `translateY(calc(${lift ? 26 : 42}% + ${off * off * 2.5}px)) rotate(${angle}deg)`,
     transformOrigin: '50% 100%',
     zIndex: raised ? 50 : lift ? 40 + fan.index : fan.index + 1,
-    marginLeft: fan.index === 0 ? 0 : overlap,
+    marginLeft: fan.index === 0 ? 0 : fan.squeeze ? `calc(${overlap} - ${fan.squeeze}px)` : overlap,
     transition: 'transform 160ms ease-out',
   };
 }
@@ -3022,6 +3023,17 @@ export function HandFan({
   const rowRef = useRef<HTMLDivElement>(null);
   /** ขนาดที่วัดจาก layout: หน้าต่าง / ทั้งแถว / การ์ดหนึ่งใบ / ระยะระหว่างใบ */
   const [geo, setGeo] = useState({ win: 0, row: 0, card: 0, step: 1 });
+  /** ถูกถามให้เลือกการ์ดจากมือ (only): ซ้อนการ์ดเพิ่มให้ทุกใบพอดีหน้าต่าง แทนการเลื่อน */
+  const [squeeze, setSqueeze] = useState(0);
+  const squeezeRef = useRef(0);
+  // ถูกถามให้เลือกการ์ดจากมือ (choice card / multiCard ของผู้เล่นนี้ที่ตัวเลือกอยู่ในมือ) = ซ้อนให้พอดีด้วย
+  const askHand = useGame((s) => {
+    const c = s.state.choice;
+    if (!c || c.player !== player || (c.kind !== 'card' && c.kind !== 'multiCard')) return false;
+    const h = s.state.players[player].hand;
+    return c.candidates.some((id) => h.includes(id));
+  });
+  const fit = onlyKey !== undefined || askHand;
   const overflow = geo.row > geo.win + 1;
   const maxOffset = overflow ? geo.row - geo.win : 0;
   const [offset, setOffsetState] = useState(0);
@@ -3048,6 +3060,21 @@ export function HandFan({
       // 2VS2: พัดกินครึ่งจอ เว้นขอบแค่นิดเดียว
       const win = split ? outer.clientWidth - 40 : Math.min(outer.clientWidth, Math.max(HAND_MIN_WINDOW, outer.clientWidth - HAND_SIDE * 2));
       const row = last.offsetLeft + last.offsetWidth - first.offsetLeft;
+      // โหมดเลือกการ์ด: คำนวณการซ้อนเพิ่มจากความยาวแถวแบบไม่ซ้อนเพิ่ม · การ์ดยังเห็นอย่างน้อย 40px ต่อใบ (เกินนั้นค่อยเลื่อน)
+      if (fit && kids.length > 1) {
+        const natural = row + squeezeRef.current * (kids.length - 1);
+        const naturalStep = step + squeezeRef.current;
+        const want = Math.max(0, Math.min(naturalStep - 40, (natural - win) / (kids.length - 1)));
+        if (Math.abs(want - squeezeRef.current) > 0.5) {
+          squeezeRef.current = want;
+          setSqueeze(want);
+          return; // วัดใหม่หลังซ้อนแล้ว (effect ด้านล่าง)
+        }
+      } else if (squeezeRef.current !== 0) {
+        squeezeRef.current = 0;
+        setSqueeze(0);
+        return;
+      }
       maxRef.current = row > win + 1 ? row - win : 0;
       setGeo({ win, row, card, step });
       // จั่ว/ได้การ์ดขึ้นมือ (ใบใหม่ต่อท้าย): เลื่อนไปให้เห็นใบใหม่ · มือลดลง: ไม่ให้เลื่อนเลยขอบ
@@ -3058,7 +3085,7 @@ export function HandFan({
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items.length, split]);
+  }, [items.length, split, squeeze, fit]);
 
   // เลือกการ์ดที่อยู่ชิดขอบ: เลื่อนให้เห็นทั้งใบ (เมนูเล่นการ์ดจะได้ไม่ถูกตัด)
   const showCard = (i: number) => {
@@ -3223,9 +3250,9 @@ export function HandFan({
             {items.map((it, index) =>
               it.slot ? (
                 // ช่องของเมจิกที่ยังร่ายไม่จบ: การ์ดพักในช่องเดิม ยกขึ้นเล็กน้อย ซ้อนกับใบข้าง ๆ ตามลำดับเหมือนการ์ดในมือ
-                <CastSlot key={`slot-${it.id}`} cardId={it.id} top={top} fan={{ index, off: index - center, spread, top, layout }} />
+                <CastSlot key={`slot-${it.id}`} cardId={it.id} top={top} fan={{ index, off: index - center, spread, top, layout, squeeze }} />
               ) : (
-                <HandCard key={it.id} cardId={it.id} hidden={hidden} shown={hidden ? undefined : hand} fan={{ index, off: index - center, spread, top, layout }} dimUnusable={dimUnusable} />
+                <HandCard key={it.id} cardId={it.id} hidden={hidden} shown={hidden ? undefined : hand} fan={{ index, off: index - center, spread, top, layout, squeeze }} dimUnusable={dimUnusable} />
               ),
             )}
           </div>

@@ -8475,7 +8475,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         if (currentBp(s, db, id) <= 0) zero.push(id);
       }
       if (zero.length > 0) s.bpZeroTurn = s.turn;
-      if (step.destroyAtZero || destroyOppAtZeroSource(s, db, me)) for (const id of zero) if (onField(ctx, id)) destroyCard(ctx, id, me, { bySource: item.sourceId, effect: true });
+      // จำการ์ดที่ทำลาย (เอแคลร์-ชิฟฟอน: "ต่อสปิริตที่ถูกทำลาย 1 ตัว จั่ว 1 ใบ" = CountPer destroyedByThis · ผู้เล่นแจ้ง 86.8.4)
+      if (step.destroyAtZero || destroyOppAtZeroSource(s, db, me)) for (const id of zero) if (onField(ctx, id)) { recordDestroyed(ctx, item, id); destroyCard(ctx, id, me, { bySource: item.sourceId, effect: true }); }
       exhaustAtZero(ctx, me, zero);
       return;
     }

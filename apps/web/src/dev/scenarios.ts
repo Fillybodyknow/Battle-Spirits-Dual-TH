@@ -243,6 +243,17 @@ const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
       for (let i = 0; i < 4; i++) hand('p2', FILLER);
     },
   },
+  handpick: {
+    title: 'เลือกการ์ดจากมือ 17 ใบ (พัดซ้อนให้พอดีจอ)',
+    setup: (s, put, hand) => {
+      put('p1', FILLER, 1);
+      for (let i = 0; i < 17; i++) hand('p1', i % 2 ? '[ชุดนักเรียน] อัน' : '[ชุดนักเรียน] โชโกะ');
+      put('p2', FILLER, 1);
+      for (let i = 0; i < 4; i++) hand('p2', FILLER);
+      // ใช้ คิวท์×คิวท์ (เมนสเต็ป) = เลือกการ์ดสปิริตดีว่าในมือกี่ใบก็ได้
+      hand('p1', 'คิวท์×คิวท์');
+    },
+  },
   friend: {
     title: 'Friend: แอนโจมตี → เปิดใบบนสุด (ฟรีดา-ไลฟา เน็กซ์ดีว่า = Soul Burst ทันที) · ใบถัดไปโชโกะ',
     setup: (s, put, hand) => {
