@@ -290,8 +290,8 @@ export const BS07_SCRIPTS: Record<string, CardScript> = {
     },
     soloPart([2], 'โรส-เบอร์รี่'),
   ],
-  '[ราชินีกำแพงเหล็ก] รีเซ่-โดรมเวล': [
-    { kind: 'selfCostIf', cost: 8, if: { allyHas: { nameIncludes: ['รีเซ่-โดรมเวล'] } } },
+  '[ราชินีกำแพงเหล็ก] รีเซ่-โครมเวล': [
+    { kind: 'selfCostIf', cost: 8, if: { allyHas: { nameIncludes: ['รีเซ่-โครมเวล'] } } },
     { kind: 'effectImmune', levels: [2, 3], scope: { own: { team: ABS } }, colors: ['yellow', 'blue'], types: ULTRA },
   ],
   '[กุลสตรีแห่งสนธยา] เลยา-ควาโทร': [
@@ -437,7 +437,7 @@ export const BS07_SCRIPTS: Record<string, CardScript> = {
       steps: [{ do: 'bounceOpponent', filter: { types: SPIRIT }, to: 'deckBottom', per: { subjectBraves: true } }],
     },
   ],
-  'รีเซ่-โดรมเวล': [
+  'รีเซ่-โครมเวล': [
     { kind: 'onStageReplace', levels: [1, 2, 3], if: soulOnSelf },
     { kind: 'effectImmune', levels: [3], scope: { ownFamily: PRIVATE }, types: ['spirit', 'ultimate'] },
   ],

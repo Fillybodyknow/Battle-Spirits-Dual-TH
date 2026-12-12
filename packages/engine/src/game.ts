@@ -33,6 +33,7 @@ import {
   exhaustIgnoreSource,
   hasEvolutionNow,
   summonBanned,
+  isSealed,
   summonConditionOk,
   onStageAbilities,
   effectsNegated,
@@ -457,6 +458,8 @@ function drawStep(ctx: Ctx): void {
   const player = s.turnPlayer;
   // 1VS2: ฝั่งที่เล่นคนเดียวจั่ว 2 ใบ
   let count = (s.solo === player ? 2 : 1) + (s.drawStepExtra ?? 0);
+  // BSC05 ฟลาม X: เทิร์นนี้จั่วการ์ดไม่ได้
+  if ((s.drawBans ?? []).some((b) => b.player === player && b.turn === s.turn)) count = -99;
   delete s.drawStepExtra;
   const team = !!s.players[player].partner;
   const perSeat = s.drawStepExtraSeats ?? [0, 0];
@@ -793,6 +796,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     if (!flash) requireMain(ctx, player);
     // อัญเชิญจากแทรช (ร็อคแฮนด์ / มุเมอิ): ต้องมีเอฟเฟกต์อนุญาตในจังหวะนี้
     const inTrash = s.players[player].trashCards.includes(cardId);
+    const fromOutside = !inTrash && (s.shownCards ?? []).includes(cardId);
     const trashRule = inTrash ? trashSummonRule(s, db, player, cardId) : null;
     if (inTrash && !trashRule) fail('NOT_IN_HAND', 'อัญเชิญการ์ดนี้จากแทรชไม่ได้ในตอนนี้');
     if (inTrash && braveOnto) fail('WRONG_PHASE', 'การ์ดจากแทรชรวมร่างทันทีไม่ได้');
@@ -1036,7 +1040,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     if (flash && !inTrash && quick?.then && p.field.includes(cardId)) {
       enqueue(ctx, { controller: player, sourceId: cardId, source: quick.source, steps: quick.then, paidWithSoul: false, trashWhenDone: false });
     }
-    if (p.field.includes(cardId)) queueSummonTriggers(ctx, cardId, newBatch(ctx), { paidWithSoul, fromTrash: inTrash, from: inTrash ? 'trash' : 'hand', ...(asCost ? {} : { paidOriginal: true }) });
+    if (p.field.includes(cardId)) queueSummonTriggers(ctx, cardId, newBatch(ctx), { paidWithSoul, fromTrash: inTrash, from: inTrash ? 'trash' : 'hand', ...(fromOutside ? { fromOutside: true } : {}), ...(asCost ? {} : { paidOriginal: true }) });
     runQueue(ctx);
   },
 
@@ -2025,6 +2029,7 @@ function beginAttack(ctx: Ctx, player: PlayerId, attackerId: string, fa: { attac
     // เลเวลเพิ่มระหว่างเอฟเฟกต์ตอนประกาศโจมตี = "เมื่อโจมตี" ที่เพิ่งเข้าเงื่อนไขทำงานได้ (recheckAttackLevel ใน effects.ts)
     s.battle.attackWindow = true;
     s.battle.attackLevels = [cardLevel(s, ctx.db, attackerId)];
+    s.battle.attackSealSeen = isSealed(s, player);
     for (const id of [...s.players[player].field]) queueTriggers(ctx, id, 'allyAttack', batch, { subject: attackerId });
     // BS30 โบอาอัป: "ในเทิร์นนี้ สปิริต…ของเราได้รับ [เมื่อสปิริตนี้โจมตี] …"
     for (const t of s.turnTriggers ?? []) {
@@ -2159,6 +2164,33 @@ function resolveBattle(ctx: Ctx): void {
     // BS35 กลอเรียส-ชีพ: ไลฟ์จะลดโดยคู่แข่ง = เจ้าของไลฟ์เลือกทิ้งเด็คแทนได้ (ถามครั้งเดียวต่อการต่อสู้ · พักการตัดสินผลไว้ระหว่างถาม)
     if (dmg > 0 && !battle.lifeGuard) {
       const g = lifeMillGuardSource(s, db, defender);
+      // BSC05 ลอเรีย ไชเกิร์ล: นำสปิริตนี้กลับไปใต้สุดเด็คแทนไลฟ์ลด
+      const sb = g ? null : staticSources(s, db, [defender], 'lifeLossSelfBottomGuard').find((src) => {
+        const a = db.get(s.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'lifeLossSelfBottomGuard' && x.source === src.source);
+        return a?.kind === 'lifeLossSelfBottomGuard' && conditionHolds(s, src.cardId, a.if, false, false, db) && s.players[defender].field.includes(src.cardId);
+      });
+      if (sb) {
+        battle.lifeGuard = 'asked';
+        const name = db.get(s.cards[sb.cardId]!.cardNo).name;
+        enqueue(ctx, {
+          controller: defender,
+          sourceId: sb.cardId,
+          source: sb.source,
+          steps: [{ do: 'chooseOne', options: [{ label: `นำ${name}กลับไปใต้สุดเด็ค: ไลฟ์ไม่ลด`, steps: [{ do: 'lifeGuardSelfBottom' }] }, { label: 'ไม่ใช้: เสียไลฟ์ตามปกติ', steps: [] }] }],
+          paidWithSoul: false,
+          trashWhenDone: false,
+        });
+        runQueue(ctx);
+        if (s.winner || !s.battle) return;
+        if (s.choice) {
+          s.resume = 'resolveBattle';
+          return;
+        }
+        if (!inBattle(s, battle.attackerId)) {
+          endBattle(ctx);
+          return;
+        }
+      }
       if (g) {
         battle.lifeGuard = 'asked';
         const name = db.get(s.cards[g.cardId]!.cardNo).name;

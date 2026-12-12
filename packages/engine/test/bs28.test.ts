@@ -274,6 +274,17 @@ describe('BS28 แดงอื่น ๆ', () => {
     expect(currentBp(s, db, tiga)).toBe(bp + 10000);
   });
 
+  it('ริโวล-ทีก้า: Seal ด้วยเอฟเฟกต์ตอนโจมตี → Bombardment ระหว่าง Seal ทำงานในการโจมตีเดียวกัน (ผู้เล่นแจ้ง 86.8.2)', () => {
+    let s = setup();
+    const tiga = put(s, 'p1', TIGA, 3, true); // โซลคอร์บนสปิริตนี้
+    const hand = s.players.p1.hand.length;
+    s = attack(s, tiga);
+    s = option(s, 'Seal');
+    s = resolve(s, [], 'Bombard');
+    expect(s.players.p1.life.some((c) => s.cores[c]!.isSoul)).toBe(true);
+    expect(s.players.p1.hand.length).toBe(hand + 2);
+  });
+
   it('ริโวล-ทีก้า: เปิดเจอสิบมงกุฎ = ไลฟ์คู่แข่งลด · แคนนอน-พูม่า Lv2 ระหว่าง Seal = เปิด 3 ใบ', () => {
     let s = setup();
     const tiga = put(s, 'p1', TIGA, 3);

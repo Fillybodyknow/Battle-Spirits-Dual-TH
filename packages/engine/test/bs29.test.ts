@@ -157,7 +157,7 @@ const RINGTAIL_BP = 2000;
 describe('BS29 แดง', () => {
   it('ทุกการ์ดของชุด BS29 มีสคริปต์ครบทุกบรรทัด (24 ใบสีแดง)', () => {
     const cards = db.all().filter((c) => c.set === 'BS29');
-    expect(cards.filter((c) => c.colors.includes('red')).length).toBe(24);
+    expect(cards.filter((c) => c.colors.includes('red') && c.cardNo.startsWith('BS38')).length).toBe(24);
     for (const c of cards) expect(c.abilities.length, c.name).toBeGreaterThan(0);
   });
 
@@ -328,7 +328,7 @@ const useMagic = (s: GameState, id: string, timing: 'main' | 'flash', player: Pl
 
 describe('BS29 ขาว', () => {
   it('ทุกการ์ดสีขาวมีสคริปต์ (23 ใบ)', () => {
-    const cards = db.all().filter((c) => c.set === 'BS29' && c.colors.includes('white'));
+    const cards = db.all().filter((c) => c.set === 'BS29' && c.colors.includes('white') && c.cardNo.startsWith('BS38'));
     expect(cards.length).toBe(23);
   });
 
@@ -465,7 +465,7 @@ const outside = (s: GameState, player: PlayerId, cardNo: string) => {
 
 describe('BS29 ฟ้า', () => {
   it('การ์ดสีฟ้า 23 ใบ', () => {
-    expect(db.all().filter((c) => c.set === 'BS29' && c.colors.includes('blue')).length).toBe(23);
+    expect(db.all().filter((c) => c.set === 'BS29' && c.colors.includes('blue') && c.cardNo.startsWith('BS38')).length).toBe(23);
   });
 
   it('ซึจิบุตะ-เกียร์: แอทแท็คสเต็ปของเรา เอฟเฟกต์ทิ้งเด็คคู่แข่ง +1 (เมนสเต็ปไม่เพิ่ม)', () => {
@@ -756,7 +756,7 @@ const PURPLE_CHEAP = db.all().find((c) => c.type === 'spirit' && c.colors.includ
 
 describe('BS29 ม่วง', () => {
   it('การ์ดสีม่วง 23 ใบ', () => {
-    expect(db.all().filter((c) => c.set === 'BS29' && c.colors.includes('purple')).length).toBe(23);
+    expect(db.all().filter((c) => c.set === 'BS29' && c.colors.includes('purple') && c.cardNo.startsWith('BS38')).length).toBe(23);
   });
 
   it('แม็กนาไมเซอร์ Triple U Trigger: ฮิต 3 ครั้ง = คอร์ 2 เม็ด×3 ลงแทรช + ไลฟ์ 1 ลงแทรช + ทิ้งมือคู่แข่ง 2 ใบ · พาเลสเคปจั่วต่อครั้งที่ฮิต', () => {

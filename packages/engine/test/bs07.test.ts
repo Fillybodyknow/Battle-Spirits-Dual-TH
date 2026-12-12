@@ -121,9 +121,9 @@ describe('Booster Set 07', () => {
     expect(fails(s, { type: 'onStage', player: 'p1', cardId: kasane, source: onStageSource(kasane, s) })).toBe('ok');
   });
 
-  it('รีเซ่-โดรมเวล: On Stage แล้วเสื่อมสภาพแทนกลับใต้เด็คได้ · ถูกอัญเชิญโดย On Stage = โมโมะทำลายแทนกลับขึ้นมือ', () => {
+  it('รีเซ่-โครมเวล: On Stage แล้วเสื่อมสภาพแทนกลับใต้เด็คได้ · ถูกอัญเชิญโดย On Stage = โมโมะทำลายแทนกลับขึ้นมือ', () => {
     let s = setup();
-    put(s, 'p1', no('รีเซ่-โดรมเวล'), 1, true);
+    put(s, 'p1', no('รีเซ่-โครมเวล'), 1, true);
     const momo = put(s, 'p1', no('โมโมะ-กิวมอนเจ'), 1);
     const big = inHand(s, 'p1', no('[เจ้าหญิงเสียงผู้ร้อนแรง] โมโมะ-กิวมอนเจ'));
     const opp = put(s, 'p2', DARIU, 1);

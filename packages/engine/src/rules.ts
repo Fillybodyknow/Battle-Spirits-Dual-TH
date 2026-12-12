@@ -101,6 +101,11 @@ export function noBravingSource(state: GameState, db: CardDatabase, hostId: stri
 }
 
 /** อิมาจินเบรฟ (กติกา 17): รวมร่างได้ 2 ฝั่ง */
+/** PB16 เทพมารแสง: อิมาจินในรูปแบบสปิริตที่โจมตี/ป้องกันได้ */
+export function imagineBattles(state: GameState, db: CardDatabase, cardId: string): boolean {
+  return !effectsNegated(state, db, cardId) && db.get(state.cards[cardId]!.cardNo).abilities.some((a) => a.kind === 'imagineBattles');
+}
+
 export function isImagine(def: CardDef): boolean {
   return !!def.braveCondition?.imagine;
 }
@@ -694,20 +699,28 @@ function extraSymbolsGain(state: GameState, db: CardDatabase, cardId: string): P
     if (ab.kind !== 'extraSymbol' || ab.granted || ab.allies || !ab.levels.includes(level) || !conditionHolds(state, cardId, ab.if, false, false, db)) continue;
     if (timingLocked(state, db, cardId, ab)) continue;
     // BS12 เซ็นจู: ต่อจำนวนการ์ดของเราที่ตรงตัวกรอง (เน็กซัส)
-    const k0 = ab.perAllies ? countAllies(state, db, state.cards[cardId]!.owner, ab.perAllies) : ab.perBraves ? countBraves(state, db, state.cards[cardId]!.owner, ab.perBraves) : ab.perOutside ? outsideCount(state, db, state.cards[cardId]!.owner, ab.perOutside) : 1;
+    const k0 = ab.perSongs ? (state.players[state.cards[cardId]!.owner].songs ?? []).length : ab.perAllies ? countAllies(state, db, state.cards[cardId]!.owner, ab.perAllies) : ab.perBraves ? countBraves(state, db, state.cards[cardId]!.owner, ab.perBraves) : ab.perOutside ? outsideCount(state, db, state.cards[cardId]!.owner, ab.perOutside) : 1;
     const k = ab.perDiv ? Math.floor(k0 / ab.perDiv) : k0;
     if (k <= 0) continue;
     out[ab.color] = (out[ab.color] ?? 0) + ab.count * k;
   }
   // การ์ดของเราที่ให้ผลกับสปิริตเราที่ตรงตัวกรองทั้งหมด (เซ็นโงคุฮิเมะ มาคินะ)
   const owner = state.cards[cardId]!.owner;
+  const stacked = new Set<string>();
   for (const src of state.players[owner].field) {
     if (effectsNegated(state, db, src)) continue;
     const lv = cardLevel(state, db, src);
     for (const ab of db.get(state.cards[src]!.cardNo).abilities) {
       if (ab.kind !== 'extraSymbol' || !ab.allies || ab.granted || !ab.levels.includes(lv) || !conditionHolds(state, src, ab.if, false, false, db)) continue;
       if (!matchesFilter(state, db, cardId, ab.allies)) continue;
-      out[ab.color] = (out[ab.color] ?? 0) + ab.count;
+      // BSC05 แคสซี่: "ไม่ซ้อนกัน" = ชื่อเดียวกันนับครั้งเดียว
+      if (ab.noStack) {
+        const key = `${db.get(state.cards[src]!.cardNo).name}:${ab.source}`;
+        if (stacked.has(key)) continue;
+        stacked.add(key);
+      }
+      const k = ab.perSongs ? (state.players[owner].songs ?? []).length : 1;
+      if (k > 0) out[ab.color] = (out[ab.color] ?? 0) + ab.count * k;
     }
   }
   // BS11 ฮะจิริว: เจ็มเหมือนฮะจิริว (ส่วนต่างจากเจ็มที่พิมพ์ของการ์ดนี้)
@@ -955,6 +968,11 @@ export function conditionHolds(
   }
   // ---------------- BS07
   if ('songsAtLeast' in cond) return (owner.songs ?? []).length >= cond.songsAtLeast;
+  if ('alliesDistinctNamesAtLeast' in cond && db) {
+    const names = new Set(owner.field.filter((id) => isSpiritLike(db.get(state.cards[id]!.cardNo)) && matchesFilter(state, db, id, cond.alliesDistinctNamesAtLeast.filter)).map((id) => db.get(state.cards[id]!.cardNo).name));
+    return names.size >= cond.alliesDistinctNamesAtLeast.count;
+  }
+  if ('alliesDistinctTeamsAtLeast' in cond && db) return distinctTeamAllies(state, db, card.owner) >= cond.alliesDistinctTeamsAtLeast;
   if ('inUnit' in cond) return !!state.battle?.unit?.includes(sourceId);
   // BSC04 ชุดซานต้า: ผู้รวมร่าง (การ์ดนี้) มีเผ่านี้ที่พิมพ์บนการ์ด
   if ('selfFamily' in cond) return !!db && db.get(card.cardNo).family.includes(cond.selfFamily);
@@ -1330,6 +1348,7 @@ export function matchesFilter(state: GameState, db: CardDatabase, cardId: string
   }
   // ---------------- BS07
   if (filter.team && !cardTeams(state, db, cardId).includes(filter.team)) return false;
+  if (filter.notTeam && cardTeams(state, db, cardId).includes(filter.notTeam)) return false;
   if (filter.teamsAny && !filter.teamsAny.some((t) => cardTeams(state, db, cardId).includes(t))) return false;
   if (filter.magicType && !def.magicTypes.includes(filter.magicType)) return false;
   if (filter.hasOnStage && !def.abilities.some((a) => a.kind === 'onStage' && a.keyword)) return false;
@@ -1615,6 +1634,7 @@ export function costBlockBan(state: GameState, db: CardDatabase, attackerId: str
       // BSC02 วันหยุดของดีว่า: ไม่ถูกป้องกันโดยสปิริตใด ๆ
       if (ab.bySpirits && ['spirit', 'brave'].includes(db.get(state.cards[blockerId]!.cardNo).type)) return { cardId: id, source: ab.source };
       if (ab.byUltimates && db.get(state.cards[blockerId]!.cardNo).type === 'ultimate') return { cardId: id, source: ab.source };
+      if (ab.blockerMaxBp !== undefined && ['spirit', 'brave'].includes(db.get(state.cards[blockerId]!.cardNo).type) && currentBp(state, db, blockerId) <= ab.blockerMaxBp) return { cardId: id, source: ab.source };
       // BSC22 เชย์รอน: ไม่ถูกป้องกันโดยสปิริต/อัลติเมทที่มีคอร์ N เม็ดพอดี
       if (ab.blockerCores !== undefined && state.cards[blockerId]!.cores.length === ab.blockerCores) return { cardId: id, source: ab.source };
     }
@@ -1623,6 +1643,27 @@ export function costBlockBan(state: GameState, db: CardDatabase, attackerId: str
 }
 
 /** จำนวนชื่อทีมที่แตกต่างกันของสปิริตเรา */
+/** BSC05 Diva's Rush: จำนวนสปิริตของเราสูงสุดที่จับคู่ให้มีชื่อทีมต่างกันได้ (ตัวละ 1 ทีม) */
+export function distinctTeamAllies(state: GameState, db: CardDatabase, player: PlayerId): number {
+  const teams = state.players[player].field.filter((id) => isSpiritLike(db.get(state.cards[id]!.cardNo))).map((id) => cardTeams(state, db, id)).filter((t) => t.length > 0);
+  const owner = new Map<string, number>();
+  const tryAssign = (i: number, seen: Set<string>): boolean => {
+    for (const t of teams[i]!) {
+      if (seen.has(t)) continue;
+      seen.add(t);
+      const o = owner.get(t);
+      if (o === undefined || tryAssign(o, seen)) {
+        owner.set(t, i);
+        return true;
+      }
+    }
+    return false;
+  };
+  let n = 0;
+  for (let i = 0; i < teams.length; i++) if (tryAssign(i, new Set())) n++;
+  return n;
+}
+
 export function distinctTeams(state: GameState, db: CardDatabase, player: PlayerId): number {
   const set = new Set<string>();
   for (const id of state.players[player].field) {
@@ -2256,6 +2297,7 @@ export function effectBlocker(
         // BS23 ลูนาเทค (Heavy Shield : เปลี่ยนแปลง): สีเดียวกับสีที่การ์ดที่ได้รับผลมีตอนนี้
         if (ab.ownColors && !cardColors(state, db, targetId).some((c) => srcColors.has(c))) continue;
         if (ab.types && !ab.types.includes(srcType)) continue;
+        if (ab.sourceTeam && !(state.cards[sourceId] && cardTeams(state, db, sourceId).includes(ab.sourceTeam))) continue;
         // BS30 หอคอยรวมแสงจันทร์: สีตาม Shield ของการ์ดที่ได้รับผล
         if (ab.shieldColorsOfTarget && !shieldColorsOf(state, db, targetId).some((c) => srcColors.has(c as never))) continue;
         // BS28 กรอสโซ-เทริอุมัน: "ไม่รับผลเอฟเฟกต์เบิร์สของคู่แข่ง" = เอฟเฟกต์ที่กำลังทำงานอยู่ตอนนี้เป็นเบิร์สของการ์ดต้นเหตุ
@@ -3832,7 +3874,7 @@ export function canAttackWith(state: GameState, db: CardDatabase, cardId: string
   if (!isSpiritLike(def) || (card.state !== 'refresh' && !attackAgainOk(state, cardId))) return false;
   // อิมาจินเบรฟในรูปแบบสปิริตโจมตีไม่ได้ (กติกา 17 ข้อ 5 · ไม่ใช่เอฟเฟกต์ = ลบไม่ได้)
   // BS29 สกอร์-สเปียร์ REVIVAL: ถือว่าเป็นสปิริต = โจมตีได้เทิร์นละ 1 ครั้ง
-  if (isImagine(def)) {
+  if (isImagine(def) && !imagineBattles(state, db, cardId)) {
     const st = braveSpiritStatsOf(state, db, cardId);
     if (!st?.imagine) return false;
     const rec = state.attackedThisTurn;
@@ -3972,7 +4014,7 @@ export function blockersFor(state: GameState, db: CardDatabase, defender: Player
     const card = state.cards[id]!;
     const def = db.get(card.cardNo);
     if (b?.blockers.includes(id)) return false; // ประกาศป้องกันไปแล้ว (ป้องกันได้แม้เสื่อมสภาพก็ไม่นับซ้ำ)
-    if (isImagine(def)) return false; // อิมาจินเบรฟป้องกันไม่ได้ (กติกา 17 ข้อ 5)
+    if (isImagine(def) && !imagineBattles(state, db, id)) return false; // อิมาจินเบรฟป้องกันไม่ได้ (กติกา 17 ข้อ 5 · PB16 เทพมารแสง = ได้)
     if (b?.noBlockIds?.includes(id)) return false; // BSC04 ฟงนีน่า: ในการต่อสู้นี้ป้องกันไม่ได้
     if (b?.blockFilter && !matchesFilter(state, db, id, b.blockFilter)) return false;
     // BS28 สีดา: สปิริตของเราที่ตรงตัวกรองป้องกันผู้โจมตีที่มีเอฟเฟกต์ "ไม่ถูกป้องกัน" ได้
@@ -4301,6 +4343,11 @@ export function showdownBp(state: GameState, db: CardDatabase, cardId: string): 
 export function summonBanned(state: GameState, db: CardDatabase, player: PlayerId, def: CardDef): boolean {
   if (handColorBanned(state, player, def)) return true;
   if (summonCapReached(state, db, player, def)) return true;
+  return summonBanHit(state, player, def);
+}
+
+/** ในเทิร์นนี้ player ถูกห้ามอัญเชิญการ์ดนี้ (summonBans: เฮียวจินดราก้อน / SD36 Soul Drive ฯลฯ) · ใช้กับการอัญเชิญทุกรูปแบบ รวมด้วยเอฟเฟกต์ (ผู้เล่นแจ้ง 86.8.2) */
+export function summonBanHit(state: GameState, player: PlayerId, def: CardDef): boolean {
   return (state.summonBans ?? []).some((b) => b.player === player && state.turn >= b.turn && state.turn <= (b.untilTurn ?? b.turn) && b.types.includes(def.type) && def.cost <= b.maxCost);
 }
 

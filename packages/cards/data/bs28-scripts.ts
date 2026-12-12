@@ -528,4 +528,59 @@ export const BS28_SCRIPTS: Record<string, CardScript> = {
     { kind: 'accelFreeSummon', levels: ALL3 },
     { kind: 'allyAttackLowLevelUnblock', levels: L3, if: { all: [sealed, { ownAttackStep: true }] }, attacker: EMPEROR_OR_CROWN, maxLevel: 2 },
   ],
+  // ---------------- โปรโม BSC29 / LM16 (Accel ทั่วไป: เปิด 3 ใบเลือกอิมาจิน+จักรพรรดิเทพ/สิบมงกุฎ · "เมื่ออัญเชิญจากนอกมือ" = summonedFromOutside)
+  // BSC29-P001
+  'จักรกลปีมะแมลำดับที่สี่ กลอเรียส-แรคคูน': [
+    accel('main', 4, { white: 2 }, [
+      may('เปิดการ์ดบนสุดเด็ค 3 ใบ: นำเบรฟ [อิมาจิน] 1 ใบ และสปิริต [จักรพรรดิเทพ]/[สิบมงกุฎ] 1 ใบขึ้นมือ (ที่เหลือทิ้ง)', [{ do: 'revealPickEach', count: 3, filters: [{ types: ['brave'], family: 'อิมาจิน' }, EMPEROR_OR_CROWN] }], { deckAtLeast: 1 }),
+    ]),
+    onSummon(ALL2, [
+      { do: 'when', if: { summonedFromOutside: true }, steps: [may('อัญเชิญการ์ดเบรฟ [อิมาจิน] ในมือ 1 ใบไม่จ่ายคอสต์', [{ do: 'summonFromHandFree', filter: { types: ['brave'], family: 'อิมาจิน' } }], { handHas: { types: ['brave'], family: 'อิมาจิน' } })] },
+    ]),
+  ],
+  // BSC29-P002
+  'นักบวชปีวอกลำดับที่เจ็ด อนคอต-มาร์ลิน': [
+    accel('main', 4, { yellow: 2 }, [
+      may('เปิดการ์ดบนสุดเด็ค 3 ใบ: นำเบรฟ [อิมาจิน] 1 ใบ และสปิริต [จักรพรรดิเทพ]/[สิบมงกุฎ] 1 ใบขึ้นมือ (ที่เหลือทิ้ง)', [{ do: 'revealPickEach', count: 3, filters: [{ types: ['brave'], family: 'อิมาจิน' }, EMPEROR_OR_CROWN] }], { deckAtLeast: 1 }),
+    ]),
+    onSummon(ALL3, [
+      { do: 'when', if: { summonedFromOutside: true }, steps: [may('อัญเชิญการ์ดเบรฟ [อิมาจิน] ในมือ 1 ใบไม่จ่ายคอสต์', [{ do: 'summonFromHandFree', filter: { types: ['brave'], family: 'อิมาจิน' } }], { handHas: { types: ['brave'], family: 'อิมาจิน' } })] },
+    ]),
+  ],
+  // BSC29-P003
+  'นักพรตปีกุนลำดับที่สิบ คาลามิตี้-อูริ': [
+    accel('main', 4, { blue: 2 }, [
+      may('เปิดการ์ดบนสุดเด็ค 3 ใบ: นำเบรฟ [อิมาจิน] 1 ใบ และสปิริต [จักรพรรดิเทพ]/[สิบมงกุฎ] 1 ใบขึ้นมือ (ที่เหลือทิ้ง)', [{ do: 'revealPickEach', count: 3, filters: [{ types: ['brave'], family: 'อิมาจิน' }, EMPEROR_OR_CROWN] }], { deckAtLeast: 1 }),
+    ]),
+    onSummon(ALL2, [
+      { do: 'when', if: { summonedFromOutside: true }, steps: [may('อัญเชิญการ์ดเบรฟ [อิมาจิน] ในมือ 1 ใบไม่จ่ายคอสต์', [{ do: 'summonFromHandFree', filter: { types: ['brave'], family: 'อิมาจิน' } }], { handHas: { types: ['brave'], family: 'อิมาจิน' } })] },
+    ]),
+  ],
+  // LM16-P01
+  'สมิงปีขาลลำดับที่หนึ่ง ริโวล-โคเลออน': [
+    accel('main', 4, { red: 2 }, [
+      may('เปิดการ์ดบนสุดเด็ค 3 ใบ: นำเบรฟ [อิมาจิน] 1 ใบ และสปิริต [จักรพรรดิเทพ]/[สิบมงกุฎ] 1 ใบขึ้นมือ (ที่เหลือทิ้ง)', [{ do: 'revealPickEach', count: 3, filters: [{ types: ['brave'], family: 'อิมาจิน' }, EMPEROR_OR_CROWN] }], { deckAtLeast: 1 }),
+    ]),
+    onSummon(ALL3, [
+      { do: 'when', if: { summonedFromOutside: true }, steps: [may('อัญเชิญการ์ดเบรฟ [อิมาจิน] ในมือ 1 ใบไม่จ่ายคอสต์', [{ do: 'summonFromHandFree', filter: { types: ['brave'], family: 'อิมาจิน' } }], { handHas: { types: ['brave'], family: 'อิมาจิน' } })] },
+    ]),
+  ],
+  // LM16-P02
+  'มังกรปีมะโรงลำดับที่เก้า อุโรโว-ดรา': [
+    accel('main', 4, { purple: 2 }, [
+      may('เปิดการ์ดบนสุดเด็ค 3 ใบ: นำเบรฟ [อิมาจิน] 1 ใบ และสปิริต [จักรพรรดิเทพ]/[สิบมงกุฎ] 1 ใบขึ้นมือ (ที่เหลือทิ้ง)', [{ do: 'revealPickEach', count: 3, filters: [{ types: ['brave'], family: 'อิมาจิน' }, EMPEROR_OR_CROWN] }], { deckAtLeast: 1 }),
+    ]),
+    onSummon(ALL3, [
+      { do: 'when', if: { summonedFromOutside: true }, steps: [may('อัญเชิญการ์ดเบรฟ [อิมาจิน] ในมือ 1 ใบไม่จ่ายคอสต์', [{ do: 'summonFromHandFree', filter: { types: ['brave'], family: 'อิมาจิน' } }], { handHas: { types: ['brave'], family: 'อิมาจิน' } })] },
+    ]),
+  ],
+  // LM16-P03
+  'วิหคปีระกาลำดับที่แปด เกล-ชิกเก้นไนท์': [
+    accel('main', 4, { green: 2 }, [
+      may('เปิดการ์ดบนสุดเด็ค 3 ใบ: นำเบรฟ [อิมาจิน] 1 ใบ และสปิริต [จักรพรรดิเทพ]/[สิบมงกุฎ] 1 ใบขึ้นมือ (ที่เหลือทิ้ง)', [{ do: 'revealPickEach', count: 3, filters: [{ types: ['brave'], family: 'อิมาจิน' }, EMPEROR_OR_CROWN] }], { deckAtLeast: 1 }),
+    ]),
+    onSummon(ALL2, [
+      { do: 'when', if: { summonedFromOutside: true }, steps: [may('อัญเชิญการ์ดเบรฟ [อิมาจิน] ในมือ 1 ใบไม่จ่ายคอสต์', [{ do: 'summonFromHandFree', filter: { types: ['brave'], family: 'อิมาจิน' } }], { handHas: { types: ['brave'], family: 'อิมาจิน' } })] },
+    ]),
+  ],
 };

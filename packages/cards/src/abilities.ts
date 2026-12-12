@@ -129,6 +129,14 @@ export type Condition =
   | { songsAtLeast: number }
   /** (trigger summon) การ์ดนี้ถูกอัญเชิญโดย On Stage */
   | { summonedByOnStage: true }
+  /** BSC05: อัญเชิญโดย Friend (summonedByFriend) */
+  | { summonedByFriend: true }
+  /** BSC29: การ์ดนี้ถูกอัญเชิญจากนอกมือ (手元から召喚したとき) */
+  | { summonedFromOutside: true }
+  /** BSC05 เซ็กเซีย X (Diva's Rush): สปิริตของเราที่ชื่อทีมต่างกันตั้งแต่ N ตัว */
+  | { alliesDistinctTeamsAtLeast: number }
+  /** LM16 เรย์-โอบะ: สปิริตของเราที่ตรงตัวกรอง ชื่อการ์ดต่างกันตั้งแต่ N ตัว */
+  | { alliesDistinctNamesAtLeast: { filter: CardFilter; count: number } }
   /** (trigger summon) การ์ดนี้ถูกอัญเชิญโดยเอฟเฟกต์ของการ์ดที่ตรงตัวกรอง */
   | { summonedBy: CardFilter }
   /** BS17 จูเนียส: trigger อัญเชิญนี้เกิดจากการอัญเชิญโดย Summon Bolt */
@@ -430,6 +438,8 @@ export interface CardFilter {
   // ---------------- BS07
   /** อยู่ในทีมนี้ */
   team?: string;
+  /** BSC05 นานากะ: ไม่มีทีมนี้ */
+  notTeam?: string;
   /** ไทป์ของเมจิค (เช่น เพลง) */
   magicType?: string;
   /** การ์ดมี On Stage */
@@ -788,6 +798,8 @@ export type Step =
   | {
       do: 'debuffChosenOpponent';
       amount: number;
+      /** BSC05 โฮคุโตะ เรดสตาร์: BP- เพิ่ม amount ต่อสปิริตของเราที่ตรงตัวกรอง 1 ตัว */
+      extraPerAllies?: { filter: CardFilter; amount: number };
       filter: CardFilter;
       /** BSC02 เวียร์จ: "ในการต่อสู้นี้" (ไม่ระบุ = ในเทิร์นนี้) */
       untilBattleEnd?: true;
@@ -865,6 +877,8 @@ export type Step =
   /** นำการ์ดของคู่แข่งที่ตรงตัวกรองทั้งหมดกลับขึ้นมือ */
   | {
       do: 'bounceAllOpponent';
+      /** BSC05 นานากะ แกรนด์บลู: ของผู้เล่นทุกคน */
+      bothSides?: true;
       filter: CardFilter;
       if?: Condition;
       /** deckTop / deckBottom = กลับไปไว้บนสุด/ใต้สุดเด็คโดยเรียงลำดับได้ */
@@ -884,13 +898,38 @@ export type Step =
    * แสดงใบบนสุดเด็ค N ใบ อัญเชิญไม่จ่ายคอสต์ใบที่ตรงตัวกรองได้สูงสุด max ใบ (null = กี่ใบก็ได้)
    * ที่เหลือไว้ใต้สุดเด็ค (เรียงลำดับได้)
    */
-  | { do: 'revealSummon'; count: number; filter: CardFilter; max: number | null; /** อัญเชิญโดยไม่สนเงื่อนไขอัญเชิญ */ ignoreCondition?: true; /** ที่เหลือ: ใต้สุดเด็ค (ค่าเริ่มต้น) / ลงแทรช / ขึ้นมือ (BS23 เจมิไนซ์) */ rest?: 'bottom' | 'trash' | 'hand' | /** BS28 ปราสาทสวรรค์เกราะ: ไว้บนสุดเด็คตามเดิม (เปิด 1 ใบ) */ 'top'; /** BSC02 ฮาร์ดบีท: "เมื่อสปิริตนี้ถูกอัญเชิญ" ไม่ทำงาน */ noTriggers?: true; /** BS35 Mealtiply (増食): จำนวนที่เปิด + mealtiplyBoost */ mealtiply?: true; /** BS29 แวนดีล: เปิดจนกว่าจะได้การ์ดที่ตรงตัวกรองครบ N ใบ (count ไม่ใช้) */ untilMatches?: number }
+  | { do: 'revealSummon'; count: number; filter: CardFilter; max: number | null; /** อัญเชิญโดยไม่สนเงื่อนไขอัญเชิญ */ ignoreCondition?: true; /** ที่เหลือ: ใต้สุดเด็ค (ค่าเริ่มต้น) / ลงแทรช / ขึ้นมือ (BS23 เจมิไนซ์) */ rest?: 'bottom' | 'trash' | 'hand' | /** BS28 ปราสาทสวรรค์เกราะ: ไว้บนสุดเด็คตามเดิม (เปิด 1 ใบ) */ 'top'; /** BSC02 ฮาร์ดบีท: "เมื่อสปิริตนี้ถูกอัญเชิญ" ไม่ทำงาน */ noTriggers?: true; /** BS35 Mealtiply (増食): จำนวนที่เปิด + mealtiplyBoost */ mealtiply?: true; /** BS29 แวนดีล: เปิดจนกว่าจะได้การ์ดที่ตรงตัวกรองครบ N ใบ (count ไม่ใช้) */ untilMatches?: number; /** BSC05 ราเควล: อัญเชิญในรูปแบบเสื่อมสภาพ */ exhausted?: true }
   /** BS29 แคสซิโอเปียซีล: นำคอร์จากวอยด์ count เม็ดวางข้างเด็คเรา · เอนด์สเต็ปของเรา ย้ายไปรีเสิร์ฟครั้งละ 1 เม็ด (ใช้ทำอย่างอื่นไม่ได้) */
   | { do: 'deckSideCores'; count: number }
+  /**
+   * BSC05 Friend (フレンド): เปิดใบบนสุดเด็คเรา 1 ใบ · การ์ดสปิริตเผ่า [ดีว่า] คอสต์ตรง (costs / maxCost / minCost) = อัญเชิญไม่จ่ายคอสต์ในรูปแบบเสื่อมสภาพได้ · ที่เหลือทิ้ง
+   * การ์ดที่ถูกเปิดอาจมี friendOpened (ขึ้นมือ / อัญเชิญ / วางเน็กซัส / Soul Burst) · คอสต์ที่ใช้เทียบ = friendCostAs บนสนาม · nameIncludes = ราเควล (การ์ดที่มีคำว่า "เพนตัน" แทนเผ่าดีว่า+คอสต์)
+   */
+  | { do: 'friend'; costs?: number[]; maxCost?: number; minCost?: number; nameIncludes?: string; /** บันริ-โซระ Lv2: อัญเชิญในรูปแบบฟื้นสภาพเมื่อเงื่อนไขจริง */ refreshIf?: Condition; /** เซนริ-ไทกะ: เมื่ออัญเชิญสปิริตด้วย Friend นี้ ทำต่อ */ then?: Step[] }
+  /** (engine ใช้ภายใน) Friend: การ์ดที่เปิดแล้วยังอยู่บนสุดเด็ค = ทิ้ง (ทัศนศึกษา: ขึ้นมือแทน · เนย์: เมจิคขึ้นมือแล้ว Friend อีกครั้ง) · friend = step Friend เดิม (ใช้ซ้ำ) */
+  | { do: 'friendRest'; cardId: string; friend: Extract<Step, { do: 'friend' }>; again?: true; /** ซาวาเอล: นำกลับไว้บนสุดเด็ค (ไม่ทิ้ง) */ keep?: true }
+  /** (engine ใช้ภายใน) Friend: Soul Burst ของการ์ดที่ถูกเปิด (การ์ดอยู่บนสุดเด็ค) */
+  | { do: 'openDeckBurst' }
+  /** PB16 เทพมารแสง Double Drive: ในการต่อสู้นี้ สปิริตนี้ BP + BP ของผู้รวมร่างอีกฝั่งของอิมาจิน (= BP รวมซ้ายขวา) */
+  | { do: 'ddBpSumOther' }
+  /** PB16 เทพมารแสง Double Drive: ในการต่อสู้นี้ สปิริตนี้ได้รับเจ็มของสปิริตอื่นของเราที่ตรงตัวกรองทั้งหมด */
+  | { do: 'symbolsFromAllies'; filter: CardFilter }
+  /** BSC05 รีเฟรน: นำการ์ดในมือเรา count ใบกลับไปไว้บนสุดเด็ค (opponent = การ์ดในมือคู่แข่ง สุ่ม/เลือก: กระเป๋านักเรียน · ผู้ใช้เอฟเฟกต์เลือกจากหลังการ์ด = สุ่ม) */
+  | { do: 'handToDeckTop'; count: number; opponent?: true }
+  /** BSC05 ฟลาม X: ในเทิร์นถัดไปของคู่แข่ง คู่แข่งจั่วการ์ดไม่ได้ */
+  | { do: 'opponentNoDrawNextTurn' }
+  /** BSC05 บันริ X: การ์ดในแทรชเราที่ตรงตัวกรอง count ใบ → บนสุดเด็คโดยเรียงลำดับได้ */
+  | { do: 'trashToDeckTop'; filter: CardFilter; count: number }
+  /** (engine ใช้ภายใน) ลอเรีย ไชเกิร์ล: สปิริตนี้กลับไปใต้สุดเด็ค แล้วไลฟ์ไม่ลดครั้งนี้ */
+  | { do: 'lifeGuardSelfBottom' }
+  /** (engine ใช้ภายใน) ทัศนศึกษาแห่งความทรงจำ: โซลคอร์บนเน็กซัสนี้ลงแทรชเรา */
+  | { do: 'friendSoulPay'; nexusId: string; source: number }
+  /** BSC05 ลีอัส / ฟลาม: Friend ของสปิริตเราทำงาน (subject = สปิริตต้นเหตุ เช่นตัวที่ถูกทำลาย · chosen = เลือกสปิริตเราที่มี Friend 1 ตัว) */
+  | { do: 'runFriendOf'; which: 'subject' | 'chosen' }
   /** (engine ใช้ภายใน) คอร์ข้างเด็ค 1 เม็ดไปรีเสิร์ฟ */
   | { do: 'sideCoreToReserve' }
   /** (Burst) หลังเอฟเฟกต์นี้ อัญเชิญการ์ดสปิริตนี้ไม่จ่ายคอสต์ */
-  | { do: 'summonThisFree' }
+  | { do: 'summonThisFree'; /** BSC05: อัญเชิญในรูปแบบเสื่อมสภาพ */ exhausted?: true }
   /** ทิ้งการ์ดบนมือเราทั้งหมด แล้วจั่วการ์ดเท่าจำนวนการ์ดบนมือคู่แข่ง */
   | { do: 'discardHandDrawOpponentCount' }
   /** SD22 นีโอ แฮนด์รีเวิร์ส: ทิ้งการ์ดในมือเราทั้งหมด (ไม่รวมนอกมือ) */
@@ -1332,12 +1371,12 @@ export type Step =
   /** (engine ใช้ภายใน) เลือกทำแอทแท็คสเต็ป + เอนด์สเต็ปอีกครั้ง */
   | { do: 'extraAttackEndSteps' }
   /** นำการ์ดเมจิคไทป์ [เพลง] จากแทรชหรือบนฟิลด์เรา 1 ใบกลับขึ้นมือ */
-  | { do: 'songToHand' }
+  | { do: 'songToHand'; /** BSC05 โซเนีย X: เฉพาะเพลงบนฟิลด์ */ fieldOnly?: true }
   /** My Unit: นำสปิริตเผ่า [ดีว่า] ที่ฟื้นสภาพของเรา count ตัวมาวางชิดสปิริตนี้ */
   | { do: 'myUnit'; count: number; /** (engine ใช้ภายใน) ที่เลือกแล้ว */ picked?: string[] }
   /** ทำลายสปิริตนี้ */
   | { do: 'destroySelf' }
-  /** (engine ใช้ภายใน) On Stage: สปิริตกลับไปใต้สุดเด็ค (หรือเสื่อมสภาพแทน: รีเซ่-โดรมเวล) */
+  /** (engine ใช้ภายใน) On Stage: สปิริตกลับไปใต้สุดเด็ค (หรือเสื่อมสภาพแทน: รีเซ่-โครมเวล) */
   | { do: 'onStageLeave'; cardId: string; keyword: boolean; /** (ตัดสินแล้ว) เสื่อมสภาพแทนกลับใต้เด็ค */ exhaust?: boolean; }
   /** (engine ใช้ภายใน) ถ้าการ์ดนี้อยู่บนสนาม ทำ steps ("เมื่อเป็นเช่นนั้น" หลังอัญเชิญ) */
   | { do: 'ifOnField'; cardId: string; steps: Step[] }
@@ -1765,7 +1804,7 @@ export type Step =
   /** "ในเอฟเฟกต์นี้ คู่แข่งไม่สามารถสั่งใช้เบิร์ส 'หลังจากสปิริตของเราถูกทำลายโดยคู่แข่ง'" (เฟลมบรีซ) */
   | { do: 'noDestroyBurstThisEffect' }
   /** นำเบรฟของสปิริตรวมร่างของคู่แข่ง 1 ใบกลับขึ้นมือ / กลับไปไว้บนสุดเด็ค (optional = "สามารถ") */
-  | { do: 'bounceOpponentBrave'; to?: 'hand' | 'deckTop'; optional?: true }
+  | { do: 'bounceOpponentBrave'; to?: 'hand' | 'deckTop' | /** BSC05 คิริกะ */ 'deckBottom'; optional?: true }
   // ---------------- BS14 ม่วง
   /** Curse (เมื่อจบการต่อสู้): ทำลายสปิริตของคู่แข่งที่ป้องกันอยู่ตอนตัดสินผลการต่อสู้ 1 ตัว (ใช้ใน atBattleEnd) */
   | { do: 'curseResolve' }
@@ -2425,6 +2464,10 @@ type AbilityCore =
       perDiv?: number;
       /** BS30 โอไรออน: count × จำนวนการ์ดนอกมือของเราที่ตรงตัวกรอง */
       perOutside?: CardFilter;
+      /** BSC05 แคสซี่: count × จำนวนเพลงบนฟิลด์ของเรา */
+      perSongs?: true;
+      /** BSC05 แคสซี่: "เอฟเฟกต์นี้ไม่ซ้อนกัน" (allies: ชื่อเดียวกันนับครั้งเดียว) */
+      noStack?: true;
     }
   /** "เจ็มของสปิริตนี้ถือว่าเป็นเจ็มสี color ด้วย" */
   | { kind: 'symbolAlsoColor'; source: number; levels: number[]; color: Color }
@@ -2457,6 +2500,8 @@ type AbilityCore =
       shieldColorsOfTarget?: true;
       /** BS28 กรอสโซ-เทริอุมัน: เฉพาะเอฟเฟกต์เบิร์สของคู่แข่ง (เอฟเฟกต์ที่กำลังทำงานเป็นเบิร์ส) */
       burstOnly?: true;
+      /** BSC05 มาริโมะ ทูตเชียร์: เฉพาะการ์ดต้นเหตุที่มีทีมนี้ */
+      sourceTeam?: string;
     }
   /** BS28 นอร์น: "สปิริตนี้ได้รับ Heavy Shield ทั้งหมดที่สปิริตของเราที่ตรงตัวกรองมี" (effectImmune scope self ของการ์ดเหล่านั้นคุ้มครองการ์ดนี้ด้วย) */
   | { kind: 'shieldsFrom'; source: number; levels: number[]; if?: Condition; filter: CardFilter }
@@ -2702,6 +2747,28 @@ type AbilityCore =
   | { kind: 'mealtiplyCost'; source: number; levels: number[]; cost: number }
   /** BS27 ฟรอมาจ: การ์ดนี้ที่ถูกเปิดด้วย Mealtiply อัญเชิญไม่จ่ายคอสต์ได้ (ไม่ต้องตรงตัวกรองของ Mealtiply) */
   | { kind: 'mealtiplyFree'; source: number; levels: number[] }
+  /** PB16 เทพมารแสง: อิมาจินเบรฟนี้ในรูปแบบสปิริต โจมตีและป้องกันได้ (ไม่เสื่อมสภาพ = กติกาอิมาจินเดิม) */
+  | { kind: 'imagineBattles'; source: number; levels: number[] }
+  /** BSC05 ซาวาเอล: การ์ดที่ถูกเปิดโดย Friend ของสปิริตนี้ นำกลับไปไว้บนสุดเด็คได้ (if = แอทแท็คสเต็ปของเรา) */
+  | { kind: 'friendKeepTop'; source: number; levels: number[]; if?: Condition }
+  /** BSC05 ลอเรีย ไชเกิร์ล: ไลฟ์ของเราจะลดจากการโจมตีของคู่แข่ง = นำการ์ดนี้กลับไปใต้สุดเด็คแทนได้ (if = แอทแท็คสเต็ปของคู่แข่ง) */
+  | { kind: 'lifeLossSelfBottomGuard'; source: number; levels: number[]; if?: Condition }
+  /**
+   * BSC05: การ์ดนี้ที่ถูกเปิดโดย Friend ของเรา (sameTeam = ของสปิริตทีมเดียวกัน)
+   * hand = นำขึ้นมือได้ · summonFree = อัญเชิญไม่จ่ายคอสต์ได้ · summonExhausted = อัญเชิญไม่จ่ายคอสต์ในรูปแบบเสื่อมสภาพได้ · nexusFree = วางไม่จ่ายคอสต์ได้
+   * soulBurst = สั่งใช้ Soul Burst ของการ์ดนี้ทันที (บังคับ) · steps = ทำ steps ทันที (บังคับ · sourceId = การ์ดนี้)
+   */
+  | { kind: 'friendOpened'; source: number; levels: number[]; mode: 'hand' | 'summonFree' | 'summonExhausted' | 'nexusFree' | 'soulBurst' | 'steps'; sameTeam?: true; steps?: Step[] }
+  /** BSC05 ฌาน / เซฟี่: การ์ดที่ถูกเปิดโดย Friend (selfOnly = ของสปิริตนี้) ที่ตรงตัวกรอง ถือว่ามีคอสต์ N (if = เงื่อนไขของการ์ดนี้ เช่น แอทแท็คสเต็ปของเรา) */
+  | { kind: 'friendCostAs'; source: number; levels: number[]; cost: number; filter: CardFilter; selfOnly?: true; if?: Condition }
+  /** BSC05 ทัศนศึกษาแห่งความทรงจำ Lv1: การ์ดที่ถูกทิ้งโดย Friend ของเรา นำขึ้นมือ (if = แอทแท็คสเต็ป) */
+  | { kind: 'friendRestToHand'; source: number; levels: number[]; if?: Condition }
+  /** BSC05 ทัศนศึกษาแห่งความทรงจำ Lv2: การ์ดสปิริตถูกเปิดโดย Friend ของเรา = โซลคอร์บนเน็กซัสนี้ลงแทรช เพื่อให้คอสต์ของการ์ดนั้น +1/-1 ได้ */
+  | { kind: 'friendCostShift'; source: number; levels: number[]; if?: Condition }
+  /** BSC05 เนย์-แลนเทล: เมจิคที่ถูกทิ้งโดย Friend ของสปิริตเราที่ตรง from นำขึ้นมือได้ แล้ว Friend นั้นทำงานอีก 1 ครั้ง (ไม่ซ้อนกัน) */
+  | { kind: 'friendMagicRetry'; source: number; levels: number[]; from: CardFilter; if?: Condition }
+  /** BSC05 มิสตี้ X05: เมื่ออัญเชิญการ์ดสปิริตด้วยเอฟเฟกต์ของเรา อัญเชิญในรูปแบบฟื้นสภาพ (if = แอทแท็คสเต็ปของเรา) */
+  | { kind: 'effectSummonRefreshed'; source: number; levels: number[]; if?: Condition }
   /** BS29 ซาจิตโต้ REVIVAL: รวมร่างกับอิมาจินเบรฟได้ทั้งขวาและซ้าย อย่างละ 1 ใบ (braveRoom / hostSideTaken) */
   | { kind: 'twoImagines'; source: number; levels: number[] }
   /** BS29 ริงเทล / บรอส-ทีก้า: การ์ดนี้ที่ถูกเปิดโดยเอฟเฟกต์ของการ์ดชื่อ by ของเรา (Bombardment) อัญเชิญไม่จ่ายคอสต์ได้ */
@@ -2726,7 +2793,7 @@ type AbilityCore =
    * if = เงื่อนไขที่ต้องทำได้ ("เพื่อ" ท่อนหลังต้องทำได้)
    */
   | { kind: 'onStage'; source: number; levels: number[]; label: string; steps: Step[]; if?: Condition; keyword?: true }
-  /** "เมื่อสปิริตของเราจะทำการ On Stage, สามารถเสื่อมสภาพสปิริตนั้น เพื่อถือว่ากลับใต้สุดเด็คแล้ว" (รีเซ่-โดรมเวล) */
+  /** "เมื่อสปิริตของเราจะทำการ On Stage, สามารถเสื่อมสภาพสปิริตนั้น เพื่อถือว่ากลับใต้สุดเด็คแล้ว" (รีเซ่-โครมเวล) */
   | {
       kind: 'onStageReplace';
       source: number;
@@ -2742,7 +2809,7 @@ type AbilityCore =
   /** "เมื่อ <attacker> ของเราโจมตี คู่แข่งป้องกันได้ด้วยสปิริต/อัลติเมทตั้งแต่ 1 ตัวที่ Lv รวมตั้งแต่ minLevel แล้วเราเลือกสู้ 1 ตัว" */
   | { kind: 'blockLevelSum'; source: number; levels: number[]; if?: Condition; attacker: CardFilter; minLevel: number }
   /** "แอทแท็คสเต็ปของเรา: <attacker> ของเราจะไม่ถูกป้องกันโดยสปิริต/อัลติเมทคอสต์ไม่เกิน maxCost ของคู่แข่ง" */
-  | { kind: 'unblockableByCost'; source: number; levels: number[]; if?: Condition; attacker: CardFilter; maxCost?: number; /** P14 โฮโอ: ไม่ถูกป้องกันโดยสปิริต/อัลติเมทที่มี Lv ตรงกับค่าเหล่านี้ */ blockerLevels?: number[]; /** BS27 เคียว-ฮอร์น: blockerLevels ใช้กับสปิริตเท่านั้น (อัลติเมทป้องกันได้) */ levelsSpiritsOnly?: true; /** BS15 วิงบีฮีมอธ: ไม่ถูกป้องกันโดยสปิริต Lv ไม่เกินนี้ */ maxLevel?: number; /** BSC02 วันหยุดของดีว่า: ไม่ถูกป้องกันโดยสปิริตใด ๆ ของคู่แข่ง */ bySpirits?: true; /** BSC22 เชย์รอน: ไม่ถูกป้องกันโดยสปิริต/อัลติเมทที่มีคอร์ N เม็ดพอดี */ blockerCores?: number; /** BS28 เคปเพนตันฝึกหัด: ไม่ถูกป้องกันโดยอัลติเมทของคู่แข่ง */ byUltimates?: true }
+  | { kind: 'unblockableByCost'; source: number; levels: number[]; if?: Condition; attacker: CardFilter; maxCost?: number; /** P14 โฮโอ: ไม่ถูกป้องกันโดยสปิริต/อัลติเมทที่มี Lv ตรงกับค่าเหล่านี้ */ blockerLevels?: number[]; /** BS27 เคียว-ฮอร์น: blockerLevels ใช้กับสปิริตเท่านั้น (อัลติเมทป้องกันได้) */ levelsSpiritsOnly?: true; /** BS15 วิงบีฮีมอธ: ไม่ถูกป้องกันโดยสปิริต Lv ไม่เกินนี้ */ maxLevel?: number; /** BSC02 วันหยุดของดีว่า: ไม่ถูกป้องกันโดยสปิริตใด ๆ ของคู่แข่ง */ bySpirits?: true; /** BSC22 เชย์รอน: ไม่ถูกป้องกันโดยสปิริต/อัลติเมทที่มีคอร์ N เม็ดพอดี */ blockerCores?: number; /** BS28 เคปเพนตันฝึกหัด: ไม่ถูกป้องกันโดยอัลติเมทของคู่แข่ง */ byUltimates?: true; /** LM16 เรย์-โอบะ: ไม่ถูกป้องกันโดยสปิริต BP ไม่เกิน N ของคู่แข่ง */ blockerMaxBp?: number }
   /** "การ์ดสปิริตนี้, เมื่อ..., จะถือว่ามีคอสต์ N" (ในมือ/นอกมือ) */
   | { kind: 'selfCostIf'; source: number; cost: number; if: Condition }
   /** "การ์ดนี้ที่เซ็ทอยู่ เมื่อถูกทิ้งโดยคู่แข่ง, สามารถสั่งใช้เบิร์สโดยไม่สนเงื่อนไขได้" */

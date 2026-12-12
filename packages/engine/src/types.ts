@@ -271,6 +271,8 @@ export interface Battle {
    */
   attackWindow?: true;
   attackLevels?: number[];
+  /** ผู้เล่นฝ่ายโจมตีอยู่ระหว่าง Seal ตอนตรวจ "เมื่อโจมตี" แล้ว (Seal ระหว่างเอฟเฟกต์ตอนประกาศโจมตี = [ระหว่าง Seal] "เมื่อโจมตี" ทำงานได้ · ผู้เล่นแจ้ง 86.8.2) */
+  attackSealSeen?: boolean;
   /** BS24 ไดเมนชันชิลด์: ไลฟ์ของ player ลดจากผู้โจมตีที่ตรงตัวกรอง = ทำลายผู้โจมตี */
   destroyOnLifeHit?: { player: PlayerId; sourceId: string; filter: import('@bs/cards').CardFilter };
   /** ผู้โจมตีที่ทำให้ไลฟ์ลดในการต่อสู้นี้ */
@@ -504,6 +506,17 @@ export interface QueuedEffect {
   destroyedBraves?: string[];
   /** (BS07) trigger summon: การ์ดถูกอัญเชิญโดย On Stage / โดยเอฟเฟกต์ของการ์ดนี้ */
   summonByOnStage?: boolean;
+  /** BSC05: trigger summon นี้เกิดจาก Friend */
+  summonByFriend?: boolean;
+  /** BSC29: trigger summon นี้ = อัญเชิญจากนอกมือ */
+  summonFromOutside?: boolean;
+  /** BSC05: เอฟเฟกต์นี้กำลังทำ Friend (อัญเชิญที่เกิดจากมัน = โดย Friend) · friendSource = สปิริตเจ้าของ Friend */
+  friend?: boolean;
+  friendSource?: string;
+  /** BSC05 เนย์-แลนเทล: ถามนำเมจิคขึ้นมือแล้ว (ไม่ซ้อนกัน) */
+  friendRetried?: boolean;
+  /** BSC05 ซาวาเอล: การ์ดที่ Friend เปิดที่เลือกไว้บนสุดเด็ค */
+  friendKept?: string;
   /** BS17: trigger อัญเชิญนี้เกิดจาก Summon Bolt */
   summonBySummonBolt?: boolean;
   /** BS17: เอฟเฟกต์นี้คือ Summon Bolt (อัญเชิญที่เกิดจากมัน = โดย Summon Bolt) */
@@ -863,6 +876,8 @@ export interface GameState {
   turnHandCostLife?: { player: PlayerId; turn: number; filter: CardFilter }[];
   /** player ข้ามสเต็ปเหล่านี้ในเทิร์น turn */
   skipSteps?: { player: PlayerId; turn: number; steps: ('refresh' | 'main')[] }[];
+  /** BSC05 ฟลาม X: ผู้เล่นจั่วการ์ดไม่ได้ในเทิร์นนี้ */
+  drawBans?: { player: PlayerId; turn: number }[];
   /** ในเทิร์นนี้ ไลฟ์ของ player เสียหายรวมได้ไม่เกิน 1 (กำแพงผลึกขาว · used = ที่เสียไปแล้วหลังเริ่มมีผล) */
   lifeCapOne?: { player: PlayerId; turn: number; used?: number }[];
   /** SD19 เบลซซิ่งเบิร์ส: ในเทิร์นนี้ การโจมตีของสปิริตคู่แข่งทำให้ไลฟ์ของ player ลดลงได้ครั้งละ 1 */
