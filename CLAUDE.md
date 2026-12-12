@@ -293,6 +293,8 @@ cd /d && npx vitest run --root /d/Coding/Battle-Spirits-Dual-TH   # เทสต
 
 - `applyAction` ไม่แก้ state เดิม (clone ทุกครั้ง) และต้อง deterministic (สุ่มด้วย seed ใน state) — ออนไลน์พึ่งสิ่งนี้
 - เอฟเฟกต์เข้าคิว `state.queue` ทำทีละ step · ต้องให้ผู้เล่นเลือก = ตั้ง `state.choice` แล้วหยุด รอ action `choose`
+  · **db (สคริปต์การ์ด) ใช้ร่วมกันทั้งหน้าเว็บ ห้ามให้ state อ้าง array ของสคริปต์ตรง ๆ**: runQueue `shift()` กับ `item.steps` → `enqueue` คัดลอกให้แล้ว · ใส่ item ลงคิวทางอื่น (`queue.push` / `splice`) ต้อง `[...ab.steps]` เอง (86.8.7: มิสทรัล-บิท `steps: quick.then` ถูกกินจนหมด = Seal หายทั้งหน้าจนรีเฟรช · เทสต์แยกเกมเดียวไม่เจอ)
+  · อิมาจินมีผู้รวมร่าง 2 ตัว: `braveHostOf(อิมาจิน)` คืนตัวเดียว · ความสามารถ granted ต้องใช้ผู้รวมร่างที่กำลังไล่ (`card.braves` ของตัวนั้น) แล้วกรองฝั่งด้วย `grantedForHost` (86.8.7: Shield ฝั่งซ้ายไม่ทำงานใน `effectBlocker`)
 - trigger ที่เกิดจากเอฟเฟกต์ที่กำลังทำงานเข้าคิวต่อจากเอฟเฟกต์นั้นทันที · เอฟเฟกต์ที่เกิดพร้อมกันของผู้ควบคุมเดียวกัน = ถามลำดับ (choice kind `order`)
   · choice `order` ตอบได้ทั้ง index (อันนั้นก่อน) หรือ `{ order: [index…] }` เรียงทั้งหมด (หน้าเว็บ OrderPanel ใช้แบบนี้ → `preOrdered` ไม่ถามซ้ำ · มีเอฟเฟกต์ใหม่แทรกระหว่างนั้น = ถามใหม่รวมกับอันที่ยังไม่ทำ) · `effectKey`: การ์ดชื่อเดียวกันคนละใบ ผู้ควบคุม/ที่นั่งเดียวกัน ขั้นตอนไม่มีคำว่า self = ผลเหมือนกัน (รวม ×N / ไม่ถามถ้าเหมือนกันหมด)
 - เอฟเฟกต์ที่ผู้เล่นกดใช้เอง: [Evolution] = action `evolve`, เอฟเฟกต์ Flash ของการ์ดบนสนาม (ability `activated`) = action `activate`,

@@ -306,7 +306,8 @@ export const BS12_SCRIPTS: Record<string, CardScript> = {
   ],
   นัมบังมุฉะฮาคุไร: [
     { kind: 'bounceImmuneAllies', levels: ALL3, filter: { families: ['ผู้เป็นนาย', 'ข้ารับใช้'] } },
-    { kind: 'trigger', on: 'ownAttackStepStart', levels: L23, steps: [when({ all: [soulOnSelf, { ownBurstSet: true }] }, [{ do: 'draw', count: 1 }])] },
+    // เงื่อนไขอยู่ที่ trigger: ไม่มีโซลคอร์/ไม่มีเบิร์ส = ไม่ทำงาน (เดิมขึ้นฉากเอฟเฟกต์ทำงานทั้งที่ไม่จั่ว · ผู้เล่นแจ้ง 86.8.6)
+    { kind: 'trigger', on: 'ownAttackStepStart', levels: L23, if: { all: [soulOnSelf, { ownBurstSet: true }] }, steps: [{ do: 'draw', count: 1 }] },
   ],
   ซีโนะบาซุคุ: [
     {

@@ -211,7 +211,7 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
   ],
   // BS39-X05
   'เทพภูตอาหารเลิศรส เอแคลร์-ชิฟฟอน': [
-    accel('flash', 8, { yellow: 4 }, [{ do: 'debuffAllOpponent', amount: 13000, filter: { types: SPIRITISH }, destroyAtZero: true }, { do: 'draw', count: 1, per: { destroyedByThis: true } } as Step]),
+    accel('flash', 8, { yellow: 4 }, [{ do: 'debuffAllOpponent', amount: 13000, filter: { types: SPIRITISH }, destroyAtZero: true }, { do: 'draw', count: 1, per: { destroyedSpiritsByThis: true } } as Step]),
     { kind: 'handMagicAccelFree', levels: L2 },
   ],
   // ---------- เขียว ----------

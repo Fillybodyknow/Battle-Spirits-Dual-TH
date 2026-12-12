@@ -414,4 +414,18 @@ describe('เอแคลร์-ชิฟฟอน Accel (ผู้เล่น�
     expect(s.players.p2.field.length).toBe(0);
     expect(s.players.p1.hand.length).toBe(hand + 2);
   });
+
+  it('อัลติเมทที่ถูกทำลายไม่นับจั่ว ("ต่อสปิริตที่ถูกทำลาย" · ผู้เล่นแจ้ง 86.8.6)', () => {
+    let s = setup();
+    put(s, 'p2', DARIU, 1);
+    const ult = put(s, 'p2', no('บีทเทิลกอน'), 3);
+    const src = put(s, 'p1', DARIU, 1);
+    const hand = s.players.p1.hand.length;
+    const ac = db.get(no('เทพภูตอาหารเลิศรส เอแคลร์-ชิฟฟอน')).abilities.find((a) => a.kind === 'accel');
+    if (ac?.kind !== 'accel') throw new Error('no accel');
+    queue(s, 'p1', src, ac.steps);
+    s = run(s);
+    expect(s.players.p2.field).not.toContain(ult);
+    expect(s.players.p1.hand.length).toBe(hand + 1);
+  });
 });

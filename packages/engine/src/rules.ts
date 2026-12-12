@@ -1,6 +1,6 @@
 import type { Ability, CardDatabase, CardDef, CardFilter, Condition, Step, SymbolColor } from '@bs/cards';
 import type { CardInstance, GameState, PlayerId } from './types';
-import { allZones, ownField, ownerZones, teamTrash } from './seats';
+import { activeSeat, allZones, ownField, ownerZones, teamTrash } from './seats';
 
 /** ข้อผิดพลาดจากการทำ action ผิดกติกา */
 export class RuleError extends Error {
@@ -2245,6 +2245,21 @@ export function effectBlocker(
   const named = namedOnlyBlocker(state, db, sourceId, targetId);
   if (named) return named;
   if (src.owner === target.owner) return null;
+  // เบรฟที่รวมร่างอยู่ = เล็งผ่านผู้รวมร่าง (กติกา 17 ข้อ 10 · Q7): ผู้รวมร่างทุกตัวไม่รับผลเอฟเฟกต์นี้ = เบรฟก็ไม่รับผล
+  // (อิมาจินที่มีผู้รวมร่างฝั่งที่ไม่มี Shield สีนั้น = เล็งผ่านฝั่งนั้นได้ · ผู้เล่นแจ้ง 86.8.6: เทพมารมายารวมร่างขวา ได้ Shield ขาว แต่ถูกคริสทีลนำขึ้นมือ)
+  const tHosts = state.players[target.owner].field.filter((h) => state.cards[h]!.braves.includes(targetId));
+  if (tHosts.length > 0) {
+    let first: StaticSource | 'battle' | null = null;
+    for (const h of tHosts) {
+      const b = effectBlocker(state, db, sourceId, h, opts);
+      if (!b) {
+        first = null;
+        break;
+      }
+      first ??= b;
+    }
+    if (first) return first;
+  }
   const tDef = db.get(target.cardNo);
   const hostOf = (braveId: string) => braveHostOf(state, braveId);
   // ต้นเหตุเป็นสปิริตรวมร่าง (หรือเบรฟที่ให้ความสามารถแก่ผู้รวมร่าง): นับเป็นสปิริต ได้สีของเบรฟด้วย (กติกา 04)
@@ -2279,13 +2294,14 @@ export function effectBlocker(
     return 'battle';
   for (const p of ['p1', 'p2'] as const) {
     if (p === src.owner) continue; // ผู้ถือความสามารถต้องเป็นคู่แข่งของต้นเหตุ
-    for (const [holder, borrowedBy] of state.players[p].field.flatMap((f) => [[f, undefined] as const, ...state.cards[f]!.braves.map((b) => [b, undefined] as const), ...grantSources(state, f).filter((b) => !state.cards[f]!.braves.includes(b)).map((b) => [b, f] as const)])) {
+    // via = ผู้รวมร่างที่เบรฟใบนี้อยู่ด้วย (อิมาจินมีผู้รวมร่าง 2 ตัว: braveHostOf คืนตัวเดียว → [รวมร่างซ้าย] ไม่เคยถึงผู้รวมร่างฝั่งซ้าย · ผู้เล่นแจ้ง 86.8.6: เทพมารเครื่องกลฝั่งซ้ายไม่กันสีเหลือง)
+    for (const [holder, borrowedBy, via] of state.players[p].field.flatMap((f) => [[f, undefined, undefined] as const, ...state.cards[f]!.braves.map((b) => [b, undefined, f] as const), ...grantSources(state, f).filter((b) => !state.cards[f]!.braves.includes(b)).map((b) => [b, f, f] as const)])) {
       const hDef = db.get(state.cards[holder]!.cardNo);
       for (const ab of hDef.abilities) {
         // exceptNamed (ทาเคะนาชิ ฟอร์เทรส) ตรวจแยกไว้ด้านบน
         if (ab.kind !== 'effectImmune' || ab.exceptNamed) continue;
         if (borrowedBy && !ab.granted) continue;
-        const host = ab.granted ? (borrowedBy ?? hostOf(holder)) : holder;
+        const host = ab.granted ? (borrowedBy ?? via ?? hostOf(holder)) : holder;
         if (!host) continue;
         // อิมาจินเบรฟ: [รวมร่างขวา]/[รวมร่างซ้าย] ใช้กับผู้รวมร่างฝั่งนั้นเท่านั้น
         if (ab.granted && !grantedForHost(state, ab as { side?: 'right' | 'left' }, holder, host)) continue;
@@ -5242,7 +5258,9 @@ export function adventTargets(state: GameState, db: CardDatabase, player: Player
 /** โซลคอร์ของ player ที่ใช้ Advent ได้ (สนาม/รีเสิร์ฟ/ไลฟ์ · กฎทางการ) */
 export function adventSoulCores(state: GameState, player: PlayerId): string[] {
   const p = state.players[player];
-  const isSoul = (c: string) => !!state.cores[c]?.isSoul && state.cores[c]!.owner === player;
+  // 2VS2: โซลคอร์ "ของเรา" = ของที่นั่งที่ทำ Advent เท่านั้น (สนามใช้ร่วมกัน: ห้ามหยิบโซลคอร์ของเพื่อนร่วมทีม · ผู้เล่นรายงาน 86.8.6)
+  const seat = activeSeat(state, player);
+  const isSoul = (c: string) => !!state.cores[c]?.isSoul && state.cores[c]!.owner === player && (!p.partner || (state.cores[c]!.seat ?? 0) === seat);
   return [...p.reserve.filter(isSoul), ...p.field.flatMap((id) => state.cards[id]!.cores.filter(isSoul)), ...p.life.filter(isSoul)];
 }
 

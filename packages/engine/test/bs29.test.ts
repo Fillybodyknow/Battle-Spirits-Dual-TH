@@ -1745,3 +1745,127 @@ describe('BS29 เหลือง', () => {
     expect(u.players.p1.field).toContain(d2);
   });
 });
+
+describe('Ultra Shield ของผู้รวมร่างกันเอฟเฟกต์ที่เล็งเบรฟ (กติกา 17 ข้อ 10 · Q7 · ผู้เล่นแจ้ง 86.8.6)', () => {
+  const CHRIS = no('ปลาคริสตัล คริสทีล');
+  it('เทพมารมายารวมร่างขวาตัวเดียว (Shield ขาว): คริสทีล (ขาว) นำเบรฟขึ้นมือไม่ได้', () => {
+    const s = setup();
+    const host = put(s, 'p1', DARIU, 1);
+    const im = imagineOn(s, host, 'right', 'เทพมารมายา');
+    const foe = put(s, 'p2', CHRIS, 1);
+    queue(s, 'p2', foe, [{ do: 'bounceOpponentBrave' }]);
+    const u = run(s);
+    expect(u.choice).toBeNull();
+    expect(u.cards[host]!.braves).toContain(im);
+    expect(u.players.p1.hand).not.toContain(im);
+  });
+  it('รวมร่างสองฝั่ง: ฝั่งซ้าย (Shield แดง/ม่วง/ฟ้า) ไม่กันสีขาว = เล็งผ่านฝั่งซ้ายได้', () => {
+    const s = setup();
+    const a = put(s, 'p1', DARIU, 1);
+    const b = put(s, 'p1', DARIU, 1);
+    const im = imagineOn(s, a, 'right', 'เทพมารมายา');
+    s.cards[im]!.imagine = { right: a, left: b };
+    s.cards[b]!.braves.push(im);
+    const foe = put(s, 'p2', CHRIS, 1);
+    queue(s, 'p2', foe, [{ do: 'bounceOpponentBrave' }]);
+    let u = run(s);
+    expect(u.choice?.kind).toBe('card');
+    u = choose(u, im);
+    expect(u.players.p1.hand).toContain(im);
+  });
+  it('เลือกเป้าได้เฉพาะเบรฟที่ผู้รวมร่างไม่มี Shield สีนั้น', () => {
+    const s = setup();
+    const a = put(s, 'p1', DARIU, 1);
+    const b = put(s, 'p1', DARIU, 1);
+    // เทพมารมายาฝั่งขวาบน a ให้ Shield ขาว · เบรฟฝั่งซ้ายบน b = ไม่มี Shield ขาว
+    const im = imagineOn(s, a, 'right', 'เทพมารมายา');
+    const other = imagineOn(s, b, 'left', 'ซูเปอร์-เทพมารเพลิง');
+    const foe = put(s, 'p2', CHRIS, 1);
+    queue(s, 'p2', foe, [{ do: 'bounceOpponentBrave' }]);
+    const u = run(s);
+    // เหลือเป้าเดียว (เบรฟบน b) = ถามเลือกเฉพาะใบนั้น
+    expect(u.choice?.kind).toBe('card');
+    expect((u.choice as { candidates: string[] }).candidates).toEqual([other]);
+    expect(u.cards[a]!.braves).toContain(im);
+  });
+});
+
+describe('ฮอร์เน็ตส์ผู้ใช้หอก: 「…で召喚されたとき」 ไม่ใช่ 【召喚時】 (ผู้เล่นแจ้ง 86.8.6)', () => {
+  it('ออสเทียอยู่บนสนาม: อัญเชิญด้วย Quick ในแอทแท็คสเต็ปยังจั่ว 2 ทิ้ง 1', () => {
+    let s = setup();
+    put(s, 'p1', no('เมืองท่าทหาร ออสเทีย'), 0);
+    const atk = put(s, 'p1', DARIU, 1);
+    const h = card(s, 'p1', no('ฮอร์เน็ตส์ผู้ใช้หอก'), 'hand');
+    s = attack(s, atk);
+    if (s.battle!.flash!.priority === 'p2') s = act(s, { type: 'passFlash', player: 'p2' });
+    const hand0 = s.players.p1.hand.length;
+    s = summon(s, h);
+    expect(s.choice?.kind).toBe('card'); // ทิ้งการ์ดในมือ 1 ใบ
+    s = choose(s, s.players.p1.hand[0]!);
+    expect(s.players.p1.hand.length).toBe(hand0 - 1 + 2 - 1);
+  });
+});
+
+describe('ฟรุตเซล นานาบะ Mealtiply "คอสต์ 2/4/6" + เคียว-ฮอร์น (ถือว่าคอสต์ 4) (ผู้เล่นแจ้ง 86.8.6)', () => {
+  it('เปิดเจอเคียว-ฮอร์น = อัญเชิญได้', () => {
+    let s = setup();
+    const nana = put(s, 'p1', no('ฟรุตเซล นานาบะ'), 1);
+    const kyo = card(s, 'p1', no('ฟรุตเซล เคียว-ฮอร์น'), 'deck');
+    queue(s, 'p1', nana, [{ do: 'revealSummon', count: 2, filter: { types: ['spirit'], family: 'แปรรูป', costs: [2, 4, 6] }, max: 1, rest: 'trash', mealtiply: true }]);
+    s = run(s);
+    s = resolve(s, [kyo]);
+    expect(s.players.p1.field).toContain(kyo);
+  });
+});
+
+describe('Lv สูงสุด "จนจบการต่อสู้" หมดเมื่อจบการต่อสู้ (ผู้เล่นแจ้ง 86.8.6: กรีด-ด็อก)', () => {
+  it('โจมตีครั้งที่สองของตัวเดิมในเทิร์นเดียวกัน = กลับเป็นเลเวลตามคอร์', () => {
+    let s = setup();
+    const a = put(s, 'p1', DARIU, 1);
+    s = attack(s, a);
+    // เทพมารคำราม: [เมื่อโจมตี] Lv สูงสุดจนจบการต่อสู้ (ผล step maxLevelThisTurn untilBattleEnd)
+    s.maxLevelTurn = [{ player: 'p1', turn: s.turn, cardId: a, battleOf: a }];
+    expect(cardLevel(s, db, a)).toBe(3);
+    s = finishBattle(s);
+    expect(cardLevel(s, db, a)).toBe(1);
+    s.cards[a]!.state = 'refresh';
+    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: a });
+    expect(cardLevel(s, db, a)).toBe(1);
+  });
+});
+
+describe('อิมาจิน [รวมร่างซ้าย] Ultra Shield ป้องกันผู้รวมร่างฝั่งซ้าย (ผู้เล่นแจ้ง 86.8.6: เทพมารเครื่องกล)', () => {
+  it('มุโดเนีย (เหลือง) ส่งคอร์ออก: เล็งได้แค่ผู้รวมร่างฝั่งขวา', () => {
+    let s = setup();
+    const right = put(s, 'p1', DARIU, 1);
+    const left = put(s, 'p1', DARIU, 1);
+    const im = imagineOn(s, right, 'right', 'เทพมารเครื่องกล');
+    s.cards[im]!.imagine = { right, left };
+    s.cards[left]!.braves.push(im);
+    const foe = put(s, 'p2', no('[หกเจ้าหญิงเซ็นโงคุ] มุโดเนีย'), 1);
+    queue(s, 'p2', foe, [{ do: 'removeOpponentCores', count: 1 }]);
+    s = run(s);
+    if (s.choice?.kind === 'card') expect(s.choice.candidates).not.toContain(left);
+    s = resolve(s);
+    expect(s.cards[left]!.cores).toHaveLength(1);
+  });
+});
+
+describe('อิมาจินรวมร่างสองฝั่ง: Shield แต่ละฝั่งป้องกันผู้รวมร่างฝั่งนั้นเสมอ ไม่ขึ้นกับลำดับบนสนาม (ผู้เล่นแจ้ง 86.8.6: เทพมารมายา)', () => {
+  it('ผู้รวมร่างฝั่งซ้ายอยู่ก่อนบนสนาม: ฝั่งขวายังกันเมจิคสีเหลือง', () => {
+    let s = setup();
+    const left = put(s, 'p1', DARIU, 1);
+    const right = put(s, 'p1', DARIU, 1);
+    const im = imagineOn(s, right, 'right', 'เทพมารมายา');
+    s.cards[im]!.imagine = { right, left };
+    s.cards[left]!.braves.push(im);
+    const foe = put(s, 'p2', no('โยไร สปาร์ค'), 0);
+    s.players.p2.field = s.players.p2.field.filter((x) => x !== foe);
+    s.players.p2.trashCards.push(foe);
+    queue(s, 'p2', foe, [{ do: 'debuffChosenOpponent', amount: 5000, filter: { types: ['spirit'] }, count: 2 }]);
+    s = run(s);
+    if (s.choice?.kind === 'card' || s.choice?.kind === 'multiCard') expect(s.choice.candidates).not.toContain(right);
+    s = resolve(s);
+    expect(currentBp(s, db, right)).toBeGreaterThanOrEqual(3000);
+  });
+});

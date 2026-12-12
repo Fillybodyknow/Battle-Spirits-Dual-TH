@@ -904,6 +904,8 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     const p = s.players[player];
     const card = s.cards[cardId]!;
     const paidWithSoul = payment.some((id) => s.cores[id]?.isSoul);
+    // SD35 [Quick Seal] ในเมนสเต็ป: Flash ใช้ในเมนสเต็ปได้ = อัญเชิญด้วยคอร์จากรีเสิร์ฟเท่านั้น ถือว่าใช้ Quick → "หลังจากนั้น" ทำงาน (ผู้เล่นแจ้ง 86.8.6: มิสทรัล-บิท Seal ในเมนไม่ได้)
+    const quickInMain = !flash && !inTrash && !braveOnto && !!quick?.then && [...payment, ...placement].every((id) => p.reserve.includes(id));
     // BS27 ห้าปราชญ์จักรพรรดิมังกร: อัญเชิญจากมือเป็นคอสต์ N (ไม่ใช่การจ่ายคอสต์เดิม)
     const asCostAb = asCost ? def.abilities.find((a) => a.kind === 'summonAsCost') : undefined;
     if (asCost && (asCostAb?.kind !== 'summonAsCost' || inTrash || braveOnto || quick?.soul)) fail('NO_SUCH_EFFECT', 'การ์ดนี้อัญเชิญเป็นคอสต์อื่นไม่ได้');
@@ -1078,8 +1080,8 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     }
     checkDepletion(ctx);
     // SD35 [Quick Seal]: "หลังจากนั้น..." ของ Quick ทำก่อน "เมื่อถูกอัญเชิญ"
-    if (flash && !inTrash && quick?.then && p.field.includes(cardId)) {
-      enqueue(ctx, { controller: player, sourceId: cardId, source: quick.source, steps: quick.then, paidWithSoul: false, trashWhenDone: false });
+    if ((flash || quickInMain) && !inTrash && quick?.then && p.field.includes(cardId)) {
+      enqueue(ctx, { controller: player, sourceId: cardId, source: quick.source, steps: [...quick.then], paidWithSoul: false, trashWhenDone: false });
     }
     if (p.field.includes(cardId)) queueSummonTriggers(ctx, cardId, newBatch(ctx), { paidWithSoul, fromTrash: inTrash, from: inTrash ? 'trash' : 'hand', ...(fromOutside ? { fromOutside: true } : {}), ...(asCost ? {} : { paidOriginal: true }) });
     runQueue(ctx);
@@ -2482,6 +2484,8 @@ function endBattle(ctx: Ctx): void {
   }
   // BS26 ราบิตต้า: เอฟเฟกต์หายเฉพาะในการต่อสู้นี้
   if (ctx.s.negatedCards?.some((n) => n.battle)) ctx.s.negatedCards = ctx.s.negatedCards.filter((n) => !n.battle);
+  // Lv สูงสุด "จนจบการต่อสู้" (เทพมารคำราม / คาโนปุส) หมดลง · เดิมค้างทั้งเทิร์น = ผู้โจมตีตัวเดิมโจมตีอีกครั้งยังเป็น Lv สูงสุด (ผู้เล่นแจ้ง 86.8.6: กรีด-ด็อก Lv1 ฟื้นสภาพ)
+  if (ctx.s.maxLevelTurn?.some((t) => t.battleOf)) ctx.s.maxLevelTurn = ctx.s.maxLevelTurn.filter((t) => !t.battleOf);
   emit(ctx, { type: 'battleEnded' });
   const cond = battle.endAttackStepIf;
   const endIf = !!cond && !!ctx.s.cards[cond.sourceId] && conditionHolds(ctx.s, cond.sourceId, cond.cond, false, false, ctx.db);

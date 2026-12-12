@@ -598,3 +598,29 @@ describe('2VS2: วางแสดงนอกมือ', () => {
     expect(s.shownCards ?? []).toContain(magic);
   });
 });
+
+describe('2VS2 Advent: โซลคอร์ของตัวเองเท่านั้น (ผู้เล่นรายงาน 86.8.6)', () => {
+  it('ที่นั่ง 1 ใช้ Advent ไม่หยิบโซลคอร์ของเพื่อนร่วมทีมที่อยู่บนสปิริตของเพื่อน', async () => {
+    const { adventSoulCores } = await import('../src/rules');
+    const { useSeat } = await import('../src/seats');
+    const s = setup();
+    // สปิริตของที่นั่ง 0 มีโซลคอร์ของที่นั่ง 0 อยู่
+    const soul0 = Object.values(s.cores).find((c) => c.owner === 'p1' && c.isSoul && (c.seat ?? 0) === 0)!.id;
+    const soul1 = Object.values(s.cores).find((c) => c.owner === 'p1' && c.isSoul && c.seat === 1)!.id;
+    for (const seat of [0, 1] as const) {
+      const zz = z(s, 'p1', seat);
+      for (const pile of [zz.reserve, zz.life]) {
+        const i = pile.indexOf(seat === 0 ? soul0 : soul1);
+        if (i >= 0) pile.splice(i, 1);
+      }
+    }
+    s.cards['m0'] = { id: 'm0', cardNo: DARIU, owner: 'p1', state: 'refresh', cores: [soul0], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.players.p1.field.push('m0');
+    s.cards['m1'] = { id: 'm1', cardNo: DARIU, owner: 'p1', seat: 1, state: 'refresh', cores: [soul1], turnBp: 0, usedThisTurn: [], braves: [] } as never;
+    s.players.p1.field.push('m1');
+    useSeat(s, 'p1', 1);
+    expect(adventSoulCores(s, 'p1')).toEqual([soul1]);
+    useSeat(s, 'p1', 0);
+    expect(adventSoulCores(s, 'p1')).toEqual([soul0]);
+  });
+});

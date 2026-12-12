@@ -636,8 +636,8 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
   ],
   ฮอร์เน็ตส์ผู้ใช้หอก: [
     { kind: 'quick' },
-    // Rush <เจ็มฟ้า>: ถูกอัญเชิญในแอทแท็คสเต็ป = จั่ว 2 แล้วทิ้ง 1
-    { kind: 'trigger', on: 'summon', levels: ALL3, attackStepOnly: true, steps: [when({ rush: { color: 'blue', count: 1 } }, [draw(2), { do: 'discard', count: 1 }])] },
+    // Rush <เจ็มฟ้า>: ถูกอัญเชิญในแอทแท็คสเต็ป = จั่ว 2 แล้วทิ้ง 1 · การ์ดจริงเขียน 「…で召喚されたとき」 ไม่มีป้าย 【召喚時】 = ออสเทีย/ห้ามงคลไม่หยุด
+    { kind: 'trigger', on: 'summon', levels: ALL3, attackStepOnly: true, notSummonTag: true, steps: [when({ rush: { color: 'blue', count: 1 } }, [draw(2), { do: 'discard', count: 1 }])] },
   ],
   'ผู้รอดชีวิต โคโรโค': [
     { kind: 'quick' },

@@ -404,7 +404,8 @@ export function queueTriggers(
     if (ab.oppTurnOnly && s.turnPlayer === card.owner) continue;
     if (ab.mainStepOnly && s.phase !== 'main') continue;
     // BS12 ทรูธ-อีเด็น: อัญเชิญแบบ "เอฟเฟกต์ [เมื่อสปิริต/เบรฟนี้ถูกอัญเชิญ] จะไม่ทำงาน" · โดจิ ห้ามงคล: สปิริตทุกตัวของผู้เล่นทุกคน
-    if (on === 'summon' && !isGranted) {
+    // BS30 ฮอร์เน็ตส์ผู้ใช้หอก: 「『お互いのアタックステップ』で召喚されたとき」 ไม่ใช่ 【召喚時】 = การ์ดที่ห้าม [เมื่อถูกอัญเชิญ] ไม่มีผล (ผู้เล่นแจ้ง 86.8.6: ออสเทีย)
+    if (on === 'summon' && !isGranted && !(ab.kind === 'trigger' && ab.notSummonTag)) {
       if (opts.noSummonTrigger) continue;
       // BS16 ลานล่าของมังกรติดเกราะ: เมนสเต็ปของคู่แข่ง (เจ้าของการ์ดนี้เป็นเจ้าของเทิร์น)
       if ((def.type === 'spirit' || def.type === 'brave') && s.phase === 'main' && s.turnPlayer === card.owner) {
@@ -1778,6 +1779,9 @@ function flushBursts(ctx: Ctx): boolean {
 }
 
 export function enqueue(ctx: Ctx, item: QueuedEffect): void {
+  // คัดลอกลำดับ step เสมอ: runQueue ใช้ shift() กับ item.steps · ถ้าเป็น array ในสคริปต์การ์ด (db ใช้ร่วมกันทั้งหน้า) จะถูกกินจนหมด
+  // (ผู้เล่นแจ้ง 86.8.5–86.8.6 หลายราย: มิสทรัล-บิท [Quick Seal] ไม่ถาม Seal หลังเคยใช้ไปแล้วครั้งหนึ่งในหน้าเว็บเดียวกัน · steps: quick.then)
+  item.steps = [...item.steps];
   ctx.s.queue.push(item);
 }
 
@@ -9586,6 +9590,7 @@ function countPer(ctx: Ctx, item: QueuedEffect, per: CountPer): number {
   else if (per.selfBraves) n = s.cards[self] && s.players[s.cards[self]!.owner].field.includes(self) ? s.cards[self]!.braves.length : 0;
   else if (per.distinctTeams) n = distinctTeams(s, db, me);
   else if (per.destroyedByThis) n = (item.destroyedByThis ?? []).filter((d) => d.opponent).length;
+  else if (per.destroyedSpiritsByThis) n = (item.destroyedByThis ?? []).filter((d) => d.opponent && (d.type === 'spirit' || d.type === 'brave')).length;
   else if (per.destroyedByThisAll) n = (item.destroyedByThis ?? []).length;
   else if (per.opponents) n = s.players[opponentOf(me)].field.filter((id) => matchesFilter(s, db, id, per.opponents!)).length;
   else if (per.voidGained) n = item.voidGain ?? 0;
@@ -11767,7 +11772,10 @@ function mealtiplyMatch(ctx: Ctx, cardId: string, filter: CardFilter): boolean {
   const c = mealtiplyCostOf(ctx, cardId);
   if (filter.maxCost !== undefined && c > filter.maxCost) return false;
   if (filter.minCost !== undefined && c < filter.minCost) return false;
-  return matchesFilter(s, db, cardId, { ...filter, maxCost: undefined, minCost: undefined });
+  // "คอสต์ 2/4/6" (ฟรุตเซล นานาบะ) ก็ใช้คอสต์ที่ถือว่ามีด้วย (ผู้เล่นแจ้ง 86.8.6: เคียว-ฮอร์นถือว่าคอสต์ 4 แต่อัญเชิญไม่ได้)
+  if (filter.costs && !filter.costs.includes(c)) return false;
+  if (filter.cost !== undefined && c !== filter.cost) return false;
+  return matchesFilter(s, db, cardId, { ...filter, maxCost: undefined, minCost: undefined, costs: undefined, cost: undefined });
 }
 
 /** BS27 กริซแครช: การ์ดที่ถูกทิ้งจากมือโดยเอฟเฟกต์ของเจ้าของ = อัญเชิญไม่จ่ายคอสต์แทนการลงแทรชได้ (ถามทันที) */

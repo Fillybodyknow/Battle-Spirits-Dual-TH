@@ -114,6 +114,43 @@ describe('SD35 (Starter Deck สิบสองจักรพรรดิเท
     expect(isSealed(s, 'p1')).toBe(true);
   });
 
+  it('มิสทรัล-บิท [Quick Seal] ในเมนสเต็ป: อัญเชิญด้วยคอร์จากรีเสิร์ฟเท่านั้น = ใช้ Quick → Seal ได้ (ผู้เล่นแจ้ง 86.8.6)', () => {
+    let s = setup();
+    const mb = card(s, 'p1', no(MISTRAL), 'hand');
+    const life = s.players.p1.life.length;
+    const res = s.players.p1.reserve.filter((c) => !s.cores[c]!.isSoul);
+    const soul = soulOf(s, 'p1');
+    s = act(s, { type: 'summon', player: 'p1', cardId: mb, payment: res.slice(0, 5), placement: [soul, res[5]!] });
+    s = option(s, 'Seal');
+    expect(s.players.p1.life).toHaveLength(life + 1);
+    expect(isSealed(s, 'p1')).toBe(true);
+  });
+
+  it('มิสทรัล-บิท [Quick Seal] ใช้ซ้ำในหน้าเดียวกัน (db ใช้ร่วมกัน): สคริปต์ในฐานข้อมูลการ์ดไม่ถูกกิน · เกมถัดไปยังถาม Seal (ผู้เล่นแจ้งหลายราย)', () => {
+    const quickOf = () => db.get(no(MISTRAL)).abilities.find((a) => a.kind === 'quick') as { then?: unknown[] };
+    for (let round = 0; round < 2; round++) {
+      let s = setup();
+      const mb = card(s, 'p1', no(MISTRAL), 'hand');
+      const res = s.players.p1.reserve.filter((c) => !s.cores[c]!.isSoul);
+      s = act(s, { type: 'summon', player: 'p1', cardId: mb, payment: res.slice(0, 5), placement: [soulOf(s, 'p1'), res[5]!] });
+      s = option(s, 'Seal');
+      expect(isSealed(s, 'p1')).toBe(true);
+      expect(quickOf().then).toHaveLength(1);
+    }
+  });
+
+  it('มิสทรัล-บิท ในเมนสเต็ป: ใช้คอร์จากสนามร่วมจ่าย = อัญเชิญปกติ ไม่ถาม Seal', () => {
+    let s = setup();
+    const other = put(s, 'p1', DARIU, 3);
+    const mb = card(s, 'p1', no(MISTRAL), 'hand');
+    const res = s.players.p1.reserve.filter((c) => !s.cores[c]!.isSoul);
+    const soul = soulOf(s, 'p1');
+    const fieldCore = s.cards[other]!.cores[0]!;
+    s = act(s, { type: 'summon', player: 'p1', cardId: mb, payment: [fieldCore, ...res.slice(0, 4)], placement: [soul, res[4]!] });
+    expect(s.choice?.kind === 'option' && s.choice.options.some((o) => o.startsWith('Seal'))).toBe(false);
+    expect(isSealed(s, 'p1')).toBe(false);
+  });
+
   it('มิสทรัล-บิท [Quick Seal]: ไม่มีโซลคอร์บนสปิริตนี้ = ไม่ถาม Seal', () => {
     let s = setup();
     const atk = put(s, 'p1', DARIU, 2, true); // โซลคอร์อยู่บนตัวอื่น

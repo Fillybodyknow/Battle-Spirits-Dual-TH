@@ -277,16 +277,25 @@ export const RARITY_BADGE: Record<number, string> = {
   6: 'bg-gradient-to-r from-yellow-200 via-amber-400 to-fuchsia-500 text-slate-950',
 };
 
+/** คอสต์ในเงื่อนไขรวมร่าง: ตรง N / ตั้งแต่ N ขึ้นไป / ไม่เกิน N (BS36 เทพมารภูต ฯลฯ · ผู้เล่นแจ้ง 86.8.6: เดิมไม่แสดง "ไม่เกิน") */
+function braveCostText(b: { minCost?: number; maxCost?: number; exactCost?: number }): string | null {
+  if (b.exactCost !== undefined) return `คอสต์ ${b.exactCost}`;
+  if (b.minCost !== undefined && b.maxCost !== undefined) return `คอสต์ ${b.minCost}–${b.maxCost}`;
+  if (b.minCost !== undefined) return `คอสต์ตั้งแต่ ${b.minCost} ขึ้นไป`;
+  if (b.maxCost !== undefined) return `คอสต์ไม่เกิน ${b.maxCost}`;
+  return null;
+}
+
 /**
  * ป้ายเงื่อนไขรวมร่างแบบบนการ์ดจริง: "เงื่อนไขรวมร่าง : <text>" (ผู้รวมร่างเป็นสปิริตธรรมดา = ไม่เขียน "สปิริต")
  * ultimate = รวมร่างกับอัลติเมทได้ → การ์ดจริงพิมพ์ตัวหนังสือสีทอง
  */
 export function braveBanner(
-  b: { minCost?: number; exactCost?: number; family?: string; families?: string[]; orMinCost?: boolean; ultimate?: boolean; ultimateOnly?: boolean; orUltimateMinCost?: boolean } | undefined,
+  b: { minCost?: number; maxCost?: number; exactCost?: number; family?: string; families?: string[]; orMinCost?: boolean; ultimate?: boolean; ultimateOnly?: boolean; orUltimateMinCost?: boolean } | undefined,
 ): { text: string; ultimate: boolean } | null {
   if (!b) return null;
   const fam = b.families?.length ? b.families.map((x) => `[${x}]`).join('/') : b.family ? b.family : null;
-  const cost = b.exactCost !== undefined ? `คอสต์ ${b.exactCost}` : b.minCost !== undefined ? `คอสต์ตั้งแต่ ${b.minCost} ขึ้นไป` : null;
+  const cost = braveCostText(b);
   const ultimate = !!(b.ultimate || b.ultimateOnly || b.orUltimateMinCost);
   if (b.orUltimateMinCost) return { text: `สปิริตเผ่า ${fam} หรืออัลติเมท${cost ?? ''}`, ultimate };
   const who = b.ultimateOnly ? 'อัลติเมท' : b.ultimate ? 'สปิริต/อัลติเมท' : '';
@@ -302,14 +311,14 @@ export function braveBanner(
 /** ข้อความเงื่อนไขรวมร่างของ Brave */
 export function braveText(
   b:
-    | { minCost?: number; exactCost?: number; bp?: number; maxSpirits?: number; family?: string; families?: string[]; orMinCost?: boolean; ultimate?: boolean; ultimateOnly?: boolean; orUltimateMinCost?: boolean }
+    | { minCost?: number; maxCost?: number; exactCost?: number; bp?: number; maxSpirits?: number; family?: string; families?: string[]; orMinCost?: boolean; ultimate?: boolean; ultimateOnly?: boolean; orUltimateMinCost?: boolean }
     | undefined,
 ): { cond: string; bonus: string | null } | null {
   if (!b) return null;
   // ผู้รวมร่าง: สปิริต / สปิริต/อัลติเมท / อัลติเมท (BS12 โอคุริดาระ, SD26 โซลคาลิเบอร์)
   const who = b.ultimateOnly ? 'อัลติเมท' : b.ultimate && !b.orUltimateMinCost ? 'สปิริต/อัลติเมท' : 'สปิริต';
   const fam = b.families?.length ? b.families.map((x) => `[${x}]`).join('/') : b.family ? b.family : null;
-  const cost = b.exactCost !== undefined ? `คอสต์ ${b.exactCost}` : b.minCost !== undefined ? `คอสต์ตั้งแต่ ${b.minCost} ขึ้นไป` : null;
+  const cost = braveCostText(b);
   return {
     cond: b.orUltimateMinCost
       ? `รวมร่างกับสปิริตเผ่า ${fam} หรืออัลติเมท${cost ?? ''}`

@@ -4887,9 +4887,19 @@ export const useGame = create<Store>((set, get) => {
       if (!braveDrag || isFxBlocking(fx)) return;
       const player = state.cards[braveDrag]!.owner;
       if (on !== 'field') {
-        // อิมาจิน: ลากผู้รวมร่างไปวางบนสปิริตอีกตัว = ย้ายฝั่งนั้นไปตัวนั้น
+        if (on === braveDragFrom) return;
+        // อิมาจินที่ยังมีฝั่งว่าง: ลากไปวางบนสปิริตอีกตัวที่เข้าเงื่อนไขฝั่งนั้น = รวมร่างเพิ่มอีกฝั่ง (ผู้รวมร่างเดิมอยู่ต่อ · ผู้เล่นแจ้ง 86.8.6: ลากแล้วย้ายออกจากตัวเดิม รวมร่าง 2 ตัวไม่ได้)
+        const im = state.cards[braveDrag]!.imagine;
+        if (im && (im.right || im.left) && !(im.right && im.left)) {
+          const free = im.right ? 'left' : 'right';
+          if (imagineOptions(state, db, braveDrag).some((o) => o.hostId === on && o.side === free)) {
+            dispatch({ type: 'brave', player, braveId: braveDrag, hostId: on, side: free });
+            return;
+          }
+        }
+        // อิมาจิน: ลากผู้รวมร่างไปวางบนสปิริตอีกตัว (ไม่มีฝั่งว่างที่เข้าเงื่อนไข) = ย้ายฝั่งนั้นไปตัวนั้น
         const side = braveDragFrom ? imagineSide(state, braveDrag, braveDragFrom) : undefined;
-        if (on !== braveDragFrom) dispatch({ type: 'brave', player, braveId: braveDrag, hostId: on, ...(side ? { side } : {}) });
+        dispatch({ type: 'brave', player, braveId: braveDrag, hostId: on, ...(side ? { side } : {}) });
         return;
       }
       const fromHost = braveDragFrom ?? braveHostOf(state, braveDrag);

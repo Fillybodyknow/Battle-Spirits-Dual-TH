@@ -142,7 +142,7 @@ function UltBanner({ letter, name, timing }: { letter: string; name: string; tim
  */
 export function BraveBanner({ def, side }: { def: CardDef; side?: 'right' | 'left' }) {
   const bc = def.braveCondition;
-  const b = side === 'left' && bc?.left ? braveBanner({ minCost: bc.left.minCost, families: bc.left.families }) : braveBanner(bc);
+  const b = side === 'left' && bc?.left ? braveBanner({ minCost: bc.left.minCost, maxCost: bc.left.maxCost, families: bc.left.families }) : braveBanner(bc);
   if (!b) return null;
   const slash = <span className="w-[3px] shrink-0 -skew-x-[20deg] bg-red-500" />;
   // อิมาจินเบรฟ: ลูกศรทองชี้ไปฝั่งที่รวมร่าง (ขวา = ท้ายป้าย · ซ้าย = หน้าป้าย) แบบการ์ดจริง
