@@ -52,6 +52,7 @@ import { BackButton, CardArt, deckColor, deckSize } from './shared';
 import { AvatarImg } from '../components/AccountDialog';
 import { AddFriendButton, FriendsPanel } from '../components/Friends';
 import { askConfirm } from '../components/ConfirmDialog';
+import { CasualSearch } from '../components/CasualSearch';
 
 const LOBBY_DECK_KEY = 'bs-lobby-deck';
 const COMMENTS = ['', 'ยินดีต้อนรับทุกคน', 'มือใหม่ ฝึกเล่น', 'เด็คสนุก ๆ', 'ดวลจริงจัง', 'Starter Deck เท่านั้น', 'ทดสอบเด็ค'];
@@ -363,11 +364,10 @@ function CasualPage({ deck, onHistory }: { deck: DeckId; onHistory: () => void }
   const go = !!online && online.status !== 'waiting';
   useEffect(() => {
     if (!go) return;
-    const t = setTimeout(() => setScreen('game'), 700);
+    const t = setTimeout(() => setScreen('game'), 1300);
     return () => clearTimeout(t);
   }, [go, setScreen]);
   const waited = casual ? Math.max(0, Math.floor((now - casual.since) / 1000)) : 0;
-  const mmss = `${Math.floor(waited / 60)}:${String(waited % 60).padStart(2, '0')}`;
   const playBot = () => {
     casualCancel();
     const starters = Object.keys(STARTER_DECKS);
@@ -401,49 +401,6 @@ function CasualPage({ deck, onHistory }: { deck: DeckId; onHistory: () => void }
             <div className="text-[clamp(2.5rem,5.5vw,4.5rem)] leading-none font-black tracking-tight text-white italic drop-shadow-[0_4px_18px_rgba(250,204,21,0.55)]">CASUAL MATCH</div>
             <div className="mt-2 text-sm font-bold tracking-[0.35em] text-yellow-200/90">จับคู่ดวลอัตโนมัติ · 1VS1</div>
           </div>
-          {/* กำลังหาคู่ / พบคู่ */}
-          {(searching || found) && (
-            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-slate-950/75 backdrop-blur-[2px]">
-              {found ? (
-                <>
-                  <div className="text-4xl font-black text-yellow-300 drop-shadow">พบคู่ดวลแล้ว!</div>
-                  <div className="text-sm text-slate-300">กำลังเข้าห้องดวล…</div>
-                  {joinStuck && (
-                    <div className="mt-2 flex flex-col items-center gap-2 rounded-lg border border-amber-300/40 bg-amber-500/15 px-5 py-3 text-sm text-amber-100">
-                      คู่ดวลยังไม่เข้าห้อง (อาจปิดแอปหรือเน็ตหลุด)
-                      <div className="flex gap-2">
-                        <button type="button" onClick={() => leaveJoin(true)} className="rounded-md bg-yellow-400 px-3 py-1 font-black text-slate-900 hover:bg-yellow-300">
-                          หาคู่ใหม่
-                        </button>
-                        <button type="button" onClick={() => leaveJoin(false)} className="rounded-md bg-slate-700 px-3 py-1 font-bold text-white hover:bg-slate-600">
-                          ยกเลิก
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <>
-                  <div className="relative flex h-28 w-28 items-center justify-center">
-                    <span className="absolute inset-0 rounded-full border-2 border-yellow-300/60" style={{ animation: 'casual-ping 1.6s ease-out infinite' }} />
-                    <span className="absolute inset-0 rounded-full border-2 border-yellow-300/60" style={{ animation: 'casual-ping 1.6s ease-out 0.8s infinite' }} />
-                    <Emblem icon="casual" color="#facc15" size={80} />
-                  </div>
-                  <div className="text-2xl font-black text-white">กำลังหาคู่ดวล…</div>
-                  <div className="font-mono text-xl text-yellow-200">{mmss}</div>
-                  <div className="text-xs text-slate-400">จับคู่เฉพาะผู้เล่นที่ใช้แอปเวอร์ชันหลักเดียวกัน</div>
-                  {waited >= CASUAL_BOT_AFTER && (
-                    <div className="mt-1 flex items-center gap-3 rounded-lg border border-sky-300/30 bg-sky-500/15 px-4 py-2 text-sm text-sky-100">
-                      ยังไม่เจอคู่ดวล · ลองดวลกับบอทระหว่างนี้ไหม?
-                      <button type="button" onClick={playBot} className="rounded-md bg-sky-500 px-3 py-1 font-black text-white hover:bg-sky-400">
-                        ดวลกับบอท
-                      </button>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          )}
         </div>
         <div className="border-t border-white/10 bg-black/40 px-6 py-4 text-center text-base leading-relaxed text-slate-200">
           ดวลกับผู้เล่นออนไลน์ที่ระบบจับคู่ให้ ไม่ต้องสร้างห้องหรือแลกรหัส · ชนะหรือแพ้ได้ EXP ตามปกติ
@@ -494,7 +451,7 @@ function CasualPage({ deck, onHistory }: { deck: DeckId; onHistory: () => void }
           <button
             type="button"
             disabled={found}
-            onClick={() => void casualStart(deck)}
+            onClick={() => (sfx('whoosh'), void casualStart(deck))}
             className="rounded-xl bg-gradient-to-b from-lime-300 to-emerald-500 py-4 text-3xl font-black tracking-[0.3em] text-slate-900 shadow-[0_0_28px_rgba(163,230,53,0.45)] transition hover:brightness-110 disabled:opacity-50"
           >
             DUEL
@@ -502,6 +459,9 @@ function CasualPage({ deck, onHistory }: { deck: DeckId; onHistory: () => void }
         )}
       </div>
 
+      {(searching || found) && (
+        <CasualSearch found={found} waited={waited} botAfter={CASUAL_BOT_AFTER} joinStuck={joinStuck} onCancel={() => casualCancel()} onBot={playBot} onRetry={() => leaveJoin(true)} onLeave={() => leaveJoin(false)} />
+      )}
       {panel === 'details' && <CasualDetails onClose={() => setPanel(null)} />}
       {panel === 'deck' &&
         !searching &&

@@ -407,7 +407,7 @@ function GameScreen() {
       <div className="relative z-[1] flex min-w-0 flex-1 flex-col">
         <Toolbar extra={docked ? <CornerButtons inspector={inspector} setInspector={setInspector} inline /> : undefined} />
         {/* สนามการ์ดเยอะจนกระดานสูงเกินจอ = เลื่อนได้ แต่ซ่อนแถบ scroll (เส้นยาวด้านขวาทำให้เสียบรรยากาศ · ผู้เล่นรายงาน) */}
-        <main className="mx-auto flex min-h-0 w-full max-w-[1380px] flex-1 flex-col gap-1.5 no-scrollbar overflow-y-auto px-3 pt-0 pb-0">
+        <main data-game-main className="mx-auto flex min-h-0 w-full max-w-[1380px] flex-1 flex-col gap-1.5 no-scrollbar overflow-y-auto px-3 pt-0 pb-0">
           {/* เว้นที่ให้มือคู่แข่งแบบพัดที่ลอยอยู่ขอบบน · 1VS1: พัดคู่แข่งเลื่อนขึ้นจนเห็นแค่ขอบล่างของหลังการ์ด (จำนวนการ์ดอยู่ที่ป้ายชื่อ) → เว้นน้อยลง กระดานใหญ่ขึ้น (ผู้เล่นรายงาน: จอเตี้ยกระดานเล็ก) */}
           <div className={`${topTeam ? 'h-[56px]' : 'h-[22px]'} shrink-0`} />
           {/* โต๊ะ: สนามสองฝั่ง + แถบกลาง เอียงเป็นระนาบเดียว (ตั้งค่า → กราฟิก → เอียงกระดาน) */}

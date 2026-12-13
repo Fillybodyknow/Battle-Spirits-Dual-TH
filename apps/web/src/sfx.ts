@@ -59,6 +59,8 @@ export type SfxName =
   | 'lethalRing'
   /** หน้าไตเติล: แตะเริ่ม → ฉากวาร์ปการ์ดพุ่ง (ไม่มีไฟล์ = ใช้ไฟล์ whoosh) */
   | 'titleWarp'
+  /** ฉากเปิดเกม: วาร์ปผ่านอุโมงค์แสง → เปิดช่องวงกลมเข้าสนาม (ยาว ~4.6 วิ · ช่องเปิดที่ ~3.55 วิ · ไม่มีไฟล์ = เสียงสังเคราะห์ ไม่ยืมไฟล์ whoosh) */
+  | 'introWarp'
   /** หน้าไตเติล: โหลดเสร็จ → แสงวาบเข้าหน้าหลัก (ไม่มีไฟล์ = ใช้ไฟล์ impact) */
   | 'titleEnter'
   /** โยนเหรียญตัดสินใครเริ่มก่อน (จุดเหรียญตกอยู่ที่ ~780ms) */
@@ -227,6 +229,79 @@ function noise(at: number, dur: number, opts: { type?: BiquadFilterType; freq?: 
   s.stop(at + dur + 0.05);
 }
 
+/**
+ * เสียงวาร์ปฉากเปิดเกม (สังเคราะห์): ไม่ใช้เสียงหวือ/ลมตีเป็นจังหวะ (เจ้าของโปรเจกต์: ฟังเหมือนใบพัด)
+ * ฮัมทุ้มต่อเนื่องที่ไต่ระดับขึ้น + กระแสพลังงานนุ่ม ๆ ที่สว่างขึ้นเรื่อย ๆ + ประกายใส ๆ เป็นระยะ → ช่องเปิด (~3.55 วิ) = เสียงกวาดขึ้นสว่าง + แรงอัดทุ้ม
+ */
+function warpTunnel(at: number) {
+  const c = ctx!;
+  const END = 4.6;
+  const OPEN = 3.55;
+  const out = c.createGain();
+  out.gain.setValueAtTime(0.0001, at);
+  out.gain.exponentialRampToValueAtTime(1, at + 0.35);
+  out.gain.setValueAtTime(1, at + OPEN + 0.3);
+  out.gain.exponentialRampToValueAtTime(0.0001, at + END);
+  out.connect(master!);
+  // ฮัมทุ้ม: ซอว์สองตัวเพี้ยนกันเล็กน้อย ผ่าน lowpass ที่ค่อย ๆ เปิด (ไต่ 55 → 98 Hz)
+  const lp = c.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.Q.value = 2;
+  lp.frequency.setValueAtTime(240, at);
+  lp.frequency.exponentialRampToValueAtTime(1100, at + OPEN);
+  const hum = c.createGain();
+  hum.gain.value = 0.07;
+  lp.connect(hum).connect(out);
+  for (const det of [-7, 7]) {
+    const o = c.createOscillator();
+    o.type = 'sawtooth';
+    o.detune.value = det;
+    o.frequency.setValueAtTime(55, at);
+    o.frequency.exponentialRampToValueAtTime(98, at + OPEN);
+    o.connect(lp);
+    o.start(at);
+    o.stop(at + END + 0.05);
+  }
+  // ซับเบสนุ่ม ๆ
+  const sub = c.createOscillator();
+  const subG = c.createGain();
+  sub.frequency.setValueAtTime(41, at);
+  sub.frequency.exponentialRampToValueAtTime(55, at + OPEN);
+  subG.gain.value = 0.16;
+  sub.connect(subG).connect(out);
+  sub.start(at);
+  sub.stop(at + END + 0.05);
+  // กระแสพลังงาน: noise วนต่อเนื่อง (ไม่เป็นจังหวะ) ผ่าน bandpass กว้างที่เลื่อนขึ้นช้า ๆ + ดังขึ้นเรื่อย ๆ
+  const n = c.createBufferSource();
+  n.buffer = noiseBuf;
+  n.loop = true;
+  const bp = c.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.Q.value = 0.6;
+  bp.frequency.setValueAtTime(500, at);
+  bp.frequency.exponentialRampToValueAtTime(2600, at + OPEN);
+  const nG = c.createGain();
+  nG.gain.setValueAtTime(0.0001, at);
+  nG.gain.exponentialRampToValueAtTime(0.05, at + 0.8);
+  nG.gain.exponentialRampToValueAtTime(0.11, at + OPEN);
+  nG.gain.exponentialRampToValueAtTime(0.0001, at + OPEN + 0.6);
+  n.connect(bp).connect(nG).connect(out);
+  n.start(at);
+  n.stop(at + END + 0.05);
+  // ประกายใส ๆ (สเกลเพนทาโทนิก) ถี่ขึ้นเมื่อใกล้ช่องเปิด
+  const NOTES = [1568, 1760, 2093, 2349, 2637, 3136];
+  let k = 0;
+  for (let x = 0.5; x < OPEN - 0.1; x += 0.24 - 0.12 * (x / OPEN)) {
+    tone(at + x, NOTES[(k * 3 + (k >> 1)) % NOTES.length]!, 0.3, { type: 'sine', gain: 0.018 + 0.02 * (x / OPEN) });
+    k++;
+  }
+  // ช่องเปิดเข้าสนาม: กวาดขึ้นสว่าง + แรงอัดทุ้ม + ประกายคอร์ด
+  tone(at + OPEN - 0.25, 260, 0.75, { type: 'sine', gain: 0.12, to: 1500, attack: 0.25 });
+  noise(at + OPEN, 0.7, { type: 'highpass', freq: 2500, to: 7000, gain: 0.07, attack: 0.03 });
+  tone(at + OPEN, 95, 0.6, { type: 'sine', gain: 0.24, to: 38 });
+  [784, 1175, 1568].forEach((f) => tone(at + OPEN + 0.05, f, 0.9, { type: 'triangle', gain: 0.035 }));
+}
+
 const SYNTH: Record<SfxName, (t: number) => void> = {
   click: (t) => tone(t, 900, 0.06, { type: 'triangle', gain: 0.12 }),
   hover: (t) => tone(t, 1500, 0.03, { type: 'sine', gain: 0.04 }),
@@ -375,6 +450,7 @@ const SYNTH: Record<SfxName, (t: number) => void> = {
   kaiho: (t) => SYNTH.bigdamage(t),
   lethalRing: (t) => SYNTH.bigdamage(t),
   titleWarp: (t) => SYNTH.whoosh(t),
+  introWarp: (t) => warpTunnel(t),
   titleEnter: (t) => SYNTH.impact(t),
   coin: (t) => {
     // เหรียญหมุนกลางอากาศ แล้วตกกระทบ (ที่ ~0.78s)
