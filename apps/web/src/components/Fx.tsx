@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { portalRoot } from '../portal';
-import { isImagine, opponentOf, type PlayerId } from '@bs/engine';
+import { isImagine, opponentOf, type GameState, type PlayerId } from '@bs/engine';
 import { cardArt, GEM_IMG } from '../assets';
 import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_MS, CUTIN_SLAM, castCards, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, fieldScaleOf, GHOST_MS, IMAGINE_POWER_MS, isFxBlocking, layoutRect, MILL_MS, millBreakAt, millDuration, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
 import { CardBack, CardFace } from './CardFace';
@@ -3180,9 +3180,34 @@ function fanLayout(owner: string, n: number) {
  *  - onPick: กำลังให้เลือก (คลิกใบที่เรืองแสง)
  *  - chosen: ผลการเลือก (ใบที่เลือกยกขึ้น ที่เหลือหรี่)
  */
+/** โซนของการ์ดในพัดเลือก (ป้ายบอกที่มาเมื่อการ์ดมาจากหลายโซน) */
+export type FanZone = 'hand' | 'outside' | 'trash' | 'deck' | 'field' | 'burst';
+export const FAN_ZONE: Record<FanZone, { label: string; cls: string; order: number }> = {
+  hand: { label: 'มือ', cls: 'bg-sky-500 text-white', order: 0 },
+  outside: { label: 'นอกมือ', cls: 'bg-cyan-300 text-slate-900', order: 1 },
+  trash: { label: 'แทรช', cls: 'bg-rose-500 text-white', order: 2 },
+  deck: { label: 'เด็ค', cls: 'bg-slate-200 text-slate-900', order: 3 },
+  field: { label: 'สนาม', cls: 'bg-emerald-500 text-white', order: 4 },
+  burst: { label: 'เบิร์ส', cls: 'bg-amber-400 text-slate-900', order: 5 },
+};
+export function fanZoneOf(state: GameState, id: string): FanZone | null {
+  const shown = state.shownCards ?? [];
+  for (const p of ['p1', 'p2'] as const) {
+    for (const z of [state.players[p], state.players[p].partner].filter(Boolean)) {
+      if (!z) continue;
+      if (z.hand.includes(id)) return shown.includes(id) ? 'outside' : 'hand';
+      if (z.trashCards.includes(id)) return 'trash';
+      if (z.deck.includes(id)) return 'deck';
+      if (z.burst === id) return 'burst';
+    }
+    if (state.players[p].field.includes(id) || state.players[p].field.some((h) => state.cards[h]?.braves.includes(id))) return 'field';
+  }
+  return null;
+}
+
 export function RevealFan({
   owner,
-  cardIds,
+  cardIds: cardIdsIn,
   candidates,
   chosen,
   onPick,
@@ -3223,6 +3248,11 @@ export function RevealFan({
 }) {
   const cards = useGame((s) => s.state.cards);
   const hover = useGame((s) => s.hover);
+  // การ์ดมาจากหลายโซน (เช่น "ในมือ/แทรช"): จัดกลุ่มตามโซน + ป้ายบอกที่มาแต่ละใบ (ผู้เล่นเสนอ 86.8.8: ไม่รู้ว่าใบไหนมาจากไหน)
+  const gs = useGame((s) => s.state);
+  const zones = new Map(cardIdsIn.map((id) => [id, fanZoneOf(gs, id)] as const));
+  const multiZone = new Set([...zones.values()].filter(Boolean)).size > 1;
+  const cardIds = multiZone ? [...cardIdsIn].sort((a, b) => FAN_ZONE[zones.get(a) ?? 'deck'].order - FAN_ZONE[zones.get(b) ?? 'deck'].order) : cardIdsIn;
   // การ์ดซ้อนกันเยอะ: ใบที่ชี้อยู่ขึ้นมาบนสุดให้เห็นทั้งใบ
   const hovered = useGame((s) => s.hovered);
   const pos = fanLayout(owner, cardIds.length);
@@ -3311,6 +3341,14 @@ export function RevealFan({
               {dim && <div className="absolute inset-0 rounded-lg bg-slate-950/65" />}
             </div>
             </div>
+            {multiZone && zones.get(id) && (
+              <div
+                data-fan-zone={zones.get(id)!}
+                className={`pointer-events-none absolute -top-2.5 left-1/2 z-[5] -translate-x-1/2 rounded-full px-2 py-0.5 text-[11px] font-black whitespace-nowrap shadow ${FAN_ZONE[zones.get(id)!].cls}`}
+              >
+                {FAN_ZONE[zones.get(id)!].label}
+              </div>
+            )}
             {can && !isChosen && <div className="absolute inset-x-2 -bottom-3 rounded bg-fuchsia-500 py-0.5 text-center text-xs font-bold text-white shadow">{pickLabel ?? 'คลิกเพื่อเลือก'}</div>}
             {isChosen && <div className="absolute inset-x-2 -bottom-3 rounded bg-yellow-300 py-0.5 text-center text-xs font-black text-slate-900 shadow">{chosenLabels?.[id] ?? chosenLabel ?? 'เลือก ✓ ขึ้นมือ'}</div>}
           </div>

@@ -33,7 +33,7 @@ import {
 import { CardFace } from './CardFace';
 import { playOptions } from './Board';
 import { useHeld } from './useHeld';
-import { ChainTracker, RevealFan } from './Fx';
+import { ChainTracker, FAN_ZONE, fanZoneOf, RevealFan, type FanZone } from './Fx';
 import { burstDeclineIndex, useQuickDecline } from './QuickDecline';
 import { useLastInputTouch } from '../touch';
 import { BTN, Modal } from './Modal';
@@ -417,7 +417,7 @@ export function PromptBar() {
       const m = multi ?? EMPTY_MULTI;
       if (m.phase === 'pick') {
         tag = 'target';
-        title = `เลือกการ์ดที่จะอัญเชิญไม่จ่ายคอสต์ (${m.picks.length}${choice.max !== null ? `/${choice.max}` : ''} ใบ)`;
+        title = `เลือกการ์ดที่จะอัญเชิญไม่จ่ายคอสต์ (${m.picks.filter((id) => !choice.extra?.includes(id)).length}${choice.max !== null ? `/${choice.max}` : ''} ใบ${m.picks.some((id) => choice.extra?.includes(id)) ? ` + อัญเชิญเพิ่ม ${m.picks.filter((id) => choice.extra?.includes(id)).length}` : ''})`;
         detail = `${src} · คลิกการ์ดที่แสดงเพื่อเลือก/ยกเลิก · ลงสนามพร้อมกัน`;
         add('skip', 'ไม่อัญเชิญ', () => choose({ summons: [] }), 'secondary');
         add('next', 'ถัดไป: วาง Core', multiNext, 'primary', m.picks.length === 0, 'คลิกการ์ดที่จะอัญเชิญ');
@@ -978,6 +978,16 @@ export function ErrorToast() {
 }
 
 /** การ์ดในรายการเลือก: ชี้เพื่อดูรายละเอียดในแผงด้านขวา */
+/** กรอบกลุ่มตามโซนในแผงเลือกการ์ด (สีเดียวกับป้ายโซน FAN_ZONE) */
+const PICK_ZONE_FRAME: Record<FanZone, string> = {
+  hand: 'border-sky-400/60',
+  outside: 'border-cyan-300/60',
+  trash: 'border-rose-400/60',
+  deck: 'border-slate-300/50',
+  field: 'border-emerald-400/60',
+  burst: 'border-amber-400/60',
+};
+
 function PickCard({ cardId, disabled, onPick, note }: { cardId: string; disabled?: boolean; onPick?: () => void; note?: React.ReactNode }) {
   const state = useGame((s) => s.state);
   const hover = useGame((s) => s.hover);
@@ -1110,19 +1120,44 @@ export function ChoiceDialog() {
     );
   }
 
+  // การ์ดมาจากหลายโซน (เช่น "ในมือ/แทรช"): แยกเป็นกลุ่มมีหัวข้อตามโซน เห็นทุกใบพร้อมกัน (ผู้เล่นเสนอ · เจ้าของโปรเจกต์เลือกแบบกลุ่ม ไม่ใช้แท็บ)
+  const pickIds = choice.revealed ?? choice.candidates;
+  const pickGroups = new Map<FanZone, string[]>();
+  for (const id of pickIds) {
+    const z = fanZoneOf(state, id) ?? 'deck';
+    pickGroups.set(z, [...(pickGroups.get(z) ?? []), id]);
+  }
+  const pickCard = (id: string, ownerNote: boolean) => {
+    const owner = state.cards[id]!.owner;
+    return (
+      <PickCard
+        key={id}
+        cardId={id}
+        disabled={!choice.candidates.includes(id)}
+        onPick={() => choose(id)}
+        note={ownerNote ? playerLabel(owner) : owner === choice.player ? undefined : playerLabel(owner)}
+      />
+    );
+  };
   return (
     <Modal title={choice.prompt} subtitle={`${playerLabel(choice.player)} · เอฟเฟกต์ของ ${cardName(state, choice.sourceId)}`} wide>
-      <div className="flex flex-wrap gap-1">
-        {(choice.revealed ?? choice.candidates).map((id) => (
-          <PickCard
-            key={id}
-            cardId={id}
-            disabled={!choice.candidates.includes(id)}
-            onPick={() => choose(id)}
-            note={playerLabel(state.cards[id]!.owner)}
-          />
-        ))}
-      </div>
+      {pickGroups.size > 1 ? (
+        <div className="flex flex-wrap items-start gap-2">
+          {[...pickGroups.entries()]
+            .sort((a, b) => FAN_ZONE[a[0]].order - FAN_ZONE[b[0]].order)
+            .map(([z, ids]) => (
+              <section key={z} data-pick-zone={z} className={`rounded-xl border bg-slate-950/40 p-1.5 ${PICK_ZONE_FRAME[z]}`}>
+                <header className="flex items-center gap-1.5 px-1.5 pb-1 pt-0.5">
+                  <span className={`rounded px-1.5 py-0.5 text-xs font-bold ${FAN_ZONE[z].cls}`}>{FAN_ZONE[z].label}</span>
+                  <span className="text-xs text-slate-400">{ids.filter((id) => choice.candidates.includes(id)).length} ใบ</span>
+                </header>
+                <div className="flex flex-wrap gap-1">{ids.map((id) => pickCard(id, false))}</div>
+              </section>
+            ))}
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-1">{pickIds.map((id) => pickCard(id, true))}</div>
+      )}
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-slate-400">
           {choice.revealed ? 'การ์ดที่ไม่ได้เลือกจะลง Trash · ' : ''}ชี้การ์ดเพื่ออ่านรายละเอียดในแผงด้านขวา
@@ -1203,7 +1238,7 @@ function MultiPickFan() {
           ? `เลือกการ์ดในแทรชที่จะอัญเชิญพร้อมกัน${budgetText}`
           : choice.step.do === 'summonFromHandFree'
           ? `เลือกการ์ดในมือที่จะอัญเชิญพร้อมกัน${budget === undefined ? ` (สูงสุด ${choice.max} ใบ)` : budgetText}`
-          : `${playerLabel(choice.player)} แสดงการ์ดจากเด็ค · ${choice.max === null ? 'เลือกอัญเชิญได้กี่ใบก็ได้' : `เลือกอัญเชิญได้สูงสุด ${choice.max} ใบ`} · ที่เหลือไว้ใต้สุดเด็ค`
+          : `${playerLabel(choice.player)} แสดงการ์ดจากเด็ค · ${choice.max === null ? 'เลือกอัญเชิญได้กี่ใบก็ได้' : `เลือกอัญเชิญได้สูงสุด ${choice.max} ใบ${choice.extra?.length ? ` (+ ${choice.extra.map((id) => db.get(state.cards[id]!.cardNo).name).join(', ')})` : ''}`} · ที่เหลือไว้ใต้สุดเด็ค`
       }
     />
   );

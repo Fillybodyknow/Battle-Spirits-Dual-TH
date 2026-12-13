@@ -217,8 +217,8 @@ export const BS28_SCRIPTS: Record<string, CardScript> = {
   // BS37-R075 อิมาจินเบรฟ: "สามารถ X, เพื่อ Y" = ทำได้ทั้งสองท่อน
   เทพมารโขกหัว: [
     { kind: 'cannotAttack', levels: [1] },
-    { kind: 'trigger', on: 'attack', levels: [], steps: [may('ทำลายสปิริต/อัลติเมทคอสต์ไม่เกิน 6 ของคู่แข่ง 1 ตัว: วางคอร์วอยด์ 1 เม็ดบนสปิริตของเรา', [destroy({ types: SPIRITISH, maxCost: 6 }), { do: 'voidCore', to: 'ally', count: 1 }], { opponentHas: { types: SPIRITISH, maxCost: 6 } })] },
-    { kind: 'trigger', on: 'attack', levels: [], steps: [may('นำสปิริต/อัลติเมทคอสต์ตั้งแต่ 7 ของคู่แข่ง 1 ตัวกลับขึ้นมือ: วางคอร์วอยด์ 1 เม็ดบนสปิริตของเรา', [{ do: 'bounceOpponent', filter: { types: SPIRITISH, minCost: 7 } }, { do: 'voidCore', to: 'ally', count: 1 }], { opponentHas: { types: SPIRITISH, minCost: 7 } })] },
+    { kind: 'trigger', on: 'attack', levels: [], steps: [may('ทำลายสปิริต/อัลติเมทคอสต์ไม่เกิน 6 ของคู่แข่ง 1 ตัว: วางคอร์วอยด์ 1 เม็ดบนสปิริตของเรา', [destroy({ types: SPIRITISH, maxCost: 6 }), { do: 'ifDestroyed', filter: { opponent: true }, steps: [{ do: 'voidCore', to: 'ally', count: 1 }] }], { opponentHas: { types: SPIRITISH, maxCost: 6 } })] },
+    { kind: 'trigger', on: 'attack', levels: [], steps: [may('นำสปิริต/อัลติเมทคอสต์ตั้งแต่ 7 ของคู่แข่ง 1 ตัวกลับขึ้นมือ: วางคอร์วอยด์ 1 เม็ดบนสปิริตของเรา', [{ do: 'bounceOpponent', filter: { types: SPIRITISH, minCost: 7 } }, { do: 'ifBounced', steps: [{ do: 'voidCore', to: 'ally', count: 1 }] }], { opponentHas: { types: SPIRITISH, minCost: 7 } })] },
   ],
 
   // ---------- ฟ้า ("นอกมือ" = 手元 · การ์ดสปิริตที่มี Accel = ACCEL_SPIRIT) ----------

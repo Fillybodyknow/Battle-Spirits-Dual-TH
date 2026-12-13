@@ -711,6 +711,22 @@ describe('BS26 (การ์ดพิมพ์ BS35) · ขาว', () => {
     expect(s.players.p1.life).toHaveLength(life - 1);
   });
 
+  it('กลอเรียส-ชีพ: อัลติเมท ดอน ดิเอกอด อยู่บนสนาม (เด็คของผู้เล่นทุกคนไม่ถูกทิ้ง) = ทิ้งเด็คกันไลฟ์ไม่ได้ ไม่ถาม (ผู้เล่นแจ้ง 86.8.9)', () => {
+    let s = setupP2();
+    put(s, 'p1', no('สิบสองจักรพรรดิเทพแห่งปีมะแม กลอเรียส-ชีพ'), 1);
+    put(s, 'p2', no('อัลติเมท ดอน ดิเอกอด'), 1);
+    const foe = put(s, 'p2', DARIU, 1);
+    const life = s.players.p1.life.length;
+    const deck = s.players.p1.deck.length;
+    s = p2Attack(s, foe);
+    s = passFlashes(s);
+    s = act(s, { type: 'noBlock', player: 'p1' });
+    s = passFlashes(s);
+    expect(s.choice).toBeNull();
+    expect(s.players.p1.life).toHaveLength(life - 1);
+    expect(s.players.p1.deck).toHaveLength(deck);
+  });
+
   it('กลอเรียส-ชีพ: เอฟเฟกต์คู่แข่งส่งคอร์ไลฟ์ (แอทแท็คสเต็ปของคู่แข่ง) = ทิ้งเด็คแทนได้', () => {
     let s = setupP2();
     put(s, 'p1', no('สิบสองจักรพรรดิเทพแห่งปีมะแม กลอเรียส-ชีพ'), 1);

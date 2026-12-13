@@ -157,4 +157,29 @@ describe('SD25 (Starter Deck อัลติเมท ซาจิตโต้-�
     expect(run(true)).toBe(1);
     expect(run(false)).toBe(0);
   });
+
+  it('อัลติเมท ซาจิตโต้-อพอลโลดราก้อน Lv4: สปิริตคู่แข่งมีแค่อิมาจินเบรฟรูปแบบสปิริต (ป้องกันไม่ได้) = ไม่มีตัวเลือก "เลือกโจมตี" (ผู้เล่นแจ้ง 86.8.9)', () => {
+    let s = setup();
+    const ult = put(s, 'p1', no('อัลติเมท ซาจิตโต้-อพอลโลดราก้อน'), 3);
+    put(s, 'p2', no('มังกรปืนใหญ่วิหคเพลิง ฟีนิกซ์-แคนนอน (REVIVAL)'), 0);
+    // U Trigger ไม่ฮิต (คอสต์ไม่ต่ำกว่า)
+    top(s, 'p2', no('อัลติเมท ซาจิตโต้-อพอลโลดราก้อน'));
+    top(s, 'p2', no('อัลติเมท ซาจิตโต้-อพอลโลดราก้อน'));
+    s = attackFirst(toAttack(s), ult, (e) => e.source === 1);
+    for (let i = 0; i < 8 && s.choice; i++) {
+      const c = s.choice;
+      if (c.kind === 'option') expect(c.options.some((o) => o.startsWith('เลือกโจมตี'))).toBe(false);
+      s = settle(s);
+    }
+    // มีสปิริตปกติด้วย = เลือกโจมตีได้ตามเดิม
+    let t = setup();
+    const ult2 = put(t, 'p1', no('อัลติเมท ซาจิตโต้-อพอลโลดราก้อน'), 3);
+    put(t, 'p2', no('มังกรปืนใหญ่วิหคเพลิง ฟีนิกซ์-แคนนอน (REVIVAL)'), 0);
+    const foe = put(t, 'p2', DARIU, 1);
+    top(t, 'p2', no('อัลติเมท ซาจิตโต้-อพอลโลดราก้อน'));
+    top(t, 'p2', no('อัลติเมท ซาจิตโต้-อพอลโลดราก้อน'));
+    t = attackFirst(toAttack(t), ult2, (e) => e.source === 1);
+    t = settle(option(t, 'เลือกโจมตี'), [foe]);
+    expect(t.battle?.chosenBlockers ?? t.battle?.blockers).toContain(foe);
+  });
 });

@@ -57,6 +57,7 @@ import {
   magicBurstTax,
   createGame,
   isSpiritLike,
+  isSpiritCard,
   locateCore,
   opponentOf,
   PLAYERS,
@@ -5293,7 +5294,8 @@ export const useGame = create<Store>((set, get) => {
         set({ multi: { ...m, picks: m.picks.filter((id) => id !== cardId) } });
         return;
       }
-      if (c.max !== null && m.picks.length >= c.max) return;
+      // ใบใน extra (ฟรอมาจ) ไม่นับใน max
+      if (c.max !== null && !c.extra?.includes(cardId) && m.picks.filter((id) => !c.extra?.includes(id)).length >= c.max) return;
       // คอสต์รวมไม่เกินงบ (ไชนิ่ง-ริวแมน / ยาคุโมะ / อิชู-บารัม)
       if (c.costBudget !== undefined) {
         const cost = (id: string) => (c.zoneCost ? baseCost(state, db, id) : db.get(state.cards[id]!.cardNo).cost);
@@ -5454,7 +5456,8 @@ export const useGame = create<Store>((set, get) => {
         moveCoresTo({ cardId });
         return;
       }
-      if (state.choice || !isSpiritLike(def)) return;
+      // BS36 แพนเจีย: เน็กซัสที่ถือว่าเป็นสปิริต (แอทแท็คสเต็ป) โจมตี/ป้องกันได้ (ผู้เล่นแจ้ง 86.8.9: คลิกเน็กซัสแล้วไม่โจมตี)
+      if (state.choice || !isSpiritCard(state, db, cardId)) return;
       // ป้องกัน: ตามรายชื่อจาก engine (บางตัวป้องกันได้แม้เสื่อมสภาพ เช่น ชิงุเระ / ชิรานุอิ / ราดัน)
       if (state.battle?.step === 'declareBlock' && card.owner !== state.turnPlayer) {
         if (!blockCandidates(state).includes(cardId)) return;
@@ -5467,7 +5470,9 @@ export const useGame = create<Store>((set, get) => {
         dispatch({ type: 'declareBlock', player: card.owner, blockerId: cardId });
         return;
       }
-      if (card.state !== 'refresh') return;
+      // Double Drive (ซูเปอร์-เทพมารเพลิง): ตัวที่โจมตีต่อได้อีกครั้งเสื่อมสภาพอยู่ = คลิกโจมตีได้ (ผู้เล่นแจ้ง 86.8.9: ฟอร์มูล่ากดโจมตีต่อไม่ได้)
+      const again = state.attackAgain?.cardId === cardId && state.attackAgain.turn === state.turn;
+      if (card.state !== 'refresh' && !again) return;
       if (state.phase === 'attack' && !state.battle && card.owner === state.turnPlayer) {
         // ยืนยันก่อนโจมตี (ตั้งค่าได้): กดปุ่มโจมตีเพื่อยืนยัน · คลิกสปิริตเดิมอีกครั้ง = พับปุ่ม
         // ทำ On Stage ได้ (BS07): ต้องผ่านขั้นยืนยันเสมอ (ปุ่ม On Stage อยู่ข้างปุ่มโจมตี)

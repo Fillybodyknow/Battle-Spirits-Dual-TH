@@ -100,7 +100,7 @@ useGame.subscribe((g, prev) => {
 function gameAttachment(g = useGame.getState()): { json: string; summary: string } | null {
   if (g.screen !== 'game') return null;
   const s = g.state;
-  const mode = g.online ? `ออนไลน์ ${g.online.code} (${g.online.me}${g.online.spectator ? ' ผู้ชม' : ''})` : g.botSeat ? 'ดวลกับบอท' : 'เครื่องเดียว';
+  const mode = g.replay ? 'Replay' : g.online ? `ออนไลน์ ${g.online.code} (${g.online.me}${g.online.spectator ? ' ผู้ชม' : ''})` : g.botSeat ? 'ดวลกับบอท' : 'เครื่องเดียว';
   const log = s.log
     .slice(-80)
     .map((e) => formatEvent(e, s))

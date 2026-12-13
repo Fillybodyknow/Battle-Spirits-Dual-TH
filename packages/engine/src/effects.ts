@@ -513,7 +513,10 @@ export function queueTriggers(
 function itemSpiritsOnly(ctx: Ctx, item: QueuedEffect): boolean {
   const card = ctx.s.cards[item.sourceId];
   if (!card) return false;
-  const abs = ctx.db.get(card.cardNo).abilities.filter((a) => item.source === undefined || a.source === item.source);
+  // เบิร์สไม่มี item.source = ดูเฉพาะบรรทัดเบิร์ส (เดิมรวมทุกบรรทัดของการ์ด: เบิร์สเมทาริเฟล "ทำลายสปิริต…" ทำลายอัลติเมทด้วย · ผู้เล่นแจ้ง 86.8.9)
+  const abs = ctx.db
+    .get(card.cardNo)
+    .abilities.filter((a) => (item.source === undefined ? !item.isBurst || a.kind === 'burst' : a.source === item.source));
   return abs.length > 0 && abs.every((a) => a.spiritsOnly === true);
 }
 
@@ -2047,6 +2050,9 @@ function checkVoidGain(ctx: Ctx): void {
   const { s } = ctx;
   const gained = s.voidGained;
   if (!gained) return;
+  // เอฟเฟกต์ที่ให้คอร์ยังไม่จบ (หยุดรอผู้เล่นเลือกกลางเอฟเฟกต์ เช่น ลูริ-โอสะ วางคอร์ทีละตัว) = รอนับรวมทั้งเอฟเฟกต์ก่อน
+  // "ต่อจำนวนคอร์ที่เพิ่มขึ้น" = นับต่อเอฟเฟกต์ (ผู้เล่นแจ้ง 86.8.9: บิรันบะถอดคอร์ได้แค่ 2 แทน 4)
+  if (s.choice && s.queue[0]?.started) return;
   s.voidGained = undefined;
   for (const p of PLAYERS) {
     const n = gained[p] ?? 0;
@@ -2598,6 +2604,13 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
     // BS11 สุโอว: เบิร์สที่ Catalyze สั่งใช้ ถือว่าไลฟ์เราเป็น N
     if (cond && 'lifeAtMost' in cond && item.lifeAs !== undefined) return item.lifeAs <= cond.lifeAtMost;
+    // เอฟเฟกต์ของการ์ดคู่แข่งที่เราเป็นผู้ใช้ (Plunder กรีด-ด็อก ใช้ Accel/เมจิคที่ทิ้งจากมือคู่แข่ง):
+    // "เรา/คู่แข่ง" ในเงื่อนไขนับจากผู้ใช้ = ตรวจโดยถือว่าการ์ดต้นเหตุเป็นของผู้ใช้ชั่วคราว (ผู้เล่นแจ้ง 86.8.9: ตัวเลือก "ทำลาย…ของคู่แข่ง" เคยหายเพราะไปดูสนามของเราเอง)
+    const src = s.cards[self];
+    if (src && src.owner !== me && !item.mirrored) {
+      const asMe: GameState = { ...s, cards: { ...s.cards, [self]: { ...src, owner: me } } };
+      return conditionHolds(asMe, self, cond, item.paidWithSoul, item.catalyzed, db);
+    }
     return conditionHolds(s, self, cond, item.paidWithSoul, item.catalyzed, db);
   };
   // BS26 อิลลูชันมิเรอร์: "คู่แข่ง" ของผลฮิตเปลี่ยนเป็น "เรา"
@@ -2966,7 +2979,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         filter = { ...filter, maxBp: currentBp(s, db, self) };
       }
       const pool = step.anySide ? [...s.players[me].field, ...s.players[opp].field] : s.players[opp].field;
-      const candidates = pool.filter((id) => matchesFilter(s, db, id, filter) && hits(id));
+      const candidates = superlative(ctx, pool.filter((id) => matchesFilter(s, db, id, plainFilter(filter)) && hits(id)), filter);
       if (candidates.length === 0) return;
       const where = step.to === 'deckBottom' ? 'ไปไว้ใต้สุดเด็ค' : step.to === 'deckTop' ? 'ไปไว้บนสุดเด็ค' : 'กลับขึ้นมือ';
       ask(ctx, item, { kind: 'card', prompt: `เลือกการ์ด${step.anySide ? '' : 'ของคู่แข่ง'}ที่จะนำ${where}`, candidates, step: { ...step, filter, costFrom: undefined, bpFrom: undefined } });
@@ -3780,7 +3793,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
           else item.steps.unshift({ do: 'toDeckBottom', cardIds: left });
           return;
         }
-        ask(ctx, item, { kind: 'multiSummon', prompt: `เลือกการ์ดที่จะอัญเชิญไม่จ่ายคอสต์ (สูงสุด ${step.max} ใบ)`, revealed: left, candidates, max: step.max, step });
+        const extra = step.mealtiply ? mealtiplyExtra(ctx, candidates) : [];
+        ask(ctx, item, { kind: 'multiSummon', prompt: `เลือกการ์ดที่จะอัญเชิญไม่จ่ายคอสต์ (สูงสุด ${step.max} ใบ)`, revealed: left, candidates, max: step.max, ...(extra.length ? { extra } : {}), step });
         return;
       }
       const boost = step.mealtiply ? mealtiplyBoostFor(s, db, me) : null;
@@ -3839,6 +3853,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         revealed,
         candidates,
         max: step.max,
+        ...(step.mealtiply && mealtiplyExtra(ctx, candidates).length ? { extra: mealtiplyExtra(ctx, candidates) } : {}),
         step,
       });
       return;
@@ -5403,7 +5418,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       }
       // เลือกหลายตัว = คนละตัว (ตัวที่รอดด้วยเอฟเฟกต์แทนที่ไม่ถูกเลือกซ้ำ)
       const pool = step.anySide ? [...s.players[me].field, ...s.players[opp].field] : s.players[opp].field;
-      const candidates = pool.filter((id) => matchesFilter(s, db, id, filter) && !step.exclude?.includes(id) && hits(id));
+      const candidates = superlative(ctx, pool.filter((id) => matchesFilter(s, db, id, plainFilter(filter)) && !step.exclude?.includes(id) && hits(id)), filter);
       if (candidates.length === 0) return;
       // "คอสต์ +N" ทำให้มีเป้าเพิ่มจริง → เรืองแสงการ์ดต้นเหตุก่อนให้เลือก
       if (candidates.some((id) => boostedOnly(fieldCost(s, db, id)))) emitStatic(ctx, boostSrc);
@@ -6055,7 +6070,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     case 'summonFromTrashThen': {
-      const candidates = myTrash(s, me).filter((id) => matchesFilter(s, db, id, step.filter) && inTrashOk(id));
+      const candidates = myTrash(s, me).filter((id) => matchesFilter(s, db, id, step.filter) && inTrashOk(id) && conditionOk(id));
       if (candidates.length === 0) return;
       ask(ctx, item, { kind: 'card', prompt: 'เลือกการ์ดในแทรชที่จะอัญเชิญ (จ่ายคอสต์)', candidates, optional: true, skipLabel: 'ไม่อัญเชิญ', step });
       return;
@@ -6343,7 +6358,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     case 'summonFromHand': {
-      const candidates = handPool(me, step).filter((id) => (!step.thisCard || id === self) && handSummonMatch(id, step.filter));
+      const candidates = handPool(me, step).filter((id) => (!step.thisCard || id === self) && handSummonMatch(id, step.filter) && conditionOk(id));
       if (candidates.length === 0) return;
       ask(ctx, item, { kind: 'card', prompt: 'เลือกการ์ดบนมือที่จะอัญเชิญ (จ่ายคอสต์)', candidates, optional: true, skipLabel: 'ไม่อัญเชิญ', step });
       return;
@@ -6450,7 +6465,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     case 'summonFromTrash': {
-      const candidates = myTrash(s, me).filter((id) => matchesFilter(s, db, id, step.filter) && inTrashOk(id));
+      // ถูกห้ามอัญเชิญ (Soul Drive ของบรัม-ซันด์ ฯลฯ) = เลือกไม่ได้ ไม่งั้นจ่ายคอสต์แล้วอัญเชิญไม่ได้ (ผู้เล่นแจ้ง 86.8.9: ชิคิงามิออฟเดอะเดดเสียคอร์ 4 เม็ด)
+      const candidates = myTrash(s, me).filter((id) => matchesFilter(s, db, id, step.filter) && inTrashOk(id) && conditionOk(id));
       if (candidates.length === 0) return;
       ask(ctx, item, { kind: 'card', prompt: 'เลือกการ์ดในแทรชที่จะอัญเชิญ (จ่ายคอสต์)', candidates, optional: true, skipLabel: 'ไม่อัญเชิญ', step });
       return;
@@ -8961,7 +8977,25 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         })();
         if (src) emitStatic(ctx, src);
       }
-      const options = step.options.filter((o) => (o.steps[0]?.do === 'soulToTrash' ? holdsFree(o.if) : holds(o.if)) && freeHandOk(o) && !costLocked(o) && !millLocked(o));
+      // "สามารถเลือกโจมตีไปที่สปิริตของคู่แข่ง" แต่ไม่มีตัวที่ระบุได้ (อิมาจินในรูปแบบสปิริตป้องกันไม่ได้ / ไม่รับผลเอฟเฟกต์) = ไม่แสดง
+      // (ผู้เล่นแจ้ง 86.8.9: อัลติเมท ซาจิตโต้ กดตีระบุแล้วไม่มีอะไรเกิดขึ้น เพราะสปิริตเดียวของคู่แข่งคืออิมาจิน)
+      const designateOk = (o: (typeof step.options)[number]): boolean => {
+        const f = o.steps[0];
+        if (f?.do !== 'chooseBlockers' || f.charge) return true;
+        // ดูประเภทจากตัวกรองของ step ตีระบุเอง (spiritLike ของ chooseOne ไม่รู้ว่า step นั้นรวมอัลติเมท)
+        const ultOk = !!f.filter?.types?.includes('ultimate') || !itemSpiritsOnly(ctx, item);
+        return s.players[opp].field.some(
+          (id) =>
+            isSpiritCard(s, db, id) &&
+            (ultOk || db.get(s.cards[id]!.cardNo).type !== 'ultimate') &&
+            !isImagine(db.get(s.cards[id]!.cardNo)) &&
+            (!f.filter || matchesFilter(s, db, id, f.filter)) &&
+            effectBlocker(s, db, item.sourceId, id, { asBrave }) === null,
+        );
+      };
+      const options = step.options.filter(
+        (o) => (o.steps[0]?.do === 'soulToTrash' ? holdsFree(o.if) : holds(o.if)) && freeHandOk(o) && !costLocked(o) && !millLocked(o) && designateOk(o),
+      );
       if (!options.some((o) => o.steps.length > 0)) return;
       ask(ctx, item, { kind: 'option', prompt: step.prompt ?? 'เลือก 1 อย่าง', options: options.map((o) => o.label), step: { ...step, options } });
       return;
@@ -9389,7 +9423,8 @@ function multiSummon(ctx: Ctx, player: PlayerId, choice: Extract<PendingChoice, 
   const { s, db } = ctx;
   const picks = typeof pick === 'object' && pick !== null && 'summons' in pick ? pick.summons : null;
   if (!picks) fail('INVALID_PICK', 'ต้องส่งรายการการ์ดที่จะอัญเชิญ');
-  if (choice.max !== null && picks.length > choice.max) fail('TOO_MANY', `อัญเชิญได้สูงสุด ${choice.max} ใบ`);
+  // ใบใน extra (ฟรอมาจ) ไม่นับใน max
+  if (choice.max !== null && picks.filter((pk) => !choice.extra?.includes(pk.cardId)).length > choice.max) fail('TOO_MANY', `อัญเชิญได้สูงสุด ${choice.max} ใบ`);
   const usedCards = new Set<string>();
   const usedCores = new Set<string>();
   const usedHosts = new Set<string>();
@@ -11767,6 +11802,14 @@ function mealtiplyCostOf(ctx: Ctx, cardId: string): number {
 }
 
 /** การ์ดที่ Mealtiply เปิดอัญเชิญได้: ตรงตัวกรอง (คอสต์ = mealtiplyCostOf) หรือ "อัญเชิญไม่จ่ายคอสต์ได้" (BS27 ฟรอมาจ) */
+/**
+ * BS36 ฟรอมาจ: "การ์ดสปิริตนี้ที่ถูกเปิดด้วย Mealtiply สามารถอัญเชิญได้โดยไม่จ่ายคอสต์" = อัญเชิญเพิ่มได้นอกเหนือจาก 1 ใบของ Mealtiply
+ * (Q&A ทางการ Q5951: ฟรอมาจกับสปิริต [แปรรูป] ที่ตรงเงื่อนไข "อัญเชิญพร้อมกัน" · ผู้เล่นแจ้ง 86.8.9)
+ */
+function mealtiplyExtra(ctx: Ctx, candidates: string[]): string[] {
+  return candidates.filter((id) => ctx.db.get(ctx.s.cards[id]!.cardNo).abilities.some((x) => x.kind === 'mealtiplyFree'));
+}
+
 function mealtiplyMatch(ctx: Ctx, cardId: string, filter: CardFilter): boolean {
   const { s, db } = ctx;
   const def = db.get(s.cards[cardId]!.cardNo);
@@ -11805,6 +11848,31 @@ function isChargeTarget(ctx: Ctx, id: string): boolean {
 }
 
 /** การ์ดที่คอสต์ (บนสนาม) ต่ำที่สุด (เท่ากันหลายใบ = ทุกใบ) */
+/** ตัวกรองที่ตัด "มากที่สุด/น้อยที่สุด" ออก (ตรวจทีหลังด้วย superlative ในกลุ่มที่รับผลได้) */
+function plainFilter(f: CardFilter): CardFilter {
+  if (!f.lowestCost && !f.highestCost && !f.highestBp && !f.mostCores) return f;
+  return { ...f, lowestCost: undefined, highestCost: undefined, highestBp: undefined, mostCores: undefined };
+}
+
+/**
+ * "…ที่มีคอสต์ต่ำที่สุด/สูงที่สุด / BP สูงที่สุด / คอร์มากที่สุด" = เทียบเฉพาะการ์ดที่รับผลเอฟเฟกต์นี้ได้ (ids ผ่าน hits แล้ว)
+ * Q&A ทางการ Q205 / Q6149: ตัวที่ต่ำ/สูงที่สุดไม่รับผลเอฟเฟกต์ (Ultra Shield ฯลฯ) = เลือกจากตัวที่รับผลได้แทน ไม่ใช่ไม่เกิดผล
+ * (ผู้เล่นแจ้ง 86.8.9: เมอร์คิวรีก็อบเล็ต ไม่ทำลายอะไรเพราะคิชูด็อกคอสต์ต่ำสุดกันสีฟ้า)
+ */
+function superlative(ctx: Ctx, ids: string[], f: CardFilter): string[] {
+  if (ids.length === 0) return ids;
+  const { s, db } = ctx;
+  const pick = (val: (id: string) => number, hi: boolean) => {
+    const best = hi ? Math.max(...ids.map(val)) : Math.min(...ids.map(val));
+    ids = ids.filter((id) => val(id) === best);
+  };
+  if (f.lowestCost) pick((id) => fieldCost(s, db, id), false);
+  if (f.highestCost) pick((id) => fieldCost(s, db, id), true);
+  if (f.highestBp) pick((id) => currentBp(s, db, id), true);
+  if (f.mostCores) pick((id) => s.cards[id]!.cores.length, true);
+  return ids;
+}
+
 function lowestCostOf(ctx: Ctx, ids: string[]): string[] {
   if (ids.length === 0) return [];
   const min = Math.min(...ids.map((id) => fieldCost(ctx.s, ctx.db, id)));

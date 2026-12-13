@@ -512,7 +512,7 @@ function choiceActions(s: GameState, db: CardDatabase, me: PlayerId, c: PendingC
       const used: string[] = [];
       let spent = 0;
       for (const id of ranked) {
-        if (c.max !== null && summons.length >= c.max) break;
+        if (c.max !== null && !c.extra?.includes(id) && summons.filter((x) => !c.extra?.includes(x.cardId)).length >= c.max) continue;
         const def = db.get(s.cards[id]!.cardNo);
         // งบคอสต์รวม (costBudget): ข้ามใบที่ทำให้เกิน
         const budgetCost = c.zoneCost ? baseCost(s, db, id) : def.cost;

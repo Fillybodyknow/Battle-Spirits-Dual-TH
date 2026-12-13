@@ -731,6 +731,16 @@ describe('BS29 ฟ้า', () => {
     expect(t.players.p2.field).not.toContain(hi2);
   });
 
+  it('เมอร์คิวรีก็อบเล็ต: ตัวคอสต์ต่ำสุดไม่รับผล (คิชูด็อก Ultra Shield ฟ้า) = ทำลายตัวคอสต์ต่ำสุดในบรรดาที่รับผลได้ (Q&A Q205/Q6149 · ผู้เล่นแจ้ง 86.8.9)', () => {
+    let s = setup();
+    const m = card(s, 'p1', MERCURY, 'hand');
+    const kishu = put(s, 'p2', no('สุนัขเครื่องกล คิชูด็อก'), 1); // คอสต์ 2 · Ultra Shield แดง/ม่วง/ฟ้า
+    const hi = put(s, 'p2', COST5, 1);
+    s = resolve(useMagic(s, m, 'flash'));
+    expect(s.players.p2.field).toContain(kishu);
+    expect(s.players.p2.field).not.toContain(hi);
+  });
+
   it('สกอร์-สเปียร์ REVIVAL Lv2: สปิริต [จักรพรรดิเทพ]/[สิบมงกุฎ] ของเราโจมตี = ทำลายคอสต์ ≤ คอสต์ของตัวนั้น', () => {
     let s = setup();
     put(s, 'p1', SCOR, 4);

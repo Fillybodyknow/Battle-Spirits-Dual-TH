@@ -703,6 +703,28 @@ describe('BS30 ฟ้า (BS39)', () => {
     expect(s.players.p2.field).not.toContain(v);
   });
 
+  it('กรีด-ด็อก Plunder + No.41: ใช้ Accel ของสปิริตคู่แข่ง = เงื่อนไข "คู่แข่ง" นับจากผู้ใช้ ไม่ใช่เจ้าของการ์ด (ผู้เล่นแจ้ง 86.8.9)', () => {
+    let s = setup();
+    const g = put(s, 'p1', B('สิบสองจักรพรรดิเทพแห่งปีจอ กรีด-ด็อก'), 3);
+    put(s, 'p1', B('No.41 ซัพพอร์ตเซเลเบรชั่น'), 2);
+    seal(s, 'p1');
+    const ax = card(s, 'p2', B('สมิงลำดับที่เก้า แอคเซลเอดจ์'), 'hand');
+    const v = put(s, 'p2', DARIU, 1);
+    const hand = s.players.p1.hand.length;
+    s = attack(s, g);
+    for (let i = 0; i < 20 && s.choice; i++) {
+      const c = s.choice;
+      if (c.kind === 'card') s = choose(s, c.candidates.includes(ax) ? ax : c.candidates.includes(v) ? v : c.optional ? null : c.candidates[0]!);
+      else if (c.kind === 'option') {
+        const k = c.options.findIndex((o) => o.startsWith('ใช้ Accel') || o.startsWith('ทำลายสปิริต'));
+        s = choose(s, k >= 0 ? k : Math.max(0, c.options.findIndex((o) => o.startsWith('ไม่'))));
+      } else break;
+    }
+    expect(s.players.p2.trashCards).toContain(ax);
+    expect(s.players.p2.field).not.toContain(v);
+    expect(s.players.p1.hand.length).toBe(hand + 1);
+  });
+
   it('ใบเรือ: สปิริตคอสต์ ≤3 ของผู้เล่นทุกคนโจมตีไม่ได้', () => {
     let s = setup();
     put(s, 'p2', B('เรือรบโบราณที่ยังไม่สมบูรณ์ : ใบเรือ'), 0);

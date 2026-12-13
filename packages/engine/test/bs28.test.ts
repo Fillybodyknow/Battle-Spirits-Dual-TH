@@ -475,6 +475,21 @@ describe('BS28 ขาว', () => {
     expect(s.players.p2.field).not.toContain(foe);
     expect(s.cards[host]!.cores).toHaveLength(cores + 1);
   });
+
+  it('เทพมารโขกหัว: ทำลาย/นำกลับมือไม่ได้ (เป้าไม่รับผลเอฟเฟกต์ของคู่แข่ง) = ไม่ได้คอร์จากวอยด์ ("สามารถ X เพื่อ Y")', () => {
+    for (const side of ['right', 'left'] as const) {
+      let s = setup();
+      const host = put(s, 'p1', TURBOREX, 1);
+      imagineOn(s, host, side, 'เทพมารโขกหัว');
+      // ขวา: คอสต์ไม่เกิน 6 · ซ้าย: คอสต์ 7 ขึ้นไป · ในเทิร์นนี้ไม่รับผลเอฟเฟกต์ของคู่แข่ง (Ultra Shield ไม่กันเบรฟ จึงใช้แบบนี้)
+      const foe = put(s, 'p2', side === 'right' ? vanilla(5) : no('เทพมังกรจักรกลสิงห์ สไตรค์เวิร์ม-เลโอ (REVIVAL)'), 1);
+      s.turnImmune = [{ cardId: foe, turn: s.turn }];
+      const cores = s.cards[host]!.cores.length;
+      s = resolve(attack(s, host), [foe, host], side === 'right' ? 'ทำลาย' : 'นำสปิริต');
+      expect(s.players.p2.field).toContain(foe);
+      expect(s.cards[host]!.cores).toHaveLength(cores);
+    }
+  });
 });
 
 // ---------------------------------------------------------------- ฟ้า

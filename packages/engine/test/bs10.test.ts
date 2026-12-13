@@ -436,6 +436,33 @@ describe('Booster Set 10', () => {
     expect(s.players.p2.field).toContain(biran);
   });
 
+  it('บิรันบะ: เอฟเฟกต์เดียววางคอร์วอยด์ 2 ตัว (ลูริ-โอสะ เลือกเป้าทีละตัว) = นับรวม 2 เม็ด → นำคอร์คู่แข่งไปวอยด์ 4 เม็ด (ผู้เล่นแจ้ง 86.8.9)', () => {
+    let s = setup();
+    const biran = card(s, 'p2', no('ยักษ์หน้ามังกร บิรันบะ'), 'hand');
+    const luri = put(s, 'p1', no('ลูริ-โอสะ แห่งดาบเซ็กซ์แทนท์'), 1);
+    const a = put(s, 'p1', DARIU, 2);
+    const b = put(s, 'p1', DARIU, 2);
+    s.queue = [{ controller: 'p1', sourceId: luri, steps: [...db.get(s.cards[luri]!.cardNo).abilities.find((x) => x.kind === 'trigger')!.steps!], paidWithSoul: false, trashWhenDone: false }];
+    const total = () => s.cards[a]!.cores.length + s.cards[b]!.cores.length + s.cards[luri]!.cores.length;
+    s = act(s, { type: 'moveCores', player: 'p1', moves: [] });
+    // เลือกเป้าตัวแรก: บิรันบะยังไม่ถาม (เอฟเฟกต์ยังไม่จบ)
+    expect(s.choice).toMatchObject({ kind: 'card', player: 'p1' });
+    s = choose(s, a);
+    if (s.choice?.kind === 'card' && s.choice.player === 'p1') s = choose(s, b);
+    expect(total()).toBe(4 + 1 + 2);
+    s = choose(s, optionIndex(s, 'อัญเชิญ บิรันบะ'));
+    s = choose(s, { pay: normalCores(s, 'p2').slice(0, 1) });
+    expect(s.players.p2.field).toContain(biran);
+    for (let i = 0; i < 6 && s.choice; i++) {
+      const c = s.choice;
+      if (c.kind === 'distribute') s = choose(s, { alloc: Object.fromEntries([[a, s.cards[a]!.cores.length], [b, Math.max(0, 4 - s.cards[a]!.cores.length)]]) } as never);
+      else if (c.kind === 'multiCard') s = choose(s, { cards: c.candidates.slice(0, c.count) } as never);
+      else if (c.kind === 'card') s = choose(s, c.candidates[0]!);
+      else s = choose(s, 0);
+    }
+    expect(total()).toBe(7 - 4);
+  });
+
   it('บิรันบะ: คอร์จากเอฟเฟกต์คอร์สเต็ป (ทวีปพลิกผัน) = "ยกเว้นในคอร์สเต็ป" ไม่ทำงาน (ผู้เล่นรายงาน 86.5.3)', () => {
     let s = setup();
     card(s, 'p2', no('ยักษ์หน้ามังกร บิรันบะ'), 'hand');

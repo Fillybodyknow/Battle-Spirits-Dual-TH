@@ -297,7 +297,7 @@ export const BS27_SCRIPTS: Record<string, CardScript> = {
   // BS36-X04
   'เทพรวมร่างจักรกลลำดับที่หก แมมโม-อีจิส': [
     onSummon(ALL3, [{ do: 'voidCore', to: 'self', count: 1, per: { opponentHand: true } }]),
-    onAttack(L23, [may('นำสปิริตของคู่แข่ง 1 ตัวกลับขึ้นมือ: ฟื้นสภาพสปิริตนี้', [bounce({ types: SPIRIT }), { do: 'refreshSelf' }], { opponentHas: { types: SPIRIT } })], {
+    onAttack(L23, [may('นำสปิริตของคู่แข่ง 1 ตัวกลับขึ้นมือ: ฟื้นสภาพสปิริตนี้', [bounce({ types: SPIRIT }), { do: 'ifBounced', steps: [{ do: 'refreshSelf' }] }], { opponentHas: { types: SPIRIT } })], {
       all: [braved, { selfBraveHas: { family: IMAGINE } }],
     }),
     { kind: 'effectImmune', levels: L3, scope: 'self', colors: ['purple'] },

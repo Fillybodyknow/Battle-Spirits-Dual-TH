@@ -4919,6 +4919,8 @@ export function magicCoreTax(state: GameState, db: CardDatabase, player: PlayerI
 
 /** BS35 กลอเรียส-ชีพ: การ์ดของ player ที่ให้ทิ้งเด็คแทนการเสียไลฟ์ได้ตอนนี้ (เงื่อนไข + เด็คพอ) */
 export function lifeMillGuardSource(state: GameState, db: CardDatabase, player: PlayerId): (StaticSource & { count: number }) | null {
+  // "สามารถทิ้ง 6 ใบ เพื่อให้ไลฟ์ไม่ลด" = เด็คถูกห้ามทิ้ง (อัลติเมท ดอน ดิเอกอด ฯลฯ) ทำไม่ได้ทั้งคู่ (ผู้เล่นแจ้ง 86.8.9)
+  if (millBlocked(state, db, player)) return null;
   for (const src of staticSources(state, db, [player], 'lifeLossMillGuard')) {
     const a = db.get(state.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'lifeLossMillGuard' && x.source === src.source);
     if (a?.kind !== 'lifeLossMillGuard' || !conditionHolds(state, src.cardId, a.if, false, false, db)) continue;

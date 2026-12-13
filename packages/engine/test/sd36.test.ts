@@ -66,6 +66,19 @@ describe('SD36 (Starter Deck เทพผู้ชั่วร้าย · อ�
     }
   });
 
+  it('ถูกห้ามอัญเชิญสปิริต (Soul Drive บรัม-ซันด์): เมจิคอัญเชิญจากแทรชแบบจ่ายคอสต์ เลือกการ์ดที่ถูกห้ามไม่ได้ ไม่เสียคอร์ (ผู้เล่นแจ้ง 86.8.9)', () => {
+    let s = setup();
+    const m = put(s, 'p2', DARIU, 0);
+    const t = card(s, 'p2', no('ยักษ์นักสู้สวมเกราะ ราโชว'), 'trashCards');
+    s.summonBans = [{ player: 'p2', turn: s.turn, maxCost: 99, types: ['spirit'], untilTurn: s.turn + 1 }];
+    const reserve = s.players.p2.reserve.length;
+    queue(s, 'p2', m, [{ do: 'summonFromTrash', filter: { types: ['spirit', 'brave'] } }]);
+    s = run(s);
+    expect(s.choice).toBeNull();
+    expect(s.players.p2.trashCards).toContain(t);
+    expect(s.players.p2.reserve).toHaveLength(reserve);
+  });
+
   it('เงื่อนไขอัญเชิญ "ไลฟ์เราตั้งแต่ 2 ขึ้นไป"', () => {
     const s = setup();
     const b = card(s, 'p1', no('บาร์กอยล์'), 'hand');
@@ -174,6 +187,30 @@ describe('SD36 (Starter Deck เทพผู้ชั่วร้าย · อ�
     }
     expect(s.players.p2.life).toHaveLength(life - 1);
     expect(s.players.p2.burst).toBe(burst);
+  });
+
+  it('เมทาริเฟล [Soul Burst]: "ทำลายสปิริตของคู่แข่ง BP รวมไม่เกิน 20000" ไม่รวมอัลติเมท (ผู้เล่นแจ้ง 86.8.9: บาร์กอยล์ถูกทำลาย)', () => {
+    let s = setup();
+    const spirit = put(s, 'p1', DARIU, 1);
+    const ult = put(s, 'p1', no('บาร์กอยล์'), 1);
+    const burst = card(s, 'p2', no('เคานต์เปลือกแข็ง เมทาริเฟล'), 'hand');
+    s.players.p2.hand = s.players.p2.hand.filter((c) => c !== burst);
+    s.players.p2.burst = burst;
+    // โซลเบิร์ส: จ่ายด้วยโซลคอร์ = ต้องมีโซลคอร์ในรีเสิร์ฟ (ค่าเริ่มต้นมีอยู่แล้ว)
+    queue(s, 'p1', spirit, [{ do: 'draw', count: 1 }]);
+    s = run(s);
+    const seen: string[][] = [];
+    for (let i = 0; i < 20 && s.choice; i++) {
+      const c = s.choice;
+      if (c.kind === 'option') s = choose(s, Math.max(0, c.options.findIndex((o) => o.startsWith('เปิด'))));
+      else if (c.kind === 'card' || c.kind === 'multiCard') {
+        seen.push([...c.candidates]);
+        s = choose(s, c.kind === 'card' ? c.candidates[0]! : { cards: [c.candidates[0]!] });
+      } else break; // วางคอร์อัญเชิญเมทาริเฟล = ทำลายจบแล้ว
+    }
+    expect(seen.flat()).not.toContain(ult);
+    expect(s.players.p1.field).toContain(ult);
+    expect(s.players.p1.field).not.toContain(spirit);
   });
 
   it('อีวิลดรอว์: จ่ายด้วยโซลคอร์ = จั่ว 2 + ทำลายสปิริต BP ไม่เกิน 4000', () => {

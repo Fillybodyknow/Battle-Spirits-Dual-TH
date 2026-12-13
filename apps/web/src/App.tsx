@@ -99,12 +99,13 @@ function FullscreenButton() {
 function Toolbar({ extra }: { extra?: React.ReactNode }) {
   const online = useGame((s) => s.online);
   const replay = useGame((s) => !!s.replay);
-  // ดู Replay: เหลือแค่ตั้งค่า (ตัวควบคุม + ปุ่มออกอยู่ที่แถบกลางกระดาน ReplayBar)
+  // ดู Replay: ตั้งค่า + แจ้งปัญหา (แนบสถานะเกมของจังหวะที่ดูอยู่ · ผู้เล่นแจ้ง: หาปุ่มแจ้งปัญหาในหน้า Replay ไม่เจอ) · ตัวควบคุม + ปุ่มออกอยู่ที่แถบกลางกระดาน ReplayBar
   if (replay) {
     return (
       <div className="fixed top-2 left-2 z-[45] flex items-center gap-1.5">
         <Settings />
         <FullscreenButton />
+        <ReportButton className={ICON_BTN} />
       </div>
     );
   }

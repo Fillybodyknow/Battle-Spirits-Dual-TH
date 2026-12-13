@@ -726,6 +726,20 @@ describe('BS27 (การ์ดพิมพ์ BS36) · ขาว', () => {
     expect(s.cards[m2]!.state).toBe('refresh');
   });
 
+  it('แมมโม-อีจิส: "สามารถนำสปิริตคู่แข่งกลับมือ เพื่อฟื้นสภาพ" นำกลับมือไม่ได้ (ไม่รับผลเอฟเฟกต์สีขาว) = ไม่ฟื้นสภาพ (ผู้เล่นแจ้ง 86.8.9)', () => {
+    let s = setup();
+    const m = put(s, 'p1', no('เทพรวมร่างจักรกลลำดับที่หก แมมโม-อีจิส'), 2);
+    s.cards[m]!.braves.push(card(s, 'p1', no('เทพมารหมาป่า'), 'hand'));
+    s.players.p1.hand = s.players.p1.hand.filter((x) => !s.cards[m]!.braves.includes(x));
+    // Ultra Shield ม่วง/เขียว/ขาว/เหลือง = นำกลับมือด้วยเอฟเฟกต์สีขาวไม่ได้
+    const foe = put(s, 'p2', no('เทพมังกรจักรกลสิงห์ สไตรค์เวิร์ม-เลโอ (REVIVAL)'), 1);
+    s = attack(s, m);
+    s = option(s, 'นำสปิริตของคู่แข่ง');
+    s = resolve(s, [foe]);
+    expect(s.players.p2.field).toContain(foe);
+    expect(s.cards[m]!.state).toBe('exhausted');
+  });
+
   it('เมโทรโพลิสตา: เทิร์นคู่แข่ง ทิ้งเด็คเรา 3 ใบ = เอฟเฟกต์เมจิค/เบิร์สของคู่แข่งไร้ผล (เทิร์นละ 1 ครั้ง)', () => {
     let s = setup();
     put(s, 'p1', no('มังกรต้นกำเนิดแห่งหิมะ เมโทรโพลิสตา'), 1);
@@ -1456,6 +1470,21 @@ describe('BS27 (การ์ดพิมพ์ BS36) · เหลือง', () 
     const c = s.choice as Extract<GameState['choice'], { kind: 'multiSummon' }>;
     expect(c.kind).toBe('multiSummon');
     expect(c.candidates).toEqual(expect.arrayContaining([kh, fr]));
+  });
+
+  it('ฟรอมาจที่ถูกเปิดด้วย Mealtiply อัญเชิญเพิ่มได้นอกเหนือจาก 1 ใบ (Q5951: อัญเชิญพร้อมกัน · ผู้เล่นแจ้ง 86.8.9)', () => {
+    let s = setup();
+    const nana = card(s, 'p1', no('ฟรุตเซล นานาบะ'), 'deck'); // [แปรรูป] คอสต์ 3
+    const fr = card(s, 'p1', no('เจ้าหญิงภูตแห่งรสเลิศ ฟรอมาจ'), 'deck');
+    s.players.p1.deck = [fr, nana, ...s.players.p1.deck.filter((x) => x !== fr && x !== nana)];
+    s = option(summon(s, card(s, 'p1', no('คูริน'), 'hand')), 'Mealtiply');
+    const c = s.choice as Extract<GameState['choice'], { kind: 'multiSummon' }>;
+    expect(c.max).toBe(1);
+    expect(c.extra).toEqual([fr]);
+    const cores = normal(s);
+    // นานาบะ (1 ใบของ Mealtiply) + ฟรอมาจ (เพิ่ม) = อัญเชิญพร้อมกันได้
+    s = act(s, { type: 'choose', player: 'p1', pick: { summons: [{ cardId: nana, cores: [cores[0]!] }, { cardId: fr, cores: [cores[1]!] }] } });
+    expect(s.players.p1.field).toEqual(expect.arrayContaining([nana, fr]));
   });
 
   it('ฟรุตเซล เคียว-ฮอร์น: เมนสเต็ปของเรา สปิริตเราใช้ Mealtiply = นำสปิริตคู่แข่งคอสต์ ≤ คอสต์รวมที่เปิด กลับขึ้นมือ · Lv2 แอทแท็คสเต็ป [แปรรูป] ไม่ถูกป้องกันโดยสปิริต Lv2/Lv3', () => {
