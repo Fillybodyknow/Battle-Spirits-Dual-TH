@@ -143,6 +143,11 @@ export function handIncreasedByEffect(ctx: Ctx, player: PlayerId, n = 1): void {
   // SD28 เอ็กซอสต์เอนด์: นับจำนวนการ์ดที่เพิ่ม (CountPer handIncrease ของเบิร์ส)
   const p = ctx.s.pendingBursts.find((b) => b.player === opponentOf(player) && b.on === 'afterOpponentHandIncreased');
   if (p) p.count = (p.count ?? 0) + n;
+  // 2VS2: จดว่ามือของใครในทีมเพิ่มขึ้น (ผู้เล่นรายงาน 86.8.12: กรีดธันเดอร์นับมือคนที่ 1 ทั้งที่คนที่ 2 จั่ว)
+  if (p && ctx.s.players[player].partner) {
+    const seat = activeSeat(ctx.s, player);
+    if (!(p.handSeats ??= []).includes(seat)) p.handSeats.push(seat);
+  }
 }
 
 /** จดเงื่อนไข Burst ไว้ ถามเจ้าของเมื่อเอฟเฟกต์ที่กำลังทำงานจบ (ดู flushBursts) */

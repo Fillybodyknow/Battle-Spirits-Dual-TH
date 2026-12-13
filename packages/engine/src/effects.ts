@@ -1742,6 +1742,8 @@ function flushBursts(ctx: Ctx): boolean {
     const pend = pending.find((p) => p.player === player && (p.on === ab.on || (ab.alsoDepleted && p.on === 'afterAllyDepletedByOpponent')));
     const subjectId = ab.subjectUltimatesOnly ? pend?.ultimateSubjectId : ab.subjectFilter && pend ? (pend.subjects ?? []).find((id) => !!s.cards[id] && matchesFilter(s, ctx.db, id, ab.subjectFilter!)) : pend?.subjectId;
     const handInc = ab.on === 'afterOpponentHandIncreased' ? pending.find((p) => p.player === player && p.on === ab.on)?.count : undefined;
+    // 2VS2: มือเพิ่มขึ้นคนเดียว = เอฟเฟกต์เบิร์สนับ/ลงผลกับมือของคนนั้น (แบบเดียวกับ trigger oppHandIncreased)
+    const handSeats = ab.on === 'afterOpponentHandIncreased' ? pending.find((p) => p.player === player && p.on === ab.on)?.handSeats : undefined;
     // BS09 จินเบร์: ต้องจ่ายคอสต์เพิ่มเพื่อสั่งใช้เบิร์ส (คอร์ไม่พอ = เปิดไม่ได้)
     const magicTax = magicBurstTax(s, ctx.db, player).amount;
     // BS27 บาบิเรเซอร์: สั่งใช้เบิร์สได้เมื่อจ่ายคอสต์ของการ์ดนั้น (บวกกับคอสต์เพิ่มของจินเบร์)
@@ -1767,6 +1769,7 @@ function flushBursts(ctx: Ctx): boolean {
     enqueue(ctx, {
       ...(subjectId ? { subjectId } : {}),
       ...(handInc ? { handIncrease: handInc } : {}),
+      ...(handSeats?.length === 1 ? { handSeat: handSeats[0]! } : {}),
       ...(lifeAs !== undefined ? { lifeAs } : {}),
       controller: player,
       ...(seat ? { seat } : {}),
@@ -2521,6 +2524,17 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       else item.steps.unshift({ do: 'chooseOne', options: seats.map((k) => ({ label: `U Trigger: เปิดเด็คของคู่แข่งคนที่ ${k + 1}`, steps: run(k) })) });
       return;
     }
+    // "ส่งโซลคอร์ในไลฟ์ของคู่แข่ง 1 เม็ดไปแทรช" (เดสเปียร์ส): โซลคอร์แยกคนละเม็ด · ทั้งทีมคู่แข่งรวม 1 เม็ด เจ้าของเอฟเฟกต์เลือกว่าของใคร
+    // (ผู้เล่นรายงาน 86.8.12: เดิมดูแค่ไลฟ์คู่แข่งคนที่ 1 = คนที่ 2 Seal อยู่ก็ดึงไม่ได้)
+    if (item.oppSeat === undefined && step.do === 'opponentLifeSoulToTrash' && s.players[opponentOf(me)].partner) {
+      const opp = opponentOf(me);
+      const seats = ([0, 1] as const).filter((k) => zonesOf(s, opp, k).life.some((c) => s.cores[c]?.isSoul));
+      if (seats.length === 0) return;
+      const run = (k: 0 | 1): Step[] => [{ do: 'oppSeat', seat: k }, step, { do: 'oppSeat', seat: null }];
+      if (seats.length === 1) item.steps.unshift(...run(seats[0]!));
+      else item.steps.unshift({ do: 'chooseOne', options: seats.map((k) => ({ label: `ส่งโซลคอร์ในไลฟ์ของคู่แข่งคนที่ ${k + 1} ไปแทรช`, steps: run(k) })) });
+      return;
+    }
     // "ทิ้ง/ดูเบิร์สคู่แข่ง 1 ใบ": ทั้งทีมคู่แข่งรวม 1 ใบ · เจ้าของเอฟเฟกต์เลือกว่าของใคร (มีใบเดียว = ไม่ถาม)
     if (item.oppSeat === undefined && OPP_ONE_BURST_STEPS.has(step.do) && s.players[opponentOf(me)].partner) {
       const opp = opponentOf(me);
@@ -2550,6 +2564,11 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     if (cond && 'soulOnSelf' in cond && item.soulSnapshot !== undefined) return item.soulSnapshot;
     if (cond && 'not' in cond && 'soulOnSelf' in cond.not && item.soulSnapshot !== undefined) return !item.soulSnapshot;
     if (cond && 'summonedFromDeck' in cond) return item.summonFrom === 'deck';
+    // 2VS2: "มือคู่แข่งตั้งแต่ N ใบ" หลังมือคู่แข่งเพิ่มขึ้น = มือของคนที่มือเพิ่มขึ้น (ทิ้งก็คนนั้น: OPP_ZONE_STEPS + handSeat)
+    if (cond && 'opponentHandAtLeast' in cond && item.handSeat !== undefined && s.players[opponentOf(item.controller)].partner) {
+      const shown = s.shownCards ?? [];
+      return zonesOf(s, opponentOf(item.controller), item.handSeat).hand.filter((id) => !shown.includes(id)).length >= cond.opponentHandAtLeast;
+    }
     if (cond && 'burstFromHand' in cond) return !!item.fromHandBurst;
     // Double Drive: อิมาจินเบรฟที่ให้เอฟเฟกต์นี้ (ต้นเหตุ) ไม่ใช่ผู้รวมร่าง
     if (cond && 'doubleDrive' in cond) return conditionHolds(s, item.sourceId, cond, false, false, db);
@@ -10413,11 +10432,16 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       cur.chosenId = pick;
       // SD34 เนโครรีเบิร์ธ: เมื่อจบการต่อสู้ ทำลายสปิริตที่อัญเชิญด้วยเอฟเฟกต์นี้
       if (step.destroyAtBattleEnd && s.battle) s.battle.endEffects.push({ controller: player, sourceId: cur.sourceId, steps: [{ do: 'destroyCard', cardId: pick, by: player }], paidWithSoul: false, trashWhenDone: false });
-      cur.steps.unshift(
-        { do: 'placeCores', cardId: pick, ...(step.noTriggers ? { noTriggers: true as const } : {}), ...(step.ignoreCondition ? { ignoreCondition: true as const } : {}), ...(step.asPaidOriginal ? { paidOriginal: true as const } : {}) },
-        // BSC04 ชูว: อัญเชิญต่ออีก (สูงสุด max ใบ)
-        ...((step.max ?? 1) > 1 ? [{ ...step, max: (step.max ?? 1) - 1 }] : []),
-      );
+      {
+        // "อัญเชิญ…กี่ใบก็ได้ / N ใบ" = คำสั่งเดียว: ทุกใบ batch เดียวกัน → "เมื่อสปิริตของเราถูกอัญเชิญ" ทำงานครั้งเดียว
+        // (ผู้เล่นรายงาน 86.8.12: ออเรลิอุสอัญเชิญจากแทรช 2 ใบ = เนโร-ดรากดิอุสจั่ว 2 ใบ)
+        const batch = step.batch ?? ((step.max ?? 1) > 1 ? newBatch(ctx) : undefined);
+        cur.steps.unshift(
+          { do: 'placeCores', cardId: pick, ...(batch !== undefined ? { batch } : {}), ...(step.noTriggers ? { noTriggers: true as const } : {}), ...(step.ignoreCondition ? { ignoreCondition: true as const } : {}), ...(step.asPaidOriginal ? { paidOriginal: true as const } : {}) },
+          // BSC04 ชูว: อัญเชิญต่ออีก (สูงสุด max ใบ)
+          ...((step.max ?? 1) > 1 ? [{ ...step, max: (step.max ?? 1) - 1, ...(batch !== undefined ? { batch } : {}) }] : []),
+        );
+      }
       break;
     case 'battleBpSubstitute':
       if (s.battle) s.battle.bpSub = { player, cardId: pick };

@@ -260,6 +260,22 @@ describe('BS28 แดงอื่น ๆ', () => {
     expect(s.players.p1.reserve.length).toBe(reserve - 1);
   });
 
+  it('เนโร-ดรากดิอุส: "อัญเชิญจากแทรชกี่ใบก็ได้" (ออเรลิอุส) = อัญเชิญคำสั่งเดียว → จั่วครั้งเดียว (ผู้เล่นรายงาน 86.8.12)', () => {
+    let s = setup();
+    put(s, 'p1', NERO, 1);
+    const src = put(s, 'p1', DARIU, 1);
+    const GOKEN_TRAJAN = no('จักรพรรดิมังกรห้าปราชญ์ ทราจานุส');
+    const GOKEN_PIUS = no('จักรพรรดิมังกรห้าปราชญ์ ปิอุส');
+    const a = card(s, 'p1', GOKEN_TRAJAN, 'trashCards');
+    const b = card(s, 'p1', GOKEN_PIUS, 'trashCards');
+    const hand = s.players.p1.hand.length;
+    queue(s, 'p1', src, [{ do: 'summonFromTrashFree', filter: { types: ['spirit'], nameIncludes: ['จักรพรรดิมังกรห้าปราชญ์'] }, max: 99 }]);
+    s = run(s);
+    s = resolve(s, [a, b]);
+    expect(s.players.p1.field).toEqual(expect.arrayContaining([a, b]));
+    expect(s.players.p1.hand.length).toBe(hand + 1);
+  });
+
   it('ริโวล-ทีก้า: ระหว่าง Seal Bombard เปิด 2 ใบ · ไม่มีจักรพรรดิเทพ/สิบมงกุฎ = ไลฟ์ไม่ลด → สปิริตแดง BP+10000', () => {
     let s = setup();
     const tiga = put(s, 'p1', TIGA, 3);

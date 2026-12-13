@@ -268,6 +268,61 @@ describe('2VS2', () => {
     expect(z(s, 'p1', 1).hand).toHaveLength(h1); // จั่ว 1 ทิ้ง 1
   });
 
+  it('กรีดธันเดอร์ (เบิร์สหลังมือคู่แข่งเพิ่มขึ้น): "มือคู่แข่งตั้งแต่ 5 ใบ" นับมือของคนที่มือเพิ่มขึ้น · คนนั้นทิ้งทั้งมือแล้วจั่ว 2 (ผู้เล่นรายงาน 86.8.12)', () => {
+    let s = setup();
+    const gt = z(s, 'p2', 0).hand.shift()!;
+    s.cards[gt]!.cardNo = no('กรีดธันเดอร์');
+    s.players.p2.burst = gt;
+    // คู่แข่งคนที่ 1 (ที่นั่ง 0) มือ 2 ใบ · คนที่ 2 มือ 4 ใบ แล้วจั่วเพิ่ม 1 = 5
+    const h0 = z(s, 'p1', 0).hand;
+    s.players.p1.trashCards.push(...h0.splice(2));
+    const h1 = z(s, 'p1', 1).hand;
+    z(s, 'p1', 1).trashCards.push(...h1.splice(4));
+    const kept0 = [...h0];
+    const src = h0[0]!;
+    s.queue = [{ controller: 'p1', sourceId: src, steps: [{ do: 'draw', count: 1 }], paidWithSoul: false, trashWhenDone: false }];
+    s = act(s, { type: 'endMain', player: 'p1' });
+    s = act(s, { type: 'choose', player: 'p1', pick: 1 }); // ให้เพื่อนจั่ว
+    expect(z(s, 'p1', 1).hand).toHaveLength(5);
+    expect(s.choice?.kind).toBe('option');
+    const open = (s.choice as { options: string[] }).options.indexOf('เปิด Burst');
+    expect(open).toBeGreaterThanOrEqual(0);
+    s = act(s, { type: 'choose', player: 'p2', pick: open });
+    // คนที่ 2 ทิ้งทั้งมือแล้วจั่ว 2 · คนที่ 1 (มือ 2 ใบ ไม่ได้เพิ่ม) ไม่โดน
+    expect(z(s, 'p1', 1).hand).toHaveLength(2);
+    expect(z(s, 'p1', 0).hand).toEqual(kept0);
+  });
+
+  it('เดสเปียร์ส "ส่งโซลคอร์ในไลฟ์คู่แข่ง 1 เม็ดไปแทรช": ดูไลฟ์ของคู่แข่งทั้งสองคน · มีทั้งคู่ = เลือกว่าของใคร (ผู้เล่นรายงาน 86.8.12)', () => {
+    const sealSeat = (s: GameState, seat: Seat) => {
+      const zz = z(s, 'p2', seat);
+      const soul = zz.reserve.find((c) => s.cores[c]!.isSoul)!;
+      zz.reserve.splice(zz.reserve.indexOf(soul), 1);
+      zz.life.unshift(soul);
+      return soul;
+    };
+    const src = () => z(base, 'p1', 0).hand[0]!;
+    const base = setup();
+    // คนที่ 2 Seal อยู่คนเดียว = ส่งของคนที่ 2 (ไม่ถาม)
+    let s = structuredClone(base);
+    const soul1 = sealSeat(s, 1);
+    const life1 = z(s, 'p2', 1).life.length;
+    s.queue = [{ controller: 'p1', sourceId: src(), steps: [{ do: 'opponentLifeSoulToTrash' }], paidWithSoul: false, trashWhenDone: false }];
+    s = act(s, { type: 'endMain', player: 'p1' });
+    expect(z(s, 'p2', 1).trashCores).toContain(soul1);
+    expect(z(s, 'p2', 1).life).toHaveLength(life1 - 1);
+    // Seal ทั้งสองคน = เลือก 1 เม็ด
+    s = structuredClone(base);
+    const soul0 = sealSeat(s, 0);
+    const soulB = sealSeat(s, 1);
+    s.queue = [{ controller: 'p1', sourceId: src(), steps: [{ do: 'opponentLifeSoulToTrash' }], paidWithSoul: false, trashWhenDone: false }];
+    s = act(s, { type: 'endMain', player: 'p1' });
+    expect(s.choice?.kind).toBe('option');
+    s = act(s, { type: 'choose', player: 'p1', pick: 1 });
+    expect(z(s, 'p2', 1).trashCores).toContain(soulB);
+    expect(z(s, 'p2', 0).life).toContain(soul0);
+  });
+
   it('Kagemusha ในมือของเพื่อนร่วมทีม: ถามคนที่มีการ์ด (เจ้าของสปิริตที่ถูกเล็งไม่มี)', () => {
     let s = setup();
     // สปิริตของ p2 ที่นั่ง 0 มีโซลคอร์ ถูกเล็ง
