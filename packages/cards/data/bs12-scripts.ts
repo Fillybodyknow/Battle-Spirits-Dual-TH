@@ -234,7 +234,7 @@ export const BS12_SCRIPTS: Record<string, CardScript> = {
       kind: 'burst',
       soul: true,
       on: 'afterAllyDestroyedByOpponent',
-      steps: [{ do: 'destroyAllOpponentBraves' }, { do: 'destroyChosenOpponent', filter: { types: SPIRITISH, maxCost: 6 } }, { do: 'payToUseFlash' }],
+      steps: [{ do: 'destroyAllOpponentBraves', anyHost: true }, { do: 'destroyChosenOpponent', filter: { types: SPIRITISH, maxCost: 6 } }, { do: 'payToUseFlash' }],
     },
     {
       kind: 'magic',

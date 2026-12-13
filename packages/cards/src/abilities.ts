@@ -713,7 +713,7 @@ export type Step =
   /** ถ้าเอฟเฟกต์นี้ทำลายการ์ดที่ตรงเงื่อนไขได้ (BP ตอนถูกทำลาย / ประเภท) ทำ steps ต่อ */
   | { do: 'ifDestroyed'; filter: { minBp?: number; types?: CardType[]; opponent?: true }; steps: Step[]; /** BS29 เซ็ตโต: "เมื่อเอฟเฟกต์นี้ทำลาย…ไม่ได้" */ else?: Step[] }
   /** ทำลาย Brave ที่รวมร่างอยู่ของคู่แข่ง 1 ใบ (เลือก) */
-  | { do: 'destroyOpponentBrave'; if?: Condition; /** BS24 ซอร์ดเบรกเกอร์: เฉพาะเบรฟของผู้รวมร่างที่ตรงตัวกรอง */ hostFilter?: CardFilter }
+  | { do: 'destroyOpponentBrave'; if?: Condition; /** BS24 ซอร์ดเบรกเกอร์: เฉพาะเบรฟของผู้รวมร่างที่ตรงตัวกรอง */ hostFilter?: CardFilter; /** "เบรฟที่รวมร่างอยู่ของคู่แข่ง" (ไม่ระบุสปิริต) = รวมเบรฟของอัลติเมทรวมร่าง · ไม่ใส่ = "เบรฟของสปิริตรวมร่าง" เฉพาะสปิริต (ผู้เล่นแจ้ง 86.8.9: เทพมารแดง) */ anyHost?: true }
   /** คู่แข่งเลือกทำลายการ์ดของตัวเองที่ตรงตัวกรอง 1 ใบ */
   | { do: 'opponentDestroysOwn'; filter: CardFilter }
   /** BS26 ซิกเฟซุล: คู่แข่งเลือกการ์ดของตัวเอง 1 ใบกลับไปไว้ใต้สุดเด็ค */
@@ -1654,7 +1654,7 @@ export type Step =
   /** BS12 โอนิมารุ: นำโซลคอร์ในแทรชเรามาวางที่สปิริตของเรา 1 ตัวที่ตรงตัวกรอง (เลือก) */
   | { do: 'trashSoulToAlly'; filter: CardFilter }
   /** ทำลายเบรฟที่รวมร่างอยู่ของคู่แข่งทั้งหมด */
-  | { do: 'destroyAllOpponentBraves'; /** BS16 โนวา-เรมแนนต์: ของผู้เล่นทุกคน */ bothSides?: true; /** BS28 โอเชียนร็อด: เบรฟทั้งหมดของสปิริตรวมร่างของคู่แข่ง 1 ตัว (เลือก) */ oneHost?: true; hostId?: string }
+  | { do: 'destroyAllOpponentBraves'; /** "เบรฟที่รวมร่างอยู่ของคู่แข่ง" (ไม่ระบุสปิริต) = รวมเบรฟของอัลติเมทรวมร่าง · ไม่ใส่ = "เบรฟของสปิริตรวมร่าง" เฉพาะสปิริต (ผู้เล่นแจ้ง 86.8.9: เทพมารแดง) */ anyHost?: true; /** BS16 โนวา-เรมแนนต์: ของผู้เล่นทุกคน */ bothSides?: true; /** BS28 โอเชียนร็อด: เบรฟทั้งหมดของสปิริตรวมร่างของคู่แข่ง 1 ตัว (เลือก) */ oneHost?: true; hostId?: string }
   /** เราดูการ์ดในมือคู่แข่งทั้งหมด แล้วเลือกทิ้ง count ใบ (ที่ตรงตัวกรอง) */
   | { do: 'peekHandDiscard'; count: number; filter?: CardFilter; /** BS30 Plunder (強奪): การ์ดเมจิคที่ทิ้ง ใช้ [Main]/[Flash] ได้ทันทีโดยไม่จ่ายคอสต์ (+ การ์ดสปิริตที่มี Accel เมื่อมี plunderSpirits) */ plunder?: true }
   /** (ภายใน) Plunder: ใช้เอฟเฟกต์ของการ์ดที่ทิ้ง (magic = timing · accel = Accel ของการ์ดสปิริต) */
@@ -2759,6 +2759,8 @@ type AbilityCore =
   | { kind: 'mealtiplyNexusFree'; source: number; levels: number[] }
   /** PB16 เทพมารแสง: อิมาจินเบรฟนี้ในรูปแบบสปิริต โจมตีและป้องกันได้ (ไม่เสื่อมสภาพ = กติกาอิมาจินเดิม) */
   | { kind: 'imagineBattles'; source: number; levels: number[] }
+  /** BS27 (BS36-XX02) มังกรต้นกำเนิดแห่งสีฟ้า แพนเจีย: เน็กซัสของเราที่มีคอร์ตั้งแต่ 1 เม็ด สูญเสียเอฟเฟกต์ในฐานะเน็กซัส และถือว่าเป็นสปิริต "คอสต์ N / เผ่า / Lv1 BP / ไม่มีเอฟเฟกต์" (if = ช่วงเวลา) */
+  | { kind: 'nexusAsSpirit'; source: number; levels: number[]; cost: number; families: string[]; bp: number; if?: Condition }
   /** BSC05 ซาวาเอล: การ์ดที่ถูกเปิดโดย Friend ของสปิริตนี้ นำกลับไปไว้บนสุดเด็คได้ (if = แอทแท็คสเต็ปของเรา) */
   | { kind: 'friendKeepTop'; source: number; levels: number[]; if?: Condition }
   /** BSC05 ลอเรีย ไชเกิร์ล: ไลฟ์ของเราจะลดจากการโจมตีของคู่แข่ง = นำการ์ดนี้กลับไปใต้สุดเด็คแทนได้ (if = แอทแท็คสเต็ปของคู่แข่ง) */

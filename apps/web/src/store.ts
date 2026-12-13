@@ -83,6 +83,7 @@ import {
   adventTargets,
   accelFreeSource,
   canAttackWith,
+  nexusSpiritOf,
 } from '@bs/engine';
 
 /** การ์ดทุกชุดที่ UI ใช้: Starter Deck 01–04 (SD01-…SD04-) */
@@ -919,7 +920,7 @@ function virtualFieldRect(prev: GameState, owner: PlayerId, rects: Record<string
   const anyCard = Object.entries(rects).find(([k]) => k.startsWith('field:'))?.[1];
   const w = anyCard?.w ?? 112;
   const h = anyCard?.h ?? 156;
-  const spirits = prev.players[owner].field.filter((id) => db.get(prev.cards[id]!.cardNo).type !== 'nexus').map((id) => rects[`field:${id}`]).filter((r): r is Rect => !!r);
+  const spirits = prev.players[owner].field.filter((id) => db.get(prev.cards[id]!.cardNo).type !== 'nexus' || !!nexusSpiritOf(prev, db, id)).map((id) => rects[`field:${id}`]).filter((r): r is Rect => !!r);
   const top = mat ? mat.y + mat.h / 2 < window.innerHeight / 2 : false;
   if (spirits.length === 0) return mat ? { x: mat.x + mat.w / 2 - w / 2, y: mat.y + mat.h / 2 - h / 2, w, h } : null;
   const dir = top ? -1 : 1;
@@ -1907,7 +1908,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         if (rect) {
           const delay = recoil ? hitAt! - T.hit + T.chargeEnd : at(battle);
           const owner = s.cards[e.cardId]!.owner;
-          const slot = prev.players[owner].field.filter((id) => db.get(prev.cards[id]!.cardNo).type !== 'nexus').indexOf(e.cardId);
+          const slot = prev.players[owner].field.filter((id) => db.get(prev.cards[id]!.cardNo).type !== 'nexus' || !!nexusSpiritOf(prev, db, id)).indexOf(e.cardId);
           // ผู้โจมตีที่แพ้: แตกตรงจุดที่กระเด็นกลับมาหยุด (CHARGE_KNOCK = 0: ช่องเดิมบนสนาม แบบตั้งตรง)
           const knock = recoil && charge?.kind === 'charge' && typeof charge.target !== 'string' ? chargeKnockRect(rect, charge.fromExhausted, charge.target) : null;
           const refreshAt = refreshedAt.get(e.cardId);

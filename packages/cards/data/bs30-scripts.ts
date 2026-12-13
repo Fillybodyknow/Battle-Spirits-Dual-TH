@@ -39,7 +39,8 @@ const L3 = [3];
 const U345 = [3, 4, 5];
 const U45 = [4, 5];
 const ALL_COLORS: Color[] = ['red', 'purple', 'green', 'white', 'yellow', 'blue'];
-const SHIELD_TYPES: NonNullable<CardFilter['types']> = ['spirit', 'ultimate', 'nexus', 'magic', 'brave'];
+const SHIELD_TYPES: NonNullable<CardFilter['types']> = ['spirit', 'ultimate', 'nexus', 'magic']; // Ultra Shield ไม่เขียนเบรฟ = ไม่กันเอฟเฟกต์ของเบรฟ (คู่มือทางการ Q&A เบรฟ Q2 · ผู้เล่นแจ้ง 86.8.9: เทพมารเขียวนำสปิริตที่มี Ultra Shield ขึ้นมือไม่ได้) · "ไม่รับผลเอฟเฟกต์ของคู่แข่ง" ทั้งหมด = ALL_SOURCES
+const ALL_SOURCES: NonNullable<CardFilter['types']> = [...SHIELD_TYPES, 'brave'];
 const EMPEROR_OR_CROWN: CardFilter = { types: SPIRIT, anyOf: [{ family: EMPEROR }, { family: CROWN }] };
 const STARS: CardFilter = { types: SPIRIT, families: [GALAXY, STAR_SOUL] };
 const IMAGINE_BRAVE: CardFilter = { types: ['brave'], family: IMAGINE };
@@ -71,7 +72,8 @@ const alsoColor = (levels: number[], color: Color) => [
 /** [Accel] คอสต์ N (ลดคอสต์ ...) */
 const accel = (timing: 'main' | 'flash', cost: number, reduction: Partial<Record<Color, number>>, steps: Step[]) => ({ kind: 'accel' as const, timing, cost, reduction, steps });
 const DESIGNATE: Step = may('ระบุสปิริต/อัลติเมทของคู่แข่ง 1 ตัวแล้วโจมตี', [{ do: 'chooseBlockers', filter: { types: SPIRITISH }, direct: true }], { opponentHas: { types: SPIRITISH } });
-const IMMUNE_ALL = (levels: number[], cond?: Condition) => ({ kind: 'effectImmune' as const, levels, scope: 'self' as const, colors: ALL_COLORS, types: [...SHIELD_TYPES], ...(cond ? { if: cond } : {}) });
+/** "ไม่รับผลเอฟเฟกต์ของคู่แข่ง" (ทุกประเภท รวมเบรฟ) */
+const IMMUNE_ALL = (levels: number[], cond?: Condition) => ({ kind: 'effectImmune' as const, levels, scope: 'self' as const, colors: ALL_COLORS, types: [...ALL_SOURCES], ...(cond ? { if: cond } : {}) });
 
 export const BS30_SCRIPTS: Record<string, CardScript> = {
   // ---------- เหลือง ----------
@@ -181,7 +183,7 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
   // BS39-CRV015
   'ม้าดาว โคลุตโต': [
     { kind: 'trigger', on: 'destroyed', levels: ALL2, steps: [{ do: 'opponentBravesToHand' }] },
-    { kind: 'effectImmune', levels: ALL2, if: { not: { selfExhausted: true } }, scope: 'self', colors: ALL_COLORS, types: [...SHIELD_TYPES] },
+    { kind: 'effectImmune', levels: ALL2, if: { not: { selfExhausted: true } }, scope: 'self', colors: ALL_COLORS, types: [...ALL_SOURCES] },
   ],
   // BS39-CRV016
   'นกดาว คูจา': [
@@ -587,7 +589,7 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
   ],
   // BS39-C002: ไม่กลับขึ้นมือ/เด็คด้วยเอฟเฟกต์คู่แข่ง (bounceImmuneAllies เฉพาะชื่อนี้) + การ์ดในมือเราไม่รับผลเอฟเฟกต์คู่แข่ง
   'ช่างซ่อมลำดับที่สาม เมนเทนแนนซ์-ดองกี้': [
-    { kind: 'trigger', on: ['summon', 'destroyed'], levels: ALL2, steps: [{ do: 'destroyOpponentBrave' }] },
+    { kind: 'trigger', on: ['summon', 'destroyed'], levels: ALL2, steps: [{ do: 'destroyOpponentBrave', anyHost: true }] },
     [
       { kind: 'bounceImmuneAllies', levels: ALL2, filter: { names: ['ช่างซ่อมลำดับที่สาม เมนเทนแนนซ์-ดองกี้'] } },
       { kind: 'handImmune', levels: ALL2 },
@@ -655,7 +657,7 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
       },
     ]),
   ],
-  เทพมารแดง: [IMAGINE_RULE, onSummon([1], [{ do: 'destroyOpponentBrave' }]), onAttack([], [draw()]), onAttack([], [draw()])],
+  เทพมารแดง: [IMAGINE_RULE, onSummon([1], [{ do: 'destroyOpponentBrave', anyHost: true }]), onAttack([], [draw()]), onAttack([], [draw()])],
   สนามแข่งแห่งความหลงใหล: [
     {
       kind: 'trigger',
@@ -678,7 +680,7 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
     { kind: 'magic', timing: 'flash', steps: [{ do: 'opponentTotalBp', maxTotal: 15000, action: 'destroy', filter: { types: SPIRITISH } }, { do: 'destroyAllOpponent', filter: NEXUS }] },
   ],
   อควิลาม: [
-    onAttack(ALL3, [{ do: 'buffSelf', amount: 5000, untilBattleEnd: true }, when(sealed, [{ do: 'destroyOpponentBrave' }])]),
+    onAttack(ALL3, [{ do: 'buffSelf', amount: 5000, untilBattleEnd: true }, when(sealed, [{ do: 'destroyOpponentBrave', anyHost: true }])]),
     onAttack(L23, [DESIGNATE]),
   ],
   // BS39-CRV002: [จักรพรรดิเทพ]/[สิบมงกุฎ] ของเราถูกทำลายโดยคู่แข่ง = อัญเชิญอิมาจินเบรฟจากมือ → ตัวนั้นคงอยู่ (เสื่อมสภาพ)
@@ -772,7 +774,7 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
   'ราชาเทพผู้ชั่วร้าย เดสเปียร์ส': [
     onSummon(U345, [{ do: 'keepDestroyRest' }]),
     { kind: 'trigger', on: ['attack', 'block'], levels: U345, steps: [{ do: 'opponentLifeSoulToTrash' }] },
-    { ...IMMUNE_ALL(U45), types: [...SHIELD_TYPES] },
+    { ...IMMUNE_ALL(U45), types: [...ALL_SOURCES] },
   ],
   // ---------- ขาว ----------
   // BS39-C025: ขณะมีโซลคอร์ = โจมตีไม่ได้ + ไม่รับผลเอฟเฟกต์ของคู่แข่ง · ผู้เล่นทุกคนลดคอสต์การ์ดคอสต์ ≤3 ไม่ได้

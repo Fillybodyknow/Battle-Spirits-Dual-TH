@@ -1905,3 +1905,114 @@ describe('ต้นปีกสวรรค์เหนือเมฆขาว 
     expect(t.cards[c]!.state).toBe('refresh');
   });
 });
+
+describe('มุโดว Soul Drive "ต่อจำนวน Lv" นับ Lv ก่อนนำโซลคอร์ออก (Q&A ทางการ Q19432 · ผู้เล่นแจ้ง 86.8.8)', () => {
+  it('4 คอร์รวมโซลคอร์ (Lv4) = ส่งคอร์คู่แข่งไปวอยด์ 8 เม็ด', () => {
+    let s = setup();
+    const mudou = put(s, 'p1', no('หกขุนศึกเซ็นโงคุ มุโดว'), 4, true);
+    trashCores(s, 'p2', 10);
+    queue(s, 'p1', mudou, [{ do: 'soulToVoid' }, { do: 'removeOpponentCores', count: 2, to: 'void', filter: { types: ['spirit'] }, withTrash: true, per: { selfLevel: true } } as Step]);
+    s = resolve(run(s));
+    expect(s.players.p2.trashCores).toHaveLength(2);
+  });
+});
+
+describe('"ทำลายเบรฟที่รวมร่างอยู่ของคู่แข่ง" รวมเบรฟของอัลติเมทรวมร่าง (ผู้เล่นแจ้ง 86.8.9: เทพมารแดง)', () => {
+  it('อัญเชิญเทพมารแดง: ทำลายเบรฟที่รวมร่างกับอัลติเมทของคู่แข่งได้', () => {
+    let s = setup();
+    const ult = put(s, 'p2', no('อัลติเมท เบรดร้า'), 1);
+    const brave = card(s, 'p2', no('ดาบราชาดารา อัลเฟกก้า'), 'hand');
+    s.players.p2.hand = s.players.p2.hand.filter((x) => x !== brave);
+    s.cards[ult]!.braves.push(brave);
+    const red = card(s, 'p1', no('เทพมารแดง'), 'hand');
+    s = summon(s, red, 0);
+    s = resolve(s, [brave]);
+    expect(s.cards[ult]!.braves).not.toContain(brave);
+    expect(s.players.p2.trashCards).toContain(brave);
+  });
+});
+
+describe('Ultra Shield ไม่กันเอฟเฟกต์ของเบรฟ (คู่มือทางการ Q&A เบรฟ Q2 · ผู้เล่นแจ้ง 86.8.9)', () => {
+  it('เทพมารเขียว (เบรฟ) นำสปิริตที่มี Ultra Shield สีเขียวกลับขึ้นมือได้', () => {
+    let s = setup();
+    const host = put(s, 'p2', DARIU, 1);
+    s.cards[host]!.state = 'exhausted';
+    imagineOn(s, host, 'right', 'เทพมารมายา'); // Ultra Shield เขียว/ขาว/เหลือง
+    const green = card(s, 'p1', no('เทพมารเขียว'), 'hand');
+    s = summon(s, green, 0);
+    s = resolve(s, [host]);
+    expect(s.players.p2.hand).toContain(host);
+  });
+  it('Heavy Shield (เขียนเบรฟ) ยังกันเอฟเฟกต์ของเบรฟ', () => {
+    let s = setup();
+    const heavy = put(s, 'p2', no('จักรกลรบลำดับที่สี่ ทรูด'), 3);
+    s.cards[heavy]!.state = 'exhausted';
+    const green = card(s, 'p1', no('เทพมารเขียว'), 'hand');
+    s = summon(s, green, 0);
+    s = resolve(s, [heavy]);
+    expect(s.players.p2.field).toContain(heavy);
+  });
+});
+
+describe('แจนนู คริสต์มาส: มีแค่แจนนู + เรย์-โอบะ = เรย์-โอบะเจ็มเหลือง 3 (ผู้เล่นแจ้ง 86.8.9)', () => {
+  it('แอทแท็คสเต็ปของเรา: เรย์-โอบะ 3 เม็ด · ไม่ใช่ 2 จากบรรทัดแรก', async () => {
+    const { symbolOverrideOf } = await import('../src/rules');
+    let s = setup();
+    put(s, 'p1', no('[คริสต์มาสปาร์ตี้] แจนนู-ดรานิเอส'), 5);
+    const rei = put(s, 'p1', no('[คริสต์มาสปาร์ตี้] เรย์-โอบะ'), 1);
+    s = attack(s, rei);
+    expect(symbolOverrideOf(s, db, rei)).toMatchObject({ color: 'yellow', count: 3 });
+  });
+});
+
+describe('มังกรต้นกำเนิดแห่งสีฟ้า แพนเจีย (BS36-XX02): เน็กซัสที่มีคอร์ = สปิริตในแอทแท็คสเต็ป', () => {
+  it('เมนสเต็ป = เน็กซัส (ไม่รับผลเอฟเฟกต์คู่แข่ง) · แอทแท็คสเต็ป = สปิริต Lv1 BP20000 [สิบมงกุฎ] โจมตีได้', async () => {
+    const R = await import('../src/rules');
+    let s = setup();
+    put(s, 'p1', no('มังกรต้นกำเนิดแห่งสีฟ้า แพนเจีย'), 2);
+    const nx = put(s, 'p1', no('No.12 เธาซันด์ลีฟ'), 1);
+    const foe = put(s, 'p2', DARIU, 1);
+    // เมนสเต็ป: ยังเป็นเน็กซัส · ไม่รับผลเอฟเฟกต์ของคู่แข่ง
+    expect(R.isSpiritCard(s, db, nx)).toBe(false);
+    expect(R.effectBlocker(s, db, foe, nx)).not.toBeNull();
+    s = act(s, { type: 'endMain', player: 'p1' });
+    expect(R.isSpiritCard(s, db, nx)).toBe(true);
+    expect(R.cardLevel(s, db, nx)).toBe(1);
+    expect(R.currentBp(s, db, nx)).toBe(20000);
+    expect(R.fieldCost(s, db, nx)).toBe(6);
+    expect(R.cardFamilies(s, db, nx)).toEqual(['สิบมงกุฎ']);
+    expect(R.effectsNegated(s, db, nx)).toBe(true);
+    // ถือว่าเป็นสปิริตแล้ว = ไม่ใช่ "เน็กซัส" ที่ได้รับการป้องกันจากบรรทัดแรก
+    expect(R.effectBlocker(s, db, foe, nx)).toBeNull();
+    expect(R.canAttackWith(s, db, nx)).toBe(true);
+    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: nx });
+    expect(s.battle?.attackerId).toBe(nx);
+    expect(s.cards[nx]!.state).toBe('exhausted');
+  });
+  it('เน็กซัสไม่มีคอร์ = ไม่เป็นสปิริต · Lv1 (คอร์ 1 เม็ดของแพนเจีย) = ไม่ทำงาน', async () => {
+    const R = await import('../src/rules');
+    let s = setup();
+    put(s, 'p1', no('มังกรต้นกำเนิดแห่งสีฟ้า แพนเจีย'), 2);
+    const empty = put(s, 'p1', no('No.12 เธาซันด์ลีฟ'), 0);
+    s = act(s, { type: 'endMain', player: 'p1' });
+    expect(R.isSpiritCard(s, db, empty)).toBe(false);
+    let t = setup();
+    put(t, 'p1', no('มังกรต้นกำเนิดแห่งสีฟ้า แพนเจีย'), 1);
+    const nx = put(t, 'p1', no('No.12 เธาซันด์ลีฟ'), 1);
+    t = act(t, { type: 'endMain', player: 'p1' });
+    expect(R.isSpiritCard(t, db, nx)).toBe(false);
+  });
+});
+
+describe('"ในเทิร์นนี้ Lv คอสต์ +N" ถูกกันด้วย Ultra Shield (ผู้เล่นแจ้ง 86.8.8: วิสทีเรีย)', () => {
+  it('วิสทีเรีย (ม่วง) Lv คอสต์ +2: สปิริตที่มี Ultra Shield ม่วงไม่สูญสลาย · ตัวอื่นสูญสลาย', () => {
+    let s = setup();
+    const wis = put(s, 'p1', no('จักรพรรดิจันทร์บาน อัลติเมท วิสทีเรีย'), 1);
+    const plain = put(s, 'p2', DARIU, 1);
+    const shielded = put(s, 'p2', no('นอร์เทิร์นเบียร์ด'), 2);
+    queue(s, 'p1', wis, [{ do: 'levelCostBoostThisTurn', filter: { types: ['spirit'] }, amount: 2 } as Step]);
+    s = resolve(run(s));
+    expect(s.players.p2.field).not.toContain(plain);
+    expect(s.players.p2.field).toContain(shielded);
+  });
+});

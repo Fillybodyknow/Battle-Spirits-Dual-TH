@@ -47,7 +47,7 @@ const DEATH_DRAGON = 'มังกรมรณะ';
 /** การ์ดสปิริตที่มี Accel (คีย์เวิร์ด: textHas ไม่นับคำว่า "ที่มี Accel" กลางประโยค) */
 const ACCEL_SPIRIT: CardFilter = { types: ['spirit'], textIncludes: ['Accel'] };
 const GLORIOUS_SHEEP = 'กลอเรียส-ชีพ';
-const SHIELD_TYPES: NonNullable<CardFilter['types']> = ['spirit', 'ultimate', 'nexus', 'magic', 'brave'];
+const SHIELD_TYPES: NonNullable<CardFilter['types']> = ['spirit', 'ultimate', 'nexus', 'magic']; // Ultra Shield ไม่เขียนเบรฟ = ไม่กันเอฟเฟกต์ของเบรฟ (คู่มือทางการ Q&A เบรฟ Q2 · ผู้เล่นแจ้ง 86.8.9: เทพมารเขียวนำสปิริตที่มี Ultra Shield ขึ้นมือไม่ได้) · "ไม่รับผลเอฟเฟกต์ของคู่แข่ง" ทั้งหมด = ALL_SOURCES
 /** Ultra Shield: ไม่รับผลเอฟเฟกต์ สปิริต/อัลติเมท/เน็กซัส/เมจิค สีที่ระบุของคู่แข่ง */
 /** 想獣 */
 const MAYA = 'สัตว์มายา';

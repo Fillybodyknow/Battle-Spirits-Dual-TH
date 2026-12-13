@@ -26,6 +26,7 @@ import {
   handCards,
   handMagic,
   isSpiritLike,
+  isSpiritCard,
   payableCost,
   quickAbility,
   quickSummonExhaust,
@@ -122,7 +123,7 @@ function side(s: GameState, db: CardDatabase, p: PlayerId, isMe: boolean): numbe
   // ไลฟ์ของอีกคน (ไม่ใช่ตัวตัดสินแพ้ แต่ยังมีค่า: เบิร์ส/เงื่อนไขไลฟ์)
   if (zones.length > 1) v += (zones.reduce((n, z) => n + z.life.length, 0) - life) * 250;
   /** คู่แข่งมีสปิริตที่จะโจมตีเราได้ในเทิร์นหน้า */
-  const threat = s.players[opp(p)].field.filter((id) => isSpiritLike(db.get(s.cards[id]!.cardNo))).length;
+  const threat = s.players[opp(p)].field.filter((id) => isSpiritCard(s, db, id)).length;
   for (const id of pl.field) {
     const c = s.cards[id]!;
     const def = db.get(c.cardNo);
@@ -141,10 +142,10 @@ function side(s: GameState, db: CardDatabase, p: PlayerId, isMe: boolean): numbe
   // เทิร์นของเรา: เทิร์นหน้าคู่แข่งตีเข้าไลฟ์ได้เท่าไร (ตัวที่ยังฟื้นสภาพของเรากันได้ตัวละ 1 การโจมตีที่แรงสุด)
   if (s.turnPlayer === p) {
     const incoming = s.players[opp(p)].field
-      .filter((id) => isSpiritLike(db.get(s.cards[id]!.cardNo)) && cardLevel(s, db, id) > 0)
+      .filter((id) => isSpiritCard(s, db, id) && cardLevel(s, db, id) > 0)
       .map((id) => symbolCount(db.get(s.cards[id]!.cardNo)) + s.cards[id]!.braves.reduce((n, b) => n + symbolCount(db.get(s.cards[b]!.cardNo)), 0))
       .sort((a, b) => b - a);
-    const blockers = pl.field.filter((id) => isSpiritLike(db.get(s.cards[id]!.cardNo)) && s.cards[id]!.state === 'refresh' && cardLevel(s, db, id) > 0).length;
+    const blockers = pl.field.filter((id) => isSpiritCard(s, db, id) && s.cards[id]!.state === 'refresh' && cardLevel(s, db, id) > 0).length;
     const dmg = incoming.slice(blockers).reduce((n, k) => n + k, 0);
     if (dmg >= life) v -= 7000;
     else v -= dmg * 150;

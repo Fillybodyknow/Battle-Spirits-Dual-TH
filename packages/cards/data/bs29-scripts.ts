@@ -87,7 +87,8 @@ const HAS_ULT: Condition = { allyHas: { types: ['ultimate'] } };
 const OPP_ATTACK_STEP: Condition = { all: [{ attackStep: true }, { oppTurn: true }] };
 const once = (key: string): Condition => ({ usedFewerThan: { key, max: 1 } });
 const bounce = (types = SPIRIT, count?: number): Step => ({ do: 'bounceOpponent', filter: { types }, ...(count ? { count } : {}) });
-const SHIELD_TYPES: NonNullable<CardFilter['types']> = ['spirit', 'ultimate', 'nexus', 'magic', 'brave'];
+const SHIELD_TYPES: NonNullable<CardFilter['types']> = ['spirit', 'ultimate', 'nexus', 'magic']; // Ultra Shield ไม่เขียนเบรฟ = ไม่กันเอฟเฟกต์ของเบรฟ (คู่มือทางการ Q&A เบรฟ Q2 · ผู้เล่นแจ้ง 86.8.9: เทพมารเขียวนำสปิริตที่มี Ultra Shield ขึ้นมือไม่ได้) · "ไม่รับผลเอฟเฟกต์ของคู่แข่ง" ทั้งหมด = ALL_SOURCES
+const ALL_SOURCES: NonNullable<CardFilter['types']> = [...SHIELD_TYPES, 'brave'];
 /** Ultra Shield: ไม่รับผลเอฟเฟกต์ สปิริต/อัลติเมท/เน็กซัส/เมจิค สีที่ระบุของคู่แข่ง */
 const ultraShield = (levels: number[], colors: Color[], cond?: Condition) => ({ kind: 'effectImmune' as const, levels, scope: 'self' as const, colors, types: SHIELD_TYPES, ...(cond ? { if: cond } : {}) });
 const COLOR_TH: Record<Color, string> = { red: 'แดง', purple: 'ม่วง', green: 'เขียว', white: 'ขาว', yellow: 'เหลือง', blue: 'ฟ้า' };
@@ -1098,7 +1099,7 @@ export const BS29_SCRIPTS: Record<string, CardScript> = {
   // BS38-XX02: วางการ์ดสปิริต/เมจิคในมือไม่เกิน 3 ใบนอกมือ จั่วเท่าจำนวน → ใช้ Accel ของการ์ดเหล่านั้นทั้งหมดฟรีได้
   'มังกรต้นกำเนิดแห่งสีเหลือง เดลฟินิวต์': [
     onSummon(ALL3, [{ do: 'showFromHandAny', filter: { types: ['spirit', 'magic'] }, max: 3, then: [{ do: 'draw', count: 1, per: { shownByThis: true } }, { do: 'runShownAccels' }] }]),
-    { kind: 'effectImmune', levels: L3, if: sealed, scope: 'self', colors: ALL_COLORS, types: [...SHIELD_TYPES, 'ultimate'] },
+    { kind: 'effectImmune', levels: L3, if: sealed, scope: 'self', colors: ALL_COLORS, types: [...ALL_SOURCES, 'ultimate'] },
   ],
   // PB16-XDD01: อิมาจินเบรฟ 6 สี · โจมตี/ป้องกันได้ในรูปแบบสปิริต · อัญเชิญไม่จ่ายคอสต์ไม่ได้ (ต้องจ่ายตั้งแต่ 1)
   // Double Drive: BP รวมผู้รวมร่างซ้ายขวา (ตีความ = บวก BP ของอีกฝั่ง) + เจ็มของสปิริต [จักรพรรดิเทพ] ทั้งหมดของเรา (จนจบการต่อสู้)

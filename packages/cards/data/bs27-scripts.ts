@@ -55,10 +55,10 @@ const MACHINE_MAN = 'มนุษย์จักรกล';
 const MACHINE_BEAST = 'สมิงจักรกล';
 const HERVOR = 'จักรกลรบลำดับที่สี่ เฮอร์วอร์';
 const THRUD = 'จักรกลรบลำดับที่สี่ ทรูด';
-/** Heavy Shield / Ultra Shield: ไม่รับผลเอฟเฟกต์ สปิริต/เบรฟ/เน็กซัส/เมจิค สีที่ระบุของคู่แข่ง */
-const SHIELD_TYPES: ('spirit' | 'ultimate' | 'nexus' | 'magic' | 'brave')[] = ['spirit', 'ultimate', 'nexus', 'magic', 'brave'];
 type Color = 'red' | 'purple' | 'green' | 'white' | 'yellow' | 'blue';
-const shield = (levels: number[], colors: Color[], scope: 'self' | { own: CardFilter } | { ownNamed: string[] } = 'self') => ({ kind: 'effectImmune' as const, levels, scope, colors, types: SHIELD_TYPES });
+/** Heavy Shield (重装甲): "ไม่รับผลเอฟเฟกต์ของสปิริต/เบรฟ/เน็กซัส/เมจิค" ตามข้อความการ์ด (รวมเบรฟ ไม่รวมอัลติเมท) */
+const HEAVY_TYPES: ('spirit' | 'nexus' | 'magic' | 'brave')[] = ['spirit', 'brave', 'nexus', 'magic'];
+const shield = (levels: number[], colors: Color[], scope: 'self' | { own: CardFilter } | { ownNamed: string[] } = 'self') => ({ kind: 'effectImmune' as const, levels, scope, colors, types: HEAVY_TYPES });
 const oppAttackStep: Condition = { all: [{ attackStep: true }, { oppTurn: true }] };
 const bounce = (filter: CardFilter): Step => ({ do: 'bounceOpponent', filter });
 /** 死竜 */
@@ -303,6 +303,12 @@ export const BS27_SCRIPTS: Record<string, CardScript> = {
     { kind: 'effectImmune', levels: L3, scope: 'self', colors: ['purple'] },
   ],
   // BS36-XX01 เทิร์นละ 1 ครั้ง (รวมเมจิค/เบิร์ส) · ระหว่าง Seal Lv2: หลังแอทแท็คสเต็ปเข้ารีเฟรชสเต็ป · Lv3: ไม่รับผลเอฟเฟกต์ของคู่แข่ง
+  // BS36-XX02 (เพิ่มทีหลัง: ตกหล่นตอนนำเข้าฟ้า) · เน็กซัสที่มีคอร์ = สปิริต "คอสต์ 6 / [สิบมงกุฎ] / Lv1 BP20000 / ไม่มีเอฟเฟกต์" ในแอทแท็คสเต็ปของผู้เล่นทุกคน (nexusSpiritOf ใน rules.ts)
+  'มังกรต้นกำเนิดแห่งสีฟ้า แพนเจีย': [
+    { kind: 'effectImmune', levels: ALL3, scope: { own: { types: ['nexus'] } } },
+    { kind: 'nexusAsSpirit', levels: L23, if: { attackStep: true }, cost: 6, families: ['สิบมงกุฎ'], bp: 20000 },
+    { kind: 'effectImmune', levels: [3], if: sealed, scope: 'self' },
+  ],
   'มังกรต้นกำเนิดแห่งหิมะ เมโทรโพลิสตา': [
     [
       {
@@ -690,7 +696,7 @@ export const BS27_SCRIPTS: Record<string, CardScript> = {
     {
       kind: 'magic',
       timing: 'flash',
-      steps: [{ do: 'destroyOpponentBrave' }, when(sealed, [{ do: 'turnTrigger', on: 'allyBlocked', filter: { types: SPIRIT, family: BAKUSO }, steps: [{ do: 'mill', count: 3 }] }])],
+      steps: [{ do: 'destroyOpponentBrave', anyHost: true }, when(sealed, [{ do: 'turnTrigger', on: 'allyBlocked', filter: { types: SPIRIT, family: BAKUSO }, steps: [{ do: 'mill', count: 3 }] }])],
     },
   ],
   // BS36-X06 Seal ตอนโจมตี · ระหว่าง Seal [Stampede] (突進) · Lv2 สปิริตที่ป้องกัน [จักรพรรดิเทพ]/[สิบมงกุฎ] ของเราถูกทำลาย/สูญสลาย = ทิ้งเด็คคู่แข่ง 8 ใบ

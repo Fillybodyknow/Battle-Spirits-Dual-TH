@@ -414,6 +414,8 @@ export interface QueuedEffect {
   allTargets?: boolean;
   /** BS10 บิรันบะ: จำนวนคอร์ที่คู่แข่งได้จากวอยด์ */
   voidGain?: number;
+  /** Soul Drive: Lv ของการ์ดก่อนนำโซลคอร์ออก ("ต่อจำนวน Lv ของอัลติเมทนี้" อ่านค่านี้ · Q&A ทางการ Q19432 มุโดว) */
+  soulDriveLevel?: number;
   /** ตำแหน่งใน log ตอนเอฟเฟกต์เริ่ม (นับการ์ดที่ถูกทำลายโดยเอฟเฟกต์นี้) */
   logStart?: number;
   /** สปิริตที่เป็นต้นเหตุของ trigger นี้ */

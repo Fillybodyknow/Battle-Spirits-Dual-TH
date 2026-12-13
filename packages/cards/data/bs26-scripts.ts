@@ -58,7 +58,7 @@ const IBELIX = 'มนุษย์จักรกลลำดับที่ห�
 const IBELIX_BEAST = 'มนุษย์จักรกลลำดับที่หก ไอเบลิกเซน -โหมดสมิงจักรกล-';
 const GLORIOUS_SHEEP = 'สิบสองจักรพรรดิเทพแห่งปีมะแม กลอเรียส-ชีพ';
 /** Ultra Shield: ไม่รับผลเอฟเฟกต์ สปิริต/อัลติเมท/เน็กซัส/เมจิค สีที่ระบุของคู่แข่ง */
-const SHIELD_TYPES: ('spirit' | 'ultimate' | 'nexus' | 'magic' | 'brave')[] = ['spirit', 'ultimate', 'nexus', 'magic', 'brave'];
+const SHIELD_TYPES: ('spirit' | 'ultimate' | 'nexus' | 'magic' | 'brave')[] = ['spirit', 'ultimate', 'nexus', 'magic']; // Ultra Shield ไม่เขียนเบรฟ = ไม่กันเอฟเฟกต์ของเบรฟ (คู่มือทางการ Q&A เบรฟ Q2 · ผู้เล่นแจ้ง 86.8.9: เทพมารเขียวนำสปิริตที่มี Ultra Shield ขึ้นมือไม่ได้) · "ไม่รับผลเอฟเฟกต์ของคู่แข่ง" ทั้งหมด = ALL_SOURCES
 const when = (cond: Condition, steps: Step[], elseSteps?: Step[]): Step => ({ do: 'when', if: cond, steps, ...(elseSteps ? { else: elseSteps } : {}) });
 const may = (label: string, steps: Step[], cond?: Condition): Step => ({ do: 'chooseOne', ...(cond ? { if: cond } : {}), options: [{ label, steps }, NO] });
 const destroy = (filter: CardFilter, count?: number): Step => ({ do: 'destroyChosenOpponent', filter, ...(count ? { count } : {}) });

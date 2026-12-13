@@ -2,7 +2,7 @@ import { type CSSProperties, createContext, useCallback, useContext, useEffect, 
 import { create } from 'zustand';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
-import { accelCostDef, accelFreeSource, accelUsable, exhaustPaySources, millCostReduceAb, oppReservePaySource, isImagine, imagineOptions, imagineSide, burstSetDone, quickAbility, fieldCost, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId, adventUsable, adventTargets, quickSummonExhaust, summonDestroyReduce } from '@bs/engine';
+import { nexusSpiritOf, accelCostDef, accelFreeSource, accelUsable, exhaustPaySources, millCostReduceAb, oppReservePaySource, isImagine, imagineOptions, imagineSide, burstSetDone, quickAbility, fieldCost, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId, adventUsable, adventTargets, quickSummonExhaust, summonDestroyReduce } from '@bs/engine';
 import { COLOR_LABEL, playerLabel } from '../format';
 import { GEM_IMG, IMG } from '../assets';
 import type { Fx } from '../store';
@@ -640,7 +640,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
   const [flashOpen, setFlashOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   /** ตอนนี้การ์ดนี้ไม่มีเอฟเฟกต์ (ถูกทำให้สูญเสียเอฟเฟกต์): ป้ายค้าง กันผู้เล่นสงสัยว่าทำไมไม่ทำงาน */
-  const negated = useNegated(cardId);
+  const negatedRaw = useNegated(cardId);
 
   const card = state.cards[cardId]!;
   const def = db.get(card.cardNo);
@@ -651,7 +651,10 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
   const held = useHeld(cardId);
   const level = held?.level ?? cardLevel(state, db, cardId);
   const bp = held?.bp ?? currentBp(state, db, cardId);
-  const spirit = isSpiritLike(def);
+  // แพนเจีย: เน็กซัสที่ถือว่าเป็นสปิริต = แสดง/โจมตี/ป้องกันแบบสปิริต · "ไม่มีเอฟเฟกต์" เป็นสถานะปกติของมัน (ไม่ขึ้นป้าย/สีเทาไร้เอฟเฟกต์)
+  const nexusSpirit = def.type === 'nexus' && !!nexusSpiritOf(state, db, cardId);
+  const spirit = isSpiritLike(def) || nexusSpirit;
+  const negated = negatedRaw && !nexusSpirit;
   const exhausted = card.state === 'exhausted' || !!held?.exhausted;
   const battle = state.battle;
   const isAttacker = battle?.attackerId === cardId;
@@ -716,7 +719,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
       ] as const
     ).find(([on]) => on)?.[1] ?? '';
 
-  if (def.type === 'nexus') {
+  if (def.type === 'nexus' && !nexusSpiritOf(state, db, cardId)) {
     return (
       <div
         ref={boxRef}
@@ -1736,7 +1739,8 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
   const [fieldOver, setFieldOver] = useState(false);
   const separating = useGame((s) => !!s.braveDrag && s.state.cards[s.braveDrag]!.owner === player && !!braveHostOf(s.state, s.braveDrag));
   const fieldDrop = handAction ? { label: handAction.label } : separating ? { label: 'ปล่อยที่ว่างเพื่อแยกร่าง' } : null;
-  const nexus = p.field.filter((id) => db.get(state.cards[id]!.cardNo).type === 'nexus');
+  // แพนเจีย: เน็กซัสที่ถือว่าเป็นสปิริต (แอทแท็คสเต็ป) อยู่แถวสปิริต = โจมตี/ป้องกัน/BP แบบสปิริต
+  const nexus = p.field.filter((id) => db.get(state.cards[id]!.cardNo).type === 'nexus' && !nexusSpiritOf(state, db, id));
   const spirits = p.field.filter((id) => !nexus.includes(id));
   // การ์ดที่เพิ่งออกจากสนามและภาพแตกยังเล่นอยู่: เว้นช่องเดิมไว้ การ์ดอื่นจะได้ไม่เลื่อนมาทับ
   const leaving = useGame((s) => s.fx).filter(

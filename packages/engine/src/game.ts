@@ -83,6 +83,7 @@ import {
   fail,
   fieldCard,
   isSpiritLike,
+  isSpiritCard,
   locateCore,
   minCores,
   summonMinCores,
@@ -1364,7 +1365,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     if (s.phase !== 'attack' || s.battle) fail('WRONG_PHASE', 'ประกาศโจมตีได้เฉพาะ Attack Step');
     const card = fieldCard(s, player, attackerId);
     requireOwnSeat(ctx, player, attackerId);
-    if (!isSpiritLike(ctx.db.get(card.cardNo))) fail('CANNOT_ATTACK', 'การ์ดนี้โจมตีไม่ได้');
+    if (!isSpiritCard(s, ctx.db, attackerId)) fail('CANNOT_ATTACK', 'การ์ดนี้โจมตีไม่ได้');
     if (card.state !== 'refresh' && !attackAgainOk(s, attackerId)) fail('EXHAUSTED', 'การ์ดเสื่อมสภาพอยู่');
     if (!canAttackWith(s, ctx.db, attackerId)) fail('CANNOT_ATTACK', 'การ์ดนี้โจมตีไม่ได้ในเทิร์นนี้');
     // Double Drive: สิทธิ์โจมตีต่อใช้ได้กับการโจมตีครั้งถัดไปทันทีเท่านั้น
@@ -1461,7 +1462,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     const battle = requireBlockStep(ctx, player);
     const card = fieldCard(ctx.s, player, blockerId);
     requireOwnSeat(ctx, player, blockerId);
-    if (!isSpiritLike(ctx.db.get(card.cardNo))) fail('CANNOT_BLOCK', 'การ์ดนี้ป้องกันไม่ได้');
+    if (!isSpiritCard(ctx.s, ctx.db, blockerId)) fail('CANNOT_BLOCK', 'การ์ดนี้ป้องกันไม่ได้');
     if (card.state !== 'refresh' && !canBlockExhausted(ctx.s, ctx.db, blockerId)) fail('EXHAUSTED', 'การ์ดเสื่อมสภาพอยู่');
     if (attackerUnblockable(ctx.s, battle.attackerId, ctx.db.get(card.cardNo).type, cardLevel(ctx.s, ctx.db, card.id))) fail('CANNOT_BLOCK', 'การโจมตีนี้ป้องกันไม่ได้');
     if (battle.blockFilter && !matchesFilter(ctx.s, ctx.db, blockerId, battle.blockFilter)) fail('CANNOT_BLOCK', 'การต่อสู้นี้ป้องกันด้วยการ์ดนี้ไม่ได้');
@@ -1630,7 +1631,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     if (new Set(cores).size !== cores.length) fail('DUPLICATE_CORE', 'ใช้ Core ดวงเดียวกันซ้ำ');
     for (const id of cores) {
       const loc = locateCore(s, id);
-      const ok = loc?.area === 'card' && loc.player === player && loc.cardId !== cardId && isSpiritLike(db.get(s.cards[loc.cardId]!.cardNo));
+      const ok = loc?.area === 'card' && loc.player === player && loc.cardId !== cardId && isSpiritCard(s, db, loc.cardId);
       if (!ok) fail('CORE_NOT_USABLE', '[Evolution] ใช้ได้เฉพาะ Core บนสปิริตอื่นของเรา');
       // BS23 เซฟิโร-แอรีส Lv3: คอร์บนสปิริตนำออกไม่ได้
       if (loc?.area === 'card' && coreTakeLock(s, db, loc.cardId)) fail('CORE_LOCKED', 'คอร์บนสปิริตนี้นำออกไม่ได้ (เอฟเฟกต์ของเซฟิโร-แอรีส)');

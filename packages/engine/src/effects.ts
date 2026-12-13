@@ -83,6 +83,7 @@ import { grantedForHost, grantSources, isImagine, gainLockSource, voidStealerOf,
   currentBp,
   fail,
   isSpiritLike,
+  isSpiritCard,
   matchesFilter,
   minCores,
   summonMinCores,
@@ -865,7 +866,7 @@ function queueDestroyTriggers(
       negated = true;
     }
   }
-  const destroyedSpirit = isSpiritLike(db.get(s.cards[cardId]!.cardNo));
+  const destroyedSpirit = isSpiritCard(s, db, cardId);
   // BS16 ริวแมน ไลท์นิ่ง / วินด์เซอร์เคิล: "เมื่อสปิริตนี้ถูกทำลาย" ของสปิริตผู้เล่นนี้ไม่ทำงาน (ตรวจตอนถูกทำลาย)
   const destroyLocked = s.battle?.noDestroyTriggers === owner || (s.noDestroyTriggersTurn ?? []).some((t) => t.player === owner && t.turn === s.turn);
   // BS16 มูนโบว์ ดรากูน: ถูกทำลายโดยเอฟเฟกต์ของสปิริต/อัลติเมท (ผู้เล่นใดก็ได้)
@@ -893,7 +894,7 @@ function queueDestroyTriggers(
     // BS07: ผู้ทำลาย (การ์ดของคู่แข่ง) และทำลายโดยสปิริต/อัลติเมทของคู่แข่งหรือไม่ (มาโกะอิจิ / เซฟี่-แอริส)
     const src = cause.bySource && s.cards[cause.bySource] ? cause.bySource : undefined;
     const srcHost = src ? (braveHostOf(s, src) ?? src) : undefined;
-    const bySpirit = by !== owner && !!srcHost && s.cards[srcHost]!.owner !== owner && isSpiritLike(db.get(s.cards[srcHost]!.cardNo));
+    const bySpirit = by !== owner && !!srcHost && s.cards[srcHost]!.owner !== owner && isSpiritCard(s, db, srcHost);
     const allyOpts = {
       subject: cardId,
       subjectSoul: hadSoul,
@@ -1327,7 +1328,7 @@ function returnCard(ctx: Ctx, cardId: string, to: 'hand' | 'deckTop' | 'deckBott
   const bottom = to === 'hand' ? bounceBottomSource(s, db, cardId) : null;
   emitStatic(ctx, bottom);
   const dest = bottom ? 'deckBottom' : to;
-  const spirit = isSpiritLike(db.get(s.cards[cardId]!.cardNo)) && db.get(s.cards[cardId]!.cardNo).type !== 'ultimate';
+  const spirit = isSpiritCard(s, db, cardId) && db.get(s.cards[cardId]!.cardNo).type !== 'ultimate';
   // BS13 ชโตรม-ไฮด์: "เมื่อสปิริตนี้จะออกจากฟิลด์โดยเอฟเฟกต์ของคู่แข่ง" (กลับขึ้นมือ/เด็ค) · เลเวลตอนอยู่บนฟิลด์
   const leaver = s.queue[0];
   const byOppEffect = !!leaver?.started && leaver.controller !== owner && s.players[owner].field.includes(cardId);
@@ -1387,7 +1388,7 @@ function returnCard(ctx: Ctx, cardId: string, to: 'hand' | 'deckTop' | 'deckBott
     // BS35 No.44 บิ๊กมินิท: "เมื่อเรานำสปิริต/อัลติเมทของคู่แข่งกลับขึ้นมือ" (ผู้ควบคุมเอฟเฟกต์ที่นำกลับ)
     {
       const by = s.queue[0];
-      if (by && !by.oppReturnedFired && by.controller !== owner && isSpiritLike(db.get(s.cards[cardId]!.cardNo))) {
+      if (by && !by.oppReturnedFired && by.controller !== owner && isSpiritCard(s, db, cardId)) {
         by.oppReturnedFired = true;
         const ctl = by.controller;
         queueRightAfterCurrent(ctx, () => {
@@ -2607,7 +2608,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
   const spiritsOnly = !stepTypes?.includes('ultimate') && itemSpiritsOnly(ctx, item);
   const spiritLike = (id: string) => {
     const d = db.get(s.cards[id]!.cardNo);
-    return isSpiritLike(d) && !(spiritsOnly && d.type === 'ultimate' && id !== self);
+    return isSpiritCard(s, db, id) && !(spiritsOnly && d.type === 'ultimate' && id !== self);
   };
   /** เอฟเฟกต์นี้ส่งผลถึงการ์ดนี้ได้ (ไม่ติด Ultra Shield ฯลฯ) */
   // ทุกจุดเรียกหลังกรองเป้าตามเอฟเฟกต์แล้ว: ถูกกัน = การ์ดนี้ควรโดนแต่ Shield กันไว้ → เรืองแสงการ์ดที่ให้ Shield
@@ -4586,7 +4587,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       if (step.count <= 0 || s.players[opp].deck.length === 0) return;
       // เป้าของ Poison Blade = สปิริต/อัลติเมทของคู่แข่งเสมอ (ตามคำอธิบายคีย์เวิร์ด) ไม่ขึ้นกับถ้อยคำของการ์ดที่สั่งให้ทำงาน
       // (เบิร์สเวน่อม "ให้ Poison Blade ของสปิริตของเรา…ทำงาน" = spiritsOnly → เคยเล็งอัลติเมทไม่ได้)
-      const candidates = s.players[opp].field.filter((id) => isSpiritLike(db.get(s.cards[id]!.cardNo)) && hits(id));
+      const candidates = s.players[opp].field.filter((id) => isSpiritCard(s, db, id) && hits(id));
       if (candidates.length === 0) return;
       // ถามเสมอแม้มีเป้าตัวเดียว: Kagemusha / ซิกเฟซุล ของคู่แข่งดักได้ตอนเลือกเป้า
       ask(ctx, item, { kind: 'card', prompt: `Poison Blade: เลือกสปิริต/อัลติเมทของคู่แข่งที่จะวางการ์ดใบบนสุดเด็คคู่แข่งไว้ใต้ (เหลือ ${step.count} ใบ)`, candidates, step });
@@ -4603,7 +4604,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     case 'placeUnderOpponent': {
       const left = step.cardIds.filter((id) => s.cards[id]);
       if (left.length === 0) return;
-      const candidates = s.players[opp].field.filter((id) => isSpiritLike(db.get(s.cards[id]!.cardNo)) && hits(id));
+      const candidates = s.players[opp].field.filter((id) => isSpiritCard(s, db, id) && hits(id));
       if (candidates.length === 0) {
         // ไม่มีตัวอื่นให้วาง: ลงแทรชเจ้าของ
         for (const id of left) s.players[s.cards[id]!.owner].trashCards.push(id);
@@ -4934,7 +4935,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     case 'destroyOpponentBrave': {
       if (!holds(step.if)) return;
       // ข้อความ "เบรฟของสปิริตรวมร่าง" (ไม่พูดถึงอัลติเมท) = ไม่รวมเบรฟของอัลติเมทรวมร่าง (spiritLike · รายงานผู้เล่น 83.0.0: โซดิแอคซอร์ด)
-      const candidates = s.players[opp].field.filter((id) => spiritLike(id) && (!step.hostFilter || matchesFilter(s, db, id, step.hostFilter))).flatMap((id) => s.cards[id]!.braves).filter(hits);
+      const candidates = [...new Set(s.players[opp].field.filter((id) => (step.anyHost || spiritLike(id)) && (!step.hostFilter || matchesFilter(s, db, id, step.hostFilter))).flatMap((id) => s.cards[id]!.braves))].filter(hits);
       if (candidates.length === 0) return;
       ask(ctx, item, { kind: 'card', prompt: 'เลือกเบรฟที่รวมร่างอยู่ของคู่แข่ง 1 ใบที่จะทำลาย', candidates, step });
       return;
@@ -5178,7 +5179,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       if (!step.reduced && s.phase === 'attack' && s.turnPlayer === me) {
         const src = s.cards[item.sourceId] ? (braveHostOf(s, item.sourceId) ?? item.sourceId) : undefined;
         const reds =
-          src && s.players[me].field.includes(src) && isSpiritLike(db.get(s.cards[src]!.cardNo))
+          src && s.players[me].field.includes(src) && isSpiritCard(s, db, src)
             ? staticSources(s, db, [me], 'discardReduce').filter((x) => {
                 const ab = db.get(s.cards[x.cardId]!.cardNo).abilities.find((a) => a.source === x.source);
                 return ab?.kind === 'discardReduce' && cardColors(s, db, src).includes(ab.color);
@@ -7213,7 +7214,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     case 'coresOffEveryOpponent': {
       const steps: Step[] = [];
       for (const id of s.players[opp].field) {
-        const okType = step.filter ? isSpiritLike(db.get(s.cards[id]!.cardNo)) && matchesFilter(s, db, id, step.filter) : spiritLike(id);
+        const okType = step.filter ? isSpiritCard(s, db, id) && matchesFilter(s, db, id, step.filter) : spiritLike(id);
         if (!okType || s.cards[id]!.cores.length === 0 || !hits(id)) continue;
         steps.push({ do: 'coresOff', cardId: id, n: 1, to: 'reserve', byOpponent: true });
       }
@@ -7422,7 +7423,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       }
       // "เบรฟของสปิริตรวมร่าง" = ผู้รวมร่างที่เป็นสปิริตเท่านั้น (อัลติเมทรวมร่างไม่โดน · ผู้เล่นรายงาน 86.7.2)
       const hosts = (step.hostId ? [step.hostId] : step.bothSides ? [...s.players[me].field, ...s.players[opp].field] : [...s.players[opp].field]).filter(
-        (id) => !!s.cards[id] && db.get(s.cards[id]!.cardNo).type !== 'ultimate',
+        (id) => !!s.cards[id] && (step.anyHost || db.get(s.cards[id]!.cardNo).type !== 'ultimate'),
       );
       for (const host of hosts) {
         const mine = s.cards[host]!.owner === me;
@@ -7490,7 +7491,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       // มาคินะ: "เอฟเฟ็คของสปิริต/อัลติเมทของคู่แข่ง 1 ตัวจะไร้ผล, นำสปิริต/อัลติเมทนั้นกลับไปไว้ใต้สุดเด็ค"
       // ไม่เจาะจงการ์ดที่เพิ่งถูกอัญเชิญ → เลือกสปิริต/อัลติเมทของคู่แข่ง 1 ตัวเอง (ทั้งตอนเบิร์สเปิดตามเงื่อนไข และตอนสั่งใช้ด้วย Catalyze)
       // (79.0.0: เดิมข้อความในไฟล์การ์ดพิมพ์ผิดเป็น "สปิริต/เบรฟ 1 ตัว" ไม่ระบุฝ่าย → เคยเล็งทั้งสองฝ่ายและเบรฟที่รวมร่าง)
-      const candidates = s.players[opp].field.filter((c) => isSpiritLike(db.get(s.cards[c]!.cardNo)) && hits(c));
+      const candidates = s.players[opp].field.filter((c) => isSpiritCard(s, db, c) && hits(c));
       if (candidates.length === 0) return;
       // BS10 มิโคโตะ: สั่งใช้โดย Catalyze ที่ "เลือกเป้า 1 ตัว = ทั้งหมด" → สปิริต/อัลติเมทของคู่แข่งทั้งหมด
       // (ทั้งหมดพร้อมกัน: ลบล้างทุกตัวก่อน แล้วค่อยนำกลับทีละตัว)
@@ -7681,6 +7682,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const card = s.cards[self]!;
       const soul = card.cores.find((c) => s.cores[c]!.isSoul);
       if (!soul || coreLocked(self)) return;
+      // Q&A ทางการ Q19432 (มุโดว): "ソウルコアを除外すると同時に相手のコアをボイドに置く" = ท่อนหลังนับ Lv ก่อนนำโซลคอร์ออก (4 คอร์รวมโซล Lv4 = 8 เม็ด · ผู้เล่นแจ้ง 86.8.8)
+      item.soulDriveLevel = cardLevel(s, db, self);
       card.cores = card.cores.filter((c) => c !== soul);
       delete s.cores[soul];
       emit(ctx, { type: 'soulDrive', cardId: self });
@@ -9575,7 +9578,7 @@ function countPer(ctx: Ctx, item: QueuedEffect, per: CountPer): number {
     const f = withTeamOf(s, db, per.allies, self, item.subjectId);
     const field = per.anySide ? [...s.players.p1.field, ...s.players.p2.field] : s.players[me].field;
     void field;
-    n = countAllies(s, db, me, f, field.filter((id) => f.types || isSpiritLike(db.get(s.cards[id]!.cardNo))));
+    n = countAllies(s, db, me, f, field.filter((id) => f.types || isSpiritCard(s, db, id)));
     // เมื่อถูกทำลาย: การ์ดนี้ลงแทรชไปแล้ว แต่ข้อความนับตอนยังอยู่บนสนาม
     if (per.withSelf && s.cards[self] && !field.includes(self) && matchesFilter(s, db, self, f)) n++;
     // BS24 ฟลิก: "เมื่อสปิริต…ถูกทำลาย, ต่อสปิริต…" นับตัวที่ถูกทำลาย (ต้นเหตุ) ตามจังหวะที่ยังอยู่บนสนาม
@@ -9594,7 +9597,7 @@ function countPer(ctx: Ctx, item: QueuedEffect, per: CountPer): number {
   else if (per.destroyedByThisAll) n = (item.destroyedByThis ?? []).length;
   else if (per.opponents) n = s.players[opponentOf(me)].field.filter((id) => matchesFilter(s, db, id, per.opponents!)).length;
   else if (per.voidGained) n = item.voidGain ?? 0;
-  else if (per.selfLevel) n = s.players[s.cards[self]!.owner].field.includes(self) ? cardLevel(s, db, self) : 0;
+  else if (per.selfLevel) n = item.soulDriveLevel ?? (s.players[s.cards[self]!.owner].field.includes(self) ? cardLevel(s, db, self) : 0);
   else if (per.destroyedSymbolsByThis) n = (item.destroyedByThis ?? []).filter((d) => d.opponent).reduce((k, d) => k + (d.symbols ?? 0), 0);
   // ---------------- BS11
   else if (per.handIncrease) n = item.handIncrease ?? 0;
@@ -9635,7 +9638,7 @@ function countPer(ctx: Ctx, item: QueuedEffect, per: CountPer): number {
       const f = per.gemColors;
       const colors = new Set<string>();
       for (const id of s.players[me].field) {
-        if (!isSpiritLike(db.get(s.cards[id]!.cardNo)) || !matchesFilter(s, db, id, f)) continue;
+        if (!isSpiritCard(s, db, id) || !matchesFilter(s, db, id, f)) continue;
         const all = allColorOverride(s, db);
         for (const x of [id, ...s.cards[id]!.braves]) for (const [c, k] of Object.entries(db.get(s.cards[x]!.cardNo).symbols)) if ((k ?? 0) > 0 && c !== 'ultimate') colors.add(all ?? c);
         for (const [c, k] of Object.entries(extraSymbols(s, db, id)) as [string, number | undefined][]) if ((k ?? 0) > 0 && c !== 'ultimate') colors.add(all ?? c);
@@ -11510,7 +11513,7 @@ function destroyCostBoost(ctx: Ctx, item: QueuedEffect): { amount: number; sourc
   const src = s.cards[item.sourceId];
   if (!src) return out;
   const host = braveHostOf(s, item.sourceId) ?? item.sourceId;
-  if (!s.players[src.owner].field.includes(host) || !isSpiritLike(db.get(s.cards[host]!.cardNo))) return out;
+  if (!s.players[src.owner].field.includes(host) || !isSpiritCard(s, db, host)) return out;
   for (const id of s.players[src.owner].field) {
     if (effectsNegated(s, db, id)) continue;
     const lv = cardLevel(s, db, id);
@@ -11818,7 +11821,7 @@ function queueOppSelfMilled(ctx: Ctx, player: PlayerId): void {
 
 /** การ์ดบนสนามเป็นสปิริต/อัลติเมท (ใช้ใน CountPer) */
 function spiritLikeId(ctx: Ctx, id: string): boolean {
-  return isSpiritLike(ctx.db.get(ctx.s.cards[id]!.cardNo));
+  return isSpiritCard(ctx.s, ctx.db, id);
 }
 
 /** BS30 Advent: ทิ้งการ์ดต้นทาง sourceId ของ cardId ลงแทรชของเจ้าของ */
