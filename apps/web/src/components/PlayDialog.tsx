@@ -219,11 +219,17 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   const firstOk = levelChoices.findIndex((l) => affordable(l.need));
 
   const [pick, setPick] = useState(Math.max(0, firstOk));
+  // SD35 [Quick Seal] ในเมนสเต็ปของเรา: อัญเชิญด้วยคอร์จากรีเสิร์ฟเท่านั้น = ใช้ Quick → Seal ได้ (engine: quickInMain ใน game.ts)
+  // ค่าเริ่มต้นวางโซลคอร์บนการ์ดเมื่อรีเสิร์ฟพอ (ผู้เล่นแจ้ง 86.8.10: มิสทรัล-บิทกด Seal ในเมนไม่ได้ เพราะแผงเก็บโซลคอร์ไว้ในรีเสิร์ฟ)
+  const mainSealAb = kind === 'summon' && !quickAb && !braveOnto && !fromTrash && state.phase === 'main' && state.turnPlayer === player ? quickAbility(state, db, cardId) : undefined;
+  const mainSeal = mainSealAb?.kind === 'quick' && !!mainSealAb.then && JSON.stringify(mainSealAb.then).includes('"seal"');
+  const reserveNoSoul = p.reserve.filter((id) => !state.cores[id]!.isSoul).length;
   const [soulUse, setSoulUse] = useState<SoulUse>(() => {
     const need = levelChoices[Math.max(0, firstOk)]!.need;
     if (mustSoul) return 'pay';
     // SD35 [Quick Seal]: Seal ได้เมื่อมีโซลคอร์บนสปิริตนี้ = วางโซลคอร์จากรีเสิร์ฟให้เป็นค่าเริ่มต้น
     if (soul && quickAb?.then && JSON.stringify(quickAb.then).includes('"seal"') && normal.length >= cost + Math.max(0, need - 1)) return 'place';
+    if (soul && mainSeal && reserveNoSoul >= cost + Math.max(0, need - 1)) return 'place';
     return normal.length >= cost + need ? 'keep' : cost > 0 ? 'pay' : 'place';
   });
   // ปรับเอง = คลิก Core บนกระดาน (เก็บใน store ให้ Core บนกระดานแสดงวงสีและคลิกได้)
@@ -262,6 +268,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
     const src = oppReservePaySource(state, db, player, cardId);
     if (src) costNotes.push(`จ่ายด้วยคอร์ในรีเสิร์ฟคู่แข่งได้ · คลิกคอร์ฝั่งคู่แข่งเพื่อเลือก (จ่ายอย่างเดียว) (${cardName(state, src.cardId)})`);
   }
+  if (mainSeal) costNotes.push('Quick Seal: จ่าย/วางด้วยคอร์จากรีเสิร์ฟทั้งหมด + วาง (โซลคอร์) บนการ์ดนี้ = Seal ได้หลังอัญเชิญ');
   if (soulTwo) {
     const src = soulPaysTwoSource(state, db, player, def);
     if (src) costNotes.push(`จ่ายด้วย (โซลคอร์) 1 เม็ด = คอสต์ 2 (${cardName(state, src.cardId)})`);
