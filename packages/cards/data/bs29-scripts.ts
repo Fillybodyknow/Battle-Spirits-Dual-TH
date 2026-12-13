@@ -26,7 +26,10 @@ const GUIDE = 'ผู้ชี้นำ';
 /** 異魔神 */
 const IMAGINE = 'อิมาจิน';
 const RIVOL_TIGA = 'สิบสองจักรพรรดิเทพแห่งปีขาล ริโวล-ทีก้า';
-const STARS: CardFilter = { types: ['spirit'], anyOf: [{ family: GALAXY }, { family: STAR_SOUL }] };
+// สปิริตเผ่า [ดาราจักร]/[วิญญาณดวงดาว] บนสนาม: รวมเบรฟในรูปแบบสปิริต (กติกา 04 · ผู้เล่นแจ้ง 86.8.11: ภูเขาไฟสวมมงกุฎ Seal ด้วยโซลคอร์บนฟีนิกซ์-แคนนอนไม่ได้)
+const STARS: CardFilter = { types: SPIRIT, anyOf: [{ family: GALAXY }, { family: STAR_SOUL }] };
+/** "การ์ดสปิริต" เผ่า [ดาราจักร]/[วิญญาณดวงดาว] ในมือ (การ์ดเบรฟไม่ใช่การ์ดสปิริต) */
+const STARS_CARD: CardFilter = { ...STARS, types: ['spirit'] };
 const ALL2 = [1, 2];
 const ALL3 = [1, 2, 3];
 const L2 = [2];
@@ -173,7 +176,8 @@ export const BS29_SCRIPTS: Record<string, CardScript> = {
     IMAGINE_RULE,
     onSummon([1], [{ do: 'discardOpponentBurst' }]),
     ...(['right', 'left'] as const).map(() =>
-      onAttack([], [{ do: 'buffSelf', amount: 5000, untilBattleEnd: true }, when({ doubleDrive: EMPEROR }, [{ do: 'atBattleEnd', steps: [{ do: 'attackAgainSelf' }] }])]),
+      // Double Drive "ขณะที่…รวมร่างทั้งซ้ายและขวา, เมื่อจบการต่อสู้" = ตรวจตอนจบการต่อสู้ (ผู้รวมร่างอีกฝั่งหายระหว่างการต่อสู้ = ไม่ได้โจมตีต่อ · ผู้เล่นแจ้ง 86.8.11: ริโวล-ทีก้าตีต่อได้เรื่อย ๆ)
+      onAttack([], [{ do: 'buffSelf', amount: 5000, untilBattleEnd: true }, { do: 'atBattleEnd', steps: [when({ doubleDrive: EMPEROR }, [{ do: 'attackAgainSelf' }])] }]),
     ),
   ],
   // BS38-PCP03
@@ -579,7 +583,7 @@ export const BS29_SCRIPTS: Record<string, CardScript> = {
       alsoDepleted: true,
       steps: [destroy({ types: SPIRITISH, costs: [5] }), destroy({ types: SPIRITISH, costs: [6] }), destroy({ types: SPIRITISH, costs: [7] }), { do: 'summonThisFree' }],
     },
-    onAttack(ALL2, [may('ทำลายสปิริตคอสต์ไม่เกิน 4 ของคู่แข่ง 1 ตัว: สปิริตนี้กลับขึ้นมือ', [destroy({ types: SPIRIT, maxCost: 4 }), { do: 'returnSelfToHand' }], { opponentHas: { types: SPIRIT, maxCost: 4 } })]),
+    onAttack(ALL2, [may('ทำลายสปิริตคอสต์ไม่เกิน 4 ของคู่แข่ง 1 ตัว: สปิริตนี้กลับขึ้นมือ', [destroy({ types: SPIRIT, maxCost: 4 }), { do: 'ifDestroyed', filter: { opponent: true }, steps: [{ do: 'returnSelfToHand' }] }], { opponentHas: { types: SPIRIT, maxCost: 4 } })]),
     { kind: 'opponentAttackBan', levels: L2, if: { oppTurn: true }, filter: { types: SPIRITISH, maxCost: 4 } },
   ],
   // BS38-MRV021: เบิร์ส ต่อเน็กซัสของเรา 1 ใบ ทำลายสปิริต (จากในมือ = สปิริต/อัลติเมท)
@@ -652,7 +656,7 @@ export const BS29_SCRIPTS: Record<string, CardScript> = {
       ownTurnOnly: true,
       if: { alliesMatchAtLeast: { filter: { types: SPIRIT, nameIncludes: ['มังกรสี่อัศวิน'] }, count: 4, distinctNames: true } },
       steps: [
-        may('ส่งคอร์ทั้งหมดของสปิริตของคู่แข่ง 1 ตัวลงแทรช: ไลฟ์คู่แข่ง 1 เม็ดไปรีเสิร์ฟ', [coresOff(99, { oneTarget: true, to: 'trash' }), life()], {
+        may('ส่งคอร์ทั้งหมดของสปิริตของคู่แข่ง 1 ตัวลงแทรช: ไลฟ์คู่แข่ง 1 เม็ดไปรีเสิร์ฟ', [coresOff(99, { oneTarget: true, to: 'trash' }), { do: 'ifCoresRemoved', steps: [life()] }], {
           opponentHas: { types: SPIRIT, minCores: 1 },
         }),
       ],
@@ -747,7 +751,7 @@ export const BS29_SCRIPTS: Record<string, CardScript> = {
   'มังกรปีกดำ เบิร์น-โครว์': [
     IMAGINE_RULE,
     onAttack([], [coresOff(1), when({ depletedByThis: {} }, [destroy(NEXUS)])]),
-    onAttack([], [may('นำคอร์ 1 เม็ดของสปิริตของคู่แข่งไปรีเสิร์ฟ: จั่วการ์ด 1 ใบ', [coresOff(1), draw()], { opponentHas: { types: SPIRIT, minCores: 1 } })]),
+    onAttack([], [may('นำคอร์ 1 เม็ดของสปิริตของคู่แข่งไปรีเสิร์ฟ: จั่วการ์ด 1 ใบ', [coresOff(1), { do: 'ifCoresRemoved', steps: [draw()] }], { opponentHas: { types: SPIRIT, minCores: 1 } })]),
   ],
   // BS38-CRV028: แอทแท็คสเต็ปของผู้เล่นทุกคน ตัวที่มีคอร์ ≤2 โจมตี = คอร์ทั้งหมดของตัวนั้นลงแทรชของเจ้าของ · Lv2 ดรอว์สเต็ป ทิ้ง [ดาราจักร]/[วิญญาณดวงดาว] = จั่วเพิ่ม 2
   เครื่องมือมารอาบเลือด: [
@@ -757,15 +761,15 @@ export const BS29_SCRIPTS: Record<string, CardScript> = {
       levels: L2,
       extraDraw: [],
       before: [
-        may('ทิ้งการ์ดสปิริตเผ่า [ดาราจักร]/[วิญญาณดวงดาว] ในมือ 1 ใบ: จั่วเพิ่ม 2 ใบ', [{ do: 'discard', count: 1, filter: STARS }, { do: 'addDrawStepDraw', amount: 2 }], {
-          all: [{ handHas: STARS }, { deckAtLeast: 1 }],
+        may('ทิ้งการ์ดสปิริตเผ่า [ดาราจักร]/[วิญญาณดวงดาว] ในมือ 1 ใบ: จั่วเพิ่ม 2 ใบ', [{ do: 'discard', count: 1, filter: STARS_CARD }, { do: 'addDrawStepDraw', amount: 2 }], {
+          all: [{ handHas: STARS_CARD }, { deckAtLeast: 1 }],
         }),
       ],
     },
   ],
   หอดูดาวเซ็กสแตนท์: [
     onSummon(ALL2, [may('Seal: นำ (โซลคอร์) ของสปิริตเผ่า [ดาราจักร]/[วิญญาณดวงดาว] ของเราไปวางที่ไลฟ์', [{ do: 'seal', from: 'allies', filter: STARS }], { allyHas: { ...STARS, soul: true } })]),
-    { kind: 'trigger', on: 'allySummoned', levels: L2, if: sealed, subject: { types: ['spirit'], families: [GALAXY, STAR_SOUL] }, steps: [destroy({ types: ['ultimate'], state: 'exhausted' })] },
+    { kind: 'trigger', on: 'allySummoned', levels: L2, if: sealed, subject: STARS, steps: [destroy({ types: ['ultimate'], state: 'exhausted' })] },
   ],
   // BS38-XRVX02: ระหว่าง Seal คอร์ที่ไม่ใช่โซลคอร์ไปวอยด์แทนแทรช (โซลคอร์ยังลงแทรช)
   'เทพชั่วมกรมาร ชไตน์-บอร์ก (REVIVAL)': [
@@ -806,7 +810,7 @@ export const BS29_SCRIPTS: Record<string, CardScript> = {
   'หน่วยลมนรก แอนท์แมน': [onSummon(ALL2, [{ do: 'voidCore', to: 'self', count: 1 }]), { kind: 'summonSymbol', levels: ALL2, filter: ULT, color: 'green', count: 1 }],
   // BS38-C019: Lv2/3 สปิริตของเราตัวอื่นกลับขึ้นมือ/เด็ค (ทุกทาง) ในแอทแท็คสเต็ป = อัญเชิญ [จักรพรรดิเทพ]/[สิบมงกุฎ] จากมือไม่จ่ายคอสต์
   'อัศวินลำดับที่แปด บลูเฮด': [
-    onAttack(ALL3, [may('เสื่อมสภาพสปิริต/อัลติเมทของคู่แข่ง 1 ตัว: นำคอร์จากวอยด์ 1 เม็ดมาวางที่รีเสิร์ฟ', [exhaust({ types: SPIRITISH }), { do: 'voidCore', to: 'reserve', count: 1 }], { opponentHas: { types: SPIRITISH, state: 'refresh' } })]),
+    onAttack(ALL3, [may('เสื่อมสภาพสปิริต/อัลติเมทของคู่แข่ง 1 ตัว: นำคอร์จากวอยด์ 1 เม็ดมาวางที่รีเสิร์ฟ', [exhaust({ types: SPIRITISH }), { do: 'ifExhaustedAtLeast', n: 1, steps: [{ do: 'voidCore', to: 'reserve', count: 1 }] }], { opponentHas: { types: SPIRITISH, state: 'refresh' } })]),
     {
       kind: 'trigger',
       on: 'allyReturned',
@@ -1078,7 +1082,8 @@ export const BS29_SCRIPTS: Record<string, CardScript> = {
   ],
   มงกุฎแห่งท้องฟ้าดวงดาว: [
     { kind: 'trigger', on: 'lifeLost', levels: ALL2, steps: [may('จั่วการ์ด 1 ใบ', [draw()], { deckAtLeast: 1 }), { do: 'summonFromHandFree', filter: { types: ['spirit'], maxCost: 2 } }] },
-    { kind: 'destroyRefreshedByEffect', levels: L2, colors: ['red', 'green', 'white', 'blue'], anySource: true },
+    // "ทำลายสปิริต…ที่ฟื้นสภาพด้วยเอฟเฟกต์" = สปิริตเท่านั้น ไม่รวมอัลติเมท (ผู้เล่นถาม 86.8.11)
+    { kind: 'destroyRefreshedByEffect', levels: L2, colors: ['red', 'green', 'white', 'blue'], types: ['spirit', 'brave'], anySource: true },
   ],
   เมโลเดียสฮาร์ป: [{ kind: 'magic', timing: 'flash', steps: [{ do: 'negateChosenThisTurn', filter: { types: SPIRITISH } }] }],
   'เทพแฝดจอมเวท เจมิไนซ์ (REVIVAL)': [

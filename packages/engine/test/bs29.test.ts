@@ -188,7 +188,7 @@ describe('BS29 แดง', () => {
     expect(currentBp(s, db, rt)).toBe(RINGTAIL_BP);
   });
 
-  it('ซูเปอร์-เทพมารเพลิง Double Drive: ผู้รวมร่าง [จักรพรรดิเทพ] ทั้งสองฝั่ง = จบการต่อสู้แล้วโจมตีต่อได้แม้เสื่อมสภาพ (ครั้งเดียว)', () => {
+  it('ซูเปอร์-เทพมารเพลิง Double Drive: ผู้รวมร่าง [จักรพรรดิเทพ] ทั้งสองฝั่ง = จบการต่อสู้แล้วโจมตีต่อได้แม้เสื่อมสภาพ (ตัวละครั้งเดียวต่อเทิร์น)', () => {
     let s = setup();
     const a = put(s, 'p1', SAGITTO, 1);
     const b = put(s, 'p1', SAGITTO, 1);
@@ -205,8 +205,34 @@ describe('BS29 แดง', () => {
     s = act(s, { type: 'declareAttack', player: 'p1', attackerId: a });
     expect(s.battle?.attackerId).toBe(a);
     s = finishBattle(resolve(s));
-    // ครั้งที่สองจบแล้ว Double Drive ให้สิทธิ์อีกครั้ง (ทุกการต่อสู้ที่เข้าเงื่อนไข) · ใช้ตัวอื่นโจมตีก่อน = สิทธิ์หาย
-    expect(s.attackAgain?.cardId).toBe(a);
+    // การโจมตีที่ได้จาก Double Drive จบแล้ว = ไม่ได้สิทธิ์ซ้ำ (ตัวละครั้งเดียวต่อเทิร์น "もう1回だけ" · เจ้าของโปรเจกต์กำหนด 86.8.12)
+    expect(s.attackAgain).toBeUndefined();
+    expect(() => act(s, { type: 'declareAttack', player: 'p1', attackerId: a })).toThrow();
+    // ผู้รวมร่างอีกตัว (ฟื้นสภาพอยู่) ยังโจมตีแล้วได้ Double Drive ของตัวเองอีกครั้ง
+    for (let i = 0; i < 5; i++) {
+      const c = `t29-life-${i}`;
+      s.cores[c] = { id: c, owner: 'p2', isSoul: false };
+      s.players.p2.life.push(c);
+    }
+    s = finishBattle(resolve(act(s, { type: 'declareAttack', player: 'p1', attackerId: b })));
+    expect(s.attackAgain?.cardId).toBe(b);
+  });
+
+  it('ซูเปอร์-เทพมารเพลิง Double Drive: ผู้รวมร่างอีกฝั่งออกจากสนามระหว่างการต่อสู้ = จบการต่อสู้แล้วไม่ได้โจมตีต่อ (ตรวจตอนจบการต่อสู้ · ผู้เล่นแจ้ง 86.8.11)', () => {
+    let s = setup();
+    const a = put(s, 'p1', SAGITTO, 1);
+    const b = put(s, 'p1', SAGITTO, 1);
+    const im = imagineOn(s, a, 'right', 'ซูเปอร์-เทพมารเพลิง');
+    s.cards[im]!.imagine = { right: a, left: b };
+    s.cards[b]!.braves.push(im);
+    s = resolve(attack(s, a));
+    // ผู้รวมร่างฝั่งซ้ายออกจากสนามระหว่างการต่อสู้ (เช่น ถูกเบิร์สของคู่แข่งทำลาย): สถานะหลังออก = อิมาจินเหลือฝั่งขวา
+    s.players.p1.field = s.players.p1.field.filter((x) => x !== b);
+    s.players.p1.trashCards.push(b);
+    s.cards[b]!.braves = [];
+    s.cards[im]!.imagine = { right: a };
+    s = finishBattle(s);
+    expect(s.attackAgain).toBeUndefined();
   });
 
   it('ซูเปอร์-เทพมารเพลิง: ไม่ครบสองฝั่ง = ไม่ได้โจมตีต่อ', () => {
@@ -1684,6 +1710,34 @@ describe('BS29 เหลือง', () => {
     expect(s.players.p1.hand.length).toBe(hand);
   });
 
+  it('ภูเขาไฟสวมมงกุฎ: วางเน็กซัส = Seal ด้วยโซลคอร์บนเบรฟ [วิญญาณดวงดาว] ในรูปแบบสปิริตได้ (ฟีนิกซ์-แคนนอน · ผู้เล่นแจ้ง 86.8.11)', () => {
+    let s = setup();
+    const fc = put(s, 'p1', no('มังกรปืนใหญ่วิหคเพลิง ฟีนิกซ์-แคนนอน (REVIVAL)'), 1, true); // เบรฟรูปแบบสปิริต + โซลคอร์
+    const nx = card(s, 'p1', no('ภูเขาไฟสวมมงกุฎ'), 'hand');
+    const pay = normal(s).slice(0, costOf(s, nx));
+    s = act(s, { type: 'deployNexus', player: 'p1', cardId: nx, payment: pay, placement: [] });
+    s = resolve(s, [], 'Seal');
+    expect(s.sealBy?.p1).toBeDefined();
+    expect(s.cards[fc]!.cores.some((c) => s.cores[c]!.isSoul)).toBe(false);
+    expect(s.players.p1.life.some((c) => s.cores[c]!.isSoul)).toBe(true);
+  });
+
+  it('มงกุฎแห่งท้องฟ้าดวงดาว Lv2: เทิร์นคู่แข่ง สปิริตสีแดงที่ฟื้นสภาพด้วยเอฟเฟกต์ถูกทำลาย · อัลติเมทไม่โดน (ข้อความ "สปิริต")', () => {
+    let s = setup();
+    put(s, 'p1', CROWN_SKY, 1); // Lv2
+    s.turnPlayer = 'p2';
+    const sp = put(s, 'p2', DARIU, 1);
+    const ult = put(s, 'p2', no('อัลติเมท อพอลโลดราก้อน'), 1); // อัลติเมทสีแดง
+    s.cards[sp]!.state = 'exhausted';
+    s.cards[ult]!.state = 'exhausted';
+    queue(s, 'p2', sp, [{ do: 'refreshSelf' }]);
+    queue(s, 'p2', ult, [{ do: 'refreshSelf' }]);
+    s = resolve(run(s));
+    expect(s.players.p2.field).not.toContain(sp);
+    expect(s.players.p2.field).toContain(ult);
+    expect(s.cards[ult]!.state).toBe('refresh');
+  });
+
   it('เมโลเดียสฮาร์ป: สปิริตของฝ่ายไหนก็ได้ สูญเสียเอฟเฟกต์ในเทิร์นนี้', () => {
     let s = setup();
     const h = card(s, 'p1', HARP, 'hand');
@@ -2024,5 +2078,54 @@ describe('"ในเทิร์นนี้ Lv คอสต์ +N" ถูกก
     s = resolve(run(s));
     expect(s.players.p2.field).not.toContain(plain);
     expect(s.players.p2.field).toContain(shielded);
+  });
+});
+
+// ตรวจภาค Double Drive (docs/plans/double-drive-audit) · BS38
+describe('BS38 ตรวจเทียบข้อความการ์ด', () => {
+  const immune = (s: GameState, id: string) => {
+    s.turnImmune = [...(s.turnImmune ?? []), { cardId: id, turn: s.turn }];
+  };
+
+  it('มังกรปีกดำ เบิร์น-โครว์ [รวมร่างซ้าย]: นำคอร์ของสปิริตคู่แข่งไม่ได้ = ไม่จั่ว', () => {
+    let s = setup();
+    const host = put(s, 'p1', DARIU, 1);
+    imagineOn(s, host, 'left', 'มังกรปีกดำ เบิร์น-โครว์');
+    immune(s, put(s, 'p2', DARIU, 3));
+    const hand = s.players.p1.hand.length;
+    s = resolve(attack(s, host), [], 'นำคอร์');
+    expect(s.players.p1.hand.length).toBe(hand);
+  });
+
+  it('มังกรสี่อัศวินลำดับที่ห้า บลูไรเดอร์: ส่งคอร์ของสปิริตคู่แข่งลงแทรชไม่ได้ = ไลฟ์คู่แข่งไม่ลด', () => {
+    let s = setup();
+    put(s, 'p1', no('มังกรสี่อัศวินลำดับที่ห้า บลูไรเดอร์'), 2);
+    for (const n of ['เรดไรเดอร์', 'ไวท์ไรเดอร์', 'แบล็คไรเดอร์']) put(s, 'p1', no(`มังกรสี่อัศวินลำดับที่ห้า ${n}`), 1);
+    immune(s, put(s, 'p2', DARIU, 3));
+    const life = s.players.p2.life.length;
+    s = act(act(s, { type: 'endMain', player: 'p1' }), { type: 'endAttackStep', player: 'p1' });
+    s = resolve(s, [], 'ส่งคอร์');
+    expect(s.players.p2.life.length).toBe(life);
+  });
+
+  it('อัศวินลำดับที่แปด บลูเฮด: เสื่อมสภาพสปิริตคู่แข่งไม่ได้ = ไม่ได้คอร์จากวอยด์', () => {
+    let s = setup();
+    const a = put(s, 'p1', no('อัศวินลำดับที่แปด บลูเฮด'), 1);
+    immune(s, put(s, 'p2', DARIU, 1));
+    const reserve = s.players.p1.reserve.length;
+    s = resolve(attack(s, a), [], 'เสื่อมสภาพ');
+    expect(s.players.p1.reserve.length).toBe(reserve);
+  });
+
+  it('หอดูดาวเซ็กสแตนท์ Lv2: เบรฟเผ่า [วิญญาณดวงดาว] ที่อัญเชิญเป็นสปิริตก็ทำลายอัลติเมทที่เสื่อมสภาพของคู่แข่ง', () => {
+    let s = setup();
+    put(s, 'p1', no('หอดูดาวเซ็กสแตนท์'), 2);
+    seal(s, 'p1');
+    const ult = put(s, 'p2', no('สวรรค์เหล็กกล้าสูงสุด บัฟฟาแคนนอน'), 1);
+    s.cards[ult]!.state = 'exhausted';
+    const pc = card(s, 'p1', no('มังกรปืนใหญ่วิหคเพลิง ฟีนิกซ์-แคนนอน (REVIVAL)'), 'hand');
+    s = resolve(summon(s, pc));
+    expect(s.players.p1.field).toContain(pc);
+    expect(s.players.p2.field).not.toContain(ult);
   });
 });

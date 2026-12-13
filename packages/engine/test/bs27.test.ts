@@ -850,6 +850,19 @@ describe('BS27 (การ์ดพิมพ์ BS36) · ม่วง', () => {
     expect(coresOf(s, foe)).toBe(5 - 1 - 2); // เทพมารภูต ขวา 1 + ปลาควันม่วง 2
   });
 
+  it('เจ็ท-เดอะ-ริปเปอร์: ทำลายไม่ได้ (เป้าไม่รับผลเอฟเฟกต์ของคู่แข่ง) = ไม่จั่ว ("สามารถ X เพื่อ Y")', () => {
+    let s = setup();
+    const j = put(s, 'p1', no('มังกรยมทูตลำดับที่เก้า เจ็ท-เดอะ-ริปเปอร์'), 2);
+    const foe = put(s, 'p2', DARIU, 1);
+    s.turnImmune = [{ cardId: foe, turn: s.turn }];
+    const hand = s.players.p1.hand.length;
+    s = attack(s, j);
+    if (s.choice?.kind === 'option' && s.choice.options.some((o) => o.startsWith('ทำลายสปิริต'))) s = option(s, 'ทำลายสปิริต');
+    s = resolve(s, [foe]);
+    expect(s.players.p2.field).toContain(foe);
+    expect(s.players.p1.hand.length).toBe(hand);
+  });
+
   it('เจ็ท-เดอะ-ริปเปอร์: โจมตี = ทำลายสปิริตคอร์ไม่เกิน 2 เพื่อจั่ว 1 · ระหว่าง Seal: เอฟเฟกต์ [มังกรมรณะ] ของเราทำลาย/ทำให้สูญสลาย = ไลฟ์คู่แข่ง -1', () => {
     let s = setup();
     const j = put(s, 'p1', no('มังกรยมทูตลำดับที่เก้า เจ็ท-เดอะ-ริปเปอร์'), 2);
@@ -1470,6 +1483,20 @@ describe('BS27 (การ์ดพิมพ์ BS36) · เหลือง', () 
     const c = s.choice as Extract<GameState['choice'], { kind: 'multiSummon' }>;
     expect(c.kind).toBe('multiSummon');
     expect(c.candidates).toEqual(expect.arrayContaining([kh, fr]));
+  });
+
+  it('ฟรอมาจที่ถูกอัญเชิญด้วย Mealtiply นั้นเอง (Lv2) ไม่นำการ์ดที่ Mealtiply ทิ้งขึ้นมือ (Q&A ทางการ Q5952)', () => {
+    let s = setup();
+    const fr = card(s, 'p1', no('เจ้าหญิงภูตแห่งรสเลิศ ฟรอมาจ'), 'deck');
+    const junk = card(s, 'p1', DARIU, 'deck'); // ไม่ใช่ [แปรรูป] = ถูกทิ้ง
+    s.players.p1.deck = [fr, junk, ...s.players.p1.deck.filter((x) => x !== fr && x !== junk)];
+    s = option(summon(s, card(s, 'p1', no('คูริน'), 'hand')), 'Mealtiply');
+    const cores = normal(s);
+    s = act(s, { type: 'choose', player: 'p1', pick: { summons: [{ cardId: fr, cores: cores.slice(0, 2) }] } }); // Lv2
+    s = resolve(s);
+    expect(s.players.p1.field).toContain(fr);
+    expect(s.players.p1.trashCards).toContain(junk);
+    expect(s.players.p1.hand).not.toContain(junk);
   });
 
   it('ฟรอมาจที่ถูกเปิดด้วย Mealtiply อัญเชิญเพิ่มได้นอกเหนือจาก 1 ใบ (Q5951: อัญเชิญพร้อมกัน · ผู้เล่นแจ้ง 86.8.9)', () => {

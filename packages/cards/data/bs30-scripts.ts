@@ -101,7 +101,7 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
   ],
   // BS39-M037: ชินชิลล่า "X เพื่อ Y" (ไม่มี "สามารถ") = บังคับเมื่อทำได้
   'ตัวตลกลำดับที่เก้า ชินชิลล่า': [
-    onSummon(ALL3, [when({ all: [{ opponentHas: { types: SPIRIT } }, { opponentTrashAtLeast: 1 }] }, [{ do: 'bounceOpponent', filter: { types: SPIRIT }, to: 'deckBottom' }, { do: 'summonOppTrashFree', filter: {} }])]),
+    onSummon(ALL3, [when({ all: [{ opponentHas: { types: SPIRIT } }, { opponentTrashAtLeast: 1 }] }, [{ do: 'bounceOpponent', filter: { types: SPIRIT }, to: 'deckBottom' }, { do: 'ifBounced', steps: [{ do: 'summonOppTrashFree', filter: {} }] }])]),
     {
       kind: 'trigger',
       on: ['destroyedByOpponent', 'depletedByOpponent'],
@@ -141,7 +141,7 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
   เทพมารมายากล: [
     IMAGINE_RULE,
     onAttack([], [{ do: 'symbolThisTurn', color: 'yellow', count: 1, untilBattleEnd: true }, { do: 'battleBlockOnly', filter: { anyOf: [{ types: SPIRIT, minLevel: 3 }, { types: ['ultimate'], minLevel: 5 }] } }]),
-    onAttack([], [may('เสื่อมสภาพสปิริตของคู่แข่ง 1 ตัว เพื่อนำคอร์จากวอยด์ 1 เม็ดวางบนสปิริตของเรา', [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } }, { do: 'voidCore', to: 'ally', count: 1 }], { opponentHas: { types: SPIRIT, state: 'refresh' } })]),
+    onAttack([], [may('เสื่อมสภาพสปิริตของคู่แข่ง 1 ตัว เพื่อนำคอร์จากวอยด์ 1 เม็ดวางบนสปิริตของเรา', [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } }, { do: 'ifExhaustedAtLeast', n: 1, steps: [{ do: 'voidCore', to: 'ally', count: 1 }] }], { opponentHas: { types: SPIRIT, state: 'refresh' } })]),
   ],
   // BS39-R057
   เทพมารเหลือง: [
@@ -176,7 +176,7 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
       if: sealed,
       may: true,
       anyWay: true,
-      cost: { label: 'นำสปิริต/อัลติเมทของคู่แข่ง 1 ตัวกลับขึ้นมือ', if: { opponentHas: { types: SPIRITISH } }, steps: [{ do: 'bounceOpponent', filter: { types: SPIRITISH } }] },
+      cost: { label: 'นำสปิริต/อัลติเมทของคู่แข่ง 1 ตัวกลับขึ้นมือ', if: { opponentHas: { types: SPIRITISH } }, steps: [{ do: 'bounceOpponent', filter: { types: SPIRITISH } }], gate: 'bounced' },
     },
     onAttack([3], [{ do: 'debuffChosenOpponent', amount: 7000, filter: { types: SPIRIT }, destroyAtZero: true } as Step], braved),
   ],
@@ -953,7 +953,7 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
   // BS39-C043: Rush เขียว 2 = การโจมตีครั้งแรกในเทิร์นของเรา ฟื้นสภาพ
   'ทหารปีจอลำดับที่หนึ่ง ทวินเฮด-คอลลี่': [
     onAttack(ALL3, [
-      may('ทำลายสปิริตคอสต์ 2/4 ของคู่แข่ง 1 ตัว เพื่อนำคอร์จากวอยด์ 1 เม็ดมาวางบนสปิริตนี้', [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, costs: [2, 4] } }, { do: 'voidCore', to: 'self', count: 1 }], { opponentHas: { types: SPIRIT, costs: [2, 4] } }),
+      may('ทำลายสปิริตคอสต์ 2/4 ของคู่แข่ง 1 ตัว เพื่อนำคอร์จากวอยด์ 1 เม็ดมาวางบนสปิริตนี้', [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, costs: [2, 4] } }, { do: 'ifDestroyed', filter: { opponent: true }, steps: [{ do: 'voidCore', to: 'self', count: 1 }] }], { opponentHas: { types: SPIRIT, costs: [2, 4] } }),
       when({ all: [{ rush: { color: 'green', count: 2 } }, { firstAttackOfTurn: true }] }, [{ do: 'refreshSelf' }]),
     ]),
   ],

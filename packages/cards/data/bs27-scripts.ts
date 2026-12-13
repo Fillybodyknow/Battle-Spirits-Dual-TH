@@ -344,7 +344,7 @@ export const BS27_SCRIPTS: Record<string, CardScript> = {
   ปลาควันม่วง: [onAttack(ALL2, [coresOff(2, true)], braved)],
   // BS36-015 Lv2-3 ระหว่าง Seal: เอฟเฟกต์ของสปิริต [มังกรมรณะ] ของเราทำลาย/ทำให้สปิริตคู่แข่งสูญสลาย = ไลฟ์คู่แข่ง -1 (ต่อครั้ง)
   'มังกรยมทูตลำดับที่เก้า เจ็ท-เดอะ-ริปเปอร์': [
-    onAttack(ALL3, [may('ทำลายสปิริตที่มีคอร์ไม่เกิน 2 เม็ดของคู่แข่ง 1 ตัว: จั่ว 1 ใบ', [destroy({ types: SPIRIT, maxCores: 2 }), draw()], { opponentHas: { types: SPIRIT, maxCores: 2 } })]),
+    onAttack(ALL3, [may('ทำลายสปิริตที่มีคอร์ไม่เกิน 2 เม็ดของคู่แข่ง 1 ตัว: จั่ว 1 ใบ', [destroy({ types: SPIRIT, maxCores: 2 }), { do: 'ifDestroyed', filter: { opponent: true }, steps: [draw()] }], { opponentHas: { types: SPIRIT, maxCores: 2 } })]),
     [
       { kind: 'trigger', on: 'oppDestroyed', levels: L23, if: sealed, subject: { types: SPIRIT, family: DEATH_DRAGON, byEffect: true }, steps: [{ do: 'opponentLifeToReserve', count: 1 }] },
       { kind: 'trigger', on: 'oppDepleted', levels: L23, if: sealed, subject: { byEffect: true, cause: { types: SPIRIT, family: DEATH_DRAGON } }, steps: [{ do: 'opponentLifeToReserve', count: 1 }] },

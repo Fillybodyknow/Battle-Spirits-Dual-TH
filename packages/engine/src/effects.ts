@@ -1050,7 +1050,13 @@ export function destroyCard(
                     ],
                   }
                 : ask.x.kind === 'effectDestroyStay' && ask.x.cost
-                ? { label: `${ask.x.cost.label}: ${name} คงอยู่บนฟิลด์ในรูปแบบเสื่อมสภาพ`, steps: [...ask.x.cost.steps, { do: 'destroyedButStays', cardId, by, state: 'exhausted', ...(opts.bySource ? { bySource: opts.bySource } : {}) }] }
+                ? (() => {
+                    const stay: Step = { do: 'destroyedButStays', cardId, by, state: 'exhausted', ...(opts.bySource ? { bySource: opts.bySource } : {}) };
+                    // "สามารถ X เพื่อคงอยู่": X ไม่สำเร็จ = ถูกทำลาย
+                    const fail: Step = { do: 'destroyCard', cardId, by, ...(opts.bySource ? { bySource: opts.bySource } : {}), ...(opts.effect ? {} : { effect: false }) };
+                    const cost = (ask.x as Extract<Ability, { kind: 'effectDestroyStay' }>).cost!;
+                    return { label: `${cost.label}: ${name} คงอยู่บนฟิลด์ในรูปแบบเสื่อมสภาพ`, steps: [...cost.steps, cost.gate === 'bounced' ? { do: 'ifBounced', steps: [stay], else: [fail] } : stay] };
+                  })()
                 : ask.x.kind === 'effectDestroyStay' && ask.x.discard
                 ? {
                     label: `ทิ้งการ์ดในมือ 1 ใบ: ${name} คงอยู่บนฟิลด์ในรูปแบบเสื่อมสภาพ`,
@@ -3614,9 +3620,15 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       if (s.battle) s.battle.endNow = true;
       return;
 
-    case 'attackAgainSelf':
-      if (s.players[me].field.includes(self) && s.turnPlayer === me) s.attackAgain = { cardId: self, turn: s.turn };
+    case 'attackAgainSelf': {
+      if (!s.players[me].field.includes(self) || s.turnPlayer !== me) return;
+      // ตัวละครั้งเดียวต่อเทิร์น: การโจมตีที่ได้จาก Double Drive จบแล้วไม่ได้สิทธิ์ซ้ำ (การ์ด "続けてもう1回だけ" · ผู้เล่นแจ้ง 86.8.11 · เจ้าของโปรเจกต์กำหนด)
+      const used = s.attackAgainUsed?.turn === s.turn ? s.attackAgainUsed.ids : [];
+      if (used.includes(self)) return;
+      s.attackAgainUsed = { turn: s.turn, ids: [...used, self] };
+      s.attackAgain = { cardId: self, turn: s.turn };
       return;
+    }
 
     case 'bombardCheck': {
       if (s.players[opp].life.length >= step.lifeBefore) {
@@ -5802,6 +5814,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       if (step.to === 'void') for (const c of pick) delete s.cores[c];
       else (step.to === 'trash' ? p.trashCores : p.reserve).push(...pick);
       if (pick.length > 0) emit(ctx, { type: 'coresMoved', player: opp, count: pick.length });
+      item.coresRemoved = (item.coresRemoved ?? 0) + pick.length;
       return;
     }
 
@@ -7834,6 +7847,11 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
 
     case 'ifBounced':
       if ((item.bouncedCount ?? 0) > 0) item.steps.unshift(...step.steps);
+      else if (step.else) item.steps.unshift(...step.else);
+      return;
+
+    case 'ifCoresRemoved':
+      if ((item.coresRemoved ?? 0) > 0) item.steps.unshift(...step.steps);
       return;
 
     // ---------------- BS11
@@ -9564,7 +9582,8 @@ function multiSummon(ctx: Ctx, player: PlayerId, choice: Extract<PendingChoice, 
   if (choice.step.do === 'revealSummon' && choice.step.mealtiply && summoned.length > 0) {
     const trashed = restStep === 'trash' ? rest : [];
     const b2 = newBatch(ctx);
-    for (const id of [...s.players[player].field]) queueTriggers(ctx, id, 'mealtiplySummoned', b2, { milled: trashed, subject: summoned[0] });
+    // Q&A ทางการ Q5952: ฟรอมาจที่ถูกอัญเชิญด้วย Mealtiply นั้นเอง (Lv2) นำการ์ดที่ทิ้งขึ้นมือไม่ได้ = การ์ดที่เพิ่งอัญเชิญไม่ทำงาน
+    for (const id of [...s.players[player].field]) if (!summoned.includes(id)) queueTriggers(ctx, id, 'mealtiplySummoned', b2, { milled: trashed, subject: summoned[0] });
   }
   else if (rest.length > 0 && restStep === 'hand' && cur) revealedToHand(ctx, cur, player, rest);
   else if (rest.length > 0 && restStep === 'top') s.queue[0]!.steps.unshift({ do: 'toDeckTop', cardIds: rest });
@@ -10332,7 +10351,10 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       recordDestroyed(ctx, cur, pick);
       // BS30 เดดลี่แอช: ตัวที่ตรง stayIf คงอยู่ในรูปแบบเสื่อมสภาพ (ตรวจก่อนทำลาย: เผ่าตอนอยู่บนสนาม)
       const stay = step.stayIf && matchesFilter(s, ctx.db, pick, step.stayIf);
-      destroyCard(ctx, pick, player, { bySource: cur.sourceId, effect: true });
+      // ทำลายของตัวเองเพราะเอฟเฟกต์ของการ์ดคู่แข่ง (ซันเด-มิลเลียน "ป้องกันไม่ได้ถ้าไม่ทำลาย…ของตัวเอง") = ถูกทำลายโดยเอฟเฟกต์ของการ์ดนั้น = โดยคู่แข่ง
+      // (Q&A ทางการ BS51 ซันเด-มิลเลียน: "このスピリットの効果で破壊" · ผู้เล่นแจ้ง 86.8.11: วิแอร์เจ (REVIVAL) ไม่นำเจมิไนซ์กลับขึ้นมือ)
+      const destroyer = s.cards[cur.sourceId]?.owner ?? player;
+      destroyCard(ctx, pick, destroyer, { bySource: cur.sourceId, effect: true });
       if (stay) {
         cur.subjectId = pick;
         cur.steps.unshift({ do: 'staySelfFromWaiting', voidCores: 0, subject: true, exhausted: true });

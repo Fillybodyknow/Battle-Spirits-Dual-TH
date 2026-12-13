@@ -408,7 +408,8 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
   // BS35-C079
   'No.44 บิ๊กมินิท': [
     { kind: 'trigger', on: 'oppReturnedToHand', levels: ALL2, if: { attackStep: true }, steps: [{ do: 'voidCore', to: 'ally', count: 1 }] },
-    { kind: 'effectImmune', levels: L2, if: sealed, scope: { own: { types: SPIRITISH, hasBraves: true } }, colors: ['white'], types: SHIELD_TYPES },
+    // "สปิริตรวมร่างทั้งหมดของเรา" = สปิริตเท่านั้น (อัลติเมทรวมร่างไม่ได้ Shield · ตรวจการ์ดภาค Double Drive 2026-12-14)
+    { kind: 'effectImmune', levels: L2, if: sealed, scope: { own: { types: SPIRIT, hasBraves: true } }, colors: ['white'], types: SHIELD_TYPES },
   ],
   // BS35-C080
   'นครกำแพงเมือง วอลชีพส์': [
@@ -745,7 +746,7 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
   'ฟรุตคิง ดูเรียลบาที่ 27': [
     { kind: 'trigger', on: ['ownAttackStepStart', 'oppAttackStepStart'], levels: ALL3, steps: [{ do: 'debuffAllOpponent', amount: 3000, filter: { types: SPIRITISH }, per: { allies: { types: SPIRIT, family: FRUIT } } }] },
     { kind: 'exhaustOppAtZero', levels: L23 },
-    onAttack([3], [may('ทำลายสปิริต BP0 ของคู่แข่ง 1 ตัว: สปิริตนี้ฟื้นสภาพ', [destroy({ types: SPIRIT, maxBp: 0 }), { do: 'refreshSelf' }], { opponentHas: { types: SPIRIT, maxBp: 0 } })]),
+    onAttack([3], [may('ทำลายสปิริต BP0 ของคู่แข่ง 1 ตัว: สปิริตนี้ฟื้นสภาพ', [destroy({ types: SPIRIT, maxBp: 0 }), { do: 'ifDestroyed', filter: { opponent: true }, steps: [{ do: 'refreshSelf' }] }], { opponentHas: { types: SPIRIT, maxBp: 0 } })]),
   ],
 
   // ================= ฟ้า (BS35) =================

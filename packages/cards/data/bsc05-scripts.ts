@@ -124,7 +124,7 @@ export const BSC05_SCRIPTS: Record<string, CardScript> = {
     onEffectSummon([2], { family: DIVA, maxCost: 5 }, [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } }]),
   ],
   '[ชุดนักเรียน] เอมะ-จีน': [
-    { kind: 'trigger', on: 'summon', levels: ALL2, steps: [may('นำเน็กซัสของคู่แข่ง 1 ใบไปไว้ใต้สุดเด็ค แล้วสปิริตนี้ฟื้นสภาพ', [{ do: 'bounceOpponent', filter: { types: ['nexus'] }, to: 'deckBottom' }, { do: 'refreshSelf' }], { opponentHas: { types: ['nexus'] } })] },
+    { kind: 'trigger', on: 'summon', levels: ALL2, steps: [may('นำเน็กซัสของคู่แข่ง 1 ใบไปไว้ใต้สุดเด็ค แล้วสปิริตนี้ฟื้นสภาพ', [{ do: 'bounceOpponent', filter: { types: ['nexus'] }, to: 'deckBottom' }, { do: 'ifBounced', steps: [{ do: 'refreshSelf' }] }], { opponentHas: { types: ['nexus'] } })] },
     myUnit([2], 1, 'สปิริตนี้ BP+5000', [{ do: 'buffSelf', amount: 5000, untilBattleEnd: true }]),
   ],
   '[พี่สาวของทุกคน] เอมะ-จีน': [
@@ -180,7 +180,7 @@ export const BSC05_SCRIPTS: Record<string, CardScript> = {
       on: 'attack',
       levels: [2],
       steps: [
-        may('อัญเชิญสปิริต [ไพรเวทแวร์] คอสต์ไม่เกิน 4 จากในมือไม่จ่ายคอสต์ แล้วสปิริตนี้ฟื้นสภาพ (เทิร์นละ 1 ครั้ง)', [{ do: 'markOnce', key: 'bsc05-fongnina' }, { do: 'summonFromHandFree', filter: { types: ['spirit'], family: PRIVATE, maxCost: 4 } }, { do: 'refreshSelf' }], {
+        may('อัญเชิญสปิริต [ไพรเวทแวร์] คอสต์ไม่เกิน 4 จากในมือไม่จ่ายคอสต์ แล้วสปิริตนี้ฟื้นสภาพ (เทิร์นละ 1 ครั้ง)', [{ do: 'markOnce', key: 'bsc05-fongnina' }, { do: 'summonFromHandFree', filter: { types: ['spirit'], family: PRIVATE, maxCost: 4 }, then: [{ do: 'refreshSelf' }] }], {
           all: [{ onceFree: 'bsc05-fongnina' }, { handHas: { types: ['spirit'], family: PRIVATE, maxCost: 4 } }],
         }),
       ],
@@ -268,7 +268,7 @@ export const BSC05_SCRIPTS: Record<string, CardScript> = {
       kind: 'trigger',
       on: 'attack',
       levels: [2],
-      steps: [may('ทำลายสปิริต BP ไม่เกิน 5000 ของคู่แข่ง 1 ตัว เพื่อให้ Friend ของสปิริตเรา 1 ตัวทำงาน', [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxBp: 5000 } }, { do: 'runFriendOf', which: 'chosen' }], { opponentHas: { types: SPIRIT, maxBp: 5000 } })],
+      steps: [may('ทำลายสปิริต BP ไม่เกิน 5000 ของคู่แข่ง 1 ตัว เพื่อให้ Friend ของสปิริตเรา 1 ตัวทำงาน', [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxBp: 5000 } }, { do: 'ifDestroyed', filter: { opponent: true }, steps: [{ do: 'runFriendOf', which: 'chosen' }] }], { opponentHas: { types: SPIRIT, maxBp: 5000 } })],
     },
   ],
   '[สี่แม่มดแห่งสถาบัน] ฟลาม-แซนดรีอา': [

@@ -775,6 +775,24 @@ describe('BS26 (การ์ดพิมพ์ BS35) · ขาว', () => {
     expect(s.cards[atk]!.cores).toHaveLength(2);
   });
 
+  it('No.44 บิ๊กมินิท Lv2 ระหว่าง Seal: "สปิริตรวมร่าง" ได้ Ultra Shield ขาว · อัลติเมทรวมร่างไม่ได้', async () => {
+    const { effectBlocker } = await import('../src/rules');
+    const s = setup();
+    put(s, 'p1', no('No.44 บิ๊กมินิท'), 2);
+    seal(s, 'p1');
+    const braveNo = db.all().find((c) => c.type === 'brave' && c.braveCondition && !c.braveCondition.imagine)!.cardNo;
+    const sp = put(s, 'p1', DARIU, 1);
+    const ult = put(s, 'p1', no('อัลติเมท อพอลโลดราก้อน'), 1);
+    for (const host of [sp, ult]) {
+      const b = card(s, 'p1', braveNo, 'hand');
+      s.players.p1.hand = s.players.p1.hand.filter((x) => x !== b);
+      s.cards[host]!.braves.push(b);
+    }
+    const src = put(s, 'p2', no('บลิทซ์-แรคคูน'), 1); // สปิริตสีขาวของคู่แข่ง
+    expect(effectBlocker(s, db, src, sp)).not.toBeNull();
+    expect(effectBlocker(s, db, src, ult)).toBeNull();
+  });
+
   it('นครกำแพงเมือง: เทิร์นคู่แข่ง เด็คเราถูกทิ้ง = อัญเชิญการ์ดสปิริตที่ถูกทิ้งไม่จ่ายคอสต์', () => {
     let s = setupP2();
     put(s, 'p1', no('นครกำแพงเมือง วอลชีพส์'), 1);
@@ -1873,6 +1891,19 @@ describe('BS26 (การ์ดพิมพ์ BS35) · เหลือง', () 
     if (s.choice?.kind === 'card') s = choose(s, z);
     expect(s.players.p2.field).not.toContain(z);
     expect(s.cards[d]!.state).toBe('refresh');
+
+    // ทำลายไม่ได้ (เป้าไม่รับผลเอฟเฟกต์ของคู่แข่ง) = ไม่ฟื้นสภาพ ("สามารถ X เพื่อ Y")
+    let t = setup();
+    const d2 = put(t, 'p1', no('ฟรุตคิง ดูเรียลบาที่ 27'), 4);
+    put(t, 'p1', no('คูริน'), 1);
+    const z2 = put(t, 'p2', DARIU, 3);
+    t = act(t, { type: 'endMain', player: 'p1' });
+    t.turnImmune = [{ cardId: z2, turn: t.turn }];
+    t = act(t, { type: 'declareAttack', player: 'p1', attackerId: d2 });
+    if (t.choice?.kind === 'option' && t.choice.options.some((o) => o.startsWith('ทำลายสปิริต BP0'))) t = option(t, 'ทำลายสปิริต BP0');
+    if (t.choice?.kind === 'card') t = choose(t, z2);
+    expect(t.players.p2.field).toContain(z2);
+    expect(t.cards[d2]!.state).toBe('exhausted');
   });
 });
 

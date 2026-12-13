@@ -1074,3 +1074,46 @@ describe('BS30 เหลือง (BS39)', () => {
     expect(attackLifeDamage(s, db, mine)).toBe(2);
   });
 });
+
+// ตรวจภาค Double Drive (docs/plans/double-drive-audit) · BS39
+describe('BS39 ตรวจเทียบข้อความการ์ด', () => {
+  const immune = (s: GameState, id: string) => {
+    s.turnImmune = [...(s.turnImmune ?? []), { cardId: id, turn: s.turn }];
+  };
+
+  it('ตัวตลกลำดับที่เก้า ชินชิลล่า: นำสปิริตคู่แข่งใต้เด็คไม่ได้ = ไม่อัญเชิญการ์ดในแทรชคู่แข่ง', () => {
+    let s = setup();
+    immune(s, put(s, 'p2', DARIU, 1));
+    const t = card(s, 'p2', DARIU, 'trashCards');
+    const c = card(s, 'p1', no('ตัวตลกลำดับที่เก้า ชินชิลล่า'), 'hand');
+    s = resolve(summon(s, c));
+    expect(s.players.p2.trashCards).toContain(t);
+    expect(s.players.p1.field).not.toContain(t);
+    expect(s.players.p2.field).not.toContain(t);
+  });
+
+  it('สัตว์ดวงดาวกิเลน รีน (REVIVAL): นำสปิริตคู่แข่งกลับขึ้นมือไม่ได้ = ไม่คงอยู่ (ถูกทำลาย)', () => {
+    let s = setup();
+    const rin = put(s, 'p1', no('สัตว์ดวงดาวกิเลน รีน (REVIVAL)'), 2);
+    seal(s, 'p1');
+    const src = put(s, 'p2', DARIU, 1);
+    immune(s, src);
+    queue(s, 'p2', src, [destroy({ types: ['spirit'] })]);
+    s = resolve(run(s), [rin], 'นำสปิริต');
+    expect(s.players.p2.field).toContain(src);
+    expect(s.players.p1.field).not.toContain(rin);
+    expect(s.players.p1.trashCards).toContain(rin);
+  });
+
+  it('สัตว์ดวงดาวกิเลน รีน (REVIVAL): นำสปิริตคู่แข่งกลับขึ้นมือได้ = คงอยู่ (เสื่อมสภาพ)', () => {
+    let s = setup();
+    const rin = put(s, 'p1', no('สัตว์ดวงดาวกิเลน รีน (REVIVAL)'), 2);
+    seal(s, 'p1');
+    const src = put(s, 'p2', DARIU, 1);
+    queue(s, 'p2', src, [destroy({ types: ['spirit'] })]);
+    s = resolve(run(s), [rin, src], 'นำสปิริต');
+    expect(s.players.p2.hand).toContain(src);
+    expect(s.players.p1.field).toContain(rin);
+    expect(s.cards[rin]!.state).toBe('exhausted');
+  });
+});

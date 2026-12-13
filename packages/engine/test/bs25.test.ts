@@ -422,6 +422,19 @@ describe('Booster Set 25 (BS30)', () => {
     expect(t.players.p2.trashCards).toContain(host);
   });
 
+  it('อัลติเมท ซันเด-มิลเลียน: ตัวที่ทำลายเพื่อป้องกัน = ถูกทำลายโดยคู่แข่ง (วิแอร์เจ REVIVAL Lv2 นำ [จักรพรรดิเทพ] กลับขึ้นมือ · ผู้เล่นแจ้ง 86.8.11)', () => {
+    let t = setup();
+    const z = put(t, 'p1', no('อัลติเมท ซันเด-มิลเลียน'), 1);
+    put(t, 'p2', no('เทพสงครามกันย์ วิแอร์เจ (REVIVAL)'), 2);
+    const b = put(t, 'p2', DARIU, 1);
+    const gem = put(t, 'p2', no('เทพแฝดจอมเวท เจมิไนซ์ (REVIVAL)'), 1); // [จักรพรรดิเทพ]
+    brave(t, gem, ARCTURUS);
+    t = passFlash(settle(attack(toAttack(t), z)));
+    t = settle(act(t, { type: 'declareBlock', player: 'p2', blockerId: b }));
+    expect(t.log.some((e) => e.type === 'destroyed' && e.cardId === gem)).toBe(true);
+    expect(t.players.p2.hand).toContain(gem);
+  });
+
   it('อัลติเมท ซันเด-มิลเลียน: รวมร่างตัวเดียวป้องกันโดยทำลายตัวเองไม่ได้ (Q&A ทางการ Q194072)', () => {
     let s = setup();
     const z = put(s, 'p1', no('อัลติเมท ซันเด-มิลเลียน'), 1);

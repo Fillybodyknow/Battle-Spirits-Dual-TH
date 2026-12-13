@@ -791,6 +791,8 @@ export interface GameState {
   extraAttackPending?: string;
   /** BS29 Double Drive: การ์ดที่โจมตีต่อได้อีกครั้ง (แม้เสื่อมสภาพ) · ล้างเมื่อประกาศโจมตีครั้งถัดไป / เทิร์นเปลี่ยน */
   attackAgain?: { cardId: string; turn: number };
+  /** สปิริตที่ได้สิทธิ์โจมตีต่อ (attackAgainSelf) ไปแล้วในเทิร์นนี้ = ตัวละครั้งเดียวต่อเทิร์น (Double Drive "もう1回だけ" · เจ้าของโปรเจกต์กำหนด 86.8.12) */
+  attackAgainUsed?: { turn: number; ids: string[] };
   /** BS14: จำนวนการต่อสู้ที่เกิดในเทิร์นนี้ (นับตอนเริ่มการต่อสู้) */
   battlesThisTurn?: { turn: number; count: number };
   // ---------------- BS08

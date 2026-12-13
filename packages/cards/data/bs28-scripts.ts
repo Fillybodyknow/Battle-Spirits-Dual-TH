@@ -119,7 +119,7 @@ export const BS28_SCRIPTS: Record<string, CardScript> = {
       levels: L2,
       if: braved,
       steps: [
-        may('ทำลายสปิริต BP ไม่เกิน 10000 ของคู่แข่ง 1 ตัว: ฟื้นสภาพสปิริตนี้', [{ do: 'markOnce', key: 'golden' }, destroy(bp(10000)), { do: 'refreshSelf' }], { all: [once('golden'), { opponentHas: bp(10000) }] }),
+        may('ทำลายสปิริต BP ไม่เกิน 10000 ของคู่แข่ง 1 ตัว: ฟื้นสภาพสปิริตนี้', [{ do: 'markOnce', key: 'golden' }, destroy(bp(10000)), { do: 'ifDestroyed', filter: { opponent: true }, steps: [{ do: 'refreshSelf' }] }], { all: [once('golden'), { opponentHas: bp(10000) }] }),
       ],
     },
   ],
@@ -164,7 +164,7 @@ export const BS28_SCRIPTS: Record<string, CardScript> = {
   'มนุษย์จักรกลลำดับที่หก เชพเพิร์ดดอล': [accel('flash', 5, { white: 2, red: 1 }, [{ do: 'lifeShieldThisTurn', minCost: 4 }])],
   'นักรบสมิงจักรกลลำดับที่หก บล็อกเคด-ไทเกอร์': [
     alsoColor(ALL3, 'red'),
-    { kind: 'trigger', on: 'oppAttack', levels: ALL3, subject: { types: ['spirit'] }, steps: [may('ฟื้นสภาพสปิริตนี้', [{ do: 'refreshSelf' }])] },
+    { kind: 'trigger', on: 'oppAttack', levels: ALL3, subject: { types: SPIRIT }, steps: [may('ฟื้นสภาพสปิริตนี้', [{ do: 'refreshSelf' }])] },
     ultraShield(L23, ['red', 'purple', 'green', 'white']),
   ],
   'ไดโนเสาร์จักรกล บราคิออกซ์': [
@@ -309,7 +309,7 @@ export const BS28_SCRIPTS: Record<string, CardScript> = {
       kind: 'trigger',
       on: 'destroyed',
       levels: ALL3,
-      steps: [may('นำคอร์ 1 เม็ดบนสปิริต/รีเสิร์ฟของคู่แข่งไปแทรช: สปิริตนี้คงอยู่บนฟิลด์ (เสื่อมสภาพ)', [{ do: 'removeOpponentCores', count: 1, filter: { types: SPIRIT }, withReserve: true, to: 'trash' }, { do: 'staySelfFromWaiting', voidCores: 0, exhausted: true }])],
+      steps: [may('นำคอร์ 1 เม็ดบนสปิริต/รีเสิร์ฟของคู่แข่งไปแทรช: สปิริตนี้คงอยู่บนฟิลด์ (เสื่อมสภาพ)', [{ do: 'removeOpponentCores', count: 1, filter: { types: SPIRIT }, withReserve: true, to: 'trash' }, { do: 'ifCoresRemoved', steps: [{ do: 'staySelfFromWaiting', voidCores: 0, exhausted: true }] }])],
     },
     // "เมื่อสปิริตนี้โจมตี: เมื่อ…ถูกทำลาย/สูญสลายด้วยเอฟเฟกต์ Accel ของเรา" = ระหว่างการโจมตีของสปิริตนี้
     { kind: 'trigger', on: ['oppDestroyed', 'oppDepleted'], levels: L23, ownTurnOnly: true, if: { selfInBattle: true }, subject: { byAccel: true }, steps: [{ do: 'opponentLifeToReserve', count: 1 }] },

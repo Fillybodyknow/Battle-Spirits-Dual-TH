@@ -87,7 +87,7 @@ export const SD35_SCRIPTS: Record<string, CardScript> = {
     onSummon(ALL2, [{ do: 'opponentExhaustsOwn', count: 2, filter: { types: SPIRIT } }]),
     onAttack([2], [{ do: 'refreshSelf', if: { firstAttackOfTurn: true } }]),
   ],
-  // SD35-M008 "สปิริต 2 ตัว หรืออัลติเมท 2 ตัว" = ป้องกันด้วย 2 ตัว (pairBlock · ยังไม่ห้ามผสมสปิริตกับอัลติเมท)
+  // SD35-M008 "สปิริต 2 ตัว หรืออัลติเมท 2 ตัว" = ป้องกันด้วย 2 ตัว (pairBlock · ต้องเป็นประเภทเดียวกับตัวแรก: blockersFor ใน rules.ts)
   'ราชาสัตว์กระโดดลำดับที่หก ไลโอ-บิท': [
     { kind: 'trigger', on: 'allyAttack', levels: ALL2, ownTurnOnly: true, subject: WILD, steps: [{ do: 'pairBlock', attacker: 'subject' }] },
     {
