@@ -145,3 +145,35 @@ describe('ภาค Double Drive: BSC28', () => {
     expect(s.cards[f]!.state).toBe('exhausted');
   });
 });
+
+describe('ภาค Double Drive: ตัดสินโดยเจ้าของโปรเจกต์ (86.8.13)', () => {
+  it('เคานต์เปลือกแข็ง เมทาริเฟล U Trigger: ระบุสปิริตที่เสื่อมสภาพอยู่แล้วได้ = ล็อกการฟื้นสภาพ', () => {
+    let s = setup();
+    const m = put(s, 'p1', no('เคานต์เปลือกแข็ง เมทาริเฟล'), 3);
+    const a = put(s, 'p2', DARIU, 1);
+    const b = put(s, 'p2', DARIU, 1);
+    s.cards[a]!.state = 'exhausted';
+    s.cards[b]!.state = 'exhausted';
+    s = resolve(attack(s, m), 'ไม่');
+    expect(s.refreshLocks ?? []).toEqual(expect.arrayContaining([a, b]));
+  });
+
+  it('เทพมารสายฟ้า: "ทำลายทั้งหมดที่มี Shield/Ultra Shield" นับ Shield ธรรมดาที่ได้รับจากการ์ดอื่นด้วย', () => {
+    let s = setup();
+    put(s, 'p1', no('สถานที่ศักดิ์สิทธิ์ต้องห้าม'), 0);
+    const big = db.all().find((c) => c.type === 'spirit' && c.cost >= 8 && c.abilities.length === 0)!;
+    const shielded = put(s, 'p1', big.cardNo, 1);
+    const plain = put(s, 'p2', DARIU, 1);
+    const id = `tdd-card-${++seq}`;
+    const t = db.all().find((c) => c.name === 'เทพมารสายฟ้า')!;
+    s.cards[id] = { id, cardNo: t.cardNo, owner: 'p1', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.players.p1.hand.push(id);
+    const pay = s.players.p1.reserve.filter((c) => !s.cores[c]!.isSoul);
+    // จ่ายเท่าคอสต์หลังลดคอสต์ (เจ็มบนสนาม)
+    const r = [t.cost, 4, 3, 2, 1, 0].map((n) => applyAction(s, { type: 'summon', player: 'p1', cardId: id, payment: pay.slice(0, n), placement: [] } as never, db)).find((x) => x.ok)!;
+    s = r.ok ? r.state : s;
+    s = resolve(s, 'ทำลายสปิริต/อัลติเมททั้งหมด');
+    expect(s.players.p1.field).not.toContain(shielded);
+    expect(s.players.p2.field).toContain(plain);
+  });
+});

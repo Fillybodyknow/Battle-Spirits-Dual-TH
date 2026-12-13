@@ -74,7 +74,7 @@ export const SD36_SCRIPTS: Record<string, CardScript> = {
       kind: 'trigger',
       on: 'attack',
       levels: [4, 5],
-      steps: [{ do: 'uTrigger', then: [{ do: 'exhaustOpponent', count: 2, filter: { types: SPIRITISH }, lockRefresh: true }] }],
+      steps: [{ do: 'uTrigger', then: [{ do: 'exhaustOpponent', count: 2, filter: { types: SPIRITISH }, lockRefresh: true, designateAny: true }] }],
     },
   ],
   // SD36-C001

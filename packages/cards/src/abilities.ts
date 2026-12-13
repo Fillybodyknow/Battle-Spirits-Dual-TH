@@ -371,6 +371,8 @@ export interface CardFilter {
   family?: string;
   /** อยู่ในเผ่าใดเผ่าหนึ่งเหล่านี้ */
   families?: string[];
+  /** BS39 เทพมารสายฟ้า: มี Shield หรือ Ultra Shield (hasPlainShield / hasUltraShield) */
+  hasShield?: true;
   /** BP ปัจจุบันไม่เกินค่านี้ (เฉพาะบนสนาม) */
   maxBp?: number;
   /** สภาพบนสนาม */
@@ -851,6 +853,10 @@ export type Step =
       per?: CountPer;
       /** BS10 ชา-ซู: เลือกสปิริตของฝ่ายไหนก็ได้ (รวมของเรา) */
       anySide?: true;
+      /** SD36 เมทาริเฟล "เลือกระบุ…2 ตัว. …นั้นเสื่อมสภาพ และฟื้นสภาพไม่ได้…": ระบุตัวที่เสื่อมสภาพอยู่แล้วได้ด้วย (ไม่เสื่อมสภาพซ้ำ แต่ยังโดนล็อก) */
+      designateAny?: true;
+      /** (engine ใช้ภายใน) ตัวที่ระบุไปแล้วในเอฟเฟกต์นี้ */
+      exclude?: string[];
     }
   /** เสื่อมสภาพสปิริตคู่แข่งกี่ตัวก็ได้ BP รวมไม่เกิน maxTotal */
   | { do: 'exhaustOpponentTotalBp'; maxTotal: number; /** (engine ใช้ภายใน) เลือกครบแล้ว ไม่ถามต่อ */ final?: true }

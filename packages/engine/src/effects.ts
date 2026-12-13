@@ -2809,7 +2809,13 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const pool = step.anySide ? [...s.players[me].field, ...s.players[opp].field] : s.players[opp].field;
       const candidates = pool.filter(
         // อิมาจินเบรฟไม่รับเอฟเฟกต์เสื่อมสภาพ (กติกา 17 ข้อ 5)
-        (id) => spiritLike(id) && s.cards[id]!.state === 'refresh' && !isImagine(db.get(s.cards[id]!.cardNo)) && (!step.filter || matchesFilter(s, db, id, step.filter)) && (s.cards[id]!.owner === me || hits(id)),
+        (id) =>
+          spiritLike(id) &&
+          (s.cards[id]!.state === 'refresh' || !!step.designateAny) &&
+          !step.exclude?.includes(id) &&
+          !isImagine(db.get(s.cards[id]!.cardNo)) &&
+          (!step.filter || matchesFilter(s, db, id, step.filter)) &&
+          (s.cards[id]!.owner === me || hits(id)),
       );
       if (candidates.length === 0) return;
       ask(ctx, item, { kind: 'card', prompt: `เลือกสปิริต${step.anySide ? '' : 'ของคู่แข่ง'}ที่จะเสื่อมสภาพ (${step.count} ตัว)`, candidates, step });
@@ -10577,18 +10583,25 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       cur.steps.unshift({ do: 'payForSummon', cardId: pick, cost }, ...(step.repeat ? [step] : []));
       break;
     }
-    case 'exhaustOpponent':
+    case 'exhaustOpponent': {
+      // SD36 เมทาริเฟล: ระบุตัวที่เสื่อมสภาพอยู่แล้ว = ไม่เสื่อมสภาพซ้ำ (ไม่นับ / ไม่ปลุก trigger) แต่ล็อกการฟื้นสภาพ
+      const already = s.cards[pick]!.state === 'exhausted';
       s.cards[pick]!.state = 'exhausted';
-      cur.exhaustedId = pick;
-      emit(ctx, { type: 'exhausted', cardId: pick });
+      if (!already) {
+        cur.exhaustedId = pick;
+        emit(ctx, { type: 'exhausted', cardId: pick });
+      }
       if (step.lockRefresh && (!step.lockRefreshTypes || step.lockRefreshTypes.includes(ctx.db.get(s.cards[pick]!.cardNo).type))) s.refreshLocks = [...(s.refreshLocks ?? []), pick];
       if (step.lockUntilAttack) s.refreshLocksUntilAttack = [...(s.refreshLocksUntilAttack ?? []), { cardId: pick, by: cur.sourceId, source: cur.source ?? 0 }];
       if (step.lockGame) s.refreshLocksGame = [...(s.refreshLocksGame ?? []), { cardId: pick, by: cur.sourceId, source: cur.source ?? 0 }];
       if (step.lockEndSteps) s.refreshLocksGame = [...(s.refreshLocksGame ?? []), { cardId: pick, by: cur.sourceId, source: cur.source ?? 0, endSteps: step.lockEndSteps, player }];
-      cur.exhaustedCount = (cur.exhaustedCount ?? 0) + 1;
-      queueExhaustTriggers(ctx, pick);
-      if (step.count > 1) cur.steps.unshift({ ...step, count: step.count - 1, if: undefined });
+      if (!already) {
+        cur.exhaustedCount = (cur.exhaustedCount ?? 0) + 1;
+        queueExhaustTriggers(ctx, pick);
+      }
+      if (step.count > 1) cur.steps.unshift({ ...step, count: step.count - 1, if: undefined, ...(step.designateAny ? { exclude: [...(step.exclude ?? []), pick] } : {}) });
       break;
+    }
     case 'removeOpponentCores': {
       // ส่งคอร์ออก (เจ้าของการ์ดเลือกได้ว่าจะส่ง Soul Core หรือไม่: coresOff) แล้วค่อยเลือกตัวถัดไป
       const card = s.cards[pick]!;

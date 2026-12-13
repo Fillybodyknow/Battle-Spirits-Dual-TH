@@ -1396,6 +1396,7 @@ export function matchesFilter(state: GameState, db: CardDatabase, cardId: string
   if (filter.minColors && cardColors(state, db, cardId).length < filter.minColors) return false;
   // ---------------- BS11
   if (filter.hasUltraShield && !hasUltraShield(state, db, cardId)) return false;
+  if (filter.hasShield && !hasUltraShield(state, db, cardId) && !hasPlainShield(state, db, cardId)) return false;
   if (filter.minReductionColors !== undefined && Object.values(def.reduction).filter((v) => (v ?? 0) > 0).length < filter.minReductionColors) return false;
   if (filter.sameColorAlly) {
     const owner = state.players[state.cards[cardId]!.owner];
@@ -3285,6 +3286,43 @@ export function allColorOverride(state: GameState, db: CardDatabase): CardDef['c
   } finally {
     checkingAllColor = false;
   }
+}
+
+/** ข้อความเอฟเฟกต์มีคีย์เวิร์ด "Shield" ธรรมดา (ไม่ใช่ Ultra Shield / Heavy Shield) */
+const PLAIN_SHIELD = (e: unknown) => {
+  const t = (e as { text?: string })?.text;
+  return typeof t === 'string' && /Shield\s*:/.test(t.replace(/(Ultra|Heavy) Shield/g, ''));
+};
+
+/** BS39 เทพมารสายฟ้า "ที่มี Shield/Ultra Shield": มี Shield ธรรมดา (ของตัวเอง หรือได้รับจากการ์ดของเรา เช่น สถานที่ศักดิ์สิทธิ์ต้องห้าม / อควา-เอลิซิออน) = effectImmune ที่บรรทัดข้อความเป็น "Shield :" */
+export function hasPlainShield(state: GameState, db: CardDatabase, cardId: string): boolean {
+  const card = state.cards[cardId];
+  if (!card) return false;
+  const owner = state.players[card.owner];
+  if (!owner.field.includes(cardId)) return false;
+  const tDef = db.get(card.cardNo);
+  for (const id of owner.field) {
+    if (effectsNegated(state, db, id)) continue;
+    const src = db.get(state.cards[id]!.cardNo);
+    const lv = cardLevel(state, db, id);
+    for (const a of src.abilities) {
+      if (a.kind !== 'effectImmune' || a.granted || a.scope === 'allNexus' || !a.levels.includes(lv) || !PLAIN_SHIELD(src.effects[a.source])) continue;
+      if (!conditionHolds(state, id, a.if, false, false, db)) continue;
+      const sc = a.scope;
+      const ok =
+        sc === 'self'
+          ? id === cardId
+          : 'ownFamily' in sc
+            ? tDef.family.includes(sc.ownFamily)
+            : 'ownNamed' in sc
+              ? nameHas(tDef, sc.ownNamed)
+              : 'own' in sc
+                ? matchesFilter(state, db, cardId, sc.own)
+                : cardColors(state, db, cardId).includes(sc.ownColor);
+      if (ok) return true;
+    }
+  }
+  return false;
 }
 
 /** BS11 โอนิมารุ: การ์ดนี้มี Ultra Shield (ข้อความการ์ดเอง หรือได้รับจากการ์ดของเรา เช่น ชิโอมาเนกิ) · Ultra Shield = กันอัลติเมทและเมจิคด้วย (PX15 คูเกล-ฮอร์น กันแค่สปิริต/อัลติเมท/เบรฟ = ไม่ใช่) */

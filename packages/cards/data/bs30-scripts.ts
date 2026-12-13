@@ -651,7 +651,7 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
       {
         do: 'chooseOne',
         options: [
-          { label: 'ทำลายสปิริต/อัลติเมททั้งหมดที่มี Shield/Ultra Shield', if: { any: [{ opponentHas: { types: SPIRITISH, hasUltraShield: true } }, { allyHas: { types: SPIRITISH, hasUltraShield: true } }] }, steps: [{ do: 'destroyAllOpponent', filter: { types: SPIRITISH, hasUltraShield: true }, bothSides: true }] },
+          { label: 'ทำลายสปิริต/อัลติเมททั้งหมดที่มี Shield/Ultra Shield', if: { any: [{ opponentHas: { types: SPIRITISH, hasShield: true } }, { allyHas: { types: SPIRITISH, hasShield: true } }] }, steps: [{ do: 'destroyAllOpponent', filter: { types: SPIRITISH, hasShield: true }, bothSides: true }] },
           { label: 'ทำลายสปิริต BP ไม่เกิน 5000 ของคู่แข่ง 1 ตัว', if: { opponentHas: bp(5000) }, steps: [destroy(bp(5000))] },
         ],
       },
