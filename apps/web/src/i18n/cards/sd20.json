@@ -1,0 +1,128 @@
+{
+  "SD20-C013": {
+    "th": "อัลติเมทพาวเวอร์",
+    "name": "Ultimate-Power",
+    "effects": [
+      "This turn, 1 Spirit/Ultimate gets BP +3000."
+    ]
+  },
+  "SD20-U014": {
+    "th": "เบิร์สชิลด์",
+    "name": "Burst Shield",
+    "effects": [
+      "After you lose Life: Put 1 core from the Void on one of your white Spirits. Then, you can pay this card's cost to activate its Flash effect.",
+      "This turn, your Life does not decrease from attacks by Spirits with cost 4 or more."
+    ]
+  },
+  "SD20-C015": {
+    "th": "ลาสต์รีเบลเลียน",
+    "name": "Last Rebellion",
+    "effects": [
+      "Choose one: return all opposing Spirits with cost 3 or less to their owners' hands; or return 1 opposing Spirit that is not Braved to its owner's hand."
+    ]
+  },
+  "SD20-R016": {
+    "th": "บลิทซ์ออเดอร์",
+    "name": "Blitz Order",
+    "effects": [
+      "Return 1 opposing Spirit to its owner's hand. Then, refresh 1 of your Spirits."
+    ]
+  },
+  "SD20-U011": {
+    "th": "กองบัญชาการภาคเหนือแห่งโลการ์ด",
+    "name": "Northern Regional Headquarters of Logard",
+    "effects": [
+      "[Opponent's Attack Step]: All your white Spirits/Ultimates get BP +2000.",
+      "[Opponent's Attack Step]: While your Life is 3 or less, each turn, your Life can be reduced by no more than 1 by effects of opposing Ultimates."
+    ]
+  },
+  "SD20-U012": {
+    "th": "โลกที่กำลังร่วงหล่น",
+    "name": "The Falling World",
+    "effects": [
+      "When one of your Spirits/Ultimates is destroyed by the opponent, return 1 opposing Nexus to its owner's hand.",
+      "[Opponent's Attack Step]: When one of your Spirits/Ultimates is destroyed by the opponent, return 1 opposing Spirit to its owner's hand."
+    ]
+  },
+  "SD20-C001": {
+    "th": "มิสไซล์โมบิล",
+    "name": "Missile Mobile",
+    "effects": []
+  },
+  "SD20-U002": {
+    "th": "มุเก็นดรา (ขาว)",
+    "name": "Mugendra (White)",
+    "effects": [
+      "This Spirit's color and Gems are also treated as red."
+    ]
+  },
+  "SD20-C003": {
+    "th": "ดีเฟนซาร์ด",
+    "name": "Defensard",
+    "effects": [
+      "(When Blocking): This Spirit gets BP +3000. If your Life is 3 or less, also this Spirit gets BP +3000."
+    ]
+  },
+  "SD20-C004": {
+    "th": "ชิลด์โมบิล",
+    "name": "Shield Mobile",
+    "effects": [
+      "[Opponent's Attack Step]: This Spirit can block even while exhausted.",
+      "Heavy Shield: Red — This Spirit is unaffected by effects of your opponent's red Spirits/Braves/Nexuses/Magic."
+    ]
+  },
+  "SD20-C005": {
+    "th": "ทรูปเปอร์โมบิล",
+    "name": "Trooper Mobile",
+    "effects": [
+      "Heavy Shield: Red — This Spirit is unaffected by effects of your opponent's red Spirits/Braves/Nexuses/Magic.",
+      "(When Blocking): Put 1 core from the Void on one of your white Spirits."
+    ]
+  },
+  "SD20-C006": {
+    "th": "วิงโซลเจอร์",
+    "name": "Wing Soldier",
+    "effects": [
+      "(When Summoned): Return 1 opposing Spirit with 5000 BP or less to its owner's hand. If your Life is 3 or less, also return 1 opposing Spirit with 5000 BP or less to its owner's hand."
+    ]
+  },
+  "SD20-C007": {
+    "th": "ไวท์เจ็ทดรากูน",
+    "name": "White Jet Dragoon",
+    "effects": [
+      "If your Life is 3 or less, this Spirit gets BP +4000.",
+      "(When Attacking): Discard 1 opposing Burst."
+    ]
+  },
+  "SD20-U008": {
+    "th": "อัลติเมท แคนนอนเบล",
+    "name": "Ultimate-Cannonbell",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, this Ultimate cannot be blocked by opposing Spirits. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD20-U009": {
+    "th": "อัลติเมท อาสค์",
+    "name": "Ultimate-Ask",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, this Ultimate cannot be blocked by opposing Spirits. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD20-M010": {
+    "th": "อัลติเมท ซูร์ต",
+    "name": "Ultimate-Surt",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, this Ultimate cannot be blocked by opposing Spirits. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "[Your End Step]: This Ultimate refreshes."
+    ]
+  },
+  "SD20-X01": {
+    "th": "อัลติเมท โอดิน",
+    "name": "Ultimate-Odin",
+    "effects": [
+      "(When Summoned): Return 1 opposing Spirit to its owner's hand.",
+      "U Trigger (When Attacking): When U Trigger hits, this Ultimate cannot be blocked by opposing Spirits. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "[Your End Step]: This Ultimate refreshes."
+    ]
+  }
+}

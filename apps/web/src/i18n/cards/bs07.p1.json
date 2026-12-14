@@ -1,0 +1,226 @@
+{
+  "BSC23-U041": {
+    "th": "ชุดตุ๊กตาฟูริน",
+    "name": "Furin Doll Costume",
+    "effects": [
+      "[Braved] (When Destroyed by the Opponent): Return 1 Magic card from your trash to your hand."
+    ]
+  },
+  "BSC23-U042": {
+    "th": "พัดแห่งบุปผาศึกซากุระ",
+    "name": "Fan of the Sakura Battle Blossoms",
+    "effects": [
+      "[Braved] (When Attacking): You can send the Soul Core on this Spirit to your trash to refresh 1 of your Spirits on the same team as this Spirit, other than this Spirit."
+    ]
+  },
+  "BSC23-U043": {
+    "th": "ปิ่นปักผมแห่งบุปผาดารา",
+    "name": "Hairpin of the Starry Blossoms",
+    "effects": [
+      "When one of your Spirits does On Stage, you can summon this Brave card from your hand without paying its cost.",
+      "[Braved] This Spirit and all your Spirits on the same team as this Spirit get BP +3000."
+    ]
+  },
+  "BSC23-U044": {
+    "th": "เซ็นโงคุโทรฟี่",
+    "name": "Sengoku Trophy",
+    "effects": [
+      "[Braved] (When Attacking): This Spirit gets BP +5000. When Braved with a [Diva] Spirit, also return 1 opposing Nexus to the bottom of its owner's deck."
+    ]
+  },
+  "BSC23-U049": {
+    "th": "ปาฏิหาริย์ที่เอ่อล้น",
+    "name": "Overflowing Miracle",
+    "effects": [
+      "Draw 1 card. If a Soul Core was used to pay the cost, also, this turn, all [Diva] Spirit cards in your hand/Removed Zone get cost -1. Then, you can place this Magic card on your field."
+    ]
+  },
+  "BSC23-U050": {
+    "th": "เนเวอร์อเกน อีกครั้ง",
+    "name": "Never Again, Once More",
+    "effects": [
+      "This turn, 1 of your [Diva] Spirits can block even while exhausted. If a Soul Core was used to pay the cost, also, this turn, 1 of your Spirits gets BP +3000. Then, you can place this Magic card on your field."
+    ]
+  },
+  "BSC23-U051": {
+    "th": "จงคุกเข่า เอฟวรี่วัน",
+    "name": "Kneel, Everyone",
+    "effects": [
+      "This turn, your Life does not take damage from attacks by opposing Spirits with cost 4 or more. Then, you can place this Magic card on your field."
+    ]
+  },
+  "BSC23-R052": {
+    "th": "บทเพลงวิญญาณสงครามอลวน",
+    "name": "Song of the Chaotic War Spirits",
+    "effects": [
+      "[Soul Burst]: After you lose Life: Put 1 core from the Void onto your Life, and discard 1 [Song] type Magic card on the opposing field. Then, you can pay this card's cost to activate its Flash effect.",
+      "This turn, 1 opposing Spirit/Ultimate gets BP -10000. Destroy a Spirit/Ultimate that became BP 0 due to this effect. Then, you can place this Magic card on your field."
+    ]
+  },
+  "BSC23-U045": {
+    "th": "เซ็นโงคุเฟส เมนสเตอ",
+    "name": "Sengoku Fes Main Stage",
+    "effects": [
+      "(At the Start of Your Attack Step): You can discard 1 [Stage Style] Spirit card from your hand to draw 1 card.",
+      "[Your Main Step]: When one of your [Private Ware] Spirits is summoned, return 1 [Stage Style] Spirit card on the same team as the summoned Spirit from your trash to your hand."
+    ]
+  },
+  "BSC23-U046": {
+    "th": "แอปโซลูทสเตอแห่งอารมณ์เร่าร้อน",
+    "name": "Absolute Stage of Burning Passion",
+    "effects": [
+      "(When Deployed): You can reveal the top 2 cards of your deck. Add 1 Absolute team Spirit card from the revealed cards to your hand. Return the remaining cards to the top of your deck in any order.",
+      "[Your Attack Step]: When one of your Spirits with Solo Part attacks, exhaust 1 opposing Spirit."
+    ]
+  },
+  "BSC23-U047": {
+    "th": "ไชนี่ฮาร์ทสเตอแห่งมายาฝัน",
+    "name": "Shiny Heart Stage of Dream Illusions",
+    "effects": [
+      "[Your Attack Step]: When one of your Shiny Heart team Spirits is summoned, return 1 Brave card from your trash to your hand.",
+      "[Your Attack Step]: If one of your Spirits with Solo Part has a Soul Core on it, that Spirit gets BP +10000."
+    ]
+  },
+  "BSC23-U048": {
+    "th": "ทไวไลท์โกธิคสเตอแห่งคนึงหายามราตรี",
+    "name": "Twilight Gothic Stage of Midnight Longing",
+    "effects": [
+      "[Your Draw Step]: Instead of drawing, you can return 1 [Song] type Magic card from your trash or your field to your hand.",
+      "For each [Song] type Magic card on your field, all your Twilight Gothic team Spirits get BP +2000."
+    ]
+  },
+  "BSC23-C001": {
+    "th": "[หูกระต่ายจัมพ์] ราบี้-ดาริน",
+    "name": "[Bunny Ear Jump] Rabbie-Darin",
+    "effects": [
+      "Solo Part: If this Spirit has a Soul Core on it, all your \"Rabbie-Darin\" will not be destroyed by opposing effects.",
+      "[Your Attack Step]: If this Spirit has a Soul Core on it, when one of your Shiny Heart team Spirits does On Stage, return 1 opposing Spirit to its owner's hand."
+    ]
+  },
+  "BSC23-C002": {
+    "th": "[หญิงงามยิ้มแย้ม] รัน-เบลเซีย",
+    "name": "[Smiling Beauty] Ran-Belzia",
+    "effects": [
+      "Solo Part: If this Spirit has a Soul Core on it, all your \"Ran-Belzia\" will not be destroyed by opposing effects.",
+      "[Either Attack Step]: If this Spirit has a Soul Core on it, when a \"Ran-Belzia\" other than this Spirit is exhausted, this Spirit refreshes."
+    ]
+  },
+  "BSC23-C004": {
+    "th": "ไซกะ-อุนดีเน่",
+    "name": "Saika-Undine",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Saika-Undine\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card.",
+      "[Opponent's Attack Step]: All your Shiny Heart team Spirits get BP +3000."
+    ]
+  },
+  "BSC23-C006": {
+    "th": "คาซาเนะ",
+    "name": "Kasane",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Kasane\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card."
+    ]
+  },
+  "BSC23-C007": {
+    "th": "[แมวน้อยจอมซน] คาซาเนะ",
+    "name": "[Mischievous Kitten] Kasane",
+    "effects": [
+      "(When Attacking): You can refresh 1 of your Shiny Heart team Spirits other than this Spirit. If you do, you can move the Soul Core on one of your Shiny Heart team Spirits to another of your Spirits. (Once per turn)"
+    ]
+  },
+  "BSC23-C008": {
+    "th": "ซีคฟรีด้า",
+    "name": "Siegfrida",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Siegfrida\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card.",
+      "[Your Attack Step]: When one of your Spirits does On Stage, destroy 1 opposing Nexus."
+    ]
+  },
+  "BSC23-C011": {
+    "th": "[เจ้าหญิงตุ๊กตา] ฮิลด้า-มากาเร็ท",
+    "name": "[Doll Princess] Hilda-Margaret",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Hilda-Margaret\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card.",
+      "Solo Part: If this Spirit has a Soul Core on it, all your \"Hilda-Margaret\" will not be destroyed by opposing effects."
+    ]
+  },
+  "BSC23-C015": {
+    "th": "โมโมะ-กิวมอนเจ",
+    "name": "Momo-Gyumonje",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Momo-Gyumonje\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card.",
+      "If this Spirit has a Soul Core on it, all your Absolute team Spirits get BP +4000."
+    ]
+  },
+  "BSC23-C018": {
+    "th": "[ราชินีสีดำ] เซน่า-ริวมิน",
+    "name": "[Black Queen] Sena-Ryumin",
+    "effects": [
+      "Flash [Either Attack Step]: You can place 1 [Song] type Magic card from your hand on your field to have, this turn, 1 of your Twilight Gothic team Spirits get BP +3000."
+    ]
+  },
+  "BSC23-C020": {
+    "th": "เลยา-ควาโทร",
+    "name": "Leya-Quatro",
+    "effects": [
+      "Flash [Either Attack Step]: You can destroy this Spirit to summon 1 \"Leya-Quatro\" [Stage Style] card from your hand/Removed Zone without paying its cost.",
+      "When you summon a \"Leya-Quatro\" [Stage Style] card by this Spirit's effect, you can summon up to 3 cards."
+    ]
+  },
+  "BSC23-C022": {
+    "th": "มุโดเนีย",
+    "name": "Mudonia",
+    "effects": [
+      "(When Summoned): You can place 1 [Song] type Magic card from your hand on your field to draw 1 card.",
+      "Flash [Either Attack Step]: You can destroy this Spirit to summon 1 \"Mudonia\" [Stage Style] card from your hand without paying its cost."
+    ]
+  },
+  "BSC23-C028": {
+    "th": "มู",
+    "name": "Mu",
+    "effects": [
+      "(When Summoned): You can reveal the top 1 card of your deck. If that card is a Pretty Animals team Spirit card, add it to your hand. If it is another card, discard it."
+    ]
+  },
+  "BSC23-C030": {
+    "th": "อัน",
+    "name": "An",
+    "effects": [
+      "[Either Attack Step]: If this Spirit has been placed alongside by My Unit, when one of your Spirits that is in battle is destroyed, that Spirit stays on the field in the same state."
+    ]
+  },
+  "BSC23-C032": {
+    "th": "โชโกะ",
+    "name": "Shoko",
+    "effects": [
+      "[Either Attack Step]: If this Spirit has been placed alongside by My Unit, when one of your Spirits that is in battle is destroyed, you can summon 1 Pretty Animals team Spirit card with cost 3 or less from your hand without paying its cost."
+    ]
+  },
+  "BSC23-C035": {
+    "th": "เซ็นโงคุฮิเมะ อุไท",
+    "name": "The SengokuPrincess Utai",
+    "effects": [
+      "(When Attacking): For each 2 of your [War Princess] Spirits, draw 1 card."
+    ]
+  },
+  "BSC23-C036": {
+    "th": "เซ็นโงคุฮิเมะ โมนากะ",
+    "name": "The SengokuPrincess Monaka",
+    "effects": []
+  },
+  "BSC23-C038": {
+    "th": "[เทศกาลเพนตัน] ราเควล",
+    "name": "[Penton Festival] Raquel",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on each of your Spirits with \"Penton\" in their card names.",
+      "If this Spirit has a Soul Core on it, all your Spirits with \"Penton\" in their card names will not be destroyed by opposing effects."
+    ]
+  },
+  "BSC23-C040": {
+    "th": "[เมเนเจอร์มือฉมัง] ลิลี่",
+    "name": "[Skilled Manager] Lily",
+    "effects": [
+      "(When Summoned): You can reveal the top 4 cards of your deck. Add 1 Spirit card with On Stage and 1 Brave card from the revealed cards to your hand. Discard the remaining cards.",
+      "[Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to return 1 Shiny Heart team Spirit card from your trash to your hand."
+    ]
+  }
+}

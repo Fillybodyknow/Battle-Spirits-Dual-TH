@@ -1,0 +1,361 @@
+{
+  "BS25-C076": {
+    "th": "วินด์เซอร์เคิล",
+    "name": "Wind Circle",
+    "effects": [
+      "After one of your Spirits is destroyed by the opponent: Return to your hand 1 Spirit card with Quick in your trash that was destroyed when this Burst was triggered. Then, you can pay this card's cost to activate its Flash effect.",
+      "This turn, the (When Destroyed)/(When Destroyed by the Opponent) effects of all opposing Spirits do not activate."
+    ]
+  },
+  "BS25-R077": {
+    "th": "ไบนดิงสเกล",
+    "name": "Binding Scale",
+    "effects": [
+      "Choose one: exhaust 1 opposing Spirit/Ultimate; or this turn, 1 Spirit/Ultimate gets BP +10000."
+    ]
+  },
+  "BS25-R080": {
+    "th": "พาวเวอร์ดาวน์",
+    "name": "Power Down",
+    "effects": [
+      "When this Magic card is put into the trash from your deck by an opposing U Trigger / \"deck discard effect\", it returns to your hand. Also, this turn, your deck is not discarded.",
+      "1 opposing Spirit gets BP -3000, and you draw 1 card."
+    ]
+  },
+  "BS25-C081": {
+    "th": "โกลเด้นเคาน์เตอร์",
+    "name": "Golden Counter",
+    "effects": [
+      "This turn, 1 opposing Spirit/Ultimate gets BP -10000. When that opposing Spirit/Ultimate becomes BP 0 for the first time this turn, this turn, all Gems of that Spirit/Ultimate are treated as nonexistent."
+    ]
+  },
+  "BS25-C082": {
+    "th": "ซัพพอร์ตแฟล็ก",
+    "name": "Support Flag",
+    "effects": [
+      "When one of your Spirits is summoned by Summon Bolt while this Magic card is in your trash, you can send 1 core on your field to the trash to return this Magic card to your hand.",
+      "Return 1 Spirit card with Summon Bolt in your trash to your hand. Then, discard 1 card from your hand.",
+      "This turn, 1 Spirit/Ultimate gets BP +2000."
+    ]
+  },
+  "BS25-U083": {
+    "th": "แรนดอมบอมบ์",
+    "name": "Random Bomb",
+    "effects": [
+      "Look at 1 card in your opponent's hand, then destroy 1 opposing Spirit/Ultimate with cost equal to or less than that card's cost."
+    ]
+  },
+  "BS25-C066": {
+    "th": "ผลของหญ้าเขี้ยวมรกต",
+    "name": "Emerald Fang Grass Fruit",
+    "effects": [
+      "[Either Attack Step]: All your battling Spirits/Ultimates get BP +2000.",
+      "[Either Attack Step]: When the U Trigger of one of your green Ultimates hits, return to your hand 1 Spirit card/Ultimate card with Quick in your trash."
+    ]
+  },
+  "BS25-C069": {
+    "th": "ออร์แกนปีกทองคำ",
+    "name": "Golden Wing Organ",
+    "effects": [
+      "(When Deployed): Place up to 3 cards from the top of your deck face-down under this Nexus. (Cards under this Nexus are discarded when this Nexus leaves the field.)",
+      "[Opponent's Attack Step]: When a card in your deck is put into the trash by your opponent's U Trigger, you can discard 1 card from under this Nexus to have the card put into the trash by that U Trigger be treated as having cost +2."
+    ]
+  },
+  "BS25-C070": {
+    "th": "ธงโจรสลัดมังกรสามหัว",
+    "name": "Three-Headed Dragon Pirate Flag",
+    "effects": [
+      "[Either Attack Step]: When one of your Spirits with Summon Bolt is destroyed by BP comparison, that Spirit's Summon Bolt can activate.",
+      "[Your Attack Step]: When one of your Spirits with Summon Bolt is blocked, you can draw 1 card. When you draw with this effect, discard 1 card from your hand."
+    ]
+  },
+  "BS25-C071": {
+    "th": "เหมืองแร่หายาก",
+    "name": "Rare Ore Mine",
+    "effects": [
+      "[Your Attack Step]: Your attacking Spirits/Ultimates with Crush get BP +2000.",
+      "[Either Attack Step]: When your opponent's Life is reduced, discard the top 3 cards of your opponent's deck."
+    ]
+  },
+  "BS25-C018": {
+    "th": "ฮาคุบิซอร์ด",
+    "name": "Hakubi Sword",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "Spirit Soul: Green When you summon an Ultimate card, this Spirit gains 1 additional green Gem."
+    ]
+  },
+  "BS25-C019": {
+    "th": "เซเบอร์เซเซริ",
+    "name": "Saber Seseri",
+    "effects": [
+      "When this Spirit card is put into the trash from your deck by the U Trigger of an opposing Ultimate with cost 7 or less, Guard that U Trigger (it is treated as not hitting)."
+    ]
+  },
+  "BS25-C020": {
+    "th": "เซอร์ไวเวอร์ฟูกะ",
+    "name": "Survivor Fuuka",
+    "effects": [
+      "This Spirit is not destroyed by opposing effects.",
+      "Bunshin: 1 (When Depleted by the Opponent): You can place up to 1 card from the top of your deck face-down on your field, and place 1 or more cores from your Reserve on that card to have that card become, until the end of the game, a green Bunshin Spirit with \"Cost 0 / [Bunshin] family / LV1 1 core / BP 3000 / (Green Gem)\". (Bunshin Spirits cannot be Braved, and are discarded when they would return to your hand or deck.)"
+    ]
+  },
+  "BS25-M021": {
+    "th": "ไลคาออสปาดา",
+    "name": "Lycaon Spada",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "(When Summoned): When summoned in [Opponent's Attack Step], exhaust 2 opposing Spirits."
+    ]
+  },
+  "BS25-C022": {
+    "th": "ลัคกี้แคท",
+    "name": "Lucky Cat",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "[Opponent's Attack Step]: When one of your Spirits with Quick is destroyed by BP comparison, you can return that Spirit to your hand."
+    ]
+  },
+  "BS25-R023": {
+    "th": "ไนท์ไอบิส",
+    "name": "Night Ibis",
+    "effects": [
+      "[Either Attack Step]: When one of your Bunshin Spirits attacks/blocks, you can stack 1 of your refreshed Bunshin Spirits on that Spirit to have that Bunshin Spirit be treated, this battle, as 1 Bunshin Spirit with \"Cost 6 / BP 20000 / (2 Green Gems)\". When that Bunshin Spirit leaves the field or when the battle ends, the stacked Bunshin Spirit separates in the exhausted state.",
+      "(When Attacking/Blocking): When you have 2 or fewer Bunshin Spirits, the Bunshin of all your Spirits can activate."
+    ]
+  },
+  "BS25-U024": {
+    "th": "แดนดริออน",
+    "name": "Dandrion",
+    "effects": [
+      "(When Summoned): Put 2 cores from the Void into your Reserve.",
+      "[Your Attack Step]: When an attack by one of your Ultimates with \"Byaku-Garo\" in its card name reduces your opponent's Life, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS25-C025": {
+    "th": "แมลงจ้าวดาบ แกรนดิควากา",
+    "name": "Sword-Lord Insect Grandikuwaga",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "(When Attacking): This Spirit gets BP +5000. Rush: <Red/Yellow Gem> (While you have a red/yellow Gem, the effects below of the same color activate) (1 red Gem): Destroy 1 opposing Nexus. (1 yellow Gem): This Spirit cannot be blocked by opposing LV1 Spirits."
+    ]
+  },
+  "BS25-C035": {
+    "th": "นางฟ้าวิสเอล",
+    "name": "Angel Wisel",
+    "effects": [
+      "Spirit Soul: Yellow When you summon an Ultimate card, this Spirit gains 1 additional yellow Gem.",
+      "Charge: [BP- effects] that are not from your Ultimates get an additional -1000."
+    ]
+  },
+  "BS25-C036": {
+    "th": "เคริวเนียร์",
+    "name": "Keryneer",
+    "effects": [
+      "[Your Main Step]: When one of your yellow Ultimates is summoned, draw 1 card. (Once per turn)",
+      "(When Destroyed by the Opponent): Draw 1 card."
+    ]
+  },
+  "BS25-C037": {
+    "th": "เซอร์ไวเวอร์นางฟ้าเมล",
+    "name": "Survivor Angel Mel",
+    "effects": [
+      "This Spirit is not destroyed by opposing effects.",
+      "[Either Attack Step]: All your [Divine Spirit] Spirits get BP +2000. When you have an Ultimate, all your [Divine Spirit] Spirits/Ultimates get BP +4000 instead.",
+      "[Your Attack Step]: When one of your Ultimates with \"Isfil\" in its card name attacks, draw 2 cards."
+    ]
+  },
+  "BS25-R038": {
+    "th": "นักวิจัย อาร์เชีย",
+    "name": "Researcher Arcia",
+    "effects": [
+      "This Spirit in refreshed state is not destroyed by opposing Spirit/Magic effects.",
+      "[Your Draw Step]: When you have 3 or more [Diva]/[Researcher] Spirits in total, the number of cards you draw +1. This effect does not stack.",
+      "[Your Core Step]: When you have 3 or more [Diva]/[Researcher] Spirits in total, the cores you receive in the Core Step +1. This effect does not stack."
+    ]
+  },
+  "BS25-C039": {
+    "th": "คาลิดอน",
+    "name": "Calydon",
+    "effects": [
+      "Holy Life (When Attacking): When your opponent's Life takes damage from this Spirit's attack, put 1 core from the Void onto your Life.",
+      "(When Destroyed by the Opponent): Draw 1 card. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (2 green Gems): Put 2 cores from the Void into your Reserve."
+    ]
+  },
+  "BS25-M040": {
+    "th": "นักร้อง ราเควล",
+    "name": "Singer Raquel",
+    "effects": [
+      "(When Attacking): This battle, 1 opposing Spirit gets BP -5000. When that opposing Spirit becomes BP 0 for the first time this turn, you can summon 1 [Processed]/[Diva]/[Researcher] Spirit card from your trash without paying its cost.",
+      "[Opponent's Attack Step]: When one of your [Divine Spirit]/[Diva] Spirit/Ultimate cards is put into the trash by your opponent's U Trigger, that card is treated as having cost +1."
+    ]
+  },
+  "BS25-M041": {
+    "th": "คุณหนูนางฟ้า อาซาเอล",
+    "name": "Angel Lady Azael",
+    "effects": [
+      "[Opponent's Attack Step]: When deciding the battle result, if the opposing Spirit that is battling has 5000 BP or less, your Life is not reduced by that Spirit's attack.",
+      "[Your Attack Step]: All your [Divine Spirit] Ultimates get cost +2."
+    ]
+  },
+  "BS25-U042": {
+    "th": "อัศวินศักดิ์สิทธิ์ เพนตัน",
+    "name": "Holy Knight Penton",
+    "effects": [
+      "When this Spirit card is put into the trash from your deck by an opposing U Trigger / \"deck discard effect\", you can summon it without paying its cost. Also, this turn, your deck is not discarded.",
+      "Your deck is not discarded by opposing effects.",
+      "[Either Attack Step]: While you have an Ultimate, this Spirit gets BP +10000."
+    ]
+  },
+  "BS25-C043": {
+    "th": "เมคานิค คอร์กี้",
+    "name": "Mechanic Corky",
+    "effects": [
+      "Spirit Soul: Blue When you summon an Ultimate card, this Spirit gains 1 additional blue Gem.",
+      "This Spirit gains the [Synthetic Soldier] family."
+    ]
+  },
+  "BS25-C044": {
+    "th": "เก็คโค โกเล็ม",
+    "name": "Gecko Golem",
+    "effects": [
+      "[Your Main Step]: This Spirit gains 2 additional white Gems."
+    ]
+  },
+  "BS25-C045": {
+    "th": "โจรสลัดฝึกหัด เทอร์รี่",
+    "name": "Apprentice Pirate Terry",
+    "effects": [
+      "Summon Bolt: Cost 3/4 (When Attacking/Blocking): When the battle ends, you can destroy this Spirit to summon 1 Spirit card with cost 3 or 4 and the same family as this Spirit from your hand without paying its cost.",
+      "(When Destroyed): Draw 1 card. Then, discard 1 card from your hand."
+    ]
+  },
+  "BS25-C046": {
+    "th": "เซอร์ไวเวอร์บาดี",
+    "name": "Survivor Buddy",
+    "effects": [
+      "This Spirit is not destroyed by opposing effects.",
+      "Summon Bolt: Cost 5/6 (When Attacking/Blocking): When the battle ends, you can destroy this Spirit to summon 1 Spirit card with cost 5 or 6 and the same family as this Spirit from your hand without paying its cost."
+    ]
+  },
+  "BS25-C047": {
+    "th": "นักดาบยักษ์ อาร์ชิบอลด์",
+    "name": "Giant Swordsman Archibald",
+    "effects": [
+      "(When Summoned): You can draw 2 cards. When you draw with this effect, discard 2 cards from your hand.",
+      "When one of your Spirits with Summon Bolt is destroyed, you can destroy this Spirit to have that Spirit stay on the field exhausted."
+    ]
+  },
+  "BS25-C048": {
+    "th": "นกศึก พาราคีต",
+    "name": "War Bird Parakeet",
+    "effects": [
+      "[Either Attack Step]: Your battling [Warrior Spirit] Spirits get BP +2000."
+    ]
+  },
+  "BS25-M049": {
+    "th": "นักปืนยักษ์ คลิฟฟอร์ด",
+    "name": "Giant Gunner Clifford",
+    "effects": [
+      "Summon Bolt: Cost 7/8 (When Attacking/Blocking): When the battle ends, you can destroy this Spirit to summon 1 Spirit card with cost 7 or 8 and the same family as this Spirit from your hand without paying its cost.",
+      "(When Attacking): You can destroy 1 opposing Spirit with cost 3 or less to put 1 core from the Void on this Spirit."
+    ]
+  },
+  "BS25-U050": {
+    "th": "อาดามันต์ โกเล็ม",
+    "name": "Adamant Golem",
+    "effects": [
+      "[Your Attack Step]: All your Spirits/Ultimates with Crush are treated as being at their own maximum LV.",
+      "[Your Attack Step]: When the U Trigger of one of your Ultimates with \"Orichalcon Golem\" in its card name hits, return to your hand 1 [Synthetic Soldier] Spirit/Ultimate card in your trash."
+    ]
+  },
+  "BS25-R051": {
+    "th": "เทพยักษ์ จูเนียส",
+    "name": "Giant God Junius",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit with cost 4 or less. When this Spirit is summoned by Summon Bolt, destroy 1 opposing Spirit instead.",
+      "[Either Attack Step]: All your [Warrior Spirit] Spirits get BP +5000."
+    ]
+  },
+  "BS25-X02": {
+    "th": "เทพยักษ์จ้าวสมุทร ดูแรน-คิด",
+    "name": "Giant God Ocean Lord Duran-Kid",
+    "effects": [
+      "(When Summoned): Return all Spirit cards with Summon Bolt in your trash to your hand.",
+      "[Either Attack Step]: When one of your Spirits is summoned by Summon Bolt, this Spirit refreshes.",
+      "(When Attacking): You can summon 1 Spirit card with Summon Bolt from your hand without paying its cost."
+    ]
+  },
+  "BS25-U056": {
+    "th": "อัลติเมท คาราคาลอสซัม",
+    "name": "Ultimate-Caracolossum",
+    "effects": [
+      "You can summon this Ultimate card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "U Trigger (When Blocking): When U Trigger hits, this Ultimate refreshes. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS25-U057": {
+    "th": "อัลติเมท อาเมนบอร์ก",
+    "name": "Ultimate-Amenborg",
+    "effects": [
+      "You can summon this Ultimate card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "U Trigger (When Attacking): When U Trigger hits, you can summon 1 Spirit card with Quick from your hand without paying its cost. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS25-X05": {
+    "th": "อัลติเมท เบียคุ-กาโร",
+    "name": "Ultimate-Byaku-Garo",
+    "effects": [
+      "You can summon this Ultimate card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "U Trigger (When Attacking): When U Trigger hits, for each of your [Beast Arms] Spirits/Ultimates, exhaust 1 opposing Spirit. Critical Hit: When the card that hit has cost 3 or less, also, when deciding the battle result, return all exhausted opposing Spirits to the bottom of their owner's deck in any order. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS25-U060": {
+    "th": "อัลติเมท ซาราตี",
+    "name": "Ultimate-Sarati",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, when this Ultimate's attack reduces your opponent's Life, put 1 core from the Void onto your Life. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "Brilliant (When Attacking): When the battle ends, return all Magic cards that you used in this battle to your hand."
+    ]
+  },
+  "BS25-U061": {
+    "th": "อัลติเมท คู-ซี",
+    "name": "Ultimate-Kuushi",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, this Ultimate cannot be blocked by opposing Spirits/Ultimates with a lower LV than this Ultimate. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS25-X07": {
+    "th": "อัลติเมท อิสฟีล",
+    "name": "Ultimate-Isfil",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, you can use 1 Magic card from your hand in the Flash Timing without paying its cost. Critical Hit: When the card that hit is a Magic card, also, you can use 1 more Magic card from your hand in the Flash Timing without paying its cost. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "[Your Attack Step]: When one of your [Divine Spirit] Ultimates is blocked by an opposing Spirit with 3000 BP or less, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS25-U062": {
+    "th": "อัลติเมท การาดรูก",
+    "name": "Ultimate-Garadruk",
+    "effects": [
+      "(When Summoned): You can deploy 1 Nexus card from your hand/trash without paying its cost.",
+      "U Trigger (When Attacking): When U Trigger hits, discard the top 5 cards of your opponent's deck. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS25-U063": {
+    "th": "อัลติเมท เลเวน",
+    "name": "Ultimate-Leven",
+    "effects": [
+      "When one of your Spirits is summoned by Summon Bolt while this Ultimate card is in your hand, you can summon it without paying its cost.",
+      "(When Summoned): Destroy 1 opposing Spirit each with cost 1/2/3/4.",
+      "U Trigger (When Summoned): When U Trigger hits, destroy 1 opposing Spirit each with cost 5/6/7. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS25-X08": {
+    "th": "อัลติเมท ออริฮาลคอน โกเล็ม",
+    "name": "Ultimate-Orichalcon Golem",
+    "effects": [
+      "[Your Attack Step]: All your [Synthetic Soldier] Spirits/Ultimates gain \"Crush (When Attacking): Discard from the top of your opponent's deck a number of cards equal to the LV of this Spirit/Ultimate.\"",
+      "U Trigger (When Attacking): When U Trigger hits, discard the top 6 cards of your opponent's deck. Critical Hit: When the card that hit has cost 5 or more, also, this turn, when 6 or more cards are discarded from your opponent's deck at once, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  }
+}

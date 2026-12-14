@@ -1,0 +1,400 @@
+{
+  "BS34-M058": {
+    "th": "ดาบมังกรเพลิง โอนิมารุ-ชินอุจิ",
+    "name": "Flame Dragon Sword Onimaru-Shinuchi",
+    "effects": [
+      "[Soul Burst] After you lose Life: Destroy all opposing Spirits with 6000 BP or less. If this Burst was activated by Catalyze, also destroy all opposing Spirits with Ultra Shield. After this effect resolves, summon this Brave card without paying its cost.",
+      "[Braved] (When Attacking): When the battle ends, destroy 1 opposing Spirit with 12000 BP or less."
+    ]
+  },
+  "BS34-C072": {
+    "th": "ระบำวิญญาณมังกร",
+    "name": "Dragon Spirit Dance",
+    "effects": [
+      "[Soul Burst] After you lose Life: Destroy 1 opposing Spirit with 5000 BP or less and 1 opposing Nexus. Then, you can pay this card's cost to activate its Main effect.",
+      "Reveal the top 5 cards of your deck. Add 1 [War Dragon] Spirit card from the revealed cards to your hand. Return the remaining cards to the bottom of your deck in any order."
+    ]
+  },
+  "BS34-C073": {
+    "th": "โฮมุระโอคาบุกิ",
+    "name": "Homura Okabuki",
+    "effects": [
+      "Destroy any number of opposing Spirits with a total BP of 7000 or less. If a Soul Core was used to pay the cost, for each opposing Spirit destroyed by this effect, refresh 1 of your [Beast Lord] Spirits/Ultimates."
+    ]
+  },
+  "BS34-U079": {
+    "th": "สุดยอดกระบวนค่ายไร้เทียมทานแห่งแปดเก็นจิ",
+    "name": "Unrivaled Supreme Formation of the Genji Eight",
+    "effects": [
+      "[Soul Burst] After your opponent's hand increases by an opposing effect: Return 1 opposing Spirit to the top of its owner's deck. Then, you can pay this card's cost to activate its Flash effect.",
+      "Return 1 opposing Spirit/Ultimate to its owner's hand. When you have 8 or more Spirits with \"Genji\" in their card names, return all opposing Spirits/Ultimates/Nexuses/Bursts to the bottom of their owner's deck in any order."
+    ]
+  },
+  "BS34-U080": {
+    "th": "บุปผาร่ายรำดรอว์",
+    "name": "Dancing Blossom Draw",
+    "effects": [
+      "When there is a Soul Core in your trash, 1 \"Dancing Blossom Draw\" in your trash returns to your hand in [Your End Step]. (Once per turn)",
+      "This turn, 1 opposing Spirit gets BP -3000. When that Spirit becomes BP 0 due to this effect, destroy that Spirit and draw 1 card."
+    ]
+  },
+  "BS34-R078": {
+    "th": "หิมะน้ำแข็ง เซอร์เคิล",
+    "name": "Snow Ice Circle",
+    "effects": [
+      "Choose 1 opposing Spirit/Ultimate. This turn, that Spirit/Ultimate cannot damage your Life. If a Soul Core was used to pay the cost, the number of Spirits/Ultimates chosen by this effect becomes 2 instead."
+    ]
+  },
+  "BS34-R081": {
+    "th": "ขบวนร้อยอสูรท่องราตรี",
+    "name": "Night Parade of a Hundred Fiends",
+    "effects": [
+      "When you have a Soul Core in your trash, summon up to 100 [Yokai] Spirit cards from your hand and trash without paying their costs."
+    ]
+  },
+  "BS34-C065": {
+    "th": "บอนโนจิเทมเพิลที่ลุกไหม้",
+    "name": "Burning Bonnouji Temple",
+    "effects": [
+      "[Your Turn]: When the Catalyze of one of your Spirits activates, after that Burst is activated, return 1 opposing Spirit/Ultimate to its owner's hand. If the activated Burst is a white card, also return 1 more opposing Spirit/Ultimate to its owner's hand.",
+      "When your opponent's hand increases by an opposing Spirit/Magic effect, for each card added, you can draw 1 card."
+    ]
+  },
+  "BS34-C066": {
+    "th": "No.40 กู๊ดลัคฮิล",
+    "name": "No.40 Good Luck Hill",
+    "effects": [
+      "(When Deployed): Return 1 opposing Nexus to the top of its owner's deck.",
+      "[Either Attack Step]: When an opposing Spirit returns to its owner's hand by your effect, you can send the Soul Core on one of your Spirits/in your Reserve to your trash to return the Spirit that was going to return to its owner's hand to either the top or the bottom of its owner's deck (one only) in any order."
+    ]
+  },
+  "BS34-C067": {
+    "th": "สลากสืบทอดบัลลังก์",
+    "name": "Throne Succession Lots",
+    "effects": [
+      "[Your Draw Step]: Instead of drawing, you can discard the top 1 card of your deck. When the discarded card is a [War Princess] Spirit card, draw 2 cards. When the discarded card is a Magic card, put 2 cores from the Void on one of your [War Princess] Spirits. Otherwise, add the discarded card to your hand."
+    ]
+  },
+  "BS34-C068": {
+    "th": "No.30 โททอลซองเมาท์เท่น",
+    "name": "No.30 Total Song Mountain",
+    "effects": [
+      "[Either Attack Step]: When one of your yellow Spirits is destroyed/depleted by the opponent, draw 1 card.",
+      "(At the Start of the Opponent's Main Step): You can send the Soul Core on one of your Spirits/in your Reserve to your trash to make it so that this turn, all opposing Spirits that have reduction symbols of 2 or more colors have 0 Gems."
+    ]
+  },
+  "BS34-U061": {
+    "th": "ตราแห่งเพลิงรบ",
+    "name": "Crest of Battle Flames",
+    "effects": [
+      "For each [Retainer] Spirit you have, the cost of [Master] Spirit cards in your hand gets -1.",
+      "Each of your [Master] Spirits is treated as being at its maximum LV if you have a [Retainer] Spirit of the same color."
+    ]
+  },
+  "BS34-R060": {
+    "th": "No.20 ลองฟิลด์",
+    "name": "No.20 Longfield",
+    "effects": [
+      "[Your Attack Step]: When one of your [War Dragon] Spirits is blocked, draw 1 card.",
+      "(At the Start of Your Attack Step): You can send the Soul Core on one of your Spirits/in your Reserve to your trash to make it so that this turn, the effects of all your Spirits with \"Soul-Dragon\" in their card names can activate as if a Soul Core had been sent to your trash."
+    ]
+  },
+  "BS34-C001": {
+    "th": "เพนกวินเขา",
+    "name": "Horn Penguin",
+    "effects": []
+  },
+  "BS34-C003": {
+    "th": "มังกรธนูหน้าไม้ ชุยฮะ",
+    "name": "Crossbow Dragon Chuiha",
+    "effects": [
+      "[Your Attack Step]: When your Soul Core is put into your trash by the effect of one of your Spirits, you can put a Soul Core from your trash onto this Spirit. (Once per turn)",
+      "(When Attacking): When this Spirit has a Soul Core on it, destroy 1 opposing Spirit with 10000 BP or less."
+    ]
+  },
+  "BS34-C004": {
+    "th": "สุนัขพลปืน ซัจชู",
+    "name": "Gunner Dog Zatchu",
+    "effects": [
+      "Spirit Soul: Red — When you summon an Ultimate card, this Spirit gains 1 additional red Gem."
+    ]
+  },
+  "BS34-C007": {
+    "th": "มูฉะเร็กซ์",
+    "name": "Musha-Rex",
+    "effects": [
+      "Flash Evolution: You can move any number of cores from your Spirits onto this Spirit.",
+      "(When Attacking): If this Spirit has a Soul Core on it, this Spirit gains 1 additional green Gem."
+    ]
+  },
+  "BS34-C008": {
+    "th": "มังกรเพลิงศักดิ์สิทธิ์",
+    "name": "Sacred Flame Dragon",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit with 8000 BP or less."
+    ]
+  },
+  "BS34-C030": {
+    "th": "อาชิการุอาเชอร์",
+    "name": "Ashigaru Archer",
+    "effects": []
+  },
+  "BS34-C031": {
+    "th": "แปดอัศวินเก็นจิ เก็นตะ",
+    "name": "Genji Eight Knights Genta",
+    "effects": [
+      "For each Spirit you have with \"Genji\" in its card name, this Spirit gets BP +3000."
+    ]
+  },
+  "BS34-C033": {
+    "th": "แรดบอร์ก",
+    "name": "Rhino Borg",
+    "effects": [
+      "This Spirit's color and Gem are also treated as red.",
+      "For each Gem color you have, this Spirit gets BP +2000."
+    ]
+  },
+  "BS34-C034": {
+    "th": "นักรบเครื่องกล ชุยอุน",
+    "name": "Machine Warrior Chuiun",
+    "effects": [
+      "Ultra Shield: Purple/Green/Blue — This Spirit is unaffected by effects of your opponent's purple/green/blue Spirits/Ultimates/Nexuses/Magic.",
+      "Catalyze: White (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your white Soul Bursts."
+    ]
+  },
+  "BS34-C038": {
+    "th": "นักรบเครื่องกล ยูคิมุเระ",
+    "name": "Machine Warrior Yukimure",
+    "effects": [
+      "Kagemusha: When one of your Spirits that has a Soul Core on it becomes the target of an opposing effect, you can summon this Spirit card from your hand. Then, that effect must target only this Spirit.",
+      "(When Blocking): If this Spirit has a Soul Core on it, when it wins a BP comparison and destroys an opposing Spirit/Ultimate in battle, send 1 core from your opponent's Life to their trash."
+    ]
+  },
+  "BS34-C042": {
+    "th": "กิวคิ",
+    "name": "Gyuki",
+    "effects": [
+      "This Spirit card is also treated as a Magic card.",
+      "This turn, 1 opposing Spirit gets BP -3000. Destroy a Spirit that became BP 0 due to this effect.",
+      "This Spirit's color and Gem are also treated as white."
+    ]
+  },
+  "BS34-C043": {
+    "th": "เซ็นโงคุฮิเมะ โคโชว",
+    "name": "The SengokuPrincess Kosho",
+    "effects": [
+      "Brilliant (When Attacking): When the battle ends, return all Magic cards in your trash that were used in this battle to your hand.",
+      "Flash (When Attacking): You can send the Soul Core on this Spirit to your trash to use 1 Magic card from your hand without paying its cost."
+    ]
+  },
+  "BS34-C045": {
+    "th": "นปเปะระเกิร์ล",
+    "name": "Noppera Girl",
+    "effects": [
+      "This Spirit card is also treated as a Magic card.",
+      "This turn, 1 Spirit/Ultimate loses all effects and cannot gain additional effects."
+    ]
+  },
+  "BS34-C047": {
+    "th": "อิตทัน โมเมน",
+    "name": "Ittan Momen",
+    "effects": [
+      "This Spirit card is also treated as a Magic card.",
+      "This battle, when BP would be compared, if your Spirit/Ultimate has a LV equal to or higher than the opposing Spirit/Ultimate blocking it, BP is not compared and it is also treated as not blocked."
+    ]
+  },
+  "BS34-C048": {
+    "th": "ไดดาระโบทชิ",
+    "name": "Daidarabotchi",
+    "effects": []
+  },
+  "BS34-U002": {
+    "th": "เหล่าคนใกล้ชิด โฮมุระแมนดริล",
+    "name": "Inner Circle Homura Mandrill",
+    "effects": [
+      "For all your Ultimate cards with \"Sengoku Six Warlords\" in their card names, you can use a Soul Core as part of paying the summon cost to summon them ignoring their summon conditions.",
+      "[Your Attack Step]: The [BP Destruction Effect] of your \"Sengoku Six Warlords Leon Lancer\" gets +10000 to its destruction range, and that [BP Destruction Effect] cannot be prevented by Ultra Shield."
+    ]
+  },
+  "BS34-U006": {
+    "th": "นักบวชนักรบ สุโอว",
+    "name": "Warrior Monk Suou",
+    "effects": [
+      "Catalyze: Red/White/Blue (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your red/white/blue Soul Bursts. When the activated Burst has \"Soul-Dragon\" in its card name, your Life is treated as 3.",
+      "[Your Attack Step]: All your [Master] Spirits get BP +10000."
+    ]
+  },
+  "BS34-U032": {
+    "th": "เหล่าคนใกล้ชิด ชิบะด็อก",
+    "name": "Inner Circle Shiba Dog",
+    "effects": [
+      "For all your Ultimate cards with \"Sengoku Six Warlords\" in their card names, you can use a Soul Core as part of paying the summon cost to summon them ignoring their summon conditions.",
+      "After your Attack Step ends, when you have \"Sengoku Six Warlords Senryudaku\", proceed to the Refresh Step."
+    ]
+  },
+  "BS34-U035": {
+    "th": "นินจาเครื่องกล ชิโอมาเนกิ",
+    "name": "Machine Ninja Shiomaneki",
+    "effects": [
+      "Ultra Shield: Red/Purple — This Spirit is unaffected by effects of your opponent's red/purple Spirits/Ultimates/Nexuses/Magic.",
+      "All your green Spirits gain Ultra Shield: Red/Purple."
+    ]
+  },
+  "BS34-U040": {
+    "th": "เซ็นโงคุฮิเมะ ทามะกิ",
+    "name": "The SengokuPrincess Tamaki",
+    "effects": [
+      "The cores on all your Spirits cannot be reduced below the number required for LV1 by your opponent.",
+      "(When Attacking/Blocking): You can send the Soul Core on this Spirit to your trash to put 1 core from the Void on one of your [War Princess] Spirits other than this Spirit."
+    ]
+  },
+  "BS34-U041": {
+    "th": "เหล่าคนใกล้ชิด วันโคมะอุน",
+    "name": "Inner Circle Wankomaun",
+    "effects": [
+      "For all your Ultimate cards with \"Sengoku Six Warlords\" in their card names, you can use a Soul Core as part of paying the summon cost to summon them ignoring their summon conditions.",
+      "(When Attacking): When you have \"Sengoku Six Warlords Bakerukatsu\", you can put 1 core from your Life onto this Spirit to make this Spirit unable to be blocked this turn. Your Bursts cannot be activated by this effect."
+    ]
+  },
+  "BS34-R005": {
+    "th": "ขุนศึกคลั่ง โกวจิน",
+    "name": "Mad Warlord Goujin",
+    "effects": [
+      "You can choose the opposing Spirit designated by your Showdown.",
+      "Showdown [Opponent's Start Step]: Compare this Spirit's BP with the BP of 1 opposing Spirit designated by your opponent. The Spirit with equal or lower BP is destroyed. When only the opposing Spirit is destroyed, the following effect activates. ■ Draw 2 cards."
+    ]
+  },
+  "BS34-R037": {
+    "th": "ขุนพลเครื่องกล อิจิยะ-โจ",
+    "name": "Machine General Ichiya-jo",
+    "effects": [
+      "[Opponent's End Step]: This turn, when your Life has taken no damage, return 1 opposing Spirit or 1 opposing Nexus to its owner's hand. When this Spirit has a Soul Core on it, also return 1 more opposing Spirit or 1 more opposing Nexus to its owner's hand.",
+      "(When Blocking): This Spirit gets BP +10000."
+    ]
+  },
+  "BS34-R044": {
+    "th": "ดอน นุระริเฮียน",
+    "name": "Don Nurarihyon",
+    "effects": [
+      "When a Spirit/Brave is summoned by your effect, you can summon this Spirit card from your hand without paying its cost.",
+      "All your [Yokai] Spirits, when destroyed by an opposing effect, can stay on the field exhausted. When this Spirit has a Soul Core on it, they can stay on the field refreshed instead."
+    ]
+  },
+  "BS34-M009": {
+    "th": "ผู้รับใช้ผู้ยิ่งใหญ่ ริวเซ็น",
+    "name": "Great Retainer Ryusen",
+    "effects": [
+      "(When Summoned): Summon any number of red/purple/green/white/yellow/blue [Master] Spirit cards from your hand without paying their costs, 1 per color.",
+      "[Your Attack Step]: When one of your [Master] Spirits attacks, for each Gem color among your [Master]/[Retainer] Spirits, destroy 1 opposing Spirit/Ultimate with 20000 BP or less and draw 1 card."
+    ]
+  },
+  "BS34-M036": {
+    "th": "นักบวชเครื่องกล ยาเท็นโดว",
+    "name": "Machine Monk Yatendou",
+    "effects": [
+      "[Either Attack Step]: The color and Gem of all Spirits/Ultimates/Nexuses of all players become white.",
+      "Catalyze: All Colors (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your Soul Bursts. After that Burst is activated, if the activated Burst is a white card, return 1 opposing Spirit/Ultimate to the bottom of its owner's deck."
+    ]
+  },
+  "BS34-M039": {
+    "th": "แปดอัศวินเก็นจิ ฮะจิริว",
+    "name": "Genji Eight Knights Hachiryu",
+    "effects": [
+      "For each Spirit you have with \"Genji\" in its card name, the cost of this Spirit card in your hand gets -1.",
+      "[Opponent's Attack Step]: This Spirit can block even while exhausted.",
+      "If this Spirit has a Soul Core on it, all your Spirits with \"Genji\" in their card names have the same LV, BP, and Gem as this Spirit."
+    ]
+  },
+  "BS34-M046": {
+    "th": "เซ็นโงคุฮิเมะ คิระ & ซาระ",
+    "name": "The SengokuPrincess Kira & Sara",
+    "effects": [
+      "(When Summoned): You can reveal the top 5 cards of your deck. Add [War Princess]/[Gandharva] Spirit cards with different card names from the revealed cards to your hand, 1 of each. Discard the remaining cards.",
+      "(When Attacking): This turn, 1 opposing Spirit/Ultimate gets BP -5000. Destroy a Spirit/Ultimate that became BP 0 due to this effect. After this effect resolves, you can send the Soul Core on this Spirit to your trash to have this effect activate again 1 more time."
+    ]
+  },
+  "BS34-X01": {
+    "th": "จักรพรรดิมังกรเซ็นโงคุ เบิร์นนิ่ง-โซลดราก้อน",
+    "name": "Sengoku Dragon Emperor Burning Soul-Dragon",
+    "effects": [
+      "[Soul Burst] After you lose Life: When your Life is 3 or less, summon this Spirit card without paying its cost. Then, put all cores in your trash onto this Spirit.",
+      "True-Consecutive Blade (When Attacking): You can send the Soul Core on this Spirit to your trash to choose up to 2 opposing Spirits/Ultimates and have them battle simultaneously. For each opposing Spirit/Ultimate destroyed/depleted while in battle during this battle, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS34-X04": {
+    "th": "นักรบใต้หล้า เดย์เบรค-เธิร์ด",
+    "name": "Under-Heaven Warrior Daybreak-Third",
+    "effects": [
+      "[Soul Burst] After you lose Life: Discard 1 opposing Burst. After this effect resolves, summon this Spirit card without paying its cost.",
+      "If your opponent has no Burst set, this Spirit cannot be destroyed.",
+      "(When Attacking): If you have only white Gems on your field and your opponent has no Burst set, this Spirit cannot be blocked."
+    ]
+  },
+  "BS34-X05": {
+    "th": "เซ็นโงคุฮิเมะ อายาเมะ",
+    "name": "The SengokuPrincess Ayame",
+    "effects": [
+      "(When Summoned): For each [War Princess]/[Gandharva] Spirit you have, return 1 opposing Spirit to its owner's hand. For each Spirit returned to the hand by this effect, return 1 Magic card from your trash to your hand.",
+      "[Your Attack Step]: When you use a Magic card, after that effect resolves, in that battle, your attacking Spirit gains 1 additional yellow Gem."
+    ]
+  },
+  "BSC22-C121": {
+    "th": "เฟลมแดนซ์",
+    "name": "Flame Dance",
+    "effects": [
+      "Destroy 1 opposing Spirit/Ultimate with 4000 BP or less. If a Soul Core was used to pay the cost, destroy 1 opposing Spirit/Ultimate with 10000 BP or less instead."
+    ]
+  },
+  "BSC22-U141": {
+    "th": "ไซเลนท์วอลล์",
+    "name": "Silent Wall",
+    "effects": [
+      "When this battle ends, end the Attack Step. Also, when your Life is 2 or less, you can return 1 opposing Spirit that is not currently in battle to its owner's hand."
+    ]
+  },
+  "BSC22-R122": {
+    "th": "เฟลมเทมเพส",
+    "name": "Flame Tempest",
+    "effects": [
+      "Destroy all Spirits/Ultimates with 3000 BP or less. If a Soul Core was used to pay the cost, destroy all Spirits/Ultimates with 7000 BP or less instead."
+    ]
+  },
+  "BSC22-C113": {
+    "th": "โลกสีเงินที่ถูกรุกราน",
+    "name": "Invaded Silver World",
+    "effects": [
+      "(At the Start of the Opponent's Attack Step): Put all cores in your trash into your Reserve. When this effect puts a Soul Core into your Reserve, refresh all your [Living Chariot] Spirits.",
+      "[Opponent's Attack Step]: When one of your Spirits is destroyed/depleted by an opposing effect, put 2 cores from the Void into your Reserve."
+    ]
+  },
+  "BSC22-C078": {
+    "th": "เจ้าหญิงจักรกล มานี",
+    "name": "Mechanical Princess Mani",
+    "effects": [
+      "(When Attacking): This Spirit gets BP +3000. When this Spirit has a Soul Core on it, also put 3 cores from your trash into your Reserve."
+    ]
+  },
+  "BSC22-C083": {
+    "th": "ราบิคริสต้า",
+    "name": "Rabicrysta",
+    "effects": [
+      "(When Attacking): This Spirit cannot be blocked by opposing red/purple Spirits."
+    ]
+  },
+  "BSC22-U087": {
+    "th": "เมทัลดี้-บัค",
+    "name": "Metaldy-Bug",
+    "effects": [
+      "(When Summoned): Send 1 core from each Spirit of all players to its owner's trash.",
+      "(When Destroyed): Return this Spirit to your hand."
+    ]
+  },
+  "BSC22-M025": {
+    "th": "มังกรป้อมปราการ กีก้า",
+    "name": "Fortress Dragon Giga",
+    "effects": [
+      "(When Summoned): You can destroy 1 opposing Spirit with 12000 BP or less to put up to 5 cores from your trash on this Spirit.",
+      "(When Attacking/Blocking): You can move a Soul Core from one of your Spirits or your Reserve onto your Nexus or one of your Spirits."
+    ]
+  }
+}

@@ -1,0 +1,259 @@
+{
+  "BS33-R016": {
+    "th": "ยักษ์มหาเดียว ชิกัน",
+    "name": "Great Solitary Ogre Shigan",
+    "effects": [
+      "(When Attacking): You can discard 1 purple card from your hand to draw 1 card.",
+      "(When Attacking): Return 1 purple Ultimate card from your trash to your hand. If you do, send 2 cores on opposing Spirits to your opponent's Reserve."
+    ]
+  },
+  "BS33-R019": {
+    "th": "สิงโตควันม่วง",
+    "name": "Purple-Smoke Lion",
+    "effects": [
+      "When summoning this Spirit card, you can discard up to 3 cards from the top of your deck. For each card discarded by this effect, this Spirit card's cost gets -1.",
+      "For all players, when a non-purple Spirit/Brave card is to be summoned by an effect, it cannot be summoned unless an additional 5 cost is paid."
+    ]
+  },
+  "BS33-R028": {
+    "th": "มารวายุชุดเกราะ โยโรอิสุโมะ",
+    "name": "Armored Wind Demon Yoroisumo",
+    "effects": [
+      "Bunshin: 2 (When Summoned): You can place up to 2 cards from the top of your deck face-down on your field, and place 1 or more cores from your Reserve on those cards to have those cards become, until the end of the game, green Bunshin Spirits with \"Cost 0 / [Bunshin] family / LV1 1 core / BP 3000 / (Green Gem)\". (Bunshin Spirits cannot be Braved, and are discarded when they would return to your hand or deck.)",
+      "If this Spirit has a Soul Core on it, all your Bunshin Spirits that are destroyed are added to your hand."
+    ]
+  },
+  "BS33-R050": {
+    "th": "คิวบิฟ็อกซ์",
+    "name": "Kyubi Fox",
+    "effects": [
+      "While this Spirit card is in your hand, when you use a yellow Magic card during an Attack Step, after that effect resolves, it can be summoned without paying its cost.",
+      "(When Attacking): When you use a yellow Magic card with a Soul Core used to pay its cost, this Spirit cannot be blocked."
+    ]
+  },
+  "BS33-M020": {
+    "th": "ยักษ์หน้ามังกร บิรันบะ",
+    "name": "Dragon-Faced Ogre Biranba",
+    "effects": [
+      "While this Spirit card is in your hand, when your opponent gains cores from the Void, except in the Core Step, it can be summoned without paying its cost. If you do, for each core gained, send 2 cores on opposing Spirits/Ultimates to the Void.",
+      "[Your Attack Step]: When an opposing Spirit/Ultimate is depleted, you can return this Spirit to your hand."
+    ]
+  },
+  "BS33-M030": {
+    "th": "มารวายุนินจาชั้นสูง เดวซอล",
+    "name": "High-Ranking Wind Ninja Demon Dewsol",
+    "effects": [
+      "[Soul Burst] After you lose Life: Summon this Spirit card without paying its cost.",
+      "Bunshin: 4 (When Summoned): You can place up to 4 cards from the top of your deck face-down on your field, and place 1 or more cores from your Reserve on those cards to have those cards become, until the end of the game, green Bunshin Spirits with \"Cost 0 / [Bunshin] family / LV1 1 core / BP 3000 / (Green Gem)\". (Bunshin Spirits cannot be Braved, and are discarded when they would return to your hand or deck.)"
+    ]
+  },
+  "BS33-M048": {
+    "th": "เซ็นโงคุฮิเมะ เคย์",
+    "name": "The SengokuPrincess Kay",
+    "effects": [
+      "[Soul Burst] After one of your Spirits is destroyed/depleted by the opponent: Summon this Spirit card without paying its cost. Then, you can set 1 card with a Burst effect from your hand/Removed Zone.",
+      "After your Burst is activated: You can set 1 card with a Burst effect from your hand/Removed Zone to put 1 non-Soul Core from your trash onto your Life."
+    ]
+  },
+  "BS33-X03": {
+    "th": "สมิงไดเมียว ไยบะโนะคามิ",
+    "name": "Beast Daimyo Yaiba-no-Kami",
+    "effects": [
+      "[Your Attack Step]: When your [Master]/[Retainer] Spirit/Ultimate attacks, your opponent chooses 1 of their own Spirits and exhausts it. If the Spirit exhausted by this effect has BP equal to or less than the attacking Spirit/Ultimate, send 1 core from your opponent's Life to their Reserve.",
+      "If one of your Spirits has a Soul Core on it, all your Ultimates gain the [Retainer] family."
+    ]
+  },
+  "BS33-X05": {
+    "th": "เซ็นโงคุฮิเมะ มิโคโตะ",
+    "name": "The SengokuPrincess Mikoto",
+    "effects": [
+      "[Soul Burst] After you lose Life: This turn, 1 opposing Spirit gets BP -10000. Destroy a Spirit that became BP 0 due to this effect. After this effect resolves, summon this Spirit card without paying its cost.",
+      "Catalyze: Red/White/Yellow (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your red/white/yellow Soul Bursts. When the Burst activated by this effect has an effect that chooses 1 target, that choice becomes all targets instead."
+    ]
+  },
+  "BS33-M029": {
+    "th": "หกขุนศึกเซ็นโงคุ เทนเซย์",
+    "name": "Sengoku Six Warlords Tensei",
+    "effects": [
+      "Soul Drive (When Attacking): Remove the Soul Core on this Ultimate from the game to, for each core in your Reserve and on your Spirits and Ultimates, put 1 core from the Void on your Spirits and Ultimates as you like.",
+      "(When Attacking/Blocking): Exhaust 1 opposing Spirit/Ultimate."
+    ]
+  },
+  "BS33-M049": {
+    "th": "หกขุนศึกเซ็นโงคุ บาเครุคัทซึ",
+    "name": "Sengoku Six Warlords Bakerukatsu",
+    "effects": [
+      "(When Attacking): You can summon 1 yellow Spirit/Ultimate card with cost 6 or less from your hand without paying its cost. Also, Soul Drive: You can remove the Soul Core on this Ultimate from the game to put cores from the Void on your Life until your Life becomes 6."
+    ]
+  },
+  "BS33-X02": {
+    "th": "หกขุนศึกเซ็นโงคุ มุโดว",
+    "name": "Sengoku Six Warlords Mudou",
+    "effects": [
+      "Soul Drive (When Attacking): You can remove the Soul Core on this Ultimate from the game to, for each LV of this Ultimate, send 2 cores on opposing Spirits/Ultimates or in your opponent's trash to the Void.",
+      "(When Attacking): Send 3 cores on 1 opposing Spirit to your opponent's Reserve.",
+      "(When Attacking): This Ultimate is treated as colorless."
+    ]
+  },
+  "BSC22-C132": {
+    "th": "ไบน์ดิ้งธอร์น",
+    "name": "Binding Thorn",
+    "effects": [
+      "Exhaust 1 opposing Spirit. Also, when your Reserve has a Soul Core, this turn, 1 of your Spirits gets BP +3000."
+    ]
+  },
+  "BSC22-U125": {
+    "th": "ชาโดว์อีลิกเซอร์",
+    "name": "Shadow Elixir",
+    "effects": [
+      "Put 1 non-Soul Core from your Reserve onto your Life. Also, if a Soul Core was used to pay the cost, draw 1 card."
+    ]
+  },
+  "BSC22-R127": {
+    "th": "คาออสดรอว์",
+    "name": "Chaos Draw",
+    "effects": [
+      "For each exhausted opposing Spirit, draw 1 card. If a Soul Core was used to pay the cost, destroy all exhausted opposing Spirits and, for each Spirit destroyed, draw 1 card instead.",
+      "This turn, 1 Spirit gets BP +3000."
+    ]
+  },
+  "BSC22-R138": {
+    "th": "ไบน์ดิ้งวูดส์",
+    "name": "Binding Woods",
+    "effects": [
+      "Choose 1 color. Exhaust all Spirits of the chosen color.",
+      "If a Soul Core was used to pay the cost, choose 1 color. Exhaust all Spirits of the chosen color."
+    ]
+  },
+  "BSC22-C123": {
+    "th": "รีเทิร์นดรอว์",
+    "name": "Return Draw",
+    "effects": [
+      "While this Magic card is in your trash, at the start of your Attack Step, 1 \"Return Draw\" in your trash returns to your hand. (Once per turn)",
+      "This turn, for each of your Spirits that returns to your hand, draw 1 card.",
+      "This turn, 1 Spirit gets BP +1000."
+    ]
+  },
+  "BSC22-C124": {
+    "th": "เดดลี่บาลานซ์",
+    "name": "Deadly Balance",
+    "effects": [
+      "Your opponent destroys 1 of their own Spirits. Then, you destroy 1 of your Spirits. If a Soul Core was used to pay the cost, your opponent destroys 1 of their own Ultimates instead. Then, you destroy 1 of your Spirits."
+    ]
+  },
+  "BSC22-C029": {
+    "th": "ริบ-รีพเพอร์",
+    "name": "Rib-Reaper",
+    "effects": [
+      "If there is a red Gem on your field, this Spirit gets BP +8000."
+    ]
+  },
+  "BSC22-C035": {
+    "th": "โบน-กลาดิเอเตอร์",
+    "name": "Bone-Gladiator",
+    "effects": [
+      "(When Attacking): This Spirit cannot be blocked by opposing green and white Spirits."
+    ]
+  },
+  "BSC22-C036": {
+    "th": "ชา-ซู",
+    "name": "Sha-Zoo",
+    "effects": [
+      "(When Destroyed): Exhaust up to 2 Spirits. When your trash has a Soul Core, send 2 cores on opposing Spirits to your opponent's Reserve instead."
+    ]
+  },
+  "BSC22-C041": {
+    "th": "คอไบรก้า",
+    "name": "Cobraga",
+    "effects": [
+      "(When Summoned): Send cores on 1 opposing Spirit/Ultimate to your opponent's Reserve until it has 1 core."
+    ]
+  },
+  "BSC22-C042": {
+    "th": "มิสท์วีเซล",
+    "name": "Mist Weasel",
+    "effects": [
+      "This Spirit card in your trash is treated as having cost 2.",
+      "(When Destroyed): Draw 3 cards."
+    ]
+  },
+  "BSC22-C053": {
+    "th": "ลีฟวูล์ฟ",
+    "name": "Leaf Wolf",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "If this Spirit has a Soul Core on it, all your Spirits with Quick get BP +2000."
+    ]
+  },
+  "BSC22-C055": {
+    "th": "เอเมแอนท์",
+    "name": "Eme-Ant",
+    "effects": [
+      "The cores on all your green Spirits cannot be reduced to 0 by your opponent.",
+      "(When Destroyed): This turn, all your Spirits get BP +3000."
+    ]
+  },
+  "BSC22-C063": {
+    "th": "เอเมอรัลด์ซิสเซอร์",
+    "name": "Emerald Scissor",
+    "effects": [
+      "(When Summoned): Exhaust 1 opposing Spirit/Ultimate.",
+      "The cores on all your green Spirits cannot be reduced to 2 or less by your opponent."
+    ]
+  },
+  "BSC22-C064": {
+    "th": "ซิก้า-วอสพ์",
+    "name": "Cica-Wasp",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "If your Reserve has a Soul Core, this Spirit gets BP +8000."
+    ]
+  },
+  "BSC22-R071": {
+    "th": "สมิงพุ่งชน บลานโบอา",
+    "name": "Ramming Beast Blanboa",
+    "effects": [
+      "(When Attacking/Blocking): When a Spirit in this battle is destroyed/depleted, this Spirit refreshes. When this Spirit has a Soul Core on it, this Spirit gets BP +5000.",
+      "(When Attacking): When your opponent's Life is damaged by this Spirit's attack, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BSC22-M073": {
+    "th": "ปักษาเหนือขีดจำกัด วัลเพลเชอร์",
+    "name": "Beyond-Limit Bird Vulpelcher",
+    "effects": [
+      "If your Life is 3 or less, this Spirit card in your hand is treated as having cost 3.",
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only."
+    ]
+  },
+  "BSC22-U034": {
+    "th": "ไบ-ไพธอน",
+    "name": "Bi-Python",
+    "effects": [
+      "(When Attacking): You can send the Soul Core on this Spirit to your trash to draw 2 cards."
+    ]
+  },
+  "BSC22-M046": {
+    "th": "มังกรมายา เชย์รอน",
+    "name": "Illusion Dragon Cheyron",
+    "effects": [
+      "(When Summoned): Send cores on all opposing Spirits/Ultimates to your opponent's Reserve until each has 1 core. When your trash has a Soul Core, if it is your turn, send the cores to your opponent's trash instead.",
+      "[Your Attack Step]: All your [Serpent Sprite] Spirits cannot be blocked by opposing Spirits/Ultimates with 1 core."
+    ]
+  },
+  "BSC22-M049": {
+    "th": "อัศวินวิญญาณ ไนท์ไรเดอร์",
+    "name": "Spirit Knight Night Rider",
+    "effects": [
+      "While this Spirit card is in your hand, when one of your purple Spirits is destroyed by your opponent, it can be summoned without paying its cost.",
+      "(When Attacking): You can destroy 1 exhausted opposing Spirit to make it so this Spirit cannot be blocked by opposing Spirits."
+    ]
+  },
+  "BSC22-X02": {
+    "th": "เจ็ดขุนพลแดนปีศาจ เดสเปราโด",
+    "name": "Seven Generals of the Devil Realm Desperado",
+    "effects": [
+      "(When Summoned): Send 1 core from each Spirit other than this Spirit to its owner's Reserve. For each Spirit depleted by this effect, put 1 core from the Void on this Spirit. If a Soul Core was used to pay the summon cost, the number of cores sent to your opponent's Reserve by this effect gets +2 per Spirit.",
+      "(When Attacking): Send cores on 1 opposing Spirit to your opponent's Reserve until it has 1 core."
+    ]
+  }
+}

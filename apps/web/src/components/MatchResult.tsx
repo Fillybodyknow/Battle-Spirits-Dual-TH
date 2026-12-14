@@ -10,13 +10,14 @@ import { ExpGain } from './LevelBadge';
 import { AddFriendButton } from './Friends';
 import { recordCasual, saveReplay } from '../casualHistory';
 import { CASUAL_PREFIX, currentReplayData, exitReplay, replaySeek } from '../store';
+import { t } from '../i18n';
 
 const REASON: Record<string, (win: string, lose: string) => string> = {
-  lifeZero: (_w, l) => `Life ของ ${l} เป็น 0!`,
-  deckOut: (_w, l) => `เด็คของ ${l} หมด!`,
-  concede: (_w, l) => `${l} ยอมแพ้`,
-  timeout: (_w, l) => `${l} ไม่ตอบสนองเกินเวลา`,
-  effectWin: (w) => `${w} ชนะด้วยเอฟเฟกต์การ์ด!`,
+  lifeZero: (_w, l) => t('Life ของ {name} เป็น 0!', { name: l }),
+  deckOut: (_w, l) => t('เด็คของ {name} หมด!', { name: l }),
+  concede: (_w, l) => t('{name} ยอมแพ้', { name: l }),
+  timeout: (_w, l) => t('{name} ไม่ตอบสนองเกินเวลา', { name: l }),
+  effectWin: (w) => t('{name} ชนะด้วยเอฟเฟกต์การ์ด!', { name: w }),
 };
 
 /** แผ่นสนามของผู้แพ้แตก: รอยร้าวลามจากจุดกลาง + เศษกระจกกระเด็น + แสงวาบ */
@@ -154,18 +155,18 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
   const botName = useGame((s) => s.botName);
   const label = (p: PlayerId) =>
     replay
-      ? (replay.names[p] ?? (p === replay.me ? myName : 'คู่แข่ง'))
+      ? (replay.names[p] ?? (p === replay.me ? myName : t('คู่แข่ง')))
       : online
       ? p === online.me
         ? (names?.[p] ?? myName)
-        : (names?.[p] ?? 'คู่แข่ง')
+        : (names?.[p] ?? t('คู่แข่ง'))
       : botSeat
         ? p === botSeat
-          ? (botName ?? 'บอท')
+          ? (botName ?? t('บอท'))
           : myName
         : p === 'p1'
-          ? 'ผู้เล่น 1'
-          : 'ผู้เล่น 2';
+          ? t('ผู้เล่น 1')
+          : t('ผู้เล่น 2');
   const exit = vsBotExit();
   // EXP ของเกมนี้ (ครั้งเดียวต่อหน้าผล): ออนไลน์ = ที่นั่งเรา · ดวลกับบอท = ฝั่งที่ไม่ใช่บอท · ผู้ชม/เครื่องเดียว/บทเรียน = ไม่มี
   const award = useMemo(() => {
@@ -274,7 +275,7 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
           <div className={step === 'panel' ? 'transition-transform duration-500' : ''} style={{ transform: step === 'panel' ? 'translateY(-8vh) scale(0.85)' : undefined }}>
             <BigWord text={win ? 'VICTORY' : 'DEFEAT'} win={win} />
           </div>
-          {!online && step === 'word' && <div className="mt-2 text-2xl font-black text-yellow-200 drop-shadow" style={{ animation: 'fx-slide-up 0.4s 0.9s ease-out both' }}>{label(fx.winner)} ชนะ!</div>}
+          {!online && step === 'word' && <div className="mt-2 text-2xl font-black text-yellow-200 drop-shadow" style={{ animation: 'fx-slide-up 0.4s 0.9s ease-out both' }}>{t('{name} ชนะ!', { name: label(fx.winner) })}</div>}
 
           {step === 'panel' && (
             <div className="relative mt-2 flex w-[min(80vw,900px)] flex-col items-center gap-4" style={{ animation: 'fx-slide-up 0.45s ease-out both' }}>
@@ -294,7 +295,7 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
                             {online && !online.spectator && p !== online.me && <AddFriendButton uid={online.uids?.[p]} name={label(p)} />}
                           </div>
                           <div className="text-xs" style={{ color: won ? '#fde68a' : '#94a3b8' }}>
-                            {won ? 'ชนะ' : 'แพ้'} · {deckInfo(decks[p]).label}
+                            {won ? t('ชนะ') : t('แพ้')} · {deckInfo(decks[p]).label}
                           </div>
                         </div>
                       </div>
@@ -306,10 +307,10 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
               {replay ? (
                 <div className="flex gap-3">
                   <button type="button" className={BTN.secondary} onClick={() => (onClose(), replaySeek(0))}>
-                    ดูซ้ำตั้งแต่ต้น
+                    {t('ดูซ้ำตั้งแต่ต้น')}
                   </button>
                   <button type="button" className={`${BTN.primary} px-10`} onClick={() => (onClose(), exitReplay())}>
-                    ออกจาก Replay
+                    {t('ออกจาก Replay')}
                   </button>
                 </div>
               ) : (
@@ -328,7 +329,7 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
                       else startLocal(decks);
                     }}
                   >
-                    เล่นอีกครั้ง
+                    {t('เล่นอีกครั้ง')}
                   </button>
                 )}
                 <button
@@ -344,7 +345,7 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
                     }
                   }}
                 >
-                  {exit?.label ?? 'กลับหน้าหลัก'}
+                  {exit?.label ?? t('กลับหน้าหลัก')}
                 </button>
               </div>
               )}

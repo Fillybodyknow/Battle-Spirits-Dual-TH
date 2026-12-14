@@ -9,6 +9,7 @@ import { useGame } from '../store';
 import { BTN } from '../components/Modal';
 import { LESSONS } from './lessons';
 import { currentStep, endTutorial, nextStep, startTutorial, tutorialRun, useTutorial } from './tutorial';
+import { t } from '../i18n';
 
 type Box = { x: number; y: number; w: number; h: number };
 const PAD = 8;
@@ -50,15 +51,15 @@ function useInputLock(active: boolean) {
 }
 
 export function TutorialOverlay() {
-  const t = useTutorial();
+  const tut = useTutorial();
   const state = useGame((s) => s.state);
-  const st = currentStep(t);
+  const st = currentStep(tut);
   const [holes, setHoles] = useState<Box[]>([]);
-  useInputLock(!!t.lesson);
+  useInputLock(!!tut.lesson);
 
   // ตำแหน่งจุดที่ส่องไฟ: ตามทุกเฟรม (การ์ดขยับ / แผงเปิดตามมา)
   useEffect(() => {
-    if (!t.lesson) return;
+    if (!tut.lesson) return;
     let raf = 0;
     const loop = () => {
       const tt = useTutorial.getState();
@@ -70,27 +71,27 @@ export function TutorialOverlay() {
     };
     loop();
     return () => cancelAnimationFrame(raf);
-  }, [t.lesson]);
+  }, [tut.lesson]);
 
-  if (!t.lesson) return null;
-  const lesson = t.lesson;
+  if (!tut.lesson) return null;
+  const lesson = tut.lesson;
   const idx = LESSONS.findIndex((l) => l.id === lesson.id);
   // บทเรียนของด่าน Story: ไม่มีบทถัดไป · ปุ่มหลัก = กลับไปที่ด่าน
   const story = idx < 0;
   const exit = tutorialRun().exit;
   const nextLesson = story ? undefined : LESSONS[idx + 1];
   const text =
-    t.phase === 'done'
-      ? t.failed
-        ? 'ยังไม่ผ่าน: Life ของเราหมดก่อน · ลองใหม่อีกครั้งได้เลย'
-        : `จบ${lesson.title} ✓`
+    tut.phase === 'done'
+      ? tut.failed
+        ? t('ยังไม่ผ่าน: Life ของเราหมดก่อน · ลองใหม่อีกครั้งได้เลย')
+        : t('จบ{title} ✓', { title: lesson.title })
       : st
         ? typeof st.text === 'function'
-          ? st.text(state, t.ids)
+          ? st.text(state, tut.ids)
           : st.text
         : '';
-  const free = !!st?.free && t.phase !== 'done';
-  const dim = t.phase === 'show' && !free;
+  const free = !!st?.free && tut.phase !== 'done';
+  const dim = tut.phase === 'show' && !free;
 
   // กล่องข้อความ: เลือกตำแหน่ง (บน / ล่าง / กลาง) ที่ทับจุดส่องไฟน้อยที่สุด
   const vh = typeof window !== 'undefined' ? window.innerHeight : 860;
@@ -138,33 +139,33 @@ export function TutorialOverlay() {
         style={{ ...boxPos, animation: 'fx-fade-in 0.2s ease-out both' }}
       >
         <div className="flex items-center gap-2 text-xs">
-          <span className="rounded bg-yellow-300 px-1.5 py-0.5 font-black text-slate-900">บทเรียน</span>
+          <span className="rounded bg-yellow-300 px-1.5 py-0.5 font-black text-slate-900">{t('บทเรียน')}</span>
           <span className="font-bold text-yellow-100">{lesson.title}</span>
           <span className="flex-1" />
-          {t.phase !== 'done' && (
+          {tut.phase !== 'done' && (
             <span className="text-slate-400">
-              {t.step + 1}/{lesson.steps.length}
+              {tut.step + 1}/{lesson.steps.length}
             </span>
           )}
         </div>
         <p className={`leading-relaxed font-semibold whitespace-pre-line text-white ${free ? 'text-[13px]' : 'text-[15px]'}`}>{text}</p>
         <div className="flex items-center gap-2">
-          <button type="button" className={`${BTN.ghost} !px-2 !py-1 text-xs`} onClick={() => (t.phase === 'done' && exit && !t.failed ? startTutorial(lesson.id, tutorialRun()) : endTutorial())}>
-            {t.phase === 'done' ? (exit && !t.failed ? 'เล่นอีกครั้ง' : (exit?.label ?? 'กลับหน้าหลัก')) : exit ? `ออก (${exit.label})` : 'ออกจากบทเรียน'}
+          <button type="button" className={`${BTN.ghost} !px-2 !py-1 text-xs`} onClick={() => (tut.phase === 'done' && exit && !tut.failed ? startTutorial(lesson.id, tutorialRun()) : endTutorial())}>
+            {tut.phase === 'done' ? (exit && !tut.failed ? t('เล่นอีกครั้ง') : (exit?.label ?? t('กลับหน้าหลัก'))) : exit ? t('ออก ({label})', { label: exit.label }) : t('ออกจากบทเรียน')}
           </button>
           <span className="flex-1" />
-          {t.phase === 'show' && st && !st.expect && (
+          {tut.phase === 'show' && st && !st.expect && (
             <button type="button" className={`${BTN.primary} px-6`} onClick={nextStep}>
-              ถัดไป ▸
+              {t('ถัดไป ▸')}
             </button>
           )}
-          {t.phase === 'show' && st?.expect && <span className="text-xs font-bold text-yellow-200">ทำตามขั้นตอนบนกระดาน (จุดที่มีกรอบเหลือง)</span>}
-          {t.phase === 'wait' && !free && <span className="text-xs text-slate-400">กำลังเล่น…</span>}
-          {free && <span className="text-xs font-bold text-yellow-200">เล่นได้เต็มที่</span>}
-          {t.phase === 'done' &&
-            (t.failed ? (
+          {tut.phase === 'show' && st?.expect && <span className="text-xs font-bold text-yellow-200">{t('ทำตามขั้นตอนบนกระดาน (จุดที่มีกรอบเหลือง)')}</span>}
+          {tut.phase === 'wait' && !free && <span className="text-xs text-slate-400">{t('กำลังเล่น…')}</span>}
+          {free && <span className="text-xs font-bold text-yellow-200">{t('เล่นได้เต็มที่')}</span>}
+          {tut.phase === 'done' &&
+            (tut.failed ? (
               <button type="button" className={`${BTN.primary} px-6`} onClick={() => startTutorial(lesson.id, tutorialRun())}>
-                ลองอีกครั้ง ▸
+                {t('ลองอีกครั้ง ▸')}
               </button>
             ) : story && exit ? (
               <button type="button" className={`${BTN.primary} px-6`} onClick={() => endTutorial()}>
@@ -175,7 +176,7 @@ export function TutorialOverlay() {
                 {nextLesson.title} ▸
               </button>
             ) : (
-              <span className="text-xs font-bold text-emerald-300">เรียนครบทุกบทแล้ว!</span>
+              <span className="text-xs font-bold text-emerald-300">{t('เรียนครบทุกบทแล้ว!')}</span>
             ))}
         </div>
       </div>

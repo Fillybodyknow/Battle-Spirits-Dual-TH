@@ -22,6 +22,8 @@ import { useNeedsWelcome } from '../tutorial/TutorialMenu';
 import { markPrompted, startTutorial } from '../tutorial/tutorial';
 import { LESSONS } from '../tutorial/lessons';
 import { preloadAll, type PreloadProgress } from '../preload';
+import { LANG_SWITCH, lang, setLang, t } from '../i18n';
+import { cardName } from '../i18n/cards';
 
 /** ฉากวาร์ปยาวอย่างน้อยเท่าเดิม (แสงวาบเดิมเริ่มที่ 2.8 วิ) แม้โหลดเสร็จเร็ว */
 const MIN_WARP_MS = 2800;
@@ -415,6 +417,21 @@ export function Login({ onEnter }: { onEnter: () => void }) {
   const login = phase === 'login';
   return (
     <div className="fixed inset-0 overflow-hidden bg-[#03040c] text-white select-none" onClick={start}>
+      {/* สลับภาษา (ก่อนล็อกอินก็เปลี่ยนได้: ผู้เล่นต่างชาติอ่านไทยไม่ออก) · คลิกไม่ไปเริ่มเกม */}
+      {LANG_SWITCH && (
+        <div className="absolute top-3 right-3 z-50 flex overflow-hidden rounded-full text-xs font-bold ring-1 ring-white/25" onClick={(e) => e.stopPropagation()}>
+          {(
+            [
+              ['th', 'ไทย'],
+              ['en', 'EN'],
+            ] as const
+          ).map(([v, label]) => (
+            <button key={v} type="button" data-lang={v} onClick={() => setLang(v)} className={`px-3 py-1 ${lang === v ? 'bg-sky-400 text-slate-950' : 'bg-black/40 text-slate-200 hover:bg-white/10'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       {/* ฉากหลัง: ไล่สีน้ำเงิน-ม่วง · แถบแสงเฉียง · เส้นสแกน · ประกาย */}
       <div className="absolute inset-0" style={{ background: 'linear-gradient(160deg, #070b1f 0%, #0a1033 45%, #120a2e 80%, #1e0f3d 100%)' }} />
       <Bands />
@@ -492,7 +509,7 @@ export function Login({ onEnter }: { onEnter: () => void }) {
         {phase !== 'login' && (
           <div className="mt-2 flex items-center gap-4">
             <div className="text-base font-black tracking-[0.35em] text-sky-100/90" style={{ animation: 'login-tap 2.4s ease-in-out infinite' }}>
-              {ready ? 'แตะเพื่อเริ่ม' : 'กำลังเชื่อมต่อ…'}
+              {ready ? t('แตะเพื่อเริ่ม') : t('กำลังเชื่อมต่อ…')}
             </div>
             <div className="relative flex h-14 w-14 items-center justify-center">
               <span className="absolute inset-0 rounded-full border-2 border-white/80 shadow-[0_0_16px_rgba(147,197,253,0.8),inset_0_0_12px_rgba(147,197,253,0.6)]" />
@@ -513,9 +530,9 @@ export function Login({ onEnter }: { onEnter: () => void }) {
             style={{ animation: 'login-panel-in 0.45s cubic-bezier(.2,.9,.3,1) both' }}
           >
             <div className="mb-3 flex items-center justify-between">
-              <div className="text-lg font-black tracking-wide">เข้าสู่ระบบ</div>
+              <div className="text-lg font-black tracking-wide">{t('เข้าสู่ระบบ')}</div>
               <button type="button" onClick={() => setPhase('title')} className="rounded px-2 text-sm text-slate-400 hover:bg-white/10 hover:text-white">
-                ย้อนกลับ
+                {t('ย้อนกลับ')}
               </button>
             </div>
             <SignInForm />
@@ -537,12 +554,12 @@ export function Login({ onEnter }: { onEnter: () => void }) {
       {!login && (
         <div className="absolute right-6 bottom-5 flex gap-3" onClick={(e) => e.stopPropagation()}>
           {user && (
-            <button type="button" className={PILL_BTN} title="บัญชี · ซิงก์ข้อมูลข้ามเครื่อง" onClick={() => (sfx('click'), setDialog('account'))} style={{ animation: 'login-panel-in 0.45s ease-out both' }}>
+            <button type="button" className={PILL_BTN} title={t('บัญชี · ซิงก์ข้อมูลข้ามเครื่อง')} onClick={() => (sfx('click'), setDialog('account'))} style={{ animation: 'login-panel-in 0.45s ease-out both' }}>
               <SyncIcon />
-              โอนข้อมูล / บัญชี
+              {t('โอนข้อมูล / บัญชี')}
             </button>
           )}
-          <button type="button" className={PILL_BTN} title="ตั้งค่า" onClick={() => (sfx('click'), setDialog('settings'))}>
+          <button type="button" className={PILL_BTN} title={t('ตั้งค่า')} onClick={() => (sfx('click'), setDialog('settings'))}>
             <Icon name="settings" className="text-xl" />
           </button>
         </div>
@@ -566,19 +583,19 @@ export function Login({ onEnter }: { onEnter: () => void }) {
           >
             <div>
               <div className="text-xs font-bold tracking-[0.3em] text-yellow-200/80">WELCOME</div>
-              <div className="text-2xl font-black text-white">ยินดีต้อนรับนักดวลหน้าใหม่!</div>
+              <div className="text-2xl font-black text-white">{t('ยินดีต้อนรับนักดวลหน้าใหม่!')}</div>
             </div>
             <p className="text-sm leading-relaxed text-slate-200">
-              เล่นบทเรียนพื้นฐานก่อนไหม? พาดูสนาม อัญเชิญสปิริต และโจมตีจนชนะ บนกระดานจริงทีละขั้น ใช้เวลาไม่กี่นาที
+              {t('เล่นบทเรียนพื้นฐานก่อนไหม? พาดูสนาม อัญเชิญสปิริต และโจมตีจนชนะ บนกระดานจริงทีละขั้น ใช้เวลาไม่กี่นาที')}
               <br />
-              <span className="text-slate-400">กลับมาเล่นได้ทุกเมื่อจากเมนู TUTORIAL ในหน้าหลัก</span>
+              <span className="text-slate-400">{t('กลับมาเล่นได้ทุกเมื่อจากเมนู TUTORIAL ในหน้าหลัก')}</span>
             </p>
             <div className="flex justify-end gap-2">
               <button type="button" className={BTN.secondary} onClick={() => leave(false)}>
-                ข้าม
+                {t('ข้าม')}
               </button>
               <button type="button" className={`${BTN.primary} px-8`} onClick={() => leave(true)}>
-                เริ่มบทเรียน
+                {t('เริ่มบทเรียน')}
               </button>
             </div>
           </div>
@@ -609,7 +626,7 @@ function WelcomePanel({ step, title, children, wide }: { step: string; title: st
 /** ขั้นที่ 1: ตั้งชื่อนักดวล (แสดงบนกระดาน หน้าโยนเหรียญ และห้องดวลออนไลน์ · แก้ภายหลังได้ในหน้าบัญชี) */
 function WelcomeName({ onDone }: { onDone: () => void }) {
   const current = useGame((s) => s.playerName);
-  const [draft, setDraft] = useState(current === 'นักดวล' ? '' : current);
+  const [draft, setDraft] = useState(current === 'นักดวล' || current === t('นักดวล') ? '' : current);
   const ok = draft.trim().length > 0;
   const submit = () => {
     if (!ok) return;
@@ -618,8 +635,8 @@ function WelcomeName({ onDone }: { onDone: () => void }) {
     onDone();
   };
   return (
-    <WelcomePanel step="1/2" title="ตั้งชื่อนักดวลของคุณ">
-      <p className="text-sm leading-relaxed text-slate-300">ชื่อนี้จะแสดงบนกระดาน หน้าโยนเหรียญ และห้องดวลออนไลน์ (เปลี่ยนได้ภายหลังในหน้าบัญชี)</p>
+    <WelcomePanel step="1/2" title={t('ตั้งชื่อนักดวลของคุณ')}>
+      <p className="text-sm leading-relaxed text-slate-300">{t('ชื่อนี้จะแสดงบนกระดาน หน้าโยนเหรียญ และห้องดวลออนไลน์ (เปลี่ยนได้ภายหลังในหน้าบัญชี)')}</p>
       <form
         className="flex gap-2"
         onSubmit={(e) => {
@@ -632,11 +649,11 @@ function WelcomeName({ onDone }: { onDone: () => void }) {
           value={draft}
           maxLength={16}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="ชื่อนักดวล (ไม่เกิน 16 ตัวอักษร)"
+          placeholder={t('ชื่อนักดวล (ไม่เกิน 16 ตัวอักษร)')}
           className="min-w-0 flex-1 rounded-lg bg-slate-800 px-4 py-3 text-lg font-bold text-white ring-1 ring-white/15 outline-none focus:ring-yellow-300"
         />
         <button type="submit" disabled={!ok} className={`${BTN.primary} px-8 disabled:opacity-40`}>
-          ถัดไป
+          {t('ถัดไป')}
         </button>
       </form>
     </WelcomePanel>
@@ -649,12 +666,12 @@ function WelcomeAvatar({ onBack, onDone }: { onBack: () => void; onDone: () => v
   const name = useGame((s) => s.playerName);
   const [pick, setPick] = useState(current);
   return (
-    <WelcomePanel step="2/2" title="เลือกรูปโปรไฟล์" wide>
+    <WelcomePanel step="2/2" title={t('เลือกรูปโปรไฟล์')} wide>
       <div className="flex items-center gap-4 rounded-xl bg-black/30 p-3">
         {pick ? <AvatarImg cardNo={pick} className="h-16 w-16 shrink-0 rounded-2xl ring-2 ring-yellow-300/80" /> : <div className="h-16 w-16 shrink-0 rounded-2xl bg-slate-700 ring-2 ring-white/20" />}
         <div className="min-w-0 flex-1">
           <div className="truncate text-xl font-black text-white">{name}</div>
-          <div className="text-sm text-slate-400">{pick ? db.find(pick)?.name : 'แตะภาพการ์ดด้านล่างเพื่อเลือก'}</div>
+          <div className="text-sm text-slate-400">{pick ? cardName(db.find(pick)) : t('แตะภาพการ์ดด้านล่างเพื่อเลือก')}</div>
         </div>
         <button
           type="button"
@@ -666,7 +683,7 @@ function WelcomeAvatar({ onBack, onDone }: { onBack: () => void; onDone: () => v
             onDone();
           }}
         >
-          ยืนยัน
+          {t('ยืนยัน')}
         </button>
       </div>
       <AvatarPicker
@@ -679,7 +696,7 @@ function WelcomeAvatar({ onBack, onDone }: { onBack: () => void; onDone: () => v
           sfx('click');
           onBack();
         }}
-        cancelLabel="แก้ชื่อ"
+        cancelLabel={t('แก้ชื่อ')}
       />
     </WelcomePanel>
   );

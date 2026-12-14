@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { burstSealOf, type PlayerId } from '@bs/engine';
 import { db, isFxBlocking, useGame } from '../store';
 import { sfx } from '../sfx';
+import { t } from '../i18n';
 
 /**
  * โซ่ผนึกช่อง Burst (เจ้าของโปรเจกต์เลือกแบบ 86.7.4): ผู้เล่นถูกห้ามสั่งใช้เบิร์สทุกใบ (`burstSealOf` ใน rules.ts)
@@ -29,7 +30,7 @@ const GROW = 520; // โซ่หนึ่งเส้นยืดจนสุ�
 const SEAL_MS = (CHAINS.length - 1) * GAP + GROW;
 const OUT_MS = 650;
 
-const SCOPE_TH = { always: 'ขณะต้นเหตุอยู่บนสนาม', turn: 'ในเทิร์นนี้', attackStep: 'แอทแท็คสเต็ปของคู่แข่ง', battle: 'ในการต่อสู้นี้' } as const;
+const SCOPE_TH = { always: t('ขณะต้นเหตุอยู่บนสนาม'), turn: t('ในเทิร์นนี้'), attackStep: t('แอทแท็คสเต็ปของคู่แข่ง'), battle: t('ในการต่อสู้นี้') } as const;
 
 type Phase = 'in' | 'idle' | 'out';
 
@@ -136,7 +137,7 @@ export function BurstSeal({ player, empty }: { player: PlayerId; empty: boolean 
       )}
       {shown && phase === 'idle' && (
         <span className="upright absolute -bottom-3 left-1/2 z-[2] -translate-x-1/2 rounded-full bg-violet-700 px-1.5 py-px text-[8px] font-bold whitespace-nowrap text-white shadow-[0_0_8px_rgba(167,139,250,0.8)]">
-          ผนึก · {SCOPE_TH[shown.scope]}
+          {t('ผนึก · {scope}', { scope: SCOPE_TH[shown.scope] })}
         </span>
       )}
       {flash && (
@@ -144,7 +145,7 @@ export function BurstSeal({ player, empty }: { player: PlayerId; empty: boolean 
           className={`upright absolute top-1/2 left-1/2 z-[3] -translate-x-1/2 -translate-y-1/2 text-[13px] font-black whitespace-nowrap ${flash === 'sealed' ? 'text-violet-100 [text-shadow:0_0_10px_#7c3aed,0_2px_0_#1e1b4b]' : 'text-emerald-100 [text-shadow:0_0_10px_#059669,0_2px_0_#022c22]'}`}
           style={{ animation: `bs-pop ${flash === 'sealed' ? 1300 : 1000}ms ease-out both` }}
         >
-          {flash === 'sealed' ? 'BURST SEALED' : 'ปลดผนึก'}
+          {flash === 'sealed' ? 'BURST SEALED' : t('ปลดผนึก')}
         </span>
       )}
     </div>

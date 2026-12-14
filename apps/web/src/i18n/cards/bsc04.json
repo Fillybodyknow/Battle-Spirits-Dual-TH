@@ -1,0 +1,372 @@
+{
+  "BSC18-C036": {
+    "th": "ชุดซานต้า",
+    "name": "Santa Costume",
+    "effects": [
+      "[Braved] [Your Attack Step]: When the Braved Spirit has the [Stage Style] family, this Spirit gains 1 additional yellow Gem. When the Braved Spirit has the [Private Ware] family, this Spirit gains the [Stage Style] family."
+    ]
+  },
+  "BSC18-R037": {
+    "th": "โกลเด้นวิง V",
+    "name": "Golden Wing V",
+    "effects": [
+      "[Braved] (When Attacking while Braved): Draw 1 card, and designate 1 opposing Spirit/Ultimate with 6000 BP or less. This turn, the designated Spirit/Ultimate cannot block."
+    ]
+  },
+  "BSC18-C041": {
+    "th": "คอสตูมเชนจ์",
+    "name": "Costume Change",
+    "effects": [
+      "After one of your Spirits is destroyed by the opponent: Return to your hand 1 [Diva] Spirit card in your trash that was destroyed when this Burst was activated. Then, you can pay this card's cost to activate its Flash effect.",
+      "Separate 1 Brave from 1 of your Braved Spirits. After this effect resolves, you can summon 1 yellow Brave card from your hand without paying its cost, directly Braving it with 1 of your [Diva] Spirits."
+    ]
+  },
+  "BSC18-C042": {
+    "th": "ฮีลลิ่งเมโลดี้",
+    "name": "Healing Melody",
+    "effects": [
+      "When this battle ends, if your Life is 2 or less, end the Attack Step. Then, you can place this Magic card on your field."
+    ]
+  },
+  "BSC18-C043": {
+    "th": "แองเจิลจอมซน",
+    "name": "Mischievous Angel",
+    "effects": [
+      "Reveal 2 cards from the top of your deck. Summon 1 [Diva] Spirit card among them without paying its cost. However, its (When Summoned) effects do not activate. Discard the remaining cards. Then, you can place this Magic card on your field."
+    ]
+  },
+  "BSC18-U044": {
+    "th": "คิวท์×คิวท์",
+    "name": "Cute x Cute",
+    "effects": [
+      "Put any number of [Diva] Spirit cards from your hand in your Removed Zone face-up. For each card put face-up, draw 1 card. Until the end of the game, Spirit cards put face-up this way can be used as if they were in your hand. Then, you can place this Magic card on your field."
+    ]
+  },
+  "BSC18-R045": {
+    "th": "ดีว่าซิมโฟนี",
+    "name": "Diva Symphony",
+    "effects": [
+      "Separate all Braves from 1 opposing Braved Spirit/Braved Ultimate. However, your opponent moves the cores during the separation. After this effect resolves, this turn, 1 opposing Spirit/Ultimate gets BP -7000. Destroy a Spirit/Ultimate that became BP 0 due to this effect."
+    ]
+  },
+  "BSC18-C038": {
+    "th": "เวลคัม ทู เพนตันแลนด์",
+    "name": "Welcome to Penton Land",
+    "effects": [
+      "[Either Attack Step]: When one of your [Diva] Spirits is destroyed by the opponent, put 1 core from the Void into your Reserve.",
+      "[Either Attack Step]: When one of your [Diva] Spirits is destroyed by the opponent, draw 1 card."
+    ]
+  },
+  "BSC18-U039": {
+    "th": "แบ็คสเตจ",
+    "name": "Backstage",
+    "effects": [
+      "[Your Attack Step]: When one of your Spirits does On Stage, you can exhaust this Nexus to have 1 of your Spirits that does On Stage be treated as having returned to the bottom of your deck.",
+      "Each turn, your Life can be reduced by up to 1 core by 1 opposing Spirit/Ultimate with 2 or more Gems."
+    ]
+  },
+  "BSC18-C040": {
+    "th": "กาแล็กซี่เอ็กซ์โป",
+    "name": "Galaxy Expo",
+    "effects": [
+      "This card cannot have cores placed on it except by this Nexus's effects (including when this Nexus is deployed).",
+      "[Either Attack Step]: When one of your Spirits uses My Unit, put 1 core from the Void on this Nexus.",
+      "[Your Start Step]: You can move 10 cores on this Nexus to the Void to win the game."
+    ]
+  },
+  "BSC18-R001": {
+    "th": "[ออเรนจ์สไมล์] รัน-เบลเซีย",
+    "name": "[Orange Smile] Ran-Belzia",
+    "effects": [
+      "My Unit 1 (When Attacking): You can place 1 of your refreshed [Diva] Spirits next to the right side of this Spirit to destroy 1 opposing Spirit with 3000 BP or less.",
+      "(When Attacking): When \"Rabbie-Darin\" is placed alongside by My Unit, this Spirit cannot be blocked by opposing Ultimates."
+    ]
+  },
+  "BSC18-U002": {
+    "th": "[กรีนบัมบีน่า] ราบี้-ดาริน",
+    "name": "[Green Bambina] Rabbie-Darin",
+    "effects": [
+      "My Unit 1 (When Attacking): You can place 1 of your refreshed [Diva] Spirits next to the right side of this Spirit to draw 1 card.",
+      "(When Attacking): When \"Ran-Belzia\" is placed alongside by My Unit, this Spirit cannot be blocked by opposing Spirits."
+    ]
+  },
+  "BSC18-C003": {
+    "th": "[เกรย์แองเจิล] ซายะ-ไชน์",
+    "name": "[Gray Angel] Saya-Shine",
+    "effects": [
+      "After you lose Life: Summon this Spirit card. Then, this turn, all your Spirits can block even while exhausted.",
+      "My Unit 1 (When Blocking): You can place 1 of your refreshed [Diva] Spirits next to the right side of this Spirit to have this Spirit get BP +5000."
+    ]
+  },
+  "BSC18-U004": {
+    "th": "โลล่า-เบียคุรัน",
+    "name": "Lola-Byakuran",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Lola-Byakuran\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card.",
+      "[Your Attack Step]: The card summoned by this Spirit's On Stage can be changed to 1 [Stage Style] Team Shiny Heart Spirit card from your hand/Removed Zone."
+    ]
+  },
+  "BSC18-M005": {
+    "th": "[เพอร์เพิลไทเกอร์] โลล่า-เบียคุรัน",
+    "name": "[Purple Tiger] Lola-Byakuran",
+    "effects": [
+      "My Unit 1 (When Attacking): You can place 1 of your refreshed [Diva] Spirits next to the right side of this Spirit to have, this turn, 1 opposing Spirit/Ultimate get BP -3000.",
+      "[Your Attack Step]: All your [Diva] Spirits gain \"(When Attacking) Your opponent cannot activate Bursts.\""
+    ]
+  },
+  "BSC18-U006": {
+    "th": "โปรอน-ซาจิต้า",
+    "name": "Proon-Sagitta",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Proon-Sagitta\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card.",
+      "[Your Attack Step]: When this Spirit is placed alongside by My Unit, your attacking Spirit can designate 1 opposing Spirit and attack that Spirit."
+    ]
+  },
+  "BSC18-C007": {
+    "th": "[ไตรเซเลอร์] เดริส-เพลทิโอ",
+    "name": "[Tri-Sailor] Deris-Plethio",
+    "effects": [
+      "[Your Attack Step]: When one of your Team Absolute Spirits is summoned by On Stage, this turn, 1 opposing Spirit/Ultimate gets BP -5000. Destroy a Spirit/Ultimate that became BP 0 due to this effect."
+    ]
+  },
+  "BSC18-U008": {
+    "th": "[อินโนเซนต์เวฟ] มิเรีย-ซันเดย์",
+    "name": "[Innocent Wave] Miria-Sunday",
+    "effects": [
+      "(When Summoned): Discard 1 [Song] type Magic card on your opponent's field, and send 1 core from opposing Spirits to your opponent's Reserve.",
+      "[Your Attack Step]: When one of your [Diva] Spirits is destroyed by the opponent, you can summon 1 Spirit card from your trash with a lower cost than the destroyed Spirit without paying its cost. However, its (When Summoned) effects do not activate."
+    ]
+  },
+  "BSC18-U009": {
+    "th": "[สแปลชแดนเซอร์] ฟงนีน่า",
+    "name": "[Splash Dancer] Fonnina",
+    "effects": [
+      "(When Summoned): Draw 1 card.",
+      "(When Attacking): Designate any number of opposing Spirits/Ultimates with a total BP of 10000 or less. This battle, all designated Spirits/Ultimates cannot block."
+    ]
+  },
+  "BSC18-R010": {
+    "th": "โรส-เบอร์รี่",
+    "name": "Rose-Berry",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Rose-Berry\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card.",
+      "[Your Attack Step]: The number of cards drawn by this Spirit's On Stage +2."
+    ]
+  },
+  "BSC18-M011": {
+    "th": "[ไอดอลควีน] โรส-เบอร์รี่",
+    "name": "[Idol Queen] Rose-Berry",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on this Spirit. When summoned by On Stage, also put 2 cores from the Void on this Spirit.",
+      "(When Attacking): For each of your Team Absolute Spirits, exhaust 1 opposing Spirit."
+    ]
+  },
+  "BSC18-C012": {
+    "th": "การ์เน็ต-รูตี้",
+    "name": "Garnet-Rutee",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Garnet-Rutee\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card.",
+      "[Your Attack Step]: When an opposing Spirit is exhausted, put 1 core from the Void on this Spirit."
+    ]
+  },
+  "BSC18-R013": {
+    "th": "[นางรำแห่งสายลมหอม] การ์เน็ต-รูตี้",
+    "name": "[Dancer of the Fragrant Wind] Garnet-Rutee",
+    "effects": [
+      "(When Summoned): When summoned by On Stage, exhaust 3 opposing Spirits/Ultimates.",
+      "[Your Attack Step]: When one of your Team Absolute Spirits is blocked by an opposing Spirit, that Spirit refreshes."
+    ]
+  },
+  "BSC18-C014": {
+    "th": "เลโอน่า-ไลค์บูม",
+    "name": "Leona-Likeboom",
+    "effects": [
+      "[Your Attack Step]: When this Spirit is placed alongside by My Unit, draw 1 card."
+    ]
+  },
+  "BSC18-U015": {
+    "th": "[ไลอ้อนขี้อาย] เลโอน่า-ไลค์บูม",
+    "name": "[Shy Lion] Leona-Likeboom",
+    "effects": [
+      "My Unit 2 (When Attacking): You can place 2 of your refreshed [Diva] Spirits next to both sides of this Spirit to reveal 1 card from the top of your deck. If that card is a Team Pretty Animals Spirit card, you can summon it without paying its cost. If you do not summon it, or it is another card, you can return it to the bottom of your deck.",
+      "When one of your Team Pretty Animals Spirits with cost 6 or more other than this Spirit is exhausted, this Spirit refreshes."
+    ]
+  },
+  "BSC18-C016": {
+    "th": "เวนดี้-เคท",
+    "name": "Wendy-Kate",
+    "effects": [
+      "[Your Attack Step]: When this Spirit is placed alongside by My Unit, this battle, your opponent must block your attacking Spirit with a Spirit/Ultimate if able."
+    ]
+  },
+  "BSC18-C017": {
+    "th": "[พาวเวอร์ฟูลด็อก] เวนดี้-เคท",
+    "name": "[Powerful Dog] Wendy-Kate",
+    "effects": [
+      "My Unit 1 (When Attacking): You can place 1 of your refreshed [Diva] Spirits next to the right side of this Spirit to destroy 1 opposing Spirit with 5000 BP or less.",
+      "While you have 5 or more Team Pretty Animals Spirits, all your Spirits are treated as being at their own maximum level."
+    ]
+  },
+  "BSC18-C018": {
+    "th": "ไดยะ-รูน",
+    "name": "Dia-Rune",
+    "effects": [
+      "[Your Attack Step]: When this Spirit is placed alongside by My Unit, this battle, your attacking Spirit gains 1 additional yellow Gem."
+    ]
+  },
+  "BSC18-C019": {
+    "th": "[เลดี้คร็อกโคไดล์] ไดยะ-รูน",
+    "name": "[Lady Crocodile] Dia-Rune",
+    "effects": [
+      "My Unit 1 (When Attacking): You can place 1 of your refreshed [Diva] Spirits next to the right side of this Spirit to put 1 core from the Void on this Spirit.",
+      "When one of your [Stage Style] Spirits is destroyed by an opposing effect, you can have it stay on the field exhausted."
+    ]
+  },
+  "BSC18-C020": {
+    "th": "เซฟี่-แอริส",
+    "name": "Sephy-Aris",
+    "effects": [
+      "[Either Main Step]: Any player who summons a Spirit card with cost 6 or more that does not have the [Diva] family must summon it exhausted."
+    ]
+  },
+  "BSC18-M021": {
+    "th": "[ปุยปุยแกะน้อย] เซฟี่-แอริส",
+    "name": "[Fluffy Little Sheep] Sephy-Aris",
+    "effects": [
+      "All your Team Pretty Animals Spirits get BP +3000.",
+      "[Your Attack Step]: When one of your Spirits wins and destroys an opposing Spirit/Ultimate by BP comparison, refresh 1 of your [Diva] Spirits."
+    ]
+  },
+  "BSC18-R022": {
+    "th": "ชูว",
+    "name": "Shuu",
+    "effects": [
+      "(When Summoned): Summon 3 [Private Ware] Spirit cards from your trash without paying their costs. However, their (When Summoned) effects do not activate.",
+      "[Your Attack Step]: When this Spirit is placed alongside by My Unit, your attacking Spirit cannot be blocked by opposing LV2/LV3 Spirits."
+    ]
+  },
+  "BSC18-U023": {
+    "th": "[คาวเกิร์ล] ชูว",
+    "name": "[Cowgirl] Shuu",
+    "effects": [
+      "My Unit 2 (When Attacking): You can place 2 of your refreshed [Diva] Spirits next to both sides of this Spirit to return 2 opposing Spirits with cost 5 or less to their owner's hand."
+    ]
+  },
+  "BSC18-C024": {
+    "th": "แคธี่-เรม",
+    "name": "Cathy-Rem",
+    "effects": [
+      "(When Summoned): For each yellow Gem you have, you can reveal 1 card from the top of your deck. Add 1 [Song] type Magic card among them to your hand. Return the remaining cards to the bottom of your deck in any order."
+    ]
+  },
+  "BSC18-U025": {
+    "th": "[ราชินีขั้วโลกเหนือ] แคธี่-เรม",
+    "name": "[North Pole Queen] Cathy-Rem",
+    "effects": [
+      "[Either Attack Step]: All your Team Twilight Gothic Spirits get BP +2000.",
+      "(When Attacking): Draw 1 card. Then, discard 1 card from your hand. When you have a [Song] type Magic card on your field, also draw 1 card."
+    ]
+  },
+  "BSC18-R026": {
+    "th": "เน-รันเทล",
+    "name": "Ne-Rantel",
+    "effects": [
+      "When one of your [Diva] Spirits is destroyed by the opponent, you can summon this Spirit card from your hand without paying its cost.",
+      "(When Summoned): You can return 1 [Song] type Magic card on your field/in your trash to your hand."
+    ]
+  },
+  "BSC18-M027": {
+    "th": "[สตรีแห่งหินออบซิเดียน] เน-รันเทล",
+    "name": "[Obsidian Lady] Ne-Rantel",
+    "effects": [
+      "(When Attacking): Return 1 opposing Spirit with BP equal to or less than this Spirit's BP to its owner's hand. When you have a [Song] type Magic card on your field, also this Spirit cannot be blocked by opposing Spirits.",
+      "My Unit 1 (When Attacking): You can place 1 of your refreshed [Diva] Spirits next to the right side of this Spirit to have this Spirit get BP +10000."
+    ]
+  },
+  "BSC18-U028": {
+    "th": "ไดอาน่า-เฟลอร์",
+    "name": "Diana-Fleur",
+    "effects": [
+      "[Either Attack Step]: All your Team Twilight Gothic Spirits that are in battle with an Ultimate get BP +10000.",
+      "(At the Start of Your Attack Step): You can discard 1 [Song] type Magic card on your field to summon 1 \"Diana-Fleur\" [Stage Style] card from your hand/Removed Zone without paying its cost and return this Spirit to the bottom of your deck."
+    ]
+  },
+  "BSC18-R029": {
+    "th": "[วันหยุดใต้แสงลอดใบไม้] เซน่า-ริวมิน",
+    "name": "[Holiday Under Dappled Sunlight] Sena-Ryumin",
+    "effects": [
+      "(When Summoned): You can reveal 3 cards from the top of your deck. Add 1 [Private Ware]/[Stage Style] Spirit card among them to your hand. Return the remaining cards to the top of your deck in any order."
+    ]
+  },
+  "BSC18-C030": {
+    "th": "[สายลมอ่อนยามราตรีมืด] เซน่า-ริวมิน",
+    "name": "[Gentle Breeze of the Dark Night] Sena-Ryumin",
+    "effects": [
+      "(When Summoned): Return 1 opposing Nexus to its owner's hand.",
+      "[Your End Step]: When you have a [Song] type Magic card on your field, you can put all the cores in your trash onto your Spirits as you like."
+    ]
+  },
+  "BSC18-C031": {
+    "th": "ไม-อาสึกะ",
+    "name": "Mai-Asuka",
+    "effects": [
+      "(When Summoned): For each of your [Private Ware] Spirits, designate 1 opposing Spirit. This turn, all designated opposing Spirits cannot block."
+    ]
+  },
+  "BSC18-U032": {
+    "th": "[เจ้าหญิงมายา] ไม-อาสึกะ",
+    "name": "[Illusion Princess] Mai-Asuka",
+    "effects": [
+      "(When Attacking): You can discard 1 [Song] type Magic card on your field to have this Spirit refresh.",
+      "(When Attacking): While you have a [Song] type Magic card on your field, all cores on an opposing Spirit destroyed by BP comparison with this Spirit go to the Void."
+    ]
+  },
+  "BSC18-M033": {
+    "th": "นักร้อง โรเมด้า",
+    "name": "Singer Romeda",
+    "effects": [
+      "When one of your Spirits with cost 3 or less is destroyed by an opposing effect, you can have it stay on the field exhausted.",
+      "(When Summoned): You can discard 1 [Diva] Spirit card from your hand to draw 2 cards. (Once per turn)"
+    ]
+  },
+  "BSC18-R034": {
+    "th": "นักร้อง คาน่อน",
+    "name": "Singer Canon",
+    "effects": [
+      "After you lose Life: When your Life is 3 or less, this turn, 1 opposing Spirit/Ultimate gets BP -10000. Destroy a Spirit/Ultimate that became BP 0 due to this effect. After this effect resolves, summon this Spirit card.",
+      "(When Attacking/Blocking): This turn, 1 opposing Spirit/Ultimate gets BP -5000. Destroy a Spirit/Ultimate that became BP 0 due to this effect."
+    ]
+  },
+  "BSC18-X01": {
+    "th": "[คริมสันชูตเตอร์] โปรอน-ซาจิต้า",
+    "name": "[Crimson Shooter] Proon-Sagitta",
+    "effects": [
+      "My Unit 2 (When Attacking): You can place 2 of your refreshed [Diva] Spirits next to both sides of this Spirit to destroy 2 opposing Spirits/Ultimates with 10000 BP or less.",
+      "All your Team Shiny Heart Spirits get BP +5000."
+    ]
+  },
+  "BSC18-X02": {
+    "th": "[เทพธิดาสีดำสนิท] ไดอาน่า-เฟลอร์",
+    "name": "[Jet-Black Goddess] Diana-Fleur",
+    "effects": [
+      "[Your Attack Step]: When one of your Team Twilight Gothic Spirits destroys an opposing Spirit/Ultimate only by BP comparison, send 1 core from your opponent's Life to their Reserve.",
+      "(When Attacking): You can designate 1 opposing Spirit/Ultimate and attack that Spirit/Ultimate.",
+      "Your opponent cannot have Braves in Spirit form."
+    ]
+  },
+  "BSC18-X03": {
+    "th": "[ท็อปไอดอล] ทริคสเตอร์",
+    "name": "[Top Idol] Trickster",
+    "effects": [
+      "My Unit 2 (When Attacking): You can place 2 of your refreshed [Diva] Spirits next to both sides of this Spirit to have, this turn, 2 opposing Spirits/Ultimates get BP -5000.",
+      "(When Attacking): When a [Private Ware] Spirit is placed alongside by My Unit, return 1 opposing Spirit/Ultimate with 5000 BP or less to the bottom of its owner's deck. When a [Stage Style] Spirit is placed alongside by My Unit, this Spirit gains 1 additional yellow Gem."
+    ]
+  },
+  "BSC18-M035": {
+    "th": "[อัลติเมทสไตล์] ราเควล",
+    "name": "[Ultimate-Style] Raquel",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, this battle, 1 opposing Spirit/Ultimate gets BP -10000. When that opposing Spirit/Ultimate becomes BP 0 for the first time this turn, you can summon 1 [Diva] Spirit card from your Removed Zone/trash without paying its cost. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  }
+}

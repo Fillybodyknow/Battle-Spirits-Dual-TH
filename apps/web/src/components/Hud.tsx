@@ -13,6 +13,8 @@ import { LevelChip, useSeatLevel } from './LevelBadge';
 import { setTouchInspected, useLastInputTouch, useTouchInspected } from '../touch';
 import { useShownLife } from './useHeld';
 import { SeatPing } from './NetStatus';
+import { t } from '../i18n';
+import { cardName, effectText } from '../i18n/cards';
 
 /** ชื่อที่แสดงของผู้เล่น (ออนไลน์ = ชื่อที่ตั้ง, เครื่องเดียว = ผู้เล่น 1/2) */
 function useSeatName(p: PlayerId): string {
@@ -22,10 +24,10 @@ function useSeatName(p: PlayerId): string {
   const botName = useGame((s) => s.botName);
   const shown = useGame((s) => s.state.players[p].active ?? 0);
   // ดวลกับบอท: เรา = ชื่อที่ตั้ง · บอท = ชื่อคู่แข่งของด่าน
-  if (!online && botSeat) return p === botSeat ? (botName ?? 'บอท') : myName;
+  if (!online && botSeat) return p === botSeat ? (botName ?? t('บอท')) : myName;
   if (!online) return playerLabel(p);
   const k = seatKey(p, shown);
-  return online.names[k] ?? (p === online.me && shown === (online.seat ?? 0) ? myName : 'คู่แข่ง');
+  return online.names[k] ?? (p === online.me && shown === (online.seat ?? 0) ? myName : t('คู่แข่ง'));
 }
 
 /** ป้ายผู้เล่น: ฝั่งเรามุมซ้ายล่าง ฝั่งคู่แข่งมุมขวาบน (ชื่อ + Life + จำนวนการ์ดบนมือ) */
@@ -61,12 +63,12 @@ export function PlayerPlate({ player, corner }: { player: PlayerId; corner: 'bot
           {level !== null && <LevelChip level={level} className="text-xs" />}
           <span className="max-w-40 truncate">{name}</span>
           <SeatPing player={player} seat={activeSeat} />
-          {turn && <span className="rounded bg-yellow-300 px-1 text-[10px] font-black text-slate-900">เทิร์น</span>}
+          {turn && <span className="rounded bg-yellow-300 px-1 text-[10px] font-black text-slate-900">{t('เทิร์น')}</span>}
         </div>
         <div className={`flex items-baseline gap-2 px-3 ${bottom ? 'bg-gradient-to-r from-slate-950/95 to-transparent' : 'justify-end bg-gradient-to-l from-slate-950/95 to-transparent'}`}>
           <span className="text-xs font-black tracking-widest text-slate-400">LIFE</span>
           <span className="text-3xl leading-tight font-black text-white tabular-nums drop-shadow">{life}</span>
-          <span className="text-xs text-slate-400">· มือ {hand}</span>
+          <span className="text-xs text-slate-400">· {t('มือ {n}', { n: hand })}</span>
         </div>
       </div>
     </div>
@@ -103,21 +105,21 @@ export function TeamMiniPlate({ player, corner }: { player: PlayerId; corner: 'b
         <span className={`flex items-center gap-1.5 ${bottom ? 'flex-row-reverse' : ''}`}>
           <span className="max-w-36 truncate text-xs font-bold text-white">{partnerName(player, mine)}</span>
           <SeatPing player={player} seat={otherSeat} />
-          {ready && <span className="rounded bg-emerald-400 px-1 text-[9px] font-black text-slate-900">พร้อม</span>}
-          {acting && !ready && <span className="rounded bg-yellow-300 px-1 text-[9px] font-black text-slate-900">เทิร์น</span>}
+          {ready && <span className="rounded bg-emerald-400 px-1 text-[9px] font-black text-slate-900">{t('พร้อม')}</span>}
+          {acting && !ready && <span className="rounded bg-yellow-300 px-1 text-[9px] font-black text-slate-900">{t('เทิร์น')}</span>}
         </span>
         <span className={`flex items-baseline gap-2 ${bottom ? 'flex-row-reverse' : ''}`}>
           <span className="text-[10px] font-black tracking-widest text-slate-400">LIFE</span>
           <span className="text-lg leading-tight font-black text-white tabular-nums">{z.life.length}</span>
-          <span className="text-[10px] text-slate-400">มือ {z.hand.length}</span>
+          <span className="text-[10px] text-slate-400">{t('มือ {n}', { n: z.hand.length })}</span>
           {mine && (
             <button
               type="button"
               className="rounded border border-violet-300/60 px-1.5 text-[10px] leading-4 font-bold text-violet-100 hover:bg-violet-500/30"
               onClick={() => setHidden(!hiddenHand)}
-              title={hiddenHand ? 'แสดงมือของเพื่อนร่วมทีม (มือเราแบ่งครึ่งจอ)' : 'ซ่อนมือของเพื่อนร่วมทีม (มือเรากางเต็มจอ)'}
+              title={hiddenHand ? t('แสดงมือของเพื่อนร่วมทีม (มือเราแบ่งครึ่งจอ)') : t('ซ่อนมือของเพื่อนร่วมทีม (มือเรากางเต็มจอ)')}
             >
-              {hiddenHand ? 'แสดงมือเพื่อน' : 'ซ่อนมือเพื่อน'}
+              {hiddenHand ? t('แสดงมือเพื่อน') : t('ซ่อนมือเพื่อน')}
             </button>
           )}
         </span>
@@ -157,7 +159,7 @@ export function FloatingInspector({ enabled }: { enabled: boolean }) {
           type="button"
           onClick={() => (touch ? setTouchInspected(null) : pin(null))}
           className="pointer-events-auto absolute -top-2 -right-2 flex h-7 w-7 items-center justify-center rounded-full bg-slate-800 text-sm text-slate-200 ring-1 ring-white/30 hover:bg-rose-600"
-          title="ปิดรายละเอียดการ์ด"
+          title={t('ปิดรายละเอียดการ์ด')}
         >
           ✕
         </button>
@@ -193,15 +195,15 @@ export function CornerButtons({ inspector, setInspector, inline }: { inspector: 
             disabled={!!online}
             onClick={toggleAutoPass}
             className={`${CORNER_BTN} ${on(auto)} text-[11px] disabled:cursor-default`}
-            title={online ? 'Auto Pass (ออนไลน์เปิดตลอด)' : 'Auto Pass: Pass/ไม่ป้องกันให้เองเมื่อไม่มีอะไรใช้ได้'}
+            title={online ? t('Auto Pass (ออนไลน์เปิดตลอด)') : t('Auto Pass: Pass/ไม่ป้องกันให้เองเมื่อไม่มีอะไรใช้ได้')}
           >
             AUTO
           </button>
         )}
-        <button type="button" onClick={() => setInspector(!inspector)} className={`${inline ? INLINE_BTN : CORNER_BTN} ${on(inspector)}`} title="แสดงรายละเอียดการ์ดเมื่อชี้">
+        <button type="button" onClick={() => setInspector(!inspector)} className={`${inline ? INLINE_BTN : CORNER_BTN} ${on(inspector)}`} title={t('แสดงรายละเอียดการ์ดเมื่อชี้')}>
           <Icon name="info" />
         </button>
-        <button type="button" onClick={() => setPanel(panel === 'chain' ? null : 'chain')} className={`${inline ? INLINE_BTN : CORNER_BTN} ${on(panel === 'chain' || chain.length > 0)}`} title="Chain ปัจจุบัน">
+        <button type="button" onClick={() => setPanel(panel === 'chain' ? null : 'chain')} className={`${inline ? INLINE_BTN : CORNER_BTN} ${on(panel === 'chain' || chain.length > 0)}`} title={t('Chain ปัจจุบัน')}>
           <Icon name="chain" />
           {chain.length > 0 && (
             <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-amber-400 px-1.5 text-xs font-black text-slate-900 shadow">{chain.length}</span>
@@ -235,7 +237,7 @@ function ChainList() {
   const state = useGame((s) => s.state);
   const hover = useGame((s) => s.hover);
   const entries = state.battle ? chainEntries(state) : [];
-  if (entries.length === 0) return <p className="p-4 text-sm text-slate-500">ยังไม่มี Chain ในการต่อสู้นี้</p>;
+  if (entries.length === 0) return <p className="p-4 text-sm text-slate-500">{t('ยังไม่มี Chain ในการต่อสู้นี้')}</p>;
   return (
     <ol className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3">
       {entries
@@ -245,7 +247,7 @@ function ChainList() {
           const card = state.cards[e.cardId];
           if (!card) return null;
           const def = db.get(card.cardNo);
-          const text = e.source === null ? '' : ((def.effects as TextEffect[])[e.source]?.text ?? '');
+          const text = e.source === null ? '' : effectText(def, e.source, (def.effects as TextEffect[])[e.source]?.text ?? '');
           return (
             <li key={i} className="flex gap-2 rounded-lg bg-black/40 p-2 ring-1 ring-white/10" onMouseEnter={() => hover(e.cardId)} onMouseLeave={() => hover(null)}>
               <div className="relative h-20 w-14 shrink-0">
@@ -253,7 +255,7 @@ function ChainList() {
                 <span className="absolute -top-1.5 -left-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-xs font-black text-slate-900">{i + 1}</span>
               </div>
               <div className="min-w-0">
-                <div className="truncate text-sm font-bold text-white">{def.name}</div>
+                <div className="truncate text-sm font-bold text-white">{cardName(def)}</div>
                 <div className="text-[11px] text-slate-400">{playerLabel(e.player)}</div>
                 <div className="line-clamp-3 text-xs text-slate-300">{text}</div>
               </div>

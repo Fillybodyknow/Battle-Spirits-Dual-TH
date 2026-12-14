@@ -6,15 +6,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { portalRoot } from '../portal';
 import { sfx } from '../sfx';
+import { t } from '../i18n';
 
 /** เคล็ดลับระหว่างรอ (สลับทุก TIP_MS) */
 const TIPS = [
-  'คลิกขวา หรือกด Space = ปฏิเสธเร็ว (ไม่เปิดเบิร์ส / ผ่านจังหวะ Flash)',
-  'จอสัมผัส: แตะค้างที่การ์ดเพื่อดูรายละเอียดเต็ม',
-  'ดวลจบแล้วดู Replay ย้อนหลังได้ที่หน้า "ประวัติการดวล" ของ Casual Match',
-  'เจอคู่ดวลที่ถูกใจ? เพิ่มเพื่อนได้จากหน้าผลการดวล แล้วชวนเข้าห้องดวลครั้งหน้า',
-  'การ์ดทำงานไม่ตรงข้อความ? แจ้งปัญหาจากในเกม ระบบแนบสถานะเกมให้เอง',
-  'เลือกเริ่มก่อน/เริ่มหลังภายใน 10 วินาที ไม่งั้นระบบสุ่มให้',
+  t('คลิกขวา หรือกด Space = ปฏิเสธเร็ว (ไม่เปิดเบิร์ส / ผ่านจังหวะ Flash)'),
+  t('จอสัมผัส: แตะค้างที่การ์ดเพื่อดูรายละเอียดเต็ม'),
+  t('ดวลจบแล้วดู Replay ย้อนหลังได้ที่หน้า "ประวัติการดวล" ของ Casual Match'),
+  t('เจอคู่ดวลที่ถูกใจ? เพิ่มเพื่อนได้จากหน้าผลการดวล แล้วชวนเข้าห้องดวลครั้งหน้า'),
+  t('การ์ดทำงานไม่ตรงข้อความ? แจ้งปัญหาจากในเกม ระบบแนบสถานะเกมให้เอง'),
+  t('เลือกเริ่มก่อน/เริ่มหลังภายใน 10 วินาที ไม่งั้นระบบสุ่มให้'),
 ];
 const TIP_MS = 6500;
 
@@ -159,7 +160,7 @@ export function CasualSearch({
       {!found ? (
         <div className="absolute inset-x-0 top-[33%] flex flex-col items-center">
           <div className="text-xl font-bold tracking-wide text-slate-100">
-            กำลังค้นหาคู่ดวล
+            {t('กำลังค้นหาคู่ดวล')}
             {[0, 1, 2].map((k) => (
               <span key={k} style={{ animation: `cs-blink 1.2s ${k * 0.2}s ease-in-out infinite` }}>
                 .
@@ -174,33 +175,33 @@ export function CasualSearch({
             className="group relative mt-12 h-11 w-64 overflow-hidden rounded-full border border-white/70 bg-black/70 text-base font-black tracking-wider text-lime-300 transition hover:border-lime-300 hover:text-lime-200"
           >
             <span className="absolute top-0 left-0 h-full w-5 -skew-x-[30deg] bg-lime-300/90 transition group-hover:w-7" style={{ marginLeft: '-8px' }} />
-            ยกเลิก
+            {t('ยกเลิก')}
           </button>
           {waited >= botAfter && (
             <div className="mt-6 flex items-center gap-3 rounded-lg border border-sky-300/30 bg-sky-500/15 px-4 py-2 text-sm text-sky-100" style={{ animation: 'fx-slide-up 0.35s ease-out both' }}>
-              ยังไม่เจอคู่ดวล · ลองดวลกับบอทระหว่างนี้ไหม?
+              {t('ยังไม่เจอคู่ดวล · ลองดวลกับบอทระหว่างนี้ไหม?')}
               <button type="button" onClick={onBot} className="rounded-md bg-sky-500 px-3 py-1 font-black text-white hover:bg-sky-400">
-                ดวลกับบอท
+                {t('ดวลกับบอท')}
               </button>
             </div>
           )}
-          <div className="mt-4 text-xs text-slate-400">จับคู่เฉพาะผู้เล่นที่ใช้แอปเวอร์ชันหลักเดียวกัน</div>
+          <div className="mt-4 text-xs text-slate-400">{t('จับคู่เฉพาะผู้เล่นที่ใช้แอปเวอร์ชันหลักเดียวกัน')}</div>
         </div>
       ) : (
         <div className="absolute inset-x-0 top-[31%] flex flex-col items-center">
           <ReadyGlitch />
           <div className="mt-4 text-base font-bold tracking-wide text-lime-200/90" style={{ animation: 'fx-slide-up 0.4s 0.5s ease-out both' }}>
-            พบคู่ดวลแล้ว
+            {t('พบคู่ดวลแล้ว')}
           </div>
           {joinStuck && (
             <div className="mt-6 flex flex-col items-center gap-2 rounded-lg border border-amber-300/40 bg-amber-500/15 px-5 py-3 text-sm text-amber-100">
-              คู่ดวลยังไม่เข้าห้อง (อาจปิดแอปหรือเน็ตหลุด)
+              {t('คู่ดวลยังไม่เข้าห้อง (อาจปิดแอปหรือเน็ตหลุด)')}
               <div className="flex gap-2">
                 <button type="button" onClick={onRetry} className="rounded-md bg-yellow-400 px-3 py-1 font-black text-slate-900 hover:bg-yellow-300">
-                  หาคู่ใหม่
+                  {t('หาคู่ใหม่')}
                 </button>
                 <button type="button" onClick={onLeave} className="rounded-md bg-slate-700 px-3 py-1 font-bold text-white hover:bg-slate-600">
-                  ยกเลิก
+                  {t('ยกเลิก')}
                 </button>
               </div>
             </div>

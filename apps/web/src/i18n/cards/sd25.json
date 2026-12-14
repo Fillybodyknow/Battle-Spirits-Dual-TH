@@ -1,0 +1,78 @@
+{
+  "SD25-R006": {
+    "th": "เฟลมบลาสต์",
+    "name": "Flame Blast",
+    "effects": [
+      "After one of your Spirits is destroyed by the opponent: Draw 2 cards. Then, you can pay this card's cost to activate its Flash effect.",
+      "Destroy 1 opposing Spirit with 4000 BP or less."
+    ]
+  },
+  "SD25-U007": {
+    "th": "เอนเนอร์จีเบิร์ส",
+    "name": "Energy Burst",
+    "effects": [
+      "After you lose Life: Destroy any number of opposing Spirits with a total BP of 7000 or less. Then, you can pay this card's cost to activate its Flash effect.",
+      "Choose one: this turn, 1 Spirit/Ultimate gets BP +3000; or destroy 1 Brave of an opposing Braved Spirit."
+    ]
+  },
+  "SD25-C001": {
+    "th": "ลุคบาร์ต-ดราก้อน",
+    "name": "Rukbat-Dragon",
+    "effects": [
+      "Spirit Soul: Red — When you summon an Ultimate card, this Spirit gains 1 additional red Gem.",
+      "[Your Attack Step]: All your Spirits get BP +1000."
+    ]
+  },
+  "SD25-U002": {
+    "th": "อัสเคลา-ดราก้อน",
+    "name": "Ascella-Dragon",
+    "effects": [
+      "This Spirit's color and Gem are also treated as white.",
+      "[Opponent's Attack Step]: All your [Star Dragon] Spirits can block while exhausted.",
+      "This Spirit is not destroyed by opposing effects."
+    ]
+  },
+  "SD25-U003": {
+    "th": "มังกรธนูดารา คอส-ไวเวิร์น",
+    "name": "Star-Bow Dragon Kaus-Wyvern",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit with 3000 BP or less.",
+      "(When Attacking): When you have an Ultimate, destroy 1 opposing Spirit with 5000 BP or less."
+    ]
+  },
+  "SD25-U004": {
+    "th": "เมเทโอไดรแอน",
+    "name": "Meteodrian",
+    "effects": [
+      "This Spirit card's reduction symbols are also treated as red/purple/green/white/yellow.",
+      "This Spirit's Gem is also treated as red/purple/green/white/yellow.",
+      "Spirit Soul: ∞ — When you summon an Ultimate card, this Spirit gains 2 additional Gems of the same color as the summoned Ultimate card.",
+      "(When Attacking/Blocking): Draw 1 card and destroy 1 opposing Spirit with 3000 BP or less."
+    ]
+  },
+  "SD25-X01": {
+    "th": "หกดาวทักษิณ เบลซซิ่ง-ดราก้อน",
+    "name": "Six Southern Stars Blazing-Dragon",
+    "effects": [
+      "After you lose Life: When your Life is 3 or less, destroy 1 opposing Spirit with 10000 BP or less. After this effect resolves, summon this Spirit card.",
+      "(When Attacking/Blocking): Draw 1 card.",
+      "[Your Attack Step]: When your [Star Dragon] Spirit attacks, this Spirit refreshes."
+    ]
+  },
+  "SD25-U005": {
+    "th": "อัลติเมท ชูริเค-แรปเตอร์",
+    "name": "Ultimate-Shuriken-Raptor",
+    "effects": [
+      "(When Summoned): Destroy 1 Brave of an opposing Braved Spirit.",
+      "U Trigger (When Attacking): When the U Trigger hits, your opponent must block with a Spirit/Ultimate if able. If it is blocked by an opposing Spirit, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD25-X02": {
+    "th": "อัลติเมท ซาจิตโต้-อพอลโลดราก้อน",
+    "name": "Ultimate-Sagitto-Apollodragon",
+    "effects": [
+      "Double U Trigger (When Attacking): For each time the U Trigger hits, destroy 1 opposing Spirit with 15000 BP or less. Double Hit: When the U Trigger hits 2 times, also this Ultimate gains 1 additional Ultimate Gem. (Double U Trigger: Put the top 2 cards of your opponent's deck into the trash. Each card with a cost lower than this Ultimate's is treated as a hit.)",
+      "(When Attacking): This Ultimate can choose to attack 1 opposing Spirit. When the U Trigger has hit and the chosen Spirit is destroyed, send 1 core from your opponent's Life to their Reserve."
+    ]
+  }
+}

@@ -1,0 +1,314 @@
+{
+  "CP14-X04": {
+    "th": "ปีศาจน้อย เดวิด",
+    "name": "Little Devil David",
+    "effects": [
+      "(When Summoned): You can reveal 4 cards from the top of your deck. Add 1 Ultimate card among them to your hand. Return the remaining cards to the bottom of your deck in any order.",
+      "Spirit Soul: Purple — When you summon an Ultimate card, this Spirit gains 1 additional purple Gem."
+    ]
+  },
+  "CP14-X05": {
+    "th": "หงส์น้อย นิกซ์",
+    "name": "Little Swan Nix",
+    "effects": [
+      "(When Summoned): You can reveal 4 cards from the top of your deck. Add 1 Ultimate card among them to your hand. Return the remaining cards to the bottom of your deck in any order.",
+      "Spirit Soul: Green — When you summon an Ultimate card, this Spirit gains 1 additional green Gem."
+    ]
+  },
+  "CP14-X06": {
+    "th": "มนุษย์สายฟ้า เทรน",
+    "name": "Thunderbolt Man Train",
+    "effects": [
+      "(When Summoned): You can reveal 4 cards from the top of your deck. Add 1 Ultimate card among them to your hand. Return the remaining cards to the bottom of your deck in any order.",
+      "Spirit Soul: White — When you summon an Ultimate card, this Spirit gains 1 additional white Gem."
+    ]
+  },
+  "CP14-X07": {
+    "th": "ลูกม้าสวรรค์ สกาย",
+    "name": "Celestial Colt Sky",
+    "effects": [
+      "(When Summoned): You can reveal 4 cards from the top of your deck. Add 1 Ultimate card among them to your hand. Return the remaining cards to the bottom of your deck in any order.",
+      "Spirit Soul: Yellow — When you summon an Ultimate card, this Spirit gains 1 additional yellow Gem."
+    ]
+  },
+  "CP14-X08": {
+    "th": "เด็กสมิง แพนเซอร์",
+    "name": "Beast Child Panzer",
+    "effects": [
+      "(When Summoned): You can reveal 4 cards from the top of your deck. Add 1 Ultimate card among them to your hand. Return the remaining cards to the bottom of your deck in any order.",
+      "Spirit Soul: Blue — When you summon an Ultimate card, this Spirit gains 1 additional blue Gem."
+    ]
+  },
+  "CP14-X09": {
+    "th": "นักร้องผู้กอบกู้โลก โฮช่า",
+    "name": "World-Saving Singer Hosha",
+    "effects": [
+      "After you lose Life: Refresh all your yellow Spirits. Then, summon this Spirit card.",
+      "(When Attacking/Blocking): This turn, 1 opposing Spirit gets BP -3000.",
+      "(When Destroyed by the Opponent): You can exhaust 1 of your [Diva] Spirits to have this Spirit stay on the field refreshed."
+    ]
+  },
+  "CP14-X21": {
+    "th": "นักร้องดาวคู่ พี่น้องไลรา",
+    "name": "Binary-Star Singer Lyra Sisters",
+    "effects": [
+      "When counting Spirits with the effects of your Spirits, this Spirit counts as 2 Spirits.",
+      "(When Blocking): Discard from the top of your opponent's deck a number of cards equal to the number of your [Diva] Spirits. For each Magic card discarded by this effect, put 1 core from the Void onto your Life."
+    ]
+  },
+  "CP14-X22": {
+    "th": "นักร้องดาบปัญญา อาจิลุส",
+    "name": "Wisdom-Sword Singer Agilus",
+    "effects": [
+      "(When Summoned): Return all opposing Spirits/Ultimates with 6000 BP or less to their owners' hands. For each Spirit/Ultimate returned to the hand by this effect, put 1 core from the Void into your Reserve.",
+      "While you have 4 or more [Diva] Spirits, all your Spirits are unaffected by effects of opposing Spirits/Ultimates.",
+      "[Either Attack Step]: Your Bursts will not be discarded."
+    ]
+  },
+  "CP14-P01": {
+    "th": "อัลติเมท ซีคฟรีด เบบี้",
+    "name": "Ultimate-Siegfried Baby",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, your opponent must block if able, but is not required to block with an Ultimate. If this Ultimate is blocked by an opposing Spirit, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "CP14-X02A": {
+    "th": "จักรพรรดิมังกรมาร อัลติเมท ซีคฟรีด",
+    "name": "Demon Dragon Emperor Ultimate-Siegfried",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, when this Ultimate is blocked by an opposing Spirit, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking): When your opponent's Life is reduced by this Ultimate's attack, choose one: destroy 1 opposing Braved Spirit; or destroy 1 Brave of an opposing Braved Spirit."
+    ]
+  },
+  "CP14-X02D": {
+    "th": "จักรพรรดิมังกรมาร อัลติเมท ซีคฟรีด",
+    "name": "Demon Dragon Emperor Ultimate-Siegfried",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, when this Ultimate is blocked by an opposing Spirit, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking): When your opponent's Life is reduced by this Ultimate's attack, choose one: destroy 1 opposing Braved Spirit; or destroy 1 Brave of an opposing Braved Spirit."
+    ]
+  },
+  "CP14-X02E": {
+    "th": "จักรพรรดิมังกรมาร อัลติเมท ซีคฟรีด",
+    "name": "Demon Dragon Emperor Ultimate-Siegfried",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, when this Ultimate is blocked by an opposing Spirit, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking): When your opponent's Life is reduced by this Ultimate's attack, choose one: destroy 1 opposing Braved Spirit; or destroy 1 Brave of an opposing Braved Spirit."
+    ]
+  },
+  "CP14-X02R": {
+    "th": "จักรพรรดิมังกรมาร อัลติเมท ซีคฟรีด",
+    "name": "Demon Dragon Emperor Ultimate-Siegfried",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, when this Ultimate is blocked by an opposing Spirit, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking): When your opponent's Life is reduced by this Ultimate's attack, choose one: destroy 1 opposing Braved Spirit; or destroy 1 Brave of an opposing Braved Spirit."
+    ]
+  },
+  "CP14-X02S": {
+    "th": "จักรพรรดิมังกรมาร อัลติเมท ซีคฟรีด",
+    "name": "Demon Dragon Emperor Ultimate-Siegfried",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, when this Ultimate is blocked by an opposing Spirit, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking): When your opponent's Life is reduced by this Ultimate's attack, choose one: destroy 1 opposing Braved Spirit; or destroy 1 Brave of an opposing Braved Spirit."
+    ]
+  },
+  "CP14-X02T": {
+    "th": "จักรพรรดิมังกรมาร อัลติเมท ซีคฟรีด",
+    "name": "Demon Dragon Emperor Ultimate-Siegfried",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, when this Ultimate is blocked by an opposing Spirit, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking): When your opponent's Life is reduced by this Ultimate's attack, choose one: destroy 1 opposing Braved Spirit; or destroy 1 Brave of an opposing Braved Spirit."
+    ]
+  },
+  "CP14-X11": {
+    "th": "อัลติเมท อพอลโลดราก้อน",
+    "name": "Ultimate-Apollodragon",
+    "effects": [
+      "(When Attacking): You can designate 1 refreshed opposing Spirit and attack that Spirit.",
+      "Double U Trigger (When Attacking): For each time the U Trigger hits, destroy 1 opposing Spirit with 9000 BP or less. Double Hit: When the U Trigger hits 2 times, also send 1 core from your opponent's Life to their Reserve. (Double U Trigger: Put the top 2 cards of your opponent's deck into the trash. Each card with a cost lower than this Ultimate's is treated as a hit.)"
+    ]
+  },
+  "CP14-X12": {
+    "th": "อัลติเมท สไตรค์เวิร์ม",
+    "name": "Ultimate-Strikeworm",
+    "effects": [
+      "[Opponent's Attack Step]: When an opposing Ultimate attacks, refresh this Ultimate.",
+      "Double U Trigger (When Blocking): For each time the U Trigger hits, return 1 opposing Spirit that is not in battle to its owner's hand. Double Hit: When the U Trigger hits 2 times, also discard 1 of your opponent's Bursts. (Double U Trigger: Put the top 2 cards of your opponent's deck into the trash. Each card with a cost lower than this Ultimate's is treated as a hit.)"
+    ]
+  },
+  "CP14-X13": {
+    "th": "มังกรจ้าวสูงสุด อัลติเมท ยามาโตะ",
+    "name": "Supreme Lord Dragon Ultimate-Yamato",
+    "effects": [
+      "After you lose Life: When your Life is 3 or less, destroy 1 opposing Ultimate with 20000 BP or less. After this effect resolves, summon this Ultimate card.",
+      "U Trigger (When Attacking): When U Trigger hits, this turn, when one of your Ultimates is blocked by an opposing Spirit, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "CP14-X14A": {
+    "th": "จักรพรรดิมังกรดาบเจิดจรัส ไชนิ่ง-ริวแมน",
+    "name": "Radiant Sword Dragon Emperor Shining-Ryuman",
+    "effects": [
+      "U Draw Blade (When Summoned): You can summon any number of [Saber] Brave cards from your hand with a total cost of 7 or less without paying their costs. When a Brave is summoned by this effect, draw 1 card.",
+      "(When Attacking while Braved): This turn, all your Braved Ultimates get BP +3000."
+    ]
+  },
+  "CP14-X14D": {
+    "th": "จักรพรรดิมังกรดาบเจิดจรัส ไชนิ่ง-ริวแมน",
+    "name": "Radiant Sword Dragon Emperor Shining-Ryuman",
+    "effects": [
+      "U Draw Blade (When Summoned): You can summon any number of [Saber] Brave cards from your hand with a total cost of 7 or less without paying their costs. When a Brave is summoned by this effect, draw 1 card.",
+      "(When Attacking while Braved): This turn, all your Braved Ultimates get BP +3000."
+    ]
+  },
+  "CP14-X14E": {
+    "th": "จักรพรรดิมังกรดาบเจิดจรัส ไชนิ่ง-ริวแมน",
+    "name": "Radiant Sword Dragon Emperor Shining-Ryuman",
+    "effects": [
+      "U Draw Blade (When Summoned): You can summon any number of [Saber] Brave cards from your hand with a total cost of 7 or less without paying their costs. When a Brave is summoned by this effect, draw 1 card.",
+      "(When Attacking while Braved): This turn, all your Braved Ultimates get BP +3000."
+    ]
+  },
+  "CP14-X14R": {
+    "th": "จักรพรรดิมังกรดาบเจิดจรัส ไชนิ่ง-ริวแมน",
+    "name": "Radiant Sword Dragon Emperor Shining-Ryuman",
+    "effects": [
+      "U Draw Blade (When Summoned): You can summon any number of [Saber] Brave cards from your hand with a total cost of 7 or less without paying their costs. When a Brave is summoned by this effect, draw 1 card.",
+      "(When Attacking while Braved): This turn, all your Braved Ultimates get BP +3000."
+    ]
+  },
+  "CP14-X14S": {
+    "th": "จักรพรรดิมังกรดาบเจิดจรัส ไชนิ่ง-ริวแมน",
+    "name": "Radiant Sword Dragon Emperor Shining-Ryuman",
+    "effects": [
+      "U Draw Blade (When Summoned): You can summon any number of [Saber] Brave cards from your hand with a total cost of 7 or less without paying their costs. When a Brave is summoned by this effect, draw 1 card.",
+      "(When Attacking while Braved): This turn, all your Braved Ultimates get BP +3000."
+    ]
+  },
+  "CP14-X14T": {
+    "th": "จักรพรรดิมังกรดาบเจิดจรัส ไชนิ่ง-ริวแมน",
+    "name": "Radiant Sword Dragon Emperor Shining-Ryuman",
+    "effects": [
+      "U Draw Blade (When Summoned): You can summon any number of [Saber] Brave cards from your hand with a total cost of 7 or less without paying their costs. When a Brave is summoned by this effect, draw 1 card.",
+      "(When Attacking while Braved): This turn, all your Braved Ultimates get BP +3000."
+    ]
+  },
+  "P-P066": {
+    "th": "พริซมอร์โฟ",
+    "name": "Prismorpho",
+    "effects": [
+      "This Spirit's color and Gems are also treated as red/purple/white/yellow/blue."
+    ]
+  },
+  "P14-P41": {
+    "th": "ดาบราชาดารา อัลเฟกก้า",
+    "name": "Star King Sword Alphecca",
+    "effects": [
+      "[LV1] (When this Brave is Summoned): Destroy 1 Brave of an opposing Braved Spirit. When your Life is 3 or less, destroy 1 Brave of an opposing Braved Spirit/Ultimate instead.",
+      "[Braved] (When Attacking while Braved): For each 1 Braved Spirit/Ultimate you have, this Spirit/Ultimate gets BP +2000."
+    ]
+  },
+  "P14-P20": {
+    "th": "บูบูแทรป",
+    "name": "Bubu Trap",
+    "effects": [
+      "Exhaust all Spirits."
+    ]
+  },
+  "P14-P30": {
+    "th": "อัลติเมทรีเทิร์น",
+    "name": "Ultimate-Return",
+    "effects": [
+      "After one of your Ultimates on the field is destroyed by the opponent: Summon 1 [Supreme Dragon] Ultimate card from your trash that was destroyed as the condition for activating this Burst, without paying its cost. Then, you can pay this card's cost to activate its Flash effect.",
+      "This turn, 1 Spirit/Ultimate gets BP +4000."
+    ]
+  },
+  "P14-P19": {
+    "th": "โลกผลึก",
+    "name": "Crystal World",
+    "effects": [
+      "[Opponent's Attack Step]: All your Spirits that are in battle with an Ultimate get BP +5000.",
+      "[Your Attack Step]: When one of your Braved Spirits is blocked, put 1 core from the Void on one of your Spirits."
+    ]
+  },
+  "P14-P33": {
+    "th": "มาเลออน-ฮาวล์",
+    "name": "Maleon-Howl",
+    "effects": [
+      "[Your Main Step]: You can exhaust this Nexus to choose 1 color from red/purple/green/white/yellow/blue. This step, this Nexus gains 1 additional Gem of the chosen color.",
+      "[Your Main Step]: You can exhaust this Nexus to choose 2 colors from red/purple/green/white/yellow/blue. This step, this Nexus gains 1 additional Gem of each chosen color."
+    ]
+  },
+  "P14-P01": {
+    "th": "สโตนเอจ ดรากแมน",
+    "name": "Stone Age Dragman",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Spirit with 3000 BP or less. When you have an Ultimate, destroy 1 opposing Spirit with 5000 BP or less instead."
+    ]
+  },
+  "P14-P02": {
+    "th": "เดธเดมอน",
+    "name": "Death Demon",
+    "effects": [
+      "(When Summoned): Send 1 core from each opposing Spirit with cost 3 or less to your opponent's Reserve. When you have an Ultimate, the cores sent by this effect go to your opponent's trash instead."
+    ]
+  },
+  "P14-P03": {
+    "th": "ลีฟเบรเกอร์",
+    "name": "Leaf Breaker",
+    "effects": [
+      "(When Attacking): Put 1 core from the Void on one of your Ultimates. Rush (1 red Gem): Destroy 1 opposing Spirit with 4000 BP or less."
+    ]
+  },
+  "P14-P04": {
+    "th": "พลปืนใหญ่ มิทเชล",
+    "name": "Cannoneer Mitchell",
+    "effects": [
+      "(When Summoned): Return any number of opposing Spirits with a total BP of 5000 or less to their owners' hands.",
+      "While you have an Ultimate, this Spirit is unaffected by effects of opposing Spirits."
+    ]
+  },
+  "P14-P05": {
+    "th": "เทวดา โปรติเอล",
+    "name": "Angel Protiel",
+    "effects": [
+      "(When Destroyed by the Opponent): Draw 1 card. When you have an Ultimate, also return this Spirit to your hand."
+    ]
+  },
+  "P14-P06": {
+    "th": "โรลเลอร์ โกเลม",
+    "name": "Roller Golem",
+    "effects": [
+      "Crush (When Attacking): Discard from the top of your opponent's deck a number of cards equal to this Spirit's LV.",
+      "While you have an Ultimate, when one of your Spirits with Crush is destroyed by the opponent, discard from the top of your opponent's deck a number of cards equal to the cost of the destroyed Spirit."
+    ]
+  },
+  "P14-P10": {
+    "th": "แทงค์ โมบิล เชอร์ชิล",
+    "name": "Tank Mobile Churchill",
+    "effects": [
+      "Ultra Shield: Purple — This Spirit is unaffected by effects of your opponent's purple Spirits/Ultimates/Nexuses/Magic."
+    ]
+  },
+  "P14-P13": {
+    "th": "อัศวินโจรสลัด เบรนดัน",
+    "name": "Pirate Knight Brendan",
+    "effects": [
+      "Summon Bolt: Cost 5 (When Attacking/Blocking): When the battle ends, you can destroy this Spirit to summon 1 Spirit card with cost 5 and the same family as this Spirit from your hand without paying its cost."
+    ]
+  },
+  "P14-P14": {
+    "th": "สัตว์เขายมโลก อามด์-เกียส",
+    "name": "Underworld Horned Beast Amd-Gias",
+    "effects": [
+      "(When Destroyed): You can discard 1 card from your hand to destroy 1 Brave of an opposing Braved Spirit."
+    ]
+  },
+  "P14-P16": {
+    "th": "กรีเฟีย-ดาร์ค",
+    "name": "Griffia-Dark",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Griffia-Dark\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card.",
+      "(When Attacking): This turn, 1 opposing Spirit gets BP -3000."
+    ]
+  }
+}

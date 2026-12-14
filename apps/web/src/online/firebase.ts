@@ -6,6 +6,7 @@ import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, signInAnonymously } from 'firebase/auth';
 import { get, getDatabase, goOffline, goOnline, limitToLast, onChildAdded, onDisconnect, onValue, query, ref, remove, runTransaction, set, type Database } from 'firebase/database';
 import { actionKey, decodeAction, encodeAction, type LobbyEntry, type RoomInfo, type Transport } from './transport';
+import { t } from '../i18n';
 
 const env = import.meta.env;
 export const firebaseConfig = {
@@ -23,7 +24,7 @@ let app: FirebaseApp | null = null;
 let db: Database | null = null;
 /** Firebase app ตัวเดียวของแอป (ห้องออนไลน์ + บัญชีผู้ใช้ใช้ร่วมกัน: uid เดียวกัน) */
 export function firebaseApp(): FirebaseApp {
-  if (!firebaseConfigured) throw new Error('ยังไม่ได้ตั้งค่า Firebase (apps/web/.env.local)');
+  if (!firebaseConfigured) throw new Error(t('ยังไม่ได้ตั้งค่า Firebase (apps/web/.env.local)'));
   app ??= initializeApp(firebaseConfig);
   return app;
 }
@@ -132,7 +133,7 @@ const rawTransport: Transport = {
 
   async createRoom(code, info) {
     const res = await runTransaction(roomRef(code), (cur) => (cur ? undefined : { ...info, createdAt: Date.now() }));
-    if (!res.committed) throw new Error('รหัสห้องนี้ถูกใช้แล้ว ลองใหม่อีกครั้ง');
+    if (!res.committed) throw new Error(t('รหัสห้องนี้ถูกใช้แล้ว ลองใหม่อีกครั้ง'));
   },
 
   async joinRoom(code, uid, deck, name) {
@@ -144,11 +145,11 @@ const rawTransport: Transport = {
       }
       const seats = cur.seats ?? {};
       if (seats.p2 && seats.p2 !== uid) {
-        reason = 'ห้องนี้เต็มแล้ว';
+        reason = t('ห้องนี้เต็มแล้ว');
         return undefined;
       }
       if (seats.p1 === uid) {
-        reason = 'คุณเป็นเจ้าของห้องนี้อยู่แล้ว';
+        reason = t('คุณเป็นเจ้าของห้องนี้อยู่แล้ว');
         return undefined;
       }
       cur.seats = { ...seats, p2: uid };
@@ -157,8 +158,8 @@ const rawTransport: Transport = {
       return cur;
     });
     const info = toInfo(res.snapshot.val());
-    if (!info) throw new Error('ไม่พบห้องนี้');
-    if (!res.committed || info.seats.p2 !== uid) throw new Error(reason || 'เข้าห้องไม่สำเร็จ');
+    if (!info) throw new Error(t('ไม่พบห้องนี้'));
+    if (!res.committed || info.seats.p2 !== uid) throw new Error(reason || t('เข้าห้องไม่สำเร็จ'));
     return info;
   },
 

@@ -10,6 +10,8 @@ import { account, playerId, useAccount } from '../account/account';
 import { cardArt } from '../assets';
 import { db, useGame } from '../store';
 import { BTN, Modal } from './Modal';
+import { t } from '../i18n';
+import { cardName } from '../i18n/cards';
 
 /** ภาพการ์ดตัดเฉพาะหน้า (รูปโปรไฟล์) */
 export function AvatarImg({ cardNo, className = '' }: { cardNo: string; className?: string }) {
@@ -33,8 +35,8 @@ export function AccountDialog({ onClose, fallbackAvatar, allowSyncNow }: { onClo
   // วางที่ body: ป้ายโปรไฟล์ที่เปิดหน้านี้ใช้ backdrop-blur ซึ่งทำให้ position: fixed ถูกจำกัดอยู่ในกรอบป้าย
   return createPortal(
     <Modal
-      title={picking ? 'เลือกรูปโปรไฟล์' : user ? 'บัญชีของฉัน' : 'เข้าสู่ระบบ'}
-      subtitle={backend === 'Firebase' ? undefined : 'โหมดทดสอบ: บัญชีจำลองในเครื่อง (ไม่ได้ใช้ Firebase)'}
+      title={picking ? t('เลือกรูปโปรไฟล์') : user ? t('บัญชีของฉัน') : t('เข้าสู่ระบบ')}
+      subtitle={backend === 'Firebase' ? undefined : t('โหมดทดสอบ: บัญชีจำลองในเครื่อง (ไม่ได้ใช้ Firebase)')}
       onClose={onClose}
     >
       {picking ? (
@@ -49,7 +51,7 @@ export function AccountDialog({ onClose, fallbackAvatar, allowSyncNow }: { onClo
       ) : (
         <>
           <ProfileEditor avatar={shown} onChangeAvatar={() => setPicking(true)} />
-          {!ready ? <div className="text-sm text-slate-400">กำลังตรวจสอบบัญชี…</div> : user ? <SignedIn allowSyncNow={!!allowSyncNow} /> : <SignInForm />}
+          {!ready ? <div className="text-sm text-slate-400">{t('กำลังตรวจสอบบัญชี…')}</div> : user ? <SignedIn allowSyncNow={!!allowSyncNow} /> : <SignInForm />}
           {error && <div className="rounded-lg bg-rose-950/60 px-3 py-2 text-sm font-semibold text-rose-200 ring-1 ring-rose-400/40">{error}</div>}
         </>
       )}
@@ -67,9 +69,9 @@ function ProfileEditor({ avatar, onChangeAvatar }: { avatar: string; onChangeAva
   useEffect(() => setDraft(name), [name]);
   return (
     <div className="flex items-center gap-4">
-      <button type="button" onClick={onChangeAvatar} className="group relative shrink-0" title="เปลี่ยนรูปโปรไฟล์">
+      <button type="button" onClick={onChangeAvatar} className="group relative shrink-0" title={t('เปลี่ยนรูปโปรไฟล์')}>
         <AvatarImg cardNo={avatar} className="h-20 w-20 rounded-2xl ring-2 ring-yellow-300/80" />
-        <span className="absolute inset-x-0 bottom-0 rounded-b-2xl bg-black/70 py-0.5 text-center text-[11px] font-bold text-white opacity-80 group-hover:opacity-100">เปลี่ยนรูป</span>
+        <span className="absolute inset-x-0 bottom-0 rounded-b-2xl bg-black/70 py-0.5 text-center text-[11px] font-bold text-white opacity-80 group-hover:opacity-100">{t('เปลี่ยนรูป')}</span>
       </button>
       <form
         className="flex min-w-0 flex-1 flex-col gap-1"
@@ -79,7 +81,7 @@ function ProfileEditor({ avatar, onChangeAvatar }: { avatar: string; onChangeAva
         }}
       >
         <label className="text-xs text-slate-400" htmlFor="acc-name">
-          ชื่อผู้เล่น (ไม่เกิน 16 ตัวอักษร)
+          {t('ชื่อผู้เล่น (ไม่เกิน 16 ตัวอักษร)')}
         </label>
         <div className="flex gap-2">
           <input
@@ -91,7 +93,7 @@ function ProfileEditor({ avatar, onChangeAvatar }: { avatar: string; onChangeAva
             className="min-w-0 flex-1 rounded-lg bg-slate-800 px-3 py-2 text-base font-bold text-white ring-1 ring-white/15 outline-none focus:ring-yellow-300"
           />
           <button type="submit" className={BTN.secondary} disabled={draft.trim() === name}>
-            บันทึก
+            {t('บันทึก')}
           </button>
         </div>
       </form>
@@ -103,9 +105,9 @@ function SignedIn({ allowSyncNow }: { allowSyncNow: boolean }) {
   const { user, syncing, lastSync } = useAccount();
   if (!user) return null;
   const rows: [string, React.ReactNode][] = [
-    [user.provider === 'google' ? 'Google' : 'อีเมล', <span className="truncate">{user.email ?? '—'}</span>],
+    [user.provider === 'google' ? 'Google' : t('อีเมล'), <span className="truncate">{user.email ?? '—'}</span>],
     ['Player ID', playerId(user.uid)],
-    ['ซิงก์ข้อมูล', <span className={syncing ? 'text-sky-300' : 'text-emerald-300'}>{syncing ? 'กำลังซิงก์…' : lastSync ? `ล่าสุด ${time(lastSync)}` : 'รอซิงก์'}</span>],
+    [t('ซิงก์ข้อมูล'), <span className={syncing ? 'text-sky-300' : 'text-emerald-300'}>{syncing ? t('กำลังซิงก์…') : lastSync ? t('ล่าสุด {time}', { time: time(lastSync) }) : t('รอซิงก์')}</span>],
   ];
   return (
     <div className="flex flex-col gap-3">
@@ -120,11 +122,11 @@ function SignedIn({ allowSyncNow }: { allowSyncNow: boolean }) {
       <div className="flex items-center gap-2">
         {allowSyncNow && (
           <button type="button" className={BTN.secondary} onClick={() => void account.syncNow()} disabled={syncing}>
-            ซิงก์ตอนนี้
+            {t('ซิงก์ตอนนี้')}
           </button>
         )}
-        <button type="button" className={`${BTN.ghost} ml-auto`} onClick={() => void account.signOut()} title="ข้อมูลในเครื่องนี้ยังอยู่">
-          ออกจากระบบ
+        <button type="button" className={`${BTN.ghost} ml-auto`} onClick={() => void account.signOut()} title={t('ข้อมูลในเครื่องนี้ยังอยู่')}>
+          {t('ออกจากระบบ')}
         </button>
       </div>
     </div>
@@ -150,7 +152,7 @@ export function SignInForm() {
   const input = 'w-full rounded-lg bg-slate-800 px-3 py-2 text-sm text-white ring-1 ring-white/15 outline-none focus:ring-sky-300';
   return (
     <div className="flex flex-col gap-3">
-      <div className="text-sm text-slate-300">ชื่อ รูปโปรไฟล์ เด็คที่จัดไว้ และการตั้งค่า เก็บไว้ในบัญชี ใช้ต่อได้ทุกเครื่อง</div>
+      <div className="text-sm text-slate-300">{t('ชื่อ รูปโปรไฟล์ เด็คที่จัดไว้ และการตั้งค่า เก็บไว้ในบัญชี ใช้ต่อได้ทุกเครื่อง')}</div>
       <button
         type="button"
         disabled={busy}
@@ -158,11 +160,11 @@ export function SignInForm() {
         className="flex items-center justify-center gap-3 rounded-lg bg-white px-4 py-2.5 text-sm font-bold text-slate-900 shadow transition hover:bg-slate-100 disabled:opacity-50"
       >
         <GoogleMark />
-        เข้าสู่ระบบด้วย Google
+        {t('เข้าสู่ระบบด้วย Google')}
       </button>
       <div className="flex items-center gap-3 text-xs text-slate-500">
         <span className="h-px flex-1 bg-white/10" />
-        หรือใช้อีเมล
+        {t('หรือใช้อีเมล')}
         <span className="h-px flex-1 bg-white/10" />
       </div>
       <div className="flex gap-1 rounded-lg bg-slate-900/70 p-1 text-sm font-bold">
@@ -173,7 +175,7 @@ export function SignInForm() {
             onClick={() => (setMode(m), setNote(null))}
             className={`flex-1 rounded-md py-1.5 transition ${mode === m ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:bg-white/10'}`}
           >
-            {m === 'in' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก'}
+            {m === 'in' ? t('เข้าสู่ระบบ') : t('สมัครสมาชิก')}
           </button>
         ))}
       </div>
@@ -185,33 +187,33 @@ export function SignInForm() {
           void go(() => (mode === 'in' ? account.signInEmail(email, password) : account.signUpEmail(email, password)));
         }}
       >
-        <input className={input} type="email" autoComplete="email" placeholder="อีเมล" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <input className={input} type="email" autoComplete="email" placeholder={t('อีเมล')} value={email} onChange={(e) => setEmail(e.target.value)} required />
         <input
           className={input}
           type="password"
           autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
-          placeholder={mode === 'in' ? 'รหัสผ่าน' : 'รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)'}
+          placeholder={mode === 'in' ? t('รหัสผ่าน') : t('รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)')}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
           minLength={mode === 'up' ? 6 : undefined}
         />
         {mode === 'up' && (
-          <input className={input} type="password" autoComplete="new-password" placeholder="ยืนยันรหัสผ่าน" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
+          <input className={input} type="password" autoComplete="new-password" placeholder={t('ยืนยันรหัสผ่าน')} value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
         )}
-        {mismatch && <div className="text-xs font-semibold text-rose-300">รหัสผ่านทั้งสองช่องไม่ตรงกัน</div>}
+        {mismatch && <div className="text-xs font-semibold text-rose-300">{t('รหัสผ่านทั้งสองช่องไม่ตรงกัน')}</div>}
         <div className="flex items-center gap-2">
           <button type="submit" className={BTN.primary} disabled={busy || mismatch}>
-            {busy ? 'กำลังดำเนินการ…' : mode === 'in' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก'}
+            {busy ? t('กำลังดำเนินการ…') : mode === 'in' ? t('เข้าสู่ระบบ') : t('สมัครสมาชิก')}
           </button>
           {mode === 'in' && (
             <button
               type="button"
               className={BTN.ghost}
               disabled={busy}
-              onClick={() => (email.trim() ? void go(() => account.resetPassword(email), `ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่ ${email.trim()} แล้ว`) : setNote('กรอกอีเมลก่อน แล้วกด "ลืมรหัสผ่าน"'))}
+              onClick={() => (email.trim() ? void go(() => account.resetPassword(email), t('ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่ {email} แล้ว', { email: email.trim() })) : setNote(t('กรอกอีเมลก่อน แล้วกด "ลืมรหัสผ่าน"')))}
             >
-              ลืมรหัสผ่าน
+              {t('ลืมรหัสผ่าน')}
             </button>
           )}
         </div>
@@ -222,7 +224,7 @@ export function SignInForm() {
 }
 
 /** เลือกรูปโปรไฟล์จากภาพการ์ดในเกม (X-Rare ขึ้นก่อน · ค้นหาตามชื่อ) · cancelLabel = ข้อความปุ่มย้อนกลับ */
-export function AvatarPicker({ current, onPick, onCancel, cancelLabel = 'ย้อนกลับ' }: { current: string; onPick: (cardNo: string) => void; onCancel: () => void; cancelLabel?: string }) {
+export function AvatarPicker({ current, onPick, onCancel, cancelLabel = t('ย้อนกลับ') }: { current: string; onPick: (cardNo: string) => void; onCancel: () => void; cancelLabel?: string }) {
   const [q, setQ] = useState('');
   const all = useMemo(
     () =>
@@ -232,7 +234,7 @@ export function AvatarPicker({ current, onPick, onCancel, cancelLabel = 'ย้�
         .sort((a, b) => Number(isXRare(b)) - Number(isXRare(a))),
     [],
   );
-  const list = q.trim() ? all.filter((c) => c.name.includes(q.trim())) : all;
+  const list = q.trim() ? all.filter((c) => c.name.includes(q.trim()) || cardName(c).toLowerCase().includes(q.trim().toLowerCase())) : all;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex gap-2">
@@ -240,7 +242,7 @@ export function AvatarPicker({ current, onPick, onCancel, cancelLabel = 'ย้�
           autoFocus
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="ค้นหาชื่อการ์ด"
+          placeholder={t('ค้นหาชื่อการ์ด')}
           className="min-w-0 flex-1 rounded-lg bg-slate-800 px-3 py-2 text-sm text-white ring-1 ring-white/15 outline-none focus:ring-yellow-300"
         />
         <button type="button" className={BTN.ghost} onClick={onCancel}>
@@ -252,7 +254,7 @@ export function AvatarPicker({ current, onPick, onCancel, cancelLabel = 'ย้�
           <button
             key={c.cardNo}
             type="button"
-            title={c.name}
+            title={cardName(c)}
             onClick={() => onPick(c.cardNo)}
             className={`rounded-xl transition hover:scale-105 ${c.cardNo === current ? 'ring-2 ring-yellow-300' : 'ring-1 ring-white/10 hover:ring-white/40'}`}
           >
@@ -260,7 +262,7 @@ export function AvatarPicker({ current, onPick, onCancel, cancelLabel = 'ย้�
           </button>
         ))}
       </div>
-      {list.length === 0 && <div className="text-sm text-slate-400">ไม่พบการ์ดชื่อนี้</div>}
+      {list.length === 0 && <div className="text-sm text-slate-400">{t('ไม่พบการ์ดชื่อนี้')}</div>}
     </div>
   );
 }

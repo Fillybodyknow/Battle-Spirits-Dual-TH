@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import { create } from 'zustand';
 import { BTN } from './Modal';
 import { portalRoot } from '../portal';
+import { t } from '../i18n';
 
 interface Ask {
   id: number;
@@ -29,12 +30,12 @@ function push(a: Omit<Ask, 'id' | 'resolve'>): Promise<boolean> {
 
 /** ถามยืนยัน: true = ยืนยัน · false = ยกเลิก (กด Esc / แตะพื้นหลัง = ยกเลิก) */
 export function askConfirm(message: string, opts: { confirm?: string; cancel?: string; danger?: boolean } = {}): Promise<boolean> {
-  return push({ message, confirm: opts.confirm ?? 'ยืนยัน', cancel: opts.cancel ?? 'ยกเลิก', ...(opts.danger ? { danger: true } : {}) });
+  return push({ message, confirm: opts.confirm ?? t('ยืนยัน'), cancel: opts.cancel ?? t('ยกเลิก'), ...(opts.danger ? { danger: true } : {}) });
 }
 
 /** แจ้งเตือน (ปุ่มตกลงปุ่มเดียว) */
 export function notice(message: string): Promise<void> {
-  return push({ message, confirm: 'ตกลง', cancel: null }).then(() => undefined);
+  return push({ message, confirm: t('ตกลง'), cancel: null }).then(() => undefined);
 }
 
 export function ConfirmHost() {

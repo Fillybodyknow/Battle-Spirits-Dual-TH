@@ -1,0 +1,126 @@
+{
+  "SD19-R013": {
+    "th": "นีโอ ดับเบิ้ลดรอว์",
+    "name": "Neo Double Draw",
+    "effects": [
+      "Draw 2 cards. While you have an Ultimate, also draw 1 card.",
+      "This turn, 1 Spirit/Ultimate gets BP +1000."
+    ]
+  },
+  "SD19-C014": {
+    "th": "เบลซซิ่งเบิร์ส",
+    "name": "Blazing Burst",
+    "effects": [
+      "After you lose Life: Destroy 1 opposing Spirit with 5000 BP or less. Then, you can pay this card's cost to activate its Flash effect.",
+      "You can destroy 1 of your red Spirits to make it so that, this turn, your Life is reduced by only 1 at a time by attacks of opposing Spirits."
+    ]
+  },
+  "SD19-U015": {
+    "th": "เฟลมสปาร์ค",
+    "name": "Flame Spark",
+    "effects": [
+      "Destroy any number of opposing Spirits with a total BP of 5000 or less. When a Spirit is destroyed by this effect, return 1 Spirit card from your trash to your hand."
+    ]
+  },
+  "SD19-C016": {
+    "th": "นีโอ เฟลมเทมเพส",
+    "name": "Neo Flame Tempest",
+    "effects": [
+      "Choose one: destroy 1 opposing Spirit with 8000 BP or less; or destroy all Spirits with 4000 BP or less."
+    ]
+  },
+  "SD19-U011": {
+    "th": "หมู่บ้านของนักล่า",
+    "name": "Hunters' Village",
+    "effects": [
+      "[Your Attack Step]: All your red Spirits/Ultimates get BP +2000.",
+      "[Opponent's Attack Step]: When your Life is reduced by your opponent, destroy 1 opposing Spirit with 4000 BP or less. While you have an Ultimate, destroy 1 opposing Spirit with 5000 BP or less instead."
+    ]
+  },
+  "SD19-U012": {
+    "th": "ท้องฟ้ารุ่งอรุณสีชาด",
+    "name": "Vermilion Dawn Sky",
+    "effects": [
+      "[Your Attack Step]: When the first attack of the turn is made by one of your Ultimates, draw 1 card.",
+      "[Your Attack Step]: When an opposing Spirit is destroyed by a BP comparison, destroy 1 opposing Nexus."
+    ]
+  },
+  "SD19-C001": {
+    "th": "ไฟซาร์ด",
+    "name": "Firezard",
+    "effects": []
+  },
+  "SD19-U002": {
+    "th": "มุเก็นดรา",
+    "name": "Mugendra",
+    "effects": [
+      "This Spirit's color and Gems are also treated as white."
+    ]
+  },
+  "SD19-C003": {
+    "th": "รุคกี้ ริวแมน",
+    "name": "Rookie Ryuman",
+    "effects": [
+      "(When Attacking): Draw 1 card."
+    ]
+  },
+  "SD19-C004": {
+    "th": "บัซ ริวแมน",
+    "name": "Buzz Ryuman",
+    "effects": [
+      "(When Destroyed): Destroy 1 opposing Spirit with 4000 BP or less."
+    ]
+  },
+  "SD19-C005": {
+    "th": "เอดจ์วูล์ฟ",
+    "name": "Edgewolf",
+    "effects": [
+      "(When Attacking): This Spirit gets BP +3000. While you have an Ultimate, this Spirit also gets BP +3000."
+    ]
+  },
+  "SD19-C006": {
+    "th": "ดรากอไนท์",
+    "name": "Dragoknight",
+    "effects": [
+      "(When Summoned): When you have an Ultimate, destroy 1 opposing Nexus.",
+      "(When Attacking): Draw 1 card."
+    ]
+  },
+  "SD19-C007": {
+    "th": "ไอเซนดราก้อน",
+    "name": "Eisendragon",
+    "effects": [
+      "(When Attacking/Blocking): Destroy 1 opposing Spirit with 3000 BP or less. When you have an Ultimate, also draw 1 card."
+    ]
+  },
+  "SD19-U008": {
+    "th": "อัลติเมท โกราดอน",
+    "name": "Ultimate-Goradon",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, your opponent must block if able, but is not required to block with an Ultimate. If this Ultimate is blocked by an opposing Spirit, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD19-U009": {
+    "th": "ดรากุโนะ ทหารสุดยอด",
+    "name": "Dragono Supreme Soldier",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, your opponent must block if able, but is not required to block with an Ultimate. If this Ultimate is blocked by an opposing Spirit, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD19-M010": {
+    "th": "อัลติเมท มา-กู",
+    "name": "Ultimate-Ma-Gu",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit with 6000 BP or less.",
+      "U Trigger (When Attacking): When U Trigger hits, your opponent must block if able, but is not required to block with an Ultimate. If this Ultimate is blocked by an opposing Spirit, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD19-X01": {
+    "th": "อัลติเมท ซีคฟรีด",
+    "name": "Ultimate-Siegfried",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, your opponent must block if able, but is not required to block with an Ultimate. If this Ultimate is blocked by an opposing Spirit, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "Flash True-Evolution (When Attacking): You can move 1 core from your Spirits onto this Ultimate to give this Ultimate BP +3000."
+    ]
+  }
+}

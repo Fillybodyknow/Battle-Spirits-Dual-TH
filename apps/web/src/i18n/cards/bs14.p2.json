@@ -1,0 +1,240 @@
+{
+  "BS24-C033": {
+    "th": "กรอสชูลิซาร์ด",
+    "name": "Grossular Lizard",
+    "effects": [
+      "When this Spirit is destroyed while refreshed, it stays on the field exhausted.",
+      "(When Blocking): This Spirit gets BP +3000."
+    ]
+  },
+  "BS24-C034": {
+    "th": "แทงก์โมบิล ไทป์ 90",
+    "name": "Tank Mobile Type 90",
+    "effects": [
+      "(When Blocking): This Spirit gets BP +3000. When you have an Ultimate, also return 1 Brave of an opposing Braved Spirit to its owner's hand."
+    ]
+  },
+  "BS24-M035": {
+    "th": "การ์เน็ตดราก้อน",
+    "name": "Garnet Dragon",
+    "effects": [
+      "This Spirit's color and Gem are also treated as red.",
+      "[Opponent's Attack Step]: All your [Armored Dragon]/[Dragonkin] Spirits can block even while exhausted.",
+      "Heavy Shield: Red/Purple/White/Blue — This Spirit is unaffected by effects of your opponent's red/purple/white/blue Spirits/Braves/Nexuses/Magic."
+    ]
+  },
+  "BS24-C036": {
+    "th": "เบิร์สเทอร์เทิล",
+    "name": "Burst Turtle",
+    "effects": [
+      "After one of your Spirits is destroyed by the opponent: Return 1 opposing Spirit to its owner's hand. After this effect resolves, summon this Spirit card without paying its cost.",
+      "The decks of all players will not be discarded. While you have an Ultimate, this Spirit is also unaffected by opposing Spirit effects."
+    ]
+  },
+  "BS24-C037": {
+    "th": "สแครปแมมมอธ",
+    "name": "Scrap Mammoth",
+    "effects": [
+      "(When Attacking): You can discard 1 opposing Burst to return 1 opposing Spirit to its owner's hand.",
+      "This Spirit's color and Gem are also treated as purple."
+    ]
+  },
+  "BS24-R038": {
+    "th": "จักรพรรดิป้อมปราการแห่งนภา คิงฟอร์เทรส",
+    "name": "Sky-Fortress Emperor King Fortress",
+    "effects": [
+      "(When Summoned): For each [Weapon] Spirit/Ultimate you have, return 1 opposing Spirit to its owner's hand. For each Spirit returned to hand, put 1 core from the Void into your Reserve.",
+      "When any of your [Weapon] Spirits would be depleted by an effect that is not from an opposing Ultimate, you can put any number of cores from your Reserve onto those Spirits to have them stay on the field refreshed."
+    ]
+  },
+  "BS24-U039": {
+    "th": "ไวเวิร์นเบริล",
+    "name": "Wyvern Beryl",
+    "effects": [
+      "While you have an Ultimate, this Spirit card in your hand has cost 5.",
+      "(When Summoned): You can return 1 Brave of an opposing Braved Spirit to the top of its owner's deck.",
+      "[Your Attack Step]: When one of your Ultimates attacks, this Spirit refreshes."
+    ]
+  },
+  "BS24-C011": {
+    "th": "วันอายด์ดีมอน",
+    "name": "One-Eyed Demon",
+    "effects": [
+      "Spirit Soul: Purple — When you summon an Ultimate card, this Spirit gains 1 additional purple Gem."
+    ]
+  },
+  "BS24-C012": {
+    "th": "แก๊สอุซางิ",
+    "name": "Gas Usagi",
+    "effects": [
+      "(When Summoned): For each of your Spirits/Ultimates, discard 1 face-up card in your opponent's Removed Zone."
+    ]
+  },
+  "BS24-C013": {
+    "th": "เธิร์ดอายส์ สเนก",
+    "name": "Third Eyes Snake",
+    "effects": [
+      "When your opponent would add cores from the Void by an effect, those cores are put on this Spirit instead."
+    ]
+  },
+  "BS24-C014": {
+    "th": "สึจิกุดีมอน",
+    "name": "Tsuchigu Demon",
+    "effects": [
+      "Curse (When Attacking): When the battle ends, destroy 1 opposing Spirit that was blocking when the battle result was determined.",
+      "[Your Main Step]: When you summon a Spirit card with Destructive Curse from your hand, that card's cost gets -1."
+    ]
+  },
+  "BS24-M015": {
+    "th": "แบทไนท์",
+    "name": "Bat Knight",
+    "effects": [
+      "(When Summoned): Draw 1 card. When you have an Ultimate, also draw 1 more card.",
+      "Curse (When Attacking): When the battle ends, destroy 1 opposing Spirit that was blocking when the battle result was determined."
+    ]
+  },
+  "BS24-C016": {
+    "th": "เมซุดีมอน",
+    "name": "Mezu Demon",
+    "effects": [
+      "(When Attacking): You can discard 1 purple card from your hand to send 1 core on an opposing Spirit to your opponent's Reserve. Rush: <Red Gem> (While you have a red Gem, the effects below activate) (1 red Gem): Destroy 1 opposing Nexus. (2 red Gems): Draw 1 card."
+    ]
+  },
+  "BS24-C017": {
+    "th": "เคิร์สการ์กอยล์",
+    "name": "Curse Gargoyle",
+    "effects": [
+      "Curse (When Attacking): When the battle ends, destroy 1 opposing Spirit that was blocking when the battle result was determined.",
+      "(When Destroyed by the Opponent): Send 2 cores on opposing Spirits to your opponent's Reserve. When you have an Ultimate, also draw 2 cards."
+    ]
+  },
+  "BS24-U018": {
+    "th": "ราชาสมิงนรก โอเซโร",
+    "name": "Hell Beast King Osero",
+    "effects": [
+      "(When Summoned): Send cores on 1 opposing Spirit to your opponent's Reserve until 1 core remains on that Spirit. When you have an Ultimate, also destroy 1 Brave of an opposing Braved Spirit.",
+      "This Spirit's color and Gem are also treated as red."
+    ]
+  },
+  "BS24-R019": {
+    "th": "มังกรอสรพิษพุทธ คานอน",
+    "name": "Buddha Serpent Dragon Kannon",
+    "effects": [
+      "While you have an Ultimate, this Spirit card in your hand has cost 5.",
+      "Charge: [Core Removal effects] to the Reserve that are not from your Ultimates remove 1 more core.",
+      "(When Attacking/Blocking): Send 1 core on an opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BS24-X02": {
+    "th": "สามผู้ยิ่งใหญ่แห่งยมโลก ควีน เมดูค",
+    "name": "Three Great Ones of the Underworld Queen Meduk",
+    "effects": [
+      "Destructive Curse (When Destroyed by the Opponent): You can send 1 core from your opponent's Life to their trash to have this Spirit stay on the field refreshed.",
+      "[Opponent's Turn]: All your Spirits with Curse gain Destructive Curse.",
+      "When your opponent's Life is reduced by one of your Spirits with Destructive Curse, the core from your opponent's Life goes to the Void instead of the Reserve/trash."
+    ]
+  },
+  "BS24-C058": {
+    "th": "อัลติเมท ดรากซอรัส",
+    "name": "Ultimate-Dragsaurus",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Nexus.",
+      "U Trigger (When Attacking): When U Trigger hits, for each 1 cost of the card put into the trash, destroy 1 opposing Spirit with 10000 BP or less. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS24-U059": {
+    "th": "อัลติเมท ปเทราโทมาฮอว์ก",
+    "name": "Ultimate-Pteratomahawk",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit with 2 or more Gems.",
+      "U Trigger (When Attacking): When U Trigger hits, your opponent must block if able, but is not required to block with an Ultimate. If this Ultimate is blocked by an opposing Spirit, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS24-M060": {
+    "th": "ราชามังกรสูงสุด ริไวอา",
+    "name": "Supreme Dragon King Rivaia",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, your opponent must block if able, but is not required to block with an Ultimate. If this Ultimate is blocked by an opposing Spirit, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking): You can return 1 red Spirit card from your trash to your hand to destroy 1 opposing Braved Spirit."
+    ]
+  },
+  "BS24-X03": {
+    "th": "อัลติเมท ซีคฟรีเดน",
+    "name": "Ultimate-Siegfrieden",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, for each 1 cost of the card put into the trash, destroy 1 opposing Spirit with 10000 BP or less. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "[Opponent's Attack Step]: When one of your opponent's Ultimates attacks, you can discard 1 Ultimate card from your hand to refresh this Ultimate."
+    ]
+  },
+  "BS24-C068": {
+    "th": "อัลติเมท เอ็มพรา",
+    "name": "Ultimate-Empra",
+    "effects": [
+      "(When Attacking): Return 1 opposing Spirit with 2 or more Gems to its owner's hand.",
+      "U Trigger (When Attacking): When U Trigger hits, this Ultimate cannot be blocked by opposing Spirits. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS24-R069": {
+    "th": "อัลติเมท เฟนริล",
+    "name": "Ultimate-Fenrir",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, return 1 opposing Nexus to its owner's hand, and this Ultimate cannot be blocked by opposing Spirits. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "[Opponent's Attack Step]: All your Spirits/Ultimates get BP +3000."
+    ]
+  },
+  "BS24-U070": {
+    "th": "อัลติเมท เฟรยา",
+    "name": "Ultimate-Freya",
+    "effects": [
+      "(When Summoned): At the end of this turn, refresh all your white Ultimates.",
+      "U Trigger (When Attacking): When U Trigger hits, this Ultimate cannot be blocked by opposing Spirits. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS24-X06": {
+    "th": "เทพยักษ์สูงสุด อัลติเมท ธอร์",
+    "name": "Supreme Giant God Ultimate-Thor",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, return 1 opposing Nexus to its owner's hand, and this Ultimate cannot be blocked by opposing Spirits. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "[Opponent's Attack Step]: When an opposing Spirit with LV2 or less attacks, this Ultimate refreshes."
+    ]
+  },
+  "BS24-C061": {
+    "th": "อัลติเมท ชาซู",
+    "name": "Ultimate-Shazu",
+    "effects": [
+      "(When Destroyed): Exhaust 2 opposing Spirits.",
+      "U Trigger (When Attacking): When U Trigger hits, for each 1 cost of the card put into the trash, send 1 core on an opposing Spirit to your opponent's Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS24-C062": {
+    "th": "อัลติเมท ดาร์กวิตช์",
+    "name": "Ultimate-Darkwitch",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, for each 1 cost of the card put into the trash, send 1 core on an opposing Spirit to your opponent's Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS24-R063": {
+    "th": "อัลติเมท ซุ ไกน์",
+    "name": "Ultimate-Zu Gain",
+    "effects": [
+      "(When Summoned): When your opponent has 3 or more cards in hand, your opponent discards 1 card from their hand.",
+      "U Trigger (When Attacking): When U Trigger hits, send 1 core on an opposing Spirit to the Void. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS24-U064": {
+    "th": "อัลติเมท เควตซัลโคอาตล์",
+    "name": "Ultimate-Quetzalcoatl",
+    "effects": [
+      "[Your Turn]: When an opposing Spirit is depleted by one of your [Core Removal effects], you can put 1 core on one of your Ultimates onto your Life.",
+      "U Trigger (When Attacking): When U Trigger hits, send 1 core on an opposing Spirit to the Void. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS24-X04": {
+    "th": "อัลติเมท เดสเปราโด",
+    "name": "Ultimate-Desperado",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, for each 1 cost of the card put into the trash, send 1 core on an opposing Spirit to your opponent's Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "[Your Attack Step]: For each core in your opponent's Reserve/trash, this Ultimate gets BP +1000."
+    ]
+  }
+}

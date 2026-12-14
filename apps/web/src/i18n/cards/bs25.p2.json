@@ -1,0 +1,349 @@
+{
+  "BS30-R008": {
+    "th": "ผู้รอดชีวิต ชีลเดนริตเตอร์",
+    "name": "Survivor Shielden Ritter",
+    "effects": [
+      "Cards cannot be discarded from the decks of any player, and this Spirit cannot be destroyed by opposing effects.",
+      "[Either Attack Step]: When your purple Spirit/Ultimate cards are put into the trash by your opponent's U Trigger, after the U Trigger, you can summon all of those cards without paying their costs."
+    ]
+  },
+  "BS30-U009": {
+    "th": "โบน-เบิร์ด",
+    "name": "Bone-Bird",
+    "effects": [
+      "(When Summoned): Discard the top 3 cards of your deck, and draw 1 card."
+    ]
+  },
+  "BS30-C010": {
+    "th": "นักทวนนรก ชูโทริ",
+    "name": "Hell Lancer Shutori",
+    "effects": [
+      "(When Summoned): For each [Hell Lord] Spirit/Ultimate you have, send 1 core from 1 opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BS30-C011": {
+    "th": "โบน-กริฟฟอน",
+    "name": "Bone-Griffon",
+    "effects": [
+      "(When Attacking): Send 1 core from 1 opposing Spirit/Ultimate to your opponent's Reserve. When a Spirit/Ultimate is depleted by this effect, draw 1 card."
+    ]
+  },
+  "BS30-C012": {
+    "th": "ดาร์คเนส-เคานต์",
+    "name": "Darkness-Count",
+    "effects": [
+      "(When Summoned): Discard the top 6 cards of your deck. You can summon any number of [Saber] Brave cards from your trash without paying their costs. However, their \"(When this Brave is Summoned)\" effects do not activate.",
+      "When one of your [Sword Master] Spirits/Ultimates is destroyed by the opponent, draw 1 card."
+    ]
+  },
+  "BS30-U013": {
+    "th": "อัศวินตกสวรรค์ เบเลียลด์",
+    "name": "Fallen Knight Beliald",
+    "effects": [
+      "When an opposing Spirit/Ultimate with a card under it is depleted/destroyed, send 1 core from your opponent's Life to your opponent's Reserve.",
+      "Poison Blade: 3 (When Attacking/Blocking): Put 3 cards from the top of your opponent's deck face down under an opposing Spirit/Ultimate. Cards under it are discarded when that Spirit/Ultimate leaves the field."
+    ]
+  },
+  "BS30-C014": {
+    "th": "ชิมะรีส",
+    "name": "Shimarisu",
+    "effects": [
+      "Spirit Soul: Green — When you summon an Ultimate card, this Spirit gains 1 additional green Gem.",
+      "(When Destroyed by the Opponent): Put 2 cores from the Void into your Reserve."
+    ]
+  },
+  "BS30-C015": {
+    "th": "อุบาตะแมน",
+    "name": "Ubataman",
+    "effects": [
+      "[Either Main Step]: This Spirit gains 1 additional blue Gem. Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (1 blue Gem): The \"(When Summoned)\" effects of all players do not activate."
+    ]
+  },
+  "BS30-M016": {
+    "th": "โกมาดาระ",
+    "name": "Gomadara",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on this Spirit. While your opponent has a Burst set, also put 1 core from the Void on each of 2 of your green Spirits/Ultimates other than this Spirit."
+    ]
+  },
+  "BS30-R017": {
+    "th": "ฮอร์เน็ตส์ผู้ใช้หอก",
+    "name": "Spear-Wielding Hornets",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "(When Summoned during Either Attack Step): Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (1 blue Gem): Draw 2 cards. Then, discard 1 card from your hand."
+    ]
+  },
+  "BS30-C018": {
+    "th": "ผู้รอดชีวิต โคโรโค",
+    "name": "Survivor Koroko",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "Cards cannot be discarded from the decks of any player, and this Spirit cannot be destroyed by opposing effects."
+    ]
+  },
+  "BS30-C019": {
+    "th": "แมวเทพ ชิรอน",
+    "name": "Cat God Shiron",
+    "effects": [
+      "(When Attacking): You can exhaust 1 opposing Spirit to put 1 core from the Void on your Spirit/Ultimate."
+    ]
+  },
+  "BS30-U020": {
+    "th": "มนุษย์แมลงสมิง แม็กซิมัส",
+    "name": "Insectoid Beast Maximus",
+    "effects": [
+      "While you have a blue Spirit, this Spirit card in your hand is treated as having cost 3 when you summon it.",
+      "[Your Attack Step]: When one of your [Insectoid]/[Composite] Ultimates attacks, exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS30-X02": {
+    "th": "จักรพรรดิดาบแมลง แอคทีออน",
+    "name": "Sword-Insect Emperor Actaeon",
+    "effects": [
+      "You can summon this Spirit card from your hand as cost 3 when one of your [Saber] Braves is summoned.",
+      "(When Summoned): Exhaust 1 opposing Spirit and 1 opposing Ultimate.",
+      "(When Attacking while Braved): Exhaust 1 opposing Spirit/Ultimate. Then, refresh 1 of your [Sword Master]/[Insectoid] Ultimates."
+    ]
+  },
+  "BS30-U027": {
+    "th": "ผู้รอดชีวิต นางฟ้า โครเอล",
+    "name": "Survivor Angel Croel",
+    "effects": [
+      "Cards cannot be discarded from the decks of any player, and this Spirit cannot be destroyed by opposing effects.",
+      "Dispersion: 2 (When Attacking/Blocking): When you use a Magic card that targets 1 opposing Spirit/Ultimate, the number of targets becomes 2."
+    ]
+  },
+  "BS30-C028": {
+    "th": "นักวิจัยนักร้อง อาร์เชีย",
+    "name": "Singer Researcher Arcia",
+    "effects": [
+      "All your [Researcher] Spirits gain \"(When Destroyed by the Opponent): Draw 1 card.\""
+    ]
+  },
+  "BS30-C029": {
+    "th": "นักดาบเวทมนตร์ เคปเพนตัน",
+    "name": "Magic Swordsman Cape Penton",
+    "effects": [
+      "[Your Main Step]: When one of your Spirits/Ultimates with \"Penton\"/\"Empereur\" in its card name is summoned, draw 1 card.",
+      "[Either Attack Step]: All your [Songbird] Spirits/Ultimates get BP +3000."
+    ]
+  },
+  "BS30-C030": {
+    "th": "นางฟ้า บอมเอล",
+    "name": "Angel Bomel",
+    "effects": [
+      "(When Summoned): You can reveal the top 3 cards of your deck, add all Brave cards among them to your hand, and return the remaining cards to the top of your deck in any order.",
+      "(When Summoned): This turn, 1 opposing Spirit gets BP -5000. Destroy a Spirit that became BP 0 due to this effect."
+    ]
+  },
+  "BS30-R031": {
+    "th": "นางฟ้าวาทยกร มาเอสเทล",
+    "name": "Conductor Angel Maestel",
+    "effects": [
+      "Dispersion: 2 (When Attacking/Blocking): When you use a Magic card that targets 1 opposing Spirit/Ultimate, the number of targets becomes 2.",
+      "All your Spirits with Dispersion gain \"Brilliance (When Attacking): When the battle ends, return all Magic cards you used in this battle to your hand.\""
+    ]
+  },
+  "BS30-C032": {
+    "th": "แม่มดผีเสื้อแดง โยนากุนิ",
+    "name": "Red Butterfly Witch Yonaguni",
+    "effects": [
+      "For each of your yellow Spirits, all opposing Ultimates get cost -1."
+    ]
+  },
+  "BS30-C033": {
+    "th": "สัตว์เทพสมุทร เลเวียร์ด",
+    "name": "Ocean God Beast Leviard",
+    "effects": [
+      "When this Spirit card is put from your deck into the trash by your opponent's \"deck discard effect\", return 1 opposing Ultimate to the bottom of its owner's deck. Also, this turn, cards cannot be discarded from your deck.",
+      "Cards cannot be discarded from the decks of any player."
+    ]
+  },
+  "BS30-C034": {
+    "th": "ผู้รอดชีวิต บีเบิร์ด",
+    "name": "Survivor Bee-Bird",
+    "effects": [
+      "Cards cannot be discarded from the decks of any player, and this Spirit cannot be destroyed by opposing effects."
+    ]
+  },
+  "BS30-R035": {
+    "th": "อัทไลอา-ไฮดรา",
+    "name": "Atlaia-Hydra",
+    "effects": [
+      "The \"(When Summoned)\" effects of all players do not activate.",
+      "When one of your [Composite]/[Insectoid] Spirits is destroyed by an opposing effect, you can randomly discard 1 card from your opponent's hand without looking at the card faces to have that Spirit stay on the field exhausted.",
+      "(When Attacking/Blocking): This Spirit gets BP +2000."
+    ]
+  },
+  "BS30-C036": {
+    "th": "บิยาคี",
+    "name": "Biyaki",
+    "effects": [
+      "When one of your [Composite]/[Insectoid] Spirits/Ultimates is summoned, destroy 1 opposing Spirit/Ultimate with the same cost as that card. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Put 1 core from the Void into your Reserve."
+    ]
+  },
+  "BS30-M037": {
+    "th": "สัตว์ทะเลต่างภพ อบิสชาร์ค",
+    "name": "Otherworldly Sea Beast Abyss Shark",
+    "effects": [
+      "Flash: Exhaust this Spirit to destroy 1 opposing Spirit with cost 4 or less. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): When this Spirit is exhausted by this effect, put 1 core from the Void into your Reserve.",
+      "(When Attacking while Braved): Draw 3 cards. Then, discard 2 cards from your hand."
+    ]
+  },
+  "BS30-U038": {
+    "th": "โจรสลัดอสนี คิด",
+    "name": "Thunderbolt Pirate Kidd",
+    "effects": [
+      "(When Summoned): When summoned by Summon Bolt, destroy 1 opposing Ultimate with the highest cost.",
+      "Summon Bolt: Cost 3/8 (When Attacking/Blocking): When the battle ends, you can destroy this Spirit to summon 1 Spirit card with cost 3 or 8 and the same family as this Spirit from your hand without paying its cost."
+    ]
+  },
+  "BS30-C039": {
+    "th": "วัลแคนไบซัน",
+    "name": "Vulcan Bison",
+    "effects": [
+      "[Your Attack Step]: When one of your Nexuses is exhausted by the Assault of one of your Spirits/Ultimates, draw 2 cards. Then, discard 1 card from your hand.",
+      "Assault: 1 (When Attacking): Up to 1 time per turn, you can exhaust 1 of your Nexuses to refresh this Spirit."
+    ]
+  },
+  "BS30-U041": {
+    "th": "ปรมาจารย์ดาบเพลิง ริวแมน ซอร์ดวิง",
+    "name": "Flame Sword Master Ryuman Swordwing",
+    "effects": [
+      "Your [Dragonkin] Ultimate cards can be summoned ignoring their summon conditions. All Gems of your red Ultimates are also treated as red Gems.",
+      "U Trigger (When Attacking/Blocking): When U Trigger hits, destroy 1 opposing Spirit with 10000 BP or less. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS30-U042": {
+    "th": "ริวแมน ซอร์ดเบรกเกอร์",
+    "name": "Ryuman Swordbreaker",
+    "effects": [
+      "(When Summoned): Destroy 1 Brave of an opposing Braved Spirit/Ultimate.",
+      "U Trigger (When Attacking): When U Trigger hits, destroy 1 opposing Spirit with BP equal to or less than this Ultimate's. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS30-M054": {
+    "th": "ราชินีสูงสุด อันทาร์ค",
+    "name": "Supreme Queen Antarc",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, destroy 1 opposing Spirit with 10000 BP or less and put 1 core from the Void on this Ultimate. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "[Your Attack Step]: When one of your [Researcher] Spirits attacks, you can do this Ultimate's U Trigger. This effect does not stack."
+    ]
+  },
+  "BS30-X04": {
+    "th": "ริวแมน เดอะ ฟอร์มูลาร์",
+    "name": "Ryuman The Formular",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, destroy 1 opposing Ultimate with 15000 BP or less to send 1 core from your opponent's Life to your opponent's Reserve. After the U Trigger, if your Life is 3 or less, also do an XU Trigger. XU Trigger: When XU Trigger hits, destroy 1 opposing Spirit with 15000 BP or less to refresh this Ultimate. (U Trigger / XU Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS30-U046": {
+    "th": "ป้อมปราการเกราะ ไทไมต์",
+    "name": "Armored Fortress Tymite",
+    "effects": [
+      "Double U Trigger (When Blocking): For each time the U Trigger hits, this Ultimate gets BP +5000. Double Hit: When the U Trigger hits 2 times, also refresh this Ultimate. (Double U Trigger: Put the top 2 cards of your opponent's deck into the trash. Each card with a cost lower than this Ultimate's is treated as a hit.)"
+    ]
+  },
+  "BS30-U047": {
+    "th": "เทพจักรกลแห่งรุ่งอรุณ เดลลิง",
+    "name": "Dawn Mech God Delling",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on your white Spirit.",
+      "U Trigger (When Attacking/Blocking): When U Trigger hits, this battle, all white Magic cards in your hand are treated as having cost 1. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS30-M048": {
+    "th": "ไวท์ฟ็อกซ์",
+    "name": "White Fox",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, this Ultimate cannot be blocked by opposing Spirits. After the U Trigger, if your Life is 3 or less, also do an XU Trigger. XU Trigger: When XU Trigger hits, return 1 opposing Ultimate to its owner's hand to refresh this Ultimate. (U Trigger / XU Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS30-M043": {
+    "th": "ปรมาจารย์ดาบโครงกระดูก เอ็กโซสคัล",
+    "name": "Skeleton Sword Master Exoskull",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, put 1 core of an opposing Spirit into the Void. After the U Trigger, if your Life is 3 or less, also do an XU Trigger. XU Trigger: When XU Trigger hits, send all cores of 1 opposing Spirit/Ultimate to your opponent's Reserve. (U Trigger / XU Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "Cards cannot be discarded from the decks of any player."
+    ]
+  },
+  "BS30-X05": {
+    "th": "อัลติเมท ซันเด-มิลเลียน",
+    "name": "Ultimate-Sunde-Million",
+    "effects": [
+      "[Your Attack Step]: When one of your [Undead] Ultimates attacks, your opponent cannot block unless they destroy 1 of their own Braved Spirits or Braved Ultimates.",
+      "U Trigger (When one of your Spirits is Destroyed by the Opponent): When U Trigger hits, you can summon 1 purple Ultimate card from your trash without paying its cost. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS30-U044": {
+    "th": "เบลดแพนเธอร์",
+    "name": "Blade Panther",
+    "effects": [
+      "While one of your [Beast Arms] Spirits/Ultimates is in battle, your opponent cannot activate Bursts.",
+      "U Trigger (When Attacking while Braved): When U Trigger hits, you can summon up to 2 [Beast Arms] Spirit cards from your hand without paying their costs. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS30-M045": {
+    "th": "เสือเทพ เบงกาวล์",
+    "name": "Tiger God Bengal",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, put 2 cores from the Void on this Ultimate, and refresh 2 of your Spirits that are not Braved. After the U Trigger, if your Life is 3 or less, also do an XU Trigger. XU Trigger: When XU Trigger hits, exhaust all opposing Spirits and Ultimates. (U Trigger / XU Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS30-U049": {
+    "th": "มิโกะร่ายรำดาบ มาอิเอล",
+    "name": "Sword-Dancing Shrine Maiden Maiel",
+    "effects": [
+      "U Trigger (At the Start of Your Attack Step): When U Trigger hits, you can summon 1 [Saber] Brave card from your hand without paying its cost. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "For each [Divine Spirit] Spirit/Ultimate you have, this Ultimate gets cost +1."
+    ]
+  },
+  "BS30-M050": {
+    "th": "หัวหน้านางฟ้าปืนใหญ่ ไฟเอล",
+    "name": "Chief Cannon Angel Fiel",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, you can put 1 core from your Life into the Void to return 1 opposing Ultimate to the bottom of its owner's deck. After the U Trigger, if your Life is 3 or less, also do an XU Trigger. XU Trigger: When XU Trigger hits, put 2 cores from your trash onto your Life, and this battle, all opposing Spirits get BP -10000. (U Trigger / XU Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS30-X06": {
+    "th": "อัลติเมท อาวริเอล",
+    "name": "Ultimate-Auriel",
+    "effects": [
+      "This Ultimate can Brave with 1 Brave of each of red/purple/green/white/yellow/blue.",
+      "U Trigger (When Attacking): When U Trigger hits, for each Gem of this Ultimate, choose one: return 1 opposing LV1/LV2 Spirit to the bottom of its owner's deck; or return 1 opposing LV3 Ultimate to the bottom of its owner's deck. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS30-U051": {
+    "th": "บาสเท็ด",
+    "name": "Basted",
+    "effects": [
+      "Your [Composite] Ultimate cards can be summoned ignoring their summon conditions. All Gems of your blue Ultimates are also treated as blue Gems.",
+      "U Trigger (When Attacking): When U Trigger hits, return 2 Nexus cards from your trash to your hand. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS30-U052": {
+    "th": "ลูลุยเอะ-โกเล็ม",
+    "name": "Luluie-Golem",
+    "effects": [
+      "U Trigger (When Attacking/Blocking while Braved): When U Trigger hits, destroy 1 opposing Spirit/Ultimate with cost 6 or less. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "All Gems of all your [Composite] Spirits become 2 Gems of the same color as the Gem that Spirit has."
+    ]
+  },
+  "BS30-U053": {
+    "th": "ปรมาจารย์ดาบหนัก มูนแบร์",
+    "name": "Heavy Sword Master Moon Bear",
+    "effects": [
+      "Assault: 1 (When Attacking): Up to 1 time per turn, you can exhaust 1 of your Nexuses to refresh this Ultimate.",
+      "U Trigger (When Attacking while Braved): When U Trigger hits, destroy 1 opposing Spirit/Ultimate that has the same family as the card put into the trash. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS30-X07": {
+    "th": "อัลติเมท ลีฟ-ซีดรา",
+    "name": "Ultimate-Leaf-Seadra",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, discard 1 opposing Burst, and send 1 core from your opponent's Life to your opponent's Reserve. After the U Trigger, if your Life is 3 or less, also do an XU Trigger. XU Trigger: When XU Trigger hits, destroy 1 opposing Spirit with cost 7 or less and 1 opposing Ultimate with cost 7 or less. (U Trigger / XU Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking): Your opponent cannot use Magic cards."
+    ]
+  }
+}

@@ -1,0 +1,371 @@
+{
+  "BS25-C072": {
+    "th": "นีโอ แอกเกรสซีฟเรจ",
+    "name": "Neo Aggressive Rage",
+    "effects": [
+      "This turn, 1 of your red Spirits/Ultimates gets BP +3000 and gains \"True-Rage (When Attacking): Your opponent must block with a Spirit/Ultimate if able.\""
+    ]
+  },
+  "BS25-C073": {
+    "th": "นีโอ คอลล์ออฟลอสต์",
+    "name": "Neo Call of Lost",
+    "effects": [
+      "After an opposing [When this Spirit/Brave is Summoned] effect activates: Draw 2 cards. Then, you can pay this card's cost to activate its Main effect.",
+      "Return 1 red Spirit/Ultimate card with cost 7 or less from your trash to your hand."
+    ]
+  },
+  "BS25-C078": {
+    "th": "ไวท์แคร็ก",
+    "name": "White Crack",
+    "effects": [
+      "While your opponent has no Burst set, this Magic card in your hand gains 2 blue cost reduction symbols.",
+      "Return 1 opposing Nexus to the top of its owner's deck.",
+      "This turn, 1 Spirit/Ultimate gets BP +3000."
+    ]
+  },
+  "BS25-R079": {
+    "th": "นีโอ ดรีมริบบอน",
+    "name": "Neo Dream Ribbon",
+    "effects": [
+      "After you lose Life: Refresh all your white Spirits. Then, you can pay this card's cost to activate its Flash effect.",
+      "Return 1 opposing Spirit/Ultimate to its owner's hand."
+    ]
+  },
+  "BS25-C074": {
+    "th": "เบรฟครีเมชัน",
+    "name": "Brave Cremation",
+    "effects": [
+      "Destroy 1 exhausted opposing Braved Spirit. Then, when your opponent keeps that Braved Spirit's Brave on the field, draw 2 cards."
+    ]
+  },
+  "BS25-R075": {
+    "th": "นีโอ พอยซันชูต",
+    "name": "Neo Poison Shoot",
+    "effects": [
+      "Send 1 core on an opposing Spirit/Ultimate to your opponent's Reserve.",
+      "This turn, 1 Spirit/Ultimate gets BP +5000."
+    ]
+  },
+  "BS25-C064": {
+    "th": "แนวกางเขนแห่งดวงดาว",
+    "name": "Crossline of Stars",
+    "effects": [
+      "On all your red Spirit cards in your hand, 1 red cost reduction symbol is also treated as an Ultimate cost reduction symbol.",
+      "[Your Attack Step]: When one of your [Star Dragon] Spirits is blocked by an opposing Spirit, that Spirit of yours gets BP +5000."
+    ]
+  },
+  "BS25-C067": {
+    "th": "นครหุ้มเกราะ ชีลด์เนีย",
+    "name": "Armored City Shieldnia",
+    "effects": [
+      "All your white Spirits/Ultimates at LV3 or higher gain \"Ultra Shield: Green — This Spirit/Ultimate is unaffected by effects of your opponent's green Spirits/Ultimates/Nexuses/Magic.\"",
+      "[Opponent's Attack Step]: All your Spirits/Ultimates with Ultra Shield get BP +3000."
+    ]
+  },
+  "BS25-U068": {
+    "th": "ลานล่าของมังกรติดเกราะ",
+    "name": "Armored Dragon Hunting Grounds",
+    "effects": [
+      "[Either Attack Step]: All your [Armored Dragon] Spirits/Ultimates get BP +2000.",
+      "[Opponent's Main Step]: The [When this Spirit/Brave is Summoned] effects of all opposing Spirits/Braves do not activate."
+    ]
+  },
+  "BS25-C065": {
+    "th": "นครยมโลก แอนเทโนรา",
+    "name": "Underworld City Antenora",
+    "effects": [
+      "[Your Main Step]: When one of your Ultimates with cost 4 or more is summoned, draw 1 card.",
+      "[Your Attack Step]: When the step starts, you can discard 1 card from your hand to have all your [Hell Lord] Spirits/Ultimates get BP +2000 this turn."
+    ]
+  },
+  "BS25-C001": {
+    "th": "เดบริ-ซาร์ด",
+    "name": "Debri-Zard",
+    "effects": [
+      "Spirit Soul: Red — When you summon an Ultimate card, this Spirit gains 1 additional red Gem.",
+      "The cores on this Spirit cannot be reduced to 0 by any player's effects."
+    ]
+  },
+  "BS25-C002": {
+    "th": "มูนโบว์ ดรากูน",
+    "name": "Moonbow Dragoon",
+    "effects": [
+      "When this Spirit is depleted/destroyed by an effect of a Spirit/Ultimate: Draw 1 card."
+    ]
+  },
+  "BS25-C003": {
+    "th": "เซอร์ไวเวอร์นีโอ-อาร์ค",
+    "name": "Survivor Neo-Arc",
+    "effects": [
+      "This Spirit will not be destroyed by opposing effects.",
+      "The cores on this Spirit cannot be reduced to 0 by any player's effects.",
+      "(When Attacking): When you have an Ultimate, this Spirit gets BP +5000 and you draw 1 card."
+    ]
+  },
+  "BS25-C004": {
+    "th": "ริวแมน ทีเกอร์",
+    "name": "Ryuman Tiger",
+    "effects": [
+      "[Your Attack Step]: All your [Dragonkin]/[Star Dragon] Spirits get BP +3000. While you have an Ultimate, all your [Dragonkin]/[Star Dragon] Spirits/Ultimates get BP +5000 instead.",
+      "[Your Attack Step]: When one of your [Dragonkin] Ultimates attacks, draw 1 card. This effect does not stack."
+    ]
+  },
+  "BS25-R005": {
+    "th": "ดาร์คแมทเทอร์ดราก้อน",
+    "name": "Dark Matter Dragon",
+    "effects": [
+      "(When Summoned): Return 1 red Spirit/Ultimate card with cost 5 or less from your trash to your hand.",
+      "The cores on this Spirit cannot be reduced to 0 by any player's effects.",
+      "[Your Attack Step]: All your Ultimates with \"Gai-Asura\" in their card names are treated as LV6."
+    ]
+  },
+  "BS25-M006": {
+    "th": "ริวแมน ไลท์นิ่ง",
+    "name": "Ryuman Lightning",
+    "effects": [
+      "[Either Attack Step]: When one of your [Reborn]/[Dragonkin] Spirits is destroyed by the opponent, you can activate the Burst effect of 1 red card with a Burst effect in your hand, ignoring its Burst condition.",
+      "(When Attacking): The (When Destroyed)/(When Destroyed by the Opponent) effects of all opposing Spirits do not activate."
+    ]
+  },
+  "BS25-C007": {
+    "th": "ช้างเพลิงระเบิด แม็กซิมัส",
+    "name": "Explosive Fire Elephant Maximus",
+    "effects": [
+      "While you have a red Ultimate, this Spirit card in your hand has cost 3."
+    ]
+  },
+  "BS25-U008": {
+    "th": "เรือบรรทุกไดโนเสาร์ อาพาโท",
+    "name": "Dinosaur Carrier Apato",
+    "effects": [
+      "[Your Attack Step]: All your [Reborn] Ultimates are treated as having cost 6.",
+      "[Your Attack Step]: All your [Reborn] Ultimates are treated as having cost 7."
+    ]
+  },
+  "BS25-C026": {
+    "th": "ทหารจักรกล ฟรุงนีร์",
+    "name": "Mech Soldier Hrungnir",
+    "effects": [
+      "Flash [Opponent's Attack Step]: You can exhaust this Spirit to make it so that this turn, 1 of your Spirits/Ultimates gets +BP equal to this Spirit's BP.",
+      "While this Spirit is exhausted and not in battle, it is unaffected by opposing Spirit/Magic effects."
+    ]
+  },
+  "BS25-C027": {
+    "th": "แทงก์โมบิล เฮทเซอร์",
+    "name": "Tank Mobile Hetzer",
+    "effects": [
+      "While your opponent has no Burst set, all your [Weapon] Spirits get BP +3000. When you have an Ultimate, all your [Weapon] Spirits/Ultimates get BP +5000 instead.",
+      "(When Blocking): Put 1 core from the Void onto 1 of your [Weapon] Spirits other than this Spirit."
+    ]
+  },
+  "BS25-C028": {
+    "th": "เซอร์ไวเวอร์อุล-ดีเฟนเดอร์",
+    "name": "Survivor Ul-Defender",
+    "effects": [
+      "This Spirit will not be destroyed by opposing effects.",
+      "(When Blocking): This Spirit gets BP +2000. Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (1 blue Gem): Draw 2 cards. Then, discard 2 cards from your hand."
+    ]
+  },
+  "BS25-C029": {
+    "th": "สตาร์ดราย-อัน",
+    "name": "Star-Dryan",
+    "effects": [
+      "This Spirit's color and Gem are also treated as blue.",
+      "This Spirit's color and Gem are also treated as red."
+    ]
+  },
+  "BS25-C030": {
+    "th": "เกรย์การ์ม",
+    "name": "Grey Garm",
+    "effects": [
+      "[Either Attack Step]: When one of your white Ultimates is destroyed by BP comparison, return 1 of your destroyed Ultimates to your hand, and this Spirit refreshes.",
+      "Flash [Either Attack Step]: You can send all cores on this Spirit to your trash to refresh 1 of your Ultimates with \"Gran-Woden\" in its card name."
+    ]
+  },
+  "BS25-R031": {
+    "th": "ซันสโตน ดรากูน",
+    "name": "Sunstone Dragoon",
+    "effects": [
+      "[Opponent's Attack Step]: When the step starts, you can designate 1 opposing Spirit. That Spirit must attack if able. Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (1 blue Gem): When the step starts, you can designate 1 opposing Spirit. This turn, that Spirit cannot attack."
+    ]
+  },
+  "BS25-C032": {
+    "th": "โมบิล โกเล็ม",
+    "name": "Mobile Golem",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void onto 1 of your [Synthetic Soldier] Spirits other than this Spirit.",
+      "This Spirit's color and Gem are also treated as blue."
+    ]
+  },
+  "BS25-M033": {
+    "th": "เทพธิดาโชคชะตา เวลซันดี",
+    "name": "Fate Goddess Verdandi",
+    "effects": [
+      "Ultra Shield: Red/Purple — This Spirit is unaffected by effects of your opponent's red/purple Spirits/Ultimates/Nexuses/Magic.",
+      "[Opponent's Attack Step]: When one of your [Weapon] Spirit/Ultimate cards is put into the trash by your opponent's U Trigger, that card is treated as having cost +1.",
+      "[Opponent's Refresh Step]: You also perform your Refresh Step."
+    ]
+  },
+  "BS25-U034": {
+    "th": "ฮิสุย แคนนอน ดราก้อน",
+    "name": "Hisui Cannon Dragon",
+    "effects": [
+      "(When Summoned): You can summon 1 [Armored Dragon] Spirit/Ultimate card from your hand without paying its cost. However, its [When this Spirit/Ultimate is Summoned] effects do not activate.",
+      "[Opponent's Attack Step]: All your [Armored Dragon] Spirits/Ultimates get BP +3000."
+    ]
+  },
+  "BS25-X01": {
+    "th": "เรือรบมังกรติดเกราะ เอ็นเตอร์ไพรซ์",
+    "name": "Armored Dragon Battleship Enterprise",
+    "effects": [
+      "Ultra Shield: Red/Purple/White/Yellow — This Spirit is unaffected by effects of your opponent's red/purple/white/yellow Spirits/Ultimates/Nexuses/Magic. Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (2 blue Gems): This Spirit is treated as LV3, and the [When Blocking] effects of all your Spirits also activate when that Spirit attacks.",
+      "(When Blocking): When an opposing Spirit/Ultimate is destroyed only by BP comparison, this Spirit refreshes and you send 2 cores from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS25-C009": {
+    "th": "อัศวินสิงห์ยมโลก อาโลเคน",
+    "name": "Underworld Lion Knight Aloken",
+    "effects": [
+      "Spirit Soul: Purple — When you summon an Ultimate card, this Spirit gains 1 additional purple Gem.",
+      "(When Destroyed by the Opponent): You can discard 1 purple Spirit card from your hand to make this Spirit stay on the field exhausted."
+    ]
+  },
+  "BS25-C010": {
+    "th": "โบนเซเบอร์ไทเกอร์",
+    "name": "Bone Saber Tiger",
+    "effects": [
+      "(When Summoned): This turn, all your purple Ultimates get cost +1.",
+      "(When Destroyed): This turn, all your purple Ultimates get cost +1."
+    ]
+  },
+  "BS25-C011": {
+    "th": "เซอร์ไวเวอร์วาซาโก",
+    "name": "Survivor Wasago",
+    "effects": [
+      "This Spirit will not be destroyed by opposing effects.",
+      "While you have an Ultimate, when your opponent uses a Magic effect \"End the Attack Step\", your opponent discards 2 cards from their hand.",
+      "(When Attacking): Draw 1 card."
+    ]
+  },
+  "BS25-C012": {
+    "th": "รูนมาสเตอร์นาคา",
+    "name": "Rune Master Naga",
+    "effects": [
+      "This Spirit card in your trash can be summoned in [Your End Step].",
+      "Curse (When Attacking): When the battle ends, destroy 1 opposing Spirit that was blocking when the battle result was determined."
+    ]
+  },
+  "BS25-U013": {
+    "th": "มาร์ควิสยมโลก โฟคาลอร์",
+    "name": "Underworld Marquis Focalor",
+    "effects": [
+      "(When Summoned): You can discard 1 card from your hand to draw 2 cards.",
+      "[Your Attack Step]: When the U Trigger of one of your Ultimates with \"Belzebeat\" in its card name hits, the number of Spirit cards summoned by that effect can be 2."
+    ]
+  },
+  "BS25-U014": {
+    "th": "ทหารม้ายมโลก เอลิเกล",
+    "name": "Underworld Cavalry Eligor",
+    "effects": [
+      "(When Summoned): Draw 1 card. When you have an Ultimate, also destroy 1 exhausted opposing Spirit."
+    ]
+  },
+  "BS25-C015": {
+    "th": "กระทิงยมโลก โมแร็กซ์",
+    "name": "Underworld Bull Morax",
+    "effects": [
+      "Flash [Either Attack Step]: You can destroy 1 of your [Hell Lord] Spirits/Ultimates to draw 1 card.",
+      "[Your Attack Step]: When one of your [Reborn]/[Hell Lord] Ultimates attacks, your opponent can block only by sending 1 core on their own field to their own trash."
+    ]
+  },
+  "BS25-R016": {
+    "th": "ดาร์คเวิร์ม โนวา-เรมแนนต์",
+    "name": "Dark Worm Nova-Remnant",
+    "effects": [
+      "(When Summoned): Destroy all Braves of Braved Spirits.",
+      "All Spirits cannot be Braved.",
+      "(When Attacking): You can designate 1 exhausted opposing Spirit and attack that Spirit. When you have an Ultimate, also this Spirit gets BP +10000."
+    ]
+  },
+  "BS25-M017": {
+    "th": "แมวงูยมโลก ไอนี่",
+    "name": "Underworld Cat-Snake Aini",
+    "effects": [
+      "While this Spirit card is in your hand, in [Your Draw Step], you can discard this card to increase the number of cards you draw by 1.",
+      "(When Summoned): The (When Destroyed) effects that all your Spirits other than \"Underworld Cat-Snake Aini\" have can activate without destroying that Spirit.",
+      "(When Destroyed): Send 1 core on an opposing Spirit to the Void."
+    ]
+  },
+  "BS25-R052": {
+    "th": "อัลติเมท ซีคเวิร์ม",
+    "name": "Ultimate-Siegwurm",
+    "effects": [
+      "All your [Star Dragon] Spirits/Ultimates gain \"True-Rage (When Attacking): Your opponent must block with a Spirit/Ultimate if able.\"",
+      "U Trigger (When Attacking): When U Trigger hits, this Ultimate gets BP +10000. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS25-M053": {
+    "th": "อัลติเมท เอ็กซ์-คาลิบัส",
+    "name": "Ultimate-X-Calibus",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, destroy 1 opposing Spirit with BP equal to or lower than this Ultimate's BP. Critical Hit: When the card that hit has cost 3 or less, also when this Ultimate is blocked by an opposing Spirit with 6000 BP or less, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS25-X03": {
+    "th": "อัลติเมท ไก-อสุรา",
+    "name": "Ultimate-Gai-Asura",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, put all cores on all your Spirits onto this Ultimate. When 1 or more cores were put this way, send 1 core from your opponent's Life to their Reserve. Critical Hit: When the card that hit is a Spirit card, also return 1 Spirit card from your trash to your hand. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking): All cores on opposing Spirits that are destroyed are put into the Void."
+    ]
+  },
+  "BS25-U058": {
+    "th": "อัลติเมท โมโนเคร็อก",
+    "name": "Ultimate-Monocroc",
+    "effects": [
+      "[Opponent's Attack Step]: This Ultimate can block even while exhausted.",
+      "U Trigger (When Blocking): When U Trigger hits, return 1 opposing Spirit to its owner's hand. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS25-R059": {
+    "th": "อัลติเมท อิกดราซิล",
+    "name": "Ultimate-Yggdrasil",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, return 1 opposing Spirit to its owner's hand. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking): While your opponent has no Spirits, this Ultimate cannot be blocked."
+    ]
+  },
+  "BS25-X06": {
+    "th": "อัลติเมท แกรน-โวเดน",
+    "name": "Ultimate-Gran-Woden",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, keep opposing Spirits equal in number to the cost of the card put into the trash, and return all other opposing Spirits to the bottom of their owner's deck. Critical Hit: When the card that hit has cost 3 or more, also return 3 opposing Spirits to their owner's hand. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking): You can exhaust 1 of your [Weapon] Spirits to discard 1 of your opponent's Bursts."
+    ]
+  },
+  "BS25-U054": {
+    "th": "อัลติเมท บาคูลัส",
+    "name": "Ultimate-Baculus",
+    "effects": [
+      "When an Ultimate card in your deck is discarded by your opponent's \"deck discard effect\", send 1 core from your opponent's Life to their Reserve.",
+      "U Trigger (When Attacking): When U Trigger hits, send cores on 1 opposing Spirit to your opponent's Reserve until 1 core remains on it. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking): Send 1 core on an opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BS25-U055": {
+    "th": "อัลติเมท เบลิท",
+    "name": "Ultimate-Belit",
+    "effects": [
+      "(When Summoned): For each of your Ultimates, send 1 core on an opposing Spirit to your opponent's Reserve.",
+      "U Trigger (When Destroyed): When U Trigger hits, you can destroy 1 exhausted opposing Spirit to return this Ultimate to your hand. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS25-X04": {
+    "th": "อัลติเมท เบลเซบีท",
+    "name": "Ultimate-Belzebeat",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, you can summon 1 purple Spirit card from your trash without paying its cost. Critical Hit: When the card that hit has cost 3 or less, also send all cores on 1 opposing Spirit to your opponent's trash. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "[Your Attack Step]: When the attack of this Ultimate/one of your Spirits reduces your opponent's Life, destroy 1 exhausted opposing Spirit."
+    ]
+  }
+}

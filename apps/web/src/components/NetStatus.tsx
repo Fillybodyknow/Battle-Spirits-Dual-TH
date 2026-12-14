@@ -8,6 +8,7 @@ import type { PlayerId } from '@bs/engine';
 import { pingLevel, shownRtt, STALE_MS, useNet } from '../online/net';
 import { seatKey, type TableSeat } from '../online/transport';
 import { useGame } from '../store';
+import { t } from '../i18n';
 import { detectPlatform, PLATFORM_LABEL, platformKind, type Platform } from '../platform';
 import iconDesktop from '../../../../assets/images/app/icons/platform-desktop.webp';
 import iconPhone from '../../../../assets/images/app/icons/platform-phone.webp';
@@ -27,7 +28,7 @@ export function useNow(ms: number, enabled: boolean): number {
 }
 
 const LEVEL_COLOR = ['#f43f5e', '#f97316', '#facc15', '#4ade80'] as const;
-const LEVEL_TEXT = ['หลุด', 'ช้า', 'พอใช้', 'ดี'] as const;
+const LEVEL_TEXT = [t('หลุด'), t('ช้า'), t('พอใช้'), t('ดี')] as const;
 
 /** ขีดสัญญาณ 3 ขีด (0 = หลุด: ขีดจางทั้งหมด + กากบาท) */
 export function PingBars({ level, className = '' }: { level: 0 | 1 | 2 | 3; className?: string }) {
@@ -52,13 +53,13 @@ function useSeatPing(key: TableSeat | null): { ms: number | null; level: 0 | 1 |
   if (mine) {
     const ms = shownRtt(net, now);
     const level = pingLevel(ms, net.connected);
-    return { ms, level, label: !net.connected ? 'หลุด' : ms === null ? '…' : `${ms} ms`, pf: detectPlatform() };
+    return { ms, level, label: !net.connected ? t('หลุด') : ms === null ? '…' : `${ms} ms`, pf: detectPlatform() };
   }
   const p = net.peers[key];
   if (!p) return null;
   const stale = p.gone || now - p.seenAt > STALE_MS;
   const level = pingLevel(p.ms, !stale);
-  return { ms: p.ms, level, label: p.gone ? 'หลุด' : stale ? 'ไม่ตอบสนอง' : `${p.ms} ms`, pf: p.pf };
+  return { ms: p.ms, level, label: p.gone ? t('หลุด') : stale ? t('ไม่ตอบสนอง') : `${p.ms} ms`, pf: p.pf };
 }
 
 /** ป้ายปิงเล็ก ๆ ข้างชื่อผู้เล่น */
@@ -70,7 +71,7 @@ export function SeatPing({ player, seat }: { player: PlayerId; seat: number }) {
     <span className="inline-flex shrink-0 items-center gap-1.5">
       <span
         data-ping={key}
-        title={`การเชื่อมต่อ: ${LEVEL_TEXT[ping.level]}${ping.ms !== null && ping.level > 0 ? ` (ปิง ${ping.ms} ms)` : ''}`}
+        title={t('การเชื่อมต่อ: {level}', { level: LEVEL_TEXT[ping.level] }) + (ping.ms !== null && ping.level > 0 ? t(' (ปิง {ms} ms)', { ms: ping.ms }) : '')}
         className="inline-flex items-center gap-1 text-[10px] font-bold tabular-nums"
         style={{ color: LEVEL_COLOR[ping.level] }}
       >
@@ -85,7 +86,7 @@ export function SeatPing({ player, seat }: { player: PlayerId; seat: number }) {
 /** ไอคอนเครื่อง (คอม / มือถือ / แท็บเล็ต) · ชื่อแพลตฟอร์มอยู่ใน tooltip */
 export function PlatformTag({ pf }: { pf: Platform }) {
   return (
-    <span data-platform={pf} title={`เล่นผ่าน ${PLATFORM_LABEL[pf]}`} className="inline-flex shrink-0 items-center">
+    <span data-platform={pf} title={t('เล่นผ่าน {platform}', { platform: PLATFORM_LABEL[pf] })} className="inline-flex shrink-0 items-center">
       <img src={PLATFORM_ICON[platformKind(pf)]} alt={PLATFORM_LABEL[pf]} width={16} height={16} draggable={false} className="h-4 w-4 select-none" />
     </span>
   );
@@ -93,7 +94,7 @@ export function PlatformTag({ pf }: { pf: Platform }) {
 
 /** ชื่อของที่นั่ง (ใช้ในป้ายเตือน) */
 function seatName(names: Partial<Record<TableSeat, string>>, k: TableSeat): string {
-  return names[k] ?? 'คู่แข่ง';
+  return names[k] ?? t('คู่แข่ง');
 }
 
 /** ป้ายเตือนกลางจอด้านบน: หลุด / ส่งแล้วรอนาน / ผู้เล่นอื่นไม่ตอบสนอง */
@@ -111,17 +112,17 @@ export function NetWarning() {
   );
   if (!net.connected) {
     tone = 'red';
-    text = 'ขาดการเชื่อมต่อกับเซิร์ฟเวอร์ · กำลังเชื่อมต่อใหม่… (สิ่งที่กดระหว่างนี้จะส่งเมื่อต่อติด)';
+    text = t('ขาดการเชื่อมต่อกับเซิร์ฟเวอร์ · กำลังเชื่อมต่อใหม่… (สิ่งที่กดระหว่างนี้จะส่งเมื่อต่อติด)');
   } else if (waited > 2500) {
     tone = 'amber';
-    text = `เน็ตช้า · รอเซิร์ฟเวอร์ตอบกลับ ${(waited / 1000).toFixed(1)} วิ (ไม่ต้องกดซ้ำ)`;
+    text = t('เน็ตช้า · รอเซิร์ฟเวอร์ตอบกลับ {sec} วิ (ไม่ต้องกดซ้ำ)', { sec: (waited / 1000).toFixed(1) });
   } else if (waited > 600) {
     tone = 'sky';
-    text = 'กำลังส่ง…';
+    text = t('กำลังส่ง…');
   } else if (silent.length) {
     tone = 'amber';
     const [k, p] = silent[0]!;
-    text = p.gone ? `${seatName(online.names, k)} หลุดการเชื่อมต่อ · รอกลับมา…` : `${seatName(online.names, k)} ไม่ตอบสนอง · อาจเน็ตช้าหรือหลุด`;
+    text = p.gone ? t('{name} หลุดการเชื่อมต่อ · รอกลับมา…', { name: seatName(online.names, k) }) : t('{name} ไม่ตอบสนอง · อาจเน็ตช้าหรือหลุด', { name: seatName(online.names, k) });
   }
   if (!tone) return null;
   const cls =

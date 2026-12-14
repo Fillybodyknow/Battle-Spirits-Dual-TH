@@ -14,6 +14,7 @@ import { playerId } from '../account/account';
 import { AvatarImg } from './AccountDialog';
 import { Icon } from './Icon';
 import { askConfirm } from './ConfirmDialog';
+import { t } from '../i18n';
 import {
   acceptFriend,
   acceptInvite,
@@ -55,10 +56,10 @@ export function FriendsButton({ className = '' }: { className?: string }) {
         type="button"
         onClick={() => (sfx('click'), setOpen(true))}
         className={`relative flex h-10 items-center gap-1.5 rounded-full border border-emerald-300/50 bg-emerald-500/15 px-3 text-xs font-bold text-emerald-100 hover:bg-emerald-500/30 hover:text-white ${className}`}
-        title="เพื่อน"
+        title={t('เพื่อน')}
       >
         <Icon name="friends" className="text-base" />
-        เพื่อน
+        {t('เพื่อน')}
         {pending > 0 && <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-black text-white">{pending}</span>}
       </button>
       {open && <FriendsPanel onClose={() => setOpen(false)} />}
@@ -105,9 +106,9 @@ export function FriendsPanel({ onClose }: { onClose: () => void }) {
         <div className="flex items-start gap-3">
           <div className="flex-1">
             <div className="text-xs text-slate-400">
-              {list.length}/{MAX_FRIENDS} คน{duel ? ' · อยู่ในห้องดวล: กด "ชวน" เพื่อส่งคำชวนเข้าห้อง' : ''}
+              {t('{n}/{max} คน', { n: list.length, max: MAX_FRIENDS })}{duel ? ` · ${t('อยู่ในห้องดวล: กด "ชวน" เพื่อส่งคำชวนเข้าห้อง')}` : ''}
             </div>
-            <h2 className="text-xl font-bold">เพื่อน</h2>
+            <h2 className="text-xl font-bold">{t('เพื่อน')}</h2>
           </div>
           <button type="button" onClick={onClose} className="rounded px-2 text-xl text-slate-400 hover:bg-white/10 hover:text-white">
             ✕
@@ -116,7 +117,7 @@ export function FriendsPanel({ onClose }: { onClose: () => void }) {
 
         <div className="flex flex-col gap-1.5 rounded-lg bg-black/40 p-3">
           <div className="flex items-center gap-2 text-sm text-slate-300">
-            Player ID ของคุณ <b className="font-mono tracking-wider text-lime-300">{myId}</b>
+            {t('Player ID ของคุณ')} <b className="font-mono tracking-wider text-lime-300">{myId}</b>
             <button
               type="button"
               onClick={() =>
@@ -127,7 +128,7 @@ export function FriendsPanel({ onClose }: { onClose: () => void }) {
               }
               className="rounded px-1.5 text-xs text-slate-300 ring-1 ring-white/20 hover:text-white"
             >
-              {copied ? 'คัดลอกแล้ว ✓' : 'คัดลอก'}
+              {copied ? t('คัดลอกแล้ว ✓') : t('คัดลอก')}
             </button>
           </div>
           <div className="flex gap-2">
@@ -135,13 +136,13 @@ export function FriendsPanel({ onClose }: { onClose: () => void }) {
               value={id}
               onChange={(e) => setId(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && !busy && void add()}
-              placeholder="Player ID ของเพื่อน เช่น 123-456-789"
+              placeholder={t('Player ID ของเพื่อน เช่น 123-456-789')}
               inputMode="numeric"
               maxLength={13}
               className="min-w-0 flex-1 rounded bg-slate-900 px-2 py-1.5 font-mono text-sm text-white ring-1 ring-slate-600 focus:ring-lime-300 focus:outline-none"
             />
             <button type="button" disabled={busy || !id.trim()} onClick={() => void add()} className="rounded bg-lime-300 px-3 text-sm font-black text-slate-900 disabled:opacity-40">
-              ส่งคำขอ
+              {t('ส่งคำขอ')}
             </button>
           </div>
           <Note r={note} />
@@ -149,16 +150,16 @@ export function FriendsPanel({ onClose }: { onClose: () => void }) {
 
         {reqs.length > 0 && (
           <div className="flex flex-col gap-1.5">
-            <div className="text-xs font-bold text-amber-300">คำขอเป็นเพื่อน ({reqs.length})</div>
+            <div className="text-xs font-bold text-amber-300">{t('คำขอเป็นเพื่อน ({n})', { n: reqs.length })}</div>
             {reqs.map(([from, r]) => (
               <div key={from} className="flex items-center gap-2 rounded-lg bg-amber-400/10 px-3 py-2">
                 <Face name={r.name} avatar={r.avatar} className="h-9 w-9" />
                 <span className="min-w-0 flex-1 truncate font-bold text-white">{r.name}</span>
                 <button type="button" onClick={() => void acceptFriend(from).then(setNote)} className="rounded bg-lime-300 px-2.5 py-1 text-xs font-black text-slate-900">
-                  รับ
+                  {t('รับ')}
                 </button>
                 <button type="button" onClick={() => void declineFriend(from)} className="rounded px-2.5 py-1 text-xs font-bold text-slate-300 ring-1 ring-white/20 hover:text-white">
-                  ไม่รับ
+                  {t('ไม่รับ')}
                 </button>
               </div>
             ))}
@@ -166,7 +167,7 @@ export function FriendsPanel({ onClose }: { onClose: () => void }) {
         )}
 
         <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto">
-          {sorted.length === 0 && <div className="py-6 text-center text-sm text-slate-400">ยังไม่มีเพื่อน · ส่งคำขอด้วย Player ID หรือกด "+ เพื่อน" ที่ชื่อผู้เล่นในห้องดวล / หน้าผลการดวล</div>}
+          {sorted.length === 0 && <div className="py-6 text-center text-sm text-slate-400">{t('ยังไม่มีเพื่อน · ส่งคำขอด้วย Player ID หรือกด "+ เพื่อน" ที่ชื่อผู้เล่นในห้องดวล / หน้าผลการดวล')}</div>}
           {sorted.map((u) => {
             const p = friendFace(fs, u);
             const pr = presence[u];
@@ -179,14 +180,14 @@ export function FriendsPanel({ onClose }: { onClose: () => void }) {
                   <span className={`absolute right-0 bottom-0 h-3 w-3 rounded-full ring-2 ring-slate-900 ${online ? (pr.state === 'online' ? 'bg-emerald-400' : 'bg-amber-400') : 'bg-slate-500'}`} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-bold text-white">{p?.name ?? 'กำลังโหลด…'}</div>
+                  <div className="truncate font-bold text-white">{p?.name ?? t('กำลังโหลด…')}</div>
                   <div className="text-xs text-slate-400">
                     {presenceLabel(pr)} · ID {playerId(u)}
                   </div>
                 </div>
                 {duel &&
                   (here ? (
-                    <span className="text-xs text-lime-300">อยู่ในห้องนี้</span>
+                    <span className="text-xs text-lime-300">{t('อยู่ในห้องนี้')}</span>
                   ) : (
                     <button
                       type="button"
@@ -196,18 +197,18 @@ export function FriendsPanel({ onClose }: { onClose: () => void }) {
                         void inviteFriend(u).then((r) => (r.ok ? setInvited((m) => ({ ...m, [u]: true })) : setNote(r)));
                       }}
                       className="rounded bg-sky-400 px-2.5 py-1 text-xs font-black text-slate-950 disabled:bg-slate-600 disabled:text-slate-300"
-                      title={online ? 'ส่งคำชวนเข้าห้องนี้' : 'เพื่อนออฟไลน์อยู่ · จะเห็นคำชวนเมื่อเปิดเกมภายใน 10 นาที'}
+                      title={online ? t('ส่งคำชวนเข้าห้องนี้') : t('เพื่อนออฟไลน์อยู่ · จะเห็นคำชวนเมื่อเปิดเกมภายใน 10 นาที')}
                     >
-                      {invited[u] ? 'ชวนแล้ว ✓' : 'ชวน'}
+                      {invited[u] ? t('ชวนแล้ว ✓') : t('ชวน')}
                     </button>
                   ))}
                 <button
                   type="button"
-                  onClick={() => void askConfirm(`ลบ ${p?.name ?? 'ผู้เล่นนี้'} ออกจากเพื่อน?`, { confirm: 'ลบเพื่อน', danger: true }).then((ok) => { if (ok) void removeFriend(u); })}
+                  onClick={() => void askConfirm(t('ลบ {name} ออกจากเพื่อน?', { name: p?.name ?? t('ผู้เล่นนี้') }), { confirm: t('ลบเพื่อน'), danger: true }).then((ok) => { if (ok) void removeFriend(u); })}
                   className="rounded px-1.5 text-xs text-slate-500 opacity-0 group-hover:opacity-100 hover:text-rose-300 focus:opacity-100"
-                  title="ลบเพื่อน"
+                  title={t('ลบเพื่อน')}
                 >
-                  ลบ
+                  {t('ลบ')}
                 </button>
               </div>
             );
@@ -240,16 +241,16 @@ export function FriendToasts() {
           <div className="flex items-center gap-2">
             <Face name={i.name} avatar={i.avatar} />
             <div className="min-w-0 flex-1 text-sm text-slate-200">
-              <b className="text-white">{i.name}</b> ชวนคุณเข้าห้อง{i.team ? ' Team Battle' : 'ดวล'}
+              <b className="text-white">{i.name}</b> {i.team ? t('ชวนคุณเข้าห้อง Team Battle') : t('ชวนคุณเข้าห้องดวล')}
               <div className="truncate text-xs text-sky-200">{i.roomName}</div>
             </div>
           </div>
           <div className="flex gap-2">
             <button type="button" onClick={() => (sfx('click'), void acceptInvite(from))} className="flex-1 rounded bg-lime-300 py-1.5 text-sm font-black text-slate-900">
-              เข้าห้อง
+              {t('เข้าห้อง')}
             </button>
             <button type="button" onClick={() => dismissInvite(from)} className="rounded px-3 py-1.5 text-sm font-bold text-slate-300 ring-1 ring-white/20 hover:text-white">
-              ไม่เข้า
+              {t('ไม่เข้า')}
             </button>
           </div>
         </div>
@@ -258,16 +259,16 @@ export function FriendToasts() {
         <div key={`r-${from}`} className="flex items-center gap-2 rounded-xl border border-amber-300/50 bg-slate-950/95 p-3 shadow-xl">
           <Face name={r.name} avatar={r.avatar} className="h-9 w-9" />
           <div className="min-w-0 flex-1 text-sm text-slate-200">
-            <b className="text-white">{r.name}</b> ขอเป็นเพื่อน
+            <b className="text-white">{r.name}</b> {t('ขอเป็นเพื่อน')}
           </div>
           <button type="button" onClick={() => (sfx('click'), void acceptFriend(from))} className="rounded bg-lime-300 px-2.5 py-1 text-xs font-black text-slate-900">
-            รับ
+            {t('รับ')}
           </button>
           <button
             type="button"
             onClick={() => setHiddenReq((h) => [...h, `${from}:${r.at}`])}
             className="rounded px-1.5 text-slate-400 hover:text-white"
-            title="ไว้ทีหลัง (ดูได้ที่ปุ่มเพื่อนหน้าหลัก)"
+            title={t('ไว้ทีหลัง (ดูได้ที่ปุ่มเพื่อนหน้าหลัก)')}
           >
             ✕
           </button>
@@ -284,7 +285,7 @@ export function AddFriendButton({ uid, name, className = '' }: { uid?: string; n
   const friend = useFriends((s) => (uid ? !!s.friends[uid] : false));
   const [state, setState] = useState<'idle' | 'busy' | FriendResult>('idle');
   if (!uid || !me || uid === me) return null;
-  if (friend) return <span className={`text-[11px] font-bold text-emerald-300 ${className}`}>เพื่อน</span>;
+  if (friend) return <span className={`text-[11px] font-bold text-emerald-300 ${className}`}>{t('เพื่อน')}</span>;
   const done = typeof state === 'object';
   return (
     <button
@@ -296,10 +297,10 @@ export function AddFriendButton({ uid, name, className = '' }: { uid?: string; n
         setState('busy');
         void sendFriendRequest(uid, name).then(setState);
       }}
-      title={done ? state.message : `ส่งคำขอเป็นเพื่อนถึง ${name ?? 'ผู้เล่นนี้'}`}
+      title={done ? state.message : t('ส่งคำขอเป็นเพื่อนถึง {name}', { name: name ?? t('ผู้เล่นนี้') })}
       className={`rounded px-1.5 py-0.5 text-[11px] font-bold ring-1 transition ${done && state.ok ? 'text-emerald-300 ring-emerald-300/40' : 'text-sky-200 ring-sky-300/40 hover:text-white'} ${className}`}
     >
-      {done ? (state.ok ? 'ส่งคำขอแล้ว' : 'ไม่สำเร็จ') : '+ เพื่อน'}
+      {done ? (state.ok ? t('ส่งคำขอแล้ว') : t('ไม่สำเร็จ')) : t('+ เพื่อน')}
     </button>
   );
 }

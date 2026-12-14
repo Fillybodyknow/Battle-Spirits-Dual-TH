@@ -3,6 +3,7 @@
  * เก็บใน localStorage `bs-exp` (อยู่ใน SETTING_KEYS ของ account.ts: ซิงก์ตามบัญชี · รวมสองเครื่อง = ค่าที่มากกว่า)
  */
 import { create } from 'zustand';
+import { t } from '../i18n';
 
 const KEY = 'bs-exp';
 export const MAX_LEVEL = 99;
@@ -110,14 +111,14 @@ export function mergeExpJson(local: string | null, remote: string | null): strin
  * - ยอมแพ้ / หมดเวลา ก่อนเทิร์นที่ 3 = ไม่ได้ทั้งสองฝ่าย (กันกดยอมแพ้รัว ๆ เพื่อปั่น EXP)
  */
 export function matchExp(o: { mode: 'online' | 'bot'; won: boolean; stars?: number; story?: boolean; firstClearBonus?: number; turn: number; reason: string }): { exp: number; note: string } {
-  if (o.reason === 'concede' && o.turn < 3) return { exp: 0, note: 'ยอมแพ้ก่อนเทิร์นที่ 3 ไม่ได้รับ EXP' };
-  if (o.reason === 'timeout' && o.turn < 3) return { exp: 0, note: 'หมดเวลาก่อนเทิร์นที่ 3 ไม่ได้รับ EXP' };
-  if (o.mode === 'online') return { exp: o.won ? 150 : 60, note: o.won ? 'ชนะดวลออนไลน์' : 'ดวลออนไลน์' };
+  if (o.reason === 'concede' && o.turn < 3) return { exp: 0, note: t('ยอมแพ้ก่อนเทิร์นที่ 3 ไม่ได้รับ EXP') };
+  if (o.reason === 'timeout' && o.turn < 3) return { exp: 0, note: t('หมดเวลาก่อนเทิร์นที่ 3 ไม่ได้รับ EXP') };
+  if (o.mode === 'online') return { exp: o.won ? 150 : 60, note: o.won ? t('ชนะดวลออนไลน์') : t('ดวลออนไลน์') };
   const stars = Math.max(1, Math.min(6, o.stars ?? 5));
   const base = o.won ? 50 + 15 * stars : 15 + 5 * stars;
   const bonus = o.won ? (o.firstClearBonus ?? 0) : 0;
   const exp = Math.round(base * (o.story ? 1.5 : 1)) + bonus;
-  return { exp, note: `${o.story ? 'ด่าน Story' : 'ดวลกับบอท'} ★${stars}${o.won ? ' · ชนะ' : ''}${bonus ? ` · ผ่านด่านครั้งแรก +${bonus}` : ''}` };
+  return { exp, note: `${o.story ? t('ด่าน Story') : t('ดวลกับบอท')} ★${stars}${o.won ? ` · ${t('ชนะ')}` : ''}${bonus ? ` · ${t('ผ่านด่านครั้งแรก +{n}', { n: bonus })}` : ''}` };
 }
 
 /** EXP จากบทเรียนที่ผ่านครั้งแรก */

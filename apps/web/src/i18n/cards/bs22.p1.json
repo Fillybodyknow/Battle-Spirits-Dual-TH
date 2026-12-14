@@ -1,0 +1,363 @@
+{
+  "BS28-R072": {
+    "th": "กราวด์เบรก",
+    "name": "Ground Break",
+    "effects": [
+      "After an opposing [When this Spirit/Brave is Summoned] effect activates: Destroy 2 opposing Spirits with 5000 BP or less and 1 opposing Nexus. Then, you can pay this card's cost to activate its Flash effect.",
+      "When this card is set and is discarded by your opponent, you can activate its Burst ignoring its Burst condition.",
+      "Destroy 1 Brave of an opposing Braved Spirit."
+    ]
+  },
+  "BS28-C073": {
+    "th": "อัลติเมทเฟลม",
+    "name": "Ultimate-Flame",
+    "effects": [
+      "Destroy all Braved Spirits. When you have a Burst set, also destroy 1 opposing Spirit with 1 Gem."
+    ]
+  },
+  "BS28-U078": {
+    "th": "มิสต์บาราจ",
+    "name": "Mist Barrage",
+    "effects": [
+      "Designate 1 opposing Spirit. This turn, that Spirit cannot reduce your Life. When you have a Burst set, designate 1 opposing Spirit/Ultimate instead. This turn, that Spirit/Ultimate cannot reduce your Life."
+    ]
+  },
+  "BS28-C079": {
+    "th": "ชัตเอาท์",
+    "name": "Shut Out",
+    "effects": [
+      "Trigger Counter: When your opponent's U Trigger hits, you can use the following effect of this Magic card in your hand before the hit takes effect: If the card that hit is a white card, it is treated as Guard.",
+      "When this battle ends, end the Attack Step."
+    ]
+  },
+  "BS28-C074": {
+    "th": "เบิร์สเวน่อม",
+    "name": "Burst Venom",
+    "effects": [
+      "After you lose Life: Send 2 cores from opposing Spirits to your opponent's trash. Then, you can pay this card's cost to activate its Flash effect.",
+      "When this card is set and is discarded by your opponent, you can activate its Burst ignoring its Burst condition.",
+      "Activate the Poison Blade of 1 of your Spirits. This effect cannot be activated in the Main Step."
+    ]
+  },
+  "BS28-U075": {
+    "th": "อัลติเมทเดดลี่",
+    "name": "Ultimate-Deadly",
+    "effects": [
+      "Destroy 2 of your Spirits to have your opponent destroy 1 of their Ultimates. When you have a Burst set, also destroy 1 exhausted opposing Spirit with cost 3 or less."
+    ]
+  },
+  "BS28-C076": {
+    "th": "บีทเทิลสตอร์ม",
+    "name": "Beetle Storm",
+    "effects": [
+      "You can refresh 1 of your Spirits with \"Four Heavenly Armors\" in its card name to exhaust 1 opposing Spirit. When you have a Burst set, also refresh 1 of your Spirits."
+    ]
+  },
+  "BS28-R077": {
+    "th": "ไบน์ดิ้งรูท",
+    "name": "Binding Root",
+    "effects": [
+      "After the cards in your opponent's hand increase by an opposing effect: For each card added to your opponent's hand when this Burst was activated, your opponent discards 1 card from their hand. Then, you can pay this card's cost to activate its Flash effect.",
+      "Choose one: exhaust 1 opposing Spirit; or exhaust all opposing Spirits with cost 3 or less."
+    ]
+  },
+  "BS28-C080": {
+    "th": "บับบลี่คอนฟิวส์",
+    "name": "Bubbly Confuse",
+    "effects": [
+      "Designate 2 opposing Spirits/Ultimates. You can swap the cores of the designated Spirits/Ultimates as you like. However, you cannot reduce either one to 0 cores. When you have a Burst set, also this battle, attacks by opposing Spirits/Ultimates do not reduce your Life."
+    ]
+  },
+  "BS28-R081": {
+    "th": "อิแมจินารี่เกต",
+    "name": "Imaginary Gate",
+    "effects": [
+      "After you lose Life: You can summon 1 yellow Spirit card from your hand (without paying its cost). However, its [When this Spirit is Summoned] effects do not activate. Then, you can pay this card's cost to activate its Flash effect.",
+      "When this card is set and is discarded by your opponent, you can activate its Burst ignoring its condition.",
+      "This battle, 1 opposing Spirit/Ultimate gets BP -5000."
+    ]
+  },
+  "BS28-R082": {
+    "th": "สวอลโลว์เทล",
+    "name": "Swallowtail",
+    "effects": [
+      "Trigger Counter: When your opponent's U Trigger hits, you can use the following effect of this Magic card in your hand before the hit takes effect: If the card that hit is a blue card, this turn, 1 opposing Ultimate loses all effects.",
+      "Draw 2 cards. Then, discard 1 card from your hand."
+    ]
+  },
+  "BS28-C083": {
+    "th": "โกลด์เดียสเวฟ",
+    "name": "Gold Dias Wave",
+    "effects": [
+      "You can destroy 1 Brave of an opposing Braved Spirit to have that Spirit lose all effects this battle. After this effect resolves, when you have a Burst set, destroy 1 opposing Spirit with cost 3 or less."
+    ]
+  },
+  "BS28-C066": {
+    "th": "ดาบเทพเพลิงเจิดจ้า",
+    "name": "Radiant Flame God Sword",
+    "effects": [
+      "When you set a Burst: Draw 1 card. (Once per turn)",
+      "Your Ultimate cards summoned by a Burst effect ignore their summon conditions."
+    ]
+  },
+  "BS28-C069": {
+    "th": "ทุ่งหญ้าเหล็กกล้าซิกซาร์ล",
+    "name": "Steel Grassland Sixsarl",
+    "effects": [
+      "[Your Draw Step]: Instead of drawing, you can reveal 1 card from the top of your deck. When that card is a [Mech Beast] card, put 1 core from the Void into your Reserve. Add the revealed card to your hand.",
+      "After one of your Bursts is activated: Refresh 1 of your [Mech Beast] Ultimates."
+    ]
+  },
+  "BS28-C067": {
+    "th": "สวนสวรรค์ที่สาบสูญ",
+    "name": "Lost Heavenly Garden",
+    "effects": [
+      "When one of your Spirits/Ultimates with a Burst effect is summoned: Draw 1 card.",
+      "[Your Main Step]: When you set a Burst, send cores on 1 opposing Spirit to your opponent's Reserve until 1 core remains on that Spirit."
+    ]
+  },
+  "BS28-C068": {
+    "th": "ปราสาทสวรรค์เกราะตระหง่าน",
+    "name": "Towering Armored Heavenly Castle",
+    "effects": [
+      "[Your Start Step]: You can reveal 1 card from the top of your deck. If it is a Spirit card with \"Four Heavenly Armors\" in its card name, you can summon it without paying its cost. If you do not summon it, or it is another card, return it to the top of your deck.",
+      "While you have a Spirit with \"Four Heavenly Armors\" in its card name, this Nexus will not be destroyed by opposing effects and cannot be returned to its owner's hand."
+    ]
+  },
+  "BS28-U070": {
+    "th": "โลกจันทราอันไกลโพ้น",
+    "name": "Distant Moon World",
+    "effects": [
+      "While you have a Burst set, this Nexus gains 1 additional yellow Gem.",
+      "[Your Attack Step]: When one of your Ultimates with a Burst effect compares BP, you can exhaust this Nexus to have BP not compared and have it treated as not blocked."
+    ]
+  },
+  "BS28-R071": {
+    "th": "สมบัติลับแห่งจักรวรรดิทะเล",
+    "name": "Secret Treasure of the Sea Empire",
+    "effects": [
+      "Cards in your hand are unaffected by opposing effects.",
+      "[Your Attack Step]: The number of cards in your hand that you must discard due to effects of your blue Spirits/Ultimates is reduced by 1."
+    ]
+  },
+  "BS28-C001": {
+    "th": "ริวแมน โดแชท",
+    "name": "Ryuman Dochat",
+    "effects": [
+      "This Spirit will not be destroyed by opposing effects."
+    ]
+  },
+  "BS28-U002": {
+    "th": "ไวท์โฮล-ดราก้อน",
+    "name": "White Hole-Dragon",
+    "effects": [
+      "All your red Spirits/Ultimates cannot be returned from the field to the hand/deck by opposing effects.",
+      "Flash [Your Attack Step]: You can discard 1 of your Bursts to destroy 1 opposing Nexus."
+    ]
+  },
+  "BS28-C003": {
+    "th": "ริวแมน อินฟินิตี้",
+    "name": "Ryuman Infinity",
+    "effects": [
+      "When one of your [Supreme Dragon]/[Next Generation] Ultimates is summoned, this Spirit card in your trash returns to your hand.",
+      "(When Attacking): Draw 1 card."
+    ]
+  },
+  "BS28-R004": {
+    "th": "เรดฟ็อกซ์",
+    "name": "Red Fox",
+    "effects": [
+      "True-Rage (When Attacking): Your opponent must block with a Spirit/Ultimate if able. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Put 1 core from the Void on this Spirit. (2 green Gems): Your opponent cannot activate Bursts."
+    ]
+  },
+  "BS28-C005": {
+    "th": "มากัตสึ-ดรากูน",
+    "name": "Magatsu-Dragoon",
+    "effects": [
+      "This Spirit's color and Gems are also treated as purple.",
+      "(When Attacking): Draw 1 card.",
+      "After one of your Bursts is activated: This Spirit refreshes."
+    ]
+  },
+  "BS28-C006": {
+    "th": "ปเทราวัคเซน",
+    "name": "Pteravaxen",
+    "effects": [
+      "After an opposing [When this Spirit/Brave is Summoned] effect activates: Destroy any number of opposing Spirits with a total BP of 6000 or less. After this effect resolves, summon this Spirit card.",
+      "(When Summoned): Destroy 2 opposing Nexuses."
+    ]
+  },
+  "BS28-C007": {
+    "th": "เคปร็อกเกอร์",
+    "name": "Cape Rocker",
+    "effects": [
+      "Players cannot remove cores from this Spirit.",
+      "Flash Ultimate-Evolution: You can move any number of cores from your Spirits onto this Spirit. When a core is placed by this effect, this Spirit refreshes.",
+      "(When Attacking): Destroy 1 opposing Spirit with 4000 BP or less."
+    ]
+  },
+  "BS28-C008": {
+    "th": "ริวแมน โอเชียนร็อด",
+    "name": "Ryuman Ocean Rod",
+    "effects": [
+      "After one of your Spirits/Ultimates is destroyed by the opponent: Destroy all Braves of 1 opposing Braved Spirit. After this effect resolves, when you have a [Three Dragon Gods] Ultimate, summon this Spirit card.",
+      "When you set a Burst: This turn, 1 of your Ultimates gets BP +3000."
+    ]
+  },
+  "BS28-M009": {
+    "th": "เจเนอรัล-ดราก้อน",
+    "name": "General-Dragon",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit/Ultimate with 15000 BP or less.",
+      "(When Attacking): Destroy all opposing Spirits with 3000 BP or less. When you have a Burst set, also destroy 1 opposing Nexus."
+    ]
+  },
+  "BS28-C028": {
+    "th": "เมคาโอโค โจ",
+    "name": "Mecha Okojo",
+    "effects": [
+      "While you have a Burst set, this Spirit will not be destroyed."
+    ]
+  },
+  "BS28-R029": {
+    "th": "รีดดิ้ง โอริกซ์",
+    "name": "Reading Oryx",
+    "effects": [
+      "Spirit Soul: White — When you summon an Ultimate card, this Spirit gains 1 additional white Gem.",
+      "After your Attack Step ends, when there are no non-white Spirits/Ultimates/Nexuses on your field, enter the Draw Step. (Once per turn)"
+    ]
+  },
+  "BS28-C030": {
+    "th": "เมคาทริส",
+    "name": "Mechatrice",
+    "effects": [
+      "Ultra Shield: Red/Purple/Blue — This Spirit is unaffected by effects of your opponent's red/purple/blue Spirits/Ultimates/Nexuses/Magic.",
+      "[Your End Step]: Refresh all your [Mech Beast] Spirits/Ultimates."
+    ]
+  },
+  "BS28-C031": {
+    "th": "เทพรวมร่างโชคชะตา นอร์น",
+    "name": "Fate Fusion God Norn",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on your white Ultimate.",
+      "This Spirit gains all Ultra Shields that your Spirits with \"Fate Goddess\" in their card names have."
+    ]
+  },
+  "BS28-C032": {
+    "th": "สไตรค์เวิร์ม-เลโอ รีเบิร์ส",
+    "name": "Strikeworm-Leo Rebirth",
+    "effects": [
+      "[Opponent's Attack Step]: When one of your Spirits is destroyed, refresh this Spirit.",
+      "While you have a Burst set, this Spirit gets BP +5000."
+    ]
+  },
+  "BS28-C033": {
+    "th": "นอยซี่เรเวน",
+    "name": "Noisy Raven",
+    "effects": [
+      "After you lose Life: Summon this Spirit card without paying its cost. Then, you can set 1 card with a Burst effect from your hand.",
+      "(When Summoned): Return 1 opposing Spirit to its owner's hand.",
+      "Ultra Shield: Red — This Spirit is unaffected by effects of your opponent's red Spirits/Ultimates/Nexuses/Magic."
+    ]
+  },
+  "BS28-M034": {
+    "th": "เครื่องจักรลาดตระเวนหนัก พีค็อกครูเซอร์",
+    "name": "Heavy Patrol Machine Peacock Cruiser",
+    "effects": [
+      "After one of your Spirits/Ultimates is destroyed by the opponent: You can reveal 3 cards from the top of your deck. You can summon all [Mech Beast] Spirit/Ultimate cards among them without paying their costs. Discard the cards you do not summon and the remaining cards. After this effect resolves, summon this Spirit card without paying its cost.",
+      "[Your Attack Step]: When one of your [Mech Beast] Ultimates is blocked by an opposing Ultimate, it refreshes."
+    ]
+  },
+  "BS28-C035": {
+    "th": "แทงค์ โมบิล เมาส์",
+    "name": "Tank Mobile Mouse",
+    "effects": [
+      "After the cards in your opponent's hand increase by an opposing effect: Return 1 opposing Spirit to the top of its owner's deck. After this effect resolves, summon this Spirit card without paying its cost.",
+      "When this Spirit is destroyed by an effect of an opposing Ultimate, you can have it stay on the field exhausted."
+    ]
+  },
+  "BS28-X02": {
+    "th": "เทพจักรกลดาวมาร โลกิ",
+    "name": "Demon Star Mech God Loki",
+    "effects": [
+      "After one of your Spirits is destroyed by the opponent: When your Life is 3 or less, return opposing Spirits/Ultimates with a total cost of 8 or less to the bottom of their owner's deck in any order. After this effect resolves, summon this Spirit card without paying its cost.",
+      "Ultra Shield: Variable — This Spirit is unaffected by effects of your opponent's Spirits/Ultimates/Nexuses/Magic that have the same color as a color this Spirit has."
+    ]
+  },
+  "BS28-C010": {
+    "th": "ลีฟวิ่ง การ์กอยล์",
+    "name": "Living Gargoyle",
+    "effects": [
+      "All opposing Spirits with cards under them cannot be Braved.",
+      "While you have a Spirit with Poison Blade, this Spirit cannot attack, will not be destroyed by opposing effects, and cannot be returned to the hand/deck."
+    ]
+  },
+  "BS28-C011": {
+    "th": "ซอมบีสต์ เซเล",
+    "name": "Zombeast Sele",
+    "effects": [
+      "(When Destroyed by the Opponent): Exhaust 1 opposing Spirit. When you have a Burst set, exhaust 1 opposing Spirit/Ultimate instead."
+    ]
+  },
+  "BS28-C012": {
+    "th": "อัศวินตกสวรรค์ ทามุซ",
+    "name": "Fallen Knight Tamuz",
+    "effects": [
+      "(When Summoned): Draw 1 card.",
+      "Poison Blade: 1 (When Attacking/Blocking): Put 1 card from the top of your opponent's deck face down under an opposing Spirit/Ultimate. Cards under it are discarded when that Spirit/Ultimate leaves the field."
+    ]
+  },
+  "BS28-C013": {
+    "th": "แฟนทอมฮาวด์",
+    "name": "Phantom Hound",
+    "effects": [
+      "Flash [Either Attack Step]: Destroy this Spirit to destroy all Braves of 1 opposing Braved Spirit."
+    ]
+  },
+  "BS28-C014": {
+    "th": "โบน เดียร์",
+    "name": "Bone Deer",
+    "effects": [
+      "(When Destroyed by the Opponent): Return 1 purple card with a Burst effect from your trash to your hand."
+    ]
+  },
+  "BS28-M015": {
+    "th": "เจ้าหญิงตกสวรรค์ เอลชา",
+    "name": "Fallen Princess Elsha",
+    "effects": [
+      "After you lose Life: You can summon 1 Spirit card with Poison Blade from your hand without paying its cost. After this effect resolves, summon this Spirit card without paying its cost.",
+      "[Opponent's Attack Step]: All opposing Spirits/Ultimates with 2 or more cards under them lose all effects."
+    ]
+  },
+  "BS28-C016": {
+    "th": "จังเกิลโครว์ดีมอน",
+    "name": "Jungle Crow Demon",
+    "effects": [
+      "(When Destroyed): Draw 1 card.",
+      "Destructive Curse (When Destroyed by the Opponent): You can send 1 core from your opponent's Life to their trash to have this Spirit stay on the field refreshed."
+    ]
+  },
+  "BS28-R017": {
+    "th": "อัศวินตกสวรรค์ ออร์คัส",
+    "name": "Fallen Knight Orcus",
+    "effects": [
+      "After an opposing Spirit/Ultimate attacks: Summon this Spirit card without paying its cost. Then, activate the Poison Blade of 3 of your Spirits.",
+      "Poison Blade: 1 (When Attacking/Blocking): Put 1 card from the top of your opponent's deck face down under an opposing Spirit/Ultimate. Cards under it are discarded when that Spirit/Ultimate leaves the field."
+    ]
+  },
+  "BS28-U018": {
+    "th": "มังกรกระดูกดำ ชาโดลการ์",
+    "name": "Black Bone Dragon Shadolgar",
+    "effects": [
+      "After an opposing [When this Spirit/Brave is Summoned] effect activates: Draw 2 cards. After this effect resolves, when your Life is 3 or less, you can summon this Spirit card without paying its cost.",
+      "(When Attacking/Blocking): Send 1 core from each opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BS28-R019": {
+    "th": "เบลด-จี",
+    "name": "Blade-G",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only."
+    ]
+  }
+}

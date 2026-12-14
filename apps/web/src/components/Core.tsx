@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { IMG } from '../assets';
 import { flyCoreIn } from '../motion';
@@ -95,7 +96,7 @@ export function Core({ coreId, size = 'md', board, onClick, mark: markProp, noFl
         role="button"
         tabIndex={0}
         data-core={coreId}
-        title={`${title} · คลิกเพื่อสลับ: ว่าง → จ่าย → วางบนการ์ด → ว่าง`}
+        title={`${title} · ${t('คลิกเพื่อสลับ: ว่าง → จ่าย → วางบนการ์ด → ว่าง')}`}
         onClick={(e) => {
           e.stopPropagation();
           cyclePlayCore(coreId);
@@ -113,7 +114,7 @@ export function Core({ coreId, size = 'md', board, onClick, mark: markProp, noFl
         tabIndex={0}
         data-core={coreId}
         draggable={movable}
-        title={movable ? `${title} · ลากไปวางบนการ์ดหรือ Reserve · คลิกเพื่อเลือกหลายดวง` : `${title} · คลิกเพื่อเลือก`}
+        title={movable ? `${title} · ${t('ลากไปวางบนการ์ดหรือ Reserve · คลิกเพื่อเลือกหลายดวง')}` : `${title} · ${t('คลิกเพื่อเลือก')}`}
         onClick={(e) => {
           e.stopPropagation();
           toggleCore(coreId);

@@ -1,0 +1,384 @@
+{
+  "BS31-C073": {
+    "th": "ชุดเกราะมังกร ดรากุมารุ",
+    "name": "Dragon Armor Dragumaru",
+    "effects": [
+      "[Braved] (When Attacking/Blocking): This Spirit gets BP +4000."
+    ]
+  },
+  "BS31-R074": {
+    "th": "มังกรบินชุดเกราะ โอโซเดลเกอร์",
+    "name": "Armored Flying Dragon Osodelger",
+    "effects": [
+      "(When this Brave is Summoned): Destroy 3 opposing Spirits/Ultimates with 4000 BP or less. If a Soul Core was used to pay the summon cost, also destroy 1 opposing Brave that is currently Braved.",
+      "[Braved] True-Rage (When Attacking): Your opponent must block with a Spirit/Ultimate if able."
+    ]
+  },
+  "BS31-C097": {
+    "th": "โซลออร่า",
+    "name": "Soul Aura",
+    "effects": [
+      "This turn, all your Spirits get BP +3000. Also, your Spirits with a Soul Core on them get an additional BP +3000."
+    ]
+  },
+  "BS31-R098": {
+    "th": "ผ่าสังหารทำลายล้างแห่งเปลวเพลิง",
+    "name": "Slash of Blazing Annihilation",
+    "effects": [
+      "Destroy 1 opposing Brave that is currently Braved. After this effect resolves, if a Soul Core was used to pay this card's cost, destroy 1 opposing Spirit/Ultimate with 7000 BP or less."
+    ]
+  },
+  "BS31-C099": {
+    "th": "โซลดรอว์",
+    "name": "Soul Draw",
+    "effects": [
+      "Draw 2 cards. If a Soul Core was used to pay this card's cost, also draw 1 additional card.",
+      "This turn, 1 Spirit gets BP +4000."
+    ]
+  },
+  "BS31-C085": {
+    "th": "ทวีปแห่งหุบผาหินแหลมคม",
+    "name": "Continent of the Jagged Rock Gorge",
+    "effects": [
+      "[Your Main Step]: If a Soul Core was used to pay the summon cost of one of your Spirits, destroy 1 opposing Nexus.",
+      "[Your Attack Step]: When an opposing Spirit/Ultimate is destroyed by one of your red Spirits, draw 1 card."
+    ]
+  },
+  "BS31-U086": {
+    "th": "No.17 สโตนริเวอร์",
+    "name": "No.17 Stone River",
+    "effects": [
+      "When one of your Spirits with a Soul Core on it attacks, destroy 1 opposing Spirit with BP equal to or lower than the LV1 BP of that Spirit.",
+      "[Your Attack Step]: If this Nexus has a Soul Core on it, all your red Spirits get BP +5000."
+    ]
+  },
+  "BS31-C001": {
+    "th": "มุฉะโทคาเงะ",
+    "name": "Musha-Tokage",
+    "effects": []
+  },
+  "BS31-X01": {
+    "th": "มังกรเซ็นโงคุ โซลดราก้อน",
+    "name": "Sengoku Dragon Soul-Dragon",
+    "effects": [
+      "(When Summoned): Destroy all opposing Ultimates with 20000 BP or less.",
+      "Consecutive Blade (When Attacking): You can send the Soul Core on this Spirit to your trash to make your opponent block with 2 Spirits/Ultimates if able, and have the battles take place simultaneously.",
+      "(When Attacking): For each opposing Spirit destroyed by a BP comparison in a battle caused by Consecutive Blade, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS31-C002": {
+    "th": "ไยเบิร์ด",
+    "name": "Yaibird",
+    "effects": [
+      "(When Destroyed): When this Spirit has a Soul Core on it, destroy 1 opposing Spirit/Ultimate with 6000 BP or less."
+    ]
+  },
+  "BS31-C003": {
+    "th": "ฮิเอ็นดราก้อน",
+    "name": "Hien Dragon",
+    "effects": [
+      "If this Spirit has a Soul Core on it, all your [War Dragon] Spirits get BP +4000.",
+      "True-Rage (When Attacking): Your opponent must block with a Spirit/Ultimate if able."
+    ]
+  },
+  "BS31-C004": {
+    "th": "ฮากาเนะวูม",
+    "name": "Haganewurm",
+    "effects": [
+      "[Your Attack Step]: When the True-Rage / Consecutive Blade of one of your Spirits activates, you can choose the opposing Spirit/Ultimate that will block. In that case, an exhausted Spirit/Ultimate may also be chosen.",
+      "True-Rage (When Attacking): Your opponent must block with a Spirit/Ultimate if able."
+    ]
+  },
+  "BS31-M005": {
+    "th": "โอนิมุฉะไรซัน",
+    "name": "Onimusha Raizan",
+    "effects": [
+      "True-Rage (When Attacking): Your opponent must block with a Spirit/Ultimate if able.",
+      "(When Attacking): Draw 1 card.",
+      "[Your Attack Step]: When one of your [War Dragon] Spirits is blocked by an opposing Ultimate, that Spirit gets BP +10000."
+    ]
+  },
+  "BS31-C006": {
+    "th": "โฮมุระชีตาร์",
+    "name": "Homura Cheetah",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Spirit with 4000 BP or less. When this Spirit has a Soul Core on it, also destroy 1 opposing Nexus."
+    ]
+  },
+  "BS31-U007": {
+    "th": "มุโซ ริวมัน",
+    "name": "Muso Ryuman",
+    "effects": [
+      "This Spirit/Spirit card is also treated as having \"Ryuman\" in its card name.",
+      "(When Summoned): Destroy 1 opposing Spirit with 6000 BP or less. If a Soul Core was used to pay the summon cost, destroy 1 opposing Ultimate with 15000 BP or less instead."
+    ]
+  },
+  "BS31-M008": {
+    "th": "ซามูไร-ดราก้อน",
+    "name": "Samurai-Dragon",
+    "effects": [
+      "Flash Evolution: You can move any number of cores from your Spirits onto this Spirit.",
+      "[Either Attack Step]: When a Soul Core is placed on this Spirit by Evolution, this Spirit refreshes. This turn, this Spirit gets BP +5000. (Once per turn)"
+    ]
+  },
+  "BS31-C009": {
+    "th": "โยโรอิสเตโก",
+    "name": "Yoroistego",
+    "effects": []
+  },
+  "BS31-R010": {
+    "th": "เซนโกคุ-ไทเกอร์",
+    "name": "Sengoku-Tiger",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit/Ultimate with 20000 BP or more.",
+      "(When Attacking): Destroy 1 opposing Spirit with BP equal to or lower than this Spirit's BP. When this effect destroys a Spirit with 7000 BP or more, you can send the Soul Core on this Spirit to your trash to refresh this Spirit."
+    ]
+  },
+  "BS31-C011": {
+    "th": "มังกรขุนพลเพลิง โกวเอ็น",
+    "name": "Flame General Dragon Gouen",
+    "effects": [
+      "If this Spirit has a Soul Core on it, all your [War Dragon] Spirits get BP +10000.",
+      "(When Attacking): Destroy all opposing Spirits/Ultimates with 5000 BP or less."
+    ]
+  },
+  "BS31-U012": {
+    "th": "มังกรดาบแดง เดอะ-ฮีท",
+    "name": "Red Sword Dragon The-Heat",
+    "effects": [
+      "(When Summoned): Destroy 2 opposing Spirits with 8000 BP or less.",
+      "(When Attacking): When this Spirit has a Soul Core on it, destroy 1 opposing Ultimate with 20000 BP or less."
+    ]
+  },
+  "BSC20-R020": {
+    "th": "ชุดเกราะขุนพลดาบ แอช-ไลอ้อน",
+    "name": "Sword General Armor Ash-Lion",
+    "effects": [
+      "[Braved] (When Attacking): Your opponent chooses and destroys 1 of their own Spirits/Ultimates with 7000 BP or less and no Soul Core on it."
+    ]
+  },
+  "BSC20-U001": {
+    "th": "มังกรศรชัย เบียวฮะ",
+    "name": "Victory-Arrow Dragon Byouha",
+    "effects": [
+      "Flash Evolution: You can move any number of cores from your Spirits onto this Spirit.",
+      "[Either Attack Step]: When one of your Spirits other than this Spirit is depleted by Evolution, destroy 1 opposing Spirit with 4000 BP or less. When this Spirit has a Soul Core on it, also draw 2 cards."
+    ]
+  },
+  "BSC20-X01": {
+    "th": "มังกรทองเซ็นโงคุ ราโอว",
+    "name": "Sengoku Golden Dragon Raou",
+    "effects": [
+      "Flash Evolution: You can move any number of cores from your Spirits onto this Spirit.",
+      "[Either Attack Step]: When one of your Spirits other than this Spirit is depleted by Evolution, you can summon 1 Spirit card with Evolution from your hand without paying its cost.",
+      "(When Attacking): Destroy 1 opposing Spirit with 5000 BP or less."
+    ]
+  },
+  "BSC20-M002": {
+    "th": "สัตว์เทพเพลิง โฮมุระวูล์ฟ",
+    "name": "Flame Divine Beast Homura Wolf",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit/Ultimate with 10000 BP or less. If a Soul Core was used to pay the summon cost, you can also summon 1 red Brave card from your hand without paying its cost.",
+      "[Either Attack Step]: When an opposing Spirit is destroyed by the effect of one of your Spirits/Ultimates, draw 2 cards."
+    ]
+  },
+  "BSC20-M003": {
+    "th": "ขุนพลมังกรป่าเถื่อน ฮะกุนดราก้อน",
+    "name": "Savage Dragon General Hagun Dragon",
+    "effects": [
+      "Flash Evolution: You can move any number of cores from your Spirits onto this Spirit.",
+      "[Your Attack Step]: Your Spirits with a Soul Core on them get BP +10000.",
+      "[Either Attack Step]: When one of your Spirits other than this Spirit is depleted by Evolution, this Spirit refreshes."
+    ]
+  },
+  "BSC22-R114": {
+    "th": "บัสเตอร์สเปียร์",
+    "name": "Buster Spear",
+    "effects": [
+      "Destroy 1 Nexus. When an opposing Nexus is destroyed by this effect, draw 2 cards."
+    ]
+  },
+  "BSC22-C117": {
+    "th": "ดับเบิ้ลดรอว์",
+    "name": "Double Draw",
+    "effects": [
+      "Draw 2 cards. If a Soul Core was used to help pay this card's cost, you can also summon 1 \"Dragon Emperor Siegfried\" from your hand without paying its cost.",
+      "This turn, 1 Spirit gets BP +2000."
+    ]
+  },
+  "BSC22-U099": {
+    "th": "หุบเหวร้อยปราชญ์",
+    "name": "Chasm of a Hundred Sages",
+    "effects": [
+      "[Your Draw Step]: The number of cards you draw +1. After drawing, discard 1 card from your hand.",
+      "[Your Draw Step]: The number of cards you draw +1. When your Life is 2 or less, the number of cards you draw gets an additional +1."
+    ]
+  },
+  "BSC22-X01": {
+    "th": "จักรพรรดิมังกร ซีคฟรีด",
+    "name": "Dragon Emperor Siegfried",
+    "effects": [
+      "Flash Evolution: You can move any number of cores from your Spirits onto this Spirit.",
+      "If this Spirit has a Soul Core on it, this Spirit is treated as being at its maximum LV.",
+      "(When Destroyed by the Opponent): When your Life is 5 or less, put 2 cores from the Void onto your Life, and this Spirit stays on the field in its current state."
+    ]
+  },
+  "BSC22-U011": {
+    "th": "ดรัคซอรัส",
+    "name": "Draksaurus",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Nexus. When there is a Soul Core on one of your Spirits, also destroy 1 opposing Spirit with 3000 BP or less."
+    ]
+  },
+  "BSC22-R014": {
+    "th": "หมอผีดรัคโน่",
+    "name": "Shaman Drakno",
+    "effects": [
+      "(When Summoned): Return 1 Spirit card from your trash to your hand. If a Soul Core was used to pay the summon cost, you can summon 1 [Ancient Dragon] Spirit card from your trash without paying its cost instead."
+    ]
+  },
+  "SD29-U013": {
+    "th": "เอ็นชินสไตรค์",
+    "name": "Enshin Strike",
+    "effects": [
+      "Destroy 2 opposing Spirits with 3000 BP or less. If a Soul Core was used to help pay this card's cost, also destroy 1 opposing Nexus."
+    ]
+  },
+  "SD29-U014": {
+    "th": "คาบุริว ดรอว์",
+    "name": "Kaburyu Draw",
+    "effects": [
+      "Draw 2 cards. Then, return 1 [War Dragon] Spirit card from your trash to your hand.",
+      "This turn, 1 Spirit gets BP +2000."
+    ]
+  },
+  "SD29-R015": {
+    "th": "กุเร็นเฟลม",
+    "name": "Guren Flame",
+    "effects": [
+      "Destroy 1 opposing Spirit with 8000 BP or less. If a Soul Core was used to help pay this card's cost, destroy 1 opposing Ultimate with 20000 BP or less instead."
+    ]
+  },
+  "SD29-U011": {
+    "th": "ปราสาทมังกรระอุ",
+    "name": "Blazing Dragon Castle",
+    "effects": [
+      "[Your Attack Step]: All your red Spirits get BP +2000. If this Nexus has a Soul Core on it, all your red Spirits also get an additional BP +2000.",
+      "All your red [War Dragon] Spirits gain \"True-Rage [When Attacking] Your opponent must block with a Spirit/Ultimate if able.\""
+    ]
+  },
+  "SD29-C012": {
+    "th": "No.13 อีสท์แคพพิทัล",
+    "name": "No.13 East Capital",
+    "effects": [
+      "[Opponent's Attack Step]: When your Life is damaged by your opponent, choose one: destroy 1 opposing Spirit with 5000 BP or less; or destroy 1 opposing Ultimate with 10000 BP or less.",
+      "[Your Attack Step]: If this Nexus has a Soul Core on it, when one of your red Spirits is blocked by an opposing Spirit with 3000 BP or less, that Spirit refreshes."
+    ]
+  },
+  "SD29-C001": {
+    "th": "อิคุสะ โทคาเงะ",
+    "name": "Ikusa Tokage",
+    "effects": [
+      "If this Spirit has a Soul Core on it, this Spirit gets BP +6000."
+    ]
+  },
+  "SD29-X01": {
+    "th": "เซ็นโกคุ-กุเร็นดราก้อน",
+    "name": "Sengoku-Guren Dragon",
+    "effects": [
+      "True-Rage (When Attacking): Your opponent must block with a Spirit/Ultimate if able.",
+      "(When Attacking): Choose one: draw 1 card; or this turn, this Spirit gets BP +5000.",
+      "(When Attacking): If this Spirit has a Soul Core on it, when the opposing Spirit blocking it is depleted/destroyed, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "SD29-C002": {
+    "th": "มุฉะดาริว",
+    "name": "Musha Daryu",
+    "effects": []
+  },
+  "SD29-C003": {
+    "th": "โอโอโซเตะพูเทร่า",
+    "name": "Oosode Putera",
+    "effects": [
+      "(When Attacking): When this Spirit is blocked, draw 1 card.",
+      "If this Spirit has a Soul Core on it, this Spirit gets BP +4000."
+    ]
+  },
+  "SD29-C004": {
+    "th": "จินไรดราก้อน",
+    "name": "Jinrai Dragon",
+    "effects": [
+      "(When Attacking): This Spirit gets BP +3000. If there is a Soul Core on this Spirit, this Spirit also gains \"True-Rage Your opponent must block with a Spirit/Ultimate if able.\""
+    ]
+  },
+  "SD29-C005": {
+    "th": "มังกรนภาราตรี",
+    "name": "Night Sky Dragon",
+    "effects": [
+      "(When Destroyed): Destroy 1 opposing Ultimate with 12000 BP or less.",
+      "True-Rage (When Attacking): Your opponent must block with a Spirit/Ultimate if able."
+    ]
+  },
+  "SD29-C006": {
+    "th": "ชิปปูดราก้อน",
+    "name": "Shippu Dragon",
+    "effects": [
+      "True-Rage (When Attacking): Your opponent must block with a Spirit/Ultimate if able.",
+      "(When Attacking/Blocking): If this Spirit is battling an opposing Ultimate, this Spirit gets BP +10000."
+    ]
+  },
+  "SD29-C007": {
+    "th": "มุฉะดราโค",
+    "name": "Musha Draco",
+    "effects": [
+      "(When Summoned): Reveal the top 4 cards of your deck. Add 1 [War Dragon] Spirit card from the revealed cards to your hand. Discard the remaining cards."
+    ]
+  },
+  "SD29-U008": {
+    "th": "มุราคุโมะ ดราก้อน",
+    "name": "Murakumo Dragon",
+    "effects": [
+      "[Your Attack Step]: When one of your Spirits is blocked, draw 1 card.",
+      "[Your Attack Step]: Your Spirits with a Soul Core on them get BP +10000."
+    ]
+  },
+  "SD29-U009": {
+    "th": "วาคะมุฉะ ฮิรินมารุ",
+    "name": "Wakamusha Hirinmaru",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Nexus. When this Spirit has a Soul Core on it, also destroy 1 opposing Spirit/Ultimate with 8000 BP or less."
+    ]
+  },
+  "SD29-M010": {
+    "th": "อาระมุฉะ มา-โซว",
+    "name": "Aramusha Ma-Sou",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit/Ultimate with 20000 BP or less and no Soul Core on it.",
+      "(When Attacking): Destroy 1 opposing Spirit with 6000 BP or less. When this Spirit has a Soul Core on it, also destroy 1 opposing Ultimate with 15000 BP or less."
+    ]
+  },
+  "SD30-C001": {
+    "th": "มังกรดาบเหล็กกล้า ดาลิโวรอส",
+    "name": "Steel Sword Dragon Dalivoros",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Nexus. When this Spirit has a Soul Core on it, also draw 1 card."
+    ]
+  },
+  "SD30-X01": {
+    "th": "เซ็นโงคุ ซีคฟรีด",
+    "name": "Sengoku Siegfried",
+    "effects": [
+      "Flash Evolution: You can move any number of cores from your Spirits onto this Spirit.",
+      "(When Attacking): Destroy 1 opposing Spirit/Ultimate with 10000 BP or less.",
+      "If this Spirit has a Soul Core on it, this Spirit gains 1 additional red Gem."
+    ]
+  },
+  "SD30-C002": {
+    "th": "มังกรเขาคู่ ดาบุฮอร์น",
+    "name": "Twin-Horn Dragon Dabuhorn",
+    "effects": [
+      "If this Spirit has a Soul Core on it, this Spirit gets BP +5000.",
+      "True-Rage (When Attacking): Your opponent must block with a Spirit/Ultimate if able."
+    ]
+  }
+}

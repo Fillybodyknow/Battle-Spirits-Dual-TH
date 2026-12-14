@@ -16,6 +16,7 @@ import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { playerId, useAccount } from '../account/account';
 import { duelJoin, duelLeave, onlineAvailable, onlineTransport, playableDecks, storedAvatar, useGame, type DeckId } from '../store';
+import { t } from '../i18n';
 
 export type PresenceState = 'online' | 'room' | 'game';
 export interface Presence {
@@ -65,7 +66,7 @@ export interface FriendsState {
 
 export const useFriends = create<FriendsState>(() => ({ uid: null, friends: {}, requests: {}, invites: {}, profiles: {}, dismissed: [] }));
 
-const t = () => onlineTransport();
+const tp = () => onlineTransport();
 const myName = () => useGame.getState().playerName;
 const withAvatar = <T extends object>(o: T): T & { avatar?: string } => {
   const avatar = storedAvatar();
@@ -95,7 +96,7 @@ async function writePresence(uid: string, force = false) {
   const state = currentPresence();
   if (!force && state === presenceNow) return;
   presenceNow = state;
-  await t().setPath(`presence/${uid}`, { state, at: Date.now() } satisfies Presence).catch(() => {});
+  await tp().setPath(`presence/${uid}`, { state, at: Date.now() } satisfies Presence).catch(() => {});
 }
 
 /** อ่านชื่อ/รูปของเพื่อนที่ยังไม่รู้ */
@@ -104,7 +105,7 @@ function loadProfiles(uids: string[]) {
   for (const u of uids) {
     if (known[u] || loadingProfiles.has(u)) continue;
     loadingProfiles.add(u);
-    void t()
+    void tp()
       .readPath(`profiles/${u}`)
       .then((v) => {
         const p = v as Partial<FriendProfile> | null;
@@ -117,7 +118,7 @@ function loadProfiles(uids: string[]) {
 
 async function start() {
   stop();
-  const tr = t();
+  const tr = tp();
   const uid = await tr.signIn();
   const myStops: (() => void)[] = [];
   stops = myStops;
@@ -177,7 +178,7 @@ function stop() {
   for (const s of stops) s();
   stops = [];
   presenceNow = null;
-  if (uid) void t().removePath(`presence/${uid}`).catch(() => {});
+  if (uid) void tp().removePath(`presence/${uid}`).catch(() => {});
   useFriends.setState({ uid: null, friends: {}, requests: {}, invites: {} });
 }
 
@@ -203,7 +204,7 @@ export type FriendResult = { ok: boolean; message: string };
 
 function me(): string {
   const uid = useFriends.getState().uid;
-  if (!uid) throw new Error('ยังไม่ได้เชื่อมต่อระบบเพื่อน ลองใหม่อีกครั้ง');
+  if (!uid) throw new Error(t('ยังไม่ได้เชื่อมต่อระบบเพื่อน ลองใหม่อีกครั้ง'));
   return uid;
 }
 
@@ -212,29 +213,29 @@ export async function sendFriendRequest(to: string, toName?: string): Promise<Fr
   try {
     const uid = me();
     const st = useFriends.getState();
-    if (to === uid) return { ok: false, message: 'นี่คือ ID ของคุณเอง' };
-    if (st.friends[to]) return { ok: false, message: `${toName ?? 'ผู้เล่นนี้'} เป็นเพื่อนอยู่แล้ว` };
+    if (to === uid) return { ok: false, message: t('นี่คือ ID ของคุณเอง') };
+    if (st.friends[to]) return { ok: false, message: t('{name} เป็นเพื่อนอยู่แล้ว', { name: toName ?? t('ผู้เล่นนี้') }) };
     if (st.requests[to]) return acceptFriend(to);
-    if (Object.keys(st.friends).length >= MAX_FRIENDS) return { ok: false, message: `มีเพื่อนครบ ${MAX_FRIENDS} คนแล้ว` };
-    await t().setPath(`friendReq/${to}/${uid}`, withAvatar({ name: myName(), at: Date.now() }) satisfies FriendRequest);
-    return { ok: true, message: `ส่งคำขอเป็นเพื่อนถึง ${toName ?? 'ผู้เล่นนี้'} แล้ว` };
+    if (Object.keys(st.friends).length >= MAX_FRIENDS) return { ok: false, message: t('มีเพื่อนครบ {n} คนแล้ว', { n: MAX_FRIENDS }) };
+    await tp().setPath(`friendReq/${to}/${uid}`, withAvatar({ name: myName(), at: Date.now() }) satisfies FriendRequest);
+    return { ok: true, message: t('ส่งคำขอเป็นเพื่อนถึง {name} แล้ว', { name: toName ?? t('ผู้เล่นนี้') }) };
   } catch (e) {
-    return { ok: false, message: `ส่งคำขอไม่สำเร็จ: ${(e as Error).message}` };
+    return { ok: false, message: t('ส่งคำขอไม่สำเร็จ: {error}', { error: (e as Error).message }) };
   }
 }
 
 /** เพิ่มเพื่อนด้วย Player ID */
 export async function addFriendById(raw: string): Promise<FriendResult> {
   const pid = normalizePlayerId(raw);
-  if (!pid) return { ok: false, message: 'Player ID ต้องเป็นตัวเลข 9 หลัก เช่น 123-456-789' };
+  if (!pid) return { ok: false, message: t('Player ID ต้องเป็นตัวเลข 9 หลัก เช่น 123-456-789') };
   try {
-    const v = await t().readPath(`ids/${pid}`);
+    const v = await tp().readPath(`ids/${pid}`);
     // ตรวจว่า uid นี้เป็นเจ้าของ ID จริง (กันคนเขียน ID ของคนอื่นไว้)
-    if (typeof v !== 'string' || playerId(v) !== pid) return { ok: false, message: 'ไม่พบ Player ID นี้ (เพื่อนต้องเปิดเกมเวอร์ชันล่าสุดอย่างน้อย 1 ครั้ง)' };
-    const prof = (await t().readPath(`profiles/${v}`).catch(() => null)) as Partial<FriendProfile> | null;
+    if (typeof v !== 'string' || playerId(v) !== pid) return { ok: false, message: t('ไม่พบ Player ID นี้ (เพื่อนต้องเปิดเกมเวอร์ชันล่าสุดอย่างน้อย 1 ครั้ง)') };
+    const prof = (await tp().readPath(`profiles/${v}`).catch(() => null)) as Partial<FriendProfile> | null;
     return sendFriendRequest(v, prof?.name);
   } catch (e) {
-    return { ok: false, message: `ค้นหาไม่สำเร็จ: ${(e as Error).message}` };
+    return { ok: false, message: t('ค้นหาไม่สำเร็จ: {error}', { error: (e as Error).message }) };
   }
 }
 
@@ -244,26 +245,26 @@ export async function acceptFriend(from: string): Promise<FriendResult> {
     const req = useFriends.getState().requests[from];
     const at = Date.now();
     // ฝั่งผู้ขอก่อน (กฎตรวจว่ายังมีคำขอค้างอยู่) แล้วฝั่งเรา แล้วลบคำขอ
-    await t().setPath(`friends/${from}/${uid}`, withAvatar({ at, name: myName() }) satisfies FriendEntry);
-    await t().setPath(`friends/${uid}/${from}`, { at, ...(req ? { name: req.name, ...(req.avatar ? { avatar: req.avatar } : {}) } : {}) } satisfies FriendEntry);
-    await t().removePath(`friendReq/${uid}/${from}`);
-    return { ok: true, message: `${req?.name ?? 'ผู้เล่นนี้'} เป็นเพื่อนกับคุณแล้ว` };
+    await tp().setPath(`friends/${from}/${uid}`, withAvatar({ at, name: myName() }) satisfies FriendEntry);
+    await tp().setPath(`friends/${uid}/${from}`, { at, ...(req ? { name: req.name, ...(req.avatar ? { avatar: req.avatar } : {}) } : {}) } satisfies FriendEntry);
+    await tp().removePath(`friendReq/${uid}/${from}`);
+    return { ok: true, message: t('{name} เป็นเพื่อนกับคุณแล้ว', { name: req?.name ?? t('ผู้เล่นนี้') }) };
   } catch (e) {
-    return { ok: false, message: `รับคำขอไม่สำเร็จ: ${(e as Error).message}` };
+    return { ok: false, message: t('รับคำขอไม่สำเร็จ: {error}', { error: (e as Error).message }) };
   }
 }
 
 export async function declineFriend(from: string): Promise<void> {
   const uid = useFriends.getState().uid;
-  if (uid) await t().removePath(`friendReq/${uid}/${from}`).catch(() => {});
+  if (uid) await tp().removePath(`friendReq/${uid}/${from}`).catch(() => {});
 }
 
 export async function removeFriend(other: string): Promise<void> {
   const uid = useFriends.getState().uid;
   if (!uid) return;
-  await t().removePath(`friends/${uid}/${other}`).catch(() => {});
-  await t().removePath(`friends/${other}/${uid}`).catch(() => {});
-  await t().removePath(`invites/${other}/${uid}`).catch(() => {});
+  await tp().removePath(`friends/${uid}/${other}`).catch(() => {});
+  await tp().removePath(`friends/${other}/${uid}`).catch(() => {});
+  await tp().removePath(`invites/${other}/${uid}`).catch(() => {});
 }
 
 // ---------------------------------------------------------------- ชวนเข้าห้องดวล
@@ -273,12 +274,12 @@ export async function inviteFriend(to: string): Promise<FriendResult> {
   try {
     const uid = me();
     const duel = useGame.getState().duel;
-    if (!duel?.room) return { ok: false, message: 'ต้องอยู่ในห้องดวลก่อนถึงจะชวนเพื่อนได้' };
+    if (!duel?.room) return { ok: false, message: t('ต้องอยู่ในห้องดวลก่อนถึงจะชวนเพื่อนได้') };
     const inv: RoomInvite = withAvatar({ name: myName(), room: duel.code, roomName: duel.room.meta.name, at: Date.now(), ...(duel.room.meta.team ? { team: true } : {}) });
-    await t().setPath(`invites/${to}/${uid}`, inv);
-    return { ok: true, message: 'ส่งคำชวนแล้ว' };
+    await tp().setPath(`invites/${to}/${uid}`, inv);
+    return { ok: true, message: t('ส่งคำชวนแล้ว') };
   } catch (e) {
-    return { ok: false, message: `ชวนไม่สำเร็จ: ${(e as Error).message}` };
+    return { ok: false, message: t('ชวนไม่สำเร็จ: {error}', { error: (e as Error).message }) };
   }
 }
 
@@ -299,12 +300,12 @@ export async function acceptInvite(from: string): Promise<void> {
   const st = useFriends.getState();
   const inv = st.invites[from];
   if (!inv || !st.uid) return;
-  void t().removePath(`invites/${st.uid}/${from}`).catch(() => {});
+  void tp().removePath(`invites/${st.uid}/${from}`).catch(() => {});
   const g = useGame.getState();
   if (g.duel?.code === inv.room) return g.setScreen('lobby');
   if (g.duel) await duelLeave();
   if (useGame.getState().casual) {
-    useGame.setState({ error: 'กำลังหาคู่ Casual Match อยู่ · ยกเลิกการหาคู่ก่อนเข้าห้องของเพื่อน' });
+    useGame.setState({ error: t('กำลังหาคู่ Casual Match อยู่ · ยกเลิกการหาคู่ก่อนเข้าห้องของเพื่อน') });
     return;
   }
   useGame.getState().setScreen('lobby');
@@ -315,7 +316,7 @@ export function dismissInvite(from: string) {
   const st = useFriends.getState();
   const inv = st.invites[from];
   if (!inv || !st.uid) return;
-  void t().removePath(`invites/${st.uid}/${from}`).catch(() => {});
+  void tp().removePath(`invites/${st.uid}/${from}`).catch(() => {});
   useFriends.setState((s) => ({ dismissed: [...s.dismissed, `${from}:${inv.at}`] }));
 }
 
@@ -326,7 +327,7 @@ export function useFriendPresence(uids: string[]): Record<string, Presence | nul
   const [map, setMap] = useState<Record<string, Presence | null>>({});
   const key = [...uids].sort().join(',');
   useEffect(() => {
-    const tr = t();
+    const tr = tp();
     const unsubs = uids.map((u) =>
       tr.watchPath(`presence/${u}`, (v) => {
         const p = v as Presence | null;
@@ -347,4 +348,4 @@ export function friendFace(s: FriendsState, uid: string): FriendProfile | null {
   return f?.name ? { name: f.name, avatar: f.avatar ?? '' } : null;
 }
 
-export const presenceLabel = (p: Presence | null | undefined): string => (p === undefined ? '…' : !p ? 'ออฟไลน์' : p.state === 'game' ? 'กำลังดวล' : p.state === 'room' ? 'อยู่ในห้องดวล' : 'ออนไลน์');
+export const presenceLabel = (p: Presence | null | undefined): string => (p === undefined ? '…' : !p ? t('ออฟไลน์') : p.state === 'game' ? t('กำลังดวล') : p.state === 'room' ? t('อยู่ในห้องดวล') : t('ออนไลน์'));

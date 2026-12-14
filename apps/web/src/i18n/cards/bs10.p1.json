@@ -1,0 +1,248 @@
+{
+  "BS33-C075": {
+    "th": "ผ่าวิบัติไร้ผนึก",
+    "name": "Unsealed Calamity Slash",
+    "effects": [
+      "[Soul Burst] After you lose Life: This turn, your opponent cannot attack/block unless 1 core on the opposing attacking/blocking Spirit/Ultimate is sent to the Void. Then, you can pay this card's cost to activate its Flash effect.",
+      "If a Soul Core was used to pay the use cost, destroy 1 exhausted opposing Spirit/Ultimate."
+    ]
+  },
+  "BS33-C076": {
+    "th": "เคล็ดวิชาการอัญเชิญ",
+    "name": "Secret Art: Summoning",
+    "effects": [
+      "Flip face-up 1 of your Bunshin Spirits. When that card is a Spirit card, summon it without paying its cost. When it is any other card, discard it."
+    ]
+  },
+  "BS33-C080": {
+    "th": "เพลิงจิ้งจอกอิมแพ็ค",
+    "name": "Fox Fire Impact",
+    "effects": [
+      "If you have \"Kyubi Fox\", all cost reductions of this Magic card are treated as already fully applied.",
+      "When one of your [Yokai] Spirits is not blocked, this battle, the Gems of that unblocked Spirit become 2 yellow Gems."
+    ]
+  },
+  "BS33-U077": {
+    "th": "คมดาบวายุหมุนเขี้ยวสมิง",
+    "name": "Beast-Fang Whirlwind Blade",
+    "effects": [
+      "Exhaust 1 opposing Spirit. Also, if a Soul Core was used to pay the use cost, this turn, when 1 of your [Master]/[Retainer] Spirits deals damage to your opponent's Life by attacking, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS33-R074": {
+    "th": "คำสาปวิญญาณย้อนกลับ",
+    "name": "Reverse Soul Curse",
+    "effects": [
+      "Summon 1 [Night Fiend] Spirit card from your trash without paying its cost. Also, if a Soul Core was used to pay the use cost and it is your opponent's turn, also summon 1 more Spirit card with cost 2 or less from your trash without paying its cost."
+    ]
+  },
+  "BS33-R081": {
+    "th": "จังหวะร่ายรำแห่งจิตวิญญาณ",
+    "name": "Rhythm of the Soul Dance",
+    "effects": [
+      "[Soul Burst] After you lose Life: You can choose 1 opposing Spirit/Ultimate. This turn, that Spirit/Ultimate cannot attack/block. Then, you can pay this card's cost to activate its Flash effect.",
+      "This turn, 1 opposing Spirit/Ultimate gets BP -6000. Destroy a Spirit/Ultimate that became BP 0 due to this effect."
+    ]
+  },
+  "BS33-C062": {
+    "th": "No.21 ไดเวอเจนท์ฮิล",
+    "name": "No.21 Divergent Hill",
+    "effects": [
+      "[Your Turn]: If you have a Soul Core in your trash, when one of your Spirits with cost 3 is summoned from your hand, draw 1 card.",
+      "When your Life takes damage from your opponent's effect, you can move the Soul Core on this Nexus onto one of your Spirits to send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS33-C064": {
+    "th": "No.12 เธาซันด์ลีฟ",
+    "name": "No.12 Thousand Leaf",
+    "effects": [
+      "(At the Start of Your Main Step): You can look at the top 2 cards of your deck. You can put any number of the cards you looked at on the bottom of your deck. Return the remaining cards to the top of your deck in any order.",
+      "[Your End Step]: When you have a Soul Core on your field, return all Magic cards with \"Secret Art\" in their card names in your trash to your hand."
+    ]
+  },
+  "BS33-C068": {
+    "th": "No.37 เฟรกรันส์รีเวอร์",
+    "name": "No.37 Fragrance River",
+    "effects": [
+      "[Your End Step]: When you have a Soul Core on your field, return 1 [Yokai] Spirit card in your trash to your hand.",
+      "All your [Yokai] Spirits gain \"Brilliant (When Attacking) When the battle ends, return all Magic cards in your trash that were used in this battle to your hand.\""
+    ]
+  },
+  "BS33-U063": {
+    "th": "ปราการยักษ์หิน",
+    "name": "Stone Giant Fortress",
+    "effects": [
+      "[Soul Burst] After one of your Spirits is destroyed/depleted by the opponent: Destroy 1 exhausted opposing Spirit. After this effect resolves, deploy this Nexus card without paying its cost.",
+      "(When Deployed): Draw 1 card.",
+      "[Your End Step]: Send 1 core on opposing Spirits to your opponent's Reserve."
+    ]
+  },
+  "BS33-U065": {
+    "th": "แผ่นดินดาวกระจาย",
+    "name": "Scattered Star Land",
+    "effects": [
+      "[Soul Burst] After you lose Life: Put 1 core from the Void into your Reserve. After this effect resolves, deploy this Nexus card without paying its cost.",
+      "(When Deployed): Exhaust 2 opposing Spirits.",
+      "[Your End Step]: Refresh 2 of your Spirits."
+    ]
+  },
+  "BS33-U069": {
+    "th": "สวนลอยฟ้าของเหล่าเจ้าหญิง",
+    "name": "Sky Garden of the Princesses",
+    "effects": [
+      "[Soul Burst] After your opponent's (When Summoned)/(When this Brave is Summoned) effect activates: This turn, 1 of your Spirits cannot be destroyed. After this effect resolves, deploy this Nexus card without paying its cost.",
+      "(When Deployed): This turn, all opposing Spirits are treated as LV1.",
+      "[Either Attack Step]: All opposing Spirits that are in battle get BP -3000."
+    ]
+  },
+  "BS33-C011": {
+    "th": "โฮเนะสุมิ",
+    "name": "Honesumi",
+    "effects": [
+      "When an \"End the Attack Step\" effect of your opponent's Magic card activates, you can send the Soul Core on this Spirit to your trash. If you do, that effect has no effect unless your opponent pays an additional 2 cost."
+    ]
+  },
+  "BS33-C012": {
+    "th": "ผีเสื้อควันม่วง",
+    "name": "Purple Smoke Butterfly",
+    "effects": []
+  },
+  "BS33-C014": {
+    "th": "ยักษ์หมาป่า",
+    "name": "Wolf Ogre",
+    "effects": [
+      "Spirit Soul: Purple — When you summon an Ultimate card, this Spirit gains 1 additional purple Gem.",
+      "[Your End Step]: Return 1 Ultimate card in your trash to your hand."
+    ]
+  },
+  "BS33-C015": {
+    "th": "มูฉะม้ายักษ์ คุไก",
+    "name": "Ogre Horse Musha Kukai",
+    "effects": [
+      "(When Attacking): Send 1 core on opposing Spirits to your opponent's Reserve. When you have a purple Ultimate, also draw 1 card."
+    ]
+  },
+  "BS33-C018": {
+    "th": "ชิคิกามิ โคบุชิ",
+    "name": "Shikigami Kobushi",
+    "effects": [
+      "This Spirit card in your trash is treated as having cost 3.",
+      "(When Summoned): When you have a Soul Core in your trash, your opponent chooses 1 of their own Spirits and destroys it."
+    ]
+  },
+  "BS33-C021": {
+    "th": "ผู้ส่งสาร เจเน็ท",
+    "name": "Messenger Janet",
+    "effects": [
+      "Spirit Soul: Green — When you summon an Ultimate card, this Spirit gains 1 additional green Gem.",
+      "After your Soul Drive effect activates, put 3 cores from the Void into your Reserve."
+    ]
+  },
+  "BS33-C023": {
+    "th": "นินจาผีเสื้อราตรีสวมเกราะ เฮียคุเตะ",
+    "name": "Armored Night Butterfly Ninja Hyakute",
+    "effects": [
+      "(When Summoned): This turn, all your [Wind Ninja] Spirits gain \"(When Attacking) Your opponent cannot activate Bursts.\" Also, if this Spirit was revealed and summoned from your deck, this turn, this Spirit also cannot be blocked."
+    ]
+  },
+  "BS33-C024": {
+    "th": "ข้ารับใช้ผู้ภักดี ลาเทล",
+    "name": "Loyal Retainer Latel",
+    "effects": [
+      "(When Attacking): Put 1 core from the Void on this Spirit. Also, put 1 more core from the Void on one of your [Retainer] Spirits other than this Spirit.",
+      "If this Spirit has a Soul Core on it, all your [Beast Arms] Spirits/Ultimates get BP +4000."
+    ]
+  },
+  "BS33-C026": {
+    "th": "ข้ารับใช้ผู้ภักดี ยูคิโนะโจว",
+    "name": "Loyal Retainer Yukinojo",
+    "effects": [
+      "Your opponent cannot reduce the number of cores on any of your [Master]/[Retainer]/[Beast Arms] Spirits/Ultimates to 3 or fewer.",
+      "(When Attacking/Blocking): Exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS33-C027": {
+    "th": "ข้ารับใช้ผู้ภักดี ฮิกุมารุ",
+    "name": "Loyal Retainer Higumaru",
+    "effects": []
+  },
+  "BS33-C041": {
+    "th": "เซ็นโงคุฮิเมะ ทันโปโปะ",
+    "name": "The SengokuPrincess Tanpopo",
+    "effects": [
+      "[Either Attack Step]: Your Bursts cannot be discarded."
+    ]
+  },
+  "BS33-C042": {
+    "th": "คินุทานุคิ",
+    "name": "Kinutanuki",
+    "effects": []
+  },
+  "BS33-C043": {
+    "th": "เซ็นโงคุฮิเมะ นาเดชิโกะ",
+    "name": "The SengokuPrincess Nadeshiko",
+    "effects": [
+      "If this Spirit has a Soul Core on it, each of your [War Princess] Spirits, when destroyed/depleted by an opposing effect, returns to your hand."
+    ]
+  },
+  "BS33-C045": {
+    "th": "มาคุระกาเอชิคิด",
+    "name": "Makuragaeshi Kid",
+    "effects": [
+      "(When Attacking): Flip the top 1 card of your deck or your opponent's deck face-up."
+    ]
+  },
+  "BS33-C047": {
+    "th": "เจเนอรัล เซโตะไดโช",
+    "name": "General Setotaisho",
+    "effects": [
+      "This Spirit card is also treated as a Magic card.",
+      "This battle, when BP is compared, compare LV instead of BP. Spirits/Ultimates with an equal or lower LV are destroyed."
+    ]
+  },
+  "BS33-U013": {
+    "th": "เคมุริเทน",
+    "name": "Kemuri-Ten",
+    "effects": [
+      "(When Summoned): Draw 1 card. When you have a Soul Core in your trash, your opponent cannot activate Bursts due to this effect."
+    ]
+  },
+  "BS33-U017": {
+    "th": "ฤาษีแห่งความมืด คุรามะ",
+    "name": "Hermit of Darkness Kurama",
+    "effects": [
+      "(When Attacking/Blocking): You can summon 1 purple Spirit card with cost 4 or less from your trash. When you have a Soul Core in your trash, the Spirit card summoned this way is treated as having its cost reduction fully applied."
+    ]
+  },
+  "BS33-U022": {
+    "th": "กากันโบว",
+    "name": "Kakanbou",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only. Also, if a Soul Core was used to pay the summon cost, also refresh 1 of your red Spirits."
+    ]
+  },
+  "BS33-U025": {
+    "th": "มูฉะเปลือกเกราะ ชิคาดุ",
+    "name": "Armor-Shell Musha Shikadu",
+    "effects": [
+      "This Spirit's color and Gems are also treated as red.",
+      "After your Burst is activated: Exhaust 1 opposing Spirit. If the activated Burst is a red card, this turn, 1 of your Spirits also gains 1 additional red Gem."
+    ]
+  },
+  "BS33-U044": {
+    "th": "โทฟุบอย",
+    "name": "Tofu Boy",
+    "effects": [
+      "This Spirit card is also treated as a Magic card.",
+      "This turn, the Gems of 1 opposing Spirit become 0."
+    ]
+  },
+  "BS33-U046": {
+    "th": "เซ็นโงคุฮิเมะ มิคาเนะ",
+    "name": "The SengokuPrincess Mikane",
+    "effects": [
+      "(When Destroyed by the Opponent): You can put 1 core from your Life on this Spirit to have this Spirit stay on the field exhausted. Your Bursts cannot be activated by this effect.",
+      "Catalyze: Yellow (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your yellow Soul Bursts."
+    ]
+  }
+}

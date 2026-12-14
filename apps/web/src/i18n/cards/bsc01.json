@@ -1,0 +1,132 @@
+{
+  "BSC15-C012": {
+    "th": "เฟลมเบิร์สต์",
+    "name": "Flame Burst",
+    "effects": [
+      "After one of your Spirits is destroyed by the opponent: Destroy all Spirits with 3000 BP or less. Then, you can pay this card's cost to activate its Flash effect.",
+      "This turn, 1 Spirit/Ultimate gets BP +2000."
+    ]
+  },
+  "BSC15-C013": {
+    "th": "เดธเบิร์สต์",
+    "name": "Death Burst",
+    "effects": [
+      "After you lose Life: Destroy 1 exhausted opposing Spirit. Then, you can pay this card's cost to activate its Flash effect.",
+      "This turn, 1 Spirit/Ultimate gets BP +2000."
+    ]
+  },
+  "BSC15-C014": {
+    "th": "เบิร์สต์แบริเออร์",
+    "name": "Burst Barrier",
+    "effects": [
+      "After you lose Life: This turn, your Life is not reduced by attacks from opposing Spirits with cost 3 or less. Then, you can pay this card's cost to activate its Flash effect.",
+      "Return 1 opposing Nexus to its owner's hand."
+    ]
+  },
+  "BSC15-C015": {
+    "th": "เรโซแนนซ์เบิร์สต์",
+    "name": "Resonance Burst",
+    "effects": [
+      "After your opponent's (When Summoned)/(When this Brave is Summoned) effect activates: This turn, your opponent cannot use Magic cards. Then, you can pay this card's cost to activate its Flash effect.",
+      "Destroy 1 opposing Spirit with cost 4 or less that has a \"(When Summoned)\" effect."
+    ]
+  },
+  "BSC15-C001": {
+    "th": "ริวแมน แฮมเมอร์",
+    "name": "Ryuman Hammer",
+    "effects": [
+      "After you lose Life: Destroy 3 opposing Spirits with 4000 BP or less. After this effect resolves, when you have a red Ultimate, summon this Spirit card without paying its cost.",
+      "(When Destroyed): Destroy 1 Brave of an opposing Braved Spirit."
+    ]
+  },
+  "BSC15-C002": {
+    "th": "โกซุดีมอน",
+    "name": "Gozudemon",
+    "effects": [
+      "After one of your Spirits is destroyed by the opponent: You can return 1 [Cursed Demon] Spirit card from your trash to your hand to summon this Spirit card without paying its cost.",
+      "Curse (When Attacking): When the battle ends, destroy 1 opposing Spirit that was blocking at battle resolution."
+    ]
+  },
+  "BSC15-M003": {
+    "th": "ซาโตริดีมอน",
+    "name": "Satoridemon",
+    "effects": [
+      "After you lose Life: Send cores on all opposing Spirits to your opponent's Reserve until 1 core remains on each Spirit. After this effect resolves, when you have an Ultimate, summon this Spirit card without paying its cost.",
+      "After one of your Bursts is activated, this Spirit card in the trash returns to your hand."
+    ]
+  },
+  "BSC15-C004": {
+    "th": "ฮานะโนะแมนทิส",
+    "name": "Hana-no-Mantis",
+    "effects": [
+      "After you lose Life: Exhaust all Spirits with cost 3 or less. After this effect resolves, summon this Spirit card without paying its cost.",
+      "(When Attacking): When you have an Ultimate, exhaust 1 opposing Spirit."
+    ]
+  },
+  "BSC15-M005": {
+    "th": "ซอว์กริซลี่",
+    "name": "Saw Grizzly",
+    "effects": [
+      "After one of your Spirits is depleted/destroyed by the opponent: Exhaust 2 opposing Spirits. After this effect resolves, when you have an Ultimate, summon this Spirit card without paying its cost.",
+      "(When Attacking/Blocking): Your opponent cannot activate Bursts."
+    ]
+  },
+  "BSC15-C006": {
+    "th": "เฮฟวี่ แทงก์โมบิล T-35",
+    "name": "Heavy Tank Mobile T-35",
+    "effects": [
+      "After one of your Spirits is destroyed by the opponent: Summon this Spirit card without paying its cost.",
+      "[Opponent's Attack Step]: This Spirit can block even while exhausted. While you have an Ultimate, this Spirit also gets BP +3000."
+    ]
+  },
+  "BSC15-M007": {
+    "th": "ทัวร์มาลีนดรากูน",
+    "name": "Tourmaline Dragoon",
+    "effects": [
+      "After you lose Life: Return 1 opposing Burst to its owner's hand. After this effect resolves, when you have an Ultimate, summon this Spirit card without paying its cost.",
+      "When this Spirit would be depleted by the opponent: You can put 1 core from the Void on this Spirit to have this Spirit stay on the field exhausted.",
+      "When this Spirit is destroyed by an opposing effect, it stays on the field exhausted."
+    ]
+  },
+  "BSC15-C008": {
+    "th": "เนเมียนไลอ้อน",
+    "name": "Nemean Lion",
+    "effects": [
+      "After you lose Life: This turn, opposing Spirits with cost 4 or less cannot attack. After this effect resolves, summon this Spirit card without paying its cost.",
+      "(When Destroyed by the Opponent): Draw 1 card. When you have a yellow Ultimate, also draw 1 more card."
+    ]
+  },
+  "BSC15-R009": {
+    "th": "นางฟ้าเดลูเอล",
+    "name": "Angel Deluel",
+    "effects": [
+      "After an opposing Spirit attacks: This turn, 1 opposing Spirit gets BP -3000. After this effect resolves, when you have a yellow Ultimate, summon this Spirit card without paying its cost, and you can set 1 card with a Burst effect from your hand.",
+      "While you have a Burst set, this Spirit is unaffected by effects of opposing Spirits."
+    ]
+  },
+  "BSC15-C010": {
+    "th": "บริแกน โกเล็ม",
+    "name": "Brigan Golem",
+    "effects": [
+      "After one of your Spirits is destroyed by the opponent: Summon this Spirit card without paying its cost.",
+      "Flash [Opponent's Attack Step]: You can exhaust 1 of your Spirits/Ultimates to destroy 1 opposing Spirit with a \"cannot be blocked\" effect."
+    ]
+  },
+  "BSC15-R011": {
+    "th": "ฟริเกต โกเล็ม",
+    "name": "Frigate Golem",
+    "effects": [
+      "After you lose Life: When you have a blue Ultimate, summon this Spirit card without paying its cost.",
+      "(When Summoned): All Braves of opposing Braved Spirits are treated as having cost 0, and destroy 1 opposing Spirit with cost 8 or less.",
+      "[Opponent's Turn]: All your [Synthetic Soldier] Spirits/Ultimates get BP +2000."
+    ]
+  },
+  "BSC15-X01": {
+    "th": "ริวแมน ก็อดเบรกเกอร์",
+    "name": "Ryuman Godbreaker",
+    "effects": [
+      "After you lose Life: Destroy 1 opposing Spirit with 10000 BP or less. After this effect resolves, when you have an Ultimate, draw 1 card, and summon this Spirit card without paying its cost.",
+      "(When Attacking): You can discard 1 Ultimate card from your hand or 2 [Dragonkin] Spirit cards from your hand to refresh this Spirit."
+    ]
+  }
+}

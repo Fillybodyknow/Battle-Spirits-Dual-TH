@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { portalRoot } from '../portal';
@@ -5,7 +6,8 @@ import { BAN_LABEL, BANLIST, deckName, rarityOf, type TextEffect } from '@bs/car
 import { COLOR_LABEL, RARITY_BADGE, TYPE_LABEL } from '../format';
 import { db } from '../store';
 import { CardArt } from '../screens/shared';
-import { AbilityText, AccelHeader, accelSplit, AdventHeader, adventSplit, BraveSection, braveSectionAt, BurstText, FlashKeywordBadge, hasTypeChips, MagicTypeChip, splitBurst } from './CardInspector';
+import { AbilityText, AccelHeader, accelSplit, AdventHeader, adventSplit, BraveSection, braveSectionAt, BurstText, FlashKeywordBadge, hasTypeChips, MagicTypeChip, shownEffect, splitBurst } from './CardInspector';
+import { cardName, familyName } from '../i18n/cards';
 
 /** ดูการ์ดเต็มใบ: ภาพใหญ่เต็มความสูงจอ แตะที่ไหนก็ได้ / Esc = ปิด (ผู้เล่นขอในหน้าจัดเด็ค) */
 function CardZoom({ cardNo, onClose }: { cardNo: string; onClose: () => void }) {
@@ -22,7 +24,7 @@ function CardZoom({ cardNo, onClose }: { cardNo: string; onClose: () => void }) 
   return createPortal(
     <div className="fixed inset-0 z-[200] flex cursor-zoom-out items-center justify-center bg-black/80 p-4 backdrop-blur-sm" onClick={onClose}>
       <CardArt cardNo={cardNo} className="h-[min(92vh,calc(92vw*88/63))] w-auto max-w-[92vw] shadow-[0_0_60px_rgba(0,0,0,0.8)]" />
-      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-xs text-slate-200">แตะเพื่อปิด</div>
+      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-xs text-slate-200">{t('แตะเพื่อปิด')}</div>
     </div>,
     portalRoot(),
   );
@@ -39,17 +41,17 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
       <button
         type="button"
         onClick={() => setZoom(true)}
-        title="แตะเพื่อดูการ์ดเต็มใบ"
+        title={t('แตะเพื่อดูการ์ดเต็มใบ')}
         className="group relative mx-auto block cursor-zoom-in rounded-xl focus-visible:outline-2 focus-visible:outline-cyan-300"
       >
         <CardArt cardNo={focus} className="w-60 shadow-2xl" />
         <span className="pointer-events-none absolute right-1.5 bottom-1.5 rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-bold text-white opacity-80 ring-1 ring-white/30 transition-opacity group-hover:opacity-100">
-          ขยาย
+          {t('ขยาย')}
         </span>
       </button>
       {zoom && <CardZoom cardNo={focus} onClose={() => setZoom(false)} />}
       <div>
-        <div className="text-xl font-black text-white">{def.name}</div>
+        <div className="text-xl font-black text-white">{cardName(def)}</div>
         {(() => {
           const r = rarityOf(def.rarity);
           return r ? <span className={`my-1 inline-block rounded px-1.5 text-xs font-black ${RARITY_BADGE[r.rank]}`}>{r.code} · {r.label}</span> : null;
@@ -60,15 +62,15 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
           </span>
         )}
         <div className="text-xs text-slate-400">
-          {TYPE_LABEL[def.type]} · {def.colors.map((c) => COLOR_LABEL[c]).join('/')} · คอสต์ {def.cost}
-          {def.family.length > 0 && <> · {def.family.join(' / ')}</>}
+          {TYPE_LABEL[def.type]} · {def.colors.map((c) => COLOR_LABEL[c]).join('/')} · {t('คอสต์ {n}', { n: def.cost })}
+          {def.family.length > 0 && <> · {def.family.map((x) => familyName(x)).join(' / ')}</>}
         </div>
       </div>
       {/* อัลติเมท: 《เงื่อนไขอัญเชิญ: ...》 */}
       {(def.summonCondition as { text?: string } | undefined)?.text && (
         <div className="rounded-lg bg-amber-900/30 px-3 py-2 ring-1 ring-amber-400/30">
-          <div className="mb-0.5 text-[11px] font-bold text-amber-300">เงื่อนไขอัญเชิญ</div>
-          <p className="text-[15px] leading-relaxed text-amber-100">{(def.summonCondition as { text: string }).text}</p>
+          <div className="mb-0.5 text-[11px] font-bold text-amber-300">{t('เงื่อนไขอัญเชิญ')}</div>
+          <p className="text-[15px] leading-relaxed text-amber-100">{familyName((def.summonCondition as { text: string }).text)}</p>
         </div>
       )}
       {def.levels.length > 0 && (
@@ -88,7 +90,7 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
           </div>
         )}
         {/* ป้ายเลเวล/จังหวะ + เน้นคำสำคัญ แบบเดียวกับหน้าดูการ์ดในเกม (CardInspector) */}
-        {(def.effects as TextEffect[]).map((e, i, _all, accel = accelSplit(e), advent = adventSplit(e)) => [
+        {(def.effects as TextEffect[]).map((raw, i, _all, e = shownEffect(def, raw, i), accel = accelSplit(e), advent = adventSplit(e)) => [
           i === braveSectionAt(def) && <BraveSection key="brave" def={def} />,
           <div key={i} className="rounded-lg bg-black/30 p-2">
             {(e.levels || e.timing || e.keyword || e.flash || e.granted || e.hand || e.whileBraved) && (
@@ -107,9 +109,9 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
                 {accel && <AccelHeader a={accel} />}
                 {/* BS30 Advent: แถบหัวแบบบนการ์ดจริง (เหมือนแผงรายละเอียดการ์ดในเกม) */}
                 {advent && <AdventHeader a={advent} />}
-                {e.granted && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ผู้รวมร่างได้รับ</span>}
-                {e.hand && <span className="rounded bg-sky-700 px-1 text-[10px] font-bold text-white">บนมือ</span>}
-                {e.whileBraved && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">ขณะรวมร่าง</span>}
+                {e.granted && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">{t('ผู้รวมร่างได้รับ')}</span>}
+                {e.hand && <span className="rounded bg-sky-700 px-1 text-[10px] font-bold text-white">{t('บนมือ')}</span>}
+                {e.whileBraved && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">{t('ขณะรวมร่าง')}</span>}
               </div>
             )}
             <p className="text-[15px] leading-relaxed text-sky-200">

@@ -1,0 +1,147 @@
+{
+  "BSC17-U001": {
+    "th": "อัลติเมท เบรดร้า",
+    "name": "Ultimate-Bredra",
+    "effects": [
+      "[Your Main Step]: All your Ultimate Gems are also treated as red Gems.",
+      "U Trigger (When Attacking): When U Trigger hits, destroy 1 opposing Spirit with 10000 BP or less. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BSC17-R002": {
+    "th": "อัลติเมท ซอร์ดมาสเตอร์ ดราก้อน",
+    "name": "Ultimate-Sword Master Dragon",
+    "effects": [
+      "True-Rage (When Attacking): Your opponent must block with a Spirit/Ultimate if able.",
+      "Double U Trigger (When Attacking): For each time the U Trigger hits, when this Ultimate is blocked by an opposing Spirit, send 1 core from your opponent's Life to their Reserve. Double Hit: When the U Trigger hits 2 times, also destroy 1 Brave on an opposing Braved Spirit. (Double U Trigger: Put the top 2 cards of your opponent's deck into the trash. Each card with a cost lower than this Ultimate's is treated as a hit.)"
+    ]
+  },
+  "BSC17-U003": {
+    "th": "อัลติเมท โซลฮอร์ส",
+    "name": "Ultimate-Soulhorse",
+    "effects": [
+      "[Your Main Step]: All your Ultimate Gems are also treated as red/purple Gems.",
+      "U Trigger (When Attacking): When U Trigger hits, destroy 1 exhausted opposing Spirit. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BSC17-R004": {
+    "th": "อัลติเมท ดอน ดิเอกอด",
+    "name": "Ultimate-Don Diegod",
+    "effects": [
+      "The decks of all players will not be discarded, and cores cannot be added from the Void by Spirit effects.",
+      "U Trigger (When Destroyed by the Opponent): When U Trigger hits, for each 1 cost of the card put into the trash, put 1 core on an opposing Spirit into the Void. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BSC17-U005": {
+    "th": "อัลติเมท เซ็คโคคิจิ",
+    "name": "Ultimate-Sekkokichi",
+    "effects": [
+      "[Your Main Step]: All your Ultimate Gems are also treated as red/green Gems.",
+      "U Trigger (When Attacking): When U Trigger hits, exhaust 2 opposing Spirits. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BSC17-R006": {
+    "th": "อัลติเมท แกรนต์ เบ็งเคย์",
+    "name": "Ultimate-Grand Benkei",
+    "effects": [
+      "After an opposing (When Summoned)/(When this Brave is Summoned) effect activates: Summon this Ultimate card. Then, if a (When this Brave is Summoned) effect was activating when this Burst was activated, your opponent discards 1 card from their hand.",
+      "U Trigger (When Attacking): When U Trigger hits, your opponent discards 1 card from their hand. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BSC17-U007": {
+    "th": "อัลติเมท อิกัว บักกี้",
+    "name": "Ultimate-Iguana Buggy",
+    "effects": [
+      "[Your Main Step]: All your Ultimate Gems are also treated as red/white Gems.",
+      "U Trigger (When Attacking): When U Trigger hits, return 1 opposing Spirit to its owner's hand. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BSC17-R008": {
+    "th": "อัลติเมท แซงค์ ไชน์",
+    "name": "Ultimate-Saint Shine",
+    "effects": [
+      "After you lose Life: Summon this Ultimate card.",
+      "[Opponent's Attack Step]: This Ultimate can block even while exhausted.",
+      "U Trigger (When Blocking): When U Trigger hits, when you destroy only an opposing Spirit by BP comparison, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BSC17-M009": {
+    "th": "จอมพลสูงสุด อัลติเมท เรย์-ซอเลอร์",
+    "name": "Supreme Marshal Ultimate-Ray-Soler",
+    "effects": [
+      "(At the Start of the Opponent's Attack Step): You can choose 1 opposing Spirit. This turn, the chosen Spirit cannot attack.",
+      "U Trigger (When Attacking): When U Trigger hits, this Ultimate cannot be blocked by opposing Spirits. Critical Hit: When the card that hit has cost 3 or less, also this Ultimate gains 1 additional Ultimate Gem. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BSC17-U010": {
+    "th": "อัลติเมท ฮิปโปกริฟฟี่",
+    "name": "Ultimate-Hippogriffy",
+    "effects": [
+      "(When Attacking): Your opponent cannot block unless they send 1 core from their own Reserve to the trash.",
+      "U Trigger (When Attacking): When U Trigger hits, return 1 [Illusion Beast] Spirit card in your trash to your hand. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BSC17-R011": {
+    "th": "อัลติเมท ทามาโมโนะอิน",
+    "name": "Ultimate-Tamamonoin",
+    "effects": [
+      "[Your Attack Step]: All your Ultimates cannot be blocked by opposing LV1 Spirits.",
+      "U Trigger (When Attacking): When U Trigger hits, this turn, all your Spirits with Holy Life cannot be blocked by opposing Ultimates. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BSC17-U012": {
+    "th": "อัลติเมท ซี เซอร์เพนเดอร์",
+    "name": "Ultimate-Sea Serpender",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Braved Spirit.",
+      "U Trigger (At the Start of the Opponent's Attack Step): When U Trigger hits, this turn, opposing Spirits with cost 5 or less cannot attack. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BSC17-M013": {
+    "th": "อัลติเมท โกลดิแอส",
+    "name": "Ultimate-Goldias",
+    "effects": [
+      "All cards in all players' trash are unaffected by any effects other than this one, and their effects cannot be used.",
+      "Double U Trigger (When Attacking): For each time the U Trigger hits, destroy 1 opposing Spirit with cost 4 or less. Double Hit: When the U Trigger hits 2 times, also destroy 1 opposing Spirit. (Double U Trigger: Put the top 2 cards of your opponent's deck into the trash. Each card with a cost lower than this Ultimate's is treated as a hit.)"
+    ]
+  },
+  "BSC17-R014": {
+    "th": "อัลติเมท โอไรออน",
+    "name": "Ultimate-Orion",
+    "effects": [
+      "U Trigger (When Summoned): When U Trigger hits, destroy any number of opposing Spirits with a total cost of 12 or less. Critical Hit: When the card that hit has cost 5 or less, also discard the top 12 cards of your opponent's deck. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BSC17-X01": {
+    "th": "เพลิงระเบิดสูงสุด อัลติเมท บาเซล",
+    "name": "Supreme Explosive Flame Ultimate-Basel",
+    "effects": [
+      "After you lose Life: Destroy 1 opposing Spirit with 6000 BP or less and 1 opposing Nexus. After this effect resolves, summon this Ultimate card.",
+      "U Trigger (When Attacking): When U Trigger hits, you can activate 1 of your Bursts ignoring its condition. After that Burst is activated, you can set 1 card with a Burst from your hand. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BSC17-X02": {
+    "th": "ราชันย์โครงกระดูก อัลติเมท กิ-กาชา",
+    "name": "Skeleton King Ultimate-Gi-Gasha",
+    "effects": [
+      "When this Ultimate card is summoned, it is treated as having cost 5.",
+      "The LV1 cost of all your [Undead] Spirits becomes 0. LV1 cost cannot be changed by effects other than this one.",
+      "U Trigger (When Attacking): When U Trigger hits, you can summon 1 [Undead] Spirit card from your trash without paying its cost. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BSC17-X03": {
+    "th": "อัลติเมท โอนิคุวาก้า",
+    "name": "Ultimate-Onikuwaga",
+    "effects": [
+      "(When Attacking): When it is the first attack of your turn, this Ultimate refreshes.",
+      "U Trigger (When Attacking): When U Trigger hits, exhaust 1 opposing Spirit. Critical Hit: When the card that hit is a Spirit card, also put 2 cores from the Void into your Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BSC17-X04": {
+    "th": "อัลติเมท ทริคสเตอร์",
+    "name": "Ultimate-Trickster",
+    "effects": [
+      "(When Summoned): Return 1 Magic card in your trash to your hand.",
+      "U Trigger (When Attacking): When U Trigger hits, return 1 card in your trash to your hand. Critical Hit: When the card that hit has cost 4 or less, also refresh all your Ultimates other than this Ultimate. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  }
+}

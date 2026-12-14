@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { controls, isFxBlocking, useGame } from '../store';
 import { sfx } from '../sfx';
+import { t } from '../i18n';
 import { CardBack } from './CardFace';
 import { currentStep, useTutorial } from '../tutorial/tutorial';
 
@@ -46,7 +47,7 @@ export function DrawPrompt() {
         </div>
         <div className="flex flex-col items-center" style={{ animation: 'fx-slide-up 0.4s ease-out 0.35s both' }}>
           <span className="text-3xl font-black tracking-wider text-white italic [text-shadow:0_0_18px_rgba(56,189,248,0.9)]">DRAW</span>
-          <span className="text-sm font-semibold text-sky-200">กดเพื่อจั่วการ์ด · เหลือในเด็ค {deckLeft} ใบ</span>
+          <span className="text-sm font-semibold text-sky-200">{t('กดเพื่อจั่วการ์ด · เหลือในเด็ค {n} ใบ', { n: deckLeft })}</span>
         </div>
       </div>
     </div>

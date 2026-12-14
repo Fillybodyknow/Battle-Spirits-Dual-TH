@@ -9,6 +9,7 @@
  */
 import { create } from 'zustand';
 import { APP_VERSION } from './changelog';
+import { t } from './i18n';
 
 /** ต้องตรงกับ CACHE ใน public/sw.js */
 const CACHE = 'bs-dual-v2';
@@ -168,7 +169,7 @@ export async function downloadGameData(): Promise<void> {
   const need = todo.reduce((n, f) => n + f.size, 0);
   const free = useGameData.getState().free;
   if (free !== null && free < need) {
-    set({ status: 'error', error: `พื้นที่เก็บข้อมูลไม่พอ (ต้องการ ${formatBytes(need)} · เหลือ ${formatBytes(free)})` });
+    set({ status: 'error', error: t('พื้นที่เก็บข้อมูลไม่พอ (ต้องการ {need} · เหลือ {free})', { need: formatBytes(need), free: formatBytes(free) }) });
     return;
   }
 
@@ -204,7 +205,7 @@ export async function downloadGameData(): Promise<void> {
           // ที่เก็บเต็ม: หยุดทั้งหมด
           if (e instanceof DOMException && e.name === 'QuotaExceededError') {
             ctrl.abort();
-            set({ error: 'พื้นที่เก็บข้อมูลเต็ม' });
+            set({ error: t('พื้นที่เก็บข้อมูลเต็ม') });
             break;
           }
         }
@@ -222,7 +223,7 @@ export async function downloadGameData(): Promise<void> {
   set({
     failed,
     status: done ? 'complete' : stoppedByUser ? 'paused' : 'error',
-    error: done || stoppedByUser ? null : (useGameData.getState().error ?? `โหลดไม่สำเร็จ ${failed} ไฟล์ (เน็ตหลุด?) กดดาวน์โหลดต่อได้`),
+    error: done || stoppedByUser ? null : (useGameData.getState().error ?? t('โหลดไม่สำเร็จ {n} ไฟล์ (เน็ตหลุด?) กดดาวน์โหลดต่อได้', { n: failed })),
   });
 }
 

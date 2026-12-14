@@ -7,6 +7,7 @@ import { actorOf, actorSeats, botAction, seatFree, type Action, type PlayerId, t
 import { db, isFxBlocking, setLocalPartners, setTutorialHooks, useGame, type Fx } from '../store';
 import { setSeatNames } from '../format';
 import { notice } from '../components/ConfirmDialog';
+import { t } from '../i18n';
 
 const BOT: PlayerId = 'p2';
 /** เวลาคิด (ms) ก่อนบอทเดินแต่ละท่า ให้ผู้เล่นเห็นทีละจังหวะ */
@@ -124,7 +125,7 @@ function tick() {
 export function startVsBot(d: { p1: string; p2: string }, o: VsBotOptions = {}) {
   const g = useGame.getState();
   if (g.online) {
-    void notice('ออกจากห้องออนไลน์ก่อนดวลกับบอท');
+    void notice(t('ออกจากห้องออนไลน์ก่อนดวลกับบอท'));
     return;
   }
   endVsBot();
@@ -138,18 +139,18 @@ export function startVsBot(d: { p1: string; p2: string }, o: VsBotOptions = {}) 
   useGame.setState({
     fixedView: true,
     botSeat: BOT,
-    botName: o.botName ?? (o.partners?.p2 ? 'คู่แข่งคนที่ 1 (บอท)' : null),
+    botName: o.botName ?? (o.partners?.p2 ? t('คู่แข่งคนที่ 1 (บอท)') : null),
     botAvatar: o.botAvatar ?? null,
     // 1VS2: มีชื่อเฉพาะฝั่งที่เป็นทีม
     teamNames: o.partners
       ? {
-          ...(o.partners.p1 ? { p1: o.partnerNames?.p1 ?? 'เพื่อนร่วมทีม (บอท)' } : {}),
-          ...(o.partners.p2 ? { p2: o.partnerNames?.p2 ?? 'คู่แข่งคนที่ 2 (บอท)' } : {}),
+          ...(o.partners.p1 ? { p1: o.partnerNames?.p1 ?? t('เพื่อนร่วมทีม (บอท)') } : {}),
+          ...(o.partners.p2 ? { p2: o.partnerNames?.p2 ?? t('คู่แข่งคนที่ 2 (บอท)') } : {}),
         }
       : null,
   });
   // ข้อความบนกระดาน (ตาของ…, รอ…, ป้ายสนาม): ชื่อเรา / ชื่อคู่แข่ง แทน ผู้เล่น 1/2
-  setSeatNames({ p1: g.playerName, [BOT]: o.botName ?? 'บอท' });
+  setSeatNames({ p1: g.playerName, [BOT]: o.botName ?? t('บอท') });
   g.startLocal(d);
   unsub = useGame.subscribe(() => setTimeout(tick, 0));
   setTimeout(tick, 0);

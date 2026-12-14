@@ -3,6 +3,7 @@
  * ทุกอย่างเก็บใน localStorage คีย์ bs-local-cloud · "Google" = บัญชีทดสอบตายตัว
  */
 import { AccountError, type CloudBackend, type CloudData, type CloudUser } from './cloud';
+import { t } from '../i18n';
 
 const KEY = 'bs-local-cloud';
 interface Store {
@@ -51,17 +52,17 @@ export const localCloud: CloudBackend = {
   async signInEmail(email, password) {
     await delay();
     const acc = read().accounts[email.trim().toLowerCase()];
-    if (!acc || acc.password !== password) throw new AccountError('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
+    if (!acc || acc.password !== password) throw new AccountError(t('อีเมลหรือรหัสผ่านไม่ถูกต้อง'));
     setSession({ uid: acc.uid, email: email.trim().toLowerCase(), provider: 'password' });
   },
 
   async signUpEmail(email, password) {
     await delay();
     const key = email.trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(key)) throw new AccountError('รูปแบบอีเมลไม่ถูกต้อง');
-    if (password.length < 6) throw new AccountError('รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(key)) throw new AccountError(t('รูปแบบอีเมลไม่ถูกต้อง'));
+    if (password.length < 6) throw new AccountError(t('รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร'));
     const s = read();
-    if (s.accounts[key]) throw new AccountError('อีเมลนี้สมัครไว้แล้ว: กด "เข้าสู่ระบบ" แทน');
+    if (s.accounts[key]) throw new AccountError(t('อีเมลนี้สมัครไว้แล้ว: กด "เข้าสู่ระบบ" แทน'));
     const uid = `local-${Date.now().toString(36)}`;
     s.accounts[key] = { password, uid };
     write(s);
@@ -70,7 +71,7 @@ export const localCloud: CloudBackend = {
 
   async resetPassword(email) {
     await delay();
-    if (!read().accounts[email.trim().toLowerCase()]) throw new AccountError('ไม่พบบัญชีอีเมลนี้');
+    if (!read().accounts[email.trim().toLowerCase()]) throw new AccountError(t('ไม่พบบัญชีอีเมลนี้'));
   },
 
   async signOut() {

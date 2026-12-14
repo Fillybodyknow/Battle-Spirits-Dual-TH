@@ -1,0 +1,231 @@
+{
+  "BS24-C081": {
+    "th": "คุวะกาแทงก์",
+    "name": "Kuwagatank",
+    "effects": [
+      "(When this Brave is Summoned): Put 1 core from the Void on one of your [Beast Arms]/[Illusion Beast] Spirits."
+    ]
+  },
+  "BS24-C083": {
+    "th": "วิงแอร์โรว์",
+    "name": "Wing Arrow",
+    "effects": [
+      "(When this Brave is Summoned): This turn, 1 opposing Spirit gets BP -3000.",
+      "[Braved] (When Attacking while Braved): This turn, 1 opposing Spirit gets BP -3000. Destroy a Spirit that became BP 0 due to this effect."
+    ]
+  },
+  "BS24-C084": {
+    "th": "ล็อบส์ อาร์มส์",
+    "name": "Lobs Arms",
+    "effects": [
+      "[Braved] (When Attacking while Braved): For each of your [Synthetic Soldier] Spirits/Ultimates, discard the top 1 card of your opponent's deck. Each time a Magic card is discarded by this effect, put 1 core from the Void on this Spirit."
+    ]
+  },
+  "BS24-C103": {
+    "th": "ไซเคิลพาวเวอร์",
+    "name": "Psychic Power",
+    "effects": [
+      "This turn, 1 Spirit/Ultimate gets BP +2000. Rush: <Yellow Gem> (While you have a yellow Gem, the effects below activate) (1 yellow Gem): When the battle ends, return this Magic card in your trash to your hand. This effect cannot activate during the Main Step."
+    ]
+  },
+  "BS24-R104": {
+    "th": "ไบนดิงครีปเปอร์",
+    "name": "Binding Creeper",
+    "effects": [
+      "Exhaust 1 opposing Spirit. When you have an Ultimate, also exhaust 1 more opposing Spirit."
+    ]
+  },
+  "BS24-C105": {
+    "th": "แชโดว์ลีฟ",
+    "name": "Shadow Leaf",
+    "effects": [
+      "After you lose Life: Activate the Bunshin of 1 of your Spirits. Then, you can pay this card's cost to activate its Flash effect.",
+      "Exhaust 1 opposing Spirit. Also, for each of your Bunshin Spirits, exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS24-C109": {
+    "th": "แบทเทิลแคนเซิล",
+    "name": "Battle Cancel",
+    "effects": [
+      "After an opposing Spirit attacks: Put 1 core from one of your Spirits onto your Life. Then, you can pay this card's cost to activate its Flash effect.",
+      "At battle resolution, end the battle without comparing BP."
+    ]
+  },
+  "BS24-R110": {
+    "th": "เซนต์บรีซ",
+    "name": "Saint Breeze",
+    "effects": [
+      "This turn, 2 opposing Spirits get BP -3000. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Exhaust all opposing Spirits with 5000 BP or less."
+    ]
+  },
+  "BS24-U111": {
+    "th": "อัลติเมทพลาสมา",
+    "name": "Ultimate-Plasma",
+    "effects": [
+      "This Magic card in the trash is unaffected by any effects.",
+      "Return up to 2 opposing Spirits to the bottom of their owner's deck in any order. For each Spirit returned to the bottom of the deck, draw 1 card. This Magic card can only be used while one of your Ultimates is attacking."
+    ]
+  },
+  "BS24-U112": {
+    "th": "เคลียร์เอดจ์",
+    "name": "Clear Edge",
+    "effects": [
+      "When the total number of cards in your opponent's hand and cards placed face-up in their Removed Zone is 5 or more, your opponent discards cards from their hand/face-up Removed Zone until a total of 3 cards remain.",
+      "This turn, 1 Spirit/Ultimate gets BP +2000."
+    ]
+  },
+  "BS24-C113": {
+    "th": "โอเวอร์ไดรฟ์",
+    "name": "Overdrive",
+    "effects": [
+      "This turn, 1 Spirit/Ultimate gets BP +5000. Rush: <White Gem> (While you have a white Gem, the effects below activate) (1 white Gem): Refresh 1 of your blue Spirits. (2 white Gems): Return all opposing Spirits with 2 or more Gems to their owner's hand."
+    ]
+  },
+  "BS24-C114": {
+    "th": "เบรกไกรนด์",
+    "name": "Break Grind",
+    "effects": [
+      "After your opponent's (When Summoned)/(When this Brave is Summoned) effect activates: Destroy any number of opposing Spirits with a total cost of 3 or less. Then, you can pay this card's cost to activate its Flash effect.",
+      "Destroy 3 opposing Spirits with cost 3 or less. For each Spirit destroyed by this effect, discard the top 2 cards of your opponent's deck."
+    ]
+  },
+  "BS24-R089": {
+    "th": "เทือกเขาดังกาโรที่หมุนวน",
+    "name": "Swirling Dangaro Mountains",
+    "effects": [
+      "When you would create a Bunshin Spirit, you can put 1 core from the Void on that card instead of placing a core from your Reserve. This effect does not stack.",
+      "[Opponent's Attack Step]: When your Life is reduced to 3/2/1, you can summon 1 Spirit card with Bunshin from your hand without paying its cost."
+    ]
+  },
+  "BS24-C090": {
+    "th": "ดงผลไม้แห่งชีวิต",
+    "name": "Fruit Grove of Life",
+    "effects": [
+      "[Your Main Step]: When one of your Ultimates is summoned, put 1 core from the Void into your Reserve. (Once per turn)",
+      "[Opponent's Attack Step]: When your Life is reduced, for each Life core lost, draw 1 card."
+    ]
+  },
+  "BS24-C093": {
+    "th": "สถานที่ที่นางฟ้าร่อนลงมา",
+    "name": "Where the Angels Descend",
+    "effects": [
+      "[Your Start Step]: You can reveal 1 Magic card from your hand and place it in your Removed Zone to draw 1 card. Until the end of the game, that revealed Magic card can be used as if it were in your hand.",
+      "[Your Main Step]: When you summon an Ultimate card, all your [Diva] Spirits gain 1 additional yellow Gem."
+    ]
+  },
+  "BS24-C094": {
+    "th": "หอสมุดคัมภีร์เวทที่ถูกผนึก",
+    "name": "Sealed Grimoire Library",
+    "effects": [
+      "All players' decks are not discarded, and all players' Spirits are not refreshed by effects.",
+      "[Your Attack Step]: When you would draw cards with the effect of your Magic, you can exhaust this Nexus to double the number of cards you draw. This effect does not stack."
+    ]
+  },
+  "BS24-C095": {
+    "th": "รูปปั้นแซฟไฟร์",
+    "name": "Sapphire Statue",
+    "effects": [
+      "[Your Attack Step]: When the [deck-discard effect] of your U Trigger discards up to 6 cards from your opponent's deck, also discard the top 4 cards of your opponent's deck.",
+      "[Either Attack Step]: After your opponent activates a Burst, discard the top 7 cards of your opponent's deck."
+    ]
+  },
+  "BS24-R096": {
+    "th": "ประตูชัยที่ถูกลืม",
+    "name": "Forgotten Triumphal Gate",
+    "effects": [
+      "Your opponent cannot use Magic cards other than those with the same color as a Gem on their own field.",
+      "Your opponent cannot put cores from the Void onto their Life."
+    ]
+  },
+  "BS24-C020": {
+    "th": "แอกซ์มอธ",
+    "name": "Axmoth",
+    "effects": [
+      "When this Spirit is destroyed by an opposing effect, it returns to your hand."
+    ]
+  },
+  "BS24-C021": {
+    "th": "โยโรอิคาราสึ",
+    "name": "Yoroi-Karasu",
+    "effects": []
+  },
+  "BS24-C022": {
+    "th": "โยโรอิฟุคุโร",
+    "name": "Yoroi-Fukuro",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on this Spirit.",
+      "When cores on this Spirit would be removed by the opponent, you can reveal 1 Ultimate card from your hand to your opponent to have the cores on this Spirit not drop below the number of cores of LV1."
+    ]
+  },
+  "BS24-C023": {
+    "th": "เซเบอร์ฮอร์เน็ต",
+    "name": "Saber Hornet",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "(When Destroyed): Your opponent chooses 1 of their own Spirits and exhausts it. When you have an Ultimate, you choose the Spirit to be exhausted by this effect."
+    ]
+  },
+  "BS24-R024": {
+    "th": "ซอร์ดพูมา",
+    "name": "Sword Puma",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "Bunshin: 1 (When Summoned): You can place up to 1 card from the top of your deck face-down on your field, and place 1 or more cores from your Reserve on that card to have that card become, until the end of the game, a green Bunshin Spirit with \"Cost 0 / [Bunshin] family / LV1 1 core / BP 3000 / (Green Gem)\". (Bunshin Spirits cannot be Braved, and are discarded when they would return to your hand or deck.)"
+    ]
+  },
+  "BS24-C025": {
+    "th": "คานาบูน",
+    "name": "Kanabun",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void into your Reserve. Rush: <Yellow Gem> (While you have a yellow Gem, the effects below activate) (1 yellow Gem): Choose 1 opposing Spirit. This turn, that Spirit cannot block."
+    ]
+  },
+  "BS24-U026": {
+    "th": "ซอร์ดโคโยตี",
+    "name": "Sword Coyote",
+    "effects": [
+      "All your [Beast Arms] Spirits gain \"(When Attacking): Your opponent cannot activate Bursts\".",
+      "(When Attacking): Exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS24-M027": {
+    "th": "ไนท์อีเกิล",
+    "name": "Night Eagle",
+    "effects": [
+      "Bunshin: 1 (When Attacking): You can place up to 1 card from the top of your deck face-down on your field, and place 1 or more cores from your Reserve on that card to have that card become, until the end of the game, a green Bunshin Spirit with \"Cost 0 / [Bunshin] family / LV1 1 core / BP 3000 / (Green Gem)\". (Bunshin Spirits cannot be Braved, and are discarded when they would return to your hand or deck.)",
+      "The LV1 BP of all your Bunshin Spirits is treated as 11000."
+    ]
+  },
+  "BS24-C028": {
+    "th": "สกอร์เปียนไนท์",
+    "name": "Scorpion Knight",
+    "effects": [
+      "While you have an Ultimate, this Spirit card in your hand has a cost of 5.",
+      "(When Attacking/Blocking): Exhaust all opposing Spirits with cost 3 or less.",
+      "While one of your Ultimates is in battle, your opponent cannot activate Bursts."
+    ]
+  },
+  "BS24-U029": {
+    "th": "สัตว์พันปี บีฮีมอธ ซีดาร์",
+    "name": "Millennium Beast Behemoth Cedar",
+    "effects": [
+      "(When Summoned): For each of your yellow Spirits, put 1 core from the Void into your Reserve.",
+      "[Your Attack Step]: When one of your Spirits with \"Behemoth\" in its card name attacks, if your opponent is going to block with a Spirit, they must block with 2 Spirits. When that Spirit is blocked, it battles only 1 of them."
+    ]
+  },
+  "BS24-C040": {
+    "th": "วอตชิโน",
+    "name": "Watchino",
+    "effects": [
+      "(When Destroyed): You can exhaust 1 opposing Spirit with 5000 BP or less to have this Spirit stay on the field exhausted."
+    ]
+  },
+  "BS24-C041": {
+    "th": "โคดะเมาส์",
+    "name": "Kodamouse",
+    "effects": [
+      "(When Destroyed): You can reveal the top 6 cards of your deck. Add 1 Spirit card with \"Behemoth\" in its card name from the revealed cards to your hand. Discard the remaining cards.",
+      "This Spirit's color and Gems are also treated as green."
+    ]
+  }
+}

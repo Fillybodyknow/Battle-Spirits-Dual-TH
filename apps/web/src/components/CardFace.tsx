@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+import { cardName, familyName } from '../i18n/cards';
 import type { CardDef, SymbolColor } from '@bs/cards';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CARD_THUMB_W, IMG, cardArt, cardThumb, retryImage } from '../assets';
@@ -56,7 +58,7 @@ function ArtImg({ def, art }: { def: CardDef; art: string }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [full]);
-  return <img ref={ref} src={full ? art : thumb} alt={def.name} draggable={false} decoding="async" onError={retryImage} className="h-full w-full object-cover" />;
+  return <img ref={ref} src={full ? art : thumb} alt={cardName(def)} draggable={false} decoding="async" onError={retryImage} className="h-full w-full object-cover" />;
 }
 
 function CardArt({ def, art, level, payCost }: { def: CardDef; art: string; level?: number; payCost?: number }) {
@@ -67,7 +69,7 @@ function CardArt({ def, art, level, payCost }: { def: CardDef; art: string; leve
       {reduced && (
         <span
           className="absolute top-0.5 left-0.5 flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-full bg-emerald-400 px-1 text-sm font-black text-slate-900 shadow"
-          title={`ลดคอสต์จาก ${def.cost} เหลือ ${payCost}`}
+          title={t('ลดคอสต์จาก {from} เหลือ {to}', { from: def.cost, to: payCost })}
         >
           {payCost}
           <span className="text-[9px] line-through opacity-60">{def.cost}</span>
@@ -126,7 +128,7 @@ export function CardFace({ def, level, size = 'md', payCost, real }: CardFacePro
           <CardBack />
         )}
         <span className="absolute inset-x-0 bottom-1 mx-auto w-fit rounded bg-emerald-700/90 px-1.5 text-[10px] font-black text-white ring-1 ring-emerald-300/70">
-          ร่างแยก
+          {t('ร่างแยก')}
         </span>
       </div>
     );
@@ -142,7 +144,7 @@ export function CardFace({ def, level, size = 'md', payCost, real }: CardFacePro
       <div className={`flex items-center gap-1 px-1.5 py-1 ${COLOR_BG[main]} ${textOn(main)}`}>
         <span
           className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-black ${reduced ? 'bg-emerald-400 text-slate-900' : 'bg-black/35 text-white'}`}
-          title={reduced ? `ลดคอสต์จาก ${def.cost} เหลือ ${payCost}` : 'คอสต์'}
+          title={reduced ? t('ลดคอสต์จาก {from} เหลือ {to}', { from: def.cost, to: payCost }) : t('คอสต์')}
         >
           {reduced ? payCost : def.cost}
         </span>
@@ -151,7 +153,7 @@ export function CardFace({ def, level, size = 'md', payCost, real }: CardFacePro
           <Gems map={def.reduction} shape="dot" />
         </span>
       </div>
-      <div className={`line-clamp-2 shrink-0 px-1.5 pt-1 font-bold leading-snug text-white ${sm ? 'text-[11px]' : 'text-[13px]'}`}>{def.name}</div>
+      <div className={`line-clamp-2 shrink-0 px-1.5 pt-1 font-bold leading-snug text-white ${sm ? 'text-[11px]' : 'text-[13px]'}`}>{cardName(def)}</div>
       <div className="flex shrink-0 items-center justify-between px-1.5 text-[10px] text-slate-400">
         <span>{TYPE_LABEL[def.type]}</span>
         <span className="flex gap-0.5">
@@ -159,7 +161,7 @@ export function CardFace({ def, level, size = 'md', payCost, real }: CardFacePro
           {def.burst && <span className="rounded bg-orange-500 px-1 font-bold text-white">B</span>}
         </span>
       </div>
-      {!sm && def.family.length > 0 &&<div className="shrink-0 truncate px-1.5 text-[10px] text-slate-500">{def.family.join(' · ')}</div>}
+      {!sm && def.family.length > 0 &&<div className="shrink-0 truncate px-1.5 text-[10px] text-slate-500">{def.family.map((x) => familyName(x)).join(' · ')}</div>}
       <div className="mt-auto min-h-0 space-y-px overflow-hidden px-1 pb-1">
         {def.levels.map((lv) => (
           <div
@@ -188,7 +190,7 @@ function CardChip({ def }: { def: CardDef }) {
   return (
     <div className={`flex h-full w-full flex-col overflow-hidden rounded-md border-2 bg-slate-900 ${COLOR_BORDER[main]}`}>
       <div className={`px-1 text-xs font-black ${COLOR_BG[main]} ${textOn(main)}`}>{def.cost}</div>
-      <div className="line-clamp-3 px-1 pt-0.5 text-[10px] leading-tight font-semibold text-white">{def.name}</div>
+      <div className="line-clamp-3 px-1 pt-0.5 text-[10px] leading-tight font-semibold text-white">{cardName(def)}</div>
     </div>
   );
 }
@@ -196,7 +198,7 @@ function CardChip({ def }: { def: CardDef }) {
 export function CardBack({ label }: { label?: string }) {
   return (
     <div className="relative h-full w-full overflow-hidden rounded-lg border border-black/50 shadow-md">
-      <img src={IMG.cardBack} alt="หลังการ์ด" draggable={false} className="h-full w-full object-cover" />
+      <img src={IMG.cardBack} alt={t('หลังการ์ด')} draggable={false} className="h-full w-full object-cover" />
       {label && (
         <span className="absolute inset-x-0 bottom-1 mx-auto w-fit rounded bg-black/70 px-1.5 text-[10px] font-bold text-orange-300">{label}</span>
       )}

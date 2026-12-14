@@ -14,6 +14,8 @@ import { db, playableDecks, useGame } from '../store';
 import { useAccount } from '../account/account';
 import { BackButton, CardArt, deckColor } from './shared';
 import { askConfirm } from '../components/ConfirmDialog';
+import { t, tr } from '../i18n';
+import { cardName } from '../i18n/cards';
 
 type View = { kind: 'grid' } | { kind: 'detail'; deck: DeckId } | { kind: 'acc'; deck: DeckId } | { kind: 'banlist' };
 
@@ -45,7 +47,7 @@ function MenuButton({ label, sub, onClick, danger }: { label: string; sub?: stri
 }
 
 /** หน้าต่างกลางจอ (หัวข้อ + เนื้อหา + ปุ่มยกเลิก) */
-function Sheet({ title, onClose, children, closeLabel = 'ยกเลิก' }: { title: string; onClose: () => void; children: React.ReactNode; closeLabel?: string }) {
+function Sheet({ title, onClose, children, closeLabel = t('ยกเลิก') }: { title: string; onClose: () => void; children: React.ReactNode; closeLabel?: string }) {
   return (
     <div className="fixed inset-0 z-40 flex justify-center bg-black/70" onClick={onClose}>
       <div className="flex h-full w-[52rem] max-w-full flex-col justify-center bg-gradient-to-b from-slate-800/95 via-slate-900/95 to-slate-950/95 shadow-2xl" onClick={(e) => e.stopPropagation()}>
@@ -74,11 +76,11 @@ function DeckTileBox({ id, onClick }: { id: DeckId; onClick: () => void }) {
       style={{ backgroundImage: `radial-gradient(circle at 50% 45%, ${deckColor(id)}2e, transparent 65%)` }}
     >
       <span className={`absolute top-2 right-2 rounded px-1.5 text-[10px] font-black ${!info.custom ? 'bg-sky-400/20 text-sky-200' : ok ? 'bg-emerald-400/20 text-emerald-200' : 'bg-rose-500/25 text-rose-200'}`}>
-        {!info.custom ? 'STARTER' : ok ? 'ใช้ได้' : 'ยังไม่ครบกติกา'}
+        {!info.custom ? 'STARTER' : ok ? t('ใช้ได้') : t('ยังไม่ครบกติกา')}
       </span>
       <DeckBox deck={id} />
       <div className="mt-1 w-full truncate text-center text-base font-black text-white">{info.label}</div>
-      <div className="text-xs text-slate-400">{deckSizeOf(info.entries)} ใบ</div>
+      <div className="text-xs text-slate-400">{t('{n} ใบ', { n: deckSizeOf(info.entries) })}</div>
     </button>
   );
 }
@@ -105,7 +107,7 @@ function Grid({ starters, onOpen, onCreate, selected, sorting = false }: { start
           type="button"
           onClick={() => (sfx('click'), onCreate())}
           className="group flex h-56 items-center justify-center rounded-xl border-2 border-white/10 bg-slate-950/70 transition hover:border-lime-300 hover:shadow-[0_0_22px_rgba(190,242,100,0.4)]"
-          title="สร้างเด็คใหม่"
+          title={t('สร้างเด็คใหม่')}
         >
           <span className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-lime-300/70 text-6xl font-light text-lime-300 transition group-hover:scale-110">+</span>
         </button>
@@ -136,10 +138,10 @@ function Grid({ starters, onOpen, onCreate, selected, sorting = false }: { start
             </div>
             <span className="absolute top-2 left-2 rounded-full bg-sky-400 px-2 py-0.5 text-xs font-black text-slate-950">{i + 1}</span>
             <div className="absolute inset-x-2 top-1/2 flex -translate-y-1/2 justify-between">
-              <button type="button" disabled={i === 0} onClick={() => move(id, i - 1)} className="h-8 w-8 rounded-full bg-black/80 text-lg font-black text-sky-200 ring-1 ring-sky-300/60 disabled:opacity-30" title="เลื่อนไปก่อนหน้า">
+              <button type="button" disabled={i === 0} onClick={() => move(id, i - 1)} className="h-8 w-8 rounded-full bg-black/80 text-lg font-black text-sky-200 ring-1 ring-sky-300/60 disabled:opacity-30" title={t('เลื่อนไปก่อนหน้า')}>
                 ◀
               </button>
-              <button type="button" disabled={i === ids.length - 1} onClick={() => move(id, i + 1)} className="h-8 w-8 rounded-full bg-black/80 text-lg font-black text-sky-200 ring-1 ring-sky-300/60 disabled:opacity-30" title="เลื่อนไปถัดไป">
+              <button type="button" disabled={i === ids.length - 1} onClick={() => move(id, i + 1)} className="h-8 w-8 rounded-full bg-black/80 text-lg font-black text-sky-200 ring-1 ring-sky-300/60 disabled:opacity-30" title={t('เลื่อนไปถัดไป')}>
                 ▶
               </button>
             </div>
@@ -150,7 +152,7 @@ function Grid({ starters, onOpen, onCreate, selected, sorting = false }: { start
           </div>
         ),
       )}
-      {!starters && mine.length === 0 && <div className="col-span-full text-center text-sm text-slate-400">ยังไม่มีเด็คที่จัดเอง · กด + เพื่อสร้าง หรือดู "รายการ Starter Deck" แล้วคัดลอกมาจัดต่อ</div>}
+      {!starters && mine.length === 0 && <div className="col-span-full text-center text-sm text-slate-400">{t('ยังไม่มีเด็คที่จัดเอง · กด + เพื่อสร้าง หรือดู "รายการ Starter Deck" แล้วคัดลอกมาจัดต่อ')}</div>}
     </div>
   );
 }
@@ -158,7 +160,7 @@ function Grid({ starters, onOpen, onCreate, selected, sorting = false }: { start
 function DeckMenu({ id, onClose, onDetail, onAcc }: { id: DeckId; onClose: () => void; onDetail: () => void; onAcc: () => void }) {
   const info = deckInfo(id);
   return (
-    <Sheet title="เมนูเด็ค" onClose={onClose}>
+    <Sheet title={t('เมนูเด็ค')} onClose={onClose}>
       <div className="bg-black/50 px-8 py-4">
         <div className="text-center text-lg font-black text-white">
           {!info.custom && <span className="mr-2 rounded bg-sky-400/20 px-1.5 text-xs text-sky-200">STARTER</span>}
@@ -180,12 +182,12 @@ function DeckMenu({ id, onClose, onDetail, onAcc }: { id: DeckId; onClose: () =>
       </div>
       <div className="flex flex-col gap-3 bg-gradient-to-b from-sky-900/30 to-transparent px-16 py-6">
         {info.custom ? (
-          <MenuButton label="แก้ไขเด็ค" sub="เปิดหน้าจัดเด็ค" onClick={() => openBuilder(id)} />
+          <MenuButton label={t('แก้ไขเด็ค')} sub={t('เปิดหน้าจัดเด็ค')} onClick={() => openBuilder(id)} />
         ) : (
-          <MenuButton label="จัดเด็คใหม่จากเด็คนี้" sub="คัดลอก Starter Deck ไปจัดเอง" onClick={() => openBuilder(id)} />
+          <MenuButton label={t('จัดเด็คใหม่จากเด็คนี้')} sub={t('คัดลอก Starter Deck ไปจัดเอง')} onClick={() => openBuilder(id)} />
         )}
-        <MenuButton label="เปลี่ยนของตกแต่ง" sub="สีกล่องเด็ค · การ์ดเด่น 3 ใบ" onClick={onAcc} />
-        <MenuButton label={info.custom ? 'ดู / คัดลอก / ลบเด็ค' : 'ดู / คัดลอกเด็ค'} sub="การ์ดทั้งหมด · สุ่มจั่ว 5 ใบ · รหัสเด็ค" onClick={onDetail} />
+        <MenuButton label={t('เปลี่ยนของตกแต่ง')} sub={t('สีกล่องเด็ค · การ์ดเด่น 3 ใบ')} onClick={onAcc} />
+        <MenuButton label={info.custom ? t('ดู / คัดลอก / ลบเด็ค') : t('ดู / คัดลอกเด็ค')} sub={t('การ์ดทั้งหมด · สุ่มจั่ว 5 ใบ · รหัสเด็ค')} onClick={onDetail} />
       </div>
     </Sheet>
   );
@@ -197,21 +199,21 @@ function CreateMenu({ onClose, onCreated }: { onClose: () => void; onCreated: (i
   const [err, setErr] = useState('');
   const importDeck = () => {
     const d = decodeDeck(code.trim());
-    if (!d || d.entries.length === 0) return setErr('รหัสเด็คไม่ถูกต้อง (ต้องขึ้นต้นด้วย c: แบบที่ได้จาก "คัดลอกรหัสเด็ค")');
+    if (!d || d.entries.length === 0) return setErr(t('รหัสเด็คไม่ถูกต้อง (ต้องขึ้นต้นด้วย c: แบบที่ได้จาก "คัดลอกรหัสเด็ค")'));
     const unknown = d.entries.filter((e) => !db.find(e.cardNo));
-    if (unknown.length) return setErr(`มีการ์ดที่เกมเวอร์ชันนี้ไม่รู้จัก: ${unknown.map((e) => e.cardNo).join(', ')}`);
+    if (unknown.length) return setErr(t('มีการ์ดที่เกมเวอร์ชันนี้ไม่รู้จัก: {cards}', { cards: unknown.map((e) => e.cardNo).join(', ') }));
     const id = newDeckId();
-    saveMyDeck({ id, name: d.label || 'เด็คที่นำเข้า', entries: d.entries, updated: Date.now() });
+    saveMyDeck({ id, name: d.label || t('เด็คที่นำเข้า'), entries: d.entries, updated: Date.now() });
     sfx('click');
     onCreated(`u:${id}`);
   };
   return (
-    <Sheet title="สร้างเด็คใหม่" onClose={mode === 'menu' ? onClose : () => setMode('menu')} closeLabel={mode === 'menu' ? 'ยกเลิก' : 'ย้อนกลับ'}>
+    <Sheet title={t('สร้างเด็คใหม่')} onClose={mode === 'menu' ? onClose : () => setMode('menu')} closeLabel={mode === 'menu' ? t('ยกเลิก') : t('ย้อนกลับ')}>
       {mode === 'menu' && (
         <div className="flex flex-col gap-3 bg-gradient-to-b from-sky-900/30 to-transparent px-16 py-6">
-          <MenuButton label="สร้างใหม่" sub="เริ่มจากเด็คเปล่า" onClick={() => openBuilder('')} />
-          <MenuButton label="คัดลอกจาก Starter Deck" sub="เริ่มจากเด็คสำเร็จรูป แล้วแก้ต่อ" onClick={() => setMode('starter')} />
-          <MenuButton label="นำเข้าจากรหัสเด็ค" sub="วางรหัสที่เพื่อนส่งมา" onClick={() => setMode('import')} />
+          <MenuButton label={t('สร้างใหม่')} sub={t('เริ่มจากเด็คเปล่า')} onClick={() => openBuilder('')} />
+          <MenuButton label={t('คัดลอกจาก Starter Deck')} sub={t('เริ่มจากเด็คสำเร็จรูป แล้วแก้ต่อ')} onClick={() => setMode('starter')} />
+          <MenuButton label={t('นำเข้าจากรหัสเด็ค')} sub={t('วางรหัสที่เพื่อนส่งมา')} onClick={() => setMode('import')} />
         </div>
       )}
       {mode === 'starter' && (
@@ -229,11 +231,11 @@ function CreateMenu({ onClose, onCreated }: { onClose: () => void; onCreated: (i
             value={code}
             onChange={(e) => (setCode(e.target.value), setErr(''))}
             rows={5}
-            placeholder="วางรหัสเด็คที่นี่ (c:...)"
+            placeholder={t('วางรหัสเด็คที่นี่ (c:...)')}
             className="w-full rounded-lg bg-slate-950 p-3 font-mono text-xs text-slate-200 ring-1 ring-slate-600 outline-none focus:ring-lime-300"
           />
           {err && <div className="text-sm text-rose-300">{err}</div>}
-          <MenuButton label="นำเข้า" onClick={code.trim() ? importDeck : undefined} />
+          <MenuButton label={t('นำเข้า')} onClick={code.trim() ? importDeck : undefined} />
         </div>
       )}
     </Sheet>
@@ -273,10 +275,10 @@ export function DeckDetail({ id, onDone, onCopied, foreign }: { id: DeckId; onDo
         <div className="flex items-center gap-3 border-b border-white/10 bg-black/50 px-4 py-2">
           <span className="text-lg font-black text-white">{info.label}</span>
           <span className="text-sm text-slate-400">
-            {deckSizeOf(info.entries)} ใบ · {info.entries.length} ชนิด
+            {t('{n} ใบ · {kinds} ชนิด', { n: deckSizeOf(info.entries), kinds: info.entries.length })}
           </span>
           <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-black ${check.valid ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}`}>
-            {check.valid ? 'ใช้เล่นได้' : 'ยังไม่ครบกติกา'}
+            {check.valid ? t('ใช้เล่นได้') : t('ยังไม่ครบกติกา')}
           </span>
         </div>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2 overflow-y-auto p-3">
@@ -290,24 +292,24 @@ export function DeckDetail({ id, onDone, onCopied, foreign }: { id: DeckId; onDo
       </div>
       <div className="flex w-[19rem] shrink-0 flex-col justify-end gap-3">
         {toast && <div className="rounded-lg bg-emerald-500/20 py-2 text-center text-sm font-bold text-emerald-200">{toast}</div>}
-        {btn('สุ่มจั่ว 5 ใบ', sample, 'border-lime-300 text-lime-300')}
-        {btn('คัดลอกรหัสเด็ค', () => {
-          void navigator.clipboard?.writeText(encodeDeck(info.label, info.entries)).then(() => flash('คัดลอกรหัสเด็คแล้ว ส่งให้เพื่อนนำเข้าได้'));
+        {btn(t('สุ่มจั่ว 5 ใบ'), sample, 'border-lime-300 text-lime-300')}
+        {btn(t('คัดลอกรหัสเด็ค'), () => {
+          void navigator.clipboard?.writeText(encodeDeck(info.label, info.entries)).then(() => flash(t('คัดลอกรหัสเด็คแล้ว ส่งให้เพื่อนนำเข้าได้')));
         })}
-        {btn(foreign ? 'บันทึกเป็นเด็คของฉัน' : 'คัดลอกเด็ค', () => {
+        {btn(foreign ? t('บันทึกเป็นเด็คของฉัน') : t('คัดลอกเด็ค'), () => {
           const nid = newDeckId();
-          saveMyDeck({ id: nid, name: `${info.label} (สำเนา)`, entries: info.entries.map((e) => ({ ...e })), updated: Date.now() });
+          saveMyDeck({ id: nid, name: t('{name} (สำเนา)', { name: info.label }), entries: info.entries.map((e) => ({ ...e })), updated: Date.now() });
           const acc = loadDeckAcc(id);
           if (acc.case || acc.main) saveDeckAcc(`u:${nid}`, acc);
-          if (foreign) flash(`บันทึกแล้ว: "${info.label} (สำเนา)" อยู่ในเด็คของฉัน`);
+          if (foreign) flash(t('บันทึกแล้ว: "{name} (สำเนา)" อยู่ในเด็คของฉัน', { name: info.label }));
           onCopied(`u:${nid}`);
         })}
         {info.custom &&
           !foreign &&
           btn(
-            'ลบเด็ค',
+            t('ลบเด็ค'),
             () => {
-              void askConfirm(`ลบเด็ค "${info.label}"?`, { confirm: 'ลบเด็ค', danger: true }).then((ok) => {
+              void askConfirm(t('ลบเด็ค "{name}"?', { name: info.label }), { confirm: t('ลบเด็ค'), danger: true }).then((ok) => {
                 if (!ok) return;
                 deleteMyDeck(id.slice(2));
                 onDone();
@@ -318,7 +320,7 @@ export function DeckDetail({ id, onDone, onCopied, foreign }: { id: DeckId; onDo
       </div>
       {draw && (
         <div className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-6 bg-black/75" onClick={() => setDraw(null)}>
-          <div className="text-2xl font-black text-white">มือเริ่มเกม (สุ่ม 5 ใบ)</div>
+          <div className="text-2xl font-black text-white">{t('มือเริ่มเกม (สุ่ม 5 ใบ)')}</div>
           <div className="flex gap-3">
             {draw.map((c, i) => (
               <div key={i} className="w-40" style={{ animation: `fx-chain-pop 0.35s ${i * 80}ms ease-out both` }}>
@@ -328,10 +330,10 @@ export function DeckDetail({ id, onDone, onCopied, foreign }: { id: DeckId; onDo
           </div>
           <div className="flex gap-3" onClick={(e) => e.stopPropagation()}>
             <button type="button" onClick={sample} className="rounded-full border-2 border-lime-300 bg-black px-8 py-2 font-black text-lime-300">
-              สุ่มใหม่
+              {t('สุ่มใหม่')}
             </button>
             <button type="button" onClick={() => setDraw(null)} className="rounded-full border-2 border-white/40 bg-black px-8 py-2 font-black text-white">
-              ปิด
+              {t('ปิด')}
             </button>
           </div>
         </div>
@@ -377,25 +379,25 @@ function Accessories({ id }: { id: DeckId }) {
   return (
     <div className="relative z-10 flex min-h-0 flex-1 gap-10 px-16 py-6">
       <div className="flex shrink-0 flex-col gap-3">
-        {tabBtn('case', 'กล่องเด็ค')}
-        {tabBtn('main', 'การ์ดเด่น 3 ใบ')}
-        <p className="w-64 text-xs text-slate-400">ของตกแต่งเก็บในเครื่องนี้ · เห็นในหน้าเด็คของฉันและห้องดวล</p>
+        {tabBtn('case', t('กล่องเด็ค'))}
+        {tabBtn('main', t('การ์ดเด่น 3 ใบ'))}
+        <p className="w-64 text-xs text-slate-400">{t('ของตกแต่งเก็บในเครื่องนี้ · เห็นในหน้าเด็คของฉันและห้องดวล')}</p>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
         {tab === 'case' ? (
           <>
-            <div className="text-lg font-black text-white">สีกล่องเด็ค</div>
+            <div className="text-lg font-black text-white">{t('สีกล่องเด็ค')}</div>
             <div className="flex flex-wrap gap-3">
-              {choice('auto', !acc.case, () => update({ ...acc, case: undefined }), <DeckBox deck={id} size={0.8} caseOverride="" mainOverride={[]} />, 'สีหลักของเด็ค')}
+              {choice('auto', !acc.case, () => update({ ...acc, case: undefined }), <DeckBox deck={id} size={0.8} caseOverride="" mainOverride={[]} />, t('สีหลักของเด็ค'))}
               {CASE_COLORS.map((c) => choice(c.id, acc.case === c.id, () => update({ ...acc, case: c.id }), <DeckBox deck={id} size={0.8} caseOverride={c.id} mainOverride={[]} />, c.label))}
-              {choice('art', acc.case === 'art', () => update({ ...acc, case: 'art' }), <DeckBox deck={id} size={0.8} caseOverride="art" mainOverride={main.slice(0, 1)} />, 'ภาพการ์ดเด่นใบแรก')}
+              {choice('art', acc.case === 'art', () => update({ ...acc, case: 'art' }), <DeckBox deck={id} size={0.8} caseOverride="art" mainOverride={main.slice(0, 1)} />, t('ภาพการ์ดเด่นใบแรก'))}
             </div>
-            <p className="text-xs text-slate-400">ช่องแรก = สีหลักของเด็ค · ช่องสุดท้าย = ใช้ภาพการ์ดเด่นใบแรกเป็นหน้ากล่อง</p>
+            <p className="text-xs text-slate-400">{t('ช่องแรก = สีหลักของเด็ค · ช่องสุดท้าย = ใช้ภาพการ์ดเด่นใบแรกเป็นหน้ากล่อง')}</p>
           </>
         ) : (
           <>
             <div className="flex items-center gap-3">
-              <span className="text-lg font-black text-white">การ์ดเด่น</span>
+              <span className="text-lg font-black text-white">{t('การ์ดเด่น')}</span>
               {[0, 1, 2].map((i) => (
                 <button
                   key={i}
@@ -403,14 +405,14 @@ function Accessories({ id }: { id: DeckId }) {
                   onClick={() => setSlot(i)}
                   className={`rounded-full px-3 py-1 text-sm font-black ${slot === i ? 'bg-lime-300 text-slate-950' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'}`}
                 >
-                  ใบที่ {i + 1}
+                  {t('ใบที่ {n}', { n: i + 1 })}
                 </button>
               ))}
               <button type="button" onClick={() => update({ ...acc, main: undefined })} className="ml-auto rounded-full border border-white/30 px-3 py-1 text-sm font-bold text-slate-200 hover:border-lime-300">
-                เลือกให้อัตโนมัติ
+                {t('เลือกให้อัตโนมัติ')}
               </button>
             </div>
-            <p className="text-xs text-slate-400">เลือกช่อง แล้วกดการ์ดในเด็คที่จะใส่</p>
+            <p className="text-xs text-slate-400">{t('เลือกช่อง แล้วกดการ์ดในเด็คที่จะใส่')}</p>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
               {cards.map((c) => (
                 <button
@@ -436,13 +438,13 @@ function Accessories({ id }: { id: DeckId }) {
       </div>
       <div className="flex w-80 shrink-0 flex-col items-center gap-3">
         <div className="self-start text-sm text-slate-300">
-          ตอนนี้ใช้
+          {t('ตอนนี้ใช้')}
           <div className="font-bold text-white">
             {tab === 'case'
               ? acc.case === 'art'
-                ? 'ภาพการ์ดเด่นใบแรก'
-                : (CASE_COLORS.find((c) => c.id === acc.case)?.label ?? 'สีหลักของเด็ค')
-              : main.map((c, i) => `${i + 1}: ${db.get(c).name}`).join(' · ')}
+                ? t('ภาพการ์ดเด่นใบแรก')
+                : (CASE_COLORS.find((c) => c.id === acc.case)?.label ?? t('สีหลักของเด็ค'))
+              : main.map((c, i) => `${i + 1}: ${cardName(db.get(c))}`).join(' · ')}
           </div>
         </div>
         <div className="mt-6">
@@ -470,7 +472,7 @@ function BanlistView() {
     <div className="relative z-10 flex min-h-0 flex-1 gap-4 px-6 py-4">
       <div className="min-h-0 flex-1 overflow-y-auto pr-2">
         {empty ? (
-          <div className="mt-24 text-center text-lg text-slate-400">ยังไม่มีการ์ดใน Banlist · ทุกการ์ดใส่ในเด็คได้ชื่อละ 3 ใบ</div>
+          <div className="mt-24 text-center text-lg text-slate-400">{t('ยังไม่มีการ์ดใน Banlist · ทุกการ์ดใส่ในเด็คได้ชื่อละ 3 ใบ')}</div>
         ) : (
           groups
             .filter((g) => g.cards.length > 0)
@@ -478,15 +480,15 @@ function BanlistView() {
               <section key={g.lv} className="mb-5">
                 <h2 className="mb-2 flex items-center gap-2 text-lg font-black text-white">
                   <BanBadge level={g.lv} className="!h-7 !min-w-7 !text-base" />
-                  {BAN_LABEL[g.lv]}
-                  <span className="text-sm font-normal text-slate-400">{g.lv === 0 ? 'ใส่ในเด็คไม่ได้' : `ใส่ในเด็คได้ไม่เกิน ${g.lv} ใบ`} · {g.cards.length} ใบ</span>
+                  {tr(BAN_LABEL[g.lv])}
+                  <span className="text-sm font-normal text-slate-400">{g.lv === 0 ? t('ใส่ในเด็คไม่ได้') : t('ใส่ในเด็คได้ไม่เกิน {n} ใบ', { n: g.lv })} · {t('{n} ใบ', { n: g.cards.length })}</span>
                 </h2>
                 <div className="grid grid-cols-8 gap-2">
                   {g.cards.map((c) => (
-                    <button key={c.cardNo} type="button" onClick={() => setFocus(c.cardNo)} className={`relative rounded-md transition hover:-translate-y-0.5 ${focus === c.cardNo ? 'ring-2 ring-yellow-300' : ''}`} title={c.name}>
+                    <button key={c.cardNo} type="button" onClick={() => setFocus(c.cardNo)} className={`relative rounded-md transition hover:-translate-y-0.5 ${focus === c.cardNo ? 'ring-2 ring-yellow-300' : ''}`} title={cardName(c)}>
                       <CardArt cardNo={c.cardNo} className="pointer-events-none aspect-[0.686] w-full" />
                       <BanBadge level={g.lv} className="absolute top-0.5 right-0.5" />
-                      <div className="mt-0.5 truncate text-[11px] text-slate-300">{c.name}</div>
+                      <div className="mt-0.5 truncate text-[11px] text-slate-300">{cardName(c)}</div>
                     </button>
                   ))}
                 </div>
@@ -527,7 +529,7 @@ export function MyDeck() {
   };
   const choosePick = (id: DeckId) => {
     if (!playableDecks().includes(id)) {
-      setPickErr(`${deckInfo(id).label}: เด็คยังไม่ครบตามกติกา (อย่างน้อย 40 ใบ ชื่อเดียวกันไม่เกิน 3 ใบ ตาม Banlist) ใช้ดวลไม่ได้`);
+      setPickErr(t('{name}: เด็คยังไม่ครบตามกติกา (อย่างน้อย 40 ใบ ชื่อเดียวกันไม่เกิน 3 ใบ ตาม Banlist) ใช้ดวลไม่ได้', { name: deckInfo(id).label }));
       return;
     }
     sfx('click');
@@ -546,8 +548,8 @@ export function MyDeck() {
     setScreen('home');
   };
   const title = pick && view.kind === 'grid'
-    ? ['SELECT DECK', pickFor === 'solo' ? 'เลือกเด็คที่จะใช้ในด่าน' : 'เลือกเด็คที่จะใช้ในห้องดวล']
-    : view.kind === 'banlist' ? ['BANLIST', `ประกาศจำกัดการ์ด · อัปเดต ${BANLIST.updated}`] : view.kind === 'acc' ? ['CHANGE ACCESSORIES', 'เปลี่ยนของตกแต่ง'] : view.kind === 'detail' ? ['DECK', 'ดูเด็ค'] : starters ? ['STARTER DECK', 'รายการ Starter Deck'] : ['MY DECK', 'เด็คของฉัน'];
+    ? ['SELECT DECK', pickFor === 'solo' ? t('เลือกเด็คที่จะใช้ในด่าน') : t('เลือกเด็คที่จะใช้ในห้องดวล')]
+    : view.kind === 'banlist' ? ['BANLIST', t('ประกาศจำกัดการ์ด · อัปเดต {date}', { date: BANLIST.updated })] : view.kind === 'acc' ? ['CHANGE ACCESSORIES', t('เปลี่ยนของตกแต่ง')] : view.kind === 'detail' ? ['DECK', t('ดูเด็ค')] : starters ? ['STARTER DECK', t('รายการ Starter Deck')] : ['MY DECK', t('เด็คของฉัน')];
 
   return (
     <div className="game-bg relative flex h-screen min-w-[1200px] flex-col overflow-hidden">
@@ -555,30 +557,30 @@ export function MyDeck() {
         <div className="absolute -top-1/4 left-[46%] h-[150%] w-72 rotate-[28deg] bg-gradient-to-b from-sky-400/0 via-sky-400/10 to-sky-400/0" />
       </div>
       <header className="relative z-10 flex items-center gap-5 border-b border-white/10 bg-gradient-to-r from-slate-950/90 via-slate-950/60 to-transparent py-4 pr-6">
-        <BackButton onClick={back} label="ย้อนกลับ" />
+        <BackButton onClick={back} label={t('ย้อนกลับ')} />
         <div>
           <div className="text-[11px] tracking-[0.4em] text-sky-300">{title[1]}</div>
           <div className="text-2xl font-black text-white">{title[0]}</div>
         </div>
         {pick && view.kind === 'grid' ? (
           <div className="ml-auto rounded-full bg-lime-300/15 px-4 py-1.5 text-sm font-bold text-lime-200 ring-1 ring-lime-300/50">
-            ใช้อยู่: {deckInfo(pick).label} · คลิกเด็คเพื่อเลือก
+            {t('ใช้อยู่: {name} · คลิกเด็คเพื่อเลือก', { name: deckInfo(pick).label })}
           </div>
         ) : (
           view.kind === 'grid' &&
           !starters && (
             <div className="ml-auto flex items-center gap-3">
-              {sorting && <span className="text-sm font-bold text-sky-200">ลากเด็คไปวางตำแหน่งที่ต้องการ หรือกด ◀ ▶</span>}
+              {sorting && <span className="text-sm font-bold text-sky-200">{t('ลากเด็คไปวางตำแหน่งที่ต้องการ หรือกด ◀ ▶')}</span>}
               {count > 1 && (
                 <button
                   type="button"
                   onClick={() => (sfx('click'), setSorting((v) => !v))}
                   className={`rounded-full px-4 py-1.5 text-sm font-black ring-1 transition ${sorting ? 'bg-sky-300 text-slate-950 ring-sky-200' : 'bg-black/60 text-sky-200 ring-sky-300/50 hover:bg-sky-900/60'}`}
                 >
-                  {sorting ? 'เสร็จ' : 'จัดเรียง'}
+                  {sorting ? t('เสร็จ') : t('จัดเรียง')}
                 </button>
               )}
-              <div className="rounded-full bg-black/60 px-4 py-1.5 text-sm font-bold text-slate-200 ring-1 ring-white/15">เด็คของฉัน {count} เด็ค</div>
+              <div className="rounded-full bg-black/60 px-4 py-1.5 text-sm font-bold text-slate-200 ring-1 ring-white/15">{t('เด็คของฉัน {n} เด็ค', { n: count })}</div>
             </div>
           )
         )}
@@ -605,7 +607,7 @@ export function MyDeck() {
               onClick={() => (sfx('click'), setStarters((v) => !v))}
               className="w-80 rounded-lg border-2 border-white/40 bg-black py-3 text-lg font-black text-lime-300 transition hover:border-lime-300 hover:shadow-[0_0_24px_rgba(190,242,100,0.5)]"
             >
-              {starters ? 'เด็คของฉัน' : 'รายการ Starter Deck'}
+              {starters ? t('เด็คของฉัน') : t('รายการ Starter Deck')}
             </button>
           </div>
         </>

@@ -1,0 +1,315 @@
+{
+  "BS19-X08": {
+    "th": "ดาบยักษ์ทะเลคราม เมลสตอร์ม",
+    "name": "Indigo Sea Giant Sword Maelstrom",
+    "effects": [
+      "Charge: [Opponent Deck Discard Effects] other than those of your Ultimates: The number of cards discarded +1.",
+      "[Braved] Charge: [Opponent Deck Discard Effects] other than those of your Ultimates: The number of cards discarded +1.",
+      "[Braved] Assault: 1 (When Attacking): Up to 1 time per turn, you can exhaust 1 of your Nexuses to refresh this Spirit."
+    ]
+  },
+  "BS21-X08": {
+    "th": "ดาบยักษ์แห่งหุบเหว อาบิส-อโพคาลิพส์",
+    "name": "Giant Sword of the Chasm Abyss-Apocalypse",
+    "effects": [
+      "(When this Brave is Summoned): This turn, all your Spirits are treated as being at their maximum LV.",
+      "[Braved] Your opponent cannot activate Bursts except those with the same color as a Gem on their own field. Your opponent cannot use Magic cards except those with the same color as a Gem on their own field."
+    ]
+  },
+  "BS23-X07": {
+    "th": "ดาบแห่งการพิพากษาที่แท้จริง ทรูธ-อีเด็น",
+    "name": "Sword of True Judgment Truth-Eden",
+    "effects": [
+      "This Brave card cannot be summoned unless at least 1 cost or more is paid.",
+      "(When this Brave is Summoned): Summon any number of [Sword Master] Spirit cards / [Saber] Brave cards from your hand without paying their costs. However, the [When this Spirit/Brave is Summoned] effects do not activate.",
+      "[Braved] (When Attacking): You can discard 1 of your opponent's Bursts to destroy 1 opposing Spirit."
+    ]
+  },
+  "BS32-U055": {
+    "th": "ดาบมังกรเกราะ โกวเท็น",
+    "name": "Armored Dragon Sword Goten",
+    "effects": [
+      "[Soul Burst] After an opposing [When this Spirit/Brave is Summoned] effect activates: Choose one: destroy 1 opposing Spirit with 5000 BP or less; or destroy 1 opposing Nexus. After this effect resolves, summon this Brave card without paying its cost.",
+      "[Braved] (When Attacking): Destroy 1 opposing Spirit/Ultimate with 6000 BP or less."
+    ]
+  },
+  "BS32-R056": {
+    "th": "ดาบมังกรเพลิง โอนิมารุ",
+    "name": "Flame Dragon Sword Onimaru",
+    "effects": [
+      "[Soul Burst] After you lose Life: This turn, 1 of your Spirits gets BP +10000. After this effect resolves, summon this Brave card without paying its cost.",
+      "[Braved] (When Attacking): When the battle ends, you can put the Soul Core from your trash on 1 of your red Spirits to refresh 1 of your [Master] Spirits. (Once per turn)"
+    ]
+  },
+  "BS32-C061": {
+    "th": "โกเล็มพิทักษ์ธรรม",
+    "name": "Dharma Guardian Golem",
+    "effects": [
+      "[Braved] Flash [Opponent's Attack Step]: You can exhaust 1 of your Nexuses to refresh this Spirit."
+    ]
+  },
+  "BS32-R072": {
+    "th": "ท่าฟันดาบสะบั้นเพลิงสวรรค์",
+    "name": "Heavenly Flame-Severing Sword Slash",
+    "effects": [
+      "[Soul Burst] After an opposing Spirit/Ultimate attacks: Draw 1 card. If this Burst was activated by Catalyze, also this turn, all your Spirits gain 1 additional red Gem. Then, you can pay this card's cost to activate its Flash effect.",
+      "Destroy 1 opposing Nexus. If a Soul Core was used to pay the cost, also destroy 1 opposing Spirit/Ultimate with 2 or more Gems."
+    ]
+  },
+  "BS32-C073": {
+    "th": "การคำรามแห่งเปลวเพลิง",
+    "name": "Roar of Flames",
+    "effects": [
+      "Destroy all opposing Spirits with 3000 BP or less. If a Soul Core was used to pay the cost, also destroy 1 opposing Spirit/Ultimate with 10000 BP or less."
+    ]
+  },
+  "BS32-U082": {
+    "th": "พันหัตถ์คันนนจู่โจม",
+    "name": "Thousand-Hand Kannon Strike",
+    "effects": [
+      "[Soul Burst] After one of your Spirits is destroyed by the opponent: Destroy all opposing Braves that are currently Braved. After this effect resolves, destroy 1 opposing Spirit/Ultimate with cost 6 or less. Then, you can pay this card's cost to activate its Flash effect.",
+      "Refresh 1 of your [Warrior Spirit] Spirits. This turn, that Spirit is treated as being at its maximum LV."
+    ]
+  },
+  "BS32-C083": {
+    "th": "ครัชแอนด์บิลด์",
+    "name": "Crush and Build",
+    "effects": [
+      "Destroy any number of opposing Spirits with a total cost of 5 or less. For each Spirit destroyed by this effect, you can deploy 1 Nexus card from your trash without paying its cost."
+    ]
+  },
+  "BS32-C062": {
+    "th": "No.6 เมาท์เทนเชพ",
+    "name": "No.6 Mountain Shape",
+    "effects": [
+      "If you have a Burst set, this Nexus gains 1 additional red Gem.",
+      "Flash [Opponent's Attack Step]: You can move the Soul Core on this Nexus onto one of your Spirits to destroy 1 opposing Spirit with BP equal to or lower than that Spirit's."
+    ]
+  },
+  "BS32-R070": {
+    "th": "เจย์ดีห้าชั้นแห่งบัวบาน",
+    "name": "Five-Story Jaydee of the Blooming Lotus",
+    "effects": [
+      "[Soul Burst] After an opposing [When this Spirit/Ultimate is Summoned] effect activates: Destroy 1 opposing Spirit with cost 4 or less. If this Burst was activated by Catalyze, also put 2 cores from the Void on 1 of your blue Spirits. After this effect resolves, deploy this Nexus card without paying its cost.",
+      "Flash [Opponent's Attack Step]: You can discard 1 blue card from your hand to draw 2 cards. Then, discard 1 card from your hand. (Once per turn)"
+    ]
+  },
+  "BS32-C071": {
+    "th": "No.26 แคพิทัลแคพิทัล",
+    "name": "No.26 Capital Capital",
+    "effects": [
+      "[Soul Burst] After you lose Life: Deploy this Nexus card without paying its cost.",
+      "[Opponent's Attack Step]: When an opposing Spirit/Ultimate with no Soul Core on it is about to attack, your opponent cannot declare an attack unless they send 1 core from their Reserve to their trash. If this Nexus has a Soul Core on it, the number of cores sent to the trash by this effect +1."
+    ]
+  },
+  "BS32-C001": {
+    "th": "ทสุโนะทานุ",
+    "name": "Tsunotanu",
+    "effects": []
+  },
+  "BS32-X01": {
+    "th": "จอมราชันเซ็นโงคุ กิวมอนจิ",
+    "name": "Sengoku Overlord Gyumonji",
+    "effects": [
+      "[Soul Burst] After an opposing [When this Spirit/Brave is Summoned] effect activates: Destroy any number of opposing Spirits with a total BP of 20000 or less. After this effect resolves, summon this Spirit card without paying its cost.",
+      "(When Attacking): Destroy 1 opposing Spirit with 15000 BP or less. When this Spirit has a Soul Core on it, if a Spirit is destroyed by this effect, also send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS32-U002": {
+    "th": "นัมบังมุฉะฮาคุไร",
+    "name": "Nanban Musha Hakurai",
+    "effects": [
+      "All your [Master]/[Retainer] Spirits cannot be returned from the field to the hand/deck by opposing effects.",
+      "(At the Start of Your Attack Step): When this Spirit has a Soul Core on it, if you have a Burst set, draw 1 card."
+    ]
+  },
+  "BS32-C003": {
+    "th": "ซีโนะบาซุคุ",
+    "name": "Zenobasuku",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit with 3000 BP or less. When a Spirit is destroyed by this effect, draw 1 card.",
+      "If this Spirit has a Soul Core on it, all your [Beast Lord] Spirits get BP +4000."
+    ]
+  },
+  "BS32-C004": {
+    "th": "บุตรแห่งพยัคฆ์ ไทกะ",
+    "name": "Son of the Tiger Taiga",
+    "effects": [
+      "(When Attacking): Draw 1 card.",
+      "Catalyze: Red (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate one of your red Soul Bursts."
+    ]
+  },
+  "BS32-R005": {
+    "th": "มังกรยุทธ์ดาบ มุรามาสะ-ดราก้อน",
+    "name": "Sword War Dragon Muramasa-Dragon",
+    "effects": [
+      "Catalyze: All Colors (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your Soul Bursts. After that Burst is activated, you can set 1 card with a Burst effect from your hand.",
+      "(When Attacking): You can choose to attack 1 opposing Spirit."
+    ]
+  },
+  "BS32-X06": {
+    "th": "ราชันดอกบัว เซ็นจู",
+    "name": "Lotus King Senju",
+    "effects": [
+      "Catalyze: All Colors (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your Soul Bursts. After that Burst is activated, destroy any number of opposing Spirits/Ultimates with a total cost of 10 or less.",
+      "[Your Attack Step]: For each of your Nexuses, this Spirit gains 1 additional blue Gem."
+    ]
+  },
+  "BS32-C006": {
+    "th": "ซันซกคุ-แบร์",
+    "name": "Sanshoku-Bear",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit with 5000 BP or less. If a Soul Core was used to pay the summon cost, also destroy 1 more opposing Spirit with 5000 BP or less."
+    ]
+  },
+  "BS32-C007": {
+    "th": "มุฉะริว รินโดว",
+    "name": "Musharyu Rindou",
+    "effects": [
+      "[Soul Burst] After one of your Spirits is destroyed by the opponent: Destroy 1 opposing Spirit with 5000 BP or less. After this effect resolves, summon this Spirit card without paying its cost.",
+      "If this Spirit has a Soul Core on it, the destruction range of your [BP Destruction Effects] gets +5000."
+    ]
+  },
+  "BS32-U008": {
+    "th": "มังกรยุทธ์จอมประจัญบาน โชวเก็น",
+    "name": "Battle-Lord War Dragon Shougen",
+    "effects": [
+      "Catalyze: All Colors (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your Soul Bursts.",
+      "(When Attacking): Destroy 1 opposing Spirit with 10000 BP or less."
+    ]
+  },
+  "BS32-M009": {
+    "th": "ขุนพลสมิงเพลิงโลกันตร์ กุเร็นเบรอส",
+    "name": "Hellfire Beast General Gurenberos",
+    "effects": [
+      "Flash Evolution: You can move any number of cores from your Spirits onto this Spirit.",
+      "(When Attacking): Destroy any number of opposing Spirits with a total BP of 5000 or less.",
+      "If this Spirit has a Soul Core on it, the destruction range of the [BP Destruction Effects] of your Spirits/Braves/Magic gets +10000."
+    ]
+  },
+  "BS32-C046": {
+    "th": "โดจิ นาคาเหลือง",
+    "name": "Doji Yellow Naga",
+    "effects": [
+      "When one of your Nexuses is destroyed/depleted by the opponent, for each Nexus destroyed/depleted, put 2 cores from the Void on this Spirit."
+    ]
+  },
+  "BS32-C047": {
+    "th": "ปรมาจารย์ช่างตีเหล็ก คาเมะมิสึ",
+    "name": "Master Blacksmith Kamemitsu",
+    "effects": [
+      "[Your Main Step]: When you summon \"Lotus King Senju\", you can exhaust any number of your Nexuses to, for each of your Nexuses exhausted by this effect, treat 1 cost as having been paid."
+    ]
+  },
+  "BS32-M048": {
+    "th": "โดจิ ห้ามงคล",
+    "name": "Doji Forbidden Blessing",
+    "effects": [
+      "The [When this Spirit is Summoned] effects of all players' Spirits do not activate.",
+      "If this Spirit has a Soul Core on it, when this Spirit is destroyed by an opposing effect, discard the top 5 cards of your opponent's deck. For each Spirit card among the cards discarded this way, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS32-C049": {
+    "th": "เมียวโอมังกรสมุทร",
+    "name": "Sea Dragon Myouou",
+    "effects": [
+      "(When Attacking): Draw 2 cards. Then, discard 2 cards from your hand.",
+      "Catalyze: Blue (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your blue Soul Bursts."
+    ]
+  },
+  "BS32-C050": {
+    "th": "บูล นักบวชทรงศีล",
+    "name": "Bull, Priest of the Precepts",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on one of your Spirits."
+    ]
+  },
+  "BS32-C051": {
+    "th": "กันดาละ-ไฮดรา",
+    "name": "Gandala-Hydra",
+    "effects": [
+      "Assault: 2 (When Attacking): Up to 2 times per turn, you can exhaust 1 of your Nexuses to refresh this Spirit.",
+      "[Your Attack Step]: When the Assault of one of your Spirits activates, you can return 1 Nexus card from your trash to your hand to treat 1 of your Nexuses as exhausted."
+    ]
+  },
+  "BS32-U052": {
+    "th": "เมียวโอบัวม่วง",
+    "name": "Purple Lotus Myouou",
+    "effects": [
+      "Catalyze: All Colors (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your Soul Bursts.",
+      "[Your Attack Step]: Your opponent cannot activate Bursts with the same cost as your Nexus's cost, and cannot use Magic cards with the same cost as your Nexus's cost."
+    ]
+  },
+  "BS32-R053": {
+    "th": "โอโอจิโระไทเกอร์",
+    "name": "Oojiro Tiger",
+    "effects": [
+      "Each of your Spirits with a Soul Core on it is treated as being at its maximum LV.",
+      "(When Attacking): When you win a BP comparison battle and destroy an opposing Spirit, look at your opponent's entire hand, then choose 2 cards from that hand and discard them."
+    ]
+  },
+  "BS32-U054": {
+    "th": "เมียวโอหมัดเหล็ก",
+    "name": "Iron Fist Myouou",
+    "effects": [
+      "[Soul Burst] After you lose Life: You can deploy up to 3 Nexus cards from your hand/trash without paying their costs. After this effect resolves, summon this Spirit card without paying its cost.",
+      "Assault: 3 (When Attacking): Up to 3 times per turn, you can exhaust 1 of your Nexuses to refresh this Spirit."
+    ]
+  },
+  "BSC21-R004": {
+    "th": "ราชาราชสีห์",
+    "name": "Lion King",
+    "effects": [
+      "[Soul Burst] After you lose Life: Destroy 1 opposing Spirit/Ultimate with 7000 BP or less. If this Burst was activated by Catalyze, also destroy 1 more opposing Spirit/Ultimate with 15000 BP or less. After this effect resolves, summon this Brave card without paying its cost."
+    ]
+  },
+  "BSC21-U011": {
+    "th": "โอคุริดาระ",
+    "name": "Okuridara",
+    "effects": [
+      "When this Brave card is in your trash and your Ultimate with cost 8 is summoned, it returns to your hand.",
+      "[Braved] This Brave is treated as having cost 2."
+    ]
+  },
+  "BSC21-M012": {
+    "th": "ดาบเจ้าวารี จูซุมารุ",
+    "name": "Water-Lord Sword Juzumaru",
+    "effects": [
+      "[Soul Burst] After your opponent's hand increases by an opposing effect: Look at your opponent's entire hand and discard 1 Magic card from among the cards you looked at. After this effect resolves, summon this Brave card without paying its cost.",
+      "[Braved] [Your Attack Step]: This Spirit is treated as being at its maximum LV."
+    ]
+  },
+  "BSC21-X01": {
+    "th": "มังกรยุทธ์ดาบศักดิ์สิทธิ์ มิสึรุกิ-ดราก้อน",
+    "name": "Holy Sword War Dragon Mitsurugi-Dragon",
+    "effects": [
+      "[Your End Step]: You can set 1 card with a Burst effect from your hand.",
+      "Catalyze: All Colors (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your Soul Bursts. For each opposing Spirit destroyed/depleted by that Burst's effect, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BSC21-U003": {
+    "th": "เมียวโอดาบศักดิ์สิทธิ์ ชูร่า",
+    "name": "Holy Sword Myouou Shura",
+    "effects": [
+      "(When Summoned): You can summon 1 [Saber] Brave card from your hand without paying its cost.",
+      "Catalyze: All Colors (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your Soul Bursts."
+    ]
+  },
+  "SD10-X02": {
+    "th": "ดาบศักดิ์สิทธิ์แห่งแสง ไชนิ่ง-ซอร์ด",
+    "name": "Holy Sword of Light Shining-Sword",
+    "effects": [
+      "(When this Brave is Summoned): Destroy all opposing Spirits with 3000 BP or less. For each Spirit destroyed, draw 1 card.",
+      "Charge: [BP Destruction Effects] that are not from your Ultimates get an additional +1000 to their destruction range.",
+      "[Braved] Charge: [BP Destruction Effects] that are not from your Ultimates get an additional +1000 to their destruction range."
+    ]
+  },
+  "SD17-X02": {
+    "th": "ดาบมารแห่งความมืด ดาร์ก-เบลด",
+    "name": "Demon Sword of Darkness Dark-Blade",
+    "effects": [
+      "(When this Brave is Summoned): Destroy 1 opposing Nexus. When a Nexus is destroyed by this effect, draw 1 card.",
+      "[Braved] (When Attacking): You can choose to attack 1 opposing Spirit."
+    ]
+  }
+}

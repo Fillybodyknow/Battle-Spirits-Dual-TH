@@ -1,0 +1,354 @@
+{
+  "BS31-C075": {
+    "th": "โอริงามิ เบิร์ด",
+    "name": "Origami Bird",
+    "effects": [
+      "This Brave card in your trash is treated as having cost 2.",
+      "[Braved] (When Attacking): You can choose to attack 1 exhausted opposing Spirit. When this Spirit has a Soul Core on it, also destroy 1 opposing Brave that is currently Braved."
+    ]
+  },
+  "BS31-U076": {
+    "th": "โอริงามิ ฮอร์ส",
+    "name": "Origami Horse",
+    "effects": [
+      "(When this Brave is Summoned): Send cores on 1 opposing Spirit to your opponent's Reserve until 1 core remains on it.",
+      "[Braved] (When Attacking/Blocking): You can discard 1 card from your hand to send 1 core on an opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BS31-C083": {
+    "th": "เรือมังกรคู่ ไฮดร้าชิพ",
+    "name": "Twin Dragon Ship Hydra-Ship",
+    "effects": [
+      "[Braved] (When Attacking): Discard the top 1 card of your opponent's deck. When a card with cost 6 or more is discarded by this effect, this Spirit refreshes."
+    ]
+  },
+  "BS31-R084": {
+    "th": "เจ็ทคารูร่า",
+    "name": "Jet Karura",
+    "effects": [
+      "(When this Brave is Summoned): Draw 2 cards. Then, discard 2 cards from your hand. If a Soul Core was used to pay the summon cost, the number of cards drawn by this effect is +1.",
+      "[Braved] (When Attacking/Blocking): This Spirit gets BP +4000."
+    ]
+  },
+  "BS31-R100": {
+    "th": "ชิคิงามิออฟเดอะเดด",
+    "name": "Shikigami of the Dead",
+    "effects": [
+      "Summon 1 [Cursed Demon]/[Beast Spirit] Spirit card or Brave card from your trash."
+    ]
+  },
+  "BS31-C101": {
+    "th": "ฝ่ามือสังสารซ่อนสาป",
+    "name": "Hidden Curse Palm of Samsara",
+    "effects": [
+      "Send all cores on all opposing Nexuses to your opponent's trash.",
+      "If a Soul Core was used to pay the cost, destroy 1 exhausted opposing Spirit/Ultimate with cost 6 or less."
+    ]
+  },
+  "BS31-C102": {
+    "th": "โซลชูท",
+    "name": "Soul Shoot",
+    "effects": [
+      "Send 1 core on an opposing Spirit/Ultimate to your opponent's Reserve. If a Soul Core was used to pay the cost, also send 1 more core on an opposing Spirit/Ultimate to your opponent's Reserve."
+    ]
+  },
+  "BS31-R112": {
+    "th": "มนตราดรอว์",
+    "name": "Mantra Draw",
+    "effects": [
+      "Draw 3 cards. Then, discard 2 cards from your hand. When the Soul Core is on one of your Spirits with \"Myouou\" or \"Doji\" in its card name, this effect discards 1 fewer card from your hand.",
+      "This turn, 1 Spirit gets BP +3000."
+    ]
+  },
+  "BS31-C113": {
+    "th": "โซเกคิ เบลส",
+    "name": "Sogeki Blaze",
+    "effects": [
+      "Destroy 2 opposing Spirits/Ultimates with cost 4 or less. For each 1 cost of the Spirits destroyed by this effect, discard the top 1 card of your opponent's deck."
+    ]
+  },
+  "BS31-C114": {
+    "th": "ไอโครบาคุริว",
+    "name": "Aikuro Bakuryu",
+    "effects": [
+      "All opposing Braves that are currently Braved are treated as having cost 0. Destroy 1 opposing Spirit/Ultimate with cost 6 or less. If a Soul Core was used to pay the cost, all opposing Braves that are currently Braved are treated as having cost 0; destroy 3 opposing Spirits/Ultimates with cost 6 or less instead."
+    ]
+  },
+  "BS31-R087": {
+    "th": "สมรภูมิชี้ชะตาแห่งหอกนับพัน",
+    "name": "Decisive Battle of a Thousand Spears",
+    "effects": [
+      "[Opponent's Turn]: When an opposing Spirit/Ultimate is exhausted, draw 1 card.",
+      "When one of your Spirits with the Soul Core on it is destroyed by the opponent, destroy 1 opposing Spirit/Ultimate with cost equal to or less than that destroyed Spirit's cost."
+    ]
+  },
+  "BS31-C088": {
+    "th": "No.3 ร็อคแฮนด์",
+    "name": "No.3 Rock Hand",
+    "effects": [
+      "[Your Draw Step]: You can discard 1 [Cursed Demon] Spirit card from your hand to increase the number of cards you draw by 2.",
+      "[Your Main Step]: You can use the Soul Core as part of paying the cost to summon a [Cursed Demon] Spirit card from your trash."
+    ]
+  },
+  "BS31-U095": {
+    "th": "No.34 ลาร์คไอส์แลนด์",
+    "name": "No.34 Lark Island",
+    "effects": [
+      "[Your Attack Step]: If this Nexus has a Soul Core on it, when one of your blue Spirits attacks, discard the top 1 card of your opponent's deck; this battle, that Spirit gets BP +5000.",
+      "[Your Main Step]: All Spirit cards in your hand with \"Myouou\" in their card names are treated as having cost 6."
+    ]
+  },
+  "BS31-C096": {
+    "th": "อารามคันนงพันรูป",
+    "name": "Thousand-Kannon Temple",
+    "effects": [
+      "[Either Attack Step]: All your [Warrior Spirit] Spirits get BP +2000.",
+      "[Your Attack Step]: When cards from your opponent's deck are discarded by the (When Attacking) effect of one of your Spirits with the Soul Core on it, discard the top 5 cards of your opponent's deck."
+    ]
+  },
+  "BS31-X02": {
+    "th": "นักพรตชั่วร้าย โอกุมะ",
+    "name": "Evil Ascetic Oguma",
+    "effects": [
+      "Flash [Either Attack Step]: You can put the Soul Core on this Spirit into your trash to summon any number of [Cursed Demon]/[Beast Spirit]/[Night Fiend] Spirit/Brave cards from your trash.",
+      "(When Destroyed by the Opponent): You can discard the top 4 cards of your deck to have this Spirit stay on the field in the same state."
+    ]
+  },
+  "BS31-X06": {
+    "th": "ฮะไดเมียวโอ เนอวาน่า",
+    "name": "Hadai Myouou Nirvana",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Spirit/Ultimate with the highest cost. For each 1 cost of the Spirit/Ultimate destroyed by this effect, discard the top 1 card of your opponent's deck.",
+      "[Your Attack Step]: If this Spirit has a Soul Core on it, when a card with cost 3 is discarded by an \"opponent deck discard effect\" of one of your Spirits with \"Myouou\" in its card name, that Spirit refreshes."
+    ]
+  },
+  "BS31-C013": {
+    "th": "กาสุมิมิสุคุ",
+    "name": "Kasumi-Mimizuku",
+    "effects": [
+      "(When Destroyed/Depleted by the Opponent): Send 1 core on an opposing Spirit/Ultimate to your opponent's Reserve."
+    ]
+  },
+  "BS31-C014": {
+    "th": "ชิคิงามิ โฮวริคิ",
+    "name": "Shikigami Houriki",
+    "effects": [
+      "(When Summoned): Draw 1 card. If a Soul Core was used to pay the summon cost, also send 1 core on an opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BS31-C015": {
+    "th": "ยักษ์แดง บาคุโชว",
+    "name": "Red Ogre Bakushou",
+    "effects": []
+  },
+  "BS31-C016": {
+    "th": "โอฉิมุฉะ โบน",
+    "name": "Ochimusha Bone",
+    "effects": [
+      "(When Attacking): Send 1 core on an opposing Spirit to your opponent's Reserve. When this Spirit has a Soul Core on it, also return 1 purple Spirit card from your trash to your hand."
+    ]
+  },
+  "BS31-M017": {
+    "th": "ยักษ์นักสู้สวมเกราะ ราโชว",
+    "name": "Armored Ogre Fighter Rashou",
+    "effects": [
+      "(When Summoned): You can discard the top 4 cards of your deck to draw 2 cards.",
+      "If the Soul Core is in your trash, all opposing Nexuses get level cost +2."
+    ]
+  },
+  "BS31-C018": {
+    "th": "เฮดเลสสลิตเตอร์",
+    "name": "Headless Slitter",
+    "effects": []
+  },
+  "BS31-R019": {
+    "th": "องเมียวจิดูดเลือด ฮิเร็น",
+    "name": "Bloodsucking Onmyoji Hiren",
+    "effects": [
+      "(When Summoned): Draw 1 card.",
+      "(When Attacking): When this Spirit has a Soul Core on it, you can discard the top 4 cards of your deck. For each 1 Spirit card among the cards discarded this way, send 1 core on 1 opposing Spirit/Ultimate to your opponent's Reserve."
+    ]
+  },
+  "BS31-C020": {
+    "th": "คาราคุโช โคคุโกว",
+    "name": "Karakucho Kokugou",
+    "effects": [
+      "[Either Attack Step]: All [Cursed Demon]/[Beast Spirit] Spirit cards in your trash are treated as having cost 0.",
+      "(When Destroyed/Depleted by the Opponent): You can summon 1 [Cursed Demon]/[Beast Spirit] Spirit card from your trash."
+    ]
+  },
+  "BS31-U021": {
+    "th": "เคมุริซารุ",
+    "name": "Kemuri-Zaru",
+    "effects": [
+      "(When Destroyed/Depleted by the Opponent): Send 3 cores on opposing Spirits/Ultimates to your opponent's Reserve. When this Spirit has a Soul Core on it, also draw 3 cards."
+    ]
+  },
+  "BS31-C022": {
+    "th": "มังกรควันม่วง",
+    "name": "Purple Smoke Dragon",
+    "effects": [
+      "This Spirit card in your trash is treated as having cost 3.",
+      "(When Attacking): Destroy 1 exhausted opposing Spirit. When this Spirit has a Soul Core on it, also destroy 1 exhausted opposing Ultimate."
+    ]
+  },
+  "BS31-C023": {
+    "th": "ชิคิงามิ ซันคิ",
+    "name": "Shikigami Sanki",
+    "effects": [
+      "This Spirit card in your trash is treated as having cost 3.",
+      "(When Attacking/Blocking): You can send 1 core on an opposing Spirit/Ultimate/Nexus to your opponent's Reserve to draw 1 card."
+    ]
+  },
+  "BS31-U024": {
+    "th": "ราชายักษ์ นาราคุ",
+    "name": "Ogre King Naraku",
+    "effects": [
+      "This Spirit card in your trash is treated as having cost 4.",
+      "(When Summoned): For each 1 [Night Fiend] Spirit you have, send 2 cores on opposing Spirits/Ultimates to your opponent's Reserve."
+    ]
+  },
+  "BS31-C061": {
+    "th": "โดจิวิหคเขียว",
+    "name": "Green Bird Doji",
+    "effects": [
+      "(When Destroyed by the Opponent): You can summon 1 Spirit card with \"Myouou\" in its card name from your hand. When this Spirit has a Soul Core on it, all cost reductions for that Spirit card are treated as fully applied."
+    ]
+  },
+  "BS31-C062": {
+    "th": "บุชชิ ปะกุกุ",
+    "name": "Bucchi Pakuku",
+    "effects": [
+      "If this Spirit has a Soul Core on it, when you summon a Spirit card with \"Myouou\" or \"Doji\" in its card name from your hand, this Spirit gains 1 additional blue Gem."
+    ]
+  },
+  "BS31-C063": {
+    "th": "คานิคอง",
+    "name": "Kanikon",
+    "effects": [
+      "This Spirit's Gems are also treated as green Gems.",
+      "If this Spirit has a Soul Core on it, cards in your hand are unaffected by opposing effects, and all your [Insectoid]/[Composite] Spirits will not have their cores removed by the opponent."
+    ]
+  },
+  "BS31-C064": {
+    "th": "โดจิทะเลฟ้า",
+    "name": "Blue Sea Doji",
+    "effects": [
+      "Crush (When Attacking): Discard from the top of your opponent's deck a number of cards equal to this Spirit's LV."
+    ]
+  },
+  "BS31-C065": {
+    "th": "โดจินกาขาว",
+    "name": "White Crow Doji",
+    "effects": [
+      "When one of your Spirits with \"Myouou\" or \"Doji\" in its card name is destroyed by an opposing effect, you can discard the top 3 cards of your opponent's deck. If you do, that Spirit stays on the field exhausted."
+    ]
+  },
+  "BS31-C066": {
+    "th": "ยาริสควิด",
+    "name": "Yari Squid",
+    "effects": []
+  },
+  "BS31-R067": {
+    "th": "เมียวโอดาบแดง",
+    "name": "Red Sword Myouou",
+    "effects": [
+      "[Your Attack Step]: The effects of all opposing Spirits/Ultimates with cost 4 or less do not activate.",
+      "(When Attacking): Discard the top 3 cards of your opponent's deck. When a Magic card is discarded by this effect, destroy 1 opposing Spirit/Ultimate with cost 5 or less."
+    ]
+  },
+  "BS31-C068": {
+    "th": "เมียวโอญาณวารี",
+    "name": "Water Insight Myouou",
+    "effects": [
+      "If this Spirit has a Soul Core on it, all your Spirits with \"Myouou\" or \"Doji\" in their card names get BP +4000.",
+      "[Your Attack Step]: When a Magic card is discarded by your \"opponent deck discard effect\", put 1 core from the Void on one of your Spirits."
+    ]
+  },
+  "BS31-C069": {
+    "th": "นอติลัส-โกเล็ม",
+    "name": "Nautilus-Golem",
+    "effects": []
+  },
+  "BS31-M070": {
+    "th": "เมียวโอทะเลคราม",
+    "name": "Indigo Sea Myouou",
+    "effects": [
+      "(When Attacking): Discard the top 7 cards of your opponent's deck.",
+      "(When Attacking): When cards from your opponent's deck are discarded by an effect of this Spirit, you can put the Soul Core on this Spirit into your trash to discard the top 7 cards of your opponent's deck."
+    ]
+  },
+  "BS31-U071": {
+    "th": "มนุษย์สมิงนักฟันดาบ กาโอว",
+    "name": "Beastman Swordsman Gaou",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit/Ultimate with cost 7 or less that has no Soul Core on it.",
+      "(When Attacking): If this Spirit has a Soul Core on it, your opponent cannot block except with Spirits that have a Soul Core on them."
+    ]
+  },
+  "BS31-U072": {
+    "th": "เมียวโอแห่งการไถ่บาป",
+    "name": "Myouou of Redemption",
+    "effects": [
+      "While this Spirit card is in your hand, when a card with a Burst effect is discarded by your \"opponent deck discard effect\", it can be summoned without paying its cost.",
+      "(When Attacking): Discard the top 5 cards of your opponent's deck. When a card with cost 5 or less is discarded by this effect, discard 1 of your opponent's Bursts."
+    ]
+  },
+  "BSC20-X02": {
+    "th": "เทพยักษ์บาซาระ",
+    "name": "Ogre God Basara",
+    "effects": [
+      "(When Summoned): For each 1 core on this Spirit, send 1 core on 1 opposing Spirit/Ultimate to your opponent's Reserve. When this effect depletes a Spirit/Ultimate that has a Soul Core on it, send all cores in your opponent's Reserve to your opponent's trash.",
+      "[Either Attack Step]: When one of your purple Spirits is exhausted, send 1 core on 1 opposing Spirit/Ultimate to your opponent's Reserve."
+    ]
+  },
+  "BSC20-X03": {
+    "th": "เมียวโอเพลิงคราม อากุนิอัส",
+    "name": "Indigo Flame Myouou Agunias",
+    "effects": [
+      "While this Spirit card is in your hand, after your opponent's Burst is activated, you can summon it without paying its cost.",
+      "Your Bursts can also be activated under the conditions \"After you lose Life\" or \"After one of your Spirits is destroyed/depleted by the opponent\".",
+      "(When Attacking): When this Spirit has a Soul Core on it, destroy 1 opposing Spirit/Ultimate with cost equal to or less than this Spirit's cost."
+    ]
+  },
+  "BSC20-U004": {
+    "th": "โบน-วีเซล",
+    "name": "Bone-Weasel",
+    "effects": [
+      "(At the Start of the Opponent's Attack Step): Your opponent chooses to send 1 core on 1 of their own Spirits to their Reserve. When this Spirit has a Soul Core on it, your opponent chooses to send 2 cores on 1 of their own Spirits to their Reserve instead."
+    ]
+  },
+  "BSC20-U005": {
+    "th": "นักพรตอสรพิษ ชุดะ",
+    "name": "Serpent Ascetic Shuda",
+    "effects": [
+      "(When Summoned): If a Soul Core was used to pay the cost, draw 1 card.",
+      "When a Spirit with cost 6 or more is summoned from your trash, send cores on 1 opposing Spirit/Ultimate to your opponent's Reserve until 1 core remains on it."
+    ]
+  },
+  "BSC20-R006": {
+    "th": "โยวจุทสึชิ มุเมอิ",
+    "name": "Youjutsushi Mumei",
+    "effects": [
+      "[Either Attack Step]: You can use the Soul Core as part of paying the summon cost to summon this Spirit card from your trash.",
+      "(When Summoned): Destroy 1 exhausted opposing Spirit with 10000 BP or less."
+    ]
+  },
+  "BSC20-U018": {
+    "th": "เมียวโอดาบฟ้า",
+    "name": "Blue Sword Myouou",
+    "effects": [
+      "(When Attacking): Discard the top 3 cards of your opponent's deck. When this Spirit has a Soul Core on it, also return 1 [Warrior Spirit] Spirit card from your trash to your hand.",
+      "(When Attacking): Destroy 1 opposing Spirit with cost 4 or less."
+    ]
+  },
+  "BSC20-M019": {
+    "th": "มิซึมาตะโอโรจิแห่งเขียวคราม",
+    "name": "Mizumata Orochi of Indigo Green",
+    "effects": [
+      "[Either Attack Step]: When one of your Nexuses is exhausted, destroy 1 opposing Spirit/Ultimate with cost equal to or less than that exhausted Nexus's cost.",
+      "Assault: 2 (When Attacking): Up to 2 times per turn, you can exhaust 1 of your Nexuses to refresh this Spirit.",
+      "If this Spirit has a Soul Core on it, all your Nexuses get cost +2."
+    ]
+  }
+}

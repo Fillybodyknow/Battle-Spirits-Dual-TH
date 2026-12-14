@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 import type { GameState } from '@bs/engine';
 import { burstPrompted, burstUseChoice, controls, isFxBlocking, lessonRunning, useGame, type AutoDecline } from '../store';
 import { lastInputWasTouch } from '../touch';
+import { t } from '../i18n';
 
 /** ส่วนของการปฏิเสธที่จำไว้ที่ยังมีผล (เบิร์ส: ใบเดิม เทิร์นเดิม · แฟลช: แอทแท็คสเต็ปของเทิร์นเดิม) */
 export function activeDecline(s: GameState, m: AutoDecline): AutoDecline {
@@ -59,7 +60,7 @@ export function AutoDeclineBar() {
     <span className="flex items-center gap-1.5 rounded-md bg-slate-950/60 px-2 py-0.5 ring-1 ring-amber-300/50">
       <span className="text-amber-100">{label}</span>
       <button type="button" onClick={cancel} className="font-bold text-amber-300 underline underline-offset-2 hover:text-amber-100">
-        ยกเลิก
+        {t('ยกเลิก')}
       </button>
     </span>
   );
@@ -68,9 +69,9 @@ export function AutoDeclineBar() {
       data-auto-decline
       className="absolute bottom-[112px] left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-amber-400/70 bg-amber-950/85 px-3 py-1 text-xs font-bold whitespace-nowrap text-amber-200 shadow-[0_4px_16px_rgba(0,0,0,0.6)]"
     >
-      <span>⏩ กำลังตอบให้อัตโนมัติ:</span>
-      {active.burst && chip('ไม่เปิดเบิร์ส (ทั้งเทิร์นนี้)', () => set('burst', null))}
-      {active.flash && chip('ผ่านแฟลช (จนจบแอทแท็คสเต็ปนี้)', () => set('flash', null))}
+      <span>⏩ {t('กำลังตอบให้อัตโนมัติ:')}</span>
+      {active.burst && chip(t('ไม่เปิดเบิร์ส (ทั้งเทิร์นนี้)'), () => set('burst', null))}
+      {active.flash && chip(t('ผ่านแฟลช (จนจบแอทแท็คสเต็ปนี้)'), () => set('flash', null))}
     </div>
   );
 }
@@ -85,16 +86,16 @@ export function BurstMuteBadge({ player }: { player: GameState['turnPlayer'] }) 
   return (
     <button
       type="button"
-      title="เบิร์สใบนี้ตอบ 'ไม่เปิด' ให้เองจนจบเทิร์นนี้ · แตะเพื่อยกเลิก"
+      title={t("เบิร์สใบนี้ตอบ 'ไม่เปิด' ให้เองจนจบเทิร์นนี้ · แตะเพื่อยกเลิก")}
       onClick={(e) => {
         e.stopPropagation();
         useGame.getState().setAutoDecline('burst', null);
       }}
       className="absolute -top-2 left-1/2 z-20 -translate-x-1/2 -rotate-6 rounded-md border border-amber-300 bg-amber-950/95 px-1.5 py-0.5 text-center text-[10px] leading-tight font-bold whitespace-nowrap text-amber-200 shadow"
     >
-      🔕 ไม่ถาม
+      🔕 {t('ไม่ถาม')}
       <br />
-      <span className="text-[9px] font-semibold text-amber-300/90">ทั้งเทิร์นนี้ · แตะเพื่อยกเลิก</span>
+      <span className="text-[9px] font-semibold text-amber-300/90">{t('ทั้งเทิร์นนี้ · แตะเพื่อยกเลิก')}</span>
     </button>
   );
 }

@@ -9,6 +9,7 @@ import { actingPlayer, db, isFxBlocking, setTutorialHooks, useGame, type Fx } fr
 import { LESSONS, type Ids, type Lesson, type TutorialStep } from './lessons';
 import { STORY_LESSONS } from '../solo/lessons';
 import { askConfirm, notice } from '../components/ConfirmDialog';
+import { t } from '../i18n';
 
 const KEY = 'bs-tutorial';
 interface Progress {
@@ -140,32 +141,32 @@ export function smartBot(s: GameState, summon = false): Action | null {
 }
 
 function advance() {
-  const t = useTutorial.getState();
-  if (!t.lesson) return;
-  const next = t.step + 1;
-  if (next >= t.lesson.steps.length) {
+  const tut = useTutorial.getState();
+  if (!tut.lesson) return;
+  const next = tut.step + 1;
+  if (next >= tut.lesson.steps.length) {
     // ด่านที่ต้องชนะ: แพ้ = ไม่นับว่าจบบท ให้ลองใหม่
-    if (t.lesson.passed && !t.lesson.passed(useGame.getState().state)) {
+    if (tut.lesson.passed && !tut.lesson.passed(useGame.getState().state)) {
       useTutorial.setState({ phase: 'done', failed: true });
       return;
     }
     // บทเรียนของด่าน Story: ความคืบหน้าอยู่ที่ด่าน (ไม่นับเป็นบทเรียนพื้นฐาน)
-    if (!LESSONS.some((l) => l.id === t.lesson!.id)) {
+    if (!LESSONS.some((l) => l.id === tut.lesson!.id)) {
       useTutorial.setState({ phase: 'done', failed: false });
       const cb = run.onDone;
       run = { ...run, onDone: undefined };
       cb?.();
       return;
     }
-    const first = !t.progress.done.includes(t.lesson.id);
-    if (first) addExp(`tutorial-${t.lesson.id}`, TUTORIAL_EXP, `บทเรียน: ${t.lesson.title}`);
-    const done = first ? [...t.progress.done, t.lesson.id] : t.progress.done;
-    const progress = { ...t.progress, done };
+    const first = !tut.progress.done.includes(tut.lesson.id);
+    if (first) addExp(`tutorial-${tut.lesson.id}`, TUTORIAL_EXP, t('บทเรียน: {title}', { title: tut.lesson.title }));
+    const done = first ? [...tut.progress.done, tut.lesson.id] : tut.progress.done;
+    const progress = { ...tut.progress, done };
     saveProgress(progress);
     useTutorial.setState({ phase: 'done', failed: false, progress });
     return;
   }
-  useTutorial.setState({ step: next, phase: startPhase(t.lesson.steps[next]!) });
+  useTutorial.setState({ step: next, phase: startPhase(tut.lesson.steps[next]!) });
 }
 
 /** ตรวจทุกครั้งที่เกมเปลี่ยน: คู่แข่งตัดสินใจ / ขั้นที่รอผลเสร็จแล้วไปต่อ */
@@ -199,11 +200,11 @@ export function startTutorial(id: string, opts: TutorialRun = {}): boolean {
   if (!lesson) return false;
   const g = useGame.getState();
   if (g.online) {
-    void notice('ออกจากห้องออนไลน์ก่อนเล่นบทเรียน');
+    void notice(t('ออกจากห้องออนไลน์ก่อนเล่นบทเรียน'));
     return false;
   }
   if (g.localInProgress && !opts.confirmed) {
-    void askConfirm('เกมเครื่องเดียวที่เล่นค้างอยู่จะหายไป เริ่มบทเรียนเลยไหม?', { confirm: 'เริ่มบทเรียน' }).then((ok) => ok && startTutorial(id, { ...opts, confirmed: true }));
+    void askConfirm(t('เกมเครื่องเดียวที่เล่นค้างอยู่จะหายไป เริ่มบทเรียนเลยไหม?'), { confirm: t('เริ่มบทเรียน') }).then((ok) => ok && startTutorial(id, { ...opts, confirmed: true }));
     return false;
   }
   endTutorial(false, true);

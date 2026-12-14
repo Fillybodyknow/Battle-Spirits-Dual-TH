@@ -1,6 +1,7 @@
 /**
  * แสดงเลเวลผู้เล่น: ป้าย Lv / หลอด EXP / แผง EXP ที่ได้ในหน้าผลการดวล (progression/level.ts)
  */
+import { t } from '../i18n';
 import { useEffect, useState } from 'react';
 import type { PlayerId } from '@bs/engine';
 import { levelOf, useLevel, type ExpAward } from '../progression/level';
@@ -24,7 +25,7 @@ export function MyLevel() {
   return (
     <span className="mt-1 flex items-center gap-2">
       <LevelChip level={level} className="text-sm" />
-      <span className="relative block h-1.5 w-28 overflow-hidden rounded-full bg-slate-700/80" title={need ? `EXP ${into}/${need}` : 'เลเวลสูงสุด'}>
+      <span className="relative block h-1.5 w-28 overflow-hidden rounded-full bg-slate-700/80" title={need ? `EXP ${into}/${need}` : t('เลเวลสูงสุด')}>
         <span className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-sky-300 to-lime-300" style={{ width: need ? `${(into / need) * 100}%` : '100%' }} />
       </span>
     </span>
@@ -91,7 +92,7 @@ export function ExpGain({ award }: { award: ExpAward }) {
       </div>
       <div className="flex justify-between text-xs text-slate-400">
         <span>{award.note}</span>
-        <span>{to.need ? `อีก ${to.need - to.into} EXP ถึง Lv.${to.level + 1}` : 'เลเวลสูงสุด'}</span>
+        <span>{to.need ? t('อีก {n} EXP ถึง Lv.{level}', { n: to.need - to.into, level: to.level + 1 }) : t('เลเวลสูงสุด')}</span>
       </div>
     </div>
   );

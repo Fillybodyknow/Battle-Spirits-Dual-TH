@@ -20,6 +20,7 @@ import { AccountError, type CloudBackend, type CloudProfile, type CloudUser } fr
 import { firebaseCloud } from './firebaseCloud';
 import { localCloud } from './localCloud';
 import { mergeDecks, mergeSettings, settingsHash, type SettingsState, type SyncDeck } from './merge';
+import { t } from '../i18n';
 
 const useLocal = typeof location !== 'undefined' && new URLSearchParams(location.search).get('online') === 'local';
 /** ?online=local หรือยังไม่ได้ตั้งค่า Firebase = บัญชีจำลองในเครื่อง */
@@ -249,7 +250,7 @@ async function doSync(uid: string) {
     fullAt = Date.now();
     useAccount.setState((s) => ({ lastSync: Date.now(), pulledAt: s.pulledAt + 1 }));
   } catch (e) {
-    useAccount.setState({ error: e instanceof AccountError ? e.message : 'ซิงก์ไม่สำเร็จ: จะลองใหม่อัตโนมัติ' });
+    useAccount.setState({ error: e instanceof AccountError ? e.message : t('ซิงก์ไม่สำเร็จ: จะลองใหม่อัตโนมัติ') });
   } finally {
     useAccount.setState({ syncing: false });
   }
@@ -298,7 +299,7 @@ async function push(uid: string) {
     useAccount.setState({ lastSync: Date.now(), error: null });
   } catch {
     // ไม่บันทึกสถานะ = รอบหน้าส่งใหม่
-    useAccount.setState({ error: 'ซิงก์ไม่สำเร็จ: จะลองใหม่อัตโนมัติ' });
+    useAccount.setState({ error: t('ซิงก์ไม่สำเร็จ: จะลองใหม่อัตโนมัติ') });
   } finally {
     pushing = false;
     useAccount.setState({ syncing: false });
@@ -352,7 +353,7 @@ async function run(f: () => Promise<void>): Promise<boolean> {
     await f();
     return true;
   } catch (e) {
-    useAccount.setState({ error: e instanceof AccountError ? e.message : 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง' });
+    useAccount.setState({ error: e instanceof AccountError ? e.message : t('เกิดข้อผิดพลาด ลองใหม่อีกครั้ง') });
     return false;
   }
 }

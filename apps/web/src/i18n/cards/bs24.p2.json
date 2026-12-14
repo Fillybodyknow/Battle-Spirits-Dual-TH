@@ -1,0 +1,361 @@
+{
+  "BS29-C009": {
+    "th": "อัศวินตกสวรรค์ มามอน",
+    "name": "Fallen Knight Mammon",
+    "effects": [
+      "(When Destroyed by the Opponent): For each opposing Spirit/Ultimate with cards under it, draw 1 card.",
+      "Poison Blade: 1 (When Attacking/Blocking): Put 1 card from the top of your opponent's deck face down under an opposing Spirit/Ultimate. Cards under it are discarded when that Spirit/Ultimate leaves the field."
+    ]
+  },
+  "BS29-C010": {
+    "th": "อัศวินตกสวรรค์ ซิน",
+    "name": "Fallen Knight Sin",
+    "effects": [
+      "Poison Blade: 2 (When Destroyed by the Opponent): Put 2 cards from the top of your opponent's deck face down under an opposing Spirit/Ultimate. Cards under it are discarded when that Spirit/Ultimate leaves the field."
+    ]
+  },
+  "BS29-C011": {
+    "th": "นักวิจัย ฟลิก",
+    "name": "Researcher Flick",
+    "effects": [
+      "When one of your [Researcher] Spirits is destroyed by an opposing effect, for each of your [Researcher] Spirits, send 1 core from 1 opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BS29-M012": {
+    "th": "จอมมารนักดาบ กาป",
+    "name": "Swordsman Demon King Gaap",
+    "effects": [
+      "(When Summoned): Draw 1 card. When you have a [Saber] Brave on your field, also draw 1 more card.",
+      "This Spirit can be Braved with your [Saber] Braves while ignoring the Brave conditions.",
+      "(When Attacking/Blocking while Braved): Return 1 [Sword Master] Spirit card/Ultimate card from your trash to your hand."
+    ]
+  },
+  "BS29-R013": {
+    "th": "กอธิค-กราฟ",
+    "name": "Gothic-Graf",
+    "effects": [
+      "(When Summoned): Draw 2 cards.",
+      "(When Destroyed by the Opponent): You can discard 2 purple cards from your hand to have this Spirit stay on the field refreshed."
+    ]
+  },
+  "BS29-C014": {
+    "th": "หกจักรพรรดิยักษ์ โบน-เซนทอรัส",
+    "name": "Six Giant Emperors Bone-Centaurus",
+    "effects": [
+      "While your Life is 3 or less, this Spirit card in your hand is treated as having cost 6.",
+      "(When Attacking): Send 1 core from each of 3 opposing Spirits to your opponent's Reserve."
+    ]
+  },
+  "BS29-C015": {
+    "th": "โฮโซอากะคุวากา",
+    "name": "Hosoakakuwaga",
+    "effects": [
+      "When this Spirit card is put into the trash from your deck by an opposing U Trigger, Guard that U Trigger (it is treated as not hitting).",
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only."
+    ]
+  },
+  "BS29-C016": {
+    "th": "เนโกะจาลัน",
+    "name": "Nekojalan",
+    "effects": [
+      "This Spirit's color and Gem are also treated as blue.",
+      "This Spirit's color and Gem are also treated as red."
+    ]
+  },
+  "BS29-C017": {
+    "th": "ทาเทกามิ วูล์ฟ",
+    "name": "Tategami Wolf",
+    "effects": [
+      "Bunshin: 1 (When Summoned): You can place up to 1 card from the top of your deck face-down on your field, and place 1 or more cores from your Reserve on that card to have that card become, until the end of the game, a green Bunshin Spirit with \"Cost 0 / [Bunshin] family / LV1 1 core / BP 3000 / (Green Gem)\". (Bunshin Spirits cannot be Braved, and are discarded when they would return to your hand or deck.)"
+    ]
+  },
+  "BS29-C018": {
+    "th": "นักวิจัย ราเท็น",
+    "name": "Researcher Raten",
+    "effects": [
+      "While one of your [Researcher] Spirits is attacking, your opponent cannot activate Bursts."
+    ]
+  },
+  "BS29-U019": {
+    "th": "ปรมาจารย์ดาบด้วงเกราะ เทนากะโคกาเนะ",
+    "name": "Beetle Armor Sword Master Tenakakogane",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void into your Reserve.",
+      "This Spirit can be Braved with your [Saber] Braves while ignoring the Brave conditions.",
+      "Flash [Either Attack Step]: You can Brave 1 of your [Saber] Braves on the field with one of your Ultimates that is not Braved."
+    ]
+  },
+  "BS29-M020": {
+    "th": "วานรเทพ เอเตะ",
+    "name": "Divine Ape Ete",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void onto each of your red/blue Spirits. Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (1 blue Gem): This turn, your opponent can use only Magic cards of the same color as a Gem on your opponent's field.",
+      "[Opponent's Turn]: All opposing Ultimates with cost 9 or more cannot refresh."
+    ]
+  },
+  "BS29-C021": {
+    "th": "หกจักรพรรดิยักษ์ กิกัส-แอนต์แมน",
+    "name": "Six Giant Emperors Gigas-Antman",
+    "effects": [
+      "While your Life is 3 or less, this Spirit card in your hand is treated as having cost 6 when summoned.",
+      "(When Attacking/Blocking): When only an opposing Ultimate is destroyed by BP comparison, this Spirit refreshes."
+    ]
+  },
+  "BS29-C029": {
+    "th": "บูแบล็ค",
+    "name": "Boo Black",
+    "effects": [
+      "Spirit Soul: Yellow — When you summon an Ultimate card, this Spirit gains 1 additional yellow Gem.",
+      "(When Destroyed by the Opponent): This turn, 1 opposing Spirit gets BP -5000."
+    ]
+  },
+  "BS29-C030": {
+    "th": "เคปเพนตันฝึกหัดเวทมนตร์",
+    "name": "Magic Apprentice Cape Penton",
+    "effects": [
+      "When this Spirit is destroyed by the opponent, you can discard 1 yellow card from your hand to have this Spirit stay on the field exhausted.",
+      "[Opponent's Attack Step]: Destroy all opposing Ultimates that are refreshed."
+    ]
+  },
+  "BS29-C031": {
+    "th": "นางฟ้ามิสเอล",
+    "name": "Angel Misel",
+    "effects": [
+      "(When Summoned): Reveal the top 4 cards of your deck. Put 1 Magic card among them into your hand. Discard the remaining cards. (Once per turn)",
+      "Dispersion: 2 (When Attacking/Blocking): When you use a Magic card that targets 1 opposing Spirit/Ultimate, the number of targets becomes 2."
+    ]
+  },
+  "BS29-M032": {
+    "th": "ปรมาจารย์ดาบนักดนตรี โอลิเวียล",
+    "name": "Musician Sword Master Oliviel",
+    "effects": [
+      "This Spirit can be Braved with your [Saber] Braves while ignoring the Brave conditions.",
+      "(When Attacking): You can activate the (When this Brave is Summoned) effect of 1 of your [Saber] Braves on the field. (Once per turn)",
+      "(When Attacking while Braved): Designate 1 opposing Ultimate. This turn, that Ultimate cannot block."
+    ]
+  },
+  "BS29-C033": {
+    "th": "นางฟ้ามาร์เชล",
+    "name": "Angel Marchel",
+    "effects": [
+      "Dispersion: 2 (When Attacking/Blocking): When you use a Magic card that targets 1 opposing Spirit/Ultimate, the number of targets becomes 2.",
+      "When this Spirit is destroyed by the opponent, you can exhaust 1 of your yellow Spirits/Ultimates to have this Spirit stay on the field refreshed."
+    ]
+  },
+  "BS29-C034": {
+    "th": "หกจักรพรรดิยักษ์ ซีซ",
+    "name": "Six Giant Emperors Seez",
+    "effects": [
+      "While your Life is 3 or less, this Spirit card in your hand is treated as having cost 6 when summoned.",
+      "Holy Life (When Attacking): When your opponent's Life takes damage from this Spirit's attack, put 1 core from the Void onto your Life."
+    ]
+  },
+  "BS29-X01": {
+    "th": "อัครเทวดา ซัน-ดาร์ก",
+    "name": "Archangel Sun-Dark",
+    "effects": [
+      "Dispersion: 3 (When Attacking/Blocking): When you use a Magic card that targets 1 opposing Spirit/Ultimate, the number of targets becomes 3.",
+      "(When Attacking): This battle, 1 opposing Spirit/Ultimate gets BP -10000.",
+      "[Either Attack Step]: All your Spirits with Dispersion gain the effect \"(When Attacking/Blocking): You can use 1 Magic card from your hand without paying its cost. (Once per turn)\"."
+    ]
+  },
+  "BS29-C035": {
+    "th": "นักรบสมิง สกายลาร์ค",
+    "name": "Beast Warrior Skylark",
+    "effects": [
+      "When one of your [Sword Master] Spirits/Ultimates attacks, put 1 core from the Void onto your Nexus."
+    ]
+  },
+  "BS29-C036": {
+    "th": "ช่างมนุษย์มังกร กากะ",
+    "name": "Dragonkin Craftsman Gaka",
+    "effects": [
+      "[Either Attack Step]: All your [Sword Master] Braved Spirits/Braved Ultimates are treated as being at their highest level."
+    ]
+  },
+  "BS29-C037": {
+    "th": "นักวิจัย นอร์ด",
+    "name": "Researcher Nord",
+    "effects": [
+      "[Your Attack Step]: When one of your [Researcher] Spirits attacks, destroy 1 opposing Spirit with cost equal to or lower than the number of your [Researcher] Spirits."
+    ]
+  },
+  "BS29-R038": {
+    "th": "พลปืนใหญ่โจรสลัด ฮาร์วีย์",
+    "name": "Pirate Cannoneer Harvey",
+    "effects": [
+      "[Opponent's Attack Step]: Opposing Spirits/Ultimates with cost 3 or less cannot attack.",
+      "Summon Bolt: Cost 6/8 (When Attacking/Blocking): When the battle ends, you can destroy this Spirit to summon 1 Spirit card with cost 6 or 8 and the same family as this Spirit from your hand without paying its cost."
+    ]
+  },
+  "BS29-U039": {
+    "th": "ปรมาจารย์ดาบสัตว์ทะเล ซอร์ดไฮดรา",
+    "name": "Sea Creature Sword Master Sword-Hydra",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Ultimate with cost 3 or less.",
+      "This Spirit can be Braved with your [Saber] Braves while ignoring the Brave conditions.",
+      "Flash (When Attacking): You can Brave 1 of your [Saber] Braves on the field with this Spirit, which is not Braved, to destroy 1 opposing Spirit with Rush. (Once per turn)"
+    ]
+  },
+  "BS29-C040": {
+    "th": "หกจักรพรรดิยักษ์ อัลเบียน",
+    "name": "Six Giant Emperors Albion",
+    "effects": [
+      "While your Life is 3 or less, this Spirit card in your hand is treated as having cost 6 when summoned.",
+      "Assault: 1 (When Attacking): Up to 1 time per turn, you can exhaust 1 of your Nexuses to refresh this Spirit."
+    ]
+  },
+  "BS29-X02": {
+    "th": "ปรมาจารย์ดาบใหญ่ อีเกิลเลน",
+    "name": "Great Sword Master Eaglen",
+    "effects": [
+      "(When Summoned): Reveal the top 7 cards of your deck. Summon any number of [Sword Master] Spirit cards/Ultimate cards with cost 8 or less among them without paying their costs, ignoring their summon conditions. However, the (When Summoned) effects of those cards do not activate. Discard the remaining cards. Rush: <Ultimate Gem> (While you have an Ultimate Gem, the effects below activate) (2 Ultimate Gems): Return 2 [Saber] Brave cards from your trash to your hand."
+    ]
+  },
+  "BS29-U041": {
+    "th": "นักดาบมังกร ริวแมน มาสเตอร์เอดจ์",
+    "name": "Dragon Swordsman Ryuman Master Edge",
+    "effects": [
+      "(When Attacking): Draw 1 card.",
+      "U Trigger (When Attacking while Braved): When U Trigger hits, this Ultimate gets BP +5000. Then, you can designate 1 opposing Spirit and attack that Spirit. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS29-M042": {
+    "th": "อัลติเมท ดาร์ก-ไทรันโนซอรัส",
+    "name": "Ultimate-Dark-Tyrannosaurus",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, destroy 1 opposing Spirit with BP equal to or lower than this Ultimate's BP. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "[Your Attack Step]: When one of your [Earth Dragon] Spirits attacks, you can use this Ultimate's U Trigger."
+    ]
+  },
+  "BS29-X03": {
+    "th": "เทพประกายสูงสุด อัลติเมท โอเวอร์เลย์",
+    "name": "Supreme Radiant God Ultimate-Overlay",
+    "effects": [
+      "Giant Draw Blade (When Summoned): Summon up to 2 [Saber] Brave cards in your hand that can be Braved with this Ultimate without paying their costs, and Brave them with this Ultimate.",
+      "This Ultimate can be Braved with up to 2 Braves.",
+      "U Trigger (When Attacking while Braved): When U Trigger hits, for each Brave that is Braved with this Ultimate, destroy 1 opposing Spirit. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS29-U047": {
+    "th": "จักรกลศึกนักดาบ เฟรย์",
+    "name": "Swordsman Battle Mech Frey",
+    "effects": [
+      "U Trigger (When Blocking): When U Trigger hits, this Ultimate gets BP +3000. Then, this Ultimate refreshes. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking while Braved): Discard 1 opposing Burst."
+    ]
+  },
+  "BS29-R048": {
+    "th": "อัลติเมท ซิลลิมาไนต์",
+    "name": "Ultimate-Sillimanite",
+    "effects": [
+      "U Trigger (When Blocking): When U Trigger hits, this Ultimate gets BP +5000. Critical Hit: If the card that hit is a Spirit card, this Ultimate also gets BP +5000. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "[Opponent's Attack Step]: Your Life is not reduced by the attacks/effects of opposing Spirits with 1 Gem."
+    ]
+  },
+  "BS29-X06": {
+    "th": "อัลติเมท กริฟฟอน",
+    "name": "Ultimate-Gryphon",
+    "effects": [
+      "(When Summoned): Return 1 opposing Spirit to the bottom of its owner's deck.",
+      "U Trigger (When Attacking): When U Trigger hits, send 1 core from 1 opposing Spirit/Ultimate to your opponent's Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "This Ultimate's U Trigger activates additional times equal to the number of your purple Gems."
+    ]
+  },
+  "BS29-U043": {
+    "th": "นักดาบตกสวรรค์ โมโลค",
+    "name": "Fallen Swordsman Moloch",
+    "effects": [
+      "Your purple Ultimate cards can be summoned ignoring their summon conditions. All Ultimate Gems of your [Demon Shadow] Ultimates are also treated as purple Gems.",
+      "U Trigger (When Attacking while Braved): When U Trigger hits, send 1 core from 1 opposing Ultimate to your opponent's Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS29-U044": {
+    "th": "อัลติเมท โบน-ท็อปส์",
+    "name": "Ultimate-Bone-Tops",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, send 1 core from 1 opposing Spirit to your opponent's Reserve. While this Ultimate is Braved, instead of doing that, send 1 core from 1 opposing Spirit/Ultimate to your opponent's Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "[Opponent's Attack Step]: When an opposing Ultimate refreshes, send 1 core from each opposing Ultimate to your opponent's Reserve."
+    ]
+  },
+  "BS29-X04": {
+    "th": "เทพอัศวินตกสวรรค์ แซทเทิร์น",
+    "name": "Fallen Divine Knight Saturn",
+    "effects": [
+      "Poison Blade: 2 (When Attacking/Blocking): Put 2 cards from the top of your opponent's deck face down under an opposing Spirit/Ultimate. Cards under it are discarded when that Spirit/Ultimate leaves the field.",
+      "U Trigger (When Attacking): When U Trigger hits, for each 3 cards under all opposing Spirits/Ultimates, your opponent discards 1 card from their hand. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS29-R045": {
+    "th": "ปรมาจารย์ดาบเกราะแข็ง บลูไมสเตอร์",
+    "name": "Hard-Armored Sword Master Blue Meister",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, your opponent cannot activate Bursts. Then, exhaust 1 opposing Spirit/Ultimate. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking while Braved): When blocked by an opposing Spirit, this Ultimate refreshes."
+    ]
+  },
+  "BS29-U046": {
+    "th": "อัลติเมท ฮาชิบิโร",
+    "name": "Ultimate-Hashibiro",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, activate the Bunshin of all your Spirits. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "All your Bunshin Spirits get BP +7000."
+    ]
+  },
+  "BS29-X05": {
+    "th": "อัลติเมท แมนทิส",
+    "name": "Ultimate-Mantis",
+    "effects": [
+      "(When Attacking/Blocking while Braved): Your opponent chooses and exhausts 1 of their own Ultimates.",
+      "U Trigger (When Attacking): When U Trigger hits, this turn, when the attack of one of your red/green/blue Spirits/Ultimates reduces your opponent's Life, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS29-U049": {
+    "th": "ปรมาจารย์ดาบนางฟ้า โมโมเอล",
+    "name": "Angel Sword Master Momoel",
+    "effects": [
+      "U Trigger (When Attacking while Braved): When U Trigger hits, this battle, 1 opposing Spirit gets BP -10000. Critical Hit: When the card that hit is a Spirit card/Magic card, also destroy 1 Spirit that became BP 0 due to this hit effect. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "[Either Attack Step]: The Life of all players is not reduced by the attacks of Spirits with Rush."
+    ]
+  },
+  "BS29-U050": {
+    "th": "อัลติเมท อีซึนะ",
+    "name": "Ultimate-Izuna",
+    "effects": [
+      "[Your Main Step]: All your Ultimate Gems are also treated as red/yellow Gems.",
+      "U Trigger (When Attacking): When U Trigger hits, this Ultimate cannot be blocked by opposing Spirits/Ultimates with a lower LV than this Ultimate. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS29-M051": {
+    "th": "อัลติเมท บีฮีมอธ",
+    "name": "Ultimate-Behemoth",
+    "effects": [
+      "This Ultimate card in your hand is also treated as a Spirit card.",
+      "U Trigger (When Attacking): When U Trigger hits, this turn, all opposing Spirits/Ultimates are treated as being at their lowest LV. Critical Hit: When the card that hit has cost 3 or less, also, this turn, all your yellow Spirits/Ultimates with \"Behemoth\" in their card names cannot be blocked. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS29-R052": {
+    "th": "ปรมาจารย์ดาบสมิงวิหค เพเรกริน",
+    "name": "Bird-Beast Sword Master Peregrine",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, destroy 1 opposing Spirit with cost 7 or less. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking while Braved): Put 2 cores from the Void onto 1 of your Nexuses."
+    ]
+  },
+  "BS29-U053": {
+    "th": "อัลติเมท อิมพีเรียลไฮดรา",
+    "name": "Ultimate-Imperial-Hydra",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, all Braves of opposing Braved Spirits/Braved Ultimates are treated as having cost 0, and destroy 1 opposing Spirit/Ultimate with cost 7. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS29-U054": {
+    "th": "ยักษ์เทพรุ่นใหม่ ไบรเวอร์",
+    "name": "Next-Generation Divine Ogre Braver",
+    "effects": [
+      "While this Ultimate card is in your hand, when one of your Spirits uses Summon Bolt, it is treated as a Spirit card.",
+      "U Trigger (When Attacking): When U Trigger hits, return 1 Spirit card with Summon Bolt from your trash to your hand. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking): Destroy 1 opposing Spirit with cost 5 or less."
+    ]
+  }
+}

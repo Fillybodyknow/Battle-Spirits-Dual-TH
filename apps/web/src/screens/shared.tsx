@@ -4,6 +4,8 @@ import { cardArt, retryImage } from '../assets';
 import { CardFace } from '../components/CardFace';
 import { db, type DeckId } from '../store';
 import { deckInfo, deckSizeOf } from '../decks';
+import { t } from '../i18n';
+import { cardName } from '../i18n/cards';
 
 /** การ์ดหน้าปกของเด็ค: X-Rare ใบแรกที่มีภาพ ไม่งั้นใบแรกที่มีภาพ ไม่งั้นใบแรก */
 export function deckCover(id: DeckId): string {
@@ -38,7 +40,7 @@ export const GLOW: Record<string, string> = {
 export function CardArt({ cardNo, className = '', foil }: { cardNo: string; className?: string; foil?: Foil | null }) {
   const art = cardArt(cardNo);
   const face = art ? (
-    <img src={art} alt={db.get(cardNo).name} draggable={false} onError={retryImage} className={`rounded-xl object-cover ${foil ? 'h-full w-full' : className}`} />
+    <img src={art} alt={cardName(db.get(cardNo))} draggable={false} onError={retryImage} className={`rounded-xl object-cover ${foil ? 'h-full w-full' : className}`} />
   ) : (
     <div className={foil ? 'h-full w-full' : className}>
       <CardFace def={db.get(cardNo)} />
@@ -73,7 +75,7 @@ export function CardArt({ cardNo, className = '', foil }: { cardNo: string; clas
 }
 
 /** ปุ่มย้อนกลับมุมซ้ายบนของหน้าเมนู */
-export function BackButton({ onClick, label = 'หน้าหลัก' }: { onClick: () => void; label?: string }) {
+export function BackButton({ onClick, label = t('หน้าหลัก') }: { onClick: () => void; label?: string }) {
   return (
     <button
       type="button"
@@ -102,7 +104,7 @@ export function DeckTile({ id, selected, onClick, small }: { id: DeckId; selecte
       </div>
       <div className="relative px-2.5 pt-1 pb-2">
         <div className="truncate text-sm font-black text-white">{deckInfo(id).label}</div>
-        <div className="text-[11px] text-slate-400">{deckSize(id)} ใบ</div>
+        <div className="text-[11px] text-slate-400">{t('{n} ใบ', { n: deckSize(id) })}</div>
       </div>
       {selected && <div className="absolute top-1.5 right-1.5 rounded-full bg-yellow-300 px-1.5 text-[11px] font-black text-slate-900">✓</div>}
     </button>

@@ -1,0 +1,10 @@
+{
+  "SD06-U016": {
+    "th": "เบิร์สวอลล์",
+    "name": "Burst Wall",
+    "effects": [
+      "After you lose Life: Put 1 core from the Void onto your Life. Then, you can pay this card's cost to activate its Flash effect.",
+      "When this battle ends, end the Attack Step."
+    ]
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "SD28-C010": {
+    "th": "ใบมีดปีก ไกลด์",
+    "name": "Wing Blade Glide",
+    "effects": [
+      "You can summon this Brave card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "[Braved] (When Attacking/Blocking): This Ultimate gets BP +5000."
+    ]
+  },
+  "SD28-C011": {
+    "th": "ดาบสัตว์ดารา โพรไซออน",
+    "name": "Star Beast Sword Procyon",
+    "effects": [
+      "(When this Brave is Summoned): Put 1 core from the Void on your Ultimate.",
+      "[Braved] (When Attacking while Braved): This Spirit gets BP +5000.",
+      "[Braved] (When Attacking while Braved): Exhaust 1 opposing Spirit."
+    ]
+  },
+  "SD28-X02": {
+    "th": "ดาบเทพพิภพ ไกอาโนะโฮโกะ",
+    "name": "Terra God Sword Gaia-no-Hoko",
+    "effects": [
+      "When one of your Ultimates is summoned, you can summon this Brave card from your hand without paying its cost.",
+      "[Braved] While Braved with an Ultimate without XU Trigger, this Brave is treated as having cost 0.",
+      "[Braved] While this Ultimate is in battle: Your opponent cannot activate Bursts."
+    ]
+  },
+  "SD28-C013": {
+    "th": "เคาน์เตอร์ไบนด์",
+    "name": "Counter Bind",
+    "effects": [
+      "Trigger Counter: When your opponent's U Trigger hits, you can use the following effect of this Magic card in your hand before the hit takes effect: If the card that hit is a green card, it is treated as Guard.",
+      "Exhaust 1 opposing Spirit."
+    ]
+  },
+  "SD28-C014": {
+    "th": "เอ็กซอสต์เอนด์",
+    "name": "Exhaust End",
+    "effects": [
+      "After the cards in your opponent's hand increase by an opposing effect: For each card added to your opponent's hand when this Burst was activated, put 1 core from the Void into your Reserve. Then, you can pay this card's cost to activate its Flash effect.",
+      "For each 2 cards in your opponent's hand, exhaust 1 opposing Spirit."
+    ]
+  },
+  "SD28-R015": {
+    "th": "อัลติเมทเกน",
+    "name": "Ultimate-Gain",
+    "effects": [
+      "All your Braved Ultimates refresh. This turn, the U Trigger of an Ultimate refreshed by this effect will not activate."
+    ]
+  },
+  "SD28-U012": {
+    "th": "เครื่องตรวจจับดาบกระบี่หยก",
+    "name": "Jade Saber Detector",
+    "effects": [
+      "[Opponent's Attack Step]: When your Life is reduced, draw 1 card.",
+      "Flash [Either Attack Step]: You can exhaust this Nexus to reveal the top 2 cards of your deck. Add 1 green [Saber] Brave card from among them to your hand. Return the remaining cards to the bottom of your deck in any order."
+    ]
+  },
+  "SD28-C001": {
+    "th": "จิกันเทีย-คามิคิรี่",
+    "name": "Gigantea-Kamikiri",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only."
+    ]
+  },
+  "SD28-C002": {
+    "th": "โคควัน",
+    "name": "Kokuwan",
+    "effects": [
+      "Spirit Soul: Green — When you summon an Ultimate card, this Spirit gains 1 additional green Gem.",
+      "(When Destroyed): Exhaust 1 opposing Ultimate that is not Braved."
+    ]
+  },
+  "SD28-C003": {
+    "th": "อุสึบะอาเงะฮะ",
+    "name": "Usuba-Ageha",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void into your Reserve.",
+      "While one of your [Insectoid] Ultimates is in battle: Your opponent cannot activate Bursts."
+    ]
+  },
+  "SD28-U004": {
+    "th": "อะคะกะเนะ",
+    "name": "Akagane",
+    "effects": [
+      "This Spirit will not be destroyed by opposing effects.",
+      "[Either Attack Step]: When your green cards are put into the trash by your opponent's U Trigger, after the U Trigger ends, you can add all of those cards to your hand."
+    ]
+  },
+  "SD28-C005": {
+    "th": "โกรอนโกโร",
+    "name": "Gorongoro",
+    "effects": [
+      "[Either Attack Step]: All your [Insectoid]/[Sword Insect] Spirits/Ultimates get BP +3000."
+    ]
+  },
+  "SD28-U006": {
+    "th": "ปรมาจารย์ดาบประกาย ดอร์ซาริส",
+    "name": "Radiant Sword Master Dorsaris",
+    "effects": [
+      "(When Summoned): You can summon 1 green [Saber] Brave card from your hand without paying its cost.",
+      "(When Attacking): Exhaust 1 opposing Spirit.",
+      "[Your Attack Step]: This Spirit's effects that exhaust opposing cards can change their target from Spirits to Ultimates."
+    ]
+  },
+  "SD28-C007": {
+    "th": "โคงาเนะฮิเมะ",
+    "name": "Koganehime",
+    "effects": [
+      "Your green Ultimate cards ignore their summon conditions. All Ultimate Gems of your [Insectoid] Ultimates are also treated as green Gems.",
+      "U Trigger (When Attacking): When U Trigger hits, exhaust 2 opposing Spirits. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD28-C008": {
+    "th": "ปรมาจารย์ดาบแกร่ง รูบีท",
+    "name": "Mighty Sword Master Rubeet",
+    "effects": [
+      "(When Attacking/Blocking): Exhaust 1 opposing Spirit with cost 5 or less.",
+      "U Trigger (When Attacking while Braved): When U Trigger hits, return 1 exhausted opposing Spirit to the top of its owner's deck. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD28-M009": {
+    "th": "จักรพรรดิเกราะแห่งจุดจบ ลาสต์เอ็มเพอเรอร์",
+    "name": "Armor Emperor of the End Last Emperor",
+    "effects": [
+      "(When Summoned): Put 2 cores from the Void on this Ultimate.",
+      "U Trigger (When Attacking): When U Trigger hits, exhaust 2 opposing Spirits. After the U Trigger, if your Life is 3 or less, also do an XU Trigger. XU Trigger: When XU Trigger hits, send 1 core from your opponent's Life to their trash. (U Trigger / XU Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD28-X01": {
+    "th": "อัลติเมท อุชิวากะ",
+    "name": "Ultimate-Ushiwaka",
+    "effects": [
+      "After one of your Spirits/Ultimates is destroyed by the opponent: Choose one: exhaust 2 opposing Spirits; or exhaust 1 opposing Ultimate. After this effect resolves, summon this Ultimate card.",
+      "U Trigger (When Attacking/Blocking): When U Trigger hits, when the battle ends, you can return this Ultimate to your hand to refresh 1 of your Ultimates. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  }
+}

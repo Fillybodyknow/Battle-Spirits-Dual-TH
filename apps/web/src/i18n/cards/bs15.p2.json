@@ -1,0 +1,232 @@
+{
+  "BS24-M042": {
+    "th": "นักร้อง อาร์เชีย",
+    "name": "Singer Arcia",
+    "effects": [
+      "When one of your [Diva] Spirits is depleted/destroyed by the opponent, draw 1 card.",
+      "(When Destroyed by the Opponent): While you have an Ultimate, you can have this Spirit stay on the field exhausted."
+    ]
+  },
+  "BS24-U043": {
+    "th": "นักร้อง มาริกะ",
+    "name": "Singer Marika",
+    "effects": [
+      "[Opponent's Attack Step]: When an opposing Spirit with cost 3 or less attacks, put 1 core from the Void onto your Life.",
+      "While you have 1 each of [Singer Arcia]/[Singer Marika]/[Singer Koko]/[Singer Mirefa], all your Ultimates get BP +10000."
+    ]
+  },
+  "BS24-C044": {
+    "th": "โคเคทริส",
+    "name": "Cockatrice",
+    "effects": [
+      "(When Blocking): This turn, 1 opposing Spirit gets BP -3000. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): When you destroy an opposing Spirit only by BP comparison, this Spirit refreshes. (2 green Gems): Exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS24-C045": {
+    "th": "นักร้อง โคโค",
+    "name": "Singer Koko",
+    "effects": [
+      "(When Attacking/Blocking): Choose 1 opposing Spirit. This turn, that Spirit cannot attack/block.",
+      "While you have an Ultimate, all your [Diva] Spirits are unaffected by opposing Spirit effects."
+    ]
+  },
+  "BS24-C046": {
+    "th": "อัศวินเพนตัน",
+    "name": "Knight Penton",
+    "effects": [
+      "[Either Attack Step]: When one of your yellow Spirits is depleted/destroyed by the opponent, you can summon 1 [Songbird] Spirit card from your hand without paying its cost.",
+      "For each of your [Songbird] Spirits/Ultimates, this Spirit gets BP +1000."
+    ]
+  },
+  "BS24-R047": {
+    "th": "สัตว์ปีก วิงบีฮีมอธ",
+    "name": "Winged Beast Wing-Behemoth",
+    "effects": [
+      "(When Depleted/Destroyed by the Opponent): For each of your Spirits with \"Behemoth\" in its card name, return 1 opposing Spirit to the bottom of its owner's deck in any order.",
+      "[Your Attack Step]: All your Spirits with \"Behemoth\" in their card names cannot be blocked by opposing LV1/LV2 Spirits."
+    ]
+  },
+  "BS24-U048": {
+    "th": "นักร้อง มิเรฟา",
+    "name": "Singer Mirefa",
+    "effects": [
+      "This Spirit card in your hand has cost 5 while you have an Ultimate.",
+      "[Your Attack Step]: When one of your Ultimates attacks, you can reveal the top 1 card of your deck. If that card is a [Diva] Spirit card, that Ultimate cannot be blocked by opposing Spirits. Put the revealed card into your hand."
+    ]
+  },
+  "BS24-C049": {
+    "th": "ไดรอัน",
+    "name": "Dyrion",
+    "effects": []
+  },
+  "BS24-C050": {
+    "th": "ควอตซ์ โกเล็ม",
+    "name": "Quartz Golem",
+    "effects": [
+      "(When Attacking/Blocking): Discard the top 1 card of your opponent's deck."
+    ]
+  },
+  "BS24-C051": {
+    "th": "นักเดินเรือยักษ์ โทบี้",
+    "name": "Ogre Navigator Toby",
+    "effects": [
+      "[Your Main Step]: When one of your [Synthetic Soldier] Spirits with cost 4 or less is summoned, put 1 core from the Void on this Spirit. (Once per turn)"
+    ]
+  },
+  "BS24-C052": {
+    "th": "ไรออต โกเล็ม",
+    "name": "Riot Golem",
+    "effects": [
+      "Crush (When Attacking): Discard from the top of your opponent's deck a number of cards equal to this Spirit's LV.",
+      "(When Destroyed): You can exhaust 1 of your Nexuses to have this Spirit stay on the field refreshed."
+    ]
+  },
+  "BS24-R053": {
+    "th": "คาราเวล โกเล็ม",
+    "name": "Caravel Golem",
+    "effects": [
+      "[Either Attack Step]: When one of your white/blue Ultimates attacks/blocks, put 1 core from the Void on this Spirit.",
+      "[Either Attack Step]: All your [Synthetic Soldier] Ultimates are treated as being 1 Level higher. Rush: <White Gem> (While you have a white Gem, the effects below activate) (1 white Gem): This Spirit is unaffected by opposing Spirit effects."
+    ]
+  },
+  "BS24-U054": {
+    "th": "ยักษ์โจรสลัด คิด",
+    "name": "Ogre Pirate Kid",
+    "effects": [
+      "(When Summoned): You can reveal the top 4 cards of your deck. Put all [Synthetic Soldier]/[Warrior Spirit] Ultimate cards among them into your hand. Return the remaining cards to the bottom of your deck in any order.",
+      "(When Attacking/Blocking): Destroy 1 opposing Spirit with cost 1 or less. While you have an Ultimate, also destroy 1 opposing Spirit with cost 3 or less."
+    ]
+  },
+  "BS24-R055": {
+    "th": "แบร์เซนทอร์",
+    "name": "Bear-Centaur",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit with cost 5 or less. For each of your Ultimates, the cost this effect can destroy gets +5.",
+      "Assault: 2 (When Attacking): Up to 2 times per turn, you can exhaust 1 of your Nexuses to refresh this Spirit."
+    ]
+  },
+  "BS24-C056": {
+    "th": "แกลเลียน โกเล็ม",
+    "name": "Galleon Golem",
+    "effects": [
+      "This Spirit card in your hand has cost 5 while you have an Ultimate.",
+      "(When Summoned): Destroy 1 opposing Spirit with cost 5 or less.",
+      "[Your Attack Step]: When a Magic card is discarded by a [deck discard effect] of one of your Ultimates, you can choose 1 opposing Spirit. This turn, your opponent must block with that Spirit if able."
+    ]
+  },
+  "BS24-C057": {
+    "th": "มังกรหัวฉลาม ชาร์กไฮดรา",
+    "name": "Shark-Head Dragon Shark-Hydra",
+    "effects": [
+      "[Your Attack Step]: When a Spirit with cost 8 or more is destroyed, this Spirit refreshes."
+    ]
+  },
+  "BS24-U065": {
+    "th": "อัลติเมท จิกะวอสป์",
+    "name": "Ultimate-Gigawasp",
+    "effects": [
+      "You can summon this Ultimate card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "U Trigger (When Attacking): When U Trigger hits, exhaust 3 opposing Spirits. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS24-C066": {
+    "th": "อัลติเมท จีโอ",
+    "name": "Ultimate-Geo",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, if this Ultimate is to be blocked by Spirits, your opponent must block with 3 Spirits. When this Ultimate is blocked, it battles only any 1 of them. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS24-R067": {
+    "th": "อัลติเมท เทรนตัน",
+    "name": "Ultimate-Treant",
+    "effects": [
+      "(When Summoned): You can summon 1 green Spirit card from your hand without paying its cost.",
+      "U Trigger (When Attacking): When U Trigger hits, if this Ultimate is to be blocked by Spirits, your opponent must block with 3 Spirits. When this Ultimate is blocked, it battles only any 1 of them. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS24-X05": {
+    "th": "อัลติเมท ไกเซอร์แอตลาส",
+    "name": "Ultimate-Kaiser Atlas",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, exhaust 3 opposing Spirits. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking): When you destroy an opposing Spirit/Ultimate only by BP comparison, send 1 core from your opponent's Life to the Void."
+    ]
+  },
+  "BS24-C071": {
+    "th": "อัลติเมท โคริสทัล",
+    "name": "Ultimate-Coristal",
+    "effects": [
+      "(When Attacking): When the battle ends, destroy this Ultimate.",
+      "U Trigger (When Attacking): When U Trigger hits, this battle, this Ultimate cannot be destroyed. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS24-C072": {
+    "th": "อัลติเมท อองจู",
+    "name": "Ultimate-Anjou",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, this Ultimate cannot be blocked by opposing Spirits with cost equal to or less than the cost of the card put into the trash, and return 1 Magic card in your trash to your hand. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS24-M073": {
+    "th": "อัลติเมท โซเฟีย",
+    "name": "Ultimate-Sophia",
+    "effects": [
+      "(When Summoned): You can summon 1 [Diva] Spirit card from your hand without paying its cost.",
+      "U Trigger (When Attacking): When U Trigger hits, this Ultimate cannot be blocked by opposing Spirits with cost equal to or less than the cost of the card put into the trash, and return 1 Magic card in your trash to your hand. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS24-C074": {
+    "th": "อัลติเมท อองเปอเรอร์",
+    "name": "Ultimate-Empereur",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, you can summon Spirit cards with \"Penton\" in their card name from your hand, a number equal to the cost of the card put into the trash, without paying their costs. However, their (When Summoned) effects do not activate. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS24-X07": {
+    "th": "อัลติเมท มิคาฟาร์",
+    "name": "Ultimate-Micafar",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, when a Magic effect of yours returns 1 or more opposing Spirits to their owner's hand/deck, send 1 core from your opponent's Life to their Reserve. (Once per turn) (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking): You can use 1 Magic card from your hand/put face-up in your Removed Zone at Flash Timing without paying its cost."
+    ]
+  },
+  "BS24-U075": {
+    "th": "อัลติเมท ร็อคโกเล็ม",
+    "name": "Ultimate-Rock Golem",
+    "effects": [
+      "[Either Attack Step]: Spirits with cost 3 or less of all players can attack only 1 time per turn.",
+      "U Trigger (When Attacking): When U Trigger hits, for each 1 cost of the card put into the trash, discard the top 2 cards of your opponent's deck. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS24-C076": {
+    "th": "อัลติเมท ม่อนโกคู",
+    "name": "Ultimate-Mongoku",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, this Ultimate's BP is doubled. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS24-C077": {
+    "th": "อัลติเมท ไอรอนโกเล็ม",
+    "name": "Ultimate-Iron Golem",
+    "effects": [
+      "Crush (When Attacking): Discard from the top of your opponent's deck a number of cards equal to this Ultimate's LV.",
+      "U Trigger (When Attacking): When U Trigger hits, for each 1 cost of the card put into the trash, discard the top 2 cards of your opponent's deck. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS24-M078": {
+    "th": "อัลติเมท แรนดอล์ฟ",
+    "name": "Ultimate-Randolph",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, for each 1 cost of the card put into the trash, discard the top 2 cards of your opponent's deck. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "[Your Attack Step]: Whenever a Magic card is discarded by a [deck discard effect] of one of your Ultimates, send 1 core on an opposing Spirit to your opponent's trash."
+    ]
+  },
+  "BS24-X08": {
+    "th": "อัลติเมท คาสเซิลโกเล็ม",
+    "name": "Ultimate-Castle Golem",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, for each 1 cost of the card put into the trash, discard the top 3 cards of your opponent's deck. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "[Your Attack Step]: The \"The deck will not be discarded\" effects of all opposing Spirits with cost 5 or less/Nexuses have no effect."
+    ]
+  }
+}

@@ -1,0 +1,312 @@
+{
+  "BSC28-C048": {
+    "th": "สมุดนักเรียนดีว่าอะคาเดมี่",
+    "name": "Diva Academy Student Notebook",
+    "effects": [
+      "This Brave card revealed by your Friend can be added to your hand.",
+      "[Braved] (When Attacking): When destroyed by BP comparison, this Spirit can stay on the field in its current state."
+    ]
+  },
+  "BSC28-C049": {
+    "th": "ชุดวอร์มดีว่าอะคาเดมี่",
+    "name": "Diva Academy Tracksuit",
+    "effects": [
+      "This Brave card revealed by your Friend can be added to your hand.",
+      "[Braved] (When Attacking): Return 1 opposing Nexus to its owner's hand."
+    ]
+  },
+  "BSC28-R050": {
+    "th": "กระเป๋านักเรียนดีว่าอะคาเดมี่",
+    "name": "Diva Academy School Bag",
+    "effects": [
+      "[Braved] (When Attacking): You can return 1 opposing Spirit with BP equal to or less than this Spirit's BP to its owner's hand. If this Spirit has the [Diva] family, you can also return 1 card from your opponent's hand to the top of their deck."
+    ]
+  },
+  "BSC28-C055": {
+    "th": "โรแมนติกไฟลท์",
+    "name": "Romantic Flight",
+    "effects": [
+      "This battle, 1 of your Spirits cannot be blocked. However, your opponent's Life will not be reduced. If a Soul Core was used to pay the cost, also, exhaust 1 opposing Spirit. Then, you can place this Magic card on your field."
+    ]
+  },
+  "BSC28-C056": {
+    "th": "รีเฟรนแห่งวิญญาณ",
+    "name": "Refrain of the Soul",
+    "effects": [
+      "Draw 1 card. Then, you can return 1 card from your hand to the top of your deck. Then, you can place this Magic card on your field.",
+      "This turn, 1 Spirit gets BP +3000. Then, you can place this Magic card on your field."
+    ]
+  },
+  "BSC28-C057": {
+    "th": "อีซี่แดนซ์",
+    "name": "Easy Dance",
+    "effects": [
+      "After an opposing Spirit attacks: This battle, attacks by opposing Spirits do not reduce your Life. Then, choose one: you can place this Magic card on your field; or you can pay this card's cost to activate its Flash effect.",
+      "Refresh 1 of your [Stage Style] Spirits. Then, you can place this Magic card on your field."
+    ]
+  },
+  "BSC28-C058": {
+    "th": "เลิฟวินด์ส",
+    "name": "Love Winds",
+    "effects": [
+      "This turn, all opposing Spirits get BP -3000. Destroy Spirits that became BP 0 due to this effect. If a Soul Core was used to pay the cost, do the following instead: This turn, 1 opposing Spirit gets BP -7000. Destroy a Spirit that became BP 0 due to this effect. Then, you can place this Magic card on your field."
+    ]
+  },
+  "BSC28-R051": {
+    "th": "ทัศนศึกษาแห่งความทรงจำ",
+    "name": "Field Trip of Memories",
+    "effects": [
+      "This Nexus card revealed by your Friend can be deployed without paying its cost.",
+      "[Either Attack Step]: Cards discarded by your Friend are added to your hand.",
+      "[Either Attack Step]: When a Spirit card is revealed by your Friend, you can put the Soul Core on this Nexus into your trash to give that card's cost +1 or -1."
+    ]
+  },
+  "BSC28-C052": {
+    "th": "ยินดีต้อนรับสู่งานโรงเรียน",
+    "name": "Welcome to the School Festival",
+    "effects": [
+      "This Nexus card revealed by your Friend can be deployed without paying its cost.",
+      "[Opponent's Turn]: All your [School Style] Spirits get BP +3000.",
+      "All your exhausted [School Style] Spirits, when destroyed, can return to your hand."
+    ]
+  },
+  "BSC28-C053": {
+    "th": "งานกีฬาสีสุดเดือด",
+    "name": "Scorching Sports Festival",
+    "effects": [
+      "This Nexus card revealed by your Friend can be deployed without paying its cost.",
+      "[Your Turn]: All your [School Style] Spirits get BP +2000.",
+      "[Your End Step]: Refresh all your [School Style] Spirits."
+    ]
+  },
+  "BSC28-R054": {
+    "th": "ดีว่าอะคาเดมี่",
+    "name": "Diva Academy",
+    "effects": [
+      "[Your End Step]: You can reveal the top 3 cards of your deck and return them to the top of your deck in any order.",
+      "[Your Attack Step]: All your Spirits with Friend can designate 1 opposing Spirit to attack when attacking."
+    ]
+  },
+  "BSC28-M001": {
+    "th": "[ชุดนักเรียน] เรย์-โอบะ",
+    "name": "[School Uniform] Ray-Oba",
+    "effects": [
+      "(When Summoned): Draw 1 card from the bottom of your deck.",
+      "(When Attacking): You can summon 1 \"Ray-Oba\" with the [Stage Style] family from your hand without paying its cost."
+    ]
+  },
+  "BSC28-C002": {
+    "th": "[ชุดนักเรียน] กรีเฟีย-ดาร์ค",
+    "name": "[School Uniform] Griffia-Dark",
+    "effects": [
+      "(When Summoned): When summoned by On Stage/Friend, return 1 opposing Spirit to its owner's hand and draw 2 cards.",
+      "Friend: Cost 2/4/8 (When Attacking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 2/4/8, you can summon it exhausted without paying its cost. Discard the remaining card."
+    ]
+  },
+  "BSC28-R003": {
+    "th": "[ชุดนักเรียน] ราบี้-ดาริน",
+    "name": "[School Uniform] Rabbie-Darin",
+    "effects": [
+      "(When Summoned): When summoned by On Stage/Friend, put 2 cores from the Void on each of 2 of your Team Shiny Heart Spirits.",
+      "[Your Attack Step]: When one of your [Diva] Spirits with cost 5 or less is summoned by an effect, exhaust 1 opposing Spirit."
+    ]
+  },
+  "BSC28-C004": {
+    "th": "[ชุดนักเรียน] เอมะ-จีน",
+    "name": "[School Uniform] Ema-Jean",
+    "effects": [
+      "(When Summoned): You can return 1 opposing Nexus to the bottom of its owner's deck. If you do, refresh this Spirit.",
+      "My Unit 1 (When Attacking): You can place 1 of your refreshed [Diva] Spirits next to the right side of this Spirit to give this Spirit BP +5000."
+    ]
+  },
+  "BSC28-R005": {
+    "th": "[พี่สาวของทุกคน] เอมะ-จีน",
+    "name": "[Everyone's Big Sister] Ema-Jean",
+    "effects": [
+      "My Unit 2 (When Attacking): You can place 2 of your refreshed [Diva] Spirits next to both sides of this Spirit to discard 1 opposing Burst.",
+      "For each of your Team Pretty Animals Spirits, this Spirit gets BP +3000."
+    ]
+  },
+  "BSC28-M006": {
+    "th": "[ชุดนักเรียน] บันริ-โซระ",
+    "name": "[School Uniform] Banri-Sora",
+    "effects": [
+      "Friend: Cost 5/6/7 (When Attacking/Blocking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 5/6/7, you can summon it exhausted without paying its cost. Discard the remaining card.",
+      "[Your Attack Step]: Spirit cards summoned by this Spirit's Friend are summoned refreshed."
+    ]
+  },
+  "BSC28-C007": {
+    "th": "[ชุดนักเรียน] เซนริ-ไทกะ",
+    "name": "[School Uniform] Senri-Taiga",
+    "effects": [
+      "Friend: Cost 5/7/9 (When Attacking/Blocking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 5/7/9, you can summon it exhausted without paying its cost. Discard the remaining card.",
+      "[Either Attack Step]: When a Spirit is summoned by this Spirit's Friend, destroy 1 opposing Spirit with 7000 BP or less."
+    ]
+  },
+  "BSC28-R008": {
+    "th": "[ไฟร์ปริ๊นเซส] เซนริ-ไทกะ",
+    "name": "[Fire Princess] Senri-Taiga",
+    "effects": [
+      "(When Summoned): This turn, 1 opposing Spirit gets BP -12000. Destroy a Spirit that became BP 0 due to this effect.",
+      "(When Attacking): This turn, 1 opposing Spirit gets BP -7000. When that Spirit becomes BP 0 due to this effect, destroy that Spirit, and, once per turn, this Spirit can refresh."
+    ]
+  },
+  "BSC28-C009": {
+    "th": "[ชุดนักเรียน] โฮคุโตะ-อพอลโลเนีย",
+    "name": "[School Uniform] Hokuto-Apollonia",
+    "effects": [
+      "(When Summoned): You can summon 1 Brave card from your hand without paying its cost.",
+      "Friend: Cost 6/7/8 (When Attacking/Blocking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 6/7/8, you can summon it exhausted without paying its cost. Discard the remaining card."
+    ]
+  },
+  "BSC28-R010": {
+    "th": "[เรดสตาร์] โฮคุโตะ-อพอลโลเนีย",
+    "name": "[Red Star] Hokuto-Apollonia",
+    "effects": [
+      "(When Summoned): Refresh 1 of your [School Style] Spirits.",
+      "(When Attacking): This turn, 1 opposing Spirit gets BP -5000. For each of your Team Shiny Heart Spirits, the BP- value of this effect gets -2000. Destroy a Spirit that became BP 0 due to this effect."
+    ]
+  },
+  "BSC28-R011": {
+    "th": "[ชุดนักเรียน] รีเซ่-โครมเวล",
+    "name": "[School Uniform] Reze-Cromwell",
+    "effects": [
+      "When this Spirit is destroyed by an opposing Spirit in a BP comparison battle, this Spirit stays on the field exhausted.",
+      "Friend: Cost 3/4/5 (When Attacking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 3/4/5, you can summon it exhausted without paying its cost. Discard the remaining card."
+    ]
+  },
+  "BSC28-R012": {
+    "th": "[ชุดนักเรียน] แคนดี้-ซาร์ด",
+    "name": "[School Uniform] Candy-Zard",
+    "effects": [
+      "Friend: Cost 5/7/9 (When Attacking/Blocking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 5/7/9, you can summon it exhausted without paying its cost. Discard the remaining card.",
+      "(When Attacking): If your opponent is going to block, they must block with 2 Spirits or 2 Ultimates. When this Spirit is blocked, it battles only 1 of them."
+    ]
+  },
+  "BSC28-M013": {
+    "th": "[ชุดนักเรียน] ฟงนีน่า",
+    "name": "[School Uniform] Fonnina",
+    "effects": [
+      "(When Attacking): Draw 1 card from the bottom of your deck.",
+      "(When Attacking): You can summon 1 [Private Ware] Spirit card with cost 4 or less from your hand without paying its cost to refresh this Spirit. (Once per turn)"
+    ]
+  },
+  "BSC28-C014": {
+    "th": "[ชุดนักเรียน] เดริส-เพลทิโอ",
+    "name": "[School Uniform] Deris-Plethio",
+    "effects": [
+      "(When Summoned): Refresh this Spirit, and for each of your Team Absolute Spirits, send 1 core on an opposing Spirit to your opponent's trash."
+    ]
+  },
+  "BSC28-C015": {
+    "th": "[ชุดนักเรียน] ฟรีดา-ไลฟา",
+    "name": "[School Uniform] Freda-Lyfa",
+    "effects": [
+      "[Opponent's Turn]: This Spirit and all your exhausted [School Style] Spirits are unaffected by effects of your opponent's Spirits.",
+      "Friend: Cost 7 or more (When Attacking/Blocking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 7 or more, you can summon it exhausted without paying its cost. Discard the remaining card."
+    ]
+  },
+  "BSC28-C016": {
+    "th": "[เน็กซ์ดีว่า] ฟรีดา-ไลฟา",
+    "name": "[Next Diva] Freda-Lyfa",
+    "effects": [
+      "[Soul Burst] After an opposing Spirit attacks: Summon this Spirit card exhausted without paying its cost. Then, return 1 opposing Spirit with 8000 BP or less to its owner's hand.",
+      "When this Spirit card is revealed by the Friend of a Spirit of the same team, activate the Soul Burst below immediately."
+    ]
+  },
+  "BSC28-R017": {
+    "th": "[ชุดนักเรียน] เซ็กเซีย-เท็นมะ",
+    "name": "[School Uniform] Sexia-Tenma",
+    "effects": [
+      "Friend: Cost 7/8/9 (When Attacking/Blocking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 7/8/9, you can summon it exhausted without paying its cost. Discard the remaining card.",
+      "[Your Attack Step]: After this Spirit's Friend resolves, the same Friend activates 1 more time only."
+    ]
+  },
+  "BSC28-C018": {
+    "th": "[ชุดนักเรียน] มาริโมะ-อีดิส",
+    "name": "[School Uniform] Marimo-Edis",
+    "effects": [
+      "Friend: Cost 3/5/7 (When Attacking/Blocking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 3/5/7, you can summon it exhausted without paying its cost. Discard the remaining card.",
+      "(When Attacking/Blocking): This Spirit can refresh. If you do, refresh 1 of your [School Style] Spirits. (Once per turn)"
+    ]
+  },
+  "BSC28-R019": {
+    "th": "[ทูตเชียร์] มาริโมะ-อีดิส",
+    "name": "[Cheer Envoy] Marimo-Edis",
+    "effects": [
+      "(When Summoned): For each of your [Diva] Spirits, put 1 core from the Void on this Spirit (up to 5 cores).",
+      "All your \"Marimo-Edis\" are unaffected by effects of opposing Team Twilight Gothic Spirits."
+    ]
+  },
+  "BSC28-C020": {
+    "th": "[ชุดนักเรียน] นานากะ-ชิโรนากะ",
+    "name": "[School Uniform] Nanaka-Shironaka",
+    "effects": [
+      "(When Summoned): When summoned by On Stage/Friend, return all opposing Spirits with cost 8 or less to their owner's hand.",
+      "(When Attacking): For each 2 of your Team Absolute Spirits, this Spirit gains 1 yellow Gem."
+    ]
+  },
+  "BSC28-M021": {
+    "th": "[แกรนด์บลู] นานากะ-ชิโรนากะ",
+    "name": "[Grand Blue] Nanaka-Shironaka",
+    "effects": [
+      "[Soul Burst] After one of your [Diva] Spirits is destroyed by the opponent: Summon this Spirit card exhausted without paying its cost. Then, return all Spirits that are not Team Absolute to their owners' hands.",
+      "When this Spirit card is revealed by the Friend of a Spirit of the same team, activate the Soul Burst below immediately."
+    ]
+  },
+  "BSC28-R022": {
+    "th": "[ชุดนักเรียน] เน-รันเทล",
+    "name": "[School Uniform] Ne-Rantel",
+    "effects": [
+      "[Either Attack Step]: You can add to your hand a Magic card discarded by the Friend of one of your Team Twilight Gothic Spirits. If you do, that Spirit's Friend activates 1 more time only. This effect does not stack.",
+      "(When Destroyed): If there is a [Song] type Magic card on your field, this Spirit stays on the field in its current state."
+    ]
+  },
+  "BSC28-R023": {
+    "th": "[ชุดนักเรียน] แจนนู-ดรานิเอส",
+    "name": "[School Uniform] Janu-Dranies",
+    "effects": [
+      "Friend: Cost 4/6/8 (When Attacking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 4/6/8, you can summon it exhausted without paying its cost. Discard the remaining card.",
+      "[Your Attack Step]: \"Ray-Oba\" revealed by this Spirit's Friend is treated as having cost 4."
+    ]
+  },
+  "BSC28-C024": {
+    "th": "[ชุดนักเรียน] แคธี่-เรม",
+    "name": "[School Uniform] Kathy-Rem",
+    "effects": [
+      "[Your Attack Step]: For each [Song] type Magic card on your field, all your Team Twilight Gothic Spirits gain 1 yellow Gem. This effect does not stack."
+    ]
+  },
+  "BSC28-M025": {
+    "th": "[ชุดนักเรียน] เซน่า-ริวมิน",
+    "name": "[School Uniform] Sena-Ryumin",
+    "effects": [
+      "(When Summoned): Refresh this Spirit and exhaust 1 opposing Spirit.",
+      "(When Attacking): If you have 3 or more [Song] type Magic cards on your field, you can put 2 cores from your trash on this Spirit to refresh this Spirit."
+    ]
+  },
+  "BSC28-C026": {
+    "th": "[ชุดนักเรียน] โซเนีย-เอ-วาสป์",
+    "name": "[School Uniform] Sonia-A-Wasp",
+    "effects": [
+      "(When Destroyed/Depleted by the Opponent): You can put 1 core from the Void on one of your Team Twilight Gothic Spirits to return this Spirit to your hand.",
+      "Friend: Cost 2/4/6 (When Attacking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 2/4/6, you can summon it exhausted without paying its cost. Discard the remaining card."
+    ]
+  },
+  "BSC28-M027": {
+    "th": "[ดีว่าความเร็วเสียง] โซเนีย-เอ-วาสป์",
+    "name": "[Supersonic Diva] Sonia-A-Wasp",
+    "effects": [
+      "(When Summoned/Attacking): Exhaust 1 opposing Spirit.",
+      "Flash [Either Attack Step]: You can return 1 [Song] type Magic card on your field to your hand to refresh this Spirit."
+    ]
+  },
+  "BSC28-R028": {
+    "th": "[ชุดนักเรียน] ลีอัส-อุโรวอร์น",
+    "name": "[School Uniform] Lias-Urovorn",
+    "effects": [
+      "All your Spirits with Friend gain \"(When Destroyed): This Spirit's Friend activates.\"",
+      "Friend: Cost 6/7/8 (When Attacking/Blocking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 6/7/8, you can summon it exhausted without paying its cost. Discard the remaining card."
+    ]
+  }
+}

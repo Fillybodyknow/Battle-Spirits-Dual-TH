@@ -1,0 +1,289 @@
+{
+  "P15-P05": {
+    "th": "สมิงกลไก โครพาร์ด",
+    "name": "Clockwork Beast Cropard",
+    "effects": [
+      "While this Spirit has a Soul Core on it, all your [Mech Beast] Spirits get BP +3000.",
+      "[Opponent's Attack Step]: When one of your [Mech Beast] Spirits wins a BP comparison and destroys only an opposing Spirit, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "P15-P06": {
+    "th": "มังกรฟ้าทมิฬ โฮคุชินดราก้อน",
+    "name": "Dark Sky Dragon Hokushin-Dragon",
+    "effects": [
+      "(When Attacking): You can set 1 card with a Burst effect from your hand. When you set a Burst by this effect, this Spirit gets BP +3000.",
+      "(When Attacking): Designate 1 opposing Spirit/Ultimate; you can attack that card."
+    ]
+  },
+  "P15-P07": {
+    "th": "ฟูมะ อาคาโอเบิร์ด",
+    "name": "Fuma Akao-Bird",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on this Spirit.",
+      "After your Burst is activated: Refresh 1 of your [Wind Ninja] Spirits."
+    ]
+  },
+  "P15-X08": {
+    "th": "มังกรเซ็นโงคุ โซลดราก้อน-เมทสึ",
+    "name": "Sengoku Dragon Soul-Dragon-Metsu",
+    "effects": [
+      "Consecutive Blade (When Attacking): You can send the Soul Core on this Spirit to your trash to make your opponent block with 2 Spirits/Ultimates if able, and have the battles take place simultaneously.",
+      "(When Attacking): All cores on all opposing Spirits/Ultimates destroyed by a BP comparison with Consecutive Blade go to the Void."
+    ]
+  },
+  "P15-P09": {
+    "th": "ฤดูร้อน แตงโม และนักเล่นกล",
+    "name": "Summer, Watermelon, and the Juggler",
+    "effects": [
+      "(When Destroyed by the Opponent): Return 1 Magic card from your trash to your hand. When this Spirit has a Soul Core on it, return 2 Magic cards from your trash to your hand instead."
+    ]
+  },
+  "P15-X10": {
+    "th": "โชกุนนินจาเงา ชิโรฮากาเนะ",
+    "name": "Shadow Ninja Shogun Shirohagane",
+    "effects": [
+      "[Soul Burst] After one of your Spirits is destroyed/depleted by the opponent: Exhaust 1 opposing Spirit/Ultimate. If this Burst was activated by Catalyze, also refresh 1 of your Spirits that is not in battle. After this effect resolves, summon this Spirit card without paying its cost.",
+      "(When Attacking): You can send the Soul Core on this Spirit to your trash to refresh this Spirit."
+    ]
+  },
+  "P15-P11": {
+    "th": "เทพราชาคลื่นขาว",
+    "name": "White Wave God King",
+    "effects": [
+      "[Soul Burst] After your opponent's hand increases by an opposing effect: When your opponent has 4 or more cards in their hand, your opponent discards cards from their hand until they have 3. After this effect resolves, summon this Spirit card without paying its cost.",
+      "(When Attacking): Destroy 1 opposing Spirit with cost equal to or less than this Spirit's."
+    ]
+  },
+  "P15-P12": {
+    "th": "ฮาโลวีน ฟูริน",
+    "name": "Halloween Furin",
+    "effects": [
+      "This Spirit card is also treated as a Magic card.",
+      "Designate 2 opposing Spirits/Ultimates. Swap all cores on the designated Spirits/Ultimates."
+    ]
+  },
+  "P15-P14": {
+    "th": "จินไรดราก้อน-ชิน",
+    "name": "Jinrai-Dragon-Shin",
+    "effects": [
+      "(When Attacking): Draw 1 card. While this Spirit has a Soul Core on it, this Spirit also gains \"True-Rage: Your opponent must block with a Spirit/Ultimate if able.\""
+    ]
+  },
+  "P15-P16": {
+    "th": "อสูรดาบเสือดาว กาคุ",
+    "name": "Sword-Fiend Leopard Gaku",
+    "effects": [
+      "(When Attacking): You can discard 1 purple Spirit/Ultimate card from your hand to destroy 1 exhausted opposing Spirit.",
+      "(When Destroyed by the Opponent): Return 1 purple Spirit/Ultimate card from your trash to your hand."
+    ]
+  },
+  "P15-P17": {
+    "th": "มินีส์ งานกีฬาสี",
+    "name": "Minis Sports Festival",
+    "effects": [
+      "Any number of [Minis Sports Festival] cards can be included in your deck.",
+      "For each of your [Minis Sports Festival], all your Spirits get BP +1000."
+    ]
+  },
+  "P15-P18": {
+    "th": "เลดี้เคโจโร่",
+    "name": "Lady Keijoro",
+    "effects": [
+      "This Spirit card is also treated as a Magic card.",
+      "When BP would be compared, end the battle without comparing BP."
+    ]
+  },
+  "P15-P19": {
+    "th": "สปิริตซานต้า",
+    "name": "Spirit Santa",
+    "effects": [
+      "(When Attacking): You can send the Soul Core on this Spirit to your trash to have each player reveal 1 card from the top of their own deck. When that card is a Spirit card, your opponent, then you, can summon it without paying its cost, in that order. If it is not summoned, or it is any other card, return it to the bottom of its owner's deck."
+    ]
+  },
+  "P15-P20": {
+    "th": "ผู้ปลุกกระตุ้น เมจิชิ",
+    "name": "Awakener Mejishi",
+    "effects": [
+      "All your [Wind Ninja] Spirits gain \"Catalyze: Green (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your green Soul Bursts.\"",
+      "(When Attacking): You can put a Soul Core from your Reserve onto one of your Spirits."
+    ]
+  },
+  "P15-P23": {
+    "th": "เซ็นโงคุ ซีคเวิร์ม",
+    "name": "Sengoku Siegwurm",
+    "effects": [
+      "(When Summoned): You can reveal 6 cards from the top of your deck. Summon up to 1 [War Dragon]/[Star Dragon] Spirit card with cost 8 among them without paying its cost. Return the cards you do not summon and the remaining cards to the bottom of your deck in any order.",
+      "All your [War Dragon]/[Star Dragon] Spirits gain \"True-Rage (When Attacking): Your opponent must block with a Spirit/Ultimate if able.\""
+    ]
+  },
+  "P15-P24": {
+    "th": "นักรบคลื่น โดรุตสึกุ",
+    "name": "Wave Warrior Dorutsugu",
+    "effects": [
+      "[Soul Burst] After you lose Life: Destroy 1 Brave of an opposing Braved Spirit. After this effect resolves, summon this Spirit card without paying its cost.",
+      "(When Attacking): Destroy 1 opposing Spirit with cost 4 or less."
+    ]
+  },
+  "P15-X13": {
+    "th": "มังกรเซ็นโงคุ โซลดราก้อน-คัตสึ",
+    "name": "Sengoku Dragon Soul-Dragon-Katsu",
+    "effects": [
+      "Consecutive Blade (When Attacking): You can send the Soul Core on this Spirit to your trash to make your opponent block with 2 Spirits/Ultimates if able, and have the battles take place simultaneously.",
+      "(When Attacking): This Spirit gets BP +3000.",
+      "(When Attacking): Draw 1 card."
+    ]
+  },
+  "P15-X15": {
+    "th": "อันทาร์ค ใบหน้าที่แท้จริง",
+    "name": "Antarc, True Face",
+    "effects": [
+      "All your [Researcher] Spirits get BP +5000.",
+      "(When Attacking): Soul Drive: You can remove the Soul Core on this Ultimate from the game to reveal 20 cards from the top of your deck. Summon any number of [Researcher] Spirit cards among them without paying their costs. Discard the cards you do not summon and the remaining cards."
+    ]
+  },
+  "P15-X21": {
+    "th": "เซ็นริวคาคุ-คาเงโทระ",
+    "name": "Senryukaku-Kagetora",
+    "effects": [
+      "Ultra Shield: Red/Purple/White/Blue — This Ultimate is unaffected by effects of your opponent's red/purple/white/blue Spirits/Ultimates/Nexuses/Magic.",
+      "(When Attacking): Return 1 opposing Spirit/Ultimate with cost 5 or less to its owner's hand. Soul Drive: You can remove the Soul Core on this Ultimate from the game to make this Ultimate unblockable."
+    ]
+  },
+  "PX15-P01": {
+    "th": "จักรพรรดิเซ็นโงคุ อเล็กซานเดอร์",
+    "name": "Sengoku Emperor Alexander",
+    "effects": [
+      "Assault: 4 (When Attacking): Up to 4 times per turn, you can exhaust 1 of your Nexuses to refresh this Spirit.",
+      "[Your Attack Step]: When one of your Nexuses with a Soul Core on it is exhausted by the Assault of one of your Spirits, your opponent can block only by sending 3 cores from their own Reserve to their own trash."
+    ]
+  },
+  "PX15-P02": {
+    "th": "เทพหอกเซ็นโงคุ คูเกล-ฮอร์น",
+    "name": "Sengoku Spear God Kugel-Horn",
+    "effects": [
+      "This Spirit and your Spirits with a Soul Core on them are unaffected by effects of opposing Spirits/Ultimates/Braves.",
+      "[Opponent's Turn]: When your opponent uses a Magic card, you can send the Soul Core on one of your Spirits to your trash to nullify that effect."
+    ]
+  },
+  "PX15-P03": {
+    "th": "นินจาปูยักษ์ แคนซาร์ด",
+    "name": "Giant Crab Ninja Kansard",
+    "effects": [
+      "[Your Attack Step]: When this Spirit or one of your Spirits with a Soul Core on it attacks, your opponent can block only with 2 Spirits or 2 Ultimates. When that Spirit is blocked, it battles only one of them.",
+      "(When Attacking): Exhaust 1 opposing Spirit."
+    ]
+  },
+  "PX15-P04": {
+    "th": "ขุนพลมารเซ็นโงคุ เดสโทรด",
+    "name": "Sengoku Demon General Destrode",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Spirit at LV2.",
+      "[Your Attack Step]: When one of your Spirits with a Soul Core on it attacks, you can send 2 cores on 1 opposing Spirit/Ultimate to your opponent's trash to put 2 cores from the Void into your Reserve."
+    ]
+  },
+  "PX15-P05": {
+    "th": "นางกำนัล มิคาฟาร์",
+    "name": "Lady-in-Waiting Mikafar",
+    "effects": [
+      "When you use a Magic card, you can pay the entire cost with 1 of your Soul Cores.",
+      "[Either Attack Step]: When one of your Spirits with \"SengokuPrincess\" in its card name is exhausted, draw 1 card."
+    ]
+  },
+  "PX15-P06": {
+    "th": "สุดยอดมังกรเซ็นโงคุ ซีค-วูม-โน-ว่า",
+    "name": "Supreme Sengoku Dragon Siegwurm-Nova",
+    "effects": [
+      "(When Summoned): You can send all cores on 1 of your Spirits other than this Spirit that has \"Siegwurm\" in its card name or is a [Master] Spirit, to your trash to put cores from the Void onto your Life until your Life becomes 5.",
+      "(When Attacking): Destroy any number of opposing Spirits/Ultimates with a total BP of 10000 or less. Then, your opponent must block with a Spirit/Ultimate if able."
+    ]
+  },
+  "PX15-P07": {
+    "th": "ราชามังกรสิงห์ ลีออน-ฮาวล์",
+    "name": "Dragon Lion King Leon-Howl",
+    "effects": [
+      "(When Summoned): Destroy all Spirits with 8000 BP or less other than this Spirit. For each Spirit destroyed, draw 1 card. If a Soul Core was used to pay the summon cost, also destroy 1 opposing Spirit/Ultimate with 30000 BP or less and draw 1 card.",
+      "(When Attacking): This Spirit gets BP +10000."
+    ]
+  },
+  "PX15-P08": {
+    "th": "[นางรำเซ็นโงคุ] ฟงนีน่า",
+    "name": "[Sengoku Dancer] Fonnina",
+    "effects": [
+      "[Your Attack Step]: When one of your [Diva] Spirits attacks, exhaust 1 opposing Spirit.",
+      "[Your Attack Step]: When an attack by one of your [Diva] Spirits reduces your opponent's Life, send 1 core from your opponent's Life to their trash."
+    ]
+  },
+  "SD32-U005": {
+    "th": "โอริงามิฮันเทอร์",
+    "name": "Origami Hunter",
+    "effects": [
+      "[Braved] (When Attacking): Send 1 core on an opposing Spirit to your opponent's Reserve. Then, put 1 core from the Void on a white Spirit of yours that has a Soul Core on it."
+    ]
+  },
+  "SD32-U007": {
+    "th": "ดาบจอมมาร",
+    "name": "Demon Lord Sword",
+    "effects": [
+      "[Soul Burst] After an opposing Spirit attacks: For each Gem color you have, refresh 1 of your Spirits. Then, you can pay this card's cost to activate its Flash effect.",
+      "Return 1 opposing Spirit to its owner's hand. Also, when one of your red/purple Spirits has a Soul Core on it, draw 1 card."
+    ]
+  },
+  "SD32-C006": {
+    "th": "ปราสาทหกสวรรค์ที่ถูกย้อมไปด้วยสีแดงฉาน",
+    "name": "The Six Heavens Castle Dyed Crimson",
+    "effects": [
+      "This Nexus's color and Gem are also treated as purple.",
+      "[Your Draw Step]: The number of cards you draw +1. After drawing, discard 1 card from your hand."
+    ]
+  },
+  "SD32-C001": {
+    "th": "ชุดเกราะเร่าร้อน",
+    "name": "Blazing Armor",
+    "effects": [
+      "(When Summoned): Draw 1 card.",
+      "This Spirit's color and Gem are also treated as white."
+    ]
+  },
+  "SD32-C002": {
+    "th": "อิจิบันสเปียร์",
+    "name": "Ichiban Spear",
+    "effects": [
+      "This Spirit's color and Gem are also treated as red.",
+      "All \"Heavenly Demon King God-Zechs\" in your hand are treated as having cost 6.",
+      "Ultra Shield: Red/White/Blue — This Spirit is unaffected by effects of your opponent's red/white/blue Spirits/Ultimates/Nexuses/Magic."
+    ]
+  },
+  "SD32-C003": {
+    "th": "นักรบเครื่องกล จาโด",
+    "name": "Machine Warrior Jado",
+    "effects": [
+      "(When Summoned): Return 1 opposing Spirit to its owner's hand. Also, when one of your red Spirits other than this Spirit has a Soul Core on it, draw 1 card.",
+      "This Spirit's color and Gem are also treated as red."
+    ]
+  },
+  "SD32-M004": {
+    "th": "นักรบเครื่องกล อิเทะคาชะ",
+    "name": "Machine Warrior Itekasha",
+    "effects": [
+      "[Soul Burst] After one of your Spirits is destroyed/depleted by the opponent: Return 1 opposing Spirit to its owner's hand. After this effect resolves, summon this Spirit card without paying its cost.",
+      "This Spirit's color and Gem are also treated as red/purple.",
+      "If this Spirit has a Soul Core on it, all your Spirits with 2 or more colors get BP +3000."
+    ]
+  },
+  "SD32-X01": {
+    "th": "ขุนศึกจักรพรรดิดำ ดาร์คเนส-กริฟฟอน",
+    "name": "Black Emperor Warlord Darkness-Gryphon",
+    "effects": [
+      "(When Summoned): For each Gem color you have, return 1 opposing Spirit/Ultimate to its owner's hand. If a Soul Core was used to pay the summon cost, all cores on the opposing Spirits/Ultimates returned to hand by this effect do not return to the Reserve and go to your opponent's trash instead.",
+      "(When Attacking): Destroy 1 exhausted opposing Spirit, and refresh this Spirit. (Once per turn)"
+    ]
+  },
+  "SD32-X02": {
+    "th": "จอมมารสวรรค์ ก็อด-เซคส์",
+    "name": "Heavenly Demon King God-Zechs",
+    "effects": [
+      "This Spirit is unaffected by effects of opposing Spirits/Magic. Six Heaven Rush: <3-Color Gem> If you have Gems of 3 or more colors, all opposing Spirits/Ultimates cannot refresh.",
+      "[Your Attack Step]: If this Spirit has a Soul Core on it, when one of your Spirits with 2 or more colors attacks, send 2 cores on an opposing Spirit/Ultimate to your opponent's trash."
+    ]
+  }
+}

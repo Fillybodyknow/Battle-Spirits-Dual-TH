@@ -1,0 +1,393 @@
+{
+  "BS31-C079": {
+    "th": "รถถังชุดเกราะ บิทเตอร์คาบุโตะ",
+    "name": "Armored Tank Bitter Kabuto",
+    "effects": [
+      "[Braved] Ultra Shield: White/Yellow — This Spirit is unaffected by effects of your opponent's white/yellow Spirits/Ultimates/Nexuses/Magic.",
+      "[Braved] If this Spirit has a Soul Core on it, this Spirit gains Ultra Shield: Purple."
+    ]
+  },
+  "BS31-C080": {
+    "th": "แขนเสื้อเกราะ ไฟเตอร์",
+    "name": "Armored Sleeve Fighter",
+    "effects": [
+      "(When this Brave is Summoned): Return 1 opposing Spirit/Ultimate with 6000 BP or less to the bottom of its owner's deck.",
+      "[Braved] Ultra Shield: Green/Blue — This Spirit is unaffected by effects of your opponent's green/blue Spirits/Ultimates/Nexuses/Magic."
+    ]
+  },
+  "BS31-C081": {
+    "th": "โอโบโระ กิชชา",
+    "name": "Oboro Gissha",
+    "effects": [
+      "This Brave card in your hand can be summoned without paying its cost when one of your [Yokai] Spirits is destroyed.",
+      "(When this Brave is Summoned): If a Soul Core was used to pay the summon cost, draw 1 card."
+    ]
+  },
+  "BS31-C082": {
+    "th": "โอคิดาคุ",
+    "name": "Okidaku",
+    "effects": [
+      "(When this Brave is Summoned): Return 1 [War Princess] Spirit card or yellow Magic card from your trash to your hand.",
+      "[Braved] (When Attacking): When you use a Magic card, after that effect resolves, this Spirit's Gem becomes 2 yellow Gems."
+    ]
+  },
+  "BS31-C106": {
+    "th": "ไทม์รีวินด์",
+    "name": "Time Rewind",
+    "effects": [
+      "Return 1 opposing Nexus to the bottom of its owner's deck.",
+      "If a Soul Core was used to pay the cost, refresh 1 of your Spirits."
+    ]
+  },
+  "BS31-U107": {
+    "th": "เทปเปคิวอลล์",
+    "name": "Teppeki Wall",
+    "effects": [
+      "This Magic card in the trash is unaffected by other effects.",
+      "When this battle ends, end the Attack Step. If a Soul Core was used to pay the cost, also all your Spirits destroyed by the opponent in this battle stay on the field exhausted."
+    ]
+  },
+  "BS31-R108": {
+    "th": "ดรีมบับเบิล",
+    "name": "Dream Bubble",
+    "effects": [
+      "Return 1 opposing Spirit to its owner's hand. If a Soul Core was used to pay the cost, return 1 opposing Spirit/Ultimate to its owner's hand instead."
+    ]
+  },
+  "BS31-U109": {
+    "th": "เยลโล่รีคัฟเวอร์",
+    "name": "Yellow Recover",
+    "effects": [
+      "Refresh 1 of your yellow Spirits. (Once per turn)"
+    ]
+  },
+  "BS31-R110": {
+    "th": "โทเซ็นโบ วอลล์",
+    "name": "Tosenbo Wall",
+    "effects": [
+      "If you have \"Nurikabe\", all cost reductions of this Magic card are treated as fully applied.",
+      "This turn, all opposing Spirits cannot attack. If a Soul Core was used to pay the cost, this turn, all opposing Spirits/Ultimates cannot attack instead."
+    ]
+  },
+  "BS31-C111": {
+    "th": "ฮิโนะทามะ แอทแท็ค",
+    "name": "Hinotama Attack",
+    "effects": [
+      "This turn, 1 opposing Spirit/Ultimate gets BP -6000. Destroy a Spirit/Ultimate that became BP 0 due to this effect. If a Soul Core was used to pay the cost, the targeting of this effect becomes: for each 1 [Yokai] Spirit you have, choose 1 opposing Spirit/Ultimate instead."
+    ]
+  },
+  "BS31-C091": {
+    "th": "No.1 นอร์ธซีโรด",
+    "name": "No.1 Northsea Road",
+    "effects": [
+      "[Your Main Step]: When one of your white Spirits is summoned as the first one of the turn, put 1 core from the Void on that Spirit.",
+      "[Opponent's Attack Step]: If this Nexus has a Soul Core on it, your Life does not take damage from opposing Ultimates with 20000 BP or less."
+    ]
+  },
+  "BS31-R092": {
+    "th": "ปราสาทเครื่องกล",
+    "name": "Machine Castle",
+    "effects": [
+      "[Opponent's End Step]: This turn, when your Life has taken no damage at all, draw 2 cards. This effect does not stack.",
+      "[Opponent's End Step]: Reveal 1 card from the top of your deck. When that card is a [Machine] Spirit card, you can summon it without paying its cost. When you do not summon it, or when it is any other card, discard it."
+    ]
+  },
+  "BS31-C093": {
+    "th": "บ้านมาโยอิ",
+    "name": "Mayoi House",
+    "effects": [
+      "[Opponent's Attack Step]: When you lose Life, you can summon 1 [Yokai] Spirit card from your hand without paying its cost.",
+      "[Your Attack Step]: When one of your Spirits with a Soul Core on it is destroyed, put 1 core from the Void onto your Life. (Once per turn)"
+    ]
+  },
+  "BS31-C094": {
+    "th": "No.38 เลิฟพรินเซส",
+    "name": "No.38 Love Princess",
+    "effects": [
+      "[Your Attack Step]: When you use a Magic card, draw 1 card.",
+      "If this Nexus has a Soul Core on it, all opposing Nexuses without \"No.\" in their card names lose all effects."
+    ]
+  },
+  "BS31-X04": {
+    "th": "มหานักรบเครื่องกล คองโก",
+    "name": "Grand Machine Warrior Kongo",
+    "effects": [
+      "[Opponent's Turn]: All your [Machine] Spirits are unaffected by effects of your opponent's Spirits/Ultimates.",
+      "(When Attacking/Blocking): Return 1 opposing Spirit/Ultimate that has no Soul Core on it to its owner's hand.",
+      "[Either Attack Step]: If this Spirit has a Soul Core on it, all opposing Spirits/Ultimates that would return to the hand return to the bottom of their owners' decks instead."
+    ]
+  },
+  "BS31-X05": {
+    "th": "เซ็นโงคุฮิเมะ นายูทะ",
+    "name": "The SengokuPrincess Nayuta",
+    "effects": [
+      "[Your Attack Step]: If one of your [War Princess] Spirits is attacking, when you use a Magic card, this battle, that Spirit cannot be blocked.",
+      "[Either Attack Step]: If this Spirit has a Soul Core on it, you can use 1 Magic card from your hand without paying its cost during the Flash Timing."
+    ]
+  },
+  "BS31-C037": {
+    "th": "อาชิการุวอริเออร์",
+    "name": "Ashigaru Warrior",
+    "effects": []
+  },
+  "BS31-C038": {
+    "th": "คัทเทอร์สวอลโล",
+    "name": "Cutter Swallow",
+    "effects": [
+      "(When Destroyed by the Opponent): Return 1 opposing Spirit to its owner's hand. When this Spirit has a Soul Core on it, also return 1 more opposing Spirit to its owner's hand."
+    ]
+  },
+  "BS31-C039": {
+    "th": "สุนัขเครื่องกล เซตะด็อก",
+    "name": "Machine Dog Setadog",
+    "effects": [
+      "If this Spirit has a Soul Core on it, this Spirit gets BP +5000."
+    ]
+  },
+  "BS31-U040": {
+    "th": "นักรบเครื่องกล ไซอุน",
+    "name": "Machine Warrior Saiun",
+    "effects": [
+      "All your [Machine] Spirits get BP +3000.",
+      "[Opponent's End Step]: This turn, if your Life has taken no damage at all, put 1 core from the Void on this Spirit. When this Spirit has a Soul Core on it, also put 2 more cores from the Void on this Spirit."
+    ]
+  },
+  "BS31-C041": {
+    "th": "แปดอัศวินเก็นจิ ฮิดาสุดีเฟนเดอร์",
+    "name": "Genji Eight Knights Hidasu Defender",
+    "effects": [
+      "Ultra Shield: Purple/Blue — This Spirit is unaffected by effects of your opponent's purple/blue Spirits/Ultimates/Nexuses/Magic.",
+      "All your Spirits with \"Genji\" in their card names gain Ultra Shield: Purple/Blue."
+    ]
+  },
+  "BS31-C042": {
+    "th": "ฟุบุกิโกะเซน",
+    "name": "Fubuki Kosen",
+    "effects": [
+      "[Opponent's Turn]: When your opponent's hand increases by an opposing effect, for each card added, your opponent discards 1 card of their choice from their hand."
+    ]
+  },
+  "BS31-R043": {
+    "th": "ขุนพลเครื่องกล ชิงุเระ",
+    "name": "Machine General Shigure",
+    "effects": [
+      "[Opponent's Attack Step]: This Spirit can block even while exhausted.",
+      "[Opponent's Turn]: This Spirit gets BP +4000.",
+      "(When Attacking): You can send the Soul Core on this Spirit to your trash to make this Spirit unable to be blocked by opposing Spirits."
+    ]
+  },
+  "BS31-M044": {
+    "th": "แปดอัศวินเก็นจิ อุสุงาเนะสไตรเกอร์",
+    "name": "Genji Eight Knights Usugane Striker",
+    "effects": [
+      "(When Attacking): Discard 1 opposing Burst. When a Burst is discarded by this effect, return 1 opposing Spirit/Ultimate to its owner's hand.",
+      "[Your Attack Step]: If this Spirit has a Soul Core on it, all your Spirits with \"Genji\" in their card names gain \"(When Attacking) When the battle ends, once per turn, this Spirit can refresh.\""
+    ]
+  },
+  "BS31-C045": {
+    "th": "ขุนพลเครื่องกล เกียวเทน",
+    "name": "Machine General Gyoten",
+    "effects": [
+      "[Opponent's End Step]: This turn, when your Life has taken no damage at all, return 1 opposing Spirit/Ultimate to its owner's hand.",
+      "(At the Start of the Opponent's Attack Step): You can choose 1 opposing Ultimate. This turn, the chosen Ultimate cannot attack."
+    ]
+  },
+  "BS31-C046": {
+    "th": "โมร็อคลิซาร์ด",
+    "name": "Moloch Lizard",
+    "effects": []
+  },
+  "BS31-C047": {
+    "th": "จักรกลอสูรปืนใหญ่ ไลโอเนล",
+    "name": "Mech-Fiend Cannon Lionel",
+    "effects": [
+      "(When Summoned): Return all opposing Spirits with 10000 BP or less to their owners' hands. If a Soul Core was used to pay the cost, return all opposing Ultimates with 15000 BP or less to their owners' hands instead."
+    ]
+  },
+  "BS31-U048": {
+    "th": "นักรบเครื่องกลแห่งแขนยักษ์ ราดัน",
+    "name": "Giant-Arm Machine Warrior Radan",
+    "effects": [
+      "(When Summoned): For each 1 of your [Machine] Spirits, return 1 opposing Spirit to its owner's hand.",
+      "[Opponent's Attack Step]: This Spirit can block even while exhausted.",
+      "[Opponent's Attack Step]: All opposing Spirits with 10000 BP or less must attack this Spirit if able."
+    ]
+  },
+  "BS31-C049": {
+    "th": "ฮิโทสึเมะ โบส",
+    "name": "Hitotsume Boss",
+    "effects": [
+      "(When Destroyed): Refresh 1 of your [Yokai] Spirits."
+    ]
+  },
+  "BS31-C050": {
+    "th": "คาระคาสะแมน",
+    "name": "Karakasa Man",
+    "effects": []
+  },
+  "BS31-C051": {
+    "th": "คัปปัปปะ",
+    "name": "Kappappa",
+    "effects": [
+      "(When Destroyed by the Opponent): Exhaust 1 opposing Spirit with cost 3 or less. When this Spirit has a Soul Core on it, also this Spirit stays on the field exhausted."
+    ]
+  },
+  "BS31-C052": {
+    "th": "วันโคมะ",
+    "name": "Wankoma",
+    "effects": [
+      "When this Spirit card is discarded from your deck by your opponent's \"deck discard effect\", you can return all cards in your trash to the bottom of your deck in any order.",
+      "When one of your Spirits other than this Spirit is destroyed, this Spirit refreshes."
+    ]
+  },
+  "BS31-U053": {
+    "th": "เซ็นโงคุฮิเมะ รูริ",
+    "name": "The SengokuPrincess Ruri",
+    "effects": [
+      "(When Summoned): You can reveal the top 3 cards of your deck. Add 1 Magic card without a Burst effect from the revealed cards to your hand. Return the remaining cards to the bottom of your deck in any order. If a Soul Core was used to pay the cost, this effect can reveal the top 6 cards of your deck."
+    ]
+  },
+  "BS31-C054": {
+    "th": "ซาชิกิ เกิร์ล",
+    "name": "Zashiki Girl",
+    "effects": [
+      "[Your Main Step]: If this Spirit has a Soul Core on it, when one of your [Yokai] Spirits is summoned, draw 1 card."
+    ]
+  },
+  "BS31-C055": {
+    "th": "เทพธิดาเซ็นโงคุ มุชาเอล",
+    "name": "Sengoku Goddess Mushael",
+    "effects": [
+      "Each of your [War Princess] Spirits, when destroyed by an opposing effect, can stay on the field exhausted.",
+      "Flash [Your Attack Step]: You can send the Soul Core on a [War Princess] Spirit to your trash to give 1 opposing Spirit/Ultimate BP -5000 this battle."
+    ]
+  },
+  "BS31-R056": {
+    "th": "คาฉะเนโกะ",
+    "name": "Kashaneko",
+    "effects": [
+      "(When Summoned): Return 2 [Yokai] Spirit cards other than \"Kashaneko\" from your trash to your hand.",
+      "(When Attacking): You can send the Soul Core on this Spirit to your trash to refresh 2 of your [Yokai] Spirits other than \"Kashaneko\"."
+    ]
+  },
+  "BS31-C057": {
+    "th": "นูริคาเบะ",
+    "name": "Nurikabe",
+    "effects": []
+  },
+  "BS31-C058": {
+    "th": "เซ็นโงคุฮิเมะ ไรกะ",
+    "name": "The SengokuPrincess Raika",
+    "effects": [
+      "Dispersion: 2 (When Attacking/Blocking): When you use a Magic card that targets 1 opposing Spirit/Ultimate, the number of targets becomes 2.",
+      "(When Attacking/Blocking): When you use a Magic card, return 1 Spirit/Ultimate with cost equal to or less than that Magic card's original cost to its owner's hand."
+    ]
+  },
+  "BS31-M059": {
+    "th": "เซ็นโงคุฮิเมะ ทริคสเตอร์",
+    "name": "The SengokuPrincess Trickster",
+    "effects": [
+      "(When Attacking): You can reveal the top 5 cards of your deck. Add all Magic cards from the revealed cards to your hand. Discard the remaining cards.",
+      "[Your Attack Step]: All Magic cards in your hand get cost -1."
+    ]
+  },
+  "BS31-U060": {
+    "th": "โดโระเทอร์โบ",
+    "name": "Doro Turbo",
+    "effects": [
+      "[Your Attack Step]: If this Spirit has a Soul Core on it, while one of your [Yokai] Spirits is attacking, your opponent cannot block except with a Spirit/Ultimate that has the same cost as your attacking Spirit."
+    ]
+  },
+  "BSC20-C010": {
+    "th": "สมิงเครื่องกล โชวโจว",
+    "name": "Machine Beast Shouzhou",
+    "effects": [
+      "[Opponent's Turn]: When your opponent's hand increases by either player's effect, put 1 core from the Void on one of your white Spirits. When this Spirit has a Soul Core on it, also refresh 1 of your white Spirits."
+    ]
+  },
+  "BSC20-U011": {
+    "th": "นักรบเครื่องกล ซันเทะสึ",
+    "name": "Machine Warrior Santetsu",
+    "effects": [
+      "Ultra Shield: Red — This Spirit is unaffected by effects of your opponent's red Spirits/Ultimates/Nexuses/Magic.",
+      "If this Spirit has a Soul Core on it, all your white Spirits gain Ultra Shield: Red."
+    ]
+  },
+  "BSC20-R012": {
+    "th": "นักรบเครื่องกล ชิรานุอิ",
+    "name": "Machine Warrior Shiranui",
+    "effects": [
+      "Ultra Shield: Red/Purple/White — This Spirit is unaffected by effects of your opponent's red/purple/white Spirits/Ultimates/Nexuses/Magic.",
+      "[Opponent's Attack Step]: If this Spirit has a Soul Core on it, this Spirit can block even while exhausted.",
+      "(When Blocking): This Spirit gets BP +5000."
+    ]
+  },
+  "BSC20-U013": {
+    "th": "สมิงเครื่องกล โยโรอิเฟนท์",
+    "name": "Machine Beast Yoroiphant",
+    "effects": [
+      "This Spirit's Gem is also treated as purple.",
+      "(When Attacking): Return 1 opposing Nexus to the bottom of its owner's deck. When this Spirit has a Soul Core on it, also return 1 opposing Spirit/Ultimate with cost equal to or less than this Spirit's to its owner's hand."
+    ]
+  },
+  "BSC20-C014": {
+    "th": "ฟูริน",
+    "name": "Furin",
+    "effects": [
+      "(When Destroyed by the Opponent): Return 1 Magic card from your trash to your hand."
+    ]
+  },
+  "BSC20-C015": {
+    "th": "เซ็นโงคุฮิเมะ อันโกะ",
+    "name": "The SengokuPrincess Anko",
+    "effects": [
+      "(At the Start of Your Attack Step): When this Spirit has a Soul Core on it, you can put 1 Spirit card with cost 3 or Magic card from your hand in your Removed Zone face-up to draw 1 card. Until the end of the game, cards put face-up this way can be used as if they were in your hand."
+    ]
+  },
+  "BSC20-U016": {
+    "th": "ซึกิอุซางิ",
+    "name": "Tsukiusagi",
+    "effects": [
+      "Holy Life (When Attacking): When your opponent's Life takes damage from this Spirit's attack, put 1 core from the Void onto your Life.",
+      "[Your Attack Step]: If this Spirit has a Soul Core on it, the Holy Life of your Spirits puts 2 cores onto your Life."
+    ]
+  },
+  "BSC20-R017": {
+    "th": "อินุงามิ",
+    "name": "Inugami",
+    "effects": [
+      "[Your Attack Step]: If this Spirit has a Soul Core on it, when you use a Magic card, after that effect resolves, draw 1 card.",
+      "(When Destroyed by the Opponent): You can discard 1 Magic card from your hand to have this Spirit stay on the field refreshed."
+    ]
+  },
+  "BSC22-R140": {
+    "th": "ดีไวน์เชน",
+    "name": "Divine Chain",
+    "effects": [
+      "This battle, your opponent cannot use cards from their hand during the Flash Timing. When one of your Spirits has a Soul Core on it, your opponent also cannot activate Bursts."
+    ]
+  },
+  "BSC22-C144": {
+    "th": "ดรีมเชส",
+    "name": "Dream Chase",
+    "effects": [
+      "Return 1 Spirit to the top of its owner's deck. If a Soul Core was used to pay the cost, return 1 Ultimate to the top of its owner's deck instead."
+    ]
+  },
+  "BSC22-X04": {
+    "th": "ป้อมปราการไร้พ่าย โอดิน",
+    "name": "Invincible Fortress Odin",
+    "effects": [
+      "(When Attacking): You can send the Soul Core on this Spirit to your trash to make 1 of your white Spirits unable to be blocked this turn for each 1 Nexus that either player has.",
+      "This Spirit and all Nexuses of all players are unaffected by effects of your opponent's Spirits/Ultimates."
+    ]
+  },
+  "BSC22-C082": {
+    "th": "อุล-ดีเน่",
+    "name": "Ul-Dene",
+    "effects": [
+      "(When Attacking): Put 1 core from the Void onto your Reserve.",
+      "(When Destroyed): If this Spirit has a Soul Core on it, this Spirit stays on the field exhausted."
+    ]
+  }
+}

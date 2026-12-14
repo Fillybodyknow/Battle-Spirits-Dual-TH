@@ -2083,7 +2083,14 @@ export function engineOf(v: string): number {
 /** แสดงให้ผู้เล่นเห็น: "86.0.1+r87" → "86.0.1 (กติกา r87)" */
 export function showVersion(v: string): string {
   const [base, r] = v.split('+');
-  return r ? `${base} (กติกา ${r})` : base!;
+  // ไม่ import i18n (vite.config อ่านไฟล์นี้ใน node): อ่านภาษาจาก localStorage ตรง ๆ
+  let en = false;
+  try {
+    en = localStorage.getItem('bs-lang') === 'en';
+  } catch {
+    /* node / โหมดส่วนตัว */
+  }
+  return r ? `${base} (${en ? 'rules' : 'กติกา'} ${r})` : base!;
 }
 
 /** a > b แบบเลขเวอร์ชัน (1.10.0 > 1.9.0) */

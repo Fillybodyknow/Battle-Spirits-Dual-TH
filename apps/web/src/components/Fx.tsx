@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+import { cardName } from '../i18n/cards';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { portalRoot } from '../portal';
 import { isImagine, opponentOf, type GameState, type PlayerId } from '@bs/engine';
@@ -89,7 +91,7 @@ function Banner({ fx, onDone }: { fx: Extract<Fx, { kind: 'banner' }>; onDone: (
             {fx.title}
           </span>
           {fx.sub && <span className={`${mini ? 'text-xs' : 'text-sm'} font-semibold opacity-80`}>{fx.sub}</span>}
-          {win && <span className="mt-2 text-xs opacity-70">คลิกเพื่อปิด</span>}
+          {win && <span className="mt-2 text-xs opacity-70">{t('คลิกเพื่อปิด')}</span>}
         </div>
       </div>
     </div>
@@ -726,7 +728,7 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
       className={`${BOARD} z-50 flex cursor-pointer flex-col items-center justify-center overflow-hidden ${fx.special ? 'bg-black/90' : 'bg-black/80'}`}
       style={{ animation: `fx-fade-in-out ${dur}ms ease both`, perspective: 1200 }}
       onClick={onDone}
-      title="คลิกเพื่อข้าม"
+      title={t('คลิกเพื่อข้าม')}
     >
       {/* ชาร์จพลัง: เส้นแสงพุ่งเข้าหากลางจอ + ลูกแสงกลางจอโตขึ้น (ก่อนทุบ) */}
       <div className="pointer-events-none absolute top-1/2 left-1/2" style={{ width: 0, height: 0 }}>
@@ -828,7 +830,7 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
             className="pr-24 text-[22vh] leading-none font-black tracking-tight italic"
             style={{ color: 'transparent', WebkitTextStroke: `2px ${ray}`, opacity: 0.35, textShadow: `0 0 30px ${ray}66` }}
           >
-            {def.name}
+            {cardName(def)}
           </span>
         ))}
       </div>
@@ -880,7 +882,7 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
       <div className="relative" style={{ animation: `fx-ci-card ${dur}ms linear both`, transformStyle: 'preserve-3d' }}>
         <div className="relative overflow-hidden rounded-xl" style={{ boxShadow: `0 0 0 3px ${ray}, 0 0 60px ${ray}, 0 0 120px ${ray}88` }}>
           {art ? (
-            <img src={art} alt={def.name} className="block h-[54vh] max-h-[480px] rounded-xl" draggable={false} />
+            <img src={art} alt={cardName(def)} className="block h-[54vh] max-h-[480px] rounded-xl" draggable={false} />
           ) : (
             <div className="h-80 w-56">
               <CardFace def={def} level={fx.level} />
@@ -910,22 +912,22 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
             <span className="bg-gradient-to-r from-amber-200 via-yellow-100 to-amber-300 bg-clip-text text-sm font-black tracking-[0.5em] text-transparent">{rarity} RARE · ADVENT</span>
           )}
           <span className="bg-gradient-to-b from-white via-white to-slate-300 bg-clip-text text-4xl font-black tracking-wide text-transparent italic" style={{ filter: `drop-shadow(0 3px 0 #0f172a) drop-shadow(0 0 14px ${ray})` }}>
-            {def.name}
+            {cardName(def)}
           </span>
           <span className="text-sm text-slate-200">
             {fx.advent ? (
               <>
-                Advent → ซ้อนบน {fx.advent} · Lv{fx.level}
+                {t('Advent → ซ้อนบน {name}', { name: fx.advent })} · Lv{fx.level}
                 {fx.bp > 0 && <span className="ml-2 font-bold text-yellow-300">BP {fx.bp.toLocaleString()}</span>}
               </>
             ) : fx.braveOnto ? (
               <>
-                อัญเชิญรวมร่าง → {fx.braveOnto}
+                {t('อัญเชิญรวมร่าง → {name}', { name: fx.braveOnto })}
                 {fx.bp > 0 && <span className="ml-2 font-bold text-emerald-300">BP +{fx.bp.toLocaleString()}</span>}
               </>
             ) : (
               <>
-                {def.type === 'nexus' ? 'วาง Nexus' : 'อัญเชิญ'} · Lv{fx.level}
+                {def.type === 'nexus' ? t('วาง Nexus') : t('อัญเชิญ')} · Lv{fx.level}
                 {fx.bp > 0 && <span className="ml-2 font-bold text-yellow-300">BP {fx.bp.toLocaleString()}</span>}
               </>
             )}
@@ -1097,7 +1099,7 @@ function ActivateToast({ fx, onDone }: { fx: Extract<Fx, { kind: 'activate' }>; 
       </div>
       <div className="min-w-0 flex-1">
         <div className="text-[11px] font-bold tracking-wide text-yellow-300">{fx.label}</div>
-        <div className="text-sm font-bold text-white">{def.name}</div>
+        <div className="text-sm font-bold text-white">{cardName(def)}</div>
         <p className="mt-0.5 line-clamp-3 text-xs leading-snug text-slate-300">{fx.text}</p>
       </div>
     </div>
@@ -1754,10 +1756,10 @@ function SkipOverlay() {
         <button
           type="button"
           onClick={skipFx}
-          title="ข้ามแอนิเมชัน"
+          title={t('ข้ามแอนิเมชัน')}
           className="absolute bottom-36 left-1/2 -translate-x-1/2 cursor-pointer rounded-full bg-black/70 px-4 py-1.5 text-sm font-bold text-slate-100 ring-1 ring-white/20 transition hover:bg-black/90 hover:ring-white/50"
         >
-          ข้าม ▸▸
+          {t('ข้าม')} ▸▸
         </button>
       )}
     </div>
@@ -2192,7 +2194,7 @@ export function ChainTracker({ side }: { side: 'self' | 'opp' }) {
             style={{ marginLeft: i === myIdx[myIdx.length - shown.size] ? 0 : -6, zIndex: i, animation: hidden ? undefined : 'fx-chain-pop 0.35s ease-out both' }}
             onMouseEnter={() => hover(e.cardId)}
             onMouseLeave={() => hover(null)}
-            title={db.get(card.cardNo).name}
+            title={cardName(db.get(card.cardNo))}
           >
             <div className={`h-full w-full overflow-hidden rounded ring-2 ${side === 'self' ? 'ring-amber-300' : 'ring-sky-300'}`}>
               <CardFace def={db.get(card.cardNo)} size="xs" />
@@ -3183,12 +3185,12 @@ function fanLayout(owner: string, n: number) {
 /** โซนของการ์ดในพัดเลือก (ป้ายบอกที่มาเมื่อการ์ดมาจากหลายโซน) */
 export type FanZone = 'hand' | 'outside' | 'trash' | 'deck' | 'field' | 'burst';
 export const FAN_ZONE: Record<FanZone, { label: string; cls: string; order: number }> = {
-  hand: { label: 'มือ', cls: 'bg-sky-500 text-white', order: 0 },
-  outside: { label: 'นอกมือ', cls: 'bg-cyan-300 text-slate-900', order: 1 },
-  trash: { label: 'แทรช', cls: 'bg-rose-500 text-white', order: 2 },
-  deck: { label: 'เด็ค', cls: 'bg-slate-200 text-slate-900', order: 3 },
-  field: { label: 'สนาม', cls: 'bg-emerald-500 text-white', order: 4 },
-  burst: { label: 'เบิร์ส', cls: 'bg-amber-400 text-slate-900', order: 5 },
+  hand: { label: t('มือ'), cls: 'bg-sky-500 text-white', order: 0 },
+  outside: { label: t('นอกมือ'), cls: 'bg-cyan-300 text-slate-900', order: 1 },
+  trash: { label: t('แทรช'), cls: 'bg-rose-500 text-white', order: 2 },
+  deck: { label: t('เด็ค'), cls: 'bg-slate-200 text-slate-900', order: 3 },
+  field: { label: t('สนาม'), cls: 'bg-emerald-500 text-white', order: 4 },
+  burst: { label: t('เบิร์ส'), cls: 'bg-amber-400 text-slate-900', order: 5 },
 };
 export function fanZoneOf(state: GameState, id: string): FanZone | null {
   const shown = state.shownCards ?? [];
@@ -3275,10 +3277,10 @@ export function RevealFan({
       )}
       <div className="absolute -translate-x-1/2 rounded-full bg-black/75 px-4 py-1 text-sm font-bold text-sky-100 shadow" style={{ left: cx, top }}>
         {title}
-        {strip && <span className="ml-2 text-xs font-normal text-sky-300/80">· เลื่อนซ้าย-ขวาเพื่อดูทั้งหมด</span>}
+        {strip && <span className="ml-2 text-xs font-normal text-sky-300/80">· {t('เลื่อนซ้าย-ขวาเพื่อดูทั้งหมด')}</span>}
         {onSkip && (
           <button type="button" onClick={onSkip} className="pointer-events-auto ml-3 rounded-full bg-slate-200 px-3 py-0.5 text-xs font-black text-slate-900 hover:bg-white">
-            {skipLabel ?? 'ไม่เลือก'}
+            {skipLabel ?? t('ไม่เลือก')}
           </button>
         )}
         {onConfirm && (
@@ -3349,8 +3351,8 @@ export function RevealFan({
                 {FAN_ZONE[zones.get(id)!].label}
               </div>
             )}
-            {can && !isChosen && <div className="absolute inset-x-2 -bottom-3 rounded bg-fuchsia-500 py-0.5 text-center text-xs font-bold text-white shadow">{pickLabel ?? 'คลิกเพื่อเลือก'}</div>}
-            {isChosen && <div className="absolute inset-x-2 -bottom-3 rounded bg-yellow-300 py-0.5 text-center text-xs font-black text-slate-900 shadow">{chosenLabels?.[id] ?? chosenLabel ?? 'เลือก ✓ ขึ้นมือ'}</div>}
+            {can && !isChosen && <div className="absolute inset-x-2 -bottom-3 rounded bg-fuchsia-500 py-0.5 text-center text-xs font-bold text-white shadow">{pickLabel ?? t('คลิกเพื่อเลือก')}</div>}
+            {isChosen && <div className="absolute inset-x-2 -bottom-3 rounded bg-yellow-300 py-0.5 text-center text-xs font-black text-slate-900 shadow">{chosenLabels?.[id] ?? chosenLabel ?? t('เลือก ✓ ขึ้นมือ')}</div>}
           </div>
         );
   }
@@ -3370,7 +3372,7 @@ function RevealFx({ fx, onDone }: { fx: Extract<Fx, { kind: 'reveal' }>; onDone:
       owner={fx.owner}
       cardIds={fx.cardIds}
       chosen={fx.chosen}
-      title={fx.title ?? (fx.chosen ? 'เลือกการ์ดจากที่แสดง' : 'แสดงการ์ดจากเด็ค · ไม่มีใบที่เลือกได้ ทิ้งลง Trash ทั้งหมด')}
+      title={fx.title ?? (fx.chosen ? t('เลือกการ์ดจากที่แสดง') : t('แสดงการ์ดจากเด็ค · ไม่มีใบที่เลือกได้ ทิ้งลง Trash ทั้งหมด'))}
     />
   );
 }
@@ -3422,7 +3424,7 @@ function TargetFx({ fx, onDone }: { fx: Extract<Fx, { kind: 'target' }>; onDone:
           <div className="absolute top-0 left-1/2 h-full w-0.5 bg-fuchsia-200/80" />
         </div>
         <div className="absolute -translate-x-1/2 rounded bg-fuchsia-500 px-2 py-0.5 text-xs font-black text-white shadow" style={{ top: size / 2 + 4 }}>
-          🎯 เป้าหมาย
+          🎯 {t('เป้าหมาย')}
         </div>
       </div>
     </div>

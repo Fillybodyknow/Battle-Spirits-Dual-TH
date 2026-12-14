@@ -16,6 +16,7 @@ import { installAccount } from './account/account';
 import { installFriends } from './online/friends';
 import { checkGameData } from './gameData';
 import { installTranslateGuard } from './translateGuard';
+import { loadCardsEn } from './i18n/cards';
 
 // ต้องติดตั้งก่อน React render (กันจอดำเมื่อเปิดแปลภาษาของเบราว์เซอร์)
 installTranslateGuard();
@@ -32,8 +33,11 @@ window.addEventListener('load', () => setTimeout(() => void checkGameData(), 400
 // สนามทดลองกลไกใหม่ (เฉพาะ dev server): คอนโซล __scenario('seal')
 if (import.meta.env.DEV) void import('./dev/scenarios');
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+// ภาษาอังกฤษ: โหลดชื่อ/ข้อความการ์ดก่อน render (ไทย = ไม่โหลดอะไร render ทันที)
+void loadCardsEn().finally(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ),
 );

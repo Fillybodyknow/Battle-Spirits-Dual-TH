@@ -1,0 +1,236 @@
+{
+  "BS33-U007": {
+    "th": "ขุนศึกดาบใหญ่ ซันเกคิดราก้อน",
+    "name": "Greatsword Warlord Zangeki Dragon",
+    "effects": [
+      "All your Spirits with Showdown get BP +2000.",
+      "Showdown [Opponent's Start Step]: Compare the BP of this Spirit with 1 opposing Spirit that your opponent designates. The Spirit with lower or equal BP is destroyed. When only the opposing Spirit is destroyed, the next effect activates. ■ When your Life is 3 or less, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS33-U033": {
+    "th": "สัตว์เครื่องกล โชวเอ็น",
+    "name": "Machine Beast Shouen",
+    "effects": [
+      "Kagemusha: When one of your Spirits with a Soul Core on it becomes the target of an opposing effect, you can summon this Spirit card from your hand. Then, that effect must target only this Spirit.",
+      "[Opponent's Attack Step]: When this Spirit is destroyed/depleted by an effect after being targeted by Kagemusha, when this battle ends, end the Attack Step."
+    ]
+  },
+  "BS33-U055": {
+    "th": "ชูม็อคแพนเธอร์",
+    "name": "Shumoku Panther",
+    "effects": [
+      "(When Attacking/Blocking): Destroy 1 opposing Spirit with cost 4 or less. When this Spirit has a Soul Core on it, also if your opponent has 4 or more cards in hand, your opponent discards cards of their choice from their hand until they have 3 cards in hand."
+    ]
+  },
+  "BS33-R006": {
+    "th": "เซนโกคุคอนดอร์",
+    "name": "Sengoku Condor",
+    "effects": [
+      "[Soul Burst] After one of your Spirits is destroyed by the opponent: Destroy all opposing Spirits with 4000 BP or less. After this effect resolves, summon this Spirit card without paying its cost.",
+      "(When Attacking/Blocking): You can set 1 Spirit card/Brave card with a Burst effect, other than \"Sengoku Condor\", from your trash."
+    ]
+  },
+  "BS33-R009": {
+    "th": "ขุนศึกมังกรอัศวิน ไกชูว",
+    "name": "Dragon Knight Warlord Gaishuu",
+    "effects": [
+      "While performing a Showdown, this Spirit gets BP +5000.",
+      "Showdown [Opponent's Start Step]: Compare the BP of this Spirit with 1 opposing Spirit that your opponent designates. The Spirit with lower or equal BP is destroyed. When only the opposing Spirit is destroyed, the next effect activates. ■ Choose 1 Gem color. This turn, all opposing Spirits/Ultimates lose 1 Gem of the chosen color."
+    ]
+  },
+  "BS33-R036": {
+    "th": "เมโนอุดราก้อน",
+    "name": "Menou Dragon",
+    "effects": [
+      "If this Spirit has a Soul Core on it, all your [Armored Dragon] Spirits/Ultimates get BP +5000.",
+      "This Spirit is unaffected by effects of opposing Spirits/Braves.",
+      "This Spirit's color and Gems are also treated as blue."
+    ]
+  },
+  "BS33-R037": {
+    "th": "สุนัขเครื่องกล อาคิตะ-ด็อก",
+    "name": "Machine Dog Akita-Dog",
+    "effects": [
+      "[Your Attack Step]: If this Spirit has a Soul Core on it, when one of your [Mech Beast] Spirits attacks, your opponent cannot block unless they discard 1 card from their own hand."
+    ]
+  },
+  "BS33-R057": {
+    "th": "ขุนพลทะเลแห่งคลื่นกระหน่ำ ชามอน",
+    "name": "Sea General of the Raging Waves Shamon",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Spirit with cost equal to or less than the total cost of your [Beast Head] Spirits/Ultimates other than this Spirit.",
+      "(When Attacking): Your opponent cannot block unless they block with a Spirit/Ultimate with cost 8 or more."
+    ]
+  },
+  "BS33-M010": {
+    "th": "มังกรผู้ลุกตื่น สุเมรากิ-ดราก้อน",
+    "name": "Awakened Dragon Sumeragi-Dragon",
+    "effects": [
+      "This Spirit card in your hand can be summoned without paying its cost when one of your Spirits is depleted by Evolution.",
+      "[Either Attack Step]: When a Soul Core is placed on one of your Spirits by Evolution, you can refresh that Spirit, up to 1 time per turn for each Spirit."
+    ]
+  },
+  "BS33-M040": {
+    "th": "แปดอัศวินเก็นจิ ทาเคะนาชิ ฟอร์เทรส",
+    "name": "Genji Eight Knights Takenashi Fortress",
+    "effects": [
+      "[Soul Burst] After an opposing Spirit/Ultimate attacks: Summon this Spirit card without paying its cost.",
+      "This Spirit is unaffected by any effects other than those of Spirits with \"Genji\" in their card names.",
+      "[Opponent's End Step]: This turn, when your Life has taken no damage, you can summon 1 Spirit card with \"Genji\" in its card name from your hand without paying its cost."
+    ]
+  },
+  "BS33-M058": {
+    "th": "คุจาคุเมียวโอ",
+    "name": "Kujaku Myouou",
+    "effects": [
+      "[Soul Burst] After an opposing (When this Spirit/Brave is Summoned) effect activates: Draw 3 cards. Then, discard 1 card from your hand. After this effect resolves, summon this Spirit card without paying its cost.",
+      "Summon Bolt: Cost 2-8 (When Attacking/Blocking): When the battle ends, you can destroy this Spirit to summon 1 Spirit card with cost 2 to 8 and the same family as this Spirit from your hand without paying its cost."
+    ]
+  },
+  "BS33-X01": {
+    "th": "มังกรยอดนักดาบ ซามูไร-ดราก้อน-อามาสึ",
+    "name": "Supreme Swordsman Dragon Samurai-Dragon-Amatsu",
+    "effects": [
+      "Infinite Blade [Your Attack Step]: If this Spirit has a Soul Core on it, this Spirit can choose to attack 1 opposing Spirit/Ultimate. If you do, this Spirit does not exhaust.",
+      "All your [Master]/[Retainer] Spirits gain \"[Flash] Evolution: You can move any number of cores from your Spirits onto this Spirit.\""
+    ]
+  },
+  "BS33-X04": {
+    "th": "หกขุนศึกเซ็นโงคุ เซ็นริวดาคุ",
+    "name": "Sengoku Six Warlords Senryudaku",
+    "effects": [
+      "Ultra Shield: Red/Purple/White/Blue — This Ultimate is unaffected by effects of your opponent's red/purple/white/blue Spirits/Ultimates/Nexuses/Magic.",
+      "(When Attacking): Return 1 opposing Spirit/Ultimate with cost 7 or less to its owner's hand. Soul Drive: You can remove the Soul Core on this Ultimate from the game to return all opposing Spirits/Ultimates to the top of their owner's deck in any order instead."
+    ]
+  },
+  "BS33-X06": {
+    "th": "หกขุนศึกเซ็นโงคุ ไทดัล-บลู",
+    "name": "Sengoku Six Warlords Tidal-Blue",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Spirit with cost 7 or less. Soul Drive: Also, you can remove the Soul Core on this Ultimate from the game to make your opponent unable to enter their [Opponent's Refresh Step] and [Opponent's Main Step] on the next turn.",
+      "(When Attacking): Destroy 1 opposing Ultimate with cost 7 or less."
+    ]
+  },
+  "BSC22-C139": {
+    "th": "เพียวอีลิกเซอร์",
+    "name": "Pure Elixir",
+    "effects": [
+      "Refresh all your Spirits/Ultimates. This turn, Spirits/Ultimates refreshed by this effect cannot attack."
+    ]
+  },
+  "BSC22-C146": {
+    "th": "แอทแท็คชิฟท์",
+    "name": "Attack Shift",
+    "effects": [
+      "This turn, all (When this Spirit/Ultimate Blocks) effects activate under the condition (When this Spirit/Ultimate Attacks).",
+      "This turn, 1 Spirit gets BP +10000."
+    ]
+  },
+  "BSC22-U120": {
+    "th": "บัสเตอร์ฟาแลงซ์",
+    "name": "Buster Phalanx",
+    "effects": [
+      "Destroy all Nexuses.",
+      "If a Soul Core was used to pay the cost, destroy all opposing Nexuses."
+    ]
+  },
+  "BSC22-U112": {
+    "th": "ยอดแหลมแห่งหิมะพันปี",
+    "name": "Spire of the Millennial Snow",
+    "effects": [
+      "[Your Start Step]: Return 1 opposing Nexus to its owner's hand. When this Nexus has a Soul Core on it, return 1 opposing Nexus to the top of its owner's deck instead.",
+      "[Your Start Step]: Return 1 opposing Spirit/Ultimate to its owner's hand."
+    ]
+  },
+  "BSC22-C007": {
+    "th": "ฮัมเมอร์เดรค",
+    "name": "Hammerdrake",
+    "effects": [
+      "(When Summoned): Send 1 core from your field or trash to the Void."
+    ]
+  },
+  "BSC22-C012": {
+    "th": "ไทรซอร์ดอน",
+    "name": "Trisordon",
+    "effects": [
+      "If this Spirit has a Soul Core on it, all your [Earth Dragon] Spirits get BP +5000.",
+      "[Opponent's Attack Step]: This Spirit cannot block Spirits with BP lower than this Spirit's."
+    ]
+  },
+  "BSC22-C015": {
+    "th": "สพิโนแอ็กซ์",
+    "name": "Spinoaxe",
+    "effects": [
+      "(When Attacking): You can send the Soul Core on this Spirit to your trash to make this Spirit unable to be blocked by opposing Spirits that have effect text."
+    ]
+  },
+  "BSC22-C017": {
+    "th": "แลนซ์แรพเตอร์",
+    "name": "Lance Raptor",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit with 2000 BP or less. If a Soul Core was used to pay the cost, destroy 1 opposing Spirit with 10000 BP or less instead."
+    ]
+  },
+  "BSC22-C019": {
+    "th": "จูราสสิคเคิล",
+    "name": "Jurassicle",
+    "effects": [
+      "(When Summoned): If a Soul Core was used to pay the cost, this turn, all your [Earth Dragon] Spirits gain 1 additional red Gem.",
+      "(When Attacking): This Spirit gets BP +6000."
+    ]
+  },
+  "BSC22-C081": {
+    "th": "มังกรเกล็ดเงิน นิธฮ็อก",
+    "name": "Silver-Scale Dragon Nidhogg",
+    "effects": [
+      "(When Blocking): This Spirit gets BP +5000.",
+      "[Opponent's Attack Step]: This Spirit can block even while exhausted."
+    ]
+  },
+  "BSC22-U085": {
+    "th": "เอเลแฟนท์ไทท์",
+    "name": "Elephant Tight",
+    "effects": [
+      "(When Blocking): This Spirit gets BP +5000. Return 1 opposing Spirit to its owner's hand."
+    ]
+  },
+  "BSC22-U091": {
+    "th": "มนุษย์จักรกล ลากูน่า",
+    "name": "Mechanoid Laguna",
+    "effects": [
+      "All your white Spirits get BP +5000."
+    ]
+  },
+  "BSC22-R024": {
+    "th": "มังกรผลึกใส เดียแมท",
+    "name": "Clear Crystal Dragon Diamat",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit that has no Soul Core on it."
+    ]
+  },
+  "BSC22-R096": {
+    "th": "เจ้าหญิงจักรกลผู้ลึกลับ โซล",
+    "name": "Mysterious Mech Princess Sol",
+    "effects": [
+      "This Spirit card in your hand can be summoned without paying its cost when one of your white Spirits is destroyed by the opponent.",
+      "[Opponent's Attack Step]: This Spirit can block even while exhausted.",
+      "(When Destroyed/Depleted by the Opponent): When this Spirit is destroyed/depleted during your opponent's turn, when this battle ends, end the Attack Step."
+    ]
+  },
+  "BSC22-M023": {
+    "th": "นกดึกดำบรรพ์ ฟินิเซียส",
+    "name": "Primeval Bird Finisius",
+    "effects": [
+      "(When Summoned): Destroy all opposing Spirits with 6000 BP or less. When a Spirit is destroyed by this effect, put 2 cores from the Void into your Reserve.",
+      "(When Attacking/Blocking): Put 1 core from the Void on one of your Spirits."
+    ]
+  },
+  "BSC22-M093": {
+    "th": "ภูตสถิตเกราะ ดีส",
+    "name": "Armor-Possessing Sprite Dis",
+    "effects": [
+      "(When Attacking): When your opponent blocks, return 1 opposing Spirit other than the blocking Spirit to its owner's hand. If you do, put 2 cores from the Void on this Spirit.",
+      "(When Destroyed): This Spirit stays on the field in the same state. Refresh 1 of your Spirits other than this Spirit."
+    ]
+  }
+}

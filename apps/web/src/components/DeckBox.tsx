@@ -7,6 +7,7 @@ import { cardArt } from '../assets';
 import { deckInfo, loadDeckAcc, type DeckId } from '../decks';
 import { db } from '../store';
 import { CardArt, deckColor } from '../screens/shared';
+import { t } from '../i18n';
 
 /** การ์ดเด่นอัตโนมัติ: มีภาพก่อน · หายากสูงก่อน · คอสต์สูงก่อน · ไม่ซ้ำ */
 export function autoKeyCards(deck: DeckId, n: number): string[] {
@@ -32,15 +33,15 @@ export function keyCards(deck: DeckId, n: number): string[] {
 
 /** สีกล่องที่เลือกได้ (ไม่เลือก = สีหลักของเด็ค) */
 export const CASE_COLORS: { id: string; label: string; color: string }[] = [
-  { id: '#f43f5e', label: 'แดง', color: '#f43f5e' },
-  { id: '#a855f7', label: 'ม่วง', color: '#a855f7' },
-  { id: '#22c55e', label: 'เขียว', color: '#22c55e' },
-  { id: '#e2e8f0', label: 'ขาว', color: '#e2e8f0' },
-  { id: '#facc15', label: 'เหลือง', color: '#facc15' },
-  { id: '#38bdf8', label: 'ฟ้า', color: '#38bdf8' },
-  { id: '#f97316', label: 'ส้ม', color: '#f97316' },
-  { id: '#64748b', label: 'เทาเหล็ก', color: '#64748b' },
-  { id: '#d4a72c', label: 'ทอง', color: '#d4a72c' },
+  { id: '#f43f5e', label: t('แดง'), color: '#f43f5e' },
+  { id: '#a855f7', label: t('ม่วง'), color: '#a855f7' },
+  { id: '#22c55e', label: t('เขียว'), color: '#22c55e' },
+  { id: '#e2e8f0', label: t('ขาว'), color: '#e2e8f0' },
+  { id: '#facc15', label: t('เหลือง'), color: '#facc15' },
+  { id: '#38bdf8', label: t('ฟ้า'), color: '#38bdf8' },
+  { id: '#f97316', label: t('ส้ม'), color: '#f97316' },
+  { id: '#64748b', label: t('เทาเหล็ก'), color: '#64748b' },
+  { id: '#d4a72c', label: t('ทอง'), color: '#d4a72c' },
 ];
 
 /** กล่องเด็ค · open = กางการ์ดค้างไว้ · caseOverride = ดูตัวอย่างสีก่อนบันทึก */

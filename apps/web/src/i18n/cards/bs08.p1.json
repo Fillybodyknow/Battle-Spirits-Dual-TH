@@ -1,0 +1,223 @@
+{
+  "BS33-C072": {
+    "th": "ท่าจั่วเห็นผลในคราเดียว",
+    "name": "One-Shot Draw Technique",
+    "effects": [
+      "Reveal the top 5 cards of your deck. Add 1 Spirit card with any of Evolution, True-Rage, Showdown, Consecutive Blade, or Infinite Blade from the revealed cards to your hand. Return the remaining cards to the bottom of your deck in any order.",
+      "This turn, 1 Spirit/Ultimate gets BP +2000."
+    ]
+  },
+  "BS33-C073": {
+    "th": "เฟลมมังกรคลั่ง",
+    "name": "Frenzied Dragon Flame",
+    "effects": [
+      "Destroy 1 opposing Spirit with 6000 BP or less. Then, this battle, if one of your Spirits with a Soul Core on it is blocked by an opposing Spirit/Ultimate, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS33-C079": {
+    "th": "กำแพงผลึกขาว",
+    "name": "White Crystal Wall",
+    "effects": [
+      "Return 1 opposing Spirit to its owner's hand. If a Soul Core was used to pay the cost, also this turn, your Life cannot receive more than 1 damage."
+    ]
+  },
+  "BS33-C082": {
+    "th": "การอัญเชิญอันเปี่ยมล้นจากทะเล",
+    "name": "Overflowing Summoning from the Sea",
+    "effects": [
+      "Draw 2 cards. Then, discard 1 card from your hand. If a Soul Core was used to pay the cost, also destroy 1 opposing Spirit with Rush.",
+      "This turn, 1 Spirit/Ultimate gets BP +3000."
+    ]
+  },
+  "BS33-U078": {
+    "th": "ดาบนี้คือปีกแห่งแสง",
+    "name": "This Sword Is the Wing of Light",
+    "effects": [
+      "This turn, 1 of your Spirits/Ultimates gets BP +3000. Then, this turn, that Spirit/Ultimate can block even while exhausted."
+    ]
+  },
+  "BS33-U083": {
+    "th": "ทลายครามกงล้อสวรรค์",
+    "name": "Indigo-Shattering Heavenly Wheel",
+    "effects": [
+      "Destroy 1 opposing Spirit each with cost 0/3/5. For each 1 Spirit destroyed by this effect, put 1 core from the Void into your Reserve."
+    ]
+  },
+  "BS33-C060": {
+    "th": "No.43 แบร์บุ๊ค",
+    "name": "No.43 Bearbook",
+    "effects": [
+      "[Your Main Step]: When one of your Spirits with Showdown is summoned, put 1 core other than a Soul Core from your trash into your Reserve.",
+      "If a Soul Core is on your field, all your Spirits with Showdown get BP +3000."
+    ]
+  },
+  "BS33-C066": {
+    "th": "No.15 นิวลากูน",
+    "name": "No.15 New Lagoon",
+    "effects": [
+      "(At the Start of Your Main Step): You can put 1 Ultimate card from your hand in your Removed Zone face-up to draw 1 card. Until the end of the game, that card put face-up can be used as if it were in your hand.",
+      "[Your End Step]: When your trash has a Soul Core, refresh 3 of your white Spirits/Ultimates."
+    ]
+  },
+  "BS33-C070": {
+    "th": "No.2 บลูฟอเรส",
+    "name": "No.2 Blue Forest",
+    "effects": [
+      "[Your Attack Step]: When an opposing Spirit is destroyed by an effect of one of your [Beast Head] Spirits/Ultimates, put 2 cores from the Void onto your field.",
+      "[Opponent's End Step]: When your field has a Soul Core, your opponent discards cards of their choice from their hand until they have 3 cards or less in their hand."
+    ]
+  },
+  "BS33-U067": {
+    "th": "ยานรบเครื่องกล ฟุทสึโนะมิทามะ",
+    "name": "Machine Warship Futsunomitama",
+    "effects": [
+      "[Soul Burst] After you lose Life: Return 1 opposing Spirit to its owner's hand. After this effect resolves, deploy this Nexus card without paying its cost.",
+      "All players cannot put cores from the Void onto their Life.",
+      "(When Destroyed): Return this Nexus to your hand."
+    ]
+  },
+  "BS33-U071": {
+    "th": "อามิตะเนียวไรโช",
+    "name": "Amita-Nyorai Raisho",
+    "effects": [
+      "[Soul Burst] After your opponent's hand increases by an opposing effect: Destroy 1 opposing Spirit with cost 8 or more. After this effect resolves, deploy this Nexus card without paying its cost.",
+      "(When Deployed): Put 1 core from the Void onto your Nexus.",
+      "If your \"Lotus King Senju\" is attacking, this Nexus is treated as 3 separate cards."
+    ]
+  },
+  "BS33-R061": {
+    "th": "ปราสาทมังกรใหญ่-ฮนมารุ",
+    "name": "Great Dragon Castle-Honmaru",
+    "effects": [
+      "[Soul Burst] After one of your Spirits is destroyed/depleted by the opponent: Destroy 1 opposing Spirit with 10000 BP or less. After this effect resolves, deploy this Nexus card without paying its cost.",
+      "[Your Attack Step]: All your Spirits get BP +3000.",
+      "[Your Draw Step]: The number of cards you draw +1."
+    ]
+  },
+  "BS33-C001": {
+    "th": "โดรามารุ",
+    "name": "Doramaru",
+    "effects": [
+      "[Your Main Step]: When you are about to summon a Spirit card with \"Samurai-Dragon\" or \"Soul-Dragon\" in its card name, this Spirit gains 1 additional red Gem."
+    ]
+  },
+  "BS33-C003": {
+    "th": "กุนซือ โดรเดอร์ดราก้อน",
+    "name": "Strategist Droder-Dragon",
+    "effects": [
+      "[Your Attack Step]: When a Spirit with any of Evolution, True-Rage, Showdown, Consecutive Blade, or Infinite Blade attacks, draw 1 card."
+    ]
+  },
+  "BS33-C004": {
+    "th": "ขุนศึกผู้งามสง่า เฮียวจินดราก้อน",
+    "name": "Graceful Warlord Hyojin Dragon",
+    "effects": [
+      "Showdown [Opponent's Start Step]: Compare this Spirit's BP with 1 opposing Spirit chosen by your opponent. A Spirit with lower or equal BP is destroyed. When only the opposing Spirit is destroyed, the following effect activates. ■ This turn, your opponent cannot summon Spirits/Ultimates/Braves with cost 4 or less."
+    ]
+  },
+  "BS33-C005": {
+    "th": "มูฉะเคราท็อพส์",
+    "name": "Musha-Keratops",
+    "effects": []
+  },
+  "BS33-C008": {
+    "th": "มังกรนภาตะวัน เร็นเกียว",
+    "name": "Sun-Sky Dragon Rengyo",
+    "effects": [
+      "Flash Evolution: You can move any number of cores from your Spirits onto this Spirit.",
+      "(When Attacking): When a Soul Core is placed on this Spirit by Evolution, destroy 1 opposing Spirit/Ultimate with 20000 BP or less. (Once per turn)"
+    ]
+  },
+  "BS33-C031": {
+    "th": "ซาดุโร่คาบุโทคาเกะ",
+    "name": "Saduro Kabutokage",
+    "effects": [
+      "If this Spirit has a Soul Core on it, all your Spirits with cost 4 or less gain \"Ultra Shield: Red/Blue — This Spirit is unaffected by effects of your opponent's red/blue Spirits/Ultimates/Nexuses/Magic.\""
+    ]
+  },
+  "BS33-C032": {
+    "th": "อชิการุกันเนอร์",
+    "name": "Ashigaru Gunner",
+    "effects": []
+  },
+  "BS33-C034": {
+    "th": "มูฉะลิซาร์ด",
+    "name": "Musha-Lizard",
+    "effects": [
+      "Spirit Soul: White When you summon an Ultimate card, this Spirit gains 1 additional white Gem.",
+      "(When Destroyed by the Opponent's Effect): You can reveal an Ultimate card from your hand to your opponent to put 3 cores from the Void on this Spirit."
+    ]
+  },
+  "BS33-C035": {
+    "th": "มังกรเครื่องกล ชิโรงาเนะดราก้อน",
+    "name": "Machine Dragon Shirogane-Dragon",
+    "effects": [
+      "(When Summoned): Return 1 opposing Spirit to its owner's hand. If a Soul Core was used to pay the summon cost, also you can reveal the top 4 cards of your deck. Add all Ultimate cards from the revealed cards to your hand. Return the remaining cards to the bottom of your deck in any order."
+    ]
+  },
+  "BS33-C038": {
+    "th": "แปดอัศวินเก็นจิ โอโมดากะ-เดอะ-บูชิโด",
+    "name": "Genji Eight Knights Omodaka-the-Bushido",
+    "effects": [
+      "All your Spirits with \"Genji\" in their card name gain \"[When Attacking] You can return 1 opposing Spirit with 10000 BP or less to its owner's hand to have this Spirit not be blocked by opposing Spirits.\""
+    ]
+  },
+  "BS33-C039": {
+    "th": "E-วัลเชอร์",
+    "name": "E-Vulture",
+    "effects": [
+      "[Soul Burst] After one of your Spirits/Ultimates is destroyed by the opponent: Return 1 opposing Nexus to its owner's hand. After this effect resolves, summon this Spirit card without paying its cost.",
+      "If this Spirit has a Soul Core on it, all your [Mech Beast] Spirits get BP +4000."
+    ]
+  },
+  "BS33-C051": {
+    "th": "เจ้าแห่งน้ำ โอตโตะ",
+    "name": "Lord of Water Otto",
+    "effects": [
+      "The cores on all your [Beast Head] Spirits/Ultimates cannot be reduced to 1 core or less by your opponent."
+    ]
+  },
+  "BS33-C052": {
+    "th": "เทริโนะสุเกะแห่งคนขายยา",
+    "name": "Terinosuke the Medicine Seller",
+    "effects": [
+      "Spirit Soul: Blue When you summon an Ultimate card, this Spirit gains 1 additional blue Gem.",
+      "[Your Main Step]: When one of your [Beast Head] Spirits/Ultimates is summoned, if a Soul Core was used to pay the summon cost, put 1 core from the Void on this Spirit."
+    ]
+  },
+  "BS33-C053": {
+    "th": "มูฉะชายฝั่ง คิริซาเมะ",
+    "name": "Coastal Musha Kirisame",
+    "effects": [
+      "(When Attacking): Draw 1 card. Then, discard 1 card from your hand. When this Spirit has a Soul Core on it, also destroy 1 opposing Spirit with cost 3 or less."
+    ]
+  },
+  "BS33-C054": {
+    "th": "นักรบกระแสน้ำ เซย์จูโร่",
+    "name": "Current Warrior Seijuro",
+    "effects": [
+      "[Your Attack Step]: When an opposing Spirit is destroyed by an effect of one of your [Beast Head] Spirits/Ultimates, draw 2 cards. Then, discard 1 card from your hand.",
+      "(When Attacking): Destroy 1 opposing Spirit with cost 4 or less."
+    ]
+  },
+  "BS33-C056": {
+    "th": "ซาโซริซัน",
+    "name": "Sasorisan",
+    "effects": [
+      "(When Attacking): You can send the Soul Core on one of your [Insectoid] Spirits to your trash to destroy 1 opposing Spirit with cost equal to or less than that of the Spirit the Soul Core was sent from."
+    ]
+  },
+  "BS33-C059": {
+    "th": "มัดโควเซรัส",
+    "name": "Mudcowceras",
+    "effects": []
+  },
+  "BS33-U002": {
+    "th": "โฮมุแรดคอล",
+    "name": "Homuradcol",
+    "effects": [
+      "This Spirit's color and Gem are also treated as green.",
+      "After one of your Bursts is activated: If the activated Burst was a green card, refresh 1 of your green Spirits."
+    ]
+  }
+}

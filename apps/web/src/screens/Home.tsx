@@ -25,6 +25,8 @@ import { CardDetail } from '../components/CardDetail';
 import { createPortal } from 'react-dom';
 import { portalRoot } from '../portal';
 import { ReportButton } from '../components/ReportDialog';
+import { t } from '../i18n';
+import { cardName } from '../i18n/cards';
 
 /** ช่องทางคอมมูนิตี้ของเกม (Discord) */
 export const COMMUNITY_URL = 'https://discord.gg/8PASnBSGdm';
@@ -89,7 +91,7 @@ function Showcase() {
       {/* ชื่อการ์ดที่แสดง */}
       <div className="absolute right-8 bottom-8 text-right">
         <div className="text-[11px] tracking-[0.4em] text-sky-200/70">X-RARE</div>
-        <div className="text-lg font-black text-white drop-shadow">{pairs[i]!.map((no) => db.get(no).name).join(' · ')}</div>
+        <div className="text-lg font-black text-white drop-shadow">{pairs[i]!.map((no) => cardName(db.get(no))).join(' · ')}</div>
       </div>
     </div>
   );
@@ -108,7 +110,7 @@ function ProfilePlate() {
       <button
         type="button"
         onClick={() => (sfx('click'), setAccountOpen(true))}
-        title="บัญชีของฉัน"
+        title={t('บัญชีของฉัน')}
         className="group flex items-center gap-3 self-start rounded-r-2xl border border-l-0 border-sky-300/30 bg-gradient-to-r from-slate-950/95 to-slate-900/70 py-2 pr-6 pl-5 text-left shadow-[0_0_24px_rgba(56,189,248,0.15)] backdrop-blur transition hover:border-sky-300/60 hover:shadow-[0_0_28px_rgba(56,189,248,0.3)]"
       >
         <AvatarImg cardNo={avatar} className="h-14 w-14 shrink-0 rounded-xl ring-2 ring-yellow-300/80 shadow-[0_0_14px_rgba(250,204,21,0.4)] transition group-hover:brightness-110" />
@@ -190,9 +192,9 @@ function NewsBanner() {
   const slides: NewsSlide[] = [
     {
       key: 'update',
-      tag: 'อัปเดต',
+      tag: t('อัปเดต'),
       tagClass: 'from-sky-300 to-sky-500',
-      title: `เวอร์ชัน ${latest.version}`,
+      title: t('เวอร์ชัน {v}', { v: latest.version }),
       sub: latest.items[0] ?? '',
       glow: '#38bdf8',
       cards: [],
@@ -201,20 +203,20 @@ function NewsBanner() {
     // ชุดการ์ดที่เพิ่งเปิดให้เล่น: สไลด์ละ Box (BS / SD)
     ...boxes.map((b) => ({
       key: `box-${b.set}`,
-      tag: b.title.startsWith('Starter') ? 'STARTER DECK ใหม่' : 'ชุดการ์ดใหม่',
+      tag: b.title.startsWith('Starter') ? t('STARTER DECK ใหม่') : t('ชุดการ์ดใหม่'),
       tagClass: b.title.startsWith('Starter') ? 'from-amber-300 to-orange-500' : 'from-fuchsia-400 to-rose-500',
       title: b.title,
-      sub: `การ์ด ${b.total} ใบ เล่นได้แล้ว${b.highlights[0] ? ` · การ์ดเด่น ${db.get(b.highlights[0]).name}` : ''} · แตะเพื่อดูทั้งหมด`,
+      sub: `${t('การ์ด {n} ใบ เล่นได้แล้ว', { n: b.total })}${b.highlights[0] ? ` · ${t('การ์ดเด่น {name}', { name: cardName(db.get(b.highlights[0])) })}` : ''} · ${t('แตะเพื่อดูทั้งหมด')}`,
       glow: GLOW[b.color] ?? GLOW.blue!,
       cards: b.highlights,
-      open: { title: `${b.title} · ${b.total} ใบ`, cardNos: b.all },
+      open: { title: `${b.title} · ${t('{n} ใบ', { n: b.total })}`, cardNos: b.all },
     })),
     {
       key: 'starter',
       tag: 'STARTER DECK',
       tagClass: 'from-amber-400 to-orange-500',
-      title: `Starter Deck ${starters.length} เด็ค`,
-      sub: `${starters.map((id) => deckInfo(id).label.replace('Starter Deck ', 'SD')).join(' · ')} · เด็คละ ${deckSize(starters[0]!)} ใบ เล่นได้ทันที`,
+      title: t('Starter Deck {n} เด็ค', { n: starters.length }),
+      sub: `${starters.map((id) => deckInfo(id).label.replace('Starter Deck ', 'SD')).join(' · ')} · ${t('เด็คละ {n} ใบ เล่นได้ทันที', { n: deckSize(starters[0]!) })}`,
       glow: deckColor(starters[0]!),
       cards: starters.slice(0, 3).map((id) => deckCover(id)),
     },
@@ -237,7 +239,7 @@ function NewsBanner() {
           style={{ background: `linear-gradient(110deg, ${s.glow}44, #0b1020 55%)`, animation: 'fx-chain-pop 0.35s ease-out both' }}
           onClick={s.open ? () => (sfx('click'), setViewing(s.open!)) : undefined}
           role={s.open ? 'button' : undefined}
-          title={s.open ? 'ดูการ์ดทั้งหมด' : undefined}
+          title={s.open ? t('ดูการ์ดทั้งหมด') : undefined}
         >
           <div className={`absolute top-0 left-0 rounded-br-lg bg-gradient-to-r px-3 py-0.5 text-xs font-black text-slate-950 ${s.tagClass}`}>{s.tag}</div>
           <div className={`absolute top-8 left-8 z-10 ${s.cards.length > 0 || s.big ? 'max-w-[56%]' : 'right-8'}`}>
@@ -253,10 +255,10 @@ function NewsBanner() {
         </div>
         {slides.length > 1 && (
           <>
-            <button type="button" aria-label="ข่าวก่อนหน้า" onClick={() => setI((i - 1 + slides.length) % slides.length)} className="absolute top-1/2 left-1 z-20 -translate-y-1/2 rounded-full bg-black/50 px-2 py-1 text-white hover:bg-black/80">
+            <button type="button" aria-label={t('ข่าวก่อนหน้า')} onClick={() => setI((i - 1 + slides.length) % slides.length)} className="absolute top-1/2 left-1 z-20 -translate-y-1/2 rounded-full bg-black/50 px-2 py-1 text-white hover:bg-black/80">
               ‹
             </button>
-            <button type="button" aria-label="ข่าวถัดไป" onClick={() => setI((i + 1) % slides.length)} className="absolute top-1/2 right-1 z-20 -translate-y-1/2 rounded-full bg-black/50 px-2 py-1 text-white hover:bg-black/80">
+            <button type="button" aria-label={t('ข่าวถัดไป')} onClick={() => setI((i + 1) % slides.length)} className="absolute top-1/2 right-1 z-20 -translate-y-1/2 rounded-full bg-black/50 px-2 py-1 text-white hover:bg-black/80">
               ›
             </button>
           </>
@@ -296,9 +298,9 @@ function CardListDialog({ title, cardNos, onClose }: { title: string; cardNos: s
       <div className="hud-panel flex h-full max-h-[760px] w-full max-w-[1180px] flex-col overflow-hidden rounded-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3 border-b border-white/10 px-5 py-3">
           <div className="text-lg font-black text-white">{title}</div>
-          <div className="text-sm text-slate-400">{cards.length} ใบ · คลิกการ์ดเพื่อดูเอฟเฟกต์</div>
+          <div className="text-sm text-slate-400">{t('{n} ใบ · คลิกการ์ดเพื่อดูเอฟเฟกต์', { n: cards.length })}</div>
           <button type="button" onClick={onClose} className={`${BTN.secondary} ml-auto !px-3 !py-1 text-sm`}>
-            ปิด
+            {t('ปิด')}
           </button>
         </div>
         <div className="flex min-h-0 flex-1">
@@ -310,7 +312,7 @@ function CardListDialog({ title, cardNos, onClose }: { title: string; cardNos: s
                 // เลือกด้วยคลิกเท่านั้น (เดิมชี้แล้วเปลี่ยน: เลื่อนเมาส์ไปอ่านเอฟเฟกต์แล้วโดนใบอื่น · เจ้าของโปรเจกต์รายงาน)
                 onClick={() => setPick(c.cardNo)}
                 className={`cursor-pointer rounded-md transition ${pick === c.cardNo ? 'ring-2 ring-yellow-300' : 'ring-1 ring-white/10 hover:ring-sky-300'}`}
-                title={c.name}
+                title={cardName(c)}
               >
                 <CardArt cardNo={c.cardNo} className="w-full rounded-md" />
               </button>
@@ -348,15 +350,15 @@ export function SoloMenu({ onClose, onTutorial, onBot, tutorialLeft }: { onClose
       <div className="hud-panel flex flex-col gap-4 rounded-2xl p-6" onClick={(e) => e.stopPropagation()}>
         <div>
           <div className="text-xs tracking-[0.3em] text-sky-300">SOLO</div>
-          <div className="text-2xl font-black text-white">เล่นคนเดียว</div>
+          <div className="text-2xl font-black text-white">{t('เล่นคนเดียว')}</div>
         </div>
         <div className="flex flex-wrap gap-3">
-          {item('TUTORIAL', 'บทเรียนพื้นฐาน · เรียนวิธีเล่นทีละขั้น', onTutorial, tutorialLeft ? 'NEW' : undefined)}
-          {item('VS BOT', 'ดวลกับบอท (ทดลอง) · เลือกเด็คทั้งสองฝ่าย', onBot)}
+          {item('TUTORIAL', t('บทเรียนพื้นฐาน · เรียนวิธีเล่นทีละขั้น'), onTutorial, tutorialLeft ? 'NEW' : undefined)}
+          {item('VS BOT', t('ดวลกับบอท (ทดลอง) · เลือกเด็คทั้งสองฝ่าย'), onBot)}
         </div>
         <div className="flex justify-end">
           <button type="button" className={BTN.secondary} onClick={onClose}>
-            ปิด
+            {t('ปิด')}
           </button>
         </div>
       </div>
@@ -392,16 +394,16 @@ export function LocalSetup({ onClose, vsBot }: { onClose: () => void; vsBot?: bo
       <div className="hud-panel flex max-w-4xl flex-col gap-4 rounded-2xl p-6" onClick={(e) => e.stopPropagation()}>
         <div>
           <div className="text-xs tracking-[0.3em] text-sky-300">{vsBot ? 'VS BOT' : 'LOCAL DUEL'}</div>
-          <div className="text-2xl font-black text-white">{vsBot ? 'ดวลกับบอท (ทดลอง)' : 'เล่นเครื่องเดียว (สองคนสลับกัน)'}</div>
+          <div className="text-2xl font-black text-white">{vsBot ? t('ดวลกับบอท (ทดลอง)') : t('เล่นเครื่องเดียว (สองคนสลับกัน)')}</div>
         </div>
         {vsBot && (
           <div className="flex flex-wrap gap-2">
             {(
               [
                 ['1v1', '1VS1', ''],
-                ['2v2', '2VS2', 'เรา + บอทคู่หู สู้บอท 2 ตัว'],
-                ['1v2', '1VS2', 'เราคนเดียวสู้บอท 2 ตัว (ไลฟ์ 10, คอร์ +2, จั่ว 2)'],
-                ['2v1', '2VS1', 'เรา + บอทคู่หู สู้บอทตัวเดียว (บอทไลฟ์ 10, คอร์ +2, จั่ว 2)'],
+                ['2v2', '2VS2', t('เรา + บอทคู่หู สู้บอท 2 ตัว')],
+                ['1v2', '1VS2', t('เราคนเดียวสู้บอท 2 ตัว (ไลฟ์ 10, คอร์ +2, จั่ว 2)')],
+                ['2v1', '2VS1', t('เรา + บอทคู่หู สู้บอทตัวเดียว (บอทไลฟ์ 10, คอร์ +2, จั่ว 2)')],
               ] as const
             ).map(([m, label, tip]) => (
               <button
@@ -419,34 +421,34 @@ export function LocalSetup({ onClose, vsBot }: { onClose: () => void; vsBot?: bo
         <div className={`flex flex-col gap-4 ${team ? 'max-h-[52vh] overflow-y-auto pr-1' : ''}`}>
           {team && vsBot
             ? [
-                row('เด็คของเรา', pick.p1, (id) => setPick({ ...pick, p1: id })),
-                ...(mode !== '1v2' ? [row('เด็คเพื่อนร่วมทีม (บอท)', partners.p1, (id) => setPartners({ ...partners, p1: id }))] : []),
-                row(mode === '2v1' ? 'เด็คของบอท' : 'เด็คคู่แข่งคนที่ 1 (บอท)', pick.p2, (id) => setPick({ ...pick, p2: id })),
-                ...(mode !== '2v1' ? [row('เด็คคู่แข่งคนที่ 2 (บอท)', partners.p2, (id) => setPartners({ ...partners, p2: id }))] : []),
+                row(t('เด็คของเรา'), pick.p1, (id) => setPick({ ...pick, p1: id })),
+                ...(mode !== '1v2' ? [row(t('เด็คเพื่อนร่วมทีม (บอท)'), partners.p1, (id) => setPartners({ ...partners, p1: id }))] : []),
+                row(mode === '2v1' ? t('เด็คของบอท') : t('เด็คคู่แข่งคนที่ 1 (บอท)'), pick.p2, (id) => setPick({ ...pick, p2: id })),
+                ...(mode !== '2v1' ? [row(t('เด็คคู่แข่งคนที่ 2 (บอท)'), partners.p2, (id) => setPartners({ ...partners, p2: id }))] : []),
               ]
             : (['p1', 'p2'] as const).map((p) =>
-                row(vsBot ? (p === 'p1' ? 'เด็คของเรา' : 'เด็คของบอท') : `เด็คผู้เล่น ${p === 'p1' ? '1' : '2'}`, pick[p], (id) => setPick({ ...pick, [p]: id })),
+                row(vsBot ? (p === 'p1' ? t('เด็คของเรา') : t('เด็คของบอท')) : t('เด็คผู้เล่น {n}', { n: p === 'p1' ? '1' : '2' }), pick[p], (id) => setPick({ ...pick, [p]: id })),
               )}
         </div>
         {vsBot && (
           <div>
-            <div className="mb-2 text-sm font-bold text-slate-300">ความเก่งของบอท</div>
+            <div className="mb-2 text-sm font-bold text-slate-300">{t('ความเก่งของบอท')}</div>
             <div className="flex items-center gap-1">
               {Array.from({ length: 6 }, (_, i) => (
                 <button key={i} type="button" title={`★${i + 1}`} onClick={() => setLevel(i + 1)} className="text-3xl transition hover:scale-110">
                   <Icon name="star" className={i < level ? (i === 5 ? 'fill-rose-400 text-rose-400' : 'fill-yellow-300 text-yellow-300') : 'text-slate-600'} />
                 </button>
               ))}
-              <span className="ml-2 text-sm text-slate-300">★{level}{level === 6 ? ' · คิดล่วงหน้า (ยากที่สุด)' : level === 5 ? ' · เต็มที่' : ''}</span>
+              <span className="ml-2 text-sm text-slate-300">★{level}{level === 6 ? ` · ${t('คิดล่วงหน้า (ยากที่สุด)')}` : level === 5 ? ` · ${t('เต็มที่')}` : ''}</span>
             </div>
           </div>
         )}
         <div className="flex justify-end gap-2">
           <button type="button" className={BTN.secondary} onClick={onClose}>
-            ยกเลิก
+            {t('ยกเลิก')}
           </button>
           <button type="button" className={`${BTN.primary} px-8`} onClick={() => (vsBot ? startVsBot(pick, { level, ...(partnerPick ? { partners: partnerPick } : {}) }) : startLocal(pick))}>
-            เริ่มดวล!
+            {t('เริ่มดวล!')}
           </button>
         </div>
       </div>
@@ -459,13 +461,13 @@ export function LocalSetup({ onClose, vsBot }: { onClose: () => void; vsBot?: bo
 function InstallSteps() {
   const kind = browserKind();
   const steps: Record<ReturnType<typeof browserKind>, { title: string; items: React.ReactNode[] }> = {
-    ios: { title: 'ติดตั้งบน iPhone / iPad', items: ['เปิดหน้านี้ด้วย Safari', <>กดปุ่ม <b>แชร์</b> ⬆ ด้านล่าง/บนของจอ</>, <>เลือก <b>เพิ่มไปยังหน้าจอโฮม</b></>] },
-    android: { title: 'ติดตั้งบน Android', items: ['เปิดหน้านี้ด้วย Chrome', <>กดเมนู <b>⋮</b> มุมขวาบน</>, <>เลือก <b>ติดตั้งแอป</b> หรือ <b>เพิ่มลงในหน้าจอหลัก</b></>] },
-    edge: { title: 'ติดตั้งบน Microsoft Edge', items: [<>กดไอคอน <b>⊕ / ติดตั้งแอป</b> ท้ายช่องที่อยู่เว็บ</>, <>หรือเมนู <b>…</b> → <b>แอป</b> → <b>ติดตั้งไซต์นี้เป็นแอป</b></>] },
-    chrome: { title: 'ติดตั้งบน Google Chrome', items: [<>กดไอคอน <b>ติดตั้ง</b> (จอมีลูกศร) ท้ายช่องที่อยู่เว็บ</>, <>หรือเมนู <b>⋮</b> → <b>แคสต์ บันทึก และแชร์</b> → <b>ติดตั้งหน้าเว็บเป็นแอป</b></>] },
-    safari: { title: 'ติดตั้งบน Safari (Mac)', items: [<>เมนู <b>ไฟล์</b> → <b>เพิ่มไปยัง Dock</b></>] },
-    firefox: { title: 'Firefox ยังติดตั้งเว็บแอปไม่ได้', items: ['เปิดหน้านี้ด้วย Chrome หรือ Edge แล้วกดปุ่มติดตั้งอีกครั้ง'] },
-    other: { title: 'ติดตั้งเป็นแอป', items: ['เปิดหน้านี้ด้วย Chrome / Edge (PC, Android) หรือ Safari (iPhone)', 'แล้วกดปุ่มติดตั้งอีกครั้ง'] },
+    ios: { title: t('ติดตั้งบน iPhone / iPad'), items: [t('เปิดหน้านี้ด้วย Safari'), <>{t('กดปุ่ม')} <b>{t('แชร์')}</b> ⬆ {t('ด้านล่าง/บนของจอ')}</>, <>{t('เลือก')} <b>{t('เพิ่มไปยังหน้าจอโฮม')}</b></>] },
+    android: { title: t('ติดตั้งบน Android'), items: [t('เปิดหน้านี้ด้วย Chrome'), <>{t('กดเมนู')} <b>⋮</b> {t('มุมขวาบน')}</>, <>{t('เลือก')} <b>{t('ติดตั้งแอป')}</b> {t('หรือ')} <b>{t('เพิ่มลงในหน้าจอหลัก')}</b></>] },
+    edge: { title: t('ติดตั้งบน Microsoft Edge'), items: [<>{t('กดไอคอน')} <b>{t('⊕ / ติดตั้งแอป')}</b> {t('ท้ายช่องที่อยู่เว็บ')}</>, <>{t('หรือเมนู')} <b>…</b> → <b>{t('แอป')}</b> → <b>{t('ติดตั้งไซต์นี้เป็นแอป')}</b></>] },
+    chrome: { title: t('ติดตั้งบน Google Chrome'), items: [<>{t('กดไอคอน')} <b>{t('ติดตั้ง')}</b> {t('(จอมีลูกศร) ท้ายช่องที่อยู่เว็บ')}</>, <>{t('หรือเมนู')} <b>⋮</b> → <b>{t('แคสต์ บันทึก และแชร์')}</b> → <b>{t('ติดตั้งหน้าเว็บเป็นแอป')}</b></>] },
+    safari: { title: t('ติดตั้งบน Safari (Mac)'), items: [<>{t('เมนู')} <b>{t('ไฟล์')}</b> → <b>{t('เพิ่มไปยัง Dock')}</b></>] },
+    firefox: { title: t('Firefox ยังติดตั้งเว็บแอปไม่ได้'), items: [t('เปิดหน้านี้ด้วย Chrome หรือ Edge แล้วกดปุ่มติดตั้งอีกครั้ง')] },
+    other: { title: t('ติดตั้งเป็นแอป'), items: [t('เปิดหน้านี้ด้วย Chrome / Edge (PC, Android) หรือ Safari (iPhone)'), t('แล้วกดปุ่มติดตั้งอีกครั้ง')] },
   };
   const s = steps[kind];
   return (
@@ -490,15 +492,15 @@ function InstallButton() {
         type="button"
         onClick={() => (mode === 'prompt' ? void install().then((ok) => !ok && setHelp(true)) : setHelp((v) => !v))}
         className="flex h-10 items-center gap-1.5 rounded-full border border-yellow-300/60 bg-gradient-to-b from-amber-300 to-amber-600 px-4 text-sm font-black text-slate-950 shadow-[0_0_14px_rgba(250,204,21,0.45)] hover:brightness-110"
-        title="ติดตั้งเป็นแอปบนเครื่องนี้"
+        title={t('ติดตั้งเป็นแอปบนเครื่องนี้')}
       >
-        ⬇ ติดตั้งแอป
+        ⬇ {t('ติดตั้งแอป')}
       </button>
       {help && (
         <div className="absolute top-12 right-0 z-50 w-72 rounded-xl border border-sky-300/40 bg-slate-950/95 p-4 text-sm text-slate-200 shadow-2xl">
           <InstallSteps />
           <button type="button" onClick={() => setHelp(false)} className="mt-3 w-full rounded-lg bg-slate-800 py-1 text-xs hover:bg-slate-700">
-            ปิด
+            {t('ปิด')}
           </button>
         </div>
       )}
@@ -535,11 +537,11 @@ export function Home() {
         <ProfilePlate />
 
         <nav className="flex flex-col gap-1 pl-16">
-          {localInProgress && <MenuItem title="CONTINUE" sub="เล่นเกมเครื่องเดียวต่อ" onClick={() => setScreen('game')} />}
-          <MenuItem big title="DUEL" sub="ดวลออนไลน์กับเพื่อน" onClick={() => setScreen('lobby')} disabled={!onlineAvailable} badge={onlineAvailable ? 'ONLINE' : undefined} />
-          <MenuItem title="SOLO" sub="เนื้อเรื่อง · บทเรียน · ดวลกับบอท" onClick={() => setScreen('solo')} badge={tutorialLeft ? 'NEW' : undefined} />
-          <MenuItem title="DECK" sub="เด็คของฉัน · จัดเด็ค · ของตกแต่ง" onClick={() => setScreen('mydeck')} />
-          {!onlineAvailable && <p className="mt-1 text-xs text-amber-300/80">ยังไม่ได้ตั้งค่า Firebase: ดวลออนไลน์ไม่ได้</p>}
+          {localInProgress && <MenuItem title="CONTINUE" sub={t('เล่นเกมเครื่องเดียวต่อ')} onClick={() => setScreen('game')} />}
+          <MenuItem big title="DUEL" sub={t('ดวลออนไลน์กับเพื่อน')} onClick={() => setScreen('lobby')} disabled={!onlineAvailable} badge={onlineAvailable ? 'ONLINE' : undefined} />
+          <MenuItem title="SOLO" sub={t('เนื้อเรื่อง · บทเรียน · ดวลกับบอท')} onClick={() => setScreen('solo')} badge={tutorialLeft ? 'NEW' : undefined} />
+          <MenuItem title="DECK" sub={t('เด็คของฉัน · จัดเด็ค · ของตกแต่ง')} onClick={() => setScreen('mydeck')} />
+          {!onlineAvailable && <p className="mt-1 text-xs text-amber-300/80">{t('ยังไม่ได้ตั้งค่า Firebase: ดวลออนไลน์ไม่ได้')}</p>}
         </nav>
 
         <div className="pl-6">
@@ -557,14 +559,14 @@ export function Home() {
           target="_blank"
           rel="noopener noreferrer"
           className="flex h-10 items-center gap-1.5 rounded-full border border-indigo-300/50 bg-indigo-500/20 px-3 text-xs font-bold text-indigo-100 hover:bg-indigo-500/35 hover:text-white"
-          title="เข้าร่วมคอมมูนิตี้ Discord"
+          title={t('เข้าร่วมคอมมูนิตี้ Discord')}
         >
           <Icon name="chat" className="text-base" />
           Discord
         </a>
         <FriendsButton />
         <ReportButton
-          label="แจ้งปัญหา"
+          label={t('แจ้งปัญหา')}
           className="flex h-10 items-center gap-1.5 rounded-full border border-rose-300/50 bg-rose-500/15 px-3 text-xs font-bold text-rose-100 hover:bg-rose-500/30 hover:text-white"
         />
         <InstallButton />
@@ -573,7 +575,7 @@ export function Home() {
             onlineAvailable ? 'border-emerald-300/40 bg-emerald-500/10 text-emerald-200' : 'border-slate-500/40 bg-black/40 text-slate-400'
           }`}
         >
-          {onlineAvailable ? '● เซิร์ฟเวอร์พร้อม' : '○ ออฟไลน์'}
+          {onlineAvailable ? t('● เซิร์ฟเวอร์พร้อม') : t('○ ออฟไลน์')}
         </span>
         <button
           type="button"
@@ -582,7 +584,7 @@ export function Home() {
             setSound(sfxSettings());
           }}
           className="flex h-10 w-10 items-center justify-center rounded-full border border-sky-300/40 bg-black/50 text-lg text-sky-100 hover:text-white"
-          title="เสียงประกอบ"
+          title={t('เสียงประกอบ')}
         >
           {sound.on ? '🔊' : '🔇'}
         </button>
@@ -590,7 +592,7 @@ export function Home() {
           type="button"
           onClick={() => setSettings(true)}
           className="flex h-10 w-10 items-center justify-center rounded-full border border-sky-300/40 bg-black/50 text-sky-100 hover:text-white"
-          title="ตั้งค่า (กราฟิก / เสียง / การเล่น)"
+          title={t('ตั้งค่า (กราฟิก / เสียง / การเล่น)')}
         >
           <Icon name="settings" />
         </button>

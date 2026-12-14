@@ -1,0 +1,349 @@
+{
+  "BS31-C077": {
+    "th": "ฮานุรุกามะ",
+    "name": "Hanurukama",
+    "effects": [
+      "(When this Brave is Summoned): Put 1 core from the Void into your Reserve.",
+      "[Braved] (When Attacking): If this Spirit has a Soul Core on it, your opponent cannot activate Bursts."
+    ]
+  },
+  "BS31-U078": {
+    "th": "คาราคุริโอโอคามิ",
+    "name": "Karakuri Ookami",
+    "effects": [
+      "[Braved] (When Attacking): Exhaust 1 opposing Spirit. If this Spirit has a Soul Core on it, also when this Spirit wins a BP comparison and destroys an opposing Spirit in battle, this Spirit refreshes."
+    ]
+  },
+  "BS31-R103": {
+    "th": "เคล็ดวิชาเคลื่อนย้ายในพริบตา",
+    "name": "Secret Art: Instant Shift",
+    "effects": [
+      "Refresh 1 of your [Wind Ninja] Spirits. If a Soul Core was used to pay the cost, also refresh all your Spirits with the same name as the Spirit refreshed by this effect."
+    ]
+  },
+  "BS31-C104": {
+    "th": "เคล็ดวิชาปลดปล่อยวายุ",
+    "name": "Secret Art: Wind Release",
+    "effects": [
+      "Exhaust 1 opposing Spirit/Ultimate that has no Soul Core on it. Then, this turn, 1 of your Spirits gets BP +5000."
+    ]
+  },
+  "BS31-C105": {
+    "th": "เคล็ดวิชาสลับร่างแทนกาย",
+    "name": "Secret Art: Substitution",
+    "effects": [
+      "This turn, when one of your Spirits is destroyed, exhaust 1 opposing Spirit. If a Soul Core was used to pay the cost, also all your Spirits that are destroyed return to your hand.",
+      "If a Soul Core was used to pay the cost, exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS31-C089": {
+    "th": "No.22 ไซเลนท์ฮิล",
+    "name": "No.22 Silent Hill",
+    "effects": [
+      "[Opponent's Attack Step]: When your Life takes damage, for each 1 core lost from your Life, draw 1 card.",
+      "[Your Attack Step]: If this Nexus has a Soul Core on it, you can use your Quick with cores from your Spirits/Ultimates/Nexuses."
+    ]
+  },
+  "BS31-C090": {
+    "th": "ลมหวนกรรโชกแรง",
+    "name": "Fierce Returning Gale",
+    "effects": [
+      "[Your End Step]: Refresh 2 of your [Insectoid]/[Wind Ninja] Spirits.",
+      "When one of your Spirits is destroyed, exhaust 1 opposing Spirit/Ultimate."
+    ]
+  },
+  "BS31-X03": {
+    "th": "ผู้นำแห่งผีเสื้อราตรีสวมเกราะ คุวากะสเลเยอร์",
+    "name": "Armored Night Butterfly Leader Kuwaga-Slayer",
+    "effects": [
+      "(When Attacking): Put 1 core from the Void on this Spirit.",
+      "(When Attacking/Blocking): You can send the Soul Core on this Spirit to your Reserve to reveal the top 3 cards of your deck. Summon any number of [Wind Ninja] Spirit/Brave cards from the revealed cards without paying their costs. Return the cards you do not summon and the remaining revealed cards to the bottom of your deck in any order."
+    ]
+  },
+  "BS31-C025": {
+    "th": "นินจาผีเสื้อราตรีสวมเกราะ ฮ็อปปะ",
+    "name": "Armored Night Butterfly Ninja Hoppa",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "If this Spirit has a Soul Core on it, this Spirit gets BP +3000."
+    ]
+  },
+  "BS31-C026": {
+    "th": "อุสุลัคกี้",
+    "name": "Usulucky",
+    "effects": []
+  },
+  "BS31-C027": {
+    "th": "มารสายลม ชิโนบิริกะ",
+    "name": "Wind Demon Shinobirika",
+    "effects": [
+      "[Your Attack Step]: When one of your [Wind Ninja] Spirits with a Soul Core on it attacks, return 1 exhausted opposing Spirit/Ultimate to its owner's hand."
+    ]
+  },
+  "BS31-C028": {
+    "th": "นินจาผีเสื้อราตรีสวมเกราะ ทคคุริวอสพ์",
+    "name": "Armored Night Butterfly Ninja Takkuri Wasp",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on this Spirit. If this Spirit was summoned from your deck, also exhaust 1 opposing Spirit/Ultimate."
+    ]
+  },
+  "BS31-R029": {
+    "th": "มารวายุ นินโควโชว",
+    "name": "Wind Demon Ninkoushou",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "(When Summoned): Exhaust 1 opposing Spirit. If a Soul Core was used to pay the summon cost, also put 1 core from the Void on this Spirit."
+    ]
+  },
+  "BS31-C030": {
+    "th": "นินจาเขี้ยวพิศวง รับแพนเธอร์",
+    "name": "Mystic Fang Ninja Rub-Panther",
+    "effects": [
+      "(When Attacking/Blocking): Put 1 core from the Void on this Spirit.",
+      "If your Reserve has a Soul Core, this Spirit gets BP +4000."
+    ]
+  },
+  "BS31-U031": {
+    "th": "นินจาผีเสื้อราตรีสวมเกราะ ชูริคาบุโตะ",
+    "name": "Armored Night Butterfly Ninja Shurikabuto",
+    "effects": [
+      "(When Attacking): You can send the Soul Core on this Spirit to your Reserve to reveal the top 1 card of your deck. When that card is a [Wind Ninja] Spirit card, you can summon it without paying its cost. If you do not summon it, or it is another card, return it to the bottom of your deck."
+    ]
+  },
+  "BS31-C032": {
+    "th": "นินจาผีเสื้อราตรีสวมเกราะ คุซาริคามะ",
+    "name": "Armored Night Butterfly Ninja Kusarikama",
+    "effects": [
+      "(When Summoned): Put 2 cores from the Void into your Reserve. If this Spirit was summoned from your deck, also your opponent discards 1 card of their choice from their hand.",
+      "(When Attacking/Blocking): Exhaust 2 opposing Ultimates."
+    ]
+  },
+  "BS31-U033": {
+    "th": "นินจาเขี้ยวพิศวง โคคุโร่",
+    "name": "Mystic Fang Ninja Kokuro",
+    "effects": [
+      "If your Reserve has a Soul Core, this Spirit gets BP +5000.",
+      "(When Attacking/Blocking): Exhaust 1 opposing Spirit/Ultimate."
+    ]
+  },
+  "BS31-M034": {
+    "th": "พระนักรบร่างประหลาด โซอุม",
+    "name": "Strange-Form Warrior Monk Soum",
+    "effects": [
+      "Flash [Either Attack Step]: You can exhaust 1 of your [Composite] Spirits to exhaust 1 opposing Spirit/Ultimate.",
+      "[Opponent's Refresh Step]: All opposing Spirits/Ultimates with cost 8 or more cannot be refreshed."
+    ]
+  },
+  "BS31-C035": {
+    "th": "เอลเดอร์มูส",
+    "name": "Elder Moose",
+    "effects": []
+  },
+  "BS31-M036": {
+    "th": "นินจาชั้นสูงผีเสื้อราตรีสวมเกราะ เบ็คโด",
+    "name": "Elite Armored Night Butterfly Ninja Bekdo",
+    "effects": [
+      "(When Summoned): You can put 1 core from the Void on each of 2 of your Spirits to exhaust 1 opposing Spirit/Ultimate.",
+      "(When Attacking): When this Spirit has a Soul Core on it, you can exhaust either 1 opposing Spirit with 10000 BP or less or 1 opposing Ultimate with 20000 BP or less to send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BSC20-M021": {
+    "th": "เหยี่ยวชุดเกราะ ชุยรัน-ฮอว์ค",
+    "name": "Armored Hawk Suiran-Hawk",
+    "effects": [
+      "You can summon this Brave card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "[Braved] If this Spirit has a Soul Core on it, this Spirit gains 1 additional green Gem."
+    ]
+  },
+  "BSC20-C022": {
+    "th": "เคล็ดวิชาปลดปล่อยเขียวขจี",
+    "name": "Secret Art: Verdant Release",
+    "effects": [
+      "Exhaust 1 opposing Spirit/Ultimate. If a Soul Core was used to pay the cost, also put 2 cores from the Void on 1 of your Spirits."
+    ]
+  },
+  "BSC20-U007": {
+    "th": "มารวายุ อามาซึบะ",
+    "name": "Wind Demon Amatsuba",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "(When Summoned): Refresh 1 of your Spirits with cost 5 or less. If a Soul Core was used to pay the summon cost, refresh 1 of your Spirits instead."
+    ]
+  },
+  "BSC20-U008": {
+    "th": "นินจาเขี้ยวพิศวง ทาจิคาเซะวูล์ฟ",
+    "name": "Mystic Fang Ninja Tachikaze Wolf",
+    "effects": [
+      "After you lose Life: Summon this Spirit card without paying its cost. When your Reserve has a Soul Core, also put 2 cores from the Void on this Spirit.",
+      "(When Attacking): Exhaust 1 opposing Spirit."
+    ]
+  },
+  "BSC20-R009": {
+    "th": "นินจาผีเสื้อราตรีสวมเกราะ โทบิคาเงะ",
+    "name": "Armored Night Butterfly Ninja Tobikage",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on each of your [Wind Ninja]/[Insectoid] Spirits.",
+      "[Your Attack Step]: If this Spirit has a Soul Core on it, your opponent cannot activate Bursts."
+    ]
+  },
+  "BSC22-U136": {
+    "th": "แฮนด์รีเวิร์ส",
+    "name": "Hand Reverse",
+    "effects": [
+      "Discard your entire hand (at least 1 card). Then, for each 1 card in your opponent's hand, draw 1 card. If a Soul Core was used to pay the cost, also draw 1 more card.",
+      "This turn, 1 Spirit gets BP +3000."
+    ]
+  },
+  "BSC22-X03": {
+    "th": "ดุ๊คคิงเทารอส",
+    "name": "Duke King Taurus",
+    "effects": [
+      "(When Summoned): For each 1 of your Spirits, put 1 core from the Void on this Spirit.",
+      "(When Attacking): When the opposing Spirit battling this Spirit is destroyed/depleted, send 1 core from your opponent's Life to their trash. You can send the Soul Core on this Spirit to your Reserve to ensure that, this battle, your opponent cannot use Flash effects."
+    ]
+  },
+  "BSC22-R061": {
+    "th": "เอปวิป",
+    "name": "Epwip",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void into your Reserve. If a Soul Core was used to pay the summon cost, also put 2 more cores from the Void into your trash."
+    ]
+  },
+  "PX-X15": {
+    "th": "ราชาผึ้ง ฟง-นี้ด",
+    "name": "Bee King Fong-Nid",
+    "effects": [
+      "(When Summoned): Put 3 cores from the Void on this Spirit.",
+      "(When Attacking): Exhaust any number of opposing Spirits with a total BP of 10000 or less.",
+      "(When Attacking): When your opponent loses Life, you can send 3 cores on this Spirit to your trash to refresh this Spirit."
+    ]
+  },
+  "PX-X14": {
+    "th": "จักรพรรดิศึก ก็อดสเลเยอร์-ดราก้อน",
+    "name": "Battle Emperor Godslayer-Dragon",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Nexus. When a Nexus is destroyed by this effect, this Spirit refreshes.",
+      "(When Attacking/Blocking): When battling an opposing Spirit with \"God\" in its card name, this Spirit gets BP +5000.",
+      "(When Attacking): Designate 1 opposing Spirit; you can attack that Spirit."
+    ]
+  },
+  "SD31-C012": {
+    "th": "เท็ปโปนานะฟุชิ",
+    "name": "Teppo Nanafushi",
+    "effects": [
+      "(When this Brave is Summoned): You can discard your entire hand (at least 1 card) to draw cards equal to the number of cards in your opponent's hand."
+    ]
+  },
+  "SD31-C013": {
+    "th": "เคล็ดวิชาปลดปล่อยพสุธา",
+    "name": "Secret Art: Earth Release",
+    "effects": [
+      "Exhaust 1 opposing Spirit. If a Soul Core was used to pay the cost, also the Spirit exhausted by this effect cannot be refreshed until the end of the next [Opponent's Refresh Step]."
+    ]
+  },
+  "SD31-U014": {
+    "th": "ชูริเคนพันเล่ม",
+    "name": "Thousand Shuriken",
+    "effects": [
+      "[Soul Burst] After your opponent's hand increases by an opposing effect: Exhaust 2 opposing Spirits and put 2 cores from the Void into your Reserve. Then, you can pay this card's cost to activate its Flash effect.",
+      "This turn, 1 Spirit gets BP +4000."
+    ]
+  },
+  "SD31-R015": {
+    "th": "แปลงร่างสลับกายคู่",
+    "name": "Dual Transformation Body Swap",
+    "effects": [
+      "[Soul Burst] After you lose Life: Exhaust 1 opposing Spirit/Ultimate. If this Burst was activated by Catalyze, also you can summon up to 2 [Wind Ninja] Spirit cards from your hand without paying their costs. Then, you can pay this card's cost to activate its Flash effect.",
+      "Exhaust all opposing Spirits/Ultimates with cost 4 or less."
+    ]
+  },
+  "SD31-C001": {
+    "th": "นินจาผีเสื้อราตรีสวมเกราะ โนมิคาเงะ",
+    "name": "Armored Night Butterfly Ninja Nomikage",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only."
+    ]
+  },
+  "SD31-X01": {
+    "th": "นินจาสลาตัน คิริคาเงะ",
+    "name": "Ninja Slatan Kirikage",
+    "effects": [
+      "[Either Attack Step]: You can pay the entire summon cost of this Spirit card in your hand with 1 Soul Core from your Reserve, and summon it by placing cores from your Reserve on it.",
+      "Catalyze: Green (When Attacking): You can send the Soul Core on this Spirit to your trash to activate 1 of your green Soul Bursts.",
+      "(When Attacking): Exhaust 1 opposing Spirit."
+    ]
+  },
+  "SD31-U002": {
+    "th": "นินจาผีเสื้อราตรีสวมเกราะ นามิเทนโท",
+    "name": "Armored Night Butterfly Ninja Namitento",
+    "effects": [
+      "(When Destroyed): Exhaust 1 opposing Spirit. When this Spirit has a Soul Core on it, also exhaust 1 more opposing Spirit."
+    ]
+  },
+  "SD31-C003": {
+    "th": "นักบวชนินจา ฮิกุราชิ",
+    "name": "Ninja Priest Higurashi",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on this Spirit.",
+      "(When Destroyed by the Opponent): Exhaust all opposing Spirits with cost 3 or less."
+    ]
+  },
+  "SD31-C004": {
+    "th": "นินจาเขี้ยวพิศวง คาทานะเซล",
+    "name": "Mystic Fang Ninja Katanasel",
+    "effects": []
+  },
+  "SD31-U005": {
+    "th": "ชิโนบิโคงาเนะ",
+    "name": "Shinobi Kogane",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on this Spirit. If a Soul Core was used to pay the summon cost, also put 1 more core from the Void on a Spirit of yours other than this Spirit."
+    ]
+  },
+  "SD31-C006": {
+    "th": "นินจาผีเสื้อราตรีสวมเกราะ กิริโชว",
+    "name": "Armored Night Butterfly Ninja Kirishou",
+    "effects": [
+      "If this Spirit has a Soul Core on it, all your [Wind Ninja] Spirits get BP +4000.",
+      "When your opponent draws a card, this Spirit refreshes."
+    ]
+  },
+  "SD31-U007": {
+    "th": "มารวายุ เบนิมาโทอิ",
+    "name": "Wind Demon Benimatoi",
+    "effects": [
+      "(When Attacking): Put 1 core from the Void into your Reserve. When this Spirit has a Soul Core on it, also exhaust 1 opposing Spirit."
+    ]
+  },
+  "SD31-C008": {
+    "th": "นินจาเขี้ยวพิศวง เซนโดกิสึเนะ",
+    "name": "Mystic Fang Ninja Sendokitsune",
+    "effects": [
+      "Catalyze: All Colors (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your Soul Bursts.",
+      "(When Attacking): Exhaust 1 opposing Spirit."
+    ]
+  },
+  "SD31-U009": {
+    "th": "นินจาชั้นสูงแห่งมารวายุ ไฮวินด์",
+    "name": "Elite Wind Demon Ninja High Wind",
+    "effects": [
+      "[Soul Burst] After you lose Life: Refresh 1 of your [Wind Ninja] Spirits. After this effect resolves, summon this Spirit card without paying its cost.",
+      "(When Attacking): When the battle ends, you can return this Spirit to your hand. When this Spirit returns to your hand by this effect, you can set 1 card with a Burst effect from your hand."
+    ]
+  },
+  "SD31-M010": {
+    "th": "ชิโนบิโชกุน คุโระฮางาเนะ",
+    "name": "Shinobi Shogun Kurohagane",
+    "effects": [
+      "[Soul Burst] After one of your Spirits is destroyed/depleted by the opponent: Exhaust 1 opposing Spirit. If this Burst was activated by Catalyze, also exhaust 1 more opposing Spirit/Ultimate. After this effect resolves, summon this Spirit card without paying its cost.",
+      "[Your Attack Step]: When your opponent's Life takes damage from an attack by one of your [Wind Ninja] Spirits with a Soul Core on it, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "SD31-U011": {
+    "th": "นินจาเขี้ยวพิศวงชั้นสูง เฮียวโซวกะ",
+    "name": "Elite Mystic Fang Ninja Hyousouka",
+    "effects": [
+      "(When Summoned): Exhaust 3 opposing Spirits/Ultimates."
+    ]
+  }
+}

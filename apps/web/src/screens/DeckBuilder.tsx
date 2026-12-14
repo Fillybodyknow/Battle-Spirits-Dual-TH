@@ -9,6 +9,8 @@ import { CardDetail } from '../components/CardDetail';
 import { BackButton, CardArt } from './shared';
 import { byTypeCost, FilterBar, FilterPanel, useCardFilters } from './DeckFilters';
 import { askConfirm } from '../components/ConfirmDialog';
+import { t, tr } from '../i18n';
+import { cardName, replaceCardNames } from '../i18n/cards';
 
 const MAX = DEFAULT_DECK_RULES.maxCopiesPerName;
 const MIN = DEFAULT_DECK_RULES.minCards;
@@ -19,15 +21,15 @@ const limText = (lim: number) => (lim === Infinity ? '∞' : String(lim));
 function errorText(e: DeckError): string {
   switch (e.code) {
     case 'TOO_FEW_CARDS':
-      return `ต้องมีอย่างน้อย ${e.min} ใบ (ตอนนี้ ${e.total})`;
+      return t('ต้องมีอย่างน้อย {min} ใบ (ตอนนี้ {total})', { min: e.min, total: e.total });
     case 'TOO_MANY_COPIES':
-      return `${e.name} ใส่ได้ไม่เกิน ${e.max} ใบ`;
+      return t('{name} ใส่ได้ไม่เกิน {max} ใบ', { name: replaceCardNames(e.name), max: e.max });
     case 'RESTRICTED':
-      return e.max === 0 ? `${e.name} ถูกห้ามใช้ (Banlist)` : `${e.name} ถูกจำกัดไว้ ${e.max} ใบ (Banlist)`;
+      return e.max === 0 ? t('{name} ถูกห้ามใช้ (Banlist)', { name: replaceCardNames(e.name) }) : t('{name} ถูกจำกัดไว้ {max} ใบ (Banlist)', { name: replaceCardNames(e.name), max: e.max });
     case 'UNKNOWN_CARD':
-      return `ไม่รู้จักการ์ด ${e.cardNo}`;
+      return t('ไม่รู้จักการ์ด {cardNo}', { cardNo: e.cardNo });
     default:
-      return 'จำนวนการ์ดไม่ถูกต้อง';
+      return t('จำนวนการ์ดไม่ถูกต้อง');
   }
 }
 
@@ -44,9 +46,9 @@ export function BanBadge({ level, className = '' }: { level: 0 | 1 | 2; classNam
       className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 leading-none font-black text-white shadow-[0_1px_4px_rgba(0,0,0,0.6)] ring-2 ring-white ${
         level === 0 ? 'text-[9px]' : 'text-[12px]'
       } ${className}`}
-      title={BAN_LABEL[level]}
+      title={tr(BAN_LABEL[level])}
     >
-      {level === 0 ? 'ห้าม' : level}
+      {level === 0 ? t('ห้าม') : level}
     </span>
   );
 }
@@ -66,8 +68,8 @@ export function DeckBuilder() {
     const saved = deckView.startsWith('u:') ? loadMyDecks().find((d) => d.id === deckView.slice(2)) : undefined;
     if (saved) return { id: saved.id, name: saved.name, entries: saved.entries };
     const starter = STARTER_DECKS[deckView];
-    if (starter) return { id: null, name: `${starter.label} (แก้ไข)`, entries: starter.entries.map((e) => ({ ...e })) };
-    return { id: null, name: 'เด็คใหม่', entries: [] };
+    if (starter) return { id: null, name: t('{name} (แก้ไข)', { name: starter.label }), entries: starter.entries.map((e) => ({ ...e })) };
+    return { id: null, name: t('เด็คใหม่'), entries: [] };
   });
   const [dirty, setDirty] = useState(false);
   const [focus, setFocus] = useState<string>(() => draft.entries[0]?.cardNo ?? db.all()[0]!.cardNo);
@@ -176,7 +178,7 @@ export function DeckBuilder() {
   /** ยังไม่บันทึก: ถามก่อนทิ้งการแก้ไข */
   const leave = (then: () => void) => {
     if (dirty) {
-      void askConfirm('ยังไม่ได้บันทึกเด็คนี้ ทิ้งการแก้ไขหรือไม่?', { confirm: 'ทิ้งการแก้ไข', danger: true }).then((ok) => ok && then());
+      void askConfirm(t('ยังไม่ได้บันทึกเด็คนี้ ทิ้งการแก้ไขหรือไม่?'), { confirm: t('ทิ้งการแก้ไข'), danger: true }).then((ok) => ok && then());
       return;
     }
     then();
@@ -193,21 +195,21 @@ export function DeckBuilder() {
   };
   const save = () => {
     const id = draft.id ?? newDeckId();
-    const name = draft.name.trim() || 'เด็คใหม่';
+    const name = draft.name.trim() || t('เด็คใหม่');
     saveMyDeck({ id, name, entries: draft.entries, updated: Date.now() });
     setDraft({ ...draft, id, name });
     setMyDecks(loadMyDecks());
     setDirty(false);
-    flash(check.valid ? 'บันทึกแล้ว' : 'บันทึกแล้ว (เด็คยังไม่ครบกติกา เลือกเล่นไม่ได้จนกว่าจะครบ)');
+    flash(check.valid ? t('บันทึกแล้ว') : t('บันทึกแล้ว (เด็คยังไม่ครบกติกา เลือกเล่นไม่ได้จนกว่าจะครบ)'));
   };
   const remove_ = () => {
     const id = draft.id;
     if (!id) return;
-    void askConfirm(`ลบเด็ค "${draft.name}"?`, { confirm: 'ลบเด็ค', danger: true }).then((ok) => {
+    void askConfirm(t('ลบเด็ค "{name}"?', { name: draft.name }), { confirm: t('ลบเด็ค'), danger: true }).then((ok) => {
       if (!ok) return;
       deleteMyDeck(id);
       setMyDecks(loadMyDecks());
-      setDraft({ id: null, name: 'เด็คใหม่', entries: [] });
+      setDraft({ id: null, name: t('เด็คใหม่'), entries: [] });
       setDirty(false);
     });
   };
@@ -217,10 +219,10 @@ export function DeckBuilder() {
     <div className="game-bg relative flex h-screen min-w-[1200px] flex-col overflow-hidden">
       {/* ---------------- แถบบน: ชื่อเด็ค / บันทึก (เลือก/สร้าง/คัดลอกเด็คทำที่หน้าเด็คของฉัน) */}
       <header className="flex items-center gap-4 pt-5 pr-6">
-        <BackButton onClick={() => leave(() => (useGame.getState().setScreen(useGame.getState().deckReturn), useGame.setState({ deckReturn: 'home' })))} label={{ lobby: 'กลับหน้า DUEL', mydeck: 'เด็คของฉัน', solo: 'กลับไปที่ด่าน' }[useGame.getState().deckReturn as string] ?? 'หน้าหลัก'} />
+        <BackButton onClick={() => leave(() => (useGame.getState().setScreen(useGame.getState().deckReturn), useGame.setState({ deckReturn: 'home' })))} label={{ lobby: t('กลับหน้า DUEL'), mydeck: t('เด็คของฉัน'), solo: t('กลับไปที่ด่าน') }[useGame.getState().deckReturn as string] ?? t('หน้าหลัก')} />
         <div className="shrink-0">
           <div className="text-xs tracking-[0.4em] text-sky-300">DECK BUILDER</div>
-          <div className="text-2xl font-black text-white italic">จัดเด็ค</div>
+          <div className="text-2xl font-black text-white italic">{t('จัดเด็ค')}</div>
         </div>
         <div className="ml-auto flex items-center gap-3">
           <input
@@ -231,21 +233,21 @@ export function DeckBuilder() {
             }}
             maxLength={30}
             className="w-56 rounded-lg bg-slate-900 px-3 py-2 text-sm font-bold text-white ring-1 ring-sky-400/40 focus:ring-sky-300 focus:outline-none"
-            placeholder="ชื่อเด็ค"
+            placeholder={t('ชื่อเด็ค')}
           />
           <span
             className={`rounded-full px-3 py-1 text-sm font-black ${check.valid ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}`}
-            title={check.errors.map(errorText).join('\n') || 'เด็คถูกกติกา'}
+            title={check.errors.map(errorText).join('\n') || t('เด็คถูกกติกา')}
           >
-            {total} / {MIN}+ ใบ {check.valid ? '✓' : ''}
+            {t('{total} / {min}+ ใบ', { total, min: MIN })} {check.valid ? '✓' : ''}
           </span>
           {draft.id && (
             <button type="button" className={BTN.ghost} onClick={remove_}>
-              ลบเด็ค
+              {t('ลบเด็ค')}
             </button>
           )}
           <button type="button" className={`${BTN.primary} px-6`} onClick={save} disabled={!dirty && !!draft.id}>
-            บันทึก
+            {t('บันทึก')}
           </button>
         </div>
       </header>
@@ -263,12 +265,12 @@ export function DeckBuilder() {
                   onClick={() => remove(focus)}
                   disabled={!draft.entries.some((e) => e.cardNo === focus)}
                   className="h-11 w-14 rounded-lg bg-rose-600 text-2xl font-black text-white shadow transition hover:bg-rose-500 active:scale-95 disabled:opacity-30"
-                  title="เอาออกจากเด็ค 1 ใบ"
+                  title={t('เอาออกจากเด็ค 1 ใบ')}
                 >
                   −
                 </button>
                 <div className="text-center leading-tight">
-                  <div className="text-xs text-slate-400">ในเด็ค</div>
+                  <div className="text-xs text-slate-400">{t('ในเด็ค')}</div>
                   <div className={`text-xl font-black ${n >= lim ? 'text-yellow-300' : 'text-white'}`}>
                     {n} / {limText(lim)}
                   </div>
@@ -278,7 +280,7 @@ export function DeckBuilder() {
                   onClick={() => add(focus)}
                   disabled={n >= lim}
                   className="h-11 w-14 rounded-lg bg-emerald-600 text-2xl font-black text-white shadow transition hover:bg-emerald-500 active:scale-95 disabled:opacity-30"
-                  title="ใส่ในเด็ค 1 ใบ"
+                  title={t('ใส่ในเด็ค 1 ใบ')}
                 >
                   +
                 </button>
@@ -297,7 +299,7 @@ export function DeckBuilder() {
         >
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>
-              การ์ดในเด็ค {total} ใบ · {draft.entries.length} ชนิด
+              {t('การ์ดในเด็ค {total} ใบ · {kinds} ชนิด', { total, kinds: draft.entries.length })}
             </span>
             {!check.valid && <span className="text-rose-300">{check.errors.map(errorText).join(' · ')}</span>}
           </div>
@@ -305,7 +307,7 @@ export function DeckBuilder() {
             {copies.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center gap-2 text-slate-500">
                 <span className="text-4xl">🂠</span>
-                <span>ลากการ์ดจากคลังด้านขวามาวางที่นี่ หรือกดการ์ดแล้วกด +</span>
+                <span>{t('ลากการ์ดจากคลังด้านขวามาวางที่นี่ หรือกดการ์ดแล้วกด +')}</span>
               </div>
             ) : (
               <div className="grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-1.5">
@@ -318,7 +320,7 @@ export function DeckBuilder() {
                     className={`relative touch-pan-y rounded-md transition hover:-translate-y-0.5 ${focus === cardNo ? 'ring-2 ring-yellow-300' : ''} ${
                       drag?.from === 'deck' && drag.cardNo === cardNo ? 'opacity-40' : ''
                     }`}
-                    title={db.get(cardNo).name}
+                    title={cardName(db.get(cardNo))}
                   >
                     <CardArt cardNo={cardNo} foil={foil} className="pointer-events-none aspect-[0.686] w-full" />
                     {BANLIST.cards[deckName(db.get(cardNo).name)] !== undefined && (
@@ -341,9 +343,9 @@ export function DeckBuilder() {
           <div className={`min-h-0 flex-1 overflow-y-auto pr-1 ${fl.open ? 'hidden' : ''}`}>
             {pool.length === 0 && (
               <div className="flex flex-col items-center gap-2 py-10 text-sm text-slate-400">
-                ไม่พบการ์ดที่ตรงกับตัวกรอง
+                {t('ไม่พบการ์ดที่ตรงกับตัวกรอง')}
                 <button type="button" onClick={fl.clear} className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-rose-600 hover:text-white">
-                  ล้างตัวกรองทั้งหมด
+                  {t('ล้างตัวกรองทั้งหมด')}
                 </button>
               </div>
             )}
@@ -361,7 +363,7 @@ export function DeckBuilder() {
                     onPointerDown={(e) => !full && startPress(e, c.cardNo, 'pool')}
                     onClick={() => pick(c.cardNo)}
                     className={`relative touch-pan-y rounded-md transition ${full ? 'opacity-40' : 'hover:-translate-y-0.5'} ${focus === c.cardNo ? 'ring-2 ring-yellow-300' : ''}`}
-                    title={ban !== undefined ? `${c.name} · Banlist: ${BAN_LABEL[ban]}` : full ? `${c.name} ครบ ${limText(lim)} ใบแล้ว` : c.name}
+                    title={ban !== undefined ? `${cardName(c)} · Banlist: ${tr(BAN_LABEL[ban])}` : full ? t('{name} ครบ {max} ใบแล้ว', { name: cardName(c), max: limText(lim) }) : cardName(c)}
                   >
                     <CardArt cardNo={c.cardNo} className="pointer-events-none aspect-[0.686] w-full" />
                     {r && <span className={`absolute top-0.5 right-0.5 rounded px-1 text-[9px] leading-tight font-black ${RARITY_BADGE[r.rank]}`}>{r.code}</span>}
@@ -388,7 +390,7 @@ export function DeckBuilder() {
               drag.from === 'pool' ? (drag.over ? 'bg-emerald-600' : 'bg-slate-700') : drag.over ? 'bg-slate-700' : 'bg-rose-600'
             }`}
           >
-            {drag.from === 'pool' ? (drag.over ? '+ ใส่ในเด็ค' : 'ลากเข้าเด็ค') : drag.over ? 'ลากออกนอกเด็ค' : '− เอาออก'}
+            {drag.from === 'pool' ? (drag.over ? t('+ ใส่ในเด็ค') : t('ลากเข้าเด็ค')) : drag.over ? t('ลากออกนอกเด็ค') : t('− เอาออก')}
           </span>
         </div>
       )}

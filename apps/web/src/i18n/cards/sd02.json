@@ -1,0 +1,10 @@
+{
+  "SD02-U017": {
+    "th": "สตรองดรอว์",
+    "name": "Strong Draw",
+    "effects": [
+      "Draw 3 cards. Then, choose and discard 2 cards from your hand.",
+      "This turn, 1 Spirit gets BP +3000."
+    ]
+  }
+}

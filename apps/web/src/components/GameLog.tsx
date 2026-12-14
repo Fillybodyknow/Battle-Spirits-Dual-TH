@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+import { cardName, effectText } from '../i18n/cards';
 import { useEffect, type ReactNode } from 'react';
 import type { TextEffect } from '@bs/cards';
 import type { GameEvent, GameState, PlayerId } from '@bs/engine';
@@ -99,16 +101,16 @@ export function buildRows(state: GameState, secret: (owner: PlayerId) => boolean
       case 'turnStarted':
         cur = null;
         battle = null;
-        rows.push({ kind: 'turn', id: id++, text: `เทิร์น ${e.turn}: ${playerLabel(e.player)}` });
+        rows.push({ kind: 'turn', id: id++, text: t('เทิร์น {n}: {player}', { n: e.turn, player: playerLabel(e.player) }) });
         break;
       case 'gameStarted':
-        rows.push({ kind: 'line', id: id++, text: `เริ่มเกม: ${playerLabel(e.firstPlayer)} เริ่มก่อน` });
+        rows.push({ kind: 'line', id: id++, text: t('เริ่มเกม: {player} เริ่มก่อน', { player: playerLabel(e.firstPlayer) }) });
         break;
       case 'phaseChanged':
       case 'battleEnded':
       case 'noBlock':
         cur = null;
-        if (e.type === 'noBlock' && battle) add(battle, 'ไม่ป้องกัน', 'mute', []);
+        if (e.type === 'noBlock' && battle) add(battle, t('ไม่ป้องกัน'), 'mute', []);
         if (e.type === 'battleEnded' || e.type === 'phaseChanged') battle = null;
         break;
       case 'flashPassed':
@@ -119,7 +121,7 @@ export function buildRows(state: GameState, secret: (owner: PlayerId) => boolean
           cur!.lines = effectLines(log, i, e.cardId, e.source);
           break;
         }
-        cur = newCard({ cardId: e.cardId, player: e.player, tag: 'เอฟเฟกต์', tagTone: 'effect', lines: effectLines(log, i, e.cardId, e.source) });
+        cur = newCard({ cardId: e.cardId, player: e.player, tag: t('เอฟเฟกต์'), tagTone: 'effect', lines: effectLines(log, i, e.cardId, e.source) });
         break;
       }
       case 'activated':
@@ -129,119 +131,119 @@ export function buildRows(state: GameState, secret: (owner: PlayerId) => boolean
         if (fresh() && cur!.cardId === e.cardId) {
           cur!.tag = e.timing === 'flash' ? 'Magic · Flash' : 'Magic';
           cur!.tagTone = 'magic';
-          add(cur, `ใช้ Magic (จ่าย ${e.paid})`, 'mute', []);
+          add(cur, t('ใช้ Magic (จ่าย {n})', { n: e.paid }), 'mute', []);
           break;
         }
         cur = newCard({ cardId: e.cardId, player: e.player, tag: e.timing === 'flash' ? 'Magic · Flash' : 'Magic', tagTone: 'magic', lines: effectLines(log, i, e.cardId, null) });
-        add(cur, `ใช้ Magic (จ่าย ${e.paid})`, 'mute', []);
+        add(cur, t('ใช้ Magic (จ่าย {n})', { n: e.paid }), 'mute', []);
         break;
       case 'burstActivated':
         cur = newCard({ cardId: e.cardId, player: e.player, tag: 'Burst', tagTone: 'burst', lines: effectLines(log, i, e.cardId, null) });
         break;
       case 'summoned':
         if (e.from || cur) {
-          add(null, e.from === 'burst' ? 'อัญเชิญ (จากเบิร์ส)' : 'อัญเชิญ', 'good', [e.cardId]);
+          add(null, e.from === 'burst' ? t('อัญเชิญ (จากเบิร์ส)') : t('อัญเชิญ'), 'good', [e.cardId]);
         } else {
           battle = null;
-          const c = newCard({ cardId: e.cardId, player: e.player, tag: e.quick ? 'อัญเชิญ · Quick' : 'อัญเชิญ', tagTone: 'summon' });
-          add(c, `จ่ายคอสต์ ${e.paid}`, 'mute', []);
+          const c = newCard({ cardId: e.cardId, player: e.player, tag: e.quick ? t('อัญเชิญ · Quick') : t('อัญเชิญ'), tagTone: 'summon' });
+          add(c, t('จ่ายคอสต์ {n}', { n: e.paid }), 'mute', []);
           cur = null;
         }
         break;
       case 'nexusDeployed': {
-        const c = newCard({ cardId: e.cardId, player: e.player, tag: 'วาง Nexus', tagTone: 'nexus' });
-        add(c, `จ่ายคอสต์ ${e.paid}`, 'mute', []);
+        const c = newCard({ cardId: e.cardId, player: e.player, tag: t('วาง Nexus'), tagTone: 'nexus' });
+        add(c, t('จ่ายคอสต์ {n}', { n: e.paid }), 'mute', []);
         cur = null;
         break;
       }
       case 'attackDeclared':
         cur = null;
-        battle = newCard({ cardId: e.attackerId, player: owner(e.attackerId), tag: 'โจมตี', tagTone: 'attack' });
+        battle = newCard({ cardId: e.attackerId, player: owner(e.attackerId), tag: t('โจมตี'), tagTone: 'attack' });
         break;
       case 'blockDeclared':
         cur = null;
-        if (battle) add(battle, 'ถูกป้องกันโดย', 'info', [e.blockerId]);
+        if (battle) add(battle, t('ถูกป้องกันโดย'), 'info', [e.blockerId]);
         else rows.push({ kind: 'line', id: id++, text: formatEvent(e, state) ?? '' });
         break;
       case 'lifeLost':
-        if (e.attack && battle) add(battle, `${playerLabel(e.player)} เสียไลฟ์ ${e.amount}`, 'bad', []);
-        else add(null, `${playerLabel(e.player)} เสียไลฟ์ ${e.amount}`, 'bad', []);
+        if (e.attack && battle) add(battle, t('{player} เสียไลฟ์ {n}', { player: playerLabel(e.player), n: e.amount }), 'bad', []);
+        else add(null, t('{player} เสียไลฟ์ {n}', { player: playerLabel(e.player), n: e.amount }), 'bad', []);
         break;
       case 'lifeGained':
-        add(null, `${playerLabel(e.player)} ได้ไลฟ์ ${e.amount}`, 'good', []);
+        add(null, t('{player} ได้ไลฟ์ {n}', { player: playerLabel(e.player), n: e.amount }), 'good', []);
         break;
       case 'destroyed': {
-        const verb = e.stays ? 'ถูกทำลายแต่คงอยู่' : 'ถูกทำลาย';
+        const verb = e.stays ? t('ถูกทำลายแต่คงอยู่') : t('ถูกทำลาย');
         // ผลการต่อสู้: ผู้ชนะเป็นต้นเหตุ (ไม่มีเอฟเฟกต์ที่กำลังทำงาน)
         if (!cur && battle && e.bySource && e.bySource !== e.cardId) {
-          add(battle, 'ชนะการต่อสู้', 'good', [e.bySource]);
-          add(battle, 'ถูกทำลาย', 'bad', [e.cardId]);
+          add(battle, t('ชนะการต่อสู้'), 'good', [e.bySource]);
+          add(battle, t('ถูกทำลาย'), 'bad', [e.cardId]);
           break;
         }
         add(null, verb, 'bad', [e.cardId]);
         break;
       }
       case 'depleted':
-        add(null, 'สูญสลาย', 'bad', [e.cardId]);
+        add(null, t('สูญสลาย'), 'bad', [e.cardId]);
         break;
       case 'bounced':
-        add(null, 'กลับขึ้นมือ', 'info', [e.cardId]);
+        add(null, t('กลับขึ้นมือ'), 'info', [e.cardId]);
         break;
       case 'returnedToDeck':
-        add(null, e.where === 'top' ? 'กลับบนสุดเด็ค' : 'กลับใต้สุดเด็ค', 'info', [e.cardId]);
+        add(null, e.where === 'top' ? t('กลับบนสุดเด็ค') : t('กลับใต้สุดเด็ค'), 'info', [e.cardId]);
         break;
       case 'cardsToDeckBottom':
-        add(null, 'ไปใต้สุดเด็ค', 'info', e.cardIds);
+        add(null, t('ไปใต้สุดเด็ค'), 'info', e.cardIds);
         break;
       case 'bpBuffed':
         add(null, bp(e.amount), e.amount >= 0 ? 'good' : 'bad', [e.cardId]);
         break;
       case 'exhausted':
-        add(null, 'เสื่อมสภาพ', 'info', [e.cardId]);
+        add(null, t('เสื่อมสภาพ'), 'info', [e.cardId]);
         break;
       case 'cardRefreshed':
-        add(null, 'ฟื้นสภาพ', 'good', [e.cardId]);
+        add(null, t('ฟื้นสภาพ'), 'good', [e.cardId]);
         break;
       case 'coresRemoved':
-        add(null, `ถอดคอร์ ${e.count} เม็ด (ไป${e.to === 'reserve' ? 'รีเสิร์ฟ' : e.to === 'trash' ? 'แทรช' : 'วอยด์'})`, 'bad', [e.cardId]);
+        add(null, e.to === 'reserve' ? t('ถอดคอร์ {n} เม็ด (ไปรีเสิร์ฟ)', { n: e.count }) : e.to === 'trash' ? t('ถอดคอร์ {n} เม็ด (ไปแทรช)', { n: e.count }) : t('ถอดคอร์ {n} เม็ด (ไปวอยด์)', { n: e.count }), 'bad', [e.cardId]);
         break;
       case 'coresToTrash':
-        add(null, `คอร์ ${e.count} เม็ดลงแทรช`, 'bad', [e.cardId]);
+        add(null, t('คอร์ {n} เม็ดลงแทรช', { n: e.count }), 'bad', [e.cardId]);
         break;
       case 'voidCore':
-        add(null, `${playerLabel(e.player)} ได้คอร์ ${e.count} เม็ด${e.cardId ? '' : ' (รีเสิร์ฟ)'}`, 'good', e.cardId ? [e.cardId] : []);
+        add(null, e.cardId ? t('{player} ได้คอร์ {n} เม็ด', { player: playerLabel(e.player), n: e.count }) : t('{player} ได้คอร์ {n} เม็ด (รีเสิร์ฟ)', { player: playerLabel(e.player), n: e.count }), 'good', e.cardId ? [e.cardId] : []);
         break;
       case 'milled':
-        add(null, `ทิ้งเด็ค${playerLabel(e.player)} ${e.cardIds.length} ใบ`, 'bad', e.cardIds);
+        add(null, t('ทิ้งเด็ค{player} {n} ใบ', { player: playerLabel(e.player), n: e.cardIds.length }), 'bad', e.cardIds);
         break;
       case 'cardsRevealed':
         for (const c of e.cardIds) cur?.revealed.add(c);
-        add(null, 'เปิด', 'info', e.cardIds);
+        add(null, t('เปิด'), 'info', e.cardIds);
         break;
       case 'cardToHand': {
         const seen = !secret(e.player) || e.from === 'trash' || !!cur?.revealed.has(e.cardId);
-        add(null, e.from === 'trash' ? 'จากแทรชขึ้นมือ' : 'ขึ้นมือ', 'good', [seen ? e.cardId : null]);
+        add(null, e.from === 'trash' ? t('จากแทรชขึ้นมือ') : t('ขึ้นมือ'), 'good', [seen ? e.cardId : null]);
         break;
       }
       case 'cardDrawn':
         if (!cur) break; // ดรอว์สเต็ป / มือเริ่ม: ไม่ต้องแสดง
-        add(null, `${playerLabel(e.player)} จั่ว`, 'good', [secret(e.player) ? null : e.cardId]);
+        add(null, t('{player} จั่ว', { player: playerLabel(e.player) }), 'good', [secret(e.player) ? null : e.cardId]);
         break;
       case 'discarded':
-        add(null, 'ทิ้งจากมือ', 'bad', [e.cardId]);
+        add(null, t('ทิ้งจากมือ'), 'bad', [e.cardId]);
         break;
       case 'cardLocked':
-        add(null, e.negated === 'only' ? 'สูญเสียเอฟเฟกต์' : e.negated === 'locked' ? 'สูญเสียเอฟเฟกต์ · โจมตี/ป้องกันไม่ได้' : 'โจมตี/ป้องกันไม่ได้ในเทิร์นนี้', 'bad', [e.cardId]);
+        add(null, e.negated === 'only' ? t('สูญเสียเอฟเฟกต์') : e.negated === 'locked' ? t('สูญเสียเอฟเฟกต์ · โจมตี/ป้องกันไม่ได้') : t('โจมตี/ป้องกันไม่ได้ในเทิร์นนี้'), 'bad', [e.cardId]);
         break;
       case 'braved':
-        add(null, 'รวมร่างกับ', 'good', [e.cardId, e.hostId]);
+        add(null, t('รวมร่างกับ'), 'good', [e.cardId, e.hostId]);
         break;
       case 'braveSeparated':
-        add(null, e.stays ? 'เบรฟแยกร่าง อยู่บนสนามต่อ' : e.to === 'hand' ? 'เบรฟกลับขึ้นมือพร้อมผู้รวมร่าง' : e.to ? 'เบรฟกลับเด็คพร้อมผู้รวมร่าง' : 'เบรฟลงแทรชพร้อมผู้รวมร่าง', 'info', [e.cardId]);
+        add(null, e.stays ? t('เบรฟแยกร่าง อยู่บนสนามต่อ') : e.to === 'hand' ? t('เบรฟกลับขึ้นมือพร้อมผู้รวมร่าง') : e.to ? t('เบรฟกลับเด็คพร้อมผู้รวมร่าง') : t('เบรฟลงแทรชพร้อมผู้รวมร่าง'), 'info', [e.cardId]);
         break;
       case 'uTrigger':
         cur?.revealed.add(e.revealedId);
-        add(null, `U Trigger คอสต์ ${e.cost}`, e.hit ? 'good' : 'mute', [e.revealedId], e.hit ? 'HIT' : 'Guard');
+        add(null, t('U Trigger คอสต์ {n}', { n: e.cost }), e.hit ? 'good' : 'mute', [e.revealedId], e.hit ? 'HIT' : 'Guard');
         break;
       case 'uTriggerBonus':
         add(null, e.bonus === 'critical' ? 'Critical Hit' : 'Double Hit', 'good', []);
@@ -253,37 +255,37 @@ export function buildRows(state: GameState, secret: (owner: PlayerId) => boolean
         add(null, 'Soul Drive', 'info', [e.cardId]);
         break;
       case 'burstDiscarded':
-        add(null, 'เบิร์สถูกทิ้ง', 'bad', [e.cardId]);
+        add(null, t('เบิร์สถูกทิ้ง'), 'bad', [e.cardId]);
         break;
       case 'magicNegated':
-        add(null, 'เอฟเฟกต์ไร้ผล', 'bad', [e.cardId]);
+        add(null, t('เอฟเฟกต์ไร้ผล'), 'bad', [e.cardId]);
         break;
       case 'effectsLostAll':
-        add(null, 'การ์ดบนสนามทั้งหมดสูญเสียเอฟเฟกต์ในเทิร์นนี้', 'bad', [e.bySource]);
+        add(null, t('การ์ดบนสนามทั้งหมดสูญเสียเอฟเฟกต์ในเทิร์นนี้'), 'bad', [e.bySource]);
         break;
       case 'evolved':
-        add(null, `Evolution (คอร์ ${e.count}${e.soul ? ' + โซลคอร์' : ''})`, 'good', [e.cardId]);
+        add(null, e.soul ? t('Evolution (คอร์ {n} + โซลคอร์)', { n: e.count }) : t('Evolution (คอร์ {n})', { n: e.count }), 'good', [e.cardId]);
         break;
       case 'mustBlock':
-        add(null, 'ต้องป้องกัน', 'info', [e.cardId]);
+        add(null, t('ต้องป้องกัน'), 'info', [e.cardId]);
         break;
       case 'soulToTrash':
-        add(null, 'โซลคอร์ลงแทรช', 'mute', [e.cardId]);
+        add(null, t('โซลคอร์ลงแทรช'), 'mute', [e.cardId]);
         break;
       case 'cardShown':
-        add(null, 'วางนอกมือ', 'info', [e.cardId]);
+        add(null, t('วางนอกมือ'), 'info', [e.cardId]);
         break;
       case 'songPlaced':
-        add(null, 'วางเพลงบนฟิลด์', 'good', [e.cardId]);
+        add(null, t('วางเพลงบนฟิลด์'), 'good', [e.cardId]);
         break;
       case 'songRemoved':
-        add(null, e.to === 'hand' ? 'เพลงกลับขึ้นมือ' : 'เพลงลงแทรช', 'info', [e.cardId]);
+        add(null, e.to === 'hand' ? t('เพลงกลับขึ้นมือ') : t('เพลงลงแทรช'), 'info', [e.cardId]);
         break;
       case 'onStage':
-        add(null, e.exhaustedInstead ? 'On Stage (เสื่อมสภาพแทน)' : 'On Stage', 'info', [e.cardId]);
+        add(null, e.exhaustedInstead ? t('On Stage (เสื่อมสภาพแทน)') : 'On Stage', 'info', [e.cardId]);
         break;
       case 'catalyze':
-        add(null, 'สั่งใช้เบิร์ส', 'info', [e.burstId]);
+        add(null, t('สั่งใช้เบิร์ส'), 'info', [e.burstId]);
         break;
       case 'gameOver':
         if (hideEnd) break;
@@ -340,7 +342,7 @@ function Thumb({ cardId, lines = [], big }: { cardId: string | null; lines?: num
   const size = big ? 'h-[4.4rem] w-[3.2rem]' : 'h-11 w-8';
   if (!cardId || !card) {
     return (
-      <span className={`${size} inline-block shrink-0`} title="การ์ดคว่ำ">
+      <span className={`${size} inline-block shrink-0`} title={t('การ์ดคว่ำ')}>
         <CardBack />
       </span>
     );
@@ -350,7 +352,7 @@ function Thumb({ cardId, lines = [], big }: { cardId: string | null; lines?: num
     <button
       type="button"
       data-log-card={cardId}
-      title={def.name}
+      title={cardName(def)}
       className={`${size} shrink-0 rounded-md transition hover:-translate-y-0.5 hover:ring-2 hover:ring-yellow-300/80`}
       onClick={() => inspect(cardId, lines, touch)}
       onMouseEnter={() => {
@@ -373,7 +375,7 @@ function EventCard({ row }: { row: Card }) {
   if (!card) return null;
   const def = db.get(card.cardNo);
   const effects = def.effects as TextEffect[];
-  const text = row.lines.map((i) => effects[i]?.text).filter(Boolean).join(' / ');
+  const text = row.lines.map((i) => { const x = effects[i]; return x && effectText(def, i, x.text); }).filter(Boolean).join(' / ');
   return (
     <li className={`rounded-lg bg-black/40 p-2 ring-1 ${row.player === 'p1' ? 'ring-sky-400/20' : 'ring-rose-400/20'}`}>
       <div className="flex gap-2">
@@ -383,7 +385,7 @@ function EventCard({ row }: { row: Card }) {
             <span className={`shrink-0 rounded px-1.5 text-[10px] leading-4 font-black ${TAG[row.tagTone]}`}>{row.tag}</span>
             <span className="truncate text-[11px] text-slate-400">{playerLabel(row.player)}</span>
           </div>
-          <div className="truncate text-sm font-bold text-white">{def.name}</div>
+          <div className="truncate text-sm font-bold text-white">{cardName(def)}</div>
           {text && <div className="line-clamp-3 text-[11px] leading-snug text-slate-300">{text}</div>}
         </div>
       </div>

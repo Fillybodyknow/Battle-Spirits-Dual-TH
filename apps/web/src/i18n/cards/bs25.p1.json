@@ -1,0 +1,365 @@
+{
+  "BS30-C055": {
+    "th": "ดาบโล่ดวงดาว อาร์คทูรัส",
+    "name": "Star Sword-Shield Arcturus",
+    "effects": [
+      "Spirit Soul: Red — When you summon an Ultimate card, this Spirit gains 1 additional red Gem.",
+      "[Braved] This Spirit/Ultimate cannot be returned from the field to the hand/deck by opposing effects."
+    ]
+  },
+  "BS30-R056": {
+    "th": "ขวานดาวใหญ่ อัลเดบารัน",
+    "name": "Great Star Axe Aldebaran",
+    "effects": [
+      "(When this Brave is Summoned): Destroy 1 Brave of an opposing Braved Spirit.",
+      "[Braved] (When Attacking while Braved): When this Ultimate's U Trigger is Guarded, destroy 1 opposing Spirit/Ultimate with 20000 BP or less."
+    ]
+  },
+  "BS30-C060": {
+    "th": "กระบองสงครามดวงดาว อัลจีบา",
+    "name": "Star War Club Algieba",
+    "effects": [
+      "[Braved] (When Battling): When battling an opposing Ultimate, this Spirit gets BP +5000.",
+      "[Braved] (When Attacking/Blocking): Put 1 core from the Void on this Ultimate."
+    ]
+  },
+  "BS30-R061": {
+    "th": "ดาบเทพแสงจันทร์ วิงออฟลูน่า",
+    "name": "Moonlight God Sword Wing of Luna",
+    "effects": [
+      "[Braved] This Brave is treated as having cost 2.",
+      "[Braved] (When Attacking while Braved): Return 1 opposing Spirit to its owner's hand. When your opponent has a Burst set, discard 1 opposing Burst and return 1 opposing Spirit to the top of its owner's deck instead."
+    ]
+  },
+  "BS30-C057": {
+    "th": "แส้ดาวอสรพิษ ซาบิก",
+    "name": "Serpent Star Whip Sabik",
+    "effects": [
+      "(When this Brave is Summoned): Send 1 core from 1 opposing Spirit/Ultimate with cost 3 or less to your opponent's Reserve.",
+      "[Braved] (When Attacking while Braved): Designate 1 exhausted Spirit/Ultimate; you can attack that Spirit/Ultimate."
+    ]
+  },
+  "BS30-R058": {
+    "th": "ดาบเทพดาวเสาร์ ซาเทิร์นสเลฟ",
+    "name": "Saturn God Sword Saturn Slave",
+    "effects": [
+      "[Braved] This Brave is treated as having cost 2.",
+      "[Braved] (When Attacking while Braved): You can use 1 U Trigger that activates when attacking from another Ultimate of any player as this Ultimate's U Trigger, up to 1 time per attack."
+    ]
+  },
+  "BS30-C059": {
+    "th": "ง้าวขุนเขาดวงดาว เบเนทแนช",
+    "name": "Star Mountain Glaive Benetnash",
+    "effects": [
+      "[Braved] (When Attacking while Braved): Exhaust 1 opposing Spirit.",
+      "[Braved] (When Attacking while Braved): Exhaust 1 opposing Ultimate."
+    ]
+  },
+  "BS30-X08": {
+    "th": "ดาบเทพดาวพฤหัส จูปิเตอร์เซเบอร์",
+    "name": "Jupiter God Sword Jupiter Saber",
+    "effects": [
+      "(When this Brave is Summoned): Put 1 core from the Void on each of your Ultimates.",
+      "[Braved] This Brave is treated as having cost 2.",
+      "[Braved] All your Ultimates that are not Braved get cost +2 and BP +5000, and can use their own [Braved] effects."
+    ]
+  },
+  "BS30-C062": {
+    "th": "ดาบดาวสวรรค์ เชดาร์",
+    "name": "Heavenly Star Sword Schedar",
+    "effects": [
+      "Spirit Soul: Yellow — When you summon an Ultimate card, this Spirit gains 1 additional yellow Gem.",
+      "[Braved] (When Attacking while Braved): 1 opposing Spirit/Ultimate in battle gets BP -4000."
+    ]
+  },
+  "BS30-C063": {
+    "th": "พัดพิณดวงดาว เวก้า",
+    "name": "Star Lyre-Fan Vega",
+    "effects": [
+      "(When this Brave is Summoned): This turn, 1 opposing Spirit/Ultimate loses all effects and cannot gain new effects.",
+      "[Braved] (When Destroyed by the Opponent): You can return this Brave to your hand to have this Spirit/Ultimate stay on the field exhausted."
+    ]
+  },
+  "BS30-C064": {
+    "th": "กระบองกระดูกมังกร คาโนปุส",
+    "name": "Dragon Bone Club Canopus",
+    "effects": [
+      "Spirit Soul: Blue — When you summon an Ultimate card, this Spirit gains 1 additional blue Gem.",
+      "[Braved] (When Attacking while Braved): This Spirit/Ultimate is treated as being at its own maximum LV."
+    ]
+  },
+  "BS30-R065": {
+    "th": "ดาบปืนดวงดาว แอนทาเรส",
+    "name": "Star Gunblade Antares",
+    "effects": [
+      "The \"(When Summoned)\" effects of all players do not activate.",
+      "[Braved] (When Attacking while Braved): This Spirit/Ultimate gets BP +3000. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): This Spirit/Ultimate gains 1 additional green Gem."
+    ]
+  },
+  "BS30-C072": {
+    "th": "เบิร์นนิ่งซอร์ด",
+    "name": "Burning Sword",
+    "effects": [
+      "Summon 1 Brave card from your hand, Braving it directly with your [Sword Master] Ultimate, to refresh that Ultimate."
+    ]
+  },
+  "BS30-C073": {
+    "th": "เฟลมมีทิเออร์",
+    "name": "Flame Meteor",
+    "effects": [
+      "Choose one: destroy all opposing Spirits with 3000 BP or less; or destroy all opposing Ultimates with 6000 BP or less."
+    ]
+  },
+  "BS30-C078": {
+    "th": "ฟิวจ์บลาสต์",
+    "name": "Fuse Blast",
+    "effects": [
+      "Choose one: return 1 opposing Nexus to the top of its owner's deck; or return 1 Brave of an opposing Braved Spirit/Ultimate to the top of its owner's deck."
+    ]
+  },
+  "BS30-R079": {
+    "th": "ดรีมเกลเชีย",
+    "name": "Dream Glacia",
+    "effects": [
+      "After your opponent's hand increases by an opposing effect: For each card added to your opponent's hand when this Burst activated, return 1 opposing Spirit to its owner's hand. Then, you can pay this card's cost to activate its Flash effect.",
+      "Refresh 1 of your Spirits."
+    ]
+  },
+  "BS30-U074": {
+    "th": "ดาร์คแมทเทอร์",
+    "name": "Dark Matter",
+    "effects": [
+      "After one of your Spirits/Ultimates is destroyed by the opponent: Return up to 6 purple cards from your trash to either the top or the bottom of your deck, in any order, and draw 1 card. Then, you can pay this card's cost to activate its Flash effect.",
+      "Destroy 1 Brave of an opposing Braved Spirit/Ultimate."
+    ]
+  },
+  "BS30-R075": {
+    "th": "เนโครไบรต์",
+    "name": "Necrobite",
+    "effects": [
+      "Trigger Counter: When your opponent's U Trigger hits, you can use the following effect of this Magic card in your hand before the hit takes effect: Send 1 core of an opposing Ultimate to your opponent's Reserve. Also, if the card that hit is a purple card, it is treated as Guard.",
+      "Summon 1 purple Spirit/Ultimate/Brave card with cost 3 or less from your trash without paying its cost."
+    ]
+  },
+  "BS30-U076": {
+    "th": "นีดเดิลไรด์",
+    "name": "Needle Ride",
+    "effects": [
+      "1 \"Needle Ride\" in your trash returns to your hand in [Your End Step]. (Once per turn)",
+      "This battle, 1 of your [Insectoid] Spirits gets BP +3000. While battling an opposing Ultimate, that Spirit also gets BP +7000."
+    ]
+  },
+  "BS30-C077": {
+    "th": "ลีฟไบนด์",
+    "name": "Leaf Bind",
+    "effects": [
+      "Exhaust 1 opposing Spirit/Ultimate. When an Ultimate is exhausted by this effect, that Ultimate does not refresh during your opponent's next Refresh Step."
+    ]
+  },
+  "BS30-C080": {
+    "th": "เอเลเมนทัลเบิร์น",
+    "name": "Elemental Burn",
+    "effects": [
+      "This turn, 1 opposing Spirit/Ultimate gets BP -10000. Destroy an Ultimate that became BP 0 due to this effect."
+    ]
+  },
+  "BS30-C081": {
+    "th": "เฟเธอร์ล็อค",
+    "name": "Feather Lock",
+    "effects": [
+      "This turn, all Ultimates without the [Divine Spirit] family cannot attack/block."
+    ]
+  },
+  "BS30-R082": {
+    "th": "อบิสซัลเคาน์เตอร์",
+    "name": "Abyssal Counter",
+    "effects": [
+      "Trigger Counter: When your opponent's U Trigger hits, you can use the following effect of this Magic card in your hand before the hit takes effect: If the card that hit is a green/blue card, destroy 1 Ultimate in battle with cost 7/9/11.",
+      "Choose one: destroy 1 Brave of an opposing Braved Spirit; or destroy 1 opposing Spirit/Ultimate with cost 3 or less."
+    ]
+  },
+  "BS30-C083": {
+    "th": "กรีดธันเดอร์",
+    "name": "Greed Thunder",
+    "effects": [
+      "After your opponent's hand increases by an opposing effect: When your opponent has 5 or more cards in hand, your opponent discards their entire hand, then your opponent draws 2 cards. Then, you can pay this card's cost to activate its Flash effect.",
+      "Destroy any number of opposing Spirits with a total cost of 5 or less."
+    ]
+  },
+  "BS30-C066": {
+    "th": "เครื่องตรวจจับดาบกระบี่แห่งมังกรแดง",
+    "name": "Red Dragon Saber Detector",
+    "effects": [
+      "[Your Draw Step]: The number of cards you draw +1. After drawing, discard 1 card from your hand.",
+      "Flash [Either Attack Step]: Exhaust this Nexus to reveal the top 2 cards of your deck. Add 1 red [Saber] Brave card from among them to your hand. Return the remaining cards to the bottom of your deck in any order."
+    ]
+  },
+  "BS30-C071": {
+    "th": "ทวีปพลิกผัน",
+    "name": "Continent of Upheaval",
+    "effects": [
+      "[Your Core Step]: Put 1 core from the Void on your [Researcher] Spirit. (Once per turn)",
+      "While you have 1 of each of [Researcher Ozzania], [Researcher Flick], [Researcher Raten], [Researcher Evro], [Singer Researcher Arcia], and [Researcher Nord], all your Spirits get BP +10000."
+    ]
+  },
+  "BS30-C068": {
+    "th": "เครื่องตรวจจับดาบกระบี่แห่งผลึก",
+    "name": "Crystal Saber Detector",
+    "effects": [
+      "[Your Main Step]: When you summon a white Spirit/Ultimate card, the Gems of this Nexus become 3 white Gems.",
+      "Flash [Either Attack Step]: Exhaust this Nexus to reveal the top 2 cards of your deck. Add 1 white [Saber] Brave card from among them to your hand. Return the remaining cards to the bottom of your deck in any order."
+    ]
+  },
+  "BS30-C067": {
+    "th": "เครื่องตรวจจับดาบกระบี่แห่งอสรพิษคู่",
+    "name": "Twin Serpent Saber Detector",
+    "effects": [
+      "[Your Draw Step]: Instead of drawing, you can return 1 purple card from your trash to your hand.",
+      "Flash [Either Attack Step]: Exhaust this Nexus to reveal the top 2 cards of your deck. Add 1 purple [Saber] Brave card from among them to your hand. Return the remaining cards to the bottom of your deck in any order."
+    ]
+  },
+  "BS30-C069": {
+    "th": "เครื่องตรวจจับดาบกระบี่แห่งปีกสวรรค์",
+    "name": "Heavenly Wing Saber Detector",
+    "effects": [
+      "[Your Turn]: When one of your [Saber] Braves is summoned, draw 1 card. (Once per turn)",
+      "Flash [Either Attack Step]: You can exhaust this Nexus to reveal the top 2 cards of your deck. Add 1 yellow [Saber] Brave card from among them to your hand. Return the remaining cards to the bottom of your deck in any order."
+    ]
+  },
+  "BS30-C070": {
+    "th": "เครื่องตรวจจับดาบกระบี่แห่งทะเลกว้าง",
+    "name": "Vast Sea Saber Detector",
+    "effects": [
+      "The \"(When this Spirit/Brave is Summoned)\" and \"(When Deployed)\" effects of all players do not activate.",
+      "Flash [Either Attack Step]: You can exhaust this Nexus to reveal the top 2 cards of your deck. Add 1 blue [Saber] Brave card from among them to your hand. Return the remaining cards to the bottom of your deck in any order."
+    ]
+  },
+  "BS30-C001": {
+    "th": "ผู้รอดชีวิต ริวแมน ฟัลโก",
+    "name": "Survivor Ryuman Falco",
+    "effects": [
+      "Cards cannot be discarded from the decks of any player, and this Spirit cannot be destroyed by opposing effects.",
+      "Spirit Soul: Red — When you summon an Ultimate card, this Spirit gains 1 additional red Gem."
+    ]
+  },
+  "BS30-C002": {
+    "th": "นักวิจัย ออซซาเนีย",
+    "name": "Researcher Ozzania",
+    "effects": [
+      "[Your Attack Step]: When one of your [Researcher] Spirits attacks, that Spirit gets BP +3000. Then, if you have 4 or less cards in your hand, draw 1 card."
+    ]
+  },
+  "BS30-C003": {
+    "th": "มังกรขนดาบ ยูทิแรนนัส",
+    "name": "Sword-Feather Dragon Eutyrannus",
+    "effects": [
+      "(When Attacking): Draw 1 card. While you have a [War Dragon] Spirit, this Spirit also gets BP +5000."
+    ]
+  },
+  "BS30-U004": {
+    "th": "คิงวัลเจอร์",
+    "name": "King Vulture",
+    "effects": [
+      "(When Summoned): Return all Spirit cards with Spirit Soul in your trash to your hand.",
+      "All your Spirits with Spirit Soul gain 1 additional red Gem."
+    ]
+  },
+  "BS30-R005": {
+    "th": "มังกรดาบเทพ ฟัลชิออน",
+    "name": "Divine Sword Dragon Falchion",
+    "effects": [
+      "All [Greatsword Master Eaglen] and [Supreme Radiant God Ultimate-Overlay] in your hand/deck are treated as having cost 4.",
+      "[Your Attack Step]: When one of your [Sword Master] Ultimates attacks, destroy 1 opposing Ultimate with BP equal to or less than that Ultimate's.",
+      "(When Attacking while Braved): Destroy 1 opposing Spirit with 7000 BP or less."
+    ]
+  },
+  "BS30-M006": {
+    "th": "ริวแมน เคอนิก",
+    "name": "Ryuman Konig",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit with 12000 BP or less, 1 opposing Ultimate with 20000 BP or less, and 1 opposing Nexus.",
+      "This Spirit cannot be returned from the field to the hand/deck by opposing effects.",
+      "[Your Attack Step]: For each [Dragonkin] Spirit/Ultimate you have other than this Spirit, this Spirit gets BP +10000."
+    ]
+  },
+  "BS30-C040": {
+    "th": "นักวิจัยฝึกหัด โรโร",
+    "name": "Apprentice Researcher Roro",
+    "effects": [
+      "Choose one: return to your hand from your trash 1 [Researcher] Spirit card of each color red/purple/green/white/yellow/blue other than [Apprentice Researcher Roro]; or return 1 [Supreme Queen Antarc] to your hand from your trash.",
+      "The Gem of this Spirit is also treated as a purple/green/white/yellow/blue Gem."
+    ]
+  },
+  "BS30-X01": {
+    "th": "เทพดาบไร้เทียมทาน ริวแมน ก็อดซอร์ด",
+    "name": "Peerless Sword God Ryuman Godsword",
+    "effects": [
+      "(When Attacking): Draw 1 card. When the battle ends, you can summon 1 [Sword Master]/[Dragonkin] Spirit/Ultimate card from your hand without paying its cost.",
+      "(When Attacking while Braved): Designate 1 opposing Spirit/Ultimate; you can attack that Spirit/Ultimate. When blocked by the designated Ultimate, this Spirit gets BP +15000."
+    ]
+  },
+  "BS30-C021": {
+    "th": "ผู้รอดชีวิต สโนว์แรบบี้",
+    "name": "Survivor Snow Rabbie",
+    "effects": [
+      "Cards cannot be discarded from the decks of any player, and this Spirit cannot be destroyed by opposing effects.",
+      "When your [Mech Beast] Spirit/Ultimate cards are put into the trash by your opponent's U Trigger, after the U Trigger, you can add all of those cards to your hand."
+    ]
+  },
+  "BS30-C022": {
+    "th": "บาซิแลนซ์",
+    "name": "Basilance",
+    "effects": [
+      "(When Blocking): When you destroy an opposing Spirit/Ultimate by BP comparison only, you can summon 1 [Armored Dragon] Spirit card from your hand without paying its cost.",
+      "For each [Armored Dragon] Spirit/Ultimate you have, this Spirit gets BP +3000."
+    ]
+  },
+  "BS30-C023": {
+    "th": "มังกรมารเกราะ ฟาฟเนอร์",
+    "name": "Armored Demon Dragon Fafnir",
+    "effects": [
+      "When an opposing Ultimate with 5000 BP or less is summoned, put 1 core from the Void into your Reserve.",
+      "(When Attacking): Discard 1 opposing Burst to make this Spirit unable to be blocked."
+    ]
+  },
+  "BS30-U024": {
+    "th": "แอร์เรด อีเกิล",
+    "name": "Air Raid Eagle",
+    "effects": [
+      "(When Summoned): Choose one: return 1 opposing Spirit to its owner's hand; or return 2 opposing Spirits with a \"(When Summoned)\" effect to the bottom of their owner's deck in any order."
+    ]
+  },
+  "BS30-C025": {
+    "th": "นักดาบเกราะ บลิซซาร์ด",
+    "name": "Armored Swordsman Blizzard",
+    "effects": [
+      "(When Attacking/Blocking): Return 1 opposing Spirit with 5000 BP or less to its owner's hand. Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (1 blue Gem): Draw 2 cards. Then, discard 1 card from your hand.",
+      "[Opponent's Attack Step]: This Spirit can block even while exhausted."
+    ]
+  },
+  "BS30-C026": {
+    "th": "แทงก์โมบิล KV-2",
+    "name": "Tank Mobile KV-2",
+    "effects": [
+      "(When Attacking/Blocking): This Spirit gets BP +5000.",
+      "(When Attacking while Braved): Return 1 opposing Ultimate to its owner's hand."
+    ]
+  },
+  "BS30-X03": {
+    "th": "มังกรอสรพิษโลกจักรกล ยอร์มุนกันด์",
+    "name": "Mechanical World Serpent Dragon Jormungandr",
+    "effects": [
+      "(When Attacking/Blocking): Return any number of opposing Spirits/Ultimates with a total BP of 5000 or less to their owners' hands. For each Spirit/Ultimate returned to hand by this effect, refresh 1 of your [Armored Dragon] Spirits.",
+      "All Ultimates of all players have BP 1000 at LV3/LV4/LV5.",
+      "This Spirit is unaffected by effects of opposing Spirits/Magic."
+    ]
+  },
+  "BS30-C007": {
+    "th": "โบน-สเกาท์",
+    "name": "Bone-Scout",
+    "effects": [
+      "When you summon an Ultimate card, this Spirit can be counted as 3 Spirits for the summon condition.",
+      "(When Destroyed by the Opponent): You can summon 1 purple Spirit card with cost 0/1/3 from your trash."
+    ]
+  }
+}

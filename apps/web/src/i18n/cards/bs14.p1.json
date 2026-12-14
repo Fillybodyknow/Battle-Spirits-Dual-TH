@@ -1,0 +1,233 @@
+{
+  "BS24-C079": {
+    "th": "ปเทอร์ไฟเตอร์",
+    "name": "Ptera-Fighter",
+    "effects": [
+      "(When this Brave is Summoned): Return 1 [Dragonkin]/[Armored Dragon] Spirit card from your trash to your hand.",
+      "(When Attacking while Braved): You can designate 1 opposing Spirit with 6000 BP or less and attack that Spirit."
+    ]
+  },
+  "BS24-C082": {
+    "th": "บัสเตอร์ฟัลคอน 21",
+    "name": "Buster Falcon 21",
+    "effects": [
+      "(When this Brave is Summoned): Return any number of opposing Spirits with total BP of 5000 or less to their owners' hands. For each Spirit returned to hand by this effect, put 1 core from the Void on your [Weapon] Spirit."
+    ]
+  },
+  "BS24-C080": {
+    "th": "อาร์เมอร์ดฮาร์เลย์",
+    "name": "Armored Harley",
+    "effects": [
+      "When one of your [Cursed Demon] Spirits is summoned, this Brave card in your trash can be summoned without paying its cost.",
+      "Curse (When Attacking while Braved): When the battle ends, destroy 1 opposing Spirit that was blocking when the battle result was decided."
+    ]
+  },
+  "BS24-C097": {
+    "th": "เบรฟเดสทรัคชัน",
+    "name": "Brave Destruction",
+    "effects": [
+      "Choose one: destroy 1 Brave of an opposing Braved Spirit; or destroy 1 opposing Spirit with 3000 BP or less."
+    ]
+  },
+  "BS24-C098": {
+    "th": "จัดจ์เมนต์คอล",
+    "name": "Judgment Call",
+    "effects": [
+      "Reveal the top 6 cards of your deck. Add 1 [Annihilation Dragon] Spirit card from the revealed cards to your hand. Discard the remaining cards. Then, if the card added to your hand is [Annihilation Dragon of Condemnation Judgment Dragonis], destroy 1 opposing Spirit with 7000 BP or less.",
+      "This turn, 1 Spirit/Ultimate gets BP +2000."
+    ]
+  },
+  "BS24-U099": {
+    "th": "เฟลมบรีซ",
+    "name": "Flame Breeze",
+    "effects": [
+      "Destroy 1 opposing Spirit with 4000 BP or less. During this effect, your opponent cannot activate Bursts with the condition \"After one of your Spirits is destroyed by the opponent\". Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Exhaust 1 opposing Spirit with 4000 BP or less. (2 green Gems): Exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS24-C106": {
+    "th": "อัลติเมทวอลล์",
+    "name": "Ultimate-Wall",
+    "effects": [
+      "After you lose Life: When this battle ends, end the Attack Step. Then, you can pay this card's cost to activate its Flash effect.",
+      "Return 3 opposing Spirits with cost 3 or less to their owners' hands."
+    ]
+  },
+  "BS24-U108": {
+    "th": "ซัพเพรสชัน",
+    "name": "Suppression",
+    "effects": [
+      "Refresh all your Spirits. For each Spirit refreshed by this effect, return 1 opposing Spirit to its owner's hand."
+    ]
+  },
+  "BS24-C100": {
+    "th": "ดีมอนส์พัพเพ็ต",
+    "name": "Demon's Puppet",
+    "effects": [
+      "Summon 1 [Cursed Demon] Spirit card with cost 6 or less from your trash without paying its cost. However, its (When Summoned) effects do not activate."
+    ]
+  },
+  "BS24-C101": {
+    "th": "โซลเบิร์สต์",
+    "name": "Soul Burst",
+    "effects": [
+      "After you lose Life: Send cores on 1 opposing Spirit to your opponent's Reserve until 1 core remains on that Spirit. Then, you can pay this card's cost to activate its Flash effect.",
+      "Send 1 core on your opponent's Spirits to your opponent's Reserve."
+    ]
+  },
+  "BS24-C085": {
+    "th": "บทโหมโรงสู่หายนะ",
+    "name": "Prelude to Calamity",
+    "effects": [
+      "[Your Main Step]: When you summon an [Annihilation Dragon] Spirit card with cost 7 or more, all your [Dragonkin]/[Star Dragon] Spirits gain 1 additional red Gem.",
+      "[Your Draw Step]: When you have a [Dragonkin] Spirit, the number of cards you draw +1."
+    ]
+  },
+  "BS24-C086": {
+    "th": "สนามรบที่มอดไหม้",
+    "name": "Burnt-Out Battlefield",
+    "effects": [
+      "[Your Main Step]: When one of your Ultimates is summoned, draw 1 card. (Once per turn)",
+      "[Opponent's Attack Step]: When your Life is reduced, for each core on this Nexus, destroy 1 opposing Spirit with 4000 BP or less."
+    ]
+  },
+  "BS24-C088": {
+    "th": "สมรภูมิโบราณหมื่นหอก",
+    "name": "Ancient Battlefield of Ten Thousand Spears",
+    "effects": [
+      "When an opposing Spirit/Ultimate is exhausted, draw 1 card.",
+      "[Your Attack Step]: When you draw a card, send 1 core on your opponent's Spirits to your opponent's Reserve."
+    ]
+  },
+  "BS24-C091": {
+    "th": "นครป้อมปราการหิมะพันปี",
+    "name": "Millennial Snow Fortress City",
+    "effects": [
+      "[Your Main Step]: When one of your Ultimates is summoned, return 1 opposing Spirit with BP equal to or less than that summoned Ultimate's BP to its owner's hand.",
+      "[Your Attack Step]: When one of your Ultimates reduces your opponent's Life, put 1 core from the Void into your Reserve."
+    ]
+  },
+  "BS24-C092": {
+    "th": "ซากโบราณน้ำแข็งเวหา สกาย ริโอ",
+    "name": "Sky Ice Ruins Sky Rio",
+    "effects": [
+      "[Your Main Step]: When one of your [Armored Dragon] Spirits is summoned, put 1 core from the Void into your Reserve. (Once per turn)",
+      "[Opponent's Attack Step]: When your opponent's hand increases, for each card added, your opponent discards 1 card from their hand. This effect does not stack."
+    ]
+  },
+  "BS24-R087": {
+    "th": "นครนรก ไคน่า",
+    "name": "Hell City Caina",
+    "effects": [
+      "[Either Attack Step]: When one of your Spirits with Curse/Destructive Curse is exhausted, draw 1 card.",
+      "[Your End Step]: You can summon 1 [Cursed Demon] Spirit card from your trash."
+    ]
+  },
+  "BS24-C001": {
+    "th": "ริวแมน คลอว์",
+    "name": "Ryuman Claw",
+    "effects": [
+      "Spirit Soul: Red — When you summon an Ultimate card, this Spirit gains 1 additional red Gem."
+    ]
+  },
+  "BS24-C002": {
+    "th": "บาซิลิแอกซ์",
+    "name": "Basiliax",
+    "effects": [
+      "(When Attacking): This Spirit gets BP +2000. While you have an Ultimate, this Spirit gets an additional BP +2000."
+    ]
+  },
+  "BS24-C003": {
+    "th": "สมิงหมัด คิงรู",
+    "name": "Beast-Fist Kingru",
+    "effects": [
+      "When a Spirit with 5000 BP or less is destroyed, all players cannot activate Bursts with the condition \"After one of your Spirits is destroyed by the opponent\".",
+      "This Spirit's color and Gems are also treated as green."
+    ]
+  },
+  "BS24-R004": {
+    "th": "ริวแมน ฟีนิกซ์",
+    "name": "Ryuman Phoenix",
+    "effects": [
+      "While you have 2 or less Spirits, this Spirit is treated as LV3.",
+      "(When Attacking): Draw 1 card."
+    ]
+  },
+  "BS24-C005": {
+    "th": "อัลโลแคนนอนซอรัส",
+    "name": "Allo-Cannonsaurus",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit with 2000 BP or less. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Exhaust 1 opposing Spirit that is not Braved. (2 green Gems): Put 1 core from the Void on your red Spirit."
+    ]
+  },
+  "BS24-C006": {
+    "th": "ริวแมน วัลคา",
+    "name": "Ryuman Valka",
+    "effects": [
+      "[Your Attack Step]: All your [Annihilation Dragon] Spirits are treated as being 1 level higher.",
+      "[Your Attack Step]: When attacking, all your red Spirits can designate 1 opposing Spirit with cost 3 or less and attack that Spirit."
+    ]
+  },
+  "BS24-C007": {
+    "th": "สตีม ไทรเซรา",
+    "name": "Steam Tricera",
+    "effects": [
+      "Flash Evolution: You can move any number of cores from your Spirits onto this Spirit.",
+      "(When Attacking/Blocking): During the first battle of the turn, this Spirit gets BP +6000."
+    ]
+  },
+  "BS24-U008": {
+    "th": "เอคลิปส์ ดราก้อน",
+    "name": "Eclipse Dragon",
+    "effects": [
+      "After you lose Life: Summon this Spirit card without paying its cost.",
+      "Charge: [BP Destruction effects] that are not from your Ultimates: the limit +1000.",
+      "[Either Attack Step]: Attacks by Spirits with cost 3 or less do not reduce any player's Life."
+    ]
+  },
+  "BS24-C009": {
+    "th": "เฟลม กันดรากเนอร์",
+    "name": "Flame Gun-Dragoner",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit with 6000 BP or less. When you have an Ultimate, destroy 1 opposing Spirit with 12000 BP or less instead."
+    ]
+  },
+  "BS24-M010": {
+    "th": "ริวแมน เบลด",
+    "name": "Ryuman Blade",
+    "effects": [
+      "While you have an Ultimate, this Spirit card in your hand has cost 5.",
+      "(When Summoned): Destroy all Spirits with 2 or more Gems.",
+      "(When Attacking): This Spirit gains 1 additional red Gem, and for each Gem on this Spirit, this Spirit gets BP +5000."
+    ]
+  },
+  "BS24-X01": {
+    "th": "มังกรล้างสังหารแห่งการตัดสินโทษ จัดจ์เมนต์ ดราโกนิส",
+    "name": "Annihilation Dragon of Condemnation Judgment Dragonis",
+    "effects": [
+      "[Either Attack Step]: When the step starts, you can discard 1 red card from your hand to have all your Spirits get BP +5000 this turn.",
+      "Rage (When Attacking): Your opponent must block with a Spirit if able.",
+      "(When Attacking): After this turn ends, you take 1 additional turn. (Once per game)"
+    ]
+  },
+  "BS24-C030": {
+    "th": "ออโตเมติกกันเนอร์",
+    "name": "Automatic Gunner",
+    "effects": [
+      "Spirit Soul: White — When you summon an Ultimate card, this Spirit gains 1 additional white Gem."
+    ]
+  },
+  "BS24-C031": {
+    "th": "อควาคุมะโนมิ",
+    "name": "Aqua Kumanomi",
+    "effects": [
+      "(When Destroyed): Return all opposing Spirits with 2 or more Gems to their owners' hands."
+    ]
+  },
+  "BS24-C032": {
+    "th": "ไซเบอร์ เชพเพิร์ด",
+    "name": "Cyber Shepherd",
+    "effects": [
+      "(When Attacking): Return 1 opposing Nexus to its owner's hand. Rush: <Purple Gem> (While you have a purple Gem, the effects below activate) (1 purple Gem): Send cores on 1 opposing Spirit to your opponent's Reserve until 1 core remains on that Spirit."
+    ]
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "SD26-C009": {
+    "th": "หอกเพลิง อัลแทร์",
+    "name": "Flame Spear Altair",
+    "effects": [
+      "[Your Main Step]: While this Brave is in Spirit form, this Spirit gains 1 additional red Gem.",
+      "[Your Main Step]: This Ultimate gains 1 additional red Gem."
+    ]
+  },
+  "SD26-C010": {
+    "th": "ขวานดาวเพลิง เอลนาธ",
+    "name": "Flame Star Axe Elnath",
+    "effects": [
+      "(When this Brave is Summoned): Return 1 red Ultimate card with cost 5 or less from your trash to your hand.",
+      "(When Attacking while Braved): Destroy 1 opposing Nexus.",
+      "(When Attacking while Braved): When U Trigger hits, this Ultimate gets BP +7000."
+    ]
+  },
+  "SD26-X02": {
+    "th": "ดาบเทพสุริยะ โซลคาลิเบอร์",
+    "name": "Sun God Sword Solcaliber",
+    "effects": [
+      "This Brave is treated as having cost 0.",
+      "(When Attacking while Braved): Destroy 1 opposing Spirit with 4000 BP or less.",
+      "(When Attacking while Braved): When U Trigger hits, if the card that hit is an Ultimate card, destroy 1 opposing Ultimate that is not Braved."
+    ]
+  },
+  "SD26-C013": {
+    "th": "เฟทัลดรอว์",
+    "name": "Fatal Draw",
+    "effects": [
+      "Draw 2 cards. When your Life is 2 or less, also draw 1 card.",
+      "This turn, 1 Spirit/Ultimate gets BP +2000."
+    ]
+  },
+  "SD26-C014": {
+    "th": "ดราโกนิกวอลล์",
+    "name": "Dragonic Wall",
+    "effects": [
+      "After an opposing Spirit/Ultimate attacks: This turn, 1 of your Spirits/Ultimates gets BP +5000. Then, you can pay this card's cost to activate its Flash effect.",
+      "You can destroy 1 of your red Spirits to end the Attack Step when this battle ends. This effect can only be used in [Opponent's Attack Step]."
+    ]
+  },
+  "SD26-R015": {
+    "th": "ซันเบรกเกอร์",
+    "name": "Sun Breaker",
+    "effects": [
+      "Trigger Counter: When your opponent's U Trigger hits, you can use the following effect of this Magic card in your hand before the hit takes effect: Draw 2 cards. Also, if the card that hit is a red card, it is treated as Guard.",
+      "This turn, when one of your Braved Spirits/Ultimates destroys an opposing Spirit/Ultimate by BP comparison only, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "SD26-U011": {
+    "th": "ดินแดนศักดิ์สิทธิ์แห่งมนุษย์มังกรที่ลุกโชน",
+    "name": "Blazing Holy Land of the Dragonkin",
+    "effects": [
+      "[Either Attack Step]: When one of your Spirits/Ultimates with \"Ryuman\" in its card name is destroyed by an opposing effect, you can have it stay on the field exhausted.",
+      "[Your Attack Step]: All your red Spirits/Ultimates get BP +3000."
+    ]
+  },
+  "SD26-C012": {
+    "th": "เรือธงใหญ่ ดรากนิค",
+    "name": "Grand Flagship Dragnic",
+    "effects": [
+      "[Opponent's Attack Step]: When your Life is reduced by your opponent, destroy 1 opposing Spirit with 5000 BP or less.",
+      "[Your Draw Step]: The number of cards you draw +1."
+    ]
+  },
+  "SD26-C001": {
+    "th": "ธรัสต์-เชพเพิร์ด",
+    "name": "Thrust-Shepherd",
+    "effects": [
+      "(When Attacking): This Spirit gets BP +3000."
+    ]
+  },
+  "SD26-C002": {
+    "th": "ริวแมน ชาร์จเจอร์",
+    "name": "Ryuman Charger",
+    "effects": [
+      "(When Attacking): Draw 1 card.",
+      "All your Spirits/Ultimates with \"Ryuman\" in their card names get BP +1000."
+    ]
+  },
+  "SD26-U003": {
+    "th": "ริวแมน วิซอร์ด",
+    "name": "Ryuman Wizard",
+    "effects": [
+      "(When Summoned): Reveal the top 4 cards of your deck. Add 1 [Saber] Brave card from the revealed cards to your hand. Discard the remaining cards into the trash.",
+      "This Spirit gets BP +5000."
+    ]
+  },
+  "SD26-C004": {
+    "th": "ริวแมน รีเบลเลียน",
+    "name": "Ryuman Rebellion",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Spirit with BP equal to or less than this Spirit's BP."
+    ]
+  },
+  "SD26-U005": {
+    "th": "เทสตารอสซ่า-ดราก้อน",
+    "name": "Testarossa-Dragon",
+    "effects": [
+      "After you lose Life: Summon this Spirit card.",
+      "(When Summoned): This turn, this Spirit gets BP +10000.",
+      "True-Rage (When Attacking): Your opponent must block with a Spirit/Ultimate if able."
+    ]
+  },
+  "SD26-C006": {
+    "th": "อัลติเมท บรอนซ์-เวิร์ม",
+    "name": "Ultimate-Bronze-Wyrm",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, your opponent must block if able, but is not required to block with an Ultimate. If this Ultimate is blocked by an opposing Spirit, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "The limit of your Ultimates' \"BP Destruction effects\" +2000."
+    ]
+  },
+  "SD26-C007": {
+    "th": "ริวแมน สกายไฮ",
+    "name": "Ryuman Skyhigh",
+    "effects": [
+      "U Trigger (When Attacking/Blocking): When U Trigger hits, this Ultimate gets BP +10000. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "[Your Attack Step]: When one of your Spirits/Ultimates with \"Ryuman\" in its card name attacks, draw 1 card. This effect does not stack."
+    ]
+  },
+  "SD26-M008": {
+    "th": "อัลติเมท ดราโค-เล็กซ์",
+    "name": "Ultimate-Draco-Rex",
+    "effects": [
+      "(When Summoned): Return 1 [Saber] Brave card from your trash to your hand.",
+      "U Trigger (When Attacking while Braved): When U Trigger hits, destroy 1 opposing Spirit/Ultimate with 10000 BP or less. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD26-X01": {
+    "th": "อัลติเมท อาร์ค",
+    "name": "Ultimate-Arc",
+    "effects": [
+      "This Ultimate gains 1 additional red Gem.",
+      "U Trigger (When Attacking): When U Trigger hits, destroy 1 opposing Spirit with 7000 BP or less. When this Ultimate is Braved, destroy 1 opposing Spirit/Ultimate with 15000 BP or less instead. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  }
+}

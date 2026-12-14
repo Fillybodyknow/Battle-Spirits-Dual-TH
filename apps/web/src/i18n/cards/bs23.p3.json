@@ -1,0 +1,311 @@
+{
+  "P14-P17": {
+    "th": "เฟิสต์สตาร์ดราก้อน",
+    "name": "First-Star Dragon",
+    "effects": [
+      "(When Destroyed by the Opponent): You can summon 1 [Star Spirit] Brave card from your hand without paying its cost to have this Spirit stay on the field exhausted.",
+      "(When Attacking while Braved): This Spirit gets BP +3000. When blocked by an opposing Ultimate, this Spirit also gets BP +5000."
+    ]
+  },
+  "P14-P21": {
+    "th": "ผู้ทรยศ เบทเรเยอร์-เดมอน",
+    "name": "Traitor Betrayer-Demon",
+    "effects": [
+      "Cards in your hand are unaffected by opposing effects.",
+      "(When Destroyed/Depleted by the Opponent): You can discard 1 card from your hand to put 1 core from the Void on this Spirit and have this Spirit stay on the field exhausted.",
+      "[Your Attack Step]: All Magic cards you use are treated as colorless."
+    ]
+  },
+  "P14-P22": {
+    "th": "หัวหน้าทหารเกราะหนัก ปาร์เมนิออน",
+    "name": "Heavy-Armor Captain Parmenion",
+    "effects": [
+      "Assault: 1 (When Attacking): Up to 1 time per turn, you can exhaust 1 of your Nexuses to refresh this Spirit.",
+      "(When Attacking): Destroy 1 opposing Spirit with cost 3 or less. When an opposing Spirit is destroyed by this effect, this Spirit gets BP +3000."
+    ]
+  },
+  "P14-P23": {
+    "th": "เทพผู้พิทักษ์แท้ ดับเบิลเบิร์น",
+    "name": "True Guardian God Double Burn",
+    "effects": [
+      "Draw Blade (When Summoned): You can summon 1 [Saber] Brave card from your hand that can Brave with this Spirit without paying its cost, and Brave it with this Spirit.",
+      "(When Attacking while Braved): While Braved with a [Saber] Brave, refresh this Spirit. (Once per turn)"
+    ]
+  },
+  "P14-P24": {
+    "th": "อัศวินตกสวรรค์ ฮารุต",
+    "name": "Fallen Knight Harut",
+    "effects": [
+      "All your [Demon Shadow] Spirits other than this Spirit get BP +2000.",
+      "(When Attacking): Return 1 Spirit card with \"Fallen Knight\" in its card name from your trash to your hand."
+    ]
+  },
+  "P14-P25": {
+    "th": "ริวแมน แกรนด์บัสเตอร์",
+    "name": "Ryuman Grand Buster",
+    "effects": [
+      "All your Spirits with \"Ryuman\" in their card names are not returned from the field to the hand/deck by opposing effects.",
+      "[Your Attack Step]: When the U Trigger of one of your [Three Dragon Gods] Ultimates hits, return 1 red Spirit card from your trash to your hand."
+    ]
+  },
+  "P14-P26": {
+    "th": "นกวิญญาณทั้งสี่ โฮโอ",
+    "name": "Four Spirit Birds Houou",
+    "effects": [
+      "Spirit Soul: Yellow — When you summon an Ultimate card, this Spirit gains 1 additional yellow Gem.",
+      "[Your Attack Step]: All your yellow Ultimates cannot be blocked by opposing LV1/LV3 Spirits/Ultimates."
+    ]
+  },
+  "P14-P27": {
+    "th": "ดีว่านิรันดร์ โคโตเนะ",
+    "name": "Eternal Diva Kotone",
+    "effects": [
+      "While you have 3 or more [Diva] Spirits, your opponent can summon up to 3 Spirits/Ultimates in total (per turn).",
+      "All your [Diva] Spirits get BP +3000.",
+      "(When Attacking/Blocking): You can designate 1 opposing Spirit. This turn, that Spirit loses all effects and cannot gain new effects."
+    ]
+  },
+  "P14-P28": {
+    "th": "นักรบแมลงอาคม โคเมทสึกิ",
+    "name": "Sorcery Insect Warrior Kometsuki",
+    "effects": [
+      "(When Summoned): Exhaust 1 Braved opposing Spirit. Rush (1 red Gem): Destroy 1 opposing Nexus. (2 red Gems): Destroy 1 opposing Spirit with 4000 BP or less."
+    ]
+  },
+  "P14-P31": {
+    "th": "ดีว่าแห่งเหล่าสัตว์ วอลทซ์",
+    "name": "Diva of the Beasts Waltz",
+    "effects": [
+      "All your [Diva]/[Bee Swarm]/[Beast Arms] Spirits get BP +1000."
+    ]
+  },
+  "P14-P34": {
+    "th": "นักรบสมิง ลากอส",
+    "name": "Beast Warrior Lagos",
+    "effects": [
+      "When one of your Spirits with \"Beast Warrior\" in its card name is destroyed by the opponent, that Spirit can stay on the field exhausted.",
+      "[Your Attack Step]: All your [Supreme Dragon] Ultimates get BP +2000."
+    ]
+  },
+  "P14-P35": {
+    "th": "ปรมาจารย์ดาบจักรกล แทงค์ โมบิล แพตตัน",
+    "name": "Mech Sword Master Tank Mobile Patton",
+    "effects": [
+      "Draw Blade (When Summoned): You can summon 1 [Saber] Brave card from your hand that can Brave with this Spirit without paying its cost, and Brave it with this Spirit.",
+      "All your Braved Spirits/Ultimates gain \"Ultra Shield: Red/Yellow — This Spirit/Ultimate is unaffected by effects of your opponent's red/yellow Spirits/Ultimates/Nexuses/Magic.\""
+    ]
+  },
+  "P14-P36": {
+    "th": "ลีฟพิเจียน",
+    "name": "Leaf Pigeon",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "(When Summoned): When summoned during the [Either Attack Step], put 1 core from the Void on each of your [Galaxy] Spirits."
+    ]
+  },
+  "P14-P37": {
+    "th": "ปรมาจารย์ดาบแห่งทะเลคราม มาร์มาเรียน",
+    "name": "Indigo Sea Sword Master Marmarian",
+    "effects": [
+      "(When Attacking while Braved): Draw 2 cards. Then, discard 1 card from your hand. Rush (1 green Gem): Put 1 core from the Void on this Spirit."
+    ]
+  },
+  "P14-P38": {
+    "th": "ริวแมน ซาร์เจนท์",
+    "name": "Ryuman Sergeant",
+    "effects": [
+      "(When Summoned): Return 1 Spirit card/Ultimate card with \"Ryuman\" in its card name, other than [Ryuman Sergeant], from your trash to your hand.",
+      "Spirit Soul: Red — When you summon an Ultimate card, this Spirit gains 1 additional red Gem."
+    ]
+  },
+  "P14-P39": {
+    "th": "ไฮเปอร์โนวา-ดราก้อน",
+    "name": "Hypernova-Dragon",
+    "effects": [
+      "[Your Attack Step]: When the U Trigger of one of your Ultimates hits, if the card that hit has cost 6 or less, that Ultimate gains 1 additional Ultimate Gem in that battle."
+    ]
+  },
+  "P14-P40": {
+    "th": "[เรนนี่สคิป] รัน-เบลเซีย",
+    "name": "[Rainy Skip] Ran-Belzia",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Ran-Belzia\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card.",
+      "(When Destroyed): Draw 1 card."
+    ]
+  },
+  "P14-P42": {
+    "th": "[มิชชั่นสคูล] ฟงนีน่า",
+    "name": "[Mission School] Fonnina",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Fonnina\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card.",
+      "When this Spirit is destroyed by an opposing effect, this Spirit stays on the field refreshed."
+    ]
+  },
+  "P14-X01": {
+    "th": "ชายนิ่ง เพนตัน โอเวอร์เลย์",
+    "name": "Shining Penton Overlay",
+    "effects": [
+      "All your Spirits with \"Penton\" in their card names can Brave with up to 2 red/purple/yellow Braves.",
+      "All your Spirits with \"Penton\" in their card names get BP +3000."
+    ]
+  },
+  "P14-X05": {
+    "th": "ผู้นำทางแห่งความมืด รูทิล",
+    "name": "Guide of Darkness Rutile",
+    "effects": [
+      "When one of your Spirits with Rush is destroyed by the opponent while this Spirit card is in your trash, return this Spirit card to your hand.",
+      "(When Summoned): When your Life is 3 or less, you can summon 1 [Saber] Brave card from your hand/trash without paying its cost."
+    ]
+  },
+  "P14-X06": {
+    "th": "ผู้นำทางแห่งแสง ลาพิส",
+    "name": "Guide of Light Lapis",
+    "effects": [
+      "When one of your Spirits with Charge is destroyed by the opponent while this Spirit card is in your trash, return this Spirit card to your hand.",
+      "(When Summoned): When your Life is 3 or less, you can summon 1 [Sword Master] Spirit card from your hand without paying its cost."
+    ]
+  },
+  "P14-X07": {
+    "th": "จักรพรรดิมังกร ซีคฟรีด 30",
+    "name": "Dragon Emperor Siegfried 30",
+    "effects": [
+      "(When Summoned): Destroy 30 opposing Spirits/Ultimates with 3000 BP or less.",
+      "(When Attacking): When the total cost of your Spirits/Ultimates is 30 or more, destroy 1 opposing Ultimate with 30000 BP or less."
+    ]
+  },
+  "P14-P07": {
+    "th": "อัลติเมท วาลคิวเร",
+    "name": "Ultimate-Valkyrie",
+    "effects": [
+      "(When Blocking): This Ultimate gets BP +3000.",
+      "U Trigger (When Attacking): When U Trigger hits, this Ultimate cannot be blocked by opposing Spirits. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "P14-P15": {
+    "th": "อัลติเมท จูเอลก์ อัลฟา",
+    "name": "Ultimate-Jewelk Alpha",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, exhaust 1 opposing Spirit. Critical Hit: When the card that hit has cost 3 or less, also, this turn, your opponent cannot activate Bursts. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "P14-P32": {
+    "th": "จักรพรรดิจันทร์บาน อัลติเมท วิสทีเรีย",
+    "name": "Moonbloom Emperor Ultimate-Wisteria",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, this turn, all opposing Spirits get Level cost +2. Critical Hit: When the card that hit is a Spirit card, also, this turn, all opposing Nexuses get Level cost +1. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "This Ultimate will not be destroyed."
+    ]
+  },
+  "P14-X02": {
+    "th": "อัลติเมท ฮีโร่ดราก้อน",
+    "name": "Ultimate-Herodragon",
+    "effects": [
+      "All Gems of your Ultimates are also treated as red Gems.",
+      "U Trigger (When Attacking): When U Trigger hits, your opponent must block with a Spirit/Ultimate if able. When blocked by an opposing Spirit, draw 1 card. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "P14-X03": {
+    "th": "อัลติเมท กาแล็กซี่ดราก้อน",
+    "name": "Ultimate-Galaxydragon",
+    "effects": [
+      "All Gems of your Ultimates are also treated as blue Gems.",
+      "U Trigger (When Attacking): When U Trigger hits, for each 1 cost of the card put into the trash, discard the top 2 cards of your opponent's deck. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "P14-X04": {
+    "th": "อัลติเมท กันดิโนส",
+    "name": "Ultimate-Gandinos",
+    "effects": [
+      "Assault: 2 (When Attacking): Up to 2 times per turn, you can exhaust 1 of your Nexuses to refresh this Ultimate.",
+      "U Trigger (When Attacking): When U Trigger hits, destroy 1 opposing Spirit with 10000 BP or less. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "PX14-P03": {
+    "th": "[ไอดอลคุณหนู] กรีเฟีย ดาร์ค",
+    "name": "[Idol Young Lady] Griffia Dark",
+    "effects": [
+      "(When Summoned): When summoned by On Stage, draw 2 cards.",
+      "(When Attacking): Reveal the top 1 card of your deck. If that card is a [Diva] Spirit card, put it in your Removed Zone. If it is another card, add it to your hand. Until the end of the game, the revealed Spirit card can be used as if it were in your hand."
+    ]
+  },
+  "PX14-P09": {
+    "th": "[เอเทอร์นัลไอดอล] โนอา-เฟลอร์",
+    "name": "[Eternal Idol] Noa-Fleur",
+    "effects": [
+      "(When Summoned): Summon any number of [Diva] Spirit cards from your hand without paying their costs. However, their (When Summoned) effects do not activate.",
+      "My Unit 2 (When Attacking): You can place 2 of your refreshed [Diva] Spirits next to both sides of this Spirit to destroy any number of opposing Spirits with a total BP of 10000 or less."
+    ]
+  },
+  "PX14-P01": {
+    "th": "อัลติเมท ลีออน-ฮาวล์",
+    "name": "Ultimate-Leon-Howl",
+    "effects": [
+      "(When Summoned): You can destroy 1 opposing Spirit with 10000 BP or less to return 1 red Spirit card from your trash to your hand.",
+      "U Trigger (When Attacking): When U Trigger hits, this Ultimate gets BP +10000. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "PX14-P02": {
+    "th": "อัลติเมท แกรน-ทอร์ทัส",
+    "name": "Ultimate-Gran-Tortus",
+    "effects": [
+      "U Trigger (When Blocking): When U Trigger hits, this Ultimate gets BP +10000 and refresh all your [Armored Beast] Spirits. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "[Opponent's Attack Step]: This Ultimate can block opposing LV1 Spirits/opposing LV3 Ultimates even while exhausted."
+    ]
+  },
+  "PX14-P04": {
+    "th": "อัลติเมท กิกะ-การุเลฟ",
+    "name": "Ultimate-Giga-Garulef",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on each of your green Spirits/Ultimates.",
+      "U Trigger (When Attacking): When U Trigger hits, this turn, your opponent cannot activate Bursts. Critical Hit: When the card that hit is a Spirit card, also put 2 cores from the Void on one of your Ultimates. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "PX14-P05": {
+    "th": "อัลติเมท กริฟฟี-โอวล์",
+    "name": "Ultimate-Griffy-Owl",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, this Ultimate cannot be blocked by opposing Spirits/Ultimates with LV 4 or less. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Destroyed by the Opponent): You can return all yellow Magic cards in your trash (at least 1 card) to your hand to have this Ultimate stay on the field exhausted."
+    ]
+  },
+  "PX14-P06": {
+    "th": "อัลติเมท ดา-กอน",
+    "name": "Ultimate-Da-Gon",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, destroy all opposing Spirits with cost 5 or less. For each Spirit destroyed by this effect, discard the top 4 cards of your opponent's deck. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking/Blocking): Discard the top 10 cards of your opponent's deck."
+    ]
+  },
+  "PX14-P07": {
+    "th": "อัลติเมท เอล-บลัด",
+    "name": "Ultimate-El-Blood",
+    "effects": [
+      "(When Summoned): Send cores on all opposing Spirits/Ultimates to your opponent's trash until 1 core remains on each.",
+      "Double U Trigger (When Attacking): For each time the U Trigger hits, destroy 1 opposing Spirit with 1 core. Double Hit: When the U Trigger hits 2 times, also draw 1 card. (Double U Trigger: Put 2 cards from the top of your opponent's deck into the trash. A card with a cost lower than this Ultimate's is treated as a hit.)"
+    ]
+  },
+  "PX14-P08": {
+    "th": "อัลติเมท ฟง-นี้ด",
+    "name": "Ultimate-Fon-Need",
+    "effects": [
+      "(When Summoned): Exhaust any number of opposing Ultimates with a total BP of 20000 or less.",
+      "U Trigger (When Attacking): When U Trigger hits, exhaust 1 opposing Spirit. Critical Hit: When the card that hit is a Spirit card, also refresh 2 of your Spirits. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD06-C013": {
+    "th": "เบิร์สดรอว์",
+    "name": "Burst Draw",
+    "effects": [
+      "After one of your opponent's (When this Spirit/Brave is Summoned) effects activates: Draw 2 cards. Then, you can pay this card's cost to activate its Main effect.",
+      "Draw 2 cards."
+    ]
+  },
+  "SD06-R014": {
+    "th": "เบิร์สครอส",
+    "name": "Burst Cross",
+    "effects": [
+      "After one of your opponent's (When this Spirit/Brave is Summoned) effects activates: Destroy 1 opposing Spirit with 6000 BP or less, 1 Brave of an opposing Braved Spirit, and 1 opposing Nexus. Then, you can pay this card's cost to activate its Main effect.",
+      "Return 1 card with a Burst effect from your trash to your hand."
+    ]
+  }
+}

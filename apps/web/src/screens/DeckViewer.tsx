@@ -5,6 +5,7 @@ import { db, useGame, type DeckId } from '../store';
 import { deckChoices, deckInfo } from '../decks';
 import { BackButton, CardArt, DeckTile, deckSize } from './shared';
 import { CardDetail } from '../components/CardDetail';
+import { t } from '../i18n';
 
 /** ดูการ์ดในเด็ค: รายการเด็คทางซ้าย, การ์ดทั้งหมดตรงกลาง, รายละเอียดการ์ดทางขวา */
 export function DeckViewer() {
@@ -20,13 +21,13 @@ export function DeckViewer() {
   return (
     <div className="game-bg relative flex h-screen min-w-[1200px] flex-col overflow-hidden">
       <header className="flex items-center gap-6 pt-6">
-        <BackButton onClick={() => (useGame.getState().setScreen(useGame.getState().deckReturn), useGame.setState({ deckReturn: 'home' }))} label={{ lobby: 'กลับหน้า DUEL', mydeck: 'เด็คของฉัน' }[useGame.getState().deckReturn as string] ?? 'หน้าหลัก'} />
+        <BackButton onClick={() => (useGame.getState().setScreen(useGame.getState().deckReturn), useGame.setState({ deckReturn: 'home' }))} label={{ lobby: t('กลับหน้า DUEL'), mydeck: t('เด็คของฉัน') }[useGame.getState().deckReturn as string] ?? t('หน้าหลัก')} />
         <div>
           <div className="text-xs tracking-[0.4em] text-sky-300">DECK</div>
           <div className="text-3xl font-black text-white italic">{deckInfo(deck).label}</div>
         </div>
         <span className="text-sm text-slate-400">
-          {deckSize(deck)} ใบ · {entries.length} ชนิด
+          {t('{n} ใบ · {kinds} ชนิด', { n: deckSize(deck), kinds: entries.length })}
         </span>
         <button
           type="button"
@@ -37,7 +38,7 @@ export function DeckViewer() {
             setScreen('builder');
           }}
         >
-          {deckInfo(deck).custom ? 'แก้ไขเด็ค' : 'จัดเด็คใหม่'}
+          {deckInfo(deck).custom ? t('แก้ไขเด็ค') : t('จัดเด็คใหม่')}
         </button>
       </header>
 

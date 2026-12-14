@@ -1,0 +1,137 @@
+{
+  "SD24-R013": {
+    "th": "คิงส์คอมมานด์",
+    "name": "King's Command",
+    "effects": [
+      "After your opponent's (When Summoned)/(When this Brave is Summoned) effect activates: Draw 3 cards. Then, discard 1 card from your hand. Then, you can pay this card's cost to activate its Flash effect.",
+      "This turn, opposing Spirits with cost 4 or more cannot attack."
+    ]
+  },
+  "SD24-U014": {
+    "th": "ฟลัดสตรีม",
+    "name": "Flood Stream",
+    "effects": [
+      "After you lose Life: Destroy any number of opposing Spirits with a total cost of 5 or less. Then, you can pay this card's cost to activate its Flash effect.",
+      "This turn, 1 Spirit/Ultimate gets BP +4000."
+    ]
+  },
+  "SD24-C015": {
+    "th": "มัสเซิลวอลล์",
+    "name": "Muscle Wall",
+    "effects": [
+      "Choose one: this turn, your Life does not decrease from attacks by refreshed opposing Spirits; or destroy 1 opposing Spirit with cost 3 or less."
+    ]
+  },
+  "SD24-C016": {
+    "th": "สปาร์คเบิร์ส",
+    "name": "Spark Burst",
+    "effects": [
+      "After an opposing Spirit/Ultimate attacks: This turn, all your Spirits get BP +3000. Then, you can pay this card's cost to activate its Flash effect.",
+      "All Braves on opposing Braved Spirits are treated as having cost 0. Destroy any number of opposing Spirits with a total cost of 5 or less."
+    ]
+  },
+  "SD24-C011": {
+    "th": "เมืองหลวงอเล็กซานโดรา",
+    "name": "Capital Alexandora",
+    "effects": [
+      "(When Deployed): This turn, 1 of your [Warrior Spirit] Ultimates gains \"Assault: 1 (When Attacking): Up to 1 time per turn, you can exhaust 1 of your Nexuses to refresh this Ultimate.\"",
+      "[Your Attack Step]: All your [Warrior Spirit] Spirits/Ultimates get BP +3000."
+    ]
+  },
+  "SD24-C012": {
+    "th": "ประตูเมืองแห่งการ์กันด์",
+    "name": "City Gate of Gargand",
+    "effects": [
+      "This Nexus card in the trash is unaffected by any effects.",
+      "[Either Attack Step]: All players' Life can be reduced by 1 or less from each attack of 1 Spirit.",
+      "Flash: You can destroy this Nexus to give 1 of your [Warrior Spirit] Ultimates BP +5000 this turn. (This effect remains after this Nexus is destroyed.)"
+    ]
+  },
+  "SD24-C001": {
+    "th": "ทหารยักษ์ มาคิอุส",
+    "name": "Giant Soldier Macius",
+    "effects": [
+      "(When Destroyed by the Opponent): You can reveal the top 3 cards of your deck. Add 1 Nexus card from among them to your hand. Return the remaining cards to the top of your deck in any order."
+    ]
+  },
+  "SD24-C002": {
+    "th": "นักรบทมิฬ เครทอส",
+    "name": "Dark Warrior Kratos",
+    "effects": [
+      "(When Destroyed): Destroy 1 opposing Spirit with cost 2 or less. When you have an Ultimate, destroy 1 opposing Spirit with cost 3 or less instead."
+    ]
+  },
+  "SD24-C003": {
+    "th": "อาจารย์ยักษ์ อริสโตเติล",
+    "name": "Giant Master Aristotle",
+    "effects": [
+      "[Your Main Step]: When one of your [Warrior Spirit] Ultimates is summoned, put 1 core from the Void on this Spirit."
+    ]
+  },
+  "SD24-C004": {
+    "th": "ขุนพลทหารม้า ฟิโลตัส",
+    "name": "Cavalry General Philotas",
+    "effects": [
+      "Assault: 1 (When Attacking): Up to 1 time per turn, you can exhaust 1 of your Nexuses to refresh this Spirit.",
+      "[Your Attack Step]: When one of your Spirits with Assault is blocked by an opposing Ultimate, that Spirit gets BP +10000."
+    ]
+  },
+  "SD24-U005": {
+    "th": "ม้าศึก บูเซฟาลัส",
+    "name": "War Horse Bucephalus",
+    "effects": [
+      "(When Summoned): Draw 1 card. Then, discard 1 card from your hand.",
+      "While you have an Ultimate, this Spirit is treated as being at its maximum LV."
+    ]
+  },
+  "SD24-C006": {
+    "th": "ขุนพลผู้กล้า คราเทรอส",
+    "name": "Brave General Craterus",
+    "effects": [
+      "After you lose Life: Summon this Spirit card.",
+      "Assault: 1 (When Attacking): Up to 1 time per turn, you can exhaust 1 of your Nexuses to refresh this Spirit."
+    ]
+  },
+  "SD24-U007": {
+    "th": "มุเก็นดราก้อน โนวา",
+    "name": "Mugen Dragon Nova",
+    "effects": [
+      "This Spirit card's cost reduction symbols are also treated as purple/green/white/yellow/blue.",
+      "This Spirit's Gems are also treated as purple/green/white/yellow/blue.",
+      "Spirit Soul: All Colors — When you summon an Ultimate card, this Spirit gains 2 additional Gems of the same color as the summoned Ultimate card.",
+      "(When Attacking/Blocking): Draw 1 card. While you have an Ultimate, this Spirit also gets BP +4000."
+    ]
+  },
+  "SD24-U008": {
+    "th": "ขุนพลดาบ สติออน",
+    "name": "Sword General Stion",
+    "effects": [
+      "[Opponent's Attack Step]: Opposing Spirits with cost 3 or less cannot attack.",
+      "U Trigger (When Attacking): When U Trigger hits, draw 2 cards. Then, discard 1 card from your hand. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD24-M009": {
+    "th": "ขุนพลปัญญา ปโตเลไมออส",
+    "name": "Wisdom General Ptolemaios",
+    "effects": [
+      "(When Summoned): You can reveal the top 3 cards of your opponent's deck. Put 1 of those cards into the trash. Return the remaining cards to the top of your opponent's deck in any order.",
+      "U Trigger (When Attacking): When U Trigger hits, discard 1 opposing Burst. If that card is a Magic card, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD24-U010": {
+    "th": "ขุนพลเพลิง แอนติโกนอส",
+    "name": "Flame General Antigonos",
+    "effects": [
+      "All Braves on all players' Braved Spirits are treated as having cost 0.",
+      "U Trigger (When Attacking): When U Trigger hits, destroy 1 opposing Spirit with cost 6 or less. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD24-X01": {
+    "th": "อัลติเมท อเล็กซานเดอร์",
+    "name": "Ultimate-Alexander",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, your opponent destroys 1 of their own Spirits with cost 5 or more. Critical Hit: When the card that hit is a Magic card, this Ultimate also refreshes, up to 1 time per turn. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "[Your Attack Step]: All your [Warrior Spirit] Spirits/Ultimates are unaffected by effects of your opponent's Magic."
+    ]
+  }
+}

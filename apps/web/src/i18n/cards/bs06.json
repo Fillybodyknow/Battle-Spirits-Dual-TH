@@ -1,0 +1,300 @@
+{
+  "BS19-X07": {
+    "th": "ดาบมารแมลงดำ อุสึบะคาเงโร่",
+    "name": "Black Insect Demon Sword Usubakagerou",
+    "effects": [
+      "You can summon this Brave card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "[Braved] (When Attacking/Blocking): Your opponent cannot activate Bursts.",
+      "[Braved] (When Attacking): When this Spirit wins a BP comparison and destroys an opposing Spirit in battle, send 1 core from your opponent's Life to their trash."
+    ]
+  },
+  "BS21-X07": {
+    "th": "ดาบแสงแห่งนภา คราวน์-โซลาร์",
+    "name": "Sky Light Sword Crown-Solar",
+    "effects": [
+      "Charge: [Spirit Refresh Effects] other than those of your Ultimates: The number of Spirits refreshed +1.",
+      "[Braved] Charge: [Spirit Refresh Effects] other than those of your Ultimates: The number of Spirits refreshed +1.",
+      "[Braved] (When Attacking/Blocking): Refresh 1 of your Spirits that is not currently Braved."
+    ]
+  },
+  "BS22-X07": {
+    "th": "ดาบคู่แห่งวายุกรรโชก คามุย-ฮายาเตะ",
+    "name": "Gale Twin Swords Kamui-Hayate",
+    "effects": [
+      "Charge: [Effects that Exhaust Opposing Spirits] other than those of your Ultimates: The number of Spirits exhausted +1.",
+      "[Braved] (When Attacking): Exhaust 1 opposing Spirit. When this effect exhausts 3 or more opposing Spirits, this Spirit refreshes."
+    ]
+  },
+  "BS32-R058": {
+    "th": "วิหคชุดเกราะ คิเรนจักคุ",
+    "name": "Armored Bird Kirenjakku",
+    "effects": [
+      "[Braved] (When Attacking): When this is the first attack of your turn, you can put the Soul Core on this Spirit onto another one of your Spirits to refresh this Spirit."
+    ]
+  },
+  "BS32-C059": {
+    "th": "อสูรเกราะกระดอง คาบุโตะกาเมะ",
+    "name": "Shell-Armored Fiend Kabutogame",
+    "effects": []
+  },
+  "BS32-C076": {
+    "th": "เคล็ดวิชาพลิกเสื่อทาทามิ",
+    "name": "Secret Art: Tatami Flip",
+    "effects": [
+      "Exhaust 1 opposing Spirit. Then, return 1 of your [Wind Ninja] Spirits to your hand."
+    ]
+  },
+  "BS32-U077": {
+    "th": "นีดเดิลเกลียวสว่าน",
+    "name": "Drill Needle",
+    "effects": [
+      "[Soul Burst] After your opponent's hand increases by an opposing effect: Reveal the top 2 cards of your deck. You can summon all Spirit cards with cost 5 or less among the revealed cards without paying their costs. Discard the cards you do not summon and the other cards. Then, you can pay this card's cost to activate its Flash effect.",
+      "This turn, 1 Spirit gets BP +3000. Then, when that Spirit has 10000 BP or more, refresh that Spirit."
+    ]
+  },
+  "BS32-U078": {
+    "th": "ลิมิเต็ดบาเรีย",
+    "name": "Limited Barrier",
+    "effects": [
+      "This turn, your Life does not take damage from attacks by Spirits/Ultimates with cost 4 or more. If a Soul Core was used to pay the cost, also return 1 opposing Nexus to its owner's hand."
+    ]
+  },
+  "BS32-R079": {
+    "th": "ฟอร์ซโคล์ท",
+    "name": "Force Colt",
+    "effects": [
+      "[Soul Burst] After you lose Life: Return 1 opposing Spirit to its owner's hand. If this Burst was activated by Catalyze, also this battle, your attacking Spirit cannot be blocked. Then, you can pay this card's cost to activate its Flash effect.",
+      "Return all opposing Spirits/Ultimates with 2 or more Gems to their owners' hands."
+    ]
+  },
+  "BS32-C065": {
+    "th": "No.25 โกรวซเลเบรชั่น",
+    "name": "No.25 Grows Celebration",
+    "effects": [
+      "[Either Attack Step]: When one of your Spirits is summoned, put 1 core from the Void into your Reserve.",
+      "[Your Attack Step]: If this Nexus has a Soul Core on it, all your [Wind Ninja] Spirits get BP +5000."
+    ]
+  },
+  "BS32-C066": {
+    "th": "อู่พิทักษ์สวรรค์",
+    "name": "Heavenly Guardian Dock",
+    "effects": [
+      "When you are about to summon a Spirit card with Kagemusha, you can exhaust this Nexus to ensure you can summon it without paying its cost.",
+      "[Opponent's Main Step]: When your opponent's hand increases by an opposing effect, for each card added, your opponent discards 1 card of their choice from their hand."
+    ]
+  },
+  "BS32-C067": {
+    "th": "No.42 ลองเคพ",
+    "name": "No.42 Long Cape",
+    "effects": [
+      "Your Life can only take 1 core of damage per turn from 1 opposing Spirit/Ultimate.",
+      "[Opponent's Attack Step]: When an opposing Spirit attacks, you can put the Soul Core on this Nexus onto one of your Spirits to refresh that Spirit."
+    ]
+  },
+  "BS32-X03": {
+    "th": "ผู้นำมารวายุ ชิโนบิโอว",
+    "name": "Wind Demon Leader Shinobiou",
+    "effects": [
+      "[Soul Burst] After you lose Life: Exhaust 2 opposing Spirits/Ultimates. If this Burst was activated by Catalyze, then return 2 exhausted opposing Spirits to the bottom of their owners' decks. After this effect resolves, summon this Spirit card without paying its cost.",
+      "Flash [Either Attack Step]: You can send 2 cores or 1 Soul Core on this Spirit to your Reserve to exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS32-X04": {
+    "th": "จอมทัพใหญ่จักรกล ไทคูน",
+    "name": "Mech Grand Commander Tycoon",
+    "effects": [
+      "When one of your [Master]/[Retainer] Spirits is targeted by an opposing effect, you can use your Kagemusha even if that Spirit has no Soul Core on it.",
+      "Flash [Your Attack Step]: You can return 1 of your [Machine] Spirits to your hand to refresh this Spirit. This turn, all your Spirits get BP +5000."
+    ]
+  },
+  "BS32-C019": {
+    "th": "โทเงะแอนท์",
+    "name": "Togeant",
+    "effects": [
+      "(When Destroyed): Put 1 core from the Void into your Reserve. When this Spirit has a Soul Core on it, put 2 cores from the Void into your Reserve instead."
+    ]
+  },
+  "BS32-C020": {
+    "th": "นินจาเขี้ยวพิศวง โมมอนจา",
+    "name": "Mystic Fang Ninja Momonja",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "(When Summoned): You can move the Soul Core on one of your Spirits onto another one of your Spirits."
+    ]
+  },
+  "BS32-C021": {
+    "th": "มารวายุ ซาซาคุไน",
+    "name": "Wind Demon Sasakunai",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only. If a Soul Core was used to pay the summon cost, also put 1 core from the Void into your Reserve.",
+      "(When Attacking/Blocking): This Spirit gets BP +3000."
+    ]
+  },
+  "BS32-U022": {
+    "th": "มารวายุ เกรย์ไนท์",
+    "name": "Wind Demon Grey Night",
+    "effects": [
+      "If this Spirit has a Soul Core on it, all [Wind Ninja] Spirit cards in your hand gain \"Quick You can summon this Spirit card from your hand during the Flash Timing, but the cores used to pay its cost and set its level must come from your Reserve only.\""
+    ]
+  },
+  "BS32-U023": {
+    "th": "นินจาเขี้ยวพิศวง จากัน",
+    "name": "Mystic Fang Ninja Jagan",
+    "effects": [
+      "[Soul Burst] When your opponent's hand increases by an opposing effect: When your opponent has 5 or more cards in their hand, your opponent chooses and discards 2 cards from their hand. After this effect resolves, summon this Spirit card without paying its cost."
+    ]
+  },
+  "BS32-R024": {
+    "th": "นินจาผีเสื้อราตรีสวมเกราะ รูนิเฮล",
+    "name": "Armored Night Butterfly Ninja Lunihel",
+    "effects": [
+      "(When Attacking): Put 1 core from the Void on this Spirit.",
+      "Catalyze: All Colors (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your Soul Bursts."
+    ]
+  },
+  "BS32-C025": {
+    "th": "นินจาเขี้ยวพิศวง คันการุ",
+    "name": "Mystic Fang Ninja Kangaru",
+    "effects": []
+  },
+  "BS32-C026": {
+    "th": "นินจาผีเสื้อราตรีสวมเกราะ โอโอชิโอ",
+    "name": "Armored Night Butterfly Ninja Ooshio",
+    "effects": [
+      "[Soul Burst] After an opposing [When this Spirit/Brave is Summoned] effect activates: Exhaust 1 opposing Spirit. When the opposing Spirits/Ultimates/Nexuses on the field have a total of 2 or more colors, exhaust all opposing Spirits/Ultimates instead. After this effect resolves, summon this Spirit card without paying its cost.",
+      "All your Spirits with a Soul Core on them get BP +10000."
+    ]
+  },
+  "BS32-M027": {
+    "th": "นินจามารวายุชั้นสูง โทคิชาเนะ",
+    "name": "Elite Wind Demon Ninja Tokishane",
+    "effects": [
+      "Catalyze: All Colors (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your Soul Bursts. After that Burst is activated, you can set 1 of your Spirits that has a Burst effect as a Burst.",
+      "Flash [Either Attack Step]: You can return this Spirit to your hand to refresh 1 of your Spirits."
+    ]
+  },
+  "BS32-C028": {
+    "th": "ทหารจักรกลพลปืนยาว ทาเนงาชิมะ",
+    "name": "Mech Soldier Musketeer Tanegashima",
+    "effects": [
+      "Cards cannot be discarded from the decks of any player. If this Spirit has a Soul Core on it, also this Spirit is unaffected by effects of opposing Spirits/Ultimates/Nexuses."
+    ]
+  },
+  "BS32-C029": {
+    "th": "สุนัขเครื่องกล คิชูด็อก",
+    "name": "Machine Dog Kishudog",
+    "effects": [
+      "Ultra Shield: Red/Purple/Blue — This Spirit is unaffected by effects of your opponent's red/purple/blue Spirits/Ultimates/Nexuses/Magic.",
+      "For all players, when 2 or more cards are drawn in 1 draw by an effect, return all Spirits/Ultimates/Nexuses and cards in hand of the player who activated that effect to the bottom of their deck."
+    ]
+  },
+  "BS32-C030": {
+    "th": "อาชิการุสเปียร์",
+    "name": "Ashigaru Spear",
+    "effects": []
+  },
+  "BS32-C031": {
+    "th": "นักรบเครื่องกล S23",
+    "name": "Machine Warrior S23",
+    "effects": [
+      "Kagemusha: When one of your Spirits with a Soul Core on it is targeted by an opposing effect, you can summon this Spirit card from your hand. Then, the effect must target this Spirit only."
+    ]
+  },
+  "BS32-C032": {
+    "th": "แปดอัศวินเก็นจิ ทสึคิดาสุ แลนเซอร์",
+    "name": "Genji Eight Knights Tsukidasu Lancer",
+    "effects": [
+      "Kagemusha: When one of your Spirits with a Soul Core on it is targeted by an opposing effect, you can summon this Spirit card from your hand. Then, the effect must target this Spirit only.",
+      "When one of your Spirits with \"Genji\" in its card name is destroyed, return 1 opposing Spirit to its owner's hand."
+    ]
+  },
+  "BS32-M033": {
+    "th": "เสนาธิการเครื่องกล ชิโมะคาเสะ",
+    "name": "Machine Chief of Staff Shimokase",
+    "effects": [
+      "Kagemusha: When one of your Spirits with a Soul Core on it is targeted by an opposing effect, you can summon this Spirit card from your hand. Then, the effect must target this Spirit only.",
+      "This Spirit is unaffected by effects of opposing Spirits/Magic.",
+      "(When Blocking): Return 1 opposing Spirit with 15000 BP or less to its owner's hand."
+    ]
+  },
+  "BS32-U034": {
+    "th": "ฮาคุโดวโทคาเงะ",
+    "name": "Hakudou Tokage",
+    "effects": [
+      "Ultra Shield: Green/White/Yellow — This Spirit is unaffected by effects of your opponent's green/white/yellow Spirits/Ultimates/Nexuses/Magic.",
+      "When your opponent summons a Spirit card with an original cost of 3 or less, they cannot use cost reduction symbols."
+    ]
+  },
+  "BS32-R035": {
+    "th": "แปดอัศวินเก็นจิ ฮิสะมารุ บัสเตอร์",
+    "name": "Genji Eight Knights Hisamaru Buster",
+    "effects": [
+      "Catalyze: All Colors (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your Soul Bursts. After that Burst is activated, this battle, this Spirit is unaffected by your opponent's Magic effects.",
+      "[Your Attack Step]: When one of your Spirits with \"Genji\" in its card name attacks, return 1 opposing Spirit with BP equal to or lower than the attacking Spirit's BP to its owner's hand."
+    ]
+  },
+  "BS32-U036": {
+    "th": "ป้อมปราการเครื่องกล ฮาคุเกอิน",
+    "name": "Machine Fortress Hakugein",
+    "effects": [
+      "[Soul Burst] After one of your Spirits is destroyed by the opponent: Summon this Spirit card without paying its cost.",
+      "This Spirit cannot attack.",
+      "[Your Attack Step]: When one of your [Master]/[Retainer] Spirits attacks, it cannot be blocked by opposing Spirits with BP equal to or lower than that Spirit's BP."
+    ]
+  },
+  "BSC21-X04": {
+    "th": "ดาบเทพธรณี โอเทนตะ",
+    "name": "Earth God Sword Otenta",
+    "effects": [
+      "[Soul Burst] After an opposing Spirit/Ultimate attacks: Return 1 opposing Spirit with 15000 BP or less to its owner's hand. After this effect resolves, summon this Brave card without paying its cost.",
+      "[Braved] Flash (When Attacking): Put the Soul Core in your trash on this Spirit. If you do, return 1 opposing Spirit/Ultimate to its owner's hand. (Once per turn)"
+    ]
+  },
+  "BSC21-U006": {
+    "th": "โฮทารุมารุ",
+    "name": "Hotarumaru",
+    "effects": [
+      "[Braved] If one of your [Awakener]/[Sword Master]/[Saber] Spirits/Ultimates is in battle, your opponent cannot activate Bursts."
+    ]
+  },
+  "BSC21-R007": {
+    "th": "ดาบปีกวายุ โควจิกิริ",
+    "name": "Wind-Wing Sword Koujigiri",
+    "effects": [
+      "[Soul Burst] After an opposing [When this Spirit/Brave is Summoned] effect activates: Exhaust any number of opposing Spirits/Ultimates with a total cost of 12 or less. After this effect resolves, summon this Brave card without paying its cost.",
+      "[Braved] Flash [Your Attack Step]: You can move this Brave onto another one of your Spirits that it can Brave with."
+    ]
+  },
+  "BSC21-U008": {
+    "th": "อิจิโกะฮิโทฟุริ",
+    "name": "Ichigo Hitofuri",
+    "effects": [
+      "[Braved] (At the Start of the Opponent's Attack Step): You can designate 1 opposing Spirit. That Spirit must attack this Spirit first this step if able."
+    ]
+  },
+  "BSC21-R002": {
+    "th": "เครื่องกลดาบศักดิ์สิทธิ์ ริวดันโอว",
+    "name": "Sacred Sword Machine Ryudanou",
+    "effects": [
+      "Catalyze: All Colors (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your Soul Bursts. After that Burst is activated, discard 1 of your opponent's Bursts.",
+      "(When Attacking): You can summon 1 [Saber] Brave card from your hand without paying its cost."
+    ]
+  },
+  "BSC21-X02": {
+    "th": "ขุนศึกดาบศักดิ์สิทธิ์ ไคโดว ทสึโนะชิงะ",
+    "name": "Sacred Sword Warlord Kaidou Tsunoshiga",
+    "effects": [
+      "Catalyze: All Colors (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your Soul Bursts.",
+      "This Spirit can be Braved with up to 2 Brave cards.",
+      "(When Attacking/Blocking): When this battle ends, when this Spirit is Braved with 2 Brave cards, this Spirit refreshes. (Once per turn)"
+    ]
+  },
+  "SD11-X02": {
+    "th": "ดาบสมบัติแห่งรัตติกาลสีขาว มิดไนท์-ซัน",
+    "name": "White Midnight Treasure Sword Midnight-Sun",
+    "effects": [
+      "[Braved] Heavy Shield: Green/White/Yellow/Blue — This Spirit is unaffected by effects of your opponent's green/white/yellow/blue Spirits/Braves/Nexuses/Magic.",
+      "[Braved] This Spirit's Rush activates ignoring its condition."
+    ]
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "SD22-R013": {
+    "th": "ไทรแองเกิลเบิร์ส",
+    "name": "Triangle Burst",
+    "effects": [
+      "After an opposing Spirit attacks: Summon 1 Spirit/Ultimate card with cost 4 or less from your hand without paying its cost. However, its (When Summoned) effects do not activate. Then, you can pay this card's cost to activate its Flash effect.",
+      "Choose one: exhaust 1 opposing Spirit; or exhaust 3 opposing Spirits with cost 4 or less."
+    ]
+  },
+  "SD22-C014": {
+    "th": "ไฮสแตมปีด",
+    "name": "High Stampede",
+    "effects": [
+      "This turn, all your Spirits/Ultimates with Quick get BP +5000.",
+      "This turn, 1 Spirit/Ultimate gets BP +5000."
+    ]
+  },
+  "SD22-C015": {
+    "th": "นีโอ แฮนด์รีเวิร์ส",
+    "name": "Neo Hand Reverse",
+    "effects": [
+      "You can discard your entire hand (at least 1 card) to draw 3 cards.",
+      "This turn, 1 Spirit/Ultimate gets BP +5000."
+    ]
+  },
+  "SD22-U016": {
+    "th": "นีโอ ไบนด์ดิ้งโซน",
+    "name": "Neo Binding Zone",
+    "effects": [
+      "After you lose Life: Exhaust 1 opposing Spirit. Then, you can pay this card's cost to activate its Flash effect.",
+      "Exhaust 1 opposing Spirit/Ultimate."
+    ]
+  },
+  "SD22-U011": {
+    "th": "ที่ราบสูงคลาวด์เด็ด",
+    "name": "Cloudead Plateau",
+    "effects": [
+      "[Either Attack Step]: When one of your Spirits/Ultimates with Quick is summoned, this turn, that Spirit/Ultimate gets BP +4000.",
+      "[Either Attack Step]: When one of your Spirits/Ultimates with Quick is summoned, put 1 core from the Void on that Spirit/Ultimate. (Once per turn)"
+    ]
+  },
+  "SD22-U012": {
+    "th": "ต้นไม้ใหญ่บนผืนดินอุดม",
+    "name": "Great Tree of the Fertile Land",
+    "effects": [
+      "[Opponent's Attack Step]: When your Life is reduced by an opposing Spirit/Ultimate, draw 1 card.",
+      "When one of your Ultimates is summoned, exhaust 1 opposing Spirit."
+    ]
+  },
+  "SD22-C001": {
+    "th": "สไปแอนท์",
+    "name": "Spiant",
+    "effects": []
+  },
+  "SD22-C002": {
+    "th": "เลดี้บัด",
+    "name": "Lady Bud",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only."
+    ]
+  },
+  "SD22-C003": {
+    "th": "คลอว์ฟ็อกซ์",
+    "name": "Claw Fox",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on one of your [Reborn]/[Sword Insect] Spirits/Ultimates.",
+      "(When Attacking): Put 1 core from the Void into your Reserve."
+    ]
+  },
+  "SD22-C004": {
+    "th": "โนโคกีลคุวากาตะ",
+    "name": "Nokogiri-Kuwagata",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "(When Destroyed): When you have an Ultimate, put 1 core from the Void into your Reserve."
+    ]
+  },
+  "SD22-C005": {
+    "th": "วาลท์ เยเกอร์",
+    "name": "Walt Jaeger",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "(When Summoned): When summoned during the [Either Attack Step], put 1 core from the Void into your Reserve."
+    ]
+  },
+  "SD22-U006": {
+    "th": "มุเก็นดราก้อน",
+    "name": "Mugen Dragon",
+    "effects": [
+      "This Spirit's color and Gem are also treated as purple.",
+      "This Spirit's color and Gem are also treated as red.",
+      "This Spirit's color and Gem are also treated as white."
+    ]
+  },
+  "SD22-C007": {
+    "th": "กราดิไทเกอร์",
+    "name": "Gladi Tiger",
+    "effects": [
+      "[Your Attack Step]: All your Spirits/Ultimates with Quick get BP +3000.",
+      "(When Attacking): Put 1 core from the Void on 2 of your Spirits/Ultimates with Quick, 1 core each."
+    ]
+  },
+  "SD22-U008": {
+    "th": "อัลติเมท ทีการ์ด",
+    "name": "Ultimate-Tigard",
+    "effects": [
+      "You can summon this Ultimate card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "U Trigger (When Attacking/Blocking): When U Trigger hits, only when this Ultimate destroys an opposing Spirit by BP comparison, this Ultimate refreshes. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD22-U009": {
+    "th": "อัลติเมท โมโนเคอรอส",
+    "name": "Ultimate-Monokeros",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, you can summon 1 Spirit/Ultimate card with Quick from your hand without paying its cost. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD22-M010": {
+    "th": "อัลติเมท เจน-ฟู",
+    "name": "Ultimate-Jen-Fu",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, your opponent chooses 2 of their own Spirits and exhausts them. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking/Blocking): This battle, your opponent cannot activate Bursts."
+    ]
+  },
+  "SD22-X01": {
+    "th": "อัลติเมท คิงทอรัส",
+    "name": "Ultimate-King Taurus",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, your opponent chooses 2 of their own Spirits and exhausts them. Critical Hit: When the card that hit has cost 3 or less, also send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking): For each 1 core on this Ultimate, this Ultimate gets BP +1000."
+    ]
+  }
+}

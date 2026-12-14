@@ -6,6 +6,7 @@ import { BTN, Modal } from '../components/Modal';
 import { sfx } from '../sfx';
 import { LESSONS } from './lessons';
 import { markPrompted, startTutorial, useTutorial } from './tutorial';
+import { t } from '../i18n';
 
 /** บัญชีที่สร้างตั้งแต่วันที่มีบทเรียน = ID ใหม่ (ชวนเล่นครั้งเดียว) · บัญชีเก่าเข้าเล่นเองได้จากเมนู */
 const TUTORIAL_SINCE = Date.parse('2026-11-19T00:00:00+07:00');
@@ -13,7 +14,7 @@ const TUTORIAL_SINCE = Date.parse('2026-11-19T00:00:00+07:00');
 export function TutorialMenu({ onClose }: { onClose: () => void }) {
   const done = useTutorial((s) => s.progress.done);
   return (
-    <Modal title="บทเรียนพื้นฐาน" subtitle="TUTORIAL · เรียนวิธีเล่นบนกระดานจริง ทีละขั้น" onClose={onClose}>
+    <Modal title={t('บทเรียนพื้นฐาน')} subtitle={t('TUTORIAL · เรียนวิธีเล่นบนกระดานจริง ทีละขั้น')} onClose={onClose}>
       <div className="flex flex-col gap-2">
         {LESSONS.map((l, i) => {
           const ok = done.includes(l.id);
@@ -34,7 +35,7 @@ export function TutorialMenu({ onClose }: { onClose: () => void }) {
                   onClose();
                 }}
               >
-                {ok ? 'เล่นอีกครั้ง' : 'เริ่ม'}
+                {ok ? t('เล่นอีกครั้ง') : t('เริ่ม')}
               </button>
             </div>
           );
@@ -57,15 +58,15 @@ export function useNeedsWelcome(): boolean {
 export function TutorialWelcome() {
   if (!useNeedsWelcome()) return null;
   return (
-    <Modal title="ยินดีต้อนรับนักดวลหน้าใหม่!" subtitle="WELCOME">
+    <Modal title={t('ยินดีต้อนรับนักดวลหน้าใหม่!')} subtitle="WELCOME">
       <p className="text-sm leading-relaxed text-slate-200">
-        เล่นบทเรียนพื้นฐานไหม? พาดูสนาม อัญเชิญสปิริต และโจมตีจนชนะ บนกระดานจริงทีละขั้น ใช้เวลาไม่กี่นาที
+        {t('เล่นบทเรียนพื้นฐานไหม? พาดูสนาม อัญเชิญสปิริต และโจมตีจนชนะ บนกระดานจริงทีละขั้น ใช้เวลาไม่กี่นาที')}
         <br />
-        <span className="text-slate-400">กลับมาเล่นได้ทุกเมื่อจากเมนู TUTORIAL ในหน้าหลัก</span>
+        <span className="text-slate-400">{t('กลับมาเล่นได้ทุกเมื่อจากเมนู TUTORIAL ในหน้าหลัก')}</span>
       </p>
       <div className="flex justify-end gap-2">
         <button type="button" className={BTN.secondary} onClick={() => (sfx('click'), markPrompted())}>
-          ข้าม
+          {t('ข้าม')}
         </button>
         <button
           type="button"
@@ -76,7 +77,7 @@ export function TutorialWelcome() {
             startTutorial(LESSONS[0]!.id);
           }}
         >
-          เริ่มบทเรียน
+          {t('เริ่มบทเรียน')}
         </button>
       </div>
     </Modal>

@@ -1,0 +1,368 @@
+{
+  "BS29-R055": {
+    "th": "หอกอัศวินดวงดาว แกครักซ์",
+    "name": "Star Knight Spear Gacrux",
+    "effects": [
+      "(When this Brave is Summoned): Destroy 1 opposing Spirit with 4000 BP or less.",
+      "[Braved] (When Attacking while Braved): Draw 1 card. You can choose not to use this Ultimate's U Trigger to have this Ultimate get an additional BP +7000."
+    ]
+  },
+  "BS29-X07": {
+    "th": "ดาบเทพดาวอังคาร มาร์สบริงเกอร์",
+    "name": "Divine Mars Sword Mars Bringer",
+    "effects": [
+      "[Braved] This Brave is treated as having cost 0.",
+      "[Braved] (When Attacking while Braved): When all cards that hit from this Ultimate's U Trigger have cost 4 or less, you can change that hit effect to: When your turn ends, refresh 3 of your Ultimates and enter the Attack Step and End Step 1 more time. (Once per turn)"
+    ]
+  },
+  "BS29-C060": {
+    "th": "โล่เกราะสิงห์ เรกูลัส",
+    "name": "Lion Armor Shield Regulus",
+    "effects": [
+      "Spirit Soul: White — When you summon an Ultimate card, this Spirit gains 1 additional white Gem.",
+      "[Braved] When this Ultimate is destroyed by an opposing Spirit/Ultimate that is not Braved, it can stay on the field exhausted. (Once per turn)"
+    ]
+  },
+  "BS29-U061": {
+    "th": "ปืนดาว โฟมัลเฮาต์",
+    "name": "Star Gun Fomalhaut",
+    "effects": [
+      "(When this Brave is Summoned): Return 1 opposing Spirit/Ultimate with 8000 BP or less to its owner's hand.",
+      "[Braved] [Your End Step]: This Spirit/Ultimate refreshes."
+    ]
+  },
+  "BS29-C056": {
+    "th": "เคียวอสรพิษพิษ อัลฟาร์ด",
+    "name": "Venomous Serpent Scythe Alphard",
+    "effects": [
+      "Spirit Soul: Purple — When you summon an Ultimate card, this Spirit gains 1 additional purple Gem.",
+      "[Braved] (When Attacking while Braved): When only this Ultimate is destroyed by BP comparison, destroy 1 opposing Spirit/Ultimate that is in battle."
+    ]
+  },
+  "BS29-U057": {
+    "th": "หน้าไม้มังกร ราสตาบาน",
+    "name": "Dragon Crossbow Rastaban",
+    "effects": [
+      "(When this Brave is Summoned): When summoned by directly Braving with one of your Ultimates, send 1 core from 1 opposing Spirit/Ultimate that is not Braved to your opponent's Reserve. When that Spirit/Ultimate is depleted by this effect, draw 1 card.",
+      "[Braved] (When Attacking while Braved): Send 1 core from 1 opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BS29-X08": {
+    "th": "เกราะดาวจักรพรรดิอสรพิษ เบรฟพิออซ",
+    "name": "Serpent Emperor Star Armor Brave Pioz",
+    "effects": [
+      "(When this Brave is Summoned): You can send any number of cores from your Life to your trash. For each core put into the trash by this effect, destroy 1 opposing Spirit/Ultimate.",
+      "[Braved] [Your Attack Step]: When an opposing Spirit is depleted/destroyed by your effect, for each Spirit depleted/destroyed, your opponent discards 1 card from their hand."
+    ]
+  },
+  "BS29-C058": {
+    "th": "กรงเล็บจู่โจม อะดาร่า",
+    "name": "Assault Claw Adhara",
+    "effects": [
+      "Spirit Soul: Green — When you summon an Ultimate card, this Spirit gains 1 additional green Gem.",
+      "[Braved] (When Attacking while Braved): When only an opposing Spirit/Ultimate is destroyed by BP comparison, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS29-R059": {
+    "th": "หอกอสูรดารา ซิเรียส",
+    "name": "Star Fiend Spear Sirius",
+    "effects": [
+      "(When this Brave is Summoned): Your opponent chooses and exhausts 2 of their own Spirits.",
+      "[Braved] (When Attacking while Braved): Put 1 core from the Void into your Reserve. You can choose not to use this Ultimate's U Trigger to have this Ultimate get an additional BP +7000."
+    ]
+  },
+  "BS29-U062": {
+    "th": "คทาวิญญาณดารา สปิก้า",
+    "name": "Star Spirit Staff Spica",
+    "effects": [
+      "(When this Brave is Summoned): Put 1 Magic card from your hand/trash in your Removed Zone face-up. Until the end of the game, Magic cards put face-up this way can be used as if they were in your hand.",
+      "[Braved] (When Attacking while Braved): You can have the Flash effect of 1 cost-5 Magic card that you put face-up in your Removed Zone activate as the (When Attacking while Braved) effect of this Ultimate. (Once per turn)"
+    ]
+  },
+  "BS29-R063": {
+    "th": "ดาบเทพดาวศุกร์ วีนัสเซเบอร์",
+    "name": "Divine Venus Sword Venus Saber",
+    "effects": [
+      "[Braved] This Brave is treated as having cost 0.",
+      "[Braved] (When Attacking while Braved): The U Trigger of this Ultimate that hit is treated as a Critical Hit."
+    ]
+  },
+  "BS29-C064": {
+    "th": "ดาบคู่ ริเจลเอดจ์",
+    "name": "Twin Swords Rigel Edge",
+    "effects": [
+      "(When this Brave is Summoned): When summoned by directly Braving with one of your Spirits/Ultimates, draw 2 cards. Then, discard 2 cards from your hand.",
+      "[Braved] (When Attacking while Braved): When this Ultimate refreshes by an effect, destroy 1 opposing Spirit with cost equal to or lower than this Ultimate's cost."
+    ]
+  },
+  "BS29-M065": {
+    "th": "ดาบเทพดาวพุธ เมอร์คิวรีเบลด",
+    "name": "Divine Mercury Sword Mercury Blade",
+    "effects": [
+      "[Braved] This Brave is treated as having cost 0.",
+      "[Braved] Assault: 1 (When Attacking while Braved): Up to 1 time per turn, you can exhaust 1 of your Nexuses to refresh this Ultimate."
+    ]
+  },
+  "BS29-U072": {
+    "th": "เฟลมซอว์",
+    "name": "Flame Saw",
+    "effects": [
+      "Destroy 2 opposing Spirits with 4000 BP or less. Rush: <Green/Ultimate Gem> (While you have a green/Ultimate Gem, the effects below activate) (1 green Gem or 1 Ultimate Gem): This turn, 1 of your Spirits/Ultimates gets BP +10000."
+    ]
+  },
+  "BS29-C073": {
+    "th": "อัลติเมทรีเซอร์เรคชัน",
+    "name": "Ultimate-Resurrection",
+    "effects": [
+      "Choose one: return 1 [Supreme Dragon] Ultimate card from your trash to your hand; or return 1 Spirit card from your trash to your hand.",
+      "This turn, 1 Spirit/Ultimate gets BP +4000."
+    ]
+  },
+  "BS29-C078": {
+    "th": "ไดเมนชันชิลด์",
+    "name": "Dimension Shield",
+    "effects": [
+      "After you lose Life: When this battle ends, end the Attack Step. Then, you can pay this card's cost to activate its Flash effect.",
+      "Choose one: this battle, when your Life is reduced by an opposing Spirit/Ultimate that is not Braved, destroy that Spirit/Ultimate; or destroy 1 opposing Spirit/Ultimate that is not Braved that reduced your Life when this Burst was activated."
+    ]
+  },
+  "BS29-R079": {
+    "th": "ดรีมบลิซซาร์ด",
+    "name": "Dream Blizzard",
+    "effects": [
+      "Return 1 opposing Spirit to the top of its owner's deck. Rush: <Yellow/Ultimate Gem> (While you have a yellow/Ultimate Gem, the effects below activate) (1 yellow Gem or 1 Ultimate Gem): This battle, your attacking Spirit/Ultimate cannot be blocked by opposing Spirits/Ultimates with a lower LV."
+    ]
+  },
+  "BS29-C074": {
+    "th": "ซอร์ดเบรกเกอร์",
+    "name": "Sword Breaker",
+    "effects": [
+      "Destroy 1 Brave of an opposing Braved Ultimate, then draw 1 card."
+    ]
+  },
+  "BS29-R075": {
+    "th": "คอร์ลอสต์",
+    "name": "Core Lost",
+    "effects": [
+      "Trigger Counter: When your opponent's U Trigger hits, you can use the following effect of this Magic card in your hand before the hit takes effect: Send the cores on 1 attacking opposing Ultimate to your opponent's Reserve until 1 core remains. Also, if the card that hit is a purple card, it is treated as Guard.",
+      "Send 1 core from each opposing Spirit with cost 4 or less to your opponent's Reserve."
+    ]
+  },
+  "BS29-C076": {
+    "th": "ไบน์ดิ้งทรี",
+    "name": "Binding Tree",
+    "effects": [
+      "Trigger Counter: When your opponent's U Trigger hits, you can use the following effect of this Magic card in your hand before the hit takes effect: This turn, 1 of your Spirits gets BP +10000. Also, if the card that hit is a green card, it is treated as Guard.",
+      "Exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS29-U077": {
+    "th": "อัลติเมททอร์นาโด",
+    "name": "Ultimate-Tornado",
+    "effects": [
+      "Exhaust 1 opposing Ultimate that is not Braved. Rush: <Red/Blue/Ultimate Gem> (While you have a red/blue/Ultimate Gem, the effects of the same color below activate) (1 red Gem or 1 Ultimate Gem): Destroy 1 Brave of an opposing Braved Spirit. (1 blue Gem or 1 Ultimate Gem): Destroy 1 opposing Ultimate with cost 6/7 that is not Braved."
+    ]
+  },
+  "BS29-R080": {
+    "th": "แอบโซลูทซีโร่",
+    "name": "Absolute Zero",
+    "effects": [
+      "Trigger Counter: When your opponent's U Trigger hits, you can use the following effect of this Magic card in your hand before the hit takes effect: If the card that hit is a yellow card, this turn, the opposing Ultimate that caused that U Trigger to hit loses all effects.",
+      "This turn, the Gems of 1 opposing Spirit/Ultimate become 0."
+    ]
+  },
+  "BS29-C081": {
+    "th": "เฮฟเวนส์พันนิช",
+    "name": "Heaven's Punishment",
+    "effects": [
+      "You and your opponent each reveal the top 1 card of your own deck. If the card you revealed has cost equal to or higher than the card your opponent revealed, this turn, 1 opposing Spirit/Ultimate gets BP -15000. Then, return both revealed cards to the bottom of their owners' decks."
+    ]
+  },
+  "BS29-C082": {
+    "th": "แฮมเมอร์อิมแพ็ค",
+    "name": "Hammer Impact",
+    "effects": [
+      "Look at your opponent's Burst. Destroy 1 opposing Spirit and 1 opposing Nexus that have a color other than the color of that card. All effects of the Spirit/Nexus destroyed by this effect do not activate. Set the card you looked at back as it was.",
+      "This turn, 1 Spirit/Ultimate gets BP +2000."
+    ]
+  },
+  "BS29-C083": {
+    "th": "อิมพีเรียลเบิร์ส",
+    "name": "Imperial Burst",
+    "effects": [
+      "After your opponent's hand increases by an opposing effect: Destroy 1 opposing Ultimate with cost 5 or less. Then, you can pay this card's cost to activate its Flash effect.",
+      "Destroy 1 opposing Spirit with cost 4 or less. Rush: <Red/Ultimate Gem> (While you have a red/Ultimate Gem, the effects below activate) (1 red Gem or 1 Ultimate Gem): Destroy 1 opposing Nexus."
+    ]
+  },
+  "BS29-C066": {
+    "th": "ศิลาดาบเจาะปฐพี",
+    "name": "Sword Stone Piercing the Earth",
+    "effects": [
+      "For each of your Braves on the field without a Gem, this Nexus gains 1 additional red Gem.",
+      "When the U Trigger of one of your Braved Ultimates that is Braved with a [Saber] Brave hits, draw 2 cards. (Once per turn)"
+    ]
+  },
+  "BS29-C069": {
+    "th": "เด็คเมาน์เทน",
+    "name": "Deck Mountain",
+    "effects": [
+      "[Either Main Step]: All non-white/blue cost reduction symbols of Spirit/Ultimate cards with cost 3 or less in all players' hands are treated as not existing.",
+      "[Your Attack Step]: The (When Blocking) effects of all your [Armored Dragon] Spirits/Ultimates also activate at the time of (When Attacking)."
+    ]
+  },
+  "BS29-C067": {
+    "th": "ป่าเสียบหอก",
+    "name": "Forest of Impaling Spears",
+    "effects": [
+      "[Either Attack Step]: When a card is placed under an opposing Spirit/Ultimate, draw 1 card. (Once per turn)",
+      "[Either Attack Step]: All opposing Spirits/Ultimates with cards under them cannot refresh."
+    ]
+  },
+  "BS29-C068": {
+    "th": "ต้นไม้เฒ่าสีหยก",
+    "name": "Ancient Jade Tree",
+    "effects": [
+      "When your opponent would draw cards by an effect, they can draw only 1 card.",
+      "All your [Insectoid] Spirits/Spirit cards are treated as also having \"Four Heavenly Armors\" in their card names."
+    ]
+  },
+  "BS29-C070": {
+    "th": "หอดนตรีริธมิค",
+    "name": "Rhythmic Music Hall",
+    "effects": [
+      "All Spirits with cost 3 or less are treated as not having Spirit Soul and cannot gain additional Spirit Soul.",
+      "[Either Attack Step]: When one of your Spirits with Dispersion is destroyed by the opponent, draw 1 card. Then, you can return all those destroyed Spirits to your hand."
+    ]
+  },
+  "BS29-C071": {
+    "th": "สุสานที่จักรพรรดิดาบหลับใหล",
+    "name": "Tomb Where the Sword Emperor Sleeps",
+    "effects": [
+      "All players cannot draw cards by the Burst effects of cards that are not blue.",
+      "[Your Attack Step]: When one of your [Sword Master] Spirits/Ultimates attacks, destroy 1 opposing Spirit with cost 6 or less."
+    ]
+  },
+  "BS29-C001": {
+    "th": "ดราก้อนเฮด",
+    "name": "Dragon Head",
+    "effects": [
+      "Flash Evolution: You can move any number of cores from your Spirits onto this Spirit.",
+      "(When Attacking): This Spirit's Gem becomes 2 red Gems."
+    ]
+  },
+  "BS29-C002": {
+    "th": "ริวแมน ลุคซ์",
+    "name": "Ryuman Lux",
+    "effects": [
+      "Spirit Soul: Red — When you summon an Ultimate card, this Spirit gains 1 additional red Gem.",
+      "In the hit effect of the U Trigger of your Braved Ultimates with \"Overlay\"/\"Ryuman\" in their card names, the words \"opposing Spirit\" are changed to \"opposing Spirit/Ultimate\"."
+    ]
+  },
+  "BS29-U003": {
+    "th": "โมโนนิคัส",
+    "name": "Mononykus",
+    "effects": [
+      "[Either Attack Step]: When your Life or your opponent's Life is reduced, you can return 1 red/green Brave card from your trash to your hand.",
+      "[Your Attack Step]: All your Braved Ultimates that are Braved with your red/green Braves gain \"True-Rage (When Attacking while Braved): Your opponent must block with a Spirit/Ultimate if able.\""
+    ]
+  },
+  "BS29-M004": {
+    "th": "นักดาบเลือดร้อน ริวแมน เบอร์ซิคาร่า",
+    "name": "Hot-Blooded Swordsman Ryuman Berserkara",
+    "effects": [
+      "(When Summoned): Reveal the top 4 cards of your deck. Put 1 Brave card among them into your hand. Return the remaining cards to the bottom of your deck in any order.",
+      "This Spirit can be Braved with your [Saber] Braves while ignoring the Brave conditions.",
+      "(When Attacking while Braved): Draw 1 card, and this Spirit gets BP +7000."
+    ]
+  },
+  "BS29-C005": {
+    "th": "แบร์ดอีเกิล",
+    "name": "Beard Eagle",
+    "effects": [
+      "(When Attacking): Draw 1 card. When this Spirit is not blocked, you can draw 1 card instead of reducing your opponent's Life.",
+      "(When Attacking while Braved): Destroy 1 opposing Spirit with 5000 BP or less."
+    ]
+  },
+  "BS29-R006": {
+    "th": "เมกิโด-ดราก้อน",
+    "name": "Megiddo-Dragon",
+    "effects": [
+      "(When Summoned): Destroy any number of opposing Ultimates with a total BP of 13000 or less. For each Ultimate destroyed by this effect, put 1 core from your trash onto this Spirit.",
+      "Flash Evolution: You can move any number of cores from your Spirits onto this Spirit."
+    ]
+  },
+  "BS29-C007": {
+    "th": "หกจักรพรรดิยักษ์ สการ์เล็ต-ดรากไลน์",
+    "name": "Six Giant Emperors Scarlet-Dragline",
+    "effects": [
+      "While your Life is 3 or less, this Spirit card in your hand is treated as having cost 6.",
+      "Flash Evolution: You can move any number of cores from your Spirits onto this Spirit.",
+      "(When Attacking): This Spirit's Gem becomes 3 red Gems."
+    ]
+  },
+  "BS29-C022": {
+    "th": "ซีฮอร์ส แทงเกอร์",
+    "name": "Seahorse Tanker",
+    "effects": [
+      "Spirit Soul: Purple/White — When you summon an Ultimate card, this Spirit gains 1 additional purple/white Gem.",
+      "This Spirit's color and Gem are also treated as purple."
+    ]
+  },
+  "BS29-C023": {
+    "th": "นักวิจัย เอวโร",
+    "name": "Researcher Evro",
+    "effects": [
+      "All your [Researcher] Spirits are unaffected by effects of opposing Spirits/Magic."
+    ]
+  },
+  "BS29-C024": {
+    "th": "ฟ็อกซ์เซเบอร์",
+    "name": "Fox Saber",
+    "effects": [
+      "When this Spirit card is put into the trash from your deck by an opposing U Trigger, that U Trigger is treated as Guard. Then, put this card into your hand.",
+      "[Either Attack Step]: When your [Ultimate-Gryphon] attacks/blocks, you can refresh that Ultimate. (Once per turn)"
+    ]
+  },
+  "BS29-M025": {
+    "th": "นักดาบวีรชน ซิกูร์ด",
+    "name": "Hero Swordsman Sigurd",
+    "effects": [
+      "(When Summoned): Return 1 opposing Ultimate that is not Braved to its owner's hand.",
+      "This Spirit can be Braved with your [Saber] Braves while ignoring the Brave conditions.",
+      "Flash (When Attacking): You can Brave 1 of your [Saber] Braves on the field with this Spirit, which is not Braved, to refresh this Spirit. (Once per turn)"
+    ]
+  },
+  "BS29-C026": {
+    "th": "ชิลด์ไรนอส",
+    "name": "Shield Rhinos",
+    "effects": [
+      "Ultra Shield: Red/Yellow/Blue — This Spirit is unaffected by effects of your opponent's red/yellow/blue Spirits/Ultimates/Nexuses/Magic.",
+      "[Opponent's Attack Step]: Each turn, your Life can be reduced by each opposing Spirit/Ultimate that is not Braved by up to 1 core."
+    ]
+  },
+  "BS29-U027": {
+    "th": "มาลาไคต์-ดราก้อน",
+    "name": "Malachite-Dragon",
+    "effects": [
+      "(When Blocking): When this Spirit wins a BP comparison and destroys only an opposing Spirit/Ultimate, send 1 core from your opponent's Life to their Reserve.",
+      "Ultra Shield: Red — This Spirit is unaffected by effects of your opponent's red Spirits/Ultimates/Nexuses/Magic.",
+      "[Opponent's Attack Step]: All your [Armored Dragon] Spirits can block while exhausted."
+    ]
+  },
+  "BS29-C028": {
+    "th": "หกจักรพรรดิยักษ์ ดิพโพลด็อกซ์",
+    "name": "Six Giant Emperors Diplodox",
+    "effects": [
+      "While your Life is 3 or less, this Spirit card in your hand is treated as having cost 6.",
+      "[Opponent's Attack Step]: This Spirit can block while exhausted."
+    ]
+  },
+  "BS29-C008": {
+    "th": "แอสเคลสเนค",
+    "name": "Asclesnake",
+    "effects": [
+      "When this Spirit card is put into the trash from your deck by an opposing U Trigger, draw 2 cards and that U Trigger is treated as Guard.",
+      "Curse (When Attacking): When the battle ends, destroy 1 opposing Spirit that was blocking when the battle result was decided."
+    ]
+  }
+}

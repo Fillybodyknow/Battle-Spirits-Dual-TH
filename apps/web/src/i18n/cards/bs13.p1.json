@@ -1,0 +1,297 @@
+{
+  "BS04-C082": {
+    "th": "สถานที่ศักดิ์สิทธิ์ต้องห้าม",
+    "name": "Forbidden Sanctuary",
+    "effects": [
+      "All your Spirits with cost 8 or more gain \"Shield: Purple/Green/White/Yellow/Blue — This Spirit is unaffected by effects of your opponent's purple/green/white/yellow/blue Spirits/Nexuses/Magic.\"",
+      "Within 1 turn, 6 or more cards cannot be discarded from your deck by effects of opposing Spirits/Nexuses/Magic."
+    ]
+  },
+  "BS12-C009": {
+    "th": "ซอร์ดดอล",
+    "name": "Sword Doll",
+    "effects": [
+      "This Spirit's color and Gem are also treated as white."
+    ]
+  },
+  "BS14-X01": {
+    "th": "มังกรวีรบุรุษ ซีค-ยามาโตะ-ฟรีด",
+    "name": "Hero Dragon Sieg-Yamato-Fried",
+    "effects": [
+      "After you lose Life: When your Life is 3 or less, destroy 1 opposing Spirit with 15000 BP or less. After this effect resolves, summon this Spirit card without paying its cost.",
+      "(When Attacking): Designate 1 opposing Spirit; you can attack that Spirit.",
+      "(When Attacking): When you have a Burst set, destroy 1 opposing Spirit with BP equal to or less than this Spirit's."
+    ]
+  },
+  "BS22-U057": {
+    "th": "สคัล-การูด้า",
+    "name": "Skull-Garuda",
+    "effects": [
+      "(When this Brave is Summoned): Draw 1 card."
+    ]
+  },
+  "BS22-C070": {
+    "th": "เกาะโรงงานในทะเลปรอท",
+    "name": "Mercury-Sea Factory Island",
+    "effects": [
+      "[Opponent's Turn]: When your opponent's hand increases by an opposing effect, for each card added, your opponent discards 1 card of their choice from their hand.",
+      "All your purple/white Spirits gain \"Heavy Shield: Purple/White — This Spirit is unaffected by effects of your opponent's purple/white Spirits/Braves/Nexuses/Magic.\""
+    ]
+  },
+  "BS22-C010": {
+    "th": "โบน-ไดล์",
+    "name": "Bone-Dile",
+    "effects": [
+      "[Your Main Step]: This Spirit gains 2 additional white Gems."
+    ]
+  },
+  "BS23-M034": {
+    "th": "เนก้า-ไทฟอน",
+    "name": "Nega-Typhon",
+    "effects": [
+      "(When Summoned): Return 3 opposing Nexuses to their owner's hand. Rush: <Purple Gem> (While you have a purple Gem, the effects below activate) (1 purple Gem): Draw 1 card.",
+      "[Opponent's Attack Step]: When an opposing Spirit attacks, put 1 core from the Void on one of your purple Spirits, and refresh that Spirit.",
+      "This Spirit's color and Gem are also treated as purple."
+    ]
+  },
+  "BS23-X04": {
+    "th": "เทพจักรกลปืนคู่ ดิรุม-ไดน่า",
+    "name": "Twin-Gun Mech God Dirum-Dyna",
+    "effects": [
+      "Heavy Shield: Red/Green/Blue — This Spirit is unaffected by effects of your opponent's red/green/blue Spirits/Braves/Nexuses/Magic.",
+      "Flash [Opponent's Attack Step]: You can exhaust 1 of your [Weapon] Spirits to destroy 1 opposing Spirit with a \"cannot be blocked\" effect.",
+      "(When Attacking): You can discard 1 opposing Burst to refresh 1 of your Spirits."
+    ]
+  },
+  "BS24-U102": {
+    "th": "เดรมาซาดาร์",
+    "name": "Dremasadar",
+    "effects": [
+      "Destroy 1 exhausted opposing Spirit. Rush: <White Gem> (While you have a white Gem, the effects below activate) (1 white Gem): Refresh 1 of your purple Spirits. (2 white Gems): Discard 1 opposing Burst. This effect cannot be activated in the Main Step."
+    ]
+  },
+  "BS24-R107": {
+    "th": "ดรีมเนบิวล่า",
+    "name": "Dream Nebula",
+    "effects": [
+      "Return 1 opposing Spirit to its owner's hand. Rush: <Purple Gem> (While you have a purple Gem, the effects below activate) (1 purple Gem): Send 1 core on an opposing Spirit to your opponent's Reserve. (2 purple Gems): Draw 1 card."
+    ]
+  },
+  "BS31-XX01": {
+    "th": "หกเทพพิสุทธิ์ เดธ-กัล-วาดอส แห่งกิเลส",
+    "name": "Six Pure Gods Death-Gal-Vados of Worldly Desire",
+    "effects": [
+      "(When Summoned): When you have 5 or more purple cards in your trash, draw 5 cards.",
+      "(When Destroyed): When you have 20 or more cards in your hand, send all cores on all opposing Spirits/Ultimates to your opponent's trash."
+    ]
+  },
+  "BS31-XX02": {
+    "th": "หกเทพพิสุทธิ์ โครม-ริเซลฟาร์ แห่งปราการเหล็ก",
+    "name": "Six Pure Gods Chrome-Riselfar of the Iron Fortress",
+    "effects": [
+      "While there is a non-white Spirit on your field, this Spirit card has cost 8.",
+      "Ultra Shield: Red/Purple/Green/White/Yellow/Blue — This Spirit is unaffected by effects of your opponent's red/purple/green/white/yellow/blue Spirits/Ultimates/Nexuses/Magic",
+      "While your Life is 1, all your white Spirits are unaffected by all opposing effects."
+    ]
+  },
+  "BS32-PCP02": {
+    "th": "ขุนศึกคืนชีพ",
+    "name": "Warlord Resurrection",
+    "effects": [
+      "After one of your Spirits is destroyed by the opponent: Summon 1 [War Dragon] Spirit card from your trash that was destroyed when this Burst was activated, without paying its cost. However, its (When Summoned) effects do not activate. Then, you can pay this card's cost to activate its Flash effect.",
+      "This turn, 1 of your [War Dragon] Spirits gets BP +5000."
+    ]
+  },
+  "BS32-XX01": {
+    "th": "หกเทพพิสุทธิ์ เจียส แห่งความอุดม",
+    "name": "Six Pure Gods Gias of Abundance",
+    "effects": [
+      "[Your Core Step]: If you have only green Gems on your field, the number of cores you receive in the Core Step gets +3.",
+      "If the total number of cores on your field/in your Reserve/in your trash is 30 or more, destroy all opposing Spirits/Ultimates that were exhausted by your effects."
+    ]
+  },
+  "BS32-XX02": {
+    "th": "หกเทพพิสุทธิ์ เอล-ราฟิล แห่งความเมตตา",
+    "name": "Six Pure Gods El-Rafil of Mercy",
+    "effects": [
+      "While you have only yellow Gems on your field, you do not lose the game even if your Life is 0.",
+      "[Your Start Step]: If your Life is 0, discard the top 6 cards of your deck into your trash. This effect does not stack.",
+      "[Either Attack Step]: If you have 10 or more yellow Gems, all opposing Spirits/Ultimates become BP 0."
+    ]
+  },
+  "BS32-PCP01": {
+    "th": "นักรบวิญญาณ ริวกะ",
+    "name": "Warrior Spirit Ryuka",
+    "effects": [
+      "After you lose Life: Draw 1 card. After this effect resolves, summon this Spirit card without paying its cost.",
+      "(When Summoned): Reveal the top 5 cards of your deck. Add to your hand 1 card with a Soul Burst effect and 1 [Awakener] Spirit card from among them. Discard the remaining cards."
+    ]
+  },
+  "BS33-PCP03": {
+    "th": "กระสุนปราณแสงคู่",
+    "name": "Twin Light Qi Bullets",
+    "effects": [
+      "After one of your Spirits is destroyed by the opponent: Draw 2 cards. Then, you can pay this card's cost to activate its Flash effect.",
+      "Choose one: destroy 1 Brave of an opposing Braved Spirit; or destroy 1 opposing Nexus."
+    ]
+  },
+  "BS33-XX01": {
+    "th": "หกเทพพิสุทธิ์ ดรากุ-แม็กนา แห่งพละกำลัง",
+    "name": "Six Pure Gods Drago-Magna of Strength",
+    "effects": [
+      "[Your Attack Step]: When one of your red Spirits attacks, this turn, this Spirit gets BP +10000.",
+      "(When Attacking): This turn, 1 of your red Spirits gets BP +10000.",
+      "[Your Attack Step]: The Gems of all your Spirits with 30000 BP or more become 3 red Gems."
+    ]
+  },
+  "BS33-XX02": {
+    "th": "หกเทพพิสุทธิ์ ชโตรม-ไฮด์ แห่งการผนึก",
+    "name": "Six Pure Gods Strom-Hyde of Sealing",
+    "effects": [
+      "All players cannot add cards from their decks to their hands, and cannot add cores from the Void, by effects that are not blue.",
+      "When this Spirit is about to leave the field by an opposing effect: If your opponent has 20 or more cards in their trash, destroy all Spirits/Ultimates that are not blue."
+    ]
+  },
+  "BS33-PCP01": {
+    "th": "ราชันน้ำแข็ง มิบร็อค-บารากัน",
+    "name": "Ice Monarch Mibrock-Barakan",
+    "effects": [
+      "After you lose Life: Summon this Spirit card without paying its cost.",
+      "After one of your Bursts is activated: When you do not have a Burst set, you can set 1 card with a Burst effect from your hand.",
+      "[Opponent's Attack Step]: At the start of the step, you can return 1 of your Spirits to your hand to return any number of opposing Spirits with a total cost equal to or less than (the cost of the Spirit returned to your hand) to their owner's hand."
+    ]
+  },
+  "BS33-PCP02": {
+    "th": "นางฟ้าปืนใหญ่ คาน่อน (REVIVAL)",
+    "name": "Cannon Angel Canon (REVIVAL)",
+    "effects": [
+      "After you lose Life: When your Life is 3 or less, this turn, all opposing Spirits/Ultimates get BP -10000. Destroy all Spirits/Ultimates that became BP 0 due to this effect. After this effect resolves, summon this Spirit card without paying its cost.",
+      "When an opposing Spirit/Ultimate becomes BP 0, destroy all those Spirits/Ultimates."
+    ]
+  },
+  "BS34-XX02": {
+    "th": "จอมมารสวรรค์ ก็อด-เซคส์ -รูปแบบทำลายล้าง-",
+    "name": "Heavenly Demon King God-Zechs -Destruction Form-",
+    "effects": [
+      "When the attack of your \"Heavenly Demon King God-Zechs\" ends, you can return 1 of your \"Heavenly Demon King God-Zechs\" to your hand to summon this Spirit card from your hand/trash without paying its cost.",
+      "(When Attacking): Discard 1 opposing Burst. Six Heaven Rush: <4-Color Gem> When you have Gems of 4 or more colors (each Gem counts as 1 color), if this Spirit has a Soul Core on it, destroy opposing Spirits/Ultimates of the same color as your Gem colors, 1 for each Gem color you have (each Gem counts as 1 color)."
+    ]
+  },
+  "BS34-XCP01": {
+    "th": "ผู้ปลุกกระตุ้นเพลิงระเบิด อิซานะ",
+    "name": "Blazing Explosion Awakener Izana",
+    "effects": [
+      "Catalyze: Red (When Summoned): If a Soul Core was used to pay the summon cost, immediately activate 1 of your red Soul Bursts. After that Burst is activated, draw 1 card.",
+      "(When Attacking/Blocking): You can set 1 card with a Burst effect from your hand."
+    ]
+  },
+  "BS34-XCP02": {
+    "th": "ผู้ปลุกกระตุ้นแห่งสนธยา นาคากามิ",
+    "name": "Twilight Awakener Nagakami",
+    "effects": [
+      "Catalyze: Purple (When Summoned): If a Soul Core was used to pay the summon cost, immediately activate 1 of your purple Soul Bursts. After that Burst is activated, draw 1 card.",
+      "(When Attacking/Blocking): You can set 1 card with a Burst effect from your hand."
+    ]
+  },
+  "BS34-XCP03": {
+    "th": "ผู้ปลุกกระตุ้นเงาเขียว อาโอกิริ",
+    "name": "Green Shadow Awakener Aokiri",
+    "effects": [
+      "Catalyze: Green (When Summoned): If a Soul Core was used to pay the summon cost, immediately activate 1 of your green Soul Bursts. After that Burst is activated, draw 1 card.",
+      "(When Attacking/Blocking): You can set 1 card with a Burst effect from your hand."
+    ]
+  },
+  "BS34-XCP04": {
+    "th": "ผู้ปลุกกระตุ้นเครื่องกล กินเรย์",
+    "name": "Machine Awakener Ginrei",
+    "effects": [
+      "Catalyze: White (When Summoned): If a Soul Core was used to pay the summon cost, immediately activate 1 of your white Soul Bursts. After that Burst is activated, draw 1 card.",
+      "(When Attacking/Blocking): You can set 1 card with a Burst effect from your hand."
+    ]
+  },
+  "BS34-XCP05": {
+    "th": "ผู้ปลุกกระตุ้นใต้แสงจันทร์ มิโอะ",
+    "name": "Moonlight Awakener Mio",
+    "effects": [
+      "Catalyze: Yellow (When Summoned): If a Soul Core was used to pay the summon cost, immediately activate 1 of your yellow Soul Bursts. After that Burst is activated, draw 1 card.",
+      "(When Attacking/Blocking): You can set 1 card with a Burst effect from your hand."
+    ]
+  },
+  "BS34-XCP06": {
+    "th": "ผู้ปลุกกระตุ้นใต้สมุทร อุนาโตะ",
+    "name": "Undersea Awakener Unato",
+    "effects": [
+      "Catalyze: Blue (When Summoned): If a Soul Core was used to pay the summon cost, immediately activate 1 of your blue Soul Bursts. After that Burst is activated, draw 1 card.",
+      "(When Attacking/Blocking): You can set 1 card with a Burst effect from your hand."
+    ]
+  },
+  "BS34-XCP07": {
+    "th": "หกขุนศึกเซ็นโงคุ เลออนแลนเซอร์",
+    "name": "Sengoku Six Warlords Leon-Lancer",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Spirit with 10000 BP or less. Soul Drive: You can remove the Soul Core on this Ultimate from the game to destroy all opposing Spirits/Ultimates with 20000 BP or less instead.",
+      "[Your Attack Step]: When this Ultimate destroys an opposing Spirit that has a Soul Core on it, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS34-XX01": {
+    "th": "เทพมังกรเซ็นโงคุ เทนคาฟุบุ",
+    "name": "Sengoku Dragon God Tenkafubu",
+    "effects": [
+      "[Your Main Step]: All Ultimate cards in your hand with \"Sengoku Six Warlords\" in their card names have a cost equal to the number of your Life.",
+      "(When Attacking): Soul Drive: You can remove the Soul Core on this Ultimate from the game to have each of your red/purple/green/white/yellow/blue Ultimates other than \"Sengoku Dragon God Tenkafubu\" apply its own Soul Drive effect, 1 Ultimate per color."
+    ]
+  },
+  "P14-U29": {
+    "th": "แบทเทิลชิพ-โมอา",
+    "name": "Battleship-Moa",
+    "effects": [
+      "Cards cannot be discarded from the decks of any player.",
+      "(When Attacking): Discard 1 of your opponent's set Bursts. Also, when you have a Burst set, return 1 more opposing Spirit with cost 3 or less to its owner's hand."
+    ]
+  },
+  "P15-P25": {
+    "th": "จักรพรรดิเขี้ยวปลอม เกลเบโรด",
+    "name": "False-Fang Emperor Kerberod",
+    "effects": [
+      "[Braved] (When Attacking while Braved): You can send 1 core from your Life to your trash to refresh this Spirit. (Once per turn) Your Bursts cannot be activated by this effect."
+    ]
+  },
+  "P15-P22": {
+    "th": "ซิสเตอร์สซินโดรม",
+    "name": "Sisters Syndrome",
+    "effects": [
+      "This turn, 2 opposing Spirits/Ultimates get BP -3000. Destroy Spirits/Ultimates that became BP 0 due to this effect. If a Soul Core was used to pay the cost, also refresh 1 of your Team Shiny Heart or Team Twilight Gothic Spirits. Then, you can put this Magic card on your field."
+    ]
+  },
+  "P15-P01": {
+    "th": "สมิงเกราะเขา ควาดรอน",
+    "name": "Horned Armor Beast Quadron",
+    "effects": [
+      "(When Summoned): If a Soul Core was used to pay the summon cost, destroy 1 Brave of an opposing Braved Spirit.",
+      "True-Rage (When Attacking): Your opponent must block with a Spirit/Ultimate if able."
+    ]
+  },
+  "P15-P02": {
+    "th": "กุมารหมัดวารี",
+    "name": "Water-Fist Child",
+    "effects": [
+      "Crush (When Attacking): Discard from the top of your opponent's deck a number of cards equal to this Spirit's LV.",
+      "While this Spirit has a Soul Core on it, all your [Warrior Spirit] Spirits get BP +3000."
+    ]
+  },
+  "P15-P03": {
+    "th": "กวางควันม่วง",
+    "name": "Purple Smoke Deer",
+    "effects": [
+      "This Spirit card in your trash is treated as having cost 1.",
+      "(When Summoned): When this Spirit is summoned from the trash, draw 1 card."
+    ]
+  },
+  "P15-P04": {
+    "th": "สึจิกุโมะคิด",
+    "name": "Tsuchigumo Kid",
+    "effects": [
+      "[Your Attack Step]: When one of your [Yokai] Spirits is destroyed by the opponent, this turn, 1 opposing Spirit gets BP -2000. When this Spirit has a Soul Core on it, also draw 1 card."
+    ]
+  }
+}

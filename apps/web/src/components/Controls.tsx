@@ -40,6 +40,8 @@ import { BTN, Modal } from './Modal';
 import { usePrefs } from '../prefs';
 import { panelStyle } from './PlayDialog';
 import { TurnBadge } from './StepSelect';
+import { t, tr } from '../i18n';
+import { cardName as shownName, effectText } from '../i18n/cards';
 
 /** ประเภทของสิ่งที่ผู้เล่นต้องทำ: สีเดียวกับกรอบของการ์ดที่ต้องคลิก ใช้เหมือนกันทั้งเกม */
 type PromptTag = 'flash' | 'target' | 'block' | 'attack' | 'core' | 'option';
@@ -53,7 +55,7 @@ const TAGS: Record<PromptTag, { label: string; chip: string; ring: string; borde
     icon: <path d="M13.5 2 4 13.5h6.5L9 22l11-12.5h-6.8L13.5 2Z" fill="currentColor" />,
   },
   target: {
-    label: 'เลือก',
+    label: t('เลือก'),
     chip: 'bg-fuchsia-400 text-slate-950',
     ring: 'ring-2 ring-fuchsia-400',
     border: 'border-fuchsia-400',
@@ -66,7 +68,7 @@ const TAGS: Record<PromptTag, { label: string; chip: string; ring: string; borde
     ),
   },
   block: {
-    label: 'ป้องกัน',
+    label: t('ป้องกัน'),
     chip: 'bg-sky-400 text-slate-950',
     ring: 'ring-2 ring-sky-400',
     border: 'border-sky-400',
@@ -74,7 +76,7 @@ const TAGS: Record<PromptTag, { label: string; chip: string; ring: string; borde
     icon: <path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="currentColor" />,
   },
   attack: {
-    label: 'โจมตี',
+    label: t('โจมตี'),
     chip: 'bg-amber-400 text-slate-950',
     ring: 'ring-2 ring-amber-400',
     border: 'border-amber-400',
@@ -90,7 +92,7 @@ const TAGS: Record<PromptTag, { label: string; chip: string; ring: string; borde
     icon: <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="currentColor" />,
   },
   option: {
-    label: 'ตัวเลือก',
+    label: t('ตัวเลือก'),
     chip: 'bg-violet-400 text-slate-950',
     ring: 'ring-2 ring-violet-400',
     border: 'border-violet-400',
@@ -221,76 +223,80 @@ export function PromptBar() {
   const online = useGame((s) => s.online);
   const mine = controls({ online }, actor);
   if (online && online.status !== 'playing') {
-    title = 'รอคู่แข่งเข้าห้อง…';
-    detail = `ส่งรหัสห้อง ${online.code} ให้เพื่อน`;
+    title = t('รอคู่แข่งเข้าห้อง…');
+    detail = t('ส่งรหัสห้อง {code} ให้เพื่อน', { code: online.code });
   } else if (state.winner && !blocking) {
-    title = <span className="text-yellow-300">🏆 {playerLabel(state.winner)} ชนะ!</span>;
+    title = <span className="text-yellow-300">🏆 {t('{name} ชนะ!', { name: playerLabel(state.winner) })}</span>;
   } else if (blocking) {
     // แอนิเมชันเอฟเฟกต์กำลังเล่น: ยังไม่ให้ตัดสินใจ
-    title = 'กำลังแสดงเอฟเฟกต์…';
-    detail = 'คลิกกระดานเพื่อข้าม';
+    title = t('กำลังแสดงเอฟเฟกต์…');
+    detail = t('คลิกกระดานเพื่อข้าม');
   } else if (state.awaitingDraw) {
     title = 'Draw Step';
-    detail = mine ? 'กดการ์ดที่ลอยขึ้นมาเพื่อจั่ว' : partnerTurn(state, actor) ? 'รอเพื่อนร่วมทีมกดจั่ว (ทั้งทีมจั่วพร้อมกัน)…' : 'รอคู่แข่งจั่วการ์ด…';
+    detail = mine ? t('กดการ์ดที่ลอยขึ้นมาเพื่อจั่ว') : partnerTurn(state, actor) ? t('รอเพื่อนร่วมทีมกดจั่ว (ทั้งทีมจั่วพร้อมกัน)…') : t('รอคู่แข่งจั่วการ์ด…');
   } else if (!mine && partnerTurn(state, actor)) {
     // 2VS2: ตาของเพื่อนร่วมทีม (เรากดพร้อม/ผ่าน/โหวตไปแล้ว หรือเป็นตัวเลือกของเอฟเฟกต์ของเพื่อน)
-    title = `รอ${useGame.getState().teamNames?.[actor!] ?? 'เพื่อนร่วมทีม'}…`;
+    title = t('รอ{name}…', { name: useGame.getState().teamNames?.[actor!] ?? t('เพื่อนร่วมทีม') });
     detail = choice
-      ? `เพื่อนกำลังเลือก: ${choice.prompt}`
+      ? t('เพื่อนกำลังเลือก: {prompt}', { prompt: tr(choice.prompt) })
       : battle?.flash
-        ? 'คุณผ่าน Flash แล้ว · รอเพื่อนกดผ่าน'
+        ? t('คุณผ่าน Flash แล้ว · รอเพื่อนกดผ่าน')
         : battle?.step === 'declareBlock'
-          ? 'คุณโหวตไม่ป้องกันแล้ว · รอเพื่อนตัดสินใจ (ป้องกันด้วยสปิริตของเพื่อน หรือโหวตไม่ป้องกัน)'
+          ? t('คุณโหวตไม่ป้องกันแล้ว · รอเพื่อนตัดสินใจ (ป้องกันด้วยสปิริตของเพื่อน หรือโหวตไม่ป้องกัน)')
           : state.phase === 'main'
-            ? 'คุณกดจบเมนสเต็ปแล้ว · รอเพื่อนเล่นให้เสร็จ'
-            : 'คุณกดจบแอทแท็คสเต็ปแล้ว · รอเพื่อนโจมตีให้เสร็จ';
+            ? t('คุณกดจบเมนสเต็ปแล้ว · รอเพื่อนเล่นให้เสร็จ')
+            : t('คุณกดจบแอทแท็คสเต็ปแล้ว · รอเพื่อนโจมตีให้เสร็จ');
   } else if (!mine) {
     // ออนไลน์: ตาของคู่แข่ง
-    title = `รอ${actor ? playerLabel(actor) : 'คู่แข่ง'}…`;
-    detail = choice ? `กำลังเลือก: ${choice.prompt}` : battle?.flash ? 'Flash Timing ของคู่แข่ง' : battle?.step === 'declareBlock' ? 'คู่แข่งกำลังเลือกการป้องกัน' : 'ตาของคู่แข่ง';
+    title = t('รอ{name}…', { name: actor ? playerLabel(actor) : t('คู่แข่ง') });
+    detail = choice ? t('กำลังเลือก: {prompt}', { prompt: tr(choice.prompt) }) : battle?.flash ? t('Flash Timing ของคู่แข่ง') : battle?.step === 'declareBlock' ? t('คู่แข่งกำลังเลือกการป้องกัน') : t('ตาของคู่แข่ง');
   } else if (attackConfirm && state.phase === 'attack' && !battle) {
     // ยืนยันก่อนโจมตี (ปิดได้ในตั้งค่า > การเล่น)
     highlight = true;
     tag = 'attack';
     source = attackConfirm;
-    title = `โจมตีด้วย ${cardName(state, attackConfirm)}?`;
-    detail = `BP ${currentBp(state, db, attackConfirm).toLocaleString()} · กดปุ่ม "โจมตี" เพื่อยืนยัน · คลิกสปิริตตัวเดิมอีกครั้งเพื่อยกเลิก`;
-    add('cancel', 'ยกเลิก', () => confirmAttack(false), 'secondary');
+    title = t('โจมตีด้วย {card}?', { card: cardName(state, attackConfirm) });
+    detail = t('BP {bp} · กดปุ่ม "โจมตี" เพื่อยืนยัน · คลิกสปิริตตัวเดิมอีกครั้งเพื่อยกเลิก', { bp: currentBp(state, db, attackConfirm).toLocaleString() });
+    add('cancel', t('ยกเลิก'), () => confirmAttack(false), 'secondary');
     // On Stage (BS07): ทางเลือกแทนการโจมตี
     for (const ab of onStageAbilities(state, db, state.cards[attackConfirm]!.owner, attackConfirm)) {
-      add(`stage${ab.source}`, ab.keyword ? 'On Stage' : 'กลับใต้เด็คแทนโจมตี', () => {
+      add(`stage${ab.source}`, ab.keyword ? 'On Stage' : t('กลับใต้เด็คแทนโจมตี'), () => {
         useGame.setState({ attackConfirm: null });
         dispatch({ type: 'onStage', player: state.cards[attackConfirm]!.owner, cardId: attackConfirm, source: ab.source });
       }, 'secondary');
     }
-    add('attack', 'โจมตี', () => confirmAttack(true), 'primary');
+    add('attack', t('โจมตี'), () => confirmAttack(true), 'primary');
   } else if (blockConfirm && battle?.step === 'declareBlock') {
     // ยืนยันก่อนป้องกัน (ตั้งค่าเดียวกับยืนยันโจมตี)
     highlight = true;
     tag = 'block';
     source = blockConfirm;
-    title = `ป้องกันด้วย ${cardName(state, blockConfirm)}?`;
-    detail = `BP ${currentBp(state, db, blockConfirm).toLocaleString()} · กดปุ่ม "ป้องกัน" เพื่อยืนยัน · คลิกสปิริตตัวเดิมอีกครั้งเพื่อยกเลิก`;
-    add('cancel', 'ยกเลิก', () => confirmBlock(false), 'secondary');
-    add('block', 'ป้องกัน', () => confirmBlock(true), 'primary');
+    title = t('ป้องกันด้วย {card}?', { card: cardName(state, blockConfirm) });
+    detail = t('BP {bp} · กดปุ่ม "ป้องกัน" เพื่อยืนยัน · คลิกสปิริตตัวเดิมอีกครั้งเพื่อยกเลิก', { bp: currentBp(state, db, blockConfirm).toLocaleString() });
+    add('cancel', t('ยกเลิก'), () => confirmBlock(false), 'secondary');
+    add('block', t('ป้องกัน'), () => confirmBlock(true), 'primary');
   } else if (qxPick && sdrInfo) {
     // BS30 พิทาย่า: แตะสปิริตของเราที่เรืองแสงเพื่อเลือกทำลาย (แตะซ้ำ = เอาออก) แล้วกด "ต่อไป"
     highlight = true;
     tag = 'target';
     source = qxPick.cardId;
-    title = `${cardName(state, qxPick.cardId)}: เลือกสปิริตของเราที่จะทำลายเพื่อลดคอสต์`;
-    detail = `แตะสปิริตที่เรืองแสง (ไม่เกิน ${sdrInfo.max} ตัว · ตัวละคอสต์ −${sdrInfo.per} · ไม่ทำลายก็ได้) · เลือกแล้ว ${qxPick.picked.length} ตัว = คอสต์ −${qxPick.picked.length * sdrInfo.per}`;
-    add('cancel', 'ยกเลิก', () => useGame.getState().cancelQuickExhaust(), 'secondary');
-    add('ok', qxPick.picked.length > 0 ? `ต่อไป (ทำลาย ${qxPick.picked.length} ตัว)` : 'ต่อไป (ไม่ทำลาย)', () => useGame.getState().confirmPrePick(), 'primary');
+    title = t('{card}: เลือกสปิริตของเราที่จะทำลายเพื่อลดคอสต์', { card: cardName(state, qxPick.cardId) });
+    detail = t('แตะสปิริตที่เรืองแสง (ไม่เกิน {max} ตัว · ตัวละคอสต์ −{per} · ไม่ทำลายก็ได้) · เลือกแล้ว {n} ตัว = คอสต์ −{cut}', { max: sdrInfo.max, per: sdrInfo.per, n: qxPick.picked.length, cut: qxPick.picked.length * sdrInfo.per });
+    add('cancel', t('ยกเลิก'), () => useGame.getState().cancelQuickExhaust(), 'secondary');
+    add('ok', qxPick.picked.length > 0 ? t('ต่อไป (ทำลาย {n} ตัว)', { n: qxPick.picked.length }) : t('ต่อไป (ไม่ทำลาย)'), () => useGame.getState().confirmPrePick(), 'primary');
     quick = () => useGame.getState().cancelQuickExhaust();
   } else if (qxPick && qxInfo && qxInfo.need > 0) {
     // BS30 คราวน์-เครน: แตะสปิริตของคู่แข่งที่เรืองแสง → เปิดแผงอัญเชิญ (คอสต์ลดแล้ว)
     highlight = true;
     tag = 'target';
     source = qxInfo.sources[0]!.cardId;
-    title = `${cardName(state, qxInfo.sources[0]!.cardId)}: เลือกสปิริตของคู่แข่งที่จะเสื่อมสภาพ`;
-    detail = `อัญเชิญ ${cardName(state, qxPick.cardId)} · แตะสปิริตของคู่แข่งที่เรืองแสง${qxInfo.need > 1 ? ` (${qxPick.picked.length}/${qxInfo.need} ตัว)` : ''} · คอสต์ที่อัญเชิญลดลงเท่าคอสต์ของตัวที่เลือก`;
-    add('cancel', 'ยกเลิก', () => useGame.getState().cancelQuickExhaust(), 'secondary');
+    title = t('{card}: เลือกสปิริตของคู่แข่งที่จะเสื่อมสภาพ', { card: cardName(state, qxInfo.sources[0]!.cardId) });
+    detail =
+      t('อัญเชิญ {card} · แตะสปิริตของคู่แข่งที่เรืองแสง', { card: cardName(state, qxPick.cardId) }) +
+      (qxInfo.need > 1 ? ' ' + t('({n}/{need} ตัว)', { n: qxPick.picked.length, need: qxInfo.need }) : '') +
+      ' · ' +
+      t('คอสต์ที่อัญเชิญลดลงเท่าคอสต์ของตัวที่เลือก');
+    add('cancel', t('ยกเลิก'), () => useGame.getState().cancelQuickExhaust(), 'secondary');
     quick = () => useGame.getState().cancelQuickExhaust();
   } else if (adventPick && state.cards[adventPick]) {
     // BS30 Advent: เลือกร่างต้นบนสนาม (ร่างต้นที่ตรงเงื่อนไขเรืองแสงทอง) → ปุ่ม ADVENT บนการ์ด / ในแถบนี้ = ยืนยัน
@@ -299,9 +305,9 @@ export function PromptBar() {
     source = adventPick;
     title = `Advent: ${cardName(state, adventPick)}`;
     detail = adventTarget
-      ? `ซ้อนบน ${cardName(state, adventTarget)} · กดปุ่ม "Advent" เพื่อยืนยัน · แตะร่างต้นตัวอื่นเพื่อเปลี่ยน`
-      : 'แตะร่างต้นที่เรืองแสงสีทองบนสนาม เพื่อเลือกตัวที่จะซ้อน';
-    add('cancel', 'ยกเลิก', () => useGame.getState().cancelAdvent(), 'secondary');
+      ? t('ซ้อนบน {card} · กดปุ่ม "Advent" เพื่อยืนยัน · แตะร่างต้นตัวอื่นเพื่อเปลี่ยน', { card: cardName(state, adventTarget) })
+      : t('แตะร่างต้นที่เรืองแสงสีทองบนสนาม เพื่อเลือกตัวที่จะซ้อน');
+    add('cancel', t('ยกเลิก'), () => useGame.getState().cancelAdvent(), 'secondary');
     if (adventTarget) add('advent', 'Advent', () => useGame.getState().confirmAdvent(), 'primary');
     quick = () => useGame.getState().cancelAdvent();
   } else if (evolveCard) {
@@ -312,48 +318,53 @@ export function PromptBar() {
     source = evolveCard;
     title = `[Evolution] ${cardName(state, evolveCard)}`;
     detail = after
-      ? `ย้าย Core ${selectedCores.length} ดวง → Lv${cardLevel(after, db, evolveCard)} · BP ${currentBp(after, db, evolveCard).toLocaleString()}`
-      : 'คลิก Core บนสปิริตอื่นของเราที่จะย้ายมาวางบนสปิริตนี้';
-    add('cancel', 'ยกเลิก', closeEvolve, 'secondary');
-    add('ok', `ย้าย ${selectedCores.length} ดวง`, confirmEvolve, 'primary', !after);
+      ? t('ย้าย Core {n} ดวง → Lv{lv} · BP {bp}', { n: selectedCores.length, lv: cardLevel(after, db, evolveCard), bp: currentBp(after, db, evolveCard).toLocaleString() })
+      : t('คลิก Core บนสปิริตอื่นของเราที่จะย้ายมาวางบนสปิริตนี้');
+    add('cancel', t('ยกเลิก'), closeEvolve, 'secondary');
+    add('ok', t('ย้าย {n} ดวง', { n: selectedCores.length }), confirmEvolve, 'primary', !after);
   } else if (choice) {
     highlight = true;
-    title = choice.prompt;
+    title = tr(choice.prompt);
     // กติกา 16 ข้อ 3: คำถามปลด Seal มาจากกติกา ไม่ใช่เอฟเฟกต์ของการ์ด (การ์ดที่ Seal อาจออกจากสนามไปแล้ว) = ไม่แสดงการ์ดต้นเหตุ
     const unsealAsk = choice.kind === 'option' && choice.step.do === 'chooseOne' && choice.step.options.some((o) => o.steps.some((st) => st.do === 'unsealSwap'));
     source = unsealAsk ? null : choice.sourceId;
-    const src = unsealAsk ? 'กติกา Seal · ดวงที่เสียจะเป็นโซลคอร์ (ปลด Seal) หรือคอร์ปกติก็ได้ · จำนวนไลฟ์ที่ลดเท่าเดิม' : `เอฟเฟกต์ของ ${cardName(state, choice.sourceId)}`;
+    const src = unsealAsk ? t('กติกา Seal · ดวงที่เสียจะเป็นโซลคอร์ (ปลด Seal) หรือคอร์ปกติก็ได้ · จำนวนไลฟ์ที่ลดเท่าเดิม') : t('เอฟเฟกต์ของ {card}', { card: cardName(state, choice.sourceId) });
     if (choice.kind === 'order') {
       tag = 'option';
-      detail = `${playerLabel(choice.player)} · เอฟเฟกต์ ${choice.effects.length} อันเกิดพร้อมกัน แตะเรียงลำดับแล้วยืนยัน (หรือ "ตามลำดับที่แสดง")`;
+      detail = t('{player} · เอฟเฟกต์ {n} อันเกิดพร้อมกัน แตะเรียงลำดับแล้วยืนยัน (หรือ "ตามลำดับที่แสดง")', { player: playerLabel(choice.player), n: choice.effects.length });
     } else if (choice.kind === 'option' && burstUseChoice(state)) {
       // BS28 U Hand: เลือกแบบ Selected (ค่าเริ่มต้น = เบิร์สที่เซ็ท) · การ์ด U Hand ในมือเรืองแสง คลิกเพื่อสลับ
       const b = burstUseChoice(state)!;
       const picked = burstUsePicked({ state, burstPick });
       tag = 'option';
       if (picked) source = picked.cardId;
-      title = picked ? `สั่งใช้เบิร์ส: ${cardName(state, picked.cardId)}${picked.fromHand ? ' (U Hand จากมือ)' : ' (ที่เซ็ทไว้)'}` : choice.prompt;
+      title = picked ? t('สั่งใช้เบิร์ส: {card}', { card: cardName(state, picked.cardId) }) + ' ' + (picked.fromHand ? t('(U Hand จากมือ)') : t('(ที่เซ็ทไว้)')) : tr(choice.prompt);
       // ข้อความเบิร์สของใบที่เลือก (ทำอะไรได้)
-      const burstLine = picked ? (db.get(state.cards[picked.cardId]!.cardNo).effects as { timing?: string; text?: string }[]).find((e) => e.timing === 'burst')?.text : undefined;
+      const burstDef = picked ? db.get(state.cards[picked.cardId]!.cardNo) : undefined;
+      const burstAt = burstDef ? (burstDef.effects as { timing?: string; text?: string }[]).findIndex((e) => e.timing === 'burst') : -1;
+      const burstLine = burstDef && burstAt >= 0 ? effectText(burstDef, burstAt, (burstDef.effects as { text?: string }[])[burstAt]!.text ?? '') || undefined : undefined;
       detail = mine
-        ? `${burstLine ? `Burst: ${burstLine}\n` : ''}เลือกได้ 1 ใบ · คลิกการ์ดที่เรืองแสงในมือ (U Hand)${b.set ? ' หรือช่อง Burst' : ''} เพื่อสลับ · U Hand ใช้ได้เทิร์นละ 1 ครั้ง`
-        : `${playerLabel(b.player)} กำลังเลือกว่าจะสั่งใช้เบิร์สไหม`;
+        ? `${burstLine ? `Burst: ${burstLine}\n` : ''}` +
+          (b.set
+            ? t('เลือกได้ 1 ใบ · คลิกการ์ดที่เรืองแสงในมือ (U Hand) หรือช่อง Burst เพื่อสลับ · U Hand ใช้ได้เทิร์นละ 1 ครั้ง')
+            : t('เลือกได้ 1 ใบ · คลิกการ์ดที่เรืองแสงในมือ (U Hand) เพื่อสลับ · U Hand ใช้ได้เทิร์นละ 1 ครั้ง'))
+        : t('{player} กำลังเลือกว่าจะสั่งใช้เบิร์สไหม', { player: playerLabel(b.player) });
       if (b.decline >= 0) {
-        add('decline', choice.options[b.decline]!, () => choose(b.decline), 'secondary');
+        add('decline', tr(choice.options[b.decline]!), () => choose(b.decline), 'secondary');
         actions[actions.length - 1]!.shortcut = true;
         quick = () => choose(b.decline);
       }
-      if (picked) add('useBurst', 'สั่งใช้เบิร์ส', () => choose(picked.index), 'primary');
+      if (picked) add('useBurst', t('สั่งใช้เบิร์ส'), () => choose(picked.index), 'primary');
     } else if (choice.kind === 'option' && kagemushaChoice(state)) {
       // Kagemusha: เลือกจากการ์ดที่เรืองแสงในมือโดยตรง (ไม่เปิดแผงบังมือ) · แถบมีแค่ปุ่ม "ไม่ใช้"
       const k = kagemushaChoice(state)!;
       tag = 'target';
-      title = 'Kagemusha: สปิริตของเรากำลังถูกเล็ง';
+      title = t('Kagemusha: สปิริตของเรากำลังถูกเล็ง');
       detail = mine
-        ? `คลิกการ์ด Kagemusha ที่เรืองแสงในมือเพื่ออัญเชิญ แล้วเอฟเฟกต์ต้องเล็งการ์ดใบนั้นแทน${k.target ? ` (ถูกเล็ง: ${cardName(state, k.target)})` : ''}`
-        : `${playerLabel(k.player)} กำลังเลือกว่าจะใช้ Kagemusha ไหม`;
+        ? t('คลิกการ์ด Kagemusha ที่เรืองแสงในมือเพื่ออัญเชิญ แล้วเอฟเฟกต์ต้องเล็งการ์ดใบนั้นแทน') + (k.target ? ' ' + t('(ถูกเล็ง: {card})', { card: cardName(state, k.target) }) : '')
+        : t('{player} กำลังเลือกว่าจะใช้ Kagemusha ไหม', { player: playerLabel(k.player) });
       if (k.decline >= 0) {
-        add(`opt${k.decline}`, choice.options[k.decline]!, () => choose(k.decline), 'secondary');
+        add(`opt${k.decline}`, tr(choice.options[k.decline]!), () => choose(k.decline), 'secondary');
         actions[actions.length - 1]!.shortcut = true;
         quick = () => choose(k.decline);
       }
@@ -361,7 +372,7 @@ export function PromptBar() {
       tag = 'option';
       // BS28 U Hand: เบิร์สที่เซ็ทกับการ์ดในมือเข้าเงื่อนไขพร้อมกัน = บอกกติกาแทนชื่อการ์ดต้นเหตุ
       const uHandChoice = choice.prompt.startsWith('เงื่อนไขเบิร์สเกิดขึ้น');
-      detail = uHandChoice ? 'เลือกเบิร์สที่เซ็ทไว้ หรือการ์ดในมือด้วย U Hand ได้อย่างใดอย่างหนึ่ง · U Hand ใช้ได้เทิร์นละ 1 ครั้ง' : src;
+      detail = uHandChoice ? t('เลือกเบิร์สที่เซ็ทไว้ หรือการ์ดในมือด้วย U Hand ได้อย่างใดอย่างหนึ่ง · U Hand ใช้ได้เทิร์นละ 1 ครั้ง') : src;
       // ข้อความเดียวกันซ้ำ (เช่น Kagemusha ชื่อเดียวกัน 3 ใบ) = ปุ่มเดียว + ×N · "ไม่ใช้/ข้าม" = ปุ่มเทาไว้ท้าย
       const byLabel = new Map<string, PromptAction>();
       const declines: PromptAction[] = [];
@@ -373,7 +384,7 @@ export function PromptBar() {
         }
         const decline = DECLINE.test(label.trim());
         const cardNo = decline ? undefined : (optionCard(state, choice.step, i) ?? cardInLabel(state, choice.player, label));
-        const a: PromptAction = { key: `opt${i}`, label, onClick: () => choose(i), kind: decline ? 'secondary' : 'primary', disabled: false, ...(cardNo ? { cardNo } : {}) };
+        const a: PromptAction = { key: `opt${i}`, label: tr(label), onClick: () => choose(i), kind: decline ? 'secondary' : 'primary', disabled: false, ...(cardNo ? { cardNo } : {}) };
         byLabel.set(label, a);
         (decline ? declines : actions).push(a);
       });
@@ -389,7 +400,7 @@ export function PromptBar() {
       if (bd >= 0 && mine) {
         const burstId = state.players[choice.player].burst!;
         const who = choice.player;
-        add('declineTurn', 'ไม่เปิด (ทั้งเทิร์นนี้)', () => {
+        add('declineTurn', t('ไม่เปิด (ทั้งเทิร์นนี้)'), () => {
           setAutoDecline('burst', { player: who, cardId: burstId, turn: state.turn });
           choose(bd);
         }, 'secondary');
@@ -400,72 +411,75 @@ export function PromptBar() {
       const summonId = choice.step.do === 'payForSummon' ? choice.step.cardId : null;
       if (summonId) {
         source = summonId;
-        title = `อัญเชิญ: จ่ายคอสต์ ${choice.cost}`;
+        title = t('อัญเชิญ: จ่ายคอสต์ {n}', { n: choice.cost });
       }
-      detail = `${src} · คลิก Core ใน Reserve หรือบนการ์ดเพื่อจ่าย (เลือกแล้ว ${selectedCores.length}/${choice.cost})${summonId ? ' · ถัดไป: วาง Core กำหนด Lv' : ''}`;
-      add('skip', 'ไม่จ่าย', () => choose(null), 'secondary');
+      detail = `${src} · ${t('คลิก Core ใน Reserve หรือบนการ์ดเพื่อจ่าย (เลือกแล้ว {n}/{cost})', { n: selectedCores.length, cost: choice.cost })}${summonId ? ` · ${t('ถัดไป: วาง Core กำหนด Lv')}` : ''}`;
+      add('skip', t('ไม่จ่าย'), () => choose(null), 'secondary');
       add(
         'pay',
-        `จ่าย ${choice.cost}`,
+        t('จ่าย {n}', { n: choice.cost }),
         () => choose({ pay: selectedCores }),
         'primary',
         selectedCores.length !== choice.cost,
-        selectedCores.length < choice.cost ? `เลือก Core อีก ${choice.cost - selectedCores.length} ดวง` : `เลือกเกิน ${selectedCores.length - choice.cost} ดวง`,
+        selectedCores.length < choice.cost ? t('เลือก Core อีก {n} ดวง', { n: choice.cost - selectedCores.length }) : t('เลือกเกิน {n} ดวง', { n: selectedCores.length - choice.cost }),
       );
     } else if (choice.kind === 'multiSummon') {
       // อัญเชิญหลายใบจากที่แสดง: เลือกการ์ดจากพัด → วาง Core ทีละใบบนกระดาน → ลงสนามพร้อมกัน
       const m = multi ?? EMPTY_MULTI;
       if (m.phase === 'pick') {
         tag = 'target';
-        title = `เลือกการ์ดที่จะอัญเชิญไม่จ่ายคอสต์ (${m.picks.filter((id) => !choice.extra?.includes(id)).length}${choice.max !== null ? `/${choice.max}` : ''} ใบ${m.picks.some((id) => choice.extra?.includes(id)) ? ` + อัญเชิญเพิ่ม ${m.picks.filter((id) => choice.extra?.includes(id)).length}` : ''})`;
-        detail = `${src} · คลิกการ์ดที่แสดงเพื่อเลือก/ยกเลิก · ลงสนามพร้อมกัน`;
-        add('skip', 'ไม่อัญเชิญ', () => choose({ summons: [] }), 'secondary');
-        add('next', 'ถัดไป: วาง Core', multiNext, 'primary', m.picks.length === 0, 'คลิกการ์ดที่จะอัญเชิญ');
+        title = t('เลือกการ์ดที่จะอัญเชิญไม่จ่ายคอสต์ ({n} ใบ{extra})', {
+          n: `${m.picks.filter((id) => !choice.extra?.includes(id)).length}${choice.max !== null ? `/${choice.max}` : ''}`,
+          extra: m.picks.some((id) => choice.extra?.includes(id)) ? ' + ' + t('อัญเชิญเพิ่ม {n}', { n: m.picks.filter((id) => choice.extra?.includes(id)).length }) : '',
+        });
+        detail = `${src} · ${t('คลิกการ์ดที่แสดงเพื่อเลือก/ยกเลิก · ลงสนามพร้อมกัน')}`;
+        add('skip', t('ไม่อัญเชิญ'), () => choose({ summons: [] }), 'secondary');
+        add('next', t('ถัดไป: วาง Core'), multiNext, 'primary', m.picks.length === 0, t('คลิกการ์ดที่จะอัญเชิญ'));
       } else {
         const cur = m.picks[m.index]!;
         source = cur;
         const last = m.index + 1 >= m.picks.length;
-        const step = `ใบที่ ${m.index + 1}/${m.picks.length}`;
-        add('back', 'ย้อนกลับ', multiBack, 'secondary');
+        const step = t('ใบที่ {n}/{total}', { n: m.index + 1, total: m.picks.length });
+        add('back', t('ย้อนกลับ'), multiBack, 'secondary');
         if (multiNeedsHost(state, m)) {
           tag = 'target';
-          title = `${cardName(state, cur)}: คลิกสปิริตที่จะรวมร่าง (${step})`;
-          detail = `${src} · หรือกด "ลงเป็นสปิริต" เพื่อวาง Core เอง`;
-          add('spirit', 'ลงเป็นสปิริต', multiAsSpirit, 'primary');
+          title = t('{card}: คลิกสปิริตที่จะรวมร่าง ({step})', { card: cardName(state, cur), step });
+          detail = `${src} · ${t('หรือกด "ลงเป็นสปิริต" เพื่อวาง Core เอง')}`;
+          add('spirit', t('ลงเป็นสปิริต'), multiAsSpirit, 'primary');
         } else {
           const tax = multiTax(state, cur);
           const min = summonMinCores(state, db, cur) + tax;
           tag = 'core';
-          title = tax > 0 ? `อัญเชิญ: จ่ายเพิ่ม ${tax} + วาง Core (${step})` : `อัญเชิญ: วาง Core (${step})`;
+          title = tax > 0 ? t('อัญเชิญ: จ่ายเพิ่ม {tax} + วาง Core ({step})', { tax, step }) : t('อัญเชิญ: วาง Core ({step})', { step });
           detail = tax > 0
-            ? `${src} · เลือก ${selectedCores.length} ดวง: ${tax} ดวงแรกจ่ายคอสต์เพิ่ม (ลงแทรช) ที่เหลือวางบนการ์ด (ขั้นต่ำ ${min}) · ไม่อยากจ่าย = ย้อนกลับไปเอาการ์ดนี้ออก`
-            : `${src} · เลือก ${selectedCores.length} ดวง (ขั้นต่ำ ${min}) · ปรับ Lv ได้ที่แผงมุมสนาม`;
-          add('next', last ? `ลงสนาม ${m.picks.length} ใบ` : 'ถัดไป', multiNext, 'primary', selectedCores.length < min, `เลือก Core อีก ${min - selectedCores.length} ดวง`);
+            ? `${src} · ${t('เลือก {n} ดวง: {tax} ดวงแรกจ่ายคอสต์เพิ่ม (ลงแทรช) ที่เหลือวางบนการ์ด (ขั้นต่ำ {min}) · ไม่อยากจ่าย = ย้อนกลับไปเอาการ์ดนี้ออก', { n: selectedCores.length, tax, min })}`
+            : `${src} · ${t('เลือก {n} ดวง (ขั้นต่ำ {min}) · ปรับ Lv ได้ที่แผงมุมสนาม', { n: selectedCores.length, min })}`;
+          add('next', last ? t('ลงสนาม {n} ใบ', { n: m.picks.length }) : t('ถัดไป'), multiNext, 'primary', selectedCores.length < min, t('เลือก Core อีก {n} ดวง', { n: min - selectedCores.length }));
         }
       }
     } else if (choice.kind === 'placeCores') {
       tag = 'core';
       source = choice.cardId;
-      title = 'อัญเชิญ: วาง Core กำหนด Lv';
-      detail = `${src} · เลือก ${selectedCores.length} ดวง (ขั้นต่ำ ${choice.min}) · ปรับ Lv ได้ที่แผงมุมสนาม`;
-      add('place', `วาง ${selectedCores.length} ดวง`, () => choose({ pay: selectedCores }), 'primary', selectedCores.length < choice.min, `เลือก Core อีก ${choice.min - selectedCores.length} ดวง`);
+      title = t('อัญเชิญ: วาง Core กำหนด Lv');
+      detail = `${src} · ${t('เลือก {n} ดวง (ขั้นต่ำ {min}) · ปรับ Lv ได้ที่แผงมุมสนาม', { n: selectedCores.length, min: choice.min })}`;
+      add('place', t('วาง {n} ดวง', { n: selectedCores.length }), () => choose({ pay: selectedCores }), 'primary', selectedCores.length < choice.min, t('เลือก Core อีก {n} ดวง', { n: choice.min - selectedCores.length }));
     } else if (choice.kind === 'arrange') {
       tag = 'target';
-      detail = `${src} · คลิกการ์ดตามลำดับ แล้วกดยืนยัน`;
+      detail = `${src} · ${t('คลิกการ์ดตามลำดับ แล้วกดยืนยัน')}`;
     } else if (choice.kind === 'multiCard') {
       // เลือกหลายใบทีเดียว: คลิกการ์ด = เลือก/ยกเลิก · ครบแล้วยืนยัน ผลเกิดกับทุกใบพร้อมกัน
       tag = 'target';
       if (choice.budget) {
         // ฟง-นีด: เลือกกี่ตัวก็ได้ ค่ารวมไม่เกินงบ แล้วยืนยันทีเดียว
         const sum = picked.reduce((n, id) => n + (choice.budget!.values[id] ?? 0), 0);
-        detail = `${src} · คลิกการ์ดที่เรืองแสงสีชมพูเพื่อเลือก/ยกเลิก · ${choice.budget.label} รวม ${sum.toLocaleString()}/${choice.budget.max.toLocaleString()}`;
-        add('reset', 'ล้าง', () => useGame.getState().clearPicks(), 'secondary', picked.length === 0);
+        detail = `${src} · ${t('คลิกการ์ดที่เรืองแสงสีชมพูเพื่อเลือก/ยกเลิก · {label} รวม {sum}/{max}', { label: tr(choice.budget.label), sum: sum.toLocaleString(), max: choice.budget.max.toLocaleString() })}`;
+        add('reset', t('ล้าง'), () => useGame.getState().clearPicks(), 'secondary', picked.length === 0);
         const need = (choice.budget.min ?? 0) - picked.length;
-        add('ok', picked.length === 0 ? 'ไม่เลือก' : `ยืนยัน ${picked.length} ตัว`, () => choose({ cards: picked }), 'primary', sum > choice.budget.max || need > 0, need > 0 ? `เลือกอีก ${need} ตัว` : undefined);
+        add('ok', picked.length === 0 ? t('ไม่เลือก') : t('ยืนยัน {n} ตัว', { n: picked.length }), () => choose({ cards: picked }), 'primary', sum > choice.budget.max || need > 0, need > 0 ? t('เลือกอีก {n} ตัว', { n: need }) : undefined);
       } else {
-      detail = `${src} · คลิกการ์ดที่เรืองแสงสีชมพูเพื่อเลือก/ยกเลิก · เลือกแล้ว ${picked.length}/${choice.count}`;
-      add('reset', 'ล้าง', () => useGame.getState().clearPicks(), 'secondary', picked.length === 0);
-      add('ok', `ยืนยัน ${picked.length}/${choice.count}`, () => choose({ cards: picked }), 'primary', picked.length !== choice.count, `เลือกอีก ${choice.count - picked.length} ใบ`);
+      detail = `${src} · ${t('คลิกการ์ดที่เรืองแสงสีชมพูเพื่อเลือก/ยกเลิก · เลือกแล้ว {n}/{count}', { n: picked.length, count: choice.count })}`;
+      add('reset', t('ล้าง'), () => useGame.getState().clearPicks(), 'secondary', picked.length === 0);
+      add('ok', t('ยืนยัน {n}/{count}', { n: picked.length, count: choice.count }), () => choose({ cards: picked }), 'primary', picked.length !== choice.count, t('เลือกอีก {n} ใบ', { n: choice.count - picked.length }));
       }
     } else if (choice.kind === 'distribute') {
       // แบ่งคอร์ที่จะส่งออก: คลิกการ์ด = +1 เม็ด · ปุ่ม − บนการ์ด = ลด · ครบแล้วยืนยันทีเดียว
@@ -478,21 +492,21 @@ export function PromptBar() {
             .filter((id) => id.startsWith('pile:'))
             .map((id) => {
               const [, kind, owner] = id.split(':');
-              return `ช่อง${kind === 'trash' ? 'แทรช' : 'รีเสิร์ฟ'}${owner === choice.player ? 'ของเรา' : 'คู่แข่ง'}`;
+              return kind === 'trash' ? (owner === choice.player ? t('ช่องแทรชของเรา') : t('ช่องแทรชคู่แข่ง')) : owner === choice.player ? t('ช่องรีเสิร์ฟของเรา') : t('ช่องรีเสิร์ฟคู่แข่ง');
             }),
         ),
       ];
-      const pileHint = piles.length > 0 ? `คลิก${piles.join(' / ')}ได้` : '';
-      detail = `${src} · คลิกการ์ด${pileHint ? `หรือ${piles.join(' / ')}` : ''}ที่เรืองแสงสีชมพู 1 ครั้ง = 1 เม็ด (กด − เพื่อลด) · เลือกแล้ว ${sum}/${choice.total}`;
-      add('reset', 'ล้าง', () => useGame.getState().allocClear(), 'secondary', sum === 0);
-      add('ok', `ยืนยัน ${sum}/${choice.total}`, () => choose({ alloc }), 'primary', sum !== choice.total, `เลือกอีก ${choice.total - sum} เม็ด${pileHint ? ` · ${pileHint}` : ''}`);
+      const pileHint = piles.length > 0 ? t('คลิก{piles}ได้', { piles: piles.join(' / ') }) : '';
+      detail = `${src} · ${t('คลิกการ์ด{piles}ที่เรืองแสงสีชมพู 1 ครั้ง = 1 เม็ด (กด − เพื่อลด) · เลือกแล้ว {sum}/{total}', { piles: pileHint ? t('หรือ{piles}', { piles: piles.join(' / ') }) : '', sum, total: choice.total })}`;
+      add('reset', t('ล้าง'), () => useGame.getState().allocClear(), 'secondary', sum === 0);
+      add('ok', t('ยืนยัน {n}/{count}', { n: sum, count: choice.total }), () => choose({ alloc }), 'primary', sum !== choice.total, `${t('เลือกอีก {n} เม็ด', { n: choice.total - sum })}${pileHint ? ` · ${pileHint}` : ''}`);
     } else if (isInlineChoice(state) && choice.kind === 'card') {
       tag = 'target';
-      detail = `${src} · คลิกการ์ดที่เรืองแสงสีชมพู`;
-      if (choice.optional) add('skip', choice.skipLabel ?? 'ไม่เลือก', () => choose(null), 'secondary');
+      detail = `${src} · ${t('คลิกการ์ดที่เรืองแสงสีชมพู')}`;
+      if (choice.optional) add('skip', choice.skipLabel ? tr(choice.skipLabel) : t('ไม่เลือก'), () => choose(null), 'secondary');
     } else if (choice.kind === 'card') {
       tag = 'target';
-      detail = choice.revealed ? `${src} · คลิกการ์ดที่เรืองแสงจากที่แสดง` : `${src} · เลือกในหน้าต่าง`;
+      detail = choice.revealed ? `${src} · ${t('คลิกการ์ดที่เรืองแสงจากที่แสดง')}` : `${src} · ${t('เลือกในหน้าต่าง')}`;
     }
   } else if (battle?.flash) {
     const fp = battle.flash.priority;
@@ -503,23 +517,23 @@ export function PromptBar() {
     title =
       battle.step === 'flashBeforeBlock'
         ? fp === state.turnPlayer
-          ? 'ก่อนคู่แข่งประกาศป้องกัน ใช้การ์ดหรือเอฟเฟกต์ไหม?'
-          : 'ถูกโจมตี! ใช้การ์ดหรือเอฟเฟกต์ไหม?'
-        : 'ก่อนตัดสินการต่อสู้ ใช้การ์ดหรือเอฟเฟกต์ไหม?';
+          ? t('ก่อนคู่แข่งประกาศป้องกัน ใช้การ์ดหรือเอฟเฟกต์ไหม?')
+          : t('ถูกโจมตี! ใช้การ์ดหรือเอฟเฟกต์ไหม?')
+        : t('ก่อนตัดสินการต่อสู้ ใช้การ์ดหรือเอฟเฟกต์ไหม?');
     const parts = [
-      o.magic.length > 0 && `Magic [Flash] บนมือ ${o.magic.length} ใบ`,
-      o.quick.length > 0 && `[Quick] บนมือ ${o.quick.length} ใบ`,
-      o.evolve.length > 0 && `Evolution บนสนาม ${o.evolve.length} ตัว`,
+      o.magic.length > 0 && t('Magic [Flash] บนมือ {n} ใบ', { n: o.magic.length }),
+      o.quick.length > 0 && t('[Quick] บนมือ {n} ใบ', { n: o.quick.length }),
+      o.evolve.length > 0 && t('Evolution บนสนาม {n} ตัว', { n: o.evolve.length }),
       // ระบุชื่อการ์ด (เอฟเฟกต์ที่เบรฟให้ = ชื่อเบรฟ) + บอกวิธีใช้: เอฟเฟกต์ Flash บนสนามต้องกดใช้เอง ผู้เล่นมักนึกว่าทำงานเอง
-      o.activate.length > 0 && `เอฟเฟกต์ Flash: ${flashFieldNames(state, fp, o.activate)} (แตะการ์ดนั้นเพื่อใช้)`,
-      o.trash.length > 0 && `อัญเชิญจากแทรช ${o.trash.length} ใบ`,
+      o.activate.length > 0 && t('เอฟเฟกต์ Flash: {names} (แตะการ์ดนั้นเพื่อใช้)', { names: flashFieldNames(state, fp, o.activate) }),
+      o.trash.length > 0 && t('อัญเชิญจากแทรช {n} ใบ', { n: o.trash.length }),
     ].filter(Boolean);
-    detail = parts.length > 0 ? `ใช้ได้: ${parts.join(' · ')} (การ์ดที่ใช้ได้มีกรอบสีฟ้า) · ไม่ใช้ = กด PASS` : 'ไม่มีการ์ดที่ใช้ได้';
-    phaseBtn = { label: 'PASS', sub: 'ไม่ใช้', onClick: () => dispatch({ type: 'passFlash', player: fp }), shortcut: true };
+    detail = parts.length > 0 ? t('ใช้ได้: {list} (การ์ดที่ใช้ได้มีกรอบสีฟ้า) · ไม่ใช้ = กด PASS', { list: parts.join(' · ') }) : t('ไม่มีการ์ดที่ใช้ได้');
+    phaseBtn = { label: 'PASS', sub: t('ไม่ใช้'), onClick: () => dispatch({ type: 'passFlash', player: fp }), shortcut: true };
     quick = phaseBtn.onClick;
     // จำ: PASS ให้เองจนจบแอทแท็คสเต็ปนี้
     if (mine && state.phase === 'attack') {
-      add('passAll', 'ผ่านจนจบแอทแท็คสเต็ปนี้', () => {
+      add('passAll', t('ผ่านจนจบแอทแท็คสเต็ปนี้'), () => {
         setAutoDecline('flash', { player: fp, turn: state.turn });
         dispatch({ type: 'passFlash', player: fp });
       }, 'secondary');
@@ -532,46 +546,46 @@ export function PromptBar() {
     const lvSum = battle.blockers.reduce((n, id) => n + cardLevel(state, db, id), 0);
     title = battle.levelBlock
       ? battle.blockers.length > 0
-        ? `ป้องกันเพิ่ม: Lv รวม ${lvSum}/${battle.levelBlock}`
-        : `ถูกโจมตี! ต้องป้องกันด้วย Lv รวมตั้งแต่ ${battle.levelBlock}`
+        ? t('ป้องกันเพิ่ม: Lv รวม {sum}/{need}', { sum: lvSum, need: battle.levelBlock })
+        : t('ถูกโจมตี! ต้องป้องกันด้วย Lv รวมตั้งแต่ {n}', { n: battle.levelBlock })
       : battle.blockers.length > 0
-        ? 'ป้องกันตัวที่ 2 ด้วยสปิริตตัวไหน?'
-        : 'ถูกโจมตี! จะป้องกันด้วยสปิริตตัวไหน?';
+        ? t('ป้องกันตัวที่ 2 ด้วยสปิริตตัวไหน?')
+        : t('ถูกโจมตี! จะป้องกันด้วยสปิริตตัวไหน?');
     detail = battle.levelBlock
-      ? 'ใช้สปิริต/อัลติเมทกี่ตัวก็ได้ที่ Lv รวมถึงเกณฑ์ แล้วผู้โจมตีเลือกสู้ 1 ตัว · คลิกสปิริตที่มีกรอบสีฟ้า'
+      ? t('ใช้สปิริต/อัลติเมทกี่ตัวก็ได้ที่ Lv รวมถึงเกณฑ์ แล้วผู้โจมตีเลือกสู้ 1 ตัว · คลิกสปิริตที่มีกรอบสีฟ้า')
       : battle.consecutiveBlade
-      ? '[Consecutive Blade] ต้องป้องกัน 2 ตัวถ้าทำได้ · คลิกสปิริตที่มีกรอบสีฟ้า'
+      ? t('[Consecutive Blade] ต้องป้องกัน 2 ตัวถ้าทำได้ · คลิกสปิริตที่มีกรอบสีฟ้า')
       : battle.mustBlock
-        ? '[True-Rage] ต้องป้องกันถ้าทำได้ · คลิกสปิริตที่มีกรอบสีฟ้า'
-        : 'คลิกสปิริตที่มีกรอบสีฟ้าบนสนามเพื่อป้องกัน';
+        ? t('[True-Rage] ต้องป้องกันถ้าทำได้ · คลิกสปิริตที่มีกรอบสีฟ้า')
+        : t('คลิกสปิริตที่มีกรอบสีฟ้าบนสนามเพื่อป้องกัน');
     // ไม่ป้องกัน = คลิกแผง Life ของฝ่ายป้องกัน (ไม่มีปุ่มแล้ว)
     if (!(blockForced(state, db) && candidates.length > 0) && !(battle.levelBlock && battle.blockers.length > 0)) {
-      detail += battle.blockers.length > 0 ? ' · คลิกแผง Life = ไม่ป้องกันเพิ่ม' : ' · คลิกแผง Life = ไม่ป้องกัน (รับด้วย Life)';
+      detail += ' · ' + (battle.blockers.length > 0 ? t('คลิกแผง Life = ไม่ป้องกันเพิ่ม') : t('คลิกแผง Life = ไม่ป้องกัน (รับด้วย Life)'));
     }
   } else if (truth && state.phase === 'main') {
     // กำลังจัด Core: ยังไม่สูญสลายจนกว่าจะยืนยัน
     const dying = draftDepleting(truth, state);
     highlight = true;
     tag = 'core';
-    title = 'กำลังจัด Core';
+    title = t('กำลังจัด Core');
     detail =
       dying.length > 0
-        ? `ถ้ายืนยันตอนนี้ จะสูญสลาย: ${dying.map((id) => cardName(state, id)).join(', ')} · ย้าย Core กลับมาเพิ่มได้ก่อนยืนยัน`
-        : 'ลากย้าย Core ได้อิสระ ยังไม่มีการ์ดสูญสลายจนกว่าจะกดยืนยัน (ทำ action อื่นต่อ = ยืนยันอัตโนมัติ)';
-    if (selectedCores.length > 0) add('clear', 'ยกเลิกเลือก Core', clearCores, 'secondary');
-    add('cancel', 'ยกเลิกการจัด', cancelCores, 'secondary');
-    add('ok', dying.length > 0 ? `ยืนยัน (สูญสลาย ${dying.length})` : 'ยืนยันการจัด Core', confirmCores);
+        ? t('ถ้ายืนยันตอนนี้ จะสูญสลาย: {cards} · ย้าย Core กลับมาเพิ่มได้ก่อนยืนยัน', { cards: dying.map((id) => cardName(state, id)).join(', ') })
+        : t('ลากย้าย Core ได้อิสระ ยังไม่มีการ์ดสูญสลายจนกว่าจะกดยืนยัน (ทำ action อื่นต่อ = ยืนยันอัตโนมัติ)');
+    if (selectedCores.length > 0) add('clear', t('ยกเลิกเลือก Core'), clearCores, 'secondary');
+    add('cancel', t('ยกเลิกการจัด'), cancelCores, 'secondary');
+    add('ok', dying.length > 0 ? t('ยืนยัน (สูญสลาย {n})', { n: dying.length }) : t('ยืนยันการจัด Core'), confirmCores);
   } else if (state.phase === 'main') {
     title = 'Main Step';
     detail =
       selectedCores.length > 0
-        ? `เลือก Core ไว้ ${selectedCores.length} ดวง: ลากไปวาง หรือคลิกการ์ด/Reserve ปลายทาง`
-        : 'คลิกการ์ดบนมือเพื่อเล่น · ลาก Core ไปวางบนการ์ดหรือ Reserve (คลิก Core เพื่อเลือกหลายดวง)';
-    if (selectedCores.length > 0) add('clear', 'ยกเลิกเลือก Core', clearCores, 'secondary');
+        ? t('เลือก Core ไว้ {n} ดวง: ลากไปวาง หรือคลิกการ์ด/Reserve ปลายทาง', { n: selectedCores.length })
+        : t('คลิกการ์ดบนมือเพื่อเล่น · ลาก Core ไปวางบนการ์ดหรือ Reserve (คลิก Core เพื่อเลือกหลายดวง)');
+    if (selectedCores.length > 0) add('clear', t('ยกเลิกเลือก Core'), clearCores, 'secondary');
   } else if (state.phase === 'attack') {
     tag = 'attack';
     title = 'Attack Step';
-    detail = 'คลิกสปิริตที่มีกรอบสีเหลืองเพื่อโจมตี';
+    detail = t('คลิกสปิริตที่มีกรอบสีเหลืองเพื่อโจมตี');
   }
 
   useQuickDecline(mine && !blocking ? quick : null);
@@ -618,7 +632,7 @@ export function PromptBar() {
   const towardActor = tag === 'option' || targetsAllOpp;
   const actorBelow = actor ? actor === bottom : true;
   const dropDown = towardActor ? actorBelow : !actorBelow;
-  const t = tag ? TAGS[tag] : null;
+  const tagStyle = tag ? TAGS[tag] : null;
 
   /** แถบ: ปุ่มรอง (เทา) อยู่ซ้ายป้ายเทิร์น · ปุ่มหลัก/คำแนะนำอยู่ขวาป้ายเทิร์น */
   const sideActions = actions.filter((a) => a.kind !== 'primary');
@@ -657,8 +671,8 @@ export function PromptBar() {
     <div className="relative">
       {/* แถบบางบรรทัดเดียวบนเส้นกลางกระดาน */}
       <div
-        className={`hud-panel flex flex-col gap-1 rounded-xl py-1 pr-1.5 pl-3 ${highlight && t ? t.ring : ''}`}
-        style={highlight && t ? ({ animation: 'fx-tag-glow 1.8s ease-in-out infinite', '--tag-glow': t.glow } as React.CSSProperties) : undefined}
+        className={`hud-panel flex flex-col gap-1 rounded-xl py-1 pr-1.5 pl-3 ${highlight && tagStyle ? tagStyle.ring : ''}`}
+        style={highlight && tagStyle ? ({ animation: 'fx-tag-glow 1.8s ease-in-out infinite', '--tag-glow': tagStyle.glow } as React.CSSProperties) : undefined}
       >
         {battle && (
           <div className="flex items-center gap-2.5 text-xs whitespace-nowrap">
@@ -666,21 +680,21 @@ export function PromptBar() {
               <span className="shrink-0 rounded bg-rose-600 px-2 text-[10px] font-black tracking-wide">BATTLE</span>
               {fighter(battle.attackerId)}
               <span className="shrink-0 text-slate-500">vs</span>
-              {battle.blockers.length === 0 ? <span className="min-w-0 truncate text-slate-500">ยังไม่มีผู้ป้องกัน</span> : battle.blockers.map(fighter)}
+              {battle.blockers.length === 0 ? <span className="min-w-0 truncate text-slate-500">{t('ยังไม่มีผู้ป้องกัน')}</span> : battle.blockers.map(fighter)}
             </div>
             <div className="w-[76px] shrink-0" />
             <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
               {battle.consecutiveBlade && <span className="shrink-0 rounded bg-orange-600 px-1.5 font-bold">Consecutive Blade</span>}
               {battle.mustBlock && !battle.consecutiveBlade && <span className="shrink-0 rounded bg-orange-600 px-1.5 font-bold">True-Rage</span>}
-              {battle.endAttackStepAfter && <span title="จบ Attack Step หลังการต่อสู้นี้" className="min-w-0 truncate rounded bg-slate-600 px-1.5">จบ Attack Step หลังการต่อสู้นี้</span>}
-              {lifePerBlocker > 0 && <span title={`ผู้ป้องกันถูกทำลาย → ไลฟ์ −${lifePerBlocker}/ตัว`} className="min-w-0 truncate rounded bg-slate-600 px-1.5">ผู้ป้องกันถูกทำลาย → ไลฟ์ −{lifePerBlocker}/ตัว</span>}
+              {battle.endAttackStepAfter && <span title={t('จบ Attack Step หลังการต่อสู้นี้')} className="min-w-0 truncate rounded bg-slate-600 px-1.5">{t('จบ Attack Step หลังการต่อสู้นี้')}</span>}
+              {lifePerBlocker > 0 && <span title={t('ผู้ป้องกันถูกทำลาย → ไลฟ์ −{n}/ตัว', { n: lifePerBlocker })} className="min-w-0 truncate rounded bg-slate-600 px-1.5">{t('ผู้ป้องกันถูกทำลาย → ไลฟ์ −{n}/ตัว', { n: lifePerBlocker })}</span>}
             </div>
           </div>
         )}
         {/* ซ้าย: ใคร/ทำอะไร · กลาง: ป้ายเทิร์น (เว้นช่องไว้) · ขวา: ปุ่ม */}
         <div className="relative flex min-h-8 items-center gap-2.5">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            {actor && <span className="player-tag-active shrink-0 rounded-md px-2 py-0.5 text-xs font-black">ตาของ {playerLabel(actor)}</span>}
+            {actor && <span className="player-tag-active shrink-0 rounded-md px-2 py-0.5 text-xs font-black">{t('ตาของ {player}', { player: playerLabel(actor) })}</span>}
             <ChainTracker side="self" />
             {tag && mine && <TagChip tag={tag} />}
             {/* คำถาม: ข้อความยาวจนถูกตัด = ทั้งกล่องเป็นปุ่มกาง/ซ่อน (กรอบครอบทั้งข้อความ + ลูกศรท้ายกล่อง) */}
@@ -693,8 +707,8 @@ export function PromptBar() {
               title={
                 canExpand
                   ? panelOpen
-                    ? 'กดเพื่อซ่อน (ดูกระดาน)'
-                    : 'กดเพื่ออ่านทั้งหมด'
+                    ? t('กดเพื่อซ่อน (ดูกระดาน)')
+                    : t('กดเพื่ออ่านทั้งหมด')
                   : [typeof title === 'string' ? title : '', typeof detail === 'string' ? detail : ''].filter(Boolean).join(' · ') || undefined
               }
               onClick={togglePanel}
@@ -712,7 +726,7 @@ export function PromptBar() {
               </span>
               {canExpand && (
                 <span className={`shrink-0 rounded px-1.5 text-xs font-bold ${panelOpen ? 'text-slate-300' : 'text-white'}`}>
-                  {panelOpen ? 'ซ่อน ' : actionsInPanel ? `ตัวเลือก ${actions.length} ` : ''}
+                  {panelOpen ? `${t('ซ่อน')} ` : actionsInPanel ? `${t('ตัวเลือก {n}', { n: actions.length })} ` : ''}
                   {panelOpen === dropDown ? '▴' : '▾'}
                 </span>
               )}
@@ -742,7 +756,7 @@ export function PromptBar() {
       {panelOpen && (
         <div
           className={`absolute left-1/2 z-40 w-[min(600px,92%)] -translate-x-1/2 rounded-xl border-2 bg-slate-950/95 p-3 shadow-[0_12px_40px_rgba(0,0,0,0.7)] ${
-            t ? t.border : 'border-slate-500'
+            tagStyle ? tagStyle.border : 'border-slate-500'
           } ${dropDown ? 'top-full mt-1.5' : 'bottom-full mb-1.5'}`}
           style={{ animation: 'fx-chain-pop 0.2s ease-out both' }}
         >
@@ -756,11 +770,11 @@ export function PromptBar() {
               <div className="flex items-center gap-2">
                 {tag && <TagChip tag={tag} />}
                 <span className="min-w-0 truncate text-xs text-slate-400">
-                  {actor ? `ตาของ ${playerLabel(actor)}` : ''}
-                  {sourceDef ? ` · ${sourceDef.name}` : ''}
+                  {actor ? t('ตาของ {player}', { player: playerLabel(actor) }) : ''}
+                  {sourceDef ? ` · ${shownName(sourceDef)}` : ''}
                 </span>
                 <button type="button" onClick={togglePanel} className="ml-auto shrink-0 rounded px-2 py-0.5 text-xs text-slate-400 ring-1 ring-white/15 hover:bg-white/10 hover:text-white">
-                  ซ่อน {dropDown ? '▴' : '▾'}
+                  {t('ซ่อน')} {dropDown ? '▴' : '▾'}
                 </button>
               </div>
               <div className="text-base leading-snug font-black text-white">{title}</div>
@@ -893,10 +907,10 @@ export function FlashCue() {
         FLASH TIMING
       </div>
       <div className="text-sm font-semibold text-white">
-        {playerLabel(fp as PlayerId)} {step === 'flashBeforeBlock' ? 'ก่อนประกาศป้องกัน' : 'ก่อนตัดสินการต่อสู้'} · มีการ์ด/เอฟเฟกต์ที่ใช้ได้ {n} อย่าง
+        {playerLabel(fp as PlayerId)} {step === 'flashBeforeBlock' ? t('ก่อนประกาศป้องกัน') : t('ก่อนตัดสินการต่อสู้')} · {t('มีการ์ด/เอฟเฟกต์ที่ใช้ได้ {n} อย่าง', { n: n ?? '' })}
       </div>
-      {names && <div className="text-xs font-bold text-cyan-200">เอฟเฟกต์ Flash: {names} · แตะการ์ดนั้นเพื่อใช้</div>}
-      <div className="text-xs text-cyan-100">การ์ดที่ใช้ได้มีกรอบสีฟ้า · ไม่ใช้ = กด PASS</div>
+      {names && <div className="text-xs font-bold text-cyan-200">{t('เอฟเฟกต์ Flash: {names} · แตะการ์ดนั้นเพื่อใช้', { names })}</div>}
+      <div className="text-xs text-cyan-100">{t('การ์ดที่ใช้ได้มีกรอบสีฟ้า · ไม่ใช้ = กด PASS')}</div>
     </div>
   );
 }
@@ -907,8 +921,8 @@ function ShortcutTag() {
   const touch = useLastInputTouch();
   if (touch) return null;
   return (
-    <span title="คลิกขวาที่ไหนก็ได้ หรือกด Space" className="ml-1.5 rounded bg-slate-950/60 px-1 py-px align-middle text-[9px] font-bold text-slate-300 ring-1 ring-white/20">
-      คลิกขวา
+    <span title={t('คลิกขวาที่ไหนก็ได้ หรือกด Space')} className="ml-1.5 rounded bg-slate-950/60 px-1 py-px align-middle text-[9px] font-bold text-slate-300 ring-1 ring-white/20">
+      {t('คลิกขวา')}
     </span>
   );
 }
@@ -927,7 +941,7 @@ function AutoPill() {
       disabled={!!online}
       onClick={() => useGame.getState().toggleAutoPass()}
       className={`h-7 shrink-0 rounded-full border-2 px-2.5 text-[11px] font-black transition disabled:cursor-default ${auto ? 'border-sky-300 bg-sky-900/60 text-sky-100' : 'border-slate-600 bg-slate-900/70 text-slate-500 hover:text-slate-300'}`}
-      title={online ? 'Auto Pass (ออนไลน์เปิดตลอด)' : 'Auto Pass: Pass/ไม่ป้องกันให้เองเมื่อไม่มีอะไรใช้ได้'}
+      title={online ? t('Auto Pass (ออนไลน์เปิดตลอด)') : t('Auto Pass: Pass/ไม่ป้องกันให้เองเมื่อไม่มีอะไรใช้ได้')}
     >
       AUTO
     </button>
@@ -969,7 +983,7 @@ export function ErrorToast() {
   if (!error) return null;
   return (
     <div className="fixed bottom-6 left-[calc((var(--app-w,100vw)-var(--sidebar))/2)] z-50 flex -translate-x-1/2 items-center gap-3 rounded-lg bg-rose-700 px-4 py-2.5 text-sm shadow-xl">
-      <span>⚠ {error}</span>
+      <span>⚠ {tr(error)}</span>
       <button type="button" onClick={clearError} className="text-rose-200 hover:text-white">
         ✕
       </button>
@@ -1023,16 +1037,16 @@ function MultiTrashFan({ owner }: { owner: PlayerId }) {
       cardIds={choice.candidates}
       candidates={choice.candidates}
       chosenIds={picked}
-      chosenLabel="เลือกแล้ว ✓"
+      chosenLabel={t('เลือกแล้ว ✓')}
       onPick={(id) => useGame.getState().togglePick(id)}
-      title={`${choice.prompt} · จากแทรช${owner === choice.player ? '' : `ของ${playerLabel(owner)}`} · เลือกแล้ว ${picked.length} ใบ`}
+      title={`${tr(choice.prompt)} · ${owner === choice.player ? t('จากแทรช') : t('จากแทรชของ{player}', { player: playerLabel(owner) })} · ${t('เลือกแล้ว {n} ใบ', { n: picked.length })}`}
     />
   );
 }
 
 /** หัวพัดการ์ดที่แสดง (ต่อท้ายด้วยข้อความเลือก): ปกติ = "แสดงการ์ดจากเด็ค" · BS30 การ์ด Advent ต้นทาง (ใต้การ์ดบนสนาม) = ข้อความเลือกบอกอยู่แล้ว */
 function revealFrom(player: PlayerId, step: string): string {
-  return step === 'discardAdventSource' ? 'ใต้การ์ดบนสนาม · ' : `${playerLabel(player)} แสดงการ์ดจากเด็ค · `;
+  return step === 'discardAdventSource' ? `${t('ใต้การ์ดบนสนาม')} · ` : `${t('{player} แสดงการ์ดจากเด็ค', { player: playerLabel(player) })} · `;
 }
 
 /** หน้าต่างเลือกการ์ดที่ไม่ได้อยู่บนกระดาน (การ์ดที่เปิดจากเด็ค / ใน Trash) */
@@ -1048,7 +1062,7 @@ export function ChoiceDialog() {
     // การ์ดในมือที่เลือกอัญเชิญ (เลยา-ควาโทร): ไม่เปิดให้อีกฝ่ายเห็น
     const shown = choice.kind === 'card' ? choice.revealed : choice.kind === 'multiSummon' && choice.step.do !== 'summonFromHandFree' ? choice.revealed : undefined;
     if (!shown?.length) return null;
-    return <RevealFan owner={choice.player} cardIds={shown} title={`${revealFrom(choice.player, 'step' in choice ? choice.step.do : '')}กำลังเลือก…`} />;
+    return <RevealFan owner={choice.player} cardIds={shown} title={`${revealFrom(choice.player, 'step' in choice ? choice.step.do : '')}${t('กำลังเลือก…')}`} />;
   }
   if (!blocking && choice?.kind === 'order') return <OrderPanel />;
   if (!blocking && choice?.kind === 'multiSummon') return <MultiPickFan />;
@@ -1070,7 +1084,7 @@ export function ChoiceDialog() {
         candidates={choice.candidates}
         onPick={(id) => choose(id)}
         faceDown
-        title={`${choice.prompt} · มือของ${playerLabel(owner)}`}
+        title={`${tr(choice.prompt)} · ${t('มือของ{player}', { player: playerLabel(owner) })}`}
       />
     );
   }
@@ -1083,7 +1097,7 @@ export function ChoiceDialog() {
         cardIds={choice.revealed}
         candidates={choice.candidates}
         onPick={(id) => choose(id)}
-        title={`${revealFrom(choice.player, choice.step.do)}${choice.step.do === 'revealPickRestTrash' ? 'เลือก 1 ใบขึ้นมือ ที่เหลือลง Trash' : choice.prompt}`}
+        title={`${revealFrom(choice.player, choice.step.do)}${choice.step.do === 'revealPickRestTrash' ? t('เลือก 1 ใบขึ้นมือ ที่เหลือลง Trash') : tr(choice.prompt)}`}
         onSkip={choice.optional ? () => choose(null) : undefined}
       />
     );
@@ -1102,7 +1116,7 @@ export function ChoiceDialog() {
         cardIds={choice.candidates}
         candidates={choice.candidates}
         onPick={(id) => choose(id)}
-        title={`${choice.prompt}${songOwner === choice.player ? '' : ` (ของ${playerLabel(songOwner)})`}`}
+        title={`${tr(choice.prompt)}${songOwner === choice.player ? '' : ` ${t('(ของ{player})', { player: playerLabel(songOwner) })}`}`}
         onSkip={choice.optional ? () => choose(null) : undefined}
       />
     );
@@ -1114,7 +1128,7 @@ export function ChoiceDialog() {
         cardIds={choice.candidates}
         candidates={choice.candidates}
         onPick={(id) => choose(id)}
-        title={`${choice.prompt} · จากแทรช${trashOwner === choice.player ? '' : `ของ${playerLabel(trashOwner)}`}`}
+        title={`${tr(choice.prompt)} · ${trashOwner === choice.player ? t('จากแทรช') : t('จากแทรชของ{player}', { player: playerLabel(trashOwner) })}`}
         onSkip={choice.optional ? () => choose(null) : undefined}
       />
     );
@@ -1140,7 +1154,7 @@ export function ChoiceDialog() {
     );
   };
   return (
-    <Modal title={choice.prompt} subtitle={`${playerLabel(choice.player)} · เอฟเฟกต์ของ ${cardName(state, choice.sourceId)}`} wide>
+    <Modal title={tr(choice.prompt)} subtitle={`${playerLabel(choice.player)} · ${t('เอฟเฟกต์ของ {card}', { card: cardName(state, choice.sourceId) })}`} wide>
       {pickGroups.size > 1 ? (
         <div className="flex flex-wrap items-start gap-2">
           {[...pickGroups.entries()]
@@ -1149,7 +1163,7 @@ export function ChoiceDialog() {
               <section key={z} data-pick-zone={z} className={`rounded-xl border bg-slate-950/40 p-1.5 ${PICK_ZONE_FRAME[z]}`}>
                 <header className="flex items-center gap-1.5 px-1.5 pb-1 pt-0.5">
                   <span className={`rounded px-1.5 py-0.5 text-xs font-bold ${FAN_ZONE[z].cls}`}>{FAN_ZONE[z].label}</span>
-                  <span className="text-xs text-slate-400">{ids.filter((id) => choice.candidates.includes(id)).length} ใบ</span>
+                  <span className="text-xs text-slate-400">{t('{n} ใบ', { n: ids.filter((id) => choice.candidates.includes(id)).length })}</span>
                 </header>
                 <div className="flex flex-wrap gap-1">{ids.map((id) => pickCard(id, false))}</div>
               </section>
@@ -1160,11 +1174,12 @@ export function ChoiceDialog() {
       )}
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-slate-400">
-          {choice.revealed ? 'การ์ดที่ไม่ได้เลือกจะลง Trash · ' : ''}ชี้การ์ดเพื่ออ่านรายละเอียดในแผงด้านขวา
+          {choice.revealed ? `${t('การ์ดที่ไม่ได้เลือกจะลง Trash')} · ` : ''}
+          {t('ชี้การ์ดเพื่ออ่านรายละเอียดในแผงด้านขวา')}
         </span>
         {choice.optional && (
           <button type="button" className={BTN.secondary} onClick={() => choose(null)}>
-            ไม่เลือก
+            {t('ไม่เลือก')}
           </button>
         )}
       </div>
@@ -1183,7 +1198,7 @@ function ArrangeFan() {
   if (choice?.kind !== 'arrange') return null;
   const n = choice.cardIds.length;
   const labels = Object.fromEntries(
-    order.map((id, i) => [id, choice.where === 'top' ? (i === 0 ? '1 · บนสุด' : `${i + 1}`) : i === n - 1 ? `${i + 1} · ล่างสุด` : `${i + 1}`]),
+    order.map((id, i) => [id, choice.where === 'top' ? (i === 0 ? t('1 · บนสุด') : `${i + 1}`) : i === n - 1 ? t('{n} · ล่างสุด', { n: i + 1 }) : `${i + 1}`]),
   );
   const toggle = (id: string) =>
     setOrder((o) => {
@@ -1198,14 +1213,14 @@ function ArrangeFan() {
       owner={choice.player}
       cardIds={choice.cardIds}
       onSkip={() => choose({ order: choice.cardIds })}
-      skipLabel="ตามลำดับที่แสดง"
+      skipLabel={t('ตามลำดับที่แสดง')}
       candidates={choice.cardIds}
       chosenIds={order}
       chosenLabels={labels}
       flatChosen
       onPick={toggle}
-      title={`${choice.where === 'top' ? 'เรียงการ์ดกลับบนสุดเด็ค' : 'เรียงการ์ดไปใต้สุดเด็ค'}: คลิกตามลำดับ 1-${n} (${choice.where === 'top' ? '1 = บนสุด' : `${n} = ล่างสุด`}) · ${order.length}/${n}`}
-      onConfirm={{ label: 'ยืนยัน', disabled: order.length !== n, run: () => choose({ order }) }}
+      title={`${choice.where === 'top' ? t('เรียงการ์ดกลับบนสุดเด็ค') : t('เรียงการ์ดไปใต้สุดเด็ค')}: ${t('คลิกตามลำดับ 1-{n}', { n })} (${choice.where === 'top' ? t('1 = บนสุด') : t('{n} = ล่างสุด', { n })}) · ${order.length}/${n}`}
+      onConfirm={{ label: t('ยืนยัน'), disabled: order.length !== n, run: () => choose({ order }) }}
     />
   );
 }
@@ -1224,21 +1239,21 @@ function MultiPickFan() {
   const costOf = (id: string) => (choice.zoneCost ? baseCost(state, db, id) : db.get(state.cards[id]!.cardNo).cost);
   const used = m.picks.reduce((n, id) => n + costOf(id), 0);
   const candidates = budget === undefined ? choice.candidates : choice.candidates.filter((id) => m.picks.includes(id) || used + costOf(id) <= budget);
-  const budgetText = budget === undefined ? '' : ` · คอสต์รวม ${used}/${budget}`;
+  const budgetText = budget === undefined ? '' : ` · ${t('คอสต์รวม {used}/{budget}', { used, budget })}`;
   return (
     <RevealFan
       owner={choice.player}
       cardIds={choice.revealed}
       candidates={candidates}
       chosenIds={m.picks}
-      chosenLabel="เลือก ✓ อัญเชิญ"
+      chosenLabel={t('เลือก ✓ อัญเชิญ')}
       onPick={multiToggle}
       title={
         choice.step.do === 'summonFromTrashBudget'
-          ? `เลือกการ์ดในแทรชที่จะอัญเชิญพร้อมกัน${budgetText}`
+          ? `${t('เลือกการ์ดในแทรชที่จะอัญเชิญพร้อมกัน')}${budgetText}`
           : choice.step.do === 'summonFromHandFree'
-          ? `เลือกการ์ดในมือที่จะอัญเชิญพร้อมกัน${budget === undefined ? ` (สูงสุด ${choice.max} ใบ)` : budgetText}`
-          : `${playerLabel(choice.player)} แสดงการ์ดจากเด็ค · ${choice.max === null ? 'เลือกอัญเชิญได้กี่ใบก็ได้' : `เลือกอัญเชิญได้สูงสุด ${choice.max} ใบ${choice.extra?.length ? ` (+ ${choice.extra.map((id) => db.get(state.cards[id]!.cardNo).name).join(', ')})` : ''}`} · ที่เหลือไว้ใต้สุดเด็ค`
+          ? `${t('เลือกการ์ดในมือที่จะอัญเชิญพร้อมกัน')}${budget === undefined ? ` ${t('(สูงสุด {n} ใบ)', { n: String(choice.max) })}` : budgetText}`
+          : `${t('{player} แสดงการ์ดจากเด็ค', { player: playerLabel(choice.player) })} · ${choice.max === null ? t('เลือกอัญเชิญได้กี่ใบก็ได้') : `${t('เลือกอัญเชิญได้สูงสุด {n} ใบ', { n: choice.max })}${choice.extra?.length ? ` (+ ${choice.extra.map((id) => shownName(db.get(state.cards[id]!.cardNo))).join(', ')})` : ''}`} · ${t('ที่เหลือไว้ใต้สุดเด็ค')}`
       }
     />
   );
@@ -1310,12 +1325,12 @@ function SummonCoreDetail({ state, cardId, selected, min, pay, tax = 0 }: { stat
         <CardFace def={def} level={pay === null && lv > 0 ? lv : undefined} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-xs text-slate-200">
-        <div className="text-[11px] font-bold text-emerald-300">อัญเชิญ</div>
-        <div className="truncate text-sm font-black text-white">{def.name}</div>
+        <div className="text-[11px] font-bold text-emerald-300">{t('อัญเชิญ')}</div>
+        <div className="truncate text-sm font-black text-white">{shownName(def)}</div>
         {pay !== null ? (
           <div>
-            จ่ายคอสต์ <b className="text-amber-300">{pay}</b> · เลือกแล้ว {selected.length}/{pay}
-            <div className="text-slate-400">คลิก Core ใน Reserve หรือบนการ์ดในสนาม · ถัดไป: วาง Core กำหนด Lv</div>
+            {t('จ่ายคอสต์')} <b className="text-amber-300">{pay}</b> · {t('เลือกแล้ว {n}/{total}', { n: selected.length, total: pay })}
+            <div className="text-slate-400">{t('คลิก Core ใน Reserve หรือบนการ์ดในสนาม · ถัดไป: วาง Core กำหนด Lv')}</div>
           </div>
         ) : (
           <>
@@ -1326,7 +1341,7 @@ function SummonCoreDetail({ state, cardId, selected, min, pay, tax = 0 }: { stat
                   type="button"
                   onClick={() => autoSelectCores(l.cores + boost + tax)}
                   className={`rounded px-1.5 py-0.5 text-[11px] font-black ${lv === l.level ? 'bg-emerald-400 text-slate-950' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}`}
-                  title={tax > 0 ? `จ่ายเพิ่ม ${tax} + วาง Core ${l.cores + boost} ดวงจาก Reserve` : `วาง Core ${l.cores + boost} ดวงจาก Reserve`}
+                  title={tax > 0 ? t('จ่ายเพิ่ม {tax} + วาง Core {n} ดวงจาก Reserve', { tax, n: l.cores + boost }) : t('วาง Core {n} ดวงจาก Reserve', { n: l.cores + boost })}
                 >
                   Lv{l.level} · {l.cores + boost + tax}
                 </button>
@@ -1334,16 +1349,17 @@ function SummonCoreDetail({ state, cardId, selected, min, pay, tax = 0 }: { stat
             </div>
             {tax > 0 && (
               <div className="font-bold text-amber-300">
-                จ่ายคอสต์เพิ่ม {tax} ({[...new Set(effectSummonTax(state, db, cardId).sources.map((x) => cardName(state, x.cardId)))].join(', ')}) · Core {Math.min(selected.length, tax)}/{tax} ดวงแรกลงแทรช
+                {t('จ่ายคอสต์เพิ่ม {tax} ({sources}) · Core {n}/{tax} ดวงแรกลงแทรช', { tax, sources: [...new Set(effectSummonTax(state, db, cardId).sources.map((x) => cardName(state, x.cardId)))].join(', '), n: Math.min(selected.length, tax) })}
               </div>
             )}
             {boost > 0 && (
               <div className="font-bold text-amber-300">
-                Lv คอสต์ +{boost} ({[...new Set(levelBoostSources(state, db, cardId).map((x) => cardName(state, x.cardId)))].join(', ')}): Lv1 ต้องวาง {needLv1} ดวง
+                {t('Lv คอสต์ +{boost} ({sources}): Lv1 ต้องวาง {n} ดวง', { boost, sources: [...new Set(levelBoostSources(state, db, cardId).map((x) => cardName(state, x.cardId)))].join(', '), n: needLv1 })}
               </div>
             )}
             <div>
-              เลือก <b>{selected.length}</b> ดวง{tax > 0 ? ` (วางบนการ์ด ${Math.max(0, selected.length - tax)})` : ''} (ขั้นต่ำ {min})
+              {t('เลือก')} <b>{selected.length}</b> {t('ดวง')}
+              {tax > 0 ? ` ${t('(วางบนการ์ด {n})', { n: Math.max(0, selected.length - tax) })}` : ''} {t('(ขั้นต่ำ {min})', { min })}
               {lv > 0 ? (
                 <b className="text-emerald-300">
                   {' '}
@@ -1351,11 +1367,11 @@ function SummonCoreDetail({ state, cardId, selected, min, pay, tax = 0 }: { stat
                   {bp ? ` · BP ${bp.toLocaleString()}` : ''}
                 </b>
               ) : (
-                <b className="text-rose-300"> · ยังไม่ถึง Lv1{boost > 0 && selected.length >= min ? ' (จะสูญสลายทันที)' : ''}</b>
+                <b className="text-rose-300"> · {t('ยังไม่ถึง Lv1')}{boost > 0 && selected.length >= min ? ` ${t('(จะสูญสลายทันที)')}` : ''}</b>
               )}
             </div>
-            {depleting.length > 0 && <div className="font-bold text-rose-300">{depleting.map((id) => cardName(state, id)).join(', ')} จะสูญสลาย</div>}
-            <div className="text-slate-400">คลิก Core ใน Reserve หรือบนการ์ดในสนามเพื่อปรับ</div>
+            {depleting.length > 0 && <div className="font-bold text-rose-300">{t('{cards} จะสูญสลาย', { cards: depleting.map((id) => cardName(state, id)).join(', ') })}</div>}
+            <div className="text-slate-400">{t('คลิก Core ใน Reserve หรือบนการ์ดในสนามเพื่อปรับ')}</div>
           </>
         )}
       </div>
@@ -1401,15 +1417,15 @@ function OrderPanel() {
     <div className="pointer-events-none fixed inset-y-0 left-0 right-[var(--sidebar)] z-40 flex items-center justify-center bg-black/55">
       <div className="hud-panel pointer-events-auto flex max-w-4xl flex-col gap-3 rounded-xl p-4">
         <div>
-          <div className="text-xs text-slate-400">{playerLabel(choice.player)} · เอฟเฟกต์ {choice.effects.length} อันเกิดพร้อมกัน</div>
-          <div className="text-lg font-black text-white">เรียงลำดับเอฟเฟกต์</div>
-          <div className="text-xs text-slate-400">แตะการ์ดตามลำดับที่จะให้ทำงาน (1 → {entries.length}) แตะซ้ำเพื่อแก้ แล้วกดยืนยัน</div>
+          <div className="text-xs text-slate-400">{t('{player} · เอฟเฟกต์ {n} อันเกิดพร้อมกัน', { player: playerLabel(choice.player), n: choice.effects.length })}</div>
+          <div className="text-lg font-black text-white">{t('เรียงลำดับเอฟเฟกต์')}</div>
+          <div className="text-xs text-slate-400">{t('แตะการ์ดตามลำดับที่จะให้ทำงาน (1 → {n}) แตะซ้ำเพื่อแก้ แล้วกดยืนยัน', { n: entries.length })}</div>
         </div>
         <div className="flex flex-wrap justify-center gap-3">
           {entries.map(({ eff, indices }, k) => {
             const card = state.cards[eff.sourceId]!;
             const def = db.get(card.cardNo);
-            const text = eff.source === null ? '' : ((def.effects as { text: string }[])[eff.source]?.text ?? '');
+            const text = eff.source === null ? '' : effectText(def, eff.source, (def.effects as { text: string }[])[eff.source]?.text ?? '');
             const no = seq.indexOf(k);
             return (
               <button
@@ -1431,16 +1447,16 @@ function OrderPanel() {
                 </div>
                 <div className="flex min-w-0 flex-col gap-1">
                   <span className="flex items-center gap-1.5">
-                    <span className="truncate text-sm font-bold text-white">{def.name}</span>
+                    <span className="truncate text-sm font-bold text-white">{shownName(def)}</span>
                     {indices.length > 1 && (
-                      <span className="shrink-0 rounded-full bg-amber-400 px-1.5 text-[11px] font-black text-slate-900" title={`เกิดขึ้น ${indices.length} ครั้ง (ผลเหมือนกัน ทำงานต่อกัน)`}>
+                      <span className="shrink-0 rounded-full bg-amber-400 px-1.5 text-[11px] font-black text-slate-900" title={t('เกิดขึ้น {n} ครั้ง (ผลเหมือนกัน ทำงานต่อกัน)', { n: indices.length })}>
                         ×{indices.length}
                       </span>
                     )}
                   </span>
                   <span className="line-clamp-4 text-xs text-slate-300">{text}</span>
                   <span className={`mt-auto rounded px-1.5 py-0.5 text-center text-xs font-black ${no >= 0 ? 'bg-amber-300 text-slate-900' : 'bg-fuchsia-500 text-white group-hover:bg-fuchsia-400'}`}>
-                    {no >= 0 ? `ลำดับที่ ${no + 1}` : `เลือกเป็นลำดับที่ ${seq.length + 1}`}
+                    {no >= 0 ? t('ลำดับที่ {n}', { n: no + 1 }) : t('เลือกเป็นลำดับที่ {n}', { n: seq.length + 1 })}
                   </span>
                 </div>
               </button>
@@ -1449,7 +1465,7 @@ function OrderPanel() {
         </div>
         <div className="flex justify-center gap-2">
           <button type="button" className={BTN.secondary} data-tutorial="order-default" onClick={() => submit(entries.map((_, i) => i))}>
-            ตามลำดับที่แสดง
+            {t('ตามลำดับที่แสดง')}
           </button>
           <button
             type="button"
@@ -1458,7 +1474,8 @@ function OrderPanel() {
             className={`${BTN.primary} ${done ? '' : 'cursor-not-allowed opacity-50'}`}
             onClick={() => done && submit(seq)}
           >
-            ยืนยันลำดับ{done ? '' : ` (${seq.length}/${entries.length})`}
+            {t('ยืนยันลำดับ')}
+            {done ? '' : ` (${seq.length}/${entries.length})`}
           </button>
         </div>
       </div>
@@ -1499,7 +1516,7 @@ export function ShownFan() {
         chosenIds={state.choice?.kind === 'multiCard' ? picked : undefined}
         chosen={menu}
         flatChosen
-        chosenLabel="เลือกวิธีใช้ ▾"
+        chosenLabel={t('เลือกวิธีใช้ ▾')}
         onPick={(id) => {
           if (choiceIds.includes(id)) {
             useGame.getState().clickHandCard(id);
@@ -1512,10 +1529,10 @@ export function ShownFan() {
             o[0]!.run();
           } else setMenu(menu === id ? null : id);
         }}
-        pickLabel={choiceIds.length ? 'คลิกเพื่อเลือก' : 'แตะเพื่อใช้'}
-        title={`นอกมือ${controls(useGame.getState(), player) ? '' : `ของ${playerLabel(player)}`} ${ids.length} ใบ${candidates.length ? '' : ' · ตอนนี้ยังใช้ไม่ได้'}`}
+        pickLabel={choiceIds.length ? t('คลิกเพื่อเลือก') : t('แตะเพื่อใช้')}
+        title={`${controls(useGame.getState(), player) ? t('นอกมือ') : t('นอกมือของ{player}', { player: playerLabel(player) })} ${t('{n} ใบ', { n: ids.length })}${candidates.length ? '' : ` · ${t('ตอนนี้ยังใช้ไม่ได้')}`}`}
         onSkip={close}
-        skipLabel="ปิด"
+        skipLabel={t('ปิด')}
       />
       {/* หลายทางเล่น: เมนูใต้การ์ดที่เลือก */}
       {menu && menuRect && (opts[menu]?.length ?? 0) > 1 &&
@@ -1569,12 +1586,12 @@ export function TrashSummonFan() {
         close();
         useGame.getState().openPlay(id, 'summon');
       }}
-      pickLabel="แตะเพื่ออัญเชิญ"
-      title={`อัญเชิญจาก Trash ได้ ${ids.length} ใบ`}
+      pickLabel={t('แตะเพื่ออัญเชิญ')}
+      title={t('อัญเชิญจาก Trash ได้ {n} ใบ', { n: ids.length })}
       onSkip={close}
-      skipLabel="ปิด"
+      skipLabel={t('ปิด')}
       onConfirm={{
-        label: 'ดูทั้งกอง',
+        label: t('ดูทั้งกอง'),
         disabled: false,
         run: () => {
           close();
@@ -1600,9 +1617,9 @@ export function TrashDialog() {
   // อัญเชิญจากแทรชได้ (ร็อคแฮนด์ / มุเมอิ)
   const summonable = (id: string) => mine && !busy && !state.winner && !!trashSummonRule(state, db, player, id);
   return (
-    <Modal title={`Trash ของ${partner ? 'คนที่สองของทีม' : playerLabel(player)}`} subtitle={`${cards.length} ใบ · ชี้การ์ดเพื่อดูรายละเอียด`} onClose={() => openTrash(null)} wide>
+    <Modal title={t('Trash ของ{player}', { player: partner ? t('คนที่สองของทีม') : playerLabel(player) })} subtitle={t('{n} ใบ · ชี้การ์ดเพื่อดูรายละเอียด', { n: cards.length })} onClose={() => openTrash(null)} wide>
       {cards.length === 0 ? (
-        <p className="text-sm text-slate-500">ยังไม่มีการ์ดใน Trash</p>
+        <p className="text-sm text-slate-500">{t('ยังไม่มีการ์ดใน Trash')}</p>
       ) : (
         <div className="flex flex-wrap gap-1">
           {[...cards].reverse().map((id) =>
@@ -1614,7 +1631,7 @@ export function TrashDialog() {
                   openTrash(null);
                   openPlay(id, 'summon');
                 }}
-                note={<span className="font-bold text-purple-300">แตะเพื่ออัญเชิญ</span>}
+                note={<span className="font-bold text-purple-300">{t('แตะเพื่ออัญเชิญ')}</span>}
               />
             ) : (
               <PickCard key={id} cardId={id} />

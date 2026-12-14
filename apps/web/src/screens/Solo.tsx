@@ -25,6 +25,7 @@ import { addExp } from '../progression/level';
 import { LESSONS } from '../tutorial/lessons';
 import { WarpOut } from './Login';
 import { IMG } from '../assets';
+import { t } from '../i18n';
 
 export function Solo() {
   const view = useSolo((s) => s.view);
@@ -50,7 +51,7 @@ function TopBar({ title, onBack, right }: { title: string; onBack: () => void; r
     <div className="relative z-10 flex h-16 shrink-0 items-center gap-4 border-b border-white/15 px-6">
       <button
         type="button"
-        aria-label="ย้อนกลับ"
+        aria-label={t('ย้อนกลับ')}
         onClick={() => {
           sfx('click');
           onBack();
@@ -79,7 +80,7 @@ function Cover({ cardNo, className = '' }: { cardNo: string; className?: string 
 function EmblemMark({ color, earned, className = '', title }: { color: string; earned: boolean; className?: string; title?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={`shrink-0 ${className}`} aria-label={title}>
-      {title && <title>{title}{earned ? '' : ' (ยังไม่ได้)'}</title>}
+      {title && <title>{title}{earned ? '' : ` ${t('(ยังไม่ได้)')}`}</title>}
       <polygon
         points="12,2 21,7 21,17 12,22 3,17 3,7"
         fill={earned ? color : 'transparent'}
@@ -116,7 +117,7 @@ function GateTile({ gate, onClick, selected, className = '' }: { gate: Gate; onC
       <Cover cardNo={gate.cardNo} className={`flex-1 ${open ? '' : 'opacity-50'}`} />
       {!open && (
         <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1.5 bg-black/75 py-1.5 text-sm font-bold text-slate-200">
-          <Icon name="lock" /> {gate.soon && !gate.requires ? 'เร็ว ๆ นี้' : 'ต้องได้ตราแคว้นครบ 6'}
+          <Icon name="lock" /> {gate.soon && !gate.requires ? t('เร็ว ๆ นี้') : t('ต้องได้ตราแคว้นครบ 6')}
         </div>
       )}
       {cleared && (
@@ -144,7 +145,7 @@ function SoloHome() {
       <div className="flex flex-1 flex-col items-center justify-center gap-8 px-10">
         <div className="flex w-full max-w-6xl gap-6">
           <section className="flex-[2] rounded-2xl border border-fuchsia-400/40 bg-fuchsia-950/40 p-4">
-            <div className="mb-2 text-lg font-bold text-white">แนะนำ</div>
+            <div className="mb-2 text-lg font-bold text-white">{t('แนะนำ')}</div>
             <div className="flex gap-4">
               {rec.map((g) => (
                 <GateTile key={g.id} gate={g} className="h-56 flex-1" onClick={() => openGate(g.id, true)} />
@@ -152,17 +153,17 @@ function SoloHome() {
             </div>
           </section>
           <section className="flex-1 rounded-2xl border border-white/20 bg-slate-900/50 p-4">
-            <div className="mb-2 text-lg font-bold text-white">เล่นล่าสุด</div>
+            <div className="mb-2 text-lg font-bold text-white">{t('เล่นล่าสุด')}</div>
             {last ? (
               <GateTile gate={last} className="h-56 w-full" onClick={() => openGate(last.id, true)} />
             ) : (
-              <div className="flex h-56 items-center justify-center rounded-lg border border-dashed border-white/20 text-sm text-slate-400">ยังไม่ได้เล่นด่านไหน</div>
+              <div className="flex h-56 items-center justify-center rounded-lg border border-dashed border-white/20 text-sm text-slate-400">{t('ยังไม่ได้เล่นด่านไหน')}</div>
             )}
           </section>
         </div>
         <div className="flex w-full max-w-5xl gap-6">
-          <BigTile title="STORIES" sub="เนื้อเรื่อง · ด่านดวลกับคู่แข่งประจำด่าน" cardNo="SD32-X02" onClick={() => useSolo.setState({ view: 'stories' })} />
-          <BigTile title="ฝึกฝน" sub="บทเรียนพื้นฐาน · ดวลกับบอทแบบอิสระ" cardNo="BS31-X01" onClick={() => setMenu('training')} badge={tutorialLeft ? 'NEW' : undefined} />
+          <BigTile title="STORIES" sub={t('เนื้อเรื่อง · ด่านดวลกับคู่แข่งประจำด่าน')} cardNo="SD32-X02" onClick={() => useSolo.setState({ view: 'stories' })} />
+          <BigTile title={t('ฝึกฝน')} sub={t('บทเรียนพื้นฐาน · ดวลกับบอทแบบอิสระ')} cardNo="BS31-X01" onClick={() => setMenu('training')} badge={tutorialLeft ? 'NEW' : undefined} />
         </div>
       </div>
       {menu === 'training' && <SoloMenu tutorialLeft={tutorialLeft} onClose={() => setMenu(null)} onTutorial={() => setMenu('tutorial')} onBot={() => setMenu('bot')} />}
@@ -208,10 +209,10 @@ function Stories() {
           {(['sengoku', 'special'] as const).map((era) => (
             <section key={era}>
               <div className="mb-2 flex items-center gap-3">
-                <div className="text-lg font-black text-white">{era === 'sengoku' ? 'ยุคสมัยแห่งเซ็นโงคุ' : 'ด่านพิเศษ'}</div>
+                <div className="text-lg font-black text-white">{era === 'sengoku' ? t('ยุคสมัยแห่งเซ็นโงคุ') : t('ด่านพิเศษ')}</div>
                 {era === 'sengoku' && (
-                  <div className="ml-auto flex items-center gap-1.5 rounded-full bg-black/50 px-3 py-1 text-xs text-slate-300" title="ตราแคว้น: ผ่านเป้าหมายของแต่ละแคว้น">
-                    ตราแคว้น
+                  <div className="ml-auto flex items-center gap-1.5 rounded-full bg-black/50 px-3 py-1 text-xs text-slate-300" title={t('ตราแคว้น: ผ่านเป้าหมายของแต่ละแคว้น')}>
+                    {t('ตราแคว้น')}
                     {SENGOKU_REALMS.map((id) => {
                       const g = gateById(id);
                       return g?.emblem ? <EmblemMark key={id} color={g.emblem.color} earned={emblemEarned(progress, g)} className="h-5 w-5" title={g.emblem.name} /> : null;
@@ -234,8 +235,8 @@ function Stories() {
             <div className="flex items-center gap-2 bg-gradient-to-r from-slate-300/90 to-transparent px-3 py-1.5 font-bold text-slate-900">
               <Icon name="book" /> {gate.title}
               <span className="ml-auto pr-2 text-xs font-bold text-slate-700">
-                ผ่านแล้ว {done}/{gate.nodes.length}
-                {gateComplete(progress, gate) ? ' · ครบทุกโหนด' : ''}
+                {t('ผ่านแล้ว {n}/{total}', { n: done, total: gate.nodes.length })}
+                {gateComplete(progress, gate) ? ` · ${t('ครบทุกโหนด')}` : ''}
               </span>
             </div>
             <div className="flex-1 overflow-y-auto px-4 py-3 text-sm leading-relaxed whitespace-pre-line text-slate-200">{gate.description}</div>
@@ -249,7 +250,7 @@ function Stories() {
               openGate(gate.id, true);
             }}
           >
-            {gateUnlocked(progress, gate) ? 'เล่น' : gate.soon && !gate.requires ? 'เร็ว ๆ นี้' : 'ต้องได้ตราแคว้นครบ 6'}
+            {gateUnlocked(progress, gate) ? t('เล่น') : gate.soon && !gate.requires ? t('เร็ว ๆ นี้') : t('ต้องได้ตราแคว้นครบ 6')}
           </button>
         </div>
       </div>
@@ -325,11 +326,11 @@ const GAP_Y = 70;
 /** ช่องไฟแนวตั้งของแผนที่ 3 แถว */
 const GAP_Y_3 = 20;
 const KIND: Record<GateNode['kind'], { label: string; icon: IconName }> = {
-  scenario: { label: 'เนื้อเรื่อง', icon: 'book' },
-  practice: { label: 'ฝึกซ้อม', icon: 'cap' },
-  duel: { label: 'ดวล', icon: 'swords' },
-  goal: { label: 'เป้าหมาย', icon: 'book' },
-  locked: { label: 'ล็อก', icon: 'lock' },
+  scenario: { label: t('เนื้อเรื่อง'), icon: 'book' },
+  practice: { label: t('ฝึกซ้อม'), icon: 'cap' },
+  duel: { label: t('ดวล'), icon: 'swords' },
+  goal: { label: t('เป้าหมาย'), icon: 'book' },
+  locked: { label: t('ล็อก'), icon: 'lock' },
 };
 
 function GateMap() {
@@ -371,7 +372,7 @@ function GateMap() {
         onBack={() => (picked ? setPicked(null) : useSolo.setState({ view: 'stories' }))}
         right={
           <div className="text-sm text-slate-300">
-            ผ่านแล้ว {gate.nodes.filter((n) => nodeCleared(progress, gate, n)).length}/{gate.nodes.length}
+            {t('ผ่านแล้ว {n}/{total}', { n: gate.nodes.filter((n) => nodeCleared(progress, gate, n)).length, total: gate.nodes.length })}
           </div>
         }
       />
@@ -455,7 +456,7 @@ function GateMap() {
                     />
                   </div>
                   <div className="relative flex items-center justify-between bg-gradient-to-r from-slate-800 to-slate-900 px-2.5 py-1 text-base font-bold text-white">
-                    <span>{n.kind === 'locked' && unlocked ? 'เปิดแล้ว' : k.label}</span>
+                    <span>{n.kind === 'locked' && unlocked ? t('เปิดแล้ว') : k.label}</span>
                     {n.kind === 'goal' && <Icon name="flag" className="text-lime-200" />}
                   </div>
                   {n.stars ? (
@@ -475,7 +476,7 @@ function GateMap() {
                   )}
                   {here?.id === n.id && (
                     <div className="absolute top-9 left-1/2 -translate-x-1/2 rounded-full bg-lime-300 px-2 py-0.5 text-[11px] font-black text-slate-900 shadow" style={{ animation: 'aura-pulse 1.4s ease-in-out infinite' }}>
-                      ถัดไป
+                      {t('ถัดไป')}
                     </div>
                   )}
                 </button>
@@ -529,7 +530,7 @@ function DuelPanel({ gate, node, onClose }: { gate: Gate; node: GateNode; onClos
   const deck = useLoaner ? loaner : (mine ?? loaner);
   const canStart = useLoaner || mineOk;
   const botDeck = node.botDeck ?? 'sd02';
-  const opponent = node.opponent ?? 'คู่แข่ง';
+  const opponent = node.opponent ?? t('คู่แข่ง');
   const stars = node.stars ?? 3;
   const start = () => {
     sfx('click');
@@ -547,7 +548,7 @@ function DuelPanel({ gate, node, onClose }: { gate: Gate; node: GateNode; onClos
           if (won) markCleared(gateId, node.id);
         },
         exit: {
-          label: 'กลับไปที่ด่าน',
+          label: t('กลับไปที่ด่าน'),
           run: () => {
             useSolo.setState({ view: 'gate', gateId, intro: false, reading: null });
             useGame.getState().setScreen('solo');
@@ -560,10 +561,10 @@ function DuelPanel({ gate, node, onClose }: { gate: Gate; node: GateNode; onClos
     <div className="relative z-20 flex min-w-0 flex-1 flex-col border-l border-white/15 bg-slate-950/92 shadow-[-20px_0_40px_rgba(0,0,0,0.5)]" style={{ animation: 'solo-panel-in 0.3s ease-out both' }}>
       <div className="flex h-16 shrink-0 items-center gap-4 border-b border-white/10 px-8">
         <div className="text-2xl font-black text-white">{node.title ?? KIND[node.kind].label}</div>
-        {cleared && <div className="ml-auto text-3xl font-black tracking-wide text-yellow-300 italic drop-shadow-[0_0_10px_rgba(250,204,21,0.6)]">ผ่านแล้ว!!</div>}
+        {cleared && <div className="ml-auto text-3xl font-black tracking-wide text-yellow-300 italic drop-shadow-[0_0_10px_rgba(250,204,21,0.6)]">{t('ผ่านแล้ว!!')}</div>}
         <button
           type="button"
-          aria-label="ปิด"
+          aria-label={t('ปิด')}
           onClick={() => {
             sfx('click');
             onClose();
@@ -589,19 +590,19 @@ function DuelPanel({ gate, node, onClose }: { gate: Gate; node: GateNode; onClos
               <div className="text-7xl">DUEL</div>
             </div>
             <div className="absolute bottom-3 left-6 flex items-center gap-2 rounded-full bg-black/70 px-3 py-1 text-sm text-slate-200">
-              คู่แข่ง <b className="text-white">{opponent}</b>
+              {t('คู่แข่ง')} <b className="text-white">{opponent}</b>
             </div>
           </div>
-          <p className="mt-5 text-lg leading-relaxed whitespace-pre-line text-slate-200">{node.description ?? `${opponent} ใช้เด็ค ${deckInfo(botDeck).label}`}</p>
+          <p className="mt-5 text-lg leading-relaxed whitespace-pre-line text-slate-200">{node.description ?? t('{name} ใช้เด็ค {deck}', { name: opponent, deck: deckInfo(botDeck).label })}</p>
         </div>
         {node.lesson ? (
           // ฝึกซ้อมแบบบทเรียน: สอนเด็คของแคว้นทีละขั้นบนกระดานจริง (ตัวรันเดียวกับ TUTORIAL)
           <div className="flex flex-col gap-4">
             <div className="flex flex-col items-center gap-2 rounded-xl bg-slate-800/70 p-4">
-              <div className="rounded bg-yellow-300 px-2 py-0.5 text-xs font-black text-slate-900">บทเรียน</div>
-              <div className="text-sm font-bold text-slate-300">เด็คที่ใช้ในบทเรียน</div>
+              <div className="rounded bg-yellow-300 px-2 py-0.5 text-xs font-black text-slate-900">{t('บทเรียน')}</div>
+              <div className="text-sm font-bold text-slate-300">{t('เด็คที่ใช้ในบทเรียน')}</div>
               <DeckTile id={loaner} small selected onClick={() => {}} />
-              <p className="text-center text-xs leading-relaxed text-slate-400">ทำตามขั้นตอนบนกระดาน (จุดที่มีกรอบเหลือง) · ออกกลางคันได้ทุกเมื่อ</p>
+              <p className="text-center text-xs leading-relaxed text-slate-400">{t('ทำตามขั้นตอนบนกระดาน (จุดที่มีกรอบเหลือง) · ออกกลางคันได้ทุกเมื่อ')}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -611,10 +612,10 @@ function DuelPanel({ gate, node, onClose }: { gate: Gate; node: GateNode; onClos
                   startTutorial(node.lesson!, {
                     onDone: () => {
                       markCleared(gateId, node.id);
-                      if (first) addExp(`story-lesson-${gateId}-${node.id}`, 100, 'ผ่านบทเรียนของด่านครั้งแรก');
+                      if (first) addExp(`story-lesson-${gateId}-${node.id}`, 100, t('ผ่านบทเรียนของด่านครั้งแรก'));
                     },
                     exit: {
-                      label: 'กลับไปที่ด่าน',
+                      label: t('กลับไปที่ด่าน'),
                       run: () => {
                         useSolo.setState({ view: 'gate', gateId, intro: false, reading: null });
                         useGame.getState().setScreen('solo');
@@ -624,7 +625,7 @@ function DuelPanel({ gate, node, onClose }: { gate: Gate; node: GateNode; onClos
                 }}
                 className="mt-1 w-full rounded-lg bg-gradient-to-b from-lime-200 to-lime-400 py-3.5 text-2xl font-black text-slate-900 shadow-[0_0_22px_rgba(190,242,100,0.6)] transition hover:brightness-110 active:scale-[0.98]"
               >
-                เริ่มบทเรียน
+                {t('เริ่มบทเรียน')}
               </button>
             </div>
           </div>
@@ -638,56 +639,56 @@ function DuelPanel({ gate, node, onClose }: { gate: Gate; node: GateNode; onClos
             }}
             className="flex items-center justify-between border-2 border-white/70 bg-black/40 px-4 py-3 text-left text-base font-bold text-white transition hover:bg-white/10"
           >
-            ดูเด็คคู่แข่ง
+            {t('ดูเด็คคู่แข่ง')}
             <Icon name="chevron" />
           </button>
           <div className="flex flex-col rounded-xl bg-slate-800/70 p-3">
             <div className="mb-3 grid grid-cols-2 gap-2">
-              {(['loaner', 'mine'] as const).map((t) => {
-                const disabled = t === 'mine' && practice;
-                const on = (practice ? 'loaner' : tab) === t;
+              {(['loaner', 'mine'] as const).map((tb) => {
+                const disabled = tb === 'mine' && practice;
+                const on = (practice ? 'loaner' : tab) === tb;
                 return (
                   <button
-                    key={t}
+                    key={tb}
                     type="button"
                     disabled={disabled}
                     onClick={() => {
                       sfx('click');
-                      setTab(t);
+                      setTab(tb);
                     }}
                     className={`rounded-t-md border-b-4 py-2 text-base font-black transition ${
                       on ? 'border-lime-300 bg-lime-300 text-slate-900' : 'border-lime-300/60 bg-slate-900 text-white hover:bg-slate-700'
                     } ${disabled ? 'cursor-not-allowed opacity-40' : ''}`}
                   >
-                    {t === 'loaner' ? 'เด็คยืม' : 'เด็คของฉัน'}
+                    {tb === 'loaner' ? t('เด็คยืม') : t('เด็คของฉัน')}
                   </button>
                 );
               })}
             </div>
             {practice || tab === 'loaner' ? (
               <div className="flex flex-col items-center gap-1 rounded-lg bg-black/30 py-3">
-                <div className="text-sm font-bold text-slate-300">เด็คที่ด่านให้ยืม{practice ? ' (ฝึกซ้อมใช้ได้เท่านั้น)' : ''}</div>
+                <div className="text-sm font-bold text-slate-300">{t('เด็คที่ด่านให้ยืม')}{practice ? ` ${t('(ฝึกซ้อมใช้ได้เท่านั้น)')}` : ''}</div>
                 <DeckTile id={loaner} small selected onClick={() => {}} />
               </div>
             ) : (
               <div className="flex flex-col items-center gap-1 rounded-lg bg-black/30 py-3">
-                <div className="text-sm font-bold text-slate-300">เด็คของฉัน · แตะเพื่อแก้ไข/เปลี่ยนเด็ค</div>
+                <div className="text-sm font-bold text-slate-300">{t('เด็คของฉัน · แตะเพื่อแก้ไข/เปลี่ยนเด็ค')}</div>
                 {mine ? (
                   <div className="relative">
                     <DeckTile id={mine} small selected={mineOk} onClick={() => (sfx('click'), setDeckMenu(true))} />
                     {!mineOk && (
-                      <div className="pointer-events-none absolute inset-x-0 top-1/3 bg-white py-1 text-center text-xs font-black text-rose-600 shadow">ใช้ไม่ได้ (เด็คไม่ครบกติกา)</div>
+                      <div className="pointer-events-none absolute inset-x-0 top-1/3 bg-white py-1 text-center text-xs font-black text-rose-600 shadow">{t('ใช้ไม่ได้ (เด็คไม่ครบกติกา)')}</div>
                     )}
                   </div>
                 ) : (
                   <button type="button" onClick={() => (sfx('click'), pickSoloDeck())} className="flex h-40 w-32 items-center justify-center rounded-xl border-2 border-dashed border-white/30 text-sm font-bold text-slate-300 hover:border-white/60">
-                    เลือกเด็ค
+                    {t('เลือกเด็ค')}
                   </button>
                 )}
               </div>
             )}
             <div className="mt-3 flex items-center justify-center gap-2 text-base font-bold text-slate-200">
-              ความยาก
+              {t('ความยาก')}
               <span className="flex gap-0.5 text-xl">
                 {Array.from({ length: stars }, (_, i) => (
                   <Icon key={i} name="star" className={i === 5 ? 'fill-rose-400 text-rose-400' : 'fill-yellow-300 text-yellow-300'} />
@@ -700,7 +701,7 @@ function DuelPanel({ gate, node, onClose }: { gate: Gate; node: GateNode; onClos
               disabled={!canStart}
               className="mt-3 rounded-lg bg-gradient-to-b from-lime-200 to-lime-400 py-3.5 text-2xl font-black text-slate-900 shadow-[0_0_22px_rgba(190,242,100,0.6)] transition hover:brightness-110 active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
             >
-              เริ่มดวล
+              {t('เริ่มดวล')}
             </button>
           </div>
         </div>
@@ -751,13 +752,13 @@ function SoloDeckMenu({ deck, onClose }: { deck: DeckId; onClose: () => void }) 
       <div className="hud-panel flex w-[min(92vw,34rem)] flex-col items-center gap-4 rounded-2xl p-7" onClick={(e) => e.stopPropagation()}>
         <DeckTile id={deck} small selected={false} onClick={() => {}} />
         <button type="button" className={btn} onClick={() => (sfx('click'), editSoloDeck(deck))}>
-          แก้ไขเด็ค
+          {t('แก้ไขเด็ค')}
         </button>
         <button type="button" className={btn} onClick={() => (sfx('click'), onClose(), pickSoloDeck())}>
-          เปลี่ยนเด็ค
+          {t('เปลี่ยนเด็ค')}
         </button>
         <button type="button" className="w-4/5 rounded-xl border-2 border-lime-300/70 bg-black py-2.5 text-base font-black text-lime-300 hover:bg-lime-300/10" onClick={() => (sfx('click'), onClose())}>
-          ยกเลิก
+          {t('ยกเลิก')}
         </button>
       </div>
     </div>,
@@ -783,18 +784,18 @@ function OpponentDeck({ deck, name, description, onClose }: { deck: DeckId; name
   const [copied, setCopied] = useState(false);
   const copy = () => {
     sfx('click');
-    saveMyDeck({ id: newDeckId(), name: `${info.label} (คัดลอก)`, entries: info.entries.map((e) => ({ ...e })), updated: Date.now() });
+    saveMyDeck({ id: newDeckId(), name: t('{name} (คัดลอก)', { name: info.label }), entries: info.entries.map((e) => ({ ...e })), updated: Date.now() });
     setCopied(true);
   };
   return createPortal(
     <div className="game-bg fixed inset-0 z-50 flex flex-col" style={{ animation: 'fx-fade-in 0.2s ease-out both' }}>
-      <TopBar title="เด็คคู่แข่ง" onBack={onClose} />
+      <TopBar title={t('เด็คคู่แข่ง')} onBack={onClose} />
       <div className="flex min-h-0 flex-1 gap-5 p-6">
         {focus && <CardDetail cardNo={focus} className="w-[340px]" />}
         <div className="hud-panel flex min-w-0 flex-1 flex-col rounded-xl">
           <div className="border-b border-white/10 px-5 py-3 text-2xl font-black text-white">{info.label}</div>
           <div className="flex items-center gap-4 bg-black/30 px-5 py-2 text-lg font-bold text-slate-200">
-            การ์ดในเด็ค <span className="text-white">{cards.length}</span>
+            {t('การ์ดในเด็ค')} <span className="text-white">{cards.length}</span>
           </div>
           <div className="grid grid-cols-10 content-start gap-2 overflow-y-auto p-4">
             {cards.map((no, i) => (
@@ -812,8 +813,8 @@ function OpponentDeck({ deck, name, description, onClose }: { deck: DeckId; name
         </div>
         <div className="flex w-[22rem] shrink-0 flex-col gap-4">
           <div className="hud-panel flex flex-1 flex-col rounded-xl p-4">
-            <div className="mb-3 bg-black px-4 py-2 text-lg font-black text-white">คำอธิบายเด็ค</div>
-            <p className="text-base leading-relaxed whitespace-pre-line text-slate-200">{description ?? `เด็คที่ ${name} ใช้ในด่านนี้`}</p>
+            <div className="mb-3 bg-black px-4 py-2 text-lg font-black text-white">{t('คำอธิบายเด็ค')}</div>
+            <p className="text-base leading-relaxed whitespace-pre-line text-slate-200">{description ?? t('เด็คที่ {name} ใช้ในด่านนี้', { name })}</p>
           </div>
           <button
             type="button"
@@ -821,7 +822,7 @@ function OpponentDeck({ deck, name, description, onClose }: { deck: DeckId; name
             disabled={copied}
             className="rounded-xl border-2 border-white/70 bg-black/60 py-3 text-lg font-black text-white transition hover:bg-white/10 disabled:border-lime-300 disabled:text-lime-300"
           >
-            {copied ? 'คัดลอกไปที่เด็คของฉันแล้ว' : 'คัดลอกเด็ค'}
+            {copied ? t('คัดลอกไปที่เด็คของฉันแล้ว') : t('คัดลอกเด็ค')}
           </button>
         </div>
       </div>
@@ -854,7 +855,7 @@ function Reader() {
       <Cover cardNo={gate.cardNo} className="absolute inset-0 brightness-[0.45]" />
       <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-black/60" />
       <div className="absolute top-6 left-8 rounded-full bg-black/60 px-4 py-1 text-sm font-bold text-lime-200 ring-1 ring-lime-300/50">
-        {node.kind === 'goal' ? 'เป้าหมาย' : 'เนื้อเรื่อง'} · {node.title}
+        {node.kind === 'goal' ? t('เป้าหมาย') : t('เนื้อเรื่อง')} · {node.title}
       </div>
       <button
         type="button"
@@ -865,14 +866,14 @@ function Reader() {
           finish();
         }}
       >
-        ข้าม ▸▸
+        {t('ข้าม')} ▸▸
       </button>
       {line && (
         <div key={i} className="absolute inset-x-16 bottom-10 rounded-2xl border border-white/20 bg-slate-950/85 px-8 py-6 shadow-2xl" style={{ animation: 'fx-slide-up 0.3s ease-out both' }}>
           {line.speaker && <div className="absolute -top-5 left-6 rounded-lg bg-gradient-to-r from-amber-300 to-yellow-200 px-4 py-1 text-lg font-black text-slate-900 shadow">{line.speaker}</div>}
           <div className={`text-2xl leading-relaxed ${line.speaker ? 'text-white' : 'text-slate-200 italic'}`}>{line.text}</div>
           <div className="mt-3 text-right text-xs text-slate-400">
-            {i + 1}/{lines.length} · แตะเพื่อไปต่อ
+            {i + 1}/{lines.length} · {t('แตะเพื่อไปต่อ')}
           </div>
         </div>
       )}

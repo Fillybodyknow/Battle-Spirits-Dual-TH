@@ -14,6 +14,7 @@ import { actedInRound, autoArrangeOpponent, forfeitOpponent, pregameTimeout, PRE
 import { useNow } from './NetStatus';
 import { useNet } from '../online/net';
 import { seatKey } from '../online/transport';
+import { t } from '../i18n';
 
 export const AFK_MS = 30_000;
 export const FORFEIT_MS = 60_000;
@@ -96,15 +97,15 @@ export function AfkWatch() {
 
   if (!playing) return null;
   const left = Math.max(0, Math.ceil((FORFEIT_MS - elapsed) / 1000));
-  const oppName = online!.names[opp] ?? 'คู่แข่ง';
+  const oppName = online!.names[opp] ?? t('คู่แข่ง');
 
   if (voided && waitOpp)
     return (
       <div className="fixed top-1/2 left-1/2 z-[70] flex w-[420px] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-3 rounded-2xl border border-amber-300/60 bg-slate-950/95 p-5 text-center shadow-2xl">
-        <div className="text-lg font-black text-amber-200">{oppName} หลุดการเชื่อมต่อก่อนได้เล่น</div>
-        <div className="text-sm text-slate-300">เกมนี้ไม่นับผล (ไม่บันทึกประวัติและ EXP)</div>
+        <div className="text-lg font-black text-amber-200">{t('{name} หลุดการเชื่อมต่อก่อนได้เล่น', { name: oppName })}</div>
+        <div className="text-sm text-slate-300">{t('เกมนี้ไม่นับผล (ไม่บันทึกประวัติและ EXP)')}</div>
         <button type="button" className="btn-game rounded-xl px-8 py-2 font-black" onClick={() => useGame.getState().onlineLeave()}>
-          ออกจากเกม
+          {t('ออกจากเกม')}
         </button>
       </div>
     );
@@ -115,14 +116,18 @@ export function AfkWatch() {
         data-afk="arrange"
         className="pointer-events-none fixed top-24 left-1/2 z-[60] -translate-x-1/2 rounded-full border border-amber-300/70 bg-amber-950/90 px-4 py-1.5 text-sm font-bold text-amber-100 shadow-lg"
       >
-        {waitOpp ? `${oppName} เรียงการ์ดนานเกินไป · ` : 'เรียงการ์ดนานเกินไป · '}จะเรียงตามลำดับที่แสดงให้อัตโนมัติใน {leftArr} วิ
+        {waitOpp
+          ? t('{name} เรียงการ์ดนานเกินไป · จะเรียงตามลำดับที่แสดงให้อัตโนมัติใน {sec} วิ', { name: oppName, sec: leftArr })
+          : t('เรียงการ์ดนานเกินไป · จะเรียงตามลำดับที่แสดงให้อัตโนมัติใน {sec} วิ', { sec: leftArr })}
       </div>
     );
   }
   if (elapsed < AFK_MS || (!waitOpp && !waitMe)) return null;
   const text = waitOpp
-    ? `${oppName} ไม่ตอบสนอง (ถือว่าหลุดการเชื่อมต่อ) · ${actedInRound(opp) ? 'ชนะอัตโนมัติ' : 'เกมนี้ไม่นับผล'}ใน ${left} วิ`
-    : `คุณไม่มีการกระทำนานเกินไป · ถ้าไม่ทำอะไรภายใน ${left} วิ จะแพ้อัตโนมัติ`;
+    ? actedInRound(opp)
+      ? t('{name} ไม่ตอบสนอง (ถือว่าหลุดการเชื่อมต่อ) · ชนะอัตโนมัติใน {sec} วิ', { name: oppName, sec: left })
+      : t('{name} ไม่ตอบสนอง (ถือว่าหลุดการเชื่อมต่อ) · เกมนี้ไม่นับผลใน {sec} วิ', { name: oppName, sec: left })
+    : t('คุณไม่มีการกระทำนานเกินไป · ถ้าไม่ทำอะไรภายใน {sec} วิ จะแพ้อัตโนมัติ', { sec: left });
   return (
     <div
       data-afk={waitOpp ? 'opponent' : 'me'}

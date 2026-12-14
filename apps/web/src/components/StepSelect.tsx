@@ -3,6 +3,7 @@ import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
 import type { GameState } from '@bs/engine';
 import { actingPlayer, controls, isFxBlocking, useGame, viewPlayer } from '../store';
+import { t } from '../i18n';
 
 type Step = GameState['phase'];
 
@@ -68,18 +69,18 @@ export function StepSelectDialog({ onClose }: { onClose: () => void }) {
         onClick={(e) => e.stopPropagation()}
         style={{ animation: 'step-pop 0.22s cubic-bezier(.2,.9,.3,1.2) both' }}
       >
-        <div className="border-b border-white/10 bg-black/30 py-2.5 text-center text-sm font-bold tracking-wide text-sky-100">เลือกสเต็ปที่จะไป</div>
+        <div className="border-b border-white/10 bg-black/30 py-2.5 text-center text-sm font-bold tracking-wide text-sky-100">{t('เลือกสเต็ปที่จะไป')}</div>
         <div className="flex items-center justify-center px-6 pt-9 pb-6">
           {STEPS.map((st, i) => {
             const isCur = i === cur;
             const past = i < cur;
             const target = st.id === 'attack' ? ctl.attack === 'ok' : st.id === 'end' ? ctl.end && !isCur : false;
-            const note = st.id === 'attack' && ctl.attack === 'skip' ? 'เทิร์นแรกข้าม' : null;
+            const note = st.id === 'attack' && ctl.attack === 'skip' ? t('เทิร์นแรกข้าม') : null;
             return (
               <div key={st.id} className="flex items-center">
                 {i > 0 && <div className={`h-0.5 w-4 sm:w-6 ${i <= cur ? 'bg-amber-300/50' : 'bg-white/15'}`} />}
                 <div className="relative flex flex-col items-center">
-                  {isCur && <div className="absolute -top-6 text-xs font-black text-amber-300">ตอนนี้</div>}
+                  {isCur && <div className="absolute -top-6 text-xs font-black text-amber-300">{t('ตอนนี้')}</div>}
                   <button
                     type="button"
                     data-tutorial={`step-${st.id}`}
@@ -106,9 +107,9 @@ export function StepSelectDialog({ onClose }: { onClose: () => void }) {
                     <span className={`relative text-xl leading-none ${isCur ? 'text-amber-300' : target ? 'text-sky-200' : past ? 'text-slate-600' : 'text-slate-500'}`}>{st.icon}</span>
                     <span className={`relative text-sm font-black ${isCur ? 'text-amber-200' : target ? 'text-white' : past ? 'text-slate-600' : 'text-slate-500'}`}>{st.label}</span>
                   </button>
-                  {target && <div className="absolute -bottom-5 text-[10px] font-bold text-sky-300">ไปสเต็ปนี้</div>}
+                  {target && <div className="absolute -bottom-5 text-[10px] font-bold text-sky-300">{t('ไปสเต็ปนี้')}</div>}
                   {note && <div className="absolute -bottom-5 text-[10px] whitespace-nowrap text-slate-500">{note}</div>}
-                  {past && <div className="absolute -bottom-5 text-[10px] whitespace-nowrap text-slate-500">ผ่านแล้ว ✓</div>}
+                  {past && <div className="absolute -bottom-5 text-[10px] whitespace-nowrap text-slate-500">{t('ผ่านแล้ว ✓')}</div>}
                 </div>
               </div>
             );
@@ -116,7 +117,7 @@ export function StepSelectDialog({ onClose }: { onClose: () => void }) {
         </div>
         <div className="flex justify-center pt-2 pb-5">
           <button type="button" onClick={onClose} className="btn-steel rounded-lg px-10 py-2 text-sm font-bold">
-            ยกเลิก
+            {t('ยกเลิก')}
           </button>
         </div>
       </div>
@@ -148,7 +149,7 @@ export function TurnBadge() {
         key={`${turn}-${phase}`}
         disabled={!ctl}
         onClick={() => setOpen(true)}
-        title={ctl ? 'กดเพื่อเลือกสเต็ปที่จะไป' : undefined}
+        title={ctl ? t('กดเพื่อเลือกสเต็ปที่จะไป') : undefined}
         className={`group absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 ${ours ? 'h-[60px] w-[60px]' : 'h-[58px] w-[68px]'} ${
           ctl ? 'cursor-pointer' : 'cursor-default'
         }`}

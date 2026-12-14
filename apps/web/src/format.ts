@@ -1,3 +1,5 @@
+import { t, tr } from './i18n';
+import { cardName as shownName, familyName } from './i18n/cards';
 import type { CardDef, SymbolColor } from '@bs/cards';
 import type { GameEvent, GameState, Phase, PlayerId } from '@bs/engine';
 import { db } from './store';
@@ -23,12 +25,12 @@ export const COLOR_BORDER: Record<SymbolColor, string> = {
 };
 
 export const COLOR_LABEL: Record<SymbolColor, string> = {
-  red: 'แดง',
-  purple: 'ม่วง',
-  green: 'เขียว',
-  white: 'ขาว',
-  yellow: 'เหลือง',
-  blue: 'ฟ้า',
+  red: t('แดง'),
+  purple: t('ม่วง'),
+  green: t('เขียว'),
+  white: t('ขาว'),
+  yellow: t('เหลือง'),
+  blue: t('ฟ้า'),
   ultimate: 'Ultimate',
 };
 
@@ -55,13 +57,13 @@ let seatNames: Partial<Record<PlayerId, string>> | null = null;
 export function setSeatNames(names: Partial<Record<PlayerId, string>> | null) {
   seatNames = names;
 }
-export const playerLabel = (p: PlayerId) => seatNames?.[p] ?? (p === 'p1' ? 'ผู้เล่น 1' : 'ผู้เล่น 2');
+export const playerLabel = (p: PlayerId) => seatNames?.[p] ?? (p === 'p1' ? t('ผู้เล่น 1') : t('ผู้เล่น 2'));
 
-const END_REASON = { lifeZero: 'Life เป็น 0', deckOut: 'เด็คหมด', concede: 'ยอมแพ้', timeout: 'ไม่ตอบสนองเกินเวลา', effectWin: 'ชนะด้วยเอฟเฟกต์การ์ด' } as const;
+const END_REASON = { lifeZero: t('Life เป็น 0'), deckOut: t('เด็คหมด'), concede: t('ยอมแพ้'), timeout: t('ไม่ตอบสนองเกินเวลา'), effectWin: t('ชนะด้วยเอฟเฟกต์การ์ด') } as const;
 
 export function cardName(state: GameState, cardId: string): string {
   const card = state.cards[cardId];
-  return card ? db.get(card.cardNo).name : cardId;
+  return card ? shownName(db.get(card.cardNo)) : cardId;
 }
 
 /** แปลง event เป็นข้อความใน log (null = ไม่แสดง) */
@@ -69,201 +71,221 @@ export function formatEvent(e: GameEvent, s: GameState): string | null {
   const name = (id: string) => cardName(s, id);
   switch (e.type) {
     case 'gameStarted':
-      return `เริ่มเกม: ${playerLabel(e.firstPlayer)} เริ่มก่อน`;
+      return t('เริ่มเกม: {player} เริ่มก่อน', { player: playerLabel(e.firstPlayer) });
     case 'turnStarted':
-      return `── เทิร์น ${e.turn}: ${playerLabel(e.player)} ──`;
+      return t('── เทิร์น {n}: {player} ──', { n: e.turn, player: playerLabel(e.player) });
     case 'phaseChanged':
     case 'cardDrawn':
     case 'refreshed':
       return null;
     case 'coreGained':
-      return `${playerLabel(e.player)} ได้ Core 1 ดวง`;
+      return t('{player} ได้ Core 1 ดวง', { player: playerLabel(e.player) });
     case 'summoned':
-      if (e.fromTrash) return `${playerLabel(e.player)} อัญเชิญ ${name(e.cardId)} จากแทรช (จ่าย ${e.paid})`;
-      if (e.from === 'trash') return `${playerLabel(e.player)} อัญเชิญ ${name(e.cardId)} จากแทรช`;
-      if (e.from) return `${playerLabel(e.player)} อัญเชิญ ${name(e.cardId)} โดยไม่จ่ายคอสต์`;
-      return `${playerLabel(e.player)} อัญเชิญ ${name(e.cardId)}${e.quick ? ' [Quick]' : ''} (จ่าย ${e.paid})`;
+      if (e.fromTrash) return t('{player} อัญเชิญ {name} จากแทรช (จ่าย {n})', { player: playerLabel(e.player), name: name(e.cardId), n: e.paid });
+      if (e.from === 'trash') return t('{player} อัญเชิญ {name} จากแทรช', { player: playerLabel(e.player), name: name(e.cardId) });
+      if (e.from) return t('{player} อัญเชิญ {name} โดยไม่จ่ายคอสต์', { player: playerLabel(e.player), name: name(e.cardId) });
+      return t('{player} อัญเชิญ {name} (จ่าย {n})', { player: playerLabel(e.player), name: name(e.cardId) + (e.quick ? ' [Quick]' : ''), n: e.paid });
     case 'nexusDeployed':
-      return `${playerLabel(e.player)} วาง Nexus ${name(e.cardId)} (จ่าย ${e.paid})`;
+      return t('{player} วาง Nexus {name} (จ่าย {n})', { player: playerLabel(e.player), name: name(e.cardId), n: e.paid });
     case 'magicUsed':
-      return `${playerLabel(e.player)} ใช้ Magic ${name(e.cardId)} [${e.timing === 'main' ? 'Main' : 'Flash'}] (จ่าย ${e.paid})`;
+      return t('{player} ใช้ Magic {name} [{timing}] (จ่าย {n})', { player: playerLabel(e.player), name: name(e.cardId), timing: e.timing === 'main' ? 'Main' : 'Flash', n: e.paid });
     case 'coresMoved':
-      return `${playerLabel(e.player)} ย้าย Core ${e.count} ดวง`;
+      return t('{player} ย้าย Core {n} ดวง', { player: playerLabel(e.player), n: e.count });
     case 'bunshin':
-      return `${playerLabel(e.player)} Bunshin: นำใบบนสุดเด็ค ${e.cardIds.length} ใบมาเป็นสปิริตร่างแยก`;
+      return t('{player} Bunshin: นำใบบนสุดเด็ค {n} ใบมาเป็นสปิริตร่างแยก', { player: playerLabel(e.player), n: e.cardIds.length });
     case 'bunshinPlaced':
-      return `${playerLabel(e.player)} สปิริตร่างแยกลงสนาม (จาก ${name(e.sourceId)})`;
+      return t('{player} สปิริตร่างแยกลงสนาม (จาก {name})', { player: playerLabel(e.player), name: name(e.sourceId) });
     case 'uTriggerBonus':
       return `${name(e.cardId)} ${e.bonus === 'double' ? 'Double Hit' : 'Critical Hit'}!`;
     case 'deckToUnder':
-      return `${playerLabel(e.player)} นำใบบนสุดเด็ค ${e.cardIds.length} ใบไปวางคว่ำใต้ ${name(e.cardId)}`;
+      return t('{player} นำใบบนสุดเด็ค {n} ใบไปวางคว่ำใต้ {name}', { player: playerLabel(e.player), n: e.cardIds.length, name: name(e.cardId) });
     case 'underDiscarded':
-      return `${playerLabel(e.player)} ทิ้ง ${name(e.cardId)} จากใต้ ${name(e.nexusId)}`;
+      return t('{player} ทิ้ง {name} จากใต้ {host}', { player: playerLabel(e.player), name: name(e.cardId), host: name(e.nexusId) });
     case 'cloneDiscarded':
-      return `สปิริตร่างแยกของ${playerLabel(e.player)}ถูกทิ้ง (${name(e.cardId)})`;
+      return t('สปิริตร่างแยกของ{player}ถูกทิ้ง ({name})', { player: playerLabel(e.player), name: name(e.cardId) });
     case 'burstSet':
-      return `${playerLabel(e.player)} เซ็ท Burst${e.replacedCardId ? ' (ใบเก่าลง Trash)' : ''}`;
+      return e.replacedCardId ? t('{player} เซ็ท Burst (ใบเก่าลง Trash)', { player: playerLabel(e.player) }) : t('{player} เซ็ท Burst', { player: playerLabel(e.player) });
     case 'burstToHand':
-      return `Burst ของ${playerLabel(e.player)}กลับขึ้นมือ`;
+      return t('Burst ของ{player}กลับขึ้นมือ', { player: playerLabel(e.player) });
     case 'burstDiscarded':
-      return `${playerLabel(e.player)} ทิ้ง Burst (${name(e.cardId)}) ลง Trash`;
+      return t('{player} ทิ้ง Burst ({name}) ลง Trash', { player: playerLabel(e.player), name: name(e.cardId) });
     case 'depleted':
-      return e.braveBan ? `${name(e.cardId)} ลง Trash (อยู่ในรูปแบบสปิริตไม่ได้)` : `${name(e.cardId)} สูญสลาย`;
+      return e.braveBan ? t('{name} ลง Trash (อยู่ในรูปแบบสปิริตไม่ได้)', { name: name(e.cardId) }) : t('{name} สูญสลาย', { name: name(e.cardId) });
     case 'attackDeclared':
-      return `${name(e.attackerId)} ประกาศโจมตี`;
+      return t('{name} ประกาศโจมตี', { name: name(e.attackerId) });
     case 'blockDeclared':
-      return `${name(e.blockerId)} บล็อก`;
+      return t('{name} บล็อก', { name: name(e.blockerId) });
     case 'noBlock':
-      return 'ไม่บล็อก';
+      return t('ไม่บล็อก');
     case 'flashPassed':
-      return `${playerLabel(e.player)} pass Flash`;
+      return t('{player} pass Flash', { player: playerLabel(e.player) });
     case 'seatReady':
-      return `${playerLabel(e.player)} (คนที่ ${e.seat + 1}) ${e.what === 'flash' ? 'pass Flash' : 'พร้อม'} รอเพื่อนร่วมทีม`;
+      return e.what === 'flash'
+        ? t('{player} (คนที่ {n}) pass Flash รอเพื่อนร่วมทีม', { player: playerLabel(e.player), n: e.seat + 1 })
+        : t('{player} (คนที่ {n}) พร้อม รอเพื่อนร่วมทีม', { player: playerLabel(e.player), n: e.seat + 1 });
     case 'lifeLost':
-      return `${playerLabel(e.player)} เสีย Life ${e.amount}`;
+      return t('{player} เสีย Life {n}', { player: playerLabel(e.player), n: e.amount });
     case 'destroyed':
-      return e.stays ? `${name(e.cardId)} ถูกทำลาย แต่ยังอยู่บนสนามแบบเสื่อมสภาพ` : `${name(e.cardId)} ถูกทำลาย`;
+      return e.stays ? t('{name} ถูกทำลาย แต่ยังอยู่บนสนามแบบเสื่อมสภาพ', { name: name(e.cardId) }) : t('{name} ถูกทำลาย', { name: name(e.cardId) });
     case 'battleEnded':
       return null;
     case 'effectResolving':
       return null;
     case 'abilityTriggered':
-      return `✦ เอฟเฟกต์ของ ${name(e.cardId)} ทำงาน`;
+      return t('✦ เอฟเฟกต์ของ {name} ทำงาน', { name: name(e.cardId) });
     case 'staticApplied':
-      return `✦ เอฟเฟกต์ถาวรของ ${name(e.cardId)} ทำงาน`;
+      return t('✦ เอฟเฟกต์ถาวรของ {name} ทำงาน', { name: name(e.cardId) });
     case 'bpBuffed':
-      return `${name(e.cardId)} BP+${e.amount} ในเทิร์นนี้`;
+      return t('{name} BP+{n} ในเทิร์นนี้', { name: name(e.cardId), n: e.amount });
     case 'mustBlock':
-      return `[True-Rage] ${name(e.cardId)}: คู่แข่งต้องป้องกันถ้าทำได้`;
+      return t('[True-Rage] {name}: คู่แข่งต้องป้องกันถ้าทำได้', { name: name(e.cardId) });
     case 'cardsRevealed':
-      return `${playerLabel(e.player)} แสดงการ์ดบนสุดเด็ค: ${e.cardIds.map(name).join(', ')}`;
+      return t('{player} แสดงการ์ดบนสุดเด็ค: {names}', { player: playerLabel(e.player), names: e.cardIds.map(name).join(', ') });
     case 'cardToHand':
-      return `${playerLabel(e.player)} นำ ${name(e.cardId)} จาก${e.from === 'deck' ? 'เด็ค' : 'แทรช'}ขึ้นมือ`;
+      return e.from === 'deck'
+        ? t('{player} นำ {name} จากเด็คขึ้นมือ', { player: playerLabel(e.player), name: name(e.cardId) })
+        : t('{player} นำ {name} จากแทรชขึ้นมือ', { player: playerLabel(e.player), name: name(e.cardId) });
     case 'milled':
-      return `${playerLabel(e.player)} ทิ้ง ${e.cardIds.length} ใบจากเด็คลง Trash`;
+      return t('{player} ทิ้ง {n} ใบจากเด็คลง Trash', { player: playerLabel(e.player), n: e.cardIds.length });
     case 'cardUnshown':
-      return `${playerLabel(e.player)} นำ ${name(e.cardId)} จากนอกมือขึ้นมือ`;
+      return t('{player} นำ {name} จากนอกมือขึ้นมือ', { player: playerLabel(e.player), name: name(e.cardId) });
     case 'accelUsed':
-      return `${playerLabel(e.player)} ใช้ Accel ของ ${name(e.cardId)}`;
+      return t('{player} ใช้ Accel ของ {name}', { player: playerLabel(e.player), name: name(e.cardId) });
     case 'cardsExiled':
-      return `การ์ดในแทรชของ${playerLabel(e.player)} ${e.cardIds.length} ใบถูกนำออกจากเกม: ${e.cardIds.map(name).join(', ')}`;
+      return t('การ์ดในแทรชของ{player} {n} ใบถูกนำออกจากเกม: {names}', { player: playerLabel(e.player), n: e.cardIds.length, names: e.cardIds.map(name).join(', ') });
     case 'optionChosen':
-      return `${playerLabel(e.player)} เลือก: ${e.option}`;
+      return t('{player} เลือก: {option}', { player: playerLabel(e.player), option: tr(e.option) });
     case 'evolved':
-      return `[Evolution] ย้าย Core ${e.count} ดวงมาวางบน ${name(e.cardId)}${e.soul ? ' (มี Soul Core)' : ''}`;
+      return e.soul
+        ? t('[Evolution] ย้าย Core {n} ดวงมาวางบน {name} (มี Soul Core)', { n: e.count, name: name(e.cardId) })
+        : t('[Evolution] ย้าย Core {n} ดวงมาวางบน {name}', { n: e.count, name: name(e.cardId) });
     case 'cardRefreshed':
-      return `${name(e.cardId)} ฟื้นสภาพ`;
+      return t('{name} ฟื้นสภาพ', { name: name(e.cardId) });
     case 'discarded':
-      return `${playerLabel(e.player)} ทิ้ง ${name(e.cardId)} จากมือ`;
+      return t('{player} ทิ้ง {name} จากมือ', { player: playerLabel(e.player), name: name(e.cardId) });
     case 'cardLocked':
-      if (e.negated === 'only') return `${name(e.cardId)} สูญเสียเอฟเฟกต์ทั้งหมด`;
-      if (e.negated === 'locked') return `${name(e.cardId)} สูญเสียเอฟเฟกต์ทั้งหมด และโจมตี/ป้องกันไม่ได้ในเทิร์นนี้`;
-      return `${name(e.cardId)} โจมตี/ป้องกันไม่ได้ในเทิร์นนี้`;
+      if (e.negated === 'only') return t('{name} สูญเสียเอฟเฟกต์ทั้งหมด', { name: name(e.cardId) });
+      if (e.negated === 'locked') return t('{name} สูญเสียเอฟเฟกต์ทั้งหมด และโจมตี/ป้องกันไม่ได้ในเทิร์นนี้', { name: name(e.cardId) });
+      return t('{name} โจมตี/ป้องกันไม่ได้ในเทิร์นนี้', { name: name(e.cardId) });
     case 'coresPaidToBlock':
-      return `${playerLabel(e.player)} ส่งคอร์รีเสิร์ฟ ${e.count} เม็ดลงแทรชเพื่อป้องกัน`;
+      return t('{player} ส่งคอร์รีเสิร์ฟ {n} เม็ดลงแทรชเพื่อป้องกัน', { player: playerLabel(e.player), n: e.count });
     case 'burstActivated':
-      return `💥 ${playerLabel(e.player)} เปิด Burst: ${name(e.cardId)}`;
+      return t('💥 {player} เปิด Burst: {name}', { player: playerLabel(e.player), name: name(e.cardId) });
     case 'spellResolved':
       return null;
     case 'soulFromTrash':
-      return `นำ Soul Core จากแทรชวางบน ${name(e.cardId)}`;
+      return t('นำ Soul Core จากแทรชวางบน {name}', { name: name(e.cardId) });
     case 'lifeShield':
       return e.maxCost !== undefined
-        ? `ในเทิร์นนี้ ไลฟ์ของ${playerLabel(e.player)}ไม่ลดลงจากการโจมตีของสปิริตคอสต์ไม่เกิน ${e.maxCost}`
-        : `ในเทิร์นนี้ ไลฟ์ของ${playerLabel(e.player)}ไม่ได้รับความเสียหายจากการโจมตีของสปิริตคอสต์ ${e.minCost} ขึ้นไป`;
+        ? t('ในเทิร์นนี้ ไลฟ์ของ{player}ไม่ลดลงจากการโจมตีของสปิริตคอสต์ไม่เกิน {n}', { player: playerLabel(e.player), n: e.maxCost })
+        : t('ในเทิร์นนี้ ไลฟ์ของ{player}ไม่ได้รับความเสียหายจากการโจมตีของสปิริตคอสต์ {n} ขึ้นไป', { player: playerLabel(e.player), n: String(e.minCost) });
     case 'forcedAttack':
-      return e.holderId ? `${name(e.cardId)} ต้องโจมตีมาที่ ${name(e.holderId)} เป็นใบแรก` : `${name(e.cardId)} ต้องโจมตีในเทิร์นนี้`;
+      return e.holderId ? t('{name} ต้องโจมตีมาที่ {host} เป็นใบแรก', { name: name(e.cardId), host: name(e.holderId) }) : t('{name} ต้องโจมตีในเทิร์นนี้', { name: name(e.cardId) });
     case 'kagemushaChance':
-      return `${name(e.targetId)} ตกเป็นเป้า: ${playerLabel(e.player)} ใช้ Kagemusha ได้`;
+      return t('{name} ตกเป็นเป้า: {player} ใช้ Kagemusha ได้', { name: name(e.targetId), player: playerLabel(e.player) });
     case 'lifeGained':
-      return `${playerLabel(e.player)} ได้ไลฟ์ +${e.amount}`;
+      return t('{player} ได้ไลฟ์ +{n}', { player: playerLabel(e.player), n: e.amount });
     case 'battleCancelled':
-      return 'การต่อสู้จบโดยไม่เทียบ BP';
+      return t('การต่อสู้จบโดยไม่เทียบ BP');
     case 'noSummonTargets':
-      return `${name(e.cardId)} เปิดการ์ด ${e.count} ใบ: ไม่มีการ์ดที่ตรงเงื่อนไขให้อัญเชิญ`;
+      return t('{name} เปิดการ์ด {n} ใบ: ไม่มีการ์ดที่ตรงเงื่อนไขให้อัญเชิญ', { name: name(e.cardId), n: e.count });
     case 'costPaid':
-      return `${playerLabel(e.player)} จ่ายคอสต์ ${e.paid} ให้ ${name(e.cardId)}`;
+      return t('{player} จ่ายคอสต์ {n} ให้ {name}', { player: playerLabel(e.player), n: e.paid, name: name(e.cardId) });
     case 'soulToTrash':
-      return `${name(e.cardId)} ส่ง Soul Core ลงแทรช`;
+      return t('{name} ส่ง Soul Core ลงแทรช', { name: name(e.cardId) });
     case 'consecutiveBlade':
-      return `[Consecutive Blade] ${name(e.cardId)}: คู่แข่งต้องป้องกัน 2 ตัวถ้าทำได้`;
+      return t('[Consecutive Blade] {name}: คู่แข่งต้องป้องกัน 2 ตัวถ้าทำได้', { name: name(e.cardId) });
     case 'blockerChosen':
-      return `ฝ่ายโจมตีเลือก ${name(e.cardId)} เป็นผู้ป้องกัน`;
+      return t('ฝ่ายโจมตีเลือก {name} เป็นผู้ป้องกัน', { name: name(e.cardId) });
     case 'exhausted':
-      return `${name(e.cardId)} เสื่อมสภาพ`;
+      return t('{name} เสื่อมสภาพ', { name: name(e.cardId) });
     case 'bounced':
-      return `${name(e.cardId)} กลับขึ้นมือ${playerLabel(e.player)}`;
+      return t('{name} กลับขึ้นมือ{player}', { name: name(e.cardId), player: playerLabel(e.player) });
     case 'cardShown':
-      return `${playerLabel(e.player)} วางแสดง ${name(e.cardId)} นอกมือ (ใช้งานได้เหมือนอยู่ในมือ)`;
+      return t('{player} วางแสดง {name} นอกมือ (ใช้งานได้เหมือนอยู่ในมือ)', { player: playerLabel(e.player), name: name(e.cardId) });
     case 'returnedToDeck':
-      return `${name(e.cardId)} กลับไปไว้${e.where === 'top' ? 'บนสุด' : 'ใต้สุด'}เด็ค${playerLabel(e.player)}`;
+      return e.where === 'top'
+        ? t('{name} กลับไปไว้บนสุดเด็ค{player}', { name: name(e.cardId), player: playerLabel(e.player) })
+        : t('{name} กลับไปไว้ใต้สุดเด็ค{player}', { name: name(e.cardId), player: playerLabel(e.player) });
     case 'voidCore':
-      return `นำคอร์วอยด์ ${e.count} ดวงวาง${e.cardId ? `บน ${name(e.cardId)}` : `ที่${e.trash ? 'แทรช' : 'รีเสิร์ฟ'}${playerLabel(e.player)}`}`;
+      return e.cardId
+        ? t('นำคอร์วอยด์ {n} ดวงวางบน {name}', { n: e.count, name: name(e.cardId) })
+        : e.trash
+          ? t('นำคอร์วอยด์ {n} ดวงวางที่แทรช{player}', { n: e.count, player: playerLabel(e.player) })
+          : t('นำคอร์วอยด์ {n} ดวงวางที่รีเสิร์ฟ{player}', { n: e.count, player: playerLabel(e.player) });
     case 'soulToReserve':
-      return `${name(e.cardId)} ส่ง Soul Core ไปรีเสิร์ฟ`;
+      return t('{name} ส่ง Soul Core ไปรีเสิร์ฟ', { name: name(e.cardId) });
     case 'coresToTrash':
-      return `${name(e.cardId)} ส่ง Core ${e.count} ดวงลงแทรช`;
+      return t('{name} ส่ง Core {n} ดวงลงแทรช', { name: name(e.cardId), n: e.count });
     case 'cardsToDeckBottom':
-      return `${playerLabel(e.player)} วาง ${e.cardIds.map(name).join(', ')} ไว้ใต้สุดเด็ค`;
+      return t('{player} วาง {names} ไว้ใต้สุดเด็ค', { player: playerLabel(e.player), names: e.cardIds.map(name).join(', ') });
     case 'braved':
-      return `[Brave] ${name(e.cardId)} รวมร่างกับ ${name(e.hostId)}`;
+      return t('[Brave] {name} รวมร่างกับ {host}', { name: name(e.cardId), host: name(e.hostId) });
     case 'cardSwapped':
-      return `${playerLabel(e.player)} สลับ ${name(e.handId)} บนสนามกับ ${name(e.fieldId)} จากมือ (${name(e.handId)} ขึ้นมือ)`;
+      return t('{player} สลับ {name} บนสนามกับ {other} จากมือ ({name} ขึ้นมือ)', { player: playerLabel(e.player), name: name(e.handId), other: name(e.fieldId) });
     case 'advented':
-      return `${playerLabel(e.player)} Advent ${name(e.cardId)} ซ้อนบน ${name(e.sourceId)}`;
+      return t('{player} Advent {name} ซ้อนบน {host}', { player: playerLabel(e.player), name: name(e.cardId), host: name(e.sourceId) });
     case 'adventSourceDiscarded':
-      return `${playerLabel(e.player)} ทิ้งการ์ด Advent ต้นทาง ${name(e.sourceId)} ของ ${name(e.cardId)}`;
+      return t('{player} ทิ้งการ์ด Advent ต้นทาง {name} ของ {host}', { player: playerLabel(e.player), name: name(e.sourceId), host: name(e.cardId) });
     case 'braveSeparated':
-      if (e.stays) return `${name(e.cardId)} แยกร่างและอยู่บนสนามต่อ`;
-      if (e.to === 'hand') return `${name(e.cardId)} กลับขึ้นมือพร้อมผู้รวมร่าง`;
-      if (e.to === 'deckTop') return `${name(e.cardId)} กลับบนสุดเด็คพร้อมผู้รวมร่าง`;
-      if (e.to === 'deckBottom') return `${name(e.cardId)} กลับใต้สุดเด็คพร้อมผู้รวมร่าง`;
-      return `${name(e.cardId)} ลง Trash พร้อมผู้รวมร่าง`;
+      if (e.stays) return t('{name} แยกร่างและอยู่บนสนามต่อ', { name: name(e.cardId) });
+      if (e.to === 'hand') return t('{name} กลับขึ้นมือพร้อมผู้รวมร่าง', { name: name(e.cardId) });
+      if (e.to === 'deckTop') return t('{name} กลับบนสุดเด็คพร้อมผู้รวมร่าง', { name: name(e.cardId) });
+      if (e.to === 'deckBottom') return t('{name} กลับใต้สุดเด็คพร้อมผู้รวมร่าง', { name: name(e.cardId) });
+      return t('{name} ลง Trash พร้อมผู้รวมร่าง', { name: name(e.cardId) });
     case 'catalyze':
       return e.plain
-        ? `${name(e.cardId)} สั่งใช้เบิร์ส: ${name(e.burstId)} (ไม่สนเงื่อนไขเบิร์ส)`
-        : `[Catalyze] ${name(e.cardId)} สั่งใช้ Soul Burst: ${name(e.burstId)}`;
+        ? t('{name} สั่งใช้เบิร์ส: {burst} (ไม่สนเงื่อนไขเบิร์ส)', { name: name(e.cardId), burst: name(e.burstId) })
+        : t('[Catalyze] {name} สั่งใช้ Soul Burst: {burst}', { name: name(e.cardId), burst: name(e.burstId) });
     case 'attackBanned':
-      return `ในเทิร์นนี้ สปิริตของ${playerLabel(e.player)}โจมตีไม่ได้`;
+      return t('ในเทิร์นนี้ สปิริตของ{player}โจมตีไม่ได้', { player: playerLabel(e.player) });
     case 'activated': {
       // เอฟเฟกต์ที่ Brave ให้: ข้อความอยู่ที่การ์ด Brave (from)
       const owner = e.from ?? e.cardId;
       const ab = db.get(s.cards[owner]!.cardNo).abilities.find((a) => (a.kind === 'activated' || a.kind === 'onStage') && a.source === e.source);
-      if (ab?.kind === 'onStage') return `${playerLabel(e.player)} ใช้ ${name(e.cardId)}: ${ab.label}`;
-      return `${playerLabel(e.player)} ใช้เอฟเฟกต์ [Flash] ของ ${name(e.cardId)}${owner !== e.cardId ? ` (จาก ${name(owner)})` : ''}${ab?.kind === 'activated' ? `: ${ab.label}` : ''}`;
+      if (ab?.kind === 'onStage') return t('{player} ใช้ {name}: {label}', { player: playerLabel(e.player), name: name(e.cardId), label: tr(ab.label) });
+      return (
+        t('{player} ใช้เอฟเฟกต์ [Flash] ของ {name}', { player: playerLabel(e.player), name: name(e.cardId) }) +
+        (owner !== e.cardId ? ` ${t('(จาก {name})', { name: name(owner) })}` : '') +
+        (ab?.kind === 'activated' ? `: ${tr(ab.label)}` : '')
+      );
     }
     case 'coresRemoved':
-      return `${name(e.cardId)} ถูกส่งคอร์ ${e.count} เม็ดไป${e.to === 'trash' ? 'แทรช' : e.to === 'void' ? 'วอยด์' : 'รีเสิร์ฟ'}`;
+      return e.to === 'trash'
+        ? t('{name} ถูกส่งคอร์ {n} เม็ดไปแทรช', { name: name(e.cardId), n: e.count })
+        : e.to === 'void'
+          ? t('{name} ถูกส่งคอร์ {n} เม็ดไปวอยด์', { name: name(e.cardId), n: e.count })
+          : t('{name} ถูกส่งคอร์ {n} เม็ดไปรีเสิร์ฟ', { name: name(e.cardId), n: e.count });
     case 'songPlaced':
-      return `${playerLabel(e.player)} วาง ${name(e.cardId)} (เพลง) บนฟิลด์`;
+      return t('{player} วาง {name} (เพลง) บนฟิลด์', { player: playerLabel(e.player), name: name(e.cardId) });
     case 'songRemoved':
-      return `${name(e.cardId)} (เพลง) ออกจากฟิลด์ไป${e.to === 'trash' ? 'แทรช' : 'มือ'}`;
+      return e.to === 'trash' ? t('{name} (เพลง) ออกจากฟิลด์ไปแทรช', { name: name(e.cardId) }) : t('{name} (เพลง) ออกจากฟิลด์ไปมือ', { name: name(e.cardId) });
     case 'onStage':
-      return e.exhaustedInstead ? `[On Stage] ${name(e.cardId)} เสื่อมสภาพแทนกลับใต้เด็ค` : `[On Stage] ${name(e.cardId)} กลับไปใต้สุดเด็ค`;
+      return e.exhaustedInstead ? t('[On Stage] {name} เสื่อมสภาพแทนกลับใต้เด็ค', { name: name(e.cardId) }) : t('[On Stage] {name} กลับไปใต้สุดเด็ค', { name: name(e.cardId) });
     case 'myUnit':
-      return `[My Unit] ${e.cardIds.map(name).join(', ')} มาวางชิด ${name(e.attackerId)}`;
+      return t('[My Unit] {names} มาวางชิด {name}', { names: e.cardIds.map(name).join(', '), name: name(e.attackerId) });
     case 'magicNegated':
-      return `เอฟเฟกต์ของ ${name(e.cardId)} ไร้ผล (${name(e.bySource)})`;
+      return t('เอฟเฟกต์ของ {name} ไร้ผล ({by})', { name: name(e.cardId), by: name(e.bySource) });
     case 'effectsLostAll':
-      return `ในเทิร์นนี้ การ์ดบนสนามของ${playerLabel(e.player)}ทั้งหมดสูญเสียเอฟเฟกต์ (${name(e.bySource)})`;
+      return t('ในเทิร์นนี้ การ์ดบนสนามของ{player}ทั้งหมดสูญเสียเอฟเฟกต์ ({by})', { player: playerLabel(e.player), by: name(e.bySource) });
     case 'extraStep':
-      return `${name(e.cardId)}: ${playerLabel(e.player)} เข้า${e.step === 'refresh' ? 'รีเฟรชสเต็ป' : e.step === 'draw' ? 'ดรอว์สเต็ป' : 'แอทแท็คสเต็ป'}อีกครั้ง`;
+      return t('{name}: {player} เข้า{step}อีกครั้ง', { name: name(e.cardId), player: playerLabel(e.player), step: e.step === 'refresh' ? t('รีเฟรชสเต็ป') : e.step === 'draw' ? t('ดรอว์สเต็ป') : t('แอทแท็คสเต็ป') });
     case 'cleansed':
-      return `เอฟเฟกต์ของคู่แข่งบน ${name(e.cardId)} ไร้ผล`;
+      return t('เอฟเฟกต์ของคู่แข่งบน {name} ไร้ผล', { name: name(e.cardId) });
     case 'showdown':
       return `[Showdown] ${name(e.cardId)} (BP ${e.bp.toLocaleString()}) vs ${name(e.targetId)} (BP ${e.targetBp.toLocaleString()})`;
     case 'soulDrive':
-      return `[Soul Drive] ${name(e.cardId)} นำโซลคอร์ออกจากเกม`;
+      return t('[Soul Drive] {name} นำโซลคอร์ออกจากเกม', { name: name(e.cardId) });
     case 'sealed':
-      return `[Seal] ${name(e.cardId)} นำโซลคอร์ไปวางที่ไลฟ์ (ระหว่าง Seal)`;
+      return t('[Seal] {name} นำโซลคอร์ไปวางที่ไลฟ์ (ระหว่าง Seal)', { name: name(e.cardId) });
     case 'unsealed':
-      return `${playerLabel(e.player)} ปลด Seal: เอาโซลคอร์ออกจากไลฟ์แทนคอร์ปกติ`;
+      return t('{player} ปลด Seal: เอาโซลคอร์ออกจากไลฟ์แทนคอร์ปกติ', { player: playerLabel(e.player) });
     case 'uTrigger':
-      return `[U Trigger] ${name(e.cardId)} เปิด ${name(e.revealedId)} (คอสต์ ${e.cost}) → ${e.hit ? 'ฮิต!' : 'Guard'}`;
+      return t('[U Trigger] {name} เปิด {revealed} (คอสต์ {n}) → {result}', { name: name(e.cardId), revealed: name(e.revealedId), n: e.cost, result: e.hit ? t('ฮิต!') : 'Guard' });
     case 'extraTurn':
-      return `${playerLabel(e.player)} จะได้เล่นอีก 1 เทิร์น (${name(e.cardId)})`;
+      return t('{player} จะได้เล่นอีก 1 เทิร์น ({name})', { player: playerLabel(e.player), name: name(e.cardId) });
     case 'gameOver':
-      return `🏆 ${playerLabel(e.winner)} ชนะ (${END_REASON[e.reason]})`;
+      return t('🏆 {player} ชนะ ({reason})', { player: playerLabel(e.winner), reason: END_REASON[e.reason] });
   }
 }
 
@@ -279,10 +301,10 @@ export const RARITY_BADGE: Record<number, string> = {
 
 /** คอสต์ในเงื่อนไขรวมร่าง: ตรง N / ตั้งแต่ N ขึ้นไป / ไม่เกิน N (BS36 เทพมารภูต ฯลฯ · ผู้เล่นแจ้ง 86.8.6: เดิมไม่แสดง "ไม่เกิน") */
 function braveCostText(b: { minCost?: number; maxCost?: number; exactCost?: number }): string | null {
-  if (b.exactCost !== undefined) return `คอสต์ ${b.exactCost}`;
-  if (b.minCost !== undefined && b.maxCost !== undefined) return `คอสต์ ${b.minCost}–${b.maxCost}`;
-  if (b.minCost !== undefined) return `คอสต์ตั้งแต่ ${b.minCost} ขึ้นไป`;
-  if (b.maxCost !== undefined) return `คอสต์ไม่เกิน ${b.maxCost}`;
+  if (b.exactCost !== undefined) return t('คอสต์ {n}', { n: b.exactCost });
+  if (b.minCost !== undefined && b.maxCost !== undefined) return t('คอสต์ {min}–{max}', { min: b.minCost, max: b.maxCost });
+  if (b.minCost !== undefined) return t('คอสต์ตั้งแต่ {n} ขึ้นไป', { n: b.minCost });
+  if (b.maxCost !== undefined) return t('คอสต์ไม่เกิน {n}', { n: b.maxCost });
   return null;
 }
 
@@ -294,17 +316,23 @@ export function braveBanner(
   b: { minCost?: number; maxCost?: number; exactCost?: number; family?: string; families?: string[]; orMinCost?: boolean; ultimate?: boolean; ultimateOnly?: boolean; orUltimateMinCost?: boolean } | undefined,
 ): { text: string; ultimate: boolean } | null {
   if (!b) return null;
-  const fam = b.families?.length ? b.families.map((x) => `[${x}]`).join('/') : b.family ? b.family : null;
+  const fam = b.families?.length ? b.families.map((x) => `[${familyName(x)}]`).join('/') : b.family ? familyName(b.family) : null;
   const cost = braveCostText(b);
   const ultimate = !!(b.ultimate || b.ultimateOnly || b.orUltimateMinCost);
-  if (b.orUltimateMinCost) return { text: `สปิริตเผ่า ${fam} หรืออัลติเมท${cost ?? ''}`, ultimate };
-  const who = b.ultimateOnly ? 'อัลติเมท' : b.ultimate ? 'สปิริต/อัลติเมท' : '';
-  const famText = fam ? `${who}เผ่า ${fam}` : null;
+  if (b.orUltimateMinCost) return { text: t('สปิริตเผ่า {fam} หรืออัลติเมท{cost}', { fam: fam ?? '', cost: cost ?? '' }).trim(), ultimate };
+  const who = b.ultimateOnly ? t('อัลติเมท') : b.ultimate ? t('สปิริต/อัลติเมท') : '';
+  const famText = fam ? (who ? t('{who}เผ่า {fam}', { who, fam }) : t('เผ่า {fam}', { fam })) : null;
   const text = famText
-    ? `${famText}${cost ? ` ${b.orMinCost ? 'หรือ' : 'และ'}${cost}` : ''}`
+    ? cost
+      ? b.orMinCost
+        ? t('{a} หรือ{cost}', { a: famText, cost })
+        : t('{a} และ{cost}', { a: famText, cost })
+      : famText
     : cost
-      ? `${who}${cost}`
-      : who || 'สปิริต';
+      ? who
+        ? t('{who}{cost}', { who, cost })
+        : cost
+      : who || t('สปิริต');
   return { text, ultimate };
 }
 
@@ -316,17 +344,21 @@ export function braveText(
 ): { cond: string; bonus: string | null } | null {
   if (!b) return null;
   // ผู้รวมร่าง: สปิริต / สปิริต/อัลติเมท / อัลติเมท (BS12 โอคุริดาระ, SD26 โซลคาลิเบอร์)
-  const who = b.ultimateOnly ? 'อัลติเมท' : b.ultimate && !b.orUltimateMinCost ? 'สปิริต/อัลติเมท' : 'สปิริต';
-  const fam = b.families?.length ? b.families.map((x) => `[${x}]`).join('/') : b.family ? b.family : null;
+  const who = b.ultimateOnly ? t('อัลติเมท') : b.ultimate && !b.orUltimateMinCost ? t('สปิริต/อัลติเมท') : t('สปิริต');
+  const fam = b.families?.length ? b.families.map((x) => `[${familyName(x)}]`).join('/') : b.family ? familyName(b.family) : null;
   const cost = braveCostText(b);
   return {
     cond: b.orUltimateMinCost
-      ? `รวมร่างกับสปิริตเผ่า ${fam} หรืออัลติเมท${cost ?? ''}`
+      ? t('รวมร่างกับสปิริตเผ่า {fam} หรืออัลติเมท{cost}', { fam: fam ?? '', cost: cost ?? '' }).trim()
       : fam
-        ? `รวมร่างกับ${who}เผ่า ${fam}${cost ? ` ${b.orMinCost ? 'หรือ' : 'และ'}${cost}` : ''}`
+        ? cost
+          ? b.orMinCost
+            ? t('รวมร่างกับ{who}เผ่า {fam} หรือ{cost}', { who, fam, cost })
+            : t('รวมร่างกับ{who}เผ่า {fam} และ{cost}', { who, fam, cost })
+          : t('รวมร่างกับ{who}เผ่า {fam}', { who, fam })
         : cost
-          ? `รวมร่างกับ${who}${cost}`
-          : `รวมร่างกับ${who}ได้`,
-    bonus: b.bp ? `ผู้รวมร่าง BP +${b.bp.toLocaleString()}` : null,
+          ? t('รวมร่างกับ{who}{cost}', { who, cost })
+          : t('รวมร่างกับ{who}ได้', { who }),
+    bonus: b.bp ? t('ผู้รวมร่าง BP +{bp}', { bp: b.bp.toLocaleString() }) : null,
   };
 }

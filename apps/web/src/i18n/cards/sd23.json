@@ -1,0 +1,129 @@
+{
+  "SD23-C012": {
+    "th": "เยลโล่อะเลิร์ต",
+    "name": "Yellow Alert",
+    "effects": [
+      "This turn, 1 opposing Spirit gets BP -2000. When you use this Magic card during your opponent's turn, also refresh 1 of your yellow Spirits."
+    ]
+  },
+  "SD23-R013": {
+    "th": "ซิมโฟนิกเบิร์ส",
+    "name": "Symphonic Burst",
+    "effects": [
+      "After one of your Spirits is destroyed by the opponent: Return 1 Spirit card with cost 5 or less that was destroyed when this Burst was activated from your trash to your hand. Then, you can pay this card's cost to activate its Flash effect.",
+      "When this battle ends, if your Life is 2 or less, end the Attack Step."
+    ]
+  },
+  "SD23-C014": {
+    "th": "เบิร์สสแนป",
+    "name": "Burst Snap",
+    "effects": [
+      "After you lose Life: This turn, your Life is not reduced by attacks of opposing Spirits with cost 0/1/3/5/7/9/11. Then, you can pay this card's cost to activate its Flash effect.",
+      "Designate 1 opposing Spirit. This turn, that Spirit cannot attack/block, loses all its effects, and cannot gain effects. That Spirit is treated as a Spirit with no effect text."
+    ]
+  },
+  "SD23-U015": {
+    "th": "แองเจิลสไตรค์",
+    "name": "Angel Strike",
+    "effects": [
+      "This turn, 1 opposing Spirit/Ultimate gets BP -5000. Destroy a Spirit/Ultimate that became BP 0 due to this effect."
+    ]
+  },
+  "SD23-U016": {
+    "th": "รีเวิร์สซอลฟอร์ซ",
+    "name": "Reversal Force",
+    "effects": [
+      "All exhausted Spirits refresh, and all refreshed Spirits exhaust. This effect cannot be used during your turn."
+    ]
+  },
+  "SD23-U011": {
+    "th": "ป้อมปราการเหนือเมฆแห่งไอลีน",
+    "name": "Aileen's Fortress Above the Clouds",
+    "effects": [
+      "When one of your [Divine Spirit] Spirits is returned to its owner's hand/deck by an effect of an opposing Spirit/Magic, for each Spirit returned, put 1 core from the Void on your Life.",
+      "[Either Attack Step]: When an opposing Spirit that is battling becomes BP 0 for the first time this turn, draw 1 card."
+    ]
+  },
+  "SD23-C001": {
+    "th": "ฮาเนปโป",
+    "name": "Hanepo",
+    "effects": [
+      "(When Destroyed by the Opponent): When you have a Spirit with \"Sprite\" in its card name, draw 2 cards."
+    ]
+  },
+  "SD23-C002": {
+    "th": "ภูตโมนา",
+    "name": "Sprite Mona",
+    "effects": [
+      "[Either Attack Step]: When deciding the battle result, if the opposing Spirit that is battling has 3000 BP or less, you can reveal 1 card from the top of your deck. If that card is a yellow Ultimate card, add it to your hand. If it is any other card, put it into the trash."
+    ]
+  },
+  "SD23-C003": {
+    "th": "เทวดาอีแวร์",
+    "name": "Angel Evere",
+    "effects": [
+      "(When Attacking): This battle, 1 opposing Spirit gets BP -3000. When that opposing Spirit becomes BP 0 for the first time this turn, draw 1 card."
+    ]
+  },
+  "SD23-C004": {
+    "th": "เทวดาอาเอสต้า",
+    "name": "Angel Aesta",
+    "effects": [
+      "(When Summoned): This turn, 1 opposing Spirit gets BP -3000."
+    ]
+  },
+  "SD23-C005": {
+    "th": "เทวดาเกร็ต",
+    "name": "Angel Gret",
+    "effects": [
+      "(When Attacking): This battle, 1 opposing Spirit gets BP -3000. When that opposing Spirit becomes BP 0, destroy that Spirit."
+    ]
+  },
+  "SD23-U006": {
+    "th": "ภูตแอคทิเอ",
+    "name": "Sprite Actie",
+    "effects": [
+      "[Opponent's Attack Step]: When deciding the battle result, if the opposing Spirit that is battling has 3000 BP or less, your Life is not reduced by that Spirit's attack.",
+      "[Either Attack Step]: When deciding the battle result, if the opposing Spirit that is battling has 3000 BP or less, put 1 core from the Void into your Reserve."
+    ]
+  },
+  "SD23-U007": {
+    "th": "เทวดาไรเอล",
+    "name": "Angel Raiel",
+    "effects": [
+      "(When Attacking): This battle, 1 opposing Spirit gets BP -5000.",
+      "[Either Attack Step]: When deciding the battle result, if the opposing Spirit that is battling has 3000 BP or less, destroy that Spirit."
+    ]
+  },
+  "SD23-C008": {
+    "th": "อัลติเมท เคลโอ",
+    "name": "Ultimate-Cleo",
+    "effects": [
+      "U Trigger (When Attacking): When the U Trigger hits, this battle, 1 opposing Spirit gets BP -5000. If this Ultimate is blocked by an opposing Spirit, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD23-U009": {
+    "th": "อัลติเมท เวอร์ทู",
+    "name": "Ultimate-Virtue",
+    "effects": [
+      "While this Ultimate is battling: All Magic cards in your hand get cost -1.",
+      "U Trigger (When Attacking): When the U Trigger hits, this battle, 1 opposing Spirit gets BP -10000. If this Ultimate is blocked by an opposing Spirit, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD23-M010": {
+    "th": "อัลติเมท เอ็กซ์เซีย",
+    "name": "Ultimate-Exia",
+    "effects": [
+      "U Trigger (When Attacking): When the U Trigger hits, this battle, 1 opposing Spirit gets BP -10000. When that opposing Spirit becomes BP 0, destroy that Spirit. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "Brilliance (When Attacking): When the battle ends, return all Magic cards you used in this battle to your hand."
+    ]
+  },
+  "SD23-X01": {
+    "th": "อัลติเมท วาริเอล",
+    "name": "Ultimate-Variel",
+    "effects": [
+      "U Trigger (When Attacking): When the U Trigger hits, this Ultimate cannot be blocked by opposing Spirits/Ultimates with a lower Lv than this Ultimate. Critical Hit: When the hit card is a Magic card, also return all Magic cards of 1 color from your trash to your hand. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking/Blocking): This turn, 1 opposing Spirit/Ultimate gets BP -3000."
+    ]
+  }
+}

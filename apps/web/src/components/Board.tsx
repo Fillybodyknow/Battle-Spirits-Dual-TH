@@ -1,3 +1,5 @@
+import { isEn, t, tr } from '../i18n';
+import { cardName } from '../i18n/cards';
 import { type CSSProperties, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { portalRoot } from '../portal';
@@ -130,7 +132,7 @@ function BraveMenu({ braveId, anchor, onClose, fromHost }: { braveId: string; an
   };
   // อิมาจินเบรฟ (กติกา 17): รวมร่างได้ฝั่งขวา/ซ้าย · แยกร่างจากผู้รวมร่างตัวที่เปิดเมนู
   const imagine = isImagine(db.get(card.cardNo));
-  const sideTh = (x: 'right' | 'left') => (x === 'right' ? 'ขวา' : 'ซ้าย');
+  const sideTh = (x: 'right' | 'left') => (x === 'right' ? t('ขวา') : t('ซ้าย'));
   const imOpts = imagine ? imagineOptions(state, db, braveId) : [];
   const runImagine = (hostId: string | null, side?: 'right' | 'left') => {
     onClose();
@@ -149,28 +151,30 @@ function BraveMenu({ braveId, anchor, onClose, fromHost }: { braveId: string; an
       style={{ left: cx, ...pos, animation: 'fx-fade-in 0.15s ease-out both' }}
       onClick={(e) => e.stopPropagation()}
     >
-      <span className="px-1 text-[11px] font-bold text-emerald-300">{db.get(card.cardNo).name}</span>
+      <span className="px-1 text-[11px] font-bold text-emerald-300">{cardName(db.get(card.cardNo))}</span>
       {imagine && (
         <>
           {imOpts.map((o) => (
             <button key={o.hostId + o.side} type="button" className="rounded bg-emerald-500/20 px-2 py-1 text-left text-xs text-emerald-100 hover:bg-emerald-500/40" onClick={() => runImagine(o.hostId, o.side)}>
-              รวมร่าง{sideTh(o.side)}กับ {db.get(state.cards[o.hostId]!.cardNo).name}
-              {card.imagine?.[o.side] ? ` (ย้ายจาก ${db.get(state.cards[card.imagine[o.side]!]!.cardNo).name})` : ''}
+              {t('รวมร่าง{side}กับ {name}', { side: sideTh(o.side), name: cardName(db.get(state.cards[o.hostId]!.cardNo)) })}
+              {card.imagine?.[o.side] ? ` ${t('(ย้ายจาก {name})', { name: cardName(db.get(state.cards[card.imagine[o.side]!]!.cardNo)) })}` : ''}
             </button>
           ))}
           {fromHost && imagineSide(state, braveId, fromHost) && (
             <button type="button" className="rounded bg-sky-500/20 px-2 py-1 text-left text-xs text-sky-100 hover:bg-sky-500/40" onClick={() => runImagine(null)}>
-              แยกร่าง{sideTh(imagineSide(state, braveId, fromHost)!)}ออกจาก {db.get(state.cards[fromHost]!.cardNo).name}
+              {t('แยกร่าง{side}ออกจาก {name}', { side: sideTh(imagineSide(state, braveId, fromHost)!), name: cardName(db.get(state.cards[fromHost]!.cardNo)) })}
             </button>
           )}
-          {imOpts.length === 0 && !fromHost && <span className="px-1 text-xs text-slate-400">ไม่มีสปิริตที่รวมร่างได้</span>}
+          {imOpts.length === 0 && !fromHost && <span className="px-1 text-xs text-slate-400">{t('ไม่มีสปิริตที่รวมร่างได้')}</span>}
         </>
       )}
       {!imagine && hosts.map((h) => (
         <button key={h} type="button" className="rounded bg-emerald-500/20 px-2 py-1 text-left text-xs text-emerald-100 hover:bg-emerald-500/40" onClick={() => run(h)}>
           {braveToSwap(state, db, h, braveId)
-            ? `สลับกับ ${db.get(state.cards[braveToSwap(state, db, h, braveId)!]!.cardNo).name} (บน ${db.get(state.cards[h]!.cardNo).name})`
-            : `${attached ? 'ย้ายไปรวมร่างกับ' : 'รวมร่างกับ'} ${db.get(state.cards[h]!.cardNo).name}`}
+            ? t('สลับกับ {name} (บน {host})', { name: cardName(db.get(state.cards[braveToSwap(state, db, h, braveId)!]!.cardNo)), host: cardName(db.get(state.cards[h]!.cardNo)) })
+            : attached
+              ? t('ย้ายไปรวมร่างกับ {name}', { name: cardName(db.get(state.cards[h]!.cardNo)) })
+              : t('รวมร่างกับ {name}', { name: cardName(db.get(state.cards[h]!.cardNo)) })}
         </button>
       ))}
       {attached && !imagine && (
@@ -179,14 +183,14 @@ function BraveMenu({ braveId, anchor, onClose, fromHost }: { braveId: string; an
           disabled={!placement}
           className="rounded bg-sky-500/20 px-2 py-1 text-left text-xs text-sky-100 hover:bg-sky-500/40 disabled:opacity-40"
           onClick={() => run(null)}
-          title={placement ? 'วาง Core จากรีเสิร์ฟบนเบรฟ (ย้าย Core เพิ่มได้ภายหลัง)' : 'Core ในรีเสิร์ฟไม่พอวางบนเบรฟ'}
+          title={placement ? t('วาง Core จากรีเสิร์ฟบนเบรฟ (ย้าย Core เพิ่มได้ภายหลัง)') : t('Core ในรีเสิร์ฟไม่พอวางบนเบรฟ')}
         >
-          แยกร่าง (วาง Core {placement?.length ?? 0} ดวงจากรีเสิร์ฟ)
+          {t('แยกร่าง (วาง Core {n} ดวงจากรีเสิร์ฟ)', { n: placement?.length ?? 0 })}
         </button>
       )}
-      {!imagine && hosts.length === 0 && !attached && <span className="px-1 text-xs text-slate-400">ไม่มีสปิริตที่รวมร่างได้ (คอสต์ 4+)</span>}
+      {!imagine && hosts.length === 0 && !attached && <span className="px-1 text-xs text-slate-400">{t('ไม่มีสปิริตที่รวมร่างได้ (คอสต์ 4+)')}</span>}
       <button type="button" className="rounded px-2 py-0.5 text-xs text-slate-400 hover:text-white" onClick={onClose}>
-        ปิด
+        {t('ปิด')}
       </button>
     </div>,
     portalRoot(),
@@ -263,7 +267,7 @@ function FlashMenu({ cardId, anchor, onClose }: { cardId: string; anchor: React.
     >
       <div className="flex items-center gap-1 px-1 text-[11px] font-black text-cyan-300">
         <Bolt />
-        {flashPlayer(state) ? 'เลือกเอฟเฟกต์ Flash' : 'เลือกเอฟเฟกต์'}
+        {flashPlayer(state) ? t('เลือกเอฟเฟกต์ Flash') : t('เลือกเอฟเฟกต์')}
         {count > 1 ? ` (${count})` : ''}
       </div>
       <div className="flex max-h-[16rem] flex-col gap-1 overflow-y-auto">
@@ -284,16 +288,16 @@ function FlashMenu({ cardId, anchor, onClose }: { cardId: string; anchor: React.
             </div>
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="flex min-w-0 items-center gap-1 text-xs font-black">
-                <span className="truncate">{db.get(card.cardNo).name}</span>
+                <span className="truncate">{cardName(db.get(card.cardNo))}</span>
                 <span className="shrink-0 rounded bg-emerald-800 px-1 text-[9px] text-white">Evolution</span>
               </span>
-              <span className="line-clamp-2 text-[10px] leading-tight font-semibold text-slate-800">ดึง Core จากสปิริตอื่นของเรามาวางบนสปิริตนี้ (เลือก Core บนกระดาน)</span>
+              <span className="line-clamp-2 text-[10px] leading-tight font-semibold text-slate-800">{t('ดึง Core จากสปิริตอื่นของเรามาวางบนสปิริตนี้ (เลือก Core บนกระดาน)')}</span>
             </span>
           </button>
         )}
         {opts.map(({ ability: ab, from }) => {
           const def = db.get(state.cards[from]!.cardNo);
-          const text = ab.label.startsWith('[') ? ab.label.slice(ab.label.indexOf(']') + 1).trim() : ab.label;
+          const text = tr(ab.label.startsWith('[') ? ab.label.slice(ab.label.indexOf(']') + 1).trim() : ab.label);
           return (
             <button
               key={`${from}-${ab.source}`}
@@ -309,7 +313,7 @@ function FlashMenu({ cardId, anchor, onClose }: { cardId: string; anchor: React.
               </div>
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="flex min-w-0 items-center gap-1 text-xs font-black">
-                  <span className="truncate">{def.name}</span>
+                  <span className="truncate">{cardName(def)}</span>
                   {from !== cardId && <span className="shrink-0 rounded bg-emerald-700 px-1 text-[9px] text-white">Brave</span>}
                 </span>
                 <span className="line-clamp-2 text-[10px] leading-tight font-semibold text-slate-800">{text}</span>
@@ -352,7 +356,7 @@ function CostBadge({ cardId, top, compact }: { cardId: string; top?: boolean; co
     <div
       data-arrow-avoid
       data-cost={cardId}
-      title={changed ? `คอสต์ตอนนี้ ${cost} (บนการ์ด ${printed})` : `คอสต์ ${cost}`}
+      title={changed ? t('คอสต์ตอนนี้ {n} (บนการ์ด {printed})', { n: cost, printed }) : t('คอสต์ {n}', { n: cost })}
       className={`pointer-events-auto absolute z-[6] flex items-center justify-center rounded-full font-black shadow ring-2 ${top ? 'rotate-180' : ''} ${
         compact ? '-top-1.5 -left-1.5 h-5 min-w-5 px-1 text-[11px]' : '-top-2.5 -left-2.5 h-7 min-w-7 px-1.5 text-sm'
       } ${changed ? 'bg-yellow-300 text-slate-900 ring-yellow-100' : 'bg-black/85 text-white ring-white/40'}`}
@@ -382,12 +386,12 @@ function GemBadge({ cardId, compact }: { cardId: string; compact?: boolean }) {
   const multi = gems.some((g) => g.also.length > 0);
   const rainbow = [...new Set(gems.flatMap((g) => [g.color, ...g.also]))].map((c) => GEM_HEX[c] ?? '#fff');
   const title = [
-    zeroed ? 'เจ็ม 0 (ในเทิร์นนี้)' : `เจ็ม ${total} เม็ด`,
+    zeroed ? t('เจ็ม 0 (ในเทิร์นนี้)') : t('เจ็ม {n} เม็ด', { n: total }),
     ...gems.map(
       (g) =>
-        `${COLOR_LABEL[g.color]} ${g.count}${g.added ? ' (จากเบรฟ/เอฟเฟกต์)' : ''}${g.also.length ? ` · ถือว่าเป็นสี${g.also.map((c) => COLOR_LABEL[c]).join('/')}ด้วย` : ''}`,
+        `${COLOR_LABEL[g.color]} ${g.count}${g.added ? ` ${t('(จากเบรฟ/เอฟเฟกต์)')}` : ''}${g.also.length ? ` · ${t('ถือว่าเป็นสี{colors}ด้วย', { colors: g.also.map((c) => COLOR_LABEL[c]).join('/') })}` : ''}`,
     ),
-    ...(extraColors.length ? [`สีการ์ดถือว่าเป็นสี${extraColors.map((c) => COLOR_LABEL[c]).join('/')}ด้วย`] : []),
+    ...(extraColors.length ? [t('สีการ์ดถือว่าเป็นสี{colors}ด้วย', { colors: extraColors.map((c) => COLOR_LABEL[c]).join('/') })] : []),
   ].join('\n');
   // "ถือว่าเป็นสี X ด้วย" = เจ็มเม็ดเดียวตัดแบ่งแนวเฉียง: ซ้ายบนสีเดิม → ขวาล่างสีที่ถือว่าเป็นด้วย (หลายสี = แถบเฉียงเท่า ๆ กัน)
   const icon = (color: string, also: string[], key: number | string) => {
@@ -457,9 +461,9 @@ function OwnerTag({ cardId, top }: { cardId: string; top: boolean }) {
   const ours = card.owner === me;
   // การ์ดของเครื่องนี้ = ที่นั่งของเรา (Team Battle: คนที่สองของทีมก็เห็นการ์ดตัวเองเป็น "เรา")
   const own = ours && seat === mySeat();
-  const label = ours ? (own ? 'เรา' : 'เพื่อน') : seat ? 'คู่แข่ง 2' : 'คู่แข่ง 1';
+  const label = ours ? (own ? t('เรา') : t('เพื่อน')) : seat ? t('คู่แข่ง 2') : t('คู่แข่ง 1');
   const cls = ours ? (own ? 'bg-sky-400 text-slate-950' : 'bg-violet-500 text-white') : seat ? 'bg-orange-500 text-white' : 'bg-rose-500 text-white';
-  const title = ours ? (own ? 'การ์ดของเรา' : (names?.[card.owner] ?? 'เพื่อนร่วมทีม')) : seat ? (names?.[card.owner] ?? 'คู่แข่งคนที่ 2') : 'คู่แข่งคนที่ 1';
+  const title = ours ? (own ? t('การ์ดของเรา') : (names?.[card.owner] ?? t('เพื่อนร่วมทีม'))) : seat ? (names?.[card.owner] ?? t('คู่แข่งคนที่ 2')) : t('คู่แข่งคนที่ 1');
   return (
     <div
       title={title}
@@ -478,7 +482,7 @@ function UnderStack({ nexusId, count, big }: { nexusId: string; count: number; /
   const shown = Math.min(count, 3);
   const size = big ? 'h-40 w-28' : 'h-24 w-[4.2rem]';
   return (
-    <div data-under={nexusId} className={`pointer-events-none absolute top-1/2 left-1/2 ${size} -translate-x-1/2 -translate-y-1/2`} title={`การ์ดที่อยู่ใต้การ์ดนี้ ${count} ใบ`}>
+    <div data-under={nexusId} className={`pointer-events-none absolute top-1/2 left-1/2 ${size} -translate-x-1/2 -translate-y-1/2`} title={t('การ์ดที่อยู่ใต้การ์ดนี้ {n} ใบ', { n: count })}>
       {Array.from({ length: shown }, (_, i) => (
         <div
           key={i}
@@ -496,7 +500,7 @@ function UnderStack({ nexusId, count, big }: { nexusId: string; count: number; /
 function UnderCount({ count, flip }: { count: number; /** ฝั่งคู่แข่ง (กระดานหมุน 180°): หมุนกลับให้อ่านได้ */ flip?: boolean }) {
   return (
     <span className={`pointer-events-none absolute -bottom-1.5 -left-2 z-[5] ${flip ? 'rotate-180' : ''} rounded-full bg-slate-900/95 px-1.5 text-[10px] font-black whitespace-nowrap text-amber-200 shadow ring-1 ring-amber-300/70`}>
-      ใต้ ×{count}
+      {t('ใต้ ×{n}', { n: count })}
     </span>
   );
 }
@@ -518,7 +522,7 @@ function useWaiting(player: PlayerId): { spirits: string[]; nexus: string[] } {
   }, [key]);
 }
 
-const WAIT_LABEL = { trash: 'รอลงแทรช', hand: 'รอขึ้นมือ', deckTop: 'รอกลับเด็ค', deckBottom: 'รอกลับเด็ค' } as const;
+const WAIT_LABEL = { trash: t('รอลงแทรช'), hand: t('รอขึ้นมือ'), deckTop: t('รอกลับเด็ค'), deckBottom: t('รอกลับเด็ค') } as const;
 
 /**
  * การ์ดในสถานะรอ (กฎทางการ Ver.17.0): ออกจากสนามแล้ว เอฟเฟกต์ใหม่เลือกไม่ได้ แต่ยังนับเจ็ม/จำนวนสปิริต และคอร์/เบรฟยังอยู่บนการ์ด
@@ -539,7 +543,7 @@ function WaitingCard({ cardId }: { cardId: string }) {
     <div
       data-waiting-card={cardId}
       className="relative flex shrink-0 items-center gap-1 select-none"
-      title={`${def.name} · ${label}: ออกจากสนามแล้ว ย้ายจริงเมื่อเอฟเฟกต์ที่เกี่ยวข้องจบ (ยังนับเจ็มและจำนวนสปิริต)`}
+      title={`${cardName(def)} · ${label}: ${t('ออกจากสนามแล้ว ย้ายจริงเมื่อเอฟเฟกต์ที่เกี่ยวข้องจบ (ยังนับเจ็มและจำนวนสปิริต)')}`}
       onMouseEnter={() => hover(cardId)}
       onMouseLeave={() => hover(null)}
     >
@@ -777,7 +781,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
             data-arrow-avoid
             className={`pointer-events-none absolute -top-2 left-1/2 z-[6] -translate-x-1/2 rounded-md px-1.5 py-0.5 text-[10px] font-black whitespace-nowrap shadow ${nexusPayPicked ? 'bg-sky-300 text-slate-900' : 'bg-slate-800 text-sky-200 ring-1 ring-sky-400/60'}`}
           >
-            {nexusPayPicked ? 'เสื่อมสภาพ · จ่าย 1' : 'คลิกจ่าย 1'}
+            {nexusPayPicked ? t('เสื่อมสภาพ · จ่าย 1') : t('คลิกจ่าย 1')}
           </div>
         )}
         {/* เสื่อมสภาพ: หมุน 90° เหมือนสปิริต (กรอบขยายตามให้ไม่ทับช่อง Core) */}
@@ -820,7 +824,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
         </div>
         {previewText && (
           <span data-arrow-avoid className="absolute top-full left-1/2 z-10 mt-0.5 -translate-x-1/2 rounded bg-emerald-400 px-1 text-center text-[10px] font-bold whitespace-nowrap text-slate-900">
-            {previewText}
+            {previewText === 'สูญสลาย!' ? t('สูญสลาย!') : previewText}
           </span>
         )}
       </div>
@@ -848,7 +852,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
             className={`absolute rounded-lg ${exhausted ? 'brightness-75' : ''} ${flyingBraves.split(',').includes(b) ? 'invisible' : ''} shadow-[0_4px_14px_rgba(0,0,0,0.75)] ${
               braveCandidate ? 'cursor-pointer ring-4 ring-fuchsia-400' : 'ring-2 ring-emerald-300'
             }`}
-            title={`Brave: ${db.get(state.cards[b]!.cardNo).name}${braveMain ? ' · คลิกเพื่อแยกร่าง/ย้าย' : ''}`}
+            title={`Brave: ${cardName(db.get(state.cards[b]!.cardNo))}${braveMain ? ` · ${t('คลิกเพื่อแยกร่าง/ย้าย')}` : ''}`}
             onMouseEnter={(e) => {
               e.stopPropagation();
               hover(b);
@@ -881,7 +885,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
             {/* อิมาจินเบรฟ: ป้ายฝั่งที่รวมร่าง */}
             {imagineSide(state, b, cardId) && (
               <span className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-emerald-600 px-1 text-[9px] font-bold text-white shadow">
-                {imagineSide(state, b, cardId) === 'right' ? 'รวมร่างขวา' : 'รวมร่างซ้าย'}
+                {imagineSide(state, b, cardId) === 'right' ? t('รวมร่างขวา') : t('รวมร่างซ้าย')}
               </span>
             )}
           </div>
@@ -959,7 +963,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
           {negated && <NegatedTint />}
           {kageTarget && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg ring-4 ring-rose-500" style={{ animation: 'fx-choice-glow 1.4s ease-in-out infinite' }}>
-              <span className="rounded bg-rose-600 px-1.5 py-0.5 text-xs font-black text-white shadow">ถูกเล็ง</span>
+              <span className="rounded bg-rose-600 px-1.5 py-0.5 text-xs font-black text-white shadow">{t('ถูกเล็ง')}</span>
             </div>
           )}
         </div>
@@ -989,7 +993,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
           <div className={`absolute inset-x-0 z-[7] flex items-center justify-center gap-1 ${matTop ? 'top-2 rotate-180' : 'bottom-2'}`}>
             <button
               type="button"
-              aria-label="ลด 1 เม็ด"
+              aria-label={t('ลด 1 เม็ด')}
               onClick={(e) => {
                 e.stopPropagation();
                 useGame.getState().allocAdd(cardId, -1);
@@ -998,7 +1002,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
             >
               −
             </button>
-            <span className="rounded-md bg-fuchsia-500 px-2 py-0.5 text-sm font-black whitespace-nowrap text-white shadow-lg">{allocPlace ? 'วาง' : 'ส่ง'} {allocN}</span>
+            <span className="rounded-md bg-fuchsia-500 px-2 py-0.5 text-sm font-black whitespace-nowrap text-white shadow-lg">{allocPlace ? t('วาง {n}', { n: allocN }) : t('ส่ง {n}', { n: allocN })}</span>
           </div>
         )}
         {/* มีเอฟเฟกต์ Flash / [Evolution] ที่กดใช้ได้: ป้ายบอกให้คลิกการ์ด (Main Step มีแค่ Evolution = ป้าย Evolution สีเขียว) */}
@@ -1016,12 +1020,12 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
         {adventCand && <AdventAura chosen={adventChosen} />}
         {qxChosen && (
           <div className={`pointer-events-none absolute -top-3 left-1/2 z-[5] -translate-x-1/2 rounded-full bg-yellow-300 px-2 py-0.5 text-[10px] font-black whitespace-nowrap text-slate-950 shadow ${matTop ? 'rotate-180' : ''}`}>
-            {qxDestroy ? 'ทำลายเพื่อลดคอสต์' : `เสื่อมสภาพ · คอสต์ −${fieldCost(state, db, cardId)}`}
+            {qxDestroy ? t('ทำลายเพื่อลดคอสต์') : t('เสื่อมสภาพ · คอสต์ −{n}', { n: fieldCost(state, db, cardId) })}
           </div>
         )}
         {adventCand && !adventChosen && (
           <div data-arrow-avoid className="pointer-events-none absolute inset-x-1 bottom-1 z-10 rounded bg-amber-300/95 py-0.5 text-center text-[11px] font-black text-slate-900 shadow">
-            แตะเพื่อเลือก
+            {t('แตะเพื่อเลือก')}
           </div>
         )}
         {adventChosen && (
@@ -1051,28 +1055,28 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
         )}
         {(braveDrop || fieldBraveDrop) && (
           <div data-arrow-avoid className="absolute inset-x-1 bottom-1 z-10 rounded bg-emerald-400 py-0.5 text-center text-xs font-bold text-slate-900 shadow">
-            {over ? 'ปล่อยเพื่อรวมร่าง' : 'รวมร่างได้'}
+            {over ? t('ปล่อยเพื่อรวมร่าง') : t('รวมร่างได้')}
           </div>
         )}
         {!isBlocker && battle?.chosenBlockers.includes(cardId) && (
           <div data-arrow-avoid className="absolute -top-2.5 left-1/2 z-10 -translate-x-1/2 rounded bg-fuchsia-500 px-1.5 text-[11px] font-black whitespace-nowrap text-white shadow">
-            🎯 ถูกเลือกให้ป้องกัน
+            🎯 {t('ถูกเลือกให้ป้องกัน')}
           </div>
         )}
         {(isAttacker || isBlocker) && (
           <div data-arrow-avoid className={`absolute -top-2.5 -left-2 rounded px-1.5 text-xs font-black text-white shadow ${isAttacker ? 'bg-rose-600' : 'bg-sky-600'}`}>
-            {isAttacker ? 'โจมตี' : 'ป้องกัน'}
+            {isAttacker ? t('โจมตี') : t('ป้องกัน')}
           </div>
         )}
         {candidate && allocN === 0 && (
           <div data-arrow-avoid
             className={`absolute inset-x-1 rounded py-0.5 text-center text-xs font-bold shadow ${matTop ? 'top-1 rotate-180' : 'bottom-1'} ${picked ? 'bg-yellow-300 text-slate-900' : 'bg-fuchsia-500 text-white'}`}
           >
-            {picked ? 'เลือกแล้ว ✓' : 'คลิกเพื่อเลือก'}
+            {picked ? t('เลือกแล้ว ✓') : t('คลิกเพื่อเลือก')}
           </div>
         )}
         {canAttack && !confirming && (
-          <div data-arrow-avoid className="absolute inset-x-1 bottom-1 rounded bg-amber-400 py-0.5 text-center text-xs font-bold text-slate-900">คลิกเพื่อโจมตี</div>
+          <div data-arrow-avoid className="absolute inset-x-1 bottom-1 rounded bg-amber-400 py-0.5 text-center text-xs font-bold text-slate-900">{t('คลิกเพื่อโจมตี')}</div>
         )}
         {/* On Stage (BS07): ทำได้แทนการโจมตี · ก่อนกด = ป้ายบนการ์ด · กดการ์ดแล้ว = ปุ่มข้างปุ่มดาบ */}
         {canAttack && stageAbs.length > 0 && !confirming && (
@@ -1105,7 +1109,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
                 </svg>
               </span>
               <span className="-mt-1 rounded bg-black/60 px-1.5 text-sm font-black whitespace-nowrap text-white [text-shadow:0_0_6px_rgba(244,114,182,0.9)]">
-                {ab.keyword ? 'On Stage' : 'กลับใต้เด็ค'}
+                {ab.keyword ? 'On Stage' : t('กลับใต้เด็ค')}
               </span>
             </button>
           ))}
@@ -1120,7 +1124,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
             className="absolute -top-7 z-20 flex -translate-x-1/2 flex-col items-center"
             // มีปุ่ม On Stage: ดาบขยับไปซ้าย วางคู่กัน
             style={{ left: stageAbs.length > 0 ? 'calc(50% - 38px)' : '50%', animation: 'attack-btn-in 0.25s cubic-bezier(.2,1.4,.4,1) both' }}
-            title="โจมตี"
+            title={t('โจมตี')}
           >
             <span className="relative flex h-14 w-14 items-center justify-center rounded-full border-2 border-sky-100 bg-gradient-to-b from-sky-400 to-blue-700 text-white shadow-[0_0_18px_rgba(56,189,248,0.9),inset_0_2px_6px_rgba(255,255,255,0.45)] transition hover:scale-110">
               <span className="absolute inset-0 rounded-full border-2 border-sky-200/70" style={{ animation: 'login-ring 1.6s ease-out infinite' }} />
@@ -1135,7 +1139,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
           </button>
         )}
         {canBlock && !blockConfirming && (
-          <div data-arrow-avoid className="absolute inset-x-1 bottom-1 rounded bg-sky-400 py-0.5 text-center text-xs font-bold text-slate-900">คลิกเพื่อป้องกัน</div>
+          <div data-arrow-avoid className="absolute inset-x-1 bottom-1 rounded bg-sky-400 py-0.5 text-center text-xs font-bold text-slate-900">{t('คลิกเพื่อป้องกัน')}</div>
         )}
         {/* ยืนยันป้องกัน: ปุ่มวงกลมรูปโล่ลอยเหนือการ์ด (กดปุ่ม = ป้องกัน · คลิกการ์ดซ้ำ = พับปุ่ม) */}
         {canBlock && blockConfirming && (
@@ -1148,7 +1152,7 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
             // แผ่นสนามฝั่งบน (หมุน 180°): วางไว้ขอบล่างของการ์ด = ด้านบนบนจอ และหมุนกลับให้อ่านตรง
             className={`absolute left-1/2 z-20 flex -translate-x-1/2 flex-col items-center ${matTop ? '-bottom-7 rotate-180' : '-top-7'}`}
             style={{ animation: 'attack-btn-in 0.25s cubic-bezier(.2,1.4,.4,1) both' }}
-            title="ป้องกัน"
+            title={t('ป้องกัน')}
           >
             <span className="relative flex h-14 w-14 items-center justify-center rounded-full border-2 border-emerald-100 bg-gradient-to-b from-emerald-400 to-teal-700 text-white shadow-[0_0_18px_rgba(52,211,153,0.9),inset_0_2px_6px_rgba(255,255,255,0.45)] transition hover:scale-110">
               <span className="absolute inset-0 rounded-full border-2 border-emerald-200/70" style={{ animation: 'login-ring 1.6s ease-out infinite' }} />
@@ -1166,18 +1170,18 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
               previewText === 'สูญสลาย!' ? 'bg-rose-600 text-white' : 'bg-emerald-400 text-slate-900'
             }`}
           >
-            {previewText}
+            {previewText === 'สูญสลาย!' ? t('สูญสลาย!') : previewText}
           </div>
         )}
         {spirit && level === 0 && !previewText && (
           <div data-arrow-avoid className="pointer-events-none absolute inset-x-1 top-1/3 z-[5] rounded bg-rose-700/90 py-1 text-center text-xs font-bold text-white shadow-lg">
-            Core ไม่พอ
+            {t('Core ไม่พอ')}
             <br />
-            <span className="font-normal">สูญสลายเมื่อยืนยัน</span>
+            <span className="font-normal">{t('สูญสลายเมื่อยืนยัน')}</span>
           </div>
         )}
         {depleting && !previewText && level > 0 && (
-          <div data-arrow-avoid className="pointer-events-none absolute inset-x-1 bottom-1 z-[5] rounded bg-rose-600 py-1 text-center text-sm font-bold text-white shadow-lg">จะสูญสลาย!</div>
+          <div data-arrow-avoid className="pointer-events-none absolute inset-x-1 bottom-1 z-[5] rounded bg-rose-600 py-1 text-center text-sm font-bold text-white shadow-lg">{t('จะสูญสลาย!')}</div>
         )}
       </div>
 
@@ -1193,12 +1197,12 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
         {card.cores.length > 0 ? (
           <CoreTray cores={card.cores} width={exhausted ? 148 : 100} />
         ) : (
-          <span className="text-[11px] text-slate-500">ไม่มี Core</span>
+          <span className="text-[11px] text-slate-500">{t('ไม่มี Core')}</span>
         )}
       </div>
       {evolving && (
         <button type="button" onClick={closeEvolve} className="w-full rounded-md bg-slate-700 py-1 text-xs font-bold text-emerald-300 shadow">
-          กำลังเลือก Core… (ยกเลิก)
+          {t('กำลังเลือก Core… (ยกเลิก)')}
         </button>
       )}
       {/* เอฟเฟกต์ Flash ที่กดใช้เอง (โซอุม / โอกุมะ / Assault / ที่ Brave ให้) + [Evolution]: คลิกการ์ด → เมนูลอยเหนือการ์ด */}
@@ -1230,13 +1234,13 @@ export function PileAlloc({ pileId, label }: { pileId: string; label: string }) 
         e.stopPropagation();
         useGame.getState().allocAdd(pileId, 1);
       }}
-      title={`คลิกเพื่อส่งคอร์จาก${label} 1 เม็ด`}
+      title={t('คลิกเพื่อส่งคอร์จาก{label} 1 เม็ด', { label })}
     >
       {n > 0 ? (
         <div className="flex items-center gap-1">
           <button
             type="button"
-            aria-label="ลด 1 เม็ด"
+            aria-label={t('ลด 1 เม็ด')}
             onClick={(e) => {
               e.stopPropagation();
               useGame.getState().allocAdd(pileId, -1);
@@ -1245,10 +1249,10 @@ export function PileAlloc({ pileId, label }: { pileId: string; label: string }) 
           >
             −
           </button>
-          <span className="rounded-md bg-fuchsia-500 px-2 py-0.5 text-sm font-black whitespace-nowrap text-white shadow-lg">{place ? 'วาง' : 'ส่ง'} {n}</span>
+          <span className="rounded-md bg-fuchsia-500 px-2 py-0.5 text-sm font-black whitespace-nowrap text-white shadow-lg">{place ? t('วาง {n}', { n }) : t('ส่ง {n}', { n })}</span>
         </div>
       ) : (
-        <span className="rounded bg-fuchsia-500 px-1.5 py-0.5 text-[11px] font-bold text-white shadow">คลิก: คอร์จาก{label}</span>
+        <span className="rounded bg-fuchsia-500 px-1.5 py-0.5 text-[11px] font-bold text-white shadow">{t('คลิก: คอร์จาก{label}', { label })}</span>
       )}
     </div>
   );
@@ -1329,7 +1333,7 @@ function LifeSlot({ player, partner }: { player: PlayerId; partner?: boolean }) 
     <MatSlot
       data-life={partner ? undefined : player}
       label="Life"
-      sub="ไลฟ์"
+      sub={isEn ? '' : 'ไลฟ์'}
       count={shownLife}
       className={
         canTake
@@ -1340,16 +1344,16 @@ function LifeSlot({ player, partner }: { player: PlayerId; partner?: boolean }) 
       }
       style={canTake ? { animation: 'fx-choice-glow 1.4s ease-in-out infinite' } : undefined}
       onClick={canTake ? () => dispatch({ type: 'noBlock', player }) : undefined}
-      title={canTake ? (more ? 'ไม่ป้องกันเพิ่ม' : 'ไม่ป้องกัน: รับการโจมตีด้วย Life') : undefined}
+      title={canTake ? (more ? t('ไม่ป้องกันเพิ่ม') : t('ไม่ป้องกัน: รับการโจมตีด้วย Life')) : undefined}
     >
       {canTake && (
         <span className="pointer-events-none absolute inset-x-1 -bottom-2.5 z-10 rounded bg-rose-500 py-0.5 text-center text-[10px] font-black whitespace-nowrap text-white shadow">
-          {more ? 'คลิก: ไม่ป้องกันเพิ่ม' : 'คลิก: รับด้วย Life'}
+          {more ? t('คลิก: ไม่ป้องกันเพิ่ม') : t('คลิก: รับด้วย Life')}
         </span>
       )}
       {/* กติกา 16: โซลคอร์อยู่ในไลฟ์ = ระหว่าง Seal */}
       {!canTake && sealShown && (
-        <span className="pointer-events-none absolute -top-2 right-1 z-10 rounded bg-amber-400 px-1.5 py-px text-[9px] font-black whitespace-nowrap text-slate-950 shadow">ระหว่าง Seal</span>
+        <span className="pointer-events-none absolute -top-2 right-1 z-10 rounded bg-amber-400 px-1.5 py-px text-[9px] font-black whitespace-nowrap text-slate-950 shadow">{t('ระหว่าง Seal')}</span>
       )}
       {/* 1VS2: ไลฟ์ 10 เม็ด = ช่องเล็กลง 4 คอลัมน์ (ช่องไม่สูงจนดัน Reserve ตกขอบ) */}
       <div className={`grid self-center ${dense ? 'grid-cols-4 gap-1' : 'grid-cols-3 gap-x-1.5 gap-y-1'}`}>
@@ -1387,14 +1391,14 @@ function ReserveSlot({ player, partner }: { player: PlayerId; partner?: boolean 
     <MatSlot
       data-reserve={partner ? undefined : player}
       label="Reserve"
-      sub="รีเสิร์ฟ"
+      sub={isEn ? '' : 'รีเสิร์ฟ'}
       count={p.reserve.length}
       className={`min-h-14 flex-1 ${over ? 'border-emerald-400 bg-emerald-400/25' : active ? 'cursor-pointer border-dashed border-emerald-400/80' : ''}`}
       onClick={active ? () => moveCoresTo(target) : undefined}
       {...dropHandlers(active, () => moveCoresTo(target), setOver)}
     >
-      {p.reserve.length > 0 ? <CoreRow cores={p.reserve} size="md" board /> : <span className="upright text-[11px] text-slate-500">ว่าง</span>}
-      <PileAlloc pileId={pileId(state, 'reserve', player, partner)} label="รีเสิร์ฟ" />
+      {p.reserve.length > 0 ? <CoreRow cores={p.reserve} size="md" board /> : <span className="upright text-[11px] text-slate-500">{t('ว่าง')}</span>}
+      <PileAlloc pileId={pileId(state, 'reserve', player, partner)} label={t('รีเสิร์ฟ')} />
     </MatSlot>
   );
 }
@@ -1432,14 +1436,14 @@ function BurstSlot({ player, partner }: { player: PlayerId; partner?: boolean })
   return (
     <MatSlot
       label="Burst"
-      sub="เบิร์สต์"
+      sub={isEn ? '' : 'เบิร์สต์'}
       className={`${burst ? 'border-orange-400/90 bg-orange-500/15' : ''} ${dropOk ? (over ? 'border-orange-300 bg-orange-400/35' : 'border-dashed border-orange-300') : ''}`}
       style={burst || dropOk ? { animation: 'fx-burst-glow 2s ease-in-out infinite' } : undefined}
       {...dropHandlers(dropOk, () => dropHand('burst'), setOver)}
     >
       {dropOk && (
         <div className="pointer-events-none absolute inset-x-1 -bottom-2 z-10 rounded bg-orange-500 py-0.5 text-center text-[11px] font-bold text-white shadow">
-          {burst ? 'ปล่อยเพื่อเซ็ท Burst (แทนใบเดิม)' : 'ปล่อยเพื่อเซ็ท Burst'}
+          {burst ? t('ปล่อยเพื่อเซ็ท Burst (แทนใบเดิม)') : t('ปล่อยเพื่อเซ็ท Burst')}
         </div>
       )}
       {/* การ์ด Burst กลางช่อง: ว่าง = กรอบเส้นประมีคำว่า "ว่าง" · เซ็ทแล้ว = หลังการ์ด + ป้าย + ปุ่มทิ้ง (มุมขวาบนของการ์ด) */}
@@ -1474,7 +1478,7 @@ function BurstSlot({ player, partner }: { player: PlayerId; partner?: boolean })
         >
           {burstPickable && (
             <div className={`pointer-events-none absolute inset-x-0 -bottom-2 z-10 rounded py-0.5 text-center text-[9px] font-black shadow ${burstPicked ? 'bg-yellow-300 text-slate-900' : 'bg-orange-500 text-white'}`}>
-              {burstPicked ? 'เลือกอยู่ ✓' : 'คลิกเลือก'}
+              {burstPicked ? t('เลือกอยู่ ✓') : t('คลิกเลือก')}
             </div>
           )}
           {burst ? (
@@ -1488,10 +1492,10 @@ function BurstSlot({ player, partner }: { player: PlayerId; partner?: boolean })
               <CardBack />
             )
           ) : (
-            <div className="flex h-full w-full items-center justify-center rounded-lg border border-dashed border-slate-400/30 text-[11px] text-slate-500"><span className="upright">ว่าง</span></div>
+            <div className="flex h-full w-full items-center justify-center rounded-lg border border-dashed border-slate-400/30 text-[11px] text-slate-500"><span className="upright">{t('ว่าง')}</span></div>
           )}
           {burst && !showMenu && (
-            <span className="pointer-events-none absolute inset-x-1 bottom-1 rounded bg-orange-500/95 py-px text-center text-[10px] font-black whitespace-nowrap text-white shadow">เซ็ทอยู่!</span>
+            <span className="pointer-events-none absolute inset-x-1 bottom-1 rounded bg-orange-500/95 py-px text-center text-[10px] font-black whitespace-nowrap text-white shadow">{t('เซ็ทอยู่!')}</span>
           )}
           {/* ปฏิเสธเร็ว: เบิร์สใบนี้ตอบ "ไม่เปิด" ให้เองจนจบเทิร์น */}
           {burst && !partner && <BurstMuteBadge player={player} />}
@@ -1507,14 +1511,14 @@ function BurstSlot({ player, partner }: { player: PlayerId; partner?: boolean })
               }}
               className="absolute inset-x-0.5 bottom-1 rounded bg-rose-600 py-0.5 text-center text-[11px] font-black whitespace-nowrap text-white shadow-lg ring-1 ring-white/40 hover:bg-rose-500"
               style={{ animation: 'fx-chain-pop 0.2s ease-out both' }}
-              title="ทิ้ง Burst ที่เซ็ทอยู่ลง Trash"
+              title={t('ทิ้ง Burst ที่เซ็ทอยู่ลง Trash')}
             >
-              ทิ้ง Burst
+              {t('ทิ้ง Burst')}
             </button>
           )}
         </div>
       </div>
-      {myMain && burstSetDone(state, player) && <span className="absolute top-1 right-1 rounded bg-black/60 px-1 text-[9px] text-orange-200">เซ็ทแล้วเทิร์นนี้</span>}
+      {myMain && burstSetDone(state, player) && <span className="absolute top-1 right-1 rounded bg-black/60 px-1 text-[9px] text-orange-200">{t('เซ็ทแล้วเทิร์นนี้')}</span>}
     </MatSlot>
   );
 }
@@ -1551,7 +1555,7 @@ function SideCores({ player }: { player: PlayerId }) {
       data-side-cores={player}
       data-arrow-avoid
       className="absolute top-1/2 -left-11 z-[3] grid -translate-y-1/2 grid-cols-2 place-items-center gap-0.5 rounded-md bg-black/70 p-1 ring-1 ring-emerald-300/50"
-      title={`คอร์ข้างเด็ค ${side.length} เม็ด: เอนด์สเต็ปของเจ้าของ ย้ายไปรีเสิร์ฟครั้งละ 1 เม็ด (ใช้ทำอย่างอื่นไม่ได้)`}
+      title={t('คอร์ข้างเด็ค {n} เม็ด: เอนด์สเต็ปของเจ้าของ ย้ายไปรีเสิร์ฟครั้งละ 1 เม็ด (ใช้ทำอย่างอื่นไม่ได้)', { n: side.length })}
     >
       {side.map((id) => (
         <Core key={id} coreId={id} size="sm" />
@@ -1564,7 +1568,7 @@ function SideCores({ player }: { player: PlayerId }) {
 function DeckSlot({ player, partner }: { player: PlayerId; partner?: boolean }) {
   const count = useGame((s) => zoneOf(s.state, player, partner).deck.length);
   return (
-    <MatSlot label="Deck" sub="เด็ค" count={count}>
+    <MatSlot label="Deck" sub={isEn ? '' : 'เด็ค'} count={count}>
       <div data-deck={partner ? undefined : player} className="relative mx-auto h-16 w-11">
         {!partner && <SideCores player={player} />}
         {count > 0 ? (
@@ -1611,7 +1615,7 @@ function TrashSlot({ player, partner }: { player: PlayerId; partner?: boolean })
       data-trash={partner ? undefined : player}
       style={summonable > 0 && !burstDrop ? { animation: `${inFlash ? 'fx-flash-glow 1.2s' : 'fx-choice-glow 1.4s'} ease-in-out infinite` } : undefined}
       label="Trash"
-      sub="แทรช"
+      sub={isEn ? '' : 'แทรช'}
       className={`min-h-20 flex-1 cursor-pointer hover:border-slate-200/50 ${
         burstDrop ? (over ? 'border-rose-300 bg-rose-500/30' : 'border-dashed border-rose-300') : summonable > 0 ? (inFlash ? 'border-cyan-300 bg-cyan-400/10' : 'border-yellow-300 bg-yellow-300/10') : ''
       }`}
@@ -1621,21 +1625,21 @@ function TrashSlot({ player, partner }: { player: PlayerId; partner?: boolean })
         if (summonable > 0) useGame.setState({ trashFan: player });
         else openTrash(player);
       }}
-      title={summonable > 0 ? `อัญเชิญจาก Trash ได้ ${summonable} ใบ · คลิกเพื่อเลือก` : 'คลิกดูการ์ดใน Trash'}
+      title={summonable > 0 ? t('อัญเชิญจาก Trash ได้ {n} ใบ · คลิกเพื่อเลือก', { n: summonable }) : t('คลิกดูการ์ดใน Trash')}
       {...dropHandlers(burstDrop, () => {
         useGame.setState({ burstDrag: null });
         useGame.getState().dispatch({ type: 'discardBurst', player });
       }, setOver)}
     >
       {burstDrop && (
-        <div className="pointer-events-none absolute inset-x-1 -top-2 z-10 rounded bg-rose-600 py-0.5 text-center text-[11px] font-bold text-white shadow">ปล่อยเพื่อทิ้ง Burst</div>
+        <div className="pointer-events-none absolute inset-x-1 -top-2 z-10 rounded bg-rose-600 py-0.5 text-center text-[11px] font-bold text-white shadow">{t('ปล่อยเพื่อทิ้ง Burst')}</div>
       )}
-      <PileAlloc pileId={pileId(state, 'trash', player, partner)} label="แทรช" />
+      <PileAlloc pileId={pileId(state, 'trash', player, partner)} label={t('แทรช')} />
       {summonable > 0 && !burstDrop && (
         <div
           className={`pointer-events-none absolute inset-x-1 -top-2.5 z-10 rounded py-0.5 text-center text-[11px] font-black text-slate-950 shadow ${inFlash ? 'bg-cyan-300' : 'bg-yellow-300'}`}
         >
-          {inFlash ? 'FLASH · ' : ''}อัญเชิญได้ {summonable} ใบ · คลิก
+          {inFlash ? 'FLASH · ' : ''}{t('อัญเชิญได้ {n} ใบ · คลิก', { n: summonable })}
         </div>
       )}
       {/* การ์ดใบล่าสุดใน Trash (หงายหน้า) */}
@@ -1658,8 +1662,8 @@ function TrashSlot({ player, partner }: { player: PlayerId; partner?: boolean })
           )}
         </div>
         <div className={`flex min-w-0 flex-col gap-0.5 text-[11px] ${matTop ? 'rotate-180' : ''}`}>
-          <span className="text-slate-400">Card · {shown.length} ใบ</span>
-          <span className="line-clamp-2 text-slate-200">{top ? db.get(state.cards[top]!.cardNo).name : '—'}</span>
+          <span className="text-slate-400">Card · {t('{n} ใบ', { n: shown.length })}</span>
+          <span className="line-clamp-2 text-slate-200">{top ? cardName(db.get(state.cards[top]!.cardNo)) : '—'}</span>
         </div>
       </div>
       <div className={`flex flex-col gap-0.5 text-[11px] ${matTop ? 'rotate-180' : ''}`}>
@@ -1685,12 +1689,12 @@ function SongZone({ player, partner, compact }: { player: PlayerId; partner?: bo
       {/* นอกมือ (กติกา 14) อยู่เหนือโซนเพลง · กำหนดโซนแยกกันชัดเจน */}
       <OutsideZone player={player} partner={partner} />
       {songs.length > 0 && (
-        <div data-song-zone={player} className="flex flex-col items-end gap-0.5" title="เมจิคไทป์ [เพลง] บนฟิลด์ (วางแสดง ใช้งานไม่ได้)">
+        <div data-song-zone={player} className="flex flex-col items-end gap-0.5" title={t('เมจิคไทป์ [เพลง] บนฟิลด์ (วางแสดง ใช้งานไม่ได้)')}>
           <span className="relative flex items-center gap-1 rounded bg-fuchsia-600/80 px-1.5 text-[10px] font-black tracking-wide text-white shadow">
             {/* โน้ตลอยขึ้นเบา ๆ ตลอดที่มีเพลงบนฟิลด์ */}
             <Note size={12} color="#fde047" style={{ position: 'absolute', left: -10, top: -6, animation: 'idol-note-float 2.4s ease-in-out infinite' }} />
             <Note size={10} color="#f9a8d4" double style={{ position: 'absolute', right: -8, top: -4, animation: 'idol-note-float 2.4s 1.2s ease-in-out infinite' }} />
-            เพลง {songs.length}
+            {t('เพลง {n}', { n: songs.length })}
           </span>
           <div className="flex">
             {songs.map((id, i) => (
@@ -1738,7 +1742,7 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
   const dropHand = useGame((s) => s.dropHand);
   const [fieldOver, setFieldOver] = useState(false);
   const separating = useGame((s) => !!s.braveDrag && s.state.cards[s.braveDrag]!.owner === player && !!braveHostOf(s.state, s.braveDrag));
-  const fieldDrop = handAction ? { label: handAction.label } : separating ? { label: 'ปล่อยที่ว่างเพื่อแยกร่าง' } : null;
+  const fieldDrop = handAction ? { label: tr(handAction.label) } : separating ? { label: t('ปล่อยที่ว่างเพื่อแยกร่าง') } : null;
   // แพนเจีย: เน็กซัสที่ถือว่าเป็นสปิริต (แอทแท็คสเต็ป) อยู่แถวสปิริต = โจมตี/ป้องกัน/BP แบบสปิริต
   const nexus = p.field.filter((id) => db.get(state.cards[id]!.cardNo).type === 'nexus' && !nexusSpiritOf(state, db, id));
   const spirits = p.field.filter((id) => !nexus.includes(id));
@@ -1894,7 +1898,7 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
                     overIndex === i ? (a.kind === 'accel' ? 'bg-orange-300 text-slate-900' : 'bg-yellow-300 text-slate-900') : a.kind === 'accel' ? 'bg-black/70 text-orange-200' : 'bg-black/70 text-yellow-200'
                   }`}
                 >
-                  {a.label}
+                  {tr(a.label)}
                 </span>
               </div>
             ))}
@@ -1937,7 +1941,7 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
           </div>
         )}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center select-none">
-          <span className="text-[11px] tracking-[0.4em] text-white/15">สนาม</span>
+          <span className="text-[11px] tracking-[0.4em] text-white/15">{t('สนาม')}</span>
           <span className="font-serif text-6xl font-bold tracking-wide text-white/10 [text-shadow:0_2px_0_rgba(0,0,0,0.3)]">Field</span>
         </div>
         {/* แถวล่างของสนาม (ฝั่งขอบนอก · order-last: สปิริต/อัลติเมทอยู่บน ใกล้กลางกระดาน): ป้ายผู้เล่น (ซ้าย) + ช่อง Nexus (กลาง) + นอกมือ/เพลง (ขวา)
@@ -1947,12 +1951,12 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
             <span className={`rounded px-2 py-0.5 text-xs font-black ${acting ? 'player-tag-active' : 'player-tag text-slate-200'}`}>
               {playerLabel(player)}
             </span>
-            {myTurn && <span className="text-[11px] font-semibold text-yellow-300 [text-shadow:0_1px_2px_#000]">● เทิร์นนี้</span>}
+            {myTurn && <span className="text-[11px] font-semibold text-yellow-300 [text-shadow:0_1px_2px_#000]">● {t('เทิร์นนี้')}</span>}
             {p.burst && (
               <span
                 className="rounded bg-orange-500 px-1.5 py-0.5 text-[11px] font-black text-white shadow"
                 style={{ animation: 'fx-burst-glow 2s ease-in-out infinite' }}
-                title="ผู้เล่นนี้เซ็ท Burst ไว้"
+                title={t('ผู้เล่นนี้เซ็ท Burst ไว้')}
               >
                 💥 Burst
               </span>
@@ -2064,7 +2068,7 @@ function groupImagine(state: GameState, slots: FieldSlot[]): FieldSlot[] {
   return out;
 }
 
-const SIDE_TH = { right: 'ขวา', left: 'ซ้าย' } as const;
+const SIDE_TH = { right: t('ขวา'), left: t('ซ้าย') } as const;
 
 /** เจ้าของอิมาจินจัดการรวมร่าง/แยกร่างได้ตอนนี้ (เมนสเต็ปของเรา ไม่มีคำถามค้าง) */
 function useImagineMain(imagine: string): boolean {
@@ -2200,14 +2204,14 @@ function ImagineHost({ imagine, host, side, depleting }: { imagine: string; host
         <button
           type="button"
           data-imagine-unlink={host}
-          title={`แยกออกจากอิมาจิน (รวมร่าง${SIDE_TH[side]})`}
+          title={t('แยกออกจากอิมาจิน (รวมร่าง{side})', { side: SIDE_TH[side] })}
           className="relative z-[5] mx-auto mt-1 flex h-6 items-center justify-center gap-1 rounded-md border border-white/50 bg-rose-600 px-2.5 text-[11px] font-bold text-white shadow-[0_2px_6px_rgba(0,0,0,0.6)] hover:bg-rose-500 active:scale-95"
           onClick={(e) => {
             e.stopPropagation();
             separateImagine(imagine, host);
           }}
         >
-          <span className="text-xs leading-none">✕</span> แยกร่าง
+          <span className="text-xs leading-none">✕</span> {t('แยกร่าง')}
         </button>
       ) : (
         <div className="mt-1 h-6" />
@@ -2230,7 +2234,7 @@ function ImagineCenter({ imagine, left, right, depleting }: { imagine: string; l
       className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-bold ${(side === 'left' ? poweredL : poweredR) ? 'bg-amber-400 text-slate-900 shadow-[0_0_10px_rgba(251,191,36,0.9)]' : host ? 'bg-emerald-600 text-white' : 'bg-slate-700/70 text-slate-300'}`}
     >
       {/* ปุ่มแยกร่างอยู่ใต้การ์ดผู้รวมร่าง (ปุ่มแดงใหญ่) ไม่ซ้ำในป้ายนี้ · เจ้าของโปรเจกต์ยืนยัน */}
-      {side === 'left' && '◀'} รวมร่าง{SIDE_TH[side]} {side === 'right' && '▶'}
+      {side === 'left' && '◀'} {t('รวมร่าง{side}', { side: SIDE_TH[side] })} {side === 'right' && '▶'}
     </span>
   );
   return (
@@ -2305,8 +2309,8 @@ function ImagineSlot({ imagine, side }: { imagine: string; side: 'left' | 'right
       }`}
     >
       <span className="text-2xl leading-none">{active ? '…' : '+'}</span>
-      <span className="text-[11px] font-bold">รวมร่าง{SIDE_TH[side]}</span>
-      <span className="px-1 text-[9px] leading-tight">{active ? 'แตะสปิริตที่เรืองแสง' : can ? 'แตะเพื่อเลือกสปิริต' : 'ว่าง'}</span>
+      <span className="text-[11px] font-bold">{t('รวมร่าง{side}', { side: SIDE_TH[side] })}</span>
+      <span className="px-1 text-[9px] leading-tight">{active ? t('แตะสปิริตที่เรืองแสง') : can ? t('แตะเพื่อเลือกสปิริต') : t('ว่าง')}</span>
     </button>
   );
 }
@@ -2333,10 +2337,10 @@ function TeamNexusRow({ player, top, nexus, depleting }: { player: PlayerId; top
         return (
           <div key={String(partner)} className={`relative flex items-start gap-2 rounded-md border border-dashed px-2 pt-5 pb-1 ${tone.box}`}>
             <span className={`absolute left-1.5 rounded px-1 text-[10px] leading-4 font-black ${top ? 'bottom-0.5 rotate-180' : 'top-0.5'} ${tone.chip}`}>
-              NEXUS · {partner ? (mineSide ? 'เพื่อน' : 'คู่แข่ง 2') : mineSide ? 'เรา' : 'คู่แข่ง 1'}
+              NEXUS · {partner ? (mineSide ? t('เพื่อน') : t('คู่แข่ง 2')) : mineSide ? t('เรา') : t('คู่แข่ง 1')}
             </span>
             <div className="flex min-w-20 flex-wrap items-center justify-center gap-2">
-              {ids.length > 0 ? ids.map((id) => <FieldCard key={id} cardId={id} depleting={depleting.has(id)} />) : <span className="m-auto py-2 text-[10px] text-white/30">ว่าง</span>}
+              {ids.length > 0 ? ids.map((id) => <FieldCard key={id} cardId={id} depleting={depleting.has(id)} />) : <span className="m-auto py-2 text-[10px] text-white/30">{t('ว่าง')}</span>}
             </div>
             <SongZone player={player} partner={partner} compact />
           </div>
@@ -2358,8 +2362,8 @@ function TeamFieldGroups({ player, top, slots, render }: { player: PlayerId; top
   const mineSide = player === me;
   const ofMain = (slot: FieldSlot) => ('id' in slot ? (state.cards[slot.id]?.seat ?? 0) === active : true);
   const groups = [
-    { key: 'main', slots: slots.filter(ofMain), label: mineSide ? 'เรา' : 'คู่แข่ง 1', tone: mineSide ? 'sky' : 'rose' },
-    { key: 'partner', slots: slots.filter((s) => !ofMain(s)), label: mineSide ? `เพื่อน · ${partnerName(player, true)}` : `คู่แข่ง 2 · ${partnerName(player, false)}`, tone: mineSide ? 'violet' : 'orange' },
+    { key: 'main', slots: slots.filter(ofMain), label: mineSide ? t('เรา') : t('คู่แข่ง 1'), tone: mineSide ? 'sky' : 'rose' },
+    { key: 'partner', slots: slots.filter((s) => !ofMain(s)), label: mineSide ? `${t('เพื่อน')} · ${partnerName(player, true)}` : `${t('คู่แข่ง 2')} · ${partnerName(player, false)}`, tone: mineSide ? 'violet' : 'orange' },
   ];
   const ring: Record<string, string> = {
     sky: 'border-sky-300/50 bg-sky-400/[0.07]',
@@ -2373,7 +2377,7 @@ function TeamFieldGroups({ player, top, slots, render }: { player: PlayerId; top
       {groups.map((g) => (
         <div key={g.key} className={`relative flex min-h-[12rem] min-w-[8.5rem] items-start gap-3 rounded-xl border-2 border-dashed px-3 pt-6 pb-2 ${ring[g.tone]}`}>
           <span className={`absolute left-2 max-w-[90%] truncate rounded px-1.5 text-[11px] leading-4 font-black ${top ? 'bottom-1 rotate-180' : 'top-1'} ${chip[g.tone]}`}>{g.label}</span>
-          {g.slots.length > 0 ? g.slots.map(render) : <span className="m-auto text-xs text-white/30">ยังไม่มีสปิริต</span>}
+          {g.slots.length > 0 ? g.slots.map(render) : <span className="m-auto text-xs text-white/30">{t('ยังไม่มีสปิริต')}</span>}
         </div>
       ))}
     </>
@@ -2389,7 +2393,7 @@ function SeatZones({ player, partner }: { player: PlayerId; partner?: boolean })
   useGame((s) => s.online?.names);
   useGame((s) => s.teamNames);
   const mineSide = player === me;
-  const label = partner ? (mineSide ? `เพื่อน · ${partnerName(player, true)}` : `คู่แข่ง 2 · ${partnerName(player, false)}`) : mineSide ? 'เรา' : 'คู่แข่ง 1';
+  const label = partner ? (mineSide ? `${t('เพื่อน')} · ${partnerName(player, true)}` : `${t('คู่แข่ง 2')} · ${partnerName(player, false)}`) : mineSide ? t('เรา') : t('คู่แข่ง 1');
   const tone = partner ? (mineSide ? 'bg-violet-500/85 text-white' : 'bg-orange-500/85 text-white') : mineSide ? 'bg-sky-400/90 text-slate-950' : 'bg-rose-500/85 text-white';
   const front = (
     <div key="front" className="flex w-28 shrink-0 flex-col gap-2">
@@ -2479,44 +2483,44 @@ export function playOptions(state: GameState, cardId: string): { label: string; 
   const options: { label: string; run: () => void }[] = [];
   // อัลติเมท: แสดงเมื่อครบเงื่อนไขอัญเชิญ (เช่น ไลฟ์เราไม่เกิน 3)
   if (main && (def.type === 'spirit' || def.type === 'brave' || (def.type === 'ultimate' && summonConditionOk(state, db, cardId)))) {
-    options.push({ label: 'อัญเชิญ', run: () => openPlay(cardId, 'summon') });
+    options.push({ label: t('อัญเชิญ'), run: () => openPlay(cardId, 'summon') });
   }
   for (const host of braveHosts(state, cardId)) {
-    options.push({ label: `รวมร่างกับ ${db.get(state.cards[host]!.cardNo).name}`, run: () => openPlay(cardId, 'summon', undefined, host) });
+    options.push({ label: t('รวมร่างกับ {name}', { name: cardName(db.get(state.cards[host]!.cardNo)) }), run: () => openPlay(cardId, 'summon', undefined, host) });
   }
-  if (quick) options.push({ label: 'อัญเชิญ [Quick]', run: () => openPlay(cardId, 'summon') });
-  if (main && def.type === 'nexus') options.push({ label: 'วาง Nexus', run: () => openPlay(cardId, 'deployNexus') });
+  if (quick) options.push({ label: t('อัญเชิญ [Quick]'), run: () => openPlay(cardId, 'summon') });
+  if (main && def.type === 'nexus') options.push({ label: t('วาง Nexus'), run: () => openPlay(cardId, 'deployNexus') });
   // วัดอรุณ: ในเทิร์นนี้ใช้งานการ์ดเมจิคไม่ได้ (รวมสปิริตที่ใช้เป็นเมจิค)
   // BS12 เมียวโอบัวม่วง / อาบิส-อโพคาลิพส์: ห้ามเมจิคตามคอสต์/สีของการ์ดใบนี้
   const noMagic = magicBanned(state, card.owner, db, def);
   if (noMagic) {
     // ไม่แสดงตัวเลือกใช้เมจิค
   } else if (def.type === 'magic') {
-    if (main && timings.length === 0) options.push({ label: 'ใช้ Magic', run: () => openPlay(cardId, 'useMagic') });
-    if (main && timings.includes('main')) options.push({ label: 'ใช้ [Main]', run: () => openPlay(cardId, 'useMagic', 'main') });
-    if ((main || flash) && timings.includes('flash')) options.push({ label: 'ใช้ [Flash]', run: () => openPlay(cardId, 'useMagic', 'flash') });
+    if (main && timings.length === 0) options.push({ label: t('ใช้ Magic'), run: () => openPlay(cardId, 'useMagic') });
+    if (main && timings.includes('main')) options.push({ label: t('ใช้ [Main]'), run: () => openPlay(cardId, 'useMagic', 'main') });
+    if ((main || flash) && timings.includes('flash')) options.push({ label: t('ใช้ [Flash]'), run: () => openPlay(cardId, 'useMagic', 'flash') });
   } else if ((main || flash) && timings.includes('flash')) {
     // การ์ดสปิริตที่ใช้เป็นเมจิคได้ (ยูคิเกิร์ล / ได้รับจากคาฉะเนโกะ-อิคุสะ)
-    options.push({ label: 'ใช้เป็นเมจิค [Flash]', run: () => openPlay(cardId, 'useMagic', 'flash') });
+    options.push({ label: t('ใช้เป็นเมจิค [Flash]'), run: () => openPlay(cardId, 'useMagic', 'flash') });
   }
-  if (main && def.burst && !shownOut) options.push({ label: 'เซ็ทเป็น Burst', run: () => dispatch({ type: 'setBurst', player: card.owner, cardId }) });
+  if (main && def.burst && !shownOut) options.push({ label: t('เซ็ทเป็น Burst'), run: () => dispatch({ type: 'setBurst', player: card.owner, cardId }) });
   // BS28 Accel: ใช้จากในมือเท่านั้น (นอกมือใช้ไม่ได้ · accelUsable ตรวจจังหวะ/นอกมือ)
   if (mine(card.owner) && accelUsable(state, db, card.owner, cardId)) {
     const ab = def.abilities.find((a) => a.kind === 'accel');
-    options.push({ label: `ใช้ Accel [${ab?.kind === 'accel' && ab.timing === 'flash' ? 'Flash' : 'Main'}]`, run: () => openPlay(cardId, 'accel') });
+    options.push({ label: t('ใช้ Accel [{timing}]', { timing: ab?.kind === 'accel' && ab.timing === 'flash' ? 'Flash' : 'Main' }), run: () => openPlay(cardId, 'accel') });
     // BS28 ฮะนุมาริน: ใช้ Accel โดยไม่จ่ายคอสต์ แล้วอัญเชิญการ์ดนี้แทนการวางนอกมือ
     const free = accelFreeSource(state, db, card.owner);
-    if (free) options.push({ label: `ใช้ Accel ฟรี แล้วอัญเชิญ (${db.get(state.cards[free.cardId]!.cardNo).name})`, run: () => dispatch({ type: 'accel', player: card.owner, cardId, payment: [], free: true }) });
+    if (free) options.push({ label: t('ใช้ Accel ฟรี แล้วอัญเชิญ ({name})', { name: cardName(db.get(state.cards[free.cardId]!.cardNo)) }), run: () => dispatch({ type: 'accel', player: card.owner, cardId, payment: [], free: true }) });
   }
   // BS30 Advent (煌臨): ซ้อนบนสปิริตของเรา (จังหวะ Flash ของแอทแท็คสเต็ป · โซลคอร์ของเราไปแทรช)
   if (mine(card.owner) && adventUsable(state, db, card.owner, cardId)) {
     const n = adventTargets(state, db, card.owner, cardId).length;
-    options.push({ label: n === 1 ? `Advent: ซ้อนบน ${db.get(state.cards[adventTargets(state, db, card.owner, cardId)[0]!]!.cardNo).name}` : 'Advent: เลือกร่างต้น', run: () => useGame.getState().startAdvent(cardId) });
+    options.push({ label: n === 1 ? t('Advent: ซ้อนบน {name}', { name: cardName(db.get(state.cards[adventTargets(state, db, card.owner, cardId)[0]!]!.cardNo)) }) : t('Advent: เลือกร่างต้น'), run: () => useGame.getState().startAdvent(cardId) });
   }
   // BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: Flash ที่ใช้จากการ์ดในมือ
   if (mine(card.owner) && state.players[card.owner].hand.includes(cardId)) {
     for (const o of activatableOptions(state, db, card.owner, cardId)) {
-      options.push({ label: `ใช้ Flash: ${o.ability.label}`, run: () => dispatch({ type: 'activate', player: card.owner, cardId, source: o.ability.source }) });
+      options.push({ label: t('ใช้ Flash: {label}', { label: tr(o.ability.label) }), run: () => dispatch({ type: 'activate', player: card.owner, cardId, source: o.ability.source }) });
     }
   }
   return options;
@@ -2543,15 +2547,15 @@ function OutsideZone({ player, partner }: { player: PlayerId; partner?: boolean 
       type="button"
       data-outside-zone={player}
       onClick={() => !partner && useGame.setState({ shownFan: player })}
-      title="นอกมือ: การ์ดที่วางแสดง ใช้งานได้เสมือนอยู่ในมือ (ทั้งสองฝ่ายเห็น) · แตะเพื่อกางดู/ใช้"
+      title={t('นอกมือ: การ์ดที่วางแสดง ใช้งานได้เสมือนอยู่ในมือ (ทั้งสองฝ่ายเห็น) · แตะเพื่อกางดู/ใช้')}
       className={`flex cursor-pointer flex-col items-end gap-0.5 rounded-lg p-1 transition hover:bg-amber-300/15 ${
         tone === 'cyan' ? 'ring-2 ring-cyan-300 bg-cyan-400/10' : tone === 'yellow' ? 'ring-2 ring-yellow-300 bg-yellow-300/10' : tone === 'fuchsia' ? 'ring-2 ring-fuchsia-400 bg-fuchsia-400/10' : ''
       }`}
       style={tone === 'cyan' ? { animation: 'fx-flash-glow 1.2s ease-in-out infinite' } : tone ? { animation: 'fx-choice-glow 1.4s ease-in-out infinite' } : undefined}
     >
       <span className="rounded bg-amber-400 px-1.5 text-[10px] font-black tracking-wide whitespace-nowrap text-slate-900 shadow">
-        นอกมือ {ids.length}
-        {tone ? ' · แตะเพื่อใช้' : ''}
+        {t('นอกมือ {n}', { n: ids.length })}
+        {tone ? ` · ${t('แตะเพื่อใช้')}` : ''}
       </span>
       <span className="flex">
         {ids.map((id, i) => (
@@ -2747,7 +2751,7 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
           setHovering(false);
         }}
         onDragEnd={endHandDrag}
-        title={draggable ? 'ลากไปที่สนามเพื่อเล่น / ช่อง Burst เพื่อเซ็ท / การ์ดใบอื่นในมือเพื่อสลับตำแหน่ง · คลิกเพื่อเปิดเมนู' : undefined}
+        title={draggable ? t('ลากไปที่สนามเพื่อเล่น / ช่อง Burst เพื่อเซ็ท / การ์ดใบอื่นในมือเพื่อสลับตำแหน่ง · คลิกเพื่อเปิดเมนู') : undefined}
         className={`h-full w-full rounded-lg shadow-[0_6px_18px_rgba(0,0,0,0.6)] transition ${dragged ? 'opacity-40' : ''} ${draggable ? 'active:cursor-grabbing' : ''} ${
           flashUsable
             ? `cursor-pointer ring-4 ring-cyan-300 ${fan ? '' : 'hover:-translate-y-2'}`
@@ -2765,11 +2769,11 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
           <CardFace def={def} size={small || fan?.top ? 'xs' : 'md'} payCost={pay} />
         </div>
         {candidate && (
-          <div className={`absolute ${tagPos} truncate rounded py-0.5 text-center text-[11px] font-bold whitespace-nowrap shadow ${picked ? 'bg-yellow-300 text-slate-900' : 'bg-fuchsia-500 text-white'}`}>{picked ? 'เลือกแล้ว ✓' : 'คลิกเลือก'}</div>
+          <div className={`absolute ${tagPos} truncate rounded py-0.5 text-center text-[11px] font-bold whitespace-nowrap shadow ${picked ? 'bg-yellow-300 text-slate-900' : 'bg-fuchsia-500 text-white'}`}>{picked ? t('เลือกแล้ว ✓') : t('คลิกเลือก')}</div>
         )}
         {uHandOk && !candidate && (
           <div className={`pointer-events-none absolute ${tagPos} truncate rounded py-0.5 text-center text-[9px] font-black tracking-tight whitespace-nowrap shadow ${uHandPicked ? 'bg-yellow-300 text-slate-900' : 'bg-rose-500 text-white'}`}>
-            {uHandPicked ? '✓ เลือกอยู่' : 'U HAND'}
+            {uHandPicked ? `✓ ${t('เลือกอยู่')}` : 'U HAND'}
           </div>
         )}
         {kage && !candidate && (
@@ -2777,16 +2781,16 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
         )}
         {shown && !candidate && (
           <div
-            title="วางแสดงนอกมือ: ทั้งสองฝ่ายเห็น ใช้งานได้เหมือนอยู่ในมือ"
+            title={t('วางแสดงนอกมือ: ทั้งสองฝ่ายเห็น ใช้งานได้เหมือนอยู่ในมือ')}
             className={`pointer-events-none absolute inset-x-1 rounded bg-amber-300 py-0.5 text-center text-[10px] font-black text-slate-950 shadow ${fan?.top && !(hovering || selected) ? 'top-1' : 'bottom-1'}`}
           >
-            วางแสดง
+            {t('วางแสดง')}
           </div>
         )}
         {/* ป้าย FLASH บนส่วนที่โผล่พ้นขอบจอ (มือคู่แข่งกลับหัว: ส่วนที่เห็นคือขอบล่าง) */}
         {adventOk && !candidate && (
           <div
-            title="Advent ได้: คลิกแล้วเลือก Advent หรือลากการ์ดไปวางบนสปิริตกรอบสีทอง"
+            title={t('Advent ได้: คลิกแล้วเลือก Advent หรือลากการ์ดไปวางบนสปิริตกรอบสีทอง')}
             className={`pointer-events-none absolute ${tagPos} rounded bg-amber-300 py-0.5 text-center text-xs font-black tracking-[0.15em] text-slate-950 shadow`}
             style={{ animation: 'fx-flash-glow 1.2s ease-in-out infinite' }}
           >
@@ -2795,7 +2799,7 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
         )}
         {flashUsable && !adventOk && !candidate && (
           <div
-            title="ใช้ได้ใน Flash Timing นี้ · คลิกเพื่อใช้"
+            title={t('ใช้ได้ใน Flash Timing นี้ · คลิกเพื่อใช้')}
             className={`pointer-events-none absolute ${tagPos} rounded bg-cyan-300 py-0.5 text-center text-xs font-black tracking-[0.15em] text-slate-950 shadow`}
           >
             FLASH
@@ -2803,10 +2807,10 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
         )}
         {dimUnusable && !flashUsable && !candidate && (
           <div
-            title="มีเอฟเฟกต์ Flash แต่ตอนนี้ใช้ไม่ได้ (เช่น คอร์ไม่พอ)"
+            title={t('มีเอฟเฟกต์ Flash แต่ตอนนี้ใช้ไม่ได้ (เช่น คอร์ไม่พอ)')}
             className={`pointer-events-none absolute ${tagPos} rounded bg-slate-600 py-0.5 text-center text-[11px] font-black text-slate-100 shadow ring-1 ring-slate-400/60`}
           >
-            ใช้ไม่ได้
+            {t('ใช้ไม่ได้')}
           </div>
         )}
       </div>
@@ -2823,17 +2827,21 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
               }}
               className="rounded bg-yellow-300 px-2 py-1 text-left text-sm font-semibold text-slate-900 hover:bg-yellow-200"
             >
-              {o.free ? o.label.replace(/^Kagemusha:\s*/, '') : `อัญเชิญ (${o.label.match(/จ่ายคอสต์ \d+/)?.[0] ?? 'จ่ายคอสต์'})`}
+              {o.free
+                ? tr(o.label.replace(/^Kagemusha:\s*/, ''))
+                : /จ่ายคอสต์ \d+/.test(o.label)
+                  ? t('อัญเชิญ (จ่ายคอสต์ {n})', { n: o.label.match(/จ่ายคอสต์ (\d+)/)![1]! })
+                  : t('อัญเชิญ (จ่ายคอสต์)')}
             </button>
           ))}
           <button type="button" onClick={() => setKageMenu(false)} className="rounded px-2 py-0.5 text-xs text-slate-400 hover:bg-white/10">
-            ยกเลิก
+            {t('ยกเลิก')}
           </button>
         </HandMenuPortal>
       )}
       {selected && (
         <HandMenuPortal anchor={cardRef} below={!!fan?.top}>
-          {options.length === 0 && <span className="px-1 text-xs text-slate-400">ใช้ตอนนี้ไม่ได้</span>}
+          {options.length === 0 && <span className="px-1 text-xs text-slate-400">{t('ใช้ตอนนี้ไม่ได้')}</span>}
           {options.map((o) => (
             <button
               key={o.label}
@@ -2857,21 +2865,21 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
                     key={d}
                     type="button"
                     disabled={!ok}
-                    title={d < 0 ? 'ย้ายการ์ดไปทางซ้าย' : 'ย้ายการ์ดไปทางขวา'}
+                    title={d < 0 ? t('ย้ายการ์ดไปทางซ้าย') : t('ย้ายการ์ดไปทางขวา')}
                     onClick={(e) => {
                       e.stopPropagation();
                       useGame.getState().reorderHand(card.owner, order, cardId, i + d);
                     }}
                     className="flex-1 rounded bg-slate-700 py-0.5 text-xs font-bold text-slate-200 hover:bg-slate-600 disabled:opacity-30"
                   >
-                    {d < 0 ? '◀ ย้าย' : 'ย้าย ▶'}
+                    {d < 0 ? `◀ ${t('ย้าย')}` : `${t('ย้าย')} ▶`}
                   </button>
                 );
               })}
             </div>
           )}
           <button type="button" onClick={() => clickHandCard(cardId)} className="rounded px-2 py-0.5 text-xs text-slate-400 hover:bg-white/10">
-            ยกเลิก
+            {t('ยกเลิก')}
           </button>
         </HandMenuPortal>
       )}
@@ -3199,7 +3207,7 @@ export function HandFan({
   const arrow = (dir: -1 | 1) => (
     <button
       type="button"
-      aria-label={dir < 0 ? 'เลื่อนมือไปทางซ้าย' : 'เลื่อนมือไปทางขวา'}
+      aria-label={dir < 0 ? t('เลื่อนมือไปทางซ้าย') : t('เลื่อนมือไปทางขวา')}
       className={`pointer-events-auto absolute z-[60] flex h-14 w-9 items-center justify-center rounded-full bg-slate-950/80 text-yellow-200 shadow-lg ring-1 ring-yellow-300/50 hover:bg-slate-900 ${
         dir < 0 ? 'left-1' : 'right-1'
       } ${top ? 'top-12' : 'bottom-12'}`}
@@ -3289,7 +3297,7 @@ function HandDock({ player, exclude }: { player: PlayerId; exclude?: string[] })
     <button
       type="button"
       data-hand-dock
-      title={ex ? 'การ์ดในมือที่เหลือ: แตะเพื่อเปิดทั้งหมด' : 'แตะเพื่อเปิดการ์ดในมือ'}
+      title={ex ? t('การ์ดในมือที่เหลือ: แตะเพื่อเปิดทั้งหมด') : t('แตะเพื่อเปิดการ์ดในมือ')}
       onClick={() => useHandDock.setState({ centered: true })}
       className="group pointer-events-auto fixed right-[calc(var(--sidebar)+14px)] bottom-2 z-20 flex flex-col items-center gap-1 rounded-2xl px-2 pt-2 pb-1 transition hover:-translate-y-1"
     >
@@ -3310,7 +3318,7 @@ function HandDock({ player, exclude }: { player: PlayerId; exclude?: string[] })
         })}
       </div>
       <span className="rounded-full border border-sky-300/50 bg-slate-950/90 px-2.5 py-0.5 text-[11px] font-black whitespace-nowrap text-sky-100 shadow group-hover:border-sky-200 group-hover:text-white">
-        มือ {all.length} {ex ? `· อีก ${n} ใบ` : '· แตะเพื่อเปิด'}
+        {t('มือ {n}', { n: all.length })} {ex ? `· ${t('อีก {n} ใบ', { n })}` : `· ${t('แตะเพื่อเปิด')}`}
       </span>
     </button>
   );
@@ -3377,20 +3385,20 @@ function HandDockTip() {
       style={{ animation: 'fx-fade-in 0.3s ease-out both' }}
     >
       <div className="mb-1 flex items-center gap-1.5 font-black text-emerald-200">
-        <span className="rounded bg-emerald-400 px-1.5 text-[10px] text-slate-900">ใหม่</span>
-        เก็บการ์ดในมือไว้มุมขวาล่าง
+        <span className="rounded bg-emerald-400 px-1.5 text-[10px] text-slate-900">{t('ใหม่')}</span>
+        {t('เก็บการ์ดในมือไว้มุมขวาล่าง')}
       </div>
-      <p className="text-xs leading-snug text-slate-300">การ์ดในมือไม่บังสนาม แตะแผงที่มุมเพื่อเปิดดูกลางจอ · ตอนใช้ Flash การ์ดที่ใช้ได้จะเด้งขึ้นมาเอง · เปลี่ยนกลับได้ที่ ตั้งค่า → การเล่น</p>
+      <p className="text-xs leading-snug text-slate-300">{t('การ์ดในมือไม่บังสนาม แตะแผงที่มุมเพื่อเปิดดูกลางจอ · ตอนใช้ Flash การ์ดที่ใช้ได้จะเด้งขึ้นมาเอง · เปลี่ยนกลับได้ที่ ตั้งค่า → การเล่น')}</p>
       <div className="mt-2 flex justify-end gap-2">
         <button type="button" onClick={() => setPrefs({ handDockTipSeen: true })} className="rounded-full px-3 py-1 text-xs font-bold text-slate-400 hover:text-white">
-          ไว้ทีหลัง
+          {t('ไว้ทีหลัง')}
         </button>
         <button
           type="button"
           onClick={() => setPrefs({ handDock: true, handDockTipSeen: true })}
           className="rounded-full bg-emerald-400 px-3 py-1 text-xs font-black text-slate-900 hover:bg-emerald-300"
         >
-          ลองเลย
+          {t('ลองเลย')}
         </button>
       </div>
     </div>
@@ -3488,9 +3496,9 @@ export function BottomHand({ player }: { player: PlayerId }) {
           data-hand-collapse
           onClick={() => useHandDock.setState({ centered: false })}
           className="pointer-events-auto fixed right-[calc(var(--sidebar)+18px)] bottom-4 z-20 flex items-center gap-1.5 rounded-full border border-sky-300/60 bg-slate-950/90 px-3 py-1.5 text-xs font-black text-sky-100 shadow-lg transition hover:border-sky-200 hover:text-white"
-          title="เก็บการ์ดในมือไปที่มุมขวาล่าง"
+          title={t('เก็บการ์ดในมือไปที่มุมขวาล่าง')}
         >
-          เก็บมือ
+          {t('เก็บมือ')}
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="9 5 16 12 9 19" />
           </svg>
@@ -3542,12 +3550,12 @@ function LockCountBadge({ cardId, flip }: { cardId: string; flip?: boolean }) {
   const owner = useGame((s) => s.state.cards[cardId]?.owner);
   if (!lock) return null;
   // ฝั่งล่าง = เรา: ผู้ใช้เอฟเฟกต์อยู่ฝั่งเดียวกับเจ้าของการ์ดหรือไม่
-  const whose = (lock.by === owner ? !flip : !!flip) ? 'ของเรา' : 'ของคู่แข่ง';
+  const ownLock = lock.by === owner ? !flip : !!flip;
   return (
     <div
       data-arrow-avoid
       className={`pointer-events-auto absolute top-1/2 -left-3 z-[4] flex -translate-y-1/2 flex-col items-center rounded-md border border-emerald-300/80 bg-slate-950/90 px-1 py-0.5 leading-none text-emerald-200 shadow-[0_0_8px_rgba(52,211,153,0.6)] ${flip ? 'rotate-180' : ''}`}
-      title={`ฟื้นสภาพไม่ได้ จนกว่าเอนด์สเต็ป${whose}จะผ่านไปอีก ${lock.n} ครั้ง`}
+      title={ownLock ? t('ฟื้นสภาพไม่ได้ จนกว่าเอนด์สเต็ปของเราจะผ่านไปอีก {n} ครั้ง', { n: lock.n }) : t('ฟื้นสภาพไม่ได้ จนกว่าเอนด์สเต็ปของคู่แข่งจะผ่านไปอีก {n} ครั้ง', { n: lock.n })}
     >
       <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
         <rect x="2.2" y="5.3" width="7.6" height="5.2" rx="1" />
@@ -3638,7 +3646,7 @@ function AdventFan({ hostId, anchor, onClose }: { hostId: string; anchor: React.
     >
       <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold text-amber-200">
         <span className="rounded bg-amber-300 px-1 text-[10px] font-black text-slate-950">ADVENT</span>
-        การ์ดใต้ {ids.length} ใบ · 1 = ล่างสุด
+        {t('การ์ดใต้ {n} ใบ · 1 = ล่างสุด', { n: ids.length })}
       </div>
       <div className="flex gap-2">
         {ids.map((id, i) => (
@@ -3663,7 +3671,7 @@ function AdventFan({ hostId, anchor, onClose }: { hostId: string; anchor: React.
 
 /** BS30 Advent (煌臨): จำนวนการ์ดต้นทางที่ซ้อนอยู่ใต้การ์ดนี้ · ชี้ค้าง = ชื่อการ์ด · แตะ = พัดการ์ดต้นทาง */
 function AdventBadge({ cardId, flip, onToggle }: { cardId: string; flip?: boolean; onToggle: () => void }) {
-  const names = useGame((s) => (s.state.cards[cardId]?.advented ?? []).map((id) => db.get(s.state.cards[id]!.cardNo).name).join(' / '));
+  const names = useGame((s) => (s.state.cards[cardId]?.advented ?? []).map((id) => cardName(db.get(s.state.cards[id]!.cardNo))).join(' / '));
   if (!names) return null;
   const n = names.split(' / ').length;
   return (
@@ -3671,7 +3679,7 @@ function AdventBadge({ cardId, flip, onToggle }: { cardId: string; flip?: boolea
       data-arrow-avoid
       className={`group/adv pointer-events-auto absolute top-1/2 -right-3 z-[4] flex -translate-y-1/2 cursor-pointer items-center gap-1 rounded-full border border-amber-300/90 bg-slate-950/90 py-0.5 pr-1.5 pl-1 leading-none text-amber-100 shadow-[0_0_8px_rgba(251,191,36,0.6)] transition hover:bg-amber-300 hover:text-slate-950 ${flip ? 'rotate-180' : ''}`}
       data-advent-badge={cardId}
-      title={`การ์ดที่ซ้อนอยู่ใต้การ์ดนี้ (Advent): ${names} · แตะเพื่อดู`}
+      title={t('การ์ดที่ซ้อนอยู่ใต้การ์ดนี้ (Advent): {names} · แตะเพื่อดู', { names })}
       onClick={(e) => {
         e.stopPropagation();
         onToggle();
@@ -3682,8 +3690,8 @@ function AdventBadge({ cardId, flip, onToggle }: { cardId: string; flip?: boolea
         <rect x="7" y="2.5" width="9" height="12" rx="1.5" />
         <path d="M4 6v10.5A1.5 1.5 0 0 0 5.5 18H12" />
       </svg>
-      <span className="text-[11px] font-black whitespace-nowrap">ใต้ ×{n}</span>
-      <span className="hidden text-[11px] font-black whitespace-nowrap group-hover/adv:inline">· ดู</span>
+      <span className="text-[11px] font-black whitespace-nowrap">{t('ใต้ ×{n}', { n })}</span>
+      <span className="hidden text-[11px] font-black whitespace-nowrap group-hover/adv:inline">· {t('ดู')}</span>
     </div>
   );
 }

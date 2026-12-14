@@ -1,0 +1,305 @@
+{
+  "BS20-X07": {
+    "th": "ดาบกระดูกแห่งอาชญากร เอ็กซิคิวชันเนอร์",
+    "name": "Criminal's Bone Sword Executioner",
+    "effects": [
+      "Immortality: Undead [Either Attack Step]: This Brave card in your trash can be summoned when one of your [Undead] Spirits is destroyed.",
+      "[Braved] (When Attacking/Blocking): You can destroy this Brave to have your opponent choose and destroy 1 of their own Spirits."
+    ]
+  },
+  "BS20-X08": {
+    "th": "ดาบเทพแห่งปีกแสง แองเจลิคฟีเธอร์",
+    "name": "Light-Winged Divine Sword Angelic Feather",
+    "effects": [
+      "Charge: [BP- effects] that are not from your Ultimates get an additional -1000.",
+      "[Braved] Charge: [BP- effects] that are not from your Ultimates get an additional -1000.",
+      "[Braved] (When Attacking): This turn, 1 opposing Spirit gets BP -3000. When that opposing Spirit becomes BP 0 as the first one of the turn, this Spirit refreshes."
+    ]
+  },
+  "BS22-X08": {
+    "th": "ดาบสวรรค์แห่งจินตนาการ ทไวไลท์-แฟนตาเซีย",
+    "name": "Imagination's Heavenly Sword Twilight-Fantasia",
+    "effects": [
+      "(When this Brave is Summoned): When your Life is 5 or less, you can put 1 core from your Reserve onto your Life.",
+      "[Braved] (When Attacking): When this Spirit is blocked by an opposing Spirit, this Spirit refreshes. When this Spirit is not blocked, put 1 core from the Void onto your Life."
+    ]
+  },
+  "BS23-X08": {
+    "th": "ดาบวิญญาณประกายม่วง ไลท์นิ่ง-ชิออน",
+    "name": "Purple-Gleam Spirit Sword Lightning-Shion",
+    "effects": [
+      "(When this Brave is Summoned): Send 1 core on your opponent's Spirits to your opponent's Reserve. Draw 1 card.",
+      "[Braved] Charge: [Core Removal effects] to the Reserve that are not from your Ultimates remove 1 more core.",
+      "[Braved] (When Attacking): This Spirit is treated as colorless."
+    ]
+  },
+  "BS32-C057": {
+    "th": "โอริงามิ มังคี",
+    "name": "Origami Mangi",
+    "effects": [
+      "[Braved] Catalyze: All Colors (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your Soul Bursts."
+    ]
+  },
+  "BS32-M060": {
+    "th": "ฮิเมะเนโกะ",
+    "name": "Himeneko",
+    "effects": [
+      "[Braved] (When Attacking): Your opponent cannot block unless they send 2 cores from their Reserve to their trash. When this Spirit has a Soul Core on it, also draw 1 card."
+    ]
+  },
+  "BS32-C074": {
+    "th": "ดาร์คอินิทิเอชัน",
+    "name": "Dark Initiation",
+    "effects": [
+      "You can destroy any number of your Spirits to, for each of your Spirits destroyed, return 1 Spirit card from your trash to your hand.",
+      "This turn, 1 Spirit gets BP +2000."
+    ]
+  },
+  "BS32-U075": {
+    "th": "ไยมายากระชากวิญญาณ",
+    "name": "Soul-Snatching Illusory Web",
+    "effects": [
+      "[Soul Burst] After one of your Spirits/Ultimates is destroyed by the opponent: Destroy 1 exhausted opposing Spirit. Then, you can pay this card's cost to activate its Flash effect.",
+      "Send 1 core on your opponent's Spirits to your opponent's Reserve. When a Spirit is depleted by this effect, draw 1 card."
+    ]
+  },
+  "BS32-C080": {
+    "th": "โยไร สปาร์ค",
+    "name": "Yorai Spark",
+    "effects": [
+      "[Soul Burst] After you lose Life: This turn, 2 opposing Spirits get BP -5000. Destroy all Spirits that became BP 0 due to this effect. Then, you can pay this card's cost to activate its Flash effect.",
+      "Draw 1 card. This turn, 1 Spirit gets BP +2000."
+    ]
+  },
+  "BS32-C081": {
+    "th": "ลำแสงวิญญาณสวรรค์ศักดิ์สิทธิ์",
+    "name": "Sacred Heavenly Spirit Beam",
+    "effects": [
+      "Choose 1 opposing Spirit/Ultimate. This turn, that Spirit/Ultimate cannot attack or block. If a Soul Core was used to pay the cost, the targeting of this effect becomes: for each 1 [War Princess] Spirit you have, choose 1 opposing Spirit/Ultimate instead."
+    ]
+  },
+  "BS32-R063": {
+    "th": "No.32 ไอส์แลนด์รูท",
+    "name": "No.32 Island Route",
+    "effects": [
+      "(When Deployed): Draw 1 card.",
+      "[Opponent's Attack Step]: When an opposing Spirit attacks, you can put the Soul Core on this Nexus onto one of your Spirits to send 2 cores on 1 opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BS32-C064": {
+    "th": "หุบเขาควันม่วง",
+    "name": "Purple Smoke Valley",
+    "effects": [
+      "(When Deployed): You can summon 1 [Beast Spirit] Spirit card with cost 6 or less from your trash without paying its cost.",
+      "[Your Attack Step]: When one of your [Beast Spirit]/[Night Fiend] Spirits attacks, send 1 core on your opponent's Spirits to your opponent's Reserve."
+    ]
+  },
+  "BS32-C068": {
+    "th": "ประตูปราสาทแห่งแคว้นบุปผาเหลือง",
+    "name": "Castle Gate of the Yellow Blossom Domain",
+    "effects": [
+      "[Your Start Step]: You can put 1 Spirit card/Magic card from your hand in your Removed Zone face-up to draw 1 card. Until the end of the game, cards put face-up this way can be used as if they were in your hand.",
+      "[Opponent's Turn]: Destroy all red/green/blue Spirits/Ultimates that are refreshed by effects of Spirits/Ultimates/Magic."
+    ]
+  },
+  "BS32-U069": {
+    "th": "No.11 ทิพบอล",
+    "name": "No.11 Tipball",
+    "effects": [
+      "[Either Attack Step]: When you use a Magic card, this turn, 1 of your Spirits gets BP +3000.",
+      "(At the Start of the Opponent's Attack Step): You can put the Soul Core on this Nexus onto one of your Spirits to, this turn, treat all Spirits/Ultimates with 2 or more Gems as having 0 Gems."
+    ]
+  },
+  "BS32-X02": {
+    "th": "ราชาวิญญาณเทพ อาเมะโอชิโนะมิโคโตะ",
+    "name": "Divine Spirit King Ameoshino-Mikoto",
+    "effects": [
+      "This Spirit card in your trash is treated as having cost 4.",
+      "If this Spirit has a Soul Core on it, all opposing Spirits with cost 0/2/4/7 get LV cost +3.",
+      "(When Attacking): Return 1 purple card from your trash to your hand. When the card returned to your hand this way is a [Master]/[Retainer] card, your opponent chooses and destroys 1 of their own Spirits."
+    ]
+  },
+  "BS32-X05": {
+    "th": "แม่ทัพโยวไค คาฉะเนโกะ-อิคุสะ",
+    "name": "Yokai Commander Kashaneko-Ikusa",
+    "effects": [
+      "[Either Attack Step]: All your [Master]/[Yokai] Spirit cards are also treated as Magic cards with the effect \"[Flash] Choose 1 opposing Spirit. This turn, that Spirit cannot attack or block.\"",
+      "[Your Attack Step]: If this Spirit has a Soul Core on it, when a Spirit card is used as a Magic card, after that effect resolves, you can summon that Spirit card without paying its cost."
+    ]
+  },
+  "BS32-C010": {
+    "th": "ยักษ์วิญญาณ",
+    "name": "Spirit Ogre",
+    "effects": [
+      "(When Destroyed): When this Spirit has a Soul Core on it, draw 1 card."
+    ]
+  },
+  "BS32-U011": {
+    "th": "องเมียววาราชิ",
+    "name": "Onmyou Warashi",
+    "effects": [
+      "If this Spirit has a Soul Core on it, this Spirit cannot attack, and is unaffected by effects of your opponent.",
+      "[Either Main Step]: When any player would put a core from the Void by an effect, they do not take it from the Void, but take it from the Life of the owner of that effect instead. All players cannot activate Bursts due to losing Life from this effect."
+    ]
+  },
+  "BS32-C012": {
+    "th": "หมูป่าควันม่วง",
+    "name": "Purple Smoke Boar",
+    "effects": [
+      "(When Summoned): You can discard 1 Spirit card from your hand to draw 1 card."
+    ]
+  },
+  "BS32-C013": {
+    "th": "ชิคิงามิ ชูวไค",
+    "name": "Shikigami Shuukai",
+    "effects": [
+      "This Spirit card in your trash is treated as having cost 2.",
+      "(When Attacking): You can choose to attack 1 opposing Spirit with 2 cores or less. When this Spirit has a Soul Core on it, also draw 1 card."
+    ]
+  },
+  "BS32-C014": {
+    "th": "ผู้ใช้ศาสตร์มายา ชิมอน",
+    "name": "Illusion Arts User Shimon",
+    "effects": [
+      "(When Summoned): Send 2 cores on 1 opposing Spirit to your opponent's Reserve.",
+      "Catalyze: All Colors (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your Soul Bursts."
+    ]
+  },
+  "BS32-C015": {
+    "th": "ชิคิงามิ การัน",
+    "name": "Shikigami Karan",
+    "effects": []
+  },
+  "BS32-U016": {
+    "th": "พยัคฆ์ควันม่วง",
+    "name": "Purple Smoke Tiger",
+    "effects": [
+      "When this Spirit card is put into the trash from the deck by a [Deck Discard effect] of any player or by an opposing U Trigger, it can be summoned without paying its cost.",
+      "(When Attacking): You can discard up to 3 cards from your hand to, for each card discarded, send 1 core on 1 opposing Spirit to your opponent's trash."
+    ]
+  },
+  "BS32-R017": {
+    "th": "โยวจุทสึชิ ยาคุโมะ",
+    "name": "Youjutsushi Yakumo",
+    "effects": [
+      "(When Summoned): If a Soul Core was used to pay the summon cost, you can summon any number of Spirit cards from your trash without paying their costs, as long as their total cost is 6 or less.",
+      "[Your Attack Step]: When one of your [Cursed Demon]/[Night Fiend] Spirits is destroyed, destroy 1 exhausted opposing Spirit."
+    ]
+  },
+  "BS32-M018": {
+    "th": "มิโกะเบื้องหลัง รินเนะ",
+    "name": "Behind-the-Scenes Miko Rinne",
+    "effects": [
+      "(When Attacking): Send 2 cores on your opponent's Spirits to your opponent's Reserve.",
+      "[Your Attack Step]: If this Spirit has a Soul Core on it, when one of your [Master]/[Retainer] Spirits attacks, refreshed opposing Spirits cannot block, exhausted opposing Spirits can block, and when blocking, that opposing Spirit refreshes."
+    ]
+  },
+  "BS32-C037": {
+    "th": "เคอุเคเก็น",
+    "name": "Keukegen",
+    "effects": []
+  },
+  "BS32-C038": {
+    "th": "เซ็นโงคุฮิเมะ มิซึคิ",
+    "name": "The SengokuPrincess Mizuki",
+    "effects": [
+      "[Either Attack Step]: When you use a Magic card, after that effect resolves, return 1 [War Princess] Spirit card from your trash to your hand."
+    ]
+  },
+  "BS32-M039": {
+    "th": "เซ็นโงคุฮิเมะ ชาร์ล",
+    "name": "The SengokuPrincess Turel",
+    "effects": [
+      "[Either Attack Step]: When you use a Magic card from your hand, after that effect resolves, you can put that Magic card in your Removed Zone face-up. Until the end of the game, cards put face-up this way can be used as if they were in your hand.",
+      "When this Spirit is destroyed by an opposing effect, it stays on the field exhausted."
+    ]
+  },
+  "BS32-U040": {
+    "th": "ยูคิเกิร์ล",
+    "name": "Yuki Girl",
+    "effects": [
+      "This Spirit card is also treated as a Magic card.",
+      "When this battle ends, if you have 2 Life cores or less, end the Attack Step."
+    ]
+  },
+  "BS32-C041": {
+    "th": "คินชาจิ",
+    "name": "Kinshachi",
+    "effects": [
+      "Holy Life (When Attacking): When your opponent's Life takes damage from this Spirit's attack, put 1 core from the Void onto your Life.",
+      "[Your Attack Step]: All your Spirits with Holy Life cannot be blocked by opposing Ultimates."
+    ]
+  },
+  "BS32-C042": {
+    "th": "นักดาบบิวะ โบคุโบคุ",
+    "name": "Biwa Swordsman Bokuboku",
+    "effects": [
+      "This Spirit card is also treated as a Magic card.",
+      "This turn, 1 opposing Spirit gets BP -4000. Destroy a Spirit that became BP 0 due to this effect."
+    ]
+  },
+  "BS32-U043": {
+    "th": "เซ็นโงคุฮิเมะ คุสุโนะฮะ",
+    "name": "The SengokuPrincess Kusunoha",
+    "effects": [
+      "Catalyze: All Colors (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your Soul Bursts.",
+      "(When Attacking): You can set 1 card with a Burst effect from your Removed Zone."
+    ]
+  },
+  "BS32-R044": {
+    "th": "สมิงโยวไค นุเอะ",
+    "name": "Yokai Beast Nue",
+    "effects": [
+      "[Your Attack Step]: All your [Master]/[Retainer] Spirits gain \"Holy Life (When Attacking) When your opponent's Life takes damage from this Spirit's attack, put 1 core from the Void onto your Life.\"",
+      "[Your Attack Step]: When your opponent's Life takes damage from an attack by one of your [Master]/[Retainer] Spirits, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS32-M045": {
+    "th": "เซ็นโงคุฮิเมะ คุอง",
+    "name": "The SengokuPrincess Kuon",
+    "effects": [
+      "[Soul Burst] After an opposing Spirit/Ultimate attacks: Put 1 core from the Void onto your Life. If this Burst was activated by Catalyze, also choose 1 color and return all Magic cards of the chosen color from your trash to your hand. After this effect resolves, summon this Spirit card without paying its cost.",
+      "[Either Attack Step]: When you use a Magic card, this turn, 1 opposing Spirit gets BP -10000."
+    ]
+  },
+  "BSC21-M005": {
+    "th": "ดาบภูต มุราซาเมะ",
+    "name": "Phantom Sword Murasame",
+    "effects": [
+      "[Soul Burst] After one of your Spirits is destroyed/depleted by the opponent: Send 3 cores on 1 opposing Spirit to your opponent's Reserve. After this effect resolves, summon this Brave card without paying its cost.",
+      "[Braved] Flash (When Attacking): You can move 1 core on an opposing Spirit onto another opposing Spirit to draw 1 card. (Once per turn)"
+    ]
+  },
+  "BSC21-U009": {
+    "th": "ฮิเมะสึรุอิจิมอนจิ",
+    "name": "Himetsuru Ichimonji",
+    "effects": [
+      "[Soul Burst] After you lose Life: Return 1 yellow card from your trash to your hand. After this effect resolves, summon this Brave card without paying its cost.",
+      "This Brave/This Brave card is not counted in the number of Braves that your \"Sacred Sword Princess Shiru\" can be Braved with."
+    ]
+  },
+  "BSC21-M010": {
+    "th": "ดาบชีพอัสนี มิคาซึกิ",
+    "name": "Lightning-Life Sword Mikazuki",
+    "effects": [
+      "[Soul Burst] After one of your Spirits is destroyed/depleted by the opponent: This turn, all opposing Spirits/Nexuses lose all effects and cannot gain additional ones. After this effect resolves, summon this Brave card without paying its cost.",
+      "[Braved] (When Attacking/Blocking): When the battle ends, you can set 1 card with a Burst effect from your hand to refresh this Spirit. (Once per turn)"
+    ]
+  },
+  "BSC21-U001": {
+    "th": "ภูตผีดาบศักดิ์สิทธิ์ อีเกล็น",
+    "name": "Sacred Sword Phantom Eglen",
+    "effects": [
+      "(When Summoned): You can summon 1 [Saber] Brave card from your trash without paying its cost.",
+      "Catalyze: All Colors (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your Soul Bursts."
+    ]
+  },
+  "BSC21-X03": {
+    "th": "เจ้าหญิงดาบศักดิ์สิทธิ์ ชีรุ",
+    "name": "Sacred Sword Princess Shiru",
+    "effects": [
+      "(When Summoned): You can reveal up to 5 cards from the top of your deck. Add all cards with a Burst effect among the revealed cards to your hand. Discard the rest.",
+      "Catalyze: All Colors (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your Soul Bursts. After that Burst is activated, this Spirit cannot be blocked by opposing Spirits with cost equal to or less than this Spirit's."
+    ]
+  }
+}

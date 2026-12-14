@@ -1,0 +1,355 @@
+{
+  "BS28-C020": {
+    "th": "คาเมจูจิ แห่งสี่เกราะสวรรค์",
+    "name": "Kamejuji of the Four Heavenly Armors",
+    "effects": [
+      "Any number of [Kamejuji of the Four Heavenly Armors] cards can be included in your deck.",
+      "(When Summoned): Put 1 core from the Void on this Spirit."
+    ]
+  },
+  "BS28-C021": {
+    "th": "ทานุกริน",
+    "name": "Tanugrin",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on your red Spirit. Rush: <Red Gem> (While you have a red Gem, the effects below activate) (1 red Gem): Destroy 1 opposing Nexus. (2 red Gems): Destroy 1 opposing Spirit with 4000 BP or less."
+    ]
+  },
+  "BS28-C022": {
+    "th": "ไนฟ์ซิเคดา",
+    "name": "Knife Cicada",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void into your Reserve. When you have a Burst set, also exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS28-C023": {
+    "th": "โฮตารุฮิเมะ แห่งสี่เกราะสวรรค์",
+    "name": "Hotaruhime of the Four Heavenly Armors",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "While one of your Spirits with \"Four Heavenly Armors\" in its card name is in battle, your opponent cannot activate Bursts."
+    ]
+  },
+  "BS28-C024": {
+    "th": "แคนเซอร์ด-รีเวิร์ส",
+    "name": "Cancered-Reverse",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on this Spirit. Also, put 1 core from the Void on your [Star General] Spirit other than this Spirit.",
+      "[Your Attack Step]: When an attack by one of your Braved [Star General] Spirits reduces your opponent's Life, send 1 core from your opponent's Life to their trash."
+    ]
+  },
+  "BS28-U025": {
+    "th": "ไดโกกุ แห่งสี่เกราะสวรรค์",
+    "name": "Daigoku of the Four Heavenly Armors",
+    "effects": [
+      "(When Summoned): You can discard your entire hand (at least 1 card) to draw cards equal to the number of cards in your opponent's hand.",
+      "[Your Attack Step]: When one of your Spirits with \"Four Heavenly Armors\" in its card name is destroyed by the opponent, you can send 1 core on that destroyed Spirit to your trash to have it stay on the field refreshed."
+    ]
+  },
+  "BS28-C026": {
+    "th": "ชิวาวังโกะ",
+    "name": "Chiwawanko",
+    "effects": [
+      "After you lose Life: Put 1 core from the Void into your Reserve. When you have a green Ultimate, also exhaust 2 opposing Spirits. After this effect resolves, summon this Spirit card without paying its cost."
+    ]
+  },
+  "BS28-M027": {
+    "th": "ไรดีน-วูล์ฟ",
+    "name": "Raiden-Wolf",
+    "effects": [
+      "After one of your Spirits/Ultimates is destroyed by the opponent: Exhaust 1 opposing Spirit. Also, refresh 1 of your [Beast Arms] Ultimates. After this effect resolves, summon this Spirit card without paying its cost.",
+      "(When Attacking): You can exhaust 1 opposing Spirit with cost 4 or less to refresh this Spirit."
+    ]
+  },
+  "BS28-X01": {
+    "th": "จักรพรรดิเกราะปฐมกาล",
+    "name": "Primordial Armor Emperor",
+    "effects": [
+      "After you lose Life: When your Life is 3 or less, exhaust 1 opposing Spirit/Ultimate. After this effect resolves, summon this Spirit card without paying its cost.",
+      "(When Attacking): You can summon 1 [Insectoid] Spirit card from your hand without paying its cost to refresh this Spirit. (Once per turn)"
+    ]
+  },
+  "BS28-C036": {
+    "th": "คาจิคาจิอุซางิ",
+    "name": "Kajikaji Usagi",
+    "effects": [
+      "(When Destroyed/Depleted by the Opponent): Draw 1 card. When you have a Burst set, also refresh 1 of your yellow Spirits."
+    ]
+  },
+  "BS28-C037": {
+    "th": "คาจิคาจิทานุกิ",
+    "name": "Kajikaji Tanuki",
+    "effects": [
+      "Spirit Soul: Red/Yellow — When you summon an Ultimate card, this Spirit gains 1 additional red/yellow Gem.",
+      "This Spirit's color and Gems are also treated as red."
+    ]
+  },
+  "BS28-U038": {
+    "th": "นักร้อง มาร์ล",
+    "name": "Singer Marl",
+    "effects": [
+      "Flash [Either Attack Step]: You can exhaust this Spirit to give 1 of your [Diva] Spirits in battle BP +3000.",
+      "This Spirit is also Team Shiny Heart and Team Absolute."
+    ]
+  },
+  "BS28-C039": {
+    "th": "เคปเพนตันฝึกหัด",
+    "name": "Apprentice Cape Penton",
+    "effects": [
+      "[Your Attack Step]: All your Spirits with \"Penton\" in their card names cannot be blocked by opposing Ultimates."
+    ]
+  },
+  "BS28-C040": {
+    "th": "ปริ๊นเซส ฮาจิคาซึกิ",
+    "name": "Princess Hachikazuki",
+    "effects": [
+      "When one of your set Bursts is discarded by the opponent, if that card is a Magic card, you can activate that Burst ignoring its condition.",
+      "When this Spirit is destroyed by the opponent, you can have this Spirit stay on the field exhausted."
+    ]
+  },
+  "BS28-C041": {
+    "th": "สัตว์ศักดิ์สิทธิ์ ไคจิ",
+    "name": "Sacred Beast Kaiji",
+    "effects": [
+      "[Your Attack Step]: All your [Illusion Beast] Spirits cannot be blocked by opposing LV1 Spirits. While you have a Burst set, also all your [Illusion Beast] Spirits cannot be blocked by opposing LV2 Spirits."
+    ]
+  },
+  "BS28-C042": {
+    "th": "นักวิชาการภูต ซาเคีย",
+    "name": "Sprite Scholar Sakia",
+    "effects": [
+      "(When Summoned): Reveal the top 4 cards of your deck. Add 1 Magic card from the revealed cards to your hand. Return the remaining cards to the top of your deck in any order.",
+      "[Either Attack Step]: All cost reduction symbols on all Magic cards in your hand are also treated as yellow."
+    ]
+  },
+  "BS28-R043": {
+    "th": "ผู้บัญชาการนักร้อง มิเรฟา",
+    "name": "Singer Commander Mirefa",
+    "effects": [
+      "After you lose Life: Summon this Spirit card without paying its cost.",
+      "When this card is set and is discarded by your opponent, return 1 opposing Spirit to the bottom of its owner's deck.",
+      "While you have a Burst set, the Gems of your [Diva] Spirits become 2 yellow Gems."
+    ]
+  },
+  "BS28-M044": {
+    "th": "นางฟ้าปืนใหญ่ คาน่อน",
+    "name": "Cannon Angel Canon",
+    "effects": [
+      "After you lose Life: When your Life is 3 or less, this turn, all opposing Spirits/Ultimates get BP -10000. Destroy all Spirits/Ultimates that became BP 0 due to this effect. After this effect resolves, summon this Spirit card without paying its cost.",
+      "When an opposing Spirit/Ultimate becomes BP 0, destroy all of those Spirits/Ultimates."
+    ]
+  },
+  "BS28-C045": {
+    "th": "นักรบสมิง โอเซล็อต",
+    "name": "Beast Warrior Ocelot",
+    "effects": [
+      "Spirit Soul: Blue — When you summon an Ultimate card, this Spirit gains 1 additional blue Gem.",
+      "[Your Attack Step]: All your Spirits with \"Beast Warrior\" in their card names get BP +2000."
+    ]
+  },
+  "BS28-C046": {
+    "th": "ทวินเน็คไฮดรา",
+    "name": "Twin-Neck Hydra",
+    "effects": [
+      "While this Spirit card is in your trash, when one of your [Reborn] Ultimates is summoned, return this Spirit card to your hand.",
+      "(When Attacking): Put 1 core from the Void on your Ultimate."
+    ]
+  },
+  "BS28-U047": {
+    "th": "นักรบสมิง โคโยตี้",
+    "name": "Beast Warrior Coyote",
+    "effects": [
+      "(When Attacking): Draw 2 cards. Then, discard 2 cards from your hand."
+    ]
+  },
+  "BS28-C048": {
+    "th": "หัวหน้าโจรสลัด เอ็ดการ์",
+    "name": "Pirate Chief Edgar",
+    "effects": [
+      "(When Summoned): You can summon 1 Spirit card with Summon Bolt and cost 3 or less from your trash without paying its cost.",
+      "[Your Attack Step]: All your [Warrior Spirit] Spirits/Ultimates get BP +2000."
+    ]
+  },
+  "BS28-M049": {
+    "th": "เสนาธิการโจรสลัด เซฟาส",
+    "name": "Pirate Chief of Staff Cephas",
+    "effects": [
+      "After one of your Spirits/Ultimates is destroyed by the opponent: You can return 1 [Warrior Spirit] Spirit card/Ultimate card from your trash to your hand to summon this Spirit card without paying its cost.",
+      "Summon Bolt: Cost 4/8 (When Attacking/Blocking): When the battle ends, you can destroy this Spirit to summon 1 Spirit card with cost 4 or 8 and the same family as this Spirit from your hand without paying its cost."
+    ]
+  },
+  "BS28-R050": {
+    "th": "นักรบสมิง อามูร์",
+    "name": "Beast Warrior Amur",
+    "effects": [
+      "After you lose Life: Destroy 1 opposing Spirit with cost 6 or less. After this effect resolves, summon this Spirit card without paying its cost.",
+      "[Either Attack Step]: While one of your [Supreme Dragon] Ultimates is in battle, your opponent cannot use Magic cards."
+    ]
+  },
+  "BS28-C051": {
+    "th": "สัตว์ทะเลยักษ์ สเตลลาร์",
+    "name": "Giant Sea Beast Stellar",
+    "effects": [
+      "Assault: 3 (When Attacking): Up to 3 times per turn, you can exhaust 1 of your Nexuses to refresh this Spirit."
+    ]
+  },
+  "BS28-C052": {
+    "th": "คริสตัลไฮดรา",
+    "name": "Crystal Hydra",
+    "effects": [
+      "After your opponent's hand increases by an opposing effect: When your opponent has 5 or more cards in hand, your opponent discards cards from their hand until 3 cards remain. After this effect resolves, summon this Spirit card without paying its cost."
+    ]
+  },
+  "BS28-U053": {
+    "th": "อัลติเมท แอสซาซิน-ดราก้อน",
+    "name": "Ultimate-Assassin-Dragon",
+    "effects": [
+      "Cards cannot be discarded from the decks of any player.",
+      "U Trigger (When Attacking): When U Trigger hits, destroy 1 opposing Spirit with a (When Summoned) effect. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS28-U054": {
+    "th": "จ้าวเพลิงสูงสุด ริวแมน เบิร์ส",
+    "name": "Supreme Flame Lord Ryuman Burst",
+    "effects": [
+      "U Hand: Red — When a red card in your hand meets the conditions of a Burst, you can activate that Burst from your hand. (U Hand is unaffected by opposing \"cannot activate Bursts\" effects, and can be used once per turn.)",
+      "(When Attacking): Destroy 1 opposing Nexus."
+    ]
+  },
+  "BS28-X03": {
+    "th": "อัลติเมท มุเก็นดราก้อน",
+    "name": "Ultimate-Mugen Dragon",
+    "effects": [
+      "Double U Trigger (When Attacking): For each time the U Trigger hits, this Ultimate gains 1 additional red Gem. Double Hit: When the U Trigger hits 2 times, also destroy all opposing Spirits with 5000 BP or less. (Double U Trigger: Put the top 2 cards of your opponent's deck into the trash. Each card with a cost lower than this Ultimate's is treated as a hit.)",
+      "Ultimate Energy [Your Attack Step]: All your [Reborn]/[Next Generation] Ultimates except \"Ultimate-Mugen Dragon\" gain 1 additional red Gem."
+    ]
+  },
+  "BS28-U059": {
+    "th": "อัลติเมท เจโรนิมอนด์",
+    "name": "Ultimate-Geronimond",
+    "effects": [
+      "Cards cannot be discarded from the decks of any player.",
+      "U Trigger (At the Start of the Opponent's Attack Step): When U Trigger hits, this turn, all your Ultimates are unaffected by effects of opposing Magic. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS28-U060": {
+    "th": "สวรรค์เหล็กกล้า โกลเด้นบัฟฟาโล่",
+    "name": "Steel Heaven Golden Buffalo",
+    "effects": [
+      "U Hand: White — When a white card in your hand meets the conditions of a Burst, you can activate that Burst from your hand. (U Hand is unaffected by opposing \"cannot activate Bursts\" effects, and can be used once per turn.)",
+      "(When Blocking): Return 1 opposing Spirit to its owner's hand."
+    ]
+  },
+  "BS28-X06": {
+    "th": "สมิงจักรกลรุ่นใหม่ บลิซซา-ไลก้า",
+    "name": "Next-Generation Mech Beast Blizza-Laika",
+    "effects": [
+      "After an opposing Spirit/Ultimate attacks: When your Life is 3 or less, return 1 opposing Spirit to the top of its owner's deck. After this effect resolves, summon this Ultimate card without paying its cost.",
+      "U Trigger (When Attacking): When U Trigger hits, this Ultimate cannot be blocked by opposing Spirits. When this Ultimate reduces your opponent's Life, refresh this Ultimate. (Once per turn) (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS28-U055": {
+    "th": "สวรรค์มืด อิบลีส",
+    "name": "Dark Heaven Iblis",
+    "effects": [
+      "(When Summoned): Draw 1 card.",
+      "U Hand: Purple — When a purple card in your hand meets the conditions of a Burst, you can activate that Burst from your hand. (U Hand is unaffected by opposing \"cannot activate Bursts\" effects, and can be used once per turn.)"
+    ]
+  },
+  "BS28-R056": {
+    "th": "อัลติเมท แลนซ์ล็อต",
+    "name": "Ultimate-Lancelot",
+    "effects": [
+      "After one of your Spirits/Ultimates is destroyed by the opponent: You can summon 1 [Demon Shadow] Spirit card from your trash without paying its cost. After this effect resolves, summon this Ultimate card without paying its cost.",
+      "U Trigger (At the Start of the Opponent's Attack Step): When U Trigger hits, this turn, all opposing Spirits that have a card under them cannot attack. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS28-X04": {
+    "th": "อัลติเมท อาเธอร์",
+    "name": "Ultimate-Arthur",
+    "effects": [
+      "After you lose Life: Summon this Ultimate card without paying its cost. Then, when your Life is 2 or less, send 2 cores on opposing Spirits to the Void.",
+      "U Trigger (When Attacking): When U Trigger hits, destroy 1 exhausted opposing Spirit/Ultimate. If this effect destroys a Spirit, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS28-U057": {
+    "th": "อัลติเมท โชคัตสึเรียว",
+    "name": "Ultimate-Shokatsuryo",
+    "effects": [
+      "After one of your Spirits/Ultimates is destroyed by the opponent: Summon this Ultimate card without paying its cost. Then, when your hand has 2 or less cards, exhaust all opposing Spirits.",
+      "U Trigger (When Attacking): When U Trigger hits, refresh all your Spirits. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS28-U058": {
+    "th": "สวรรค์อัสนี ธันเดอร์-วูล์ฟ",
+    "name": "Lightning Heaven Thunder-Wolf",
+    "effects": [
+      "(When Summoned): Put 2 cores from the Void into your Reserve.",
+      "U Hand: Green — When a green card in your hand meets the conditions of a Burst, you can activate that Burst from your hand. (U Hand is unaffected by opposing \"cannot activate Bursts\" effects, and can be used once per turn.)"
+    ]
+  },
+  "BS28-X05": {
+    "th": "อัลติเมท เซย์ริวบิ",
+    "name": "Ultimate-Seiryubi",
+    "effects": [
+      "[Either Attack Step]: When you have 5 or more cores in your trash, put all cores in your trash on your Ultimate/field/Reserve as you like, to summon this Ultimate card from your hand without paying its cost.",
+      "U Trigger (When Attacking/Blocking): When U Trigger hits, exhaust 1 opposing Spirit/Ultimate. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS28-U061": {
+    "th": "สวรรค์วารี ปริ๊นเซส-โอโตะ",
+    "name": "Water Heaven Princess-Oto",
+    "effects": [
+      "U Hand: Yellow — When a yellow card in your hand meets the conditions of a Burst, you can activate that Burst from your hand. (U Hand is unaffected by opposing \"cannot activate Bursts\" effects, and can be used once per turn.)",
+      "When this Ultimate is destroyed by the opponent, you can exhaust 1 of your yellow Spirits to have this Ultimate stay on the field exhausted."
+    ]
+  },
+  "BS28-M062": {
+    "th": "อัลติเมท ช็อคโกดรา",
+    "name": "Ultimate-Chocodra",
+    "effects": [
+      "After one of your Spirits is destroyed by the opponent: Summon this Ultimate card without paying its cost.",
+      "U Trigger (When Attacking): When U Trigger hits, you can summon 1 [Reborn] Ultimate card from your hand without paying its cost. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "[Your Attack Step]: All your [Supreme Dragon] Ultimates, when destroyed by an opposing effect, stay on the field exhausted."
+    ]
+  },
+  "BS28-X07": {
+    "th": "อัลติเมท คางุยะ",
+    "name": "Ultimate-Kaguya",
+    "effects": [
+      "After you lose Life: Put 1 core from the Void onto your Life. This turn, all opposing Spirits cannot attack. After this effect resolves, summon this Ultimate card without paying its cost.",
+      "U Trigger (When Attacking): When U Trigger hits, return all opposing LV2 Spirits to their owner's hand. When a Spirit is returned to the hand by this effect, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS28-U063": {
+    "th": "อัลติเมท เอลจิเนียส",
+    "name": "Ultimate-Elginius",
+    "effects": [
+      "[Your Main Step]: All your Ultimate Gems are also treated as red/blue Gems.",
+      "U Trigger (When Attacking): When U Trigger hits, destroy 1 opposing Spirit with cost 7 or less. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS28-U064": {
+    "th": "สวรรค์สมิง ยูกิเฮียวดอร์",
+    "name": "Beast Heaven Yukihyodor",
+    "effects": [
+      "U Hand: Blue — When a blue card in your hand meets the conditions of a Burst, you can activate that Burst from your hand. (U Hand is unaffected by opposing \"cannot activate Bursts\" effects, and can be used once per turn.)",
+      "(When Attacking): Draw 2 cards. Then, discard 2 cards from your hand."
+    ]
+  },
+  "BS28-M065": {
+    "th": "อัลติเมท ซีซาร์",
+    "name": "Ultimate-Caesar",
+    "effects": [
+      "After you lose Life: Destroy 2 opposing Spirits with Rush. After this effect resolves, summon this Ultimate card without paying its cost.",
+      "U Trigger (When Attacking): When U Trigger hits, your opponent cannot enter the [Main Step] of their next turn. This hit effect can activate once per game. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS28-X08": {
+    "th": "อัลติเมท ดรายแอน",
+    "name": "Ultimate-Dryan",
+    "effects": [
+      "Double U Trigger (When Attacking): For each time the U Trigger hits, this Ultimate is treated as having 1 higher LV. Double Hit: When the U Trigger hits 2 times, also refresh this Ultimate. (Double U Trigger: Put the top 2 cards of your opponent's deck into the trash. Each card with a cost lower than this Ultimate's is treated as a hit.)",
+      "[Your Attack Step]: All your Ultimates other than [Ultimate-Dryan] are treated as being at their maximum LV."
+    ]
+  }
+}

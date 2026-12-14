@@ -1,0 +1,365 @@
+{
+  "BS27-C064": {
+    "th": "เกราะดาวขาว ซิกนัสวิง",
+    "name": "Star Armor White Cygnus-Wing",
+    "effects": [
+      "Trigger Counter: When your opponent's U Trigger hits, you can summon this Brave card from your hand before the hit takes effect. After it is summoned, use the following effect: Refresh all your Spirits. Also, if the card that hit is a Spirit card, it is treated as Guard.",
+      "[Braved] (When Attacking while Braved): Exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS27-M065": {
+    "th": "เกราะดาวเมษ เบรฟแอรีส",
+    "name": "Star Armor Aries Brave-Aries",
+    "effects": [
+      "[Braved] Your opponent summons Ultimate cards exhausted.",
+      "[Braved] (When Attacking/Blocking while Braved): This battle, your opponent cannot activate Bursts."
+    ]
+  },
+  "BS27-C067": {
+    "th": "เกราะดาวสวรรค์ บลองเพกาซัส",
+    "name": "Star Armor Heaven Blanc-Pegasus",
+    "effects": [
+      "[Braved] (When Attacking while Braved): This battle, 1 opposing Spirit/Ultimate gets BP -5000."
+    ]
+  },
+  "BS27-R068": {
+    "th": "เกราะดาวเมถุน เบรฟเจมินี",
+    "name": "Star Armor Gemini Brave-Gemini",
+    "effects": [
+      "[Braved] [Opponent's Attack Step]: When your Life is reduced by an attack of an opposing Spirit, draw 1 card.",
+      "[Braved] [Opponent's Attack Step]: When your Life is reduced by an attack of an opposing Ultimate, draw 2 cards."
+    ]
+  },
+  "BS27-C069": {
+    "th": "เกราะดาวสุนัข โทสะซิริอุส",
+    "name": "Star Armor Dog Wrath-Sirius",
+    "effects": [
+      "[Braved] (When Attacking while Braved): Destroy 1 opposing Spirit with cost 3 or less to put 1 core from the Void on this Spirit."
+    ]
+  },
+  "BS27-X08": {
+    "th": "เกราะดาวตุลย์ เบรฟลิบรา",
+    "name": "Star Armor Libra Brave-Libra",
+    "effects": [
+      "(When this Brave is Summoned): You can deploy 1 Nexus card from your hand/trash without paying its cost.",
+      "[Braved] (When Attacking while Braved): Discard the top 1 card of your opponent's deck. When at least 1 Spirit card/Ultimate card is put into your opponent's trash by this effect, this Spirit refreshes."
+    ]
+  },
+  "BS27-R079": {
+    "th": "เบิร์ดวินด์",
+    "name": "Bird-Wind",
+    "effects": [
+      "Refresh 1 of your green Spirits. Rush: <Red Gem> (While you have a red Gem, the effects below activate) (1 red Gem): Destroy 1 opposing Spirit with 4000 BP or less."
+    ]
+  },
+  "BS27-C082": {
+    "th": "ดีเฟนส์เนบิวลา",
+    "name": "Defense Nebula",
+    "effects": [
+      "Trigger Counter: When your opponent's U Trigger hits, you can use the following effect of this Magic card in your hand before the hit takes effect: This battle, 1 opposing Ultimate in battle gets BP -10000.",
+      "This turn, 1 opposing Spirit is treated as LV1."
+    ]
+  },
+  "BS27-U083": {
+    "th": "แมดโอเปอเรชัน",
+    "name": "Mad Operation",
+    "effects": [
+      "Trigger Counter: When your opponent's U Trigger hits, you can use the following effect of this Magic card in your hand before the hit takes effect: Your opponent discards cards from their hand until they have 2 cards. Also, if the card that hit is a blue card, it is treated as Guard.",
+      "This turn, all your Spirits are treated as having 1 higher level."
+    ]
+  },
+  "BS27-C072": {
+    "th": "ป่าแห่งสายลมไม่หยุดพัด",
+    "name": "Forest of Unceasing Wind",
+    "effects": [
+      "[Your Core Step]: You can choose not to put the core from the Void into your Reserve to draw 1 card. This effect does not stack.",
+      "[Your End Step]: Refresh all your [Next Generation] Ultimates."
+    ]
+  },
+  "BS27-C074": {
+    "th": "หอดูดาว",
+    "name": "Observatory",
+    "effects": [
+      "[Your Main Step]: When you summon an Ultimate card, this Nexus can count as 2 yellow Spirits with cost 1 for the summon condition.",
+      "[Your Attack Step]: Each time the U Trigger of one of your red/yellow Ultimates hits, draw 1 card."
+    ]
+  },
+  "BS27-R075": {
+    "th": "เมืองท่าทหาร ออสเทีย",
+    "name": "Military Port City Ostia",
+    "effects": [
+      "The (When Summoned)/(When this Brave is Summoned) effects of all Spirits/Braves and the (When Deployed) effects of all Nexuses do not activate.",
+      "[Flash] [Your Attack Step]: Send 1 core on this Nexus to your trash to refresh this Nexus. (Once per turn)"
+    ]
+  },
+  "BS27-C076": {
+    "th": "ภูเขาสัตว์ร้าย",
+    "name": "Beast Mountain",
+    "effects": [
+      "[Either Attack Step]: All your Spirits with Assault/Summon Bolt get BP +2000.",
+      "[Your Attack Step]: All your Spirits with Summon Bolt gain \"Assault: 1 (When Attacking): Up to 1 time per turn, you can exhaust 1 of your Nexuses to refresh this Spirit.\""
+    ]
+  },
+  "BS27-C017": {
+    "th": "มังกูสซอร์ด",
+    "name": "Mongoose-Sword",
+    "effects": [
+      "[Your Attack Step]: When your U Trigger is Guarded, exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS27-C018": {
+    "th": "วิหคลมตะวันตก ซีฟัลคอน",
+    "name": "West-Wind Bird Sea-Falcon",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "(When Summoned): If this Spirit was summoned in [Either Attack Step], you can look at the top card of your opponent's deck."
+    ]
+  },
+  "BS27-U019": {
+    "th": "วิหคเทพ ฮันซา",
+    "name": "Divine Bird Hansa",
+    "effects": [
+      "Spirit Soul: Green — When you summon an Ultimate card, this Spirit gains 1 additional green Gem.",
+      "When one of your [Reborn] Ultimates is summoned, put 1 core from the Void on that Ultimate."
+    ]
+  },
+  "BS27-C020": {
+    "th": "นักมวยเกราะ มุกุริ",
+    "name": "Armored Boxer Mukuri",
+    "effects": [
+      "All your red/green Spirits cannot be returned from the field to the hand/deck by effects of opposing Spirits/Magic.",
+      "[Either Attack Step]: All Spirits with cost 5 or more cannot refresh."
+    ]
+  },
+  "BS27-R021": {
+    "th": "ลูริ-โอสะ แห่งดาบเซ็กซ์แทนท์",
+    "name": "Luri-Osa of the Sextant Sword",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on each of 2 of your red Spirits.",
+      "This Spirit's color and Gems are also treated as red.",
+      "Cards in your hand are unaffected by opposing effects."
+    ]
+  },
+  "BS27-C022": {
+    "th": "แม่ทัพเทพคราม ลาพิสจากัวร์",
+    "name": "Indigo Divine Commander Lapis-Jaguar",
+    "effects": [
+      "[Your Main Step]: [Beast God] Ultimate cards in your hand are treated as having cost 5 when summoned.",
+      "[Your Attack Step]: When one of your Ultimates attacks and your opponent's Life is reduced, this Spirit refreshes."
+    ]
+  },
+  "BS27-C023": {
+    "th": "อาโอกามิ แห่งสี่เกราะสวรรค์",
+    "name": "Aogami of the Four Heavenly Armors",
+    "effects": [
+      "While your Life is 3 or less, this Spirit card in your hand is treated as having cost 3.",
+      "(When Attacking): For each of your [Insectoid] Spirits, exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS27-M024": {
+    "th": "จักรพรรดิเปลือกทอง โรเซนเบิร์ก",
+    "name": "Golden-Shell Emperor Rosenberg",
+    "effects": [
+      "(When Summoned): Put 3 cores from the Void on this Spirit.",
+      "(When Attacking): This Spirit gets BP +10000. Rush: <Red Gem> (While you have a red Gem, the effects below activate) (2 red Gems): Draw 2 cards."
+    ]
+  },
+  "BS27-C033": {
+    "th": "ชินริว",
+    "name": "Shinryu",
+    "effects": [
+      "Spirit Soul: Yellow — When you summon an Ultimate card, this Spirit gains 1 additional yellow Gem.",
+      "(When Destroyed by the Opponent): Draw 1 card."
+    ]
+  },
+  "BS27-C034": {
+    "th": "โชโกดรา",
+    "name": "Shogodra",
+    "effects": [
+      "This Spirit's color and Gems are also treated as red."
+    ]
+  },
+  "BS27-C035": {
+    "th": "เคปเพนตัน",
+    "name": "Cape Penton",
+    "effects": [
+      "[Your Attack Step]: All your Spirits with \"Penton\" in their card names get BP +2000.",
+      "[Your Attack Step]: When your U Trigger is Guarded, this battle, that Ultimate cannot be blocked by opposing Ultimates."
+    ]
+  },
+  "BS27-C036": {
+    "th": "เรคิ",
+    "name": "Reki",
+    "effects": [
+      "Holy Life (When Attacking): When your opponent's Life is reduced by an attack of this Spirit, put 1 core from the Void onto your Life.",
+      "All your Spirits with Spirit Soul gain Holy Life."
+    ]
+  },
+  "BS27-M037": {
+    "th": "นักบุญน้อย โรเมด้า",
+    "name": "Little Saint Romeda",
+    "effects": [
+      "(When Summoned): Discard 1 Magic card from your hand to draw 2 cards. (Once per turn)",
+      "[Either Attack Step]: All Magic cards in your hand without Trigger Counter gain \"Trigger Counter: When your opponent's U Trigger hits, you can use the following effect of this Magic card in your hand before the hit takes effect: If the card that hit is a yellow card, it is treated as Guard.\""
+    ]
+  },
+  "BS27-C038": {
+    "th": "ทหารรับจ้างภูต ดอลลี่",
+    "name": "Sprite Mercenary Dolly",
+    "effects": [
+      "Your opponent cannot remove cores on any of your yellow Spirits.",
+      "[Either Attack Step]: When one of your [Gandharva] Spirits is destroyed by BP comparison by an opposing Ultimate, that Spirit stays on the field exhausted."
+    ]
+  },
+  "BS27-U039": {
+    "th": "แม่ทัพเทพกล้า โอริวโต",
+    "name": "Valiant Divine Commander Oryuto",
+    "effects": [
+      "[Your Main Step]: [Beast God] Ultimate cards in your hand are treated as having cost 5 when summoned.",
+      "[Opponent's Attack Step]: Your Life cannot be reduced by attacks of opposing LV1 Spirits. While you have an Ultimate, your Life also cannot be reduced by attacks of opposing LV3 Ultimates."
+    ]
+  },
+  "BS27-R040": {
+    "th": "เคาน์เตสนักร้อง โคโค่",
+    "name": "Singer Countess Coco",
+    "effects": [
+      "While you have an Ultimate, this Spirit card in your hand is treated as having cost 4.",
+      "[Your Attack Step]: When the U Trigger of one of your Ultimates with cost 8 or more hits, draw 1 card.",
+      "[Your Attack Step]: All your yellow Ultimates get cost +2."
+    ]
+  },
+  "BS27-C041": {
+    "th": "หมอเรือยักษ์ กอร์ดอน",
+    "name": "Giant Ship Doctor Gordon",
+    "effects": [
+      "Summon Bolt: Cost 3/4 (When Attacking/Blocking): When the battle ends, you can destroy this Spirit to summon 1 Spirit card with cost 3 or 4 and the same family as this Spirit from your hand without paying its cost."
+    ]
+  },
+  "BS27-C042": {
+    "th": "แอมโมดรา",
+    "name": "Ammodra",
+    "effects": [
+      "[Your Attack Step]: When your U Trigger is Guarded, this battle, that Ultimate is treated as being at its highest level."
+    ]
+  },
+  "BS27-C043": {
+    "th": "ทหารกายกรรม ฟ็อก",
+    "name": "Acrobat Soldier Fog",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on each of 2 of your Nexuses."
+    ]
+  },
+  "BS27-C044": {
+    "th": "อัศวินมนุษย์สัตว์ วอเตอร์บัค",
+    "name": "Beastman Knight Waterbuck",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Braved Spirit with cost 8 or less.",
+      "(When Attacking): This Spirit gets BP +3000."
+    ]
+  },
+  "BS27-M045": {
+    "th": "ยักษ์เคราแดง บาร์บารอส",
+    "name": "Redbeard Ogre Barbaros",
+    "effects": [
+      "[Either Attack Step]: The Summon Bolt of your Spirits can also summon Spirit cards from your trash. (Once per turn)",
+      "When this Spirit is destroyed by an opposing effect, it stays on the field exhausted."
+    ]
+  },
+  "BS27-U046": {
+    "th": "แม่ทัพเทพสมุทร เอเลแฟนเดอร์",
+    "name": "Ocean Divine Commander Elephander",
+    "effects": [
+      "[Your Main Step]: [Beast God] Ultimate cards in your hand are treated as having cost 5 when summoned.",
+      "[Your Attack Step]: All your [Beast God] Ultimates are treated as being at their highest level."
+    ]
+  },
+  "BS27-C047": {
+    "th": "แม่ทัพวายุ เอริกิวโอส",
+    "name": "Wind Commander Erikiuos",
+    "effects": [
+      "(When Summoned): Draw 2 cards. Then, discard 2 cards from your hand.",
+      "Summon Bolt: Cost 2/6 (When Attacking/Blocking): When the battle ends, you can destroy this Spirit to summon 1 Spirit card with cost 2 or 6 and the same family as this Spirit from your hand without paying its cost."
+    ]
+  },
+  "BS27-C048": {
+    "th": "ยักษ์เทพ เคเฟอุส",
+    "name": "Divine Ogre Cepheus",
+    "effects": [
+      "Assault: 1 (When Attacking): Up to 1 time per turn, you can exhaust 1 of your Nexuses to refresh this Spirit.",
+      "[Your Attack Step]: When one of your Nexuses is exhausted by the Assault of one of your Spirits/Ultimates, destroy 1 opposing Nexus."
+    ]
+  },
+  "BS27-X02": {
+    "th": "จอมพลเรือ คลอเดียส",
+    "name": "Fleet Admiral Claudius",
+    "effects": [
+      "(When Summoned): Destroy all opposing Spirits with cost 4 or less. For each Spirit destroyed by this effect, put 1 core from the Void on this Spirit.",
+      "Assault: 1 (When Attacking): Up to 1 time per turn, you can exhaust 1 of your Nexuses to refresh this Spirit.",
+      "(When Attacking): This battle, your opponent cannot use Magic cards with cost 3 or 4."
+    ]
+  },
+  "BS27-U053": {
+    "th": "ชวาเลียนฮัสกี้",
+    "name": "Chevalian Husky",
+    "effects": [
+      "[Your Attack Step]: When your U Trigger is Guarded, return 1 green Spirit card with cost 3 or less from your trash to your hand.",
+      "U Trigger (When Attacking): When U Trigger hits, put 2 cores from the Void on this Ultimate. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS27-U054": {
+    "th": "อัลติเมท โฮโอกะ",
+    "name": "Ultimate-Houoka",
+    "effects": [
+      "(When Summoned): Exhaust 3 opposing Spirits. This turn, your opponent cannot activate Bursts.",
+      "U Trigger (When Attacking): When U Trigger hits, exhaust 1 opposing Spirit, and this turn, your opponent cannot activate Bursts. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS27-X04": {
+    "th": "หมาป่าเทพ เทมเพสเตอร์",
+    "name": "Divine Wolf Tempester",
+    "effects": [
+      "[Your Attack Step]: When the U Trigger of one of your [Next Generation] Ultimates is Guarded, send 1 core from your opponent's Life to their Reserve. (Once per turn)",
+      "Double U Trigger (When Attacking): For each time the U Trigger hits, exhaust 1 opposing Spirit. Double Hit: When the U Trigger hits 2 times, also, when the battle ends, send 1 core from your opponent's Life to the Void. (Double U Trigger: Put the top 2 cards of your opponent's deck into the trash. Each card with a cost lower than this Ultimate's is treated as a hit.)"
+    ]
+  },
+  "BS27-U057": {
+    "th": "อัครเทวดา ปาฟาเอล",
+    "name": "Archangel Pafael",
+    "effects": [
+      "[Your Attack Step]: When your U Trigger is Guarded, return 1 yellow Spirit card with cost 3 or less from your trash to your hand.",
+      "U Trigger (When Blocking): When U Trigger hits, draw 1 card and put 1 core from the Void into your Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS27-U058": {
+    "th": "อัลติเมท สฟิงค์ครอส",
+    "name": "Ultimate-Sphinxcross",
+    "effects": [
+      "(When Summoned): You can summon 1 [Beast God]/[Illusion Beast] Spirit card/Ultimate card from your hand without paying its cost.",
+      "U Trigger (When Attacking): When U Trigger hits, return 1 yellow card from your trash to your hand. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS27-X05": {
+    "th": "อัลติเมท ลีน",
+    "name": "Ultimate-Lean",
+    "effects": [
+      "Double U Trigger (When Attacking): For each time the U Trigger hits, choose 1 opposing Spirit/Ultimate. That Spirit/Ultimate cannot block. Double Hit: When the U Trigger hits 2 times, also, this turn, all your Ultimates that are destroyed by BP comparison stay on the field refreshed. (Double U Trigger: Put the top 2 cards of your opponent's deck into the trash. Each card with a cost lower than this Ultimate's is treated as a hit.)",
+      "This Ultimate gains 1 additional yellow Gem."
+    ]
+  },
+  "BS27-R059": {
+    "th": "แม่ทัพสัตว์ ชีดัส",
+    "name": "Beast Commander Cheedus",
+    "effects": [
+      "[Your Attack Step]: When your U Trigger is Guarded, return 1 blue Spirit card with cost 3 or less from your trash to your hand.",
+      "U Trigger (When Attacking): When U Trigger hits, the next 1 of your [Next Generation] Ultimates to attack gets cost +2. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS27-U060": {
+    "th": "อัลติเมท ฟีนิกซ์โกเล็ม",
+    "name": "Ultimate-Phoenix-Golem",
+    "effects": [
+      "(When Summoned): Look at all cards in your opponent's hand, then discard 1 Magic card from among them.",
+      "U Trigger (When Attacking): When U Trigger hits, destroy 1 opposing Spirit with cost 11 or less. When this effect destroys a Braved Spirit, send 1 core from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  }
+}

@@ -1,0 +1,338 @@
+{
+  "BS10-R062": {
+    "th": "มังกรปืนใหญ่วิหคเพลิง ฟีนิกซ์-แคนนอน",
+    "name": "Fire-Bird Cannon Dragon Phoenix-Cannon",
+    "effects": [
+      "(When this Brave is Summoned): Choose one: destroy 2 opposing Spirits with 4000 BP or less; or destroy 1 opposing Spirit with 4000 BP or less and 1 opposing Nexus.",
+      "[Braved] Rage (When Attacking while Braved): Your opponent must block with a Spirit if able."
+    ]
+  },
+  "BS10-M066": {
+    "th": "ราชาอสรพิษอัศวิน เพนดรากอน",
+    "name": "Serpent King Knight Pendragon",
+    "effects": [
+      "(When this Brave is Summoned): Send 2 cores on 1 opposing Spirit to your opponent's Reserve. When the cores on that Spirit become 0 due to this effect, draw 1 card.",
+      "[Braved] (When Attacking while Braved): Send 1 core on an opposing Spirit that is not Braved to your opponent's Reserve."
+    ]
+  },
+  "BS10-X03": {
+    "th": "เทพนักรบปูยักษ์ แคนเซิร์ด",
+    "name": "Giant Crab Warrior God Cancerd",
+    "effects": [
+      "[Your Attack Step]: When your [Galaxy]/[Star Spirit] Spirit attacks, if your opponent is going to block, your opponent must block with 2 Spirits. When that Spirit is blocked, it battles only 1 of them.",
+      "(When Attacking): While you have a Braved Spirit on your field, when this Spirit's attack reduces your opponent's Life, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS10-X06": {
+    "th": "อัศวินเทพพิจิก สกอร์-สเปียร์",
+    "name": "Scorpio God Knight Scor-Spear",
+    "effects": [
+      "All your Braves in Spirit form are treated as Braves in Spirit form with \"Cost 5 / [Galaxy]/[Composite] family / LV1 BP 7000\".",
+      "All your [Galaxy]/[Star Spirit] Spirits gain \"(When Attacking): Destroy 1 opposing Spirit that is not Braved with cost equal to or less than this Spirit's.\""
+    ]
+  },
+  "BS10-X02": {
+    "th": "เทพโจรมัจฉาคู่ พิสเคกาเลออน",
+    "name": "Twin Fish Thief God Piscegaleon",
+    "effects": [
+      "(When Summoned): Send 1 core each from all Spirits other than this Spirit to their owner's Reserve. For each 1 Spirit whose cores became 0 due to this effect, draw 1 card.",
+      "(When Destroyed): For each of your [Galaxy]/[Star Spirit] Spirits, all players discard 1 card from their hand each."
+    ]
+  },
+  "BS11-X04": {
+    "th": "จักรกลเทพคนโท อควา-เอลิซิออน",
+    "name": "Pitcher Mech God Aqua-Elysion",
+    "effects": [
+      "[Either Refresh Step]: Only 1 Spirit that is not Braved can be refreshed. Also, all Nexuses cannot be refreshed.",
+      "All your [Star God]/[Galaxy]/[Star Spirit] Spirits gain \"Shield: Red/Purple/Blue — This Spirit is unaffected by effects of your opponent's red/purple/blue Spirits/Nexuses/Magic.\"",
+      "[Opponent's Refresh Step]: All opposing Braved Spirits cannot be refreshed."
+    ]
+  },
+  "BS11-X05": {
+    "th": "เทพแฝดจอมเวท เจมิไนซ์",
+    "name": "Twin Mage God Geminize",
+    "effects": [
+      "When your [Star God]/[Galaxy]/[Star Spirit] Spirit is summoned from your hand, reveal the top card of your deck. If that card is a Spirit card/Brave card, summon it without paying its cost. If it is any other card, add it to your hand.",
+      "When you pay a cost and use a Magic effect, after that effect resolves, you can use 1 of your Magic cards without paying its cost. This effect can be used up to 2 times per turn."
+    ]
+  },
+  "BS11-X06": {
+    "th": "เทพสร้างตุลย์ ลิบรา-โกเล็ม",
+    "name": "Libra Creator God Libra-Golem",
+    "effects": [
+      "Crush (When Attacking): Discard from the top of your opponent's deck a number of cards equal to this Spirit's LV.",
+      "(When Attacking): While this Spirit is refreshed, your opponent's Life cannot be reduced. When 1 or more Spirit cards are put into your opponent's trash by this Spirit's Crush effect, refresh this Spirit."
+    ]
+  },
+  "BS12-U051": {
+    "th": "เกราะเปลือกกระดูก โบน-โลดเดอร์",
+    "name": "Bone-Shell Armor Bone-Loader",
+    "effects": [
+      "(When this Brave is Summoned): Return 1 [Star God]/[Galaxy]/[Star Spirit] Spirit card from your trash to your hand."
+    ]
+  },
+  "BS12-U074": {
+    "th": "สตาร์รี่ดรอว์",
+    "name": "Starry Draw",
+    "effects": [
+      "Reveal the top 3 cards of your deck. Add all [Galaxy]/[Star Spirit]/[Star Dragon] Spirit cards/Brave cards among them to your hand. Discard the remaining cards.",
+      "This turn, 1 Spirit gets BP +2000."
+    ]
+  },
+  "BS12-X01": {
+    "th": "เทพมังกรพฤษภทอง ดราโกนิก-ทอรัส",
+    "name": "Golden Taurus Dragon God Draconic-Taurus",
+    "effects": [
+      "Rage (When Attacking): Your opponent must block with a Spirit if able.",
+      "(When Attacking): When an opposing Spirit blocks, compare the number of Gems of this Spirit with that Spirit. For each Gem this Spirit has more than that Spirit, send 1 core from your opponent's Life to their Reserve.",
+      "(When Attacking): When comparing Gems with this Spirit's effect, for each of your [Star God]/[Galaxy] Spirits, this Spirit gains 1 additional red Gem."
+    ]
+  },
+  "BS12-X02": {
+    "th": "เทพชั่วมกรมาร ชไตน์-บอร์ก",
+    "name": "Makara Demon Evil God Stein-Borg",
+    "effects": [
+      "(When Summoned): For each of your [Galaxy]/[Star Spirit] Spirits, return 1 purple card from your trash to your hand.",
+      "[Your Attack Step]: When your [Galaxy]/[Star Spirit] Spirit attacks, send 1 core on an opposing Spirit to your opponent's Reserve.",
+      "All cores that would be put into your opponent's Reserve by Spirit/Brave/Magic effects are put into your opponent's trash instead."
+    ]
+  },
+  "BS12-X03": {
+    "th": "เทพนักรบตาเดียว แมนติกส์-มาซามุเนะ",
+    "name": "One-Eyed Warrior God Mantics-Masamune",
+    "effects": [
+      "[Either Attack Step]: Cores on all Spirits cannot decrease below the LV1 number of cores.",
+      "(When Attacking): Put 2 cores from the Void into your Reserve or onto this Spirit.",
+      "[Your Attack Step]: When your [Fiend Insect]/[Shelled Insect]/[Insectoid] Spirit destroys only an opposing Spirit by BP comparison, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS12-X04": {
+    "th": "เทพมังกรแสงจันทร์ ลูนาเทค-สไตรค์เวิร์ม",
+    "name": "Moonlight Dragon God Lunatech-Strikeworm",
+    "effects": [
+      "Heavy Shield: Variable — This Spirit is unaffected by effects of your opponent's Spirits/Braves/Nexuses/Magic that have the same color as any color this Spirit has.",
+      "[Opponent's Attack Step]: When an opposing Spirit attacks, refresh this Spirit.",
+      "(When Battling while Braved): Return 1 opposing Spirit with BP equal to or less than this Spirit's BP to its owner's hand."
+    ]
+  },
+  "BS12-X05": {
+    "th": "เทพสงครามกันย์ วิแอร์เจ",
+    "name": "Virgo War God Vierge",
+    "effects": [
+      "(When Summoned): When your Life is 5 or less, put 1 core from the Void onto your Life.",
+      "[Opponent's Attack Step]: Opposing Spirits with cost 2/3/5/7/11 cannot attack.",
+      "All your [Galaxy]/[Divine Spirit] Spirits, when destroyed by the opponent, return to your hand."
+    ]
+  },
+  "BS12-X06": {
+    "th": "ราชาโจรสลัด เลเวียดัน",
+    "name": "Pirate King Leviathan",
+    "effects": [
+      "(When Summoned): Destroy all opposing Spirits with the same cost as one of your [Beast Head] Spirits.",
+      "(When Attacking): When the battle ends, you can destroy 1 of your Spirits with no effect text to refresh this Spirit.",
+      "All your Spirits are treated as Spirits with no effect text."
+    ]
+  },
+  "BS13-R060": {
+    "th": "ทเรส-เบลูก้า",
+    "name": "Tres-Beluga",
+    "effects": [
+      "[Braved] (When Attacking while Braved): Discard the top 6 cards of your deck to give this Spirit BP +6000. When 1 or more [Galaxy] Spirit cards are put into your trash by this effect, refresh this Spirit."
+    ]
+  },
+  "BS13-R074": {
+    "th": "โซดิแอคคอนดักต์",
+    "name": "Zodiac Conduct",
+    "effects": [
+      "Reveal the top 4 cards of your deck. Summon 1 [Galaxy] Spirit card among them without paying its cost. Discard the remaining cards.",
+      "This turn, 1 Spirit gets BP +3000."
+    ]
+  },
+  "BS13-U062": {
+    "th": "มหาดาราจักรเปล่งประกาย",
+    "name": "Radiant Great Galaxy",
+    "effects": [
+      "[Your Main Step]: All [Galaxy] Spirit cards in your hand have cost 5.",
+      "Flash [Either Attack Step]: You can discard 1 [Star God]/[Galaxy] Spirit card from your hand to have 1 of your Spirits get BP +6000 and gain 1 additional red Gem this battle. (Once per turn)"
+    ]
+  },
+  "BS13-X01": {
+    "th": "เทพอัศวินมังกรแสง ซาจิตโต้-อพอลโลดราก้อน",
+    "name": "Light Dragon Knight God Sagitto-Apollodragon",
+    "effects": [
+      "This Spirit can be Braved with up to 2 Brave cards.",
+      "All your [Galaxy]/[Star Spirit] Spirits can choose to attack 1 opposing Spirit when attacking.",
+      "(When Attacking while Braved): For each Brave on this Spirit, destroy 1 opposing Spirit with 10000 BP or less."
+    ]
+  },
+  "BS13-X02": {
+    "th": "เทพจักรพรรดิราชันอสรพิษ แอสเคลปิโอซ",
+    "name": "Serpent King Emperor God Asclepios",
+    "effects": [
+      "(When Summoned): Destroy 1 of your [Star Spirit] Spirits to draw 3 cards.",
+      "[Your Attack Step]: When your [Galaxy]/[Serpent Sprite] Spirit is destroyed by BP comparison in battle, return that Spirit to your field refreshed.",
+      "(When Blocking): Send all cores on the opposing Spirit that this Spirit is blocking to the Void."
+    ]
+  },
+  "BS13-X03": {
+    "th": "เทพพฤกษาแกะขาว เซฟิโร-แอรีส",
+    "name": "White Ram Plant God Zephiro-Aries",
+    "effects": [
+      "[Either Main Step]: When any player summons a Spirit card that does not have the [Bee Swarm] family or a Brave card, they summon it exhausted.",
+      "(When Attacking/Blocking): When you destroy only an opposing Spirit by BP comparison, refresh 1 of your [Galaxy]/[Star Spirit] Spirits.",
+      "Cores on all Spirits of all players cannot be removed, except by Tribute."
+    ]
+  },
+  "BS13-X04": {
+    "th": "เทพมังกรจักรกลสิงห์ สไตรค์เวิร์ม-เลโอ",
+    "name": "Mech Dragon Lion God Strikeworm-Leo",
+    "effects": [
+      "Heavy Shield: Purple/Green/White/Yellow — This Spirit is unaffected by effects of your opponent's purple/green/white/yellow Spirits/Braves/Nexuses/Magic.",
+      "When one of your [Galaxy]/[Star Spirit] Spirits other than this Spirit is exhausted, refresh this Spirit.",
+      "All your [Galaxy]/[Star Spirit] Spirits gain 1 additional white Gem."
+    ]
+  },
+  "BS13-X05": {
+    "th": "สัตว์ดวงดาวกิเลน รีน",
+    "name": "Star Beast Kirin Rin",
+    "effects": [
+      "This Spirit can be Braved with Braves while ignoring the Brave conditions.",
+      "(When Destroyed): You can exhaust 1 of your Spirits that shares a family with this Spirit to have this Spirit return to your field refreshed.",
+      "This Spirit gains all families that all your Spirits have."
+    ]
+  },
+  "BS13-X06": {
+    "th": "ผู้กล้ายักษ์ เพอร์ซิอุส",
+    "name": "Giant Hero Perseus",
+    "effects": [
+      "(When Summoned): For each of your Nexuses, choose one: destroy 1 opposing Brave in Spirit form; or destroy 1 Brave of an opposing Braved Spirit.",
+      "(When Attacking): Destroy 1 opposing Spirit with cost 4 or less.",
+      "Assault: 3 (When Attacking while Braved): Up to 3 times per turn, you can exhaust 1 of your Nexuses to refresh this Spirit."
+    ]
+  },
+  "CP14-P02": {
+    "th": "นีโอ เคลเบโรด",
+    "name": "Neo Cerberod",
+    "effects": [
+      "[Braved] (When Attacking): You can designate 1 of your Ultimates to give this Spirit BP +(the BP of the designated Ultimate). While you have an Ultimate, up to 1 time per turn, you can discard the top 7 cards of your deck to refresh this Spirit."
+    ]
+  },
+  "CP14-X10": {
+    "th": "เกราะดาวกระทิงทอง เบรฟทอรัส",
+    "name": "Star Armor Golden Bull Brave-Taurus",
+    "effects": [
+      "[Braved] True-Rage (When Attacking while Braved): Your opponent must block with a Spirit/Ultimate if able.",
+      "[Braved] (When Attacking while Braved): Compare the number of Gems of this Spirit with the blocking opposing Spirit/Ultimate. For each 1 Gem of yours that is greater, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "CP14-X15": {
+    "th": "กำปั้นเพลิงชาด ฮิโนโกะนัคเคิล",
+    "name": "Vermilion Flame Fist Hinoko-Knuckle",
+    "effects": [
+      "Your Ultimate cards with cost 7 or less can be summoned ignoring their summon conditions.",
+      "[Braved] The Gems of all your Ultimates are also treated as red Gems.",
+      "[Braved] (When Attacking while Braved): Destroy 1 opposing Ultimate with 5000 BP or less."
+    ]
+  },
+  "CP14-X16": {
+    "th": "ดาบปีศาจ เดวิดซิซเซอร์",
+    "name": "Devil Sword Devil-Scissor",
+    "effects": [
+      "Your Ultimate cards with cost 7 or less can be summoned ignoring their summon conditions.",
+      "[Braved] The Gems of all your Ultimates are also treated as purple Gems.",
+      "[Braved] (When Attacking while Braved): Return 1 purple Spirit/Ultimate card from your trash to your hand."
+    ]
+  },
+  "CP14-X17": {
+    "th": "ธนูหงส์มรกต นิกซ์โบว์",
+    "name": "Emerald Swan Bow Nixbow",
+    "effects": [
+      "Your Ultimate cards with cost 7 or less can be summoned ignoring their summon conditions.",
+      "[Braved] The Gems of all your Ultimates are also treated as green Gems.",
+      "[Braved] (When Attacking/Blocking while Braved): Your opponent chooses 1 of their own Spirits and exhausts it."
+    ]
+  },
+  "CP14-X18": {
+    "th": "หอกเทพสายฟ้า เทรนแลนซ์",
+    "name": "Thunder God Spear Trenlance",
+    "effects": [
+      "Your Ultimate cards with cost 7 or less can be summoned ignoring their summon conditions.",
+      "[Braved] The Gems of all your Ultimates are also treated as white Gems.",
+      "[Braved] (When Blocking while Braved): You can return 1 opposing Ultimate with 7000 BP or less to its owner's hand."
+    ]
+  },
+  "CP14-X19": {
+    "th": "คทาสวรรค์ศักดิ์สิทธิ์ สกายร็อด",
+    "name": "Holy Heaven Staff Sky Rod",
+    "effects": [
+      "Your Ultimate cards with cost 7 or less can be summoned ignoring their summon conditions.",
+      "[Braved] The Gems of all your Ultimates are also treated as yellow Gems.",
+      "[Braved] (When Attacking while Braved): This Ultimate cannot be blocked by opposing LV3 Spirits and opposing LV5 Ultimates."
+    ]
+  },
+  "CP14-X20": {
+    "th": "ค้อนสมิงน้ำเงิน แพนเซอร์แฮมเมอร์",
+    "name": "Blue Beast Hammer Panzer Hammer",
+    "effects": [
+      "Your Ultimate cards with cost 7 or less can be summoned ignoring their summon conditions.",
+      "[Braved] The Gems of all your Ultimates are also treated as blue Gems.",
+      "[Braved] (When Attacking while Braved): Destroy 1 opposing Spirit with cost 3 or less."
+    ]
+  },
+  "CP14-X01A": {
+    "th": "มังกรอมตะ อีเทอร์นัล ดราโกนิส",
+    "name": "Immortal Dragon Eternal Dragonis",
+    "effects": [
+      "This Spirit card, when put into the trash from your deck by an opposing U Trigger / \"deck discard effect\", can be summoned without paying its cost.",
+      "(When Attacking): While you or your opponent has an Ultimate, this Spirit gains 1 additional purple Gem."
+    ]
+  },
+  "CP14-X01D": {
+    "th": "มังกรอมตะ อีเทอร์นัล ดราโกนิส",
+    "name": "Immortal Dragon Eternal Dragonis",
+    "effects": [
+      "This Spirit card, when put into the trash from your deck by an opposing U Trigger / \"deck discard effect\", can be summoned without paying its cost.",
+      "(When Attacking): While you or your opponent has an Ultimate, this Spirit gains 1 additional white Gem."
+    ]
+  },
+  "CP14-X01E": {
+    "th": "มังกรอมตะ อีเทอร์นัล ดราโกนิส",
+    "name": "Immortal Dragon Eternal Dragonis",
+    "effects": [
+      "This Spirit card, when put into the trash from your deck by an opposing U Trigger / \"deck discard effect\", can be summoned without paying its cost.",
+      "(When Attacking): While you or your opponent has an Ultimate, this Spirit gains 1 additional green Gem."
+    ]
+  },
+  "CP14-X01R": {
+    "th": "มังกรอมตะ อีเทอร์นัล ดราโกนิส",
+    "name": "Immortal Dragon Eternal Dragonis",
+    "effects": [
+      "This Spirit card, when put into the trash from your deck by an opposing U Trigger / \"deck discard effect\", can be summoned without paying its cost.",
+      "(When Attacking): While you or your opponent has an Ultimate, this Spirit gains 1 additional red Gem."
+    ]
+  },
+  "CP14-X01S": {
+    "th": "มังกรอมตะ อีเทอร์นัล ดราโกนิส",
+    "name": "Immortal Dragon Eternal Dragonis",
+    "effects": [
+      "This Spirit card, when put into the trash from your deck by an opposing U Trigger / \"deck discard effect\", can be summoned without paying its cost.",
+      "(When Attacking): While you or your opponent has an Ultimate, this Spirit gains 1 additional blue Gem."
+    ]
+  },
+  "CP14-X01T": {
+    "th": "มังกรอมตะ อีเทอร์นัล ดราโกนิส",
+    "name": "Immortal Dragon Eternal Dragonis",
+    "effects": [
+      "This Spirit card, when put into the trash from your deck by an opposing U Trigger / \"deck discard effect\", can be summoned without paying its cost.",
+      "(When Attacking): While you or your opponent has an Ultimate, this Spirit gains 1 additional yellow Gem."
+    ]
+  },
+  "CP14-X03": {
+    "th": "มังกรไฟน้อย ฮิโนโกะ",
+    "name": "Little Fire Dragon Hinoko",
+    "effects": [
+      "(When Summoned): You can reveal the top 4 cards of your deck. Add 1 Ultimate card among them to your hand. Return the remaining cards to the bottom of your deck in any order.",
+      "Spirit Soul: Red — When you summon an Ultimate card, this Spirit gains 1 additional red Gem."
+    ]
+  }
+}

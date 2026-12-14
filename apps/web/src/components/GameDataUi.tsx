@@ -18,6 +18,7 @@ import {
 import { useGame } from '../store';
 import { Icon } from './Icon';
 import { BTN } from './Modal';
+import { t } from '../i18n';
 
 const pct = (s: GameData) => (s.total ? Math.floor((s.have / s.total) * 100) : 0);
 
@@ -38,30 +39,30 @@ export function GameDataTab() {
   if (s.status === 'unsupported') {
     return (
       <p className="py-3 text-sm text-slate-400">
-        เบราว์เซอร์นี้ (หรือโหมดทดสอบ) ดาวน์โหลดข้อมูลเกมเก็บไว้ไม่ได้ · เกมจะโหลดภาพและเสียงทีละไฟล์ตอนใช้งานตามปกติ
+        {t('เบราว์เซอร์นี้ (หรือโหมดทดสอบ) ดาวน์โหลดข้อมูลเกมเก็บไว้ไม่ได้ · เกมจะโหลดภาพและเสียงทีละไฟล์ตอนใช้งานตามปกติ')}
       </p>
     );
   }
   const left = Math.max(0, s.total - s.have);
   const statusText =
     s.status === 'checking'
-      ? 'กำลังตรวจสอบ...'
+      ? t('กำลังตรวจสอบ...')
       : s.status === 'complete'
-        ? 'ดาวน์โหลดครบแล้ว · เล่นออฟไลน์ได้'
+        ? t('ดาวน์โหลดครบแล้ว · เล่นออฟไลน์ได้')
         : s.status === 'downloading'
-          ? `กำลังดาวน์โหลด ${pct(s)}%`
+          ? t('กำลังดาวน์โหลด {pct}%', { pct: pct(s) })
           : s.status === 'paused'
-            ? 'หยุดไว้ชั่วคราว'
+            ? t('หยุดไว้ชั่วคราว')
             : s.status === 'error'
-              ? 'ดาวน์โหลดไม่สำเร็จ'
+              ? t('ดาวน์โหลดไม่สำเร็จ')
               : s.have > 0
-                ? 'โหลดไว้บางส่วน (ภาพที่เคยเปิดดู)'
-                : 'ยังไม่ได้ดาวน์โหลด';
+                ? t('โหลดไว้บางส่วน (ภาพที่เคยเปิดดู)')
+                : t('ยังไม่ได้ดาวน์โหลด');
   return (
     <div className="flex flex-col gap-4 py-3">
       <section className="flex flex-col gap-2 rounded-lg bg-black/25 p-3">
         <div className="flex items-baseline justify-between gap-3">
-          <span className="text-sm font-bold text-slate-100">ข้อมูลเกมทั้งหมด</span>
+          <span className="text-sm font-bold text-slate-100">{t('ข้อมูลเกมทั้งหมด')}</span>
           <span className="font-mono text-xs text-slate-300">
             {formatBytes(s.have)} / {formatBytes(s.total)}
           </span>
@@ -70,45 +71,44 @@ export function GameDataTab() {
         <div className="flex items-center justify-between gap-3 text-xs">
           <span className={s.status === 'error' ? 'text-rose-300' : s.status === 'complete' ? 'text-emerald-300' : 'text-slate-400'}>
             {statusText}
-            {s.status !== 'complete' && s.total > 0 && ` · ${s.haveFiles}/${s.files} ไฟล์`}
+            {s.status !== 'complete' && s.total > 0 && ` · ${t('{have}/{files} ไฟล์', { have: s.haveFiles, files: s.files })}`}
           </span>
         </div>
         {s.error && <span className="text-xs text-rose-300">{s.error}</span>}
         <p className="text-xs text-slate-400">
-          ภาพการ์ดทุกใบ เสียง และเพลง เก็บไว้ในเครื่อง ({formatBytes(s.total)}) → เปิดการ์ดไหนก็ขึ้นทันที และเล่นแบบไม่ต่อเน็ตได้ (ยกเว้นออนไลน์)
-          · เวอร์ชันใหม่มีการ์ดเพิ่ม จะโหลดเฉพาะส่วนที่เพิ่มให้เอง · แนะนำใช้ Wi-Fi
+          {t('ภาพการ์ดทุกใบ เสียง และเพลง เก็บไว้ในเครื่อง ({size}) → เปิดการ์ดไหนก็ขึ้นทันที และเล่นแบบไม่ต่อเน็ตได้ (ยกเว้นออนไลน์) · เวอร์ชันใหม่มีการ์ดเพิ่ม จะโหลดเฉพาะส่วนที่เพิ่มให้เอง · แนะนำใช้ Wi-Fi', { size: formatBytes(s.total) })}
         </p>
         <div className="flex flex-wrap justify-end gap-2">
           {s.status === 'downloading' ? (
             <button type="button" className={BTN.secondary} onClick={pauseGameData}>
-              หยุดชั่วคราว
+              {t('หยุดชั่วคราว')}
             </button>
           ) : (
             s.status !== 'complete' &&
             s.status !== 'checking' && (
               <button type="button" className={`${BTN.primary} inline-flex items-center gap-1.5`} onClick={() => void downloadGameData()}>
                 <Icon name="download" />
-                {s.status === 'paused' || s.status === 'error' || (s.optIn && s.have > 0) ? 'ดาวน์โหลดต่อ' : `ดาวน์โหลด (${formatBytes(left)})`}
+                {s.status === 'paused' || s.status === 'error' || (s.optIn && s.have > 0) ? t('ดาวน์โหลดต่อ') : t('ดาวน์โหลด ({size})', { size: formatBytes(left) })}
               </button>
             )
           )}
         </div>
       </section>
       <section className="flex flex-col gap-1 rounded-lg bg-black/25 p-3 text-xs text-slate-400">
-        <span className="text-sm font-bold text-slate-100">ที่เก็บข้อมูล</span>
-        {s.free !== null && <span>พื้นที่ที่เว็บนี้ใช้ได้อีก ~{formatBytes(s.free)}</span>}
+        <span className="text-sm font-bold text-slate-100">{t('ที่เก็บข้อมูล')}</span>
+        {s.free !== null && <span>{t('พื้นที่ที่เว็บนี้ใช้ได้อีก ~{size}', { size: formatBytes(s.free) })}</span>}
         <span>
           {s.persisted
-            ? 'เบราว์เซอร์จะเก็บข้อมูลไว้ถาวร (ไม่ลบเองตอนเครื่องที่เก็บข้อมูลใกล้เต็ม)'
-            : 'เบราว์เซอร์อาจลบข้อมูลที่โหลดไว้เองถ้าเครื่องที่เก็บข้อมูลใกล้เต็ม (ติดตั้งเป็นแอปช่วยให้เก็บได้นานขึ้น) · ถูกลบก็แค่โหลดใหม่'}
+            ? t('เบราว์เซอร์จะเก็บข้อมูลไว้ถาวร (ไม่ลบเองตอนเครื่องที่เก็บข้อมูลใกล้เต็ม)')
+            : t('เบราว์เซอร์อาจลบข้อมูลที่โหลดไว้เองถ้าเครื่องที่เก็บข้อมูลใกล้เต็ม (ติดตั้งเป็นแอปช่วยให้เก็บได้นานขึ้น) · ถูกลบก็แค่โหลดใหม่')}
         </span>
         {(s.have > 0 || s.optIn) && (
           <div className="mt-2 flex items-center justify-end gap-2">
             {confirmClear ? (
               <>
-                <span className="text-rose-200">ลบข้อมูลที่โหลดไว้ทั้งหมด?</span>
+                <span className="text-rose-200">{t('ลบข้อมูลที่โหลดไว้ทั้งหมด?')}</span>
                 <button type="button" className={BTN.ghost} onClick={() => setConfirmClear(false)}>
-                  ยกเลิก
+                  {t('ยกเลิก')}
                 </button>
                 <button
                   type="button"
@@ -118,12 +118,12 @@ export function GameDataTab() {
                     void clearGameData();
                   }}
                 >
-                  ลบ
+                  {t('ลบ')}
                 </button>
               </>
             ) : (
               <button type="button" className={BTN.ghost} onClick={() => setConfirmClear(true)}>
-                ลบข้อมูลที่ดาวน์โหลด
+                {t('ลบข้อมูลที่ดาวน์โหลด')}
               </button>
             )}
           </div>
@@ -146,16 +146,15 @@ export function GameDataAsk() {
     <div className="fixed right-3 bottom-3 z-[60] flex w-[300px] flex-col gap-2 rounded-xl bg-slate-900/95 p-3 shadow-2xl ring-1 ring-sky-400/40 backdrop-blur-sm">
       <div className="flex items-center gap-2 text-sm font-black text-sky-200">
         <Icon name="download" />
-        ดาวน์โหลดข้อมูลเกม
+        {t('ดาวน์โหลดข้อมูลเกม')}
       </div>
       <p className="text-xs text-slate-300">
-        โหลดภาพการ์ด เสียง และเพลงทั้งหมด ({formatBytes(Math.max(0, s.total - s.have))}) เก็บไว้ในเครื่อง → การ์ดขึ้นทันที เล่นออฟไลน์ได้ ·
-        เล่นต่อได้ระหว่างโหลด · แนะนำใช้ Wi-Fi
+        {t('โหลดภาพการ์ด เสียง และเพลงทั้งหมด ({size}) เก็บไว้ในเครื่อง → การ์ดขึ้นทันที เล่นออฟไลน์ได้ · เล่นต่อได้ระหว่างโหลด · แนะนำใช้ Wi-Fi', { size: formatBytes(Math.max(0, s.total - s.have)) })}
       </p>
-      <p className="text-[11px] text-slate-500">ทำทีหลังได้ที่ ตั้งค่า → ข้อมูลเกม</p>
+      <p className="text-[11px] text-slate-500">{t('ทำทีหลังได้ที่ ตั้งค่า → ข้อมูลเกม')}</p>
       <div className="flex justify-end gap-2">
         <button type="button" className={BTN.ghost} onClick={close}>
-          ภายหลัง
+          {t('ภายหลัง')}
         </button>
         <button
           type="button"
@@ -165,7 +164,7 @@ export function GameDataAsk() {
             void downloadGameData();
           }}
         >
-          ดาวน์โหลด
+          {t('ดาวน์โหลด')}
         </button>
       </div>
     </div>
@@ -180,7 +179,7 @@ export function GameDataPill() {
   return (
     <div className="pointer-events-none fixed bottom-2 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-full bg-slate-900/90 px-3 py-1 text-xs font-bold text-sky-200 shadow-lg ring-1 ring-sky-400/30">
       <Icon name="download" />
-      ดาวน์โหลดข้อมูลเกม {pct(s)}%
+      {t('ดาวน์โหลดข้อมูลเกม {pct}%', { pct: pct(s) })}
       <span className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-700">
         <span className="block h-full bg-sky-400" style={{ width: `${pct(s)}%` }} />
       </span>

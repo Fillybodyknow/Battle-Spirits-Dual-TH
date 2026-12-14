@@ -1,0 +1,66 @@
+{
+  "SD27-M006": {
+    "th": "ดาบดาราจักร โซดิแอคซอร์ด",
+    "name": "Galaxy Sword Zodiac Sword",
+    "effects": [
+      "(When this Brave is Summoned): Destroy 1 Brave of an opposing Braved Spirit.",
+      "[Braved] (When Attacking while Braved): You can discard 1 opposing Burst to put 2 cores from the Void on this Spirit/Ultimate."
+    ]
+  },
+  "SD27-C001": {
+    "th": "พิกซิสลิซาร์ด",
+    "name": "Pyxis Lizard",
+    "effects": [
+      "Spirit Soul: Red — When you summon an Ultimate card, this Spirit gains 1 additional red Gem.",
+      "[Your Main Step]: All [Galaxy] Spirit cards in your hand/Removed Zone are treated as having cost 5."
+    ]
+  },
+  "SD27-C002": {
+    "th": "ไวเวิร์น-เบลล่า",
+    "name": "Wyvern-Bella",
+    "effects": [
+      "(When Summoned): You can put any number of [Galaxy] Spirit cards/[Star God] Ultimate cards from your hand in your Removed Zone face-up, and draw 1 card for each card put face-up. Until the end of the game, Spirit/Ultimate cards put face-up this way can be used as if they were in your hand."
+    ]
+  },
+  "SD27-C003": {
+    "th": "เอริดานัส-ดราก้อน",
+    "name": "Eridanus-Dragon",
+    "effects": [
+      "When one of your Spirits with cost 3 or less is destroyed by an opposing effect, it can stay on the field exhausted.",
+      "[Your Main Step]: When you summon your [Galaxy] Spirit card, you can exhaust this Spirit to have all cost reductions of that Spirit card be treated as fully applied."
+    ]
+  },
+  "SD27-M004": {
+    "th": "ผู้เฝ้ามองกาลเวลา โฮโรโร-กิอุม",
+    "name": "Time Watcher Horolo-gium",
+    "effects": [
+      "This Spirit card in your hand is treated as having a cost equal to your Life count.",
+      "(When Summoned): You can summon any number of [Galaxy] Brave cards from your hand without paying their costs.",
+      "This Spirit's Gem is also treated as purple/green/white/yellow/blue."
+    ]
+  },
+  "SD27-M005": {
+    "th": "มังกรสร้างดารา ไบเออร์",
+    "name": "Star-Forging Dragon Bayer",
+    "effects": [
+      "[Your Turn]: The effects of your [Galaxy] Spirits that choose an opposing Spirit as a target can also choose an opposing Ultimate as a target.",
+      "U Trigger (When Attacking): When the U Trigger hits, return 1 Spirit card from your trash to your hand. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD27-X01": {
+    "th": "มังกรสร้างดารา โทเลมี",
+    "name": "Star-Forging Dragon Ptolemy",
+    "effects": [
+      "After you lose Life: Summon this Ultimate card. Then, when your Life is 3 or less, destroy 1 opposing Spirit/Ultimate with 12000 BP or less.",
+      "U Trigger (When Attacking): When the U Trigger hits, destroy all opposing Nexuses and draw 2 cards. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD27-X02": {
+    "th": "ดาราสูงสุด อัลติเมท โซดิแอค",
+    "name": "Supreme Star Ultimate-Zodiac",
+    "effects": [
+      "U Trigger (When Attacking): When the U Trigger hits, reveal any number of cards, up to 12, from the top of your deck. Summon any number of [Galaxy] Spirit cards among them without paying their costs. Put the remaining cards into the trash. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "All your [Galaxy] Spirits are treated as being at their highest LV and get BP +5000."
+    ]
+  }
+}

@@ -1,3 +1,5 @@
+import * as i18n from './i18n';
+import { cardName as shownName, effectText as cardEffectText } from './i18n/cards';
 import { create } from 'zustand';
 import { setSeatNames } from './format';
 import { cancelSfx, sfx, type SfxName } from './sfx';
@@ -954,8 +956,11 @@ function snapRects(): Record<string, Rect> {
 }
 
 let fxSeq = 0;
-const who = (p: PlayerId) => (p === 'p1' ? 'ผู้เล่น 1' : 'ผู้เล่น 2');
-const effectText = (cardNo: string, i: number) => (db.get(cardNo).effects as TextEffect[])[i]?.text ?? '';
+const who = (p: PlayerId) => (p === 'p1' ? i18n.t('ผู้เล่น 1') : i18n.t('ผู้เล่น 2'));
+const effectText = (cardNo: string, i: number) => {
+  const def = db.get(cardNo);
+  return cardEffectText(def, i, (def.effects as TextEffect[])[i]?.text ?? '');
+};
 
 /** เวลาของแต่ละช่วงในไทม์ไลน์ (ms) */
 /**
@@ -1206,7 +1211,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
       // (ไม่เล็งที่ปลายทาง: การ์ดย้ายเข้ามือไปแล้ว ฝั่งที่มองไม่เห็นมือจะเห็นแค่หลังการ์ด)
       const ids = pc.candidates.includes(pick) ? pc.candidates : [pick];
       ids.forEach((id) => revealed.add(id));
-      out.push({ kind: 'reveal', owner: pc.player, cardIds: ids, chosen: pick, delay: 0, duration: 900, title: pc.prompt });
+      out.push({ kind: 'reveal', owner: pc.player, cardIds: ids, chosen: pick, delay: 0, duration: 900, title: i18n.tr(pc.prompt) });
       t = 900;
     } else {
       out.push({ kind: 'target', sourceId: pc.sourceId, targetId: pick, delay: 0, duration: 1000 });
@@ -1216,7 +1221,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
   // อัญเชิญหลายใบจากที่แสดงจากเด็ค (การ์ดจากมือ = ภาพบินจากมือตามปกติ ไม่ต้องเปิดพัด)
   if (pc?.kind === 'multiSummon' && pc.step.do !== 'summonFromHandFree' && pc.step.do !== 'summonFromTrashBudget' && typeof pick === 'object' && pick !== null && 'summons' in pick) {
     pc.revealed.forEach((id) => revealed.add(id));
-    out.push({ kind: 'reveal', owner: pc.player, cardIds: pc.revealed, chosen: null, delay: 0, duration: 650, title: 'อัญเชิญการ์ดที่เลือก · ที่เหลือไว้ใต้สุดเด็ค' });
+    out.push({ kind: 'reveal', owner: pc.player, cardIds: pc.revealed, chosen: null, delay: 0, duration: 650, title: i18n.t('อัญเชิญการ์ดที่เลือก · ที่เหลือไว้ใต้สุดเด็ค') });
     t = 650;
   }
   const fromReveal = (id: string, fallback: string) => (revealed.has(id) ? `[data-reveal-card="${id}"]` : fallback);
@@ -1344,21 +1349,21 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
     switch (e.type) {
       case 'turnStarted':
         // รอแอนิเมชันก่อนหน้าเล่นจบก่อน (กระดานจะพลิกฝั่งพร้อมป้ายนี้)
-        out.push({ kind: 'banner', tone: 'turn', title: `เทิร์นที่ ${e.turn}`, sub: `${who(e.player)}`, delay: t });
+        out.push({ kind: 'banner', tone: 'turn', title: i18n.t('เทิร์นที่ {n}', { n: e.turn }), sub: `${who(e.player)}`, delay: t });
         t += T.turnBannerFull;
         break;
       case 'phaseChanged': {
         if (e.phase !== 'draw') inDrawStep = false;
-        if (e.phase === 'attack' && !newTurn) out.push({ kind: 'banner', tone: 'step', title: 'ATTACK STEP', sub: 'เลือกสปิริตที่จะโจมตี', player: s.turnPlayer });
+        if (e.phase === 'attack' && !newTurn) out.push({ kind: 'banner', tone: 'step', title: 'ATTACK STEP', sub: i18n.t('เลือกสปิริตที่จะโจมตี'), player: s.turnPlayer });
         // ป้ายเล็กของสเต็ปช่วงต้นเทิร์น (Start → Core → Draw → Refresh → Main) และ End
         const gotCore = events.some((x) => x.type === 'coreGained' && x.player === s.turnPlayer);
         const mini: Partial<Record<typeof e.phase, [string, string]>> = {
-          start: ['START STEP', 'เริ่มเทิร์น'],
-          core: ['CORE STEP', gotCore ? 'ได้รับ Core 1 ดวง' : 'เทิร์นแรกของผู้เริ่มก่อน: ไม่ได้รับ Core'],
-          draw: ['DRAW STEP', 'จั่วการ์ด'],
-          refresh: ['REFRESH STEP', 'ฟื้นสภาพการ์ดและนำ Core ใน Trash กลับ Reserve'],
-          main: ['MAIN STEP', 'เล่นการ์ดและจัด Core'],
-          end: ['END STEP', 'จบเทิร์น'],
+          start: ['START STEP', i18n.t('เริ่มเทิร์น')],
+          core: ['CORE STEP', gotCore ? i18n.t('ได้รับ Core 1 ดวง') : i18n.t('เทิร์นแรกของผู้เริ่มก่อน: ไม่ได้รับ Core')],
+          draw: ['DRAW STEP', i18n.t('จั่วการ์ด')],
+          refresh: ['REFRESH STEP', i18n.t('ฟื้นสภาพการ์ดและนำ Core ใน Trash กลับ Reserve')],
+          main: ['MAIN STEP', i18n.t('เล่นการ์ดและจัด Core')],
+          end: ['END STEP', i18n.t('จบเทิร์น')],
         };
         const m = mini[e.phase];
         if (m) {
@@ -1425,7 +1430,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           // X-Rare ขึ้นไป: ฉากฉบับ X-Rare (แสงวาบหนัก จอสั่น ฟอยรุ้ง ป้าย X-RARE) แทน Cut-in
           const special = rank >= 5;
           const dur = special ? T.onStageX : T.onStage;
-          out.push({ kind: 'idol', variant: 'onStage', cardId: e.cardId, title: db.get(card.cardNo).name, delay: t, duration: dur, ...(special ? { special } : {}) });
+          out.push({ kind: 'idol', variant: 'onStage', cardId: e.cardId, title: shownName(db.get(card.cardNo)), delay: t, duration: dur, ...(special ? { special } : {}) });
           t += Math.round(dur * ON_STAGE_HANDOFF);
           out.push({ kind: 'fly', cardId: e.cardId, from: 'center', to, mode: 'play', heavy: true, delay: t, hideTarget: true });
           t += T.landHeavy;
@@ -1440,7 +1445,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
             cardId: e.cardId,
             level: onField ? cardLevel(s, db, e.cardId) : 0,
             bp: onField ? currentBpSafe(s, e.cardId) : host0 ? (db.get(card.cardNo).braveCondition?.bp ?? 0) : 0,
-            ...(host0 ? { braveOnto: db.get(host0.cardNo).name } : {}),
+            ...(host0 ? { braveOnto: shownName(db.get(host0.cardNo)) } : {}),
             delay: t,
             special,
           });
@@ -1497,7 +1502,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
             t += rise + T.castPulse;
           }
           if (e.source !== null && !(cast.accel && !cast.accelLabeled)) {
-            out.push({ kind: 'activate', cardId: e.cardId, label: 'เอฟเฟกต์ทำงาน', text: effectText(s.cards[e.cardId]!.cardNo, e.source), delay: t });
+            out.push({ kind: 'activate', cardId: e.cardId, label: i18n.t('เอฟเฟกต์ทำงาน'), text: effectText(s.cards[e.cardId]!.cardNo, e.source), delay: t });
           }
           if (cast.accel) cast.accelLabeled = true;
           // ต่อ Chain (ตั้งแต่ Chain 2): ผลของการ์ดรอจนฉาก Chain จบ
@@ -1547,7 +1552,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
             ...(!inHand && !onHost && !trashOwner ? { lying: exhaustedAt(e.cardId, events.indexOf(e)) } : {}),
           });
         if (e.source !== null) {
-          out.push({ kind: 'activate', cardId: e.cardId, label: 'เอฟเฟกต์ทำงาน', text: effectText(s.cards[e.cardId]!.cardNo, e.source), delay: t });
+          out.push({ kind: 'activate', cardId: e.cardId, label: i18n.t('เอฟเฟกต์ทำงาน'), text: effectText(s.cards[e.cardId]!.cardNo, e.source), delay: t });
         }
         const index = chainPos.get(e) ?? -1;
         // ต่อ Chain: แสดงกอง "CHAIN n" เฉพาะเมื่อมีตั้งแต่ 2 Chain ขึ้นไป (Chain 1 เดี่ยว ๆ ไม่ต้องโชว์)
@@ -1559,7 +1564,8 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
       }
       case 'magicUsed': {
         const cardNo = s.cards[e.cardId]!.cardNo;
-        const text = (db.get(cardNo).effects as TextEffect[]).filter((x) => x.timing === e.timing).map((x) => x.text).join(' ');
+        const magicDef = db.get(cardNo);
+        const text = (magicDef.effects as TextEffect[]).flatMap((x, i) => (x.timing === e.timing ? [cardEffectText(magicDef, i, x.text)] : [])).join(' ');
         // ตำแหน่งเดิมในพัดมือ (ซ้าย→ขวาบนจอ): พัดมือเว้นช่องไว้ให้การ์ดกลับมาพักระหว่างรอเลือก
         {
           const mine = rects[`hand:${e.cardId}`];
@@ -1593,7 +1599,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         const def = db.get(s.cards[e.cardId]!.cardNo);
         const ab = def.abilities.find((a) => a.kind === 'accel');
         const tone = ab?.kind === 'accel' && ab.timing === 'main' ? 'main' : 'flash';
-        const text = ab ? ((def.effects as TextEffect[])[ab.source]?.text ?? '') : '';
+        const text = ab ? cardEffectText(def, ab.source, (def.effects as TextEffect[])[ab.source]?.text ?? '') : '';
         out.push({ kind: 'activate', cardId: e.cardId, label: `Accel [${tone === 'main' ? 'Main' : 'Flash'}]`, text, delay: t + T.castGlow });
         casting.set(e.cardId, {
           kind: 'spell',
@@ -1666,17 +1672,17 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
       }
       case 'onStage':
         // ลงจากเวที (กลับใต้เด็ค / เสื่อมสภาพแทน): ป้ายเล็กบนการ์ด · ฉากขึ้นเวทีเต็มจอเล่นตอนการ์ดใหม่ถูกอัญเชิญ (summoned.onStage)
-        out.push({ kind: 'float', anchor: `[data-field-card="${e.cardId}"]`, text: e.exhaustedInstead ? 'On Stage · เสื่อมสภาพแทนกลับใต้เด็ค' : 'On Stage!', tone: e.exhaustedInstead ? 'bad' : 'good', delay: t });
+        out.push({ kind: 'float', anchor: `[data-field-card="${e.cardId}"]`, text: e.exhaustedInstead ? i18n.t('On Stage · เสื่อมสภาพแทนกลับใต้เด็ค') : 'On Stage!', tone: e.exhaustedInstead ? 'bad' : 'good', delay: t });
         t += 450;
         break;
       case 'myUnit':
-        out.push({ kind: 'idol', variant: 'myUnit', cardId: e.attackerId, cardIds: e.cardIds, title: e.cardIds.map((id) => db.get(s.cards[id]!.cardNo).name).join(' · '), delay: t, duration: 1400 });
+        out.push({ kind: 'idol', variant: 'myUnit', cardId: e.attackerId, cardIds: e.cardIds, title: e.cardIds.map((id) => shownName(db.get(s.cards[id]!.cardNo))).join(' · '), delay: t, duration: 1400 });
         t += 1400;
         break;
       case 'showdown': {
         // BS08 Showdown: ป้ายเทียบ BP แล้วค่อยแตก (destroyed ตามหลัง)
-        const nm = (id: string) => db.get(s.cards[id]!.cardNo).name;
-        out.push({ kind: 'banner', tone: 'burst', title: 'SHOWDOWN!', sub: `${nm(e.cardId)} BP ${e.bp.toLocaleString()} ปะทะ ${nm(e.targetId)} BP ${e.targetBp.toLocaleString()}`, delay: t });
+        const nm = (id: string) => shownName(db.get(s.cards[id]!.cardNo));
+        out.push({ kind: 'banner', tone: 'burst', title: 'SHOWDOWN!', sub: i18n.t('{a} BP {bp} ปะทะ {b} BP {tbp}', { a: nm(e.cardId), bp: e.bp.toLocaleString(), b: nm(e.targetId), tbp: e.targetBp.toLocaleString() }), delay: t });
         out.push({ kind: 'float', anchor: `[data-field-card="${e.cardId}"]`, text: `BP ${e.bp.toLocaleString()}`, tone: e.bp > e.targetBp ? 'good' : 'bad', delay: t + 300 });
         out.push({ kind: 'float', anchor: `[data-field-card="${e.targetId}"]`, text: `BP ${e.targetBp.toLocaleString()}`, tone: e.targetBp > e.bp ? 'good' : 'bad', delay: t + 300 });
         t += 1300;
@@ -1684,7 +1690,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
       }
       case 'sealed':
         // กติกา 16 Seal: โซลคอร์ไปไลฟ์ (ป้าย + ข้อความลอยที่ช่องไลฟ์ของผู้เล่นนั้น)
-        out.push({ kind: 'idol', variant: 'seal', cardId: e.cardId, lifeOf: e.player, title: db.get(s.cards[e.cardId]!.cardNo).name, delay: t, duration: T.seal });
+        out.push({ kind: 'idol', variant: 'seal', cardId: e.cardId, lifeOf: e.player, title: shownName(db.get(s.cards[e.cardId]!.cardNo)), delay: t, duration: T.seal });
         out.push({ kind: 'float', anchor: `[data-life="${e.player}"]`, text: '+1 Life', tone: 'good', delay: t + T.seal - 150 });
         t += T.seal;
         break;
@@ -1693,14 +1699,14 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         if (!unsealShown.has(e.player)) {
           unsealShown.add(e.player);
           out.push({ kind: 'idol', variant: 'unseal', lifeOf: e.player, delay: t, duration: T.unseal });
-          out.push({ kind: 'float', anchor: `[data-life="${e.player}"]`, text: 'ปลด Seal', tone: 'bad', delay: t + 200 });
+          out.push({ kind: 'float', anchor: `[data-life="${e.player}"]`, text: i18n.t('ปลด Seal'), tone: 'bad', delay: t + 200 });
           t += 500;
         }
         break;
       case 'soulDrive':
         // บีบโซลคอร์เหนือการ์ดจนแตกกระจาย + ป้าย SOUL DRIVE (ผลของ Soul Drive เกิดหลังฉากจบ)
-        out.push({ kind: 'idol', variant: 'soulDrive', cardId: e.cardId, title: db.get(s.cards[e.cardId]!.cardNo).name, delay: t, duration: T.soulDrive });
-        out.push({ kind: 'float', anchor: `[data-field-card="${e.cardId}"]`, text: 'Soul Core ออกจากเกม', tone: 'bad', delay: t + Math.round(T.soulDrive * SOUL_DRIVE_BREAK) + 300 });
+        out.push({ kind: 'idol', variant: 'soulDrive', cardId: e.cardId, title: shownName(db.get(s.cards[e.cardId]!.cardNo)), delay: t, duration: T.soulDrive });
+        out.push({ kind: 'float', anchor: `[data-field-card="${e.cardId}"]`, text: i18n.t('Soul Core ออกจากเกม'), tone: 'bad', delay: t + Math.round(T.soulDrive * SOUL_DRIVE_BREAK) + 300 });
         t += T.soulDrive;
         break;
       case 'uTrigger': {
@@ -1745,21 +1751,21 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
       case 'uTriggerBonus':
         // เกิดใน action ถัดไป (หลังผู้เล่นเลือกเป้าของผลฮิต): ป้ายแยก
         if (grouped.has(e)) break;
-        out.push({ kind: 'banner', tone: 'burst', title: e.bonus === 'double' ? 'DOUBLE HIT!' : 'CRITICAL HIT!', sub: db.get((s.cards[e.cardId] ?? prev.cards[e.cardId])!.cardNo).name, delay: t });
+        out.push({ kind: 'banner', tone: 'burst', title: e.bonus === 'double' ? 'DOUBLE HIT!' : 'CRITICAL HIT!', sub: shownName(db.get((s.cards[e.cardId] ?? prev.cards[e.cardId])!.cardNo)), delay: t });
         t += 900;
         break;
       case 'extraTurn':
-        out.push({ kind: 'banner', tone: 'turn', title: 'EXTRA TURN!', sub: `${db.get(s.cards[e.cardId]!.cardNo).name} · ได้เล่นอีก 1 เทิร์นหลังจบเทิร์นนี้`, delay: t });
+        out.push({ kind: 'banner', tone: 'turn', title: 'EXTRA TURN!', sub: `${shownName(db.get(s.cards[e.cardId]!.cardNo))} · ${i18n.t('ได้เล่นอีก 1 เทิร์นหลังจบเทิร์นนี้')}`, delay: t });
         t += 1100;
         break;
       case 'noSummonTargets':
         // เปิดการ์ดแล้วไม่มีใบที่อัญเชิญได้ (เช่น อัลติเมท โซดิแอค เปิดเจอแต่เบรฟ): บอกให้รู้ว่าไม่ใช่บั๊ก
-        out.push({ kind: 'banner', tone: 'step', title: 'ไม่มีการ์ดที่อัญเชิญได้', sub: `${db.get((s.cards[e.cardId] ?? prev.cards[e.cardId])!.cardNo).name} · เปิด ${e.count} ใบ ไม่มีใบที่ตรงเงื่อนไข`, delay: t });
+        out.push({ kind: 'banner', tone: 'step', title: i18n.t('ไม่มีการ์ดที่อัญเชิญได้'), sub: `${shownName(db.get((s.cards[e.cardId] ?? prev.cards[e.cardId])!.cardNo))} · ${i18n.t('เปิด {n} ใบ ไม่มีใบที่ตรงเงื่อนไข', { n: e.count })}`, delay: t });
         t += 900;
         break;
       case 'battleCancelled':
         // BS15 แบทเทิลแคนเซิล
-        out.push({ kind: 'banner', tone: 'burst', title: 'BATTLE CANCEL', sub: 'จบการต่อสู้โดยไม่เทียบ BP', delay: t });
+        out.push({ kind: 'banner', tone: 'burst', title: 'BATTLE CANCEL', sub: i18n.t('จบการต่อสู้โดยไม่เทียบ BP'), delay: t });
         t += 900;
         break;
       case 'magicNegated':
@@ -1770,20 +1776,20 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         // สปิริต/เน็กซัสบนสนามของฝั่งนั้นพร้อมกัน (อัลติเมทไม่โดน)
         const ids = s.players[e.player].field.filter((id) => s.cards[id] && db.get(s.cards[id]!.cardNo).type !== 'ultimate');
         for (const id of ids) out.push({ kind: 'cardActivate', cardId: id, delay: t, duration: NEGATE_MS.lost, negated: true, ...(ids.length > 1 ? { group: true } : {}), lying: exhaustedAt(id, events.indexOf(e)) });
-        out.push({ kind: 'banner', tone: 'mini', player: e.player, title: 'EFFECT LOST', sub: `ในเทิร์นนี้ สปิริต/เน็กซัสของ${who(e.player)}ทั้งหมดสูญเสียเอฟเฟกต์`, delay: t });
+        out.push({ kind: 'banner', tone: 'mini', player: e.player, title: 'EFFECT LOST', sub: i18n.t('ในเทิร์นนี้ สปิริต/เน็กซัสของ{player}ทั้งหมดสูญเสียเอฟเฟกต์', { player: who(e.player) }), delay: t });
         if (ids.length) t += NEGATE_MS.lostStep;
         break;
       }
       case 'extraStep':
-        out.push({ kind: 'banner', tone: 'step', player: s.cards[e.cardId]!.owner, title: e.step === 'refresh' ? 'REFRESH STEP' : e.step === 'draw' ? 'DRAW STEP' : 'ATTACK STEP', sub: `อีกครั้ง (${db.get(s.cards[e.cardId]!.cardNo).name})`, delay: t });
+        out.push({ kind: 'banner', tone: 'step', player: s.cards[e.cardId]!.owner, title: e.step === 'refresh' ? 'REFRESH STEP' : e.step === 'draw' ? 'DRAW STEP' : 'ATTACK STEP', sub: i18n.t('อีกครั้ง ({name})', { name: shownName(db.get(s.cards[e.cardId]!.cardNo)) }), delay: t });
         t += 900;
         break;
       case 'cleansed':
-        out.push({ kind: 'float', anchor: `[data-field-card="${e.cardId}"]`, text: 'เอฟเฟกต์คู่แข่งไร้ผล', tone: 'good', delay: t });
+        out.push({ kind: 'float', anchor: `[data-field-card="${e.cardId}"]`, text: i18n.t('เอฟเฟกต์คู่แข่งไร้ผล'), tone: 'good', delay: t });
         t += 400;
         break;
       case 'burstActivated':
-        out.push({ kind: 'banner', tone: 'burst', title: 'BURST!', sub: db.get(s.cards[e.cardId]!.cardNo).name });
+        out.push({ kind: 'banner', tone: 'burst', title: 'BURST!', sub: shownName(db.get(s.cards[e.cardId]!.cardNo)) });
         // พลิกหงายที่ช่อง Burst → เวที (ขยายให้อ่านง่าย) → เรืองแสง · ค้างจนผลจบ / รอเลือก แล้วค่อยลง Trash หรือลงสนาม
         casting.set(e.cardId, {
           kind: 'spell',
@@ -1817,7 +1823,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         const c = s.cards[e.cardId];
         if (!c || db.get(c.cardNo).abilities.find((ab) => ab.source === e.source)?.kind !== 'drawStep' || !onAnyField(e.cardId)) break;
         out.push({ kind: 'cardActivate', cardId: e.cardId, delay: t, duration: T.activate, lying: exhaustedAt(e.cardId, events.indexOf(e)) });
-        out.push({ kind: 'activate', cardId: e.cardId, label: 'เอฟเฟกต์ทำงาน', text: effectText(c.cardNo, e.source), delay: t });
+        out.push({ kind: 'activate', cardId: e.cardId, label: i18n.t('เอฟเฟกต์ทำงาน'), text: effectText(c.cardNo, e.source), delay: t });
         t += T.activate;
         draws = 0;
         break;
@@ -1838,7 +1844,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           ...(fieldRect ? { rect: fieldRect } : {}),
           ...(!onHost ? { lying: exhaustedAt(e.cardId, idx) } : {}),
         });
-        out.push({ kind: 'activate', cardId: e.cardId, label: 'เอฟเฟกต์ถาวร', text: effectText(s.cards[e.cardId]!.cardNo, e.source), delay: t });
+        out.push({ kind: 'activate', cardId: e.cardId, label: i18n.t('เอฟเฟกต์ถาวร'), text: effectText(s.cards[e.cardId]!.cardNo, e.source), delay: t });
         {
           const ab = db.get(s.cards[e.cardId]!.cardNo).abilities.find((a) => a.source === e.source);
           if (ab?.kind === 'destroyImmune' && ab.soloPart && onAnyField(e.cardId)) out.push({ kind: 'idol', variant: 'soloPart', cardId: e.cardId, delay: t + 200, duration: 1300 });
@@ -1898,7 +1904,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
       case 'destroyed':
       case 'depleted': {
         if (e.type === 'destroyed' && e.stays) {
-          out.push({ kind: 'float', anchor: `[data-field-card="${e.cardId}"]`, text: 'ถูกทำลาย → อยู่ต่อ (เสื่อมสภาพ)', tone: 'bad', delay: t });
+          out.push({ kind: 'float', anchor: `[data-field-card="${e.cardId}"]`, text: i18n.t('ถูกทำลาย → อยู่ต่อ (เสื่อมสภาพ)'), tone: 'bad', delay: t });
           t += 450;
           break;
         }
@@ -1931,20 +1937,20 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           if (!unsealShown.has(e.player) && soulIn(prev) && !soulIn(s)) {
             unsealShown.add(e.player);
             out.push({ kind: 'idol', variant: 'unseal', lifeOf: e.player, delay: hitAt + 250, duration: T.unseal });
-            out.push({ kind: 'float', anchor: `[data-life="${e.player}"]`, text: 'Seal สลาย', tone: 'bad', delay: hitAt + 450 });
+            out.push({ kind: 'float', anchor: `[data-life="${e.player}"]`, text: i18n.t('Seal สลาย'), tone: 'bad', delay: hitAt + 450 });
           }
           if (!fromBattle) t += 700;
         }
         break;
       case 'exhausted':
-        out.push({ kind: 'float', anchor: `[data-field-card="${e.cardId}"]`, text: 'เสื่อมสภาพ', tone: 'bad', delay: t });
+        out.push({ kind: 'float', anchor: `[data-field-card="${e.cardId}"]`, text: i18n.t('เสื่อมสภาพ'), tone: 'bad', delay: t });
         t += 350;
         break;
       case 'bounced': {
         const rect = rects[`field:${e.cardId}`];
         // ค้างที่ช่องบนสนามจนถึงคิวของตัวเอง (FlyCard fill both) แล้วบินขึ้นมือ · กลับหลายตัวในเอฟเฟกต์เดียว = ไล่ตามกันถี่ ๆ
         if (rect) out.push({ kind: 'fly', cardId: e.cardId, from: rect, to: `[data-hand-card="${e.cardId}"]`, mode: 'move', delay: t, hideTarget: true, revealFirst: true, fromRotate: lyingRot(e.cardId) });
-        out.push({ kind: 'float', anchor: `[data-hand-card="${e.cardId}"]`, text: 'กลับขึ้นมือ', tone: 'bad', delay: t });
+        out.push({ kind: 'float', anchor: `[data-hand-card="${e.cardId}"]`, text: i18n.t('กลับขึ้นมือ'), tone: 'bad', delay: t });
         t += 260;
         break;
       }
@@ -1952,7 +1958,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         // การ์ดบนสนามบินกลับเด็ค (คว่ำ)
         const rect = rects[`field:${e.cardId}`];
         if (rect) out.push({ kind: 'fly', cardId: e.cardId, from: rect, to: `[data-deck="${e.player}"]`, mode: 'move', shrink: true, faceDown: true, delay: t, hideTarget: false, fromRotate: lyingRot(e.cardId) });
-        out.push({ kind: 'float', anchor: `[data-deck="${e.player}"]`, text: e.where === 'top' ? 'บนสุดเด็ค' : 'ใต้สุดเด็ค', tone: 'bad', delay: t });
+        out.push({ kind: 'float', anchor: `[data-deck="${e.player}"]`, text: e.where === 'top' ? i18n.t('บนสุดเด็ค') : i18n.t('ใต้สุดเด็ค'), tone: 'bad', delay: t });
         t += 500;
         break;
       }
@@ -1981,13 +1987,13 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         // BS32 คิชูด็อก ฯลฯ: การ์ดบนสนาม + ในมือทั้งหมดไปใต้สุดเด็ค = ป้ายอธิบายก่อน แล้วการ์ดบินจากที่เดิมทีละใบ (ผู้เล่นรายงานบ่อย: การ์ดหายไปเฉย ๆ)
         if (e.mass) {
           const src = e.mass.sourceIds.map((id) => s.cards[id] ?? prev.cards[id]).filter((c) => !!c);
-          const by = src.length ? db.get(src[0]!.cardNo).name : '';
-          const what = [e.mass.fieldCount ? `สนาม ${e.mass.fieldCount} ใบ` : '', e.mass.handCount ? `ในมือ ${e.mass.handCount} ใบ` : ''].filter(Boolean).join(' + ');
+          const by = src.length ? shownName(db.get(src[0]!.cardNo)) : '';
+          const what = [e.mass.fieldCount ? i18n.t('สนาม {n} ใบ', { n: e.mass.fieldCount }) : '', e.mass.handCount ? i18n.t('ในมือ {n} ใบ', { n: e.mass.handCount }) : ''].filter(Boolean).join(' + ');
           out.push({
             kind: 'banner',
             tone: 'burst',
-            title: 'กลับใต้สุดเด็คทั้งหมด!',
-            sub: `${by ? by + ': ' : ''}${who(e.player)}จั่วตั้งแต่ 2 ใบในครั้งเดียว → การ์ด${what}ไปใต้สุดเด็ค`,
+            title: i18n.t('กลับใต้สุดเด็คทั้งหมด!'),
+            sub: `${by ? by + ': ' : ''}${i18n.t('{player}จั่วตั้งแต่ 2 ใบในครั้งเดียว → การ์ด{what}ไปใต้สุดเด็ค', { player: who(e.player), what })}`,
             delay: t,
           });
           // การ์ดเริ่มบินจากที่เดิมทันที (state ใหม่ไม่มีการ์ดเหล่านี้แล้ว: รอนาน = เห็นการ์ดหายก่อน)
@@ -2011,7 +2017,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           }),
         );
         if (e.mass && e.cardIds.length) {
-          out.push({ kind: 'float', anchor: `[data-deck="${e.player}"]`, text: `ใต้สุดเด็ค ×${e.cardIds.length}`, tone: 'bad', delay: t + e.cardIds.length * step });
+          out.push({ kind: 'float', anchor: `[data-deck="${e.player}"]`, text: i18n.t('ใต้สุดเด็ค ×{n}', { n: e.cardIds.length }), tone: 'bad', delay: t + e.cardIds.length * step });
           t += e.cardIds.length * step + 400;
         } else t += 300;
         break;
@@ -2051,7 +2057,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         const special = advRank >= 6;
         const mid = cut ? (special ? T.cutInSpecial : T.cutIn) : ADVENT_CENTER_MS;
         out.push({ kind: 'advent', cardId: e.cardId, cardNo: advNo, oldCardNo: s.cards[e.sourceId]!.cardNo, owner: e.player, delay: t, mid, ...(cut ? { cut: true } : {}), ...(xr ? { xrare: true } : {}) });
-        if (cut) out.push({ kind: 'summon', cardId: e.cardId, level: cardLevel(s, db, e.cardId), bp: currentBpSafe(s, e.cardId), delay: t + ADVENT_CALL_MS, special, advent: db.get(s.cards[e.sourceId]!.cardNo).name });
+        if (cut) out.push({ kind: 'summon', cardId: e.cardId, level: cardLevel(s, db, e.cardId), bp: currentBpSafe(s, e.cardId), delay: t + ADVENT_CALL_MS, special, advent: shownName(db.get(s.cards[e.sourceId]!.cardNo)) });
         t += ADVENT_CALL_MS + mid + ADVENT_LAND_MS;
         break;
       }
@@ -2066,7 +2072,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
       }
       case 'cardSwapped': {
         // BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: การ์ดบนสนามเปลี่ยนเป็นใบจากมือ (ตำแหน่งเดิม)
-        out.push({ kind: 'float', anchor: `[data-field-card="${e.fieldId}"]`, text: 'สลับจากมือ!', tone: 'good', delay: t });
+        out.push({ kind: 'float', anchor: `[data-field-card="${e.fieldId}"]`, text: i18n.t('สลับจากมือ!'), tone: 'good', delay: t });
         t += 600;
         break;
       }
@@ -2081,7 +2087,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           const r = rects[`field:${h}`];
           if (!r || !s.players[s.cards[h]!.owner].field.includes(h)) continue;
           out.push({ kind: 'fly', cardId: h, from: r, to: `[data-field-card="${h}"] [data-card-face]`, mode: 'hop', delay: t, hideTarget: true, fromRotate: lyingRot(h) });
-          out.push({ kind: 'float', anchor: `[data-field-card="${h}"]`, text: 'แยกร่าง', tone: 'bad', delay: t + T.imagineHop - 150 });
+          out.push({ kind: 'float', anchor: `[data-field-card="${h}"]`, text: i18n.t('แยกร่าง'), tone: 'bad', delay: t + T.imagineHop - 150 });
           moved = true;
         }
         const imRect = rects[`brave:${e.cardId}`];
@@ -2095,7 +2101,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
       case 'catalyze':
         // บาเซล (U Trigger) สั่งใช้เบิร์สธรรมดา ไม่ใช่ Catalyze: ไม่ขึ้นป้าย CATALYZE (ป้าย BURST! ของเบิร์สนั้นตามมาเอง)
         if (e.plain) break;
-        out.push({ kind: 'banner', tone: 'burst', title: 'CATALYZE!', sub: db.get(s.cards[e.burstId]!.cardNo).name, delay: t });
+        out.push({ kind: 'banner', tone: 'burst', title: 'CATALYZE!', sub: shownName(db.get(s.cards[e.burstId]!.cardNo)), delay: t });
         t += 600;
         break;
       case 'lifeGained':
@@ -2114,19 +2120,19 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
       case 'cardLocked':
         if (e.negated) {
           if (onAnyField(e.cardId)) out.push({ kind: 'cardActivate', cardId: e.cardId, delay: t, duration: NEGATE_MS.lost, negated: true, lying: exhaustedAt(e.cardId, events.indexOf(e)) });
-          if (e.negated === 'locked') out.push({ kind: 'float', anchor: `[data-field-card="${e.cardId}"]`, text: 'โจมตี/ป้องกันไม่ได้', tone: 'bad', delay: t + NEGATE_MS.lostStep });
+          if (e.negated === 'locked') out.push({ kind: 'float', anchor: `[data-field-card="${e.cardId}"]`, text: i18n.t('โจมตี/ป้องกันไม่ได้'), tone: 'bad', delay: t + NEGATE_MS.lostStep });
           t += NEGATE_MS.lostStep;
           break;
         }
-        out.push({ kind: 'float', anchor: `[data-field-card="${e.cardId}"]`, text: 'โจมตี/ป้องกันไม่ได้ในเทิร์นนี้', tone: 'bad', delay: t });
+        out.push({ kind: 'float', anchor: `[data-field-card="${e.cardId}"]`, text: i18n.t('โจมตี/ป้องกันไม่ได้ในเทิร์นนี้'), tone: 'bad', delay: t });
         t += 450;
         break;
       case 'coresPaidToBlock':
-        out.push({ kind: 'float', anchor: `[data-reserve="${e.player}"]`, text: `-${e.count} Core (ค่าป้องกัน)`, tone: 'bad', delay: t });
+        out.push({ kind: 'float', anchor: `[data-reserve="${e.player}"]`, text: i18n.t('-{n} Core (ค่าป้องกัน)', { n: e.count }), tone: 'bad', delay: t });
         t += 350;
         break;
       case 'attackBanned':
-        out.push({ kind: 'banner', tone: 'step', title: 'ห้ามโจมตี', sub: `สปิริตของ${who(e.player)}โจมตีไม่ได้ในเทิร์นนี้`, delay: t });
+        out.push({ kind: 'banner', tone: 'step', title: i18n.t('ห้ามโจมตี'), sub: i18n.t('สปิริตของ{player}โจมตีไม่ได้ในเทิร์นนี้', { player: who(e.player) }), delay: t });
         t += 900;
         break;
       case 'discarded': {
@@ -2145,7 +2151,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           const r = rects[`hand:${id}`];
           if (r) fromHand[id] = r;
         }
-        out.push({ kind: 'mill', owner: e.player, cardIds: ids, delay: t, fromHand, title: `${who(e.player)}ทิ้งการ์ดจากมือ` });
+        out.push({ kind: 'mill', owner: e.player, cardIds: ids, delay: t, fromHand, title: i18n.t('{player}ทิ้งการ์ดจากมือ', { player: who(e.player) }) });
         t += millDuration(ids.length) - 600;
         draws = 0;
         break;
@@ -2155,7 +2161,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         if (s.choice?.kind !== 'card' || !s.choice.revealed) {
           e.cardIds.forEach((id) => revealed.add(id));
           const toTrash = events.some((x) => x.type === 'milled');
-          out.push({ kind: 'reveal', owner: e.player, cardIds: e.cardIds, chosen: null, delay: t, duration: 1550, title: toTrash ? undefined : 'แสดงการ์ดจากเด็ค · ไม่มีใบที่เลือกได้ ไว้ใต้สุดเด็ค' });
+          out.push({ kind: 'reveal', owner: e.player, cardIds: e.cardIds, chosen: null, delay: t, duration: 1550, title: toTrash ? undefined : i18n.t('แสดงการ์ดจากเด็ค · ไม่มีใบที่เลือกได้ ไว้ใต้สุดเด็ค') });
           t += 1200;
         }
         break;
@@ -2209,7 +2215,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         const slot = burstRect(rects, s, e.player, e.cardId);
         // ถูกเอฟเฟกต์ทำลาย: หงายการ์ดที่ช่อง Burst ให้เห็น → ร้าวแล้วแตก → ดวงวิญญาณลอยลง Trash (แบบเดียวกับสปิริตถูกทำลาย)
         if (e.byEffect && slot) {
-          out.push({ kind: 'float', anchor: burstSeatSel(s, e.player, e.cardId), text: 'BURST ถูกทำลาย!', tone: 'bad', delay: t });
+          out.push({ kind: 'float', anchor: burstSeatSel(s, e.player, e.cardId), text: i18n.t('BURST ถูกทำลาย!'), tone: 'bad', delay: t });
           out.push({ kind: 'ghost', cardId: e.cardId, owner: e.player, slot: -1, cardNo: s.cards[e.cardId]!.cardNo, rect: slot, mode: 'destroy', delay: t + 150 });
           t += 150 + T.ghost;
           break;
@@ -2221,7 +2227,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         // ช่อง Burst → มือ (คว่ำ: ไม่เปิดเผยการ์ด)
         const slot = burstRect(rects, s, e.player, e.cardId);
         out.push({ kind: 'fly', cardId: e.cardId, from: slot ?? burstSeatSel(s, e.player, e.cardId), to: `[data-hand-card="${e.cardId}"]`, mode: 'move', faceDown: true, delay: t, hideTarget: true });
-        out.push({ kind: 'float', anchor: `[data-hand-card="${e.cardId}"]`, text: 'BURST กลับขึ้นมือ', tone: 'bad', delay: t });
+        out.push({ kind: 'float', anchor: `[data-hand-card="${e.cardId}"]`, text: i18n.t('BURST กลับขึ้นมือ'), tone: 'bad', delay: t });
         t += 260;
         break;
       }
@@ -2292,7 +2298,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
     for (const [srcId, g] of bySource) {
       if (onAnyField(srcId)) {
         out.push({ kind: 'cardActivate', cardId: srcId, delay: t, duration: T.activate, lying: exhaustedAt(srcId, events.length) });
-        out.push({ kind: 'activate', cardId: srcId, label: 'เอฟเฟกต์ถาวร', text: effectText(s.cards[srcId]!.cardNo, g.source), delay: t });
+        out.push({ kind: 'activate', cardId: srcId, label: i18n.t('เอฟเฟกต์ถาวร'), text: effectText(s.cards[srcId]!.cardNo, g.source), delay: t });
         t += T.activate;
       }
       for (const id of g.ids) out.push({ kind: 'cardActivate', cardId: id, delay: t, duration: NEGATE_MS.lost, negated: true, ...(g.ids.length > 1 ? { group: true } : {}), lying: exhaustedAt(id, events.length) });
@@ -2464,7 +2470,7 @@ export function partnerName(p: PlayerId, mine: boolean): string {
     const n = online.names[seatKey(p, other)];
     if (n) return n;
   }
-  return teamNames?.[p] ?? (mine ? 'เพื่อนร่วมทีม' : 'คู่แข่งคนที่ 2');
+  return teamNames?.[p] ?? (mine ? i18n.t('เพื่อนร่วมทีม') : i18n.t('คู่แข่งคนที่ 2'));
 }
 
 export function partnerTurn(s: GameState, player: PlayerId | null | undefined): boolean {
@@ -3353,9 +3359,9 @@ export type Screen = 'home' | 'lobby' | 'decks' | 'mydeck' | 'builder' | 'game' 
 
 function loadName(): string {
   try {
-    return localStorage.getItem('bs-name') || 'นักดวล';
+    return localStorage.getItem('bs-name') || i18n.t('นักดวล');
   } catch {
-    return 'นักดวล';
+    return i18n.t('นักดวล');
   }
 }
 
@@ -4641,7 +4647,7 @@ export const useGame = create<Store>((set, get) => {
     setScreen: (screen) => set({ screen }),
     playerName: loadName(),
     setPlayerName: (name) => {
-      const clean = name.trim().slice(0, 16) || 'นักดวล';
+      const clean = name.trim().slice(0, 16) || i18n.t('นักดวล');
       try {
         localStorage.setItem('bs-name', clean);
       } catch {
@@ -4697,7 +4703,7 @@ export const useGame = create<Store>((set, get) => {
     },
     introDone: (id) => {
       const st = get();
-      const banner: Fx = { id: ++fxSeq, kind: 'banner', tone: 'turn', title: 'เทิร์นที่ 1', sub: `${who(st.state.turnPlayer)} เริ่มก่อน` };
+      const banner: Fx = { id: ++fxSeq, kind: 'banner', tone: 'turn', title: i18n.t('เทิร์นที่ {n}', { n: 1 }), sub: i18n.t('{player} เริ่มก่อน', { player: who(st.state.turnPlayer) }) };
       set({ fx: [...st.fx.filter((f) => f.id !== id), ...(st.animations ? [banner] : [])], viewTurn: st.state.turnPlayer });
     },
     onlineHost: async (deck, meta) => {
@@ -4802,7 +4808,7 @@ export const useGame = create<Store>((set, get) => {
       // Team Battle: เก็บเด็คของคนที่สองไว้ด้วย ไม่งั้นรอบใหม่กลายเป็น 1VS1
       void transport.setSetup(on.code, { round: on.setup.round + 1, seed: randomSeed(), decks: on.setup.decks, ...(on.setup.partnerDecks ? { partnerDecks: on.setup.partnerDecks } : {}) });
     },
-    fx: [{ id: ++fxSeq, kind: 'banner', tone: 'turn', title: 'เทิร์นที่ 1', sub: 'เริ่มเกม' }],
+    fx: [{ id: ++fxSeq, kind: 'banner', tone: 'turn', title: i18n.t('เทิร์นที่ {n}', { n: 1 }), sub: i18n.t('เริ่มเกม') }],
     selectedHandCard: null,
     burstPick: null,
     selectedCores: [],
@@ -4953,11 +4959,11 @@ export const useGame = create<Store>((set, get) => {
       const side = (p: PlayerId): IntroSide =>
         botSeat
           ? p === botSeat
-            ? { name: botName ?? 'บอท', deck: d[p], ...(botAvatar ? { avatar: botAvatar } : {}) }
+            ? { name: botName ?? i18n.t('บอท'), deck: d[p], ...(botAvatar ? { avatar: botAvatar } : {}) }
             : { name: playerName, deck: d[p], avatar: storedAvatar(), level: myLevel() }
           : p === 'p1'
-            ? { name: 'ผู้เล่น 1', deck: d.p1, avatar: storedAvatar() }
-            : { name: 'ผู้เล่น 2', deck: d.p2 };
+            ? { name: i18n.t('ผู้เล่น 1'), deck: d.p1, avatar: storedAvatar() }
+            : { name: i18n.t('ผู้เล่น 2'), deck: d.p2 };
       const teamNames = get().teamNames;
       const withMate = (p: PlayerId): IntroSide => ({ ...side(p), ...(localPartners?.[p] && teamNames?.[p] ? { mate: { name: teamNames[p] } } : {}) });
       const fx: Fx[] = get().animations ? matchIntro(true, withMate('p1'), withMate('p2')) : [];

@@ -8,6 +8,7 @@ import { cardArt, IMG } from '../assets';
 import { coverOf, DiamondAvatar } from './SeatAvatar';
 import { LevelChip } from './LevelBadge';
 import { ConnectingTag } from './CasualSearch';
+import { isEn, t } from '../i18n';
 
 /** ลายบนเหรียญ: แกนคอร์หกเหลี่ยม + วงแหวน (ด้านทอง = หัว, ด้านเทา = ก้อย) */
 export function CoinFace({ gold }: { gold: boolean }) {
@@ -757,19 +758,19 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
   const { botSeat, botName, playerName } = useGame.getState();
   const seatName = (p: string) =>
     spec
-      ? (online?.names[p as 'p1' | 'p2'] ?? (p === 'p1' ? 'ผู้เล่น 1' : 'ผู้เล่น 2'))
+      ? (online?.names[p as 'p1' | 'p2'] ?? (p === 'p1' ? t('ผู้เล่น 1') : t('ผู้เล่น 2')))
       : botSeat && !online
         ? p === botSeat
-          ? (botName ?? 'บอท')
+          ? (botName ?? t('บอท'))
           : playerName
         : p === 'p1'
-          ? 'ผู้เล่น 1'
-          : 'ผู้เล่น 2';
+          ? t('ผู้เล่น 1')
+          : t('ผู้เล่น 2');
   // ข้อความ: ออนไลน์พูดกับ "คุณ" / เครื่องเดียวบอกชื่อผู้เล่น
-  const winText = online && !spec ? (fx.heads ? 'คุณชนะการเสี่ยง!' : 'คู่แข่งชนะการเสี่ยง') : `${seatName(winner)} ชนะการเสี่ยง!`;
+  const winText = online && !spec ? (fx.heads ? t('คุณชนะการเสี่ยง!') : t('คู่แข่งชนะการเสี่ยง')) : t('{name} ชนะการเสี่ยง!', { name: seatName(winner) });
   // ประกาศผู้เริ่มก่อน: [คนพูดถึง][คำเน้นสีเหลือง]
   const first: [string, string] | null =
-    chosen === null ? null : online && !spec ? ['คุณ', chosen === online.me ? 'เริ่มก่อน' : 'เริ่มทีหลัง'] : [seatName(chosen), 'เริ่มก่อน'];
+    chosen === null ? null : online && !spec ? [t('คุณ'), chosen === online.me ? t('เริ่มก่อน') : t('เริ่มทีหลัง')] : [seatName(chosen), isEn ? 'Goes First' : 'เริ่มก่อน'] // อังกฤษ: บุรุษที่ 3 (คีย์ไทยเดียวกับปุ่ม);
   // ดวลกับบอท: บอทเลือกเอง (bot/vsBot.ts) ไม่แสดงปุ่มให้กดแทน
   const iChoose = online ? !online.spectator && online.me === winner : !(botSeat && botSeat === winner);
   // มือเริ่มต้นของเรา: กติกาทางการจั่ว 4 ใบก่อนเป่ายิ้งฉุบเลือกเริ่มก่อน/หลัง (Game Setup ข้อ 5→6) = ดูมือได้ระหว่างเลือก
@@ -894,7 +895,7 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
             <Strip>
               <div className="flex items-baseline gap-4">
                 <span className="text-xs font-bold tracking-[0.5em]" style={{ color: tone }}>
-                  {fx.heads ? 'ออกหัว' : 'ออกก้อย'}
+                  {fx.heads ? t('ออกหัว') : t('ออกก้อย')}
                 </span>
                 <span className="text-3xl font-black text-white" style={{ textShadow: `0 0 18px ${tone}aa` }}>
                   {winText}
@@ -906,17 +907,17 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
             <Strip>
               {iChoose ? (
                 <>
-                  <div className="text-lg font-bold text-white">{online ? 'เลือกว่าจะเริ่มก่อนหรือเริ่มทีหลัง' : `${seatName(winner)} เลือกว่าจะเริ่มก่อนหรือเริ่มทีหลัง`}</div>
+                  <div className="text-lg font-bold text-white">{online ? t('เลือกว่าจะเริ่มก่อนหรือเริ่มทีหลัง') : t('{name} เลือกว่าจะเริ่มก่อนหรือเริ่มทีหลัง', { name: seatName(winner) })}</div>
                   <div className="flex gap-5">
-                    <StripButton label="เริ่มก่อน" onClick={() => chooseFirst(true)} />
-                    <StripButton label="เริ่มทีหลัง" onClick={() => chooseFirst(false)} />
+                    <StripButton label={t('เริ่มก่อน')} onClick={() => chooseFirst(true)} />
+                    <StripButton label={t('เริ่มทีหลัง')} onClick={() => chooseFirst(false)} />
                   </div>
-                  {timed && <div className="text-xs text-slate-300">หมดเวลา = สุ่มให้</div>}
+                  {timed && <div className="text-xs text-slate-300">{t('หมดเวลา = สุ่มให้')}</div>}
                 </>
               ) : (
                 <div className="flex items-center gap-3 text-xl font-bold text-slate-200">
                   <span className="h-5 w-5 animate-spin rounded-full border-2 border-sky-300/30 border-t-sky-300" />
-                  {spec ? seatName(winner) : 'คู่แข่ง'}กำลังเลือกว่าจะเริ่มก่อนหรือเริ่มทีหลัง…
+                  {t('{name}กำลังเลือกว่าจะเริ่มก่อนหรือเริ่มทีหลัง…', { name: spec ? seatName(winner) : t('คู่แข่ง') })}
                 </div>
               )}
             </Strip>
@@ -933,7 +934,7 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
           )}
           {(phase === 'result' || phase === 'choose' || phase === 'final') && myHand.length > 0 && (
             <div data-intro-hand className="absolute inset-x-0 bottom-5 z-10 flex flex-col items-center gap-1.5" style={{ animation: leaving ? 'intro-fade-out 0.6s ease-in both' : 'fx-slide-up 0.4s ease-out both' }}>
-              <div className="text-xs font-bold tracking-[0.3em] text-sky-200/80">มือเริ่มต้นของคุณ</div>
+              <div className="text-xs font-bold tracking-[0.3em] text-sky-200/80">{t('มือเริ่มต้นของคุณ')}</div>
               <div className="flex gap-2">
                 {myHand.map((no, i) => (
                   <div key={i} className="h-[126px] w-[90px] overflow-hidden rounded-md shadow-lg shadow-black/60 ring-1 ring-white/20">
@@ -984,7 +985,7 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
 
       {phase !== 'choose' && (
         <button type="button" onClick={skip} className="absolute top-4 left-1/2 z-20 -translate-x-1/2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-bold text-white/80 ring-1 ring-white/20 backdrop-blur hover:bg-white/20">
-          ข้าม ▸▸
+          {t('ข้าม')} ▸▸
         </button>
       )}
     </div>

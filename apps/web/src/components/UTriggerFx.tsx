@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+import { cardName } from '../i18n/cards';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { db, layoutRect, UT_MS, uTriggerBonusAt, uTriggerDuration, uTriggerExitAt, uTriggerStampAt, type Fx, type Rect } from '../store';
 import { CardBack, CardFace } from './CardFace';
@@ -148,14 +150,14 @@ export function UTriggerFx({ fx, onDone }: { fx: UFx; onDone: () => void }) {
           </span>
         </div>
         <span className="mt-1 rounded-full bg-black/60 px-3 py-0.5 text-xs font-bold text-amber-100 ring-1 ring-amber-300/40">
-          {ultDef.name} · คอสต์ต่ำกว่า {fx.ultCost} = ฮิต
+          {cardName(ultDef)} · {t('คอสต์ต่ำกว่า {n} = ฮิต', { n: fx.ultCost })}
         </span>
       </div>
       {/* อัลติเมทต้นเหตุ */}
       <div data-ut="ult" className="absolute rounded-xl shadow-[0_0_30px_rgba(251,191,36,0.55)] ring-2 ring-amber-300" style={{ left: L.ult.x, top: L.ult.y, width: CARD_W, height: CARD_H }}>
         <CardFace def={ultDef} />
         <span data-ut="ultCost" className="absolute -bottom-9 left-1/2 rounded-full bg-gradient-to-b from-amber-300 to-amber-600 px-3 py-0.5 text-sm font-black whitespace-nowrap text-slate-900 opacity-0 shadow ring-1 ring-amber-100">
-          คอสต์ {fx.ultCost}
+          {t('คอสต์ {n}', { n: fx.ultCost })}
         </span>
       </div>
       <span className="absolute -translate-x-1/2 -translate-y-1/2 text-3xl font-black text-amber-200/80 italic" style={{ left: L.vsX, top: L.cy + 10 }}>
@@ -184,7 +186,7 @@ export function UTriggerFx({ fx, onDone }: { fx: UFx; onDone: () => void }) {
               className={`absolute rounded-full px-3 py-0.5 text-sm font-black whitespace-nowrap opacity-0 shadow ring-1 ${c.hit ? 'bg-emerald-400 text-slate-900 ring-emerald-100' : 'bg-slate-700 text-slate-100 ring-slate-400'}`}
               style={{ left: slot.x + CARD_W / 2, top: slot.y + CARD_H + 14 }}
             >
-              คอสต์ {c.cost} {c.hit ? '<' : '≥'} {fx.ultCost}
+              {t('คอสต์ {n}', { n: c.cost })} {c.hit ? '<' : '≥'} {fx.ultCost}
             </span>
             {c.hit && (
               <>

@@ -6,6 +6,7 @@
  *  - NegatedTint / NegatedBadge: ป้ายค้างบนการ์ดที่ตอนนี้ไม่มีเอฟเฟกต์ (effectsNegated)
  * keyframes `neg-*` ใน index.css · เวลาใน NEGATE_MS (store.ts)
  */
+import { t } from '../i18n';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { effectsNegated } from '@bs/engine';
 import { db, useGame, type Fx, type Rect } from '../store';
@@ -153,7 +154,7 @@ export function NegateFxView({ fx, onDone }: { fx: Extract<Fx, { kind: 'negate' 
             className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-md border border-violet-300/70 bg-slate-950/90 px-2 py-0.5 text-[12px] font-black whitespace-nowrap text-violet-100 shadow"
             style={{ opacity: 0, animation: `neg-tag ${Math.round(D * 0.55)}ms ${Math.round(D * 0.45)}ms ease-out both` }}
           >
-            ไร้ผล
+            {t('ไร้ผล')}
           </div>
         </div>
       </div>
@@ -196,13 +197,13 @@ export function NegatedBadge({ flip, compact }: { flip?: boolean; compact?: bool
       className={`pointer-events-none absolute left-1/2 z-[4] flex -translate-x-1/2 items-center gap-0.5 rounded-md border border-violet-300/70 bg-slate-950/90 font-black whitespace-nowrap text-violet-200 shadow-[0_0_8px_rgba(168,85,247,0.6)] ${
         compact ? 'px-1 py-px text-[9px]' : 'px-1.5 py-0.5 text-[10px]'
       } ${compact ? (flip ? 'top-1 rotate-180' : 'bottom-1') : flip ? 'top-8 rotate-180' : 'bottom-8'}`}
-      title="การ์ดนี้ไม่มีเอฟเฟกต์ในตอนนี้"
+      title={t('การ์ดนี้ไม่มีเอฟเฟกต์ในตอนนี้')}
     >
       <svg width={compact ? 9 : 11} height={compact ? 9 : 11} viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
         <circle cx="6" cy="6" r="4.6" />
         <line x1="2.8" y1="9.2" x2="9.2" y2="2.8" />
       </svg>
-      ไร้เอฟเฟกต์
+      {t('ไร้เอฟเฟกต์')}
     </div>
   );
 }

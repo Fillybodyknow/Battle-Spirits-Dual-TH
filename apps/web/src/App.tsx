@@ -28,6 +28,7 @@ import { usePrefs } from './prefs';
 import { GameDataAsk, GameDataPill } from './components/GameDataUi';
 import { NetWarning } from './components/NetStatus';
 import { AfkWatch } from './components/AfkWatch';
+import { t } from './i18n';
 import { ReportButton } from './components/ReportDialog';
 import { FriendToasts } from './components/Friends';
 import { ReplayBar } from './components/ReplayBar';
@@ -41,8 +42,8 @@ const ICON_BTN =
 function WatchersBadge() {
   const watchers = useGame((s) => s.online?.watchers);
   const [open, setOpen] = useState(false);
-  const names = Object.values(watchers ?? {}).map((n) => n || 'ผู้ชม');
-  const list = names.length ? names.join(', ') : 'ยังไม่มีผู้ชม';
+  const names = Object.values(watchers ?? {}).map((n) => n || t('ผู้ชม'));
+  const list = names.length ? names.join(', ') : t('ยังไม่มีผู้ชม');
   return (
     <div className="relative">
       <button
@@ -54,7 +55,7 @@ function WatchersBadge() {
         className={`flex h-10 items-center gap-1.5 rounded-full border border-sky-300/50 bg-gradient-to-b from-slate-700 to-slate-900 px-3 text-sm font-bold text-sky-200 shadow-[0_0_12px_rgba(56,189,248,0.25),inset_0_1px_0_rgba(255,255,255,0.15)] transition hover:text-white ${names.length ? '' : 'opacity-60'}`}
       >
         <Icon name="eye" className="text-lg" />
-        <span>ผู้ชม {names.length}</span>
+        <span>{t('ผู้ชม {n}', { n: names.length })}</span>
       </button>
       {open && names.length > 0 && (
         <div className="absolute top-full left-0 mt-1.5 max-h-60 min-w-36 overflow-y-auto rounded-lg border border-sky-300/40 bg-slate-900/95 px-3 py-2 text-sm text-sky-100 shadow-lg">
@@ -84,7 +85,7 @@ function FullscreenButton() {
       type="button"
       data-fullscreen
       className={ICON_BTN}
-      title={on ? 'ออกจากเต็มจอ (Esc)' : 'เต็มจอ (กระดานใหญ่ขึ้น)'}
+      title={on ? t('ออกจากเต็มจอ (Esc)') : t('เต็มจอ (กระดานใหญ่ขึ้น)')}
       onClick={() => {
         if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
         else void document.documentElement.requestFullscreen().catch(() => {});
@@ -118,9 +119,9 @@ function Toolbar({ extra }: { extra?: React.ReactNode }) {
           <button
             type="button"
             className={ICON_BTN}
-            title="ออกจากการชม"
+            title={t('ออกจากการชม')}
             onClick={() => {
-              void askConfirm('ออกจากการชมแล้วกลับห้องดวล?', { confirm: 'ออกจากการชม' }).then((ok) => ok && useGame.getState().onlineLeave());
+              void askConfirm(t('ออกจากการชมแล้วกลับห้องดวล?'), { confirm: t('ออกจากการชม') }).then((ok) => ok && useGame.getState().onlineLeave());
             }}
           >
             <Icon name="back" />
@@ -141,12 +142,12 @@ function Toolbar({ extra }: { extra?: React.ReactNode }) {
       <button
         type="button"
         className={ICON_BTN}
-        title="กลับหน้าหลัก"
+        title={t('กลับหน้าหลัก')}
         onClick={() => {
           const g = useGame.getState();
           // ดวลกับบอท: ออกจากหน้าเกม = จบการดวลนี้
           if (g.botSeat && !g.state.winner) {
-            void askConfirm('ออกจากการดวลนี้แล้วกลับหน้าหลัก?', { confirm: 'ออกจากการดวล' }).then((ok) => ok && useGame.getState().setScreen('home'));
+            void askConfirm(t('ออกจากการดวลนี้แล้วกลับหน้าหลัก?'), { confirm: t('ออกจากการดวล') }).then((ok) => ok && useGame.getState().setScreen('home'));
             return;
           }
           g.setScreen('home');
@@ -175,9 +176,9 @@ function ConcedeButton() {
     <button
       type="button"
       className={`${ICON_BTN} hover:!bg-rose-600/80`}
-      title="ยอมแพ้"
+      title={t('ยอมแพ้')}
       onClick={() => {
-        void askConfirm('ยอมแพ้เกมนี้?', { confirm: 'ยอมแพ้', danger: true }).then((ok) => ok && useGame.getState().dispatch({ type: 'concede', player }));
+        void askConfirm(t('ยอมแพ้เกมนี้?'), { confirm: t('ยอมแพ้'), danger: true }).then((ok) => ok && useGame.getState().dispatch({ type: 'concede', player }));
       }}
     >
       <Icon name="flag" />
@@ -194,18 +195,18 @@ function OnlineExit() {
   return (
     <div className="flex flex-col gap-1 border-t border-slate-700 pt-3">
       <span className="text-xs text-slate-400">
-        ห้อง <b className="tracking-widest text-white">{online.code}</b> · {online.opponentHere ? '● คู่แข่งอยู่ในห้อง' : '○ คู่แข่งออกจากห้อง'}
+        {t('ห้อง')} <b className="tracking-widest text-white">{online.code}</b> · {online.opponentHere ? t('● คู่แข่งอยู่ในห้อง') : t('○ คู่แข่งออกจากห้อง')}
       </span>
       <button
         type="button"
         className="rounded-lg bg-rose-700/80 px-3 py-1.5 text-sm font-bold text-white hover:bg-rose-600"
         onClick={() => {
           if (playing) {
-            void askConfirm('ยอมแพ้เกมนี้?', { confirm: 'ยอมแพ้', danger: true }).then((ok) => ok && useGame.getState().dispatch({ type: 'concede', player: online.me }));
-          } else void askConfirm(online.spectator ? 'ออกจากการชมแล้วกลับห้องดวล?' : 'ออกจากเกม?', { confirm: online.spectator ? 'ออกจากการชม' : 'ออกจากเกม' }).then((ok) => ok && useGame.getState().onlineLeave());
+            void askConfirm(t('ยอมแพ้เกมนี้?'), { confirm: t('ยอมแพ้'), danger: true }).then((ok) => ok && useGame.getState().dispatch({ type: 'concede', player: online.me }));
+          } else void askConfirm(online.spectator ? t('ออกจากการชมแล้วกลับห้องดวล?') : t('ออกจากเกม?'), { confirm: online.spectator ? t('ออกจากการชม') : t('ออกจากเกม') }).then((ok) => ok && useGame.getState().onlineLeave());
         }}
       >
-        {playing ? 'ยอมแพ้' : online.spectator ? 'ออกจากการชม' : 'ออกจากเกม'}
+        {playing ? t('ยอมแพ้') : online.spectator ? t('ออกจากการชม') : t('ออกจากเกม')}
       </button>
     </div>
   );
@@ -222,10 +223,10 @@ function BotConcede() {
         type="button"
         className="rounded-lg bg-rose-700/80 px-3 py-1.5 text-sm font-bold text-white hover:bg-rose-600"
         onClick={() => {
-          void askConfirm('ยอมแพ้เกมนี้?', { confirm: 'ยอมแพ้', danger: true }).then((ok) => ok && useGame.getState().dispatch({ type: 'concede', player: opponentOf(botSeat) }));
+          void askConfirm(t('ยอมแพ้เกมนี้?'), { confirm: t('ยอมแพ้'), danger: true }).then((ok) => ok && useGame.getState().dispatch({ type: 'concede', player: opponentOf(botSeat) }));
         }}
       >
-        ยอมแพ้
+        {t('ยอมแพ้')}
       </button>
     </div>
   );
@@ -238,7 +239,7 @@ function Settings() {
   const extra = online ? <OnlineExit /> : <BotConcede />;
   return (
     <>
-      <button type="button" className={ICON_BTN} onClick={() => setOpen(true)} title="ตั้งค่า">
+      <button type="button" className={ICON_BTN} onClick={() => setOpen(true)} title={t('ตั้งค่า')}>
         <Icon name="settings" />
       </button>
       {open && <SettingsDialog onClose={() => setOpen(false)} playExtra={extra} />}
@@ -305,8 +306,8 @@ function RotateHint({ tablet = false }: { tablet?: boolean }) {
       <div className="text-7xl" style={{ animation: 'rotate-hint 2.4s ease-in-out infinite' }}>
         📱
       </div>
-      <div className="text-4xl font-black">หมุนจอเป็นแนวนอน</div>
-      <div className="text-2xl text-slate-300">เกมนี้เล่นได้เฉพาะแนวนอน</div>
+      <div className="text-4xl font-black">{t('หมุนจอเป็นแนวนอน')}</div>
+      <div className="text-2xl text-slate-300">{t('เกมนี้เล่นได้เฉพาะแนวนอน')}</div>
     </div>
   );
 }
@@ -323,7 +324,7 @@ function GfxNotice() {
   return (
     <div className="fixed top-14 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-3 rounded-xl border border-sky-300/50 bg-slate-950/95 py-2 pr-2 pl-4 text-sm shadow-xl">
       <span className="text-slate-200">
-        เครื่องนี้แสดงภาพไม่ทัน: ปรับคุณภาพกราฟิกเป็น <b className="text-sky-200">ต่ำ</b> ให้อัตโนมัติ (เปลี่ยนได้ในตั้งค่า → กราฟิก)
+        {t('เครื่องนี้แสดงภาพไม่ทัน: ปรับคุณภาพกราฟิกเป็น')} <b className="text-sky-200">{t('ต่ำ')}</b> {t('ให้อัตโนมัติ (เปลี่ยนได้ในตั้งค่า → กราฟิก)')}
       </span>
       <button type="button" onClick={dismissNotice} className="rounded px-2 text-slate-400 hover:text-white">
         ✕

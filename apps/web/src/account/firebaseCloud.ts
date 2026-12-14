@@ -25,6 +25,7 @@ import {
 import { get, ref, set } from 'firebase/database';
 import { database, firebaseApp, withDb } from '../online/firebase';
 import { AccountError, type CloudBackend, type CloudData, type CloudDeck, type CloudUser } from './cloud';
+import { t } from '../i18n';
 
 const auth = (): Auth => getAuth(firebaseApp());
 
@@ -39,23 +40,23 @@ function toUser(u: User | null): CloudUser | null {
 function thai(e: unknown): AccountError {
   const code = (e as { code?: string })?.code ?? '';
   const msg: Record<string, string> = {
-    'auth/invalid-email': 'รูปแบบอีเมลไม่ถูกต้อง',
-    'auth/missing-password': 'กรอกรหัสผ่านด้วย',
-    'auth/weak-password': 'รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร',
-    'auth/email-already-in-use': 'อีเมลนี้สมัครไว้แล้ว: กด "เข้าสู่ระบบ" แทน',
-    'auth/invalid-credential': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
-    'auth/wrong-password': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
-    'auth/user-not-found': 'ไม่พบบัญชีอีเมลนี้: กด "สมัครสมาชิก" ก่อน',
-    'auth/too-many-requests': 'ลองหลายครั้งเกินไป รอสักครู่แล้วลองใหม่',
-    'auth/network-request-failed': 'เชื่อมต่ออินเทอร์เน็ตไม่ได้',
-    'auth/popup-closed-by-user': 'ปิดหน้าต่างล็อกอินก่อนเสร็จ',
-    'auth/cancelled-popup-request': 'ปิดหน้าต่างล็อกอินก่อนเสร็จ',
-    'auth/operation-not-allowed': 'ยังไม่ได้เปิดวิธีล็อกอินนี้ใน Firebase Console',
-    'auth/unauthorized-domain': 'โดเมนนี้ยังไม่ได้รับอนุญาตใน Firebase Console (Authorized domains)',
-    'auth/account-exists-with-different-credential': 'อีเมลของบัญชี Google นี้สมัครด้วยอีเมล/รหัสผ่านไว้แล้ว: เข้าสู่ระบบด้วยอีเมล/รหัสผ่านเดิมแทน',
-    'auth/web-storage-unsupported': 'เบราว์เซอร์นี้ปิดที่เก็บข้อมูลของเว็บ: เปิดคุกกี้/ที่เก็บข้อมูลแล้วลองใหม่ หรือใช้อีเมล/รหัสผ่าน',
+    'auth/invalid-email': t('รูปแบบอีเมลไม่ถูกต้อง'),
+    'auth/missing-password': t('กรอกรหัสผ่านด้วย'),
+    'auth/weak-password': t('รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร'),
+    'auth/email-already-in-use': t('อีเมลนี้สมัครไว้แล้ว: กด "เข้าสู่ระบบ" แทน'),
+    'auth/invalid-credential': t('อีเมลหรือรหัสผ่านไม่ถูกต้อง'),
+    'auth/wrong-password': t('อีเมลหรือรหัสผ่านไม่ถูกต้อง'),
+    'auth/user-not-found': t('ไม่พบบัญชีอีเมลนี้: กด "สมัครสมาชิก" ก่อน'),
+    'auth/too-many-requests': t('ลองหลายครั้งเกินไป รอสักครู่แล้วลองใหม่'),
+    'auth/network-request-failed': t('เชื่อมต่ออินเทอร์เน็ตไม่ได้'),
+    'auth/popup-closed-by-user': t('ปิดหน้าต่างล็อกอินก่อนเสร็จ'),
+    'auth/cancelled-popup-request': t('ปิดหน้าต่างล็อกอินก่อนเสร็จ'),
+    'auth/operation-not-allowed': t('ยังไม่ได้เปิดวิธีล็อกอินนี้ใน Firebase Console'),
+    'auth/unauthorized-domain': t('โดเมนนี้ยังไม่ได้รับอนุญาตใน Firebase Console (Authorized domains)'),
+    'auth/account-exists-with-different-credential': t('อีเมลของบัญชี Google นี้สมัครด้วยอีเมล/รหัสผ่านไว้แล้ว: เข้าสู่ระบบด้วยอีเมล/รหัสผ่านเดิมแทน'),
+    'auth/web-storage-unsupported': t('เบราว์เซอร์นี้ปิดที่เก็บข้อมูลของเว็บ: เปิดคุกกี้/ที่เก็บข้อมูลแล้วลองใหม่ หรือใช้อีเมล/รหัสผ่าน'),
   };
-  return new AccountError(msg[code] ?? `ล็อกอินไม่สำเร็จ (${code || (e as Error)?.message || 'ไม่ทราบสาเหตุ'})`);
+  return new AccountError(msg[code] ?? t('ล็อกอินไม่สำเร็จ ({reason})', { reason: code || (e as Error)?.message || t('ไม่ทราบสาเหตุ') }));
 }
 
 /**
@@ -65,7 +66,7 @@ function thai(e: unknown): AccountError {
  */
 const REDIRECT_KEY = 'bs-google-redirect';
 const POPUP_UNAVAILABLE = ['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'];
-const REDIRECT_FAILED = 'ล็อกอิน Google แบบเปลี่ยนหน้าไม่สำเร็จ (เบราว์เซอร์นี้บล็อกข้อมูลข้ามเว็บ): อนุญาตป๊อปอัปให้เว็บนี้แล้วกดอีกครั้ง หรือใช้อีเมล/รหัสผ่านแทน';
+const REDIRECT_FAILED = t('ล็อกอิน Google แบบเปลี่ยนหน้าไม่สำเร็จ (เบราว์เซอร์นี้บล็อกข้อมูลข้ามเว็บ): อนุญาตป๊อปอัปให้เว็บนี้แล้วกดอีกครั้ง หรือใช้อีเมล/รหัสผ่านแทน');
 function markRedirect() {
   try {
     sessionStorage.setItem(REDIRECT_KEY, '1');

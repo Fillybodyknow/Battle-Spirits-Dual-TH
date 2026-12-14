@@ -1,0 +1,325 @@
+{
+  "BSC16-C030": {
+    "th": "โกลเด้นวิงไมค์",
+    "name": "Golden Wing Mic",
+    "effects": [
+      "[Braved] (When Attacking while Braved): Draw 1 card."
+    ]
+  },
+  "BSC16-C031": {
+    "th": "ชุดตุ๊กตาเพนตัน",
+    "name": "Penton Doll Costume",
+    "effects": [
+      "[Braved] This Spirit is also Team Shiny Heart and Team Absolute."
+    ]
+  },
+  "BSC16-U032": {
+    "th": "โซโลวิง",
+    "name": "Solo Wing",
+    "effects": [
+      "[Braved] (When Attacking while Braved): You can send 1 core on this Spirit to your Reserve to refresh this Spirit and make it so that this Spirit cannot be blocked by opposing LV2 Spirits. (Once per turn)"
+    ]
+  },
+  "BSC16-C036": {
+    "th": "ทวินเพอร์ฟอร์มานซ์",
+    "name": "Twin Performance",
+    "effects": [
+      "Choose one: this turn, 1 of your Spirits gets BP +3000; or you can return 1 of your [Private Ware] Spirits to your hand to exhaust 1 opposing Spirit."
+    ]
+  },
+  "BSC16-C037": {
+    "th": "สวีทฮาร์ท",
+    "name": "Sweetheart",
+    "effects": [
+      "When this battle ends, if you have a [Diva] Spirit, end the Attack Step."
+    ]
+  },
+  "BSC16-R038": {
+    "th": "ดีว่าเมดเลย์",
+    "name": "Diva Medley",
+    "effects": [
+      "Return 1 opposing Spirit to the bottom of its owner's deck. You can send 1 core in your trash to the Void to return 1 opposing LV3 Ultimate to the bottom of its owner's deck instead."
+    ]
+  },
+  "BSC16-U039": {
+    "th": "ฮาร์ดบีท",
+    "name": "Hard Beat",
+    "effects": [
+      "You can return any number of your [Diva] Spirits to the bottom of your deck to reveal 1 card from the top of your deck for each Spirit returned. Summon any number of [Diva] Spirit cards among them without paying their costs. However, their (When Summoned) effects do not activate. Discard the remaining cards."
+    ]
+  },
+  "BSC16-C033": {
+    "th": "วันหยุดของดีว่า",
+    "name": "Diva's Holiday",
+    "effects": [
+      "[Your Attack Step]: While you have 6 or more [Private Ware] Spirits with different card names, all your [Private Ware] Spirits cannot be blocked by opposing Spirits.",
+      "When one of your [Private Ware] Spirits is destroyed by the opponent, put 1 core from the Void into your Reserve."
+    ]
+  },
+  "BSC16-U034": {
+    "th": "ดีว่าสเตจ",
+    "name": "Diva Stage",
+    "effects": [
+      "[Your Attack Step]: When one of your Spirits does On Stage, this turn, that summoned Spirit is treated as being at its own maximum level.",
+      "[Your Start Step]: When you have 10 or more [Stage Style] Spirits with different card names, you win the game."
+    ]
+  },
+  "BSC16-C035": {
+    "th": "งานขอบคุณแฟนคลับ",
+    "name": "Fan Appreciation Event",
+    "effects": [
+      "Flash [Either Attack Step]: You can exhaust 1 of your [Private Ware]/[Stage Style] Spirits to make it so that this battle, 1 of your Spirits gets BP + equal to the BP of that exhausted Spirit.",
+      "[Your Attack Step]: When an attack by one of your Spirits reduces your opponent's Life, you can summon 1 Spirit card with cost 3 or less from your hand/Removed Zone without paying its cost. (Once per turn)"
+    ]
+  },
+  "BSC16-M001": {
+    "th": "รัน-เบลเซีย",
+    "name": "Ran-Belzia",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Ran-Belzia\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card.",
+      "[Either Attack Step]: All your \"Sena-Ryumin\"/\"Noa-Fleur\" get BP +2000."
+    ]
+  },
+  "BSC16-C002": {
+    "th": "[สไมล์เกิร์ล] รัน-เบลเซีย",
+    "name": "[Smile Girl] Ran-Belzia",
+    "effects": [
+      "(When Summoned): When summoned by On Stage, draw 1 card, and exhaust 1 opposing Spirit.",
+      "(When Destroyed by the Opponent): When you have 3 or more Team Shiny Heart Spirits, destroy 1 opposing Spirit with 5000 BP or less."
+    ]
+  },
+  "BSC16-C003": {
+    "th": "ราบี้-ดาริน",
+    "name": "Rabbie-Darin",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Rabbie-Darin\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card.",
+      "[Either Attack Step]: All your [Private Ware] Spirits get BP +1000."
+    ]
+  },
+  "BSC16-R004": {
+    "th": "[พริตตี้เกิร์ล] ราบี้-ดาริน",
+    "name": "[Pretty Girl] Rabbie-Darin",
+    "effects": [
+      "[Your Attack Step]: When one of your Team Shiny Heart Spirits does On Stage, put 1 core from the Void on that summoned Spirit."
+    ]
+  },
+  "BSC16-U005": {
+    "th": "ซายะ-ไชน์",
+    "name": "Saya-Shine",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Saya-Shine\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card.",
+      "[Opponent's Attack Step]: While you have only [Private Ware] Spirits on your field, this Spirit can block even while exhausted."
+    ]
+  },
+  "BSC16-R006": {
+    "th": "[หญิงสาวสีขาวบริสุทธิ์] ซายะ-ไชน์",
+    "name": "[Pure White Maiden] Saya-Shine",
+    "effects": [
+      "(When Summoned): Reveal the top 4 cards of your deck. Add 1 \"Sena-Ryumin\"/\"Noa-Fleur\" card among them to your hand. Return the remaining cards to the bottom of your deck in any order.",
+      "[Opponent's Attack Step]: While you have 3 or more Team Shiny Heart Spirits, this Spirit can block even while exhausted."
+    ]
+  },
+  "BSC16-C007": {
+    "th": "เซน่า-ริวมิน",
+    "name": "Sena-Ryumin",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Sena-Ryumin\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card.",
+      "[Your Attack Step]: When one of your Team Shiny Heart Spirits with cost 7 or more destroys an opposing Spirit only by BP comparison, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BSC16-U008": {
+    "th": "[ราชินีเพลิงดุ] เซน่า-ริวมิน",
+    "name": "[Fierce Flame Queen] Sena-Ryumin",
+    "effects": [
+      "(When Summoned): When you have 3 or more Team Shiny Heart Spirits, put 2 cores from the Void on this Spirit.",
+      "[Your Attack Step]: All your Team Shiny Heart Spirits with cost 7 or more cannot be blocked by opposing LV1/LV2 Spirits."
+    ]
+  },
+  "BSC16-M009": {
+    "th": "โนอา-เฟลอร์",
+    "name": "Noa-Fleur",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Noa-Fleur\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card.",
+      "[Your Attack Step]: All your \"Noa-Fleur\" [Stage Style] other than this Spirit gain 1 additional yellow Gem."
+    ]
+  },
+  "BSC16-C010": {
+    "th": "ฮิลด้า-มากาเร็ท",
+    "name": "Hilda-Margaret",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Hilda-Margaret\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card."
+    ]
+  },
+  "BSC16-U011": {
+    "th": "[ไอดอลหุ่นเชิด] ฮิลด้า-มากาเร็ท",
+    "name": "[Puppet Idol] Hilda-Margaret",
+    "effects": [
+      "(When Summoned): When summoned by On Stage, refresh 2 of your Team Absolute Spirits.",
+      "(When Attacking): Reveal the top 1 card of your deck. If that card is a Team Absolute Spirit card with cost 5 or less, you can summon it without paying its cost. If you do not summon it, or it is another card, return it to the bottom of your deck."
+    ]
+  },
+  "BSC16-C012": {
+    "th": "เดริส-เพลทิโอ",
+    "name": "Deris-Plethio",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Deris-Plethio\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card."
+    ]
+  },
+  "BSC16-R013": {
+    "th": "[เจ็ดขุนพลไอดอล] เดริส-เพลทิโอ",
+    "name": "[Seven Idol Generals] Deris-Plethio",
+    "effects": [
+      "(When Attacking): When you have 3 or more Team Absolute Spirits, send 1 core on an opposing Spirit to your opponent's Reserve.",
+      "[Opponent's Attack Step]: When one of your Team Absolute Spirits is destroyed by the opponent, draw 1 card."
+    ]
+  },
+  "BSC16-C014": {
+    "th": "มิเรีย-ซันเดย์",
+    "name": "Miria-Sunday",
+    "effects": [
+      "(When Summoned): You can discard 1 card from your hand to draw 1 card.",
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Miria-Sunday\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card."
+    ]
+  },
+  "BSC16-R015": {
+    "th": "[สามผู้ยิ่งใหญ่แห่งไอดอล] มิเรีย-ซันเดย์",
+    "name": "[Three Greats of Idols] Miria-Sunday",
+    "effects": [
+      "(When Summoned): Reveal the top 3 cards of your deck. You can summon 1 [Private Ware] Spirit card among them without paying its cost. Return the remaining cards to the bottom of your deck in any order.",
+      "[Your Attack Step]: When one of your Team Absolute Spirits attacks, your opponent must send 1 core on their own field to their own trash in order to block."
+    ]
+  },
+  "BSC16-U016": {
+    "th": "ฟงนีน่า",
+    "name": "Fonnina",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Fonnina\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card.",
+      "(When Attacking): When an attack by this Spirit reduces your opponent's Life, put 1 core from the Void on this Spirit."
+    ]
+  },
+  "BSC16-R017": {
+    "th": "[แดนเซอร์ผู้ร้อนแรง] ฟงนีน่า",
+    "name": "[Fiery Dancer] Fonnina",
+    "effects": [
+      "(When Summoned): For each of your Team Absolute Spirits, put 1 core from the Void on this Spirit (up to 3 cores).",
+      "(When Attacking/Blocking): When this battle ends, you can send 1 core on this Spirit to your trash to refresh this Spirit. (Once per turn)"
+    ]
+  },
+  "BSC16-C018": {
+    "th": "รีฟา-เชียร์ส",
+    "name": "Rifa-Cheers",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Rifa-Cheers\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card.",
+      "[Opponent's Attack Step]: When your Life is reduced by the opponent, you can summon 1 [Private Ware] Spirit card from your hand without paying its cost."
+    ]
+  },
+  "BSC16-U019": {
+    "th": "[นักร้องแห่งสรรพสิ่ง] รีฟา-เชียร์ส",
+    "name": "[Singer of All Things] Rifa-Cheers",
+    "effects": [
+      "(When Attacking): Reveal the top 1 card of your deck. If that card is a Team Absolute Spirit card with cost 6 or less, you can summon it without paying its cost. If you do not summon it, or it is another card, return it to the bottom of your deck.",
+      "[Your Attack Step]: While you have 3 or more Team Absolute Spirits, all your Spirits get BP +5000."
+    ]
+  },
+  "BSC16-U020": {
+    "th": "ออลทีน่า-แคลน",
+    "name": "Altina-Clan",
+    "effects": [
+      "(When Summoned): When you have 3 or more [Private Ware] Spirits, draw 1 card.",
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Altina-Clan\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card."
+    ]
+  },
+  "BSC16-R021": {
+    "th": "[ปีกสีขาว] ออลทีน่า-แคลน",
+    "name": "[White Wings] Altina-Clan",
+    "effects": [
+      "(When Summoned): For each of your Team Absolute Spirits, return 1 opposing Spirit to its owner's hand.",
+      "When one of your Team Absolute Spirits other than [[White Wings] Altina-Clan] is exhausted, this Spirit refreshes."
+    ]
+  },
+  "BSC16-U022": {
+    "th": "ริวเนะ-มาโตะ",
+    "name": "Ryune-Mato",
+    "effects": [
+      "On Stage [Your Attack Step]: You can return this Spirit to the bottom of your deck instead of attacking to summon 1 \"Ryune-Mato\" [Stage Style] card from your hand/Removed Zone without paying its cost, and draw 1 card.",
+      "[Your Attack Step]: All your Team Absolute Spirits get BP +2000."
+    ]
+  },
+  "BSC16-C023": {
+    "th": "ราเควลผู้รักเพนตัน",
+    "name": "Raquel the Penton Lover",
+    "effects": [
+      "(When Summoned): You can summon 1 Spirit card/Brave card with cost 4 or less that has \"Penton\" in its card name from your hand without paying its cost.",
+      "[Either Attack Step]: All your Spirits Braved with [Penton Doll Costume] get BP +3000."
+    ]
+  },
+  "BSC16-C024": {
+    "th": "พริม-อองจู",
+    "name": "Prim-Anjou",
+    "effects": [
+      "[Your Attack Step]: When one of your Spirits does On Stage, draw 1 card. This effect does not stack."
+    ]
+  },
+  "BSC16-U025": {
+    "th": "อาร์เชียในวันหยุด",
+    "name": "Arcia on Holiday",
+    "effects": [
+      "(When Attacking): This turn, 1 opposing Spirit gets BP -5000.",
+      "(When Attacking): You can reveal the top 1 card of your deck. If that card has cost 5 or more, this Spirit refreshes. Add the revealed card to your hand. (Once per turn)"
+    ]
+  },
+  "BSC16-U026": {
+    "th": "นักร้อง เอ็นจู",
+    "name": "Singer Enju",
+    "effects": [
+      "(When Summoned): Reveal the top 1 card of your deck. If it is a [Diva] Spirit card, put it in your Removed Zone face-up. If it is another card, return it to the bottom of your deck. Until the end of the game, Spirit cards put face-up this way can be used as if they were in your hand."
+    ]
+  },
+  "BSC16-M027": {
+    "th": "นักร้อง อาวริเอล",
+    "name": "Singer Avriel",
+    "effects": [
+      "(When Summoned): When you have 3 or more [Diva] Spirits, return 1 yellow Magic card from your trash to your hand.",
+      "(When Attacking): Return 1 opposing Spirit with 3000 BP or less to the bottom of its owner's deck."
+    ]
+  },
+  "BSC16-R028": {
+    "th": "นักร้อง คัทลียา",
+    "name": "Singer Cattleya",
+    "effects": [
+      "[Your Attack Step]: At the start of the step, designate 1 opposing Spirit. This turn, the [Opponent's Attack Step]/(When Blocking) effects of that Spirit do not activate."
+    ]
+  },
+  "BSC16-R029": {
+    "th": "นักร้อง เวียร์จ",
+    "name": "Singer Virge",
+    "effects": [
+      "(When Attacking): This battle, 1 opposing Spirit gets BP -5000. When an opposing Spirit becomes BP 0 for the first time this turn due to this effect, draw 1 card.",
+      "All your [Diva] Spirits can return to your hand when destroyed by the opponent."
+    ]
+  },
+  "BSC16-X01": {
+    "th": "[ไอดอลดาวเทพสูงสุด] โนอา-เฟลอร์",
+    "name": "[Supreme Star God Idol] Noa-Fleur",
+    "effects": [
+      "(When Summoned): When your Life is 5 or less, put 1 core from the Void onto your Life, and return 1 opposing Spirit to its owner's hand.",
+      "(When Attacking): When you have 3 or more [Stage Style] Spirits with different card names, this Spirit gains 1 additional yellow Gem."
+    ]
+  },
+  "BSC16-X02": {
+    "th": "[มิโกะแห่งเสียงเพลง] ริวเนะ-มาโตะ",
+    "name": "[Miko of Song] Ryune-Mato",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit with 15000 BP or less.",
+      "[Your Attack Step]: When attacking, all your Team Absolute Spirits can designate 1 opposing Spirit and attack that Spirit."
+    ]
+  },
+  "BSC16-X03": {
+    "th": "นักร้อง ทริคสเตอร์",
+    "name": "Singer Trickster",
+    "effects": [
+      "(When Summoned): You can put any number of [Diva] Spirit cards from your hand in your Removed Zone face-up to draw 1 card for each card put face-up. Until the end of the game, Spirit cards put face-up this way can be used as if they were in your hand.",
+      "(When Attacking): You can summon 1 [Diva] Spirit card put face-up in your Removed Zone without paying its cost."
+    ]
+  }
+}

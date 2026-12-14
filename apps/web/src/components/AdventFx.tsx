@@ -10,6 +10,7 @@
  *  - AdventPickBar: ยกเลิกการเลือกร่างต้นเองเมื่อจังหวะเปลี่ยน (คำแนะนำ + ปุ่มยกเลิก = แถบกลาง PromptBar)
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { cardName } from '../i18n/cards';
 import { createPortal } from 'react-dom';
 import { portalRoot } from '../portal';
 import { adventUsable, adventTargets } from '@bs/engine';
@@ -285,7 +286,7 @@ export function AdventFx({ fx, onDone }: { fx: Extract<Fx, { kind: 'advent' }>; 
           <div className="absolute flex flex-col items-center" style={{ left: mx - 300, width: 600, top: my + BH / 2 + 12, opacity: 0, animation: `adv-b-text ${M}ms ease-out ${tB}ms both` }}>
             <div className={`rounded-full bg-slate-950/80 px-4 py-1 text-sm font-bold ring-1 ${x ? 'text-fuchsia-100 ring-fuchsia-300/70' : 'text-amber-100 ring-amber-300/70'}`}>
               <span className={`mr-2 font-black tracking-[0.3em] ${x ? 'text-sky-200' : 'text-amber-300'}`}>ADVENT</span>
-              {def.name}
+              {cardName(def)}
             </div>
           </div>
           <div className="absolute inset-0" style={{ opacity: flash }}>

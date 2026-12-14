@@ -15,6 +15,7 @@ import { formatEvent } from '../format';
 import { useGame } from '../store';
 import { Icon } from './Icon';
 import { BTN, Modal } from './Modal';
+import { t } from '../i18n';
 
 const env = import.meta.env;
 const ALL_CATEGORIES = ['แจ้งบั๊ก', 'การ์ดทำงานผิด', 'ข้อเสนอแนะ'] as const;
@@ -29,9 +30,9 @@ const CATEGORIES = ALL_CATEGORIES.filter((c) => WEBHOOKS[c].startsWith('https://
 /** มี webhook ให้ส่งไหม (ไม่ตั้งเลย = ซ่อนปุ่ม) */
 export const reportAvailable = CATEGORIES.length > 0;
 const HINT: Record<Category, string> = {
-  'แจ้งบั๊ก': 'หน้าเว็บค้าง / กดไม่ได้ / ภาพผิดปกติ / ออนไลน์หลุด',
-  'การ์ดทำงานผิด': 'เอฟเฟกต์ไม่ทำงาน / ทำงานไม่ตรงข้อความการ์ด',
-  'ข้อเสนอแนะ': 'อยากให้เพิ่มหรือปรับอะไร',
+  'แจ้งบั๊ก': t('หน้าเว็บค้าง / กดไม่ได้ / ภาพผิดปกติ / ออนไลน์หลุด'),
+  'การ์ดทำงานผิด': t('เอฟเฟกต์ไม่ทำงาน / ทำงานไม่ตรงข้อความการ์ด'),
+  'ข้อเสนอแนะ': t('อยากให้เพิ่มหรือปรับอะไร'),
 };
 const COLOR: Record<Category, number> = { 'แจ้งบั๊ก': 0xfb923c, 'การ์ดทำงานผิด': 0xf87171, 'ข้อเสนอแนะ': 0x60a5fa };
 
@@ -110,9 +111,10 @@ function gameAttachment(g = useGame.getState()): { json: string; summary: string
   return { json: json + '\n', summary: summary + (log.length ? `\n\nบันทึกล่าสุด:\n${log.slice(-12).join('\n')}` : '') };
 }
 
-/** "5 นาทีที่แล้ว" */
-function agoText(at: number): string {
+/** "5 นาทีที่แล้ว" · ui = ข้อความบนหน้าจอ (แปลตามภาษา) · ไม่ใช่ = ข้อความที่ส่งเข้า Discord (ไทยเสมอ) */
+function agoText(at: number, ui = false): string {
   const m = Math.max(0, Math.round((Date.now() - at) / 60_000));
+  if (ui) return m < 1 ? t('เมื่อสักครู่') : m < 60 ? t('{n} นาทีที่แล้ว', { n: m }) : t('{n} ชั่วโมงที่แล้ว', { n: Math.round(m / 60) });
   return m < 1 ? 'เมื่อสักครู่' : m < 60 ? `${m} นาทีที่แล้ว` : `${Math.round(m / 60)} ชั่วโมงที่แล้ว`;
 }
 
@@ -168,7 +170,7 @@ async function sendReport(category: Category, text: string, attachGame: boolean)
   if (res.status === 400 && tags.length) res = await post(true, false);
   // ห้องข้อความธรรมดาไม่รับ thread_name: ส่งใหม่แบบไม่มี
   if (res.status === 400) res = await post(false);
-  if (!res.ok) throw new Error(`Discord ตอบ ${res.status}`);
+  if (!res.ok) throw new Error(t('Discord ตอบ {status}', { status: res.status }));
   try {
     localStorage.setItem(LAST_KEY, String(Date.now()));
   } catch {
@@ -198,14 +200,14 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setStatus('error');
-      setErr('คัดลอกไม่ได้ (เบราว์เซอร์ไม่อนุญาต)');
+      setErr(t('คัดลอกไม่ได้ (เบราว์เซอร์ไม่อนุญาต)'));
     }
   };
   const wait = Math.ceil((COOLDOWN - (Date.now() - lastSent())) / 1000);
   const send = async () => {
     if (wait > 0) {
       setStatus('error');
-      setErr(`ส่งได้อีกครั้งใน ${wait} วินาที`);
+      setErr(t('ส่งได้อีกครั้งใน {n} วินาที', { n: wait }));
       return;
     }
     setStatus('sending');
@@ -214,23 +216,23 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
       setStatus('sent');
     } catch (e) {
       setStatus('error');
-      setErr(`ส่งไม่สำเร็จ (${(e as Error).message}) · ลองใหม่อีกครั้ง หรือแจ้งใน Discord โดยตรง`);
+      setErr(t('ส่งไม่สำเร็จ ({error}) · ลองใหม่อีกครั้ง หรือแจ้งใน Discord โดยตรง', { error: (e as Error).message }));
     }
   };
   if (status === 'sent') {
     return (
-      <Modal front title="ส่งเรื่องแล้ว ขอบคุณครับ" onClose={onClose}>
-        <p className="text-sm text-slate-300">เรื่องนี้ขึ้นในห้อง "{category}" ใน Discord ของเกมแล้ว ถ้าอยากติดตามหรือคุยเพิ่ม เข้าไปที่ Discord ได้เลย</p>
+      <Modal front title={t('ส่งเรื่องแล้ว ขอบคุณครับ')} onClose={onClose}>
+        <p className="text-sm text-slate-300">{t('เรื่องนี้ขึ้นในห้อง "{room}" ใน Discord ของเกมแล้ว ถ้าอยากติดตามหรือคุยเพิ่ม เข้าไปที่ Discord ได้เลย', { room: t(category) })}</p>
         <div className="flex justify-end">
           <button type="button" className={BTN.primary} onClick={onClose}>
-            ปิด
+            {t('ปิด')}
           </button>
         </div>
       </Modal>
     );
   }
   return (
-    <Modal front title="แจ้งปัญหา / ข้อเสนอแนะ" subtitle="ส่งเข้าห้องแจ้งปัญหาใน Discord ของเกม" onClose={onClose}>
+    <Modal front title={t('แจ้งปัญหา / ข้อเสนอแนะ')} subtitle={t('ส่งเข้าห้องแจ้งปัญหาใน Discord ของเกม')} onClose={onClose}>
       <div className="flex flex-wrap gap-2">
         {CATEGORIES.map((c) => (
           <button
@@ -241,7 +243,7 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
               category === c ? 'border-amber-300 bg-amber-400/20 text-amber-100' : 'border-white/20 bg-black/30 text-slate-300 hover:border-white/40'
             }`}
           >
-            {c}
+            {t(c)}
           </button>
         ))}
       </div>
@@ -251,14 +253,14 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
         onChange={(e) => setText(e.target.value.slice(0, MAX_TEXT))}
         rows={6}
         autoFocus
-        placeholder={category === 'การ์ดทำงานผิด' ? 'การ์ดใบไหน ทำอะไรอยู่ แล้วผลที่ได้ต่างจากที่ควรเป็นยังไง' : 'เล่าสิ่งที่เจอ ทำอะไรอยู่ตอนนั้น'}
+        placeholder={category === 'การ์ดทำงานผิด' ? t('การ์ดใบไหน ทำอะไรอยู่ แล้วผลที่ได้ต่างจากที่ควรเป็นยังไง') : t('เล่าสิ่งที่เจอ ทำอะไรอยู่ตอนนั้น')}
         className="w-full resize-none rounded-lg border border-white/15 bg-slate-950/70 p-3 text-sm text-slate-100 outline-none focus:border-sky-400"
       />
       <div className="flex items-center justify-between text-xs text-slate-400">
         {canAttach ? (
           <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-200">
             <input type="checkbox" checked={attach} onChange={(e) => setAttach(e.target.checked)} />
-            {inGame ? 'แนบสถานะเกมตอนนี้ (ช่วยให้แก้บั๊กได้เร็ว)' : `แนบสถานะเกมล่าสุด (ออกจากเกม ${agoText(last!.at)})`}
+            {inGame ? t('แนบสถานะเกมตอนนี้ (ช่วยให้แก้บั๊กได้เร็ว)') : t('แนบสถานะเกมล่าสุด (ออกจากเกม {ago})', { ago: agoText(last!.at, true) })}
           </label>
         ) : (
           <span />
@@ -267,18 +269,18 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
           {text.length}/{MAX_TEXT}
         </span>
       </div>
-      <p className="text-xs text-slate-500">ข้อมูลที่ส่งไปด้วย: ชื่อผู้เล่น, Player ID, เวอร์ชันแอป, ชนิดเบราว์เซอร์และขนาดจอ{canAttach && attach ? ', สถานะเกมและบันทึกเกมล่าสุด' : ''}</p>
+      <p className="text-xs text-slate-500">{canAttach && attach ? t('ข้อมูลที่ส่งไปด้วย: ชื่อผู้เล่น, Player ID, เวอร์ชันแอป, ชนิดเบราว์เซอร์และขนาดจอ, สถานะเกมและบันทึกเกมล่าสุด') : t('ข้อมูลที่ส่งไปด้วย: ชื่อผู้เล่น, Player ID, เวอร์ชันแอป, ชนิดเบราว์เซอร์และขนาดจอ')}</p>
       {status === 'error' && <p className="text-sm text-rose-300">{err}</p>}
       <div className="flex items-center justify-end gap-2">
         {/* โพสต์เองใน Discord (แนบรูป/คลิปได้): คัดลอกเวอร์ชัน อุปกรณ์ Player ID ไปวาง */}
-        <button type="button" className={`${BTN.secondary} mr-auto`} onClick={() => void copyInfo()} title="สำหรับโพสต์เองใน Discord พร้อมรูปหรือคลิป">
-          {copied ? 'คัดลอกแล้ว ✓' : 'คัดลอกข้อมูลแจ้งปัญหา'}
+        <button type="button" className={`${BTN.secondary} mr-auto`} onClick={() => void copyInfo()} title={t('สำหรับโพสต์เองใน Discord พร้อมรูปหรือคลิป')}>
+          {copied ? t('คัดลอกแล้ว ✓') : t('คัดลอกข้อมูลแจ้งปัญหา')}
         </button>
         <button type="button" className={BTN.ghost} onClick={onClose}>
-          ยกเลิก
+          {t('ยกเลิก')}
         </button>
         <button type="button" className={BTN.primary} disabled={!text.trim() || status === 'sending'} onClick={() => void send()}>
-          {status === 'sending' ? 'กำลังส่ง…' : 'ส่ง'}
+          {status === 'sending' ? t('กำลังส่ง…') : t('ส่ง')}
         </button>
       </div>
     </Modal>
@@ -291,7 +293,7 @@ export function ReportButton({ className, label }: { className: string; label?: 
   if (!reportAvailable) return null;
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)} title="แจ้งปัญหา / ข้อเสนอแนะ">
+      <button type="button" className={className} onClick={() => setOpen(true)} title={t('แจ้งปัญหา / ข้อเสนอแนะ')}>
         <Icon name="alert" className={label ? 'text-base' : undefined} />
         {label}
       </button>

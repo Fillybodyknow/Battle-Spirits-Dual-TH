@@ -1,0 +1,301 @@
+{
+  "BSC28-C029": {
+    "th": "[ชุดนักเรียน] เซียร่า-มุลเซน",
+    "name": "[School Uniform] Sierra-Mulsen",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit with 3 cores or less.",
+      "All your Team Twilight Gothic Spirits gain \"(When Attacking): Destroy 1 opposing Spirit with 1 core.\""
+    ]
+  },
+  "BSC28-R030": {
+    "th": "[ดีว่านักรบ] เซียร่า-มุลเซน",
+    "name": "[Warrior Diva] Sierra-Mulsen",
+    "effects": [
+      "This Spirit card, when revealed by the Friend of a Spirit of the same team, can be added to your hand.",
+      "Cost 6 (Reduction: Yellow 2) (From hand only): Return all opposing Spirits with 2 cores or less to their owner's hand. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BSC28-C031": {
+    "th": "[ชุดนักเรียน] ฟลาม-แซนดรีอา",
+    "name": "[School Uniform] Flam-Sandria",
+    "effects": [
+      "Friend: Cost 4/6/8 (When Attacking/Blocking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 4/6/8, you can summon it exhausted without paying its cost. Discard the remaining card.",
+      "(When Attacking): You can destroy 1 opposing Spirit with 5000 BP or less to activate 1 Friend of your Spirits."
+    ]
+  },
+  "BSC28-M032": {
+    "th": "[สี่แม่มดแห่งสถาบัน] ฟลาม-แซนดรีอา",
+    "name": "[Four Witches of the Academy] Flam-Sandria",
+    "effects": [
+      "(When Summoned): For each [Song] type Magic card on your field, return 1 opposing Spirit to the bottom of its owner's deck in any order. When a Spirit is put on the bottom of a deck by this effect, your opponent cannot draw cards during their next turn."
+    ]
+  },
+  "BSC28-R033": {
+    "th": "[ชุดนักเรียน] ไดยะ-รูน",
+    "name": "[School Uniform] Dia-Rune",
+    "effects": [
+      "This Spirit card, when revealed by the Friend of a Spirit of the same team, can be added to your hand.",
+      "Cost 4 (Reduction: Yellow 2) (From hand only): Return 1 [Song] type Magic card from your trash to your hand. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BSC28-M034": {
+    "th": "[ชุดนักเรียน] เซฟี่-แอริส",
+    "name": "[School Uniform] Sephy-Aris",
+    "effects": [
+      "Friend: Cost 1/3/5 (When Attacking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 1/3/5, you can summon it exhausted without paying its cost. Discard the remaining card.",
+      "[Your Attack Step]: Team Pretty Animals Spirit cards revealed by your Friend are treated as having cost 3."
+    ]
+  },
+  "BSC28-C035": {
+    "th": "[ชุดนักเรียน] อัน",
+    "name": "[School Uniform] An",
+    "effects": [
+      "Friend: Cost 2/3/4/5 (When Attacking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 2/3/4/5, you can summon it exhausted without paying its cost. Discard the remaining card."
+    ]
+  },
+  "BSC28-C036": {
+    "th": "[ชุดนักเรียน] โชโกะ",
+    "name": "[School Uniform] Shoko",
+    "effects": [
+      "Friend: Cost 3/5/7 (When Attacking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 3/5/7, you can summon it exhausted without paying its cost. Discard the remaining card."
+    ]
+  },
+  "BSC28-R037": {
+    "th": "[ชุดนักเรียน] มู",
+    "name": "[School Uniform] Mu",
+    "effects": [
+      "Friend: Cost 3/4/5 (When Attacking/Blocking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 3/4/5, you can summon it exhausted without paying its cost. Discard the remaining card.",
+      "[Your Attack Step]: When one of your Team Pretty Animals or Team Absolute Spirits is summoned by an effect, destroy 1 opposing Spirit with 5000 BP or less."
+    ]
+  },
+  "BSC28-C038": {
+    "th": "[ชุดนักเรียน] ฟูกะ-ริน",
+    "name": "[School Uniform] Fuka-Rin",
+    "effects": [
+      "This Spirit card revealed by your Friend can be added to your hand.",
+      "Friend: Cost 2/3/4 (When Attacking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 2/3/4, you can summon it exhausted without paying its cost. Discard the remaining card."
+    ]
+  },
+  "BSC28-C039": {
+    "th": "[น่ารักรินริน] ฟูกะ-ริน",
+    "name": "[Cute Rinrin] Fuka-Rin",
+    "effects": [
+      "My Unit 1 (When Attacking): You can place 1 of your refreshed [Diva] Spirits next to the right side of this Spirit to return 1 [Stage Style] Spirit card from your trash to your hand."
+    ]
+  },
+  "BSC28-C040": {
+    "th": "[ชุดนักเรียน] ลอเรีย-ชีปส์",
+    "name": "[School Uniform] Laurea-Sheeps",
+    "effects": [
+      "Friend: Cost 3/4/5 (When Blocking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 3/4/5, you can summon it exhausted without paying its cost. Discard the remaining card.",
+      "[Opponent's Attack Step]: All your \"Laurea-Sheeps\" can block while exhausted."
+    ]
+  },
+  "BSC28-R041": {
+    "th": "[ไชเกิร์ล] ลอเรีย-ชีปส์",
+    "name": "[Shy Girl] Laurea-Sheeps",
+    "effects": [
+      "[Opponent's Attack Step]: When your Life would be reduced by your opponent's attack, you can return this Spirit to the bottom of your deck to keep your Life from being reduced.",
+      "(When Attacking): This turn, 1 of your [Stage Style] Spirits cannot be blocked."
+    ]
+  },
+  "BSC28-C042": {
+    "th": "[ชุดนักเรียน] มิสตี้-ไรล์บิท",
+    "name": "[School Uniform] Misty-Rylebit",
+    "effects": [
+      "Friend: Cost 3/4/5/6 (When Attacking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 3/4/5/6, you can summon it exhausted without paying its cost. Discard the remaining card."
+    ]
+  },
+  "BSC28-C043": {
+    "th": "[ชุดนักเรียน] ริโอล-ทีดา",
+    "name": "[School Uniform] Riol-Tida",
+    "effects": [
+      "Friend: Cost 3/5/7 (When Attacking/Blocking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 3/5/7, you can summon it exhausted without paying its cost. Discard the remaining card.",
+      "(When Attacking): This turn, all your [School Style] Spirits get BP +3000."
+    ]
+  },
+  "BSC28-R044": {
+    "th": "[บลิทซ์เกิร์ล] ริโอล-ทีดา",
+    "name": "[Blitz Girl] Riol-Tida",
+    "effects": [
+      "When this Spirit card is revealed by the Friend of a Spirit of the same team, immediately send 1 core from your opponent's Life to their Reserve. Then, if you have a [School Style] \"Riol-Tida\", summon this card without paying its cost.",
+      "[Your Attack Step]: When one of your Team Shiny Heart Spirits is summoned by an effect, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BSC28-C045": {
+    "th": "[ชุดนักเรียน] ฟรอมาจ",
+    "name": "[School Uniform] Fromage",
+    "effects": [
+      "This Spirit card revealed by your Friend can be summoned exhausted without paying its cost.",
+      "All your [School Style] Spirits cannot be returned from the field to the hand/deck by opposing effects."
+    ]
+  },
+  "BSC28-R046": {
+    "th": "[ชุดนักเรียน] เยลโล่-มาร์ลิน",
+    "name": "[School Uniform] Yellow-Marlin",
+    "effects": [
+      "This Spirit card revealed by your Friend can be added to your hand.",
+      "Cost 3 (Reduction: Yellow 2) (From hand only): Reveal the top 3 cards of your deck. Add 1 [Stage Style] Spirit card from the revealed cards to your hand. Return the remaining cards to the top of your deck in any order. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BSC28-C047": {
+    "th": "[ชุดนักเรียน] ราเควลกระเป๋าเพนตัน",
+    "name": "[School Uniform] Raquel Penton Bag",
+    "effects": [
+      "(When Attacking): You can reveal the top card of your deck. If that card is a Spirit card with \"Penton\" in its name, you can summon it exhausted without paying its cost. Discard the remaining card."
+    ]
+  },
+  "BSC28-XCP01": {
+    "th": "[นักเรียนย้ายใหม่ปริศนา] ซาวาเอล",
+    "name": "[Mysterious Transfer Student] Zawael",
+    "effects": [
+      "Friend: Cost 3 or less (When Attacking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 3 or less, you can summon it exhausted without paying its cost. Discard the remaining card.",
+      "[Your Attack Step]: The card revealed by the Friend of this Spirit can be returned to the top of your deck."
+    ]
+  },
+  "BSC28-XCP02": {
+    "th": "[อัจฉริยะสีรุ้ง] คิริกะ",
+    "name": "[Rainbow Genius] Kirika",
+    "effects": [
+      "[Soul Burst] After an opposing Spirit/Ultimate attacks: Refresh 1 of your Spirits. After this effect resolves, summon this Spirit card without paying its cost.",
+      "Flash [Your Attack Step]: You can pay 1 cost to activate 1 of the following effects, depending on the number of your [Diva] Spirits. 2 or more: Return 1 opposing Brave that is currently Braved to the bottom of its owner's deck. 3 or more: Return 1 opposing Spirit or Nexus to the bottom of its owner's deck. 4 or more: Return 1 opposing Ultimate to the bottom of its owner's deck. 6 or more: Send 1 core from your opponent's Life to the Void. (Once per turn)"
+    ]
+  },
+  "BSC28-XCP03": {
+    "th": "มิซึโนะซังแห่งห้องน้ำ",
+    "name": "Mizuno-san of the Restroom",
+    "effects": [
+      "[Soul Burst] After one of your Spirits is destroyed/depleted by the opponent: Summon this Spirit card without paying its cost.",
+      "Immortality: Diva [Either Attack Step]: This Spirit card in your trash can be summoned when one of your [Diva] Spirits is destroyed.",
+      "(When Summoned): Return 1 opposing Spirit to its owner's hand."
+    ]
+  },
+  "BSC28-X01": {
+    "th": "[ชุดนักเรียน] โนอา-เฟลอร์",
+    "name": "[School Uniform] Noa-Fleur",
+    "effects": [
+      "(When Summoned): When summoned by On Stage/Friend, put cores from the Void onto your Life until your Life is 5.",
+      "Friend: Cost 10 or less (When Attacking): You can reveal the top card of your deck. If that card is a [Diva] Spirit card with cost 10 or less, you can summon it exhausted without paying its cost. Discard the remaining card."
+    ]
+  },
+  "BSC28-X02": {
+    "th": "[เจ้าหญิงเซ็นโงคุเพลิงร้อน] บันริ-โซระ",
+    "name": "[Blazing Sengoku Princess] Banri-Sora",
+    "effects": [
+      "[Soul Burst] After one of your [Diva] Spirits is destroyed by the opponent: Choose one: return 2 [Stage Style] Spirit cards from your trash to your hand; or return 2 [Stage Style] Spirit cards from your trash to the top of your deck in any order. After this effect resolves, summon this Spirit card without paying its cost.",
+      "When this Spirit card is revealed by the Friend of a Spirit of the same team, activate the Soul Burst below immediately.",
+      "(When Attacking): Return 2 opposing Spirits to their owner's deck, 1 to the top and 1 to the bottom."
+    ]
+  },
+  "BSC28-X03": {
+    "th": "[เทพดีว่า] เซ็กเซีย-เท็นมะ",
+    "name": "[Divine Diva] Sexia-Tenma",
+    "effects": [
+      "(When Summoned): Refresh this Spirit, and this turn, this Spirit gains 2 yellow Gems.",
+      "[Your Attack Step]: This Spirit is unaffected by effects of opposing Spirits.",
+      "Diva's Rush: 3 or more teams: While you have 3 or more Spirits with different team names, all opposing Spirits cannot block."
+    ]
+  },
+  "BSC28-X04": {
+    "th": "[เจ้าหญิงรัตติกาลผู้เปราะบาง] ลีอัส-อุโรวอร์น",
+    "name": "[Fragile Princess of the Night] Lias-Urovorn",
+    "effects": [
+      "Curse Song [Opponent's Turn]: While you have a [Song] type Magic card on your field, at the start of each of your opponent's steps, return 1 opposing Spirit with BP equal to or less than this Spirit's BP to the bottom of its owner's deck.",
+      "[Either Attack Step]: When one of your \"Lias-Urovorn\" is destroyed by the opponent, send 1 core from your opponent's Life to the Void."
+    ]
+  },
+  "BSC28-X05": {
+    "th": "[ฮ็อปสเต็ป] มิสตี้-ไรล์บิท",
+    "name": "[Hop Step] Misty-Rylebit",
+    "effects": [
+      "This Spirit card in your hand/Removed Zone can be summoned as cost 3 when you have a combined total of 3 or more Team Pretty Animals or Team Shiny Heart Spirits.",
+      "[Your Attack Step]: When you summon a Spirit card by your effect, summon it refreshed."
+    ]
+  },
+  "BSC28-X06": {
+    "th": "[ชุดนักเรียน] ทริคสเตอร์",
+    "name": "[School Uniform] Trickster",
+    "effects": [
+      "This Spirit card revealed by your Friend can be summoned without paying its cost.",
+      "(When Summoned): Refresh all your Spirits.",
+      "(When Attacking): Return 1 yellow card from your trash to your hand. (Once per turn)"
+    ]
+  },
+  "LM16-PD01": {
+    "th": "[สาวดาบศักดิ์สิทธิ์] เรย์-โอบะ",
+    "name": "[Sacred Sword Girl] Ray-Oba",
+    "effects": [
+      "[Your Attack Step]: All your Team Shiny Heart or Team Sacred Swords Spirits cannot be blocked by opposing Spirits with 10000 BP or less.",
+      "(When Attacking): If you have 5 or more Team Sacred Swords Spirits with different card names, return 5 opposing Spirits to the bottom of their owner's deck in any order."
+    ]
+  },
+  "LM16-PD02": {
+    "th": "[สาวดาบศักดิ์สิทธิ์] กรีเฟีย-ดาร์ค",
+    "name": "[Sacred Sword Girl] Griffia-Dark",
+    "effects": [
+      "(When Summoned): For each of your Team Sacred Swords Spirits, return 1 opposing Spirit to its owner's hand. For each Spirit returned to hand by this effect, put 1 core from the Void on this Spirit.",
+      "(When Attacking/Blocking): This turn, all opposing Spirits get BP -3000."
+    ]
+  },
+  "LM16-PD03": {
+    "th": "[สาวดาบศักดิ์สิทธิ์] เน-รันเทล",
+    "name": "[Sacred Sword Girl] Ne-Rantel",
+    "effects": [
+      "When one of your Team Twilight Gothic or Team Sacred Swords Spirits is destroyed by the opponent, this Spirit card in your hand can be summoned without paying its cost.",
+      "(When Attacking): You can summon 1 Team Twilight Gothic or Team Sacred Swords Spirit card with cost 7 or less from your hand without paying its cost."
+    ]
+  },
+  "LM16-PD04": {
+    "th": "[สาวดาบศักดิ์สิทธิ์] แจนนู-ดรานิเอส",
+    "name": "[Sacred Sword Girl] Janu-Dranies",
+    "effects": [
+      "When your \"Ray-Oba\" is summoned, this Spirit card in your hand can be summoned without paying its cost.",
+      "(When Summoned): If there are no Spirits/Ultimates on your field other than this Spirit and 1 \"Ray-Oba\", return all opposing Spirits/Ultimates to their owner's hand."
+    ]
+  },
+  "LM16-PD05": {
+    "th": "[สาวดาบศักดิ์สิทธิ์] ไดยะ-รูน",
+    "name": "[Sacred Sword Girl] Dia-Rune",
+    "effects": [
+      "My Unit 1 (When Attacking): You can place 1 of your refreshed [Diva] Spirits next to the right side of this Spirit to draw 1 card from the bottom of your deck."
+    ]
+  },
+  "PB16-PD01": {
+    "th": "[คริสต์มาสปาร์ตี้] เรย์-โอบะ",
+    "name": "[Christmas Party] Ray-Oba",
+    "effects": [
+      "(When Summoned): You can summon 1 Brave card and 1 [Stage Style] Spirit card from your hand without paying their costs.",
+      "[Your Attack Step]: All your Spirits with \"Christmas Party\" in their card names cannot be blocked by opposing Spirits."
+    ]
+  },
+  "PB16-PD02": {
+    "th": "[คริสต์มาสปาร์ตี้] ฟงนีน่า",
+    "name": "[Christmas Party] Fonnina",
+    "effects": [
+      "(When Summoned): Exhaust 2 opposing Spirits. When this Spirit is summoned by your effect, also put 2 cores from the Void on this Spirit."
+    ]
+  },
+  "PB16-PD03": {
+    "th": "[คริสต์มาสปาร์ตี้] ไดอาน่า-เฟลอร์",
+    "name": "[Christmas Party] Diana-Fleur",
+    "effects": [
+      "When your \"Noa-Fleur\" is summoned by On Stage, this Spirit card in your hand can be summoned without paying its cost.",
+      "(When Attacking): For each 2 of your Team Twilight Gothic or Team Shiny Heart Spirits, return 1 opposing Spirit/Ultimate to its owner's hand."
+    ]
+  },
+  "PB16-PD04": {
+    "th": "[คริสต์มาสปาร์ตี้] แจนนู-ดรานิเอส",
+    "name": "[Christmas Party] Janu-Dranies",
+    "effects": [
+      "[Your Attack Step]: The Gems of all your Spirits with \"Christmas Party\" in their card names become 2 yellow Gems.",
+      "[Your Attack Step]: While there are no Spirits/Ultimates on your field other than this Spirit and 1 \"Ray-Oba\", the Gems of 1 \"Ray-Oba\" become 3 yellow Gems."
+    ]
+  },
+  "PB16-PD05": {
+    "th": "[คริสต์มาสปาร์ตี้] แบล็คสเตอร์",
+    "name": "[Christmas Party] Blackster",
+    "effects": [
+      "(When Attacking): You can summon 1 Spirit card with \"Christmas Party\" in its card name from your hand/Removed Zone without paying its cost. If you do, draw 1 card."
+    ]
+  }
+}
