@@ -951,7 +951,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       const side = isImagine(def) ? (braveSide ?? imagineAutoSide(ctx, def, braveOnto, cardId)) : undefined;
       const host = braveHost(ctx, player, def, braveOnto, cardId, false, side);
       // [Quick] ใน Flash timing: คอร์ที่จ่ายต้องมาจากรีเสิร์ฟ
-      const { paid } = payCost(ctx, player, def, payment, placement, { noPlacement: true, reserveOnly: !!flash && !quickAnyCores(s, db, player), extra: effTax.cost });
+      const { paid } = payCost(ctx, player, def, payment, placement, { noPlacement: true, reserveOnly: !!flash && !quick?.anyCores && !quickAnyCores(s, db, player), extra: effTax.cost });
       removeFrom(p.hand, cardId);
       host.braves.push(cardId);
       // อิมาจินเสื่อมสภาพไม่ได้ (กติกา 17 ข้อ 5)
@@ -1054,7 +1054,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       const oppPay = !flash && !inTrash ? oppReservePaySource(s, db, player, cardId) : null;
       if (oppPay && payment.some((id) => s.players[opponentOf(player)].reserve.includes(id))) emitStatic(ctx, oppPay);
       ({ paid, placed } = payCost(ctx, player, payDef, payment, placement, {
-        reserveOnly: !!flash && !trashRule && !quickAnyCores(s, db, player),
+        reserveOnly: !!flash && !trashRule && !quick?.anyCores && !quickAnyCores(s, db, player),
         baseCost: Math.max(0, summonBase - milled),
         minPlacement: summonMinCores(s, db, cardId),
         extra: effTax.cost,

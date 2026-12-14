@@ -302,11 +302,12 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
     },
     // L3 เทิร์นของเรา: สปิริตทั้งหมดของเราไม่รับผลเอฟเฟกต์สปิริต/เมจิคของคู่แข่ง
     { kind: 'effectImmune', levels: [3], if: { not: { oppTurn: true } }, scope: { own: { types: SPIRIT } }, types: ['spirit', 'magic'] },
-    // Six Heaven Rush: เจ็มของเรามีครบ 6 สี = เจ็มของสปิริตเราที่กำลังโจมตีกลายเป็น 6 สี สีละ 1 เม็ด
+    // Lv3 เทิร์นของเรา: Six Heaven Rush เจ็มของเรามีครบ 6 สี = เจ็มของสปิริตเราที่กำลังโจมตีกลายเป็น 6 สี สีละ 1 เม็ด
+    // (การ์ดจริง: อยู่ใต้หัว Lv3『自分のターン』 · เดิมเขียน Lv1–3 ผิด · ผู้เล่นรายงาน 86.8.13)
     {
       kind: 'symbolOverrideAllies',
-      levels: ALL3,
-      if: { ownGemColorsAtLeast: 6 },
+      levels: [3],
+      if: { all: [{ ownGemColorsAtLeast: 6 }, { not: { oppTurn: true } }] },
       filter: { types: SPIRIT, attacking: true },
       color: 'red',
       count: 6,
@@ -361,9 +362,13 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
       levels: L23,
       steps: [{ do: 'atBattleEnd', steps: [when({ usedFewerThan: { key: 'bs26-gz5-refresh', max: 1 } }, [{ do: 'markOnce', key: 'bs26-gz5-refresh' }, { do: 'refreshSelf' }])] }],
     },
+    // Lv2/Lv3 เมื่อโจมตี/ป้องกัน: Six Heaven Rush เจ็ม 5 สี = ในเทิร์นนี้ "ก็อด-เซคส์" ตัวอื่นของเราไม่ถูกป้องกัน
+    // (การ์ดจริง: อยู่ใต้หัว『このスピリットのアタック/ブロック時』 · เดิมเป็นความสามารถถาวร Lv1–3 = ผิด · ผู้เล่นรายงาน 86.8.13)
+    // ทำงานแล้ว = จดเครื่องหมายเทิร์นนี้ (ชื่อการ์ด) → ความสามารถถาวรด้านล่างอ่านเครื่องหมาย
     [
-      { kind: 'alliesUnblockableBy', levels: ALL3, if: { ownGemColorsAtLeast: 5 }, filter: { types: SPIRIT, nameIncludes: ['ก็อด-เซคส์'] }, by: 'spirits', notSelf: true },
-      { kind: 'alliesUnblockableBy', levels: ALL3, if: { ownGemColorsAtLeast: 5 }, filter: { types: SPIRIT, nameIncludes: ['ก็อด-เซคส์'] }, by: 'ultimates', notSelf: true },
+      { kind: 'trigger', on: ['attack', 'block'], levels: L23, steps: [when({ ownGemColorsAtLeast: 5 }, [{ do: 'markOnce', key: '@bs26-gz5-rush' }])] },
+      { kind: 'alliesUnblockableBy', levels: ALL3, if: { not: { usedFewerThan: { key: '@bs26-gz5-rush', max: 1 } } }, filter: { types: SPIRIT, nameIncludes: ['ก็อด-เซคส์'] }, by: 'spirits', notSelf: true },
+      { kind: 'alliesUnblockableBy', levels: ALL3, if: { not: { usedFewerThan: { key: '@bs26-gz5-rush', max: 1 } } }, filter: { types: SPIRIT, nameIncludes: ['ก็อด-เซคส์'] }, by: 'ultimates', notSelf: true },
     ],
   ],
   // BS35-C042

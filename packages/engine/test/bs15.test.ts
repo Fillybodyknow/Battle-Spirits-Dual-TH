@@ -407,6 +407,26 @@ describe('Booster Set 15 (ฟ้า)', () => {
     }
   });
 
+  it('คาสเซิลโกเล็ม Lv4 vs ทาเนงาชิมะ: มีโซลคอร์ = ไม่รับผลอัลติเมทของคู่แข่ง → "เด็คไม่ถูกทิ้ง" ยังมีผล (ผู้เล่นรายงาน 86.8.13)', () => {
+    for (const soul of [false, true]) {
+      let s = setup();
+      const castle = put(s, 'p1', no('อัลติเมท คาสเซิลโกเล็ม'), 4);
+      const tane = put(s, 'p2', no('ทหารจักรกลพลปืนยาว ทาเนงาชิมะ'), 1);
+      if (soul) {
+        const sc = Object.values(s.cores).find((c) => c.owner === 'p2' && c.isSoul)!.id;
+        for (const z of [s.players.p2.reserve, s.players.p2.life, s.players.p2.trashCores]) {
+          const i = z.indexOf(sc);
+          if (i >= 0) z.splice(i, 1);
+        }
+        s.cards[tane]!.cores.push(sc);
+      }
+      const trash = s.players.p2.trashCards.length;
+      s = settle(attack(s, castle));
+      // U Trigger เปิด 1 ใบ (ไม่ใช่การทิ้งเด็ค) · ฮิตแล้วทิ้งเด็คได้เฉพาะเมื่อทาเนงาชิมะไม่มีโซลคอร์
+      expect(s.players.p2.trashCards.length - trash > 1).toBe(!soul);
+    }
+  });
+
   it('ร็อคโกเล็ม: สปิริตคอสต์ไม่เกิน 3 โจมตีได้เทิร์นละ 1 ครั้ง', () => {
     let s = setup();
     put(s, 'p1', no('อัลติเมท ร็อคโกเล็ม'), 1);

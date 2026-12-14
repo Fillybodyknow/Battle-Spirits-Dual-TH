@@ -6361,10 +6361,13 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       if (bab && bab.kind === 'burst' && (ownOnDiscard || grantSrc) && !burstBlocked(s, db, opp)) {
         item.burstDiscarded = true;
         emitStatic(ctx, ownOnDiscard ? { cardId: id, source: ownOnDiscard.source } : grantSrc!);
+        // อวาลานช์-ไบซัน -โหมดป้อมปราการ- (การ์ดจริง「そのバーストが…のとき、自分のライフを3として発揮できる」): ใช้กับเบิร์สไบซันในแอทแท็คสเต็ปของคู่แข่งทุกทางที่สั่งใช้ รวมถึงตอนถูกทิ้ง (ผู้เล่นรายงาน 86.8.13)
+        const discardLifeAs = burstLifeAs(s, db, opp, bdef);
         queueRightAfterCurrent(ctx, () =>
           enqueue(ctx, {
             controller: opp,
             sourceId: id,
+            ...(discardLifeAs !== undefined ? { lifeAs: discardLifeAs } : {}),
             steps: [
               {
                 do: 'chooseOne',
@@ -11902,8 +11905,10 @@ function offerSummonOnDiscard(ctx: Ctx, cur: QueuedEffect, cardId: string): void
 
 /** [Stampede]: สปิริตของคู่แข่งที่ระบุได้ (สปิริต ไม่ใช่อัลติเมท) */
 function isChargeTarget(ctx: Ctx, id: string): boolean {
-  const t = ctx.db.get(ctx.s.cards[id]!.cardNo).type;
-  return t === 'spirit' || t === 'brave';
+  const def = ctx.db.get(ctx.s.cards[id]!.cardNo);
+  // อิมาจินเบรฟรูปแบบสปิริต "ป้องกันไม่ได้" (กติกา 17 ข้อ 5) = Stampede ระบุให้ป้องกันไม่ได้ (เหมือนการระบุทั่วไป · ผู้เล่นรายงาน 86.8.13 คาลามิตี้-โบอา)
+  if (isImagine(def)) return false;
+  return def.type === 'spirit' || def.type === 'brave';
 }
 
 /** การ์ดที่คอสต์ (บนสนาม) ต่ำที่สุด (เท่ากันหลายใบ = ทุกใบ) */

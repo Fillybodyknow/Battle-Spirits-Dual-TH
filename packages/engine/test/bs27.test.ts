@@ -1897,6 +1897,22 @@ describe('BS27 (การ์ดพิมพ์ BS36) · ฟ้า', () => {
     expect(s.players.p2.field).not.toContain(c4);
     expect(s.players.p2.trashCards.length).toBeGreaterThanOrEqual(2 + 16);
   });
+
+  it('คาลามิตี้-โบอา [Stampede]: อิมาจินเบรฟรูปแบบสปิริตป้องกันไม่ได้ = ไม่ถูกระบุ แม้คอสต์ต่ำสุด (ผู้เล่นรายงาน 86.8.13)', () => {
+    let s = setup();
+    seal(s, 'p1');
+    const cb = put(s, 'p1', no('สิบสองจักรพรรดิเทพแห่งปีกุน คาลามิตี้-โบอา'), 4);
+    const im = put(s, 'p2', no('นกพันดาบ คาเครน'), 1); // อิมาจิน คอสต์ 5 อยู่เดี่ยว
+    const c6 = put(s, 'p2', no('สิบสองจักรพรรดิเทพแห่งปีกุน คาลามิตี้-โบอา'), 1); // คอสต์ 6
+    s = attack(s, cb);
+    // ตัวที่ป้องกันได้มีตัวเดียว = ระบุให้เองหรือถาม · ต้องไม่ใช่อิมาจิน
+    if (s.choice?.kind === 'card') expect(s.choice.candidates).not.toContain(im);
+    expect(s.battle?.chosenBlockers ?? []).not.toContain(im);
+    expect(s.battle?.chargeNext).not.toBe(im);
+    // ตัวที่ถูกระบุ = คาลามิตี้-โบอาของคู่แข่ง (ตัวที่ป้องกันได้คอสต์ต่ำสุด)
+    const picked = s.choice?.kind === 'card' ? s.choice.candidates : s.battle?.chosenBlockers ?? [];
+    expect(picked).toContain(c6);
+  });
 });
 
 describe('BS36 ฟ้า (เจ้าของโปรเจกต์ตรวจ): Stampede / คาโมโนะ / กริซแครช', () => {

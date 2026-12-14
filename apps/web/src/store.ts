@@ -230,7 +230,7 @@ export function canQuickSummon(s: GameState, cardId: string): boolean {
   // BS28 เซย์ริวบิ [Intense Quick]: คอร์ในแทรชครบ = แบ่งคอร์ในแทรชวาง แล้วอัญเชิญไม่จ่ายคอสต์
   if (quick.intense) return s.players[card.owner].trashCores.length >= quick.intense && summonConditionOk(s, db, cardId);
   // ไซเลนท์ฮิล: ใช้คอร์บนการ์ดในสนามได้ด้วย
-  const extra = quickAnyCores(s, db, card.owner) ? s.players[card.owner].field.reduce((n, id) => n + s.cards[id]!.cores.length, 0) : quickExtraCores(s, db, card.owner).length;
+  const extra = quick.anyCores || quickAnyCores(s, db, card.owner) ? s.players[card.owner].field.reduce((n, id) => n + s.cards[id]!.cores.length, 0) : quickExtraCores(s, db, card.owner).length;
   // BS30 คราวน์-เครน: คอสต์ลดตามตัวคอสต์สูงสุดของคู่แข่งที่เลือกเสื่อมสภาพได้
   const qx = quickSummonExhaust(s, db, card.owner, cardId);
   const qxCut = qx ? [...qx.candidates].map((id) => fieldCost(s, db, id)).sort((a, b) => b - a).slice(0, qx.need).reduce((n, c) => n + c, 0) : 0;
@@ -1115,9 +1115,9 @@ const T = {
   /** ป้ายเทิร์นขึ้นจริง 1.4 วินาที (ป้ายสเต็ปที่ตามมาต้องรอจนจบ) */
   turnBannerFull: 1400,
   /** การ์ดบินลงสนาม + กระแทก */
-  land: 820,
+  land: 1080,
   /** X-Rare ลอยค้างแล้วทุบลงสนาม + แรงกระแทก */
-  landHeavy: 1350,
+  landHeavy: 1550,
   /** การ์ดบนสนามยกขึ้นเรืองแสงก่อนเอฟเฟกต์ทำงาน */
   activate: 1500,
   /** พุ่ง (ประกาศโจมตี/ป้องกัน) */
@@ -2356,7 +2356,8 @@ export const ADVENT_LAND_MS = 1150;
 export const ADVENT_DETACH_MS = 1300;
 export const GHOST_MS = { destroyBreak: 380, destroy: 1300, depleteGather: 700, deplete: 1450 } as const;
 
-export const PLAY_HIT = { normal: 560, heavy: 900 } as const;
+/** การ์ดบินลงสนาม (ท่าแบบ Advent: ยกตัว → บินโค้งเอียง 3 มิติ → ลอยเหนือช่อง → ทิ้งตัวลง → ยุบแล้วเด้ง · เจ้าของโปรเจกต์ขอ 86.9.1) · slam = สัดส่วนจังหวะแตะพื้น */
+export const PLAY_HIT = { normal: 860, heavy: 1150, slam: 0.8 } as const;
 
 /** เวลาของฉาก U Trigger (ms): เปิดฉาก → การ์ดแต่ละใบ (บินมาพลิก → เทียบคอสต์ → ตรา) → ค้าง → ป้ายโบนัส → ออก */
 export const UT_MS = { intro: 380, per: 760, flip: 460, compare: 520, stamp: 780, hold: 700, bonus: 760, exit: 420 } as const;
@@ -2873,13 +2874,13 @@ function playFxSounds(list: Fx[]) {
         if (f.mode === 'draw') sfx('draw', f.delay);
         else if (f.mode === 'play' && f.heavy) {
           sfx('swish', f.delay);
-          sfx('whoosh', f.delay + PLAY_HIT.heavy - 160);
-          sfx('bigdamage', f.delay + PLAY_HIT.heavy + 20);
-          sfx('place', f.delay + PLAY_HIT.heavy + 40);
+          sfx('whoosh', f.delay + PLAY_HIT.heavy * 0.62);
+          sfx('bigdamage', f.delay + PLAY_HIT.heavy * PLAY_HIT.slam + 20);
+          sfx('place', f.delay + PLAY_HIT.heavy * PLAY_HIT.slam + 40);
         } else if (f.mode === 'play') {
           sfx('swish', f.delay);
-          sfx('whoosh', f.delay + PLAY_HIT.normal - 130);
-          sfx('place', f.delay + PLAY_HIT.normal);
+          sfx('whoosh', f.delay + PLAY_HIT.normal * 0.6);
+          sfx('place', f.delay + PLAY_HIT.normal * PLAY_HIT.slam);
         }
         else if (f.mode === 'magic') sfx(f.timing === 'flash' ? 'flash' : 'magic', f.delay);
         else if (f.landSound) {

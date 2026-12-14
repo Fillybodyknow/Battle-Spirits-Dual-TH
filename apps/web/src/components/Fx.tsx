@@ -1260,6 +1260,95 @@ function boxFrame(base: BoxSize, r: Rect, extra: Keyframe = {}): Keyframe {
   };
 }
 
+// ---- ท่าบินลงสนาม (แบบท่าวางของ Advent ใน AdventFx.tsx): สุ่มจุดตามเส้นโค้ง bezier เป็น keyframe ถี่ ๆ ค่าเป็น px
+type FlightPt = { x: number; y: number };
+/** ท่าการ์ด: จุดกลาง · หมุนระนาบ · เอียง 3 มิติ · ขนาด (เทียบกล่องขนาดช่องเป้า) */
+type FlightPose = { x: number; y: number; r: number; rx: number; ry: number; s: number };
+const fLerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const fInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const fOut = (t: number) => 1 - Math.pow(1 - t, 3);
+const fIn = (t: number) => t * t * t;
+const fBez = (p0: FlightPt, p1: FlightPt, p2: FlightPt, p3: FlightPt, t: number): FlightPt => {
+  const u = 1 - t;
+  return { x: u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x, y: u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y };
+};
+/**
+ * ท่าการ์ดบินจากต้นทาง (from) ลงช่องบนสนาม (to): กล่องจริง = ขนาดช่อง วางมุมซ้ายบนจอ แล้วเลื่อน/หมุน/ย่อขยายด้วย transform
+ * heavy (M / X-Rare): ลอยสูงและใหญ่กว่า
+ * ให้รู้สึกเป็นการ์ดจริง ไม่ใช่กระดาษ (เจ้าของโปรเจกต์ 86.9.1): ความหนา (แผ่นขอบด้านหลัง translateZ) · แสงสะท้อนวิ่งตามมุมเอียง · เงาบนพื้นใต้ช่อง ชัดขึ้นเมื่อใกล้แตะ
+ * คืน 3 ชุด keyframe เวลาเดียวกัน: card (กล่องการ์ด) · glare (แถบแสงในการ์ด) · ground (เงาบนพื้น) — ทุกชุด transform / opacity ล้วน
+ */
+function playFlight(el: HTMLElement, from: Rect, to: Rect, heavy: boolean, fromRotate: number): { card: Keyframe[]; glare: Keyframe[]; ground: Keyframe[] } {
+  Object.assign(el.style, { left: '0px', top: '0px', width: `${to.w}px`, height: `${to.h}px`, transformOrigin: '50% 50%', transformStyle: 'preserve-3d' });
+  el.dataset.fxBox = '1';
+  const tf = (p: FlightPose) =>
+    `perspective(1600px) translate(${(p.x - to.w / 2).toFixed(1)}px, ${(p.y - to.h / 2).toFixed(1)}px) rotate(${p.r.toFixed(2)}deg) rotateX(${p.rx.toFixed(2)}deg) rotateY(${p.ry.toFixed(2)}deg) scale(${p.s.toFixed(4)})`;
+  const land: FlightPose = { x: to.x + to.w / 2, y: to.y + to.h / 2, r: 0, rx: 0, ry: 0, s: 1 };
+  const start: FlightPose = { x: from.x + from.w / 2, y: from.y + from.h / 2, r: fromRotate, rx: 0, ry: 0, s: from.w / to.w };
+  const hoverH = to.h * (heavy ? 0.75 : 0.5);
+  const hover: FlightPt = { x: land.x, y: land.y - hoverH };
+  const dx = hover.x - start.x;
+  const dy = hover.y - start.y;
+  const len = Math.hypot(dx, dy) || 1;
+  // โค้งออกด้านข้าง (ตั้งฉากกับทางบิน) · ทางสั้นโค้งน้อย
+  let n: FlightPt = { x: -dy / len, y: dx / len };
+  if (n.y < 0) n = { x: -n.x, y: -n.y };
+  const arc = Math.min(160, len * 0.3 + 30);
+  const side = dx >= 0 ? 1 : -1;
+  const p0: FlightPt = { x: start.x, y: start.y - Math.min(40, to.h * 0.25) };
+  const p1: FlightPt = { x: start.x + dx * 0.25 + n.x * arc, y: start.y + dy * 0.25 + n.y * arc };
+  const p2: FlightPt = { x: start.x + dx * 0.78 + n.x * arc * 0.45, y: start.y + dy * 0.78 + n.y * arc * 0.45 };
+  const sHover = heavy ? 1.5 : 1.25;
+  const rHover = 5 * side;
+  const wind: FlightPose = { x: p0.x, y: p0.y, r: fromRotate - 3 * side, rx: 4, ry: 0, s: start.s * 1.08 };
+  const lift: FlightPose = { x: hover.x, y: hover.y - hoverH * 0.12, r: rHover - 2 * side, rx: 0, ry: 0, s: sHover * 1.03 };
+  // เอียงพอเห็นมิติ ไม่ถึงขั้นแผ่นบิด (เดิม rx 12 / ry 18 = ดูเป็นกระดาษ)
+  const TILT_X = 8;
+  const TILT_Y = 12;
+  const card: Keyframe[] = [];
+  const glare: Keyframe[] = [];
+  const ground: Keyframe[] = [];
+  // แสงสะท้อน: แถบเฉียงเลื่อนตามมุมเอียง (ry) · สว่างขึ้นตามมุม · เงาบนพื้น: ไกล = จางกว้าง · ใกล้ = เข้มแคบ
+  const push = (offset: number, p: FlightPose) => {
+    card.push({ offset, opacity: 1, transform: tf(p) });
+    const tilt = Math.min(1, (Math.abs(p.ry) / TILT_Y + Math.abs(p.rx) / TILT_X) / 1.6);
+    glare.push({ offset, opacity: (0.08 + 0.42 * tilt).toFixed(3), transform: `translateX(${(-30 + (p.ry / TILT_Y) * 55 + (p.rx / TILT_X) * 10).toFixed(1)}%) rotate(18deg)` });
+    const dist = Math.hypot(p.x - land.x, p.y - land.y);
+    const near = Math.max(0, 1 - dist / Math.max(140, to.h * 2.2));
+    ground.push({ offset, opacity: (0.75 * near).toFixed(3), transform: `translate(${(to.x + to.w / 2).toFixed(1)}px, ${(to.y + to.h * 0.58).toFixed(1)}px) translate(-50%, -50%) scale(${(1.5 - 0.5 * near).toFixed(3)})` });
+  };
+  push(0, start);
+  const sample = (a: number, b: number, k: number, pose: (u: number) => FlightPose) => {
+    for (let i = 1; i <= k; i++) push(fLerp(a, b, i / k), pose(i / k));
+  };
+  sample(0, 0.1, 4, (u) => {
+    const e = fInOut(u);
+    return { x: fLerp(start.x, wind.x, e), y: fLerp(start.y, wind.y, e), r: fLerp(start.r, wind.r, e), rx: fLerp(0, wind.rx, e), ry: 0, s: fLerp(start.s, wind.s, e) };
+  });
+  sample(0.1, 0.58, 18, (u) => {
+    const e = fInOut(u);
+    const p = fBez(p0, p1, p2, hover, e);
+    const w = Math.sin(Math.PI * e);
+    return { x: p.x, y: p.y, r: fLerp(wind.r, rHover, e) - 12 * side * w, rx: fLerp(wind.rx, 0, e) - TILT_X * w, ry: TILT_Y * side * w, s: fLerp(wind.s, sHover, fOut(e)) };
+  });
+  sample(0.58, 0.7, 4, (u) => {
+    const e = fInOut(u);
+    return { x: hover.x, y: fLerp(hover.y, lift.y, e), r: fLerp(rHover, lift.r, e), rx: 0, ry: 0, s: fLerp(sHover, lift.s, e) };
+  });
+  sample(0.7, PLAY_HIT.slam, 5, (u) => {
+    const e = fIn(u);
+    return { x: fLerp(lift.x, land.x, e), y: fLerp(lift.y, land.y, e), r: fLerp(lift.r, land.r, e), rx: 0, ry: 0, s: fLerp(lift.s, land.s, e) };
+  });
+  // แตะพื้น → ยุบ → เด้ง → เข้าที่ (แสงวาบตอนแตะ = landImpact) · เงาบนพื้นจางหายเมื่อการ์ดเข้าที่ (การ์ดบนสนามมีเงาของตัวเอง)
+  push(0.85, { ...land, s: 0.965 });
+  push(0.91, { ...land, s: 1.02 });
+  push(0.96, { ...land, s: 0.996 });
+  push(1, land);
+  ground[ground.length - 1] = { ...ground[ground.length - 1]!, opacity: 0 };
+  glare[glare.length - 1] = { ...glare[glare.length - 1]!, opacity: 0 };
+  return { card, glare, ground };
+}
+
 const COLOR_HEX: Record<string, string> = { red: '#ef4444', purple: '#a855f7', green: '#22c55e', white: '#e2e8f0', yellow: '#facc15', blue: '#38bdf8' };
 
 /** จอสั่นตามการตั้งค่า (ตั้งค่า → กราฟิก → จอสั่น): points = ระยะ px ของแต่ละจังหวะ ก่อนคูณความแรง */
@@ -1480,6 +1569,7 @@ function Upside({ on, children }: { on: boolean; children: React.ReactNode }) {
 
 function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  const groundRef = useRef<HTMLDivElement>(null);
   const card = useGame((s) => s.state.cards[fx.cardId]);
   // จั่วเข้ามือที่ซ่อนอยู่ = บินแบบคว่ำ
   const faceDown = useGame(
@@ -1518,6 +1608,8 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
         : from0;
     if (!el || !from) return onDone();
     let anim: Animation;
+    let impactTimer: ReturnType<typeof setTimeout> | undefined;
+    const extras: Animation[] = [];
     if (fx.mode === 'magic' || fx.mode === 'burst') {
       const big = boardCenter(208, 290);
       const end = rectOf(document.querySelector(fx.to)) ?? from;
@@ -1611,24 +1703,26 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
       const to = fx.shrink ? { x: slot.x + slot.w / 2 - 22, y: slot.y + slot.h / 2 - 31, w: 44, h: 62 } : slot;
       const mid = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 40, w: (from.w + to.w) / 2, h: (from.h + to.h) / 2 };
       if (fx.mode === 'play') {
-        // หยิบการ์ดขึ้นมาถือค้างเหนือช่อง → ทุบลงฉับพลัน
-        const heavy = !!fx.heavy;
-        const k = heavy ? 1.75 : 1.4;
-        const hold = { x: to.x + to.w / 2 - (to.w * k) / 2, y: to.y - (heavy ? 170 : 95), w: to.w * k, h: to.h * k };
-        const up = { ...hold, y: hold.y - (heavy ? 18 : 10) };
-        const total = heavy ? PLAY_HIT.heavy : PLAY_HIT.normal;
-        const slam = 1 - (heavy ? 130 : 110) / total; // ช่วงทุบลงสั้นมาก
-        const lifted = '0 60px 40px rgba(0,0,0,0.55), 0 0 30px rgba(255,255,255,0.25)';
-        anim = el.animate(
-          [
-            frame(from, { opacity: 1, transform: 'rotate(0deg)', boxShadow: '0 8px 20px rgba(0,0,0,0.5)', easing: 'cubic-bezier(.2,.9,.3,1)' }),
-            frame(hold, { offset: heavy ? 0.3 : 0.24, opacity: 1, transform: 'rotate(-6deg)', boxShadow: lifted, filter: heavy ? 'brightness(1.3)' : 'brightness(1.1)', easing: 'ease-in-out' }),
-            frame(up, { offset: slam - 0.12, opacity: 1, transform: 'rotate(-3deg)', boxShadow: lifted, filter: heavy ? 'brightness(1.7)' : 'brightness(1.2)', easing: 'ease-out' }),
-            frame({ ...up, y: up.y - (heavy ? 14 : 8) }, { offset: slam, opacity: 1, transform: 'rotate(2deg)', boxShadow: lifted, filter: heavy ? 'brightness(2)' : 'brightness(1.3)', easing: 'cubic-bezier(.9,0,1,.5)' }),
-            frame(to, { opacity: 1, transform: 'rotate(0deg)', boxShadow: '0 0 0 rgba(0,0,0,0)', filter: 'brightness(2.6)' }),
-          ],
-          { duration: total, delay: fx.delay, fill: 'forwards' },
-        );
+        // ลงสนามแบบเดียวกับท่าวางของ Advent (เจ้าของโปรเจกต์ขอ 86.9.1 · ไม่รวม Cut-in): transform ล้วน (การ์ดจอทำ ลื่นบนมือถือ)
+        // 0–0.1 ยกตัวจากต้นทาง (ขยายนิด) → 0.1–0.58 บินโค้งลงมา เอียง 3 มิติกลางทาง → 0.58–0.7 ลอยค้างเหนือช่อง (ยกตัวนิด) → 0.7–slam ทิ้งตัวลง → ยุบแล้วเด้งเข้าที่
+        const total = fx.heavy ? PLAY_HIT.heavy : PLAY_HIT.normal;
+        const flight = playFlight(el, from, to, !!fx.heavy, fx.fromRotate ?? 0);
+        const timing: KeyframeAnimationOptions = { duration: total, delay: fx.delay, fill: 'forwards' };
+        anim = el.animate(flight.card, timing);
+        const glareEl = el.querySelector<HTMLElement>('[data-fx-glare]');
+        const groundEl = groundRef.current;
+        if (glareEl) extras.push(glareEl.animate(flight.glare, timing));
+        if (groundEl) extras.push(groundEl.animate(flight.ground, timing));
+        // แรงกระแทกตอนแตะพื้น (ไม่ใช่ตอนจบท่าเด้ง)
+        impactTimer = setTimeout(() => {
+          const target = document.querySelector(fx.to);
+          const c = useGame.getState().state.cards[fx.cardId];
+          const color = (c && COLOR_HEX[db.get(c.cardNo).colors[0] ?? 'red']) || '#facc15';
+          if (target) {
+            landImpact(target, fx.rare ? '#7dd3fc' : color, !!fx.heavy);
+            if (fx.rare) rareFlash(target);
+          }
+        }, fx.delay + total * PLAY_HIT.slam);
       } else {
       const base = placeBox(el, [from, mid, to]);
       const f = (r: Rect, e: Keyframe) => boxFrame(base, r, e);
@@ -1657,18 +1751,13 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
         const host = document.querySelector(fx.via);
         if (host) landImpact(host, '#34d399', false);
       }
-      if (fx.mode === 'play') {
-        const target = document.querySelector(fx.to);
-        const c = useGame.getState().state.cards[fx.cardId];
-        const color = (c && COLOR_HEX[db.get(c.cardNo).colors[0] ?? 'red']) || '#facc15';
-        if (target) {
-          landImpact(target, fx.rare ? '#7dd3fc' : color, !!fx.heavy);
-          if (fx.rare) rareFlash(target);
-        }
-      }
       onDone();
     };
-    return () => anim.cancel();
+    return () => {
+      anim.cancel();
+      extras.forEach((x) => x.cancel());
+      if (impactTimer) clearTimeout(impactTimer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1683,8 +1772,18 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
       : fx.mode === 'burst'
         ? '0 0 50px 16px rgba(251,146,60,0.9)'
         : '0 8px 24px rgba(0,0,0,0.6)';
+  const play = fx.mode === 'play';
   return (
-    <div ref={ref} className="pointer-events-none fixed z-[41] rounded-lg" style={{ boxShadow: glow, perspective: 800, opacity: 0 }}>
+    <>
+    {play && (
+      // เงาบนพื้นใต้ช่องที่การ์ดจะลง (ตำแหน่ง/ขนาด = transform ใน playFlight)
+      <div ref={groundRef} className="pointer-events-none fixed top-0 left-0 z-[40] rounded-[50%]" style={{ width: 120, height: 46, opacity: 0, background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.75) 0, rgba(0,0,0,0.35) 45%, rgba(0,0,0,0) 72%)', willChange: 'transform, opacity' }} />
+    )}
+    <div ref={ref} className="pointer-events-none fixed z-[41] rounded-lg" style={{ boxShadow: play ? '0 10px 22px rgba(0,0,0,0.45)' : glow, perspective: play ? undefined : 800, opacity: 0 }}>
+      {play && (
+        // ความหนาของการ์ด: แผ่นด้านหลังเลื่อนไปข้างหลัง (เห็นเป็นขอบตอนเอียง)
+        <div className="absolute inset-0 rounded-lg" style={{ transform: 'translateZ(-3px)', background: 'linear-gradient(135deg, #e2e8f0, #64748b 45%, #1e293b)', boxShadow: '0 0 0 1px rgba(15,23,42,0.8)' }} />
+      )}
       {(fx.mode === 'magic' || fx.mode === 'burst') && (
         <div
           className="absolute top-1/2 left-1/2 -z-10 aspect-square w-[160%] rounded-full"
@@ -1703,7 +1802,14 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
           </div>
         )}
       </Upside>
+      {play && (
+        // แสงสะท้อนบนผิวการ์ด: แถบเฉียงเลื่อนตามมุมเอียง
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-lg" style={{ transform: 'translateZ(0.5px)' }}>
+          <div data-fx-glare className="absolute top-[-50%] left-0 h-[200%] w-[55%]" style={{ opacity: 0, background: 'linear-gradient(90deg, rgba(255,255,255,0) 0, rgba(255,255,255,0.85) 50%, rgba(255,255,255,0) 100%)', willChange: 'transform, opacity' }} />
+        </div>
+      )}
     </div>
+    </>
   );
 }
 

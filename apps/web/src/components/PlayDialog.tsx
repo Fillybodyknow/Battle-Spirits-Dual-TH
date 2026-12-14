@@ -201,7 +201,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
     : kind === 'accel' ? payableCost(state, db, player, accelCostDef(def)) : intenseQuick ? 0 : soulQuick ? tax : payableCost(state, db, player, useFullRed ? { ...def, reduction: {} } : def, base) + tax;
   const allowPlace = kind !== 'useMagic' && kind !== 'accel' && !braveOnto && !intenseQuick;
   // [Quick] + ไซเลนท์ฮิล: ใช้คอร์บนการ์ดในสนามได้ด้วย (ใช้คอร์ในรีเสิร์ฟก่อน)
-  const fieldPool = quickAb && !soulQuick && quickAnyCores(state, db, player) ? p.field.flatMap((id) => state.cards[id]!.cores) : quickAb && !soulQuick ? quickExtraCores(state, db, player) : [];
+  const fieldPool = quickAb && !soulQuick && (quickAb.anyCores || quickAnyCores(state, db, player)) ? p.field.flatMap((id) => state.cards[id]!.cores) : quickAb && !soulQuick ? quickExtraCores(state, db, player) : [];
   // BS27 ไวท์ไรเดอร์: จ่ายด้วยคอร์ในรีเสิร์ฟของคู่แข่งได้ (ไม่ใช่โซลคอร์) = ใช้ของคู่แข่งก่อน
   const oppPool =
     kind === 'summon' && !braveOnto && !fromTrash && !quickAb && oppReservePaySource(state, db, player, cardId)

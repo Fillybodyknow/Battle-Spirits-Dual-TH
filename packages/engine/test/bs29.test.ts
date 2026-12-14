@@ -2129,3 +2129,19 @@ describe('BS38 ตรวจเทียบข้อความการ์ด',
     expect(s.players.p2.field).not.toContain(ult);
   });
 });
+
+describe('อวาลานช์-ไบซัน -โหมดป้อมปราการ- (ผู้เล่นรายงาน 86.8.13)', () => {
+  it('Lv2 เบิร์สไบซันถูกคู่แข่งทิ้งในแอทแท็คสเต็ปของคู่แข่ง = สั่งใช้ได้ และไลฟ์ถือว่าเป็น 3 (การ์ดจริง「そのバーストが…ライフを3として発揮」) → อัญเชิญได้แม้ไลฟ์ 5', () => {
+    let s = setup();
+    const moa = put(s, 'p1', no('แบทเทิลชิพ-โมอา'), 1);
+    put(s, 'p2', no('อวาลานช์-ไบซัน -โหมดป้อมปราการ-'), 1); // Lv2
+    const bison = card(s, 'p2', no('สิบสองจักรพรรดิเทพแห่งปีฉลู อวาลานช์-ไบซัน'), 'hand');
+    s.players.p2.hand.pop();
+    s.players.p2.burst = bison;
+    expect(s.players.p2.life.length).toBe(5);
+    s = attack(s, moa);
+    s = option(s, 'สั่งใช้ Burst (ไม่สนเงื่อนไข)');
+    s = resolve(s);
+    expect(s.players.p2.field).toContain(bison);
+  });
+});

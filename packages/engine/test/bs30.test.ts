@@ -977,6 +977,21 @@ describe('BS30 เขียว (BS39)', () => {
     expect(quickAbility(s, db, z)?.asCost).toBe(4);
   });
 
+  it('เกล-ฟีนิกซ์ Z Thunder Quick: ข้อความไม่จำกัดที่มาของคอร์ = จ่าย/วางด้วยคอร์บนสนามได้ (ไม่ใช่รีเสิร์ฟเท่านั้นแบบ Quick · เจ้าของโปรเจกต์กำหนด)', () => {
+    let s = setup();
+    const atk = put(s, 'p1', DARIU, 1);
+    const donor = put(s, 'p1', DARIU, 5); // คอร์บนสนามที่จะยืมมาใช้
+    const z = card(s, 'p1', no('ซูเปอร์-สิบสองจักรพรรดิเทพ เกล-ฟีนิกซ์ Z'), 'hand');
+    seal(s, 'p1');
+    s = resolve(attack(s, atk));
+    while (s.battle?.flash && s.battle.flash.priority !== 'p1') s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+    const field = s.cards[donor]!.cores.filter((c) => !s.cores[c]!.isSoul);
+    // คอสต์ 4 (ลดด้วยเจ็มเขียวบนสนามได้) · จ่ายทั้งหมดด้วยคอร์บนสนาม + วาง 1 จากสนาม
+    s = act(s, { type: 'summon', player: 'p1', cardId: z, payment: field.slice(0, 4), placement: field.slice(4, 5) });
+    expect(s.players.p1.field).toContain(z);
+    expect(s.cards[z]!.cores).toContain(field[4]);
+  });
+
   it('คราวน์-เครน: อัญเชิญการ์ดที่มี Quick ในแอทแท็คสเต็ป = เลือกเสื่อมสภาพสปิริตของคู่แข่ง แล้วคอสต์ -คอสต์ของตัวนั้นก่อนจ่าย', () => {
     let s = setup();
     put(s, 'p1', no('อัศวินลำดับที่แปด คราวน์-เครน'), 1);

@@ -2434,6 +2434,8 @@ type AbilityCore =
       if?: Condition;
       /** BS30 เกล-ฟีนิกซ์ Z: อัญเชิญด้วย Quick นี้ในฐานะคอสต์ N */
       asCost?: number;
+      /** Thunder Quick (雷神速): ข้อความไม่จำกัดที่มาของคอร์ = ใช้คอร์บนสนามได้ด้วย (ไม่ใช่รีเสิร์ฟเท่านั้นแบบ Quick · เจ้าของโปรเจกต์กำหนด 86.9.1) */
+      anyCores?: true;
     }
   /** แอทแท็คสเต็ปของเรา: เบิร์สของคู่แข่งไม่สามารถทำงาน */
   | { kind: 'blockOpponentBurst'; source: number; levels: number[]; if?: Condition; /** ทุกเทิร์น (ไม่จำกัดแอทแท็คสเต็ปของเรา) */ anyTurn?: true; /** Brave: ผู้รวมร่างได้รับ */ granted?: true }

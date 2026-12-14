@@ -3592,17 +3592,18 @@ export function millBlockSources(state: GameState, db: CardDatabase, by: PlayerI
   // BS17 เพนตัน / พาวเวอร์ดาวน์: ในเทิร์นนี้ เด็คของผู้เล่นนั้นจะไม่ถูกทิ้ง
   for (const t of state.noMillTurns ?? []) if (t.turn === state.turn && t.player !== by) all.push({ cardId: t.cardId, source: t.source });
   if (all.length === 0 || state.phase !== 'attack' || state.turnPlayer !== by) return all;
-  let maxCost = -1;
+  const ignorers: { cardId: string; maxCost: number }[] = [];
   for (const src of staticSources(state, db, [by], 'ignoreOppNoMill')) {
     const a = db.get(state.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'ignoreOppNoMill' && x.source === src.source);
-    if (a?.kind === 'ignoreOppNoMill') maxCost = Math.max(maxCost, a.maxCost);
+    if (a?.kind === 'ignoreOppNoMill') ignorers.push({ cardId: src.cardId, maxCost: a.maxCost });
   }
-  if (maxCost < 0) return all;
+  if (ignorers.length === 0) return all;
   return all.filter((src) => {
     const c = state.cards[src.cardId]!;
     if (c.owner === by) return true;
     const d = db.get(c.cardNo);
-    return !(d.type === 'nexus' || (['spirit', 'brave'].includes(d.type) && fieldCost(state, db, src.cardId) <= maxCost));
+    // การ์ดที่ไม่รับผลเอฟเฟกต์ของคาสเซิลโกเล็ม (เช่น ทาเนงาชิมะมีโซลคอร์ = ไม่รับผลอัลติเมทของคู่แข่ง) = "เด็คไม่ถูกทิ้ง" ยังมีผล (ผู้เล่นรายงาน 86.8.13)
+    return !ignorers.some((g) => !effectBlocked(state, db, g.cardId, src.cardId) && (d.type === 'nexus' || (['spirit', 'brave'].includes(d.type) && fieldCost(state, db, src.cardId) <= g.maxCost)));
   });
 }
 

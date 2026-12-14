@@ -440,9 +440,9 @@ describe('BS26 (การ์ดพิมพ์ BS35) · แดง', () => {
     expect(s.battle?.attackerId).toBe(gz);
   });
 
-  it('ก็อด-เซคส์ -รูปแบบจุดจบ- Six Heaven Rush: เจ็มครบ 6 สี = ตัวที่โจมตีมีเจ็ม 6 สี สีละ 1', () => {
+  it('ก็อด-เซคส์ -รูปแบบจุดจบ- Six Heaven Rush (Lv3 เทิร์นของเรา): เจ็มครบ 6 สี = ตัวที่โจมตีมีเจ็ม 6 สี สีละ 1', () => {
     let s = setup();
-    const gz = put(s, 'p1', no('จอมมารสวรรค์ ก็อด-เซคส์ -รูปแบบจุดจบ-'), 1);
+    const gz = put(s, 'p1', no('จอมมารสวรรค์ ก็อด-เซคส์ -รูปแบบจุดจบ-'), 5);
     // เจ็มสีอื่น ๆ บนสนาม: แดง (มุฉะดาริว) + ขาว (ตัวนี้) + ม่วง/เขียว/เหลือง/ฟ้า จากการ์ดสีนั้น
     for (const color of ['purple', 'green', 'yellow', 'blue'] as const) {
       const c = db.all().find((d) => d.type === 'spirit' && d.colors.length === 1 && d.colors[0] === color && (d.symbols[color] ?? 0) > 0)!;
@@ -585,24 +585,35 @@ describe('BS26 (การ์ดพิมพ์ BS35) · ขาว', () => {
     expect(s.cards[g]!.state).toBe('exhausted');
   });
 
-  it('ก็อด-เซคส์ -รูปแบบที่ห้า- Six Heaven Rush: เจ็ม 5 สี = "ก็อด-เซคส์" ตัวอื่นไม่ถูกป้องกัน (ตัวนี้ไม่ได้)', () => {
+  it('ก็อด-เซคส์ -รูปแบบที่ห้า- Six Heaven Rush: ต้องโจมตีก่อน (Lv2) แล้ว "ก็อด-เซคส์" ตัวอื่นไม่ถูกป้องกันในเทิร์นนี้ (การ์ดจริง · ผู้เล่นรายงาน 86.8.13)', () => {
     let s = setup();
-    const g5 = put(s, 'p1', no('จอมมารสวรรค์ ก็อด-เซคส์ -รูปแบบที่ห้า-'), 1); // ขาว+เขียว+เหลือง
-    const gz = put(s, 'p1', no('จอมมารสวรรค์ ก็อด-เซคส์'), 1); // เจ็มขาว
+    const g5 = put(s, 'p1', no('จอมมารสวรรค์ ก็อด-เซคส์ -รูปแบบที่ห้า-'), 2); // Lv2 · ขาว+เขียว+เหลือง
+    const gz1 = put(s, 'p1', no('จอมมารสวรรค์ ก็อด-เซคส์'), 1); // เจ็มขาว
+    const gz2 = put(s, 'p1', no('จอมมารสวรรค์ ก็อด-เซคส์'), 1);
     put(s, 'p1', DARIU, 1); // แดง
     const blue = db.all().find((d) => d.type === 'spirit' && d.colors.length === 1 && d.colors[0] === 'blue' && (d.symbols.blue ?? 0) > 0)!;
     put(s, 'p1', blue.cardNo, 1); // ฟ้า
     const yellow = db.all().find((d) => d.type === 'spirit' && d.colors.length === 1 && d.colors[0] === 'yellow' && (d.symbols.yellow ?? 0) > 0)!;
     put(s, 'p1', yellow.cardNo, 1); // เหลือง → ขาว/แดง/ฟ้า/เหลือง + รูปแบบที่ห้า (เขียว) = 5 สี
-    const blocker = put(s, 'p2', DARIU, 1);
-    s = attack(s, gz);
+    const b1 = put(s, 'p2', DARIU, 1);
+    const b2 = put(s, 'p2', DARIU, 1);
+    const b3 = put(s, 'p2', DARIU, 1);
+    // รูปแบบที่ห้ายังไม่โจมตี = ก็อด-เซคส์ตัวอื่นยังถูกป้องกันได้ (เดิมเป็นความสามารถถาวร = ผิด)
+    s = attack(s, gz1);
     s = passFlashes(s);
-    expect(() => act(s, { type: 'declareBlock', player: 'p2', blockerId: blocker })).toThrow();
+    s = act(s, { type: 'declareBlock', player: 'p2', blockerId: b1 });
+    expect(s.battle?.blockers).toContain(b1);
     s = finishBattle(s);
+    // รูปแบบที่ห้าโจมตี (เจ็ม 5 สี) = Six Heaven Rush · ตัวมันเองยังถูกป้องกันได้
     s = act(s, { type: 'declareAttack', player: 'p1', attackerId: g5 });
     s = passFlashes(s);
-    s = act(s, { type: 'declareBlock', player: 'p2', blockerId: blocker });
-    expect(s.battle?.blockers).toContain(blocker);
+    s = act(s, { type: 'declareBlock', player: 'p2', blockerId: b2 });
+    expect(s.battle?.blockers).toContain(b2);
+    s = finishBattle(s);
+    // หลังจากนั้นในเทิร์นนี้ ก็อด-เซคส์ตัวอื่นไม่ถูกป้องกัน
+    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: gz2 });
+    s = passFlashes(s);
+    expect(() => act(s, { type: 'declareBlock', player: 'p2', blockerId: b3 })).toThrow();
   });
 
   it('เรกินเลฟ: อัญเชิญด้วยโซลคอร์ = นำสปิริต/อัลติเมทคู่แข่งกลับ 2 ตัว · ไม่ใช้โซลคอร์ = 1 ตัว', () => {
