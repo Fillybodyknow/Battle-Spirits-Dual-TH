@@ -1592,10 +1592,12 @@ export function queueSummonTriggers(
       ...(opts.noSummonTrigger ? { noSummonTrigger: true } : {}),
       ...(opts.paidOriginal ? { paidOriginal: true } : {}),
     });
-  // เบรฟที่อัญเชิญมารวมร่างทันทีอยู่ในสถานะเบรฟ ไม่ใช่สปิริต (กติกา 04: เป็นสปิริตด้วยเฉพาะตอนยืนเดี่ยวบนสนาม)
+  // การอัญเชิญการ์ดเบรฟ = อัญเชิญเบรฟ ไม่ใช่สปิริต ทั้งรวมร่างทันทีและลงในรูปแบบสปิริต
+  // (ルールマニュアル エターナル「ブレイヴ」:「ブレイヴカードをスピリット状態で召喚しても、スピリットの召喚とは扱われません。」
+  //  ผู้เล่นรายงาน 86.9.1: ฟีนิกซ์-แคนนอน (REVIVAL) ลงเดี่ยวแล้วแท่นบูชาแห่งดวงดาวทำงาน · เดิมนับเฉพาะเบรฟที่รวมร่างทันที)
   // → ไม่ปลุก "เมื่อสปิริตของเรา...ถูกอัญเชิญ" (ส่วน "เมื่อเบรฟนี้ถูกอัญเชิญ" ของตัวเองยังทำงานตามข้างบน)
   //   แต่ "เมื่อเบรฟ…ของเราถูกอัญเชิญ" ทำงาน (subjectBraved: กรองใน queueTriggers)
-  const braved = !!braveHostOf(ctx.s, cardId);
+  const braved = !!braveHostOf(ctx.s, cardId) || ctx.db.get(ctx.s.cards[cardId]!.cardNo).type === 'brave';
   // BS11 ดอน นุระริเฮียน: การ์ดในมือทำงานเมื่อสปิริตของเราถูกอัญเชิญโดยเอฟเฟกต์ (การ์ดที่เพิ่งอัญเชิญเองไม่นับ)
   for (const id of [...ctx.s.players[owner].field, ...teamTrash(ctx.s, owner), ...teamHand(ctx.s, owner)])
     queueTriggers(ctx, id, 'allySummoned', batch, {
@@ -2663,7 +2665,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
   const asBrave = ownBraveEffect(ctx, item);
   const hits = (id: string) => {
     if (bpBoost?.pierce && s.cards[id]?.owner !== me) return true;
-    const blocker = effectBlocker(s, db, item.sourceId, id, { asBrave });
+    const blocker = effectBlocker(s, db, item.sourceId, id, { asBrave, controller: me });
     emitStatic(ctx, blocker);
     if (blocker !== null) return false;
     // BS27 สตีมสเนค: สปิริตของคู่แข่งที่ตรงตัวกรองไม่เสื่อมสภาพโดยเอฟเฟกต์ของเรา

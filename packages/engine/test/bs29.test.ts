@@ -155,6 +155,16 @@ const ALTAR = no('แท่นบูชาแห่งดวงดาว');
 const RINGTAIL_BP = 2000;
 
 describe('BS29 แดง', () => {
+  it('แท่นบูชาแห่งดวงดาว: อัญเชิญเบรฟเผ่า [วิญญาณดวงดาว] ในรูปแบบสปิริต ≠ สปิริตถูกอัญเชิญ = ไม่ทำงาน (ルールマニュアル ブレイヴ · ผู้เล่นรายงาน 86.9.1)', () => {
+    let s = setup();
+    put(s, 'p1', no('แท่นบูชาแห่งดวงดาว'), 1);
+    put(s, 'p2', DARIU, 1);
+    const ph = card(s, 'p1', no('มังกรปืนใหญ่วิหคเพลิง ฟีนิกซ์-แคนนอน (REVIVAL)'), 'hand');
+    s = summon(s, ph);
+    expect(s.players.p1.field).toContain(ph);
+    const altar = s.log.some((e) => e.type === 'abilityTriggered' && db.get(s.cards[(e as { cardId: string }).cardId]!.cardNo).name === 'แท่นบูชาแห่งดวงดาว');
+    expect(altar).toBe(false);
+  });
   it('แท่นบูชาแห่งดวงดาว Lv2: BP+ ตอนรวมร่างของคู่แข่งเป็น 0 · Ultra Shield แดง (เอ็นเตอร์ไพรซ์) ไม่รับผล', () => {
     const s = setup();
     put(s, 'p1', no('แท่นบูชาแห่งดวงดาว'), 1);
@@ -2128,7 +2138,7 @@ describe('BS38 ตรวจเทียบข้อความการ์ด',
     expect(s.players.p1.reserve.length).toBe(reserve);
   });
 
-  it('หอดูดาวเซ็กสแตนท์ Lv2: เบรฟเผ่า [วิญญาณดวงดาว] ที่อัญเชิญเป็นสปิริตก็ทำลายอัลติเมทที่เสื่อมสภาพของคู่แข่ง', () => {
+  it('หอดูดาวเซ็กสแตนท์ Lv2: เบรฟเผ่า [วิญญาณดวงดาว] ที่อัญเชิญในรูปแบบสปิริต ≠ สปิริตถูกอัญเชิญ = ไม่ทำลาย (ルールマニュアル ブレイヴ · ผู้เล่นรายงาน 86.9.1)', () => {
     let s = setup();
     put(s, 'p1', no('หอดูดาวเซ็กสแตนท์'), 2);
     seal(s, 'p1');
@@ -2137,7 +2147,7 @@ describe('BS38 ตรวจเทียบข้อความการ์ด',
     const pc = card(s, 'p1', no('มังกรปืนใหญ่วิหคเพลิง ฟีนิกซ์-แคนนอน (REVIVAL)'), 'hand');
     s = resolve(summon(s, pc));
     expect(s.players.p1.field).toContain(pc);
-    expect(s.players.p2.field).not.toContain(ult);
+    expect(s.players.p2.field).toContain(ult);
   });
 });
 

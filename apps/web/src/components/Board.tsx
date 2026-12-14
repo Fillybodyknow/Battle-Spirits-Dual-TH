@@ -686,8 +686,8 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
   const menuCount = flashOpts.length + (evo ? 1 : 0);
   // ใช้ได้หมด / หมดจังหวะ: ปิดเมนู
   useEffect(() => {
-    if (flashOpen && menuCount === 0) setFlashOpen(false);
-  }, [flashOpen, menuCount]);
+    if (flashOpen && (menuCount === 0 || adventCand)) setFlashOpen(false);
+  }, [flashOpen, menuCount, adventCand]);
   const dropTarget = ownTurnMain && (!!dragging || hasSelection);
 
   const target = useMemo<CoreTarget>(() => ({ cardId }), [cardId]);
@@ -920,7 +920,8 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
             return;
           }
           // มีเอฟเฟกต์ Flash / [Evolution] ที่กดใช้ได้: เปิด/ปิดเมนูเหนือการ์ด (เลือก Core ไว้ = ย้าย Core มาวางตามปกติ)
-          if (menuCount > 0 && !st.state.choice && !isChoiceCandidate(st.state, cardId) && st.selectedCores.length === 0) {
+          // ระหว่างเลือกร่างต้น Advent และตัวนี้เป็นร่างต้นได้ = แตะเพื่อเลือก Advent ก่อน (ผู้เล่นแจ้ง 86.9.1: Flash บนสปิริตกับ Advent ชนกัน)
+          if (menuCount > 0 && !adventCand && !st.state.choice && !isChoiceCandidate(st.state, cardId) && st.selectedCores.length === 0) {
             // แตะการ์ด = ปักแผงรายละเอียดการ์ดด้วย (เหมือนการ์ดใบอื่น) พร้อมเปิดเมนู
             togglePinned(cardId);
             setFlashOpen(!flashOpen);
@@ -1005,8 +1006,8 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
             <span className="rounded-md bg-fuchsia-500 px-2 py-0.5 text-sm font-black whitespace-nowrap text-white shadow-lg">{allocPlace ? t('วาง {n}', { n: allocN }) : t('ส่ง {n}', { n: allocN })}</span>
           </div>
         )}
-        {/* มีเอฟเฟกต์ Flash / [Evolution] ที่กดใช้ได้: ป้ายบอกให้คลิกการ์ด (Main Step มีแค่ Evolution = ป้าย Evolution สีเขียว) */}
-        {menuCount > 0 && !flashOpen && (
+        {/* มีเอฟเฟกต์ Flash / [Evolution] ที่กดใช้ได้: ป้ายบอกให้คลิกการ์ด (Main Step มีแค่ Evolution = ป้าย Evolution สีเขียว) · ระหว่างเลือกร่างต้น Advent ซ่อน (ปุ่ม ADVENT อยู่ตรงนี้) */}
+        {menuCount > 0 && !flashOpen && !adventCand && (
           <div data-arrow-avoid
             className={`pointer-events-none absolute top-6 left-1/2 z-[6] flex -translate-x-1/2 items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-black whitespace-nowrap text-slate-900 shadow ${flashPlayer(state) ? 'bg-cyan-300' : 'bg-emerald-400'}`}
             style={flashPlayer(state) ? { animation: 'fx-flash-glow 1.2s ease-in-out infinite' } : undefined}

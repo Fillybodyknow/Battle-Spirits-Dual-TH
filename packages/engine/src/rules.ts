@@ -2290,15 +2290,16 @@ export function effectBlocker(
   sourceId: string,
   targetId: string,
   /** asBrave = เอฟเฟกต์ของเบรฟเอง (เช่น "เมื่อเบรฟนี้ถูกอัญเชิญ") ไม่ใช่ความสามารถ [รวมร่าง] ที่ให้ผู้รวมร่าง: นับเป็นเบรฟ แม้รวมร่างอยู่ (เจ้าของโปรเจกต์กำหนด) */
-  opts: { asBrave?: boolean } = {},
+  opts: { asBrave?: boolean; /** ผู้ควบคุมเอฟเฟกต์ (ไม่ใส่ = เจ้าของการ์ดต้นเหตุ) · Plunder ใช้เอฟเฟกต์ของการ์ดคู่แข่ง = ผู้ใช้เป็น "คู่แข่ง" ของเป้า (ผู้เล่นรายงาน 86.9.1: มุลซิเอลาที่ถูก Plunder ทำลายสไตรค์เวิร์ม-เลโอที่มี Ultra Shield ม่วงได้) */ controller?: PlayerId } = {},
 ): StaticSource | 'battle' | null {
   const src = state.cards[sourceId];
   const target = state.cards[targetId];
   if (!src || !target) return null;
+  const ctrl = opts.controller ?? src.owner;
   // ทาเคะนาชิ ฟอร์เทรส: ไม่รับผลเอฟเฟกต์ใด ๆ (รวมของเรา) ยกเว้นการ์ดที่ชื่อมีคำที่ระบุ
   const named = namedOnlyBlocker(state, db, sourceId, targetId);
   if (named) return named;
-  if (src.owner === target.owner) return null;
+  if (ctrl === target.owner) return null;
   // เบรฟที่รวมร่างอยู่ = เล็งผ่านผู้รวมร่าง (กติกา 17 ข้อ 10 · Q7): ผู้รวมร่างทุกตัวไม่รับผลเอฟเฟกต์นี้ = เบรฟก็ไม่รับผล
   // (อิมาจินที่มีผู้รวมร่างฝั่งที่ไม่มี Shield สีนั้น = เล็งผ่านฝั่งนั้นได้ · ผู้เล่นแจ้ง 86.8.6: เทพมารมายารวมร่างขวา ได้ Shield ขาว แต่ถูกคริสทีลนำขึ้นมือ)
   const tHosts = state.players[target.owner].field.filter((h) => state.cards[h]!.braves.includes(targetId));
@@ -2347,7 +2348,7 @@ export function effectBlocker(
   )
     return 'battle';
   for (const p of ['p1', 'p2'] as const) {
-    if (p === src.owner) continue; // ผู้ถือความสามารถต้องเป็นคู่แข่งของต้นเหตุ
+    if (p === ctrl) continue; // ผู้ถือความสามารถต้องเป็นคู่แข่งของผู้ใช้เอฟเฟกต์
     // via = ผู้รวมร่างที่เบรฟใบนี้อยู่ด้วย (อิมาจินมีผู้รวมร่าง 2 ตัว: braveHostOf คืนตัวเดียว → [รวมร่างซ้าย] ไม่เคยถึงผู้รวมร่างฝั่งซ้าย · ผู้เล่นแจ้ง 86.8.6: เทพมารเครื่องกลฝั่งซ้ายไม่กันสีเหลือง)
     for (const [holder, borrowedBy, via] of state.players[p].field.flatMap((f) => [[f, undefined, undefined] as const, ...state.cards[f]!.braves.map((b) => [b, undefined, f] as const), ...grantSources(state, f).filter((b) => !state.cards[f]!.braves.includes(b)).map((b) => [b, f, f] as const)])) {
       const hDef = db.get(state.cards[holder]!.cardNo);

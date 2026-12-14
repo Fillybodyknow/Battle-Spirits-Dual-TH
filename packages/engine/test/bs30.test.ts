@@ -738,6 +738,28 @@ describe('BS30 ฟ้า (BS39)', () => {
     expect(s.players.p1.hand.length).toBe(hand + 1);
   });
 
+  it('กรีด-ด็อก Plunder: ใช้ Accel ของมุลซิเอลาคู่แข่ง = เราเป็นผู้ใช้เอฟเฟกต์ Ultra Shield ม่วงของสไตรค์เวิร์ม-เลโอ (REVIVAL) กันได้ (ผู้เล่นรายงาน 86.9.1)', () => {
+    let s = setup();
+    const g = put(s, 'p1', B('สิบสองจักรพรรดิเทพแห่งปีจอ กรีด-ด็อก'), 3);
+    put(s, 'p1', B('No.41 ซัพพอร์ตเซเลเบรชั่น'), 2);
+    seal(s, 'p1');
+    const mu = card(s, 'p2', B('อสูรสงคราม มุลซิเอลา'), 'hand');
+    const leo = put(s, 'p2', B('เทพมังกรจักรกลสิงห์ สไตรค์เวิร์ม-เลโอ (REVIVAL)'), 1);
+    const v = put(s, 'p2', DARIU, 1);
+    s = attack(s, g);
+    for (let i = 0; i < 20 && s.choice; i++) {
+      const c = s.choice;
+      if (c.kind === 'card') s = choose(s, c.candidates.includes(mu) ? mu : c.optional ? null : c.candidates[0]!);
+      else if (c.kind === 'option') {
+        const k = c.options.findIndex((o) => o.startsWith('ใช้ Accel'));
+        s = choose(s, k >= 0 ? k : Math.max(0, c.options.findIndex((o) => o.startsWith('ไม่'))));
+      } else break;
+    }
+    expect(s.players.p2.trashCards).toContain(mu);
+    expect(s.players.p2.field).not.toContain(v);
+    expect(s.players.p2.field).toContain(leo);
+  });
+
   it('ใบเรือ: สปิริตคอสต์ ≤3 ของผู้เล่นทุกคนโจมตีไม่ได้', () => {
     let s = setup();
     put(s, 'p2', B('เรือรบโบราณที่ยังไม่สมบูรณ์ : ใบเรือ'), 0);

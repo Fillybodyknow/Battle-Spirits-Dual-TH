@@ -675,13 +675,13 @@ describe('Booster Set 06', () => {
       expect(s.players.p1.reserve.length).toBe(before - 1); // จ่าย 1 · ไม่ได้คอร์วอยด์
     });
 
-    it('เบรฟที่อัญเชิญลงมายืนเดี่ยว = สปิริต (กติกา 04): ทำงาน', () => {
+    it('เบรฟที่อัญเชิญลงมายืนเดี่ยว ≠ สปิริตถูกอัญเชิญ: ไม่ทำงาน (ルールマニュアル「ブレイヴカードをスピリット状態で召喚しても、スピリットの召喚とは扱われません」)', () => {
       let { s, hawk } = inFlash();
       const before = s.players.p1.reserve.length;
       const [pay, place] = normalCores(s);
       s = act(s, { type: 'summon', player: 'p1', cardId: hawk, payment: [pay!], placement: [place!] });
       expect(s.players.p1.field).toContain(hawk);
-      expect(s.players.p1.reserve.length).toBe(before - 2 + 1); // จ่าย 1 วาง 1 · ได้คอร์วอยด์ 1
+      expect(s.players.p1.reserve.length).toBe(before - 2); // จ่าย 1 วาง 1 · ไม่ได้คอร์วอยด์
     });
   });
 });
