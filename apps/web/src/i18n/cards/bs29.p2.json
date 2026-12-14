@@ -1,0 +1,556 @@
+{
+  "BS38-X04": {
+    "th": "สิบสองจักรพรรดิเทพแห่งปีฉลู อวาลานช์-ไบซัน",
+    "name": "Ox-Year Twelve Emperor God Avalanche-Bison",
+    "effects": [
+      "[Burst Seal] After you lose Life: When your Life is 3 or less, summon this Spirit card without paying its cost. Then, you can put a Soul Core on 1 of your Spirits onto your Life.",
+      "(When Summoned): Return 1 opposing Spirit/Ultimate to the bottom of its owner's deck.",
+      "During Seal: Fortress [Opponent's Turn]: All your refreshed [Emperor God]/[Ten Crowns] Spirits are unaffected by opposing effects."
+    ]
+  },
+  "BS38-C040": {
+    "th": "ซึจิบุตะ-เกียร์",
+    "name": "Tsuchibuta-Gear",
+    "effects": [
+      "[Your Attack Step]: Your [effects that discard cards from your opponent's deck] discard 1 additional card."
+    ]
+  },
+  "BS38-C041": {
+    "th": "อาชิกะโมชิกะ",
+    "name": "Ashikamoshika",
+    "effects": [
+      "(When Summoned): While you have a Burst set, put 1 core from the Void on this Spirit."
+    ]
+  },
+  "BS38-C042": {
+    "th": "โจจินลิซาร์ด",
+    "name": "Jojin Lizard",
+    "effects": [
+      "(When Summoned): Draw 1 card. Then, discard 1 card from your hand.",
+      "Spirit Soul: Blue When you summon an Ultimate card, this Spirit gains 1 additional blue Gem."
+    ]
+  },
+  "BS38-C043": {
+    "th": "สัตว์ดีเดือดลำดับที่แปด คาร์เนจ-เรดโบร์",
+    "name": "Eighth Blazing Beast Carnage-Redboar",
+    "effects": [
+      "When the effect of one of your blue [Emperor God]/[Ten Crowns] Spirits targets an opposing Spirit, you can also target an opposing Ultimate.",
+      "During Seal: All your [Blazing Indigo] Spirits get BP +10000. This effect does not stack."
+    ]
+  },
+  "BS38-C044": {
+    "th": "นักรบทะเลนรก สคิดเมน",
+    "name": "Hell Sea Warrior Skidmen",
+    "effects": [
+      "(When Destroyed by the Opponent): While you have a Burst set, this Spirit can stay on the field exhausted.",
+      "After your Burst is activated: Destroy 1 opposing Spirit/Ultimate with cost equal to or lower than that Burst's cost."
+    ]
+  },
+  "BS38-C045": {
+    "th": "ขุนพลสวรรค์ วิรูปักษ์",
+    "name": "Heavenly General Virupaksha",
+    "effects": [
+      "(When Summoned): Reveal the top 3 cards of your deck. Put all Spirit cards with Accel among them in your Removed Zone. Discard the remaining cards.",
+      "(When Attacking): Destroy 1 opposing Spirit with cost equal to or lower than the number of Spirit cards with Accel in your Removed Zone."
+    ]
+  },
+  "BS38-R046": {
+    "th": "สัตว์ดีเดือดลำดับที่สี่ ดริลไซแครชเชอร์",
+    "name": "Fourth Blazing Beast Drill-Psycrusher",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Spirit/Ultimate with the lowest cost. For each 1 cost of the card destroyed by this effect, discard the top 1 card of your opponent's deck.",
+      "During Seal: [Your Attack Step]: The Gems of all your [Blazing Indigo] Spirits/Ultimates become 2 blue Gems."
+    ]
+  },
+  "BS38-M047": {
+    "th": "แม่ทัพทะเลนรก สคิดเมน-เจเนอรัล",
+    "name": "Hell Sea Commander Skidmen-General",
+    "effects": [
+      "[Soul Burst] After you lose Life: Discard cards from the top of your opponent's deck equal to the cost of the attacking Spirit/Ultimate. When an Ultimate card is discarded by this effect, destroy 1 opposing Spirit/Ultimate. After this effect resolves, summon this Spirit card without paying its cost.",
+      "[Your Attack Step]: All your Spirits/Ultimates with \"Hell Sea\" in their card names gain 1 additional blue Gem."
+    ]
+  },
+  "BS38-CRV019": {
+    "th": "ราชาสัตว์ดำ เคเฟอุส",
+    "name": "Black Beast King Cepheus",
+    "effects": [
+      "Cost 4 (Reduction: Blue 3) (From hand only): Reveal the top 3 cards of your deck. You can summon all [Imagine] Brave cards among them without paying their costs. Discard the remaining cards. After this effect resolves, put this card in your Removed Zone.",
+      "[Your Attack Step]: All your Braved Spirits are treated as being at their maximum LV."
+    ]
+  },
+  "BS38-CRV020": {
+    "th": "สัตว์ทะเลดาว ซี-เซอร์เพนดาร์",
+    "name": "Star Sea Beast Sea-Serpendar",
+    "effects": [
+      "[Soul Burst] After one of your Spirits is depleted/destroyed by the opponent: Destroy 1 opposing Spirit/Ultimate with cost 5, 1 with cost 6, and 1 with cost 7. After this effect resolves, summon this Spirit card without paying its cost.",
+      "(When Attacking): You can destroy 1 opposing Spirit with cost 4 or less to return this Spirit to your hand.",
+      "[Opponent's Attack Step]: Opposing Spirits/Ultimates with cost 4 or less cannot attack."
+    ]
+  },
+  "BS38-MRV021": {
+    "th": "ผู้กล้ายักษ์ เพอร์ซิอุส (REVIVAL)",
+    "name": "Giant Hero Perseus (REVIVAL)",
+    "effects": [
+      "[Soul Burst] After an opposing [When this Spirit/Brave is Summoned] effect activates: For each of your Nexuses, destroy 1 opposing Spirit. If this Burst was activated from your hand, instead, for each of your Nexuses, destroy 1 opposing Spirit/Ultimate. After this effect resolves, summon this Spirit card without paying its cost.",
+      "Assault: 3 (When Attacking): Up to 3 times per turn, you can exhaust 1 of your Nexuses to refresh this Spirit."
+    ]
+  },
+  "BS38-XRVX06": {
+    "th": "อัศวินเทพพิจิก สกอร์-สเปียร์ (REVIVAL)",
+    "name": "Scorpio God Knight Scor-Spear (REVIVAL)",
+    "effects": [
+      "[Your Attack Step]: All your Imagine Braves that are in Spirit form and have 1 or more cores on them lose their Brave effects and are treated as a Spirit with \"Cost 10 / [Emperor God] / LV1 BP 20000\". That Spirit cannot be exhausted and can attack once per turn.",
+      "[Your Attack Step]: When one of your [Emperor God]/[Ten Crowns] Spirits attacks, destroy 1 opposing Spirit/Ultimate with cost equal to or lower than that Spirit's cost."
+    ]
+  },
+  "BS38-C009": {
+    "th": "กัสนาโกะ",
+    "name": "Gasnako",
+    "effects": [
+      "(When Destroyed by the Opponent): Send 1 core from an opposing Spirit to your opponent's Reserve. While you have an Ultimate, also draw 1 card."
+    ]
+  },
+  "BS38-C010": {
+    "th": "โบลต์สเนก",
+    "name": "Bolt Snake",
+    "effects": [
+      "(When Attacking): You can discard 1 card from your hand. If you do, destroy 1 opposing Spirit with 1 core or less."
+    ]
+  },
+  "BS38-C011": {
+    "th": "อัศวินดินนรก เลฟทิส",
+    "name": "Hell Earth Knight Leftis",
+    "effects": [
+      "(When Summoned): Draw 1 card.",
+      "Spirit Soul: Purple When you summon an Ultimate card, this Spirit gains 1 additional purple Gem."
+    ]
+  },
+  "BS38-R012": {
+    "th": "มังกรสี่อัศวินลำดับที่ห้า บลูไรเดอร์",
+    "name": "Fifth Four-Knight Dragon Blue-Rider",
+    "effects": [
+      "When the effect of one of your purple [Emperor God]/[Ten Crowns] Spirits targets an opposing Spirit, you can also target an opposing Ultimate.",
+      "[Your End Step]: While you have 4 or more of your Spirits with \"Four-Knight Dragon\" in their card names that have different card names, you can send all cores from 1 opposing Spirit to your opponent's trash to send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS38-C013": {
+    "th": "กองอัศวินดินนรก",
+    "name": "Hell Earth Knight Corps",
+    "effects": [
+      "(When Summoned): Send 1 core from an opposing Spirit to your opponent's Reserve. While you have an Ultimate, instead, send 3 cores from 1 opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BS38-C014": {
+    "th": "ชิกิกามิ อุระ",
+    "name": "Shikigami Ura",
+    "effects": [
+      "Curse (When Attacking): When the battle ends, destroy 1 opposing Spirit that was blocking when the battle was decided.",
+      "(When Attacking): You can designate 1 exhausted opposing Spirit and attack it."
+    ]
+  },
+  "BS38-M015": {
+    "th": "อัศวินใหญ่ดินนรก ออลดา-กรานาทอส",
+    "name": "Hell Earth Grand Knight Olda-Granatos",
+    "effects": [
+      "[Soul Burst] After one of your Spirits/Ultimates is destroyed by the opponent: Send 1 core from each opposing Spirit to your opponent's Reserve. While you have an Ultimate, instead, send 3 cores from each opposing Spirit to your opponent's Reserve. After this effect resolves, summon this Spirit card without paying its cost.",
+      "[Your Attack Step]: Your attacking Ultimate is treated as colorless."
+    ]
+  },
+  "BS38-C016": {
+    "th": "อสรพิษซากปรักลำดับที่สี่ รูอินอีล",
+    "name": "Fourth Ruined Serpent Ruin-Eel",
+    "effects": [
+      "While this Spirit card is in your hand, when an opposing Spirit/Ultimate is depleted by the effect of one of your [Death Dragon]/[Serpent Sprite] Spirits, it can be summoned without paying its cost."
+    ]
+  },
+  "BS38-CRV004": {
+    "th": "ฟลายสกัล",
+    "name": "Fly Skull",
+    "effects": [
+      "(When Destroyed): Send 1 core each from 2 opposing Spirits/Ultimates to your opponent's Reserve."
+    ]
+  },
+  "BS38-CRV005": {
+    "th": "ผู้ใช้เครื่องมือมาร คาเอลุม",
+    "name": "Demon Tool User Caelum",
+    "effects": [
+      "Cost 4 (Reduction: Purple 2) (From hand only): Destroy 1 opposing Spirit/Ultimate with 2 cores or less. After this effect resolves, put this card in your Removed Zone.",
+      "(When Attacking): Send 1 core from an opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BS38-CRV006": {
+    "th": "จักรพรรดิรถศึก ดิลกัน",
+    "name": "Chariot Emperor Dilgan",
+    "effects": [
+      "This Spirit is not exhausted by opposing effects.",
+      "During Seal: (At the Start of the Opponent's Attack Step): You can destroy 1 opposing Spirit/Ultimate with the most cores."
+    ]
+  },
+  "BS38-RRV007": {
+    "th": "งูน้ำยักษ์ ไฮโดรเจน",
+    "name": "Giant Water Snake Hydrogen",
+    "effects": [
+      "Cost 4 (Reduction: Purple 2) (From hand only): Summon 1 purple [Ten Crowns] Spirit card or purple [Star Spirit] Brave card from your trash without paying its cost. After this effect resolves, put this card in your Removed Zone.",
+      "(When Summoned): For each of your [Ten Crowns] Spirits, send 1 core from an opposing Spirit/Ultimate to your opponent's Reserve."
+    ]
+  },
+  "BS38-XRVX02": {
+    "th": "เทพชั่วมกรมาร ชไตน์-บอร์ก (REVIVAL)",
+    "name": "Makara Demon Evil God Stein-Borg (REVIVAL)",
+    "effects": [
+      "(When Summoned/Destroyed): For each of your [Emperor God]/[Ten Crowns] Spirits, return 1 purple card from your trash to your hand.",
+      "[Your Attack Step]: When one of your [Emperor God] Spirits attacks, put 1 core from an opposing Spirit/Ultimate into your opponent's trash. During Seal: Cores other than Soul Cores that would be put into the trash by this effect are put into the Void instead."
+    ]
+  },
+  "BS38-C017": {
+    "th": "ทันโฮโตะ",
+    "name": "Tanhoto",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "During Seal: This Spirit gets BP +3000 and gains the [Ten Crowns] family."
+    ]
+  },
+  "BS38-C018": {
+    "th": "หน่วยลมนรก แอนท์แมน",
+    "name": "Hell Wind Unit Ant-Man",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on this Spirit.",
+      "Spirit Soul: Green When you summon an Ultimate card, this Spirit gains 1 additional green Gem."
+    ]
+  },
+  "BS38-C019": {
+    "th": "อัศวินลำดับที่แปด บลูเฮด",
+    "name": "Eighth Knight Blue-Head",
+    "effects": [
+      "(When Attacking): You can exhaust 1 opposing Spirit/Ultimate to put 1 core from the Void into your Reserve.",
+      "[Either Attack Step]: When one of your Spirits other than this Spirit returns to your hand/deck, you can summon 1 [Emperor God]/[Ten Crowns] Spirit card from your hand without paying its cost."
+    ]
+  },
+  "BS38-C020": {
+    "th": "สัตว์กระโดดลำดับที่แปด บูสต์-เช็คเกอร์",
+    "name": "Eighth Jumping Beast Boost-Checker",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "(When Summoned): When summoned during [Either Attack Step], exhaust all opposing Spirits."
+    ]
+  },
+  "BS38-C021": {
+    "th": "ทหารยามลมนรก สึโนฮาสะ-ชีลเดอร์",
+    "name": "Hell Wind Guard Tsunohasa-Shielder",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on this Spirit, and put 1 core from the Void on 1 of your Ultimates.",
+      "This Spirit and all your Ultimates cannot be reduced to 2 cores or less by your opponent."
+    ]
+  },
+  "BS38-R022": {
+    "th": "จอมเวทลมนรก เซนทอร์",
+    "name": "Hell Wind Mage Centaur",
+    "effects": [
+      "(When Attacking): Exhaust 1 opposing Spirit/Ultimate. Rush: <Ultimate Gem> (1 Ultimate Gem): Return 1 exhausted opposing Spirit/Ultimate to its owner's hand. (2 Ultimate Gems): Refresh this Spirit. (Once per turn)"
+    ]
+  },
+  "BS38-M023": {
+    "th": "ราชินีสัตว์กระโดดลำดับที่สอง อาร์เร-ควีน",
+    "name": "Second Jumping Beast Queen Arre-Queen",
+    "effects": [
+      "[Soul Burst] After you lose Life: Summon this Spirit card without paying its cost.",
+      "(When Summoned): Return all exhausted opposing Spirits/Ultimates to the bottom of their owner's deck in any order.",
+      "[Either Attack Step]: When one of your [Emperor God]/[Ten Crowns] Spirits other than [Second Jumping Beast Queen Arre-Queen] becomes exhausted, refresh this Spirit."
+    ]
+  },
+  "BS38-CRV008": {
+    "th": "แดนเดอแรบบิท",
+    "name": "Dandelabbit",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void into your Reserve. Also, put 1 core from the Void on 1 of your [Star Spirit]/[Ten Crowns] Spirits other than this Spirit.",
+      "(When Destroyed by the Opponent): You can put 1 core from your Reserve into your trash to return this Spirit to your hand."
+    ]
+  },
+  "BS38-CRV009": {
+    "th": "โคโรคอร์น",
+    "name": "Korocorn",
+    "effects": [
+      "Flash [Either Attack Step]: You can return 1 of your Spirits with a Quick effect to your hand to refresh this Spirit.",
+      "(When Destroyed by the Opponent): You can put 1 core from your Reserve into your trash to return this Spirit to your hand."
+    ]
+  },
+  "BS38-MRV010": {
+    "th": "อัศวินดวงดาว เฮอร์คิวลี Ω",
+    "name": "Star Knight Hercules Omega",
+    "effects": [
+      "[Either Attack Step]: While this Spirit card is in your hand, you can pay its entire summon cost with 1 Soul Core in your Reserve and place cores from your Reserve to summon it.",
+      "(When Attacking/Blocking): Refresh 1 of your Spirits with a Quick effect. (Once per turn)"
+    ]
+  },
+  "BS38-XRVX03": {
+    "th": "เทพนักรบปูยักษ์ แคนเซิร์ด (REVIVAL)",
+    "name": "Giant Crab Warrior God Cancerd (REVIVAL)",
+    "effects": [
+      "[Your Attack Step]: When one of your [Emperor God]/[Ten Crowns] Spirits attacks, if your opponent blocks, they must block with 2 Spirits or 2 Ultimates. When that Spirit is blocked, it battles only 1 of them, either one.",
+      "(When Attacking while Braved): While Braved with an Imagine Brave, when this Spirit's attack reduces your opponent's Life, send 1 core from your opponent's Life to their Reserve and, once per turn, refresh this Spirit."
+    ]
+  },
+  "BS38-X03": {
+    "th": "อัศวินขาวลำดับที่สอง อัลไพน์-บิท",
+    "name": "Second White Knight Alpine-Bit",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "[Either Attack Step]: When one of your Spirits with a Quick effect attacks/blocks, put any number of cores from your trash into your Reserve/on your green Spirits. (Once per turn)"
+    ]
+  },
+  "BS38-C032": {
+    "th": "เมโลฟูริน",
+    "name": "Melofurin",
+    "effects": [
+      "(When Attacking/Blocking): When the battle ends, destroy this Spirit.",
+      "(When Destroyed): Return 1 [Emperor God] Spirit card from your trash to your hand."
+    ]
+  },
+  "BS38-C033": {
+    "th": "พิทเพนตัน",
+    "name": "Pitpenton",
+    "effects": [
+      "[Either Attack Step]: When one of your Spirits with cost 2 is destroyed, draw 1 card. During Seal: Instead, when one of your Spirits with cost 2/3 is destroyed, draw 1 card."
+    ]
+  },
+  "BS38-C034": {
+    "th": "สึนะวาตะรี-เมาส์",
+    "name": "Tsunawatari-Mouse",
+    "effects": [
+      "For each of your Spirits with cost 2, this Spirit gets BP +2000.",
+      "During Seal: All your Spirits with cost 2 gain the [Ten Crowns] family."
+    ]
+  },
+  "BS38-C035": {
+    "th": "ฟรุตเซล นานาบะ",
+    "name": "Fruitsel Nanaba",
+    "effects": [
+      "Mealtiply: Cost 2/4/6 (When Summoned): You can reveal 2 cards from the top of your deck. You can summon 1 [Processed] Spirit card with cost 2/4/6 among them without paying its cost. Discard the cards you did not summon and the remaining cards."
+    ]
+  },
+  "BS38-R036": {
+    "th": "ตัวตลกลำดับที่สาม ทราเปซ-เมาส์",
+    "name": "Third Jester Trapeze-Mouse",
+    "effects": [
+      "While this Spirit card is in your hand/trash, when you Seal, it can be summoned without paying its cost.",
+      "(When Destroyed/Depleted by the Opponent): You can summon up to 2 [Processed] Spirit cards other than [Third Jester Trapeze-Mouse] from your hand/trash without paying their costs."
+    ]
+  },
+  "BS38-C037": {
+    "th": "วานรทองลำดับที่เจ็ด คันดามาดัน",
+    "name": "Seventh Golden Monkey Kandamadan",
+    "effects": [
+      "This Spirit's color and Gems are also treated as blue.",
+      "When summoning [Monkey-Year Twelve Emperor God Hanumarin] from your hand, for each card in your Removed Zone, that card's cost gets -1."
+    ]
+  },
+  "BS38-M038": {
+    "th": "ภูตแห่งรสเลิศ คาโนโกะ",
+    "name": "Sprite of Exquisite Taste Kanoko",
+    "effects": [
+      "[Soul Burst] After an opposing Spirit/Ultimate attacks: Summon this Spirit card without paying its cost.",
+      "(When Summoned): Draw 1 card. For each of your [Processed] Spirits/Ultimates, the number of cards drawn by this effect gets +1.",
+      "(When Attacking/Blocking): This turn, 1 opposing Spirit gets BP -6000. Destroy a Spirit that became BP 0 due to this effect."
+    ]
+  },
+  "BS38-M039": {
+    "th": "ตัวตลกลำดับที่เก้า จักกลิงกาเรียน",
+    "name": "Ninth Jester Jugglingarian",
+    "effects": [
+      "During Seal: This Spirit/Spirit card is treated as having cost 2.",
+      "When you Seal, return 1 opposing Spirit/Ultimate to its owner's hand.",
+      "[Your Attack Step]: When one of your [Processed] Spirits would battle an opposing Spirit/Ultimate with cost 4 or more, it does not compare BP and is treated as unblocked."
+    ]
+  },
+  "BS38-PCP07": {
+    "th": "วานรไม้ลำดับที่สาม นารา",
+    "name": "Third Wooden Monkey Nara",
+    "effects": [
+      "Cost 3 (Reduction: Yellow 1, Blue 1) (From hand only): You can reveal 1 Spirit card with Accel from your hand and put it in your Removed Zone to draw 1 card. After this effect resolves, reveal this card and put it in your Removed Zone.",
+      "(When Summoned): Return any number of green/yellow/blue Spirit cards with Accel in your Removed Zone to your hand."
+    ]
+  },
+  "BS38-CRV016": {
+    "th": "สุนัขดวงดาว โปเมรัน",
+    "name": "Star Dog Pomeran",
+    "effects": [
+      "(When Destroyed by the Opponent): You can return 1 yellow Spirit card with Accel in your Removed Zone to your hand to have this Spirit stay on the field exhausted."
+    ]
+  },
+  "BS38-CRV017": {
+    "th": "โคกุมารุ",
+    "name": "Kokumaru",
+    "effects": [
+      "When your Life would be reduced by an opposing effect, you can discard this Spirit card that is in your Removed Zone to prevent your Life from being reduced.",
+      "Cost 1 (From hand only): Reveal the top 2 cards of your deck, then return them to the top of your deck in any order. After this effect resolves, reveal this card and put it in your Removed Zone."
+    ]
+  },
+  "BS38-CRV018": {
+    "th": "ม้าดาวสวรรค์ เพกาซีดา",
+    "name": "Heavenly Star Horse Pegasida",
+    "effects": [
+      "(When Destroyed by the Opponent): You can summon 1 [Emperor God] Spirit card from your hand/trash without paying its cost.",
+      "(When Destroyed by the Opponent): Draw 3 cards. During Seal: Also, you can have this Spirit stay on the field exhausted."
+    ]
+  },
+  "BS38-XRVX05": {
+    "th": "เทพแฝดจอมเวท เจมิไนซ์ (REVIVAL)",
+    "name": "Twin Mage God Geminize (REVIVAL)",
+    "effects": [
+      "(When Summoned): Draw 1 card. Then, you can summon 1 [Emperor God]/[Ten Crowns]/[Imagine] Spirit card/Brave card from your hand without paying its cost.",
+      "When one of your [Emperor God]/[Ten Crowns] Spirits is summoned by paying its cost, you can summon 1 Spirit card from your hand that shares a family with the summoned Spirit without paying its cost."
+    ]
+  },
+  "BS38-X05": {
+    "th": "สิบสองจักรพรรดิเทพแห่งปีชวด เมาชู",
+    "name": "Rat-Year Twelve Emperor God Mouchu",
+    "effects": [
+      "Seal (When Summoned): You can put a Soul Core in your Reserve onto your Life.",
+      "This Spirit can be Braved ignoring Brave conditions.",
+      "During Seal: [Either Attack Step]: When one of your [Emperor God]/[Ten Crowns] Spirits is destroyed by an opposing effect, you can have it stay on the field in the same state."
+    ]
+  },
+  "BS38-XX02": {
+    "th": "มังกรต้นกำเนิดแห่งสีเหลือง เดลฟินิวต์",
+    "name": "Yellow Origin Dragon Delfinute",
+    "effects": [
+      "(When Summoned): Reveal up to 3 Spirit/Magic cards from your hand and put them in your Removed Zone. For each card revealed by this effect, draw 1 card. Then, you can use all Accel effects of the cards revealed by this effect without paying their costs.",
+      "During Seal: This Spirit is unaffected by opposing effects."
+    ]
+  },
+  "BS38-R048": {
+    "th": "สวรรค์เพลิง เฟลมไทเกอร์",
+    "name": "Blazing Heaven Flame-Tiger",
+    "effects": [
+      "U Hand: Red/Blue — When a red/blue card in your hand meets the conditions of a Burst, you can activate that Burst from your hand. (U Hand is unaffected by opposing \"cannot activate Bursts\" effects, and can be used once per turn.)",
+      "Catalyze: All Colors (When Attacking): You can send the Soul Core on this Ultimate to your trash to immediately activate 1 of your Soul Bursts."
+    ]
+  },
+  "BS38-R049": {
+    "th": "อัลติเมท มุรามาสะ-ดราก้อน",
+    "name": "Ultimate-Muramasa-Dragon",
+    "effects": [
+      "Catalyze: All Colors (When Attacking): You can send the Soul Core on this Ultimate to your trash to immediately activate 1 of your Soul Bursts. After that Burst is activated, set 1 card with a Burst effect from your hand and refresh this Ultimate.",
+      "(When Attacking): You can put a Soul Core from your trash on this Ultimate."
+    ]
+  },
+  "BS38-R054": {
+    "th": "สวรรค์เหล็กกล้าสูงสุด บัฟฟาแคนนอน",
+    "name": "Supreme Steel Heaven Buffa-Cannon",
+    "effects": [
+      "Ultra Shield: Red/Green/White — This Ultimate is unaffected by effects of your opponent's red/green/white Spirits/Ultimates/Nexuses/Magic.",
+      "U Hand: Red/White — When a red/white card in your hand meets the conditions of a Burst, you can activate that Burst from your hand. (U Hand is unaffected by opposing \"cannot activate Bursts\" effects, and can be used once per turn.)"
+    ]
+  },
+  "BS38-R055": {
+    "th": "ผู้กล้าจักรกลลำดับที่หก พรองฮอร์น",
+    "name": "Sixth Mech Hero Prong-Horn",
+    "effects": [
+      "U Trigger (When Summoned/Blocking): When U Trigger hits, return 1 opposing Spirit to its owner's hand. Critical Hit: When the card that hit is a Spirit card, also return 1 opposing Spirit to its owner's hand. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "[Opponent's Attack Step]: This Ultimate can block while exhausted."
+    ]
+  },
+  "BS38-R058": {
+    "th": "สัตว์ดีเดือดทองคำ แดช-ยามันชี",
+    "name": "Golden Blazing Beast Dash-Yamanshi",
+    "effects": [
+      "U Trigger (When Summoned/Attacking): When U Trigger hits, this turn, all your [Emperor God]/[Blazing Indigo] Spirits/Ultimates are treated as being at their maximum LV. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking): For each card in your opponent's hand, discard the top 1 card of your opponent's deck."
+    ]
+  },
+  "BS38-R059": {
+    "th": "ผู้บัญชาการทะเลนรก สคิดเมน-แอดมิรัล",
+    "name": "Hell Sea Commander Skidmen-Admiral",
+    "effects": [
+      "U Trigger (When Summoned/Attacking): When U Trigger hits, destroy 1 opposing Spirit with the lowest cost. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "When destroyed by an opposing effect, all your Spirits/Ultimates with \"Hell Sea\" in their card names can stay on the field exhausted."
+    ]
+  },
+  "BS38-X06": {
+    "th": "สี่ขุนนางมารแห่งทะเลนรก อิล-อิมาโจ",
+    "name": "Four Demon Lords of the Hell Sea Il-Imajo",
+    "effects": [
+      "U Hand: All Colors — When a card in your hand meets the conditions of a Burst, you can activate that Burst from your hand. (U Hand is unaffected by opposing \"cannot activate Bursts\" effects, and can be used once per turn.)",
+      "(When Attacking): Soul Drive: You can remove the Soul Core on this Ultimate from the game to activate any number of cards with a Burst effect in your hand, ignoring their conditions."
+    ]
+  },
+  "BS38-R050": {
+    "th": "สวรรค์มืดสูงสุด สปิเนลดราก้อน",
+    "name": "Supreme Dark Heaven Spinel-Dragon",
+    "effects": [
+      "U Hand: Purple/White — When a purple/white card in your hand meets the conditions of a Burst, you can activate that Burst from your hand. (U Hand is unaffected by opposing \"cannot activate Bursts\" effects, and can be used once per turn.)",
+      "U Trigger (When Attacking/Blocking): When U Trigger hits, send all cores in your opponent's Reserve to their trash. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS38-R051": {
+    "th": "จอมเวทดินนรก ไดนาเอียล",
+    "name": "Hell Earth Mage Dinaeil",
+    "effects": [
+      "(When Summoned): Soul Drive: You can remove a Soul Core in your Reserve from the game to send all cores on 1 opposing Spirit/Ultimate to your opponent's Reserve. For each 1 core sent by this effect, you can summon 1 purple Spirit card from your trash without paying its cost.",
+      "(When Attacking): Destroy 1 exhausted opposing Spirit."
+    ]
+  },
+  "BS38-X02": {
+    "th": "สี่ขุนนางมารแห่งดินนรก แม็กนาไมเซอร์",
+    "name": "Four Demon Lords of Hell Earth Magnamizer",
+    "effects": [
+      "Triple U Trigger (When Attacking): For each time the U Trigger hits, send 2 cores from opposing Spirits/Ultimates to your opponent's trash. Double Hit: When the U Trigger hits 2 or more times, send 1 core from your opponent's Life to their trash. Triple Hit: When the U Trigger hits 3 times, discard 2 cards at random from your opponent's hand. (Triple U Trigger: Put the top 3 cards of your opponent's deck into the trash. Each card with a cost lower than this Ultimate's is treated as a hit.)"
+    ]
+  },
+  "BS38-R052": {
+    "th": "สวรรค์ลมนรกสูงสุด คูร์บิเดนส์",
+    "name": "Supreme Hell Wind Heaven Curbidens",
+    "effects": [
+      "U Hand: Red/Green — When a red/green card in your hand meets the conditions of a Burst, you can activate that Burst from your hand. (U Hand is unaffected by opposing \"cannot activate Bursts\" effects, and can be used once per turn.)",
+      "[Your Attack Step]: All your [Evil God] Ultimates gain 1 additional green Gem."
+    ]
+  },
+  "BS38-R053": {
+    "th": "ปีกใหญ่ทองคำ ไลโชกุส",
+    "name": "Golden Great Wing Lichokus",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, exhaust all opposing Spirits. After the U Trigger, if your Life is 3 or less, also do an XU Trigger. XU Trigger: When XU Trigger hits, for each exhausted opposing Spirit, this Ultimate gains 1 additional Ultimate Gem. (U Trigger / XU Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "BS38-PCP05": {
+    "th": "ผู้สำรวจลมนรก คาเงโร่-ซีคเกอร์",
+    "name": "Hell Wind Explorer Kagero-Seeker",
+    "effects": [
+      "(When Summoned): If a Soul Core was used to pay the summon cost, reveal the top 3 cards of your deck. Return 1 Ultimate card among them to your hand. Discard the remaining cards.",
+      "All your Ultimate Gems are also treated as red/green Gems."
+    ]
+  },
+  "BS38-XX01": {
+    "th": "สี่ขุนนางมารแห่งลมนรก แวนดีล",
+    "name": "Four Demon Lords of Hell Wind Vandeel",
+    "effects": [
+      "(When Attacking): Soul Drive: You can remove the Soul Core on this Ultimate from the game to reveal cards from the top of your deck until 3 Ultimate cards are revealed. Summon all Ultimate cards among them without paying their costs, ignoring their summon conditions. Discard the remaining cards.",
+      "[Your Attack Step]: When the attack of one of your Ultimates reduces your opponent's Life, send 1 core from your opponent's Life to the Void."
+    ]
+  },
+  "BS38-R056": {
+    "th": "เจ้าหญิงสวรรค์สูงสุด ฮิฟุมิ",
+    "name": "Supreme Heavenly Princess Hifumi",
+    "effects": [
+      "[Soul Burst] After you lose Life: This turn, all opposing Spirits/Ultimates cannot attack/block. After this effect resolves, summon this Ultimate card without paying its cost.",
+      "U Hand: White/Yellow — When a white/yellow card in your hand meets the conditions of a Burst, you can activate that Burst from your hand. (U Hand is unaffected by opposing \"cannot activate Bursts\" effects, and can be used once per turn.)"
+    ]
+  },
+  "BS38-R057": {
+    "th": "ตัวตลกทองคำ โกลเดนแฮม",
+    "name": "Golden Jester Golden-Ham",
+    "effects": [
+      "Double U Trigger (When Attacking): For each time the U Trigger hits, you can summon 1 [Processed] Spirit card from your hand/trash without paying its cost. Double Hit: When the U Trigger hits 2 times, also, this Ultimate cannot be blocked. (Double U Trigger: Put the top 2 cards of your opponent's deck into the trash. Each card with a cost lower than this Ultimate's is treated as a hit.)"
+    ]
+  },
+  "PB16-XDD01": {
+    "th": "เทพมารแสง",
+    "name": "Light Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it can attack and block. It cannot be summoned unless you pay a cost of 1 or more.",
+      "(When this Brave is Summoned): Discard all cards from your deck. Then, you can summon up to 12 [Emperor God] Spirit cards from your trash without paying their costs. However, their (When Summoned) effects do not activate.",
+      "[Braved Right] (When Attacking): Double Drive: While an [Emperor God] Spirit is Braved with this Brave on both the left and right, this Spirit gains the combined BP of the Spirits Braved on the left and right, and gains the Gems of all your [Emperor God] Spirits.",
+      "[Braved Left] (When Attacking): Double Drive: While an [Emperor God] Spirit is Braved with this Brave on both the left and right, this Spirit gains the combined BP of the Spirits Braved on the left and right, and gains the Gems of all your [Emperor God] Spirits."
+    ]
+  }
+}

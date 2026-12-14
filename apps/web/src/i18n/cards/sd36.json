@@ -1,0 +1,74 @@
+{
+  "SD36-C006": {
+    "th": "อีวิลดรอว์",
+    "name": "Evil Draw",
+    "effects": [
+      "Draw 2 cards. If a Soul Core was used to pay the cost, also destroy 1 opposing Spirit with 4000 BP or less.",
+      "This turn, 1 Spirit/Ultimate gets BP +2000."
+    ]
+  },
+  "SD36-C005": {
+    "th": "อาณาเขตเทพผู้ชั่วร้าย",
+    "name": "Evil God Domain",
+    "effects": [
+      "This Nexus's color and Gems are also treated as green.",
+      "When you summon an Ultimate card, you can exhaust this Nexus to summon it ignoring its summon condition."
+    ]
+  },
+  "SD36-X01": {
+    "th": "จักรพรรดิมังกรมาร อีวิลฟรีด",
+    "name": "Demon Dragon Emperor Evilfried",
+    "effects": [
+      "U Trigger (When Summoned): When U Trigger hits, put all cores in your trash on this Ultimate. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "(When Attacking): You can destroy 1 opposing Spirit with BP equal to or less than this Ultimate's BP to draw 1 card."
+    ]
+  },
+  "SD36-X02": {
+    "th": "สี่ขุนมารแห่งเพลิงนรก บรัม-ซันด์",
+    "name": "Four Demon Lords of Hellfire Brum-Sund",
+    "effects": [
+      "(When Attacking): Soul Drive: You can remove the Soul Core on this Ultimate from the game to destroy all opposing Spirits. Until your next [Your Start Step], your opponent cannot summon Spirit cards.",
+      "[Your Attack Step]: After this Ultimate's Soul Drive effect activates, activate 1 Soul Drive that one of your Ultimates has. (Once per game)"
+    ]
+  },
+  "SD36-X03": {
+    "th": "เคานต์เปลือกแข็ง เมทาริเฟล",
+    "name": "Hard-Shell Count Metarifel",
+    "effects": [
+      "[Soul Burst] After your opponent's hand increases by an opposing effect: Destroy any number of opposing Spirits with a total BP of 20000 or less. After this effect resolves, summon this Ultimate card without paying its cost.",
+      "U Trigger (When Attacking): When U Trigger hits, designate 2 opposing Spirits/Ultimates. Those Spirits/Ultimates are exhausted and cannot be refreshed in the next [Opponent's Refresh Step]. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SD36-C001": {
+    "th": "บาร์กอยล์",
+    "name": "Bargoyle",
+    "effects": [
+      "(When Summoned): Choose one: destroy 1 opposing Spirit with 5000 BP or less; or put 1 core from the Void on this Ultimate."
+    ]
+  },
+  "SD36-C002": {
+    "th": "บีทเทิลกอน",
+    "name": "Beetlegon",
+    "effects": [
+      "[Your Main Step]: When you summon an Ultimate card, you can count this Ultimate as a Spirit for its summon condition.",
+      "[Your Main Step]: This Ultimate gains 1 additional red Gem and 1 additional green Gem."
+    ]
+  },
+  "SD36-C003": {
+    "th": "อัศวินมืด ดัสก์ดราก้อน",
+    "name": "Dark Knight Dusk-Dragon",
+    "effects": [
+      "(When Attacking): You can attack by designating 1 opposing Spirit/Ultimate.",
+      "(When Attacking/Blocking): Soul Drive: You can remove the Soul Core on this Ultimate from the game to refresh all your Ultimates.",
+      "[Your Attack Step]: While your red/green Ultimate is attacking, your opponent cannot activate Bursts."
+    ]
+  },
+  "SD36-C004": {
+    "th": "นักบวชเทพผู้ชั่วร้าย คริเก็ตส์",
+    "name": "Evil God Priest Crickets",
+    "effects": [
+      "(When Attacking): Exhaust 1 opposing Spirit.",
+      "[Your Turn]: All (When Summoned) effects of your red/green Spirits are changed to (When Attacking) effects."
+    ]
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "SD34-X01": {
+    "th": "เทพมารมังกร",
+    "name": "Dragon Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): You can destroy 1 exhausted opposing Spirit to put 1 core from the Void on this Spirit.",
+      "[Braved Left] (When Attacking): You can exhaust 1 opposing Spirit to draw 1 card."
+    ]
+  },
+  "SD34-C012": {
+    "th": "เนโครรีเบิร์ธ",
+    "name": "Necro Rebirth",
+    "effects": [
+      "Summon 1 Spirit card with cost 3 or less from your trash without paying its cost. When the battle ends, destroy the Spirit summoned by this effect. This effect can only be used during [Opponent's Attack Step]."
+    ]
+  },
+  "SD34-C013": {
+    "th": "ไนท์แมร์เดรน",
+    "name": "Nightmare Drain",
+    "effects": [
+      "After one of your Spirits/Ultimates is destroyed by the opponent: Send 2 cores on opposing Spirits/Ultimates to your opponent's trash. Then, you can pay this card's cost to activate its Flash effect.",
+      "Send 1 core from each opposing Spirit/Ultimate with cost 4 or less to your opponent's Reserve."
+    ]
+  },
+  "SD34-C014": {
+    "th": "เดธชูต",
+    "name": "Death Shoot",
+    "effects": [
+      "Send 1 core on opposing Spirits/Ultimates to your opponent's Reserve. If a Soul Core was used to pay the cost, destroy 1 exhausted opposing Spirit/Ultimate with cost 5 or less instead."
+    ]
+  },
+  "SD34-C011": {
+    "th": "พระราชวังโบราณแห่งอเมทิสต์",
+    "name": "Ancient Palace of Amethyst",
+    "effects": [
+      "(When Deployed): Reveal the top 5 cards of your deck. Add 1 [Death Dragon] Spirit card or [Imagine] Brave card from the revealed cards to your hand. Return the remaining cards to the bottom of your deck in any order.",
+      "All your Spirits whose \"(When Depleted/Destroyed by the Opponent)\" effect has activated return to your hand instead of going to the trash."
+    ]
+  },
+  "SD34-C001": {
+    "th": "คริสตานีเดิล",
+    "name": "Crista-Needle",
+    "effects": [
+      "(When Depleted/Destroyed by the Opponent): Destroy 1 opposing Nexus."
+    ]
+  },
+  "SD34-C002": {
+    "th": "ชาซเนค",
+    "name": "Chaz Snake",
+    "effects": [
+      "(When Depleted/Destroyed by the Opponent): Exhaust 1 opposing Spirit/Ultimate."
+    ]
+  },
+  "SD34-C003": {
+    "th": "พระอสรพิษ ฮาริม",
+    "name": "Serpent Monk Harim",
+    "effects": [
+      "(When Summoned): Draw 1 card.",
+      "(When Depleted/Destroyed by the Opponent): Exhaust 1 opposing Spirit/Ultimate."
+    ]
+  },
+  "SD34-C004": {
+    "th": "นักมวยอสรพิษ จากี้",
+    "name": "Serpent Boxer Jaggy",
+    "effects": [
+      "(When Depleted/Destroyed by the Opponent): Send 3 cores on 1 opposing Spirit/Ultimate to your opponent's Reserve.",
+      "While this Spirit has a Soul Core on it, all your [Serpent Sprite]/[Death Dragon] Spirits get BP +4000."
+    ]
+  },
+  "SD34-C005": {
+    "th": "ดาร์คเนสไวเวิร์น",
+    "name": "Darkness Wyvern",
+    "effects": [
+      "(When Summoned): Draw 1 card. If a Soul Core was used to pay the summon cost, destroy 1 exhausted opposing Spirit instead.",
+      "(When Attacking while Braved): This Spirit is treated as colorless."
+    ]
+  },
+  "SD34-C006": {
+    "th": "เดธคลอว์ดราก้อน",
+    "name": "Deathclaw Dragon",
+    "effects": []
+  },
+  "SD34-C007": {
+    "th": "ฟลายอิ้งสเนค",
+    "name": "Flying Snake",
+    "effects": [
+      "(When Summoned): Send 2 cores on opposing Spirits to your opponent's Reserve.",
+      "(When Attacking): Send 1 core on opposing Spirits/Ultimates to your opponent's Reserve."
+    ]
+  },
+  "SD34-M008": {
+    "th": "มังกรผลึก อเมทิสต์-ดราก้อน",
+    "name": "Crystal Dragon Amethyst-Dragon",
+    "effects": [
+      "(When Summoned): You can summon 1 [Imagine] Brave card from your hand or trash without paying its cost. If a Brave was summoned by this effect, draw 2 cards.",
+      "(When Attacking while Braved): When the [Braved] effect of a Brave that is Braved with this Spirit depletes/destroys an opposing Spirit, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "SD34-C009": {
+    "th": "มังกรมาร เดสเลอร์",
+    "name": "Demon Dragon Desler",
+    "effects": [
+      "After you lose Life: Summon this Spirit card without paying its cost.",
+      "(When Summoned): Draw 2 cards.",
+      "This Spirit gets BP +7000."
+    ]
+  },
+  "SD34-R010": {
+    "th": "จักรพรรดิมังกรมรณะ บาสคาร์ล",
+    "name": "Death Dragon Emperor Baskarl",
+    "effects": [
+      "(When Summoned): Your opponent sends 4 cores on opposing Spirits/Ultimates to their trash.",
+      "(When Attacking): Your opponent cannot block unless they send 2 cores on 1 opposing Spirit to their trash."
+    ]
+  }
+}

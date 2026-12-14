@@ -1,0 +1,544 @@
+{
+  "BS39-C028": {
+    "th": "ช่างซ่อมบำรุงลำดับที่หก ชีลด์-โพลาร์แบร์",
+    "name": "Sixth Maintenance Mechanic Shield-Polar Bear",
+    "effects": [
+      "This Spirit cannot be returned from the field to its owner's hand/deck by opposing effects, and the cards in your hand are unaffected by opposing effects.",
+      "(At the Start of the Opponent's Attack Step): You can designate 2 opposing Braved Spirits. This turn, the designated Spirits cannot attack.",
+      "This Spirit's colors and Gems are also treated as red."
+    ]
+  },
+  "BS39-C029": {
+    "th": "เรือพิฆาตสมิงลำดับที่สี่ เดสทริกซ์",
+    "name": "Fourth Beast Destroyer Destrix",
+    "effects": [
+      "[Opponent's Attack Step]: When one of your [Mech Beast] Spirits blocks, refresh that Spirit.",
+      "Ultra Shield: Red/Green — This Spirit is unaffected by effects of your opponent's red/green Spirits/Ultimates/Nexuses/Magic."
+    ]
+  },
+  "BS39-R030": {
+    "th": "เจ้าหญิงสงครามแห่งชัยชนะ ซิกร์ดรีฟา",
+    "name": "Victory War Princess Sigrdrifa",
+    "effects": [
+      "(When Summoned): You can reveal the top 7 cards of your deck. Put [Sixth Mech King Brion] and all [Imagine] Brave cards among them in your Removed Zone face-up. Discard the remaining cards.",
+      "[Opponent's Attack Step]: When an opposing Spirit/Ultimate attacks, refresh 1 of your [Mechanoid] Spirits."
+    ]
+  },
+  "BS39-R031": {
+    "th": "สมิงดาวรุ่งลำดับที่หก แอโร-ชีพ",
+    "name": "Sixth Rising Star Beast Aero-Sheep",
+    "effects": [
+      "When this Spirit card is discarded from your deck by the effect of your [Goat-Year Twelve Emperor God Glorious-Sheep], you can summon it without paying its cost.",
+      "(When Summoned/Attacking): Return 1 opposing Spirit to its owner's hand.",
+      "During Seal: [Opponent's Attack Step]: When your deck is discarded, for every 2 Spirit cards discarded, return 1 opposing Spirit/Ultimate to its owner's hand."
+    ]
+  },
+  "BS39-M032": {
+    "th": "เรือรบสมิงลำดับที่สิบ คิงอ็อกซ์ที่ 5",
+    "name": "Tenth Beast Battleship King Ox the 5th",
+    "effects": [
+      "[Your Attack Step]: When one of your [Emperor God]/[Ten Crowns] Spirits attacks for the first time this turn, it can attack without exhausting.",
+      "[Your Attack Step]: All your Spirits with 2 or more Gems cannot be blocked by opposing Ultimates. During Seal: Also, all your Spirits with 2 or more Gems cannot be blocked by opposing Spirits."
+    ]
+  },
+  "BS39-CRV011": {
+    "th": "เซลฟิช",
+    "name": "Sailfish",
+    "effects": [
+      "[Opponent's Main Step]: All your [Emperor God]/[Ten Crowns] Spirits are unaffected by opposing Brave effects.",
+      "This Spirit is unaffected by opposing Spirit/Ultimate effects."
+    ]
+  },
+  "BS39-CRV012": {
+    "th": "ดอลฟิง",
+    "name": "Dolphing",
+    "effects": [
+      "(At the Start of the Opponent's Attack Step): You can designate 1 opposing Braved Spirit/Braved Ultimate. This turn, the designated Spirit/Ultimate cannot attack.",
+      "Ultra Shield: Green/White — This Spirit is unaffected by effects of your opponent's green/white Spirits/Ultimates/Nexuses/Magic."
+    ]
+  },
+  "BS39-CRV013": {
+    "th": "หุ่นดาวเทียม เทเลสโคด",
+    "name": "Satellite Doll Telescode",
+    "effects": [
+      "[Either Attack Step]: Spirits/Ultimates with 2 or more Gems of all players can attack only once per turn.",
+      "Ultra Shield: Purple/Green — This Spirit is unaffected by effects of your opponent's purple/green Spirits/Ultimates/Nexuses/Magic."
+    ]
+  },
+  "BS39-XRVX04": {
+    "th": "จักรกลเทพคนโท อควา-เอลิซิออน (REVIVAL)",
+    "name": "Water-Jug Mech God Aqua-Elysion (REVIVAL)",
+    "effects": [
+      "[Opponent's Refresh Step]: All opposing non-Braved Spirits/Ultimates and all opposing Nexuses cannot refresh.",
+      "[Braved] All your [Emperor God] Spirits gain \"Ultra Shield: Red/Purple/Green/Blue — This Spirit is unaffected by effects of your opponent's red/purple/green/blue Spirits/Ultimates/Nexuses/Magic\".",
+      "All opposing Ultimates cannot refresh."
+    ]
+  },
+  "BS39-X04": {
+    "th": "ราชาจักรกลลำดับที่หก ไบรออน",
+    "name": "Sixth Mech King Brion",
+    "effects": [
+      "Ultra Shield: Variable — This Spirit is unaffected by effects of your opponent's Spirits/Ultimates/Nexuses/Magic that have the same color as a color this Spirit has.",
+      "This Spirit gains all the colors of the Brave cards in your Removed Zone.",
+      "[Braved] (When Attacking): This Spirit gains all the Gems of the [Imagine] Brave cards in your Removed Zone, and all the [Braved Left] effects or all the [Braved Right] effects of those cards."
+    ]
+  },
+  "BS39-C041": {
+    "th": "ทวินเฮด-บูลเทอร์เรีย",
+    "name": "Twin-Head Bull Terrier",
+    "effects": [
+      "This Spirit's colors and Gems are also treated as green.",
+      "All players' Magic cards in hand get cost +3.",
+      "(When Destroyed by the Opponent): You can exhaust 1 of your [Ten Crowns] Spirits to have this Spirit stay on the field exhausted."
+    ]
+  },
+  "BS39-C042": {
+    "th": "แฮมเมอร์เฮดแมน",
+    "name": "Hammerhead Man",
+    "effects": [
+      "[Your Attack Step]: For each of your [Emperor God]/[Ten Crowns] Spirits, this Spirit gets cost +1.",
+      "(When Attacking): All opposing Spirits/Ultimates with a cost equal to or less than this Spirit's cost cannot block."
+    ]
+  },
+  "BS39-C043": {
+    "th": "ทหารปีจอลำดับที่หนึ่ง ทวินเฮด-คอลลี่",
+    "name": "First Dog-Year Soldier Twin-Head Collie",
+    "effects": [
+      "(When Attacking): You can destroy 1 opposing Spirit with cost 2/4 to put 1 core from the Void on this Spirit. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (2 green Gems): When this is the first attack in your turn, refresh this Spirit."
+    ]
+  },
+  "BS39-M044": {
+    "th": "สมิงปีกุนลำดับที่สิบ ดิซาสเตอร์-โบอา",
+    "name": "Tenth Boar-Year Beast Disaster-Boa",
+    "effects": [
+      "[Your Attack Step]: When an effect of one of your [Blazing Indigo] Spirits/Ultimates discards cards from your opponent's deck, for every 3 cards discarded, put 1 core from the Void on one of your Spirits.",
+      "(When Attacking): Discard the top 3 cards of your opponent's deck."
+    ]
+  },
+  "BS39-C045": {
+    "th": "ขุนพลสวรรค์ ชุทรา",
+    "name": "Heavenly General Shudra",
+    "effects": [
+      "All players, when summoning an Ultimate card by an effect, must return 1 of their own Ultimates with cost 6 or less to the bottom of their deck, or they cannot summon it.",
+      "(When Destroyed by the Opponent): You can discard 1 Spirit card from your Removed Zone to have this Spirit stay on the field exhausted."
+    ]
+  },
+  "BS39-R046": {
+    "th": "ทหารปีจอลำดับที่เก้า ทวินเฮด-บีเกิล",
+    "name": "Ninth Dog-Year Soldier Twin-Head Beagle",
+    "effects": [
+      "(When Summoned/Attacking): Destroy 1 opposing Spirit with cost 5 or less. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Put 1 core from the Void on this Spirit. (2 green Gems): Return 1 exhausted opposing Spirit to the bottom of its owner's deck.",
+      "This Spirit's colors and Gems are also treated as green."
+    ]
+  },
+  "BS39-M047": {
+    "th": "ขุนพลปีจอลำดับที่เจ็ด โดเบิล-ด็อก",
+    "name": "Seventh Dog-Year General Double-Dog",
+    "effects": [
+      "[Soul Burst] After you lose Life: All opposing Braves that are currently Braved are treated as having cost 0, then destroy all opposing Spirits/Ultimates with cost 6 or less. After this effect resolves, summon this Spirit card without paying its cost.",
+      "During Seal: [Your Attack Step]: While one of your [Emperor God]/[Ten Crowns] Spirits is attacking, your opponent cannot use Magic cards from their hand."
+    ]
+  },
+  "BS39-CRV019": {
+    "th": "นักล่าแห่งผืนดิน คอนดรัด",
+    "name": "Land Hunter Condrad",
+    "effects": [
+      "All \"When Summoned\" and \"When Deployed\" effects of Spirits/Nexuses with cost 3 or less do not activate.",
+      "When this Spirit is chosen as the target of an opposing effect, you can exhaust this Spirit to make this Spirit unaffected by that effect."
+    ]
+  },
+  "BS39-RRV020": {
+    "th": "เคนทอรอส-โกเลม",
+    "name": "Kentauros-Golem",
+    "effects": [
+      "Trigger Counter: When your opponent's U Trigger hits, you can summon this Spirit card from your hand before the hit effect takes effect. After summoning, use the following effect: If the card that hit is a blue card, it is treated as Guard. When Guarded, for each 1 cost of the Ultimate that used the U Trigger, discard 1 card from the top of your opponent's deck."
+    ]
+  },
+  "BS39-CRV021": {
+    "th": "ยักษ์คนม้า ทรอยเดส",
+    "name": "Centaur Giant Troides",
+    "effects": [
+      "While this Spirit card is in your Removed Zone, this card's Gems are also treated as being on the field.",
+      "Cost 5 (Reduction: Blue 3) (From hand only): Destroy up to 3 opposing Spirits/Ultimates with cost 3 or less. For each Spirit/Ultimate destroyed by this effect, discard the top 3 cards of your opponent's deck. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BS39-RRV022": {
+    "th": "ทหารพรานยักษ์ โอไรออน",
+    "name": "Giant Huntsman Orion",
+    "effects": [
+      "(When Summoned): Discard the top 12 cards of your opponent's deck.",
+      "For every 2 blue Spirit cards with Accel in your Removed Zone, this Spirit gains 1 additional blue Gem."
+    ]
+  },
+  "BS39-RRV023": {
+    "th": "เรือรบโบราณ อาร์โก-โกเลม",
+    "name": "Ancient Warship Argo-Golem",
+    "effects": [
+      "(When Summoned): When you have all 4 kinds of Nexuses with \"Ancient Warship\" in their names, destroy all opposing Spirits/Ultimates.",
+      "(When Attacking/Blocking): You can exhaust 1 of your Nexuses with \"Ancient Warship\" in its name to refresh this Spirit."
+    ]
+  },
+  "BS39-XRVX06": {
+    "th": "เทพสร้างตุลย์ ลิบรา-โกเล็ม (REVIVAL)",
+    "name": "Libra Creation God Libra-Golem (REVIVAL)",
+    "effects": [
+      "(When Attacking): For each of your [Emperor God] Spirits, discard the top 3 cards of your opponent's deck.",
+      "(When Attacking): While this Spirit is refreshed, your opponent's Life cannot be reduced. When a Spirit card is discarded from your opponent's deck by this Spirit's effect, refresh 1 of your [Emperor God] Spirits."
+    ]
+  },
+  "BS39-X06": {
+    "th": "สิบสองจักรพรรดิเทพแห่งปีจอ กรีด-ด็อก",
+    "name": "Dog-Year Twelve Emperor God Greed-Dog",
+    "effects": [
+      "Seal (When Attacking): You can put the Soul Core on this Spirit onto your Life.",
+      "During Seal: Plunder (When Attacking/Blocking): Look at your opponent's entire hand, then discard 1 Magic card from among them. You can use the [Main]/[Flash] effect of that Magic card immediately without paying its cost.",
+      "[Either Attack Step]: Up to 3 times per turn, when the number of cards in your opponent's hand decreases, refresh 1 of your [Emperor God]/[Ten Crowns] Spirits."
+    ]
+  },
+  "BS39-C010": {
+    "th": "เทียร์สเนค",
+    "name": "Tear Snake",
+    "effects": [
+      "This Spirit's colors and Gems are also treated as green.",
+      "When you Seal, this turn, 1 of your [Emperor God] Spirits gets BP +10000."
+    ]
+  },
+  "BS39-C011": {
+    "th": "ช่างซ่อมบำรุงลำดับที่สอง อินฟินิสเนค",
+    "name": "Second Maintenance Mechanic Infinisnake",
+    "effects": [
+      "This Spirit cannot be returned from the field to its owner's hand/deck by opposing effects, and the cards in your hand are unaffected by opposing effects.",
+      "(When Destroyed/Depleted by the Opponent): Destroy 1 exhausted opposing Spirit."
+    ]
+  },
+  "BS39-R012": {
+    "th": "นักบวชปีมะเส็งลำดับที่สอง แอปส์",
+    "name": "Second Snake-Year Priest Asps",
+    "effects": [
+      "(When Summoned): All players discard 1 card from their hand simultaneously. If the card your opponent discarded has a lower cost than the card you discarded, destroy 1 opposing Spirit/Ultimate with 2 cores or less.",
+      "During Seal: (When Destroyed): Put 1 core from your Reserve onto your Life."
+    ]
+  },
+  "BS39-C013": {
+    "th": "เอ็กซ์ซี้ด-รีเบิร์ธ",
+    "name": "Exceed-Rebirth",
+    "effects": [
+      "(When Attacking/Blocking): You can discard the top 3 cards of your deck. When a Spirit card with \"Twelve Emperor God\" in its card name is discarded by this effect, send 2 cores on opposing Spirits/Ultimates to your opponent's Reserve.",
+      "(When Attacking): You can designate 1 opposing Spirit with 3 or more cores and attack it."
+    ]
+  },
+  "BS39-R014": {
+    "th": "มังกรดำลำดับที่เก้า ออบซิเดียน-ดราก้อน",
+    "name": "Ninth Black Dragon Obsidian-Dragon",
+    "effects": [
+      "(When Summoned): For each of your [Emperor God] Spirits, send 1 core on opposing Spirits/Ultimates to your opponent's trash.",
+      "(When Attacking while Braved): Destroy 1 exhausted opposing Spirit/Ultimate. This Spirit additionally gains all the Gems of the Spirit/Ultimate destroyed by this effect."
+    ]
+  },
+  "BS39-M015": {
+    "th": "มังกรผลึกลำดับที่เจ็ด อเมทิสต์-ดราก้อน-โซนิค",
+    "name": "Seventh Crystal Dragon Amethyst-Dragon-Sonic",
+    "effects": [
+      "(When Summoned): Draw 2 cards. Then, you can summon 1 Brave card from your hand/trash without paying its cost. When an Imagine Brave is summoned by this effect, send all cores on 1 opposing Ultimate to your opponent's Reserve.",
+      "(When Attacking while Braved): For each of your [Emperor God]/[Ten Crowns] Spirits, send 1 core on opposing Spirits to your opponent's Reserve."
+    ]
+  },
+  "BS39-C016": {
+    "th": "อุโรโวเรียส-รีเบิร์ธ",
+    "name": "Ouroboros-Rebirth",
+    "effects": [
+      "(When Summoned/Destroyed): Your opponent sends 3 cores on their Spirits/Ultimates to their trash.",
+      "During Seal: [Your Attack Step]: When one of your Spirits with \"Twelve Emperor God\" in its card name is destroyed by the opponent, send 1 core on opposing Spirits/Ultimates to the Void."
+    ]
+  },
+  "BS39-CRV004": {
+    "th": "กลาซยาฮาวด์",
+    "name": "Glasya Hound",
+    "effects": [
+      "Immortality: 3/5/6 [Either Attack Step]: This Spirit card in your trash can be summoned when one of your Spirits with cost 3/5/6 is destroyed.",
+      "(When Summoned/Destroyed): Draw 1 card."
+    ]
+  },
+  "BS39-CRV005": {
+    "th": "ไจนากัน",
+    "name": "Jainagan",
+    "effects": [
+      "Immortality: 3/5/7 [Either Attack Step]: This Spirit card in your trash can be summoned when one of your Spirits with cost 3/5/7 is destroyed.",
+      "(When Destroyed): Send 2 cores on 1 opposing Spirit/Ultimate to your opponent's Reserve."
+    ]
+  },
+  "BS39-MRV006": {
+    "th": "เทพจักรพรรดิราชันอสรพิษ แอสเคลปิโอซ (REVIVAL)",
+    "name": "Serpent King Emperor God Asclepius (REVIVAL)",
+    "effects": [
+      "After one of your Spirits is destroyed by the opponent: When your Life is 2 or less, send all cores on 1 opposing Spirit/Ultimate to the Void. After this effect resolves, summon this Spirit card without paying its cost",
+      "During Seal, this card while set will not be discarded by your opponent.",
+      "[Your Attack Step]: When all your [Emperor God]/[Serpent Sprite] Spirits are destroyed by BP comparison in battle, you can have that Spirit stay on the field refreshed."
+    ]
+  },
+  "BS39-XRVX02": {
+    "th": "เทพโจรมัจฉาคู่ พิสเคกาเลออน (REVIVAL)",
+    "name": "Twin-Fish Thief God Piscegaleon (REVIVAL)",
+    "effects": [
+      "(When Summoned): Send 1 core from each opposing Spirit/Ultimate to your opponent's trash. During Seal: Also, until your next Start Step, your opponent cannot summon Ultimate cards.",
+      "When one of your [Emperor God]/[Ten Crowns]/[Star Spirit] Spirits is destroyed, your opponent discards 1 card from their hand."
+    ]
+  },
+  "BS39-X02": {
+    "th": "สิบสองจักรพรรดิเทพแห่งปีมะเส็ง เทียมาโด",
+    "name": "Snake-Year Twelve Emperor God Tiamado",
+    "effects": [
+      "Seal (When Attacking): You can put the Soul Core on this Spirit onto your Life.",
+      "During Seal: Divine Strike [Your Attack Step]: While one of your [Emperor God] Spirits is attacking, your opponent can block only by sending 1 core from their own Life to the Void.",
+      "During Seal: God Army (When Attacking): You can summon 1 [Emperor God] Spirit card each from your hand and your trash without paying their costs."
+    ]
+  },
+  "BS39-C017": {
+    "th": "ด็อกโครสลีปเปอร์",
+    "name": "Dogcross Sleeper",
+    "effects": [
+      "Spirit Soul: Ultimate When you summon an Ultimate card, this Spirit gains 1 additional Ultimate Gem.",
+      "While your Soul Core is removed from the game, this Spirit gets BP +10000 and gains 1 additional green Gem."
+    ]
+  },
+  "BS39-C018": {
+    "th": "กันเนอร์-ฮัสกี้",
+    "name": "Gunner-Husky",
+    "effects": [
+      "[Either Main Step]: This Spirit gains 1 additional blue Gem.",
+      "All players cannot use the Main/Flash effects of Magic through its Burst effect.",
+      "(When Destroyed by the Opponent): Put 2 cores from the Void into your Reserve."
+    ]
+  },
+  "BS39-C019": {
+    "th": "สัตว์กระโดดกระสุน อาร์คติกแฮร์",
+    "name": "Bullet Jumper Arctic Hare",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "(When Summoned): Put 1 core from the Void into your Reserve.",
+      "During Seal: (When Attacking): When this Spirit's attack reduces your opponent's Life, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS39-C020": {
+    "th": "อัศวินลำดับที่สอง รูสเตอร์ไนท์",
+    "name": "Second Knight Rooster Knight",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on this Spirit. During Seal: Also, put 1 more core from the Void on this Spirit.",
+      "While Braved: This Spirit gets BP +5000."
+    ]
+  },
+  "BS39-R021": {
+    "th": "อัศวินลำดับที่สี่ ทราฟ-โอวล์",
+    "name": "Fourth Knight Trap-Owl",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "When one of your [Bird Talon]/[Bee Swarm] Spirits is destroyed by the opponent, for each Spirit destroyed, you can pay cost 1 to have that Spirit stay on the field exhausted."
+    ]
+  },
+  "BS39-R022": {
+    "th": "ทหารปีจอลำดับที่เจ็ด เพอร์ซูเออร์-บอร์ซอย",
+    "name": "Seventh Dog-Year Soldier Pursuer-Borzoi",
+    "effects": [
+      "(When Attacking): Put 1 core from the Void on this Spirit.",
+      "(When Attacking): Your opponent cannot activate Bursts. Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (1 blue Gem): Your opponent cannot use Magic cards from their hand."
+    ]
+  },
+  "BS39-R023": {
+    "th": "อัศวินลำดับที่แปด คราวน์-เครน",
+    "name": "Eighth Knight Crown-Crane",
+    "effects": [
+      "[Either Attack Step]: When you are about to summon a Spirit card with an effect that has \"Quick\" in its effect name, exhaust 1 opposing Spirit. For each 1 cost of the Spirit exhausted by this effect, the Spirit card to be summoned gets cost -1.",
+      "(When Attacking): Put 2 cores from the Void into your Reserve."
+    ]
+  },
+  "BS39-M024": {
+    "th": "อัศวินใหญ่ปีระกาลำดับที่สิบ อีกแลนซ์",
+    "name": "Tenth Rooster-Year Grand Knight Eaglance",
+    "effects": [
+      "(When Summoned): Exhaust 2 opposing Spirits/Ultimates.",
+      "Flash (When Attacking): You can send 2 cores from your Reserve/trash to the Void to return 1 exhausted opposing Spirit/Ultimate to the bottom of its owner's deck."
+    ]
+  },
+  "BS39-CRV007": {
+    "th": "คอมพาส-มิงโก",
+    "name": "Compass-Mingo",
+    "effects": [
+      "Cost 4 (Reduction: Green 2) (From hand only): Exhaust 1 opposing Spirit/Ultimate. After this effect resolves, put this card in your Removed Zone.",
+      "(When Summoned): Put 1 core from the Void into your Reserve."
+    ]
+  },
+  "BS39-CRV008": {
+    "th": "ซิเบลซ่าหอกแรก",
+    "name": "Cybelza the First Spear",
+    "effects": [
+      "[Either Attack Step]: Attacks by Spirits/Ultimates with 2 or more Gems do not reduce any player's Life.",
+      "(When Attacking): When this is the first attack in your turn, refresh this Spirit.",
+      "During Seal: (When Attacking): This Spirit gets BP +6000."
+    ]
+  },
+  "BS39-CRV009": {
+    "th": "โกคุราคุโจ",
+    "name": "Gokurakucho",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "(When Summoned): Put 1 core from the Void into your Reserve.",
+      "(When Attacking/Blocking while Braved): Your opponent cannot activate Bursts."
+    ]
+  },
+  "BS39-CRV010": {
+    "th": "นักรบหนุ่ม อุนเพียวรุ",
+    "name": "Young Warrior Unpyuru",
+    "effects": [
+      "(When Attacking): When the battle ends, you can separate 1 Brave from your Braved Spirit and have it Brave with 1 of your Spirits.",
+      "(When Attacking while Braved): You can summon 1 green Spirit card with cost 4 from your hand without paying its cost."
+    ]
+  },
+  "BS39-XRVX03": {
+    "th": "เทพพฤกษาแกะขาว เซฟิโร-แอรีส (REVIVAL)",
+    "name": "White Ram Plant God Zephyro-Aries (REVIVAL)",
+    "effects": [
+      "All players, when summoning a Spirit/Ultimate/Brave card that does not have the [Bee Swarm]/[Bird Talon]/[Imagine] family, summon it exhausted.",
+      "During Seal: (When Attacking/Blocking): Refresh this Spirit. (Once per turn)",
+      "Cores on all Spirits/Ultimates cannot be removed."
+    ]
+  },
+  "BS39-X03": {
+    "th": "ซูเปอร์-สิบสองจักรพรรดิเทพ เกล-ฟีนิกซ์ Z",
+    "name": "Super-Twelve Emperor God Gale-Phoenix Z",
+    "effects": [
+      "During Seal, for this Spirit card in your hand: Flash Thunder Quick [Either Attack Step]: You can summon it as cost 4.",
+      "Seal (When Attacking/Blocking): You can put the Soul Core on this Spirit onto your Life.",
+      "During Seal: Flash Thunder Soar (When Attacking): You can pay cost 1 to refresh 1 of your [Emperor God] Spirits, and this Spirit cannot be blocked by opposing Spirits/Ultimates with a number of cores equal to or less than the number of cores on this Spirit."
+    ]
+  },
+  "BS39-C033": {
+    "th": "ไมน์ดรา & ดิวิค",
+    "name": "Mindra & Divik",
+    "effects": [
+      "This Spirit's colors and Gems are also treated as blue.",
+      "During Seal: All your Spirits with \"Monkey\" or \"Monkey-Year\" in their card names will not be returned from the field to their owner's hand/deck by opposing effects."
+    ]
+  },
+  "BS39-C034": {
+    "th": "โรโบรอฟ",
+    "name": "Roboroff",
+    "effects": [
+      "During Seal: (When Summoned/Attacking): You can swap the Soul Core in your Life with 1 core on this Spirit to draw 1 card."
+    ]
+  },
+  "BS39-C035": {
+    "th": "แฮมทัน",
+    "name": "Hamton",
+    "effects": [
+      "The number of cores on all your Spirits cannot be reduced below the Lv1 cost by your opponent.",
+      "[Opponent's Attack Step]: When an opposing Spirit with cost 3 or less attacks, put 1 core from the Void onto your Life."
+    ]
+  },
+  "BS39-C036": {
+    "th": "ราชินีผลไม้ แมงโกสตินา",
+    "name": "Fruit Queen Mangostina",
+    "effects": [
+      "Cost 3 (Reduction: Yellow 2) (From hand only): This turn, 1 opposing Spirit gets BP -3000. Destroy a Spirit that became BP 0 due to this effect. After this effect resolves, put this card in your Removed Zone.",
+      "[Your Main Step]: While there is a Soul Core on this Spirit, when you summon a Spirit with Mealtiply, put 1 core from the Void on the summoned Spirit."
+    ]
+  },
+  "BS39-M037": {
+    "th": "ตัวตลกลำดับที่เก้า ชินชิลล่า",
+    "name": "Ninth Jester Chinchilla",
+    "effects": [
+      "(When Summoned): Return 1 opposing Spirit to the bottom of its owner's deck to summon 1 Spirit card from your opponent's trash without paying its cost. However, your opponent moves the cores for that summon.",
+      "(When Destroyed/Depleted by the Opponent): You can discard 1 yellow Spirit card from your hand to return this Spirit to your hand."
+    ]
+  },
+  "BS39-C038": {
+    "th": "ภูตอาหารเลิศรส ดอลเช่",
+    "name": "Gourmet Sprite Dolce",
+    "effects": [
+      "(When Summoned/Destroyed): Return 1 [Processed] Spirit card from your trash to your hand.",
+      "Flash [Your Attack Step]: You can return 1 of your [Processed] Spirits to your hand to return to hand 1 opposing Spirit with cost equal to or less than the cost of the returned Spirit."
+    ]
+  },
+  "BS39-R039": {
+    "th": "ราชาวานรลำดับที่เจ็ด วาลิน",
+    "name": "Seventh Monkey King Valin",
+    "effects": [
+      "Cost 4 (Reduction: Yellow 3) (From hand only): Return 1 Spirit card in your Removed Zone to your hand. When a yellow Spirit card is returned to your hand by this effect, return 1 opposing Spirit to its owner's hand. After this effect resolves, put this card in your Removed Zone.",
+      "During Seal: [Your Attack Step]: After your Accel effect resolves, this turn this Spirit gains 1 additional yellow Gem."
+    ]
+  },
+  "BS39-R040": {
+    "th": "ผลมังกรไฟ พิทาย่า",
+    "name": "Fire Dragon Fruit Pitaya",
+    "effects": [
+      "When you are about to summon this Spirit card, you can destroy any number of your [Processed] Spirits, up to 5. For each Spirit destroyed by this effect, this Spirit card gets cost -2.",
+      "(When Attacking/Blocking): You can return 1 [Processed] Spirit card from your trash to your hand to refresh this Spirit. (Once per turn)"
+    ]
+  },
+  "BS39-MRV014": {
+    "th": "สัตว์ดวงดาวกิเลน รีน (REVIVAL)",
+    "name": "Star Beast Kirin Rin (REVIVAL)",
+    "effects": [
+      "This Spirit can Brave with Braves, ignoring their Brave conditions.",
+      "During Seal: (When Destroyed by the Opponent): You can return 1 opposing Spirit/Ultimate to its owner's hand to have this Spirit stay on the field exhausted.",
+      "(When Attacking while Braved): This turn, 1 opposing Spirit gets BP -7000. Destroy a Spirit that became BP 0 due to this effect."
+    ]
+  },
+  "BS39-CRV015": {
+    "th": "ม้าดาว โคลุตโต",
+    "name": "Star Horse Colutto",
+    "effects": [
+      "(When Destroyed): Return all opposing Braves that are currently Braved to their owner's hand.",
+      "While refreshed, this Spirit is unaffected by opposing effects."
+    ]
+  },
+  "BS39-CRV016": {
+    "th": "นกดาว คูจา",
+    "name": "Star Bird Kuja",
+    "effects": [
+      "When all your [Ten Crowns] Spirits are destroyed by opposing effects, you can have them stay on the field exhausted.",
+      "When one of your [Ten Crowns] Spirits is destroyed by the opponent, draw 1 card and put 1 core from the Void into your Reserve."
+    ]
+  },
+  "BS39-RRV017": {
+    "th": "นักบวชภูต แอนโดรเมดา",
+    "name": "Sprite Priest Andromeda",
+    "effects": [
+      "Trigger Counter: When your opponent's U Trigger hits, you can summon this Spirit card from your hand before the hit effect takes effect. After summoning, use the following effect: If the card that hit is a yellow card, it is treated as Guard. When Guarded, return 1 yellow card from your trash to your hand.",
+      "Cost 4 (Reduction: Yellow 2) (From hand only): Return 1 yellow card from your trash to your hand. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BS39-CRV018": {
+    "th": "เทวดา โคม่า",
+    "name": "Angel Coma",
+    "effects": [
+      "Cost 7 (Reduction: Yellow 2) (From hand only): This turn, all opposing Spirits/Ultimates cannot attack/block. After this effect resolves, put this card in your Removed Zone.",
+      "Holy Life (When Attacking): When this Spirit's attack reduces your opponent's Life, put 1 core from the Void onto your Life."
+    ]
+  },
+  "BS39-XRVX05": {
+    "th": "เทพสงครามกันย์ วิแอร์เจ (REVIVAL)",
+    "name": "Virgo War God Vierge (REVIVAL)",
+    "effects": [
+      "(When Summoned): When your Life is 5 or less, put 1 core from the Void onto your Life and return 1 opposing Spirit to its owner's hand.",
+      "[Opponent's Attack Step]: Opposing Spirits/Ultimates with cost 2/3/5/7/11/13 cannot attack.",
+      "When all your [Emperor God]/[Gandharva] Spirits are destroyed by the opponent, return them to your hand."
+    ]
+  },
+  "BS39-X05": {
+    "th": "เทพภูตอาหารเลิศรส เอแคลร์-ชิฟฟอน",
+    "name": "Gourmet Sprite God Eclair-Chiffon",
+    "effects": [
+      "Cost 8 (Reduction: Yellow 4) (From hand only): This turn, all opposing Spirits/Ultimates get BP -13000. Destroy all Spirits/Ultimates that became BP 0 due to this effect. For each Spirit destroyed, draw 1 card. After this effect resolves, put this card in your Removed Zone.",
+      "[Either Attack Step]: You can use Accel / Magic cards in your hand without paying their costs."
+    ]
+  },
+  "BS39-XX03": {
+    "th": "ราชาเทพผู้ชั่วร้าย เดสเปียร์ส",
+    "name": "Evil God King Desperias",
+    "effects": [
+      "(When Summoned): Leave 1 opposing Spirit/Ultimate, then destroy all the other opposing Spirits/Ultimates.",
+      "(When Attacking/Blocking): Send 1 Soul Core from your opponent's Life to their trash.",
+      "This Ultimate is unaffected by opposing effects."
+    ]
+  }
+}

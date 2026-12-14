@@ -587,7 +587,9 @@ export const BS13_SCRIPTS: Record<string, CardScript> = {
       on: 'allyAttack',
       levels: ALL2,
       subject: { family: 'วายุนินจา', soul: true },
-      steps: [may('ส่ง Soul Core ของสปิริตที่โจมตีลงแทรช: [Catalyze] สั่งใช้ Soul Burst สีเขียว', [{ do: 'soulToTrash', from: 'subject' }, { do: 'catalyze', color: 'green' }])],
+      // "สามารถส่งโซลคอร์…เพื่อสั่งใช้โซลเบิร์ส" = ต้องทำได้ทั้งสองท่อน: สปิริตที่โจมตียังมีโซลคอร์ (เช่น ยังไม่ได้ส่งไปรีเสิร์ฟด้วยเอฟเฟกต์อื่นก่อน) + มีโซลเบิร์สสีเขียวเซ็ทอยู่
+      // (ผู้เล่นรายงาน 86.8.13: คุวากะสเลเยอร์ส่งโซลคอร์ไปรีเสิร์ฟก่อน แล้ว Catalyze ยังสั่งใช้เบิร์สได้โดยไม่ต้องส่งโซลคอร์)
+      steps: [may('ส่ง Soul Core ของสปิริตที่โจมตีลงแทรช: [Catalyze] สั่งใช้ Soul Burst สีเขียว', [{ do: 'soulToTrash', from: 'subject' }, { do: 'catalyze', color: 'green' }], { all: [{ subjectIs: { soul: true } }, { catalyzable: 'green' }] })],
     },
     { kind: 'trigger', on: 'attack', levels: [2], steps: [may('นำ Soul Core ในรีเสิร์ฟไปวางบนสปิริตของเรา', [{ do: 'moveAllySoul', fromId: 'reserve' }], { soulInReserve: true })] },
   ],

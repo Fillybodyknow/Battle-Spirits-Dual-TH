@@ -703,6 +703,19 @@ describe('BS30 ฟ้า (BS39)', () => {
     expect(s.players.p2.field).not.toContain(v);
   });
 
+  it('กรีด-ด็อก Plunder: การ์ดนอกมือไม่ใช่การ์ดในมือ = ทิ้งไม่ได้ และไม่ฟื้นสภาพ (ผู้เล่นรายงาน 86.8.13)', () => {
+    let s = setup();
+    const g = put(s, 'p1', B('สิบสองจักรพรรดิเทพแห่งปีจอ กรีด-ด็อก'), 4); // Lv3
+    seal(s, 'p1');
+    const out = card(s, 'p2', B('กรีดรีเจกต์'), 'hand');
+    s.shownCards = [out];
+    s = attack(s, g);
+    expect(s.choice?.kind === 'card' && s.choice.candidates.includes(out)).toBe(false);
+    s = resolve(s);
+    expect(s.players.p2.hand).toContain(out);
+    expect(s.cards[g]!.state).toBe('exhausted');
+  });
+
   it('กรีด-ด็อก Plunder + No.41: ใช้ Accel ของสปิริตคู่แข่ง = เงื่อนไข "คู่แข่ง" นับจากผู้ใช้ ไม่ใช่เจ้าของการ์ด (ผู้เล่นแจ้ง 86.8.9)', () => {
     let s = setup();
     const g = put(s, 'p1', B('สิบสองจักรพรรดิเทพแห่งปีจอ กรีด-ด็อก'), 3);

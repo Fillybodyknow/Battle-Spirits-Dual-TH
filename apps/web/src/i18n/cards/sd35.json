@@ -1,0 +1,132 @@
+{
+  "SD35-C010": {
+    "th": "เทพมารกระต่าย",
+    "name": "Rabbit Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): Your opponent cannot activate Bursts.",
+      "[Braved Left] (When Attacking): You can return 1 exhausted opposing Spirit to the bottom of its owner's deck to refresh this Spirit. (Once per turn)"
+    ]
+  },
+  "SD35-C012": {
+    "th": "จัมปิ้งไบนด์",
+    "name": "Jumping Bind",
+    "effects": [
+      "[Soul Burst] After you lose Life: Put 1 core from the Void into your Reserve. Then, you can pay this card's cost to activate its Flash effect.",
+      "Choose one: exhaust 1 opposing Spirit; or exhaust 3 opposing Spirits with cost 3 or less."
+    ]
+  },
+  "SD35-C013": {
+    "th": "ไวลด์ไรด์",
+    "name": "Wild Ride",
+    "effects": [
+      "In [Your End Step], return 1 [Wild Ride] Magic card in your trash to your hand. (Once per turn)",
+      "This turn, 1 of your Spirits gets BP +3000 and gains \"(When Attacking/Blocking) When only an opposing Spirit is destroyed by BP comparison, refresh this Spirit\"."
+    ]
+  },
+  "SD35-C014": {
+    "th": "มิสทรัลฟินิช",
+    "name": "Mistral Finish",
+    "effects": [
+      "[Soul Burst] After one of your Spirits is depleted/destroyed by the opponent: Reveal the top 3 cards of your deck. You can summon any number of green Brave cards and green [Emperor God]/[Ten Crowns] Spirit cards from the revealed cards without paying their costs. Return the cards that were not summoned or remain to the top of your deck in any order. Then, you can pay this card's cost to activate its Flash effect.",
+      "Return 1 exhausted opposing Spirit/Ultimate to its owner's hand. If you do, refresh 1 of your Spirits."
+    ]
+  },
+  "SD35-R015": {
+    "th": "เอเมอโรดแบริเออร์",
+    "name": "Emerald Barrier",
+    "effects": [
+      "Exhaust 2 opposing Spirits. Rush: <White Gem> (While you have a white Gem, the effects below activate) (1 white Gem): This turn, your Life is not reduced by attacks of opposing Spirits/Ultimates with cost 4 or more."
+    ]
+  },
+  "SD35-C011": {
+    "th": "No.46 เกาะเดียร์ไชลด์",
+    "name": "No.46 Deer Child Island",
+    "effects": [
+      "[Either Main Step]: All players, when summoning a Spirit card with cost 5 or less that does not have the [Bee Swarm]/[Bird Talon] family, summon it exhausted.",
+      "[Your Core Step]: You can choose not to put the core from the Void into your Reserve to draw 1 card. This effect does not stack."
+    ]
+  },
+  "SD35-C001": {
+    "th": "เนซาโดวะ",
+    "name": "Nesadowa",
+    "effects": [
+      "This Spirit's color and Gems are also treated as white.",
+      "(When Destroyed by the Opponent): You can send 1 core in your Reserve to your trash to return this Spirit to your hand."
+    ]
+  },
+  "SD35-C002": {
+    "th": "อุซาโคโมริ",
+    "name": "Usakomori",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "Flash [Either Attack Step]: You can send the Soul Core on this Spirit to your trash to return this Spirit to your hand."
+    ]
+  },
+  "SD35-C003": {
+    "th": "สัตว์กระโดดลำดับที่สอง ดร็อปล็อป",
+    "name": "Second Jumping Beast Droplop",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void into your Reserve.",
+      "(When Destroyed by the Opponent): You can send 1 core in your Reserve to your trash to return this Spirit to your hand."
+    ]
+  },
+  "SD35-C004": {
+    "th": "สัตว์นักมวย โอ-กังการ์",
+    "name": "Boxer Beast O-Kangar",
+    "effects": [
+      "While this Spirit has a Soul Core on it: All your [Bee Swarm]/[Bird Talon] Spirits get BP +4000.",
+      "During Seal: All your [Bee Swarm]/[Bird Talon] Spirits get BP +8000. This effect does not stack."
+    ]
+  },
+  "SD35-C005": {
+    "th": "มุซาซาบี",
+    "name": "Musasabi",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "(When Summoned): This turn, this Spirit gets BP +3000."
+    ]
+  },
+  "SD35-C006": {
+    "th": "สัตว์หอกลำดับที่หก ยาริอาราชิ",
+    "name": "Sixth Spear Beast Yariarashi",
+    "effects": [
+      "This Spirit's color and Gems are also treated as white.",
+      "[Your End Step]: Refresh this Spirit.",
+      "(When Destroyed by the Opponent): Return 1 exhausted opposing Spirit to the bottom of its owner's deck."
+    ]
+  },
+  "SD35-C007": {
+    "th": "สัตว์กระโดดลำดับที่สี่ ร็อคเก็ต-เร็กกิส",
+    "name": "Fourth Jumping Beast Rocket-Regis",
+    "effects": [
+      "(When Summoned): Your opponent exhausts 2 of their own Spirits.",
+      "(When Attacking): When this is the first attack during your turn, refresh this Spirit."
+    ]
+  },
+  "SD35-M008": {
+    "th": "ราชาสัตว์กระโดดลำดับที่หก ไลโอ-บิท",
+    "name": "Sixth Jumping Beast King Lio-Bit",
+    "effects": [
+      "[Your Attack Step]: When your [Bee Swarm]/[Bird Talon] Spirit attacks, if your opponent blocks, they must block with 2 Spirits or 2 Ultimates. When that Spirit is blocked, it battles only 1 of them.",
+      "Flash [Either Attack Step]: You can pay 1 cost to return 1 of your [Bee Swarm]/[Bird Talon] Spirits to your hand."
+    ]
+  },
+  "SD35-C009": {
+    "th": "สัตว์กระโดดยักษ์ เฟลมมิชเบส",
+    "name": "Giant Jumping Beast Flamish-Base",
+    "effects": [
+      "After you lose Life: Summon this Spirit card without paying its cost.",
+      "(When Summoned): Return 3 exhausted opposing Spirits to the bottom of their owner's deck in any order.",
+      "[Your Attack Step]: When an attack by one of your [Bee Swarm]/[Bird Talon] Spirits reduces your opponent's Life, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "SD35-X01": {
+    "th": "สิบสองจักรพรรดิเทพแห่งปีเถาะ มิสทรัล-บิท",
+    "name": "Rabbit-Year Twelve Emperor God Mistral-Bit",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only. Then, you can put the Soul Core on this Spirit onto your Life.",
+      "During Seal: Leap (When Attacking/Blocking): You can return 1 exhausted opposing Spirit to its owner's hand to send 1 core from your opponent's Life to their Reserve, and put 1 core from the Void on each of your [Emperor God]/[Ten Crowns] Spirits."
+    ]
+  }
+}

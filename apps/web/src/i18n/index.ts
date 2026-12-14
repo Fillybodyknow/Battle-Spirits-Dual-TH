@@ -17,10 +17,10 @@ export type Lang = 'th' | 'en';
 export const LANG_KEY = 'bs-lang';
 
 /**
- * เปิดให้ผู้เล่นเลือกภาษาหรือยัง · ปิดไว้จนกว่างานแปลการ์ดจะครบ (เจ้าของโปรเจกต์สั่ง 2026-12-14)
- * ปิด = เว็บจริงเป็นไทยเสมอ + ซ่อนปุ่มสลับภาษา · dev server ยังสลับได้ (ทดสอบงานแปล) · เปิดใช้: เปลี่ยนเป็น true
+ * เปิดให้ผู้เล่นเลือกภาษาหรือยัง · แปลการ์ดครบแล้ว = เปิดบนเว็บจริง (เจ้าของโปรเจกต์สั่ง 2026-12-14)
+ * ปิด (false) = เว็บจริงเป็นไทยเสมอ + ซ่อนปุ่มสลับภาษา
  */
-export const LANG_SWITCH = import.meta.env?.DEV === true;
+export const LANG_SWITCH: boolean = true;
 
 function readLang(): Lang {
   if (!LANG_SWITCH) return 'th';

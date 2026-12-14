@@ -1,0 +1,687 @@
+{
+  "BS36-R057": {
+    "th": "เทพมารเพลิง",
+    "name": "Flame Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): Draw 1 card.",
+      "[Braved Left] (When Attacking): Put 1 core from the Void on 1 of your Spirits."
+    ]
+  },
+  "BS36-C060": {
+    "th": "เทพมารหมาป่า",
+    "name": "Wolf Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): This Spirit gets BP +5000.",
+      "[Braved Left] (When Blocking): This Spirit gets BP +5000."
+    ]
+  },
+  "BS36-M061": {
+    "th": "เทพมารเงินวิญญาณ",
+    "name": "Spirit-Silver Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): This Spirit cannot be blocked by opposing Spirits that are not Braved.",
+      "[Braved Left] (When Attacking): This Spirit cannot be blocked by opposing LV1/LV2 Spirits."
+    ]
+  },
+  "BS36-C058": {
+    "th": "เทพมารภูต",
+    "name": "Sprite Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): Send 1 core from an opposing Spirit to your opponent's Reserve.",
+      "[Braved Left] (When Attacking): This turn, 1 opposing Spirit gets BP -5000. Destroy a Spirit that became BP0 by this effect."
+    ]
+  },
+  "BS36-R059": {
+    "th": "เทพมารเขี้ยว",
+    "name": "Fang Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): When this Spirit's attack reduces your opponent's Life, send 1 core from your opponent's Life to their Reserve.",
+      "[Braved Left] (When Attacking): Destroy 1 opposing Spirit with 5000 BP or less."
+    ]
+  },
+  "BS36-R062": {
+    "th": "เทพมารพุดดิ้ง",
+    "name": "Pudding Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): You can summon 1 Spirit card with cost 3 or less from your hand/trash without paying its cost.",
+      "[Braved Left] (When Attacking): This turn, all your Spirits with cost 7 or less get BP +5000."
+    ]
+  },
+  "BS36-C063": {
+    "th": "เทพมารสวรรค์",
+    "name": "Heavenly Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): Destroy 1 opposing Spirit with 6000 BP or less. If you do, destroy 1 opposing Nexus.",
+      "[Braved Left] (When Attacking): This turn, 1 opposing Spirit gets BP -4000."
+    ]
+  },
+  "BS36-C064": {
+    "th": "เทพมารกุ้ง",
+    "name": "Shrimp Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): Draw 2 cards. Then, discard 2 cards from your hand.",
+      "[Braved Left] (When Attacking): Designate 1 opposing Spirit. This turn, that Spirit cannot block."
+    ]
+  },
+  "BS36-R065": {
+    "th": "เทพมารสำริด",
+    "name": "Bronze Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): Discard the top 3 cards of your opponent's deck.",
+      "[Braved Left] (When Attacking): Return 1 opposing Spirit with cost 4 or less to the top of its owner's deck."
+    ]
+  },
+  "BS36-R072": {
+    "th": "เฟลมแบริเคด",
+    "name": "Flame Barricade",
+    "effects": [
+      "Destroy all opposing Spirits with 3000 BP or less. During Seal: Also, this battle, 1 of your [Emperor God]/[Ten Crowns] Spirits is not destroyed by BP comparison."
+    ]
+  },
+  "BS36-C075": {
+    "th": "ดรีมแบริเออร์",
+    "name": "Dream Barrier",
+    "effects": [
+      "Return 1 opposing Spirit to its owner's hand. While 1 [Imagine] Brave is Braved with 2 of your Spirits, also, this turn, your Life does not decrease."
+    ]
+  },
+  "BS36-R073": {
+    "th": "พอยซันเบรธ",
+    "name": "Poison Breath",
+    "effects": [
+      "This turn, your Life does not decrease from attacks by opposing Spirits that have 1 core. During Seal: Also, send cores from all opposing Spirits to your opponent's Reserve until each has 1 core."
+    ]
+  },
+  "BS36-R074": {
+    "th": "โซนิคไบนด์",
+    "name": "Sonic Bind",
+    "effects": [
+      "Exhaust all opposing Spirits that are not Braved. If a Soul Core was used to pay the cost, also exhaust 1 opposing Braved Spirit."
+    ]
+  },
+  "BS36-R076": {
+    "th": "บอมบีม",
+    "name": "Bombeam",
+    "effects": [
+      "After one of your Spirits is depleted/destroyed by the opponent: Return 2 [Processed]/[Gandharva]/[Songbird] Spirit cards from your trash to your hand. Then, you can pay this card's cost to activate its Flash effect.",
+      "This turn, 1 opposing Spirit gets BP -6000. Destroy a Spirit that became BP0 by this effect."
+    ]
+  },
+  "BS36-C077": {
+    "th": "ไวลด์แครช",
+    "name": "Wild Crash",
+    "effects": [
+      "Destroy 1 opposing Brave that is currently Braved. During Seal: Also, this turn, when one of your [Blazing Indigo] Spirits is blocked, discard the top 3 cards of your opponent's deck."
+    ]
+  },
+  "BS36-C066": {
+    "th": "No.31 เบิร์ดฮันติ้ง",
+    "name": "No.31 Bird Hunting",
+    "effects": [
+      "[Your Attack Step]: All your Braved Spirits get BP +5000. While this Nexus has a Soul Core on it, all your Spirits get BP +5000 instead.",
+      "When your Life is reduced by the opponent: Choose one: destroy 1 opposing Spirit with 7000 BP or less; or destroy 1 opposing [Bird Talon]/[Songbird] Spirit with 10000 BP or less."
+    ]
+  },
+  "BS36-R069": {
+    "th": "No.28 โซลเจอร์สโตร์เฮาส์",
+    "name": "No.28 Soldier Storehouse",
+    "effects": [
+      "(When Deployed): Reveal the top 4 cards of your deck. Add 1 Brave card from among them to your hand. When a Soul Core was used to pay the cost to deploy this Nexus, also add 1 [Mechanoid] Spirit card from among them to your hand. Then, send the remaining cards to the trash.",
+      "[Opponent's Attack Step]: When an opposing Spirit attacks, put 1 core from the Void on 1 of your [Mechanoid] Spirits."
+    ]
+  },
+  "BS36-C067": {
+    "th": "No.16 ริชเมาน์เทน",
+    "name": "No.16 Rich Mountain",
+    "effects": [
+      "When one of your [Death Dragon] Spirits is depleted/destroyed by the opponent: Draw 1 card.",
+      "During Seal: When one of your [Emperor God]/[Ten Crowns] Spirits is destroyed by an opposing effect, you can discard 1 card from your hand to have that Spirit stay on the field exhausted."
+    ]
+  },
+  "BS36-C068": {
+    "th": "No.8 ธอร์นคาสเซิล",
+    "name": "No.8 Thorn Castle",
+    "effects": [
+      "[Your End Step]: Refresh all your Braved Spirits with cost 7 or less. While this Nexus has a Soul Core on it, also refresh all your Spirits with cost 3 or less.",
+      "[Opponent's Attack Step]: When an opposing Spirit that is not Braved attacks, exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS36-C070": {
+    "th": "No.29 แอปเปิลกู้ด",
+    "name": "No.29 Apple Good",
+    "effects": [
+      "All your [Processed] Spirits get BP +3000.",
+      "[Your Turn]: While this Nexus has a Soul Core on it, all opposing Spirits with cost 3/6/9 lose all effects and cannot gain additional ones."
+    ]
+  },
+  "BS36-R071": {
+    "th": "No.47 ออฟฟิงโรป",
+    "name": "No.47 Offering Rope",
+    "effects": [
+      "[Opponent's Attack Step]: When an opposing Spirit that is not Braved is about to attack, your opponent must send 1 core from their Reserve to their trash, or else it cannot attack.",
+      "During Seal: [Your Attack Step]: While one of your [Blazing Indigo] Spirits is attacking, your opponent cannot use Magic cards."
+    ]
+  },
+  "BS36-C001": {
+    "th": "สึโนะวีเซล",
+    "name": "Tsuno-Weasel",
+    "effects": [
+      "[Your Attack Step]: All your Spirits that are Braved with a Brave without a Gem get BP +3000.",
+      "(When Attacking): Destroy 1 opposing Spirit with 5000 BP or less."
+    ]
+  },
+  "BS36-C002": {
+    "th": "แกลดิเอเตอร์ดราก้อน",
+    "name": "Gladiator Dragon",
+    "effects": [
+      "(When Summoned): You can reveal the top 5 cards of your deck. Add 1 Spirit card with \"Five Sages Dragon Emperor\" in its card name from among them to your hand. Send the remaining cards to the trash.",
+      "(When Attacking): Destroy 1 opposing Nexus."
+    ]
+  },
+  "BS36-R003": {
+    "th": "ม้าลำดับที่เก้า ทราเคเนอร์",
+    "name": "Ninth Horse Trakehner",
+    "effects": [
+      "All your [Emperor God]/[Ten Crowns] Spirits cannot be returned from the field to the hand/deck by opposing effects.",
+      "(When Attacking): Draw 1 card. During Seal: Also, draw 1 more card."
+    ]
+  },
+  "BS36-C004": {
+    "th": "ฮาฟลิงกัม",
+    "name": "Haflingam",
+    "effects": [
+      "(When Summoned): You can summon 1 [Imagine] Brave card from your hand without paying its cost. When a Brave without a Gem is summoned by this effect, destroy 1 opposing Nexus."
+    ]
+  },
+  "BS36-R005": {
+    "th": "กอร์โกซอรัส",
+    "name": "Gorgosaurus",
+    "effects": [
+      "[Your Attack Step]: All your Spirits that are Braved with a Brave without a Gem gain 1 additional red Gem.",
+      "(When Attacking): Destroy 1 opposing Spirit with 8000 BP or less."
+    ]
+  },
+  "BS36-C006": {
+    "th": "สัตว์ลาวา โวลรัส",
+    "name": "Lava Beast Walrus",
+    "effects": []
+  },
+  "BS36-C007": {
+    "th": "จักรพรรดิมังกรห้าปราชญ์ ฮาเดรียนัส",
+    "name": "Five Sages Dragon Emperor Hadrianus",
+    "effects": [
+      "You can summon this Spirit card in your hand as cost 5.",
+      "(When Summoned): When summoned by paying this card's original cost, deploy up to 3 Nexus cards from your hand/trash without paying their costs.",
+      "All your Spirits with \"Five Sages Dragon Emperor\" in their card names are treated as being at their own highest level."
+    ]
+  },
+  "BS36-M008": {
+    "th": "จักรพรรดิมังกรห้าปราชญ์ ปิอุส",
+    "name": "Five Sages Dragon Emperor Pius",
+    "effects": [
+      "You can summon this Spirit card in your hand as cost 5.",
+      "(When Summoned): When summoned by paying this card's original cost, destroy any number of opposing Spirits with a total BP of 15000 or less.",
+      "[Opponent's Attack Step]: When an opposing Spirit attacks, you can return 1 of your Spirits with \"Five Sages Dragon Emperor\" in its card name to your hand to destroy any number of opposing Spirits with a total BP equal to or less than the BP of the returned Spirit."
+    ]
+  },
+  "BS36-C009": {
+    "th": "จักรพรรดิมังกรห้าปราชญ์ เนอร์วา",
+    "name": "Five Sages Dragon Emperor Nerva",
+    "effects": [
+      "You can summon this Spirit card in your hand as cost 5.",
+      "(When Summoned): When summoned by paying this card's original cost, exhaust all opposing Spirits.",
+      "(When Attacking): Choose one: destroy 1 Brave of an opposing Braved Spirit; or destroy 1 opposing Nexus."
+    ]
+  },
+  "BS36-R010": {
+    "th": "จักรพรรดิมังกรห้าปราชญ์ ทราจานุส",
+    "name": "Five Sages Dragon Emperor Trajanus",
+    "effects": [
+      "You can summon this Spirit card in your hand as cost 5.",
+      "(When Summoned): When summoned by paying this card's original cost, for each 1 of your Spirits with \"Five Sages Dragon Emperor\" in its card name, put 1 core from your trash onto your Life. (Your Life can have at most 5 cores.)",
+      "(When Attacking): You can attack by designating 1 opposing Spirit."
+    ]
+  },
+  "BS36-XCP01": {
+    "th": "สัตว์สวรรค์ลำดับที่เจ็ด เรเดียนท์-เพกาซัส",
+    "name": "Seventh Heavenly Beast Radiant-Pegasus",
+    "effects": [
+      "(When Summoned): You can reveal the top 5 cards of your deck. Add 1 Brave card and 1 [Emperor God] Spirit card from among them to your hand. Send the remaining cards to the trash.",
+      "(When Attacking): You can attack by designating 1 opposing Spirit. When blocked by an opposing Spirit with 10000 BP or less, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS36-X01": {
+    "th": "จักรพรรดิมังกรห้าปราชญ์ ออเรลิอุส",
+    "name": "Five Sages Dragon Emperor Aurelius",
+    "effects": [
+      "You can summon this Spirit card in your hand as cost 5.",
+      "(When Summoned): When summoned by paying this card's original cost, destroy all opposing Spirits/Ultimates. Then, summon any number of Spirit cards with \"Five Sages Dragon Emperor\" in their card names from your trash without paying their costs, treating them as having paid their original costs.",
+      "(When Attacking): Destroy 1 opposing Spirit/Ultimate with 6000 BP or more."
+    ]
+  },
+  "BS36-C029": {
+    "th": "บีม-อะแคท",
+    "name": "Beam-Acat",
+    "effects": [
+      "While Braved with a Brave without a Gem, this Spirit is unaffected by effects of opposing Spirits."
+    ]
+  },
+  "BS36-C030": {
+    "th": "เซเบอร์-โฟเนอุส",
+    "name": "Saber-Phoneus",
+    "effects": [
+      "(When Attacking): Return 1 opposing Spirit with cost 5 or less to its owner's hand."
+    ]
+  },
+  "BS36-C031": {
+    "th": "สมิงจักรกลลำดับที่สอง อินโดโคเทริอุมาร์",
+    "name": "Second Mech Beast Indricotherium",
+    "effects": [
+      "Heavy Shield: Red/Yellow — This Spirit is unaffected by effects of your opponent's red/yellow Spirits/Braves/Nexuses/Magic.",
+      "(At the Start of the Opponent's Attack Step): You can designate 1 opposing Spirit. That Spirit must attack first this step if able."
+    ]
+  },
+  "BS36-C032": {
+    "th": "อาคาชิกการ์ด",
+    "name": "Akashiguard",
+    "effects": [
+      "This Spirit and all your Spirits that are Braved with a Brave without a Gem gain \"Heavy Shield: Purple/Green — This Spirit is unaffected by effects of your opponent's purple/green Spirits/Braves/Nexuses/Magic.\"",
+      "[Opponent's Attack Step]: All your [Mechanoid]/[Mech Beast] Spirits get BP +5000."
+    ]
+  },
+  "BS36-R033": {
+    "th": "จักรกลรบลำดับที่สี่ เฮอร์วอร์",
+    "name": "Fourth Battle Mech Herwar",
+    "effects": [
+      "[Opponent's Attack Step]: This Spirit and all your [Fourth Battle Mech Truud] can block even while exhausted.",
+      "This Spirit and all your [Fourth Battle Mech Truud] gain \"Heavy Shield: Purple/Yellow/Blue — This Spirit is unaffected by effects of your opponent's purple/yellow/blue Spirits/Braves/Nexuses/Magic.\""
+    ]
+  },
+  "BS36-R034": {
+    "th": "จักรกลรบลำดับที่สี่ ทรูด",
+    "name": "Fourth Battle Mech Truud",
+    "effects": [
+      "[Your Attack Step]: When this Spirit or your [Fourth Battle Mech Herwar] attacks, return 1 opposing Spirit that is not Braved to its owner's hand.",
+      "This Spirit and all your [Fourth Battle Mech Herwar] gain \"Heavy Shield: Red/Green/White — This Spirit is unaffected by effects of your opponent's red/green/white Spirits/Braves/Nexuses/Magic.\""
+    ]
+  },
+  "BS36-C035": {
+    "th": "ไจแอนท์-แพนการ์ด",
+    "name": "Giant-Pangard",
+    "effects": []
+  },
+  "BS36-M036": {
+    "th": "สมิงจักรกลลำดับที่สอง ดริลลาสมอส",
+    "name": "Second Mech Beast Drillasmos",
+    "effects": [
+      "[Opponent's Attack Step]: This Spirit can block even while exhausted. During Seal: Also, when this Spirit destroys only opposing Spirits by BP comparison, send 1 core from your opponent's Life to their Reserve.",
+      "(At the Start of the Opponent's Attack Step): Designate any number of opposing Spirits. This turn, all those Spirits must attack if able."
+    ]
+  },
+  "BS36-C037": {
+    "th": "แกทลิ่งโพลาร์",
+    "name": "Gatling Polar",
+    "effects": [
+      "[Your Attack Step]: All your Spirits that are Braved with a Brave without a Gem cannot be blocked by opposing Spirits."
+    ]
+  },
+  "BS36-X04": {
+    "th": "เทพรวมร่างจักรกลลำดับที่หก แมมโม-อีจิส",
+    "name": "Sixth Mech Combined God Mammo-Aegis",
+    "effects": [
+      "(When Summoned): For each 1 card in your opponent's hand, put 1 core from the Void on this Spirit.",
+      "(When Attacking): While Braved with an [Imagine] Brave, you can return 1 opposing Spirit to its owner's hand to refresh this Spirit.",
+      "Ultra Shield: Purple — This Spirit is unaffected by purple effects of your opponent."
+    ]
+  },
+  "BS36-XX01": {
+    "th": "มังกรต้นกำเนิดแห่งหิมะ เมโทรโพลิสตา",
+    "name": "Origin Dragon of Snow Metropolista",
+    "effects": [
+      "[Opponent's Turn]: When your opponent is about to use a Magic effect or a Burst effect, you can discard the top 3 cards of your deck to nullify that effect. (Once per turn)",
+      "During Seal: After your Attack Step ends, enter your Refresh Step.",
+      "During Seal: This Spirit is unaffected by opposing effects."
+    ]
+  },
+  "BS36-XX02": {
+    "th": "มังกรต้นกำเนิดแห่งสีฟ้า แพนเจีย",
+    "name": "Origin Dragon of Blue Pangaea",
+    "effects": [
+      "All your Nexuses are unaffected by opposing effects.",
+      "[Either Attack Step]: All your Nexuses with 1 or more cores on them lose their effects as Nexuses and are treated as Spirits with \"cost 6 / family [Ten Crowns] / LV1 BP20000 / no effects\".",
+      "During Seal: This Spirit is unaffected by opposing effects."
+    ]
+  },
+  "BS36-C011": {
+    "th": "อุโรดร้า",
+    "name": "Urodra",
+    "effects": [
+      "When one of your [Death Dragon] Spirits is summoned: Send 1 core from an opposing Spirit to your opponent's Reserve.",
+      "This Spirit gets BP +3000."
+    ]
+  },
+  "BS36-C012": {
+    "th": "สตีมสเนค",
+    "name": "Steam Snake",
+    "effects": [
+      "All your Spirits that are Braved with a Brave without a Gem will not be exhausted by opposing effects."
+    ]
+  },
+  "BS36-R013": {
+    "th": "มังกรสี่อัศวินลำดับที่ห้า เรดไรเดอร์",
+    "name": "Fifth Four Knights Dragon Red Rider",
+    "effects": [
+      "(When Summoned): Draw 1 card.",
+      "(When Attacking): For each 1 of your [Emperor God]/[Ten Crowns] Spirits, send 1 core from 1 opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BS36-C014": {
+    "th": "ปลาควันม่วง",
+    "name": "Purple Smoke Fish",
+    "effects": [
+      "(When Attacking): Send 2 cores from 1 opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BS36-M015": {
+    "th": "มังกรยมทูตลำดับที่เก้า เจ็ท-เดอะ-ริปเปอร์",
+    "name": "Ninth Reaper Dragon Jet-the-Ripper",
+    "effects": [
+      "(When Attacking): You can destroy 1 opposing Spirit with 2 cores or less to draw 1 card.",
+      "During Seal: When an opposing Spirit is depleted/destroyed by an effect of one of your [Death Dragon] Spirits, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS36-M016": {
+    "th": "มังกรสี่อัศวินลำดับที่ห้า ไวท์ไรเดอร์",
+    "name": "Fifth Four Knights Dragon White Rider",
+    "effects": [
+      "(When Summoned): Send 2 cores from opposing Spirits/Ultimates to your opponent's Reserve.",
+      "[Your Main Step]: When you summon a [Death Dragon] Spirit card/Brave card, you can use non-Soul Cores in your opponent's Reserve to pay the cost."
+    ]
+  },
+  "BS36-C017": {
+    "th": "สกัลดราก้อน",
+    "name": "Skull Dragon",
+    "effects": [
+      "(When Attacking): Send 2 cores from 1 opposing Spirit to your opponent's Reserve and return 1 [Death Dragon]/[Undead] Spirit card from your trash to your hand."
+    ]
+  },
+  "BS36-R018": {
+    "th": "ยักษ์ควันม่วงลำดับที่สาม",
+    "name": "Third Purple Smoke Ogre",
+    "effects": [
+      "After one of your Spirits is depleted/destroyed by the opponent: Destroy 1 exhausted opposing Spirit/Ultimate and 1 Brave of an opposing Braved Spirit. After this effect resolves, summon this Spirit card without paying its cost.",
+      "When this card is set and is discarded by your opponent, you can activate its Burst ignoring its condition.",
+      "(When Attacking/Blocking): This Spirit gets BP +5000."
+    ]
+  },
+  "BS36-C019": {
+    "th": "ฟลูออไรต์-ดราก้อน",
+    "name": "Fluorite-Dragon",
+    "effects": []
+  },
+  "BS36-X02": {
+    "th": "สิบสองจักรพรรดิเทพแห่งปีมะโรง อุโรโวเรียส",
+    "name": "Dragon-Year Twelve Emperor God Ouroborius",
+    "effects": [
+      "Seal (When Summoned): You can put the Soul Core in your Reserve onto your Life.",
+      "During Seal: Curse Bind [Opponent's Turn]: At the start of each of your opponent's steps, you can send 1 core from your opponent's Reserve/Spirits to their trash.",
+      "[Your Turn]: When one of your [Emperor God]/[Ten Crowns] Spirits is depleted/destroyed by the opponent, for each 1 Spirit that was depleted/destroyed, send 1 core from your opponent's Life to the Void."
+    ]
+  },
+  "BS36-C020": {
+    "th": "วิหคบริวาร ฮิซุย",
+    "name": "Retainer Bird Hisui",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "(When Summoned): Choose one: this Spirit can be Braved with 1 of your Braves on the field; or you can swap this Spirit with 1 Braved Spirit."
+    ]
+  },
+  "BS36-C021": {
+    "th": "มนุษย์ผึ้ง บัมเบิล-บี",
+    "name": "Beeman Bumble-Bee",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on this Spirit.",
+      "(When Attacking): While Braved with a Brave without a Gem, exhaust 2 opposing Spirits."
+    ]
+  },
+  "BS36-C022": {
+    "th": "อัศวินลำดับที่สอง เพริการ์ด",
+    "name": "Second Knight Perigard",
+    "effects": [
+      "Cores on all your [Emperor God]/[Ten Crowns] Spirits will not be reduced by the opponent to 2 cores or less.",
+      "(When Attacking): Put 1 core from the Void on this Spirit. During Seal: Also, exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS36-R023": {
+    "th": "มนุษย์ผึ้งลำดับที่หก มอน-ฮอร์เน็ต-บี",
+    "name": "Sixth Beeman Mon-Hornet-Bee",
+    "effects": [
+      "[Either Attack Step]: When one of your Spirits that is Braved with a Brave without a Gem destroys only opposing Spirits by BP comparison, refresh that Spirit.",
+      "(When Attacking): While Braved with an [Imagine] Brave, put 2 cores from the Void into your Reserve."
+    ]
+  },
+  "BS36-C024": {
+    "th": "มนุษย์ผึ้ง คาร์เพนต้า-บี",
+    "name": "Beeman Carpenta-Bee",
+    "effects": [
+      "(When Summoned): You can summon 1 Brave without a Gem card from your hand without paying its cost. When an [Imagine] Brave is summoned by this effect, exhaust 2 opposing Spirits."
+    ]
+  },
+  "BS36-C025": {
+    "th": "นินจาเขี้ยวพิสดาร ชีตาห์",
+    "name": "Strange-Fang Ninja Cheetah",
+    "effects": []
+  },
+  "BS36-M026": {
+    "th": "หัวหน้าอัศวินลำดับที่สี่ อินุวัชเชอร์",
+    "name": "Fourth Knight Captain Inuwasher",
+    "effects": [
+      "After one of your Spirits is depleted/destroyed by the opponent: Exhaust 1 opposing Spirit, and you can summon 1 [Emperor God] Spirit card from your trash that was depleted/destroyed when this Burst was activated without paying its cost. After this effect resolves, summon this Spirit card without paying its cost.",
+      "(When Attacking/Blocking): When the battle ends, you can set this Spirit as a Burst to put 1 core from the Void into your Reserve."
+    ]
+  },
+  "BS36-R027": {
+    "th": "นินจาพเนจร นิจิโร่",
+    "name": "Wandering Ninja Nijiro",
+    "effects": [
+      "(When Summoned): You can reveal the top 4 cards of your deck. Summon any number of Spirit cards with cost 3 or less from among them without paying their costs. Discard the remaining cards to the trash.",
+      "[Your Attack Step]: When the attack of one of your Braved Spirits reduces your opponent's Life, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS36-C028": {
+    "th": "มนุษย์ผึ้ง ฮาร์คิรี-บี",
+    "name": "Beeman Harkiri-Bee",
+    "effects": [
+      "This Spirit card in your deck is treated as having cost 3.",
+      "This Spirit can be Braved with a Brave without a Gem, ignoring Brave conditions."
+    ]
+  },
+  "BS36-XCP02": {
+    "th": "อัศวินลำดับที่สี่ เวดจ์เทล",
+    "name": "Fourth Knight Wedgetail",
+    "effects": [
+      "(When Summoned): You can reveal the top 5 cards of your deck. Add 1 each of a Brave card and an [Emperor God] Spirit card from among them to your hand. Discard the remaining cards to the trash.",
+      "[Your Attack Step]: When the attack of one of your green Braved Spirits reduces your opponent's Life, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS36-X03": {
+    "th": "ผู้กล้าความเร็วลำดับที่แปด โซนิควอสป์-เอ",
+    "name": "Eighth Speed Hero Sonic Wasp-A",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "(When Summoned): Choose 1 card type. Remove all cards of that type in all players' trashes from the game.",
+      "(When Attacking/Blocking): Put 1 core from the Void on this Spirit. When the battle ends, you can return this Spirit to your hand."
+    ]
+  },
+  "BS36-C038": {
+    "th": "ฮังเกียวรอน",
+    "name": "Hangyouron",
+    "effects": [
+      "(When Attacking): This turn, 1 opposing Spirit gets BP -5000. Destroy a Spirit that became BP0 by this effect."
+    ]
+  },
+  "BS36-C039": {
+    "th": "ฟรุตเซล โมโมพีช",
+    "name": "Fruitsel Momo Peach",
+    "effects": [
+      "When this Spirit card is discarded from the deck by an opposing \"deck discard effect\", you can put all cards in your trash on the bottom of your deck in any order.",
+      "The decks of all players will not be discarded."
+    ]
+  },
+  "BS36-C040": {
+    "th": "วูล์ฟบอย",
+    "name": "Wolf Boy",
+    "effects": [
+      "While this Spirit card is in your hand, when one of your Braves without a Gem is summoned, you can summon this Spirit card without paying its cost."
+    ]
+  },
+  "BS36-R041": {
+    "th": "แจ็คโอแลนเทิร์น",
+    "name": "Jack-o'-Lantern",
+    "effects": [
+      "While this Spirit card is being summoned, all opposing Spirits lose all effects.",
+      "(When Depleted/Destroyed by the Opponent): Draw 1 card.",
+      "[Your Main Step]: You can exhaust this Spirit to designate 1 opposing Spirit. This turn, that Spirit loses all effects and cannot gain additional ones."
+    ]
+  },
+  "BS36-C042": {
+    "th": "ภูตแห่งรสเลิศ ซันเดย์",
+    "name": "Sprite of Fine Taste Sundae",
+    "effects": []
+  },
+  "BS36-R043": {
+    "th": "เจ้าหญิงแอบเที่ยว สุเซริ",
+    "name": "Sneaking-Out Princess Suzeri",
+    "effects": [
+      "(When Summoned): You can discard 1 Magic card from your hand/Removed Zone to draw 2 cards.",
+      "(When Attacking): You can use 1 yellow Magic card from your hand/Removed Zone at Flash timing without paying its cost. If that card has a Burst effect, you can use the Burst effect instead of the Flash effect."
+    ]
+  },
+  "BS36-C044": {
+    "th": "ฟรุตเซล ลา-ฟรองซ์",
+    "name": "Fruitsel La-France",
+    "effects": [
+      "Mealtiply: Cost 5 or less (When Summoned): You can reveal the top 2 cards of your deck. You can summon 1 [Processed] Spirit card with cost 5 or less from among them without paying its cost. Discard the cards you do not summon and the remaining cards."
+    ]
+  },
+  "BS36-R045": {
+    "th": "ภูตแห่งรสเลิศ ซูเซ็ตต์",
+    "name": "Sprite of Fine Taste Suzette",
+    "effects": [
+      "After you lose Life: Reveal the top 5 cards of your deck. Add all Brave cards without a Gem from among them to your hand. Discard the remaining cards. After this effect resolves, summon this Spirit card without paying its cost.",
+      "When one of your Braves without a Gem is summoned: You can use the Mealtiply of 1 of your Spirits."
+    ]
+  },
+  "BS36-C046": {
+    "th": "บอนตัน",
+    "name": "Bonton",
+    "effects": [
+      "Mealtiply: Cost 6 or less (When Summoned): You can reveal the top 2 cards of your deck. You can summon 1 [Processed] Spirit card with cost 6 or less from among them without paying its cost. Discard the cards you do not summon and the remaining cards.",
+      "(When Depleted/Destroyed by the Opponent): You can use this Spirit's Mealtiply."
+    ]
+  },
+  "BS36-M047": {
+    "th": "ฟรุตเซล เคียว-ฮอร์น",
+    "name": "Fruitsel Kyo-Horn",
+    "effects": [
+      "This Spirit card revealed by Mealtiply is treated as having cost 4.",
+      "[Your Main Step]: When one of your Spirits uses Mealtiply, return 1 opposing Spirit with cost equal to or less than the total cost of the cards revealed by that effect to its owner's hand.",
+      "[Your Attack Step]: All your [Processed]/[Gandharva] Spirits cannot be blocked by opposing LV2/LV3 Spirits."
+    ]
+  },
+  "BS36-X05": {
+    "th": "เจ้าหญิงภูตแห่งรสเลิศ ฟรอมาจ",
+    "name": "Sprite Princess of Fine Taste Fromage",
+    "effects": [
+      "You can summon this Spirit card revealed by Mealtiply without paying its cost.",
+      "When one of your [Gandharva]/[Processed] Spirits is destroyed by an opposing effect, you can have that Spirit stay on the field in the same state.",
+      "[Your Main Step]: When you summon a Spirit with Mealtiply, return to your hand all cards that Mealtiply put into the trash."
+    ]
+  },
+  "BS36-C048": {
+    "th": "อุริมาจิโร่",
+    "name": "Urimajiro",
+    "effects": []
+  },
+  "BS36-C049": {
+    "th": "คาโมโนะ เก็นไน",
+    "name": "Kamono Gennai",
+    "effects": [
+      "[Either Attack Step]: When your opponent's deck is discarded, draw 1 card. Then, discard 1 card from your hand."
+    ]
+  },
+  "BS36-C050": {
+    "th": "สัตว์ดีเดือดลำดับที่สอง คาบาคูดะ",
+    "name": "Second Blazing-Indigo Beast Kabakuda",
+    "effects": [
+      "[Your Main Step]: When one of your [Emperor God]/[Ten Crowns] Spirits is summoned, put 1 core from the Void on this Spirit. (Once per turn)"
+    ]
+  },
+  "BS36-C051": {
+    "th": "ทานุบีท",
+    "name": "Tanubeat",
+    "effects": [
+      "(When Blocking): Discard the top 3 cards of your opponent's deck. For each 1 Spirit card discarded by this effect, this Spirit gets BP +5000."
+    ]
+  },
+  "BS36-C052": {
+    "th": "สัตว์ดีเดือดลำดับที่สิบ บาบิเรเซอร์",
+    "name": "Tenth Blazing-Indigo Beast Babirazor",
+    "effects": [
+      "[Either Attack Step]: When one of your [Blazing Indigo] Spirits attacks/blocks, discard the top 2 cards of your opponent's deck.",
+      "During Seal: [Your Attack Step]: While one of your [Emperor God]/[Ten Crowns] Spirits is attacking, your opponent cannot activate Bursts unless they pay the cost of that card."
+    ]
+  },
+  "BS36-R053": {
+    "th": "สัตว์แปลกประหลาดลำดับที่แปด ทวินเฮดไลอ้อน",
+    "name": "Eighth Strange Beast Twinhead Lion",
+    "effects": [
+      "While you have 3 or fewer cards in your hand, this Spirit cannot be destroyed by opposing effects and its cores cannot be removed by the opponent.",
+      "While you have 2 or fewer cards in your hand, this Spirit gets BP +10000 and gains 1 additional blue Gem.",
+      "(When Attacking): If you have 1 or fewer cards in your hand, destroy any number of opposing Spirits/Ultimates with a total cost of 10 or less."
+    ]
+  },
+  "BS36-C054": {
+    "th": "สเนคิริน",
+    "name": "Snakirin",
+    "effects": [
+      "(When Attacking): Discard any number of cards from your hand. For each 1 card discarded, destroy 1 opposing Spirit with cost 5 or less.",
+      "(When Attacking): If you have 0 cards in your hand, look at 1 of your opponent's Bursts. If it is a non-blue card, discard that Burst."
+    ]
+  },
+  "BS36-R055": {
+    "th": "เบนเท็นฮิเมะ สรัสวตี",
+    "name": "Benten-hime Saraswati",
+    "effects": [
+      "(When Summoned): Reveal the top 5 cards of your deck. Add 2 Spirit cards with \"Myouou\" in their card names and different card names from among them to your hand. Discard the remaining cards.",
+      "All [Fujin Myouou]/[Raijin Myouou] cards in your hand are treated as having cost 3.",
+      "(When Attacking): Destroy 1 opposing Spirit with cost 6/9/12."
+    ]
+  },
+  "BS36-M056": {
+    "th": "สัตว์ดีเดือดลำดับที่สิบ กริซแครช",
+    "name": "Tenth Blazing-Indigo Beast Grizzcrush",
+    "effects": [
+      "When this Spirit card in your hand is discarded from your hand by your effect, you can summon it without paying its cost instead of putting it into your trash.",
+      "During Seal: (When Attacking): Discard the top 7 cards of your opponent's deck. When a Magic card is discarded by this effect, destroy 1 opposing Spirit with the highest cost."
+    ]
+  },
+  "BS36-X06": {
+    "th": "สิบสองจักรพรรดิเทพแห่งปีกุน คาลามิตี้-โบอา",
+    "name": "Boar-Year Twelve Emperor God Calamity-Boar",
+    "effects": [
+      "Seal (When Attacking): You can put the Soul Core on this Spirit onto your Life.",
+      "During Seal: Stampede (When Attacking): Attack by designating 1 opposing Spirit with the lowest cost. When you destroy the blocking Spirit, designate 1 opposing Spirit with the lowest cost to block next. (Choose the lowest-cost one among those that can be chosen, not counting Spirits that are unaffected.)",
+      "[Your Attack Step]: When a Spirit that blocked one of your [Emperor God]/[Ten Crowns] Spirits is depleted/destroyed, discard the top 8 cards of your opponent's deck."
+    ]
+  }
+}

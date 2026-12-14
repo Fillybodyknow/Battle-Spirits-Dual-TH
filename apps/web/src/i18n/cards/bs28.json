@@ -1,0 +1,737 @@
+{
+  "BS37-R072": {
+    "th": "เทพมารหมี",
+    "name": "Demon God Bear",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] True-Rage (When Attacking): Your opponent must block with a Spirit/Ultimate if able.",
+      "[Braved Left] (When Attacking): Return 1 opposing Spirit with 5000 BP or less to its owner's hand, and put 1 core from the Void on one of your Spirits."
+    ]
+  },
+  "BS37-R075": {
+    "th": "เทพมารโขกหัว",
+    "name": "Demon God Headbutt",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): You can destroy 1 opposing Spirit/Ultimate with cost 6 or less to put 1 core from the Void on one of your Spirits.",
+      "[Braved Left] (When Attacking): You can return 1 opposing Spirit/Ultimate with cost 7 or more to its owner's hand to put 1 core from the Void on one of your Spirits."
+    ]
+  },
+  "BS37-R077": {
+    "th": "เทพมารช้าง",
+    "name": "Demon God Elephant",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): Destroy 1 opposing Spirit with cost 4 or less. For each Spirit card with Accel in your Removed Zone, the cost this effect can destroy gets +1.",
+      "[Braved Left] (When Attacking): Accel costs of cards in your hand get -1."
+    ]
+  },
+  "BS37-R073": {
+    "th": "เทพมารมังกรร้าย",
+    "name": "Demon God Wicked Dragon",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): You can summon 1 Spirit card with cost 4 or less from your hand without paying its cost.",
+      "[Braved Left] (When Attacking): Send 1 core on an opposing Spirit to your opponent's Reserve, and draw 1 card."
+    ]
+  },
+  "BS37-R074": {
+    "th": "เทพมารด้วง",
+    "name": "Demon God Beetle",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): This Spirit gets BP +5000, and draw 1 card.",
+      "[Braved Left] (When Attacking): This turn, while your Braved Spirits are attacking, your opponent cannot activate Bursts."
+    ]
+  },
+  "BS37-R076": {
+    "th": "เทพมารวานร",
+    "name": "Demon God Ape",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): Return 1 green/yellow/blue Spirit card with Accel from your trash to your hand.",
+      "[Braved Left] (When Attacking): All opposing Braves that are currently Braved are treated as having cost 0. Destroy 1 opposing Spirit with cost 4 or less."
+    ]
+  },
+  "BS37-C001": {
+    "th": "ฮาคุบิชินโดรน",
+    "name": "Hakubishin Drone",
+    "effects": [
+      "This Spirit's color and Gems are also treated as white."
+    ]
+  },
+  "BS37-R002": {
+    "th": "ราชามังกรคลั่ง เนโร-ดรากดิอุส",
+    "name": "Mad Dragon King Nero-Dragdius",
+    "effects": [
+      "[Your Main Step]: When one of your [Dragon Emperor] Spirits is summoned, draw 1 card. This effect does not stack.",
+      "[Your Main Step]: When you summon a [Dragon Emperor] Spirit card, you can exhaust this Spirit to treat up to 3 of the cost as paid from your Reserve."
+    ]
+  },
+  "BS37-C003": {
+    "th": "สมิงลำดับที่หนึ่ง แคนนอน-พูม่า",
+    "name": "First Beast Cannon-Puma",
+    "effects": [
+      "This Spirit's color and Gems are also treated as white.",
+      "(When Attacking/Blocking): Draw 1 card.",
+      "During Seal: [Your Attack Step]: Your Bombardment reveals 3 cards."
+    ]
+  },
+  "BS37-C004": {
+    "th": "สปิโนสเลกเกอร์",
+    "name": "Spinoslugger",
+    "effects": [
+      "Cost 4 (Reduction: Red 2) (From hand only): This turn, all your Spirits get BP +5000. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BS37-C005": {
+    "th": "สมิงลำดับที่เก้า แอคเซลเอดจ์",
+    "name": "Ninth Beast Accel-Edge",
+    "effects": [
+      "Cost 5 (Reduction: Red 2, White 2) (From hand only): Destroy 1 opposing Spirit with 6000 BP or less to draw 1 card. After this effect resolves, put this card in your Removed Zone.",
+      "(When Summoned): Destroy 1 opposing Nexus."
+    ]
+  },
+  "BS37-C006": {
+    "th": "อสนีสีคราม เคราวนอส",
+    "name": "Indigo Thunderbolt Keraunos",
+    "effects": [
+      "(When Attacking): You can attack by designating 1 opposing Spirit/Ultimate.",
+      "(When Attacking): When the battle ends, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS37-C007": {
+    "th": "สมิงลำแสง เลเซอร์-เลออน",
+    "name": "Light-Beam Beast Laser-Leon",
+    "effects": [
+      "(When Summoned): The \"Braved Spirit BP +\" of all opposing Braved Spirits is treated as 0. Destroy 1 opposing Spirit with 6000 BP or less.",
+      "[Your Attack Step]: The \"Braved Spirit BP +\" of all opposing Braved Spirits is treated as 0."
+    ]
+  },
+  "BS37-C008": {
+    "th": "สมิงลำดับที่สาม บลาสต์ไทเกอร์",
+    "name": "Third Beast Blast-Tiger",
+    "effects": []
+  },
+  "BS37-R009": {
+    "th": "สมิงดำลำดับที่เก้า บลัดดี้เซเบอร์",
+    "name": "Ninth Black Beast Bloody-Saber",
+    "effects": [
+      "[Soul Burst] After you lose Life: Destroy 1 opposing Spirit with 12000 BP or less. After this effect resolves, summon this Spirit card without paying its cost.",
+      "(When Attacking): You can destroy 2 opposing Spirits with 6000 BP or less. For each Spirit destroyed by this effect, this Spirit gains 1 additional red Gem."
+    ]
+  },
+  "BS37-C010": {
+    "th": "สมิงลำดับที่เจ็ด โกลเด้น-แอคเซล-ไทเกอร์",
+    "name": "Seventh Beast Golden-Accel-Tiger",
+    "effects": [
+      "Cost 4 (Reduction: Red 3, White 1) (From hand only): You can destroy 1 opposing Spirit with 5000 BP or less. If you do, refresh 1 of your [Emperor God]/[Ten Crowns] Spirits. After this effect resolves, put this card in your Removed Zone.",
+      "(When Attacking/Blocking): You can destroy 1 opposing Spirit with 10000 BP or less to refresh this Spirit. (Once per turn)"
+    ]
+  },
+  "BS37-R011": {
+    "th": "ยาบุซาเมะ-ดราก้อน",
+    "name": "Yabusame-Dragon",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit/Ultimate with 12000 BP or less.",
+      "(When Attacking): You can send the Soul Core on this Spirit to your trash to destroy 1 opposing Spirit/Ultimate with 20000 BP or less."
+    ]
+  },
+  "BS37-M012": {
+    "th": "มังกรเร่งความเร็วลำดับที่เจ็ด เทอร์บิวเลนซ์",
+    "name": "Seventh Accelerating Dragon Turbulence",
+    "effects": [
+      "Cost 4 (Reduction: Red 2) (From hand only): Draw 2 cards. After this effect resolves, put this card in your Removed Zone.",
+      "(When Summoned): You can summon any number of Spirit cards with Accel from your Removed Zone without paying their costs.",
+      "(When Attacking): Destroy 1 opposing Spirit with 15000 BP or less."
+    ]
+  },
+  "BS37-XCP01": {
+    "th": "นักรบเร่งความเร็ว ริโวล-เรด",
+    "name": "Speed Warrior Rivol-Red",
+    "effects": [
+      "Cost 3 (Reduction: Red 2) (From hand only): You can reveal 3 cards from the top of your deck. Add all cards with Accel among them to your hand. Return the remaining cards to the bottom of your deck in any order. After this effect resolves, put this card in your Removed Zone.",
+      "(When Attacking): For each Spirit with \"Speed Warrior\" in its card name that has a different card name, draw 1 card."
+    ]
+  },
+  "BS37-X01": {
+    "th": "สิบสองจักรพรรดิเทพแห่งปีขาล ริโวล-ทีก้า",
+    "name": "Tiger-Year Twelve Emperor God Rivol-Tiga",
+    "effects": [
+      "Seal (When Attacking): You can put the Soul Core on this Spirit onto your Life.",
+      "During Seal: Bombardment (When Attacking): You can reveal 2 cards from the top of your deck. For each [Emperor God]/[Ten Crowns] Spirit card among them, send 1 core from your opponent's Life to their Reserve. Add the revealed cards to your hand.",
+      "During Seal: When your Bombardment does not reduce your opponent's Life, this turn, all your red Spirits get BP +10000."
+    ]
+  },
+  "BS37-XX01": {
+    "th": "มังกรต้นกำเนิดแห่งเพลิง อามาเทราสึ",
+    "name": "Origin Dragon of Flame Amaterasu",
+    "effects": [
+      "(When Summoned): When summoned by paying this card's original cost, destroy all Spirits/Ultimates other than this Spirit.",
+      "During Seal: This Spirit is unaffected by opposing effects."
+    ]
+  },
+  "BS37-C036": {
+    "th": "คิโนกนาทูส",
+    "name": "Kinognathus",
+    "effects": [
+      "Cost 2 (Reduction: White 1, Red 1) (From hand only): This turn, all your Spirits get BP +3000. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BS37-C037": {
+    "th": "เอพิการ์อุรุส",
+    "name": "Epigarurus",
+    "effects": [
+      "[Your Main Step]: This Spirit gains 1 additional red Gem.",
+      "During Seal: Ultra Shield: Purple/Blue — This Spirit is unaffected by effects of your opponent's purple/blue Spirits/Ultimates/Nexuses/Magic."
+    ]
+  },
+  "BS37-C038": {
+    "th": "สมิงจักรกลลำดับที่สิบ กรอสโซ-เทริอุมัน",
+    "name": "Tenth Mech Beast Grosso-Teriuman",
+    "effects": [
+      "[Opponent's Attack Step]: All your [Ten Crowns] Spirits can block even while exhausted.",
+      "[Either Attack Step]: All your [Ten Crowns] Spirits are unaffected by opposing Burst effects."
+    ]
+  },
+  "BS37-M039": {
+    "th": "นักรบสมิงจักรกลลำดับที่หก โซลิด-ฟัลโก",
+    "name": "Sixth Mech Beast Warrior Solid-Falco",
+    "effects": [
+      "Cost 4 (Reduction: White 2) (From hand only): Reveal 2 cards from the top of your deck. Summon 1 [Mechanoid] Spirit/Ultimate card among them without paying its cost. Return the cards that were not summoned and the remaining cards to the bottom of your deck in any order. After this effect resolves, put this card in your Removed Zone.",
+      "This Spirit is unaffected by opposing Magic effects."
+    ]
+  },
+  "BS37-C040": {
+    "th": "ซามูไรเครื่องกล E-นาโอมาสะ",
+    "name": "Machine Samurai E-Naomasa",
+    "effects": [
+      "Cost 4 (Reduction: White 2) (From hand only): When this battle ends, end the Attack Step. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BS37-C041": {
+    "th": "มนุษย์จักรกลลำดับที่หก เชพเพิร์ดดอล",
+    "name": "Sixth Mechanoid Shepherdoll",
+    "effects": [
+      "Cost 5 (Reduction: White 2, Red 1) (From hand only): This turn, attacks by opposing Spirits/Ultimates with cost 4 or more do not reduce your Life. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BS37-R042": {
+    "th": "นักรบสมิงจักรกลลำดับที่หก บล็อกเคด-ไทเกอร์",
+    "name": "Sixth Mech Beast Warrior Blockade-Tiger",
+    "effects": [
+      "This Spirit's color and Gems are also treated as red.",
+      "[Opponent's Attack Step]: When an opposing Spirit attacks, you can refresh this Spirit.",
+      "Ultra Shield: Red/Purple/Green/White — This Spirit is unaffected by effects of your opponent's red/purple/green/white Spirits/Ultimates/Nexuses/Magic."
+    ]
+  },
+  "BS37-C043": {
+    "th": "ไดโนเสาร์จักรกล บราคิออกซ์",
+    "name": "Mech Dinosaur Brachiox",
+    "effects": [
+      "Ultra Shield: Red/Purple/Blue — This Spirit is unaffected by effects of your opponent's red/purple/blue Spirits/Ultimates/Nexuses/Magic.",
+      "[Your Main Step]: When one of your Spirits with Accel is summoned, put 1 core from the Void on this Spirit."
+    ]
+  },
+  "BS37-R044": {
+    "th": "ไดโนเสาร์จักรกลลำดับที่สี่ ไดโนนิค-วอล์คเกอร์",
+    "name": "Fourth Mech Dinosaur Dinonic-Walker",
+    "effects": [
+      "Cost 5 (Reduction: White 3) (From hand only): Return 1 opposing Spirit/Ultimate to its owner's hand. After this effect resolves, put this card in your Removed Zone.",
+      "(When Summoned): You can reveal 5 cards from the top of your deck. Add 1 Brave card and 1 [Emperor God] Spirit card among them to your hand. Put the remaining cards into the trash."
+    ]
+  },
+  "BS37-R045": {
+    "th": "ไดโนเสาร์จักรกล ไทรเซร่า-วีเคิล",
+    "name": "Mech Dinosaur Tricera-Vehicle",
+    "effects": [
+      "(When Attacking): You can return 1 opposing Spirit to its owner's hand. If you do, return 1 of your Spirits with Accel to your hand.",
+      "[Braved] (When Attacking/Blocking): Refresh this Spirit. (Once per turn)"
+    ]
+  },
+  "BS37-C046": {
+    "th": "เทพยักษ์จักรกล สไลด์-เกิร์ม",
+    "name": "Mech Giant God Slide-Germ",
+    "effects": [
+      "Ultra Shield: Red/Purple/White/Blue — This Spirit is unaffected by effects of your opponent's red/purple/white/blue Spirits/Ultimates/Nexuses/Magic.",
+      "[Opponent's Attack Step]: This Spirit can block even while exhausted.",
+      "(When Attacking/Blocking): When the battle ends, return 1 opposing Spirit to its owner's hand."
+    ]
+  },
+  "BS37-R047": {
+    "th": "กลอเรียส-ชีพ -โหมดมนุษย์จักรกล-",
+    "name": "Glorious-Sheep -Mechanoid Mode-",
+    "effects": [
+      "While this Spirit card is in your hand, when one of your Spirits with \"Glorious-Sheep\" in its card name is destroyed by the opponent, or returned to hand or deck by the opponent, you can summon this card without paying its cost.",
+      "[Opponent's Attack Step]: This Spirit can block even while exhausted, and all opposing Spirits with 15000 BP or less must attack this Spirit if able."
+    ]
+  },
+  "BS37-X04": {
+    "th": "ไดโนเสาร์จักรกลลำดับที่แปด เทอร์โบเร็กซ์",
+    "name": "Eighth Mech Dinosaur Turbo-Rex",
+    "effects": [
+      "Cost 6 (Reduction: White 3) (From hand only): Return 1 opposing Spirit/Ultimate to the top or bottom of its owner's deck. After this effect resolves, put this card in your Removed Zone.",
+      "[Your Attack Step]: When one of your [Emperor God]/[Ten Crowns] Spirits attacks, return 1 opposing Spirit to the top of its owner's deck."
+    ]
+  },
+  "BS37-C060": {
+    "th": "เจ้าชายยักษ์ ลักษมณะ",
+    "name": "Ogre Prince Lakshmana",
+    "effects": [
+      "While this Spirit card is in your Removed Zone, this card's Gems are also treated as being on the field.",
+      "Cost 3 (Reduction: Blue 2) (From hand only): Draw 2 cards. Then, discard 2 cards from your hand. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BS37-C061": {
+    "th": "เจ้าชายยักษ์ ศัตรุฆนะ",
+    "name": "Ogre Prince Shatrughna",
+    "effects": [
+      "While this Spirit card is in your Removed Zone, this card's Gems are also treated as being on the field.",
+      "Cost 3 (Reduction: Blue 2) (From hand only): Destroy 1 opposing Spirit with cost 4 or less. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BS37-R062": {
+    "th": "เจ้าหญิงยักษ์ สีดา",
+    "name": "Ogre Princess Sita",
+    "effects": [
+      "(When Summoned): For each 2 Spirit cards with Accel in your Removed Zone, put 1 core from the Void on one of your Spirits.",
+      "[Opponent's Attack Step]: All your [Warrior Spirit] Spirits can block opposing Spirits with a \"cannot be blocked\" effect."
+    ]
+  },
+  "BS37-C063": {
+    "th": "สัตว์ดีเดือดลำดับที่หก โยโรอิไซเดอร์",
+    "name": "Sixth Blazing Beast Yoroi-Sider",
+    "effects": [
+      "Cost 4 (Reduction: Blue 3) (From hand only): Draw 3 cards. Then, discard 2 cards from your hand. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BS37-C064": {
+    "th": "นามาเคล",
+    "name": "Namakel",
+    "effects": [
+      "For each Spirit card with Accel in your Removed Zone, your [effects that discard from your opponent's deck] discard 1 additional card. This effect does not stack.",
+      "[Your End Step]: Discard the top 1 card of your opponent's deck."
+    ]
+  },
+  "BS37-C065": {
+    "th": "เจ้าชายยักษ์ ภรตะ",
+    "name": "Ogre Prince Bharata",
+    "effects": [
+      "For each Spirit card with Accel in your Removed Zone, this Spirit gets BP +3000."
+    ]
+  },
+  "BS37-C066": {
+    "th": "อิโบอิโนะคอง",
+    "name": "Iboi-no-Kong",
+    "effects": [
+      "(When Attacking): All opposing Braves that are currently Braved are treated as having cost 0. Destroy 1 opposing Spirit with cost 4 or less.",
+      "[Your Attack Step]: For each Spirit card with Accel in your Removed Zone, all Magic cards in your opponent's hand get cost +1."
+    ]
+  },
+  "BS37-C067": {
+    "th": "เอเลแฟนต์-เกียร์",
+    "name": "Elephant-Gear",
+    "effects": []
+  },
+  "BS37-R068": {
+    "th": "สัตว์แปลกประหลาดลำดับที่แปด คุโรเฮียวซัน",
+    "name": "Eighth Strange Beast Kurohyouzan",
+    "effects": [
+      "(When Summoned): You can reveal 5 cards from the top of your deck. Add 1 Brave card and 1 [Emperor God] Spirit card among them to your hand. Put the remaining cards into the trash.",
+      "[Braved] [Your Attack Step]: When your Braved Spirit attacks, discard the top 2 cards of your opponent's deck. When a Magic card is discarded by this effect, this turn, your opponent cannot use Magic cards."
+    ]
+  },
+  "BS37-R069": {
+    "th": "เจ้าชายยักษ์ รามะ",
+    "name": "Ogre Prince Rama",
+    "effects": [
+      "Cost 6 (Reduction: Blue 3) (From hand only): Destroy 1 opposing Spirit/Ultimate with the highest cost. After this effect resolves, put this card in your Removed Zone.",
+      "[Your Attack Step]: While one of your [Warrior Spirit] Spirits is attacking, all opposing Spirits/Ultimates with cost 4 or less cannot block."
+    ]
+  },
+  "BS37-C070": {
+    "th": "ยักษ์นก ชฏายุ",
+    "name": "Bird Ogre Jatayu",
+    "effects": [
+      "Cost 5 (Reduction: Blue 2, Yellow 1) (From hand only): Destroy 1 opposing Spirit with cost 5 or less. After this effect resolves, put this card in your Removed Zone.",
+      "(When Summoned): For each Spirit card with Accel in your Removed Zone, destroy 1 opposing Spirit with cost 6 or less."
+    ]
+  },
+  "BS37-M071": {
+    "th": "ขุนพลสวรรค์ อินทรา",
+    "name": "Heavenly General Indra",
+    "effects": [
+      "While this Spirit card is in your hand, when you summon it, for each Spirit card with Accel in your Removed Zone, its cost gets -2.",
+      "(When Summoned): Destroy any number of opposing Spirits with a total cost of 12 or less.",
+      "(When Attacking): You can destroy 1 opposing Spirit with cost equal to or less than this Spirit's cost to send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS37-X06": {
+    "th": "เทพผู้พิทักษ์ วิชูเทน",
+    "name": "Guardian God Vishuten",
+    "effects": [
+      "[Soul Burst] After an opposing [When Summoned] effect activates: Summon this Spirit card without paying its cost. Then, if it is your opponent's turn, end that turn.",
+      "All players cannot use Magic cards with cost equal to or less than the number of Spirit cards with Accel in your Removed Zone.",
+      "(When Attacking/Blocking): You can return 1 blue Spirit card with Accel from your Removed Zone to your hand to refresh this Spirit."
+    ]
+  },
+  "BS37-C013": {
+    "th": "ครูเซเดอร์ดราก้อน",
+    "name": "Crusader Dragon",
+    "effects": [
+      "Cost 4 (Reduction: Purple 2) (From hand only): Send 2 cores on 1 opposing Spirit to your opponent's Reserve. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BS37-C014": {
+    "th": "มิสต์แบท",
+    "name": "Mist Bat",
+    "effects": [
+      "After your Accel effect resolves, you can put 1 core from your Reserve onto your Life. This effect does not stack."
+    ]
+  },
+  "BS37-C015": {
+    "th": "อสูรงาม อาระ",
+    "name": "Beautiful Fiend Ara",
+    "effects": [
+      "Cost 3 (Reduction: Purple 2) (From hand only): Draw 1 card. After this effect resolves, put this card in your Removed Zone.",
+      "(When Summoned): For each Spirit card with Accel in your Removed Zone, draw 1 card."
+    ]
+  },
+  "BS37-R016": {
+    "th": "ราชามังกรสิงห์มรณะ ริชาร์ดที่ 1",
+    "name": "Death-Lion Dragon King Richard I",
+    "effects": [
+      "(When Destroyed): You can put 1 core from an opposing Spirit/Reserve into your opponent's trash to have this Spirit stay on the field exhausted.",
+      "(When Attacking): When an opposing Spirit/Ultimate is depleted/destroyed by your Accel effect, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS37-M017": {
+    "th": "มังกรสี่อัศวินลำดับที่ห้า แบล็คไรเดอร์",
+    "name": "Fifth Four-Knight Dragon Black Rider",
+    "effects": [
+      "Cost 5 (Reduction: Purple 3) (From hand only): Summon 1 [Death Dragon] Spirit card from your trash without paying its cost. After this effect resolves, put this card in your Removed Zone.",
+      "(When Summoned): Send 1 core on an opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BS37-C018": {
+    "th": "อสูรสงคราม นาซาโรค",
+    "name": "War Fiend Nazarok",
+    "effects": [
+      "(When Destroyed): Return 1 Spirit card with Accel in your Removed Zone or trash to your hand."
+    ]
+  },
+  "BS37-C019": {
+    "th": "มิสต์ไวเวิร์น",
+    "name": "Mist Wyvern",
+    "effects": []
+  },
+  "BS37-C020": {
+    "th": "ครูเซเดอร์เจเนรัส",
+    "name": "Crusader Generous",
+    "effects": [
+      "Cost 3 (Reduction: Purple 2) (From hand only): Your opponent destroys 1 of their own Spirits. Then, you destroy 1 of your Spirits. After this effect resolves, put this card in your Removed Zone.",
+      "(When Summoned): For each Spirit card with Accel in your Removed Zone, send 1 core on an opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BS37-R021": {
+    "th": "มังกรอัศวินกางเขน ครูเซดัส",
+    "name": "Cross Dragon Knight Crusadus",
+    "effects": [
+      "(When Summoned): You can reveal 5 cards from the top of your deck. Add 1 Brave card and 1 [Emperor God] Spirit card among them to your hand. Put the remaining cards into the trash.",
+      "[Braved] (When Destroyed by the Opponent): Send 2 cores on 1 opposing Spirit to your opponent's Reserve. When a Spirit is depleted by this effect, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS37-C022": {
+    "th": "มังกรเกราะบิน สตีลฮอร์นดราก้อน",
+    "name": "Flying Armored Dragon Steelhorn-Dragon",
+    "effects": [
+      "(When Summoned): Send cores on all opposing Spirits/Ultimates to your opponent's Reserve until each has 1 core."
+    ]
+  },
+  "BS37-M023": {
+    "th": "อสูรสงคราม มุลซิเอลา",
+    "name": "War Fiend Murciela",
+    "effects": [
+      "While this Spirit card is in your Removed Zone, when summoned, you can discard up to 3 cards from the top of your deck. For each card discarded, this Spirit card's cost gets -1.",
+      "Cost 6 (Reduction: Purple 3) (From hand only): Destroy all opposing Spirits/Ultimates with 3 cores or less. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BS37-X02": {
+    "th": "จอมเวทหกยมโลก ชามีราม",
+    "name": "Sorcerer of the Six Underworlds Shamiram",
+    "effects": [
+      "(When Destroyed): You can return this Spirit to your hand. If you do, discard 1 card from your opponent's hand without looking at it.",
+      "[Braved] [Your Attack Step]: While one of your Spirits Braved with an [Imagine] Brave is attacking, your opponent cannot block unless they send all cores on 1 of their own Spirits to their own trash."
+    ]
+  },
+  "BS37-XX02": {
+    "th": "มังกรต้นกำเนิดแห่งสีม่วง อิชู-บารัม",
+    "name": "Origin Dragon of Purple Ishu-Baram",
+    "effects": [
+      "(At the Start of Your Attack Step): You can summon any number of purple Spirit cards/purple Brave cards from your trash without paying their costs, with a total cost of 6 or less. However, their [When this Spirit/Brave is Summoned] effects do not activate.",
+      "During Seal: This Spirit is unaffected by opposing effects."
+    ]
+  },
+  "BS37-C024": {
+    "th": "ชาทรันเนอร์",
+    "name": "Chatrunner",
+    "effects": []
+  },
+  "BS37-C025": {
+    "th": "มนุษย์ผึ้ง ฮาราอากะ-บี",
+    "name": "Bee Man Haraaka-B",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "During Seal: This Spirit gets BP +5000."
+    ]
+  },
+  "BS37-C026": {
+    "th": "โรดบาซิลี",
+    "name": "Road Basili",
+    "effects": [
+      "[Either Attack Step]: You can summon this Spirit card from your Removed Zone, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "Cost 3 (Reduction: Green 2) (From hand only): Exhaust 1 opposing Spirit. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BS37-R027": {
+    "th": "ฮิลส์บีเทิล",
+    "name": "Hills Beetle",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "(When Summoned): You can summon 1 green Spirit card with Accel from your Removed Zone without paying its cost. If you do, put 2 cores from the Void on one of your Spirits."
+    ]
+  },
+  "BS37-C028": {
+    "th": "มนุษย์ผึ้ง รุริมอน-บี",
+    "name": "Bee Man Rurimon-B",
+    "effects": [
+      "[Either Attack Step]: You can summon this Spirit card from your Removed Zone, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "Cost 2 (Reduction: Green 1) (From hand only): This turn, 1 of your Spirits gets BP +5000. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BS37-M029": {
+    "th": "นินจาไฮคาระ บาร์บาริฮอปเปอร์",
+    "name": "Haikara Ninja Barbari-Hopper",
+    "effects": [
+      "Cost 3 (Reduction: Green 2) (From hand only): This turn, 1 of your Spirits gains \"[When Attacking] When this Spirit destroys only an opposing Spirit/Ultimate by BP comparison, put 1 core from your opponent's Life into your opponent's trash\". After this effect resolves, put this card in your Removed Zone.",
+      "(When Attacking/Blocking): You can return this Spirit to your hand. If you do, refresh 1 of your Spirits."
+    ]
+  },
+  "BS37-R030": {
+    "th": "วิลลี่-โคโยตี้",
+    "name": "Willy-Coyote",
+    "effects": [
+      "(When Attacking): Put 1 core from the Void on this Spirit.",
+      "After your Accel effect resolves, refresh this Spirit."
+    ]
+  },
+  "BS37-C031": {
+    "th": "อัศวินลำดับที่แปด อาคาโอไนท์",
+    "name": "Eighth Knight Akao-Knight",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only. During Seal: Then, you can summon 1 Spirit card with \"Gale-Phoenix\" in its card name from your hand without paying its cost."
+    ]
+  },
+  "BS37-R032": {
+    "th": "อัศวินลำดับที่สี่ เฮฟวี่ควิก",
+    "name": "Fourth Knight Heavy-Quick",
+    "effects": [
+      "[Soul Burst] After one of your Spirits is destroyed by the opponent: You can summon 1 Brave card and 1 [Bird Talon] Spirit card from your hand without paying their costs. After this effect resolves, summon this Spirit card without paying its cost.",
+      "[Braved] (When Attacking/Blocking): Put 2 cores from the Void on one of your Spirits."
+    ]
+  },
+  "BS37-M033": {
+    "th": "ราชาผึ้งสีคราม โอเซโบ-เอ",
+    "name": "Indigo Bee King Osebo-A",
+    "effects": [
+      "Cost 4 (Reduction: Green 2) (From hand only): Exhaust 2 opposing Spirits. After this effect resolves, put this card in your Removed Zone.",
+      "(When Summoned): Choose one: put 3 cores from the Void on one of your Spirits; or return 3 exhausted opposing Spirits to their owner's hand.",
+      "(When Attacking): Refresh this Spirit. (Once per turn)"
+    ]
+  },
+  "BS37-C034": {
+    "th": "วิหคลำดับที่สิบ วาตาริอัลบา",
+    "name": "Tenth Bird Watari-Alba",
+    "effects": [
+      "(When Summoned): Put 3 cores from the Void on this Spirit. During Seal: Also, put 2 cores from the Void on this Spirit."
+    ]
+  },
+  "BS37-C035": {
+    "th": "อัศวินลำดับที่สอง ฮาร์เปอร์-กอร์นิส",
+    "name": "Second Knight Harper-Gornis",
+    "effects": [
+      "Cost 5 (Reduction: Green 3) (From hand only): Exhaust 3 opposing Spirits. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BS37-XCP02": {
+    "th": "นักรบเร่งความเร็ว เกล-กรีน",
+    "name": "Speed Warrior Gale-Green",
+    "effects": [
+      "Cost 3 (Reduction: Green 2) (From hand only): You can reveal 3 cards from the top of your deck. Add all cards with Accel among them to your hand. Return the remaining cards to the bottom of your deck in any order. After this effect resolves, put this card in your Removed Zone.",
+      "(When Summoned): For each Spirit with \"Speed Warrior\" in its card name that has a different card name, put 1 core from the Void on this Spirit."
+    ]
+  },
+  "BS37-X03": {
+    "th": "วิหคเร่งความเร็วลำดับที่สิบ แอร์อีเรเซอร์",
+    "name": "Tenth Accelerating Bird Air-Eraser",
+    "effects": [
+      "While this Spirit card is in your hand, [Your Attack Step]: When your opponent uses a Magic card, before that effect activates, you can use the following Accel. Accel: Cost 5 (Reduction: Green 3, White 2) (From hand only): That Magic card's effect is negated. After this effect resolves, put this card in your Removed Zone.",
+      "(When Summoned): Exhaust 2 opposing Spirits/Ultimates."
+    ]
+  },
+  "BS37-C048": {
+    "th": "วานรขาว ชาราบะ",
+    "name": "White Ape Sharaba",
+    "effects": []
+  },
+  "BS37-C049": {
+    "th": "เรซซิ่งเพนตัน",
+    "name": "Racing Penton",
+    "effects": [
+      "When your Life would be reduced by an opposing effect, you can discard this Spirit card in your Removed Zone to prevent your Life from being reduced.",
+      "Cost 4 (Reduction: Yellow 2) (From hand only): This turn, the Gems of 1 opposing Spirit/Ultimate are 0. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BS37-R050": {
+    "th": "วานรเพลิงลำดับที่เก้า นีลา",
+    "name": "Ninth Flame Ape Nila",
+    "effects": [
+      "Cost 3 (Reduction: Yellow 2) (From hand only): When determining the battle result, the Spirit/Ultimate with higher BP is destroyed instead of the Spirit/Ultimate with lower BP. If BP is equal, the Spirits/Ultimates of both sides are destroyed. After this effect resolves, put this card in your Removed Zone.",
+      "(When Attacking/Blocking): This turn, 1 opposing Spirit gets BP -5000. Destroy a Spirit that became BP 0 due to this effect."
+    ]
+  },
+  "BS37-C051": {
+    "th": "วานรวารีลำดับที่ห้า สุเชนา",
+    "name": "Fifth Water Ape Sushena",
+    "effects": [
+      "(When Summoned): You can reveal 4 cards from the top of your deck. Add 1 [Illusion Beast] Spirit card or 1 Spirit card with Accel among them to your hand. Discard the remaining cards."
+    ]
+  },
+  "BS37-C052": {
+    "th": "ฟรุตเซล บลูบลูเบอร์รี่",
+    "name": "Fruitzel Blue Blueberry",
+    "effects": [
+      "Mealtiply: Cost 4 or less (When Summoned): You can reveal 2 cards from the top of your deck. You can summon 1 [Processed] Spirit card with cost 4 or less among them without paying its cost. If you do not summon it, or for the remaining cards, discard them.",
+      "When your Mealtiply does not summon a Spirit, you can have that Spirit's Mealtiply activate 1 more time only. This effect does not stack."
+    ]
+  },
+  "BS37-M053": {
+    "th": "ภูตแห่งรสเลิศ โรเซตต์",
+    "name": "Sprite of Exquisite Flavor Rosette",
+    "effects": [
+      "[Either Attack Step]: After your Accel resolves, draw 1 card.",
+      "(When Destroyed by the Opponent): Draw 1 card, and this Spirit stays on the field in its current state."
+    ]
+  },
+  "BS37-C054": {
+    "th": "เจ้าชายวานรลำดับที่เจ็ด อังคทะ",
+    "name": "Seventh Ape Prince Angada",
+    "effects": [
+      "When any of your Spirits with \"Ape\" or \"Monkey\" in its card name is destroyed by an opposing effect, you can have that Spirit stay on the field exhausted.",
+      "[Either Attack Step]: After your Accel resolves, this turn, 1 opposing Spirit gets BP -5000. Destroy a Spirit that became BP 0 due to this effect."
+    ]
+  },
+  "BS37-C055": {
+    "th": "นักพรตวานร อองคอต",
+    "name": "Ape Ascetic Ongkot",
+    "effects": [
+      "When your Life would be reduced by an opposing effect, you can discard this Spirit card in your Removed Zone to prevent your Life from being reduced.",
+      "Cost 8 (Reduction: Yellow 4) (From hand only): This turn, all your yellow Spirits gain 1 additional yellow Gem. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BS37-R056": {
+    "th": "ภูตแห่งรสเลิศ อามันดีน",
+    "name": "Sprite of Exquisite Flavor Amandine",
+    "effects": [
+      "Cost 4 (Reduction: Yellow 2) (From hand only): This turn, 1 opposing Spirit gets BP -4000. When that Spirit becomes BP 0 due to this effect, destroy that Spirit and draw 1 card. After this effect resolves, put this card in your Removed Zone.",
+      "(When Summoned): You can reveal 5 cards from the top of your deck. Add 1 Brave card and 1 [Emperor God] Spirit card among them to your hand. Discard the remaining cards."
+    ]
+  },
+  "BS37-C057": {
+    "th": "แฟรงเกนแมน",
+    "name": "Frankenman",
+    "effects": [
+      "[Soul Burst] After your Life is reduced: Put 1 core from the Void onto your Life. After this effect resolves, summon this Spirit card without paying its cost."
+    ]
+  },
+  "BS37-C058": {
+    "th": "ฟรุตเซล ปาปายัน",
+    "name": "Fruitzel Papayan",
+    "effects": [
+      "[Your Attack Step]: When one of your [Processed] Spirits compares BP, reveal 1 card from the top of your opponent's deck. If that card is a Spirit card, your attacking Spirit is treated as unblocked without needing a BP comparison. Return the revealed card to the bottom of the deck."
+    ]
+  },
+  "BS37-R059": {
+    "th": "ราชาวานรลำดับที่หนึ่ง สุครีพ",
+    "name": "First Ape King Sugriva",
+    "effects": [
+      "Cost 3 (Reduction: Yellow 1, Blue 1) (From hand only): This turn, when any of your [Illusion Beast]/[Warrior Spirit] Spirits is destroyed by the opponent, you can have that Spirit stay on the field refreshed. After this effect resolves, put this card in your Removed Zone.",
+      "During Seal: (When Attacking): You can put 1 core from the Void onto your Life to refresh this Spirit. (Once per turn)"
+    ]
+  },
+  "BS37-XCP03": {
+    "th": "นักรบเร่งความเร็ว เยลโล่-มาริน",
+    "name": "Speed Warrior Yellow-Marine",
+    "effects": [
+      "When your Life would be reduced by an opposing effect, you can discard this Spirit card in your Removed Zone to prevent your Life from being reduced.",
+      "Cost 3 (Reduction: Yellow 2) (From hand only): You can reveal 3 cards from the top of your deck. Add all cards with Accel among them to your hand. Return the remaining cards to the bottom of your deck in any order. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BS37-X05": {
+    "th": "สิบสองจักรพรรดิเทพแห่งปีวอก ฮะนุมาริน",
+    "name": "Monkey-Year Twelve Emperor God Hanumarin",
+    "effects": [
+      "Seal (When Summoned): You can put the Soul Core in your Reserve onto your Life.",
+      "[Either Attack Step]: You can use the Accel of a card in your hand without paying its cost. When you do so, instead of putting that card in your Removed Zone, summon that card without paying its cost.",
+      "During Seal: [Your Attack Step]: While one of your [Emperor God]/[Ten Crowns] Spirits is attacking, all opposing LV1/LV2 Spirits cannot block."
+    ]
+  },
+  "BSC29-P001": {
+    "th": "จักรกลปีมะแมลำดับที่สี่ กลอเรียส-แรคคูน",
+    "name": "Fourth Sheep-Year Mech Glorious-Raccoon",
+    "effects": [
+      "Cost 4 (Reduction: White 2) (From hand only): You can reveal 3 cards from the top of your deck. Add 1 [Imagine] Brave card and 1 [Emperor God]/[Ten Crowns] Spirit card among them to your hand. Discard the remaining cards. After this effect resolves, put this card in your Removed Zone.",
+      "(When Summoned): When summoned from your Removed Zone, you can summon 1 [Imagine] Brave card from your hand without paying its cost."
+    ]
+  },
+  "BSC29-P002": {
+    "th": "นักบวชปีวอกลำดับที่เจ็ด อนคอต-มาร์ลิน",
+    "name": "Seventh Monkey-Year Priest Ongkot-Marlin",
+    "effects": [
+      "Cost 4 (Reduction: Yellow 2) (From hand only): You can reveal 3 cards from the top of your deck. Add 1 [Imagine] Brave card and 1 [Emperor God]/[Ten Crowns] Spirit card among them to your hand. Discard the remaining cards. After this effect resolves, put this card in your Removed Zone.",
+      "(When Summoned): When summoned from your Removed Zone, you can summon 1 [Imagine] Brave card from your hand without paying its cost."
+    ]
+  },
+  "BSC29-P003": {
+    "th": "นักพรตปีกุนลำดับที่สิบ คาลามิตี้-อูริ",
+    "name": "Tenth Boar-Year Ascetic Calamity-Uri",
+    "effects": [
+      "Cost 4 (Reduction: Blue 2) (From hand only): You can reveal 3 cards from the top of your deck. Add 1 [Imagine] Brave card and 1 [Emperor God]/[Ten Crowns] Spirit card among them to your hand. Discard the remaining cards. After this effect resolves, put this card in your Removed Zone.",
+      "(When Summoned): When summoned from your Removed Zone, you can summon 1 [Imagine] Brave card from your hand without paying its cost."
+    ]
+  },
+  "LM16-P01": {
+    "th": "สมิงปีขาลลำดับที่หนึ่ง ริโวล-โคเลออน",
+    "name": "First Tiger-Year Beast Rivol-Koleon",
+    "effects": [
+      "Cost 4 (Reduction: Red 2) (From hand only): You can reveal 3 cards from the top of your deck. Add 1 [Imagine] Brave card and 1 [Emperor God]/[Ten Crowns] Spirit card among them to your hand. Discard the remaining cards. After this effect resolves, put this card in your Removed Zone.",
+      "(When Summoned): When summoned from your Removed Zone, you can summon 1 [Imagine] Brave card from your hand without paying its cost."
+    ]
+  },
+  "LM16-P02": {
+    "th": "มังกรปีมะโรงลำดับที่เก้า อุโรโว-ดรา",
+    "name": "Ninth Dragon-Year Dragon Urobo-Dra",
+    "effects": [
+      "Cost 4 (Reduction: Purple 2) (From hand only): You can reveal 3 cards from the top of your deck. Add 1 [Imagine] Brave card and 1 [Emperor God]/[Ten Crowns] Spirit card among them to your hand. Discard the remaining cards. After this effect resolves, put this card in your Removed Zone.",
+      "(When Summoned): When summoned from your Removed Zone, you can summon 1 [Imagine] Brave card from your hand without paying its cost."
+    ]
+  },
+  "LM16-P03": {
+    "th": "วิหคปีระกาลำดับที่แปด เกล-ชิกเก้นไนท์",
+    "name": "Eighth Rooster-Year Bird Gale-Chicken-Knight",
+    "effects": [
+      "Cost 4 (Reduction: Green 2) (From hand only): You can reveal 3 cards from the top of your deck. Add 1 [Imagine] Brave card and 1 [Emperor God]/[Ten Crowns] Spirit card among them to your hand. Discard the remaining cards. After this effect resolves, put this card in your Removed Zone.",
+      "(When Summoned): When summoned from your Removed Zone, you can summon 1 [Imagine] Brave card from your hand without paying its cost."
+    ]
+  }
+}

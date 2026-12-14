@@ -852,10 +852,13 @@ function queueDestroyTriggers(
     /** การ์ดใต้ของการ์ดที่ถูกทำลาย (ก่อนออกจากสนาม) · BS25 เบเลียลด์ */ underCount?: number;
     /** replaceDestroy.afterDestroy: เอฟเฟกต์ "เมื่อถูกทำลาย…กลับขึ้นมือ" (การ์ดต้นเหตุ) */
     returnBy?: { id: string; source: number; ask: boolean };
+    /** stayDestroyed ตอนคู่แข่งถือเทิร์น: เอฟเฟกต์ฝั่งเจ้าของการ์ดไม่ทำงาน แต่ trigger ของฝ่ายที่ทำลาย (oppDestroyed ฯลฯ) ยังทำงาน */
+    destroyerOnly?: boolean;
   } = {},
 ): void {
   const { s, db } = ctx;
   const owner = s.cards[cardId]!.owner;
+  if (cause.destroyerOnly) negated = true;
   // BS24 แฮมเมอร์อิมแพ็ค: "เอฟเฟกต์ทั้งหมดของการ์ดที่ถูกทำลายด้วยเอฟเฟกต์นี้จะไม่ทำงาน"
   if (s.queue[0]?.started && s.queue[0].destroyNoEffects && s.queue[0].controller === by) negated = true;
   // BS29 ท้ายเรือ (ระหว่าง Seal): เอฟเฟกต์ของสปิริตที่ถูกทำลายจะไม่ทำงาน
@@ -907,7 +910,7 @@ function queueDestroyTriggers(
       subjectBySpirit: bySpirit,
       ...(bySpirit && srcHost ? { destroyerId: srcHost } : {}),
     };
-    for (const id of [...s.players[owner].field, ...teamHand(s, owner), ...teamTrash(s, owner)]) {
+    if (!cause.destroyerOnly) for (const id of [...s.players[owner].field, ...teamHand(s, owner), ...teamTrash(s, owner)]) {
       if (id !== cardId) queueTriggers(ctx, id, 'allyDestroyed', batch, allyOpts);
     }
     // "เมื่อสปิริต…ของเราถูกทำลาย" นับการ์ดที่ถูกทำลายเองด้วย (เจ้าของโปรเจกต์กำหนด 86.3.1: ซีคฟรีด้า · "ที่ไม่ใช่สปิริตนี้" = subject.other)
@@ -917,7 +920,7 @@ function queueDestroyTriggers(
     // BS15 ชาร์กไฮดรา: "เมื่อสปิริตคู่แข่งถูกทำลาย" (ด้วยเหตุใดก็ได้)
     for (const id of [...s.players[owner === 'p1' ? 'p2' : 'p1'].field]) queueTriggers(ctx, id, 'oppSpiritDestroyed', batch, { subject: cardId, subjectSoul: hadSoul, subjectByBattle: !cause.effect, underCount: cause.underCount ?? 0 });
     // "ในเทิร์นนี้, เมื่อสปิริตของเราถูกทำลาย" (เมจิคที่ใช้ไปแล้ว)
-    if (destroyedSpirit) {
+    if (destroyedSpirit && !cause.destroyerOnly) {
       for (const t of s.turnTriggers ?? []) {
         if (t.player !== owner || t.turn !== s.turn || t.on !== 'allyDestroyed') continue;
         enqueue(ctx, { controller: owner, sourceId: t.sourceId, steps: [...t.steps], paidWithSoul: t.paidWithSoul, trashWhenDone: false, subjectId: cardId, batch });
@@ -960,7 +963,8 @@ function stayDestroyed(
   card.state = state;
   emit(ctx, { type: 'destroyed', cardId, stays: true, cost: fieldCost(s, db, cardId), ...(bySource ? { bySource } : {}) });
   // การ์ดใต้ยังอยู่ (ไม่ได้ออกจากสนาม) แต่ถูกทำลายแล้ว = นับเป็น "สปิริตที่มีการ์ดอยู่ใต้ถูกทำลาย" (เบเลียลด์ · ผู้เล่นรายงาน 86.7.6: คัปปัปปะคงอยู่ = ไลฟ์ไม่ลด)
-  if (withTriggers) queueDestroyTriggers(ctx, cardId, by, level, hadSoul, negated, { ...(bySource ? { bySource } : {}), effect: true, underCount: card.under?.length ?? 0 });
+  // ไม่ทำงานเฉพาะฝั่งเจ้าของการ์ด · trigger "เมื่อทำลายสปิริตคู่แข่ง" ของฝ่ายที่ทำลาย (เจ้าของเทิร์น) ยังทำงาน (คาลามิตี้-โบอา ทิ้งเด็ค 8 ใบ · ผู้เล่นรายงาน 86.8.13)
+  queueDestroyTriggers(ctx, cardId, by, level, hadSoul, negated, { ...(bySource ? { bySource } : {}), effect: true, underCount: card.under?.length ?? 0, ...(withTriggers ? {} : { destroyerOnly: true }) });
 }
 
 /**
@@ -7499,7 +7503,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     case 'peekHandDiscard': {
-      const hand = s.players[opp].hand;
+      // "การ์ดในมือคู่แข่ง" = ไม่รวมการ์ดนอกมือ (ผู้เล่นรายงาน 86.8.13: เบรฟของกรีด-ด็อกทิ้งการ์ดนอกมือได้)
+      const hand = handCards(s, opp);
       // สมบัติลับแห่งจักรวรรดิทะเล / คานิคอง: มือไม่รับผลเอฟเฟกต์ของคู่แข่ง = ดู/ทิ้งไม่ได้ (ผู้เล่นรายงาน 86.5.4)
       if (hand.length === 0 || handImmune(s, db, opp)) return;
       // เราดูการ์ดในมือคู่แข่งทั้งหมด (แสดงให้เราเห็น) แล้วเลือกทิ้งใบที่ตรงตัวกรอง

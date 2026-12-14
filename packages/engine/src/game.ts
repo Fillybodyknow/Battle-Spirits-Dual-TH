@@ -2662,10 +2662,12 @@ export function applyAction(state: GameState, input: Action, db: CardDatabase): 
       else if (ctx.s.battle) endBattle(ctx);
     }
     // BS30 กรีด-ด็อก: "เมื่อการ์ดในมือของคู่แข่งลดลง" (เทียบจำนวนการ์ดในมือก่อน/หลัง action)
+    // การ์ดนอกมือไม่ใช่มือ (กติกา 14 ข้อ 1): ทิ้งการ์ดนอกมือ ≠ มือลด (ผู้เล่นรายงาน 86.8.13)
     if (!ctx.s.winner && ctx.start) {
+      const inHand = (st: GameState, pl: PlayerId) => st.players[pl].hand.filter((id) => !(st.shownCards ?? []).includes(id)).length;
       for (const pl of ['p1', 'p2'] as const) {
-        const before = ctx.start.players[pl].hand.length;
-        const after = ctx.s.players[pl].hand.length;
+        const before = inHand(ctx.start, pl);
+        const after = inHand(ctx.s, pl);
         if (after >= before) continue;
         const other = pl === 'p1' ? 'p2' : 'p1';
         const n0 = ctx.s.queue.length;

@@ -260,6 +260,24 @@ describe('BS28 แดงอื่น ๆ', () => {
     expect(s.players.p1.reserve.length).toBe(reserve - 1);
   });
 
+  it('ผู้ปลุกกระตุ้น เมจิชิ (Catalyze ที่มอบให้): สปิริตที่โจมตีไม่มีโซลคอร์แล้ว = ไม่ถาม ไม่สั่งใช้เบิร์ส (ผู้เล่นรายงาน 86.8.13)', () => {
+    let s = setup();
+    const MEJI = no('ผู้ปลุกกระตุ้น เมจิชิ');
+    const meji = put(s, 'p1', MEJI, 1);
+    const atk = put(s, 'p1', no('ผู้นำแห่งผีเสื้อราตรีสวมเกราะ คุวากะสเลเยอร์'), 3);
+    const greenSoulBurst = db.all().find((d) => d.colors.includes('green') && d.abilities.some((a) => a.kind === 'burst' && a.soul))!;
+    const b = card(s, 'p1', greenSoulBurst.cardNo, 'hand');
+    s.players.p1.hand = s.players.p1.hand.filter((x) => x !== b);
+    s.players.p1.burst = b;
+    const ab = db.get(MEJI).abilities[0]!;
+    if (ab.kind !== 'trigger') throw new Error('trigger');
+    // โซลคอร์ของผู้โจมตีไปรีเสิร์ฟแล้ว (เอฟเฟกต์ของคุวากะสเลเยอร์ทำก่อน)
+    s.queue = [{ controller: 'p1', sourceId: meji, source: ab.source, subjectId: atk, steps: [...ab.steps], paidWithSoul: false, trashWhenDone: false }];
+    s = run(s);
+    expect(s.choice).toBeNull();
+    expect(s.players.p1.burst).toBe(b);
+  });
+
   it('เนโร-ดรากดิอุส: "อัญเชิญจากแทรชกี่ใบก็ได้" (ออเรลิอุส) = อัญเชิญคำสั่งเดียว → จั่วครั้งเดียว (ผู้เล่นรายงาน 86.8.12)', () => {
     let s = setup();
     put(s, 'p1', NERO, 1);

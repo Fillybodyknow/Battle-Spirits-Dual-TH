@@ -1,0 +1,114 @@
+{
+  "SD33-C012": {
+    "th": "โบรเคนแบช",
+    "name": "Broken Bash",
+    "effects": [
+      "Choose one: destroy 1 opposing Nexus; or destroy 1 Braved opposing Spirit with 9000 BP or less."
+    ]
+  },
+  "SD33-R013": {
+    "th": "เอ็มเพอเรอร์เฟลม",
+    "name": "Emperor Flame",
+    "effects": [
+      "Destroy 1 opposing Spirit/Ultimate with 5000 BP or less. During Seal: Destroy 1 opposing Spirit/Ultimate with 15000 BP or less instead."
+    ]
+  },
+  "SD33-C014": {
+    "th": "ไดนาเบิร์สต์",
+    "name": "Dyna Burst",
+    "effects": [
+      "After you lose Life: Destroy 1 opposing Spirit/Ultimate with 10000 BP or less. Then, you can pay this card's cost to activate its Main effect.",
+      "Draw 2 cards."
+    ]
+  },
+  "SD33-C010": {
+    "th": "ศาลเจ้าสิบสองจักรพรรดิเทพ",
+    "name": "Twelve Emperor Gods Shrine",
+    "effects": [
+      "[Your Main Step]: When you summon a Spirit card with an original cost of 8 or more from your hand, that card's cost gets -1.",
+      "[Opponent's Attack Step]: When your Life is reduced by your opponent, destroy 1 opposing Spirit with 7000 BP or less."
+    ]
+  },
+  "SD33-C011": {
+    "th": "หุบเขารอยเล็บราชาสัตว์",
+    "name": "Beast King Claw-Mark Valley",
+    "effects": [
+      "[Your Draw Step]: The number of cards you draw +1. After drawing, discard 1 card from your hand.",
+      "[Opponent's Attack Step]: When one of your Spirits is depleted by an opposing effect, you can summon 1 [Beast Lord] Spirit card from your hand without paying its cost."
+    ]
+  },
+  "SD33-C001": {
+    "th": "โคเลออน",
+    "name": "Koleon",
+    "effects": [
+      "[Your Main Step]: When you summon an [Emperor God] Spirit card from your hand, that card's cost gets -1."
+    ]
+  },
+  "SD33-C002": {
+    "th": "บีบัน",
+    "name": "Biban",
+    "effects": [
+      "(When Attacking): If this Spirit has a Soul Core on it, draw 1 card."
+    ]
+  },
+  "SD33-C003": {
+    "th": "จินจู จากัวร์เอดจ์",
+    "name": "Jinju Jaguar-Edge",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Spirit with 3000 BP or less. If this Spirit has a Soul Core on it, draw 1 card instead."
+    ]
+  },
+  "SD33-C004": {
+    "th": "โพนีซีด",
+    "name": "Pony-Seed",
+    "effects": []
+  },
+  "SD33-C005": {
+    "th": "โคจู ไซโอ",
+    "name": "Koju Saio",
+    "effects": [
+      "While this Spirit has a Soul Core on it, all your [Beast Lord] Spirits get BP +5000.",
+      "During Seal: All your [Beast Lord] Spirits get BP +10000. This effect does not stack."
+    ]
+  },
+  "SD33-C006": {
+    "th": "สัตว์ทำลายล้าง เซเบอร์กาย",
+    "name": "Annihilation Beast Saber-Guy",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Spirit with 4000 BP or less."
+    ]
+  },
+  "SD33-C007": {
+    "th": "แขนเหล็ก เมาน์เทน",
+    "name": "Iron Arm Mountain",
+    "effects": [
+      "(When Summoned): Destroy all opposing Spirits with 5000 BP or less.",
+      "During Seal: All your [Ten Crowns] Spirits gain 1 additional red Gem."
+    ]
+  },
+  "SD33-C008": {
+    "th": "วิ่งเต็มกำลัง แดชรันเนอร์",
+    "name": "Full-Speed Dash Runner",
+    "effects": [
+      "(When Attacking): Opposing Spirits/Ultimates must block if able. When a blocked battle ends, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "SD33-M009": {
+    "th": "ราชาเฮจู เบลโซมะ",
+    "name": "Heju King Belzoma",
+    "effects": [
+      "After you lose Life: When your Life is 3 or less, summon this Spirit card without paying its cost.",
+      "(When Summoned): Destroy all opposing Spirits with 10000 BP or less.",
+      "(When Attacking): You can summon 1 red [Emperor God]/[Ten Crowns] Spirit card from your hand without paying its cost."
+    ]
+  },
+  "SD33-X01": {
+    "th": "สิบสองจักรพรรดิเทพแห่งปีมะเมีย เอ็กซ์ซี้ด",
+    "name": "Horse-Year Twelve Emperor God Exceed",
+    "effects": [
+      "Seal (When Attacking): You can put the Soul Core on this Spirit onto your Life.",
+      "During Seal: All your [Emperor God]/[Ten Crowns] Spirits gain \"Run The Distance (When Attacking) You can attack by designating 1 opposing Spirit/Ultimate. When a battle in which this Spirit was blocked by the designated Spirit/Ultimate ends, for each 1 Gem of this Spirit, send 1 core from your opponent's Life to their Reserve\".",
+      "(When Attacking): You can destroy 1 opposing Spirit with 15000 BP or less."
+    ]
+  }
+}

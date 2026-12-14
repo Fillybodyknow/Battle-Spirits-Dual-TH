@@ -1,0 +1,571 @@
+{
+  "BS38-XCP01": {
+    "th": "ซูเปอร์-เทพมารเพลิง",
+    "name": "Super-Flame Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "(When this Brave is Summoned): Discard 1 opposing Burst.",
+      "[Braved Right] (When Attacking): This Spirit gets BP +5000. Double Drive: While an [Emperor God] Spirit is Braved with this Brave on both its left and right, when the battle ends, this Spirit can attack 1 more time.",
+      "[Braved Left] (When Attacking): This Spirit gets BP +5000. Double Drive: While an [Emperor God] Spirit is Braved with this Brave on both its left and right, when the battle ends, this Spirit can attack 1 more time."
+    ]
+  },
+  "BS38-PCP03": {
+    "th": "เทพมารระเบิด",
+    "name": "Explosion Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): Destroy 1 opposing Spirit with 5000 BP or less. Double Drive: While an [Emperor God] Spirit is Braved with this Brave on both its left and right, also draw 1 card and put 1 core from the Void on this Spirit.",
+      "[Braved Left] (When Attacking): Destroy 1 opposing Spirit with 5000 BP or less. Double Drive: While an [Emperor God] Spirit is Braved with this Brave on both its left and right, also draw 1 card and put 1 core from the Void on this Spirit."
+    ]
+  },
+  "BS38-RRV022": {
+    "th": "มังกรปืนใหญ่วิหคเพลิง ฟีนิกซ์-แคนนอน (REVIVAL)",
+    "name": "Fire-Bird Cannon Dragon Phoenix-Cannon (REVIVAL)",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "(When this Brave is Summoned): Choose one: destroy 1 opposing Spirit with 7000 BP or less and 1 opposing Nexus; or you can summon 1 red [Imagine] Brave card from your hand without paying its cost."
+    ]
+  },
+  "BS38-PCP08": {
+    "th": "เทพมารทะเล",
+    "name": "Sea Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "(When this Brave is Summoned): You can summon [Composite] Spirit cards and [Insectoid] Spirit cards from your hand, 1 of each, without paying their costs."
+    ]
+  },
+  "BS38-CRV023": {
+    "th": "มังกรปีกดำ เบิร์น-โครว์",
+    "name": "Black-Winged Dragon Burn-Crow",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): Send 1 core on an opposing Spirit to your opponent's Reserve. When a Spirit is depleted by this effect, destroy 1 opposing Nexus.",
+      "[Braved Left] (When Attacking): You can send 1 core on an opposing Spirit to your opponent's Reserve to draw 1 card."
+    ]
+  },
+  "BS38-XCP02": {
+    "th": "ซูเปอร์-เทพมารลม",
+    "name": "Super-Wind Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): Your opponent cannot activate Bursts. Double Drive: While an [Emperor God] Spirit is Braved with this Brave on both its left and right, also your opponent cannot use cards from their hand.",
+      "[Braved Left] (When Attacking): Your opponent cannot activate Bursts. Double Drive: While an [Emperor God] Spirit is Braved with this Brave on both its left and right, also your opponent cannot use cards from their hand."
+    ]
+  },
+  "BS38-RRV024": {
+    "th": "นกพันดาบ คาเครน",
+    "name": "Thousand-Sword Bird Ka-Crane",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): Return 1 exhausted opposing Spirit and 1 exhausted opposing Ultimate to their owners' hands.",
+      "[Braved Left] (When Attacking): Exhaust 1 opposing Spirit and 1 opposing Ultimate. For each 1 Spirit/Ultimate exhausted by this effect, put 1 core from the Void on one of your Spirits."
+    ]
+  },
+  "BS38-CRV025": {
+    "th": "ป๊อปโปล",
+    "name": "Poppol",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Destroyed): Separate the destroyed Spirit from this Brave, then return only that Spirit to your hand.",
+      "[Braved Left] (When Destroyed): Separate the destroyed Spirit from this Brave, then return only that Spirit to your hand."
+    ]
+  },
+  "BS38-C066": {
+    "th": "ริโวลดรอว์",
+    "name": "Revol Draw",
+    "effects": [
+      "Choose one: draw 2 cards; or draw 2 cards from the bottom of your deck.",
+      "This turn, 1 Spirit gets BP +3000."
+    ]
+  },
+  "BS38-R067": {
+    "th": "อีวิลเฟลม",
+    "name": "Evil Flame",
+    "effects": [
+      "[Soul Burst] After you lose Life: Destroy 2 opposing Spirits/Ultimates with 1 Gem. Then, you can pay this card's cost to activate its Flash effect.",
+      "Destroy any number of opposing Spirits with a total BP of 5000 or less. While you have no Spirits, instead destroy any number of opposing Spirits with a total BP of 10000 or less."
+    ]
+  },
+  "BS38-RRV036": {
+    "th": "เซาเทิร์นครอสเฟลม",
+    "name": "Southern Cross Flame",
+    "effects": [
+      "Choose one: destroy 1 opposing Spirit with 10000 BP or less; or destroy 1 opposing Ultimate with 15000 BP or less. During Seal: Also, choose one: destroy 1 opposing Spirit with 20000 BP or less; or destroy 1 opposing Ultimate with 30000 BP or less."
+    ]
+  },
+  "BS38-C072": {
+    "th": "ดรีมรีเวนจ์",
+    "name": "Dream Revenge",
+    "effects": [
+      "Refresh 1 of your Spirits. This turn, when the Spirit refreshed by this Magic's effect destroys only opposing Spirits/Ultimates by BP comparison, return 2 opposing Spirits/Ultimates to their owner's hand."
+    ]
+  },
+  "BS38-R073": {
+    "th": "รีแอคทีฟแบริเออร์",
+    "name": "Reactive Barrier",
+    "effects": [
+      "When your Life would be reduced by an opposing effect, you can discard this Magic card from your hand to reduce your Life by only 1. Then, you can pay this card's cost to activate its Flash effect.",
+      "When this battle ends, end the Attack Step."
+    ]
+  },
+  "BS38-RRV038": {
+    "th": "เดลต้าแบริเออร์",
+    "name": "Delta Barrier",
+    "effects": [
+      "This Magic card in the trash is unaffected by any effects.",
+      "This turn, your Life cannot become 0 due to opposing effects or attacks by opposing Spirits/Ultimates with cost 4 or more. During Seal: Also, if it is the opponent's Attack Step, when this battle ends, put 1 core from the Void on your Life."
+    ]
+  },
+  "BS38-C076": {
+    "th": "ไฮโดรลิกเวฟ",
+    "name": "Hydraulic Wave",
+    "effects": [
+      "[Soul Burst] After your opponent's hand increases by an opposing effect: Draw 3 cards. Then, discard 2 cards from your hand. If this Burst was activated from your hand, the number of cards discarded by this effect is reduced by 1. Then, you can pay this card's cost to activate its Flash effect.",
+      "For each 1 of your Spirits/Ultimates with \"Hell Sea\" in its card name, destroy 1 opposing Spirit/Ultimate with cost 8 or less."
+    ]
+  },
+  "BS38-C077": {
+    "th": "สโครลดรอว์",
+    "name": "Scroll Draw",
+    "effects": [
+      "This Magic card in your hand: For each 1 Spirit card with Accel in your Removed Zone, its cost gets -1.",
+      "Destroy 1 opposing Spirit with cost 6 or less. When you destroy an opposing Spirit with this effect, you can draw 2 cards. If you do, discard 2 cards from your hand."
+    ]
+  },
+  "BS38-CRV040": {
+    "th": "เมอร์คิวรีก็อบเล็ต",
+    "name": "Mercury Goblet",
+    "effects": [
+      "Destroy 1 opposing Spirit/Ultimate with the lowest cost. During Seal: Instead, destroy 1 opposing Spirit/Ultimate with the highest cost."
+    ]
+  },
+  "BS38-RRV041": {
+    "th": "เอริดานัสฟลัด",
+    "name": "Eridanus Flood",
+    "effects": [
+      "[Soul Burst] After an opposing (When Summoned)/(When this Brave is Summoned) effect of a Spirit/Brave activates: Destroy any number of opposing Spirits/Ultimates with a total cost of 5 or less. If this Burst was activated from your hand, instead destroy any number of opposing Spirits/Ultimates with a total cost of 10 or less. Then, you can pay this card's cost to activate its Flash effect.",
+      "Destroy all opposing Braved Spirits."
+    ]
+  },
+  "BS38-R068": {
+    "th": "อินเฟกชันชูต",
+    "name": "Infection Shoot",
+    "effects": [
+      "Send 1 core on 1 opposing Spirit to your opponent's Reserve. When a Spirit is depleted by this effect, send 2 cores on 1 opposing Spirit to your opponent's Reserve. Then, when 2 Spirits have been depleted by this effect, send 3 cores on 1 opposing Spirit/Ultimate to your opponent's Reserve."
+    ]
+  },
+  "BS38-C069": {
+    "th": "มาร์เทอร์สฮาร์ต",
+    "name": "Martyr's Heart",
+    "effects": [
+      "Destroy 1 of your Spirits. Draw cards equal to the LV of the Spirit destroyed by this effect.",
+      "This turn, 1 Spirit gets BP +2000."
+    ]
+  },
+  "BS38-PCP04": {
+    "th": "ดีพาร์เทดโซล",
+    "name": "Departed Soul",
+    "effects": [
+      "[Soul Burst] After your Ultimate is depleted/destroyed by the opponent: You can summon 1 Ultimate card from your trash that was depleted/destroyed when this Burst was activated, without paying its cost. If this Burst was activated by Catalyze, instead destroy 1 exhausted opposing Spirit/Ultimate. Then, you can pay this card's cost to activate its Flash effect.",
+      "Send 2 cores on an opposing Spirit/Ultimate to your opponent's Reserve."
+    ]
+  },
+  "BS38-C070": {
+    "th": "อัลติเมทธันเดอร์โบลต์",
+    "name": "Ultimate-Thunderbolt",
+    "effects": [
+      "This turn, when your Ultimate destroys only opposing Spirits/Ultimates by BP comparison, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS38-R071": {
+    "th": "อินเฟอร์นัลวินด์",
+    "name": "Infernal Wind",
+    "effects": [
+      "Exhaust 2 opposing Spirits, and put 1 core from the Void on each of your Ultimates. While your Soul Core has been removed from the game, instead, exhaust all opposing Spirits, and put 3 cores from the Void on each of your Ultimates."
+    ]
+  },
+  "BS38-RRV037": {
+    "th": "แคสซิโอเปียซีล",
+    "name": "Cassiopeia Seal",
+    "effects": [
+      "This Magic card in the trash is unaffected by any effects.",
+      "Exhaust 1 opposing Spirit/Ultimate. Until 5 of your End Steps have passed, that Spirit/Ultimate cannot be refreshed. After this effect resolves, put 5 cores from the Void beside your deck, and in your End Step, put 1 core from beside your deck into your Reserve each time. Cores beside your deck can only be used for this effect."
+    ]
+  },
+  "BS38-C074": {
+    "th": "เมจิเชียนส์โพชั่น",
+    "name": "Magician's Potion",
+    "effects": [
+      "This Magic card in the trash is unaffected by any effects.",
+      "This turn, 1 opposing Spirit/Ultimate gets BP -2000. During Seal: Also, refresh 1 of your [Emperor God]/[Ten Crowns] Spirits."
+    ]
+  },
+  "BS38-R075": {
+    "th": "ดราฟติงคอล",
+    "name": "Drafting Call",
+    "effects": [
+      "This Magic card in your hand is treated as having cost 3 during Seal.",
+      "You can summon 1 [Processed] Spirit card from your trash without paying its cost. However, its (When Summoned) effects do not activate. When the Spirit summoned by this effect has cost 2/3, return 1 opposing Spirit/Ultimate to its owner's hand."
+    ]
+  },
+  "BS38-CRV039": {
+    "th": "เมโลเดียสฮาร์ป",
+    "name": "Melodious Harp",
+    "effects": [
+      "This turn, 1 Spirit/Ultimate loses all effects and cannot gain new effects."
+    ]
+  },
+  "BS38-C060": {
+    "th": "No.5 ออทัมไรซ์ฟิลด์",
+    "name": "No.5 Autumn Rice Field",
+    "effects": [
+      "[Soul Burst] After your Spirit is depleted/destroyed by the opponent: Destroy 1 opposing Nexus and draw 1 card. If this Burst was activated by Catalyze, also destroy 1 opposing Spirit with 10000 BP or more. After this effect resolves, deploy this Nexus card without paying its cost.",
+      "[Your Attack Step]: When your [Guide] Spirit/Ultimate is blocked, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS38-CRV026": {
+    "th": "แท่นบูชาแห่งดวงดาว",
+    "name": "Altar of Stars",
+    "effects": [
+      "[Your Main Step]: When your [Galaxy]/[Star Spirit] Spirit is summoned, destroy 1 opposing Spirit/Ultimate with BP equal to or less than the BP of that summoned Spirit.",
+      "The BP bonus from being Braved of all opposing Braved Spirits is treated as 0."
+    ]
+  },
+  "BS38-CRV027": {
+    "th": "ภูเขาไฟสวมมงกุฎ",
+    "name": "Crowned Volcano",
+    "effects": [
+      "Constellation Seal (When Deployed): You can put the Soul Core on your [Galaxy]/[Star Spirit] Spirit onto your Life.",
+      "During Seal: [Your Attack Step]: All your [Galaxy]/[Star Spirit] Spirits get BP +5000."
+    ]
+  },
+  "BS38-C063": {
+    "th": "No.18 กู๊ดลัคเวลล์",
+    "name": "No.18 Good Luck Well",
+    "effects": [
+      "[Your End Step]: Refresh all your white Spirits.",
+      "[Your Main Step]: While this Nexus has a Soul Core on it, when you set a Burst, put 1 core from the Void on this Nexus."
+    ]
+  },
+  "BS38-PCP06": {
+    "th": "อวาลานช์-ไบซัน -โหมดป้อมปราการ-",
+    "name": "Avalanche-Bison -Fortress Mode-",
+    "effects": [
+      "[Opponent's Attack Step]: Your white Bursts can also be activated at \"After an opposing Spirit/Ultimate attacks\". When that Burst is [Ox-Year Twelve Emperor God Avalanche-Bison], your Life is treated as 3.",
+      "[Opponent's Turn]: When your set Burst is discarded by your opponent, if that card is an [Emperor God] Spirit card, it can be activated ignoring Burst conditions."
+    ]
+  },
+  "BS38-RRV031": {
+    "th": "กำแพงยาวแห่งโล่ขาว",
+    "name": "Great Wall of the White Shield",
+    "effects": [
+      "Constellation Seal (When Deployed): You can put the Soul Core on your [Galaxy]/[Star Spirit] Spirit onto your Life.",
+      "During Seal: Flash [Opponent's Attack Step]: You can put 1 core from your Life into your trash to end the battle immediately. Your Bursts cannot be activated because of this effect."
+    ]
+  },
+  "BS38-R065": {
+    "th": "No.36 เวอร์ทูสไอแลนด์",
+    "name": "No.36 Virtuous Island",
+    "effects": [
+      "When a card in your hand is discarded by the effect of any player, put 1 core from the Void on this Nexus. (Once per turn)",
+      "[Either Attack Step]: While this Nexus has a Soul Core on it, all your Spirits/Ultimates are treated as being at their maximum LV."
+    ]
+  },
+  "BS38-CRV034": {
+    "th": "เรือรบโบราณที่ยังไม่สมบูรณ์ : กระดูกงู",
+    "name": "Unfinished Ancient Warship: Keel",
+    "effects": [
+      "[Opponent's Attack Step]: All your [Emperor God]/[Ten Crowns] Spirits can block opposing Spirits with cost 4 or less even while exhausted.",
+      "The LV of all your [Emperor God]/[Ten Crowns] Spirits is treated as 1 higher."
+    ]
+  },
+  "BS38-CRV035": {
+    "th": "เรือรบโบราณที่ยังไม่สมบูรณ์ : ท้ายเรือ",
+    "name": "Unfinished Ancient Warship: Stern",
+    "effects": [
+      "Constellation Seal (When Deployed): You can put the Soul Core on your [Galaxy]/[Star Spirit] Spirit onto your Life.",
+      "(When Summoned) and (When this Brave is Summoned) effects do not activate. During Seal: Also, effects of destroyed Spirits do not activate."
+    ]
+  },
+  "BS38-C061": {
+    "th": "No.45 พาเลสเคป",
+    "name": "No.45 Palescape",
+    "effects": [
+      "When your U Trigger hits: For each 1 U Trigger that hits, draw 1 card. This effect does not stack.",
+      "[Your Attack Step]: When your Ultimate with a Soul Core on it attacks, send 2 cores on 1 opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BS38-CRV028": {
+    "th": "เครื่องมือมารอาบเลือด",
+    "name": "Blood-Soaked Demon Tool",
+    "effects": [
+      "[Either Attack Step]: When a Spirit/Ultimate with 2 or less cores attacks, send all cores on that card to its owner's trash.",
+      "[Your Draw Step]: You can discard 1 [Galaxy]/[Star Spirit] Spirit card from your hand to draw 2 more cards."
+    ]
+  },
+  "BS38-CRV029": {
+    "th": "หอดูดาวเซ็กสแตนท์",
+    "name": "Sextant Observatory",
+    "effects": [
+      "Constellation Seal (When Deployed): You can put the Soul Core on your [Galaxy]/[Star Spirit] Spirit onto your Life.",
+      "During Seal: When your [Galaxy]/[Star Spirit] Spirit is summoned, destroy 1 exhausted opposing Ultimate."
+    ]
+  },
+  "BS38-C062": {
+    "th": "No.9 ฮอร์สเชสต์นัททรี",
+    "name": "No.9 Horse Chestnut Tree",
+    "effects": [
+      "[Either Attack Step]: When your Spirit returns to your hand, exhaust 1 opposing Spirit/Ultimate.",
+      "During Seal: [Your Attack Step]: Your opponent cannot activate Bursts."
+    ]
+  },
+  "BS38-CRV030": {
+    "th": "ศาลอ็อกแทนท์",
+    "name": "Octant Court",
+    "effects": [
+      "Constellation Seal (When Deployed): You can put the Soul Core on your [Galaxy]/[Star Spirit] Spirit onto your Life.",
+      "During Seal: [Your End Step]: Refresh all your [Galaxy]/[Star Spirit] Spirits."
+    ]
+  },
+  "BS38-C064": {
+    "th": "No.39 ไฮวิสดอม",
+    "name": "No.39 High Wisdom",
+    "effects": [
+      "[Your Main Step]: When you Seal, if your Life is 5 or less, put 1 core from the Void onto your Life.",
+      "All your Braved Spirits are treated as having cost 2."
+    ]
+  },
+  "BS38-CRV032": {
+    "th": "นาฬิกาดอกไม้บอกเวลา",
+    "name": "Floral Clock",
+    "effects": [
+      "Constellation Seal (When Deployed): You can put the Soul Core on your [Galaxy]/[Star Spirit] Spirit onto your Life.",
+      "During Seal: [Your Attack Step]: All your Spirits Braved with an Imagine Brave cannot be blocked by opposing Spirits/Ultimates with cost 7 or less."
+    ]
+  },
+  "BS38-CRV033": {
+    "th": "มงกุฎแห่งท้องฟ้าดวงดาว",
+    "name": "Crown of the Starry Sky",
+    "effects": [
+      "When your Life is reduced by your opponent, you can draw 1 card. Then, you can summon 1 Spirit card with cost 2 or less from your hand without paying its cost.",
+      "[Opponent's Turn]: Destroy all red/green/white/blue Spirits that were refreshed by an effect."
+    ]
+  },
+  "BS38-C001": {
+    "th": "ฮิเคียคุดราก้อน",
+    "name": "Hikyaku-Dragon",
+    "effects": [
+      "Spirit Soul: Red — When you summon an Ultimate card, this Spirit gains 1 additional red Gem.",
+      "(When Attacking/Destroyed): Destroy 1 opposing Nexus."
+    ]
+  },
+  "BS38-C002": {
+    "th": "สมิงลำดับที่สาม ริงเทล",
+    "name": "Third Beast Ringtail",
+    "effects": [
+      "When this Spirit card is revealed by the effect of your [Tiger-Year Twelve Emperor God Revol-Tiga], you can summon it without paying its cost.",
+      "(When Summoned): Destroy 1 opposing Spirit with 3000 BP or less. If this Spirit was summoned from your deck, instead destroy 1 opposing Spirit/Ultimate with 10000 BP or less."
+    ]
+  },
+  "BS38-C003": {
+    "th": "มังกรพาลูก",
+    "name": "Child-Carrying Dragon",
+    "effects": [
+      "(When Summoned): Reveal 3 cards from the top of your deck. Add 1 Ultimate card/card with a Burst effect among them to your hand. Discard the remaining cards.",
+      "While you have a Burst set, this Spirit gets BP +5000."
+    ]
+  },
+  "BS38-C004": {
+    "th": "นาโนทิลเลอร์",
+    "name": "Nano Tiller",
+    "effects": [
+      "True-Rage (When Attacking): Your opponent must block with a Spirit/Ultimate if able. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Put 1 core from the Void on this Spirit.",
+      "This Spirit's color and Gem are also treated as green."
+    ]
+  },
+  "BS38-C005": {
+    "th": "มือปืนผู้ชี้นำ ฮิกัน",
+    "name": "Guiding Gunman Higan",
+    "effects": [
+      "When choosing an opposing Spirit as the target of a Burst effect activated by your Catalyze, you can also choose an opposing Ultimate as a target.",
+      "Catalyze: Red/White/Blue (When Attacking): You can send the Soul Core on this Spirit to your trash to immediately activate 1 of your red/white/blue Soul Bursts."
+    ]
+  },
+  "BS38-R006": {
+    "th": "สมิงปีขาลลำดับที่เจ็ด บรอส-ทีก้า",
+    "name": "Seventh Tiger-Year Beast Bros-Tiga",
+    "effects": [
+      "When this Spirit card is revealed by the effect of your [Tiger-Year Twelve Emperor God Revol-Tiga], you can summon it without paying its cost.",
+      "All your Spirits cannot be returned from the field to the deck/hand by opposing effects.",
+      "[Your Attack Step]: When this Spirit or your [Emperor God] Spirit is blocked, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS38-M007": {
+    "th": "มังกรยุทธ์จักรพรรดิดาบ เซ็ตโต-ดราก้อน",
+    "name": "Sword-Emperor War Dragon Setto-Dragon",
+    "effects": [
+      "[Soul Burst] After you lose Life: Destroy 1 opposing Spirit with 15000 BP or less. If this effect could not destroy an opposing Spirit, send 1 core from your opponent's Life to their Reserve. After this effect resolves, summon this Spirit card without paying its cost.",
+      "(When Attacking): This Spirit can choose to attack 1 opposing Spirit/Ultimate."
+    ]
+  },
+  "BS38-C008": {
+    "th": "บิ๊ก-เดอะ-ไทเกอร์",
+    "name": "Big-the-Tiger",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Spirit/Ultimate with BP equal to or less than this Spirit's BP."
+    ]
+  },
+  "BS38-X01": {
+    "th": "จักรพรรดิขาวลำดับที่เจ็ด เอ็กซ์พัลด์",
+    "name": "Seventh White Emperor Expald",
+    "effects": [
+      "Cost 4 (Reduction: Red 2, White 1) (From hand only): Destroy 1 opposing Spirit/Ultimate with 2 or more Gems and draw 1 card. After this effect resolves, put this card in your Removed Zone. While you have an [Emperor God] Spirit, you can summon this card without paying its cost instead of putting it in your Removed Zone.",
+      "Flash [Either Attack Step]: You can discard 2 cards from your hand to destroy 1 opposing Spirit/Ultimate with 15000 BP or less."
+    ]
+  },
+  "BS38-CRV001": {
+    "th": "คาเมเลโอปุส",
+    "name": "Chameleopus",
+    "effects": [
+      "This Spirit's color and Gem are also treated as white.",
+      "[Your Main Step]: When you summon a Spirit card from your hand with original cost 7 or more, this Spirit gains 2 additional red Gems."
+    ]
+  },
+  "BS38-CRV002": {
+    "th": "มังกรดาวกางเขน เซาเทิร์นครอส-ดราก้อน",
+    "name": "Cross-Star Dragon Southern-Cross-Dragon",
+    "effects": [
+      "Cost 5 (Reduction: Red 3) (From hand only): Choose one: destroy 1 opposing Spirit with 10000 BP or less; or destroy 1 opposing Ultimate with 15000 BP or less. After this effect resolves, put this card in your Removed Zone.",
+      "During Seal: This Spirit gains 1 additional red Gem."
+    ]
+  },
+  "BS38-CRV003": {
+    "th": "ยาชิอุม",
+    "name": "Yashium",
+    "effects": [
+      "Cost 3 (Reduction: Red 1) (From hand only): Return 1 red Spirit card from your trash to your hand. After this effect resolves, put this card in your Removed Zone.",
+      "(When Summoned): Return 1 Spirit card/Brave card from your trash to your hand."
+    ]
+  },
+  "BS38-XRVX01": {
+    "th": "เทพอัศวินมังกรแสง ซาจิตโต้-อพอลโลดราก้อน (REVIVAL)",
+    "name": "Light Dragon Knight God Sagitto-Apollodragon (REVIVAL)",
+    "effects": [
+      "This Spirit can be Braved with 1 Imagine Brave on each of its right and left.",
+      "(When Attacking): You can destroy 1 opposing Spirit/Ultimate with 10000 BP or less to send 1 core from your opponent's Life to their Reserve.",
+      "Flash (When Attacking): You can discard the top 6 cards of your deck. When an [Emperor God]/[Ten Crowns] Spirit card is discarded by this effect, refresh this Spirit."
+    ]
+  },
+  "BS38-C024": {
+    "th": "สตาร์เทิล",
+    "name": "Startle",
+    "effects": [
+      "Spirit Soul: White — When you summon an Ultimate card, this Spirit gains 1 additional white Gem.",
+      "While you have an Ultimate, this Spirit gets BP +5000 and is not destroyed by opposing effects."
+    ]
+  },
+  "BS38-C025": {
+    "th": "อาร์เจนต์-วิกเซน",
+    "name": "Argent-Vixen",
+    "effects": [
+      "(When Attacking/Blocking): While you have a Burst set, put 1 core from the Void on this Spirit.",
+      "(When Blocking): Refresh this Spirit and this Spirit gets BP +5000."
+    ]
+  },
+  "BS38-R026": {
+    "th": "เรือรบสมิงลำดับที่แปด การ์ด-อูล",
+    "name": "Eighth Beast Warship Gard-Oul",
+    "effects": [
+      "Ultra Shield: Purple/White/Yellow/Blue — This Spirit is unaffected by effects of your opponent's purple/white/yellow/blue Spirits/Ultimates/Nexuses/Magic.",
+      "[Opponent's Attack Step]: This Spirit and your [Ox-Year Twelve Emperor God Avalanche-Bison] can block without exhausting."
+    ]
+  },
+  "BS38-C027": {
+    "th": "มนุษย์จักรกลลำดับที่หก กันส์-ฟ็อกซ์",
+    "name": "Sixth Mechanoid Guns-Fox",
+    "effects": [
+      "[Your End Step]: Refresh all your white Spirits.",
+      "(When Attacking/Blocking): For each 1 of your [Emperor God]/[Ten Crowns] Spirits, exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS38-C028": {
+    "th": "จักรกลรบลำดับที่สี่ เก็นดูล",
+    "name": "Fourth War Mech Gendul",
+    "effects": [
+      "Ultra Shield: Purple/Yellow — This Spirit is unaffected by effects of your opponent's purple/yellow Spirits/Ultimates/Nexuses/Magic.",
+      "During Seal: All your [Emperor God]/[Ten Crowns] Spirits get BP +5000."
+    ]
+  },
+  "BS38-C029": {
+    "th": "เรือรบสมิงลำดับที่สอง ยัค-โด-วอล",
+    "name": "Second Beast Warship Yak-Do-Wall",
+    "effects": [
+      "(When Summoned): Return any number of opposing Spirits/Ultimates with a total cost of 10 or less to their owners' hands.",
+      "During Seal: This Spirit gets BP +10000."
+    ]
+  },
+  "BS38-M030": {
+    "th": "เทพจักรกลจู่โจม ไชนิ่ง-กริฟ",
+    "name": "Assault Mech God Shining-Griff",
+    "effects": [
+      "While this Spirit card is in your hand, after your white Burst is activated, you can summon this Spirit card without paying its cost.",
+      "(When Blocking): When you destroy only opposing Spirits by BP comparison, send 1 core from your opponent's Life to their Reserve.",
+      "[Opponent's End Step]: If your Life was not reduced this turn, send 1 non-Soul Core from your opponent's Life to their Reserve. This effect does not stack."
+    ]
+  },
+  "BS38-M031": {
+    "th": "เจ้าหญิงสงครามเพลิงแดง บรุนฮิลเด",
+    "name": "Crimson Flame War Princess Brunhilde",
+    "effects": [
+      "[Soul Burst] After you lose Life: Return all non-Braved opposing Spirits/Ultimates to their owners' hands. After this effect resolves, summon this Spirit card without paying its cost.",
+      "(When Attacking/Blocking): Refresh this Spirit. (Once per turn)"
+    ]
+  },
+  "BS38-CRV011": {
+    "th": "อิกัว-บักกี้",
+    "name": "Igua-Buggy",
+    "effects": [
+      "During Seal: This Spirit/Spirit card also gains the [Ten Crowns] family.",
+      "This Spirit's color and Gem are also treated as red."
+    ]
+  },
+  "BS38-CRV012": {
+    "th": "คิกนา-สวอน Mk-II",
+    "name": "Kikna-Swan Mk-II",
+    "effects": [
+      "While this Spirit card is in your Removed Zone, no player's deck can have 4 or more cards discarded per turn by [deck discard effects].",
+      "Cost 2 (Reduction: White 1) (From hand only): This turn, all your [Galaxy]/[Star Spirit]/[Emperor God]/[Ten Crowns] Spirits get BP +3000. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BS38-CRV013": {
+    "th": "นอร์เทิร์นเบียร์ด",
+    "name": "Northern Beard",
+    "effects": [
+      "(When Blocking): You can put 1 core from the Void on this Spirit. If you do, refresh this Spirit. (Once per turn)",
+      "Ultra Shield: Purple — This Spirit is unaffected by effects of your opponent's purple Spirits/Ultimates/Nexuses/Magic."
+    ]
+  },
+  "BS38-CRV014": {
+    "th": "ปลาคริสตัล คริสทีล",
+    "name": "Crystal Fish Cristeel",
+    "effects": [
+      "Cost 2 (Reduction: White 1) (From hand only): Return 1 opposing Brave that is currently Braved to its owner's hand. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "BS38-RRV015": {
+    "th": "วาฬเรือบรรทุกเวหา โฮเกล",
+    "name": "Sky Carrier Whale Hogel",
+    "effects": [
+      "[Soul Burst] After you lose Life: Reveal 3 cards from the top of your deck. You can summon all [Ten Crowns] Spirit cards with cost 6 or less among them without paying their costs. Discard the cards you do not summon and the remaining cards. During Seal: For each 1 Spirit summoned by this effect, put 1 core from the Void on one of your Spirits. After this effect resolves, summon this Spirit card without paying its cost."
+    ]
+  },
+  "BS38-XRVX04": {
+    "th": "เทพมังกรจักรกลสิงห์ สไตรค์เวิร์ม-เลโอ (REVIVAL)",
+    "name": "Mech Dragon Lion God Strikeworm-Leo (REVIVAL)",
+    "effects": [
+      "Ultra Shield: Purple/Green/White/Yellow — This Spirit is unaffected by effects of your opponent's purple/green/white/yellow Spirits/Ultimates/Nexuses/Magic.",
+      "When your [Emperor God]/[Ten Crowns] Spirit other than this Spirit is exhausted, refresh this Spirit.",
+      "During Seal: All your [Emperor God]/[Ten Crowns] Spirits gain 1 additional white Gem."
+    ]
+  }
+}

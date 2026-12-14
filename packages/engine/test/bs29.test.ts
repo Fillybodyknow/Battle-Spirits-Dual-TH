@@ -155,6 +155,17 @@ const ALTAR = no('แท่นบูชาแห่งดวงดาว');
 const RINGTAIL_BP = 2000;
 
 describe('BS29 แดง', () => {
+  it('แท่นบูชาแห่งดวงดาว Lv2: BP+ ตอนรวมร่างของคู่แข่งเป็น 0 · Ultra Shield แดง (เอ็นเตอร์ไพรซ์) ไม่รับผล', () => {
+    const s = setup();
+    put(s, 'p1', no('แท่นบูชาแห่งดวงดาว'), 1);
+    const plain = put(s, 'p2', no('นักรบเครื่องกล ไซอุน'), 1);
+    const ent = put(s, 'p2', no('เรือรบมังกรติดเกราะ เอ็นเตอร์ไพรซ์'), 1);
+    const im = imagineOn(s, ent, 'right', 'เซเบอร์ชาร์ค');
+    s.cards[im]!.imagine = { right: ent, left: plain };
+    s.cards[plain]!.braves.push(im);
+    expect(currentBp(s, db, plain)).toBe(6000); // 3000 + เครื่องกล 3000 · ไม่ได้ +6000
+    expect(currentBp(s, db, ent)).toBe(16000); // 10000 + 6000 (Shield กัน)
+  });
   it('ทุกการ์ดของชุด BS29 มีสคริปต์ครบทุกบรรทัด (24 ใบสีแดง)', () => {
     const cards = db.all().filter((c) => c.set === 'BS29');
     expect(cards.filter((c) => c.colors.includes('red') && c.cardNo.startsWith('BS38')).length).toBe(24);

@@ -1,6 +1,6 @@
 # แผน: เพิ่มภาษาอังกฤษ (TH / EN)
 
-สถานะ (2026-12-14): **ปุ่มเลือกภาษาปิดไว้บนเว็บจริงจนกว่าแปลครบ (`LANG_SWITCH` ใน i18n/index.ts · dev server สลับได้) · ช่วงที่ 1 เสร็จ · ช่วงที่ 2 แปลแล้ว 1,802/2,422 ใบ** (BS01–BS25, BSC01–05, Starter/SD เก่า) · เหลือ bs26–bs30 + sd33–sd36 (620 ใบ · ชุดใหม่ กลไกซับซ้อน) · ระบบ: `apps/web/src/i18n/` (`t()` UI · `tr()` ข้อความ engine/สคริปต์ · `cards.ts` ชื่อ/ข้อความการ์ด · คำแปลการ์ด `i18n/cards/<set>[.pN].json` · glossary `i18n/en/families.ts`)
+สถานะ (2026-12-14): **ปุ่มเลือกภาษาเปิดบนเว็บจริงแล้ว (`LANG_SWITCH` = true ใน i18n/index.ts) · ช่วงที่ 1 เสร็จ · ช่วงที่ 2 แปลครบ 2,422/2,422 ใบ** (2026-12-14: bs26–bs30 + sd33–sd36 เพิ่ม 620 ใบ · check ไม่มี error) · ชื่อการ์ดชุดใหม่ = ถอดเสียงกลับ ยังไม่เทียบชื่อทางการ · ระบบ: `apps/web/src/i18n/` (`t()` UI · `tr()` ข้อความ engine/สคริปต์ · `cards.ts` ชื่อ/ข้อความการ์ด · คำแปลการ์ด `i18n/cards/<set>[.pN].json` · glossary `i18n/en/families.ts`)
 
 **ทำต่อ**: `node scripts/i18n-cards.mjs status` ดูที่เหลือ → แบ่งใบงาน (export) → agent ทำตาม `translator-brief.md` (Sonnet · ~90 ใบ/ตัว) → `check` → รวมคำ (`node scripts/i18n-cards-norm-phrases.cjs` แล้ว `node scripts/i18n-cards-norm-names.cjs` · ทั้งคู่ตามข้อ 1b ใน style-guide · รันจากรากโปรเจกต์) · **นำเข้าการ์ดชุดใหม่ = แปลอังกฤษด้วย**
 

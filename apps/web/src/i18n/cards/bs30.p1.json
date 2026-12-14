@@ -1,0 +1,559 @@
+{
+  "BS39-C048": {
+    "th": "เทพมารสายฟ้า",
+    "name": "Demon God of Lightning",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "(When this Brave is Summoned): Choose one: destroy all Spirits/Ultimates with Shield/Ultra Shield; or destroy 1 opposing Spirit with 5000 BP or less."
+    ]
+  },
+  "BS39-R049": {
+    "th": "เทพมารแดง",
+    "name": "Red Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "(When this Brave is Summoned): Destroy 1 opposing Brave that is currently Braved.",
+      "[Braved Right] (When Attacking): Draw 1 card.",
+      "[Braved Left] (When Attacking): Draw 1 card."
+    ]
+  },
+  "BS39-C054": {
+    "th": "เทพมารมายา",
+    "name": "Illusion Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] Ultra Shield: Green/White/Yellow — This Spirit is unaffected by effects of your opponent's green/white/yellow Spirits/Ultimates/Nexuses/Magic.",
+      "[Braved Left] Ultra Shield: Red/Purple/Blue — This Spirit is unaffected by effects of your opponent's red/purple/blue Spirits/Ultimates/Nexuses/Magic."
+    ]
+  },
+  "BS39-R055": {
+    "th": "เทพมารขาว",
+    "name": "White Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "(When this Brave is Summoned): Return 1 opposing Nexus to the bottom of its owner's deck.",
+      "[Braved Right] (When Attacking): Return 1 opposing Spirit/Ultimate that is not Braved to its owner's hand.",
+      "[Braved Left] (When Attacking): Return 1 opposing Spirit/Ultimate that is not Braved to its owner's hand."
+    ]
+  },
+  "BS39-RRV026": {
+    "th": "เซเบอร์ชาร์ค",
+    "name": "Saber Shark",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Blocking): When only the opposing Spirit/Ultimate is destroyed by BP comparison, send 2 cores from your opponent's Life to their Reserve.",
+      "[Braved Left] (At the Start of the Opponent's Attack Step): You can designate 1 opposing Spirit/Ultimate. That Spirit/Ultimate must attack first this step if able."
+    ]
+  },
+  "BS39-C058": {
+    "th": "เทพมารคำราม",
+    "name": "Roaring Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): This Spirit is treated as being at its max LV. While a [Composite]/[Beast Arms] Spirit is Braved with this Brave on both the left and right, also look at all cards in your opponent's hand, then discard 1 Spirit card among them.",
+      "[Braved Left] (When Attacking): This Spirit is treated as being at its max LV. While a [Composite]/[Beast Arms] Spirit is Braved with this Brave on both the left and right, also look at all cards in your opponent's hand, then discard 1 Spirit card among them."
+    ]
+  },
+  "BS39-R059": {
+    "th": "เทพมารฟ้า",
+    "name": "Blue Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "(When this Brave is Summoned): Destroy 2 opposing Spirits with cost 3 or less.",
+      "[Braved Right] (When Attacking): Draw 2 cards. Then, discard 2 cards from your hand.",
+      "[Braved Left] (When Attacking): Draw 2 cards. Then, discard 2 cards from your hand."
+    ]
+  },
+  "BS39-CRV027": {
+    "th": "เรติเคิล-อาร์มส์",
+    "name": "Reticle-Arms",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "(When this Brave is Summoned): Discard the top 3 cards of your opponent's deck.",
+      "[Braved Right] Crush (When Attacking): Discard from the top of your opponent's deck a number of cards equal to this Spirit's LV.",
+      "[Braved Left] Crush (When Attacking): Discard from the top of your opponent's deck a number of cards equal to this Spirit's LV."
+    ]
+  },
+  "BS39-C050": {
+    "th": "เทพมารกาลเวลา",
+    "name": "Time Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "This Brave card in your trash: When one of your [Emperor God] Spirits is summoned, you can return this card to your hand."
+    ]
+  },
+  "BS39-R051": {
+    "th": "เทพมารม่วง",
+    "name": "Purple Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "(When this Brave is Summoned): Send 1 core from an opposing Spirit/Ultimate to your opponent's Reserve.",
+      "[Braved Right] (When Attacking): Destroy 1 exhausted opposing Spirit.",
+      "[Braved Left] (When Attacking): Destroy 1 exhausted opposing Spirit."
+    ]
+  },
+  "BS39-RRV024": {
+    "th": "ราชาอสรพิษอัศวิน เพนดรากอน (REVIVAL)",
+    "name": "Serpent King Knight Pendragon (REVIVAL)",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "(When this Brave is Summoned): Send 2 cores from 1 opposing Spirit/Ultimate to your opponent's Reserve.",
+      "[Braved Right] (When Attacking): Send 1 core from an opposing Spirit/Ultimate to your opponent's Reserve. When a Spirit/Ultimate is depleted by this effect, draw 1 card.",
+      "[Braved Left] (When Attacking): Send 1 core from an opposing Spirit/Ultimate to your opponent's Reserve. When a Spirit/Ultimate is depleted by this effect, draw 1 card."
+    ]
+  },
+  "BS39-R052": {
+    "th": "เทพมารเขียว",
+    "name": "Green Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "(When this Brave is Summoned): Return 1 exhausted opposing Spirit to its owner's hand.",
+      "[Braved Right] (When Attacking): Put 1 core from the Void on this Spirit.",
+      "[Braved Left] (When Attacking): Put 1 core from the Void on this Spirit."
+    ]
+  },
+  "BS39-R053": {
+    "th": "เทพมารปีก",
+    "name": "Winged Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "(When this Brave is Summoned): Exhaust 2 opposing Spirits/Ultimates.",
+      "[Braved Right] (When Attacking): While a [Bird Talon]/[Bee Swarm] Spirit is Braved with this Brave on both the left and right, you can destroy 1 exhausted opposing Spirit/Ultimate to send 1 core from your opponent's Life to their Reserve.",
+      "[Braved Left] (When Attacking): While a [Bird Talon]/[Bee Swarm] Spirit is Braved with this Brave on both the left and right, you can destroy 1 exhausted opposing Spirit/Ultimate to send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS39-CRV025": {
+    "th": "หมาป่าดาบ เบโอ-วูล์ฟ",
+    "name": "Sword Wolf Beo-Wulf",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): When only the opposing Ultimate is destroyed in the BP comparison battle, send 2 cores from your opponent's Life to their Reserve.",
+      "[Braved Left] (When Attacking): When only the opposing Spirit is destroyed in the BP comparison battle, send 2 cores from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS39-C056": {
+    "th": "เทพมารมายากล",
+    "name": "Conjuring Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): This Spirit gains 1 additional yellow Gem and cannot be blocked by opposing LV1/LV2 Spirits and LV3/LV4 Ultimates.",
+      "[Braved Left] (When Attacking): You can exhaust 1 opposing Spirit to put 1 core from the Void on one of your Spirits."
+    ]
+  },
+  "BS39-R057": {
+    "th": "เทพมารเหลือง",
+    "name": "Yellow Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "(When this Brave is Summoned): Designate 1 opposing Spirit. This turn, the designated Spirit cannot attack or block.",
+      "[Braved Right] (When Attacking): Return 1 yellow Magic card from your trash to your hand.",
+      "[Braved Left] (When Attacking): Return 1 yellow Magic card from your trash to your hand."
+    ]
+  },
+  "BS39-C066": {
+    "th": "ทเวลฟ์เอนเนอร์จี",
+    "name": "Twelve Energy",
+    "effects": [
+      "This turn, all Spirit cards in your hand with \"Twelve Emperor God\" in their card name have a cost equal to your Life count.",
+      "This turn, 1 Spirit gets BP +3000."
+    ]
+  },
+  "BS39-C067": {
+    "th": "เอ็กซ์ซี้ดเฟลม",
+    "name": "Exceed Flame",
+    "effects": [
+      "This Magic card in your hand is treated as having all of its cost reduction slots filled while you have a Spirit with \"Exceed\" in its card name.",
+      "Destroy any number of opposing Spirits/Ultimates with a total BP of 15000 or less, and destroy all opposing Nexuses."
+    ]
+  },
+  "BS39-RRV038": {
+    "th": "ซาจิตตาเฟลม",
+    "name": "Sagitta Flame",
+    "effects": [
+      "Trigger Counter: When your opponent's U Trigger hits, you can use the following effect of this Magic card in your hand before the hit effect takes effect: If the card that hit is a red/white card, it is treated as Guard.",
+      "Choose one: destroy any number of opposing Spirits/Ultimates with a total BP of 7000 or less; or destroy 1 opposing Nexus."
+    ]
+  },
+  "BS39-C072": {
+    "th": "สแครมเบิลบูสเตอร์",
+    "name": "Scramble Booster",
+    "effects": [
+      "This battle, 1 of your Spirits/Ultimates can block while exhausted. When that Spirit/Ultimate destroys only the opposing Spirit/Ultimate by BP comparison, draw 2 cards."
+    ]
+  },
+  "BS39-C073": {
+    "th": "ไบรบัสเตอร์",
+    "name": "Bye Buster",
+    "effects": [
+      "This Magic card in your trash, [Your End Step]: You can return this card to your hand to reveal 1 Brave card from your hand and put it in your Removed Zone.",
+      "Return 1 opposing Spirit/Ultimate to its owner's hand."
+    ]
+  },
+  "BS39-RRV041": {
+    "th": "แวคคั่มซิมโบล",
+    "name": "Vacuum Symbol",
+    "effects": [
+      "Trigger Counter: When your opponent's U Trigger hits, you can use the following effect of this Magic card in your hand before the hit effect takes effect: If the card that hit is a white card, it is treated as Guard.",
+      "Designate 1 Gem color. This turn, all opposing Spirits/Ultimates lose 1 Gem of the designated color. This effect cannot be used during your turn."
+    ]
+  },
+  "BS39-C076": {
+    "th": "โบอาอัป",
+    "name": "Boa Up",
+    "effects": [
+      "This turn, all your [Emperor God]/[Ten Crowns] Spirits are treated as being at their max LV. During Seal: Also, this turn, all your [Blazing Indigo] Spirits gain \"Crush (When Attacking): Discard from the top of your opponent's deck a number of cards equal to this Spirit's LV.\""
+    ]
+  },
+  "BS39-R077": {
+    "th": "กรีดรีเจกต์",
+    "name": "Greed Reject",
+    "effects": [
+      "This Magic card in your hand is treated as having cost 4 while your blue [Emperor God] Spirit is attacking.",
+      "Destroy 1 opposing Spirit/Ultimate with cost 6 or less. During Seal: When a Spirit/Ultimate is destroyed by this effect, your opponent discards 1 card from their hand."
+    ]
+  },
+  "BS39-C068": {
+    "th": "เดดลี่แอช",
+    "name": "Deadly Ash",
+    "effects": [
+      "Your opponent chooses 1 of their own Spirits/Ultimates and destroys it. Then, you choose 1 of your own Spirits/Ultimates and destroy it. When your [Emperor God] Spirit is destroyed by this effect, that Spirit stays on the field exhausted."
+    ]
+  },
+  "BS39-R069": {
+    "th": "เฮฟเวนส์เวนเจนซ์",
+    "name": "Heaven's Vengeance",
+    "effects": [
+      "Send 1 core each from all opposing Spirits/Ultimates with cost 5 or less to your opponent's Reserve. During Seal: Send 1 core each from all opposing Spirits/Ultimates to your opponent's Reserve instead."
+    ]
+  },
+  "BS39-CRV039": {
+    "th": "บูเทสคอล",
+    "name": "Bootes Call",
+    "effects": [
+      "Trigger Counter: When your opponent's U Trigger hits, you can use the following effect of this Magic card in your hand before the hit effect takes effect: If the card that hit is a purple card, it is treated as Guard.",
+      "Pay the summon cost and the cores to be placed on the card with cores from your Reserve to summon 1 purple [Ten Crowns] Spirit card from your trash."
+    ]
+  },
+  "BS39-C070": {
+    "th": "เชสไรด์",
+    "name": "Chase Ride",
+    "effects": [
+      "Return 1 [Chase Ride] Magic card in your trash to your hand in [Your End Step]. (Once per turn)",
+      "Exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS39-C071": {
+    "th": "เซเฟอร์วอร์เท็กซ์",
+    "name": "Zephyr Vortex",
+    "effects": [
+      "After an opposing Spirit/Ultimate attacks: Exhaust 1 opposing Spirit/Ultimate. Then, refresh 1 of your Spirits. Then, you can pay this card's cost to activate its Flash effect.",
+      "Exhaust 3 opposing Spirits/Ultimates. Then, if you have a Spirit with \"Gale-Phoenix\" in its card name, return 1 exhausted opposing Spirit/Ultimate to the bottom of its owner's deck."
+    ]
+  },
+  "BS39-RRV040": {
+    "th": "ไทรแองเกิลแทรป",
+    "name": "Triangle Trap",
+    "effects": [
+      "Trigger Counter: When your opponent's U Trigger hits, you can use the following effect of this Magic card in your hand before the hit effect takes effect: If the card that hit is a green card, it is treated as Guard.",
+      "Choose one: exhaust 1 opposing Spirit/Ultimate; or exhaust 3 opposing Spirits/Ultimates with cost 3 or less."
+    ]
+  },
+  "BS39-R074": {
+    "th": "สวีทซิมโฟนี",
+    "name": "Sweet Symphony",
+    "effects": [
+      "When this battle ends, if your Life is 2 or less, end the Attack Step. During Seal: Instead of that, this turn, the Gems of 1 opposing Spirit become 0. When this battle ends, if your Life is 2 or less, end the Attack Step."
+    ]
+  },
+  "BS39-C075": {
+    "th": "เชียร์ริ่งซัพพอร์ต",
+    "name": "Cheering Support",
+    "effects": [
+      "Refresh all your Spirits with cost 2. When 3 or more of your Spirits are refreshed by this effect, draw 1 card."
+    ]
+  },
+  "BS39-R060": {
+    "th": "สนามแข่งแห่งความหลงใหล",
+    "name": "Arena of Passion",
+    "effects": [
+      "[Opponent's Attack Step]: When your Life is reduced by your opponent, you can reveal the top 1 card of your deck. When that card is a red [Emperor God]/[Ten Crowns] Spirit card, you can summon it without paying its cost. Discard the remaining card.",
+      "[Your Attack Step]: When one of your Spirits is blocked, draw 1 card."
+    ]
+  },
+  "BS39-CRV028": {
+    "th": "เทือกเขาโต๊ะตระหง่าน",
+    "name": "Towering Mesa Range",
+    "effects": [
+      "When you Seal, destroy 1 opposing Spirit/Ultimate with 6000 BP or less.",
+      "All your [Emperor God]/[Ten Crowns] Spirits are not returned to the hand/deck from the field by opposing effects."
+    ]
+  },
+  "BS39-CRV029": {
+    "th": "ถิ่นกำเนิดแห่งดาบ",
+    "name": "Birthplace of Swords",
+    "effects": [
+      "(When Deployed): You can summon 1 [Imagine] Brave card from your hand without paying its cost.",
+      "[Your Main Step]: When one of your Braves is summoned, draw 1 card."
+    ]
+  },
+  "BS39-R063": {
+    "th": "No.24 ทริปเปิลเฮฟวี่",
+    "name": "No.24 Triple Heavy",
+    "effects": [
+      "[Opponent's Attack Step]: Attacks by opposing Spirits/Ultimates with cost 4 or less reduce your Life by a total of 1 at most.",
+      "[Your Main Step]: While there is a Soul Core on this Nexus, when you summon a Spirit card/Brave card, this Nexus's Gems are treated as 3 white Gems."
+    ]
+  },
+  "BS39-CRV033": {
+    "th": "หอคอยรวมแสงจันทร์",
+    "name": "Moonlight-Gathering Tower",
+    "effects": [
+      "Cards in your hand are unaffected by opposing effects.",
+      "During Seal: All your Spirits with an effect whose name includes \"Shield\" are unaffected by opposing Brave effects of the colors specified by that effect."
+    ]
+  },
+  "BS39-CRV034": {
+    "th": "ปืนใหญ่ดาวเทียมไกลโพ้น",
+    "name": "Distant Satellite Cannon",
+    "effects": [
+      "When you Seal, return 1 opposing Spirit to its owner's hand.",
+      "[Opponent's Attack Step]: When an opposing Ultimate attacks, you can destroy this Nexus to return that Ultimate to its owner's hand."
+    ]
+  },
+  "BS39-C065": {
+    "th": "No.41 ซัพพอร์ตเซเลเบรชั่น",
+    "name": "No.41 Support Celebration",
+    "effects": [
+      "[Opponent's Attack Step]: When an opposing Braved Spirit attacks, you can draw 1 card. If you do, discard 1 card from your hand.",
+      "During Seal: [Either Attack Step]: Your Plunder can also choose opposing Spirit cards. You can immediately use that Spirit card's Accel without paying its cost. However, that card is not moved out of the trash."
+    ]
+  },
+  "BS39-CRV036": {
+    "th": "เรือรบโบราณที่ยังไม่สมบูรณ์ : ใบเรือ",
+    "name": "Incomplete Ancient Warship: Sail",
+    "effects": [
+      "[Either Attack Step]: All Spirits/Ultimates with cost 3 or less cannot attack.",
+      "[Opponent's Main Step]: Your opponent can summon only 1 Spirit card/Ultimate card with effect text per turn from their hand/Removed Zone."
+    ]
+  },
+  "BS39-CRV037": {
+    "th": "เรือรบโบราณที่ยังไม่สมบูรณ์ : เข็มทิศ",
+    "name": "Incomplete Ancient Warship: Compass",
+    "effects": [
+      "When you Seal, destroy 1 opposing Spirit/Ultimate with cost 5 or less.",
+      "All your Nexuses with \"Ancient Warship\" in their card name are treated as being at LV2."
+    ]
+  },
+  "BS39-C061": {
+    "th": "วิหารบูชาจักรพรรดิเทพ",
+    "name": "Emperor God Worship Temple",
+    "effects": [
+      "[Opponent's Main Step]: When an opposing Spirit/Ultimate becomes Braved, that Braved Spirit/Ultimate is exhausted.",
+      "All cost reduction symbols of all [Emperor God] Spirit cards in your hand are treated as also being purple."
+    ]
+  },
+  "BS39-CRV030": {
+    "th": "คฤหาสน์รูปเคารพ",
+    "name": "Idol Mansion",
+    "effects": [
+      "When you Seal, send 1 core from an opposing Spirit/Ultimate to your opponent's Reserve.",
+      "When one of your [Emperor God]/[Ten Crowns] Spirits is summoned, send cores from 1 opposing Spirit/Ultimate to your opponent's Reserve until it has 1 core left."
+    ]
+  },
+  "BS39-CRV031": {
+    "th": "ผืนผ้าใบวาดวันสิ้นโลก",
+    "name": "Canvas Painting the Apocalypse",
+    "effects": [
+      "[Your Attack Step]: When any of your [Emperor God]/[Ten Crowns] Spirits attacks, you can designate 1 exhausted opposing Spirit/Ultimate and attack it.",
+      "During Seal: [Your Attack Step]: When your purple/green [Emperor God] Spirit is destroyed in a BP comparison battle, send 1 core from your opponent's Life to their Reserve. This effect does not stack."
+    ]
+  },
+  "BS39-C062": {
+    "th": "กังหันปีกรวมพลัง",
+    "name": "Power-Gathering Winged Turbine",
+    "effects": [
+      "[Opponent's Attack Step]: When an opposing Spirit that is not Braved, or an opposing Ultimate, attacks, put 1 core from the Void on this Nexus.",
+      "When using an effect with \"Quick\" in its effect name, cores on this Nexus are treated as cores in your Reserve."
+    ]
+  },
+  "BS39-CRV032": {
+    "th": "ประตูไม้ยักษ์",
+    "name": "Giant Wooden Gate",
+    "effects": [
+      "When you Seal, this turn, 1 of your Spirits gets BP +10000.",
+      "When one of your [Emperor God]/[Ten Crowns] Spirits is destroyed/depleted by the opponent, put 1 core from the Void in your Reserve."
+    ]
+  },
+  "BS39-C064": {
+    "th": "No.14 ก็อดแอปเปิลริเวอร์",
+    "name": "No.14 God Apple River",
+    "effects": [
+      "This Nexus card revealed by Mealtiply can be deployed without paying its cost.",
+      "The decks of all players are not discarded. During Seal: Also, this Nexus is not destroyed by opposing effects.",
+      "[Either Attack Step]: When one of your yellow Spirits is destroyed, draw 1 card."
+    ]
+  },
+  "BS39-CRV035": {
+    "th": "เทือกเขาไม้บรรทัด",
+    "name": "Ruler Mountains",
+    "effects": [
+      "When you Seal, you can return 1 Spirit card in your Removed Zone to your hand.",
+      "[Opponent's Attack Step]: Attacks by opposing Spirits/Ultimates with 2 or more Gems do not reduce your Life."
+    ]
+  },
+  "BS39-C001": {
+    "th": "เรซซิ่งโอโคโจ",
+    "name": "Racing Okojo",
+    "effects": [
+      "[Your Main Step]: This Spirit gains 1 additional white Gem.",
+      "When you Seal, this turn, 1 of your [Emperor God] Spirits gains 1 additional red Gem."
+    ]
+  },
+  "BS39-C002": {
+    "th": "ช่างซ่อมลำดับที่สาม เมนเทนแนนซ์-ดองกี้",
+    "name": "Third Repairman Maintenance-Donkey",
+    "effects": [
+      "(When Summoned/Destroyed): Destroy 1 opposing Brave that is currently Braved.",
+      "This Spirit is not returned to the hand/deck from the field by opposing effects, and cards in your hand are unaffected by opposing effects."
+    ]
+  },
+  "BS39-C003": {
+    "th": "สมิงปีมะเมียลำดับที่เจ็ด ไฮเลออน",
+    "name": "Seventh Horse-Year Beast Hi-Leon",
+    "effects": [
+      "(When Attacking): This Spirit gets BP +4000. You can put the Soul Core in your Life on your [Emperor God]/[Ten Crowns] Spirit to have this Spirit gain 1 additional red Gem."
+    ]
+  },
+  "BS39-C004": {
+    "th": "ชูตติ้งซีบรา",
+    "name": "Shooting Zebra",
+    "effects": [
+      "(When Attacking): You can designate 1 opposing Spirit/Ultimate and attack it. When an Ultimate is designated by this effect, this Spirit gets BP +10000.",
+      "(When Attacking while Braved): Draw 2 cards."
+    ]
+  },
+  "BS39-R005": {
+    "th": "สมิงปีขาลลำดับที่หนึ่ง มัค-ทีก้า",
+    "name": "First Tiger-Year Beast Mach-Tiga",
+    "effects": [
+      "(When Summoned): You can reveal the top 3 cards of your deck. Add 1 [Emperor God] Spirit card or [Imagine] Brave card among them to your hand. Discard the remaining cards.",
+      "This Spirit's color and Gems are also treated as white.",
+      "(When Attacking): Destroy 1 opposing Spirit with 6000 BP or less."
+    ]
+  },
+  "BS39-R006": {
+    "th": "จิ้งจอกลำดับที่เก้า อิมาจ-ฟ็อกซ์",
+    "name": "Ninth Fox Imaj-Fox",
+    "effects": [
+      "(When Summoned): You can summon 1 Brave card from your hand without paying its cost. When an Imagine Brave is summoned by this effect, destroy 1 opposing Nexus.",
+      "[Your Attack Step]: When an effect of one of your Braved Spirits chooses an opposing Spirit, it can also choose an opposing Ultimate."
+    ]
+  },
+  "BS39-M007": {
+    "th": "เคานต์เพลิงนรก เดเฟล",
+    "name": "Hellfire Count Defel",
+    "effects": [
+      "This Spirit card in your trash is unaffected by any effects.",
+      "(When Summoned): While your Soul Core has been removed from the game, activate 1 Soul Drive of your [Four Hellfire Demon Lords Brum-Sund].",
+      "[Your Attack Step]: When this Spirit or one of your Ultimates attacks, destroy 1 opposing Ultimate with 10000 BP or more."
+    ]
+  },
+  "BS39-C008": {
+    "th": "อิมาจินฮอร์ส",
+    "name": "Imagine Horse",
+    "effects": [
+      "All your Braved Spirits get BP +10000.",
+      "[Your Attack Step]: All your Braved Spirits gain 1 additional red Gem."
+    ]
+  },
+  "BS39-M009": {
+    "th": "เทพสามอาชาลำดับที่ห้า โกโดลฟิน",
+    "name": "Fifth Three-Horse God Godolphin",
+    "effects": [
+      "[Burst]: After your opponent summons a Spirit/Brave by an effect: Destroy all opposing Spirits/Braves that were summoned by an effect when this Burst was activated. After this effect resolves, summon this Spirit card without paying its cost.",
+      "[Your Attack Step]: All your [Emperor God]/[Ten Crowns] Spirits gain 1 additional red Gem."
+    ]
+  },
+  "BS39-CRV001": {
+    "th": "อควิลาม",
+    "name": "Aquilam",
+    "effects": [
+      "(When Attacking): This Spirit gets BP +5000. During Seal: Also, destroy 1 opposing Brave that is currently Braved.",
+      "(When Attacking): You can designate 1 opposing Spirit/Ultimate and attack it."
+    ]
+  },
+  "BS39-CRV002": {
+    "th": "สัตว์เขาดาว ยูนิกอนท์",
+    "name": "Star-Horned Beast Unicont",
+    "effects": [
+      "When any of your [Emperor God]/[Ten Crowns] Spirits is destroyed by the opponent, you can summon 1 [Imagine] Brave card from your hand without paying its cost to have that Spirit stay on the field exhausted.",
+      "When your Imagine Brave is summoned by an effect, draw 1 card."
+    ]
+  },
+  "BS39-CRV003": {
+    "th": "เจ้าชายมังกรสิงห์ เลโอกูลัส",
+    "name": "Dragon-Lion Prince Leogulus",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit/Ultimate with 7000 BP or less. When a Spirit/Ultimate is destroyed by this effect, draw 1 card. During Seal: This destroy effect's BP limit gets +3000."
+    ]
+  },
+  "BS39-XRVX01": {
+    "th": "เทพมังกรพฤษภทอง ดราโกนิก-ทอรัส (REVIVAL)",
+    "name": "Golden Taurus Dragon God Draconic-Taurus (REVIVAL)",
+    "effects": [
+      "True-Rage (When Attacking): Your opponent must block with a Spirit/Ultimate if able.",
+      "(When Attacking): When this Spirit is blocked, compare Gems with the blocking opposing Spirit/Ultimate. For each of your Gems that exceeds theirs, send 1 core from your opponent's Life to your opponent's trash.",
+      "During Seal: (When Attacking): For each of your [Galaxy]/[Star Spirit] Spirits, this Spirit gains 1 additional red Gem."
+    ]
+  },
+  "BS39-X01": {
+    "th": "สุดยอด-สิบสองจักรพรรดิเทพ เอ็กซ์ซี้ด ฟอร์มูล่า",
+    "name": "Supreme Twelve Emperor God Exceed Formula",
+    "effects": [
+      "Super Seal (When Attacking): You can put the Soul Core on this Spirit onto your Life to have this Spirit treated as being at its max LV this turn.",
+      "During Seal: Flaming Run The Distance (When Attacking): Destroy any number of opposing Spirits/Ultimates with BP not exceeding this Spirit's, but no more than the number of your [Emperor God]/[Ten Crowns] Spirits, and you can attack by designating 1 opposing Spirit/Ultimate. When a battle in which this Spirit was blocked by the Spirit/Ultimate it chose to attack ends, for each Spirit/Ultimate destroyed by you in this battle, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS39-XX01": {
+    "th": "มังกรจักรพรรดิเทพต้นกำเนิด ไดออริจิน",
+    "name": "Origin Emperor God Dragon Dai-Origin",
+    "effects": [
+      "[Ten Crowns] & cost 5 or more [Either Attack Step]: You can put your Soul Core into the trash to place this card from your hand on 1 of your [Ten Crowns] Spirits with cost 5 or more, in the same state.",
+      "(When Advented): You can destroy 1 opposing Ultimate to send 1 core from your opponent's Life to their Reserve.",
+      "Flash [Either Attack Step]: You can discard 1 Advent source card of this Spirit to destroy 1 opposing Spirit."
+    ]
+  },
+  "BS39-XX02": {
+    "th": "เทพดาราจักร โซดิแอค-ปิโอส",
+    "name": "Galaxy God Zodiac-Pios",
+    "effects": [
+      "[Galaxy] & cost 5 or more [Either Attack Step]: You can put your Soul Core into the trash to place this card from your hand on 1 of your [Galaxy] Spirits with cost 5 or more, in the same state.",
+      "(When Attacking): You can discard 1 Advent source card of this Spirit to refresh this Spirit and make it unblockable.",
+      "While this Spirit has an Advent source card, this Spirit is unaffected by opposing effects."
+    ]
+  },
+  "BS39-C025": {
+    "th": "แพนกอน",
+    "name": "Pangon",
+    "effects": [
+      "While this Spirit has a Soul Core on it, this Spirit cannot attack and is unaffected by opposing effects.",
+      "All players cannot reduce costs with cost reduction Gems when summoning a Spirit card/Ultimate card with cost 3 or less."
+    ]
+  },
+  "BS39-C026": {
+    "th": "มนุษย์จักรกลสำรวจ จิราฟ",
+    "name": "Explorer Mechanoid Giraffe",
+    "effects": [
+      "(When Summoned/Blocking): You can reveal 1 Brave card from your hand and put it in your Removed Zone to put 1 core from the Void on this Spirit.",
+      "[Opponent's Attack Step]: This Spirit can block while exhausted."
+    ]
+  },
+  "BS39-C027": {
+    "th": "อะโครริส",
+    "name": "Acroris",
+    "effects": [
+      "(When Summoned/Attacking): You can reveal the top 2 cards of your deck. Put any number of [Imagine] Brave cards among them in your Removed Zone face-up. Return the remaining cards to the top or bottom of your deck in any order.",
+      "(When Attacking/Blocking): Return 1 opposing Spirit with cost 3 or less to its owner's hand."
+    ]
+  }
+}

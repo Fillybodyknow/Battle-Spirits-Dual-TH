@@ -1,0 +1,428 @@
+{
+  "BS35-M067": {
+    "th": "เทพมารมังกรยุทธ์",
+    "name": "Demon God War Dragon",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): This turn, 1 of your [War Dragon] Spirits gets BP +5000. When that Spirit has cost 10 or more, it also gains 1 additional red Gem.",
+      "[Braved Left] (When Attacking): You can summon 1 [War Dragon] Spirit card from your trash without paying its cost. (Once per turn)"
+    ]
+  },
+  "BS35-R070": {
+    "th": "เทพมารเครื่องกล",
+    "name": "Demon God Machine",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking/Blocking): Draw 1 card. When you have an exhausted Spirit with Ultra Shield, also destroy 1 opposing Spirit with 5000 BP or less.",
+      "[Braved Left] Ultra Shield: Purple/Yellow — This Spirit is unaffected by effects of your opponent's purple/yellow Spirits/Ultimates/Nexuses/Magic."
+    ]
+  },
+  "BS35-C068": {
+    "th": "เทพมารภูตรับใช้",
+    "name": "Demon God Servant Sprite",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block."
+    ]
+  },
+  "BS35-C069": {
+    "th": "เทพมารนินจา",
+    "name": "Demon God Ninja",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): You can summon 1 [Wind Ninja] Spirit card from your hand without paying its cost.",
+      "[Braved Left] (When Attacking): Choose one: draw 1 card; or destroy 1 opposing Nexus."
+    ]
+  },
+  "BS35-R071": {
+    "th": "เทพมารเจ้าหญิง",
+    "name": "Demon God Princess",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): When you use a Magic card, after that effect resolves, put 2 cores from opposing Spirits into your opponent's Reserve.",
+      "[Braved Left] (When Attacking): Return 1 Magic card of the same color as this Spirit's Gem from your trash to your hand."
+    ]
+  },
+  "BS35-C072": {
+    "th": "เทพมารฉลาม",
+    "name": "Demon God Shark",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): You can destroy 1 opposing Spirit with 2 cores or less to make it so that, this turn, your opponent cannot use Magic cards with cost 3 or less from their hand.",
+      "[Braved Left] (When Attacking): Send 1 core on an opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BS35-C085": {
+    "th": "ดราโกเฟลม",
+    "name": "Drago Flame",
+    "effects": [
+      "Choose one: destroy all Spirits with 3000 BP or less (both yours and your opponent's); or destroy 1 Brave of an opposing Braved Spirit."
+    ]
+  },
+  "BS35-C086": {
+    "th": "เอ็มเพอเรอร์ดรอว์",
+    "name": "Emperor Draw",
+    "effects": [
+      "Draw 2 cards. If a Soul Core was used to pay the cost, you can also reveal the top 2 cards of your deck. Add all [Beast Lord] Spirit cards among them to your hand. Discard the rest.",
+      "This turn, 1 Spirit gets BP +3000."
+    ]
+  },
+  "BS35-C087": {
+    "th": "หอกเพลิงระเบิดพลัง",
+    "name": "Power-Burst Flame Spear",
+    "effects": [
+      "You can refresh 1 of your [Saber] Braves in Spirit form. Then, you can Brave that Brave with 1 of your [Master] Spirits to put all cores in your trash onto that Braved Spirit. This effect cannot be used in the Main Step."
+    ]
+  },
+  "BS35-C094": {
+    "th": "มาจิกโรป",
+    "name": "Magic Rope",
+    "effects": [
+      "If you have an [Emperor God]/[Ten Crowns] Spirit, return 1 \"Magic Rope\" in your trash to your hand in your End Step. (Once per turn)",
+      "This Magic card in your hand can be used at the start of your opponent's Attack Step.",
+      "Designate 1 opposing Spirit/Ultimate. This turn, that Spirit/Ultimate must attack if able."
+    ]
+  },
+  "BS35-C095": {
+    "th": "ชีพวอล",
+    "name": "Sheep Wall",
+    "effects": [
+      "After you lose Life: Return 1 opposing Spirit/Ultimate that is not Braved to its owner's hand. Then, you can pay this card's cost to activate its Flash effect.",
+      "When this battle ends, end the Attack Step."
+    ]
+  },
+  "BS35-R096": {
+    "th": "ดรีมสแลช",
+    "name": "Dream Slash",
+    "effects": [
+      "Return 1 opposing Spirit/Ultimate to its owner's hand. During Seal: Also refresh 1 of your Spirits."
+    ]
+  },
+  "BS35-C088": {
+    "th": "รีเทิร์นสโมค",
+    "name": "Return Smoke",
+    "effects": [
+      "You can summon 1 Spirit card with cost 4 or less from your trash without paying its cost. If a Soul Core was used to pay the cost, you can summon 1 Spirit card with cost 6 or less from your trash without paying its cost instead.",
+      "This turn, 1 Spirit gets BP +3000."
+    ]
+  },
+  "BS35-C089": {
+    "th": "คริสตัลเบรก",
+    "name": "Crystal Break",
+    "effects": [
+      "Destroy all opposing Spirits/Ultimates with 1 core."
+    ]
+  },
+  "BS35-R090": {
+    "th": "อเมทิสต์ไรดีน",
+    "name": "Amethyst Rydeen",
+    "effects": [
+      "Send 3 cores from each exhausted opposing Spirit/Ultimate to your opponent's trash."
+    ]
+  },
+  "BS35-C091": {
+    "th": "พาวเวอร์ออฟวินด์",
+    "name": "Power of Wind",
+    "effects": [
+      "This turn, all your Spirits get BP +3000. During Seal: This turn, all your Spirits get BP +10000 instead."
+    ]
+  },
+  "BS35-C092": {
+    "th": "แฟลปวิง",
+    "name": "Flap Wing",
+    "effects": [
+      "Choose one: exhaust 1 opposing Spirit; or exhaust 3 opposing Spirits with cost 4 or less. If a Soul Core was used to pay the cost, exhaust 1 opposing Spirit and 3 opposing Spirits with cost 4 or less instead."
+    ]
+  },
+  "BS35-C093": {
+    "th": "เกลโรดฟินิช",
+    "name": "Gale Road Finish",
+    "effects": [
+      "Exhaust 2 opposing Spirits/Ultimates. During Seal: Then, return all exhausted opposing Spirits/Ultimates to their owners' hands."
+    ]
+  },
+  "BS35-C097": {
+    "th": "ฟรุตเชนจ์",
+    "name": "Fruit Change",
+    "effects": [
+      "This battle, when comparing BP, swap the BP of the battling Spirits/Ultimates of both players."
+    ]
+  },
+  "BS35-C098": {
+    "th": "ฟลายอิ้งคาร์เพ็ต",
+    "name": "Flying Carpet",
+    "effects": [
+      "This battle, your [Processed]/[Gandharva] Spirits cannot be blocked by opposing Spirits with 5000 BP or less or opposing Ultimates with 8000 BP or less."
+    ]
+  },
+  "BS35-R099": {
+    "th": "เยลโล่ซัน",
+    "name": "Yellow Sun",
+    "effects": [
+      "This turn, all opposing Spirits/Ultimates get BP -7000. Destroy all Spirits/Ultimates that became BP 0 due to this effect."
+    ]
+  },
+  "BS35-C100": {
+    "th": "โอเชียนเอนเนอร์จี",
+    "name": "Ocean Energy",
+    "effects": [
+      "This turn, 1 Spirit gets BP +3000. When you have 0 cards in your hand, also draw 3 cards. Then, discard 1 card from your hand."
+    ]
+  },
+  "BS35-C101": {
+    "th": "เพิร์จแอทแท็ค",
+    "name": "Purge Attack",
+    "effects": [
+      "Destroy 1 opposing Spirit with cost 4 or less. If a Soul Core was used to pay the cost, you can also deploy 1 Nexus card from your hand without paying its cost."
+    ]
+  },
+  "BS35-R102": {
+    "th": "ฟูไรฮะ",
+    "name": "Fuuraiha",
+    "effects": [
+      "If you have [Fujin Myouou] and [Raijin Myouou], this Magic card in your hand is treated as having cost 3.",
+      "Destroy 1 opposing Spirit each with cost 0/1/2/3/4/5. If a Soul Core was used to pay the cost, also destroy 1 opposing Spirit/Ultimate with cost 7 or more."
+    ]
+  },
+  "BS35-C073": {
+    "th": "No.7 เกาะกู๊ดลัค",
+    "name": "No.7 Good Luck Island",
+    "effects": [
+      "[Your Attack Step]: All your [Beast Lord] Spirits get BP +3000.",
+      "During Seal: [Your Attack Step]: When your opponent's Life is reduced, your opponent's Life cores go to the Void instead of the Reserve."
+    ]
+  },
+  "BS35-C074": {
+    "th": "ภูเขาที่คล้ายภูเขาบ้านเกิด",
+    "name": "Mountain Resembling a Hometown Mountain",
+    "effects": [
+      "[Your Main Step]: When you summon a [War Dragon] Spirit card from your hand, that card's cost gets -1.",
+      "[Opponent's Attack Step]: When your Life is reduced, put the Soul Core in your trash on 1 of your [War Dragon] Spirits."
+    ]
+  },
+  "BS35-C079": {
+    "th": "No.44 บิ๊กมินิท",
+    "name": "No.44 Big Minute",
+    "effects": [
+      "[Either Attack Step]: When you return an opposing Spirit/Ultimate to its owner's hand, put 1 core from the Void on 1 of your Spirits.",
+      "During Seal: All your Braved Spirits gain \"Ultra Shield: White — This Spirit is unaffected by effects of your opponent's white Spirits/Ultimates/Nexuses/Magic.\""
+    ]
+  },
+  "BS35-C080": {
+    "th": "นครกำแพงเมือง วอลชีพส์",
+    "name": "Walled City Wallsheeps",
+    "effects": [
+      "After your Attack Step ends: When you have a white [Emperor God]/[Ten Crowns] Spirit, enter the Draw Step. (Once per turn)",
+      "[Opponent's Turn]: When a Spirit card is discarded from your deck, you can summon 1 discarded Spirit card without paying its cost."
+    ]
+  },
+  "BS35-C075": {
+    "th": "No.4 พาเลซคาสเซิล",
+    "name": "No.4 Palace Castle",
+    "effects": [
+      "[Your Attack Step]: When one of your [Cursed Demon]/[Beast Spirit] Spirits is destroyed, draw 1 card.",
+      "[Your End Step]: When there is a Soul Core in your trash, you can set 1 Spirit card with Soul Burst from your trash as a Burst."
+    ]
+  },
+  "BS35-C076": {
+    "th": "เทือกเขาซากมังกร",
+    "name": "Dragon Carcass Mountain Range",
+    "effects": [
+      "[Your Main Step]: When paying the summon cost of your [Death Dragon] Spirit card, you can pay 1 Soul Core as cost 2.",
+      "[Your Attack Step]: When a Brave of your Braved Spirit is destroyed by an opposing effect, return that Brave to your hand."
+    ]
+  },
+  "BS35-C077": {
+    "th": "No.33 ฮิลเมาเทน",
+    "name": "No.33 Hill Mountain",
+    "effects": [
+      "When any player summons a Spirit card with cost 4 or less that does not have the [Bird Talon] family, it is summoned exhausted.",
+      "During Seal: [Your Attack Step]: When your [Bird Talon] Spirit destroys only an opposing Spirit by BP comparison, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS35-R078": {
+    "th": "ต้นปีกสวรรค์เหนือเมฆขาว",
+    "name": "Heavenly Wing Tree Above the White Clouds",
+    "effects": [
+      "(When Deployed): Put 1 core from the Void into your Reserve. When you have a [Bird Talon] Spirit, also put 1 more core from the Void into your Reserve.",
+      "When your opponent draws a card by a Spirit's effect, for each card drawn, exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS35-C081": {
+    "th": "ซากโบราณสถานคิทเช่นเฮนจ์",
+    "name": "Kitchenhenge Ancient Ruins",
+    "effects": [
+      "All your [Gandharva] Spirits get BP +2000.",
+      "[Your Main Step]: When you set a Burst, you can put 1 core from your Reserve onto your Life. (Once per turn)"
+    ]
+  },
+  "BS35-C082": {
+    "th": "No.19 เมาท์เทนแพร์",
+    "name": "No.19 Mountain Pear",
+    "effects": [
+      "When one of your [Processed] Spirits is destroyed, return 1 [Gandharva] Spirit card from your trash to your hand.",
+      "While this Nexus has a Soul Core on it, you reveal 1 additional card with Mealtiply."
+    ]
+  },
+  "BS35-C083": {
+    "th": "No.27 บิ๊กสโลป",
+    "name": "No.27 Big Slope",
+    "effects": [
+      "[Your Start Step]: When you have 2 or fewer cards in your hand, put 1 core from the Void on this Nexus.",
+      "[Either Main Step]: While there is a Soul Core on this Nexus, non-blue Spirit cards in all players' hands get cost +1."
+    ]
+  },
+  "BS35-R084": {
+    "th": "ป่าหินหน้ายักษ์",
+    "name": "Giant Face Stone Forest",
+    "effects": [
+      "All cards in all players' trash are unaffected by any effects other than this effect, and cannot use effects.",
+      "[Your End Step]: You can draw 2 cards. If you do, discard cards from your hand until you have 3 or fewer."
+    ]
+  },
+  "BS35-C001": {
+    "th": "สึโนะเมาส์",
+    "name": "Tsuno-Mouse",
+    "effects": [
+      "During Seal: (When Attacking): This Spirit gets BP +15000."
+    ]
+  },
+  "BS35-C002": {
+    "th": "มังกรดาบวิญญาณ รินโด",
+    "name": "Spirit Sword Dragon Rindo",
+    "effects": [
+      "While one of your [War Dragon] Spirits has a Soul Core on it, this Spirit gets BP +5000."
+    ]
+  },
+  "BS35-C003": {
+    "th": "มังกรหอกวิญญาณ ฮิซาเมะ",
+    "name": "Spirit Spear Dragon Hisame",
+    "effects": [
+      "(When Attacking): Draw 1 card.",
+      "(When Attacking): Destroy 1 opposing Spirit with 3000 BP or less."
+    ]
+  },
+  "BS35-R004": {
+    "th": "หมาป่าเพลิง โวลไฟร์",
+    "name": "Flame Wolf Volfire",
+    "effects": [
+      "(When Attacking): Destroy all opposing Spirits with 4000 BP or less. You can put the Soul Core on this Spirit into your trash to destroy 1 opposing Spirit with 8000 BP or less instead."
+    ]
+  },
+  "BS35-C005": {
+    "th": "สาวกลำดับที่หนึ่ง เรเดีย",
+    "name": "First Disciple Radia",
+    "effects": [
+      "(When Summoned): Return 1 Spirit card/Brave card from your trash to your hand.",
+      "During Seal: When any of your [Emperor God]/[Ten Crowns] Spirits is destroyed by an opposing effect, it can stay on the field exhausted."
+    ]
+  },
+  "BS35-C006": {
+    "th": "มังกรอัศวินวิญญาณ เซย์กะ",
+    "name": "Spirit Dragon Knight Seika",
+    "effects": []
+  },
+  "BS35-R007": {
+    "th": "มังกรโคจู ดราริออน",
+    "name": "Dragon Kochu Drarion",
+    "effects": [
+      "(When Summoned): Destroy 2 opposing Spirits with 5000 BP or less. When a Spirit is destroyed by this effect, you can summon 1 Brave card from your hand without paying its cost.",
+      "[Your Attack Step]: All your Braved Spirits get BP +5000."
+    ]
+  },
+  "BS35-R008": {
+    "th": "มังกรซามูไรวิญญาณ ซามูไร-ดราก้อน-เฮเว่น",
+    "name": "Spirit Samurai Dragon Samurai-Dragon-Heaven",
+    "effects": [
+      "(When Attacking): You can designate 1 opposing Spirit/Ultimate and attack it. While Braved: Also this Spirit gets BP +5000.",
+      "(When Attacking): When the battle ends, you can put the Soul Core on this Spirit into your trash to refresh all your [War Dragon] Spirits."
+    ]
+  },
+  "BS35-C009": {
+    "th": "วิ่งระห่ำ ราพีด",
+    "name": "Wild Run Rapid",
+    "effects": [
+      "(When Attacking): You can designate 1 opposing Spirit and attack it. When a blocked battle ends, send 1 core from your opponent's Life to their Reserve.",
+      "(When Attacking): Draw 1 card."
+    ]
+  },
+  "BS35-C010": {
+    "th": "มังกรดาบคลั่ง ไดนาซอร์ด",
+    "name": "Mad Sword Dragon Dynasword",
+    "effects": [
+      "[Your Attack Step]: While this Spirit has a Soul Core on it, when one of your [Earth Dragon] Spirits is blocked, send 1 core from your opponent's Life to their Reserve.",
+      "True-Rage (When Attacking): Your opponent must block with a Spirit/Ultimate if able."
+    ]
+  },
+  "BS35-M011": {
+    "th": "ม้าศึกลำดับที่ห้า ซาราเบลด",
+    "name": "Fifth War Horse Sarablade",
+    "effects": [
+      "(When Summoned): Destroy any number of opposing Spirits/Ultimates with a total BP of 20000 or less.",
+      "During Seal: (When Attacking): When your opponent's Life is reduced, refresh this Spirit."
+    ]
+  },
+  "BS35-X01": {
+    "th": "ปรมาจารย์วิญญาณ บุเกชะ-ดราก้อน",
+    "name": "Spirit Grandmaster Bugeisha-Dragon",
+    "effects": [
+      "(At the Start of Your Attack Step): Put any number of cores from your trash onto your [War Dragon] Spirits. When this Spirit receives a core by this effect, destroy 1 opposing Nexus.",
+      "Flash [Your Attack Step]: Choose one: you can pay 1 cost to destroy 1 opposing Spirit with 6000 BP or less; or you can pay 1 cost with a Soul Core to destroy 1 opposing Spirit with 12000 BP or less."
+    ]
+  },
+  "BS35-XCP01": {
+    "th": "มังกรจักรพรรดิหยก ไดเทย์โอ",
+    "name": "Jade Emperor Dragon Daiteiou",
+    "effects": [
+      "(When Summoned): You can reveal the top 12 cards of your deck. Summon any number of [Emperor God] Spirit cards among them without paying their costs. Return the remaining cards to the bottom of your deck in any order.",
+      "(When Attacking): For each of your [Emperor God] Spirits, destroy 1 opposing Spirit/Ultimate."
+    ]
+  },
+  "BS35-XX02": {
+    "th": "จอมมารสวรรค์ ก็อด-เซคส์ -รูปแบบจุดจบ-",
+    "name": "Heavenly Demon King God-Zechs -End Form-",
+    "effects": [
+      "This Spirit card in your hand: Flash [Either Attack Step]: You can swap this card with 1 of your Spirits that has \"God-Zechs\" in its card name, in the same state (refreshed/exhausted).",
+      "[Your Turn]: All your Spirits are unaffected by effects of opposing Spirits/Magic.",
+      "[Your Turn]: Six Heaven Rush: <6-Color Gem> While your Gems include all 6 colors, the Gems of your attacking Spirit become a red Gem, purple Gem, green Gem, white Gem, yellow Gem and blue Gem (1 of each)."
+    ]
+  },
+  "BS35-C034": {
+    "th": "บลิทซ์-แรคคูน",
+    "name": "Blitz-Raccoon",
+    "effects": []
+  },
+  "BS35-C035": {
+    "th": "ชิลด์-สคิวรอล",
+    "name": "Shield-Squirrel",
+    "effects": [
+      "(When Blocking): This Spirit gets BP +4000.",
+      "(At the Start of the Opponent's Attack Step): You can designate 1 opposing Spirit. That Spirit must attack first in this step if able."
+    ]
+  },
+  "BS35-C036": {
+    "th": "ทหารจักรกลลำดับที่สอง เมเชีย",
+    "name": "Second Mech Soldier Mesia",
+    "effects": [
+      "(At the Start of the Opponent's Attack Step): You can designate 1 opposing Spirit. That Spirit must attack first in this step if able.",
+      "[Opponent's Attack Step]: This Spirit can block even while exhausted.",
+      "During Seal: This Spirit gets BP +6000."
+    ]
+  },
+  "BS35-C037": {
+    "th": "บิ๊กฮอร์นการ์ด",
+    "name": "Bighorn Guard",
+    "effects": [
+      "[Opponent's Attack Step]: When an opposing Spirit attacks, refresh this Spirit.",
+      "(When Blocking): This Spirit gets BP +5000.",
+      "Ultra Shield: Purple/Blue — This Spirit is unaffected by effects of your opponent's purple/blue Spirits/Ultimates/Nexuses/Magic."
+    ]
+  },
+  "BS35-C038": {
+    "th": "มนุษย์จักรกลลำดับที่หก ไอเบลิกเซน",
+    "name": "Sixth Mechanoid Ibelixen",
+    "effects": [
+      "(When Summoned): Return 1 opposing Spirit to its owner's hand. If a Soul Core was used to pay the summon cost, also put 1 core from the Void on 1 of your white Spirits.",
+      "(When Destroyed by the Opponent): You can summon 1 \"Sixth Mechanoid Ibelixen -Mech Beast Mode-\" from your hand/trash."
+    ]
+  }
+}

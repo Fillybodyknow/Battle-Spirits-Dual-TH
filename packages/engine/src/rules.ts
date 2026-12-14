@@ -1101,7 +1101,7 @@ function currentBpRaw(state: GameState, db: CardDatabase, cardId: string): numbe
       bp += b.amount;
   }
   // เอฟเฟกต์ติดตัวที่ Brave ให้ผู้รวมร่าง
-  if (!braveBpZeroFor(state, db, card.owner)) for (const b of card.braves) bp += braveBpFor(state, db, b, cardId);
+  if (!braveBpZeroFor(state, db, card.owner, cardId)) for (const b of card.braves) bp += braveBpFor(state, db, b, cardId);
   // BS11 ฮะจิริว: BP+ ที่เบรฟให้ฮะจิริวก็ก๊อปปี้ด้วย (เหมือนเจ็ม: เจ้าของโปรเจกต์กำหนด)
   if (copy) for (const b of state.cards[copy]!.braves) bp += db.get(state.cards[b]!.cardNo).braveCondition?.bp ?? 0;
   const ownerP = state.players[card.owner];
@@ -5302,12 +5302,13 @@ export function blockUnblockableFor(state: GameState, db: CardDatabase, cardId: 
 }
 
 /** BS28 เลเซอร์-เลออน: "ผู้รวมร่าง BP+" ของสปิริตรวมร่างของ player เป็น 0 ตอนนี้ไหม */
-export function braveBpZeroFor(state: GameState, db: CardDatabase, player: PlayerId): boolean {
+export function braveBpZeroFor(state: GameState, db: CardDatabase, player: PlayerId, cardId?: string): boolean {
   if ((state.braveBpZero ?? []).some((b) => b.player === player && b.turn === state.turn)) return true;
   const opp = player === 'p1' ? 'p2' : 'p1';
   return staticSources(state, db, [opp], 'oppBraveBpZero').some((src) => {
     const a = db.get(state.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'oppBraveBpZero' && x.source === src.source);
-    return a?.kind === 'oppBraveBpZero' && conditionHolds(state, src.cardId, a.if, false, false, db);
+    // แท่นบูชาแห่งดวงดาว: ผลกับสปิริตรวมร่างของคู่แข่ง = Shield ที่ไม่รับผลการ์ดใบนี้กันได้ (ผู้เล่นแจ้ง 86.8.13)
+    return a?.kind === 'oppBraveBpZero' && conditionHolds(state, src.cardId, a.if, false, false, db) && !(cardId && effectBlocked(state, db, src.cardId, cardId));
   });
 }
 

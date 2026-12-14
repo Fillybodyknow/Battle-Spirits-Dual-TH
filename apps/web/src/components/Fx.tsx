@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { portalRoot } from '../portal';
 import { isImagine, opponentOf, type GameState, type PlayerId } from '@bs/engine';
 import { cardArt, GEM_IMG } from '../assets';
-import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_MS, CUTIN_SLAM, castCards, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, fieldScaleOf, GHOST_MS, IMAGINE_POWER_MS, isFxBlocking, layoutRect, MILL_MS, millBreakAt, millDuration, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
+import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_MS, CUTIN_SLAM, castCards, fxSkippable, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, fieldScaleOf, GHOST_MS, IMAGINE_POWER_MS, isFxBlocking, layoutRect, MILL_MS, millBreakAt, millDuration, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
 import { CardBack, CardFace } from './CardFace';
 import { usePrefs } from '../prefs';
 import { setSfxTimeScale, sfx } from '../sfx';
@@ -1282,37 +1282,40 @@ function playFlight(el: HTMLElement, from: Rect, to: Rect, heavy: boolean, fromR
   Object.assign(el.style, { left: '0px', top: '0px', width: `${to.w}px`, height: `${to.h}px`, transformOrigin: '50% 50%', transformStyle: 'preserve-3d' });
   el.dataset.fxBox = '1';
   const tf = (p: FlightPose) =>
-    `perspective(1600px) translate(${(p.x - to.w / 2).toFixed(1)}px, ${(p.y - to.h / 2).toFixed(1)}px) rotate(${p.r.toFixed(2)}deg) rotateX(${p.rx.toFixed(2)}deg) rotateY(${p.ry.toFixed(2)}deg) scale(${p.s.toFixed(4)})`;
+    `perspective(1400px) translate(${(p.x - to.w / 2).toFixed(1)}px, ${(p.y - to.h / 2).toFixed(1)}px) rotate(${p.r.toFixed(2)}deg) rotateX(${p.rx.toFixed(2)}deg) rotateY(${p.ry.toFixed(2)}deg) scale(${p.s.toFixed(4)})`;
+  // ท่าเดียวกับฉากวาง Advent (เจ้าของโปรเจกต์ 86.9.1 · AdventFx.tsx) เริ่มจากการ์ดในมือเลย (ไม่ยกขึ้นกลางจอ):
+  // ง้างตัว → บินโค้งไปเหนือช่อง (เอียง 3 มิติกลางทาง) → ลอยเหนือช่อง (ยกตัวนิด) → ทิ้งตัวลง → ยุบแล้วเด้งเข้าที่ (สัดส่วนเวลาเดียวกับ Advent · slam = 0.8)
+  const at = (t: number) => t;
   const land: FlightPose = { x: to.x + to.w / 2, y: to.y + to.h / 2, r: 0, rx: 0, ry: 0, s: 1 };
   const start: FlightPose = { x: from.x + from.w / 2, y: from.y + from.h / 2, r: fromRotate, rx: 0, ry: 0, s: from.w / to.w };
-  const hoverH = to.h * (heavy ? 0.75 : 0.5);
+  const center = start;
+  const sCenter = start.s;
+  const hoverH = to.h * (heavy ? 0.6 : 0.45);
   const hover: FlightPt = { x: land.x, y: land.y - hoverH };
-  const dx = hover.x - start.x;
-  const dy = hover.y - start.y;
-  const len = Math.hypot(dx, dy) || 1;
-  // โค้งออกด้านข้าง (ตั้งฉากกับทางบิน) · ทางสั้นโค้งน้อย
-  let n: FlightPt = { x: -dy / len, y: dx / len };
-  if (n.y < 0) n = { x: -n.x, y: -n.y };
-  const arc = Math.min(160, len * 0.3 + 30);
-  const side = dx >= 0 ? 1 : -1;
-  const p0: FlightPt = { x: start.x, y: start.y - Math.min(40, to.h * 0.25) };
-  const p1: FlightPt = { x: start.x + dx * 0.25 + n.x * arc, y: start.y + dy * 0.25 + n.y * arc };
-  const p2: FlightPt = { x: start.x + dx * 0.78 + n.x * arc * 0.45, y: start.y + dy * 0.78 + n.y * arc * 0.45 };
-  const sHover = heavy ? 1.5 : 1.25;
-  const rHover = 5 * side;
-  const wind: FlightPose = { x: p0.x, y: p0.y, r: fromRotate - 3 * side, rx: 4, ry: 0, s: start.s * 1.08 };
-  const lift: FlightPose = { x: hover.x, y: hover.y - hoverH * 0.12, r: rHover - 2 * side, rx: 0, ry: 0, s: sHover * 1.03 };
-  // เอียงพอเห็นมิติ ไม่ถึงขั้นแผ่นบิด (เดิม rx 12 / ry 18 = ดูเป็นกระดาษ)
-  const TILT_X = 8;
-  const TILT_Y = 12;
+  const hv = { x: hover.x - center.x, y: hover.y - center.y };
+  const len = Math.hypot(hv.x, hv.y) || 1;
+  let n: FlightPt = { x: -hv.y / len, y: hv.x / len };
+  // โค้งไปทางเดียวกับทิศที่บิน (บินขึ้นจากมือ = โค้งขึ้นแบบโยน · บินลง = โค้งลงแบบ Advent) ไม่จุ่มลงก่อนแล้วค่อยขึ้น
+  if (hv.y < 0 ? n.y > 0 : n.y < 0) n = { x: -n.x, y: -n.y };
+  // โค้งข้างแคบกว่า Advent (บินจากมือขึ้นเกือบตรง: โค้ง 220px = เหวี่ยงออกข้างไกลแล้วย้อนกลับ ดูส่าย)
+  // เคลื่อนที่ไม่โยก (เจ้าของโปรเจกต์ 86.9.1): ทางบินตรงจากมือไปเหนือช่อง (ไม่โค้งออกข้าง) · ไม่ถอยหลังตอนง้าง
+  const arc = 0;
+  const p0: FlightPt = { x: center.x, y: center.y - 10 };
+  const p1: FlightPt = { x: center.x + hv.x * 0.2 + n.x * arc, y: center.y + hv.y * 0.2 + n.y * arc };
+  const p2: FlightPt = { x: center.x + hv.x * 0.78 + n.x * arc * 0.5, y: center.y + hv.y * 0.78 + n.y * arc * 0.5 };
+  const side = hv.x >= 0 ? 1 : -1;
+  const rHover = 0;
+  const sHover = heavy ? 1.45 : 1.3;
+  const wind: FlightPose = { x: p0.x, y: p0.y, r: start.r * 0.7, rx: 0, ry: 0, s: sCenter * 1.1 };
+  const lift: FlightPose = { x: hover.x, y: hover.y - hoverH * 0.12, r: 0, rx: 0, ry: 0, s: sHover * 1.03 };
   const card: Keyframe[] = [];
   const glare: Keyframe[] = [];
   const ground: Keyframe[] = [];
-  // แสงสะท้อน: แถบเฉียงเลื่อนตามมุมเอียง (ry) · สว่างขึ้นตามมุม · เงาบนพื้น: ไกล = จางกว้าง · ใกล้ = เข้มแคบ
+  // แสงสะท้อนวิ่งตามมุมเอียง (ry) · เงาบนพื้น: ไกล = จางกว้าง · ใกล้ = เข้มแคบ
   const push = (offset: number, p: FlightPose) => {
     card.push({ offset, opacity: 1, transform: tf(p) });
-    const tilt = Math.min(1, (Math.abs(p.ry) / TILT_Y + Math.abs(p.rx) / TILT_X) / 1.6);
-    glare.push({ offset, opacity: (0.08 + 0.42 * tilt).toFixed(3), transform: `translateX(${(-30 + (p.ry / TILT_Y) * 55 + (p.rx / TILT_X) * 10).toFixed(1)}%) rotate(18deg)` });
+    const tilt = Math.min(1, Math.abs(p.r - land.r) / 9);
+    glare.push({ offset, opacity: (0.08 + 0.36 * tilt).toFixed(3), transform: `translateX(${(-30 + ((p.r - land.r) / 9) * 55).toFixed(1)}%) rotate(18deg)` });
     const dist = Math.hypot(p.x - land.x, p.y - land.y);
     const near = Math.max(0, 1 - dist / Math.max(140, to.h * 2.2));
     ground.push({ offset, opacity: (0.75 * near).toFixed(3), transform: `translate(${(to.x + to.w / 2).toFixed(1)}px, ${(to.y + to.h * 0.58).toFixed(1)}px) translate(-50%, -50%) scale(${(1.5 - 0.5 * near).toFixed(3)})` });
@@ -1321,28 +1324,29 @@ function playFlight(el: HTMLElement, from: Rect, to: Rect, heavy: boolean, fromR
   const sample = (a: number, b: number, k: number, pose: (u: number) => FlightPose) => {
     for (let i = 1; i <= k; i++) push(fLerp(a, b, i / k), pose(i / k));
   };
-  sample(0, 0.1, 4, (u) => {
+  sample(at(0), at(0.1), 4, (u) => {
     const e = fInOut(u);
-    return { x: fLerp(start.x, wind.x, e), y: fLerp(start.y, wind.y, e), r: fLerp(start.r, wind.r, e), rx: fLerp(0, wind.rx, e), ry: 0, s: fLerp(start.s, wind.s, e) };
+    return { x: fLerp(center.x, wind.x, e), y: fLerp(center.y, wind.y, e), r: fLerp(start.r, wind.r, e), rx: fLerp(0, wind.rx, e), ry: 0, s: fLerp(sCenter, wind.s, e) };
   });
-  sample(0.1, 0.58, 18, (u) => {
+  sample(at(0.1), at(0.58), 18, (u) => {
     const e = fInOut(u);
     const p = fBez(p0, p1, p2, hover, e);
     const w = Math.sin(Math.PI * e);
-    return { x: p.x, y: p.y, r: fLerp(wind.r, rHover, e) - 12 * side * w, rx: fLerp(wind.rx, 0, e) - TILT_X * w, ry: TILT_Y * side * w, s: fLerp(wind.s, sHover, fOut(e)) };
+    // ไม่เอียง 3 มิติ (เจ้าของโปรเจกต์ 86.9.1) · หมุนในระนาบแบบนุ่ม: เอนตามทิศที่บินโค้งเดียว (ไม่ส่ายกลับ) แล้วคืนตรงด้วย ease
+    return { x: p.x, y: p.y, r: fLerp(wind.r, rHover, fInOut(e)) + 9 * side * w, rx: 0, ry: 0, s: fLerp(wind.s, sHover, fOut(e)) };
   });
-  sample(0.58, 0.7, 4, (u) => {
+  sample(at(0.58), at(0.7), 4, (u) => {
     const e = fInOut(u);
     return { x: hover.x, y: fLerp(hover.y, lift.y, e), r: fLerp(rHover, lift.r, e), rx: 0, ry: 0, s: fLerp(sHover, lift.s, e) };
   });
-  sample(0.7, PLAY_HIT.slam, 5, (u) => {
+  sample(at(0.7), at(0.8), 5, (u) => {
     const e = fIn(u);
     return { x: fLerp(lift.x, land.x, e), y: fLerp(lift.y, land.y, e), r: fLerp(lift.r, land.r, e), rx: 0, ry: 0, s: fLerp(lift.s, land.s, e) };
   });
-  // แตะพื้น → ยุบ → เด้ง → เข้าที่ (แสงวาบตอนแตะ = landImpact) · เงาบนพื้นจางหายเมื่อการ์ดเข้าที่ (การ์ดบนสนามมีเงาของตัวเอง)
-  push(0.85, { ...land, s: 0.965 });
-  push(0.91, { ...land, s: 1.02 });
-  push(0.96, { ...land, s: 0.996 });
+  // ยุบ → เด้ง → เข้าที่ (แสงวาบตอนแตะ = landImpact) · เงาบนพื้นจางหายเมื่อการ์ดเข้าที่
+  push(at(0.85), { ...land, s: 0.965 });
+  push(at(0.91), { ...land, s: 1.02 });
+  push(at(0.96), { ...land, s: 0.996 });
   push(1, land);
   ground[ground.length - 1] = { ...ground[ground.length - 1]!, opacity: 0 };
   glare[glare.length - 1] = { ...glare[glare.length - 1]!, opacity: 0 };
@@ -1853,12 +1857,18 @@ function Lunge({ fx, onDone }: { fx: Extract<Fx, { kind: 'lunge' }>; onDone: () 
  */
 function SkipOverlay() {
   const blocking = useGame((s) => isFxBlocking(s.fx));
+  // ชั้นบังการคลิกอยู่ตลอดที่ blocking · ปุ่มแสดงเฉพาะแอนิเมชันที่ยาวพอ (fxSkippable)
+  const skippable = useGame((s) => fxSkippable(s.fx));
   const skipFx = useGame((s) => s.skipFx);
   const allowSkip = usePrefs((p) => p.skipAnim);
+  // ฉากเปิดเกมมีปุ่มข้ามของตัวเอง (บนสุด) · ไม่ซ้อนปุ่มนี้กลางกระดานตอนสนามโผล่หลังบานประตู
+  const intro = useGame((s) => s.fx.some((f) => f.kind === 'intro'));
+  // Cut-in X-Rare (fx summon) ข้ามไม่ได้ (เจ้าของโปรเจกต์กำหนด): ซ่อนปุ่มตลอดชุดแอนิเมชันที่มี Cut-in · ไม่อยากเห็น = ตั้งค่า Cut-in "ปิด"
+  const cutIn = useGame((s) => s.fx.some((f) => f.kind === 'summon'));
   if (!blocking) return null;
   return (
     <div className={`${BOARD} z-[38]`}>
-      {allowSkip && (
+      {allowSkip && skippable && !intro && !cutIn && (
         <button
           type="button"
           onClick={skipFx}

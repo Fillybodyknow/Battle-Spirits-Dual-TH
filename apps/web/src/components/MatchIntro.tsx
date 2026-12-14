@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { sfx } from '../sfx';
-import { flashScale, shakeScale } from '../gfx';
+import { effects, flashScale, shakeScale } from '../gfx';
 import { CASUAL_PREFIX, db, pregameTimeout, PREGAME_CHOOSE_MS, PREGAME_GRACE_MS, useGame, type Fx, type IntroSide } from '../store';
 import { CardFace } from './CardFace';
 import { playerId } from '../account/account';
-import { cardArt, IMG } from '../assets';
+import { cardArt, GEM_IMG, IMG } from '../assets';
 import { coverOf, DiamondAvatar } from './SeatAvatar';
 import { LevelChip } from './LevelBadge';
 import { ConnectingTag } from './CasualSearch';
@@ -39,14 +39,14 @@ export function CoinFace({ gold }: { gold: boolean }) {
   );
 }
 
-type Phase = 'ready' | 'link' | 'vs' | 'coin' | 'result' | 'choose' | 'final' | 'warp' | 'setup' | 'gate' | 'kaiho';
+type Phase = 'ready' | 'link' | 'vs' | 'coin' | 'result' | 'choose' | 'final' | 'gate' | 'kaiho';
 /** ช่วงก่อนเลือก (ms นับจากต้นฉาก ไม่รวม READY): ประตูเชื่อมต่อ → VS → เหรียญ → ผล → เลือก */
 const AT = { vs: 1300, coin: 2900, result: 4600, choose: 5700 };
 /** READY ก่อนประตูเชื่อมต่อ (โหมดอื่น · Casual Match แสดง READY ในหน้าค้นหาคู่แล้ว) */
 const READY_MS = 900;
-/** เวลาหลังเลือกผู้เริ่มก่อนแล้ว (ms นับจากตอนเลือก): ประกาศ → น้ำวนขยาย → วาร์ป → ประกอบกระดาน → GATE OPEN → KAIHO!! */
-/** reveal = ช่องวงกลมเปิดเห็นสนาม (กระดานเริ่มประกอบ) · setup = จบวาร์ป */
-const AFTER = { grow: 900, warp: 1500, board: 4400, reveal: 5050, setup: 6100, gate: 6600, kaiho: 7500, end: 8750 };
+/** เวลาหลังเลือกผู้เริ่มก่อนแล้ว (ms นับจากตอนเลือก): ประกาศ → ประตูหกสี (GateSequence · ช่วงย่อยใน GATE_T) → KAIHO!! */
+/** collapse = น้ำวนยุบเข้ากลาง + จอมืดลง (เชื่อมเข้าฉากประตู · เจ้าของโปรเจกต์: เดิมตัดฉากทันที) */
+const AFTER = { collapse: 450, gate: 1100 };
 /** KAIHO!! กระแทกลงที่ ~35% ของแอนิเมชัน 0.46 วิ (จุดที่เสียง kaiho ต้องลง) */
 const KAIHO_HIT = 160;
 
@@ -54,12 +54,6 @@ const KAIHO_HIT = 160;
  * สถานะแอนิเมชันประกอบกระดาน ใส่ไว้ที่ <html data-board-setup>
  * pre = ซ่อนกระดานไว้ระหว่างฉากเปิด, run = เล่นแอนิเมชันประกอบกระดาน (ดู index.css)
  */
-/** ช่วงเปิดอุโมงค์: สนามซูมจากไกลเข้ามา (<html data-intro-zoom> → [data-game-main] ใน index.css) */
-function setIntroZoom(on: boolean) {
-  const el = document.documentElement;
-  if (on) el.dataset.introZoom = '1';
-  else delete el.dataset.introZoom;
-}
 function setBoardSetup(v: 'pre' | 'run' | null) {
   const el = document.documentElement;
   if (v) el.dataset.boardSetup = v;
@@ -142,7 +136,9 @@ function Vortex({ grow, children }: { grow?: boolean; children?: ReactNode }) {
     if (!cv) return;
     const ctx = cv.getContext('2d');
     if (!ctx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // เครื่องไม่แรง (ชุดกราฟิกต่ำ/กลาง): ความละเอียด 1x + เส้นวงน้อยลง + ไม่ใช้เงาเบลอ
+    const lite = !effects().bgMotion;
+    const dpr = lite ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     let S = 0;
     const resize = () => {
       S = cv.clientWidth;
@@ -150,7 +146,7 @@ function Vortex({ grow, children }: { grow?: boolean; children?: ReactNode }) {
     };
     resize();
     const RING_COLORS = ['#c084fc', '#e879f9', '#818cf8', '#f472b6', '#a78bfa', '#60a5fa', '#d946ef'];
-    const N = 34;
+    const N = lite ? 20 : 34;
     // รูปทรงเปลี่ยนต่อเนื่องจากวงในไปวงนอก (ซ้อนขนานกัน ไม่ตัดกันมั่ว)
     const rings = Array.from({ length: N }, (_, i) => ({ k: i / (N - 1), c: RING_COLORS[i % RING_COLORS.length]!, ph: (i / (N - 1)) * 1.4 }));
     /** แสงโค้ง (แขนเกลียว): รัศมีหัว → ปลาย (สัดส่วน) · ความยาว (เรเดียน) · ความเร็ว · มุมเริ่ม (กระจายรอบวง) · ความหนา · สี */
@@ -196,8 +192,9 @@ function Vortex({ grow, children }: { grow?: boolean; children?: ReactNode }) {
         ctx.strokeStyle = rg.c;
         ctx.globalAlpha = 0.4 + 0.4 * (1 - Math.abs(rg.k - 0.6));
         ctx.beginPath();
-        for (let j = 0; j <= 96; j++) {
-          const a = (j / 96) * Math.PI * 2;
+        const STEPS = lite ? 56 : 96;
+        for (let j = 0; j <= STEPS; j++) {
+          const a = (j / STEPS) * Math.PI * 2;
           const r = rr * shape(a, t, rg.k, rg.ph);
           const x = r * Math.cos(a + rot);
           const y = r * Math.sin(a + rot);
@@ -261,7 +258,7 @@ function Vortex({ grow, children }: { grow?: boolean; children?: ReactNode }) {
     return () => cancelAnimationFrame(raf);
   }, []);
   return (
-    <div className="absolute top-[44%] left-1/2 h-[min(62vh,540px)] w-[min(62vh,540px)]" style={{ animation: grow ? 'intro-vortex-grow 0.9s cubic-bezier(.6,0,.9,.5) both' : 'intro-vortex-in 0.8s cubic-bezier(.2,.9,.3,1) both' }}>
+    <div className="absolute top-[44%] left-1/2 h-[min(62vh,540px)] w-[min(62vh,540px)]" style={{ animation: grow ? 'intro-vortex-collapse 0.55s cubic-bezier(.45,0,.55,1) both' : 'intro-vortex-in 0.8s cubic-bezier(.2,.9,.3,1) both' }}>
       {/* เรืองรอบน้ำวน */}
       <div className="absolute inset-[-12%] rounded-full" style={{ background: 'radial-gradient(circle, rgba(139,92,246,0.35), rgba(76,29,149,0.12) 55%, transparent 70%)' }} />
       <canvas ref={ref} className="absolute inset-0 h-full w-full" />
@@ -271,12 +268,13 @@ function Vortex({ grow, children }: { grow?: boolean; children?: ReactNode }) {
 }
 
 /** "ตัวละคร" ของผู้เล่น: การ์ดรูปโปรไฟล์ยืนเป็นโฮโลแกรมบนแท่นแสง (โผล่มาจากไกล · ส่ายตัวสามมิติ) · pose = หมุนตัวตอนประกาศผู้เริ่มก่อน */
-function Figure({ side, avatar, pose }: { side: 'left' | 'right'; avatar?: string; pose: boolean }) {
+function Figure({ side, avatar, pose, mate }: { side: 'left' | 'right'; avatar?: string; pose: boolean; /** 2VS2: เพื่อนร่วมทีม = เล็กกว่า ยืนด้านนอกของรูปหลัก (ตำแหน่ง = MATE_FIG ใน GateSequence) */ mate?: boolean }) {
   const left = side === 'left';
   const accent = ACCENT[side];
   const art = cardArt(avatar || coverOf());
+  const place = mate ? `top-[41%] ${left ? 'left-[3%]' : 'right-[3%]'} w-[min(9vw,122px)] opacity-90` : `top-[33%] ${left ? 'left-[15%]' : 'right-[15%]'} w-[min(13vw,176px)]`;
   return (
-    <div className={`absolute top-[33%] ${left ? 'left-[15%]' : 'right-[15%]'} w-[min(13vw,176px)]`} style={{ transformStyle: 'preserve-3d', animation: `${left ? 'intro-fig-in-left' : 'intro-fig-in-right'} 0.75s cubic-bezier(.2,.9,.3,1) both` }}>
+    <div className={`absolute ${place}`} style={{ transformStyle: 'preserve-3d', animation: `${left ? 'intro-fig-in-left' : 'intro-fig-in-right'} 0.75s cubic-bezier(.2,.9,.3,1) ${mate ? '0.18s' : '0s'} both` }}>
       {/* แท่นแสง (เงาหดตามจังหวะลอย) */}
       <div className="absolute -bottom-[12%] left-1/2 h-[18%] w-[150%] rounded-[50%]" style={{ translate: '-50% 0', background: `radial-gradient(ellipse, ${accent}aa, transparent 70%)`, animation: 'fig-shadow 3.4s ease-in-out infinite' }} />
       <div className="absolute -bottom-[10%] left-1/2 h-[12%] w-[120%] rounded-[50%] border-2" style={{ translate: '-50% 0', borderColor: `${accent}cc`, boxShadow: `0 0 18px ${accent}`, animation: 'intro-pulse 1.8s ease-in-out infinite' }} />
@@ -373,278 +371,1098 @@ function Plate({ side, name, avatar, uid, level, mate, leaving }: { side: 'left'
   );
 }
 
-/** ความยาวช่วงวาร์ป (ms) */
-const WARP_MS = 4200;
+/** ฉากประตู (หลังประกาศผู้เริ่มก่อน · แทนฉากวาร์ปเดิม · เจ้าของโปรเจกต์: "รวม A กับ B" แบบอลังการ Dark Fantasy): เวลา ms นับจากเริ่มช่วง gate */
+// ช้าลงราว 1.5 เท่า (เจ้าของโปรเจกต์ 86.9.0: เดิมเร็วเกินไป ~4.75 วิ)
+// เจ็มห่างกันเม็ดละ 0.12 วิ · ประตูเปิดเร็ว 0.6 วิ (เจ้าของโปรเจกต์ 86.9.0)
+// จังหวะกลาง ~1.1 เท่าของชุดเร็ว (เจ้าของโปรเจกต์ 86.9.0: ช้าลงนิด แล้วเร็วขึ้นอีกนิด)
+const GATE_T = { clash: 880, circle: 1045, gems: 1595, gemStep: 128, chains: 2475, seam: 2970, crack: 3080, shatter: 3795, open: 3960, openEnd: 4620, lines: 4125, kaiho: 5610, end: 7370 } as const;
+/** 6 สีของ Battle Spirits = อัญมณี 6 เม็ดบนกรอบประตู (ติดไฟทีละเม็ด) */
+const GATE_COLORS = ['#ef4444', '#a855f7', '#22c55e', '#f1f5f9', '#facc15', '#38bdf8'];
+/** ภาพเจ็มจริงของเกม (assets/images/app/gem_symbol) ตามลำดับสีเดียวกับ GATE_COLORS */
+const GATE_GEMS = ['red', 'purple', 'green', 'white', 'yellow', 'blue'];
 
-/** ภาพลูกแสงสำเร็จรูป (วาดครั้งเดียว แล้ว drawImage ย่อ/ขยาย = เร็ว) · soft = ก้อนฟุ้ง (ระยะชัด: ใกล้กล้อง) */
-function glowSprite(color: string, soft: boolean): HTMLCanvasElement {
-  const s = soft ? 128 : 64;
-  const c = document.createElement('canvas');
-  c.width = c.height = s;
-  const g = c.getContext('2d')!;
-  const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-  if (soft) {
-    gr.addColorStop(0, 'rgba(255,255,255,0.35)');
-    gr.addColorStop(0.25, `${color}cc`);
-    gr.addColorStop(0.55, `${color}44`);
-    gr.addColorStop(1, `${color}00`);
-  } else {
-    gr.addColorStop(0, '#ffffff');
-    gr.addColorStop(0.16, 'rgba(255,255,255,0.9)');
-    gr.addColorStop(0.4, color);
-    gr.addColorStop(0.68, `${color}66`);
-    gr.addColorStop(1, `${color}00`);
-  }
-  g.fillStyle = gr;
-  g.fillRect(0, 0, s, s);
-  return c;
-}
-
-/** เส้นแสงทรงเลนส์ (แหลมหัวท้าย แกนสว่าง ขอบเรือง) วาดแนวนอน 256×32 แล้วหมุน/ยืดตอนวาด */
-function lensSprite(color: string, soft: boolean): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 32;
-  const g = c.getContext('2d')!;
-  g.setTransform(1, 0, 0, 32 / 256, 0, 0);
-  const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-  if (soft) {
-    gr.addColorStop(0, `${color}aa`);
-    gr.addColorStop(0.5, `${color}33`);
-    gr.addColorStop(1, `${color}00`);
-  } else {
-    gr.addColorStop(0, '#ffffff');
-    gr.addColorStop(0.22, color);
-    gr.addColorStop(0.55, `${color}55`);
-    gr.addColorStop(1, `${color}00`);
-  }
-  g.fillStyle = gr;
-  g.fillRect(0, 0, 256, 256);
-  return c;
+/** สุ่มแบบกำหนด seed (ลาย/รอยร้าวเหมือนเดิมทุกครั้ง) */
+function seeded(seed: number) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
 
 /**
- * ช่วงวาร์ป (ตามวิดีโออ้างอิง) วาดบน canvas เป็นอุโมงค์สามมิติจริง (x/y/z ฉายเข้ากล้อง):
- * - เส้นแสงทรงเลนส์ในผนังอุโมงค์พุ่งจากไกลออกไปขอบจอ: ไกล = ประกายเล็กกลางจอ (กลางจอมืด) · ใกล้ = ยาวหนาเรือง ·
- *   ลำแสงยาวบาง + ลำแสงกว้างจาง ๆ · กล้องหมุนเอียง + ซูมช้า ๆ
- * - ดาวหางแดง/ฟ้า (ตามวิดีโอ): หัวดาวหางพุ่งเข้ามาจากขอบจอ แล้ววนรอบกลางจอ (ห่างกลางเล็กน้อย) ·
- *   หัวทิ้งลูกแสงไว้ในอวกาศ กล้องพุ่งไปข้างหน้า = ลูกแสงเข้าใกล้กล้อง โตขึ้น ฟุ้งขึ้น แล้วหลุดขอบจอ → หางเป็นสายลูกปัดโค้งเป็นเกลียว
- * - reveal: เจาะรูวงกลมกลางอุโมงค์ (mask) รูโตพร้อมสนามที่ซูมเข้ามา ส่วนนอกรูยังเป็นอุโมงค์
+ * ประตูผนึก Dark Fantasy → แสงวาดเส้นสนาม (canvas เต็มจอ · เส้นสนามวัดจากแผ่นสนามจริง [data-mat] และช่องลูก):
+ * 1) โซลคอร์ฟ้า/แดงจากสองฝั่งพุ่งชนกลางจอ: แสงวาบ + สายฟ้าแตกแขนง + จอสั่น
+ * 2) วงเวทย์อักขระสองชั้นหมุนสวนกันหลังประตู · กรอบหกเหลี่ยมทองสัมฤทธิ์ก่อตัว · อัญมณี 6 สีที่มุมติดไฟทีละเม็ด
+ * 3) บานออบซิเดียนลายทอง + ตราคอร์ · โซ่สองเส้นไขว้ตรึงบาน · GATE OPEN (ทอง/แดงเลือด) · รอยร้าวลาวาลามจากรอยต่อ
+ * 4) โซ่ขาดเป็นเสี่ยง (จอสั่น) → บานแยก ลำแสงพุ่งหมุน เถ้าไฟระเบิด กล้องพุ่งผ่านประตู → สนามจริงประกอบตัว
+ * 5) เปลวทองวิ่งวาดขอบแผ่นสนาม/ช่องต่าง ๆ ไล่จากกลางออกไป 6) KAIHO!! = เศษผลึก 6 สี + ประกายไฟ
+ * ตลอดฉาก: หมอกแดงเข้ม/ม่วงลอยช้า ๆ + เถ้าไฟลอยขึ้น
  */
-function Warp({ reveal }: { reveal: boolean }) {
+/** 2VS2: ศูนย์กลางรูปเพื่อนร่วมทีมในฉากน้ำวน (สัดส่วนจอ · ตรงกับ Figure mate) */
+const MATE_FIG = { x: 0.075, y: 0.48 };
+
+function GateSequence({ kaiho, mates }: { kaiho: boolean; /** 2VS2: ฝั่งที่มีเพื่อนร่วมทีม = โซลคอร์ลูกที่สองพุ่งออกจากรูปนั้น */ mates?: { left: boolean; right: boolean } }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
+  const kaihoAt = useRef<number | null>(null);
+  useEffect(() => {
+    if (kaiho && kaihoAt.current === null) kaihoAt.current = performance.now();
+  }, [kaiho]);
   useEffect(() => {
     const cv = ref.current;
     if (!cv) return;
     const ctx = cv.getContext('2d');
     if (!ctx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    let w = 0;
-    let h = 0;
+    // เครื่องไม่แรง (ชุดกราฟิกต่ำ/กลาง = ไม่มีฉากหลังเคลื่อนไหว): ความละเอียด 1x + ไม่ใช้เงาเบลอ + ตัดหมอก + อนุภาคน้อยลง
+    const lite = !effects().bgMotion;
+    const dpr = lite ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+    const SB = (n: number) => (lite ? 0 : n);
+    let W = 0;
+    let H = 0;
     const resize = () => {
-      w = cv.clientWidth;
-      h = cv.clientHeight;
-      cv.width = Math.round(w * dpr);
-      cv.height = Math.round(h * dpr);
+      W = cv.clientWidth;
+      H = cv.clientHeight;
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
     };
     resize();
-    const T = WARP_MS / 1000;
-    const WHITE = glowSprite('#ffffff', false);
-    /** ดาวหาง: สี · เวลาที่หัวพุ่งเข้ามาจากขอบจอ · มุมเริ่ม (แดงเข้าจากบน ฟ้าเข้าจากล่างขวา ตามวิดีโอ) */
-    const COMET = [
-      { core: glowSprite('#ff3b55', false), soft: glowSprite('#ff3b55', true), enter: 0.45, a0: -Math.PI / 2 },
-      { core: glowSprite('#5b5dff', false), soft: glowSprite('#5b5dff', true), enter: 0.45, a0: Math.PI / 2 },
-    ];
-    const POOL = ['#2563eb', '#7c3aed', '#0891b2', '#4f46e5'].map((c) => glowSprite(c, true));
-    const HUES = ['#22d3ee', '#38bdf8', '#3b82f6', '#22d3ee', '#818cf8', '#38bdf8', '#c4b5fd'];
-    const LENS = HUES.map((c) => lensSprite(c, false));
-    const BEAMS = ['#1d4ed8', '#4338ca', '#0e7490', '#2563eb'].map((c) => lensSprite(c, true));
-    const ZFAR = 22;
-    /** เส้นแสงทรงเลนส์: มุม a · รัศมีผนัง R · ระยะ z · ความยาว len · ความหนา wd */
-    const needles = Array.from({ length: 95 }, (_, i) => ({ a: Math.random() * Math.PI * 2, R: 1.1 + Math.random() * 2.4, z: 0.4 + Math.random() * ZFAR, len: 1.2 + Math.random() * 2.2, wd: 0.7 + Math.random() * 0.6, img: LENS[i % LENS.length]! }));
-    /** ลำแสงยาวบาง (สว่าง พาดยาวจากใกล้กลางจอถึงขอบ) */
-    const rays = Array.from({ length: 14 }, () => ({ a: Math.random() * Math.PI * 2, R: 1 + Math.random() * 1.6, z: 1 + Math.random() * ZFAR, len: 5 + Math.random() * 5 }));
-    /** ลำแสงกว้างจาง ๆ */
-    const beams = Array.from({ length: 7 }, (_, i) => ({ a: (i / 7) * Math.PI * 2 + Math.random(), R: 2 + Math.random() * 1.5, z: 1 + i * 3, len: 6 + Math.random() * 4, img: BEAMS[i % BEAMS.length]! }));
-    const pools = Array.from({ length: 5 }, (_, i) => ({ a: (i / 5) * Math.PI * 2 + 0.4, R: 1.6 + (i % 2) * 0.8, z: 3 + i * 4, img: POOL[i % POOL.length]! }));
-    /** ลูกแสงของหางดาวหาง: อยู่กับที่ในอวกาศ (มุม a · รัศมี R · ระยะ z) */
-    type Bead = { a: number; R: number; z: number; big: boolean; c: number };
-    let beads: Bead[] = [];
-    const emitAcc = [0, 0];
-    let seq = 0;
-    const released = [false, false];
+    const box = cv.getBoundingClientRect();
+    const rnd = seeded(7);
+    // ภาพโซลคอร์จริง = ตรากลางประตู
+    const soulImg = new Image();
+    soulImg.src = IMG.soulCore;
+    // ภาพเจ็มจริง (โหลดครั้งเดียว · ยังโหลดไม่เสร็จ = วาดแค่แสง)
+    const gemImgs = GATE_GEMS.map((c) => {
+      const im = new Image();
+      if (GEM_IMG[c]) im.src = GEM_IMG[c]!;
+      return im;
+    });
+    const shakeK = shakeScale();
+    // เส้นสนาม: แผ่นสนามทั้งสองฝั่ง + ช่องลูก (กระดานซ่อนด้วย opacity เท่านั้น ตำแหน่งจึงถูก)
+    // มุมจริงบนจอของแต่ละช่อง: สนามเอียงสามมิติ (กรอบสี่เหลี่ยมครอบไม่ตรงขอบ) → วางจุดเล็ก 4 มุมในช่องชั่วคราวแล้ววัด (เจ้าของโปรเจกต์ 86.9.0: แสงไม่เอียงตามสนาม)
+    type Seg = { pts: { x: number; y: number }[]; d: number };
+    const segs: Seg[] = [];
+    document.querySelectorAll<HTMLElement>('[data-mat]').forEach((mat) => {
+      for (const el of [mat, ...(Array.from(mat.children) as HTMLElement[])]) {
+        if (el.offsetWidth < 30 || el.offsetHeight < 20) continue;
+        const pos = el.style.position;
+        if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+        const marks = [[0, 0], [100, 0], [100, 100], [0, 100]].map(([x, y]) => {
+          const m = document.createElement('div');
+          Object.assign(m.style, { position: 'absolute', left: x + '%', top: y + '%', width: '0px', height: '0px', pointerEvents: 'none' });
+          el.appendChild(m);
+          return m;
+        });
+        const pts = marks.map((m) => {
+          const r = m.getBoundingClientRect();
+          return { x: r.left - box.left, y: r.top - box.top };
+        });
+        marks.forEach((m) => m.remove());
+        el.style.position = pos;
+        const mx = pts.reduce((a, p) => a + p.x, 0) / 4;
+        const my = pts.reduce((a, p) => a + p.y, 0) / 4;
+        segs.push({ pts, d: Math.hypot(mx - W / 2, my - H * 0.46) });
+      }
+    });
+    const maxD = Math.max(1, ...segs.map((g) => g.d));
+    // อักขระวงเวทย์: ขีดเส้นสุ่ม 3–4 เส้นในกรอบเล็ก (ไม่ใช้ตัวอักษรพิเศษ: บางเครื่องไม่มีฟอนต์)
+    const glyphs = Array.from({ length: 16 }, () => Array.from({ length: 3 + Math.floor(rnd() * 2) }, () => [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5, rnd() - 0.5]));
+    // รอยร้าวลาวาบนบาน: กิ่งจากรอยต่อออกไปทางซ้าย/ขวา (หน่วยเป็นสัดส่วนของรัศมี)
+    type Crack = { pts: { x: number; y: number }[] };
+    const cracks: Crack[] = [];
+    for (const sgn of [-1, 1])
+      for (let i = 0; i < 5; i++) {
+        let x = 0;
+        let y = (rnd() - 0.5) * 1.3;
+        const pts = [{ x, y }];
+        for (let k = 0; k < 5; k++) {
+          x += sgn * (0.08 + rnd() * 0.12);
+          y += (rnd() - 0.5) * 0.18;
+          pts.push({ x, y });
+        }
+        cracks.push({ pts });
+      }
+    // หมอก / เถ้าไฟ / เศษโซ่ / เศษผลึก
+    const fog = Array.from({ length: 7 }, (_, i) => ({ x: rnd(), y: 0.3 + rnd() * 0.8, r: 0.35 + rnd() * 0.3, vx: (rnd() - 0.5) * 0.02, c: i % 2 ? '90,10,20' : '45,10,60' }));
+    // ซากวิหารร้างเป็นเงาดำ 3 ชั้น (ไกล → ใกล้): เสาหักซ้าย/ขวา + ซุ้มโค้งพังด้านบน + โซ่ห้อย (สัดส่วนของจอ)
+    type Pillar = { x: number; w: number; top: number; layer: number; jag: number[] };
+    const pillars: Pillar[] = [];
+    for (const [layer, n] of [[0, 5], [1, 3], [2, 2]] as const)
+      for (let i = 0; i < n; i++) {
+        const side = i % 2 ? 1 : -1;
+        const x = 0.5 + side * (0.3 + rnd() * 0.2 + layer * 0.04);
+        pillars.push({ x, w: 0.035 + layer * 0.02 + rnd() * 0.02, top: 0.08 + rnd() * 0.35 - layer * 0.05, layer, jag: Array.from({ length: 5 }, () => rnd()) });
+      }
+    const hanging = Array.from({ length: 6 }, (_, i) => ({ x: 0.08 + (i / 5) * 0.84 + (rnd() - 0.5) * 0.05, len: 0.08 + rnd() * 0.22, sway: rnd() * 6 }));
+    const LAYER_FILL = ['#0d0508', '#08030a', '#030103'];
+    const bgCv = document.createElement('canvas');
+    const ruinCv = document.createElement('canvas');
+    const vigCv = document.createElement('canvas');
+    let bakedW = 0;
+    let bakedH = 0;
+    const bake = (cx: number, cy: number) => {
+      bakedW = W;
+      bakedH = H;
+      for (const c of [bgCv, ruinCv, vigCv]) {
+        c.width = Math.max(1, Math.round(W));
+        c.height = Math.max(1, Math.round(H));
+      }
+      // ดำสนิท แดงเลือดหมูเฉพาะกลางจอ
+      const b1 = bgCv.getContext('2d')!;
+      const bg = b1.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H) * 0.7);
+      bg.addColorStop(0, 'rgb(38,5,9)');
+      bg.addColorStop(0.35, 'rgb(12,2,5)');
+      bg.addColorStop(1, 'rgb(0,0,0)');
+      b1.fillStyle = bg;
+      b1.fillRect(0, 0, W, H);
+      // ซากวิหาร: ซุ้มโค้งพัง + เสาหัก + โซ่ห้อย
+      const r1 = ruinCv.getContext('2d')!;
+      for (let layer = 0; layer < 3; layer++) {
+        r1.fillStyle = LAYER_FILL[layer]!;
+        if (layer === 0) {
+          r1.beginPath();
+          r1.moveTo(-10, H * 0.42);
+          r1.quadraticCurveTo(W * 0.5, -H * 0.42, W * 0.62, H * 0.02);
+          r1.lineTo(W * 0.6, H * 0.07);
+          r1.quadraticCurveTo(W * 0.5, -H * 0.28, W * 0.07, H * 0.44);
+          r1.closePath();
+          r1.fill();
+          r1.beginPath();
+          r1.moveTo(W * 0.7, H * 0.05);
+          r1.quadraticCurveTo(W * 0.92, H * 0.12, W + 10, H * 0.42);
+          r1.lineTo(W * 0.93, H * 0.44);
+          r1.quadraticCurveTo(W * 0.86, H * 0.2, W * 0.69, H * 0.11);
+          r1.closePath();
+          r1.fill();
+        }
+        for (const p of pillars) {
+          if (p.layer !== layer) continue;
+          const x0 = (p.x - p.w / 2) * W;
+          const x1 = (p.x + p.w / 2) * W;
+          const top = p.top * H;
+          r1.beginPath();
+          r1.moveTo(x0, H + 20);
+          r1.lineTo(x0, top + p.jag[0]! * 30);
+          for (let j = 1; j < 4; j++) r1.lineTo(x0 + (x1 - x0) * (j / 4), top + p.jag[j]! * 40 - (j % 2) * 18);
+          r1.lineTo(x1, top + p.jag[4]! * 30);
+          r1.lineTo(x1, H + 20);
+          r1.closePath();
+          r1.fill();
+          r1.fillRect(x0 - (x1 - x0) * 0.15, H * 0.72, (x1 - x0) * 1.3, H * 0.025);
+        }
+      }
+      r1.strokeStyle = '#120a0c';
+      r1.lineWidth = 3;
+      for (const c of hanging) {
+        const x = c.x * W;
+        const y1 = c.len * H;
+        for (let y = 0; y < y1; y += 9) {
+          r1.beginPath();
+          r1.ellipse(x, y, (y / 9) % 2 ? 2 : 4, 5, 0, 0, Math.PI * 2);
+          r1.stroke();
+        }
+      }
+      // ขอบจอมืด
+      const v1 = vigCv.getContext('2d')!;
+      const vg = v1.createRadialGradient(cx, cy, Math.min(W, H) * 0.32, cx, cy, Math.max(W, H) * 0.72);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, 'rgba(0,0,0,0.85)');
+      v1.fillStyle = vg;
+      v1.fillRect(0, 0, W, H);
+    };
+    // ฟ้าแลบไกล ๆ (เวลา ms · ฝั่ง)
+    const flashes = [{ at: 450, x: 0.15 }, { at: 1700, x: 0.85 }, { at: 2950, x: 0.3 }];
+    // เศษหิน/ฝุ่นร่วงช่วงพื้นสั่นก่อนเปิด · เปลวไฟเล็กบนเส้นสนาม
+    type Rock = { x: number; y: number; vy: number; vx: number; r: number; rot: number; vr: number; dust: boolean };
+    let rocks: Rock[] = [];
+    type Flame = { x: number; y: number; vy: number; life: number; max: number; r: number };
+    let flames: Flame[] = [];
+    // ผิวหินเก่าบนบาน: รอยแตกลายงาบาง ๆ (สัดส่วนของรัศมี) + จุดสึก
+    const stoneCracks = Array.from({ length: 14 }, () => {
+      let x = (rnd() - 0.5) * 1.6;
+      let y = (rnd() - 0.5) * 1.6;
+      return Array.from({ length: 4 }, () => {
+        x += (rnd() - 0.5) * 0.3;
+        y += (rnd() - 0.5) * 0.3;
+        return { x, y };
+      });
+    });
+    const pits = Array.from({ length: 40 }, () => ({ x: (rnd() - 0.5) * 1.7, y: (rnd() - 0.5) * 1.7, r: 0.004 + rnd() * 0.012 }));
+    // ควันดำพวยพุ่งจากรอยร้าวลาวาก่อนประตูเปิด
+    type Smoke = { x: number; y: number; vx: number; vy: number; r: number; life: number; max: number };
+    let smoke: Smoke[] = [];
+    let lockBits: P[] = [];
+    let lockDone = false;
+    type P = { x: number; y: number; vx: number; vy: number; life: number; max: number; r: number; c: string; rot?: number; vr?: number };
+    let embers: P[] = [];
+    let chainBits: P[] = [];
+    let shards: P[] = [];
+    let emberAcc = 0;
+    let burstDone = false;
+    let shatterDone = false;
+    let shardsDone = false;
+    const trail: { a: { x: number; y: number }[]; b: { x: number; y: number }[] } = { a: [], b: [] };
+    const mateTrail: { x: number; y: number }[][] = [[], []];
+    const hexPts = (cx: number, cy: number, R: number, rot = 0) => Array.from({ length: 6 }, (_, k) => ({ x: cx + R * Math.cos(((-90 + 60 * k + rot) * Math.PI) / 180), y: cy + R * Math.sin(((-90 + 60 * k + rot) * Math.PI) / 180) }));
+    const path = (pts: { x: number; y: number }[]) => {
+      ctx.beginPath();
+      pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      ctx.closePath();
+    };
+    const clamp = (v: number) => Math.max(0, Math.min(1, v));
+    const eOut = (v: number) => 1 - Math.pow(1 - v, 3);
+    const eIn = (v: number) => v * v * v;
+    const eInOut = (v: number) => (v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2);
+    // แสงเรือง = ภาพสำเร็จรูปต่อสี (วาดครั้งเดียว แล้ว drawImage ย่อ/ขยาย) · เดิมสร้าง gradient ทุกอนุภาคทุกเฟรม = หนักมากบนเครื่องไม่แรง
+    const sprites = new Map<string, HTMLCanvasElement>();
+    const sprite = (c: string, core: string) => {
+      const key = c + '|' + core;
+      let sp = sprites.get(key);
+      if (!sp) {
+        sp = document.createElement('canvas');
+        sp.width = sp.height = 64;
+        const g2 = sp.getContext('2d')!;
+        const gr = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
+        gr.addColorStop(0, core);
+        gr.addColorStop(0.3, c);
+        gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g2.fillStyle = gr;
+        g2.fillRect(0, 0, 64, 64);
+        sprites.set(key, sp);
+      }
+      return sp;
+    };
+    const glow = (x: number, y: number, r: number, c: string, a = 1, core = 'rgba(255,255,255,1)') => {
+      if (a <= 0 || r <= 0) return;
+      ctx.globalAlpha = Math.min(1, a);
+      ctx.drawImage(sprite(c, core), x - r, y - r, r * 2, r * 2);
+      ctx.globalAlpha = 1;
+    };
+    /** สายฟ้าแตกแขนงจาก (x,y) ไปทางมุม a ยาว len */
+    const bolt = (x: number, y: number, a: number, len: number, w: number, alpha: number, depth = 0) => {
+      let px = x;
+      let py = y;
+      const n = 7;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      for (let i = 1; i <= n; i++) {
+        const k = i / n;
+        const jx = (Math.random() - 0.5) * len * 0.18;
+        const jy = (Math.random() - 0.5) * len * 0.18;
+        const nx = x + Math.cos(a) * len * k + jx;
+        const ny = y + Math.sin(a) * len * k + jy;
+        ctx.lineTo(nx, ny);
+        if (depth < 1 && Math.random() < 0.3) {
+          ctx.stroke();
+          bolt(nx, ny, a + (Math.random() - 0.5) * 1.4, len * 0.45, w * 0.6, alpha, depth + 1);
+          ctx.beginPath();
+          ctx.moveTo(nx, ny);
+        }
+        px = nx;
+        py = ny;
+      }
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = 'rgba(254,226,226,1)';
+      ctx.shadowColor = '#f87171';
+      ctx.shadowBlur = SB(16);
+      ctx.lineWidth = w;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1;
+      void px;
+      void py;
+    };
+    /** โซ่: ห่วงวงรีเรียงตามเส้นจาก p ไป q */
+    const chain = (p: { x: number; y: number }, q: { x: number; y: number }, link: number, alpha: number) => {
+      const len = Math.hypot(q.x - p.x, q.y - p.y);
+      const ang = Math.atan2(q.y - p.y, q.x - p.x);
+      const n = Math.floor(len / (link * 1.5));
+      ctx.globalAlpha = alpha;
+      const lg = ctx.createLinearGradient(0, -link * 0.4, 0, link * 0.4);
+      lg.addColorStop(0, '#94a3b8');
+      lg.addColorStop(0.5, '#e2e8f0');
+      lg.addColorStop(1, '#334155');
+      for (let i = 0; i <= n; i++) {
+        const k = i / n;
+        ctx.save();
+        ctx.translate(p.x + (q.x - p.x) * k, p.y + (q.y - p.y) * k);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        if (i % 2) ctx.ellipse(0, 0, link, link * 0.42, 0, 0, Math.PI * 2);
+        else ctx.ellipse(0, 0, link, link * 0.14, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = lg;
+        ctx.lineWidth = link * 0.28;
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+      return n;
+    };
+    let shakeUntil = 0;
+    let shakeAmp = 0;
+    const kick = (now: number, amp: number, ms: number) => {
+      if (shakeK <= 0) return;
+      shakeUntil = now + ms;
+      shakeAmp = amp * shakeK;
+    };
     const t0 = performance.now();
     let last = t0;
     let raf = 0;
-    /** ความเร็วกล้อง (หน่วยระยะ/วิ): เส้นแสง · ลูกแสงดาวหาง (หลุดขอบจอใน ~0.5 วิ = หางกวาด ~100°) */
-    const V_NEEDLE = 6;
-    const V_BEAD = 14;
-    /** หัวดาวหาง: ระยะที่วน · รัศมีวน · ความเร็ววน (ทวนเข็มบนจอ ~1.5 วิ/รอบ ตามวิดีโอ) · ลูกแสงต่อวิ */
-    const Z_HEAD = 8.5;
-    const R_HEAD = 1.3;
-    const SPIN = -4.2;
-    const RATE = 30;
-    /** หัวดาวหางหยุดปล่อยลูกแสงก่อนจบ แล้วไหลออกไปพร้อมหาง */
-    const STOP = T - 0.75;
-    const headAt = (c: number, t: number) => {
-      const cm = COMET[c]!;
-      const k = Math.max(0, Math.min(1, (t - cm.enter) / 0.5));
-      const ease = 1 - (1 - k) ** 3;
-      return {
-        a: cm.a0 + SPIN * (t - cm.enter),
-        // พุ่งเข้ามาจากขอบจอ: เริ่มนอกจอ (รัศมีกว้าง ระยะใกล้) แล้วโค้งลึกเข้าไปวนรอบกลาง
-        R: R_HEAD + 2.6 * (1 - ease),
-        z: 3 + (Z_HEAD - 3) * ease,
-      };
-    };
+    let clashDone = false;
+    let boltsUntil = 0;
     const frame = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const t = now - t0;
+      const dt = Math.min(50, now - last) / 1000;
       last = now;
-      const t = (now - t0) / 1000;
-      if (cv.clientWidth !== w || cv.clientHeight !== h) resize();
-      const p = Math.min(1, t / T);
-      const ease = p * p * (3 - 2 * p);
-      const f = 0.62 * Math.max(w, h) * (1 + 0.12 * ease);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.fillStyle = '#02030a';
-      ctx.fillRect(0, 0, w, h);
-      ctx.translate(w / 2, h / 2);
-      ctx.rotate(-0.45 * ease);
-      const base = ctx.getTransform();
-      ctx.globalCompositeOperation = 'lighter';
-      // ก้อนแสงฟุ้งสีไหลผ่าน
-      for (const pl of pools) {
-        pl.z -= V_NEEDLE * 0.5 * dt;
-        if (pl.z < 0.6) pl.z += ZFAR - 2;
-        const r = (pl.R * f) / pl.z;
-        const size = (2.6 * f) / pl.z;
-        ctx.globalAlpha = Math.min(1, (ZFAR - pl.z) / 6) * 0.28;
-        ctx.drawImage(pl.img, r * Math.cos(pl.a) - size / 2, r * Math.sin(pl.a) - size / 2, size, size);
+      if (cv.clientWidth !== W || cv.clientHeight !== H) resize();
+      const cx = W / 2;
+      const cy = H * 0.46;
+      const R = Math.min(W, H) * 0.3;
+      // จอสั่น (ตามตั้งค่า กราฟิก → จอสั่น)
+      let sx = 0;
+      let sy = 0;
+      if (now < shakeUntil) {
+        const k = (shakeUntil - now) / 400;
+        sx = (Math.random() - 0.5) * 2 * shakeAmp * k;
+        sy = (Math.random() - 0.5) * 2 * shakeAmp * k;
       }
-      /** วาดภาพทรงเลนส์จากระยะ z1 (ใกล้) ถึง z2 (ไกล) ตามแนวรัศมีมุม a */
-      const lens = (img: HTMLCanvasElement, a: number, R: number, z1: number, z2: number, width: number, alpha: number) => {
-        const r1 = (R * f) / z1;
-        const r2 = (R * f) / z2;
-        ctx.setTransform(base);
-        ctx.rotate(a);
-        ctx.globalAlpha = alpha;
-        // ขยายภาพเกินความยาวเส้นเล็กน้อย (ภาพจางที่ปลาย) ให้ปลายแหลมตรงตำแหน่งจริง
-        const pad = (r1 - r2) * 0.12;
-        ctx.drawImage(img, r2 - pad, -width / 2, r1 - r2 + pad * 2, width);
-      };
-      for (const b of beams) {
-        b.z -= V_NEEDLE * 0.8 * dt;
-        if (b.z < 0.5) {
-          b.z += ZFAR;
-          b.a = Math.random() * Math.PI * 2;
+      // พื้นสั่นเบา ๆ ต่อเนื่อง (แรงขึ้นเรื่อย ๆ) ระหว่างรอยร้าวลาม → ประตูเปิด
+      if (t >= GATE_T.crack && t < GATE_T.open && shakeK > 0) {
+        const r = 2 + 6 * clamp((t - GATE_T.crack) / (GATE_T.open - GATE_T.crack));
+        sx += (Math.random() - 0.5) * r * shakeK;
+        sy += (Math.random() - 0.5) * r * shakeK;
+      }
+      if (textRef.current) textRef.current.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
+      ctx.setTransform(dpr, 0, 0, dpr, sx * dpr, sy * dpr);
+      ctx.clearRect(-50, -50, W + 100, H + 100);
+      // ฉากมืดแดงเลือด/ดำจนประตูเปิด แล้วจางให้เห็นสนามจริง
+      const veil = 1 - clamp((t - GATE_T.open) / (GATE_T.openEnd - GATE_T.open));
+      // ต่อจากจอดำของฉากเลือก: ทุกอย่างในฉากประตูค่อย ๆ ปรากฏช่วงแรก
+      const fadeIn = clamp(t / 350);
+      if (veil > 0) {
+        // ฉากหลัง + ซากวิหาร = ภาพสำเร็จรูป (บาง่าย: วาดครั้งเดียว) · ฟ้าแลบวาดคั่นกลางด้วยภาพแสงเรือง
+        if (bakedW !== W || bakedH !== H) bake(cx, cy);
+        ctx.globalAlpha = veil;
+        ctx.drawImage(bgCv, 0, 0, W, H);
+        ctx.globalAlpha = 1;
+        for (const fl of flashes) {
+          const k = (t - fl.at) / 260;
+          if (k < 0 || k > 1) continue;
+          const a = (k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85) * veil;
+          glow(fl.x * W, H * 0.1, W * 0.6, 'rgba(120,40,140,1)', 0.6 * a, 'rgba(196,120,255,1)');
         }
-        const fade = Math.min(1, (ZFAR - b.z) / 6) * Math.min(1, b.z / 1.2);
-        lens(b.img, b.a, b.R, b.z, b.z + b.len, Math.min(260, (0.9 * f) / b.z), 0.35 * fade);
-      }
-      for (const n of needles) {
-        n.z -= V_NEEDLE * dt;
-        if (n.z < 0.35) {
-          n.z += ZFAR;
-          n.a = Math.random() * Math.PI * 2;
-        }
-        // ไกล = ประกายเล็กจาง (กลางจอมืด) · ใกล้ = ยาวหนาสว่าง
-        const fade = Math.min(1, (ZFAR - n.z) / 11) ** 1.5;
-        lens(n.img, n.a, n.R, n.z, n.z + n.len, Math.min(46, (0.2 * n.wd * f) / n.z), 0.95 * fade);
-      }
-      for (const r of rays) {
-        r.z -= V_NEEDLE * 1.2 * dt;
-        if (r.z < 0.6) {
-          r.z += ZFAR;
-          r.a = Math.random() * Math.PI * 2;
-        }
-        const fade = Math.min(1, (ZFAR - r.z) / 6);
-        lens(LENS[4]!, r.a, r.R, r.z, r.z + r.len, Math.min(7, (0.03 * f) / r.z) + 2.5, 0.8 * fade);
-      }
-      ctx.setTransform(base);
-      // ดาวหาง: หัวปล่อยลูกแสงทิ้งไว้ในอวกาศ (หยุดก่อนจบ ให้หางไหลพ้นจอ)
-      for (let c = 0; c < 2; c++) {
-        const cm = COMET[c]!;
-        if (t < cm.enter) continue;
-        if (t > STOP) {
-          // หัวหยุดวน = กลายเป็นลูกแสงลูกสุดท้ายไหลออกไปพร้อมหาง
-          if (!released[c]) {
-            released[c] = true;
-            const hd = headAt(c, STOP);
-            beads.push({ a: hd.a, R: hd.R, z: hd.z, big: true, c });
+        ctx.globalAlpha = veil;
+        ctx.drawImage(ruinCv, 0, 0, W, H);
+        ctx.globalAlpha = 1;
+        // หมอกลอย (เครื่องไม่แรง = ไม่มี)
+        if (!lite)
+          for (const f of fog) {
+            f.x += f.vx * dt;
+            const fx = ((f.x % 1) + 1) % 1;
+            glow(fx * W, f.y * H, f.r * W, `rgba(${f.c},0.5)`, 0.35 * veil, `rgba(${f.c},0.6)`);
           }
-          continue;
-        }
-        emitAcc[c]! += dt * RATE;
-        while (emitAcc[c]! >= 1) {
-          emitAcc[c]! -= 1;
-          seq++;
-          // ลูกแสงที่ปล่อยระหว่างเฟรม: ย้อนเวลาให้ตำแหน่งต่อเนื่อง ไม่กองเป็นก้อน
-          const back = emitAcc[c]! / RATE;
-          const hd = headAt(c, t - back);
-          beads.push({ a: hd.a, R: hd.R, z: hd.z - V_BEAD * back, big: seq % 3 === 0, c });
-        }
       }
-      beads = beads.filter((b) => (b.z -= V_BEAD * dt) > 0.45);
-      // ดาวหางผสมแบบ screen (ซ้อนกันใกล้กล้อง = ขาวร้อน แต่ยังเห็นสี)
-      ctx.globalCompositeOperation = 'screen';
-      const drawBall = (cm: (typeof COMET)[number], a: number, R: number, z: number, d: number, head: boolean) => {
-        const r = (R * f) / z;
-        const x = r * Math.cos(a);
-        const y = r * Math.sin(a);
-        const size = (d * f) / z;
-        if (size > 900) return;
-        // ระยะชัด: ใกล้กล้อง (z เล็ก) = ฟุ้งใหญ่ แกนจาง · ไกล = ลูกปัดคม
-        const near = Math.max(0, Math.min(1, (3.2 - z) / 2.4));
-        ctx.globalAlpha = 0.95 - 0.6 * near;
-        ctx.drawImage(cm.core, x - size / 2, y - size / 2, size, size);
-        const ss = size * (1.6 + 1.4 * near);
-        ctx.globalAlpha = 0.22 + 0.5 * near;
-        ctx.drawImage(cm.soft, x - ss / 2, y - ss / 2, ss, ss);
-        if (head) {
-          // หัวดาวหาง: แกนขาวร้อน + แสงฟุ้งรอบหัว
-          const hs = size * 0.75;
-          ctx.globalAlpha = 1;
-          ctx.drawImage(WHITE, x - hs / 2, y - hs / 2, hs, hs);
-          const gs = size * 2.6;
-          ctx.globalAlpha = 0.35;
-          ctx.drawImage(cm.soft, x - gs / 2, y - gs / 2, gs, gs);
+      if (t >= GATE_T.crack && t < GATE_T.open + 200 && Math.random() < (lite ? 0.25 : 0.6)) {
+        const dust = Math.random() < 0.5;
+        rocks.push({ x: Math.random() * W, y: -10, vy: 80 + Math.random() * 160, vx: (Math.random() - 0.5) * 40, r: dust ? 6 + Math.random() * 10 : 1.5 + Math.random() * 3.5, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 8, dust });
+      }
+      rocks = rocks.filter((r) => r.y < H + 30);
+      for (const r of rocks) {
+        r.vy += (r.dust ? 120 : 900) * dt;
+        r.x += r.vx * dt;
+        r.y += r.vy * dt;
+        r.rot += r.vr * dt;
+        ctx.globalAlpha = r.dust ? 0.12 : 0.85;
+        ctx.fillStyle = r.dust ? '#6b5a60' : '#2a2226';
+        ctx.save();
+        ctx.translate(r.x, r.y);
+        ctx.rotate(r.rot);
+        ctx.beginPath();
+        if (r.dust) ctx.arc(0, 0, r.r, 0, Math.PI * 2);
+        else {
+          ctx.moveTo(-r.r, -r.r * 0.6);
+          ctx.lineTo(r.r * 0.8, -r.r);
+          ctx.lineTo(r.r, r.r * 0.7);
+          ctx.lineTo(-r.r * 0.6, r.r);
         }
-      };
-      for (const b of beads) drawBall(COMET[b.c]!, b.a, b.R, b.z, b.big ? 0.72 : 0.58, false);
-      for (let c = 0; c < 2; c++) {
-        const cm = COMET[c]!;
-        if (t < cm.enter || t > STOP) continue;
-        const hd = headAt(c, t);
-        drawBall(cm, hd.a, hd.R, hd.z, 0.78, true);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
       }
       ctx.globalAlpha = 1;
-      // ขอบมืดรอบจอ
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = 'lighter';
+      // เถ้าไฟลอยขึ้นตลอดฉาก (ช่วงประตูเปิด = ระเบิดจากกลาง)
+      emberAcc += dt * (t < GATE_T.kaiho ? (lite ? 14 : 40) : lite ? 5 : 12);
+      while (emberAcc >= 1) {
+        emberAcc -= 1;
+        embers.push({ x: Math.random() * W, y: H + 10, vx: (Math.random() - 0.5) * 30, vy: -(60 + Math.random() * 120), life: 0, max: 2.5 + Math.random() * 2, r: 1 + Math.random() * 2.2, c: Math.random() < 0.7 ? '#fb923c' : '#fde68a' });
+      }
+      if (!burstDone && t >= GATE_T.open) {
+        burstDone = true;
+        for (let i = 0; i < (lite ? 60 : 160); i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 200 + Math.random() * 900;
+          embers.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: 0.8 + Math.random() * 1.2, r: 1.5 + Math.random() * 3, c: Math.random() < 0.5 ? '#fbbf24' : '#f97316' });
+        }
+      }
+      embers = embers.filter((e) => (e.life += dt) < e.max);
+      for (const e of embers) {
+        e.vx *= 1 - 0.8 * dt;
+        e.vy = e.vy * (1 - 0.6 * dt) - 20 * dt;
+        e.x += e.vx * dt + Math.sin((e.life + e.r) * 3) * 12 * dt;
+        e.y += e.vy * dt;
+        const a = Math.sin(Math.PI * (e.life / e.max));
+        glow(e.x, e.y, e.r * 4, e.c, a * 0.9, 'rgba(255,247,237,1)');
+      }
+      // ต่อจากน้ำวนที่ยุบ: จุดแสงม่วงกลางจอค่อย ๆ ดับ
+      if (t < 450) glow(cx, cy, R * 0.5 * (1 - t / 450) + 6, '#a78bfa', 1 - t / 450);
+      // 1) โซลคอร์สองลูกพุ่งเข้ากลาง
+      if (t < GATE_T.clash + 40) {
+        const u = eIn(clamp(t / GATE_T.clash));
+        const arcH = Math.sin(Math.PI * u) * H * 0.14;
+        // ออกจากตำแหน่งรูปโปรไฟล์ของสองฝั่งในฉากก่อนหน้า (ซ้าย/ขวา) = ต่อเนื่องจากฉากเลือก
+        const a = { x: W * 0.215 + (cx - W * 0.215) * u, y: H * 0.42 + (cy - H * 0.42) * u - arcH };
+        const b = { x: W * 0.785 + (cx - W * 0.785) * u, y: H * 0.42 + (cy - H * 0.42) * u - arcH };
+        trail.a.push(a);
+        trail.b.push(b);
+        if (trail.a.length > 16) (trail.a.shift(), trail.b.shift());
+        trail.a.forEach((p, i) => glow(p.x, p.y, 8 + i * 1.6, '#38bdf8', (i / trail.a.length) * 0.55));
+        trail.b.forEach((p, i) => glow(p.x, p.y, 8 + i * 1.6, '#f43f5e', (i / trail.b.length) * 0.55));
+        glow(a.x, a.y, 38, '#38bdf8');
+        glow(b.x, b.y, 38, '#f43f5e');
+        // 2VS2: เพื่อนร่วมทีมส่งโซลคอร์ลูกเล็กตามมา (ช้ากว่านิด · โค้งต่ำกว่า) รวมกันที่จุดชนเดียวกัน
+        for (const [k, on, x0, c] of [[0, mates?.left, MATE_FIG.x, '#38bdf8'], [1, mates?.right, 1 - MATE_FIG.x, '#f43f5e']] as const) {
+          if (!on) continue;
+          const um = eIn(clamp((t - 90) / (GATE_T.clash - 90)));
+          const m = { x: W * x0 + (cx - W * x0) * um, y: H * MATE_FIG.y + (cy - H * MATE_FIG.y) * um - Math.sin(Math.PI * um) * H * 0.08 };
+          const tr = mateTrail[k]!;
+          tr.push(m);
+          if (tr.length > 12) tr.shift();
+          tr.forEach((p, i) => glow(p.x, p.y, 6 + i * 1.2, c, (i / tr.length) * 0.45));
+          glow(m.x, m.y, 26, c, 0.9);
+        }
+      }
+      if (!clashDone && t >= GATE_T.clash) {
+        clashDone = true;
+        boltsUntil = now + 360;
+        kick(now, 14, 420);
+      }
+      // แสงวาบ + คลื่นกระแทก + สายฟ้า
+      if (t >= GATE_T.clash && t < GATE_T.clash + 775) {
+        const u = (t - GATE_T.clash) / 775;
+        glow(cx, cy, R * (0.5 + 1.1 * u), '#fecaca', (1 - u) * 0.95);
+        ctx.strokeStyle = `rgba(254,202,202,${1 - u})`;
+        ctx.lineWidth = 4 * (1 - u) + 1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R * 2 * eOut(u), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (now < boltsUntil) for (let i = 0; i < 5; i++) bolt(cx, cy, (i / 5) * Math.PI * 2 + Math.random() * 0.6, R * (0.9 + Math.random() * 0.7), 2.5, (boltsUntil - now) / 360);
+      // 2–4) วงเวทย์ + ประตู (ช่วงเปิด: ขยายเข้าหากล้องและจาง)
+      if (t >= GATE_T.clash && t < GATE_T.openEnd + 200) {
+        const open = eInOut(clamp((t - GATE_T.open) / (GATE_T.openEnd - GATE_T.open)));
+        const push = 1 + 1.8 * eIn(clamp((t - GATE_T.open - 100) / (GATE_T.openEnd - GATE_T.open)));
+        const fade = 1 - clamp((t - GATE_T.open - 245) / 460);
+        const grow = eOut(clamp((t - GATE_T.clash) / (GATE_T.gems - GATE_T.clash)));
+        const Rr = R * grow * push;
+        // วงเวทย์อักขระสองชั้น หมุนสวนกัน
+        const circA = clamp((t - GATE_T.circle) / 300) * fade;
+        if (circA > 0) {
+          for (const [rk, dir, n] of [[1.42, 1, 16], [1.62, -1, 24]] as const) {
+            const rr = Rr * rk;
+            const rot = (dir * t) / 2400;
+            ctx.globalAlpha = circA * 0.85;
+            ctx.strokeStyle = '#b45309';
+            ctx.shadowColor = '#dc2626';
+            ctx.shadowBlur = SB(14);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(cx, cy, rr + 14, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.6;
+            for (let i = 0; i < n; i++) {
+              const ang = rot + (i / n) * Math.PI * 2;
+              ctx.save();
+              ctx.translate(cx + Math.cos(ang) * (rr + 7), cy + Math.sin(ang) * (rr + 7));
+              ctx.rotate(ang + Math.PI / 2);
+              const gph = glyphs[i % glyphs.length]!;
+              ctx.beginPath();
+              for (const [x1, y1, x2, y2] of gph) {
+                ctx.moveTo(x1! * 10, y1! * 10);
+                ctx.lineTo(x2! * 10, y2! * 10);
+              }
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+          ctx.shadowBlur = 0;
+          ctx.globalAlpha = 1;
+        }
+        const pts = hexPts(cx, cy, Rr);
+        // แสงหลังบาน + ลำแสงพุ่งหมุน (เห็นตอนบานแยก)
+        if (open > 0) {
+          const lg = ctx.createRadialGradient(cx, cy, 0, cx, cy, Rr * 1.1);
+          lg.addColorStop(0, `rgba(255,255,255,${fade})`);
+          lg.addColorStop(0.45, `rgba(253,230,138,${0.75 * fade})`);
+          lg.addColorStop(1, 'rgba(220,38,38,0)');
+          ctx.fillStyle = lg;
+          path(pts);
+          ctx.fill();
+          for (let i = 0; i < 14; i++) {
+            const a = (i / 14) * Math.PI * 2 + t / 900;
+            const wdt = 0.05 + (i % 3) * 0.025;
+            const L = Math.max(W, H) * 1.2 * open;
+            ctx.globalAlpha = 0.35 * fade * open;
+            const rg = ctx.createLinearGradient(cx, cy, cx + Math.cos(a) * L, cy + Math.sin(a) * L);
+            rg.addColorStop(0, 'rgba(255,251,235,1)');
+            rg.addColorStop(1, 'rgba(251,146,60,0)');
+            ctx.fillStyle = rg;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + Math.cos(a - wdt) * L, cy + Math.sin(a - wdt) * L);
+            ctx.lineTo(cx + Math.cos(a + wdt) * L, cy + Math.sin(a + wdt) * L);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+        // บานออบซิเดียน (วาดทับ)
+        const doorA = clamp((t - GATE_T.clash - 150) / 300) * fade;
+        if (doorA > 0) {
+          ctx.globalCompositeOperation = 'source-over';
+          // บานพับที่ขอบนอกของแต่ละบาน: บานหมุนเข้าด้านใน = หดความกว้างเข้าหาบานพับ + มืดลง (ดูหนักและมีมิติ)
+          const hingeOff = Rr * Math.cos(Math.PI / 6);
+          for (const sgn of [-1, 1]) {
+            const half = sgn < 0 ? [pts[0]!, pts[5]!, pts[4]!, pts[3]!] : [pts[0]!, pts[1]!, pts[2]!, pts[3]!];
+            ctx.save();
+            ctx.globalAlpha = doorA;
+            const hx = cx + sgn * hingeOff;
+            ctx.translate(hx, cy);
+            ctx.scale(Math.max(0.04, 1 - open * 0.96), 1 + open * 0.08);
+            ctx.translate(-hx, -cy);
+            path(half);
+            const mg = ctx.createLinearGradient(cx + sgn * Rr, cy - Rr, cx, cy + Rr);
+            mg.addColorStop(0, '#120e12');
+            mg.addColorStop(0.5, '#2a2327');
+            mg.addColorStop(1, '#0d0a0c');
+            ctx.fillStyle = mg;
+            ctx.fill();
+            ctx.clip();
+            // ผิวหินเก่า: รอยแตกลายงา (เส้นมืด + ขอบสว่างนิด) + จุดสึก
+            ctx.lineWidth = 1.2;
+            for (const c of stoneCracks) {
+              ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+              ctx.beginPath();
+              c.forEach((p, i) => (i ? ctx.lineTo(cx + p.x * Rr, cy + p.y * Rr) : ctx.moveTo(cx + p.x * Rr, cy + p.y * Rr)));
+              ctx.stroke();
+              ctx.strokeStyle = 'rgba(148,130,140,0.18)';
+              ctx.beginPath();
+              c.forEach((p, i) => (i ? ctx.lineTo(cx + p.x * Rr + 1, cy + p.y * Rr + 1) : ctx.moveTo(cx + p.x * Rr + 1, cy + p.y * Rr + 1)));
+              ctx.stroke();
+            }
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            for (const p of pits) {
+              ctx.beginPath();
+              ctx.arc(cx + p.x * Rr, cy + p.y * Rr, p.r * Rr, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            // ลายทอง (หม่น เก่า): หกเหลี่ยมซ้อน + เส้นรัศมี + ตราคอร์
+            ctx.strokeStyle = 'rgba(161,98,7,0.5)';
+            ctx.lineWidth = 1.6;
+            for (const k of [0.8, 0.62]) {
+              path(hexPts(cx, cy, Rr * k));
+              ctx.stroke();
+            }
+            ctx.beginPath();
+            for (let k = 0; k < 6; k++) {
+              const p = hexPts(cx, cy, Rr * 0.8)[k]!;
+              const q = hexPts(cx, cy, Rr * 0.34)[k]!;
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(q.x, q.y);
+            }
+            ctx.stroke();
+            // ตรงกลางไม่โล่ง (เจ้าของโปรเจกต์ 86.9.0): ดาวหกแฉกทองหมุนช้า + วงอักขระรอบตรา + เพชรประดับปลายเส้นรัศมี + ตราโซลคอร์จริง
+            const spin = t / 5200;
+            ctx.strokeStyle = 'rgba(251,191,36,0.75)';
+            ctx.lineWidth = 2;
+            for (const off of [0, 60]) {
+              const tri = [0, 120, 240].map((d) => {
+                const a = ((d + off - 90) * Math.PI) / 180 + spin;
+                return { x: cx + Math.cos(a) * Rr * 0.58, y: cy + Math.sin(a) * Rr * 0.58 };
+              });
+              path(tri);
+              ctx.stroke();
+            }
+            ctx.beginPath();
+            ctx.arc(cx, cy, Rr * 0.58, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(217,119,6,0.5)';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.fillStyle = '#f59e0b';
+            for (let k = 0; k < 6; k++) {
+              const q = hexPts(cx, cy, Rr * 0.8, 30)[k]!;
+              const ds = Rr * 0.028;
+              ctx.beginPath();
+              ctx.moveTo(q.x, q.y - ds * 1.6);
+              ctx.lineTo(q.x + ds, q.y);
+              ctx.lineTo(q.x, q.y + ds * 1.6);
+              ctx.lineTo(q.x - ds, q.y);
+              ctx.closePath();
+              ctx.fill();
+            }
+            // วงอักขระรอบตรา (หมุนสวน)
+            const rr2 = Rr * 0.4;
+            ctx.strokeStyle = 'rgba(251,191,36,0.9)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(cx, cy, rr2, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(cx, cy, rr2 - Rr * 0.07, 0, Math.PI * 2);
+            ctx.stroke();
+            for (let i = 0; i < 12; i++) {
+              const a = -spin * 1.6 + (i / 12) * Math.PI * 2;
+              ctx.save();
+              ctx.translate(cx + Math.cos(a) * (rr2 - Rr * 0.035), cy + Math.sin(a) * (rr2 - Rr * 0.035));
+              ctx.rotate(a + Math.PI / 2);
+              ctx.beginPath();
+              for (const [x1, y1, x2, y2] of glyphs[i % glyphs.length]!) {
+                ctx.moveTo(x1! * Rr * 0.05, y1! * Rr * 0.05);
+                ctx.lineTo(x2! * Rr * 0.05, y2! * Rr * 0.05);
+              }
+              ctx.stroke();
+              ctx.restore();
+            }
+            // ตราโซลคอร์ (แสงแดงเต้นด้านหลัง)
+            const beat = 1 + 0.08 * Math.sin(t / 160);
+            const emb = ctx.createRadialGradient(cx, cy, 0, cx, cy, Rr * 0.3 * beat);
+            emb.addColorStop(0, 'rgba(254,202,202,0.9)');
+            emb.addColorStop(0.5, 'rgba(185,28,28,0.7)');
+            emb.addColorStop(1, 'rgba(69,10,10,0)');
+            ctx.fillStyle = emb;
+            ctx.beginPath();
+            ctx.arc(cx, cy, Rr * 0.3 * beat, 0, Math.PI * 2);
+            ctx.fill();
+            if (soulImg.complete && soulImg.naturalWidth > 0) {
+              const ss = Rr * 0.4;
+              ctx.drawImage(soulImg, cx - ss / 2, cy - ss / 2, ss, ss);
+            }
+            // รอยร้าวลาวา (ลามจากรอยต่อ)
+            const cr = clamp((t - GATE_T.crack) / (GATE_T.shatter - GATE_T.crack));
+            if (cr > 0) {
+              ctx.globalCompositeOperation = 'lighter';
+              ctx.strokeStyle = '#fb923c';
+              ctx.shadowColor = '#f97316';
+              ctx.shadowBlur = SB(12);
+              ctx.lineWidth = 2.2;
+              for (const c of cracks) {
+                if (Math.sign(c.pts[1]!.x) !== sgn) continue;
+                const n = Math.max(1, Math.round((c.pts.length - 1) * cr));
+                ctx.beginPath();
+                ctx.moveTo(cx + c.pts[0]!.x * Rr, cy + c.pts[0]!.y * Rr * 0.8);
+                for (let i = 1; i <= n; i++) ctx.lineTo(cx + c.pts[i]!.x * Rr, cy + c.pts[i]!.y * Rr * 0.8);
+                ctx.stroke();
+              }
+              ctx.shadowBlur = 0;
+              ctx.globalCompositeOperation = 'source-over';
+            }
+            if (open > 0) {
+              ctx.fillStyle = `rgba(0,0,0,${0.7 * open})`;
+              ctx.fillRect(cx - Rr * 1.2, cy - Rr * 1.2, Rr * 2.4, Rr * 2.4);
+            }
+            ctx.restore();
+          }
+          // กรอบหกเหลี่ยมทองสัมฤทธิ์ (หนา สองชั้น)
+          ctx.globalAlpha = doorA;
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = '#3f1d0b';
+          ctx.lineWidth = 16;
+          path(pts);
+          ctx.stroke();
+          const fg = ctx.createLinearGradient(cx - Rr, cy - Rr, cx + Rr, cy + Rr);
+          // ทองเก่าขึ้นสนิมเขียว (ไม่เงาใหม่)
+          fg.addColorStop(0, '#d6b25e');
+          fg.addColorStop(0.3, '#6b4f1d');
+          fg.addColorStop(0.5, '#4d6b52');
+          fg.addColorStop(0.72, '#a07a2c');
+          fg.addColorStop(1, '#3f3215');
+          ctx.strokeStyle = fg;
+          ctx.lineWidth = 7;
+          path(pts);
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(214,178,94,0.45)';
+          ctx.lineWidth = 1.5;
+          path(hexPts(cx, cy, Rr * 0.92));
+          ctx.stroke();
+          // เขาแหลมโค้งออกที่มุมบนซ้าย/ขวาของกรอบ (ทองดำนูน)
+          {
+            const bronze = ctx.createLinearGradient(cx, cy - Rr * 1.2, cx, cy - Rr * 0.6);
+            bronze.addColorStop(0, '#b08a3e');
+            bronze.addColorStop(0.5, '#4a3517');
+            bronze.addColorStop(1, '#1f160a');
+            for (const k of [1, 5]) {
+              const p = pts[k]!;
+              const dx = p.x - cx;
+              const dy = p.y - cy;
+              const L = Math.hypot(dx, dy) || 1;
+              const ux = dx / L;
+              const uy = dy / L;
+              ctx.beginPath();
+              ctx.moveTo(p.x - uy * Rr * 0.05, p.y + ux * Rr * 0.05);
+              ctx.quadraticCurveTo(p.x + ux * Rr * 0.3, p.y + uy * Rr * 0.3 - Rr * 0.05, p.x + ux * Rr * 0.32, p.y + uy * Rr * 0.12 - Rr * 0.28);
+              ctx.quadraticCurveTo(p.x + ux * Rr * 0.12, p.y + uy * Rr * 0.12 - Rr * 0.05, p.x + uy * Rr * 0.05, p.y - ux * Rr * 0.05);
+              ctx.closePath();
+              ctx.fillStyle = bronze;
+              ctx.fill();
+              ctx.strokeStyle = 'rgba(214,178,94,0.6)';
+              ctx.stroke();
+            }
+          }
+          ctx.globalAlpha = 1;
+          // โซ่ไขว้ตรึงบาน (ขาดตอน shatter)
+          const chainA = clamp((t - GATE_T.chains) / 200);
+          if (chainA > 0 && t < GATE_T.shatter) {
+            chain(pts[5]!, pts[2]!, Rr * 0.09, chainA);
+            chain(pts[1]!, pts[4]!, Rr * 0.09, chainA);
+          }
+          // ตราผนึกเวทย์ที่จุดไขว้ของโซ่ (แทนแม่กุญแจ · เจ้าของโปรเจกต์: กุญแจไม่เข้าธีม):
+          // เหรียญเหล็กดำขอบทองหม่น + ดาวหกแฉกและอักขระเรืองแดงหมุนช้า · ร้าวเรืองแดงตอนพื้นสั่น · แตกก่อนโซ่ขาด 0.15 วิ
+          const lockAt = GATE_T.shatter - 150;
+          if (chainA > 0 && t < lockAt) {
+            const sr = Rr * 0.17;
+            const lc = clamp((t - GATE_T.crack) / (lockAt - GATE_T.crack));
+            const spinS = t / 1800;
+            ctx.globalAlpha = chainA;
+            // แผ่นเหรียญเหล็ก
+            const md = ctx.createRadialGradient(cx - sr * 0.3, cy - sr * 0.3, sr * 0.1, cx, cy, sr);
+            md.addColorStop(0, '#3a3236');
+            md.addColorStop(0.7, '#1a1416');
+            md.addColorStop(1, '#0a0708');
+            ctx.fillStyle = md;
+            ctx.beginPath();
+            ctx.arc(cx, cy, sr, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#8a6a2a';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(138,106,42,0.6)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, sr * 0.8, 0, Math.PI * 2);
+            ctx.stroke();
+            // ดาวหกแฉก + อักขระเรืองแดง (เต้นแรงขึ้นตอนใกล้แตก)
+            ctx.globalCompositeOperation = 'lighter';
+            const pulse = 0.65 + 0.35 * Math.sin(t / (lc > 0 ? 70 : 260));
+            ctx.strokeStyle = `rgba(239,68,68,${(0.75 + 0.25 * lc) * pulse})`;
+            ctx.shadowColor = '#dc2626';
+            ctx.shadowBlur = SB(10);
+            ctx.lineWidth = 1.8;
+            for (const off of [0, 60]) {
+              path([0, 120, 240].map((d) => {
+                const a = ((d + off - 90) * Math.PI) / 180 + spinS;
+                return { x: cx + Math.cos(a) * sr * 0.62, y: cy + Math.sin(a) * sr * 0.62 };
+              }));
+              ctx.stroke();
+            }
+            ctx.beginPath();
+            for (let i = 0; i < 8; i++) {
+              const a = -spinS * 1.5 + (i / 8) * Math.PI * 2;
+              const gx = cx + Math.cos(a) * sr * 0.9;
+              const gy = cy + Math.sin(a) * sr * 0.9;
+              for (const [x1, y1, x2, y2] of glyphs[i % glyphs.length]!) {
+                ctx.moveTo(gx + x1! * sr * 0.16, gy + y1! * sr * 0.16);
+                ctx.lineTo(gx + x2! * sr * 0.16, gy + y2! * sr * 0.16);
+              }
+            }
+            ctx.stroke();
+            // รอยร้าวลาวาบนเหรียญ (ช่วงพื้นสั่น)
+            if (lc > 0) {
+              ctx.strokeStyle = `rgba(251,146,60,${0.5 + 0.5 * lc})`;
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              for (let i = 0; i < 5; i++) {
+                const a = (i / 5) * Math.PI * 2 + 0.4;
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + Math.cos(a) * sr * lc * 0.6 + Math.sin(i * 7) * sr * 0.08, cy + Math.sin(a) * sr * lc * 0.6);
+                ctx.lineTo(cx + Math.cos(a + 0.2) * sr * lc, cy + Math.sin(a + 0.2) * sr * lc);
+              }
+              ctx.stroke();
+              glow(cx, cy, sr * (0.6 + lc), '#ea580c', lc * 0.6);
+            }
+            ctx.shadowBlur = 0;
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 1;
+          }
+          if (!lockDone && t >= lockAt && t < GATE_T.open) {
+            lockDone = true;
+            kick(now, 10, 300);
+            for (let i = 0; i < 18; i++) {
+              const a = Math.random() * Math.PI * 2;
+              const sp = 250 + Math.random() * 500;
+              lockBits.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 200, life: 0, max: 0.9 + Math.random() * 0.4, r: Rr * (0.02 + Math.random() * 0.03), c: Math.random() < 0.6 ? '#2a2226' : '#b91c1c', rot: Math.random() * 6, vr: (Math.random() - 0.5) * 16 });
+            }
+          }
+          if (!shatterDone && t >= GATE_T.shatter) {
+            shatterDone = true;
+            kick(now, 18, 450);
+            for (const [p, q] of [[pts[5]!, pts[2]!], [pts[1]!, pts[4]!]] as const)
+              for (let i = 0; i <= 14; i++) {
+                const k = i / 14;
+                const x = p.x + (q.x - p.x) * k;
+                const y = p.y + (q.y - p.y) * k;
+                const a = Math.atan2(y - cy, x - cx) + (Math.random() - 0.5) * 0.8;
+                const sp = 300 + Math.random() * 600;
+                chainBits.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 150, life: 0, max: 1 + Math.random() * 0.5, r: Rr * 0.05, c: '#cbd5e1', rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14 });
+              }
+          }
+          // อัญมณี 6 สีที่มุม: เบ้าทอง → ติดไฟทีละเม็ด
+          for (let k = 0; k < 6; k++) {
+            const p = pts[k]!;
+            const lit = clamp((t - GATE_T.gems - k * GATE_T.gemStep) / 120);
+            ctx.globalAlpha = doorA;
+            ctx.fillStyle = '#1c1917';
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, Rr * 0.12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+            // แสงรอบเจ็มวาดก่อน แล้วภาพเจ็มทับด้านบน (ภาพเจ็มชัดเสมอ ไม่ถูกแสงกลบ)
+            if (lit > 0) {
+              ctx.globalCompositeOperation = 'lighter';
+              glow(p.x, p.y, Rr * 0.22 * (1 + lit), GATE_COLORS[k]!, lit * doorA * 0.45, GATE_COLORS[k]!);
+              ctx.globalCompositeOperation = 'source-over';
+            }
+            // ภาพเจ็มจริงในเบ้า: ก่อนติดไฟ = มืดจาง · ติดไฟ = สว่างเต็ม + เด้งขยายนิด
+            const im = gemImgs[k]!;
+            if (im.complete && im.naturalWidth > 0) {
+              ctx.globalCompositeOperation = 'source-over';
+              const gs = Rr * 0.2 * (1 + 0.25 * Math.sin(Math.PI * Math.min(1, lit)));
+              const gh = gs * (im.naturalHeight / im.naturalWidth);
+              ctx.globalAlpha = doorA * (0.35 + 0.65 * lit);
+              ctx.drawImage(im, p.x - gs / 2, p.y - gh / 2, gs, gh);
+              ctx.globalAlpha = 1;
+            }
+            if (lit > 0) {
+              ctx.globalCompositeOperation = 'lighter';
+              const fl = 1 - clamp((t - GATE_T.gems - k * GATE_T.gemStep - 100) / 350);
+              if (fl > 0) {
+                glow(p.x, p.y, Rr * 0.45 * fl, GATE_COLORS[k]!, fl * 0.8);
+                ctx.globalAlpha = fl;
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(p.x - Rr * 0.3 * fl, p.y);
+                ctx.lineTo(p.x + Rr * 0.3 * fl, p.y);
+                ctx.moveTo(p.x, p.y - Rr * 0.3 * fl);
+                ctx.lineTo(p.x, p.y + Rr * 0.3 * fl);
+                ctx.stroke();
+                ctx.globalAlpha = 1;
+              }
+              ctx.globalCompositeOperation = 'source-over';
+            }
+          }
+          ctx.globalCompositeOperation = 'lighter';
+          // รอยต่อเรืองแสงลาวา (ก่อนเปิด)
+          const seam = clamp((t - GATE_T.seam) / 250) * (1 - open);
+          if (seam > 0) {
+            const sg = ctx.createLinearGradient(cx, cy - Rr, cx, cy + Rr);
+            sg.addColorStop(0, 'rgba(251,146,60,0)');
+            sg.addColorStop(0.5, `rgba(255,237,213,${seam})`);
+            sg.addColorStop(1, 'rgba(251,146,60,0)');
+            ctx.fillStyle = sg;
+            ctx.fillRect(cx - 3 - 12 * seam, cy - Rr, 6 + 24 * seam, Rr * 2);
+          }
+        }
+      }
+      // ควันดำพวยจากรอยร้าวลาวา (รอยร้าวลาม → ประตูเปิด) · จางไปพร้อมฉากมืด
+      if (t >= GATE_T.crack && t < GATE_T.open && Math.random() < (lite ? 0.3 : 0.7)) {
+        const c = cracks[Math.floor(Math.random() * cracks.length)]!;
+        const p = c.pts[Math.floor(Math.random() * c.pts.length)]!;
+        const R0 = Math.min(W, H) * 0.3;
+        smoke.push({ x: cx + p.x * R0, y: cy + p.y * R0 * 0.8, vx: (Math.random() - 0.5) * 20, vy: -(25 + Math.random() * 45), r: 8 + Math.random() * 10, life: 0, max: 1.4 + Math.random() * 0.8 });
+      }
+      smoke = smoke.filter((m) => (m.life += dt) < m.max);
       ctx.globalCompositeOperation = 'source-over';
-      const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
-      vg.addColorStop(0, 'rgba(0,0,0,0)');
-      vg.addColorStop(1, 'rgba(0,0,0,0.5)');
-      ctx.fillStyle = vg;
-      ctx.fillRect(0, 0, w, h);
+      for (const m of smoke) {
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        m.r += 22 * dt;
+        const a = Math.sin(Math.PI * (m.life / m.max)) * 0.45 * (1 - clamp((t - GATE_T.open) / 500));
+        glow(m.x, m.y, m.r, 'rgba(8,5,7,0.8)', a, 'rgba(8,5,7,1)');
+      }
+      // เศษกุญแจ
+      lockBits = lockBits.filter((c) => (c.life += dt) < c.max);
+      for (const c of lockBits) {
+        c.vy += 1100 * dt;
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        c.rot! += c.vr! * dt;
+        ctx.save();
+        ctx.globalAlpha = 1 - c.life / c.max;
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot!);
+        ctx.fillStyle = c.c;
+        ctx.fillRect(-c.r, -c.r * 0.6, c.r * 2, c.r * 1.2);
+        ctx.restore();
+      }
+      // เศษโซ่
+      chainBits = chainBits.filter((c) => (c.life += dt) < c.max);
+      ctx.globalCompositeOperation = 'source-over';
+      for (const c of chainBits) {
+        c.vy += 1100 * dt;
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        c.rot! += c.vr! * dt;
+        ctx.save();
+        ctx.globalAlpha = 1 - c.life / c.max;
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot!);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = c.r * 0.3;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, c.r, c.r * 0.42, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      // 5) เปลวทองวาดเส้นสนาม: ไล่จากกลางออกไป แต่ละช่องลากขอบรอบตัว แล้วจาง
+      if (t >= GATE_T.lines && t < GATE_T.kaiho + 500) {
+        const gone = 1 - clamp((t - GATE_T.kaiho + 200) / 600);
+        for (const g of segs) {
+          const st = GATE_T.lines + (g.d / maxD) * 825;
+          const u = eOut(clamp((t - st) / 715));
+          if (u <= 0) continue;
+          const corners = [...g.pts, g.pts[0]!];
+          let per = 0;
+          for (let i = 0; i < 4; i++) per += Math.hypot(corners[i + 1]!.x - corners[i]!.x, corners[i + 1]!.y - corners[i]!.y);
+          let left = per * u;
+          let head = corners[0]!;
+          const drawn: { a: { x: number; y: number }; b: { x: number; y: number } }[] = [];
+          ctx.beginPath();
+          ctx.moveTo(head.x, head.y);
+          for (let i = 0; i < 4 && left > 0; i++) {
+            const a = corners[i]!;
+            const b = corners[i + 1]!;
+            const sl = Math.hypot(b.x - a.x, b.y - a.y);
+            const k = Math.min(1, left / sl);
+            head = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+            ctx.lineTo(head.x, head.y);
+            drawn.push({ a, b: head });
+            left -= sl;
+          }
+          ctx.globalAlpha = gone * 0.85;
+          ctx.strokeStyle = '#ea580c';
+          ctx.shadowColor = '#dc2626';
+          ctx.shadowBlur = SB(18);
+          ctx.lineWidth = 5;
+          ctx.stroke();
+          ctx.strokeStyle = '#fde68a';
+          ctx.shadowBlur = SB(6);
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+          // เปลวเล็ก ๆ ลุกตามเส้นที่วาดแล้ว
+          if (gone > 0.3 && flames.length < (lite ? 140 : 420))
+            for (let n = 0; n < 2; n++) {
+              const sgm = drawn[Math.floor(Math.random() * drawn.length)];
+              if (!sgm) break;
+              const k = Math.random();
+              flames.push({ x: sgm.a.x + (sgm.b.x - sgm.a.x) * k, y: sgm.a.y + (sgm.b.y - sgm.a.y) * k, vy: -(30 + Math.random() * 60), life: 0, max: 0.35 + Math.random() * 0.4, r: 3 + Math.random() * 4 });
+            }
+          if (u < 1) glow(head.x, head.y, 18, '#f97316', gone);
+        }
+        ctx.globalAlpha = 1;
+      }
+      flames = flames.filter((fl) => (fl.life += dt) < fl.max);
+      for (const fl of flames) {
+        fl.y += fl.vy * dt;
+        fl.x += Math.sin((fl.life + fl.r) * 18) * 14 * dt;
+        const k = fl.life / fl.max;
+        glow(fl.x, fl.y, fl.r * (1.6 - k), k < 0.4 ? '#fbbf24' : '#ea580c', (1 - k) * 0.9, 'rgba(255,247,237,1)');
+      }
+      // 6) KAIHO!!: เศษผลึก 6 สี + ประกายไฟ กระจายจากกลาง (นับจากตอนป้ายทุบลง)
+      const ka = kaihoAt.current;
+      if (ka !== null) {
+        const kt = now - ka;
+        if (!shardsDone && kt >= KAIHO_HIT) {
+          shardsDone = true;
+          kick(now, 12, 380);
+          // ประกายไฟ + เศษถ่านโทนทอง/ส้ม/แดงเลือด (เจ้าของโปรเจกต์: เศษเพชรหลายสีดูเหมือนกระดาษโปรยงานปาร์ตี้)
+          const SPARK = ['#fde68a', '#fbbf24', '#f97316', '#dc2626'];
+          shards = Array.from({ length: lite ? 50 : 120 }, (_, i) => {
+            const ang = Math.random() * Math.PI * 2;
+            const sp = 420 + Math.random() * 900;
+            const ash = i % 5 === 0;
+            return { x: cx, y: cy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 120, life: 0, max: ash ? 1.6 : 0.7 + Math.random() * 0.6, r: ash ? 2 + Math.random() * 3 : 1.2 + Math.random() * 1.8, c: ash ? '#1a1214' : SPARK[i % SPARK.length]! };
+          });
+        }
+        shards = shards.filter((s) => (s.life += dt) < s.max);
+        for (const s of shards) {
+          const ash = s.c === '#1a1214';
+          s.vy += (ash ? 200 : 700) * dt;
+          s.vx *= 1 - (ash ? 2.2 : 1.4) * dt;
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          const k = 1 - s.life / s.max;
+          if (ash) {
+            // เศษถ่านลอยร่วงช้า ๆ
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = k * 0.8;
+            ctx.fillStyle = s.c;
+            ctx.fillRect(s.x - s.r, s.y - s.r * 0.6, s.r * 2, s.r * 1.2);
+            ctx.globalCompositeOperation = 'lighter';
+            continue;
+          }
+          // ประกายไฟ = เส้นสั้นตามทิศที่พุ่ง (หางยาวตามความเร็ว)
+          const len = Math.min(40, Math.hypot(s.vx, s.vy) * 0.03);
+          const ang = Math.atan2(s.vy, s.vx);
+          ctx.globalAlpha = k;
+          ctx.strokeStyle = s.c;
+          ctx.lineWidth = s.r;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(s.x, s.y);
+          ctx.lineTo(s.x - Math.cos(ang) * len, s.y - Math.sin(ang) * len);
+          ctx.stroke();
+          glow(s.x, s.y, s.r * 4, s.c, k * 0.7, 'rgba(255,247,237,1)');
+        }
+        ctx.globalAlpha = 1;
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      if (veil > 0 && bakedW) {
+        ctx.globalAlpha = veil;
+        ctx.drawImage(vigCv, 0, 0, W, H);
+        ctx.globalAlpha = 1;
+      }
+      if (fadeIn < 1) {
+        ctx.fillStyle = `rgba(0,0,0,${1 - fadeIn})`;
+        ctx.fillRect(-50, -50, W + 100, H + 100);
+      }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
   }, []);
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      {/* reveal: เจาะรูวงกลมกลางอุโมงค์ (mask) รูโตขึ้นเรื่อย ๆ = เห็นสนามข้างใน ส่วนนอกรูยังเป็นอุโมงค์ */}
-      <div className={`absolute inset-0 overflow-hidden ${reveal ? 'warp-holed' : ''}`}>
-        <canvas ref={ref} className="absolute inset-0 h-full w-full" style={{ animation: 'warp-in 0.35s ease-out both' }} />
+    <div className="pointer-events-none absolute inset-0">
+      <canvas ref={ref} className="absolute inset-0 h-full w-full" />
+      {/* GATE OPEN (ทองบนแดงเลือด) บนรอยต่อบาน · บานแยก = คำแยกออกตามบาน */}
+      <div ref={textRef} className="absolute inset-0">
+        <div className="absolute inset-x-0 flex items-center justify-center" style={{ top: '46%', transform: 'translateY(-50%)' }}>
+          <div
+            className="relative flex items-center text-[6.5rem] leading-none font-black tracking-[0.12em]"
+            style={{ fontFamily: 'Georgia, "Times New Roman", serif', color: '#fde68a', textShadow: '0 0 26px rgba(220,38,38,0.95), 0 0 60px rgba(127,29,29,0.9), 0 3px 0 #78350f, 0 6px 0 #451a03', opacity: 0, animation: `gate-word-in 0.45s ${GATE_T.seam + 50}ms cubic-bezier(.2,1.2,.4,1) forwards` }}
+          >
+            <span style={{ animation: `gate-word-l 0.6s ${GATE_T.open}ms cubic-bezier(.5,0,.8,.5) forwards` }}>GATE</span>
+            <span className="w-[0.45em]" />
+            <span style={{ animation: `gate-word-r 0.6s ${GATE_T.open}ms cubic-bezier(.5,0,.8,.5) forwards` }}>OPEN</span>
+          </div>
+        </div>
       </div>
-      {/* ขอบรู + เงาโค้งด้านในรู (สนามดูโป่งเป็นลูกกลมตอนยังไกล) · ขนาดโตพร้อมรูด้วยจังหวะเดียวกัน */}
-      {reveal && (
-        <div
-          className="absolute top-1/2 left-1/2 h-[4vmax] w-[4vmax] rounded-full"
-          style={{ background: 'radial-gradient(circle closest-side, rgba(191,219,254,0.18) 0%, transparent 35%, rgba(2,6,23,0.15) 62%, rgba(2,6,23,0.7) 90%, rgba(147,197,253,0.95) 96%, rgba(59,130,246,0.35) 99%, transparent 100%)', animation: 'warp-ring 0.9s cubic-bezier(.55,0,.8,.45) both' }}
-        />
-      )}
     </div>
   );
 }
@@ -688,20 +1506,18 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
   const [landed, setLanded] = useState(false);
   /** ถึงช่วงเลือกแล้ว (ค้างเป็น true ตลอด) */
   const [reached, setReached] = useState(false);
-  /** น้ำวนขยายเต็มจอก่อนวาร์ป */
-  const [grow, setGrow] = useState(false);
-  /** ช่วงท้ายวาร์ป: เปิดช่องเห็นสนาม (กระดานเริ่มประกอบ) */
-  const [reveal, setReveal] = useState(false);
+  /** น้ำวนยุบ + จอมืดลง ก่อนเข้าฉากประตู */
+  const [collapse, setCollapse] = useState(false);
   const chosen = pregame?.chosen ?? null;
 
   // ซ่อนกระดานไว้ตลอดฉากเปิด แล้วค่อยประกอบตอนช่วง setup (ออกจากฉาก = แสดงกระดานปกติ)
   useEffect(() => {
     setBoardSetup('pre');
-    return () => (setBoardSetup(null), setIntroZoom(false));
+    return () => setBoardSetup(null);
   }, []);
   useEffect(() => {
-    if (reveal || phase === 'setup' || phase === 'gate' || phase === 'kaiho') setBoardSetup('run');
-  }, [phase, reveal]);
+    if (phase === 'kaiho') setBoardSetup('run');
+  }, [phase]);
 
   // ช่วงก่อนเลือก: เวลาตายตัว
   useEffect(() => {
@@ -731,19 +1547,20 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
     setPhase('final');
     sfx('buff');
     const timers = [
-      setTimeout(() => (setGrow(true), sfx('swish')), AFTER.grow),
-      // เสียงวาร์ปเฉพาะ (introWarp: ครอบทั้งช่วง + ช่องเปิดที่ AFTER.reveal - AFTER.warp) · ไม่ใช้เสียงหวือ/ลม (เจ้าของโปรเจกต์: ฟังเหมือนใบพัด)
-      setTimeout(() => (setPhase('warp'), sfx('introWarp')), AFTER.warp),
-      // กระดานเริ่มประกอบหลังม่านวาร์ป (มองไม่เห็น) → เปิดช่องวงกลมแล้วเห็นสนามเกือบเสร็จ
-      setTimeout(() => setBoardSetup('run'), AFTER.board),
-      setTimeout(() => (setReveal(true), setIntroZoom(true)), AFTER.reveal),
-      setTimeout(() => sfx('place'), AFTER.reveal + 200),
-      setTimeout(() => sfx('draw'), AFTER.reveal + 650),
-      setTimeout(() => setPhase('setup'), AFTER.setup),
-      setTimeout(() => (setPhase('gate'), sfx('duelStart')), AFTER.gate),
+      // ประตูผนึก: โซลคอร์พุ่งชน → อัญมณี 6 สีติดไฟทีละเม็ด (เสียงคอร์) → GATE OPEN → โซ่ขาด → บานแยก (สนามประกอบตัว) → เปลวทองวาดเส้นสนาม → KAIHO!!
+      setTimeout(() => (setCollapse(true), sfx('swish')), AFTER.collapse),
+      setTimeout(() => (setPhase('gate'), sfx('gateDrone')), AFTER.gate),
+      setTimeout(() => sfx('impact'), AFTER.gate + GATE_T.clash),
+      ...Array.from({ length: 6 }, (_, k) => setTimeout(() => sfx('core'), AFTER.gate + GATE_T.gems + k * GATE_T.gemStep + 60)),
+      setTimeout(() => sfx('gateGrind'), AFTER.gate + GATE_T.crack),
+      setTimeout(() => sfx('chainBreak'), AFTER.gate + GATE_T.shatter - 150),
+      setTimeout(() => (sfx('shatter'), sfx('chainBreak')), AFTER.gate + GATE_T.shatter),
+      setTimeout(() => sfx('duelStart'), AFTER.gate + GATE_T.seam),
+      setTimeout(() => (setBoardSetup('run'), sfx('whoosh'), sfx('gateOpen')), AFTER.gate + GATE_T.open),
+      setTimeout(() => sfx('place'), AFTER.gate + GATE_T.lines + 300),
       // kaiho.wav ดังสุดที่ ~0.16 วิของไฟล์ = ตรงจังหวะทุบ (KAIHO_HIT) พอดี จึงเริ่มเล่นพร้อมป้าย
-      setTimeout(() => (setPhase('kaiho'), sfx('kaiho')), AFTER.kaiho),
-      setTimeout(onDone, AFTER.end),
+      setTimeout(() => (setPhase('kaiho'), sfx('kaiho')), AFTER.gate + GATE_T.kaiho),
+      setTimeout(onDone, AFTER.gate + GATE_T.end),
     ];
     return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -814,7 +1631,7 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
   return (
     <div className="fixed inset-0 z-[70] overflow-hidden select-none">
       {/* พื้นหลังฉาก (หายตอนประกอบกระดาน/DUEL ให้เห็นกระดาน) */}
-      {phase !== 'setup' && phase !== 'gate' && phase !== 'kaiho' && !reveal && <IntroBackdrop />}
+      {phase !== 'gate' && phase !== 'kaiho' && <IntroBackdrop />}
       {/* เส้นสแกน */}
       <div className="pointer-events-none absolute inset-0 z-[5] opacity-40" style={{ background: 'repeating-linear-gradient(0deg, rgba(255,255,255,0.05) 0 1px, transparent 1px 4px)' }} />
 
@@ -836,12 +1653,14 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
             {phase === 'link' && <LinkGate />}
             {showFigures && (
               <>
+                {fx.left.mate && <Figure side="left" mate avatar={fx.left.mate.avatar} pose={leaving} />}
+                {fx.right.mate && <Figure side="right" mate avatar={fx.right.mate.avatar} pose={leaving} />}
                 <Figure side="left" avatar={fx.left.avatar} pose={leaving} />
                 <Figure side="right" avatar={fx.right.avatar} pose={leaving} />
               </>
             )}
             {stage && (
-              <Vortex grow={grow}>
+              <Vortex grow={collapse}>
                 {/* ตัวเลขนับถอยหลังกลางน้ำวน (ช่วงเลือก · ออนไลน์) */}
                 {timed && (
                   <div key={left} className="absolute inset-0 flex items-center justify-center text-[7rem] font-black text-white/90 italic" style={{ textShadow: '0 0 26px rgba(196,181,253,0.95), 0 4px 0 #6d28d9, 0 7px 14px rgba(0,0,0,0.6)', animation: 'intro-count 1s ease-out both' }}>
@@ -947,35 +1766,26 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
         </>
       )}
 
+      {/* เชื่อมเข้าฉากประตู: จอค่อย ๆ มืดลงทับฉากเลือก (ฉากประตูเริ่มจากมืดแล้วค่อยสว่าง) */}
+      {collapse && phase === 'final' && <div className="pointer-events-none absolute inset-0 z-[15] bg-black" style={{ animation: 'fx-fade-in 0.3s ease-in 0.35s both' }} />}
+
       {connecting && <ConnectingTag className="absolute right-8 bottom-6 z-20" />}
 
-      {phase === 'warp' && <Warp reveal={reveal} />}
-
-      {/* GATE OPEN: แสงแนวนอนตรงกลาง แล้วคำว่า GATE / OPEN แยกออกจากกลางเหมือนประตูเปิด */}
-      {phase === 'gate' && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/35">
-          <div className="absolute inset-x-0 top-1/2 h-[3px] bg-[linear-gradient(90deg,transparent,rgba(165,243,252,0.95)_30%,#fff_50%,rgba(165,243,252,0.95)_70%,transparent)] shadow-[0_0_24px_rgba(103,232,249,0.9)]" style={{ animation: 'intro-gate-seam 0.9s ease-out both' }} />
-          <div className="relative flex items-center text-[7.5rem] leading-none font-black tracking-[0.08em] italic text-white select-none" style={{ textShadow: '0 0 28px rgba(103,232,249,0.85)' }}>
-            <span style={{ animation: 'intro-gate-l 0.7s cubic-bezier(.2,.9,.3,1) both' }}>GATE</span>
-            <span className="w-[0.45em]" />
-            <span style={{ animation: 'intro-gate-r 0.7s cubic-bezier(.2,.9,.3,1) both' }}>OPEN</span>
-          </div>
-        </div>
-      )}
+      {(phase === 'gate' || phase === 'kaiho') && <GateSequence kaiho={phase === 'kaiho'} mates={{ left: !!fx.left.mate, right: !!fx.right.mate }} />}
 
       {/* KAIHO!!: ตัวอักษรใหญ่ทุบลงจอ + แสงวาบ + จอสั่น (ตามตั้งค่า กราฟิก → จอสั่น / แสงวาบ) */}
       {phase === 'kaiho' && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/45" style={{ animation: `intro-fade-out ${AFTER.end - AFTER.kaiho}ms ease-in both` }}>
+        <div className="absolute inset-0 flex items-center justify-center bg-black/45" style={{ animation: `intro-fade-out ${GATE_T.end - GATE_T.kaiho}ms ease-in both` }}>
           <div className="absolute inset-0 bg-white" style={{ opacity: 0, animation: `intro-kaiho-flash 0.5s ${KAIHO_HIT}ms ease-out both`, ['--flash' as string]: flashScale() }} />
           <div style={{ animation: `intro-kaiho-shake 0.42s ${KAIHO_HIT}ms linear both`, ['--shake' as string]: shakeScale() }}>
             <div className="relative text-[11rem] leading-none font-black tracking-tight italic select-none" style={{ animation: 'intro-kaiho 0.46s cubic-bezier(.55,0,.3,1) both' }}>
-              <span className="absolute inset-0 text-cyan-300/70" style={{ transform: 'translate(-9px, 3px)', animation: 'intro-rgb 0.9s ease-out both' }}>
+              <span className="absolute inset-0 text-amber-300/70" style={{ transform: 'translate(-9px, 3px)', animation: 'intro-rgb 0.9s ease-out both' }}>
                 KAIHO!!
               </span>
-              <span className="absolute inset-0 text-rose-400/70" style={{ transform: 'translate(9px, -3px)', animation: 'intro-rgb 0.9s ease-out both reverse' }}>
+              <span className="absolute inset-0 text-red-600/70" style={{ transform: 'translate(9px, -3px)', animation: 'intro-rgb 0.9s ease-out both reverse' }}>
                 KAIHO!!
               </span>
-              <span className="relative text-white/90" style={{ WebkitTextStroke: '2px rgba(255,255,255,0.9)', textShadow: '0 0 40px rgba(255,255,255,0.7)' }}>
+              <span className="relative text-amber-50" style={{ WebkitTextStroke: '2px rgba(254,243,199,0.95)', textShadow: '0 0 40px rgba(220,38,38,0.85), 0 0 80px rgba(127,29,29,0.8)' }}>
                 KAIHO!!
               </span>
             </div>

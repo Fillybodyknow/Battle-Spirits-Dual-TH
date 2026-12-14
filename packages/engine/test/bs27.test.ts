@@ -1898,6 +1898,32 @@ describe('BS27 (การ์ดพิมพ์ BS36) · ฟ้า', () => {
     expect(s.players.p2.trashCards.length).toBeGreaterThanOrEqual(2 + 16);
   });
 
+  it('คาลามิตี้-โบอา Lv2: ผู้ป้องกันถูกทำลายแต่คงอยู่ (สุครีพ · คู่แข่งเลือก) = ยังทิ้งเด็ค 8 ใบ (ผู้เล่นรายงาน 86.8.13)', () => {
+    let s = setup();
+    seal(s, 'p1');
+    const cb = put(s, 'p1', no('สิบสองจักรพรรดิเทพแห่งปีกุน คาลามิตี้-โบอา'), 4);
+    const nara = put(s, 'p2', no('วานรไม้ลำดับที่สาม นารา'), 1); // [สัตว์มายา] คอสต์ 5
+    s.turnBpStay = [{ player: 'p2', turn: s.turn, filter: { types: ['spirit', 'brave'], family: 'สัตว์มายา' }, by: nara, source: 0, anyWay: true, may: true }];
+    const deck0 = s.players.p2.deck.length;
+    s = attack(s, cb);
+    if (s.choice?.kind === 'card') s = choose(s, nara);
+    s = resolve(s);
+    let stayed = 0;
+    for (let i = 0; i < 40 && s.battle; i++) {
+      const c = s.choice;
+      if (c?.kind === 'option' && c.options.some((o) => o.includes('คงอยู่บนฟิลด์'))) (stayed++, (s = option(s, 'วานรไม้')));
+      else if (c?.kind === 'option') s = choose(s, Math.max(0, c.options.findIndex((o) => o.startsWith('ไม่'))));
+      else if (c?.kind === 'card') s = choose(s, c.optional ? null : c.candidates[0]!);
+      else if (c) s = choose(s, null);
+      else if (s.battle.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+      else if (s.battle.step === 'declareBlock') s = act(s, { type: 'noBlock', player: 'p2' });
+      else break;
+    }
+    expect(stayed).toBe(1);
+    expect(s.players.p2.field).toContain(nara);
+    expect(deck0 - s.players.p2.deck.length).toBe(8);
+  });
+
   it('คาลามิตี้-โบอา [Stampede]: อิมาจินเบรฟรูปแบบสปิริตป้องกันไม่ได้ = ไม่ถูกระบุ แม้คอสต์ต่ำสุด (ผู้เล่นรายงาน 86.8.13)', () => {
     let s = setup();
     seal(s, 'p1');

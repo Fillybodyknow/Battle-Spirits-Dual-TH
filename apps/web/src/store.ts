@@ -2357,7 +2357,8 @@ export const ADVENT_DETACH_MS = 1300;
 export const GHOST_MS = { destroyBreak: 380, destroy: 1300, depleteGather: 700, deplete: 1450 } as const;
 
 /** การ์ดบินลงสนาม (ท่าแบบ Advent: ยกตัว → บินโค้งเอียง 3 มิติ → ลอยเหนือช่อง → ทิ้งตัวลง → ยุบแล้วเด้ง · เจ้าของโปรเจกต์ขอ 86.9.1) · slam = สัดส่วนจังหวะแตะพื้น */
-export const PLAY_HIT = { normal: 860, heavy: 1150, slam: 0.8 } as const;
+// ท่าลงสนาม = ท่าวางของ Advent จากการ์ดในมือ (slam = 0.8 เหมือน Advent)
+export const PLAY_HIT = { normal: 900, heavy: 1150, slam: 0.8 } as const;
 
 /** เวลาของฉาก U Trigger (ms): เปิดฉาก → การ์ดแต่ละใบ (บินมาพลิก → เทียบคอสต์ → ตรา) → ค้าง → ป้ายโบนัส → ออก */
 export const UT_MS = { intro: 380, per: 760, flip: 460, compare: 520, stamp: 780, hold: 700, bonus: 760, exit: 420 } as const;
@@ -2633,6 +2634,37 @@ export function isFxBlocking(fx: Fx[]): boolean {
 }
 
 /**
+ * แสดงปุ่ม "ข้าม ▸▸" ไหม (เจ้าของโปรเจกต์กำหนด): เฉพาะแอนิเมชันที่บังการเล่นและยาวพอจะอยากข้าม
+ * สั้น/เกิดบ่อย = ไม่มีปุ่ม: การ์ดบินไปโซน, เส้นเล็งเป้า, จั่วแล้วเปิดการ์ด, เพิ่มเข้า Chain, สายพลังอิมาจิน,
+ * ทิ้งเด็ค / เปิดการ์ด / U Trigger ที่มีใบเดียว, ไร้ผลใบเดียว · ยังบังการคลิกตาม isFxBlocking เหมือนเดิม
+ */
+export function fxSkippable(fx: Fx[]): boolean {
+  if (!isFxBlocking(fx)) return false;
+  const negated = fx.filter((f) => (f.kind === 'cardActivate' && f.negated) || f.kind === 'negate').length;
+  return fx.some((f) => {
+    switch (f.kind) {
+      case 'fly':
+      case 'target':
+      case 'drawReveal':
+      case 'chainAdd':
+      case 'imaginePower':
+        return false;
+      case 'mill':
+      case 'reveal':
+        return f.cardIds.length > 1;
+      case 'uTrigger':
+        return f.cards.length > 1;
+      case 'negate':
+        return negated > 1;
+      case 'cardActivate':
+        return !f.negated || negated > 1;
+      default:
+        return isFxBlocking([f]);
+    }
+  });
+}
+
+/**
  * การ์ดที่ "กำลังร่ายอยู่" (ไม่อยู่ในโซนไหนเลย): เมจิก/เบิร์สที่เอฟเฟกต์ยังทำงานไม่จบ (engine ใส่ Trash ตอนเอฟเฟกต์จบ)
  * เช่น รอเลือกเป้าหมาย / รอเลือกจ่ายคอสต์ใช้ Flash / รอวาง Core ลงสนามจากช่อง Burst · แสดงค้างที่เวที (SpellStage)
  */
@@ -2874,12 +2906,12 @@ function playFxSounds(list: Fx[]) {
         if (f.mode === 'draw') sfx('draw', f.delay);
         else if (f.mode === 'play' && f.heavy) {
           sfx('swish', f.delay);
-          sfx('whoosh', f.delay + PLAY_HIT.heavy * 0.62);
+          sfx('whoosh', f.delay + PLAY_HIT.heavy * 0.66);
           sfx('bigdamage', f.delay + PLAY_HIT.heavy * PLAY_HIT.slam + 20);
           sfx('place', f.delay + PLAY_HIT.heavy * PLAY_HIT.slam + 40);
         } else if (f.mode === 'play') {
           sfx('swish', f.delay);
-          sfx('whoosh', f.delay + PLAY_HIT.normal * 0.6);
+          sfx('whoosh', f.delay + PLAY_HIT.normal * 0.66);
           sfx('place', f.delay + PLAY_HIT.normal * PLAY_HIT.slam);
         }
         else if (f.mode === 'magic') sfx(f.timing === 'flash' ? 'flash' : 'magic', f.delay);
