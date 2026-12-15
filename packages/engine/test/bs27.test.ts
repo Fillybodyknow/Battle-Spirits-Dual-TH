@@ -1356,6 +1356,50 @@ describe('ไลฟ์ลดด้วยการโจมตี = ไม่ถ�
     expect(s.players.p2.life).toHaveLength(life - 1);
   });
 
+  it('กฎ 9-1-5-5 / 9-4-1-2: เอฟเฟกต์ที่รอคิวของการ์ดที่ออกจากสนามไปก่อน = ไม่ทำงาน (วิสทีเรีย U Trigger ทำให้ เครื่องมือมารอาบเลือด สูญสลาย · ผู้เล่นรายงาน 86.9.1)', () => {
+    let s = setup();
+    const vis = put(s, 'p1', no('จักรพรรดิจันทร์บาน อัลติเมท วิสทีเรีย'), 1); // Lv3 คอร์ 1 เม็ด (≤2 = โดนเครื่องมือมารอาบเลือด)
+    const tool = put(s, 'p2', no('เครื่องมือมารอาบเลือด'), 0); // เน็กซัส Lv1 คอร์ 0
+    s = attack(s, vis);
+    for (let i = 0; i < 10 && s.choice; i++) {
+      const c = s.choice;
+      if (c.kind === 'order') s = choose(s, Math.max(0, c.effects.findIndex((e) => e.sourceId === vis)));
+      else if (c.kind === 'option') s = choose(s, 0);
+      else s = choose(s, (c as { candidates: string[] }).candidates[0]!);
+      if (!s.queue.length && !s.choice) break;
+    }
+    // U Trigger ฮิต (เด็คมีแต่สปิริตคอสต์ 1) + Critical Hit: เน็กซัสคู่แข่ง Lv คอสต์ +1 → เครื่องมือมารอาบเลือดสูญสลาย
+    expect(s.players.p2.field).not.toContain(tool);
+    // เอฟเฟกต์ของเครื่องมือมารอาบเลือดที่รอคิวอยู่ไม่ทำงาน: คอร์ของวิสทีเรียยังอยู่
+    expect(s.players.p1.field).toContain(vis);
+    expect(s.cards[vis]!.cores).toHaveLength(1);
+  });
+
+  it('ซาจิตโต้ "เลือกโจมตีไปที่สปิริตของคู่แข่ง 1 ตัว" + แคนเซิร์ด (ป้องกันด้วย 2 ตัว) = ระบุได้ตัวเดียว ต่อสู้กับตัวนั้นตัวเดียว (ผู้เล่นรายงาน 86.9.1: ระบุได้ทั้งสนาม)', () => {
+    for (const sajitoFirst of [true, false]) {
+      let s = setup();
+      put(s, 'p1', no('เทพอัศวินมังกรแสง ซาจิตโต้-อพอลโลดราก้อน'), 1);
+      put(s, 'p1', no('เทพนักรบปูยักษ์ แคนเซิร์ด'), 1);
+      const atk = put(s, 'p1', no('เทพโจรมัจฉาคู่ พิสเคกาเลออน'), 3); // [ดาราจักร] Lv2 8000
+      const foes = [put(s, 'p2', DARIU, 1), put(s, 'p2', DARIU, 1), put(s, 'p2', DARIU, 1)];
+      s = attack(s, atk);
+      let designations = 0;
+      for (let i = 0; i < 20 && s.choice; i++) {
+        const c = s.choice;
+        if (c.kind === 'order') {
+          const k = s.queue.findIndex((q) => db.get(s.cards[q.sourceId]!.cardNo).name.includes(sajitoFirst ? 'ซาจิตโต้' : 'แคนเซิร์ด'));
+          s = choose(s, Math.max(0, k));
+        } else if (c.kind === 'option') s = choose(s, Math.max(0, c.options.findIndex((o) => o.startsWith('เลือกโจมตี'))));
+        else if (c.kind === 'card' && c.prompt.includes('ป้องกัน')) (designations++, (s = choose(s, c.candidates.find((x) => foes.includes(x) && !s.battle!.chosenBlockers.includes(x)) ?? null)));
+        else s = choose(s, (c as { candidates: string[] }).candidates[0]!);
+      }
+      expect(designations).toBe(1);
+      expect(s.battle!.chosenBlockers).toHaveLength(1);
+      s = finishBattle(s);
+      expect(foes.filter((f) => !s.players.p2.field.includes(f))).toHaveLength(1);
+    }
+  });
+
   it('เทพนักรบปูยักษ์ แคนเซิร์ด Lv2 + อุสึบะคาเงโร่: ถูกป้องกัน ทำลายผู้ป้องกัน → ไลฟ์ลงแทรช (เอฟเฟกต์) = แคนเซิร์ดไม่ทำงาน · ไม่ถูกป้องกัน = ทำงาน (ผู้เล่นรายงาน 86.7.6)', () => {
     const run = (blocked: boolean) => {
       let s = setup();
@@ -1922,6 +1966,32 @@ describe('BS27 (การ์ดพิมพ์ BS36) · ฟ้า', () => {
     expect(stayed).toBe(1);
     expect(s.players.p2.field).toContain(nara);
     expect(deck0 - s.players.p2.deck.length).toBe(8);
+  });
+
+  it('คาลามิตี้-โบอา [Stampede]: ผู้ป้องกันถูกทำลายแต่คงอยู่ (โรเซตต์ Lv2) = ออกจากการต่อสู้แล้ว ไม่ถูกระบุซ้ำ · การต่อสู้จบได้ ไม่ค้าง (ผู้เล่นรายงาน 86.9.1)', () => {
+    let s = setup();
+    seal(s, 'p1');
+    const cb = put(s, 'p1', no('สิบสองจักรพรรดิเทพแห่งปีกุน คาลามิตี้-โบอา'), 4); // Lv2 18000
+    const ro = put(s, 'p2', no('ภูตแห่งรสเลิศ โรเซตต์'), 2); // คอสต์ 3 Lv2: ถูกทำลายโดยคู่แข่ง = คงอยู่
+    const c4 = put(s, 'p2', no('ภูตแห่งรสเลิศ ซันเดย์'), 1); // คอสต์ 4
+    s = attack(s, cb);
+    if (s.choice?.kind === 'card') s = choose(s, ro);
+    s = resolve(s);
+    const designated: string[] = [];
+    for (let i = 0; i < 60 && s.battle; i++) {
+      const c = s.choice;
+      if (s.battle.chargeNext) designated.push(s.battle.chargeNext);
+      if (c?.kind === 'option') s = choose(s, Math.max(0, c.options.findIndex((o) => o.startsWith('ไม่'))));
+      else if (c?.kind === 'card') s = choose(s, c.optional ? null : c.candidates[0]!);
+      else if (c) s = choose(s, null);
+      else if (s.battle.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+      else if (s.battle.step === 'declareBlock') s = act(s, { type: 'noBlock', player: 'p2' });
+      else break;
+    }
+    expect(s.battle).toBeNull(); // จบการต่อสู้ (เดิมค้างที่ flashAfterBlock โดยไม่มีช่วง Flash)
+    expect(s.players.p2.field).toContain(ro); // โรเซตต์คงอยู่
+    expect(s.players.p2.field).not.toContain(c4); // ตัวถัดไปถูกระบุและถูกทำลาย
+    expect(designated).not.toContain(ro);
   });
 
   it('คาลามิตี้-โบอา [Stampede]: อิมาจินเบรฟรูปแบบสปิริตป้องกันไม่ได้ = ไม่ถูกระบุ แม้คอสต์ต่ำสุด (ผู้เล่นรายงาน 86.8.13)', () => {

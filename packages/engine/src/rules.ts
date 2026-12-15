@@ -1626,7 +1626,7 @@ export function onStageAbilities(state: GameState, db: CardDatabase, player: Pla
   const card = state.cards[cardId];
   if (!card || card.owner !== player || !state.players[player].field.includes(cardId)) return [];
   if (state.winner || state.choice || state.battle || state.phase !== 'attack' || state.turnPlayer !== player || state.queue.length > 0) return [];
-  if (!canAttackWith(state, db, cardId) || effectsNegated(state, db, cardId)) return [];
+  if (!canAttackWith(state, db, cardId, { ignoreTax: true }) || effectsNegated(state, db, cardId)) return [];
   const level = cardLevel(state, db, cardId);
   return db
     .get(card.cardNo)
@@ -2833,6 +2833,8 @@ export function attackReserveTaxFor(state: GameState, db: CardDatabase, attacker
     if (ab?.kind !== 'attackReserveTax') continue;
     // แคพิทัลแคพิทัล: เฉพาะตัวที่ไม่มีโซลคอร์ · BS26 ทะเลสายฟ้า: เฉพาะตัวที่ตรงตัวกรอง
     if (ab.filter ? !matchesFilter(state, db, attackerId, ab.filter) : hasSoul) continue;
+    // ตัวที่ไม่รับผลเอฟเฟกต์ของการ์ดต้นเหตุ (Ultra Shield ฯลฯ) = ไม่ต้องจ่าย (เหมือน "โจมตีไม่ได้" ของคู่แข่ง · ผู้เล่นรายงาน 86.9.1 รีเซ่-โครมเวล vs แคพิทัลแคพิทัล)
+    if (effectBlocked(state, db, s.cardId, attackerId)) continue;
     cores += ab.cores + (state.cards[s.cardId]!.cores.some((c) => state.cores[c]!.isSoul) ? ab.soulBonus : 0);
     src.push(s);
   }
@@ -3990,7 +3992,11 @@ export function attackAgainOk(state: GameState, cardId: string): boolean {
   return state.attackAgain?.cardId === cardId && state.attackAgain.turn === state.turn && state.phase === 'attack';
 }
 
-export function canAttackWith(state: GameState, db: CardDatabase, cardId: string): boolean {
+/**
+ * ignoreTax = ไม่นับ "ภาษีโจมตี" (ต้องส่งคอร์/จ่ายก่อนสั่งโจมตี: สุสานของจักรพรรดิมาร / แคพิทัลแคพิทัล / ออฟฟิงโรป / ส่งคอร์ก่อนโจมตีในเทิร์นนี้ / อาริอค)
+ * ใช้กับ On Stage ("แทนการโจมตี" = ไม่ได้ประกาศโจมตี ภาษีที่เกิดตอนจะโจมตีจึงไม่เกิด · เจ้าของโปรเจกต์กำหนด 86.9.2 · ไม่พบ Q&A ทางการ)
+ */
+export function canAttackWith(state: GameState, db: CardDatabase, cardId: string, opts?: { ignoreTax?: boolean }): boolean {
   const card = state.cards[cardId];
   if (!card) return false;
   const def = db.get(card.cardNo);
@@ -4018,6 +4024,7 @@ export function canAttackWith(state: GameState, db: CardDatabase, cardId: string
   if (opponentAttackBanned(state, db, cardId)) return false;
   // BS09 สุสานของจักรพรรดิมาร: คอร์ 1 เม็ดโจมตีไม่ได้ / ต้องส่งคอร์ 2 เม็ดลงแทรชเพื่อโจมตี
   if (oneCoreLocked(state, db, cardId)) return false;
+  if (opts?.ignoreTax) return !turnBanned(state, db, cardId, false);
   // เซฟิโร-แอรีส Lv3 (Q3334/Q3335): คอร์บนสปิริตนำออกไม่ได้ = จ่ายภาษีโจมตีจากคอร์บนตัวที่โจมตีไม่ได้ → โจมตีไม่ได้
   {
     const tax = attackTaxFor(state, db, card.owner);

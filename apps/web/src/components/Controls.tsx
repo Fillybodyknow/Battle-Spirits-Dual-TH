@@ -190,6 +190,8 @@ export function PromptBar() {
   const blockConfirm = useGame((s) => s.blockConfirm);
   const adventPick = useGame((s) => s.adventPick);
   const adventTarget = useGame((s) => s.adventTarget);
+  /** กำลังเล่นการ์ด (แผงจ่ายคอสต์/วางคอร์เปิดอยู่) = ไม่มีปุ่ม PASS ให้กดพลาด (ผู้เล่นรายงาน 86.9.1: กำลังเลือกคอร์จ่าย Accel แล้วแฟลชถูกผ่าน) */
+  const playing = useGame((s) => !!s.play);
   /** BS30 คราวน์-เครน: เลือกสปิริตของคู่แข่งที่จะเสื่อมสภาพบนกระดาน */
   const qxPick = useGame((s) => s.quickExhaustPick);
   const qxInfo = qxPick && qxPick.mode === 'exhaust' && state.cards[qxPick.cardId] ? quickSummonExhaust(state, db, state.cards[qxPick.cardId]!.owner, qxPick.cardId) : null;
@@ -529,10 +531,12 @@ export function PromptBar() {
       o.trash.length > 0 && t('อัญเชิญจากแทรช {n} ใบ', { n: o.trash.length }),
     ].filter(Boolean);
     detail = parts.length > 0 ? t('ใช้ได้: {list} (การ์ดที่ใช้ได้มีกรอบสีฟ้า) · ไม่ใช้ = กด PASS', { list: parts.join(' · ') }) : t('ไม่มีการ์ดที่ใช้ได้');
-    phaseBtn = { label: 'PASS', sub: t('ไม่ใช้'), onClick: () => dispatch({ type: 'passFlash', player: fp }), shortcut: true };
-    quick = phaseBtn.onClick;
+    if (!playing) {
+      phaseBtn = { label: 'PASS', sub: t('ไม่ใช้'), onClick: () => dispatch({ type: 'passFlash', player: fp }), shortcut: true };
+      quick = phaseBtn.onClick;
+    }
     // จำ: PASS ให้เองจนจบแอทแท็คสเต็ปนี้
-    if (mine && state.phase === 'attack') {
+    if (mine && state.phase === 'attack' && !playing) {
       add('passAll', t('ผ่านจนจบแอทแท็คสเต็ปนี้'), () => {
         setAutoDecline('flash', { player: fp, turn: state.turn });
         dispatch({ type: 'passFlash', player: fp });

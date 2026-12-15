@@ -57,6 +57,33 @@ export function panelStyle(player: string, width: number, height = 200): React.C
   return best.down ? { left: best.left, top: best.edge } : { left: best.left, top: best.edge, transform: 'translateY(-100%)' };
 }
 
+/**
+ * ตำแหน่งแผงที่คำนวณใหม่เมื่อกระดานขยับ (การ์ด/คอร์ที่เพิ่งลงตัวหลังแผงเปิด เช่น สนามจัดกลุ่มอิมาจิน / แอนิเมชันจบ)
+ * เดิมคำนวณครั้งเดียวตอน render = แผงค้างทับคอร์บนสนามที่ต้องใช้จ่าย (ผู้เล่นรายงาน 86.9.1 มือถือ: กดคอร์ไม่ได้)
+ */
+export function usePanelStyle(player: string, width: number, height: number): React.CSSProperties {
+  const [style, setStyle] = useState<React.CSSProperties>(() => panelStyle(player, width, height));
+  useEffect(() => {
+    let last = JSON.stringify(style);
+    const tick = () => {
+      const next = panelStyle(player, width, height);
+      const key = JSON.stringify(next);
+      if (key !== last) {
+        last = key;
+        setStyle(next);
+      }
+    };
+    const raf = requestAnimationFrame(tick);
+    const id = setInterval(tick, 400);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearInterval(id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [player, width, height]);
+  return style;
+}
+
 export function PlayDialog() {
   const play = useGame((s) => s.play);
   if (!play) return null;
@@ -339,7 +366,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   ];
 
   // มุมขวาของสนามผู้เล่น (เหมือนแผงอัญเชิญด้วยเอฟเฟกต์): ไม่บังกระดาน และไม่โดนหน้าต่างรายละเอียดการ์ด (มุมซ้าย) บังบนจอเล็ก
-  const style = panelStyle(player, PANEL_W, 210);
+  const style = usePanelStyle(player, PANEL_W, 210);
   const after =
     allowPlace && level !== undefined && level > 0 ? (def.type === 'nexus' ? `Lv${level}` : `Lv${level} · BP ${bpOf(def, placement.length - boost).toLocaleString()}`) : null;
 

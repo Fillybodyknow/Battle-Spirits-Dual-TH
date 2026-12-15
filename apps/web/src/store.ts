@@ -2,7 +2,7 @@ import * as i18n from './i18n';
 import { cardName as shownName, effectText as cardEffectText } from './i18n/cards';
 import { create } from 'zustand';
 import { setSeatNames } from './format';
-import { cancelSfx, sfx, type SfxName } from './sfx';
+import { ATTACK_CUES, attackBoomLag, attackBoomShape, type BoomShape, attackElementOf, attackSfxName, cancelSfx, hasSfxFile, sfx, type AttackElement, type AttackSfx, type SfxName } from './sfx';
 import { levelOf, useLevel } from './progression/level';
 import { primeCoreMotion, snapCores } from './motion';
 import { prefs, setPrefs, type HandSort } from './prefs';
@@ -348,7 +348,21 @@ export function allocOf(s: { state: GameState; alloc: { key: string; n: Record<s
 /** ค่าว่างคงที่ (ใช้เป็น selector ของ zustand ได้: ไม่สร้าง object ใหม่ทุกครั้ง) */
 const NO_ALLOC: Record<string, number> = Object.freeze({}) as Record<string, number>;
 
+/** การโจมตีแบบ Big เมื่อ BP ของผู้โจมตีตอนชนตั้งแต่ค่านี้ (แม้ไม่ใช่ Master Rare) */
+const ATTACK_BIG_BP = 15000;
+/**
+ * ธาตุของการโจมตี (สีแรกของการ์ด) · Big = Master Rare ขึ้นไป (เกณฑ์เดียวกับฉากลงสนามแบบหนัก) หรือ BP ตอนชน ≥ ATTACK_BIG_BP (เจ้าของโปรเจกต์กำหนด: ผสมทั้งสองแบบ)
+ * ใช้ทั้ง FX ธาตุ (ทุกการโจมตี) และเสียงวิ่งชน (ถูกป้องกันเท่านั้น)
+ */
+function attackStyle(s: GameState, attackerId: string): { element: AttackElement; big: boolean } | null {
+  const def = db.get(s.cards[attackerId]!.cardNo);
+  const element = attackElementOf(def.colors[0]);
+  if (!element) return null;
+  return { element, big: (rarityOf(def.rarity)?.rank ?? 0) >= 4 || currentBp(s, db, attackerId) >= ATTACK_BIG_BP };
+}
+
 /** สีของ Gem Symbol ทั้งหมดของผู้โจมตี (ตัวเอง + Brave ที่รวมร่าง + ที่ได้เพิ่มจากเอฟเฟกต์) สูงสุด 12 เม็ด */
+
 function attackGemColors(s: GameState, attackerId: string): string[] {
   const card = s.cards[attackerId];
   if (!card) return [];
@@ -854,6 +868,13 @@ export type Fx =
       dies: boolean;
       /** โจมตีเข้า Life ตรง ๆ: สีของ Gem Symbol ทั้งหมด (ตัวเอง + Brave + ที่ได้เพิ่ม) ลอยออกมาพุ่งชนไปพร้อมกัน */
       gems?: string[];
+      /** เสียงวิ่งชนตามสีผู้โจมตี (ถูกป้องกันเท่านั้น) · explode = มีผู้ป้องกันถูกทำลายจากการชน (เล่นเสียงระเบิดท้ายไฟล์ ไม่งั้นตัดทิ้ง) */
+      sound?: { name: AttackSfx; explode: boolean };
+      /** FX ธาตุของการโจมตี (ElementFx.tsx) · ไม่มี = ไม่มีสี (FX แบบเดิม) */
+      element?: AttackElement;
+      big?: boolean;
+      /** ผู้ป้องกันถูกทำลายจากการชน (Big = ภาพการ์ดถูกทำลายเฉพาะธาตุ) */
+      kill?: boolean;
       delay: number;
     }
   /**
@@ -878,6 +899,14 @@ export type Fx =
       upright?: true;
       /** การ์ดที่นอนอยู่ถูกฟื้นสภาพก่อนออกจากสนามใน action เดียวกัน (เช่น ประตูปราสาทบุปผาเหลือง): ลุกขึ้นตั้งตรงตอนนี้ (ms) แล้วค่อยแตก */
       refreshAt?: number;
+      /** ผู้ป้องกันที่ถูกการโจมตีแบบ Big ทำลาย: ภาพการ์ดถูกทำลายเฉพาะธาตุ (ElementFx.tsx · ธาตุที่ยังไม่มี = ภาพแตกแบบเดิม) */
+      element?: AttackElement;
+      /** รูปทรงเสียงระเบิดในไฟล์เสียงวิ่งชน (ms นับจากจังหวะแตก GHOST_MS.destroyBreak): ภาพเดินตามเสียง · ดู elementGhostTimes */
+      boom?: BoomShape;
+      /** ทิศที่ถูกชน (เวกเตอร์หน่วยบนจอ: จากผู้โจมตีไปผู้ป้องกัน) · การ์ดกระเด็น/เอียงตามทิศนี้ */
+      push?: [number, number];
+      /** ผู้ป้องกันที่แพ้: ภาพแตกเริ่มช้ากว่าจังหวะชนกี่ ms (เลื่อนให้ตรงเสียงระเบิด) · รอยร้าวขึ้นตอนชน = ก่อนเริ่มภาพเท่านี้ */
+      hitLead?: number;
       delay: number;
     };
 type FxInput = Fx extends infer T ? (T extends Fx ? Omit<T, 'id'> : never) : never;
@@ -1280,10 +1309,19 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         toExhausted: s.players[after.owner].field.includes(attackerId) && after.state === 'exhausted',
         dies: attackerDies,
         ...(blocked ? {} : { gems: attackGemColors(prev, attackerId) }),
+        // เสียงวิ่งชนตามธาตุ: เฉพาะเมื่อถูกป้องกัน (โจมตีเข้าไลฟ์ = เสียงวิ่งชนแบบเดิม · เจ้าของโปรเจกต์กำหนด)
+        ...(() => {
+          const st = attackStyle(prev, attackerId);
+          if (!st) return {};
+          const kill = blocked && blockers.some((b) => destroyedIds.has(b));
+          return { element: st.element, big: st.big, kill, ...(blocked ? { sound: { name: attackSfxName(st.element, st.big), explode: kill } } : {}) };
+        })(),
         delay: 0,
       };
     }
   }
+  /** ภาพผู้ป้องกันแตกช้ากว่าจังหวะชนเท่าไร ให้ตรงกับเสียงระเบิดในไฟล์เสียงวิ่งชน (ไม่มีไฟล์ = 0 = แตกตอนชนตามเดิม) */
+  const chargeBoomLag = charge?.kind === 'charge' && charge.sound?.explode && hasSfxFile(charge.sound.name) ? Math.max(0, attackBoomLag(charge.sound.name) - GHOST_MS.destroyBreak) : 0;
   /** เวลาที่ผู้โจมตีชนเป้าหมาย (เริ่มวิ่งเมื่อถึง event แรกที่เป็นผลของการต่อสู้) */
   let hitAt: number | null = null;
   /** มีเอฟเฟกต์ทำงานหลังการชนแล้ว: Life ที่เสียต่อจากนี้เป็นผลของเอฟเฟกต์ (ตามไทม์ไลน์ ไม่ใช่จังหวะชน) */
@@ -1913,14 +1951,27 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         // ผู้โจมตีที่แพ้: วิ่งกลับถึงที่เดิมก่อน แล้วค่อยแตก
         const recoil = !!charge && attackerDies && e.cardId === attackerId && hitAt !== null;
         if (rect) {
-          const delay = recoil ? hitAt! - T.hit + T.chargeEnd : at(battle);
+          // ผู้ป้องกันที่แพ้: ภาพแตก (GHOST_MS.destroyBreak) ตรงกับเสียงระเบิดในไฟล์เสียงวิ่งชน
+          const blockerHit = battle && !recoil && blockers.includes(e.cardId);
+          const boomLag = blockerHit ? chargeBoomLag : 0;
+          const elementKill = blockerHit && charge?.kind === 'charge' && charge.big && charge.kill ? charge.element : undefined;
+          // ภาพการ์ดถูกทำลายเดินตามเสียงระเบิดจริง (วิเคราะห์จากไฟล์ที่ถอดรหัสแล้ว) · ไม่มีไฟล์/ยังไม่ถอดรหัส = ค่ากลาง
+          const boom = elementKill && charge?.kind === 'charge' ? ((charge.sound && hasSfxFile(charge.sound.name) ? attackBoomShape(charge.sound.name) : null) ?? DEFAULT_BOOM) : undefined;
+          const delay = recoil ? hitAt! - T.hit + T.chargeEnd : at(battle) + boomLag;
+          const push = ((): [number, number] | undefined => {
+            if (!blockerHit || charge?.kind !== 'charge' || !rect) return undefined;
+            const dx = rect.x + rect.w / 2 - (charge.from.x + charge.from.w / 2);
+            const dy = rect.y + rect.h / 2 - (charge.from.y + charge.from.h / 2);
+            const d = Math.hypot(dx, dy) || 1;
+            return [dx / d, dy / d];
+          })();
           const owner = s.cards[e.cardId]!.owner;
           const slot = prev.players[owner].field.filter((id) => db.get(prev.cards[id]!.cardNo).type !== 'nexus' || !!nexusSpiritOf(prev, db, id)).indexOf(e.cardId);
           // ผู้โจมตีที่แพ้: แตกตรงจุดที่กระเด็นกลับมาหยุด (CHARGE_KNOCK = 0: ช่องเดิมบนสนาม แบบตั้งตรง)
           const knock = recoil && charge?.kind === 'charge' && typeof charge.target !== 'string' ? chargeKnockRect(rect, charge.fromExhausted, charge.target) : null;
           const refreshAt = refreshedAt.get(e.cardId);
-          out.push({ kind: 'ghost', cardId: e.cardId, owner, slot, cardNo: s.cards[e.cardId]!.cardNo, rect: knock ?? rect, mode: e.type === 'destroyed' ? 'destroy' : 'deplete', delay, hiddenUntilStart: recoil, ...(refreshAt !== undefined && !knock ? { refreshAt } : {}) });
-          ghostsEnd = Math.max(ghostsEnd, delay + T.ghost);
+          out.push({ kind: 'ghost', cardId: e.cardId, owner, slot, cardNo: s.cards[e.cardId]!.cardNo, rect: knock ?? rect, mode: e.type === 'destroyed' ? 'destroy' : 'deplete', delay, hiddenUntilStart: recoil, ...(elementKill && boom && e.type === 'destroyed' ? { element: elementKill, boom } : {}), ...(push ? { push } : {}), ...(boomLag > 0 ? { hitLead: boomLag } : {}), ...(refreshAt !== undefined && !knock ? { refreshAt } : {}) });
+          ghostsEnd = Math.max(ghostsEnd, delay + (boom ? elementGhostTimes(boom).total - (GHOST_MS.destroy - T.ghost) : T.ghost));
         }
         break;
       }
@@ -2355,6 +2406,16 @@ export const ADVENT_LAND_MS = 1150;
 /** ถอดการ์ดต้นทาง (ทิ้งการ์ดใต้ Advent) */
 export const ADVENT_DETACH_MS = 1300;
 export const GHOST_MS = { destroyBreak: 380, destroy: 1300, depleteGather: 700, deplete: 1450 } as const;
+/** ค่ากลางของเสียงระเบิด (ไม่มีไฟล์เสียง / ยังไม่ถอดรหัส): ตูมที่ 140 ms · จบที่ 860 ms */
+const DEFAULT_BOOM: BoomShape = { impact: -GHOST_MS.destroyBreak, peak: 140, end: 860, pops: [] };
+/**
+ * เวลาของภาพการ์ดถูกทำลายเฉพาะธาตุ (ms นับจากเริ่มภาพ): ไฟติด = จังหวะแตกเดิม (ตรงเสียงระเบิดเริ่ม) → ตูม → ไหม้/สลายจนเสียงจบ → ดวงวิญญาณลอยลง Trash
+ */
+export const elementGhostTimes = (b: BoomShape) => {
+  const ignite = GHOST_MS.destroyBreak;
+  // crack = จังหวะการ์ดชน (รอยร้าวขึ้นทันทีตอนปะทะ · เจ้าของโปรเจกต์กำหนด) · อาจก่อนเริ่มภาพ (ติดลบ): ภาพแสดงการ์ดแทนตั้งแต่ mount จึงร้าวได้
+  return { crack: ignite + b.impact, ignite, peak: ignite + b.peak, end: ignite + b.end, pops: b.pops.map((p) => ignite + p), total: ignite + b.end + 560 };
+};
 
 /** การ์ดบินลงสนาม (ท่าแบบ Advent: ยกตัว → บินโค้งเอียง 3 มิติ → ลอยเหนือช่อง → ทิ้งตัวลง → ยุบแล้วเด้ง · เจ้าของโปรเจกต์ขอ 86.9.1) · slam = สัดส่วนจังหวะแตะพื้น */
 // ท่าลงสนาม = ท่าวางของ Advent จากการ์ดในมือ (slam = 0.8 เหมือน Advent)
@@ -2404,7 +2465,7 @@ function fxEnd(f: FxInput): number {
     case 'drawReveal':
       return d + DRAW_TIER[f.tier]!.ms;
     case 'ghost':
-      return d + (f.mode === 'destroy' ? GHOST_MS.destroy : GHOST_MS.deplete);
+      return d + (f.mode === 'destroy' ? (f.boom ? elementGhostTimes(f.boom).total : GHOST_MS.destroy) : GHOST_MS.deplete);
     case 'mill':
       return d + millDuration(f.cardIds.length);
     case 'uTrigger':
@@ -2978,10 +3039,26 @@ function playFxSounds(list: Fx[]) {
         sfx('buff', f.delay + 60);
         sfx('swish', f.delay + 260);
         break;
-      case 'charge':
-        sfx('whoosh', f.delay + CHARGE_MS * CHARGE_WIND - 40);
-        sfx('attackHit', f.delay + T.hit);
+      case 'charge': {
+        // เสียงวิ่งชนตามธาตุ (มีไฟล์): เสียงชนในไฟล์ (cue.hit) ตรงจังหวะการ์ดชน T.hit
+        // เสียงระเบิดท้ายไฟล์ = ภาพผู้ป้องกันแตกเลื่อนไปตรงนั้นเอง (chargeBoomLag ใน eventsToFx · เจ้าของโปรเจกต์กำหนด: ปรับภาพให้ตรงเสียง)
+        // ไม่มีผู้ป้องกันถูกทำลายจากการชน (ผู้โจมตีแพ้ฝ่ายเดียว / ไม่มีใครเสีย) = จังหวะเดียวกันแต่หยุดก่อนเสียงระเบิด
+        // ใช้เสียงธาตุ = ไม่เล่นเสียงชน attackHit ซ้อน (เจ้าของโปรเจกต์กำหนด)
+        // ไฟล์ยาวเกินจังหวะ = ข้ามต้นไฟล์ (ไม่เริ่มก่อนการ์ดลุกวิ่ง)
+        const snd = f.sound && hasSfxFile(f.sound.name) ? f.sound : null;
+        if (snd) {
+          const cue = ATTACK_CUES[snd.name];
+          const startMs = T.hit - cue.hit * 1000;
+          sfx(snd.name, f.delay + Math.max(0, startMs), {
+            offset: Math.max(0, -startMs / 1000),
+            ...(cue.cut !== undefined && !snd.explode ? { stopAt: cue.cut } : {}),
+          });
+        } else {
+          sfx('whoosh', f.delay + CHARGE_MS * CHARGE_WIND - 40);
+          sfx('attackHit', f.delay + T.hit);
+        }
         break;
+      }
       case 'uTrigger':
         sfx('flash', f.delay);
         f.cards.forEach((c, i) => {
@@ -2998,6 +3075,13 @@ function playFxSounds(list: Fx[]) {
         });
         break;
       case 'ghost':
+        if (f.mode === 'destroy' && f.element && f.boom) {
+          // ภาพถูกทำลายเฉพาะธาตุ: เสียงระเบิดมาจากไฟล์เสียงวิ่งชนแล้ว (ไม่มีเสียงกระจกแตก)
+          const gt = elementGhostTimes(f.boom);
+          sfx('whoosh', f.delay + gt.end + 200);
+          sfx('draw', f.delay + gt.total - 120);
+          break;
+        }
         if (f.mode === 'destroy') {
           sfx('impact', f.delay + 60);
           sfx('shatter', f.delay + GHOST_MS.destroyBreak);

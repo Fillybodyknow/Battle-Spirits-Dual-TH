@@ -221,6 +221,18 @@ describe('Booster Set 23 (X ยุค 12 ราศี + CP14)', () => {
     expect(summonExhaustedSource(s, db, br)).not.toBeNull();
   });
 
+  it('เซฟิโร-แอรีส (REVIVAL): อัญเชิญเบรฟแบบรวมร่างโดยตรง = เบรฟเสื่อมสภาพก่อนรวมร่าง → สปิริตรวมร่างเสื่อมสภาพ (ทางการ Q.6/Q.17 · ผู้เล่นรายงาน 86.9.1)', () => {
+    for (const aries of [false, true]) {
+      const s = setup();
+      if (aries) put(s, 'p2', no('เทพพฤกษาแกะขาว เซฟิโร-แอรีส (REVIVAL)'), 1);
+      const host = put(s, 'p1', no('เทพอัศวินมังกรแสง ซาจิตโต้-อพอลโลดราก้อน (REVIVAL)'), 1);
+      const br = card(s, 'p1', no('เกราะดาวพลธนู เบรฟซาจิทาเรียส'), 'hand');
+      const r = applyAction(s, { type: 'summon', player: 'p1', cardId: br, payment: s.players.p1.reserve.slice(0, payableCost(s, db, 'p1', db.get(s.cards[br]!.cardNo))), placement: [], braveOnto: host } as Action, db);
+      if (!r.ok) throw new Error(r.error.message);
+      expect(r.state.cards[host]!.braves).toContain(br);
+      expect(r.state.cards[host]!.state).toBe(aries ? 'exhausted' : 'refresh');    }
+  });
+
   it('เซฟิโร-แอรีส Lv3: คอร์บนสปิริตของผู้เล่นทุกคนนำออกไม่ได้ (เอฟเฟกต์ / จ่ายคอสต์ / ย้ายคอร์)', () => {
     let s = setup();
     put(s, 'p2', no('เทพพฤกษาแกะขาว เซฟิโร-แอรีส'), 4);

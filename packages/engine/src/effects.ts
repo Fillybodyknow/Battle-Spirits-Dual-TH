@@ -483,6 +483,7 @@ export function queueTriggers(
       ...(on === 'attack' ? { fromAttack: true } : {}),
       ...(ab.zone ? { zone: ab.zone } : {}),
       ...(src !== cardId ? { grantedHost: cardId } : {}),
+      ...(!ab.zone && !waitingNow && s.players[card.owner].field.includes(cardId) ? { fromField: true as const, ...(src !== cardId && card.braves.includes(src) ? { viaBrave: true as const } : {}) } : {}),
       ...(opts.soulSnapshot !== undefined ? { soulSnapshot: opts.soulSnapshot } : {}),
       ...(opts.lifeLost !== undefined ? { lifeLost: opts.lifeLost } : {}),
       ...(opts.mealtiplyTotal !== undefined ? { mealtiplyTotal: opts.mealtiplyTotal } : {}),
@@ -2092,6 +2093,22 @@ function drainQueue(ctx: Ctx): void {
     }
     // ในการต่อสู้นี้ผู้เล่นใช้การ์ดในมือไม่ได้ทุกทาง (ซูเปอร์-เทพมารลม Double Drive · ดีไวน์เชน = เฉพาะช่วง Flash ไม่รวมตรงนี้): เอฟเฟกต์ที่ใช้การ์ดจากมือ (trigger โซนมือ เช่น ใช้เมจิคจากมือ "เมื่อคู่แข่งโจมตี") ที่ยังไม่เริ่ม = ใช้ไม่ได้
     // (ผู้เล่นรายงาน 86.8.6: คู่แข่งยังใช้การ์ดในมือได้)
+    // ก่อนเริ่มเอฟเฟกต์ถัดไป: สูญสลายจากผลที่เพิ่งเกิด (เช่น "Lv คอสต์ +N" ในเทิร์นนี้) ทันที = กฎ 10-1-2 (Rule Processing ทำทันที)
+    // ไม่งั้นการ์ดที่ควรสูญสลายยังอยู่บนสนามตอนเอฟเฟกต์ของมันถึงคิว
+    if (s.queue[0] && !s.queue[0].started && checkDepletion(ctx).length > 0) continue;
+    // trigger ของการ์ดบนสนามที่ยังไม่เริ่ม แต่การ์ดออกจากสนาม (หรือเข้าสถานะรอ) ไปแล้วเพราะเอฟเฟกต์ที่ทำงานก่อน = ทำงานไม่ได้
+    // (Comprehensive Rules 9-1-5-5 / 9-4-1-2 · ผู้เล่นรายงาน 86.9.1: เครื่องมือมารอาบเลือดสูญสลายจาก วิสทีเรีย แล้วเอฟเฟกต์ยังทำงาน)
+    const gone = s.queue.filter((q) => {
+      if (q.started || !q.fromField) return false;
+      const host = q.grantedHost ?? q.sourceId;
+      const c = s.cards[host];
+      if (!c || !s.players[c.owner].field.includes(host)) return true;
+      return !!q.viaBrave && !c.braves.includes(q.sourceId);
+    });
+    if (gone.length > 0) {
+      s.queue = s.queue.filter((q) => !gone.includes(q));
+      continue;
+    }
     const noHand = s.battle?.noHandAll;
     const handBanned = noHand ? s.queue.filter((q) => !q.started && q.zone === 'hand' && q.controller === noHand && !(s.shownCards ?? []).includes(q.sourceId)) : [];
     if (handBanned.length > 0) {
@@ -3484,7 +3501,9 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     case 'chargePick': {
       const battle = s.battle;
       if (!battle || !onField(ctx, battle.attackerId)) return;
-      const exclude = battle.chargeExclude ?? [];
+      // ตัวที่ออกจากการต่อสู้นี้ไปแล้ว (battle.left: ป้องกันแล้วถูกทำลายแต่คงอยู่บนสนาม เช่น โรเซตต์) = ไม่ระบุซ้ำ
+      // (เดิมระบุซ้ำได้แต่ป้องกันไม่ได้ = การต่อสู้ค้าง · ผู้เล่นรายงาน 86.9.1)
+      const exclude = [...(battle.chargeExclude ?? []), ...(battle.left ?? [])];
       const candidates = lowestCostOf(ctx, s.players[opp].field.filter((id) => !exclude.includes(id) && isChargeTarget(ctx, id) && hits(id)));
       if (candidates.length === 0) return;
       if (candidates.length === 1) {
@@ -6105,7 +6124,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     case 'pairBlock': {
       // BS15 บีฮีมอธ: ผู้โจมตี = การ์ดต้นเหตุ (allyAttack) · จีโอ/เทรนตัน: ป้องกันด้วยสปิริต 3 ตัว
       const atk = step.attacker === 'subject' ? item.subjectId : self;
-      if (s.battle && s.battle.attackerId === atk && s.battle.step === 'flashBeforeBlock') {
+      // ตีระบุแล้ว (battle.direct) = ต่อสู้กับตัวที่ระบุตัวเดียว ไม่บังคับป้องกัน 2 ตัว
+      if (s.battle && s.battle.attackerId === atk && s.battle.step === 'flashBeforeBlock' && !s.battle.direct) {
         s.battle.pairBlock = true;
         s.battle.levelBlock = Math.max(s.battle.levelBlock ?? 0, step.count ?? 2);
         s.battle.maxBlockers = 99;
@@ -9330,6 +9350,20 @@ function ownBraveEffect(ctx: Ctx, item: QueuedEffect): boolean {
 }
 
 /**
+ * อัญเชิญเบรฟแบบรวมร่างโดยตรงขณะมีผล "อัญเชิญในรูปแบบเสื่อมสภาพ" (เซฟิโร-แอรีส ฯลฯ) = เบรฟเสื่อมสภาพก่อนรวมร่าง
+ * → สปิริตรวมร่างเสื่อมสภาพ (ทางการ: ルールQ&A 合体/交換/分離 Q.6 (ปรับใหม่) / Q.17 "合体する前のスピリットとブレイヴどちらかが疲労状態の場合、合体後は疲労状態")
+ * · อิมาจินเสื่อมสภาพไม่ได้ (กติกา 17 ข้อ 5) = ไม่ใช้
+ */
+export function exhaustHostOnBraveSummon(ctx: Ctx, braveId: string, hostId: string, byEffect: boolean): void {
+  const def = ctx.db.get(ctx.s.cards[braveId]!.cardNo);
+  if (isImagine(def)) return;
+  const ex = summonExhaustedSource(ctx.s, ctx.db, braveId, byEffect);
+  if (!ex) return;
+  ctx.s.cards[hostId]!.state = 'exhausted';
+  emitStatic(ctx, ex);
+}
+
+/**
  * อัญเชิญการ์ดเบรฟจากมือโดยรวมร่างกับ hostId โดยตรง (ไม่วางคอร์) · "เมื่อเบรฟนี้ถูกอัญเชิญ" ทำงานตามปกติ (กติกา 04)
  * then = ทำต่อในเอฟเฟกต์นี้ (chosenId = ผู้รวมร่าง)
  */
@@ -9341,6 +9375,7 @@ function braveOntoDirect(ctx: Ctx, item: QueuedEffect, player: PlayerId, braveId
   host.braves.push(braveId);
   mergeUnderInto(s, braveId, host.id);
   brave.cores = [];
+  exhaustHostOnBraveSummon(ctx, braveId, hostId, true);
   brave.state = host.state;
   emit(ctx, { type: 'summoned', player, cardId: braveId, paid: 0, from });
   emit(ctx, { type: 'braved', cardId: braveId, hostId });
@@ -9567,6 +9602,7 @@ function multiSummon(ctx: Ctx, player: PlayerId, choice: Extract<PendingChoice, 
       const host = s.cards[pk.braveOnto]!;
       host.braves.push(pk.cardId);
       card.cores = [];
+      exhaustHostOnBraveSummon(ctx, pk.cardId, pk.braveOnto, true);
       card.state = host.state;
       emit(ctx, { type: 'summoned', player, cardId: pk.cardId, paid: 0, from });
       emit(ctx, { type: 'braved', cardId: pk.cardId, hostId: pk.braveOnto });
@@ -10168,6 +10204,15 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
           b.consecutiveBlade = false;
           b.maxBlockers = 1;
           b.mustBlock = b.mustBlockBeforeBlade ?? false;
+        }
+        // ตีระบุ "สปิริต 1 ตัว" (ไม่มี max) = ระบุได้ตัวเดียว ต่อสู้กับตัวนั้น: "ต้องป้องกันด้วยสปิริต 2 ตัว" (แคนเซิร์ด pairBlock ตั้ง maxBlockers 99 ไว้ก่อน) ไม่มีผล
+        // (ผู้เล่นรายงาน 86.9.1: ซาจิตโต้ + แคนเซิร์ด เลือกระบุได้ทั้งสนามแล้วทำลายทั้งหมด)
+        if (!step.max) {
+          b.maxBlockers = 1;
+          if (b.pairBlock) {
+            b.pairBlock = false;
+            b.levelBlock = undefined;
+          }
         }
       }
       emit(ctx, { type: 'blockerChosen', cardId: pick });
@@ -10859,6 +10904,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       host.braves.push(step.cardId);
       mergeUnderInto(s, step.cardId, host.id);
       brave.cores = [];
+      exhaustHostOnBraveSummon(ctx, step.cardId, pick, true);
       brave.state = host.state;
       emit(ctx, { type: 'summoned', player, cardId: step.cardId, paid: 0, from });
       emit(ctx, { type: 'braved', cardId: step.cardId, hostId: pick });

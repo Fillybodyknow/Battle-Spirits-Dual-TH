@@ -1,6 +1,6 @@
 import type { CardDatabase, CardDef, Step } from '@bs/cards';
 import { normalizeImagine, assertUsableCore, checkDepletion, checkLifeZero, destroy, flushDepleting, drawCard, emit, emitStatic, endGame, lifeDamageLeft, loseLife, newCore, payCost, pendBurst, setPhase, trashBannedBraves, type Ctx } from './ctx';
-import { destroyCard, enqueue, guardedLifeLoss, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue, handCapPending } from './effects';
+import { destroyCard, enqueue, exhaustHostOnBraveSummon, guardedLifeLoss, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue, handCapPending } from './effects';
 import { nextRandom, shuffle } from './rng';
 import { normalizeSeats } from './seats';
 import { burstSetDone } from './seats';
@@ -954,6 +954,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       const { paid } = payCost(ctx, player, def, payment, placement, { noPlacement: true, reserveOnly: !!flash && !quick?.anyCores && !quickAnyCores(s, db, player), extra: effTax.cost });
       removeFrom(p.hand, cardId);
       host.braves.push(cardId);
+      if (!side) exhaustHostOnBraveSummon(ctx, cardId, braveOnto, false);
       // อิมาจินเสื่อมสภาพไม่ได้ (กติกา 17 ข้อ 5)
       card.state = side ? 'refresh' : host.state;
       if (side) card.imagine = { [side]: braveOnto };
@@ -2435,7 +2436,7 @@ function endBattle(ctx: Ctx): void {
     delete battle.chargeNext;
     const s = ctx.s;
     // ข้อควรทราบ 7: เป้าใหม่หายไปก่อนประกาศป้องกัน = ไม่ป้องกัน จบการต่อสู้ · ผู้โจมตีหาย = จบ
-    if (inBattle(s, battle.attackerId) && s.players[opponentOf(s.cards[battle.attackerId]!.owner)].field.includes(next)) {
+    if (inBattle(s, battle.attackerId) && s.players[opponentOf(s.cards[battle.attackerId]!.owner)].field.includes(next) && inBattle(s, next)) {
       battle.blockers = [];
       battle.chosenBlockers = [next];
       battle.maxBlockers = 1;

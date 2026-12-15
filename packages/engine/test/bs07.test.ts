@@ -93,6 +93,32 @@ describe('Booster Set 07', () => {
     expect(s.cards[rabi]!.state).toBe('refresh');
   });
 
+  it('On Stage = แทนการโจมตี: ภาษีโจมตีของคู่แข่ง (No.26 แคพิทัลแคพิทัล / No.47 ออฟฟิงโรป) ไม่เกิด รีเสิร์ฟว่างก็ใช้ได้ · โจมตีจริงยังต้องจ่าย (เจ้าของโปรเจกต์กำหนด 86.9.2 · ผู้เล่นรายงาน)', () => {
+    for (const nexus of ['No.26 แคพิทัลแคพิทัล', 'No.47 ออฟฟิงโรป']) {
+      let s = setup();
+      const kasane = put(s, 'p1', no('คาซาเนะ'), 1); // ไม่มีโซลคอร์ ไม่ได้รวมร่าง
+      inHand(s, 'p1', no('[แมวน้อยจอมซน] คาซาเนะ'));
+      put(s, 'p2', no(nexus), 0);
+      s.players.p1.reserve = [];
+      s = toAttack(s);
+      expect(fails(s, { type: 'declareAttack', player: 'p1', attackerId: kasane })).toBe('CANNOT_ATTACK');
+      s = act(s, { type: 'onStage', player: 'p1', cardId: kasane, source: onStageSource(kasane, s) });
+      expect(s.cards[kasane]!.waiting?.to).toBe('deckBottom');
+    }
+  });
+
+  it('No.26 แคพิทัลแคพิทัล (ฟ้า): ตัวที่มี Ultra Shield ฟ้า (รีเซ่-โครมเวล Lv2 ให้ทีมแอปโซลูท) ไม่ต้องส่งคอร์ในรีเสิร์ฟ · ตัวอื่นยังต้องจ่าย (ผู้เล่นรายงาน 86.9.1)', () => {
+    let s = setup();
+    const rise = put(s, 'p1', no('[ราชินีกำแพงเหล็ก] รีเซ่-โครมเวล'), 2); // Lv2: ทีมแอปโซลูทได้ Ultra Shield เหลือง/ฟ้า
+    const plain = put(s, 'p1', DARIU, 1);
+    put(s, 'p2', no('No.26 แคพิทัลแคพิทัล'), 0);
+    s.players.p1.reserve = [];
+    s = toAttack(s);
+    expect(fails(s, { type: 'declareAttack', player: 'p1', attackerId: plain })).toBe('CANNOT_ATTACK');
+    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: rise });
+    expect(s.battle?.attackerId).toBe(rise);
+  });
+
   it('On Stage: คอร์บนสปิริตที่กลับใต้เด็ค (สถานะรอ) วางบนร่างที่อัญเชิญได้ทั้งหมด (Q862)', () => {
     let s = setup();
     const kasane = put(s, 'p1', no('คาซาเนะ'), 3);

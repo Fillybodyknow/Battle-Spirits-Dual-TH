@@ -30,6 +30,8 @@ export function AutoDeclineBar() {
   const blocking = useGame((s) => isFxBlocking(s.fx));
   const memo = useGame((s) => s.autoDecline);
   const online = useGame((s) => s.online);
+  // กำลังเล่นการ์ด (แผงจ่ายคอสต์เปิดอยู่) = ไม่ผ่านแฟลชให้ระหว่างนั้น
+  const playing = useGame((s) => !!s.play);
   const set = useGame.getState().setAutoDecline;
   const active = activeDecline(state, memo);
 
@@ -45,7 +47,7 @@ export function AutoDeclineBar() {
     if (active.burst && state.choice?.player === active.burst.player && controls({ online }, active.burst.player)) {
       const i = burstDeclineIndex(state);
       if (i >= 0) act = () => useGame.getState().choose(i);
-    } else if (active.flash && !state.choice && state.battle?.flash?.priority === active.flash.player && controls({ online }, active.flash.player)) {
+    } else if (active.flash && !state.choice && !playing && state.battle?.flash?.priority === active.flash.player && controls({ online }, active.flash.player)) {
       const p = active.flash.player;
       act = () => useGame.getState().dispatch({ type: 'passFlash', player: p });
     }
@@ -53,7 +55,7 @@ export function AutoDeclineBar() {
     // หน่วงสั้น ๆ ให้เห็นว่ามีคำถามแล้วตอบให้ (ไม่วูบหายเฉย ๆ)
     const t = setTimeout(act, 350);
     return () => clearTimeout(t);
-  }, [state, blocking, active.burst, active.flash, online]);
+  }, [state, blocking, active.burst, active.flash, online, playing]);
 
   if (!active.burst && !active.flash) return null;
   const chip = (label: string, cancel: () => void) => (

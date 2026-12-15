@@ -4,11 +4,12 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { portalRoot } from '../portal';
 import { isImagine, opponentOf, type GameState, type PlayerId } from '@bs/engine';
 import { cardArt, GEM_IMG } from '../assets';
-import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_MS, CUTIN_SLAM, castCards, fxSkippable, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, fieldScaleOf, GHOST_MS, IMAGINE_POWER_MS, isFxBlocking, layoutRect, MILL_MS, millBreakAt, millDuration, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
+import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_MS, CUTIN_SLAM, castCards, fxSkippable, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, fieldScaleOf, GHOST_MS, elementGhostTimes, IMAGINE_POWER_MS, isFxBlocking, layoutRect, MILL_MS, millBreakAt, millDuration, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
 import { CardBack, CardFace } from './CardFace';
 import { usePrefs } from '../prefs';
 import { setSfxTimeScale, sfx } from '../sfx';
 import { effects, flashScale, shakeScale, shakeTarget } from '../gfx';
+import { ELEMENT_DESTROY_READY, ELEMENT_FX_READY, ELEMENT_TINT, ElementFx, CardShatter } from './ElementFx';
 import { playerLabel } from '../format';
 import { MatchIntro } from './MatchIntro';
 import { UTriggerFx } from './UTriggerFx';
@@ -4169,6 +4170,10 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
   const detached = braves.length > 0 && braves.length === runBraves.length;
   /** เผ่าดีว่า: ท่าโจมตีธีมไอดอล (หางโน้ตดนตรี + สปอตไลต์ + แสงชมพูทอง) */
   const diva = isDivaCard(fx.cardNo);
+  /** FX ธาตุ (ElementFx.tsx): แทนลูกแสงชาร์จ + ลำแสง + หางควัน + แสงกระทบ · ดีว่าคงท่าเดิม · ธาตุที่ยังไม่มี FX = แบบเดิม */
+  const element = !diva && fx.element && ELEMENT_FX_READY.has(fx.element) ? fx.element : null;
+  /** โจมตีเข้าไลฟ์: ช่วงปะทะใช้ระเบิดไลฟ์แบบเดิม (เจ้าของโปรเจกต์กำหนด) */
+  const directAttack = typeof fx.target === 'string' && fx.target.includes('data-player-target');
   /** อิมาจินเบรฟที่รวมร่างอยู่: เส้น Link ยืดตามผู้โจมตีไปถึงเป้า + พลังระเบิดตอนชน (อิมาจินอยู่ที่เดิม) */
   const [imLink] = useState(() => {
     const st = useGame.getState().state;
@@ -4178,6 +4183,10 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
     return { x: r.x + r.w / 2, y: r.y + r.h / 2, color: COLOR_HEX[db.get(st.cards[id]!.cardNo).colors[0] ?? 'yellow'] ?? '#facc15' };
   });
   const linkRef = useRef<HTMLDivElement>(null);
+  /** แอนิเมชันของการ์ดที่วิ่ง (นาฬิกาของ FX ธาตุ) */
+  const cardAnim = useRef<Animation | null>(null);
+  /** จุดชน (ขอบหน้าการ์ดที่แตะเป้า) ให้ FX ธาตุ */
+  const impactAt = useRef<{ x: number; y: number } | null>(null);
   const linkNodeRef = useRef<HTMLDivElement>(null);
   const linkOrbRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [linkHit, setLinkHit] = useState<{ x: number; y: number } | null>(null);
@@ -4281,6 +4290,8 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
       // ผู้โจมตีที่แพ้ (ออกจากสนามแล้ว): ภาพนี้ยืนแทนที่ช่องเดิมไปจนวิ่ง
       { duration: CHARGE_MS, delay: fx.delay, easing: 'linear', fill: onBoard ? 'forwards' : 'both' },
     );
+    cardAnim.current = anim;
+    impactAt.current = { x: cx + hx + (tx / len) * cardH * 0.58, y: cy + hy + (ty / len) * cardH * 0.58 };
     if (direct) directHits[direct[1] as PlayerId]!.anim = anim;
     // ---- ของที่พุ่งไปพร้อมกัน (Brave ที่รวมร่าง / Gem Symbol): offset + easing ตรงกับการ์ดทุกช่วง ----
     const ux = tx / len;
@@ -4433,24 +4444,34 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
       gemRaf = requestAnimationFrame(loop);
     }
     // ลูกแสงชาร์จที่ตัวการ์ด (ช่วง LIFT → WIND) · ลำแสงจากจุดเริ่มถึงเป้าตอนพุ่ง (ค้างแล้วจางระหว่างที่การ์ดอยู่ที่เป้า)
-    const flashAt = setTimeout(() => setChargeFlash({ x: cx + P.wind[0]!, y: cy + P.wind[1]!, ms: CHARGE_MS * (WIND - LIFT + 0.06) }), fx.delay + CHARGE_MS * (LIFT - 0.02));
+    const flashAt = setTimeout(() => !element && setChargeFlash({ x: cx + P.wind[0]!, y: cy + P.wind[1]!, ms: CHARGE_MS * (WIND - LIFT + 0.06) }), fx.delay + CHARGE_MS * (LIFT - 0.02));
     const beamAt = setTimeout(
-      () => setBeam({ x: cx + P.wind[0]!, y: cy + P.wind[1]!, len: Math.hypot(hx - P.wind[0]!, hy - P.wind[1]!), ang: (Math.atan2(hy - P.wind[1]!, hx - P.wind[0]!) * 180) / Math.PI, ms: CHARGE_MS * (BACK - WIND) }),
+      () => !element && setBeam({ x: cx + P.wind[0]!, y: cy + P.wind[1]!, len: Math.hypot(hx - P.wind[0]!, hy - P.wind[1]!), ang: (Math.atan2(hy - P.wind[1]!, hx - P.wind[0]!) * 180) / Math.PI, ms: CHARGE_MS * (BACK - WIND) }),
       fx.delay + CHARGE_MS * WIND,
     );
     const real = onBoard ? document.querySelector<HTMLElement>(`[data-field-card="${fx.cardId}"]`) : null;
     const swap = setTimeout(() => real && (real.style.visibility = 'hidden'), fx.delay);
-    const hit = setTimeout(() => {
+    // รอให้การ์ดถึงจุดชนจริง (ตามเวลาของแอนิเมชันการ์ด): ตัวจับเวลาอาจนำหน้าแอนิเมชันเมื่อเครื่องยุ่ง = ซูม/แสงกระทบเกิดกลางทาง · รอไม่เกิน 500 ms
+    let hitRaf = 0;
+    const atHit = (cb: () => void) => {
+      const t0 = performance.now();
+      const tick = () => {
+        if (Number(anim.currentTime ?? 0) >= fx.delay + CHARGE_MS * HIT_AT || anim.playState !== 'running' || performance.now() - t0 > 500) cb();
+        else hitRaf = requestAnimationFrame(tick);
+      };
+      tick();
+    };
+    const hit = setTimeout(() => atHit(() => {
       // พลังอิมาจินระเบิดที่จุดชน
       if (imLink) setLinkHit({ x: cx + hx + (tx / len) * cardH * 0.5, y: cy + hy + (ty / len) * cardH * 0.5 });
       // แสงกระทบที่ขอบหน้าการ์ด (จุดที่แตะเป้าจริง)
-      setImpact({ x: cx + hx + (tx / len) * cardH * 0.58, y: cy + hy + (ty / len) * cardH * 0.58 });
+      if (!element || directAttack) setImpact({ x: cx + hx + (tx / len) * cardH * 0.58, y: cy + hy + (ty / len) * cardH * 0.58 });
       // จอซูมเข้าหาจุดชนแบบกระแทก + สั่น (ทั้งกระดาน) · เป้าหมายสว่างวาบ
       zoomPunch(cx + hx, cy + hy, CHARGE_MS * (HOME - HIT_AT), (BACK - HIT_AT) / (HOME - HIT_AT));
       if (typeof fx.target === 'string') {
         document.querySelector(fx.target)?.animate([{ filter: 'brightness(2.5)' }, { filter: 'brightness(1)' }], { duration: 400 });
       }
-    }, fx.delay + CHARGE_MS * HIT_AT);
+    }), fx.delay + CHARGE_MS * HIT_AT);
     anim.onfinish = () => {
       if (real) real.style.visibility = '';
       onDone();
@@ -4459,6 +4480,7 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
       cancelAnimationFrame(gemRaf);
       cancelAnimationFrame(linkRaf);
       clearTimeout(hit);
+      cancelAnimationFrame(hitRaf);
       clearTimeout(swap);
       clearTimeout(flashAt);
       clearTimeout(beamAt);
@@ -4508,12 +4530,13 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
         style={{ left: cx - cardW / 2, top: cy - cardH / 2, width: cardW, height: cardH, ...(onBoard ? { opacity: 0 } : {}) }}
       >
         {/* แสงเรืองรอบการ์ด (opacity อย่างเดียว) */}
-        <div ref={haloRef} className="absolute inset-0 rounded-lg" style={{ opacity: 0, boxShadow: '0 0 40px 14px rgba(255,244,190,0.95), 0 0 16px 4px rgba(255,255,255,0.9)' }} />
+        <div ref={haloRef} className="absolute inset-0 rounded-lg" style={{ opacity: 0, boxShadow: element ? ELEMENT_TINT[element].halo : '0 0 40px 14px rgba(255,244,190,0.95), 0 0 16px 4px rgba(255,255,255,0.9)' }} />
         <Upside on={upsideFor(card?.owner)}>
           <div className="relative h-full w-full">
             <CardFace def={db.get(fx.cardNo)} />
             {/* สว่างจ้า / ซีด (opacity อย่างเดียว) */}
-            <div ref={whiteRef} className="absolute inset-0 rounded-lg" style={{ opacity: 0, background: 'radial-gradient(circle, #fff 0%, #fffbe8 55%, #fef3c7 100%)' }} />
+            {/* ชาร์จ: การ์ดสว่างเกือบขาว (FX ธาตุ = ย้อมสีของธาตุแทนขาว ไม่กลบพลังรอบการ์ด) */}
+            <div ref={whiteRef} className="absolute inset-0 rounded-lg" style={{ opacity: 0, background: element ? ELEMENT_TINT[element].card : 'radial-gradient(circle, #fff 0%, #fffbe8 55%, #fef3c7 100%)' }} />
             <div ref={grayRef} className="absolute inset-0 rounded-lg" style={{ opacity: 0, background: 'rgba(100,116,139,0.55)' }} />
             {/* Brave ที่รวมร่าง วิ่งไปพร้อมผู้รวมร่าง (หาตำแหน่งบนกระดานไม่เจอ: ติดไปกับการ์ด) */}
             {(detached ? [] : runBraves).map((b, bi, all) => (
@@ -4568,7 +4591,22 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
         );
       })}
       {/* หางควันสีตามการ์ด: ปล่อยตั้งแต่เริ่มพุ่ง (หลังถอยตั้งหลัก) จนชนเป้าหมาย · วางหลังการ์ดใน DOM: ชั้นหน้า (z 42 เท่าการ์ด) จึงทับการ์ด */}
-      {diva ? (
+      {element ? (
+        // FX ธาตุ: ชาร์จ → หาง → ปะทะ (ผู้โจมตีแพ้ฝ่ายเดียว = ปะทะย่อ · เข้าไลฟ์ = ไม่วาดปะทะ)
+        <ElementFx
+          follow={ref}
+          element={element}
+          big={!!fx.big}
+          lift={fx.delay + CHARGE_MS * 0.14}
+          wind={fx.delay + CHARGE_MS * CHARGE_WIND}
+          hit={fx.delay + CHARGE_MS * HIT_AT}
+          impact={directAttack ? 'none' : fx.dies && !fx.kill ? 'weak' : fx.big && fx.kill && ELEMENT_DESTROY_READY.has(element) ? 'kill' : 'full'}
+          clock={cardAnim}
+          impactAt={impactAt}
+          w={cardW}
+          h={cardH}
+        />
+      ) : diva ? (
         // ดีว่า: หางโน้ตดนตรี/ดาวแทนควัน + สปอตไลต์ส่องตามตั้งแต่ชาร์จจนชน
         <DivaTrail
           follow={ref}
@@ -4666,7 +4704,11 @@ const DUST = Array.from({ length: 22 }, (_, i) => ({ x: 8 + ((i * 37) % 84), y: 
  */
 function Ghost({ fx, onDone }: { fx: Extract<Fx, { kind: 'ghost' }>; onDone: () => void }) {
   const destroy = fx.mode === 'destroy';
-  const total = destroy ? GHOST_MS.destroy : GHOST_MS.deplete;
+  /** Big ทำลายผู้ป้องกัน: ภาพการ์ดถูกทำลายเฉพาะธาตุ (ElementFx.tsx) · ธาตุที่ยังไม่มี = ภาพแตกแบบเดิม */
+  const elementKill = destroy && fx.element && fx.boom && ELEMENT_DESTROY_READY.has(fx.element) ? fx.element : null;
+  /** เวลาของภาพการ์ดถูกทำลายเฉพาะธาตุ (เดินตามเสียงระเบิดจริง) */
+  const et = fx.boom ? elementGhostTimes(fx.boom) : null;
+  const total = destroy ? (et ? et.total : GHOST_MS.destroy) : GHOST_MS.deplete;
   const [shown, setShown] = useState(!fx.hiddenUntilStart || fx.delay === 0);
   useEffect(() => {
     if (shown) return;
@@ -4702,7 +4744,7 @@ function Ghost({ fx, onDone }: { fx: Extract<Fx, { kind: 'ghost' }>; onDone: () 
   const soul = destroy
     ? { core: '#fff7ed', mid: '#fb923c', glow: 'rgba(251,146,60,0.9)' }
     : { core: '#eef2ff', mid: '#818cf8', glow: 'rgba(129,140,248,0.9)' };
-  const soulAt = destroy ? GHOST_MS.destroyBreak : GHOST_MS.depleteGather;
+  const soulAt = elementKill && et ? et.end : destroy ? GHOST_MS.destroyBreak : GHOST_MS.depleteGather;
   const vars = { '--dx': `${to.dx}px`, '--dy': `${to.dy}px` } as React.CSSProperties;
   const [cx, cy] = SHARD_CENTER;
   /**
@@ -4726,7 +4768,22 @@ function Ghost({ fx, onDone }: { fx: Extract<Fx, { kind: 'ghost' }>; onDone: () 
               : {}),
           }}
         >
-          {destroy ? (
+          {elementKill === 'Fire' || elementKill === 'Water' ? (
+            // รอยร้าวขึ้นทันทีตอนเสียงระเบิดเริ่ม → แตกตามรอยตอนตูม (เดินตามเสียงจริง: elementGhostTimes)
+            <CardShatter variant={elementKill === 'Water' ? 'water' : 'fire'} start={D} times={et!} w={cardW} h={cardH} rotDeg={(lying ? 90 : 0) + (!fx.upright && upsideFor(fx.owner) ? 180 : 0)} push={fx.push} face={() => <CardFace def={def} />} />
+          ) : destroy && !fx.upright ? (
+            // การ์ดบนสนามถูกทำลาย (ทั่วไป): มาตรฐานเดียวกัน (ร้าวทันที → สว่างขึ้น → แตกตามรอย) ต่างแค่ตอนแตก = แสงขาวทอง · ร้าวตรงจังหวะชน (hitLead)
+            <CardShatter
+              variant="plain"
+              start={D}
+              times={{ crack: -(fx.hitLead ?? 0), ignite: 0, peak: GHOST_MS.destroyBreak, end: GHOST_MS.destroyBreak + 650, pops: [], total: GHOST_MS.destroy }}
+              w={cardW}
+              h={cardH}
+              rotDeg={(lying ? 90 : 0) + (upsideFor(fx.owner) ? 180 : 0)}
+              push={fx.push}
+              face={() => <CardFace def={def} />}
+            />
+          ) : destroy ? (
             <>
               {/* การ์ดสั่น + รอยร้าว แล้วหายไปตอนแตก */}
               <div className="absolute inset-0" style={{ animation: `fx-g-crack-card ${GHOST_MS.destroyBreak}ms ${D}ms linear both` }}>

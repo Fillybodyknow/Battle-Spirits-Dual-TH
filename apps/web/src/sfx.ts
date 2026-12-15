@@ -72,7 +72,45 @@ export type SfxName =
   /** โยนเหรียญตัดสินใครเริ่มก่อน (จุดเหรียญตกอยู่ที่ ~780ms) */
   | 'coin'
   | 'win'
-  | 'error';
+  | 'error'
+  /** ผู้โจมตีวิ่งชน ตามสีของผู้โจมตี (Big = Master Rare ขึ้นไป หรือ BP ตอนชน ≥ 15000) · ท้ายไฟล์มีเสียงการ์ดระเบิด (ดู ATTACK_CUES) · ไม่มีไฟล์ = เสียงวิ่งชนแบบเดิม */
+  | AttackSfx;
+
+/** ธาตุของการโจมตี (ตามสีแรกของผู้โจมตี) · ใช้ทั้งเสียงวิ่งชนและ FX ธาตุ (ElementFx.tsx) */
+export type AttackElement = 'Fire' | 'Water' | 'Wind' | 'Light' | 'Dark' | 'Divine';
+export type AttackSfx = `attack${AttackElement}${'' | 'Big'}`;
+
+/**
+ * จังหวะในไฟล์เสียงวิ่งชน (วินาที · อ่านจากกราฟเสียง): ไฟล์ = เสียงธาตุ → เสียงชน → เสียงการ์ดระเบิด
+ * hit = เสียงชนเริ่ม (ตั้งให้ตรงจังหวะการ์ดชน) · cut = เสียงระเบิดเริ่ม (ผู้ป้องกันถูกทำลาย = ภาพแตกเลื่อนไปตรงนี้ · ไม่มีใครถูกทำลาย = หยุดเสียงตรงนี้)
+ * ไม่มี cut = ไฟล์ไม่มีเสียงระเบิด · เปลี่ยนไฟล์เสียงชุดนี้ต้องวัดค่าใหม่
+ */
+export const ATTACK_CUES: Record<AttackSfx, { hit: number; cut?: number }> = {
+  // 0–1.28 น้ำไหล → 1.30 ดังขึ้นทันทีจนสุดไฟล์ = ชน (ไม่มีช่วงระเบิดแยก) · เดิม 0.46/1.25 ผิด
+  attackWater: { hit: 1.3 },
+  // 0.36–1.1 ชาร์จ → 1.16–1.48 เงียบลง (พุ่ง) → 1.50 ชน → 1.86 ระเบิด (โครงเดียวกับ FireBig) · เดิม 0.68/1.80 ผิด
+  attackWaterBig: { hit: 1.5, cut: 1.86 },
+  attackWind: { hit: 0.6, cut: 1.38 },
+  attackWindBig: { hit: 0.68, cut: 1.62 },
+  attackFire: { hit: 0.33 },
+  // 0.22–0.86 ชาร์จดังขึ้น → 0.88–0.98 เงียบลง (พุ่ง) → 1.00 ดังขึ้นทันที = ชน (เจ้าของโปรเจกต์รายงาน: เดิม 0.20 ไม่ใช่ช่วงชน)
+  attackFireBig: { hit: 1.0, cut: 1.68 },
+  attackLight: { hit: 0.3 },
+  attackLightBig: { hit: 0.12, cut: 1.2 },
+  attackDark: { hit: 0.18, cut: 0.9 },
+  attackDarkBig: { hit: 0.6, cut: 1.5 },
+  attackDivine: { hit: 0.75, cut: 1.33 },
+  attackDivineBig: { hit: 0.1, cut: 1.43 },
+};
+/** เสียงระเบิดในไฟล์ดังหลังเสียงชนกี่ ms (ไม่มีเสียงระเบิด = 0) */
+export const attackBoomLag = (name: AttackSfx): number => {
+  const c = ATTACK_CUES[name];
+  return c.cut === undefined ? 0 : Math.round((c.cut - c.hit) * 1000);
+};
+/** สีการ์ด → ธาตุ (เหลือง = Divine เจ้าของโปรเจกต์กำหนด) */
+const ATTACK_ELEMENT: Record<string, AttackElement> = { red: 'Fire', blue: 'Water', green: 'Wind', yellow: 'Divine', purple: 'Dark', white: 'Light' };
+export const attackElementOf = (color: string | undefined): AttackElement | null => (color && ATTACK_ELEMENT[color]) || null;
+export const attackSfxName = (element: AttackElement, big: boolean): AttackSfx => `attack${element}${big ? 'Big' : ''}`;
 
 const files = import.meta.glob('../../../assets/sounds/*.{mp3,wav,ogg}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 /** ไฟล์ของแต่ละเสียง: `<ชื่อ>.wav` หรือหลายแบบ `<ชื่อ>-1.wav`, `<ชื่อ>-2.wav` … (สุ่มเล่นทีละแบบ ไม่ให้ซ้ำซาก) */
@@ -471,7 +509,59 @@ const SYNTH: Record<SfxName, (t: number) => void> = {
     tone(t, 220, 0.12, { type: 'square', gain: 0.08 });
     tone(t + 0.13, 180, 0.18, { type: 'square', gain: 0.08 });
   },
+  // เสียงวิ่งชนตามธาตุ: ใช้เฉพาะเมื่อมีไฟล์ (hasSfxFile) · กันพลาด = เสียงชนแบบเดิม
+  ...(Object.fromEntries(Object.keys(ATTACK_CUES).map((k) => [k, (t: number) => SYNTH.impact(t)])) as Record<AttackSfx, (t: number) => void>),
 };
+
+/**
+ * รูปทรงของเสียงระเบิดท้ายไฟล์เสียงวิ่งชน (ms นับจาก cue.cut) · อ่านจากไฟล์ที่ถอดรหัสไว้แล้ว (preloadSfx) → ภาพการ์ดถูกทำลายตามเสียงจริง
+ * peak = ตูมดังสุด · end = เสียงจบ (เบาลงเกิน 24 dB จากจุดดังสุด) · pops = เสียงปะทุย่อยหลังตูม
+ * ยังไม่ได้ถอดรหัส / ไม่มีไฟล์ = null (ผู้เรียกใช้ค่ากลาง)
+ */
+/** impact = เสียงชน (ms นับจาก cut · ติดลบ) = จังหวะการ์ดชน */
+export type BoomShape = { impact: number; peak: number; end: number; pops: number[] };
+const boomShapes = new Map<string, BoomShape>();
+export function attackBoomShape(name: AttackSfx): BoomShape | null {
+  const cut = ATTACK_CUES[name].cut;
+  const url = FILE[name]?.[0];
+  if (cut === undefined || !url) return null;
+  const hit = boomShapes.get(url);
+  if (hit) return hit;
+  const buf = buffers.get(url);
+  if (!buf) return null;
+  const sr = buf.sampleRate;
+  const win = Math.round(sr * 0.01);
+  const from = Math.round(cut * sr);
+  const ch = buf.getChannelData(0);
+  const db: number[] = [];
+  for (let i = from; i + win <= ch.length; i += win) {
+    let sum = 0;
+    for (let j = i; j < i + win; j++) sum += ch[j]! * ch[j]!;
+    db.push(10 * Math.log10(sum / win + 1e-12));
+  }
+  if (db.length < 5) return null;
+  // ตูม = ดังสุดในช่วง 0.4 วิแรก · จบ = ช่องสุดท้ายที่ยังดังกว่า (ดังสุด − 24 dB)
+  let pk = 0;
+  for (let i = 0; i < Math.min(db.length, 40); i++) if (db[i]! > db[pk]!) pk = i;
+  const top = Math.max(...db);
+  let end = db.length - 1;
+  while (end > pk && db[end]! < top - 24) end--;
+  // เสียงปะทุ: ยอดเฉพาะที่ (ดังกว่าข้าง ๆ ±30 ms) ไม่เบากว่าดังสุดเกิน 7 dB ห่างกันอย่างน้อย 60 ms
+  const pops: number[] = [];
+  for (let i = pk + 4; i < end - 1; i++) {
+    const v = db[i]!;
+    if (v < top - 7) continue;
+    let local = true;
+    for (let j = Math.max(0, i - 3); j <= Math.min(db.length - 1, i + 3); j++) if (db[j]! > v) local = false;
+    if (local && (pops.length === 0 || i * 10 - pops[pops.length - 1]! >= 60)) pops.push(i * 10);
+  }
+  const shape = { impact: -Math.round((cut - ATTACK_CUES[name].hit) * 1000), peak: pk * 10, end: (end + 1) * 10, pops: pops.slice(0, 14) };
+  boomShapes.set(url, shape);
+  return shape;
+}
+
+/** มีไฟล์เสียงของชื่อนี้เอง (ไม่นับไฟล์ที่ยืมผ่าน ALIAS) */
+export const hasSfxFile = (name: SfxName): boolean => !!FILE[name]?.length;
 
 // ---------------------------------------------------------------- play
 
@@ -532,7 +622,14 @@ function audibleEnd(buf: AudioBuffer): number {
 }
 
 /** ตัวเลือกการเล่น · fillMs = เสียงต้องลากยาวถึงเวลานี้: ไฟล์สั้นกว่า = หลังหัวเสียงค่อย ๆ ยืดช้าลง (แบบสโลว์โมชัน) ให้ไม่มีช่วงเงียบ */
-export type SfxOptions = { fillMs?: number };
+export type SfxOptions = {
+  fillMs?: number;
+  /** เริ่มเล่นจากวินาทีนี้ของไฟล์ (ข้ามต้นไฟล์) */
+  offset?: number;
+  /** หยุดที่วินาทีนี้ของไฟล์ (เฟดออก STOP_FADE วิก่อนถึง) */
+  stopAt?: number;
+};
+const STOP_FADE = 0.1;
 /** สโลว์ของ fillMs: เล่นความเร็วจริง head วิ → ลดความเร็วถึง rate ภายใน ramp วิ → เฟดหาย fade วิก่อนครบ fillMs (ปรับฟีลสโลว์ที่นี่) */
 const FILL_SLOW = { head: 0.3, rate: 0.45, ramp: 0.5, fade: 0.35 };
 
@@ -575,13 +672,26 @@ async function playFile(name: SfxName, url: string, opts?: SfxOptions) {
       stopAt = t0 + fill + 0.05;
     }
   }
+  // ตัดท้ายไฟล์ (เช่น เสียงวิ่งชนที่ไม่มีใครถูกทำลาย = ไม่เล่นเสียงระเบิดท้ายไฟล์) · เวลาจริงยืดตาม playbackRate
+  const offset = Math.max(0, opts?.offset ?? 0);
+  if (opts?.stopAt !== undefined && out === s && opts.stopAt > offset) {
+    const t0 = c.currentTime;
+    const rate = s.playbackRate.value || 1;
+    const end = t0 + (opts.stopAt - offset) / rate;
+    const g = c.createGain();
+    g.gain.setValueAtTime(1, Math.max(t0, end - STOP_FADE));
+    g.gain.linearRampToValueAtTime(0.0001, end);
+    s.connect(g);
+    out = g;
+    stopAt = end + 0.05;
+  }
   if (out !== s) out.connect(master!);
   else s.connect(master!);
   if (slow) {
     playing.add(s);
     s.onended = () => playing.delete(s);
   }
-  s.start();
+  s.start(0, offset);
   if (stopAt) s.stop(stopAt);
 }
 

@@ -87,6 +87,14 @@ const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
       for (let i = 0; i < 4; i++) hand('p2', FILLER);
     },
   },
+  attacksfx: {
+    title: 'เสียงวิ่งชนตามสี (Rare ลงมา BP < 15000 · ไฟล์ปกติ)',
+    setup: (s, put, hand) => attackSfxSetup(put, hand, ATTACK_PLAIN),
+  },
+  attacksfxbig: {
+    title: 'เสียงวิ่งชนตามสี (Master Rare ขึ้นไป · ไฟล์ Big)',
+    setup: (s, put, hand) => attackSfxSetup(put, hand, ATTACK_BIG),
+  },
   myouou: {
     title: 'ไร้ผลจากความสามารถถาวร (เมียวโอดาบแดง)',
     setup: (s, put, hand) => {
@@ -341,6 +349,21 @@ function under(s: GameState, hand: Hand, hostId: string, n: number): void {
     s.players[owner].hand = s.players[owner].hand.filter((x) => x !== id);
     s.cards[hostId]!.under = [...(s.cards[hostId]!.under ?? []), id];
   }
+}
+
+/**
+ * สนามทดลองเสียงวิ่งชนตามสี: ผู้เล่น 1 มีผู้โจมตีครบ 6 สี (แดง ม่วง เขียว ขาว เหลือง ฟ้า)
+ * ผู้เล่น 2 ป้องกันด้วยมุฉะดาริว (BP ต่ำ) = ผู้ป้องกันแตก → ได้ยินเสียงระเบิดท้ายไฟล์ตรงจังหวะแตก
+ * สนาม Rare ลงมา: เลือกตัวที่ BP Lv1 ต่ำกว่า 15000 (ไม่งั้นได้เสียง Big)
+ * ป้องกันด้วยไดดาระโบทชิ (BP 20000) = ผู้โจมตีแพ้ฝ่ายเดียว → เสียงหยุดก่อนช่วงระเบิด · ไม่ป้องกัน = เข้าไลฟ์ (เสียงวิ่งชนแบบเดิม)
+ */
+const ATTACK_PLAIN = ['สัตว์ลาวา โวลรัส', 'ฟลูออไรต์-ดราก้อน', 'เอลเดอร์มูส', 'โมร็อคลิซาร์ด', 'นูริคาเบะ', 'นอติลัส-โกเล็ม'];
+const ATTACK_BIG = ['ม้าศึกลำดับที่ห้า ซาราเบลด', 'ยักษ์หน้ามังกร บิรันบะ', 'ราชาสัตว์กระโดดลำดับที่หก ไลโอ-บิท', 'เจ้าหญิงสงครามเพลิงแดง บรุนฮิลเด', '[สี่แม่มดแห่งสถาบัน] ฟลาม-แซนดรีอา', 'ปรมาจารย์ดาบใหญ่ อีเกิลเลน'];
+function attackSfxSetup(put: Put, hand: Hand, attackers: string[]): void {
+  for (const n of attackers) put('p1', n, 1);
+  put('p2', 'ไดดาระโบทชิ', 1);
+  for (let i = 0; i < 6; i++) put('p2', FILLER, 1);
+  for (let i = 0; i < 4; i++) hand('p2', FILLER);
 }
 
 let seq = 0;
