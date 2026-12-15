@@ -13,6 +13,7 @@ import { LevelChip, useSeatLevel } from './LevelBadge';
 import { setTouchInspected, useLastInputTouch, useTouchInspected } from '../touch';
 import { useShownLife } from './useHeld';
 import { SeatPing } from './NetStatus';
+import { ClockBadge } from './MatchClock';
 import { t } from '../i18n';
 import { cardName, effectText } from '../i18n/cards';
 
@@ -69,6 +70,7 @@ export function PlayerPlate({ player, corner }: { player: PlayerId; corner: 'bot
           <span className="text-xs font-black tracking-widest text-slate-400">LIFE</span>
           <span className="text-3xl leading-tight font-black text-white tabular-nums drop-shadow">{life}</span>
           <span className="text-xs text-slate-400">· {t('มือ {n}', { n: hand })}</span>
+          <ClockBadge player={player} align={bottom ? 'left' : 'right'} />
         </div>
       </div>
     </div>

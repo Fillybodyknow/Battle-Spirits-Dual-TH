@@ -11,7 +11,7 @@ crop = tuple(int(v) for v in sys.argv[5].split(',')) if len(sys.argv) > 5 and sy
 t_from = int(sys.argv[6]) if len(sys.argv) > 6 else 0
 t_to = int(sys.argv[7]) if len(sys.argv) > 7 else 10 ** 9
 HIT_MS = 1700 * 0.49
-CUE_HIT = {'attackWater': 1.3, 'attackWaterBig': 1.5, 'attackWind': .6, 'attackWindBig': .68, 'attackFire': .33, 'attackFireBig': 1.0, 'attackLight': .3, 'attackLightBig': .12, 'attackDark': .18, 'attackDarkBig': .6, 'attackDivine': .75, 'attackDivineBig': .1}
+CUE_HIT = {'attackWater': .5, 'attackWaterBig': .72, 'attackWind': .62, 'attackWindBig': .74, 'attackFire': .33, 'attackFireBig': 1.0, 'attackLight': .43, 'attackLightBig': .5, 'attackDark': .2, 'attackDarkBig': .63, 'attackDivine': .79, 'attackDivineBig': .88}
 meta = sorted(json.load(open(os.path.join(cap, 'meta.json'))), key=lambda x: x[1])
 ch = json.load(open(os.path.join(cap, 'charge.json')))
 tmp = os.path.join(cap, '_vid')
@@ -34,6 +34,8 @@ while t <= end:
 name = ch['sound']['name']
 start = ch['startMs'] + HIT_MS - CUE_HIT[name] * 1000 - t_from + float(os.environ.get('AV_SHIFT', '0'))  # ms ของเวลาจริง นับจากต้นวิดีโอ
 af = []
+# ATTACK_CUES.stop (sfx.ts): เกมหยุดเสียงที่วินาทีนี้ของไฟล์ (เฟดออก 0.1 วิ) · ตัดก่อน adelay/atrim
+STOP = {'attackWater': 1.26, 'attackWind': 1.42, 'attackDark': 0.98}
 if start >= 0:
     af.append(f'adelay={int(start * slow)}|{int(start * slow)}')
 else:
@@ -44,7 +46,33 @@ if slow != 1:
     while r < 0.5:
         af.insert(0, 'atempo=0.5'); r /= 0.5
     af.insert(0, f'atempo={r:.4f}')
-subprocess.run([FF, '-v', 'error', '-y', '-framerate', '30', '-i', os.path.join(tmp, '%05d.jpg'), '-i', os.path.join(snd, name + '.mp3'),
-                '-filter:a', ','.join(af), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-c:a', 'aac', '-b:a', '160k', '-shortest' if False else '-y', out], check=True)
+# ตัดตาม STOP ก่อนทุกฟิลเตอร์ (เวลาในไฟล์จริง)
+if name in STOP:
+    af.insert(0, f"afade=t=out:st={STOP[name] - 0.1:.3f}:d=0.1,atrim=end={STOP[name]:.3f}")
+# การ์ดถูกทำลายแบบมาตรฐาน: เสียง impact (+60 ms) + shatter (+GHOST_MS.destroyBreak 600 ms) แยกจากไฟล์วิ่งชน (เวลาจาก cap.mjs ghostMs)
+extra = []
+# ATTACK_CUES.noShatter (sfx.ts): ไม่มีเสียงแตกซ้อน
+NOSHATTER = {'attackDivine'}
+for g in ([] if name in NOSHATTER else ch.get('ghostMs', [])):
+    for nm, off in (('impact', 60), ('shatter', int(os.environ.get('BREAK', '600')))):
+        p = next((os.path.join(snd, nm + e) for e in ('.wav', '.mp3') if os.path.exists(os.path.join(snd, nm + e))), None)
+        if p: extra.append((p, g + off - t_from))
+inputs = ['-i', os.path.join(tmp, '%05d.jpg'), '-i', os.path.join(snd, name + '.mp3')]
+graph = [f"[1:a]{','.join(af)}[a0]"]
+for i, (p, at) in enumerate(extra):
+    inputs += ['-i', p]
+    d = max(0, int(at * slow))
+    ef = []
+    if slow != 1:
+        r = 1 / slow
+        while r < 0.5:
+            ef.append('atempo=0.5'); r /= 0.5
+        ef.append(f'atempo={r:.4f}')
+    ef.append(f'adelay={d}|{d}')
+    graph.append(f"[{i + 2}:a]{','.join(ef)}[a{i + 1}]")
+mix = ''.join(f'[a{i}]' for i in range(len(extra) + 1))
+graph.append(f'{mix}amix=inputs={len(extra) + 1}:normalize=0[aout]')
+subprocess.run([FF, '-v', 'error', '-y', '-framerate', '30', *inputs, '-filter_complex', ';'.join(graph), '-map', '0:v', '-map', '[aout]',
+                '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-c:a', 'aac', '-b:a', '160k', out], check=True)
 shutil.rmtree(tmp, ignore_errors=True)
 print(out, k, 'frames', f'sound at {start:.0f} ms')

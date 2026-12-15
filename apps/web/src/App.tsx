@@ -28,6 +28,7 @@ import { usePrefs } from './prefs';
 import { GameDataAsk, GameDataPill } from './components/GameDataUi';
 import { NetWarning } from './components/NetStatus';
 import { AfkWatch } from './components/AfkWatch';
+import { ClockDriver } from './components/MatchClock';
 import { t } from './i18n';
 import { ReportButton } from './components/ReportDialog';
 import { FriendToasts } from './components/Friends';
@@ -441,6 +442,7 @@ function GameScreen() {
       {/* ออนไลน์: หลุด / ส่งแล้วรอนาน / คู่แข่งไม่ตอบสนอง */}
       <NetWarning />
       <AfkWatch />
+      <ClockDriver />
       <FlashCue />
       <GfxNotice />
       <PlayerPlate player={bottom} corner="bottom-left" />

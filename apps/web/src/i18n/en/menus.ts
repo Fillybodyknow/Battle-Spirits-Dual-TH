@@ -455,4 +455,16 @@ export const MENUS: Record<string, string> = {
   'คัดลอกไปที่เด็คของฉันแล้ว': 'Copied to My Decks',
   'คัดลอกเด็ค': 'Copy deck',
   'แตะเพื่อไปต่อ': 'Tap to continue',
+  // ---------------------------------------------------------------- นาฬิกาจับเวลา / Banlist ในห้อง
+  'นาฬิกาจับเวลา': 'Match clock',
+  'เวลารวมต่อฝ่าย · จบเทิร์นของตัวเองได้เพิ่ม {inc} วิ · ใช้ในเทิร์นเดียวได้ไม่เกิน {cap} วิ · หมดเวลา = แพ้': 'Total time per player · +{inc}s when you end your turn · max {cap}s in one turn · time out = lose',
+  '{n} วิ': '{n}s',
+  'ไม่จำกัดเวลา': 'No time limit',
+  'ใช้ Banlist': 'Use Banlist',
+  'ปิด = เด็คที่มีการ์ดเกินจำนวนตาม Banlist ใช้ในห้องนี้ได้ (ขึ้นป้ายในรายการห้อง)': 'Off = decks over the Banlist limits can be used in this room (shown in the room list)',
+  'จับเวลา {n} วิ': 'Clock {n}s',
+  'ไม่ใช้ Banlist': 'No Banlist',
+  'เด็คที่เลือกผิดกติกาของห้องนี้ (Banlist) · เปลี่ยนเด็คก่อนกดพร้อม': "Your deck breaks this room's rules (Banlist) · change decks before getting ready",
+  'เด็คนี้ผิดกติกาของห้อง (Banlist) ใช้ดวลในห้องนี้ไม่ได้ · เปลี่ยนเด็คก่อน': "This deck breaks the room's rules (Banlist) and can't duel here · change decks first",
+  'เด็คนี้ผิดกติกา (Banlist) ใช้ใน Casual Match ไม่ได้ · เปลี่ยนเด็คก่อน': "This deck breaks the Banlist and can't be used in Casual Match · change decks first",
 };

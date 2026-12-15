@@ -32,6 +32,34 @@ Fantasy trading card game sound effect, polished mobile game quality, punchy and
 
 **ฟังเทียบก่อนเลือก:** `whoosh` ต้องเบากว่า `swish` (ประกาศโจมตี) และไม่ทับ `place` ที่ตามมาทันที · `impact` เล่นพร้อม `bigdamage` บ่อย ให้เป็นหัวกระแทกสั้น ๆ ส่วนเสียงทุ้มยาวให้ `bigdamage` ทำ
 
+## ใหม่: `soulClash` ฉากเปิดเกม โซลคอร์สองฝั่งชนกัน (2026-12-16 · เดิมใช้ `impact` = การ์ดกระแทกโต๊ะ ไม่เข้ากับภาพ)
+
+ภาพ: โซลคอร์ฟ้า (ซ้าย) กับแดง (ขวา) พุ่งโค้งเข้ากลางจอ **เร่งความเร็วขึ้นเรื่อย ๆ 0.88 วิ** → **ชนกัน**: แสงวาบ + คลื่นกระแทกเป็นวง + สายฟ้าแตกออก 0.36 วิ + จอสั่น → (ต่อด้วยวงเวทย์เกิดขึ้น)
+ไฟล์ทำเสียงพุ่งเข้ามานำหน้าได้ → บอกเวลาจุดชนในไฟล์ (เช่น 0.85 วิ) แล้วใส่ใน `SFX_HIT_AT.soulClash` (sfx.ts) เกมจะเริ่มเล่นก่อนให้จุดชนตรงภาพ · ยังไม่มีไฟล์ = เสียงสังเคราะห์ (ชนอย่างเดียว)
+**ห้ามเสียงการ์ด / โลหะ / แก้วแตก** · ห้ามเสียงร้อง · หางสั้น (เสียงวงเวทย์ / เบสทุ้ม `gateDrone` เล่นต่อทันที)
+
+| ไฟล์ | ยาว | Influence | Prompt |
+|---|---|---|---|
+| `soulClash-1` | 1.6s | 50% | Two glowing magical energy orbs streak in from opposite sides, a rising accelerating whoosh with humming energy, then they violently collide at about 0.9 seconds: a bright crackling energy burst with sizzling electric lightning and a deep shockwave thump, quick decay, no card, no metal, no glass |
+| `soulClash-2` | 1.6s | 50% | Blue and red spirit energy rushing toward each other with a swelling whoosh, then a sharp explosive energy clash at the midpoint, electric arcs crackling outward and a punchy low boom, tight short tail, no music, no voice, no glass shattering |
+
+**ฟังเทียบก่อนเลือก:** จุดชนต้องชัดเป็นจังหวะเดียว (ไม่เป็นชุดระเบิดยาว) · หลังชนต้องเงียบลงเร็ว ไม่บังเสียงช่วงวงเวทย์
+
+## ใหม่: `negate` การ์ดไร้ผล (2026-12-16 · เสียงเดิม = แตก + สูญสลาย ชวนสับสนกับถูกทำลาย)
+
+เล่นตอนเมจิค/เบิร์สไร้ผล และการ์ดบนสนามสูญเสียเอฟเฟกต์ ภาพ: การ์ดยกขึ้น → **ไฟฟ้าช็อตในการ์ด ~1.1 วิ** → **การ์ดดับเป็นสีเทา** (เริ่มที่ ~0.35 วิของไฟล์)
+ยังไม่มีไฟล์ = เสียงสังเคราะห์ (`negateSynth` ใน sfx.ts) · วางไฟล์ `negate.mp3` = ใช้แทนทันที · หลายแบบ `negate-1`, `negate-2`
+**ห้ามมีเสียงแก้วแตก / ระเบิด / กระแทกทุ้ม** (ต้องแยกจากการ์ดถูกทำลายให้ออก) · ต้นไฟล์ไม่มีช่วงเงียบ (ช็อตเริ่มทันที)
+
+| ไฟล์ | ยาว | Influence | Prompt |
+|---|---|---|---|
+| `negate-1` | 0.8s | 60% | Violent electric short circuit, instant loud zap and aggressive sparking crackle, then an abrupt fast power cut that drops out sharply, snappy and tight, no glass shattering, no explosion, no slow fade |
+| `negate-2` | 0.8s | 60% | Sharp magical energy surge instantly blocked, harsh electric jolt with rapid sizzling sparks, then a quick hard electrical shutdown, punchy and fast, no breaking sound, no boom, no reverb tail |
+
+(รอบแรก 1.2s / 45% "descending power-down whine" ได้เสียงเอื่อยเกินไป · เจ้าของโปรเจกต์ 2026-12-16)
+
+**ฟังเทียบก่อนเลือก:** ต้องฟังเป็น "ไฟดับ / พลังหมด" ไม่ใช่ "แตก" · ไม่ทับเสียง `swish` (การ์ดยกขึ้น) ที่เล่นก่อนหน้าเล็กน้อย
+
 ## ใหม่: `lethalRing` วงระเบิดตอน Life เป็น 0 (2026-12-09)
 
 เล่นตรงจังหวะที่ Life ของคนแพ้หมด (ทั้งโจมตีตรงและเอฟเฟกต์) พร้อมวงระเบิดใหญ่ที่จุดชน แล้วภาพเข้าสโลว์โมชัน

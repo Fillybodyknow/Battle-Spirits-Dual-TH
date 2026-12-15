@@ -380,6 +380,24 @@ describe('Booster Set 24 (BS29 ขาว)', () => {
     expect(deck - s.players.p2.deck.length).toBe(2);
   });
 
+  it('อัลติเมท กริฟฟอน [รวมร่าง]: U Trigger ที่เพิ่มทำทีละครั้ง เอฟเฟกต์ที่เกิดจากครั้งก่อน (ไฮเปอร์โนวา-ดราก้อน) ทำจบก่อนครั้งถัดไป (Q193592 / Q193622)', () => {
+    let s = setup();
+    const ult = put(s, 'p1', no('อัลติเมท กริฟฟอน'), 2); // Lv4
+    brave(s, ult, no('โล่เกราะสิงห์ เรกูลัส'));
+    put(s, 'p1', no('ซีฮอร์ส แทงเกอร์'), 2); // เจ็มม่วง 1
+    const hn = put(s, 'p1', no('ไฮเปอร์โนวา-ดราก้อน'), 1);
+    put(s, 'p2', DARIU, 3);
+    // ใบบนสุดเด็คคู่แข่งคอสต์ต่ำ = ฮิต
+    top(s, 'p2', DARIU);
+    top(s, 'p2', DARIU);
+    const from = s.log.length;
+    s = attack(toAttack(s), ult);
+    for (let i = 0; i < 20 && s.choice; i++) s = settle(s);
+    const ev = s.log.slice(from).map((e) => (e.type === 'milled' ? 'U' : e.type === 'effectResolving' && e.cardId === hn ? 'H' : '')).filter(Boolean);
+    // U Trigger ฮิต → ไฮเปอร์โนวาทำงาน → U Trigger ครั้งถัดไป (ไม่ใช่ U U H H)
+    expect(ev.slice(0, 3)).toEqual(['U', 'H', 'U']);
+  });
+
   it('ฟ็อกซ์เซเบอร์: ถูกวางที่แทรชโดย U Trigger ของคู่แข่ง = Guard แล้วขึ้นมือ', () => {
     let s = setup();
     const ult = put(s, 'p1', no('อัลติเมท ดาร์ก-ไทรันโนซอรัส'), 1);

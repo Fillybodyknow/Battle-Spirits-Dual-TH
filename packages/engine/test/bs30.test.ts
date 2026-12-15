@@ -760,6 +760,16 @@ describe('BS30 ฟ้า (BS39)', () => {
     expect(s.players.p2.field).toContain(leo);
   });
 
+  it('เอแคลร์-ชิฟฟอน Accel "ในเทิร์นนี้ ทั้งหมดของคู่แข่ง BP-13000": ตัวที่ลงสนามทีหลังในเทิร์นนั้นก็โดน · Ultra Shield เหลืองกันได้ (ผู้เล่นรายงาน 86.9.1)', () => {
+    let s = setup();
+    const ec = card(s, 'p1', B('เทพภูตอาหารเลิศรส เอแคลร์-ชิฟฟอน'), 'hand');
+    s = resolve(accel(s, ec));
+    const late = put(s, 'p2', B('สัตว์ดีเดือดลำดับที่หก โยโรอิไซเดอร์'), 4); // Lv3 BP 12000 → 0
+    const shield = put(s, 'p2', B('ชิลด์ไรนอส'), 1); // Ultra Shield แดง/เหลือง/ฟ้า
+    expect(currentBp(s, db, late)).toBe(0);
+    expect(currentBp(s, db, shield)).toBeGreaterThan(0);
+  });
+
   it('ใบเรือ: สปิริตคอสต์ ≤3 ของผู้เล่นทุกคนโจมตีไม่ได้', () => {
     let s = setup();
     put(s, 'p2', B('เรือรบโบราณที่ยังไม่สมบูรณ์ : ใบเรือ'), 0);

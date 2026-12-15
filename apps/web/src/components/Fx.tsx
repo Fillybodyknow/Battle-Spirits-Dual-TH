@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { portalRoot } from '../portal';
 import { isImagine, opponentOf, type GameState, type PlayerId } from '@bs/engine';
 import { cardArt, GEM_IMG } from '../assets';
-import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_MS, CUTIN_SLAM, castCards, fxSkippable, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, fieldScaleOf, GHOST_MS, elementGhostTimes, IMAGINE_POWER_MS, isFxBlocking, layoutRect, MILL_MS, millBreakAt, millDuration, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
+import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_MS, CUTIN_SLAM, castCards, fxSkippable, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, fieldScaleOf, GHOST_MS, elementGhostTimes, IMAGINE_POWER_MS, isFxBlocking, layoutRect, MILL_GHOST, millBreakAt, millDuration, millTiming, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
 import { CardBack, CardFace } from './CardFace';
 import { usePrefs } from '../prefs';
 import { setSfxTimeScale, sfx } from '../sfx';
@@ -65,7 +65,8 @@ function Banner({ fx, onDone }: { fx: Extract<Fx, { kind: 'banner' }>; onDone: (
   // เสียงเล่นตอนป้ายขึ้นจริง (ป้ายแสดงทีละอันตามคิว)
   useEffect(() => {
     if (!shown) return;
-    sfx(win ? 'win' : fx.tone === 'turn' ? 'turn' : fx.tone === 'step' ? 'step' : fx.tone === 'mini' ? 'tick' : 'burst');
+    // ป้าย ATTACK STEP = เสียงเข้าช่วงต่อสู้ (ป้าย step อื่นใช้เสียงเดิม)
+    sfx(win ? 'win' : fx.tone === 'turn' ? 'turn' : fx.tone === 'step' ? (fx.title === 'ATTACK STEP' ? 'battlePhase' : 'step') : fx.tone === 'mini' ? 'tick' : 'burst');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown]);
   if (!shown) return null;
@@ -4708,7 +4709,9 @@ function Ghost({ fx, onDone }: { fx: Extract<Fx, { kind: 'ghost' }>; onDone: () 
   const elementKill = destroy && fx.element && fx.boom && ELEMENT_DESTROY_READY.has(fx.element) ? fx.element : null;
   /** เวลาของภาพการ์ดถูกทำลายเฉพาะธาตุ (เดินตามเสียงระเบิดจริง) */
   const et = fx.boom ? elementGhostTimes(fx.boom) : null;
-  const total = destroy ? (et ? et.total : GHOST_MS.destroy) : GHOST_MS.deplete;
+  // การ์ดที่ถูกทิ้ง (upright: ฉากทิ้งเด็ค/ทิ้งจากมือ) แตกเร็วกว่าการ์ดบนสนามถูกทำลาย
+  const brk = fx.upright ? MILL_GHOST.brk : GHOST_MS.destroyBreak;
+  const total = destroy ? (et ? et.total : fx.upright ? MILL_GHOST.total : GHOST_MS.destroy) : GHOST_MS.deplete;
   const [shown, setShown] = useState(!fx.hiddenUntilStart || fx.delay === 0);
   useEffect(() => {
     if (shown) return;
@@ -4741,10 +4744,23 @@ function Ghost({ fx, onDone }: { fx: Extract<Fx, { kind: 'ghost' }>; onDone: () 
   const lying = fx.rect.w > fx.rect.h;
   const cardW = lying ? fx.rect.h : fx.rect.w;
   const cardH = lying ? fx.rect.w : fx.rect.h;
-  const soul = destroy
-    ? { core: '#fff7ed', mid: '#fb923c', glow: 'rgba(251,146,60,0.9)' }
-    : { core: '#eef2ff', mid: '#818cf8', glow: 'rgba(129,140,248,0.9)' };
-  const soulAt = elementKill && et ? et.end : destroy ? GHOST_MS.destroyBreak : GHOST_MS.depleteGather;
+  // ดวงวิญญาณลอยลงแทรช: สีเดียวกับระเบิด (มาตรฐาน = ขาว + ฟ้าอมเขียว · Big = สีธาตุ · เจ้าของโปรเจกต์กำหนด 2026-12-15: เดิมส้มทุกใบ ภาพรวมเลยดูส้ม)
+  const soul = !destroy
+    ? { core: '#eef2ff', mid: '#818cf8', glow: 'rgba(129,140,248,0.9)' }
+    : elementKill === 'Fire'
+      ? { core: '#fff7ed', mid: '#fb923c', glow: 'rgba(251,146,60,0.9)' }
+      : elementKill === 'Water'
+        ? { core: '#f0f9ff', mid: '#5ab4ff', glow: 'rgba(90,180,255,0.9)' }
+        : elementKill === 'Wind'
+          ? { core: '#f0fff4', mid: '#5ee39a', glow: 'rgba(94,227,154,0.9)' }
+          : elementKill === 'Dark'
+            ? { core: '#f5ecff', mid: '#b46cff', glow: 'rgba(180,108,255,0.9)' }
+            : elementKill === 'Light'
+              ? { core: '#fffef5', mid: '#ffe6a0', glow: 'rgba(255,230,160,0.9)' }
+              : elementKill === 'Divine'
+                ? { core: '#fff8e1', mid: '#ffc94d', glow: 'rgba(255,200,80,0.9)' }
+                : { core: '#f0fdfa', mid: '#96f0e1', glow: 'rgba(150,240,225,0.9)' };
+  const soulAt = elementKill && et ? et.end : destroy ? brk : GHOST_MS.depleteGather;
   const vars = { '--dx': `${to.dx}px`, '--dy': `${to.dy}px` } as React.CSSProperties;
   const [cx, cy] = SHARD_CENTER;
   /**
@@ -4768,9 +4784,9 @@ function Ghost({ fx, onDone }: { fx: Extract<Fx, { kind: 'ghost' }>; onDone: () 
               : {}),
           }}
         >
-          {elementKill === 'Fire' || elementKill === 'Water' ? (
+          {elementKill === 'Fire' || elementKill === 'Water' || elementKill === 'Wind' || elementKill === 'Dark' || elementKill === 'Light' || elementKill === 'Divine' ? (
             // รอยร้าวขึ้นทันทีตอนเสียงระเบิดเริ่ม → แตกตามรอยตอนตูม (เดินตามเสียงจริง: elementGhostTimes)
-            <CardShatter variant={elementKill === 'Water' ? 'water' : 'fire'} start={D} times={et!} w={cardW} h={cardH} rotDeg={(lying ? 90 : 0) + (!fx.upright && upsideFor(fx.owner) ? 180 : 0)} push={fx.push} face={() => <CardFace def={def} />} />
+            <CardShatter variant={elementKill === 'Water' ? 'water' : elementKill === 'Wind' ? 'wind' : elementKill === 'Dark' ? 'dark' : elementKill === 'Light' ? 'light' : elementKill === 'Divine' ? 'divine' : 'fire'} start={D} times={et!} w={cardW} h={cardH} rotDeg={(lying ? 90 : 0) + (!fx.upright && upsideFor(fx.owner) ? 180 : 0)} push={fx.push} face={() => <CardFace def={def} />} />
           ) : destroy && !fx.upright ? (
             // การ์ดบนสนามถูกทำลาย (ทั่วไป): มาตรฐานเดียวกัน (ร้าวทันที → สว่างขึ้น → แตกตามรอย) ต่างแค่ตอนแตก = แสงขาวทอง · ร้าวตรงจังหวะชน (hitLead)
             <CardShatter
@@ -4786,7 +4802,7 @@ function Ghost({ fx, onDone }: { fx: Extract<Fx, { kind: 'ghost' }>; onDone: () 
           ) : destroy ? (
             <>
               {/* การ์ดสั่น + รอยร้าว แล้วหายไปตอนแตก */}
-              <div className="absolute inset-0" style={{ animation: `fx-g-crack-card ${GHOST_MS.destroyBreak}ms ${D}ms linear both` }}>
+              <div className="absolute inset-0" style={{ animation: `fx-g-crack-card ${brk}ms ${D}ms linear both` }}>
                 <CardFace def={def} />
                 {/* สีแดง + รอยร้าว: เริ่มตอนถึงคิวแตกเท่านั้น (ก่อนหน้านั้นการ์ดดูปกติ เช่น ระหว่างรอการ์ดต้นเหตุเรืองแสง) */}
                 <div className="absolute inset-0" style={{ opacity: 0, animation: `ci-fade-in 120ms ${D}ms ease-out forwards` }}>
@@ -4834,7 +4850,7 @@ function Ghost({ fx, onDone }: { fx: Extract<Fx, { kind: 'ghost' }>; onDone: () 
                           { opacity: 1, transform: 'translate(0px, 0px) rotate(0deg) scale(1)' },
                           { opacity: 0, transform: `translate(${tx}px, ${ty}px) rotate(${rot}deg) scale(0.55)` },
                         ],
-                        { duration: 650, delay: D + GHOST_MS.destroyBreak, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' },
+                        { duration: 650, delay: D + brk, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' },
                       );
                     }}
                   >
@@ -4931,7 +4947,7 @@ function MillFx({ fx, onDone }: { fx: Extract<Fx, { kind: 'mill' }>; onDone: () 
           { transform: `translate(${dx * 0.4}px, ${dy * 0.4 - 40}px) scale(0.9) rotateY(90deg)`, opacity: 1, offset: 0.45 },
           { transform: 'translate(0, 0) scale(1) rotateY(0deg)', opacity: 1 },
         ],
-        { duration: MILL_MS.fly, delay: fx.delay + i * MILL_MS.show, easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'backwards' },
+        { duration: millTiming(n).fly, delay: fx.delay + i * millTiming(n).show, easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'backwards' },
       );
     });
     const timers = fx.cardIds.map((_, i) => setTimeout(() => setBroken(i + 1), fx.delay + millBreakAt(n, i)));

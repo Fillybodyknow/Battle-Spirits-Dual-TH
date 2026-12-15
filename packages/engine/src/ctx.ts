@@ -13,6 +13,8 @@ export interface Ctx {
   start?: GameState;
   /** loseLife ครั้งล่าสุด: ไลฟ์ลดจริงเท่าไร (หลังเพดานความเสียหาย) · queueLifeLostTriggers ใช้ค่านี้ */
   lastLifeLost?: { player: PlayerId; amount: number };
+  /** batch ของ trigger "เมื่อสปิริตของเราถูกทำลาย/สูญสลาย" นอกเอฟเฟกต์ (การต่อสู้ ฯลฯ) ใน action นี้ = ถูกทำลายพร้อมกัน (Q22359 · effects.ts lossBatch) */
+  destroyBatch?: number;
   /** มือก่อนเลือก (resolveChoice): ตรวจว่ามือเพิ่มขึ้นโดยเอฟเฟกต์ระหว่างใช้ผลการเลือก (effects.ts flushChoiceHands) */
   choiceHands?: { before: Record<PlayerId, Set<string>>; controller: PlayerId };
   /** BS29 เวอร์ทูสไอแลนด์: ผู้เล่นที่การ์ดในมือถูกทิ้ง (event discarded) ที่ยังไม่ได้ปลุก trigger ownHandDiscarded */

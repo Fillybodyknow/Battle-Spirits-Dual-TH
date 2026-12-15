@@ -13,6 +13,7 @@
  *   rooms/~index/<code>            เวลาที่ห้องมีความเคลื่อนไหวล่าสุด (ms) · ใช้ลบห้องค้าง (sweepRooms ใน store.ts)
  *   rooms/<code>/pings/<ที่นั่ง>   { ms, n } ปิงของที่นั่งนั้น (online/net.ts · ลบเองเมื่อหลุด)
  *   rooms/<code>/meta               { name, comment, listed, createdAt } ข้อมูลห้อง (Duel Room)
+ *   action มี _t (ms) = เวลาที่ผู้ส่งใช้คิดก่อนส่ง (นาฬิกาจับเวลา: online/clock.ts · engine ไม่อ่าน)
  *   lobby/<code>                    LobbyEntry: รายการห้องที่เปิดให้เห็น (ลบเมื่อห้องเต็ม/เจ้าของออก/หลุด)
  *
  * action เก็บเป็นสตริง JSON เพราะ Realtime Database ทิ้งค่า null และ array ว่าง
@@ -43,7 +44,26 @@ export interface RoomSetup {
   partnerDecks?: { p1?: string; p2?: string };
   /** ผู้เริ่มก่อนที่คนชนะการเสี่ยงเลือกแล้ว (ยังไม่มี = กำลังเลือก) */
   first?: PlayerId;
+  /** นาฬิกาจับเวลา (ไม่มี = ไม่จำกัดเวลา) · online/clock.ts */
+  clock?: ClockConfig;
 }
+
+/**
+ * นาฬิกาจับเวลา (วินาที): bank = เวลารวมต่อฝ่ายทั้งเกม · inc = ได้เพิ่มตอนจบเทิร์นของตัวเอง · turnCap = ใช้ในเทิร์นของตัวเองได้ไม่เกิน
+ * เวลาหมด / เกินเพดานเทิร์น = แพ้ (เจ้าของโปรเจกต์กำหนด 2026-12-16)
+ */
+export interface ClockConfig {
+  bank: number;
+  inc: number;
+  turnCap: number;
+}
+export const CLOCK_INC = 30;
+export const CLOCK_TURN_CAP = 300;
+/** ตัวเลือกเวลารวมตอนสร้างห้อง (0 = ไม่จำกัด) */
+export const CLOCK_CHOICES = [0, 300, 360, 420, 450] as const;
+export const clockConfig = (bank: number | undefined): ClockConfig | undefined => (bank ? { bank, inc: CLOCK_INC, turnCap: CLOCK_TURN_CAP } : undefined);
+/** Casual Match ใช้ 450 วิ เสมอ */
+export const CASUAL_CLOCK: ClockConfig = { bank: 450, inc: CLOCK_INC, turnCap: CLOCK_TURN_CAP };
 
 /** ข้อมูลห้องที่เจ้าของตั้งตอนสร้าง (Duel Room) */
 export interface RoomMeta {
@@ -68,6 +88,10 @@ export interface LobbyEntry {
   max?: number;
   /** ห้อง Team Battle (2VS2) */
   team?: boolean;
+  /** เวลารวมต่อฝ่าย (วินาที) · ไม่มี = ไม่จำกัด */
+  clock?: number;
+  /** ห้องไม่ใช้ Banlist */
+  noBanlist?: true;
 }
 
 /**
@@ -95,7 +119,14 @@ export interface DuelTable {
 export interface DuelRoom {
   kind: 'duel';
   host: string;
-  meta: RoomMeta & { max: number; tables: number; version: string; /** Team Battle: โต๊ะละ 4 ที่นั่ง (2VS2) */ team?: boolean };
+  meta: RoomMeta & {
+    max: number;
+    tables: number;
+    version: string;
+    /** Team Battle: โต๊ะละ 4 ที่นั่ง (2VS2) */ team?: boolean;
+    /** นาฬิกาจับเวลา: เวลารวมต่อฝ่าย (วินาที) · ไม่มี = ไม่จำกัด (Team Battle ยังไม่ใช้) */ clock?: number;
+    /** ไม่ใช้ Banlist (เด็คที่มีการ์ดเกินจำนวนตาม Banlist ใช้ในห้องนี้ได้) */ noBanlist?: true;
+  };
   members?: Record<string, DuelMember>;
   tables?: Record<string, DuelTable>;
 }

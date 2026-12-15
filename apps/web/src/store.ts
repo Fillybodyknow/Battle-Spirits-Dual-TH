@@ -2,16 +2,17 @@ import * as i18n from './i18n';
 import { cardName as shownName, effectText as cardEffectText } from './i18n/cards';
 import { create } from 'zustand';
 import { setSeatNames } from './format';
-import { ATTACK_CUES, attackBoomLag, attackBoomShape, type BoomShape, attackElementOf, attackSfxName, cancelSfx, hasSfxFile, sfx, type AttackElement, type AttackSfx, type SfxName } from './sfx';
+import { ATTACK_CUES, attackBoomLag, attackBoomShape, type BoomShape, attackElementOf, attackSfxName, cancelSfx, hasSfxFile, sfx, sfxHit, type AttackElement, type AttackSfx, type SfxName } from './sfx';
 import { levelOf, useLevel } from './progression/level';
 import { primeCoreMotion, snapCores } from './motion';
 import { prefs, setPrefs, type HandSort } from './prefs';
 import { firebaseConfigured, firebaseTransport } from './online/firebase';
 import { localTransport } from './online/local';
 import type { DuelMember, DuelRoom, DuelTable, LobbyEntry, RoomInfo, RoomSetup, TableSeat, Transport } from './online/transport';
-import { gameSeats, keySeat, keySide, seatKey, TEAM_SEATS } from './online/transport';
+import { CASUAL_CLOCK, clockConfig, gameSeats, keySeat, keySide, seatKey, TEAM_SEATS } from './online/transport';
+import { newTally, resetPending, tallyClock, takeSpent, type ClockTally } from './online/clock';
 import { clearPending, markEchoed, markSent, startNet } from './online/net';
-import { createCardDatabase, expandDeck, loadAllCards, validateDeck } from '@bs/cards';
+import { createCardDatabase, DEFAULT_DECK_RULES, expandDeck, loadAllCards, validateDeck } from '@bs/cards';
 import { HIDDEN_SETS, showHiddenSets } from './hiddenSets';
 import { deckChoices, deckInfo, deckToken, STARTER_DECKS, type DeckId } from './decks';
 import { rarityOf, type TextEffect } from '@bs/cards';
@@ -96,8 +97,14 @@ export const db = (() => {
   return showHiddenSets() ? all : createCardDatabase(all.all().filter((c) => !HIDDEN_SETS.includes(c.set ?? '')));
 })();
 
-/** เด็คที่เลือกเล่นได้ (Starter + เด็คที่จัดเองซึ่งถูกกติกา) */
-export const playableDecks = (): DeckId[] => deckChoices().filter((id) => validateDeck(deckInfo(id).entries, db).valid);
+/** กติกาเด็คที่ไม่ใช้ Banlist (ห้องดวลที่ตั้ง "ไม่ใช้ Banlist") */
+const NO_BANLIST_RULES = { ...DEFAULT_DECK_RULES, restricted: {} };
+/** เด็คนี้ถูกกติกาไหม · noBanlist = ไม่ตรวจ Banlist */
+export const deckPlayable = (id: DeckId, noBanlist = false): boolean => validateDeck(deckInfo(id).entries, db, noBanlist ? NO_BANLIST_RULES : undefined).valid;
+/** เด็คที่เลือกเล่นได้ (Starter + เด็คที่จัดเองซึ่งถูกกติกา) · noBanlist = รวมเด็คที่ผิดแค่ Banlist */
+export const playableDecks = (opts: { noBanlist?: boolean } = {}): DeckId[] => deckChoices().filter((id) => deckPlayable(id, !!opts.noBanlist));
+/** ห้องดวลที่อยู่ตอนนี้ไม่ใช้ Banlist */
+export const duelNoBanlist = (): boolean => !!useGame.getState().duel?.room?.meta.noBanlist;
 
 /** Starter Deck (เด็คที่จัดเองดู decks.ts) */
 export const DECKS = STARTER_DECKS;
@@ -907,6 +914,8 @@ export type Fx =
       push?: [number, number];
       /** ผู้ป้องกันที่แพ้: ภาพแตกเริ่มช้ากว่าจังหวะชนกี่ ms (เลื่อนให้ตรงเสียงระเบิด) · รอยร้าวขึ้นตอนชน = ก่อนเริ่มภาพเท่านี้ */
       hitLead?: number;
+      /** ไม่เล่นเสียงแตก (impact/shatter): เสียงวิ่งชนมีเสียงแตกในตัวแล้ว (ATTACK_CUES.noShatter) */
+      noShatter?: true;
       delay: number;
     };
 type FxInput = Fx extends infer T ? (T extends Fx ? Omit<T, 'id'> : never) : never;
@@ -1086,7 +1095,7 @@ export const DRAW_TIER: DrawTierFx[] = [
   // R
   { ms: 1000, scale: 1.3, glow: '#7dd3fc', rings: 1, sparkles: 0, sound: 'flash' },
   // M
-  { ms: 1250, scale: 1.35, glow: '#fde047', rings: 2, rays: 'repeating-conic-gradient(from 0deg, rgba(253,224,71,0.55) 0deg 4deg, transparent 4deg 14deg)', sparkles: 10, sound: 'magic' },
+  { ms: 1250, scale: 1.35, glow: '#fde047', rings: 2, rays: 'repeating-conic-gradient(from 0deg, rgba(253,224,71,0.55) 0deg 4deg, transparent 4deg 14deg)', sparkles: 10, sound: 'destinyDraw' },
   // X ขึ้นไป
   {
     ms: 1600,
@@ -1177,8 +1186,10 @@ const T = {
   chargeEnd: CHARGE_MS,
   /** ห่างระหว่างการ์ดที่จั่วต่อเนื่อง */
   drawGap: 160,
-  /** ภาพการ์ดแตก/สูญสลาย (ก่อนขั้นถัดไปเริ่ม) */
+  /** ภาพการ์ดสูญสลาย (ก่อนขั้นถัดไปเริ่ม) */
   ghost: 950,
+  /** ภาพการ์ดถูกทำลาย (ก่อนขั้นถัดไปเริ่ม): ร้าวค้างนานกว่าสูญสลาย (GHOST_MS.destroyBreak) */
+  ghostDestroy: 1170,
   /** แสดง chain: เวลาพื้นฐาน + ต่อการ์ด 1 ใบ */
   chainBase: 1100,
   /** ภาพต่อ Chain กลางจอ ก่อนผลของเอฟเฟกต์เกิด (การ์ดบินลงแถบต่อระหว่างที่ผลเกิด) */
@@ -1970,8 +1981,8 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           // ผู้โจมตีที่แพ้: แตกตรงจุดที่กระเด็นกลับมาหยุด (CHARGE_KNOCK = 0: ช่องเดิมบนสนาม แบบตั้งตรง)
           const knock = recoil && charge?.kind === 'charge' && typeof charge.target !== 'string' ? chargeKnockRect(rect, charge.fromExhausted, charge.target) : null;
           const refreshAt = refreshedAt.get(e.cardId);
-          out.push({ kind: 'ghost', cardId: e.cardId, owner, slot, cardNo: s.cards[e.cardId]!.cardNo, rect: knock ?? rect, mode: e.type === 'destroyed' ? 'destroy' : 'deplete', delay, hiddenUntilStart: recoil, ...(elementKill && boom && e.type === 'destroyed' ? { element: elementKill, boom } : {}), ...(push ? { push } : {}), ...(boomLag > 0 ? { hitLead: boomLag } : {}), ...(refreshAt !== undefined && !knock ? { refreshAt } : {}) });
-          ghostsEnd = Math.max(ghostsEnd, delay + (boom ? elementGhostTimes(boom).total - (GHOST_MS.destroy - T.ghost) : T.ghost));
+          out.push({ kind: 'ghost', cardId: e.cardId, owner, slot, cardNo: s.cards[e.cardId]!.cardNo, rect: knock ?? rect, mode: e.type === 'destroyed' ? 'destroy' : 'deplete', delay, hiddenUntilStart: recoil, ...(elementKill && boom && e.type === 'destroyed' ? { element: elementKill, boom } : {}), ...(push ? { push } : {}), ...(boomLag > 0 ? { hitLead: boomLag } : {}), ...(blockerHit && charge?.kind === 'charge' && charge.sound && hasSfxFile(charge.sound.name) && ATTACK_CUES[charge.sound.name].noShatter ? { noShatter: true as const } : {}), ...(refreshAt !== undefined && !knock ? { refreshAt } : {}) });
+          ghostsEnd = Math.max(ghostsEnd, delay + (boom ? elementGhostTimes(boom).total - (GHOST_MS.destroy - T.ghostDestroy) : e.type === 'destroyed' ? T.ghostDestroy : T.ghost));
         }
         break;
       }
@@ -2165,6 +2176,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           text: e.amount >= 0 ? `BP +${e.amount.toLocaleString()}` : `BP -${(-e.amount).toLocaleString()}`,
           tone: e.amount >= 0 ? 'good' : 'bad',
           delay: t,
+          sound: e.amount >= 0 ? 'bpUp' : 'bpDown',
         });
         if (e.amount < 0) t += 500;
         break;
@@ -2268,7 +2280,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         if (e.byEffect && slot) {
           out.push({ kind: 'float', anchor: burstSeatSel(s, e.player, e.cardId), text: i18n.t('BURST ถูกทำลาย!'), tone: 'bad', delay: t });
           out.push({ kind: 'ghost', cardId: e.cardId, owner: e.player, slot: -1, cardNo: s.cards[e.cardId]!.cardNo, rect: slot, mode: 'destroy', delay: t + 150 });
-          t += 150 + T.ghost;
+          t += 150 + T.ghostDestroy;
           break;
         }
         out.push({ kind: 'fly', cardId: e.cardId, from: slot ?? burstSeatSel(s, e.player, e.cardId), to: `[data-trash="${e.player}"]`, mode: 'move', shrink: true, delay: t, hideTarget: false });
@@ -2405,7 +2417,8 @@ export const ADVENT_CENTER_MS = 1700;
 export const ADVENT_LAND_MS = 1150;
 /** ถอดการ์ดต้นทาง (ทิ้งการ์ดใต้ Advent) */
 export const ADVENT_DETACH_MS = 1300;
-export const GHOST_MS = { destroyBreak: 380, destroy: 1300, depleteGather: 700, deplete: 1450 } as const;
+// destroyBreak = การ์ดร้าวค้างก่อนระเบิด (เจ้าของโปรเจกต์เลือก 0.60 วิ จากวิดีโอเทียบ 2026-12-15 · เดิม 0.38 เร็วไป)
+export const GHOST_MS = { destroyBreak: 600, destroy: 1520, depleteGather: 700, deplete: 1450 } as const;
 /** ค่ากลางของเสียงระเบิด (ไม่มีไฟล์เสียง / ยังไม่ถอดรหัส): ตูมที่ 140 ms · จบที่ 860 ms */
 const DEFAULT_BOOM: BoomShape = { impact: -GHOST_MS.destroyBreak, peak: 140, end: 860, pops: [] };
 /**
@@ -2431,9 +2444,30 @@ export const uTriggerExitAt = (n: number, bonus: boolean) => uTriggerBonusAt(n) 
 export const uTriggerDuration = (n: number, bonus: boolean) => uTriggerExitAt(n, bonus) + UT_MS.exit;
 
 /** เวลาของภาพการ์ดถูกทิ้งจากเด็ค (ms): ออกทีละใบ → ค้าง → แตกทีละใบ */
-export const MILL_MS = { show: 170, fly: 420, hold: 700, brk: 230 } as const;
-export const millBreakAt = (n: number, i: number) => (n - 1) * MILL_MS.show + MILL_MS.fly + MILL_MS.hold + i * MILL_MS.brk;
-export const millDuration = (n: number) => millBreakAt(n, n - 1) + GHOST_MS.destroy;
+// เร็วขึ้น (เจ้าของโปรเจกต์ 2026-12-16: ช้าไป · เดิม show 170 / fly 420 / hold 700 / brk 230 + แตกแบบการ์ดถูกทำลาย 1.52 วิ = ทิ้ง 5 ใบ ~4.2 วิ)
+// รอบสอง (เจ้าของโปรเจกต์: เร็วไป) = ช้าลง: show 110 → 150 · fly 340 → 400 · hold 380 → 550 · brk 110 → 160
+export const MILL_MS = { show: 150, fly: 400, hold: 550, brk: 160 } as const;
+/** การ์ดที่ทิ้งแตก (Ghost upright): เร็วกว่าการ์ดบนสนามถูกทำลาย (GHOST_MS.destroyBreak / destroy ปรับให้ช้าเพื่อฉากต่อสู้) */
+export const MILL_GHOST = { brk: 380, total: 1150 } as const;
+/**
+ * เวลาของฉากทิ้งการ์ดตามจำนวนใบ: ยิ่งหลายใบ ระยะห่างแต่ละใบ (ออกจากเด็ค / แตก) ยิ่งสั้น = เวลารวมไม่ยืดตามจำนวน (เจ้าของโปรเจกต์ 2026-12-16)
+ * ไม่เกิน 3 ใบ = ปกติ · มากกว่านั้นหดแบบนุ่ม √(3/n) (ขั้นต่ำ 30ms ต่อใบ) · 7 ใบขึ้นไปบินเร็วขึ้นเล็กน้อย
+ * เวลารวม: 1 ใบ 2.1 วิ · 5 ใบ 3.1 วิ · 10 ใบ 3.6 วิ · 20 ใบ 4.3 วิ
+ */
+export function millTiming(n: number): { show: number; fly: number; hold: number; brk: number } {
+  const k = n <= 3 ? 1 : Math.sqrt(3 / n);
+  return {
+    show: Math.max(30, Math.round(MILL_MS.show * k)),
+    fly: n >= 7 ? Math.round(MILL_MS.fly * 0.85) : MILL_MS.fly,
+    hold: MILL_MS.hold,
+    brk: Math.max(30, Math.round(MILL_MS.brk * k)),
+  };
+}
+export const millBreakAt = (n: number, i: number) => {
+  const m = millTiming(n);
+  return (n - 1) * m.show + m.fly + m.hold + i * m.brk;
+};
+export const millDuration = (n: number) => millBreakAt(n, n - 1) + MILL_GHOST.total;
 
 /**
  * เวลาของฉากไร้ผล (ms) · effect = เมจิค/เบิร์สไร้ผล (ช็อตที่เวที) · lost = การ์ดบนสนามสูญเสียเอฟเฟกต์ (ท่าเอฟเฟกต์ทำงาน + ช็อต)
@@ -2893,13 +2927,22 @@ function computeHolds(prev: GameState, next: GameState, events: GameEvent[], del
 // ---------------------------------------------------------------- SFX
 
 /** เล่นเสียงตามไทม์ไลน์ของ FX ชุดใหม่ */
+/** การ์ดที่ลงสนามเป็นสปิริต/อัลติเมท (เลือกเสียงลงสนาม) · หาการ์ดไม่เจอ = ถือว่าเป็น */
+function playedUnit(cardId: string): boolean {
+  const g = useGame.getState();
+  const c = (g.truth ?? g.state).cards[cardId] ?? g.state.cards[cardId];
+  if (!c) return true;
+  const type = db.get(c.cardNo).type;
+  return type === 'spirit' || type === 'ultimate';
+}
+
 function playFxSounds(list: Fx[]) {
   for (const f of list) {
     switch (f.kind) {
       case 'drawReveal': {
         const snd = DRAW_TIER[f.tier]!.sound;
         sfx('swish', f.delay + 60);
-        if (snd) sfx(snd, f.delay + Math.round(DRAW_FLIP_MS * 0.55));
+        if (snd) sfxHit(snd, f.delay + Math.round(DRAW_FLIP_MS * 0.55));
         break;
       }
       case 'finalBlowBanner':
@@ -2907,15 +2950,16 @@ function playFxSounds(list: Fx[]) {
         sfx('impact', f.delay + 120);
         break;
       case 'negate':
-        // เมจิค/เบิร์สไร้ผล: เสียงชุดเดียวกับการ์ดบนสนามที่สูญเสียเอฟเฟกต์ (ยกขึ้น → ไฟช็อต → จางเป็นสีเทา)
+        // เมจิค/เบิร์สไร้ผล: เสียงชุดเดียวกับการ์ดบนสนามที่สูญเสียเอฟเฟกต์ (ยกขึ้น → ไฟช็อต → ดับเป็นสีเทา)
+        // ไม่ใช้เสียงแตก/สูญสลาย (เจ้าของโปรเจกต์: ชวนสับสนกับถูกทำลาย)
         sfx('swish', f.delay);
-        sfx('chainLock', f.delay + Math.round(f.duration * 0.04));
-        sfx('shatter', f.delay + Math.round(f.duration * 0.4));
-        sfx('fade', f.delay + Math.round(f.duration * 0.6));
+        sfx('negate', f.delay + Math.round(f.duration * 0.04));
         break;
       case 'finalBlow':
         // กระแทกตอนเริ่มสโลว์ · แตก/ระเบิดตอนปล่อย
         sfx('impact', f.delay);
+        // ฝั่งที่แพ้เริ่มร้าว (FinalBlow ใน Fx.tsx: fx-fb-crack เริ่ม 450ms)
+        sfx('fieldCrumble', f.delay + 450);
         sfx('shatter', f.delay + LETHAL_RELEASE - 80);
         sfx('bigdamage', f.delay + LETHAL_RELEASE);
         sfx('burst', f.delay + LETHAL_RELEASE + 40);
@@ -2968,12 +3012,18 @@ function playFxSounds(list: Fx[]) {
         else if (f.mode === 'play' && f.heavy) {
           sfx('swish', f.delay);
           sfx('whoosh', f.delay + PLAY_HIT.heavy * 0.66);
-          sfx('bigdamage', f.delay + PLAY_HIT.heavy * PLAY_HIT.slam + 20);
-          sfx('place', f.delay + PLAY_HIT.heavy * PLAY_HIT.slam + 40);
+          // ลงแบบหนัก: สปิริต/อัลติเมท = summonHeavy (มีเสียงนำ → จุดกระแทกตรงจังหวะการ์ดกระแทกสนาม) · การ์ดอื่น (เน็กซัส/เบรฟ) = เสียงวางเดิม
+          if (playedUnit(f.cardId)) sfxHit('summonHeavy', f.delay + PLAY_HIT.heavy * PLAY_HIT.slam + 20);
+          else {
+            sfx('bigdamage', f.delay + PLAY_HIT.heavy * PLAY_HIT.slam + 20);
+            sfx('place', f.delay + PLAY_HIT.heavy * PLAY_HIT.slam + 40);
+          }
         } else if (f.mode === 'play') {
           sfx('swish', f.delay);
           sfx('whoosh', f.delay + PLAY_HIT.normal * 0.66);
-          sfx('place', f.delay + PLAY_HIT.normal * PLAY_HIT.slam);
+          // สปิริต/อัลติเมท = summon · การ์ดอื่นบนฟิลด์ (เน็กซัส/เบรฟ) = place.wav (เจ้าของโปรเจกต์กำหนด 2026-12-16)
+          if (playedUnit(f.cardId)) sfxHit('summon', f.delay + PLAY_HIT.normal * PLAY_HIT.slam);
+          else sfx('place', f.delay + PLAY_HIT.normal * PLAY_HIT.slam);
         }
         else if (f.mode === 'magic') sfx(f.timing === 'flash' ? 'flash' : 'magic', f.delay);
         else if (f.landSound) {
@@ -2996,9 +3046,7 @@ function playFxSounds(list: Fx[]) {
         if (f.negated) {
           if (!list.some((g) => g !== f && g.kind === 'cardActivate' && g.negated && g.delay === f.delay && g.id < f.id)) {
             sfx('swish', f.delay);
-            sfx('chainLock', f.delay + Math.round(f.duration * 0.04));
-            sfx('shatter', f.delay + Math.round(f.duration * 0.4));
-            sfx('fade', f.delay + Math.round(f.duration * 0.6));
+            sfx('negate', f.delay + Math.round(f.duration * 0.04));
           }
           break;
         }
@@ -3008,7 +3056,8 @@ function playFxSounds(list: Fx[]) {
         // ยก/พลิกขึ้นเวที → เสียงประจำประเภทตอนเรืองแสงครั้งแรก · เรืองแสงซ้ำ = เสียงเอฟเฟกต์ทำงาน · ลง Trash = ปัด
         if (f.from !== 'stage') sfx('swish', f.delay);
         f.pulses.forEach((p, i) => sfx(i === 0 && f.from !== 'stage' ? (f.tone === 'burst' ? 'burstCard' : f.tone === 'flash' ? 'flash' : 'magic') : 'activate', p));
-        if (f.exit === 'trash' || f.exit === 'song' || f.exit === 'outside') sfx('whoosh', f.end);
+        if (f.exit === 'trash') sfxHit('toTrash', f.end + 250);
+        else if (f.exit === 'song' || f.exit === 'outside') sfx('whoosh', f.end);
         break;
       case 'chainAdd': {
         // ตรงกับไทม์ไลน์ของ ChainAddFx (Fx.tsx): พุ่งเข้า 0 · โซ่ลาก CL_DRAW_AT · ล็อก CL_LOCK_AT · เลขพลิกหลังล็อก
@@ -3051,7 +3100,7 @@ function playFxSounds(list: Fx[]) {
           const startMs = T.hit - cue.hit * 1000;
           sfx(snd.name, f.delay + Math.max(0, startMs), {
             offset: Math.max(0, -startMs / 1000),
-            ...(cue.cut !== undefined && !snd.explode ? { stopAt: cue.cut } : {}),
+            ...(cue.cut !== undefined && !snd.explode ? { stopAt: cue.cut } : cue.stop !== undefined ? { stopAt: cue.stop } : {}),
           });
         } else {
           sfx('whoosh', f.delay + CHARGE_MS * CHARGE_WIND - 40);
@@ -3069,9 +3118,11 @@ function playFxSounds(list: Fx[]) {
         sfx('whoosh', f.delay + uTriggerExitAt(f.cards.length, !!f.bonus));
         break;
       case 'mill':
+        // ทิ้งจากมือ = เสียงการ์ดลงแทรช (toTrash · เจ้าของโปรเจกต์เลือกแทนไฟล์ Discard 2026-12-16) · ทิ้งเด็ค = เสียงจั่วทีละใบตามจังหวะการ์ดบิน (ไฟล์ "Milling Cards" จังหวะห่างเกินไป ไม่ตรงฉาก)
+        if (f.fromHand) sfx('toTrash', f.delay);
         f.cardIds.forEach((_, i) => {
-          sfx('draw', f.delay + i * MILL_MS.show);
-          sfx('shatter', f.delay + millBreakAt(f.cardIds.length, i) + GHOST_MS.destroyBreak);
+          if (!f.fromHand) sfx('draw', f.delay + i * millTiming(f.cardIds.length).show);
+          sfx('shatter', f.delay + millBreakAt(f.cardIds.length, i) + MILL_GHOST.brk);
         });
         break;
       case 'ghost':
@@ -3079,18 +3130,20 @@ function playFxSounds(list: Fx[]) {
           // ภาพถูกทำลายเฉพาะธาตุ: เสียงระเบิดมาจากไฟล์เสียงวิ่งชนแล้ว (ไม่มีเสียงกระจกแตก)
           const gt = elementGhostTimes(f.boom);
           sfx('whoosh', f.delay + gt.end + 200);
-          sfx('draw', f.delay + gt.total - 120);
+          sfxHit('toTrash', f.delay + gt.total - 120);
           break;
         }
         if (f.mode === 'destroy') {
-          sfx('impact', f.delay + 60);
-          sfx('shatter', f.delay + GHOST_MS.destroyBreak);
+          if (!f.noShatter) {
+            sfx('impact', f.delay + 60);
+            sfx('shatter', f.delay + GHOST_MS.destroyBreak);
+          }
           sfx('whoosh', f.delay + GHOST_MS.destroyBreak + 350);
         } else {
           sfx('fade', f.delay);
           sfx('whoosh', f.delay + GHOST_MS.depleteGather + 250);
         }
-        sfx('draw', f.delay + (f.mode === 'destroy' ? GHOST_MS.destroy : GHOST_MS.deplete) - 120);
+        sfxHit('toTrash', f.delay + (f.mode === 'destroy' ? GHOST_MS.destroy : GHOST_MS.deplete) - 120);
         break;
       case 'damage':
         // ไลฟ์หมดจากเอฟเฟกต์ = ระเบิดใหญ่เท่าโจมตีตรง: เสียงชุดเดียวกับโจมตีตรงตรงจังหวะชน (เสียงชนของ Charge + ระเบิดใหญ่)
@@ -3101,10 +3154,12 @@ function playFxSounds(list: Fx[]) {
           break;
         }
         // Life เป็น 0 (โจมตีตรง): วงระเบิด = lethalRing (ไม่มีไฟล์ = bigdamage เหมือนเดิม)
-        sfx(f.lethal ? 'lethalRing' : f.big ? 'bigdamage' : 'damage', f.delay, f.lethal ? { fillMs: LETHAL_RELEASE } : undefined);
+        // โจมตีตรงเข้าไลฟ์ (ไม่ใช่ตาย) = Big Direct Attack · จุดกระแทกของไฟล์ตรงจังหวะไลฟ์แตก
+        if (f.big && !f.lethal) sfxHit('directAttack', f.delay);
+        else sfx(f.lethal ? 'lethalRing' : f.big ? 'bigdamage' : 'damage', f.delay, f.lethal ? { fillMs: LETHAL_RELEASE } : undefined);
         break;
       case 'float':
-        if (f.sound) sfx(f.sound, f.delay ?? 0);
+        if (f.sound) sfxHit(f.sound, f.delay ?? 0);
         else if (f.tone === 'good') sfx('buff', f.delay ?? 0);
         break;
     }
@@ -3509,6 +3564,8 @@ export interface OnlineState {
   watchers?: Record<string, string>;
   /** uid ของแต่ละที่นั่ง (ปุ่มเพิ่มเพื่อนในหน้าผลการดวล) */
   uids?: Partial<Record<TableSeat, string>>;
+  /** นาฬิกาจับเวลา: เวลาที่ใช้ไปตาม action ในห้อง (มีเมื่อ setup.clock) · online/clock.ts */
+  clock?: ClockTally;
 }
 
 /** รูปโปรไฟล์ที่เลือกไว้ (เก็บโดย account.ts) · ยังไม่เลือก = undefined */
@@ -3796,7 +3853,7 @@ async function startRound(code: string, setup: RoomSetup, opponentHere: boolean)
     pinned: null,
     fx: intro,
     pregame: { winner, chosen: null },
-    online: { ...st.online, status: 'choosing', setup, applied: 0, opponentHere },
+    online: { ...st.online, status: 'choosing', setup, applied: 0, opponentHere, clock: setup.clock ? newTally() : undefined },
     ...nav,
   });
 }
@@ -3812,6 +3869,7 @@ function beginPlay(code: string, setup: RoomSetup, opponentHere: boolean, existi
   silentBelow = existing;
   nextIndex = existing;
   clearPending();
+  resetPending();
   useGame.setState({
     ...resetUi,
     state: asMySeat(startGame(setup.seed, decks, setup.first, setup.partnerDecks ?? null)),
@@ -3822,7 +3880,7 @@ function beginPlay(code: string, setup: RoomSetup, opponentHere: boolean, existi
     error: null,
     pinned: null,
     pregame: { winner: st.pregame?.winner ?? coinWinner(setup.seed), chosen: setup.first },
-    online: { ...st.online, status: 'playing', setup, applied: 0, opponentHere },
+    online: { ...st.online, status: 'playing', setup, applied: 0, opponentHere, clock: setup.clock ? newTally() : undefined },
   });
   unsubActions = transport.watchActions(code, setup.round, (index, action) => receive(code, setup.round, index, action));
 }
@@ -3868,11 +3926,16 @@ function applyBuffered(code: string, round: number, draft: { coreId: string; to:
       if (!own) draft.push(...netMoves(st.truth, st.state));
       useGame.setState({ state: st.truth, truth: null });
     }
+    const pre = useGame.getState().state;
+    const before = { turn: pre.turn, turnPlayer: pre.turnPlayer };
     st.applyLocal(a, { silent: on.applied < silentBelow, remote: true });
     // Replay: จด action ตามลำดับในห้อง (กลับเข้าห้องใหม่ก็ทำซ้ำตั้งแต่ 0)
     if (replayLog?.code === code && replayLog.round === round && replayLog.actions.length === on.applied) replayLog.actions.push(a);
     const after = useGame.getState().online!;
-    useGame.setState({ online: { ...after, applied: on.applied + 1 } });
+    // นาฬิกาจับเวลา: ทุกเครื่องรวมเวลาจาก action ชุดเดียวกัน (_t ที่ผู้ส่งแนบมา) = ค่าเดียวกัน
+    const post = useGame.getState();
+    const clock = on.setup.clock ? tallyClock(after.clock ?? newTally(), on.setup.clock, a, before, (post.truth ?? post.state).turn) : after.clock;
+    useGame.setState({ online: { ...after, applied: on.applied + 1, ...(clock ? { clock } : {}) } });
     nextIndex = Math.max(nextIndex, on.applied + 1);
   }
 }
@@ -3880,6 +3943,8 @@ function applyBuffered(code: string, round: number, draft: { coreId: string; to:
 async function sendActions(list: Action[]) {
   const on = useGame.getState().online;
   if (!on?.setup) return;
+  // นาฬิกาจับเวลา: เวลาที่ใช้คิดตั้งแต่ส่งครั้งก่อน แนบไปกับ action แรก (online/clock.ts)
+  if (on.setup.clock && list.length > 0) list = [Object.assign({}, list[0]!, { _t: takeSpent() }) as Action, ...list.slice(1)];
   for (const a of list) {
     const index = nextIndex++;
     markSent(index);
@@ -4029,6 +4094,8 @@ async function startTable(code: string, room: DuelRoom, t: string, uid: string) 
       // Team Battle: เด็คของคนที่สองของแต่ละทีม
       // 1VS2: ฝั่งที่ไม่มีคนที่สอง = เล่นคนเดียว (ไม่มีเด็คคนที่สองของฝั่งนั้น)
       ...(room.meta.team ? { partnerDecks: { ...(members.p1b ? { p1: members.p1b.deck } : {}), ...(members.p2b ? { p2: members.p2b.deck } : {}) } } : {}),
+      // นาฬิกาจับเวลา (Team Battle ยังไม่ใช้)
+      ...(room.meta.clock && !room.meta.team ? { clock: clockConfig(room.meta.clock)! } : {}),
     };
     const avatars = seatData(members, (m) => m.avatar);
     const levels = seatData(members, (m) => m.level);
@@ -4090,7 +4157,7 @@ function relistRoom(code: string, room: DuelRoom | null, uid: string) {
     .catch(() => {});
 }
 
-export async function duelCreate(meta: { name: string; comment: string; listed: boolean; max: number; team?: boolean }, deck: DeckId): Promise<void> {
+export async function duelCreate(meta: { name: string; comment: string; listed: boolean; max: number; team?: boolean; clock?: number; noBanlist?: boolean }, deck: DeckId): Promise<void> {
   try {
     const uid = await transport.signIn();
     const code = randomCode();
@@ -4109,6 +4176,9 @@ export async function duelCreate(meta: { name: string; comment: string; listed: 
         tables: meta.team ? Math.floor(max / 4) : Math.ceil(max / 2),
         version: WIRE_VERSION,
         ...(meta.team ? { team: true } : {}),
+        // นาฬิกาจับเวลา: Team Battle ยังไม่ใช้
+        ...(meta.clock && !meta.team ? { clock: meta.clock } : {}),
+        ...(meta.noBanlist ? { noBanlist: true as const } : {}),
       },
       members: { [uid]: myMember(deck) },
     };
@@ -4117,7 +4187,7 @@ export async function duelCreate(meta: { name: string; comment: string; listed: 
     void transport.removeOnDisconnect(`${roomPath(code)}/members/${uid}`).catch(() => {});
     if (room.meta.listed) {
       void transport
-        .publishRoom({ code, name: room.meta.name, comment: room.meta.comment, host: name, createdAt: room.meta.createdAt, version: WIRE_VERSION, count: 1, max, ...(meta.team ? { team: true } : {}) })
+        .publishRoom({ code, name: room.meta.name, comment: room.meta.comment, host: name, createdAt: room.meta.createdAt, version: WIRE_VERSION, count: 1, max, ...(meta.team ? { team: true } : {}), ...(room.meta.clock ? { clock: room.meta.clock } : {}), ...(room.meta.noBanlist ? { noBanlist: true } : {}) })
         .catch(() => {});
     }
     watchDuel(code, uid);
@@ -4241,6 +4311,10 @@ export function duelStand() {
 }
 
 export function duelReady(ready: boolean) {
+  if (ready && !deckPlayable(lastLobbyDeck, duelNoBanlist())) {
+    useGame.setState({ error: i18n.t('เด็คนี้ผิดกติกาของห้อง (Banlist) ใช้ดวลในห้องนี้ไม่ได้ · เปลี่ยนเด็คก่อน') });
+    return;
+  }
   void duelUpdate((room, uid) => {
     const s = seatOf(room, uid);
     if (!s || room.tables?.[s.t]?.game) return undefined;
@@ -4468,6 +4542,10 @@ function casualStopLocal() {
 export async function casualStart(deck: DeckId): Promise<void> {
   const st = useGame.getState();
   if (st.casual || st.online || st.duel) return;
+  if (!deckPlayable(deck)) {
+    useGame.setState({ error: i18n.t('เด็คนี้ผิดกติกา (Banlist) ใช้ใน Casual Match ไม่ได้ · เปลี่ยนเด็คก่อน') });
+    return;
+  }
   try {
     const uid = await transport.signIn();
     const avatar = storedAvatar();
@@ -4565,7 +4643,7 @@ async function casualCreateGame(me: CasualEntry, opp: CasualEntry) {
   const levels = { ...(me.level ? { p1: me.level } : {}), ...(opp.level ? { p2: opp.level } : {}) };
   await transport.createRoom(game, {
     seats: { p1: me.uid, p2: opp.uid },
-    setup: { round: 1, seed: randomSeed(), decks: { p1: me.deck, p2: opp.deck } },
+    setup: { round: 1, seed: randomSeed(), decks: { p1: me.deck, p2: opp.deck }, clock: CASUAL_CLOCK },
     names: { p1: me.name, p2: opp.name },
     versions: { p1: me.version, p2: opp.version },
     ...(Object.keys(avatars).length ? { avatars } : {}),
@@ -4703,6 +4781,12 @@ export function forfeitOpponent() {
   const on = useGame.getState().online;
   if (!on?.setup || on.spectator || on.status !== 'playing') return;
   void transport.pushAction(on.code, on.setup.round, on.applied, { type: 'concede', player: opponentOf(on.me), timeout: true }).catch(() => {});
+}
+/** นาฬิกาจับเวลา: เวลาของเราหมด / เกินเพดานเทิร์น = เครื่องเราส่ง concede (timeout) ของตัวเอง */
+export function concedeTimeout() {
+  const on = useGame.getState().online;
+  if (!on?.setup || on.spectator || on.status !== 'playing' || useGame.getState().state.winner) return;
+  void transport.pushAction(on.code, on.setup.round, on.applied, { type: 'concede', player: on.me, timeout: true }).catch(() => {});
 }
 /** คู่แข่งค้างหน้าต่างเรียงลำดับการ์ด (choice arrange) นานเกิน: เครื่องเราส่ง "ตามลำดับที่แสดง" แทน (AfkWatch · เจ้าของโปรเจกต์กำหนด) */
 export function autoArrangeOpponent() {
@@ -4923,7 +5007,7 @@ export const useGame = create<Store>((set, get) => {
       if (!on || on.spectator || on.me !== 'p1' || !on.setup) return;
       // รอบใหม่: โยนเหรียญและเลือกผู้เริ่มก่อนใหม่ (ไม่เอา first ของรอบก่อน)
       // Team Battle: เก็บเด็คของคนที่สองไว้ด้วย ไม่งั้นรอบใหม่กลายเป็น 1VS1
-      void transport.setSetup(on.code, { round: on.setup.round + 1, seed: randomSeed(), decks: on.setup.decks, ...(on.setup.partnerDecks ? { partnerDecks: on.setup.partnerDecks } : {}) });
+      void transport.setSetup(on.code, { round: on.setup.round + 1, seed: randomSeed(), decks: on.setup.decks, ...(on.setup.partnerDecks ? { partnerDecks: on.setup.partnerDecks } : {}), ...(on.setup.clock ? { clock: on.setup.clock } : {}) });
     },
     fx: [{ id: ++fxSeq, kind: 'banner', tone: 'turn', title: i18n.t('เทิร์นที่ {n}', { n: 1 }), sub: i18n.t('เริ่มเกม') }],
     selectedHandCard: null,

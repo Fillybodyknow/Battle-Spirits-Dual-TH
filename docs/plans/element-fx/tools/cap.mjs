@@ -98,7 +98,13 @@ const settle = async () => {
     const r = await step(() => {
       const G = window.__game.getState();
       const s = G.state;
-      if (s.choice) { G.dispatch({ type: 'choose', player: s.choice.player, pick: s.choice.kind === 'option' ? s.choice.options.length - 1 : 0 }); return 'choice'; }
+      if (s.choice) {
+        // ตัวเลือกข้อความ = อันสุดท้าย (มักเป็น "ไม่ใช้") · เลือกการ์ด = ข้ามถ้าได้ ไม่งั้นใบแรก (เดิมส่ง 0 = ฉากค้าง เช่น Master Rare สีเขียวในสนามทดลอง)
+        const c = s.choice;
+        const pick = c.kind === 'option' ? c.options.length - 1 : c.kind === 'card' ? (c.optional ? null : c.candidates[0]) : c.kind === 'multiCard' ? { cards: c.candidates.slice(0, c.min ?? c.count ?? 1) } : 0;
+        G.dispatch({ type: 'choose', player: c.player, pick });
+        return 'choice';
+      }
       if (s.flash) { G.dispatch({ type: 'passFlash', player: s.flash.priority }); return 'flash'; }
       return 'idle';
     });
@@ -132,6 +138,8 @@ await ev((f) => {
   const seen = new Set();
   window.__game.subscribe((st) => {
     for (const fx of st.fx ?? []) if (fx.kind === 'charge' && !seen.has(fx.id)) { seen.add(fx.id); window.__charge = { real: realDate() + fx.delay / f, sound: fx.sound ?? null }; }
+    // การ์ดถูกทำลายแบบมาตรฐาน (ไม่มี boom): เสียง impact/shatter แยกจากไฟล์วิ่งชน → จดเวลาให้ mkvid ใส่เสียงด้วย
+    for (const fx of st.fx ?? []) if (fx.kind === 'ghost' && fx.mode === 'destroy' && !fx.boom && !seen.has(fx.id)) { seen.add(fx.id); (window.__ghosts ??= []).push({ real: realDate() + fx.delay / f }); }
   });
   return true;
 }, SLOW);
@@ -139,7 +147,8 @@ await send('Page.startScreencast', { format: 'jpeg', quality: 70, maxWidth: 1000
 await sleep(400);
 recording = true;
 if (blkArg === 'none') await step(() => window.__game.getState().dispatch({ type: 'noBlock', player: 'p2' }));
-else await step((b) => window.__game.getState().dispatch({ type: 'declareBlock', player: 'p2', blockerId: b }), ids.blk[Number(blkArg)]);
+// หลายตัว "1,2" = ป้องกันพร้อมกัน (ผู้โจมตีบังคับป้องกัน 2 ตัว เช่น ไลโอ-บิท ใน attacksfxbig index 2)
+else for (const b of blkArg.split(',')) { await step((id) => window.__game.getState().dispatch({ type: 'declareBlock', player: 'p2', blockerId: id }), ids.blk[Number(b)]); await sleep(150); }
 await sleep(300);
 await settle();
 await sleep(Number(process.env.REC_MS ?? 4500) / SLOW);
@@ -158,10 +167,12 @@ writeFileSync(`${outDir}/meta.json`, JSON.stringify(meta));
 const ch = await ev(async () => {
   const m = await import('/src/sfx.ts');
   const c = window.__charge;
-  return c ? { real: c.real, sound: c.sound, shape: c.sound ? m.attackBoomShape(c.sound.name) : null } : null;
+  return c ? { real: c.real, sound: c.sound, shape: c.sound ? m.attackBoomShape(c.sound.name) : null, ghosts: window.__ghosts ?? [] } : null;
 });
 if (ch) {
   ch.startMs = Math.round((ch.real / 1000 - t0) * 1000 * SLOW);
+  ch.ghostMs = ch.ghosts.map((g) => Math.round((g.real / 1000 - t0) * 1000 * SLOW));
+  delete ch.ghosts;
   writeFileSync(`${outDir}/charge.json`, JSON.stringify(ch));
   log('charge', JSON.stringify(ch));
 }

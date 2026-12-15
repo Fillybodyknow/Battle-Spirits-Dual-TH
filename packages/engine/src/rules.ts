@@ -1097,8 +1097,12 @@ function currentBpRaw(state: GameState, db: CardDatabase, cardId: string): numbe
   let bp = (card.battleStack?.bp ?? nexusSp?.bp ?? cloneBase ?? braveStats?.bp ?? ultSet ?? baseDef.levels.find((l) => l.level === ownLevel)?.bp ?? 0) + card.turnBp + (card.battleBp ?? 0);
   // "ในเทิร์นนี้ สปิริตเราทั้งหมด BP+": รวมตัวที่ลงสนามหลังเอฟเฟกต์ทำงาน
   for (const b of state.turnBuffs ?? []) {
-    if (b.player === card.owner && b.turn === state.turn && (def.type === 'spirit' || def.type === 'brave' || !!nexusSp) && (!b.filter || matchesFilter(state, db, cardId, b.filter)) && !namedOnlyBlocker(state, db, b.sourceId, cardId))
-      bp += b.amount;
+    if (b.player !== card.owner || b.turn !== state.turn) continue;
+    if (!(def.type === 'spirit' || def.type === 'brave' || !!nexusSp || (b.opp && def.type === 'ultimate'))) continue;
+    if ((b.filter && !matchesFilter(state, db, cardId, b.filter)) || namedOnlyBlocker(state, db, b.sourceId, cardId)) continue;
+    // "ในเทิร์นนี้ ทั้งหมดของคู่แข่ง BP-" (เอแคลร์-ชิฟฟอน / เยลโล่ซัน ฯลฯ): ตัวที่ไม่รับผลเอฟเฟกต์ของการ์ดต้นเหตุ (Shield) ไม่โดน
+    if (b.opp && b.sourceId && turnDebuffBlocked(state, db, b.sourceId, cardId)) continue;
+    bp += b.amount;
   }
   // เอฟเฟกต์ติดตัวที่ Brave ให้ผู้รวมร่าง
   if (!braveBpZeroFor(state, db, card.owner, cardId)) for (const b of card.braves) bp += braveBpFor(state, db, b, cardId);
@@ -4702,7 +4706,7 @@ export function freezeForCache(state: GameState): void {
 }
 let checkingMaxLevelIf = false;
 function memo<T>(state: GameState, db: CardDatabase, key: string, compute: () => T): T {
-  if (!frozenStates.has(state) || checkingMaxLevel || checkingMaxLevelIf || checkingLevelPlus || boostingLevel.size > 0 || levelBoostDepth > 0 || checkingNegation || checkingAllColor || checkingCopy || checkingBpZero || checkingLevelSet || checkingSymbolOverride || checkingLv1Zero || checkingUltAlso || checkingBravesZero || checkingFamiliesFromAllies || checkingBraveStats || checkingNexusSpirit || checkingAsBraved || summonNegating) return compute();
+  if (!frozenStates.has(state) || checkingMaxLevel || checkingMaxLevelIf || checkingLevelPlus || boostingLevel.size > 0 || levelBoostDepth > 0 || checkingNegation || checkingAllColor || checkingCopy || checkingBpZero || checkingTurnDebuff || checkingLevelSet || checkingSymbolOverride || checkingLv1Zero || checkingUltAlso || checkingBravesZero || checkingFamiliesFromAllies || checkingBraveStats || checkingNexusSpirit || checkingAsBraved || summonNegating) return compute();
   let entry = memoStore.get(state);
   if (!entry || entry.db !== db) {
     entry = { db, map: new Map() };
@@ -4795,6 +4799,17 @@ export function noRefreshSource(state: GameState, db: CardDatabase, cardId: stri
 // ---------------- BS13 หกเทพพิสุทธิ์
 /** กันวนซ้ำ: BP0 ↔ เงื่อนไขเจ็ม (เจ็ม ↔ BP ของดรากุ-แม็กนา) */
 let checkingBpZero = false;
+/** กันวนซ้ำ: ตรวจ Shield ของ turnBuffs.opp ใน currentBp (effectBlocker อาจถาม BP กลับมา) */
+let checkingTurnDebuff = false;
+function turnDebuffBlocked(state: GameState, db: CardDatabase, sourceId: string, cardId: string): boolean {
+  if (checkingTurnDebuff || !state.cards[sourceId]) return false;
+  checkingTurnDebuff = true;
+  try {
+    return effectBlocked(state, db, sourceId, cardId);
+  } finally {
+    checkingTurnDebuff = false;
+  }
+}
 let checkingSymbolOverride = false;
 
 /** เอล-ราฟิล: การ์ดของคู่แข่งที่ทำให้สปิริต/อัลติเมทนี้กลายเป็น BP0 */

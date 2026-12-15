@@ -95,6 +95,15 @@ const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
     title: 'เสียงวิ่งชนตามสี (Master Rare ขึ้นไป · ไฟล์ Big)',
     setup: (s, put, hand) => attackSfxSetup(put, hand, ATTACK_BIG),
   },
+  elements: {
+    title: 'FX ธาตุทั้ง 6 สี (ปกติ + Big)',
+    setup: (s, put, hand) => elementsSetup(put, hand),
+  },
+  // ลิงก์เดิม: เท่ากับ elements
+  wind: {
+    title: 'FX ธาตุทั้ง 6 สี (ปกติ + Big)',
+    setup: (s, put, hand) => elementsSetup(put, hand),
+  },
   myouou: {
     title: 'ไร้ผลจากความสามารถถาวร (เมียวโอดาบแดง)',
     setup: (s, put, hand) => {
@@ -358,11 +367,26 @@ function under(s: GameState, hand: Hand, hostId: string, n: number): void {
  * ป้องกันด้วยไดดาระโบทชิ (BP 20000) = ผู้โจมตีแพ้ฝ่ายเดียว → เสียงหยุดก่อนช่วงระเบิด · ไม่ป้องกัน = เข้าไลฟ์ (เสียงวิ่งชนแบบเดิม)
  */
 const ATTACK_PLAIN = ['สัตว์ลาวา โวลรัส', 'ฟลูออไรต์-ดราก้อน', 'เอลเดอร์มูส', 'โมร็อคลิซาร์ด', 'นูริคาเบะ', 'นอติลัส-โกเล็ม'];
-const ATTACK_BIG = ['ม้าศึกลำดับที่ห้า ซาราเบลด', 'ยักษ์หน้ามังกร บิรันบะ', 'ราชาสัตว์กระโดดลำดับที่หก ไลโอ-บิท', 'เจ้าหญิงสงครามเพลิงแดง บรุนฮิลเด', '[สี่แม่มดแห่งสถาบัน] ฟลาม-แซนดรีอา', 'ปรมาจารย์ดาบใหญ่ อีเกิลเลน'];
+const ATTACK_BIG = ['ม้าศึกลำดับที่ห้า ซาราเบลด', 'ยักษ์หน้ามังกร บิรันบะ', 'ราชาสัตว์กระโดดลำดับที่หก ไลโอ-บิท', 'เจ้าหญิงสงครามเพลิงแดง บรุนฮิลเด', 'ลูกม้าสวรรค์ สกาย', 'ปรมาจารย์ดาบใหญ่ อีเกิลเลน']; // เหลือง Big: ไม่ใช่เผ่า [ดีว่า] (ดีว่ามีฉากโจมตีของตัวเอง ข้าม FX ธาตุ)
 function attackSfxSetup(put: Put, hand: Hand, attackers: string[]): void {
   for (const n of attackers) put('p1', n, 1);
   put('p2', 'ไดดาระโบทชิ', 1);
   for (let i = 0; i < 6; i++) put('p2', FILLER, 1);
+  for (let i = 0; i < 4; i++) hand('p2', FILLER);
+}
+
+/**
+ * FX ธาตุทั้ง 6 สี: ผู้เล่น 1 มีสีละ 2 ใบ (ปกติ แล้วตามด้วย Big) เรียง แดง ม่วง เขียว ขาว เหลือง ฟ้า · จบเมนสเต็ปแล้วโจมตีได้ 12 ครั้ง
+ * ผู้เล่น 2 เลือกเอง: ป้องกันด้วยมุฉะดาริว = ถูกทำลาย · ไดดาระโบทชิ (BP 20000) = ผู้โจมตีแพ้ฝ่ายเดียว (ปะทะย่อ) · ไม่ป้องกัน = โจมตีเข้าไลฟ์
+ * (ไลโอ-บิท = Big เขียว บังคับป้องกัน 2 ตัว)
+ */
+function elementsSetup(put: Put, hand: Hand): void {
+  ATTACK_PLAIN.forEach((n, i) => {
+    put('p1', n, 1);
+    put('p1', ATTACK_BIG[i]!, 1);
+  });
+  put('p2', 'ไดดาระโบทชิ', 1);
+  for (let i = 0; i < 14; i++) put('p2', FILLER, 1);
   for (let i = 0; i < 4; i++) hand('p2', FILLER);
 }
 

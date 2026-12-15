@@ -382,6 +382,8 @@ export interface QueuedEffect {
   batch?: number;
   /** batch ของ trigger "เมื่อ…เสื่อมสภาพ" ที่เอฟเฟกต์นี้ทำให้เกิด (เสื่อมสภาพหลายตัวในเอฟเฟกต์เดียว = ครั้งเดียว · Q22669) */
   exhaustBatch?: number;
+  /** batch ของ trigger "เมื่อสปิริตของเราถูกทำลาย/สูญสลาย" ที่เอฟเฟกต์นี้ทำให้เกิด (ทำลายหลายตัวพร้อมกัน = ครั้งเดียว · Q22359) */
+  destroyBatch?: number;
   /** เรียงลำดับทั้งชุดไว้แล้ว (choice order แบบ { order }): ไม่ถามลำดับซ้ำ */
   preOrdered?: true;
   /** เริ่มทำงานแล้ว (ประกาศ effectResolving แล้ว) */
@@ -685,7 +687,7 @@ export interface GameState {
   /** "ในเทิร์นนี้ ... โจมตีไม่ได้": การ์ดของ player ประเภท types โจมตีไม่ได้ในเทิร์น turn */
   attackBans?: { player: PlayerId; turn: number; types: string[]; /** การ์ดต้นเหตุ: ตัวที่ไม่รับผลเอฟเฟกต์ของการ์ดนี้ (Shield / ก็อด-เซคส์) ยังโจมตีได้ */ sourceId?: string; /** BSC01: เฉพาะตัวที่ตรงตัวกรอง */ filter?: CardFilter; /** BS29 ฮิฟุมิ: ป้องกันไม่ได้ด้วย */ block?: true }[];
   /** "ในเทิร์นนี้ สปิริตเราทั้งหมด BP+": สปิริตของ player ที่ตรง filter BP+amount ในเทิร์น turn */
-  turnBuffs?: { player: PlayerId; turn: number; amount: number; filter?: CardFilter; sourceId?: string }[];
+  turnBuffs?: { player: PlayerId; turn: number; amount: number; filter?: CardFilter; sourceId?: string; /** "ในเทิร์นนี้ สปิริต/อัลติเมทของคู่แข่งทั้งหมด BP-" (debuffAllOpponent): ผลจากคู่แข่ง = Shield กันได้ + นับอัลติเมทตามตัวกรอง */ opp?: true }[];
   /** เอฟเฟกต์ "เทิร์นละ 1 ครั้ง" ที่ใช้ไปแล้ว (player:cardNo:source) ล้างตอนจบเทิร์น */
   usedOncePerTurn?: string[];
   /** การ์ดที่ฟื้นสภาพไม่ได้ในรีเฟรชสเต็ปครั้งถัดไปของเจ้าของ (ล้างเมื่อผ่านรีเฟรชสเต็ปนั้น) */

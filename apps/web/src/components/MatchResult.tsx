@@ -212,6 +212,7 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
     const begin = () => {
       setMat(layoutRect(document.querySelector(`[data-mat="${loser}"]`)));
       setStep('shatter');
+      // แผ่นสนามของผู้แพ้แตกกระจาย (เสียงเริ่มร้าว fieldCrumble อยู่ในฉาก FINAL BLOW)
       sfx('shatter');
       sfx('bigdamage', 60);
       const el = document.querySelector<HTMLElement>(`[data-mat="${loser}"]`);
@@ -245,7 +246,9 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
   }, [fx.delay]);
 
   if (step === 'wait') return null;
-  const reason = (REASON[fx.reason] ?? REASON.lifeZero!)(label(fx.winner), label(loser));
+  // นาฬิกาจับเวลา: แพ้เพราะหมดเวลา (เวลารวม/เพดานเทิร์น) หรือไม่ตอบสนอง (AfkWatch) ใช้เหตุผลเดียวกันใน engine → ห้องที่จับเวลาแสดงรวมกัน
+  const clocked = !!useGame.getState().online?.setup?.clock;
+  const reason = fx.reason === 'timeout' && clocked ? t('{name} หมดเวลา / ไม่ตอบสนองเกินเวลา', { name: label(loser) }) : (REASON[fx.reason] ?? REASON.lifeZero!)(label(fx.winner), label(loser));
   // ออนไลน์: เล่นอีกครั้ง = ออกจากห้องแล้วกลับไป DUEL LOBBY (ทั้งสองฝั่งกดได้)
   const canRematch = true;
 

@@ -429,3 +429,18 @@ describe('เอแคลร์-ชิฟฟอน Accel (ผู้เล่น�
     expect(s.players.p1.hand.length).toBe(hand + 1);
   });
 });
+
+describe('BSC05 [ทูตเชียร์] มาริโมะ-อีดิส', () => {
+  it('อัญเชิญ: ต่อดีว่า 1 ตัว วางคอร์จากวอยด์ 1 เม็ด สูงสุด 5 เม็ด (ผู้เล่นรายงาน 86.9.1: เดิมไม่มีเพดาน)', () => {
+    let s = setup();
+    const marimo = put(s, 'p1', no('[ทูตเชียร์] มาริโมะ-อีดิส'), 1);
+    const diva = db.all().find((c) => c.type === 'spirit' && (c.family ?? []).includes('ดีว่า') && c.name !== '[ทูตเชียร์] มาริโมะ-อีดิส')!.cardNo;
+    for (let i = 0; i < 7; i++) put(s, 'p1', diva, 1);
+    const before = s.cards[marimo]!.cores.length;
+    const ab = db.get(s.cards[marimo]!.cardNo).abilities.find((a) => a.kind === 'trigger' && a.on === 'summon')!;
+    queue(s, 'p1', marimo, [...(ab as { steps: Step[] }).steps]);
+    s = run(s);
+    // ดีว่า 8 ตัว (รวมตัวเอง) แต่สูงสุด 5 เม็ด
+    expect(s.cards[marimo]!.cores.length - before).toBe(5);
+  });
+});

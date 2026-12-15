@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
 import type { DuelRoom, LobbyEntry, TableSeat } from '../online/transport';
+import { CLOCK_CHOICES, CLOCK_INC, CLOCK_TURN_CAP } from '../online/transport';
 import { sfx } from '../sfx';
 import { showVersion } from '../changelog';
 import {
@@ -31,6 +32,7 @@ import {
   onlineAvailable,
   onlineVia,
   playableDecks,
+  deckPlayable,
   seatOf,
   tablePlayers,
   tableSeats,
@@ -85,13 +87,14 @@ function useLobbyDeck(): [DeckId, (id: DeckId) => void] {
   const decks = useGame((s) => s.decks);
   const [deck, setDeckState] = useState<DeckId>(() => {
     const ids = playableDecks();
+    const loose = playableDecks({ noBanlist: true });
     let saved: string | null = null;
     try {
       saved = localStorage.getItem(LOBBY_DECK_KEY);
     } catch {
       /* อ่านไม่ได้ก็ใช้ค่าอื่น */
     }
-    if (saved && ids.includes(saved)) return saved;
+    if (saved && loose.includes(saved)) return saved;
     // ห้าม decks.p1 ตรง ๆ หลังเล่นออนไลน์ (= เด็คของเจ้าของห้อง)
     return ids.includes(decks.p1) ? decks.p1 : (ids[0] ?? 'sd01');
   });
@@ -637,12 +640,14 @@ function CreateRoom({ deck, team }: { deck: DeckId; team: boolean }) {
   const [comment, setComment] = useState('');
   const [listed, setListed] = useState(true);
   const [max, setMax] = useState(team ? 4 : 6);
+  const [clock, setClock] = useState<number>(0);
+  const [banlist, setBanlist] = useState(true);
   const [busy, setBusy] = useState(false);
   const input = 'w-72 rounded bg-slate-800 px-3 py-1.5 text-right font-bold text-lime-300 outline-none focus:ring-2 focus:ring-lime-300';
   const create = async () => {
     setBusy(true);
     sfx('click');
-    await duelCreate({ name: roomName, comment, listed, max, team }, deck);
+    await duelCreate({ name: roomName, comment, listed, max, team, clock: team ? 0 : clock, noBanlist: !banlist }, deck);
     setBusy(false);
   };
   return (
@@ -669,6 +674,20 @@ function CreateRoom({ deck, team }: { deck: DeckId; team: boolean }) {
               </option>
             ))}
           </select>
+        </SettingRow>
+        {!team && (
+          <SettingRow label={t('นาฬิกาจับเวลา')} hint={t('เวลารวมต่อฝ่าย · จบเทิร์นของตัวเองได้เพิ่ม {inc} วิ · ใช้ในเทิร์นเดียวได้ไม่เกิน {cap} วิ · หมดเวลา = แพ้', { inc: CLOCK_INC, cap: CLOCK_TURN_CAP })}>
+            <select value={clock} onChange={(e) => setClock(Number(e.target.value))} className={input}>
+              {CLOCK_CHOICES.map((n) => (
+                <option key={n} value={n}>
+                  {n ? t('{n} วิ', { n }) : t('ไม่จำกัดเวลา')}
+                </option>
+              ))}
+            </select>
+          </SettingRow>
+        )}
+        <SettingRow label={t('ใช้ Banlist')} hint={t('ปิด = เด็คที่มีการ์ดเกินจำนวนตาม Banlist ใช้ในห้องนี้ได้ (ขึ้นป้ายในรายการห้อง)')}>
+          <Toggle on={banlist} onChange={setBanlist} />
         </SettingRow>
         <h3 className="mt-4 mb-1 text-lg font-black text-white">{t('ตั้งค่าขั้นสูง')}</h3>
         <SettingRow label={t('แสดงในรายการห้อง')} hint={t('ปิด = เข้าได้ด้วยรหัสห้องเท่านั้น')}>
@@ -747,6 +766,7 @@ function RoomList({ onOpen, team }: { onOpen: (code: string) => void; team: bool
                 <div className="text-sm text-slate-300">
                   {t('เจ้าของห้อง: {host} · ความคิดเห็น: {comment}', { host: r.host, comment: r.comment ? t(r.comment) : t('ไม่มี') })}
                 </div>
+                <RoomRuleChips clock={r.clock} noBanlist={r.noBanlist} />
                 {!ok && <div className="text-xs font-bold text-amber-300">{t('เวอร์ชันไม่ตรงกัน ({v}) เล่นด้วยกันไม่ได้', { v: showVersion(r.version) })}</div>}
               </div>
               <div className="flex flex-col items-end gap-0.5 text-sm text-slate-300">
@@ -762,6 +782,25 @@ function RoomList({ onOpen, team }: { onOpen: (code: string) => void; team: bool
         })}
       </div>
     </div>
+  );
+}
+
+/** ป้ายกติกาของห้อง: นาฬิกาจับเวลา / ไม่ใช้ Banlist (ไม่มีทั้งสองอย่าง = ไม่แสดง) */
+function RoomRuleChips({ clock, noBanlist }: { clock?: number; noBanlist?: boolean }) {
+  if (!clock && !noBanlist) return null;
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      {!!clock && (
+        <span data-room-clock className="rounded-full border border-sky-300/60 bg-sky-950/80 px-2 py-0.5 text-xs font-black text-sky-200">
+          {t('จับเวลา {n} วิ', { n: clock })}
+        </span>
+      )}
+      {noBanlist && (
+        <span data-room-nobanlist className="rounded-full border border-amber-300/70 bg-amber-950/80 px-2 py-0.5 text-xs font-black text-amber-200">
+          {t('ไม่ใช้ Banlist')}
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -966,7 +1005,13 @@ function RoomView({ deck, setDeck }: { deck: DeckId; setDeck: (id: DeckId) => vo
           {t('คนในห้อง {n}/{max}', { n: members.length, max: room.meta.max })}
         </span>
         <span>{t('ผู้ชม {n}', { n: watchers })}</span>
+        <RoomRuleChips clock={room.meta.clock} noBanlist={room.meta.noBanlist} />
       </div>
+      {!deckPlayable(deck, !!room.meta.noBanlist) && (
+        <div className="mx-16 mt-2 rounded-lg border border-rose-400/60 bg-rose-950/80 px-4 py-2 text-sm font-bold text-rose-100">
+          {t('เด็คที่เลือกผิดกติกาของห้องนี้ (Banlist) · เปลี่ยนเด็คก่อนกดพร้อม')}
+        </div>
+      )}
       <div className="flex min-h-0 flex-1 gap-10 px-16 py-4">
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
           {tableIds(room).map((t) => (

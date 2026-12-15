@@ -214,7 +214,8 @@ export const BSC05_SCRIPTS: Record<string, CardScript> = {
     },
   ],
   '[ทูตเชียร์] มาริโมะ-อีดิส': [
-    { kind: 'trigger', on: 'summon', levels: ALL3, steps: [{ do: 'voidCore', to: 'self', count: 1, per: { allies: { types: SPIRIT, family: DIVA } } }] },
+    // ต่อดีว่า 1 ตัว วางคอร์ 1 เม็ด (สูงสุด 5 เม็ด · ผู้เล่นรายงาน 86.9.1: เดิมไม่มีเพดาน)
+    { kind: 'trigger', on: 'summon', levels: ALL3, steps: [{ do: 'voidCore', to: 'self', count: 1, per: { allies: { types: SPIRIT, family: DIVA }, max: 5 } }] },
     { kind: 'effectImmune', levels: [3], scope: { ownNamed: ['มาริโมะ-อีดิส'] }, types: ['spirit'], sourceTeam: TG },
   ],
   '[ชุดนักเรียน] นานากะ-ชิโรนากะ': [

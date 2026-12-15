@@ -245,6 +245,31 @@ describe('กติกา 04 สปิริตรวมร่าง ข้อ 3
     expect(s.battle?.blockers ?? []).toContain(blocker);
   });
 
+  it('Consecutive Blade / ระบุ 2 ตัว + ส่งไลฟ์ของร่างที่หายไป ไม่ติดมากับเบรฟที่โจมตีต่อ (ผู้เล่นรายงาน 86.9.1: เบิร์นนิ่ง-โซลดราก้อน + โอนิมารุ)', () => {
+    let s = setup();
+    const host = put(s, 'p1', DARIU, 1);
+    const jet = `ra-card-${++seq}`;
+    s.cards[jet] = { id: jet, cardNo: JET, owner: 'p1', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.cards[host]!.braves.push(jet);
+    const palm = inHand(s, 'p2', PALM);
+    s = act(toAttack(s), { type: 'declareAttack', player: 'p1', attackerId: host });
+    // ผลที่ผู้โจมตีเดิมใส่ให้การโจมตีของตัวเอง
+    s.battle!.consecutiveBlade = true;
+    s.battle!.maxBlockers = 2;
+    s.battle!.direct = true;
+    s.battle!.lifeOnBattlerGone = { amount: 1, to: 'reserve' };
+    const soul = s.players.p2.reserve.find((id) => s.cores[id]!.isSoul)!;
+    s = act(s, { type: 'useMagic', player: 'p2', cardId: palm, payment: [soul, ...normalReserve(s, 'p2').slice(0, 3)], timing: 'flash' });
+    if (s.choice?.kind === 'card') s = act(s, { type: 'choose', player: 'p2', pick: host });
+    s = act(s, { type: 'choose', player: 'p1', pick: 0 }); // ให้เบรฟอยู่ต่อ
+    s = act(s, { type: 'choose', player: 'p1', pick: { pay: normalReserve(s, 'p1').slice(0, 1) } });
+    expect(s.battle?.attackerId).toBe(jet);
+    expect(s.battle?.maxBlockers).toBe(1);
+    expect(s.battle?.consecutiveBlade).toBe(false);
+    expect(s.battle?.direct).toBeUndefined();
+    expect(s.battle?.lifeOnBattlerGone).toBeUndefined();
+  });
+
   it('ส่งเบรฟลงแทรช: แฟลชหลังโจมตีจบแล้วจบการต่อสู้ ไม่เข้าไลฟ์', () => {
     let { s } = setupFusedAttack();
     s = act(s, { type: 'choose', player: 'p1', pick: 1 }); // ส่งเบรฟลง Trash

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { sfx } from '../sfx';
+import { sfx, sfxHit } from '../sfx';
 import { effects, flashScale, shakeScale } from '../gfx';
 import { CASUAL_PREFIX, db, pregameTimeout, PREGAME_CHOOSE_MS, PREGAME_GRACE_MS, useGame, type Fx, type IntroSide } from '../store';
 import { CardFace } from './CardFace';
@@ -415,6 +415,29 @@ function GateSequence({ kaiho, mates }: { kaiho: boolean; /** 2VS2: ฝั่ง
     const lite = !effects().bgMotion;
     const dpr = lite ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
     const SB = (n: number) => (lite ? 0 : n);
+    // เรืองแสงรอบเส้น: แทน ctx.shadowBlur (เบราว์เซอร์เบลอทั้งภาพทุกเฟรมตามความละเอียดจอ = ช้ามากบนจอใหญ่
+    // ผู้เล่นรายงาน 86.9.1: FPS 200 → 10–20 · วัด 2560×1440 DPR 1.5: shadowBlur 26 FPS · ไม่มี 117 FPS)
+    // = วาดเส้นเดิมซ้ำกว้างขึ้นจาง ๆ ในสีเรือง 2 ชั้นก่อนเส้นจริง (halo = ความกว้างของแสง · 0 = ไม่เรือง)
+    let halo = 0;
+    let haloC = '#000';
+    const hs = () => {
+      if (halo > 0) {
+        const w = ctx.lineWidth;
+        const st = ctx.strokeStyle;
+        const a = ctx.globalAlpha;
+        ctx.strokeStyle = haloC;
+        ctx.lineWidth = w + halo * 1.1;
+        ctx.globalAlpha = a * 0.11;
+        ctx.stroke();
+        ctx.lineWidth = w + halo * 0.45;
+        ctx.globalAlpha = a * 0.22;
+        ctx.stroke();
+        ctx.lineWidth = w;
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = st;
+      }
+      ctx.stroke();
+    };
     let W = 0;
     let H = 0;
     const resize = () => {
@@ -661,11 +684,11 @@ function GateSequence({ kaiho, mates }: { kaiho: boolean; /** 2VS2: ฝั่ง
       }
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = 'rgba(254,226,226,1)';
-      ctx.shadowColor = '#f87171';
-      ctx.shadowBlur = SB(16);
+      haloC = '#f87171';
+      halo = SB(16);
       ctx.lineWidth = w;
-      ctx.stroke();
-      ctx.shadowBlur = 0;
+      hs();
+      halo = 0;
       ctx.globalAlpha = 1;
       void px;
       void py;
@@ -871,15 +894,15 @@ function GateSequence({ kaiho, mates }: { kaiho: boolean; /** 2VS2: ฝั่ง
             const rot = (dir * t) / 2400;
             ctx.globalAlpha = circA * 0.85;
             ctx.strokeStyle = '#b45309';
-            ctx.shadowColor = '#dc2626';
-            ctx.shadowBlur = SB(14);
+            haloC = '#dc2626';
+            halo = SB(14);
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.arc(cx, cy, rr, 0, Math.PI * 2);
-            ctx.stroke();
+            hs();
             ctx.beginPath();
             ctx.arc(cx, cy, rr + 14, 0, Math.PI * 2);
-            ctx.stroke();
+            hs();
             ctx.strokeStyle = '#fbbf24';
             ctx.lineWidth = 1.6;
             for (let i = 0; i < n; i++) {
@@ -893,11 +916,11 @@ function GateSequence({ kaiho, mates }: { kaiho: boolean; /** 2VS2: ฝั่ง
                 ctx.moveTo(x1! * 10, y1! * 10);
                 ctx.lineTo(x2! * 10, y2! * 10);
               }
-              ctx.stroke();
+              hs();
               ctx.restore();
             }
           }
-          ctx.shadowBlur = 0;
+          halo = 0;
           ctx.globalAlpha = 1;
         }
         const pts = hexPts(cx, cy, Rr);
@@ -1054,8 +1077,8 @@ function GateSequence({ kaiho, mates }: { kaiho: boolean; /** 2VS2: ฝั่ง
             if (cr > 0) {
               ctx.globalCompositeOperation = 'lighter';
               ctx.strokeStyle = '#fb923c';
-              ctx.shadowColor = '#f97316';
-              ctx.shadowBlur = SB(12);
+              haloC = '#f97316';
+              halo = SB(12);
               ctx.lineWidth = 2.2;
               for (const c of cracks) {
                 if (Math.sign(c.pts[1]!.x) !== sgn) continue;
@@ -1063,9 +1086,9 @@ function GateSequence({ kaiho, mates }: { kaiho: boolean; /** 2VS2: ฝั่ง
                 ctx.beginPath();
                 ctx.moveTo(cx + c.pts[0]!.x * Rr, cy + c.pts[0]!.y * Rr * 0.8);
                 for (let i = 1; i <= n; i++) ctx.lineTo(cx + c.pts[i]!.x * Rr, cy + c.pts[i]!.y * Rr * 0.8);
-                ctx.stroke();
+                hs();
               }
-              ctx.shadowBlur = 0;
+              halo = 0;
               ctx.globalCompositeOperation = 'source-over';
             }
             if (open > 0) {
@@ -1156,15 +1179,15 @@ function GateSequence({ kaiho, mates }: { kaiho: boolean; /** 2VS2: ฝั่ง
             ctx.globalCompositeOperation = 'lighter';
             const pulse = 0.65 + 0.35 * Math.sin(t / (lc > 0 ? 70 : 260));
             ctx.strokeStyle = `rgba(239,68,68,${(0.75 + 0.25 * lc) * pulse})`;
-            ctx.shadowColor = '#dc2626';
-            ctx.shadowBlur = SB(10);
+            haloC = '#dc2626';
+            halo = SB(10);
             ctx.lineWidth = 1.8;
             for (const off of [0, 60]) {
               path([0, 120, 240].map((d) => {
                 const a = ((d + off - 90) * Math.PI) / 180 + spinS;
                 return { x: cx + Math.cos(a) * sr * 0.62, y: cy + Math.sin(a) * sr * 0.62 };
               }));
-              ctx.stroke();
+              hs();
             }
             ctx.beginPath();
             for (let i = 0; i < 8; i++) {
@@ -1176,7 +1199,7 @@ function GateSequence({ kaiho, mates }: { kaiho: boolean; /** 2VS2: ฝั่ง
                 ctx.lineTo(gx + x2! * sr * 0.16, gy + y2! * sr * 0.16);
               }
             }
-            ctx.stroke();
+            hs();
             // รอยร้าวลาวาบนเหรียญ (ช่วงพื้นสั่น)
             if (lc > 0) {
               ctx.strokeStyle = `rgba(251,146,60,${0.5 + 0.5 * lc})`;
@@ -1188,10 +1211,10 @@ function GateSequence({ kaiho, mates }: { kaiho: boolean; /** 2VS2: ฝั่ง
                 ctx.lineTo(cx + Math.cos(a) * sr * lc * 0.6 + Math.sin(i * 7) * sr * 0.08, cy + Math.sin(a) * sr * lc * 0.6);
                 ctx.lineTo(cx + Math.cos(a + 0.2) * sr * lc, cy + Math.sin(a + 0.2) * sr * lc);
               }
-              ctx.stroke();
+              hs();
               glow(cx, cy, sr * (0.6 + lc), '#ea580c', lc * 0.6);
             }
-            ctx.shadowBlur = 0;
+            halo = 0;
             ctx.globalCompositeOperation = 'source-over';
             ctx.globalAlpha = 1;
           }
@@ -1356,15 +1379,15 @@ function GateSequence({ kaiho, mates }: { kaiho: boolean; /** 2VS2: ฝั่ง
           }
           ctx.globalAlpha = gone * 0.85;
           ctx.strokeStyle = '#ea580c';
-          ctx.shadowColor = '#dc2626';
-          ctx.shadowBlur = SB(18);
+          haloC = '#dc2626';
+          halo = SB(18);
           ctx.lineWidth = 5;
-          ctx.stroke();
+          hs();
           ctx.strokeStyle = '#fde68a';
-          ctx.shadowBlur = SB(6);
+          halo = SB(6);
           ctx.lineWidth = 1.6;
-          ctx.stroke();
-          ctx.shadowBlur = 0;
+          hs();
+          halo = 0;
           // เปลวเล็ก ๆ ลุกตามเส้นที่วาดแล้ว
           if (gone > 0.3 && flames.length < (lite ? 140 : 420))
             for (let n = 0; n < 2; n++) {
@@ -1550,7 +1573,9 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
       // ประตูผนึก: โซลคอร์พุ่งชน → อัญมณี 6 สีติดไฟทีละเม็ด (เสียงคอร์) → GATE OPEN → โซ่ขาด → บานแยก (สนามประกอบตัว) → เปลวทองวาดเส้นสนาม → KAIHO!!
       setTimeout(() => (setCollapse(true), sfx('swish')), AFTER.collapse),
       setTimeout(() => (setPhase('gate'), sfx('gateDrone')), AFTER.gate),
-      setTimeout(() => sfx('impact'), AFTER.gate + GATE_T.clash),
+      // โซลคอร์สองฝั่งชนกันกลางจอ: เสียงพลังงานปะทะ (เดิม impact = การ์ดกระแทกโต๊ะ ไม่เข้ากับภาพ · เจ้าของโปรเจกต์ 2026-12-16)
+      // sfxHit: ไฟล์ที่มีเสียงพุ่งเข้ามานำหน้า เริ่มเล่นก่อนให้จุดชน (SFX_HIT_AT) ตรง GATE_T.clash
+      setTimeout(() => sfxHit('soulClash', GATE_T.clash), AFTER.gate),
       ...Array.from({ length: 6 }, (_, k) => setTimeout(() => sfx('core'), AFTER.gate + GATE_T.gems + k * GATE_T.gemStep + 60)),
       setTimeout(() => sfx('gateGrind'), AFTER.gate + GATE_T.crack),
       setTimeout(() => sfx('chainBreak'), AFTER.gate + GATE_T.shatter - 150),

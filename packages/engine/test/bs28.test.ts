@@ -319,6 +319,21 @@ describe('BS28 แดงอื่น ๆ', () => {
     expect(s.players.p1.hand.length).toBe(hand + 2);
   });
 
+  it('ริโวล-ทีก้า: Seal แล้ว Bombardment ทำก่อนเอฟเฟกต์ "เมื่อคู่แข่งโจมตี" ที่รอคิวอยู่ (No.32 ไอส์แลนด์รูท) · 総合ルール 9-4-1-1 (ผู้เล่นรายงาน 86.9.1)', () => {
+    let s = setup();
+    const tiga = put(s, 'p1', TIGA, 3, true);
+    put(s, 'p2', no('No.32 ไอส์แลนด์รูท'), 4, true); // Lv2 + โซลคอร์บนเน็กซัส
+    put(s, 'p2', DARIU, 1);
+    s = attack(s, tiga);
+    s = option(s, 'Seal');
+    // ถัดจาก Seal = Bombardment ของเรา (ไม่ใช่ไอส์แลนด์รูทของคู่แข่ง)
+    expect(s.choice?.player).toBe('p1');
+    expect(s.choice?.kind === 'option' && s.choice.options.some((o) => o.startsWith('Bombard'))).toBe(true);
+    // ไม่ใช้ Bombardment → ไอส์แลนด์รูทของคู่แข่งทำงานต่อ
+    s = option(s, 'ไม่');
+    expect(s.choice?.player).toBe('p2');
+  });
+
   it('ริโวล-ทีก้า: เปิดเจอสิบมงกุฎ = ไลฟ์คู่แข่งลด · แคนนอน-พูม่า Lv2 ระหว่าง Seal = เปิด 3 ใบ', () => {
     let s = setup();
     const tiga = put(s, 'p1', TIGA, 3);
@@ -1215,6 +1230,28 @@ describe('BS37 เหลือง', () => {
     expect(s.players.p1.trashCards).not.toContain(r);
   });
 
+  it('โรเซตต์ Lv2: โจมตีอยู่แล้วถูกทำลายโดยคู่แข่งในช่วง Flash = คงอยู่และโจมตีต่อ (ルールマニュアル 待機状態 · ผู้เล่นรายงาน 86.9.1)', () => {
+    let s = setup();
+    const r = put(s, 'p1', ROSETTE, 2);
+    const src = put(s, 'p2', DARIU, 1);
+    s = attack(s, r);
+    expect(s.battle?.attackerId).toBe(r);
+    queue(s, 'p2', src, [destroyStep()]);
+    // ไม่ใช่เมนสเต็ป: action ใดก็ได้ที่ทำให้คิวทำงาน (งานค้างท้าย applyAction) = ผ่าน Flash
+    s = resolve(act(s, { type: 'passFlash', player: s.battle!.flash!.priority }), [r]);
+    expect(s.players.p1.field).toContain(r);
+    expect(s.battle?.attackerId).toBe(r);
+    expect(s.battle?.left ?? []).not.toContain(r);
+    const life = s.players.p2.life.length;
+    for (let i = 0; i < 10 && s.battle; i++) {
+      if (s.choice) s = choose(s, null);
+      else if (s.battle.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+      else if (s.battle.step === 'declareBlock') s = act(s, { type: 'noBlock', player: 'p2' });
+      else break;
+    }
+    expect(s.players.p2.life.length).toBeLessThan(life);
+  });
+
   it('อังคทะ: สปิริตที่มีคำว่า "วานร"/"วอก" ถูกทำลายโดยเอฟเฟกต์ของคู่แข่ง = คงอยู่ในรูปแบบเสื่อมสภาพได้ · ชื่ออื่นไม่ได้', () => {
     let s = setup();
     put(s, 'p1', ANGADA, 1);
@@ -1388,4 +1425,26 @@ describe('BS37 เหลือง', () => {
     t = passFlashes(resolve(attack(t, h2)));
     expect(blockersFor(t, db, 'p2')).toContain(low2);
   });
+});
+
+describe('กลอเรียส-ชีพ + อิมาจินเบรฟ (ผู้เล่นรายงาน 86.9.1: รวมร่างกับเทพมารโขกหัวแล้วโจมตีไม่ได้ Seal)', () => {
+  for (const side of ['right', 'left'] as const) {
+    it(`มีโซลคอร์บนกลอเรียส-ชีพ + เทพมารโขกหัว [รวมร่าง${side === 'right' ? 'ขวา' : 'ซ้าย'}] โจมตี = ถาม Seal`, () => {
+      let s = setup();
+      const sheep = put(s, 'p1', SHEEP, 3, true);
+      imagineOn(s, sheep, side, 'เทพมารโขกหัว');
+      s = attack(s, sheep);
+      let sawSeal = false;
+      for (let i = 0; i < 8 && s.choice; i++) {
+        const c = s.choice;
+        if (c.kind === 'option' && c.options.some((o) => o.startsWith('Seal'))) {
+          sawSeal = true;
+          s = option(s, 'Seal');
+        } else if (c.kind === 'option') s = choose(s, Math.max(0, c.options.findIndex((o) => o.startsWith('ไม่'))));
+        else s = choose(s, null);
+      }
+      expect(sawSeal).toBe(true);
+      expect(s.players.p1.life.some((c) => s.cores[c]!.isSoul)).toBe(true);
+    });
+  }
 });

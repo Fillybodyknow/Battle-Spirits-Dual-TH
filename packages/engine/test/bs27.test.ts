@@ -986,6 +986,29 @@ describe('BS27 (การ์ดพิมพ์ BS36) · ม่วง', () => {
     expect(t.players.p1.hand.length).toBe(hand2 - 1);
   });
 
+  it('No.16 ริชเมาน์เทน: [มังกรมรณะ] ถูกทำลายพร้อมกันหลายตัว = จั่ว 1 ครั้ง (กฎทางการ Q22359 · ผู้เล่นรายงาน 86.9.1) · คนละเอฟเฟกต์ = นับแยก', () => {
+    let s = setup();
+    put(s, 'p1', no('No.16 ริชเมาน์เทน'), 0);
+    const us = [put(s, 'p1', no('อุโรดร้า'), 1), put(s, 'p1', no('อุโรดร้า'), 1), put(s, 'p1', no('อุโรดร้า'), 1)];
+    const src = put(s, 'p2', RED_DESTROYER, 1);
+    const hand = s.players.p1.hand.length;
+    queue(s, 'p2', src, [{ do: 'destroyAllOpponent', filter: { types: ['spirit'] } }]);
+    s = resolve(run(s));
+    for (const u of us) expect(s.players.p1.field).not.toContain(u);
+    expect(s.players.p1.hand.length).toBe(hand + 1);
+    // ทำลายทีละเอฟเฟกต์ (2 เอฟเฟกต์) = จั่ว 2
+    let t = setup();
+    put(t, 'p1', no('No.16 ริชเมาน์เทน'), 0);
+    const a = put(t, 'p1', no('อุโรดร้า'), 1);
+    const b = put(t, 'p1', no('อุโรดร้า'), 1);
+    const src2 = put(t, 'p2', RED_DESTROYER, 1);
+    const hand2 = t.players.p1.hand.length;
+    queue(t, 'p2', src2, [{ do: 'destroyChosenOpponent', filter: { types: ['spirit'] } }]);
+    queue(t, 'p2', src2, [{ do: 'destroyChosenOpponent', filter: { types: ['spirit'] } }]);
+    t = resolve(run(t), [a, b]);
+    expect(t.players.p1.hand.length).toBe(hand2 + 2);
+  });
+
   it('พอยซันเบรธ: ในเทิร์นนี้ไลฟ์ไม่ลดจากการโจมตีของสปิริตคอร์ 1 เม็ด · ระหว่าง Seal: สปิริตคู่แข่งทุกตัวเหลือคอร์ 1 เม็ด', () => {
     let s = setup();
     seal(s, 'p1');
@@ -1518,6 +1541,21 @@ describe('BS27 (การ์ดพิมพ์ BS36) · เหลือง', () 
     expect(s.players.p1.trashCards).toContain(bb);
   });
 
+  it('เจ้าหญิงแอบเที่ยว สุเซริ: อัญเชิญ ทิ้งเมจิคที่วางนอกมือได้ (ผู้เล่นรายงาน 86.9.1: เดิมเลือกได้แค่ในมือ)', () => {
+    let s = setup();
+    const su = card(s, 'p1', no('เจ้าหญิงแอบเที่ยว สุเซริ'), 'hand');
+    const inHand = card(s, 'p1', no('บอมบีม'), 'hand');
+    const out = card(s, 'p1', no('บอมบีม'), 'hand');
+    s.shownCards = [out];
+    s = summon(s, su);
+    s = option(s, 'ทิ้งการ์ดเมจิคในมือ/นอกมือ 1 ใบ: จั่วการ์ด 2 ใบ');
+    expect(s.choice).toMatchObject({ kind: 'card' });
+    expect((s.choice as { candidates: string[] }).candidates).toEqual(expect.arrayContaining([inHand, out]));
+    s = resolve(choose(s, out));
+    expect(s.players.p1.trashCards).toContain(out);
+    expect(s.shownCards ?? []).not.toContain(out);
+  });
+
   it('ฟรุตเซล ลา-ฟรองซ์: Mealtiply คอสต์ ≤5 · เคียว-ฮอร์นที่ถูกเปิด = คอสต์ 4 อัญเชิญได้ · ฟรอมาจที่ถูกเปิด = อัญเชิญได้เสมอ', () => {
     let s = setup();
     const kh = card(s, 'p1', no('ฟรุตเซล เคียว-ฮอร์น'), 'deck');
@@ -2008,6 +2046,21 @@ describe('BS27 (การ์ดพิมพ์ BS36) · ฟ้า', () => {
     // ตัวที่ถูกระบุ = คาลามิตี้-โบอาของคู่แข่ง (ตัวที่ป้องกันได้คอสต์ต่ำสุด)
     const picked = s.choice?.kind === 'card' ? s.choice.candidates : s.battle?.chosenBlockers ?? [];
     expect(picked).toContain(c6);
+  });
+
+  it('คาลามิตี้-โบอา [Stampede] + คาร์เนจ-เรดโบร์ (เล็งอัลติเมทได้): คู่แข่งมีแต่อัลติเมท = ระบุอัลติเมทคอสต์ต่ำสุด (ผู้เล่นรายงาน 86.9.1)', () => {
+    let s = setup();
+    seal(s, 'p1');
+    const cb = put(s, 'p1', no('สิบสองจักรพรรดิเทพแห่งปีกุน คาลามิตี้-โบอา'), 4);
+    put(s, 'p1', no('สัตว์ดีเดือดลำดับที่แปด คาร์เนจ-เรดโบร์'), 1);
+    // ตามรายงาน: คู่แข่งมีอัลติเมท บีทเทิลกอน (SD36-C002) + มุเก็นดราก้อน (BS28-X03)
+    const [lo, hi] = ['SD36-C002', 'BS28-X03'].sort((x, y) => db.get(x).cost - db.get(y).cost);
+    const u1 = put(s, 'p2', lo!, 3);
+    const u2 = put(s, 'p2', hi!, 3);
+    s = attack(s, cb);
+    const picked = s.choice?.kind === 'card' ? s.choice.candidates : (s.battle?.chosenBlockers ?? []);
+    expect(picked).toEqual([u1]);
+    expect(picked).not.toContain(u2);
   });
 });
 

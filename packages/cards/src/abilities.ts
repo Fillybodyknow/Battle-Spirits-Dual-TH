@@ -1812,7 +1812,7 @@ export type Step =
    * U Trigger (กติกา 05 ข้อ 4): นำการ์ดใบบนสุดเด็คคู่แข่ง 1 ใบไปวางที่แทรช (ไม่ใช่ [เอฟเฟกต์ทิ้งเด็ค])
    * คอสต์ของการ์ดนั้นต่ำกว่าคอสต์ของอัลติเมทนี้ (บนสนาม) = ฮิต → ทำ then (CountPer uTriggerCost = คอสต์ของการ์ดที่วาง)
    */
-  | { do: 'uTrigger'; then: Step[]; /** BS16 เบลิท: U Trigger ตอนอัลติเมทนี้ถูกทำลาย (ไม่อยู่บนสนามแล้ว: เทียบกับคอสต์บนการ์ด) */ fromTrash?: true; /** (engine ใช้ภายใน) 2VS2: เลือกเด็คของคู่แข่งแล้ว (then ทำหลังคืนที่นั่งคู่แข่ง) */ seatPicked?: true; /** (engine ใช้ภายใน) BS17 ออร์แกนปีกทองคำ: วางที่แทรชแล้ว รอตัดสินฮิต */ milledId?: string; /** BSC03 Double U Trigger: วางใบบนสุด 2 ใบ แต่ละใบที่คอสต์ต่ำกว่า = ฮิต (item.uTriggerHits) */ double?: true; /** BS29 แม็กนาไมเซอร์ Triple U Trigger: 3 ใบ (แบบ double) */ triple?: true; /** BS24 กริฟฟอน: ทำซ้ำตามจำนวนนี้ */ per?: CountPer }
+  | { do: 'uTrigger'; then: Step[]; /** BS16 เบลิท: U Trigger ตอนอัลติเมทนี้ถูกทำลาย (ไม่อยู่บนสนามแล้ว: เทียบกับคอสต์บนการ์ด) */ fromTrash?: true; /** (engine ใช้ภายใน) 2VS2: เลือกเด็คของคู่แข่งแล้ว (then ทำหลังคืนที่นั่งคู่แข่ง) */ seatPicked?: true; /** (engine ใช้ภายใน) BS17 ออร์แกนปีกทองคำ: วางที่แทรชแล้ว รอตัดสินฮิต */ milledId?: string; /** BSC03 Double U Trigger: วางใบบนสุด 2 ใบ แต่ละใบที่คอสต์ต่ำกว่า = ฮิต (item.uTriggerHits) */ double?: true; /** BS29 แม็กนาไมเซอร์ Triple U Trigger: 3 ใบ (แบบ double) */ triple?: true; /** BS24 กริฟฟอน: ทำซ้ำตามจำนวนนี้ */ per?: CountPer; /** (engine ใช้ภายใน) กริฟฟอน: ครั้งที่เพิ่มครั้งนี้ (ตรวจจำนวนใหม่ก่อนทุกครั้ง · Q193622) */ repeatAt?: number }
   /** "หลังจบเทิร์นนี้ เราได้เล่นเทิร์นของเราอีก 1 เทิร์น" · key = เกมละ 1 ครั้ง (เงื่อนไข oncePerGameFree) */
   | { do: 'extraTurn'; key?: string }
   /** "ในเอฟเฟกต์นี้ คู่แข่งไม่สามารถสั่งใช้เบิร์ส 'หลังจากสปิริตของเราถูกทำลายโดยคู่แข่ง'" (เฟลมบรีซ) */
@@ -3309,7 +3309,7 @@ export function attachScripts<T extends { name: string; effects?: unknown[] }>(
       return side ? { side, granted: true } : {};
     };
     const abilities = script.flatMap((a, source) =>
-      a ? (Array.isArray(a) ? a : [a]).map((x0) => ({ ...x0, ...sideOf(source) }) as typeof x0).map((x) => allyDestroyedSelfWording(exhaustBatchWording(onceByNameWording(flashStepWording(spiritWording({ ...x, source } as Ability, textOf(source)), textOf(source)), textOf(source)), textOf(source)), textOf(source))) : [],
+      a ? (Array.isArray(a) ? a : [a]).map((x0) => ({ ...x0, ...sideOf(source) }) as typeof x0).map((x) => destroyBatchWording(allyDestroyedSelfWording(exhaustBatchWording(onceByNameWording(flashStepWording(spiritWording({ ...x, source } as Ability, textOf(source)), textOf(source)), textOf(source)), textOf(source)), textOf(source)), textOf(source))) : [],
     );
     return { ...card, abilities };
   });
@@ -3327,6 +3327,19 @@ function allyDestroyedSelfWording(ab: Ability, text: string): Ability {
   if (!on.includes('allyDestroyed')) return ab;
   if (!/ไม่ใช่สปิริตนี้|ไม่ใช่การ์ดนี้|นอกจากสปิริตนี้|ตัวอื่น|ใบอื่น/.test(text)) return ab;
   return { ...ab, subject: { ...ab.subject, other: true } };
+}
+
+/**
+ * "เมื่อสปิริตของเราถูกทำลาย/สูญสลาย" (allyDestroyed / allyDepletedByOpponent): ถูกทำลายพร้อมกันหลายตัว = ทำงานครั้งเดียว
+ * (กฎทางการ Q22359: 「1度に2体以上破壊されても「破壊されたとき」は1回と数えます」 · เจ้าของโปรเจกต์สั่ง 86.9.2)
+ * ยกเว้นข้อความ "ต่อจำนวน…" / "ทุกครั้ง…" (นับต่อตัว) · engine รวม batch ด้วย lossBatch (effects.ts)
+ */
+function destroyBatchWording(ab: Ability, text: string): Ability {
+  if (ab.kind !== 'trigger' || ab.oncePerBatch) return ab;
+  const on = Array.isArray(ab.on) ? ab.on : [ab.on];
+  if (!on.some((e) => e === 'allyDestroyed' || e === 'allyDepletedByOpponent')) return ab;
+  if (/ต่อจำนวน|ทุกครั้ง/.test(text)) return ab;
+  return { ...ab, oncePerBatch: true };
 }
 
 function exhaustBatchWording(ab: Ability, text: string): Ability {

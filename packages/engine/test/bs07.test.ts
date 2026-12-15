@@ -561,6 +561,20 @@ describe('Booster Set 07', () => {
     expect(s.players.p2.deck.slice(-2)).toEqual([o1, o2]);
   });
 
+  it('เรย์-โอบะ X001: รวมร่างกับเบรฟบนฟิลด์ที่เสื่อมสภาพอยู่ = เรย์-โอบะเสื่อมสภาพด้วย (กติกา 04 ข้อ 1 · ผู้เล่นรายงาน 86.9.1)', () => {
+    let s = setup();
+    const rei = put(s, 'p1', no('เรย์-โอบะ'), 1);
+    const x = inHand(s, 'p1', no('[นางฟ้าจรัสแสง] เรย์-โอบะ'));
+    const b1 = put(s, 'p1', no('เซ็นโงคุโทรฟี่'), 1, false, 'exhausted');
+    s = toAttack(s);
+    s = act(s, { type: 'onStage', player: 'p1', cardId: rei, source: onStageSource(rei, s) });
+    s = choose(s, x);
+    s = choose(s, { pay: normalCores(s).slice(0, 3) });
+    if (s.choice?.kind === 'card') s = choose(s, b1);
+    expect(s.cards[x]!.braves).toEqual([b1]);
+    expect(s.cards[x]!.state).toBe('exhausted');
+  });
+
   it('เซ็นโงคุฮิเมะ มาคินะ (Soul Burst): หลังเอฟเฟกต์อัญเชิญของคู่แข่ง → เลือกสปิริต/อัลติเมทของคู่แข่ง 1 ตัว (ไม่จำเป็นต้องเป็นตัวที่เพิ่งอัญเชิญ) กลับใต้สุดเด็ค แล้วอัญเชิญมาคินะ', () => {
     let s = setup();
     const makina = inHand(s, 'p2', no('เซ็นโงคุฮิเมะ มาคินะ'));

@@ -879,6 +879,7 @@ function queueDestroyTriggers(
   // BS16 มูนโบว์ ดรากูน: ถูกทำลายโดยเอฟเฟกต์ของสปิริต/อัลติเมท (ผู้เล่นใดก็ได้)
   const effSrc = cause.effect && cause.bySource && s.cards[cause.bySource] ? (braveHostOf(s, cause.bySource) ?? cause.bySource) : undefined;
   const bySpiritEffect = !!effSrc && ['spirit', 'ultimate', 'brave'].includes(db.get(s.cards[effSrc]!.cardNo).type);
+  const allyBatch = lossBatch(ctx);
   queueRightAfterCurrent(ctx, () => {
     const batch = newBatch(ctx);
     if (cause.returnBy) enqueue(ctx, afterDestroyReturn(ctx, cardId, cause.returnBy, batch));
@@ -912,12 +913,12 @@ function queueDestroyTriggers(
       ...(bySpirit && srcHost ? { destroyerId: srcHost } : {}),
     };
     if (!cause.destroyerOnly) for (const id of [...s.players[owner].field, ...teamHand(s, owner), ...teamTrash(s, owner)]) {
-      if (id !== cardId) queueTriggers(ctx, id, 'allyDestroyed', batch, allyOpts);
+      if (id !== cardId) queueTriggers(ctx, id, 'allyDestroyed', allyBatch, allyOpts);
     }
     // "เมื่อสปิริต…ของเราถูกทำลาย" นับการ์ดที่ถูกทำลายเองด้วย (เจ้าของโปรเจกต์กำหนด 86.3.1: ซีคฟรีด้า · "ที่ไม่ใช่สปิริตนี้" = subject.other)
     // เลเวล/โซลคอร์ตอนอยู่บนสนาม · เฉพาะความสามารถบนสนาม (ไม่ใช่ของการ์ดในมือ/แทรช)
     // เฉพาะการ์ดที่ถูกทำลายเป็นสปิริต/อัลติเมท (เน็กซัสที่ถูกทำลายไม่ใช่ "สปิริตของเรา")
-    if (level > 0 && !negated && !destroyLocked && destroyedSpirit) queueTriggers(ctx, cardId, 'allyDestroyed', batch, { ...allyOpts, level, soulSnapshot: hadSoul, selfSubject: true, ...(cause.braves ? { braves: cause.braves } : {}) });
+    if (level > 0 && !negated && !destroyLocked && destroyedSpirit) queueTriggers(ctx, cardId, 'allyDestroyed', allyBatch, { ...allyOpts, level, soulSnapshot: hadSoul, selfSubject: true, ...(cause.braves ? { braves: cause.braves } : {}) });
     // BS15 ชาร์กไฮดรา: "เมื่อสปิริตคู่แข่งถูกทำลาย" (ด้วยเหตุใดก็ได้)
     for (const id of [...s.players[owner === 'p1' ? 'p2' : 'p1'].field]) queueTriggers(ctx, id, 'oppSpiritDestroyed', batch, { subject: cardId, subjectSoul: hadSoul, subjectByBattle: !cause.effect, underCount: cause.underCount ?? 0 });
     // "ในเทิร์นนี้, เมื่อสปิริตของเราถูกทำลาย" (เมจิคที่ใช้ไปแล้ว)
@@ -1537,8 +1538,9 @@ function depleteByOpponent(ctx: Ctx, item: QueuedEffect, cardId: string, level: 
       queueRightAfterCurrent(ctx, () => queueTriggers(ctx, cardId, 'destroyedBySpiritEffect', newBatch(ctx), { level, soulSnapshot: hadSoul }));
   }
   // BS11 โททอลซอง / โลกสีเงิน: "เมื่อสปิริตของเราถูกทำลาย/สูญสลายโดย(เอฟเฟกต์ของ)คู่แข่ง"
+  const allyBatch = lossBatch(ctx);
   queueRightAfterCurrent(ctx, () => {
-    const batch = newBatch(ctx);
+    const batch = allyBatch;
     for (const id of [...ctx.s.players[owner].field])
       queueTriggers(ctx, id, 'allyDepletedByOpponent', batch, { subject: cardId, subjectSoul: hadSoul, subjectByOpponent: true, subjectByOpponentEffect: true });
     // นับการ์ดที่สูญสลายเองด้วย (เหมือน allyDestroyed · เจ้าของโปรเจกต์กำหนด 86.3.1)
@@ -1681,6 +1683,16 @@ export function queueMagicUsedTriggers(ctx: Ctx, player: PlayerId, magicId?: str
 /** id ของกลุ่มเอฟเฟกต์ที่เกิดพร้อมกัน (ตำแหน่งใน log ตอนนี้: deterministic) */
 export function newBatch(ctx: Ctx): number {
   return ctx.s.log.length;
+}
+
+/**
+ * batch ร่วมของ trigger "เมื่อสปิริตของเราถูกทำลาย/สูญสลาย" (allyDestroyed / allyDepletedByOpponent):
+ * ถูกทำลาย/สูญสลายพร้อมกันในเอฟเฟกต์เดียว (หรือการต่อสู้/action เดียวนอกเอฟเฟกต์) = batch เดียวกัน → trigger ที่ oncePerBatch ทำงานครั้งเดียว
+ * (กฎทางการ Q22359: 「1度に2体以上破壊されても「破壊されたとき」は1回と数えます」 · เจ้าของโปรเจกต์สั่ง 86.9.2 · ผู้เล่นรายงาน No.16 ริชเมาน์เทน)
+ */
+function lossBatch(ctx: Ctx): number {
+  const parent = ctx.s.queue[0]?.started ? ctx.s.queue[0] : undefined;
+  return parent ? (parent.destroyBatch ??= newBatch(ctx)) : (ctx.destroyBatch ??= newBatch(ctx));
 }
 
 /** [True-Rage]/[Consecutive Blade] ทำงาน → trigger "blockKeyword" ของการ์ดบนสนามของผู้ควบคุม */
@@ -1889,10 +1901,22 @@ function queueSealAllyAttack(ctx: Ctx, attackerId: string): void {
   for (const id of [...ctx.s.players[owner].field]) queueTriggers(ctx, id, 'allyAttack', batch, { subject: attackerId, sealNew: true });
 }
 
-function recheckAttackLevel(ctx: Ctx): boolean {
+function recheckAttackLevel(ctx: Ctx, mid = false): boolean {
   const { s, db } = ctx;
   const b = s.battle;
   if (!b?.attackWindow) return false;
+  // mid: ระหว่างเอฟเฟกต์ตอนประกาศโจมตี (ยังมีเอฟเฟกต์รอคิว) · เอฟเฟกต์ที่เพิ่งครบเงื่อนไขทำก่อนตัวที่รออยู่ (総合ルール 9-4-1-1)
+  // (ผู้เล่นรายงาน 86.9.1: ริโวล-ทีก้า Seal แล้ว No.32 ไอส์แลนด์รูทของคู่แข่งทำงานก่อน Bombardment)
+  if (mid) {
+    const at = s.queue.length;
+    const waiting = s.queue.splice(0, at);
+    const got = recheckAttackLevel(ctx, false);
+    const added = s.queue.splice(0, s.queue.length);
+    s.queue.push(...added, ...waiting);
+    // ไม่มีอะไรใหม่ = หน้าต่างยังเปิดอยู่ (เอฟเฟกต์ที่รอคิวอาจเปลี่ยนเลเวล/Seal ต่อ)
+    if (!got) b.attackWindow = true;
+    return got;
+  }
   const id = b.attackerId;
   const card = s.cards[id];
   const seen = b.attackLevels ?? [];
@@ -2109,6 +2133,8 @@ function drainQueue(ctx: Ctx): void {
       s.queue = s.queue.filter((q) => !gone.includes(q));
       continue;
     }
+    // เอฟเฟกต์ตอนประกาศโจมตีจบไปหนึ่งอัน (ยังมีอันอื่นรอ): Seal / เลเวลเปลี่ยน = "เมื่อโจมตี" ที่เพิ่งครบเงื่อนไขแทรกหน้าคิว (9-4-1-1)
+    if (s.queue[0] && !s.queue[0].started && s.battle?.attackWindow && recheckAttackLevel(ctx, true)) continue;
     const noHand = s.battle?.noHandAll;
     const handBanned = noHand ? s.queue.filter((q) => !q.started && q.zone === 'hand' && q.controller === noHand && !(s.shownCards ?? []).includes(q.sourceId)) : [];
     if (handBanned.length > 0) {
@@ -2775,8 +2801,21 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     const k = countPer(ctx, item, step.per);
     if (k <= 0) return;
     const { per: _p, ...rest } = step;
+    // BS24 อัลติเมท กริฟฟอน "U Trigger ทำงานเพิ่มตามจำนวนเจ็มม่วง": ก่อน U Trigger ที่เพิ่มแต่ละครั้ง ตรวจจำนวนเจ็มใหม่ (Q193622: 「その都度、自分の紫のシンボルの数が追加回数以上あるかを確認します」)
+    // และ U Trigger ครั้งก่อน + เอฟเฟกต์ที่เกิดจากมัน (เช่น ไฮเปอร์โนวา-ดราก้อน เจ็มอัลติเมท +1) ทำจบก่อนครั้งถัดไป (Q193592) = ครั้งถัดไปเป็นเอฟเฟกต์แยกต่อท้าย
+    // (ผู้เล่นรายงาน 86.9.1: เดิมนับจำนวนครั้งตอนเริ่มครั้งเดียว เจ็มที่ไฮเปอร์โนวาเพิ่มระหว่างนั้นไม่นับ)
+    if (rest.do === 'uTrigger') {
+      const at = (rest as { repeatAt?: number }).repeatAt ?? 1;
+      if (k < at) return;
+      const { repeatAt: _r, ...once } = rest as typeof rest & { repeatAt?: number };
+      void _r;
+      // ใส่ครั้งถัดไปไว้หลังเอฟเฟกต์นี้ก่อน: trigger ที่เกิดจาก U Trigger ครั้งนี้ (queueRightAfterCurrent) แทรกหน้ามันเอง
+      s.queue.splice(1, 0, { controller: me, sourceId: item.sourceId, ...(item.source !== undefined ? { source: item.source } : {}), steps: [{ ...step, repeatAt: at + 1 } as Step], paidWithSoul: false, trashWhenDone: false, announce: false, started: true });
+      item.steps.unshift(once as Step);
+      return;
+    }
     // BS23 เพอร์ซิอุส: เลือกทำซ้ำ k ครั้ง (ถามทีละครั้ง)
-    if (rest.do === 'chooseOne' || rest.do === 'uTrigger') {
+    if (rest.do === 'chooseOne') {
       item.steps.unshift(...Array.from({ length: k }, () => rest as Step));
       return;
     }
@@ -3504,7 +3543,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       // ตัวที่ออกจากการต่อสู้นี้ไปแล้ว (battle.left: ป้องกันแล้วถูกทำลายแต่คงอยู่บนสนาม เช่น โรเซตต์) = ไม่ระบุซ้ำ
       // (เดิมระบุซ้ำได้แต่ป้องกันไม่ได้ = การต่อสู้ค้าง · ผู้เล่นรายงาน 86.9.1)
       const exclude = [...(battle.chargeExclude ?? []), ...(battle.left ?? [])];
-      const candidates = lowestCostOf(ctx, s.players[opp].field.filter((id) => !exclude.includes(id) && isChargeTarget(ctx, id) && hits(id)));
+      const ultBy = oppUltimatesTargetable(ctx, item, 'chooseBlockers');
+      const candidates = lowestCostOf(ctx, s.players[opp].field.filter((id) => !exclude.includes(id) && isChargeTarget(ctx, id, !!ultBy) && hits(id)));
       if (candidates.length === 0) return;
       if (candidates.length === 1) {
         battle.chargeNext = candidates[0];
@@ -5237,7 +5277,11 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
           hits(id),
       );
       // [Stampede]: สปิริตคอสต์ต่ำสุดในบรรดาตัวที่รับผลได้ (ตัวต่ำสุดไม่รับผล = เลือกตัวถัดไปที่รับผลได้)
-      if (step.charge) candidates = lowestCostOf(ctx, s.players[opp].field.filter((id) => isChargeTarget(ctx, id) && hits(id)));
+      // BS38 คาร์เนจ-เรดโบร์ ฯลฯ (oppUltimatesTargetable): ตัวกรองถูกเติม 'ultimate' แล้ว = Stampede ระบุอัลติเมทได้ด้วย (ผู้เล่นรายงาน 86.9.1)
+      if (step.charge) {
+        const ult = !!step.filter?.types?.includes('ultimate');
+        candidates = lowestCostOf(ctx, s.players[opp].field.filter((id) => isChargeTarget(ctx, id, ult) && hits(id)));
+      }
       if (candidates.length === 0) return;
       const left = battle.maxBlockers - battle.chosenBlockers.length;
       ask(ctx, item, {
@@ -5269,7 +5313,9 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         }
       }
       // BS30 ชุทรา: ทิ้งการ์ดที่วางอยู่นอกมือ
-      const hand = (step.outside ? s.players[me].hand.filter((id) => (s.shownCards ?? []).includes(id)) : handCards(s, me)).filter((id) => !step.filter || matchesFilter(s, db, id, step.outside ? { ...step.filter, withShown: true } : step.filter));
+      // BS36 สุเซริ: "ในมือ/นอกมือ" (filter.withShown) = ทิ้งได้ทั้งในมือและนอกมือ (ผู้เล่นรายงาน 86.9.1: เดิมเลือกได้แค่ในมือ)
+      const outsideIds = s.players[me].hand.filter((id) => (s.shownCards ?? []).includes(id));
+      const hand = (step.outside ? outsideIds : step.filter?.withShown ? [...handCards(s, me), ...outsideIds.filter((id) => !handCards(s, me).includes(id))] : handCards(s, me)).filter((id) => !step.filter || matchesFilter(s, db, id, step.outside ? { ...step.filter, withShown: true } : step.filter));
       if (step.count < 1 || hand.length === 0 || !holds(step.if)) return;
       ask(ctx, item, { kind: 'card', prompt: step.outside ? 'เลือกการ์ดนอกมือ 1 ใบที่จะทิ้ง' : step.filter ? 'เลือกการ์ดบนมือ 1 ใบที่จะทิ้ง (ตามเงื่อนไข)' : 'เลือกการ์ดบนมือ 1 ใบที่จะทิ้ง', candidates: hand, step });
       return;
@@ -8498,6 +8544,13 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       if (s.depleting.length === 0) s.depleting = undefined;
       delete c.waiting;
       s.players[c.owner].field.push(c.id);
+      // "คงอยู่บนสนาม" = ไม่ได้ออกจากสนามจริง (ルールマニュアル エターナル よくある質問: 待機状態 → フィールドに残る) → ยังโจมตี/ป้องกันต่อ
+      // (ผู้เล่นรายงาน 86.9.1 โรเซตต์ · เจ้าของโปรเจกต์สั่งให้ตรงทางการ) · ยกเว้น [Stampede] ระบุผู้ป้องกันตัวถัดไปไปแล้ว (Q59642: Stampede ทำก่อน = ตัวอื่นป้องกันแทน)
+      const b = s.battle;
+      if (b?.left?.includes(c.id) && !(b.chargeNext && b.blockers.includes(c.id))) {
+        b.left = b.left.filter((x) => x !== c.id);
+        if (b.left.length === 0) delete b.left;
+      }
       if (!step.sameState) c.state = step.exhausted ? 'exhausted' : 'refresh';
       if (step.voidCores > 0) addVoidCores(ctx, me, c.id, step.voidCores);
       if (!step.exhausted && !step.sameState) emit(ctx, { type: 'cardRefreshed', cardId: c.id });
@@ -8621,9 +8674,11 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       // BS28 คาน่อน: ในเทิร์นนี้ ทั้งหมด BP- (ไม่ใช่การเล็งเป้า) แล้วทำลายตัวที่กลายเป็น BP0
       const targets = s.players[opp].field.filter((id) => spiritLike(id) && matchesFilter(s, db, id, step.filter) && hits(id));
       const zero: string[] = [];
+      // "ในเทิร์นนี้ …ทั้งหมด" = ตัวที่ลงสนามหลังเอฟเฟกต์ทำงานก็โดน (turnBuffs.opp คิดใน currentBp · ผู้เล่นรายงาน 86.9.1: เอแคลร์-ชิฟฟอน)
+      const wholeTurn = !(step.untilBattleEnd && s.battle);
+      if (wholeTurn) s.turnBuffs = [...(s.turnBuffs ?? []).filter((b) => b.turn === s.turn), { player: opp, turn: s.turn, amount: -step.amount, filter: step.filter, sourceId: item.sourceId, opp: true }];
       for (const id of targets) {
-        if (step.untilBattleEnd && s.battle) s.cards[id]!.battleBp = (s.cards[id]!.battleBp ?? 0) - step.amount;
-        else s.cards[id]!.turnBp -= step.amount;
+        if (!wholeTurn) s.cards[id]!.battleBp = (s.cards[id]!.battleBp ?? 0) - step.amount;
         emit(ctx, { type: 'bpBuffed', cardId: id, amount: -step.amount });
         if (currentBp(s, db, id) <= 0) zero.push(id);
       }
@@ -8850,7 +8905,9 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
           if (back >= 0) item.steps.splice(back + 1, 0, ...hitSteps);
           else item.steps.unshift(...hitSteps);
           const batch = newBatch(ctx);
-          for (const id of [...s.players[me].field]) queueTriggers(ctx, id, 'allyUTriggerHit', batch, { subject: self, uTriggerHits: hits, ...(item.uTriggerCardId ? { uTriggerCardId: item.uTriggerCardId } : {}) });
+          queueRightAfterCurrent(ctx, () => {
+            for (const id of [...s.players[me].field]) queueTriggers(ctx, id, 'allyUTriggerHit', batch, { subject: self, uTriggerHits: hits, ...(item.uTriggerCardId ? { uTriggerCardId: item.uTriggerCardId } : {}) });
+          });
         }
         return;
       }
@@ -8919,7 +8976,10 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         else item.steps.unshift(...hitSteps);
         // BS17 ผลของหญ้าเขี้ยวมรกต: U Trigger ของอัลติเมทของเราฮิต
         const batch = newBatch(ctx);
-        for (const id of [...s.players[me].field]) queueTriggers(ctx, id, 'allyUTriggerHit', batch, { subject: self, uTriggerHits: 1, ...(item.uTriggerCardId ? { uTriggerCardId: item.uTriggerCardId } : {}) });
+        // trigger ที่เกิดจาก U Trigger ทำต่อจากเอฟเฟกต์นี้ทันที (ไม่ใช่ท้ายคิว) · กริฟฟอน Q193592: ทำจบก่อน U Trigger ครั้งถัดไป
+        queueRightAfterCurrent(ctx, () => {
+          for (const id of [...s.players[me].field]) queueTriggers(ctx, id, 'allyUTriggerHit', batch, { subject: self, uTriggerHits: 1, ...(item.uTriggerCardId ? { uTriggerCardId: item.uTriggerCardId } : {}) });
+        });
       }
       return;
     }
@@ -9441,6 +9501,16 @@ function putOnField(ctx: Ctx, item: QueuedEffect, step: Extract<Step, { do: 'pla
         delete battle.levelBlock;
         battle.maxBlockers = 1;
       }
+      // ผลของการโจมตีที่ผู้โจมตีเดิมใส่ให้ตัวเอง (True Consecutive Blade / Consecutive Blade / ตีระบุ + "ต่อจำนวนที่ถูกทำลาย ส่งไลฟ์") ไม่ติดมากับเบรฟที่โจมตีต่อ
+      // (ผู้เล่นรายงาน 86.9.1: เบิร์นนิ่ง-โซลดราก้อนถูกส่งกลับใต้เด็ค โอนิมารุโจมตีต่อแต่ยังต้องป้องกันได้ 2 ตัว + ส่งไลฟ์)
+      if (battle.consecutiveBlade || battle.direct || battle.maxBlockers > 1) {
+        battle.consecutiveBlade = false;
+        battle.mustBlock = !!battle.mustBlockBeforeBlade && battle.mustBlock;
+        delete battle.direct;
+        delete battle.designated;
+        battle.maxBlockers = 1;
+      }
+      delete battle.lifeOnBattlerGone;
     } else if (step.continuesAttackOf && battle?.continuedBraves?.host === step.continuesAttackOf) {
       // เบรฟใบที่ 2 ขึ้นไปจากผู้โจมตีเดียวกัน: เป็นตัวเลือกให้เจ้าของเลือกใบที่ต่อสู้ต่อ (pickContinuingAttacker)
       battle.continuedBraves.ids.push(step.cardId);
@@ -11014,7 +11084,8 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       break;
     case 'discard':
       removeFrom(p.hand, pick);
-      if (step.outside) s.shownCards = (s.shownCards ?? []).filter((x) => x !== pick);
+      // นอกมือ (step.outside / สุเซริ filter.withShown) = ออกจากรายการนอกมือด้วย
+      if (step.outside || step.filter?.withShown) s.shownCards = (s.shownCards ?? []).filter((x) => x !== pick);
       p.trashCards.push(pick);
       emit(ctx, { type: 'discarded', player, cardId: pick });
       offerSummonOnDiscard(ctx, cur, pick);
@@ -11263,6 +11334,8 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       const host = cur.subjectId!;
       const from = braveHostOf(s, pick);
       const brave = s.cards[pick]!;
+      // สภาพที่เบรฟพามา: รวมร่างอยู่ = สภาพของร่างเดิม · ยืนเดี่ยว = สภาพของเบรฟเอง
+      const carried = from ? s.cards[from]!.state : brave.state;
       if (from) removeFrom(s.cards[from]!.braves, pick);
       else {
         // เบรฟที่ยืนเดี่ยว: Core บนเบรฟกลับรีเสิร์ฟ
@@ -11272,6 +11345,8 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       }
       s.cards[host]!.braves.push(pick);
       mergeUnderInto(s, pick, host);
+      // กติกา 04 ข้อ 1: ฝ่ายใดเสื่อมสภาพ = ร่างที่รวมแล้วเสื่อมสภาพ (ผู้เล่นรายงาน 86.9.1: เรย์-โอบะ On Stage รวมร่างกับมิคาซึกิที่นอนอยู่แล้วยังตั้งอยู่)
+      if (carried === 'exhausted') s.cards[host]!.state = 'exhausted';
       brave.state = s.cards[host]!.state;
       emit(ctx, { type: 'braved', cardId: pick, hostId: host });
       if (step.max > 1) cur.steps.unshift({ ...step, max: step.max - 1 });
@@ -11957,11 +12032,11 @@ function offerSummonOnDiscard(ctx: Ctx, cur: QueuedEffect, cardId: string): void
 }
 
 /** [Stampede]: สปิริตของคู่แข่งที่ระบุได้ (สปิริต ไม่ใช่อัลติเมท) */
-function isChargeTarget(ctx: Ctx, id: string): boolean {
+function isChargeTarget(ctx: Ctx, id: string, ultimate = false): boolean {
   const def = ctx.db.get(ctx.s.cards[id]!.cardNo);
   // อิมาจินเบรฟรูปแบบสปิริต "ป้องกันไม่ได้" (กติกา 17 ข้อ 5) = Stampede ระบุให้ป้องกันไม่ได้ (เหมือนการระบุทั่วไป · ผู้เล่นรายงาน 86.8.13 คาลามิตี้-โบอา)
   if (isImagine(def)) return false;
-  return def.type === 'spirit' || def.type === 'brave';
+  return def.type === 'spirit' || def.type === 'brave' || (ultimate && def.type === 'ultimate');
 }
 
 /** การ์ดที่คอสต์ (บนสนาม) ต่ำที่สุด (เท่ากันหลายใบ = ทุกใบ) */

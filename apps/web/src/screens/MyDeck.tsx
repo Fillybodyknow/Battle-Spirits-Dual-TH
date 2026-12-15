@@ -10,7 +10,7 @@ import { CardDetail } from '../components/CardDetail';
 import { CASE_COLORS, DeckBox, autoKeyCards, keyCards } from '../components/DeckBox';
 import { decodeDeck, deckInfo, deckSizeOf, deleteMyDeck, encodeDeck, loadDeckAcc, loadMyDecks, moveMyDeck, newDeckId, saveDeckAcc, saveMyDeck, STARTER_DECKS, type DeckId } from '../decks';
 import { sfx } from '../sfx';
-import { db, playableDecks, useGame } from '../store';
+import { db, duelNoBanlist, playableDecks, useGame } from '../store';
 import { useAccount } from '../account/account';
 import { BackButton, CardArt, deckColor } from './shared';
 import { askConfirm } from '../components/ConfirmDialog';
@@ -528,7 +528,8 @@ export function MyDeck() {
     setScreen(back === 'solo' ? 'solo' : 'lobby');
   };
   const choosePick = (id: DeckId) => {
-    if (!playableDecks().includes(id)) {
+    // ห้องดวลที่ไม่ใช้ Banlist: เด็คที่ผิดแค่ Banlist เลือกได้
+    if (!playableDecks({ noBanlist: useGame.getState().deckReturn === 'lobby' && duelNoBanlist() }).includes(id)) {
       setPickErr(t('{name}: เด็คยังไม่ครบตามกติกา (อย่างน้อย 40 ใบ ชื่อเดียวกันไม่เกิน 3 ใบ ตาม Banlist) ใช้ดวลไม่ได้', { name: deckInfo(id).label }));
       return;
     }

@@ -73,6 +73,29 @@ export type SfxName =
   | 'coin'
   | 'win'
   | 'error'
+  // ---- ชุดเสียงที่เจ้าของโปรเจกต์เพิ่ม (2026-12-16 · ต้นฉบับใน assets/sounds/source · จุดดังของแต่ละไฟล์ = SFX_HIT_AT)
+  /** การ์ดลงสนาม (อัญเชิญ/วางเน็กซัส ปกติ) */
+  | 'summon'
+  /** การ์ดลงสนามแบบหนัก (X-Rare ขึ้นไป / ท่ากระแทก) */
+  | 'summonHeavy'
+  /** ป้าย ATTACK STEP */
+  | 'battlePhase'
+  /** การ์ดลงแทรช (ถูกทำลาย / เมจิคใช้เสร็จ) */
+  | 'toTrash'
+  /** แผ่นสนามของผู้แพ้แตก (หน้าผลการดวล) */
+  | 'fieldCrumble'
+  /** โดนโจมตีตรงแบบหนัก (ไลฟ์ลดจากการโจมตีที่ไม่มีผู้ป้องกัน) */
+  | 'directAttack'
+  /** จั่วการ์ดหายาก (M / X ขึ้นไป) ใน Draw Step */
+  | 'destinyDraw'
+  /** BP+ */
+  | 'bpUp'
+  /** BP- */
+  | 'bpDown'
+  /** ไร้ผล (เมจิค/เบิร์สไร้ผล · การ์ดบนสนามสูญเสียเอฟเฟกต์): ไฟฟ้าช็อตเปรี๊ยะในการ์ด → เสียงดับลงตอนการ์ดเป็นสีเทา (~1.2 วิ · ไม่ใช้เสียงแตก/สูญสลาย = ไม่สับสนกับถูกทำลาย) */
+  | 'negate'
+  /** ฉากเปิดเกม: โซลคอร์ฟ้า/แดงของสองฝั่งพุ่งมาชนกันกลางจอ (แสงวาบ + คลื่นกระแทก + สายฟ้า) · ไฟล์มีเสียงพุ่งเข้ามานำหน้าได้ = ใส่จุดชนใน SFX_HIT_AT */
+  | 'soulClash'
   /** ผู้โจมตีวิ่งชน ตามสีของผู้โจมตี (Big = Master Rare ขึ้นไป หรือ BP ตอนชน ≥ 15000) · ท้ายไฟล์มีเสียงการ์ดระเบิด (ดู ATTACK_CUES) · ไม่มีไฟล์ = เสียงวิ่งชนแบบเดิม */
   | AttackSfx;
 
@@ -85,22 +108,36 @@ export type AttackSfx = `attack${AttackElement}${'' | 'Big'}`;
  * hit = เสียงชนเริ่ม (ตั้งให้ตรงจังหวะการ์ดชน) · cut = เสียงระเบิดเริ่ม (ผู้ป้องกันถูกทำลาย = ภาพแตกเลื่อนไปตรงนี้ · ไม่มีใครถูกทำลาย = หยุดเสียงตรงนี้)
  * ไม่มี cut = ไฟล์ไม่มีเสียงระเบิด · เปลี่ยนไฟล์เสียงชุดนี้ต้องวัดค่าใหม่
  */
-export const ATTACK_CUES: Record<AttackSfx, { hit: number; cut?: number }> = {
-  // 0–1.28 น้ำไหล → 1.30 ดังขึ้นทันทีจนสุดไฟล์ = ชน (ไม่มีช่วงระเบิดแยก) · เดิม 0.46/1.25 ผิด
-  attackWater: { hit: 1.3 },
-  // 0.36–1.1 ชาร์จ → 1.16–1.48 เงียบลง (พุ่ง) → 1.50 ชน → 1.86 ระเบิด (โครงเดียวกับ FireBig) · เดิม 0.68/1.80 ผิด
-  attackWaterBig: { hit: 1.5, cut: 1.86 },
-  attackWind: { hit: 0.6, cut: 1.38 },
-  attackWindBig: { hit: 0.68, cut: 1.62 },
+export const ATTACK_CUES: Record<AttackSfx, { hit: number; cut?: number; /** ไม่เล่นเสียง shatter/impact ของการ์ดที่ถูกทำลายจากการโจมตีนี้ (ท้ายไฟล์ดังเป็นเสียงแตกอยู่แล้ว ซ้อนกัน) */ noShatter?: true; /** หยุดเสียงที่วินาทีนี้เสมอ (ไม่เลื่อนภาพแตกแบบ cut) · ตัดท้ายไฟล์ที่ซ้อนกับเสียง shatter ของการ์ดถูกทำลายแบบมาตรฐาน */ stop?: number }> = {
+  // 0.46–0.48 เงียบลง → 0.50 ดังขึ้นทันที = ชน (เจ้าของโปรเจกต์ฟังวิดีโอเทียบ 2026-12-15: เสียงชนอยู่ต้นไฟล์ · ค่า 1.30 ที่วัดจากกราฟอย่างเดียวผิด)
+  // ไม่ใส่ cut: การ์ดปกติใช้ภาพถูกทำลายมาตรฐาน (ไม่เลื่อนภาพแตกตามเสียงระเบิด · เหมือน attackFire · เจ้าของโปรเจกต์กำหนด)
+  // stop 1.26: ท้ายไฟล์ 1.28+ = น้ำแตกดังมาก ซ้อนกับเสียง shatter ตอนการ์ดแตก (เจ้าของโปรเจกต์ฟังแล้วบอกว่าเสียงแตกซ้อนกัน)
+  attackWater: { hit: 0.5, stop: 1.26 },
+  // 0.64–0.70 เงียบลง → 0.72 ดังขึ้นทันที = ชน · 1.86 ยอดแรงสุดของไฟล์ = ระเบิด (เจ้าของโปรเจกต์ฟังยืนยันจุดชน 2026-12-15 · เดิม 1.50 ผิด)
+  attackWaterBig: { hit: 0.72, cut: 1.86 },
+  // 0.62 = ชน (เจ้าของโปรเจกต์ฟังวิดีโอเทียบยืนยัน 2026-12-15 · เดิม 0.60 กะเอา) · ไม่ใส่ cut (การ์ดปกติใช้ภาพถูกทำลายมาตรฐาน)
+  // stop 1.42: 1.44+ ลมกระโชกแรงสุดของไฟล์ ซ้อนกับเสียง shatter
+  attackWind: { hit: 0.62, stop: 1.42 },
+  // 0.74 = ชน · 1.68 ดังขึ้นทันที (สุด 1.72) = ระเบิด (เจ้าของโปรเจกต์ฟังยืนยันทั้งสองจุด 2026-12-15)
+  attackWindBig: { hit: 0.74, cut: 1.68 },
   attackFire: { hit: 0.33 },
   // 0.22–0.86 ชาร์จดังขึ้น → 0.88–0.98 เงียบลง (พุ่ง) → 1.00 ดังขึ้นทันที = ชน (เจ้าของโปรเจกต์รายงาน: เดิม 0.20 ไม่ใช่ช่วงชน)
   attackFireBig: { hit: 1.0, cut: 1.68 },
-  attackLight: { hit: 0.3 },
-  attackLightBig: { hit: 0.12, cut: 1.2 },
-  attackDark: { hit: 0.18, cut: 0.9 },
-  attackDarkBig: { hit: 0.6, cut: 1.5 },
-  attackDivine: { hit: 0.75, cut: 1.33 },
-  attackDivineBig: { hit: 0.1, cut: 1.43 },
+  // 0.43 = ชน (เจ้าของโปรเจกต์ฟังวิดีโอเทียบยืนยัน 2026-12-15 · เดิม 0.30 กะเอา) · ไม่ใส่ cut/stop: ไฟล์สั้น เงียบลงก่อนเสียง shatter
+  attackLight: { hit: 0.43 },
+  // 0.50 = ชน · 1.26 ดังขึ้นทันที (สุด 1.30) = ระเบิด (เจ้าของโปรเจกต์ฟังยืนยันทั้งสองจุด 2026-12-15)
+  attackLightBig: { hit: 0.5, cut: 1.26 },
+  // 0.20 = ชน (กระแทกแรกของไฟล์ · เจ้าของโปรเจกต์ฟังวิดีโอเทียบยืนยัน 2026-12-15) · ไม่ใส่ cut (การ์ดปกติใช้ภาพถูกทำลายมาตรฐาน)
+  // stop 0.98: 1.00+ กระแทกแรงสุดของไฟล์ ซ้อนกับเสียง shatter
+  attackDark: { hit: 0.2, stop: 0.98 },
+  // 0.63 = ชน · 1.56 ดังขึ้นทันที (สุด 1.60) = ระเบิด (เจ้าของโปรเจกต์ฟังยืนยันทั้งสองจุด 2026-12-15)
+  attackDarkBig: { hit: 0.63, cut: 1.56 },
+  // 0.79 = ชน (เจ้าของโปรเจกต์ฟังวิดีโอเทียบยืนยัน 2026-12-15 · เดิม 0.75 กะเอา) · ไม่ใส่ cut
+  // ไม่ใส่ stop: เล่นจนจบไฟล์ (ลอง stop 1.38 แล้วฟังเหมือนถูกตัด · เจ้าของโปรเจกต์เลือกเล่นเต็มแม้ซ้อนกับเสียง shatter)
+  // noShatter: ท้ายไฟล์ดังทับจังหวะการ์ดแตก = ไม่เล่นเสียง shatter ซ้อน (เจ้าของโปรเจกต์ 2026-12-15)
+  attackDivine: { hit: 0.79, noShatter: true },
+  // 0.88 = ชน · 1.60 = ระเบิด (ยอดแรกของช่วงดังสุด) · เจ้าของโปรเจกต์ฟังวิดีโอเทียบเลือกทั้งสองจุด 2026-12-15
+  attackDivineBig: { hit: 0.88, cut: 1.6 },
 };
 /** เสียงระเบิดในไฟล์ดังหลังเสียงชนกี่ ms (ไม่มีเสียงระเบิด = 0) */
 export const attackBoomLag = (name: AttackSfx): number => {
@@ -120,7 +157,46 @@ for (const [path, url] of Object.entries(files)) {
   (FILE[name] ??= []).push(url);
 }
 /** ไม่มีไฟล์ของเสียงนี้ = ใช้ไฟล์ของอีกเสียงแทน (ถ้ามี) ก่อนตกไปใช้เสียงสังเคราะห์ */
-const ALIAS: Partial<Record<SfxName, SfxName>> = { magic: 'activate', flash: 'activate', burstCard: 'activate', attackHit: 'impact', kaiho: 'bigdamage', lethalRing: 'bigdamage', titleWarp: 'whoosh', titleEnter: 'impact' };
+const ALIAS: Partial<Record<SfxName, SfxName>> = {
+  magic: 'activate',
+  flash: 'activate',
+  burstCard: 'activate',
+  attackHit: 'impact',
+  kaiho: 'bigdamage',
+  lethalRing: 'bigdamage',
+  titleWarp: 'whoosh',
+  titleEnter: 'impact',
+  // ชุดเสียงใหม่: ไม่มีไฟล์ = ใช้เสียงเดิมของจังหวะนั้น
+  summon: 'place',
+  summonHeavy: 'place',
+  battlePhase: 'step',
+  toTrash: 'whoosh',
+  fieldCrumble: 'shatter',
+  directAttack: 'bigdamage',
+  destinyDraw: 'magic',
+  bpUp: 'buff',
+};
+/**
+ * จุดดัง (ms จากต้นไฟล์) ของไฟล์ที่ไม่ได้ดังตั้งแต่ต้น (มีเสียงนำ) · sfxHit เลื่อนให้จุดนี้ตรงกับจังหวะภาพ
+ * = จุดเริ่มเสียงกระแทก (onset: ความดังพุ่งขึ้นทันที) ไม่ใช่จุดที่ดังที่สุด (summonHeavy เคยตั้งที่จุดดังสุด 0.96 วิ = ช้ากว่าการ์ดกระแทก 0.37 วิ · เจ้าของโปรเจกต์รายงาน) · เปลี่ยนไฟล์ต้องวัดใหม่ · ใช้เฉพาะเมื่อมีไฟล์ของเสียงนั้นเอง (ยืมไฟล์อื่น = 0)
+ */
+const SFX_HIT_AT: Partial<Record<SfxName, number>> = {
+  summon: 40,
+  summonHeavy: 590,
+  toTrash: 200,
+  fieldCrumble: 80,
+  directAttack: 840,
+  destinyDraw: 50,
+  bpUp: 60,
+  bpDown: 130,
+  // ไฟล์ ElevenLabs ไม่มีเสียงพุ่งนำหน้า = เสียงชนเริ่มที่ต้นไฟล์ (ดังขึ้นที่ 0.04 วิ · ดังสุด 0.2 วิ)
+  soulClash: 40,
+};
+/** เล่นเสียงให้จุดดังของไฟล์ (SFX_HIT_AT) ตรงกับเวลา hitMs (เริ่มเล่นก่อนได้ · ติดลบ = เริ่มทันที) */
+export function sfxHit(name: SfxName, hitMs: number, opts?: SfxOptions) {
+  const lead = FILE[name]?.length ? (SFX_HIT_AT[name] ?? 0) : 0;
+  sfx(name, Math.max(0, hitMs - lead), opts);
+}
 /** เสียงที่ออกแบบให้ยาวครอบช่วงสโลว์ทั้งหมดเอง = ไม่ช้าตามภาพ (เฉพาะเมื่อมีไฟล์ของตัวเอง · ยืมไฟล์อื่นอยู่ = ช้าตามเดิม) */
 const NO_SLOW = new Set<SfxName>(['lethalRing']);
 const lastPick = new Map<SfxName, number>();
@@ -271,6 +347,25 @@ function noise(at: number, dur: number, opts: { type?: BiquadFilterType; freq?: 
   s.connect(f).connect(g).connect(master!);
   s.start(at, Math.random() * 0.5);
   s.stop(at + dur + 0.05);
+}
+
+/**
+ * ไร้ผล: ไฟฟ้าช็อตในการ์ด (ประกายไฟแตกเปรี๊ยะเป็นช่วง ๆ + เสียงหึ่งสั่น) ~0.9 วิ → เสียงดับลง (ความถี่ร่วงลง) ตอนการ์ดกลายเป็นสีเทา
+ * จังหวะตาม NegateFx: ช็อต SHOCK_FROM→SHOCK_TO · สีเทาเริ่ม GRAY_FROM (ฉาก ~1.5 วิ)
+ */
+function negateSynth(at: number) {
+  // ประกายไฟ: เสียงซ่าแหลมสั้น ๆ กระจายเป็นช่วง (หนาแน่นช่วงแรก แล้วห่างลง)
+  for (let i = 0; i < 14; i++) {
+    const u = i / 13;
+    const t = at + u * u * 0.85 + Math.random() * 0.03;
+    noise(t, 0.025 + Math.random() * 0.03, { type: 'bandpass', freq: 3200 + Math.random() * 3200, q: 3, gain: 0.16 * (1 - u * 0.6), attack: 0.002 });
+  }
+  // เสียงหึ่งไฟฟ้า: ซอว์ต่ำ + เสียงสั่น
+  tone(at, 98, 0.9, { type: 'sawtooth', gain: 0.05, attack: 0.02 });
+  tone(at, 147, 0.75, { type: 'square', gain: 0.02, attack: 0.02 });
+  // ดับลง: ความถี่ร่วงจากกลางลงต่ำ (เหมือนเครื่องปิด)
+  tone(at + 0.3, 520, 0.8, { type: 'sawtooth', gain: 0.07, to: 55, attack: 0.03 });
+  tone(at + 0.3, 260, 0.85, { type: 'sine', gain: 0.14, to: 40, attack: 0.03 });
 }
 
 /** ฉากประตูผนึก: เบสทุ้มต่ำต่อเนื่อง (ซับ + ซอว์ผ่าน lowpass) ค่อย ๆ ดังขึ้นแล้วจาง ~7 วิ */
@@ -485,6 +580,24 @@ const SYNTH: Record<SfxName, (t: number) => void> = {
     tone(t + 0.45, 65, 1.2, { type: 'sine', gain: 0.26 });
   },
   attackHit: (t) => SYNTH.impact(t),
+  summon: (t) => SYNTH.place(t),
+  summonHeavy: (t) => SYNTH.bigdamage(t),
+  battlePhase: (t) => SYNTH.step(t),
+  toTrash: (t) => SYNTH.whoosh(t),
+  fieldCrumble: (t) => SYNTH.shatter(t),
+  directAttack: (t) => SYNTH.bigdamage(t),
+  destinyDraw: (t) => SYNTH.magic(t),
+  bpUp: (t) => SYNTH.buff(t),
+  bpDown: (t) => SYNTH.tick(t),
+  negate: (t) => negateSynth(t),
+  soulClash: (t) => {
+    // พลังงานปะทะ: แสงวาบไฟฟ้าแตก + สายฟ้าแตกกระจาย + คลื่นกระแทกทุ้ม (ไม่ใช่เสียงการ์ดกระแทกโต๊ะ)
+    noise(t, 0.35, { type: 'highpass', freq: 2500, gain: 0.22, attack: 0.003 });
+    for (let i = 0; i < 6; i++) noise(t + 0.02 + i * 0.05 + Math.random() * 0.02, 0.04, { type: 'bandpass', freq: 3000 + Math.random() * 3000, q: 3, gain: 0.14, attack: 0.002 });
+    tone(t, 160, 0.7, { type: 'sine', gain: 0.32, to: 38, attack: 0.004 });
+    tone(t, 900, 0.25, { type: 'sawtooth', gain: 0.05, to: 180, attack: 0.003 });
+    noise(t + 0.04, 0.6, { type: 'lowpass', freq: 900, to: 120, gain: 0.18, attack: 0.02 });
+  },
   duelStart: (t) => SYNTH.xrare(t),
   kaiho: (t) => SYNTH.bigdamage(t),
   lethalRing: (t) => SYNTH.bigdamage(t),

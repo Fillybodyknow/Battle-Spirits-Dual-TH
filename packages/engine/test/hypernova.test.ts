@@ -32,6 +32,12 @@ it('ไฮเปอร์โนวา-ดราก้อน: U Trigger ของ
   put(s, 'p1', no('ไฮเปอร์โนวา-ดราก้อน'), 1);
   put(s, 'p2', DARIU, 3);
   expect(fieldSymbols(s, db, 'p1').purple).toBe(1);
+  // ใบบนสุดเด็คคู่แข่ง: ฮิต 3 ใบ (คอสต์ ≤6 = เจ็มงอก) แล้วกริฟฟอนคอสต์ 8 อีก 2 ใบ (ไม่ต่ำกว่า = Guard · ไม่งอก)
+  for (let i = 0; i < 2; i++) {
+    const g = `hn-guard-${i}`;
+    s.cards[g] = { id: g, cardNo: no('อัลติเมท กริฟฟอน'), owner: 'p2', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.players.p2.deck.splice(3, 0, g);
+  }
   const deck = s.players.p2.deck.length;
   const act = (a: Action) => {
     const r = applyAction(s, a, db);
@@ -49,8 +55,9 @@ it('ไฮเปอร์โนวา-ดราก้อน: U Trigger ของ
     act({ type: 'choose', player: c.player, pick } as Action);
   }
   expect(maxPurple).toBeGreaterThanOrEqual(2);
-  // U Trigger ปกติ 1 + ทำงานเพิ่มตามเจ็มม่วง (1 เดิม + 1 จากไฮเปอร์โนวา) = 3
-  expect(deck - s.players.p2.deck.length).toBe(3);
+  // ตรวจจำนวนเจ็มม่วงใหม่ก่อน U Trigger ที่เพิ่มทุกครั้ง (Q193622 · ผู้เล่นรายงาน 86.9.1) · ไฮเปอร์โนวาทำจบก่อนครั้งถัดไป (Q193592)
+  // ม่วง 1 → ปกติฮิต (2) → เพิ่มครั้งที่ 1 ฮิต (3) → 2 ฮิต (4) → 3 Guard (4) → 4 Guard (4) → ครั้งที่ 5 ต้องมี 5 = หยุด
+  expect(deck - s.players.p2.deck.length).toBe(5);
 });
 
 it('trigger ห้ามใส่เงื่อนไขที่ต้องดูจากเอฟเฟกต์ในคิวไว้ที่ระดับ trigger (ตรวจตอนเข้าคิวไม่ได้ = ไม่เคยทำงาน) · ใส่ที่ step แทน', () => {
