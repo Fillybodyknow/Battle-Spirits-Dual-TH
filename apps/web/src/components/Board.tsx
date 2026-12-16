@@ -2131,6 +2131,8 @@ function ImagineBadges({ cardId, flip }: { cardId: string; flip: boolean }) {
           className={`flex items-center gap-0.5 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-black text-white shadow ring-1 ring-white/40 ${it.side === 'right' ? 'bg-emerald-600' : 'bg-violet-600'}`}
         >
           {it.side === 'left' && <span>◀</span>}
+          {/* ฝั่งนี้ไม่มีความสามารถให้ (ได้แค่ BP+) = บอกเป็นคำ ไม่ใช่ลูกศรเปล่า ๆ (เจ้าของโปรเจกต์ทัก 86.10.0: ฟีนิกซ์-แคนนอน REVIVAL) */}
+          {it.icons.length === 0 && <span>{it.side === 'left' ? t('ซ้าย') : t('ขวา')}</span>}
           {it.icons.map((ic) => (
             <Icon key={ic} name={ic} className="text-[13px]" />
           ))}

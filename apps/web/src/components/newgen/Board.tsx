@@ -352,6 +352,42 @@ function liftBackgrounds(img: Element) {
   }
 }
 
+/** z-index ของกล่องนี้ในบริบทการซ้อน (ไม่ได้กำหนด = 0 = ตามลำดับ DOM) */
+function zOf(el: Element): number {
+  const s = cs(el);
+  if (s.position === "static" || s.zIndex === "auto") return 0;
+  return parseInt(s.zIndex, 10) || 0;
+}
+/**
+ * เรียงภาพการ์ดตามลำดับที่เบราว์เซอร์วาด: เทียบ z-index ของกล่องแรกที่แยกทางกัน (บรรพบุรุษคนละกล่อง) · เท่ากัน = ลำดับ DOM
+ * (ใกล้เคียง CSS stacking พอสำหรับกระดาน: z-index ซ้อนในกล่องเดียวกัน)
+ */
+function paintOrder(imgs: HTMLImageElement[], stop: Element): HTMLImageElement[] {
+  const chains = new Map<Element, Element[]>();
+  const chainOfEl = (el: Element) => {
+    let c = chains.get(el);
+    if (!c) {
+      c = [];
+      for (let a: Element | null = el; a && a !== stop; a = a.parentElement) c.push(a);
+      c.reverse();
+      chains.set(el, c);
+    }
+    return c;
+  };
+  const idx = new Map(imgs.map((im, i) => [im, i] as const));
+  return [...imgs].sort((a, b) => {
+    const ca = chainOfEl(a);
+    const cb = chainOfEl(b);
+    let i = 0;
+    while (i < ca.length && i < cb.length && ca[i] === cb[i]) i++;
+    if (i < ca.length && i < cb.length) {
+      const d = zOf(ca[i]!) - zOf(cb[i]!);
+      if (d !== 0) return d;
+    }
+    return idx.get(a)! - idx.get(b)!;
+  });
+}
+
 /** ขนาดภาพตัวหนังสือ "สนาม / Field" (px ของระนาบ) */
 const MARK_W = 320;
 const MARK_H = 120;
@@ -868,10 +904,12 @@ export function NewGenBoard() {
           );
         }
 
-        // การ์ด: ลำดับเดียวกับ DOM (เบรฟอยู่หลังการ์ดหลัก ฯลฯ)
+        // การ์ด: ลำดับการวาดแบบ CSS (z-index ของกล่องที่ซ้อนกัน แล้วลำดับ DOM) · เบรฟอยู่หลังการ์ดหลัก ฯลฯ
+        // (เดิมใช้ลำดับ DOM อย่างเดียว: กลุ่มอิมาจิน [ซ้าย z-2][อิมาจิน z-1][ขวา z-2] = อิมาจินทับผู้รวมร่างขวา · เจ้าของโปรเจกต์ทัก 86.10.0)
         let order = 10;
-        for (const img of document.querySelectorAll<HTMLImageElement>(
-          "[data-mat] img[data-ng-img]",
+        for (const img of paintOrder(
+          [...document.querySelectorAll<HTMLImageElement>("[data-mat] img[data-ng-img]")],
+          sp.tiltEl,
         )) {
           const face =
             (img.closest("[data-ng-face]") as HTMLElement | null) ?? img;
