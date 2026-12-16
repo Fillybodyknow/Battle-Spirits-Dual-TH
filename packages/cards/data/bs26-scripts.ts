@@ -483,8 +483,10 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
       on: ['destroyedByOpponent', 'depletedByOpponent'],
       levels: ALL3,
       steps: [
-        may('นำคอร์ 1 เม็ดบนสปิริตของคู่แข่งไปวอยด์: คงอยู่บนฟิลด์ในรูปแบบฟื้นสภาพ (+คอร์วอยด์ 1 เม็ด)', [{ do: 'removeOpponentCores', count: 1, filter: { types: SPIRIT }, to: 'void' }, { do: 'staySelfFromWaiting', voidCores: 1 }], {
-          opponentHas: { types: SPIRIT, minCores: 1 },
+        // กติกา 07 ข้อ 4: โซลคอร์ไม่ถูกนำไปวอยด์ → ต้องมีคอร์ที่ไม่ใช่โซลคอร์ (เดิมนับโซลคอร์ = ตัวเลือกโผล่ ส่งคอร์ไม่ได้แต่ยังคงอยู่ · ผู้เล่นรายงาน 86.9.2)
+        // "เมื่อเป็นเช่นนั้น" = คงอยู่เฉพาะเมื่อส่งคอร์ไปวอยด์ได้จริง (Shield ฯลฯ)
+        may('นำคอร์ 1 เม็ดบนสปิริตของคู่แข่งไปวอยด์: คงอยู่บนฟิลด์ในรูปแบบฟื้นสภาพ (+คอร์วอยด์ 1 เม็ด)', [{ do: 'removeOpponentCores', count: 1, filter: { types: SPIRIT }, to: 'void' }, { do: 'ifCoresRemoved', steps: [{ do: 'staySelfFromWaiting', voidCores: 1 }] }], {
+          opponentHas: { types: SPIRIT, minNormalCores: 1 },
         }),
       ],
     },

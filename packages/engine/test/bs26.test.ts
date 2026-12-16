@@ -1188,6 +1188,18 @@ describe('BS26 (การ์ดพิมพ์ BS35) · ม่วง', () => {
     expect(s.players.p1.trashCards).not.toContain(z);
   });
 
+  it('ซอน-ซาร์ก: สปิริตคู่แข่งมีแต่โซลคอร์ (ไปวอยด์ไม่ได้ · กติกา 07 ข้อ 4) = ไม่มีตัวเลือก ลงแทรชตามปกติ (ผู้เล่นรายงาน 86.9.2)', () => {
+    let s = setup();
+    const z = put(s, 'p1', no('มังกรนรก ซอน-ซาร์ก'), 1);
+    const foe = put(s, 'p2', DARIU, 1, true);
+    queue(s, 'p2', foe, [{ do: 'destroyAllOpponent', filter: { types: ['spirit'] } }]);
+    s = run(s);
+    expect(s.choice?.kind === 'option' && s.choice.options.some((o) => o.startsWith('นำคอร์ 1 เม็ดบนสปิริตของคู่แข่ง'))).toBe(false);
+    s = settle(s);
+    expect(s.players.p1.field).not.toContain(z);
+    expect(s.players.p1.trashCards).toContain(z);
+    expect(s.cards[foe]!.cores).toHaveLength(1);
+  });
   it('ซอน-ซาร์ก [รวมร่าง] Lv2: โจมตี = คู่แข่งเลือกสปิริตของตัวเอง 1 ตัว ส่งคอร์ทั้งหมดลงรีเสิร์ฟ', () => {
     let s = setup();
     const z = put(s, 'p1', no('มังกรนรก ซอน-ซาร์ก'), 2);

@@ -32,6 +32,10 @@ export interface GfxSettings {
   shake: 'on' | 'light' | 'off';
   flash: 'on' | 'low';
   showFps: boolean;
+  /** ทดลอง: ระเบิดการ์ดถูกทำลาย Big ไฟ วาดด้วย PixiJS (WebGL) · components/PixiFx.ts */
+  pixiFx: boolean;
+  /** ทดลอง: การ์ดลงสนามเป็นแผ่น 3 มิติด้วย three.js · components/ThreeFx.ts */
+  threeFx: boolean;
 }
 
 export const PRESETS: Record<'low' | 'medium' | 'high', Effects> = {
@@ -44,7 +48,7 @@ export const PRESETS: Record<'low' | 'medium' | 'high', Effects> = {
 const KEY = 'bs-gfx';
 /** ผลวัดของ auto: เครื่องนี้ช้า */
 const SLOW_KEY = 'bs-gfx-slow';
-const DEFAULTS: GfxSettings = { quality: 'auto', custom: PRESETS.high, shake: 'on', flash: 'on', showFps: false };
+const DEFAULTS: GfxSettings = { quality: 'auto', custom: PRESETS.high, shake: 'on', flash: 'on', showFps: false, pixiFx: false, threeFx: false };
 
 const read = (k: string): string | null => {
   try {
@@ -121,7 +125,7 @@ export function setQuality(q: Quality) {
 export function setEffect<K extends keyof Effects>(k: K, v: Effects[K]) {
   save({ ...settings, quality: 'custom', custom: { ...effects(), [k]: v } });
 }
-export function setComfort(next: Partial<Pick<GfxSettings, 'shake' | 'flash' | 'showFps'>>) {
+export function setComfort(next: Partial<Pick<GfxSettings, 'shake' | 'flash' | 'showFps' | 'pixiFx' | 'threeFx'>>) {
   save({ ...settings, ...next });
 }
 /** คืนค่าเริ่มต้นทั้งหมด (รวมลืมผลวัดว่าเครื่องช้า) */

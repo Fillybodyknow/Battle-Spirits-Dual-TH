@@ -925,6 +925,21 @@ describe('BS30 ม่วง (BS39)', () => {
     expect(s.cards[host]!.state).toBe('exhausted');
   });
 
+  it('วิหารบูชาจักรพรรดิเทพ: คู่แข่งนำเบรฟที่อยู่บนสนามมารวมร่างเอง (action brave · ไม่มีเอฟเฟกต์อื่นในคิว) = ผู้รวมร่างเสื่อมสภาพ (ผู้เล่นรายงาน 86.9.2)', () => {
+    let s = setup();
+    put(s, 'p1', no('วิหารบูชาจักรพรรดิเทพ'), 0);
+    const host = put(s, 'p2', no('มังกรดำลำดับที่เก้า ออบซิเดียน-ดราก้อน'), 1);
+    const br = put(s, 'p2', no('เทพมารกาลเวลา'), 0);
+    s = endTurn(s);
+    s = resolve(s);
+    expect(s.turnPlayer).toBe('p2');
+    expect(s.phase).toBe('main');
+    s = act(s, { type: 'brave', player: 'p2', braveId: br, hostId: host } as Action);
+    s = resolve(s);
+    expect(s.cards[host]!.braves).toContain(br);
+    expect(s.cards[host]!.state).toBe('exhausted');
+  });
+
   it('แอสเคลปิโอซ (REVIVAL): ระหว่าง Seal การ์ดที่เซ็ทเป็นเบิร์สไม่ถูกคู่แข่งทิ้ง', async () => {
     const { burstProtectSource } = await import('../src/rules');
     const s = setup();

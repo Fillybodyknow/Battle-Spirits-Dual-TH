@@ -173,6 +173,12 @@ function GraphicsTab() {
         <Row title={t('แสงวาบเต็มจอ')} hint={t('ลดความจ้าของแสงวาบ (สบายตา / ไวต่อแสง)')}>
           <Segmented value={settings.flash} options={[{ v: 'on', label: t('ปกติ') }, { v: 'low', label: t('ลด') }]} onChange={(v) => setComfort({ flash: v })} />
         </Row>
+        <Row title={t('ระเบิดแบบใหม่ (WebGL)')} badge={t('ใหม่ · ทดลอง')} hint={t('การ์ดถูกทำลายจากการโจมตีแบบ Big ธาตุไฟ: ระเบิดที่วาดด้วยการ์ดจอ (ลูกไฟ วงแสง ควัน) · เครื่องที่ไม่รองรับใช้แบบเดิมเอง')}>
+          <Segmented value={settings.pixiFx ? 'on' : 'off'} options={[{ v: 'off', label: OFF_LABEL }, { v: 'on', label: ON_LABEL }]} onChange={(v) => setComfort({ pixiFx: v === 'on' })} />
+        </Row>
+        <Row title={t('การ์ดแบบ 3D')} badge={t('ใหม่ · ทดลอง')} hint={t('การ์ดตอนลงสนามและตอนพลิกเปิดใน Draw Step เป็นแผ่น 3 มิติจริง: มีความหนา แสงสะท้อนบนผิวการ์ด เงาบนกระดาน · การ์ด X ขึ้นไปเหลือบรุ้งแบบฟอย · เครื่องที่ไม่รองรับใช้แบบเดิมเอง')}>
+          <Segmented value={settings.threeFx ? 'on' : 'off'} options={[{ v: 'off', label: OFF_LABEL }, { v: 'on', label: ON_LABEL }]} onChange={(v) => setComfort({ threeFx: v === 'on' })} />
+        </Row>
       </Section>
 
       <Section title={t('หน้าจอ')}>

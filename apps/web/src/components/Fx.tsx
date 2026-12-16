@@ -3,7 +3,9 @@ import { cardName } from '../i18n/cards';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { portalRoot } from '../portal';
 import { isImagine, opponentOf, type GameState, type PlayerId } from '@bs/engine';
-import { cardArt, GEM_IMG } from '../assets';
+import { cardArt, cardThumb, GEM_IMG, IMG } from '../assets';
+import { pixiFxEnabled, preloadPixiFx } from './PixiFx';
+import { preloadThreeFx, threeDrawReveal, threeFxEnabled, threeFxReady, threePlayFlight } from './ThreeFx';
 import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_MS, CUTIN_SLAM, castCards, fxSkippable, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, fieldScaleOf, GHOST_MS, elementGhostTimes, IMAGINE_POWER_MS, isFxBlocking, layoutRect, MILL_GHOST, millBreakAt, millDuration, millTiming, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
 import { CardBack, CardFace } from './CardFace';
 import { usePrefs } from '../prefs';
@@ -976,16 +978,24 @@ function DrawReveal({ fx, onDone }: { fx: Extract<Fx, { kind: 'drawReveal' }>; o
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !shown) return;
+    // ทดลอง (ตั้งค่า "การ์ดแบบ 3D"): three.js วาดการ์ดแผ่น 3 มิติพลิกแทน (เวลา/ขนาดเดียวกัน) · รัศมี/วงแสง/ประกาย/พื้นมืด = ของเดิม · ยังโหลดไม่เสร็จ = แบบเดิม
+    if (threeFxEnabled()) {
+      if (!threeFxReady()) void preloadThreeFx(IMG.cardBack);
+      else if (threeDrawReveal({ thumbUrl: cardThumb(fx.cardNo), artUrl: cardArt(fx.cardNo), cx, cy, w, h, k, total: tier.ms, flipMs: DRAW_FLIP_MS, tier: fx.tier, glow: tier.glow }))
+        el.parentElement!.style.visibility = 'hidden';
+    }
     const flipEnd = DRAW_FLIP_MS / tier.ms;
+    // เวลาจริง (easing รวมเป็น linear · ใส่ easing ทีละช่วง): เดิม easing รวม cubic-bezier(.3,.7,.3,1) บีบช่วงพลิก 420 ms เหลือ ~180–210 ms
+    // = พลิกเร็วเกินไป (เจ้าของโปรเจกต์ 2026-12-16 "เร็วไปมาก")
     const anim = el.animate(
       [
-        { transform: `scale(${1 / k}) rotateY(180deg)` },
-        { transform: `scale(${(1 + 1 / k) / 2}) rotateY(90deg)`, offset: flipEnd * 0.5 },
-        { transform: 'scale(1.06) rotateY(0deg)', offset: flipEnd, easing: 'ease-out' },
+        { transform: `scale(${1 / k}) rotateY(180deg)`, easing: 'ease-in' },
+        { transform: `scale(${(1 + 1 / k) / 2}) rotateY(90deg)`, offset: flipEnd * 0.5, easing: 'ease-out' },
+        { transform: 'scale(1.06) rotateY(0deg)', offset: flipEnd, easing: 'ease-in-out' },
         { transform: 'scale(1) rotateY(0deg)', offset: Math.min(0.95, flipEnd + 0.12) },
         { transform: 'scale(1) rotateY(0deg)' },
       ],
-      { duration: tier.ms, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' },
+      { duration: tier.ms, easing: 'linear', fill: 'both' },
     );
     return () => anim.cancel();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1135,6 +1145,12 @@ function FloatText({ fx, onDone }: { fx: Extract<Fx, { kind: 'float' }>; onDone:
 
 /** ชั้นเอฟเฟกต์ภาพ: ป้าย/cut-in ทีละอัน, ป๊อปอัปเอฟเฟกต์ซ้อนได้ 3 อัน, ตัวเลขลอยพร้อมกันได้ */
 export function FxLayer() {
+  // ทดลอง: เปิด "การ์ดลงสนามแบบ 3D" ไว้ = โหลด three.js ตั้งแต่เข้าเกม (ให้ทันการ์ดใบแรก)
+  useEffect(() => {
+    if (threeFxEnabled()) void preloadThreeFx(IMG.cardBack);
+    // เปิด "ระเบิดแบบใหม่ (WebGL)" = โหลด Pixi ตั้งแต่เข้าเกม (ให้ทันฉากโจมตีครั้งแรก)
+    if (pixiFxEnabled()) void preloadPixiFx();
+  }, []);
   const fx = useGame((s) => s.fx);
   const dismiss = useGame((s) => s.dismissFx);
   const introDone = useGame((s) => s.introDone);
@@ -1280,14 +1296,12 @@ const fBez = (p0: FlightPt, p1: FlightPt, p2: FlightPt, p3: FlightPt, t: number)
  * ให้รู้สึกเป็นการ์ดจริง ไม่ใช่กระดาษ (เจ้าของโปรเจกต์ 86.9.1): ความหนา (แผ่นขอบด้านหลัง translateZ) · แสงสะท้อนวิ่งตามมุมเอียง · เงาบนพื้นใต้ช่อง ชัดขึ้นเมื่อใกล้แตะ
  * คืน 3 ชุด keyframe เวลาเดียวกัน: card (กล่องการ์ด) · glare (แถบแสงในการ์ด) · ground (เงาบนพื้น) — ทุกชุด transform / opacity ล้วน
  */
-function playFlight(el: HTMLElement, from: Rect, to: Rect, heavy: boolean, fromRotate: number): { card: Keyframe[]; glare: Keyframe[]; ground: Keyframe[] } {
-  Object.assign(el.style, { left: '0px', top: '0px', width: `${to.w}px`, height: `${to.h}px`, transformOrigin: '50% 50%', transformStyle: 'preserve-3d' });
-  el.dataset.fxBox = '1';
-  const tf = (p: FlightPose) =>
-    `perspective(1400px) translate(${(p.x - to.w / 2).toFixed(1)}px, ${(p.y - to.h / 2).toFixed(1)}px) rotate(${p.r.toFixed(2)}deg) rotateX(${p.rx.toFixed(2)}deg) rotateY(${p.ry.toFixed(2)}deg) scale(${p.s.toFixed(4)})`;
-  // ท่าเดียวกับฉากวาง Advent (เจ้าของโปรเจกต์ 86.9.1 · AdventFx.tsx) เริ่มจากการ์ดในมือเลย (ไม่ยกขึ้นกลางจอ):
-  // ง้างตัว → บินโค้งไปเหนือช่อง (เอียง 3 มิติกลางทาง) → ลอยเหนือช่อง (ยกตัวนิด) → ทิ้งตัวลง → ยุบแล้วเด้งเข้าที่ (สัดส่วนเวลาเดียวกับ Advent · slam = 0.8)
-  const at = (t: number) => t;
+/**
+ * ท่าการ์ดบินลงสนาม (ตำแหน่ง/หมุน/ขนาด ตามเวลา u 0..1) · ใช้ร่วมกันระหว่าง DOM (playFlight) กับ three.js (ThreeFx.ts) = ท่าเดียวกันทุกเฟรม
+ * ท่าเดียวกับฉากวาง Advent (เจ้าของโปรเจกต์ 86.9.1 · AdventFx.tsx) เริ่มจากการ์ดในมือเลย (ไม่ยกขึ้นกลางจอ):
+ * ง้างตัว → บินไปเหนือช่อง → ลอยเหนือช่อง (ยกตัวนิด) → ทิ้งตัวลง → ยุบแล้วเด้งเข้าที่ (slam = 0.8)
+ */
+export function playPose(from: Rect, to: Rect, heavy: boolean, fromRotate: number): { at: (u: number) => FlightPose; land: FlightPose } {
   const land: FlightPose = { x: to.x + to.w / 2, y: to.y + to.h / 2, r: 0, rx: 0, ry: 0, s: 1 };
   const start: FlightPose = { x: from.x + from.w / 2, y: from.y + from.h / 2, r: fromRotate, rx: 0, ry: 0, s: from.w / to.w };
   const center = start;
@@ -1299,7 +1313,6 @@ function playFlight(el: HTMLElement, from: Rect, to: Rect, heavy: boolean, fromR
   let n: FlightPt = { x: -hv.y / len, y: hv.x / len };
   // โค้งไปทางเดียวกับทิศที่บิน (บินขึ้นจากมือ = โค้งขึ้นแบบโยน · บินลง = โค้งลงแบบ Advent) ไม่จุ่มลงก่อนแล้วค่อยขึ้น
   if (hv.y < 0 ? n.y > 0 : n.y < 0) n = { x: -n.x, y: -n.y };
-  // โค้งข้างแคบกว่า Advent (บินจากมือขึ้นเกือบตรง: โค้ง 220px = เหวี่ยงออกข้างไกลแล้วย้อนกลับ ดูส่าย)
   // เคลื่อนที่ไม่โยก (เจ้าของโปรเจกต์ 86.9.1): ทางบินตรงจากมือไปเหนือช่อง (ไม่โค้งออกข้าง) · ไม่ถอยหลังตอนง้าง
   const arc = 0;
   const p0: FlightPt = { x: center.x, y: center.y - 10 };
@@ -1310,6 +1323,53 @@ function playFlight(el: HTMLElement, from: Rect, to: Rect, heavy: boolean, fromR
   const sHover = heavy ? 1.45 : 1.3;
   const wind: FlightPose = { x: p0.x, y: p0.y, r: start.r * 0.7, rx: 0, ry: 0, s: sCenter * 1.1 };
   const lift: FlightPose = { x: hover.x, y: hover.y - hoverH * 0.12, r: 0, rx: 0, ry: 0, s: sHover * 1.03 };
+  // ยุบ → เด้ง → เข้าที่ (แสงวาบตอนแตะ = landImpact)
+  const bounce: [number, number][] = [[0.8, land.s], [0.85, 0.965], [0.91, 1.02], [0.96, 0.996], [1, land.s]];
+  const at = (u: number): FlightPose => {
+    if (u <= 0) return start;
+    if (u <= 0.1) {
+      const e = fInOut(u / 0.1);
+      return { x: fLerp(center.x, wind.x, e), y: fLerp(center.y, wind.y, e), r: fLerp(start.r, wind.r, e), rx: fLerp(0, wind.rx, e), ry: 0, s: fLerp(sCenter, wind.s, e) };
+    }
+    if (u <= 0.58) {
+      const e = fInOut((u - 0.1) / 0.48);
+      const p = fBez(p0, p1, p2, hover, e);
+      const w = Math.sin(Math.PI * e);
+      // ไม่เอียง 3 มิติ (เจ้าของโปรเจกต์ 86.9.1) · หมุนในระนาบแบบนุ่ม: เอนตามทิศที่บินโค้งเดียว (ไม่ส่ายกลับ) แล้วคืนตรงด้วย ease
+      return { x: p.x, y: p.y, r: fLerp(wind.r, rHover, fInOut(e)) + 9 * side * w, rx: 0, ry: 0, s: fLerp(wind.s, sHover, fOut(e)) };
+    }
+    if (u <= 0.7) {
+      const e = fInOut((u - 0.58) / 0.12);
+      return { x: hover.x, y: fLerp(hover.y, lift.y, e), r: fLerp(rHover, lift.r, e), rx: 0, ry: 0, s: fLerp(sHover, lift.s, e) };
+    }
+    if (u <= 0.8) {
+      const e = fIn((u - 0.7) / 0.1);
+      return { x: fLerp(lift.x, land.x, e), y: fLerp(lift.y, land.y, e), r: fLerp(lift.r, land.r, e), rx: 0, ry: 0, s: fLerp(lift.s, land.s, e) };
+    }
+    for (let i = 1; i < bounce.length; i++) {
+      const [b, sb] = bounce[i]!;
+      if (u <= b) {
+        const [a, sa] = bounce[i - 1]!;
+        return { ...land, s: fLerp(sa, sb, (u - a) / (b - a)) };
+      }
+    }
+    return land;
+  };
+  return { at, land };
+}
+
+/**
+ * ท่าการ์ดบินจากต้นทาง (from) ลงช่องบนสนาม (to): กล่องจริง = ขนาดช่อง วางมุมซ้ายบนจอ แล้วเลื่อน/หมุน/ย่อขยายด้วย transform
+ * heavy (M / X-Rare): ลอยสูงและใหญ่กว่า
+ * ให้รู้สึกเป็นการ์ดจริง ไม่ใช่กระดาษ (เจ้าของโปรเจกต์ 86.9.1): ความหนา (แผ่นขอบด้านหลัง translateZ) · แสงสะท้อนวิ่งตามมุมเอียง · เงาบนพื้นใต้ช่อง ชัดขึ้นเมื่อใกล้แตะ
+ * คืน 3 ชุด keyframe เวลาเดียวกัน: card (กล่องการ์ด) · glare (แถบแสงในการ์ด) · ground (เงาบนพื้น) — ทุกชุด transform / opacity ล้วน
+ */
+function playFlight(el: HTMLElement, from: Rect, to: Rect, heavy: boolean, fromRotate: number): { card: Keyframe[]; glare: Keyframe[]; ground: Keyframe[] } {
+  Object.assign(el.style, { left: '0px', top: '0px', width: `${to.w}px`, height: `${to.h}px`, transformOrigin: '50% 50%', transformStyle: 'preserve-3d' });
+  el.dataset.fxBox = '1';
+  const tf = (p: FlightPose) =>
+    `perspective(1400px) translate(${(p.x - to.w / 2).toFixed(1)}px, ${(p.y - to.h / 2).toFixed(1)}px) rotate(${p.r.toFixed(2)}deg) rotateX(${p.rx.toFixed(2)}deg) rotateY(${p.ry.toFixed(2)}deg) scale(${p.s.toFixed(4)})`;
+  const { at, land } = playPose(from, to, heavy, fromRotate);
   const card: Keyframe[] = [];
   const glare: Keyframe[] = [];
   const ground: Keyframe[] = [];
@@ -1322,34 +1382,11 @@ function playFlight(el: HTMLElement, from: Rect, to: Rect, heavy: boolean, fromR
     const near = Math.max(0, 1 - dist / Math.max(140, to.h * 2.2));
     ground.push({ offset, opacity: (0.75 * near).toFixed(3), transform: `translate(${(to.x + to.w / 2).toFixed(1)}px, ${(to.y + to.h * 0.58).toFixed(1)}px) translate(-50%, -50%) scale(${(1.5 - 0.5 * near).toFixed(3)})` });
   };
-  push(0, start);
-  const sample = (a: number, b: number, k: number, pose: (u: number) => FlightPose) => {
-    for (let i = 1; i <= k; i++) push(fLerp(a, b, i / k), pose(i / k));
-  };
-  sample(at(0), at(0.1), 4, (u) => {
-    const e = fInOut(u);
-    return { x: fLerp(center.x, wind.x, e), y: fLerp(center.y, wind.y, e), r: fLerp(start.r, wind.r, e), rx: fLerp(0, wind.rx, e), ry: 0, s: fLerp(sCenter, wind.s, e) };
-  });
-  sample(at(0.1), at(0.58), 18, (u) => {
-    const e = fInOut(u);
-    const p = fBez(p0, p1, p2, hover, e);
-    const w = Math.sin(Math.PI * e);
-    // ไม่เอียง 3 มิติ (เจ้าของโปรเจกต์ 86.9.1) · หมุนในระนาบแบบนุ่ม: เอนตามทิศที่บินโค้งเดียว (ไม่ส่ายกลับ) แล้วคืนตรงด้วย ease
-    return { x: p.x, y: p.y, r: fLerp(wind.r, rHover, fInOut(e)) + 9 * side * w, rx: 0, ry: 0, s: fLerp(wind.s, sHover, fOut(e)) };
-  });
-  sample(at(0.58), at(0.7), 4, (u) => {
-    const e = fInOut(u);
-    return { x: hover.x, y: fLerp(hover.y, lift.y, e), r: fLerp(rHover, lift.r, e), rx: 0, ry: 0, s: fLerp(sHover, lift.s, e) };
-  });
-  sample(at(0.7), at(0.8), 5, (u) => {
-    const e = fIn(u);
-    return { x: fLerp(lift.x, land.x, e), y: fLerp(lift.y, land.y, e), r: fLerp(lift.r, land.r, e), rx: 0, ry: 0, s: fLerp(lift.s, land.s, e) };
-  });
-  // ยุบ → เด้ง → เข้าที่ (แสงวาบตอนแตะ = landImpact) · เงาบนพื้นจางหายเมื่อการ์ดเข้าที่
-  push(at(0.85), { ...land, s: 0.965 });
-  push(at(0.91), { ...land, s: 1.02 });
-  push(at(0.96), { ...land, s: 0.996 });
-  push(1, land);
+  // จุดเวลาเดิมทุกจุด (ช่วงละ 4 / 18 / 4 / 5 จุด + จังหวะเด้ง) = keyframe เท่าเดิม
+  const offsets = [0];
+  for (const [a, b, k] of [[0, 0.1, 4], [0.1, 0.58, 18], [0.58, 0.7, 4], [0.7, 0.8, 5]] as const) for (let i = 1; i <= k; i++) offsets.push(fLerp(a, b, i / k));
+  offsets.push(0.85, 0.91, 0.96, 1);
+  for (const o of offsets) push(o, at(o));
   ground[ground.length - 1] = { ...ground[ground.length - 1]!, opacity: 0 };
   glare[glare.length - 1] = { ...glare[glare.length - 1]!, opacity: 0 };
   return { card, glare, ground };
@@ -1402,11 +1439,32 @@ function zoomPunch(x: number, y: number, duration = 520, hold = 0.4) {
 }
 
 /** สร้าง element ชั่วคราวบน body แล้วลบทิ้งเมื่อแอนิเมชันจบ */
-function spawnFx(style: Partial<CSSStyleDeclaration>, keyframes: Keyframe[], opts: KeyframeAnimationOptions) {
+function spawnFx(style: Partial<CSSStyleDeclaration>, keyframes: Keyframe[], opts: KeyframeAnimationOptions, parent?: HTMLElement) {
   const el = document.createElement('div');
-  Object.assign(el.style, { position: 'fixed', pointerEvents: 'none', zIndex: '44' }, style);
-  portalRoot().appendChild(el);
+  Object.assign(el.style, { position: parent ? 'absolute' : 'fixed', pointerEvents: 'none', zIndex: '44' }, style);
+  (parent ?? portalRoot()).appendChild(el);
   el.animate(keyframes, { fill: 'both', ...opts }).onfinish = () => el.remove();
+}
+
+/**
+ * ชั้นของ "ที่แผ่บนพื้น" (คลื่นกระแทกวงรี): กรอบเต็มจอที่เจาะรูตรงการ์ดทุกใบบนสนาม (clip-path evenodd)
+ * → ของที่วาดข้างในดูเหมือนลอดใต้การ์ด ไม่ทับการ์ดใบอื่น (เจ้าของโปรเจกต์ 2026-12-16) · ลบเองหลัง ms
+ * กรอบไม่มี transform: ลูกขยับ/ขยายได้อิสระ รูอยู่กับที่บนจอ · ตำแหน่งการ์ด = ตอนเรียก
+ */
+function floorLayer(ms: number): HTMLElement {
+  const box = document.createElement('div');
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  let d = `M0 0H${W}V${H}H0Z`;
+  for (const el of document.querySelectorAll<HTMLElement>('[data-field-card] > div:first-child')) {
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4) continue;
+    d += `M${r.left.toFixed(1)} ${r.top.toFixed(1)}h${r.width.toFixed(1)}v${r.height.toFixed(1)}h${(-r.width).toFixed(1)}Z`;
+  }
+  Object.assign(box.style, { position: 'fixed', left: '0px', top: '0px', width: `${W}px`, height: `${H}px`, pointerEvents: 'none', zIndex: '44', clipPath: `path(evenodd, "${d}")` });
+  portalRoot().appendChild(box);
+  setTimeout(() => box.remove(), ms + 100);
+  return box;
 }
 
 /**
@@ -1461,8 +1519,9 @@ function landImpact(target: Element, color: string, heavy: boolean) {
         ],
     { duration: heavy ? 650 : 420, easing: 'ease-out' },
   );
-  // คลื่นกระแทก (วงรีแนบพื้น)
+  // คลื่นกระแทก (วงรีแนบพื้น): แผ่ลอดใต้การ์ดบนสนาม ไม่ทับการ์ดใบอื่น (floorLayer)
   const rings = heavy ? [0, 120, 260] : [0];
+  const floor = floorLayer((heavy ? 900 : 600) + rings[rings.length - 1]!);
   rings.forEach((d, i) => {
     const size = Math.max(r.w, r.h) * (heavy ? 1.2 : 0.9);
     spawnFx(
@@ -1480,6 +1539,7 @@ function landImpact(target: Element, color: string, heavy: boolean) {
         { transform: `scale(${heavy ? 4.2 : 2.6}, ${heavy ? 2.1 : 1.4})`, opacity: 0 },
       ],
       { duration: heavy ? 900 : 600, delay: d, easing: 'cubic-bezier(.1,.7,.3,1)' },
+      floor,
     );
   });
   // แสงวาบตรงจุดตก
@@ -1719,6 +1779,17 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
         const groundEl = groundRef.current;
         if (glareEl) extras.push(glareEl.animate(flight.glare, timing));
         if (groundEl) extras.push(groundEl.animate(flight.ground, timing));
+        // ทดลอง (ตั้งค่า "การ์ดลงสนามแบบ 3D"): three.js วาดการ์ดแผ่น 3 มิติแทน (ท่าเดียวกัน) · กล่อง DOM ยังเดินเวลาเหมือนเดิมแต่ซ่อนไว้
+        // ยังโหลดไม่เสร็จ = ครั้งนี้ใช้แบบเดิม (เริ่มโหลดไว้ใช้ครั้งถัดไป) · การ์ดคว่ำ = แบบเดิม
+        if (threeFxEnabled()) {
+          const c3 = useGame.getState().state.cards[fx.cardId];
+          const faceUrl = c3 ? cardThumb(c3.cardNo) : undefined;
+          if (!threeFxReady()) void preloadThreeFx(IMG.cardBack);
+          else if (c3 && faceUrl && !faceDown && threePlayFlight({ faceUrl, w: to.w, h: to.h, delay: fx.delay, total, upside: upsideFor(c3.owner), heavy: !!fx.heavy, pose: playPose(from, to, !!fx.heavy, fx.fromRotate ?? 0).at })) {
+            el.style.visibility = 'hidden';
+            if (groundEl) groundEl.style.visibility = 'hidden';
+          }
+        }
         // แรงกระแทกตอนแตะพื้น (ไม่ใช่ตอนจบท่าเด้ง)
         impactTimer = setTimeout(() => {
           const target = document.querySelector(fx.to);

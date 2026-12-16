@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { effects, flashScale } from '../gfx';
 import type { AttackElement } from '../sfx';
+import { pixiBurst as pixiBurstAt, pixiCanvasPair, pixiFxEnabled, pixiFxReady, preloadPixiFx } from './PixiFx';
 
 /** kill = Big ทำลายผู้ป้องกัน: แสงวาบสั้น/เล็กลง ไม่บังท่ากระเด็นของการ์ดที่ถูกชน (ภาพการ์ดถูกทำลายเฉพาะธาตุ) */
 export type ElementImpactMode = 'full' | 'weak' | 'none' | 'kill';
@@ -704,12 +705,18 @@ export function ElementFx({ follow, element, big, lift, wind, hit, impact, clock
   useEffect(() => {
     const cv = back.current;
     const cv2 = front.current;
-    const g0 = cv?.getContext('2d');
-    const g1 = cv2?.getContext('2d');
-    if (!cv || !cv2 || !g0 || !g1) return;
+    if (!cv || !cv2) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // เปิด "ระเบิดแบบใหม่ (WebGL)" = วาดคำสั่งเดิมผ่าน Pixi (ตัวแปลงคำสั่ง canvas) · ยังไม่พร้อม/ปิด = canvas เดิม
+    if (pixiFxEnabled()) preloadPixiFx();
+    // Pixi: แสงเรือง (bloom) ตามขนาดการ์ด · กราฟิกต่ำ = ไม่มี
+    const pair = pixiFxEnabled() && pixiFxReady() ? pixiCanvasPair(cv, cv2, dpr, effects().blur ? Math.max(6, w * 0.09) : 0, big ? 0.75 : 0.55) : null;
+    const g0 = (pair ? pair.back : cv.getContext('2d')) as CanvasRenderingContext2D | null;
+    const g1 = (pair ? pair.front : cv2.getContext('2d')) as CanvasRenderingContext2D | null;
+    if (!g0 || !g1) return;
     /** กราฟิกต่ำ = อนุภาคน้อยลง */
-    const q = effects().blur ? 1 : 0.4;
+    // Pixi (WebGL) รับอนุภาคได้มากกว่า = แน่นขึ้น
+    const q = effects().blur ? (pair ? 1.35 : 1) : 0.4;
     const flashK = flashScale();
     const parts: Part[] = [];
     const t0 = performance.now();
@@ -2477,7 +2484,10 @@ export function ElementFx({ follow, element, big, lift, wind, hit, impact, clock
       if (parts.length > 0 || t < hit + 300 || vignetteAt >= 0) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      pair?.release();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
@@ -2658,6 +2668,12 @@ export function CardShatter({ start, times, w, h, rotDeg, push, face, variant }:
     const wait = Math.max(1, peak - crackAt);
     const anims: Animation[] = [];
     const at0 = Math.max(0, start + crackAt);
+    // ทดลอง (ตั้งค่า "ระเบิดแบบใหม่ (WebGL)"): Big ทุกธาตุ จังหวะระเบิดวาดด้วย PixiJS (PixiFx.ts · สูตรต่อธาตุ RECIPE) · โหลดตอนนี้ให้ทันตอน peak · ไม่ทัน = วาดแบบเดิม
+    // ของประจำธาตุนอกจังหวะระเบิด (ริ้วการ์ดลม · ทรงกลมมืด · ผลึกแสง · ลำแสง/วงอักขระศักดิ์สิทธิ์) ยังวาดที่นี่ตามเดิม
+    const pixiOn = variant !== 'plain' && pixiFxEnabled();
+    if (pixiOn) void preloadPixiFx();
+    /** ระเบิดนี้ Pixi วาดแทน (ข้ามเศษ/แสงบาน/รอยไหม้บน canvas ของภาพนี้) */
+    let pixiBurst = false;
     // ---- ร้าวทันที (การ์ดอยู่กับที่) ----
     anims.push(crack.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: at0, fill: 'both' }));
     // ---- ไหม้เป็นสีส้มน้ำตาลเข้ม + ไฟซึมตามรอยร้าว จนถึงระเบิด ----
@@ -3049,6 +3065,19 @@ export function CardShatter({ start, times, w, h, rotDeg, push, face, variant }:
         }
       }
       // ---- ระเบิด: เศษดำก้อนเล็กจำนวนมาก (พุ่งขึ้นเป็นหลัก ไกล หมุนช้า) ----
+      if (blasted < 0 && t >= peak && pixiOn && pixiFxReady()) {
+        // ตำแหน่ง/ขนาดจริงบนจอ (กระดานอาจย่อ · การ์ดนอน = กรอบสลับกว้าง/สูง)
+        const r = whole.getBoundingClientRect();
+        const side = Math.round(rotDeg / 90) % 2 !== 0;
+        const vw = side ? r.height : r.width;
+        const vh = side ? r.width : r.height;
+        // ขนาดตอนพองตัวเต็มที่ (ไฟ/น้ำ/แสง/ศักดิ์สิทธิ์ 1.07 · ลม 1.03 · มืดไม่พอง) → ขนาดการ์ดปกติ
+        const sw = dk ? 1 : air ? 1.03 : 1.07;
+        if (pixiBurstAt(variant as Exclude<ShatterVariant, 'plain'>, r.left + r.width / 2, r.top + r.height / 2, vw / sw, vh / sw, q, Math.max(0, times.total - peak))) {
+          blasted = now;
+          pixiBurst = true;
+        }
+      }
       if (blasted < 0 && t >= peak) {
         blasted = now;
         const n = Math.round((air ? 8 : dk ? 5 : dv ? 4 : 20) * q) + (air || dk || dv ? 3 : 6);
@@ -3140,7 +3169,7 @@ export function CardShatter({ start, times, w, h, rotDeg, push, face, variant }:
           }
         }
       }
-      if (blasted >= 0) {
+      if (blasted >= 0 && !pixiBurst) {
         const e = now - blasted;
         // รอยไหม้บนช่อง (ใต้สุด) ค้างแล้วค่อย ๆ จาง
         // มาตรฐาน: เขม่าเทาดำ สั้นกว่าแสงบาน (ไม่ให้สีรอยไหม้เด่นกว่าแสงขาวฟ้าอมเขียว)
