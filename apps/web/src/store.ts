@@ -290,10 +290,19 @@ export function separatePlacement(s: GameState, braveId: string): string[] | nul
  * ตัวเลือกที่ผู้เล่นใช้ได้ใน Flash timing ตอนนี้: Magic [Flash] ที่จ่ายไหว, สปิริตที่ใช้ [Evolution] ได้, การ์ด [Quick],
  * การ์ดบนสนามที่มีเอฟเฟกต์ Flash กดใช้ได้ (activate) และการ์ดในแทรชที่อัญเชิญได้ (trash)
  */
-export function responseOptions(
-  s: GameState,
-  player: PlayerId,
-): { magic: string[]; evolve: string[]; quick: string[]; activate: string[]; trash: string[] } {
+type ResponseOptions = { magic: string[]; evolve: string[]; quick: string[]; activate: string[]; trash: string[] };
+/**
+ * จำผลต่อ state (state ในหน้าเว็บไม่ถูกแก้ซ้ำ: engine สร้างก้อนใหม่ทุก action)
+ * ถูกเรียกใน selector ของการ์ดบนสนามทุกใบ / PromptBar ฯลฯ ทุกครั้งที่ store เปลี่ยน (รวมตอนแอนิเมชันจบ) = เดิมคำนวณซ้ำหลายสิบรอบต่อการอัปเดต
+ */
+const responseMemo = new WeakMap<GameState, Partial<Record<PlayerId, ResponseOptions>>>();
+export function responseOptions(s: GameState, player: PlayerId): ResponseOptions {
+  let m = responseMemo.get(s);
+  if (!m) responseMemo.set(s, (m = {}));
+  const r = (m[player] ??= responseOptionsRaw(s, player));
+  return { magic: [...r.magic], evolve: [...r.evolve], quick: [...r.quick], activate: [...r.activate], trash: [...r.trash] };
+}
+function responseOptionsRaw(s: GameState, player: PlayerId): ResponseOptions {
   // ในการต่อสู้นี้ใช้เอฟเฟกต์แฟลชไม่ได้ (ดุ๊คคิงเทารอส)
   if (flashPlayer(s) !== player || s.battle?.noFlash === player) return { magic: [], evolve: [], quick: [], activate: [], trash: [] };
   const p = s.players[player];
@@ -597,6 +606,8 @@ export function blockCandidates(s: GameState): string[] {
  * (หยุดเมื่อมีตัวเลือกจริง ต้องเลือกเอฟเฟกต์ หรือเกมจบ)
  */
 function autoAdvance(s: GameState, events: GameEvent[]): GameState {
+  // state จาก engine ไม่ถูกแก้อีกแล้ว: ให้ rules จำผลคำนวณได้ (ใช้ต่อตอนวาดจอด้วย เพราะเป็นก้อนเดียวกับที่ store เก็บ)
+  freezeForCache(s);
   for (let i = 0; i < 20; i++) {
     if (s.winner || s.choice) return s;
     const fp = flashPlayer(s);
@@ -619,6 +630,7 @@ function autoAdvance(s: GameState, events: GameEvent[]): GameState {
       if (!r.ok) return s;
       events.push(...r.events);
       s = r.state;
+      freezeForCache(s);
       continue;
     }
     if (fp) {
@@ -632,6 +644,7 @@ function autoAdvance(s: GameState, events: GameEvent[]): GameState {
     if (!r.ok) return s;
     events.push(...r.events);
     s = r.state;
+    freezeForCache(s);
   }
   return s;
 }
@@ -2587,7 +2600,11 @@ export function partnerTurn(s: GameState, player: PlayerId | null | undefined): 
  */
 function asMySeat(s: GameState): GameState {
   const on = useGame.getState().online;
-  if (on && !on.spectator && on.seat && s.players[on.me].partner) useSeat(s, on.me, on.seat);
+  // สลับที่นั่งบนสำเนา: state ที่ autoAdvance ประกาศ freezeForCache / จำ responseOptions ไว้แล้วห้ามถูกแก้ (แคชจะผิด)
+  if (on && !on.spectator && on.seat && s.players[on.me].partner) {
+    s = structuredClone(s);
+    useSeat(s, on.me, on.seat);
+  }
   return s;
 }
 

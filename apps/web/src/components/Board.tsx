@@ -1,7 +1,8 @@
 import { isEn, t, tr } from '../i18n';
 import { cardName } from '../i18n/cards';
-import { type CSSProperties, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
 import { nexusSpiritOf, accelCostDef, accelFreeSource, accelUsable, exhaustPaySources, millCostReduceAb, oppReservePaySource, isImagine, imagineOptions, imagineSide, burstSetDone, quickAbility, fieldCost, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId, adventUsable, adventTargets, quickSummonExhaust, summonDestroyReduce } from '@bs/engine';
@@ -347,7 +348,7 @@ function GemIcon({ color, className }: { color: string; className: string }) {
 }
 
 /** ป้ายคอสต์ ณ ตอนนี้ของการ์ดบนสนาม (มุมซ้ายบน ทับเลขคอสต์ที่พิมพ์บนการ์ด) */
-function CostBadge({ cardId, top, compact }: { cardId: string; top?: boolean; compact?: boolean }) {
+function CostBadgeImpl({ cardId, top, compact }: { cardId: string; top?: boolean; compact?: boolean }) {
   const cost = useGame((s) => (s.state.cards[cardId] && s.state.players[s.state.cards[cardId]!.owner].field.includes(cardId) ? fieldCost(s.state, db, cardId) : null));
   const printed = useGame((s) => (s.state.cards[cardId] ? db.get(s.state.cards[cardId]!.cardNo).cost : 0));
   if (cost === null) return null;
@@ -365,6 +366,7 @@ function CostBadge({ cardId, top, compact }: { cardId: string; top?: boolean; co
     </div>
   );
 }
+const CostBadge = memo(CostBadgeImpl);
 
 /**
  * ป้ายเจ็มของการ์ดบนสนามทุกใบที่มีเจ็ม (สปิริต/อัลติเมท/เบรฟ/เน็กซัส · มุมขวาล่าง คู่กับป้าย Lv มุมซ้ายล่าง · ป้าย BP อยู่มุมขวาบน)
@@ -373,7 +375,7 @@ function CostBadge({ cardId, top, compact }: { cardId: string; top?: boolean; co
  * · "สีถือว่าเป็นสี X ด้วย" (ไม่ได้รวมเจ็ม) และสีจากเบรฟ: จุดสีหลังเส้นคั่น
  * · เจ็มถูกทำให้เป็น 0 ในเทิร์นนี้: เจ็มจาง + ขีดฆ่า "0"
  */
-function GemBadge({ cardId, compact }: { cardId: string; compact?: boolean }) {
+function GemBadgeImpl({ cardId, compact }: { cardId: string; compact?: boolean }) {
   const state = useGame((s) => s.state);
   const card = state.cards[cardId]!;
   const def = db.get(card.cardNo);
@@ -448,6 +450,7 @@ function GemBadge({ cardId, compact }: { cardId: string; compact?: boolean }) {
     </div>
   );
 }
+const GemBadge = memo(GemBadgeImpl);
 
 /** 2VS2: ป้ายเจ้าของการ์ดบนสนามรวม (เรา / เพื่อน / คู่แข่ง 1 / คู่แข่ง 2) */
 function OwnerTag({ cardId, top }: { cardId: string; top: boolean }) {
@@ -571,7 +574,7 @@ function WaitingCard({ cardId }: { cardId: string }) {
   );
 }
 
-function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; depleting: boolean; /** อิมาจินเบรฟ: ถาดคอร์ตั้งข้างการ์ดด้านนี้ (ใต้การ์ดเป็นปุ่มแยกร่าง) */ trayAside?: 'left' | 'right'; /** แสงพลังรอบการ์ด (สีอิมาจินที่ส่งพลังให้ระหว่างโจมตี) */ aura?: string }) {
+function FieldCardImpl({ cardId, depleting, trayAside, aura }: { cardId: string; depleting: boolean; /** อิมาจินเบรฟ: ถาดคอร์ตั้งข้างการ์ดด้านนี้ (ใต้การ์ดเป็นปุ่มแยกร่าง) */ trayAside?: 'left' | 'right'; /** แสงพลังรอบการ์ด (สีอิมาจินที่ส่งพลังให้ระหว่างโจมตี) */ aura?: string }) {
   const state = useGame((s) => s.state);
   const dragging = useGame((s) => s.dragging);
   const hasSelection = useGame((s) => s.selectedCores.length > 0);
@@ -1211,6 +1214,11 @@ function FieldCard({ cardId, depleting, trayAside, aura }: { cardId: string; dep
     </div>
   );
 }
+/**
+ * การ์ดบนสนาม: memo = แผ่นสนาม (PlayerMat) render ใหม่ทุกครั้งที่แอนิเมชันเริ่ม/จบ แต่ props ของการ์ดไม่เปลี่ยน → ไม่ต้องวาดการ์ดทุกใบ + คอร์ทุกเม็ดใหม่
+ * (การ์ดยังอัปเดตเองตาม selector ของตัวเองใน store · วัดแล้วเป็นต้นเหตุเฟรมค้างบนมือถือ)
+ */
+const FieldCard = memo(FieldCardImpl);
 
 // ---------------------------------------------------------------- playmat
 
@@ -1748,9 +1756,7 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
   const nexus = p.field.filter((id) => db.get(state.cards[id]!.cardNo).type === 'nexus' && !nexusSpiritOf(state, db, id));
   const spirits = p.field.filter((id) => !nexus.includes(id));
   // การ์ดที่เพิ่งออกจากสนามและภาพแตกยังเล่นอยู่: เว้นช่องเดิมไว้ การ์ดอื่นจะได้ไม่เลื่อนมาทับ
-  const leaving = useGame((s) => s.fx).filter(
-    (f): f is Extract<Fx, { kind: 'ghost' }> => f.kind === 'ghost' && f.owner === player && f.slot >= 0 && !p.field.includes(f.cardId),
-  );
+  const leaving = useGame(useShallow((s) => s.fx.filter((f): f is Extract<Fx, { kind: 'ghost' }> => f.kind === 'ghost' && f.owner === player && f.slot >= 0))).filter((f) => !p.field.includes(f.cardId));
   const slots0: FieldSlot[] = spirits.map((id) => ({ id }));
   [...leaving].sort((a, b) => a.slot - b.slot).forEach((g) => slots0.splice(Math.min(g.slot, slots0.length), 0, { gap: g }));
   // สถานะรอ (待機状態): การ์ดที่ออกจากสนามแล้วแต่ยังไม่ย้าย (เอฟเฟกต์ที่เกี่ยวข้องยังไม่จบ) · แสดงต่อท้ายแถวเมื่อภาพแตก/บินจบแล้ว
@@ -3539,7 +3545,7 @@ export function Hand({ player, small }: { player: PlayerId; small?: boolean }) {
 }
 
 /** BS29 แคสซิโอเปียซีล: ฟื้นสภาพไม่ได้อีก N เอนด์สเต็ปของผู้ใช้เอฟเฟกต์ (นับลงตอนจบเทิร์นของผู้ใช้) */
-function LockCountBadge({ cardId, flip }: { cardId: string; flip?: boolean }) {
+function LockCountBadgeImpl({ cardId, flip }: { cardId: string; flip?: boolean }) {
   // selector คืนค่าแบบ primitive (ออบเจกต์ใหม่ทุกครั้ง = render วนไม่จบ)
   const key = useGame((s) => {
     const ls = (s.state.refreshLocksGame ?? []).filter((l) => l.cardId === cardId && l.endSteps);
@@ -3566,6 +3572,7 @@ function LockCountBadge({ cardId, flip }: { cardId: string; flip?: boolean }) {
     </div>
   );
 }
+const LockCountBadge = memo(LockCountBadgeImpl);
 
 /** BS30 Advent: ตำแหน่งแสงที่พุ่งขึ้นจากขอบบนของร่างต้น (x %, หน่วงเวลา s) · ไม่พร้อมกันทั้งหมด = เป็นระยะ */
 const ADVENT_RISE = [

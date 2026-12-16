@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { memo, useLayoutEffect, useRef, useState } from 'react';
 import { IMG } from '../assets';
 import { flyCoreIn } from '../motion';
 import { canMoveCore, canSelectCore, useGame, multiAssigned, multiCurrent } from '../store';
@@ -20,7 +20,7 @@ interface CoreProps {
 
 const SIZE = { sm: 'h-4 w-4', md: 'h-6 w-6', lg: 'h-8 w-8' };
 
-export function Core({ coreId, size = 'md', board, onClick, mark: markProp, noFlip }: CoreProps) {
+function CoreImpl({ coreId, size = 'md', board, onClick, mark: markProp, noFlip }: CoreProps) {
   const imgRef = useRef<HTMLImageElement>(null);
   const flip = !noFlip && !onClick;
   // mount ใหม่ = Core ย้ายมาจากที่อื่น: บินจากตำแหน่งเดิม
@@ -28,7 +28,9 @@ export function Core({ coreId, size = 'md', board, onClick, mark: markProp, noFl
     if (flip && imgRef.current) flyCoreIn(imgRef.current, coreId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const core = useGame((s) => s.state.cores[coreId]);
+  // อ่านเป็นค่าพื้นฐาน: state ถูก clone ทุก action (อ็อบเจกต์คอร์ใหม่แม้ข้อมูลเดิม) = คอร์ทุกเม็ดวาดใหม่ทุกครั้ง
+  const exists = useGame((s) => !!s.state.cores[coreId]);
+  const isSoul = useGame((s) => !!s.state.cores[coreId]?.isSoul);
   const movable = useGame((s) => !!board && !s.evolveCard && canMoveCore(s.state, coreId));
   /** โหมดเลือก Core พิเศษ (Evolution / จ่ายคอสต์) ให้ Core ที่เลือกได้เรืองแสง */
   const picking = useGame(
@@ -52,7 +54,7 @@ export function Core({ coreId, size = 'md', board, onClick, mark: markProp, noFl
   const mark = markProp ?? playMark ?? (board && selected && selectedAs ? selectedAs : null);
   const startDrag = useGame((s) => s.startDrag);
   const endDrag = useGame((s) => s.endDrag);
-  if (!core) return null;
+  if (!exists) return null;
 
   // เฉพาะ Core ที่จะจ่าย/วางเท่านั้นที่มีวงสี (ยกขึ้น + ป้าย - / +) ส่วน Core ที่แค่คลิกได้ไม่มีวง
   // (เดิมทุกดวงที่คลิกได้มีวงชมพู คอร์บนสนามมีวงสีหมดจนแยกไม่ออกว่าดวงไหนจ่าย ดวงไหนวาง)
@@ -72,10 +74,10 @@ export function Core({ coreId, size = 'md', board, onClick, mark: markProp, noFl
     <img
       ref={imgRef}
       data-core-img={flip ? coreId : undefined}
-      src={core.isSoul ? IMG.soulCore : IMG.core}
-      alt={core.isSoul ? 'Soul Core' : 'Core'}
+      src={isSoul ? IMG.soulCore : IMG.core}
+      alt={isSoul ? 'Soul Core' : 'Core'}
       draggable={false}
-      className={`${SIZE[size]} shrink-0 core-3d transition ${core.isSoul && !mark ? 'soul-glow' : ''} ${ring} ${dragging || dimmed ? 'opacity-40' : ''}`}
+      className={`${SIZE[size]} shrink-0 core-3d transition ${isSoul && !mark ? 'soul-glow' : ''} ${ring} ${dragging || dimmed ? 'opacity-40' : ''}`}
     />
   );
   // ป้ายบอกหน้าที่: - = จ่าย, + = วางบนการ์ด (บนกระดานเท่านั้น ในแผงมีคำอธิบายอยู่แล้ว)
@@ -88,7 +90,7 @@ export function Core({ coreId, size = 'md', board, onClick, mark: markProp, noFl
     ) : (
       pic
     );
-  const title = core.isSoul ? 'Soul Core' : 'Core';
+  const title = isSoul ? 'Soul Core' : 'Core';
 
   if (playPick) {
     return (
@@ -160,6 +162,8 @@ export function Core({ coreId, size = 'md', board, onClick, mark: markProp, noFl
     </span>
   );
 }
+/** memo: การ์ดที่ถือคอร์ render ใหม่ไม่ต้องพาคอร์ทุกเม็ดวาดใหม่ (คอร์อัปเดตเองตาม selector ใน store) */
+export const Core = memo(CoreImpl);
 
 /** แถว Core (Soul Core ขึ้นก่อน) */
 export function CoreRow({ cores, size, board, noFlip }: { cores: string[]; size?: CoreProps['size']; board?: boolean; noFlip?: boolean }) {

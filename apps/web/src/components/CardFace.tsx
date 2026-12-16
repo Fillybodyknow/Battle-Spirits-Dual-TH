@@ -1,7 +1,7 @@
 import { t } from '../i18n';
 import { cardName, familyName } from '../i18n/cards';
 import type { CardDef, SymbolColor } from '@bs/cards';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CARD_THUMB_W, IMG, cardArt, cardThumb, retryImage } from '../assets';
 import { COLOR_BG, COLOR_BORDER, TYPE_LABEL } from '../format';
 
@@ -114,7 +114,7 @@ export function PeekBack() {
 }
 
 /** หน้าการ์ด: ใช้ภาพการ์ดถ้ามี (assets/images/cards) ไม่งั้นแสดงแบบข้อความ */
-export function CardFace({ def, level, size = 'md', payCost, real }: CardFaceProps) {
+function CardFaceImpl({ def, level, size = 'md', payCost, real }: CardFaceProps) {
   // BS10 Bunshin: สปิริตร่างแยก = การ์ดคว่ำ + ป้าย "ร่างแยก"
   if (def.cardNo === 'SMP-BUNSHIN') {
     return (
@@ -183,6 +183,8 @@ export function CardFace({ def, level, size = 'md', payCost, real }: CardFacePro
     </div>
   );
 }
+/** memo: การ์ดบนสนาม render ใหม่บ่อย (สถานะแอนิเมชัน) แต่ภาพการ์ดเปลี่ยนเฉพาะเมื่อการ์ด/เลเวลเปลี่ยน */
+export const CardFace = memo(CardFaceImpl);
 
 /** การ์ดจิ๋ว: คอสต์ + ชื่อ */
 function CardChip({ def }: { def: CardDef }) {

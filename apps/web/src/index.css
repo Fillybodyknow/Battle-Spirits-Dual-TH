@@ -1092,6 +1092,12 @@ html.gfx-bg-static .game-bg::after {
 html.gfx-bg-static .game-bg::after {
   inset: 0;
 }
+/* แสงออโรร่าไม่หมุนแล้ว = ไม่ต้องขยายเกินจอ (conic-gradient จากจุดกลางจอ = หน้าตาเหมือนเดิมทุกประการ)
+   มือถือ (โหมดกราฟิกเบา): trace ผ่าน USB บน VIVO V60 Lite เห็นแผ่น 1.4 เท่าของจอนี้ถูกวาดใหม่ในเฟรมที่ค้างตอนฉากโจมตีเริ่ม
+   · ลดเท็กซ์เจอร์ราวครึ่ง (เฟรมค้าง >100 ms ลดลงในการวัดสลับ แต่ผลยังแกว่ง ยังไม่ยืนยันเป็นตัวเลข) */
+html.gfx-bg-static .game-bg::before {
+  inset: 0;
+}
 /* กรอบสนาม + แสงกวาดนิ่ง */
 html.gfx-mat-static .mat-ring-spin,
 html.gfx-mat-static .mat-sheen::before {
