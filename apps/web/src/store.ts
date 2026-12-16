@@ -551,8 +551,10 @@ export function autoCores(s: GameState, player: PlayerId, n: number, exclude: st
   const c = s.choice;
   const reserveOnly = c?.kind === 'placeCores' && c.step.do === 'placeCores' && (c.step.noSummon || c.step.clone);
   const seat = s.players[player].partner ? activeSeat(s, player) : null;
+  // เบรฟคงอยู่ที่ร่างต้นอยู่ในสถานะรอ: ใช้คอร์บนร่างต้นนั้นได้ด้วย
+  const stayHost = c?.kind === 'placeCores' && c.step.do === 'placeCores' && c.step.noSummon ? c.step.fromHost : undefined;
   const waiting = reserveOnly
-    ? []
+    ? (stayHost && (s.depleting ?? []).includes(stayHost) ? s.cards[stayHost]!.cores.filter((id) => !exclude.includes(id)).sort(soulLast) : [])
     : (s.depleting ?? [])
         .filter((id) => {
           const card = s.cards[id];
@@ -581,8 +583,13 @@ export function canSelectCore(s: GameState, evolveCard: string | null, coreId: s
   }
   // อัญเชิญด้วยเอฟเฟกต์: Core ในรีเสิร์ฟ หรือบนการ์ดในสนามของผู้เลือก
   // เบรฟที่คงอยู่หลังร่างต้นออกจากสนาม: วาง Core จากรีเสิร์ฟเท่านั้น (กติกา 04 ข้อ 2.2)
-  if (s.choice?.kind === 'placeCores')
-    return core.owner === s.choice.player && loc.player === s.choice.player && (loc.area === 'reserve' || (loc.area === 'card' && !(s.choice.step.do === 'placeCores' && (s.choice.step.noSummon || s.choice.step.clone))));
+  if (s.choice?.kind === 'placeCores') {
+    const st = s.choice.step;
+    const reserveOnly = st.do === 'placeCores' && !!(st.noSummon || st.clone);
+    // เบรฟคงอยู่ที่ร่างต้นอยู่ในสถานะรอ: คอร์บนร่างต้นนั้นวางได้ด้วย
+    const fromHost = st.do === 'placeCores' && !!st.noSummon && loc.area === 'card' && st.fromHost === loc.cardId;
+    return core.owner === s.choice.player && loc.player === s.choice.player && (loc.area === 'reserve' || (loc.area === 'card' && (!reserveOnly || fromHost)));
+  }
   return canMoveCore(s, coreId);
 }
 

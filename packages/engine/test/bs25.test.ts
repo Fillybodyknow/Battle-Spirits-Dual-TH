@@ -843,6 +843,24 @@ describe('Booster Set 25 (BS30)', () => {
     expect(s.players.p2.hand.length).toBe(hand - 2); // ใช้เมจิค 1 + ถูกสุ่มทิ้ง 1
   });
 
+  it('อัทไลอา-ไฮดรา: มือคู่แข่งไม่รับผลเอฟเฟกต์ (สมบัติลับแห่งจักรวรรดิทะเล) = ทิ้งไม่ได้ จึงไม่เสนอให้อยู่ต่อ (รายงานผู้เล่น)', () => {
+    let s = setup();
+    s.phase = 'main';
+    put(s, 'p1', no('อัทไลอา-ไฮดรา'), 1);
+    const biy = put(s, 'p1', no('บิยาคี'), 1);
+    put(s, 'p2', no('สมบัติลับแห่งจักรวรรดิทะเล'), 0);
+    s.turnPlayer = 'p2';
+    const magic = card(s, 'p2', no('อบิสซัลเคาน์เตอร์'), 'hand');
+    card(s, 'p2', DARIU, 'hand');
+    const cost = payableCost(s, db, 'p2', db.get(no('อบิสซัลเคาน์เตอร์')));
+    s = act(s, { type: 'useMagic', player: 'p2', cardId: magic, payment: s.players.p2.reserve.slice(0, cost), timing: 'flash' });
+    s = option(s, 'ทำลายสปิริต/อัลติเมทคอสต์ไม่เกิน 3');
+    s = choose(s, biy);
+    expect(s.choice?.kind === 'option' && s.choice.options.some((o) => o.includes('สุ่มทิ้ง'))).toBe(false);
+    s = settle(s);
+    expect(s.players.p1.field).not.toContain(biy);
+  });
+
   it('ลูลุยเอะ-โกเล็ม Lv4: เจ็มของสปิริต [ร่างประกอบ] ของเรา = สีเดิม 2 เม็ด', () => {
     const s = setup();
     const biy = put(s, 'p1', no('บิยาคี'), 1);
@@ -1689,6 +1707,50 @@ describe('การ์ดตกหล่น P14 รอบ A (ชุด BS23)', (
     s = fight(attack(toAttack(s), b), null, ['Summon Bolt: ทำลายสปิริตนี้']);
     expect(s.players.p1.trashCards).toContain(b);
     expect(s.players.p1.field).toContain(next);
+  });
+
+  it('Summon Bolt ของร่างต้นที่รวมร่าง (รีเสิร์ฟว่าง): ถามเรื่องเบรฟก่อนวางคอร์ให้ตัวใหม่ เบรฟวางคอร์จากร่างต้นที่รอได้ · กติกา 04 ข้อ 2 (ผู้เล่นรายงาน: คุจาคุเมียวโอ + คาโนปุส)', () => {
+    let s = setup();
+    s.phase = 'main';
+    const b = put(s, 'p1', no('อัศวินโจรสลัด เบรนดัน'), 3);
+    const bv = brave(s, b, no('กระบองกระดูกมังกร คาโนปุส'));
+    const next = card(s, 'p1', no('เทพราชาคลื่นขาว'), 'hand');
+    s = toAttack(s);
+    s.players.p1.reserve = [];
+    const hostCores = [...s.cards[b]!.cores];
+    s = attack(s, b);
+    let askedBrave = false;
+    let summonAskedAfterBrave = false;
+    for (let i = 0; i < 40; i++) {
+      const c = s.choice;
+      if (c?.kind === 'option') {
+        if (c.options.some((o) => o.startsWith('ให้เบรฟอยู่บนสนามต่อ'))) {
+          askedBrave = true;
+          s = option(s, 'ให้เบรฟอยู่บนสนามต่อ');
+        } else {
+          const k = c.options.findIndex((o) => o.startsWith('Summon Bolt: ทำลายสปิริตนี้'));
+          const n = c.options.findIndex((o) => o.startsWith('ไม่'));
+          s = choose(s, k >= 0 ? k : n >= 0 ? n : 0);
+        }
+      } else if (c?.kind === 'placeCores' && c.step.do === 'placeCores') {
+        if (c.step.noSummon) s = choose(s, { pay: [hostCores[0]!] });
+        else {
+          summonAskedAfterBrave = askedBrave;
+          s = choose(s, { pay: hostCores.slice(1) });
+        }
+      } else if (c?.kind === 'card') s = choose(s, c.candidates.includes(next) ? next : c.candidates[0]!);
+      else if (c) s = choose(s, 0);
+      else if (s.battle?.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+      else if (s.battle?.step === 'declareBlock') s = act(s, { type: 'noBlock', player: 'p2' } as Action);
+      else break;
+    }
+    expect(askedBrave).toBe(true);
+    expect(summonAskedAfterBrave).toBe(true);
+    expect(s.players.p1.trashCards).toContain(b);
+    expect(s.players.p1.field).toContain(bv);
+    expect(s.cards[bv]!.cores).toEqual([hostCores[0]]);
+    expect(s.players.p1.field).toContain(next);
+    expect(s.cards[next]!.cores).toEqual(hostCores.slice(1));
   });
 
   it('เบทเรเยอร์-เดมอน Lv2: ถูกคู่แข่งทำให้สูญสลาย = ทิ้งการ์ดในมือ 1 ใบ นำคอร์วอยด์มาวาง อยู่ต่อแบบเสื่อมสภาพ', () => {

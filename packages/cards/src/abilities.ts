@@ -1207,6 +1207,8 @@ export type Step =
       cloneIndex?: number;
       /** (engine ใช้ภายใน) จ่ายคอสต์เพิ่มของสิงโตควันม่วงแล้ว */
       taxPaid?: true;
+      /** (engine ใช้ภายใน) เบรฟคงอยู่ (noSummon) ที่ร่างต้นอยู่ในสถานะรอ: วางคอร์บนร่างต้นนั้นได้ด้วย (นอกจากรีเสิร์ฟ) */
+      fromHost?: string;
       /** (engine ใช้ภายใน) ถามทิ้งเด็คลดคอสต์ (สิงโตควันม่วง) แล้ว */
       millAsked?: true;
       /** เอฟเฟกต์ [เมื่อสปิริตนี้ถูกอัญเชิญ] ของการ์ดนี้ไม่ทำงาน */
@@ -1227,7 +1229,7 @@ export type Step =
    * (ภายใน engine) ร่างต้นออกจากสนาม: เบรฟจะคงอยู่ไหม (กติกา 04 ข้อ 2) · ไม่คงอยู่ = ตามร่างต้นไปที่เดียวกัน (`to`: ไม่มี = แทรช เช่น ถูกแยกด้วยเอฟเฟกต์)
    * รีเสิร์ฟไม่พอ Lv1 / ถูกห้ามคงอยู่ = ตามร่างต้นไปเลย ไม่ถาม
    */
-  | { do: 'braveFate'; cardId: string; state: 'refresh' | 'exhausted'; continuesAttackOf?: string; to?: BraveDest }
+  | { do: 'braveFate'; cardId: string; state: 'refresh' | 'exhausted'; continuesAttackOf?: string; to?: BraveDest; /** ร่างต้นอยู่ในสถานะรอ: วางคอร์จากร่างต้นนี้ได้ด้วย */ fromHost?: string }
   /** (ภายใน engine) ผู้โจมตีที่รวมร่างหายไปกลางการต่อสู้ แล้วเบรฟอยู่ต่อตั้งแต่ 2 ใบ: เจ้าของเลือกเบรฟ 1 ใบที่ต่อสู้ต่อ (Q&A ทางการ Q3321 / Q31125) */
   | { do: 'pickContinuingAttacker'; host: string }
   /** (ภายใน) 2VS2: step ถัดไปทำกับโซนส่วนตัวของคู่แข่งที่นั่งนี้ (null = จบ) · กติกา 15 ข้อ 8 */

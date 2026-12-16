@@ -289,10 +289,20 @@ export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts:
   // ไม่คงอยู่ = ไปที่เดียวกับร่างต้น (กฎทางการ: 合体していたスピリットと同じ場所に移動する)
   const braveTo: BraveDest = to === 'trash' ? 'trash' : (opts.braveTo ?? to);
   // แทรกต่อจากเอฟเฟกต์ที่กำลังทำงาน ก่อนเอฟเฟกต์อื่นที่รอคิวอยู่ (เดิมต่อท้ายคิว = เอฟเฟกต์ที่รออยู่ทำงานก่อน ระหว่างนั้นเบรฟไม่อยู่บนสนาม)
-  let at = ctx.s.queue[0]?.started ? 1 : 0;
-  const braves = card.braves;
   // เบรฟตามร่างต้นขึ้นมือ = ผลของเอฟเฟกต์ที่นำร่างต้นออก (ไม่ใช่เอฟเฟกต์ของเจ้าของเบรฟ) · ไม่ได้ออกเพราะเอฟเฟกต์ = ไม่นับ
   const handGainBy = opts.handGainBy !== undefined ? opts.handGainBy : ctx.s.queue[0]?.started ? ctx.s.queue[0].controller : null;
+  separateBraves(ctx, cardId, hostState, braveTo, handGainBy, ctx.s.queue[0]?.started ? 1 : 0);
+  return to;
+}
+
+/**
+ * ร่างต้นออกจากสนาม: เบรฟทุกใบแยกออก → ถามว่าจะคงอยู่ไหม (step braveFate) แทรกที่ตำแหน่ง at ของคิว
+ * `fromHost` = ร่างต้นอยู่ในสถานะรอ (คอร์ยังอยู่บนการ์ด): เบรฟวางคอร์จากรีเสิร์ฟหรือคอร์บนร่างต้นได้ (คอร์ชุดนี้จะกลับรีเสิร์ฟอยู่แล้ว)
+ */
+export function separateBraves(ctx: Ctx, cardId: string, hostState: CardInstance['state'], braveTo: BraveDest, handGainBy: PlayerId | null, at: number, fromHost?: boolean): void {
+  const card = ctx.s.cards[cardId]!;
+  const braves = card.braves;
+  const host = fromHost ? { fromHost: cardId } : {};
   for (const braveId of braves) {
     // อิมาจินเบรฟ (กติกา 17 ข้อ 8): ยังรวมร่างอีกฝั่งอยู่ = ไม่ตามไป · ไม่เหลือผู้รวมร่าง = ตามกติกาเบรฟปกติ แต่โจมตีต่อไม่ได้ (การต่อสู้จบ) และไม่เสื่อมสภาพ
     const im = ctx.s.cards[braveId]?.imagine;
@@ -304,7 +314,7 @@ export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts:
       ctx.s.queue.splice(at++, 0, {
         controller: card.owner,
         sourceId: braveId,
-        steps: [{ do: 'braveFate', cardId: braveId, state: 'refresh', to: braveTo }],
+        steps: [{ do: 'braveFate', cardId: braveId, state: 'refresh', to: braveTo, ...host }],
         paidWithSoul: false,
         trashWhenDone: false,
         announce: false,
@@ -318,7 +328,7 @@ export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts:
     ctx.s.queue.splice(at++, 0, {
       controller: card.owner,
       sourceId: braveId,
-      steps: [{ do: 'braveFate', cardId: braveId, state: hostState, continuesAttackOf: cardId, to: braveTo }, ...(last ? [{ do: 'pickContinuingAttacker' as const, host: cardId }] : [])],
+      steps: [{ do: 'braveFate', cardId: braveId, state: hostState, continuesAttackOf: cardId, to: braveTo, ...host }, ...(last ? [{ do: 'pickContinuingAttacker' as const, host: cardId }] : [])],
       paidWithSoul: false,
       trashWhenDone: false,
       announce: false,
@@ -328,7 +338,25 @@ export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts:
     });
   }
   card.braves = [];
-  return to;
+}
+
+/**
+ * ร่างต้นที่รวมร่างอยู่ในสถานะรอ (ถูกทำลาย / สูญสลาย / กลับขึ้นมือ-เด็ค) แล้วเจ้าของกำลังจะถูกถามให้เลือกคอร์: แยกเบรฟก่อน (ask ใน effects.ts)
+ * (กติกา 04 ข้อ 2 "ทันที" · ผู้เล่นรายงาน: Summon Bolt ของคุจาคุเมียวโอ อัญเชิญตัวใหม่ใช้คอร์ของร่างต้นหมด
+ * แล้วค่อยถามเรื่องเบรฟ = เบรฟคงอยู่ไม่ได้ · เจ้าของโปรเจกต์เลือก) · ร่างต้นที่มีเอฟเฟกต์ "คงอยู่บนสนาม" จากสถานะรอ = รอแบบเดิม (อาจไม่ได้ออกจากสนาม)
+ */
+export function splitWaitingBraves(ctx: Ctx, player: PlayerId): boolean {
+  const { s } = ctx;
+  const ids = (s.depleting ?? []).filter((id) => {
+    const c = s.cards[id];
+    return !!c?.waiting && c.owner === player && !c.waiting.detached && c.braves.length > 0 && !c.waiting.braveHold;
+  });
+  if (ids.length === 0) return false;
+  for (const id of [...ids].reverse()) {
+    const c = s.cards[id]!;
+    separateBraves(ctx, id, c.state, c.waiting!.to ?? 'trash', c.waiting!.gainBy ?? null, 0, true);
+  }
+  return true;
 }
 
 export function sendToTrash(ctx: Ctx, cardId: string): void {
@@ -642,7 +670,9 @@ export function beginWaiting(ctx: Ctx, cardId: string, waiting: NonNullable<Card
   if (battle && !battle.left?.includes(cardId) && (battle.attackerId === cardId || battle.blockers.includes(cardId) || battle.chosenBlockers.includes(cardId))) {
     battle.left = [...(battle.left ?? []), cardId];
   }
-  card.waiting = waiting;
+  // ร่างต้นที่ "คงอยู่บนสนาม" จากสถานะรอได้ด้วยเอฟเฟกต์ของตัวเอง (ซอน-ซาร์ก / โรเซตต์ ฯลฯ): ยังไม่แยกเบรฟ (คงอยู่ = ไม่ได้ออกจากสนาม)
+  const braveHold = card.braves.length > 0 && JSON.stringify(ctx.db.get(card.cardNo).abilities).includes('staySelfFromWaiting');
+  card.waiting = { ...waiting, ...(braveHold ? { braveHold: true as const } : {}) };
   s.depleting = [...(s.depleting ?? []), cardId];
 }
 

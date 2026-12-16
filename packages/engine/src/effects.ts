@@ -5,7 +5,7 @@
  * action `choose` จะทำ step นั้นให้จบแล้วเดินคิวต่อ ระหว่างรอเลือก action อื่นถูกปฏิเสธ
  */
 import type { BraveDest, CardDef, CardFilter, Condition, CountPer, Step, SubjectFilter, TriggerEvent } from '@bs/cards';
-import { braveKillLife, normalizeImagine, assertUsableCore, beginWaiting, checkDepletion, depleteToTrash, destroy, finishWaiting, flushDepleting, flushDueWaiting, queueBehind, drawCard, emit, emitStatic, endGame, handIncreasedByEffect, leaveField, lifeZeroLose, loseLife, newCore, payCost, pendBurst, sendToTrash, type Ctx } from './ctx';
+import { braveKillLife, normalizeImagine, splitWaitingBraves, assertUsableCore, beginWaiting, checkDepletion, depleteToTrash, destroy, finishWaiting, flushDepleting, flushDueWaiting, queueBehind, drawCard, emit, emitStatic, endGame, handIncreasedByEffect, leaveField, lifeZeroLose, loseLife, newCore, payCost, pendBurst, sendToTrash, type Ctx } from './ctx';
 import { grantedForHost, grantSources, isImagine, gainLockSource, voidStealerOf, millBlockSources, cardColors,
   bpDestroyBoostFor,
   bounceImmuneSource,
@@ -818,8 +818,11 @@ function findReplacements(
       if (ab.oppUltCore && !s.players[opponentOf(s.cards[cardId]!.owner)].field.some((x) => db.get(s.cards[x]!.cardNo).type === 'ultimate' && s.cards[x]!.cores.length > 0)) continue;
       if (ab.millSelfIf && owner.deck.length === 0) continue;
       if (ab.ownCore && s.cards[cardId]!.cores.length < ab.ownCore) continue;
-      // BS30 อัทไลอา-ไฮดรา: ต้องมีการ์ดในมือคู่แข่งให้ทิ้ง
-      if (ab.oppRandomDiscard && handCards(s, opponentOf(s.cards[cardId]!.owner)).length === 0) continue;
+      // BS30 อัทไลอา-ไฮดรา: ต้องมีการ์ดในมือคู่แข่งให้ทิ้งได้จริง ("สามารถ X เพื่อ Y" · มือไม่รับผลเอฟเฟกต์ของคู่แข่ง เช่น สมบัติลับแห่งจักรวรรดิทะเล = ทิ้งไม่ได้ · รายงานผู้เล่น)
+      if (ab.oppRandomDiscard) {
+        const oppP = opponentOf(s.cards[cardId]!.owner);
+        if (handCards(s, oppP).length === 0 || handImmune(s, db, oppP)) continue;
+      }
       // P14 เฟิสต์สตาร์ดราก้อน: ต้องมีการ์ดในมือที่ตรงตัวกรองให้อัญเชิญ
       if (ab.summonFromHand && !handCards(s, s.cards[cardId]!.owner).some((h) => matchesFilter(s, db, h, ab.summonFromHand!))) continue;
       // PX14 กริฟฟี-โอวล์: ต้องมีการ์ดในแทรชที่ตรงตัวกรองอย่างน้อย 1 ใบ
@@ -2106,6 +2109,13 @@ function drainQueue(ctx: Ctx): void {
   const { s } = ctx;
   flushChoiceHands(ctx);
   while (!s.choice && !s.winner && s.queue.length > 0) {
+    // คำถามคอร์ที่พักไว้ให้เบรฟของร่างต้นที่รอตัดสินใจก่อน (ask): เบรฟตัดสินใจครบแล้ว = ถามต่อ
+    const deferred = s.queue[0]?.deferredChoice;
+    if (deferred) {
+      delete s.queue[0]!.deferredChoice;
+      s.choice = deferred;
+      continue;
+    }
     // การ์ดที่รอ: เอฟเฟกต์ที่ทำให้รอ + trigger ที่เกิดจากมันจบแล้ว = ย้ายจริง ก่อนเอฟเฟกต์อื่นที่รอคิวอยู่
     if (flushDueWaiting(ctx)) continue;
     // เอฟเฟกต์จากบนมือ/ในแทรชที่ยังไม่เริ่ม แต่การ์ดย้ายออกไปแล้ว (เช่น อัญเชิญไปด้วย trigger อันก่อน): ตัดทิ้ง
@@ -2366,6 +2376,12 @@ function ask(ctx: Ctx, item: QueuedEffect, choice: DistributiveOmit<PendingChoic
       const prompt = choice.prompt.replace(/ ?\(อีก \d+ (ตัว|ใบ)\)/, '').replace('1 ใบที่จะ', `${n} ใบที่จะ`);
       choice = { kind: 'multiCard', prompt: `${prompt} (เลือก ${n} ${/มือ/.test(prompt) ? 'ใบ' : 'ตัว'}พร้อมกัน)`, candidates: choice.candidates, count: n, step: choice.step };
     }
+  }
+  // กติกา 04 ข้อ 2 (เบรฟแยก "ทันที"): จะให้เลือกคอร์ (วาง / จ่าย / อัญเชิญหลายใบ) ขณะร่างต้นที่รวมร่างของผู้เลือกยังอยู่ในสถานะรอ (คอร์ยังอยู่บนการ์ด)
+  // = ถามเรื่องเบรฟก่อน แล้วค่อยถามคำถามนี้ ไม่งั้นคอร์ของร่างต้นถูกใช้หมดก่อนเบรฟได้เลือก (ผู้เล่นรายงาน: Summon Bolt ของคุจาคุเมียวโอ + คาโนปุส)
+  if ((choice.kind === 'placeCores' || choice.kind === 'payCost' || choice.kind === 'multiSummon') && splitWaitingBraves(ctx, player)) {
+    item.deferredChoice = { ...choice, player, sourceId: item.sourceId } as PendingChoice;
+    return;
   }
   ctx.s.choice = { ...choice, player, sourceId: item.sourceId } as PendingChoice;
 }
@@ -4269,7 +4285,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       }
       // อัญเชิญด้วยเอฟเฟกต์: ใช้ Core จากรีเสิร์ฟและบนการ์ดในสนามของเราได้
       // เบรฟที่คงอยู่หลังร่างต้นออกจากสนาม: ดึงจากรีเสิร์ฟเท่านั้น (กติกา 04 ข้อ 2.2)
-      const available = step.noSummon ? s.players[me].reserve.length : usableCores(ctx, me).length;
+      const available = step.noSummon ? braveStayCores(s, me, step.fromHost).length : usableCores(ctx, me).length;
       const need = summonMinCores(s, db, step.cardId); // รวม Lv คอสต์ +N
       if (!step.noSummon && available < need) {
         // วาง Core กำหนด Lv1 ไม่ได้ = อัญเชิญไม่ได้ (เจ้าของโปรเจกต์กำหนด) การ์ดอยู่ที่เดิม
@@ -4316,7 +4332,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         }
       }
       // กติกา 04 ข้อ 2.2: คงอยู่ = กำหนดคอร์ใหม่โดยดึงจากรีเสิร์ฟ · รีเสิร์ฟไม่พอเลเวล 1 = คงอยู่ไม่ได้ ตามร่างต้นไป
-      if (s.players[me].reserve.length < summonMinCores(s, db, step.cardId)) {
+      // ร่างต้นอยู่ในสถานะรอ = คอร์ของร่างต้นยังไม่กลับรีเสิร์ฟ: นับรวมด้วย
+      if (braveStayCores(s, me, step.fromHost).length < summonMinCores(s, db, step.cardId)) {
         item.steps.unshift({ do: 'braveTrash', cardId: step.cardId, ...(step.to ? { to: step.to } : {}) });
         return;
       }
@@ -4326,7 +4343,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         options: [
           {
             label: 'ให้เบรฟอยู่บนสนามต่อ (วาง Core จากรีเสิร์ฟ)',
-            steps: [{ do: 'placeCores', cardId: step.cardId, state: step.state, noSummon: true, ...(step.continuesAttackOf ? { continuesAttackOf: step.continuesAttackOf } : {}) }],
+            steps: [{ do: 'placeCores', cardId: step.cardId, state: step.state, noSummon: true, ...(step.continuesAttackOf ? { continuesAttackOf: step.continuesAttackOf } : {}), ...(step.fromHost ? { fromHost: step.fromHost } : {}) }],
           },
           { label: step.to ? BRAVE_FOLLOW_LABEL[step.to] : 'ส่งเบรฟลง Trash', steps: [{ do: 'braveTrash', cardId: step.cardId, ...(step.to ? { to: step.to } : {}) }] },
         ],
@@ -9277,6 +9294,13 @@ function braveHostsFor(ctx: Ctx, player: PlayerId, braveId: string, sourceId?: s
 }
 
 /** Core ที่ผู้เล่นใช้วางได้: ในรีเสิร์ฟ บนการ์ดในสนามของตัวเอง และบนการ์ดของตัวเองที่รอออกจากสนาม (locateCore) */
+/** เบรฟคงอยู่: คอร์ที่วางได้ = รีเสิร์ฟ + คอร์บนร่างต้นที่ยังอยู่ในสถานะรอ (fromHost) */
+export function braveStayCores(s: GameState, player: PlayerId, fromHost?: string): string[] {
+  const host = fromHost ? s.cards[fromHost] : undefined;
+  const onHost = host && host.owner === player && (s.depleting ?? []).includes(host.id) ? host.cores : [];
+  return [...s.players[player].reserve, ...onHost];
+}
+
 function usableCores(ctx: Ctx, player: PlayerId): string[] {
   const { s } = ctx;
   const p = s.players[player];
@@ -10097,7 +10121,8 @@ export function resolveChoice(ctx: Ctx, player: PlayerId, pick: ChoicePick): voi
     if (cores.length < choice.min) fail('NOT_ENOUGH_CORES', `ต้องวาง Core อย่างน้อย ${choice.min} ดวง`);
     if (step.do !== 'placeCores') throw new Error('placeCores');
     // เบรฟที่คงอยู่หลังร่างต้นออกจากสนาม: คอร์ต้องมาจากรีเสิร์ฟ (กติกา 04 ข้อ 2.2)
-    if ((step.noSummon || step.clone) && cores.some((id) => !s.players[player].reserve.includes(id))) fail('RESERVE_ONLY', step.clone ? 'สปิริตร่างแยกต้องวาง Core จากรีเสิร์ฟ' : 'เบรฟที่คงอยู่ต้องวาง Core จากรีเสิร์ฟ');
+    const stayOk = step.noSummon ? braveStayCores(s, player, step.fromHost) : s.players[player].reserve;
+    if ((step.noSummon || step.clone) && cores.some((id) => !stayOk.includes(id))) fail('RESERVE_ONLY', step.clone ? 'สปิริตร่างแยกต้องวาง Core จากรีเสิร์ฟ' : 'เบรฟที่คงอยู่ต้องวาง Core จากรีเสิร์ฟ');
     putOnField(ctx, s.queue[0]!, step, cores);
     s.choice = null;
     runQueue(ctx);

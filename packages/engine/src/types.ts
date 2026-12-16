@@ -67,6 +67,8 @@ export interface CardInstance {
     behind: number;
     /** เบรฟที่รวมร่างอยู่ถูกทำลายเอง: ไม่ได้อยู่บนสนามในรูปแบบสปิริต = ไม่นับเจ็ม/จำนวน · ลงแทรชตรง ๆ */
     detached?: true;
+    /** ร่างต้นมีเอฟเฟกต์คงอยู่บนสนามจากสถานะรอ: ยังไม่แยกเบรฟจนลงแทรชจริง (splitWaitingBraves ข้าม) */
+    braveHold?: true;
   };
   /** 2VS2: การ์ดของคนที่สองในทีม (ไม่มี = ที่นั่ง 0) */
   seat?: Seat;
@@ -338,6 +340,8 @@ export interface Battle {
 /** เอฟเฟกต์ที่รอประมวลผล (หัวคิวคือที่กำลังทำ) */
 export interface QueuedEffect {
   controller: PlayerId;
+  /** คำถามเลือกคอร์ที่พักไว้ ให้เบรฟของร่างต้นที่รอตัดสินใจก่อน (ask / splitWaitingBraves) · drainQueue ถามต่อเมื่อถึงคิว */
+  deferredChoice?: PendingChoice;
   /** BS35 No.44 บิ๊กมินิท: เอฟเฟกต์นี้ปลุก trigger oppReturnedToHand แล้ว (นำกลับหลายตัวในเอฟเฟกต์เดียว = ครั้งเดียว) */
   oppReturnedFired?: true;
   /** BS35 กลอเรียส-ชีพ: ถามคู่แข่งเรื่องทิ้งเด็คแทนการเสียไลฟ์ของเอฟเฟกต์นี้แล้ว */

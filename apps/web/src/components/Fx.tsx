@@ -3392,6 +3392,8 @@ export function fanZoneOf(state: GameState, id: string): FanZone | null {
       if (z.burst === id) return 'burst';
     }
     if (state.players[p].field.includes(id) || state.players[p].field.some((h) => state.cards[h]?.braves.includes(id))) return 'field';
+    // เพลงบนฟิลด์ (BS07 · ผู้เล่นเสนอ: ทไวไลท์โกธิคสเตอ เลือกเพลงจากแทรช/ฟิลด์ แล้วแยกไม่ออก)
+    if (state.players[p].songs?.includes(id)) return 'field';
   }
   return null;
 }
