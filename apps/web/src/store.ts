@@ -1092,8 +1092,8 @@ export const CHARGE_MS = 1700;
 export const CHARGE_WIND = 0.44;
 export const CHARGE_HIT = 0.49;
 
-/** กดจั่วใน Draw Step: เวลาพลิกเปิดหน้าการ์ด (ms) */
-export const DRAW_FLIP_MS = 420;
+/** กดจั่วใน Draw Step: เวลาพลิกเปิดหน้าการ์ด (ms) · 420 → 300 → 200 (เจ้าของโปรเจกต์ขอเร็วขึ้นสองรอบ 2026-12-17) */
+export const DRAW_FLIP_MS = 200;
 /**
  * ลีลาเปิดหน้าการ์ดที่จั่วตามระดับความหายาก (index = drawTier(rank))
  * ms = เวลาทั้งหมดก่อนบินเข้ามือ · scale = ขยายจากการ์ดที่ลอยอยู่ · glow/rings = วงแสง · rays = รัศมีหมุน · sparkles = ประกาย
@@ -1110,15 +1110,15 @@ export interface DrawTierFx {
   sound?: SfxName;
 }
 export const DRAW_TIER: DrawTierFx[] = [
-  // C / U
-  { ms: 760, scale: 1.25, rings: 0, sparkles: 0 },
+  // C / U · พลิกเร็ว (DRAW_FLIP_MS 200) แต่ค้างให้ดูนานขึ้น (เจ้าของโปรเจกต์ 2026-12-17: 440… จบไวไป → 650… ยืดอีก → ชุดนี้ · เดิมสุด 760 / 1000 / 1250 / 1600)
+  { ms: 850, scale: 1.25, rings: 0, sparkles: 0 },
   // R
-  { ms: 1000, scale: 1.3, glow: '#7dd3fc', rings: 1, sparkles: 0, sound: 'flash' },
+  { ms: 1080, scale: 1.3, glow: '#7dd3fc', rings: 1, sparkles: 0, sound: 'flash' },
   // M
-  { ms: 1250, scale: 1.35, glow: '#fde047', rings: 2, rays: 'repeating-conic-gradient(from 0deg, rgba(253,224,71,0.55) 0deg 4deg, transparent 4deg 14deg)', sparkles: 10, sound: 'destinyDraw' },
+  { ms: 1330, scale: 1.35, glow: '#fde047', rings: 2, rays: 'repeating-conic-gradient(from 0deg, rgba(253,224,71,0.55) 0deg 4deg, transparent 4deg 14deg)', sparkles: 10, sound: 'destinyDraw' },
   // X ขึ้นไป
   {
-    ms: 1600,
+    ms: 1700,
     scale: 1.45,
     glow: '#f0abfc',
     rings: 3,

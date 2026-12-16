@@ -4129,6 +4129,17 @@ export function bravedTaxPool(state: GameState, db: CardDatabase, defender: Play
   );
 }
 
+/**
+ * ภาษีป้องกัน "ส่งคอร์ (ทั้งหมด / N เม็ด) ของสปิริตตัวเอง 1 ตัวลงแทรช" (BS28 ชามีราม · SD34 บาสคาร์ล): สปิริตของฝ่ายป้องกันที่ใช้จ่ายได้
+ * ตัวที่ไม่รับผลเอฟเฟกต์ของการ์ดต้นเหตุ (เช่น Ultra Shield ม่วง กับชามีราม) ใช้จ่ายไม่ได้ · ไม่เหลือตัวไหน = ป้องกันไม่ได้
+ * (Q&A ทางการ Q6065 / Q6066 六冥魔導シャミーラム · ผู้เล่นรายงาน 86.9.2: เมนด์-วูล์ฟที่มี Ultra Shield ม่วงจ่ายด้วยตัวเองแล้วป้องกันได้)
+ */
+export function spiritTaxPool(state: GameState, db: CardDatabase, defender: PlayerId, n: number, srcId: string | undefined): string[] {
+  return state.players[defender].field.filter(
+    (id) => isSpiritCard(state, db, id) && state.cards[id]!.cores.length >= n && !(srcId && state.cards[srcId] && effectBlocked(state, db, srcId, id)),
+  );
+}
+
 export function blockersFor(state: GameState, db: CardDatabase, defender: PlayerId): string[] {
   const attacker = state.battle ? state.cards[state.battle.attackerId] : undefined;
   let sameCost: number | null = null;
@@ -4213,7 +4224,7 @@ export function blockersFor(state: GameState, db: CardDatabase, defender: Player
   // SD34 บาสคาร์ล: ต้องมีสปิริตของตัวเองที่มีคอร์ถึง N เม็ด
   {
     const n = b?.blockTax?.spiritCoresToTrash ?? (b?.blockTax?.spiritAllCores ? 1 : 0);
-    if (n && b && !b.blockTax!.paid && !state.players[defender].field.some((id) => isSpiritCard(state, db, id) && state.cards[id]!.cores.length >= n)) return [];
+    if (n && b && !b.blockTax!.paid && spiritTaxPool(state, db, defender, n, b.blockTax!.spiritTaxSrc).length === 0) return [];
   }
   // BSC02 โซโลวิง: ในการต่อสู้นี้ ไม่ถูกป้องกันโดยสปิริตเลเวลที่ระบุ
   // BS17 คู-ซี: ไม่ถูกป้องกันโดยสปิริต/อัลติเมทที่ Lv ต่ำกว่าผู้โจมตี

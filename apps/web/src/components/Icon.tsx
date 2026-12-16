@@ -66,6 +66,22 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="M8 16l-3 3M16 16l3 3M7 14l3 3M17 14l-3 3" />
     </>
   ),
+  /** อิมาจินบนสนาม: ความสามารถ "เมื่อโจมตี" */
+  sword: (
+    <>
+      <path d="M20 4l-1.5 4.5-8 8-3-3 8-8L20 4Z" />
+      <path d="M5.5 13.5l5 5M8 16l-4 4" />
+    </>
+  ),
+  /** อิมาจินบนสนาม: ความสามารถ "เมื่อป้องกัน" */
+  shield: <path d="M12 3.5 19 6v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-2.5Z" />,
+  /** อิมาจินบนสนาม: ไม่รับผลเอฟเฟกต์ (Shield) */
+  armor: (
+    <>
+      <path d="M12 3.5 19 6v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-2.5Z" />
+      <path d="m9 12 2 2 4-4" />
+    </>
+  ),
   flag: (
     <>
       <path d="M6 21V4" />
@@ -108,7 +124,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
   ),
 };
 
-export type IconName = 'home' | 'settings' | 'undo' | 'restart' | 'globe' | 'info' | 'chain' | 'log' | 'eye' | 'back' | 'book' | 'cap' | 'swords' | 'flag' | 'lock' | 'check' | 'star' | 'chevron' | 'close' | 'download' | 'chat' | 'alert' | 'fullscreen' | 'fullscreen-exit' | 'friends';
+export type IconName = 'home' | 'settings' | 'undo' | 'restart' | 'globe' | 'info' | 'chain' | 'log' | 'eye' | 'back' | 'book' | 'cap' | 'swords' | 'sword' | 'shield' | 'armor' | 'flag' | 'lock' | 'check' | 'star' | 'chevron' | 'close' | 'download' | 'chat' | 'alert' | 'fullscreen' | 'fullscreen-exit' | 'friends';
 
 export function Icon({ name, className = '' }: { name: IconName; className?: string }) {
   return (

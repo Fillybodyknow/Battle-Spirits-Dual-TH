@@ -37,6 +37,7 @@ export interface GfxSettings {
   /** ทดลอง: การ์ดลงสนามเป็นแผ่น 3 มิติด้วย three.js · components/ThreeFx.ts */
   threeFx: boolean;
 }
+export type Renderer = 'legacy' | 'newgen';
 
 export const PRESETS: Record<'low' | 'medium' | 'high', Effects> = {
   high: { bgMotion: true, matMotion: true, glowPulse: true, foil: 'anim', blur: true },
@@ -68,7 +69,11 @@ const write = (k: string, v: string) => {
 function load(): GfxSettings {
   try {
     const raw = JSON.parse(read(KEY) ?? 'null') as Partial<GfxSettings> | null;
-    if (raw && typeof raw === 'object') return { ...DEFAULTS, ...raw, custom: { ...PRESETS.high, ...(raw.custom ?? {}) } };
+    if (raw && typeof raw === 'object') {
+      // โหมดแสดงผลย้ายไปเก็บแยกเครื่อง (RENDERER_KEY) · ค่าเก่าในชุดนี้ (ช่วงทดสอบ 86.10.0) ไม่ใช้แล้ว
+      delete (raw as { renderer?: unknown }).renderer;
+      return { ...DEFAULTS, ...raw, custom: { ...PRESETS.high, ...(raw.custom ?? {}) } };
+    }
   } catch {
     /* ค่าเสีย: ใช้ค่าเริ่มต้น */
   }
@@ -96,6 +101,58 @@ export function effects(): Effects {
 }
 export const gfx = () => settings;
 
+/**
+ * โหมดแสดงผล (แผน docs/plans/threejs-board/): legacy = DOM/CSS แบบเดิม · newgen = กระดาน/ฉากวาดด้วย WebGL (three.js) · newgen เปิด pixiFx / threeFx ให้เอง
+ * เก็บแยกเครื่อง (ไม่ซิงก์ตามบัญชี: คอมกับมือถือคนละแบบได้) · ไม่เคยเลือก = อัตโนมัติ: คอม (เมาส์) ที่มี WebGL2 = NewGen · จอสัมผัส = Legacy (มีป้ายชวนลอง)
+ * (เจ้าของโปรเจกต์สั่ง 86.10.0: เปิดเป็นค่าเริ่มต้นเฉพาะคอมก่อน มือถือยังวัดได้แค่เครื่องเดียว)
+ */
+const RENDERER_KEY = 'bs-renderer';
+/** ป้ายชวนลอง NewGen ในเกม (จอสัมผัส) ขึ้นแล้ว */
+const NEWGEN_TIP_KEY = 'bs-newgen-tip';
+let rendererPick: Renderer | null = (() => {
+  const v = read(RENDERER_KEY);
+  return v === 'legacy' || v === 'newgen' ? v : null;
+})();
+let webgl2: boolean | null = null;
+function hasWebgl2(): boolean {
+  if (webgl2 !== null) return webgl2;
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    webgl2 = !!gl;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch {
+    webgl2 = false;
+  }
+  return webgl2;
+}
+/** ค่าอัตโนมัติของเครื่องนี้ */
+export const autoRenderer = (): Renderer => (typeof window === 'undefined' || touchOnly() || !hasWebgl2() ? 'legacy' : 'newgen');
+/** โหมดที่เลือกไว้ (ไม่เคยเลือก = อัตโนมัติ) */
+export const rendererNow = (): Renderer => rendererPick ?? autoRenderer();
+export const rendererChosen = () => rendererPick !== null;
+export function setRenderer(r: Renderer) {
+  rendererPick = r;
+  write(RENDERER_KEY, r);
+  apply();
+}
+export const newgenTipSeen = () => read(NEWGEN_TIP_KEY) === '1';
+export function markNewgenTipSeen() {
+  write(NEWGEN_TIP_KEY, '1');
+  apply();
+}
+
+/** NewGen สร้าง WebGL ไม่ได้ในรอบนี้ (เครื่องไม่รองรับ / context หลุดซ้ำ) = ใช้ Legacy · ป้ายบอกในตั้งค่า */
+let newgenFailed = false;
+/** ใช้โหมด NewGen อยู่ตอนนี้ไหม */
+export const isNewGen = () => rendererNow() === 'newgen' && !newgenFailed;
+export const newgenUnavailable = () => newgenFailed;
+/** Stage (components/newgen) แจ้งว่า WebGL ใช้ไม่ได้ → กลับ Legacy จนโหลดหน้าใหม่ */
+export function markNewGenFailed() {
+  if (newgenFailed) return;
+  newgenFailed = true;
+  apply();
+}
+
 function apply() {
   if (typeof document !== 'undefined') {
     const e = effects();
@@ -106,6 +163,7 @@ function apply() {
     c.toggle('gfx-foil-static', e.foil === 'static');
     c.toggle('gfx-foil-off', e.foil === 'off');
     c.toggle('gfx-no-blur', !e.blur);
+    c.toggle('gfx-newgen', isNewGen());
   }
   listeners.forEach((f) => f());
 }
@@ -125,8 +183,10 @@ export function setQuality(q: Quality) {
 export function setEffect<K extends keyof Effects>(k: K, v: Effects[K]) {
   save({ ...settings, quality: 'custom', custom: { ...effects(), [k]: v } });
 }
-export function setComfort(next: Partial<Pick<GfxSettings, 'shake' | 'flash' | 'showFps' | 'pixiFx' | 'threeFx'>>) {
-  save({ ...settings, ...next });
+export function setComfort(next: Partial<Pick<GfxSettings, 'shake' | 'flash' | 'showFps' | 'pixiFx' | 'threeFx'>> & { renderer?: Renderer }) {
+  const { renderer, ...rest } = next;
+  if (renderer) setRenderer(renderer);
+  if (Object.keys(rest).length > 0) save({ ...settings, ...rest });
 }
 /** คืนค่าเริ่มต้นทั้งหมด (รวมลืมผลวัดว่าเครื่องช้า) */
 export function resetGfx() {
@@ -204,6 +264,11 @@ export function useGfx() {
   }, []);
   return {
     settings,
+    newgen: isNewGen(),
+    renderer: rendererNow(),
+    rendererChosen: rendererChosen(),
+    newgenTipSeen: newgenTipSeen(),
+    newgenUnavailable: newgenFailed,
     effects: effects(),
     autoPreset: autoPreset(),
     autoJustLowered,

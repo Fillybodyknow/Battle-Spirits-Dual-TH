@@ -11,12 +11,13 @@
  * พิกัด: px ของหน้าเว็บ (getBoundingClientRect ที่ index.html แปลงให้แล้ว) · canvas อยู่ใน portalRoot() ขนาดเท่ากรอบแอป
  */
 import type { Application, Container, Graphics, Particle, ParticleContainer, Sprite, Texture } from 'pixi.js';
-import { gfx } from '../gfx';
+import { gfx, isNewGen } from '../gfx';
 import { portalRoot } from '../portal';
+import { effectivePixelRatio } from './newgen/Stage';
 import { PixiCanvas2D } from './PixiCanvas';
 
 export const pixiFxEnabled = (): boolean => {
-  if (gfx().pixiFx) return true;
+  if (gfx().pixiFx || isNewGen()) return true;
   try {
     return localStorage.getItem('bs-fx-pixi') === '1';
   } catch {
@@ -174,7 +175,8 @@ export function preloadPixiFx(): Promise<Layer | null> {
       host.className = 'pointer-events-none fixed inset-0 z-[43]';
       portalRoot().appendChild(host);
       const app = new PIXI.Application();
-      await app.init({ resizeTo: host, backgroundAlpha: 0, antialias: true, resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true, preference: 'webgl' });
+      // อัตราพิกเซลจริง (มือถือ: หน้าเว็บถูกย่อทั้งหน้า · DPR ตรง ๆ = วาดเกินจอ) · newgen/Stage.ts
+      await app.init({ resizeTo: host, backgroundAlpha: 0, antialias: true, resolution: effectivePixelRatio(host), autoDensity: true, preference: 'webgl' });
       app.canvas.style.pointerEvents = 'none';
       host.appendChild(app.canvas);
       const root = new PIXI.Container();
@@ -266,7 +268,7 @@ export function preloadPixiFx(): Promise<Layer | null> {
       backHost.className = 'pointer-events-none fixed inset-0 z-[41]';
       portalRoot().appendChild(backHost);
       const back = new PIXI.Application();
-      await back.init({ resizeTo: backHost, backgroundAlpha: 0, antialias: true, resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true, preference: 'webgl', autoStart: false });
+      await back.init({ resizeTo: backHost, backgroundAlpha: 0, antialias: true, resolution: effectivePixelRatio(backHost), autoDensity: true, preference: 'webgl', autoStart: false });
       back.canvas.style.pointerEvents = 'none';
       backHost.appendChild(back.canvas);
       back.ticker.stop();

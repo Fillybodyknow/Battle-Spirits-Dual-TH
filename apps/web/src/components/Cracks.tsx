@@ -208,6 +208,8 @@ export function FieldCracks({ player, top }: { player: PlayerId; top?: boolean }
       ref={svgRef}
       viewBox={`0 0 ${W} ${H}`}
       preserveAspectRatio="xMidYMid slice"
+      // data-ng-cracks: NewGen แปลง SVG นี้เป็นภาพแล้ววาดในฉาก WebGL ใต้การ์ด (SVG ของ DOM อยู่เหนือแคนวาส = ทับการ์ด)
+      data-ng-cracks
       className="pointer-events-none absolute inset-0 z-[-5] h-full w-full"
       aria-hidden="true"
     >

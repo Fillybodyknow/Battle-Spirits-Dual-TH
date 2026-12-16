@@ -225,7 +225,7 @@ export const BS08_SCRIPTS: Record<string, CardScript> = {
     },
   ],
   จูราสสิคเคิล: [
-    { kind: 'trigger', on: 'summon', levels: [1, 2], steps: [when(paidSoul, [{ do: 'symbolAlliesThisTurn', filter: { families: [EARTH_DRAGON] }, color: 'red', count: 1 }])] },
+    { kind: 'trigger', on: 'summon', levels: [1, 2], steps: [when(paidSoul, [{ do: 'symbolAlliesThisTurn', filter: { types: SPIRIT, families: [EARTH_DRAGON] }, color: 'red', count: 1 }])] },
     { kind: 'trigger', on: 'attack', levels: [1, 2], steps: [{ do: 'buffSelf', amount: 6000, untilBattleEnd: true }] },
   ],
   โฮมุแรดคอล: [

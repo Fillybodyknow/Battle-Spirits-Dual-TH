@@ -1,7 +1,7 @@
 import { isEn, t } from '../i18n';
 import { cardName, effectText, familyName } from '../i18n/cards';
 import { rarityOf, type CardDef, type SymbolColor, type TextEffect } from '@bs/cards';
-import { baseCost, bpOf, cardLevel, currentBp, payableCost, type GameState } from '@bs/engine';
+import { baseCost, bpOf, braveBpFor, cardLevel, currentBp, imagineSide, isImagine, payableCost, type GameState } from '@bs/engine';
 import { cardArt, GEM_IMG, IMG } from '../assets';
 import { braveBanner, braveText, COLOR_BG, COLOR_LABEL, RARITY_BADGE, TYPE_LABEL, playerLabel } from '../format';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -218,6 +218,76 @@ export function BraveSection({ def, className = '' }: { def: CardDef; className?
     <div className={className}>
       <BraveBanner def={def} />
       {bt.bonus && <p className="text-[15px] leading-relaxed text-sky-200">{t('เอฟเฟกต์ติดตัวที่ให้ผู้รวมร่าง:')} {bt.bonus}</p>}
+    </div>
+  );
+}
+
+/** ป้ายฝั่งของอิมาจินเบรฟ (ขวา = เขียว · ซ้าย = ม่วง ใช้ทั้งแผงรายละเอียดและบนสนาม) */
+export const SIDE_TONE = { right: 'bg-emerald-600', left: 'bg-violet-600' } as const;
+export const sideLabel = (side: 'right' | 'left') => (side === 'right' ? t('ขวา ▶') : t('◀ ซ้าย'));
+
+/**
+ * อิมาจินเบรฟ: กล่องของแต่ละฝั่ง = เงื่อนไข + BP ที่ให้ + เอฟเฟกต์ [รวมร่างขวา/ซ้าย] + ผู้รวมร่างฝั่งนั้นบนสนาม (เจ้าของโปรเจกต์เลือกแบบ 86.10.0 · ผู้เล่นสับสนว่าฝั่งไหนได้อะไร)
+ * hostId: undefined = ไม่ได้อยู่บนสนาม (ไม่แสดงแถวผู้รวมร่าง) · null = ฝั่งนี้ยังว่าง (จางลง)
+ */
+function ImagineSideBox({ def, side, hostId, children }: { def: CardDef; side: 'right' | 'left'; hostId: string | null | undefined; children: React.ReactNode }) {
+  const state = useGame((s) => s.state);
+  const bc = def.braveCondition!;
+  const bp = side === 'left' ? (bc.left?.bp ?? bc.bp) : bc.bp;
+  const host = hostId ? state.cards[hostId] : undefined;
+  return (
+    <div data-imagine-side-box={side} className={`rounded-lg border px-2 py-1.5 ${side === 'right' ? 'border-emerald-400/50 bg-emerald-500/[0.06]' : 'border-violet-400/50 bg-violet-500/[0.06]'} ${hostId === null ? 'opacity-60' : ''}`}>
+      <div className="mb-1 flex flex-wrap items-center gap-1.5 text-xs font-bold">
+        <span className={`rounded px-1.5 py-0.5 text-white shadow ${SIDE_TONE[side]}`}>{sideLabel(side)}</span>
+        {hostId === null && <span className="text-slate-400">{t('ยังไม่มีผู้รวมร่าง')}</span>}
+        {host && (
+          <button type="button" onClick={() => useGame.setState({ pinned: host.id })} className="min-w-0 truncate rounded px-1 text-left text-sky-200 underline decoration-sky-400/40 underline-offset-2 hover:text-white" title={t('ดูการ์ดผู้รวมร่าง')}>
+            {t('ผู้รวมร่าง: {name}', { name: cardName(db.get(host.cardNo)) })}
+          </button>
+        )}
+      </div>
+      <BraveBanner def={def} side={side} />
+      {bp ? <p className="text-[15px] leading-relaxed text-sky-200">{t('ผู้รวมร่าง BP +{bp}', { bp: bp.toLocaleString() })}</p> : null}
+      <div className="mt-1.5 flex flex-col gap-2.5">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * แผงรายละเอียดของการ์ดบนสนามที่มีเบรฟรวมร่างอยู่: "ได้รับจากเบรฟ" = BP + เอฟเฟกต์ [รวมร่าง] ที่ได้ (อิมาจิน = เฉพาะฝั่งที่ตัวนี้อยู่)
+ * แตะชื่อเบรฟ = ดูการ์ดเบรฟ (เจ้าของโปรเจกต์เลือกแบบ 86.10.0)
+ */
+function GrantedFromBraves({ hostId }: { hostId: string }) {
+  const state = useGame((s) => s.state);
+  const host = state.cards[hostId];
+  if (!host || host.braves.length === 0) return null;
+  return (
+    <div className="mt-2.5 flex flex-col gap-2">
+      {host.braves.map((b) => {
+        const bc = state.cards[b];
+        if (!bc) return null;
+        const bdef = db.get(bc.cardNo);
+        const side = isImagine(bdef) ? imagineSide(state, b, hostId) : undefined;
+        const bp = braveBpFor(state, db, b, hostId);
+        const lines = (bdef.effects as TextEffect[]).map((e, i) => ({ e, i })).filter(({ e }) => e.granted && (!side || !e.side || e.side === side));
+        return (
+          <div key={b} data-granted-from={b} className="rounded-lg border border-teal-400/50 bg-teal-500/[0.07] px-2 py-1.5">
+            <div className="mb-1 flex flex-wrap items-center gap-1.5 text-xs font-bold">
+              <span className="rounded bg-teal-600 px-1.5 py-0.5 text-white">{t('ได้รับจากเบรฟ')}</span>
+              <button type="button" onClick={() => useGame.setState({ pinned: b })} className="min-w-0 truncate rounded px-1 text-left text-sky-200 underline decoration-sky-400/40 underline-offset-2 hover:text-white" title={t('ดูการ์ดเบรฟ')}>
+                {cardName(bdef)}
+              </button>
+              {side && <span className={`rounded px-1.5 py-0.5 text-white shadow ${SIDE_TONE[side]}`}>{sideLabel(side)}</span>}
+            </div>
+            {bp ? <p className="text-[15px] leading-relaxed text-sky-200">{t('BP +{bp}', { bp: bp.toLocaleString() })}</p> : null}
+            {lines.map(({ e, i }) => (
+              <p key={i} className="mt-1 text-[15px] leading-relaxed text-slate-200">
+                <AbilityText text={shownEffect(bdef, e, i).text} />
+              </p>
+            ))}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -892,7 +962,23 @@ export function CardInspector() {
       {/* เอฟเฟกต์ (เลื่อนอ่านได้) */}
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
         <MagicTypeChip def={def} />
-        {effects.length === 0 ? (
+        {def.braveCondition?.imagine ? (
+          // อิมาจินเบรฟ: เอฟเฟกต์ของการ์ดเอง แล้วกล่องฝั่งขวา / ซ้าย (บรรทัดที่ไม่ระบุฝั่ง = ทั้งสองฝั่ง)
+          <div className="flex flex-col gap-2.5">
+            {effects.map((e, i) => (e.granted ? null : renderEffect(e, i)))}
+            {(['right', 'left'] as const)
+              .filter((sd) => sd === 'right' || !!def.braveCondition!.left)
+              .map((sd) => {
+                const h = card.imagine?.[sd];
+                const hostId = h && state.players[card.owner].field.includes(h) ? h : card.imagine ? null : undefined;
+                return (
+                  <ImagineSideBox key={sd} def={def} side={sd} hostId={hostId}>
+                    {effects.map((e, i) => (e.granted && (!e.side || e.side === sd) ? renderEffect(e, i) : null))}
+                  </ImagineSideBox>
+                );
+              })}
+          </div>
+        ) : effects.length === 0 ? (
           def.braveCondition ? <BraveSection def={def} /> :
           <p className="text-sm text-slate-500">{t('ไม่มีเอฟเฟกต์')}</p>
         ) : (
@@ -904,6 +990,7 @@ export function CardInspector() {
             {braveAt === effects.length && <BraveSection def={def} />}
           </div>
         )}
+        {onField && <GrantedFromBraves hostId={card.id} />}
       </div>
     </div>
   );

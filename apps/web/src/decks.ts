@@ -140,11 +140,10 @@ export function decodeDeck(token: string): { label: string; entries: DeckEntry[]
   }
   const entries: DeckEntry[] = [];
   // ส่งผ่านแอปแชต: ช่องว่าง/ขึ้นบรรทัดแทรก · "*...*" / "~...~" ถูกตีความเป็นตัวหนา/ขีดฆ่าแล้วเครื่องหมายหาย
-  // แยกรหัสออกจากจำนวนที่ตามมาติดกันด้วยรูปแบบรหัส:
-  //  รหัสที่พิมพ์บนการ์ด BS31-C003 (ระดับ + เลข 3 หลัก) / BS19-X08 · BSC23-XCP01 (X + เลข 2 หลัก) / ต่างอาร์ต -2
-  //  รหัสเดิม BS06-SP-U004 / SD01-009 (แปลงด้วย migrateEntries)
-  const CODE = '(?:[A-Z]+\\d+-[A-Z]{2}-[A-Z]+\\d{3}|[A-Z]+\\d+-\\d{3}|[A-Z]+\\d*-(?:X[A-Z]*\\d{2}|[A-Z]+\\d{3})(?:-\\d)?)';
-  const loose = new RegExp(`^(${CODE})\\*?(\\d+)~?([rw-]+)?$`, 'i');
+  // แยกรหัสออกจากจำนวนที่ตามมาติดกัน (รหัสเดิม BS06-SP-U004 / SD01-009 แปลงด้วย migrateEntries)
+  // จำนวนต่อใบมีหลักเดียวเสมอ (ชื่อเดียวกัน ≤ 3) = เลขตัวท้ายคือจำนวน ที่เหลือคือรหัส
+  // (เดิมเดาจากรูปแบบรหัส: รหัสโปรโม P15-P25 / BS32-PCP01 / LM16-PD01 / CP14-X01A ฯลฯ 134 ใบอ่านไม่ออก · ผู้เล่นแจ้ง 86.9.2 ก็อปเด็คผ่าน Discord ไม่ได้)
+  const loose = /^([A-Z0-9-]+?)(\d)~?([rw-]*)$/i;
   for (const part of token.slice(bar + 1).replace(/\s+/g, '').split(',').filter(Boolean)) {
     const m = part.match(/^([A-Z0-9-]+)\*(\d+)(?:~([rw-]+))?$/i) ?? part.match(loose);
     if (!m) return null;

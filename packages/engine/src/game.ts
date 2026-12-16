@@ -7,6 +7,7 @@ import { burstSetDone } from './seats';
 import { activeSeat, allZones, asSeat, ownField, restoreSeats, seatOfCard, seatsOf, teamHand, teamTrash, useSeat } from './seats';
 import {
   bravedTaxPool,
+  spiritTaxPool,
   handCards,
   lifeShielded,
   attackTaxFor,
@@ -1901,10 +1902,30 @@ function resolveUnblocked(ctx: Ctx): void {
   resolveBattle(ctx);
 }
 
+/**
+ * ตีระบุ (สปิริตของคู่แข่งที่ถูกระบุต้องป้องกัน) ขณะฝ่ายป้องกันอยู่ใต้ผล "…ไม่งั้นป้องกันไม่ได้" = ตีระบุไม่สำเร็จ กลายเป็นการโจมตีปกติ
+ * (ภาษีป้องกันที่ยังไม่จ่าย เช่น Divine Strike / ชามีราม · ต้องป้องกันด้วย 2 ตัว (แคนเซิร์ด) · Lv รวม (แคนดี้-ซาร์ด))
+ * Q&A ทางการ Q330: 「相手のスピリットはブロックできない状態なので、指定アタックできません」 · Q1468: จ่ายหรือไม่ ฝ่ายป้องกันเลือกเอง
+ * (ผู้เล่นรายงาน 86.9.2: Run The Distance ของเอ็กซ์ซี้ดบังคับตัวที่ถูกระบุป้องกันทั้งที่แคนเซิร์ด (REVIVAL) ทำงาน) · ไม่รวมการป้องกันต่อของ [Stampede]
+ */
+function designationBlocked(s: GameState, db: CardDatabase): boolean {
+  const b = s.battle;
+  if (!b?.direct || b.chargeChain) return false;
+  if (b.pairBlock || b.levelBlock) return true;
+  const tax = b.blockTax;
+  if (!tax || tax.paid) return false;
+  return !tax.ultimatesOnly || b.chosenBlockers.some((id) => s.cards[id] && db.get(s.cards[id]!.cardNo).type === 'ultimate');
+}
+
 function applyChosenBlockers(ctx: Ctx): void {
   const { s } = ctx;
   const battle = s.battle!;
   const defender = opponentOf(s.turnPlayer);
+  if (battle.chosenBlockers.length > 0 && designationBlocked(s, ctx.db)) {
+    battle.direct = false;
+    battle.chosenBlockers = [];
+    return;
+  }
   const chosen = battle.chosenBlockers.filter((id) => inBattle(s, id));
   // ตีระบุ: ตัวที่ถูกระบุออกจากสนามไปหมดก่อนป้องกัน = ตีระบุไม่สำเร็จ กลายเป็นการโจมตีปกติ: ฝ่ายป้องกันเลือกป้องกันด้วยตัวอื่นได้ / ไม่ป้องกัน = เข้าไลฟ์
   // (Q&A ทางการ Q24506 キラーテレスコープ: "他のスピリットでブロックできます…指定アタックは成立しません" · Q16802 走破: ไม่ถูกป้องกัน = 走破 ไม่ลดไลฟ์)
@@ -2550,12 +2571,12 @@ function payBlockTax(ctx: Ctx, defender: PlayerId, attackerId: string, blockerId
   // BS28 ชามีราม: คอร์ทั้งหมดของสปิริตตัวเอง 1 ตัว
   if (tax.spiritAllCores) {
     tax.paid = true;
-    enqueue(ctx, { controller: defender, sourceId: attackerId, steps: [{ do: 'ownSpiritCoreToTrash', all: true }], paidWithSoul: false, trashWhenDone: false, announce: false });
+    enqueue(ctx, { controller: defender, sourceId: attackerId, steps: [{ do: 'ownSpiritCoreToTrash', all: true, onlyIds: spiritTaxPool(ctx.s, ctx.db, defender, 1, tax.spiritTaxSrc) }], paidWithSoul: false, trashWhenDone: false, announce: false });
     return;
   }
   if (tax.spiritCoresToTrash) {
     tax.paid = true;
-    enqueue(ctx, { controller: defender, sourceId: attackerId, steps: [{ do: 'ownSpiritCoreToTrash', n: tax.spiritCoresToTrash }], paidWithSoul: false, trashWhenDone: false, announce: false });
+    enqueue(ctx, { controller: defender, sourceId: attackerId, steps: [{ do: 'ownSpiritCoreToTrash', n: tax.spiritCoresToTrash, onlyIds: spiritTaxPool(ctx.s, ctx.db, defender, tax.spiritCoresToTrash, tax.spiritTaxSrc) }], paidWithSoul: false, trashWhenDone: false, announce: false });
     return;
   }
   if (tax.fieldToTrash) {
@@ -2624,7 +2645,7 @@ export function applyAction(state: GameState, input: Action, db: CardDatabase): 
         b.skipFlash1 = false;
         // ตัวที่ถูกระบุหายไปตอนประกาศโจมตี (เอฟเฟกต์เมื่อโจมตีทำลาย ฯลฯ) = ตีระบุไม่สำเร็จ: แฟลชก่อนป้องกันเกิดตามปกติ แล้วฝ่ายป้องกันเลือกป้องกันเอง
         // (batspi ルールQ&A Q324 · Q&A ทางการ Q24506)
-        if (b.direct && b.chosenBlockers.length > 0 && !b.chosenBlockers.some((id) => inBattle(ctx.s, id))) {
+        if (b.direct && b.chosenBlockers.length > 0 && (!b.chosenBlockers.some((id) => inBattle(ctx.s, id)) || designationBlocked(ctx.s, ctx.db))) {
           b.direct = false;
           b.chosenBlockers = [];
         } else {

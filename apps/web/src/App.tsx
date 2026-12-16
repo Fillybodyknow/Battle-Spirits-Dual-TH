@@ -7,6 +7,8 @@ import { BottomHand, HandFan, PlayerMat } from './components/Board';
 import { ChoiceDialog, ErrorToast, FlashCue, PromptBar, SummonPanel, ShownFan, TrashDialog, TrashSummonFan } from './components/Controls';
 import { UpdateNotice, WhatsNew } from './components/Updates';
 import { CornerButtons, FinalBlowWarning, FloatingInspector, PlayerPlate, TeamMiniPlate, TurnAura } from './components/Hud';
+import { NewGenBoard } from './components/newgen/Board';
+import { NewGenFxMirror } from './components/newgen/FxMirror';
 import { PlayDialog } from './components/PlayDialog';
 import { MyDeck } from './screens/MyDeck';
 import { BTN } from './components/Modal';
@@ -398,6 +400,8 @@ function GameScreen() {
   // มือมุมขวาล่าง: ปุ่มมุมขวาล่าง (ดูการ์ด / Chain / Log) ย้ายไปแถวปุ่มมุมซ้ายบน · AUTO อยู่ข้างปุ่ม PASS ในแถบกลาง
   const docked = usePrefs((p) => p.handDock) && !bottomTeam && !lessonRunning();
   const partnerHidden = useGame((s) => s.partnerHandHidden);
+  const newgen = useGfx().newgen;
+  // NewGen: ฉาก WebGL เอียงตามเมทริกซ์ของ .board-tilt (components/newgen/boardSpace.ts) · DOM ที่เหลือ (ป้าย/ปุ่ม/คอร์) เอียงตามเดิม
   const tilt = usePrefs((p) => p.boardTilt);
   const replay = useGame((s) => !!s.replay);
 
@@ -405,6 +409,8 @@ function GameScreen() {
     <div className="game-bg relative flex h-screen min-w-[1200px] overflow-hidden">
       {/* ออร่าฝั่งที่ต้องตัดสินใจ: อยู่หลังกระดาน ไม่บังการ์ด */}
       <TurnAura />
+      {/* NewGen: พื้นสนาม + การ์ดบนสนามวาดด้วย WebGL ใต้กระดาน (DOM ของแผ่นสนาม/ภาพการ์ดโปร่งใส · ป้าย/ปุ่ม/คอร์ยังเป็น DOM) */}
+      {newgen && <NewGenBoard />}
       {/* กระดาน */}
       <div className="relative z-[1] flex min-w-0 flex-1 flex-col">
         <Toolbar extra={docked ? <CornerButtons inspector={inspector} setInspector={setInspector} inline /> : undefined} />
@@ -456,6 +462,8 @@ function GameScreen() {
       <AttackArrow />
       <DragGhost />
       <CoreDragGhost />
+      {/* NewGen: แคนวาสวาดการ์ดในฉาก FX (แยกตาม z ของฉาก) · ต้องอยู่ก่อน FxLayer = ใต้ฉากที่ z เท่ากัน */}
+      {newgen && <NewGenFxMirror />}
       <FxLayer />
       <DrawPrompt />
       <TutorialOverlay />

@@ -886,6 +886,61 @@ describe('BS28 ม่วง', () => {
     expect(s.players.p2.trashCores.length).toBeGreaterThanOrEqual(2);
   });
 
+  it('ชามีราม [รวมร่าง]: สปิริตที่ไม่รับผลเอฟเฟกต์สีม่วง (Ultra Shield ม่วง) ใช้จ่ายไม่ได้ · ไม่เหลือตัวไหนจ่ายได้ = ป้องกันไม่ได้ (Q&A ทางการ Q6065 / Q6066 · ผู้เล่นรายงาน 86.9.2)', () => {
+    let s = setup();
+    const sh = put(s, 'p1', SHAMIRAM, 2);
+    imagineOn(s, sh, 'right', 'เทพมารมังกรร้าย');
+    // เมนด์-วูล์ฟ + เทพมารมายา (ซ้าย = Ultra Shield แดง/ม่วง/ฟ้า) แบบในรายงาน
+    const wolf = put(s, 'p2', no('ทหารจักรกลลำดับที่สี่ เมนด์-วูล์ฟ'), 2);
+    imagineOn(s, wolf, 'left', 'เทพมารมายา');
+    s = resolve(attack(s, sh));
+    s = passFlashes(s);
+    expect(s.battle?.blockTax?.spiritAllCores).toBe(true);
+    expect(blockersFor(s, db, 'p2')).toEqual([]);
+    // มีสปิริตธรรมดาอีกตัว = ป้องกันได้ แต่ต้องจ่ายด้วยตัวธรรมดา (ตัวที่มี Shield ไม่อยู่ในตัวเลือก)
+    let t = setup();
+    const sh2 = put(t, 'p1', SHAMIRAM, 2);
+    imagineOn(t, sh2, 'right', 'เทพมารมังกรร้าย');
+    const wolf2 = put(t, 'p2', no('ทหารจักรกลลำดับที่สี่ เมนด์-วูล์ฟ'), 2);
+    imagineOn(t, wolf2, 'left', 'เทพมารมายา');
+    const plain = put(t, 'p2', DARIU, 1);
+    t = resolve(attack(t, sh2));
+    t = passFlashes(t);
+    expect(blockersFor(t, db, 'p2')).toContain(wolf2);
+    t = act(t, { type: 'declareBlock', player: 'p2', blockerId: wolf2 } as Action);
+    expect(t.choice).toMatchObject({ kind: 'card', candidates: [plain] });
+  });
+
+  it('ตีระบุขณะคู่แข่งอยู่ใต้ "…ไม่งั้นป้องกันไม่ได้" = ตีระบุไม่สำเร็จ กลายเป็นการโจมตีปกติ ฝ่ายป้องกันเลือกเอง (Q&A ทางการ Q330 / Q1468 · ผู้เล่นรายงาน 86.9.2)', () => {
+    for (const kind of ['tax', 'pair'] as const) {
+      let s = setup();
+      const sh = put(s, 'p1', SHAMIRAM, 2);
+      imagineOn(s, sh, 'right', 'เทพมารมังกรร้าย');
+      const target = put(s, 'p2', DARIU, 2);
+      const other = put(s, 'p2', DARIU, 2);
+      s = resolve(attack(s, sh));
+      // ระบุ target ให้ป้องกัน (แบบ Run The Distance) · pair = ต้องป้องกันด้วย 2 ตัว (แคนเซิร์ด) แทนภาษีของชามีราม
+      s = structuredClone(s);
+      s.battle!.direct = true;
+      s.battle!.chosenBlockers = [target];
+      if (kind === 'pair') {
+        delete s.battle!.blockTax;
+        s.battle!.pairBlock = true;
+        s.battle!.levelBlock = 2;
+      }
+      s = passFlashes(s);
+      expect(s.battle?.blockers ?? []).toEqual([]);
+      expect(s.battle?.direct).toBe(false);
+      expect(s.battle?.step).toBe('declareBlock');
+      // ไม่มีคอร์ถูกส่งลงแทรชเอง · ฝ่ายป้องกันไม่ป้องกันได้ = เข้าไลฟ์
+      expect(s.cards[target]!.cores).toHaveLength(2);
+      const life = s.players.p2.life.length;
+      s = resolve(act(s, { type: 'noBlock', player: 'p2' } as Action));
+      expect(s.players.p2.life.length).toBeLessThan(life);
+      expect(s.players.p2.field).toContain(other);
+    }
+  });
+
   it('อิชู-บาลัม: เมื่อเริ่มแอทแท็คสเต็ปของเรา อัญเชิญสปิริต/เบรฟสีม่วงจากแทรชคอสต์รวมไม่เกิน 6 (เมื่อถูกอัญเชิญไม่ทำงาน)', () => {
     let s = setup();
     put(s, 'p1', ISHBALAM, 1);

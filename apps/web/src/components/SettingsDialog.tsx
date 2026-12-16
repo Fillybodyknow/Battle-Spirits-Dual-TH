@@ -87,7 +87,7 @@ const QUALITY: { v: Quality; label: string }[] = [
 ];
 
 function GraphicsTab() {
-  const { settings, effects, autoPreset } = useGfx();
+  const { settings, effects, autoPreset, newgen, newgenUnavailable, renderer } = useGfx();
   const animations = useGame((s) => s.animations);
   const cutIn = useGame((s) => s.cutIn);
   const { toggleAnimations, setCutIn } = useGame.getState();
@@ -173,11 +173,23 @@ function GraphicsTab() {
         <Row title={t('แสงวาบเต็มจอ')} hint={t('ลดความจ้าของแสงวาบ (สบายตา / ไวต่อแสง)')}>
           <Segmented value={settings.flash} options={[{ v: 'on', label: t('ปกติ') }, { v: 'low', label: t('ลด') }]} onChange={(v) => setComfort({ flash: v })} />
         </Row>
-        <Row title={t('ระเบิดแบบใหม่ (WebGL)')} badge={t('ใหม่ · ทดลอง')} hint={t('การ์ดถูกทำลายจากการโจมตีแบบ Big ธาตุไฟ: ระเบิดที่วาดด้วยการ์ดจอ (ลูกไฟ วงแสง ควัน) · เครื่องที่ไม่รองรับใช้แบบเดิมเอง')}>
-          <Segmented value={settings.pixiFx ? 'on' : 'off'} options={[{ v: 'off', label: OFF_LABEL }, { v: 'on', label: ON_LABEL }]} onChange={(v) => setComfort({ pixiFx: v === 'on' })} />
-        </Row>
-        <Row title={t('การ์ดแบบ 3D')} badge={t('ใหม่ · ทดลอง')} hint={t('การ์ดตอนลงสนามและตอนพลิกเปิดใน Draw Step เป็นแผ่น 3 มิติจริง: มีความหนา แสงสะท้อนบนผิวการ์ด เงาบนกระดาน · การ์ด X ขึ้นไปเหลือบรุ้งแบบฟอย · เครื่องที่ไม่รองรับใช้แบบเดิมเอง')}>
-          <Segmented value={settings.threeFx ? 'on' : 'off'} options={[{ v: 'off', label: OFF_LABEL }, { v: 'on', label: ON_LABEL }]} onChange={(v) => setComfort({ threeFx: v === 'on' })} />
+        <Row
+          title={t('โหมดแสดงผล')}
+          badge={t('ใหม่ · ทดลอง')}
+          hint={
+            newgenUnavailable
+              ? t('เครื่องนี้ใช้ NewGen ไม่ได้ (WebGL ไม่รองรับ) จึงใช้ Legacy อยู่ · จะลองใหม่เมื่อเปิดเกมครั้งหน้า')
+              : t('Legacy = แบบเดิม · NewGen = พื้นสนาม การ์ด 3D และระเบิดวาดด้วยการ์ดจอ (ลื่นกว่าและไม่กระพริบบนมือถือ · กำลังทยอยย้ายส่วนอื่นตามมา) · เครื่องที่ไม่รองรับใช้ Legacy เอง · ตั้งแยกแต่ละเครื่อง (ค่าเริ่มต้น: คอม = NewGen · มือถือ/แท็บเล็ต = Legacy)')
+          }
+        >
+          <Segmented
+            value={renderer}
+            options={[
+              { v: 'legacy', label: 'Legacy' },
+              { v: 'newgen', label: 'NewGen' },
+            ]}
+            onChange={(v) => setComfort({ renderer: v })}
+          />
         </Row>
       </Section>
 

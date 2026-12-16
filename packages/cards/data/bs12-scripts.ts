@@ -212,7 +212,7 @@ export const BS12_SCRIPTS: Record<string, CardScript> = {
       kind: 'burst',
       soul: true,
       on: 'afterOpponentAttack',
-      steps: [{ do: 'draw', count: 1 }, when(catalyzed, [{ do: 'symbolAlliesThisTurn', filter: {}, color: 'red', count: 1 }]), { do: 'payToUseFlash' }],
+      steps: [{ do: 'draw', count: 1 }, when(catalyzed, [{ do: 'symbolAlliesThisTurn', filter: { types: SPIRIT }, color: 'red', count: 1 }]), { do: 'payToUseFlash' }],
     },
     {
       kind: 'magic',

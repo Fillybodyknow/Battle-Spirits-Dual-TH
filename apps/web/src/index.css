@@ -1517,3 +1517,70 @@ body.fx-soul-drive [data-attack-arrow] { opacity: 0; transition: opacity 0.2s; }
 @keyframes adv-d-trail { 0%, 42% { opacity: 0; transform: scaleX(0); animation-timing-function: cubic-bezier(.45,0,.25,1); } 74% { opacity: 1; transform: scaleX(1); } 96%, 100% { opacity: 0; transform: scaleX(1); } }
 @keyframes adv-d-ring { 0%, 36% { opacity: 0; transform: rotate(0deg) scale(0.9); } 46% { opacity: 1; } 82% { opacity: 0.8; } 100% { opacity: 0; transform: rotate(320deg) scale(1.05); } }
 @keyframes adv-d-gy { 0%, 74% { opacity: 0; transform: rotate(0deg) scale(0.5); } 82% { opacity: 1; transform: rotate(120deg) scale(1); } 100% { opacity: 0; transform: rotate(320deg) scale(1.15); } }
+
+/*
+ * NewGen (แผน docs/plans/threejs-board/ ขั้น 1): พื้นสนามวาดด้วย WebGL (components/newgen/Floor.tsx) ใต้กระดาน
+ * แผ่นสนาม DOM เหลือแค่โครง (ช่อง/การ์ด/คอร์) · ชั้นตกแต่งที่ขยับ/ซ้อนกันถูกปิด (ต้นเหตุกระพริบบนมือถือ)
+ */
+html.gfx-newgen [data-mat] {
+  box-shadow: none !important;
+  border-color: transparent !important;
+  background: transparent;
+}
+html.gfx-newgen [data-mat]::before,
+html.gfx-newgen [data-mat] > .mat-ring,
+html.gfx-newgen [data-mat] > .mat-bg {
+  display: none;
+}
+/*
+ * NewGen ขั้น 2: ภาพการ์ดบนแผ่นสนามวาดในฉาก WebGL (components/newgen/Board.tsx) → ภาพ DOM ตัดทิ้งด้วย clip-path
+ * (ไม่ใช้ visibility/opacity: ฉากอ่านค่าพวกนั้นจาก DOM เพื่อตามการซ่อน/จางของแอนิเมชันเดิม) · ป้ายบนการ์ด (Lv / คอสต์ลด) ยังแสดง
+ */
+html.gfx-newgen [data-mat] img[data-ng-img] {
+  clip-path: inset(0 0 100% 0);
+}
+html.gfx-newgen [data-mat] [data-ng-face] {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+html.gfx-newgen [data-mat] [data-ng-pile] {
+  display: none;
+}
+/* กล่องที่ครอบการ์ด (ช่องบนแผ่นสนาม / แอ่ง Field): พื้นหลังโปร่งแสงอยู่เหนือแคนวาสจะทับภาพการ์ด → ฉากวาดพื้นหลังแทน (เส้นขอบยังเป็น DOM) */
+html.gfx-newgen [data-mat] .slot-frame {
+  /* ไล่สีขอบเดิมเป็นชั้น border-box ที่คลุมทั้งกล่อง (ปกติถูกพื้นทึบทับ) → ใช้เส้นขอบสีเดียวแทน */
+  background: none;
+  border-color: rgba(148, 163, 184, 0.42);
+  box-shadow: none;
+}
+html.gfx-newgen [data-mat] .field-well {
+  background-color: transparent !important;
+  box-shadow: none;
+}
+/* รอยร้าวตามไลฟ์: ฉากวาดแทน (ใต้การ์ด) · ใช้ opacity ไม่ใช้ display (ยังต้องวัดขนาด/ตำแหน่ง) */
+html.gfx-newgen [data-mat] svg[data-ng-cracks] {
+  opacity: 0;
+}
+/* แสงฝั่งที่ต้องตัดสินใจในแอ่ง Field + ตัวหนังสือ "Field" กลางสนาม: ฉากวาดแทน (ใต้การ์ด) */
+html.gfx-newgen [data-mat] .ng-field-aura,
+html.gfx-newgen [data-mat] .ng-field-mark {
+  visibility: hidden;
+}
+/* เบรฟที่รวมร่าง: วงเขียว + เงาวาดในฉาก (DOM ทับการ์ดหลัก) · ตอนเป็นเป้าให้เลือก (ring-4) ใช้วง DOM เดิม */
+html.gfx-newgen [data-mat] [data-brave-card]:not(.ring-4) {
+  box-shadow: none;
+}
+/* กล่องที่ครอบการ์ดและมีพื้นหลัง (กรอบเน็กซัส / นอกมือ / เพลง ฯลฯ): ฉากวาดพื้นแทน (components/newgen/Board.tsx liftBackgrounds) */
+html.gfx-newgen .ng-lift-bg {
+  background-color: transparent !important;
+}
+/* NewGen ขั้น 3: การ์ดในฉาก FX ที่ WebGL วาดแทน (components/newgen/FxMirror.tsx) · ใบที่ถูกตัด/มาสก์ = ไม่มีคลาสนี้ (DOM วาดเอง) */
+html.gfx-newgen img.ng-mirrored {
+  clip-path: inset(0 0 100% 0);
+}
+html.gfx-newgen .ng-mirrored-face {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}

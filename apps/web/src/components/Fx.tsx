@@ -12,6 +12,7 @@ import { usePrefs } from '../prefs';
 import { setSfxTimeScale, sfx } from '../sfx';
 import { effects, flashScale, shakeScale, shakeTarget } from '../gfx';
 import { ELEMENT_DESTROY_READY, ELEMENT_FX_READY, ELEMENT_TINT, ElementFx, CardShatter } from './ElementFx';
+import { MatCracks } from './DefeatCracks';
 import { playerLabel } from '../format';
 import { MatchIntro } from './MatchIntro';
 import { UTriggerFx } from './UTriggerFx';
@@ -1159,7 +1160,8 @@ export function FxLayer() {
   const floats = fx.filter((f): f is Extract<Fx, { kind: 'float' }> => f.kind === 'float');
 
   return (
-    <>
+    // data-ng-fx: NewGen วาดภาพการ์ดในฉากเหล่านี้ด้วย WebGL (components/newgen/FxMirror.tsx) · display: contents = ไม่กระทบ layout/z ของฉาก
+    <div data-ng-fx className="contents">
       {current?.kind === 'banner' && <Banner key={current.id} fx={current} onDone={() => dismiss(current.id)} />}
       {fx.map((f) => (f.kind === 'intro' ? <MatchIntro key={f.id} fx={f} onDone={() => introDone(f.id)} /> : null))}
       {fx.map((f) => (f.kind === 'result' ? <MatchResult key={f.id} fx={f} onClose={() => dismiss(f.id)} /> : null))}
@@ -1220,7 +1222,7 @@ export function FxLayer() {
       <SpellStage />
       <AdventPickBar />
       <SkipOverlay />
-    </>
+    </div>
   );
 }
 
@@ -2141,23 +2143,6 @@ function Sunburst({ burst, duration }: { burst: Rect; duration: number }) {
 
 // ---------------------------------------------------------------- FINAL BLOW
 
-/** รอยร้าวจากจุดกระทบ (ค่าเริ่มต้น = กลางฝั่งที่แพ้) เส้นหยัก ๆ กระจายออก */
-function crackPaths(w: number, h: number, cx = w / 2, cy = h / 2): string[] {
-  const rays = 11;
-  const out: string[] = [];
-  for (let i = 0; i < rays; i++) {
-    const a = (i / rays) * Math.PI * 2 + (i % 2 ? 0.17 : -0.11);
-    const len = Math.hypot(w, h) * (0.35 + ((i * 37) % 10) / 30);
-    let d = `M${cx},${cy}`;
-    for (let k = 1; k <= 6; k++) {
-      const r = (len * k) / 6;
-      const j = (k % 2 ? 1 : -1) * (8 + ((i * 13 + k * 7) % 14));
-      d += ` L${cx + Math.cos(a) * r - Math.sin(a) * j},${cy + Math.sin(a) * r + Math.cos(a) * j}`;
-    }
-    out.push(d);
-  }
-  return out;
-}
 
 /**
  * FINAL BLOW: จังหวะที่โจมตีจน Life เป็น 0
@@ -2246,18 +2231,8 @@ function FinalBlow({ fx, onDone }: { fx: Extract<Fx, { kind: 'finalBlow' }>; onD
       {mat && (
         <div className="absolute" style={{ left: mat.x, top: mat.y, width: mat.w, height: mat.h, animation: 'fx-fb-dim 2.6s ease-out both' }}>
           <div className="absolute inset-0 rounded-xl bg-[radial-gradient(ellipse_at_center,rgba(127,29,29,0.35),rgba(0,0,0,0.75))]" />
-          {/* รอยร้าว: เรืองแสงด้วยเส้นกว้างโปร่งแสงซ้อนข้างใต้ (เดิม drop-shadow สองชั้นบน SVG ที่เส้นวิ่งอยู่ = เบลอทั้งแผ่นใหม่ทุกเฟรม) */}
-          <svg className="absolute inset-0 h-full w-full overflow-visible">
-            {(origin ? crackPaths(mat.w, mat.h, origin.x - mat.x, origin.y - mat.y) : crackPaths(mat.w, mat.h)).flatMap((d, i) => {
-              const w = i % 3 === 0 ? 3.5 : 2;
-              const anim = { animation: `fx-fb-crack 0.45s ${450 + i * 25}ms cubic-bezier(.2,.8,.2,1) both` };
-              return [
-                <path key={`g${i}`} d={d} fill="none" stroke="rgba(248,113,113,0.45)" strokeWidth={w + 10} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1" style={anim} />,
-                <path key={`h${i}`} d={d} fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth={w + 4} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1" style={anim} />,
-                <path key={i} d={d} fill="none" stroke="#fff" strokeWidth={w} strokeLinejoin="bevel" pathLength={1} strokeDasharray="1" style={anim} />,
-              ];
-            })}
-          </svg>
+          {/* รอยร้าว: ร่องมืดแบบรอยร้าวตามไลฟ์ ลามจากจุดที่โดนตีถึงราว 70% ของแผ่น (หน้าผลการดวลร้าวต่อจากลายเดิม · DefeatCracks.tsx) */}
+          <MatCracks loser={fx.loser} screen={origin ?? { x: mat.x + mat.w / 2, y: mat.y + mat.h / 2 }} width={7} from={0} to={0.7} delay={450} dur={750} />
         </div>
       )}
       {/* เส้นความเร็วรอบกลางจอ */}

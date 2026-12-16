@@ -11,13 +11,14 @@
  * พิกัด: px ของหน้าเว็บ (getBoundingClientRect ที่ index.html แปลงให้แล้ว) · canvas อยู่ใน portalRoot() ขนาดเท่ากรอบแอป
  */
 import type * as THREE_NS from 'three';
-import { gfx } from '../gfx';
+import { gfx, isNewGen } from '../gfx';
 import { portalRoot } from '../portal';
+import { effectivePixelRatio } from './newgen/Stage';
 
 export type ThreePose = { x: number; y: number; r: number; s: number };
 
 export const threeFxEnabled = (): boolean => {
-  if (gfx().threeFx) return true;
+  if (gfx().threeFx || isNewGen()) return true;
   try {
     return localStorage.getItem('bs-fx-three') === '1';
   } catch {
@@ -120,7 +121,8 @@ export function preloadThreeFx(backUrl: string): Promise<Layer | null> {
       host.className = 'pointer-events-none fixed inset-0 z-[41]';
       portalRoot().appendChild(host);
       const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      // อัตราพิกเซลจริง (มือถือ: หน้าเว็บถูกย่อทั้งหน้า · DPR ตรง ๆ = วาดเกินจอ) · newgen/Stage.ts
+      renderer.setPixelRatio(effectivePixelRatio(host));
       renderer.setClearColor(0x000000, 0);
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -174,6 +176,48 @@ export function preloadThreeFx(backUrl: string): Promise<Layer | null> {
 
 export const threeFxReady = (): boolean => !!layer;
 
+/**
+ * แผ่นการ์ดมุมมน (แทน BoxGeometry ที่มุมเหลี่ยม = มุมขาวของภาพสแกนโผล่ · เจ้าของโปรเจกต์ทัก 2026-12-17)
+ * กลุ่มวัสดุเข้ากับ array เดิม [ขอบ ×4, หน้า, หลัง]: ขอบ = 0 · หน้า (+z) = 4 · หลัง (-z) = 5 · uv ของหน้า/หลัง = 0..1 ทั้งใบ
+ */
+function cardGeometry(THREE: T, w: number, h: number, th: number): THREE_NS.BufferGeometry {
+  // สร้างใหม่ต่อใบ (จบฉากแล้ว geometry ถูก dispose ทิ้งพร้อมการ์ด)
+  const r = Math.min(w, h) * 0.065;
+  const x0 = -w / 2;
+  const y0 = -h / 2;
+  const shape = new THREE.Shape();
+  shape.moveTo(x0 + r, y0);
+  shape.lineTo(x0 + w - r, y0);
+  shape.quadraticCurveTo(x0 + w, y0, x0 + w, y0 + r);
+  shape.lineTo(x0 + w, y0 + h - r);
+  shape.quadraticCurveTo(x0 + w, y0 + h, x0 + w - r, y0 + h);
+  shape.lineTo(x0 + r, y0 + h);
+  shape.quadraticCurveTo(x0, y0 + h, x0, y0 + h - r);
+  shape.lineTo(x0, y0 + r);
+  shape.quadraticCurveTo(x0, y0, x0 + r, y0);
+  const g = new THREE.ExtrudeGeometry(shape, { depth: th, bevelEnabled: false, curveSegments: 6 });
+  g.translate(0, 0, -th / 2);
+  // ฝา (กลุ่ม 0) = ฝาล่าง (หลัง, z ต่ำ) ครึ่งแรก + ฝาบน (หน้า) ครึ่งหลัง · ด้านข้าง = กลุ่ม 1
+  const caps = g.groups[0]!;
+  const sides = g.groups[1]!;
+  const half = caps.count / 2;
+  g.clearGroups();
+  g.addGroup(caps.start, half, 5);
+  g.addGroup(caps.start + half, half, 4);
+  g.addGroup(sides.start, sides.count, 0);
+  // uv ของฝา: พิกัดในรูป → 0..1 ทั้งใบ (หลัง: กลับซ้ายขวาเหมือนด้าน -z ของกล่อง)
+  const pos = g.getAttribute('position');
+  const uv = g.getAttribute('uv');
+  for (let i = caps.start; i < caps.start + caps.count; i++) {
+    const u = (pos.getX(i) - x0) / w;
+    const v = (pos.getY(i) - y0) / h;
+    uv.setXY(i, i < caps.start + half ? 1 - u : u, v);
+  }
+  uv.needsUpdate = true;
+  g.computeVertexNormals();
+  return g;
+}
+
 function faceTex(L: Layer, url: string): Promise<THREE_NS.Texture> {
   let p = L.texCache.get(url);
   if (!p) {
@@ -202,10 +246,11 @@ export function threePlayFlight(opts: { faceUrl: string; w: number; h: number; d
   layout(L);
   const { THREE } = L;
   const th = Math.max(1.2, opts.w * 0.022);
-  const faceMat = new THREE.MeshPhysicalMaterial({ roughness: 0.32, metalness: 0.12, clearcoat: 0.7, clearcoatRoughness: 0.22 });
+  // ผิวด้าน เงาวาวน้อย (เจ้าของโปรเจกต์ 2026-12-17: เดิม roughness 0.32 metalness 0.12 clearcoat 0.7 = เงาวาวเกิน)
+  const faceMat = new THREE.MeshPhysicalMaterial({ roughness: 0.75, metalness: 0, clearcoat: 0.08, clearcoatRoughness: 0.6, envMapIntensity: 0.25 });
   const backMat = new THREE.MeshStandardMaterial({ map: L.backTex, roughness: 0.5 });
   // BoxGeometry: +x, -x, +y, -y, +z (หน้า = หันหากล้อง), -z (หลัง)
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(opts.w, opts.h, th), [L.edgeMat, L.edgeMat, L.edgeMat, L.edgeMat, faceMat, backMat]);
+  const mesh = new THREE.Mesh(cardGeometry(THREE, opts.w, opts.h, th), [L.edgeMat, L.edgeMat, L.edgeMat, L.edgeMat, faceMat, backMat]);
   mesh.castShadow = true;
   mesh.visible = false;
   L.scene.add(mesh);
@@ -233,18 +278,11 @@ export function threeDrawReveal(opts: { thumbUrl?: string; artUrl?: string; cx: 
   const { THREE } = L;
   const th = Math.max(2, opts.w * 0.02);
   // การ์ดใหญ่กลางจอ: แสงสะท้อนจากผิวเคลือบต้องบาง (แรงเกิน = แถบขาวบังข้อความบนการ์ด)
-  const faceMat = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff,
-    roughness: 0.42,
-    metalness: 0.05,
-    clearcoat: 0.45,
-    clearcoatRoughness: 0.35,
-    envMapIntensity: 0.35,
-    ...(opts.tier >= 1 ? { sheen: 0.6, sheenRoughness: 0.35, sheenColor: new THREE.Color(opts.glow ?? '#ffffff') } : {}),
-    ...(opts.tier >= 3 ? { iridescence: 1, iridescenceIOR: 1.35, iridescenceThicknessRange: [120, 420] as [number, number] } : {}),
-  });
-  const backMat = new THREE.MeshStandardMaterial({ map: L.backTex, roughness: 0.5 });
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(opts.w, opts.h, th), [L.edgeMat, L.edgeMat, L.edgeMat, L.edgeMat, faceMat, backMat]);
+  // ผิวด้าน ไม่มีเงาวาว (เจ้าของโปรเจกต์ 2026-12-17: "ตอน Draw Card เอาความเงาวาวออก" · เดิมมี clearcoat / sheen ระดับ R+ / ผิวเหลือบรุ้งระดับ X+)
+  // ระดับความหายากยังแยกด้วยแสงเรืองหลังการ์ด (glow) + วงแสง/ประกายของฉากเดิม
+  const faceMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.15 });
+  const backMat = new THREE.MeshStandardMaterial({ map: L.backTex, roughness: 1, metalness: 0, envMapIntensity: 0.15 });
+  const mesh = new THREE.Mesh(cardGeometry(THREE, opts.w, opts.h, th), [L.edgeMat, L.edgeMat, L.edgeMat, L.edgeMat, faceMat, backMat]);
   mesh.position.set(opts.cx - L.W / 2, L.H / 2 - opts.cy, 0);
   mesh.rotation.y = Math.PI;
   mesh.scale.setScalar(1 / opts.k);

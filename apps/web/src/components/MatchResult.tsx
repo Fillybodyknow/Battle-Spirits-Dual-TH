@@ -7,6 +7,7 @@ import { BTN } from './Modal';
 import { restartVsBot, vsBotExit, vsBotInfo } from '../bot/vsBot';
 import { addExp, matchExp } from '../progression/level';
 import { ExpGain } from './LevelBadge';
+import { MatCracks, defeatScreenOrigin } from './DefeatCracks';
 import { AddFriendButton } from './Friends';
 import { recordCasual, saveReplay } from '../casualHistory';
 import { CASUAL_PREFIX, currentReplayData, exitReplay, replaySeek } from '../store';
@@ -21,37 +22,7 @@ const REASON: Record<string, (win: string, lose: string) => string> = {
 };
 
 /** แผ่นสนามของผู้แพ้แตก: รอยร้าวลามจากจุดกลาง + เศษกระจกกระเด็น + แสงวาบ */
-function Shatter({ rect }: { rect: Rect }) {
-  const cracks = useMemo(() => {
-    const out: string[] = [];
-    for (let i = 0; i < 11; i++) {
-      const a = (i / 11) * Math.PI * 2 + (i % 3) * 0.2;
-      let x = 50;
-      let y = 50;
-      const pts = [`${x},${y}`];
-      for (let k = 1; k <= 4; k++) {
-        const r = k * (13 + (i % 4) * 2);
-        x = 50 + Math.cos(a + (k % 2 ? 0.12 : -0.1)) * r;
-        y = 50 + Math.sin(a + (k % 2 ? -0.08 : 0.1)) * r * 0.55;
-        pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
-      }
-      out.push(pts.join(' '));
-    }
-    return out;
-  }, []);
-  // กิ่งรอยร้าวสั้น ๆ แตกออกจากเส้นหลัก
-  const branches = useMemo(
-    () =>
-      cracks.flatMap((p, i) => {
-        const pts = p.split(' ').map((q) => q.split(',').map(Number) as [number, number]);
-        return pts.slice(1, 4).map(([x, y], k) => {
-          const a = ((i * 47 + k * 83) % 360) * (Math.PI / 180);
-          const len = 4 + ((i + k) % 4) * 2;
-          return `${x},${y} ${(x + Math.cos(a) * len).toFixed(1)},${(y + Math.sin(a) * len * 0.6).toFixed(1)}`;
-        });
-      }),
-    [cracks],
-  );
+function Shatter({ rect, loser }: { rect: Rect; loser: string }) {
   const shards = useMemo(
     () =>
       Array.from({ length: 34 }, (_, i) => {
@@ -72,15 +43,10 @@ function Shatter({ rect }: { rect: Rect }) {
     <div className="pointer-events-none absolute overflow-visible" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}>
       {/* แผ่นสนามมืดลง */}
       <div className="absolute inset-0 rounded-xl bg-black/55" style={{ animation: 'result-dim 0.5s 0.15s ease-out both' }} />
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" style={{ transformOrigin: '50% 50%', animation: 'result-crack-grow 0.45s 0.05s cubic-bezier(.2,.9,.3,1) both', filter: 'drop-shadow(0 0 4px rgba(186,230,253,0.9))' }}>
-        {cracks.map((p, i) => (
-          <polyline key={i} points={p} fill="none" stroke="rgba(240,249,255,0.95)" strokeWidth={i % 3 === 0 ? 2.4 : 1.4} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-        ))}
-        {branches.map((p, i) => (
-          <polyline key={`b${i}`} points={p} fill="none" stroke="rgba(226,240,255,0.75)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-        ))}
-      </svg>
-      <div className="absolute top-1/2 left-1/2 h-[140%] w-[90%] rounded-full" style={{ background: 'radial-gradient(circle, rgba(255,255,255,0.95), rgba(165,243,252,0.5) 25%, transparent 60%)', animation: 'coin-burst 0.8s 0.1s ease-out both' }} />
+      {/* รอยร้าวลายเดียวกับ FINAL BLOW: ร้าวต่อจากเดิม (70%) จนสุดแผ่น + ร่องกว้างขึ้น (DefeatCracks.tsx) */}
+      <MatCracks loser={loser} width={10} from={0.7} to={1.05} delay={30} dur={450} />
+      {/* แสงวาบตอนแตก: ที่จุดกระทบเดียวกับ FINAL BLOW (เดิมกลางแผ่น) */}
+      <div className="absolute h-[140%] w-[90%] rounded-full" style={{ left: `${defeatScreenOrigin(loser).ox * 100}%`, top: `${defeatScreenOrigin(loser).oy * 100}%`, background: 'radial-gradient(circle, rgba(255,255,255,0.95), rgba(165,243,252,0.5) 25%, transparent 60%)', animation: 'coin-burst 0.8s 0.1s ease-out both' }} />
       {shards.map((s, i) => (
         <span
           key={i}
@@ -254,7 +220,7 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
 
   return (
     <div className="fixed inset-0 z-[66] overflow-hidden">
-      {mat && step !== 'panel' && <Shatter rect={mat} />}
+      {mat && step !== 'panel' && <Shatter rect={mat} loser={loser} />}
       {mat && step === 'panel' && <div className="pointer-events-none absolute rounded-xl bg-black/55" style={{ left: mat.x, top: mat.y, width: mat.w, height: mat.h }} />}
 
       {(step === 'word' || step === 'panel') && (

@@ -6834,7 +6834,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       // BS25 ซันเดะ-มิลเลียน หลายใบทำงานในการโจมตีเดียว = ต้องทำลายรวมร่างตามจำนวนครั้ง (นับซ้อน · เจ้าของโปรเจกต์กำหนด: Q&A ทางการไม่ได้ระบุ)
       const prevBraved = s.battle?.blockTax && !s.battle.blockTax.paid ? (s.battle.blockTax.destroyBraved ?? 0) : 0;
       const bravedSrc = s.battle?.blockTax?.destroyBravedSrc ?? item.sourceId;
-      if (s.battle) s.battle.blockTax = { reserveToTrash: step.reserveToTrash, ...(step.destroyBraved ? { destroyBraved: prevBraved + 1, destroyBravedSrc: bravedSrc } : {}), ...(step.discard ? { discard: step.discard } : {}), ...(step.fieldToTrash ? { fieldToTrash: step.fieldToTrash } : {}), ...(step.spiritCoresToTrash ? { spiritCoresToTrash: step.spiritCoresToTrash } : {}), ...(step.spiritAllCores ? { spiritAllCores: true as const } : {}), ...(step.discardFilter ? { discardFilter: step.discardFilter } : {}), ...(step.lifeToReserve ? { lifeToReserve: step.lifeToReserve } : {}), ...(step.lifeToVoid ? { lifeToVoid: true as const } : {}), ...(step.ultimatesOnly ? { ultimatesOnly: true as const } : {}) };
+      if (s.battle) s.battle.blockTax = { reserveToTrash: step.reserveToTrash, ...(step.destroyBraved ? { destroyBraved: prevBraved + 1, destroyBravedSrc: bravedSrc } : {}), ...(step.discard ? { discard: step.discard } : {}), ...(step.fieldToTrash ? { fieldToTrash: step.fieldToTrash } : {}), ...(step.spiritCoresToTrash ? { spiritCoresToTrash: step.spiritCoresToTrash } : {}), ...(step.spiritAllCores ? { spiritAllCores: true as const } : {}), ...(step.spiritCoresToTrash || step.spiritAllCores ? { spiritTaxSrc: item.sourceId } : {}), ...(step.discardFilter ? { discardFilter: step.discardFilter } : {}), ...(step.lifeToReserve ? { lifeToReserve: step.lifeToReserve } : {}), ...(step.lifeToVoid ? { lifeToVoid: true as const } : {}), ...(step.ultimatesOnly ? { ultimatesOnly: true as const } : {}) };
       return;
     }
 
@@ -7163,7 +7163,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
 
     case 'ownSpiritCoreToTrash': {
       const n = step.all ? 1 : (step.n ?? 1);
-      const candidates = s.players[me].field.filter((id) => spiritLike(id) && s.cards[id]!.cores.length >= n && coreFree(id));
+      const candidates = s.players[me].field.filter((id) => spiritLike(id) && s.cards[id]!.cores.length >= n && coreFree(id) && (!step.onlyIds || step.onlyIds.includes(id)));
       if (candidates.length === 0) return;
       ask(ctx, item, { kind: 'card', prompt: step.all ? 'เลือกสปิริตของเรา 1 ตัวที่จะส่งคอร์ทั้งหมดไปแทรช' : `เลือกสปิริตของเราที่จะส่งคอร์ ${n} เม็ดไปแทรช`, candidates, step });
       return;

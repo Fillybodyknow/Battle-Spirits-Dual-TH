@@ -58,13 +58,14 @@ function ArtImg({ def, art }: { def: CardDef; art: string }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [full]);
-  return <img ref={ref} src={full ? art : thumb} alt={cardName(def)} draggable={false} decoding="async" onError={retryImage} className="h-full w-full object-cover" />;
+  // data-ng-img: NewGen วาดภาพนี้ในฉาก WebGL แทน (เฉพาะการ์ดบนแผ่นสนาม [data-mat])
+  return <img ref={ref} data-ng-img src={full ? art : thumb} alt={cardName(def)} draggable={false} decoding="async" onError={retryImage} className="h-full w-full object-cover" />;
 }
 
 function CardArt({ def, art, level, payCost }: { def: CardDef; art: string; level?: number; payCost?: number }) {
   const reduced = payCost !== undefined && payCost < def.cost;
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-lg bg-black shadow-md">
+    <div data-ng-face className="relative h-full w-full overflow-hidden rounded-lg bg-black shadow-md">
       <ArtImg def={def} art={art} />
       {reduced && (
         <span
@@ -199,8 +200,8 @@ function CardChip({ def }: { def: CardDef }) {
 
 export function CardBack({ label }: { label?: string }) {
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-lg border border-black/50 shadow-md">
-      <img src={IMG.cardBack} alt={t('หลังการ์ด')} draggable={false} className="h-full w-full object-cover" />
+    <div data-ng-face className="relative h-full w-full overflow-hidden rounded-lg border border-black/50 shadow-md">
+      <img data-ng-img src={IMG.cardBack} alt={t('หลังการ์ด')} draggable={false} className="h-full w-full object-cover" />
       {label && (
         <span className="absolute inset-x-0 bottom-1 mx-auto w-fit rounded bg-black/70 px-1.5 text-[10px] font-bold text-orange-300">{label}</span>
       )}

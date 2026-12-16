@@ -567,6 +567,23 @@ describe('Booster Set 12', () => {
     expect(s.cards[ally]!.cores.some((c) => s.cores[c]!.isSoul)).toBe(true);
   });
 
+  it('ท่าฟันดาบสะบั้นเพลิงสวรรค์ Catalyze: "สปิริตของเราทั้งหมด" เจ็มแดง +1 = เฉพาะสปิริต ไม่รวมเน็กซัส/อัลติเมท (ผู้เล่นรายงาน 86.9.2)', () => {
+    const s = setup();
+    const spirit = put(s, 'p1', no('มุฉะดาริว'), 1);
+    const nexus = put(s, 'p1', no('No.26 แคพิทัลแคพิทัล'), 0);
+    const ult = put(s, 'p1', db.all().find((c) => c.type === 'ultimate' && c.colors.includes('red'))!.cardNo, 1);
+    const before = [spirit, nexus, ult].map((id) => extraSymbols(s, db, id).red ?? 0);
+    // ทำส่วน Catalyze ของเบิร์สตรง ๆ: ตั้งเจ็มของเทิร์นนี้ตามสคริปต์
+    const burst = db.get(no('ท่าฟันดาบสะบั้นเพลิงสวรรค์')).abilities.find((a) => a.kind === 'burst')!;
+    const step = JSON.stringify(burst).match(/\{"do":"symbolAlliesThisTurn"[^}]*\}[^}]*\}/)![0];
+    const sym = JSON.parse(step) as { filter: object; color: string; count: number };
+    s.turnSymbolBuffs = [{ player: 'p1', turn: s.turn, filter: sym.filter, color: sym.color, count: sym.count }];
+    const after = [spirit, nexus, ult].map((id) => extraSymbols(s, db, id).red ?? 0);
+    expect(after[0]! - before[0]!).toBe(1);
+    expect(after[1]! - before[1]!).toBe(0);
+    expect(after[2]! - before[2]!).toBe(0);
+  });
+
   it('โดจิ นาคาเหลือง: เน็กซัสของเราถูกคู่แข่งทำลาย → คอร์วอยด์ 2 เม็ดบนสปิริตนี้', () => {
     let s = setup();
     const naga = put(s, 'p2', no('โดจิ นาคาเหลือง'), 1);

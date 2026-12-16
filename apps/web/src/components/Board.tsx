@@ -1,5 +1,8 @@
 import { isEn, t, tr } from '../i18n';
 import { cardName } from '../i18n/cards';
+import { Icon, type IconName } from './Icon';
+import type { TextEffect } from '@bs/cards';
+import { autoRenderer, markNewgenTipSeen, setRenderer, useGfx } from '../gfx';
 import { type CSSProperties, createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
@@ -984,6 +987,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura }: { cardId: string;
         )}
         {/* คอสต์ ณ ตอนนี้ (รวมเบรฟที่รวมร่าง / เอฟเฟกต์เปลี่ยนคอสต์) · ต่างจากคอสต์บนการ์ด = สีเหลือง */}
         <CostBadge cardId={cardId} top={matTop} />
+        <ImagineBadges cardId={cardId} flip={matTop} />
         {/* เจ็มของการ์ดนี้ (ทุกการ์ดที่มีเจ็ม) */}
         <GemBadge cardId={cardId} />
         {negated && <NegatedBadge flip={matTop} />}
@@ -1541,7 +1545,8 @@ function pileDepth(count: number): number {
 function PileEdge({ count, face }: { count: number; face?: boolean }) {
   const n = pileDepth(count);
   return (
-    <>
+    // data-ng-pile: NewGen ซ่อนแผ่นซ้อนเหล่านี้แล้ววาดความหนาของกองในฉาก WebGL (components/newgen/Board.tsx)
+    <div data-ng-pile={n} data-ng-pile-face={face ? '1' : undefined} className="absolute inset-0">
       <div className="absolute inset-0 rounded-lg" style={{ boxShadow: '0 calc(var(--ly) * 6px) 8px rgba(0,0,0,0.55)' }} />
       {Array.from({ length: n }, (_, i) => (
         <div
@@ -1550,7 +1555,7 @@ function PileEdge({ count, face }: { count: number; face?: boolean }) {
           style={{ translate: `0 calc(var(--ly) * ${-i}px)` }}
         />
       ))}
-    </>
+    </div>
   );
 }
 
@@ -1809,6 +1814,9 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
     <MatTopCtx.Provider value={!!top}>
     <section
       data-mat={player}
+      // NewGen (components/newgen/Floor.tsx) วาดพื้นสนามเองจากค่าเหล่านี้
+      data-acting={acting ? '1' : undefined}
+      data-aura={acting && !fxBlocking && !state.winner ? '1' : undefined}
       className={`mat-sheen mat-slab relative isolate flex min-h-fit flex-1 gap-2 overflow-hidden rounded-xl border-2 p-2 flex-row ${top ? 'mat-top rotate-180' : ''} ${
         acting ? 'mat-active border-transparent' : 'border-slate-500/30'
       }`}
@@ -1820,8 +1828,8 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
           <div className="mat-ring-spin" />
         </div>
       )}
-      {/* พื้นแผ่นรองเล่น: ภาพของผู้ใช้ (ถ้ามี) หรือท้องฟ้า-ผืนทรายโทนเทา */}
-      <div className="absolute inset-0 -z-10">
+      {/* พื้นแผ่นรองเล่น: ภาพของผู้ใช้ (ถ้ามี) หรือท้องฟ้า-ผืนทรายโทนเทา · NewGen ซ่อน (mat-bg) แล้ววาดบน WebGL แทน */}
+      <div className="mat-bg absolute inset-0 -z-10">
         {IMG.playmat ? (
           <>
             <img src={IMG.playmat} alt="" className="h-full w-full object-cover" draggable={false} />
@@ -1920,7 +1928,8 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
         )}
         {/* แสงฝั่งที่ต้องตัดสินใจฉายลงพื้น Field ของเจ้าของด้วย (จากขอบนอกเข้ามา) · ชั้นล่างสุดของช่อง: อยู่ใต้ตัวหนังสือ การ์ด และคอร์ */}
         {acting && !fxBlocking && !state.winner && (
-          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-md">
+          // ng-field-aura: NewGen วาดแสงนี้ใน shader ของแอ่ง Field (components/newgen/Board.tsx) ใต้การ์ด
+          <div className="ng-field-aura pointer-events-none absolute inset-0 overflow-hidden rounded-md">
             {/* เส้นแสงลอยจากขอบนอกเข้ากลางกระดาน (แบบเดียวกับออร่าขอบจอ · พิกัดของแผ่น: ล่าง = ขอบนอกทั้งสองฝั่ง) */}
             {FIELD_STREAKS.map((s, i) => (
               <span
@@ -1947,7 +1956,8 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
           />
           </div>
         )}
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center select-none">
+        {/* ng-field-mark: NewGen วาดตัวหนังสือนี้ในฉากใต้การ์ด */}
+        <div className="ng-field-mark pointer-events-none absolute inset-0 flex flex-col items-center justify-center select-none">
           <span className="text-[11px] tracking-[0.4em] text-white/15">{t('สนาม')}</span>
           <span className="font-serif text-6xl font-bold tracking-wide text-white/10 [text-shadow:0_2px_0_rgba(0,0,0,0.3)]">Field</span>
         </div>
@@ -2086,6 +2096,51 @@ function useImagineMain(imagine: string): boolean {
 }
 
 /** กลุ่มอิมาจิน: [ผู้รวมร่างซ้าย | ช่องว่าง] [อิมาจิน] [ผู้รวมร่างขวา | ช่องว่าง] */
+/**
+ * ผู้รวมร่างของอิมาจินเบรฟ: ป้ายฝั่ง (ขวา เขียว / ซ้าย ม่วง แบบเดียวกับแผงรายละเอียด) + ไอคอนความสามารถที่ได้จากฝั่งนั้น
+ * ดาบ = เมื่อโจมตี · โล่ = เมื่อป้องกัน · โล่ติ๊ก = ไม่รับผลเอฟเฟกต์ · ดาว = อื่น ๆ (ชี้ = ข้อความเต็ม · แตะการ์ด = แผงรายละเอียดมีกล่อง "ได้รับจากเบรฟ")
+ * (เจ้าของโปรเจกต์เลือกแบบ 86.10.0: ผู้เล่นไม่รู้ว่าตัวไหนได้ BP+5000 ตอนโจมตี)
+ */
+function ImagineBadges({ cardId, flip }: { cardId: string; flip: boolean }) {
+  const state = useGame((s) => s.state);
+  const card = state.cards[cardId];
+  if (!card || card.braves.length === 0) return null;
+  const items = card.braves.flatMap((b) => {
+    const bdef = db.get(state.cards[b]!.cardNo);
+    if (!isImagine(bdef)) return [];
+    const side = imagineSide(state, b, cardId);
+    if (!side) return [];
+    const icons: IconName[] = [];
+    for (const a of bdef.abilities) {
+      if (!('granted' in a) || !a.granted || ('side' in a && a.side && a.side !== side)) continue;
+      const on = a.kind === 'trigger' ? (Array.isArray(a.on) ? a.on : [a.on]) : [];
+      const icon: IconName = on.includes('attack') ? 'sword' : on.includes('block') ? 'shield' : a.kind === 'effectImmune' ? 'armor' : 'star';
+      if (!icons.includes(icon)) icons.push(icon);
+    }
+    const text = (bdef.effects as TextEffect[]).filter((e) => e.granted && (!e.side || e.side === side)).map((e) => e.text).join('\n');
+    return [{ b, side, icons, text: `${cardName(bdef)} (${side === 'right' ? t('รวมร่างขวา') : t('รวมร่างซ้าย')})${text ? '\n' + text : ''}` }];
+  });
+  if (items.length === 0) return null;
+  return (
+    <div className={`pointer-events-auto absolute left-1/2 z-[3] flex -translate-x-1/2 gap-1 ${flip ? '-bottom-2.5 rotate-180' : '-top-2.5'}`}>
+      {items.map((it) => (
+        <span
+          key={it.b}
+          data-imagine-badge={it.side}
+          title={it.text}
+          className={`flex items-center gap-0.5 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-black text-white shadow ring-1 ring-white/40 ${it.side === 'right' ? 'bg-emerald-600' : 'bg-violet-600'}`}
+        >
+          {it.side === 'left' && <span>◀</span>}
+          {it.icons.map((ic) => (
+            <Icon key={ic} name={ic} className="text-[13px]" />
+          ))}
+          {it.side === 'right' && <span>▶</span>}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function ImagineGroup({ imagine, left, right, depleting, linkedLeft }: { imagine: string; left?: string; right?: string; depleting: Set<string>; linkedLeft?: boolean }) {
   return (
     // แบบการ์ดจริง: อิมาจินอยู่ตรงกลางต่ำลงมา ผู้รวมร่างซ้าย/ขวาซ้อนทับมุมบนของอิมาจิน (ข้อความด้านล่างของอิมาจินยังเห็น)
@@ -2238,7 +2293,7 @@ function ImagineCenter({ imagine, left, right, depleting }: { imagine: string; l
   const poweredR = useImaginePowered(right);
   const tag = (side: 'left' | 'right', host?: string) => (
     <span
-      className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-bold ${(side === 'left' ? poweredL : poweredR) ? 'bg-amber-400 text-slate-900 shadow-[0_0_10px_rgba(251,191,36,0.9)]' : host ? 'bg-emerald-600 text-white' : 'bg-slate-700/70 text-slate-300'}`}
+      className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-bold ${(side === 'left' ? poweredL : poweredR) ? 'bg-amber-400 text-slate-900 shadow-[0_0_10px_rgba(251,191,36,0.9)]' : host ? (side === 'left' ? 'bg-violet-600 text-white' : 'bg-emerald-600 text-white') : 'bg-slate-700/70 text-slate-300'}`}
     >
       {/* ปุ่มแยกร่างอยู่ใต้การ์ดผู้รวมร่าง (ปุ่มแดงใหญ่) ไม่ซ้ำในป้ายนี้ · เจ้าของโปรเจกต์ยืนยัน */}
       {side === 'left' && '◀'} {t('รวมร่าง{side}', { side: SIDE_TH[side] })} {side === 'right' && '▶'}
@@ -3412,6 +3467,46 @@ function HandDockTip() {
   );
 }
 
+/**
+ * ชวนลองโหมดแสดงผล NewGen (ขึ้นครั้งเดียวต่อเครื่อง): เฉพาะเครื่องที่ค่าอัตโนมัติเป็น Legacy (จอสัมผัส) และยังไม่เคยเลือกเอง · รอป้ายมือมุมขวาล่างขึ้นก่อน (ไม่ซ้อนกัน)
+ * (เจ้าของโปรเจกต์สั่ง 86.10.0: คอม = NewGen เป็นค่าเริ่มต้น · มือถือ/แท็บเล็ต = เลือกเปิดเอง + ป้ายชวนลอง)
+ */
+function NewGenTip() {
+  const g = useGfx();
+  const dockTipDone = usePrefs((p) => p.handDockTipSeen || p.handDock);
+  const watching = useGame((s) => !!s.replay || !!s.online?.spectator);
+  const ready = useGame((s) => (!s.pregame || s.pregame.chosen != null) && !isFxBlocking(s.fx) && s.state.turn >= 1 && !s.state.winner);
+  if (g.rendererChosen || g.newgenTipSeen || g.newgen || g.newgenUnavailable || autoRenderer() === 'newgen' || !dockTipDone || watching || !ready) return null;
+  return (
+    <div
+      data-newgen-tip
+      className="pointer-events-auto fixed right-[calc(var(--sidebar)+16px)] bottom-[132px] z-[45] w-72 rounded-xl border border-sky-300/60 bg-slate-950/95 p-3 text-sm text-slate-100 shadow-[0_8px_30px_rgba(0,0,0,0.6)]"
+      style={{ animation: 'fx-fade-in 0.3s ease-out both' }}
+    >
+      <div className="mb-1 flex items-center gap-1.5 font-black text-sky-200">
+        <span className="rounded bg-sky-400 px-1.5 text-[10px] text-slate-900">{t('ใหม่')}</span>
+        {t('ลองโหมดแสดงผล NewGen')}
+      </div>
+      <p className="text-xs leading-snug text-slate-300">{t('สนามและการ์ดวาดด้วยการ์ดจอ ลื่นขึ้นและช่วยแก้อาการกระพริบบนมือถือบางรุ่น · การ์ดเป็นแผ่น 3 มิติ ระเบิดแบบใหม่ · เปลี่ยนกลับได้ที่ ตั้งค่า → กราฟิก → โหมดแสดงผล')}</p>
+      <div className="mt-2 flex justify-end gap-2">
+        <button type="button" onClick={() => markNewgenTipSeen()} className="rounded-full px-3 py-1 text-xs font-bold text-slate-400 hover:text-white">
+          {t('ไว้ทีหลัง')}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            markNewgenTipSeen();
+            setRenderer('newgen');
+          }}
+          className="rounded-full bg-sky-400 px-3 py-1 text-xs font-black text-slate-900 hover:bg-sky-300"
+        >
+          {t('ลองเลย')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function BottomHand({ player }: { player: PlayerId }) {
   const dockPref = usePrefs((p) => p.handDock);
   // 2VS2: มุมขวาล่างเป็นป้ายเพื่อนร่วมทีม = พัดแบบเดิม
@@ -3491,6 +3586,7 @@ export function BottomHand({ player }: { player: PlayerId }) {
       <>
         <HandFan player={player} />
         {!dockPref && !split && !tutorial && <HandDockTip />}
+        {!tutorial && <NewGenTip />}
       </>
     );
   }
