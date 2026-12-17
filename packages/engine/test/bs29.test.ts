@@ -1029,6 +1029,7 @@ const CANCERD = no('เทพนักรบปูยักษ์ แคนเ�
 const ALPINE = no('อัศวินขาวลำดับที่สอง อัลไพน์-บิท');
 const VANDEEL = no('สี่ขุนนางมารแห่งลมนรก แวนดีล');
 const GREEN_EMPEROR = no('เทพนักรบปูยักษ์ แคนเซิร์ด'); // [ดาราจักร] (ไม่ใช่จักรพรรดิเทพ)
+const SONIC = no('ผู้กล้าความเร็วลำดับที่แปด โซนิควอสป์-เอ');
 
 /** เดินเทิร์นของ p2 จนกลับมาเมนสเต็ปของ p1 */
 function roundTrip(s: GameState): GameState {
@@ -1070,6 +1071,51 @@ describe('BS29 เขียว', () => {
     expect(s.cards[coro]!.state).toBe('refresh');
     expect(s.players.p1.field).toContain(crown);
     expect(s.cards[foe]!.state).toBe('exhausted');
+  });
+
+  /** เดินการต่อสู้จนจบ: ตัวเลือกข้อความ = อันที่ขึ้นต้นด้วย opts (ไม่มี = "ไม่…") · การ์ด = prefer ก่อน */
+  const drive = (s: GameState, opts: string[], prefer: string[] = []): GameState => {
+    for (let i = 0; i < 40 && !s.winner; i++) {
+      const c = s.choice;
+      if (c?.kind === 'option') {
+        const k = c.options.findIndex((o) => opts.some((p) => o.startsWith(p)));
+        s = choose(s, k >= 0 ? k : Math.max(0, c.options.findIndex((o) => o.startsWith('ไม่'))));
+      } else if (c) s = resolve(s, prefer);
+      else if (s.battle?.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+      else if (s.battle?.step === 'declareBlock') s = act(s, { type: 'noBlock', player: 'p2' } as Action);
+      else break;
+    }
+    return s;
+  };
+
+  it('บลูเฮด: โซนิควอสป์-เอ นำตัวเองกลับขึ้นมือเมื่อจบการต่อสู้ = อัญเชิญ [จักรพรรดิเทพ]/[สิบมงกุฎ] จากมือฟรีได้ (ผู้เล่นรายงาน 86.10.3)', () => {
+    let s = setup();
+    const sonic = put(s, 'p1', SONIC, 2);
+    put(s, 'p1', BLUEHEAD, 3);
+    const crown = card(s, 'p1', CANCERD, 'hand');
+    s = drive(attack(s, sonic), ['นำสปิริตนี้กลับขึ้นมือ', 'อัญเชิญ'], [crown]);
+    expect(s.players.p1.hand).toContain(sonic);
+    expect(s.players.p1.field).toContain(crown);
+  });
+
+  it('โซนิควอสป์-เอ: ถูกนำกลับขึ้นมือระหว่างการต่อสู้แล้วอัญเชิญกลับมา = "เมื่อจบการต่อสู้ นำสปิริตนี้กลับขึ้นมือ" ของร่างเดิมไม่ทำงานกับร่างใหม่ (ผู้เล่นรายงาน 86.10.3)', () => {
+    let s = setup();
+    const sonic = put(s, 'p1', SONIC, 2);
+    const foe = put(s, 'p2', DARIU, 1);
+    s = attack(s, sonic);
+    s = resolve(s);
+    // คู่แข่งนำผู้โจมตีกลับขึ้นมือ (แบบกำแพงผลึกขาว)
+    queue(s, 'p2', foe, [{ do: 'bounceOpponent', filter: { types: ['spirit'] } }]);
+    s = resolve(act(s, { type: 'passFlash', player: s.battle!.flash!.priority }), [sonic]);
+    expect(s.players.p1.hand).toContain(sonic);
+    // อัญเชิญใบเดิมกลับลงสนาม (แทน Quick: วางตรง ๆ)
+    s.players.p1.hand.splice(s.players.p1.hand.indexOf(sonic), 1);
+    s.players.p1.field.push(sonic);
+    s.cards[sonic]!.cores = normal(s).slice(0, 2);
+    for (const c of s.cards[sonic]!.cores) s.players.p1.reserve.splice(s.players.p1.reserve.indexOf(c), 1);
+    s = drive(s, ['นำสปิริตนี้กลับขึ้นมือ']);
+    expect(s.battle).toBeFalsy();
+    expect(s.players.p1.field).toContain(sonic);
   });
 
   it('บลูเฮด / No.9: นอกแอทแท็คสเต็ปไม่ทำงาน', () => {

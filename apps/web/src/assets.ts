@@ -23,6 +23,50 @@ export const GEM_IMG: Record<string, string> = Object.fromEntries(
   Object.entries(gemFiles).map(([path, url]) => [path.split('/').pop()!.replace(/_gem_symbol\.[^.]+$/, ''), url]),
 );
 
+/** สัญลักษณ์ลดคอสต์ตามสี (หน้าขยายการ์ด): assets/images/app/gem_reduce_symbol/ico_<สี>.webp (ม่วง = pup · อัลติเมท = ultimate) */
+const reduceFiles = import.meta.glob('../../../assets/images/app/gem_reduce_symbol/ico_*.{png,webp}', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>;
+const REDUCE_KEY: Record<string, string> = { pup: 'purple' };
+export const REDUCE_IMG: Record<string, string> = Object.fromEntries(
+  Object.entries(reduceFiles).map(([path, url]) => {
+    const k = path.split('/').pop()!.replace(/^ico_/, '').replace(/\.[^.]+$/, '');
+    return [REDUCE_KEY[k] ?? k, url];
+  }),
+);
+
+/** แถบ BP/คอร์ ตามเลเวล (หน้าขยายการ์ด): assets/images/app/barge_lv/bg_bpcore_lv<N>.webp (ช่องหกเหลี่ยมซ้าย = จำนวนคอร์ · ครึ่งขวา = BP) */
+const bargeFiles = import.meta.glob('../../../assets/images/app/barge_lv/bg_bpcore_lv*.{png,webp}', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>;
+export const LEVEL_BADGE_IMG: Record<number, string> = Object.fromEntries(
+  Object.entries(bargeFiles).map(([path, url]) => [Number(path.match(/lv(\d)/)![1]), url]),
+);
+
+/**
+ * เหรียญแรงก์ (ยังไม่มีระบบแรงก์ · หน้า DUEL "แรงก์ เร็ว ๆ นี้"): assets/images/app/rank_medals/<ลำดับ>_<ขั้น>_<ระดับ>.webp 512×512
+ * key = "Bronze_IV" … "Supreme_I" / "Extra_Supreme" · RANK_MEDALS = เรียงจากต่ำสุดไปสูงสุด
+ * (Bronze–Gold ระดับ IV→I · Platinum–Supreme ระดับ V→I · ระดับ I มีแสงเรืองรอบเหรียญ)
+ */
+const medalFiles = import.meta.glob('../../../assets/images/app/rank_medals/*.{png,webp}', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>;
+const ROMAN = ['V', 'IV', 'III', 'II', 'I'];
+export const RANK_MEDALS: { key: string; url: string }[] = Object.entries(medalFiles)
+  .map(([path, url]) => {
+    const m = path.split('/').pop()!.replace(/\.[^.]+$/, '').match(/^(\d+)_(.+?)(?:_(V|IV|III|II|I))?$/)!;
+    return { order: Number(m[1]) * 10 + (m[3] ? ROMAN.indexOf(m[3]) : 0), key: m[3] ? `${m[2]}_${m[3]}` : m[2]!, url };
+  })
+  .sort((a, b) => a.order - b.order)
+  .map(({ key, url }) => ({ key, url }));
+export const RANK_MEDAL_IMG: Record<string, string> = Object.fromEntries(RANK_MEDALS.map((m) => [m.key, m.url]));
+
 /**
  * ภาพการ์ด: assets/images/cards/<ต้นรหัส>/<cardNo>.webp|png|jpg (เช่น BS31/BS31-X01.webp)
  * โหลดอัตโนมัติทุกไฟล์ในโฟลเดอร์ ชื่อไฟล์ (ไม่รวมนามสกุล) = cardNo

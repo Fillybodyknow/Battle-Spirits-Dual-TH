@@ -20,7 +20,7 @@ const TIPS = [
 const TIP_MS = 6500;
 
 /** ฉากหลังอวกาศ + แถบเฉียงขั้นบันได + ดาว + เส้น HUD (ใช้ร่วมกับฉากเปิดเกมไม่ได้: สีโทนฟ้า-ม่วงของหน้าค้นหา) */
-function SearchBackdrop() {
+export function SearchBackdrop() {
   const stars = useMemo(
     () => Array.from({ length: 90 }, (_, i) => ({ x: (i * 37.7) % 100, y: (i * 61.3) % 100, s: 1 + (i % 3), d: (i % 7) * 0.45, c: i % 5 === 0 ? '#c4b5fd' : i % 3 === 0 ? '#93c5fd' : '#e2e8f0' })),
     [],
@@ -128,6 +128,8 @@ function TipsBar() {
  * @param found พบคู่แล้ว (READY) · @param joinStuck พบคู่แต่อีกฝ่ายยังไม่เข้าห้องนานเกินไป
  */
 export function CasualSearch({
+  emblem,
+  note,
   found,
   waited,
   botAfter,
@@ -137,6 +139,10 @@ export function CasualSearch({
   onRetry,
   onLeave,
 }: {
+  /** แทนตราด้านบน (แรงก์ = เหรียญขั้นของเรา) */
+  emblem?: React.ReactNode;
+  /** ป้ายใต้ตัวนับเวลา (ช่วงการ์ดที่เลือก) */
+  note?: string;
   found: boolean;
   waited: number;
   botAfter: number;
@@ -154,7 +160,7 @@ export function CasualSearch({
     <div data-casual-search className="fixed inset-0 z-[65] overflow-hidden select-none" style={{ animation: 'cs-enter 0.45s cubic-bezier(.2,.8,.3,1) both' }}>
       <SearchBackdrop />
       <div className="absolute inset-x-0 top-[9%] flex justify-center">
-        <SearchEmblem color="#86efac" />
+        {emblem ? <div style={{ animation: 'cs-emblem 2.6s ease-in-out infinite' }}>{emblem}</div> : <SearchEmblem color="#86efac" />}
       </div>
 
       {!found ? (
@@ -168,6 +174,7 @@ export function CasualSearch({
             ))}
           </div>
           <div className="mt-1 font-mono text-4xl font-black tracking-widest text-white drop-shadow-[0_0_10px_rgba(255,255,255,0.4)]">{mmss}</div>
+          {note && <div data-casual-note className="mt-2 rounded-full bg-yellow-300/90 px-3 py-0.5 text-xs font-black text-slate-900">{note}</div>}
           <button
             type="button"
             data-casual-cancel

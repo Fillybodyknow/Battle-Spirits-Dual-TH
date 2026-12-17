@@ -178,6 +178,8 @@ const KEYWORDS: { id: string; label: string; test: (c: CardDef, text: string) =>
   { id: 'song', label: t('เพลง'), test: (c) => c.magicTypes.includes('เพลง') },
   { id: 'braved', label: t('เอฟเฟกต์รวมร่าง'), test: (c) => (c.effects as { whileBraved?: boolean }[]).some((e) => e.whileBraved) },
   { id: 'summoncond', label: t('เงื่อนไขอัญเชิญ'), test: (c) => !!c.summonCondition && (c.summonCondition as { text?: string }).text !== 'ไม่มี' },
+  // ไม่มีข้อความเอฟเฟกต์ (นับแบบเดียวกับ engine ตัวกรอง noEffectText · ผู้เล่นขอ 86.10.4: หาสปิริตไม่มีเอฟเฟกต์)
+  { id: 'noeffect', label: t('ไม่มีเอฟเฟกต์'), test: (c) => (c.effects as { text?: string }[]).every((e) => !(e.text ?? '').trim()) },
 ];
 const cardText = (c: CardDef) => (c.effects as { text?: string }[]).map((e) => e.text ?? '').join(' ');
 /** EN: ข้อความอังกฤษของการ์ด (ค้นหาในข้อความเพิ่มจากไทย · ตัวกรองคีย์เวิร์ดยังใช้ข้อความไทย) */

@@ -20,6 +20,20 @@
           ".read": "auth != null && auth.uid === $uid",
           ".write": "auth != null"
         }
+      },
+      "rqueue": {
+        "$major": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null"
+          }
+        }
+      },
+      "rfound": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null"
+        }
       }
     },
     "lobby": {
@@ -88,6 +102,99 @@
         },
         "settings": {
           ".validate": "newData.child('updated').isNumber()"
+        }
+      }
+    },
+    "ranked": {
+      "$season": {
+        ".read": "auth != null",
+        "players": {
+          ".indexOn": [
+            "pts"
+          ],
+          "$uid": {
+            ".write": "(auth != null) && (auth.token.email != null) && (newData.exists()) && (((!data.exists()) && (auth.uid === $uid) && (newData.child('w').val() === 0) && (newData.child('l').val() === 0) && (newData.child('streak').val() === 0) && (newData.child('best').val() === newData.child('pts').val()) && (!newData.child('last').exists()) && ((newData.child('pts').val() === 0 && !newData.child('carry').exists()) || ((newData.child('carry').isString()) && (newData.child('carry').val() !== $season) && (((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 500) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 600) && (newData.child('pts').val() === 100)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 600) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 700) && (newData.child('pts').val() === 200)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 700) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 800) && (newData.child('pts').val() === 300)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 800) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 900) && (newData.child('pts').val() === 400)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 900) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 1000) && (newData.child('pts').val() === 500)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 1000) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 1100) && (newData.child('pts').val() === 600)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 1100) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 1200) && (newData.child('pts').val() === 700)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 1200) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 1400) && (newData.child('pts').val() === 800)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 1400) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 1500) && (newData.child('pts').val() === 900)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 1500) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 1600) && (newData.child('pts').val() === 1000)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 1600) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 1700) && (newData.child('pts').val() === 1100)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 1700) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 1800) && (newData.child('pts').val() === 1200)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 1800) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 1900) && (newData.child('pts').val() === 1300)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 1900) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 2000) && (newData.child('pts').val() === 1400)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 2000) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 2100) && (newData.child('pts').val() === 1500)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 2100) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 2200) && (newData.child('pts').val() === 1600)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 2200) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 2300) && (newData.child('pts').val() === 1700)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 2300) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 2400) && (newData.child('pts').val() === 1800)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 2400) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 2500) && (newData.child('pts').val() === 1900)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 2500) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 2600) && (newData.child('pts').val() === 2000)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 2600) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 2700) && (newData.child('pts').val() === 2100)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 2700) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 2800) && (newData.child('pts').val() === 2200)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 2800) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 2900) && (newData.child('pts').val() === 2300)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 2900) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 3000) && (newData.child('pts').val() === 2400)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 3000) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 3100) && (newData.child('pts').val() === 2500)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 3100) && (root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() < 3200) && (newData.child('pts').val() === 2600)) || ((root.child('ranked').child(newData.child('carry').val()).child('players').child($uid).child('pts').val() >= 3200) && (newData.child('pts').val() === 3100)))))) || ((data.exists()) && (auth.uid === $uid) && (newData.child('pts').val() === data.child('pts').val()) && (newData.child('w').val() === data.child('w').val()) && (newData.child('l').val() === data.child('l').val()) && (newData.child('streak').val() === data.child('streak').val()) && (newData.child('best').val() === data.child('best').val()) && (newData.child('last').val() === data.child('last').val()) && (newData.child('carry').val() === data.child('carry').val())) || ((data.exists()) && (newData.child('last').isString()) && (newData.child('last').val() !== data.child('last').val()) && (newData.child('carry').val() === data.child('carry').val()) && (($uid === newData.parent().parent().child('matches').child(newData.child('last').val()).child('p1').val()) || ($uid === newData.parent().parent().child('matches').child(newData.child('last').val()).child('p2').val())) && ((auth.uid === newData.parent().parent().child('matches').child(newData.child('last').val()).child('p1').val()) || (auth.uid === newData.parent().parent().child('matches').child(newData.child('last').val()).child('p2').val())) && (!root.child('ranked').child($season).child('matches').child(newData.child('last').val()).child('applied').child($uid).exists()) && (newData.parent().parent().child('matches').child(newData.child('last').val()).child('applied').child($uid).exists()) && (((newData.parent().parent().child('matches').child(newData.child('last').val()).child('result').val() === $uid) && ((newData.child('w').val() === data.child('w').val() + 1) && (newData.child('l').val() === data.child('l').val()) && (newData.child('streak').val() === data.child('streak').val() + 1) && (((data.child('pts').val() >= 0) && (data.child('pts').val() < 400) && (((data.child('streak').val() >= 2) && (newData.child('pts').val() === data.child('pts').val() + 39)) || ((data.child('streak').val() < 2) && (newData.child('pts').val() === data.child('pts').val() + 34)))) || ((data.child('pts').val() >= 400) && (data.child('pts').val() < 800) && (((data.child('streak').val() >= 2) && (newData.child('pts').val() === data.child('pts').val() + 30)) || ((data.child('streak').val() < 2) && (newData.child('pts').val() === data.child('pts').val() + 25)))) || ((data.child('pts').val() >= 800) && (data.child('pts').val() < 1200) && (((data.child('streak').val() >= 2) && (newData.child('pts').val() === data.child('pts').val() + 25)) || ((data.child('streak').val() < 2) && (newData.child('pts').val() === data.child('pts').val() + 20)))) || ((data.child('pts').val() >= 1200) && (data.child('pts').val() < 1700) && (((data.child('streak').val() >= 2) && (newData.child('pts').val() === data.child('pts').val() + 22)) || ((data.child('streak').val() < 2) && (newData.child('pts').val() === data.child('pts').val() + 17)))) || ((data.child('pts').val() >= 1700) && (data.child('pts').val() < 2200) && (((data.child('streak').val() >= 2) && (newData.child('pts').val() === data.child('pts').val() + 20)) || ((data.child('streak').val() < 2) && (newData.child('pts').val() === data.child('pts').val() + 15)))) || ((data.child('pts').val() >= 2200) && (data.child('pts').val() < 2700) && (((data.child('streak').val() >= 2) && (newData.child('pts').val() === data.child('pts').val() + 18)) || ((data.child('streak').val() < 2) && (newData.child('pts').val() === data.child('pts').val() + 13)))) || ((data.child('pts').val() >= 2700) && (data.child('pts').val() < 3200) && (((data.child('streak').val() >= 2) && (newData.child('pts').val() === data.child('pts').val() + 17)) || ((data.child('streak').val() < 2) && (newData.child('pts').val() === data.child('pts').val() + 12)))) || ((data.child('pts').val() >= 3200) && (((data.child('streak').val() >= 2) && (newData.child('pts').val() === data.child('pts').val() + 15)) || ((data.child('streak').val() < 2) && (newData.child('pts').val() === data.child('pts').val() + 10))))) && (((newData.child('pts').val() > data.child('best').val()) && (newData.child('best').val() === newData.child('pts').val())) || ((newData.child('pts').val() <= data.child('best').val()) && (newData.child('best').val() === data.child('best').val()))))) || (((newData.parent().parent().child('matches').child(newData.child('last').val()).child('result').exists()) && (newData.parent().parent().child('matches').child(newData.child('last').val()).child('result').val() !== $uid)) && ((newData.child('w').val() === data.child('w').val()) && (newData.child('l').val() === data.child('l').val() + 1) && (newData.child('streak').val() === 0) && (newData.child('best').val() === data.child('best').val()) && (((data.child('pts').val() >= 0) && (data.child('pts').val() < 400) && (newData.child('pts').val() === data.child('pts').val())) || ((data.child('pts').val() >= 400) && (data.child('pts').val() < 800) && (((data.child('pts').val() - 10 >= 400) && (newData.child('pts').val() === data.child('pts').val() - 10)) || ((data.child('pts').val() - 10 < 400) && (newData.child('pts').val() === 400)))) || ((data.child('pts').val() >= 800) && (data.child('pts').val() < 1200) && (((data.child('pts').val() - 15 >= 800) && (newData.child('pts').val() === data.child('pts').val() - 15)) || ((data.child('pts').val() - 15 < 800) && (newData.child('pts').val() === 800)))) || ((data.child('pts').val() >= 1200) && (data.child('pts').val() < 1700) && (((data.child('pts').val() - 17 >= 1200) && (newData.child('pts').val() === data.child('pts').val() - 17)) || ((data.child('pts').val() - 17 < 1200) && (newData.child('pts').val() === 1200)))) || ((data.child('pts').val() >= 1700) && (data.child('pts').val() < 2200) && (((data.child('pts').val() - 18 >= 1700) && (newData.child('pts').val() === data.child('pts').val() - 18)) || ((data.child('pts').val() - 18 < 1700) && (newData.child('pts').val() === 1700)))) || ((data.child('pts').val() >= 2200) && (data.child('pts').val() < 2700) && (((data.child('pts').val() - 20 >= 2200) && (newData.child('pts').val() === data.child('pts').val() - 20)) || ((data.child('pts').val() - 20 < 2200) && (newData.child('pts').val() === 2200)))) || ((data.child('pts').val() >= 2700) && (data.child('pts').val() < 3200) && (((data.child('pts').val() - 22 >= 2700) && (newData.child('pts').val() === data.child('pts').val() - 22)) || ((data.child('pts').val() - 22 < 2700) && (newData.child('pts').val() === 2700)))) || ((data.child('pts').val() >= 3200) && (((data.child('pts').val() - 20 >= 3200) && (newData.child('pts').val() === data.child('pts').val() - 20)) || ((data.child('pts').val() - 20 < 3200) && (newData.child('pts').val() === 3200))))))))))",
+            ".validate": "newData.hasChildren(['pts', 'w', 'l', 'streak', 'best', 'name'])",
+            "pts": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+            },
+            "w": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+            },
+            "l": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+            },
+            "streak": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+            },
+            "best": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+            },
+            "name": {
+              ".validate": "newData.isString() && newData.val().length <= 16"
+            },
+            "avatar": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "last": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "carry": {
+              ".validate": "newData.isString() && newData.val().length <= 8"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "matches": {
+          "$id": {
+            ".write": "(auth != null) && (auth.token.email != null) && (!data.exists()) && ((newData.child('p1').val() === auth.uid) || (newData.child('p2').val() === auth.uid))",
+            ".validate": "(data.exists()) || ((newData.hasChildren(['p1', 'p2', 'at'])) && (newData.child('p1').val() !== newData.child('p2').val()) && (!newData.child('accept').exists()) && (!newData.child('reports').exists()) && (!newData.child('applied').exists()) && (!newData.child('result').exists()))",
+            "p1": {
+              ".validate": "newData.isString()"
+            },
+            "p2": {
+              ".validate": "newData.isString()"
+            },
+            "at": {
+              ".validate": "newData.val() === now"
+            },
+            "accept": {
+              "$a": {
+                ".write": "(auth != null) && (auth.uid === $a) && (!data.exists()) && ((root.child('ranked').child($season).child('matches').child($id).child('p1').val() === $a) || (root.child('ranked').child($season).child('matches').child($id).child('p2').val() === $a))",
+                ".validate": "newData.val() === true"
+              }
+            },
+            "reports": {
+              "$r": {
+                ".write": "(auth != null) && (auth.uid === $r) && (!data.exists()) && ((root.child('ranked').child($season).child('matches').child($id).child('p1').val() === $r) || (root.child('ranked').child($season).child('matches').child($id).child('p2').val() === $r)) && (root.child('ranked').child($season).child('matches').child($id).child('accept').child($r).exists())",
+                ".validate": "(newData.hasChildren(['winner', 'at'])) && ((root.child('ranked').child($season).child('matches').child($id).child('p1').val() === newData.child('winner').val()) || (root.child('ranked').child($season).child('matches').child($id).child('p2').val() === newData.child('winner').val())) && (newData.child('at').val() === now)",
+                "winner": {
+                  ".validate": "newData.isString()"
+                },
+                "at": {
+                  ".validate": "newData.isNumber()"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "result": {
+              ".write": "(auth != null) && (!data.exists()) && ((root.child('ranked').child($season).child('matches').child($id).child('p1').val() === auth.uid) || (root.child('ranked').child($season).child('matches').child($id).child('p2').val() === auth.uid))",
+              ".validate": "(newData.isString()) && (((root.child('ranked').child($season).child('matches').child($id).child('reports').child(root.child('ranked').child($season).child('matches').child($id).child('p1').val()).child('winner').val() === newData.val()) && (root.child('ranked').child($season).child('matches').child($id).child('reports').child(root.child('ranked').child($season).child('matches').child($id).child('p2').val()).child('winner').val() === newData.val())) || ((root.child('ranked').child($season).child('matches').child($id).child('reports').child(root.child('ranked').child($season).child('matches').child($id).child('p1').val()).child('winner').val() === newData.val()) && (!root.child('ranked').child($season).child('matches').child($id).child('reports').child(root.child('ranked').child($season).child('matches').child($id).child('p2').val()).exists()) && ((root.child('ranked').child($season).child('matches').child($id).child('accept').child(root.child('ranked').child($season).child('matches').child($id).child('p1').val()).exists()) && (root.child('ranked').child($season).child('matches').child($id).child('accept').child(root.child('ranked').child($season).child('matches').child($id).child('p2').val()).exists())) && (root.child('ranked').child($season).child('matches').child($id).child('reports').child(root.child('ranked').child($season).child('matches').child($id).child('p1').val()).child('at').val() + 180000 < now)) || ((root.child('ranked').child($season).child('matches').child($id).child('reports').child(root.child('ranked').child($season).child('matches').child($id).child('p2').val()).child('winner').val() === newData.val()) && (!root.child('ranked').child($season).child('matches').child($id).child('reports').child(root.child('ranked').child($season).child('matches').child($id).child('p1').val()).exists()) && ((root.child('ranked').child($season).child('matches').child($id).child('accept').child(root.child('ranked').child($season).child('matches').child($id).child('p1').val()).exists()) && (root.child('ranked').child($season).child('matches').child($id).child('accept').child(root.child('ranked').child($season).child('matches').child($id).child('p2').val()).exists())) && (root.child('ranked').child($season).child('matches').child($id).child('reports').child(root.child('ranked').child($season).child('matches').child($id).child('p2').val()).child('at').val() + 180000 < now)))"
+            },
+            "applied": {
+              "$a": {
+                ".write": "(auth != null) && (!data.exists()) && ((root.child('ranked').child($season).child('matches').child($id).child('p1').val() === auth.uid) || (root.child('ranked').child($season).child('matches').child($id).child('p2').val() === auth.uid)) && ((root.child('ranked').child($season).child('matches').child($id).child('p1').val() === $a) || (root.child('ranked').child($season).child('matches').child($id).child('p2').val() === $a))",
+                ".validate": "(newData.val() === true) && (newData.parent().parent().parent().parent().child('players').child($a).child('last').val() === $id)"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
         }
       }
     }

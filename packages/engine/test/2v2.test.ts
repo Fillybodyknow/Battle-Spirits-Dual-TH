@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadAllCards } from '@bs/cards';
 import { applyAction, createGame, payableCost, type Action, type GameState, type PlayerId, type Seat } from '../src';
 import { zonesOf } from '../src/seats';
+import { actorSeats } from '../src/bot';
 import { conditionHolds, currentBp } from '../src/rules';
 
 /** โหมด 2VS2 (กติกา 15): สนามร่วม แยกโซนส่วนตัว เล่นพร้อมกันในเทิร์นทีม */
@@ -421,6 +422,34 @@ describe('2VS2', () => {
     s = act(s, { type: 'choose', player: 'p1', pick: 1 });
     expect(z(s, 'p2', 1).trashCards).toContain(top1);
     expect(z(s, 'p2', 0).deck[0]).toBe(top0);
+  });
+
+  it('Trigger Counter: การ์ดในมือของคู่แข่งคนที่ 2 ตอบ U Trigger ที่ฮิตได้ (คำถามไปที่นั่งนั้น · ผู้เล่นรายงาน 86.10.3)', () => {
+    for (const opened of [0, 1] as const) {
+      let s = setup();
+      const src = z(s, 'p1', 0).hand.shift()!;
+      s.cards[src]!.cardNo = no('อัลติเมท ดรากซอรัส');
+      s.players.p1.field.push(src);
+      for (const c of z(s, 'p1', 0).reserve.filter((x) => !s.cores[x]!.isSoul).slice(0, 3)) {
+        z(s, 'p1', 0).reserve.splice(z(s, 'p1', 0).reserve.indexOf(c), 1);
+        s.cards[src]!.cores.push(c);
+      }
+      // คู่แข่งคนที่ 2 (ที่นั่ง 1) ถือไฮเพรสเชอร์ (Trigger Counter) · คนที่ 1 ไม่มี
+      const tc = z(s, 'p2', 1).hand[0]!;
+      s.cards[tc]!.cardNo = no('ไฮเพรสเชอร์');
+      s.queue = [{ controller: 'p1', sourceId: src, steps: [{ do: 'uTrigger', then: [{ do: 'draw', count: 1 }] }], paidWithSoul: false, trashWhenDone: false }];
+      s = act(s, { type: 'endMain', player: 'p1' });
+      s = act(s, { type: 'choose', player: 'p1', pick: opened });
+      expect(s.choice?.player).toBe('p2');
+      expect((s.choice as { options: string[] }).options).toEqual(['ใช้ Trigger Counter: ไฮเพรสเชอร์', 'ไม่ใช้ Trigger Counter']);
+      expect(actorSeats(s)).toEqual([1]);
+      // ไม่ใช้ = ผลฮิตทำงานตามปกติ (เจ้าของ U Trigger จั่ว)
+      const hand = z(s, 'p1', 0).hand.length;
+      s = act(s, { type: 'choose', player: 'p2', seat: 1, pick: 1 });
+      // 2VS2: ผลฮิต "จั่ว" ถามว่าใครจั่ว
+      s = act(s, { type: 'choose', player: 'p1', pick: 0 });
+      expect(z(s, 'p1', 0).hand.length).toBe(hand + 1);
+    }
   });
 
   it('ป้องกัน: คนใดคนหนึ่งประกาศป้องกัน = ทีมป้องกัน (โหวตไม่ป้องกันที่ค้างอยู่ถูกล้าง)', () => {

@@ -5,7 +5,6 @@ import { playerLabel } from '../format';
 import { actingPlayer, chainEntries, db, isFxBlocking, partnerName, useGame, viewPlayer } from '../store';
 import { CardFace } from './CardFace';
 import { CardInspector } from './CardInspector';
-import { CardZoom } from './CardZoom';
 import { GameLog } from './GameLog';
 import { seatKey } from '../online/transport';
 import { Icon } from './Icon';
@@ -146,8 +145,7 @@ export function FloatingInspector({ enabled }: { enabled: boolean }) {
     const k = s.state.choice?.kind;
     return k === 'payCost' || k === 'placeCores' || k === 'distribute';
   });
-  // จอสัมผัส: กดค้าง = หน้าซูมเต็มจอแบบ Master Duel (ข้อเสนอผู้เล่น · ใช้ได้แม้ปิดแผง "ดูการ์ด")
-  if (touch) return touchInspected && !coreBusy ? <CardZoom cardId={touchInspected} /> : null;
+  // จอสัมผัส = มาตรฐานเดียวกับคอม (เจ้าของโปรเจกต์กำหนด 86.10.4): กดค้าง = แผงรายละเอียดลอยมุมซ้ายบน (เห็นสนามไปด้วย) · แตะภาพการ์ดในแผง = หน้าขยายเต็มจอ (CardSheet)
   const show = enabled && !!shown && !coreBusy;
   if (!show) return null;
   const sticky = touch || (!!pinned && !hovered);

@@ -46,7 +46,8 @@ export function useSeatLevel(p: PlayerId): number | null {
 /**
  * แผง EXP ในหน้าผลการดวล: +EXP แล้วหลอดวิ่งจากค่าเดิมไปค่าใหม่ (ผ่านหลายเลเวลได้) · ขึ้นเลเวล = ป้าย LEVEL UP!
  */
-export function ExpGain({ award }: { award: ExpAward }) {
+/** @param className แทนกรอบเดิม (หน้าผลการดวล: อยู่ในแผง LEVEL & EXP) */
+export function ExpGain({ award, className }: { award: ExpAward; className?: string }) {
   const from = levelOf(award.before);
   const to = levelOf(award.after);
   // เฟรมของหลอด: เลเวลที่กำลังแสดง + สัดส่วน (เริ่มที่ค่าเดิม)
@@ -74,7 +75,7 @@ export function ExpGain({ award }: { award: ExpAward }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [award.key]);
   return (
-    <div className="flex w-[min(80vw,520px)] flex-col gap-1.5 rounded-xl bg-black/60 px-5 py-3 ring-1 ring-white/10" style={{ animation: 'fx-slide-up 0.45s 0.2s ease-out both' }}>
+    <div className={`flex flex-col gap-1.5 ${className ?? 'w-[min(80vw,520px)] rounded-xl bg-black/60 px-5 py-3 ring-1 ring-white/10'}`} style={{ animation: 'fx-slide-up 0.45s 0.2s ease-out both' }}>
       <div className="flex items-center gap-3">
         <LevelChip level={shown.level} className="text-lg" />
         {up && (

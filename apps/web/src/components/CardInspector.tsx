@@ -2,12 +2,14 @@ import { isEn, t } from '../i18n';
 import { cardName, effectText, familyName } from '../i18n/cards';
 import { rarityOf, type CardDef, type SymbolColor, type TextEffect } from '@bs/cards';
 import { baseCost, bpOf, braveBpFor, cardLevel, currentBp, imagineSide, isImagine, payableCost, type GameState } from '@bs/engine';
-import { cardArt, GEM_IMG, IMG } from '../assets';
+import { cardArt, GEM_IMG, IMG, REDUCE_IMG } from '../assets';
 import { braveBanner, braveText, COLOR_BG, COLOR_LABEL, RARITY_BADGE, TYPE_LABEL, playerLabel } from '../format';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { actingPlayer, db, useGame, hiddenFrom, resolvingEffect } from '../store';
 import { CardBack, CardFace } from './CardFace';
 import { CoreRow } from './Core';
+import { CardSheet } from './CardSheet';
+import { create } from 'zustand';
 import { useLastInputTouch, useTouchInspected } from '../touch';
 
 type Place = 'hand' | 'field' | 'trash' | 'burst' | 'deck' | 'advent' | 'other';
@@ -94,9 +96,9 @@ function UEmblem({ letter }: { letter: string }) {
 }
 
 const ULT_COLORS = '(?:แดง|ม่วง|เขียว|ขาว|เหลือง|ฟ้า)';
-const ULT_RE = new RegExp(`^(Double U Trigger|U Trigger|U Draw Blade|U Hand)((?: : ${ULT_COLORS}(?:/${ULT_COLORS})*)?)\\s*([\\s\\S]*)$`);
+const ULT_RE = new RegExp(`^(Triple U Trigger|Double U Trigger|U Trigger|U Draw Blade|U Hand)((?: : ${ULT_COLORS}(?:/${ULT_COLORS})*)?)\\s*([\\s\\S]*)$`);
 const ULT_COLORS_EN = '(?:Red|Purple|Green|White|Yellow|Blue)';
-const ULT_RE_EN = new RegExp(`^(Double U Trigger|U Trigger|U Draw Blade|U Hand)((?: ?: ?${ULT_COLORS_EN}(?:/${ULT_COLORS_EN})*)?)\\s*([\\s\\S]*)$`);
+const ULT_RE_EN = new RegExp(`^(Triple U Trigger|Double U Trigger|U Trigger|U Draw Blade|U Hand)((?: ?: ?${ULT_COLORS_EN}(?:/${ULT_COLORS_EN})*)?)\\s*([\\s\\S]*)$`);
 
 /** แยกบรรทัดที่ขึ้นต้นด้วยความสามารถอัลติเมท: ชื่อ (+ สี) · จังหวะ (ข้อความก่อน ":" แรก) · เอฟเฟกต์ */
 export function splitUltimate(text: string): { name: string; letter: string; timing: string | null; rest: string } | null {
@@ -104,15 +106,56 @@ export function splitUltimate(text: string): { name: string; letter: string; tim
   const m = (en ? ULT_RE_EN : ULT_RE).exec(text);
   if (!m) return null;
   const name = m[1]! + (m[2] ?? '');
-  const letter = m[1] === 'Double U Trigger' ? 'W' : 'U';
+  const letter = m[1] === 'Triple U Trigger' ? 'T' : m[1] === 'Double U Trigger' ? 'W' : 'U';
   const body = m[3] ?? '';
   // U Hand ไม่มีจังหวะ · ที่เหลือ = "เมื่ออัลติเมทนี้โจมตี: เอฟเฟกต์" (อังกฤษ = "(When Attacking): …" / "[Your Attack Step]: …")
   const t = m[1] === 'U Hand' ? null : en ? /^[([]([^)\]]+)[)\]]\s*:?\s*([\s\S]*)$/.exec(body) : /^((?:เมื่อ|แอทแท็คสเต็ป)[^:]*?):\s*([\s\S]*)$/.exec(body);
   return { name, letter, timing: t ? t[1]!.trim() : null, rest: t ? t[2]! : body };
 }
 
-/** ข้อความเอฟเฟกต์ทั่วไป · บรรทัดที่ขึ้นต้นด้วยความสามารถอัลติเมท = ป้ายแบบการ์ดจริง (ตามภาพที่เจ้าของโปรเจกต์ส่งมา) */
+/**
+ * เว้นบรรทัดแบบการ์ดจริง (เจ้าของโปรเจกต์ส่งภาพ 86.11.0): "Critical Hit :" / "Double Hit :" / "Triple Hit :" ขึ้นบรรทัดใหม่
+ * คำอธิบายท้ายบรรทัด "(U Trigger : …)" / "(Double / Triple / XU Trigger : …)" = บรรทัดของตัวเอง ตัวเล็กจาง
+ * Rush / Six Heaven Rush: "Rush : เงื่อนไข <เจ็ม>" ขึ้นบรรทัดใหม่เป็นแถบดำ · คำอธิบาย "(เมื่อมีเจ็ม…ทำงาน)" บรรทัดเล็กจาง · แต่ละขั้น "(เจ็ม…): …" บรรทัดใหม่
+ */
+const HIT_BREAK = /(?<=[.)]\s*)(?=(?:Critical|Double|Triple) Hit\s*:|(?:Six Heaven )?Rush\s*:\s*เงื่อนไข|\(เจ็ม[^()]*\)\s*:)/;
+const RUSH_HEAD = /^((?:Six Heaven )?Rush\s*:\s*เงื่อนไข\s*<[^>]+>(?:\s*(?:\/|หรือ)\s*<[^>]+>)*)\s*(\(เมื่อมี[^()]*\))?\s*/;
+
+/** แถว Rush: แถบดำ "Rush : เงื่อนไข <เจ็ม>" + คำอธิบายเล็กจาง (ตามการ์ดจริง 連鎖：条件《…シンボル》) */
+function RushLine({ text }: { text: string }) {
+  const m = RUSH_HEAD.exec(text);
+  if (!m) return <AbilityTextLine text={text} />;
+  const rest = text.slice(m[0].length).trim();
+  return (
+    <>
+      <span data-rush-head className="inline-block rounded-sm bg-black px-2 py-px font-black text-white ring-1 ring-white/25">
+        <EffectText text={m[1]!} />
+      </span>
+      {m[2] && <span className="mt-0.5 block text-[0.85em] leading-snug text-slate-400">{m[2]}</span>}
+      {rest && <span className="mt-0.5 block"><AbilityTextLine text={rest} /></span>}
+    </>
+  );
+}
+const U_NOTE = /\s*(\((?:Triple |Double |X)?U ?Trigger\s*:[^()]*(?:\([^()]*\)[^()]*)*\))\s*$/;
 export function AbilityText({ text }: { text: string }) {
+  const note = U_NOTE.exec(text);
+  const main = note ? text.slice(0, note.index) : text;
+  const parts = main.split(HIT_BREAK);
+  if (parts.length === 1 && !note) return RUSH_HEAD.test(text) ? <RushLine text={text} /> : <AbilityTextLine text={text} />;
+  return (
+    <>
+      {parts.map((p, i) => (
+        <span key={i} className={i ? 'mt-1 block' : 'block'}>
+          {RUSH_HEAD.test(p.trim()) ? <RushLine text={p.trim()} /> : <AbilityTextLine text={p.trim()} />}
+        </span>
+      ))}
+      {note && <span className="mt-1 block text-[0.85em] leading-snug text-slate-400"><EffectText text={note[1]!} /></span>}
+    </>
+  );
+}
+
+/** ข้อความเอฟเฟกต์ 1 ช่วง · บรรทัดที่ขึ้นต้นด้วยความสามารถอัลติเมท = ป้ายแบบการ์ดจริง (ตามภาพที่เจ้าของโปรเจกต์ส่งมา) */
+function AbilityTextLine({ text }: { text: string }) {
   // XU Trigger กลางบรรทัด ("…ทำ XU Trigger. XU Trigger : เมื่อ XU Trigger ฮิต, …") = ขึ้นป้ายใหม่แบบการ์ดจริง
   // (ข้อความอธิบายท้ายบรรทัด "(U Trigger / XU Trigger : …)" ไม่นับ: ต้องตามหลัง ". ")
   const en = enText(text);
@@ -139,6 +182,96 @@ export function AbilityText({ text }: { text: string }) {
         );
       })}
     </>
+  );
+}
+
+/**
+ * จังหวะของเอฟเฟกต์ที่ขึ้นต้นข้อความ ("เทิร์นของเรา:" / "แอทแท็คสเต็ปของคู่แข่ง:" / "เมื่อสปิริตนี้ถูกอัญเชิญ:" ฯลฯ) → ย้ายไปเป็นป้าย [ ] ถัดจากป้ายเลเวล
+ * แบบ 『…』 บนการ์ดจริง (เจ้าของโปรเจกต์ขอ 86.10.4) · รองรับคำนำหน้าโซน ("การ์ดสปิริตนี้ในมือ:" = คงไว้ในข้อความ) / คีย์เวิร์ดหน้าจังหวะ ("Seal เมื่อ…:") / "Flash " หน้าจังหวะ
+ * ข้อความภาษาอังกฤษ / ไม่ขึ้นต้นด้วยจังหวะ = null (แสดงแบบเดิม)
+ */
+const ZONE_RE = /^([^:.]{2,40}?(?:ในมือ|บนมือ|ในแทรช|นอกมือ|ที่เซ็ทอยู่)|ระหว่าง ?Seal|ขณะรวมร่าง)\s*:\s*/;
+const TIMING_RE = /^((?:\[[^\]]{2,12}\]\s*)?(?:[A-Z][\w-]*(?:\s[A-Z][\w-]*)?(?:\s*:\s*[^:]{1,25}?)?\s+){0,2}?)(Flash\s+)?((?:แอทแท็ค|เมน|เอนด์|ดรอว์|รีเฟรช|คอร์|สตาร์ท)สเต็ปของ(?:เรา|คู่แข่ง|ผู้เล่นทุกคน)|เทิร์นของ(?:เรา|คู่แข่ง)|เมื่อ[^:.,]{2,60}?)\s*:\s*/;
+export type TimingSplit = { keyword: string; flash: boolean; timings: string[]; body: string };
+export function timingSplit(text: string): TimingSplit | null {
+  let zone = '';
+  let rest = text;
+  const z = ZONE_RE.exec(rest);
+  if (z && TIMING_RE.test(rest.slice(z[0].length))) {
+    zone = rest.slice(0, z[0].length);
+    rest = rest.slice(z[0].length);
+  }
+  const out: TimingSplit = { keyword: '', flash: false, timings: [], body: '' };
+  for (let i = 0; i < 2; i++) {
+    const m = TIMING_RE.exec(rest);
+    if (!m || (i > 0 && (m[1] || m[2]))) break;
+    if (i === 0) {
+      // "Flash Thunder Soar เมื่อ…" = ป้าย Flash + ชื่อความสามารถ (Flash ไม่ใช่ส่วนของชื่อ)
+      const kw = m[1]!.trim();
+      out.flash = !!m[2] || /^Flash\b/.test(kw);
+      out.keyword = kw.replace(/^Flash\s*/, '');
+    }
+    out.timings.push(m[3]!.trim());
+    rest = rest.slice(m[0].length);
+  }
+  if (out.timings.length === 0) return null;
+  out.body = zone + rest;
+  return out;
+}
+
+/** ป้ายจังหวะ [ ] ถัดจากป้ายเลเวล (+ คีย์เวิร์ดหน้าจังหวะ / Flash ที่ไม่มีป้าย Flash อยู่แล้ว) */
+export function TimingChips({ ts, flashShown }: { ts: TimingSplit; flashShown: boolean }) {
+  return (
+    <>
+      {ts.flash && !flashShown && <span className="rounded bg-indigo-600 px-1 text-[10px] font-bold text-white">Flash</span>}
+      {/* ชื่อความสามารถหน้าจังหวะ: แสดงแบบเดียวกับในข้อความ (กล่องดำ / ป้าย Seal / [รวมร่าง]) */}
+      {ts.keyword && (
+        <span className="font-black text-white">
+          <EffectText text={ts.keyword} />
+        </span>
+      )}
+      {ts.timings.map((x) => (
+        <span key={x} data-timing-chip className="rounded bg-black/40 px-1.5 text-[11px] leading-snug font-bold text-amber-100 ring-1 ring-amber-300/40">
+          [{x}]
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** หัวบรรทัดความสามารถอัลติเมทที่มีจังหวะ (U Trigger ฯลฯ): ชื่อจาก TimingSplit.keyword · ไม่ใช่ = null */
+export function ultOf(ts: TimingSplit | null): { letter: string; top: string; bottom: string; colors: string } | null {
+  if (!ts) return null;
+  const m = /^(XU Trigger|Triple U Trigger|Double U Trigger|U Trigger|U Draw Blade)((?:\s*:\s*.+)?)$/.exec(ts.keyword);
+  if (!m) return null;
+  // ภาษาอังกฤษตายตัวทั้งสองภาษา (เจ้าของโปรเจกต์ขอ 86.11.0 · แบบ "アルティメット / トリガー" บนการ์ด)
+  const [top, bottom] = m[1] === 'Triple U Trigger' ? ['TRIPLE ULTIMATE', 'TRIGGER'] : m[1] === 'Double U Trigger' ? ['DOUBLE ULTIMATE', 'TRIGGER'] : m[1] === 'XU Trigger' ? ['X ULTIMATE', 'TRIGGER'] : m[1] === 'U Draw Blade' ? ['ULTIMATE', 'DRAW BLADE'] : ['ULTIMATE', 'TRIGGER'];
+  return { letter: m[1] === 'Triple U Trigger' ? 'T' : m[1] === 'Double U Trigger' ? 'W' : m[1] === 'XU Trigger' ? 'X' : 'U', top, bottom, colors: (m[2] ?? '').replace(/^\s*:\s*/, '') };
+}
+
+/**
+ * ป้าย U Trigger แบบบนการ์ดจริง (เจ้าของโปรเจกต์ส่งภาพ 86.11.0 · "แค่ป้าย U Trigger"): ช่องตัดเฉียง พื้นดำไล่แดง
+ * ตัว U เหลืองทองขอบดำ + "อัลติเมท" ขาวเล็ก / "ทริกเกอร์" เหลืองใหญ่ขอบดำ · เลเวลและจังหวะยังเป็นป้ายแบบเดิมถัดไป
+ */
+export function UltBadge({ u }: { u: NonNullable<ReturnType<typeof ultOf>> }) {
+  const ink = (w: number) => `-${w}px -${w}px 0 #000, ${w}px -${w}px 0 #000, -${w}px ${w}px 0 #000, ${w}px ${w}px 0 #000, 0 ${w}px 0 #000, 0 -${w}px 0 #000, ${w}px 0 0 #000, -${w}px 0 0 #000`;
+  const cut = 'polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%)';
+  return (
+    <span data-ult-badge className="inline-flex shrink-0 bg-black p-[2px] drop-shadow-[0_1px_2px_rgba(0,0,0,0.7)]" style={{ clipPath: cut }} title={u.colors ? `${u.top}${u.bottom} : ${u.colors}` : undefined}>
+      <span className="flex items-center gap-1 bg-[linear-gradient(100deg,#000_0%,#1a0303_30%,#7f1d1d_62%,#dc2626_100%)] py-px pr-4 pl-1" style={{ clipPath: cut }}>
+        <span className="py-px pr-1 pl-0.5 text-[24px] leading-none font-black italic" style={{ backgroundImage: 'linear-gradient(180deg,#fffbeb 0%,#fde047 40%,#eab308 75%,#a16207 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(1.5px 0 0 #000) drop-shadow(-1.5px 0 0 #000) drop-shadow(0 1.5px 0 #000) drop-shadow(0 -1.5px 0 #000)' }}>
+          {u.letter}
+        </span>
+        <span className="flex flex-col leading-[1.05]">
+          <span className="text-[8px] font-black tracking-wide text-white" style={{ textShadow: ink(0.6) }}>
+            {u.top}
+          </span>
+          <span className="text-[14px] font-black tracking-wide text-yellow-300 italic" style={{ textShadow: ink(1) }}>
+            {u.bottom}
+          </span>
+        </span>
+      </span>
+    </span>
   );
 }
 
@@ -296,6 +429,25 @@ function GrantedFromBraves({ hostId }: { hostId: string }) {
  * ตำแหน่งป้ายเงื่อนไขรวมร่างในรายการเอฟเฟกต์ แบบการ์ดเบรฟจริง: เอฟเฟกต์ [Lv] ของการ์ดเอง → ป้าย → เอฟเฟกต์ [รวมร่าง] ที่ผู้รวมร่างได้รับ
  * = ก่อนบรรทัด granted บรรทัดแรก (ไม่มี = ท้ายสุด) · ไม่ใช่การ์ดเบรฟ = -1
  */
+/**
+ * หัวบรรทัดของเอฟเฟกต์ (เลเวล + จังหวะ + ป้ายอื่น) เป็นข้อความเทียบได้ · หัวแบบพิเศษ (Accel / Advent / U Trigger / Burst ฯลฯ) = null
+ * บรรทัดที่ติดกันหัวเหมือนกัน = แสดงหัวครั้งเดียวแบบการ์ดจริง (เช่น ก็อด-เซคส์ Lv3『เทิร์นของเรา』 สองข้อ · เจ้าของโปรเจกต์ขอ 86.11.0)
+ */
+function effectHeadKey(def: CardDef, i: number): string | null {
+  const raw = def.effects[i] as TextEffect | undefined;
+  if (!raw) return null;
+  const e = shownEffect(def, raw, i);
+  if (e.timing || accelSplit(e) || adventSplit(e)) return null;
+  const ts = timingSplit(e.text);
+  if (!ts || ultOf(ts)) return null;
+  return JSON.stringify([e.levels ?? [], ts.timings, ts.keyword, ts.flash, e.keyword ?? '', !!e.flash, !!e.granted, !!e.hand, !!e.whileBraved, e.side ?? '']);
+}
+export function sameHeadAsPrev(def: CardDef, i: number): boolean {
+  if (i === 0 || braveSectionAt(def) === i) return false;
+  const k = effectHeadKey(def, i);
+  return k !== null && k === effectHeadKey(def, i - 1);
+}
+
 export function braveSectionAt(def: CardDef): number {
   if (!braveText(def.braveCondition)) return -1;
   const effects = def.effects as TextEffect[];
@@ -378,13 +530,18 @@ const KEYWORDS = [
   'Summon Bolt', 'True-Rage', 'Rage', 'Assault', 'Charge', 'Poison Blade', 'Holy Life', 'Solo Part', 'Showdown', 'Crush', 'Kagemusha', 'Soul Drive', 'Bunshin',
   'Destructive Curse', 'Curse', 'Giant Draw Blade', 'U Draw Blade', 'Consecutive Blade', 'Infinite Blade', 'U Hand', 'Brilliant', 'Brilliance', 'Immortality', 'Ultimate Energy',
   'Ultimate-Evolution', 'True-Evolution', 'Evolution', 'Tribute', 'On Stage', 'My Unit', 'Catalyze', 'Trigger Counter', 'Soul Quick', 'Quick', 'Dispersion', 'Soul Burst',
+  // ชื่อที่เคยครอบไม่หมด / ไม่มีกล่อง (ไล่ตรวจการ์ดทุกใบ 86.10.4 · เจ้าของโปรเจกต์ขอ)
+  'True - Consecutive Blade', 'Triple U Trigger', 'Triple Hit', 'Thunder Quick', 'Thunder Soar', 'Curse Bind', 'Curse Song', 'Friend', 'Mealtiply', 'Constellation Seal',
+  'Double Drive', 'Draw Blade', 'Soar', 'Stampede', 'Bombardment', 'Fortress', 'Plunder', 'Leap', 'Divine Strike', 'God Army', 'Super Seal', 'Flaming Run The Distance', 'Run The Distance', 'Shield',
 ].sort((a, b) => b.length - a.length);
 const COLOR_TH = '(?:แดง|ม่วง|เขียว|ขาว|เหลือง|ฟ้า)';
 const COLOR_EN = '(?:Red|Purple|Green|White|Yellow|Blue)';
 // " : " หรือ ": " (ไฟล์การ์ดเขียนทั้งสองแบบ เช่น "Catalyze: ทุกสี") · ข้อความอังกฤษ: "Ultra Shield: Red/Blue"
-const KW_VALUE = `(?: ?: (?:${COLOR_TH}(?:/${COLOR_TH})*|${COLOR_EN}(?:/${COLOR_EN})*|ทุกสี|เปลี่ยนแปลง|∞|\\d+|คอสต์\\d+(?:[-/]\\d+)?))?`;
-const KW_SRC = `\\b(?:${KEYWORDS.map((k) => k.replace(/[-]/g, '\\-')).join('|')})\\b${KW_VALUE}`;
-const KEYWORD_ONLY_RE = new RegExp(`^${KW_SRC}$`);
+// คอสต์: "คอสต์3/4" (Summon Bolt) · "คอสต์ 5/7/9" / "คอสต์ ไม่เกิน 3" / "คอสต์ตั้งแต่ 7" (Friend) · "คอสต์ไม่เกิน 4" (Mealtiply)
+const KW_VALUE = `(?: ?: (?:${COLOR_TH}(?:/${COLOR_TH})*|${COLOR_EN}(?:/${COLOR_EN})*|ทุกสี|เปลี่ยนแปลง|∞|\\d+|คอสต์ ?\\d+(?:[-/]\\d+)*|คอสต์ ?(?:ไม่เกิน|ตั้งแต่) ?\\d+))?`;
+// Immortality / Spirit Soul: ค่า = เผ่า/ประเภทเป็นคำไทย 1 คำ ("Immortality: ผีอมตะ" / "Spirit Soul : อัลติเมท") · ใส่ไว้หน้าสุดให้จับก่อนชื่อเปล่า
+const KW_SRC = `\\b(?:Immortality|Spirit Soul) ?: [ก-๙]+|\\b(?:${KEYWORDS.map((k) => k.replace(/[-]/g, '\\-')).join('|')})\\b${KW_VALUE}`;
+const KEYWORD_ONLY_RE = new RegExp(`^(?:${KW_SRC})$`);
 const SPLIT_RE = new RegExp(`(\\[[^\\]]+\\]|\\(โซลคอร์\\)|โซลคอร์|<เจ็ม[^>]*>|\\(เจ็ม${COLOR_TH}(?: \\d+ เม็ด)?\\)|ระหว่าง Seal|During Seal|\\bSeal\\b|\\bAccel\\b|${KW_SRC})`, 'g');
 
 /**
@@ -463,6 +620,9 @@ const REDUCE_FILL: Record<SymbolColor, string> = {
 
 /** สัญลักษณ์ลดคอสต์: รูปทรงจาก assets/images/app/gem_symbol ของสีนั้น ทาสีอ่อนล้วน + กรอบขาว (ไม่มีภาพ = วงกลม) */
 function ReduceGem({ color }: { color: SymbolColor }) {
+  // ภาพสัญลักษณ์ลดคอสต์ (assets/images/app/gem_reduce_symbol · เจ้าของโปรเจกต์ขอ 86.10.4) · ไม่มีภาพของสีนั้น = รูปทรงเจ็มทาสีแบบเดิม
+  const img = REDUCE_IMG[color];
+  if (img) return <img src={img} alt="" title={COLOR_LABEL[color]} className="inline-block h-3.5 w-3.5 shrink-0 object-contain" draggable={false} />;
   const src = GEM_IMG[color];
   const mask = src ? { maskImage: `url(${src})`, WebkitMaskImage: `url(${src})`, maskSize: 'contain', WebkitMaskSize: 'contain', maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat', maskPosition: 'center', WebkitMaskPosition: 'center' } : {};
   const shape = src ? '' : 'rounded-full';
@@ -749,6 +909,37 @@ function Stat({ icon, iconClass, children, title }: { icon: string; iconClass: s
 
 /** แผงรายละเอียดการ์ด: ชี้การ์ดเพื่อดู คลิกเพื่อปักไว้ */
 /** zoom = หน้าซูมการ์ด (CardZoom · จอสัมผัส): ไม่มีภาพการ์ดเล็ก (ภาพใหญ่อยู่ซ้ายแล้ว) + ข้อความเอฟเฟกต์อ่านง่ายขึ้น */
+/** หน้าขยายการ์ดในเกม: การ์ดที่เปิดอยู่ (แตะภาพในแผงรายละเอียด) · แยกจาก hover/pin = ไม่ปิดเองตอนเมาส์ออกจากการ์ด */
+export const useCardSheet = create<{ id: string | null }>(() => ({ id: null }));
+
+/**
+ * หน้าขยายการ์ดในเกม (CardSheet + สถานะบนสนาม): ไฮไลต์เลเวลตอนนี้ · แถว เจ้าของ / ที่อยู่ / Lv / BP · กล่อง "ได้รับจากเบรฟ"
+ * การ์ดคว่ำของอีกฝ่าย (มือ / Burst ที่ไม่ได้วางแสดง) = ไม่เปิด
+ */
+export function InGameCardSheet({ cardId, onClose }: { cardId: string; onClose: () => void }) {
+  const state = useGame((s) => s.state);
+  const card = state.cards[cardId];
+  if (!card) return null;
+  const place = whereIs(state, cardId);
+  const shownOut = (state.shownCards ?? []).includes(cardId);
+  if ((place === 'hand' || place === 'burst') && !shownOut && hiddenFrom(useGame.getState(), card.owner)) return null;
+  const def = db.get(card.cardNo);
+  const onField = place === 'field';
+  const level = onField ? cardLevel(state, db, cardId) : null;
+  const spirit = def.type !== 'nexus' && def.type !== 'magic';
+  const bp = onField && spirit ? currentBp(state, db, cardId) : null;
+  const status = [playerLabel(card.owner), PLACE_LABEL[place], level !== null ? `Lv${level}` : null, bp !== null ? `BP ${bp.toLocaleString()}` : null, onField ? t('คอร์ {n}', { n: card.cores.length }) : null]
+    .filter(Boolean)
+    .join(' · ');
+  return <CardSheet def={def} level={level} status={status} extra={onField && card.braves.length > 0 ? <GrantedFromBraves hostId={cardId} /> : undefined} onClose={onClose} />;
+}
+
+/** ตัววางหน้าขยายการ์ดในเกม (App ข้าง FloatingInspector) */
+export function InGameCardSheetHost() {
+  const id = useCardSheet((s) => s.id);
+  return id ? <InGameCardSheet cardId={id} onClose={() => useCardSheet.setState({ id: null })} /> : null;
+}
+
 export function CardInspector({ zoom = false }: { zoom?: boolean } = {}) {
   const state = useGame((s) => s.state);
   const hovered = useGame((s) => s.hovered);
@@ -861,13 +1052,17 @@ export function CardInspector({ zoom = false }: { zoom?: boolean } = {}) {
       <div className="flex gap-3 p-3">
         {!zoom && (
         <div className="w-32 shrink-0">
-          {art ? (
-            <img src={art} alt={name} className="w-full rounded-md shadow-lg" draggable={false} />
-          ) : (
-            <div className="h-44">
-              <CardFace def={def} level={level ?? undefined} />
-            </div>
-          )}
+          {/* แตะภาพ = หน้าขยายการ์ด (CardSheet) */}
+          <button type="button" className="group relative block w-full cursor-zoom-in" onClick={() => useCardSheet.setState({ id: card.id })} title={t('แตะเพื่อดูการ์ดเต็มใบ')}>
+            {art ? (
+              <img src={art} alt={name} className="w-full rounded-md shadow-lg" draggable={false} />
+            ) : (
+              <div className="h-44">
+                <CardFace def={def} level={level ?? undefined} />
+              </div>
+            )}
+            <span className="pointer-events-none absolute right-1 bottom-1 rounded-full bg-black/70 px-1.5 py-px text-[10px] font-bold text-white opacity-80 ring-1 ring-white/30 group-hover:opacity-100">{t('ขยาย')}</span>
+          </button>
         </div>
         )}
         {/* หน้าซูม: ค่าสถานะเรียงแถวเดียว (ไม่มีภาพเล็กข้างซ้ายแล้ว · เหลือพื้นที่ให้ข้อความเอฟเฟกต์) */}
@@ -1005,18 +1200,28 @@ export function CardInspector({ zoom = false }: { zoom?: boolean } = {}) {
     const hot = firing.includes(i);
     const accel = accelSplit(e);
     const advent = adventSplit(e);
+    const ts = !e.timing && !accel && !advent ? timingSplit(e.text) : null;
+    const ult = ultOf(ts);
+    // หัวเหมือนบรรทัดก่อนหน้า = ต่อกันใต้หัวเดิม (ยังแสดงหัวถ้ามีป้ายกำลังทำงาน / ทำเอง)
+    const cont = sameHeadAsPrev(def, i) && !hot && auto;
     return (
       <div
         key={i}
         ref={hot && firing[0] === i ? firingRef : undefined}
-        className={`${hot ? 'effect-firing -mx-1.5 rounded-lg px-1.5 py-1' : active ? '' : zoom ? 'opacity-60' : 'opacity-45'} ${zoom ? 'border-b border-white/10 pb-3 last:border-b-0' : ''}`}
+        className={`${hot ? 'effect-firing -mx-1.5 rounded-lg px-1.5 py-1' : active ? '' : zoom ? 'opacity-60' : 'opacity-45'} ${zoom ? 'border-b border-white/10 pb-3 last:border-b-0' : ''} ${cont ? (zoom ? '-mt-3' : '-mt-2') : ''}`}
       >
-        <div className="mb-0.5 flex flex-wrap items-center gap-1">
+        {/* แผงลอยแคบ: ป้ายหัวบรรทัดตัวหนา ใหญ่ขึ้นพอดีแผง (หน้าขยาย zoom = ใหญ่เท่าข้อความ) */}
+        <div hidden={cont} className={`mb-0.5 flex flex-wrap items-center gap-1 [&>span.rounded]:font-black ${zoom ? '[&>span.rounded]:px-1.5 [&>span.rounded]:text-[15px] [&>span.rounded]:leading-snug' : '[&>span.rounded]:text-[12px] [&>span.rounded]:leading-snug'}`}>
+          {/* [รวมร่าง] / ขณะรวมร่าง อยู่หน้าเลเวลแบบบนการ์ดจริง (【合体時】/【合体中】Lv2・Lv3 · เจ้าของโปรเจกต์ขอ) */}
+          {e.granted && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">{t('ผู้รวมร่างได้รับ')}</span>}
+          {e.whileBraved && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">{t('ขณะรวมร่าง')}</span>}
+          {ult && <UltBadge u={ult} />}
           {e.levels?.map((l) => (
             <span key={l} className={`rounded px-1 text-[10px] font-bold ${level === l ? 'bg-yellow-300 text-slate-900' : 'bg-slate-700 text-slate-200'}`}>
               Lv{l}
             </span>
           ))}
+          {ts && <TimingChips ts={ult ? { ...ts, keyword: '' } : ts} flashShown={!!(e.keyword || e.flash)} />}
           {e.timing && (e.timing !== 'burst' || !splitBurst(e.text)) && (
             <span className={`rounded px-1 text-[10px] font-bold text-white ${e.timing === 'burst' ? 'bg-orange-600' : 'bg-indigo-600'}`}>
               {TIMING_LABEL[e.timing]}
@@ -1026,9 +1231,7 @@ export function CardInspector({ zoom = false }: { zoom?: boolean } = {}) {
           {!e.timing && !accel && !advent && (e.keyword || e.flash) && <FlashKeywordBadge keyword={e.keyword} />}
           {accel && <AccelHeader a={accel} />}
           {advent && <AdventHeader a={advent} />}
-          {e.granted &&<span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">{t('ผู้รวมร่างได้รับ')}</span>}
           {e.hand && <span className="rounded bg-sky-700 px-1 text-[10px] font-bold text-white">{t('บนมือ')}</span>}
-          {e.whileBraved && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">{t('ขณะรวมร่าง')}</span>}
           {hot && <span className="rounded bg-amber-400 px-1 text-[10px] font-black text-slate-900">{live ? t('กำลังทำงาน') : t('ทำงานในเหตุการณ์นี้')}</span>}
           {/* บรรทัดที่ engine ยังไม่รองรับ = เตือนว่าผู้เล่นต้องจัดการเอง (ที่ทำงานอัตโนมัติไม่ต้องมีป้าย · เจ้าของโปรเจกต์กำหนด) */}
           {!auto && (
@@ -1040,7 +1243,7 @@ export function CardInspector({ zoom = false }: { zoom?: boolean } = {}) {
         <p
           className={`${zoom ? 'text-[17px] leading-[1.85] tracking-[0.01em]' : 'text-[15px] leading-relaxed'} ${hot ? 'font-semibold text-amber-200' : active ? (zoom ? 'text-slate-50' : 'text-sky-200') : 'text-slate-300'} ${advent ? 'rounded-b-md border border-t-0 border-amber-200/60 bg-white/[0.05] px-2 py-1' : ''}`}
         >
-          {e.timing === 'burst' ? <BurstText text={e.text} /> : <AbilityText text={accel ? accel.body : advent ? advent.body : e.text} />}
+          {e.timing === 'burst' ? <BurstText text={e.text} /> : <AbilityText text={accel ? accel.body : advent ? advent.body : ts ? ts.body : e.text} />}
         </p>
       </div>
     );

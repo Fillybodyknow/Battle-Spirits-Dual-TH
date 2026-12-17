@@ -7,6 +7,7 @@ import { playerId } from '../account/account';
 import { cardArt, GEM_IMG, IMG } from '../assets';
 import { coverOf, DiamondAvatar } from './SeatAvatar';
 import { LevelChip } from './LevelBadge';
+import { RankMedal, rankName, useRankPts } from './RankMedal';
 import { ConnectingTag } from './CasualSearch';
 import { isEn, t } from '../i18n';
 
@@ -296,9 +297,23 @@ function Figure({ side, avatar, pose, mate }: { side: 'left' | 'right'; avatar?:
 }
 
 /** ป้ายเลเวลมุมบน + เส้น HUD ลากเข้ากลางจอ */
-function CornerBadge({ side, level, leaving }: { side: 'left' | 'right'; level?: number; leaving: boolean }) {
+function CornerBadge({ side, level, leaving, rankUid, season }: { side: 'left' | 'right'; level?: number; leaving: boolean; /** เกมแรงก์: เหรียญขั้นแทนป้าย LV */ rankUid?: string; season?: string }) {
   const left = side === 'left';
   const accent = ACCENT[side];
+  const rankPts = useRankPts(rankUid, season);
+  if (season && rankUid) {
+    return (
+      <div className={`pointer-events-none absolute top-[3%] ${left ? 'left-0' : 'right-0'} w-[40%]`} style={{ animation: leaving ? `${left ? 'intro-out-left' : 'intro-out-right'} 0.5s ease-in both` : 'fx-fade-in 0.5s 0.3s ease-out both' }}>
+        <svg className="absolute top-[70px] h-24 w-full" viewBox="0 0 400 96" preserveAspectRatio="none" fill="none" stroke="rgba(203,213,225,0.4)" strokeWidth="1.2" style={{ transform: left ? undefined : 'scaleX(-1)' }}>
+          <path d="M0 6 H60 L150 90 H400" />
+        </svg>
+        <div className={`absolute top-0 ${left ? 'left-[5%]' : 'right-[5%]'} flex flex-col items-center`}>
+          {rankPts === null ? <div className="h-[140px] w-[140px]" /> : <RankMedal pts={rankPts} size={140} className="drop-shadow-[0_0_18px_rgba(0,0,0,0.8)]" />}
+          {rankPts !== null && <div className="-mt-1 text-sm font-black tracking-wide text-white/90 drop-shadow">{rankName(rankPts)}</div>}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className={`pointer-events-none absolute top-[4%] ${left ? 'left-0' : 'right-0'} w-[40%]`} style={{ animation: leaving ? `${left ? 'intro-out-left' : 'intro-out-right'} 0.5s ease-in both` : 'fx-fade-in 0.5s 0.3s ease-out both' }}>
       <svg className="absolute top-[54px] h-16 w-full" viewBox="0 0 400 64" preserveAspectRatio="none" fill="none" stroke="rgba(203,213,225,0.4)" strokeWidth="1.2" style={{ transform: left ? undefined : 'scaleX(-1)' }}>
@@ -1596,6 +1611,8 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
   const winner = pregame?.winner ?? 'p1';
   // ผู้ชม: บอกชื่อผู้เล่นจากห้อง (ไม่พูดกับ "คุณ")
   const spec = !!online?.spectator;
+  // เกมแรงก์ (รอบแรก): เหรียญขั้นของทั้งสองฝ่ายที่มุมบน
+  const rankedSeason = online?.setup?.round === 1 ? online.setup.ranked?.season : undefined;
   // ดวลกับบอท: เรา = ชื่อที่ตั้ง · บอท = ชื่อคู่แข่งของด่าน
   const { botSeat, botName, playerName } = useGame.getState();
   const seatName = (p: string) =>
@@ -1700,8 +1717,8 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
 
       {stage && (
         <>
-          <CornerBadge side="left" level={fx.left.level} leaving={leaving} />
-          <CornerBadge side="right" level={fx.right.level} leaving={leaving} />
+          <CornerBadge side="left" level={fx.left.level} leaving={leaving} rankUid={fx.left.uid} season={rankedSeason} />
+          <CornerBadge side="right" level={fx.right.level} leaving={leaving} rankUid={fx.right.uid} season={rankedSeason} />
           <Plate side="left" name={fx.left.name} avatar={fx.left.avatar} uid={fx.left.uid} level={fx.left.level} mate={fx.left.mate} leaving={leaving} />
           <Plate side="right" name={fx.right.name} avatar={fx.right.avatar} uid={fx.right.uid} level={fx.right.level} mate={fx.right.mate} leaving={leaving} />
           {phase === 'vs' && (

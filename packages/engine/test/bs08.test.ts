@@ -259,6 +259,36 @@ describe('Booster Set 08', () => {
     expect(s.cards[amatsu]!.state).toBe('refresh');
   });
 
+  it('Infinite Blade ระบุเป้า: ไม่เสื่อมสภาพเลยตั้งแต่ประกาศโจมตี (ไม่ปลุก "เมื่อคู่แข่งเสื่อมสภาพ") · ผู้เล่นรายงาน 86.10.3: นอนแล้วลุก', () => {
+    let s = setup();
+    const amatsu = put(s, 'p1', no('มังกรยอดนักดาบ ซามูไร-ดราก้อน-อามาสึ'), 1, true);
+    put(s, 'p2', no('สมรภูมิชี้ชะตาแห่งหอกนับพัน'), 1); // คู่แข่งเสื่อมสภาพในเทิร์นคู่แข่ง: จั่ว 1
+    const target = put(s, 'p2', DARIU, 1, false, 'exhausted');
+    const hand = s.players.p2.hand.length;
+    s = attack(s, amatsu);
+    // ระหว่างถามว่าจะใช้ Infinite Blade หรือไม่ = ยังไม่เสื่อมสภาพ
+    expect(s.cards[amatsu]!.state).toBe('refresh');
+    s = choose(s, optionIndex(s, 'Infinite Blade'));
+    const ch = s.choice!;
+    s = ch.kind === 'multiCard' ? choose(s, { cards: [target] }) : choose(s, target);
+    expect(s.battle?.blockers).toEqual([target]);
+    expect(s.cards[amatsu]!.state).toBe('refresh');
+    expect(s.players.p2.hand.length).toBe(hand);
+  });
+
+  it('Infinite Blade เลือกไม่ใช้ = เสื่อมสภาพตอนนั้น และปลุก "เมื่อคู่แข่งเสื่อมสภาพ"', () => {
+    let s = setup();
+    const amatsu = put(s, 'p1', no('มังกรยอดนักดาบ ซามูไร-ดราก้อน-อามาสึ'), 1, true);
+    put(s, 'p2', no('สมรภูมิชี้ชะตาแห่งหอกนับพัน'), 1);
+    put(s, 'p2', DARIU, 1);
+    const hand = s.players.p2.hand.length;
+    s = attack(s, amatsu);
+    s = choose(s, (s.choice as { options: string[] }).options.findIndex((o) => o.startsWith('ไม่')));
+    expect(s.cards[amatsu]!.state).toBe('exhausted');
+    expect(s.battle?.exhaustHeld).toBeFalsy();
+    expect(s.players.p2.hand.length).toBe(hand + 1);
+  });
+
   it('Infinite Blade: เลือกใช้แต่ไม่เลือกเป้า = เสื่อมสภาพตามปกติ', () => {
     let s = setup();
     const amatsu = put(s, 'p1', no('มังกรยอดนักดาบ ซามูไร-ดราก้อน-อามาสึ'), 1, true);

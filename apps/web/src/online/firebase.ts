@@ -4,8 +4,8 @@
  */
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, signInAnonymously } from 'firebase/auth';
-import { get, getDatabase, goOffline, goOnline, limitToLast, onChildAdded, onDisconnect, onValue, query, ref, remove, runTransaction, set, type Database } from 'firebase/database';
-import { actionKey, decodeAction, encodeAction, type LobbyEntry, type RoomInfo, type Transport } from './transport';
+import { get, getDatabase, goOffline, goOnline, limitToLast, onChildAdded, onDisconnect, onValue, orderByChild, query, ref, remove, runTransaction, set, update, type Database } from 'firebase/database';
+import { actionKey, decodeAction, encodeAction, type LobbyEntry, type RoomInfo, type RoomSetup, type Transport } from './transport';
 import { t } from '../i18n';
 
 const env = import.meta.env;
@@ -95,7 +95,7 @@ function toInfo(v: unknown): RoomInfo | null {
     avatars?: RoomInfo['avatars'];
     levels?: RoomInfo['levels'];
     meta?: RoomInfo['meta'];
-    setup?: { round: number; seed: number; decks?: { p1?: string; p2?: string }; first?: 'p1' | 'p2'; partnerDecks?: { p1?: string; p2?: string } };
+    setup?: { round: number; seed: number; decks?: { p1?: string; p2?: string }; first?: 'p1' | 'p2'; partnerDecks?: { p1?: string; p2?: string }; clock?: RoomSetup['clock']; ranked?: RoomSetup['ranked'] };
   };
   // Team Battle (2VS2): เด็คของคนที่สองของแต่ละทีม · ต้องส่งต่อ ไม่งั้นทุกเครื่องสร้างเกม 1VS1
   const pd = r.setup?.partnerDecks;
@@ -114,6 +114,9 @@ function toInfo(v: unknown): RoomInfo | null {
       ...(r.setup.first ? { first: r.setup.first } : {}),
       // 1VS2: มีเด็คคนที่สองแค่ฝั่งเดียว
       ...(pd?.p1 || pd?.p2 ? { partnerDecks: { ...(pd.p1 ? { p1: pd.p1 } : {}), ...(pd.p2 ? { p2: pd.p2 } : {}) } } : {}),
+      // นาฬิกาจับเวลา (เดิมตกหล่นตรงนี้ = ออนไลน์จริงไม่มีนาฬิกา · ทดสอบ ?online=local ไม่เจอเพราะส่งข้อมูลครบ) + เกมแรงก์
+      ...(r.setup.clock ? { clock: r.setup.clock } : {}),
+      ...(r.setup.ranked ? { ranked: r.setup.ranked } : {}),
     },
   };
 }
@@ -274,6 +277,17 @@ const rawTransport: Transport = {
   async transactPath(path, fn) {
     const res = await runTransaction(ref(database(), path), (cur) => fn(cur));
     return { committed: res.committed, value: res.snapshot.val() };
+  },
+  async updatePaths(updates) {
+    await update(ref(database()), updates);
+  },
+  async topByChild(path, child, n) {
+    const snap = await get(query(ref(database(), path), orderByChild(child), limitToLast(n)));
+    const out: [string, unknown][] = [];
+    snap.forEach((c) => {
+      out.push([c.key!, c.val()]);
+    });
+    return out.reverse();
   },
   async removeOnDisconnect(path) {
     await onDisconnect(ref(database(), path)).remove();

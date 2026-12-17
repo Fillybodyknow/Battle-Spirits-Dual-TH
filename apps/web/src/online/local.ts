@@ -249,6 +249,20 @@ export const localTransport: Transport = {
     setAt(path, next);
     return { committed: true, value: getAt(readTree(), path) };
   },
+  async updatePaths(updates) {
+    await lag();
+    const now = Date.now();
+    const sv = (v: unknown): unknown =>
+      v && typeof v === 'object' ? ((v as Record<string, unknown>)['.sv'] === 'timestamp' ? now : Object.fromEntries(Object.entries(v as object).map(([k, x]) => [k, sv(x)]))) : v;
+    for (const [path, v] of Object.entries(updates)) setAt(path, sv(v) as never);
+  },
+  async topByChild(path, child, n) {
+    const v = (getAt(readTree(), path) ?? {}) as Record<string, Record<string, unknown> | null>;
+    return Object.entries(v)
+      .filter(([, x]) => x && typeof x[child] === 'number')
+      .sort(([, a], [, b]) => (b![child] as number) - (a![child] as number))
+      .slice(0, n);
+  },
   async removeOnDisconnect() {
     /* ทดสอบในเครื่อง: ไม่มีการหลุด */
   },

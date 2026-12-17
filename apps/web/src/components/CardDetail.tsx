@@ -1,34 +1,12 @@
 import { t } from '../i18n';
-import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { portalRoot } from '../portal';
-import { BAN_LABEL, BANLIST, deckName, rarityOf, type TextEffect } from '@bs/cards';
+import { useState } from 'react';
+import { CardSheet } from './CardSheet';
+import { BAN_LABEL, BANLIST, deckName, rarityOf, type CardDef, type TextEffect } from '@bs/cards';
 import { COLOR_LABEL, RARITY_BADGE, TYPE_LABEL } from '../format';
 import { db } from '../store';
 import { CardArt } from '../screens/shared';
-import { AbilityText, AccelHeader, accelSplit, AdventHeader, adventSplit, BraveSection, braveSectionAt, BurstText, FlashKeywordBadge, hasTypeChips, MagicTypeChip, shownEffect, splitBurst } from './CardInspector';
+import { timingSplit, TimingChips, ultOf, UltBadge, sameHeadAsPrev, AbilityText, AccelHeader, accelSplit, AdventHeader, adventSplit, BraveSection, braveSectionAt, BurstText, FlashKeywordBadge, hasTypeChips, MagicTypeChip, shownEffect, splitBurst } from './CardInspector';
 import { cardName, familyName } from '../i18n/cards';
-
-/** ดูการ์ดเต็มใบ: ภาพใหญ่เต็มความสูงจอ แตะที่ไหนก็ได้ / Esc = ปิด (ผู้เล่นขอในหน้าจัดเด็ค) */
-function CardZoom({ cardNo, onClose }: { cardNo: string; onClose: () => void }) {
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', key, true);
-    return () => window.removeEventListener('keydown', key, true);
-  }, [onClose]);
-  return createPortal(
-    <div className="fixed inset-0 z-[200] flex cursor-zoom-out items-center justify-center bg-black/80 p-4 backdrop-blur-sm" onClick={onClose}>
-      <CardArt cardNo={cardNo} className="h-[min(92vh,calc(92vw*88/63))] w-auto max-w-[92vw] shadow-[0_0_60px_rgba(0,0,0,0.8)]" />
-      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-xs text-slate-200">{t('แตะเพื่อปิด')}</div>
-    </div>,
-    portalRoot(),
-  );
-}
 
 /** แผงรายละเอียดการ์ด (ภาพ, ระดับ, ประเภท/สี/คอสต์, เลเวล, เอฟเฟกต์) ใช้ในหน้าดูเด็คและหน้าจัดเด็ค */
 export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string; className?: string }) {
@@ -49,7 +27,8 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
           {t('ขยาย')}
         </span>
       </button>
-      {zoom && <CardZoom cardNo={focus} onClose={() => setZoom(false)} />}
+      {/* หน้าขยายการ์ด: ภาพใหญ่ + ข้อมูลแบบตาราง (CardSheet · แทนภาพเต็มใบอย่างเดียว) */}
+      {zoom && <CardSheet def={def} onClose={() => setZoom(false)} />}
       <div>
         <div className="text-xl font-black text-white">{cardName(def)}</div>
         {(() => {
@@ -83,44 +62,57 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
           ))}
         </div>
       )}
-      <div className="flex flex-col gap-2">
-        {hasTypeChips(def) && (
-          <div>
-            <MagicTypeChip def={def} />
-          </div>
-        )}
-        {/* ป้ายเลเวล/จังหวะ + เน้นคำสำคัญ แบบเดียวกับหน้าดูการ์ดในเกม (CardInspector) */}
-        {(def.effects as TextEffect[]).map((raw, i, _all, e = shownEffect(def, raw, i), accel = accelSplit(e), advent = adventSplit(e)) => [
-          i === braveSectionAt(def) && <BraveSection key="brave" def={def} />,
-          <div key={i} className="rounded-lg bg-black/30 p-2">
-            {(e.levels || e.timing || e.keyword || e.flash || e.granted || e.hand || e.whileBraved) && (
-              <div className="mb-1 flex flex-wrap items-center gap-1">
-                {e.levels?.map((l) => (
-                  <span key={l} className="rounded bg-yellow-300 px-1 text-[10px] font-bold text-slate-900">
-                    Lv{l}
-                  </span>
-                ))}
-                {e.timing && (e.timing !== 'burst' || !splitBurst(e.text)) && (
-                  <span className={`rounded px-1 text-[10px] font-bold text-white ${e.timing === 'burst' ? 'bg-orange-600' : 'bg-indigo-600'}`}>
-                    {e.timing === 'burst' ? 'Burst' : e.timing === 'main' ? 'Main' : 'Flash'}
-                  </span>
-                )}
-                {!e.timing && !accel && !advent && (e.keyword || e.flash) && <FlashKeywordBadge keyword={e.keyword} />}
-                {accel && <AccelHeader a={accel} />}
-                {/* BS30 Advent: แถบหัวแบบบนการ์ดจริง (เหมือนแผงรายละเอียดการ์ดในเกม) */}
-                {advent && <AdventHeader a={advent} />}
-                {e.granted && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">{t('ผู้รวมร่างได้รับ')}</span>}
-                {e.hand && <span className="rounded bg-sky-700 px-1 text-[10px] font-bold text-white">{t('บนมือ')}</span>}
-                {e.whileBraved && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">{t('ขณะรวมร่าง')}</span>}
-              </div>
-            )}
-            <p className="text-[15px] leading-relaxed text-sky-200">
-              {e.timing === 'burst' ? <BurstText text={e.text} /> : <AbilityText text={accel ? accel.body : advent ? advent.body : e.text} />}
-            </p>
-          </div>,
-        ])}
-        {braveSectionAt(def) === def.effects.length && <BraveSection def={def} />}
-      </div>
+      <CardEffectList def={def} />
     </aside>
+  );
+}
+
+/** รายการเอฟเฟกต์ของการ์ด (ป้ายเลเวล/จังหวะ + เน้นคำสำคัญ) · ใช้ในแผงรายละเอียด (CardDetail) และหน้าขยายการ์ด (CardSheet) */
+export function CardEffectList({ def }: { def: CardDef }) {
+  return (
+    <div className="flex flex-col gap-2">
+      {hasTypeChips(def) && (
+        <div>
+          <MagicTypeChip def={def} />
+        </div>
+      )}
+      {/* ป้ายเลเวล/จังหวะ + เน้นคำสำคัญ แบบเดียวกับหน้าดูการ์ดในเกม (CardInspector) */}
+      {(def.effects as TextEffect[]).map((raw, i, _all, e = shownEffect(def, raw, i), accel = accelSplit(e), advent = adventSplit(e), ts = !e.timing && !accel && !advent ? timingSplit(e.text) : null, ult = ultOf(ts), cont = sameHeadAsPrev(def, i), next = sameHeadAsPrev(def, i + 1)) => [
+        i === braveSectionAt(def) && <BraveSection key="brave" def={def} />,
+        // หัวเหมือนบรรทัดก่อนหน้า = กล่องเดียวกัน หัวครั้งเดียว (แบบการ์ดจริง)
+        <div key={i} className={`bg-black/30 px-2 ${cont ? '-mt-2 pt-1' : 'rounded-t-lg pt-2'} ${next ? 'pb-1' : 'rounded-b-lg pb-2'}`}>
+          {!cont && (e.levels || e.timing || e.keyword || e.flash || e.granted || e.hand || e.whileBraved || ts) && (
+            <div className="mb-1 flex flex-wrap items-center gap-1 [&>span.rounded]:px-1.5 [&>span.rounded]:py-px [&>span.rounded]:text-[15px] [&>span.rounded]:leading-snug [&>span.rounded]:font-black">
+              {/* [รวมร่าง] / ขณะรวมร่าง อยู่หน้าเลเวลแบบบนการ์ดจริง (【合体時】/【合体中】Lv2・Lv3 · เจ้าของโปรเจกต์ขอ) */}
+              {e.granted && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">{t('ผู้รวมร่างได้รับ')}</span>}
+              {e.whileBraved && <span className="rounded bg-teal-600 px-1 text-[10px] font-bold text-white">{t('ขณะรวมร่าง')}</span>}
+              {/* U Trigger = ป้ายแบบการ์ดจริงหน้าเลเวล (UltBadge) */}
+              {ult && <UltBadge u={ult} />}
+              {e.levels?.map((l) => (
+                <span key={l} className="rounded bg-yellow-300 px-1 text-[10px] font-bold text-slate-900">
+                  Lv{l}
+                </span>
+              ))}
+              {/* จังหวะของเอฟเฟกต์ = ป้าย [ ] ถัดจากเลเวล (timingSplit) */}
+              {ts && <TimingChips ts={ult ? { ...ts, keyword: '' } : ts} flashShown={!!(e.keyword || e.flash)} />}
+              {e.timing && (e.timing !== 'burst' || !splitBurst(e.text)) && (
+                <span className={`rounded px-1 text-[10px] font-bold text-white ${e.timing === 'burst' ? 'bg-orange-600' : 'bg-indigo-600'}`}>
+                  {e.timing === 'burst' ? 'Burst' : e.timing === 'main' ? 'Main' : 'Flash'}
+                </span>
+              )}
+              {!e.timing && !accel && !advent && (e.keyword || e.flash) && <FlashKeywordBadge keyword={e.keyword} />}
+              {accel && <AccelHeader a={accel} />}
+              {/* BS30 Advent: แถบหัวแบบบนการ์ดจริง (เหมือนแผงรายละเอียดการ์ดในเกม) */}
+              {advent && <AdventHeader a={advent} />}
+              {e.hand && <span className="rounded bg-sky-700 px-1 text-[10px] font-bold text-white">{t('บนมือ')}</span>}
+            </div>
+          )}
+          <p className="text-[15px] leading-relaxed text-sky-200">
+            {e.timing === 'burst' ? <BurstText text={e.text} /> : <AbilityText text={accel ? accel.body : advent ? advent.body : ts ? ts.body : e.text} />}
+          </p>
+        </div>,
+      ])}
+      {braveSectionAt(def) === def.effects.length && <BraveSection def={def} />}
+    </div>
   );
 }

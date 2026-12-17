@@ -677,6 +677,20 @@ function triggerCounterCards(ctx: Ctx, player: PlayerId): string[] {
   });
 }
 
+/**
+ * ขั้นถาม Trigger Counter ก่อนผลฮิต: 2VS2 / 1VS2 ถามทีละที่นั่งของคู่แข่งที่มีการ์ด (oppSeat → คำถามไปที่นั่งนั้น)
+ * ผู้เล่นรายงาน 86.10.3: เดิมดูแค่มือของคู่แข่งคนที่ 1 = คนที่ 2 ถืออิลลูชันมิเรอร์ก็ใช้ไม่ได้
+ */
+function triggerCounterAskSteps(ctx: Ctx, opp: PlayerId, back: 0 | 1 | null): Step[] {
+  const { s } = ctx;
+  if (!s.players[opp].partner) return triggerCounterCards(ctx, opp).length > 0 ? [{ do: 'triggerCounterAsk' }] : [];
+  const steps: Step[] = [];
+  for (const k of [0, 1] as const) if (asSeat(s, opp, k, () => triggerCounterCards(ctx, opp).length > 0)) steps.push({ do: 'oppSeat', seat: k }, { do: 'triggerCounterAsk' });
+  // ที่นั่งหลังถามจบ = ที่นั่งตอนผลฮิตทำงาน (U Trigger ที่เลือกเด็คแล้ว = ผลฮิตอยู่หลัง oppSeat: null)
+  if (steps.length) steps.push({ do: 'oppSeat', seat: back });
+  return steps;
+}
+
 /** Trigger Counter ของการ์ดในมือ: ของการ์ดเอง หรือที่ได้รับ (BS27 โรเมด้า: เมจิคที่ไม่มี Trigger Counter) */
 /** BS35 เทือกเขาซากมังกร: เบรฟของสปิริตรวมร่างของเราถูกทำลายโดยเอฟเฟกต์ของคู่แข่ง (subject = เบรฟนั้น รอลงแทรชอยู่) */
 function queueBraveDestroyedByOpponent(ctx: Ctx, braveId: string): void {
@@ -1316,6 +1330,39 @@ export function destroyCard(
 }
 
 /** การ์ดเสื่อมสภาพโดยเอฟเฟกต์: "เมื่อ...ของเราเสื่อมสภาพ" ของการ์ดบนสนามของเจ้าของ (ทำงานต่อจากเอฟเฟกต์ที่กำลังทำงาน) */
+/** ขั้นตอนในสคริปต์มี unexhaustSelf.notExhausted (Infinite Blade ที่ไม่เสื่อมสภาพ) */
+function hasBladeHold(steps: readonly Step[]): boolean {
+  return JSON.stringify(steps).includes('"do":"unexhaustSelf","notExhausted":true');
+}
+
+/**
+ * ตอนประกาศโจมตี: "เมื่อโจมตี" ของผู้โจมตีที่เพิ่งเข้าคิวมี Infinite Blade ที่ไม่เสื่อมสภาพ → พักการเสื่อมสภาพไว้ (battle.exhaustHeld)
+ */
+export function holdExhaustForBlade(ctx: Ctx, attackerId: string): boolean {
+  const { s } = ctx;
+  const items = s.queue.filter((q) => !q.started && q.sourceId === attackerId && hasBladeHold(q.steps));
+  if (items.length === 0 || !s.battle) return false;
+  for (const q of items) q.holdExhaust = true;
+  s.battle.exhaustHeld = true;
+  return true;
+}
+
+/** Infinite Blade ไม่ได้ระบุเป้า: ผู้โจมตีเสื่อมสภาพตอนนี้ + ปลุก "เมื่อ…เสื่อมสภาพ" (การเสื่อมสภาพจากการโจมตี ไม่ใช่เอฟเฟกต์) */
+function releaseHeldExhaust(ctx: Ctx): boolean {
+  const { s } = ctx;
+  const b = s.battle;
+  if (!b?.exhaustHeld) return false;
+  delete b.exhaustHeld;
+  const id = b.attackerId;
+  const card = s.cards[id];
+  if (!card || !s.players[card.owner].field.includes(id) || card.state !== 'refresh') return false;
+  card.state = 'exhausted';
+  emit(ctx, { type: 'exhausted', cardId: id });
+  const before = s.queue.length;
+  queueExhaustTriggers(ctx, id, false);
+  return s.queue.length > before;
+}
+
 export function queueExhaustTriggers(ctx: Ctx, cardId: string, byEffect = true): void {
   const owner = ctx.s.cards[cardId]!.owner;
   // BS13 เจียส: "ที่เสื่อมสภาพโดยเอฟเฟกต์ของเรา" = ผู้ควบคุมเอฟเฟกต์ที่กำลังทำงาน
@@ -2058,6 +2105,8 @@ function runQueueInner(ctx: Ctx): void {
     checkExcessBraves(ctx);
     checkHandCap(ctx);
     if (s.choice || s.winner) return;
+    // Infinite Blade ถูกนำออกจากคิวโดยไม่ได้ตัดสิน (ผู้โจมตีหาย/ไร้ผล) = เสื่อมสภาพตามปกติ
+    if (s.queue.length === 0 && s.battle?.exhaustHeld && releaseHeldExhaust(ctx)) continue;
     // เอฟเฟกต์ตอนประกาศโจมตีทำงานจบ: เลเวลผู้โจมตีเพิ่ม = "เมื่อโจมตี" ที่เพิ่งเข้าเงื่อนไขทำงานต่อ
     if (s.queue.length === 0 && recheckAttackLevel(ctx)) continue;
     // Q372: เบรฟที่รวมร่างทีหลังระหว่างการต่อสู้
@@ -2187,6 +2236,7 @@ function drainQueue(ctx: Ctx): void {
     const step = item.steps.shift();
     if (!step) {
       s.queue.shift();
+      if (item.holdExhaust) releaseHeldExhaust(ctx);
       // "หลังจาก [เมื่อสปิริต/เบรฟนี้ถูกอัญเชิญ] ของคู่แข่งทำงาน" (เลือกไม่ใช้ "สามารถ" = ไม่นับ: กติกา 06 Q7)
       if (item.onSummon && item.started && !item.declined) pendBurst(ctx, opponentOf(item.controller), 'afterOpponentSummonEffect', item.sourceId);
       if (item.trashWhenDone) {
@@ -2519,6 +2569,11 @@ function drawAsks(ctx: Ctx, item: QueuedEffect, step: Step): boolean {
   return conditionHolds(ctx.s, selfOf(ctx, item), step.if, item.paidWithSoul, item.catalyzed, ctx.db);
 }
 
+/** การ์ดต้นเหตุยังเป็นร่างเดิมที่ตั้งเอฟเฟกต์นี้ (ไม่ได้ออกจากสนามแล้วกลับมาใหม่) */
+function sameSelf(ctx: Ctx, item: QueuedEffect): boolean {
+  return item.selfLeft === undefined || (ctx.s.cards[item.sourceId]?.leftField ?? 0) === item.selfLeft;
+}
+
 function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
   const { s, db } = ctx;
   const me = item.controller;
@@ -2629,6 +2684,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     if (cond && 'soulOnSelf' in cond && item.soulSnapshot !== undefined) return item.soulSnapshot;
     if (cond && 'not' in cond && 'soulOnSelf' in cond.not && item.soulSnapshot !== undefined) return !item.soulSnapshot;
     if (cond && 'summonedFromDeck' in cond) return item.summonFrom === 'deck';
+    if (cond && 'selfOnField' in cond && !sameSelf(ctx, item)) return false;
     // 2VS2: "มือคู่แข่งตั้งแต่ N ใบ" หลังมือคู่แข่งเพิ่มขึ้น = มือของคนที่มือเพิ่มขึ้น (ทิ้งก็คนนั้น: OPP_ZONE_STEPS + handSeat)
     if (cond && 'opponentHandAtLeast' in cond && item.handSeat !== undefined && s.players[opponentOf(item.controller)].partner) {
       const shown = s.shownCards ?? [];
@@ -4882,6 +4938,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         ...(item.source !== undefined ? { source: item.source } : {}),
         ...(item.subjectId ? { subjectId: item.subjectId } : {}),
         ...(item.grantedHost ? { grantedHost: item.grantedHost } : {}),
+        // การ์ดต้นเหตุอยู่บนสนามตอนตั้งเอฟเฟกต์: จำไว้ว่าเป็นร่างไหน (ออกแล้วกลับมาใหม่ = "สปิริตนี้" ไม่ใช่ใบนี้)
+        ...(onField(ctx, item.sourceId) ? { selfLeft: s.cards[item.sourceId]!.leftField ?? 0 } : {}),
       });
       return;
 
@@ -4907,9 +4965,23 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         return;
       }
     }
-      if (!onField(ctx, item.sourceId)) return;
+      if (!onField(ctx, item.sourceId) || !sameSelf(ctx, item)) return;
+      const selfSpirit = isSpiritCard(s, db, item.sourceId) && db.get(s.cards[item.sourceId]!.cardNo).type !== 'ultimate';
       if (leaveField(ctx, item.sourceId, 'hand') === 'trash') return;
       emit(ctx, { type: 'bounced', player: me, cardId: item.sourceId });
+      // "เมื่อสปิริตของเรากลับขึ้นมือ/เด็ค" (บลูเฮด / No.9) ทำงานกับสปิริตที่นำตัวเองกลับขึ้นมือด้วย
+      // (ผู้เล่นรายงาน 86.10.3: โซนิควอสป์-เอ กลับขึ้นมือเมื่อจบการต่อสู้ บลูเฮดไม่ทำงาน · เดิมปลุกเฉพาะทาง returnCard)
+      if (selfSpirit) {
+        const owner = s.cards[item.sourceId]!.owner;
+        const back = item.sourceId;
+        queueRightAfterCurrent(ctx, () => {
+          const batch = newBatch(ctx);
+          for (const id of [...s.players[owner].field]) {
+            queueTriggers(ctx, id, 'allyReturned', batch, { subject: back });
+            queueTriggers(ctx, id, 'allyReturnedToHand', batch, { subject: back });
+          }
+        });
+      }
       if (step.then) item.steps.unshift(...step.then);
       return;
 
@@ -7957,6 +8029,11 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     case 'unexhaustSelf':
+      // Infinite Blade ระบุเป้าแล้ว: ผู้โจมตีที่ยังไม่ได้เสื่อมสภาพ = ไม่เสื่อมสภาพเลย
+      if (step.notExhausted && s.battle?.exhaustHeld && s.battle.attackerId === self) {
+        delete s.battle.exhaustHeld;
+        return;
+      }
       if (onField(ctx, self) && s.cards[self]!.state === 'exhausted' && (step.notExhausted || !noRefreshSource(s, db, self, true))) {
         s.cards[self]!.state = 'refresh';
         emit(ctx, { type: 'cardRefreshed', cardId: self });
@@ -8917,7 +8994,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         if (hits > 0) {
           const then2 = hitReplaced(ctx, self, maxHitCost, step.then);
           // BS26 Trigger Counter: เจ้าของเด็คตอบได้ก่อนผลฮิต
-          const hitSteps: Step[] = triggerCounterCards(ctx, opp).length > 0 ? [{ do: 'triggerCounterAsk' }, { do: 'uTriggerHitGate', steps: then2, ...(onField(ctx, self) ? { fieldBound: true as const } : {}) }] : then2;
+          const askTc = triggerCounterAskSteps(ctx, opp, step.seatPicked ? null : (item.oppSeat ?? null));
+          const hitSteps: Step[] = askTc.length > 0 ? [...askTc, { do: 'uTriggerHitGate', steps: then2, ...(onField(ctx, self) ? { fieldBound: true as const } : {}) }] : then2;
           const back = step.seatPicked ? item.steps.findIndex((x) => x.do === 'oppSeat' && x.seat === null) : -1;
           if (back >= 0) item.steps.splice(back + 1, 0, ...hitSteps);
           else item.steps.unshift(...hitSteps);
@@ -8987,7 +9065,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         // 2VS2: ผลฮิตทำหลังคืนที่นั่งคู่แข่ง (เอฟเฟกต์ที่ลงผลกับเด็ค/มือคู่แข่งยังโดนทั้งสองคนตามกติกา 15)
         const then1 = hitReplaced(ctx, self, cost, step.then);
         // BS26 Trigger Counter: เจ้าของเด็คตอบได้ก่อนผลฮิต
-        const hitSteps: Step[] = triggerCounterCards(ctx, opp).length > 0 ? [{ do: 'triggerCounterAsk' }, { do: 'uTriggerHitGate', steps: then1, ...(onField(ctx, self) ? { fieldBound: true as const } : {}) }] : then1;
+        const askTc = triggerCounterAskSteps(ctx, opp, step.seatPicked ? null : (item.oppSeat ?? null));
+        const hitSteps: Step[] = askTc.length > 0 ? [...askTc, { do: 'uTriggerHitGate', steps: then1, ...(onField(ctx, self) ? { fieldBound: true as const } : {}) }] : then1;
         const back = step.seatPicked ? item.steps.findIndex((x) => x.do === 'oppSeat' && x.seat === null) : -1;
         if (back >= 0) item.steps.splice(back + 1, 0, ...hitSteps);
         else item.steps.unshift(...hitSteps);

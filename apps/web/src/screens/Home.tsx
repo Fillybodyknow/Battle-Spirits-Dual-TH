@@ -15,6 +15,7 @@ import { deckInfo } from '../decks';
 import { playerId, useAccount } from '../account/account';
 import { AccountDialog, AvatarImg } from '../components/AccountDialog';
 import { MyLevel } from '../components/LevelBadge';
+import { RankMedal, rankName, useMyRankPts } from '../components/RankMedal';
 import { TutorialMenu, TutorialWelcome } from '../tutorial/TutorialMenu';
 import { useTutorial } from '../tutorial/tutorial';
 import { LESSONS } from '../tutorial/lessons';
@@ -119,6 +120,7 @@ function ProfilePlate() {
           <span className="block text-xs tracking-wider text-sky-200/70">Player ID: {user ? playerId(user.uid) : '---'}</span>
           <MyLevel />
         </span>
+        <MyRankMedal />
       </button>
     </>
   );
@@ -624,5 +626,16 @@ export function Home() {
         />
       )}
     </div>
+  );
+}
+
+/** เหรียญแรงก์ของเราบนป้ายโปรไฟล์ (ออฟไลน์ / ยังโหลดไม่ได้ = ไม่แสดง) */
+function MyRankMedal() {
+  const pts = useMyRankPts();
+  if (pts === null) return null;
+  return (
+    <span className="ml-1 flex shrink-0 items-center border-l border-white/15 pl-3" title={rankName(pts)}>
+      <RankMedal pts={pts} size={84} className="-my-4 drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]" />
+    </span>
   );
 }

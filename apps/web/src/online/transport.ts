@@ -46,6 +46,8 @@ export interface RoomSetup {
   first?: PlayerId;
   /** นาฬิกาจับเวลา (ไม่มี = ไม่จำกัดเวลา) · online/clock.ts */
   clock?: ClockConfig;
+  /** เกมแรงก์ (เฉพาะรอบแรกของห้อง Casual ที่จับคู่จากคิวแรงก์): ซีซัน + id ของ match ที่ ranked/<season>/matches/<match> · ranked/ranked.ts */
+  ranked?: { season: string; match: string };
 }
 
 /**
@@ -194,6 +196,10 @@ export interface Transport {
   removePath(path: string): Promise<void>;
   /** ทรานแซกชัน: fn คืน undefined = ยกเลิก · คืน value หลังเขียน (null = ไม่มีข้อมูล) */
   transactPath(path: string, fn: (cur: any) => unknown): Promise<{ committed: boolean; value: unknown }>;
+  /** เขียนหลาย path พร้อมกันครั้งเดียว (ทั้งหมดหรือไม่เลย · กฎฐานข้อมูลตรวจทั้งชุด) · ค่า SERVER_TIME = เวลาเซิร์ฟเวอร์ */
+  updatePaths(updates: Record<string, unknown>): Promise<void>;
+  /** ลูก n ตัวที่ค่า child มากสุดของ path (เรียงมาก → น้อย) · ใช้กับกระดานอันดับ (ต้องมี .indexOn ในกฎ) */
+  topByChild(path: string, child: string, n: number): Promise<[string, unknown][]>;
   /** ลบ path นี้เองเมื่อเครื่องนี้หลุด (ปิดแท็บ/เน็ตหลุด) ทำไม่ได้ก็ข้าม */
   removeOnDisconnect(path: string): Promise<void>;
   /** สถานะการเชื่อมต่อกับเซิร์ฟเวอร์ (true = ต่ออยู่) · ไม่มี = ถือว่าต่ออยู่เสมอ */
@@ -201,6 +207,9 @@ export interface Transport {
   /** เวลาเซิร์ฟเวอร์ลบเวลาเครื่องนี้ (ms) · ไม่มี = 0 (ใช้เวลาเครื่อง) */
   serverTimeOffset?(): Promise<number>;
 }
+
+/** ค่าพิเศษ: เวลาเซิร์ฟเวอร์ตอนเขียน (Firebase ServerValue.TIMESTAMP · transport ในเครื่อง = Date.now()) */
+export const SERVER_TIME = { '.sv': 'timestamp' } as const;
 
 export const actionKey = (index: number) => String(index).padStart(6, '0');
 export const encodeAction = (a: Action) => JSON.stringify(a);

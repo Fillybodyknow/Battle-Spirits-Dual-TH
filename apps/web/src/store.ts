@@ -17,6 +17,8 @@ import { HIDDEN_SETS, showHiddenSets } from './hiddenSets';
 import { deckChoices, deckInfo, deckToken, STARTER_DECKS, type DeckId } from './decks';
 import { rarityOf, type TextEffect } from '@bs/cards';
 import { ENGINE_VERSION, WIRE_VERSION, engineOf, showVersion } from './changelog';
+import { acceptMatch, createMatch, currentSeason, loadMyRank, type RankedDeps } from './ranked/ranked';
+import { rankIndex, sameMajor as sameRankTier } from './ranked/rank';
 import {
   activatableAbilities,
   activeSeat,
@@ -1779,14 +1781,14 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         t += T.soulDrive;
         break;
       case 'uTrigger': {
-        // ฉาก U Trigger (Double U Trigger = event ติดกัน 2 ครั้งของอัลติเมทเดียวกัน รวมเป็นฉากเดียว)
+        // ฉาก U Trigger (Double / Triple U Trigger = event ติดกัน 2–3 ครั้งของอัลติเมทเดียวกัน รวมเป็นฉากเดียว · เดิมรวมได้แค่ 2 = Triple แตกเป็น 2 ฉาก)
         if (grouped.has(e)) break;
         const idx = events.indexOf(e);
         const group: Extract<GameEvent, { type: 'uTrigger' }>[] = [e];
         for (let j = idx + 1; j < events.length; j++) {
           const x = events[j]!;
           if (x.type === 'staticApplied') continue;
-          if (x.type !== 'uTrigger' || x.cardId !== e.cardId || group.length >= 2) break;
+          if (x.type !== 'uTrigger' || x.cardId !== e.cardId || group.length >= 3) break;
           group.push(x);
           grouped.add(x);
         }
@@ -3836,6 +3838,8 @@ async function startRound(code: string, setup: RoomSetup, opponentHere: boolean)
   const existing = await transport.countActions(code, setup.round);
   const st = useGame.getState();
   if (!st.online || st.online.code !== code) return;
+  // เกมแรงก์: กดรับเกม (ranked/ranked.ts · ไม่รับ = นับผลแบบอีกฝ่ายเงียบไม่ได้)
+  if (setup.ranked && setup.round === 1 && !st.online.spectator) void acceptMatch(transport, setup.ranked, st.online.uid);
   const me = st.online.me;
   const opp = opponentOf(me);
   const winner = coinWinner(setup.seed);
@@ -4520,6 +4524,10 @@ export function exitReplay(): void {
  */
 export interface CasualState {
   status: 'searching' | 'found';
+  /** คิวแรงก์ (Ranked Duel) · ไม่มี = Casual Match */
+  ranked?: boolean;
+  /** Casual Match: ช่วงการ์ดที่ใช้ (eras.ts CASUAL_FORMATS · ไม่มี = ไม่จำกัด) = คิวแยก จับคู่เฉพาะคนที่เลือกเหมือนกัน */
+  format?: string;
   /** เริ่มหาคู่เมื่อ (เวลาในเครื่อง) */
   since: number;
   deck: DeckId;
@@ -4538,10 +4546,24 @@ interface CasualEntry {
   seen: number;
   /** ผู้ที่จองคนนี้ไว้ (ตัวเอง = กำลังจับคู่ให้คนอื่น) */
   claimedBy?: string;
+  /** คิวแรงก์: RP ของซีซันนี้ (จับคู่ขั้นใกล้กันก่อน) */
+  pts?: number;
 }
 export const CASUAL_PREFIX = 'cm-';
-const casualQueuePath = (uid?: string) => `match/queue/${ENGINE_VERSION}${uid ? `/${uid}` : ''}`;
-const casualFoundPath = (uid: string) => `match/found/${uid}`;
+/** คิวแรงก์แยกจาก Casual (match/rqueue · match/rfound) */
+type QueueOf = { ranked?: boolean; format?: string } | null | undefined;
+/** คิว: แรงก์ = match/rqueue/<engine> · Casual = match/queue/<engine>[-<ช่วงการ์ด>] (ช่วงการ์ดต่างกัน = คนละคิว) */
+const casualQueuePath = (uid?: string, c: QueueOf = useGame.getState().casual) =>
+  `match/${c?.ranked ? 'rqueue' : 'queue'}/${ENGINE_VERSION}${!c?.ranked && c?.format ? `-${c.format}` : ''}${uid ? `/${uid}` : ''}`;
+const casualFoundPath = (uid: string, c: QueueOf = useGame.getState().casual) => `match/${c?.ranked ? 'rfound' : 'found'}/${uid}`;
+
+/** ข้อมูลที่ ranked/ranked.ts ต้องใช้ (uid / เวลาเซิร์ฟเวอร์ / ชื่อ / รูป) */
+export async function rankedDeps(): Promise<RankedDeps> {
+  const uid = await transport.signIn();
+  const avatar = storedAvatar();
+  return { tp: transport, uid, now: await serverNow(), localAt: Date.now(), name: useGame.getState().playerName, ...(avatar ? { avatar } : {}) };
+}
+
 let casualTimer: ReturnType<typeof setInterval> | null = null;
 let casualUnsub: (() => void) | null = null;
 let casualBusy = false;
@@ -4562,8 +4584,8 @@ function casualStopLocal() {
   casualSeen.clear();
 }
 
-/** เริ่มหาคู่ดวลด้วยเด็คนี้ */
-export async function casualStart(deck: DeckId): Promise<void> {
+/** เริ่มหาคู่ดวลด้วยเด็คนี้ · ranked = คิวแรงก์ (Ranked Duel) */
+export async function casualStart(deck: DeckId, opts: { ranked?: boolean; format?: string } = {}): Promise<void> {
   const st = useGame.getState();
   if (st.casual || st.online || st.duel) return;
   if (!deckPlayable(deck)) {
@@ -4574,7 +4596,13 @@ export async function casualStart(deck: DeckId): Promise<void> {
     const uid = await transport.signIn();
     const avatar = storedAvatar();
     const me: CasualEntry = { uid, name: st.playerName, deck: deckToken(deck), version: WIRE_VERSION, level: myLevel(), at: Date.now(), seen: Date.now(), ...(avatar ? { avatar } : {}) };
-    useGame.setState({ casual: { status: 'searching', since: Date.now(), deck, uid }, error: null });
+    if (opts.ranked) {
+      // บันทึกแรงก์ของซีซันนี้ (ยังไม่มี = สร้าง) · RP ใช้จับคู่ขั้นใกล้กัน
+      const rec = await loadMyRank(await rankedDeps());
+      if (!rec) throw new Error(i18n.t('โหลดข้อมูลแรงก์ไม่สำเร็จ'));
+      me.pts = rec.pts;
+    }
+    useGame.setState({ casual: { status: 'searching', since: Date.now(), deck, uid, ...(opts.ranked ? { ranked: true } : opts.format ? { format: opts.format } : {}) }, error: null });
     await transport.removePath(casualFoundPath(uid)).catch(() => {});
     casualUnsub = transport.watchPath(casualFoundPath(uid), (v) => {
       if (typeof v === 'string' && v) void casualMatched(v, uid);
@@ -4596,8 +4624,8 @@ export function casualCancel(): void {
   casualStopLocal();
   useGame.setState({ casual: null });
   if (!c) return;
-  void transport.removePath(casualQueuePath(c.uid)).catch(() => {});
-  void transport.removePath(casualFoundPath(c.uid)).catch(() => {});
+  void transport.removePath(casualQueuePath(c.uid, c)).catch(() => {});
+  void transport.removePath(casualFoundPath(c.uid, c)).catch(() => {});
 }
 
 /** ทุก 2.5 วิ: ดูว่ามีคนรอก่อนเราไหม แล้วจองมาเป็นคู่ */
@@ -4636,9 +4664,13 @@ async function casualTick(uid: string) {
     casualClaimedAt = 0;
     // จองได้เฉพาะคนที่รอก่อนเรา (เรียงด้วย at แล้ว uid: ทุกเครื่องเห็นลำดับเดียวกัน สองคนไม่จองกันเองพร้อมกัน)
     const older = (e: CasualEntry, id: string) => e.at < mine.at || (e.at === mine.at && id < uid);
+    // คิวแรงก์: ขั้นใหญ่เดียวกันเท่านั้น (sameMajor ใน rank.ts = sameRankTier) · ในนั้นระดับย่อยใกล้กันก่อน
+    const cs = useGame.getState().casual;
+    const tierOk = (e: CasualEntry) => !cs?.ranked || sameRankTier(e.pts ?? 0, mine.pts ?? 0);
+    const dist = (e: CasualEntry) => (cs?.ranked ? Math.abs(rankIndex(e.pts ?? 0) - rankIndex(mine.pts ?? 0)) : 0);
     const cands = Object.entries(all)
-      .filter(([id, e]) => id !== uid && e && !e.claimedBy && alive.has(id) && older(e, id))
-      .sort(([a, x], [b, y]) => x.at - y.at || (a < b ? -1 : 1));
+      .filter(([id, e]) => id !== uid && e && !e.claimedBy && alive.has(id) && older(e, id) && tierOk(e))
+      .sort(([a, x], [b, y]) => dist(x) - dist(y) || x.at - y.at || (a < b ? -1 : 1));
     if (cands.length === 0) return;
     // ล็อกตัวเองก่อน: ระหว่างนี้คนอื่นจองเราไม่ได้
     const self = await transport.transactPath(casualQueuePath(uid), (cur: CasualEntry | null) => (cur && !cur.claimedBy ? { ...cur, claimedBy: uid } : cur ? undefined : cur));
@@ -4665,9 +4697,11 @@ async function casualCreateGame(me: CasualEntry, opp: CasualEntry) {
   const game = `${CASUAL_PREFIX}${randomCode()}${randomCode()}`;
   const avatars = { ...(me.avatar ? { p1: me.avatar } : {}), ...(opp.avatar ? { p2: opp.avatar } : {}) };
   const levels = { ...(me.level ? { p1: me.level } : {}), ...(opp.level ? { p2: opp.level } : {}) };
+  // แรงก์: สร้าง match ก่อนห้องเกม (ranked/<ซีซัน>/matches/<id>) · ห้องเกมจำไว้ที่ setup.ranked
+  const ranked = useGame.getState().casual?.ranked ? await createMatch(transport, currentSeason(await serverNow()), me.uid, opp.uid) : undefined;
   await transport.createRoom(game, {
     seats: { p1: me.uid, p2: opp.uid },
-    setup: { round: 1, seed: randomSeed(), decks: { p1: me.deck, p2: opp.deck }, clock: CASUAL_CLOCK },
+    setup: { round: 1, seed: randomSeed(), decks: { p1: me.deck, p2: opp.deck }, clock: CASUAL_CLOCK, ...(ranked ? { ranked } : {}) },
     names: { p1: me.name, p2: opp.name },
     versions: { p1: me.version, p2: opp.version },
     ...(Object.keys(avatars).length ? { avatars } : {}),

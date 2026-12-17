@@ -433,6 +433,8 @@ export const BOARD: Record<string, string> = {
   'กำลังประมวลผล': 'Resolving',
   'เจ็ม{color}': '{color} Gem',
   'เงื่อนไขรวมร่างขวา': 'Brave Condition (Right)',
+  'เจ็ม': 'Gem',
+  'คอร์ {n}': '{n} Cores',
   'ลองโหมดแสดงผล NewGen': 'Try the NewGen display mode',
   'สนามและการ์ดวาดด้วยการ์ดจอ ลื่นขึ้นและช่วยแก้อาการกระพริบบนมือถือบางรุ่น · การ์ดเป็นแผ่น 3 มิติ ระเบิดแบบใหม่ · เปลี่ยนกลับได้ที่ ตั้งค่า → กราฟิก → โหมดแสดงผล':
     'The field and cards are drawn on the GPU: smoother, and it helps with flickering on some phones · 3D cards and new explosions · Switch back in Settings → Graphics → Display mode',
@@ -474,4 +476,6 @@ export const BOARD: Record<string, string> = {
   'การ์ดใต้ ×{n}': 'Under ×{n}',
   'อยู่ใต้ {name}': 'Under {name}',
   'กลับไปดูการ์ดบนสนาม': 'Back to the card on the field',
+  "ผู้รวมร่างฝั่งขวาของอิมาจินนี้คือการ์ดใบแรกของแถว": "This imagine's right host is the first card of the row",
+  "ขวา = ใบแรก": "Right = first",
 };

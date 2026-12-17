@@ -7,10 +7,13 @@ import { BTN } from './Modal';
 import { restartVsBot, vsBotExit, vsBotInfo } from '../bot/vsBot';
 import { addExp, matchExp } from '../progression/level';
 import { ExpGain } from './LevelBadge';
+import { RankedResult } from './RankMedal';
+import { reportResult } from '../ranked/ranked';
 import { MatCracks, defeatScreenOrigin } from './DefeatCracks';
 import { AddFriendButton } from './Friends';
 import { recordCasual, saveReplay } from '../casualHistory';
-import { CASUAL_PREFIX, currentReplayData, exitReplay, replaySeek } from '../store';
+import { CASUAL_PREFIX, currentReplayData, exitReplay, rankedDeps, replaySeek, storedAvatar } from '../store';
+import { DuelSummary } from './DuelSummary';
 import { t } from '../i18n';
 
 const REASON: Record<string, (win: string, lose: string) => string> = {
@@ -111,7 +114,7 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
   const names = useGame((s) => s.online?.names ?? s.replay?.names);
   const myName = useGame((s) => s.playerName);
   const { startLocal, onlineLeave, setScreen } = useGame.getState();
-  const [step, setStep] = useState<'wait' | 'shatter' | 'word' | 'panel'>(fx.delay > 0 ? 'wait' : 'shatter');
+  const [step, setStep] = useState<'wait' | 'shatter' | 'word' | 'panel' | 'summary'>(fx.delay > 0 ? 'wait' : 'shatter');
   const [mat, setMat] = useState<Rect | null>(null);
   // ดูกระดานสุดท้าย (ข้อเสนอผู้เล่น): ซ่อนหน้าผลไว้ชั่วคราว · หน้าผลยังอยู่ (EXP ไม่ให้ซ้ำ · ออนไลน์ยังอยู่ในห้อง)
   const [viewBoard, setViewBoard] = useState(false);
@@ -136,6 +139,8 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
           ? t('ผู้เล่น 1')
           : t('ผู้เล่น 2');
   const exit = vsBotExit();
+  // ผู้เล่นที่มีหน้าผลการดวลแยก (ออนไลน์ที่นั่งเรา / ดวลกับบอท) · ผู้ชม / เครื่องเดียว / Replay = แผงเดิมบนกระดาน
+  const summaryMe: PlayerId | null = replay ? null : online && !online.spectator ? online.me : botSeat ? opponentOf(botSeat) : null;
   // EXP ของเกมนี้ (ครั้งเดียวต่อหน้าผล): ออนไลน์ = ที่นั่งเรา · ดวลกับบอท = ฝั่งที่ไม่ใช่บอท · ผู้ชม/เครื่องเดียว/บทเรียน = ไม่มี
   const award = useMemo(() => {
     if (useGame.getState().replay) return null;
@@ -145,6 +150,16 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
     const r = matchExp({ mode: online ? 'online' : 'bot', won: fx.winner === me, stars: bot?.stars, story: bot?.story, firstClearBonus: bot?.firstClearBonus, turn: useGame.getState().state.turn, reason: fx.reason });
     // ออนไลน์: คีย์ = ห้อง + รอบ (หน้าผลขึ้นซ้ำหลังกลับเข้าห้อง = ไม่ได้ EXP ซ้ำ) · บอท = ต่อหน้าผล
     return addExp(online ? `result-${online.code}-${online.setup?.round ?? 1}` : `result-bot-${useGame.getState().seed}-${fx.id}`, r.exp, r.note);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fx.id]);
+
+  // แรงก์: รายงานผู้ชนะ + นับ RP (ranked/ranked.ts · หน้าผลขึ้นซ้ำ = รายงานซ้ำไม่ได้ตามกฎ ข้ามเอง)
+  const ranked = online && !online.spectator && online.setup?.round === 1 ? online.setup.ranked : undefined;
+  useEffect(() => {
+    if (!ranked || !online) return;
+    const winnerUid = online.uids?.[fx.winner];
+    if (!winnerUid) return;
+    void rankedDeps().then((d) => reportResult(d, ranked, winnerUid));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fx.id]);
 
@@ -219,6 +234,23 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
   const reason = fx.reason === 'timeout' && clocked ? t('{name} หมดเวลา / ไม่ตอบสนองเกินเวลา', { name: label(loser) }) : (REASON[fx.reason] ?? REASON.lifeZero!)(label(fx.winner), label(loser));
   // ออนไลน์: เล่นอีกครั้ง = ออกจากห้องแล้วกลับไป DUEL LOBBY (ทั้งสองฝั่งกดได้)
   const canRematch = true;
+  const playAgain = () => {
+    onClose();
+    if (online) {
+      onlineLeave();
+      setScreen('lobby');
+    } else if (botSeat) restartVsBot();
+    else startLocal(decks);
+  };
+  const leave = () => {
+    onClose();
+    if (online) onlineLeave();
+    else if (exit) exit.run();
+    else {
+      useGame.setState({ localInProgress: false });
+      setScreen('home');
+    }
+  };
   const viewBoardBtn = (
     <button type="button" data-view-board className={BTN.secondary} onClick={() => setViewBoard(true)}>
       {t('ดูกระดาน')}
@@ -241,7 +273,37 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
 
   return (
     <div className="fixed inset-0 z-[66] overflow-hidden">
-      {mat && step !== 'panel' && <Shatter rect={mat} loser={loser} />}
+      {step === 'summary' && summaryMe && (
+        <DuelSummary
+          state={useGame.getState().state}
+          me={summaryMe}
+          win={win}
+          conceded={!win && fx.reason === 'concede'}
+          award={award}
+          ranked={!!ranked}
+          avatar={online?.avatars?.[summaryMe] ?? storedAvatar()}
+          name={label(summaryMe)}
+          info={[
+            [t('คู่แข่ง'), label(opponentOf(summaryMe))],
+            [t('เด็คของเรา'), deckInfo(decks[summaryMe]).label],
+            [t('เด็คคู่แข่ง'), deckInfo(decks[opponentOf(summaryMe)]).label],
+            [t('จำนวนเทิร์น'), String(useGame.getState().state.turn)],
+            [t('ผลการดวล'), reason],
+          ]}
+          actions={
+            <>
+              {viewBoardBtn}
+              <button type="button" className={BTN.secondary} onClick={playAgain}>
+                {t('เล่นอีกครั้ง')}
+              </button>
+              <button type="button" data-result-exit className={`${BTN.primary} px-10`} onClick={leave}>
+                {exit?.label ?? t('กลับหน้าหลัก')}
+              </button>
+            </>
+          }
+        />
+      )}
+      {mat && step !== 'panel' && step !== 'summary' && <Shatter rect={mat} loser={loser} />}
       {mat && step === 'panel' && <div className="pointer-events-none absolute rounded-xl bg-black/55" style={{ left: mat.x, top: mat.y, width: mat.w, height: mat.h }} />}
 
       {(step === 'word' || step === 'panel') && (
@@ -293,8 +355,16 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
                   );
                 })}
               </div>
-              {award && <ExpGain award={award} />}
-              {replay ? (
+              {!summaryMe && award && <ExpGain award={award} />}
+              {!summaryMe && ranked && <RankedResult />}
+              {summaryMe ? (
+                <div className="mt-4 flex gap-3">
+                  {viewBoardBtn}
+                  <button type="button" data-result-ok className="h-11 w-72 rounded-full border-2 border-lime-300/80 bg-black/80 text-lg font-black tracking-[0.3em] text-lime-300 shadow-[0_0_18px_rgba(190,242,100,0.35)] hover:bg-lime-300/10" onClick={() => (sfx('click'), setStep('summary'))}>
+                    OK
+                  </button>
+                </div>
+              ) : replay ? (
                 <div className="flex gap-3">
                   {viewBoardBtn}
                   <button type="button" className={BTN.secondary} onClick={() => (onClose(), replaySeek(0))}>
@@ -308,35 +378,11 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
               <div className="flex gap-3">
                 {viewBoardBtn}
                 {canRematch && (
-                  <button
-                    type="button"
-                    className={BTN.secondary}
-                    onClick={() => {
-                      onClose();
-                      if (online) {
-                        onlineLeave();
-                        setScreen('lobby');
-                      }
-                      else if (botSeat) restartVsBot();
-                      else startLocal(decks);
-                    }}
-                  >
+                  <button type="button" className={BTN.secondary} onClick={playAgain}>
                     {t('เล่นอีกครั้ง')}
                   </button>
                 )}
-                <button
-                  type="button"
-                  className={`${BTN.primary} px-10`}
-                  onClick={() => {
-                    onClose();
-                    if (online) onlineLeave();
-                    else if (exit) exit.run();
-                    else {
-                      useGame.setState({ localInProgress: false });
-                      setScreen('home');
-                    }
-                  }}
-                >
+                <button type="button" className={`${BTN.primary} px-10`} onClick={leave}>
                   {exit?.label ?? t('กลับหน้าหลัก')}
                 </button>
               </div>

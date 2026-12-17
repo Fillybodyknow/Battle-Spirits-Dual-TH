@@ -886,6 +886,18 @@ describe('BS28 ม่วง', () => {
     expect(s.players.p2.trashCores.length).toBeGreaterThanOrEqual(2);
   });
 
+  it('ชามีราม [รวมร่าง] vs แฮมทัน (คอร์ของสปิริตเราไม่ถูกคู่แข่งทำให้น้อยกว่าคอสต์ Lv1): ส่งคอร์ทั้งหมดไม่ได้ = ป้องกันไม่ได้ (ผู้เล่นรายงาน 86.10.3)', () => {
+    let s = setup();
+    const sh = put(s, 'p1', SHAMIRAM, 2);
+    imagineOn(s, sh, 'right', 'เทพมารมังกรร้าย');
+    put(s, 'p2', no('แฮมทัน'), 1);
+    put(s, 'p2', DARIU, 3);
+    s = resolve(attack(s, sh));
+    s = passFlashes(s);
+    expect(s.battle?.blockTax?.spiritAllCores).toBe(true);
+    expect(blockersFor(s, db, 'p2')).toEqual([]);
+  });
+
   it('ชามีราม [รวมร่าง]: สปิริตที่ไม่รับผลเอฟเฟกต์สีม่วง (Ultra Shield ม่วง) ใช้จ่ายไม่ได้ · ไม่เหลือตัวไหนจ่ายได้ = ป้องกันไม่ได้ (Q&A ทางการ Q6065 / Q6066 · ผู้เล่นรายงาน 86.9.2)', () => {
     let s = setup();
     const sh = put(s, 'p1', SHAMIRAM, 2);

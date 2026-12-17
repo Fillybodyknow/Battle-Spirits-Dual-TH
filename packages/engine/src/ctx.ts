@@ -235,6 +235,7 @@ export function normalizeImagine(ctx: Ctx): void {
 export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts: { cloneToHand?: boolean; /** ที่ที่ร่างต้นไปจริง (กลับเด็ค = ผ่านมือก่อน) · เบรฟที่ไม่คงอยู่ตามไปที่นี่ */ braveTo?: BraveDest; /** สถานะรอ: ผู้ควบคุมเอฟเฟกต์ที่นำร่างต้นออก (ตอนย้ายจริงคิวว่างแล้ว) */ handGainBy?: PlayerId | null } = {}): 'trash' | 'hand' {
   const card = ctx.s.cards[cardId]!;
   const field = ctx.s.players[card.owner].field;
+  card.leftField = (card.leftField ?? 0) + 1;
   // BS35 วิริจิโอรัส: ล็อกฟื้นสภาพตลอดเกม หมดเมื่อออกจากสนาม (กลับมาใหม่ = การ์ดใบใหม่)
   if (ctx.s.refreshLocksGame?.some((l) => l.cardId === cardId)) {
     ctx.s.refreshLocksGame = ctx.s.refreshLocksGame.filter((l) => l.cardId !== cardId);

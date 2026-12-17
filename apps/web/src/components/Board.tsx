@@ -1804,7 +1804,7 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
   const renderSlot = (slot: FieldSlot) =>
     'id' in slot ? (
       slot.group ? (
-        <ImagineGroup key={`im-${slot.id}`} imagine={slot.id} left={slot.group.left} right={slot.group.right} linkedLeft={!!slot.group.linkedLeft} depleting={depleting} />
+        <ImagineGroup key={`im-${slot.id}`} imagine={slot.id} left={slot.group.left} right={slot.group.right} linkedLeft={!!slot.group.linkedLeft} wrapRight={!!slot.group.wrapRight} depleting={depleting} />
       ) : slot.waiting ? (
         <WaitingCard key={`wait-${slot.id}`} cardId={slot.id} />
       ) : (
@@ -2080,8 +2080,10 @@ function groupImagine(state: GameState, slots: FieldSlot[]): FieldSlot[] {
     let linked = false;
     for (let i = 0; cur && i < 4 && !used.has(cur); i++) {
       const sides = state.cards[cur]!.imagine ?? {};
+      // วงปิด (ซาจิตโต้ 2 ใบ × อิมาจิน 2 ใบ ไขว้กัน): ผู้รวมร่างขวาถูกวาดไว้แล้วต้นแถว = ไม่วาดซ้ำ (ผู้เล่นรายงาน 86.10.3: เห็นซาจิตโต้ 3 ใบ)
+      const wrapRight = !!sides.right && used.has(sides.right);
       for (const x of [cur, sides.left, sides.right]) if (x) used.add(x);
-      out.push({ id: cur, group: { ...(sides.left && !linked ? { left: sides.left } : {}), ...(sides.right ? { right: sides.right } : {}), ...(linked ? { linkedLeft: true as const } : {}) } });
+      out.push({ id: cur, group: { ...(sides.left && !linked ? { left: sides.left } : {}), ...(sides.right ? { right: sides.right } : {}), ...(linked ? { linkedLeft: true as const } : {}), ...(wrapRight ? { wrapRight: true as const } : {}) } });
       const next = imOf(sides.right, 'left', cur);
       linked = !!next;
       cur = next;
@@ -2157,7 +2159,7 @@ function ImagineBadges({ cardId, flip }: { cardId: string; flip: boolean }) {
   );
 }
 
-function ImagineGroup({ imagine, left, right, depleting, linkedLeft }: { imagine: string; left?: string; right?: string; depleting: Set<string>; linkedLeft?: boolean }) {
+function ImagineGroup({ imagine, left, right, depleting, linkedLeft, wrapRight }: { imagine: string; left?: string; right?: string; depleting: Set<string>; linkedLeft?: boolean; /** ผู้รวมร่างขวา = การ์ดใบแรกของแถว (วงปิด) */ wrapRight?: boolean }) {
   return (
     // แบบการ์ดจริง: อิมาจินอยู่ตรงกลางต่ำลงมา ผู้รวมร่างซ้าย/ขวาซ้อนทับมุมบนของอิมาจิน (ข้อความด้านล่างของอิมาจินยังเห็น)
     <div data-imagine-group={imagine} className="relative flex shrink-0 items-start">
@@ -2166,7 +2168,14 @@ function ImagineGroup({ imagine, left, right, depleting, linkedLeft }: { imagine
       <div className="relative z-[1] -mx-7 mt-[4.5rem]">
         <ImagineCenter imagine={imagine} left={left} right={right} depleting={depleting} />
       </div>
-      <div className="relative z-[2]">{right ? <ImagineHost imagine={imagine} host={right} side="right" depleting={depleting} /> : <ImagineSlot imagine={imagine} side="right" />}</div>
+      {wrapRight ? (
+        <div data-imagine-wrap className="relative z-[2] mt-[5.5rem] ml-8 flex w-12 flex-col items-center gap-0.5 rounded-md bg-slate-950/80 px-1 py-1.5 text-center text-[10px] leading-tight font-black text-emerald-300 ring-1 ring-emerald-300/50" title={t('ผู้รวมร่างฝั่งขวาของอิมาจินนี้คือการ์ดใบแรกของแถว')}>
+          <span className="text-base leading-none">↩</span>
+          {t('ขวา = ใบแรก')}
+        </div>
+      ) : (
+        <div className="relative z-[2]">{right ? <ImagineHost imagine={imagine} host={right} side="right" depleting={depleting} /> : <ImagineSlot imagine={imagine} side="right" />}</div>
+      )}
       <ImagineLink imagine={imagine} host={left} />
       <ImagineLink imagine={imagine} host={right} />
     </div>
@@ -2395,7 +2404,7 @@ function ImagineSlot({ imagine, side }: { imagine: string; side: 'left' | 'right
   );
 }
 
-type FieldSlot = { id: string; waiting?: true; /** อิมาจินเบรฟ (id = อิมาจิน): กลุ่ม ผู้รวมร่างซ้าย / อิมาจิน / ผู้รวมร่างขวา */ group?: { left?: string; right?: string; linkedLeft?: true } } | { gap: Extract<Fx, { kind: 'ghost' }> };
+type FieldSlot = { id: string; waiting?: true; /** อิมาจินเบรฟ (id = อิมาจิน): กลุ่ม ผู้รวมร่างซ้าย / อิมาจิน / ผู้รวมร่างขวา */ group?: { left?: string; right?: string; linkedLeft?: true; wrapRight?: true } } | { gap: Extract<Fx, { kind: 'ghost' }> };
 
 /** สีของกลุ่มตามเจ้าของ (2VS2) */
 function teamTone(mineSide: boolean, partner: boolean): { box: string; chip: string } {

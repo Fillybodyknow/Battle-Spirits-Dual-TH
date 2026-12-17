@@ -7,6 +7,7 @@ import { BottomHand, HandFan, PlayerMat } from './components/Board';
 import { ChoiceDialog, ErrorToast, FlashCue, PromptBar, SummonPanel, ShownFan, TrashDialog, TrashSummonFan } from './components/Controls';
 import { UpdateNotice, WhatsNew } from './components/Updates';
 import { CornerButtons, FinalBlowWarning, FloatingInspector, PlayerPlate, TeamMiniPlate, TurnAura } from './components/Hud';
+import { InGameCardSheetHost } from './components/CardInspector';
 import { NewGenBoard } from './components/newgen/Board';
 import { NewGenFxMirror } from './components/newgen/FxMirror';
 import { PlayDialog } from './components/PlayDialog';
@@ -457,6 +458,7 @@ function GameScreen() {
       {bottomTeam && <TeamMiniPlate player={bottom} corner="bottom-right" />}
       {topTeam && <TeamMiniPlate player={top} corner="top-left" />}
       <FloatingInspector enabled={inspector} />
+      <InGameCardSheetHost />
       {!docked && <CornerButtons inspector={inspector} setInspector={setInspector} />}
 
       <AttackArrow />

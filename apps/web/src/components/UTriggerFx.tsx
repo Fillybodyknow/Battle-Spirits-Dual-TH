@@ -9,7 +9,7 @@ type UFx = Extract<Fx, { kind: 'uTrigger' }>;
 const CARD_W = 150;
 const CARD_H = 210;
 
-/** ตำแหน่งในฉาก: อัลติเมทต้นเหตุทางซ้าย การ์ดที่เปิดทางขวา (Double = 2 ใบเรียงกัน) */
+/** ตำแหน่งในฉาก: อัลติเมทต้นเหตุทางซ้าย การ์ดที่เปิดทางขวา (Double = 2 ใบ · Triple = 3 ใบเรียงกัน) */
 function layout(n: number) {
   const cx = window.innerWidth / 2;
   const cy = window.innerHeight / 2;
@@ -129,7 +129,7 @@ export function UTriggerFx({ fx, onDone }: { fx: UFx; onDone: () => void }) {
   }, []);
 
   const ultDef = db.get(fx.cardNo);
-  const title = n > 1 ? 'DOUBLE U TRIGGER' : 'U TRIGGER';
+  const title = n > 2 ? 'TRIPLE U TRIGGER' : n > 1 ? 'DOUBLE U TRIGGER' : 'U TRIGGER';
   return (
     <div ref={root} className="pointer-events-none fixed inset-0 z-[44]">
       <div data-ut="dim" className="absolute inset-0 opacity-0" style={{ background: 'radial-gradient(ellipse at center, rgba(40,26,4,0.72) 0%, rgba(2,6,23,0.86) 70%)' }} />

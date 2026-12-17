@@ -1,6 +1,6 @@
 import type { CardDatabase, CardDef, Step } from '@bs/cards';
 import { normalizeImagine, assertUsableCore, checkDepletion, checkLifeZero, destroy, flushDepleting, drawCard, emit, emitStatic, endGame, lifeDamageLeft, loseLife, newCore, payCost, pendBurst, setPhase, trashBannedBraves, type Ctx } from './ctx';
-import { destroyCard, enqueue, exhaustHostOnBraveSummon, guardedLifeLoss, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue, handCapPending } from './effects';
+import { destroyCard, enqueue, exhaustHostOnBraveSummon, guardedLifeLoss, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, holdExhaustForBlade, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue, handCapPending } from './effects';
 import { nextRandom, shuffle } from './rng';
 import { normalizeSeats } from './seats';
 import { burstSetDone } from './seats';
@@ -2092,6 +2092,9 @@ function beginAttack(ctx: Ctx, player: PlayerId, attackerId: string, fa: { attac
     s.battle.bravesSeen = { [attackerId]: [...s.cards[attackerId]!.braves] };
     const batch = newBatch(ctx);
     queueTriggers(ctx, attackerId, 'attack', batch);
+    // Infinite Blade ที่ไม่เสื่อมสภาพเมื่อระบุเป้า: ยังไม่เสื่อมสภาพจนกว่าเอฟเฟกต์นั้นตัดสิน (releaseHeldExhaust ใน effects.ts)
+    const held = wasRefresh && !noEx && holdExhaustForBlade(ctx, attackerId);
+    if (held) card.state = 'refresh';
     // เลเวลเพิ่มระหว่างเอฟเฟกต์ตอนประกาศโจมตี = "เมื่อโจมตี" ที่เพิ่งเข้าเงื่อนไขทำงานได้ (recheckAttackLevel ใน effects.ts)
     s.battle.attackWindow = true;
     s.battle.attackLevels = [cardLevel(s, ctx.db, attackerId)];
@@ -2103,7 +2106,7 @@ function beginAttack(ctx: Ctx, player: PlayerId, attackerId: string, fa: { attac
       enqueue(ctx, { controller: player, sourceId: attackerId, steps: [...t.steps], paidWithSoul: false, trashWhenDone: false, subjectId: attackerId, batch });
     }
     for (const id of [...s.players[opponentOf(player)].field]) queueTriggers(ctx, id, 'oppAttack', batch, { subject: attackerId });
-    if (wasRefresh && !noEx) queueExhaustTriggers(ctx, attackerId, false);
+    if (wasRefresh && !noEx && !held) queueExhaustTriggers(ctx, attackerId, false);
     // Burst "หลังจากสปิริต/อัลติเมทคู่แข่งโจมตี" (เซ็นโงคุฮิเมะ คุอง)
     pendBurst(ctx, opponentOf(player), 'afterOpponentAttack', undefined, ctx.db.get(s.cards[attackerId]!.cardNo).type === 'ultimate');
     runQueue(ctx);
@@ -2571,7 +2574,7 @@ function payBlockTax(ctx: Ctx, defender: PlayerId, attackerId: string, blockerId
   // BS28 ชามีราม: คอร์ทั้งหมดของสปิริตตัวเอง 1 ตัว
   if (tax.spiritAllCores) {
     tax.paid = true;
-    enqueue(ctx, { controller: defender, sourceId: attackerId, steps: [{ do: 'ownSpiritCoreToTrash', all: true, onlyIds: spiritTaxPool(ctx.s, ctx.db, defender, 1, tax.spiritTaxSrc) }], paidWithSoul: false, trashWhenDone: false, announce: false });
+    enqueue(ctx, { controller: defender, sourceId: attackerId, steps: [{ do: 'ownSpiritCoreToTrash', all: true, onlyIds: spiritTaxPool(ctx.s, ctx.db, defender, 1, tax.spiritTaxSrc, true) }], paidWithSoul: false, trashWhenDone: false, announce: false });
     return;
   }
   if (tax.spiritCoresToTrash) {
