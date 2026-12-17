@@ -13,7 +13,7 @@
 import type { Application, Container, Graphics, Particle, ParticleContainer, Sprite, Texture } from 'pixi.js';
 import { gfx, isNewGen } from '../gfx';
 import { portalRoot } from '../portal';
-import { effectivePixelRatio } from './newgen/Stage';
+import { effectivePixelRatio, guardContextLoss } from './newgen/Stage';
 import { PixiCanvas2D } from './PixiCanvas';
 
 export const pixiFxEnabled = (): boolean => {
@@ -278,6 +278,15 @@ export function preloadPixiFx(): Promise<Layer | null> {
         back.render();
       });
       app.ticker.stop();
+      // context หลุด (เบราว์เซอร์ตัดเมื่อ WebGL เยอะเกิน) = ซ่อนแผ่นขาว + เลิกใช้ Pixi รอบนี้ (ฉากกลับไปวาดแบบเดิม)
+      const drop = () => {
+        failed = true;
+        if (layer === L) layer = null;
+      };
+      for (const cv of [app.canvas, back.canvas]) {
+        guardContextLoss(cv, undefined, false);
+        cv.addEventListener('webglcontextlost', drop);
+      }
       layer = L;
       return L;
     } catch {

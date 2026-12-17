@@ -47,14 +47,70 @@ export const loadThree = (): Promise<Three> => (threeMod ??= import("three"));
 /** context หลุดกี่ครั้งในรอบนี้ (มือถือสลับแอป) · เกิน = เลิกใช้ NewGen */
 let lostCount = 0;
 const MAX_LOST = 2;
+/** หลุดแล้วไม่กลับมาภายในเวลานี้ = เลิกใช้ NewGen (กลับ Legacy: การ์ดใน DOM กลับมาแสดง) */
+const RESTORE_WAIT_MS = 1500;
+
+/**
+ * แคนวาส WebGL ที่ถูกเบราว์เซอร์ตัดทิ้ง (context lost) แสดงเป็นแผ่นสีขาว + ไอคอนหน้าเศร้าที่มุม ทับทั้งกระดาน
+ * (ผู้เล่นรายงาน 86.10.1 "บอร์ดบิน": คอมจอกว้าง + S23 Ultra · Chrome ตัดแคนวาสที่เก่าที่สุดเมื่อมี WebGL เกินจำนวนที่ยอม)
+ * → ซ่อนแคนวาสทันทีที่หลุด · กลับมา = แสดง + วาดใหม่ · ไม่กลับมาใน RESTORE_WAIT_MS = markNewGenFailed()
+ */
+export function guardContextLoss(canvas: HTMLCanvasElement, onRestored?: () => void, giveUp = true): () => void {
+  let timer = 0;
+  const onLost = (e: Event) => {
+    e.preventDefault();
+    canvas.style.visibility = "hidden";
+    if (++lostCount > MAX_LOST) markNewGenFailed();
+    if (giveUp) {
+      clearTimeout(timer);
+      timer = window.setTimeout(markNewGenFailed, RESTORE_WAIT_MS);
+    }
+  };
+  const onBack = () => {
+    clearTimeout(timer);
+    canvas.style.visibility = "";
+    onRestored?.();
+  };
+  canvas.addEventListener("webglcontextlost", onLost);
+  canvas.addEventListener("webglcontextrestored", onBack);
+  return () => {
+    clearTimeout(timer);
+    canvas.removeEventListener("webglcontextlost", onLost);
+    canvas.removeEventListener("webglcontextrestored", onBack);
+  };
+}
+
+/**
+ * ตัววาด WebGL ตัวเดียวที่ชั้นฉาก (FxMirror) ใช้ร่วมกัน: วาดแล้วคัดลอกภาพลงแคนวาส 2D ของแต่ละชั้น
+ * (เดิมชั้นละ context = ฉากใหม่ที่ z ไม่ซ้ำสร้างเพิ่มเรื่อย ๆ ไม่ปล่อยจนจบเกม → เกินจำนวนที่ Chrome ยอม → กระดานถูกตัด = จอขาว)
+ */
+let shared: { renderer: THREE_NS.WebGLRenderer; lost: boolean } | null = null;
+function sharedRenderer(THREE: Three) {
+  if (shared) return shared;
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "high-performance" });
+  renderer.setClearColor(0x000000, 0);
+  const sh = { renderer, lost: false };
+  const cv = renderer.domElement;
+  cv.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    sh.lost = true;
+  });
+  cv.addEventListener("webglcontextrestored", () => {
+    sh.lost = false;
+  });
+  shared = sh;
+  return sh;
+}
 
 /**
  * สร้างแคนวาสใน host (ขนาดเท่า host · ตาม resize เอง) แล้วเริ่มลูปวาด
  * frame(t, stage): อัปเดตฉาก · คืน true = ต้องวาดเฟรมนี้
+ * opts.shared: ใช้ตัววาดร่วม (ชั้นฉากที่มีได้หลายชั้น) · ไม่ใส่ = context ของตัวเอง (กระดาน)
  */
 export async function createStage(
   host: HTMLElement,
   frame: (t: number, st: Stage) => boolean,
+  opts: { shared?: boolean } = {},
 ): Promise<Stage | null> {
   let THREE: Three;
   try {
@@ -65,21 +121,29 @@ export async function createStage(
   }
   if (!host.isConnected) return null;
   let renderer: THREE_NS.WebGLRenderer;
+  let sh: { renderer: THREE_NS.WebGLRenderer; lost: boolean } | null = null;
   try {
-    renderer = new THREE.WebGLRenderer({
-      alpha: true,
-      antialias: true,
-      premultipliedAlpha: true,
-      powerPreference: "high-performance",
-    });
+    if (opts.shared) {
+      sh = sharedRenderer(THREE);
+      renderer = sh.renderer;
+    } else {
+      renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: true,
+        premultipliedAlpha: true,
+        powerPreference: "high-performance",
+      });
+      renderer.setClearColor(0x000000, 0);
+    }
   } catch {
     markNewGenFailed();
     return null;
   }
-  renderer.setClearColor(0x000000, 0);
   let dprNow = effectivePixelRatio(host);
-  renderer.setPixelRatio(dprNow);
-  const canvas = renderer.domElement;
+  if (!sh) renderer.setPixelRatio(dprNow);
+  // ตัววาดร่วม: แคนวาสของชั้นนี้เป็น 2D (ไม่นับเป็น WebGL) รับภาพที่คัดลอกมา
+  const canvas = sh ? document.createElement("canvas") : renderer.domElement;
+  const g2 = sh ? canvas.getContext("2d") : null;
   canvas.style.position = "absolute";
   canvas.style.inset = "0";
   canvas.style.pointerEvents = "none";
@@ -104,7 +168,7 @@ export async function createStage(
       const r = effectivePixelRatio(host);
       if (Math.abs(r - dprNow) > 0.05) {
         dprNow = r;
-        renderer.setPixelRatio(r);
+        if (!sh) renderer.setPixelRatio(r);
         st.W = 0;
       }
     }
@@ -113,7 +177,10 @@ export async function createStage(
     if (W === st.W && H === st.H) return false;
     st.W = W;
     st.H = H;
-    renderer.setSize(W, H, false);
+    if (sh) {
+      canvas.width = Math.max(1, Math.round(W * dprNow));
+      canvas.height = Math.max(1, Math.round(H * dprNow));
+    } else renderer.setSize(W, H, false);
     canvas.style.width = `${W}px`;
     canvas.style.height = `${H}px`;
     // พิกัดฉาก: x = px จากซ้าย, y = -(px จากบน) (วัตถุใช้ toScene ใน Floor)
@@ -126,6 +193,24 @@ export async function createStage(
   };
   layout(0);
 
+  const draw = () => {
+    if (!sh) {
+      renderer.render(scene, camera);
+      return;
+    }
+    if (!g2) return;
+    g2.clearRect(0, 0, canvas.width, canvas.height);
+    if (sh.lost) return;
+    // ตัววาดร่วม: ตั้งขนาดตามชั้นนี้ → วาด → คัดลอก (ภายในงานเดียวกัน = ยังอ่านภาพได้โดยไม่ต้อง preserveDrawingBuffer)
+    const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+    if (size.x !== canvas.width || size.y !== canvas.height) {
+      renderer.setPixelRatio(1);
+      renderer.setSize(canvas.width, canvas.height, false);
+    }
+    renderer.render(scene, camera);
+    g2.drawImage(renderer.domElement, 0, 0);
+  };
+
   let raf = 0;
   let alive = true;
   let lost = false;
@@ -134,26 +219,23 @@ export async function createStage(
     raf = requestAnimationFrame(loop);
     if (lost || document.hidden) return;
     const resized = layout(t);
-    if (frame(t, st) || resized) renderer.render(scene, camera);
+    if (frame(t, st) || resized) draw();
   };
   raf = requestAnimationFrame(loop);
 
-  const onLost = (e: Event) => {
-    e.preventDefault();
-    lost = true;
-    if (++lostCount > MAX_LOST) markNewGenFailed();
-  };
-  const onRestored = () => {
-    lost = false;
-  };
-  canvas.addEventListener("webglcontextlost", onLost);
-  canvas.addEventListener("webglcontextrestored", onRestored);
+  // context ของตัวเองหลุด = ซ่อนแผ่นขาว · กลับมา = วาดใหม่ทั้งฉาก (st.W = 0 → layout ถือว่าเปลี่ยนขนาด)
+  const unguard = sh
+    ? () => {}
+    : guardContextLoss(canvas, () => {
+        lost = false;
+        st.W = 0;
+      });
+  if (!sh) canvas.addEventListener("webglcontextlost", () => (lost = true));
 
   st.dispose = () => {
     alive = false;
     cancelAnimationFrame(raf);
-    canvas.removeEventListener("webglcontextlost", onLost);
-    canvas.removeEventListener("webglcontextrestored", onRestored);
+    unguard();
     scene.traverse((o) => {
       const m = o as THREE_NS.Mesh;
       m.geometry?.dispose();
@@ -161,7 +243,8 @@ export async function createStage(
         THREE_NS.Material | THREE_NS.Material[] | undefined;
       (Array.isArray(mat) ? mat : mat ? [mat] : []).forEach((x) => x.dispose());
     });
-    renderer.dispose();
+    // ตัววาดร่วมใช้ต่อในชั้นอื่น/เกมหน้า: ไม่ปิด
+    if (!sh) renderer.dispose();
     canvas.remove();
   };
   return st;

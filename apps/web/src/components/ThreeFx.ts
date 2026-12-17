@@ -13,7 +13,7 @@
 import type * as THREE_NS from 'three';
 import { gfx, isNewGen } from '../gfx';
 import { portalRoot } from '../portal';
-import { effectivePixelRatio } from './newgen/Stage';
+import { effectivePixelRatio, guardContextLoss } from './newgen/Stage';
 
 export type ThreePose = { x: number; y: number; r: number; s: number };
 
@@ -164,6 +164,12 @@ export function preloadThreeFx(backUrl: string): Promise<Layer | null> {
       layout(L);
       // ต้องวาดสักครั้งให้ shader คอมไพล์ก่อนฉากจริง (ไม่งั้นเฟรมแรกของฉากแรกกระตุก)
       renderer.compile(scene, camera);
+      // context หลุด = ซ่อนแผ่นขาว + เลิกใช้แบบ 3D รอบนี้ (การ์ดกลับไปบินแบบ DOM)
+      guardContextLoss(renderer.domElement, undefined, false);
+      renderer.domElement.addEventListener('webglcontextlost', () => {
+        failed = true;
+        if (layer === L) layer = null;
+      });
       layer = L;
       return L;
     } catch {

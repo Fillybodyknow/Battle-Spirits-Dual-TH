@@ -219,6 +219,44 @@ describe('Booster Set 12', () => {
     for (const id of [big, mid, small]) expect(s.players.p2.trashCards).toContain(id);
   });
 
+  it('เมียวโอหมัดเหล็ก (เบิร์ส): วางเน็กซัสจากในมือ/แทรชได้ (ผู้เล่นรายงาน 86.10.1: หยิบจากแทรชไม่ได้)', () => {
+    let s = setup();
+    const senju = put(s, 'p1', no('ราชันดอกบัว เซ็นจู'), 2, true);
+    const burst = card(s, 'p1', no('เมียวโอหมัดเหล็ก'), 'hand');
+    s.players.p1.hand = s.players.p1.hand.filter((id) => id !== burst);
+    s.players.p1.burst = burst;
+    const nxHand = card(s, 'p1', no('No.6 เมาท์เทนเชพ'), 'hand');
+    const nxTrash = card(s, 'p1', no('No.6 เมาท์เทนเชพ'), 'trashCards');
+    s = attack(s, senju);
+    s = choose(s, optionIndex(s, 'Catalyze'));
+    expect(s.choice?.kind).toBe('card');
+    expect((s.choice as { candidates: string[] }).candidates).toEqual(expect.arrayContaining([nxHand, nxTrash]));
+    s = choose(s, nxTrash);
+    for (let i = 0; i < 6 && s.choice; i++) s = s.choice.kind === 'placeCores' ? choose(s, { pay: normalCores(s).slice(0, Math.max(1, s.choice.min)) }) : s.choice.kind === 'card' ? choose(s, null) : choose(s, 0);
+    expect(s.players.p1.field).toContain(nxTrash);
+  });
+
+  it('เมียวโอหมัดเหล็ก (เบิร์สหลังเสียไลฟ์ของคู่แข่ง): ตัวเลือกมีเน็กซัสในแทรช', () => {
+    let s = setup();
+    const atk = put(s, 'p1', DARIU, 1);
+    const burst = card(s, 'p2', no('เมียวโอหมัดเหล็ก'), 'hand');
+    s.players.p2.hand = s.players.p2.hand.filter((id) => id !== burst);
+    s.players.p2.burst = burst;
+    const nxHand = card(s, 'p2', no('No.6 เมาท์เทนเชพ'), 'hand');
+    const nxTrash = card(s, 'p2', no('No.6 เมาท์เทนเชพ'), 'trashCards');
+    s = attack(s, atk);
+    for (let i = 0; i < 12 && !(s.choice?.kind === 'card' && s.choice.candidates.includes(nxHand)); i++) {
+      const c = s.choice;
+      if (c?.kind === 'option') s = choose(s, Math.max(0, c.options.findIndex((o) => o.includes('เปิด'))));
+      else if (c) s = choose(s, c.kind === 'card' ? null : 0);
+      else if (s.battle?.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+      else if (s.battle?.step === 'declareBlock') s = act(s, { type: 'noBlock', player: 'p2' });
+      else break;
+    }
+    expect(s.choice?.kind).toBe('card');
+    expect((s.choice as { candidates: string[] }).candidates).toEqual(expect.arrayContaining([nxHand, nxTrash]));
+  });
+
   it('นัมบังมุฉะฮาคุไร: สปิริตเผ่า [ผู้เป็นนาย]/[ข้ารับใช้] ของเราไม่ถูกเอฟเฟกต์คู่แข่งนำกลับขึ้นมือ', () => {
     const s = setup();
     put(s, 'p2', no('นัมบังมุฉะฮาคุไร'), 1);

@@ -509,7 +509,7 @@ export function NewGenFxMirror() {
         wasAny: false,
       };
       levels.set(z, lv);
-      void createStage(host, frameFor(lv, z)).then((st) => {
+      void createStage(host, frameFor(lv, z), { shared: true }).then((st) => {
         if (!alive) return st?.dispose();
         lv.stage = st;
         lv.loading = false;

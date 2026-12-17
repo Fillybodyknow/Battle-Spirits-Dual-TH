@@ -703,6 +703,113 @@ describe('BS30 ฟ้า (BS39)', () => {
     expect(s.players.p2.field).not.toContain(v);
   });
 
+  it('กรีด-ด็อก Lv3 ไม่ได้โจมตี: ตัวอื่นที่รวมร่างเทพมารคำรามสองฝั่งโจมตี ทิ้งสปิริตในมือคู่แข่ง = ฟื้นสภาพ (ผู้เล่นรายงาน 86.10.1)', () => {
+    let s = setup();
+    const g = put(s, 'p1', B('สิบสองจักรพรรดิเทพแห่งปีจอ กรีด-ด็อก'), 4); // Lv3 ตามคอร์
+    s.cards[g]!.state = 'exhausted';
+    const dog = put(s, 'p1', B('ทหารปีจอลำดับที่หนึ่ง ทวินเฮด-คอลลี่'), 1);
+    const im = imagineOn(s, dog, 'left', 'เทพมารคำราม');
+    s.cards[im]!.imagine = { left: dog, right: g };
+    s.cards[g]!.braves.push(im);
+    const sp = card(s, 'p2', DARIU, 'hand');
+    s = attack(s, dog);
+    s = resolve(s, [sp, g]);
+    expect(s.players.p2.trashCards).toContain(sp);
+    expect(s.cards[g]!.state).toBe('refresh');
+  });
+
+  it('กรีด-ด็อก สลับฝั่ง (ผู้โจมตีอยู่ฝั่งขวา) ก็ฟื้นสภาพ · Lv2 (คอร์ 3) ไม่ฟื้นสภาพ: Lv สูงสุดของเทพมารคำรามให้แค่ตัวที่โจมตี', () => {
+    for (const [cores, side, want] of [[4, 'right', 'refresh'], [3, 'left', 'exhausted']] as const) {
+      let s = setup();
+      const g = put(s, 'p1', B('สิบสองจักรพรรดิเทพแห่งปีจอ กรีด-ด็อก'), cores);
+      s.cards[g]!.state = 'exhausted';
+      const dog = put(s, 'p1', B('ทหารปีจอลำดับที่หนึ่ง ทวินเฮด-คอลลี่'), 1);
+      const im = imagineOn(s, dog, side, 'เทพมารคำราม');
+      s.cards[im]!.imagine = side === 'left' ? { left: dog, right: g } : { right: dog, left: g };
+      s.cards[g]!.braves.push(im);
+      const sp = card(s, 'p2', DARIU, 'hand');
+      s = attack(s, dog);
+      s = resolve(s, [sp, g]);
+      expect(s.players.p2.trashCards).toContain(sp);
+      expect(s.cards[g]!.state).toBe(want);
+    }
+  });
+
+  it('กรีด-ด็อก: มือคู่แข่งลดลงแล้วได้การ์ดเพิ่มใน action เดียวกัน (เช่น เบิร์สจั่วการ์ด) ยังนับว่าลดลง = ฟื้นสภาพ (ผู้เล่นรายงาน 86.10.1)', () => {
+    let s = setup();
+    const g = put(s, 'p1', B('สิบสองจักรพรรดิเทพแห่งปีจอ กรีด-ด็อก'), 4);
+    s.cards[g]!.state = 'exhausted';
+    const sp = card(s, 'p2', DARIU, 'hand');
+    const foe = put(s, 'p2', DARIU, 1);
+    const atk = put(s, 'p1', DARIU, 1);
+    s = act(s, { type: 'endMain', player: 'p1' });
+    // ใน action เดียว: เราทิ้งสปิริตในมือคู่แข่ง 1 ใบ แล้วคู่แข่งจั่ว 2 ใบ (จำนวนรวม +1)
+    queue(s, 'p1', g, [{ do: 'peekHandDiscard', count: 1, filter: { types: ['spirit'] } }]);
+    queue(s, 'p2', foe, [{ do: 'draw', count: 2 }]);
+    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: atk });
+    s = resolve(s, [sp, g]);
+    expect(s.players.p2.trashCards).toContain(sp);
+    expect(s.cards[g]!.state).toBe('refresh');
+  });
+
+  it('กรีด-ด็อก (คอร์ 4 รวมโซลคอร์) + เพอร์ซูเออร์-บอร์ซอย รวมร่างเทพมารคำรามคนละฝั่ง: บอร์ซอยตีก่อน ทิ้งสปิริตในมือคู่แข่ง = กรีด-ด็อกฟื้นสภาพ (ผู้เล่นรายงาน 86.10.1)', () => {
+    for (const side of ['left', 'right'] as const) {
+      let s = setup();
+      const g = put(s, 'p1', B('สิบสองจักรพรรดิเทพแห่งปีจอ กรีด-ด็อก'), 4, true);
+      s.cards[g]!.state = 'exhausted';
+      const dog = put(s, 'p1', B('ทหารปีจอลำดับที่เจ็ด เพอร์ซูเออร์-บอร์ซอย'), 1);
+      const im = imagineOn(s, dog, side, 'เทพมารคำราม');
+      s.cards[im]!.imagine = side === 'left' ? { left: dog, right: g } : { right: dog, left: g };
+      s.cards[g]!.braves.push(im);
+      const sp = card(s, 'p2', DARIU, 'hand');
+      card(s, 'p2', DARIU, 'hand');
+      s = attack(s, dog);
+      s = resolve(s, [sp, g]);
+      expect(s.players.p2.trashCards).toContain(sp);
+      expect(s.cards[g]!.state).toBe('refresh');
+    }
+  });
+
+  it('กรีด-ด็อก + บอร์ซอย + เทพมารคำราม: เลือกลำดับเอฟเฟกต์ตอนบอร์ซอยโจมตีแบบไหนก็ฟื้นสภาพ', () => {
+    for (let first = 0; first < 4; first++) {
+      let s = setup();
+      const g = put(s, 'p1', B('สิบสองจักรพรรดิเทพแห่งปีจอ กรีด-ด็อก'), 4, true);
+      s.cards[g]!.state = 'exhausted';
+      const dog = put(s, 'p1', B('ทหารปีจอลำดับที่เจ็ด เพอร์ซูเออร์-บอร์ซอย'), 1);
+      const im = imagineOn(s, dog, 'left', 'เทพมารคำราม');
+      s.cards[im]!.imagine = { left: dog, right: g };
+      s.cards[g]!.braves.push(im);
+      const sp = card(s, 'p2', DARIU, 'hand');
+      s = act(s, { type: 'endMain', player: 'p1' });
+      const r = applyAction(s, { type: 'declareAttack', player: 'p1', attackerId: dog }, db);
+      if (!r.ok) throw new Error(r.error.message);
+      s = r.state;
+      const opts: string[] = [];
+      for (let i = 0; i < 10 && s.choice?.kind === 'order'; i++) {
+        const n = (s.choice as { options?: string[] }).options?.length ?? 2;
+        opts.push(String(n));
+        s = choose(s, Math.min(first, n - 1));
+      }
+      s = resolve(s, [sp, g]);
+      expect(s.players.p2.trashCards, 'first=' + first + ' orders=' + opts.join(',')).toContain(sp);
+      expect(s.cards[g]!.state, 'first=' + first).toBe('refresh');
+    }
+  });
+
+  it('กรีด-ด็อกยังฟื้นสภาพอยู่ (บอร์ซอยตีเป็นตัวแรกของเทิร์น): ฟื้นสภาพบอร์ซอย [สิบมงกุฎ] ที่เพิ่งโจมตี', () => {
+    let s = setup();
+    const g = put(s, 'p1', B('สิบสองจักรพรรดิเทพแห่งปีจอ กรีด-ด็อก'), 4, true);
+    const dog = put(s, 'p1', B('ทหารปีจอลำดับที่เจ็ด เพอร์ซูเออร์-บอร์ซอย'), 1);
+    const im = imagineOn(s, dog, 'left', 'เทพมารคำราม');
+    s.cards[im]!.imagine = { left: dog, right: g };
+    s.cards[g]!.braves.push(im);
+    const sp = card(s, 'p2', DARIU, 'hand');
+    s = attack(s, dog);
+    s = resolve(s, [sp, dog]);
+    expect(s.players.p2.trashCards).toContain(sp);
+    expect(s.cards[dog]!.state).toBe('refresh');
+  });
+
   it('กรีด-ด็อก Plunder: การ์ดนอกมือไม่ใช่การ์ดในมือ = ทิ้งไม่ได้ และไม่ฟื้นสภาพ (ผู้เล่นรายงาน 86.8.13)', () => {
     let s = setup();
     const g = put(s, 'p1', B('สิบสองจักรพรรดิเทพแห่งปีจอ กรีด-ด็อก'), 4); // Lv3
