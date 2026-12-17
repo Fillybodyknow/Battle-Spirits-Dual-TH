@@ -439,6 +439,7 @@ function CasualPage({ deck, onHistory, onTop, ranked = false }: { deck: DeckId; 
 
       {/* ขวา: เมนู + เด็ค + ปุ่ม DUEL */}
       <div className="flex min-h-0 flex-col gap-3">
+        <div data-casual-side className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain">
         {(ranked
           ? ([
               ['details', t('รายละเอียด Ranked Duel')],
@@ -455,7 +456,7 @@ function CasualPage({ deck, onHistory, onTop, ranked = false }: { deck: DeckId; 
             type="button"
             disabled={k === 'history' && (searching || found)}
             onClick={() => (k === 'history' ? onHistory() : k === 'top' ? onTop?.() : setPanel(k))}
-            className="flex items-center justify-between rounded-lg border border-white/50 bg-black/80 px-5 py-3.5 text-left text-base font-bold text-white transition enabled:hover:border-yellow-300 enabled:hover:text-yellow-100 disabled:opacity-40"
+            className="flex shrink-0 items-center justify-between rounded-lg border border-white/50 bg-black/80 px-5 py-3.5 text-left [@media(max-height:700px)]:py-2.5 text-base font-bold text-white transition enabled:hover:border-yellow-300 enabled:hover:text-yellow-100 disabled:opacity-40"
           >
             {label}
             <Icon name="chevron" className="text-lg" />
@@ -464,7 +465,7 @@ function CasualPage({ deck, onHistory, onTop, ranked = false }: { deck: DeckId; 
         <div className="flex-1" />
         {ranked && <BetaNotice />}
         {!ranked && (
-          <div data-casual-format-panel className="rounded-xl border border-white/10 bg-black/60 p-3">
+          <div data-casual-format-panel className="shrink-0 rounded-xl border border-white/10 bg-black/60 p-3">
             <div className="mb-2 text-sm font-bold text-slate-200">{t('ช่วงการ์ดที่ใช้จับคู่')}</div>
             {/* แถบเลือกแถวเดียว (เจ้าของโปรเจกต์: เลือกง่าย ๆ) */}
             <div className="flex rounded-lg bg-slate-900 p-1 ring-1 ring-white/10">
@@ -495,16 +496,19 @@ function CasualPage({ deck, onHistory, onTop, ranked = false }: { deck: DeckId; 
           type="button"
           disabled={searching || found}
           onClick={() => (sfx('click'), setPanel('deck'))}
-          className="flex flex-col items-center gap-1 rounded-xl border border-white/10 bg-slate-800/70 px-4 py-4 transition hover:border-sky-300/60 disabled:cursor-default disabled:hover:border-white/10"
+          className="flex shrink-0 flex-col items-center gap-1 rounded-xl border border-white/10 bg-slate-800/70 px-4 py-4 transition [@media(max-height:700px)]:py-2 hover:border-sky-300/60 disabled:cursor-default disabled:hover:border-white/10"
           title={t('เมนูเด็ค')}
         >
-          <DeckBox deck={deck} open size={0.9} />
+          <div className="[@media(max-height:700px)]:hidden">
+            <DeckBox deck={deck} open size={0.9} />
+          </div>
           <div className="mt-1 text-base font-black text-white">{deckInfo(deck).label}</div>
           <div className="text-xs text-slate-400">
             {t('{n} ใบ · สี', { n: deckSize(deck) })} {colors.map((c) => COLOR_LABEL[c as keyof typeof COLOR_LABEL] ?? c).join(' / ')}
           </div>
-          {!searching && !found && <div className="text-xs font-bold text-sky-300">{t('แตะเพื่อเปิดเมนูเด็ค (แก้ไข / เปลี่ยน / ดูการ์ด)')}</div>}
+          {!searching && !found && <div className="text-xs font-bold text-sky-300 [@media(max-height:700px)]:hidden">{t('แตะเพื่อเปิดเมนูเด็ค (แก้ไข / เปลี่ยน / ดูการ์ด)')}</div>}
         </button>
+        </div>
         {searching ? (
           <button type="button" onClick={() => casualCancel()} className="rounded-xl border-2 border-white/40 bg-black py-4 text-2xl font-black tracking-widest text-lime-300 hover:border-lime-300">
             {t('ยกเลิกการหาคู่')}

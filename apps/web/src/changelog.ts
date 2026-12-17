@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '86.11.1',
+    date: '2026-12-18',
+    items: [
+      'แก้: บนมือถือ หน้า Casual Match / Ranked Duel ปุ่ม DUEL ถูกดันตกจอจนกดไม่ได้ · ตอนนี้ปุ่ม DUEL อยู่ล่างสุดเสมอ (จอเตี้ยย่อกล่องเด็คให้)',
+    ],
+  },
+  {
     version: '86.11.0',
     engine: 122,
     date: '2026-12-17',
