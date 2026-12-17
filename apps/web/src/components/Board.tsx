@@ -772,12 +772,14 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura }: { cardId: string;
         {...dropHandlers(dropTarget, () => moveCoresTo(target), setOver)}
       >
         {menuCount > 0 && !flashOpen && (
-          <div data-arrow-avoid
-            className="pointer-events-none absolute -top-2 left-1/2 z-[6] flex -translate-x-1/2 items-center gap-0.5 rounded-md bg-cyan-300 px-1.5 py-0.5 text-[10px] font-black whitespace-nowrap text-slate-900 shadow"
-            style={{ animation: 'fx-flash-glow 1.2s ease-in-out infinite' }}
-          >
-            <Bolt />
-            {`Flash${menuCount > 1 ? ` ×${menuCount}` : ''}`}
+          <div data-arrow-avoid className="flash-tap pointer-events-none absolute -top-3 left-1/2 z-[6] -translate-x-1/2">
+            <div
+              className="flex items-center gap-0.5 rounded-md bg-cyan-300 px-2 py-1 text-xs font-black whitespace-nowrap text-slate-900 shadow"
+              style={{ animation: 'fx-flash-glow 1.2s ease-in-out infinite' }}
+            >
+              <Bolt />
+              {`Flash${menuCount > 1 ? ` ×${menuCount}` : ''} · ${t('แตะเพื่อใช้')}`}
+            </div>
           </div>
         )}
         {flashOpen && menuCount > 0 && <FlashMenu cardId={cardId} anchor={boxRef} onClose={() => setFlashOpen(false)} />}
@@ -1014,13 +1016,16 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura }: { cardId: string;
           </div>
         )}
         {/* มีเอฟเฟกต์ Flash / [Evolution] ที่กดใช้ได้: ป้ายบอกให้คลิกการ์ด (Main Step มีแค่ Evolution = ป้าย Evolution สีเขียว) · ระหว่างเลือกร่างต้น Advent ซ่อน (ปุ่ม ADVENT อยู่ตรงนี้) */}
+        {/* สิทธิ์ Flash ของเรา: ป้ายใหญ่ขึ้น + "แตะเพื่อใช้" + เด้งเบา ๆ (ผู้เล่นรายงาน 86.10.2 สามครั้ง: ไม่รู้ว่า Thunder Soar ของเกล-ฟีนิกซ์ Z ต้องแตะการ์ดใช้เอง) */}
         {menuCount > 0 && !flashOpen && !adventCand && (
-          <div data-arrow-avoid
-            className={`pointer-events-none absolute top-6 left-1/2 z-[6] flex -translate-x-1/2 items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-black whitespace-nowrap text-slate-900 shadow ${flashPlayer(state) ? 'bg-cyan-300' : 'bg-emerald-400'}`}
-            style={flashPlayer(state) ? { animation: 'fx-flash-glow 1.2s ease-in-out infinite' } : undefined}
-          >
-            <Bolt />
-            {flashPlayer(state) ? `Flash${menuCount > 1 ? ` ×${menuCount}` : ''}` : 'Evolution'}
+          <div data-arrow-avoid className={`pointer-events-none absolute top-6 left-1/2 z-[6] -translate-x-1/2 ${flashPlayer(state) ? 'flash-tap' : ''}`}>
+            <div
+              className={`flex items-center gap-0.5 rounded-md font-black whitespace-nowrap text-slate-900 shadow ${flashPlayer(state) ? 'bg-cyan-300 px-2 py-1 text-xs' : 'bg-emerald-400 px-1.5 py-0.5 text-[10px]'}`}
+              style={flashPlayer(state) ? { animation: 'fx-flash-glow 1.2s ease-in-out infinite' } : undefined}
+            >
+              <Bolt />
+              {flashPlayer(state) ? `Flash${menuCount > 1 ? ` ×${menuCount}` : ''} · ${t('แตะเพื่อใช้')}` : 'Evolution'}
+            </div>
           </div>
         )}
         {braveMenu && (braveMenu === cardId ? ownTurnMain : braveOwnMain(braveMenu)) && <BraveMenu braveId={braveMenu} anchor={boxRef} onClose={() => setBraveMenu(null)} {...(braveMenu !== cardId ? { fromHost: cardId } : {})} />}
@@ -2086,6 +2091,15 @@ function groupImagine(state: GameState, slots: FieldSlot[]): FieldSlot[] {
 }
 
 const SIDE_TH = { right: t('ขวา'), left: t('ซ้าย') } as const;
+/**
+ * ลูกศรของป้ายฝั่งอิมาจิน: ชี้ไปทางผู้รวมร่างฝั่งนั้นตามที่เห็นบนจอ (ข้าง = ฝั่งที่ลูกศรอยู่ในป้าย)
+ * ฝั่งคู่แข่ง (แผ่นหมุน 180° · ป้ายหมุนกลับให้อ่านได้) = ทิศบนจอสลับกัน: ผู้รวมร่างซ้ายของคู่แข่งอยู่ทางขวาของเรา (ผู้เล่นรายงาน 86.10.2: ลูกศรซ้าย/ขวามั่ว)
+ * คำว่า ซ้าย/ขวา ยังนับจากมุมของเจ้าของการ์ด (กติกา 17)
+ */
+const sideArrow = (side: 'left' | 'right', flip: boolean): { glyph: string; before: boolean } => {
+  const onScreenLeft = (side === 'left') !== flip;
+  return { glyph: onScreenLeft ? '◀' : '▶', before: onScreenLeft };
+};
 
 /** เจ้าของอิมาจินจัดการรวมร่าง/แยกร่างได้ตอนนี้ (เมนสเต็ปของเรา ไม่มีคำถามค้าง) */
 function useImagineMain(imagine: string): boolean {
@@ -2130,13 +2144,13 @@ function ImagineBadges({ cardId, flip }: { cardId: string; flip: boolean }) {
           title={it.text}
           className={`flex items-center gap-0.5 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-black text-white shadow ring-1 ring-white/40 ${it.side === 'right' ? 'bg-emerald-600' : 'bg-violet-600'}`}
         >
-          {it.side === 'left' && <span>◀</span>}
+          {sideArrow(it.side, flip).before && <span>{sideArrow(it.side, flip).glyph}</span>}
           {/* ฝั่งนี้ไม่มีความสามารถให้ (ได้แค่ BP+) = บอกเป็นคำ ไม่ใช่ลูกศรเปล่า ๆ (เจ้าของโปรเจกต์ทัก 86.10.0: ฟีนิกซ์-แคนนอน REVIVAL) */}
           {it.icons.length === 0 && <span>{it.side === 'left' ? t('ซ้าย') : t('ขวา')}</span>}
           {it.icons.map((ic) => (
             <Icon key={ic} name={ic} className="text-[13px]" />
           ))}
-          {it.side === 'right' && <span>▶</span>}
+          {!sideArrow(it.side, flip).before && <span>{sideArrow(it.side, flip).glyph}</span>}
         </span>
       ))}
     </div>
@@ -2293,12 +2307,14 @@ function ImagineCenter({ imagine, left, right, depleting }: { imagine: string; l
   const { hover } = useGame.getState();
   const poweredL = useImaginePowered(left);
   const poweredR = useImaginePowered(right);
+  // ฝั่งคู่แข่ง: ป้ายแต่ละอันหมุนกลับให้อ่านได้ (ตำแหน่งยังอยู่เหนือผู้รวมร่างฝั่งนั้น) + ลูกศรชี้ตามทิศบนจอ
+  const matTop = useContext(MatTopCtx);
   const tag = (side: 'left' | 'right', host?: string) => (
     <span
-      className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-bold ${(side === 'left' ? poweredL : poweredR) ? 'bg-amber-400 text-slate-900 shadow-[0_0_10px_rgba(251,191,36,0.9)]' : host ? (side === 'left' ? 'bg-violet-600 text-white' : 'bg-emerald-600 text-white') : 'bg-slate-700/70 text-slate-300'}`}
+      className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-bold ${matTop ? 'rotate-180 ' : ''}${(side === 'left' ? poweredL : poweredR) ? 'bg-amber-400 text-slate-900 shadow-[0_0_10px_rgba(251,191,36,0.9)]' : host ? (side === 'left' ? 'bg-violet-600 text-white' : 'bg-emerald-600 text-white') : 'bg-slate-700/70 text-slate-300'}`}
     >
       {/* ปุ่มแยกร่างอยู่ใต้การ์ดผู้รวมร่าง (ปุ่มแดงใหญ่) ไม่ซ้ำในป้ายนี้ · เจ้าของโปรเจกต์ยืนยัน */}
-      {side === 'left' && '◀'} {t('รวมร่าง{side}', { side: SIDE_TH[side] })} {side === 'right' && '▶'}
+      {sideArrow(side, matTop).before && sideArrow(side, matTop).glyph} {t('รวมร่าง{side}', { side: SIDE_TH[side] })} {!sideArrow(side, matTop).before && sideArrow(side, matTop).glyph}
     </span>
   );
   return (

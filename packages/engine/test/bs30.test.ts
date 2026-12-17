@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadAllCards } from '@bs/cards';
 import type { Step } from '@bs/cards';
 import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
-import { accelCostDef, accelUsable, baseCost, blockersFor, burstBlocked, currentBp, fieldCost, fieldSymbols, magicBanned, payableCost, quickAbility } from '../src/rules';
+import { activatableOptions, accelCostDef, accelUsable, baseCost, blockersFor, burstBlocked, currentBp, fieldCost, fieldSymbols, magicBanned, payableCost, quickAbility } from '../src/rules';
 
 const db = loadAllCards();
 const no = (name: string) => db.all().find((c) => c.name === name)!.cardNo;
@@ -808,6 +808,35 @@ describe('BS30 ฟ้า (BS39)', () => {
     s = resolve(s, [sp, dog]);
     expect(s.players.p2.trashCards).toContain(sp);
     expect(s.cards[dog]!.state).toBe('refresh');
+  });
+
+  it('เกล-ฟีนิกซ์ Z Thunder Soar: รีเสิร์ฟว่าง จ่ายคอสต์ 1 ด้วยคอร์บนสปิริตได้ (ผู้เล่นรายงาน 86.10.2)', () => {
+    let s = setup();
+    const gz = put(s, 'p1', B('ซูเปอร์-สิบสองจักรพรรดิเทพ เกล-ฟีนิกซ์ Z'), 7);
+    seal(s, 'p1');
+    s.players.p1.reserve = [];
+    const ally = put(s, 'p1', B('ซูเปอร์-สิบสองจักรพรรดิเทพ เกล-ฟีนิกซ์ Z'), 1);
+    s.cards[ally]!.state = 'exhausted';
+    s = attack(s, gz);
+    s = resolve(s);
+    for (let i = 0; i < 3 && s.battle?.flash && s.battle.flash.priority !== 'p1'; i++) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+    const opts = activatableOptions(s, db, 'p1', gz);
+    expect(opts.length, 'Thunder Soar ใช้ได้').toBeGreaterThan(0);
+    s = act(s, { type: 'activate', player: 'p1', cardId: gz, source: opts[0]!.ability.source } as Action);
+    expect(s.choice?.kind).toBe('payCost');
+    s = choose(s, { pay: [s.cards[gz]!.cores[0]!] });
+    s = resolve(s, [ally]);
+    expect(s.cards[ally]!.state).toBe('refresh');
+  });
+
+  it('อัลไพน์-บิท: เกล-ฟีนิกซ์ Z (Thunder Quick = เอฟเฟกต์ที่ชื่อมีคำว่า Quick) โจมตี → นำคอร์ในแทรชไปวางได้ (ผู้เล่นรายงาน 86.10.2)', () => {
+    let s = setup();
+    const gz = put(s, 'p1', B('ซูเปอร์-สิบสองจักรพรรดิเทพ เกล-ฟีนิกซ์ Z'), 3);
+    const ab = put(s, 'p1', B('อัศวินขาวลำดับที่สอง อัลไพน์-บิท'), 1);
+    trashCores(s, 'p1', 3);
+    s = attack(s, gz);
+    const fired = s.log.some((e) => e.type === 'abilityTriggered' && e.cardId === ab);
+    expect(fired).toBe(true);
   });
 
   it('กรีด-ด็อก Plunder: การ์ดนอกมือไม่ใช่การ์ดในมือ = ทิ้งไม่ได้ และไม่ฟื้นสภาพ (ผู้เล่นรายงาน 86.8.13)', () => {

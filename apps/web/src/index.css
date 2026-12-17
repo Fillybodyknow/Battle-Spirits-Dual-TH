@@ -534,6 +534,24 @@ body {
 }
 .btn-steel:hover:not(:disabled) { filter: brightness(1.2); }
 .btn-steel:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.8), 0 1px 0 #0f172a; }
+/* แผงใช้ Accel ตอนมีทางเลือกแบบฟรี (BS28 ฮะนุมาริน): สีบอกความหมาย · ส้ม = Accel จ่ายคอสต์ (สีประจำ Accel เดียวกับช่องลาก Accel) · เขียว = ฟรี + ได้สปิริตลงสนาม */
+.btn-accel {
+  background: linear-gradient(180deg, #fdba74 0%, #f97316 50%, #c2410c 100%);
+  color: #1c1917;
+  box-shadow: 0 0 0 1px rgba(124, 45, 18, 0.7), 0 3px 0 #7c2d12, inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.btn-free {
+  background: linear-gradient(180deg, #6ee7b7 0%, #10b981 50%, #047857 100%);
+  color: #052e16;
+  box-shadow: 0 0 0 1px rgba(6, 78, 59, 0.7), 0 3px 0 #064e3b, 0 6px 16px rgba(16, 185, 129, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.btn-accel:hover:not(:disabled), .btn-free:hover:not(:disabled) { filter: brightness(1.08); }
+.btn-accel:active:not(:disabled), .btn-free:active:not(:disabled) { transform: translateY(2px); }
+/* ป้าย "Flash · แตะเพื่อใช้" บนการ์ดที่มีเอฟเฟกต์ Flash ใช้ได้ (สิทธิ์ Flash ของเรา): เด้งเบา ๆ · transform อย่างเดียว (การจัดกึ่งกลางใช้ translate แยก) */
+.flash-tap { animation: flash-tap 1.1s ease-in-out infinite; }
+@keyframes flash-tap { 0%, 100% { transform: translateY(0) scale(1); } 45% { transform: translateY(-4px) scale(1.08); } 70% { transform: translateY(0) scale(1); } }
 /* ปุ่มหลักที่รอให้กด: เต้นเบา ๆ */
 .btn-pulse { animation: btn-pulse 2.2s ease-in-out infinite; }
 @keyframes btn-pulse { 0%, 100% { box-shadow: 0 0 0 1px rgba(120, 53, 15, 0.6), 0 3px 0 #92400e, 0 0 0 0 rgba(250, 204, 21, 0.5); } 50% { box-shadow: 0 0 0 1px rgba(120, 53, 15, 0.6), 0 3px 0 #92400e, 0 0 18px 4px rgba(250, 204, 21, 0.55); } }

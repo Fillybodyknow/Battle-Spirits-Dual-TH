@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { accelCostDef, exhaustPaySources, millCostReduceAb, oppReservePaySource, soulPaysTwoSource, braveFits, imagineSideDef, isImagine, magicSoulPaySource, baseCost, bpOf, cardLevel, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, quickExtraCores, quickSummonExhaust, handFreeCostSource, summonDestroyReduce, fieldCost, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
+import { accelCostDef, accelFreeSource, exhaustPaySources, millCostReduceAb, oppReservePaySource, soulPaysTwoSource, braveFits, imagineSideDef, isImagine, magicSoulPaySource, baseCost, bpOf, cardLevel, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, quickExtraCores, quickSummonExhaust, handFreeCostSource, summonDestroyReduce, fieldCost, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
 import { cardName, playerLabel } from '../format';
 import { db, flashPlayer, layoutRect, useGame, type MagicTiming, type PlayKind } from '../store';
 import { CardFace } from './CardFace';
@@ -336,6 +336,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
     kind === 'useMagic' && magicSoulPaySource(state, db, player)
       ? (reserveSoul ?? p.field.flatMap((id) => state.cards[id]!.cores).find((c) => state.cores[c]!.isSoul))
       : undefined;
+  const accelFree = kind === 'accel' ? accelFreeSource(state, db, player) : null;
   const confirm = () => {
     if (kind === 'useMagic') dispatch({ type: 'useMagic', player, cardId, payment, timing });
     else if (kind === 'accel') dispatch({ type: 'accel', player, cardId, payment });
@@ -625,7 +626,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
             <button type="button" onClick={closePlay} className={`${BTN.secondary} !px-3 !py-1 text-xs`}>
               {t('ยกเลิก')}
             </button>
-            <button type="button" disabled={!ok || (soulQuick && !reserveSoul)} onClick={confirm} className={`${BTN.primary} !px-3 !py-1 text-xs`}>
+            <button type="button" disabled={!ok || (soulQuick && !reserveSoul)} onClick={confirm} className={`${accelFree ? `${BTN.secondary.replace('btn-steel', 'btn-accel')} shrink-0 whitespace-nowrap font-bold !px-2` : `${BTN.primary} !px-3`} !py-1 text-xs`}>
               {!ok && manual && manualPay.length !== cost
                 ? t('จ่ายให้ครบ {cost} ({n})', { cost, n: manualPay.length })
                 : !ok && manual && allowPlace && manualPlace.length < needLv1
@@ -634,8 +635,16 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
                     ? t('Core ไม่พอ')
                     : braveOnto
                       ? t('รวมร่าง')
-                      : TITLE[kind]}
+                      : accelFree
+                        ? `${TITLE[kind]} · ${t('จ่าย {n}', { n: cost })}`
+                        : TITLE[kind]}
             </button>
+            {/* BS28 ฮะนุมาริน: ใช้ Accel โดยไม่จ่ายคอสต์ แล้วอัญเชิญการ์ดนี้แทนการวางนอกมือ (ผู้เล่นรายงาน 86.10.2: เปิดแผงนี้จากการลาก/คลิกเดียวแล้วไม่มีทางเลือกแบบฟรี = จ่ายคอสต์แล้ววางนอกมือ) */}
+            {accelFree && (
+              <button type="button" data-accel-free onClick={() => dispatch({ type: 'accel', player, cardId, payment: [], free: true })} className={`${BTN.secondary.replace('btn-steel', 'btn-free')} shrink-0 whitespace-nowrap font-bold !px-2 !py-1 text-xs`} title={t('ใช้ Accel ฟรี แล้วอัญเชิญ ({name})', { name: cardName(state, accelFree.cardId) })}>
+                {t('ใช้ฟรี แล้วอัญเชิญ')}
+              </button>
+            )}
           </div>
         </div>
       </div>

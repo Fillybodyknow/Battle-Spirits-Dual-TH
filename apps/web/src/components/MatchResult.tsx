@@ -113,6 +113,8 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
   const { startLocal, onlineLeave, setScreen } = useGame.getState();
   const [step, setStep] = useState<'wait' | 'shatter' | 'word' | 'panel'>(fx.delay > 0 ? 'wait' : 'shatter');
   const [mat, setMat] = useState<Rect | null>(null);
+  // ดูกระดานสุดท้าย (ข้อเสนอผู้เล่น): ซ่อนหน้าผลไว้ชั่วคราว · หน้าผลยังอยู่ (EXP ไม่ให้ซ้ำ · ออนไลน์ยังอยู่ในห้อง)
+  const [viewBoard, setViewBoard] = useState(false);
 
   const loser = opponentOf(fx.winner);
   const botSeat = useGame((s) => s.botSeat);
@@ -217,6 +219,25 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
   const reason = fx.reason === 'timeout' && clocked ? t('{name} หมดเวลา / ไม่ตอบสนองเกินเวลา', { name: label(loser) }) : (REASON[fx.reason] ?? REASON.lifeZero!)(label(fx.winner), label(loser));
   // ออนไลน์: เล่นอีกครั้ง = ออกจากห้องแล้วกลับไป DUEL LOBBY (ทั้งสองฝั่งกดได้)
   const canRematch = true;
+  const viewBoardBtn = (
+    <button type="button" data-view-board className={BTN.secondary} onClick={() => setViewBoard(true)}>
+      {t('ดูกระดาน')}
+    </button>
+  );
+
+  // ดูกระดาน: เอาฉากหน้าผลออกทั้งหมด (กระดานแตะ/ชี้ดูการ์ดได้) เหลือแถบเล็กด้านล่างไว้กลับไปหน้าผล
+  if (viewBoard) {
+    return (
+      <div className="pointer-events-none fixed inset-0 z-[66]">
+        <div className="pointer-events-auto absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-3 rounded-xl bg-slate-950/85 px-4 py-2 shadow-xl ring-1 ring-white/15">
+          <span className="text-sm font-bold text-slate-200">{win ? 'VICTORY' : 'DEFEAT'} · {t('{name} ชนะ!', { name: label(fx.winner) })}</span>
+          <button type="button" data-back-to-result className={`${BTN.primary} !py-1.5`} onClick={() => setViewBoard(false)}>
+            {t('กลับไปหน้าผล')}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-[66] overflow-hidden">
@@ -275,6 +296,7 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
               {award && <ExpGain award={award} />}
               {replay ? (
                 <div className="flex gap-3">
+                  {viewBoardBtn}
                   <button type="button" className={BTN.secondary} onClick={() => (onClose(), replaySeek(0))}>
                     {t('ดูซ้ำตั้งแต่ต้น')}
                   </button>
@@ -284,6 +306,7 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
                 </div>
               ) : (
               <div className="flex gap-3">
+                {viewBoardBtn}
                 {canRematch && (
                   <button
                     type="button"

@@ -192,7 +192,7 @@
     "th": "อัศวินลำดับที่สอง ยูรอส-ฟัลคอน",
     "name": "Second Knight Euros-Falcon",
     "effects": [
-      "(When Attacking): You can put 1 core from the Void on this Spirit to exhaust 1 opposing Spirit.",
+      "(When Attacking): You can put 1 core from the Void on this Spirit. When you do, exhaust 1 opposing Spirit.",
       "All opposing Spirits with cost 2 or less cannot refresh. During Seal: Also, all opposing Spirits with cost 2 or less cannot block."
     ]
   },

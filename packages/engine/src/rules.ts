@@ -4420,7 +4420,8 @@ export function textHas(def: CardDef, word: string): boolean {
   for (const t of lines) {
     for (let i = t.indexOf(word); i >= 0; i = t.indexOf(word, i + 1)) {
       const before = t.slice(0, i).trimEnd();
-      if (before === '' || /[\].[]$/.test(before) || /(?:Flash|Soul|True\s*-|Heaven(?:'s)?)$/.test(before)) return true;
+      // Soul / Thunder / Intense Quick (ソウル神速 / 雷神速 / 烈神速) = เอฟเฟกต์ที่ชื่อมีคำว่า 神速 (Quick) · ทางการนับรวม: BS38 อัลไพน์-บิท「効果名に「神速」と入っている効果」(ผู้เล่นรายงาน 86.10.2: เกล-ฟีนิกซ์ Z โจมตี อัลไพน์-บิทไม่ทำงาน)
+      if (before === '' || /[\].[]$/.test(before) || /(?:Flash|Soul|Thunder|Intense|True\s*-|Heaven(?:'s)?)$/.test(before)) return true;
     }
   }
   return false;

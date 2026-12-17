@@ -523,11 +523,11 @@ export function PromptBar() {
           : t('ถูกโจมตี! ใช้การ์ดหรือเอฟเฟกต์ไหม?')
         : t('ก่อนตัดสินการต่อสู้ ใช้การ์ดหรือเอฟเฟกต์ไหม?');
     const parts = [
+      // เอฟเฟกต์ Flash บนสนามต้องกดใช้เอง ผู้เล่นมักนึกว่าทำงานเอง: วิธีใช้ขึ้นก่อน + อยู่ต้นรายการ (บนมือถือข้อความท้าย ๆ ถูกตัด · ผู้เล่นรายงาน 86.10.2)
+      o.activate.length > 0 && t('แตะการ์ดที่มีป้าย Flash เพื่อใช้ ({names})', { names: flashFieldNames(state, fp, o.activate) }),
       o.magic.length > 0 && t('Magic [Flash] บนมือ {n} ใบ', { n: o.magic.length }),
       o.quick.length > 0 && t('[Quick] บนมือ {n} ใบ', { n: o.quick.length }),
       o.evolve.length > 0 && t('Evolution บนสนาม {n} ตัว', { n: o.evolve.length }),
-      // ระบุชื่อการ์ด (เอฟเฟกต์ที่เบรฟให้ = ชื่อเบรฟ) + บอกวิธีใช้: เอฟเฟกต์ Flash บนสนามต้องกดใช้เอง ผู้เล่นมักนึกว่าทำงานเอง
-      o.activate.length > 0 && t('เอฟเฟกต์ Flash: {names} (แตะการ์ดนั้นเพื่อใช้)', { names: flashFieldNames(state, fp, o.activate) }),
       o.trash.length > 0 && t('อัญเชิญจากแทรช {n} ใบ', { n: o.trash.length }),
     ].filter(Boolean);
     detail = parts.length > 0 ? t('ใช้ได้: {list} (การ์ดที่ใช้ได้มีกรอบสีฟ้า) · ไม่ใช้ = กด PASS', { list: parts.join(' · ') }) : t('ไม่มีการ์ดที่ใช้ได้');

@@ -153,6 +153,7 @@ export const GAME: Record<string, string> = {
   '[Quick] บนมือ {n} ใบ': '[Quick] in hand: {n}',
   'Evolution บนสนาม {n} ตัว': 'Evolution on field: {n}',
   'เอฟเฟกต์ Flash: {names} (แตะการ์ดนั้นเพื่อใช้)': 'Flash effects: {names} (tap that card to use)',
+  'แตะการ์ดที่มีป้าย Flash เพื่อใช้ ({names})': 'Tap a card with the Flash tag to use it ({names})',
   'อัญเชิญจากแทรช {n} ใบ': 'Summon from trash: {n}',
   'ใช้ได้: {list} (การ์ดที่ใช้ได้มีกรอบสีฟ้า) · ไม่ใช้ = กด PASS': 'Usable: {list} (usable cards have a blue frame) · to skip, press PASS',
   'ไม่มีการ์ดที่ใช้ได้': 'No usable cards',
@@ -188,6 +189,9 @@ export const GAME: Record<string, string> = {
   'จบ Attack Step หลังการต่อสู้นี้': 'Attack Step ends after this battle',
   'ผู้ป้องกันถูกทำลาย → ไลฟ์ −{n}/ตัว': 'Blocker destroyed → Life −{n} each',
   'กดเพื่อซ่อน (ดูกระดาน)': 'Tap to hide (view the board)',
+  'ดูกระดาน': 'View board',
+  'ดูภาพการ์ดเต็มใบ': 'View the full card',
+  'กลับไปหน้าผล': 'Back to results',
   'กดเพื่ออ่านทั้งหมด': 'Tap to read all',
 
   // ---------------------------------------------------------------- FLASH TIMING / ปุ่มลัด

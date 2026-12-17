@@ -299,6 +299,7 @@ export const BOARD: Record<string, string> = {
   'เซ็ทเป็น Burst': 'Set as Burst',
   'ใช้ Accel [{timing}]': 'Use Accel [{timing}]',
   'ใช้ Accel ฟรี แล้วอัญเชิญ ({name})': 'Use Accel for free, then summon ({name})',
+  'ใช้ฟรี แล้วอัญเชิญ': 'Free, then summon',
   'Advent: ซ้อนบน {name}': 'Advent: onto {name}',
   'Advent: เลือกร่างต้น': 'Advent: choose a source',
   'ใช้ Flash: {label}': 'Use Flash: {label}',

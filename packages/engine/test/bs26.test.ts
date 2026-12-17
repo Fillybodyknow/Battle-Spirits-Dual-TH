@@ -2298,3 +2298,15 @@ describe('BS26 (การ์ดพิมพ์ BS35) · ฟ้า', () => {
     expect(fieldSymbols(s, db, 'p1').blue ?? 0).toBe(before + 1);
   });
 });
+
+describe('ยูรอส-ฟัลคอน: วางคอร์จากวอยด์ได้เสมอ (「そうしたとき」 ไม่ใช่ 「ことで」 · ผู้เล่นรายงาน 86.10.2)', () => {
+  it('คู่แข่งไม่มีสปิริต: ยังเลือกวางคอร์จากวอยด์บนสปิริตนี้ได้', () => {
+    let s = setup();
+    const eu = put(s, 'p1', no('อัศวินลำดับที่สอง ยูรอส-ฟัลคอน'), 1);
+    s = attack(s, eu);
+    expect(s.choice?.kind).toBe('option');
+    const opts = (s.choice as { options: string[] }).options;
+    s = choose(s, opts.findIndex((o) => o.startsWith('นำคอร์จากวอยด์')));
+    expect(s.cards[eu]!.cores).toHaveLength(2);
+  });
+});

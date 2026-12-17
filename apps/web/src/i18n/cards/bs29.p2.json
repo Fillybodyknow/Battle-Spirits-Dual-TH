@@ -295,7 +295,7 @@
     "name": "Second White Knight Alpine-Bit",
     "effects": [
       "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
-      "[Either Attack Step]: When one of your Spirits with a Quick effect attacks/blocks, put any number of cores from your trash into your Reserve/on your green Spirits. (Once per turn)"
+      "[Either Attack Step]: When one of your Spirits with an effect whose name contains \"Quick\" attacks/blocks, put any number of cores from your trash into your Reserve/on your green Spirits. (Once per turn)"
     ]
   },
   "BS38-C032": {

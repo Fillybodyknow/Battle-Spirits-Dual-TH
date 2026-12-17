@@ -748,7 +748,8 @@ function Stat({ icon, iconClass, children, title }: { icon: string; iconClass: s
 }
 
 /** แผงรายละเอียดการ์ด: ชี้การ์ดเพื่อดู คลิกเพื่อปักไว้ */
-export function CardInspector() {
+/** zoom = หน้าซูมการ์ด (CardZoom · จอสัมผัส): ไม่มีภาพการ์ดเล็ก (ภาพใหญ่อยู่ซ้ายแล้ว) + ข้อความเอฟเฟกต์อ่านง่ายขึ้น */
+export function CardInspector({ zoom = false }: { zoom?: boolean } = {}) {
   const state = useGame((s) => s.state);
   const hovered = useGame((s) => s.hovered);
   const pinned = useGame((s) => s.pinned);
@@ -858,6 +859,7 @@ export function CardInspector() {
 
       {/* ภาพ + ค่าสถานะ */}
       <div className="flex gap-3 p-3">
+        {!zoom && (
         <div className="w-32 shrink-0">
           {art ? (
             <img src={art} alt={name} className="w-full rounded-md shadow-lg" draggable={false} />
@@ -867,7 +869,9 @@ export function CardInspector() {
             </div>
           )}
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
+        )}
+        {/* หน้าซูม: ค่าสถานะเรียงแถวเดียว (ไม่มีภาพเล็กข้างซ้ายแล้ว · เหลือพื้นที่ให้ข้อความเอฟเฟกต์) */}
+        <div className={`flex min-w-0 flex-1 ${zoom ? 'flex-row flex-wrap items-center gap-x-5 gap-y-1.5' : 'flex-col gap-2'}`}>
           {rarity && (
             <span className={`w-fit rounded px-1.5 text-xs font-black ${RARITY_BADGE[rarity.rank]}`} title={t('ระดับความหายาก: {label}', { label: rarity.label })}>
               {rarity.code} · {rarity.label}
@@ -898,7 +902,7 @@ export function CardInspector() {
               </span>
             </Stat>
           )}
-          <div className="mt-auto flex flex-col gap-1 text-xs text-slate-400">
+          <div className={`flex text-xs text-slate-400 ${zoom ? 'flex-row items-center gap-4' : 'mt-auto flex-col gap-1'}`}>
             <div className="flex items-center gap-2">
               <span className="w-12 shrink-0">{t('ลดคอสต์')}</span>
               <SymbolLine map={def.reduction} />
@@ -964,7 +968,7 @@ export function CardInspector() {
         <MagicTypeChip def={def} />
         {def.braveCondition?.imagine ? (
           // อิมาจินเบรฟ: เอฟเฟกต์ของการ์ดเอง แล้วกล่องฝั่งขวา / ซ้าย (บรรทัดที่ไม่ระบุฝั่ง = ทั้งสองฝั่ง)
-          <div className="flex flex-col gap-2.5">
+          <div className={`flex flex-col ${zoom ? 'gap-3' : 'gap-2.5'}`}>
             {effects.map((e, i) => (e.granted ? null : renderEffect(e, i)))}
             {(['right', 'left'] as const)
               .filter((sd) => sd === 'right' || !!def.braveCondition!.left)
@@ -982,7 +986,7 @@ export function CardInspector() {
           def.braveCondition ? <BraveSection def={def} /> :
           <p className="text-sm text-slate-500">{t('ไม่มีเอฟเฟกต์')}</p>
         ) : (
-          <div className="flex flex-col gap-2.5">
+          <div className={`flex flex-col ${zoom ? 'gap-3' : 'gap-2.5'}`}>
             {effects.map((e, i) => {
               const row = renderEffect(e, i);
               return i === braveAt ? [<BraveSection key="brave" def={def} />, row] : row;
@@ -1005,7 +1009,7 @@ export function CardInspector() {
       <div
         key={i}
         ref={hot && firing[0] === i ? firingRef : undefined}
-        className={hot ? 'effect-firing -mx-1.5 rounded-lg px-1.5 py-1' : active ? '' : 'opacity-45'}
+        className={`${hot ? 'effect-firing -mx-1.5 rounded-lg px-1.5 py-1' : active ? '' : zoom ? 'opacity-60' : 'opacity-45'} ${zoom ? 'border-b border-white/10 pb-3 last:border-b-0' : ''}`}
       >
         <div className="mb-0.5 flex flex-wrap items-center gap-1">
           {e.levels?.map((l) => (
@@ -1034,7 +1038,7 @@ export function CardInspector() {
           )}
         </div>
         <p
-          className={`text-[15px] leading-relaxed ${hot ? 'font-semibold text-amber-200' : active ? 'text-sky-200' : 'text-slate-300'} ${advent ? 'rounded-b-md border border-t-0 border-amber-200/60 bg-white/[0.05] px-2 py-1' : ''}`}
+          className={`${zoom ? 'text-[17px] leading-[1.85] tracking-[0.01em]' : 'text-[15px] leading-relaxed'} ${hot ? 'font-semibold text-amber-200' : active ? (zoom ? 'text-slate-50' : 'text-sky-200') : 'text-slate-300'} ${advent ? 'rounded-b-md border border-t-0 border-amber-200/60 bg-white/[0.05] px-2 py-1' : ''}`}
         >
           {e.timing === 'burst' ? <BurstText text={e.text} /> : <AbilityText text={accel ? accel.body : advent ? advent.body : e.text} />}
         </p>

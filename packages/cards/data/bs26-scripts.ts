@@ -580,8 +580,9 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
     onAttack(L23, [{ do: 'bounceAllOpponent', filter: { types: SPIRIT, state: 'exhausted' } }], braved),
   ],
   // BS35-R029
+  // 「ボイドからコア1個をこのスピリットに置くことができる。そうしたとき、相手のスピリット1体を疲労させる」: วางคอร์ได้เสมอ (คู่แข่งไม่มีสปิริตให้เสื่อมสภาพก็วางได้ · ผู้เล่นรายงาน 86.10.2 · เดิมแปลเป็น "เพื่อ" = ต้องมีเป้าก่อน)
   'อัศวินลำดับที่สอง ยูรอส-ฟัลคอน': [
-    onAttack(ALL2, [may('นำคอร์จากวอยด์ 1 เม็ดวางบนสปิริตนี้: เสื่อมสภาพสปิริตของคู่แข่ง 1 ตัว', [{ do: 'voidCore', to: 'self', count: 1 }, { do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } }], { opponentHas: { types: SPIRIT, state: 'refresh' } })]),
+    onAttack(ALL2, [may('นำคอร์จากวอยด์ 1 เม็ดวางบนสปิริตนี้: เสื่อมสภาพสปิริตของคู่แข่ง 1 ตัว', [{ do: 'voidCore', to: 'self', count: 1 }, { do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT } }])]),
     [
       { kind: 'opponentNoRefresh', levels: L2, filter: { types: SPIRIT, maxCost: 2 }, anyRefresh: true },
       { kind: 'opponentNoBlock', levels: L2, if: sealed, filter: { types: SPIRIT, maxCost: 2 } },
