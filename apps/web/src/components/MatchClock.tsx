@@ -9,7 +9,11 @@ import { create } from 'zustand';
 import { actorOf, opponentOf, type PlayerId } from '@bs/engine';
 import { concedeTimeout, forfeitOpponent, isFxBlocking, useGame } from '../store';
 import { addPending, CLOCK_GRACE_MS, clockLeft, clockMin, formatClock, pendingSpent } from '../online/clock';
-import { useNet } from '../online/net';
+import { localIdleMs, useNet } from '../online/net';
+
+/** ส่งแพ้แทนคู่แข่งได้เมื่อเครื่องเรา "ยังอยู่" (แท็บเปิด + เจ้าของเพิ่งแตะจอ) และคู่แข่งดูเหมือนหายไปจริง (ไม่แตะจอ/หลุด) */
+const SELF_IDLE_MAX_MS = 120_000;
+const OPP_ACTIVE_MS = 60_000;
 import { t } from '../i18n';
 
 const TICK_MS = 200;
@@ -59,8 +63,15 @@ export function ClockDriver() {
         fired = round;
         concedeTimeout();
       } else if (actor === opp && clockMin(cfg, on.clock, opp, s.turnPlayer, oppSpent) <= -CLOCK_GRACE_MS) {
-        fired = round;
-        forfeitOpponent();
+        // ผู้เล่นรายงาน 86.11.1: เครื่องของคนที่ทิ้งเกมไว้ (ค้างที่ state เก่า = เห็นว่ายังรออีกฝ่าย) นับเวลาอีกฝ่ายต่อเรื่อย ๆ
+        // แล้วส่ง "อีกฝ่ายหมดเวลา" ทั้งที่อีกฝ่ายเล่นไปแล้ว → ต้องยืนยันว่าเครื่องเรายังอยู่ และคู่แข่งไม่ได้ขยับจริง
+        const peer = useNet.getState().peers[opp];
+        const oppActive = !!peer && !peer.gone && !!peer.activeAt && now - peer.activeAt < OPP_ACTIVE_MS;
+        const selfHere = document.visibilityState === 'visible' && localIdleMs(now) < SELF_IDLE_MAX_MS;
+        if (selfHere && !oppActive) {
+          fired = round;
+          forfeitOpponent();
+        }
       }
     }, TICK_MS);
     return () => clearInterval(timer);

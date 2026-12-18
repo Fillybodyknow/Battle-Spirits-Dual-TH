@@ -119,6 +119,7 @@ import {
   adventAbility,
   adventSoulCores,
   adventTargets,
+  effectBlocker,
 } from './rules';
 import {
   DEFAULT_CONFIG,
@@ -2322,7 +2323,22 @@ function resolveBattle(ctx: Ctx): void {
     };
     const bpA = power(attacker.id);
     // BS35 ฟรุตเชนจ์: เมื่อเทียบ BP สลับ BP ของทั้งสองฝ่าย (atk = BP ของผู้โจมตีที่ใช้เทียบกับผู้ป้องกันตัวนั้น)
-    const results = blockers.map((id) => (battle.swapBp && !battle.compareLevel ? { id, bp: bpA, atk: power(id) } : { id, bp: power(id), atk: bpA }));
+    // สลับ BP = มีผลกับทั้งสองตัว: ตัวไหนไม่รับผลเอฟเฟกต์ของการ์ดต้นเหตุ (Ultra Shield ฯลฯ) = ไม่สลับคู่นั้น
+    // (ผู้เล่นรายงาน 86.11.1: ฟรุตเชนจ์ (เหลือง) สลับ BP สไตรค์เวิร์ม-เลโอ RV ที่มี Ultra Shield เหลือง · ตีความ: สลับไม่ได้ทั้งคู่)
+    const swapOk = (id: string) => {
+      if (!battle.swapBp || battle.compareLevel) return false;
+      const by = battle.swapBpBy;
+      if (!by || !s.cards[by]) return true;
+      for (const x of [attacker.id, id]) {
+        const blk = effectBlocker(s, db, by, x);
+        if (blk) {
+          if (blk !== 'battle') emitStatic(ctx, blk);
+          return false;
+        }
+      }
+      return true;
+    };
+    const results = blockers.map((id) => (swapOk(id) ? { id, bp: bpA, atk: power(id) } : { id, bp: power(id), atk: bpA }));
     // BS28 นีลา: ตัวที่ BP สูงกว่าถูกทำลายแทน (เท่ากัน = ทั้งคู่)
     const rev = !!battle.reverseBp;
     const blockerLost = (r: { bp: number; atk: number }) => (rev ? r.bp >= r.atk : r.bp <= r.atk);

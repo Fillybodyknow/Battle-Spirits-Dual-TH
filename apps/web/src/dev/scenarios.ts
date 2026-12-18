@@ -22,6 +22,22 @@ const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
       for (let i = 0; i < 4; i++) hand('p2', FILLER);
     },
   },
+  summon: {
+    // ลงการ์ดจริงจากมือ (ฉาก Cut-in ตามการเล่นปกติ ไม่ใช่เล่นซ้ำ): การ์ด X-Rare ครบทุกสีในมือ + คอร์ในรีเสิร์ฟพอลงได้หมด
+    title: 'ลงการ์ด X-Rare ทุกสีจากมือ (Cut-in จริง)',
+    setup: (s, put, hand) => {
+      for (const n of CUTIN_CARDS) hand('p1', n);
+      const p = s.players.p1;
+      for (let i = 0; i < 60; i++) {
+        const id = `sc-core-${++seq}`;
+        s.cores[id] = { id, owner: 'p1', isSoul: false };
+        p.reserve.push(id);
+      }
+      put('p2', FILLER, 1);
+      put('p2', FILLER, 1);
+      for (let i = 0; i < 4; i++) hand('p2', FILLER);
+    },
+  },
   quickseal: {
     title: 'Quick Seal (มิสทรัล-บิท)',
     setup: (s, put, hand) => {

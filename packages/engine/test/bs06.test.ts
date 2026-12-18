@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadAllCards } from '@bs/cards';
-import { applyAction, blockersFor, createGame, currentBp, payableCost, type Action, type GameState, type PlayerId } from '../src';
+import { applyAction, baseCost, blockersFor, createGame, currentBp, payableCost, type Action, type GameState, type PlayerId } from '../src';
 
 const db = loadAllCards();
 const no = (name: string) => db.all().find((c) => c.name === name)!.cardNo;
@@ -294,6 +294,72 @@ describe('Booster Set 06', () => {
     // เด็ค: -2 (จั่ว) + การ์ดในมือ (ไม่รวมเมจิคที่ใช้) + 2 ใบที่จั่ว + สนาม 1
     expect(s.players.p1.deck.length).toBe(deck - 2 + (hand - 1) + 2 + 1);
     expect(s.log.some((e) => e.type === 'staticApplied' && e.cardId === dog)).toBe(true);
+  });
+
+  it('คิชูด็อก: การ์ดนอกมือ (วางแสดง) ไม่ใช่การ์ดในมือ = ไม่ไปใต้สุดเด็ค (ผู้เล่นรายงาน 86.11.1)', () => {
+    let s = setup();
+    put(s, 'p2', no('สุนัขเครื่องกล คิชูด็อก'), 1);
+    const shown = inHand(s, 'p1', DARIU);
+    s.shownCards = [shown];
+    const other = inHand(s, 'p1', DARIU);
+    const draw2 = inHand(s, 'p1', no('ดับเบิ้ลดรอว์'));
+    s = useMagic(s, 'p1', draw2, 'main');
+    expect(s.players.p1.hand).toEqual([shown]);
+    expect(s.shownCards).toEqual([shown]);
+    expect(s.players.p1.deck).toContain(other);
+  });
+
+  it('คิชูด็อกที่ถูกทำลายในเอฟเฟกต์เดียวกัน (สถานะรอ) ไม่ทำงานกับการจั่ว 2 ใบของเอฟเฟกต์นั้น (กฎทางการ Ver.17.0 · ผู้เล่นรายงาน 86.11.1)', () => {
+    let s = setup();
+    const dog = put(s, 'p2', no('สุนัขเครื่องกล คิชูด็อก'), 1);
+    put(s, 'p2', DARIU, 1);
+    const mine = put(s, 'p1', DARIU, 1);
+    const chiffon = inHand(s, 'p1', no('เทพภูตอาหารเลิศรส เอแคลร์-ชิฟฟอน'));
+    s = act(s, { type: 'accel', player: 'p1', cardId: chiffon, payment: normalCores(s).slice(0, 8) });
+    while (s.choice) s = choose(s, 0);
+    expect(s.players.p2.trashCards).toContain(dog);
+    expect(s.players.p1.field).toContain(mine);
+    expect(s.players.p1.hand.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('โคเลออน: คอสต์ -1 ใช้ต่อจาก "คอสต์เป็น 5" ของมหาดาราจักรเปล่งประกาย = 4 (ผู้เล่นรายงาน 86.11.1)', () => {
+    const s = setup();
+    put(s, 'p1', no('มหาดาราจักรเปล่งประกาย'), 0);
+    const saji = inHand(s, 'p1', no('เทพอัศวินมังกรแสง ซาจิตโต้-อพอลโลดราก้อน (REVIVAL)'));
+    expect(baseCost(s, db, saji)).toBe(5);
+    put(s, 'p1', no('โคเลออน'), 1);
+    expect(baseCost(s, db, saji)).toBe(4);
+  });
+
+  it('ดาบภูต มุราซาเมะ: ย้ายคอร์ไม่ได้ (คู่แข่งไม่รับผลเอฟเฟกต์) = ไม่จั่ว (ผู้เล่นรายงาน 86.11.1)', () => {
+    let s = setup();
+    const host = put(s, 'p1', DARIU, 1);
+    const mura = brave(s, host, 'ดาบภูต มุราซาเมะ');
+    put(s, 'p2', no('ม้าดาว โคลุตโต'), 2); // ฟื้นสภาพ = ไม่รับผลเอฟเฟกต์ของคู่แข่ง
+    put(s, 'p2', no('ม้าดาว โคลุตโต'), 1);
+    s = attack(s, host);
+    s = act(s, { type: 'passFlash', player: 'p2' });
+    const hand = s.players.p1.hand.length;
+    s = act(s, { type: 'activate', player: 'p1', cardId: host, source: 1, from: mura });
+    expect(s.choice).toBeNull();
+    expect(s.players.p1.hand).toHaveLength(hand);
+  });
+
+  it('ฟรุตเชนจ์ (เหลือง) สลับ BP ไม่ได้ ถ้าตัวที่สู้กันมี Ultra Shield เหลือง (สไตรค์เวิร์ม-เลโอ RV · ผู้เล่นรายงาน 86.11.1)', () => {
+    let s = setup();
+    const leo = put(s, 'p1', no('เทพมังกรจักรกลสิงห์ สไตรค์เวิร์ม-เลโอ (REVIVAL)'), 1);
+    const blocker = put(s, 'p2', DARIU, 1);
+    const fc = inHand(s, 'p2', no('ฟรุตเชนจ์'));
+    s = attack(s, leo);
+    while (s.choice) s = choose(s, 0);
+    s = useMagic(s, 'p2', fc);
+    while (s.choice) s = choose(s, 0);
+    while (s.battle?.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+    s = act(s, { type: 'declareBlock', player: 'p2', blockerId: blocker });
+    while (s.battle?.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+    while (s.choice) s = choose(s, 0);
+    expect(s.players.p1.field).toContain(leo);
+    expect(s.players.p2.trashCards).toContain(blocker);
   });
 
   it('คิชูด็อก: การ์ดที่ไม่รับผลเอฟเฟกต์ของคิชูด็อก (ทาเคะนาชิ ฟอร์เทรส) อยู่บนสนามต่อ (ผู้เล่นรายงาน 86.6.1)', () => {

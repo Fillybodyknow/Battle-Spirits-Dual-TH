@@ -57,7 +57,7 @@ function canvasTex(THREE: Three, w: number, h: number, draw: (g: CanvasRendering
   return t;
 }
 
-export type Textures = { soft: THREE_NS.Texture; smoke: THREE_NS.Texture; flame: THREE_NS.Texture; chunk: THREE_NS.Texture; shard: THREE_NS.Texture; leaf: THREE_NS.Texture; gem: THREE_NS.Texture; star: THREE_NS.Texture; dispose: () => void };
+export type Textures = { soft: THREE_NS.Texture; smoke: THREE_NS.Texture; flame: THREE_NS.Texture; chunk: THREE_NS.Texture; shard: THREE_NS.Texture; leaf: THREE_NS.Texture; gem: THREE_NS.Texture; star: THREE_NS.Texture; note: THREE_NS.Texture; heart: THREE_NS.Texture; star5: THREE_NS.Texture; paper: THREE_NS.Texture; stick: THREE_NS.Texture; dispose: () => void };
 
 export function makeTextures(THREE: Three): Textures {
   const radial = (stops: [number, string][]) =>
@@ -182,7 +182,57 @@ export function makeTextures(THREE: Three): Textures {
     }
     g.putImageData(im, 0, 0);
   });
-  return { soft, smoke, flame, chunk, shard, leaf, gem, star, dispose: () => [soft, smoke, flame, chunk, shard, leaf, gem, star].forEach((t) => t.dispose()) };
+  // ไอดอล (เผ่า [ดีว่า]): โน้ตเพลง / หัวใจ / ดาวห้าแฉก / กระดาษพลุ · รูปทรงขาว (สีมาจาก ramp) ขอบนุ่มด้วย blur เล็กน้อย
+  const shape = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) =>
+    canvasTex(THREE, w, h, (g) => {
+      g.filter = "blur(1px)";
+      g.fillStyle = "#fff";
+      draw(g);
+    });
+  const note = shape(64, 96, (g) => {
+    g.save();
+    g.translate(22, 74);
+    g.rotate(-0.35);
+    g.beginPath();
+    g.ellipse(0, 0, 15, 10.5, 0, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+    g.fillRect(33, 14, 5, 62);
+    g.beginPath();
+    g.moveTo(38, 14);
+    g.bezierCurveTo(58, 24, 58, 40, 48, 56);
+    g.bezierCurveTo(52, 42, 48, 33, 38, 31);
+    g.closePath();
+    g.fill();
+  });
+  const heart = shape(64, 64, (g) => {
+    g.beginPath();
+    g.moveTo(32, 57);
+    g.bezierCurveTo(4, 38, 4, 9, 20, 9);
+    g.bezierCurveTo(28, 9, 32, 15, 32, 21);
+    g.bezierCurveTo(32, 15, 36, 9, 44, 9);
+    g.bezierCurveTo(60, 9, 60, 38, 32, 57);
+    g.fill();
+  });
+  const star5 = shape(64, 64, (g) => {
+    g.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const rr = i % 2 ? 12.5 : 30;
+      g.lineTo(32 + Math.cos(a) * rr, 33 + Math.sin(a) * rr);
+    }
+    g.closePath();
+    g.fill();
+  });
+  const paper = shape(16, 16, (g) => g.fillRect(2, 2, 12, 12));
+  // แท่งไฟเชียร์: แคปซูลยาวขอบมน (แกนสว่าง)
+  const stick = shape(16, 64, (g) => {
+    g.beginPath();
+    g.roundRect(4, 3, 8, 58, 4);
+    g.fill();
+  });
+  const all = [soft, smoke, flame, chunk, shard, leaf, gem, star, note, heart, star5, paper, stick];
+  return { soft, smoke, flame, chunk, shard, leaf, gem, star, note, heart, star5, paper, stick, dispose: () => all.forEach((t) => t.dispose()) };
 }
 
 // ---------------------------------------------------------------- sprites (อนุภาค)
@@ -935,18 +985,25 @@ void main() {
   gl_FragColor = vec4(c, a * uOp);
 }`;
 
-/** ส่วนภาพวาดของการ์ด (เหนือกล่องข้อความ · ภาพการ์ด 697×1016) */
-export const ART_CROP = [0.025, 0.02, 0.975, 0.53] as const;
-export const ART_FADE = [0.1, 0.1, 0.3, 0.06] as const;
+/**
+ * ส่วนภาพวาดของการ์ด (เหนือแถบชื่อ · ภาพการ์ด 697×1016: ภาพวาดลงถึง ~y 575 = 0.566 · กรอบเงินข้าง ~2%)
+ * เจ้าของโปรเจกต์ 2026-12-18 "เอามาไม่หมด": เดิมครอปถึง 0.53 + จางขอบล่าง 30% ของแผ่น → เอาภาพวาดเต็มส่วน + จางขอบแค่พอเนียน
+ */
+// ล่าง 0.565 → 0.6 (เจ้าของโปรเจกต์ 2026-12-18 เลือกแบบ 1: ยาวลงถึงใต้แถบชื่อการ์ด · แถบชื่อการ์ดซ่อนหลังป้ายชื่อ · กว้างเท่าเดิม)
+export const ART_CROP = [0.025, 0.014, 0.975, 0.6] as const;
+export const ART_FADE = [0.04, 0.04, 0.1, 0.025] as const;
 
 /** ความสูงของตัวละคร (หน่วยโลก: การ์ดสูง 1) · ความกว้างตามสัดส่วนภาพ */
-export const CUT_H = 1.4;
+/** ความสูงแผ่นภาพตัวละครตัดพื้นหลัง (เจ้าของโปรเจกต์ขอให้เล็กลง 2026-12-18: 1.4 → 1.2) */
+export const CUT_H = 1.2;
+/** ความสูงแผ่นภาพวาดครึ่งบนของการ์ด (เล็กกว่าภาพตัวละคร · เจ้าของโปรเจกต์ขอให้เล็กลง 2026-12-18) */
+export const ART_H = 1.22;
 
 /**
  * crop = ส่วนของภาพที่ใช้ (x0, y0, x1, y1 นับจากมุมซ้ายบน 0..1 · ไม่ใส่ = ทั้งภาพ) · fade = ความกว้างขอบจาง ซ้าย ขวา ล่าง บน (สัดส่วนของแผ่น)
  * ภาพตัวละคร = ทั้งภาพ จางสั้น · ภาพวาดครึ่งบนของการ์ด (ART_CROP) = ครอปจากการ์ดเต็มใบ จางยาวกว่า
  */
-export function makeCutout(THREE: Three, url: string, rim: string, crop: readonly [number, number, number, number] = [0, 0, 1, 1], fade: readonly [number, number, number, number] = [0.07, 0.07, 0.22, 0.03]): Card {
+export function makeCutout(THREE: Three, url: string, rim: string, crop: readonly [number, number, number, number] = [0, 0, 1, 1], fade: readonly [number, number, number, number] = [0.07, 0.07, 0.22, 0.03], height = CUT_H): Card {
   const u = {
     uTex: { value: null as THREE_NS.Texture | null },
     uHas: { value: 0 },
@@ -969,7 +1026,7 @@ export function makeCutout(THREE: Three, url: string, rim: string, crop: readonl
     uFade: { value: new THREE.Vector4(...fade) },
   };
   const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: CARD_VERT, fragmentShader: CUT_FRAG, transparent: true, side: THREE.DoubleSide });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(CUT_H * 1.28, CUT_H), mat);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(height * 1.28, height), mat);
   mesh.renderOrder = 0;
   let tex: THREE_NS.Texture | null = null;
   new THREE.TextureLoader().load(url, (t) => {
@@ -978,7 +1035,7 @@ export function makeCutout(THREE: Three, url: string, rim: string, crop: readonl
     t.anisotropy = 4;
     const img = t.image as { width: number; height: number };
     mesh.geometry.dispose();
-    mesh.geometry = new THREE.PlaneGeometry((CUT_H * img.width * (crop[2] - crop[0])) / (img.height * (crop[3] - crop[1])), CUT_H);
+    mesh.geometry = new THREE.PlaneGeometry((height * img.width * (crop[2] - crop[0])) / (img.height * (crop[3] - crop[1])), height);
     u.uPx.value.set(1 / img.width, 1 / img.height);
     u.uTex.value = t;
     u.uHas.value = 1;

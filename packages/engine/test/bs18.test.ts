@@ -74,6 +74,26 @@ const option = (s: GameState, prefix: string) => {
   return choose(s, i);
 };
 /** ตอบตัวเลือกที่ค้างด้วยตัวแรก (การ์ด = prefer ถ้ามี) */
+describe('แนวป้องกันสมบูรณ์แบบนอร์แลนดี (ผู้เล่นรายงาน 86.11.1)', () => {
+  it('Lv2: ไลฟ์ลดครั้งเดียว 2 เม็ด = จบการต่อสู้แล้วจบแอทแท็คสเต็ป · ลด 1 เม็ด = ไม่จบ', () => {
+    let s = setup();
+    put(s, 'p2', no('แนวป้องกันสมบูรณ์แบบนอร์แลนดี'), 1);
+    const big = put(s, 'p1', no('มัดโควเซรัส'), 1);
+    const small = put(s, 'p1', DARIU, 1);
+    s = act(s, { type: 'endMain', player: 'p1' });
+    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: small });
+    while (s.battle?.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+    s = act(s, { type: 'noBlock', player: 'p2' });
+    while (s.choice) s = choose(s, 0);
+    expect(s.phase).toBe('attack');
+    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: big });
+    while (s.battle?.flash) s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+    s = act(s, { type: 'noBlock', player: 'p2' });
+    while (s.choice) s = choose(s, 0);
+    expect(s.phase).not.toBe('attack');
+  });
+});
+
 function settle(s: GameState, prefer: string[] = []): GameState {
   for (let i = 0; i < 20 && s.choice; i++) {
     const c = s.choice;

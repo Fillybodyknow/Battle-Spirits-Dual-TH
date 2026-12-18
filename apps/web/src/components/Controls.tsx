@@ -29,7 +29,9 @@ import {
   viewPlayer,
   partnerTurn,
   lessonRunning,
+  hiddenFrom,
 } from '../store';
+import { useCardSheet } from './CardInspector';
 import { CardFace } from './CardFace';
 import { playOptions } from './Board';
 import { useHeld } from './useHeld';
@@ -213,6 +215,8 @@ export function PromptBar() {
   let tag: PromptTag | null = null;
   /** การ์ดต้นเหตุของคำถาม (แสดงในแผงกาง) */
   let source: string | null = null;
+  /** รอคู่แข่ง: การ์ดต้นเหตุของเอฟเฟกต์ที่กำลังทำงาน */
+  let waitSource: string | null = null;
   const actions: PromptAction[] = [];
   /** ปุ่มหลักของ Phase (จบ Main / จบ Attack / Pass Flash): ปุ่มกลมใหญ่ที่ปลายขวาของเส้นกลางกระดาน */
   let phaseBtn: { label: string; sub: string; onClick: () => void; shortcut?: true } | null = null;
@@ -252,6 +256,8 @@ export function PromptBar() {
     // ออนไลน์: ตาของคู่แข่ง
     title = t('รอ{name}…', { name: actor ? playerLabel(actor) : t('คู่แข่ง') });
     detail = choice ? t('กำลังเลือก: {prompt}', { prompt: tr(choice.prompt) }) : battle?.flash ? t('Flash Timing ของคู่แข่ง') : battle?.step === 'declareBlock' ? t('คู่แข่งกำลังเลือกการป้องกัน') : t('ตาของคู่แข่ง');
+    // การ์ดของเอฟเฟกต์ที่คู่แข่งกำลังทำ = ภาพเล็กในแถบ แตะอ่านได้ (ผู้เล่นเสนอ 86.11.1: อีกฝ่ายใช้เอฟเฟกต์ค้างอยู่ไม่รู้ว่าเกิดอะไรขึ้น)
+    waitSource = choice?.sourceId ?? state.queue[0]?.sourceId ?? null;
   } else if (attackConfirm && state.phase === 'attack' && !battle) {
     // ยืนยันก่อนโจมตี (ปิดได้ในตั้งค่า > การเล่น)
     highlight = true;
@@ -670,6 +676,9 @@ export function PromptBar() {
   const fighter = (id: string) => <Fighter key={id} id={id} />;
   const lifePerBlocker = battle ? battle.lifeOnBlockerDestroyed + (battle.consecutiveBlade ? battle.lifeOnBlockerDestroyedByBlade : 0) : 0;
   const sourceDef = source && state.cards[source] ? db.get(state.cards[source]!.cardNo) : null;
+  // การ์ดในมือที่คว่ำอยู่ (ยกเว้นนอกมือ) = ไม่แสดง
+  const waitCard = waitSource && state.cards[waitSource] ? state.cards[waitSource]! : null;
+  const waitVisible = !!waitCard && !(state.players[waitCard.owner].hand.includes(waitSource!) && hiddenFrom(useGame.getState(), waitCard.owner) && !(state.shownCards ?? []).includes(waitSource!));
 
   return (
     <div className="relative">
@@ -701,6 +710,19 @@ export function PromptBar() {
             {actor && <span className="player-tag-active shrink-0 rounded-md px-2 py-0.5 text-xs font-black">{t('ตาของ {player}', { player: playerLabel(actor) })}</span>}
             <ChainTracker side="self" />
             {tag && mine && <TagChip tag={tag} />}
+            {waitVisible && waitCard && (
+              <button
+                type="button"
+                data-wait-source={waitSource!}
+                title={t('การ์ดที่กำลังทำงาน · แตะเพื่ออ่าน')}
+                onClick={() => useCardSheet.setState({ id: waitSource })}
+                onMouseEnter={() => useGame.getState().hover(waitSource)}
+                onMouseLeave={() => useGame.getState().hover(null)}
+                className="-my-1 h-9 w-[26px] shrink-0 cursor-zoom-in overflow-hidden rounded ring-1 ring-amber-300/80 transition hover:ring-2 hover:ring-amber-200"
+              >
+                <CardFace def={db.get(waitCard.cardNo)} size="xs" />
+              </button>
+            )}
             {/* คำถาม: ข้อความยาวจนถูกตัด = ทั้งกล่องเป็นปุ่มกาง/ซ่อน (กรอบครอบทั้งข้อความ + ลูกศรท้ายกล่อง) */}
             <div
               role={canExpand ? 'button' : undefined}
@@ -1494,6 +1516,7 @@ function OrderPanel() {
  */
 export function ShownFan() {
   const player = useGame((s) => s.shownFan);
+  const viewer = useGame(viewPlayer);
   const state = useGame((s) => s.state);
   const busy = useGame((s) => isFxBlocking(s.fx) || !!s.play);
   const picked = useGame(pickedOf);
@@ -1514,14 +1537,16 @@ export function ShownFan() {
   return (
     <>
       <RevealFan
-        owner={player}
+        // ดูอย่างเดียว (นอกมือของคู่แข่ง): กางฝั่งเรา = อยู่ในจอเสมอ อ่านง่าย
+        owner={candidates.length ? player : viewer}
         cardIds={ids}
         candidates={candidates}
         chosenIds={state.choice?.kind === 'multiCard' ? picked : undefined}
         chosen={menu}
         flatChosen
         chosenLabel={t('เลือกวิธีใช้ ▾')}
-        onPick={(id) => {
+        // ใช้ไม่ได้สักใบ (ของคู่แข่ง / ยังไม่ถึงจังหวะ) = พัดดูอย่างเดียว: การ์ดไม่หรี่ · แตะ = เปิดรายละเอียด
+        onPick={candidates.length === 0 ? undefined : (id) => {
           if (choiceIds.includes(id)) {
             useGame.getState().clickHandCard(id);
             if (state.choice?.kind !== 'multiCard') close();

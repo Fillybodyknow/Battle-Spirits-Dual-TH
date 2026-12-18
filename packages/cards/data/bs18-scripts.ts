@@ -302,7 +302,8 @@ export const BS18_SCRIPTS: Record<string, CardScript> = {
   ],
   แนวป้องกันสมบูรณ์แบบนอร์แลนดี: [
     { kind: 'trigger', on: 'uTriggerGuarded', subject: { card: { types: ['ultimate'], minBp: 10000 } }, levels: ALL2, steps: [{ do: 'voidCore', to: 'reserve', count: 1 }] },
-    { kind: 'trigger', on: 'lifeLost', levels: [2], oppTurnOnly: true, attackStepOnly: true, if: { lifeLostAtLeast: 2 }, steps: [{ do: 'endAttackStepAfterBattle' }] },
+    // lifeLostAtLeast ตรวจได้ตอนทำงานเท่านั้น (ใส่ที่ if ของ trigger = ตัวตรวจตอนเข้าคิวตอบเท็จเสมอ → ไม่เคยทำงาน · ผู้เล่นรายงาน 86.11.1)
+    { kind: 'trigger', on: 'lifeLost', levels: [2], oppTurnOnly: true, attackStepOnly: true, steps: [{ do: 'when', if: { lifeLostAtLeast: 2 }, steps: [{ do: 'endAttackStepAfterBattle' }] }] },
   ],
   อัลติเมทอีเรเซอร์: [
     { kind: 'triggerCounter', levels: [], steps: [{ do: 'bounceOpponent', filter: { types: ['ultimate'], inBattle: true, maxBp: 20000 } }] },

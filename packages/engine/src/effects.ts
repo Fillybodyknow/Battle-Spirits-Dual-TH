@@ -2934,8 +2934,10 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       for (let i = 0; i < total; i++) drawCard(ctx, me, true, !!step.fromBottom);
       const n = s.players[me].hand.length - before;
       // คิชูด็อก: จั่วตั้งแต่ 2 ใบในครั้งเดียวโดยเอฟเฟกต์ → การ์ดบนสนามและในมือทั้งหมดของฝ่ายนี้ไปใต้สุดเด็ค
-      if (n >= 2 && multiDrawPunished(s, db)) {
-        const punishers = staticSources(s, db, PLAYERS, 'multiDrawPunish');
+      // การ์ดที่รอ (待機状態 · ถูกทำลายในเอฟเฟกต์เดียวกัน เช่น ชิฟฟอนทำลายแล้วจั่ว) ใช้ได้เฉพาะเอฟเฟกต์ที่เกี่ยวกับการถูกทำลาย/ออกจากสนาม
+      // = คิชูด็อกที่รอไม่ทำงาน (กฎทางการ Ver.17.0 「待機状態の統一」 · ผู้เล่นรายงาน 86.11.1)
+      const punishers = n >= 2 && multiDrawPunished(s, db) ? staticSources(s, db, PLAYERS, 'multiDrawPunish').filter((x) => !s.cards[x.cardId]?.waiting) : [];
+      if (punishers.length > 0) {
         emitStatic(ctx, punishers);
         massToDeckBottom(ctx, me, punishers.map((x) => x.cardId));
         return;
@@ -5798,7 +5800,10 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     case 'battleSwapBp':
-      if (s.battle) s.battle.swapBp = true;
+      if (s.battle) {
+        s.battle.swapBp = true;
+        s.battle.swapBpBy = item.sourceId;
+      }
       return;
 
     case 'symbolsZeroChosen': {
@@ -11234,7 +11239,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
     }
     case 'moveOpponentCore': {
       if (!step.fromId) {
-        cur.steps.unshift({ do: 'moveOpponentCore', fromId: pick });
+        cur.steps.unshift({ do: 'moveOpponentCore', fromId: pick, ...(step.then ? { then: step.then } : {}) });
         break;
       }
       const from = s.cards[step.fromId]!;
@@ -11244,6 +11249,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       from.cores = from.cores.filter((c) => c !== core);
       s.cards[pick]!.cores.push(core);
       emit(ctx, { type: 'coresRemoved', cardId: step.fromId, count: 1, to: 'reserve' });
+      if (step.then) cur.steps.unshift(...step.then);
       break;
     }
     case 'soulToAlly': {
@@ -11755,7 +11761,9 @@ function massToDeckBottom(ctx: Ctx, player: PlayerId, sources: string[] = []): v
   // การ์ดในมือไม่รับผลเอฟเฟกต์ของคู่แข่ง (สมบัติลับแห่งจักรวรรดิทะเล ฯลฯ) และต้นเหตุเป็นการ์ดของคู่แข่ง = การ์ดในมืออยู่ต่อ (ผู้เล่นรายงาน 86.7.5: คิชูด็อก)
   const handSafe = sources.length > 0 && sources.every((src) => s.cards[src]?.owner !== player) && handImmune(s, db, player);
   if (handSafe) emitStatic(ctx, staticSources(s, db, [player], 'handImmune'));
-  const handOut = handSafe ? [] : p.hand;
+  // การ์ดนอกมือ (วางแสดง · กติกา 14 ข้อ 1) ไม่ใช่ "การ์ดในมือ" = อยู่ต่อ (ผู้เล่นรายงาน 86.11.1)
+  const shownNow = s.shownCards ?? [];
+  const handOut = handSafe ? [] : p.hand.filter((id) => !shownNow.includes(id));
   const all = [...fieldIds, ...handOut];
   if (s.battle) {
     const b = s.battle;
@@ -11764,7 +11772,7 @@ function massToDeckBottom(ctx: Ctx, player: PlayerId, sources: string[] = []): v
   }
   s.shownCards = (s.shownCards ?? []).filter((id) => !handOut.includes(id));
   p.field = savedField.filter((f) => staying.includes(f));
-  if (!handSafe) p.hand = [];
+  if (!handSafe) p.hand = p.hand.filter((id) => !handOut.includes(id));
   p.deck.push(...all);
   emit(ctx, { type: 'cardsToDeckBottom', player, cardIds: all, mass: { sourceIds: sources, handCount: handOut.length, fieldCount: fieldIds.length } });
 }

@@ -6,7 +6,7 @@
  * - ท้ายฉากการ์ดยุบลงกลางจอ (การ์ดบินลงสนามรับช่วงต่อจาก boardCenter เหมือนเดิม)
  */
 import { useEffect, useRef } from "react";
-import { ART_CROP, ART_FADE, CARD_H, CARD_W, clamp01, easeIn, easeInOut, easeOut, makeBackdrop, makeCard, makeCutout, makeFlash, makeGlow, makeRainbow, makeTextures, rng, span } from "./cutinKit";
+import { ART_CROP, ART_FADE, ART_H, CARD_H, CARD_W, clamp01, easeIn, easeInOut, easeOut, makeBackdrop, makeCard, makeCutout, makeFlash, makeGlow, makeRainbow, makeTextures, rng, span } from "./cutinKit";
 import { createStage, loadThree, type Stage } from "./Stage";
 import { SLAM_FIRE, THEMES_3D } from "./cutinThemes";
 
@@ -20,7 +20,8 @@ const CAM_Y = 0.16;
 /** การ์ดอยู่เหนือกลางจอเล็กน้อย (ป้ายชื่ออยู่ใต้การ์ด: ช่องว่างใน SummonCutIn) */
 const LOOK_Y = -0.17;
 /** ตำแหน่งแนวตั้งของแผ่นภาพวาดครึ่งบน (หน่วยโลก) */
-export const ART_Y = -0.12;
+// ขอบบนคงที่ (~0.535) · ART_H 1.22 + ครอปถึง 0.6 = ยาวลงล่างจนคลุมกรอบล่าง ความกว้างเท่าเดิม (เจ้าของโปรเจกต์ 2026-12-18)
+export const ART_Y = -0.075;
 
 export function CutIn3D({ theme, thumb, art, cutout, artCrop, dur, slam, special, rich, seed, onFail }: {
   theme: string;
@@ -81,7 +82,7 @@ export function CutIn3D({ theme, thumb, art, cutout, artCrop, dur, slam, special
       const tex = makeTextures(THREE);
       const back = makeBackdrop(THREE, th.back, th.edge);
       if (th.backAlpha) [back.u.uA.value, back.u.uAE.value] = th.backAlpha;
-      const card = cutout ? makeCutout(THREE, cutout, th.rim) : artCrop && (art ?? thumb) ? makeCutout(THREE, (art ?? thumb)!, th.rim, ART_CROP, ART_FADE) : makeCard(THREE, thumb, art, th.rim);
+      const card = cutout ? makeCutout(THREE, cutout, th.rim) : artCrop && (art ?? thumb) ? makeCutout(THREE, (art ?? thumb)!, th.rim, ART_CROP, ART_FADE, ART_H) : makeCard(THREE, thumb, art, th.rim);
       const glow = makeGlow(THREE, tex.soft, th.glow, 3.6);
       glow.mesh.position.set(0, 0.05, -0.6);
       const flash = makeFlash(THREE, th.flash);

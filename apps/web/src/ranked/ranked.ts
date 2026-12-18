@@ -148,6 +148,19 @@ export async function reportResult(d: RankedDeps, ranked: NonNullable<RoomSetup[
   await settle(d, ranked);
 }
 
+/**
+ * ออกจากเกมแรงก์กลางคัน = ยอมแพ้: รายงานว่าอีกฝ่ายชนะทันที (ผู้เล่นรายงาน 86.11.1: กดออกเกมแล้วประวัติ/แต้มไม่ลด)
+ * อีกฝ่ายรายงานตรงกัน = นับผลได้ทันที ไม่ต้องรอแบบ "อีกฝ่ายเงียบ" 3 นาที
+ */
+export async function reportLoss(d: RankedDeps, ranked: NonNullable<RoomSetup['ranked']>): Promise<void> {
+  const m = (await d.tp.readPath(M(ranked.season, ranked.match)).catch(() => null)) as RankedMatch | null;
+  if (!m || (m.p1 !== d.uid && m.p2 !== d.uid) || m.result) return;
+  const winner = m.p1 === d.uid ? m.p2 : m.p1;
+  addPending({ season: ranked.season, match: ranked.match, winner });
+  await writeReport(d, ranked, winner);
+  await settle(d, ranked);
+}
+
 /** เขียนรายงานของเรา (มีแล้ว = ข้าม · เขียนไม่ได้ เช่น เน็ตหลุด = settle ลองใหม่จาก pending) */
 async function writeReport(d: RankedDeps, ranked: NonNullable<RoomSetup['ranked']>, winnerUid: string): Promise<void> {
   try {

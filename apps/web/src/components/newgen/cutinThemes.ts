@@ -1781,19 +1781,22 @@ void main() {
   float ang = atan(p.y, p.x);
   float t = uTime * 0.001;
   vec3 c = vec3(0.16, 0.36, 0.6) * uGlow * exp(-r * 2.6) + vec3(0.45, 0.65, 0.85) * uGlow * exp(-r * 7.0) * 0.5;
-  // เมฆหนาวไหลวน (fbm เลื่อน + บิดรอบกลาง)
-  float sw = ang + t * 0.35 + r * 1.2;
+  // เมฆหนาวไหลวน (fbm เลื่อน + บิดรอบกลาง · บิดแรงขึ้นตามระยะ = ม้วนเป็นเกลียวนุ่ม ไม่หมุนทั้งแผ่น)
+  float sw = ang + t * 0.55 + r * 1.8 + 0.6 * fbm(p * 2.0 + t * 0.3);
   vec2 cq = vec2(cos(sw), sin(sw)) * r * 2.2;
-  float cl = fbm(cq + vec2(t * 0.25, -t * 0.12)) * fbm(p * 3.0 - vec2(t * 0.4, t * 0.15));
-  c += vec3(0.1, 0.24, 0.42) * smoothstep(0.15, 0.6, cl) * uGlow * 1.4;
-  // เกล็ดหิมะยักษ์หลังการ์ด: หกแฉก + กิ่ง หมุนชัด · กะพริบเป็นจังหวะ
-  float rot = t * 0.4;
-  float a6 = abs(fract((ang + rot) / 1.0472 + 0.5) - 0.5) * 1.0472 * r;
+  float cl = fbm(cq + vec2(t * 0.45, -t * 0.2)) * fbm(p * 3.0 - vec2(t * 0.6, t * 0.25));
+  c += vec3(0.1, 0.24, 0.42) * smoothstep(0.12, 0.6, cl) * uGlow * 1.9;
+  // เกล็ดหิมะยักษ์หลังการ์ด: หกแฉก + กิ่ง · หมุนแบบโยกช้า-เร็ว + หายใจ (ขยาย/หด) + แฉกพลิ้วตามคลื่น (ไม่หมุนแข็งทื่อ)
+  float rot = t * 0.3 + 0.35 * sin(t * 0.8);
+  r *= 1.0 + 0.07 * sin(t * 1.7);
+  float wv = 0.06 * sin(r * 14.0 - t * 2.4) * smoothstep(0.1, 0.4, r);
+  float a6 = abs(fract((ang + rot + wv) / 1.0472 + 0.5) - 0.5) * 1.0472 * r;
   float spoke = exp(-a6 * a6 / 0.00012) * smoothstep(0.06, 0.16, r) * smoothstep(0.75, 0.35, r);
   float br = abs(fract(r * 7.0 - t * 0.6) - 0.5);
   float twig = exp(-pow(a6 - br * 0.12, 2.0) / 0.00008) * smoothstep(0.12, 0.25, r) * smoothstep(0.7, 0.3, r);
   float pulse = 0.75 + 0.25 * sin(t * 5.0 - r * 12.0);
   c += vec3(0.55, 0.82, 1.0) * (spoke + twig * 0.7) * uHex * pulse;
+  r = length(p);
   // พายุหิมะ (ชาร์จ): เส้นหิมะเป็นเกลียวพุ่งเข้าหากลาง
   float sa = ang - 1.4 * log(r + 0.05);
   float sid = floor(sa / 6.2832 * 70.0);
@@ -1802,13 +1805,14 @@ void main() {
   float dash = fract(log(r + 0.05) * 1.6 + t * (1.4 + sh) + sh * 7.0);
   float st = exp(-pow(sf - 0.5, 2.0) / 0.006) * smoothstep(0.0, 0.25, dash) * smoothstep(0.6, 0.25, dash) * step(0.55, sh);
   c += vec3(0.75, 0.9, 1.0) * st * smoothstep(0.12, 0.35, r) * uStorm * 0.55;
-  // พายุหิมะ (หลังทุบ): เกล็ดเฉียงพัดผ่านทั้งจอ 2 ชั้น
+  // พายุหิมะ (หลังทุบ): เกล็ดเฉียงพัดผ่านทั้งจอ 2 ชั้น · ลมเป็นระลอก (แรง-เบา) + กระแสบิดเป็นม้วน
   for (int k = 0; k < 2; k++) {
     float fk = float(k);
     vec2 bq = (vUv * vec2(uAspect, 1.0)) * (9.0 + fk * 7.0);
     bq = mat2(0.94, -0.34, 0.34, 0.94) * bq;
-    bq.x += t * (5.0 + fk * 4.0);
-    bq.y += t * (1.0 + fk);
+    bq += 1.3 * vec2(fbm(bq * 0.12 + vec2(t * 0.6, fk)), fbm(bq * 0.12 - vec2(fk, t * 0.5)) - 0.5);
+    bq.x += t * (5.0 + fk * 4.0) + 1.6 * sin(t * 1.1 + fk * 2.0);
+    bq.y += t * (1.0 + fk) + 0.8 * sin(t * 1.7 + fk);
     vec2 bi = floor(bq);
     vec2 bf = fract(bq) - 0.5;
     float bh = hash(bi + fk * 9.1);
@@ -1821,9 +1825,9 @@ void main() {
   float jag = 0.012 * (noise(vec2(ang * 9.0, 2.0)) - 0.5);
   float dw = r - wr + jag;
   c += vec3(0.75, 0.92, 1.0) * exp(-dw * dw / 0.0012) * (1.0 - uWave) * step(0.001, uWave) * 1.1;
-  // หมอกเย็นลอยต่ำ ไหลช้า
-  float m = fbm(vec2(p.x * 1.2 - t * 0.25, p.y * 3.5 + t * 0.1));
-  c += vec3(0.2, 0.32, 0.45) * smoothstep(0.45, 0.85, m) * smoothstep(0.1, -0.45, p.y) * uMist;
+  // หมอกเย็นลอยต่ำ ไหลเป็นม้วน
+  float m = fbm(vec2(p.x * 1.2 - t * 0.45, p.y * 3.5 + t * 0.15) + 0.5 * fbm(p * 2.5 - t * 0.3));
+  c += vec3(0.2, 0.32, 0.45) * smoothstep(0.4, 0.85, m) * smoothstep(0.15, -0.45, p.y) * uMist * 1.2;
   // แสงออโรร่าเหนือการ์ด (หลังทุบ): ม่านแสงพลิ้ว ฟ้าอมเขียว → ม่วง
   float ax = p.x * 1.3 + 0.3 * fbm(vec2(p.x * 1.5, t * 0.15));
   float cur = pow(0.5 + 0.5 * sin(ax * 6.0 + t * 0.7 + fbm(vec2(ax * 2.0, t * 0.2)) * 4.0), 3.0);
@@ -1928,6 +1932,27 @@ export const ICE: Theme3D = {
     // เศษน้ำแข็งใหญ่พุ่งเข้าหาจอตอนแตก (อยู่หน้าการ์ด)
     const flyers = new Sprites(THREE, tex.shard, 40, true, 8);
     camera.add(snow.mesh, glints.mesh, flyers.mesh);
+    // ลมหนาว (หลังทุบ): ริบบิ้นบางสีขาวฟ้า ม้วนรอบการ์ดแล้วคลายออก ทยอยเกิดเป็นระลอก (ให้พื้นหลังพลิ้วเท่าสีอื่น)
+    // ต่างจากน้ำ: บางกว่า ซีดกว่า หมุนช้ากว่า เอียงหลายระนาบ + เกล็ดหิมะหลุดตามหาง
+    const gusts: Arm[] = [];
+    const nGust = special ? 9 : 7;
+    for (let i = 0; i < nGust; i++) {
+      const s = makeRibbon(THREE, "#ffffff", "#bfe8ff", "#3a78b8", r() * 40 + i * 13 + 200);
+      scene.add(s.mesh);
+      gusts.push({
+        s,
+        t0: i * (special ? 70 : 90) + R(r, 0, 40),
+        phi: (i / nGust) * Math.PI * 2 + R(r, -0.4, 0.4),
+        spd: R(r, 0.0032, 0.0048) * (i % 3 === 2 ? -1 : 1),
+        r0: R(r, 1.05, 1.35),
+        grow: R(r, 0.25, 0.45),
+        L: R(r, 2.2, 3.2),
+        w: R(r, 0.035, 0.06),
+        tilt: R(r, -0.45, 0.45),
+      });
+    }
+    const GM = 40;
+    const gbuf = new Float32Array(GM * 3);
     // เสาผลึกยักษ์หลังการ์ด (งอกเป็นรัศมีจากกลาง) + พายุหิมะหมุนวนเข้าหาการ์ด
     const pillars = new Sprites(THREE, tex.gem, 24, true, 5);
     const vortex = new Sprites(THREE, tex.soft, 260, true, 6);
@@ -2145,15 +2170,491 @@ export const ICE: Theme3D = {
           acc.glint--;
           glintOne();
         }
+        // ลมหนาว: ริบบิ้นม้วนคลาย + หิมะหลุดจากหัวริบบิ้น
+        for (const o of gusts) {
+          if (after < 0 || a < o.t0) {
+            o.s.hide();
+            continue;
+          }
+          const op = armPoints(o, a, gbuf, GM);
+          (o.s.mat.uniforms.uOp as { value: number }).value = op * 0.8 * (1 - out);
+          (o.s.mat.uniforms.uTime as { value: number }).value = t;
+          const k = 1 + 0.8 * span(a - o.t0, 0, 900);
+          o.s.set(gbuf, GM, (u) => o.w * k * Math.pow(u, 0.5) * Math.sin(Math.PI * Math.min(1, u * 1.05)) ** 0.6);
+          if (op > 0.2 && t < end && r() < 0.35) {
+            const j = GM - 1 - Math.floor(r() * 8);
+            dust.add({ x: gbuf[j * 3]!, y: gbuf[j * 3 + 1]!, z: gbuf[j * 3 + 2]!, vx: R(r, -0.2, 0.2), vy: R(r, -0.3, 0.05), life: R(r, 500, 900), s0: R(r, 0.012, 0.022), s1: 0.004, drag: 0.8, wob: 0.03, ramp: SNOW });
+          }
+        }
+        // หิมะลอยตามลมเป็นระลอก (แรง-เบา + ม้วน) แทนการตกตรง ๆ
+        if (after >= 0) {
+          const gw = 0.55 + 0.45 * Math.sin(t * 0.0021) + 0.25 * Math.sin(t * 0.0047 + 1.3);
+          for (const p of snow.parts) {
+            const z = -p.z;
+            const f = (Math.sin(p.y * 2.2 / z + t * 0.003 + p.seed) * 0.6 + gw) * z;
+            p.vx += (f * 0.35 - p.vx) * Math.min(1, s * 2.5);
+            p.vy += Math.cos(p.x * 1.8 / z + t * 0.0025 + p.seed) * 0.06 * z * s * 6;
+          }
+        }
         for (const p of [crystals, bits, dust, snow, glints, flyers, pillars, vortex]) p.update(dt, t);
         bolts.update(dt);
         return { rim: after < 0 ? charge * 0.6 : (0.5 + 0.5 * Math.exp(-after / 300)) * (1 - out), flash };
       },
       dispose: () => {
+        gusts.forEach((o) => o.s.dispose());
         bolts.dispose();
       },
     };
   },
 };
 
-export const THEMES_3D: Partial<Record<string, Theme3D>> = { fire: FIRE, water: WATER, dark: DARK, wind: WIND, holy: HOLY, ice: ICE };
+// ---------------------------------------------------------------- ไอดอล (เผ่า [ดีว่า])
+
+/**
+ * ฉากหลังคอนเสิร์ต (ชั้นแบนเต็มจอ · บวกแสง · ออกแบบเอง ตามแบบที่เจ้าของโปรเจกต์เลือก "ผสม": เวทีคอนเสิร์ต + ดาว/โน้ต/ริบบิ้นรอบการ์ด):
+ * สปอตไลต์ 6 ดวงจากขอบบน (uConv = ส่ายมารวมที่การ์ด · 0 = ส่ายอิสระตามจังหวะ) · แท่งไฟเชียร์ 2 แถวโบกจากขอบล่าง (uCrowd)
+ * · หมอกเวทีสีชมพูม่วง · แสงวาบ (คลื่นเสียงวงแหวนเอาออกแล้ว: เจ้าของโปรเจกต์ 2026-12-18)
+ */
+const IDOL_BACK = /* glsl */ `
+uniform float uTime;
+uniform float uGlow;
+uniform float uSpot;
+uniform float uConv;
+uniform float uCrowd;
+uniform float uWave;
+uniform float uWave2;
+uniform float uFlash;
+uniform float uStage;
+uniform float uAspect;
+uniform vec2 uC;
+varying vec2 vUv;
+${GLSL_NOISE}
+vec3 pal(float h) {
+  return 0.6 + 0.4 * cos(6.2832 * (h + vec3(0.0, 0.33, 0.67)));
+}
+void main() {
+  vec2 p = (vUv - uC) * vec2(uAspect, 1.0);
+  float r = length(p);
+  float t = uTime * 0.001;
+  float ex = uAspect * 0.5;
+  // หมอกเวที: ชมพูม่วงหลังตัว + ม่วงเข้มทั้งจอ (ไหลช้า)
+  float haze = 0.6 + 0.4 * fbm(vec2(p.x * 2.0 + t * 0.2, p.y * 3.0 - t * 0.15));
+  vec3 c = vec3(0.42, 0.08, 0.34) * uGlow * exp(-r * 3.0) + vec3(0.12, 0.04, 0.22) * uGlow * 0.7 * haze;
+  // เวที (เจ้าของโปรเจกต์ 2026-12-18 "ไหนเวที"): พื้นวงรีใต้การ์ด (หลังการ์ด = ซ่อนส่วนหลัง) · ขอบหน้าเป็นเส้นไฟพาสเทลไล่สี
+  // · หน้าเวทีเป็นแถบไฟ LED วิ่ง · วงแสงสปอตไลต์ตกบนพื้นเคลื่อนช้า ๆ
+  {
+    float rx = ex * 0.82;
+    float cyS = -0.315;
+    float ry = 0.085;
+    vec2 sp = vec2(p.x / rx, (p.y - cyS) / ry);
+    float sd = length(sp);
+    float floorM = smoothstep(1.0, 0.96, sd);
+    float sheen = 0.5 + 0.5 * fbm(vec2(p.x * 6.0 + t * 0.3, p.y * 20.0));
+    c += vec3(0.16, 0.07, 0.22) * floorM * (0.6 + 0.4 * sheen) * uStage;
+    for (int j = 0; j < 3; j++) {
+      float fj = float(j);
+      vec2 pc = vec2(rx * 0.6 * sin(t * (0.5 + fj * 0.13) + fj * 2.1), cyS + ry * 0.25 * cos(t * 0.7 + fj));
+      vec2 dq = (p - pc) / vec2(rx * 0.22, ry * 0.55);
+      c += pal(fj * 0.33 + 0.78) * exp(-dot(dq, dq)) * floorM * 0.35 * uStage;
+    }
+    float front = step(sp.y, 0.15);
+    float rim = exp(-pow(sd - 1.0, 2.0) / 0.0009) * front;
+    c += pal(p.x / rx * 0.5 + t * 0.15) * rim * 0.9 * uStage;
+    float fy = cyS - ry * sqrt(max(0.0, 1.0 - sp.x * sp.x));
+    float face = step(abs(p.x), rx) * smoothstep(fy + 0.002, fy - 0.004, p.y) * smoothstep(fy - 0.05, fy - 0.035, p.y);
+    float led = smoothstep(0.35, 0.0, abs(fract(p.x * 55.0) - 0.5)) * smoothstep(0.012, 0.0, abs(p.y - (fy - 0.02)));
+    float run = 0.55 + 0.45 * sin(p.x * 14.0 - t * 6.0);
+    c += vec3(0.08, 0.03, 0.12) * face * uStage + pal(p.x * 2.0 - t * 0.4) * led * run * face * 0.9 * uStage;
+  }
+  // สปอตไลต์ / ไฟเชียร์ = sprite ติดกล้องใน IDOL.build (วาดใน shader แล้วเป็นแท่งแข็ง/บล็อกเหลี่ยม · เจ้าของโปรเจกต์ 2026-12-18)
+  c += vec3(1.0, 0.86, 0.96) * uFlash * exp(-r * 2.2);
+  gl_FragColor = vec4(c, 1.0);
+}`;
+
+/** สีพาสเทลของไอดอล (ชมพู ฟ้า เหลือง ม่วง เขียวมิ้นต์) */
+const IDOL_COLS: [number, number, number][] = [
+  [1, 0.55, 0.82],
+  [0.55, 0.85, 1],
+  [1, 0.9, 0.45],
+  [0.78, 0.6, 1],
+  [0.6, 1, 0.82],
+];
+const fadeRamp = ([r0, g0, b0]: [number, number, number], peak = 1): Ramp => [
+  [r0, g0, b0, 0],
+  [r0, g0, b0, peak],
+  [r0, g0, b0, peak * 0.9],
+  [r0, g0, b0, 0],
+];
+const IDOL_RAMPS = IDOL_COLS.map((c) => fadeRamp(c));
+const IDOL_SOFT = IDOL_COLS.map((c) => fadeRamp(c, 0.75));
+const IDOL_WHITE: Ramp = [
+  [1, 0.95, 1, 0],
+  [1, 0.98, 1, 1],
+  [1, 0.9, 0.98, 0.8],
+  [1, 0.8, 0.95, 0],
+];
+
+/** ไอดอล = ขึ้นเวทีแบบเด้งดึ๋ง: ขยายจากเล็กนิดหนึ่ง + ยืด-หดตามจังหวะ · กระแทกเบา (ไม่สั่นแรง) */
+export const SLAM_IDOL: SlamStyle = {
+  ...IMPACT,
+  flash: [0.32, 100],
+  bright: [0.6, 110],
+  shake: { ...IMPACT.shake, amp: 0.035 },
+  kick: { z: 0.16, ms: 70, osc: 0 },
+  emerge: (c, t) => {
+    const k = 0.9 + 0.1 * easeOut(c);
+    const bob = Math.sin(t * 0.02) * (1 - c) * 0.02;
+    return { sx: k * (1 + bob), sy: k * (1 - bob) };
+  },
+};
+
+/**
+ * ไอดอล (เผ่า [ดีว่า] · ออกแบบเอง ตามแบบที่เจ้าของโปรเจกต์เลือก "ผสมทั้งสองแบบ" 2026-12-18):
+ * ชาร์จ = ไฟเวทีสลัว สปอตไลต์ส่ายมารวมที่การ์ด + ดาว/โน้ตเพลงวนดูดเข้าหาการ์ด
+ * ทุบ = หัวใจ/ดาว/กระดาษพลุระเบิดออก (กระดาษพุ่งเข้าจอ)
+ * หลังทุบ = สปอตไลต์แยกส่ายตามจังหวะ · แท่งไฟเชียร์โบกจากขอบล่าง · ริบบิ้นพาสเทลโคจรรอบการ์ด · กระดาษพลุร่วงพลิ้ว
+ *   · โน้ตเพลงลอยขึ้น · ประกายดาว · จังหวะที่สอง (a ~370) = วงแหวนเสียงอีกชุด + หัวใจเด้ง
+ */
+export const IDOL: Theme3D = {
+  // เจ้าของโปรเจกต์ 2026-12-18 "FX เยอะเกินไป": ลดกระดาษพลุ/หัวใจ/ดาว/ประกาย/ริบบิ้นลงราว 1/2–2/3 · แท่งไฟเชียร์จางลง
+  slam: SLAM_IDOL,
+  back: "#14051c",
+  edge: "#030006",
+  backAlpha: [0.72, 0.9],
+  rim: "#ffb3e6",
+  flash: "#fff0fa",
+  glow: "#ff5fc8",
+  glowAmt: 0.25,
+  reveal: { burn: "#ffd6f2", char: 0 },
+  build: ({ THREE, scene, camera, tex, r, dur, S, special, n, frame }) => {
+    const A = refClock(S, dur);
+    const bg = screenPlane(THREE, camera, IDOL_BACK, { uTime: { value: 0 }, uGlow: { value: 0 }, uSpot: { value: 0 }, uConv: { value: 1 }, uCrowd: { value: 0 }, uWave: { value: 0 }, uWave2: { value: 0 }, uFlash: { value: 0 }, uStage: { value: 0 } }, 9);
+    const iu = bg.u as unknown as Record<"uTime" | "uGlow" | "uSpot" | "uConv" | "uCrowd" | "uWave" | "uWave2" | "uFlash" | "uStage", { value: number }>;
+    // รอบการ์ด (โลก)
+    const stars = new Sprites(THREE, tex.star5, 160, true, 7);
+    const notes = new Sprites(THREE, tex.note, 120, true, 7);
+    const hearts = new Sprites(THREE, tex.heart, 90, true, 7);
+    scene.add(stars.mesh, notes.mesh, hearts.mesh);
+    // หน้าจอ (ติดกล้อง): กระดาษพลุ (ทึบ) + ประกาย
+    const confetti = new Sprites(THREE, tex.paper, 260, false, 8);
+    const glints = new Sprites(THREE, tex.star, 40, true, 5);
+    camera.add(confetti.mesh, glints.mesh);
+    // สปอตไลต์ (หลังการ์ด · ติดกล้อง): ลำแสงวงรียาวฟุ้ง + จุดกำเนิดสว่างเหนือขอบจอ · ไฟเชียร์ = แท่งแสงนุ่มโบกจากขอบล่าง
+    const flat = (c: readonly [number, number, number], al: number): Ramp => [0, 1, 2, 3].map(() => [c[0], c[1], c[2], al] as [number, number, number, number]);
+    const BEAM_Z = 6;
+    const PEN_Z = 5;
+    const beams = new Sprites(THREE, tex.soft, 24, true, 2);
+    // ผู้ชม: เงาศีรษะเรียงแถวขอบล่าง (ทึบ) · ไฟเชียร์ = แสงเรืองสี (นุ่ม) + แกนแท่งสีขาวอมสี
+    const heads = new Sprites(THREE, tex.soft, 40, false, 3);
+    const pens = new Sprites(THREE, tex.soft, 90, true, 4);
+    const cores = new Sprites(THREE, tex.stick, 90, true, 5);
+    camera.add(beams.mesh, heads.mesh, pens.mesh, cores.mesh);
+    const BEAM_COLS = [
+      [1, 0.75, 0.92],
+      [0.8, 0.85, 1],
+      [1, 0.9, 0.8],
+      [0.9, 0.78, 1],
+      [0.75, 0.95, 1],
+      [1, 0.8, 0.85],
+    ] as const;
+    // 6 ดวง (เจ้าของโปรเจกต์ 2026-12-18: เพิ่มอีก 2)
+    const bms = [-0.85, -0.52, -0.18, 0.18, 0.52, 0.85].map((x, i) => {
+      const mk = () => {
+        beams.add({ life: 99999, s0: 0.001, s1: 0.001, ramp: flat(BEAM_COLS[i]!, 0) });
+        return beams.parts[beams.parts.length - 1]!;
+      };
+      return { beam: mk(), core: mk(), src: mk(), x, ph: R(r, 0, 6.28), col: BEAM_COLS[i]! };
+    });
+    const NHEAD = n(special ? 22 : 18);
+    const hds = Array.from({ length: NHEAD }, (_, i) => {
+      heads.add({ life: 99999, s0: 0.001, s1: 0.001, ramp: flat([0.03, 0.01, 0.05], 0) });
+      return { p: heads.parts[heads.parts.length - 1]!, x: ((i + R(r, 0.25, 0.75)) / NHEAD) * 2 - 1, sz: R(r, 0.85, 1.15), ph: R(r, 0, 6.28) };
+    });
+    const NPEN = n(special ? 34 : 26);
+    const pls = Array.from({ length: NPEN }, (_, i) => {
+      const c = IDOL_COLS[Math.floor(r() * IDOL_COLS.length)]!;
+      pens.add({ life: 99999, s0: 0.001, s1: 0.001, ramp: flat(c, 0) });
+      cores.add({ life: 99999, s0: 0.001, s1: 0.001, ramp: flat(c, 0) });
+      return { p: pens.parts[pens.parts.length - 1]!, core: cores.parts[cores.parts.length - 1]!, x: ((i + R(r, 0.2, 0.8)) / NPEN) * 2 - 1, dy: R(r, -0.04, 0.03), len: R(r, 0.15, 0.21), ph: R(r, 0, 6.28), sp: R(r, 0.9, 1.15), col: c };
+    });
+    // ริบบิ้นพาสเทลโคจรรอบการ์ดแล้วคลายออก (ใช้ armPoints ร่วมกับน้ำ/น้ำแข็ง)
+    const RIB = [
+      ["#ffffff", "#ff9ad8", "#b3247a"],
+      ["#ffffff", "#8fdcff", "#2a63c9"],
+      ["#fffbe0", "#ffe27a", "#d08a12"],
+      ["#ffffff", "#c9a2ff", "#5d2fc4"],
+    ] as const;
+    const ribs: Arm[] = [];
+    const nRib = special ? 4 : 3;
+    for (let i = 0; i < nRib; i++) {
+      const c = RIB[i % RIB.length]!;
+      const s = makeRibbon(THREE, c[0], c[1], c[2], r() * 40 + i * 17 + 300);
+      scene.add(s.mesh);
+      ribs.push({
+        s,
+        t0: 30 + i * (special ? 80 : 100) + R(r, 0, 40),
+        phi: (i / nRib) * Math.PI * 2 + R(r, -0.3, 0.3),
+        spd: R(r, 0.0035, 0.005) * (i % 2 ? -1 : 1),
+        r0: R(r, 0.95, 1.2),
+        grow: R(r, 0.3, 0.5),
+        L: R(r, 2, 2.8),
+        w: R(r, 0.05, 0.08),
+        tilt: R(r, -0.4, 0.4),
+      });
+    }
+    const RM = 40;
+    const rbuf = new Float32Array(RM * 3);
+    const col = () => IDOL_RAMPS[Math.floor(r() * IDOL_RAMPS.length)]!;
+    const soft = () => IDOL_SOFT[Math.floor(r() * IDOL_SOFT.length)]!;
+    const end = dur * 0.86;
+    let burst = false;
+    let beat2 = false;
+    const acc = { swirl: 0, fall: 0, note: 0, glint: 0, heart: 0 };
+    // ชาร์จ: ดาว/โน้ตเกิดรอบนอก หมุนวนดูดเข้าหาการ์ด
+    type Sw = { p: Part; th: number; rad: number; w: number };
+    let sws: Sw[] = [];
+    const confettiOne = (burstOut: boolean) => {
+      const z = R(r, 1.5, 2.7);
+      const { hh, hw } = viewAt(camera, z);
+      const sz = R(r, 0.018, 0.03) * z;
+      if (burstOut) {
+        const th = r() * Math.PI * 2;
+        const sp = R(r, 0.5, 1.5) * z;
+        confetti.add({ x: Math.cos(th) * hw * 0.08, y: Math.sin(th) * hh * 0.08, z: -z, vx: Math.cos(th) * sp, vy: Math.sin(th) * sp + 0.25 * z, life: R(r, 1200, 2000), s0: sz, s1: sz, rot: R(r, 0, 6.28), vr: R(r, -6, 6), drag: 1.4, gy: -0.35 * z, wob: 0.02 * z, ramp: col() });
+      } else {
+        confetti.add({ x: R(r, -hw, hw), y: hh * 1.08, z: -z, vx: R(r, -0.05, 0.05) * z, vy: -R(r, 0.08, 0.16) * z, life: R(r, 1800, 2600), s0: sz, s1: sz, rot: R(r, 0, 6.28), vr: R(r, -4, 4), drag: 0.2, wob: 0.04 * z, ramp: col() });
+      }
+    };
+    const noteUp = () => {
+      const fr = frame();
+      const side = r() < 0.5 ? -1 : 1;
+      const x = side * fr.hw * R(r, 1.05, 1.6);
+      notes.add({ x, y: fr.cy + R(r, -fr.hh, fr.hh * 0.3), z: R(r, -0.3, 0.4), vx: side * R(r, 0.02, 0.12), vy: R(r, 0.25, 0.5), life: R(r, 1100, 1700), s0: R(r, 0.06, 0.09), s1: R(r, 0.08, 0.12), rot: R(r, -0.4, 0.4), vr: R(r, -0.6, 0.6), asp: 1.5, drag: 0.3, wob: 0.06, ramp: soft() });
+    };
+    const glintOne = () => {
+      const z = R(r, 1.4, 2.6);
+      const { hh, hw } = viewAt(camera, z);
+      const sz = R(r, 0.06, 0.12) * z;
+      glints.add({ x: R(r, -hw, hw) * 0.9, y: R(r, -hh * 0.6, hh) * 0.9, z: -z, life: R(r, 240, 420), s0: sz * 0.3, s1: sz, rot: R(r, -0.3, 0.3), ramp: IDOL_WHITE });
+    };
+    const heartPop = (count: number, sp0: number, sp1: number) => {
+      const fr = frame();
+      for (let i = 0; i < count; i++) {
+        const th = r() * Math.PI * 2;
+        const sp = R(r, sp0, sp1);
+        hearts.add({ x: Math.cos(th) * fr.hw * 0.5, y: fr.cy + Math.sin(th) * fr.hh * 0.5, z: R(r, 0, 0.5), vx: Math.cos(th) * sp, vy: Math.sin(th) * sp + 0.3, life: R(r, 600, 1100), s0: R(r, 0.05, 0.09), s1: R(r, 0.09, 0.16), rot: R(r, -0.4, 0.4), vr: R(r, -1.5, 1.5), drag: 2, gy: 0.2, ramp: col() });
+      }
+    };
+    const boom = () => {
+      const fr = frame();
+      // ดาวที่วนอยู่ = ระเบิดออกเป็นประกาย
+      for (const v of sws) v.p.life = v.p.age + 60;
+      sws = [];
+      for (let i = 0; i < n(special ? 32 : 22); i++) {
+        const th = r() * Math.PI * 2;
+        const sp = R(r, 1.5, 4.5);
+        stars.add({ x: Math.cos(th) * fr.hw * 0.4, y: fr.cy + Math.sin(th) * fr.hh * 0.4, z: R(r, -0.2, 0.5), vx: Math.cos(th) * sp, vy: Math.sin(th) * sp, vz: R(r, 0, 1.5), life: R(r, 500, 950), s0: R(r, 0.05, 0.09), s1: 0.015, rot: R(r, 0, 6.28), vr: R(r, -5, 5), drag: 2.2, ramp: r() < 0.4 ? IDOL_WHITE : col() });
+      }
+      heartPop(n(special ? 9 : 6), 1.4, 3.5);
+      for (let i = 0; i < n(special ? 36 : 26); i++) confettiOne(true);
+    };
+    return {
+      frame: (t, dt) => {
+        bg.fit();
+        iu.uTime.value = t;
+        const charge = span(t, 0, S);
+        const after = t - S;
+        const a = A(t);
+        const out = span(t, end, dur);
+        const fr = frame();
+        const s = dt / 1000;
+        let flash = 0;
+        if (after < 0) {
+          iu.uGlow.value = 0.4 * charge;
+          iu.uSpot.value = 0.9 * easeOut(charge);
+          iu.uConv.value = easeOut(span(charge, 0.2, 1));
+          iu.uStage.value = easeOut(charge);
+        } else {
+          iu.uStage.value = 1 - out;
+          iu.uGlow.value = (0.45 + 0.35 * Math.exp(-a / 300)) * (1 - out);
+          iu.uSpot.value = (0.75 + 0.35 * Math.exp(-a / 200)) * (1 - out);
+          iu.uConv.value = 1 - easeOut(span(a, 120, 650));
+          iu.uCrowd.value = 0.7 * easeOut(span(a, 120, 520)) * (1 - out);
+          iu.uWave.value = span(a, 0, 750);
+          iu.uWave2.value = a >= 370 ? span(a, 370, 1050) : 0;
+          iu.uFlash.value = 0.3 * Math.max(0, 1 - after / 150);
+        }
+        // ชาร์จ: ดาว/โน้ตหมุนวนเข้าหาการ์ด (ทวนเข็ม · เร็วขึ้นเมื่อใกล้)
+        if (after < 0) {
+          acc.swirl += s * n(special ? 90 : 60);
+          while (acc.swirl >= 1) {
+            acc.swirl--;
+            const isNote = r() < 0.35;
+            const sp = isNote ? notes : stars;
+            sp.add({ x: 0, y: fr.cy, z: R(r, -0.3, 0.5), life: R(r, 500, 800), s0: isNote ? 0.07 : 0.05, s1: isNote ? 0.05 : 0.025, rot: R(r, 0, 6.28), vr: R(r, -4, 4), asp: isNote ? 1.5 : 1, drag: 0, ramp: col() });
+            sws.push({ p: sp.parts[sp.parts.length - 1]!, th: r() * Math.PI * 2, rad: R(r, 1.3, 2) * fr.hh, w: R(r, 2, 3.2) });
+          }
+          sws = sws.filter((v) => v.p.age < v.p.life && v.rad > fr.hh * 0.15);
+          for (const v of sws) {
+            v.th += (v.w / (v.rad / fr.hh + 0.3)) * s;
+            v.rad *= Math.exp(-s * 3.2);
+            const nx = Math.cos(v.th) * v.rad * 1.3;
+            const ny = fr.cy + Math.sin(v.th) * v.rad;
+            if (v.p.age === 0) {
+              v.p.x = nx;
+              v.p.y = ny;
+            } else if (s > 0) {
+              v.p.vx = (nx - v.p.x) / s;
+              v.p.vy = (ny - v.p.y) / s;
+            }
+          }
+        }
+        if (!burst && t >= S) {
+          burst = true;
+          boom();
+        }
+        // จังหวะที่สอง: หัวใจเด้งอีกชุด + วาบเบา
+        if (!beat2 && after >= 0 && a >= 370) {
+          beat2 = true;
+          heartPop(n(special ? 4 : 3), 0.8, 2);
+        }
+        if (after >= 0 && a >= 370 && a < 460) flash = 0.2 * (1 - (a - 370) / 90);
+        // ริบบิ้นพาสเทล
+        for (const o of ribs) {
+          if (after < 0 || a < o.t0) {
+            o.s.hide();
+            continue;
+          }
+          const op = armPoints(o, a, rbuf, RM);
+          (o.s.mat.uniforms.uOp as { value: number }).value = op * 0.85 * (1 - out);
+          (o.s.mat.uniforms.uTime as { value: number }).value = t;
+          const k = 1 + 0.6 * span(a - o.t0, 0, 800);
+          o.s.set(rbuf, RM, (u) => o.w * k * Math.pow(u, 0.55) * Math.sin(Math.PI * Math.min(1, u * 1.05)) ** 0.6);
+        }
+        // กระดาษพลุพลิ้ว: แผ่นกระดาษหมุนรอบแกนตัวเอง = ความสูงยืด-หดตามมุม
+        for (const p of confetti.parts) p.asp = 0.12 + 0.88 * Math.abs(Math.sin(t * 0.011 + p.seed * 3));
+        const live = after >= 0 && t < end;
+        acc.fall += s * (live ? n(special ? 20 : 14) : 0);
+        while (acc.fall >= 1) {
+          acc.fall--;
+          confettiOne(false);
+        }
+        acc.note += s * (live && a > 150 ? n(special ? 4 : 3) : 0);
+        while (acc.note >= 1) {
+          acc.note--;
+          noteUp();
+        }
+        acc.glint += s * (live ? n(a < 900 ? 7 : 3) : 0);
+        while (acc.glint >= 1) {
+          acc.glint--;
+          glintOne();
+        }
+        acc.heart += s * 0;
+        while (acc.heart >= 1) {
+          acc.heart--;
+          heartPop(1, 0.3, 0.8);
+        }
+        // สปอตไลต์: ตอนชาร์จเล็งมารวมที่การ์ด → หลังทุบแยกส่ายช้า ๆ
+        {
+          const { hh, hw } = viewAt(camera, BEAM_Z);
+          const spotA = after < 0 ? easeOut(charge) : (0.75 + 0.25 * Math.exp(-a / 250)) * (1 - out);
+          const conv = after < 0 ? easeOut(span(charge, 0.2, 1)) : 1 - easeOut(span(a, 150, 700));
+          for (const b of bms) {
+            const ox = b.x * hw * 0.85;
+            const oy = hh * 1.08;
+            const aim = Math.atan2(-ox, oy + hh * 0.05);
+            const swing = aim * 0.45 + 0.3 * Math.sin(t * 0.0007 * (1 + b.x * 0.2) + b.ph);
+            const th = swing + (aim - swing) * conv;
+            const L = hh * 2.1;
+            const W = hh * 0.42;
+            const p = b.beam;
+            p.x = ox + Math.sin(th) * L * 0.5;
+            p.y = oy - Math.cos(th) * L * 0.5;
+            p.z = -BEAM_Z;
+            p.vx = p.vy = p.vz = 0;
+            p.rot = th;
+            p.s0 = p.s1 = W;
+            p.asp = L / W;
+            p.age = 0;
+            p.ramp = flat(b.col, 0.85 * spotA);
+            // แกนลำแสง: แคบ สว่าง ขาวอมสี
+            const k = b.core;
+            k.x = p.x;
+            k.y = p.y;
+            k.z = -BEAM_Z;
+            k.vx = k.vy = k.vz = 0;
+            k.rot = th;
+            k.s0 = k.s1 = W * 0.3;
+            k.asp = L / (W * 0.3);
+            k.age = 0;
+            k.ramp = flat([0.5 + 0.5 * b.col[0], 0.5 + 0.5 * b.col[1], 0.5 + 0.5 * b.col[2]], 0.45 * spotA);
+            const g = b.src;
+            g.x = ox;
+            g.y = oy - hh * 0.04;
+            g.z = -BEAM_Z;
+            g.vx = g.vy = g.vz = 0;
+            g.s0 = g.s1 = hh * 0.32;
+            g.age = 0;
+            g.ramp = flat(b.col, 0.9 * spotA);
+          }
+        }
+        // ไฟเชียร์: แท่งแสงนุ่มหลายสีโบกซ้าย-ขวาจากใต้ขอบล่าง (คนละจังหวะเล็กน้อย)
+        {
+          const { hh, hw } = viewAt(camera, PEN_Z);
+          const crowd = after < 0 ? 0 : 0.85 * easeOut(span(a, 120, 520)) * (1 - out);
+          // เงาศีรษะผู้ชม (โยกขึ้นลงเบา ๆ ตามจังหวะ)
+          for (const h of hds) {
+            const p = h.p;
+            const sz = hh * 0.17 * h.sz;
+            p.x = h.x * hw;
+            p.y = -hh * 1.0 + sz * 0.15 + Math.abs(Math.sin(t * 0.0045 + h.ph)) * hh * 0.012;
+            p.z = -PEN_Z;
+            p.vx = p.vy = p.vz = 0;
+            p.s0 = p.s1 = sz;
+            p.asp = 1.1;
+            p.age = 0;
+            p.ramp = flat([0.03, 0.01, 0.05], 0.92 * Math.min(1, crowd * 1.4));
+          }
+          for (const q of pls) {
+            const ang = 0.42 * Math.sin(t * 0.0045 * q.sp + q.ph);
+            const len = q.len * hh * 0.85;
+            // มือชูแท่งจากระหว่างศีรษะ: ฐานสูงกว่าขอบล่างนิดหนึ่ง
+            const bx = q.x * hw;
+            const by = -hh * 0.93 + q.dy * hh;
+            const cx = bx + Math.sin(ang) * len * 0.5;
+            const cy = by + Math.cos(ang) * len * 0.5;
+            const tw = crowd * (0.85 + 0.15 * Math.sin(t * 0.003 + q.ph));
+            const p = q.p;
+            p.x = cx;
+            p.y = cy;
+            p.z = -PEN_Z;
+            p.vx = p.vy = p.vz = 0;
+            p.rot = -ang;
+            p.s0 = p.s1 = len / 2.2;
+            p.asp = 2.6;
+            p.age = 0;
+            p.ramp = flat(q.col, 0.55 * tw);
+            const k = q.core;
+            k.x = cx;
+            k.y = cy;
+            k.z = -PEN_Z + 0.01;
+            k.vx = k.vy = k.vz = 0;
+            k.rot = -ang;
+            k.s0 = k.s1 = len / 3.6;
+            k.asp = 4;
+            k.age = 0;
+            k.ramp = flat([0.6 + 0.4 * q.col[0], 0.6 + 0.4 * q.col[1], 0.6 + 0.4 * q.col[2]], tw);
+          }
+        }
+        for (const p of [stars, notes, hearts, confetti, glints, beams, heads, pens, cores]) p.update(dt, t);
+        const pulse = 0.85 + 0.15 * Math.sin(t * 0.0126);
+        return { rim: after < 0 ? charge * 0.6 : (0.5 + 0.5 * Math.exp(-after / 300)) * pulse * (1 - out), flash };
+      },
+      dispose: () => {
+        ribs.forEach((o) => o.s.dispose());
+      },
+    };
+  },
+};
+
+export const THEMES_3D: Partial<Record<string, Theme3D>> = { fire: FIRE, water: WATER, dark: DARK, wind: WIND, holy: HOLY, ice: ICE, idol: IDOL };

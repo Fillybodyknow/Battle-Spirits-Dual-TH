@@ -47,6 +47,7 @@ export const GAME: Record<string, string> = {
   'คุณกดจบเมนสเต็ปแล้ว · รอเพื่อนเล่นให้เสร็จ': 'You ended the Main Step · waiting for your teammate to finish',
   'คุณกดจบแอทแท็คสเต็ปแล้ว · รอเพื่อนโจมตีให้เสร็จ': 'You ended the Attack Step · waiting for your teammate to finish attacking',
   'กำลังเลือก: {prompt}': 'Choosing: {prompt}',
+  'การ์ดที่กำลังทำงาน · แตะเพื่ออ่าน': 'Card in effect · tap to read',
   'Flash Timing ของคู่แข่ง': "Opponent's Flash Timing",
   'คู่แข่งกำลังเลือกการป้องกัน': 'Opponent is choosing a blocker',
   'ตาของคู่แข่ง': "Opponent's turn",

@@ -8,6 +8,7 @@ import { pixiFxEnabled, preloadPixiFx } from './PixiFx';
 import { preloadThreeFx, threeDrawReveal, threeFxEnabled, threeFxReady, threePlayFlight } from './ThreeFx';
 import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_MS, CUTIN_SLAM, castCards, fxSkippable, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, fieldScaleOf, GHOST_MS, elementGhostTimes, IMAGINE_POWER_MS, isFxBlocking, layoutRect, MILL_GHOST, millBreakAt, millDuration, millTiming, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
 import { CardBack, CardFace } from './CardFace';
+import { useCardSheet } from './CardInspector';
 import { usePrefs } from '../prefs';
 import { setSfxTimeScale, sfx } from '../sfx';
 import { effects, flashScale, isNewGen, shakeScale, shakeTarget } from '../gfx';
@@ -3524,7 +3525,7 @@ export function RevealFan({
           <div
             key={id}
             data-reveal-card={id}
-            className={`pointer-events-auto ${strip ? 'relative shrink-0' : 'absolute'} transition-[transform,filter] duration-300 ${can ? 'cursor-pointer hover:-translate-y-3' : ''}`}
+            className={`pointer-events-auto ${strip ? 'relative shrink-0' : 'absolute'} transition-[transform,filter] duration-300 ${can ? 'cursor-pointer hover:-translate-y-3' : faceDown ? '' : 'cursor-zoom-in'}`}
             style={{
               ...(strip ? {} : { left: p.x, top: p.y }),
               width: p.W,
@@ -3533,7 +3534,8 @@ export function RevealFan({
               filter: dim ? 'brightness(0.45) grayscale(0.5)' : undefined,
               zIndex: hovered === id ? 200 : isChosen ? 100 + i : i,
             }}
-            onClick={can ? () => onPick!(id) : undefined}
+            // ใบที่เลือกไม่ได้ / พัดดูอย่างเดียว: แตะ = เปิดรายละเอียดการ์ด (ผู้เล่นเสนอ 86.11.1: อ่านการ์ดนอกมือของคู่แข่งไม่ได้)
+            onClick={can ? () => onPick!(id) : faceDown ? undefined : () => useCardSheet.setState({ id })}
             onMouseEnter={() => !faceDown && hover(id)}
             onMouseLeave={() => !faceDown && hover(null)}
           >

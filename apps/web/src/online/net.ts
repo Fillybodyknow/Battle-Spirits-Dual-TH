@@ -20,6 +20,10 @@ const PROBE_MS = 7000;
 /** ไม่ได้ข่าวจากที่นั่งนั้นนานเท่านี้ = ไม่ตอบสนอง */
 export const STALE_MS = 20_000;
 
+/** เวลาที่ผู้เล่นเครื่องนี้แตะ/คลิก/กดปุ่มล่าสุด (นาฬิกา: เครื่องที่ถูกทิ้งไว้ห้ามตัดสินว่าคู่แข่งหมดเวลา) */
+let lastLocalInput = Date.now();
+export const localIdleMs = (now = Date.now()) => now - lastLocalInput;
+
 /** ms = ปิงที่เขาวัดได้ · gone = ค่าของเขาถูกลบ (หลุด/ออกจากเกม) · seenAt = ได้ข่าวล่าสุด · activeAt = เห็นว่าเขาแตะหน้าจอล่าสุด */
 export type PeerPing = { ms: number; seenAt: number; gone?: boolean; activeAt?: number; pf?: Platform };
 
@@ -114,6 +118,7 @@ export function startNet(transport: Transport, code: string, seat: TableSeat | n
   let touched = false;
   const onInput = () => {
     touched = true;
+    lastLocalInput = Date.now();
   };
   const inputEvents = ['pointerdown', 'keydown', 'wheel', 'dragstart'] as const;
   for (const e of inputEvents) window.addEventListener(e, onInput, { capture: true, passive: true });

@@ -2134,13 +2134,14 @@ function baseCostInner(state: GameState, db: CardDatabase, cardId: string, zone:
       cost = cost === null ? owner.life.length : Math.min(cost, owner.life.length);
     }
   }
-  if (cost !== null) return cost;
   if (zone === 'hand') {
     // "แอทแท็คสเต็ปของเรา: การ์ดเมจิคทั้งหมดในมือเราคอสต์ -1"
+    // ลำดับ: คอสต์ที่ "ถือว่ามี/เป็น N" ก่อน แล้วค่อยบวก/ลบ (โคเลออน -1 กับมหาดาราจักรเปล่งประกาย "คอสต์เป็น 5" = 4 · ผู้เล่นรายงาน 86.11.1)
     let delta = handCostDeltaList(state, db, cardId).reduce((n, x) => n + x.delta, 0);
     delta += handCostPerDelta(state, db, cardId);
-    return Math.max(0, def.cost + delta);
+    return Math.max(0, (cost ?? def.cost) + delta);
   }
+  if (cost !== null) return cost;
   const own = def.abilities.find((a) => a.kind === 'trashCost');
   return own && own.kind === 'trashCost' ? own.cost : def.cost;
 }

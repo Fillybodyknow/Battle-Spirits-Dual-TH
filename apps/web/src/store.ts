@@ -17,7 +17,7 @@ import { HIDDEN_SETS, showHiddenSets } from './hiddenSets';
 import { deckChoices, deckInfo, deckToken, STARTER_DECKS, type DeckId } from './decks';
 import { rarityOf, type TextEffect } from '@bs/cards';
 import { ENGINE_VERSION, WIRE_VERSION, engineOf, showVersion } from './changelog';
-import { acceptMatch, createMatch, currentSeason, loadMyRank, type RankedDeps } from './ranked/ranked';
+import { acceptMatch, createMatch, currentSeason, loadMyRank, reportLoss, type RankedDeps } from './ranked/ranked';
 import { rankIndex, sameMajor as sameRankTier } from './ranked/rank';
 import {
   activatableAbilities,
@@ -1059,8 +1059,8 @@ export const CAST_MS = { intro: 1150, lift: 420, arrive: 420, glow: 450, pulse: 
 /** ความยาว cut-in อัญเชิญ (X / XX·XV) ใช้ทั้งไทม์ไลน์และตัวแอนิเมชันใน Fx */
 export const CUTIN_MS = { normal: 2500, special: 3300 } as const;
 /** จังหวะที่การ์ดทุบกลางจอใน cut-in (สัดส่วนของความยาว): ก่อนหน้า = ชาร์จพลัง, ตรงนี้ = แสงวาบ/คลื่น/จอสั่น */
-// 0.17 → 0.1 (เจ้าของโปรเจกต์ 2026-12-18): ช่วงชาร์จสั้นลง = ทุบ + SFX ธาตุเริ่มเร็วขึ้น (ปกติ 425 → 250ms)
-export const CUTIN_SLAM = 0.1;
+// 0.17 → 0.1 → 0.06 (เจ้าของโปรเจกต์ 2026-12-18 สองรอบ): ช่วงชาร์จสั้นลง = ทุบ + SFX ธาตุเริ่มเร็วขึ้น (ปกติ 425 → 250 → 150ms · XX/XV 200ms)
+export const CUTIN_SLAM = 0.06;
 
 /**
  * ตำแหน่งเบรฟที่รวมร่าง (ใบที่ bi จากทั้งหมด n ใบ): สลับขวา/ซ้าย แล้วเรียงเป็นแถวลงมา
@@ -5035,6 +5035,13 @@ export const useGame = create<Store>((set, get) => {
       stopSync();
       clearSession();
       if (on) leftGames.add(on.code);
+      // Casual / Ranked: ออกกลางเกม = ยอมแพ้ (อีกฝ่ายชนะทันที ไม่ต้องรอตัวจับหลุด) · แรงก์ = รายงานผลแพ้ของเราด้วย
+      // (ผู้เล่นรายงาน 86.11.1: กดออกเกมแล้วประวัติไม่ถูกนับ แต้มไม่ลด · ฝั่งชนะรอแล้วแต้มไม่ขึ้น)
+      if (on && !on.spectator && on.setup && on.status === 'playing' && on.code.startsWith(CASUAL_PREFIX) && !(get().truth ?? get().state).winner) {
+        void transport.pushAction(on.code, on.setup.round, on.applied, { type: 'concede', player: on.me }).catch(() => {});
+        const ranked = on.setup.round === 1 ? on.setup.ranked : undefined;
+        if (ranked) void rankedDeps().then((d) => reportLoss(d, ranked)).catch(() => {});
+      }
       if (on && !on.spectator) {
         const code = on.code;
         void transport

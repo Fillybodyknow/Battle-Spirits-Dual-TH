@@ -307,7 +307,8 @@ export const BS05_SCRIPTS: Record<string, CardScript> = {
       label: 'ย้ายคอร์ 1 เม็ดบนสปิริตคู่แข่งไปตัวอื่น: จั่วการ์ด 1 ใบ',
       maxPerTurn: 1,
       if: { all: [{ selfAttacking: true }, { opponentHas: { types: SPIRIT }, count: 2 }, { deckAtLeast: 1 }] },
-      steps: [{ do: 'moveOpponentCore' }, draw1],
+      // "สามารถ…ย้ายคอร์, เพื่อจั่ว": ย้ายไม่ได้ (คู่แข่งไม่รับผลเอฟเฟกต์ เช่น ม้าดาว โคลุตโต) = ไม่จั่ว (ผู้เล่นรายงาน 86.11.1)
+      steps: [{ do: 'moveOpponentCore', then: [draw1] }],
     },
   ],
   ฮิเมะสึรุอิจิมอนจิ: [
