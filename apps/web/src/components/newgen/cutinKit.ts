@@ -898,6 +898,8 @@ uniform vec3 uSheenCol;
 uniform vec2 uPx;
 uniform vec4 uCrop;
 uniform vec4 uFade;
+// มุมโค้ง (หน่วย = ความสูงแผ่น · 0 = มุมเหลี่ยมแบบเดิม) · การ์ดเต็มใบ (เจ้าของโปรเจกต์ 2026-12-19: มุมดูแหลม)
+uniform float uRound;
 uniform float uFrame;
 uniform float uMode;
 uniform float uBreak;
@@ -960,6 +962,14 @@ void main() {
   vec4 tx = texture2D(uTex, tuv);
   // ขอบภาพ (ที่ภาพการ์ดถูกตัด) จางทุกด้าน · ล่าง = จางยาว (กล่องข้อความตัดตัวละคร)
   float a = tx.a * uHas * smoothstep(0.0, uFade.z, vUv.y) * smoothstep(0.0, uFade.x, vUv.x) * smoothstep(0.0, uFade.y, 1.0 - vUv.x) * smoothstep(0.0, uFade.w, 1.0 - vUv.y);
+  if (uRound > 0.0) {
+    // ระยะถึงขอบสี่เหลี่ยมมุมมน (สัดส่วนแผ่นจริงจากขนาดภาพ) · ตรงขอบตรง = 1 · ตรงมุม = จางตามส่วนโค้ง
+    float asp = ((uCrop.z - uCrop.x) / uPx.x) / ((uCrop.w - uCrop.y) / uPx.y);
+    vec2 q = vec2(vUv.x * asp, vUv.y);
+    vec2 cq = clamp(q, vec2(uRound), vec2(asp - uRound, 1.0 - uRound));
+    vec2 dq = q - cq;
+    if (dq.x != 0.0 && dq.y != 0.0) a *= smoothstep(0.0, uRound * 0.9, uRound - length(dq));
+  }
   // ระยะถึงขอบแผ่น (0 ขอบ → 0.5 กลาง) · กรอบเรืองตอนก่อตัว = เส้นตามขอบแผ่น
   float e = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
   float frame = (1.0 - smoothstep(0.0, 0.012, e)) * uFrame;
@@ -992,6 +1002,16 @@ void main() {
 // ล่าง 0.565 → 0.6 (เจ้าของโปรเจกต์ 2026-12-18 เลือกแบบ 1: ยาวลงถึงใต้แถบชื่อการ์ด · แถบชื่อการ์ดซ่อนหลังป้ายชื่อ · กว้างเท่าเดิม)
 export const ART_CROP = [0.025, 0.014, 0.975, 0.6] as const;
 export const ART_FADE = [0.04, 0.04, 0.1, 0.025] as const;
+/**
+ * การ์ดเต็มใบ: ตัดขอบแบบเดียวกับภาพวาดครึ่งบน (ซ้าย/ขวา/บนเท่า ART_CROP + จางขอบกลืนกับฉาก · ไม่ใช่การ์ดขอบโค้ง)
+ * ล่างตัดเหนือเจ็ม (เจ็มเริ่ม ~0.85 ของความสูงภาพ · เจ้าของโปรเจกต์ 2026-12-19 "ตัดขอบล่างจนไม่เห็นเจม" · เดิม 0.965)
+ */
+export const FULL_CROP = [0.025, 0.014, 0.975, 0.84] as const;
+export const FULL_FADE = [0.04, 0.04, 0.05, 0.02] as const;
+/** ความสูงแผ่นการ์ดเต็มใบ (การ์ดเดิมสูง 1 · ขยายตามที่เจ้าของโปรเจกต์ขอ) */
+export const FULL_H = 1.2;
+/** มุมโค้งของการ์ดเต็มใบ (หน่วยความสูงแผ่น) · มุมจางเป็นเส้นโค้ง ไม่แหลม */
+export const FULL_ROUND = 0.07;
 
 /** ความสูงของตัวละคร (หน่วยโลก: การ์ดสูง 1) · ความกว้างตามสัดส่วนภาพ */
 /** ความสูงแผ่นภาพตัวละครตัดพื้นหลัง (เจ้าของโปรเจกต์ขอให้เล็กลง 2026-12-18: 1.4 → 1.2) */
@@ -1003,7 +1023,7 @@ export const ART_H = 1.22;
  * crop = ส่วนของภาพที่ใช้ (x0, y0, x1, y1 นับจากมุมซ้ายบน 0..1 · ไม่ใส่ = ทั้งภาพ) · fade = ความกว้างขอบจาง ซ้าย ขวา ล่าง บน (สัดส่วนของแผ่น)
  * ภาพตัวละคร = ทั้งภาพ จางสั้น · ภาพวาดครึ่งบนของการ์ด (ART_CROP) = ครอปจากการ์ดเต็มใบ จางยาวกว่า
  */
-export function makeCutout(THREE: Three, url: string, rim: string, crop: readonly [number, number, number, number] = [0, 0, 1, 1], fade: readonly [number, number, number, number] = [0.07, 0.07, 0.22, 0.03], height = CUT_H): Card {
+export function makeCutout(THREE: Three, url: string, rim: string, crop: readonly [number, number, number, number] = [0, 0, 1, 1], fade: readonly [number, number, number, number] = [0.07, 0.07, 0.22, 0.03], height = CUT_H, round = 0): Card {
   const u = {
     uTex: { value: null as THREE_NS.Texture | null },
     uHas: { value: 0 },
@@ -1024,6 +1044,7 @@ export function makeCutout(THREE: Three, url: string, rim: string, crop: readonl
     // uv ของ three: v = 0 ล่าง (ภาพพลิกตอนโหลด)
     uCrop: { value: new THREE.Vector4(crop[0], 1 - crop[3], crop[2], 1 - crop[1]) },
     uFade: { value: new THREE.Vector4(...fade) },
+    uRound: { value: round },
   };
   const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: CARD_VERT, fragmentShader: CUT_FRAG, transparent: true, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(height * 1.28, height), mat);

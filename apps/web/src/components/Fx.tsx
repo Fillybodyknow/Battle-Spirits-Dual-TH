@@ -6,9 +6,11 @@ import { isImagine, opponentOf, type GameState, type PlayerId } from '@bs/engine
 import { cardArt, cardThumb, cutinArt, GEM_IMG, IMG } from '../assets';
 import { pixiFxEnabled, preloadPixiFx } from './PixiFx';
 import { preloadThreeFx, threeDrawReveal, threeFxEnabled, threeFxReady, threePlayFlight } from './ThreeFx';
-import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_MS, CUTIN_SLAM, castCards, fxSkippable, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, fieldScaleOf, GHOST_MS, elementGhostTimes, IMAGINE_POWER_MS, isFxBlocking, layoutRect, MILL_GHOST, millBreakAt, millDuration, millTiming, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
+import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_LEAD, CUTIN_MS, CUTIN_SCENE, CUTIN_SHATTER, CUTIN_SLAM, cutinLeadIn, castCards, fxSkippable, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, fieldScaleOf, GHOST_MS, elementGhostTimes, IMAGINE_POWER_MS, isFxBlocking, layoutRect, MILL_GHOST, millBreakAt, millDuration, millTiming, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
 import { CardBack, CardFace } from './CardFace';
 import { useCardSheet } from './CardInspector';
+import { Icon } from './Icon';
+import { lastInputWasTouch, setTouchInspected } from '../touch';
 import { usePrefs } from '../prefs';
 import { setSfxTimeScale, sfx } from '../sfx';
 import { effects, flashScale, isNewGen, shakeScale, shakeTarget } from '../gfx';
@@ -665,6 +667,102 @@ function CutInTheme({ theme, dur, slam, special, rich }: { theme: CutInThemeName
 }
 
 /**
+ * ฉากนำก่อน Cut-in (แบบ A · เจ้าของโปรเจกต์ 2026-12-19 · เดิมลองแบบการ์ดลอยจากมือแล้วดูแปลก):
+ * จอมืดลง → เจ็มสีของการ์ด (assets/images/app/gem_symbol) โผล่กลางจอ หมุนแบบ 3 มิติ → เต้น 2 จังหวะ เรืองสีธาตุ
+ * → แตกเป็นเสี่ยงคริสตัลพุ่งออก + แสงจ้าสีธาตุ → ตัดเข้าฉาก Cut-in · แตะ = ข้ามทั้งฉาก
+ * ท่าทั้งหมด = Web Animations API ขยับแค่ transform / opacity (การ์ดจอทำแทน)
+ */
+const GEM_SHARDS = 12;
+function CutInLead({ color, ray, leadIn, onSkip }: { color: string; ray: string; /** ms ที่ฉาก Cut-in เริ่มอยู่ข้างใต้ */ leadIn: number; onSkip: () => void }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const D = CUTIN_LEAD;
+  const gem = GEM_IMG[color] ?? GEM_IMG.red;
+  // จุดกลางกระดาน (ไม่นับแถบข้าง) + ขนาดเจ็ม
+  const c = boardCenter(0, 0);
+  const size = Math.round(Math.min(innerWidth, innerHeight) * 0.22);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const q = <T extends Element>(sel: string) => Array.from(root.querySelectorAll<T & HTMLElement>(sel));
+    const anim = (el: Element | null | undefined, kf: Keyframe[], o: KeyframeAnimationOptions = {}) => el?.animate(kf, { duration: D, fill: 'both', ...o });
+    // จอมืด (กระดาน 75% → ทึบเมื่อฉาก Cut-in เริ่มอยู่ข้างใต้) → เปิดทันทีตอนเจ็มแตก = เห็นการ์ดทุบ
+    const sh = CUTIN_SHATTER / D;
+    const inAt = Math.max(0.02, Math.min(sh - 0.02, (leadIn - 20) / D));
+    anim(root.querySelector('[data-l="dim"]'), [{ opacity: 0 }, { opacity: 0.75, offset: Math.min(0.18, inAt) }, { opacity: 1, offset: Math.max(Math.min(0.18, inAt) + 0.01, inAt) }, { opacity: 1, offset: sh }, { opacity: 0, offset: Math.min(1, sh + 0.04) }, { opacity: 0 }]);
+    // แสงจ้าตอนแตก แล้วจางให้เห็นการ์ดที่ทุบ
+    anim(root.querySelector('[data-l="flash"]'), [{ opacity: 0 }, { opacity: 0, offset: sh - 0.03 }, { opacity: 1, offset: sh + 0.02 }, { opacity: 0 }]);
+    // เจ็ม: โผล่ (หมุน) → เต้น 2 ครั้ง → พองแล้วหาย (แตก)
+    anim(root.querySelector('[data-l="gem"]'), [
+      { transform: 'scale(0.15) rotateY(-160deg)', opacity: 0 },
+      { transform: 'scale(1) rotateY(0deg)', opacity: 1, offset: 0.28, easing: 'ease-out' },
+      { transform: 'scale(1.16) rotateY(10deg)', opacity: 1, offset: 0.38 },
+      { transform: 'scale(1) rotateY(0deg)', opacity: 1, offset: 0.46 },
+      { transform: 'scale(1.24) rotateY(-8deg)', opacity: 1, offset: 0.56 },
+      { transform: 'scale(1.05) rotateY(0deg)', opacity: 1, offset: 0.64 },
+      { transform: 'scale(1.35) rotateY(0deg)', opacity: 1, offset: 0.72, easing: 'ease-in' },
+      { transform: 'scale(1.5) rotateY(0deg)', opacity: 0, offset: 0.74 },
+      { transform: 'scale(1.5) rotateY(0deg)', opacity: 0 },
+    ]);
+    // แสงเรืองหลังเจ็ม: เต้นตามจังหวะ
+    anim(root.querySelector('[data-l="halo"]'), [
+      { transform: 'scale(0.3)', opacity: 0 },
+      { transform: 'scale(1)', opacity: 0.55, offset: 0.28 },
+      { transform: 'scale(1.35)', opacity: 0.95, offset: 0.38 },
+      { transform: 'scale(1)', opacity: 0.55, offset: 0.46 },
+      { transform: 'scale(1.5)', opacity: 1, offset: 0.56 },
+      { transform: 'scale(1.1)', opacity: 0.6, offset: 0.64 },
+      { transform: 'scale(2.6)', opacity: 1, offset: 0.74 },
+      { transform: 'scale(5)', opacity: 0 },
+    ]);
+    // คลื่นแสงวงแหวนตอนแตก
+    anim(root.querySelector('[data-l="ring"]'), [{ transform: 'scale(0.4)', opacity: 0 }, { transform: 'scale(0.4)', opacity: 0, offset: 0.72 }, { transform: 'scale(1)', opacity: 1, offset: 0.76 }, { transform: 'scale(5)', opacity: 0 }], { easing: 'ease-out' });
+    // เสี่ยงคริสตัล: ชิ้นส่วนของภาพเจ็ม (สามเหลี่ยมจากกลางถึงขอบ) พุ่งออกตามทิศของชิ้น
+    q<HTMLDivElement>('[data-l="shard"]').forEach((el, i) => {
+      const a = ((i + 0.5) / GEM_SHARDS) * Math.PI * 2 - Math.PI / 2;
+      const dist = size * (2.4 + ((i * 37) % 10) / 6);
+      const dx = Math.cos(a) * dist;
+      const dy = Math.sin(a) * dist;
+      const rot = (i % 2 ? 1 : -1) * (160 + ((i * 53) % 140));
+      el.animate(
+        [
+          { transform: 'translate(0px, 0px) rotate(0deg) scale(1.35)', opacity: 0 },
+          { transform: 'translate(0px, 0px) rotate(0deg) scale(1.35)', opacity: 0, offset: 0.72 },
+          { transform: 'translate(0px, 0px) rotate(0deg) scale(1.35)', opacity: 1, offset: 0.735 },
+          { transform: `translate(${dx}px, ${dy}px) rotate(${rot}deg) scale(0.6)`, opacity: 0, easing: 'cubic-bezier(.1,.7,.3,1)' },
+        ],
+        { duration: D, fill: 'both' },
+      );
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // ชิ้นสามเหลี่ยม: จุดกลาง + จุดบนขอบสองจุด (วงรอบภาพ)
+  const wedge = (i: number) => {
+    const p = (k: number) => {
+      const a = (k / GEM_SHARDS) * Math.PI * 2 - Math.PI / 2;
+      return `${50 + Math.cos(a) * 75}% ${50 + Math.sin(a) * 75}%`;
+    };
+    return `polygon(50% 50%, ${p(i)}, ${p(i + 1)})`;
+  };
+  const box = { left: c.x - size / 2, top: c.y - size / 2, width: size, height: size };
+  return (
+    <div ref={rootRef} className={`${BOARD} z-[52] cursor-pointer overflow-hidden`} onClick={onSkip} title={t('คลิกเพื่อข้าม')}>
+      <div data-l="dim" className="pointer-events-none absolute inset-0 bg-black" style={{ opacity: 0 }} />
+      <div data-l="flash" className="pointer-events-none absolute inset-0" style={{ opacity: 0, background: `radial-gradient(circle at ${c.x}px ${c.y}px, #ffffff 0, ${ray} 30%, ${ray}66 60%, transparent 85%)` }} />
+      <div data-l="halo" className="pointer-events-none fixed rounded-full" style={{ ...box, opacity: 0, background: `radial-gradient(circle, ${ray} 0, ${ray}88 35%, transparent 70%)` }} />
+      <div data-l="ring" className="pointer-events-none fixed rounded-full" style={{ ...box, opacity: 0, border: `6px solid ${ray}`, boxShadow: `0 0 30px ${ray}, inset 0 0 24px ${ray}` }} />
+      <div className="pointer-events-none fixed" style={{ ...box, perspective: 700 }}>
+        <img data-l="gem" src={gem} alt="" draggable={false} className="h-full w-full object-contain" style={{ opacity: 0, filter: `drop-shadow(0 0 10px ${ray}) drop-shadow(0 0 28px ${ray})` }} />
+      </div>
+      {Array.from({ length: GEM_SHARDS }, (_, i) => (
+        <div key={i} data-l="shard" className="pointer-events-none fixed" style={{ ...box, opacity: 0, clipPath: wedge(i) }}>
+          <img src={gem} alt="" draggable={false} className="h-full w-full object-contain" style={{ filter: 'brightness(1.5)' }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
  * Cut-in อัญเชิญ X-Rare (special = XX/XV ยาวและอลังกว่า)
  *  แสงวาบ → แถบเฉียงสีของการ์ด 2 แถบปาดสวนกัน (เส้นความเร็ว) + แถบดำบน/ล่าง
  *  → การ์ดพุ่งเข้าจากด้านข้างแบบ 3 มิติ ทุบกลางจอ (จอสั่น + คลื่นกระแทก + สะเก็ดไฟ + แสงปาดหน้าการ์ด)
@@ -672,10 +770,13 @@ function CutInTheme({ theme, dur, slam, special, rich }: { theme: CutInThemeName
  *  → การ์ดยุบลงกลางจอ (ภาพการ์ดบินลงสนามรับช่วงต่อจากกลางจอ)
  */
 function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDone: () => void }) {
-  const dur = fx.special ? CUTIN_MS.special : CUTIN_MS.normal;
+  // ฉากนำ (ชั้นบน · CUTIN_LEAD) ซ้อนกับฉาก Cut-in (dur) ที่เริ่มหลังจากนั้น leadIn ms: การ์ดทุบตรงจังหวะเจ็มแตก
+  const total = fx.special ? CUTIN_MS.special : CUTIN_MS.normal;
+  const dur = fx.special ? CUTIN_SCENE.special : CUTIN_SCENE.normal;
+  const leadIn = cutinLeadIn(fx.special);
   // อันที่ตามหลัง Cut-in อื่นในชุดเดียวกัน: รอนับจากตอนขึ้นเป็นอันแรกของคิว (wait)
   const wait = fx.wait ?? fx.delay;
-  useAutoDismiss(onDone, wait + dur);
+  useAutoDismiss(onDone, wait + total);
   const [shown, setShown] = useState(wait === 0);
   useEffect(() => {
     if (wait === 0) return;
@@ -683,6 +784,19 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // ฉากนำ (เจ็ม) อยู่ชั้นบนจนจบ · ฉาก Cut-in เริ่มใต้มันหลัง leadIn
+  const [leadOn, setLeadOn] = useState(true);
+  const [sceneOn, setSceneOn] = useState(false);
+  useEffect(() => {
+    if (!shown) return;
+    const a = setTimeout(() => setSceneOn(true), leadIn);
+    const b = setTimeout(() => setLeadOn(false), CUTIN_LEAD);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown]);
   // จังหวะการ์ดทุบกลางจอ: จอสั่นแรงทั้งฉาก cut-in และกระดานด้านหลัง
   const SLAM = CUTIN_SLAM;
   const rootRef = useRef<HTMLDivElement>(null);
@@ -690,7 +804,7 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
   const [ngFail, setNgFail] = useState(false);
   const ngRef = useRef(false);
   useEffect(() => {
-    if (!shown) return;
+    if (!shown || !sceneOn) return;
     const t = setTimeout(() => {
       const pts: [number, number][] = fx.special
         ? [[-22, 12], [18, -14], [-14, 9], [10, -6], [-5, 3], [2, -1]]
@@ -701,7 +815,7 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
     }, dur * SLAM);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown]);
+  }, [shown, sceneOn]);
   const card = useGame((s) => s.state.cards[fx.cardId]);
   if (!card || !shown) return null;
   const def = db.get(card.cardNo);
@@ -718,10 +832,12 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
   const theme: CutInThemeName | null = idol ? 'idol' : (CUTIN_THEME[main] ?? null);
   const ng = !ngFail && isNewGen() && hasCutIn3D(theme);
   // dev (สนาม cutin กด C): เทียบภาพตัวละคร / ภาพวาดครึ่งบน / การ์ดเต็มใบ
-  // ค่าเริ่มต้น (เจ้าของโปรเจกต์ตกลง 2026-12-18): มีภาพตัวละคร (assets/images/cutin) = ใช้ภาพนั้น · ไม่มี = ภาพวาดครึ่งบนของการ์ด (ตัดกล่องข้อความ)
-  const cutMode = import.meta.env.DEV ? ((globalThis as { __cutinMode?: string }).__cutinMode ?? 'cut') : 'cut';
+  // ค่าเริ่มต้น = การ์ดเต็มใบทุกใบ (เจ้าของโปรเจกต์ 2026-12-19 · รวมใบที่มีภาพตัวละคร BS31-X01) · ภาพตัวละคร / ภาพวาดครึ่งบน = ตัวเลือกเทียบใน dev
+  const cutMode = import.meta.env.DEV ? ((globalThis as { __cutinMode?: string }).__cutinMode ?? 'card') : 'card';
   const cutout = cutMode === 'cut' ? cutinArt(def.cardNo) : undefined;
-  const artMode = cutMode === 'art' || (cutMode === 'cut' && !cutout);
+  // cut = ภาพตัวละคร (มีไฟล์) ไม่มี = เต็มใบ · art = ภาพวาดครึ่งบน · card = การ์ดเต็มใบ (ตัดขอบ/มุมโค้ง/ตัดเหนือเจ็ม: FULL_CROP)
+  const artMode = cutMode === 'art';
+  const fullMode = cutMode === 'card' || (cutMode === 'cut' && !cutout);
   ngRef.current = ng;
   // แถบความเร็ว: สีการ์ด + เส้นขาวบาง ๆ วิ่ง
   const band = (dir: 1 | -1, top: string, delay: number) => (
@@ -740,11 +856,15 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
       }}
     />
   );
+  // ลำดับลูกคงที่ [ฉาก Cut-in, ฉากนำ] = ฉากนำไม่ถูกสร้างใหม่ตอนฉาก Cut-in เริ่ม
   return (
+    <>
+    {sceneOn && (
     <div
       ref={rootRef}
       className={`${BOARD} z-50 flex cursor-pointer flex-col items-center justify-center overflow-hidden ${ng ? '' : fx.special ? 'bg-black/90' : 'bg-black/80'}`}
-      style={{ animation: `fx-fade-in-out ${dur}ms ease both`, perspective: 1200 }}
+      // ต่อจากฉากนำ (จอสว่างจ้า) = ขึ้นเต็มทันที ไม่ค่อย ๆ โผล่
+      style={{ animation: `fx-ci-in-out ${dur}ms ease both`, perspective: 1200 }}
       onClick={onDone}
       title={t('คลิกเพื่อข้าม')}
     >
@@ -754,7 +874,7 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
           thumb={cardThumb(def.cardNo)}
           art={art}
           cutout={cutout}
-          artCrop={cutMode !== 'card'}
+          artCrop={artMode}
           dur={dur}
           slam={SLAM}
           special={!!fx.special}
@@ -939,7 +1059,7 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
       </>
       )}
       {/* NewGen: การ์ดอยู่ในฉาก 3 มิติ · ช่องว่างขนาดเท่าการ์ดเดิม ให้ป้ายชื่ออยู่ใต้การ์ด */}
-      {ng && <div className={`pointer-events-none ${artMode ? 'h-[62vh] max-h-[560px]' : 'h-[54vh] max-h-[480px]'}`} />}
+      {ng && <div className={`pointer-events-none ${fullMode ? 'h-[70vh] max-h-[640px]' : artMode ? 'h-[62vh] max-h-[560px]' : 'h-[54vh] max-h-[480px]'}`} />}
       {/* ป้ายชื่อ */}
       <div
         className="relative mt-6 flex w-[min(820px,90%)] -skew-x-12 flex-col items-center gap-1 border-y-2 bg-gradient-to-r from-transparent via-black/90 to-transparent py-3"
@@ -984,6 +1104,9 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
         style={{ background: `radial-gradient(circle, #fff 0%, #fff 35%, ${ray} 80%)`, opacity: 0, animation: `fx-ci-flash ${Math.round(260 * flashScale())}ms ${ms(SLAM)} ease-out forwards` }}
       />}
     </div>
+    )}
+    {leadOn && <CutInLead color={main} ray={ray} leadIn={leadIn} onSkip={onDone} />}
+    </>
   );
 }
 
@@ -3367,7 +3490,11 @@ function fanLayout(owner: string, n: number) {
   const cy = mat ? mat.y + mat.h / 2 : innerHeight / 2;
   const W = 132;
   const H = 185;
-  const gap = Math.min(150, (innerWidth - sidebar - W - 40) / Math.max(n - 1, 1));
+  // กางในความกว้างของสนาม (แผ่นรองเล่น) ไม่ใช่ทั้งจอ (เจ้าของโปรเจกต์ 2026-12-19: พัดล้นไปทับ Reserve/ขอบจอ) · ใบเยอะจนทับเกิน = แถวเลื่อน (RevealFan strip)
+  // ความกว้างบนจอจริง (กระดานอาจถูกย่อให้พอดีจอ: layoutRect = ขนาดก่อนย่อ · การ์ดในพัดเป็นพิกเซลจอ)
+  const matScreen = document.querySelector(`[data-mat="${owner}"]`)?.getBoundingClientRect();
+  const room = matScreen ? matScreen.width - 24 : innerWidth - sidebar - 40;
+  const gap = Math.min(150, (room - W) / Math.max(n - 1, 1));
   // การ์ดเยอะ: โค้งพัดตามสัดส่วน (เดิมโค้งตามจำนวนใบ การ์ดริมพัดจมลงล่างจอ)
   const half = Math.max(1, (n - 1) / 2);
   return Array.from({ length: n }, (_, i) => {
@@ -3394,6 +3521,15 @@ export const FAN_ZONE: Record<FanZone, { label: string; cls: string; order: numb
   field: { label: t('สนาม'), cls: 'bg-emerald-500 text-white', order: 4 },
   burst: { label: t('เบิร์ส'), cls: 'bg-amber-400 text-slate-900', order: 5 },
 };
+/** เส้นหัวกลุ่มโซนในพัด (สีเดียวกับป้าย FAN_ZONE) */
+const FAN_ZONE_LINE: Record<FanZone, string> = {
+  hand: 'border-sky-400',
+  outside: 'border-cyan-300',
+  trash: 'border-rose-400',
+  deck: 'border-slate-300',
+  field: 'border-emerald-400',
+  burst: 'border-amber-400',
+};
 export function fanZoneOf(state: GameState, id: string): FanZone | null {
   const shown = state.shownCards ?? [];
   for (const p of ['p1', 'p2'] as const) {
@@ -3409,6 +3545,39 @@ export function fanZoneOf(state: GameState, id: string): FanZone | null {
     if (state.players[p].songs?.includes(id)) return 'field';
   }
   return null;
+}
+
+/**
+ * ปุ่ม ⓘ มุมการ์ด: เปิดหน้าขยายการ์ด (CardSheet) โดยไม่เลือก/ใช้การ์ดใบนั้น
+ * ใบที่แตะแล้วเลือก/ใช้ทันที (พัดเลือกการ์ด · นอกมือช่วง Flash · แทรชที่อัญเชิญได้) เดิมอ่านไม่ได้บนจอสัมผัส (ผู้เล่นรายงาน 86.11.2)
+ */
+export function CardInfoButton({ cardId, className = '' }: { cardId: string; className?: string }) {
+  return (
+    <button
+      type="button"
+      data-card-info={cardId}
+      title={t('อ่านรายละเอียดการ์ด')}
+      onClick={(e) => {
+        e.stopPropagation();
+        useCardSheet.setState({ id: cardId });
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      className={`pointer-events-auto absolute z-[6] flex h-7 w-7 items-center justify-center rounded-full bg-slate-900/90 text-sky-200 shadow ring-1 ring-sky-300/70 hover:bg-sky-600 hover:text-white ${className}`}
+    >
+      <Icon name="info" className="h-4 w-4" />
+    </button>
+  );
+}
+
+/** หัวกลุ่มโซนในพัด: ป้ายโซน + จำนวน + เส้นสีคร่อมทั้งกลุ่ม */
+function GroupHead({ zone, count }: { zone: FanZone; count: number }) {
+  return (
+    <div className={`pointer-events-none flex items-center justify-center border-b-2 pb-1 ${FAN_ZONE_LINE[zone]}`}>
+      <span className={`rounded-full px-2.5 py-0.5 text-xs font-black whitespace-nowrap shadow ${FAN_ZONE[zone].cls}`}>
+        {FAN_ZONE[zone].label} · {t('{n} ใบ', { n: count })}
+      </span>
+    </div>
+  );
 }
 
 export function RevealFan({
@@ -3454,18 +3623,75 @@ export function RevealFan({
 }) {
   const cards = useGame((s) => s.state.cards);
   const hover = useGame((s) => s.hover);
+  // วิธีเลือก = "แตะการ์ด → กดปุ่มยืนยันที่แถบกลาง" ทุกพัด (เจ้าของโปรเจกต์ 2026-12-19 · กันมือลั่น + อ่านการ์ดก่อนได้)
+  //  - เลือกใบเดียว (2 จังหวะ): แตะ = ยกขึ้น + เปิดรายละเอียด · ปุ่ม "ยืนยัน · ชื่อการ์ด" ที่แถบกลาง (PromptBar · fanArmed) = เลือก/ใช้ · แตะใบเดิมซ้ำ = ไม่ทำอะไร
+  //  - เลือกหลายใบ (chosenIds): แตะ = เลือก/เอาออกทันที + เปิดรายละเอียด · ยืนยันรวมที่ปุ่มของคำถามบนแถบกลาง (มีขั้นยืนยันอยู่แล้ว · เดิมลอง 2 จังหวะ = เลือก 3 ใบต้องกด 7 ครั้ง)
+  const twoStep = !!onPick && !chosenIds;
+  const [armed, setArmed] = useState<string | null>(null);
+  const inspect = (id: string | null) => {
+    if (faceDown) return;
+    if (lastInputWasTouch()) setTouchInspected(id);
+    else useGame.getState().pin(id);
+  };
+  const tapPick = (id: string) => {
+    if (!twoStep) {
+      inspect(id);
+      return onPick!(id);
+    }
+    setArmed(id);
+    inspect(id);
+  };
+  const confirmPick = (id: string) => {
+    setArmed(null);
+    inspect(null);
+    onPick!(id);
+  };
+  // ปุ่มยืนยันอยู่ที่แถบกลาง (PromptBar) เหมือนคำถามอื่น ๆ · ref = ใช้ onPick ล่าสุดเสมอ
+  const confirmRef = useRef<() => void>(() => {});
+  confirmRef.current = () => armed && confirmPick(armed);
+  useEffect(() => {
+    useGame.setState({ fanArmed: armed ? { cardId: armed, label: t('ยืนยัน'), run: () => confirmRef.current() } : null });
+  }, [armed]);
+  useEffect(() => () => useGame.setState({ fanArmed: null }), []);
   // การ์ดมาจากหลายโซน (เช่น "ในมือ/แทรช"): จัดกลุ่มตามโซน + ป้ายบอกที่มาแต่ละใบ (ผู้เล่นเสนอ 86.8.8: ไม่รู้ว่าใบไหนมาจากไหน)
   const gs = useGame((s) => s.state);
   const zones = new Map(cardIdsIn.map((id) => [id, fanZoneOf(gs, id)] as const));
   const multiZone = new Set([...zones.values()].filter(Boolean)).size > 1;
   const cardIds = multiZone ? [...cardIdsIn].sort((a, b) => FAN_ZONE[zones.get(a) ?? 'deck'].order - FAN_ZONE[zones.get(b) ?? 'deck'].order) : cardIdsIn;
+  // หลายโซน: ลำดับกลุ่มของแต่ละใบ (0, 1, …) → เว้นช่องระหว่างกลุ่ม ให้เห็นว่าแยกโซนกัน (แทนกรอบกลุ่มของหน้าต่างเดิม)
+  const groupOf: number[] = [];
+  cardIds.forEach((id, i) => groupOf.push(i === 0 ? 0 : groupOf[i - 1]! + (zones.get(id) !== zones.get(cardIds[i - 1]!) ? 1 : 0)));
+  const groups = multiZone ? (groupOf.at(-1) ?? 0) + 1 : 1;
   // การ์ดซ้อนกันเยอะ: ใบที่ชี้อยู่ขึ้นมาบนสุดให้เห็นทั้งใบ
   const hovered = useGame((s) => s.hovered);
-  const pos = fanLayout(owner, cardIds.length);
+  const pos0 = fanLayout(owner, cardIds.length);
   // การ์ดเยอะจนทับกันเกินครึ่งใบ (เช่น เรียงการ์ดทั้งแทรชกลับเด็ค): แถวเลื่อนซ้าย-ขวาได้ทีละใบแทนพัด (แตะใบกลางบน iPad ได้)
-  const strip = pos.length > 6 && pos[1]!.x - pos[0]!.x < pos[0]!.W * 0.75;
+  const strip = pos0.length > 6 && pos0[1]!.x - pos0[0]!.x < pos0[0]!.W * 0.75;
+  // หลายโซน (พัด): เว้นช่องระหว่างกลุ่ม แต่บีบระยะการ์ดให้ทั้งพัดกว้างเท่าเดิม (เจ้าของโปรเจกต์ 2026-12-19: เดิมพัดล้นสนาม)
+  const pos =
+    groups > 1 && !strip && pos0.length > 1
+      ? (() => {
+          const W = pos0[0]!.W;
+          const span = pos0[pos0.length - 1]!.x - pos0[0]!.x;
+          let gap = W * 0.4;
+          let step = (span - (groups - 1) * gap) / (pos0.length - 1);
+          if (step < W * 0.3) {
+            step = W * 0.3;
+            gap = Math.max(W * 0.12, (span - step * (pos0.length - 1)) / (groups - 1));
+          }
+          return pos0.map((p, i) => ({ ...p, x: pos0[0]!.x + i * step + groupOf[i]! * gap }));
+        })()
+      : pos0;
+  // หัวกลุ่มต่อโซน (แทนป้ายโซนรายใบ · เจ้าของโปรเจกต์ 2026-12-19): ช่วงของแต่ละกลุ่ม
+  const groupList = multiZone
+    ? Array.from({ length: groups }, (_, g) => {
+        const idx = cardIds.map((_, i) => i).filter((i) => groupOf[i] === g);
+        return { zone: zones.get(cardIds[idx[0]!]!) ?? null, idx, count: idx.filter((i) => !onPick || candidates?.includes(cardIds[i]!)).length };
+      })
+    : [];
   const cy = pos.length ? pos[Math.floor(pos.length / 2)]!.y : 0;
-  const top = strip ? cy - 64 : Math.min(...pos.map((p) => p.y)) - 44;
+  // หัวกลุ่มอยู่ระหว่างชื่อพัดกับการ์ด = เลื่อนชื่อพัดขึ้น
+  const top = strip ? cy - 64 - (multiZone ? 30 : 0) : Math.min(...pos.map((p) => p.y)) - 44 - (multiZone ? 34 : 0);
   const cx = strip ? (innerWidth - sidebarWidth()) / 2 : pos.length ? (pos[0]!.x + pos[pos.length - 1]!.x + pos[0]!.W) / 2 : 0;
   // จอสลัวเว้นแถบกลางไว้: ปุ่มบนแถบ (ไม่อัญเชิญ / ถัดไป) สว่างเท่ากับการ์ดที่แสดง ไม่จมอยู่ใต้ความมืด
   const bar = layoutRect(document.querySelector('[data-setup="bar"]'));
@@ -3501,15 +3727,40 @@ export function RevealFan({
       {strip && (
         <div
           className="pointer-events-auto absolute inset-x-0 overflow-x-auto overflow-y-hidden overscroll-x-contain"
-          style={{ top: cy - 28, height: pos[0]!.H + 64 }}
+          // เผื่อด้านบนให้ใบที่เลือกยกขึ้นได้ไม่ถูกตัด (เจ้าของโปรเจกต์ 2026-12-19) + หัวกลุ่ม
+          style={{ top: cy - 40 - (multiZone ? 30 : 0), height: pos[0]!.H + 80 + (multiZone ? 30 : 0) }}
           // ล้อเมาส์ (แนวตั้ง) = เลื่อนแถวซ้าย-ขวา
           onWheel={(e) => {
             if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY;
           }}
         >
-          <div className="mx-auto flex w-max gap-3 px-8 pt-7">{cardIds.map((id, i) => renderCard(id, i))}</div>
+          {multiZone ? (
+            <div className="mx-auto flex w-max gap-8 px-8 pt-1">
+              {groupList.map((g, gi) => (
+                <div key={gi} data-fan-group={g.zone ?? ''} className="flex flex-col">
+                  {g.zone && <GroupHead zone={g.zone} count={g.count} />}
+                  <div className="flex gap-3 pt-9">{g.idx.map((i) => renderCard(cardIds[i]!, i))}</div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="mx-auto flex w-max gap-3 px-8 pt-10">{cardIds.map((id, i) => renderCard(id, i))}</div>
+          )}
         </div>
       )}
+      {!strip &&
+        groupList.map((g, gi) => {
+          if (!g.zone) return null;
+          const ps = g.idx.map((i) => pos[i]!);
+          const x0 = Math.min(...ps.map((p) => p.x));
+          const x1 = Math.max(...ps.map((p) => p.x + p.W));
+          const y0 = Math.min(...ps.map((p) => p.y));
+          return (
+            <div key={gi} data-fan-group={g.zone} className="absolute" style={{ left: x0, width: x1 - x0, top: y0 - 34 }}>
+              <GroupHead zone={g.zone} count={g.count} />
+            </div>
+          );
+        })}
       {!strip && cardIds.map((id, i) => renderCard(id, i))}
     </div>
   );
@@ -3519,7 +3770,8 @@ export function RevealFan({
         const p = pos[i]!;
         if (!card) return null;
         const can = !!onPick && !!candidates?.includes(id);
-        const isChosen = chosen === id || !!chosenIds?.includes(id);
+        const armedHere = can && armed === id;
+        const isChosen = chosen === id || !!chosenIds?.includes(id) || armedHere;
         const dim = (onPick && !can) || (chosen !== undefined && chosen !== null && !isChosen);
         return (
           <div
@@ -3535,11 +3787,12 @@ export function RevealFan({
               zIndex: hovered === id ? 200 : isChosen ? 100 + i : i,
             }}
             // ใบที่เลือกไม่ได้ / พัดดูอย่างเดียว: แตะ = เปิดรายละเอียดการ์ด (ผู้เล่นเสนอ 86.11.1: อ่านการ์ดนอกมือของคู่แข่งไม่ได้)
-            onClick={can ? () => onPick!(id) : faceDown ? undefined : () => useCardSheet.setState({ id })}
+            onClick={can ? () => tapPick(id) : faceDown ? undefined : () => useCardSheet.setState({ id })}
             onMouseEnter={() => !faceDown && hover(id)}
             onMouseLeave={() => !faceDown && hover(null)}
           >
-            <div className="h-full w-full" style={{ animation: `fx-chain-in 0.4s ${i * 90}ms cubic-bezier(.2,.9,.3,1.2) both` }}>
+            {/* ทุกใบโผล่พร้อมกัน (เจ้าของโปรเจกต์ 2026-12-19 · เดิมทีละใบห่าง 90ms = แทรช 30 ใบรอ ~3 วิ) */}
+            <div className="h-full w-full" style={{ animation: 'fx-chain-in 0.4s cubic-bezier(.2,.9,.3,1.2) both' }}>
             <div
               className={`relative h-full w-full rounded-lg shadow-[0_10px_25px_rgba(0,0,0,0.7)] ${can && !isChosen ? 'ring-4 ring-fuchsia-400' : ''} ${isChosen ? 'ring-4 ring-yellow-300' : ''}`}
               style={isChosen ? { boxShadow: '0 0 30px 8px rgba(250,204,21,0.7)' } : can ? { animation: 'fx-choice-glow 1.4s ease-in-out infinite' } : undefined}
@@ -3548,16 +3801,12 @@ export function RevealFan({
               {dim && <div className="absolute inset-0 rounded-lg bg-slate-950/65" />}
             </div>
             </div>
-            {multiZone && zones.get(id) && (
-              <div
-                data-fan-zone={zones.get(id)!}
-                className={`pointer-events-none absolute -top-2.5 left-1/2 z-[5] -translate-x-1/2 rounded-full px-2 py-0.5 text-[11px] font-black whitespace-nowrap shadow ${FAN_ZONE[zones.get(id)!].cls}`}
-              >
-                {FAN_ZONE[zones.get(id)!].label}
-              </div>
+            {can && !isChosen && <div className="absolute inset-x-2 -bottom-3 rounded bg-fuchsia-500 py-0.5 text-center text-xs font-bold text-white shadow">{twoStep ? t('แตะเพื่อดู') : (pickLabel ?? t('คลิกเพื่อเลือก'))}</div>}
+            {armedHere ? (
+              <div className="absolute inset-x-1 -bottom-3 rounded bg-emerald-400 py-0.5 text-center text-xs font-black text-slate-900 shadow">{t('เลือกอยู่')}</div>
+            ) : (
+              isChosen && <div className="absolute inset-x-2 -bottom-3 rounded bg-yellow-300 py-0.5 text-center text-xs font-black text-slate-900 shadow">{chosenLabels?.[id] ?? chosenLabel ?? t('เลือก ✓ ขึ้นมือ')}</div>
             )}
-            {can && !isChosen && <div className="absolute inset-x-2 -bottom-3 rounded bg-fuchsia-500 py-0.5 text-center text-xs font-bold text-white shadow">{pickLabel ?? t('คลิกเพื่อเลือก')}</div>}
-            {isChosen && <div className="absolute inset-x-2 -bottom-3 rounded bg-yellow-300 py-0.5 text-center text-xs font-black text-slate-900 shadow">{chosenLabels?.[id] ?? chosenLabel ?? t('เลือก ✓ ขึ้นมือ')}</div>}
           </div>
         );
   }

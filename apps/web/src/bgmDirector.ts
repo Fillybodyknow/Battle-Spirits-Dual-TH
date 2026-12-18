@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { PLAYERS, opponentOf, type GameState } from '@bs/engine';
 import { isXRare } from '@bs/cards';
 import { playBgm, reshuffleBgm, type BgmTrack } from './bgm';
-import { CUTIN_MS, CUTIN_SLAM, db, useGame } from './store';
+import { cutinSlamAt, db, useGame } from './store';
 
 type Store = ReturnType<typeof useGame.getState>;
 
@@ -40,7 +40,7 @@ function decide(s: Store, last: BgmTrack | null): BgmTrack | null {
 function delayFor(s: Store, track: BgmTrack | null): number {
   for (const f of s.fx) {
     // เพลง ace เริ่มตรงจังหวะทุบของ Cut-in
-    if (track === 'ace' && f.kind === 'summon') return f.delay + Math.round((f.special ? CUTIN_MS.special : CUTIN_MS.normal) * CUTIN_SLAM);
+    if (track === 'ace' && f.kind === 'summon') return f.delay + cutinSlamAt(f.special);
     // เพลง pinch เริ่มตอน Life ลดจริง
     if (track === 'pinch' && f.kind === 'damage') return f.delay;
     // จบเกม: เพลงจางลงตอน Final Blow

@@ -872,6 +872,37 @@ describe('BS28 ม่วง', () => {
     expect(s.players.p2.hand.length).toBe(oppHand - 1);
   });
 
+  it('ชามีราม vs ป่าหินหน้ายักษ์ของคู่แข่ง: การ์ดที่รอ (待機状態) ยังไม่อยู่ในแทรช = กลับขึ้นมือได้ (ผู้เล่นรายงาน 86.11.2)', () => {
+    let s = setup();
+    const sh = put(s, 'p1', SHAMIRAM, 1);
+    put(s, 'p2', no('ป่าหินหน้ายักษ์'), 1);
+    card(s, 'p2', DARIU, 'hand');
+    const oppHand = s.players.p2.hand.length;
+    oppQueue(s, [{ do: 'destroyChosenOpponent', filter: { types: ['spirit'] } }]);
+    s = resolve(run(s), [sh], 'นำสปิริตนี้');
+    expect(s.players.p1.hand).toContain(sh);
+    expect(s.players.p1.trashCards).not.toContain(sh);
+    expect(s.players.p2.hand.length).toBe(oppHand - 1);
+  });
+
+  it('ชามีราม: ขึ้นมือไม่ได้ (ลงแทรชแล้วโดนล็อกแทรช) = ไม่ทิ้งการ์ดในมือคู่แข่ง ("เมื่อเป็นเช่นนั้น")', () => {
+    let s = setup();
+    const sh = put(s, 'p1', SHAMIRAM, 1);
+    card(s, 'p2', DARIU, 'hand');
+    const oppHand = s.players.p2.hand.length;
+    // ชามีรามลงแทรชไปแล้ว (ไม่อยู่ในสถานะรอ) ก่อนเอฟเฟกต์ทำงาน
+    s.players.p1.field = s.players.p1.field.filter((x) => x !== sh);
+    s.players.p1.trashCards.push(sh);
+    s.cards[sh]!.cores = [];
+    put(s, 'p2', no('ป่าหินหน้ายักษ์'), 1);
+    s.turnPlayer = 'p2';
+    s.phase = 'main';
+    s.queue = [{ controller: 'p1', sourceId: sh, steps: [{ do: 'selfFromTrashToHand', then: [{ do: 'opponentRandomDiscard', count: 1 }] }], paidWithSoul: false, trashWhenDone: false }];
+    s = act(s, { type: 'endMain', player: 'p2' });
+    expect(s.players.p1.trashCards).toContain(sh);
+    expect(s.players.p2.hand.length).toBe(oppHand);
+  });
+
   it('ชามีราม [รวมร่าง]: สปิริตที่รวมร่างกับอิมาจินโจมตี = คู่แข่งต้องส่งคอร์ทั้งหมดของสปิริตตัวเอง 1 ตัวลงแทรชก่อนป้องกัน', () => {
     let s = setup();
     const sh = put(s, 'p1', SHAMIRAM, 2);

@@ -2810,7 +2810,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
   /** ตัวกรองตัวเลือก: สปิริตที่คอร์นำออกได้ (ไม่ขึ้นป้าย) */
   const coreFree = (id: string): boolean => !coreTakeLock(s, db, id);
   /** การ์ดในแทรชที่เอฟเฟกต์ส่งผลได้ (เทปเปคิวอลล์ไม่รับผล) */
-  const inTrashOk = (id: string) => !trashImmune(db, s, id);
+  // การ์ดที่อยู่ในสถานะรอ (card.waiting) ยังไม่อยู่ในแทรช = ไม่โดน "การ์ดในแทรชไม่รับผลเอฟเฟกต์" (ป่าหินหน้ายักษ์ / เมียวโอสยบมาร · ルールマニュアル Ver.17.0 待機状態)
+  const inTrashOk = (id: string) => !!s.cards[id]?.waiting || !trashImmune(db, s, id);
   /** BS12 ทรูธ-อีเด็น: การ์ดที่ต้องจ่ายคอสต์อย่างน้อย N อัญเชิญไม่จ่ายคอสต์ไม่ได้ */
   /** อัลติเมทที่อัญเชิญด้วยเอฟเฟกต์ต้องผ่านเงื่อนไขอัญเชิญ เว้นแต่เอฟเฟกต์ระบุว่าไม่สนเงื่อนไข (เจ้าของโปรเจกต์กำหนด) */
   // การห้ามอัญเชิญ (summonBans / โคโตเนะ) ใช้กับทุกการอัญเชิญ รวม "โดยไม่สนเงื่อนไขอัญเชิญ"
@@ -8030,6 +8031,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       takeFromTrash(ctx, id);
       p.hand.push(id);
       emit(ctx, { type: 'cardToHand', player: me, cardId: id, from: 'trash' });
+      // "…กลับขึ้นมือ. เมื่อเป็นเช่นนั้น, …" = ทำต่อเฉพาะเมื่อขึ้นมือได้จริง (ชามีราม)
+      if (step.then) item.steps.unshift(...step.then);
       return;
     }
 

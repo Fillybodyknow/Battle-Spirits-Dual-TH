@@ -78,6 +78,12 @@ export type SfxName =
   | 'summon'
   /** การ์ดลงสนามแบบหนัก (X-Rare ขึ้นไป / ท่ากระแทก) */
   | 'summonHeavy'
+  /** ฉากนำก่อน Cut-in (เจ้าของโปรเจกต์ 2026-12-19): เจ็มสีของการ์ดก่อตัวกลางจอ (ประกายคริสตัลไล่ขึ้น ~0.2 วิ · ไม่มีไฟล์ = สังเคราะห์) */
+  | 'gemForm'
+  /** ฉากนำก่อน Cut-in: เจ็มเต้น 1 จังหวะ (ทุ้มแบบหัวใจเต้น + คริสตัลก้องเบา ๆ · เล่น 2 ครั้ง) */
+  | 'gemPulse'
+  /** ฉากนำก่อน Cut-in: เจ็มแตกเป็นเสี่ยง (ตรงจังหวะการ์ดทุบ ซ้อนกับเสียง Cut-in ตามธาตุ · จุดแตกอยู่ต้นไฟล์) */
+  | 'gemShatter'
   /** ป้าย ATTACK STEP */
   | 'battlePhase'
   /** การ์ดลงแทรช (ถูกทำลาย / เมจิคใช้เสร็จ) */
@@ -99,7 +105,9 @@ export type SfxName =
   /** ผู้โจมตีวิ่งชน ตามสีของผู้โจมตี (Big = Master Rare ขึ้นไป หรือ BP ตอนชน ≥ 15000) · ท้ายไฟล์มีเสียงการ์ดระเบิด (ดู ATTACK_CUES) · ไม่มีไฟล์ = เสียงวิ่งชนแบบเดิม */
   | AttackSfx
   /** Cut-in X-Rare ตามธาตุ (assets/sounds/xrare_cut-in/<ธาตุ>.wav · ต้นไฟล์ = จังหวะทุบ: ตรงกับคลิปอ้างอิง สายฟ้าครั้งที่ 2 ≈ 370ms) · ไม่มีไฟล์ = เสียง Cut-in กลางเดิม */
-  | CutinSfx;
+  | CutinSfx
+  /** Cut-in X-Rare เผ่าดีว่า (ธีมเวทีไอดอล · ไฟล์ xrare_cut-in/IDOL.wav · ไม่มีไฟล์ = ชุดเสียงกลางเดิม) */
+  | 'cutinIdol';
 
 /** ธาตุของการโจมตี (ตามสีแรกของผู้โจมตี) · ใช้ทั้งเสียงวิ่งชนและ FX ธาตุ (ElementFx.tsx) */
 export type AttackElement = 'Fire' | 'Water' | 'Wind' | 'Light' | 'Dark' | 'Divine';
@@ -167,6 +175,7 @@ for (const [path, url] of Object.entries(cutinFiles)) {
   const base = path.split('/').pop()!.replace(/\.[^.]+$/, '').toLowerCase();
   const el = CUTIN_ELEMENTS.find((e) => e.toLowerCase() === base);
   if (el) (FILE[cutinSfxName(el)] ??= []).push(url);
+  else if (base === 'idol') (FILE.cutinIdol ??= []).push(url);
 }
 /** ไม่มีไฟล์ของเสียงนี้ = ใช้ไฟล์ของอีกเสียงแทน (ถ้ามี) ก่อนตกไปใช้เสียงสังเคราะห์ */
 const ALIAS: Partial<Record<SfxName, SfxName>> = {
@@ -203,6 +212,18 @@ const SFX_HIT_AT: Partial<Record<SfxName, number>> = {
   bpDown: 130,
   // ไฟล์ ElevenLabs ไม่มีเสียงพุ่งนำหน้า = เสียงชนเริ่มที่ต้นไฟล์ (ดังขึ้นที่ 0.04 วิ · ดังสุด 0.2 วิ)
   soulClash: 40,
+  // ฉากนำ Cut-in (ไฟล์ Dark Fantasy จากเจ้าของโปรเจกต์ 2026-12-19 · วัดจุดดังสุด: gemShatter-1 0.10 วิ / -2 0.04 วิ → กลาง 70ms ให้เสียงแตกตรงภาพเจ็มแตก)
+  gemShatter: 70,
+  // เสียง Cut-in ตามธาตุ (xrare_cut-in/): จุดที่ไฟล์ดังถึงระดับหลัก (-6 dB จากดังสุด · วัด 2026-12-19) · ฟ้า/เขียว/ขาว/เหลือง มีช่วงดังขึ้นนำหน้า = เดิมฟังช้ากว่าภาพ (เจ้าของโปรเจกต์รายงาน)
+  // เปลี่ยนไฟล์ต้องวัดใหม่
+  cutinDark: 30,
+  cutinFire: 80,
+  cutinLight: 120,
+  cutinWater: 170,
+  cutinWind: 210,
+  cutinDivine: 220,
+  // ดีว่า (ElevenLabs แบบ A มีเสียงเชียร์ · ต้นฉบับ source/IDOL-original.wav เบา → ดัง +4.75 dB + soft limit ให้ RMS เท่า WATER -16.9 dB · 2026-12-19)
+  cutinIdol: 40,
 };
 /** เล่นเสียงให้จุดดังของไฟล์ (SFX_HIT_AT) ตรงกับเวลา hitMs (เริ่มเล่นก่อนได้ · ติดลบ = เริ่มทันที) */
 export function sfxHit(name: SfxName, hitMs: number, opts?: SfxOptions) {
@@ -592,6 +613,26 @@ const SYNTH: Record<SfxName, (t: number) => void> = {
     tone(t + 0.45, 65, 1.2, { type: 'sine', gain: 0.26 });
   },
   attackHit: (t) => SYNTH.impact(t),
+  gemForm: (t) => {
+    // เจ็มก่อตัว: ประกายคริสตัลไล่ขึ้น + ลมแสงดูดเข้าหา
+    noise(t, 0.28, { type: 'bandpass', freq: 1200, to: 7000, q: 1.4, gain: 0.12, attack: 0.18 });
+    [1319, 1760, 2349, 3136].forEach((f, i) => tone(t + 0.035 * i, f, 0.35, { type: 'triangle', gain: 0.05 }));
+    tone(t, 98, 0.35, { type: 'sine', gain: 0.12, to: 147, attack: 0.15 });
+  },
+  gemPulse: (t) => {
+    // เจ็มเต้น: ทุ้มแบบหัวใจเต้น + คริสตัลก้องเบา ๆ
+    tone(t, 74, 0.32, { type: 'sine', gain: 0.38, to: 46 });
+    noise(t, 0.08, { type: 'lowpass', freq: 900, gain: 0.12 });
+    tone(t + 0.01, 1568, 0.3, { type: 'triangle', gain: 0.035 });
+    tone(t + 0.01, 2093, 0.25, { type: 'sine', gain: 0.025 });
+  },
+  gemShatter: (t) => {
+    // เจ็มแตก: คริสตัลแตกกระจาย (โทนสูงหลายเสียงสั้น ๆ ไม่เป็นจังหวะ) + แรงระเบิดแสงทุ้ม
+    noise(t, 0.45, { type: 'highpass', freq: 4000, gain: 0.22, attack: 0.002 });
+    for (let i = 0; i < 9; i++) tone(t + i * 0.018 + Math.random() * 0.012, 2600 + Math.random() * 4200, 0.16 + Math.random() * 0.12, { type: 'triangle', gain: 0.045 });
+    tone(t, 140, 0.45, { type: 'sine', gain: 0.3, to: 40 });
+    noise(t + 0.02, 0.4, { type: 'bandpass', freq: 2500, to: 600, q: 0.9, gain: 0.12 });
+  },
   summon: (t) => SYNTH.place(t),
   summonHeavy: (t) => SYNTH.bigdamage(t),
   battlePhase: (t) => SYNTH.step(t),
@@ -638,6 +679,7 @@ const SYNTH: Record<SfxName, (t: number) => void> = {
   ...(Object.fromEntries(Object.keys(ATTACK_CUES).map((k) => [k, (t: number) => SYNTH.impact(t)])) as Record<AttackSfx, (t: number) => void>),
   // Cut-in ตามธาตุ: ใช้เฉพาะเมื่อมีไฟล์ (hasSfxFile) · กันพลาด = เสียง xrare
   ...(Object.fromEntries(CUTIN_ELEMENTS.map((e) => [cutinSfxName(e), (t: number) => SYNTH.xrare(t)])) as Record<CutinSfx, (t: number) => void>),
+  cutinIdol: (t) => SYNTH.xrare(t),
 };
 
 /**

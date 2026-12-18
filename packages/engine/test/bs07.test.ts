@@ -107,7 +107,7 @@ describe('Booster Set 07', () => {
     }
   });
 
-  it('No.26 แคพิทัลแคพิทัล (ฟ้า): ตัวที่มี Ultra Shield ฟ้า (รีเซ่-โครมเวล Lv2 ให้ทีมแอปโซลูท) ไม่ต้องส่งคอร์ในรีเสิร์ฟ · ตัวอื่นยังต้องจ่าย (ผู้เล่นรายงาน 86.9.1)', () => {
+  it('No.26 แคพิทัลแคพิทัล (ฟ้า): ภาษีบังคับที่ผู้เล่น = ตัวที่มี Ultra Shield ฟ้า (รีเซ่-โครมเวล Lv2 ให้ทีมแอปโซลูท) ก็ยังต้องส่งคอร์ในรีเสิร์ฟ (เทียบ Q6065/Q6066 · 86.11.3 ย้อน 86.9.2)', () => {
     let s = setup();
     const rise = put(s, 'p1', no('[ราชินีกำแพงเหล็ก] รีเซ่-โครมเวล'), 2); // Lv2: ทีมแอปโซลูทได้ Ultra Shield เหลือง/ฟ้า
     const plain = put(s, 'p1', DARIU, 1);
@@ -115,8 +115,7 @@ describe('Booster Set 07', () => {
     s.players.p1.reserve = [];
     s = toAttack(s);
     expect(fails(s, { type: 'declareAttack', player: 'p1', attackerId: plain })).toBe('CANNOT_ATTACK');
-    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: rise });
-    expect(s.battle?.attackerId).toBe(rise);
+    expect(fails(s, { type: 'declareAttack', player: 'p1', attackerId: rise })).toBe('CANNOT_ATTACK');
   });
 
   it('On Stage: คอร์บนสปิริตที่กลับใต้เด็ค (สถานะรอ) วางบนร่างที่อัญเชิญได้ทั้งหมด (Q862)', () => {

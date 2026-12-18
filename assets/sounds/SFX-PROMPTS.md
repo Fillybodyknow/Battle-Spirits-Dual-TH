@@ -32,6 +32,37 @@ Fantasy trading card game sound effect, polished mobile game quality, punchy and
 
 **ฟังเทียบก่อนเลือก:** `whoosh` ต้องเบากว่า `swish` (ประกาศโจมตี) และไม่ทับ `place` ที่ตามมาทันที · `impact` เล่นพร้อม `bigdamage` บ่อย ให้เป็นหัวกระแทกสั้น ๆ ส่วนเสียงทุ้มยาวให้ `bigdamage` ทำ
 
+## ใหม่: `xrare_cut-in/IDOL` เสียง Cut-in X-Rare เผ่าดีว่า (2026-12-19 · ไม่มีไฟล์ = ชุดเสียงกลางเดิม whoosh + xrare + impact)
+
+ภาพ (ธีมเวทีไอดอล · ~2.5 วิ): เจ็มแตก → **การ์ดทุบกลางเวที** (จังหวะทุบ = ต้นไฟล์) → สปอตไลต์ 6 ดวงสาดลงเวที · แท่งไฟเชียร์โบกในหมู่ผู้ชม · ดาว/โน้ตเพลง/หัวใจ/กระดาษสีปลิว · ป้ายชื่อเลื่อนเข้า → ฉากค้างแล้วจาง
+ยาวเท่าไฟล์ธาตุอื่น (~2.8 วิ) · **จุดกระแทกอยู่ต้นไฟล์** (เสียงดังเต็มที่ภายใน ~0.05 วิ · ถ้ามีช่วงดังขึ้นนำหน้า วัดจุด -6 dB แล้วใส่ `SFX_HIT_AT.cutinIdol`) · วางไฟล์ชื่อ `IDOL.wav` ในโฟลเดอร์ `xrare_cut-in/`
+**ห้ามร้องเพลง/เนื้อร้อง/เสียงพูด** (เสียงเชียร์ฝูงชนได้ในแบบ A) · ห้ามทำนองเพลงยาว (BGM ace เล่นต่อ)
+
+| แบบ | ยาว | Influence | Prompt |
+|---|---|---|---|
+| A (มีเสียงเชียร์) | 2.8s | 50% | Idol concert stage reveal for a card game: a punchy bright stage impact as spotlights slam on, sparkling magical shimmer and confetti pops, an excited arena crowd cheer swelling up then fading, glittering chime tail, no singing, no lyrics, no music melody |
+| B (ไม่มีคน) | 2.8s | 50% | Magical idol stage entrance for a card game: a bright punchy impact with a burst of stage lights switching on, glittering sparkles, twinkling star chimes and fluttering confetti, uplifting shimmering energy that fades out, no voice, no singing, no music melody |
+
+**ฟังเทียบก่อนเลือก:** วางแล้วฟังทั้งฉาก (`?scenario=cutin` แล้วเรียก `__cutin('idol')` ในคอนโซล หรือลงการ์ดดีว่าจริง) · จุดกระแทกต้องตรงตอนการ์ดทุบ · เสียงเชียร์ไม่ควรดังกลบเสียงกระแทก
+
+## ใหม่: `gemForm` / `gemPulse` / `gemShatter` ฉากนำก่อน Cut-in X-Rare (2026-12-19 · มีไฟล์แล้ว: รอบ 3 Dark Fantasy)
+
+ภาพ (ยาว 0.56 วิ): กระดานมืดลง → **เจ็มสีของการ์ด** (คริสตัลเหลี่ยม) โผล่กลางจอ หมุนขณะขยาย ~0.16 วิ → **เต้น 2 จังหวะ** เหมือนหัวใจ (0.16 / 0.26 วิ) แสงสีธาตุเต้นตาม → **แตกเป็นเสี่ยงคริสตัล** (0.41 วิ) พร้อมแสงจ้า แล้วการ์ดทุบเข้าฉาก Cut-in ทันที
+`gemShatter` ดังพร้อมเสียง Cut-in ตามธาตุ (`xrare_cut-in/`) = **ต้องสั้นและแหลม** ไม่แย่งเสียงทุบ · ทุกไฟล์ **เสียงหลักอยู่ต้นไฟล์ ห้ามเสียงนำ** · ใช้กับทุกสี = ห้ามมีไฟ/น้ำ/ลมเฉพาะธาตุ
+
+**แนวเสียง (รอบ 3 · Dark Fantasy · เจ้าของโปรเจกต์ 2026-12-19)**: รอบ 1 = แก้ว/คริสตัลจริงแตก "ไม่เข้า Theme สุด ๆ" · รอบ 2 = anime card game (hologram/ดิจิทัล) → เจ้าของโปรเจกต์ขอแนว **Dark Fantasy**
+→ เจ็มเป็น **หินเวทต้องสาป/ผลึกโบราณ**: ทุ้ม หนัก มืด มีมนตร์ · ก้องแบบห้องหินได้นิดเดียว (หางสั้น) · ห้ามดิจิทัล / hologram / แก้วใส / เพลง / เสียงร้องหรือกระซิบ (ใช้กับทุกสี ห้ามเสียงคน)
+
+| ไฟล์ | ยาว | Influence | Prompt | เล่นเมื่อ |
+|---|---|---|---|---|
+| `gemForm-1` | 0.3s | 60% | Dark fantasy: an ancient cursed gemstone awakening, low ominous magical hum swelling up with a dark arcane shimmer and faint stone resonance, mysterious and heavy, no voice, no digital, no music | เจ็มโผล่กลางจอ (ต้นฉากนำ) |
+| `gemForm-2` | 0.3s | 60% | Dark fantasy: a sealed magic crystal stirring to life, deep rising sorcerous drone with a cold glimmer of dark energy, short and tense, no voice, no whoosh tail, no music | เหมือน `gemForm-1` (สุ่มสลับ) |
+| `gemPulse` | 0.35s | 65% | Dark fantasy: a single deep heartbeat of a cursed living gemstone, heavy muffled bass throb with a dark magical resonance, ominous and tight, no voice, no drum kit, no digital, short tail | เจ็มเต้น (เล่น 2 ครั้ง ห่างกัน ~0.1 วิ) |
+| `gemShatter-1` | 0.5s | 65% | Dark fantasy: an ancient cursed gemstone cracking open and unleashing sealed power, sharp dark crystalline crack with a burst of black magic energy and a heavy deep impact, quick decay, no voice, no digital, no glass tinkle, no music | เจ็มแตก (ตรงจังหวะการ์ดทุบ) |
+| `gemShatter-2` | 0.5s | 65% | Dark fantasy: a magic seal stone breaking apart, brutal stony crystal fracture with a dark sorcerous energy release and a deep ominous thud, snappy and tight, no voice, no explosion rumble, no music | เหมือน `gemShatter-1` (สุ่มสลับ) |
+
+**ฟังเทียบก่อนเลือก:** วางในเกมแล้วฟังทั้งฉาก (`?scenario=summon` ลงการ์ดจากมือ) ไม่ใช่ฟังเดี่ยว · `gemPulse` สองครั้งติดกันต้องฟังเป็นจังหวะหัวใจ ไม่ใช่กลองชุด · `gemShatter` ดังพร้อมเสียงทุบตามธาตุ = ต้องจบเร็วและเบากว่าเสียงทุบ (ไม่งั้นลดความดังไฟล์ลง ~3–6 dB)
+
 ## ใหม่: `soulClash` ฉากเปิดเกม โซลคอร์สองฝั่งชนกัน (2026-12-16 · เดิมใช้ `impact` = การ์ดกระแทกโต๊ะ ไม่เข้ากับภาพ)
 
 ภาพ: โซลคอร์ฟ้า (ซ้าย) กับแดง (ขวา) พุ่งโค้งเข้ากลางจอ **เร่งความเร็วขึ้นเรื่อย ๆ 0.88 วิ** → **ชนกัน**: แสงวาบ + คลื่นกระแทกเป็นวง + สายฟ้าแตกออก 0.36 วิ + จอสั่น → (ต่อด้วยวงเวทย์เกิดขึ้น)

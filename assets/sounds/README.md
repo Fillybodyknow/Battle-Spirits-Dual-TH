@@ -45,6 +45,8 @@
 | damage / bigdamage | เสียไลฟ์ / โดนโจมตีตรง |
 | buff | BP+ / ได้ไลฟ์ |
 | xrare | cut-in การ์ด X-Rare (จุดกระแทกควรอยู่ ~0.34 วิ จากต้นไฟล์) |
+| xrare_cut-in/IDOL | Cut-in X-Rare เผ่าดีว่า (ธีมเวทีไอดอล · จุดกระแทกต้นไฟล์ · ไม่มีไฟล์ = whoosh + xrare + impact · prompt ใน SFX-PROMPTS.md) |
+| gemForm / gemPulse / gemShatter | ฉากนำก่อน Cut-in X-Rare: เจ็มก่อตัว / เต้น (2 ครั้ง) / แตกตรงจังหวะการ์ดทุบ (เสียงหลักต้นไฟล์ · prompt ใน SFX-PROMPTS.md · ไม่มีไฟล์ = สังเคราะห์) |
 | coin | โยนเหรียญเริ่มเกม (จุดเหรียญตกควรอยู่ ~0.78 วิ จากต้นไฟล์) |
 | summon | สปิริต/อัลติเมทลงสนาม (ไม่มีไฟล์ = place) |
 | summonHeavy | สปิริต/อัลติเมทลงสนามแบบหนัก X-Rare ขึ้นไป (จุดกระแทก ~0.59 วิ · ไม่มีไฟล์ = place) |

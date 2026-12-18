@@ -342,7 +342,7 @@ export const BS28_SCRIPTS: Record<string, CardScript> = {
     accel('flash', 6, { purple: 3 }, [{ do: 'destroyAllOpponent', filter: { types: SPIRITISH, maxCores: 3 } }]),
   ],
   'จอมเวทหกยมโลก ชามีราม': [
-    { kind: 'trigger', on: 'destroyed', levels: ALL3, steps: [may('นำสปิริตนี้กลับขึ้นมือ: ทิ้งการ์ดในมือคู่แข่ง 1 ใบโดยไม่ดู', [{ do: 'selfFromTrashToHand' }, { do: 'opponentRandomDiscard', count: 1 }])] },
+    { kind: 'trigger', on: 'destroyed', levels: ALL3, steps: [may('นำสปิริตนี้กลับขึ้นมือ: ทิ้งการ์ดในมือคู่แข่ง 1 ใบโดยไม่ดู', [{ do: 'selfFromTrashToHand', then: [{ do: 'opponentRandomDiscard', count: 1 }] }])] },
     // ระหว่างที่สปิริตของเราที่รวมร่างกับเบรฟเผ่า [อิมาจิน] โจมตี: ป้องกันได้ต่อเมื่อส่งคอร์ทั้งหมดของสปิริตตัวเอง 1 ตัวลงแทรช
     { kind: 'trigger', on: 'allyAttack', levels: L23, ownTurnOnly: true, if: braved, subject: { bravedFamily: 'อิมาจิน' }, steps: [{ do: 'blockTax', reserveToTrash: 0, spiritAllCores: true }] },
   ],

@@ -1341,14 +1341,10 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     queueBurstSetTriggers(ctx, player);
   },
 
-  discardBurst(ctx, { player }) {
-    requireMain(ctx, player);
-    const p = ctx.s.players[player];
-    const cardId = p.burst;
-    if (!cardId) fail('NO_BURST', 'ไม่มี Burst ที่เซ็ทอยู่');
-    p.burst = null;
-    p.trashCards.push(cardId);
-    emit(ctx, { type: 'burstDiscarded', player, cardId });
+  /** ทิ้ง Burst ที่เซ็ทอยู่เองไม่ได้ (คู่มือกติกาทางการ Eternal "Setting a Burst":
+   *  "nor can you discard it without setting a replacement") · เซ็ทใบใหม่ทับ = ใบเดิมลงแทรช (setBurst) */
+  discardBurst() {
+    fail('BURST_NO_DISCARD', 'ทิ้ง Burst ที่เซ็ทอยู่เองไม่ได้ (เซ็ทใบใหม่ทับได้เท่านั้น)');
   },
 
   endMain(ctx, { player }) {

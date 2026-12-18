@@ -16,6 +16,7 @@ import { blockCandidates, braveExtent, braveSlot, controls, hiddenFrom, mine, br
 import { setPrefs, usePrefs, type HandLayout } from '../prefs';
 import { castHandSlots, lessonRunning, sortHand, canSelectCore, togglePinned } from '../store';
 import { CastRestCard, pickingCores } from './Fx';
+import { useCardSheet } from './CardInspector';
 import { allocOf, isDistributeCandidate, isMultiCardCandidate, pickedOf } from '../store';
 import { actingPlayer, burstUseChoice, burstUsePicked, canEvolve, db, isMultiHostCandidate, flashPlayer, inMain, isChoiceCandidate, isFxBlocking, handMagicTimings, kagemushaChoice, responseOptions, simulateEvolve, simulateMove, useGame } from '../store';
 import { useFlashUsable } from './Controls';
@@ -1439,10 +1440,7 @@ function BurstSlot({ player, partner }: { player: PlayerId; partner?: boolean })
   const fxBlocking = useGame((s) => isFxBlocking(s.fx));
   const [over, setOver] = useState(false);
   const myMain = useGame((s) => controls(s, player)) && !partner && inMain(state) && state.turnPlayer === player && !fxBlocking;
-  /** คลิกการ์ด Burst ของเรา (Main Step) = เปิดตัวเลือก "ทิ้ง Burst" แทนป้าย "เซ็ทอยู่!" */
-  const [menu, setMenu] = useState(false);
-  const showMenu = menu && myMain && !!burst;
-  const dragging = useGame((s) => !!burst && s.burstDrag === burst);
+  // ทิ้ง Burst ที่เซ็ทอยู่เองไม่ได้ (คู่มือกติกาทางการ: ทิ้งได้เฉพาะตอนเซ็ทใบใหม่ทับ) = ไม่มีปุ่มทิ้ง / ลากไปแทรช
   // BS28 U Hand: กำลังเลือกระหว่างเบิร์สที่เซ็ทกับการ์ดในมือ = คลิกช่องนี้เพื่อเลือกเบิร์สที่เซ็ท
   const burstPickable = useGame((s) => {
     const b = burstUseChoice(s.state);
@@ -1469,30 +1467,16 @@ function BurstSlot({ player, partner }: { player: PlayerId; partner?: boolean })
         <div
           data-burst-card={partner ? undefined : player}
           data-burst-seat={`${player}:${slotSeat}`}
-          className={`relative h-24 w-[4.2rem] shrink-0 ${burst ? 'rounded-lg ring-2 ring-orange-400' : ''} ${visible ? 'cursor-pointer' : ''} ${dragging ? 'opacity-40' : ''}`}
+          className={`relative h-24 w-[4.2rem] shrink-0 ${burst ? 'rounded-lg ring-2 ring-orange-400' : ''} ${visible ? 'cursor-pointer' : ''}`}
           onMouseEnter={() => visible && hover(burst)}
-          onMouseLeave={() => {
-            hover(null);
-            setMenu(false);
-          }}
+          onMouseLeave={() => hover(null)}
           onClick={() => {
             if (burstPickable) {
               useGame.setState({ burstPick: null });
               return;
             }
             if (visible) pin(burst);
-            if (myMain && burst) setMenu((v) => !v);
           }}
-          draggable={myMain && !!burst}
-          onDragStart={(e) => {
-            e.dataTransfer.effectAllowed = 'move';
-            e.dataTransfer.setData('text/plain', 'burst:' + burst);
-            beginCardDrag(e);
-            setMenu(false);
-            hover(null);
-            useGame.setState({ burstDrag: burst });
-          }}
-          onDragEnd={() => useGame.setState({ burstDrag: null })}
         >
           {burstPickable && (
             <div className={`pointer-events-none absolute inset-x-0 -bottom-2 z-10 rounded py-0.5 text-center text-[9px] font-black shadow ${burstPicked ? 'bg-yellow-300 text-slate-900' : 'bg-orange-500 text-white'}`}>
@@ -1512,28 +1496,13 @@ function BurstSlot({ player, partner }: { player: PlayerId; partner?: boolean })
           ) : (
             <div className="flex h-full w-full items-center justify-center rounded-lg border border-dashed border-slate-400/30 text-[11px] text-slate-500"><span className="upright">{t('ว่าง')}</span></div>
           )}
-          {burst && !showMenu && (
+          {burst && (
             <span className="pointer-events-none absolute inset-x-1 bottom-1 rounded bg-orange-500/95 py-px text-center text-[10px] font-black whitespace-nowrap text-white shadow">{t('เซ็ทอยู่!')}</span>
           )}
           {/* ปฏิเสธเร็ว: เบิร์สใบนี้ตอบ "ไม่เปิด" ให้เองจนจบเทิร์น */}
           {burst && !partner && <BurstMuteBadge player={player} />}
           {/* ถูกห้ามสั่งใช้เบิร์ส: โซ่ผนึกช่อง */}
           <BurstSeal player={player} empty={!burst} />
-          {showMenu && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setMenu(false);
-                dispatch({ type: 'discardBurst', player });
-              }}
-              className="absolute inset-x-0.5 bottom-1 rounded bg-rose-600 py-0.5 text-center text-[11px] font-black whitespace-nowrap text-white shadow-lg ring-1 ring-white/40 hover:bg-rose-500"
-              style={{ animation: 'fx-chain-pop 0.2s ease-out both' }}
-              title={t('ทิ้ง Burst ที่เซ็ทอยู่ลง Trash')}
-            >
-              {t('ทิ้ง Burst')}
-            </button>
-          )}
         </div>
       </div>
       {myMain && burstSetDone(state, player) && <span className="absolute top-1 right-1 rounded bg-black/60 px-1 text-[9px] text-orange-200">{t('เซ็ทแล้วเทิร์นนี้')}</span>}
@@ -1619,9 +1588,6 @@ function TrashSlot({ player, partner }: { player: PlayerId; partner?: boolean })
   const shown = milling.length > 0 ? p.trashCards.filter((id) => !milling.includes(id)) : p.trashCards;
   const top = shown.at(-1);
   const hover = useGame((s) => s.hover);
-  // ลาก Burst ของผู้เล่นนี้มาปล่อย = ทิ้ง Burst
-  const burstDrop = useGame((s) => !partner && !!s.burstDrag && s.state.players[player].burst === s.burstDrag);
-  const [over, setOver] = useState(false);
   /** การ์ดใน Trash ที่อัญเชิญได้ตอนนี้ (Flash Timing หรือ Main Step) */
   const summonable = useGame((s) =>
     partner || !mine(player) || isFxBlocking(s.fx) || s.state.choice || s.state.winner
@@ -1632,11 +1598,11 @@ function TrashSlot({ player, partner }: { player: PlayerId; partner?: boolean })
   return (
     <MatSlot
       data-trash={partner ? undefined : player}
-      style={summonable > 0 && !burstDrop ? { animation: `${inFlash ? 'fx-flash-glow 1.2s' : 'fx-choice-glow 1.4s'} ease-in-out infinite` } : undefined}
+      style={summonable > 0 ? { animation: `${inFlash ? 'fx-flash-glow 1.2s' : 'fx-choice-glow 1.4s'} ease-in-out infinite` } : undefined}
       label="Trash"
       sub={isEn ? '' : 'แทรช'}
       className={`min-h-20 flex-1 cursor-pointer hover:border-slate-200/50 ${
-        burstDrop ? (over ? 'border-rose-300 bg-rose-500/30' : 'border-dashed border-rose-300') : summonable > 0 ? (inFlash ? 'border-cyan-300 bg-cyan-400/10' : 'border-yellow-300 bg-yellow-300/10') : ''
+        summonable > 0 ? (inFlash ? 'border-cyan-300 bg-cyan-400/10' : 'border-yellow-300 bg-yellow-300/10') : ''
       }`}
       // มีใบที่อัญเชิญได้: เปิดพัดการ์ดบนกระดาน (เฉพาะใบที่อัญเชิญได้) · ไม่มี = ดูทั้งกอง
       onClick={() => {
@@ -1645,16 +1611,9 @@ function TrashSlot({ player, partner }: { player: PlayerId; partner?: boolean })
         else openTrash(player);
       }}
       title={summonable > 0 ? t('อัญเชิญจาก Trash ได้ {n} ใบ · คลิกเพื่อเลือก', { n: summonable }) : t('คลิกดูการ์ดใน Trash')}
-      {...dropHandlers(burstDrop, () => {
-        useGame.setState({ burstDrag: null });
-        useGame.getState().dispatch({ type: 'discardBurst', player });
-      }, setOver)}
     >
-      {burstDrop && (
-        <div className="pointer-events-none absolute inset-x-1 -top-2 z-10 rounded bg-rose-600 py-0.5 text-center text-[11px] font-bold text-white shadow">{t('ปล่อยเพื่อทิ้ง Burst')}</div>
-      )}
       <PileAlloc pileId={pileId(state, 'trash', player, partner)} label={t('แทรช')} />
-      {summonable > 0 && !burstDrop && (
+      {summonable > 0 && (
         <div
           className={`pointer-events-none absolute inset-x-1 -top-2.5 z-10 rounded py-0.5 text-center text-[11px] font-black text-slate-950 shadow ${inFlash ? 'bg-cyan-300' : 'bg-yellow-300'}`}
         >
@@ -1724,7 +1683,8 @@ function SongZone({ player, partner, compact }: { player: PlayerId; partner?: bo
                 style={{ marginLeft: i === 0 ? 0 : songs.length > 3 ? -28 : -18, zIndex: i }}
                 onMouseEnter={() => hover(id)}
                 onMouseLeave={() => hover(null)}
-                onClick={() => togglePinned(id)}
+                // แตะ = หน้าขยายการ์ด (เดิมปักไว้ที่แผงข้าง = จอสัมผัสไม่เห็นอะไร · ผู้เล่นรายงาน)
+                onClick={() => useCardSheet.setState({ id })}
               >
                 <CardFace def={db.get(useGame.getState().state.cards[id]!.cardNo)} size="xs" />
               </div>

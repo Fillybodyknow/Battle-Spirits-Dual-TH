@@ -1561,7 +1561,7 @@ export type Step =
   /** นำคอร์ (ไม่ใช่โซลคอร์) count เม็ดในแทรชเราไปรีเสิร์ฟ */
   | { do: 'trashCoreToReserve'; count: number; /** BS11: รวมโซลคอร์ด้วย */ withSoul?: true }
   /** นำการ์ดนี้ (ในแทรช) กลับขึ้นมือ */
-  | { do: 'selfFromTrashToHand' }
+  | { do: 'selfFromTrashToHand'; then?: Step[] }
   /** สปิริตนี้ไม่เสื่อมสภาพ (กลับเป็นฟื้นสภาพ ไม่นับเป็นการฟื้นสภาพโดยเอฟเฟกต์) */
   | { do: 'unexhaustSelf'; /** Infinite Blade "สปิริตนี้จะไม่เสื่อมสภาพ" = ไม่ใช่การฟื้นสภาพ: ล็อก "ฟื้นสภาพไม่ได้" ไม่มีผล */ notExhausted?: true }
   /** ถ้าเอฟเฟกต์นี้นำการ์ดของคู่แข่งกลับขึ้นมือ/เด็คได้: ทำ steps */

@@ -2838,8 +2838,8 @@ export function attackReserveTaxFor(state: GameState, db: CardDatabase, attacker
     if (ab?.kind !== 'attackReserveTax') continue;
     // แคพิทัลแคพิทัล: เฉพาะตัวที่ไม่มีโซลคอร์ · BS26 ทะเลสายฟ้า: เฉพาะตัวที่ตรงตัวกรอง
     if (ab.filter ? !matchesFilter(state, db, attackerId, ab.filter) : hasSoul) continue;
-    // ตัวที่ไม่รับผลเอฟเฟกต์ของการ์ดต้นเหตุ (Ultra Shield ฯลฯ) = ไม่ต้องจ่าย (เหมือน "โจมตีไม่ได้" ของคู่แข่ง · ผู้เล่นรายงาน 86.9.1 รีเซ่-โครมเวล vs แคพิทัลแคพิทัล)
-    if (effectBlocked(state, db, s.cardId, attackerId)) continue;
+    // ภาษีนี้บังคับที่ตัวผู้เล่น ("คู่แข่งจะสั่งโจมตีไม่ได้ถ้าไม่ส่งคอร์ในรีเสิร์ฟ") ไม่ใช่ที่สปิริต = สปิริตที่ไม่รับผลเอฟเฟกต์ (Ultra Shield) ก็ยังต้องจ่าย
+    // (เทียบ Q&A ทางการ Q6065/Q6066 ภาษีป้องกันของชามีราม · เจ้าของโปรเจกต์สั่งให้ตรงทางการ 86.11.3 · 86.9.2 เคยยกเว้น)
     cores += ab.cores + (state.cards[s.cardId]!.cores.some((c) => state.cores[c]!.isSoul) ? ab.soulBonus : 0);
     src.push(s);
   }
@@ -4083,13 +4083,15 @@ export function opponentAttackBanned(state: GameState, db: CardDatabase, cardId:
     if (!hasBan(host) && !state.cards[host]!.braves.some(hasBan)) continue;
     if (effectsNegated(state, db, host)) continue;
     const level = cardLevel(state, db, host);
+    // src = การ์ดเจ้าของเอฟเฟกต์ (เบรฟที่ให้ = เบรฟ) · ตัวที่ไม่รับผลเอฟเฟกต์ของการ์ดนั้น (Ultra Shield ฯลฯ) = ไม่ถูกห้าม
+    // (ผู้เล่นรายงาน 86.11.1: วิแอร์เจ RV (เหลือง) ห้ามสไตรค์เวิร์ม-เลโอ RV ที่มี Ultra Shield เหลืองโจมตี)
     const entries = [
-      ...db.get(state.cards[host]!.cardNo).abilities.filter((a) => a.kind === 'opponentAttackBan' && !a.granted && a.levels.includes(level)),
-      ...state.cards[host]!.braves.flatMap((b) => db.get(state.cards[b]!.cardNo).abilities.filter((a) => a.kind === 'opponentAttackBan' && a.granted)),
+      ...db.get(state.cards[host]!.cardNo).abilities.filter((a) => a.kind === 'opponentAttackBan' && !a.granted && a.levels.includes(level)).map((ab) => ({ ab, src: host })),
+      ...state.cards[host]!.braves.flatMap((b) => db.get(state.cards[b]!.cardNo).abilities.filter((a) => a.kind === 'opponentAttackBan' && a.granted).map((ab) => ({ ab, src: b }))),
     ];
-    for (const ab of entries) {
+    for (const { ab, src } of entries) {
       if (ab.kind !== 'opponentAttackBan' || !conditionHolds(state, host, ab.if, false, false, db)) continue;
-      if (matchesFilter(state, db, cardId, ab.filter)) return true;
+      if (matchesFilter(state, db, cardId, ab.filter) && !effectBlocked(state, db, src, cardId)) return true;
     }
   }
   return false;

@@ -345,6 +345,18 @@ describe('Booster Set 06', () => {
     expect(s.players.p1.hand).toHaveLength(hand);
   });
 
+  it('วิแอร์เจ RV (เหลือง) ห้ามโจมตีคอสต์ 13 ไม่ได้ ถ้าตัวนั้นมี Ultra Shield เหลือง (สไตรค์เวิร์ม-เลโอ RV + เบรฟคอสต์ 5 · ผู้เล่นรายงาน 86.11.1)', () => {
+    let s = setup();
+    put(s, 'p2', no('เทพสงครามกันย์ วิแอร์เจ (REVIVAL)'), 1);
+    const leo = put(s, 'p1', no('เทพมังกรจักรกลสิงห์ สไตรค์เวิร์ม-เลโอ (REVIVAL)'), 2);
+    brave(s, leo, 'ซูเปอร์-เทพมารเพลิง');
+    const plain = put(s, 'p1', no('ฟรุตเซล บลูบลูเบอร์รี่'), 1); // คอสต์ 3 ไม่มีชีลด์ = ถูกห้าม
+    s = act(s, { type: 'endMain', player: 'p1' });
+    expect(fails(s, { type: 'declareAttack', player: 'p1', attackerId: plain })).not.toBe('ok');
+    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: leo });
+    expect(s.battle?.attackerId).toBe(leo);
+  });
+
   it('ฟรุตเชนจ์ (เหลือง) สลับ BP ไม่ได้ ถ้าตัวที่สู้กันมี Ultra Shield เหลือง (สไตรค์เวิร์ม-เลโอ RV · ผู้เล่นรายงาน 86.11.1)', () => {
     let s = setup();
     const leo = put(s, 'p1', no('เทพมังกรจักรกลสิงห์ สไตรค์เวิร์ม-เลโอ (REVIVAL)'), 1);

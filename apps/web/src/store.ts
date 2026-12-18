@@ -373,9 +373,9 @@ const ATTACK_BIG_BP = 15000;
  * ใช้ทั้ง FX ธาตุ (ทุกการโจมตี) และเสียงวิ่งชน (ถูกป้องกันเท่านั้น)
  */
 /** ธาตุของเสียง Cut-in: สีแรกของการ์ด (เผ่าดีว่ามีฉากเวทีของตัวเอง = ใช้เสียงกลาง) */
-export function cutinElement(cardNo: string): { element?: AttackElement } {
+export function cutinElement(cardNo: string): { element?: AttackElement; idol?: true } {
   const def = db.get(cardNo);
-  if (def.family.includes('ดีว่า')) return {};
+  if (def.family.includes('ดีว่า')) return { idol: true };
   const element = attackElementOf(def.colors[0]);
   return element ? { element } : {};
 }
@@ -756,8 +756,10 @@ export type Fx =
       braveOnto?: string;
       /** BS30 Advent (X-Rare ขึ้นไป): ชื่อการ์ดต้น Advent ที่ถูกซ้อนทับ */
       advent?: string;
-      /** ธาตุของเสียง Cut-in (สีแรกของการ์ด · เผ่าดีว่า = ไม่มี = เสียงกลาง) */
+      /** ธาตุของเสียง Cut-in (สีแรกของการ์ด · เผ่าดีว่า = ไม่มี) */
       element?: AttackElement;
+      /** เผ่าดีว่า: เสียง Cut-in ธีมเวทีไอดอล (cutinIdol) */
+      idol?: true;
     }
   | { id: number; kind: 'activate'; cardId: string; label: string; text: string; delay: number }
   /** การ์ดบนสนามที่เอฟเฟกต์ทำงาน: ยกขึ้น + เรืองแสง ก่อนผลของเอฟเฟกต์จะเกิด */
@@ -1057,10 +1059,33 @@ export function chargeKnockRect(from: Rect, fromExhausted: boolean, target: Rect
 export const CAST_MS = { intro: 1150, lift: 420, arrive: 420, glow: 450, pulse: 1100, exit: 520, rise: 300, rest: 450 } as const;
 
 /** ความยาว cut-in อัญเชิญ (X / XX·XV) ใช้ทั้งไทม์ไลน์และตัวแอนิเมชันใน Fx */
-export const CUTIN_MS = { normal: 2500, special: 3300 } as const;
+/** สัดส่วนจังหวะทุบของฉาก Cut-in (ดู CUTIN_SLAM) */
+const CUTIN_SLAM_RATIO = 0.1;
+/** ฉากนำก่อน Cut-in (เจ้าของโปรเจกต์ 2026-12-19 เลือกแบบ A): เจ็มสีของการ์ดก่อตัวกลางจอ เต้น 2 จังหวะ แล้วแตกเข้าฉาก (Fx.tsx CutInLead) · ความยาวของชั้นฉากนำ */
+export const CUTIN_LEAD = 560;
+/** จังหวะที่เจ็มแตก (ms นับจากต้นฉากนำ) = จังหวะที่การ์ดทุบในฉาก Cut-in (เจ้าของโปรเจกต์: เจ็มแตกแล้วการ์ดต้องมาทันที) */
+export const CUTIN_SHATTER = Math.round(CUTIN_LEAD * 0.74);
+/** ความยาวฉาก Cut-in เอง (ไม่รวมฉากนำ) */
+export const CUTIN_SCENE = { normal: 2500, special: 3300 } as const;
+/** ฉาก Cut-in เริ่มใต้ชั้นฉากนำ (ซ่อนหลังจอมืด) เร็วพอให้จังหวะทุบตรงกับเจ็มแตก */
+export function cutinLeadIn(special?: boolean): number {
+  return Math.max(0, CUTIN_SHATTER - Math.round((special ? CUTIN_SCENE.special : CUTIN_SCENE.normal) * CUTIN_SLAM_RATIO));
+}
+/** จังหวะเสียงของฉากนำ (ms นับจากต้นฉากนำ · ตรงกับคีย์เฟรมเจ็มใน CutInLead: โผล่ 0 · เต้นครั้งที่ 1 / 2 เริ่มพองที่ 0.28 / 0.46 · แตก = CUTIN_SHATTER) */
+export const CUTIN_GEM_CUES = { form: 0, pulse1: Math.round(CUTIN_LEAD * 0.29), pulse2: Math.round(CUTIN_LEAD * 0.47) } as const;
+/** เสียงเจ็มแตก: ดังก่อนจังหวะทุบกี่ ms · หยุดที่วินาทีนี้ของไฟล์ (เฟดออก 0.1 วิก่อนถึง = เงียบราว 90ms หลังทุบ) */
+const CUTIN_GEM_SHATTER_LEAD = 60;
+const CUTIN_GEM_SHATTER_STOP = 0.22;
+/** ความยาวทั้งหมด = ช่วงก่อนฉาก Cut-in เริ่ม + ฉาก Cut-in */
+export const CUTIN_MS = { normal: cutinLeadIn(false) + CUTIN_SCENE.normal, special: cutinLeadIn(true) + CUTIN_SCENE.special } as const;
 /** จังหวะที่การ์ดทุบกลางจอใน cut-in (สัดส่วนของความยาว): ก่อนหน้า = ชาร์จพลัง, ตรงนี้ = แสงวาบ/คลื่น/จอสั่น */
 // 0.17 → 0.1 → 0.06 (เจ้าของโปรเจกต์ 2026-12-18 สองรอบ): ช่วงชาร์จสั้นลง = ทุบ + SFX ธาตุเริ่มเร็วขึ้น (ปกติ 425 → 250 → 150ms · XX/XV 200ms)
-export const CUTIN_SLAM = 0.06;
+// → 0.1 (เจ้าของโปรเจกต์ 2026-12-19: ช่วงต้นเร็วไป ให้ช้าลงหน่อย · ปกติ 250ms · XX/XV 330ms)
+export const CUTIN_SLAM = CUTIN_SLAM_RATIO;
+/** เวลาที่การ์ดทุบ นับจากต้น Cut-in (รวมฉากนำ) · ใช้กับเสียง/เพลง ace/จอสั่น */
+export function cutinSlamAt(special?: boolean): number {
+  return cutinLeadIn(special) + Math.round((special ? CUTIN_SCENE.special : CUTIN_SCENE.normal) * CUTIN_SLAM);
+}
 
 /**
  * ตำแหน่งเบรฟที่รวมร่าง (ใบที่ bi จากทั้งหมด n ใบ): สลับขวา/ซ้าย แล้วเรียงเป็นแถวลงมา
@@ -3037,11 +3062,20 @@ export function playFxSounds(list: Fx[]) {
         break;
       case 'summon': {
         // ชาร์จ → ทุบ (เสียงกระแทกหนัก ตรงจังหวะแสงวาบ)
-        const slam = f.delay + Math.round((f.special ? CUTIN_MS.special : CUTIN_MS.normal) * CUTIN_SLAM);
+        const slam = f.delay + cutinSlamAt(f.special);
+        // ฉากนำ (เจ็ม): ก่อตัว → เต้น 2 จังหวะ → แตกตรงจังหวะทุบ (เจ้าของโปรเจกต์ 2026-12-19)
+        sfx('gemForm', f.delay + CUTIN_GEM_CUES.form);
+        sfx('gemPulse', f.delay + CUTIN_GEM_CUES.pulse1);
+        sfx('gemPulse', f.delay + CUTIN_GEM_CUES.pulse2);
+        // เสียงแตกเลื่อนมาก่อนทุบ (ตอนเจ็มพองสุด) + ตัดหาง: เหลือแค่เสียงร้าวแตกต้นไฟล์ เงียบลงตอนเสียง Cut-in ตามธาตุเริ่ม
+        // (เจ้าของโปรเจกต์ 2026-12-19: หางเสียงแตก ~0.6 วิ ไปแทรกเสียง Cut-in)
+        sfxHit('gemShatter', slam - CUTIN_GEM_SHATTER_LEAD, { stopAt: CUTIN_GEM_SHATTER_STOP });
         // เสียง Cut-in ตามธาตุ (เจ้าของโปรเจกต์ 2026-12-18): ต้นไฟล์ = จังหวะทุบ · แทนชุดเสียงกลางทั้งหมด (ไม่มีเสียงลมช่วงชาร์จ)
-        const el = f.element && cutinSfxName(f.element);
+        // ดีว่า = เสียงเวทีไอดอล (เจ้าของโปรเจกต์ 2026-12-19)
+        const el: SfxName | undefined = f.idol ? 'cutinIdol' : f.element && cutinSfxName(f.element);
         if (el && hasSfxFile(el)) {
-          sfx(el, slam);
+          // ทุกธาตุดังเต็มที่ 40ms หลังทุบ (จุดดังของแต่ละไฟล์ = SFX_HIT_AT · เท่ากับสีแดง/ม่วงที่ฟังตรงอยู่แล้ว)
+          sfxHit(el, slam + 40);
           break;
         }
         sfx('whoosh', f.delay);
@@ -3536,6 +3570,8 @@ interface Store {
   dropHand(on: 'field' | 'burst', index?: number): void;
   /** Burst ที่กำลังลาก (ไปปล่อยที่ Trash = ทิ้ง Burst) */
   burstDrag: string | null;
+  /** พัดการ์ด (RevealFan): ใบที่แตะเลือกค้างไว้ = ปุ่มยืนยันที่แถบกลาง (PromptBar) · เจ้าของโปรเจกต์ 2026-12-19 */
+  fanArmed: { cardId: string; label: string; run: () => void } | null;
   /** Brave บนสนาม (เดี่ยว หรือรวมร่างอยู่) ที่กำลังลาก */
   braveDrag: string | null;
   /** อิมาจินเบรฟ (กติกา 17): กำลังเลือกสปิริตมารวมร่างฝั่งนี้ (แตะช่องว่างข้างอิมาจิน) */
@@ -5169,6 +5205,7 @@ export const useGame = create<Store>((set, get) => {
       set({ adventPick: null, adventTarget: null });
     },
     burstDrag: null,
+    fanArmed: null,
 
     braveDragFrom: null,
     startBraveDrag: (cardId, from) => set({ braveDrag: cardId, braveDragFrom: from ?? null, selectedHandCard: null, selectedCores: [] }),

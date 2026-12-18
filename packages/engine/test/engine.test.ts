@@ -142,19 +142,13 @@ describe('Burst', () => {
     expect(s.players.p1.trashCards).toEqual([old]);
   });
 
-  it('ทิ้ง Burst ลง Trash ได้ใน Main Step (ไม่นับเป็นการเซ็ท และเซ็ทใหม่ได้ถ้ายังไม่ได้เซ็ทเทิร์นนี้)', () => {
+  it('ทิ้ง Burst ที่เซ็ทอยู่เองไม่ได้ (คู่มือทางการ: ทิ้งได้เฉพาะตอนเซ็ทใบใหม่ทับ)', () => {
     let s = setup({ p1: [GOLEM, FIRE], p2: [GOLEM] });
-    actFails(s, { type: 'discardBurst', player: 'p1' }, 'NO_BURST');
     s = act(s, { type: 'setBurst', player: 'p1', cardId: inHand(s, 'p1', GOLEM) });
     const golem = s.players.p1.burst!;
-    s = act(s, { type: 'discardBurst', player: 'p1' });
-    expect(s.players.p1.burst).toBeNull();
-    expect(s.players.p1.trashCards).toEqual([golem]);
-    actFails(s, { type: 'setBurst', player: 'p1', cardId: inHand(s, 'p1', FIRE) }, 'BURST_ALREADY_SET');
-    s = endTurn(endTurn(s));
-    s = act(s, { type: 'setBurst', player: 'p1', cardId: inHand(s, 'p1', FIRE) });
-    s = act(s, { type: 'endMain', player: 'p1' });
-    actFails(s, { type: 'discardBurst', player: 'p1' }, 'WRONG_PHASE');
+    actFails(s, { type: 'discardBurst', player: 'p1' }, 'BURST_NO_DISCARD');
+    expect(s.players.p1.burst).toBe(golem);
+    expect(s.players.p1.trashCards).toEqual([]);
   });
 });
 

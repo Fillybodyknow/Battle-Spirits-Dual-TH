@@ -137,6 +137,13 @@ body {
   85% { opacity: 1; }
   100% { opacity: 0; }
 }
+/* Cut-in หลังฉากนำ (CutInLead): เข้าเร็ว (ต่อจากแสงจ้า) แล้วจางออกท้ายฉาก */
+@keyframes fx-ci-in-out {
+  0% { opacity: 0.6; }
+  3% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { opacity: 0; }
+}
 @keyframes fx-slide-up {
   0% { transform: translateY(24px); opacity: 0; }
   100% { transform: translateY(0); opacity: 1; }

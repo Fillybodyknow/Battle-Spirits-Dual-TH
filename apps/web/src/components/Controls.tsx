@@ -35,7 +35,7 @@ import { useCardSheet } from './CardInspector';
 import { CardFace } from './CardFace';
 import { playOptions } from './Board';
 import { useHeld } from './useHeld';
-import { ChainTracker, FAN_ZONE, fanZoneOf, RevealFan, type FanZone } from './Fx';
+import { CardInfoButton, ChainTracker, FAN_ZONE, fanZoneOf, RevealFan, type FanZone } from './Fx';
 import { burstDeclineIndex, useQuickDecline } from './QuickDecline';
 import { useLastInputTouch } from '../touch';
 import { BTN, Modal } from './Modal';
@@ -192,6 +192,8 @@ export function PromptBar() {
   const blockConfirm = useGame((s) => s.blockConfirm);
   const adventPick = useGame((s) => s.adventPick);
   const adventTarget = useGame((s) => s.adventTarget);
+  /** พัดการ์ด: ใบที่แตะเลือกค้าง = ปุ่มยืนยันที่แถบนี้ */
+  const fanArmed = useGame((s) => s.fanArmed);
   /** กำลังเล่นการ์ด (แผงจ่ายคอสต์/วางคอร์เปิดอยู่) = ไม่มีปุ่ม PASS ให้กดพลาด (ผู้เล่นรายงาน 86.9.1: กำลังเลือกคอร์จ่าย Accel แล้วแฟลชถูกผ่าน) */
   const playing = useGame((s) => !!s.play);
   /** BS30 คราวน์-เครน: เลือกสปิริตของคู่แข่งที่จะเสื่อมสภาพบนกระดาน */
@@ -514,7 +516,7 @@ export function PromptBar() {
       if (choice.optional) add('skip', choice.skipLabel ? tr(choice.skipLabel) : t('ไม่เลือก'), () => choose(null), 'secondary');
     } else if (choice.kind === 'card') {
       tag = 'target';
-      detail = choice.revealed ? `${src} · ${t('คลิกการ์ดที่เรืองแสงจากที่แสดง')}` : `${src} · ${t('เลือกในหน้าต่าง')}`;
+      detail = `${src} · ${t('แตะการ์ดในพัด แล้วกดยืนยัน')}`;
     }
   } else if (battle?.flash) {
     const fp = battle.flash.priority;
@@ -597,6 +599,13 @@ export function PromptBar() {
     title = 'Attack Step';
     detail = t('คลิกสปิริตที่มีกรอบสีเหลืองเพื่อโจมตี');
   }
+
+  // พัดการ์ด (RevealFan): แตะการ์ด = เลือกค้าง → ยืนยันที่ปุ่มนี้ (กันมือลั่น · อ่านการ์ดก่อนได้)
+  // อยู่ในแถบเสมอ ขวาป้ายเทิร์น (ไม่นับรวม actions = ไม่ถูกย้ายเข้าแผงกาง · เจ้าของโปรเจกต์ 2026-12-19)
+  const fanBtn: PromptAction | null =
+    fanArmed && !blocking
+      ? { key: 'fanConfirm', label: `${fanArmed.label} · ${cardName(state, fanArmed.cardId)}`, onClick: () => fanArmed.run(), kind: 'primary', disabled: false }
+      : null;
 
   useQuickDecline(mine && !blocking ? quick : null);
 
@@ -764,11 +773,16 @@ export function PromptBar() {
           {/* กว้าง 106 + px 6: ปุ่ม→เส้น = เส้น→ป้าย = 16px (ป้ายตาเรา 60px) */}
           <div className="flex w-[106px] shrink-0 items-center justify-between px-1.5">
             {!actionsInPanel && sideActions.length > 0 ? <BarDivider /> : <span />}
-            {!actionsInPanel && mainActions.length > 0 ? <BarDivider /> : <span />}
+            {fanBtn || (!actionsInPanel && mainActions.length > 0) ? <BarDivider /> : <span />}
           </div>
           {/* ปุ่มหลักชิดป้ายเทิร์นด้านขวา (สายตาอยู่กลางจอ) · Chain ของคู่แข่ง / ปุ่มจบสเต็ปอยู่ขวาสุด */}
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            {!actionsInPanel && mainActions.length > 0 && <div className="btn-row flex min-w-0 gap-1.5">{mainActions.map((a) => renderBtn(a))}</div>}
+            {(fanBtn || (!actionsInPanel && mainActions.length > 0)) && (
+              <div className="btn-row flex min-w-0 gap-1.5">
+                {fanBtn && renderBtn(fanBtn)}
+                {!actionsInPanel && mainActions.map((a) => renderBtn(a))}
+              </div>
+            )}
             <span className="flex-1" />
             <ChainTracker side="opp" />
             <AutoPill />
@@ -1017,17 +1031,7 @@ export function ErrorToast() {
   );
 }
 
-/** การ์ดในรายการเลือก: ชี้เพื่อดูรายละเอียดในแผงด้านขวา */
-/** กรอบกลุ่มตามโซนในแผงเลือกการ์ด (สีเดียวกับป้ายโซน FAN_ZONE) */
-const PICK_ZONE_FRAME: Record<FanZone, string> = {
-  hand: 'border-sky-400/60',
-  outside: 'border-cyan-300/60',
-  trash: 'border-rose-400/60',
-  deck: 'border-slate-300/50',
-  field: 'border-emerald-400/60',
-  burst: 'border-amber-400/60',
-};
-
+/** การ์ดในรายการเลือก (หน้าต่าง Trash): ชี้เพื่อดูรายละเอียด · แตะ = หน้าขยายการ์ด / อัญเชิญ */
 function PickCard({ cardId, disabled, onPick, note }: { cardId: string; disabled?: boolean; onPick?: () => void; note?: React.ReactNode }) {
   const state = useGame((s) => s.state);
   const hover = useGame((s) => s.hover);
@@ -1038,15 +1042,16 @@ function PickCard({ cardId, disabled, onPick, note }: { cardId: string; disabled
       type="button"
       aria-disabled={disabled || !onPick}
       data-pick-card={cardId}
-      // เลือกไม่ได้ (เช่นดูการ์ดใน Trash): คลิก = ปักรายละเอียดการ์ดไว้
-      onClick={() => (!disabled && onPick ? onPick() : useGame.setState({ pinned: cardId }))}
+      // เลือกไม่ได้ (เช่นดูการ์ดใน Trash): แตะ = หน้าขยายการ์ด (เดิมปักไว้ที่แผงข้าง = จอสัมผัสไม่เห็นอะไร · ผู้เล่นรายงาน)
+      onClick={() => (!disabled && onPick ? onPick() : useCardSheet.setState({ id: cardId }))}
       onMouseEnter={() => hover(cardId)}
       onMouseLeave={() => hover(null)}
-      className={`flex flex-col items-center gap-1 rounded-lg p-1.5 transition ${onPick && !disabled ? 'hover:bg-yellow-300/20' : 'cursor-default'} ${disabled ? 'opacity-35' : ''}`}
+      className={`relative flex flex-col items-center gap-1 rounded-lg p-1.5 transition ${onPick && !disabled ? 'hover:bg-yellow-300/20' : 'cursor-zoom-in'} ${disabled ? 'opacity-35' : ''}`}
     >
       <div className="h-44 w-32">
         <CardFace def={db.get(c.cardNo)} />
       </div>
+      {onPick && !disabled && <CardInfoButton cardId={cardId} className="top-0 right-0" />}
       {note && <span className="text-xs text-slate-300">{note}</span>}
     </button>
   );
@@ -1160,56 +1165,20 @@ export function ChoiceDialog() {
     );
   }
 
-  // การ์ดมาจากหลายโซน (เช่น "ในมือ/แทรช"): แยกเป็นกลุ่มมีหัวข้อตามโซน เห็นทุกใบพร้อมกัน (ผู้เล่นเสนอ · เจ้าของโปรเจกต์เลือกแบบกลุ่ม ไม่ใช้แท็บ)
+  // การ์ดมาจากหลายโซน (เช่น "ในมือ/แทรช") / โซนอื่น ๆ: พัดบนกระดานเหมือนพัดอื่น (เจ้าของโปรเจกต์ 2026-12-19 เลือกแบบ 1 · เดิมหน้าต่างแบ่งกรอบตามโซน แตะ = เลือกทันที)
+  // พัดเรียงตามโซน + ป้ายโซนบนการ์ด + เว้นช่องระหว่างโซน (RevealFan) · แตะ = เลือกค้าง → ยืนยันที่แถบกลาง
   const pickIds = choice.revealed ?? choice.candidates;
-  const pickGroups = new Map<FanZone, string[]>();
-  for (const id of pickIds) {
-    const z = fanZoneOf(state, id) ?? 'deck';
-    pickGroups.set(z, [...(pickGroups.get(z) ?? []), id]);
-  }
-  const pickCard = (id: string, ownerNote: boolean) => {
-    const owner = state.cards[id]!.owner;
-    return (
-      <PickCard
-        key={id}
-        cardId={id}
-        disabled={!choice.candidates.includes(id)}
-        onPick={() => choose(id)}
-        note={ownerNote ? playerLabel(owner) : owner === choice.player ? undefined : playerLabel(owner)}
-      />
-    );
-  };
+  const zoneNames = [...new Set(pickIds.map((id) => fanZoneOf(state, id)).filter(Boolean) as FanZone[])].sort((a, b) => FAN_ZONE[a].order - FAN_ZONE[b].order);
   return (
-    <Modal title={tr(choice.prompt)} subtitle={`${playerLabel(choice.player)} · ${t('เอฟเฟกต์ของ {card}', { card: cardName(state, choice.sourceId) })}`} wide>
-      {pickGroups.size > 1 ? (
-        <div className="flex flex-wrap items-start gap-2">
-          {[...pickGroups.entries()]
-            .sort((a, b) => FAN_ZONE[a[0]].order - FAN_ZONE[b[0]].order)
-            .map(([z, ids]) => (
-              <section key={z} data-pick-zone={z} className={`rounded-xl border bg-slate-950/40 p-1.5 ${PICK_ZONE_FRAME[z]}`}>
-                <header className="flex items-center gap-1.5 px-1.5 pb-1 pt-0.5">
-                  <span className={`rounded px-1.5 py-0.5 text-xs font-bold ${FAN_ZONE[z].cls}`}>{FAN_ZONE[z].label}</span>
-                  <span className="text-xs text-slate-400">{t('{n} ใบ', { n: ids.filter((id) => choice.candidates.includes(id)).length })}</span>
-                </header>
-                <div className="flex flex-wrap gap-1">{ids.map((id) => pickCard(id, false))}</div>
-              </section>
-            ))}
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-1">{pickIds.map((id) => pickCard(id, true))}</div>
-      )}
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-slate-400">
-          {choice.revealed ? `${t('การ์ดที่ไม่ได้เลือกจะลง Trash')} · ` : ''}
-          {t('ชี้การ์ดเพื่ออ่านรายละเอียดในแผงด้านขวา')}
-        </span>
-        {choice.optional && (
-          <button type="button" className={BTN.secondary} onClick={() => choose(null)}>
-            {t('ไม่เลือก')}
-          </button>
-        )}
-      </div>
-    </Modal>
+    <RevealFan
+      owner={choice.player}
+      cardIds={pickIds}
+      candidates={choice.candidates}
+      onPick={(id) => choose(id)}
+      title={`${tr(choice.prompt)}${zoneNames.length > 1 ? ` · ${zoneNames.map((z) => FAN_ZONE[z].label).join(' / ')}` : ''}${choice.revealed ? ` · ${t('การ์ดที่ไม่ได้เลือกจะลง Trash')}` : ''}`}
+      onSkip={choice.optional ? () => choose(null) : undefined}
+      skipLabel={choice.skipLabel ? tr(choice.skipLabel) : undefined}
+    />
   );
 }
 
@@ -1529,9 +1498,10 @@ export function ShownFan() {
   useEffect(() => {
     if (player && ids.length === 0) close();
   });
-  if (!player || busy || ids.length === 0) return null;
-  const choiceIds = ids.filter((id) => isChoiceCandidate(state, id) || isMultiCardCandidate(state, id));
-  const opts = Object.fromEntries(ids.map((id) => [id, choiceIds.length ? [] : playOptions(state, id)]));
+  if (!player || ids.length === 0) return null;
+  // ระหว่างแอนิเมชัน / กำลังเล่นการ์ด = พัดดูอย่างเดียว (อ่านการ์ดได้ · ใช้ไม่ได้) · เดิมพัดหายทั้งหมด = แตะโซนนอกมือช่วงการต่อสู้แล้วไม่ขึ้นอะไร (ผู้เล่นรายงาน)
+  const choiceIds = busy ? [] : ids.filter((id) => isChoiceCandidate(state, id) || isMultiCardCandidate(state, id));
+  const opts = Object.fromEntries(ids.map((id) => [id, busy || choiceIds.length ? [] : playOptions(state, id)]));
   const candidates = choiceIds.length ? choiceIds : ids.filter((id) => opts[id]!.length > 0);
   const menuRect = menu ? document.querySelector(`[data-reveal-card="${menu}"]`)?.getBoundingClientRect() : null;
   return (
