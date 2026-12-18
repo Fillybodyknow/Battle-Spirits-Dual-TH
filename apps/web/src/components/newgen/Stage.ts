@@ -110,7 +110,7 @@ function sharedRenderer(THREE: Three) {
 export async function createStage(
   host: HTMLElement,
   frame: (t: number, st: Stage) => boolean,
-  opts: { shared?: boolean } = {},
+  opts: { shared?: boolean; camera?: THREE_NS.Camera } = {},
 ): Promise<Stage | null> {
   let THREE: Three;
   try {
@@ -183,6 +183,8 @@ export async function createStage(
     } else renderer.setSize(W, H, false);
     canvas.style.width = `${W}px`;
     canvas.style.height = `${H}px`;
+    // กล้องของผู้เรียกเอง (ฉาก perspective เช่น Cut-in): ผู้เรียกจัดสัดส่วนเองใน frame (อ่าน st.W / st.H)
+    if (opts.camera) return true;
     // พิกัดฉาก: x = px จากซ้าย, y = -(px จากบน) (วัตถุใช้ toScene ใน Floor)
     camera.left = 0;
     camera.right = W;
@@ -195,7 +197,7 @@ export async function createStage(
 
   const draw = () => {
     if (!sh) {
-      renderer.render(scene, camera);
+      renderer.render(scene, opts.camera ?? camera);
       return;
     }
     if (!g2) return;
@@ -207,7 +209,7 @@ export async function createStage(
       renderer.setPixelRatio(1);
       renderer.setSize(canvas.width, canvas.height, false);
     }
-    renderer.render(scene, camera);
+    renderer.render(scene, opts.camera ?? camera);
     g2.drawImage(renderer.domElement, 0, 0);
   };
 

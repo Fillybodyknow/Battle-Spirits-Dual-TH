@@ -103,6 +103,19 @@ export const cardThumb = (cardNo: string): string | undefined => CARD_THUMB[card
 export const cardArt = (cardNo: string): string | undefined => CARD_ART[cardNo];
 
 /**
+ * ภาพตัวละครที่ตัดพื้นหลังแล้ว (PNG/WebP โปร่งใส) สำหรับ Cut-in แบบ NewGen: assets/images/cutin/<cardNo>.webp
+ * มี = ฉาก Cut-in ใช้ตัวละครลอยแทนการ์ดเต็มใบ · ไม่มี = การ์ดเต็มใบแบบเดิม
+ */
+const cutinImages = import.meta.glob('../../../assets/images/cutin/*.{webp,png}', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>;
+const CUTIN_ART: Record<string, string> = {};
+for (const [path, url] of Object.entries(cutinImages)) CUTIN_ART[path.split('/').pop()!.replace(/\.[^.]+$/, '')] = url;
+export const cutinArt = (cardNo: string): string | undefined => CUTIN_ART[cardNo];
+
+/**
  * ภาพการ์ดโหลดไม่สำเร็จ (เน็ตสะดุด / แคชในเครื่องเสีย): ลองใหม่สูงสุด 2 ครั้งด้วย URL ที่ต่อท้าย ?r= (ข้ามแคชเดิม · เซิร์ฟเวอร์ไม่สนพารามิเตอร์นี้)
  * ใช้เป็น onError ของ <img> ภาพการ์ด
  */

@@ -97,7 +97,9 @@ export type SfxName =
   /** ฉากเปิดเกม: โซลคอร์ฟ้า/แดงของสองฝั่งพุ่งมาชนกันกลางจอ (แสงวาบ + คลื่นกระแทก + สายฟ้า) · ไฟล์มีเสียงพุ่งเข้ามานำหน้าได้ = ใส่จุดชนใน SFX_HIT_AT */
   | 'soulClash'
   /** ผู้โจมตีวิ่งชน ตามสีของผู้โจมตี (Big = Master Rare ขึ้นไป หรือ BP ตอนชน ≥ 15000) · ท้ายไฟล์มีเสียงการ์ดระเบิด (ดู ATTACK_CUES) · ไม่มีไฟล์ = เสียงวิ่งชนแบบเดิม */
-  | AttackSfx;
+  | AttackSfx
+  /** Cut-in X-Rare ตามธาตุ (assets/sounds/xrare_cut-in/<ธาตุ>.wav · ต้นไฟล์ = จังหวะทุบ: ตรงกับคลิปอ้างอิง สายฟ้าครั้งที่ 2 ≈ 370ms) · ไม่มีไฟล์ = เสียง Cut-in กลางเดิม */
+  | CutinSfx;
 
 /** ธาตุของการโจมตี (ตามสีแรกของผู้โจมตี) · ใช้ทั้งเสียงวิ่งชนและ FX ธาตุ (ElementFx.tsx) */
 export type AttackElement = 'Fire' | 'Water' | 'Wind' | 'Light' | 'Dark' | 'Divine';
@@ -148,6 +150,9 @@ export const attackBoomLag = (name: AttackSfx): number => {
 const ATTACK_ELEMENT: Record<string, AttackElement> = { red: 'Fire', blue: 'Water', green: 'Wind', yellow: 'Divine', purple: 'Dark', white: 'Light' };
 export const attackElementOf = (color: string | undefined): AttackElement | null => (color && ATTACK_ELEMENT[color]) || null;
 export const attackSfxName = (element: AttackElement, big: boolean): AttackSfx => `attack${element}${big ? 'Big' : ''}`;
+export type CutinSfx = `cutin${AttackElement}`;
+export const cutinSfxName = (element: AttackElement): CutinSfx => `cutin${element}`;
+const CUTIN_ELEMENTS: AttackElement[] = ['Fire', 'Water', 'Wind', 'Light', 'Dark', 'Divine'];
 
 const files = import.meta.glob('../../../assets/sounds/*.{mp3,wav,ogg}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 /** ไฟล์ของแต่ละเสียง: `<ชื่อ>.wav` หรือหลายแบบ `<ชื่อ>-1.wav`, `<ชื่อ>-2.wav` … (สุ่มเล่นทีละแบบ ไม่ให้ซ้ำซาก) */
@@ -155,6 +160,13 @@ const FILE: Partial<Record<SfxName, string[]>> = {};
 for (const [path, url] of Object.entries(files)) {
   const name = path.split('/').pop()!.replace(/\.[^.]+$/, '').replace(/-\d+$/, '') as SfxName;
   (FILE[name] ??= []).push(url);
+}
+// เสียง Cut-in ตามธาตุ: ชื่อไฟล์ = ธาตุ (FIRE.wav / DARK.wav …)
+const cutinFiles = import.meta.glob('../../../assets/sounds/xrare_cut-in/*.{mp3,wav,ogg}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+for (const [path, url] of Object.entries(cutinFiles)) {
+  const base = path.split('/').pop()!.replace(/\.[^.]+$/, '').toLowerCase();
+  const el = CUTIN_ELEMENTS.find((e) => e.toLowerCase() === base);
+  if (el) (FILE[cutinSfxName(el)] ??= []).push(url);
 }
 /** ไม่มีไฟล์ของเสียงนี้ = ใช้ไฟล์ของอีกเสียงแทน (ถ้ามี) ก่อนตกไปใช้เสียงสังเคราะห์ */
 const ALIAS: Partial<Record<SfxName, SfxName>> = {
@@ -624,6 +636,8 @@ const SYNTH: Record<SfxName, (t: number) => void> = {
   },
   // เสียงวิ่งชนตามธาตุ: ใช้เฉพาะเมื่อมีไฟล์ (hasSfxFile) · กันพลาด = เสียงชนแบบเดิม
   ...(Object.fromEntries(Object.keys(ATTACK_CUES).map((k) => [k, (t: number) => SYNTH.impact(t)])) as Record<AttackSfx, (t: number) => void>),
+  // Cut-in ตามธาตุ: ใช้เฉพาะเมื่อมีไฟล์ (hasSfxFile) · กันพลาด = เสียง xrare
+  ...(Object.fromEntries(CUTIN_ELEMENTS.map((e) => [cutinSfxName(e), (t: number) => SYNTH.xrare(t)])) as Record<CutinSfx, (t: number) => void>),
 };
 
 /**

@@ -3,7 +3,8 @@
  * เปิดเกมเครื่องเดียวสองคน (สลับมุมมองตามเทิร์น) ที่จัดการ์ด/คอร์ไว้แล้ว ใช้ลองกลไกใหม่ด้วยมือ
  */
 import { createGame, type GameState, type PlayerId } from '@bs/engine';
-import { db, useGame } from '../store';
+import { cutinElement, db, playFxSounds, useGame } from '../store';
+import { portalRoot } from '../portal';
 
 type Setup = (s: GameState, put: Put, hand: Hand) => void;
 type Put = (player: PlayerId, name: string, cores: number, opts?: { soul?: boolean; exhausted?: boolean }) => string;
@@ -12,6 +13,15 @@ type Hand = (player: PlayerId, name: string) => string;
 const FILLER = 'มุฉะดาริว'; // สีแดง คอสต์ 1 ไม่มีเอฟเฟกต์
 
 const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
+  cutin: {
+    // ลองฉาก Cut-in X-Rare ทุกสี: __cutin(สี) ในคอนโซล (เล่นฉากของการ์ดบนสนามซ้ำ ไม่เปลี่ยน state)
+    title: 'Cut-in X-Rare ทุกสี (เรียก __cutin("red") ฯลฯ)',
+    setup: (s, put, hand) => {
+      for (const n of CUTIN_CARDS) put('p1', n, 3);
+      put('p2', FILLER, 1);
+      for (let i = 0; i < 4; i++) hand('p2', FILLER);
+    },
+  },
   quickseal: {
     title: 'Quick Seal (มิสทรัล-บิท)',
     setup: (s, put, hand) => {
@@ -446,6 +456,60 @@ declare global {
 }
 
 window.__scenario = (name = 'seal') => startScenario(name);
+
+/** การ์ด X-Rare ของสนาม cutin (สีเดียว ไม่ใช่เผ่าดีว่า) · ตัวสุดท้าย = เผ่าดีว่า (ธีมไอดอล) */
+const CUTIN_CARDS = [
+  'มังกรเซ็นโงคุ โซลดราก้อน',
+  'ฮะไดเมียวโอ เนอวาน่า',
+  'นักพรตชั่วร้าย โอกุมะ',
+  'ผู้นำแห่งผีเสื้อราตรีสวมเกราะ คุวากะสเลเยอร์',
+  'มหานักรบเครื่องกล คองโก',
+  'เซ็นโงคุฮิเมะ นายูทะ',
+  'รีเซ่-โครมเวล',
+];
+const CUTIN_KEYS = ['red', 'blue', 'purple', 'green', 'white', 'yellow', 'idol'];
+
+/** เล่นฉาก Cut-in ของการ์ดสีนั้นบนสนาม cutin ซ้ำ (special = แบบ XX/XV) */
+(window as unknown as { __cutin: (k: string, special?: boolean) => string }).__cutin = (k, special = false) => {
+  const g = useGame.getState();
+  const name = CUTIN_CARDS[CUTIN_KEYS.indexOf(k)];
+  const id = g.state.players.p1.field.find((c) => db.get(g.state.cards[c]!.cardNo).name === name);
+  if (!id) return `ไม่พบการ์ด ${k} (เปิด ?scenario=cutin ก่อน)`;
+  const fx = [{ id: Date.now() % 1e6, kind: 'summon' as const, cardId: id, level: 1, bp: 9000, delay: 0, special, ...cutinElement(g.state.cards[id]!.cardNo) }];
+  useGame.setState({ fx });
+  // เสียงชุดเดียวกับฉากในเกม (ปกติเล่นตอน store รับเหตุการณ์อัญเชิญ)
+  playFxSounds(fx);
+  return name!;
+};
+
+// สนาม cutin: ปุ่มลัด 1–7 = เล่น Cut-in สีนั้น (Shift = แบบ XX/XV)
+// C = วนแบบภาพ: ตัวละครตัดพื้นหลัง (มีไฟล์ใน assets/images/cutin) → ภาพวาดครึ่งบนของการ์ด → การ์ดเต็มใบ · ป้ายมุมจอบอกแบบที่ใช้อยู่
+if (new URLSearchParams(location.search).get('scenario') === 'cutin') {
+  const MODES = [
+    ['cut', 'ค่าเริ่มต้น (มีภาพตัวละคร = ใช้ · ไม่มี = ภาพวาดครึ่งบน)'],
+    ['art', 'ภาพวาดครึ่งบน (ตัดกล่องข้อความ)'],
+    ['card', 'การ์ดเต็มใบ'],
+  ] as const;
+  let mode = 0;
+  const tag = document.createElement('div');
+  tag.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999;padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.75);color:#fde047;font:600 13px sans-serif;pointer-events:none';
+  const show = () => {
+    (globalThis as { __cutinMode?: string }).__cutinMode = MODES[mode]![0];
+    tag.textContent = `Cut-in: ${MODES[mode]![1]} · กด 1–7 เล่น · Shift = XX · C = สลับแบบ`;
+  };
+  show();
+  setTimeout(() => portalRoot().appendChild(tag), 0);
+  window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    const w = window as unknown as { __cutin: (k: string, special?: boolean) => string };
+    const i = Number(e.code.replace('Digit', '')) - 1;
+    if (e.code.startsWith('Digit') && i >= 0 && i < CUTIN_KEYS.length) w.__cutin(CUTIN_KEYS[i]!, e.shiftKey);
+    else if (e.code === 'KeyC') {
+      mode = (mode + 1) % MODES.length;
+      show();
+    }
+  });
+}
 
 // เปิดสนามด้วยลิงก์: http://localhost:4352/?scenario=lethal (ไม่ต้องพิมพ์ในคอนโซล · เบราว์เซอร์กันการวางข้อความในคอนโซล)
 // รอจนล็อกอินแล้วอยู่หน้าหลัก แล้วเริ่มสนามครั้งเดียว

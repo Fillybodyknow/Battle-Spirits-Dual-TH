@@ -2,7 +2,7 @@ import * as i18n from './i18n';
 import { cardName as shownName, effectText as cardEffectText } from './i18n/cards';
 import { create } from 'zustand';
 import { setSeatNames } from './format';
-import { ATTACK_CUES, attackBoomLag, attackBoomShape, type BoomShape, attackElementOf, attackSfxName, cancelSfx, hasSfxFile, sfx, sfxHit, type AttackElement, type AttackSfx, type SfxName } from './sfx';
+import { ATTACK_CUES, attackBoomLag, attackBoomShape, type BoomShape, attackElementOf, attackSfxName, cancelSfx, cutinSfxName, hasSfxFile, sfx, sfxHit, type AttackElement, type AttackSfx, type SfxName } from './sfx';
 import { levelOf, useLevel } from './progression/level';
 import { primeCoreMotion, snapCores } from './motion';
 import { prefs, setPrefs, type HandSort } from './prefs';
@@ -372,6 +372,14 @@ const ATTACK_BIG_BP = 15000;
  * ธาตุของการโจมตี (สีแรกของการ์ด) · Big = Master Rare ขึ้นไป (เกณฑ์เดียวกับฉากลงสนามแบบหนัก) หรือ BP ตอนชน ≥ ATTACK_BIG_BP (เจ้าของโปรเจกต์กำหนด: ผสมทั้งสองแบบ)
  * ใช้ทั้ง FX ธาตุ (ทุกการโจมตี) และเสียงวิ่งชน (ถูกป้องกันเท่านั้น)
  */
+/** ธาตุของเสียง Cut-in: สีแรกของการ์ด (เผ่าดีว่ามีฉากเวทีของตัวเอง = ใช้เสียงกลาง) */
+export function cutinElement(cardNo: string): { element?: AttackElement } {
+  const def = db.get(cardNo);
+  if (def.family.includes('ดีว่า')) return {};
+  const element = attackElementOf(def.colors[0]);
+  return element ? { element } : {};
+}
+
 function attackStyle(s: GameState, attackerId: string): { element: AttackElement; big: boolean } | null {
   const def = db.get(s.cards[attackerId]!.cardNo);
   const element = attackElementOf(def.colors[0]);
@@ -748,6 +756,8 @@ export type Fx =
       braveOnto?: string;
       /** BS30 Advent (X-Rare ขึ้นไป): ชื่อการ์ดต้น Advent ที่ถูกซ้อนทับ */
       advent?: string;
+      /** ธาตุของเสียง Cut-in (สีแรกของการ์ด · เผ่าดีว่า = ไม่มี = เสียงกลาง) */
+      element?: AttackElement;
     }
   | { id: number; kind: 'activate'; cardId: string; label: string; text: string; delay: number }
   /** การ์ดบนสนามที่เอฟเฟกต์ทำงาน: ยกขึ้น + เรืองแสง ก่อนผลของเอฟเฟกต์จะเกิด */
@@ -1049,7 +1059,8 @@ export const CAST_MS = { intro: 1150, lift: 420, arrive: 420, glow: 450, pulse: 
 /** ความยาว cut-in อัญเชิญ (X / XX·XV) ใช้ทั้งไทม์ไลน์และตัวแอนิเมชันใน Fx */
 export const CUTIN_MS = { normal: 2500, special: 3300 } as const;
 /** จังหวะที่การ์ดทุบกลางจอใน cut-in (สัดส่วนของความยาว): ก่อนหน้า = ชาร์จพลัง, ตรงนี้ = แสงวาบ/คลื่น/จอสั่น */
-export const CUTIN_SLAM = 0.17;
+// 0.17 → 0.1 (เจ้าของโปรเจกต์ 2026-12-18): ช่วงชาร์จสั้นลง = ทุบ + SFX ธาตุเริ่มเร็วขึ้น (ปกติ 425 → 250ms)
+export const CUTIN_SLAM = 0.1;
 
 /**
  * ตำแหน่งเบรฟที่รวมร่าง (ใบที่ bi จากทั้งหมด n ใบ): สลับขวา/ซ้าย แล้วเรียงเป็นแถวลงมา
@@ -1517,6 +1528,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
             level: onField ? cardLevel(s, db, e.cardId) : 0,
             bp: onField ? currentBpSafe(s, e.cardId) : host0 ? (db.get(card.cardNo).braveCondition?.bp ?? 0) : 0,
             ...(host0 ? { braveOnto: shownName(db.get(host0.cardNo)) } : {}),
+            ...cutinElement(card.cardNo),
             delay: t,
             special,
           });
@@ -2141,7 +2153,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         const special = advRank >= 6;
         const mid = cut ? (special ? T.cutInSpecial : T.cutIn) : ADVENT_CENTER_MS;
         out.push({ kind: 'advent', cardId: e.cardId, cardNo: advNo, oldCardNo: s.cards[e.sourceId]!.cardNo, owner: e.player, delay: t, mid, ...(cut ? { cut: true } : {}), ...(xr ? { xrare: true } : {}) });
-        if (cut) out.push({ kind: 'summon', cardId: e.cardId, level: cardLevel(s, db, e.cardId), bp: currentBpSafe(s, e.cardId), delay: t + ADVENT_CALL_MS, special, advent: shownName(db.get(s.cards[e.sourceId]!.cardNo)) });
+        if (cut) out.push({ kind: 'summon', cardId: e.cardId, level: cardLevel(s, db, e.cardId), bp: currentBpSafe(s, e.cardId), delay: t + ADVENT_CALL_MS, special, advent: shownName(db.get(s.cards[e.sourceId]!.cardNo)), ...cutinElement(advNo) });
         t += ADVENT_CALL_MS + mid + ADVENT_LAND_MS;
         break;
       }
@@ -2962,7 +2974,7 @@ function playedUnit(cardId: string): boolean {
   return type === 'spirit' || type === 'ultimate';
 }
 
-function playFxSounds(list: Fx[]) {
+export function playFxSounds(list: Fx[]) {
   for (const f of list) {
     switch (f.kind) {
       case 'drawReveal': {
@@ -3026,6 +3038,12 @@ function playFxSounds(list: Fx[]) {
       case 'summon': {
         // ชาร์จ → ทุบ (เสียงกระแทกหนัก ตรงจังหวะแสงวาบ)
         const slam = f.delay + Math.round((f.special ? CUTIN_MS.special : CUTIN_MS.normal) * CUTIN_SLAM);
+        // เสียง Cut-in ตามธาตุ (เจ้าของโปรเจกต์ 2026-12-18): ต้นไฟล์ = จังหวะทุบ · แทนชุดเสียงกลางทั้งหมด (ไม่มีเสียงลมช่วงชาร์จ)
+        const el = f.element && cutinSfxName(f.element);
+        if (el && hasSfxFile(el)) {
+          sfx(el, slam);
+          break;
+        }
         sfx('whoosh', f.delay);
         // จุดกระแทกของเสียง xrare อยู่ที่ ~340ms จากต้นไฟล์ → เริ่มก่อนจังหวะทุบเท่านั้น
         sfx('xrare', Math.max(f.delay, slam - 340));

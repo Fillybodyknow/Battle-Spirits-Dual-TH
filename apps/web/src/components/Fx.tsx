@@ -3,14 +3,15 @@ import { cardName } from '../i18n/cards';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { portalRoot } from '../portal';
 import { isImagine, opponentOf, type GameState, type PlayerId } from '@bs/engine';
-import { cardArt, cardThumb, GEM_IMG, IMG } from '../assets';
+import { cardArt, cardThumb, cutinArt, GEM_IMG, IMG } from '../assets';
 import { pixiFxEnabled, preloadPixiFx } from './PixiFx';
 import { preloadThreeFx, threeDrawReveal, threeFxEnabled, threeFxReady, threePlayFlight } from './ThreeFx';
 import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_MS, CUTIN_SLAM, castCards, fxSkippable, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, fieldScaleOf, GHOST_MS, elementGhostTimes, IMAGINE_POWER_MS, isFxBlocking, layoutRect, MILL_GHOST, millBreakAt, millDuration, millTiming, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
 import { CardBack, CardFace } from './CardFace';
 import { usePrefs } from '../prefs';
 import { setSfxTimeScale, sfx } from '../sfx';
-import { effects, flashScale, shakeScale, shakeTarget } from '../gfx';
+import { effects, flashScale, isNewGen, shakeScale, shakeTarget } from '../gfx';
+import { CutIn3D, hasCutIn3D } from './newgen/CutIn3D';
 import { ELEMENT_DESTROY_READY, ELEMENT_FX_READY, ELEMENT_TINT, ElementFx, CardShatter } from './ElementFx';
 import { MatCracks } from './DefeatCracks';
 import { playerLabel } from '../format';
@@ -684,13 +685,17 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
   // จังหวะการ์ดทุบกลางจอ: จอสั่นแรงทั้งฉาก cut-in และกระดานด้านหลัง
   const SLAM = CUTIN_SLAM;
   const rootRef = useRef<HTMLDivElement>(null);
+  // NewGen: ฉาก 3 มิติ (newgen/CutIn3D) · สร้างไม่ได้ = กลับฉากเดิม
+  const [ngFail, setNgFail] = useState(false);
+  const ngRef = useRef(false);
   useEffect(() => {
     if (!shown) return;
     const t = setTimeout(() => {
       const pts: [number, number][] = fx.special
         ? [[-22, 12], [18, -14], [-14, 9], [10, -6], [-5, 3], [2, -1]]
         : [[-16, 9], [13, -10], [-9, 6], [5, -3], [-2, 1]];
-      shakeEl(rootRef.current, pts, fx.special ? 560 : 460);
+      // NewGen สั่นด้วยกล้องในฉากเอง (ป้ายชื่อ/แถบดำนิ่ง)
+      if (!ngRef.current) shakeEl(rootRef.current, pts, fx.special ? 560 : 460);
       shakeMain(pts, fx.special ? 560 : 460);
     }, dur * SLAM);
     return () => clearTimeout(t);
@@ -710,6 +715,13 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
   const rarity = (def.rarity ?? 'X').toUpperCase();
   // ธีมตามสีหลัก (แดง = ไฟ, ฟ้า = น้ำ) · สีอื่นใช้แถบความเร็ว + สะเก็ดไฟแบบเดิม
   const theme: CutInThemeName | null = idol ? 'idol' : (CUTIN_THEME[main] ?? null);
+  const ng = !ngFail && isNewGen() && hasCutIn3D(theme);
+  // dev (สนาม cutin กด C): เทียบภาพตัวละคร / ภาพวาดครึ่งบน / การ์ดเต็มใบ
+  // ค่าเริ่มต้น (เจ้าของโปรเจกต์ตกลง 2026-12-18): มีภาพตัวละคร (assets/images/cutin) = ใช้ภาพนั้น · ไม่มี = ภาพวาดครึ่งบนของการ์ด (ตัดกล่องข้อความ)
+  const cutMode = import.meta.env.DEV ? ((globalThis as { __cutinMode?: string }).__cutinMode ?? 'cut') : 'cut';
+  const cutout = cutMode === 'cut' ? cutinArt(def.cardNo) : undefined;
+  const artMode = cutMode === 'art' || (cutMode === 'cut' && !cutout);
+  ngRef.current = ng;
   // แถบความเร็ว: สีการ์ด + เส้นขาวบาง ๆ วิ่ง
   const band = (dir: 1 | -1, top: string, delay: number) => (
     <div
@@ -730,11 +742,28 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
   return (
     <div
       ref={rootRef}
-      className={`${BOARD} z-50 flex cursor-pointer flex-col items-center justify-center overflow-hidden ${fx.special ? 'bg-black/90' : 'bg-black/80'}`}
+      className={`${BOARD} z-50 flex cursor-pointer flex-col items-center justify-center overflow-hidden ${ng ? '' : fx.special ? 'bg-black/90' : 'bg-black/80'}`}
       style={{ animation: `fx-fade-in-out ${dur}ms ease both`, perspective: 1200 }}
       onClick={onDone}
       title={t('คลิกเพื่อข้าม')}
     >
+      {ng && (
+        <CutIn3D
+          theme={theme!}
+          thumb={cardThumb(def.cardNo)}
+          art={art}
+          cutout={cutout}
+          artCrop={cutMode !== 'card'}
+          dur={dur}
+          slam={SLAM}
+          special={!!fx.special}
+          rich={rich}
+          seed={fx.id * 7919 + 13}
+          onFail={() => setNgFail(true)}
+        />
+      )}
+      {!ng && (
+      <>
       {/* ชาร์จพลัง: เส้นแสงพุ่งเข้าหากลางจอ + ลูกแสงกลางจอโตขึ้น (ก่อนทุบ) */}
       <div className="pointer-events-none absolute top-1/2 left-1/2" style={{ width: 0, height: 0 }}>
         {Array.from({ length: 16 }, (_, i) => {
@@ -839,9 +868,13 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
           </span>
         ))}
       </div>
-      {/* แถบดำบน/ล่าง (ภาพยนตร์) */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 bg-black" style={{ animation: `fx-ci-bar ${ms(0.18)} ease-out both`, boxShadow: `0 2px 0 ${ray}` }} />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-black" style={{ animation: `fx-ci-bar ${ms(0.18)} ease-out both`, boxShadow: `0 -2px 0 ${ray}` }} />
+      </>
+      )}
+      {/* แถบดำบน/ล่าง (ภาพยนตร์) · NewGen ไม่มี (เจ้าของโปรเจกต์ 2026-12-18) */}
+      {!ng && <div className="pointer-events-none absolute inset-x-0 top-0 bg-black" style={{ animation: `fx-ci-bar ${ms(0.18)} ease-out both`, boxShadow: `0 2px 0 ${ray}` }} />}
+      {!ng && <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-black" style={{ animation: `fx-ci-bar ${ms(0.18)} ease-out both`, boxShadow: `0 -2px 0 ${ray}` }} />}
+      {!ng && (
+      <>
       {/* คลื่นกระแทกตอนทุบ */}
       <div className="pointer-events-none absolute top-1/2 left-1/2" style={{ width: 0, height: 0 }}>
         {[0, 1, 2].slice(0, theme === 'water' || theme === 'dark' || theme === 'holy' ? 0 : fx.special ? 3 : 2).map((i) => (
@@ -902,6 +935,10 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
           )}
         </div>
       </div>
+      </>
+      )}
+      {/* NewGen: การ์ดอยู่ในฉาก 3 มิติ · ช่องว่างขนาดเท่าการ์ดเดิม ให้ป้ายชื่ออยู่ใต้การ์ด */}
+      {ng && <div className={`pointer-events-none ${artMode ? 'h-[62vh] max-h-[560px]' : 'h-[54vh] max-h-[480px]'}`} />}
       {/* ป้ายชื่อ */}
       <div
         className="relative mt-6 flex w-[min(820px,90%)] -skew-x-12 flex-col items-center gap-1 border-y-2 bg-gradient-to-r from-transparent via-black/90 to-transparent py-3"
@@ -939,12 +976,12 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
           </span>
         </div>
       </div>
-      {/* ทุบ: แสงวาบเต็มจอ (บนสุด) */}
-      <div
+      {/* ทุบ: แสงวาบเต็มจอ (บนสุด) · NewGen วาดในฉากเอง */}
+      {!ng && <div
         className="pointer-events-none absolute inset-0"
         // forwards (ไม่ใช่ both): ก่อนถึงจังหวะทุบต้องมองไม่เห็น
         style={{ background: `radial-gradient(circle, #fff 0%, #fff 35%, ${ray} 80%)`, opacity: 0, animation: `fx-ci-flash ${Math.round(260 * flashScale())}ms ${ms(SLAM)} ease-out forwards` }}
-      />
+      />}
     </div>
   );
 }
