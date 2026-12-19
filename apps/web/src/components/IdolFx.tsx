@@ -7,10 +7,13 @@
  * ทุกอย่างวาดด้วย CSS/SVG เอง (ไม่ใช้อีโมจิ: Windows 7 แสดงเป็นกล่องว่าง)
  */
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { db, layoutRect, ON_STAGE_CURTAIN, ON_STAGE_REVEAL, SEAL_LAND, SOUL_DRIVE_BREAK, useGame, type Fx, type Rect } from '../store';
+import { db, layoutRect, ON_STAGE_CURTAIN, ON_STAGE_HANDOFF, ON_STAGE_REVEAL, onStageCues, SEAL_LAND, SOUL_DRIVE_BREAK, useGame, type Fx, type Rect } from '../store';
 import { IMG } from '../assets';
 import { CardBack, CardFace } from './CardFace';
-import { effects, flashScale, shakeScale, shakeTarget } from '../gfx';
+import { effects, flashScale, isNewGen, shakeScale, shakeTarget } from '../gfx';
+import { cardArt, cardThumb } from '../assets';
+import { OnStage3D } from './newgen/OnStage3D';
+
 
 export const DIVA = 'ดีว่า';
 export const isDivaCard = (cardNo: string) => db.get(cardNo).family.includes(DIVA);
@@ -179,6 +182,39 @@ export function IdolFxView({ fx, onDone }: { fx: IdolFx; onDone: () => void }) {
  *  → แสงวาบ + รัศมีหมุน + ดาวระยิบรอบการ์ด + โลโก้ ON STAGE! + ริบบิ้นชื่อการ์ด + กระดาษสี → การ์ดบินจากเวทีลงสนาม (fly 'center')
  *  การ์ดกลางเวทีวางตำแหน่ง/ขนาดเดียวกับจุดเริ่มของการ์ดที่บินต่อ (กึ่งกลางกระดาน 300×420) ส่งต่อได้เนียน
  */
+/**
+ * ป้ายเด้งขึ้นตามช่วงเวลาของฉาก (สัดส่วน from–to ของ d · Web Animations) · from = null = แบบเดิม (keyframes ostage-pop ตามเวลา ON_STAGE_*)
+ */
+function CuePop({ d, from, to, className, style, children }: { d: number; from: number | null; to: number; className: string; style: CSSProperties; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || from == null) return;
+    const c = (x: number) => Math.min(1, Math.max(0, x));
+    const a = c(from);
+    const b = c(to);
+    const anim = el.animate(
+      [
+        { offset: 0, opacity: 0, transform: 'scale(0.5)' },
+        { offset: a, opacity: 0, transform: 'scale(0.5)' },
+        { offset: c(a + 0.03), opacity: 1, transform: 'scale(1.1)' },
+        { offset: c(a + 0.06), opacity: 1, transform: 'scale(1)' },
+        { offset: b, opacity: 1, transform: 'scale(1)' },
+        { offset: c(b + 0.03), opacity: 0, transform: 'scale(1.04)' },
+        { offset: 1, opacity: 0, transform: 'scale(1.04)' },
+      ],
+      { duration: d, fill: 'both' },
+    );
+    return () => anim.cancel();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div ref={ref} className={className} style={from == null ? { ...style, animation: `ostage-pop ${d}ms ease-out both` } : { ...style, opacity: 0 }}>
+      {children}
+    </div>
+  );
+}
+
 const STAGE_W = 300;
 const STAGE_H = 420;
 function OnStage({ fx }: { fx: IdolFx }) {
@@ -187,6 +223,8 @@ function OnStage({ fx }: { fx: IdolFx }) {
   const at = (p: number) => Math.round(d * p);
   /** การ์ด X-Rare ขึ้นเวที: แสงวาบหนัก + จอสั่น + ฟอยรุ้งวิ่งผ่านการ์ด + รัศมีรุ้ง + ป้าย X-RARE */
   const special = !!fx.special;
+  // NewGen: เวทีคอนเสิร์ต 3 มิติ (newgen/OnStage3D) · สร้างไม่ได้ = ฉาก Legacy
+  const [ngFail, setNgFail] = useState(false);
   useEffect(() => {
     if (!special) return;
     const k = shakeScale();
@@ -204,6 +242,61 @@ function OnStage({ fx }: { fx: IdolFx }) {
   const cx = (innerWidth - sidebar) / 2;
   const cy = innerHeight / 2;
   const def = fx.cardId ? db.get(useGame.getState().state.cards[fx.cardId]?.cardNo ?? '') : null;
+  if (def && !ngFail && isNewGen()) {
+    // การ์ดในฉาก 3 มิติสูงราว 51% ของจอ (กล้อง FOV 34 ระยะ 3.2) · ป้ายวางเหนือ/ใต้การ์ดตามนั้น
+    const ch = innerHeight * 0.51;
+    // ฉบับรวม Cut-in: ป้าย ON STAGE! ช่วงเผยหน้า → การ์ดพุ่งเข้าหากล้อง = ป้ายหาย + ป้ายชื่อแบบ Cut-in ใต้การ์ดใหญ่
+    const cue = onStageCues(!!fx.cutin);
+    const cut = !!fx.cutin;
+    return (
+      <div className="pointer-events-none fixed inset-0 z-[46] overflow-hidden" style={{ animation: `idol-fade ${d}ms ease-out both` }}>
+        <div className="absolute inset-0 bg-[#0b0414]" />
+        <div className="absolute inset-y-0 left-0" style={{ width: innerWidth - sidebar }}>
+          <OnStage3D
+            thumb={cardThumb(def.cardNo)}
+            art={cardArt(def.cardNo)}
+            back={IMG.cardBack}
+            dur={d}
+            curtainAt={cue.curtain}
+            revealAt={cue.reveal}
+            handoffAt={cue.handoff}
+            punchAt={cut ? cue.punch : undefined}
+            special={special}
+            rich={rich}
+            seed={(fx.id ?? 1) * 7919 + 29}
+            onFail={() => setNgFail(true)}
+          />
+        </div>
+        <CuePop d={d} from={cut ? cue.reveal : null} to={cut ? 0.8 : 0} className="absolute inset-x-0 flex flex-col items-center" style={{ left: 0, width: innerWidth - sidebar, top: cy - ch / 2 - (special ? 128 : 96) }}>
+          {special && (
+            <span
+              className="mb-1 rounded-full px-4 py-0.5 text-sm font-black tracking-[0.3em] text-white shadow-[0_0_18px_rgba(250,204,21,0.9)]"
+              style={{ background: 'linear-gradient(90deg, #f59e0b, #ec4899, #8b5cf6, #38bdf8, #22c55e, #f59e0b)', border: '2px solid #fff' }}
+            >
+              X-RARE
+            </span>
+          )}
+          <IdolTitle text="ON STAGE!" size={64} />
+        </CuePop>
+        {fx.title && (
+          <CuePop
+            d={d}
+            from={cut ? cue.reveal + 0.02 : null}
+            to={cut ? 0.8 : 0}
+            className="absolute flex justify-center"
+            style={{ left: 0, width: innerWidth - sidebar, top: cut ? cy + innerHeight * 0.3 : cy + ch / 2 + 14 }}
+          >
+            <span
+              className={`rounded-full font-black whitespace-nowrap text-slate-950 shadow-[0_6px_20px_rgba(0,0,0,0.5)] ${cut ? 'px-8 py-1.5 text-2xl' : 'px-6 py-1 text-lg'}`}
+              style={{ background: 'linear-gradient(90deg, #fde047, #f9a8d4, #fde047)', border: '2px solid #fff' }}
+            >
+              {fx.title}
+            </span>
+          </CuePop>
+        )}
+      </div>
+    );
+  }
   const curtain = (side: 'l' | 'r') => (
     <div
       className={`absolute inset-y-0 w-1/2 ${side === 'l' ? 'left-0' : 'right-0'}`}

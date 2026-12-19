@@ -6,6 +6,8 @@ export const BOARD: Record<string, string> = {
   'ไม่ตอบสนองเกินเวลา': 'No response (timed out)',
   'ชนะด้วยเอฟเฟกต์การ์ด': 'Won by a card effect',
   'เริ่มเกม: {player} เริ่มก่อน': 'Game start: {player} goes first',
+  '{player} รีมือ': '{player} mulligans',
+  '{player} ใช้มือเริ่มต้น': '{player} keeps the opening hand',
   '── เทิร์น {n}: {player} ──': '── Turn {n}: {player} ──',
   '{player} ได้ Core 1 ดวง': '{player} gains 1 core',
   '{player} อัญเชิญ {name} จากแทรช (จ่าย {n})': '{player} summons {name} from the trash (paid {n})',

@@ -1205,6 +1205,26 @@ describe('BS27 (การ์ดพิมพ์ BS36) · เขียว', () => 
     expect(s.players.p1.field).toContain(b);
   });
 
+  it('อินุวัชเชอร์: [จักรพรรดิเทพ] ที่สูญสลายโดยคู่แข่ง = อัญเชิญกลับได้เหมือนถูกทำลาย (ผู้เล่นรายงาน 86.11.4)', () => {
+    let s = setup();
+    s.turnPlayer = 'p2';
+    s.phase = 'main';
+    const b = card(s, 'p1', no('หัวหน้าอัศวินลำดับที่สี่ อินุวัชเชอร์'), 'hand');
+    s.players.p1.hand = s.players.p1.hand.filter((x) => x !== b);
+    s.players.p1.burst = b;
+    const emp = put(s, 'p1', no('สิบสองจักรพรรดิเทพแห่งปีมะโรง อุโรโวเรียส'), 1);
+    const foe = put(s, 'p2', DARIU, 1);
+    queue(s, 'p2', foe, [{ do: 'removeOpponentCores', count: 1, filter: { types: ['spirit'] } }]);
+    s = run(s);
+    if (s.choice?.kind === 'card') s = choose(s, emp);
+    s = option(s, 'เปิด');
+    s = choose(s, foe);
+    expect(s.choice).toMatchObject({ kind: 'card', candidates: [emp] });
+    s = resolve(s, [emp]);
+    expect(s.players.p1.field).toContain(emp);
+    expect(s.players.p1.field).toContain(b);
+  });
+
   it('อินุวัชเชอร์ Lv2: จบการต่อสู้ เซ็ทตัวเองเป็นเบิร์ส เพื่อคอร์วอยด์ 1 เม็ดที่รีเสิร์ฟ', () => {
     let s = setup();
     const old = card(s, 'p1', DARIU, 'hand');

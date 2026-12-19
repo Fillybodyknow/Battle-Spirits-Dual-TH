@@ -2559,12 +2559,12 @@ export function effectSummonTax(state: GameState, db: CardDatabase, cardId: stri
 }
 
 /** BS10 โฮเนะสุมิ: การ์ดของ player ที่ทำให้เอฟเฟกต์ "จบแอทแท็คสเต็ป" ของเมจิคคู่แข่งไร้ผลได้ (มีโซลคอร์วางอยู่) */
-export function endStepCounter(state: GameState, db: CardDatabase, player: PlayerId): { cardId: string; cost: number } | null {
+export function endStepCounter(state: GameState, db: CardDatabase, player: PlayerId): { cardId: string; cost: number; levels: number[] } | null {
   for (const src of staticSources(state, db, [player], 'counterEndAttackStep')) {
     const card = state.cards[src.cardId]!;
     if (!card.cores.some((c) => state.cores[c]!.isSoul)) continue;
     const ab = db.get(card.cardNo).abilities.find((a) => a.kind === 'counterEndAttackStep' && a.source === src.source);
-    if (ab?.kind === 'counterEndAttackStep') return { cardId: src.cardId, cost: ab.cost };
+    if (ab?.kind === 'counterEndAttackStep') return { cardId: src.cardId, cost: ab.cost, levels: ab.levels };
   }
   return null;
 }

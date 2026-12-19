@@ -53,6 +53,8 @@ function fallback(player: PlayerId = BOT, seat?: Seat): Action {
   const s = useGame.getState().state;
   const base: Action = s.choice
     ? { type: 'choose', player, pick: null }
+    : s.mulligan?.length
+      ? { type: 'mulligan', player, redraw: false }
     : s.battle?.flash
       ? { type: 'passFlash', player }
       : s.battle?.step === 'declareBlock'

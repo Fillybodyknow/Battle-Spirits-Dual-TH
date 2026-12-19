@@ -239,6 +239,10 @@ export function PromptBar() {
     // แอนิเมชันเอฟเฟกต์กำลังเล่น: ยังไม่ให้ตัดสินใจ
     title = t('กำลังแสดงเอฟเฟกต์…');
     detail = t('คลิกกระดานเพื่อข้าม');
+  } else if (state.mulligan?.length) {
+    // รีมือก่อนเริ่มเกม: ตาเรา = MulliganPrompt กลางจอ
+    title = t('รีมือ');
+    detail = mine ? t('เลือก "ใช้มือนี้" หรือ "รีมือ" (ได้ 1 ครั้ง)') : t('รอ{name}ตัดสินใจรีมือ…', { name: actor ? playerLabel(actor) : t('คู่แข่ง') });
   } else if (state.awaitingDraw) {
     title = 'Draw Step';
     detail = mine ? t('กดการ์ดที่ลอยขึ้นมาเพื่อจั่ว') : partnerTurn(state, actor) ? t('รอเพื่อนร่วมทีมกดจั่ว (ทั้งทีมจั่วพร้อมกัน)…') : t('รอคู่แข่งจั่วการ์ด…');

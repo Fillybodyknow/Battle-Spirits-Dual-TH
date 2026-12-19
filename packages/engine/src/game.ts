@@ -234,6 +234,11 @@ export function createGame(options: CreateGameOptions): { state: GameState; even
   s.firstPlayer = first;
   s.turnPlayer = first;
   emit(ctx, { type: 'gameStarted', firstPlayer: first });
+  // รีมือ (กติกาเอเทอร์นัล Ver.17.0): ผู้เริ่มก่อน → ผู้เริ่มหลัง ตัดสินใจก่อนเริ่มเทิร์นแรก · โหมดมีเพื่อนร่วมทีมยังไม่รองรับ
+  if (config.mulligan && !partners) {
+    s.mulligan = [first, opponentOf(first)];
+    return { state: s, events: ctx.events };
+  }
   beginTurn(ctx);
   return { state: s, events: ctx.events };
 }
@@ -1768,6 +1773,28 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     }
   },
 
+  mulligan(ctx, { player, redraw }) {
+    const { s } = ctx;
+    if (!s.mulligan?.length) fail('NO_MULLIGAN', 'ตอนนี้รีมือไม่ได้');
+    if (s.mulligan![0] !== player) fail('NOT_YOUR_TURN', 'ยังไม่ถึงตาตัดสินใจรีมือ');
+    const p = s.players[player];
+    emit(ctx, { type: 'mulliganDecided', player, redraw });
+    if (redraw) {
+      // คืนมือทั้งหมดเข้าเด็ค → สับ → จั่วใหม่เท่ามือเริ่ม (รีได้ครั้งเดียว)
+      const n = p.hand.length;
+      const [deck, next] = shuffle([...p.deck, ...p.hand], s.rng);
+      s.rng = next;
+      p.hand = [];
+      p.deck = deck;
+      for (let i = 0; i < n; i++) drawCard(ctx, player);
+    }
+    s.mulligan = s.mulligan!.slice(1);
+    if (s.mulligan.length === 0) {
+      delete s.mulligan;
+      beginTurn(ctx);
+    }
+  },
+
   drawStep(ctx, { player }) {
     const { s } = ctx;
     if (s.awaitingDraw !== player || s.phase !== 'draw') fail('NOT_DRAW_STEP', 'ตอนนี้ไม่ใช่ Draw Step ของผู้เล่นนี้');
@@ -2639,6 +2666,9 @@ export function applyAction(state: GameState, input: Action, db: CardDatabase): 
   try {
     if (state.choice && action.type !== 'choose' && action.type !== 'concede') {
       fail('CHOICE_PENDING', 'ต้องเลือกให้เสร็จก่อน');
+    }
+    if (state.mulligan?.length && action.type !== 'mulligan' && action.type !== 'concede') {
+      fail('MULLIGAN_PENDING', 'ต้องตัดสินใจรีมือก่อน');
     }
     if (state.awaitingDraw && action.type !== 'drawStep' && action.type !== 'concede') {
       fail('DRAW_PENDING', 'ต้องจั่วการ์ดใน Draw Step ก่อน');

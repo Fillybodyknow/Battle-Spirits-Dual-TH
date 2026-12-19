@@ -25,6 +25,12 @@ export interface GameConfig {
   firstPlayerSkipsAttackStep: boolean;
   /** Draw Step รอให้ผู้เล่นกดจั่วเอง (action 'drawStep') แทนจั่วอัตโนมัติ (หน้าเว็บเปิดไว้) */
   manualDraw?: boolean;
+  /**
+   * รีมือ (初期手札の引き直し · ルールマニュアル エターナル Ver.17.0 ใช้ตั้งแต่ 2026-04-11):
+   * หลังตัดสินผู้เริ่มก่อน/หลัง ผู้เริ่มก่อน → ผู้เริ่มหลัง เลือกรีมือได้คนละ 1 ครั้ง (action 'mulligan') ก่อนเริ่มเทิร์นแรก
+   * หน้าเว็บเปิดไว้ (ยกเว้นโหมดมีเพื่อนร่วมทีม) · เทสต์ค่าเริ่มต้นปิด
+   */
+  mulligan?: boolean;
 }
 
 export const DEFAULT_CONFIG: GameConfig = {
@@ -741,6 +747,10 @@ export interface GameState {
   turnTriggers?: { player: PlayerId; turn: number; on: 'allyDestroyed' | 'turnEnd' | 'allyUltExhausted' | 'allyBravedWonBattle' | 'allyWonBattle' | 'allyAttackHitLife' | 'allyAttack' | 'allySpiritToHand' | 'allyBlocked'; steps: Step[]; sourceId: string; paidWithSoul: boolean; filter?: CardFilter }[];
   /** Draw Step แบบกดจั่วเอง: ผู้เล่นที่ต้องกดจั่ว (ระหว่างนี้ทำ action อื่นไม่ได้) */
   awaitingDraw?: PlayerId;
+  /** เบิร์สที่ประกาศสั่งใช้แล้วรอทำ (เงื่อนไขเบิร์สของทั้งสองฝ่ายเกิดพร้อมกัน · กติกาเอเทอร์นัล Ver.17.0 ข้อ 6) */
+  declaredBursts?: Partial<Record<PlayerId, Step[]>>;
+  /** รีมือก่อนเริ่มเกม (config.mulligan): ผู้เล่นที่ยังไม่ได้ตัดสินใจ ตามลำดับ (ผู้เริ่มก่อน → ผู้เริ่มหลัง) · ว่าง/ไม่มี = เริ่มเกมแล้ว */
+  mulligan?: PlayerId[];
   /** "ในเทิร์นนี้ สปิริตนั้นจะโจมตี/ป้องกันไม่ได้" */
   /** BS15 ร็อคโกเล็ม: การ์ดที่ประกาศโจมตีแล้วในเทิร์นนี้ */
   attackedThisTurn?: { turn: number; ids: string[] };
@@ -997,6 +1007,8 @@ type ActionBody =
   | { type: 'concede'; player: PlayerId; timeout?: boolean }
   /** Draw Step แบบกดจั่วเอง (config.manualDraw) */
   | { type: 'drawStep'; player: PlayerId }
+  /** รีมือก่อนเริ่มเกม (config.mulligan): redraw = คืนมือทั้งหมดเข้าเด็ค สับ แล้วจั่วใหม่เท่ามือเริ่ม · false = ใช้มือนี้ */
+  | { type: 'mulligan'; player: PlayerId; redraw: boolean }
   /** (BS07) แอทแท็คสเต็ปของเรา: ใช้ On Stage ของการ์ดบนสนาม (ability onStage ที่บรรทัด source) แทนการโจมตี */
   | { type: 'onStage'; player: PlayerId; cardId: string; source: number };
 
@@ -1011,6 +1023,8 @@ export type ChoicePick = number | string | { pay: string[] } | { summons: Summon
 
 export type GameEvent =
   | { type: 'gameStarted'; firstPlayer: PlayerId }
+  /** ตัดสินใจรีมือแล้ว (redraw = รีมือ: ตามด้วย cardDrawn ของมือใหม่) */
+  | { type: 'mulliganDecided'; player: PlayerId; redraw: boolean }
   | { type: 'turnStarted'; turn: number; player: PlayerId }
   | { type: 'phaseChanged'; phase: Phase }
   | { type: 'coreGained'; player: PlayerId; coreId: string }

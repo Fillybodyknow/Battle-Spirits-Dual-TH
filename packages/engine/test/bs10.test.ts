@@ -408,7 +408,7 @@ describe('Booster Set 10', () => {
   it('โฮเนะสุมิ: เอฟเฟกต์จบแอทแท็คสเต็ปของเมจิคคู่แข่ง → ไร้ผลถ้าไม่จ่ายเพิ่ม 2', () => {
     const run = (pay: boolean) => {
       let s = setup();
-      const hone = put(s, 'p2', no('โฮเนะสุมิ'), 1, true);
+      const hone = put(s, 'p2', no('โฮเนะสุมิ'), 2, true);
       const atk = put(s, 'p1', DARIU, 1);
       s = attack(s, atk);
       s = act(s, { type: 'passFlash', player: 'p2' });
@@ -422,6 +422,20 @@ describe('Booster Set 10', () => {
     };
     expect(run(false)).toBe(false);
     expect(run(true)).toBe(true);
+  });
+
+  it('โฮเนะสุมิ: มีแค่โซลคอร์ = ส่งแล้วสูญสลาย → ท่อน "เมื่อเป็นเช่นนั้น" ไม่เกิด (กติกาเอเทอร์นัล Ver.17.0 ข้อ 5)', () => {
+    let s = setup();
+    const hone = put(s, 'p2', no('โฮเนะสุมิ'), 1, true);
+    const atk = put(s, 'p1', DARIU, 1);
+    s = attack(s, atk);
+    s = act(s, { type: 'passFlash', player: 'p2' });
+    s = useMagic(s, 'เบิร์สวอลล์');
+    s = choose(s, optionIndex(s, 'ส่ง Soul Core'));
+    // ไม่ถามคู่แข่งจ่ายเพิ่ม: เอฟเฟกต์จบแอทแท็คสเต็ปทำงานตามปกติ · โฮเนะสุมิสูญสลาย
+    expect(s.choice?.kind).not.toBe('payCost');
+    expect(s.battle?.endAttackStepAfter ?? false).toBe(true);
+    expect(s.players.p2.field).not.toContain(hone);
   });
 
   it('บิรันบะ (ในมือ): คู่แข่งได้คอร์จากวอยด์ → อัญเชิญไม่จ่ายคอสต์ได้', () => {

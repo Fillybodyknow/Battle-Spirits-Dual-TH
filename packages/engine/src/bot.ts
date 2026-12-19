@@ -43,6 +43,7 @@ const opp = (p: PlayerId): PlayerId => (p === 'p1' ? 'p2' : 'p1');
 export function actorOf(s: GameState): PlayerId | null {
   if (s.winner) return null;
   if (s.choice) return s.choice.player;
+  if (s.mulligan?.length) return s.mulligan[0]!;
   if (s.awaitingDraw) return s.awaitingDraw;
   const b = s.battle;
   if (b?.flash) return b.flash.priority;
@@ -292,6 +293,7 @@ export function legalActions(s: GameState, db: CardDatabase, me: PlayerId, onlyS
 function legalActionsSeat(s: GameState, db: CardDatabase, me: PlayerId): Action[] {
   if (s.winner) return [];
   if (s.choice) return s.choice.player === me ? choiceActions(s, db, me, s.choice) : [];
+  if (s.mulligan?.length) return s.mulligan[0] === me ? [{ type: 'mulligan', player: me, redraw: false }, { type: 'mulligan', player: me, redraw: true }] : [];
   if (s.awaitingDraw === me) return [{ type: 'drawStep', player: me }];
   const b = s.battle;
   const out: Action[] = [];
@@ -594,6 +596,16 @@ function rankCards(s: GameState, db: CardDatabase, me: PlayerId, ids: string[]):
 
 // ---------------------------------------------------------------- เล่นต่ออัตโนมัติระหว่างจำลอง
 
+/**
+ * รีมือเมื่อมือเริ่มเล่นช้า: ไม่มีสปิริตคอสต์ไม่เกิน 4 ให้ลงเทิร์นแรก ๆ · หรือการ์ดคอสต์ 6 ขึ้นไปตั้งแต่ 3 ใบ
+ */
+export function botWantsMulligan(s: GameState, db: CardDatabase, me: PlayerId): boolean {
+  const defs = s.players[me].hand.map((id) => db.get(s.cards[id]!.cardNo));
+  const early = defs.filter((d) => (d.type === 'spirit' || d.type === 'nexus') && d.cost <= 4).length;
+  const heavy = defs.filter((d) => d.cost >= 6).length;
+  return early === 0 || heavy >= 3;
+}
+
 /** นโยบายง่าย ๆ ระหว่างจำลอง (ไม่ประเมินลึก): ทางเลือกแรกที่ทำได้ / คู่แข่งป้องกันเมื่อคุ้ม */
 function quickPolicy(s: GameState, db: CardDatabase, who: PlayerId): Action {
   if (s.choice) {
@@ -709,6 +721,8 @@ export function botDecide(real: GameState, db: CardDatabase, me: PlayerId, opts:
   const level = opts.level ?? 5;
   const debug = opts.debug;
   if (actorOf(real) !== me) return null;
+  // รีมือ: ตัดสินจากมือ (จำลองไม่ได้: เด็คในมุมบอทเป็นการ์ดว่าง)
+  if (real.mulligan?.length) return { action: { type: 'mulligan', player: me, redraw: botWantsMulligan(real, db, me) }, score: 0, tried: 0 };
   const s = botView(real, me);
   const acts = legalActions(s, db, me, opts.seat).filter((a) => opts.seat === undefined || (a.seat ?? 0) === opts.seat);
   if (acts.length === 0) return null;

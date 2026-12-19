@@ -27,6 +27,11 @@ export type ThemeCtx = {
   n: (full: number) => number;
   /** ขนาดภาพการ์ด (ครึ่งกว้าง/ครึ่งสูง) + จุดกลางแนวตั้ง ในหน่วยโลก · ภาพโหลดเสร็จแล้วค่าเปลี่ยนได้ = เรียกทุกเฟรม */
   frame: () => { hw: number; hh: number; cy: number };
+  /**
+   * จังหวะพิเศษจากฉากที่เรียกธีม (ตอนนี้ IDOL ใช้: ฉาก ON STAGE! X-Rare · newgen/OnStage3D)
+   * dim(t) 0..1 = ไฟเวทีดับ (สปอตไลต์/หมอก/พื้นเวที) · unify(t) 0..1 = ไฟเชียร์ทั้งฮอลล์เปลี่ยนเป็นสีเดียวกันแล้วโบกพร้อมกัน
+   */
+  cue?: { dim?: (t: number) => number; unify?: (t: number) => number };
 };
 
 export type ThemeRun = {
@@ -2326,8 +2331,12 @@ export const IDOL: Theme3D = {
   glow: "#ff5fc8",
   glowAmt: 0.25,
   reveal: { burn: "#ffd6f2", char: 0 },
-  build: ({ THREE, scene, camera, tex, r, dur, S, special, n, frame }) => {
+  build: ({ THREE, scene, camera, tex, r, dur, S, special, n, frame, cue }) => {
     const A = refClock(S, dur);
+    const dimAt = cue?.dim ?? (() => 0);
+    const unifyAt = cue?.unify ?? (() => 0);
+    /** สีไฟเชียร์ตอนเป็นสีเดียวทั้งฮอลล์ (ชมพู) */
+    const UNI: readonly [number, number, number] = [1, 0.42, 0.78];
     const bg = screenPlane(THREE, camera, IDOL_BACK, { uTime: { value: 0 }, uGlow: { value: 0 }, uSpot: { value: 0 }, uConv: { value: 1 }, uCrowd: { value: 0 }, uWave: { value: 0 }, uWave2: { value: 0 }, uFlash: { value: 0 }, uStage: { value: 0 } }, 9);
     const iu = bg.u as unknown as Record<"uTime" | "uGlow" | "uSpot" | "uConv" | "uCrowd" | "uWave" | "uWave2" | "uFlash" | "uStage", { value: number }>;
     // รอบการ์ด (โลก)
@@ -2484,6 +2493,13 @@ export const IDOL: Theme3D = {
           iu.uWave2.value = a >= 370 ? span(a, 370, 1050) : 0;
           iu.uFlash.value = 0.3 * Math.max(0, 1 - after / 150);
         }
+        const dim = dimAt(t);
+        const uni = unifyAt(t);
+        if (dim > 0) {
+          iu.uSpot.value *= 1 - dim;
+          iu.uGlow.value *= 1 - 0.85 * dim;
+          iu.uStage.value *= 1 - 0.7 * dim;
+        }
         // ชาร์จ: ดาว/โน้ตหมุนวนเข้าหาการ์ด (ทวนเข็ม · เร็วขึ้นเมื่อใกล้)
         if (after < 0) {
           acc.swirl += s * n(special ? 90 : 60);
@@ -2557,7 +2573,7 @@ export const IDOL: Theme3D = {
         // สปอตไลต์: ตอนชาร์จเล็งมารวมที่การ์ด → หลังทุบแยกส่ายช้า ๆ
         {
           const { hh, hw } = viewAt(camera, BEAM_Z);
-          const spotA = after < 0 ? easeOut(charge) : (0.75 + 0.25 * Math.exp(-a / 250)) * (1 - out);
+          const spotA = (after < 0 ? easeOut(charge) : (0.75 + 0.25 * Math.exp(-a / 250)) * (1 - out)) * (1 - dim);
           const conv = after < 0 ? easeOut(span(charge, 0.2, 1)) : 1 - easeOut(span(a, 150, 700));
           for (const b of bms) {
             const ox = b.x * hw * 0.85;
@@ -2616,7 +2632,9 @@ export const IDOL: Theme3D = {
             p.ramp = flat([0.03, 0.01, 0.05], 0.92 * Math.min(1, crowd * 1.4));
           }
           for (const q of pls) {
-            const ang = 0.42 * Math.sin(t * 0.0045 * q.sp + q.ph);
+            // สีเดียวทั้งฮอลล์ = โบกพร้อมกัน (ความเร็ว/เฟสเข้าหากัน)
+            const ang = 0.42 * Math.sin(t * 0.0045 * (q.sp + (1 - q.sp) * uni) + q.ph * (1 - uni));
+            const qc: [number, number, number] = [q.col[0] + (UNI[0] - q.col[0]) * uni, q.col[1] + (UNI[1] - q.col[1]) * uni, q.col[2] + (UNI[2] - q.col[2]) * uni];
             const len = q.len * hh * 0.85;
             // มือชูแท่งจากระหว่างศีรษะ: ฐานสูงกว่าขอบล่างนิดหนึ่ง
             const bx = q.x * hw;
@@ -2633,7 +2651,7 @@ export const IDOL: Theme3D = {
             p.s0 = p.s1 = len / 2.2;
             p.asp = 2.6;
             p.age = 0;
-            p.ramp = flat(q.col, 0.55 * tw);
+            p.ramp = flat(qc, 0.55 * tw * (1 + 0.5 * uni));
             const k = q.core;
             k.x = cx;
             k.y = cy;
@@ -2643,7 +2661,7 @@ export const IDOL: Theme3D = {
             k.s0 = k.s1 = len / 3.6;
             k.asp = 4;
             k.age = 0;
-            k.ramp = flat([0.6 + 0.4 * q.col[0], 0.6 + 0.4 * q.col[1], 0.6 + 0.4 * q.col[2]], tw);
+            k.ramp = flat([0.6 + 0.4 * qc[0], 0.6 + 0.4 * qc[1], 0.6 + 0.4 * qc[2]], tw);
           }
         }
         for (const p of [stars, notes, hearts, confetti, glints, beams, heads, pens, cores]) p.update(dt, t);

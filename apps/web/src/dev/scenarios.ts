@@ -38,6 +38,40 @@ const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
       for (let i = 0; i < 4; i++) hand('p2', FILLER);
     },
   },
+  onstage: {
+    // On Stage ของดีว่า: ขึ้นเวที → Cut-in (X-Rare) → ลงสนาม · จบเมนสเต็ปเข้าแอทแท็คสเต็ป แล้วแตะสปิริต → On Stage
+    title: 'On Stage ดีว่า (X-Rare = ขึ้นเวทีแล้วต่อด้วย Cut-in · คาซาเนะ = ไม่ใช่ X-Rare เทียบ)',
+    setup: (s, put, hand) => {
+      put('p1', 'เรย์-โอบะ', 3);
+      put('p1', 'โนอา-เฟลอร์', 3);
+      put('p1', 'คาซาเนะ', 1);
+      hand('p1', '[นางฟ้าจรัสแสง] เรย์-โอบะ');
+      hand('p1', '[ชุดนักเรียน] โนอา-เฟลอร์');
+      hand('p1', '[แมวน้อยจอมซน] คาซาเนะ');
+      const p = s.players.p1;
+      for (let i = 0; i < 20; i++) {
+        const id = `sc-core-${++seq}`;
+        s.cores[id] = { id, owner: 'p1', isSoul: false };
+        p.reserve.push(id);
+      }
+      put('p2', FILLER, 1);
+      for (let i = 0; i < 4; i++) hand('p2', FILLER);
+    },
+  },
+  deadbalance: {
+    // ผู้เล่นรายงาน 86.11.4: โกคิโจมตี → เทนเซย์ป้องกัน → Flash ใช้เดดลี่บาลานซ์ (จ่ายด้วยโซลคอร์)
+    title: 'เดดลี่บาลานซ์ระหว่างการต่อสู้ (โกคิ + เซ็นคิ vs เทนเซย์)',
+    setup: (s, put, hand) => {
+      put('p1', 'โกคิ', 4);
+      put('p1', 'เซ็นคิ', 1);
+      put('p1', 'เซ็นคิ', 1);
+      put('p1', 'ผู้ทรยศ เบทเรเยอร์-เดมอน', 2);
+      hand('p1', 'เดดลี่บาลานซ์');
+      put('p2', 'หกขุนศึกเซ็นโงคุ เทนเซย์', 9, { soul: true });
+      put('p2', 'แผ่นดินดาวกระจาย', 1);
+      for (let i = 0; i < 2; i++) hand('p2', FILLER);
+    },
+  },
   quickseal: {
     title: 'Quick Seal (มิสทรัล-บิท)',
     setup: (s, put, hand) => {

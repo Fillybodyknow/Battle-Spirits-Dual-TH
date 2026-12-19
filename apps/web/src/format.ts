@@ -72,6 +72,8 @@ export function formatEvent(e: GameEvent, s: GameState): string | null {
   switch (e.type) {
     case 'gameStarted':
       return t('เริ่มเกม: {player} เริ่มก่อน', { player: playerLabel(e.firstPlayer) });
+    case 'mulliganDecided':
+      return e.redraw ? t('{player} รีมือ', { player: playerLabel(e.player) }) : t('{player} ใช้มือเริ่มต้น', { player: playerLabel(e.player) });
     case 'turnStarted':
       return t('── เทิร์น {n}: {player} ──', { n: e.turn, player: playerLabel(e.player) });
     case 'phaseChanged':

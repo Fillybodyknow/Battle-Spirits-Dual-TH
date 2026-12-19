@@ -1579,7 +1579,8 @@ function depleteByOpponent(ctx: Ctx, item: QueuedEffect, cardId: string, level: 
   item.depleted = true;
   item.depletedIds = [...(item.depletedIds ?? []), cardId];
   // กติกา 10: สูญสลายไม่ใช่การถูกทำลาย → เปิดได้เฉพาะเบิร์สที่เขียน "ถูกทำลาย/สูญสลาย"
-  pendBurst(ctx, owner, 'afterAllyDepletedByOpponent', undefined, ctx.db.get(ctx.s.cards[cardId]!.cardNo).type === 'ultimate');
+  // การ์ดที่สูญสลาย = ต้นเหตุของเบิร์ส (อินุวัชเชอร์ "อัญเชิญการ์ดที่สูญสลาย/ถูกทำลาย" · ผู้เล่นรายงาน 86.11.4)
+  pendBurst(ctx, owner, 'afterAllyDepletedByOpponent', cardId, ctx.db.get(ctx.s.cards[cardId]!.cardNo).type === 'ultimate');
   queueRightAfterCurrent(ctx, () => queueTriggers(ctx, cardId, 'depletedByOpponent', newBatch(ctx), { level, soulSnapshot: hadSoul }));
   // BS16 มูนโบว์ ดรากูน: สูญสลายโดยเอฟเฟกต์ของสปิริต/อัลติเมท
   {
@@ -1768,8 +1769,11 @@ function flushBursts(ctx: Ctx): boolean {
   s.pendingBursts = [];
   if (s.winner) return false;
   let queued = false;
-  // Burst ของทั้งสองฝ่ายที่เงื่อนไขเกิดพร้อมกัน = กลุ่มเดียวกัน: เจ้าของเทิร์นเรียงว่าใครเปิดก่อน (กติกา 11, ดู drainQueue)
+  // Burst ของทั้งสองฝ่ายที่เงื่อนไขเกิดพร้อมกัน (กติกาเอเทอร์นัล Ver.17.0 ข้อ 6 「バーストの発動を宣言するタイミング」):
+  // ประกาศได้เฉพาะตอนเงื่อนไขเกิด · ฝ่ายที่ไม่ใช่เจ้าของเทิร์นประกาศก่อน → เจ้าของเทิร์น → ทำตามลำดับที่ประกาศ (เจ้าของเทิร์นเลือกลำดับไม่ได้)
+  // = แยกเป็นคำถาม "ประกาศ" ของทั้งสองฝ่ายก่อน แล้วค่อยทำ (ดูท้ายฟังก์ชัน) · ฝ่ายเดียว / 2VS2 = แบบเดิม (ถามแล้วทำทันที)
   const batch = newBatch(ctx);
+  const made: QueuedEffect[] = [];
   // 2VS2: เบิร์สของทั้งสองคนในทีมเปิดได้เมื่อเงื่อนไขเกิดกับทีม (กติกา 15 ข้อ 5)
   for (const player of [opponentOf(s.turnPlayer), s.turnPlayer]) for (const seat of seatsOf(s, player)) asSeat(s, player, seat, () => {
     const events = pending.filter((p) => p.player === player).map((p) => p.on);
@@ -1835,7 +1839,7 @@ function flushBursts(ctx: Ctx): boolean {
       { label: uh ? 'ไม่สั่งใช้เบิร์ส' : 'ไม่เปิด', steps: [] as Step[] },
     ];
     const lifeAs = burstId ? burstLifeAs(s, ctx.db, player, ctx.db.get(s.cards[burstId]!.cardNo)) : undefined;
-    enqueue(ctx, {
+    made.push({
       ...(subjectId ? { subjectId } : {}),
       ...(handInc ? { handIncrease: handInc } : {}),
       ...(handSeats?.length === 1 ? { handSeat: handSeats[0]! } : {}),
@@ -1857,6 +1861,26 @@ function flushBursts(ctx: Ctx): boolean {
     });
     queued = true;
   });
+  if (s.mode !== '2v2' && made.length === 2 && made[0]!.controller !== made[1]!.controller) {
+    // made เรียง [ฝ่ายที่ไม่ใช่เจ้าของเทิร์น, เจ้าของเทิร์น] อยู่แล้ว: ประกาศ 2 คำถาม → ทำ 2 อัน
+    const declares = made.map((it): QueuedEffect => {
+      const ask = it.steps[0] as Extract<Step, { do: 'chooseOne' }>;
+      return {
+        controller: it.controller,
+        sourceId: it.sourceId,
+        steps: [{ ...ask, options: ask.options.map((o) => ({ ...o, steps: o.steps.length > 0 ? [{ do: 'declareBurst' as const, steps: o.steps }] : [] })) }],
+        paidWithSoul: false,
+        trashWhenDone: false,
+        announce: false,
+      };
+    });
+    // ไม่ใส่ batch = ไม่เข้ากลุ่มเรียงลำดับของ drainQueue (เจ้าของเทิร์นเลือกลำดับไม่ได้)
+    const resolves = made.map((it): QueuedEffect => {
+      const { batch: _b, ...rest } = it;
+      return { ...rest, steps: [{ do: 'resolveDeclaredBurst' }] };
+    });
+    for (const it of [...declares, ...resolves]) enqueue(ctx, it);
+  } else for (const it of made) enqueue(ctx, it);
   return queued;
 }
 
@@ -5274,6 +5298,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
             label: `ส่ง Soul Core บน${name}ลงแทรช: เอฟเฟกต์จบแอทแท็คสเต็ปไร้ผล ถ้าคู่แข่งไม่จ่ายเพิ่ม ${counter.cost}`,
             steps: [
               { do: 'cardSoulToTrash' as const, cardId: counter.cardId },
+              // กติกาเอเทอร์นัล Ver.17.0 ข้อ 5: ส่งโซลคอร์แล้วโฮเนะสุมิสูญสลาย / Lv ต่ำกว่าเลเวลของเอฟเฟกต์ = ท่อน "เมื่อเป็นเช่นนั้น" (ไร้ผล) ไม่เกิด
+              { do: 'requireSelfLevel' as const, levels: counter.levels, cardId: counter.cardId, else: [done] },
               { do: 'payBurstTax' as const, cost: counter.cost, label: `จ่ายคอสต์เพิ่ม ${counter.cost} เพื่อให้เอฟเฟกต์จบแอทแท็คสเต็ปทำงาน (ไม่จ่าย = ไร้ผล)`, then: [done], negatedBy: counter.cardId },
             ],
           },
@@ -5454,6 +5480,20 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
           if (added.length > 0) s.queue.splice(Math.max(0, s.queue.indexOf(item)), 0, ...added);
         }
       }
+      return;
+    }
+
+    case 'declareBurst':
+      s.declaredBursts = { ...s.declaredBursts, [me]: step.steps };
+      return;
+
+    case 'resolveDeclaredBurst': {
+      const st = s.declaredBursts?.[me];
+      if (!st) return;
+      const rest = { ...s.declaredBursts };
+      delete rest[me];
+      s.declaredBursts = Object.keys(rest).length ? rest : undefined;
+      item.steps.unshift(...st);
       return;
     }
 
@@ -7550,9 +7590,11 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       return;
     }
 
-    case 'requireSelfLevel':
-      if (!onField(ctx, self) || !step.levels.includes(cardLevel(s, db, self))) item.steps = [];
+    case 'requireSelfLevel': {
+      const who = step.cardId ?? self;
+      if (!onField(ctx, who) || !step.levels.includes(cardLevel(s, db, who))) item.steps = step.else ? [...step.else] : [];
       return;
+    }
 
     case 'trashOwnBurst': {
       const p = s.players[me];

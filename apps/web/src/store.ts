@@ -2,6 +2,7 @@ import * as i18n from './i18n';
 import { cardName as shownName, effectText as cardEffectText } from './i18n/cards';
 import { create } from 'zustand';
 import { setSeatNames } from './format';
+import { isNewGen } from './gfx';
 import { ATTACK_CUES, attackBoomLag, attackBoomShape, type BoomShape, attackElementOf, attackSfxName, cancelSfx, cutinSfxName, hasSfxFile, sfx, sfxHit, type AttackElement, type AttackSfx, type SfxName } from './sfx';
 import { levelOf, useLevel } from './progression/level';
 import { primeCoreMotion, snapCores } from './motion';
@@ -733,6 +734,8 @@ export type Fx =
       lifeOf?: PlayerId;
       /** onStage: การ์ดที่ขึ้นเวทีเป็น X-Rare ขึ้นไป (ฉากฉบับ X-Rare แทน Cut-in) */
       special?: boolean;
+      /** onStage (NewGen): ฉากขึ้นเวทีรวม Cut-in (เวลา ON_STAGE_CUT) */
+      cutin?: boolean;
       cardId?: string;
       cardIds?: string[];
       title?: string;
@@ -1195,6 +1198,15 @@ export const SEAL_LAND = 0.72;
 export const ON_STAGE_CURTAIN = 0.24;
 export const ON_STAGE_REVEAL = 0.46;
 export const ON_STAGE_HANDOFF = 0.86;
+/**
+ * NewGen + X-Rare ขึ้นไป: ฉากขึ้นเวทีเป็น Cut-in ไปในตัว (เจ้าของโปรเจกต์ 2026-12-19 "รวมเป็นฉากเดียว" · เดิมขึ้นเวทีแล้วต่อ Cut-in แยก = เวทีซ้ำสองรอบ)
+ * ช่วงก่อนเผยหน้ายาวเท่าฉบับ X-Rare เดิม · punch = ไฟดับแล้วสปอตไลต์ดวงเดียวติด → การ์ดกระโดดหมุนโพส (เสียง Cut-in ดีว่า · เจ้าของโปรเจกต์เลือกแบบ A)
+ */
+// punch = สปอตไลต์ติด (ไฟดับก่อน 280ms) · reveal = ลงโพสเผยหน้า (หมุน 560ms ตาม HOP_MS ใน OnStage3D) · มาเร็ว (เจ้าของโปรเจกต์ 2026-12-19 "มาช้าไป")
+export const ON_STAGE_CUT = { ms: 3700, curtain: 0.07, punch: 0.3, reveal: 0.3 + 560 / 3700, handoff: 0.86 } as const;
+/** สัดส่วนเวลาของฉาก onStage (ฉบับ Cut-in ใช้ ON_STAGE_CUT) */
+export const onStageCues = (cutin: boolean) =>
+  cutin ? ON_STAGE_CUT : { ms: 0, curtain: ON_STAGE_CURTAIN, reveal: ON_STAGE_REVEAL, punch: ON_STAGE_REVEAL, handoff: ON_STAGE_HANDOFF };
 
 const T = {
   /** ฉาก Soul Drive: บีบโซลคอร์จนแตก (จังหวะแตก = SOUL_DRIVE_BREAK) */
@@ -1454,6 +1466,13 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
     lastEventAt.set(e, t);
 
     switch (e.type) {
+      case 'mulliganDecided':
+        // รีมือ: ป้ายเล็ก แล้วการ์ดใหม่บินจากเด็คขึ้นมือ (cardDrawn ที่ตามมา)
+        if (e.redraw) {
+          out.push({ kind: 'banner', tone: 'mini', title: 'MULLIGAN', sub: i18n.t('{player} รีมือ: จั่วใหม่', { player: who(e.player) }), delay: t, player: e.player });
+          t += T.miniBanner;
+        }
+        break;
       case 'turnStarted':
         // รอแอนิเมชันก่อนหน้าเล่นจบก่อน (กระดานจะพลิกฝั่งพร้อมป้ายนี้)
         out.push({ kind: 'banner', tone: 'turn', title: i18n.t('เทิร์นที่ {n}', { n: e.turn }), sub: `${who(e.player)}`, delay: t });
@@ -1536,9 +1555,17 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           // BS07 On Stage: ม่านเปิด → การ์ดใหม่ขึ้นเวทีกลางจอ (แทน cut-in) → บินจากเวทีลงสนาม
           // X-Rare ขึ้นไป: ฉากฉบับ X-Rare (แสงวาบหนัก จอสั่น ฟอยรุ้ง ป้าย X-RARE) แทน Cut-in
           const special = rank >= 5;
-          const dur = special ? T.onStageX : T.onStage;
-          out.push({ kind: 'idol', variant: 'onStage', cardId: e.cardId, title: shownName(db.get(card.cardNo)), delay: t, duration: dur, ...(special ? { special } : {}) });
-          t += Math.round(dur * ON_STAGE_HANDOFF);
+          // NewGen: X-Rare ขึ้นไป = ฉากเดียว (ขึ้นเวที + Cut-in ในฉาก 3 มิติเดียวกัน · ON_STAGE_CUT)
+          const merged = special && isNewGen() && wantCutIn(s, events, e, card.cardNo);
+          const dur = merged ? ON_STAGE_CUT.ms : special ? T.onStageX : T.onStage;
+          out.push({ kind: 'idol', variant: 'onStage', cardId: e.cardId, title: shownName(db.get(card.cardNo)), delay: t, duration: dur, ...(special ? { special } : {}), ...(merged ? { cutin: true } : {}) });
+          t += Math.round(dur * onStageCues(merged).handoff);
+          // Legacy + X-Rare ขึ้นไป: ขึ้นเวทีแล้วต่อด้วย Cut-in (ดีว่า = ธีมเวทีไอดอล) ก่อนบินลงสนาม (เจ้าของโปรเจกต์ 2026-12-19 เลือกแบบต่อกัน · เดิมไม่มี Cut-in)
+          if (special && !merged && wantCutIn(s, events, e, card.cardNo)) {
+            const sp = rank >= 6;
+            out.push({ kind: 'summon', cardId: e.cardId, level: cardLevel(s, db, e.cardId), bp: currentBpSafe(s, e.cardId), ...cutinElement(card.cardNo), delay: t, special: sp });
+            t += sp ? T.cutInSpecial : T.cutIn;
+          }
           out.push({ kind: 'fly', cardId: e.cardId, from: 'center', to, mode: 'play', heavy: true, delay: t, hideTarget: true });
           t += T.landHeavy;
           break;
@@ -3051,10 +3078,17 @@ export function playFxSounds(list: Fx[]) {
         }
         // ฉากขึ้นเวที: ม่านเปิด (ลม) → การ์ดเผยหน้า (เสียงระยิบ + ไฮไลต์)
         if (f.variant === 'onStage') {
-          sfx('whoosh', f.delay + Math.round(f.duration * ON_STAGE_CURTAIN));
-          sfx('buff', f.delay + Math.round(f.duration * ON_STAGE_REVEAL));
-          sfx('xrare', f.delay + Math.round(f.duration * ON_STAGE_REVEAL) - 200);
-          if (f.special) {
+          const cue = onStageCues(!!f.cutin);
+          sfx('whoosh', f.delay + Math.round(f.duration * cue.curtain));
+          sfx('buff', f.delay + Math.round(f.duration * cue.reveal));
+          sfx('xrare', f.delay + Math.round(f.duration * cue.reveal) - 200);
+          // ฉากรวม Cut-in: สปอตไลต์ติด = เสียง Cut-in ดีว่า (ไม่มีไฟล์ = เสียงกระแทกเดิม)
+          const punch = f.delay + Math.round(f.duration * cue.punch);
+          if (f.cutin && hasSfxFile('cutinIdol')) sfxHit('cutinIdol', punch + 40);
+          else if (f.cutin) {
+            sfx('impact', punch);
+            sfx('bigdamage', punch + 20);
+          } else if (f.special) {
             sfx('impact', f.delay + Math.round(f.duration * ON_STAGE_REVEAL));
             sfx('bigdamage', f.delay + Math.round(f.duration * ON_STAGE_REVEAL) + 20);
           }
@@ -4865,8 +4899,8 @@ function startGame(seed: number, decks: DeckChoice, firstPlayer?: PlayerId, part
       ? { partnerDecks: Object.fromEntries((['p1', 'p2'] as const).filter((p) => partners[p]).map((p) => [p, expandDeck(deckInfo(partners[p]!).entries)])) }
       : {}),
     ...(firstPlayer ? { firstPlayer } : {}),
-    // Draw Step รอผู้เล่นกดจั่วเอง (DrawPrompt)
-    config: { manualDraw: true },
+    // Draw Step รอผู้เล่นกดจั่วเอง (DrawPrompt) · รีมือก่อนเริ่มเกม (กติกาเอเทอร์นัล Ver.17.0 · MulliganPrompt) ยกเว้นโหมดมีเพื่อนร่วมทีม
+    config: { manualDraw: true, mulligan: !partners },
   }).state;
 }
 
@@ -5016,6 +5050,11 @@ export const useGame = create<Store>((set, get) => {
     },
     introDone: (id) => {
       const st = get();
+      // ยังรอรีมือ: ป้าย "เทิร์นที่ 1" มาจาก turnStarted หลังทุกคนตัดสินใจ
+      if (st.state.mulligan?.length) {
+        set({ fx: st.fx.filter((f) => f.id !== id), viewTurn: st.state.turnPlayer });
+        return;
+      }
       const banner: Fx = { id: ++fxSeq, kind: 'banner', tone: 'turn', title: i18n.t('เทิร์นที่ {n}', { n: 1 }), sub: i18n.t('{player} เริ่มก่อน', { player: who(st.state.turnPlayer) }) };
       set({ fx: [...st.fx.filter((f) => f.id !== id), ...(st.animations ? [banner] : [])], viewTurn: st.state.turnPlayer });
     },

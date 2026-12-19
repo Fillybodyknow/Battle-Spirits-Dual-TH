@@ -15,6 +15,7 @@ import { MyDeck } from './screens/MyDeck';
 import { BTN } from './components/Modal';
 import { AttackArrow, FxLayer } from './components/Fx';
 import { DrawPrompt } from './components/DrawPrompt';
+import { MulliganPrompt } from './components/MulliganPrompt';
 import { TutorialOverlay } from './tutorial/TutorialOverlay';
 import { Icon } from './components/Icon';
 import { usePortraitPhone } from './touch';
@@ -468,6 +469,7 @@ function GameScreen() {
       {newgen && <NewGenFxMirror />}
       <FxLayer />
       <DrawPrompt />
+      <MulliganPrompt />
       <TutorialOverlay />
       <PlayDialog />
       <ChoiceDialog />
