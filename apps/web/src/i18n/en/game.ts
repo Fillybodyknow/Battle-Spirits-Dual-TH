@@ -286,6 +286,7 @@ export const GAME: Record<string, string> = {
   'จ่ายด้วย (โซลคอร์) 1 เม็ด = คอสต์ 2 ({card})': 'Paying with 1 (Soul Core) = 2 cost ({card})',
   'เก็บไว้ใน Reserve': 'Keep in Reserve',
   'ใช้จ่ายคอสต์': 'Pay cost',
+  'ใช้จ่ายคอสต์ (ได้ผลเพิ่ม)': 'Pay cost (bonus effect)',
   'วางบนการ์ดนี้': 'Place on this card',
   'Intense Quick: แบ่งคอร์ในแทรชวาง แล้วอัญเชิญไม่จ่ายคอสต์': 'Intense Quick: place cores from your trash, then summon without paying the cost',
   'ต้องใช้ Soul Core จ่าย': 'must pay with a Soul Core',

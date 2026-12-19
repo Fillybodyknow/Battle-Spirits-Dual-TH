@@ -3571,7 +3571,7 @@ interface Store {
   /** Burst ที่กำลังลาก (ไปปล่อยที่ Trash = ทิ้ง Burst) */
   burstDrag: string | null;
   /** พัดการ์ด (RevealFan): ใบที่แตะเลือกค้างไว้ = ปุ่มยืนยันที่แถบกลาง (PromptBar) · เจ้าของโปรเจกต์ 2026-12-19 */
-  fanArmed: { cardId: string; label: string; run: () => void } | null;
+  fanArmed: { cardId: string; label: string; /** การ์ดคว่ำ (ทิ้งการ์ดในมือคู่แข่งแบบสุ่ม): ห้ามแสดงชื่อการ์ด = บอกลำดับในพัดแทน */ blindIndex?: number; run: () => void } | null;
   /** Brave บนสนาม (เดี่ยว หรือรวมร่างอยู่) ที่กำลังลาก */
   braveDrag: string | null;
   /** อิมาจินเบรฟ (กติกา 17): กำลังเลือกสปิริตมารวมร่างฝั่งนี้ (แตะช่องว่างข้างอิมาจิน) */

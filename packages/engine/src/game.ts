@@ -2562,7 +2562,8 @@ function payBlockTax(ctx: Ctx, defender: PlayerId, attackerId: string, blockerId
   if (tax.ultimatesOnly && (!blockerId || ctx.db.get(ctx.s.cards[blockerId]!.cardNo).type !== 'ultimate')) return;
   if (tax.lifeToReserve) {
     tax.paid = true;
-    loseLife(ctx, defender, tax.lifeToReserve, opponentOf(defender), tax.lifeToVoid ? 'void' : 'reserve', false, { selfOnly: true, noBurst: true });
+    // เปิดเบิร์ส "หลังจากเสียไลฟ์" ได้ เว้นแต่การ์ดเขียนห้าม (ควีนไนท์แมร์ · เทียมาโด Divine Strike ไม่ห้าม = ผู้เล่นรายงาน 86.11.3: เบิร์สไม่ถามหลังจ่ายไลฟ์ป้องกัน)
+    loseLife(ctx, defender, tax.lifeToReserve, opponentOf(defender), tax.lifeToVoid ? 'void' : 'reserve', false, { selfOnly: true, noBurst: !!tax.noBurst });
     return;
   }
   // BS25 ซันเดะ-มิลเลียน: ฝ่ายป้องกันเลือกทำลายสปิริต/อัลติเมทรวมร่างของตัวเอง 1 ตัว (ไม่ใช่ตัวที่ป้องกัน ถ้ามีตัวอื่น)

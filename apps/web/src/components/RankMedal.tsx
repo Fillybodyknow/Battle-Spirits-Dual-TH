@@ -1,7 +1,7 @@
 /** เหรียญแรงก์ + ผลแรงก์หน้าผลการดวล (ระบบแรงก์ · แผน docs/plans/ranked/) */
 import { useEffect, useState } from 'react';
 import { RANK_MEDAL_IMG } from '../assets';
-import { rankIndex, rankOf, RANKS, winRp } from '../ranked/rank';
+import { applyResult, rankIndex, rankOf, RANKS, winRp } from '../ranked/rank';
 import { currentSeason, peekRankPts, useRanked } from '../ranked/ranked';
 import { onlineAvailable, onlineTransport, rankedDeps } from '../store';
 import { sfx } from '../sfx';
@@ -115,6 +115,8 @@ export function RankedResult({ className }: { /** แทนกรอบเดิ
   if (!outcome) return null;
   const pts = shown ?? after ?? me?.pts ?? 0;
   const delta = before !== undefined && after !== undefined ? after - before : null;
+  // ระหว่างรอผล: แต้มที่จะได้/เสีย (คำนวณจากบันทึกตอนนี้ · ยังไม่นับจริง)
+  const expected = outcome.status === 'waiting' && me ? applyResult({ pts: me.pts, w: me.w, l: me.l, streak: me.streak, best: me.best }, outcome.won).pts - me.pts : null;
   const up = before !== undefined && after !== undefined && rankIndex(after) > rankIndex(before) && shown !== null && rankIndex(shown) > rankIndex(before);
   const down = before !== undefined && after !== undefined && rankIndex(after) < rankIndex(before) && shown !== null && rankIndex(shown) < rankIndex(before);
   const r = rankOf(pts);
@@ -129,6 +131,12 @@ export function RankedResult({ className }: { /** แทนกรอบเดิ
           <span className="text-lg font-black text-white">{rankName(pts)}</span>
           {up && <span className="text-base font-black tracking-wide text-yellow-300 italic drop-shadow-[0_0_10px_rgba(250,204,21,0.7)]">RANK UP!</span>}
           {down && <span className="text-sm font-black text-slate-400">RANK DOWN</span>}
+          {expected !== null && (
+            <span className="ml-auto text-lg font-black text-slate-300 tabular-nums" title={t('รอยืนยันผล')}>
+              {expected > 0 ? '+' : expected < 0 ? '−' : '±'}
+              {Math.abs(expected)} RP <span className="text-xs font-bold text-slate-400">{t('(รอยืนยัน)')}</span>
+            </span>
+          )}
           {outcome.status === 'done' && delta !== null && (
             <span className={`ml-auto text-2xl font-black tabular-nums ${delta > 0 ? 'text-lime-300' : delta < 0 ? 'text-rose-300' : 'text-slate-300'}`}>
               {delta > 0 ? '+' : delta < 0 ? '−' : '±'}
@@ -140,7 +148,7 @@ export function RankedResult({ className }: { /** แทนกรอบเดิ
         <div className="text-xs text-slate-400">
           {outcome.status === 'waiting'
             ? outcome.until
-              ? t('รอผลจากคู่แข่ง · นับแต้มอัตโนมัติใน {time}', { time: mmss(outcome.until - now) })
+              ? t('รอผลจากคู่แข่ง · นับแต้มอัตโนมัติใน {time} · ปิดหน้านี้ได้ ระบบนับให้ตอนเปิดแอปครั้งถัดไป', { time: mmss(Math.max(0, outcome.until - now)) })
               : t('กำลังบันทึกผลแรงก์…')
             : outcome.status === 'dispute'
               ? t('ผลที่สองฝ่ายรายงานไม่ตรงกัน เกมนี้ไม่นับแต้ม')

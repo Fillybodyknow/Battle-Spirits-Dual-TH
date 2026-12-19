@@ -3650,7 +3650,8 @@ export function RevealFan({
   const confirmRef = useRef<() => void>(() => {});
   confirmRef.current = () => armed && confirmPick(armed);
   useEffect(() => {
-    useGame.setState({ fanArmed: armed ? { cardId: armed, label: t('ยืนยัน'), run: () => confirmRef.current() } : null });
+    // การ์ดคว่ำ (เลือกแบบสุ่ม): ไม่ส่งชื่อการ์ดไปที่แถบ (86.11.3 ปุ่มแสดงชื่อการ์ดในมือคู่แข่ง · ผู้เล่นรายงาน) = ลำดับในพัดแทน
+    useGame.setState({ fanArmed: armed ? { cardId: armed, label: t('ยืนยัน'), ...(faceDown ? { blindIndex: cardIds.indexOf(armed) + 1 } : {}), run: () => confirmRef.current() } : null });
   }, [armed]);
   useEffect(() => () => useGame.setState({ fanArmed: null }), []);
   // การ์ดมาจากหลายโซน (เช่น "ในมือ/แทรช"): จัดกลุ่มตามโซน + ป้ายบอกที่มาแต่ละใบ (ผู้เล่นเสนอ 86.8.8: ไม่รู้ว่าใบไหนมาจากไหน)

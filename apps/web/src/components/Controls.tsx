@@ -604,7 +604,7 @@ export function PromptBar() {
   // อยู่ในแถบเสมอ ขวาป้ายเทิร์น (ไม่นับรวม actions = ไม่ถูกย้ายเข้าแผงกาง · เจ้าของโปรเจกต์ 2026-12-19)
   const fanBtn: PromptAction | null =
     fanArmed && !blocking
-      ? { key: 'fanConfirm', label: `${fanArmed.label} · ${cardName(state, fanArmed.cardId)}`, onClick: () => fanArmed.run(), kind: 'primary', disabled: false }
+      ? { key: 'fanConfirm', label: `${fanArmed.label} · ${fanArmed.blindIndex !== undefined ? t('ใบที่ {n}', { n: fanArmed.blindIndex }) : cardName(state, fanArmed.cardId)}`, onClick: () => fanArmed.run(), kind: 'primary', disabled: false }
       : null;
 
   useQuickDecline(mine && !blocking ? quick : null);

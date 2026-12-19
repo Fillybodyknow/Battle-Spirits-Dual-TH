@@ -253,9 +253,18 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   const mainSealAb = kind === 'summon' && !quickAb && !braveOnto && !fromTrash && state.phase === 'main' && state.turnPlayer === player ? quickAbility(state, db, cardId) : undefined;
   const mainSeal = mainSealAb?.kind === 'quick' && !!mainSealAb.then && JSON.stringify(mainSealAb.then).includes('"seal"');
   const reserveNoSoul = p.reserve.filter((id) => !state.cores[id]!.isSoul).length;
+  // การ์ดที่ได้ผลเพิ่มเมื่อจ่ายคอสต์ด้วยโซลคอร์ (เงื่อนไข paidWithSoul ในเอฟเฟกต์ที่ใช้ตอนนี้: เมจิค / Accel / "เมื่อสปิริตนี้ถูกอัญเชิญ")
+  // = ค่าเริ่มต้นใช้โซลคอร์จ่ายคอสต์ (ผู้เล่นเสนอ 86.11.3: รีบ ๆ แล้วลืมเลือกโซลคอร์)
+  const soulBonus = (() => {
+    const own = def.abilities.filter((a) =>
+      kind === 'useMagic' ? a.kind === 'magic' : kind === 'accel' ? a.kind === 'accel' : kind === 'summon' || kind === 'deployNexus' ? a.kind === 'trigger' && (Array.isArray(a.on) ? a.on.includes('summon') : a.on === 'summon') : false,
+    );
+    return JSON.stringify(own).includes('"paidWithSoul":true');
+  })();
   const [soulUse, setSoulUse] = useState<SoulUse>(() => {
     const need = levelChoices[Math.max(0, firstOk)]!.need;
     if (mustSoul) return 'pay';
+    if (soul && soulBonus && cost > 0 && normal.length + 1 >= cost + need) return 'pay';
     // SD35 [Quick Seal]: Seal ได้เมื่อมีโซลคอร์บนสปิริตนี้ = วางโซลคอร์จากรีเสิร์ฟให้เป็นค่าเริ่มต้น
     if (soul && quickAb?.then && JSON.stringify(quickAb.then).includes('"seal"') && normal.length >= cost + Math.max(0, need - 1)) return 'place';
     if (soul && mainSeal && reserveNoSoul >= cost + Math.max(0, need - 1)) return 'place';
@@ -362,7 +371,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
 
   const soulOptions: { id: SoulUse; label: string; show: boolean }[] = [
     { id: 'keep', label: t('เก็บไว้ใน Reserve'), show: !mustSoul },
-    { id: 'pay', label: t('ใช้จ่ายคอสต์'), show: cost > 0 },
+    { id: 'pay', label: soulBonus ? t('ใช้จ่ายคอสต์ (ได้ผลเพิ่ม)') : t('ใช้จ่ายคอสต์'), show: cost > 0 },
     { id: 'place', label: t('วางบนการ์ดนี้'), show: !mustSoul && allowPlace && chosen.need > 0 },
   ];
 

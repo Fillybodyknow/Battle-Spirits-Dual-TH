@@ -1047,6 +1047,36 @@ describe('BS30 ม่วง (BS39)', () => {
     expect(s.battle?.blockers).toContain(blocker);
   });
 
+  it('No.14 ก็อดแอปเปิลริเวอร์: ระหว่าง Seal เน็กซัสนี้ไม่ถูกทำลายโดยเอฟเฟกต์ของคู่แข่ง (บัสเตอร์สเปียร์) · ไม่ Seal = ถูกทำลาย (ผู้เล่นรายงาน 86.11.3)', () => {
+    for (const sealedNow of [true, false]) {
+      let s = setup();
+      const river = put(s, 'p2', no('No.14 ก็อดแอปเปิลริเวอร์'), 0);
+      if (sealedNow) seal(s, 'p2');
+      const spear = card(s, 'p1', no('บัสเตอร์สเปียร์'), 'hand');
+      s = act(s, { type: 'useMagic', player: 'p1', cardId: spear, timing: 'flash', payment: normal(s).slice(0, payableCost(s, db, 'p1', db.get(s.cards[spear]!.cardNo))) } as never);
+      while (s.choice?.kind === 'card' && s.choice.player === 'p1') s = choose(s, river);
+      expect(s.players.p2.field.includes(river)).toBe(sealedNow);
+    }
+  });
+
+  it('เทียมาโด Divine Strike: ไลฟ์ที่จ่ายเพื่อป้องกัน = เสียไลฟ์ → เบิร์ส "หลังจากเราเสียไลฟ์" ของฝ่ายป้องกันเปิดได้ (ไม่มีข้อความห้ามแบบควีนไนท์แมร์ · ผู้เล่นรายงาน 86.11.3)', () => {
+    let s = setup();
+    put(s, 'p1', no('สิบสองจักรพรรดิเทพแห่งปีมะเส็ง เทียมาโด'), 1);
+    const atk = put(s, 'p1', no('เอ็กซ์ซี้ด-รีเบิร์ธ'), 1);
+    seal(s, 'p1');
+    const blocker = put(s, 'p2', DARIU, 1);
+    const b = card(s, 'p2', no('สิบสองจักรพรรดิเทพแห่งปีฉลู อวาลานช์-ไบซัน'), 'hand');
+    s.players.p2.hand = s.players.p2.hand.filter((id) => id !== b);
+    s.players.p2.burst = b;
+    s.players.p2.life = s.players.p2.life.slice(0, 3);
+    s = attack(s, atk);
+    s = resolve(s);
+    s = passFlashes(s);
+    s = act(s, { type: 'declareBlock', player: 'p2', blockerId: blocker });
+    expect(s.players.p2.life.length).toBe(2);
+    expect(s.choice?.kind === 'option' && s.choice.player === 'p2' && s.choice.options.includes('เปิด Burst')).toBe(true);
+  });
+
   it('วิหารบูชาจักรพรรดิเทพ: เมนสเต็ปของคู่แข่ง สปิริตของคู่แข่งรวมร่าง = เสื่อมสภาพ', () => {
     let s = setup();
     put(s, 'p1', no('วิหารบูชาจักรพรรดิเทพ'), 0);

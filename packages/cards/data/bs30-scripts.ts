@@ -155,7 +155,8 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
     { kind: 'mealtiplyNexusFree', levels: [] },
     [
       { kind: 'noMill', levels: ALL2 },
-      { kind: 'destroyImmune', levels: ALL2, if: sealed, scope: { ownNamed: ['No.14 ก็อดแอปเปิลริเวอร์'] } },
+      // "เน็กซัสนี้" = self (ownNamed ใช้ได้กับสปิริต/อัลติเมทเท่านั้น · ผู้เล่นรายงาน 86.11.3: บัสเตอร์สเปียร์ทำลายได้ระหว่าง Seal)
+      { kind: 'destroyImmune', levels: ALL2, if: sealed, scope: { self: true } },
     ],
     { kind: 'trigger', on: 'allyDestroyed', levels: L2, attackStepOnly: true, subject: { card: { types: SPIRIT, color: 'yellow' } }, steps: [draw()] },
   ],

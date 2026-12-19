@@ -12,7 +12,7 @@ import { installTouch } from './touch';
 import { startUpdateCheck } from './version';
 import { installGfx } from './gfx';
 import { installDragCleanup, installTouchDrag } from './components/DragGhost';
-import { installAccount } from './account/account';
+import { installAccount, useAccount } from './account/account';
 import { installFriends } from './online/friends';
 import { checkGameData } from './gameData';
 import { installTranslateGuard } from './translateGuard';
@@ -28,6 +28,26 @@ installDragCleanup();
 installTouchDrag();
 installAccount();
 installFriends();
+// แรงก์: ผลที่ค้างรอนับ (ชนะตอนคู่แข่งหลุด/หมดเวลา แล้วปิดหน้าไปก่อนครบเวลารอ) = นับให้ตอนเปิดแอปครั้งถัดไป (ผู้เล่นรายงาน 86.11.3 · เดิมนับเฉพาะตอนเข้าหน้า Ranked)
+{
+  let done = false;
+  const resume = () => {
+    if (done || !useAccount.getState().user) return;
+    let pending = false;
+    try {
+      pending = (localStorage.getItem('bs-ranked-pending') ?? '[]') !== '[]';
+    } catch {
+      /* */
+    }
+    if (!pending) return;
+    done = true;
+    void import('./store').then(({ rankedDeps }) =>
+      rankedDeps().then(async (d) => (await import('./ranked/ranked')).resumePending(d)),
+    ).catch(() => {});
+  };
+  useAccount.subscribe(resume);
+  resume();
+}
 // ข้อมูลเกมที่ดาวน์โหลดไว้: เช็กหลังหน้าแรกโหลดเสร็จ (ไม่แย่งเน็ตกับหน้า Preload) · เลือกดาวน์โหลดไว้ = แพตช์ส่วนที่ขาดให้เอง
 window.addEventListener('load', () => setTimeout(() => void checkGameData(), 4000));
 // สนามทดลองกลไกใหม่ (เฉพาะ dev server): คอนโซล __scenario('seal')

@@ -381,7 +381,7 @@ export const BS18_SCRIPTS: Record<string, CardScript> = {
       levels: ALL3,
       steps: [{ do: 'returnAllFromTrash', filter: { types: ['brave'] } }, { do: 'removeOpponentCores', count: 1, filter: { types: SPIRIT }, per: { returnedByThis: true } }],
     },
-    bravedAttack(L23, [{ do: 'blockTax', reserveToTrash: 0, lifeToReserve: 1, ultimatesOnly: true }]),
+    bravedAttack(L23, [{ do: 'blockTax', reserveToTrash: 0, lifeToReserve: 1, ultimatesOnly: true, noBurst: true }]),
   ],
   'จักรพรรดิปีศาจ เดวิด': [
     [
