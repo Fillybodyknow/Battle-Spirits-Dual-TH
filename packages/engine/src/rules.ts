@@ -1675,6 +1675,9 @@ export function destroyOppAtZeroSource(state: GameState, db: CardDatabase, playe
 /** โนอา-เฟลอร์: การ์ดของเราที่ทำให้ผู้โจมตีนี้ไม่ถูกป้องกันโดยการ์ดนี้ (คอสต์ไม่เกิน N) */
 export function costBlockBan(state: GameState, db: CardDatabase, attackerId: string, blockerId: string): StaticSource | null {
   const owner = state.cards[attackerId]!.owner;
+  // BSC06 เทพมารแมลงเกราะ: ในการต่อสู้นี้ ไม่ถูกป้องกันโดยสปิริตคอสต์ไม่เกิน N ของคู่แข่ง
+  const bt = state.battle;
+  if (bt?.attackerId === attackerId && bt.unblockMaxCost !== undefined && ['spirit', 'brave'].includes(db.get(state.cards[blockerId]!.cardNo).type) && fieldCost(state, db, blockerId) <= bt.unblockMaxCost) return { cardId: attackerId, source: 0 };
   if (state.turnPlayer !== owner || state.phase !== 'attack') return null;
   for (const id of state.players[owner].field) {
     if (effectsNegated(state, db, id)) continue;
@@ -2644,8 +2647,21 @@ export function burstProtectSource(state: GameState, db: CardDatabase, player: P
 }
 
 /** สีเจ็มทั้งหมดบนฟิลด์ของผู้เล่น (รวม "เจ็มถือว่าเป็นสี...ด้วย") */
+/** BS28 ลักษมณะ: การ์ดนอกมือที่ "เจ็มถือว่าอยู่บนฟิลด์ด้วย" → [สี, จำนวน] (ใช้ร่วม: นับสีเจ็ม · ผู้เล่นรายงาน 86.12.0: Six Heaven Rush ไม่นับเจ็มลักษมณะ) */
+export function outsideGemEntries(state: GameState, db: CardDatabase, player: PlayerId): [string, number][] {
+  const out: [string, number][] = [];
+  for (const id of state.players[player].hand) {
+    if (!(state.shownCards ?? []).includes(id)) continue;
+    const def = db.get(state.cards[id]!.cardNo);
+    if (!def.abilities.some((a) => a.kind === 'outsideSymbol')) continue;
+    for (const [color, n] of Object.entries(def.symbols)) if ((n ?? 0) > 0) out.push([color, n ?? 0]);
+  }
+  return out;
+}
+
 export function ownGemColors(state: GameState, db: CardDatabase, player: PlayerId): Set<string> {
   const out = new Set<string>();
+  for (const [color] of outsideGemEntries(state, db, player)) out.add(color);
   for (const id of state.players[player].field) {
     const card = state.cards[id]!;
     let n = 0;
@@ -2664,7 +2680,7 @@ export function ownGemColors(state: GameState, db: CardDatabase, player: PlayerI
 
 /** BS09 วัดอรุณ: ในเทิร์นนี้ผู้เล่นนี้ใช้งานการ์ดเมจิคไม่ได้ */
 export function magicBanned(state: GameState, player: PlayerId, db?: CardDatabase, def?: CardDef): boolean {
-  if ((state.magicBans ?? []).some((b) => b.player === player && b.turn === state.turn && (b.maxCost === undefined || (!!def && def.type === 'magic' && def.cost <= b.maxCost)))) return true;
+  if ((state.magicBans ?? []).some((b) => b.player === player && b.turn === state.turn && (b.maxCost === undefined || (!!def && def.type === 'magic' && def.cost <= b.maxCost)) && (b.colors === undefined || (!!def && def.type === 'magic' && def.colors.some((c) => b.colors!.includes(c)))))) return true;
   // BS27 คลอเดียส: ในการต่อสู้นี้ (คอสต์ 3/4: คอสต์ที่พิมพ์บนการ์ด)
   const mb = state.battle?.magicBan;
   if (mb && mb.player === player && def && def.type === 'magic') {
@@ -2872,6 +2888,8 @@ export function gemColorCount(state: GameState, db: CardDatabase, player: Player
     for (const x of [id, ...card.braves]) for (const [color, n] of Object.entries(db.get(state.cards[x]!.cardNo).symbols)) add(color, n ?? 0);
     for (const [color, n] of Object.entries(extraSymbols(state, db, id))) add(color, n ?? 0);
   }
+  // เจ็มของการ์ดนอกมือที่ถือว่าอยู่บนฟิลด์ (ลักษมณะ)
+  for (const [color, n] of outsideGemEntries(state, db, player)) for (let i = 0; i < n; i++) gems.push([color]);
   const owner = new Map<string, number>();
   const tryGem = (g: number, seen: Set<string>): boolean => {
     for (const c of gems[g]!) {
@@ -3859,7 +3877,7 @@ export function kagemushaOptions(state: GameState, db: CardDatabase, targetId: s
   const owner = target.owner;
   const p = state.players[owner];
   if (!p.field.includes(targetId) || !isSpiritLike(db.get(target.cardNo))) return [];
-  // ในการต่อสู้นี้ใช้การ์ดในมือไม่ได้ (ซูเปอร์-เทพมารลม) = ใช้ Kagemusha จากมือไม่ได้
+  // ในการต่อสู้นี้ใช้การ์ดในมือไม่ได้ (สุดยอด-เทพมารวายุ) = ใช้ Kagemusha จากมือไม่ได้
   if (state.battle?.noHandAll === owner) return [];
   const soul = target.cores.some((c) => state.cores[c]!.isSoul);
   if (!soul) {
@@ -4126,6 +4144,13 @@ export function turnLocked(state: GameState, cardId: string, forBlock = false): 
  * BS25 ซันเดะ-มิลเลียน: สปิริต/อัลติเมทรวมร่างของฝ่ายป้องกันที่ทำลายเป็นค่าป้องกันได้
  * Q&A ทางการ Q194072: ต้องไม่ใช่ตัวที่ป้องกัน (exclude) · Q194092: ตัวที่ไม่รับผลเอฟเฟกต์ของการ์ดต้นเหตุ (Ultra Shield สีม่วง) ใช้ไม่ได้
  */
+/** BSC06 โนโคกิริ: สปิริตของฝ่ายป้องกันที่ใช้เสื่อมสภาพจ่ายภาษีป้องกันได้ (ฟื้นสภาพ · ไม่ใช่ตัวที่ป้องกัน · ไม่ใช่ตัวที่ไม่รับผลเอฟเฟกต์ของการ์ดต้นเหตุ) */
+export function exhaustTaxPool(state: GameState, db: CardDatabase, defender: PlayerId, srcId: string | undefined, exclude?: string): string[] {
+  return state.players[defender].field.filter(
+    (x) => x !== exclude && state.cards[x]!.state === 'refresh' && isSpiritCard(state, db, x) && !(srcId && state.cards[srcId] && effectBlocked(state, db, srcId, x)),
+  );
+}
+
 export function bravedTaxPool(state: GameState, db: CardDatabase, defender: PlayerId, srcId: string | undefined, exclude?: string): string[] {
   return state.players[defender].field.filter(
     (x) => x !== exclude && state.cards[x]!.braves.length > 0 && isSpiritCard(state, db, x) && !(srcId && state.cards[srcId] && effectBlocked(state, db, srcId, x)),
@@ -4227,6 +4252,13 @@ export function blockersFor(state: GameState, db: CardDatabase, defender: Player
     const need = b.blockTax.destroyBraved;
     const src = b.blockTax.destroyBravedSrc;
     list = list.filter((x) => bravedTaxPool(state, db, defender, src, x).length >= need);
+    if (list.length === 0) return [];
+  }
+  // BSC06 โนโคกิริ: ต้องเสื่อมสภาพสปิริตของตัวเองตัวอื่น N ตัวก่อนป้องกัน (ไม่มี = ป้องกันไม่ได้)
+  if (b?.blockTax?.exhaustOwn && !b.blockTax.paid) {
+    const need = b.blockTax.exhaustOwn;
+    const src = b.blockTax.exhaustOwnSrc;
+    list = list.filter((x) => exhaustTaxPool(state, db, defender, src, x).length >= need);
     if (list.length === 0) return [];
   }
   // BSC02 มิเรีย: ต้องส่งคอร์บนฟิลด์ (สนาม/รีเสิร์ฟ) ลงแทรชก่อนป้องกัน

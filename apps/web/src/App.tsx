@@ -39,6 +39,7 @@ import { FriendToasts } from './components/Friends';
 import { ReplayBar } from './components/ReplayBar';
 import { AutoDeclineBar } from './components/QuickDecline';
 import { ConfirmHost, askConfirm } from './components/ConfirmDialog';
+import { PackLab } from './screens/PackLab';
 
 const ICON_BTN =
   'flex h-10 w-10 items-center justify-center rounded-full border border-sky-300/50 bg-gradient-to-b from-slate-700 to-slate-900 text-lg text-sky-200 shadow-[0_0_12px_rgba(56,189,248,0.25),inset_0_1px_0_rgba(255,255,255,0.15)] transition hover:scale-105 hover:text-white hover:shadow-[0_0_16px_rgba(56,189,248,0.55)] disabled:opacity-40';
@@ -284,7 +285,7 @@ export function App() {
     <>
       {/* เพิ่งเข้าจากหน้าไตเติล: แสงวาบจางออก */}
       <div className="pointer-events-none fixed inset-0 z-[150] bg-white" style={{ animation: 'login-flash-out 0.6s ease-out both' }} />
-      {screen === 'home' ? <Home /> : screen === 'solo' ? <Solo /> : screen === 'lobby' ? <Lobby /> : screen === 'decks' ? <DeckViewer /> : screen === 'mydeck' ? <MyDeck /> : screen === 'builder' ? <DeckBuilder /> : <GameScreen />}
+      {screen === 'home' ? <Home /> : screen === 'solo' ? <Solo /> : screen === 'lobby' ? <Lobby /> : screen === 'decks' ? <DeckViewer /> : screen === 'mydeck' ? <MyDeck /> : screen === 'builder' ? <DeckBuilder /> : screen === 'packs' ? <PackLab /> : <GameScreen />}
       {screen !== 'game' && <ErrorToast />}
       {/* คำชวนเข้าห้องดวล / คำขอเป็นเพื่อน: ทุกหน้านอกกระดานเกม */}
       {screen !== 'game' && <FriendToasts />}

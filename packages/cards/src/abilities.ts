@@ -27,6 +27,8 @@ export type Condition =
   | { soulInTrash: true }
   /** (trigger summon) การ์ดนี้ถูกอัญเชิญจากเด็ค */
   | { summonedFromDeck: true }
+  /** BSC06 คุรุมะฮ็อปเปอร์: สปิริต 2 ตัวที่ได้คอร์จาก voidCore (to ally) ของเอฟเฟกต์นี้รวมร่างกับเบรฟใบเดียวกัน */
+  | { placedShareBrave: true }
   /** P15 กวางควันม่วง: เฉพาะ trigger อัญเชิญ = ถูกอัญเชิญจากแทรช (ตรวจใน holds แบบ summonedFromDeck) */
   | { summonedFromTrash: true }
   /** BS27 ห้าปราชญ์จักรพรรดิมังกร (本来のコストを支払って召喚したとき): trigger อัญเชิญ = จ่ายคอสต์เดิมของการ์ด (ลดคอสต์ได้ · ไม่ใช่ summonAsCost / ไม่จ่ายคอสต์ · Q5864/Q5870) */
@@ -325,6 +327,8 @@ export interface CountPer {
   summonedByThis?: true;
   /** BS27 สเนคิริน: จำนวนการ์ดที่ discardUpTo ของเอฟเฟกต์นี้ทิ้งไป */
   discardedByThis?: true;
+  /** BSC06 ดาร์คส์: คอสต์รวมของการ์ดที่ step discard ของเอฟเฟกต์นี้ทิ้ง */
+  discardedCostByThis?: true;
   /** BSC03 Double U Trigger: จำนวนครั้งที่ฮิต */
   uTriggerHits?: true;
   /** BS29 ไดนาเอียล: จำนวนคอร์ที่เอฟเฟกต์นี้นำออกจากการ์ด (coresOff) */
@@ -367,6 +371,8 @@ export interface CardFilter {
   battlingTypes?: CardType[];
   /** BSC04 เน-รันเทล: BP ไม่เกินการ์ดนี้ (engine แปลงเป็น maxBp ก่อนทำ step) */
   maxBpSelf?: true;
+  /** BSC06 เทพมารศักดิ์สิทธิ์: คอสต์ไม่เกินจำนวนคอร์ในไลฟ์เรา (แปลงเป็น maxCost ตอนทำ step) */
+  maxCostLife?: true;
   types?: CardType[];
   family?: string;
   /** อยู่ในเผ่าใดเผ่าหนึ่งเหล่านี้ */
@@ -595,7 +601,7 @@ export type Step =
   /** ทำลายการ์ดของคู่แข่งทั้งหมดที่ตรงตัวกรอง */
   | { do: 'destroyAllOpponent'; filter: CardFilter; /** BS28 อัลติเมทเฟลม: ของผู้เล่นทุกคน */ bothSides?: true }
   /** แสดงใบบนสุดเด็ค N ใบ เลือก 1 ใบที่ตรงตัวกรองขึ้นมือ ที่เหลือลง Trash */
-  | { do: 'revealPickRestTrash'; count: number; filter: CardFilter; /** BSC04 แคธี่-เรม: count × จำนวนนี้ */ per?: CountPer; /** การ์ดที่เหลือ: ลงแทรช (ค่าเริ่มต้น) / ใต้สุดเด็ค / บนสุดเด็ค เรียงลำดับได้ */ rest?: 'trash' | 'bottom' | 'top' }
+  | { do: 'revealPickRestTrash'; count: number; filter: CardFilter; /** BSC04 แคธี่-เรม: count × จำนวนนี้ */ per?: CountPer; /** การ์ดที่เหลือ: ลงแทรช (ค่าเริ่มต้น) / ใต้สุดเด็ค / บนสุดเด็ค เรียงลำดับได้ */ rest?: 'trash' | 'bottom' | 'top'; /** BSC06 อันดาลูเซีย: การ์ดที่เลือกตรงตัวกรองนี้ = เลือกอัญเชิญไม่จ่ายคอสต์แทนนำขึ้นมือได้ */ summonInstead?: CardFilter }
   /** แสดงใบบนสุดเด็ค N ใบ นำการ์ดที่ตรงตัวกรองทั้งหมดขึ้นมือ ที่เหลือลงแทรช */
   | { do: 'revealTakeAll'; count: number; filter: CardFilter; /** BS19 มาริกะ: thenSummon อัญเชิญโดยไม่สนเงื่อนไขอัญเชิญ */ ignoreCondition?: true; /** ที่เหลือ: แทรช (ค่าเริ่มต้น) / ใต้สุดเด็คเรียงลำดับได้ */ rest?: 'trash' | 'bottom' | 'top'; /** BS26 มาริกะ: ที่เหลือ = อัญเชิญการ์ดที่ตรงตัวกรองได้ 1 ใบโดยไม่จ่ายคอสต์ แล้วไว้ใต้สุดเด็ค */ thenSummon?: CardFilter; /** BS11: ชื่อการ์ดละ 1 ใบ */ distinctNames?: true }
   /** นำการ์ดในแทรชเรา 1 ใบที่ตรงตัวกรอง กลับขึ้นมือ */
@@ -622,6 +628,16 @@ export type Step =
   | { do: 'ifDepletedSoul'; steps: Step[] }
   /** ส่งคอร์ในรีเสิร์ฟคู่แข่งทั้งหมดไปแทรชคู่แข่ง */
   | { do: 'opponentReserveToTrash' }
+  /** BSC06 ดาร์คส์: ส่งคอร์ count เม็ดจากรีเสิร์ฟคู่แข่งไปแทรชคู่แข่ง (คอร์ปกติก่อน · ไม่พอ = โซลคอร์ด้วย) · ส่งโซลคอร์ไป = ทำ ifSoul */
+  | { do: 'opponentReserveCoresToTrash'; count: number; ifSoul?: Step[]; /** (engine ใช้ภายใน) เจ้าของคอร์เลือกแล้วว่าจะส่งโซลคอร์ไหม (กติกา 07 Q2) */ soul?: boolean }
+  /** BSC06 มังกรสันติ: ในการต่อสู้นี้ การโจมตีของสปิริตนี้จะลดไลฟ์คู่แข่ง = เลือกอัญเชิญการ์ดในมือที่ตรงตัวกรอง 1 ใบไม่จ่ายคอสต์แทนได้ (ไลฟ์ไม่ลด) */
+  | { do: 'battleLifeReplaceSummon'; filter: CardFilter; /** (engine ใช้ภายใน) ผู้เล่นเลือกอัญเชิญแทนแล้ว = ไลฟ์ไม่ลด */ used?: true }
+  /** BSC06 แอสเซมเบิลวินด์: สามารถให้สปิริตที่ไม่ได้รวมร่างของเรา 1 ตัวรวมร่างกับอิมาจินเบรฟ (ตรงตัวกรอง) ของเรา แล้วทำ then (chosenId = สปิริตนั้น) */
+  | { do: 'imagineJoin'; filter: CardFilter; then?: Step[]; hostId?: string }
+  /** (engine ใช้ภายใน) imagineJoin: รวมร่างอิมาจิน braveId ฝั่ง side กับ hostId */
+  | { do: 'imagineJoinApply'; braveId: string; hostId: string; side: 'right' | 'left'; then?: Step[] }
+  /** (engine ใช้ภายใน) นำการ์ด cardId ในเด็คเราขึ้นมือ */
+  | { do: 'deckCardToHand'; cardId: string }
   /** ในการต่อสู้นี้ ถ้าสปิริตนี้ชนะและทำลายสปิริตคู่แข่งจากการเทียบ BP: สปิริตนี้ฟื้นสภาพ */
   | { do: 'refreshOnBattleWin'; if?: Condition; /** BS26 เรกิออส: เฉพาะเมื่อทำลายแต่อัลติเมทของคู่แข่ง */ ultimatesOnly?: true }
   /** ในการต่อสู้นี้ คู่แข่งป้องกันได้เฉพาะการ์ดที่ตรงตัวกรอง */
@@ -1038,11 +1054,11 @@ export type Step =
   /** ทิ้งใบบนสุดเด็คเราเอง */
   | { do: 'millSelf'; count: number }
   /** ในการต่อสู้นี้ ผู้โจมตีจะไม่ถูกป้องกัน (by: 'spirits' = ไม่ถูกป้องกันโดยสปิริตเท่านั้น) */
-  | { do: 'battleUnblockable'; /** spirits = ไม่ถูกป้องกันโดยสปิริต, ultimates = ไม่ถูกป้องกันโดยอัลติเมท */ by?: 'spirits' | 'ultimates'; if?: Condition; /** PX14 กริฟฟี-โอวล์: เฉพาะผู้ป้องกัน Lv ไม่เกิน N */ maxLevel?: number }
+  | { do: 'battleUnblockable'; /** spirits = ไม่ถูกป้องกันโดยสปิริต, ultimates = ไม่ถูกป้องกันโดยอัลติเมท */ by?: 'spirits' | 'ultimates'; if?: Condition; /** PX14 กริฟฟี-โอวล์: เฉพาะผู้ป้องกัน Lv ไม่เกิน N */ maxLevel?: number; /** BSC06 เทพมารแมลงเกราะ: ไม่ถูกป้องกันโดยสปิริตคอสต์ไม่เกิน N */ maxCost?: number }
   /** ในเทิร์นนี้ เลือกสปิริตเราที่ตรงตัวกรอง N ตัวให้ไม่ถูกป้องกัน (countPerNexus = จำนวนเน็กซัสของผู้เล่นทุกคน) */
   | { do: 'unblockableThisTurn'; filter: CardFilter; count?: number; countPerNexus?: true }
   /** ในการต่อสู้นี้ คู่แข่งใช้การ์ดในมือในช่วง Flash ไม่ได้ */
-  | { do: 'battleNoHandFlash'; /** BS29 ซูเปอร์-เทพมารลม: "คู่แข่งใช้การ์ดในมือไม่ได้" ทุกทาง (ไม่ใช่แค่ช่วง Flash): trigger จากมือ / U Hand / Trigger Counter / Kagemusha */ all?: true }
+  | { do: 'battleNoHandFlash'; /** BS29 สุดยอด-เทพมารวายุ: "คู่แข่งใช้การ์ดในมือไม่ได้" ทุกทาง (ไม่ใช่แค่ช่วง Flash): trigger จากมือ / U Hand / Trigger Counter / Kagemusha */ all?: true }
   /** ในการต่อสู้นี้ สปิริตเราที่ถูกทำลายโดยคู่แข่งจะยังอยู่บนสนามในรูปแบบเสื่อมสภาพ */
   | { do: 'battleStaysOnDestroy'; if?: Condition }
   /** ใช้งานการ์ดเมจิค [Flash] 1 ใบในมือเราโดยไม่จ่ายคอสต์ */
@@ -1282,7 +1298,7 @@ export type Step =
   /** BS30 อีกแลนซ์: ส่งคอร์ในรีเสิร์ฟ/แทรชของเรา N เม็ดไปวอยด์ (รีเสิร์ฟก่อน · คอร์ปกติก่อน) */
   | { do: 'ownReserveTrashToVoid'; count: number }
   /** ในการต่อสู้นี้ คู่แข่งจะป้องกันได้ต้องส่งคอร์รีเสิร์ฟ N เม็ดลงแทรช */
-  | { do: 'blockTax'; /** BS25 ซันเดะ-มิลเลียน: ฝ่ายป้องกันต้องทำลายสปิริต/อัลติเมทรวมร่างของตัวเอง 1 ตัวก่อนป้องกัน */ destroyBraved?: true; /** BS26 มุคุโระ: การ์ดที่ทิ้ง (discard) ต้องตรงตัวกรอง */ discardFilter?: CardFilter; /** BS26 ควีนไนท์แมร์: ส่งคอร์ไลฟ์ N เม็ดไปรีเสิร์ฟ */ lifeToReserve?: number; /** ควีนไนท์แมร์ "ในเอฟเฟกต์นี้ คู่แข่งสั่งใช้เบิร์สไม่ได้" · ไม่ใส่ = ไลฟ์ที่จ่ายเปิดเบิร์ส "หลังจากเสียไลฟ์" ได้ (เทียมาโด Divine Strike) */ noBurst?: true; /** BS26: ภาษีเฉพาะการป้องกันด้วยอัลติเมท */ ultimatesOnly?: true; /** BS30 เทียมาโด Divine Strike: คอร์ไลฟ์ไปวอยด์แทนรีเสิร์ฟ (ใช้คู่กับ lifeToReserve) */ lifeToVoid?: true; reserveToTrash: number; /** ทิ้งการ์ดบนมือแทน (อาคิตะ-ด็อก) */ discard?: number; /** BSC02 มิเรีย: ส่งคอร์บนฟิลด์ของตัวเอง (สนาม/รีเสิร์ฟ) N เม็ดไปแทรช */ fieldToTrash?: number; /** SD34 บาสคาร์ล: ส่งคอร์ N เม็ดจากสปิริตของตัวเอง 1 ตัวไปแทรช */ spiritCoresToTrash?: number; /** BS28 ชามีราม: คอร์ทั้งหมดของสปิริตของตัวเอง 1 ตัว (ต้องมีอย่างน้อย 1 เม็ด) */ spiritAllCores?: true }
+  | { do: 'blockTax'; /** BS25 ซันเดะ-มิลเลียน: ฝ่ายป้องกันต้องทำลายสปิริต/อัลติเมทรวมร่างของตัวเอง 1 ตัวก่อนป้องกัน */ destroyBraved?: true; /** BS26 มุคุโระ: การ์ดที่ทิ้ง (discard) ต้องตรงตัวกรอง */ discardFilter?: CardFilter; /** BS26 ควีนไนท์แมร์: ส่งคอร์ไลฟ์ N เม็ดไปรีเสิร์ฟ */ lifeToReserve?: number; /** ควีนไนท์แมร์ "ในเอฟเฟกต์นี้ คู่แข่งสั่งใช้เบิร์สไม่ได้" · ไม่ใส่ = ไลฟ์ที่จ่ายเปิดเบิร์ส "หลังจากเสียไลฟ์" ได้ (เทียมาโด Divine Strike) */ noBurst?: true; /** BS26: ภาษีเฉพาะการป้องกันด้วยอัลติเมท */ ultimatesOnly?: true; /** BS30 เทียมาโด Divine Strike: คอร์ไลฟ์ไปวอยด์แทนรีเสิร์ฟ (ใช้คู่กับ lifeToReserve) */ lifeToVoid?: true; reserveToTrash: number; /** ทิ้งการ์ดบนมือแทน (อาคิตะ-ด็อก) */ discard?: number; /** BSC02 มิเรีย: ส่งคอร์บนฟิลด์ของตัวเอง (สนาม/รีเสิร์ฟ) N เม็ดไปแทรช */ fieldToTrash?: number; /** SD34 บาสคาร์ล: ส่งคอร์ N เม็ดจากสปิริตของตัวเอง 1 ตัวไปแทรช */ spiritCoresToTrash?: number; /** BS28 ชามีราม: คอร์ทั้งหมดของสปิริตของตัวเอง 1 ตัว (ต้องมีอย่างน้อย 1 เม็ด) */ spiritAllCores?: true; /** BSC06 โนโคกิริ: เสื่อมสภาพสปิริตของตัวเอง N ตัว (ไม่ใช่ตัวที่ป้องกัน) */ exhaustOwn?: number }
   /** ทำลายเบรฟที่ให้เอฟเฟกต์นี้ (รวมร่างอยู่) ถ้าทำได้ ทำ then */
   | { do: 'destroySourceBrave'; then?: Step[] }
   /** ถ้า debuff ของเอฟเฟกต์นี้ทำให้สปิริตคู่แข่งกลายเป็น BP0 เป็นตัวแรกของเทิร์น: ทำ steps */
@@ -1596,7 +1612,7 @@ export type Step =
   /** (engine ใช้ภายใน) เริ่ม Accel ของ accelFromHand หลังจ่ายคอสต์ */
   | { do: 'accelStart' }
   /** ในเทิร์นนี้ คู่แข่งใช้งานการ์ดเมจิคไม่ได้ */
-  | { do: 'opponentNoMagicThisTurn'; /** BS35 เทพมารฉลาม: เฉพาะการ์ดเมจิคคอสต์ไม่เกินนี้ (คอสต์ที่พิมพ์บนการ์ด) */ maxCost?: number }
+  | { do: 'opponentNoMagicThisTurn'; /** BS35 เทพมารฉลาม: เฉพาะการ์ดเมจิคคอสต์ไม่เกินนี้ (คอสต์ที่พิมพ์บนการ์ด) */ maxCost?: number; /** BSC06 เทพมารวายุ: เฉพาะเมจิคที่มีสีเดียวกับการ์ดที่เอฟเฟกต์นี้ทำลาย · จนจบการต่อสู้นี้ (ข้อความไม่บอกระยะเวลา) */ colorsOfDestroyed?: true }
   /** BS35 ชิมะคุมะ: เราทิ้งการ์ดในมือจนเหลือ keep ใบ (นอกมือไม่นับ) */
   | { do: 'discardTo'; keep: number }
   /** ดูเบิร์สคู่แข่ง: ถ้าตรงตัวกรอง ทิ้งเบิร์สนั้น */
@@ -1836,7 +1852,7 @@ export type Step =
   /** แก๊สอุซางิ: ทิ้งการ์ดที่วางแสดงนอกมือของคู่แข่ง count ใบ (เราเลือก) */
   | { do: 'discardOpponentShown'; count: number; per?: CountPer }
   /** เควตซัลโคอาตล์: นำคอร์ (ไม่ใช่โซลคอร์: โซลคอร์ไปไลฟ์ไม่ได้ถ้าเอฟเฟกต์ไม่ระบุ) บนการ์ดของเราที่ตรงตัวกรอง 1 เม็ด มาวางที่ไลฟ์ของเรา */
-  | { do: 'allyCoreToLife'; filter: CardFilter }
+  | { do: 'allyCoreToLife'; filter: CardFilter; /** BSC06 เทพมารศักดิ์สิทธิ์: จากการ์ดนี้ (ผู้รวมร่าง) เท่านั้น */ self?: true }
   // ---------------- BS15 เขียว
   /** แชโดว์ลีฟ: ให้ Bunshin ของสปิริตของเรา 1 ตัวทำงาน (ใช้จำนวนสูงสุดของ Bunshin ที่มี) */
   | { do: 'activateBunshin' }

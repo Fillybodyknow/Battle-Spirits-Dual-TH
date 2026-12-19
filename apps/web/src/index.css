@@ -1644,3 +1644,5 @@ html.gfx-newgen .ng-mirrored-face {
   box-shadow: none !important;
   border-color: transparent !important;
 }
+/* ทดลองเปิดซอง (screens/PackLab): ป้าย X-RARE เด้งเข้าแล้วจาง */
+@keyframes packBanner { 0% { opacity: 0; transform: scale(1.6); } 12% { opacity: 1; transform: scale(0.95); } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-12px); } }

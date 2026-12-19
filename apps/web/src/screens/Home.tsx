@@ -28,6 +28,7 @@ import { portalRoot } from '../portal';
 import { ReportButton } from '../components/ReportDialog';
 import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
+import { packLabEnabled } from '../packs/packLogic';
 
 /** ช่องทางคอมมูนิตี้ของเกม (Discord) */
 export const COMMUNITY_URL = 'https://discord.gg/8PASnBSGdm';
@@ -277,7 +278,7 @@ function NewsBanner() {
 }
 
 /** รายการการ์ด (จากแบนเนอร์ข่าว): ตารางภาพการ์ด + แผงรายละเอียดของใบที่เลือก */
-function CardListDialog({ title, cardNos, onClose }: { title: string; cardNos: string[]; onClose: () => void }) {
+export function CardListDialog({ title, cardNos, onClose }: { title: string; cardNos: string[]; onClose: () => void }) {
   const TYPE_ORDER = ['spirit', 'ultimate', 'brave', 'nexus', 'magic'];
   const COLOR_ORDER = ['red', 'purple', 'green', 'white', 'yellow', 'blue'];
   const cards = useMemo(
@@ -543,6 +544,7 @@ export function Home() {
           <MenuItem big title="DUEL" sub={t('ดวลออนไลน์กับเพื่อน')} onClick={() => setScreen('lobby')} disabled={!onlineAvailable} badge={onlineAvailable ? 'ONLINE' : undefined} />
           <MenuItem title="SOLO" sub={t('เนื้อเรื่อง · บทเรียน · ดวลกับบอท')} onClick={() => setScreen('solo')} badge={tutorialLeft ? 'NEW' : undefined} />
           <MenuItem title="DECK" sub={t('เด็คของฉัน · จัดเด็ค · ของตกแต่ง')} onClick={() => setScreen('mydeck')} />
+          {packLabEnabled() && <MenuItem title="PACKS" sub={t('ทดลองเปิดซอง (ทดสอบ)')} onClick={() => setScreen('packs')} badge="TEST" />}
           {!onlineAvailable && <p className="mt-1 text-xs text-amber-300/80">{t('ยังไม่ได้ตั้งค่า Firebase: ดวลออนไลน์ไม่ได้')}</p>}
         </nav>
 

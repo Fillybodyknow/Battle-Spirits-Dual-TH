@@ -378,7 +378,7 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
     { kind: 'coreRemovalImmune', levels: L3, filter: { types: SPIRITISH }, bothSides: true },
   ],
   // BS39-X03
-  'ซูเปอร์-สิบสองจักรพรรดิเทพ เกล-ฟีนิกซ์ Z': [
+  'สุดยอด-สิบสองจักรพรรดิเทพ เกล-ฟีนิกซ์ Z': [
     { kind: 'quick', attackStepOnly: true, if: sealed, asCost: 4, anyCores: true },
     { kind: 'trigger', on: ['attack', 'block'], levels: ALL2, steps: [may('Seal: นำ (โซลคอร์) ของสปิริตนี้ไปวางที่ไลฟ์', [{ do: 'seal', from: 'self' }], { soulOnSelf: true })] },
     {

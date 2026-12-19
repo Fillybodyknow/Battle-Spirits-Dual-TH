@@ -247,7 +247,7 @@ export interface Battle {
   bpSub?: { player: PlayerId; cardId: string };
   /** BS26 เรกิออส: ฟื้นสภาพเมื่อชนะเฉพาะเมื่อทำลายแต่อัลติเมท */
   refreshOnWinUlt?: string[];
-  blockTax?: { /** BS25 ซันเดะ-มิลเลียน: จำนวนสปิริต/อัลติเมทรวมร่างที่ต้องทำลายก่อนป้องกัน (หลายใบทำงาน = นับซ้อน · เจ้าของโปรเจกต์กำหนด) */ destroyBraved?: number; /** การ์ดต้นเหตุของ destroyBraved (ตรวจ Ultra Shield ของตัวที่จะทำลาย) */ destroyBravedSrc?: string; discardFilter?: CardFilter; lifeToReserve?: number; /** BS30 เทียมาโด: คอร์ไลฟ์ไปวอยด์ */ lifeToVoid?: true; /** ควีนไนท์แมร์: "ในเอฟเฟกต์นี้ คู่แข่งสั่งใช้เบิร์สไม่ได้" */ noBurst?: true; ultimatesOnly?: true; reserveToTrash: number; discard?: number; /** BSC02: คอร์บนฟิลด์ (สนาม/รีเสิร์ฟ) ไปแทรช */ fieldToTrash?: number; /** SD34 บาสคาร์ล: คอร์ N เม็ดจากสปิริตตัวเดียวไปแทรช */ spiritCoresToTrash?: number; /** BS28 ชามีราม */ spiritAllCores?: true; /** การ์ดต้นเหตุของภาษีแบบส่งคอร์ของสปิริต (spiritCoresToTrash / spiritAllCores): ตัวที่ไม่รับผลเอฟเฟกต์ของการ์ดนี้ใช้จ่ายไม่ได้ */ spiritTaxSrc?: string; paid?: boolean };
+  blockTax?: { /** BS25 ซันเดะ-มิลเลียน: จำนวนสปิริต/อัลติเมทรวมร่างที่ต้องทำลายก่อนป้องกัน (หลายใบทำงาน = นับซ้อน · เจ้าของโปรเจกต์กำหนด) */ destroyBraved?: number; /** การ์ดต้นเหตุของ destroyBraved (ตรวจ Ultra Shield ของตัวที่จะทำลาย) */ destroyBravedSrc?: string; discardFilter?: CardFilter; lifeToReserve?: number; /** BS30 เทียมาโด: คอร์ไลฟ์ไปวอยด์ */ lifeToVoid?: true; /** ควีนไนท์แมร์: "ในเอฟเฟกต์นี้ คู่แข่งสั่งใช้เบิร์สไม่ได้" */ noBurst?: true; ultimatesOnly?: true; reserveToTrash: number; discard?: number; /** BSC02: คอร์บนฟิลด์ (สนาม/รีเสิร์ฟ) ไปแทรช */ fieldToTrash?: number; /** SD34 บาสคาร์ล: คอร์ N เม็ดจากสปิริตตัวเดียวไปแทรช */ spiritCoresToTrash?: number; /** BS28 ชามีราม */ spiritAllCores?: true; /** การ์ดต้นเหตุของภาษีแบบส่งคอร์ของสปิริต (spiritCoresToTrash / spiritAllCores): ตัวที่ไม่รับผลเอฟเฟกต์ของการ์ดนี้ใช้จ่ายไม่ได้ */ spiritTaxSrc?: string; /** BSC06 โนโคกิริ: เสื่อมสภาพสปิริตของตัวเอง N ตัว (ไม่ใช่ตัวที่ป้องกัน) */ exhaustOwn?: number; exhaustOwnSrc?: string; paid?: boolean };
   /** BSC02 โซโลวิง: ผู้โจมตีไม่ถูกป้องกันโดยสปิริตเลเวลเหล่านี้ */
   unblockLevels?: number[];
   /** BS17 คู-ซี: ผู้โจมตีไม่ถูกป้องกันโดยสปิริต/อัลติเมทที่ Lv ต่ำกว่า */
@@ -262,6 +262,10 @@ export interface Battle {
   destroyedCoresVoid?: PlayerId;
   /** PX14 กริฟฟี-โอวล์: ผู้โจมตีไม่ถูกป้องกันโดยผู้ป้องกัน Lv ไม่เกินค่านี้ */
   unblockMaxLevel?: number;
+  /** BSC06 เทพมารแมลงเกราะ: ไม่ถูกป้องกันโดยสปิริตคอสต์ไม่เกิน N */
+  unblockMaxCost?: number;
+  /** BSC06 มังกรสันติ: ไลฟ์คู่แข่งจะลดจากการโจมตีนี้ = ผู้โจมตีเลือกอัญเชิญการ์ดในมือที่ตรงตัวกรองแทน · asked = ถามแล้ว · used = เลือกอัญเชิญ (ไลฟ์ไม่ลด) */
+  lifeReplace?: { sourceId: string; filter: CardFilter; asked?: boolean; used?: boolean };
   /** P15 โซลดราก้อน-เมทสึ: เหมือน destroyedCoresVoid แต่เฉพาะการเทียบ BP ตอน [Consecutive Blade] ทำงาน */
   destroyedCoresVoidBlade?: PlayerId;
   /** BS16 เอ็นเตอร์ไพรซ์: การ์ดนี้ชนะการต่อสู้ (ทำลายด้วยการเทียบ BP) → ทำ steps */
@@ -309,7 +313,7 @@ export interface Battle {
   left?: string[];
   /** ผู้เล่นที่ใช้การ์ดในมือในช่วง Flash ไม่ได้ในการต่อสู้นี้ */
   noHandFlash?: PlayerId;
-  /** BS29 ซูเปอร์-เทพมารลม: ผู้เล่นนี้ใช้การ์ดในมือไม่ได้ทุกทางในการต่อสู้นี้ (มี noHandFlash ด้วยเสมอ) */
+  /** BS29 สุดยอด-เทพมารวายุ: ผู้เล่นนี้ใช้การ์ดในมือไม่ได้ทุกทางในการต่อสู้นี้ (มี noHandFlash ด้วยเสมอ) */
   noHandAll?: PlayerId;
   /** ผู้เล่นที่สปิริตถูกทำลายโดยคู่แข่งแล้วยังอยู่บนสนาม (เสื่อมสภาพ) ในการต่อสู้นี้ */
   staysOnDestroy?: PlayerId;
@@ -434,7 +438,7 @@ export interface QueuedEffect {
   /** การ์ดที่ถูกทิ้งด้วย mill ล่าสุดของเอฟเฟกต์นี้ */
   milled?: string[];
   /** การ์ดที่เอฟเฟกต์นี้ทำลาย (BP ตอนถูกทำลาย / ประเภท) ใช้กับ ifDestroyed */
-  destroyedByThis?: { bp: number; type: string; opponent: boolean; /** เจ็มรวมตอนถูกทำลาย */ symbols?: number; /** BS26 */ id?: string; /** BS27 มีเบรฟรวมร่างอยู่ตอนถูกทำลาย */ braved?: boolean; /** BS29 Lv ตอนถูกทำลาย */ level?: number }[];
+  destroyedByThis?: { bp: number; type: string; opponent: boolean; /** เจ็มรวมตอนถูกทำลาย */ symbols?: number; /** BS26 */ id?: string; /** BS27 มีเบรฟรวมร่างอยู่ตอนถูกทำลาย */ braved?: boolean; /** BS29 Lv ตอนถูกทำลาย */ level?: number; /** BSC06 เทพมารวายุ: สีบนสนามตอนถูกทำลาย */ colors?: string[] }[];
   /** BS09 refreshAllAllies: การ์ดที่ฟื้นสภาพโดยเอฟเฟกต์นี้ */
   refreshedByThis?: string[];
   /** BS10 สปิริตที่คู่แข่งเลือกเสื่อมสภาพด้วยเอฟเฟกต์นี้ (ไยบะโนะคามิ) */
@@ -503,6 +507,10 @@ export interface QueuedEffect {
   returned?: string;
   /** จำนวนการ์ดที่ discardUpTo ทิ้ง */
   discardedCount?: number;
+  /** BSC06 ดาร์คส์: คอสต์รวมของการ์ดที่ step discard ของเอฟเฟกต์นี้ทิ้ง */
+  discardedCost?: number;
+  /** BSC06 คุรุมะฮ็อปเปอร์: การ์ดที่ voidCore (to ally) ของเอฟเฟกต์นี้วางคอร์ */
+  voidPlaced?: string[];
   /** debuff ของเอฟเฟกต์นี้ทำให้สปิริตกลายเป็น BP0 เป็นตัวแรกของเทิร์น */
   firstZeroBp?: boolean;
   /** เอฟเฟกต์นี้ทำให้การ์ดของคู่แข่งสูญสลาย */
@@ -845,7 +853,7 @@ export interface GameState {
   /** ในเทิร์นนี้ ผู้เล่นนี้สั่งใช้เบิร์สไม่ได้ */
   burstBans?: { player: PlayerId; turn: number; /** BS28 เทพมารด้วง: เฉพาะระหว่างที่สปิริตรวมร่างของคู่แข่ง (ผู้ห้าม) โจมตี */ whileBravedAttacking?: true }[];
   /** ในเทิร์นนี้ ผู้เล่นนี้ใช้งานการ์ดเมจิคไม่ได้ */
-  magicBans?: { player: PlayerId; turn: number; /** BS35 เทพมารฉลาม: เฉพาะเมจิคคอสต์ไม่เกินนี้ */ maxCost?: number }[];
+  magicBans?: { player: PlayerId; turn: number; /** BS35 เทพมารฉลาม: เฉพาะเมจิคคอสต์ไม่เกินนี้ */ maxCost?: number; /** BSC06 เทพมารวายุ: เฉพาะเมจิคที่มีสีใดสีหนึ่งนี้ */ colors?: string[]; /** จนจบการต่อสู้นี้ (ล้างใน endBattle) */ battle?: true }[];
   /** BS24 เอเตะ: ในเทิร์นนี้ ผู้เล่นนี้ใช้งานได้เฉพาะการ์ดเมจิคที่มีสีเดียวกับเจ็มบนฟิลด์ของตัวเอง */
   magicGemColorBans?: { player: PlayerId; turn: number }[];
   /** ในเทิร์นนี้ การ์ดนี้ไม่รับเอฟเฟกต์ทั้งหมดของคู่แข่ง (เฟเธอร์บาเรีย) */

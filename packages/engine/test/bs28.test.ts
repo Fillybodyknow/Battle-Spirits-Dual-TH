@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadAllCards } from '@bs/cards';
 import type { Step } from '@bs/cards';
 import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
-import { accelCostDef, accelUsable, baseCost, blockersFor, burstBlocked, currentBp, fieldCost, fieldSymbols, magicBanned, payableCost, quickAbility } from '../src/rules';
+import { accelCostDef, accelUsable, baseCost, blockersFor, burstBlocked, currentBp, fieldCost, fieldSymbols, gemColorCount, magicBanned, ownGemColors, payableCost, quickAbility } from '../src/rules';
 
 const db = loadAllCards();
 const no = (name: string) => db.all().find((c) => c.name === name)!.cardNo;
@@ -567,6 +567,15 @@ describe('BS28 ฟ้า (นอกมือ)', () => {
     expect(fieldSymbols(s, db, 'p1').blue ?? 0).toBe(0);
     s.shownCards = [id];
     expect(fieldSymbols(s, db, 'p1').blue).toBe(1);
+  });
+
+  it('ลักษมณะนอกมือ: นับเป็นสีเจ็มของเราด้วย (เงื่อนไข <เจ็ม N สี> เช่น Six Heaven Rush · ผู้เล่นรายงาน 86.12.0)', () => {
+    const s = setup();
+    s.players.p1.field = [];
+    const before = gemColorCount(s, db, 'p1');
+    outside(s, 'p1', LAKSHMANA);
+    expect(gemColorCount(s, db, 'p1')).toBe(before + 1);
+    expect(ownGemColors(s, db, 'p1').has('blue')).toBe(true);
   });
 
   it('ภรตะ: BP+3000 ต่อการ์ดสปิริตที่มี Accel นอกมือ (การ์ดที่แค่พูดถึง Accel / ไม่มี Accel ไม่นับ)', () => {

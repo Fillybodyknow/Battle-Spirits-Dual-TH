@@ -1,0 +1,429 @@
+{
+  "BSC25-R031": {
+    "th": "เทพมารเขาเดียว",
+    "name": "One-Horned Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): You can use 1 red Magic card from your hand at Flash timing without paying its cost.",
+      "[Braved Left] (When Attacking): You can reveal 3 cards from the top of your deck. Add 1 Magic card among them to your hand. Discard the remaining cards."
+    ]
+  },
+  "BSC25-C032": {
+    "th": "เทพมารสองหัว",
+    "name": "Two-Headed Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): For each 1 of your Spirits at its maximum LV, destroy 1 opposing Spirit with BP 6000 or less.",
+      "[Braved Left] (When Attacking): This turn, all your [Dragonkin]/[Sea Lord] Spirits are treated as being at their own maximum LV."
+    ]
+  },
+  "BSC25-C033": {
+    "th": "เทพมารไดโนเสาร์",
+    "name": "Dinosaur Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): If there are 4 or more cores on this Spirit, destroy 1 opposing Spirit with BP 10000 or less.",
+      "[Braved Left] (When Attacking): Put 2 cores from the Void on 1 of your [Earth Dragon] Spirits."
+    ]
+  },
+  "BSC25-C034": {
+    "th": "เทพมารคำสาป",
+    "name": "Curse Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): For each 1 of your [Death Dragon]/[Ancient Dragon] Spirits, destroy 1 opposing Spirit with BP 5000 or less.",
+      "[Braved Left] (When Attacking): For each 1 of your [Death Dragon]/[Ancient Dragon] Spirits, send cores on 1 opposing Spirit to your opponent's Reserve until it has 1 core."
+    ]
+  },
+  "BSC25-M035": {
+    "th": "เทพมารมังกรจักรกล",
+    "name": "Mech Dragon Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): Your opponent discards 1 card from their hand.",
+      "[Braved Left] (When Attacking): Return 1 opposing Spirit with cost 6 or less to its owner's hand."
+    ]
+  },
+  "BSC25-R036": {
+    "th": "เทพมารศักดิ์สิทธิ์",
+    "name": "Holy Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): You can summon 1 Spirit card from your trash with cost equal to or less than the number of cores in your Life without paying its cost.",
+      "[Braved Left] (When Attacking): If your Life is 5 or less, put 1 core from this Spirit into your Life."
+    ]
+  },
+  "BSC25-C037": {
+    "th": "เทพมารสัตว์กระดูก",
+    "name": "Bone Beast Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): For each 1 [Undead] Spirit card in your trash, send 1 core from 1 opposing Spirit to your opponent's Reserve.",
+      "[Braved Left] (When Attacking): Draw 1 card. Then, discard 1 card from your hand."
+    ]
+  },
+  "BSC25-R038": {
+    "th": "เทพมารแมลงเกราะ",
+    "name": "Armored Insect Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): This Spirit cannot be blocked by opposing Spirits with cost 4 or less.",
+      "[Braved Left] (When Attacking): This turn, your opponent cannot activate Bursts."
+    ]
+  },
+  "BSC25-C039": {
+    "th": "เทพมารเสือดาว",
+    "name": "Leopard Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): Send 1 core from each exhausted opposing Spirit to your opponent's Reserve.",
+      "[Braved Left] (When Attacking): For each 1 of your [Beast Arms]/[Beast Spirit] Spirits, exhaust 1 opposing Spirit."
+    ]
+  },
+  "BSC25-C040": {
+    "th": "เทพมารอินทรี",
+    "name": "Eagle Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): For each 1 of your [Bird Talon] Spirits, exhaust 1 opposing LV1 Spirit.",
+      "[Braved Left] (When Attacking): This turn, all opposing Spirits are treated as being at LV1."
+    ]
+  },
+  "BSC25-X04": {
+    "th": "เทพมารอัคคี",
+    "name": "Blaze Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): Destroy 1 opposing Spirit/Ultimate with BP equal to or less than this Spirit's BP.",
+      "[Braved Left] (When Attacking): You can discard 1 of your opponent's Bursts to give all your Spirits BP +5000 this turn."
+    ]
+  },
+  "BSC25-X05": {
+    "th": "เทพมารวายุ",
+    "name": "Wind Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): Your opponent cannot block unless they block with 2 Spirits or 2 Ultimates. When this Spirit is blocked, it battles only one of them.",
+      "[Braved Left] (When Attacking): You can destroy 1 opposing Spirit with cost 4 or less to prevent your opponent from using Magic cards of the same color as the destroyed Spirit."
+    ]
+  },
+  "BSC25-R044": {
+    "th": "อิมาจินดรอว์",
+    "name": "Imagine Draw",
+    "effects": [
+      "Draw 2 cards. Then, reveal 3 cards from the top of your deck. You can summon 1 [Imagine] Brave card among them without paying its cost. Discard any cards not summoned and the remaining cards.",
+      "This turn, 1 Spirit gets BP +3000."
+    ]
+  },
+  "BSC25-C045": {
+    "th": "เฟลมโบลว์",
+    "name": "Flame Blow",
+    "effects": [
+      "Destroy all opposing Spirits with BP 10000 or less. If you have a Braved Spirit that is Braved with an [Imagine] Brave, also, destroy 1 opposing Braved Spirit."
+    ]
+  },
+  "BSC25-C046": {
+    "th": "อิมาจินรีเทิร์น",
+    "name": "Imagine Return",
+    "effects": [
+      "Summon 1 [Imagine] Brave card from your trash (paying its cost)."
+    ]
+  },
+  "BSC25-R047": {
+    "th": "เดธฮาซาร์ด",
+    "name": "Death Hazard",
+    "effects": [
+      "Your opponent sends 3 cores from their own Spirits to their Reserve. If you have a Braved Spirit that is Braved with an [Imagine] Brave, instead of doing that, your opponent sends 4 cores from their own Spirits to their Reserve."
+    ]
+  },
+  "BSC25-R048": {
+    "th": "ดับเบิลโซนิค",
+    "name": "Double Sonic",
+    "effects": [
+      "Your opponent exhausts 2 of their own Spirits. If you have a Braved Spirit that is Braved with an [Imagine] Brave, instead of doing that, exhaust 2 opposing Spirits."
+    ]
+  },
+  "BSC25-C049": {
+    "th": "แอสเซมเบิลวินด์",
+    "name": "Assemble Wind",
+    "effects": [
+      "You can Brave 1 of your unbraved Spirits with your [Imagine] Brave to refresh that Spirit."
+    ]
+  },
+  "BSC25-C041": {
+    "th": "อิมาจินแห่งเปลวเพลิงที่ตื่นขึ้น",
+    "name": "The Awakening Imagine of Flame",
+    "effects": [
+      "When your [Imagine] Brave is summoned, destroy 1 opposing Spirit with BP 5000 or less.",
+      "[Your Attack Step]: All your Braved Spirits get BP +3000."
+    ]
+  },
+  "BSC25-C042": {
+    "th": "ประตูชัยแห่งศักดิ์สิทธิ์และอสูร",
+    "name": "Triumphal Gate of the Holy and the Fiend",
+    "effects": [
+      "When your [Imagine] Brave is summoned, draw 1 card.",
+      "[Your Attack Step]: When your Braved Spirit attacks, send 1 core from opposing Spirits to your opponent's Reserve."
+    ]
+  },
+  "BSC25-C043": {
+    "th": "อิมาจินแห่งสายลมที่หลับใหล",
+    "name": "The Sleeping Imagine of Wind",
+    "effects": [
+      "When your [Imagine] Brave is summoned, put 1 core from the Void into your Reserve.",
+      "[Your End Step]: Refresh all your Braved Spirits."
+    ]
+  },
+  "BSC25-C001": {
+    "th": "โมดานิก-ดราก้อน",
+    "name": "Modanic-Dragon",
+    "effects": [
+      "[Your Main Step]: When you summon an [Ancient Dragon] Spirit card, this Spirit gains 2 additional red Gems."
+    ]
+  },
+  "BSC25-C002": {
+    "th": "ม้าเกราะ เพอร์ชรอน",
+    "name": "Armored Horse Percheron",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Spirit with BP 5000 or less."
+    ]
+  },
+  "BSC25-R003": {
+    "th": "ม้าจักรพรรดิดำลำดับที่สาม อันดาลูเซีย",
+    "name": "Third Black Emperor Horse Andalusian",
+    "effects": [
+      "(When Attacking): You can reveal 3 cards from the top of your deck. Add 1 [Beast Lord] Spirit card among them to your hand. Discard the remaining cards. If that card is \"Third White Emperor Horse Lipizzaner\", you can summon it without paying its cost instead of adding it to your hand.",
+      "The limit of your Magic's \"BP Destruction effects\" +5000."
+    ]
+  },
+  "BSC25-C004": {
+    "th": "โคริโทซอเรอร์",
+    "name": "Corythosaurer",
+    "effects": [
+      "(When Attacking): Draw 1 card. If you have \"Ceratosaurer\", also, opposing Spirits must block if able.",
+      "[Your Attack Step]: While Braved, all your [Earth Dragon] Spirits get BP +5000."
+    ]
+  },
+  "BSC25-C005": {
+    "th": "เคราโทซอเรอร์",
+    "name": "Ceratosaurer",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit with BP 6000 or less."
+    ]
+  },
+  "BSC25-C006": {
+    "th": "ดราโกนอยด์-ไฟร์",
+    "name": "Dragonoid-Fire",
+    "effects": [
+      "(When Attacking while Braved): Destroy 1 opposing Spirit with BP 5000 or less. If you have \"Dragonoid-Blizzard\", instead of doing that, destroy 1 opposing Spirit with BP 10000 or less."
+    ]
+  },
+  "BSC25-C007": {
+    "th": "ดราโกนอยด์-บลิซซาร์ด",
+    "name": "Dragonoid-Blizzard",
+    "effects": [
+      "(When Attacking while Braved): Draw 1 card. If you have \"Dragonoid-Fire\", also, draw 1 card."
+    ]
+  },
+  "BSC25-M008": {
+    "th": "มังกรสันติ พีซเมกเกอร์",
+    "name": "Peace Dragon Peacemaker",
+    "effects": [
+      "(When Attacking): When this Spirit's attack would reduce your opponent's Life, instead of reducing your opponent's Life, you can summon 1 [Ancient Dragon] Spirit card from your hand without paying its cost.",
+      "[Your Attack Step]: When this Spirit or your \"Great War Dragon Warmonger\" destroys an opposing Spirit, refresh 1 of your [Ancient Dragon] Spirits."
+    ]
+  },
+  "BSC25-M009": {
+    "th": "มังกรมหาสงคราม วอร์มองเกอร์",
+    "name": "Great War Dragon Warmonger",
+    "effects": [
+      "(When Summoned): Destroy any number of opposing Spirits with a total BP of 10000 or less. For each 1 Spirit destroyed, draw 1 card.",
+      "[Your Attack Step]: While Braved, when your [Ancient Dragon] Spirit destroys only the opposing Spirit by BP comparison, send 2 cores from your opponent's Life to your opponent's Reserve."
+    ]
+  },
+  "BSC25-R010": {
+    "th": "ม้าจักรพรรดิขาวลำดับที่สาม ริปปิตซ์เนอร์",
+    "name": "Third White Emperor Horse Lipizzaner",
+    "effects": [
+      "(When Attacking): You can designate 1 opposing Spirit and attack it. If you have a [Beast Lord] Spirit other than this Spirit, also, return 1 red Magic card from your trash to your hand.",
+      "[Your Attack Step]: While Braved, when your Magic's effect destroys an opposing Spirit, send 1 core from your opponent's Life to your opponent's Reserve."
+    ]
+  },
+  "BSC25-C011": {
+    "th": "นักบวชงู ไลโนรา",
+    "name": "Snake Priest Rhinola",
+    "effects": [
+      "(When Summoned): You can discard 1 [Death Dragon] Spirit/Brave card from your hand to draw 1 card."
+    ]
+  },
+  "BSC25-C012": {
+    "th": "จระเข้ควันม่วง",
+    "name": "Purple Smoke Crocodile",
+    "effects": [
+      "[Your End Step]: Return 1 [Night Fiend]/[Beast Spirit] Spirit card from your trash to your hand."
+    ]
+  },
+  "BSC25-C013": {
+    "th": "โบนคีปเปอร์ เอสคูดา",
+    "name": "Bonekeeper Escuda",
+    "effects": [
+      "When any of your Spirits with \"Bonekeeper\" in their names are destroyed by opposing effects, they stay on the field exhausted."
+    ]
+  },
+  "BSC25-C014": {
+    "th": "โบนคีปเปอร์ รันเคีย",
+    "name": "Bonekeeper Lancea",
+    "effects": [
+      "(When Attacking): Send 1 core from opposing Spirits to your opponent's Reserve. If this Spirit has a Soul Core on it, also, you can summon 1 \"Bonekeeper Escuda\" from your trash without paying its cost."
+    ]
+  },
+  "BSC25-C015": {
+    "th": "อสูรศักดิ์สิทธิ์ เดสเปเรีย",
+    "name": "Holy Fiend Desperia",
+    "effects": [
+      "(When Attacking): Send 1 core from opposing Spirits to your opponent's Reserve. If you have \"Holy Fiend Esperanza\", also, send 2 cores from opposing Spirits to your opponent's Reserve."
+    ]
+  },
+  "BSC25-C016": {
+    "th": "อสูรศักดิ์สิทธิ์ เอสเปรันซา",
+    "name": "Holy Fiend Esperanza",
+    "effects": [
+      "This Spirit card in your trash: When your [Night Fiend]/[Cursed Demon]/[Beast Spirit] Spirit is destroyed by an opposing effect, you can summon this card without paying its cost."
+    ]
+  },
+  "BSC25-R017": {
+    "th": "นักรบกำแพงคู่ ชิบาตะ-การ์เดียน",
+    "name": "Twin-Wall Warrior Shibata-Guardian",
+    "effects": [
+      "This Spirit's color and Gem are also treated as white.",
+      "[Opponent's Attack Step]: When an opposing Spirit attacks, send 1 core from 1 opposing Spirit to your opponent's Reserve and put 1 core from the Void on this Spirit.",
+      "While Braved and while you have \"Twin-Wall Warrior Sakuma-Guardian\", this Spirit is not destroyed by opposing effects."
+    ]
+  },
+  "BSC25-X01": {
+    "th": "จักรพรรดิเพลิงลำดับที่เจ็ด เบลเซล",
+    "name": "Seventh Flame Emperor Blazel",
+    "effects": [
+      "After you lose Life: Destroy 1 opposing Spirit with BP 10000 or less. After this effect resolves, summon this Spirit card without paying its cost.",
+      "(When Summoned): You can summon 1 [Imagine] Brave card from your hand without paying its cost.",
+      "(When Attacking while Braved): Destroy any number of opposing Spirits with a total BP of 8000 or less."
+    ]
+  },
+  "BSC25-R018": {
+    "th": "นักรบกำแพงคู่ ซาคุมะ-การ์เดียน",
+    "name": "Twin-Wall Warrior Sakuma-Guardian",
+    "effects": [
+      "(When Summoned): Draw 1 card. Rush: <White Gem> (While you have a white Gem, the effects below activate) (1 white Gem): Return 1 opposing Spirit/Ultimate to its owner's hand.",
+      "(When Attacking while Braved): For each 1 color among your Gems, send 1 core from opposing Spirits to your opponent's Reserve."
+    ]
+  },
+  "BSC25-M019": {
+    "th": "อัศวินมังกรศักดิ์สิทธิ์ พาลาเดียม",
+    "name": "Holy Dragon Knight Palladium",
+    "effects": [
+      "(When Summoned): You can summon 1 [Death Dragon] Spirit card from your trash (paying its cost). If you summon \"Dark Dragon Knight Darks\" by this effect, summon it without paying its cost.",
+      "(When Attacking while Braved): Send 3 cores from 1 opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BSC25-M020": {
+    "th": "อัศวินมังกรทมิฬ ดาร์คส์",
+    "name": "Dark Dragon Knight Darks",
+    "effects": [
+      "(When Summoned): Discard 1 card from your hand. Send cores from opposing Spirits to your opponent's Reserve equal to the cost of the discarded card.",
+      "(When Attacking): Send 3 cores from your opponent's Reserve to your opponent's trash. When a Soul Core is sent to your opponent's trash by this effect, destroy 1 opposing Spirit/Ultimate."
+    ]
+  },
+  "BSC25-C021": {
+    "th": "ไดรฟ์แคท เดบอน",
+    "name": "Drive Cat Devon",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "While you have a Spirit that is Braved with an [Imagine] Brave, this Spirit gets BP +5000."
+    ]
+  },
+  "BSC25-C022": {
+    "th": "คุรุมะฮ็อปเปอร์",
+    "name": "Kuruma Hopper",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void on each of 2 of your Braved Spirits. If the 2 Spirits that received cores by this effect are Braved with the same Brave, put 1 core from the Void into your Reserve."
+    ]
+  },
+  "BSC25-R023": {
+    "th": "อัศวินลำดับที่แปด อัลบา-เซฟิรอส",
+    "name": "Eighth Knight Alba-Zephyros",
+    "effects": [
+      "(When Attacking): You can reveal 2 cards from the top of your deck. You can summon 1 Spirit card with \"Knight\" (騎士) in its name among them without paying its cost. Discard any cards not summoned and the remaining cards. (Does not count Dragon Knights, Knight Dragons, etc. that are not 騎士)",
+      "[Your Attack Step]: While Braved, when your [Bird Talon] Spirit attacks, exhaust 1 opposing Spirit."
+    ]
+  },
+  "BSC25-R024": {
+    "th": "อัศวินลำดับที่แปด บลาสต์-คอนดอร์",
+    "name": "Eighth Knight Blast-Condor",
+    "effects": [
+      "(When Summoned): Exhaust 2 opposing Spirits. If summoned by the effect of \"Eighth Knight Alba-Zephyros\", also, refresh all your [Bird Talon] Spirits.",
+      "[Your Attack Step]: When your Braved Spirit attacks, return 1 exhausted opposing Spirit to its owner's hand."
+    ]
+  },
+  "BSC25-C025": {
+    "th": "อัศวินแห่งฟ้า โกลด์-เฟซันท์",
+    "name": "Sky Knight Gold-Pheasant",
+    "effects": [
+      "(When Attacking): Put 1 core from the Void on each of 2 of your [Bird Talon] Spirits."
+    ]
+  },
+  "BSC25-C026": {
+    "th": "อัศวินแห่งฟ้า ซิลวา-เครน",
+    "name": "Sky Knight Silver-Crane",
+    "effects": [
+      "(When Attacking): Exhaust 1 opposing Spirit. If you have \"Sky Knight Gold-Pheasant\", also, put 1 core from the Void on this Spirit."
+    ]
+  },
+  "BSC25-C027": {
+    "th": "ไดรฟ์แคท โซมาริลี",
+    "name": "Drive Cat Somalily",
+    "effects": [
+      "You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "(When Attacking/Blocking): If you have \"Drive Cat Mainecoo\", exhaust 3 opposing Spirits."
+    ]
+  },
+  "BSC25-C028": {
+    "th": "ไดรฟ์แคท เมนคูน",
+    "name": "Drive Cat Mainecoo",
+    "effects": [
+      "This Spirit card in your hand: When your \"Drive Cat Somalily\" is summoned, you can summon this card without paying its cost.",
+      "(When Summoned): Put 2 cores from the Void on this Spirit."
+    ]
+  },
+  "BSC25-M029": {
+    "th": "นินจามอดเกราะ ฮิเงนากะ",
+    "name": "Armored Moth Ninja Higenaga",
+    "effects": [
+      "(When Summoned): Exhaust 2 opposing Spirits. If a Soul Core was used to pay the summon cost, also, put 3 cores from the Void on this Spirit.",
+      "(When Attacking): If you have a Braved \"Armored Moth Ninja Higenaga\" and \"Armored Moth Ninja Nokogiri\", refresh all your Spirits other than \"Armored Moth Ninja Higenaga\"."
+    ]
+  },
+  "BSC25-M030": {
+    "th": "นินจามอดเกราะ โนโคกิริ",
+    "name": "Armored Moth Ninja Nokogiri",
+    "effects": [
+      "[Your Attack Step]: When your [Insectoid] Spirit attacks, your opponent cannot block unless they exhaust 1 of their own Spirits.",
+      "(When Attacking): If you have a Braved \"Armored Moth Ninja Nokogiri\" and \"Armored Moth Ninja Higenaga\", exhaust all opposing Spirits/Ultimates."
+    ]
+  },
+  "BSC25-X02": {
+    "th": "อัศวินมังกรเทพมาร กัลเดีย",
+    "name": "Demon God Dragon Knight Galdea",
+    "effects": [
+      "This Spirit card in your trash: When your [Imagine] Brave is summoned, you can summon this card without paying its cost.",
+      "(When Attacking while Braved): If this Spirit is Braved with an [Imagine] Brave, destroy 1 opposing Spirit with 3 or more cores on it."
+    ]
+  },
+  "BSC25-X03": {
+    "th": "นกยูงหงส์ขาว ซิลเวียส",
+    "name": "White Phoenix Peacock Sylvias",
+    "effects": [
+      "(When Summoned): You can reveal 6 cards from the top of your deck. Summon any number of [Imagine] Brave cards among them without paying their costs. Discard the remaining cards.",
+      "(When Attacking): You can reveal 3 cards from the top of your deck. Add 1 [Bird Talon] Spirit card among them to your hand. Discard the remaining cards."
+    ]
+  }
+}

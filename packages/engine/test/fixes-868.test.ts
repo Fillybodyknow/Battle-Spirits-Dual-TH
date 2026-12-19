@@ -242,13 +242,13 @@ describe('รายงานผู้เล่น 86.8.5', () => {
 
   });
 
-  it('ซูเปอร์-เทพมารลม Double Drive: คู่แข่งใช้การ์ดในมือที่ทำงานด้วย trigger ไม่ได้ (เน-รันเทล อัญเชิญจากมือ)', () => {
+  it('สุดยอด-เทพมารวายุ Double Drive: คู่แข่งใช้การ์ดในมือที่ทำงานด้วย trigger ไม่ได้ (เน-รันเทล อัญเชิญจากมือ)', () => {
     const NE = no('[สาวดาบศักดิ์สิทธิ์] เน-รันเทล');
     const setupDD = (dd: boolean) => {
       let s = setup();
       const h1 = put(s, 'p1', no('เทพนักรบปูยักษ์ แคนเซิร์ด (REVIVAL)'), 1);
       const im = `t868-im-${++seq}`;
-      s.cards[im] = { id: im, cardNo: no('ซูเปอร์-เทพมารลม'), owner: 'p1', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [], imagine: { right: h1 } } as never;
+      s.cards[im] = { id: im, cardNo: no('สุดยอด-เทพมารวายุ'), owner: 'p1', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [], imagine: { right: h1 } } as never;
       s.cards[h1]!.braves.push(im);
       if (dd) {
         const h2 = put(s, 'p1', no('เทพนักรบปูยักษ์ แคนเซิร์ด (REVIVAL)'), 1);
@@ -303,7 +303,7 @@ describe('รายงานผู้เล่น 86.8.5', () => {
       const r = put(s, 'p2', DARIU, 3);
       const l = put(s, 'p2', DARIU, 3);
       const im = `t868-im-${++seq}`;
-      s.cards[im] = { id: im, cardNo: no('ซูเปอร์-เทพมารเพลิง'), owner: 'p2', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [], imagine: { right: r, left: l } } as never;
+      s.cards[im] = { id: im, cardNo: no('สุดยอด-เทพมารอัคคี'), owner: 'p2', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [], imagine: { right: r, left: l } } as never;
       s.cards[r]!.braves.push(im);
       s.cards[l]!.braves.push(im);
       queue(s, 'p1', src, [{ do: 'separateOpponentBraves' }]);

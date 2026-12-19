@@ -8,6 +8,25 @@
  * เพิ่ม label ใหม่ในสคริปต์การ์ด/engine = เพิ่มคำแปลที่นี่ (เทสต์ runtime.test.ts ตรวจ)
  */
 export const RUNTIME_EXACT: Record<string, string> = {
+  // BSC06 (การ์ดพิมพ์ BSC25)
+  'อัญเชิญการ์ดสปิริตในแทรช (คอสต์ไม่เกินจำนวนคอร์ในไลฟ์) 1 ใบไม่จ่ายคอสต์': 'Summon 1 Spirit card from your trash (cost up to the number of cores in your Life) without paying its cost',
+  'ทำลายสปิริตคอสต์ไม่เกิน 4 ของคู่แข่ง 1 ตัว: คู่แข่งใช้เมจิคสีเดียวกับตัวที่ถูกทำลายไม่ได้': 'Destroy 1 opposing Spirit with cost 4 or less: your opponent cannot use Magic cards of the same color as the destroyed Spirit',
+  'อัญเชิญการ์ดในมือไม่จ่ายคอสต์แทนการลดไลฟ์ของคู่แข่ง': "Summon a card from your hand without paying its cost instead of reducing your opponent's Life",
+  'ไม่ใช้: ลดไลฟ์ของคู่แข่งตามปกติ': "Don't use: reduce your opponent's Life as normal",
+  'เลือกสปิริตที่ไม่ได้รวมร่างของเราที่จะรวมร่างกับอิมาจินเบรฟ': 'Choose 1 of your unbraved Spirits to brave with an Imagine Brave',
+  'เปิดการ์ดบนสุดเด็ค 3 ใบ: นำการ์ดสปิริตเผ่า [เจ้าสมิง] 1 ใบขึ้นมือ': 'Reveal the top 3 cards of your deck: add 1 [Beast Lord] Spirit card to your hand',
+  'ระบุสปิริตของคู่แข่ง 1 ตัวแล้วโจมตี': 'Designate 1 opposing Spirit and attack',
+  'อัญเชิญการ์ดเบรฟเผ่า [อิมาจิน] ในมือไม่จ่ายคอสต์': 'Summon an [Imagine] Brave card from your hand without paying its cost',
+  'ทิ้งการ์ดสปิริต/เบรฟเผ่า [มังกรมรณะ] ในมือ 1 ใบ: จั่วการ์ด 1 ใบ': 'Discard 1 [Death Dragon] Spirit/Brave card from your hand: draw 1 card',
+  'อัญเชิญ "โบนคีปเปอร์ เอสคูดา" ในแทรชไม่จ่ายคอสต์': 'Summon "Bonekeeper Escuda" from your trash without paying its cost',
+  'อัญเชิญ "อัศวินมังกรทมิฬ ดาร์คส์" ในแทรชไม่จ่ายคอสต์': 'Summon "Dark Dragon Knight Darks" from your trash without paying its cost',
+  'อัญเชิญการ์ดสปิริตเผ่า [มังกรมรณะ] ในแทรช (จ่ายคอสต์)': 'Summon a [Death Dragon] Spirit card from your trash (paying its cost)',
+  'เปิดการ์ดบนสุดเด็ค 2 ใบ: อัญเชิญการ์ดสปิริตที่มีคำว่า "อัศวิน" (騎士) 1 ใบไม่จ่ายคอสต์': 'Reveal the top 2 cards of your deck: summon 1 Spirit card with "Knight" (騎士) in its name without paying its cost',
+  'เปิดการ์ดบนสุดเด็ค 6 ใบ: อัญเชิญการ์ดเบรฟเผ่า [อิมาจิน] กี่ใบก็ได้ไม่จ่ายคอสต์': 'Reveal the top 6 cards of your deck: summon any number of [Imagine] Brave cards without paying their cost',
+  'เปิดการ์ดบนสุดเด็ค 3 ใบ: นำการ์ดสปิริตเผ่า [กรงเล็บวิหค] 1 ใบขึ้นมือ': 'Reveal the top 3 cards of your deck: add 1 [Bird Talon] Spirit card to your hand',
+  'ใช้การ์ดเมจิคสีแดงในมือ 1 ใบไม่จ่ายคอสต์': 'Use 1 red Magic card from your hand without paying its cost',
+  'เปิดการ์ดบนสุดเด็ค 3 ใบ: นำการ์ดเมจิค 1 ใบขึ้นมือ': 'Reveal the top 3 cards of your deck: add 1 Magic card to your hand',
+  'ทิ้งเบิร์สของคู่แข่ง 1 ใบ: ในเทิร์นนี้ สปิริตทั้งหมดของเรา BP+5000': "Discard 1 opposing Burst: all your Spirits get BP+5000 this turn",
   // ── label ในสคริปต์การ์ด / engine (label:, skipLabel:, may(…) ฯลฯ) ──
   'ทำลายสปิริต BP ไม่เกิน 5000 ของคู่แข่ง 1 ตัว': 'Destroy 1 opposing Spirit with 5000 BP or less',
   'ทำลายอัลติเมท BP ไม่เกิน 10000 ของคู่แข่ง 1 ตัว': 'Destroy 1 opposing Ultimate with 10000 BP or less',
@@ -1075,6 +1094,11 @@ function destroyPrompt(m: RegExpExecArray): string {
 type To = string | ((m: RegExpExecArray) => string);
 
 export const RUNTIME_PATTERNS: [RegExp, To][] = [
+  // BSC06
+  [/^รวมร่างกับ (?<n>.+) \[รวมร่างขวา\]$/, 'Brave with {n} [Braved Right]'],
+  [/^รวมร่างกับ (?<n>.+) \[รวมร่างซ้าย\]$/, 'Brave with {n} [Braved Left]'],
+  [/^อัญเชิญ (?<n>.+) ไม่จ่ายคอสต์ \(แทนนำขึ้นมือ\)$/, 'Summon {n} without paying its cost (instead of adding it to your hand)'],
+  [/^ไม่อัญเชิญ: นำ (?<n>.+) ขึ้นมือ$/, "Don't summon: add {n} to your hand"],
   // ── ส่วนต่อท้ายที่ engine เติมให้ prompt อื่น (ตัดออกแล้วแปลส่วนหน้า) ──
   [/^(?<p>.+) \(Kagemusha: ต้องเล็งการ์ดนี้\)$/, (m) => `${rt(G(m).p!)} (Kagemusha: must target this card)`],
   [

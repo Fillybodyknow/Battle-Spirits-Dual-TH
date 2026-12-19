@@ -349,7 +349,7 @@ describe('Booster Set 06', () => {
     let s = setup();
     put(s, 'p2', no('เทพสงครามกันย์ วิแอร์เจ (REVIVAL)'), 1);
     const leo = put(s, 'p1', no('เทพมังกรจักรกลสิงห์ สไตรค์เวิร์ม-เลโอ (REVIVAL)'), 2);
-    brave(s, leo, 'ซูเปอร์-เทพมารเพลิง');
+    brave(s, leo, 'สุดยอด-เทพมารอัคคี');
     const plain = put(s, 'p1', no('ฟรุตเซล บลูบลูเบอร์รี่'), 1); // คอสต์ 3 ไม่มีชีลด์ = ถูกห้าม
     s = act(s, { type: 'endMain', player: 'p1' });
     expect(fails(s, { type: 'declareAttack', player: 'p1', attackerId: plain })).not.toBe('ok');

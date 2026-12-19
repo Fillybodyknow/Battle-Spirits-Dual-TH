@@ -97,6 +97,7 @@ import {
   attackerUnblockable,
   canBlockExhausted,
   matchesFilter,
+  exhaustTaxPool,
   quickAnyCores,
   trashSummonRule,
   activatableAbilities,
@@ -2307,6 +2308,33 @@ function resolveBattle(ctx: Ctx): void {
         }
       }
     }
+    // BSC06 มังกรสันติ: การโจมตีนี้จะลดไลฟ์คู่แข่ง = ผู้โจมตีเลือกอัญเชิญการ์ดในมือที่ตรงตัวกรองไม่จ่ายคอสต์แทนได้ (ถามครั้งเดียว · พักการตัดสินผลไว้ระหว่างถาม)
+    {
+      const lr = battle.lifeReplace;
+      if (dmg > 0 && battle.lifeGuard !== 'used' && lr && !lr.asked && lr.sourceId === attacker.id) {
+        lr.asked = true;
+        if (handCards(s, attacker.owner).some((id) => matchesFilter(s, db, id, lr.filter))) {
+          enqueue(ctx, {
+            controller: attacker.owner,
+            sourceId: lr.sourceId,
+            steps: [{ do: 'chooseOne', options: [{ label: 'อัญเชิญการ์ดในมือไม่จ่ายคอสต์แทนการลดไลฟ์ของคู่แข่ง', steps: [{ do: 'battleLifeReplaceSummon', filter: lr.filter, used: true }, { do: 'summonFromHandFree', filter: lr.filter }] }, { label: 'ไม่ใช้: ลดไลฟ์ของคู่แข่งตามปกติ', steps: [] }] }],
+            paidWithSoul: false,
+            trashWhenDone: false,
+          });
+          runQueue(ctx);
+          if (s.winner || !s.battle) return;
+          if (s.choice) {
+            s.resume = 'resolveBattle';
+            return;
+          }
+          if (!inBattle(s, battle.attackerId)) {
+            endBattle(ctx);
+            return;
+          }
+        }
+      }
+      if (lr?.used) dmg = 0;
+    }
     if (battle.lifeGuard === 'used') dmg = 0;
     // ลองเคพ: เสียหายได้ 1 เม็ดต่อสปิริต 1 ตัวต่อเทิร์น
     if (dmg > 0 && lifeDamageCapped(s, db, defender, attacker.id)) {
@@ -2536,6 +2564,8 @@ function endBattle(ctx: Ctx): void {
       return;
     }
   }
+  // BSC06 เทพมารวายุ: ห้ามใช้เมจิคที่มีผลจนจบการต่อสู้นี้
+  if (ctx.s.magicBans?.some((b) => b.battle)) ctx.s.magicBans = ctx.s.magicBans.filter((b) => !b.battle);
   ctx.s.battle = null;
   // BP+ / เจ็มที่มีผล "จนจบช่วงนั้น" ([เมื่อสปิริตนี้โจมตี/ป้องกัน] ที่ไม่บอกระยะเวลา) หมดลง
   for (const c of Object.values(ctx.s.cards)) {
@@ -2600,6 +2630,14 @@ function payBlockTax(ctx: Ctx, defender: PlayerId, attackerId: string, blockerId
     const onlyIds = bravedTaxPool(ctx.s, ctx.db, defender, tax.destroyBravedSrc, blockerId);
     const steps: Step[] = Array.from({ length: tax.destroyBraved }, () => ({ do: 'destroyOwn' as const, filter: { onlyIds } }));
     enqueue(ctx, { controller: defender, sourceId: tax.destroyBravedSrc ?? attackerId, steps, paidWithSoul: false, trashWhenDone: false, announce: false });
+    return;
+  }
+  // BSC06 โนโคกิริ: ฝ่ายป้องกันเสื่อมสภาพสปิริตของตัวเอง N ตัว (ไม่ใช่ตัวที่ป้องกัน)
+  if (tax.exhaustOwn) {
+    tax.paid = true;
+    const onlyIds = exhaustTaxPool(ctx.s, ctx.db, defender, tax.exhaustOwnSrc, blockerId);
+    const steps: Step[] = Array.from({ length: tax.exhaustOwn }, () => ({ do: 'exhaustOwn' as const, filter: { onlyIds } }));
+    enqueue(ctx, { controller: defender, sourceId: tax.exhaustOwnSrc ?? attackerId, steps, paidWithSoul: false, trashWhenDone: false, announce: false });
     return;
   }
   // อาคิตะ-ด็อก: ทิ้งการ์ดบนมือ (ฝ่ายป้องกันเลือก) แทนการส่งคอร์

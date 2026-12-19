@@ -812,10 +812,10 @@ describe('BS30 ฟ้า (BS39)', () => {
 
   it('เกล-ฟีนิกซ์ Z Thunder Soar: รีเสิร์ฟว่าง จ่ายคอสต์ 1 ด้วยคอร์บนสปิริตได้ (ผู้เล่นรายงาน 86.10.2)', () => {
     let s = setup();
-    const gz = put(s, 'p1', B('ซูเปอร์-สิบสองจักรพรรดิเทพ เกล-ฟีนิกซ์ Z'), 7);
+    const gz = put(s, 'p1', B('สุดยอด-สิบสองจักรพรรดิเทพ เกล-ฟีนิกซ์ Z'), 7);
     seal(s, 'p1');
     s.players.p1.reserve = [];
-    const ally = put(s, 'p1', B('ซูเปอร์-สิบสองจักรพรรดิเทพ เกล-ฟีนิกซ์ Z'), 1);
+    const ally = put(s, 'p1', B('สุดยอด-สิบสองจักรพรรดิเทพ เกล-ฟีนิกซ์ Z'), 1);
     s.cards[ally]!.state = 'exhausted';
     s = attack(s, gz);
     s = resolve(s);
@@ -831,7 +831,7 @@ describe('BS30 ฟ้า (BS39)', () => {
 
   it('อัลไพน์-บิท: เกล-ฟีนิกซ์ Z (Thunder Quick = เอฟเฟกต์ที่ชื่อมีคำว่า Quick) โจมตี → นำคอร์ในแทรชไปวางได้ (ผู้เล่นรายงาน 86.10.2)', () => {
     let s = setup();
-    const gz = put(s, 'p1', B('ซูเปอร์-สิบสองจักรพรรดิเทพ เกล-ฟีนิกซ์ Z'), 3);
+    const gz = put(s, 'p1', B('สุดยอด-สิบสองจักรพรรดิเทพ เกล-ฟีนิกซ์ Z'), 3);
     const ab = put(s, 'p1', B('อัศวินขาวลำดับที่สอง อัลไพน์-บิท'), 1);
     trashCores(s, 'p1', 3);
     s = attack(s, gz);
@@ -1196,7 +1196,7 @@ describe('BS30 เขียว (BS39)', () => {
   it('เกล-ฟีนิกซ์ Z Thunder Quick: ระหว่าง Seal แอทแท็คสเต็ป อัญเชิญจากมือด้วย Quick ในฐานะคอสต์ 4 · ไม่ Seal = ไม่มี Quick', async () => {
     const { quickAbility } = await import('../src/rules');
     const s = setup();
-    const z = card(s, 'p1', no('ซูเปอร์-สิบสองจักรพรรดิเทพ เกล-ฟีนิกซ์ Z'), 'hand');
+    const z = card(s, 'p1', no('สุดยอด-สิบสองจักรพรรดิเทพ เกล-ฟีนิกซ์ Z'), 'hand');
     s.phase = 'attack';
     expect(quickAbility(s, db, z)).toBeUndefined();
     seal(s, 'p1');
@@ -1207,7 +1207,7 @@ describe('BS30 เขียว (BS39)', () => {
     let s = setup();
     const atk = put(s, 'p1', DARIU, 1);
     const donor = put(s, 'p1', DARIU, 5); // คอร์บนสนามที่จะยืมมาใช้
-    const z = card(s, 'p1', no('ซูเปอร์-สิบสองจักรพรรดิเทพ เกล-ฟีนิกซ์ Z'), 'hand');
+    const z = card(s, 'p1', no('สุดยอด-สิบสองจักรพรรดิเทพ เกล-ฟีนิกซ์ Z'), 'hand');
     seal(s, 'p1');
     s = resolve(attack(s, atk));
     while (s.battle?.flash && s.battle.flash.priority !== 'p1') s = act(s, { type: 'passFlash', player: s.battle.flash.priority });

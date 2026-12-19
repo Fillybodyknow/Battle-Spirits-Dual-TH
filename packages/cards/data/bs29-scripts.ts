@@ -172,7 +172,7 @@ const RESERVE_TO_HAND = {
 export const BS29_SCRIPTS: Record<string, CardScript> = {
   // ---------- แดง ----------
   // BS38-XCP01: Double Drive = หลังจบการต่อสู้ โจมตีต่อได้อีกครั้ง (แม้เสื่อมสภาพ)
-  'ซูเปอร์-เทพมารเพลิง': [
+  'สุดยอด-เทพมารอัคคี': [
     IMAGINE_RULE,
     onSummon([1], [{ do: 'discardOpponentBurst' }]),
     ...(['right', 'left'] as const).map(() =>
@@ -884,7 +884,7 @@ export const BS29_SCRIPTS: Record<string, CardScript> = {
     },
   ],
   // BS38-XCP02 อิมาจินเบรฟ · Double Drive [จักรพรรดิเทพ]: คู่แข่งใช้การ์ดในมือไม่ได้ (ในการต่อสู้นี้)
-  'ซูเปอร์-เทพมารลม': [
+  'สุดยอด-เทพมารวายุ': [
     IMAGINE_RULE,
     ...(['right', 'left'] as const).map(() => onAttack([], [{ do: 'battleNoBurst' }, when({ doubleDrive: EMPEROR }, [{ do: 'battleNoHandFlash', all: true }])])),
   ],

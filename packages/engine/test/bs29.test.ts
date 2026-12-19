@@ -143,7 +143,7 @@ const shown = (s: GameState, id: string) => (s.shownCards ?? []).includes(id);
 const TIGA = no('สิบสองจักรพรรดิเทพแห่งปีขาล ริโวล-ทีก้า');
 const RINGTAIL = no('สมิงลำดับที่สาม ริงเทล');
 const BROS = no('สมิงปีขาลลำดับที่เจ็ด บรอส-ทีก้า');
-const SUPER = no('ซูเปอร์-เทพมารเพลิง');
+const SUPER = no('สุดยอด-เทพมารอัคคี');
 const BLAST = no('เทพมารระเบิด');
 const SAGITTO = no('เทพอัศวินมังกรแสง ซาจิตโต้-อพอลโลดราก้อน (REVIVAL)');
 const SETTO = no('มังกรยุทธ์จักรพรรดิดาบ เซ็ตโต-ดราก้อน');
@@ -209,11 +209,11 @@ describe('BS29 แดง', () => {
     expect(currentBp(s, db, rt)).toBe(RINGTAIL_BP);
   });
 
-  it('ซูเปอร์-เทพมารเพลิง Double Drive: ผู้รวมร่าง [จักรพรรดิเทพ] ทั้งสองฝั่ง = จบการต่อสู้แล้วโจมตีต่อได้แม้เสื่อมสภาพ (ตัวละครั้งเดียวต่อเทิร์น)', () => {
+  it('สุดยอด-เทพมารอัคคี Double Drive: ผู้รวมร่าง [จักรพรรดิเทพ] ทั้งสองฝั่ง = จบการต่อสู้แล้วโจมตีต่อได้แม้เสื่อมสภาพ (ตัวละครั้งเดียวต่อเทิร์น)', () => {
     let s = setup();
     const a = put(s, 'p1', SAGITTO, 1);
     const b = put(s, 'p1', SAGITTO, 1);
-    const im = imagineOn(s, a, 'right', 'ซูเปอร์-เทพมารเพลิง');
+    const im = imagineOn(s, a, 'right', 'สุดยอด-เทพมารอัคคี');
     s.cards[im]!.imagine = { right: a, left: b };
     s.cards[b]!.braves.push(im);
     const bp = currentBp(s, db, a);
@@ -239,11 +239,11 @@ describe('BS29 แดง', () => {
     expect(s.attackAgain?.cardId).toBe(b);
   });
 
-  it('ซูเปอร์-เทพมารเพลิง Double Drive: ผู้รวมร่างอีกฝั่งออกจากสนามระหว่างการต่อสู้ = จบการต่อสู้แล้วไม่ได้โจมตีต่อ (ตรวจตอนจบการต่อสู้ · ผู้เล่นแจ้ง 86.8.11)', () => {
+  it('สุดยอด-เทพมารอัคคี Double Drive: ผู้รวมร่างอีกฝั่งออกจากสนามระหว่างการต่อสู้ = จบการต่อสู้แล้วไม่ได้โจมตีต่อ (ตรวจตอนจบการต่อสู้ · ผู้เล่นแจ้ง 86.8.11)', () => {
     let s = setup();
     const a = put(s, 'p1', SAGITTO, 1);
     const b = put(s, 'p1', SAGITTO, 1);
-    const im = imagineOn(s, a, 'right', 'ซูเปอร์-เทพมารเพลิง');
+    const im = imagineOn(s, a, 'right', 'สุดยอด-เทพมารอัคคี');
     s.cards[im]!.imagine = { right: a, left: b };
     s.cards[b]!.braves.push(im);
     s = resolve(attack(s, a));
@@ -256,10 +256,10 @@ describe('BS29 แดง', () => {
     expect(s.attackAgain).toBeUndefined();
   });
 
-  it('ซูเปอร์-เทพมารเพลิง: ไม่ครบสองฝั่ง = ไม่ได้โจมตีต่อ', () => {
+  it('สุดยอด-เทพมารอัคคี: ไม่ครบสองฝั่ง = ไม่ได้โจมตีต่อ', () => {
     let s = setup();
     const a = put(s, 'p1', SAGITTO, 1);
-    imagineOn(s, a, 'right', 'ซูเปอร์-เทพมารเพลิง');
+    imagineOn(s, a, 'right', 'สุดยอด-เทพมารอัคคี');
     s = finishBattle(resolve(attack(s, a)));
     expect(s.attackAgain).toBeUndefined();
     expect(() => act(s, { type: 'declareAttack', player: 'p1', attackerId: a })).toThrow();
@@ -356,7 +356,7 @@ describe('BS29 แดง', () => {
     let s = setup();
     put(s, 'p1', ALTAR, 1);
     const host = put(s, 'p2', SAGITTO, 1);
-    const im = imagineOn(s, host, 'right', 'ซูเปอร์-เทพมารเพลิง');
+    const im = imagineOn(s, host, 'right', 'สุดยอด-เทพมารอัคคี');
     expect(s.cards[im]).toBeTruthy();
     expect(currentBp(s, db, host)).toBe(12000);
   });
@@ -1017,7 +1017,7 @@ const RAICHO = no('ปีกใหญ่ทองคำ ไลโชกุส');
 const NO9 = no('No.9 ฮอร์สเชสต์นัททรี');
 const THUNDER = no('อัลติเมทธันเดอร์โบลต์');
 const INFERNAL = no('อินเฟอร์นัลวินด์');
-const FUUJIN = no('ซูเปอร์-เทพมารลม');
+const FUUJIN = no('สุดยอด-เทพมารวายุ');
 const KAGERO = no('ผู้สำรวจลมนรก คาเงโร่-ซีคเกอร์'); // อัลติเมทคอสต์ 3 Lv3 คอร์ 1 BP5000 (ไม่มีเอฟเฟกต์ตอนโจมตี)
 const DANDE = no('แดนเดอแรบบิท');
 const COROCORN = no('โคโรคอร์น');
@@ -1272,17 +1272,17 @@ describe('BS29 เขียว', () => {
     expect(s.cards[u2]!.cores).toHaveLength(4);
   });
 
-  it('ซูเปอร์-เทพมารลม: โจมตี = คู่แข่งสั่งใช้เบิร์สไม่ได้ · Double Drive [จักรพรรดิเทพ] = ใช้การ์ดในมือไม่ได้ด้วย', () => {
+  it('สุดยอด-เทพมารวายุ: โจมตี = คู่แข่งสั่งใช้เบิร์สไม่ได้ · Double Drive [จักรพรรดิเทพ] = ใช้การ์ดในมือไม่ได้ด้วย', () => {
     let s = setup();
     const host = put(s, 'p1', CANCERD, 1);
-    imagineOn(s, host, 'right', 'ซูเปอร์-เทพมารลม');
+    imagineOn(s, host, 'right', 'สุดยอด-เทพมารวายุ');
     s = resolve(attack(s, host));
     expect(s.battle?.noBurst).toBeTruthy();
     expect(s.battle?.noHandFlash).toBeFalsy();
     s = setup();
     const h1 = put(s, 'p1', CANCERD, 1);
     const h2 = put(s, 'p1', CANCERD, 1);
-    const im = imagineOn(s, h1, 'right', 'ซูเปอร์-เทพมารลม');
+    const im = imagineOn(s, h1, 'right', 'สุดยอด-เทพมารวายุ');
     (s.cards[im]!.imagine as { left?: string }).left = h2;
     s.cards[h2]!.braves.push(im);
     s = resolve(attack(s, h1));
@@ -1910,7 +1910,7 @@ describe('Ultra Shield ของผู้รวมร่างกันเอฟ
     const b = put(s, 'p1', DARIU, 1);
     // เทพมารมายาฝั่งขวาบน a ให้ Shield ขาว · เบรฟฝั่งซ้ายบน b = ไม่มี Shield ขาว
     const im = imagineOn(s, a, 'right', 'เทพมารมายา');
-    const other = imagineOn(s, b, 'left', 'ซูเปอร์-เทพมารเพลิง');
+    const other = imagineOn(s, b, 'left', 'สุดยอด-เทพมารอัคคี');
     const foe = put(s, 'p2', CHRIS, 1);
     queue(s, 'p2', foe, [{ do: 'bounceOpponentBrave' }]);
     const u = run(s);

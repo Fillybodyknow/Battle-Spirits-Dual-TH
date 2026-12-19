@@ -3,13 +3,13 @@
  * ขึ้นเว็บการ์ดชุดใหม่ = แทนที่ version / title / cardNos ด้วยของรอบนั้น (ดู CLAUDE.md)
  */
 /** ชุดการ์ดที่เปิดให้เล่นในอัปเดตล่าสุด (ชุดในเกม → ชื่อที่ผู้เล่นเห็น = ต้นรหัสที่พิมพ์บนการ์ด) · แบนเนอร์ข่าวหน้าแรกมีสไลด์ละชุด · ตัวกรอง "การ์ดใหม่" นับการ์ดทุกใบในชุดเหล่านี้ */
-export const NEW_BOXES: { set: string; title: string }[] = [{ set: 'BSC05', title: 'BSC28 ดีว่า (+ โปรโม LM16 / PB16)' }];
+export const NEW_BOXES: { set: string; title: string }[] = [{ set: 'BSC06', title: 'BSC25 อิมาจินเบรฟ' }];
 
 export const NEW_CARDS = {
-  version: '86.8.4',
+  version: '86.13.0',
   /** หัวข้อ (ตัวกรองหน้าจัดเด็ค) */
-  title: 'BSC28 ดีว่า + โปรโม BSC29 / LM16 / PB16',
-  /** การ์ดใหม่ที่ไม่ได้อยู่ในชุดของ NEW_BOXES: โปรโม Accel สิบมงกุฎ (ชุด BS28) + เทพมารแสง (ชุด BS29) */
-  cardNos: ['BSC29-P001', 'BSC29-P002', 'BSC29-P003', 'LM16-P01', 'LM16-P02', 'LM16-P03', 'PB16-XDD01'] as string[],
+  title: 'BSC25 อิมาจินเบรฟ',
+  /** การ์ดใหม่ที่ไม่ได้อยู่ในชุดของ NEW_BOXES */
+  cardNos: [] as string[],
   sets: NEW_BOXES.map((b) => b.set),
 };

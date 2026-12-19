@@ -3641,7 +3641,7 @@ interface Store {
 
 // ---------------------------------------------------------------- เล่นออนไลน์
 
-export type Screen = 'home' | 'lobby' | 'decks' | 'mydeck' | 'builder' | 'game' | 'solo';
+export type Screen = 'home' | 'lobby' | 'decks' | 'mydeck' | 'builder' | 'game' | 'solo' | /** ทดลองเปิดซอง (dev + ?packs) */ 'packs';
 
 function loadName(): string {
   try {
@@ -5836,7 +5836,7 @@ export const useGame = create<Store>((set, get) => {
         dispatch({ type: 'declareBlock', player: card.owner, blockerId: cardId });
         return;
       }
-      // Double Drive (ซูเปอร์-เทพมารเพลิง): ตัวที่โจมตีต่อได้อีกครั้งเสื่อมสภาพอยู่ = คลิกโจมตีได้ (ผู้เล่นแจ้ง 86.8.9: ฟอร์มูล่ากดโจมตีต่อไม่ได้)
+      // Double Drive (สุดยอด-เทพมารอัคคี): ตัวที่โจมตีต่อได้อีกครั้งเสื่อมสภาพอยู่ = คลิกโจมตีได้ (ผู้เล่นแจ้ง 86.8.9: ฟอร์มูล่ากดโจมตีต่อไม่ได้)
       const again = state.attackAgain?.cardId === cardId && state.attackAgain.turn === state.turn;
       if (card.state !== 'refresh' && !again) return;
       if (state.phase === 'attack' && !state.battle && card.owner === state.turnPlayer) {

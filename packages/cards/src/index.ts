@@ -116,6 +116,8 @@ import bsc04 from '../data/bsc04.json';
 import { BSC04_SCRIPTS } from '../data/bsc04-scripts';
 import bsc05 from '../data/bsc05.json';
 import { BSC05_SCRIPTS } from '../data/bsc05-scripts';
+import bsc06 from '../data/bsc06.json';
+import { BSC06_SCRIPTS } from '../data/bsc06-scripts';
 import { attachScripts } from './abilities';
 import { createCardDatabase, type CardDatabase } from './database';
 import type { DeckEntry } from './deck';
@@ -200,6 +202,7 @@ export function loadAllCards(): CardDatabase {
     ...loadBSC03Cards().all(),
     ...loadBSC04Cards().all(),
     ...loadBSC05Cards().all(),
+    ...loadBSC06Cards().all(),
     ...loadBS18Cards().all(),
     ...loadBS19Cards().all(),
     ...loadBS20Cards().all(),
@@ -439,6 +442,11 @@ export function loadBSC03Cards(): CardDatabase {
 /** การ์ดชุด BSC05 (การ์ด "ชุด: BSC05" = ต้นรหัส BSC28 ใน assets/files/cards/ + data/bsc05-scripts.ts) */
 export function loadBSC05Cards(): CardDatabase {
   return createCardDatabase(attachScripts(bsc05, BSC05_SCRIPTS));
+}
+
+/** การ์ดชุด BSC06 (การ์ด "ชุด: BSC06" = ต้นรหัส BSC25 ใน assets/files/cards/ + data/bsc06-scripts.ts) */
+export function loadBSC06Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(bsc06, BSC06_SCRIPTS));
 }
 
 /** การ์ดชุด BSC04 (การ์ด "ชุด: BSC04" = ต้นรหัส BSC18 ใน assets/files/cards/ + data/bsc04-scripts.ts) */
