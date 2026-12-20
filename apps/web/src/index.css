@@ -1138,6 +1138,24 @@ html.touch-ui textarea {
   -webkit-user-select: text;
   user-select: text;
 }
+/* ปุ่มบนจอสัมผัส (touch.ts ตั้ง --tap = px ที่เท่ากับ ~44px บนจอจริง) · คอมไม่โดน */
+/* เมนูของการ์ด / แผงตัวเลือก / ปุ่มข้างจอ: กล่องถูกขยายด้วย zoom อยู่แล้ว เหลือความสูงขั้นต่ำ + เว้นระยะกันกดผิดปุ่ม */
+html.touch-ui [data-touch-menu] { gap: 7px; }
+html.touch-ui [data-touch-menu] button,
+html.touch-ui [data-touch-panel] button { min-height: 40px; }
+html.touch-ui [data-touch-dock] > button { width: 100%; min-height: 46px; justify-content: center; text-align: center; padding-inline: 6px; text-wrap: balance; }
+html.touch-ui [data-touch-dock] > button:not([data-tutorial='phase-btn']) { font-size: 12.5px; }
+/* ปุ่มในแถบกลาง (ไม่มีที่ว่างข้างกระดาน เช่น iPad) */
+html.touch-ui [data-prompt-bar] .btn-row > button,
+html.touch-ui [data-prompt-bar] [data-tutorial='phase-btn'] { min-height: 56px; padding-inline: 20px; font-size: 17px; }
+/* ป้ายเทิร์น: รูปเท่าเดิม พื้นที่แตะกว้างขึ้นรอบป้าย */
+html.touch-ui [data-tutorial='turn-badge']::after { content: ''; position: absolute; inset: calc((60px - var(--tap, 60px)) / 2); }
+/* แผงจ่ายคอสต์ / อัญเชิญ */
+html.touch-ui [data-tutorial='play-panel'] button,
+html.touch-ui [data-summon-panel] button { min-height: calc(var(--tap, 40px) * 0.85); min-width: calc(var(--tap, 40px) * 0.85); font-size: max(13px, calc(var(--tap, 40px) * 0.19)); }
+html.touch-ui [data-touch-close] { min-width: var(--tap, 44px); min-height: var(--tap, 44px); font-size: 1.6rem; }
+/* มือมุมขวาล่าง: ปุ่มมุมซ้ายบนมีถึง 8 ปุ่ม = เล็กลงให้ไม่ทับสนาม */
+html.touch-ui [data-toolbar-docked] { --icon: 56px; }
 @keyframes rotate-hint { 0%, 20% { transform: rotate(0deg); } 50%, 70% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
 
 /* ================================================================ ตั้งค่ากราฟิก (gfx.ts: คลาส gfx-* บน <html>) */

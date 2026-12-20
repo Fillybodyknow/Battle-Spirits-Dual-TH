@@ -6,6 +6,7 @@ import { autoRenderer, markNewgenTipSeen, setRenderer, useGfx } from '../gfx';
 import { type CSSProperties, createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
+import { useCardMenuStyle } from '../touch';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
 import { nexusSpiritOf, accelCostDef, accelFreeSource, accelUsable, exhaustPaySources, millCostReduceAb, oppReservePaySource, isImagine, imagineOptions, imagineSide, burstSetDone, quickAbility, fieldCost, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId, adventUsable, adventTargets, quickSummonExhaust, summonDestroyReduce } from '@bs/engine';
@@ -139,21 +140,20 @@ function BraveMenu({ braveId, anchor, onClose, fromHost }: { braveId: string; an
   const imagine = isImagine(db.get(card.cardNo));
   const sideTh = (x: 'right' | 'left') => (x === 'right' ? t('ขวา') : t('ซ้าย'));
   const imOpts = imagine ? imagineOptions(state, db, braveId) : [];
+  const menuStyle = useCardMenuStyle(menuRef, rect, 240, !!rect && rect.top + rect.height / 2 < window.innerHeight / 2);
   const runImagine = (hostId: string | null, side?: 'right' | 'left') => {
     onClose();
     const last = hostId === null && !!card.imagine && !(card.imagine.right && card.imagine.left);
     dispatch({ type: 'brave', player: card.owner, braveId, hostId, ...(side ? { side } : {}), ...(hostId === null && fromHost ? { from: fromHost } : {}), ...(last && placement ? { placement } : {}) });
   };
   if (!rect) return null;
-  const cx = Math.min(Math.max(rect.left + rect.width / 2, 120), window.innerWidth - 120);
-  const below = rect.top + rect.height / 2 < window.innerHeight / 2;
-  const pos: React.CSSProperties = below ? { top: rect.bottom + 10 } : { bottom: window.innerHeight - rect.top + 10 };
   return createPortal(
     <div
       ref={menuRef}
       data-brave-menu={braveId}
-      className="fixed z-[65] flex w-[15rem] -translate-x-1/2 flex-col gap-1 rounded-lg border border-emerald-300/60 bg-slate-900/95 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.7)]"
-      style={{ left: cx, ...pos, animation: 'fx-fade-in 0.15s ease-out both' }}
+      data-touch-menu
+      className="fixed z-[65] flex flex-col gap-1 rounded-lg border border-emerald-300/60 bg-slate-900/95 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.7)]"
+      style={{ ...menuStyle, animation: 'fx-fade-in 0.15s ease-out both' }}
       onClick={(e) => e.stopPropagation()}
     >
       <span className="px-1 text-[11px] font-bold text-emerald-300">{cardName(db.get(card.cardNo))}</span>
@@ -252,11 +252,8 @@ function FlashMenu({ cardId, anchor, onClose }: { cardId: string; anchor: React.
     return () => document.removeEventListener('pointerdown', down, true);
   }, [anchor, onClose]);
 
+  const menuStyle = useCardMenuStyle(menuRef, rect, 272, !!rect && rect.top + rect.height / 2 < window.innerHeight / 2);
   if (!rect) return null;
-  // ไม่ให้ล้นขอบจอซ้าย/ขวา (กว้าง 17rem = 272px)
-  const cx = Math.min(Math.max(rect.left + rect.width / 2, 144), window.innerWidth - 144);
-  const below = rect.top + rect.height / 2 < window.innerHeight / 2;
-  const pos: React.CSSProperties = below ? { top: rect.bottom + 10 } : { bottom: window.innerHeight - rect.top + 10 };
   const run = (source: number, from: string) => {
     onClose();
     hover(null);
@@ -267,8 +264,9 @@ function FlashMenu({ cardId, anchor, onClose }: { cardId: string; anchor: React.
     <div
       ref={menuRef}
       data-flash-menu={cardId}
-      className="fixed z-[65] flex w-[17rem] -translate-x-1/2 flex-col gap-1 rounded-xl border border-cyan-300/70 bg-slate-900/95 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.7)]"
-      style={{ left: cx, ...pos, animation: 'fx-fade-in 0.15s ease-out both' }}
+      data-touch-menu
+      className="fixed z-[65] flex flex-col gap-1 rounded-xl border border-cyan-300/70 bg-slate-900/95 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.7)]"
+      style={{ ...menuStyle, animation: 'fx-fade-in 0.15s ease-out both' }}
     >
       <div className="flex items-center gap-1 px-1 text-[11px] font-black text-cyan-300">
         <Bolt />
@@ -329,8 +327,8 @@ function FlashMenu({ cardId, anchor, onClose }: { cardId: string; anchor: React.
       </div>
       {/* หัวลูกศรชี้ไปที่การ์ด */}
       <span
-        className={`absolute h-3 w-3 -translate-x-1/2 rotate-45 bg-slate-900 ${below ? '-top-[7px] border-t border-l' : '-bottom-[7px] border-r border-b'} border-cyan-300/70`}
-        style={{ left: `calc(50% + ${rect.left + rect.width / 2 - cx}px)` }}
+        className={`absolute h-3 w-3 -translate-x-1/2 rotate-45 bg-slate-900 ${rect.top + rect.height / 2 < window.innerHeight / 2 ? '-top-[7px] border-t border-l' : '-bottom-[7px] border-r border-b'} border-cyan-300/70`}
+        style={{ left: `${(rect.left + rect.width / 2) / Number(menuStyle.zoom ?? 1) - Number(menuStyle.left ?? 0)}px` }}
       />
     </div>,
     portalRoot(),
@@ -2899,7 +2897,8 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
                 e.stopPropagation();
                 o.run();
               }}
-              className="rounded bg-yellow-300 px-2 py-1 text-sm font-semibold text-slate-900 hover:bg-yellow-200"
+              // [Flash] = ฟ้า (สีเดียวกับ Flash ทั้งเกม) แยกจาก [Main] = เหลือง กันกดสลับ (ผู้เล่นรายงาน 2026-12-20)
+              className={`rounded px-2 py-1 text-sm font-semibold text-slate-900 ${o.label.includes('Flash') ? 'bg-cyan-300 hover:bg-cyan-200' : 'bg-yellow-300 hover:bg-yellow-200'}`}
             >
               {o.label}
             </button>
@@ -2952,15 +2951,17 @@ function HandMenuPortal({ anchor, below, children }: { anchor: React.RefObject<H
     loop();
     return () => cancelAnimationFrame(raf);
   }, [anchor]);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuStyle = useCardMenuStyle(menuRef, rect, Math.max(rect?.width ?? 0, 136), below, 16);
   if (!rect) return null;
-  const w = Math.max(rect.width, 136);
-  const left = Math.min(Math.max(rect.left + rect.width / 2 - w / 2, 8), window.innerWidth - w - 8);
   return createPortal(
     <div
+      ref={menuRef}
       data-tutorial="hand-menu"
+      data-touch-menu
       onClick={(e) => e.stopPropagation()}
       className="fixed z-[66] flex flex-col gap-1 rounded-lg border border-yellow-300/60 bg-slate-900 p-1.5 shadow-xl"
-      style={{ left, width: w, ...(below ? { top: rect.bottom + 16 } : { bottom: window.innerHeight - rect.top + 16 }) }}
+      style={menuStyle}
     >
       {children}
     </div>,
@@ -3003,6 +3004,8 @@ const HandScrollCtx = createContext<{ claimDrag: () => boolean } | null>(null);
 
 /** เว้นขอบซ้าย/ขวาของหน้าต่างมือ ไม่ให้ทับป้ายผู้เล่นและปุ่มมุมจอ · หน้าต่างแคบสุดเท่านี้ (จอเล็กยอมทับมุมเล็กน้อย) */
 const HAND_SIDE = 290;
+/** จอสัมผัส: ปุ่มมุมขวาล่างใหญ่ขึ้น (--corner) = เว้นกว้างขึ้นตาม */
+const handSide = () => Math.max(HAND_SIDE, (parseFloat(document.documentElement.style.getPropertyValue('--corner')) || 0) * 4 + 44);
 /**
  * 2VS2: พัดมือแบ่งครึ่งจอ เว้นที่ป้ายผู้เล่น/ปุ่มมุมจอ
  * ล่าง: เรา = ซ้าย (เว้นป้ายผู้เล่นมุมซ้ายล่าง) · เพื่อน = ขวา (เว้นปุ่มมุมขวาล่าง) · บน: คู่แข่ง 2 = ซ้าย (เว้นปุ่มมุมซ้ายบน) · คู่แข่ง 1 = ขวา (เว้นป้ายคู่แข่ง)
@@ -3119,7 +3122,7 @@ export function HandFan({
       const card = first.offsetWidth;
       const step = kids.length > 1 ? (kids[1] as HTMLElement).offsetLeft - first.offsetLeft : card;
       // 2VS2: พัดกินครึ่งจอ เว้นขอบแค่นิดเดียว
-      const win = split ? outer.clientWidth - 40 : Math.min(outer.clientWidth, Math.max(HAND_MIN_WINDOW, outer.clientWidth - HAND_SIDE * 2));
+      const win = split ? outer.clientWidth - 40 : Math.min(outer.clientWidth, Math.max(HAND_MIN_WINDOW, outer.clientWidth - handSide() * 2));
       const row = last.offsetLeft + last.offsetWidth - first.offsetLeft;
       // โหมดเลือกการ์ด: คำนวณการซ้อนเพิ่มจากความยาวแถวแบบไม่ซ้อนเพิ่ม · การ์ดยังเห็นอย่างน้อย 40px ต่อใบ (เกินนั้นค่อยเลื่อน)
       if (fit && kids.length > 1) {

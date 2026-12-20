@@ -37,7 +37,7 @@ import { playOptions } from './Board';
 import { useHeld } from './useHeld';
 import { CardInfoButton, ChainTracker, FAN_ZONE, fanZoneOf, RevealFan, type FanZone } from './Fx';
 import { burstDeclineIndex, useQuickDecline } from './QuickDecline';
-import { useLastInputTouch } from '../touch';
+import { useCardMenuStyle, useLastInputTouch, useTouchZoom } from '../touch';
 import { BTN, Modal } from './Modal';
 import { usePrefs } from '../prefs';
 import { panelStyle } from './PlayDialog';
@@ -614,6 +614,15 @@ export function PromptBar() {
   useQuickDecline(mine && !blocking ? quick : null);
 
   // ---- แผงกาง: ตัวเลือกแบบปุ่ม / ปุ่มเยอะ = กางเอง · ข้อความถูกตัด = กดที่คำถามเพื่อกาง
+  // จอสัมผัส: ปุ่มของแถบไปอยู่ข้างจอเมื่อมีที่ว่าง (TouchDock)
+  const barRef = useRef<HTMLDivElement>(null);
+  const dockW = useTouchDock(barRef);
+  const docked = dockW > 0;
+  const touchZoom = useTouchZoom();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [barRect, setBarRect] = useState<DOMRect | null>(null);
+  /** จอสัมผัส: แผงกางลอยเหนือการ์ดในมือ (ในกระดานโดนพัดมือบัง + ถูกย่อซ้ำ) */
+  const inTouchLayer = (panel: React.ReactElement) => (touchZoom > 1 ? createPortal(panel, portalRoot()) : panel);
   const titleRef = useRef<HTMLSpanElement>(null);
   const detailRef = useRef<HTMLSpanElement>(null);
   const [truncated, setTruncated] = useState(false);
@@ -637,6 +646,9 @@ export function PromptBar() {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const canExpand = mine && !blocking && (actionsInPanel || truncated);
   const panelOpen = canExpand && (actionsInPanel ? hiddenKey !== panelKey : openKey === panelKey);
+  useLayoutEffect(() => {
+    if (panelOpen && touchZoom > 1) setBarRect(barRef.current?.getBoundingClientRect() ?? null);
+  }, [panelOpen, panelKey, touchZoom]);
   const togglePanel = () => {
     if (!canExpand) return;
     if (panelOpen) {
@@ -656,6 +668,7 @@ export function PromptBar() {
   const actorBelow = actor ? actor === bottom : true;
   const dropDown = towardActor ? actorBelow : !actorBelow;
   const tagStyle = tag ? TAGS[tag] : null;
+  const touchPanel = useCardMenuStyle(panelRef, barRect, Math.min(600, (barRect?.width ?? 600) / touchZoom), dropDown, 6);
 
   /** แถบ: ปุ่มรอง (เทา) อยู่ซ้ายป้ายเทิร์น · ปุ่มหลัก/คำแนะนำอยู่ขวาป้ายเทิร์น */
   const sideActions = actions.filter((a) => a.kind !== 'primary');
@@ -694,7 +707,8 @@ export function PromptBar() {
   const waitVisible = !!waitCard && !(state.players[waitCard.owner].hand.includes(waitSource!) && hiddenFrom(useGame.getState(), waitCard.owner) && !(state.shownCards ?? []).includes(waitSource!));
 
   return (
-    <div className="relative">
+    <div ref={barRef} data-prompt-bar className="relative">
+      {docked && <TouchDock width={dockW} phase={phaseBtn} actions={[...(actionsInPanel ? (panelOpen ? [] : [{ key: 'openPanel', label: t('ดูตัวเลือก'), onClick: togglePanel, kind: 'primary', disabled: false } as PromptAction]) : [...sideActions, ...mainActions]), ...(fanBtn ? [fanBtn] : [])]} renderBtn={renderBtn} />}
       {/* แถบบางบรรทัดเดียวบนเส้นกลางกระดาน */}
       <div
         className={`hud-panel flex flex-col gap-1 rounded-xl py-1 pr-1.5 pl-3 ${highlight && tagStyle ? tagStyle.ring : ''}`}
@@ -771,17 +785,17 @@ export function PromptBar() {
               )}
             </div>
             {/* ปุ่มรอง (ไม่ใช้ / ยกเลิก / ย้อนกลับ) ชิดป้ายเทิร์นด้านซ้าย */}
-            {!actionsInPanel && sideActions.length > 0 && <div className="btn-row flex shrink-0 gap-1.5">{sideActions.map((a) => renderBtn(a))}</div>}
+            {!actionsInPanel && !docked && sideActions.length > 0 && <div className="btn-row flex shrink-0 gap-1.5">{sideActions.map((a) => renderBtn(a))}</div>}
           </div>
           {/* ช่องของป้ายเทิร์น (ป้ายวางทับกึ่งกลาง): เส้นคั่นที่ขอบซ้าย/ขวาของช่อง ระยะเท่ากันทั้งสองข้าง */}
           {/* กว้าง 106 + px 6: ปุ่ม→เส้น = เส้น→ป้าย = 16px (ป้ายตาเรา 60px) */}
           <div className="flex w-[106px] shrink-0 items-center justify-between px-1.5">
-            {!actionsInPanel && sideActions.length > 0 ? <BarDivider /> : <span />}
-            {fanBtn || (!actionsInPanel && mainActions.length > 0) ? <BarDivider /> : <span />}
+            {!docked && !actionsInPanel && sideActions.length > 0 ? <BarDivider /> : <span />}
+            {!docked && (fanBtn || (!actionsInPanel && mainActions.length > 0)) ? <BarDivider /> : <span />}
           </div>
           {/* ปุ่มหลักชิดป้ายเทิร์นด้านขวา (สายตาอยู่กลางจอ) · Chain ของคู่แข่ง / ปุ่มจบสเต็ปอยู่ขวาสุด */}
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            {(fanBtn || (!actionsInPanel && mainActions.length > 0)) && (
+            {!docked && (fanBtn || (!actionsInPanel && mainActions.length > 0)) && (
               <div className="btn-row flex min-w-0 gap-1.5">
                 {fanBtn && renderBtn(fanBtn)}
                 {!actionsInPanel && mainActions.map((a) => renderBtn(a))}
@@ -790,22 +804,25 @@ export function PromptBar() {
             <span className="flex-1" />
             <ChainTracker side="opp" />
             <AutoPill />
-            <PhaseButton btn={phaseBtn} />
+            {!docked && <PhaseButton btn={phaseBtn} />}
           </div>
           <TurnBadge />
         </div>
       </div>
 
       {/* แผงกาง: ลอยทับกระดาน ไปทางฝั่งของคนที่ต้องตัดสินใจ */}
-      {panelOpen && (
+      {panelOpen && inTouchLayer(
         <div
-          className={`absolute left-1/2 z-40 w-[min(600px,92%)] -translate-x-1/2 rounded-xl border-2 bg-slate-950/95 p-3 shadow-[0_12px_40px_rgba(0,0,0,0.7)] ${
+          ref={panelRef}
+          data-touch-panel
+          className={`${touchZoom > 1 ? 'fixed z-[46]' : 'absolute left-1/2 z-40 w-[min(600px,92%)] -translate-x-1/2'} rounded-xl border-2 bg-slate-950/95 p-3 shadow-[0_12px_40px_rgba(0,0,0,0.7)] ${
             tagStyle ? tagStyle.border : 'border-slate-500'
-          } ${dropDown ? 'top-full mt-1.5' : 'bottom-full mb-1.5'}`}
-          style={{ animation: 'fx-chain-pop 0.2s ease-out both' }}
+          } ${touchZoom > 1 ? '' : dropDown ? 'top-full mt-1.5' : 'bottom-full mb-1.5'}`}
+          style={{ animation: 'fx-chain-pop 0.2s ease-out both', ...(touchZoom > 1 ? touchPanel : {}) }}
         >
           <div className="flex gap-3">
-            {sourceDef && (
+            {/* มือถือ: ไม่แสดงภาพการ์ดในแผง = แผงเตี้ยลง เห็นสนามมากขึ้น (ชื่อการ์ดอยู่บรรทัดบน) */}
+            {sourceDef && !docked && (
               <div className="h-28 w-20 shrink-0">
                 <CardFace def={sourceDef} size="xs" />
               </div>
@@ -992,6 +1009,47 @@ function AutoPill() {
   );
 }
 
+/**
+ * จอสัมผัสที่มีที่ว่างข้างกระดาน (มือถือแนวนอน): ปุ่มของแถบกลาง (PASS / ยืนยัน / ไม่ใช้ …) ย้ายมาเป็นปุ่มใหญ่ข้างขวาใต้นิ้วโป้ง
+ * (ผู้เล่นรายงาน 2026-12-20: ปุ่มเล็ก กดผิด · วัดจริง PASS บนมือถือสูงแค่ ~12px) · ไม่มีที่ว่าง (iPad) = ปุ่มในแถบเดิมสูงขึ้น (index.css)
+ * PASS / จบสเต็ป อยู่ล่างสุด เว้นห่างจากปุ่มอื่น = ไม่กดพลาด
+ */
+const DOCK_MIN = 230;
+function useTouchDock(bar: React.RefObject<HTMLDivElement | null>): number {
+  const zoom = useTouchZoom();
+  const [w, setW] = useState(0);
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (!el || zoom <= 1) return setW(0);
+    const measure = () => {
+      const free = window.innerWidth - el.getBoundingClientRect().right - 24;
+      setW(free >= DOCK_MIN ? Math.round(Math.min(free, 340)) : 0);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [bar, zoom]);
+  return w;
+}
+function TouchDock({ width, phase, actions, renderBtn }: { width: number; phase: PhaseBtn; actions: PromptAction[]; renderBtn: (a: PromptAction, wide?: boolean) => React.ReactNode }) {
+  const zoom = useTouchZoom();
+  if (!phase && actions.length === 0) return null;
+  return createPortal(
+    <div data-touch-dock className="fixed z-[44] flex flex-col gap-2.5" style={{ zoom, width: width / zoom, right: 12 / zoom, bottom: `calc((var(--corner, 48px) + 34px) / ${zoom})` }}>
+      {actions.map((a) => renderBtn(a, true))}
+      {phase && actions.length > 0 && <span className="h-1.5" />}
+      <PhaseButton btn={phase} />
+    </div>,
+    portalRoot(),
+  );
+}
+
+type PhaseBtn = { label: string; sub: string; onClick: () => void; shortcut?: true } | null;
 function PhaseButton({ btn }: { btn: { label: string; sub: string; onClick: () => void; shortcut?: true } | null }) {
   if (!btn) return null;
   return (
@@ -1294,7 +1352,7 @@ export function SummonPanel() {
   const style = panelStyle(c.player, 288, 150);
   return (
     <div className="pointer-events-none fixed inset-y-0 left-0 right-[var(--sidebar)] z-[38]">
-      <div className="hud-panel pointer-events-auto absolute flex w-72 gap-2.5 rounded-xl p-2.5" style={style}>
+      <div data-summon-panel className="hud-panel pointer-events-auto absolute flex w-72 gap-2.5 rounded-xl p-2.5" style={style}>
         <SummonCoreDetail state={state} cardId={cardId} selected={selected} min={min} pay={pay} tax={tax} />
       </div>
     </div>

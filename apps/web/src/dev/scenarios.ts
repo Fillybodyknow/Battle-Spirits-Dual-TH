@@ -373,6 +373,28 @@ const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
       for (let i = 0; i < 4; i++) hand('p2', FILLER);
     },
   },
+  touch: {
+    // ตรวจขนาดปุ่มบนจอสัมผัส: เมจิค [Main]/[Flash] ในมือ + สปิริตที่กดใช้ Flash ได้ + เบรฟ/อิมาจินบนสนาม
+    title: 'ปุ่มบนจอสัมผัส (เมจิค Main/Flash · Flash บนสนาม · เบรฟ)',
+    setup: (s, put, hand) => {
+      put('p1', 'ขุนพลมังกรป่าเถื่อน ฮะกุนดราก้อน', 3);
+      put('p1', 'ฮานุรุกามะ', 1);
+      put('p1', 'ซามูไร-ดราก้อน', 3, { soul: true });
+      put('p1', 'เทพมารอัคคี', 1);
+      hand('p1', 'โซลดรอว์');
+      hand('p1', 'ดับเบิ้ลดรอว์');
+      hand('p1', 'มังกรดาบแดง เดอะ-ฮีท');
+      put('p2', 'ขุนพลมังกรป่าเถื่อน ฮะกุนดราก้อน', 3);
+      put('p2', 'ซามูไร-ดราก้อน', 3);
+      hand('p2', 'โซลดรอว์');
+      for (const p of ['p1', 'p2'] as const)
+        for (let i = 0; i < 14; i++) {
+          const id = `sc-core-${++seq}`;
+          s.cores[id] = { id, owner: p, isSoul: false };
+          s.players[p].reserve.push(id);
+        }
+    },
+  },
   brave: {
     title: 'เบรฟ + อิมาจิน: อัญเชิญรวมร่าง / สวม / ถอด (แอนิเมชัน)',
     setup: (s, put, hand) => {

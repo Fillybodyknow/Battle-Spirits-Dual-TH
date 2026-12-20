@@ -4,7 +4,7 @@
  *  - กดค้างการ์ด (สนาม / มือ / Brave) = เปิดรายละเอียดการ์ดค้างไว้ (แทนการเอาเมาส์ชี้) และไม่นับเป็นการแตะ
  *  - จำว่าการกดล่าสุดมาจากนิ้วหรือเมาส์ (แผงรายละเอียดไม่ตามการ "ชี้" ที่เบราว์เซอร์จำลองจากการแตะ)
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState, type CSSProperties, type RefObject } from 'react';
 import type { PlayerId } from '@bs/engine';
 import { hiddenFrom, useGame } from './store';
 
@@ -89,10 +89,67 @@ function inspectable(el: Element): string | null {
   return id;
 }
 
+/**
+ * ขนาดปุ่มบนจอสัมผัส (ผู้เล่นขอ + เจ้าของโปรเจกต์เห็นด้วย 2026-12-20): หน้าเกมถูกย่อทั้งหน้าให้พอดีจอ (มือถือ ~0.45 · iPad ~0.9)
+ * ปุ่มขนาดคงที่จึงเหลือไม่กี่มิลลิเมตร → คูณกลับด้วยอัตราย่อจริงของเครื่องนั้น · คอม (เมาส์) = 1 ไม่เปลี่ยน
+ * ตัวแปร CSS บน <html>: --tap (px ของหน้าเว็บที่เท่ากับ ~44px บนจอจริง) · --corner / --icon (ปุ่มมุมจอ) · กฎอยู่ใน index.css หัวข้อ "ปุ่มบนจอสัมผัส"
+ */
+let zoomNow = 1;
+const zoomListeners = new Set<() => void>();
+const clampN = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+function measureTouch(): void {
+  const el = document.documentElement;
+  if (!isCoarsePointer()) return;
+  const vv = window.visualViewport;
+  // ความกว้างจอจริง ÷ ความกว้างหน้าเว็บ (width × scale คงที่แม้ถ่างนิ้วซูม) · เครื่องที่ใช้ zoom สำรอง (index.html) innerWidth แปลงเป็นหน้าเว็บให้แล้ว
+  const real = vv ? vv.width * vv.scale : window.innerWidth;
+  const k = clampN(Math.min(real, Math.max(screen.width, screen.height)) / Math.max(1, window.innerWidth), 0.3, 1);
+  el.style.setProperty('--tap', `${Math.round(clampN(44 / k, 46, 100))}px`);
+  el.style.setProperty('--corner', `${Math.round(clampN(40 / k, 48, 88))}px`);
+  el.style.setProperty('--icon', `${Math.round(clampN(33 / k, 42, 72))}px`);
+  const z = Math.round(clampN(0.95 / k, 1.2, 2.1) * 100) / 100;
+  if (z === zoomNow) return;
+  zoomNow = z;
+  zoomListeners.forEach((fn) => fn());
+}
+/** อัตราขยายเมนู/แผงตัวเลือกบนจอสัมผัส (คอม = 1) */
+export function useTouchZoom(): number {
+  const [z, setZ] = useState(zoomNow);
+  useEffect(() => {
+    const fn = () => setZ(zoomNow);
+    fn();
+    zoomListeners.add(fn);
+    return () => void zoomListeners.delete(fn);
+  }, []);
+  return z;
+}
+
+/**
+ * เมนูลอยที่เกาะการ์ด (มือ / เบรฟ / Flash บนสนาม): ขยายตาม useTouchZoom แล้วกันไม่ให้ล้นขอบจอทั้งสี่ด้าน
+ * width = ความกว้างก่อนขยาย (px) · below = เมนูอยู่ใต้การ์ด
+ */
+export function useCardMenuStyle(ref: RefObject<HTMLElement | null>, rect: DOMRect | null, width: number, below: boolean, gap = 10): CSSProperties {
+  const z = useTouchZoom();
+  const [h, setH] = useState(0);
+  useLayoutEffect(() => {
+    const n = (ref.current?.offsetHeight ?? 0) * z;
+    if (Math.abs(n - h) > 1) setH(n);
+  });
+  if (!rect) return {};
+  const w = width * z;
+  const left = clampN(rect.left + rect.width / 2 - w / 2, 8, Math.max(8, window.innerWidth - w - 8));
+  const top = clampN(below ? rect.bottom + gap : rect.top - gap - h, 8, Math.max(8, window.innerHeight - h - 8));
+  // ความยาวในกล่องที่มี zoom ถูกคูณ zoom: หารกลับ
+  return { left: left / z, top: top / z, width, ...(h > window.innerHeight - 16 ? { maxHeight: (window.innerHeight - 16) / z, overflowY: 'auto' as const } : {}), ...(z !== 1 ? { zoom: z } : {}) };
+}
+
 /** ติดตั้งครั้งเดียวตอนเปิดแอป */
 export function installTouch(): void {
   if (typeof window === 'undefined') return;
   if (isCoarsePointer()) document.documentElement.classList.add('touch-ui');
+  measureTouch();
+  window.addEventListener('resize', measureTouch);
+  window.visualViewport?.addEventListener('resize', measureTouch);
 
   // เปิดแบบแอป (ติดตั้งแล้ว): ล็อกจอแนวนอน (Android รองรับ, iOS ไม่รองรับ = ใช้ป้ายให้หมุนจอแทน)
   const lockLandscape = () => {

@@ -388,7 +388,11 @@ export const GAME: Record<string, string> = {
   'เรียงการ์ดนานเกินไป · จะเรียงตามลำดับที่แสดงให้อัตโนมัติใน {sec} วิ': 'Taking too long to arrange · auto-arranging as shown in {sec}s',
   '{name} ไม่ตอบสนอง (ถือว่าหลุดการเชื่อมต่อ) · ชนะอัตโนมัติใน {sec} วิ': '{name} is not responding (treated as disconnected) · you win automatically in {sec}s',
   '{name} ไม่ตอบสนอง (ถือว่าหลุดการเชื่อมต่อ) · เกมนี้ไม่นับผลใน {sec} วิ': "{name} is not responding (treated as disconnected) · this game won't count in {sec}s",
-  'คุณไม่มีการกระทำนานเกินไป · ถ้าไม่ทำอะไรภายใน {sec} วิ จะแพ้อัตโนมัติ': "You've been inactive too long · if you don't act within {sec}s you lose automatically",
+  'ดูตัวเลือก': 'Show options',
+  'ยังอยู่ไหม?': 'Still there?',
+  'แตะจอเพื่อเล่นต่อ · ไม่ทำอะไร = แพ้อัตโนมัติ': 'Tap the screen to keep playing · No action = automatic loss',
+  'เวลาของคุณใกล้หมด': 'You are running out of time',
+  'หมดเวลา = แพ้': 'Time out = loss',
 
   // ---------------------------------------------------------------- ฉากเปิดเกม (MatchIntro)
   'คุณชนะการเสี่ยง!': 'You won the toss!',

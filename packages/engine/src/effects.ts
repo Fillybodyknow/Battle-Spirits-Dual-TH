@@ -1608,6 +1608,21 @@ function depleteByOpponent(ctx: Ctx, item: QueuedEffect, cardId: string, level: 
 }
 
 /** การ์ดถูกอัญเชิญ: "เมื่อสปิริตนี้ถูกอัญเชิญ" + "เมื่อสปิริตเรา...ถูกอัญเชิญ" ของการ์ดบนสนามของเจ้าของ */
+/**
+ * เบิร์ส "หลังจากคู่แข่งอัญเชิญสปิริต/เบรฟด้วยเอฟเฟกต์" (โกโดลฟิน · ผู้เล่นรายงาน 86.13.1: เดิมเปิดได้ตอนอัญเชิญปกติที่มีเอฟเฟกต์ "เมื่อถูกอัญเชิญ")
+ * ต้นเหตุ = ทุกใบที่เอฟเฟกต์เดียวกันอัญเชิญ · ตัวที่ใบเหล่านั้นอัญเชิญต่อ (Mealtiply) ไม่นับ (Q&A ทางการ Q6224) · อัลติเมทไม่นับ
+ */
+function pendSummonedByEffect(ctx: Ctx, cardId: string, bySource: string): void {
+  if (ctx.db.get(ctx.s.cards[cardId]!.cardNo).type === 'ultimate') return;
+  const player = opponentOf(ctx.s.cards[cardId]!.owner);
+  const on = 'afterOpponentSummonedByEffect';
+  const find = () => ctx.s.pendingBursts.find((b) => b.player === player && b.on === on);
+  const had = find();
+  if (had && had.bySource !== bySource) return;
+  pendBurst(ctx, player, on, cardId);
+  if (!had) find()!.bySource = bySource;
+}
+
 export function queueSummonTriggers(
   ctx: Ctx,
   cardId: string,
@@ -1653,6 +1668,7 @@ export function queueSummonTriggers(
   // → ไม่ปลุก "เมื่อสปิริตของเรา...ถูกอัญเชิญ" (ส่วน "เมื่อเบรฟนี้ถูกอัญเชิญ" ของตัวเองยังทำงานตามข้างบน)
   //   แต่ "เมื่อเบรฟ…ของเราถูกอัญเชิญ" ทำงาน (subjectBraved: กรองใน queueTriggers)
   const braved = !!braveHostOf(ctx.s, cardId) || ctx.db.get(ctx.s.cards[cardId]!.cardNo).type === 'brave';
+  if (opts.bySource) pendSummonedByEffect(ctx, cardId, opts.bySource);
   // BS11 ดอน นุระริเฮียน: การ์ดในมือทำงานเมื่อสปิริตของเราถูกอัญเชิญโดยเอฟเฟกต์ (การ์ดที่เพิ่งอัญเชิญเองไม่นับ)
   for (const id of [...ctx.s.players[owner].field, ...teamTrash(ctx.s, owner), ...teamHand(ctx.s, owner)])
     queueTriggers(ctx, id, 'allySummoned', batch, {
@@ -1842,6 +1858,7 @@ function flushBursts(ctx: Ctx): boolean {
     const lifeAs = burstId ? burstLifeAs(s, ctx.db, player, ctx.db.get(s.cards[burstId]!.cardNo)) : undefined;
     made.push({
       ...(subjectId ? { subjectId } : {}),
+      ...(ab.on === 'afterOpponentSummonedByEffect' && pend?.subjects ? { subjectIds: [...pend.subjects] } : {}),
       ...(handInc ? { handIncrease: handInc } : {}),
       ...(handSeats?.length === 1 ? { handSeat: handSeats[0]! } : {}),
       ...(lifeAs !== undefined ? { lifeAs } : {}),
@@ -9081,6 +9098,23 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       return;
     }
     case 'destroySubject': {
+      if (step.all) {
+        for (const x of item.subjectIds ?? (item.subjectId ? [item.subjectId] : [])) {
+          const c = s.cards[x];
+          if (!c || c.owner === me) continue;
+          const hosts = PLAYERS.flatMap((p) => s.players[p].field).filter((h) => s.cards[h]!.braves.includes(x));
+          if (hosts.length > 0) {
+            // เบรฟที่ถูกอัญเชิญมารวมร่างโดยตรง: ทำลายเฉพาะเบรฟ (แบบเดียวกับ destroyAllOpponentBraves)
+            if (!hits(x)) continue;
+            for (const h of hosts) removeFrom(s.cards[h]!.braves, x);
+            c.waiting = { level: 1, behind: queueBehind(ctx), detached: true };
+            s.depleting = [...(s.depleting ?? []), x];
+            emit(ctx, { type: 'destroyed', cardId: x, bySource: item.sourceId });
+            queueBraveDestroyedByOpponent(ctx, x);
+          } else if (s.players[c.owner].field.includes(x) && hits(x)) destroyRecorded(ctx, item, x, me, { bySource: item.sourceId, effect: true });
+        }
+        return;
+      }
       const id = item.subjectId;
       if (!id || !s.cards[id] || s.cards[id]!.owner === me || !s.players[s.cards[id]!.owner].field.includes(id) || !hits(id)) return;
       destroyRecorded(ctx, item, id, me, { bySource: item.sourceId, effect: true });

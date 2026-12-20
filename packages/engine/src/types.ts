@@ -459,6 +459,8 @@ export interface QueuedEffect {
   logStart?: number;
   /** สปิริตที่เป็นต้นเหตุของ trigger นี้ */
   subjectId?: string;
+  /** เบิร์ส: การ์ดต้นเหตุทุกใบ (destroySubject.all) */
+  subjectIds?: string[];
   /** trigger lifeLost: จำนวนคอร์ไลฟ์ที่ลดลง */
   lifeLost?: number;
   /** BS27 จูเดคก้า: จำนวนการ์ดที่อยู่ใต้การ์ดต้นเหตุตอนออกจากสนาม */
@@ -699,6 +701,8 @@ export interface GameState {
     on: BurstEvent;
     /** การ์ดต้นเหตุทั้งหมดของเหตุการณ์นี้ (เบิร์สที่มีตัวกรองต้นเหตุ subjectFilter) */
     subjects?: string[];
+    /** afterOpponentSummonedByEffect: การ์ดเจ้าของเอฟเฟกต์ที่อัญเชิญ (ตัวที่ถูกอัญเชิญต่อด้วยเอฟเฟกต์ของใบอื่น เช่น Mealtiply ไม่นับเป็นต้นเหตุ · Q6224) */
+    bySource?: string;
     /** การ์ดต้นเหตุ (เช่น การ์ดของคู่แข่งที่เอฟเฟกต์อัญเชิญเพิ่งทำงาน) */
     subjectId?: string;
     /** ต้นเหตุทุกตัวเป็นอัลติเมท: เบิร์ส "หลังจากสปิริต..." (subjectSpiritsOnly) ไม่เปิด */

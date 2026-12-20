@@ -175,11 +175,11 @@ export function FloatingInspector({ enabled }: { enabled: boolean }) {
 }
 
 const CORNER_BTN =
-  'relative flex h-12 w-12 items-center justify-center rounded-full border-2 bg-gradient-to-b from-slate-700 to-slate-950 text-lg font-black shadow-[0_0_12px_rgba(56,189,248,0.35)] transition hover:scale-105';
+  'relative flex h-[var(--corner,3rem)] w-[var(--corner,3rem)] items-center justify-center rounded-full border-2 bg-gradient-to-b from-slate-700 to-slate-950 text-[length:calc(var(--corner,3rem)*0.375)] font-black shadow-[0_0_12px_rgba(56,189,248,0.35)] transition hover:scale-105';
 
 /** ขนาดเดียวกับปุ่มมุมซ้ายบน (ICON_BTN ใน App.tsx) */
 const INLINE_BTN =
-  'relative flex h-10 w-10 items-center justify-center rounded-full border bg-gradient-to-b from-slate-700 to-slate-900 text-lg shadow-[0_0_12px_rgba(56,189,248,0.25)] transition hover:scale-105';
+  'relative flex h-[var(--icon,2.5rem)] w-[var(--icon,2.5rem)] items-center justify-center rounded-full border bg-gradient-to-b from-slate-700 to-slate-900 text-[length:calc(var(--icon,2.5rem)*0.45)] shadow-[0_0_12px_rgba(56,189,248,0.25)] transition hover:scale-105';
 
 /** ปุ่มมุมขวาล่าง: Auto Pass / รายละเอียดการ์ด / Chain / Log */
 export function CornerButtons({ inspector, setInspector, inline }: { inspector: boolean; setInspector: (v: boolean) => void; /** มือมุมขวาล่าง: อยู่ในแถวปุ่มมุมซ้ายบน (ไม่มี AUTO: อยู่ข้างปุ่ม PASS) */ inline?: boolean }) {
@@ -200,7 +200,7 @@ export function CornerButtons({ inspector, setInspector, inline }: { inspector: 
             type="button"
             disabled={!!online}
             onClick={toggleAutoPass}
-            className={`${CORNER_BTN} ${on(auto)} text-[11px] disabled:cursor-default`}
+            className={`${CORNER_BTN} ${on(auto)} !text-[length:calc(var(--corner,3rem)*0.23)] disabled:cursor-default`}
             title={online ? t('Auto Pass (ออนไลน์เปิดตลอด)') : t('Auto Pass: Pass/ไม่ป้องกันให้เองเมื่อไม่มีอะไรใช้ได้')}
           >
             AUTO
@@ -227,7 +227,7 @@ export function CornerButtons({ inspector, setInspector, inline }: { inspector: 
         >
           <div className="flex items-center justify-between border-b border-slate-800 px-3 py-2">
             <span className="text-sm font-black tracking-widest text-sky-200">{panel === 'log' ? 'LOG' : 'CHAIN'}</span>
-            <button type="button" onClick={() => setPanel(null)} className="text-slate-400 hover:text-white">
+            <button type="button" data-touch-close onClick={() => setPanel(null)} className="text-slate-400 hover:text-white">
               ✕
             </button>
           </div>

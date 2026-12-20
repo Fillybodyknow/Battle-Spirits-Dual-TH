@@ -3,7 +3,7 @@
  * - เลือกเริ่มก่อน/หลัง: 10 วิ (นับถอยหลังใน MatchIntro) หมดเวลา = สุ่ม · ตัวสำรองที่นี่เผื่อฉากเปิดไม่ได้เล่น
  * - ระหว่างเกม: ตาที่ต้องรอคู่แข่ง (actorOf) แล้วไม่มี action ใหม่ 30 วิ = ถือว่าหลุด (ขึ้นป้าย) · อีก 30 วิ = แพ้
  *   (เครื่องเราส่ง concede timeout แทนเขา) · คู่แข่งไม่เคยมี action ในเกมนี้เลย = หลุดก่อนได้เล่น → ไม่นับผล ออกได้
- * - ตาของเราเองไม่มีการกระทำ 30 วิ = ป้ายเตือนว่าจะแพ้อัตโนมัติ
+ * - ตาของเราเอง: ไม่มีการกระทำ 30 วิ หรือเวลาของเราเหลือไม่เกิน 60 วิ = ป้ายนับถอยหลังใหญ่ (TimeWarning · แสดงอันที่จะหมดก่อน)
  * - "การกระทำ" รวมการแตะ/คลิกหน้าจอที่ยังไม่เป็น action (จัดคอร์ในเมนสเต็ป ฯลฯ): ปิงของเขาบอกว่าแตะหน้าจอล่าสุดเมื่อไร (useNet peers.activeAt)
  * - หน้าต่างเรียงลำดับการ์ด (choice arrange): ค้างเกิน 60 วิ (แม้ยังแตะจออยู่) = ป้ายนับถอยหลังทั้งสองฝ่าย · อีก 30 วิ = เครื่องฝ่ายที่รอส่ง "ตามลำดับที่แสดง" แทน (กันถ่วงเวลา)
  * Team Battle (มีเพื่อนร่วมทีม) ยังไม่ใช้กฎนี้
@@ -13,11 +13,14 @@ import { actorOf, opponentOf } from '@bs/engine';
 import { actedInRound, autoArrangeOpponent, forfeitOpponent, pregameTimeout, PREGAME_CHOOSE_MS, PREGAME_GRACE_MS, useGame } from '../store';
 import { useNow } from './NetStatus';
 import { useNet } from '../online/net';
+import { TimeWarning, useMyClockLeft } from './MatchClock';
 import { seatKey } from '../online/transport';
 import { t } from '../i18n';
 
 export const AFK_MS = 30_000;
 export const FORFEIT_MS = 60_000;
+/** เวลาของเราเหลือเท่านี้ = ขึ้นป้ายนับถอยหลัง */
+const CLOCK_WARN_MS = 60_000;
 /** หน้าต่างเรียงลำดับการ์ด: ขึ้นป้ายหลังค้าง 60 วิ · ส่งตามลำดับที่แสดงแทนเมื่อครบ 90 วิ */
 export const ARRANGE_WARN_MS = 60_000;
 export const ARRANGE_AUTO_MS = 90_000;
@@ -66,6 +69,7 @@ export function AfkWatch() {
   if (!choosing) choosingAt.current = 0;
   else if (!choosingAt.current) choosingAt.current = Date.now();
   const fired = useRef('');
+  const clockMs = useMyClockLeft(online?.me ?? 'p1');
 
   const me = online?.me ?? 'p1';
   const opp = opponentOf(me);
@@ -122,18 +126,21 @@ export function AfkWatch() {
       </div>
     );
   }
-  if (elapsed < AFK_MS || (!waitOpp && !waitMe)) return null;
-  const text = waitOpp
-    ? actedInRound(opp)
+  if (waitMe) {
+    const clockSec = clockMs !== null && clockMs <= CLOCK_WARN_MS ? Math.max(0, Math.ceil(clockMs / 1000)) : null;
+    const idleSec = elapsed >= AFK_MS ? left : null;
+    if (idleSec !== null && (clockSec === null || idleSec <= clockSec)) return <TimeWarning key="idle" sec={idleSec} of={(FORFEIT_MS - AFK_MS) / 1000} title={t('ยังอยู่ไหม?')} text={t('แตะจอเพื่อเล่นต่อ · ไม่ทำอะไร = แพ้อัตโนมัติ')} />;
+    if (clockSec !== null) return <TimeWarning key="clock" sec={clockSec} of={CLOCK_WARN_MS / 1000} title={t('เวลาของคุณใกล้หมด')} text={t('หมดเวลา = แพ้')} />;
+    return null;
+  }
+  if (elapsed < AFK_MS || !waitOpp) return null;
+  const text = actedInRound(opp)
       ? t('{name} ไม่ตอบสนอง (ถือว่าหลุดการเชื่อมต่อ) · ชนะอัตโนมัติใน {sec} วิ', { name: oppName, sec: left })
-      : t('{name} ไม่ตอบสนอง (ถือว่าหลุดการเชื่อมต่อ) · เกมนี้ไม่นับผลใน {sec} วิ', { name: oppName, sec: left })
-    : t('คุณไม่มีการกระทำนานเกินไป · ถ้าไม่ทำอะไรภายใน {sec} วิ จะแพ้อัตโนมัติ', { sec: left });
+      : t('{name} ไม่ตอบสนอง (ถือว่าหลุดการเชื่อมต่อ) · เกมนี้ไม่นับผลใน {sec} วิ', { name: oppName, sec: left });
   return (
     <div
-      data-afk={waitOpp ? 'opponent' : 'me'}
-      className={`pointer-events-none fixed top-24 left-1/2 z-[60] -translate-x-1/2 rounded-full border px-4 py-1.5 text-sm font-bold shadow-lg ${
-        waitOpp ? 'border-amber-300/70 bg-amber-950/90 text-amber-100' : 'border-rose-400/70 bg-rose-950/90 text-rose-100'
-      }`}
+      data-afk="opponent"
+      className="pointer-events-none fixed top-24 left-1/2 z-[60] -translate-x-1/2 rounded-full border border-amber-300/70 bg-amber-950/90 px-4 py-1.5 text-sm font-bold text-amber-100 shadow-lg"
     >
       {text}
     </div>

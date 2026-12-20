@@ -642,7 +642,7 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
   ],
   // BS39-M009: เบิร์ส = ทำลายสปิริต/เบรฟที่คู่แข่งอัญเชิญด้วยเอฟเฟกต์ (การ์ดต้นเหตุของเบิร์ส)
   'เทพสามอาชาลำดับที่ห้า โกโดลฟิน': [
-    { kind: 'burst', on: 'afterOpponentSummonEffect', steps: [{ do: 'destroySubject' }, { do: 'summonThisFree' }] },
+    { kind: 'burst', on: 'afterOpponentSummonedByEffect', steps: [{ do: 'destroySubject', all: true }, { do: 'summonThisFree' }] },
     { kind: 'extraSymbol', levels: L23, if: OWN_ATTACK_STEP, color: 'red', count: 1, allies: EMPEROR_OR_CROWN },
   ],
   // BS39-C048 อิมาจินเบรฟ: "ทั้งหมดที่มี Shield/Ultra Shield" = ของผู้เล่นทุกคน

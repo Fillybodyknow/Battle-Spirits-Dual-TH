@@ -42,7 +42,7 @@ import { ConfirmHost, askConfirm } from './components/ConfirmDialog';
 import { PackLab } from './screens/PackLab';
 
 const ICON_BTN =
-  'flex h-10 w-10 items-center justify-center rounded-full border border-sky-300/50 bg-gradient-to-b from-slate-700 to-slate-900 text-lg text-sky-200 shadow-[0_0_12px_rgba(56,189,248,0.25),inset_0_1px_0_rgba(255,255,255,0.15)] transition hover:scale-105 hover:text-white hover:shadow-[0_0_16px_rgba(56,189,248,0.55)] disabled:opacity-40';
+  'flex h-[var(--icon,2.5rem)] w-[var(--icon,2.5rem)] items-center justify-center rounded-full border border-sky-300/50 bg-gradient-to-b from-slate-700 to-slate-900 text-[length:calc(var(--icon,2.5rem)*0.45)] text-sky-200 shadow-[0_0_12px_rgba(56,189,248,0.25),inset_0_1px_0_rgba(255,255,255,0.15)] transition hover:scale-105 hover:text-white hover:shadow-[0_0_16px_rgba(56,189,248,0.55)] disabled:opacity-40';
 
 /** ป้ายจำนวนผู้ชมระหว่างเล่นออนไลน์ · ชี้/แตะเพื่อดูรายชื่อ */
 function WatchersBadge() {
@@ -119,7 +119,7 @@ function Toolbar({ extra }: { extra?: React.ReactNode }) {
   // ออนไลน์: เหลือแค่ปุ่มตั้งค่า (ยอมแพ้/ออกจากห้องอยู่ในตั้งค่า)
   if (online) {
     return (
-      <div className="fixed top-2 left-2 z-[45] flex items-center gap-1.5">
+      <div {...(extra ? { 'data-toolbar-docked': '' } : {})} className="fixed top-2 left-2 z-[45] flex items-center gap-1.5">
         {/* ผู้ชม: ปุ่มออกจากการชมให้เห็นชัด (เดิมอยู่ในตั้งค่าอย่างเดียว · ผู้เล่นรายงานว่าหาไม่เจอ) */}
         {online.spectator && (
           <button
@@ -144,7 +144,7 @@ function Toolbar({ extra }: { extra?: React.ReactNode }) {
   }
   // ออฟไลน์ (ดวลกับบอท / บทเรียน): กลับหน้าหลัก + ตั้งค่า
   return (
-    <div data-tutorial-lock className="fixed top-2 left-2 z-[45] flex items-center gap-1.5">
+    <div data-tutorial-lock {...(extra ? { 'data-toolbar-docked': '' } : {})} className="fixed top-2 left-2 z-[45] flex items-center gap-1.5">
       <button
         type="button"
         className={ICON_BTN}

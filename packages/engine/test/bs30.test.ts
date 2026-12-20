@@ -535,6 +535,60 @@ describe('BS30 แดง', () => {
     expect(t.players.p2.field).toContain(foe2);
   });
 
+  /** โกโดลฟินเซ็ทเป็นเบิร์สของ p2 · p1 เป็นฝ่ายอัญเชิญ */
+  const godolSet = () => {
+    const s = setup();
+    const g = card(s, 'p2', GODOL, 'hand');
+    s.players.p2.hand.pop();
+    s.players.p2.burst = g;
+    return { s, g };
+  };
+
+  it('โกโดลฟิน เบิร์ส: อัญเชิญปกติที่มีเอฟเฟกต์ "เมื่อถูกอัญเชิญ" = เปิดไม่ได้ (ผู้เล่นรายงาน 86.13.1)', () => {
+    const { s: s0, g } = godolSet();
+    let s = s0;
+    s.players.p1.reserve.push(...Array.from({ length: 8 }, (_, i) => { const id = `gd-core-${i}`; s.cores[id] = { id, owner: 'p1', isSoul: false }; return id; }));
+    const beagle = card(s, 'p1', no('ทหารปีจอลำดับที่เก้า ทวินเฮด-บีเกิล'), 'hand');
+    s = summon(s, beagle);
+    for (let i = 0; i < 10 && s.choice; i++) {
+      expect(s.choice.kind === 'option' ? s.choice.options : []).not.toContain('เปิด Burst');
+      s = resolve(s);
+    }
+    expect(s.players.p1.field).toContain(beagle);
+    expect(s.players.p2.burst).toBe(g);
+  });
+
+  it('โกโดลฟิน เบิร์ส: คู่แข่งอัญเชิญด้วยเอฟเฟกต์ 2 ใบ = เปิดได้ ทำลายทั้งสองใบ (ตัวที่ลงปกติไม่โดน) แล้วอัญเชิญตัวเอง', () => {
+    const { s: s0, g } = godolSet();
+    let s = s0;
+    const src = put(s, 'p1', DARIU, 1);
+    const a = card(s, 'p1', DARIU, 'hand');
+    const b = card(s, 'p1', DARIU, 'hand');
+    const one: Step = { do: 'summonFromHandFree', filter: { types: ['spirit'], maxCost: 1 } };
+    queue(s, 'p1', src, [one, one]);
+    s = run(s);
+    s = resolve(s, [a, b], 'เปิด Burst');
+    expect(s.players.p1.trashCards).toEqual(expect.arrayContaining([a, b]));
+    expect(s.players.p1.field).toEqual([src]);
+    expect(s.players.p2.field).toContain(g);
+  });
+
+  it('โกโดลฟิน เบิร์ส: ตัวที่ถูกอัญเชิญต่อด้วยเอฟเฟกต์ของตัวที่เพิ่งลง ไม่ถูกทำลาย (Q&A ทางการ Q6224)', () => {
+    const { s: s0, g } = godolSet();
+    let s = s0;
+    const src = put(s, 'p1', DARIU, 1);
+    const first = card(s, 'p1', DARIU, 'hand');
+    const next = card(s, 'p1', DARIU, 'hand');
+    const one: Step = { do: 'summonFromHandFree', filter: { types: ['spirit'], maxCost: 1 } };
+    queue(s, 'p1', src, [one]);
+    queue(s, 'p1', first, [one]);
+    s = run(s);
+    s = resolve(s, [first, next], 'เปิด Burst');
+    expect(s.players.p1.trashCards).toContain(first);
+    expect(s.players.p1.field).toContain(next);
+    expect(s.players.p2.field).toContain(g);
+  });
+
   it('โกโดลฟิน เบิร์ส: ทำลายสปิริตที่คู่แข่งอัญเชิญด้วยเอฟเฟกต์ แล้วอัญเชิญตัวเอง', () => {
     let s = setup();
     const g = card(s, 'p1', GODOL, 'hand');

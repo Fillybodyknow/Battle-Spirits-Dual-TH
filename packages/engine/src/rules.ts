@@ -263,6 +263,13 @@ export function braveToSwap(state: GameState, db: CardDatabase, hostId: string, 
 }
 
 export function braveHostOf(state: GameState, braveId: string): string | null {
+  // อิมาจินเบรฟมีผู้รวมร่าง 2 ตัว: ระหว่างเอฟเฟกต์ [รวมร่างขวา]/[รวมร่างซ้าย] ของเบรฟใบนี้ทำงาน ผู้รวมร่าง = ตัวที่เอฟเฟกต์เป็นของมัน (สี / ประเภทของต้นเหตุ)
+  // (ผู้เล่นรายงาน 86.13.1: บลิซซาร์ดสีขาวโจมตี แต่ Ultra Shield ฟ้ากันไว้ เพราะเทพมารโขกหัวรวมร่างกับกริซแครชสีฟ้าอีกฝั่ง)
+  const cur = state.queue[0];
+  if (cur?.grantedHost && cur.sourceId === braveId) {
+    const host = state.cards[cur.grantedHost];
+    if (host?.braves.includes(braveId) && state.players[host.owner].field.includes(host.id)) return host.id;
+  }
   for (const p of ['p1', 'p2'] as const) {
     for (const id of state.players[p].field) if (state.cards[id]!.braves.includes(braveId)) return id;
   }
