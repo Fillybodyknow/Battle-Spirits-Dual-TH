@@ -442,7 +442,7 @@ export const BS28_SCRIPTS: Record<string, CardScript> = {
       levels: [],
       ownTurnOnly: true,
       attackStepOnly: true,
-      steps: [may('ใช้ Accel (คอสต์ 5): เอฟเฟกต์ของเมจิคนั้นไร้ผล', [{ do: 'accelFromHand', then: [{ do: 'negateSubjectMagic' }] }])],
+      steps: [may('ใช้ Accel (คอสต์ 5): เอฟเฟกต์ของเมจิคนั้นไร้ผล', [{ do: 'accelFromHand', cost: 5, reduction: { green: 2, white: 2 }, then: [{ do: 'negateSubjectMagic' }] }])],
     },
     onSummon(ALL2, [{ do: 'exhaustOpponent', count: 2, filter: { types: SPIRITISH } }]),
   ],

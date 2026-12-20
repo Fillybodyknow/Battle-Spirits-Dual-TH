@@ -1610,7 +1610,8 @@ export type Step =
   /** BS29 ดรีมรีเวนจ์: ในเทิร์นนี้ เมื่อสปิริตที่เพิ่งเลือก (chosenId) ทำลายเฉพาะสปิริต/อัลติเมทของคู่แข่งด้วยการเทียบ BP (โจมตีหรือป้องกัน) ทำ steps */
   | { do: 'winStepsChosenThisTurn'; steps: Step[] }
   /** BS28 แอร์อีเรเซอร์: ใช้ Accel ของการ์ดนี้ในมือ (จ่ายคอสต์ Accel ลดด้วยเจ็ม) แล้วทำ then · จบแล้วการ์ดไปนอกมือ */
-  | { do: 'accelFromHand'; then: Step[] }
+  /** cost / reduction = ช่องคอสต์ของ Accel บนการ์ด (ไม่ใช่ช่องลดคอสต์ตอนอัญเชิญ) */
+  | { do: 'accelFromHand'; cost: number; reduction: Partial<Record<Color, number>>; then: Step[] }
   /** (engine ใช้ภายใน) เริ่ม Accel ของ accelFromHand หลังจ่ายคอสต์ */
   | { do: 'accelStart' }
   /** ในเทิร์นนี้ คู่แข่งใช้งานการ์ดเมจิคไม่ได้ */
@@ -2448,7 +2449,7 @@ type AbilityCore =
       noStack?: true;
     }
   /** เอฟเฟกต์ Burst: เมื่อเงื่อนไขเกิด เจ้าของเลือกเปิดได้ (ไม่เปิด = การ์ดยังเซ็ทอยู่) */
-  | { kind: 'burst'; source: number; on: BurstEvent; steps: Step[]; soul?: true; /** "ถูกทำลาย/สูญสลายโดยคู่แข่ง": เปิดได้ตอนสูญสลายโดยคู่แข่งด้วย */ alsoDepleted?: true; /** P14 อัลติเมทรีเทิร์น: "หลังจากอัลติเมทของเรา..." = ต้นเหตุต้องมีอัลติเมท (subject = อัลติเมทนั้น) */ subjectUltimatesOnly?: true; /** BSC05 "หลังจากสปิริตเผ่า [ดีว่า] ของเรา…": การ์ดต้นเหตุต้องตรงตัวกรอง */ subjectFilter?: CardFilter }
+  | { kind: 'burst'; source: number; on: BurstEvent; steps: Step[]; soul?: true; /** "ถูกทำลาย/สูญสลายโดยคู่แข่ง": เปิดได้ตอนสูญสลายโดยคู่แข่งด้วย */ alsoDepleted?: true; /** P14 อัลติเมทรีเทิร์น: "หลังจากอัลติเมทของเรา..." = ต้นเหตุต้องมีอัลติเมท (subject = อัลติเมทนั้น) */ subjectUltimatesOnly?: true; /** BSC05 "หลังจากสปิริตเผ่า [ดีว่า] ของเรา…": การ์ดต้นเหตุต้องตรงตัวกรอง */ subjectFilter?: CardFilter; /** afterOpponentSummonEffect: ชนิดการ์ดใน "[เมื่อ…นี้ถูกอัญเชิญ]" (attachScripts อ่านจากข้อความ · ไม่มี = สปิริต/เบรฟ) */ summonedTypes?: CardType[] }
   /**
    * Flash [Quick]: อัญเชิญจากมือใน Flash timing โดยใช้ Core จากรีเสิร์ฟเท่านั้น
    * soul = [Soul Quick]: จ่ายคอสต์ทั้งหมดด้วย Soul Core ในรีเสิร์ฟ 1 ดวง (เฉพาะ Attack Step)
@@ -3518,6 +3519,9 @@ function spiritWording(ab: Ability, text: string): Ability {
   // สคริปต์ใส่ spiritsOnly: false = ตั้งใจรวมอัลติเมท (ข้อความอ้างแค่ "อัลติเมทนี้" แต่เป้าคือสปิริต/อัลติเมท เช่น กริฟฟอน [รวมร่าง]) → ไม่ตัด
   if (!mentionsUltimate(text) && out.spiritsOnly !== false) out = { ...(stripUltimates(out) as Ability), ...(scripted ? {} : { spiritsOnly: true }) };
   else if (!scripted && hasBareSpirit(text)) out = { ...out, spiritsOnly: true };
+  // เบิร์ส "หลังจาก [เมื่อสปิริต/เบรฟนี้ถูกอัญเชิญ] ของคู่แข่งทำงาน": ชนิดการ์ดตามที่เขียน (วิชูเทน = สปิริตเท่านั้น · เจย์ดีห้าชั้น = สปิริต/อัลติเมท · Q434)
+  const summoned = out.kind === 'burst' && out.on === 'afterOpponentSummonEffect' ? /\[เมื่อ((?:สปิริต|เบรฟ|อัลติเมท)(?:\/(?:สปิริต|เบรฟ|อัลติเมท))*)นี้ถูกอัญเชิญ\]/.exec(text) : null;
+  if (summoned && out.kind === 'burst') out = { ...out, summonedTypes: summoned[1]!.split('/').map((w) => (w === 'เบรฟ' ? 'brave' : w === 'อัลติเมท' ? 'ultimate' : 'spirit')) };
   if (!clauseSpiritsOnly(text)) return out;
   if (out.kind === 'trigger') {
     const on = Array.isArray(out.on) ? out.on : [out.on];

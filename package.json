@@ -15,7 +15,9 @@
     "cards": "node scripts/build-cards.ts",
     "legacy-colors": "node scripts/legacy-colors.mjs",
     "thumbs": "node scripts/card-thumbs.mjs",
-    "ranked-rules": "node scripts/ranked-rules.ts"
+    "ranked-rules": "node scripts/ranked-rules.ts",
+    "forum": "node scripts/discord-forum.mjs",
+    "forum-reply": "node scripts/discord-reply.mjs"
   },
   "devDependencies": {
     "sharp": "^0.34.3",

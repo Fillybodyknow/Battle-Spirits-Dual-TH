@@ -1106,10 +1106,10 @@ export const BS29_SCRIPTS: Record<string, CardScript> = {
     onSummon(ALL3, [{ do: 'showFromHandAny', filter: { types: ['spirit', 'magic'] }, max: 3, then: [{ do: 'draw', count: 1, per: { shownByThis: true } }, { do: 'runShownAccels' }] }]),
     { kind: 'effectImmune', levels: L3, if: sealed, scope: 'self', colors: ALL_COLORS, types: [...ALL_SOURCES, 'ultimate'] },
   ],
-  // PB16-XDD01: อิมาจินเบรฟ 6 สี · โจมตี/ป้องกันได้ในรูปแบบสปิริต · อัญเชิญไม่จ่ายคอสต์ไม่ได้ (ต้องจ่ายตั้งแต่ 1)
+  // PB16-XDD01: อิมาจินเบรฟ 6 สี · รูปแบบสปิริตโจมตี/ป้องกันไม่ได้เหมือนอิมาจินอื่น (การ์ดจริง アタックとブロックができず · เดิมถอดผิด) · อัญเชิญไม่จ่ายคอสต์ไม่ได้ (ต้องจ่ายตั้งแต่ 1)
   // Double Drive: BP รวมผู้รวมร่างซ้ายขวา (ตีความ = บวก BP ของอีกฝั่ง) + เจ็มของสปิริต [จักรพรรดิเทพ] ทั้งหมดของเรา (จนจบการต่อสู้)
   เทพมารแสง: [
-    [{ kind: 'imagineBattles', levels: [1] }, { kind: 'minSummonPay', min: 1 }],
+    [{ kind: 'minSummonPay', min: 1 }],
     onSummon([1], [{ do: 'millSelf', count: 999 }, may('อัญเชิญการ์ดสปิริต [จักรพรรดิเทพ] ในแทรชไม่เกิน 12 ใบไม่จ่ายคอสต์ (ไม่ทำงาน "เมื่อถูกอัญเชิญ")', [{ do: 'summonFromTrashFree', filter: { types: ['spirit'], family: EMPEROR }, max: 12, noTriggers: true }], { trashHas: { types: ['spirit'], family: EMPEROR } })]),
     ...(['right', 'left'] as const).map(() => onAttack([], [when({ doubleDrive: EMPEROR }, [{ do: 'ddBpSumOther' }, { do: 'symbolsFromAllies', filter: { types: ['spirit'], family: EMPEROR } }])])),
   ],

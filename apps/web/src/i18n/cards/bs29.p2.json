@@ -547,7 +547,7 @@
     "th": "เทพมารแสง",
     "name": "Light Demon God",
     "effects": [
-      "This Brave cannot be exhausted. While in Spirit form, it can attack and block. It cannot be summoned unless you pay a cost of 1 or more.",
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block. It cannot be summoned unless you pay a cost of 1 or more.",
       "(When this Brave is Summoned): Discard all cards from your deck. Then, you can summon up to 12 [Emperor God] Spirit cards from your trash without paying their costs. However, their (When Summoned) effects do not activate.",
       "[Braved Right] (When Attacking): Double Drive: While an [Emperor God] Spirit is Braved with this Brave on both the left and right, this Spirit gains the combined BP of the Spirits Braved on the left and right, and gains the Gems of all your [Emperor God] Spirits.",
       "[Braved Left] (When Attacking): Double Drive: While an [Emperor God] Spirit is Braved with this Brave on both the left and right, this Spirit gains the combined BP of the Spirits Braved on the left and right, and gains the Gems of all your [Emperor God] Spirits."

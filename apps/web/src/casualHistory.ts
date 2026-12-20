@@ -79,9 +79,31 @@ export function saveReplay(id: string, d: ReplayData): void {
 export function recordCasual(r: CasualRecord): void {
   const list = casualHistory();
   if (list.some((x) => x.id === r.id)) return;
+  const json = JSON.stringify([r, ...list].slice(0, MAX));
+  // ที่เก็บในเครื่องเต็ม (Replay กินที่มากสุด): ทิ้ง Replay เก่าสุดทีละเกมจนบันทึกประวัติได้ (ผู้เล่นรายงาน 86.13.2: เล่นจบแล้วไม่มีในประวัติ)
+  for (;;) {
+    try {
+      localStorage.setItem(KEY, json);
+      return;
+    } catch {
+      if (!dropOldestReplay()) return;
+    }
+  }
+}
+
+/** ทิ้ง Replay เก่าสุด 1 เกม · false = ไม่มีให้ทิ้งแล้ว */
+function dropOldestReplay(): boolean {
+  const all = readReplays();
+  const order = casualHistory().map((x) => x.id);
+  const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : Infinity);
+  const oldest = Object.keys(all).sort((a, b) => rank(b) - rank(a))[0];
+  if (oldest === undefined) return false;
+  delete all[oldest];
   try {
-    localStorage.setItem(KEY, JSON.stringify([r, ...list].slice(0, MAX)));
+    if (Object.keys(all).length === 0) localStorage.removeItem(REPLAY_KEY);
+    else localStorage.setItem(REPLAY_KEY, JSON.stringify(all));
+    return true;
   } catch {
-    /* เก็บไม่ได้ก็ไม่เป็นไร */
+    return false;
   }
 }

@@ -4177,7 +4177,8 @@ export function bravedTaxPool(state: GameState, db: CardDatabase, defender: Play
 export function spiritTaxPool(state: GameState, db: CardDatabase, defender: PlayerId, n: number, srcId: string | undefined, all = false): string[] {
   return state.players[defender].field.filter((id) => {
     const cores = state.cards[id]!.cores.length;
-    if (!isSpiritCard(state, db, id) || cores < n) return false;
+    // "คอร์บนสปิริตของตัวเอง" = ไม่รวมอัลติเมท (ผู้เล่นรายงาน 86.13.2: ชามีราม / บาสคาร์ล ฝ่ายป้องกันมีแต่อัลติเมท = ป้องกันได้โดยไม่จ่าย)
+    if (!isSpiritCard(state, db, id) || db.get(state.cards[id]!.cardNo).type === 'ultimate' || cores < n) return false;
     if (srcId && state.cards[srcId] && effectBlocked(state, db, srcId, id)) return false;
     const floor = coreFloorOf(state, db, id);
     return !floor || (all ? 0 : cores - n) >= floor.min;

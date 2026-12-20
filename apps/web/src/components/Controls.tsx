@@ -40,7 +40,7 @@ import { burstDeclineIndex, useQuickDecline } from './QuickDecline';
 import { useCardMenuStyle, useLastInputTouch, useTouchZoom } from '../touch';
 import { BTN, Modal } from './Modal';
 import { usePrefs } from '../prefs';
-import { panelStyle } from './PlayDialog';
+import { fitPanel, panelStyle, usePanelHeight } from './PlayDialog';
 import { TurnBadge } from './StepSelect';
 import { t, tr } from '../i18n';
 import { cardName as shownName, effectText } from '../i18n/cards';
@@ -1349,11 +1349,17 @@ export function SummonPanel() {
   }
   if (!cardId) return null;
   // มุมขวาของสนามผู้เลือก (ตำแหน่งเดียวกับแผงลงการ์ดจากมือ): ไม่บังแถบกลาง และไม่โดนหน้าต่างรายละเอียดการ์ดมุมซ้ายบัง
-  const style = panelStyle(c.player, 288, 150);
+  return <SummonPanelBox player={c.player} state={state} cardId={cardId} selected={selected} min={min} pay={pay} tax={tax} />;
+}
+
+function SummonPanelBox({ player, ...detail }: { player: string } & Parameters<typeof SummonCoreDetail>[0]) {
+  const ref = useRef<HTMLDivElement>(null);
+  const h = usePanelHeight(ref, 150);
+  const style = fitPanel(panelStyle(player, 288, h), h);
   return (
     <div className="pointer-events-none fixed inset-y-0 left-0 right-[var(--sidebar)] z-[38]">
-      <div data-summon-panel className="hud-panel pointer-events-auto absolute flex w-72 gap-2.5 rounded-xl p-2.5" style={style}>
-        <SummonCoreDetail state={state} cardId={cardId} selected={selected} min={min} pay={pay} tax={tax} />
+      <div ref={ref} data-summon-panel className="hud-panel pointer-events-auto absolute flex w-72 gap-2.5 overflow-y-auto rounded-xl p-2.5" style={style}>
+        <SummonCoreDetail {...detail} />
       </div>
     </div>
   );

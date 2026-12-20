@@ -1152,7 +1152,9 @@ html.touch-ui [data-prompt-bar] [data-tutorial='phase-btn'] { min-height: 56px; 
 html.touch-ui [data-tutorial='turn-badge']::after { content: ''; position: absolute; inset: calc((60px - var(--tap, 60px)) / 2); }
 /* แผงจ่ายคอสต์ / อัญเชิญ */
 html.touch-ui [data-tutorial='play-panel'] button,
-html.touch-ui [data-summon-panel] button { min-height: calc(var(--tap, 40px) * 0.85); min-width: calc(var(--tap, 40px) * 0.85); font-size: max(13px, calc(var(--tap, 40px) * 0.19)); }
+html.touch-ui [data-summon-panel] button { min-height: calc(var(--tap, 40px) * 0.6); min-width: calc(var(--tap, 40px) * 0.75); font-size: max(13px, calc(var(--tap, 40px) * 0.17)); }
+/* ปุ่มยกเลิก/ยืนยันท้ายแผง = ใหญ่สุด · ความสูงรวมของแผงกันล้นจอที่ fitPanel (PlayDialog.tsx) */
+html.touch-ui [data-panel-actions] button { min-height: calc(var(--tap, 40px) * 0.8) !important; min-width: calc(var(--tap, 40px) * 1.2) !important; font-size: max(13px, calc(var(--tap, 40px) * 0.19)) !important; }
 html.touch-ui [data-touch-close] { min-width: var(--tap, 44px); min-height: var(--tap, 44px); font-size: 1.6rem; }
 /* มือมุมขวาล่าง: ปุ่มมุมซ้ายบนมีถึง 8 ปุ่ม = เล็กลงให้ไม่ทับสนาม */
 html.touch-ui [data-toolbar-docked] { --icon: 56px; }

@@ -374,11 +374,11 @@ describe('โปรโม BSC29 / LM16 / PB16', () => {
     expect(blockersFor(toBlock(attack(s, rei)), db, 'p2').length).toBe(0);
   });
 
-  it('PB16 เทพมารแสง: อิมาจินในรูปแบบสปิริตป้องกันได้', () => {
+  it('PB16 เทพมารแสง: รูปแบบสปิริตป้องกันไม่ได้ (การ์ดจริง アタックとブロックができず)', () => {
     let s = setup();
     const atk = put(s, 'p1', DARIU, 1);
     const kou = put(s, 'p2', no('เทพมารแสง'), 1);
-    expect(blockersFor(toBlock(attack(s, atk)), db, 'p2')).toContain(kou);
+    expect(blockersFor(toBlock(attack(s, atk)), db, 'p2')).not.toContain(kou);
   });
 });
 

@@ -10,7 +10,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { actorOf, opponentOf } from '@bs/engine';
-import { actedInRound, autoArrangeOpponent, forfeitOpponent, pregameTimeout, PREGAME_CHOOSE_MS, PREGAME_GRACE_MS, useGame } from '../store';
+import { actedInRound, autoArrangeOpponent, forfeitOpponent, isFxBlocking, pregameTimeout, PREGAME_CHOOSE_MS, PREGAME_GRACE_MS, useGame } from '../store';
 import { useNow } from './NetStatus';
 import { useNet } from '../online/net';
 import { TimeWarning, useMyClockLeft } from './MatchClock';
@@ -19,6 +19,8 @@ import { t } from '../i18n';
 
 export const AFK_MS = 30_000;
 export const FORFEIT_MS = 60_000;
+/** เวลาแอนิเมชันที่ยกเว้นให้มากสุดต่อ action */
+const FX_GRACE_MS = 60_000;
 /** เวลาของเราเหลือเท่านี้ = ขึ้นป้ายนับถอยหลัง */
 const CLOCK_WARN_MS = 60_000;
 /** หน้าต่างเรียงลำดับการ์ด: ขึ้นป้ายหลังค้าง 60 วิ · ส่งตามลำดับที่แสดงแทนเมื่อครบ 90 วิ */
@@ -63,8 +65,11 @@ export function AfkWatch() {
 
   // เวลาที่เริ่มรอ: รีเซ็ตเมื่อมี action ใหม่ หรือคนที่ต้องตัดสินใจเปลี่ยน
   const key = `${online?.code}|${online?.setup?.round}|${online?.applied}|${actor}`;
-  const since = useRef({ key: '', at: 0 });
-  if (since.current.key !== key) since.current = { key, at: Date.now() };
+  // แอนิเมชันที่ต้องรอให้จบ (ทิ้งเด็ค / เอฟเฟกต์ต่อกัน) ไม่นับเป็น "ไม่มีการกระทำ": กดอะไรไม่ได้อยู่แล้ว · ไม่เกิน FX_GRACE_MS ต่อ action (กันแอนิเมชันค้าง = ไม่มีวันหมดเวลา)
+  const blocking = useGame((s) => playing && isFxBlocking(s.fx));
+  const since = useRef({ key: '', at: 0, from: 0 });
+  if (since.current.key !== key) since.current = { key, at: Date.now(), from: Date.now() };
+  if (blocking) since.current.at = Math.min(Date.now(), since.current.from + FX_GRACE_MS);
   const choosingAt = useRef(0);
   if (!choosing) choosingAt.current = 0;
   else if (!choosingAt.current) choosingAt.current = Date.now();

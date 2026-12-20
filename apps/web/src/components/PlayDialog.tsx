@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { accelCostDef, accelFreeSource, exhaustPaySources, millCostReduceAb, oppReservePaySource, soulPaysTwoSource, braveFits, imagineSideDef, isImagine, magicSoulPaySource, baseCost, bpOf, cardLevel, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, quickExtraCores, quickSummonExhaust, handFreeCostSource, summonDestroyReduce, fieldCost, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
 import { cardName, playerLabel } from '../format';
 import { db, flashPlayer, layoutRect, useGame, type MagicTiming, type PlayKind } from '../store';
 import { CardFace } from './CardFace';
 import { Core } from './Core';
 import { BTN } from './Modal';
+import { useTouchZoom } from '../touch';
 import { t } from '../i18n';
 import { cardName as shownName } from '../i18n/cards';
 
@@ -13,6 +14,8 @@ type SoulUse = 'keep' | 'pay' | 'place';
 const TITLE: Record<PlayKind, string> = { summon: t('อัญเชิญ'), deployNexus: t('วาง Nexus'), useMagic: t('ใช้ Magic'), accel: t('ใช้ Accel') };
 
 const PANEL_W = 400;
+/** มือถือ (หน้าถูกย่อ ~0.45): กว้างขึ้นให้ปุ่มใหญ่เรียงแถวเดียว แผงเตี้ยลง */
+const PANEL_W_PHONE = 600;
 
 /**
  * ตำแหน่งแผงลงการ์ด/อัญเชิญ: มุมขวาของสนามผู้เล่น (ก่อนคอลัมน์ Deck/Trash) ชิดขอบที่ติดแถบกลาง
@@ -55,6 +58,36 @@ export function panelStyle(player: string, width: number, height = 200): React.C
     if (a === 0) break;
   }
   return best.down ? { left: best.left, top: best.edge } : { left: best.left, top: best.edge, transform: 'translateY(-100%)' };
+}
+
+/**
+ * แผงต้องอยู่ในจอทั้งแผงเสมอ: วัดความสูงจริง (ปุ่มจอสัมผัสสูงกว่าคอม + จำนวนแถวต่างกันตามการ์ด) แล้วดันขึ้น/ลงให้พอดี
+ * สูงกว่าจอ = จำกัดความสูง ส่วนกลางเลื่อนได้ ปุ่มยกเลิก/ยืนยันท้ายแผงเห็นตลอด (ผู้เล่นรายงาน 86.13.2: ปุ่มอัญเชิญหลุดขอบล่างบนมือถือ)
+ */
+const FIT_EDGE = 8;
+export function usePanelHeight(ref: React.RefObject<HTMLElement | null>, initial: number): number {
+  const [h, setH] = useState(initial);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const n = el.offsetHeight;
+      if (n > 0) setH((old) => (Math.abs(n - old) > 1 ? n : old));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return h;
+}
+export function fitPanel(style: React.CSSProperties, height: number): React.CSSProperties {
+  if (style.top === undefined) return style;
+  const { transform, top, ...rest } = style;
+  const max = window.innerHeight - FIT_EDGE * 2;
+  const h = Math.min(height, max);
+  const want = transform ? Number(top) - h : Number(top);
+  return { ...rest, top: Math.max(FIT_EDGE, Math.min(want, window.innerHeight - FIT_EDGE - h)), maxHeight: max };
 }
 
 /**
@@ -376,20 +409,24 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   ];
 
   // มุมขวาของสนามผู้เล่น (เหมือนแผงอัญเชิญด้วยเอฟเฟกต์): ไม่บังกระดาน และไม่โดนหน้าต่างรายละเอียดการ์ด (มุมซ้าย) บังบนจอเล็ก
-  const style = usePanelStyle(player, PANEL_W, 210);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const panelH = usePanelHeight(panelRef, 210);
+  const panelW = useTouchZoom() > 1.5 ? PANEL_W_PHONE : PANEL_W;
+  const style = fitPanel(usePanelStyle(player, panelW, panelH), panelH);
   const after =
     allowPlace && level !== undefined && level > 0 ? (def.type === 'nexus' ? `Lv${level}` : `Lv${level} · BP ${bpOf(def, placement.length - boost).toLocaleString()}`) : null;
 
   return (
     <div className="pointer-events-none fixed inset-y-0 left-0 right-[var(--sidebar)] z-[38]">
-      <div data-tutorial="play-panel" className="hud-panel pointer-events-auto absolute flex gap-3 rounded-xl p-3" style={{ ...style, width: PANEL_W }}>
+      <div ref={panelRef} data-tutorial="play-panel" className="hud-panel pointer-events-auto absolute flex gap-3 rounded-xl p-3" style={{ ...style, width: panelW }}>
         <div className="flex w-24 shrink-0 flex-col gap-1">
           <div className="h-34 w-24" onMouseEnter={() => hover(cardId)} onMouseLeave={() => hover(null)}>
             <CardFace def={def} level={level} />
           </div>
           {after && <div className="text-center text-[11px] font-black text-emerald-300">→ {after}</div>}
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-2 text-xs text-slate-200">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 text-xs text-slate-200">
+          <div data-panel-body className="flex min-h-0 flex-col gap-2 overflow-y-auto pb-0.5">
           <div>
             <div className="text-[11px] font-bold text-emerald-300">
               {playerLabel(player)} · {braveOnto ? t('รวมร่าง') : TITLE[kind]}
@@ -620,7 +657,8 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
             {quickAb && fieldPool.length === 0 ? ' · ' + t('[Quick] ใช้ได้เฉพาะ Core ใน Reserve') : ''}
           </div>
 
-          <div className="mt-auto flex items-center gap-1.5">
+          </div>
+          <div data-panel-actions className="mt-auto flex shrink-0 items-center gap-1.5">
             {manual && (
               <button type="button" onClick={backToAuto} className={`${BTN.ghost} !px-2 !py-1 text-xs`}>
                 {t('อัตโนมัติ')}

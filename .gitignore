@@ -8,3 +8,6 @@ coverage/
 # ไฟล์เสียงต้นฉบับ (เกมใช้ไฟล์ที่แปลงแล้วใน assets/sounds) และเพลงที่ใช้ฟังทดสอบในเครื่อง
 assets/sounds/sound_effect/
 .wrangler/
+
+# บอทอ่าน Forum ของ Discord: Token + โพสต์ของผู้เล่น (ห้าม commit)
+.discord/

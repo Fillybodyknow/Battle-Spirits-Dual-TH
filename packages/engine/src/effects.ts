@@ -492,9 +492,9 @@ export function queueTriggers(
       ...(on === 'summon' && opts.paidOriginal ? { summonPaidOriginal: true } : {}),
       ...(opts.handIncrease ? { handIncrease: opts.handIncrease } : {}),
       ...(opts.handSeat !== undefined ? { handSeat: opts.handSeat } : {}),
-      // เบิร์ส "หลังจาก [เมื่อสปิริต/เบรฟนี้ถูกอัญเชิญ] ของคู่แข่งทำงาน" (กติกา 06 ข้อ 3.3): เฉพาะสปิริต/เบรฟ
-      // ไม่นับ "เมื่อเน็กซัสนี้ถูกวาง" (trigger summon เหมือนกัน) และอัลติเมท
-      ...(on === 'summon' && ['spirit', 'brave'].includes(db.get(s.cards[src]!.cardNo).type) ? { onSummon: true } : {}),
+      // เบิร์ส "หลังจาก [เมื่อสปิริต/เบรฟนี้ถูกอัญเชิญ] ของคู่แข่งทำงาน" (กติกา 06 ข้อ 3.3): ชนิดการ์ดที่เปิดได้ดูที่เบิร์สแต่ละใบ (summonedTypes)
+      // ไม่นับ "เมื่อเน็กซัสนี้ถูกวาง" (trigger summon เหมือนกัน)
+      ...(on === 'summon' && ['spirit', 'brave', 'ultimate'].includes(db.get(s.cards[src]!.cardNo).type) ? { onSummon: true } : {}),
       ...(on === 'summon' && opts.byOnStage ? { summonByOnStage: true } : {}),
       ...(on === 'summon' && opts.byFriend ? { summonByFriend: true } : {}),
       ...(on === 'summon' && opts.fromOutside ? { summonFromOutside: true } : {}),
@@ -1779,6 +1779,11 @@ function burstSubjectFits(ctx: Ctx, p: GameState['pendingBursts'][number], f: Ca
   return ids.some((id) => !!ctx.s.cards[id] && matchesFilter(ctx.s, ctx.db, id, f));
 }
 
+/** เบิร์ส "หลังจาก [เมื่อ…นี้ถูกอัญเชิญ] ของคู่แข่งทำงาน": การ์ดต้นเหตุที่เป็นชนิดตามข้อความเบิร์ส (ชนิดบนการ์ด: เบรฟที่ลงเดี่ยว = เบรฟ) */
+function summonBurstSubject(ctx: Ctx, p: GameState['pendingBursts'][number], types: string[] = ['spirit', 'brave']): string | undefined {
+  return (p.subjects ?? (p.subjectId ? [p.subjectId] : [])).find((id) => !!ctx.s.cards[id] && types.includes(ctx.db.get(ctx.s.cards[id]!.cardNo).type));
+}
+
 function flushBursts(ctx: Ctx): boolean {
   const { s } = ctx;
   const pending = s.pendingBursts;
@@ -1802,7 +1807,9 @@ function flushBursts(ctx: Ctx): boolean {
       return ctx.db.get(cardNo).abilities.find((x) => {
         if (x.kind !== 'burst') return false;
         // อัลติเมทไม่ใช่สปิริต: "หลังจากสปิริต..." ต้องมีสปิริตที่ไม่ใช่อัลติเมทเป็นต้นเหตุ
-        const evs = x.subjectUltimatesOnly
+        const evs = x.on === 'afterOpponentSummonEffect'
+          ? pending.filter((p) => p.player === player && (p.on !== x.on || !!summonBurstSubject(ctx, p, x.summonedTypes))).map((p) => p.on)
+          : x.subjectUltimatesOnly
           ? pending.filter((p) => p.player === player && !!p.ultimateSubjectId).map((p) => p.on)
           : x.subjectFilter
             ? pending.filter((p) => p.player === player && burstSubjectFits(ctx, p, x.subjectFilter!)).map((p) => p.on)
@@ -1830,7 +1837,7 @@ function flushBursts(ctx: Ctx): boolean {
     const ab = setAb && setAb.kind === 'burst' ? setAb : handBursts[0]!.ab;
     if (ab.kind !== 'burst') return;
     const pend = pending.find((p) => p.player === player && (p.on === ab.on || (ab.alsoDepleted && p.on === 'afterAllyDepletedByOpponent')));
-    const subjectId = ab.subjectUltimatesOnly ? pend?.ultimateSubjectId : ab.subjectFilter && pend ? (pend.subjects ?? []).find((id) => !!s.cards[id] && matchesFilter(s, ctx.db, id, ab.subjectFilter!)) : pend?.subjectId;
+    const subjectId = ab.on === 'afterOpponentSummonEffect' && pend?.on === ab.on ? summonBurstSubject(ctx, pend, ab.summonedTypes) : ab.subjectUltimatesOnly ? pend?.ultimateSubjectId : ab.subjectFilter && pend ? (pend.subjects ?? []).find((id) => !!s.cards[id] && matchesFilter(s, ctx.db, id, ab.subjectFilter!)) : pend?.subjectId;
     const handInc = ab.on === 'afterOpponentHandIncreased' ? pending.find((p) => p.player === player && p.on === ab.on)?.count : undefined;
     // 2VS2: มือเพิ่มขึ้นคนเดียว = เอฟเฟกต์เบิร์สนับ/ลงผลกับมือของคนนั้น (แบบเดียวกับ trigger oppHandIncreased)
     const handSeats = ab.on === 'afterOpponentHandIncreased' ? pending.find((p) => p.player === player && p.on === ab.on)?.handSeats : undefined;
@@ -2280,7 +2287,7 @@ function drainQueue(ctx: Ctx): void {
       s.queue.shift();
       if (item.holdExhaust) releaseHeldExhaust(ctx);
       // "หลังจาก [เมื่อสปิริต/เบรฟนี้ถูกอัญเชิญ] ของคู่แข่งทำงาน" (เลือกไม่ใช้ "สามารถ" = ไม่นับ: กติกา 06 Q7)
-      if (item.onSummon && item.started && !item.declined) pendBurst(ctx, opponentOf(item.controller), 'afterOpponentSummonEffect', item.sourceId);
+      if (item.onSummon && item.started && !item.declined) pendBurst(ctx, opponentOf(item.controller), 'afterOpponentSummonEffect', item.sourceId, ctx.db.get(s.cards[item.sourceId]!.cardNo).type === 'ultimate');
       if (item.trashWhenDone) {
         s.players[item.controller].trashCards.push(item.sourceId);
         emit(ctx, { type: 'spellResolved', player: item.controller, cardId: item.sourceId });
@@ -6166,7 +6173,9 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       // BS28 แอร์อีเรเซอร์: ใช้ Accel จากมือ (ไม่ใช่นอกมือ) ด้วยเอฟเฟกต์ที่ทำงานจากมือ
       const id = item.sourceId;
       if (!s.players[me].hand.includes(id) || (s.shownCards ?? []).includes(id)) return;
-      const cost = payableCost(s, db, me, accelCostDef(db.get(s.cards[id]!.cardNo)));
+      // การ์ดนี้ไม่มี ability accel (ใช้ได้เฉพาะจังหวะนี้): คอสต์/ลดคอสต์ของ Accel มาจาก step (ผู้เล่นรายงาน 86.13.2: เคยคิดด้วยช่องลดคอสต์ตอนอัญเชิญ)
+      const aDef = db.get(s.cards[id]!.cardNo);
+      const cost = payableCost(s, db, me, { ...aDef, cardNo: aDef.cardNo + '#accel', cost: step.cost, reduction: { ...step.reduction } });
       item.steps.unshift({ do: 'payBurstTax', cost, label: `จ่ายคอสต์ Accel ${cost} (ไม่จ่าย = ไม่ใช้)`, then: [{ do: 'accelStart' }, ...step.then, { do: 'accelDone' }] });
       return;
     }
