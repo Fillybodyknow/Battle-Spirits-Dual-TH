@@ -1053,9 +1053,12 @@ describe('BS30 ม่วง (BS39)', () => {
       const river = put(s, 'p2', no('No.14 ก็อดแอปเปิลริเวอร์'), 0);
       if (sealedNow) seal(s, 'p2');
       const spear = card(s, 'p1', no('บัสเตอร์สเปียร์'), 'hand');
+      const hand = s.players.p1.hand.length - 1;
       s = act(s, { type: 'useMagic', player: 'p1', cardId: spear, timing: 'flash', payment: normal(s).slice(0, payableCost(s, db, 'p1', db.get(s.cards[spear]!.cardNo))) } as never);
       while (s.choice?.kind === 'card' && s.choice.player === 'p1') s = choose(s, river);
       expect(s.players.p2.field.includes(river)).toBe(sealedNow);
+      // ทำลายไม่ได้ = ไม่จั่ว (ผู้เล่นรายงาน 86.13.0)
+      expect(s.players.p1.hand.length).toBe(hand + (sealedNow ? 0 : 2));
     }
   });
 

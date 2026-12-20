@@ -24,6 +24,7 @@
 | burst | ป้ายใหญ่ (CATALYZE ฯลฯ) / Final Blow |
 | burstSet | เซ็ทการ์ด Burst |
 | brave | Brave รวมร่าง |
+| packSpin / packPick / coreFly / coreSet(Gold/Soul) / crystalGrow / crystalBreak / gemMosaic / sealTurn / sealBreak / cardsRise / rowGlint / revealRare / revealMaster / packCollect | หน้าทดลองเปิดซอง (ElevenLabs ปรับแล้ว · ต้นฉบับ `source/pack/` · จังหวะดูใน SFX-PROMPTS.md) |
 | bunshin | Bunshin: ร่างแยกหลุดออกจากร่างต้น (จุดแยกร่างควรอยู่ต้นไฟล์ · ยาว ~0.5 วิ) |
 | chainIn / chainRattle / chainLock / chainLockHeavy / chainNumber / chainDrone | ฉากต่อ Chain |
 | turn / step | ป้ายเทิร์นใหม่ / ATTACK STEP |

@@ -358,6 +358,31 @@ describe('BS26 (การ์ดพิมพ์ BS35) · แดง', () => {
     expect(s.players.p2.field).toContain(nx2);
   });
 
+  it('บุเกชะ-ดราก้อน Lv2 Flash: โซลคอร์อยู่บนเน็กซัส = จ่ายได้ · เป้า BP 12000 และไม่มีโซลคอร์ให้จ่าย = กดใช้ไม่ได้ (ผู้เล่นรายงาน 86.13.0)', () => {
+    for (const onNexus of [true, false]) {
+      let s = setup();
+      const x = put(s, 'p1', no('ปรมาจารย์วิญญาณ บุเกชะ-ดราก้อน'), 3);
+      const nexus = put(s, 'p1', db.all().find((c) => c.type === 'nexus' && c.abilities.length === 0)?.cardNo ?? no('วิหารบูชาจักรพรรดิเทพ'), 0);
+      const foe = put(s, 'p2', no('มังกรมหาสงคราม วอร์มองเกอร์'), 3); // Lv2 BP 12000
+      s = act(s, { type: 'endMain', player: 'p1' });
+      if (s.choice?.kind === 'option') s = option(s, 'ไม่วางคอร์');
+      const atk = put(s, 'p1', DARIU, 1);
+      const soul = s.players.p1.reserve.find((c) => s.cores[c]!.isSoul)!;
+      s.players.p1.reserve = s.players.p1.reserve.filter((c) => c !== soul);
+      if (onNexus) s.cards[nexus]!.cores.push(soul);
+      else s.players.p1.life.push(soul); // Seal: โซลคอร์อยู่ที่ไลฟ์ = ใช้จ่ายไม่ได้
+      s = act(s, { type: 'declareAttack', player: 'p1', attackerId: atk });
+      while (s.battle?.flash && s.battle.flash.priority !== 'p1') s = act(s, { type: 'passFlash', player: s.battle.flash.priority });
+      const opts = activatableOptions(s, db, 'p1', x);
+      expect(opts.length).toBe(onNexus ? 1 : 0);
+      if (!onNexus) continue;
+      s = act(s, { type: 'activate', player: 'p1', cardId: x, source: opts[0]!.ability.source });
+      s = choose(option(s, 'จ่ายคอสต์ 1 ด้วย (โซลคอร์)'), { pay: [soul] });
+      if (s.choice?.kind === 'card') s = choose(s, foe);
+      expect(s.players.p2.field).not.toContain(foe);
+    }
+  });
+
   it('บุเกชะ-ดราก้อน Lv2 Flash: จ่ายคอสต์ 1 ด้วยโซลคอร์ = ทำลาย BP ไม่เกิน 12000 · ต้องมีโซลคอร์ในที่จ่าย', () => {
     let s = setup();
     const x = put(s, 'p1', no('ปรมาจารย์วิญญาณ บุเกชะ-ดราก้อน'), 3);

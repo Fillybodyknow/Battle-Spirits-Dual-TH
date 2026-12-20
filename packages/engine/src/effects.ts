@@ -990,28 +990,29 @@ function stayDestroyed(
  * ทำลายการ์ดบนสนาม (ต่อสู้ / เอฟเฟกต์)
  *  - มีเอฟเฟกต์แทนที่: ทำเองเลย (auto) หรือถามเจ้าของก่อน (เข้าคิวหน้าสุด ทำก่อนขั้นถัดไปของเอฟเฟกต์ที่ทำลาย)
  *  - trigger "ถูกทำลาย" ของการ์ดที่ถูกทำลาย (ใช้เลเวล/Soul Core ก่อนออกจากสนาม) และของการ์ดอื่นของเจ้าของ
+ *  - คืน false = การ์ด "ไม่ถูกทำลาย" (มีผลกันไว้ ไม่ได้ถูกทำลายเลย) · เอฟเฟกต์ที่ต้องจำว่าทำลายอะไรไปใช้ destroyRecorded
  */
 export function destroyCard(
   ctx: Ctx,
   cardId: string,
   by: PlayerId,
   opts: { bySource?: string; effect?: boolean; noReplace?: boolean; /** เจ้าของเลือกแล้วว่าใช้ replaceDestroy อันนี้ (มีหลายอันให้เลือก) */ only?: { id: string; source: number } } = {},
-): void {
+): void | false {
   const { s, db } = ctx;
   const card = s.cards[cardId]!;
   const owner = card.owner;
   // BS10 สวนลอยฟ้า: ในเทิร์นนี้ไม่ถูกทำลาย
-  if ((s.noDestroyTurn ?? []).some((t) => t.cardId === cardId && t.turn === s.turn)) return;
+  if ((s.noDestroyTurn ?? []).some((t) => t.cardId === cardId && t.turn === s.turn)) return false;
   // BS15 โคริสทัล: ในการต่อสู้นี้ไม่ถูกทำลาย
-  if (s.battle?.noDestroy?.includes(cardId)) return;
+  if (s.battle?.noDestroy?.includes(cardId)) return false;
   // BS27 เฟลมแบริเคด: ในการต่อสู้นี้ไม่ถูกทำลายจากการเทียบ BP (ทำลายด้วยเอฟเฟกต์ยังได้)
-  if (!opts.effect && s.battle?.noBpDestroy?.includes(cardId)) return;
+  if (!opts.effect && s.battle?.noBpDestroy?.includes(cardId)) return false;
   // BS11 เดย์เบรค-เธิร์ด: "สปิริตนี้จะไม่ถูกทำลาย" (ทุกกรณี)
   {
     const im = indestructibleSource(s, db, cardId);
     if (im) {
       emitStatic(ctx, im);
-      return;
+      return false;
     }
   }
   // Solo Part / ราเควล: ไม่ถูกทำลายโดยเอฟเฟกต์ของคู่แข่ง
@@ -1023,7 +1024,7 @@ export function destroyCard(
     const im = destroyImmuneSource(s, db, cardId, srcType);
     if (im) {
       emitStatic(ctx, im);
-      return;
+      return false;
     }
   }
   if (!opts.noReplace && by !== owner && isSpiritLike(db.get(card.cardNo)) && !effectsNegated(s, db, cardId)) {
@@ -5161,8 +5162,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       }
       for (const id of pool) {
         if (matchesFilter(s, db, id, f) && (s.cards[id]!.owner === me || hits(id))) {
-          recordDestroyed(ctx, item, id);
-          destroyCard(ctx, id, me, { bySource: item.sourceId, effect: true });
+          destroyRecorded(ctx, item, id, me, { bySource: item.sourceId, effect: true });
         }
       }
       return;
@@ -6312,8 +6312,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const min = Math.min(...pool.map(costOf));
       const candidates = pool.filter((id) => costOf(id) === min);
       if (candidates.length === 1) {
-        recordDestroyed(ctx, item, candidates[0]!);
-        destroyCard(ctx, candidates[0]!, me, { bySource: item.sourceId, effect: true });
+        destroyRecorded(ctx, item, candidates[0]!, me, { bySource: item.sourceId, effect: true });
         return;
       }
       ask(ctx, item, { kind: 'card', prompt: `เลือกสปิริตคอสต์น้อยที่สุด (${min}) ของคู่แข่งที่จะทำลาย`, candidates, step });
@@ -6371,8 +6370,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const max = Math.max(...pool.map(costOf));
       const candidates = pool.filter((id) => costOf(id) === max);
       if (candidates.length === 1) {
-        recordDestroyed(ctx, item, candidates[0]!);
-        destroyCard(ctx, candidates[0]!, me, { bySource: item.sourceId, effect: true });
+        destroyRecorded(ctx, item, candidates[0]!, me, { bySource: item.sourceId, effect: true });
         return;
       }
       ask(ctx, item, { kind: 'card', prompt: `เลือกสปิริตคอสต์สูงสุด (${max}) ของคู่แข่งที่จะทำลาย`, candidates, step });
@@ -7969,8 +7967,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const oppLoses = targetBp <= bp;
       const selfLoses = bp <= targetBp;
       if (oppLoses) {
-        recordDestroyed(ctx, item, t);
-        destroyCard(ctx, t, me, { bySource: self, effect: true });
+        destroyRecorded(ctx, item, t, me, { bySource: self, effect: true });
       }
       if (selfLoses) destroyCard(ctx, self, me, { bySource: self, effect: true });
       // "เมื่อทำลายเฉพาะสปิริตคู่แข่ง": เอฟเฟกต์ถัดไปทำงาน
@@ -8154,8 +8151,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       for (const p of PLAYERS) {
         for (const id of [...s.players[p].field]) {
           if (!matchesFilter(s, db, id, step.filter) || (p !== me && !hits(id))) continue;
-          recordDestroyed(ctx, item, id);
-          destroyCard(ctx, id, me, { bySource: item.sourceId, effect: true });
+          destroyRecorded(ctx, item, id, me, { bySource: item.sourceId, effect: true });
         }
       }
       return;
@@ -8705,8 +8701,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const hitBy = s.battle.lifeHitBy;
       // เบิร์สถูกสั่งใช้หลังไลฟ์ลด (ไดเมนชันชิลด์): ทำลายผู้โจมตีที่ทำให้ไลฟ์ลดทันที
       if (hitBy && s.cards[hitBy]?.owner === opp && s.players[opp].field.includes(hitBy) && matchesFilter(s, db, hitBy, step.filter) && hits(hitBy)) {
-        recordDestroyed(ctx, item, hitBy);
-        destroyCard(ctx, hitBy, me, { bySource: item.sourceId, effect: true });
+        destroyRecorded(ctx, item, hitBy, me, { bySource: item.sourceId, effect: true });
         return;
       }
       s.battle.destroyOnLifeHit = { player: me, sourceId: item.sourceId, filter: step.filter };
@@ -8933,7 +8928,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       }
       if (zero.length > 0) s.bpZeroTurn = s.turn;
       // จำการ์ดที่ทำลาย (เอแคลร์-ชิฟฟอน: "ต่อสปิริตที่ถูกทำลาย 1 ตัว จั่ว 1 ใบ" = CountPer destroyedByThis · ผู้เล่นแจ้ง 86.8.4)
-      if (step.destroyAtZero || destroyOppAtZeroSource(s, db, me)) for (const id of zero) if (onField(ctx, id)) { recordDestroyed(ctx, item, id); destroyCard(ctx, id, me, { bySource: item.sourceId, effect: true }); }
+      if (step.destroyAtZero || destroyOppAtZeroSource(s, db, me)) for (const id of zero) if (onField(ctx, id)) { destroyRecorded(ctx, item, id, me, { bySource: item.sourceId, effect: true }); }
       exhaustAtZero(ctx, me, zero);
       return;
     }
@@ -9088,8 +9083,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     case 'destroySubject': {
       const id = item.subjectId;
       if (!id || !s.cards[id] || s.cards[id]!.owner === me || !s.players[s.cards[id]!.owner].field.includes(id) || !hits(id)) return;
-      recordDestroyed(ctx, item, id);
-      destroyCard(ctx, id, me, { bySource: item.sourceId, effect: true });
+      destroyRecorded(ctx, item, id, me, { bySource: item.sourceId, effect: true });
       return;
     }
 
@@ -10615,14 +10609,12 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       else mill(ctx, player, (choice.revealed ?? []).filter((id) => id !== pick));
       break;
     case 'destroyChosenOpponent':
-      recordDestroyed(ctx, cur, pick);
       cur.destroyedBraves = [...s.cards[pick]!.braves];
-      destroyCard(ctx, pick, player, { bySource: cur.sourceId, effect: true });
+      if (destroyRecorded(ctx, cur, pick, player, { bySource: cur.sourceId, effect: true }) === false) cur.destroyedBraves = [];
       if ((step.count ?? 1) > 1) cur.steps.unshift({ ...step, count: (step.count ?? 1) - 1, exclude: [...(step.exclude ?? []), pick] });
       break;
     case 'destroyHighestCostOpponent':
-      recordDestroyed(ctx, cur, pick);
-      destroyCard(ctx, pick, player, { bySource: cur.sourceId, effect: true });
+      destroyRecorded(ctx, cur, pick, player, { bySource: cur.sourceId, effect: true });
       break;
     // ---------------- BS10 Bunshin
     case 'flipClone': {
@@ -10691,8 +10683,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       break;
     // ---------------- BS09
     case 'destroyLowestCostOpponent':
-      recordDestroyed(ctx, cur, pick);
-      destroyCard(ctx, pick, player, { bySource: cur.sourceId, effect: true });
+      destroyRecorded(ctx, cur, pick, player, { bySource: cur.sourceId, effect: true });
       break;
     case 'opponentExhaustsOwn':
       // คู่แข่งเป็นคนเลือก แต่เสื่อมสภาพโดยเอฟเฟกต์ของเรา
@@ -10764,13 +10755,12 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       emit(ctx, { type: 'bpBuffed', cardId: pick, amount: 0 });
       break;
     case 'destroyOwn': {
-      recordDestroyed(ctx, cur, pick);
       // BS30 เดดลี่แอช: ตัวที่ตรง stayIf คงอยู่ในรูปแบบเสื่อมสภาพ (ตรวจก่อนทำลาย: เผ่าตอนอยู่บนสนาม)
       const stay = step.stayIf && matchesFilter(s, ctx.db, pick, step.stayIf);
       // ทำลายของตัวเองเพราะเอฟเฟกต์ของการ์ดคู่แข่ง (ซันเด-มิลเลียน "ป้องกันไม่ได้ถ้าไม่ทำลาย…ของตัวเอง") = ถูกทำลายโดยเอฟเฟกต์ของการ์ดนั้น = โดยคู่แข่ง
       // (Q&A ทางการ BS51 ซันเด-มิลเลียน: "このスピリットの効果で破壊" · ผู้เล่นแจ้ง 86.8.11: วิแอร์เจ (REVIVAL) ไม่นำเจมิไนซ์กลับขึ้นมือ)
       const destroyer = s.cards[cur.sourceId]?.owner ?? player;
-      destroyCard(ctx, pick, destroyer, { bySource: cur.sourceId, effect: true });
+      destroyRecorded(ctx, cur, pick, destroyer, { bySource: cur.sourceId, effect: true });
       if (stay) {
         cur.subjectId = pick;
         cur.steps.unshift({ do: 'staySelfFromWaiting', voidCores: 0, subject: true, exhausted: true });
@@ -11299,8 +11289,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       const opp = player === 'p1' ? 'p2' : 'p1';
       const rest = s.players[opp].field.filter((id) => id !== pick && (choice.candidates as string[]).includes(id));
       for (const id of rest) {
-        recordDestroyed(ctx, cur, id);
-        destroyCard(ctx, id, player, { bySource: cur.sourceId, effect: true });
+        destroyRecorded(ctx, cur, id, player, { bySource: cur.sourceId, effect: true });
       }
       break;
     }
@@ -11593,8 +11582,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
         cur.bouncedCount = (cur.bouncedCount ?? 0) + 1;
       }
       else {
-        recordDestroyed(ctx, cur, pick);
-        destroyCard(ctx, pick, player, { bySource: cur.sourceId, effect: true });
+        destroyRecorded(ctx, cur, pick, player, { bySource: cur.sourceId, effect: true });
       }
       if (!step.final) cur.steps.unshift({ ...step, maxTotal: step.maxTotal - bp });
       break;
@@ -12024,6 +12012,18 @@ function destroyCostBoost(ctx: Ctx, item: QueuedEffect): { amount: number; sourc
     }
   }
   return out;
+}
+
+/**
+ * ทำลายด้วยเอฟเฟกต์ + จำไว้ใน item.destroyedByThis (ifDestroyed / "ต่อสปิริตที่ถูกทำลาย…")
+ * การ์ดที่ "ไม่ถูกทำลาย" (Solo Part / No.14 ระหว่าง Seal ฯลฯ) = ไม่นับว่าถูกทำลาย (ผู้เล่นรายงาน 86.13.0: บัสเตอร์สเปียร์ทำลายไม่ได้แต่ยังจั่ว 2)
+ */
+function destroyRecorded(ctx: Ctx, item: QueuedEffect, cardId: string, by: PlayerId, opts: Parameters<typeof destroyCard>[3]): void | false {
+  recordDestroyed(ctx, item, cardId);
+  const rec = item.destroyedByThis![item.destroyedByThis!.length - 1]!;
+  if (destroyCard(ctx, cardId, by, opts) !== false) return;
+  item.destroyedByThis = item.destroyedByThis!.filter((d) => d !== rec);
+  return false;
 }
 
 /** จำการ์ดที่เอฟเฟกต์นี้ทำลาย (BP ก่อนออกจากสนาม) */

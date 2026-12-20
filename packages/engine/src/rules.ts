@@ -824,6 +824,8 @@ export function conditionHolds(
   if ('lifeAtLeast' in cond) return owner.life.length >= cond.lifeAtLeast;
   if ('selfLevelAtLeast' in cond) return !!db && cardLevel(state, db, sourceId) >= cond.selfLevelAtLeast;
   if ('soulInReserve' in cond) return owner.reserve.some((id) => state.cores[id]!.isSoul);
+  // เทียบกับ usableCores ใน effects.ts (ผู้เล่นรายงาน 86.13.0: โซลคอร์บนเน็กซัสใช้จ่ายไม่ได้)
+  if ('soulPayable' in cond) return [...owner.reserve, ...[...ownField(state, card.owner), ...waitingOf(state, card.owner)].flatMap((id) => state.cards[id]!.cores)].some((id) => state.cores[id]!.isSoul);
   if ('soulInTrash' in cond) return owner.trashCores.some((id) => state.cores[id]!.isSoul);
   if ('handHas' in cond) {
     if (!db) return false;

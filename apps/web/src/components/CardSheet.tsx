@@ -8,7 +8,7 @@ import { CardFace } from './CardFace';
 import { COLOR_LABEL, TYPE_LABEL } from '../format';
 import { portalRoot } from '../portal';
 import { CardArt } from '../screens/shared';
-import { CardEffectList } from './CardDetail';
+import { braveBps, CardEffectList } from './CardDetail';
 
 /**
  * หน้าขยายการ์ด (เจ้าของโปรเจกต์ส่งภาพอ้างอิงแบบเว็บการ์ดทางการ 86.10.3): ซ้าย = ภาพการ์ดใบใหญ่ (แตะ = ภาพเต็มใบ) ·
@@ -118,11 +118,14 @@ export function CardSheet({ def, level, status, extra, onClose }: { def: CardDef
                     </Box>
                   </div>
                   {cond && <Box label={t('เงื่อนไขอัญเชิญ')}>{familyName(cond)}</Box>}
-                  {def.levels.length > 0 && (
+                  {(def.levels.length > 0 || braveBps(def).length > 0) && (
                     <Box label="BP / Core">
                       <div className="grid grid-cols-4 gap-2">
                         {def.levels.map((l) => (
                           <LevelBadge key={l.level} level={l.level} cores={l.cores} bp={l.bp} active={level === l.level} />
+                        ))}
+                        {braveBps(def).map((b) => (
+                          <BraveBpBadge key={b.label} label={b.label} bp={b.bp} />
                         ))}
                       </div>
                     </Box>
@@ -130,7 +133,7 @@ export function CardSheet({ def, level, status, extra, onClose }: { def: CardDef
                   <Box label={t('เอฟเฟกต์')} plain>
                     {/* ขยายทั้งกล่องเอฟเฟกต์ (ข้อความ + ป้ายเลเวล/จังหวะ) ตามสัดส่วนเดิม · เจ้าของโปรเจกต์ขอตัวหนังสือใหญ่ขึ้น */}
                     <div className="[&_p]:text-[16px]" style={{ zoom: 1.3 }}>
-                      <CardEffectList def={def} />
+                      <CardEffectList def={def} wide />
                     </div>
                   </Box>
                   {extra}
@@ -199,6 +202,21 @@ function LevelBadge({ level, cores, bp, active }: { level: number; cores: number
       {/* จำนวนคอร์ในหกเหลี่ยม (ตำแหน่งตามภาพ 290×60: x 10–48) */}
       <span className="absolute top-0 bottom-0 left-[3.4%] flex w-[13.2%] items-center justify-center text-base font-black text-slate-900">{cores}</span>
       <span className="absolute top-0 right-3 bottom-0 left-[46%] flex items-center justify-end text-xl font-black text-white">{bp !== undefined ? bp.toLocaleString() : '-'}</span>
+    </div>
+  );
+}
+
+/** ป้าย "รวมร่าง +BP" แบบ 【0 合体 / +5000】 บนการ์ดจริง: ขนาดเท่า LevelBadge · ครึ่งซ้ายแดง + หกเหลี่ยมคอร์ 0 (รวมร่างอยู่ไม่ต้องมีคอร์) */
+function BraveBpBadge({ label, bp }: { label: string; bp: number }) {
+  return (
+    <div data-brave-bp className="relative aspect-[290/60] w-full overflow-hidden rounded bg-slate-700/60 ring-1 ring-white/35">
+      <div className="absolute inset-y-0 left-0 flex w-[60%] items-center bg-[linear-gradient(100deg,#7f1d1d_0%,#dc2626_55%,#991b1b_100%)]" style={{ clipPath: 'polygon(0 0, 100% 0, 92% 100%, 0 100%)' }}>
+        <span className="absolute top-[13%] bottom-[13%] left-[4.5%] flex w-[24%] items-center justify-center bg-white text-base font-black text-slate-900" style={{ clipPath: 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)' }}>
+          0
+        </span>
+        <span className="absolute inset-y-0 right-[9%] left-[31%] flex items-center justify-center text-sm font-black whitespace-nowrap text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.8)]">{label}</span>
+      </div>
+      <span className="absolute top-0 right-3 bottom-0 left-[58%] flex items-center justify-end text-xl font-black text-white">+{bp.toLocaleString()}</span>
     </div>
   );
 }

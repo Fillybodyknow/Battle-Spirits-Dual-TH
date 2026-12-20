@@ -296,7 +296,7 @@ function UltBanner({ letter, name, timing }: { letter: string; name: string; tim
  * ป้ายเงื่อนไขรวมร่างแบบบนการ์ดจริง: แถบเอียงดำ-แดง-ดำ มีขีดเฉียงสองข้าง "เงื่อนไขรวมร่าง : …"
  * ตัวหนังสือขาว = รวมร่างกับสปิริต · สีทอง = มีเงื่อนไขรวมร่างกับอัลติเมท (ตามภาพการ์ดจริงที่เจ้าของโปรเจกต์ส่งมา)
  */
-export function BraveBanner({ def, side }: { def: CardDef; side?: 'right' | 'left' }) {
+export function BraveBanner({ def, side, wide }: { def: CardDef; side?: 'right' | 'left'; /** หน้าขยายการ์ด: ป้ายอยู่กลาง เส้นแดงยาวต่อไปถึงลูกศรแบบการ์ดจริง */ wide?: boolean }) {
   const bc = def.braveCondition;
   const b = side === 'left' && bc?.left ? braveBanner({ minCost: bc.left.minCost, maxCost: bc.left.maxCost, families: bc.left.families }) : braveBanner(bc);
   if (!b) return null;
@@ -310,10 +310,12 @@ export function BraveBanner({ def, side }: { def: CardDef; side?: 'right' | 'lef
       </g>
     </svg>
   );
+  const line = <span className="h-[5px] w-16 shrink-0 self-center border-y border-amber-200/80 bg-red-600" />;
   const label = side === 'right' ? t('เงื่อนไขรวมร่างขวา') : side === 'left' ? t('เงื่อนไขรวมร่างซ้าย') : t('เงื่อนไขรวมร่าง');
   return (
-    <span className="mb-1 flex min-h-6 w-fit max-w-full items-stretch gap-[3px]" data-brave-banner={b.ultimate ? 'ultimate' : 'spirit'}>
+    <span className={`mb-1 flex min-h-6 w-fit max-w-full items-stretch gap-[3px] ${wide && side === 'right' ? 'ml-[106px]' : ''}`} data-brave-banner={b.ultimate ? 'ultimate' : 'spirit'}>
       {side === 'left' && arrow('left')}
+      {wide && side === 'left' && line}
       {slash}
       {slash}
       <span className="flex min-w-0 -skew-x-[20deg] items-center bg-[linear-gradient(90deg,#120203_0%,#9f0b12_18%,#d0121b_50%,#9f0b12_82%,#120203_100%)] px-3 py-0.5 shadow-[0_1px_4px_rgba(0,0,0,0.6)]">
@@ -325,6 +327,7 @@ export function BraveBanner({ def, side }: { def: CardDef; side?: 'right' | 'lef
       </span>
       {slash}
       {slash}
+      {wide && side === 'right' && line}
       {side === 'right' && arrow('right')}
     </span>
   );

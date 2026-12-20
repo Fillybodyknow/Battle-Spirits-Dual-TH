@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPools, DEFAULT_RATES, openMixedPack, openPack, packRarity, type PackPool, type PityState } from './packLogic';
+import { buildPools, DEFAULT_RATES, openMixedPack, openPack, packRarity, PACK_RARITIES, type PackPool, type PityState, planPackShow } from './packLogic';
 
 /** mulberry32 (เทสต์ต้องได้ผลเดิมทุกครั้ง) */
 function seeded(seed: number) {
@@ -98,5 +98,27 @@ describe('ทดลองเปิดซอง', () => {
       expect(p.slice(4).every((c) => c.src === 'all')).toBe(true);
       expect(new Set(p.map((c) => c.cardNo)).size).toBe(8);
     }
+  });
+});
+
+describe('planPackShow: บทลุ้น', () => {
+  it('สีที่ใบ้ไม่เกินระดับจริง · เผยแล้วจบที่ระดับจริงเสมอ · ฉากแทรกเฉพาะ X ขึ้นไป', () => {
+    const rand = seeded(7);
+    let cut = 0;
+    let hidden = 0;
+    for (const best of PACK_RARITIES) {
+      for (let i = 0; i < 400; i++) {
+        const p = planPackShow(best, rand);
+        expect(p.tier).toBe(best === 'X' || best === 'XX' ? 2 : best === 'M' ? 1 : 0);
+        expect(p.shown).toBeLessThanOrEqual(p.tier);
+        expect(p.upgrades.at(-1) ?? p.shown).toBe(p.tier);
+        for (const b of p.bolts) expect(b).toBeLessThanOrEqual(p.tier);
+        if (p.cutin) cut++;
+        if (p.cutin) expect(p.tier).toBe(2);
+        if (p.upgrades.length) hidden++;
+      }
+    }
+    expect(cut).toBeGreaterThan(0);
+    expect(hidden).toBeGreaterThan(0);
   });
 });

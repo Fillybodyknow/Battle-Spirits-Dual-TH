@@ -1,11 +1,7 @@
 /**
- * ของที่ฉากทดลองเปิดซองใช้ร่วมกัน (PackLineup3D = เรียงซองก่อนเปิด · PackOpen3D = เปิดซองทีละซอง)
- * - ซองฟอยล์ออกแบบเอง (ไม่ใช้ภาพซองจริง): ไล่สีตามชุด + ลายฟอยล์ + หยักซีล + หน้าต่างภาพการ์ดเด่น + ตัวหนังสือ
- *   uDis = ส่วนบนของซองสลายเป็นแสง (ลากขึ้น/แตะ · แทนการฉีกแนวนอนเดิม) · uLeak = แสงรุ้งลอดขอบซีล (มี X ขึ้นไป)
- *   uRefl = เงาสะท้อนบนพื้น (แผ่นกลับหัวใต้พื้น จางลงตามความสูง)
- * - ฉากเวที (STAGE_FRAG ติดกล้อง): ฟ้ามืด + เมฆแสงสีตามระดับด้านบน + เส้นขอบฟ้าสว่าง + พื้นเงามันมีเส้นตาราง
- *   uLines = เส้นแสงแนวตั้งวิ่งขึ้นทั้งจอ (ช่วงเปิดซอง) สี uLineCol
- * ภาพอ้างอิงลำดับฉากจากเจ้าของโปรเจกต์ (เกมอื่น) = ใช้แค่จังหวะ/ฟีล · หน้าตาออกแบบเอง
+ * ซองฟอยล์ + ค่าที่ฉากทดลองเปิดซองใช้ร่วมกัน (PackLineup3D = เลือกซอง · PackOpen3D = เปิดซองทีละซอง · ห้อง/วงเวท/คอร์ = packAltar.ts)
+ * - ซองออกแบบเอง (ไม่ใช้ภาพซองจริง): ไล่สีตามชุด + ลายฟอยล์ + หยักซีล + หน้าต่างภาพการ์ดเด่น + ตัวหนังสือ
+ *   uDis = รอยต่อหกเหลี่ยมเรือง (ลาก/แตะปลดผนึก) · uBreak = ซองแตกเป็นช่อง · uLeak = แสงรุ้งลอดขอบซีล (มี X ขึ้นไป)
  */
 import type * as THREE_NS from 'three';
 
@@ -38,6 +34,22 @@ float noise(vec2 p) {
 vec3 rainbow(float a) { return 0.5 + 0.5 * cos(6.2832 * (a + vec3(0.0, 0.33, 0.67))); }
 `;
 
+export const HEX = /* glsl */ `
+/** ตารางหกเหลี่ยม: xy = ตำแหน่งในช่อง · zw = รหัสช่อง */
+vec4 hexGrid(vec2 p) {
+  const vec2 s = vec2(1.0, 1.7320508);
+  vec4 c = floor(vec4(p, p - vec2(0.5, 0.8660254)) / s.xyxy) + 0.5;
+  vec4 h = vec4(p - c.xy * s, p - (c.zw + 0.5) * s);
+  return dot(h.xy, h.xy) < dot(h.zw, h.zw) ? vec4(h.xy, c.xy) : vec4(h.zw, c.zw + 0.5);
+}
+/** ระยะหกเหลี่ยม (0 กลาง · 0.5 ขอบช่อง) มุมชี้ขึ้น */
+float hexD(vec2 p) {
+  p = abs(p);
+  return max(dot(p, vec2(0.5, 0.8660254)), p.x);
+}
+mat2 rot2(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+`;
+
 const PACK_FRAG = /* glsl */ `
 uniform sampler2D uArt;
 uniform float uArtHas;
@@ -52,17 +64,17 @@ uniform float uY1;
 uniform float uOp;
 uniform float uAll;
 uniform float uLeak;
+uniform float uWhite;
+uniform float uBreak;
 uniform float uRefl;
 varying vec2 vUv;
 ${GLSL_UTIL}
+${HEX}
 void main() {
   vec2 p = vec2(vUv.x, mix(uY0, uY1, vUv.y));
   // หยักซีล (ฟันเลื่อย) บน/ล่าง
   float teeth = abs(fract(p.x * 26.0) - 0.5) * 0.012;
   if (p.y > 0.992 - teeth || p.y < 0.008 + teeth) discard;
-  // ส่วนบนสลายเป็นแสง: เส้นสลายเลื่อนลงจากขอบบนถึงเส้นฝาซอง (ขอบหยักตาม noise)
-  float cut = 1.0 - uDis * (1.0 - ${TEAR_Y.toFixed(3)} + 0.015) + 0.012 * (noise(vec2(p.x * 18.0, uTime * 0.004)) - 0.5);
-  if (uDis > 0.0 && p.y > cut) discard;
   float seal = step(0.955, p.y) + step(p.y, 0.045);
   vec3 base = mix(uCol2, uCol, smoothstep(0.0, 1.0, p.y));
   float k = (p.x * 0.9 + p.y * 0.5) * 3.0 + uTilt.x * 2.2 + uTilt.y * 1.4 + uTime * 0.00015;
@@ -85,22 +97,28 @@ void main() {
   c += seal * foil * 0.12;
   vec4 lg = texture2D(uLogo, p);
   c = mix(c, lg.rgb, lg.a);
-  // ส่วนบนที่กำลังสลาย: ขาวสว่างขึ้นใกล้เส้นสลาย + ทั้งฝาซองเรือง
-  if (uDis > 0.0) {
-    float near = 1.0 - smoothstep(0.0, 0.05, cut - p.y);
-    float capK = smoothstep(${TEAR_Y.toFixed(3)} - 0.03, ${TEAR_Y.toFixed(3)} + 0.02, p.y);
-    c = mix(c, vec3(1.0, 0.97, 0.9), clamp(near * 0.95 + capK * uDis * 0.6, 0.0, 1.0));
-  } else {
-    // รอยประบอกตำแหน่งเปิด
-    float ty = abs(p.y - ${TEAR_Y.toFixed(3)});
-    float dash = step(0.5, fract(p.x * 30.0)) * (1.0 - smoothstep(0.0, 0.003, ty));
-    c = mix(c, vec3(1.0), dash * 0.3);
+  // ปลดผนึก: รอยต่อหกเหลี่ยมเรืองจากกลางซองออกไป (uDis) แล้วซองแตกเป็นช่อง ๆ (uBreak)
+  if (uDis > 0.0 || uBreak > 0.0) {
+    vec2 hp = (p - 0.5) * vec2(${PW.toFixed(3)}, ${PH.toFixed(3)});
+    vec4 hx = hexGrid(hp * 8.0);
+    float hd = hexD(hx.xy);
+    float dc = length(hp);
+    float reach = uDis * 1.05;
+    float seam = smoothstep(0.36, 0.49, hd) * (1.0 - smoothstep(reach - 0.22, reach, dc));
+    c += (uCol * 0.5 + vec3(0.65)) * seam * (0.6 + 0.7 * uDis);
+    c = mix(c, vec3(1.0), 0.35 * uDis * uDis * exp(-dc * 2.0));
+    if (uBreak > 0.0) {
+      float k = (uBreak * 1.3 - hash(hx.zw) * 0.45 - dc * 0.55) / 0.25;
+      if (k > 1.0 || (k > 0.0 && hd > 0.5 * (1.0 - k))) discard;
+      c = mix(c, vec3(1.0), clamp(k * 2.0 + uBreak * 0.5, 0.0, 1.0));
+    }
   }
   if (uLeak > 0.0) {
     float e = min(min(p.x, 1.0 - p.x) * 1.4, min(abs(p.y - 0.045), abs(p.y - 0.955)));
     float lm = exp(-e * e / 0.0005);
     c += rainbow(p.x * 1.5 + p.y * 0.7 - uTime * 0.0009) * lm * uLeak * 1.6;
   }
+  c = mix(c, vec3(1.0), uWhite);
   float a = uOp;
   if (uRefl > 0.5) {
     // เงาสะท้อน: ส่วนใกล้พื้น (ล่างของซอง) เห็นชัดสุด จางขึ้นไป
@@ -108,64 +126,6 @@ void main() {
     c *= 0.75;
   }
   gl_FragColor = vec4(c, a);
-}`;
-
-/** ฉากเวที + เส้นแสงแนวตั้ง (ติดกล้อง · ระยะไกลสุด) */
-export const STAGE_FRAG = /* glsl */ `
-uniform vec3 uCol;
-uniform vec3 uLineCol;
-uniform float uTime;
-uniform float uAspect;
-uniform float uHorizon;
-uniform float uLines;
-uniform float uDim;
-uniform float uBurst;
-varying vec2 vUv;
-${GLSL_UTIL}
-void main() {
-  vec2 uv = vUv;
-  float hz = uHorizon;
-  vec3 c;
-  if (uv.y > hz) {
-    // ฟ้า: ม่วงน้ำเงินเข้ม + เมฆแสงสีตามระดับที่ขอบบน
-    float h = (uv.y - hz) / (1.0 - hz);
-    c = mix(vec3(0.08, 0.05, 0.18), vec3(0.02, 0.02, 0.06), h * 0.6);
-    float cl = noise(vec2(uv.x * uAspect * 2.2 + uTime * 0.00004, uv.y * 3.0)) * 0.6 + noise(vec2(uv.x * uAspect * 5.0 - uTime * 0.00006, uv.y * 7.0)) * 0.4;
-    c += uCol * smoothstep(0.35, 1.0, h) * (0.35 + 0.65 * cl) * 0.85;
-    // แสงฟุ้งเหนือขอบฟ้า
-    c += uCol * exp(-(uv.y - hz) * 9.0) * 0.25;
-  } else {
-    // พื้นเงามัน: เข้มลงด้านหน้า + เส้นตารางจาง ๆ ตามมุมมอง
-    float d = (hz - uv.y) / hz;
-    c = mix(vec3(0.07, 0.04, 0.14), vec3(0.015, 0.01, 0.03), smoothstep(0.0, 1.0, d));
-    float depth = 1.0 / max(0.02, d);
-    float gx = abs(fract((uv.x - 0.5) * uAspect * depth * 0.9) - 0.5);
-    float gz = abs(fract(depth * 0.35 - uTime * 0.00005) - 0.5);
-    float grid = (1.0 - smoothstep(0.0, 0.03 * depth, gx)) * 0.5 + (1.0 - smoothstep(0.0, 0.05, gz)) * 0.35;
-    c += vec3(0.35, 0.3, 0.75) * grid * 0.07 * smoothstep(0.0, 0.15, d);
-    c += uCol * exp(-d * 6.0) * 0.12;
-  }
-  // เส้นขอบฟ้าสว่าง
-  float hl = exp(-pow((uv.y - hz) / 0.004, 2.0)) + 0.35 * exp(-pow((uv.y - hz) / 0.03, 2.0));
-  c += mix(vec3(0.9, 0.9, 1.0), uCol, 0.35) * hl * (0.75 - 0.4 * abs(uv.x - 0.5));
-  // เส้นแสงแนวตั้งวิ่งขึ้น (ช่วงเปิดซอง)
-  if (uLines > 0.0) {
-    float x = uv.x * uAspect;
-    float col = floor(x * 42.0);
-    float fx = fract(x * 42.0);
-    float on = step(0.45, hash(vec2(col, 3.0)));
-    float w = 0.08 + 0.2 * hash(vec2(col, 7.0));
-    float line = exp(-pow((fx - 0.5) / w, 2.0)) * on;
-    float sp = 0.0006 + 0.0012 * hash(vec2(col, 11.0));
-    float run = fract(uv.y * (0.6 + hash(vec2(col, 5.0))) - uTime * sp);
-    float seg = smoothstep(0.0, 0.25, run) * (1.0 - smoothstep(0.55, 1.0, run));
-    vec3 bgL = mix(vec3(0.02, 0.03, 0.16), uLineCol * 0.45, 0.6);
-    vec3 lc = bgL + uLineCol * line * (0.4 + 1.4 * seg) + vec3(1.0) * line * seg * 0.35;
-    c = mix(c, lc, uLines);
-  }
-  c += uCol * uBurst * 0.5;
-  c *= 1.0 - 0.75 * uDim;
-  gl_FragColor = vec4(c, 1.0);
 }`;
 
 /** ตัวหนังสือบนซอง (canvas 2D) */
@@ -217,6 +177,10 @@ export type PackUniforms = {
   uOp: { value: number };
   uAll: { value: number };
   uLeak: { value: number };
+  /** วาบขาวทั้งซอง (ตอนเผยระดับ) */
+  uWhite: { value: number };
+  /** ซองแตกเป็นช่องหกเหลี่ยม 0..1 */
+  uBreak: { value: number };
   uRefl: { value: number };
 };
 
@@ -252,6 +216,8 @@ export function makePack(THREE: typeof THREE_NS, o: { set: string; count: number
     uOp: { value: 1 },
     uAll: { value: o.set === 'ALL' ? 1 : 0 },
     uLeak: { value: 0 },
+    uWhite: { value: 0 },
+    uBreak: { value: 0 },
     uRefl: { value: refl },
   });
   const mkPart = (u: PackUniforms, y0: number, y1: number) => {
@@ -299,15 +265,10 @@ export function makePack(THREE: typeof THREE_NS, o: { set: string; count: number
         u.uDis.value = src.uDis.value;
         u.uOp.value = src.uOp.value;
         u.uLeak.value = src.uLeak.value * 0.5;
+        u.uWhite.value = src.uWhite.value;
       });
     },
   };
-}
-
-/** เส้นขอบฟ้าบนจอ (0 ล่าง … 1 บน) ของพื้นที่ระดับ floorY */
-export function horizonOf(THREE: typeof THREE_NS, camera: THREE_NS.PerspectiveCamera, floorY: number): number {
-  const v = new THREE.Vector3(0, floorY, -60).project(camera);
-  return Math.min(0.95, Math.max(0.05, v.y * 0.5 + 0.5));
 }
 
 /** สีเมฆ/เส้นแสงตามระดับดีสุดในซอง (rank 0 C … 5 XX) */
@@ -316,3 +277,6 @@ export function tierColors(rank: number): { cloud: number; line: number; rainbow
   if (rank >= 3) return { cloud: 0xffb84a, line: 0xffc24a, rainbow: false };
   return { cloud: 0x6e8cff, line: 0x3d6bff, rainbow: false };
 }
+
+/** ระดับที่เห็น (0 ธรรมดา · 1 ทอง · 2 รุ้ง) → rank ของ tierColors */
+export const TIER_RANK = [0, 3, 4] as const;

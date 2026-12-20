@@ -1,38 +1,19 @@
 /**
- * เรียงซองก่อนเปิด (เปิดหลายซอง · เจ้าของโปรเจกต์ 2026-12-19 ส่งภาพอ้างอิงลำดับฉาก · หน้าตาออกแบบเอง)
- * ซองทั้งหมดยืนบนเวทีพื้นเงา 2 แถว (แถวหลังสูงกว่า/ไกลกว่า) + เงาสะท้อน · กรอบเรืองหลังซองบอกใบดีสุดในซอง (ทอง = M · รุ้ง = X ขึ้นไป) ให้ลุ้นก่อนเปิด
- * ชี้ = ซองยกขึ้น · แตะ = เปิดซองนั้นก่อน · open (เพิ่มค่า) = เปิดซองแรกที่ยังไม่เปิด
- * กล้องอยู่สูงมองลงเล็กน้อย (แถวหลังเห็นสูงกว่าตามระยะ) · เลือกแล้วกล้องเลื่อนเป็นท่าเดียวกับ PackOpen3D
- * เลือกแล้ว: ซองอื่นเลื่อนออกข้างจอทีละซอง · ซองที่เลือกเลื่อนมากลางเวที (ท่าเดียวกับต้นฉาก PackOpen3D) → onPick(index)
+ * เลือกซองก่อนเปิด (เปิดหลายซอง): ซองลอยเป็นวงรอบแท่นผนึก (ธีม packAltar.ts · เจ้าของโปรเจกต์ 2026-12-20 แทนแถวซองยืนบนเวที)
+ * เหนือซองแต่ละใบมีคอร์บอกระดับที่เห็น (ฟ้า / ทอง / รุ้ง · บทลุ้นอาจซ่อนระดับจริงไว้)
+ * ปัดซ้าย-ขวา / ล้อเมาส์ = หมุนวง · แตะซอง = เปิดซองนั้นก่อน · open (เพิ่มค่า) = เปิดซองที่อยู่หน้าสุด · ไม่แตะเลย = วงหมุนช้า ๆ เอง
+ * เลือกแล้ว: ซองอื่นจมลงวงเวท · ซองที่เลือกลอยมากลางแท่น (ท่าเดียวกับต้นฉาก PackOpen3D) → onPick(index)
  */
 import { useEffect, useRef } from 'react';
 import type * as THREE_NS from 'three';
 import { sfx } from '../../sfx';
 import { easeInOut, easeOut, makeTextures, rng, span, Sprites } from './cutinKit';
-import { CAM_DIST, FOV, GLSL_UTIL, horizonOf, logoTexture, makePack, PH, PW, STAGE_FRAG, tierColors, VERT } from './packMesh';
+import { ALTAR_CAM, CHAMBER_FRAG, type Core, CORE_ABOVE, CORE_HINT, makeAltar, makeCore, PACK_S } from './packAltar';
+import { CAM_DIST, FOV, logoTexture, makePack, PW, tierColors, VERT } from './packMesh';
 import { createStage, loadThree, type Stage } from './Stage';
 
-/** กรอบเรืองหลังซอง (uRb 1 = รุ้งวิ่ง) */
-const FRAME_FRAG = /* glsl */ `
-uniform vec3 uCol;
-uniform float uRb;
-uniform float uAmt;
-uniform float uTime;
-varying vec2 vUv;
-${GLSL_UTIL}
-void main() {
-  vec2 q = (vUv - 0.5) * vec2(${(PW * 1.18).toFixed(3)}, ${(PH * 1.1).toFixed(3)});
-  float d = roundBox(q, vec2(${((PW * 1.02) / 2).toFixed(3)}, ${((PH * 1.01) / 2).toFixed(3)}), 0.03);
-  float edge = exp(-pow(max(d, 0.0) / 0.03, 2.0)) * step(-0.01, d);
-  float halo = exp(-max(d, 0.0) / 0.06) * step(-0.01, d) * 0.5;
-  float ang = atan(q.y, q.x) / 6.2832;
-  vec3 c = mix(uCol, rainbow(ang * 2.0 - uTime * 0.0005), uRb);
-  float run = 0.75 + 0.25 * sin(ang * 12.566 - uTime * 0.004);
-  gl_FragColor = vec4(c * (edge * 1.3 + halo) * run * uAmt, 1.0);
-}`;
-
 export function PackLineup3D({ packs, set, cover, color, color2, cardCount, open, onPick, onFail }: {
-  /** ระดับดีสุดของแต่ละซอง (rank 0 C … 5 XX) · null = เปิดไปแล้ว (ไม่แสดง) */
+  /** ระดับที่เห็นของแต่ละซอง (บทลุ้น: ซองดีอาจซ่อนไว้ · rank 0 C … 5 XX) · null = เปิดไปแล้ว (ไม่แสดง) */
   packs: (number | null)[];
   set: string;
   cover?: string;
@@ -96,51 +77,38 @@ export function PackLineup3D({ packs, set, cover, color, color2, cardCount, open
       });
       const tanH = Math.tan(((FOV / 2) * Math.PI) / 180);
       const visH = 2 * CAM_DIST * tanH;
-      const FLOOR_Y = -PH / 2 - 0.01;
       const bestAll = Math.max(0, ...packs.map((p) => p ?? 0));
       const tc = tierColors(bestAll);
-      const bgU = { uCol: { value: new THREE.Color(tc.cloud) }, uLineCol: { value: new THREE.Color(tc.line) }, uTime: { value: 0 }, uAspect: { value: 1 }, uHorizon: { value: 0.5 }, uLines: { value: 0 }, uDim: { value: 0 }, uBurst: { value: 0 } };
-      const bg = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: bgU, vertexShader: VERT, fragmentShader: STAGE_FRAG, depthWrite: false, depthTest: false }));
+      const bgU = { uCol: { value: new THREE.Color(tc.cloud) }, uLineCol: { value: new THREE.Color(tc.line) }, uRb: { value: 0 }, uTime: { value: 0 }, uAspect: { value: 1 }, uLines: { value: 0 }, uDim: { value: 0 }, uBurst: { value: 0 } };
+      const bg = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: bgU, vertexShader: VERT, fragmentShader: CHAMBER_FRAG, depthWrite: false, depthTest: false }));
       bg.position.z = -20;
       bg.renderOrder = -10;
       camera.add(bg);
+      const altar = makeAltar(THREE, scene, tex.soft, bag, r);
       const dust = new Sprites(THREE, tex.soft, 60, true, -6);
       scene.add(dust.mesh);
       let dustAcc = 0;
 
       const logo = logoTexture(THREE, set, cardCount);
       bag.push(logo);
-      type P = { idx: number; mesh: ReturnType<typeof makePack>; frame: THREE_NS.Mesh; fu: Record<string, THREE_NS.IUniform>; home: { x: number; y: number; z: number; s: number }; hover: number; out: number };
+      type P = { idx: number; mesh: ReturnType<typeof makePack>; core: Core; hover: number };
       const live = packs.map((rank, idx) => ({ rank, idx })).filter((p) => p.rank != null) as { rank: number; idx: number }[];
       const items: P[] = live.map(({ rank, idx }) => {
         const mesh = makePack(THREE, { set, count: cardCount, color, color2, cover, logo, bag });
-        scene.add(mesh.group, mesh.refl);
-        const fu: Record<string, THREE_NS.IUniform> = { uCol: { value: new THREE.Color(rank >= 3 ? 0xffc94a : 0xffffff) }, uRb: { value: rank >= 4 ? 1 : 0 }, uAmt: { value: rank >= 3 ? 1 : 0 }, uTime: { value: 0 } };
-        const frame = new THREE.Mesh(new THREE.PlaneGeometry(PW * 1.18, PH * 1.1), new THREE.ShaderMaterial({ uniforms: fu, vertexShader: VERT, fragmentShader: FRAME_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-        frame.renderOrder = -1;
-        frame.visible = rank >= 3;
-        scene.add(frame);
+        scene.add(mesh.group);
         mesh.group.children.forEach((c) => (c.userData.idx = idx));
-        return { idx, mesh, frame, fu, home: { x: 0, y: 0, z: 0, s: 1 }, hover: 0, out: 0 };
+        const core = makeCore(THREE, scene, altar.coreTex, tex.soft);
+        core.tint(rank >= 4 ? 0xff9be0 : rank >= 3 ? CORE_HINT[1] : CORE_HINT[0], rank >= 4);
+        return { idx, mesh, core, hover: 0 };
       });
-
+      const N = items.length;
+      const STEP = (Math.PI * 2) / Math.max(1, N);
       let aspect = 1;
-      const layout = () => {
-        const n = items.length;
-        const rows = n > 5 ? 2 : 1;
-        const per = Math.ceil(n / rows);
-        const visW = visH * aspect;
-        const s = Math.min(0.5, (visW * 0.95) / (per * PW * 1.22));
-        items.forEach((it, i) => {
-          const row = rows === 1 ? 0 : Math.floor(i / per);
-          const inRow = rows === 1 ? n : row === 0 ? per : n - per;
-          const k = i - row * per - (inRow - 1) / 2;
-          // แถวหลัง (row 0) ไกลกว่า เยื้องครึ่งช่อง · ทุกซองยืนบนพื้นเดียวกัน
-          const z = rows === 2 && row === 0 ? -2.2 : 0;
-          const ss = s * (z < 0 ? 1.15 : 1);
-          it.home = { x: k * PW * ss * 1.22 * (z < 0 ? 1.25 : 1), y: FLOOR_Y + (PH * ss) / 2, z, s: ss };
-        });
-      };
+      /** มุมหมุนของวง: ซองที่ i อยู่หน้าสุดเมื่อ spin = -i·STEP */
+      let spin = 0;
+      let spinTo = 0;
+      let touched = false;
+      const frontIdx = () => ((Math.round(-spinTo / STEP) % N) + N) % N;
 
       // ---------------------------------------------------------------- อินพุต
       const ray = new THREE.Raycaster();
@@ -161,24 +129,51 @@ export function PackLineup3D({ packs, set, cover, color, color2, cardCount, open
       let picked: P | null = null;
       let pickSent = false;
       const ptr = { x: 0, y: 0, in: false };
+      let drag: { x: number; from: number; moved: boolean; hit: number | null } | null = null;
       const pick = (idx: number) => {
         if (pickAt >= 0) return;
         picked = items.find((it) => it.idx === idx) ?? null;
         if (!picked) return;
         pickAt = now;
-        sfx('swish');
+        altar.pulse(now);
+        sfx('packPick');
       };
       const move = (e: PointerEvent) => {
         const v = ndc(e);
         ptr.x = v.x;
         ptr.y = v.y;
         ptr.in = true;
-        hoverIdx = pickAt < 0 ? hit(e) : null;
-        el.style.cursor = hoverIdx != null ? 'pointer' : '';
+        if (drag && pickAt < 0) {
+          const dx = e.clientX - drag.x;
+          if (Math.abs(dx) > 8) drag.moved = true;
+          if (drag.moved) {
+            touched = true;
+            // ลากเต็มความกว้าง ~ ครึ่งวง (มุมเพิ่ม = ซองเลื่อนไปทางซ้ายของผู้ดู)
+            spinTo = drag.from - (dx / Math.max(1, el.clientWidth)) * Math.PI * 1.3;
+          }
+        }
+        hoverIdx = pickAt < 0 && !drag?.moved ? hit(e) : null;
+        el.style.cursor = drag?.moved ? 'grabbing' : hoverIdx != null ? 'pointer' : 'grab';
       };
       const down = (e: PointerEvent) => {
-        const i = hit(e);
-        if (i != null) pick(i);
+        drag = { x: e.clientX, from: spinTo, moved: false, hit: hit(e) };
+        el.setPointerCapture(e.pointerId);
+      };
+      const snap = () => (spinTo = Math.round(spinTo / STEP) * STEP);
+      const up = () => {
+        const d = drag;
+        drag = null;
+        if (!d || pickAt >= 0) return;
+        if (d.moved) {
+          snap();
+          sfx('packSpin');
+        } else if (d.hit != null) pick(d.hit);
+      };
+      const wheel = (e: WheelEvent) => {
+        if (pickAt >= 0 || Math.abs(e.deltaY) + Math.abs(e.deltaX) < 4) return;
+        touched = true;
+        spinTo = Math.round(spinTo / STEP) * STEP - Math.sign(e.deltaY || e.deltaX) * STEP;
+        sfx('packSpin');
       };
       const leave = () => {
         ptr.in = false;
@@ -186,11 +181,17 @@ export function PackLineup3D({ packs, set, cover, color, color2, cardCount, open
       };
       el.addEventListener('pointermove', move);
       el.addEventListener('pointerdown', down);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
       el.addEventListener('pointerleave', leave);
+      el.addEventListener('wheel', wheel, { passive: true });
       cleanups.push(() => {
         el.removeEventListener('pointermove', move);
         el.removeEventListener('pointerdown', down);
+        el.removeEventListener('pointerup', up);
+        el.removeEventListener('pointercancel', up);
         el.removeEventListener('pointerleave', leave);
+        el.removeEventListener('wheel', wheel);
       });
 
       let now = 0;
@@ -204,13 +205,12 @@ export function PackLineup3D({ packs, set, cover, color, color2, cardCount, open
           const bh = 20 * tanH * 2.1;
           bg.scale.set(bh * camera.aspect, bh, 1);
           bgU.uAspect.value = camera.aspect;
-          bgU.uHorizon.value = horizonOf(THREE, camera, FLOOR_Y);
-          layout();
         }
         bgU.uTime.value = t;
         if (openRef.current !== openSeen.current) {
           openSeen.current = openRef.current;
-          if (items[0]) pick(items[0].idx);
+          const f = items[frontIdx()];
+          if (f) pick(f.idx);
         }
         dustAcc += (dt / 1000) * 6;
         while (dustAcc >= 1) {
@@ -219,54 +219,69 @@ export function PackLineup3D({ packs, set, cover, color, color2, cardCount, open
           dust.add({ x: (r() * 2 - 1) * vh * aspect * 0.5, y: -vh * 0.4, z: -1 - r() * 1.5, vy: 0.08 + 0.12 * r(), life: 6000, s0: 0.02 + 0.03 * r(), s1: 0.01, ramp: [[0.8, 0.8, 1, 0], [0.8, 0.8, 1, 0.8], [0.8, 0.8, 1, 0.5], [0.8, 0.8, 1, 0]], wob: 0.3 });
         }
         const pt = pickAt >= 0 ? t - pickAt : -1;
-        const visW = visH * aspect;
+        // ไม่แตะเลย = วงหมุนช้า ๆ · แตะแล้วหยุดที่ซองหน้าสุด
+        if (!touched && pt < 0 && N > 1) spinTo -= dt * 0.00011;
+        spin += (spinTo - spin) * Math.min(1, dt / 110);
+        const rx = Math.min(1.5, visH * aspect * 0.42);
+        const rz = 1.15;
+        const depth: { it: P; z: number }[] = [];
         items.forEach((it, i) => {
-          const intro = easeOut(span(t, 60 * i, 60 * i + 500));
+          const intro = easeOut(span(t, 45 * i, 45 * i + 620));
           it.hover += ((hoverIdx === it.idx ? 1 : 0) - it.hover) * Math.min(1, dt / 90);
-          let { x, y, z, s } = it.home;
-          y += (1 - intro) * -0.25 + 0.05 * it.hover;
+          const a = Math.PI / 2 - (spin + i * STEP) - (1 - intro) * 1.6;
+          const near = 0.5 + 0.5 * Math.sin(a);
+          let x = Math.cos(a) * rx * (0.35 + 0.65 * intro);
+          let z = -0.75 + Math.sin(a) * rz;
+          let s = 0.4 + 0.1 * near + 0.03 * it.hover;
+          let y = 0.02 + 0.22 * (1 - near) + 0.035 * Math.sin(t * 0.0013 + i * 1.9) + 0.04 * it.hover - (1 - intro) * 0.5;
           let op = intro;
+          let coreOp = intro;
           if (pt >= 0) {
+            const k = easeInOut(span(pt, 120, PICK_MS));
             if (it === picked) {
-              // ซองที่เลือก: เลื่อนมากลางเวที (ขนาด/ตำแหน่งเดียวกับต้นฉาก PackOpen3D)
-              const k = easeInOut(span(pt, 150, PICK_MS));
               x += (0 - x) * k;
-              y += (0 - y) * k;
+              y += (0.03 - y) * k;
               z += (0 - z) * k;
-              s += (1 - s) * k;
+              s += (PACK_S - s) * k;
             } else {
-              // ซองอื่น: เลื่อนออกข้างจอทีละซอง
-              const order = items.indexOf(it);
-              const k = easeInOut(span(pt, order * 35, order * 35 + 450));
-              const dir = it.home.x >= 0 ? 1 : -1;
-              x += dir * visW * 0.75 * k;
-              op *= 1 - span(k, 0.6, 1);
+              // ซองอื่นจมลงวงเวทกลางแท่น (ย่อ + จาง)
+              const q = easeInOut(span(pt, i * 22, i * 22 + 420));
+              x += (0 - x) * q;
+              y += (-0.66 - y) * q;
+              z += (-0.2 - z) * q;
+              s *= 1 - 0.9 * q;
+              op *= 1 - span(q, 0.55, 1);
+              coreOp = op;
             }
           }
           it.mesh.group.position.set(x, y, z);
           it.mesh.group.scale.setScalar(s);
-          it.mesh.group.rotation.set(0, ptr.in && pt < 0 ? ptr.x * 0.12 * it.hover : 0, 0);
-          it.mesh.set((u) => {
+          it.mesh.group.rotation.set(0, pt < 0 ? -x * 0.12 + (ptr.in ? ptr.x * 0.1 * it.hover : 0) : 0, 0);
+          const shade = 0.55 + 0.45 * near;
+          it.mesh.parts.forEach((u) => {
             u.uTime.value = t;
             u.uTilt.value.set(ptr.x * 0.4 + x * 0.3, ptr.y * 0.3);
+            u.uOp.value = op * (pt >= 0 && it === picked ? 1 : shade);
           });
-          it.mesh.parts.forEach((u) => (u.uOp.value = op));
-          it.mesh.syncRefl(FLOOR_Y);
-          it.frame.position.set(x, y, z - 0.02);
-          it.frame.scale.setScalar(s);
-          it.fu.uTime!.value = t;
-          it.fu.uAmt!.value = (it.frame.visible ? 1 : 0) * op * (pt >= 0 && it === picked ? 1 - span(pt, 150, PICK_MS) : 1) * (0.8 + 0.2 * Math.sin(t * 0.004 + i));
+          it.core.set(x, y + CORE_ABOVE * s + 0.012 * Math.sin(t * 0.003 + i), z + 0.01, 0.15 * (0.35 + 0.65 * s) * (pt >= 0 && it === picked ? 1 : 1.25), coreOp, t);
+          depth.push({ it, z });
         });
+        // วัตถุโปร่งใสไม่เขียนความลึก: ลำดับวาดตามระยะ (ไกลก่อน)
+        depth.sort((p, q) => p.z - q.z).forEach(({ it }, k) => {
+          it.mesh.group.children.forEach((c) => (c.renderOrder = k));
+          it.core.order(k + 0.5);
+        });
+        altar.u.uCharge.value = 0.15 + (pt >= 0 ? 0.35 * Math.sin(Math.PI * span(pt, 0, PICK_MS)) : 0);
+        altar.update(t);
         if (pt >= PICK_MS + 50 && !pickSent && picked) {
           pickSent = true;
           cb.current.onPick(picked.idx);
         }
-        // ท่ากล้อง: สูงมองลง → (หลังเลือก) ท่าเดียวกับ PackOpen3D
-        const ck = pt < 0 ? 0 : easeInOut(span(pt, 150, PICK_MS));
-        const px = (ptr.in && pt < 0 ? ptr.x : 0) * 0.06;
-        camera.position.set(px, 0.95 * (1 - ck) + 0.05 * ck, (CAM_DIST + 0.9) * (1 - ck) + CAM_DIST * ck);
-        camera.lookAt(0, -0.08 * (1 - ck), -0.5 * (1 - ck));
-        bgU.uHorizon.value = horizonOf(THREE, camera, FLOOR_Y);
+        // ท่ากล้อง: ถอยหลังสูงกว่า → (หลังเลือก) ท่าเดียวกับต้นฉาก PackOpen3D
+        const ck = pt < 0 ? 0 : easeInOut(span(pt, 120, PICK_MS));
+        const px = (ptr.in && pt < 0 ? ptr.x : 0) * 0.08;
+        camera.position.set(px * (1 - ck), 0.95 * (1 - ck) + ALTAR_CAM.y * ck, (CAM_DIST + 0.75) * (1 - ck) + CAM_DIST * ck);
+        camera.lookAt(0, -0.02 * (1 - ck) + ALTAR_CAM.look * ck, -0.3 * (1 - ck));
         dust.update(dt, t);
       };
     })();

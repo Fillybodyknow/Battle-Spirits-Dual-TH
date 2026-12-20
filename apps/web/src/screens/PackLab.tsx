@@ -3,18 +3,19 @@
  * ไม่มีเหรียญ / คอลเลกชัน / ไม่บันทึกขึ้นบัญชี · ไม่กระทบเด็คและออนไลน์ · ผลอยู่แค่ในหน้านี้ (ปิดหน้า = หาย)
  * ลำดับ (เจ้าของโปรเจกต์ส่งภาพอ้างอิงลำดับฉาก 2026-12-19 · หน้าตาออกแบบเอง):
  *  หน้าร้าน PackShop (แท็บ แนะนำ / ซอง / Structure Deck) → หน้าชุด (แบนเนอร์การ์ดเด่น 3 ใบ · การ์ดเด่นของชุด · คำอธิบาย · อัตราออก / การ์ดในชุด · 1 ซอง / 10 ซอง · ลูกศรเปลี่ยนชุด)
- *  → หลายซอง = เรียงซองบนเวที (newgen/PackLineup3D: กรอบเรืองตามใบดีสุด · แตะซอง/OPEN)
+ *  → หลายซอง = ซองลอยเป็นวงรอบแท่นผนึก (newgen/PackLineup3D: คอร์เหนือซองบอกระดับที่เห็น · ปัดหมุนวง · แตะซอง/ปุ่มปลดผนึก)
  *  → เปิดทีละซอง (newgen/PackOpen3D · ตัวนับ n/N · ข้าม) → สรุป (แยกหมวด ชุดที่เลือก / ทุกชุด)
  */
 import { useMemo, useRef, useState } from 'react';
 import type { CardDef } from '@bs/cards';
-import { cardArt, cardThumb, IMG } from '../assets';
+import { cardArt, cardThumb, cutinArt, IMG } from '../assets';
 import { CardSheet } from '../components/CardSheet';
 import { PackLineup3D } from '../components/newgen/PackLineup3D';
+import { TIER_RANK } from '../components/newgen/packMesh';
 import { PackOpen3D, type PackCard, type PackPhase } from '../components/newgen/PackOpen3D';
 import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
-import { ALL_SETS, buildPools, cryptoRand, DEFAULT_RATES, type MixedCard, openMixedPack, PACK_RARITIES, type PackPool, packRarity, type PackRarity, type PackRates, type PityState, rarityRank } from '../packs/packLogic';
+import { ALL_SETS, buildPools, cryptoRand, DEFAULT_RATES, type MixedCard, openMixedPack, PACK_RARITIES, type PackShow, planPackShow, type PackPool, packRarity, type PackRarity, type PackRates, type PityState, rarityRank } from '../packs/packLogic';
 import { db, useGame } from '../store';
 import { CardListDialog } from './Home';
 import { PackShop } from './PackShop';
@@ -40,7 +41,10 @@ const RARITY_STYLE: Record<PackRarity, string> = {
 const RARITY_LABEL: Record<PackRarity, string> = { C: 'Common', U: 'Uncommon', R: 'Rare', M: 'Master Rare', X: 'X-Rare', XX: 'XX-Rare' };
 const RANK: Record<PackRarity, number> = { C: 0, U: 1, R: 2, M: 3, X: 4, XX: 5 };
 
-type Opened = { set: string; cards: (MixedCard & { fresh?: boolean })[] };
+const HEX_CLIP = 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)';
+/** สีคอร์ตามระดับดีสุดของซอง (ธรรมดา / M / X ขึ้นไป) */
+const CORE_FILL = ['linear-gradient(160deg,#bfdbfe,#3b82f6)', 'linear-gradient(160deg,#fef3c7,#f59e0b)', 'linear-gradient(135deg,#fb7185,#fbbf24 35%,#34d399 65%,#60a5fa)'];
+type Opened = { set: string; cards: (MixedCard & { fresh?: boolean })[]; /** บทลุ้นก่อนเปิด (ซ่อนระดับ / เสาพลัง / ฉากแทรก) */ show: PackShow; /** การ์ดเด่นของชุดในฉากแทรก */ cutNo?: string };
 /** ธีม Cut-in ตามสีหลัก (เหมือน Fx.tsx CUTIN_THEME) · เผ่าดีว่า = idol */
 const CUTIN_THEME: Partial<Record<string, string>> = { red: 'fire', blue: 'water', purple: 'dark', green: 'wind', white: 'ice', yellow: 'holy' };
 const themeOf = (cardNo: string): string | undefined => {
@@ -107,7 +111,11 @@ export function PackLab() {
     const alb = new Map(album);
     for (let i = 0; i < count; i++) {
       const cards: Opened['cards'] = openMixedPack(pool, pools[0]!, rates, cryptoRand, pity.current);
-      out.push({ set: pool.set, cards });
+      const best = cards.reduce<PackRarity>((m, c) => (rarityRank(c.rarity) > rarityRank(m) ? c.rarity : m), 'C');
+      // dev: กำหนดบทเองเพื่อทดสอบ (window.__packShow)
+      const forced = import.meta.env.DEV ? (window as unknown as { __packShow?: Partial<PackShow> }).__packShow : undefined;
+      const heroes = featuredOf(pool, 5);
+      out.push({ set: pool.set, cards, show: { ...planPackShow(best, cryptoRand), ...forced }, cutNo: heroes[Math.floor(cryptoRand() * heroes.length)] });
       st.packs++;
       for (const c of cards) {
         st.all[c.rarity]++;
@@ -127,7 +135,7 @@ export function PackLab() {
     setBatch(out);
     setStep(0);
     setBanner(null);
-    setPhase('pack');
+    setPhase('show');
     if (noGl) {
       setView('summary');
       return;
@@ -145,13 +153,13 @@ export function PackLab() {
     setOrder([i, ...batch.map((_, k) => k).filter((k) => k !== i)]);
     setStep(0);
     setSerial((s) => s + 1);
-    setPhase('pack');
+    setPhase('show');
     setView('open');
   };
   const nextPack = () => {
     setStep((s) => s + 1);
     setSerial((s) => s + 1);
-    setPhase('pack');
+    setPhase('show');
     setBanner(null);
   };
   const toShop = () => {
@@ -316,7 +324,7 @@ export function PackLab() {
       {/* ---------------------------------------------------------------- ฉาก 3 มิติ */}
       {view === 'lineup' && !noGl && (
         <PackLineup3D
-          packs={batch.map((b) => Math.max(...b.cards.map((c) => RANK[c.rarity])))}
+          packs={batch.map((b) => TIER_RANK[b.show.shown])}
           set={openedPool.set}
           cover={openedPool.cover ? cardArt(openedPool.cover) : undefined}
           color={c1}
@@ -334,6 +342,9 @@ export function PackLab() {
         <PackOpen3D
           key={serial}
           cards={pc}
+          show={opened.show}
+          cutArt={opened.cutNo ? (cutinArt(opened.cutNo) ? { url: cutinArt(opened.cutNo)!, cut: true } : cardArt(opened.cutNo) ? { url: cardArt(opened.cutNo)!, cut: false } : undefined) : undefined}
+          slideIn={step > 0}
           groupLabels={[setLabel(opened.set), t('ทุกชุดรวมกัน')]}
           fromLineup={batch.length > 1 && step === 0}
           set={opened.set}
@@ -363,7 +374,23 @@ export function PackLab() {
       {inScene && (
         <>
           {/* ตัวนับ + ข้าม */}
-          {batch.length > 1 && view === 'open' && <div className="pointer-events-none absolute top-4 left-6 text-4xl font-black tracking-wider text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">{`${step + 1}/${batch.length}`}</div>}
+          {batch.length > 1 && view === 'open' && (
+            <div data-pack-count className="pointer-events-none absolute top-4 left-5 flex items-center gap-1.5 rounded-full bg-slate-950/60 px-4 py-1.5 ring-1 ring-sky-300/25">
+              {order.map((b, i) => {
+                // คอร์ต่อซอง: เปิดแล้ว = สีตามระดับที่ได้ · ซองนี้ = ใหญ่ขึ้น · ยังไม่เปิด = ว่าง
+                const seen = i < step || (i === step && (phase === 'done' || phase === 'collect'));
+                const tier = batch[b]?.show.tier ?? 0;
+                return (
+                  <span
+                    key={b}
+                    className={`block transition-all duration-300 ${i === step ? 'h-7 w-6' : 'h-5 w-[18px]'}`}
+                    style={{ clipPath: HEX_CLIP, background: seen ? CORE_FILL[tier] : i === step ? 'linear-gradient(160deg,#e2e8f0,#64748b)' : 'rgba(148,163,184,0.25)' }}
+                  />
+                );
+              })}
+              <span className="ml-2 text-sm font-bold text-slate-200">{`${step + 1}/${batch.length}`}</span>
+            </div>
+          )}
           <button className="absolute right-6 bottom-6 z-20 flex items-center gap-3 rounded-md bg-black/70 px-5 py-2 font-bold ring-1 ring-white/40 hover:bg-black/90" onClick={() => (batch.length > 1 ? setView('summary') : toShop())}>
             {t('ข้าม')} <span className="text-white/60">»</span>
           </button>
@@ -373,9 +400,13 @@ export function PackLab() {
       {/* ฉากเรียงซอง: OPEN */}
       {view === 'lineup' && (
         <div className="pointer-events-none absolute inset-x-0 bottom-6 flex flex-col items-center gap-2 [&>*]:pointer-events-auto">
-          <span className="rounded bg-black/50 px-3 py-0.5 text-sm text-slate-200">{t('แตะซองที่จะเปิดก่อน หรือกด OPEN')}</span>
-          <button className="border-y border-white/40 bg-gradient-to-r from-transparent via-black/60 to-transparent px-24 py-2 text-3xl font-black tracking-[0.3em] text-white hover:text-lime-200" onClick={() => setLineupOpen((n) => n + 1)}>
-            OPEN
+          <span className="rounded bg-black/50 px-3 py-0.5 text-sm text-slate-200">{t('ปัดเพื่อหมุนวงซอง · แตะซองที่จะเปิดก่อน')}</span>
+          <button
+            className="bg-[linear-gradient(100deg,#0c4a6e,#38bdf8_45%,#0ea5e9_60%,#0c4a6e)] px-16 py-3 text-2xl font-black text-white drop-shadow-[0_0_14px_rgba(56,189,248,0.6)] [text-shadow:0_1px_4px_rgba(0,0,0,0.7)] hover:brightness-125"
+            style={{ clipPath: 'polygon(24px 0, calc(100% - 24px) 0, 100% 50%, calc(100% - 24px) 100%, 24px 100%, 0 50%)' }}
+            onClick={() => setLineupOpen((n) => n + 1)}
+          >
+            {t('ปลดผนึกซองนี้')}
           </button>
         </div>
       )}
@@ -391,7 +422,8 @@ export function PackLab() {
       {/* ปุ่มระหว่างเปิดซอง */}
       {view === 'open' && (
         <div className="pointer-events-none absolute inset-x-0 bottom-6 flex items-center justify-center gap-2 [&>*]:pointer-events-auto">
-          {phase === 'pack' && <span className="rounded bg-black/60 px-3 py-1 text-sm text-slate-200">{t('ลากขึ้นหรือแตะซองเพื่อเปิด')}</span>}
+          {phase === 'show' && <span className="rounded bg-black/60 px-3 py-1 text-sm text-slate-200">{t('แตะเพื่อข้าม')}</span>}
+          {phase === 'pack' && <span className="rounded bg-black/60 px-3 py-1 text-sm text-slate-200">{t('ลากหรือแตะซองเพื่อปลดผนึก')}</span>}
           {phase === 'fan' && <span className="rounded bg-black/60 px-3 py-1 text-sm text-slate-200">{t('แตะหรือรูดผ่านการ์ดเพื่อหงาย')}</span>}
           {phase === 'fan' && (
             <button className="rounded-lg bg-white/90 px-4 py-2 font-bold text-slate-900 hover:bg-white" onClick={() => setFlipAll((n) => n + 1)}>

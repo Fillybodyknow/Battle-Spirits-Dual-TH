@@ -23,6 +23,8 @@ export type Condition =
   | { selfLevelAtLeast: number }
   /** มี Soul Core อยู่ในรีเสิร์ฟของเจ้าของเอฟเฟกต์ */
   | { soulInReserve: true }
+  /** มี Soul Core ในที่ที่ใช้จ่ายคอสต์ได้: รีเสิร์ฟ / การ์ดใบใดก็ได้ของเราบนสนาม (รวมเน็กซัส) / การ์ดที่รอออกจากสนาม ("จ่ายคอสต์ N ด้วย (โซลคอร์)" บุเกชะ-ดราก้อน) */
+  | { soulPayable: true }
   /** มี Soul Core อยู่ในแทรชของเจ้าของเอฟเฟกต์ */
   | { soulInTrash: true }
   /** (trigger summon) การ์ดนี้ถูกอัญเชิญจากเด็ค */

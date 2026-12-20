@@ -3,6 +3,7 @@ import { cardName as shownName, effectText as cardEffectText } from './i18n/card
 import { create } from 'zustand';
 import { setSeatNames } from './format';
 import { isNewGen } from './gfx';
+import { BRAVE_DOCK, BRAVE_MS, BRAVE_SNAP, braveSettle, type BraveMotion } from './components/newgen/bravePose';
 import { ATTACK_CUES, attackBoomLag, attackBoomShape, type BoomShape, attackElementOf, attackSfxName, cancelSfx, cutinSfxName, hasSfxFile, sfx, sfxHit, type AttackElement, type AttackSfx, type SfxName } from './sfx';
 import { levelOf, useLevel } from './progression/level';
 import { primeCoreMotion, snapCores } from './motion';
@@ -857,17 +858,17 @@ export type Fx =
       /** ตำแหน่งปลายทางสำรองเมื่อหา to ไม่เจอ (การ์ดที่ลงสนามแล้วออกไปใน action เดียวกัน เช่น Kagemusha) */
       toRect?: Rect;
       /** move = ย้ายโซน (ลง Trash / ขึ้นมือ / เซ็ท Burst), shrink = ย่อลงกลางปลายทาง (ช่อง Trash) */
-      /** brave = ลอยขึ้นเหนือผู้รวมร่าง (via) แล้วหมุนเข้าช่องเบรฟ */
+      /** equip / detach / link / unlink / glide = สวม-ถอดเบรฟ และอิมาจิน (ท่าใน newgen/bravePose.ts) · via = ผู้รวมร่าง / อิมาจินที่เส้นพลังผูกอยู่ */
       /** split = Bunshin: ร่างแยกหลุดออกจากสปิริตต้นทาง (from) เป็นเงาโปร่งแสงแล้วกลายเป็นการ์ดคว่ำที่ช่องใหม่ */
-      /** jump = อิมาจินเบรฟ: ผู้รวมร่างกระโดดโค้งจากที่เดิมเข้าข้างอิมาจิน */
-      /** hop = อิมาจินเบรฟ: ผู้รวมร่างกระโดดถอยออกจากกลุ่มตอนแยกร่าง */
-      mode: 'draw' | 'play' | 'magic' | 'burst' | 'move' | 'brave' | 'split' | 'jump' | 'hop';
+      mode: 'draw' | 'play' | 'magic' | 'burst' | 'move' | 'split' | BraveMotion;
       /** (split) การ์ดต้นทางที่ใช้ Bunshin: ภาพเงาตอนหลุดออกมา */
       sourceId?: string;
       /** (split) ด้านที่ร่างแยกหลุดออกจากร่างต้น (บนจอ): 1 = ขวา, -1 = ซ้าย */
       side?: 1 | -1;
-      /** (brave) ผู้รวมร่าง */
+      /** (equip ฯลฯ) ผู้รวมร่าง / อิมาจิน */
       via?: string;
+      /** (equip ฯลฯ) เบรฟที่กำหนดสีเส้นพลัง (ไม่ระบุ = การ์ดที่เคลื่อน) */
+      braveId?: string;
       /** มุมหมุนตอนเริ่ม (การ์ดที่นอนอยู่บนสนาม = 90) แล้วค่อยตั้งตรงระหว่างบิน */
       fromRotate?: number;
       shrink?: boolean;
@@ -926,6 +927,8 @@ export type Fx =
    * strong = เอฟเฟกต์ของอิมาจินทำงานในการโจมตีนี้ (ลูกแสงมากขึ้น/สว่างขึ้น)
    */
   | { id: number; kind: 'imaginePower'; imagineId: string; hostId: string; side: 'left' | 'right'; color: string; bp: number; strong: boolean; delay: number }
+  /** การ์ดในแถวสนามขยับจากที่เดิมไปที่ใหม่ (สวม/ถอดเบรฟทำให้แถวกว้างขึ้น/แคบลง) · from = ตำแหน่งก่อน action ต่อรหัสการ์ด */
+  | { id: number; kind: 'fieldShift'; from: Record<string, Rect>; except: string[]; delay: number }
   /** ภาพการ์ดที่ออกจากสนามไปแล้ว: แตกกระจาย (ถูกทำลาย) หรือจางหาย (สูญสลาย) */
   | {
       id: number;
@@ -982,10 +985,11 @@ export function layoutRect(el: Element | null): Rect | null {
   return { x: r.left + r.width / 2 - w / 2, y: r.top + r.height / 2 - h / 2, w, h };
 }
 
-/** อัตราย่อของแถว Spirit ที่การ์ดนี้อยู่ (แถวที่การ์ดเยอะถูกย่อด้วย transform: offsetWidth ไม่นับ) */
+/** อัตราย่อของการ์ดบนกระดาน (offsetWidth ไม่นับ transform): แถว Spirit ที่การ์ดเยอะ × กระดานที่ย่อให้พอดีจอ (BoardFit ใน App.tsx) */
 export function fieldScaleOf(el: Element): number {
   const k = Number(el.closest<HTMLElement>('[data-field-scale]')?.dataset.fieldScale);
-  return k > 0 ? k : 1;
+  const fit = Number(el.closest<HTMLElement>('[data-board-fit]')?.dataset.boardFit);
+  return (k > 0 ? k : 1) * (fit > 0 ? fit : 1);
 }
 
 /**
@@ -1230,14 +1234,8 @@ const T = {
   activate: 1500,
   /** พุ่ง (ประกาศโจมตี/ป้องกัน) */
   lunge: 520,
-  /** เบรฟลอยไปรวมร่าง */
-  braveJoin: 900,
   /** อิมาจินเบรฟส่งพลังให้ผู้โจมตี (ก่อนวิ่งชน · วิ่งเริ่มก่อนฉากนี้จบเล็กน้อย) */
   imaginePower: IMAGINE_POWER_MS,
-  /** อิมาจินเบรฟ: ผู้รวมร่างกระโดดเข้ากลุ่ม */
-  imagineJump: 700,
-  /** อิมาจินเบรฟ: ผู้รวมร่างกระโดดถอยออกตอนแยกร่าง */
-  imagineHop: 560,
   /** Bunshin: ร่างแยกหลุดออกจากต้นทางจนลงช่อง */
   split: 1300,
   /** Magic / Burst ค้างกลางจอก่อนผลเกิด (แบบเดิม) */
@@ -1343,6 +1341,37 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
   let reveals = 0;
   const onAnyField = (id: string) => PLAYERS.some((p) => s.players[p].field.includes(id) || prev.players[p].field.includes(id));
   /** การ์ดที่นอนอยู่บนสนามก่อน action นี้ (เสื่อมสภาพ): ภาพบินเริ่มจากท่านอน */
+  /** อิมาจิน (กลางกลุ่ม หรือรูปแบบสปิริตบนสนาม) */
+  const imagineSel = (id: string) => `[data-imagine-center="${id}"], [data-field-card="${id}"] > div:first-child`;
+  /**
+   * การ์ดใบอื่นในแถวค่อย ๆ ขยับหลีก/ชิดเข้ามา (เดิมวาร์ปไปที่ใหม่ทันที): ส่งตำแหน่งก่อน action ให้ FieldShift
+   * except = การ์ดที่มีท่าของตัวเอง · เรียกซ้ำใน action เดียว = รวมเป็นอันเดียว (เวลาของอันแรก)
+   */
+  let shift: Extract<FxInput, { kind: 'fieldShift' }> | null = null;
+  const shiftRow = (except: string, at: number) => {
+    if (!shift) {
+      shift = { kind: 'fieldShift', from: {}, except: [], delay: at };
+      out.push(shift);
+      for (const p of ['p1', 'p2'] as const)
+        for (const id of prev.players[p].field) {
+          const r = rects[`field:${id}`];
+          if (r && s.players[p].field.includes(id)) shift.from[id] = r;
+          for (const b of prev.cards[id]!.braves) if (prev.cards[b]?.imagine && rects[`brave:${b}`]) shift.from[b] = rects[`brave:${b}`]!;
+        }
+    }
+    shift.except.push(except);
+  };
+  /** เบรฟที่อัญเชิญแล้วรวมร่างทันที · คืนเวลาที่เหตุการณ์ถัดไปเริ่มได้ */
+  const braveArrive = (id: string, hostId: string, from: Rect | string | null, at: number): number => {
+    shiftRow(id, at);
+    // อิมาจิน: ร่อนลงกลางกลุ่มก่อน แล้วผู้รวมร่างค่อยร่อนเข้าหา (เหตุการณ์ braved)
+    if (isImagine(db.get(s.cards[id]!.cardNo))) {
+      out.push({ kind: 'fly', cardId: id, from, to: `[data-brave-card="${id}"]`, mode: 'glide', delay: at, hideTarget: true });
+      return at + Math.round(BRAVE_MS.glide * 0.8);
+    }
+    out.push({ kind: 'fly', cardId: id, from, to: `[data-brave-card="${id}"]`, via: `[data-field-card="${hostId}"] > div:first-child`, mode: 'equip', delay: at, hideTarget: true });
+    return at + BRAVE_MS.equip;
+  };
   const lyingRot = (id: string) => (prev.players[prev.cards[id]?.owner ?? 'p1'].field.includes(id) && prev.cards[id]?.state === 'exhausted' ? 90 : 0);
 
   // Spell Stage: เมจิก/เบิร์สที่กำลังร่ายใน action นี้ + ที่ค้างอยู่บนเวทีจาก action ก่อน (รอเลือกจ่าย Flash / วาง Core ฯลฯ)
@@ -1587,8 +1616,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           t += special ? T.cutInSpecial : T.cutIn;
           if (host0) {
             // เบรฟ X-Rare ที่อัญเชิญไปรวมร่างทันที: หลัง Cut-in ลอยจากกลางจอไปเหนือผู้รวมร่างแล้วหมุนเข้าช่องเบรฟ
-            out.push({ kind: 'fly', cardId: e.cardId, from: 'center', to: `[data-brave-card="${e.cardId}"]`, via: `[data-field-card="${host0.id}"] > div:first-child`, mode: 'brave', delay: t, hideTarget: true });
-            t += T.braveJoin;
+            t = braveArrive(e.cardId, host0.id, 'center', t);
           } else {
             out.push({ kind: 'fly', cardId: e.cardId, from: 'center', to, mode: 'play', heavy: true, delay: t, hideTarget: true });
             t += T.landHeavy;
@@ -1610,9 +1638,8 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           // Brave ที่รวมร่าง: บินไปที่ผู้รวมร่าง
           const host = Object.values(s.cards).find((c) => c.braves.includes(e.cardId));
           if (host) {
-            // ลอยขึ้นเหนือผู้รวมร่าง แล้วหมุนเข้าช่องเบรฟ (ป้าย BRAVE! ตามมาจากเหตุการณ์ braved)
-            out.push({ kind: 'fly', cardId: e.cardId, from, to: `[data-brave-card="${e.cardId}"]`, via: `[data-field-card="${host.id}"] > div:first-child`, mode: 'brave', delay: t, hideTarget: true });
-            t += T.braveJoin;
+            // ลอยไปข้างผู้รวมร่างแล้วสอดเข้าใต้การ์ด (ป้าย BRAVE! ตามมาจากเหตุการณ์ braved)
+            t = braveArrive(e.cardId, host.id, from, t);
           } else {
             // ลงสนามแล้วออกไปใน action เดียวกัน (Kagemusha): ลงช่องสมมติ แล้วแอนิเมชันออกจากสนาม (แตก/กลับมือ) ใช้ตำแหน่งเดียวกัน
             const gone = !s.players[card.owner].field.includes(e.cardId) && !rects[`field:${e.cardId}`];
@@ -2178,19 +2205,22 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         if (imNow && (imNow.right === e.hostId || imNow.left === e.hostId)) {
           const hostRect = rects[`field:${e.hostId}`];
           if (hostRect) {
-            out.push({ kind: 'fly', cardId: e.hostId, from: hostRect, to: `[data-field-card="${e.hostId}"] [data-card-face]`, mode: 'jump', delay: t, hideTarget: true, fromRotate: lyingRot(e.hostId) });
-            t += T.imagineJump;
+            shiftRow(e.hostId, t);
+            out.push({ kind: 'fly', cardId: e.hostId, from: hostRect, to: `[data-field-card="${e.hostId}"] > div:first-child`, via: imagineSel(e.cardId), braveId: e.cardId, mode: 'link', delay: t, hideTarget: true, fromRotate: lyingRot(e.hostId) });
+            t += BRAVE_MS.link;
           }
-          out.push({ kind: 'float', anchor: `[data-field-card="${e.hostId}"]`, text: 'BRAVE!', tone: 'good', delay: t, sound: 'brave' });
+          out.push({ kind: 'float', anchor: `[data-field-card="${e.hostId}"]`, text: 'BRAVE!', tone: 'good', delay: t - (hostRect ? braveSettle('link') : 0), sound: 'brave' });
           break;
         }
         // รวมร่างจากสนาม (เบรฟเดี่ยว) หรือย้ายจากผู้รวมร่างเดิม (ตำแหน่งช่องเบรฟเดิม)
         const rect = summonedNow ? undefined : (rects[`field:${e.cardId}`] ?? rects[`brave:${e.cardId}`]);
         if (rect) {
-          out.push({ kind: 'fly', cardId: e.cardId, from: rect, to: `[data-brave-card="${e.cardId}"]`, via: `[data-field-card="${e.hostId}"] > div:first-child`, mode: 'brave', delay: t, hideTarget: true, ...(rects[`field:${e.cardId}`] ? { fromRotate: lyingRot(e.cardId) } : {}) });
-          t += T.braveJoin;
+          shiftRow(e.cardId, t);
+          out.push({ kind: 'fly', cardId: e.cardId, from: rect, to: `[data-brave-card="${e.cardId}"]`, via: `[data-field-card="${e.hostId}"] > div:first-child`, mode: 'equip', delay: t, hideTarget: true, ...(rects[`field:${e.cardId}`] ? { fromRotate: lyingRot(e.cardId) } : {}) });
+          t += BRAVE_MS.equip;
         }
-        out.push({ kind: 'float', anchor: `[data-field-card="${e.hostId}"]`, text: 'BRAVE!', tone: 'good', delay: t, sound: 'brave' });
+        // ป้าย/เสียง BRAVE! ตรงจังหวะที่สอดเข้าที่ (ไม่ใช่ตอนท่าจบ)
+        out.push({ kind: 'float', anchor: `[data-field-card="${e.hostId}"]`, text: 'BRAVE!', tone: 'good', delay: t - (rect || summonedNow ? braveSettle('equip') : 0), sound: 'brave' });
         break;
       }
       case 'advented': {
@@ -2225,25 +2255,38 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         break;
       }
       case 'braveSeparated': {
-        // อิมาจินเบรฟ (กติกา 17): ผู้รวมร่างที่แยกออกกระโดดถอยออกจากกลุ่มไปที่ใหม่ · ฝั่งสุดท้าย = อิมาจินเลื่อนลงสนามในรูปแบบสปิริต
+        // อิมาจินเบรฟ (กติกา 17): ผู้รวมร่างที่แยกออกร่อนออกจากกลุ่มไปที่ใหม่ · ฝั่งสุดท้าย = อิมาจินเลื่อนลงสนามในรูปแบบสปิริต
         const before = prev.cards[e.cardId]?.imagine;
-        if (!before || !e.stays) break;
+        if (!e.stays) break;
+        if (!before) {
+          // เบรฟธรรมดา: เลื่อนออกจากใต้ผู้รวมร่าง เส้นพลังขาด แล้วร่อนลงสนาม (เดิมไม่มีแอนิเมชัน การ์ดวาร์ปไปที่ใหม่)
+          const r = rects[`brave:${e.cardId}`];
+          if (!r || !s.players[s.cards[e.cardId]!.owner].field.includes(e.cardId)) break;
+          const host = Object.values(prev.cards).find((c) => c.braves.includes(e.cardId));
+          shiftRow(e.cardId, t);
+          out.push({ kind: 'fly', cardId: e.cardId, from: r, to: `[data-field-card="${e.cardId}"] > div:first-child`, ...(host ? { via: `[data-field-card="${host.id}"] > div:first-child`, fromRotate: lyingRot(host.id) } : {}), mode: 'detach', delay: t, hideTarget: true });
+          out.push({ kind: 'float', anchor: `[data-field-card="${e.cardId}"]`, text: i18n.t('แยกร่าง'), tone: 'bad', delay: t + Math.round(BRAVE_MS.detach * 0.5) });
+          t += BRAVE_MS.detach;
+          break;
+        }
         const after = s.cards[e.cardId]?.imagine ?? {};
         const gone = (['left', 'right'] as const).map((x) => before[x]).filter((h): h is string => !!h && h !== after.left && h !== after.right);
         let moved = false;
         for (const h of gone) {
           const r = rects[`field:${h}`];
           if (!r || !s.players[s.cards[h]!.owner].field.includes(h)) continue;
-          out.push({ kind: 'fly', cardId: h, from: r, to: `[data-field-card="${h}"] [data-card-face]`, mode: 'hop', delay: t, hideTarget: true, fromRotate: lyingRot(h) });
-          out.push({ kind: 'float', anchor: `[data-field-card="${h}"]`, text: i18n.t('แยกร่าง'), tone: 'bad', delay: t + T.imagineHop - 150 });
+          shiftRow(h, t);
+          out.push({ kind: 'fly', cardId: h, from: r, to: `[data-field-card="${h}"] > div:first-child`, via: imagineSel(e.cardId), braveId: e.cardId, mode: 'unlink', delay: t, hideTarget: true, fromRotate: lyingRot(h) });
+          out.push({ kind: 'float', anchor: `[data-field-card="${h}"]`, text: i18n.t('แยกร่าง'), tone: 'bad', delay: t + Math.round(BRAVE_MS.unlink * 0.5) });
           moved = true;
         }
         const imRect = rects[`brave:${e.cardId}`];
         if (imRect && s.players[s.cards[e.cardId]!.owner].field.includes(e.cardId)) {
-          out.push({ kind: 'fly', cardId: e.cardId, from: imRect, to: `[data-field-card="${e.cardId}"] [data-card-face]`, mode: 'move', delay: t + 120, hideTarget: true });
+          shiftRow(e.cardId, t);
+          out.push({ kind: 'fly', cardId: e.cardId, from: imRect, to: `[data-field-card="${e.cardId}"] > div:first-child`, mode: 'glide', delay: t + 160, hideTarget: true });
           moved = true;
         }
-        if (moved) t += T.imagineHop;
+        if (moved) t += BRAVE_MS.unlink;
         break;
       }
       case 'catalyze':
@@ -2566,7 +2609,7 @@ function fxEnd(f: FxInput): number {
   const d = 'delay' in f ? (f.delay ?? 0) : 0;
   switch (f.kind) {
     case 'fly':
-      return d + (f.mode === 'play' && f.heavy ? 1100 : { draw: 420, move: 480, play: 640, magic: 2000, burst: 1900, brave: 900, split: 1200, jump: 700, hop: 560 }[f.mode]);
+      return d + (f.mode === 'play' && f.heavy ? 1100 : { draw: 420, move: 480, play: 640, magic: 2000, burst: 1900, split: 1200, ...BRAVE_MS }[f.mode]);
     case 'summon':
       return d + (f.special ? CUTIN_MS.special : CUTIN_MS.normal);
     case 'spell':
@@ -3143,9 +3186,14 @@ export function playFxSounds(list: Fx[]) {
           sfx('draw', f.delay);
           sfx(f.landSound, f.delay + 400);
         } else if (f.mode === 'move') sfx('draw', f.delay);
-        else if (f.mode === 'brave') {
+        else if (f.mode === 'equip' || f.mode === 'link') {
+          // ลอยออกตัว → ถูกดูดเข้าหา (เสียง BRAVE! ตามมาตรงจังหวะเข้าที่ จากป้าย float)
           sfx('swish', f.delay);
-          sfx('whoosh', f.delay + 560);
+          sfx('whoosh', f.delay + BRAVE_MS[f.mode] * BRAVE_DOCK[f.mode] - 170);
+        } else if (f.mode === 'detach' || f.mode === 'unlink') {
+          sfx('swish', f.delay + BRAVE_MS[f.mode] * BRAVE_SNAP);
+        } else if (f.mode === 'glide') {
+          sfx('swish', f.delay);
         } else if (f.mode === 'split') {
           // Bunshin: แยกร่าง (ตอนเงาหลุดออกจากร่างต้น) → ลอยไป → ลงช่อง
           sfx('bunshin', f.delay + 100);

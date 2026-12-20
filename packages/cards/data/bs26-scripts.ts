@@ -35,7 +35,7 @@ const sealed: Condition = { sealed: true };
 const braved: Condition = { selfBraved: true };
 const ownAttackStep: Condition = { ownAttackStep: true };
 /** มีโซลคอร์ที่ใช้จ่ายได้ (รีเสิร์ฟ / บนการ์ดของเรา) */
-const soulUsable: Condition = { any: [{ soulInReserve: true }, { allyHas: { soul: true } }] };
+const soulUsable: Condition = { soulPayable: true };
 
 /** 異魔神 */
 const IMAGINE = 'อิมาจิน';
@@ -265,7 +265,8 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
       timing: 'attackFlash',
       attackStep: 'own',
       label: 'จ่ายคอสต์ 1: ทำลายสปิริต BP ไม่เกิน 6000 / จ่ายด้วยโซลคอร์: ไม่เกิน 12000',
-      if: { opponentHas: { types: SPIRIT, maxBp: 12000 } },
+      // กดใช้ได้เฉพาะเมื่อมีทางเลือกที่ทำได้จริง (ไม่งั้นเล่นฉากแล้วไม่ถามอะไร)
+      if: { any: [{ opponentHas: { types: SPIRIT, maxBp: 6000 } }, { all: [soulUsable, { opponentHas: { types: SPIRIT, maxBp: 12000 } }] }] },
       steps: [
         {
           do: 'chooseOne',
@@ -273,7 +274,7 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
             { label: 'จ่ายคอสต์ 1: ทำลายสปิริต BP ไม่เกิน 6000 ของคู่แข่ง 1 ตัว', if: { opponentHas: { types: SPIRIT, maxBp: 6000 } }, steps: [{ do: 'payBurstTax', cost: 1, label: 'จ่ายคอสต์ 1 เพื่อทำลายสปิริต BP ไม่เกิน 6000 ของคู่แข่ง 1 ตัว', then: [destroy({ types: SPIRIT, maxBp: 6000 })] }] },
             {
               label: 'จ่ายคอสต์ 1 ด้วย (โซลคอร์): ทำลายสปิริต BP ไม่เกิน 12000 ของคู่แข่ง 1 ตัว',
-              if: soulUsable,
+              if: { all: [soulUsable, { opponentHas: { types: SPIRIT, maxBp: 12000 } }] },
               steps: [{ do: 'payBurstTax', cost: 1, soul: true, label: 'จ่ายคอสต์ 1 ด้วย (โซลคอร์) เพื่อทำลายสปิริต BP ไม่เกิน 12000 ของคู่แข่ง 1 ตัว', then: [destroy({ types: SPIRIT, maxBp: 12000 })] }],
             },
             NO,

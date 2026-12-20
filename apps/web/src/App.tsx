@@ -372,6 +372,7 @@ function BoardFit({ children }: { children: React.ReactNode }) {
   return (
     <div
       ref={ref}
+      data-board-fit={fit.scale}
       className="flex flex-1 flex-col"
       style={fit.scale < 1 ? { transform: `scale(${fit.scale})`, transformOrigin: '50% 0', marginBottom: -fit.lost } : undefined}
     >

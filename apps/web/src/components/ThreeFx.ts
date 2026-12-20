@@ -2,7 +2,7 @@
  * ชั้น three.js (ทดลอง): การ์ดลงสนามเป็นแผ่น 3 มิติจริง (ความหนา · แสงสะท้อนบนผิวเคลือบ · เงาจริงตกบนกระดาน)
  * - ทางบิน/ขนาด/เวลาเดียวกับแบบเดิมทุกเฟรม: Fx.tsx ส่ง playPose().at มาให้ · เสียง/แรงกระแทกตรงจังหวะเดิม
  * - เพิ่มท่าแบบ lab (เจ้าของโปรเจกต์เลือกจาก GIF lab-three-heavy 2026-12-16 · เฉพาะแบบ 3D: แบบเดิมยังไม่เอียงตามข้อตกลง 86.9.1):
- *   ระหว่างบินเอียงตัวไปทางทิศที่บิน (เห็นขอบหนา + แสงวิ่งบนผิว) + เงยเล็กน้อย → ลอยเหนือช่องโยกเบา ๆ → ทิ้งตัวลงกลับมาราบ
+ *   ระหว่างบินเอียงตัวไปทางทิศที่บิน (เห็นขอบหนา + แสงวิ่งบนผิว) + เงยเล็กน้อย → ลอยนิ่งเหนือช่อง (เดิมโยกเร็วครบรอบใน ~0.1 วิ = ดูสั่น) → ทิ้งตัวลงกลับมาราบ
  * - กล้อง perspective ตั้งให้ระนาบ z = 0 ตรงกับพิกเซลของหน้าเว็บพอดี → การ์ดที่วางราบทับช่องบนกระดาน (DOM) ตรงตำแหน่ง
  *   "ใหญ่ขึ้น" ของท่าบิน (scale s) = ยกสูงขึ้นจริงตามแกน z (ภาพใหญ่ขึ้นตามมุมมอง · เงาห่างออกและจางลง)
  * - เงา: ระนาบใสที่รับเงาอย่างเดียว (ShadowMaterial) ทับทั้งจอ
@@ -53,7 +53,10 @@ type Flight = {
 /** การ์ดพลิกเปิดหน้าตอนจั่ว (Draw Step) */
 type Draw = { mesh: THREE_NS.Mesh; mats: THREE_NS.Material[]; glow: THREE_NS.Mesh | null; start: number; total: number; flipEnd: number; k: number; tier: number; cx: number; cy: number };
 
-type Layer = {
+/** ฉากที่วาดในชั้นนี้ด้วย (BraveLink3D): frame คืน false = จบ (เก็บกวาดด้วย dispose) */
+export type LayerActor = { frame: (now: number) => boolean; dispose: () => void };
+
+export type Layer = {
   THREE: T;
   host: HTMLDivElement;
   renderer: THREE_NS.WebGLRenderer;
@@ -66,6 +69,7 @@ type Layer = {
   texCache: Map<string, Promise<THREE_NS.Texture>>;
   flights: Flight[];
   draws: Draw[];
+  actors: LayerActor[];
   /** แสงเรืองหลังการ์ด (วงกลมนุ่ม ย้อมสี) */
   glowTex: THREE_NS.Texture;
   W: number;
@@ -160,7 +164,7 @@ export function preloadThreeFx(backUrl: string): Promise<Layer | null> {
       gg.fillStyle = gr;
       gg.fillRect(0, 0, 128, 128);
       const glowTex = new THREE.CanvasTexture(gc);
-      const L: Layer = { THREE, host, renderer, scene, camera, light, shadowPlane, edgeMat, backTex, texCache: new Map(), flights: [], draws: [], glowTex, W: 0, H: 0, D: 1, running: false };
+      const L: Layer = { THREE, host, renderer, scene, camera, light, shadowPlane, edgeMat, backTex, texCache: new Map(), flights: [], draws: [], actors: [], glowTex, W: 0, H: 0, D: 1, running: false };
       layout(L);
       // ต้องวาดสักครั้งให้ shader คอมไพล์ก่อนฉากจริง (ไม่งั้นเฟรมแรกของฉากแรกกระตุก)
       renderer.compile(scene, camera);
@@ -182,11 +186,17 @@ export function preloadThreeFx(backUrl: string): Promise<Layer | null> {
 
 export const threeFxReady = (): boolean => !!layer;
 
+/** ชั้นที่พร้อมวาด (จัดขนาดล่าสุดแล้ว) · null = ยังโหลดไม่เสร็จ / ใช้ไม่ได้ */
+export function threeLayer(): Layer | null {
+  if (layer) layout(layer);
+  return layer;
+}
+
 /**
  * แผ่นการ์ดมุมมน (แทน BoxGeometry ที่มุมเหลี่ยม = มุมขาวของภาพสแกนโผล่ · เจ้าของโปรเจกต์ทัก 2026-12-17)
  * กลุ่มวัสดุเข้ากับ array เดิม [ขอบ ×4, หน้า, หลัง]: ขอบ = 0 · หน้า (+z) = 4 · หลัง (-z) = 5 · uv ของหน้า/หลัง = 0..1 ทั้งใบ
  */
-function cardGeometry(THREE: T, w: number, h: number, th: number): THREE_NS.BufferGeometry {
+export function cardGeometry(THREE: T, w: number, h: number, th: number): THREE_NS.BufferGeometry {
   // สร้างใหม่ต่อใบ (จบฉากแล้ว geometry ถูก dispose ทิ้งพร้อมการ์ด)
   const r = Math.min(w, h) * 0.065;
   const x0 = -w / 2;
@@ -224,7 +234,7 @@ function cardGeometry(THREE: T, w: number, h: number, th: number): THREE_NS.Buff
   return g;
 }
 
-function faceTex(L: Layer, url: string): Promise<THREE_NS.Texture> {
+export function faceTex(L: Layer, url: string): Promise<THREE_NS.Texture> {
   let p = L.texCache.get(url);
   if (!p) {
     p = new L.THREE.TextureLoader().loadAsync(url).then((t) => {
@@ -232,8 +242,8 @@ function faceTex(L: Layer, url: string): Promise<THREE_NS.Texture> {
       t.anisotropy = L.renderer.capabilities.getMaxAnisotropy();
       return t;
     });
-    // แคชไม่เกิน ~40 ภาพ (การ์ดในเด็ค 2 ฝั่ง)
-    if (L.texCache.size > 40) {
+    // แคชไม่เกิน ~72 ภาพ (การ์ดในเด็ค 2 ฝั่ง)
+    if (L.texCache.size > 72) {
       const first = L.texCache.keys().next().value;
       if (first) L.texCache.delete(first);
     }
@@ -370,6 +380,13 @@ function drawFrame(L: Layer, now: number) {
   }
 }
 
+/** โหลดภาพหน้าการ์ดรอไว้ (การ์ดบนสนาม/ในมือ): ฉากแรกของการ์ดใบนั้นไม่ต้องรอภาพ = ไม่หายแวบตอนเริ่ม */
+export function warmFaces(urls: string[]): void {
+  if (layer) for (const u of urls) void faceTex(layer, u).catch(() => undefined);
+}
+
+export const startThreeLayer = (L: Layer) => start(L);
+
 function start(L: Layer) {
   if (L.running) return;
   L.running = true;
@@ -446,20 +463,25 @@ function frame(L: Layer) {
     let pitch = 0;
     if (u > 0.1 && u < 0.58) {
       const e = (u - 0.1) / 0.48;
-      const w = Math.sin(Math.PI * e);
-      // ทิศที่บินบนจอ: เอียงไปทางนั้น (บินซ้าย = เอียงซ้าย)
-      const ahead = f.pose(Math.min(1, u + 0.02));
-      const side = ahead.x >= p.x ? 1 : -1;
-      bank = w * 0.42 * side;
+      // sin² = เริ่ม/จบนุ่ม (ไม่กระตุกตอนเข้า-ออกช่วงบิน)
+      const w = Math.sin(Math.PI * e) ** 2;
+      // เอียงไปทางที่บิน มากน้อยตามระยะแนวนอนของทั้งเที่ยว (ค่าเดียวตลอดเที่ยว)
+      // เดิมดูทิศใหม่ทุกเฟรม: ลงช่องที่อยู่ตรงเหนือมือพอดี = ทิศสลับซ้าย/ขวาทุกเฟรม การ์ดสั่น (เจ้าของโปรเจกต์แจ้ง 2026-12-20)
+      const dx = f.pose(0.58).x - f.pose(0.1).x;
+      bank = w * 0.42 * Math.max(-1, Math.min(1, dx / (f.w * 2)));
       pitch = w * 0.25;
-    } else if (u >= 0.58 && u < 0.7) {
-      bank = Math.sin(((u - 0.58) / 0.12) * Math.PI * 2) * 0.05;
     }
     // ลำดับ: เอียงรอบแกนของการ์ดเองก่อน แล้วหมุนในระนาบจอ (จอ y ลง = กลับทิศ) · การ์ดฝั่งคู่แข่งกลับหัว 180°
     f.mesh.rotation.set(pitch, bank, (-(p.r + (f.upside ? 180 : 0)) * Math.PI) / 180, 'ZYX');
   }
+  for (let i = L.actors.length - 1; i >= 0; i--) {
+    const a = L.actors[i]!;
+    if (a.frame(now)) continue;
+    L.actors.splice(i, 1);
+    a.dispose();
+  }
   L.renderer.render(L.scene, L.camera);
-  if (L.flights.length === 0 && L.draws.length === 0) {
+  if (L.flights.length === 0 && L.draws.length === 0 && L.actors.length === 0) {
     L.renderer.setAnimationLoop(null);
     L.running = false;
     L.renderer.clear();

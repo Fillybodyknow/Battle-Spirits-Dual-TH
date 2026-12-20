@@ -5,7 +5,7 @@ import { portalRoot } from '../portal';
 import { isImagine, opponentOf, type GameState, type PlayerId } from '@bs/engine';
 import { cardArt, cardThumb, cutinArt, GEM_IMG, IMG } from '../assets';
 import { pixiFxEnabled, preloadPixiFx } from './PixiFx';
-import { preloadThreeFx, threeDrawReveal, threeFxEnabled, threeFxReady, threePlayFlight } from './ThreeFx';
+import { preloadThreeFx, threeDrawReveal, threeFxEnabled, threeFxReady, threePlayFlight, warmFaces } from './ThreeFx';
 import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_LEAD, CUTIN_MS, CUTIN_SCENE, CUTIN_SHATTER, CUTIN_SLAM, cutinLeadIn, castCards, fxSkippable, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, fieldScaleOf, GHOST_MS, elementGhostTimes, IMAGINE_POWER_MS, isFxBlocking, layoutRect, MILL_GHOST, millBreakAt, millDuration, millTiming, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
 import { CardBack, CardFace } from './CardFace';
 import { useCardSheet } from './CardInspector';
@@ -15,6 +15,8 @@ import { usePrefs } from '../prefs';
 import { setSfxTimeScale, sfx } from '../sfx';
 import { effects, flashScale, isNewGen, shakeScale, shakeTarget } from '../gfx';
 import { CutIn3D, hasCutIn3D } from './newgen/CutIn3D';
+import { playBraveLink } from './newgen/BraveLink3D';
+import { BRAVE_DOCK, BRAVE_MS, braveMotion, type BraveMotion } from './newgen/bravePose';
 import { ELEMENT_DESTROY_READY, ELEMENT_FX_READY, ELEMENT_TINT, ElementFx, CardShatter } from './ElementFx';
 import { MatCracks } from './DefeatCracks';
 import { playerLabel } from '../format';
@@ -1380,6 +1382,8 @@ export function FxLayer() {
           <AdventDetachFx key={f.id} fx={f} onDone={() => dismiss(f.id)} />
         ) : null,
       )}
+      {fx.map((f) => (f.kind === 'fieldShift' ? <FieldShift key={f.id} fx={f} onDone={() => dismiss(f.id)} /> : null))}
+      <WarmFaces />
       <SpellStage />
       <AdventPickBar />
       <SkipOverlay />
@@ -1796,6 +1800,72 @@ function Upside({ on, children }: { on: boolean; children: React.ReactNode }) {
   return on ? <div className="h-full w-full rotate-180">{children}</div> : <>{children}</>;
 }
 
+/**
+ * ให้แถวสนามอยู่ในตำแหน่งสุดท้ายทันที (ปิด transition ระยะขอบ/ขนาดของแถวหนึ่งเฟรม) ก่อนวัดปลายทาง
+ * ไม่งั้นวัดได้ตำแหน่งก่อนขยับ = การ์ดหยุดผิดที่แล้วกระโดดเข้าช่อง · การขยับให้เห็นเป็นหน้าที่ของ FieldShift
+ */
+function settleField() {
+  // การขยับแถวที่กำลังเล่นอยู่ก็ทำให้วัดผิด (dev: StrictMode รัน effect สองรอบ) → หยุดก่อน FieldShift เริ่มให้ใหม่เอง
+  for (const e of document.querySelectorAll('[data-field-card], [data-imagine-center]')) for (const a of e.getAnimations()) if (a.id === 'field-shift') a.cancel();
+  const els = [...document.querySelectorAll<HTMLElement>('[data-field-card], [data-field-scale]')].filter((e) => e.style.transition !== 'none');
+  for (const e of els) e.style.transition = 'none';
+  requestAnimationFrame(() => requestAnimationFrame(() => els.forEach((e) => (e.style.transition = ''))));
+}
+
+/** ภาพการ์ดบนสนาม + ในมือ โหลดรอไว้ในชั้น 3 มิติ (ตอนเกมว่าง) */
+function WarmFaces() {
+  const nos = useGame((s) => [...new Set((['p1', 'p2'] as const).flatMap((p) => [...s.state.players[p].field.flatMap((id) => [id, ...(s.state.cards[id]?.braves ?? [])]), ...(hiddenFrom(s, p) ? [] : s.state.players[p].hand)]).map((id) => s.state.cards[id]!.cardNo))].slice(0, 60).join('|'));
+  useEffect(() => {
+    if (!nos || !threeFxEnabled()) return;
+    let stop = false;
+    let tries = 0;
+    const go = () => {
+      if (stop) return;
+      if (threeFxReady()) warmFaces(nos.split('|').flatMap((n) => cardThumb(n) ?? []));
+      else if (tries++ < 20) timer = setTimeout(go, 1000);
+    };
+    let timer = setTimeout(go, 400);
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, [nos]);
+  return null;
+}
+
+const isBraveMotion = (m: string): m is BraveMotion => m in BRAVE_MS;
+
+/**
+ * การ์ดใบอื่นในแถวขยับจากตำแหน่งก่อน action ไปที่ใหม่แบบนุ่ม ๆ (FLIP) ระหว่างสวม/ถอดเบรฟ
+ * วาดเป็นตัวสุดท้ายของชั้น FX: ฉากอื่นวัดตำแหน่งปลายทาง (layout จริง) เสร็จก่อน
+ */
+function FieldShift({ fx, onDone }: { fx: Extract<Fx, { kind: 'fieldShift' }>; onDone: () => void }) {
+  useLayoutEffect(() => {
+    settleField();
+    const anims: Animation[] = [];
+    for (const [id, a] of Object.entries(fx.from)) {
+      if (fx.except.includes(id)) continue;
+      const face = document.querySelector<HTMLElement>(`[data-field-card="${id}"] > div:first-child, [data-imagine-center="${id}"]`);
+      const box = face?.dataset.imagineCenter ? face : face?.parentElement;
+      const b = rectOf(face);
+      if (!face || !box || !b) continue;
+      const dx = a.x + a.w / 2 - (b.x + b.w / 2);
+      const dy = a.y + a.h / 2 - (b.y + b.h / 2);
+      if (Math.hypot(dx, dy) < 2) continue;
+      // px บนจอ → px ของกระดาน (กระดานย่อ / ฝั่งคู่แข่งหมุน 180°)
+      const k = (face.offsetWidth ? b.w / face.offsetWidth : 1) * (box.closest('[data-mat].rotate-180') ? -1 : 1);
+      anims.push(box.animate([{ translate: `${(dx / k).toFixed(1)}px ${(dy / k).toFixed(1)}px` }, { translate: '0px 0px' }], { duration: 340, delay: fx.delay, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards', id: 'field-shift' }));
+    }
+    const timer = setTimeout(onDone, fx.delay + 380);
+    return () => {
+      clearTimeout(timer);
+      anims.forEach((x) => x.cancel());
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
+}
+
 function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const groundRef = useRef<HTMLDivElement>(null);
@@ -1838,6 +1908,8 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
     if (!el || !from) return onDone();
     let anim: Animation;
     let impactTimer: ReturnType<typeof setTimeout> | undefined;
+    let braveStop: (() => void) | null = null;
+    let finished = false;
     const extras: Animation[] = [];
     if (fx.mode === 'magic' || fx.mode === 'burst') {
       const big = boardCenter(208, 290);
@@ -1874,57 +1946,51 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
       );
       const srcEl = fx.sourceId ? document.querySelector(`[data-field-card="${fx.sourceId}"] > div:first-child`) : null;
       if (srcEl) setTimeout(() => landImpact(srcEl, '#34d399', false), fx.delay);
-    } else if (fx.mode === 'hop') {
-      // แยกร่างจากอิมาจิน: สะบัดหลุด (เอียง + แสงแดงจาง) → กระโดดโค้งเตี้ยไปที่ใหม่ → ลงพื้นยุบนิด
-      const to = rectOf(document.querySelector(fx.to));
-      if (!to) return onDone();
-      const dir = to.x >= from.x ? 1 : -1;
-      const peak = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 70, w: to.w, h: to.h };
-      const red = '0 0 22px 6px rgba(244,63,94,0.75)';
-      anim = el.animate(
-        [
-          frame(from, { opacity: 1, transform: 'rotate(0deg) scaleY(1)' }),
-          frame({ ...from, x: from.x - dir * 6 }, { offset: 0.15, opacity: 1, transform: `rotate(${-dir * 8}deg) scaleY(0.92)`, boxShadow: red, easing: 'cubic-bezier(.2,.8,.4,1)' }),
-          frame(peak, { offset: 0.55, opacity: 1, transform: `rotate(${dir * 6}deg) scaleY(1.03)`, boxShadow: '0 30px 24px rgba(0,0,0,0.4)', easing: 'cubic-bezier(.6,0,.9,.5)' }),
-          frame(to, { offset: 0.85, opacity: 1, transform: 'rotate(0deg) scaleY(0.92)' }),
-          frame(to, { opacity: 1, transform: 'rotate(0deg) scaleY(1)' }),
-        ],
-        { duration: 560, delay: fx.delay, fill: 'both' },
-      );
-    } else if (fx.mode === 'jump') {
-      // อิมาจินเบรฟ: ผู้รวมร่างย่อตัว → กระโดดโค้งสูง → ลงข้างอิมาจิน (ยุบนิด แล้วเด้งกลับ) พร้อมแสงเขียว
-      const to = rectOf(document.querySelector(fx.to));
-      if (!to) return onDone();
-      const peak = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 120, w: to.w * 1.08, h: to.h * 1.08 };
-      const glow = '0 0 26px 8px rgba(52,211,153,0.85)';
-      anim = el.animate(
-        [
-          frame(from, { opacity: 1, transform: `rotate(${fx.fromRotate ?? 0}deg) scaleY(1)` }),
-          frame({ ...from, y: from.y + 6 }, { offset: 0.14, opacity: 1, transform: 'rotate(0deg) scaleY(0.9)', easing: 'cubic-bezier(.2,.8,.4,1)' }),
-          frame(peak, { offset: 0.55, opacity: 1, transform: 'rotate(-6deg) scaleY(1.04)', boxShadow: '0 40px 30px rgba(0,0,0,0.45)', easing: 'cubic-bezier(.6,0,.9,.5)' }),
-          frame(to, { offset: 0.86, opacity: 1, transform: 'rotate(0deg) scaleY(0.9)', boxShadow: glow, filter: 'brightness(1.6)' }),
-          frame(to, { opacity: 1, transform: 'rotate(0deg) scaleY(1)', boxShadow: glow, filter: 'brightness(1.2)' }),
-        ],
-        { duration: 700, delay: fx.delay, fill: 'both' },
-      );
-    } else if (fx.mode === 'brave') {
-      // รวมร่าง: ลอยขึ้นเหนือผู้รวมร่าง (ขนาดใกล้เคียงการ์ดบนสนาม) → หมุนลงช่องเบรฟที่มุมการ์ด
-      const slotEl = document.querySelector<HTMLElement>(fx.to);
-      const slot = braveRect(slotEl);
-      if (!slotEl || !slot) return onDone();
-      const host = fx.via ? rectOf(document.querySelector(fx.via)) : null;
-      const rot = Number(slotEl.dataset.braveRot ?? 0);
-      const over = host ? { x: host.x + host.w * 0.1, y: host.y - host.h * 0.75, w: host.w * 0.8, h: host.h * 0.8 } : slot;
-      const glow = '0 0 26px 8px rgba(52,211,153,0.85)';
-      anim = el.animate(
-        [
-          frame(from, { opacity: 1, transform: `rotate(${fx.fromRotate ?? 0}deg)` }),
-          frame(over, { offset: 0.45, opacity: 1, transform: 'rotate(-4deg)', boxShadow: glow, filter: 'brightness(1.2)', easing: 'ease-in-out' }),
-          frame({ ...over, y: over.y - 8 }, { offset: 0.65, opacity: 1, transform: 'rotate(0deg)', boxShadow: glow, filter: 'brightness(1.5)', easing: 'cubic-bezier(.7,0,.9,.6)' }),
-          frame(slot, { opacity: 1, transform: `rotate(${rot}deg)`, boxShadow: glow, filter: 'brightness(2)' }),
-        ],
-        { duration: 900, delay: fx.delay, fill: 'both' },
-      );
+    } else if (isBraveMotion(fx.mode)) {
+      // สวม/ถอดเบรฟ + อิมาจิน (ท่า = newgen/bravePose.ts) · NewGen = การ์ด 3 มิติ + เส้นพลัง (BraveLink3D) · Legacy / ยังโหลดไม่เสร็จ = ท่าเดียวกันแบบ 2 มิติ
+      const kind = fx.mode;
+      settleField();
+      const toEl = document.querySelector<HTMLElement>(fx.to);
+      const slotCard = !!toEl?.dataset.braveCard && !toEl.dataset.imagineCenter;
+      const to = slotCard ? braveRect(toEl) : rectOf(toEl);
+      if (!toEl || !to) return onDone();
+      const st = useGame.getState().state;
+      const upside = upsideFor(st.cards[fx.cardId]?.owner);
+      const anchor = () => (fx.via ? rectOf(document.querySelector(fx.via)) : null);
+      const colors = db.get(st.cards[fx.braveId ?? fx.cardId]!.cardNo).colors.map((c) => COLOR_HEX[c] ?? '#facc15');
+      const c1 = colors[0] ?? '#facc15';
+      const m = braveMotion(kind, { from: from0!, to, fromRot: fx.fromRotate, toRot: slotCard ? Number(toEl.dataset.braveRot ?? 0) : undefined, anchor: anchor() });
+      const no = st.cards[fx.cardId]!.cardNo;
+      const faceUrl = cardThumb(no);
+      const onBoard = typeof fx.from !== 'string';
+      const hostId = fx.via?.match(/data-field-card="([^"]+)"/)?.[1];
+      const dim = slotCard && hostId && st.cards[hostId]?.state === 'exhausted' ? 0.66 : 0.86;
+      const stop3D = threeFxEnabled() && faceUrl ? playBraveLink({ kind, faceUrl, w: m.w, h: m.h, delay: fx.delay, upside, at: m.at, color: c1, color2: colors[1] ?? c1, anchor, holdStart: onBoard, dim, onShown: () => { el.style.visibility = 'hidden'; } }) : null;
+      Object.assign(el.style, { left: '0px', top: '0px', width: `${m.w}px`, height: `${m.h}px`, transformOrigin: '50% 50%' });
+      el.dataset.fxBox = '1';
+      if (!stop3D && threeFxEnabled() && !threeFxReady()) void preloadThreeFx(IMG.cardBack);
+      const STEPS = 60;
+      const keys = Array.from({ length: STEPS + 1 }, (_, i): Keyframe => {
+        const u = i / STEPS;
+        const p = m.at(u);
+        const s = p.s * (1 + Math.max(0, p.z) / 900);
+        return { offset: u, opacity: 1, transform: `translate(${(p.x - m.w / 2).toFixed(1)}px, ${(p.y - m.h / 2).toFixed(1)}px) rotate(${p.r.toFixed(2)}deg) scale(${s.toFixed(4)})` };
+      });
+      anim = el.animate(keys, { duration: BRAVE_MS[kind], delay: fx.delay, fill: onBoard ? 'both' : 'forwards' });
+      // ผู้รวมร่าง/อิมาจินรับแรงชน: ถูกดันไปตามทิศที่เข้ามาแล้วดีดกลับ + กระดานสะเทือนสั้น ๆ (ไม่ยืด/หด)
+      if ((kind === 'equip' || kind === 'link') && fx.via)
+        impactTimer = setTimeout(() => {
+          const host = document.querySelector<HTMLElement>(fx.via!);
+          const h = rectOf(host);
+          if (!host || !h) return;
+          const dx = h.x + h.w / 2 - (to.x + to.w / 2);
+          const dy = h.y + h.h / 2 - (to.y + to.h / 2);
+          const len = Math.hypot(dx, dy) || 1;
+          const k = (host.closest('[data-mat].rotate-180') ? -1 : 1) * 13;
+          shakeMain([[(dx / len) * 5, (dy / len) * 5], [(-dx / len) * 3, (-dy / len) * 3], [(dx / len) * 1.5, (dy / len) * 1.5]], 220);
+          host.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${((dx / len) * k).toFixed(1)}px,${((dy / len) * k).toFixed(1)}px)`, offset: 0.16, easing: 'cubic-bezier(.3,0,.2,1)' }, { transform: 'translate(0,0)' }], { duration: 340, easing: 'ease-out', composite: compositeFor(host) });
+        }, fx.delay + BRAVE_MS[kind] * BRAVE_DOCK[kind] - 12);
+      braveStop = stop3D;
     } else {
       const slot = rectOf(document.querySelector(fx.to)) ?? fx.toRect ?? null;
       if (!slot) return onDone();
@@ -1983,13 +2049,10 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
       if (fx.revealFirst || fx.flipMid) setTimeout(() => setRevealed(false), fx.delay + (fx.revealLate ? 420 : 240));
     }
     anim.onfinish = () => {
+      finished = true;
       if (fx.mode === 'split') {
         const target = document.querySelector(fx.to);
         if (target) landImpact(target, '#34d399', false);
-      }
-      if (fx.mode === 'brave' && fx.via) {
-        const host = document.querySelector(fx.via);
-        if (host) landImpact(host, '#34d399', false);
       }
       onDone();
     };
@@ -1997,6 +2060,8 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
       anim.cancel();
       extras.forEach((x) => x.cancel());
       if (impactTimer) clearTimeout(impactTimer);
+      // กดข้าม = เก็บฉาก 3 มิติทันที · จบตามปกติ = ปล่อยให้คลื่นแสง/ประกายจางเอง
+      if (!finished) braveStop?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

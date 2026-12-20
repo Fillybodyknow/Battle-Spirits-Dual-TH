@@ -208,3 +208,41 @@ export function packLabEnabled(): boolean {
   if (import.meta.env?.DEV) return true;
   return typeof location !== 'undefined' && new URLSearchParams(location.search).has('packs');
 }
+
+/**
+ * บทลุ้นของซอง (เจ้าของโปรเจกต์ 2026-12-20 · ภาพอ้างอิงใช้แค่จังหวะ): สุ่มตอนซื้อ ใช้ร่วมกันทั้งฉากเรียงซองและฉากเปิดซอง
+ * ระดับ: 0 ธรรมดา · 1 ทอง (มี M) · 2 รุ้ง (มี X ขึ้นไป)
+ * สีที่ใบ้ไม่เกินระดับจริงเสมอ (ไม่หลอกให้หวังแล้วผิดหวัง) แต่ซองดีอาจซ่อนระดับไว้แล้วค่อยเผยกลางเวที
+ */
+export type PackTier = 0 | 1 | 2;
+export type PackShow = {
+  tier: PackTier;
+  /** ระดับที่เห็นตอนเรียงซอง */
+  shown: PackTier;
+  /** เผยทีละขั้นกลางเวที (ว่าง = เห็นระดับจริงตั้งแต่แรก) */
+  upgrades: PackTier[];
+  /** คอร์ 3 เม็ดที่พุ่งมาฝังวงเวท: สีตามระดับ 0 ฟ้า · 1 ทอง · 2 โซลคอร์แดง */
+  bolts: PackTier[];
+  /** ฉากแทรกภาพการ์ดเด่นของชุด (เฉพาะซองที่มี X ขึ้นไป) */
+  cutin: boolean;
+};
+export function planPackShow(best: PackRarity, rand: () => number): PackShow {
+  const rank = rarityRank(best);
+  const tier: PackTier = rank >= rarityRank('X') ? 2 : rank >= rarityRank('M') ? 1 : 0;
+  const a = rand();
+  const shown: PackTier = tier === 2 ? (a < 0.35 ? 0 : a < 0.6 ? 1 : 2) : tier === 1 ? (a < 0.45 ? 0 : 1) : 0;
+  const upgrades: PackTier[] = [];
+  if (shown < tier) {
+    // ธรรมดา → รุ้ง: บางครั้งผ่านทองก่อน (เผยสองขั้น)
+    if (tier - shown === 2 && rand() < 0.45) upgrades.push(1);
+    upgrades.push(tier);
+  }
+  const count = 3;
+  const bolts: PackTier[] = Array.from({ length: count }, (_, i) => {
+    const c = rand();
+    // ใบ้หนักขึ้นที่เส้นสุดท้าย
+    const hit = i === count - 1 ? 0.6 : 0.2;
+    return c < hit ? tier : tier === 2 && c < hit + 0.2 ? 1 : 0;
+  });
+  return { tier, shown, upgrades, bolts, cutin: tier === 2 && rand() < (best === 'XX' ? 0.85 : 0.5) };
+}

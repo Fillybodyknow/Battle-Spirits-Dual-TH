@@ -17,6 +17,44 @@ Fantasy trading card game sound effect, polished mobile game quality, punchy and
 - สร้าง 3–4 แบบต่อ prompt แล้วเลือกแบบที่เข้ากับเสียงอื่นที่สุด
 - Prompt Influence: ยาวเกิน/มีดนตรีปน → เพิ่ม 10–20% · จืด/เหมือนกันทุกรอบ → ลดลง
 
+## ใหม่: ชุดเปิดซอง "แท่นผนึกคอร์" (2026-12-20 · มีไฟล์ครบแล้ว)
+
+แนวเสียงเดียวกับ `gemForm` / `gemShatter`: **Dark Fantasy หินเวท/ผลึกโบราณ** · ห้ามเสียงซองพลาสติกฉีก / กาชา / เหรียญ / คาสิโน / เพลง / เสียงคน (ต้องไม่เหมือนเกมอื่น)
+ทดสอบ: `?packs=1` · บังคับให้ขึ้นครบทุกฉาก = พิมพ์ในคอนโซลก่อนซื้อซอง (dev): `__packShow = { shown: 0, tier: 2, upgrades: [1, 2], bolts: [0, 1, 2], cutin: true }`
+prompt ชุดนี้ครบในตัว **ไม่ต้องต่อท้ายข้อความกลาง** (ช่อง prompt ใส่ได้จำกัด) · "จุดสำคัญ" = เสียงหลักต้องดังตรงเวลานั้นในไฟล์ (0 = ต้นไฟล์ ห้ามเสียงนำ)
+
+**ทำก่อน (ได้ยินชัดสุด)**
+
+| ไฟล์ | ยาว | จุดสำคัญ | Influence | Prompt |
+|---|---|---|---|---|
+| `sealBreak` | 1.8s | แตกที่ 0.30 | 60% | Dark fantasy: a magic seal charging for a split second then bursting open, deep arcane boom, crystal dust scattering into a swirling energy vortex, fades out, no voice, no music |
+| `crystalGrow` | 0.8s | ร้าวถี่ขึ้นถึงท้าย | 60% | Dark fantasy: crystal rapidly growing and encasing an object, then cracks spreading faster with rising tension, abrupt end, no voice, no music |
+| `crystalBreak-1` | 0.9s | 0 | 65% | Dark fantasy: a thick crystal shell exploding outward, sharp stony crack with a bright burst of released magic, shards scattering, quick decay, no voice, no music |
+| `crystalBreak-2` | 0.9s | 0 | 65% | Dark fantasy: an ancient crystal prison shattering, heavy crystalline fracture with a glowing energy release, shards flying, tight tail, no voice, no music |
+| `gemMosaic` | 1.7s | ครบภาพที่ 0.82 · แตกที่ 1.30 | 55% | Many small magic gems clicking into place faster and faster, locking together with a resonant arcane chime, brief hold, then bursting apart, no voice, no music |
+| `coreSet-1` | 0.45s | 0 | 60% | A small magic crystal locking into a stone slot, short solid click with a clear blue arcane ping, tight, no voice, no music |
+| `coreSet-2` | 0.45s | 0 | 60% | A glowing crystal core snapping into an ancient stone socket, soft stone tap with a cool magical resonance, tight, no voice, no music |
+| `coreSetGold` | 0.6s | 0 | 60% | A golden magic crystal locking into a stone slot, solid click with a warm radiant bell-like resonance and light shimmer, richer tone, no voice, no music |
+| `coreSetSoul` | 0.9s | 0 | 65% | Dark fantasy: a crimson soul crystal slamming into a stone altar, deep heavy thud with an ominous pulsing resonance, powerful, no voice, no music |
+
+**ทำทีหลัง (เสียงเสริม ควรเบากว่าชุดบน)**
+
+| ไฟล์ | ยาว | จุดสำคัญ | Influence | Prompt | เล่นเมื่อ |
+|---|---|---|---|---|---|
+| `packPick` | 0.8s | 0 | 50% | Soft magical gust drawing objects down into a glowing portal while one rises gently, airy arcane swirl, smooth fade, no impact, no voice, no music | เลือกซอง |
+| `packSpin` | 0.5s | 0 | 60% | A single subtle stone dial notch turning with a faint magical shimmer, very short and soft, no voice, no music | หมุนวงซองหนึ่งช่อง (เล่นถี่ได้ = ต้องเบา) |
+| `coreFly` | 0.45s | ดังขึ้นเรื่อย ๆ ถึงท้าย | 55% | A small glowing crystal streaking through the air toward the listener, quick rising shimmer, ends abruptly, no impact, no voice, no music | คอร์พุ่งมา (`coreSet…` เล่นต่อทันที) |
+| `sealTurn` | 0.6s | 0 | 60% | Ancient stone rings of a magic circle rotating and grinding into alignment, low arcane hum rising, no voice, no music | เริ่มลาก/แตะปลดผนึก |
+| `cardsRise` | 1.3s | 0 | 50% | A quick stream of eight light magical cards rising and gliding through the air one after another, soft airy flutters with faint sparkles, no impacts, no voice, no music | การ์ดพุ่งลงแถว (**ห้ามเสียงการ์ดกระแทก** · เจ้าของโปรเจกต์เคยให้เอาออก) |
+| `rowGlint` | 0.6s | 0 | 50% | A thin sparkle of light sweeping across from left to right, delicate crystalline glitter, very soft, no voice, no music | ประกายวิ่งผ่านแถว |
+| `revealRare` | 0.6s | 0 | 55% | A clean blue magical ripple expanding once, soft crystalline ring, short, no voice, no music | หงายได้ R |
+| `revealMaster` | 1.0s | 0 | 60% | A radiant golden magical burst, rich resonant chime with falling golden dust, noble and bright, short tail, no voice, no music | หงายได้ M |
+| `packCollect` | 0.8s | 0 | 50% | Several magical cards swept away together in one smooth airy rush into a spell book, soft arcane closing shimmer, no voice, no music | เก็บการ์ดทั้งแถว |
+
+**ไฟล์ในเกม = ปรับแล้วจากต้นฉบับ `source/pack/`**: ตัดเสียงนำ + ความดังเท่ากันตามบทบาท + ตัดหาง · `coreFly` = กลับด้าน (ดังขึ้นจนถึงจังหวะฝัง) · `crystalGrow` = ต้นไฟล์ + กลับด้านซ้อน (ดังขึ้นจนแตกที่ 0.82) · `gemMosaic` = ต้นฉบับ + `coreSetGold` ที่ 0.81 (ต่อครบ) + `crystalBreak-2` ที่ 1.28 (แตก) · `sealBreak` เล่นตรงจังหวะซองแตก (ไม่มีช่วงชาร์จในไฟล์) · เปลี่ยนไฟล์ = ปรับแบบเดียวกันใหม่
+
+X / XX ใช้เสียงเดิม (`xrare`) · ถ้าจุดสำคัญของไฟล์ที่ต้องดังต้นไฟล์ไม่ได้อยู่ที่ 0 ให้ตัดเสียงนำทิ้ง
+
 ## ทำใหม่: `whoosh` / `impact` (2026-12-06 · ไฟล์เดิมไม่เข้ากับฉาก)
 
 ไฟล์เดิมสร้างจาก prompt "สัตว์พุ่งชน / ชกลำตัว" แต่เกมใช้สองเสียงนี้กับ **การ์ด** เกือบทุกจังหวะ (ผู้โจมตีชนเป้าใช้ `attackHit` แยกแล้ว)

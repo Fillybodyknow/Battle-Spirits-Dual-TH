@@ -373,6 +373,25 @@ const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
       for (let i = 0; i < 4; i++) hand('p2', FILLER);
     },
   },
+  brave: {
+    title: 'เบรฟ + อิมาจิน: อัญเชิญรวมร่าง / สวม / ถอด (แอนิเมชัน)',
+    setup: (s, put, hand) => {
+      for (const p of ['p1', 'p2'] as const) {
+        put(p, 'เทพมารอัคคี', 1);
+        put(p, 'ขุนพลมังกรป่าเถื่อน ฮะกุนดราก้อน', 3);
+        put(p, 'มังกรเซ็นโงคุ โซลดราก้อน', 3, { exhausted: true });
+        put(p, 'ฮานุรุกามะ', 1);
+        put(p, 'มังกรดาบแดง เดอะ-ฮีท', 3);
+        hand(p, 'ชุดเกราะขุนพลดาบ แอช-ไลอ้อน');
+        hand(p, 'เทพมารวายุ');
+        for (let i = 0; i < 16; i++) {
+          const id = `sc-core-${++seq}`;
+          s.cores[id] = { id, owner: p, isSoul: false };
+          s.players[p].reserve.push(id);
+        }
+      }
+    },
+  },
   kishu: {
     title: 'คิชูด็อก: จั่วตั้งแต่ 2 ใบในครั้งเดียว → การ์ดบนสนามและในมือทั้งหมดไปใต้สุดเด็ค',
     setup: (s, put, hand) => {

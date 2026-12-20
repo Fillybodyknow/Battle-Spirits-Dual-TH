@@ -1,13 +1,16 @@
 /**
  * ทดลองเปิดซองการ์ด แบบ NewGen (three.js · เจ้าของโปรเจกต์ 2026-12-19: หน้าทดลองเฉพาะ dev + ลิงก์ซ่อน · ทำ NewGen เลย · เพิ่มลูกเล่นทั้ง 10 ข้อ)
  * ออกแบบเอง (ไม่ใช้ภาพซองจริง): ซองฟอยล์สีตามชุด + ภาพการ์ดเด่นของชุด + รหัสชุด
+ * ธีม "แท่นผนึกคอร์" (packAltar.ts · เจ้าของโปรเจกต์ 2026-12-20: คงลำดับการลุ้น แต่ภาพ/FX ต้องเป็นของเราเอง)
+ *  0. บทลุ้นก่อนเปิด (phase 'show' · planPackShow): คอร์ 3 เม็ดพุ่งมาฝังช่องของวงเวท (ฟ้า / ทอง / โซลคอร์แดง) → ซองที่ซ่อนระดับ: เปลือกผลึกก่อตัวหุ้มซอง
+ *     รอยร้าวเรืองสีจริง แล้วแตก → ฉากแทรก: ชิ้นเจ็มหกเหลี่ยมต่อกันเป็นภาพการ์ดเด่น · แตะ = ข้ามทั้งช่วง
+ *     ก่อนเผย ห้ามมีอะไรในฉากบอกระดับจริง (สีห้อง/วงเวท/คอร์เหนือซองใช้ tierNow)
  *  1. ซองลอยกลางจอ (เอียงตามเมาส์ · ฟอยล์วิบวับ) · ในซองมี X ขึ้นไป = ซองสั่นเป็นพัก ๆ + แสงรุ้งลอดตามขอบซีล
  *     (ซองธรรมดามีโอกาส 25% สั่นหลอก แต่ไม่มีแสงลอด)
- *  2. ซองยืนบนเวทีพื้นเงา (เงาสะท้อน · ฉากเวที packMesh.ts) · ลากขึ้น (หรือแนวนอน) / แตะ = ส่วนบนของซองสลายเป็นแสงจากขอบบนลงมา
- *     (เจ้าของโปรเจกต์ 2026-12-19 แทนการฉีกแนวนอน) + กรวยแสงพุ่งขึ้น + ละอองแสง + เส้นแสงแนวตั้งวิ่งทั้งจอ (สีตามระดับดีสุด)
- *     สลายจนสุด = หยุดสั้น ๆ (ซองสั่น แสงอัดแน่น) แล้วค่อยพุ่ง
+ *  2. ลาก (ทิศไหนก็ได้) / แตะ = ปลดผนึก: วงผนึกล้อมซองหมุนล็อกเข้าที่ + รอยต่อหกเหลี่ยมเรืองทั่วซอง → คอร์เหนือซองพุ่งเข้ากลางซอง → ซองแตกเป็นละออง
+ *     ฉากหลัง = กระแสพลังหมุนวน (สีตามระดับดีสุด)
  *  3. แสงพุ่งตามระดับสูงสุดในซอง: ธรรมดา = แสงขาวทอง · M = ลำแสงทอง · X = เสาแสงรุ้ง + ฉากหลังเปลี่ยนสีวน · XX = ฟ้าแตกเป็นเส้นแสงทั่วจอ
- *  4. การ์ดโผล่จากปากซองเป็นพัดตั้งตรง (ไม่หงายหน้า) แล้วร่อนลงเป็นพัดทีละใบ · ไม่หมุนไปมา (เจ้าของโปรเจกต์ 2026-12-19)
+ *  4. การ์ดพุ่งขึ้นจากกลางวงเวท โค้งไปลงแถวทีละใบ + ประกายวิ่งผ่านทั้งแถว · ไม่หมุน (เจ้าของโปรเจกต์ 2026-12-19/20)
  *     หลังการ์ดเรืองตามระดับใบนั้น (R ฟ้าจาง · M ทอง · X รุ้ง · XX รุ้ง + ประกายลอยขึ้น)
  *  5. แตะ = หงาย · รูดผ่าน = หงายทุกใบที่ผ่าน · R = วงแสงฟ้าขยาย · M = การ์ดเด้ง + วงแหวนทองหมุน + เศษทองร่วง
  *  6. X ขึ้นไป = ฉากหงายใหญ่ + ธีมตามสีของการ์ด (ชุดเดียวกับ Cut-in NewGen: THEMES_3D · ดีว่า = เวทีไอดอล)
@@ -20,10 +23,12 @@
  */
 import { useEffect, useRef } from 'react';
 import type * as THREE_NS from 'three';
-import { sfx } from '../../sfx';
+import { hasSfxFile, sfx } from '../../sfx';
 import { easeIn, easeInOut, easeOut, makeGlow, makeRainbow, makeTextures, type Ramp, rng, span, Sprites } from './cutinKit';
 import { THEMES_3D, type ThemeRun } from './cutinThemes';
-import { CAM_DIST, FOV, horizonOf, logoTexture, makePack, PH, PW, STAGE_FRAG, TEAR_Y, tierColors, VERT } from './packMesh';
+import type { PackShow, PackTier } from '../../packs/packLogic';
+import { ALTAR_CAM, ALTAR_CENTER, CHAMBER_FRAG, CORE_ABOVE, CORE_HINT, FLOOR_Y, GEM_CUT_FRAG, GEM_CUT_MS, makeAltar, makeCircle, makeCore, makeShell, PACK_S, Shards, SLOTS } from './packAltar';
+import { CAM_DIST, FOV, logoTexture, makePack, PH, PW, TIER_RANK, tierColors, VERT } from './packMesh';
 import { createStage, loadThree, type Stage } from './Stage';
 
 export type PackCard = {
@@ -39,20 +44,28 @@ export type PackCard = {
   /** หมวด = แถว (0, 1, …) · ไม่ใส่ = แบ่งแถวเองตามจำนวน */
   group?: number;
 };
-export type PackPhase = 'pack' | 'opening' | 'fan' | 'done' | 'collect';
+/** show = บทลุ้นก่อนเปิด (แตะ = ข้าม) */
+export type PackPhase = 'show' | 'pack' | 'opening' | 'fan' | 'done' | 'collect';
 
 const CW = 0.716;
 const CH = 1;
 /** ฉีกจนสุดแล้วหยุดก่อนแสงพุ่ง (ms) */
-const PAUSE_MS = 260;
+const PAUSE_MS = 300;
+/** บทลุ้น (ms): ระยะห่างคอร์แต่ละเม็ด / เวลาบิน */
+const CORE_GAP = 290;
+const CORE_FLY = 430;
+/** เปลือกผลึก: ก่อตัว → ร้าว → (UP_CHARGE) แตก */
+const SHELL_GROW = 320;
+const UP_CHARGE = 820;
+const UP_MS = 1380;
+/** ประกายวิ่งผ่านแถว: ใช้เวลา / เว้นรอบ */
+const GLINT_MS = 620;
+const GLINT_EVERY = 3600;
 const FLIP_MS = 420;
-/** การ์ดพุ่งออก/ร่อนลง (ms นับจากเปิดซอง) */
-const LAUNCH0 = 100;
-const LAUNCH_GAP = 45;
-const RISE_MS = 380;
-const LAND0 = 720;
-const LAND_GAP = 120;
-const LAND_MS = 420;
+/** การ์ดพุ่งจากวงเวทลงแถว (ms นับจากซองแตก) */
+const LAND0 = 380;
+const LAND_GAP = 90;
+const LAND_MS = 580;
 const landEnd = (i: number) => LAND0 + i * LAND_GAP + LAND_MS;
 
 /** ฉากหงายใหญ่ (ms): เข้ากลางจอ / หงาย / ค้าง / กลับ · XX สะสมพลังและค้างนานกว่า */
@@ -144,25 +157,6 @@ void main() {
   c += hc * uHint * 0.1 * pulse;
   c = mix(c, c + hc * 0.9 + vec3(0.3), uCharge * (0.6 + 0.4 * sin(uTime * 0.05)));
   gl_FragColor = vec4(c, a * uOp);
-}`;
-
-/** ลำแสงพุ่งขึ้นจากปากซอง (M = ทอง · X ขึ้นไป = รุ้ง) */
-const BEAM_FRAG = /* glsl */ `
-uniform vec3 uCol;
-uniform float uRb;
-uniform float uAmt;
-uniform float uTime;
-varying vec2 vUv;
-${ROUND}
-void main() {
-  float x = abs(vUv.x - 0.5) * 2.0;
-  float core = exp(-x * x * 26.0);
-  float soft = exp(-x * x * 4.0);
-  float fall = pow(1.0 - vUv.y, 1.2);
-  float flick = 0.8 + 0.2 * sin(uTime * 0.03 + vUv.y * 40.0);
-  vec3 tint = mix(uCol, rainbow(vUv.y * 1.4 - uTime * 0.0012 + vUv.x * 0.3), uRb);
-  vec3 c = vec3(1.0) * core * 1.1 + tint * soft * 0.8;
-  gl_FragColor = vec4(c * fall * flick * uAmt, 1.0);
 }`;
 
 /** XX: ฟ้าแตกเป็นเส้นแสงทั่วจอ (เซลล์ร้าว + เส้นร้าวรัศมีจากปากซอง · ลามออกตาม uR) */
@@ -370,8 +364,13 @@ type CardObj = {
 
 type FxRing = { mesh: THREE_NS.Mesh; u: Record<string, THREE_NS.IUniform>; t0: number; life: number; s0: number; s1: number; op: number; follow?: CardObj };
 
-export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, color2, back, flipAll, collect, onPhase, onReveal, onInspect, onCollected, onFail }: {
+export function PackOpen3D({ cards, show, cutArt, slideIn, groupLabels, fromLineup, set, cover, color, color2, back, flipAll, collect, onPhase, onReveal, onInspect, onCollected, onFail }: {
   cards: PackCard[];
+  show: PackShow;
+  /** ภาพในฉากแทรก (cut = ตัดพื้นหลังแล้ว) */
+  cutArt?: { url: string; cut: boolean };
+  /** ซองถัดไปของชุด: เลื่อนเข้าจากขวา */
+  slideIn?: boolean;
   /** ป้ายหัวแถวของแต่ละหมวด (ตาม PackCard.group) */
   groupLabels?: string[];
   /** ต่อจากฉากเรียงซอง (ซองอยู่กลางเวทีแล้ว: ไม่มีท่าเข้า) */
@@ -455,12 +454,12 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
       const visH = 2 * CAM_DIST * tanH;
 
       // ---------------------------------------------------------------- ฉากหลัง (ติดกล้อง)
-      /** พื้นเวที (ก้นซอง) */
-      const FLOOR_Y = -PH / 2 - 0.01;
-      const tc = tierColors(best);
+      /** ระดับที่เผยแล้ว (เริ่ม = ที่เห็นตอนเรียงซอง) */
+      let tierNow: PackTier = show.shown;
+      const tc = tierColors(TIER_RANK[tierNow]);
       const cloudCol = new THREE.Color(tc.cloud);
-      const bgU = { uCol: { value: cloudCol.clone() }, uLineCol: { value: new THREE.Color(tc.line) }, uTime: { value: 0 }, uAspect: { value: 1 }, uHorizon: { value: 0.5 }, uLines: { value: 0 }, uDim: { value: 0 }, uBurst: { value: 0 } };
-      const bg = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: bgU, vertexShader: VERT, fragmentShader: STAGE_FRAG, depthWrite: false, depthTest: false }));
+      const bgU = { uCol: { value: cloudCol.clone() }, uLineCol: { value: new THREE.Color(tc.line) }, uTime: { value: 0 }, uRb: { value: tierNow === 2 ? 1 : 0 }, uAspect: { value: 1 }, uLines: { value: 0 }, uDim: { value: 0 }, uBurst: { value: 0 } };
+      const bg = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: bgU, vertexShader: VERT, fragmentShader: CHAMBER_FRAG, depthWrite: false, depthTest: false }));
       bg.position.z = -20;
       bg.renderOrder = -10;
       camera.add(bg);
@@ -491,7 +490,49 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
       bag.push(logo);
       const pk3 = makePack(THREE, { set, count: cards.length, color, color2, cover, logo, bag });
       const pack = pk3.group;
-      scene.add(pack, pk3.refl);
+      scene.add(pack);
+      // แท่น: วงเวทบนพื้น + คอร์เหนือซองบอกระดับที่เผยแล้ว + วงผนึกล้อมซองตอนปลด
+      const altar = makeAltar(THREE, scene, tex.soft, bag, r);
+      const tierCore = makeCore(THREE, scene, altar.coreTex, tex.soft);
+      tierCore.order(7);
+      const tintTier = (k: PackTier) => tierCore.tint(k === 2 ? 0xff9be0 : CORE_HINT[k], k === 2);
+      tintTier(tierNow);
+      const seal = makeCircle(THREE, 1);
+      seal.mesh.renderOrder = 4;
+      scene.add(seal.mesh);
+      // คอร์ใบ้ระดับ: พุ่งมาฝังช่องของวงเวท
+      const cores = show.bolts.map((tier, i) => {
+        const core = makeCore(THREE, scene, altar.coreTex, tex.soft);
+        core.tint(CORE_HINT[tier]);
+        const slot = SLOTS[i % SLOTS.length]!;
+        core.order(slot.z > 0 ? 5 : -2);
+        const side = i % 2 ? 1 : -1;
+        return { tier, core, slot, from: { x: side * (1.9 + 0.5 * r()), y: 1.25, z: -0.6 }, via: { x: slot.x * 1.4 + side * 0.5, y: 0.95, z: 0.5 }, flying: false, fired: false };
+      });
+      // เปลือกผลึก + เศษ (ตอนเผยระดับ)
+      const shell = makeShell(THREE);
+      scene.add(shell.mesh);
+      const shards = new Shards(THREE, 130);
+      scene.add(shards.mesh);
+      // ฉากแทรก (ติดกล้อง ทับทุกอย่าง)
+      const cutU = { uArt: { value: null as THREE_NS.Texture | null }, uArtHas: { value: 0 }, uArtAsp: { value: 1 }, uCut: { value: cutArt?.cut ? 1 : 0 }, uAspect: { value: 1 }, uMs: { value: 0 }, uTime: { value: 0 } };
+      const cutPlane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: cutU, vertexShader: VERT, fragmentShader: GEM_CUT_FRAG, transparent: true, depthWrite: false, depthTest: false }));
+      cutPlane.position.z = -0.21;
+      cutPlane.renderOrder = 55;
+      cutPlane.visible = false;
+      camera.add(cutPlane);
+      if (show.cutin && cutArt)
+        loadTex(
+          THREE,
+          [cutArt.url],
+          (x) => {
+            const im = x.image as { width: number; height: number };
+            cutU.uArt.value = x;
+            cutU.uArtHas.value = 1;
+            cutU.uArtAsp.value = im.width / Math.max(1, im.height);
+          },
+          bag,
+        );
       const packGlow = makeGlow(THREE, tex.soft, color, 3.2);
       packGlow.mesh.position.z = -0.4;
       scene.add(packGlow.mesh);
@@ -499,14 +540,6 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
       mouthGlow.mesh.scale.set(1, 0.45, 1);
       mouthGlow.mesh.renderOrder = 5;
       scene.add(mouthGlow.mesh);
-      // ลำแสงจากปากซอง (M ขึ้นไป)
-      const beamU = { uCol: { value: new THREE.Color(0xffffff) }, uRb: { value: 0 }, uAmt: { value: 0 }, uTime: { value: 0 } };
-      const beamTier = new THREE.Color(best >= RANK.M ? 0xffc94a : 0xbcd2ff);
-      const beamGeo = new THREE.PlaneGeometry(1, 7);
-      beamGeo.translate(0, 3.5, 0);
-      const beam = new THREE.Mesh(beamGeo, new THREE.ShaderMaterial({ uniforms: beamU, vertexShader: VERT, fragmentShader: BEAM_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-      beam.renderOrder = -2;
-      scene.add(beam);
       // ละอองแสงลอยขึ้นจากเส้นที่ซองกำลังสลาย
       const motes = new Sprites(THREE, tex.soft, 140, true, 6);
       scene.add(motes.mesh);
@@ -750,7 +783,38 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
       const bigScale = (_o: CardObj) => Math.min(1.02, (visH * aspect * 0.5) / CW);
 
       // ---------------------------------------------------------------- อินพุต
-      let phase: PackPhase = 'pack';
+      // ---------------------------------------------------------------- บทลุ้น: ลำดับเวลา (ms นับจากเฟรมแรก)
+      const SQ0 = fromLineup ? 120 : 620;
+      let sqEnd = SQ0 + (show.bolts.length ? (show.bolts.length - 1) * CORE_GAP + CORE_FLY + 280 : 0);
+      const ups = show.upgrades.map((to) => {
+        const at = sqEnd;
+        sqEnd += UP_MS;
+        return { to, at, done: false, grown: false };
+      });
+      const cutAt = show.cutin ? sqEnd : -1;
+      let cutSfx = false;
+      if (show.cutin) sqEnd += GEM_CUT_MS;
+      const hasShow = !!(show.bolts.length || show.upgrades.length || show.cutin);
+      /** เวลาของบทลุ้นที่เริ่ม (เฟรมแรก) · ข้าม = เลื่อนไปจุดจบ */
+      let sq0 = -1;
+      let sqSkip = 0;
+      const toTier = (k: PackTier) => {
+        tierNow = k;
+        const c = tierColors(TIER_RANK[k]);
+        cloudCol.set(c.cloud);
+        bgU.uLineCol.value.set(c.line);
+        tintTier(k);
+      };
+      const skipShow = () => {
+        if (sq0 < 0) return;
+        sqSkip = Math.max(sqSkip, sqEnd - (now - sq0));
+        cores.forEach((b) => (b.fired = true));
+        ups.forEach((u) => (u.done = true));
+        cutSfx = true;
+        toTier(show.tier);
+      };
+      let packFrom = 0;
+      let phase: PackPhase = hasShow ? 'show' : 'pack';
       const setPhase = (p: PackPhase) => {
         if (phase === p) return;
         phase = p;
@@ -761,7 +825,6 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
       let tearAuto: number | null = null;
       /** จังหวะแสงพุ่ง (ฉีกจนสุด + PAUSE_MS) · -1 = ยังไม่ฉีกครบ */
       let openAt = -1;
-      let mouthY0 = 0;
       let drag: { x: number; y: number; moved: boolean } | null = null;
       const ptr = { x: 0, y: 0, in: false };
       let now = 0;
@@ -806,10 +869,9 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
       };
       let swipe: { x: number; y: number; moved: boolean; last: THREE_NS.Vector2; tapRevealed: number | null } | null = null;
       const packWidthPx = () => (PW / (visH * aspect)) * el.clientWidth;
-      /** ระดับเส้นที่ซองกำลังสลาย (โลก) */
-      const cutY = () => pack.position.y + (PH / 2) * pack.scale.y - tear * (1 - TEAR_Y) * PH * pack.scale.y;
       const down = (e: PointerEvent) => {
         ptr.in = true;
+        if (phase === 'show') return skipShow();
         if (phase === 'pack' && tearAuto == null && openAt < 0) {
           drag = { x: e.clientX, y: e.clientY, moved: false };
           el.setPointerCapture(e.pointerId);
@@ -840,8 +902,8 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
           const dx = e.clientX - drag.x;
           const dy = e.clientY - drag.y;
           if (Math.abs(dx) > 6 || Math.abs(dy) > 6) drag.moved = true;
-          // ลากขึ้น (หรือแนวนอน) = ส่วนบนของซองสลายเป็นแสง
-          tear = Math.max(tear, Math.min(1, Math.max(-dy, Math.abs(dx) * 0.8) / (packWidthPx() * 0.55)));
+          // ลากทิศไหนก็ได้ = วงผนึกหมุนตามระยะ
+          tear = Math.max(tear, Math.min(1, Math.hypot(dx, dy) / (packWidthPx() * 0.6)));
           if (tear >= 1) finishTear();
         } else if (phase === 'fan' || phase === 'done') {
           if (swipe) {
@@ -884,10 +946,15 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
         tearAuto = null;
         drag = null;
         openAt = now + PAUSE_MS;
-        mouthY0 = pack.position.y - PH / 2 + PH * TEAR_Y;
-        sfx('whoosh');
+        altar.pulse(now);
+        // ช่วงอัดพลังมีเสียง sealTurn อยู่แล้ว · sealBreak ดังตั้งแต่ต้นไฟล์ = เล่นตรงจังหวะซองแตก
+        if (hasSfxFile('sealBreak')) sfx('sealBreak', PAUSE_MS);
+        else {
+          sfx('whoosh');
+          sfx('flash', PAUSE_MS);
+        }
+        sfx('cardsRise', PAUSE_MS + LAND0);
         setPhase('opening');
-        sfx('flash', PAUSE_MS);
         if (best >= RANK.M) sfx('destinyDraw', PAUSE_MS);
       };
       el.addEventListener('pointerdown', down);
@@ -912,6 +979,10 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
         }
       };
 
+      /** ลำดับของ "หงายทั้งหมด": ระดับ → ฟอย */
+      const flipOrder = (o: CardObj) => Math.max(0, RANK[o.data.rarity] - RANK.U) * 3 + (o.data.foil === 'rainbow' ? 2 : o.data.foil ? 1 : 0);
+      let glintFrom = -1;
+      let sealTurned = false;
       let shake = 0;
       let flipQueueAt = 0;
       let doneAt = -1;
@@ -931,13 +1002,15 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
           camera.updateProjectionMatrix();
           const fh = 0.2 * tanH * 2.2;
           flash.scale.set(fh * camera.aspect, fh, 1);
+          const uh = 0.21 * tanH * 2.02;
+          cutPlane.scale.set(uh * camera.aspect, uh, 1);
+          cutU.uAspect.value = camera.aspect;
           const bh = 20 * tanH * 2.1;
           bg.scale.set(bh * camera.aspect, bh, 1);
           const ch = 15 * tanH * 2.1;
           crack.scale.set(ch * camera.aspect, ch, 1);
           bgU.uAspect.value = camera.aspect;
           crackU.uAspect.value = camera.aspect;
-          bgU.uHorizon.value = horizonOf(THREE, camera, FLOOR_Y);
           layout();
         }
         bgU.uTime.value = t;
@@ -950,6 +1023,108 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
           dust.add({ x: (r() * 2 - 1) * vh * aspect * 0.5, y: -vh * 0.55, z: -1 - r() * 1.5, vy: 0.08 + 0.12 * r(), vx: (r() - 0.5) * 0.04, life: 6000 + 3000 * r(), s0: 0.02 + 0.03 * r(), s1: 0.01, ramp: solidRamp(col.r * 0.6 + 0.4, col.g * 0.6 + 0.4, col.b * 0.6 + 0.4), wob: 0.3 });
         }
 
+        // ------------------------------------------------------------ บทลุ้นก่อนเปิด
+        if (sq0 < 0) sq0 = t;
+        const sq = t - sq0 + sqSkip;
+        let white = 0;
+        let pop = 1;
+        let upFlash = 0;
+        let charged = 0;
+        cores.forEach((b, i) => {
+          const k = span(sq, SQ0 + i * CORE_GAP, SQ0 + i * CORE_GAP + CORE_FLY);
+          const e = k * k * (1.6 - 0.6 * k);
+          const q = 1 - e;
+          const x = q * q * b.from.x + 2 * q * e * b.via.x + e * e * b.slot.x;
+          const y = q * q * b.from.y + 2 * q * e * b.via.y + e * e * b.slot.y;
+          const z = q * q * b.from.z + 2 * q * e * b.via.z + e * e * b.slot.z;
+          // ฝังแล้ว = ค้างในช่อง · ซองแตก = ดับไปกับวงเวท
+          const fade = openAt >= 0 && t > openAt ? 1 - span(t, openAt, openAt + 350) : 1;
+          const land = k >= 1 ? Math.exp(-(sq - SQ0 - i * CORE_GAP - CORE_FLY) / 160) : 0;
+          b.core.set(x, y + (k >= 1 ? 0.012 * Math.sin(t * 0.003 + i * 2) : 0), z, 0.13 + 0.05 * (1 - e) + 0.07 * land, (k > 0 ? 1 : 0) * fade, t);
+          if (k > 0 && k < 1 && r() < dt / 14) {
+            tmpCol.set(CORE_HINT[b.tier]);
+            motes.add({ x, y, z: z - 0.01, vx: (r() - 0.5) * 0.2, vy: (r() - 0.5) * 0.2, life: 380, s0: 0.09, s1: 0.01, ramp: solidRamp(tmpCol.r, tmpCol.g, tmpCol.b) });
+          }
+          if (k > 0 && !b.flying) {
+            b.flying = true;
+            if (!b.fired) sfx('coreFly');
+          }
+          if (k >= 1) charged++;
+          if (k >= 1 && !b.fired) {
+            b.fired = true;
+            sfx(b.tier === 2 ? 'coreSetSoul' : b.tier === 1 ? 'coreSetGold' : 'coreSet');
+            altar.pulse(t);
+            tmpCol.set(CORE_HINT[b.tier]);
+            for (let j = 0; j < 18; j++) {
+              const th = Math.PI * 2 * r();
+              const sp = 0.5 + 0.9 * r();
+              sparks.add({ x: b.slot.x, y: b.slot.y, z: b.slot.z, vx: Math.cos(th) * sp, vy: 0.4 + 1.3 * r(), vz: Math.sin(th) * sp * 0.6, gy: -2.2, life: 420 + 380 * r(), s0: 0.045, s1: 0.01, drag: 1, ramp: j % 4 ? solidRamp(tmpCol.r, tmpCol.g, tmpCol.b) : WHITE });
+            }
+            if (b.tier === 2) shake = Math.max(shake, 0.4);
+          }
+        });
+        shell.mesh.visible = false;
+        let shellShake = 0;
+        for (const u of ups) {
+          const a = sq - u.at;
+          if (a < 0 || a >= UP_MS || phase !== 'show') continue;
+          if (a < UP_CHARGE) {
+            // เปลือกผลึกก่อตัวจากล่างขึ้นบน → ร้าวเรืองสีจริง สั่นถี่ขึ้น
+            const cr = easeIn(span(a, SHELL_GROW + 60, UP_CHARGE));
+            shell.mesh.visible = true;
+            if (!u.grown) {
+              u.grown = true;
+              sfx('crystalGrow');
+            }
+            shell.u.uGrow.value = easeInOut(span(a, 0, SHELL_GROW));
+            shell.u.uCrack.value = cr;
+            shell.u.uCol.value.set(u.to === 2 ? 0xff6fd0 : CORE_HINT[1]);
+            shell.u.uRb.value = u.to === 2 ? 1 : 0;
+            shell.u.uTime.value = t;
+            shellShake = cr;
+          } else {
+            const b = a - UP_CHARGE;
+            white = 0.7 * Math.exp(-b / 120);
+            pop = 1 + 0.14 * Math.exp(-b / 110);
+            upFlash = 0.4 * Math.exp(-b / 120);
+            if (!u.done) {
+              u.done = true;
+              toTier(u.to);
+              sfx('crystalBreak');
+              altar.pulse(t);
+              shake = Math.max(shake, 0.6);
+              const ice = [new THREE.Color(0xbfe2ff), new THREE.Color(0x7fb2f0), new THREE.Color(0xffffff)];
+              shards.burst(0, pack.position.y, 0.08, PW * 1.15, PH * 1.1, u.to === 2 ? 64 : 48, r, (j) => (j % 4 === 3 ? (u.to === 2 ? new THREE.Color().setHSL(r(), 0.9, 0.7) : new THREE.Color(0xffd76a)) : ice[j % 3]!));
+              burst(0, 0, 0.1, u.to === 2 ? 40 : 26, (j) => (u.to === 2 ? RAINBOW_RAMP(j / 12) : j % 3 ? GOLD : WHITE), 2.2, 0.045);
+            }
+          }
+        }
+        const cms = cutAt >= 0 && phase === 'show' ? sq - cutAt : -1;
+        cutPlane.visible = cms >= 0 && cms < GEM_CUT_MS;
+        if (cutPlane.visible) {
+          cutU.uMs.value = cms;
+          cutU.uTime.value = t;
+          if (!cutSfx) {
+            cutSfx = true;
+            if (hasSfxFile('gemMosaic')) sfx('gemMosaic');
+            else {
+              sfx('swish', 120);
+              sfx('destinyDraw', 320);
+            }
+          }
+        }
+        if (phase === 'show' && sq >= sqEnd) {
+          packFrom = t;
+          setPhase('pack');
+        }
+        // ห้อง / วงเวท เปลี่ยนตามระดับที่เผย
+        bgU.uCol.value.lerp(cloudCol, Math.min(1, dt / 160));
+        bgU.uRb.value = tierNow === 2 ? 1 : 0;
+        tmpCol.set(tierNow === 2 ? 0xff9be0 : CORE_HINT[tierNow]);
+        (altar.u.uCol.value as THREE_NS.Color).lerp(tmpCol, Math.min(1, dt / 140));
+        altar.u.uRb.value = tierNow === 2 ? 1 : 0;
+        const chargeTo = 0.12 + 0.2 * charged + 0.4 * tear;
+
         // ------------------------------------------------------------ ซอง
         const tiltX = ptr.in ? ptr.x : Math.sin(t * 0.0007) * 0.4;
         const tiltY = ptr.in ? ptr.y : Math.cos(t * 0.0009) * 0.3;
@@ -961,15 +1136,19 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
         const ot = openAt >= 0 && !pausing ? t - openAt : -1;
         // ยืนบนเวที (ต่อจากฉากเรียงซอง = อยู่แล้ว · เปิดเดี่ยว = ค่อย ๆ ปรากฏ) · เปิดแล้ว = จมลงเล็กน้อยแล้วจาง
         const intro = fromLineup ? 1 : easeOut(span(t, 0, 600));
-        const drop = ot < 0 ? 0 : easeIn(span(ot, 300, 900));
-        pack.position.set(0, 0.012 * Math.sin(t * 0.0016) - 0.18 * drop, 0);
-        pack.scale.setScalar(0.92 + 0.08 * intro);
+        pack.position.set(slideIn ? (1 - easeOut(span(t, 0, 520))) * visH * aspect * 0.7 : 0, 0.03 + 0.012 * Math.sin(t * 0.0016), 0);
+        pack.scale.setScalar(PACK_S * (slideIn ? 1 : 0.92 + 0.08 * intro) * pop);
+        if (shellShake > 0) pack.position.x += 0.016 * shellShake * Math.sin(t * 0.11);
+        shell.mesh.position.copy(pack.position).setZ(0.03);
+        shell.mesh.rotation.copy(pack.rotation);
+        shell.mesh.scale.setScalar(PACK_S);
         pack.rotation.set(-tiltY * 0.08, tiltX * 0.22, 0);
         // ลุ้น: สั่นเป็นพัก ๆ (จริง = ทุกรอบ + แสงรุ้งลอด · หลอก = รอบเว้นรอบ ไม่มีแสง)
         let leak = 0;
-        if (phase === 'pack' && tease && t > 900) {
-          const cyc = Math.floor((t - 900) / 1900);
-          const cp = (t - 900) % 1900;
+        const pt = t - packFrom - (hasShow ? 350 : 900);
+        if (phase === 'pack' && tease && pt > 0) {
+          const cyc = Math.floor(pt / 1900);
+          const cp = pt % 1900;
           const on = tease === 'real' || cyc % 2 === 1;
           const env = on && cp < 360 ? Math.sin((Math.PI * cp) / 360) : 0;
           const amp = tease === 'real' ? 1 : 0.7;
@@ -985,52 +1164,69 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
           pack.position.y += 0.01 * k * Math.sin(t * 0.17);
           if (tease === 'real') leak = 1.2 + k;
         }
-        const packOp = 1 - span(ot, 500, 900);
+        const packOp = ot < 480 ? 1 : 0;
+        pack.visible = packOp > 0;
         for (const u of pk3.parts) {
           u.uTime.value = t;
           u.uTilt.value.set(tiltX * 0.5 + pack.rotation.y, tiltY * 0.5);
+          u.uWhite.value = white;
           u.uDis.value = tear;
+          u.uBreak.value = ot < 0 ? 0 : span(ot, 0, 440);
           u.uOp.value = (ot < 0 ? 1 : packOp) * intro;
           u.uLeak.value = leak * (ot < 0 ? 1 : 0);
         }
-        pk3.syncRefl(FLOOR_Y);
-        // ละอองแสงจากเส้นที่กำลังสลาย
-        if (tear > 0 && ot < 0 && r() < (dt / 16) * (0.4 + tear)) {
-          for (let k = 0; k < 2; k++) motes.add({ x: (r() - 0.5) * PW * pack.scale.x, y: cutY(), z: 0.05, vx: (r() - 0.5) * 0.12, vy: 0.5 + 0.7 * r(), life: 600 + 500 * r(), s0: 0.03 + 0.03 * r(), s1: 0.005, ramp: k ? WHITE : solidRamp(bgU.uLineCol.value.r, bgU.uLineCol.value.g, bgU.uLineCol.value.b) });
+        if (tear > 0 && !sealTurned) {
+          sealTurned = true;
+          sfx('sealTurn');
+        }
+        const pk = pausing ? span(t, openAt - PAUSE_MS, openAt) : 0;
+        // วงผนึกล้อมซอง: หมุนตามการลาก → ล็อกเข้าที่ → ขยายแตกออก
+        const sealK = ot < 0 ? easeOut(Math.min(1, tear * 1.4)) : 1;
+        seal.mesh.visible = tear > 0 && ot < 420;
+        seal.mesh.position.set(pack.position.x, pack.position.y, 0.1);
+        seal.mesh.scale.setScalar(0.62 + 0.26 * sealK + (ot < 0 ? 0 : 2.2 * easeOut(span(ot, 0, 420))));
+        seal.u.uTime.value = t;
+        seal.u.uCol.value.copy(tmpCol);
+        seal.u.uRb.value = tierNow === 2 ? 1 : 0;
+        seal.u.uLock.value = tear + 0.5 * easeInOut(pk);
+        seal.u.uCharge.value = 0.2 * tear + 0.8 * pk;
+        seal.u.uAmt.value = (0.15 + 0.85 * sealK) * (ot < 0 ? 1 : 1 - span(ot, 60, 420));
+        altar.u.uLock.value = tear + 0.5 * easeInOut(pk);
+        altar.u.uCharge.value += (chargeTo - (altar.u.uCharge.value as number)) * Math.min(1, dt / 90);
+        altar.u.uAmt.value = (ot < 0 ? 1 : 1 - 0.55 * span(ot, 900, 1500)) * intro;
+        altar.ambient(ot < 0 ? 1 : 1 - 0.6 * span(ot, 900, 1500));
+        altar.update(t);
+        // คอร์เหนือซอง = กุญแจ: ปลดผนึกแล้วพุ่งเข้ากลางซอง
+        {
+          const dive = easeIn(pk);
+          const y0 = pack.position.y + CORE_ABOVE * pack.scale.y + 0.012 * Math.sin(t * 0.003);
+          const inShell = shell.mesh.visible ? 1 - 0.75 * span(shell.u.uGrow.value, 0.5, 1) : 1;
+          tierCore.set(pack.position.x, y0 + (pack.position.y - y0) * dive, 0.12, 0.15 * (1 + 0.8 * dive) * (1 + (pop - 1) * 3), intro * inShell * (ot < 0 ? 1 : 0), t);
+        }
+        // ละอองจากรอยผนึก / ตอนซองแตก
+        if ((tear > 0 && ot < 0) || (ot >= 0 && ot < 380)) {
+          const many = ot >= 0 ? 5 : 1;
+          for (let k = 0; k < many; k++) {
+            const th = r() * Math.PI * 2;
+            const rr = ot >= 0 ? 0.1 + 0.5 * r() : 0.3 + 0.4 * r();
+            motes.add({ x: pack.position.x + Math.cos(th) * rr * 0.8, y: pack.position.y + Math.sin(th) * rr * 1.2, z: 0.1, vx: Math.cos(th + 1.2) * 0.5 * (ot >= 0 ? 2 : 0.6), vy: Math.sin(th + 1.2) * 0.5 * (ot >= 0 ? 2 : 0.6) + 0.2, life: 500 + 400 * r(), s0: 0.04 + 0.04 * r(), s1: 0.005, drag: 1, ramp: k % 2 ? WHITE : solidRamp(bgU.uLineCol.value.r, bgU.uLineCol.value.g, bgU.uLineCol.value.b) });
+          }
         }
         packGlow.mesh.position.copy(pack.position).setZ(-0.4);
-        packGlow.mat.opacity = 0.35 * intro * (ot < 0 ? 1 : packOp) + leak * 0.12;
-        // แสงลอดปากซอง: ตามรอยฉีก → อัดแน่นช่วงหยุด → พุ่งตอนเปิด
-        const mouthY = ot < 0 ? cutY() : pack.position.y - PH / 2 + PH * TEAR_Y;
-        mouthGlow.mesh.position.set(0, mouthY, 0.06);
-        const pk = pausing ? span(t, openAt - PAUSE_MS, openAt) : 0;
-        mouthGlow.mat.opacity = (ot < 0 ? 0.5 * tear + 0.9 * pk : 1.2 * Math.exp(-ot / 500)) * (ot < 0 ? 1 : packOp);
-        mouthGlow.mesh.scale.set(1 + (ot < 0 ? 0.3 * pk : 0.8 * span(ot, 0, 400)), 0.45 + (ot < 0 ? 0.2 * pk : 0.5 * span(ot, 0, 400)), 1);
+        packGlow.mat.opacity = (0.3 * intro + 0.35 * tear) * (ot < 0 ? 1 : 1 - span(ot, 0, 500)) + leak * 0.12;
+        // แสงกลางซอง: อัดแน่นช่วงหยุด → ระเบิดตอนซองแตก
+        mouthGlow.mesh.position.set(pack.position.x, pack.position.y, 0.11);
+        mouthGlow.mat.opacity = ot < 0 ? 0.2 * tear + 0.95 * pk : 0.95 * Math.exp(-ot / 200);
+        mouthGlow.mesh.scale.setScalar(ot < 0 ? 0.4 + 0.4 * pk : 0.8 + 0.8 * span(ot, 0, 300));
         bgU.uBurst.value = ot < 0 ? 0.15 * tear + 0.25 * pk : (best >= RANK.X ? 1.1 : 0.8) * Math.exp(-ot / 450);
-        flashMat.opacity = ot >= 0 ? (best >= RANK.XX ? 0.75 : 0.45) * Math.exp(-ot / 140) : 0;
+        flashMat.opacity = Math.max(upFlash, ot >= 0 ? (best >= RANK.XX ? 0.7 : 0.42) * Math.exp(-ot / 120) : 0);
         if (ot >= 0 && !openBurstDone) {
           openBurstDone = true;
-          burst(0, mouthY0, 0.1, best >= RANK.X ? 60 : 40, (i) => (best >= RANK.X ? RAINBOW_RAMP(i / 12) : i % 3 ? GOLD : WHITE), 2.4, 0.05);
+          burst(0, pack.position.y, 0.1, best >= RANK.X ? 60 : 40, (i) => (best >= RANK.X ? RAINBOW_RAMP(i / 12) : i % 3 ? GOLD : WHITE), 2.4, 0.05);
           if (best >= RANK.X) shake = best >= RANK.XX ? 1.3 : 0.7;
         }
-        // ลำแสงตามระดับสูงสุด (M ทอง · X รุ้ง · XX แรงสุด)
-        beamU.uTime.value = t;
-        if (ot < 0) {
-          beam.position.set(0, mouthY, -0.12);
-          beamU.uCol.value.set(0xffffff);
-          beamU.uRb.value = 0;
-          beamU.uAmt.value = 0.55 * tear + (pausing ? 0.5 * span(t, openAt - PAUSE_MS, openAt) : 0);
-          beam.scale.set(0.35 + 0.45 * tear, 1, 1);
-        } else {
-          beam.position.set(0, mouthY0, -0.12);
-          beamU.uCol.value.copy(beamTier);
-          beamU.uRb.value = best >= RANK.X ? 1 : 0;
-          const benv = span(ot, 0, 120) * (1 - span(ot, 700, 1500));
-          beamU.uAmt.value = benv * (best >= RANK.XX ? 1.5 : best >= RANK.X ? 1.2 : best >= RANK.M ? 0.9 : 0.7);
-          beam.scale.set(0.8 + 0.9 * span(ot, 0, 260) * (best >= RANK.X ? 1.3 : 1), 1, 1);
-        }
-        // เส้นแสงแนวตั้งทั้งจอ: ขึ้นตามการลาก → เต็มช่วงเปิด → จางเมื่อการ์ดลงครบ
-        const linesTarget = ot < 0 ? Math.min(1, tear * 1.6 + (pausing ? 1 : 0)) : 1 - span(ot, landEnd(objs.length - 1), landEnd(objs.length - 1) + 700);
+        // กระแสพลังหมุนวน: ขึ้นตามการปลดผนึก → เต็มช่วงซองแตก → จางเมื่อการ์ดลงแถว
+        const linesTarget = ot < 0 ? Math.min(1, tear * 0.55 + (pausing ? 0.6 : 0)) : 1 - span(ot, 650, 1250);
         bgU.uLines.value += (linesTarget - bgU.uLines.value) * Math.min(1, dt / 90);
         // X ขึ้นไป: ฉากหลังเปลี่ยนสีวนแล้วกลับสีชุด
         if (best >= RANK.X && ot >= 0) {
@@ -1040,7 +1236,7 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
         }
         // XX: ฟ้าแตก
         if (crack.visible) {
-          const v = new THREE.Vector3(0, mouthY0, 0).project(camera);
+          const v = new THREE.Vector3(0, pack.position.y, 0).project(camera);
           crackU.uO.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5);
           crackU.uTime.value = t;
           crackU.uAmt.value = ot < 0 ? 0 : span(ot, 0, 80) * (1 - span(ot, 800, 1600));
@@ -1061,7 +1257,7 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
           if (collectAt < 0) {
             collectAt = t;
             setPhase('collect');
-            sfx('swish');
+            sfx('packCollect');
           }
         }
         // คิวจากการรูด: ทีละใบ (X ขึ้นไปรอฉากใหญ่จบ)
@@ -1075,7 +1271,8 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
         // หงายทั้งหมด: ทีละใบ (X ขึ้นไปรอฉากใหญ่จบ)
         if (flipAllRef.current !== flipAllSeen.current && (phase === 'fan' || phase === 'done')) {
           if (t >= flipQueueAt && !bigBusy()) {
-            const next = objs.find((o) => o.flipAt == null);
+            // ใบธรรมดาก่อน เก็บใบเรืองแสงไว้ท้าย (ต่ำ → สูง · เท่ากัน = ซ้ายไปขวา)
+            const next = objs.filter((o) => o.flipAt == null).sort((a, b) => flipOrder(a) - flipOrder(b))[0];
             if (next) {
               flip(next);
               flipQueueAt = t + (next.big ? 0 : 170);
@@ -1084,28 +1281,17 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
         }
         objs.forEach((o, i) => {
           const g = o.group;
-          // พุ่งออกจากซอง (หมุนติ้ว ไม่หงายหน้า) → ลอยค้างจุดสูงสุด → ร่อนลงพัดทีละใบ
-          const la = LAUNCH0 + i * LAUNCH_GAP;
+          // พุ่งขึ้นจากกลางวงเวท โค้งขึ้นแล้วลงแถวทีละใบ (ตั้งตรงตลอด ไม่หมุน)
           const L = LAND0 + i * LAND_GAP;
-          const u1 = ot < 0 ? 0 : easeOut(span(ot, la, la + RISE_MS));
           const u2 = ot < 0 ? 0 : easeInOut(span(ot, L, L + LAND_MS));
-          g.visible = ot >= la;
-          const hover = ot < 0 ? 0 : span(ot, la + RISE_MS, L);
-          // แถวตรงเหนือปากซอง (ตั้งตรง · กว้างตามจอ) → ร่อนลงที่ตำแหน่งในแถว (ไม่หมุน · ไม่เป็นพัด)
-          const hRow = rowOf[i]!;
-          const hIn = rowSize[hRow] ?? 1;
-          const hs = rowCount === 1 ? 0.42 : 0.34;
-          const hGap = Math.min((visH * aspect * 0.86) / Math.max(1, rowMax), CW * hs * 1.12);
-          const ax = (posInRow[i]! - (hIn - 1) / 2) * hGap;
-          const ay = 0.3 + (rowCount === 1 ? 0 : ((rowCount - 1) / 2 - hRow) * (CH * hs * 1.08 + LABEL_GAP * 0.5)) - 0.04 * hover;
-          let x = 0 + (ax - 0) * u1;
-          let y = mouthY0 - 0.2 + (ay - mouthY0 + 0.2) * u1;
-          // แยกระยะลึกต่อใบ (การ์ดที่ลอยอยู่ไม่ตัดกัน)
-          let z = -0.06 + (0.12 + i * 0.05) * u1;
-          x += (o.home.x - x) * u2;
-          y += (o.home.y - y) * u2 + 0.1 * Math.sin(Math.PI * u2);
-          z += (0 - z) * u2;
-          let s = hs * (1 - u2) + o.home.s * u2;
+          const flying = ot >= L && u2 < 1;
+          g.visible = ot >= L;
+          const q2 = 1 - u2;
+          let x = 2 * q2 * u2 * (o.home.x * 0.3) + u2 * u2 * o.home.x;
+          let y = q2 * q2 * (ALTAR_CENTER.y + 0.12) + 2 * q2 * u2 * (o.home.y + 0.75) + u2 * u2 * o.home.y;
+          let z = q2 * q2 * ALTAR_CENTER.z + 2 * q2 * u2 * 0.35;
+          let s = o.home.s * (0.16 + 0.84 * easeOut(u2));
+          if (flying && u2 > 0.02 && r() < dt / 22) motes.add({ x, y: y - 0.3 * s, z: z - 0.02, vy: -0.15, life: 420, s0: 0.07 * s + 0.02, s1: 0.01, ramp: solidRamp(bgU.uLineCol.value.r, bgU.uLineCol.value.g, bgU.uLineCol.value.b) });
           let ry = Math.PI;
           let rz = 0;
           let rx = 0;
@@ -1114,7 +1300,8 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
             // ไม่มีเสียงการ์ดลง (เจ้าของโปรเจกต์ 2026-12-19)
             burst(o.home.x, o.home.y - 0.45 * o.home.s, 0.05, 6, () => solidRamp(1, 1, 1, 0.5), 0.6, 0.03);
           }
-          let charge = 0;
+          // สว่างจ้าตอนพุ่ง แล้วค่อยเห็นหลังการ์ด
+          let charge = ot < 0 ? 0 : 2 * (1 - span(ot, L + 160, L + LAND_MS));
           let bright = 1;
           if (o.flipAt != null) {
             const ft = t - o.flipAt;
@@ -1253,7 +1440,7 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
           g.rotation.set(rx, ry, rz);
           g.scale.setScalar(s);
           // ฉากหงายใหญ่: การ์ดต้องวาดทับแผ่นมืด (shade renderOrder 2 · การ์ดไม่เขียน depth = ลำดับวาดตัดสิน · เจ้าของโปรเจกต์รายงาน "การ์ดมืด")
-          const lift = o.big && o.flipAt != null && t - o.flipAt < bigEnd(o) ? 6 : 0;
+          const lift = flying ? 4 : o.big && o.flipAt != null && t - o.flipAt < bigEnd(o) ? 6 : 0;
           if (g.children[0]!.renderOrder !== lift) g.children.forEach((c) => (c.renderOrder = lift));
           const h = hintOf(o.data.rarity);
           const hintIn = ot < 0 ? 0 : span(ot, L + LAND_MS, L + LAND_MS + 450);
@@ -1288,7 +1475,21 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
           const inK = ot < 0 ? 0 : span(ot, LAND0 + gl.first * LAND_GAP + LAND_MS, LAND0 + gl.first * LAND_GAP + LAND_MS + 400);
           gl.mat.opacity = inK * (collectAt >= 0 ? 1 - span(t, collectAt, collectAt + 300) : 1);
         });
-        if (phase === 'opening' && ot >= landEnd(n - 1) + 100) setPhase('fan');
+        if (phase === 'opening' && ot >= landEnd(n - 1) + 100) {
+          setPhase('fan');
+          glintFrom = t;
+          sfx('rowGlint');
+        }
+        // ประกายวิ่งผ่านทั้งแถว (ยังไม่หงายสักใบ = วิ่งซ้ำเป็นพัก ๆ ชวนให้แตะ)
+        if (phase === 'fan' && glintFrom >= 0 && objs.every((o) => o.flipAt == null)) {
+          const gk = ((t - glintFrom) % GLINT_EVERY) / GLINT_MS;
+          if (gk < 1) {
+            const a = objs[0]!.home;
+            const b = objs[n - 1]!.home;
+            const gx = a.x - CW * a.s * 0.5 + (b.x - a.x + CW * a.s) * gk;
+            for (let k = 0; k < 2; k++) sparks.add({ x: gx + (r() - 0.5) * 0.1, y: a.y + (r() - 0.5) * CH * a.s * 0.7, z: 0.12, vx: 0.25 * r(), vy: (r() - 0.5) * 0.15, life: 320 + 420 * r(), s0: 0.03 + 0.06 * r(), s1: 0.005, drag: 1.5, ramp: k ? WHITE : CYAN });
+          }
+        }
         if (phase === 'fan' && objs.every((o) => o.revealed) && !bigBusy() && doneAt < 0) {
           doneAt = t;
           // ใบหายากสุด (ระดับ → ฟอย → ลำดับ)
@@ -1361,8 +1562,10 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
           ox = k * Math.sin(t * 0.09);
           oy = k * Math.sin(t * 0.11 + 1.7);
         }
-        camNormal.set(cxp + ox, 0.05 + cyp + oy, CAM_DIST);
-        look.set(ox * 0.5, oy * 0.5, 0);
+        // อยู่บนแท่น = มองลงเห็นวงเวท · ซองแตก = ลดลงระดับการ์ด
+        const fk = ot < 0 ? 0 : easeInOut(span(ot, 250, 1150));
+        camNormal.set(cxp + ox, ALTAR_CAM.y + (0.05 - ALTAR_CAM.y) * fk + cyp + oy, CAM_DIST);
+        look.set(ox * 0.5, ALTAR_CAM.look * (1 - fk) + oy * 0.5, 0);
         const ob = orbit as { k: number; a: number; x: number; y: number; z: number } | null;
         if (ob && ob.k > 0) {
           const D = CAM_DIST - ob.z;
@@ -1376,6 +1579,7 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
         sparks.update(dt, t);
         stars.update(dt, t);
         motes.update(dt, t);
+        shards.update(dt);
       };
 
       const reveal = (o: CardObj, i: number) => {
@@ -1385,12 +1589,13 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
         const { x, y, z } = o.group.position;
         if (o.big) sfx('xrare');
         else if (o.data.rarity === 'M') {
-          sfx('flash');
+          sfx('revealMaster');
           addRing(o, 0xffc94a, true, 1300, 1.0 * o.home.s, 1.45 * o.home.s, 1.1, 0.06);
           burst(x, y, z + 0.1, 18, () => GOLD, 1.8, 0.045);
           // เศษทองร่วงจากเหนือการ์ด
           for (let k = 0; k < 22; k++) stars.add({ x: x + (r() - 0.5) * CW * o.home.s * 1.4, y: y + 0.6 + r() * 0.3, z: z + 0.15, vx: (r() - 0.5) * 0.15, vy: -0.2 - 0.3 * r(), gy: -0.6, life: 1300 + 500 * r(), s0: 0.03 + 0.02 * r(), s1: 0.02, rot: r() * 6, vr: (r() - 0.5) * 6, ramp: GOLD });
         } else if (o.data.rarity === 'R') {
+          sfx('revealRare');
           addRing(o, 0x6cc8ff, false, 650, 0.5 * o.home.s, 1.9 * o.home.s, 1.2, 0.1);
           burst(x, y, z + 0.1, 10, () => CYAN, 1.3, 0.035);
         }
@@ -1399,7 +1604,7 @@ export function PackOpen3D({ cards, groupLabels, fromLineup, set, cover, color, 
           burst(x, y, z + 0.1, 12, (j) => (o.data.foil === 'rainbow' ? RAINBOW_RAMP(j / 12) : WHITE), 1.1, 0.03);
         }
       };
-      cb.current.onPhase('pack');
+      cb.current.onPhase(phase);
     })();
     return () => {
       dead = true;

@@ -107,7 +107,39 @@ export type SfxName =
   /** Cut-in X-Rare ตามธาตุ (assets/sounds/xrare_cut-in/<ธาตุ>.wav · ต้นไฟล์ = จังหวะทุบ: ตรงกับคลิปอ้างอิง สายฟ้าครั้งที่ 2 ≈ 370ms) · ไม่มีไฟล์ = เสียง Cut-in กลางเดิม */
   | CutinSfx
   /** Cut-in X-Rare เผ่าดีว่า (ธีมเวทีไอดอล · ไฟล์ xrare_cut-in/IDOL.wav · ไม่มีไฟล์ = ชุดเสียงกลางเดิม) */
-  | 'cutinIdol';
+  | 'cutinIdol'
+  /** หน้าทดลองเปิดซอง (ธีมแท่นผนึกคอร์ · prompt + จังหวะ = assets/sounds/SFX-PROMPTS.md) · ไม่มีไฟล์ = ยืมเสียงเดิม (ALIAS) หรือเงียบ */
+  | PackSfx;
+
+export type PackSfx =
+  /** หมุนวงซองไปหนึ่งช่อง */
+  | 'packSpin'
+  /** เลือกซอง: ซองอื่นจมลงวงเวท ซองที่เลือกลอยมากลางแท่น */
+  | 'packPick'
+  /** คอร์พุ่งมาที่วงเวท (430ms ก่อนฝัง) */
+  | 'coreFly'
+  /** คอร์ฝังช่องวงเวท: ฟ้า / ทอง / โซลคอร์แดง */
+  | 'coreSet'
+  | 'coreSetGold'
+  | 'coreSetSoul'
+  /** เปลือกผลึกก่อตัว → ร้าว (820ms ก่อนแตก) / แตก */
+  | 'crystalGrow'
+  | 'crystalBreak'
+  /** ฉากแทรก: ชิ้นเจ็มต่อกันเป็นภาพ → แตกออก (ครบที่ 820ms · รวม 1700ms) */
+  | 'gemMosaic'
+  /** วงผนึกเริ่มหมุน */
+  | 'sealTurn'
+  /** ซองแตก (ดังตั้งแต่ต้นไฟล์) */
+  | 'sealBreak'
+  /** การ์ดทั้งชุดพุ่งจากวงเวทลงแถว (~1.2 วิ) */
+  | 'cardsRise'
+  /** ประกายวิ่งผ่านแถว */
+  | 'rowGlint'
+  /** หงายได้ R / M */
+  | 'revealRare'
+  | 'revealMaster'
+  /** เก็บการ์ดทั้งแถว */
+  | 'packCollect';
 
 /** ธาตุของการโจมตี (ตามสีแรกของผู้โจมตี) · ใช้ทั้งเสียงวิ่งชนและ FX ธาตุ (ElementFx.tsx) */
 export type AttackElement = 'Fire' | 'Water' | 'Wind' | 'Light' | 'Dark' | 'Divine';
@@ -196,6 +228,16 @@ const ALIAS: Partial<Record<SfxName, SfxName>> = {
   directAttack: 'bigdamage',
   destinyDraw: 'magic',
   bpUp: 'buff',
+  // หน้าทดลองเปิดซอง
+  packSpin: 'hover',
+  packPick: 'swish',
+  coreSet: 'core',
+  coreSetGold: 'core',
+  coreSetSoul: 'gemPulse',
+  crystalGrow: 'gemForm',
+  crystalBreak: 'gemShatter',
+  revealMaster: 'activate',
+  packCollect: 'swish',
 };
 /**
  * จุดดัง (ms จากต้นไฟล์) ของไฟล์ที่ไม่ได้ดังตั้งแต่ต้น (มีเสียงนำ) · sfxHit เลื่อนให้จุดนี้ตรงกับจังหวะภาพ
@@ -469,7 +511,25 @@ function gateOpen(at: number) {
   [73.4, 87.3, 110].forEach((f) => tone(at + 0.08, f, 2, { type: 'triangle', gain: 0.07, attack: 0.15 }));
 }
 
+/** เสียงที่ไม่มีไฟล์ = เงียบ (ภาพเดินเองได้) */
+const SILENT = () => {};
 const SYNTH: Record<SfxName, (t: number) => void> = {
+  packSpin: (t) => SYNTH.hover(t),
+  packPick: (t) => SYNTH.swish(t),
+  coreFly: SILENT,
+  coreSet: (t) => SYNTH.core(t),
+  coreSetGold: (t) => SYNTH.core(t),
+  coreSetSoul: (t) => SYNTH.gemPulse(t),
+  crystalGrow: (t) => SYNTH.gemForm(t),
+  crystalBreak: (t) => SYNTH.gemShatter(t),
+  gemMosaic: SILENT,
+  sealTurn: SILENT,
+  sealBreak: (t) => SYNTH.whoosh(t),
+  cardsRise: SILENT,
+  rowGlint: SILENT,
+  revealRare: SILENT,
+  revealMaster: (t) => SYNTH.flash(t),
+  packCollect: (t) => SYNTH.swish(t),
   click: (t) => tone(t, 900, 0.06, { type: 'triangle', gain: 0.12 }),
   hover: (t) => tone(t, 1500, 0.03, { type: 'sine', gain: 0.04 }),
   core: (t) => {
