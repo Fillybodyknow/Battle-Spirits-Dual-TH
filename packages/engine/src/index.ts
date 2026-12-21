@@ -1,5 +1,5 @@
 export * from './types';
-export { createGame, applyAction, type CreateGameOptions } from './game';
+export { createGame, applyAction, SOLO_LIFE, type CreateGameOptions } from './game';
 export { getPlayerView, type PlayerView, type CardView } from './view';
 export { actorOf, actorSeats, seatFree, botAction, botDecide, botView, botWantsMulligan, evaluate, legalActions, type BotDecision, type BotOptions } from './bot';
 export { activeSeat, allZones, burstSetDone, is2v2, ownField, ownerZones, seatOfCard, seatsOf, useSeat, zonesOf } from './seats';

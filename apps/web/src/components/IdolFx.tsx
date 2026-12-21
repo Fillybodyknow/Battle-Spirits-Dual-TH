@@ -242,7 +242,8 @@ function OnStage({ fx }: { fx: IdolFx }) {
   const cx = (innerWidth - sidebar) / 2;
   const cy = innerHeight / 2;
   const def = fx.cardId ? db.get(useGame.getState().state.cards[fx.cardId]?.cardNo ?? '') : null;
-  if (def && !ngFail && isNewGen()) {
+  // ฉากขึ้นเวที + Cut-in (X-Rare ขึ้นไป) = แบบ NewGen ทั้งสองโหมดกราฟิก (เจ้าของโปรเจกต์ 2026-12-22) · ขึ้นเวทีธรรมดาตามโหมด
+  if (def && !ngFail && (isNewGen() || !!fx.cutin)) {
     // การ์ดในฉาก 3 มิติสูงราว 51% ของจอ (กล้อง FOV 34 ระยะ 3.2) · ป้ายวางเหนือ/ใต้การ์ดตามนั้น
     const ch = innerHeight * 0.51;
     // ฉบับรวม Cut-in: ป้าย ON STAGE! ช่วงเผยหน้า → การ์ดพุ่งเข้าหากล้อง = ป้ายหาย + ป้ายชื่อแบบ Cut-in ใต้การ์ดใหญ่

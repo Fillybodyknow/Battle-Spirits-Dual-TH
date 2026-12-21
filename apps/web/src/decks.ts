@@ -121,15 +121,23 @@ export const newDeckId = () => Date.now().toString(36) + Math.random().toString(
 
 const FOIL_CODE: Record<Foil, string> = { rainbow: 'r', white: 'w' };
 
-export function encodeDeck(name: string, entries: DeckEntry[]): string {
+/** field = ธีมสนาม NewGen ของเด็ค (ของตกแต่ง) ต่อท้ายเป็น "|f:<id>" ให้อีกเครื่องเห็นสนามที่เราเลือก (ไม่กระทบ engine) */
+export function encodeDeck(name: string, entries: DeckEntry[], field?: string): string {
   const cards = entries.map((e) => {
     const foils = e.foils?.length ? '~' + e.foils.map((f) => (f ? FOIL_CODE[f] : '-')).join('') : '';
     return `${e.cardNo}*${e.count}${foils}`;
   });
-  return `c:${encodeURIComponent(name)}|${cards.join(',')}`;
+  return `c:${encodeURIComponent(name)}|${cards.join(',')}${field && /^[a-zA-Z]+$/.test(field) ? `|f:${field}` : ''}`;
 }
 
-export function decodeDeck(token: string): { label: string; entries: DeckEntry[] } | null {
+export function decodeDeck(token: string): { label: string; entries: DeckEntry[]; field?: string } | null {
+  // ส่วนเสริมท้ายรหัส "|f:<ธีมสนาม>" (encodeDeck)
+  let field: string | undefined;
+  const fm = token.match(/\|f:([a-zA-Z]+)\s*$/);
+  if (fm) {
+    field = fm[1];
+    token = token.slice(0, fm.index);
+  }
   const bar = token.indexOf('|');
   if (!token.startsWith('c:') || bar < 0) return null;
   let label: string;
@@ -150,7 +158,7 @@ export function decodeDeck(token: string): { label: string; entries: DeckEntry[]
     const foils = m[3] ? [...m[3]].map((c) => (c === 'r' ? 'rainbow' : c === 'w' ? 'white' : null)) : undefined;
     entries.push({ cardNo: m[1]!, count: Number(m[2]), ...(foils ? { foils } : {}) });
   }
-  return { label, entries: migrateEntries(entries) };
+  return { label, entries: migrateEntries(entries), ...(field ? { field } : {}) };
 }
 
 // ---------------------------------------------------------------- ใช้งาน
@@ -158,12 +166,13 @@ export function decodeDeck(token: string): { label: string; entries: DeckEntry[]
 const FALLBACK = STARTER_DECKS.sd01!;
 
 /** ชื่อและรายการการ์ดของเด็ค (เด็คที่หาไม่เจอ = Starter Deck 01) */
-export function deckInfo(id: DeckId): { label: string; entries: DeckEntry[]; custom: boolean } {
+export function deckInfo(id: DeckId): { label: string; entries: DeckEntry[]; custom: boolean; field?: string } {
   const starter = STARTER_DECKS[id];
-  if (starter) return { ...starter, custom: false };
+  const accField = starter || id.startsWith('u:') ? loadDeckAcc(id).field : undefined;
+  if (starter) return { ...starter, custom: false, ...(accField ? { field: accField } : {}) };
   if (id.startsWith('u:')) {
     const saved = loadMyDecks().find((d) => d.id === id.slice(2));
-    if (saved) return { label: saved.name, entries: saved.entries, custom: true };
+    if (saved) return { label: saved.name, entries: saved.entries, custom: true, ...(accField ? { field: accField } : {}) };
   }
   if (id.startsWith('c:')) {
     const decoded = decodeDeck(id);
@@ -174,9 +183,10 @@ export function deckInfo(id: DeckId): { label: string; entries: DeckEntry[]; cus
 
 /** รหัสเด็คที่ส่งให้อีกเครื่องได้ (เด็คที่บันทึกในเครื่อง → รหัสที่มีรายการการ์ดในตัว) */
 export function deckToken(id: DeckId): DeckId {
-  if (!id.startsWith('u:')) return id;
+  // Starter Deck ที่เลือกธีมสนามไว้ = ส่งเป็นรหัสที่มีรายการการ์ด (ใส่ธีมได้)
+  if (!id.startsWith('u:') && !(STARTER_DECKS[id] && loadDeckAcc(id).field)) return id;
   const info = deckInfo(id);
-  return encodeDeck(info.label, info.entries);
+  return encodeDeck(info.label, info.entries, info.field);
 }
 
 /** เด็คทั้งหมดที่เลือกเล่นได้ในเครื่องนี้ */
@@ -196,6 +206,8 @@ export const deckSizeOf = (entries: DeckEntry[]) => entries.reduce((n, e) => n +
 export interface DeckAccessories {
   case?: string;
   main?: string[];
+  /** ธีมสนาม NewGen (id ใน FIELD_THEMES · ไม่มี = สนามเริ่มต้น) · ส่งให้อีกเครื่องทางรหัสเด็ค (deckToken) */
+  field?: string;
 }
 
 const ACC_KEY = 'bs-deck-acc';

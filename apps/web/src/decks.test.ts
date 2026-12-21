@@ -30,3 +30,20 @@ describe('รหัสเด็คที่ถูกแอปแชตตัด 
     expect(decodeDeck(code.split('*').join(''))?.entries).toEqual(entries);
   });
 });
+
+describe('ธีมสนามในรหัสเด็ค (ของตกแต่งเด็ค · 2026-12-22)', () => {
+  it('ต่อท้าย |f:<ธีม> แล้วรายการการ์ด/ฟอยเหมือนเดิม และอ่านธีมกลับได้', () => {
+    const entries = [{ cardNo: 'BS39-X03', count: 2, foils: ['rainbow' as const, null] }, { cardNo: 'BS35-C023', count: 3 }];
+    const code = encodeDeck('เด็ค|ทดสอบ', entries, 'mirageDimension');
+    expect(code.endsWith('|f:mirageDimension')).toBe(true);
+    const d = decodeDeck(code)!;
+    expect(d.entries).toEqual(entries);
+    expect(d.label).toBe('เด็ค|ทดสอบ');
+    expect(d.field).toBe('mirageDimension');
+  });
+  it('ไม่มีธีม = รหัสแบบเดิม (ไม่มีส่วนต่อท้าย)', () => {
+    const entries = [{ cardNo: 'BS35-C023', count: 3 }];
+    expect(encodeDeck('a', entries)).toBe('c:a|BS35-C023*3');
+    expect(decodeDeck('c:a|BS35-C023*3')?.field).toBeUndefined();
+  });
+});

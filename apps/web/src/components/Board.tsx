@@ -7,7 +7,7 @@ import { fieldThemeOf } from './newgen/fieldThemes';
 import { type CSSProperties, createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
-import { useCardMenuStyle } from '../touch';
+import { lastInputWasTouch, useCardMenuStyle } from '../touch';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
 import { nexusSpiritOf, accelCostDef, accelFreeSource, accelUsable, exhaustPaySources, millCostReduceAb, oppReservePaySource, isImagine, imagineOptions, imagineSide, burstSetDone, quickAbility, fieldCost, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId, adventUsable, adventTargets, quickSummonExhaust, summonDestroyReduce } from '@bs/engine';
@@ -26,7 +26,8 @@ import { useHeld, useShownLife } from './useHeld';
 import { CardBack, CardFace, PeekBack } from './CardFace';
 import { FieldCracks } from './Cracks';
 import { Note, RuneRing } from './IdolFx';
-import { Core, CoreRow, CoreTray } from './Core';
+import { Core, CoreHeap, CoreTray } from './Core';
+import { CorePicker } from './CorePicker';
 import { beginCardDrag } from './DragGhost';
 import { BurstSeal } from './BurstSeal';
 import { NegatedBadge, NegatedTint, useNegated } from './NegateFx';
@@ -577,8 +578,9 @@ function WaitingCard({ cardId }: { cardId: string }) {
   );
 }
 
-function FieldCardImpl({ cardId, depleting, trayAside, aura }: { cardId: string; depleting: boolean; /** อิมาจินเบรฟ: ถาดคอร์ตั้งข้างการ์ดด้านนี้ (ใต้การ์ดเป็นปุ่มแยกร่าง) */ trayAside?: 'left' | 'right'; /** แสงพลังรอบการ์ด (สีอิมาจินที่ส่งพลังให้ระหว่างโจมตี) */ aura?: string }) {
+function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { cardId: string; depleting: boolean; /** เน็กซัสในโซนของธีมแยกโซน: Core คาดบนการ์ด (ไม่มีช่องข้าง) = แคบลง ~1/3 การ์ดใหญ่ขึ้นเมื่อมีหลายใบ */ nexusCompact?: boolean; /** อิมาจินเบรฟ: ถาดคอร์ตั้งข้างการ์ดด้านนี้ (ใต้การ์ดเป็นปุ่มแยกร่าง) */ trayAside?: 'left' | 'right'; /** แสงพลังรอบการ์ด (สีอิมาจินที่ส่งพลังให้ระหว่างโจมตี) */ aura?: string }) {
   const state = useGame((s) => s.state);
+  const coreOnCard = usePrefs((p) => p.coreOnCard);
   const dragging = useGame((s) => s.dragging);
   const hasSelection = useGame((s) => s.selectedCores.length > 0);
   const pinned = useGame((s) => s.pinned === cardId);
@@ -807,7 +809,13 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura }: { cardId: string;
           {/* เจ็มของเน็กซัสนี้ */}
           <GemBadge cardId={cardId} compact />
           {negated && <NegatedBadge flip={matTop} compact />}
+          {nexusCompact && card.cores.length > 0 && (
+            <div data-core-on-card className="tray-well absolute inset-x-0 bottom-[22px] z-[4] flex h-[22px] items-center justify-center rounded border border-sky-300/40 bg-slate-950/75 hover:z-20">
+              <CoreTray cores={card.cores} width={exhausted ? 90 : 62} size="sm" />
+            </div>
+          )}
         </div>
+        {nexusCompact ? null : <>
         {/* ช่อง Core แคบ ๆ ข้างการ์ด เรียงแนวตั้ง (หลายดวงซ้อนกันให้พอดีช่อง) · ชื่อ/รายละเอียดดูจากแผงรายละเอียดการ์ด */}
         <div className="flex h-24 w-8 flex-col items-center justify-center rounded bg-black/50 py-1 ring-1 ring-white/10">
           {card.cores.length > 0 ? (
@@ -830,6 +838,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura }: { cardId: string;
             </div>
           )}
         </div>
+        </>}
         {previewText && (
           <span data-arrow-avoid className="absolute top-full left-1/2 z-10 mt-0.5 -translate-x-1/2 rounded bg-emerald-400 px-1 text-center text-[10px] font-bold whitespace-nowrap text-slate-900">
             {previewText === 'สูญสลาย!' ? t('สูญสลาย!') : previewText}
@@ -924,6 +933,8 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura }: { cardId: string;
           // Brave เดี่ยวของเราใน Main Step: เปิดเมนูรวมร่าง
           const st = useGame.getState();
           if (def.type === 'brave' && ownTurnMain && st.selectedCores.length === 0 && !st.state.choice && !isChoiceCandidate(st.state, cardId)) {
+            // ปักแผงรายละเอียดด้วย (เหมือนการ์ดใบอื่น · เจ้าของโปรเจกต์ทัก 2026-12-21: เบรฟยืนเดี่ยวปักไม่ได้)
+            togglePinned(cardId);
             setBraveMenu(braveMenu ? null : cardId);
             return;
           }
@@ -938,7 +949,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura }: { cardId: string;
           clickFieldCard(cardId);
         }}
         ref={boxRef}
-        className={`card-lift relative isolate flex items-center justify-center ${exhausted ? 'h-28 w-40' : 'h-40 w-28'} ${draggingThis ? 'opacity-40' : ''} ${adventHide ? 'invisible' : ''}`}
+        className={`card-lift relative isolate flex items-center justify-center ${coreOnCard ? 'hover:z-10' : ''} ${exhausted ? 'h-28 w-40' : 'h-40 w-28'} ${draggingThis ? 'opacity-40' : ''} ${adventHide ? 'invisible' : ''}`}
         draggable={def.type === 'brave' && ownTurnMain && !fxBlocking && !state.choice}
         onDragStart={(e) => {
           e.dataTransfer.effectAllowed = 'move';
@@ -1196,10 +1207,19 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura }: { cardId: string;
         {depleting && !previewText && level > 0 && (
           <div data-arrow-avoid className="pointer-events-none absolute inset-x-1 bottom-1 z-[5] rounded bg-rose-600 py-1 text-center text-sm font-bold text-white shadow-lg">{t('จะสูญสลาย!')}</div>
         )}
+        {/* ตั้งค่า "ตำแหน่ง Core = บนการ์ด": แถบคอร์คาดเหนือป้าย Lv/เจ็ม (แถวเตี้ยลง = การ์ดใหญ่ขึ้น) · อยู่ในกล่องการ์ด = คลิกพื้นที่ว่างของแถบ = คลิกการ์ด · ไม่หมุนตอนเสื่อมสภาพ */}
+        {coreOnCard && card.cores.length > 0 && (
+          <div
+            data-core-on-card
+            className={`tray-well absolute inset-x-[3px] bottom-[42px] z-[4] hover:z-20 flex h-[27px] items-center justify-center rounded-md border px-0.5 ${over ? 'border-emerald-400 bg-emerald-700/70' : 'border-sky-300/40 bg-slate-950/75'}`}
+          >
+            <CoreTray cores={card.cores} width={exhausted ? 148 : 100} />
+          </div>
+        )}
       </div>
 
       {/* ถาด Core: ลากออกไปได้ วางเข้ามาได้ */}
-      <div
+      {!coreOnCard && <div
         onClick={() => clickFieldCard(cardId)}
         className={`tray-well z-[2] flex h-8 items-center justify-center rounded-md border px-1 py-0.5 ${
           trayAside ? `absolute top-[5rem] w-[6.5rem] -translate-y-1/2 rotate-90 ${trayAside === 'left' ? '-left-[4.5rem]' : exhausted ? 'left-[8rem]' : 'left-[5rem]'}` : 'relative w-full'
@@ -1212,7 +1232,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura }: { cardId: string;
         ) : (
           <span className="text-[11px] text-slate-500">{t('ไม่มี Core')}</span>
         )}
-      </div>
+      </div>}
       {evolving && (
         <button type="button" onClick={closeEvolve} className="w-full rounded-md bg-slate-700 py-1 text-xs font-bold text-emerald-300 shadow">
           {t('กำลังเลือก Core… (ยกเลิก)')}
@@ -1404,20 +1424,41 @@ function ReserveSlot({ player, partner }: { player: PlayerId; partner?: boolean 
   const p = zoneOf(state, player, partner);
   const active = !partner && mine(player) && inMain(state) && player === state.turnPlayer && (!!dragging || hasSelection);
   const target = useMemo<CoreTarget>(() => ({ area: 'reserve' }), []);
+  // จอสัมผัส หรือ Core เยอะจนซ้อนกัน (เมาส์ก็กดยาก): กดช่องนี้ = กางแผง Core เม็ดใหญ่ (มี Core ที่เลือก/ลากได้ตอนนี้) · เลือก Core จากการ์ดไว้แล้ว = แตะช่องนี้เพื่อย้ายมา
+  const usable = useGame((s) => !partner && s.state.choice?.kind !== 'distribute' && p.reserve.some((c) => s.playCores?.pool.includes(c) || canSelectCore(s.state, s.evolveCard, c, s.multi)));
+  const [picker, setPicker] = useState<HTMLElement | null>(null);
+  const closePicker = useCallback(() => setPicker(null), []);
+  const onTap = (e: React.MouseEvent<HTMLElement>) => {
+    if (lessonRunning() || !(lastInputWasTouch() || e.currentTarget.querySelector('[data-crowded]'))) return;
+    if (active && useGame.getState().selectedCores.some((c) => !p.reserve.includes(c))) {
+      e.stopPropagation();
+      moveCoresTo(target);
+    } else if (usable) {
+      e.stopPropagation();
+      const el = e.currentTarget;
+      setPicker((x) => (x ? null : el));
+    }
+  };
 
   return (
+    <>
     <MatSlot
+      onClickCapture={onTap}
       data-reserve={partner ? undefined : player}
       label="Reserve"
       sub={isEn ? '' : 'รีเสิร์ฟ'}
       count={p.reserve.length}
-      className={`min-h-14 flex-1 ${over ? 'border-emerald-400 bg-emerald-400/25' : active ? 'cursor-pointer border-dashed border-emerald-400/80' : ''}`}
+      className={`min-h-14 flex-1 ${usable ? 'cursor-pointer hover:border-sky-300/70' : ''} ${over ? 'border-emerald-400 bg-emerald-400/25' : active ? 'cursor-pointer border-dashed border-emerald-400/80' : ''}`}
       onClick={active ? () => moveCoresTo(target) : undefined}
       {...dropHandlers(active, () => moveCoresTo(target), setOver)}
     >
-      {p.reserve.length > 0 ? <CoreRow cores={p.reserve} size="md" board /> : <span className="upright text-[11px] text-slate-500">{t('ว่าง')}</span>}
+      {p.reserve.length === 0 && <span className="upright absolute top-7 left-2 text-[11px] text-slate-500">{t('ว่าง')}</span>}
+      {/* 3 แถวเสมอ: ความสูงของแผ่นสนามไม่ขึ้นกับจำนวนคอร์ */}
+      <CoreHeap cores={p.reserve} size="md" board rows={3} />
       <PileAlloc pileId={pileId(state, 'reserve', player, partner)} label={t('รีเสิร์ฟ')} />
     </MatSlot>
+    {picker && usable && <CorePicker cores={p.reserve} anchor={picker} onClose={closePicker} />}
+    </>
   );
 }
 
@@ -1643,9 +1684,9 @@ function TrashSlot({ player, partner }: { player: PlayerId; partner?: boolean })
           <span className="line-clamp-2 text-slate-200">{top ? cardName(db.get(state.cards[top]!.cardNo)) : '—'}</span>
         </div>
       </div>
-      <div className={`flex flex-col gap-0.5 text-[11px] ${matTop ? 'rotate-180' : ''}`}>
+      <div className={`flex flex-1 flex-col gap-0.5 text-[11px] ${matTop ? 'rotate-180' : ''}`}>
         <span className="text-slate-400">Core · {p.trashCores.length}</span>
-        {p.trashCores.length > 0 && <CoreRow cores={p.trashCores} size="sm" />}
+        {p.trashCores.length > 0 && <CoreHeap cores={p.trashCores} size="sm" />}
       </div>
     </MatSlot>
   );
@@ -1700,24 +1741,48 @@ function SongZone({ player, partner, compact, zoned }: { player: PlayerId; partn
 const FIELD_STREAKS = Array.from({ length: 16 }, (_, i) => ({ left: (i * 6.3 + (i % 3) * 5 + 2) % 98, delay: (i * 0.41) % 3, dur: 2 + (i % 4) * 0.45, h: 36 + ((i * 17) % 50) }));
 
 /** แถวเดียวที่ย่อให้พอดีโซน (เน็กซัสของธีมที่แยกโซน) · data-field-scale ให้แอนิเมชันวัดขนาดการ์ดที่ย่อแล้วได้ถูก */
-function FitRow({ children }: { children: React.ReactNode }) {
+/**
+ * เน็กซัสในโซน: ไม่ซ้อนกัน (ซ้อน = จัด Core ยาก · เจ้าของโปรเจกต์ 2026-12-21) · ยาวเกินโซน = ขึ้นแถวใหม่ (1–3 แถว เลือกแบบที่การ์ดใหญ่สุด)
+ */
+function FitRow({ children, max = 1 }: { children: React.ReactNode; /** ขยายเกินขนาดจริงได้ถึงเท่านี้เมื่อโซนมีที่ว่าง */ max?: number }) {
   const outer = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
+  const [fit, setFit] = useState({ scale: 1, cols: 0 });
   useLayoutEffect(() => {
     const o = outer.current;
     const i = inner.current;
     if (!o || !i) return;
-    const fit = () => setScale(Math.min(1, o.clientWidth / Math.max(1, i.offsetWidth), o.clientHeight / Math.max(1, i.offsetHeight)));
-    fit();
-    const ro = new ResizeObserver(fit);
+    const measure = () => {
+      const kids = [...i.children].map((k) => [(k as HTMLElement).offsetWidth, (k as HTMLElement).offsetHeight] as const);
+      const n = kids.length;
+      const gap = 8;
+      const maxH = Math.max(1, ...kids.map((k) => k[1]));
+      let best = { scale: 0, cols: 0 };
+      for (let rows = 1; rows <= Math.min(3, Math.max(1, n)); rows++) {
+        const cols = Math.ceil(n / rows);
+        // คอลัมน์ในกริดกว้างเท่าใบที่กว้างสุดของคอลัมน์นั้น
+        const w = Array.from({ length: cols }, (_, x) => Math.max(0, ...Array.from({ length: rows }, (_, y) => kids[y * cols + x]?.[0] ?? 0))).reduce((a, v) => a + v, 0) + gap * (cols - 1);
+        const h = maxH * rows + 6 * (rows - 1);
+        const sc = Math.min(max, o.clientWidth / Math.max(1, w), o.clientHeight / h);
+        if (sc > best.scale * 1.03) best = { scale: sc, cols: rows > 1 ? cols : 0 };
+      }
+      setFit((f) => (Math.abs(f.scale - best.scale) < 0.005 && f.cols === best.cols ? f : best));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
     ro.observe(o);
-    ro.observe(i);
+    for (const k of i.children) ro.observe(k);
     return () => ro.disconnect();
-  }, []);
+  }, [children, max]);
   return (
     <div ref={outer} className="absolute inset-x-6 inset-y-3">
-      <div ref={inner} data-field-scale={scale} className="absolute top-1/2 left-1/2 flex w-max items-center gap-2" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
+      <div
+        ref={inner}
+        data-field-scale={fit.scale}
+        // ชิดขอบบนของโซน (ฝั่งกลางกระดาน): ขอบล่างของสนามโดนพัดการ์ดในมือบัง
+        className={`absolute top-0 left-1/2 w-max items-center gap-x-2 gap-y-1.5 ${fit.cols ? 'grid justify-items-center' : 'flex'}`}
+        style={{ transform: `translate(-50%, 0) scale(${fit.scale})`, transformOrigin: '50% 0', ...(fit.cols ? { gridTemplateColumns: `repeat(${fit.cols}, auto)` } : {}) }}
+      >
         {children}
       </div>
     </div>
@@ -1739,7 +1804,9 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
   const col = 'flex-col';
   const { newgen } = useGfx();
   /** ธีมที่แยกโซน (สปิริต / เน็กซัส / นอกมือ / เพลง): ทุกโซนขนาดคงที่ พื้นใต้โซนวาดใน newgen/arena.ts · 2VS2 ใช้ผังเดิม */
-  const zoned = newgen && !!fieldThemeOf(top ? 'top' : 'bottom', state.mode === '2v2').zones;
+  // อ่านค่าตั้งค่า "สนามแบบใหม่" ด้วย: สลับกลางเกม = ผังเปลี่ยนทันที
+  const zonedPref = usePrefs((p) => p.zonedField);
+  const zoned = newgen && zonedPref && !!fieldThemeOf(top ? 'top' : 'bottom', state.mode === '2v2').zones;
   const handDrag = useGame((s) => s.handDrag);
   const handActions = handDrag && state.cards[handDrag]!.owner === player ? handFieldActions(state, handDrag) : [];
   const handAction = handActions[0] ?? null;
@@ -1751,6 +1818,12 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
   const fieldDrop = handAction ? { label: tr(handAction.label) } : separating ? { label: t('ปล่อยที่ว่างเพื่อแยกร่าง') } : null;
   // แพนเจีย: เน็กซัสที่ถือว่าเป็นสปิริต (แอทแท็คสเต็ป) อยู่แถวสปิริต = โจมตี/ป้องกัน/BP แบบสปิริต
   const nexus = p.field.filter((id) => db.get(state.cards[id]!.cardNo).type === 'nexus' && !nexusSpiritOf(state, db, id));
+  // เน็กซัสเกิน 7 ใบ = สนามฝั่งนี้สูงขึ้น (ฝั่งอื่นเท่าเดิม · การ์ดในโซนสปิริตขนาดเท่าเดิม · เจ้าของโปรเจกต์ 2026-12-21)
+  const tallNexus = nexus.length > 7;
+  /** ความสูงโซนสปิริตตอนโซนเน็กซัสปกติ: โซนเน็กซัสยืด = โซนสปิริตสูงเท่าเดิม (การ์ดสปิริตไม่เล็กลง · แผ่นสนามสูงขึ้นแทน) */
+  const keepSpiritH = useRef(0);
+  const nexusRow = useRef<HTMLDivElement>(null);
+  const keepNexusH = useRef(0);
   const spirits = p.field.filter((id) => !nexus.includes(id));
   // การ์ดที่เพิ่งออกจากสนามและภาพแตกยังเล่นอยู่: เว้นช่องเดิมไว้ การ์ดอื่นจะได้ไม่เลื่อนมาทับ
   const leaving = useGame(useShallow((s) => s.fx.filter((f): f is Extract<Fx, { kind: 'ghost' }> => f.kind === 'ghost' && f.owner === player && f.slot >= 0))).filter((f) => !p.field.includes(f.cardId));
@@ -1767,7 +1840,9 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
   const rowInner = useRef<HTMLDivElement>(null);
   const [fieldScale, setFieldScale] = useState(1);
   /** ย่อตามความสูงได้ถึงแค่นี้ เกินกว่านั้นให้แผ่นสนามสูงขึ้น (เลื่อนจอดูได้) แทนการย่อจนเล็กเกิน/ตัดปุ่มทิ้ง */
-  const MIN_HEIGHT_SCALE = 0.7;
+  // Core บนการ์ด: แถวเตี้ยลง ~12% → เก็บความสูงช่องเดิมไว้ให้การ์ดใหญ่ขึ้นแทนการหดช่อง (กลุ่มอิมาจิน)
+  const coreOnCardPref = usePrefs((p) => p.coreOnCard);
+  const MIN_HEIGHT_SCALE = coreOnCardPref ? 0.8 : 0.7;
   /** ความสูงจริงของแถว (ก่อนย่อ): ใช้จองความสูงขั้นต่ำ = แถวที่ย่อถึง MIN_HEIGHT_SCALE (ไม่ขึ้นกับพื้นที่ จึงไม่วนแก้กันไปมา) */
   const [rowNeedH, setRowNeedH] = useState(0);
   useLayoutEffect(() => {
@@ -1787,6 +1862,11 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
     ro.observe(inner);
     return () => ro.disconnect();
   }, []);
+
+  useLayoutEffect(() => {
+    if (!tallNexus && rowOuter.current) keepSpiritH.current = rowOuter.current.offsetHeight;
+    if (!tallNexus && nexusRow.current) keepNexusH.current = nexusRow.current.offsetHeight;
+  });
 
   const renderSlot = (slot: FieldSlot) =>
     'id' in slot ? (
@@ -1954,8 +2034,9 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
           <span className="font-serif text-6xl font-bold tracking-wide text-white/10 [text-shadow:0_2px_0_rgba(0,0,0,0.3)]">Field</span>
         </div>}
         {/* แถวล่างของสนาม (ฝั่งขอบนอก · order-last: สปิริต/อัลติเมทอยู่บน ใกล้กลางกระดาน): ป้ายผู้เล่น (ซ้าย) + ช่อง Nexus (กลาง) + นอกมือ/เพลง (ขวา)
-            นอกมือ/เพลงลอยอยู่มุมขวา (absolute): ความสูงของแถว = ช่อง Nexus เสมอ ไม่ดันแผ่นสนามลงไปใต้การ์ดในมือ */}
-        <div className={`relative order-last flex shrink-0 gap-2 ${zoned ? 'h-[39%] items-stretch' : 'items-end'}`}>
+            นอกมือ/เพลงลอยอยู่มุมขวา (absolute): ความสูงของแถว = ช่อง Nexus เสมอ ไม่ดันแผ่นสนามลงไปใต้การ์ดในมือ
+            เน็กซัสเกิน 7 ใบ = โซนเน็กซัสฝั่งนั้นสูงขึ้น แผ่นสนามยืดออก (แถวสปิริตขนาดเท่าเดิม · เจ้าของโปรเจกต์เลือก 2026-12-21) · พื้นสนามวาดใหม่ครั้งเดียวตอนผ่านจุดนี้ */}
+        <div ref={nexusRow} data-fit-extra={tallNexus && keepNexusH.current ? keepNexusH.current : undefined} className={`relative order-last flex shrink-0 gap-2 ${zoned ? (tallNexus ? 'h-[13.5rem] items-stretch' : 'h-[39%] items-stretch') : 'items-end'}`}>
           {zoned && (
             <div data-ng-zone="outside" className="relative flex w-[17%] shrink-0 items-start justify-center pt-2">
               <OutsideZone player={player} />
@@ -1986,8 +2067,8 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
           ) : zoned ? (
             <>
               <div data-ng-zone="nexus" className="relative min-w-0 flex-1">
-                <FitRow>
-                  {nexus.map((id) => <FieldCard key={id} cardId={id} depleting={depleting.has(id)} />)}
+                <FitRow max={1.3}>
+                  {nexus.map((id) => <FieldCard key={id} cardId={id} depleting={depleting.has(id)} nexusCompact />)}
                   {waiting.nexus.map((id) => <WaitingCard key={`wait-${id}`} cardId={id} />)}
                 </FitRow>
               </div>
@@ -2021,7 +2102,7 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
 
         {/* แถว Spirit / Ultimate: แถวเดียว ย่อตามจำนวนตัว (data-field-scale ให้แอนิเมชันวัดขนาดการ์ดที่ย่อแล้วได้ถูก) */}
         {/* แถวลอยกลางพื้นที่ (absolute): ความสูงของแถวไม่ดันแผ่นสนามให้สูงขึ้น ย่อให้พอดีพื้นที่แทน */}
-        <div ref={rowOuter} data-ng-zone={zoned ? 'spirit' : undefined} className="relative min-h-0 min-w-0 flex-1" style={rowNeedH ? { minHeight: Math.ceil(rowNeedH * MIN_HEIGHT_SCALE) } : undefined}>
+        <div ref={rowOuter} data-ng-zone={zoned ? 'spirit' : undefined} className="relative min-h-0 min-w-0 flex-1" style={rowNeedH || (tallNexus && keepSpiritH.current) ? { minHeight: Math.max(rowNeedH ? Math.ceil(rowNeedH * MIN_HEIGHT_SCALE) : 0, tallNexus ? keepSpiritH.current : 0) } : undefined}>
           <div
             ref={rowInner}
             data-field-scale={fieldScale}
@@ -2274,10 +2355,11 @@ function ImagineHost({ imagine, host, side, depleting }: { imagine: string; host
   const tone = useGame((s) => GEM_HEX[db.get(s.state.cards[imagine]?.cardNo ?? '').colors?.[0] ?? 'yellow'] ?? '#facc15');
   /** เสื่อมสภาพ = การ์ดนอน (เตี้ยลง 3rem): เลื่อนลงครึ่งหนึ่งให้กึ่งกลางอยู่ที่เดิม ไม่ลอยขึ้นไปชิดขอบบน (เจ้าของโปรเจกต์ขอ) */
   const lying = useGame((s) => s.state.cards[host]?.state === 'exhausted');
+  const coreOnCard = usePrefs((p) => p.coreOnCard);
   return (
     <div
       // เผื่อที่ด้านนอกให้ถาดคอร์ที่ตั้งข้างการ์ด
-      className={`relative transition-[margin] duration-300 ${side === 'left' ? 'ml-11' : 'mr-11'} ${lying ? 'mt-6' : 'mt-0'}`}
+      className={`relative transition-[margin] duration-300 ${coreOnCard ? '' : side === 'left' ? 'ml-11' : 'mr-11'} ${lying ? 'mt-6' : 'mt-0'}`}
       draggable={main}
       onDragStart={(e) => {
         // ลากคอร์ / เบรฟอื่นบนการ์ด = ของเดิม (ตัวที่เริ่มลากไม่ใช่กล่องนี้)
@@ -2747,6 +2829,9 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
   const oppReserve = oppReservePaySource(state, db, card.owner, cardId) ? state.players[card.owner === 'p1' ? 'p2' : 'p1'].reserve.filter((c) => !state.cores[c]!.isSoul).length : 0;
   const affordable = pay <= state.players[card.owner].reserve.length + oppReserve + state.players[card.owner].field.reduce((n, id) => n + state.cards[id]!.cores.length, 0);
   const quick = canQuickSummon(state, cardId);
+  // คอสต์ Accel ที่ต้องจ่ายจริง (หลังลดคอสต์) แสดงใต้วงคอสต์ปกติ (ผู้เล่นขอใน Forum 2026-12-21)
+  const accelDef = accelCostDef(def);
+  const accelPay = accelDef !== def ? payableCost(state, db, card.owner, accelDef) : null;
   // BS28 Accel: จ่ายคอสต์ Accel ไหว (จังหวะ/นอกมือ ตรวจใน accelUsable)
   const accelOk =
     !readOnly &&
@@ -2861,6 +2946,17 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
         <div className={`h-full w-full ${fan?.top && !(hovering || selected) ? 'rotate-180' : ''}`}>
           <CardFace def={def} size={small || fan?.top ? 'xs' : 'md'} payCost={pay} />
         </div>
+        {accelPay !== null && !rotated && (
+          <div
+            data-accel-cost
+            title={accelPay < accelDef.cost ? t('คอสต์ Accel: ลดจาก {from} เหลือ {to}', { from: accelDef.cost, to: accelPay }) : t('คอสต์ Accel {n}', { n: accelDef.cost })}
+            className="pointer-events-none absolute top-7 left-0.5 flex h-5 items-center gap-0.5 rounded-full bg-orange-400 pr-1.5 pl-1 text-[11px] leading-none font-black text-slate-950 shadow ring-1 ring-orange-200/80"
+          >
+            <span className="text-[8px] tracking-tight">ACCEL</span>
+            {accelPay}
+            {accelPay < accelDef.cost && <span className="text-[8px] line-through opacity-60">{accelDef.cost}</span>}
+          </div>
+        )}
         {candidate && (
           <div className={`absolute ${tagPos} truncate rounded py-0.5 text-center text-[11px] font-bold whitespace-nowrap shadow ${picked ? 'bg-yellow-300 text-slate-900' : 'bg-fuchsia-500 text-white'}`}>{picked ? t('เลือกแล้ว ✓') : t('คลิกเลือก')}</div>
         )}

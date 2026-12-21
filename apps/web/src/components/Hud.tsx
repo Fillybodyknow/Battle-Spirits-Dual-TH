@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { TextEffect } from '@bs/cards';
 import { attackLifeDamage, opponentOf, type PlayerId } from '@bs/engine';
 import { playerLabel } from '../format';
@@ -10,7 +10,8 @@ import { seatKey } from '../online/transport';
 import { Icon } from './Icon';
 import { DiamondAvatar, useSeatAvatar } from './SeatAvatar';
 import { LevelChip, useSeatLevel } from './LevelBadge';
-import { setTouchInspected, useLastInputTouch, useTouchInspected } from '../touch';
+import { isCoarsePointer, setTouchInspected, useLastInputTouch, useTouchInspected } from '../touch';
+import { usePrefs } from '../prefs';
 import { useShownLife } from './useHeld';
 import { SeatPing } from './NetStatus';
 import { ClockBadge } from './MatchClock';
@@ -130,8 +131,105 @@ export function TeamMiniPlate({ player, corner }: { player: PlayerId; corner: 'b
   );
 }
 
-/** แผงรายละเอียดการ์ดลอยมุมซ้ายบน: ชี้การ์ด = แสดง, คลิกการ์ด = ปักไว้ (✕ ปิด) */
+/**
+ * ตัวเลือกบนคอม (ตั้งค่า → แผงรายละเอียดการ์ด): แผงแนวนอนบนครึ่งสนามฝั่งตรงข้ามกับการ์ดที่ดู (เจ้าของโปรเจกต์ 2026-12-21: แผงแนวตั้งเดิมบังช่องซ้าย)
+ * ไม่บังการ์ดที่ชี้ · ชี้ = ผ่านเมาส์ได้ (ไม่รับคลิก) · ปักไว้ = คลิกที่อื่นที่ไม่ใช่การ์ดเพื่อปิด · ระหว่างต่อสู้/เลือกเป้า/เล่นการ์ด ไม่ค้างใบที่ปัก (บังเป้า)
+ */
+function WideInspector({ enabled }: { enabled: boolean }) {
+  const hovered = useGame((s) => s.hovered);
+  const pinned = useGame((s) => (s.state.battle || s.state.choice || s.play || s.selectedHandCard || s.adventPick ? null : s.pinned));
+  const pin = useGame((s) => s.pin);
+  const coreBusy = useCoreBusy();
+  const shown = enabled && !coreBusy ? (hovered ?? pinned) : null;
+  const box = useRef<HTMLDivElement>(null);
+  const [extra, setExtra] = useState(0);
+  // กวาดเมาส์ผ่านการ์ดเร็ว ๆ = ไม่กะพริบ (รอนิดเดียวก่อนขึ้นครั้งแรก · เปลี่ยนใบระหว่างเปิดอยู่ = ทันที)
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setOpen(!!shown), shown ? 130 : 60);
+    return () => clearTimeout(t);
+  }, [shown]);
+  const sticky = !!pinned && !hovered;
+  useEffect(() => {
+    if (!sticky) return;
+    const down = (e: PointerEvent) => {
+      const at = e.target as Element;
+      if (!box.current?.contains(at) && !at.closest?.('[data-field-card],[data-hand-card],[data-brave-card]')) pin(null);
+    };
+    document.addEventListener('pointerdown', down, true);
+    return () => document.removeEventListener('pointerdown', down, true);
+  }, [sticky, pin]);
+  const [pos, setPos] = useState<{ left: number; top: number; width: number; height: number; /** อยู่ครึ่งบน = ขยายขึ้น */ up: boolean } | null>(null);
+  useLayoutEffect(() => {
+    setExtra(0);
+    if (!open || !shown) return;
+    const bottomSide = viewPlayer(useGame.getState());
+    const own = document.querySelector(`[data-mat="${bottomSide}"]`);
+    const opp = [...document.querySelectorAll('[data-mat]')].find((m) => m !== own);
+    const card = [...document.querySelectorAll(`[data-field-card="${shown}"],[data-hand-card="${shown}"],[data-reveal-card="${shown}"],[data-brave-card="${shown}"]`)].find((x) => x.getBoundingClientRect().width > 0)?.getBoundingClientRect();
+    if (!own || !opp) return;
+    const o = own.getBoundingClientRect();
+    const p = opp.getBoundingClientRect();
+    const onOwnHalf = card ? card.top + card.height / 2 > (o.top + p.bottom) / 2 : useGame.getState().state.cards[shown]?.owner === bottomSide;
+    const half = onOwnHalf ? { top: Math.max(8, p.top), bottom: p.bottom } : { top: o.top, bottom: Math.min(o.bottom, window.innerHeight - 8) };
+    const well = ((onOwnHalf ? opp : own).querySelector('.field-well') ?? own).getBoundingClientRect();
+    const width = Math.min(1040, Math.max(760, well.width - 24), window.innerWidth - 32);
+    const height = Math.min(300, Math.max(236, half.bottom - half.top - 4));
+    setPos({ left: Math.max(16, well.left + well.width / 2 - width / 2), top: Math.max(8, onOwnHalf ? half.bottom - height : half.top), width, height, up: onOwnHalf });
+  }, [open, shown]);
+  // ข้อความยาว: แผงสูงขึ้นเท่าที่จอให้ (ทับขอบบน/มือ แต่ไม่ทับแถบกลาง) · ยังไม่พอ = หมุนล้อเมาส์เลื่อนอ่านได้โดยไม่ต้องปัก
+  useLayoutEffect(() => {
+    const e = box.current?.querySelector('[data-inspector-effects]');
+    setExtra(e ? Math.max(0, e.scrollHeight - e.clientHeight) : 0);
+    // วัดที่ความสูงตั้งต้นเสมอ (key ของกล่อง = การ์ด)
+  }, [open, shown, pos]);
+  useEffect(() => {
+    if (!open || sticky) return;
+    const wheel = (e: WheelEvent) => box.current?.querySelector('[data-inspector-effects]')?.scrollBy({ top: e.deltaY });
+    window.addEventListener('wheel', wheel, { passive: true });
+    return () => window.removeEventListener('wheel', wheel);
+  }, [open, sticky]);
+  if (!open || !shown || !pos) return null;
+  const grow = Math.min(extra, pos.up ? pos.top - 8 : Math.max(0, window.innerHeight - 8 - pos.top - pos.height));
+  return (
+    <div
+      ref={box}
+      data-wide-inspector
+      className={`fixed z-[60] flex flex-col rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.7)] ${sticky ? 'pointer-events-auto' : 'pointer-events-none'}`}
+      // ภาพการ์ดสูงพอดีแผง (จอเตี้ย = เล็กลง ไม่ถูกตัด)
+      style={{ left: pos.left, width: pos.width, top: pos.up ? pos.top - grow : pos.top, height: pos.height + grow, animation: 'fx-fade-in 0.12s ease-out both', '--pic-w': `${Math.round(Math.min(168, (pos.height - 64) * 0.714))}px` } as React.CSSProperties}
+    >
+      <CardInspector wide />
+      {sticky && (
+        <button
+          type="button"
+          onClick={() => pin(null)}
+          className="pointer-events-auto absolute -top-2 -right-2 flex h-7 w-7 items-center justify-center rounded-full bg-slate-800 text-sm text-slate-200 ring-1 ring-white/30 hover:bg-rose-600"
+          title={t('ปิดรายละเอียดการ์ด')}
+        >
+          ✕
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** จังหวะที่ต้องคลิกคอร์ (วาง/จ่ายคอร์, เลือกหรือลากคอร์): ซ่อนแผงชั่วคราว ไม่บังคอร์/การ์ดที่จะวาง */
+const useCoreBusy = () =>
+  useGame((s) => {
+    if (s.playCores || s.multi || s.selectedCores.length > 0 || s.dragging) return true;
+    const k = s.state.choice?.kind;
+    return k === 'payCost' || k === 'placeCores' || k === 'distribute';
+  });
+
+/** แผงรายละเอียดการ์ด: แนวตั้งมุมซ้ายบน (ค่าเริ่มต้น) · ตั้งค่า "แนวนอน" บนคอม = WideInspector */
 export function FloatingInspector({ enabled }: { enabled: boolean }) {
+  const wide = usePrefs((p) => p.wideInspector);
+  return wide && !isCoarsePointer() ? <WideInspector enabled={enabled} /> : <SideInspector enabled={enabled} />;
+}
+
+/** แผงรายละเอียดการ์ดลอยมุมซ้ายบน: กดค้าง/ชี้การ์ด = แสดง, คลิกการ์ด = ปักไว้ (✕ ปิด) */
+function SideInspector({ enabled }: { enabled: boolean }) {
   const hovered = useGame((s) => s.hovered);
   const pinned = useGame((s) => s.pinned);
   const pin = useGame((s) => s.pin);
@@ -139,12 +237,7 @@ export function FloatingInspector({ enabled }: { enabled: boolean }) {
   const touch = useLastInputTouch();
   const touchInspected = useTouchInspected();
   const shown = touch ? touchInspected : (hovered ?? pinned);
-  // จังหวะที่ต้องคลิกคอร์ (วาง/จ่ายคอร์, เลือกหรือลากคอร์): ซ่อนแผงชั่วคราว ไม่บังคอร์ในรีเสิร์ฟ (จอเตี้ยแผงยาวลงมาทับมุมซ้ายล่าง · ผู้เล่นรายงาน)
-  const coreBusy = useGame((s) => {
-    if (s.playCores || s.multi || s.selectedCores.length > 0 || s.dragging) return true;
-    const k = s.state.choice?.kind;
-    return k === 'payCost' || k === 'placeCores' || k === 'distribute';
-  });
+  const coreBusy = useCoreBusy();
   // จอสัมผัส = มาตรฐานเดียวกับคอม (เจ้าของโปรเจกต์กำหนด 86.10.4): กดค้าง = แผงรายละเอียดลอยมุมซ้ายบน (เห็นสนามไปด้วย) · แตะภาพการ์ดในแผง = หน้าขยายเต็มจอ (CardSheet)
   const show = enabled && !!shown && !coreBusy;
   if (!show) return null;

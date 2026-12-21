@@ -943,7 +943,7 @@ export function InGameCardSheetHost() {
   return id ? <InGameCardSheet cardId={id} onClose={() => useCardSheet.setState({ id: null })} /> : null;
 }
 
-export function CardInspector({ zoom = false }: { zoom?: boolean } = {}) {
+export function CardInspector({ zoom = false, wide = false }: { zoom?: boolean; /** แผงแนวนอน (คอม): ภาพ | ค่าสถานะ | เอฟเฟกต์ 2 คอลัมน์ */ wide?: boolean } = {}) {
   const state = useGame((s) => s.state);
   const hovered = useGame((s) => s.hovered);
   const pinned = useGame((s) => s.pinned);
@@ -1016,11 +1016,12 @@ export function CardInspector({ zoom = false }: { zoom?: boolean } = {}) {
   const typeLine = [TYPE_LABEL[def.type], ...def.family.map((x) => familyName(x))].join(' / ');
   const name = cardName(def);
 
-  return (
-    // select-text: ก๊อปชื่อ/ข้อความการ์ดได้ (ไว้ค้นหาการ์ด · ผู้เล่นขอ หลัง 86.0.0 ปิดการเลือกข้อความทั้งหน้า)
-    <div className="m-2 flex min-h-0 flex-1 select-text flex-col overflow-hidden rounded-xl border border-sky-400/40 bg-gradient-to-b from-slate-800 to-slate-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+  /** รายการเอฟเฟกต์ · แผงแนวนอน = 2 คอลัมน์ (แต่ละบรรทัดไม่ขาดกลาง) */
+  const list = wide ? (effects.length > 1 ? 'columns-2 gap-x-5 [&>*]:mb-2.5 [&>*]:break-inside-avoid' : 'flex flex-col gap-2.5') : `flex flex-col ${zoom ? 'gap-3' : 'gap-2.5'}`;
+  const nameBar = (
+    <>
       {/* แถบชื่อ */}
-      <div className="flex items-center gap-2 border-b border-sky-400/30 bg-gradient-to-r from-slate-700 via-slate-800 to-slate-700 px-3 py-2">
+      <div className={`flex items-center gap-2 border-b border-sky-400/30 bg-gradient-to-r from-slate-700 via-slate-800 to-slate-700 px-3 ${wide ? 'py-1' : 'py-2'}`}>
         {/* ชื่อยาว = ขึ้นบรรทัดใหม่ (ไม่ตัดด้วย "…") · ยาวมากย่อตัวอักษรลงนิด */}
         <h2 className={`min-w-0 flex-1 leading-snug font-bold break-words text-white [text-shadow:0_1px_2px_#000] ${name.length > 22 ? 'text-base' : 'text-lg'}`}>
           {name}
@@ -1051,10 +1052,12 @@ export function CardInspector({ zoom = false }: { zoom?: boolean } = {}) {
         </span>
       </div>
 
-      {/* ภาพ + ค่าสถานะ */}
-      <div className="flex gap-3 p-3">
+    </>
+  );
+  const picture = (
+    <>
         {!zoom && (
-        <div className="w-32 shrink-0">
+        <div className={wide ? "w-[var(--pic-w,9.4rem)] shrink-0" : "w-32 shrink-0"}>
           {/* แตะภาพ = หน้าขยายการ์ด (CardSheet) */}
           <button type="button" className="group relative block w-full cursor-zoom-in" onClick={() => useCardSheet.setState({ id: card.id })} title={t('แตะเพื่อดูการ์ดเต็มใบ')}>
             {art ? (
@@ -1068,8 +1071,12 @@ export function CardInspector({ zoom = false }: { zoom?: boolean } = {}) {
           </button>
         </div>
         )}
+    </>
+  );
+  const stats = (
+    <>
         {/* หน้าซูม: ค่าสถานะเรียงแถวเดียว (ไม่มีภาพเล็กข้างซ้ายแล้ว · เหลือพื้นที่ให้ข้อความเอฟเฟกต์) */}
-        <div className={`flex min-w-0 flex-1 ${zoom ? 'flex-row flex-wrap items-center gap-x-5 gap-y-1.5' : 'flex-col gap-2'}`}>
+        <div className={`flex min-w-0 flex-1 ${zoom ? 'flex-row flex-wrap items-center gap-x-5 gap-y-1.5' : wide ? 'flex-row flex-wrap items-center gap-x-4 gap-y-1.5' : 'flex-col gap-2'}`}>
           {rarity && (
             <span className={`w-fit rounded px-1.5 text-xs font-black ${RARITY_BADGE[rarity.rank]}`} title={t('ระดับความหายาก: {label}', { label: rarity.label })}>
               {rarity.code} · {rarity.label}
@@ -1100,7 +1107,7 @@ export function CardInspector({ zoom = false }: { zoom?: boolean } = {}) {
               </span>
             </Stat>
           )}
-          <div className={`flex text-xs text-slate-400 ${zoom ? 'flex-row items-center gap-4' : 'mt-auto flex-col gap-1'}`}>
+          <div className={`flex text-xs text-slate-400 ${zoom ? 'flex-row items-center gap-4' : wide ? 'w-full flex-row items-center gap-3' : 'mt-auto flex-col gap-1'}`}>
             <div className="flex items-center gap-2">
               <span className="w-12 shrink-0">{t('ลดคอสต์')}</span>
               <SymbolLine map={def.reduction} />
@@ -1111,13 +1118,19 @@ export function CardInspector({ zoom = false }: { zoom?: boolean } = {}) {
             </div>
           </div>
         </div>
-      </div>
-
+    </>
+  );
+  const typeBar = (
+    <>
       {/* แถบประเภท/เผ่า */}
       <div className="border-y border-sky-400/20 bg-slate-700/70 px-3 py-1 text-sm font-semibold text-slate-100">
         [{typeLine}]
         {/* BS07: ทีม / ไทป์ของเมจิค */}
       </div>
+    </>
+  );
+  const conditionBar = (
+    <>
       {/* BS08: เงื่อนไขอัญเชิญของอัลติเมท */}
       {(def.summonCondition as { text?: string } | undefined)?.text && (
         <div className="border-b border-amber-400/30 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-200">
@@ -1125,6 +1138,10 @@ export function CardInspector({ zoom = false }: { zoom?: boolean } = {}) {
         </div>
       )}
 
+    </>
+  );
+  const statusRows = (
+    <>
       {/* สถานะ + ตารางเลเวล */}
       <div className="flex flex-col gap-1.5 px-3 pt-2 text-xs">
         <div className="flex items-center justify-between text-slate-400">
@@ -1161,12 +1178,16 @@ export function CardInspector({ zoom = false }: { zoom?: boolean } = {}) {
       {/* BS30: กำลังดูการ์ดต้น Advent = กลับไปดูการ์ดบนสนาม */}
       {place === 'advent' && <AdventHost cardId={card.id} />}
 
+    </>
+  );
+  const effectBox = (
+    <>
       {/* เอฟเฟกต์ (เลื่อนอ่านได้) */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+      <div data-inspector-effects className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
         <MagicTypeChip def={def} />
         {def.braveCondition?.imagine ? (
           // อิมาจินเบรฟ: เอฟเฟกต์ของการ์ดเอง แล้วกล่องฝั่งขวา / ซ้าย (บรรทัดที่ไม่ระบุฝั่ง = ทั้งสองฝั่ง)
-          <div className={`flex flex-col ${zoom ? 'gap-3' : 'gap-2.5'}`}>
+          <div className={list}>
             {effects.map((e, i) => (e.granted ? null : renderEffect(e, i)))}
             {(['right', 'left'] as const)
               .filter((sd) => sd === 'right' || !!def.braveCondition!.left)
@@ -1184,7 +1205,7 @@ export function CardInspector({ zoom = false }: { zoom?: boolean } = {}) {
           def.braveCondition ? <BraveSection def={def} /> :
           <p className="text-sm text-slate-500">{t('ไม่มีเอฟเฟกต์')}</p>
         ) : (
-          <div className={`flex flex-col ${zoom ? 'gap-3' : 'gap-2.5'}`}>
+          <div className={list}>
             {effects.map((e, i) => {
               const row = renderEffect(e, i);
               return i === braveAt ? [<BraveSection key="brave" def={def} />, row] : row;
@@ -1194,6 +1215,40 @@ export function CardInspector({ zoom = false }: { zoom?: boolean } = {}) {
         )}
         {onField && <GrantedFromBraves hostId={card.id} />}
       </div>
+    </>
+  );
+
+  if (wide)
+    return (
+      <div className="flex min-h-0 flex-1 select-text flex-col overflow-hidden rounded-xl border border-sky-400/40 bg-gradient-to-b from-slate-800 to-slate-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+        {nameBar}
+        <div className="flex min-h-0 flex-1">
+          <div className="p-2.5 pr-1">{picture}</div>
+          <div className="flex w-[15.5rem] shrink-0 flex-col gap-1.5 overflow-y-auto border-r border-sky-400/20 py-2.5 no-scrollbar">
+            <div className="flex px-3">{stats}</div>
+            {statusRows}
+          </div>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            {typeBar}
+            {conditionBar}
+            {effectBox}
+          </div>
+        </div>
+      </div>
+    );
+
+  return (
+    // select-text: ก๊อปชื่อ/ข้อความการ์ดได้ (ไว้ค้นหาการ์ด · ผู้เล่นขอ หลัง 86.0.0 ปิดการเลือกข้อความทั้งหน้า)
+    <div className="m-2 flex min-h-0 flex-1 select-text flex-col overflow-hidden rounded-xl border border-sky-400/40 bg-gradient-to-b from-slate-800 to-slate-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+      {nameBar}
+      <div className="flex gap-3 p-3">
+        {picture}
+        {stats}
+      </div>
+      {typeBar}
+      {conditionBar}
+      {statusRows}
+      {effectBox}
     </div>
   );
   function renderEffect(raw: TextEffect, i: number) {

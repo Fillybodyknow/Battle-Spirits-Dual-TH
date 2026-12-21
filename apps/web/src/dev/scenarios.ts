@@ -428,6 +428,23 @@ const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
         }
     },
   },
+  nexus: {
+    // วางเน็กซัสหลายใบ (โซนเน็กซัสของธีมแยกโซน: แถวเดียว ⇄ 2 แถว) · เน็กซัสคอสต์ต่ำ ไม่มีเงื่อนไข 12 ใบในมือ + คอร์พอวางได้หมด
+    title: 'วางเน็กซัสหลายใบ (12 ใบในมือ)',
+    setup: (s, put, hand) => {
+      put('p1', 'ขุนพลมังกรป่าเถื่อน ฮะกุนดราก้อน', 3);
+      put('p2', 'ขุนพลมังกรป่าเถื่อน ฮะกุนดราก้อน', 3);
+      const names = [...new Set(db.all().filter((d) => d.type === 'nexus' && d.cost <= 4 && !d.summonCondition).map((d) => d.name))].slice(0, 12);
+      for (const n of names) hand('p1', n);
+      hand('p2', FILLER);
+      for (const p of ['p1', 'p2'] as const)
+        for (let i = 0; i < 40; i++) {
+          const id = `sc-core-${++seq}`;
+          s.cores[id] = { id, owner: p, isSoul: false };
+          s.players[p].reserve.push(id);
+        }
+    },
+  },
   brave: {
     title: 'เบรฟ + อิมาจิน: อัญเชิญรวมร่าง / สวม / ถอด (แอนิเมชัน)',
     setup: (s, put, hand) => {

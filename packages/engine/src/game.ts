@@ -959,7 +959,10 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       const side = isImagine(def) ? (braveSide ?? imagineAutoSide(ctx, def, braveOnto, cardId)) : undefined;
       const host = braveHost(ctx, player, def, braveOnto, cardId, false, side);
       // [Quick] ใน Flash timing: คอร์ที่จ่ายต้องมาจากรีเสิร์ฟ
-      const { paid } = payCost(ctx, player, def, payment, placement, { noPlacement: true, reserveOnly: !!flash && !quick?.anyCores && !quickAnyCores(s, db, player), extra: effTax.cost });
+      // BS27 ไวท์ไรเดอร์: "อัญเชิญการ์ดเบรฟเผ่า [มังกรมรณะ]" รวมถึงอัญเชิญแล้วรวมร่างทันที (ผู้เล่นรายงาน 86.13.3: เทพมารมังกร)
+      const oppPay = !flash ? oppReservePaySource(s, db, player, cardId) : null;
+      if (oppPay && payment.some((id) => s.players[opponentOf(player)].reserve.includes(id))) emitStatic(ctx, oppPay);
+      const { paid } = payCost(ctx, player, def, payment, placement, { noPlacement: true, reserveOnly: !!flash && !quick?.anyCores && !quickAnyCores(s, db, player), extra: effTax.cost, ...(oppPay ? { oppReserve: true } : {}) });
       removeFrom(p.hand, cardId);
       host.braves.push(cardId);
       if (!side) exhaustHostOnBraveSummon(ctx, cardId, braveOnto, false);

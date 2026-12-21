@@ -454,7 +454,8 @@ body {
  * ลูกหลานแบน (transform-style: flat) = การคลิก/getBoundingClientRect ใช้ตำแหน่งที่เห็นจริง
  */
 .board-tilt {
-  transform-origin: 50% 55%;
+  /* --fit-extra = ส่วนที่โซนเน็กซัสยืด (BoardFit): จุดหมุนอยู่ที่เดิมเทียบกับสนามปกติ */
+  transform-origin: 50% calc(55% - var(--fit-extra, 0px) * 0.55);
   transition: transform 0.45s ease;
 }
 .board-tilt.tilted {

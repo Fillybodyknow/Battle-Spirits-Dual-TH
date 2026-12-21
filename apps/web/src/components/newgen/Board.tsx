@@ -13,12 +13,16 @@ import { useEffect, useRef } from "react";
 import type * as THREE_NS from "three";
 import { IMG } from "../../assets";
 import { useGame } from "../../store";
+import { prefs } from "../../prefs";
 import { effects, holdProbe, idleFrameMs, lightFx, resScale } from "../../gfx";
 import { boardSpace, chainOf, cs, type BoardSpace } from "./boardSpace";
 import { cardCanvas } from "./cardBitmap";
 import { createStage, type Stage } from "./Stage";
 import { fieldThemeOf } from "./fieldThemes";
 import { ARENA_SHOW_FRAG, bakeArena, type ArenaBake, type ArenaLayout, type Rect } from "./arena";
+import { buildArenaProps, type ArenaProps } from "./arenaProps";
+import { BREAK_POP, createBurst, type BreakBurst } from "./fieldBreak";
+import { damagePending, fieldHits, hitSig, type FieldHit } from "../../fieldDamage";
 
 /** ระยะเผื่อรอบแผ่นสนาม (px ของระนาบ) สำหรับเงาตกบนโต๊ะ / ขอบหนา / แสงเรือง */
 const MARGIN = 40;
@@ -154,7 +158,8 @@ void main() {
   // แสงสะท้อนผิวเคลือบ: มุมซ้ายบนสว่างขึ้นเล็กน้อย · ขอบมืดลงนิด (มีความลึก)
   vec2 u = vUv;
   col += vec3(1.0) * 0.07 * smoothstep(0.75, 0.0, length(u - vec2(0.15, 0.1)));
-  col *= 1.0 - 0.18 * smoothstep(-6.0, 0.0, d);
+  // ขอบมืดกว้างตามขนาดการ์ด (เดิม 6 px คงที่ = การ์ดเล็ก เช่น เน็กซัส มืดเกือบทั้งใบ · เจ้าของโปรเจกต์ทัก 2026-12-21)
+  col *= 1.0 - 0.18 * smoothstep(-min(6.0, min(uSize.x, uSize.y) * 0.05), 0.0, d);
   col *= uBright;
   if (uRing.a > 0.0) col = mix(col, uRing.rgb, uRing.a * (1.0 - smoothstep(2.0 - uAA * 0.5, 2.0 + uAA * 0.5, -d)));
   gl_FragColor = vec4(col, 1.0) * a * uOpacity;
@@ -471,11 +476,14 @@ export function NewGenBoard() {
     const floors = new Map<Element, FloorMesh>();
     const cards = new Map<Element, CardMesh>();
     const panels = new Map<Element, PanelMesh>();
+    if (import.meta.env.DEV || import.meta.env.VITE_PERF_HOOKS) Object.assign(window, { __ngDebug: { cards: () => cards, panels: () => panels } });
     const cracks = new Map<Element, CrackMesh>();
     const marks = new Map<Element, FloorMesh>();
     /** พื้นอารีนาทั้งจอ (arena.ts): ภาพที่วาดไว้ + กรอบแผ่นสนามตอนที่วาด (กระดานย่อ/เลื่อน = ยืดภาพตาม ไม่วาดใหม่) */
     let arena: { mesh: THREE_NS.Mesh; mat: THREE_NS.ShaderMaterial } | null = null;
-    type Baked = { bake: ArenaBake; key: string; board: Rect; res: number };
+    /** hits = ความเสียหายที่อยู่ในภาพนี้แล้ว · lay/px/maxW = ใช้วาดซ้ำเมื่อสนามพังเพิ่ม (ผังเดิม) */
+    type Hits = { top: FieldHit[]; bottom: FieldHit[] };
+    type Baked = { bake: ArenaBake; key: string; board: Rect; res: number; hits: Hits; lay: ArenaLayout; px: number; maxW: number };
     let baked: Baked | null = null;
     /** ภาพพื้นที่เก็บไว้ (ล่าสุดก่อน · รวม baked) */
     let bakes: Baked[] = [];
@@ -490,6 +498,155 @@ export function NewGenBoard() {
     let wantKey = "";
     let wantAt = 0;
     let arenaFailed = false;
+    /** ตั้งค่า "สนามแบบเดิม" (prefs.zonedField ปิด) = ไม่วาดพื้นอารีนาเลย: แผ่นสนามพื้นเรียบ แบ่งฝั่งฟ้า/แดงแบบดั้งเดิม (เจ้าของโปรเจกต์ 2026-12-22) */
+    const plainField = () => !prefs().zonedField;
+
+    /**
+     * สนามพัง (fieldDamage.ts): ไลฟ์ลดใน state = วาดภาพที่พังแล้วเตรียมไว้ (next) ระหว่างท่าโจมตียังเล่นอยู่
+     * → ไลฟ์ที่แสดงลด (ระเบิดดาเมจ) = เศษกระเด็น + ภาพไล่จากเดิมเป็นพัง (uAge) → จบแล้วภาพใหม่แทนภาพเดิม
+     */
+    let next: { bake: ArenaBake; hits: Hits; sig: string } | null = null;
+    let dmgBaking = false;
+    let breakAt = 0;
+    let breakMs = 0;
+    let bursts: { b: BreakBurst; at: number }[] = [];
+    /** เศษของความเสียหายชุดนี้กระเด็นไปแล้ว */
+    let burstSig = "";
+    /** เก็บไว้ตลอด (ทิ้ง = shader ที่แปลไว้หายด้วย) */
+    let warmBurst: BreakBurst | null = null;
+    /** ของประกอบฉาก 3 มิติจริงของพื้น (อุกกาบาตลอย ฯลฯ · arenaProps.ts) ของผังที่แสดงอยู่ */
+    let props: ArenaProps | null = null;
+    /** ผู้เล่นของแผ่นสนามแต่ละฝั่ง + จุดบนภาพที่วาดไว้ → ระนาบตอนนี้ (อ่านพร้อมกระดาน) */
+    let matPlayer: { top?: "p1" | "p2"; bottom?: "p1" | "p2" } = {};
+    let toNow: (x: number, y: number) => [number, number] = (x, y) => [x, y];
+    const targetHits = (): Hits => {
+      const s = useGame.getState().state;
+      return { top: matPlayer.top ? fieldHits(s, matPlayer.top) : [], bottom: matPlayer.bottom ? fieldHits(s, matPlayer.bottom) : [] };
+    };
+    const sigOf = (h: Hits) => `${hitSig(h.top)}|${hitSig(h.bottom)}`;
+    /** จุดที่พังเพิ่มจากภาพที่แสดงอยู่ (พิกัดเดียวกับ lay) */
+    const newHits = (bk: Baked, to: Hits) =>
+      (["top", "bottom"] as const).flatMap((side) => {
+        const old = new Set(bk.hits[side].map((h) => hitSig([h])));
+        const { board, mid } = bk.lay;
+        const sign = side === "top" ? -1 : 1;
+        const hh = side === "top" ? mid - board.y : board.y + board.h - mid;
+        return to[side]
+          .filter((h) => !old.has(hitSig([h])))
+          .map((h) => ({ h, sign, shader: bk.lay[side].theme.shader, x: board.x + board.w / 2 + (sign * h.x * board.w) / 2, y: mid + sign * h.y * hh }));
+      }).slice(-4);
+    const dropBursts = (st: Stage) => {
+      for (const { b } of bursts) {
+        st.scene.remove(b.mesh);
+        placed.delete(b.mesh);
+        b.dispose();
+      }
+      bursts = [];
+    };
+    /** ภาพที่พังแล้วแทนภาพเดิม · ผังอื่นที่เก็บไว้เก่าแล้ว = ทิ้ง */
+    const commitDamage = () => {
+      const bk = baked as Baked | null;
+      if (!bk || !next || !arena) return;
+      for (const x of bakes) if (x !== bk) x.bake.dispose();
+      const old = bk.bake;
+      baked = { ...bk, bake: next.bake, hits: next.hits };
+      bakes = [baked];
+      const u = arena.mat.uniforms;
+      u.uColor!.value = next.bake.color.texture;
+      u.uEmis!.value = next.bake.emis.texture;
+      u.uColor2!.value = u.uEmis2!.value = null;
+      u.uAge!.value = 0;
+      old.dispose();
+      next = null;
+      breakAt = 0;
+    };
+    /** เดินเรื่องสนามพังทุกเฟรม · คืน true = กำลังมีภาพเคลื่อนไหว (ต้องวาดทุกเฟรม) */
+    const stepDamage = (st: Stage, motion: number): boolean => {
+      const now = performance.now();
+      const bk = baked as Baked | null;
+      if (!bk || !arena || arenaFailed) return false;
+      let busy = false;
+      if (bursts.length) {
+        busy = true;
+        let live2 = false;
+        for (const { b, at } of bursts) live2 = b.tick((now - at) / 1000) || live2;
+        if (!live2) dropBursts(st);
+      }
+      if (breakAt) {
+        const age = now - breakAt;
+        if (age < breakMs) arena.mat.uniforms.uAge!.value = Math.max(0.001, age / 1000);
+        else commitDamage();
+        return true;
+      }
+      const want = targetHits();
+      const sig = sigOf(want);
+      if (next && next.sig !== sig) {
+        next.bake.dispose();
+        next = null;
+      }
+      if (sig === sigOf(bk.hits)) return busy;
+      const waiting = (matPlayer.top && damagePending[matPlayer.top]) || (matPlayer.bottom && damagePending[matPlayer.bottom]);
+      const fresh = newHits(bk, want);
+      // ความเสียหายลดลง (เกมใหม่ / ย้อน) = เปลี่ยนภาพเลย
+      const worse = want.top.length >= bk.hits.top.length && want.bottom.length >= bk.hits.bottom.length && fresh.length > 0;
+      const show = worse && motion > 0;
+      if (!waiting && show && burstSig !== sig) {
+        burstSig = sig;
+        if (lastSp)
+          for (const f of fresh) {
+            const b = createBurst(st.THREE, f.shader, f.h.sev, f.h.seed, lightFx());
+            b.mesh.renderOrder = 5000;
+            st.scene.add(b.mesh);
+            const [x, y] = toNow(f.x, f.y);
+            place(st, lastSp, b.mesh, x, y, bk.lay.scale, bk.lay.scale, 1, 0.1, 0);
+            b.tick(0);
+            bursts.push({ b, at: now });
+          }
+        busy = true;
+      }
+      if (next) {
+        if (waiting) return busy;
+        if (!show) {
+          commitDamage();
+          return true;
+        }
+        const u = arena.mat.uniforms;
+        const { view, scale } = bk.lay;
+        u.uMid!.value = (bk.lay.mid - view.y) / view.h;
+        u.uColor2!.value = next.bake.color.texture;
+        u.uEmis2!.value = next.bake.emis.texture;
+        (u.uUnits!.value as THREE_NS.Vector2).set(view.w / scale, view.h / scale);
+        (u.uHit!.value as THREE_NS.Vector4[]).forEach((v, i) => {
+          const f = fresh[i];
+          if (f) v.set((f.x - view.x) / view.w, (f.y - view.y) / view.h, f.h.sev, f.shader);
+          else v.set(0, 0, 0, 0);
+        });
+        breakAt = now;
+        breakMs = Math.max(...fresh.map((f) => (BREAK_POP[f.shader] ?? BREAK_POP[0]!)[0])) * 1000;
+        u.uAge!.value = 0.001;
+        return true;
+      }
+      if (!dmgBaking && !baking) {
+        dmgBaking = true;
+        const run = ++bakeRun;
+        const release = holdProbe();
+        const dt = hitSig(want.top) !== hitSig(bk.hits.top);
+        const db = hitSig(want.bottom) !== hitSig(bk.hits.bottom);
+        const lay: ArenaLayout = { ...bk.lay, top: { ...bk.lay.top, hits: want.top }, bottom: { ...bk.lay.bottom, hits: want.bottom } };
+        void bakeArena(st.THREE, st.renderer, lay, bk.px, bk.maxW, () => !disposed && run === bakeRun, dt && db ? undefined : { from: bk.bake, side: dt ? "top" : "bottom" })
+          .then((b) => {
+            if (b) next = { bake: b, hits: want, sig };
+          })
+          .catch(() => {
+            arenaFailed = true;
+          })
+          .finally(() => {
+            release();
+            dmgBaking = false;
+          });
+      }
+      return busy;
+    };
     const textures = new Map<string, THREE_NS.Texture>();
     let imgTex: THREE_NS.Texture | null = null;
     let imgAspect = 1;
@@ -709,6 +866,7 @@ export function NewGenBoard() {
         lastMotion = motion;
         markDirty(200);
       }
+      const breaking = stepDamage(st, motion);
       const anim = animState();
       const nowMs = performance.now();
       // แอนิเมชันเพิ่งจบ: อ่านท่าสุดท้ายอีกครั้ง
@@ -741,6 +899,8 @@ export function NewGenBoard() {
         }
         // แอ่ง Field: ออร่า (กระพริบ + เส้นแสงลอย) เดินตามเวลา
         for (const m of panels.values()) m.mat.uniforms.uTime!.value = time;
+        // หมุน/ลอยเฉพาะกราฟิกระดับสูง (ชุดสูงวาดกระดานทุกเฟรมอยู่แล้ว = ไม่เพิ่มภาระ)
+        props?.setTime((t - t0) / 1000, effects().bgMotion);
       };
       if (level === CAMERA) {
         readNow = 0;
@@ -760,7 +920,7 @@ export function NewGenBoard() {
         const base = idleFrameMs();
         const amb = base > 20 && useGame.getState().fx.length > 0 ? Math.max(base, 100) : base;
         const every = live.length > 0 ? Math.min(1000 / 30, amb) : amb;
-        if (t - lastDraw < every - 2) return false;
+        if (!breaking && t - lastDraw < every - 2) return false;
         lastDraw = t;
         tick();
         // ความทึบของการ์ดที่จางเป็นจังหวะ
@@ -879,7 +1039,7 @@ export function NewGenBoard() {
           {
             const side = mat.classList.contains("mat-top") ? "top" : "bottom";
             const th = fieldThemeOf(side, isTeam());
-            u.uReady!.value = arenaIn();
+            u.uReady!.value = plainField() ? 0 : arenaIn();
             (u.uBase!.value as THREE_NS.Vector3).set(...th.fog);
             (u.uLine!.value as THREE_NS.Vector3).set(...th.line);
           }
@@ -904,8 +1064,13 @@ export function NewGenBoard() {
             op = Math.max(op, ch.hidden ? 0 : ch.opacity);
             sides[m.classList.contains("mat-top") ? "top" : "bottom"].push({ rect: rectOf(m, ch.scale), el: m, scale: ch.scale });
           }
+          matPlayer = { top: sides.top[0]?.el.dataset.mat as "p1" | "p2" | undefined, bottom: sides.bottom[0]?.el.dataset.mat as "p1" | "p2" | undefined };
           const all = [...sides.top, ...sides.bottom];
-          if (sides.top.length && sides.bottom.length && !arenaFailed) {
+          if (plainField()) {
+            if (arena) arena.mesh.visible = false;
+            if (props) for (const m of props.meshes) m.visible = false;
+          }
+          if (sides.top.length && sides.bottom.length && !arenaFailed && !plainField()) {
             const x0 = Math.min(...all.map((m) => m.rect.x));
             const y0 = Math.min(...all.map((m) => m.rect.y));
             const board: Rect = {
@@ -958,6 +1123,7 @@ export function NewGenBoard() {
             const mx = bk ? board.w / bk.board.w : 1;
             const my = bk ? board.h / bk.board.h : 1;
             const shown: Rect | null = bk ? { x: board.x + (bk.bake.view.x - bk.board.x) * mx, y: board.y + (bk.bake.view.y - bk.board.y) * my, w: bk.bake.view.w * mx, h: bk.bake.view.h * my } : null;
+            if (bk) toNow = (x, y) => [board.x + (x - bk.board.x) * mx, board.y + (y - bk.board.y) * my];
             const covers = !!shown && shown.x <= vx0 + 2 && shown.y <= vy0 + 2 && shown.x + shown.w >= vx1 - 2 && shown.y + shown.h >= vy1 - 2;
             const need = !bk || bk.key !== key || !covers || res > bk.res * 1.35;
             const want = need ? `${key}#${Math.round(res * 10)}#${Math.round((vx1 - vx0) / scale / 60)}` : "";
@@ -968,20 +1134,22 @@ export function NewGenBoard() {
             }
             // รอเลย์เอาต์นิ่งก่อน (ฉากเปิด / กำลังเอียงกระดาน / ย่อหน้าต่าง) แล้วค่อยวาด
             // มีภาพเดิมแสดงอยู่ = รอจนไม่มีฉากเล่นด้วย (วาดพื้นใหม่กลางฉากโจมตี = มือถือเหลือ ~10 FPS)
-            if (want && want !== baking && now - wantAt > (bk ? 600 : 60) && (!bk || useGame.getState().fx.length === 0)) {
+            if (want && want !== baking && !dmgBaking && !next && now - wantAt > (bk ? 600 : 60) && (!bk || useGame.getState().fx.length === 0)) {
               baking = want;
               const run = ++bakeRun;
               const release = holdProbe();
               const px = board.w * 0.04;
               // ล่างเผื่อเพิ่ม: ของสูงที่อยู่ต่ำกว่าขอบจอโผล่ขึ้นมาในภาพ (มองเฉียง)
               const view: Rect = { x: vx0 - px, y: vy0 - px, w: vx1 - vx0 + px * 2, h: vy1 - vy0 + px * 2 + 40 * scale };
-              const lay: ArenaLayout = { view, board, mid, scale, top, bottom };
+              // ใช้ความเสียหายที่แสดงอยู่ (ที่ยังไม่แสดง = stepDamage จัดการต่อ)
+              const hits = bk ? bk.hits : targetHits();
+              const lay: ArenaLayout = { view, board, mid, scale, top: { ...top, hits: hits.top }, bottom: { ...bottom, hits: hits.bottom } };
               const maxW = lightFx() ? 1600 : window.matchMedia("(pointer: coarse)").matches ? 2048 : 3072;
               void bakeArena(THREE, st.renderer, lay, res / scale, maxW, () => !disposed && run === bakeRun)
                 .then((b) => {
                   if (!b) return;
                   firstBake = !baked;
-                  baked = { bake: b, key, board, res };
+                  baked = { bake: b, key, board, res, hits, lay, px: res / scale, maxW };
                   // เก็บผังที่ใช้ล่าสุดไว้สลับ (2 ผัง) · ผังเดียวกันที่วาดใหม่ = แทนที่
                   const keep: Baked[] = [baked, ...bakes.filter((x) => x.key !== key)].slice(0, 2);
                   for (const x of bakes) if (!keep.includes(x)) x.bake.dispose();
@@ -996,7 +1164,7 @@ export function NewGenBoard() {
                       depthTest: false,
                       depthWrite: false,
                       side: THREE.DoubleSide,
-                      uniforms: { uColor: { value: null }, uEmis: { value: null }, uTime: { value: 0 }, uMotion: { value: 1 }, uOpacity: { value: 1 } },
+                      uniforms: { uColor: { value: null }, uEmis: { value: null }, uTime: { value: 0 }, uMotion: { value: 1 }, uOpacity: { value: 1 }, uAge: { value: 0 }, uColor2: { value: null }, uEmis2: { value: null }, uHit: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uPop: { value: Array.from({ length: 16 }, (_, i) => new THREE.Vector2(...(BREAK_POP[i] ?? BREAK_POP[0]!))) }, uUnits: { value: new THREE.Vector2(1, 1) }, uMid: { value: 0.5 } },
                     });
                     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), am);
                     mesh.matrixAutoUpdate = false;
@@ -1005,6 +1173,12 @@ export function NewGenBoard() {
                     mesh.visible = false;
                     scene.add(mesh);
                     arena = { mesh, mat: am };
+                    // แปล shader ของเศษกระเด็นไว้ก่อน (แปลตอนโดนครั้งแรก = ภาพสะดุด)
+                    const warm = createBurst(THREE, 0, 0, 1, true);
+                    const box = new THREE.Scene();
+                    box.add(warm.mesh);
+                    void st.renderer.compileAsync(box, st.camera).catch(() => undefined);
+                    warmBurst = warm;
                   }
                   arena.mat.uniforms.uColor!.value = b.color.texture;
                   arena.mat.uniforms.uEmis!.value = b.emis.texture;
@@ -1028,13 +1202,28 @@ export function NewGenBoard() {
               u.uMotion!.value = motion;
               place(st, sp, arena.mesh, shown.x + shown.w / 2, shown.y + shown.h / 2, shown.w, shown.h, 1, 0, 0);
               arena.mesh.visible = true;
+              // ของ 3 มิติของผังเดียวกับภาพพื้น: สร้างใหม่เมื่อสลับผัง · ย่อ/เลื่อนตามภาพพื้น
+              if (bk && props?.key !== bk.key) {
+                if (props) for (const m of props.meshes) { scene.remove(m); placed.delete(m); }
+                props?.dispose();
+                props = buildArenaProps(THREE, bk.lay, bk.key, lightFx());
+                if (props) for (const m of props.meshes) scene.add(m);
+              }
+              if (props && bk) {
+                props.setTime((t - t0) / 1000, effects().bgMotion);
+                for (const m of props.meshes) {
+                  place(st, sp, m, board.x - bk.board.x * mx, board.y - bk.board.y * my, mx, my, 1, 0, 0);
+                  m.visible = arena.mesh.visible;
+                }
+              }
             }
           }
         }
 
         // รอยร้าวตามไลฟ์: เหนือพื้นสนาม ใต้กล่องช่อง/การ์ด · แปลง SVG ใหม่เฉพาะตอนเนื้อหาเปลี่ยน (ภาพใหม่โหลดเสร็จค่อยสลับ = ไม่กระพริบ)
         for (const m of cracks.values()) m.seen = false;
-        for (const svg of document.querySelectorAll<SVGSVGElement>('[data-mat] svg[data-ng-cracks]')) {
+        // พื้นอารีนาวาดความเสียหายเองแล้ว (stepDamage) · ภาพ SVG = สำรองเมื่อการ์ดจอวาดพื้นอารีนาไม่ได้
+        for (const svg of arenaFailed || plainField() ? document.querySelectorAll<SVGSVGElement>('[data-mat] svg[data-ng-cracks]') : []) {
           const box = svg.getBoundingClientRect();
           const host2 = svg.parentElement as HTMLElement | null;
           if (!host2 || box.width === 0) continue;
@@ -1478,7 +1667,11 @@ export function NewGenBoard() {
         bakes = [];
         baking = "";
         bakeRun++;
+        next = null;
+        breakAt = 0;
+        if (arena) arena.mat.uniforms.uAge!.value = 0;
         if (arena) arena.mesh.visible = false;
+        if (props) for (const m of props.meshes) m.visible = false;
         markDirty(500);
       });
       if (disposed) st.dispose();
@@ -1492,6 +1685,10 @@ export function NewGenBoard() {
       window.removeEventListener("resize", onResize);
       document.removeEventListener("scroll", onResize, { capture: true });
       for (const b of bakes) b.bake.dispose();
+      next?.bake.dispose();
+      warmBurst?.dispose();
+      props?.dispose();
+      for (const { b } of bursts) b.dispose();
       imgTex?.dispose();
       for (const tx of textures.values()) tx.dispose();
       stage?.dispose();

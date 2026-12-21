@@ -137,17 +137,18 @@ export function UpdateNotice() {
 }
 
 /** ป้ายเวอร์ชันบนหน้าหลัก: กดดู Changelog ทุกเวอร์ชัน */
-export function VersionBadge() {
+/** compact = เลขเวอร์ชันเล็ก ๆ (แถบมุมขวาบนหน้าหลัก · กดดู Changelog เหมือนเดิม) */
+export function VersionBadge({ compact = false }: { compact?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded-full border border-white/15 bg-black/50 px-3 py-1 text-xs text-slate-300 hover:border-sky-300/50 hover:text-white"
+        className={compact ? 'rounded-full bg-gradient-to-r from-sky-300 via-violet-300 to-fuchsia-300 bg-clip-text px-2 py-1 text-[11px] font-black tracking-wide text-transparent hover:brightness-125' : 'rounded-full border border-white/15 bg-black/50 px-3 py-1 text-xs text-slate-300 hover:border-sky-300/50 hover:text-white'}
         title={t('ดูว่าแต่ละเวอร์ชันมีอะไรเปลี่ยนบ้าง')}
       >
-        v{APP_VERSION} · {t('มีอะไรใหม่')}
+        v{APP_VERSION}{compact ? '' : ` · ${t('มีอะไรใหม่')}`}
       </button>
       {open && <ChangelogDialog title={t('บันทึกการเปลี่ยนแปลง')} entries={CHANGELOG} onClose={() => setOpen(false)} />}
     </>

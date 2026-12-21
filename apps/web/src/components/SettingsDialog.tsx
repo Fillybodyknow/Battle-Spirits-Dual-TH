@@ -13,6 +13,7 @@ import { setPrefs, usePrefs, type BoardScale, type HandLayout, type HandSort, ty
 import { BTN, Modal } from './Modal';
 import { GameDataTab } from './GameDataUi';
 import { askConfirm } from './ConfirmDialog';
+import { isCoarsePointer } from '../touch';
 import { LANG_SWITCH, isEn, lang, setLang, t, type Lang } from '../i18n';
 
 type Tab = 'graphics' | 'sound' | 'play' | 'data';
@@ -342,6 +343,51 @@ function PlayTab({ extra }: { extra?: React.ReactNode }) {
             onChange={(v) => setPrefs({ boardScale: v })}
           />
         </Row>
+        <Row title={t('สนามแบบใหม่ (ธีมของเด็ค)')} badge={t('ใหม่')} hint={t('สนามแบบใหม่ = แยกโซนตามธีมที่ตั้งให้เด็ค (เด็คของฉัน → เปลี่ยนของตกแต่ง → สนาม) · เห็นเมื่อใช้กราฟิก NewGen')}>
+          <Segmented
+            value={p.zonedField ? 'on' : 'off'}
+            options={[
+              { v: 'on', label: t('สนามแบบใหม่') },
+              { v: 'off', label: t('สนามแบบเดิม') },
+            ]}
+            onChange={(v) => setPrefs({ zonedField: v === 'on' })}
+          />
+        </Row>
+        <Row title={t('ตำแหน่ง Core')} badge={t('ใหม่')} hint={t('บนการ์ด = การ์ดบนสนามใหญ่ขึ้น แถบ Core คาดอยู่บนการ์ด · ใต้การ์ด = แบบเดิม')}>
+          <Segmented
+            value={p.coreOnCard ? 'on' : 'under'}
+            options={[
+              { v: 'under', label: t('ใต้การ์ด') },
+              { v: 'on', label: t('บนการ์ด') },
+            ]}
+            onChange={(v) => setPrefs({ coreOnCard: v === 'on' })}
+          />
+        </Row>
+        {/* คอมเท่านั้น: จอสัมผัสใช้ผังเดิมเสมอ */}
+        {!isCoarsePointer() && (
+          <>
+            <Row title={t('ความกว้างสนาม')} badge={t('ใหม่')} hint={t('กว้าง = สนามเกือบเต็มจอ ลงสปิริตได้หลายตัวขึ้นก่อนการ์ดจะย่อ · ช่องซ้ายจะชิดขอบจอ แนะนำใช้คู่กับแผงรายละเอียดการ์ดแนวนอน')}>
+              <Segmented
+                value={p.wideBoard ? 'wide' : 'normal'}
+                options={[
+                  { v: 'normal', label: t('ปกติ') },
+                  { v: 'wide', label: t('กว้าง') },
+                ]}
+                onChange={(v) => setPrefs({ wideBoard: v === 'wide' })}
+              />
+            </Row>
+            <Row title={t('แผงรายละเอียดการ์ด')} badge={t('ใหม่')} hint={t('แนวตั้ง = มุมซ้ายบน · แนวนอน = บนครึ่งสนามฝั่งตรงข้ามกับการ์ดที่ชี้ ไม่บังช่องข้างสนาม (หมุนล้อเมาส์เพื่อเลื่อนอ่าน)')}>
+              <Segmented
+                value={p.wideInspector ? 'wide' : 'side'}
+                options={[
+                  { v: 'side', label: t('แนวตั้ง') },
+                  { v: 'wide', label: t('แนวนอน') },
+                ]}
+                onChange={(v) => setPrefs({ wideInspector: v === 'wide' })}
+              />
+            </Row>
+          </>
+        )}
         <Row title={t('ตำแหน่งการ์ดในมือ')} badge={t('ใหม่ · ทดลอง')} hint={t('มุมขวาล่าง = ไม่บังสนาม แตะแผงมุมเพื่อเปิดกลางจอ (ถูกถาม เช่น Flash = ใบที่ใช้ได้เด้งมากลางจอเอง) · กลางจอ = พัดกลางขอบล่างตลอด')}>
           <Segmented
             value={p.handDock ? 'dock' : 'center'}

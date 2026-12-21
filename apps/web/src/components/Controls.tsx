@@ -588,8 +588,9 @@ export function PromptBar() {
       dying.length > 0
         ? t('ถ้ายืนยันตอนนี้ จะสูญสลาย: {cards} · ย้าย Core กลับมาเพิ่มได้ก่อนยืนยัน', { cards: dying.map((id) => cardName(state, id)).join(', ') })
         : t('ลากย้าย Core ได้อิสระ ยังไม่มีการ์ดสูญสลายจนกว่าจะกดยืนยัน (ทำ action อื่นต่อ = ยืนยันอัตโนมัติ)');
+    // ปุ่มรองทีละปุ่ม: ครบ 3 ปุ่ม = แถบย้ายปุ่มทั้งหมดขึ้นแผงกาง ปุ่มยืนยันกระโดดที่ทุกครั้งที่เลือก Core (เจ้าของโปรเจกต์ทัก 2026-12-21)
     if (selectedCores.length > 0) add('clear', t('ยกเลิกเลือก Core'), clearCores, 'secondary');
-    add('cancel', t('ยกเลิกการจัด'), cancelCores, 'secondary');
+    else add('cancel', t('ยกเลิกการจัด'), cancelCores, 'secondary');
     add('ok', dying.length > 0 ? t('ยืนยัน (สูญสลาย {n})', { n: dying.length }) : t('ยืนยันการจัด Core'), confirmCores);
   } else if (state.phase === 'main') {
     title = 'Main Step';

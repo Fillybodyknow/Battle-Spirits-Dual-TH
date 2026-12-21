@@ -1585,7 +1585,8 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           // X-Rare ขึ้นไป: ฉากฉบับ X-Rare (แสงวาบหนัก จอสั่น ฟอยรุ้ง ป้าย X-RARE) แทน Cut-in
           const special = rank >= 5;
           // NewGen: X-Rare ขึ้นไป = ฉากเดียว (ขึ้นเวที + Cut-in ในฉาก 3 มิติเดียวกัน · ON_STAGE_CUT)
-          const merged = special && isNewGen() && wantCutIn(s, events, e, card.cardNo);
+          // Cut-in ใช้แบบ NewGen ทั้งสองโหมดกราฟิก (เจ้าของโปรเจกต์ 2026-12-22)
+          const merged = special && wantCutIn(s, events, e, card.cardNo);
           const dur = merged ? ON_STAGE_CUT.ms : special ? T.onStageX : T.onStage;
           out.push({ kind: 'idol', variant: 'onStage', cardId: e.cardId, title: shownName(db.get(card.cardNo)), delay: t, duration: dur, ...(special ? { special } : {}), ...(merged ? { cutin: true } : {}) });
           t += Math.round(dur * onStageCues(merged).handoff);

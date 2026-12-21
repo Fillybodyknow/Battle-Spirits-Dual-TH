@@ -28,18 +28,39 @@ import { portalRoot } from '../portal';
 import { ReportButton } from '../components/ReportDialog';
 import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
+import { cardEra } from '../eras';
 import { packLabEnabled } from '../packs/packLogic';
 
 /** ช่องทางคอมมูนิตี้ของเกม (Discord) */
 export const COMMUNITY_URL = 'https://discord.gg/8PASnBSGdm';
 
-/** คู่การ์ด X-Rare ที่หมุนแสดงทางขวาของหน้าหลัก */
+/**
+ * ชุดการ์ด X-Rare ที่หมุนแสดงทางขวาของหน้าหลัก: ชุดละ 3 ใบ คนละสี เฉพาะการ์ดภาคล่าสุด (เจ้าของโปรเจกต์ 2026-12-22)
+ * ภาคล่าสุด = cardEra สูงสุดที่มี X-Rare มีภาพ (eras.ts) · ไม่ครบ 3 สี = ชุดที่มีเท่าที่หาได้
+ */
 function useShowcase(): string[][] {
   return useMemo(() => {
-    const xr = db.all().filter((c) => isXRare(c) && cardArt(c.cardNo));
-    const pairs: string[][] = [];
-    for (let i = 0; i < xr.length; i += 2) pairs.push(xr.slice(i, i + 2).map((c) => c.cardNo));
-    return pairs.length > 0 ? pairs : [[db.all()[0]!.cardNo]];
+    const all = db.all().filter((c) => isXRare(c) && cardArt(c.cardNo) && !/-2$/.test(c.cardNo));
+    const top = Math.max(...all.map((c) => cardEra(c.cardNo)));
+    const pool = all.filter((c) => cardEra(c.cardNo) === top);
+    const sets: string[][] = [];
+    // สุ่มลำดับทุกครั้งที่เปิดหน้า (เจ้าของโปรเจกต์ 2026-12-22) · หน้าเว็บล้วน ไม่กระทบ engine
+    const left = [...pool];
+    for (let k = left.length - 1; k > 0; k--) {
+      const j = Math.floor(Math.random() * (k + 1));
+      [left[k], left[j]] = [left[j]!, left[k]!];
+    }
+    while (left.length > 0) {
+      const set: CardDef[] = [];
+      for (let i = 0; i < left.length && set.length < 3; ) {
+        const col = left[i]!.colors[0];
+        if (set.some((x) => x.colors[0] === col)) i++;
+        else set.push(...left.splice(i, 1));
+      }
+      if (set.length < 3 && sets.length > 0) break;
+      sets.push(set.map((c) => c.cardNo));
+    }
+    return sets.length > 0 ? sets : [[db.all()[0]!.cardNo]];
   }, []);
 }
 
@@ -70,20 +91,25 @@ function Showcase() {
     <div className="pointer-events-none absolute inset-y-0 right-0 w-[62%]">
       {shown.map((k) => {
         const pair = pairs[k]!;
+        // ใบกลาง (ด้านหน้า) = ใบแรก · ซ้าย/ขวาเอียงอยู่ด้านหลัง · แสงหลังการ์ดตามสีใบกลาง
         const glow = GLOW[db.get(pair[0]!).colors[0] ?? 'blue'] ?? GLOW.blue!;
+        const side = (no: string | undefined, pos: string, rot: string, delay: string) =>
+          no && (
+            <div className={`absolute top-[48%] ${pos} w-[min(19vw,40vh)] -translate-y-1/2`} style={{ animation: 'home-float 7s ease-in-out infinite', animationDelay: delay }}>
+              <CardArt cardNo={no} className={`w-full ${rot} opacity-90 shadow-[0_30px_60px_rgba(0,0,0,0.7)]`} />
+            </div>
+          );
         const on = k === i;
         return (
           <div key={k} className="absolute inset-0" style={{ animation: `${on ? 'showcase-in' : 'showcase-out'} 1s ease both` }}>
             {/* แสงหลังการ์ด */}
             <div className="absolute top-1/2 left-[55%] h-[70vh] w-[70vh] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl" style={{ background: `radial-gradient(circle, ${glow}66, transparent 65%)` }} />
-            {pair[1] && (
-              <div className="absolute top-[12%] left-[18%] w-[min(22vw,330px)]" style={{ animation: 'home-float 7s ease-in-out infinite', animationDelay: '-2s' }}>
-                <CardArt cardNo={pair[1]} className="w-full rotate-[-10deg] opacity-90 shadow-[0_30px_60px_rgba(0,0,0,0.7)]" />
-              </div>
-            )}
-            <div className="absolute top-[18%] left-[44%] w-[min(27vw,400px)]" style={{ animation: 'home-float 6s ease-in-out infinite' }}>
-              <CardArt cardNo={pair[0]!} className="w-full rotate-[6deg] shadow-[0_40px_80px_rgba(0,0,0,0.75)] ring-2 ring-white/20" />
-              <div className="absolute inset-0 rotate-[6deg] overflow-hidden rounded-xl">
+            {side(pair[1], 'left-[8%]', 'rotate-[-12deg]', '-2s')}
+            {side(pair[2], 'left-[62%]', 'rotate-[12deg]', '-4s')}
+            {/* ขนาดตามทั้งกว้างและสูงของจอ (จอสูง = การ์ดใหญ่ขึ้น) · กึ่งกลางแนวตั้ง (เจ้าของโปรเจกต์: จอสูงเหลือที่ว่างด้านล่าง) */}
+            <div className="absolute top-[47%] left-[33%] w-[min(24vw,50vh)] -translate-y-1/2" style={{ animation: 'home-float 6s ease-in-out infinite' }}>
+              <CardArt cardNo={pair[0]!} className="w-full shadow-[0_40px_80px_rgba(0,0,0,0.75)] ring-2 ring-white/20" />
+              <div className="absolute inset-0 overflow-hidden rounded-xl">
                 <div className="absolute inset-y-0 -left-1/2 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent" style={{ animation: 'home-sheen 5s ease-in-out infinite' }} />
               </div>
             </div>
@@ -485,6 +511,28 @@ function InstallSteps() {
   );
 }
 
+/** ปุ่มไอคอนในแถบมุมขวาบน: ทรงเดียวกันทุกปุ่ม */
+const BAR_BTN = 'relative mx-0.5 flex h-9 w-9 items-center justify-center rounded-full text-lg transition duration-150 hover:scale-110';
+/** สีประจำปุ่ม: ไอคอนสีนั้น · ชี้ = พื้นเรืองสีเดียวกัน */
+const BAR_TONE = {
+  indigo: 'text-indigo-300 bg-indigo-500/10 ring-1 ring-indigo-300/25 ring-inset hover:bg-indigo-500/30 hover:text-indigo-100 hover:shadow-[0_0_14px_rgba(129,140,248,0.55)]',
+  emerald: 'text-emerald-300 bg-emerald-500/10 ring-1 ring-emerald-300/25 ring-inset hover:bg-emerald-500/30 hover:text-emerald-100 hover:shadow-[0_0_14px_rgba(52,211,153,0.55)]',
+  rose: 'text-rose-300 bg-rose-500/10 ring-1 ring-rose-300/25 ring-inset hover:bg-rose-500/30 hover:text-rose-100 hover:shadow-[0_0_14px_rgba(251,113,133,0.55)]',
+  sky: 'text-sky-300 bg-sky-500/10 ring-1 ring-sky-300/25 ring-inset hover:bg-sky-500/30 hover:text-sky-100 hover:shadow-[0_0_14px_rgba(56,189,248,0.55)]',
+  amber: 'text-amber-300 bg-amber-500/10 ring-1 ring-amber-300/25 ring-inset hover:bg-amber-500/30 hover:text-amber-100 hover:shadow-[0_0_14px_rgba(252,211,77,0.55)]',
+} as const;
+/** ป้ายชื่อเมื่อชี้ (ใต้ปุ่ม) · ปุ่มที่ไม่แสดง (เช่น ยังไม่ล็อกอิน) = ไม่มีอะไร */
+function BarTip({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <span className="group relative flex">
+      {children}
+      <span className="pointer-events-none absolute top-full left-1/2 z-50 mt-2 -translate-x-1/2 rounded-md bg-slate-900/95 px-2 py-1 text-[11px] font-bold whitespace-nowrap text-slate-100 opacity-0 shadow-lg ring-1 ring-white/10 transition-opacity group-hover:opacity-100">
+        {label}
+      </span>
+    </span>
+  );
+}
+
 function InstallButton() {
   const { mode, install } = useInstall();
   const [help, setHelp] = useState(false);
@@ -497,7 +545,8 @@ function InstallButton() {
         className="flex h-10 items-center gap-1.5 rounded-full border border-yellow-300/60 bg-gradient-to-b from-amber-300 to-amber-600 px-4 text-sm font-black text-slate-950 shadow-[0_0_14px_rgba(250,204,21,0.45)] hover:brightness-110"
         title={t('ติดตั้งเป็นแอปบนเครื่องนี้')}
       >
-        ⬇ {t('ติดตั้งแอป')}
+        <Icon name="download" className="text-base" />
+        {t('ติดตั้งแอป')}
       </button>
       {help && (
         <div className="absolute top-12 right-0 z-50 w-72 rounded-xl border border-sky-300/40 bg-slate-950/95 p-4 text-sm text-slate-200 shadow-2xl">
@@ -553,53 +602,50 @@ export function Home() {
         </div>
       </div>
 
-      {/* มุมขวาบน */}
-      <div className="absolute top-5 right-6 flex items-center gap-2">
-        {/* เลขเวอร์ชัน (กดดู Changelog) */}
-        <VersionBadge />
-        {/* ช่องทางคอมมูนิตี้ (Discord) */}
-        <a
-          href={COMMUNITY_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex h-10 items-center gap-1.5 rounded-full border border-indigo-300/50 bg-indigo-500/20 px-3 text-xs font-bold text-indigo-100 hover:bg-indigo-500/35 hover:text-white"
-          title={t('เข้าร่วมคอมมูนิตี้ Discord')}
-        >
-          <Icon name="chat" className="text-base" />
-          Discord
-        </a>
-        <FriendsButton />
-        <ReportButton
-          label={t('แจ้งปัญหา')}
-          className="flex h-10 items-center gap-1.5 rounded-full border border-rose-300/50 bg-rose-500/15 px-3 text-xs font-bold text-rose-100 hover:bg-rose-500/30 hover:text-white"
-        />
+      {/* มุมขวาบน (เจ้าของโปรเจกต์ 2026-12-22: แถบกระจกไอคอนล้วน) · จุดสถานะเซิร์ฟเวอร์ + เลขเวอร์ชัน | Discord · เพื่อน · แจ้งปัญหา | เสียง · ตั้งค่า · ชี้ = ป้ายชื่อ */}
+      <div className="absolute top-5 right-6 flex items-center gap-3">
         <InstallButton />
-        <span
-          className={`rounded-full border px-3 py-1 text-xs font-bold ${
-            onlineAvailable ? 'border-emerald-300/40 bg-emerald-500/10 text-emerald-200' : 'border-slate-500/40 bg-black/40 text-slate-400'
-          }`}
-        >
-          {onlineAvailable ? t('● เซิร์ฟเวอร์พร้อม') : t('○ ออฟไลน์')}
-        </span>
-        <button
-          type="button"
-          onClick={() => {
-            setSfx({ on: !sound.on });
-            setSound(sfxSettings());
-          }}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-sky-300/40 bg-black/50 text-lg text-sky-100 hover:text-white"
-          title={t('เสียงประกอบ')}
-        >
-          {sound.on ? '🔊' : '🔇'}
-        </button>
-        <button
-          type="button"
-          onClick={() => setSettings(true)}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-sky-300/40 bg-black/50 text-sky-100 hover:text-white"
-          title={t('ตั้งค่า (กราฟิก / เสียง / การเล่น)')}
-        >
-          <Icon name="settings" />
-        </button>
+        {/* ขอบไล่สี ฟ้า → ม่วง → ชมพู (เจ้าของโปรเจกต์: แถบจืดไป ขอสีสัน) */}
+        <div className="rounded-full bg-gradient-to-r from-sky-400/70 via-violet-400/60 to-fuchsia-400/70 p-px shadow-[0_6px_24px_rgba(0,0,0,0.5),0_0_18px_rgba(139,92,246,0.25)]">
+        <div className="flex items-center gap-0.5 rounded-full bg-gradient-to-b from-slate-900/95 to-slate-950/95 p-1 pl-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+          <span
+            title={onlineAvailable ? t('● เซิร์ฟเวอร์พร้อม') : t('○ ออฟไลน์')}
+            className={`h-2 w-2 shrink-0 rounded-full ${onlineAvailable ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]' : 'bg-slate-500'}`}
+          />
+          <VersionBadge compact />
+          <span className="mx-1.5 h-6 w-px bg-gradient-to-b from-transparent via-white/25 to-transparent" />
+          <BarTip label="Discord">
+            <a href={COMMUNITY_URL} target="_blank" rel="noopener noreferrer" className={`${BAR_BTN} ${BAR_TONE.indigo}`} title={t('เข้าร่วมคอมมูนิตี้ Discord')}>
+              <Icon name="chat" />
+            </a>
+          </BarTip>
+          <BarTip label={t('เพื่อน')}>
+            <FriendsButton iconOnly className={`${BAR_BTN} ${BAR_TONE.emerald}`} />
+          </BarTip>
+          <BarTip label={t('แจ้งปัญหา')}>
+            <ReportButton className={`${BAR_BTN} ${BAR_TONE.rose}`} />
+          </BarTip>
+          <span className="mx-1.5 h-6 w-px bg-gradient-to-b from-transparent via-white/25 to-transparent" />
+          <BarTip label={t('เสียงประกอบ')}>
+            <button
+              type="button"
+              onClick={() => {
+                setSfx({ on: !sound.on });
+                setSound(sfxSettings());
+              }}
+              className={`${BAR_BTN} ${sound.on ? BAR_TONE.sky : 'text-slate-500 hover:bg-white/10'}`}
+              title={t('เสียงประกอบ')}
+            >
+              <Icon name={sound.on ? 'volume' : 'mute'} />
+            </button>
+          </BarTip>
+          <BarTip label={t('ตั้งค่า')}>
+            <button type="button" onClick={() => setSettings(true)} className={`${BAR_BTN} ${BAR_TONE.amber}`} title={t('ตั้งค่า (กราฟิก / เสียง / การเล่น)')}>
+              <Icon name="settings" />
+            </button>
+          </BarTip>
+        </div>
+        </div>
       </div>
 
       {solo && (

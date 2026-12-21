@@ -4,10 +4,12 @@ import { IMG } from '../assets';
 import { flyCoreIn } from '../motion';
 import { canMoveCore, canSelectCore, useGame, multiAssigned, multiCurrent } from '../store';
 import { beginCardDrag } from './DragGhost';
+import { heapLayout } from './coreHeap';
 
 interface CoreProps {
   coreId: string;
-  size?: 'sm' | 'md' | 'lg';
+  /** pick = แผงเลือก Core บนจอสัมผัส (CorePicker) */
+  size?: 'sm' | 'md' | 'lg' | 'pick';
   /** บนกระดาน: คลิกเพื่อเลือก และลากไปวางได้ (เฉพาะ Core ที่ย้ายได้ตอนนี้) */
   board?: boolean;
   /** ใน dialog: คลิกเพื่อสลับสถานะ */
@@ -18,7 +20,7 @@ interface CoreProps {
   noFlip?: boolean;
 }
 
-const SIZE = { sm: 'h-4 w-4', md: 'h-6 w-6', lg: 'h-8 w-8' };
+const SIZE = { sm: 'h-4 w-4', md: 'h-6 w-6', lg: 'h-8 w-8', pick: 'h-[var(--core-pick)] w-[var(--core-pick)]' };
 
 function CoreImpl({ coreId, size = 'md', board, onClick, mark: markProp, noFlip }: CoreProps) {
   const imgRef = useRef<HTMLImageElement>(null);
@@ -179,6 +181,34 @@ export function CoreRow({ cores, size, board, noFlip }: { cores: string[]; size?
 }
 
 const PX = { sm: 16, md: 24, lg: 32 } as const;
+
+/** กอง Core ที่กินพื้นที่ที่เหลือของช่อง (ไม่ดันช่องให้สูงขึ้น): คอร์เยอะ = ซ้อนกันให้พอดี · Soul Core อยู่บนสุดเสมอ */
+export function CoreHeap({ cores, size = 'md', board, rows = 1 }: { cores: string[]; size?: 'sm' | 'md'; board?: boolean; /** จองความสูงอย่างน้อยกี่แถว */ rows?: number }) {
+  const all = useGame((s) => s.state.cores);
+  const box = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState({ w: 112, h: 60 });
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const fit = () => setRoom((r) => (r.w === el.clientWidth && r.h === el.clientHeight ? r : { w: el.clientWidth, h: el.clientHeight }));
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const sorted = [...cores].sort((a, b) => Number(all[b]?.isSoul) - Number(all[a]?.isSoul));
+  const px = PX[size];
+  const { cols, dx, dy } = heapLayout(sorted.length, room.w, room.h, px);
+  return (
+    <div ref={box} data-crowded={dx < px || dy < px ? '' : undefined} className="relative min-w-0 flex-1 basis-0" style={{ minHeight: rows * (px + 2) - 2 }}>
+      {sorted.map((id, i) => (
+        <div key={id} className="absolute flex" style={{ left: (i % cols) * dx, top: Math.floor(i / cols) * dy, zIndex: all[id]?.isSoul ? sorted.length : i }}>
+          <Core coreId={id} size={size} board={board} />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /**
  * ถาด Core บนการ์ดในสนาม: สูงแถวเดียวเสมอ (Core เยอะ = ซ้อนกัน + ป้ายจำนวน) การ์ดจะไม่ถูกดัน

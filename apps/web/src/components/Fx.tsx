@@ -832,7 +832,8 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
   const rarity = (def.rarity ?? 'X').toUpperCase();
   // ธีมตามสีหลัก (แดง = ไฟ, ฟ้า = น้ำ) · สีอื่นใช้แถบความเร็ว + สะเก็ดไฟแบบเดิม
   const theme: CutInThemeName | null = idol ? 'idol' : (CUTIN_THEME[main] ?? null);
-  const ng = !ngFail && isNewGen() && hasCutIn3D(theme);
+  // Cut-in ใช้ฉาก NewGen ทั้งโหมด Legacy และ NewGen (เจ้าของโปรเจกต์ 2026-12-22) · ธีมที่ยังไม่มีฉาก 3 มิติ / สร้างไม่ได้ = ฉากเดิม
+  const ng = !ngFail && hasCutIn3D(theme);
   // dev (สนาม cutin กด C): เทียบภาพตัวละคร / ภาพวาดครึ่งบน / การ์ดเต็มใบ
   // ค่าเริ่มต้น = การ์ดเต็มใบทุกใบ (เจ้าของโปรเจกต์ 2026-12-19 · รวมใบที่มีภาพตัวละคร BS31-X01) · ภาพตัวละคร / ภาพวาดครึ่งบน = ตัวเลือกเทียบใน dev
   const cutMode = import.meta.env.DEV ? ((globalThis as { __cutinMode?: string }).__cutinMode ?? 'card') : 'card';

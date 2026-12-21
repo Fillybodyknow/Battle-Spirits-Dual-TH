@@ -8963,7 +8963,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       }
       if (zero.length > 0) s.bpZeroTurn = s.turn;
       // จำการ์ดที่ทำลาย (เอแคลร์-ชิฟฟอน: "ต่อสปิริตที่ถูกทำลาย 1 ตัว จั่ว 1 ใบ" = CountPer destroyedByThis · ผู้เล่นแจ้ง 86.8.4)
-      if (step.destroyAtZero || destroyOppAtZeroSource(s, db, me)) for (const id of zero) if (onField(ctx, id)) { destroyRecorded(ctx, item, id, me, { bySource: item.sourceId, effect: true }); }
+      if (step.destroyAtZero || destroyOppAtZeroSource(s, db, me)) destroyAllRecorded(ctx, item, zero.filter((id) => onField(ctx, id)), me, { bySource: item.sourceId, effect: true });
       exhaustAtZero(ctx, me, zero);
       return;
     }
@@ -11938,8 +11938,17 @@ function massToDeckBottom(ctx: Ctx, player: PlayerId, sources: string[] = []): v
   const { s, db } = ctx;
   const p = s.players[player];
   // การ์ดบนสนามที่ไม่รับผลเอฟเฟกต์ของการ์ดต้นเหตุ (ทาเคะนาชิ ฟอร์เทรส / Ultra Shield) อยู่ต่อ พร้อมเบรฟที่รวมร่าง (ผู้เล่นรายงาน 86.6.1: คิชูด็อก)
-  const staying = sources.length === 0 ? [] : p.field.filter((f) => sources.every((src) => effectBlocked(s, db, src, f)));
-  for (const f of staying) emitStatic(ctx, effectBlocker(s, db, sources[0]!, f));
+  const fromOpp = sources.length > 0 && sources.every((src) => s.cards[src]?.owner !== player);
+  // "จะไม่ถูกนำกลับขึ้นมือ/เด็คจากสนามโดยเอฟเฟกต์ของคู่แข่ง" (ชีลด์-โพลาร์แบร์ / ฮาคุไร ฯลฯ) ก็อยู่ต่อ (ผู้เล่นรายงาน 86.13.3: คิชูด็อก)
+  const srcType = sources[0] && s.cards[sources[0]] ? db.get(s.cards[sources[0]]!.cardNo).type : undefined;
+  const bounceSafe = (f: string) => (fromOpp ? bounceImmuneSource(s, db, f, srcType) : null);
+  const staying = sources.length === 0 ? [] : p.field.filter((f) => sources.every((src) => effectBlocked(s, db, src, f)) || !!bounceSafe(f));
+  for (const f of staying) {
+    const im = bounceSafe(f);
+    emitStatic(ctx, im && !sources.every((src) => effectBlocked(s, db, src, f)) ? im : effectBlocker(s, db, sources[0]!, f));
+  }
+  // ตรวจ "การ์ดในมือไม่รับผล" ก่อนถอดคอร์จากสนาม (ถอดก่อน = ผู้ให้ผลกลายเป็น Lv0 แล้วผลหาย · ผู้เล่นรายงาน 86.13.3)
+  const handSafe = fromOpp && handImmune(s, db, player);
   const savedField = p.field;
   p.field = p.field.filter((f) => !staying.includes(f));
   // Bunshin: สปิริตร่างแยกจะเข้าเด็ค = ถูกทิ้งแทน
@@ -11965,7 +11974,6 @@ function massToDeckBottom(ctx: Ctx, player: PlayerId, sources: string[] = []): v
     c.usedThisTurn = [];
   }
   // การ์ดในมือไม่รับผลเอฟเฟกต์ของคู่แข่ง (สมบัติลับแห่งจักรวรรดิทะเล ฯลฯ) และต้นเหตุเป็นการ์ดของคู่แข่ง = การ์ดในมืออยู่ต่อ (ผู้เล่นรายงาน 86.7.5: คิชูด็อก)
-  const handSafe = sources.length > 0 && sources.every((src) => s.cards[src]?.owner !== player) && handImmune(s, db, player);
   if (handSafe) emitStatic(ctx, staticSources(s, db, [player], 'handImmune'));
   // การ์ดนอกมือ (วางแสดง · กติกา 14 ข้อ 1) ไม่ใช่ "การ์ดในมือ" = อยู่ต่อ (ผู้เล่นรายงาน 86.11.1)
   const shownNow = s.shownCards ?? [];
@@ -12082,12 +12090,27 @@ function destroyRecorded(ctx: Ctx, item: QueuedEffect, cardId: string, by: Playe
   return false;
 }
 
+/**
+ * ทำลายหลายใบพร้อมกัน: จำสภาพทุกใบก่อนเริ่มทำลาย (แพนเจียถูกทำลายในชุดเดียวกัน = เน็กซัสยังนับเป็นสปิริต · ผู้เล่นรายงาน 86.13.3: เอแคลร์-ชิฟฟอน)
+ * ใบที่ "ไม่ถูกทำลาย" = ไม่นับ (เหมือน destroyRecorded)
+ */
+function destroyAllRecorded(ctx: Ctx, item: QueuedEffect, ids: string[], by: PlayerId, opts: Parameters<typeof destroyCard>[3]): void {
+  const recs = ids.map((id) => {
+    recordDestroyed(ctx, item, id);
+    return item.destroyedByThis![item.destroyedByThis!.length - 1]!;
+  });
+  ids.forEach((id, i) => {
+    if (!onField(ctx, id) || destroyCard(ctx, id, by, opts) === false) item.destroyedByThis = item.destroyedByThis!.filter((d) => d !== recs[i]);
+  });
+}
+
 /** จำการ์ดที่เอฟเฟกต์นี้ทำลาย (BP ก่อนออกจากสนาม) */
 function recordDestroyed(ctx: Ctx, item: QueuedEffect, cardId: string): void {
   const def = ctx.db.get(ctx.s.cards[cardId]!.cardNo);
   (item.destroyedByThis ??= []).push({
     bp: currentBp(ctx.s, ctx.db, cardId),
-    type: def.type,
+    // เน็กซัสที่ถือว่าเป็นสปิริต (แพนเจีย) = นับเป็นสปิริต (ผู้เล่นแจ้ง 86.13.3: เอแคลร์-ชิฟฟอนทำลายเน็กซัสที่เป็นสปิริตแล้วไม่ได้จั่ว)
+    type: def.type === 'nexus' && nexusSpiritOf(ctx.s, ctx.db, cardId) ? 'spirit' : def.type,
     opponent: ctx.s.cards[cardId]!.owner !== item.controller,
     symbols: cardSymbolTotal(ctx.s, ctx.db, cardId),
     id: cardId,

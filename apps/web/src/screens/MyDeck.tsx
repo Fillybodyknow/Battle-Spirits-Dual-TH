@@ -8,6 +8,7 @@ import { BAN_LABEL, BANLIST, validateDeck, type BanLevel } from '@bs/cards';
 import { BanBadge } from './DeckBuilder';
 import { CardDetail } from '../components/CardDetail';
 import { CASE_COLORS, DeckBox, autoKeyCards, keyCards } from '../components/DeckBox';
+import { DEFAULT_PICK, FIELD_THEMES, PICKABLE_FIELDS } from '../components/newgen/fieldThemes';
 import { decodeDeck, deckInfo, deckSizeOf, deleteMyDeck, encodeDeck, loadDeckAcc, loadMyDecks, moveMyDeck, newDeckId, saveDeckAcc, saveMyDeck, STARTER_DECKS, type DeckId } from '../decks';
 import { sfx } from '../sfx';
 import { db, duelNoBanlist, playableDecks, useGame } from '../store';
@@ -344,8 +345,13 @@ export function DeckDetail({ id, onDone, onCopied, foreign }: { id: DeckId; onDo
 
 // ---------------------------------------------------------------- ของตกแต่ง
 
+/** ภาพตัวอย่างสนามของแต่ละธีม (id ธีม → url) */
+const FIELD_THUMBS: Record<string, string> = Object.fromEntries(
+  Object.entries(import.meta.glob<string>('../../../../assets/images/app/fields/*.webp', { eager: true, import: 'default' })).map(([path, url]) => [path.split('/').pop()!.replace('.webp', ''), url]),
+);
+
 function Accessories({ id }: { id: DeckId }) {
-  const [tab, setTab] = useState<'case' | 'main'>('case');
+  const [tab, setTab] = useState<'case' | 'main' | 'field'>('case');
   const [acc, setAcc] = useState(() => loadDeckAcc(id));
   const [slot, setSlot] = useState(0);
   const update = (next: typeof acc) => {
@@ -381,10 +387,41 @@ function Accessories({ id }: { id: DeckId }) {
       <div className="flex shrink-0 flex-col gap-3">
         {tabBtn('case', t('กล่องเด็ค'))}
         {tabBtn('main', t('การ์ดเด่น 3 ใบ'))}
+        {tabBtn('field', t('สนาม'))}
         <p className="w-64 text-xs text-slate-400">{t('ของตกแต่งเก็บในเครื่องนี้ · เห็นในหน้าเด็คของฉันและห้องดวล')}</p>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-        {tab === 'case' ? (
+        {tab === 'field' ? (
+          <>
+            <div className="text-lg font-black text-white">{t('ธีมสนามของเด็คนี้')}</div>
+            <div className="flex flex-wrap gap-3">
+              {PICKABLE_FIELDS.map((f) => {
+                const th = FIELD_THEMES[f]!;
+                // ไม่ได้เลือก / ธีมที่ไม่มีแล้ว = แกรนด์โรโล
+                const sel = (acc.field && FIELD_THEMES[acc.field] ? acc.field : DEFAULT_PICK) === f;
+                const c = (v: readonly number[]) => `rgb(${v.map((x) => Math.round(x * 255)).join(',')})`;
+                return (
+                  <button
+                    key={f}
+                    type="button"
+                    data-field-pick={f}
+                    onClick={() => update({ ...acc, field: f === DEFAULT_PICK ? undefined : f })}
+                    className={`group relative flex h-28 w-48 flex-col justify-end overflow-hidden rounded-lg border-2 p-2 text-left transition hover:border-lime-300 ${sel ? 'border-lime-300' : 'border-white/15'}`}
+                    style={{ background: `linear-gradient(135deg, ${c(th.fog)} 0%, ${c(th.rail)} 55%, ${c(th.line)} 130%)` }}
+                  >
+                    {/* ภาพตัวอย่างสนาม (มุมบน) · assets/images/app/fields/<id>.webp */}
+                    {FIELD_THUMBS[th.id] && <img src={FIELD_THUMBS[th.id]} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-110" />}
+                    <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/85 to-transparent" />
+                    <span className="absolute inset-x-0 bottom-0 h-1" style={{ background: c(th.line), boxShadow: `0 0 10px ${c(th.line)}` }} />
+                    <span className="relative text-sm font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">{t(th.name)}</span>
+                    {sel && <span className="absolute -top-0 -left-0 z-10 flex h-7 w-7 items-center justify-center rounded-br-lg bg-lime-300 text-sm font-black text-slate-950">✓</span>}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-slate-400">{t('สนามแสดงในโหมดกราฟิก NewGen · ครึ่งสนามฝั่งเราใช้ธีมของเด็คเรา คู่แข่งก็เห็นธีมนี้ด้วยในเกมออนไลน์')}</p>
+          </>
+        ) : tab === 'case' ? (
           <>
             <div className="text-lg font-black text-white">{t('สีกล่องเด็ค')}</div>
             <div className="flex flex-wrap gap-3">

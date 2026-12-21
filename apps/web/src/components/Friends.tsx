@@ -45,7 +45,8 @@ function usePending() {
   return Object.keys(requests).length + Object.keys(invites).length;
 }
 
-export function FriendsButton({ className = '' }: { className?: string }) {
+/** iconOnly = ไอคอนอย่างเดียว ใช้ className เป็นทรงปุ่มทั้งหมด (แถบมุมขวาบนหน้าหลัก) */
+export function FriendsButton({ className = '', iconOnly = false }: { className?: string; iconOnly?: boolean }) {
   const [open, setOpen] = useState(false);
   const uid = useFriends((s) => s.uid);
   const pending = usePending();
@@ -55,12 +56,12 @@ export function FriendsButton({ className = '' }: { className?: string }) {
       <button
         type="button"
         onClick={() => (sfx('click'), setOpen(true))}
-        className={`relative flex h-10 items-center gap-1.5 rounded-full border border-emerald-300/50 bg-emerald-500/15 px-3 text-xs font-bold text-emerald-100 hover:bg-emerald-500/30 hover:text-white ${className}`}
+        className={iconOnly ? className : `relative flex h-10 items-center gap-1.5 rounded-full border border-emerald-300/50 bg-emerald-500/15 px-3 text-xs font-bold text-emerald-100 hover:bg-emerald-500/30 hover:text-white ${className}`}
         title={t('เพื่อน')}
       >
-        <Icon name="friends" className="text-base" />
-        {t('เพื่อน')}
-        {pending > 0 && <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-black text-white">{pending}</span>}
+        <Icon name="friends" className={iconOnly ? undefined : 'text-base'} />
+        {!iconOnly && t('เพื่อน')}
+        {pending > 0 && <span className={`absolute flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-black text-white ${iconOnly ? '-top-0.5 -right-0.5 ring-2 ring-slate-950' : '-top-1 -right-1'}`}>{pending}</span>}
       </button>
       {open && <FriendsPanel onClose={() => setOpen(false)} />}
     </>

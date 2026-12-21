@@ -1,10 +1,13 @@
 /**
  * สนามเป็นแผ่นหิน: เสีย Life 1 ดวง = หินแตกเพิ่ม 1 แนว (แตกตอนตัวเลขดาเมจขึ้น)
  * รอยแตกเดิมค่อย ๆ แยกกว้างขึ้นทุกครั้งที่เสีย Life (เห็นเหวมืดข้างใต้ ขอบหินรับแสง/เงา เศษหินตกในร่อง)
- * Life เหลือไม่ถึง 2 = ก้นเหวเรืองแดงเต้นเป็นจังหวะ · ได้ Life คืน = รอยแตกหุบกลับ
+ * Life เหลือไม่ถึง 2 = ก้นเหวเรืองแดงเต้นเป็นจังหวะ · ได้ Life คืน = รอยแตกยังอยู่ตลอดเกม (เจ้าของโปรเจกต์กำหนด 2026-12-21 · fieldDamage.ts)
+ * NewGen: พื้นอารีนาวาดความเสียหายของแต่ละธีมเอง (newgen/arenaDamage.ts) · ไฟล์นี้แค่บอกจังหวะที่ไลฟ์ลด (damagePending) + ภาพสำรอง
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PlayerId } from '@bs/engine';
+import { damagePending, fieldHits } from '../fieldDamage';
+import { isNewGen } from '../gfx';
 import { useGame } from '../store';
 import { useShownLife } from './useHeld';
 
@@ -174,13 +177,22 @@ function along(f: Fault, s: number): { p: Pt; nrm: Pt; taper: number } {
 }
 
 export function FieldCracks({ player, top }: { player: PlayerId; top?: boolean }) {
-  const initial = useGame((s) => s.state.config.initialLife);
   const life = useShownLife(player);
-  const lost = Math.max(0, Math.min(SPOTS.length, initial - life));
-  const pinch = life < 2;
+  const now = useGame((s) => s.state.players[player].life.length);
+  const hits = useGame((s) => fieldHits(s.state, player));
+  const pending = Math.max(0, life - now);
+  useLayoutEffect(() => {
+    damagePending[player] = pending > 0;
+    return () => {
+      damagePending[player] = false;
+    };
+  }, [player, pending]);
+  // ความเสียหายสะสม (ไม่นับที่ระเบิดดาเมจยังไม่ขึ้น) · คงอยู่แม้ได้ไลฟ์คืน
+  const lost = Math.max(0, Math.min(SPOTS.length, hits.length - pending));
+  const pinch = hits.slice(0, lost).some((h) => h.sev > 0.8);
   const faults = useMemo(() => SPOTS.map(([x, y, a], i) => makeFault((player === 'p1' ? 101 : 211) + i * 977, x, y, a)), [player]);
   const widths = useTween(
-    faults.map((_, i) => spread(i, lost)),
+    faults.map((_, i) => spread(i, lost) * (0.7 + 0.8 * (hits[i]?.sev ?? 0))),
     900,
   );
   // แนวที่เพิ่งแตก (ไม่นับที่มีอยู่แล้วตอนเปิดหน้า): แสงวาบ + สนามสั่น
@@ -190,10 +202,11 @@ export function FieldCracks({ player, top }: { player: PlayerId; top?: boolean }
   useEffect(() => {
     if (lost > seen.current) {
       setFresh(lost - 1);
-      svgRef.current?.closest('[data-mat]')?.animate(
-        [{ translate: '0 0' }, { translate: '-6px 3px' }, { translate: '5px -3px' }, { translate: '-3px 2px' }, { translate: '2px -1px' }, { translate: '0 0' }],
-        { duration: 380, easing: 'ease-out' },
-      );
+      // ยิ่งไลฟ์เหลือน้อย สนามยิ่งสั่นแรง (NewGen: จอสั่นจากฉากดาเมจ + เศษกระเด็นแทน)
+      const k = 0.7 + 1.1 * (hits[lost - 1]?.sev ?? 0);
+      const at = (x: number, y: number) => ({ translate: `${f1(x * k)}px ${f1(y * k)}px` });
+      if (!isNewGen())
+        svgRef.current?.closest('[data-mat]')?.animate([at(0, 0), at(-6, 3), at(5, -3), at(-3, 2), at(2, -1), at(0, 0)], { duration: 380, easing: 'ease-out' });
       const t = setTimeout(() => setFresh(null), 800);
       seen.current = lost;
       return () => clearTimeout(t);

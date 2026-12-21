@@ -18,7 +18,7 @@ import { DrawPrompt } from './components/DrawPrompt';
 import { MulliganPrompt } from './components/MulliganPrompt';
 import { TutorialOverlay } from './tutorial/TutorialOverlay';
 import { Icon } from './components/Icon';
-import { usePortraitPhone } from './touch';
+import { isCoarsePointer, usePortraitPhone } from './touch';
 import { probeGfx, useGfx } from './gfx';
 import { FpsMeter, SettingsDialog } from './components/SettingsDialog';
 import { CoreDragGhost, DragGhost } from './components/DragGhost';
@@ -260,10 +260,12 @@ export function App() {
   useBgmDirector();
   // ต้องล็อกอินก่อนเข้าเกม: เปิดแอปเริ่มที่หน้าไตเติลเสมอ · ออกจากระบบ = กลับหน้าไตเติล
   const user = useAccount((s) => s.user);
-  const [entered, setEntered] = useState(false);
+  // /?fieldtest (dev / build ทดสอบเท่านั้น): ข้ามหน้าไตเติล
+  const fieldTest = !!(import.meta.env.DEV || import.meta.env.VITE_PERF_HOOKS) && new URLSearchParams(location.search).has('fieldtest');
+  const [entered, setEntered] = useState(fieldTest);
   useEffect(() => {
-    if (!user) setEntered(false);
-  }, [user]);
+    if (!user && !fieldTest) setEntered(false);
+  }, [user, fieldTest]);
   const gated = !entered || !user;
   // มือถือแนวนอน: กระดานเกมต้องการความสูง 860 ส่วนหน้าเมนูใช้น้อยกว่า (ย่อน้อยลง ปุ่ม/ตัวหนังสือใหญ่ขึ้น)
   useEffect(() => {
@@ -347,7 +349,7 @@ function GfxNotice() {
 /** ย่อได้ต่ำสุดตามตั้งค่า "ขนาดกระดาน" (ย่อถึงแล้วยังไม่พอ = เลื่อนดู) */
 const BOARD_MIN_SCALE = { auto: 0.8, large: 1, fit: 0.6 } as const;
 
-function BoardFit({ children }: { children: React.ReactNode }) {
+function BoardFit({ children, wide }: { children: React.ReactNode; /** กระดานถูกย่อตามความสูง = ขยายความกว้างชดเชย (เต็มพื้นที่เท่าเดิม) */ wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState({ scale: 1, lost: 0 });
   const minScale = BOARD_MIN_SCALE[usePrefs((p) => p.boardScale)] ?? 0.8;
@@ -357,7 +359,11 @@ function BoardFit({ children }: { children: React.ReactNode }) {
     if (!el || !main) return;
     const measure = () => {
       // ความสูงจริงของกระดาน (ไม่นับ transform) เทียบกับพื้นที่ที่เหลือใน main หลังหักแถบบน/ล่าง
-      const natural = el.offsetHeight;
+      // โซนเน็กซัสที่ยืด (เน็กซัสหลายใบ): ไม่นับส่วนที่ยืด = ไม่ย่อทั้งกระดาน (การ์ดอื่นขนาดเท่าเดิม · เลื่อนจอดูแถวล่างแทน · เจ้าของโปรเจกต์ 2026-12-21)
+      const extra = [...el.querySelectorAll<HTMLElement>('[data-fit-extra]')].reduce((n, x) => n + Math.max(0, x.offsetHeight - Number(x.dataset.fitExtra)), 0);
+      const natural = el.offsetHeight - extra;
+      // จุดหมุนของการเอียงกระดานไม่เลื่อนตามส่วนที่ยืด (เลื่อน = การ์ดทุกใบบนจอเล็ก/ใหญ่ขึ้นตามมุมมอง)
+      el.style.setProperty('--fit-extra', `${extra}px`);
       const others = [...main.children].filter((c) => c !== el).reduce((n, c) => n + (c as HTMLElement).offsetHeight, 0);
       const gaps = parseFloat(getComputedStyle(main).rowGap || '0') * Math.max(0, main.children.length - 1);
       const avail = main.clientHeight - others - gaps;
@@ -375,7 +381,7 @@ function BoardFit({ children }: { children: React.ReactNode }) {
       ref={ref}
       data-board-fit={fit.scale}
       className="flex flex-1 flex-col"
-      style={fit.scale < 1 ? { transform: `scale(${fit.scale})`, transformOrigin: '50% 0', marginBottom: -fit.lost } : undefined}
+      style={fit.scale < 1 ? { transform: `scale(${fit.scale})`, transformOrigin: '50% 0', marginBottom: -fit.lost, ...(wide ? { width: `${100 / fit.scale}%`, marginLeft: `${(100 - 100 / fit.scale) / 2}%` } : {}) } : undefined}
     >
       {children}
     </div>
@@ -383,6 +389,9 @@ function BoardFit({ children }: { children: React.ReactNode }) {
 }
 
 function GameScreen() {
+  // ตั้งค่า → ความกว้างสนาม (คอมเท่านั้น) · จอสัมผัส = กว้างเท่าเดิม (index.html ย่อหน้าให้พอดีอยู่แล้ว)
+  const wideBoard = usePrefs((p) => p.wideBoard);
+  const wide = wideBoard && !isCoarsePointer();
   const [inspector, setInspector] = useState(true);
   // โหมดลดเอฟเฟกต์อัตโนมัติ: วัดเฟรมเรตบนกระดานหลังฉากเปิดเกม/แอนิเมชันจบ
   const settled = useGame((s) => !s.fx.some((f) => f.kind === 'intro') && !(s.pregame && !s.pregame.chosen));
@@ -420,12 +429,12 @@ function GameScreen() {
       <div className="relative z-[1] flex min-w-0 flex-1 flex-col">
         <Toolbar extra={docked ? <CornerButtons inspector={inspector} setInspector={setInspector} inline /> : undefined} />
         {/* สนามการ์ดเยอะจนกระดานสูงเกินจอ = เลื่อนได้ แต่ซ่อนแถบ scroll (เส้นยาวด้านขวาทำให้เสียบรรยากาศ · ผู้เล่นรายงาน) */}
-        <main data-game-main className="mx-auto flex min-h-0 w-full max-w-[1380px] flex-1 flex-col gap-1.5 no-scrollbar overflow-y-auto px-3 pt-0 pb-0">
+        <main data-game-main className={`mx-auto flex min-h-0 w-full ${wide ? 'max-w-[min(1760px,95%)]' : 'max-w-[1380px]'} flex-1 flex-col gap-1.5 no-scrollbar overflow-x-hidden overflow-y-auto px-3 pt-0 pb-0`}>
           {/* เว้นที่ให้มือคู่แข่งแบบพัดที่ลอยอยู่ขอบบน · 1VS1: พัดคู่แข่งเลื่อนขึ้นจนเห็นแค่ขอบล่างของหลังการ์ด (จำนวนการ์ดอยู่ที่ป้ายชื่อ) → เว้นน้อยลง กระดานใหญ่ขึ้น (ผู้เล่นรายงาน: จอเตี้ยกระดานเล็ก) */}
           <div className={`${topTeam ? 'h-[56px]' : 'h-[22px]'} shrink-0`} />
           {/* โต๊ะ: สนามสองฝั่ง + แถบกลาง เอียงเป็นระนาบเดียว (ตั้งค่า → กราฟิก → เอียงกระดาน) */}
           {/* data-shake = ชั้นที่จอสั่น (แยกจาก main ที่ซูมกระแทก: แอนิเมชันสองตัวคนละ element → การ์ดจอทำแทนได้ทั้งคู่ ไม่ต้องวาดกระดานใหม่ทุกเฟรม) */}
-          <BoardFit>
+          <BoardFit wide={wide}>
           <div data-shake className="flex flex-1 flex-col">
             <div className={`board-tilt flex flex-1 flex-col gap-1.5 ${tilt ? 'tilted' : ''}`}>
               <PlayerMat player={top} top />

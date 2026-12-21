@@ -264,7 +264,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   const fieldPool = quickAb && !soulQuick && (quickAb.anyCores || quickAnyCores(state, db, player)) ? p.field.flatMap((id) => state.cards[id]!.cores) : quickAb && !soulQuick ? quickExtraCores(state, db, player) : [];
   // BS27 ไวท์ไรเดอร์: จ่ายด้วยคอร์ในรีเสิร์ฟของคู่แข่งได้ (ไม่ใช่โซลคอร์) = ใช้ของคู่แข่งก่อน
   const oppPool =
-    kind === 'summon' && !braveOnto && !fromTrash && !quickAb && oppReservePaySource(state, db, player, cardId)
+    kind === 'summon' && !fromTrash && !quickAb && oppReservePaySource(state, db, player, cardId)
       ? state.players[player === 'p1' ? 'p2' : 'p1'].reserve.filter((id) => !state.cores[id]!.isSoul)
       : [];
   // รีเสิร์ฟก่อน แล้วค่อยคอร์ส่วนเกินบนสนาม (ไม่พอแค่รีเสิร์ฟ = ดึงจากสนามให้เอง)

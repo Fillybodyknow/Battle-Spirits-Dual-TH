@@ -475,6 +475,9 @@ export const BOARD: Record<string, string> = {
   'การ์ดใต้ ×{n}': 'Under ×{n}',
   'อยู่ใต้ {name}': 'Under {name}',
   'กลับไปดูการ์ดบนสนาม': 'Back to the card on the field',
+  '· เลือก {n}/{all}': '· {n}/{all} selected',
   "ผู้รวมร่างฝั่งขวาของอิมาจินนี้คือการ์ดใบแรกของแถว": "This imagine's right host is the first card of the row",
   "ขวา = ใบแรก": "Right = first",
+  'คอสต์ Accel: ลดจาก {from} เหลือ {to}': 'Accel cost: reduced from {from} to {to}',
+  'คอสต์ Accel {n}': 'Accel cost {n}',
 };
