@@ -65,3 +65,27 @@ describe('ปิง: การแตะหน้าจอ (AfkWatch)', () => {
     stop();
   });
 });
+
+describe('watchInput: ขยับเมาส์นับว่ายังเล่นอยู่ (ผู้เล่นแจ้ง 86.13.3)', () => {
+  beforeEach(() => vi.stubGlobal('window', new EventTarget()));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('ขยับจริง = นับ · เมาส์อยู่กับที่ (เบราว์เซอร์ส่ง pointermove เองตอนภาพขยับ) = ไม่นับ · เลิกฟังแล้วไม่นับ', async () => {
+    const { watchInput } = await import('./net');
+    let n = 0;
+    const stop = watchInput(() => n++);
+    const move = (x: number, y: number) => window.dispatchEvent(Object.assign(new Event('pointermove'), { screenX: x, screenY: y }));
+    move(100, 100);
+    move(100, 100);
+    move(103, 101);
+    expect(n).toBe(0);
+    move(130, 100);
+    expect(n).toBe(1);
+    window.dispatchEvent(new Event('pointerdown'));
+    expect(n).toBe(2);
+    stop();
+    move(300, 300);
+    window.dispatchEvent(new Event('pointerdown'));
+    expect(n).toBe(2);
+  });
+});

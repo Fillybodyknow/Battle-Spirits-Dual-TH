@@ -5,7 +5,7 @@
  * - ลูปวาดเรียก frame(t) ทุกเฟรมขณะแท็บเปิดอยู่ · frame คืน false = ฉากไม่เปลี่ยน ข้ามการวาดเฟรมนั้น (ประหยัดแบต)
  */
 import type * as THREE_NS from "three";
-import { markNewGenFailed } from "../../gfx";
+import { markNewGenFailed, resScale } from "../../gfx";
 
 export type Three = typeof THREE_NS;
 
@@ -26,8 +26,15 @@ export function effectivePixelRatio(host?: Element | null): number {
   // (k ข้างบน = 1) → ต้องคูณ zoom เอง ไม่งั้นแคนวาสใหญ่กว่าจอจริงราว 1.6 เท่า (vivo: 3808 แทน 2392 px = FPS ตกเหลือ ~37)
   const z = parseFloat(document.documentElement.style.zoom || '1');
   const zoom = z > 0 && z <= 1 ? z : 1;
-  return Math.max(0.75, Math.min(2, dpr * vv * k * zoom));
+  // เครื่องช้า: ลดความละเอียดตาม resScale (gfx.ts) · มีผลภายใน ~1.5 วิ (layout ตรวจซ้ำ)
+  return Math.max(0.75, Math.min(2, dpr * vv * k * zoom)) * resScale();
 }
+
+/**
+ * จอเร็วกว่า 60 Hz: วาดทุก ๆ N เฟรมของจอ (144 → 72, 240 → 60 · 75/90 = ทุกเฟรม) · หารลงตัวเสมอ = จังหวะสม่ำเสมอ ไม่กระตุก
+ * dt = ช่วงห่างระหว่างเฟรมของจอ (ค่ากลางที่วัดได้)
+ */
+export const frameStride = (dt: number): number => Math.max(1, Math.floor(1000 / 60 / dt + 0.1));
 
 export type Stage = {
   THREE: Three;
@@ -105,12 +112,13 @@ function sharedRenderer(THREE: Three) {
 /**
  * สร้างแคนวาสใน host (ขนาดเท่า host · ตาม resize เอง) แล้วเริ่มลูปวาด
  * frame(t, stage): อัปเดตฉาก · คืน true = ต้องวาดเฟรมนี้
+ * จอเร็วกว่า 60 Hz = วาดไม่ทุกเฟรม (frameStride) ยกเว้น opts.everyFrame
  * opts.shared: ใช้ตัววาดร่วม (ชั้นฉากที่มีได้หลายชั้น) · ไม่ใส่ = context ของตัวเอง (กระดาน)
  */
 export async function createStage(
   host: HTMLElement,
   frame: (t: number, st: Stage) => boolean,
-  opts: { shared?: boolean; camera?: THREE_NS.Camera } = {},
+  opts: { shared?: boolean; camera?: THREE_NS.Camera; /** วาดทุกเฟรมของจอ (ชั้นที่ต้องขยับพร้อม DOM: กระดาน / FxMirror) */ everyFrame?: boolean } = {},
 ): Promise<Stage | null> {
   let THREE: Three;
   try {
@@ -162,8 +170,8 @@ export async function createStage(
 
   let ratioCheck = 0;
   const layout = (t: number) => {
-    // อัตราพิกเซลเปลี่ยน (หมุนจอ / ซูม / ย่อกระดาน) ตรวจทุก ~0.5 วิ
-    if (t - ratioCheck > 500) {
+    // อัตราพิกเซลเปลี่ยน (หมุนจอ / ซูม / ย่อกระดาน) ตรวจทุก ~1.5 วิ (การอ่าน = บังคับคำนวณเลย์เอาต์)
+    if (t - ratioCheck > 1500 || host.clientWidth !== st.W) {
       ratioCheck = t;
       const r = effectivePixelRatio(host);
       if (Math.abs(r - dprNow) > 0.05) {
@@ -216,10 +224,23 @@ export async function createStage(
   let raf = 0;
   let alive = true;
   let lost = false;
+  let prevT = 0;
+  let tickN = 0;
+  let stride = 1;
+  let gaps: number[] = [];
   const loop = (t: number) => {
     if (!alive) return;
     raf = requestAnimationFrame(loop);
     if (lost || document.hidden) return;
+    if (!opts.everyFrame) {
+      if (prevT) gaps.push(t - prevT);
+      prevT = t;
+      if (gaps.length >= 20) {
+        stride = frameStride(Math.max(1, gaps.sort((a, b) => a - b)[10]!));
+        gaps = [];
+      }
+      if (++tickN % stride !== 0) return;
+    }
     const resized = layout(t);
     if (frame(t, st) || resized) draw();
   };

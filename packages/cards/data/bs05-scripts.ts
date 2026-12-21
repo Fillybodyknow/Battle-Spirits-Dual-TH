@@ -398,7 +398,7 @@ export const BS05_SCRIPTS: Record<string, CardScript> = {
       on: 'oppAttackStepStart',
       levels: [2],
       steps: [
-        may('ย้าย Soul Core ไปสปิริตเรา: ในเทิร์นนี้การ์ดที่มีเจ็มตั้งแต่ 2 เม็ดถือว่ามีเจ็ม 0', [{ do: 'soulToAlly' }, { do: 'symbolsZeroThisTurn', minSymbols: 2 }], {
+        may('ย้าย Soul Core ไปสปิริตเรา: ในเทิร์นนี้ สปิริต/อัลติเมทของทั้งสองฝ่าย (รวมของเรา) ที่มีเจ็มตั้งแต่ 2 เม็ดถือว่ามีเจ็ม 0', [{ do: 'soulToAlly' }, { do: 'symbolsZeroThisTurn', minSymbols: 2 }], {
           all: [soulOnSelf, { alliesAtLeast: 1 }],
         }),
       ],

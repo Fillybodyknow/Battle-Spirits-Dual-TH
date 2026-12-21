@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
-import { resetGfx, setComfort, setEffect, setQuality, useGfx, type Quality } from '../gfx';
+import { resetGfx, resScale, setComfort, setEffect, setQuality, useGfx, type Quality } from '../gfx';
 import { setSfx, sfx, sfxSettings } from '../sfx';
 import { bgmSettings, hasBgm, setBgmSettings } from '../bgm';
 import { useGame, type CutInMode } from '../store';
@@ -422,7 +422,7 @@ export function SettingsDialog({ onClose, playExtra }: { onClose: () => void; pl
 
 /** ตัวนับ FPS (ตั้งค่า → กราฟิก → แสดง FPS) */
 export function FpsMeter() {
-  const { settings } = useGfx();
+  const { settings, newgen } = useGfx();
   const [fps, setFps] = useState<number | null>(null);
   useEffect(() => {
     if (!settings.showFps) return;
@@ -449,6 +449,7 @@ export function FpsMeter() {
       }`}
     >
       {fps} FPS
+      {newgen && resScale() < 1 ? ` · ${Math.round(resScale() * 100)}%` : ''}
     </div>
   );
 }

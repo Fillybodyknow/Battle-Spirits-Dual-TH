@@ -8,6 +8,7 @@ import { exitReplay, isFxBlocking, replaySeek, replaySet, replayStep, useGame } 
 import { PHASES, playerLabel } from '../format';
 import { Icon } from './Icon';
 import { t } from '../i18n';
+import { formatClock } from '../online/clock';
 
 const GAP: Record<1 | 2 | 4, number> = { 1: 700, 2: 250, 4: 40 };
 
@@ -83,6 +84,7 @@ export function ReplayBar() {
       <span className="w-16 shrink-0 text-center text-xs text-slate-400">
         {replay.index}/{total}
       </span>
+      <ThinkTime />
       <button
         type="button"
         className={`${BTN} ${replay.reveal ? 'bg-amber-600/80 hover:bg-amber-500' : ''}`}
@@ -97,5 +99,31 @@ export function ReplayBar() {
         {t('ออก')}
       </button>
     </div>
+  );
+}
+
+/**
+ * เวลาที่ผู้เล่นใช้คิดก่อนกด action ที่เพิ่งเล่นไป (ผู้เล่นขอ 2026-12-20 · มาจาก _t ของนาฬิกาจับเวลา)
+ * เกมที่ไม่ได้จับเวลา = ไม่แสดง · นาฬิกาที่เหลือของแต่ละฝั่งอยู่บนป้ายชื่อ (ClockBadge)
+ */
+function ThinkTime() {
+  const last = useGame((s) => (s.replay?.times && s.replay.index > 0 ? s.replay.times[s.replay.index - 1] : null));
+  const timed = useGame((s) => !!s.replay?.times);
+  if (!timed) return null;
+  const sec = last ? last.spent / 1000 : 0;
+  const text = !last || !last.player ? '–' : sec < 1 ? t('<1 วิ') : sec < 60 ? t('{n} วิ', { n: Math.round(sec) }) : formatClock(last.spent);
+  return (
+    <span
+      data-replay-think
+      className={`flex max-w-44 shrink-0 items-center justify-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-bold tabular-nums ${sec >= 30 ? 'bg-amber-500/20 text-amber-200' : 'bg-slate-800/80 text-slate-200'}`}
+      title={last?.player ? t('{player} ใช้เวลาคิด {time} ก่อน action นี้', { player: playerLabel(last.player), time: text }) : t('เวลาที่ใช้คิดก่อน action ล่าสุด')}
+    >
+      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 opacity-70" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+        <circle cx="12" cy="13" r="8" />
+        <path d="M12 9v4l2.5 2M9 3h6" />
+      </svg>
+      {last?.player && <span className="truncate">{playerLabel(last.player)}</span>}
+      <span>{text}</span>
+    </span>
   );
 }

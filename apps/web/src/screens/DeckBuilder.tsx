@@ -87,6 +87,8 @@ export function DeckBuilder() {
   }, [draft.entries]);
   const fl = useCardFilters(allCards, nameCounts, limitOf);
   const pool = fl.pool;
+  // คลังการ์ด: วาดเฉพาะแถวที่อยู่บนจอ (มีได้ 2,500+ ใบ · วัดบน iPad 2026-12-21: วาดครบทุกใบ = ค้าง 4–5 วิทุกครั้งที่เลื่อน)
+  const poolScroll = useRef<HTMLDivElement>(null);
 
   // ---------------- ลากการ์ด (เมาส์และนิ้ว: pointer events)
   // คลัง → เด็ค = ใส่, เด็ค → ออกนอกเด็ค = เอาออก · นิ้วต้องลากแนวนอน (แนวตั้ง = เลื่อนรายการ)
@@ -215,6 +217,35 @@ export function DeckBuilder() {
   };
 
 
+  /** ใบในคลังการ์ด (PoolGrid เรียกเฉพาะใบที่อยู่บนจอ) */
+  const renderPoolCard = (c: (typeof pool)[number]) => {
+                const n = countOf(c.name);
+                const lim = limitOf(c.name);
+                const full = n >= lim;
+                const ban = BANLIST.cards[deckName(c.name)];
+                const r = rarityOf(c.rarity);
+                return (
+                  <button
+                    key={c.cardNo}
+                    type="button"
+                    onPointerDown={(e) => !full && startPress(e, c.cardNo, 'pool')}
+                    onClick={() => pick(c.cardNo)}
+                    className={`relative touch-pan-y rounded-md transition ${full ? 'opacity-40' : 'hover:-translate-y-0.5'} ${focus === c.cardNo ? 'ring-2 ring-yellow-300' : ''}`}
+                    // ใบที่อยู่นอกจอ = เบราว์เซอร์ข้ามการจัดวาง/วาด (รายการมีได้หลายพันใบ)
+                    title={ban !== undefined ? `${cardName(c)} · Banlist: ${tr(BAN_LABEL[ban])}` : full ? t('{name} ครบ {max} ใบแล้ว', { name: cardName(c), max: limText(lim) }) : cardName(c)}
+                  >
+                    <CardArt thumb cardNo={c.cardNo} className="pointer-events-none aspect-[0.686] w-full" />
+                    {r && <span className={`absolute top-0.5 right-0.5 rounded px-1 text-[9px] leading-tight font-black ${RARITY_BADGE[r.rank]}`}>{r.code}</span>}
+                    {ban !== undefined && <BanBadge level={ban} className={`absolute right-0.5 ${r ? 'top-5' : 'top-0.5'}`} />}
+                    {n > 0 && (
+                      <span className="absolute -right-1 -bottom-1 rounded-full bg-slate-950 px-1.5 text-xs font-black text-yellow-300 ring-1 ring-yellow-300/60">
+                        {n}/{limText(lim)}
+                      </span>
+                    )}
+                  </button>
+                );
+  };
+
   return (
     <div className="game-bg relative flex h-screen min-w-[1200px] flex-col overflow-hidden">
       {/* ---------------- แถบบน: ชื่อเด็ค / บันทึก (เลือก/สร้าง/คัดลอกเด็คทำที่หน้าเด็คของฉัน) */}
@@ -322,7 +353,7 @@ export function DeckBuilder() {
                     }`}
                     title={cardName(db.get(cardNo))}
                   >
-                    <CardArt cardNo={cardNo} foil={foil} className="pointer-events-none aspect-[0.686] w-full" />
+                    <CardArt thumb cardNo={cardNo} foil={foil} className="pointer-events-none aspect-[0.686] w-full" />
                     {BANLIST.cards[deckName(db.get(cardNo).name)] !== undefined && (
                       <BanBadge level={BANLIST.cards[deckName(db.get(cardNo).name)]!} className="absolute top-0.5 right-0.5" />
                     )}
@@ -340,7 +371,7 @@ export function DeckBuilder() {
         >
           <FilterBar fl={fl} />
           {fl.open && <FilterPanel fl={fl} />}
-          <div className={`min-h-0 flex-1 overflow-y-auto pr-1 ${fl.open ? 'hidden' : ''}`}>
+          <div ref={poolScroll} className={`min-h-0 flex-1 overflow-y-auto pr-1 ${fl.open ? 'hidden' : ''}`}>
             {pool.length === 0 && (
               <div className="flex flex-col items-center gap-2 py-10 text-sm text-slate-400">
                 {t('ไม่พบการ์ดที่ตรงกับตัวกรอง')}
@@ -349,34 +380,7 @@ export function DeckBuilder() {
                 </button>
               </div>
             )}
-            <div className="grid grid-cols-4 gap-1.5">
-              {pool.map((c) => {
-                const n = countOf(c.name);
-                const lim = limitOf(c.name);
-                const full = n >= lim;
-                const ban = BANLIST.cards[deckName(c.name)];
-                const r = rarityOf(c.rarity);
-                return (
-                  <button
-                    key={c.cardNo}
-                    type="button"
-                    onPointerDown={(e) => !full && startPress(e, c.cardNo, 'pool')}
-                    onClick={() => pick(c.cardNo)}
-                    className={`relative touch-pan-y rounded-md transition ${full ? 'opacity-40' : 'hover:-translate-y-0.5'} ${focus === c.cardNo ? 'ring-2 ring-yellow-300' : ''}`}
-                    title={ban !== undefined ? `${cardName(c)} · Banlist: ${tr(BAN_LABEL[ban])}` : full ? t('{name} ครบ {max} ใบแล้ว', { name: cardName(c), max: limText(lim) }) : cardName(c)}
-                  >
-                    <CardArt cardNo={c.cardNo} className="pointer-events-none aspect-[0.686] w-full" />
-                    {r && <span className={`absolute top-0.5 right-0.5 rounded px-1 text-[9px] leading-tight font-black ${RARITY_BADGE[r.rank]}`}>{r.code}</span>}
-                    {ban !== undefined && <BanBadge level={ban} className={`absolute right-0.5 ${r ? 'top-5' : 'top-0.5'}`} />}
-                    {n > 0 && (
-                      <span className="absolute -right-1 -bottom-1 rounded-full bg-slate-950 px-1.5 text-xs font-black text-yellow-300 ring-1 ring-yellow-300/60">
-                        {n}/{limText(lim)}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+            <PoolGrid count={pool.length} scroll={poolScroll} render={(i) => renderPoolCard(pool[i]!)} />
           </div>
         </aside>
       </div>
@@ -400,6 +404,70 @@ export function DeckBuilder() {
           {toast}
         </div>
       )}
+    </div>
+  );
+}
+
+const POOL_COLS = 4;
+/** gap-1.5 = 6px */
+const POOL_GAP = 6;
+/** สัดส่วนการ์ด (กว้าง/สูง) เท่ากับ aspect-[0.686] ของ CardArt */
+const CARD_ASPECT = 0.686;
+
+/**
+ * รายการการ์ดแบบตาราง cols คอลัมน์ ที่วาดเฉพาะแถวที่อยู่ในกรอบเลื่อน (+ เผื่อบน/ล่าง)
+ * ความสูงแถวคำนวณจากความกว้างจริงของตาราง (การ์ดสัดส่วนคงที่) · คืนช่วงใบที่ต้องวาด + ระยะเลื่อนลงของแถวแรก + ความสูงรวม
+ */
+function useGridWindow(scroll: React.RefObject<HTMLDivElement | null>, grid: React.RefObject<HTMLDivElement | null>, count: number, cols: number, gap: number) {
+  // วาดใหม่เฉพาะตอนช่วงแถวที่ต้องวาดเปลี่ยน (ไม่ใช่ทุกพิกเซลที่เลื่อน)
+  const [box, setBox] = useState({ first: 0, last: 8, w: 420 });
+  const rowHOf = (w: number) => Math.max(1, (w - gap * (cols - 1)) / cols) / CARD_ASPECT + gap;
+  useEffect(() => {
+    const sc = scroll.current;
+    const gr = grid.current;
+    if (!sc || !gr) return;
+    let raf = 0;
+    const read = () => {
+      raf = 0;
+      const w = gr.clientWidth || 420;
+      const rowH = rowHOf(w);
+      const first = Math.max(0, Math.floor(sc.scrollTop / rowH) - 2);
+      const last = Math.ceil((sc.scrollTop + (sc.clientHeight || 900)) / rowH) + 2;
+      setBox((b) => (b.first === first && b.last === last && b.w === w ? b : { first, last, w }));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(read);
+    };
+    read();
+    sc.addEventListener('scroll', onScroll, { passive: true });
+    const ro = new ResizeObserver(onScroll);
+    ro.observe(sc);
+    ro.observe(gr);
+    return () => {
+      sc.removeEventListener('scroll', onScroll);
+      ro.disconnect();
+      if (raf) cancelAnimationFrame(raf);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scroll, grid]);
+  const rowH = rowHOf(box.w);
+  const rows = Math.ceil(count / cols);
+  const first = Math.min(box.first, rows);
+  const last = Math.min(rows, box.last);
+  return { start: first * cols, end: Math.min(count, last * cols), top: first * rowH, height: Math.max(0, rows * rowH - gap) };
+}
+
+/** ตารางคลังการ์ด: สถานะการเลื่อนอยู่ที่นี่ = เลื่อนแล้ววาดใหม่แค่ตาราง ไม่ใช่ทั้งหน้าจัดเด็ค */
+function PoolGrid({ count, scroll, render }: { count: number; scroll: React.RefObject<HTMLDivElement | null>; render: (i: number) => React.ReactNode }) {
+  const grid = useRef<HTMLDivElement>(null);
+  const win = useGridWindow(scroll, grid, count, POOL_COLS, POOL_GAP);
+  const items: React.ReactNode[] = [];
+  for (let i = win.start; i < win.end; i++) items.push(render(i));
+  return (
+    <div ref={grid} className="relative" style={{ height: win.height }}>
+      <div className="absolute inset-x-0 grid grid-cols-4 gap-1.5" style={{ top: win.top }}>
+        {items}
+      </div>
     </div>
   );
 }

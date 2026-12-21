@@ -76,7 +76,7 @@ export function DeckViewer() {
                   onClick={pick}
                   className={`relative rounded-md transition hover:z-10 hover:-translate-y-0.5 ${focusIdx === i ? 'z-10 ring-2 ring-yellow-300 shadow-[0_0_14px_rgba(250,204,21,0.55)]' : ''}`}
                 >
-                  <CardArt cardNo={cardNo} foil={foil} className="aspect-[0.686] w-full" />
+                  <CardArt thumb cardNo={cardNo} foil={foil} className="aspect-[0.686] w-full" />
                   {r && (
                     <span className={`absolute top-0.5 right-0.5 rounded px-1 text-[9px] leading-tight font-black shadow ${RARITY_BADGE[r.rank]}`} title={r.label}>
                       {r.code}

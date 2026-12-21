@@ -84,6 +84,7 @@ import { grantedForHost, grantSources, isImagine, imagineOptions, gainLockSource
   fail,
   isSpiritLike,
   isSpiritCard,
+  nexusSpiritOf,
   matchesFilter,
   minCores,
   summonMinCores,
@@ -576,7 +577,11 @@ function subjectMatches(
     if (!b || !(b.attackerId === cardId || b.blockers.includes(cardId))) return false;
   }
   if (f.color && !cardColors(ctx.s, ctx.db, cardId).includes(f.color)) return false;
-  if (f.types && !f.types.includes(def.type) && !(f.orSelf && cardId === holderId)) return false;
+  // แพนเจีย (BS36-XX02): เน็กซัสที่ถือว่าเป็นสปิริต = สปิริตคอสต์ตามความสามารถ (ไม่ใช่เน็กซัส)
+  const nexusSp = def.type === 'nexus' ? nexusSpiritOf(ctx.s, ctx.db, cardId) : null;
+  const type = nexusSp ? 'spirit' : def.type;
+  const cost = nexusSp?.cost ?? def.cost;
+  if (f.types && !f.types.includes(type) && !(f.orSelf && cardId === holderId)) return false;
   if (f.paidWithSoul && !extra.subjectPaidSoul) return false;
   if (f.byEffect && !extra.subjectByEffect) return false;
   if (f.fromTrash && !extra.subjectFromTrash) return false;
@@ -592,9 +597,9 @@ function subjectMatches(
     const fs = ctx.s.firstSummon;
     if (fs?.turn !== ctx.s.turn || fs[card.owner] !== cardId) return false;
   }
-  if (f.minCost !== undefined && def.cost < f.minCost) return false;
-  if (f.cost !== undefined && def.cost !== f.cost) return false;
-  if (f.maxCost !== undefined && def.cost > f.maxCost) return false;
+  if (f.minCost !== undefined && cost < f.minCost) return false;
+  if (f.cost !== undefined && cost !== f.cost) return false;
+  if (f.maxCost !== undefined && cost > f.maxCost) return false;
   if (f.self && cardId !== holderId) return false;
   if (f.other && cardId === holderId) return false;
   if (f.soul && soulSnapshot !== undefined) return soulSnapshot && subjectMatches(ctx, cardId, { ...f, soul: undefined }, holderId, srcFromAttack, undefined, extra);
@@ -810,7 +815,7 @@ function findReplacements(
       if (ab.subject.names && !ab.subject.names.includes(name)) continue;
       if (ab.subject.family && !db.get(s.cards[cardId]!.cardNo).family.includes(ab.subject.family)) continue;
       // ประเภท / เผ่า (หลายเผ่า) / สี / คอสต์ของการ์ดที่ถูกทำลาย (BSC18 โรเมด้า "สปิริตคอสต์ไม่เกิน 3": เดิมไม่ได้เช็ก = คุ้มกันทุกคอสต์)
-      if (ab.subject.types && !ab.subject.types.includes(db.get(s.cards[cardId]!.cardNo).type)) continue;
+      if (ab.subject.types && !ab.subject.types.includes(nexusSpiritOf(s, db, cardId) ? 'spirit' : db.get(s.cards[cardId]!.cardNo).type)) continue;
       if (ab.subject.families && !ab.subject.families.some((f) => cardFamilies(s, db, cardId).includes(f))) continue;
       if (ab.subject.color && !cardColors(s, db, cardId).includes(ab.subject.color)) continue;
       if (ab.subject.maxCost !== undefined && fieldCost(s, db, cardId) > ab.subject.maxCost) continue;
@@ -2260,6 +2265,8 @@ function drainQueue(ctx: Ctx): void {
       const group: QueuedEffect[] = [];
       for (const q of s.queue) {
         if (q.started || q.batch === undefined || item.batch === undefined) break;
+        // Accel ของเดลฟินิวต์ไม่เรียงปนกับ trigger ที่เกิดต่อจาก Accel ใบก่อน (Q6163: ผลต่อเนื่องจบก่อนแล้วค่อยใบถัดไป)
+        if (q.shownAccel !== item.shownAccel) break;
         group.push(q);
       }
       if (item.preOrdered) group.length = 0;
@@ -2393,6 +2400,7 @@ export function flushChoiceHands(ctx: Ctx): void {
 function startEffect(ctx: Ctx, item: QueuedEffect): void {
   item.started = true;
   item.logStart = ctx.s.log.length;
+  if (item.shownAccel) emit(ctx, { type: 'accelUsed', player: item.controller, cardId: item.sourceId, paid: 0 });
   if (item.announce === false) return;
   // trigger "สามารถ…" (ขั้นแรกเป็นคำถามที่มีตัวเลือกไม่ใช้): ประกาศเมื่อเลือกใช้ (resolveChoice) · เลือกไม่ใช้ = ไม่ได้ทำงาน (กฎ 9-1-2)
   const first = item.steps[0];
@@ -3919,11 +3927,12 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         item.steps.unshift({ do: 'chooseOne', options: [{ label: `ใช้ Accel ทั้งหมดของการ์ดที่วางนอกมือ (${runs.length}) โดยไม่จ่ายคอสต์`, steps: [{ do: 'runShownAccels', confirmed: true }] }, { label: 'ไม่ใช้ Accel', steps: [] }] });
         return;
       }
+      // หลายใบ = เจ้าของเทิร์นเลือกลำดับ (Q&A ทางการ Q6163 · ผู้เล่นรายงาน 86.13.3)
+      const batch = newBatch(ctx);
       queueRightAfterCurrent(ctx, () => {
         for (const { id, a } of runs) {
           if (a.kind !== 'accel') continue;
-          emit(ctx, { type: 'accelUsed', player: me, cardId: id, paid: 0 });
-          enqueue(ctx, { controller: me, sourceId: id, source: a.source, steps: [...a.steps, { do: 'accelResolved' }], paidWithSoul: false, trashWhenDone: false, accel: true });
+          enqueue(ctx, { controller: me, sourceId: id, source: a.source, steps: [...a.steps, { do: 'accelResolved' }], paidWithSoul: false, trashWhenDone: false, accel: true, batch, shownAccel: true });
         }
       });
       return;
@@ -9747,7 +9756,11 @@ function putOnField(ctx: Ctx, item: QueuedEffect, step: Extract<Step, { do: 'pla
   const me = item.controller;
   const card = s.cards[step.cardId]!;
   const from = detach(ctx, me, step.cardId);
+  const held = (s.depleting ?? []).filter((id) => s.cards[id]!.cores.length > 0);
   for (const id of cores) removeCore(s, id);
+  // การ์ดที่รอลงแทรชแล้วถูกดึงคอร์ไปวางจนหมด = สูญสลายลงแทรชทันที ก่อน "เมื่อถูกอัญเชิญ" ของการ์ดที่ลงใหม่
+  // (Q&A ทางการ Q4826 ดูแรน-คิด นำตัวที่ใช้ Summon Bolt กลับขึ้นมือได้ / Q5076)
+  for (const id of held) if (s.cards[id]!.cores.length === 0 && !s.cards[id]!.waiting?.to) finishWaiting(ctx, id);
   // กันการ์ดใบเดียวอยู่บนสนามซ้ำ
   if (!s.players[me].field.includes(step.cardId)) s.players[me].field.push(step.cardId);
   card.cores = [...cores];
@@ -12354,7 +12367,7 @@ function isChargeTarget(ctx: Ctx, id: string, ultimate = false): boolean {
   const def = ctx.db.get(ctx.s.cards[id]!.cardNo);
   // อิมาจินเบรฟรูปแบบสปิริต "ป้องกันไม่ได้" (กติกา 17 ข้อ 5) = Stampede ระบุให้ป้องกันไม่ได้ (เหมือนการระบุทั่วไป · ผู้เล่นรายงาน 86.8.13 คาลามิตี้-โบอา)
   if (isImagine(def)) return false;
-  return def.type === 'spirit' || def.type === 'brave' || (ultimate && def.type === 'ultimate');
+  return def.type === 'spirit' || def.type === 'brave' || !!nexusSpiritOf(ctx.s, ctx.db, id) || (ultimate && def.type === 'ultimate');
 }
 
 /** การ์ดที่คอสต์ (บนสนาม) ต่ำที่สุด (เท่ากันหลายใบ = ทุกใบ) */

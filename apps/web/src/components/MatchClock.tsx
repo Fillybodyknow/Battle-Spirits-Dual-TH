@@ -9,7 +9,7 @@ import { useEffect } from 'react';
 import { create } from 'zustand';
 import { actorOf, opponentOf, type PlayerId } from '@bs/engine';
 import { concedeTimeout, forfeitOpponent, isFxBlocking, useGame } from '../store';
-import { addPending, CLOCK_GRACE_MS, clockLeft, clockMin, formatClock, pendingSpent } from '../online/clock';
+import { addPending, CLOCK_GRACE_MS, clockLeft, clockMin, formatClock, newTally, pendingSpent } from '../online/clock';
 import { localIdleMs, useNet } from '../online/net';
 import { sfx } from '../sfx';
 
@@ -116,14 +116,19 @@ export function TimeWarning({ sec, of, title, text }: { sec: number; of: number;
   );
 }
 
+/** นาฬิกาก่อน action แรกของ Replay (ค่าคงที่: selector ของ zustand ต้องคืนตัวเดิม) */
+const ZERO_TALLY = newTally();
+
 /** เวลาที่เหลือของผู้เล่นนี้บนป้ายชื่อ (ไม่มีนาฬิกา = ไม่แสดง) */
 export function ClockBadge({ player, align }: { player: PlayerId; align: 'left' | 'right' }) {
-  const cfg = useGame((s) => s.online?.setup?.clock);
-  const tally = useGame((s) => s.online?.clock);
+  // Replay: นาฬิกาตามเกมจริง ณ จุดที่ดูอยู่ (นาฬิกาหลัง action ล่าสุดที่เล่นไป · ไม่เดิน)
+  const replay = useGame((s) => !!s.replay);
+  const cfg = useGame((s) => (s.replay ? s.replay.clock : s.online?.setup?.clock));
+  const tally = useGame((s) => (s.replay ? (s.replay.clock ? (s.replay.times?.[s.replay.index - 1]?.tally ?? ZERO_TALLY) : undefined) : s.online?.clock));
   const turnPlayer = useGame((s) => (s.truth ?? s.state).turnPlayer);
   const team = useGame((s) => !!(s.state.players.p1.partner || s.state.players.p2.partner));
-  const extra = useRunning((s) => s[player]);
-  const ticking = useRunning((s) => s.actor === player);
+  const extra = useRunning((s) => (replay ? 0 : s[player]));
+  const ticking = useRunning((s) => !replay && s.actor === player);
   if (!cfg || !tally || team) return null;
   const left = clockLeft(cfg, tally, player, turnPlayer, extra);
   const min = Math.min(left.bank, left.turn ?? Infinity);

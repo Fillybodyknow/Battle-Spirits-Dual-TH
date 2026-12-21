@@ -12,6 +12,7 @@
 import { useEffect, useRef } from "react";
 import type * as THREE_NS from "three";
 import { chainOf, cs } from "./boardSpace";
+import { cardCanvas } from "./cardBitmap";
 import { createStage, type Stage } from "./Stage";
 
 const VERT = /* glsl */ `
@@ -247,6 +248,7 @@ export function NewGenFxMirror() {
     let alive = true;
     let scanAt = -1;
     let items: Item[] = [];
+    const verdicts = new WeakMap<Element, { at: number; ok: boolean; back: boolean }>();
     const mirrored = new Set<HTMLImageElement>();
 
     const texFor = (
@@ -264,17 +266,9 @@ export function NewGenFxMirror() {
       const key = `${src}|${tw}`;
       let tx = textures.get(key);
       if (!tx) {
-        const cv = document.createElement("canvas");
-        cv.width = tw;
-        cv.height = Math.max(
-          1,
-          Math.round((img.naturalHeight / img.naturalWidth) * tw),
-        );
-        const g = cv.getContext("2d");
-        if (g) {
-          g.imageSmoothingQuality = "high";
-          g.drawImage(img, 0, 0, cv.width, cv.height);
-        }
+        // ภาพเต็มยังเตรียมไม่เสร็จ = ปล่อยภาพ DOM แสดงไปก่อน
+        const cv = cardCanvas(img, tw);
+        if (!cv) return null;
         tx = new THREE.CanvasTexture(cv);
         tx.generateMipmaps = false;
         tx.minFilter = THREE.LinearFilter;
@@ -308,13 +302,19 @@ export function NewGenFxMirror() {
           (img.closest("[data-ng-face]") as HTMLElement | null) ?? null;
         if (!face || face.offsetWidth === 0) continue;
         const st = stackOf(face);
-        if (
-          !st ||
-          clipped(img, st.root) ||
-          insideBackground(face, st.root) ||
-          paintedBefore(face, st.root)
-        )
-          continue;
+        if (!st) continue;
+        // เงื่อนไขของฉากที่ครอบ (ตัด / พื้นหลัง / ของที่วาดก่อน) ไล่อ่านสไตล์ทั้งฉาก = หนัก → ตรวจซ้ำทุก ~120 ms ต่อใบ
+        let v = verdicts.get(img);
+        if (!v || t - v.at > 120) {
+          const ok = !(
+            clipped(img, st.root) ||
+            insideBackground(face, st.root) ||
+            paintedBefore(face, st.root)
+          );
+          v = { at: t, ok, back: ok && backHidden(face, st.root) };
+          verdicts.set(img, v);
+        }
+        if (!v.ok) continue;
         const ch = chainOf(img, st.root.parentElement ?? document.body);
         if (ch.hidden) {
           now.add(img);
@@ -326,7 +326,7 @@ export function NewGenFxMirror() {
         });
         // ด้านที่หันหลัง (พลิกด้วย rotateY + backface-visibility: hidden เช่น การ์ดเบิร์ส/เมจิคพลิกเปิด · การ์ดจั่ว):
         // มุมเรียงทวนเข็ม = หันหลัง → DOM ไม่วาดแผ่นนี้ ฉากก็ไม่วาด (เดิมวาดทั้งหน้าและหลัง หลังการ์ดทับ · เจ้าของโปรเจกต์ทัก)
-        if (backHidden(face, st.root)) {
+        if (v.back) {
           const [[x0, y0], [x1, y1], , [x3, y3]] = corners as [
             [number, number],
             [number, number],
@@ -492,6 +492,8 @@ export function NewGenFxMirror() {
         }
         // ไม่มีการ์ดในชั้นนี้: วาดว่างครั้งเดียว (ล้างภาพเก่า) แล้วหยุดวาด
         const draw = any || lv.wasAny;
+        // ชั้นว่าง = ซ่อน (แคนวาสโปร่งเต็มจอที่ว่างก็ยังให้การ์ดจอซ้อนภาพทุกเฟรม)
+        if (any !== lv.wasAny || lv.host.style.visibility === "") lv.host.style.visibility = any ? "visible" : "hidden";
         lv.wasAny = any;
         return draw;
       };
@@ -509,7 +511,7 @@ export function NewGenFxMirror() {
         wasAny: false,
       };
       levels.set(z, lv);
-      void createStage(host, frameFor(lv, z), { shared: true }).then((st) => {
+      void createStage(host, frameFor(lv, z), { shared: true, everyFrame: true }).then((st) => {
         if (!alive) return st?.dispose();
         lv.stage = st;
         lv.loading = false;

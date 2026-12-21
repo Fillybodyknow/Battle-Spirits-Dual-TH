@@ -2401,6 +2401,8 @@ function resolveBattle(ctx: Ctx): void {
     for (const id of destroyedBlockers) destroyCard(ctx, id, attacker.owner, { bySource: attacker.id });
     if (s.winner) return;
     if (attackerLoses) destroyCard(ctx, attacker.id, defender, { bySource: results.find(attackerLost)!.id });
+    if (s.winner) return;
+    boltOnBattleLoss(ctx);
     // BS24 อัลฟาร์ด: อัลติเมทนี้ถูกทำลายจากการเทียบ BP เพียงฝ่ายเดียว = ทำลายการ์ดคู่แข่งที่ต่อสู้อยู่ 1 ตัว
     if (attackerLoses && destroyedBlockers.length === 0 && (battle.lossRevenge ?? []).includes(attacker.id)) {
       const foe = blockers.find((id) => s.players[defender].field.includes(id));
@@ -2517,6 +2519,28 @@ function resolveBattle(ctx: Ctx): void {
 /** gem symbol ที่ผู้รวมร่างได้รับจาก Brave */
 function braveSymbols(ctx: Ctx, cardId: string): number {
   return ctx.s.cards[cardId]!.braves.reduce((n, b) => n + symbolCount(ctx.db.get(ctx.s.cards[b]!.cardNo)), 0);
+}
+
+/**
+ * BS17 ธงโจรสลัดมังกรสามหัว: Summon Bolt ของสปิริตที่ถูกทำลายจากการเทียบ BP ทำงาน "ตอนถูกทำลาย" ไม่ใช่ตอนจบการต่อสู้
+ * (Q&A ทางการ Q22595 · ไม่ทำลายซ้ำ Q22596) = ยกเอฟเฟกต์ที่ตั้งไว้ตอนโจมตี/ป้องกันขึ้นมาอยู่กลุ่มเดียวกับ "เมื่อถูกทำลาย" ของตัวนั้น
+ */
+function boltOnBattleLoss(ctx: Ctx): void {
+  const { s, db } = ctx;
+  const battle = s.battle!;
+  battle.endEffects = battle.endEffects.filter((e) => {
+    if (!battle.bpDestroyed?.includes(e.sourceId) || !s.depleting?.includes(e.sourceId) || !JSON.stringify(e.steps).includes('summonBoltAfterBattleLoss')) return true;
+    const on = staticSources(s, db, [e.controller], 'summonBoltOnBattleLoss').some((src) => {
+      const a = db.get(s.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'summonBoltOnBattleLoss' && x.source === src.source);
+      return a?.kind === 'summonBoltOnBattleLoss' && conditionHolds(s, src.cardId, a.if, false, false, db);
+    });
+    if (!on) return true;
+    // ถูกทำลายไปแล้ว: เหลือเฉพาะตัวเลือกที่ไม่ต้องทำลายตัวเอง
+    const steps = e.steps.map((st) => (st.do === 'chooseOne' ? { ...st, options: st.options.filter((o) => !o.steps.some((x) => x.do === 'destroySelf')) } : st));
+    const own = s.queue.find((q) => q.sourceId === e.sourceId && q.batch !== undefined && !q.started);
+    enqueue(ctx, { ...e, steps, batch: own?.batch ?? newBatch(ctx) });
+    return false;
+  });
 }
 
 function endBattle(ctx: Ctx): void {
@@ -2682,6 +2706,11 @@ function inBattle(s: GameState, id: string): boolean {
 function checkBattleParticipants(ctx: Ctx): void {
   const { s } = ctx;
   const battle = s.battle;
+  // แพนเจีย: ผลที่ทำให้เน็กซัสเป็นสปิริตหมดลงระหว่างต่อสู้ = กลับเป็นเน็กซัส ไม่ได้ต่อสู้อยู่แล้ว (ผลกลับมาก็ไม่กลับเข้าการต่อสู้ · Q28703)
+  if (battle && !s.winner) {
+    const back = [battle.attackerId, ...battle.blockers].filter((id) => ctx.db.get(s.cards[id]!.cardNo).type === 'nexus' && inBattle(s, id) && !isSpiritCard(s, ctx.db, id));
+    if (back.length > 0) battle.left = [...(battle.left ?? []), ...back];
+  }
   if (!battle || s.choice || s.winner) return;
   const onField = (id: string) => inBattle(s, id);
   const blockersGone = battle.blockers.length > 0 && !battle.blockers.some(onField);

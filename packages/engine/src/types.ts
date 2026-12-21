@@ -414,6 +414,8 @@ export interface QueuedEffect {
   destroyBatch?: number;
   /** เรียงลำดับทั้งชุดไว้แล้ว (choice order แบบ { order }): ไม่ถามลำดับซ้ำ */
   preOrdered?: true;
+  /** Accel ที่เกิดจากเดลฟินิวต์ (runShownAccels): เจ้าของเทิร์นเรียงลำดับกันเองเท่านั้น · ผลที่เกิดต่อจาก Accel ใบก่อนต้องจบก่อนใบถัดไป (Q6163) */
+  shownAccel?: true;
   /** เริ่มทำงานแล้ว (ประกาศ effectResolving แล้ว) */
   started?: boolean;
   /** เอฟเฟกต์ Infinite Blade ที่ตัดสินว่าผู้โจมตีเสื่อมสภาพหรือไม่ (battle.exhaustHeld) */

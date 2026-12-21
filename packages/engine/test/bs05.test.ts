@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadAllCards } from '@bs/cards';
-import { activatableAbilities, applyAction, blockersFor, canAttackWith, cardColors, cardLevel, matchesFilter, createGame, currentBp, effectsNegated, payableCost, summonLevelCostBoost, summonMinCores, type Action, type GameState, type PlayerId } from '../src';
+import { accelCostDef, cardGems, fieldSymbols, activatableAbilities, applyAction, blockersFor, canAttackWith, cardColors, cardLevel, matchesFilter, createGame, currentBp, effectsNegated, payableCost, summonLevelCostBoost, summonMinCores, type Action, type GameState, type PlayerId } from '../src';
 
 const db = loadAllCards();
 const no = (name: string) => db.all().find((c) => c.name === name)!.cardNo;
@@ -463,6 +463,27 @@ describe('Booster Set 05', () => {
     s = passFlashes(act(s, { type: 'declareAttack', player: 'p1', attackerId: host }));
     if (s.battle?.step === 'declareBlock') s = act(s, { type: 'noBlock', player: 'p2' });
     expect(s.players.p2.life.length).toBe(life);
+  });
+
+  it('ทิพบอล Lv2: สปิริตของเราที่เจ็ม 2 เม็ดก็เป็น 0 (Accel เทวดา โคม่า ลดได้แค่ 1) · เน็กซัสเจ็ม 2 เม็ดยังนับ (Forum 1584485033098612829)', () => {
+    let s = setup();
+    put(s, 'p2', no('No.11 ทิพบอล'), 1, true);
+    const koma = put(s, 'p2', no('เทวดา โคม่า'), 1);
+    brave(s, koma, 'เทพมารวานร');
+    const nexus = put(s, 'p1', no('ยานรบเครื่องกล ฟุทสึโนะมิทามะ'), 0);
+    const cost = () => payableCost(s, db, 'p2', accelCostDef(db.get(no('เทวดา โคม่า'))));
+    const sum = () => Object.values(fieldSymbols(s, db, 'p1')).reduce((n, v) => n + v, 0);
+    const [before, nexusGems] = [cost(), cardGems(s, db, nexus).gems.reduce((n, g) => n + g.count, 0)];
+    const all = sum();
+    expect(before).toBe(5);
+    expect(nexusGems).toBe(2);
+    s = act(s, { type: 'endMain', player: 'p1' });
+    s = choose(s, 0);
+    if (s.choice) s = choose(s, koma);
+    expect(s.symbolsZero?.turn).toBe(s.turn);
+    expect(cost()).toBe(6);
+    expect(cardGems(s, db, nexus).zeroed).toBe(false);
+    expect(sum()).toBe(all);
   });
 
   it('เบรฟคงอยู่หลังร่างต้นออกจากสนาม: วางคอร์จากรีเสิร์ฟเท่านั้น · รีเสิร์ฟว่าง = ลงแทรชเลยไม่ถาม (กติกา 04 ข้อ 2.2)', () => {

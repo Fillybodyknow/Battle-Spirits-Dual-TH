@@ -2,7 +2,7 @@
  * ออนไลน์ 1VS1: จับคนที่ไม่มีการกระทำนานเกิน (หลุด / ไม่อยู่หน้าจอ) · เจ้าของโปรเจกต์กำหนด
  * - เลือกเริ่มก่อน/หลัง: 10 วิ (นับถอยหลังใน MatchIntro) หมดเวลา = สุ่ม · ตัวสำรองที่นี่เผื่อฉากเปิดไม่ได้เล่น
  * - ระหว่างเกม: ตาที่ต้องรอคู่แข่ง (actorOf) แล้วไม่มี action ใหม่ 30 วิ = ถือว่าหลุด (ขึ้นป้าย) · อีก 30 วิ = แพ้
- *   (เครื่องเราส่ง concede timeout แทนเขา) · คู่แข่งไม่เคยมี action ในเกมนี้เลย = หลุดก่อนได้เล่น → ไม่นับผล ออกได้
+ *   (เครื่องเราส่ง concede timeout แทนเขา) · คู่แข่งไม่เคยมี action ในเกมนี้เลย = หลุดก่อนได้เล่น → แรงก์ = เราชนะ (forfeitNoShow) · Casual = ไม่นับผล ออกได้
  * - ตาของเราเอง: ไม่มีการกระทำ 30 วิ หรือเวลาของเราเหลือไม่เกิน 60 วิ = ป้ายนับถอยหลังใหญ่ (TimeWarning · แสดงอันที่จะหมดก่อน)
  * - "การกระทำ" รวมการแตะ/คลิกหน้าจอที่ยังไม่เป็น action (จัดคอร์ในเมนสเต็ป ฯลฯ): ปิงของเขาบอกว่าแตะหน้าจอล่าสุดเมื่อไร (useNet peers.activeAt)
  * - หน้าต่างเรียงลำดับการ์ด (choice arrange): ค้างเกิน 60 วิ (แม้ยังแตะจออยู่) = ป้ายนับถอยหลังทั้งสองฝ่าย · อีก 30 วิ = เครื่องฝ่ายที่รอส่ง "ตามลำดับที่แสดง" แทน (กันถ่วงเวลา)
@@ -10,9 +10,9 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { actorOf, opponentOf } from '@bs/engine';
-import { actedInRound, autoArrangeOpponent, forfeitOpponent, isFxBlocking, pregameTimeout, PREGAME_CHOOSE_MS, PREGAME_GRACE_MS, useGame } from '../store';
+import { actedInRound, autoArrangeOpponent, forfeitNoShow, forfeitOpponent, isFxBlocking, pregameTimeout, PREGAME_CHOOSE_MS, PREGAME_GRACE_MS, useGame } from '../store';
 import { useNow } from './NetStatus';
-import { useNet } from '../online/net';
+import { useNet, watchInput } from '../online/net';
 import { TimeWarning, useMyClockLeft } from './MatchClock';
 import { seatKey } from '../online/transport';
 import { t } from '../i18n';
@@ -29,7 +29,7 @@ export const ARRANGE_AUTO_MS = 90_000;
 /** ตัวสำรองช่วงเลือกเริ่มก่อน/หลัง: นับจากตอนเข้าช่วงเลือก (รวมฉากโยนเหรียญราว 5.5 วิ) */
 const PREGAME_FALLBACK_MS = 6_000 + PREGAME_CHOOSE_MS + PREGAME_GRACE_MS + 3_000;
 
-/** เวลาที่ผู้เล่นเครื่องนี้แตะ/คลิก/กดปุ่มล่าสุด */
+/** เวลาที่ผู้เล่นเครื่องนี้แตะ/คลิก/กดปุ่ม/ขยับเมาส์ล่าสุด */
 function useLocalActivity(on: boolean): number {
   const [at, setAt] = useState(0);
   useEffect(() => {
@@ -42,11 +42,7 @@ function useLocalActivity(on: boolean): number {
       last = t;
       setAt(t);
     };
-    const events = ['pointerdown', 'keydown', 'wheel', 'dragstart'] as const;
-    for (const e of events) window.addEventListener(e, mark, { capture: true, passive: true });
-    return () => {
-      for (const e of events) window.removeEventListener(e, mark, { capture: true });
-    };
+    return watchInput(mark);
   }, [on]);
   return at;
 }
@@ -99,7 +95,14 @@ export function AfkWatch() {
     if (!waitOpp || elapsed < FORFEIT_MS || fired.current === key) return;
     fired.current = key;
     if (actedInRound(opp)) forfeitOpponent();
-    else setVoided(true);
+    else
+      void forfeitNoShow()
+        .then((won) => {
+          // ระหว่างอ่านข้อมูล เขากลับมาแล้ว (key เปลี่ยน) = ไม่ขึ้นแผง
+          if (!won && fired.current === key && since.current.key === key) setVoided(true);
+        })
+        // เน็ตของเราสะดุด = ยังไม่ตัดสิน ลองใหม่
+        .catch(() => setTimeout(() => (fired.current = fired.current === key ? '' : fired.current), 3000));
   }, [now, choosing, waitOpp, elapsed, key, opp]);
   // มี action ใหม่ (คู่แข่งกลับมา) / เกมใหม่ = ล้างสถานะไม่นับผล
   useEffect(() => setVoided(false), [key]);
@@ -113,7 +116,7 @@ export function AfkWatch() {
       <div className="fixed top-1/2 left-1/2 z-[70] flex w-[420px] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-3 rounded-2xl border border-amber-300/60 bg-slate-950/95 p-5 text-center shadow-2xl">
         <div className="text-lg font-black text-amber-200">{t('{name} หลุดการเชื่อมต่อก่อนได้เล่น', { name: oppName })}</div>
         <div className="text-sm text-slate-300">{t('เกมนี้ไม่นับผล (ไม่บันทึกประวัติและ EXP)')}</div>
-        <button type="button" className="btn-game rounded-xl px-8 py-2 font-black" onClick={() => useGame.getState().onlineLeave()}>
+        <button type="button" className="btn-game rounded-xl px-8 py-2 font-black" onClick={() => useGame.getState().onlineLeave({ voided: true })}>
           {t('ออกจากเกม')}
         </button>
       </div>
@@ -134,12 +137,13 @@ export function AfkWatch() {
   if (waitMe) {
     const clockSec = clockMs !== null && clockMs <= CLOCK_WARN_MS ? Math.max(0, Math.ceil(clockMs / 1000)) : null;
     const idleSec = elapsed >= AFK_MS ? left : null;
-    if (idleSec !== null && (clockSec === null || idleSec <= clockSec)) return <TimeWarning key="idle" sec={idleSec} of={(FORFEIT_MS - AFK_MS) / 1000} title={t('ยังอยู่ไหม?')} text={t('แตะจอเพื่อเล่นต่อ · ไม่ทำอะไร = แพ้อัตโนมัติ')} />;
-    if (clockSec !== null) return <TimeWarning key="clock" sec={clockSec} of={CLOCK_WARN_MS / 1000} title={t('เวลาของคุณใกล้หมด')} text={t('หมดเวลา = แพ้')} />;
+    if (idleSec !== null && (clockSec === null || idleSec <= clockSec)) return <TimeWarning key="idle" sec={idleSec} of={(FORFEIT_MS - AFK_MS) / 1000} title={t('ยังอยู่ไหม?')} text={t('แตะจอหรือขยับเมาส์เพื่อเล่นต่อ · ไม่ทำอะไร = แพ้อัตโนมัติ')} />;
+    if (clockSec !== null) return <TimeWarning key="clock" sec={clockSec} of={CLOCK_WARN_MS / 1000} title={t('เวลาของคุณใกล้หมด')} text={t('นับทุกครั้งที่เกมรอคุณ · กดแล้วไม่เริ่มนับใหม่ · หมดเวลา = แพ้')} />;
     return null;
   }
   if (elapsed < AFK_MS || !waitOpp) return null;
-  const text = actedInRound(opp)
+  const ranked = online!.setup?.round === 1 && !!online!.setup.ranked;
+  const text = actedInRound(opp) || ranked
       ? t('{name} ไม่ตอบสนอง (ถือว่าหลุดการเชื่อมต่อ) · ชนะอัตโนมัติใน {sec} วิ', { name: oppName, sec: left })
       : t('{name} ไม่ตอบสนอง (ถือว่าหลุดการเชื่อมต่อ) · เกมนี้ไม่นับผลใน {sec} วิ', { name: oppName, sec: left });
   return (

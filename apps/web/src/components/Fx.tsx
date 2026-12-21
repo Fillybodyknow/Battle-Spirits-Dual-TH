@@ -13,7 +13,7 @@ import { Icon } from './Icon';
 import { lastInputWasTouch, setTouchInspected } from '../touch';
 import { usePrefs } from '../prefs';
 import { setSfxTimeScale, sfx } from '../sfx';
-import { effects, flashScale, isNewGen, shakeScale, shakeTarget } from '../gfx';
+import { effects, flashScale, isNewGen, lightFx, shakeScale, shakeTarget } from '../gfx';
 import { CutIn3D, hasCutIn3D } from './newgen/CutIn3D';
 import { playBraveLink } from './newgen/BraveLink3D';
 import { BRAVE_DOCK, BRAVE_MS, braveMotion, type BraveMotion } from './newgen/bravePose';
@@ -5165,6 +5165,9 @@ function Ghost({ fx, onDone }: { fx: Extract<Fx, { kind: 'ghost' }>; onDone: () 
   const soulAt = elementKill && et ? et.end : destroy ? brk : GHOST_MS.depleteGather;
   const vars = { '--dx': `${to.dx}px`, '--dy': `${to.dy}px` } as React.CSSProperties;
   const [cx, cy] = SHARD_CENTER;
+  // ภาพแตกแบบเดิม (ทิ้งเด็ค/ทิ้งจากมือ): กราฟิกต่ำ = เศษ 6 ชิ้น · เศษใช้ภาพย่อภาพเดียว (ไม่มีภาพ = การ์ดข้อความ)
+  const [shardEdge] = useState(() => (lightFx() ? SHARD_EDGE.filter((_, i) => i % 2 === 0) : SHARD_EDGE));
+  const shardImg = cardThumb(fx.cardNo);
   /**
    * เวลาเริ่มของแอนิเมชันนี้ (ก่อนถึงเวลา การ์ดค้างอยู่ที่เดิม)
    * hiddenUntilStart: แสดงตอนถึงเวลาแล้ว = เริ่มทันที (เดิมนับ delay ซ้ำสองรอบ ผู้โจมตีที่แพ้เลยหายไปก่อนจะร้าว/แตก)
@@ -5208,31 +5211,26 @@ function Ghost({ fx, onDone }: { fx: Extract<Fx, { kind: 'ghost' }>; onDone: () 
                 <CardFace def={def} />
                 {/* สีแดง + รอยร้าว: เริ่มตอนถึงคิวแตกเท่านั้น (ก่อนหน้านั้นการ์ดดูปกติ เช่น ระหว่างรอการ์ดต้นเหตุเรืองแสง) */}
                 <div className="absolute inset-0" style={{ opacity: 0, animation: `ci-fade-in 120ms ${D}ms ease-out forwards` }}>
-                <div className="absolute inset-0 rounded-lg bg-rose-500/30 mix-blend-screen" />
-                <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" style={{ filter: 'drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px #fb923c)' }}>
-                  {SHARD_EDGE.map(([x, y], i) => {
+                {/* ไม่ใช้ mix-blend / filter drop-shadow (วัดบน iPad 2026-12-21: ทิ้งเด็คหลายใบ = เฟรมละ 60–400 ms · Safari วาด filter ใหม่ทุกเฟรม) */}
+                <div className="absolute inset-0 rounded-lg bg-rose-500/25" />
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+                  {shardEdge.flatMap(([x, y], i) => {
                     const mx = (cx + x) / 2 + (i % 2 ? 4 : -4);
                     const my = (cy + y) / 2 + (i % 3 ? -3 : 3);
-                    return (
-                      <polyline
-                        key={i}
-                        points={`${cx},${cy} ${mx},${my} ${x},${y}`}
-                        fill="none"
-                        stroke="#fff"
-                        strokeWidth={i % 3 === 0 ? 1.4 : 0.8}
-                        vectorEffect="non-scaling-stroke"
-                        pathLength={1}
-                        strokeDasharray="1"
-                        style={{ animation: `fx-fb-crack 0.22s ${D + 60 + (i % 6) * 30}ms ease-out both` }}
-                      />
-                    );
+                    const points = `${cx},${cy} ${mx},${my} ${x},${y}`;
+                    const anim = { animation: `fx-fb-crack 0.22s ${D + 60 + (i % 6) * 30}ms ease-out both` };
+                    // แสงเรืองรอบรอยร้าว = เส้นเดิมกว้างขึ้นสีส้มจาง ๆ วาดใต้เส้นขาว (แทน drop-shadow)
+                    return [
+                      <polyline key={`h${i}`} points={points} fill="none" stroke="#fb923c" strokeOpacity={0.55} strokeWidth={i % 3 === 0 ? 4 : 3} vectorEffect="non-scaling-stroke" pathLength={1} strokeDasharray="1" style={anim} />,
+                      <polyline key={i} points={points} fill="none" stroke="#fff" strokeWidth={i % 3 === 0 ? 1.4 : 0.8} vectorEffect="non-scaling-stroke" pathLength={1} strokeDasharray="1" style={anim} />,
+                    ];
                   })}
                 </svg>
                 </div>
               </div>
-              {/* เศษการ์ด */}
-              {SHARD_EDGE.map(([x, y], i) => {
-                const [nx, ny] = SHARD_EDGE[(i + 1) % SHARD_EDGE.length]!;
+              {/* เศษการ์ด: แต่ละชิ้น = ภาพย่อภาพเดียว (เดิมวาดการ์ดทั้งใบต่อชิ้น · 12 ชิ้น × หลายใบ = หนักมากบน iPad) · กราฟิกต่ำ = 6 ชิ้น */}
+              {shardEdge.map(([x, y], i) => {
+                const [nx, ny] = shardEdge[(i + 1) % shardEdge.length]!;
                 const ang = Math.atan2((y + ny) / 2 - cy, (x + nx) / 2 - cx);
                 const dist = 70 + ((i * 29) % 50);
                 const tx = Math.cos(ang) * dist;
@@ -5256,7 +5254,7 @@ function Ghost({ fx, onDone }: { fx: Extract<Fx, { kind: 'ghost' }>; onDone: () 
                       );
                     }}
                   >
-                    <CardFace def={def} />
+                    {shardImg ? <img src={shardImg} alt="" draggable={false} decoding="async" className="h-full w-full rounded-lg object-cover" /> : <CardFace def={def} />}
                   </div>
                 );
               })}

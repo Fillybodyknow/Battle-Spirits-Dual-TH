@@ -11,15 +11,15 @@ import { prefs, setPrefs, type HandSort } from './prefs';
 import { firebaseConfigured, firebaseTransport } from './online/firebase';
 import { localTransport } from './online/local';
 import type { DuelMember, DuelRoom, DuelTable, LobbyEntry, RoomInfo, RoomSetup, TableSeat, Transport } from './online/transport';
-import { CASUAL_CLOCK, clockConfig, gameSeats, keySeat, keySide, seatKey, TEAM_SEATS } from './online/transport';
-import { newTally, resetPending, tallyClock, takeSpent, type ClockTally } from './online/clock';
+import { CASUAL_CLOCK, clockConfig, gameSeats, keySeat, keySide, seatKey, TEAM_SEATS, type ClockConfig } from './online/transport';
+import { newTally, resetPending, spentOf, tallyClock, takeSpent, type ClockTally } from './online/clock';
 import { clearPending, markEchoed, markSent, startNet } from './online/net';
 import { createCardDatabase, DEFAULT_DECK_RULES, expandDeck, loadAllCards, validateDeck } from '@bs/cards';
 import { HIDDEN_SETS, showHiddenSets } from './hiddenSets';
 import { deckChoices, deckInfo, deckToken, STARTER_DECKS, type DeckId } from './decks';
 import { rarityOf, type TextEffect } from '@bs/cards';
 import { ENGINE_VERSION, WIRE_VERSION, engineOf, showVersion } from './changelog';
-import { acceptMatch, createMatch, currentSeason, loadMyRank, reportLoss, type RankedDeps } from './ranked/ranked';
+import { acceptMatch, createMatch, currentSeason, loadMyRank, opponentAccepted, reportLoss, type RankedDeps } from './ranked/ranked';
 import { rankIndex, sameMajor as sameRankTier } from './ranked/rank';
 import {
   activatableAbilities,
@@ -2352,9 +2352,12 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         // ไม่มีใบที่เลือกได้ (ไม่มีการเลือกตามมา): แสดงพัดครู่หนึ่ง แล้วค่อยทิ้งลง Trash
         if (s.choice?.kind !== 'card' || !s.choice.revealed) {
           e.cardIds.forEach((id) => revealed.add(id));
+          // เปิดการ์ดในมือ (เทพมารคำราม ฯลฯ ที่ไม่มีใบให้ทิ้ง): หัวข้อบอกว่าเป็นมือ (เดิมขึ้นว่า "จากเด็ค") + นานขึ้น · อ่านต่อได้ที่แผง HandPeek
+          const fromHand = e.cardIds.every((id) => prev.players[e.player].hand.includes(id) || !!prev.players[e.player].partner?.hand.includes(id));
           const toTrash = events.some((x) => x.type === 'milled');
-          out.push({ kind: 'reveal', owner: e.player, cardIds: e.cardIds, chosen: null, delay: t, duration: 1550, title: toTrash ? undefined : i18n.t('แสดงการ์ดจากเด็ค · ไม่มีใบที่เลือกได้ ไว้ใต้สุดเด็ค') });
-          t += 1200;
+          const title = fromHand ? i18n.t('การ์ดในมือของ{player}', { player: who(e.player) }) : toTrash ? undefined : i18n.t('แสดงการ์ดจากเด็ค · ไม่มีใบที่เลือกได้ ไว้ใต้สุดเด็ค');
+          out.push({ kind: 'reveal', owner: e.player, cardIds: e.cardIds, chosen: null, delay: t, duration: fromHand ? 2400 : 1550, title });
+          t += fromHand ? 2050 : 1200;
         }
         break;
       case 'milled': {
@@ -2832,6 +2835,45 @@ function imaginePowerOf(prev: GameState, attackerId: string, events: GameEvent[]
     return { kind: 'imaginePower', imagineId: b, hostId: attackerId, side, color: POWER_HEX[def.colors[0] ?? 'yellow'] ?? '#facc15', bp, strong };
   }
   return null;
+}
+
+/**
+ * การ์ดในมือที่ถูกเปิดให้อีกฝ่ายดู (ผู้เล่นขอ 2026-12-20: "จังหวะตอนเปิดมืออีกฝ่ายดูไม่ทัน อยากอ่านได้ด้วย")
+ * ฉากพัดการ์ดสั้นเกินจะอ่าน → เก็บไว้ให้แผง HandPeek เปิดอ่านต่อได้จนจบเทิร์น · logAt = ตำแหน่ง event ใน log (เกมใหม่ / ย้อน = ไม่ตรง = หายเอง)
+ */
+export interface HandPeek {
+  owner: PlayerId;
+  cardIds: string[];
+  turn: number;
+  logAt: number;
+}
+function handPeekOf(events: GameEvent[], prev: GameState, next: GameState): HandPeek | null {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i]!;
+    if (e.type !== 'cardsRevealed' || e.cardIds.length === 0) continue;
+    const hand = new Set([...prev.players[e.player].hand, ...(prev.players[e.player].partner?.hand ?? [])]);
+    if (!e.cardIds.every((id) => hand.has(id))) continue;
+    let at = next.log.lastIndexOf(e);
+    for (let k = next.log.length - 1; at < 0 && k >= 0; k--) {
+      const x = next.log[k]!;
+      if (x.type === 'cardsRevealed' && x.player === e.player && x.cardIds.join() === e.cardIds.join()) at = k;
+    }
+    if (at < 0) return null;
+    return { owner: e.player, cardIds: [...e.cardIds], turn: next.turn, logAt: at };
+  }
+  return null;
+}
+
+/** การ์ดในมือคู่แข่งใบนี้ถูกเปิดให้ดูอยู่ (แผง HandPeek) = แผงรายละเอียดการ์ดแสดงหน้าได้ แม้ปกติมือคู่แข่งคว่ำ */
+export function peekShown(st: { handPeek: HandPeek | null; state: GameState }, id: string): boolean {
+  return handPeekLive(st.handPeek, st.state) && st.handPeek!.cardIds.includes(id);
+}
+
+/** แผง HandPeek ยังใช้ได้ไหม (เกม/เทิร์นเดียวกับตอนเปิด) */
+export function handPeekLive(peek: HandPeek | null, s: GameState): boolean {
+  if (!peek || s.turn !== peek.turn || s.winner) return false;
+  const e = s.log[peek.logAt];
+  return !!e && e.type === 'cardsRevealed' && e.player === peek.owner && e.cardIds.join() === peek.cardIds.join();
 }
 
 export function isFxBlocking(fx: Fx[]): boolean {
@@ -3539,6 +3581,8 @@ interface Store {
   evolveCard: string | null;
   /** แผงรายละเอียด: การ์ดที่ชี้อยู่ และการ์ดที่คลิกปักไว้ */
   hovered: string | null;
+  /** การ์ดในมือที่ถูกเอฟเฟกต์เปิดให้อีกฝ่ายดูล่าสุด (แผง HandPeek · ไม่บังการเล่น) */
+  handPeek: HandPeek | null;
   pinned: string | null;
   /** Log: บรรทัดเอฟเฟกต์ที่จะไฮไลต์ในแผงรายละเอียด เมื่อดูการ์ดใบนี้จาก Log */
   inspectLines: { cardId: string; lines: number[] } | null;
@@ -3597,7 +3641,8 @@ interface Store {
   /** หน้าเด็คของฉันในโหมดเลือกเด็คให้ห้องดวล (เด็คที่ใช้อยู่) · null = โหมดปกติ */
   deckPick: DeckId | null;
   onlineJoin(code: string, deck: DeckId): Promise<void>;
-  onlineLeave(): void;
+  /** voided = เกมไม่นับผล (คู่แข่งหลุดก่อนได้เล่น): ออกเฉย ๆ ไม่ส่งยอมแพ้ ไม่รายงานผลแรงก์ */
+  onlineLeave(opts?: { voided?: boolean }): void;
   /** ห้องดวลที่อยู่ (หลายคน หลายโต๊ะ) */
   duel: DuelState | null;
   /** Casual Match: กำลังหาคู่ดวลอัตโนมัติ */
@@ -4548,7 +4593,16 @@ export interface ReplayData {
   /** ฝั่งของเราในเกมนั้น */
   me: PlayerId;
   names: Partial<Record<PlayerId, string>>;
+  /** action มี _t (ms) = เวลาที่ผู้เล่นใช้คิดก่อนกด (นาฬิกาจับเวลา · ห้องที่มีนาฬิกาเท่านั้น) */
   actions: Action[];
+  /** นาฬิกาของห้อง (Replay เก่าก่อนมีช่องนี้ = ใช้ CASUAL_CLOCK ถ้า action มี _t) */
+  clock?: ClockConfig;
+}
+/** เวลาของ action ที่ i ใน Replay (ผู้เล่นขอ 2026-12-20: แสดงเวลาที่ใช้คิดตามเกมจริง) · tally = นาฬิกาหลังทำ action นั้น */
+export interface ReplayTime {
+  player: PlayerId | null;
+  spent: number;
+  tally: ClockTally;
 }
 export interface ReplayState {
   me: PlayerId;
@@ -4559,6 +4613,9 @@ export interface ReplayState {
   playing: boolean;
   speed: 1 | 2 | 4;
   reveal: boolean;
+  /** นาฬิกา (ไม่มี = เกมนี้ไม่ได้จับเวลา) + เวลาของแต่ละ action (คำนวณครั้งเดียวตอนเปิด Replay) */
+  clock?: ClockConfig;
+  times?: ReplayTime[];
 }
 /** action ของเกมออนไลน์ที่กำลังเล่น (จดใน applyBuffered) */
 let replayLog: { code: string; round: number; actions: Action[] } | null = null;
@@ -4576,6 +4633,7 @@ export function currentReplayData(): ReplayData | null {
     me: on.me,
     names: { p1: on.names.p1, p2: on.names.p2 },
     actions: [...replayLog.actions],
+    ...(on.setup.clock ? { clock: on.setup.clock } : {}),
   };
 }
 
@@ -4592,9 +4650,30 @@ function replayStateAt(d: ReplayData, k: number): GameState {
   return st;
 }
 
+/**
+ * เวลาที่ใช้คิดของแต่ละ action + นาฬิกาหลัง action นั้น (รวมแบบเดียวกับตอนเล่นออนไลน์: tallyClock)
+ * เกมที่ไม่มี _t เลย = ไม่ได้จับเวลา → ไม่มีนาฬิกา
+ */
+function replayTimes(d: ReplayData): { clock: ClockConfig; times: ReplayTime[] } | null {
+  if (!d.actions.some((a) => spentOf(a) > 0)) return null;
+  const clock = d.clock ?? CASUAL_CLOCK;
+  const times: ReplayTime[] = [];
+  let st = startGame(d.seed, d.decks, d.first);
+  let tally = newTally();
+  for (const a of d.actions) {
+    const before = { turn: st.turn, turnPlayer: st.turnPlayer };
+    const r = applyAction(st, a, db);
+    if (r.ok) st = autoAdvance(r.state, r.events);
+    tally = tallyClock(tally, clock, a, before, st.turn);
+    times.push({ player: 'player' in a ? (a.player as PlayerId) : null, spent: spentOf(a), tally });
+  }
+  return { clock, times };
+}
+
 export function startReplay(d: ReplayData): void {
   if (useGame.getState().online || useGame.getState().casual) return;
   const state = replayStateAt(d, 0);
+  const timed = replayTimes(d);
   // ป้ายชื่อ / ข้อความ "ผู้เล่น 1/2" = ชื่อผู้เล่นในเกมนั้น
   setSeatNames(d.names);
   useGame.setState({
@@ -4609,7 +4688,7 @@ export function startReplay(d: ReplayData): void {
     seed: d.seed,
     decks: d.decks as DeckChoice,
     botSeat: null,
-    replay: { me: d.me, names: d.names, data: d, index: 0, playing: false, speed: 1, reveal: false },
+    replay: { me: d.me, names: d.names, data: d, index: 0, playing: false, speed: 1, reveal: false, ...(timed ?? {}) },
     viewTurn: state.turnPlayer,
     localInProgress: false,
     screen: 'game',
@@ -4976,6 +5055,19 @@ export function forfeitOpponent() {
   if (!on?.setup || on.spectator || on.status !== 'playing') return;
   void transport.pushAction(on.code, on.setup.round, on.applied, { type: 'concede', player: opponentOf(on.me), timeout: true }).catch(() => {});
 }
+/**
+ * คู่แข่งหลุดก่อนได้เล่น (ยังไม่มี action เลย): แรงก์ = คนที่รอชนะและได้ RP (เจ้าของโปรเจกต์กำหนด 2026-12-21 · กันเห็นคู่แข่ง/มือแรกแล้วปิดเกมหนี)
+ * คืน false = ไม่นับผล (ไม่ใช่แรงก์ / เขาไม่เคยเข้าห้องเกมจึงยังไม่รับเกม = กฎนับ RP ไม่ได้)
+ */
+export async function forfeitNoShow(): Promise<boolean> {
+  const on = useGame.getState().online;
+  const ranked = on?.setup?.round === 1 ? on.setup.ranked : undefined;
+  if (!on || !ranked || !(await opponentAccepted(transport, ranked, on.uid))) return false;
+  const cur = useGame.getState().online;
+  // ระหว่างอ่านข้อมูล เขากลับมาเล่นแล้ว (มี action ใหม่) = ไม่ส่งแพ้แทน
+  if (cur?.code === on.code && cur.applied === on.applied) forfeitOpponent();
+  return true;
+}
 /** นาฬิกาจับเวลา: เวลาของเราหมด / เกินเพดานเทิร์น = เครื่องเราส่ง concede (timeout) ของตัวเอง */
 export function concedeTimeout() {
   const on = useGame.getState().online;
@@ -5152,7 +5244,7 @@ export const useGame = create<Store>((set, get) => {
         set({ error: `เข้าห้องไม่สำเร็จ: ${(e as Error).message}` });
       }
     },
-    onlineLeave: () => {
+    onlineLeave: (opts) => {
       const on = get().online;
       const duel = get().duel;
       stopSync();
@@ -5160,7 +5252,8 @@ export const useGame = create<Store>((set, get) => {
       if (on) leftGames.add(on.code);
       // Casual / Ranked: ออกกลางเกม = ยอมแพ้ (อีกฝ่ายชนะทันที ไม่ต้องรอตัวจับหลุด) · แรงก์ = รายงานผลแพ้ของเราด้วย
       // (ผู้เล่นรายงาน 86.11.1: กดออกเกมแล้วประวัติไม่ถูกนับ แต้มไม่ลด · ฝั่งชนะรอแล้วแต้มไม่ขึ้น)
-      if (on && !on.spectator && on.setup && on.status === 'playing' && on.code.startsWith(CASUAL_PREFIX) && !(get().truth ?? get().state).winner) {
+      // เกมไม่นับผล (AfkWatch voided) = ห้ามส่งยอมแพ้: เดิมคนที่รอถูกรายงานว่าแพ้แรงก์ ทั้งที่คู่แข่งเป็นฝ่ายหลุด
+      if (!opts?.voided && on && !on.spectator && on.setup && on.status === 'playing' && on.code.startsWith(CASUAL_PREFIX) && !(get().truth ?? get().state).winner) {
         void transport.pushAction(on.code, on.setup.round, on.applied, { type: 'concede', player: on.me }).catch(() => {});
         const ranked = on.setup.round === 1 ? on.setup.ranked : undefined;
         if (ranked) void rankedDeps().then((d) => reportLoss(d, ranked)).catch(() => {});
@@ -5261,6 +5354,7 @@ export const useGame = create<Store>((set, get) => {
     casual: null,
     evolveCard: null,
     hovered: null,
+    handPeek: null,
     pinned: null,
     inspectLines: null,
     trashView: null,
@@ -5473,6 +5567,7 @@ export const useGame = create<Store>((set, get) => {
       // ออนไลน์: Auto Pass เปิดเสมอ (ทั้งสองเครื่องต้องเดิน state เหมือนกัน)
       const next = asMySeat(get().autoPass || get().online || get().replay ? autoAdvance(result.state, events) : result.state);
       const newFx = eventsToFx(events, next, state, rects, action.type === 'choose' ? action.pick : undefined);
+      const peek = handPeekOf(events, state, next);
       // ไม่มีแอนิเมชัน (ปิดแอนิเมชัน / เล่นซ้ำแบบเงียบตอนกลับเข้าห้อง) แต่เกมจบใน action นี้ = ยังต้องขึ้นหน้าผลการดวล
       // ไม่งั้นค้างอยู่ที่ "🏆 ชนะ!" ออกไม่ได้ (ผู้เล่นรายงาน 86.3.0: มือถือ Android โหลดแท็บใหม่ระหว่างเกมจบ)
       const fx = animate ? [...get().fx, ...newFx] : next.winner && !state.winner ? newFx.filter((f) => f.kind === 'result').map((f) => ({ ...f, delay: 0 })) : [];
@@ -5506,7 +5601,7 @@ export const useGame = create<Store>((set, get) => {
             : [];
       // กระดานพลิกเมื่อแอนิเมชันที่กำลังเล่นจบแล้ว (ดู settleView)
       const viewTurn = viewHeld(fx) ? get().viewTurn : next.turnPlayer;
-      set({ ...resetUi, state: next, truth: null, history: [...history, state].slice(-100), error: null, fx, holds, selectedCores: preselect, viewTurn });
+      set({ ...resetUi, state: next, truth: null, history: [...history, state].slice(-100), error: null, fx, holds, selectedCores: preselect, viewTurn, ...(peek ? { handPeek: peek } : {}) });
       return true;
     },
 

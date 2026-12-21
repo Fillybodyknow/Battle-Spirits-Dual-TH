@@ -59,7 +59,7 @@ export function setSeatNames(names: Partial<Record<PlayerId, string>> | null) {
 }
 export const playerLabel = (p: PlayerId) => seatNames?.[p] ?? (p === 'p1' ? t('ผู้เล่น 1') : t('ผู้เล่น 2'));
 
-const END_REASON = { lifeZero: t('Life เป็น 0'), deckOut: t('เด็คหมด'), concede: t('ยอมแพ้'), timeout: t('ไม่ตอบสนองเกินเวลา'), effectWin: t('ชนะด้วยเอฟเฟกต์การ์ด') } as const;
+const END_REASON = { lifeZero: t('Life เป็น 0'), deckOut: t('เด็คหมด'), concede: t('ยอมแพ้'), timeout: t('หมดเวลา / ไม่ตอบสนองเกินเวลา'), effectWin: t('ชนะด้วยเอฟเฟกต์การ์ด') } as const;
 
 export function cardName(state: GameState, cardId: string): string {
   const card = state.cards[cardId];
@@ -142,7 +142,7 @@ export function formatEvent(e: GameEvent, s: GameState): string | null {
     case 'mustBlock':
       return t('[True-Rage] {name}: คู่แข่งต้องป้องกันถ้าทำได้', { name: name(e.cardId) });
     case 'cardsRevealed':
-      return t('{player} แสดงการ์ดบนสุดเด็ค: {names}', { player: playerLabel(e.player), names: e.cardIds.map(name).join(', ') });
+      return t('{player} แสดงการ์ด: {names}', { player: playerLabel(e.player), names: e.cardIds.map(name).join(', ') });
     case 'cardToHand':
       return e.from === 'deck'
         ? t('{player} นำ {name} จากเด็คขึ้นมือ', { player: playerLabel(e.player), name: name(e.cardId) })

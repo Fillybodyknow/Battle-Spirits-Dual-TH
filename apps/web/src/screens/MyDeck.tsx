@@ -284,7 +284,7 @@ export function DeckDetail({ id, onDone, onCopied, foreign }: { id: DeckId; onDo
         <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2 overflow-y-auto p-3">
           {info.entries.map((e) => (
             <button key={e.cardNo} type="button" onClick={() => setFocus(e.cardNo)} className={`relative rounded-md transition hover:-translate-y-0.5 ${focus === e.cardNo ? 'ring-2 ring-lime-300' : ''}`}>
-              <CardArt cardNo={e.cardNo} className="w-full rounded-md" />
+              <CardArt thumb cardNo={e.cardNo} className="w-full rounded-md" />
               <span className="absolute right-1 bottom-1 rounded bg-black/80 px-1.5 text-xs font-black text-white">×{e.count}</span>
             </button>
           ))}
@@ -428,7 +428,7 @@ function Accessories({ id }: { id: DeckId }) {
                   }}
                   className={`relative rounded-md transition hover:-translate-y-0.5 ${main.includes(c) ? 'ring-2 ring-lime-300' : ''}`}
                 >
-                  <CardArt cardNo={c} className="w-full rounded-md" />
+                  <CardArt thumb cardNo={c} className="w-full rounded-md" />
                   {main.includes(c) && <span className="absolute top-1 left-1 rounded-full bg-lime-300 px-1.5 text-xs font-black text-slate-950">{main.indexOf(c) + 1}</span>}
                 </button>
               ))}
@@ -486,7 +486,7 @@ function BanlistView() {
                 <div className="grid grid-cols-8 gap-2">
                   {g.cards.map((c) => (
                     <button key={c.cardNo} type="button" onClick={() => setFocus(c.cardNo)} className={`relative rounded-md transition hover:-translate-y-0.5 ${focus === c.cardNo ? 'ring-2 ring-yellow-300' : ''}`} title={cardName(c)}>
-                      <CardArt cardNo={c.cardNo} className="pointer-events-none aspect-[0.686] w-full" />
+                      <CardArt thumb cardNo={c.cardNo} className="pointer-events-none aspect-[0.686] w-full" />
                       <BanBadge level={g.lv} className="absolute top-0.5 right-0.5" />
                       <div className="mt-0.5 truncate text-[11px] text-slate-300">{cardName(c)}</div>
                     </button>

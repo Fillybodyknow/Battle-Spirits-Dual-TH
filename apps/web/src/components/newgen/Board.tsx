@@ -12,9 +12,13 @@
 import { useEffect, useRef } from "react";
 import type * as THREE_NS from "three";
 import { IMG } from "../../assets";
-import { effects } from "../../gfx";
+import { useGame } from "../../store";
+import { effects, holdProbe, idleFrameMs, lightFx, resScale } from "../../gfx";
 import { boardSpace, chainOf, cs, type BoardSpace } from "./boardSpace";
+import { cardCanvas } from "./cardBitmap";
 import { createStage, type Stage } from "./Stage";
+import { fieldThemeOf } from "./fieldThemes";
+import { ARENA_SHOW_FRAG, bakeArena, type ArenaBake, type ArenaLayout, type Rect } from "./arena";
 
 /** ระยะเผื่อรอบแผ่นสนาม (px ของระนาบ) สำหรับเงาตกบนโต๊ะ / ขอบหนา / แสงเรือง */
 const MARGIN = 40;
@@ -27,6 +31,11 @@ void main() {
 }`;
 
 // ---------------------------------------------------------------- พื้นสนาม
+
+/**
+ * แผ่นสนาม: ลายพื้นทั้งหมดอยู่ในภาพของอารีนา (arena.ts · uReady = 1) · ที่นี่วาดแค่กรอบทอง/แสงฝั่ง/แสงกวาด ทับด้านบน
+ * ระหว่างภาพยังวาดไม่เสร็จ = พื้นสีเรียบของธีม · มีไฟล์ playmat = แสดงภาพนั้นแทน
+ */
 const FLOOR_FRAG = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
@@ -43,6 +52,9 @@ uniform float uOpacity;
 uniform sampler2D uImg;
 uniform float uHasImg;
 uniform float uImgAspect;
+uniform float uReady;   // 1 = ภาพพื้นของอารีนาพร้อมแล้ว
+uniform vec3 uBase;     // สีพื้นระหว่างรอ
+uniform vec3 uLine;     // เส้นขอบแผ่น (สีธีม)
 
 const float PI = 3.14159265;
 
@@ -55,7 +67,6 @@ vec4 over(vec4 dst, vec3 c, float a) {
 }
 vec3 hex(float r, float g, float b) { return vec3(r, g, b) / 255.0; }
 float cover(float d, float aa) { return clamp(0.5 - d / aa, 0.0, 1.0); }
-
 void main() {
   vec2 full = uSize + 2.0 * uM;
   // ระนาบกระดาน y ลง: uv.y = 1 อยู่ขอบล่างของแผ่น
@@ -67,70 +78,41 @@ void main() {
   bool act = uActive > 0.5;
   vec4 col = vec4(0.0);
 
-  float ds = sdRB(c - vec2(0.0, 22.0 * uS), hs, r);
-  col = over(col, vec3(0.0), 0.75 * (1.0 - smoothstep(-14.0 * uS, 14.0 * uS, ds)));
+  // ทั้งกระดานลึกลงไปในพื้น (เจ้าของโปรเจกต์ 2026-12-21): ไม่มีเงาใต้แผ่น/ขอบหนาแบบแผ่นยกลอย · ขอบแอ่งวาดในภาพอารีนา
   float d = sdRB(c, hs, r);
   if (act) col = over(col, hex(250.0, 204.0, 21.0), 0.25 * (1.0 - smoothstep(0.0, 24.0 * uS, d)) * step(0.0, d));
-
-  if (!act) col = over(col, hex(148.0, 163.0, 184.0), 0.18 * cover(sdRB(c - vec2(0.0, 9.0 * uS), hs, r), aa));
-  col = over(col, act ? hex(15.0, 12.0, 4.0) : hex(10.0, 15.0, 26.0), cover(sdRB(c - vec2(0.0, 8.0 * uS), hs, r), aa));
-  col = over(col, act ? hex(28.0, 23.0, 7.0) : hex(17.0, 24.0, 39.0), cover(sdRB(c - vec2(0.0, 6.0 * uS), hs, r), aa));
-  col = over(col, act ? hex(42.0, 34.0, 10.0) : hex(23.0, 32.0, 51.0), cover(sdRB(c - vec2(0.0, 4.0 * uS), hs, r), aa));
-  col = over(col, act ? hex(58.0, 47.0, 11.0) : hex(30.0, 41.0, 59.0), cover(sdRB(c - vec2(0.0, 2.0 * uS), hs, r), aa));
 
   float inside = cover(d, aa);
   if (inside > 0.0) {
     vec2 o = uTop > 0.5 ? uSize - p : p;
     vec2 ou = o / uSize;
-    vec3 base;
+    vec3 base = uBase;
+    float ba = 1.0 - uReady;
     if (uHasImg > 0.5) {
       float ma = uSize.x / uSize.y;
       vec2 iu = ou;
       if (ma > uImgAspect) iu.y = 0.5 + (iu.y - 0.5) * uImgAspect / ma;
       else iu.x = 0.5 + (iu.x - 0.5) * ma / uImgAspect;
       base = texture2D(uImg, vec2(iu.x, 1.0 - iu.y)).rgb * 0.55;
-    } else {
-      vec2 ctr = vec2(0.5, uTop > 0.5 ? 0.6 : 0.4);
-      vec2 rad = 1.41421356 * vec2(max(ctr.x, 1.0 - ctr.x), max(ctr.y, 1.0 - ctr.y));
-      float t = length((ou - ctr) / rad);
-      vec3 c0 = uTop > 0.5 ? hex(59.0, 29.0, 58.0) : hex(23.0, 52.0, 90.0);
-      vec3 c1 = uTop > 0.5 ? hex(36.0, 22.0, 41.0) : hex(20.0, 34.0, 61.0);
-      vec3 c2 = uTop > 0.5 ? hex(17.0, 11.0, 24.0) : hex(10.0, 16.0, 32.0);
-      base = t < 0.45 ? mix(c0, c1, t / 0.45) : mix(c1, c2, clamp((t - 0.45) / 0.55, 0.0, 1.0));
-      float sp = 26.0 * uS;
-      float l1 = mod(dot(o, vec2(0.8660254, 0.5)), sp);
-      float l2 = mod(dot(o, vec2(-0.8660254, 0.5)), sp);
-      base = mix(base, vec3(1.0), 0.025 * (step(l1, uS) + step(l2, uS)));
-      vec3 rc = uTop > 0.5 ? hex(253.0, 164.0, 175.0) : hex(125.0, 211.0, 252.0);
-      vec3 gc = uTop > 0.5 ? hex(244.0, 63.0, 94.0) : hex(56.0, 189.0, 248.0);
-      float cr = length(o - uSize * 0.5) - 208.0 * uS;
-      base = mix(base, rc, 0.10 * (1.0 - smoothstep(0.0, uS * 1.2, abs(cr))));
-      base = mix(base, gc, (uTop > 0.5 ? 0.12 : 0.14) * step(cr, 0.0) * (1.0 - smoothstep(0.0, 80.0 * uS, -cr)));
-      float tv = length((ou - 0.5) / 0.70710678);
-      base = mix(base, vec3(0.0), 0.55 * smoothstep(0.55, 1.0, tv));
+      ba = 1.0;
     }
-    float tl = length((ou - vec2(0.5, 0.0)) / vec2(0.7, 0.8));
-    float la = tl < 0.45 ? mix(0.15, 0.04, tl / 0.45) : mix(0.04, 0.0, clamp((tl - 0.45) / 0.3, 0.0, 1.0));
-    base = mix(base, vec3(1.0), la);
-    base = mix(base, vec3(0.0), 0.55 * clamp((ou.y - 0.35) / 0.65, 0.0, 1.0));
+    col = over(col, base, inside * ba);
+    vec3 add = vec3(0.0);
     if (uAura > 0.5) {
       float y = 1.0 - ou.y;
-      float a = y < 0.45 ? mix(0.38, 0.14, y / 0.45) : mix(0.14, 0.0, clamp((y - 0.45) / 0.35, 0.0, 1.0));
+      float a = y < 0.45 ? mix(0.26, 0.10, y / 0.45) : mix(0.10, 0.0, clamp((y - 0.45) / 0.35, 0.0, 1.0));
       float pulse = mix(0.75, 1.0, 0.5 - 0.5 * cos(2.0 * PI * uTime / 2.6));
-      vec3 ac = (uTop > 0.5 ? hex(244.0, 63.0, 94.0) : hex(56.0, 189.0, 248.0)) * a * pulse;
-      base = 1.0 - (1.0 - base) * (1.0 - ac);
+      add += (uTop > 0.5 ? hex(244.0, 63.0, 94.0) : hex(56.0, 189.0, 248.0)) * a * pulse;
     }
     if (uMotion > 0.5) {
       float sx = ou.x * uSize.x / uSize.y * 0.6 + ou.y * 0.16;
       float cpos = mix(-0.4, 1.4, 0.5 - 0.5 * cos(2.0 * PI * uTime / 9.0));
-      base = mix(base, vec3(1.0), 0.06 * exp(-pow((sx - cpos) / 0.09, 2.0)));
+      add += 0.05 * exp(-pow((sx - cpos) / 0.09, 2.0));
     }
-    base = mix(base, vec3(1.0), 0.14 * (1.0 - smoothstep(0.0, 1.5 * uS, o.y)));
-    if (!act) base = mix(base, vec3(0.0), 0.5 * (1.0 - smoothstep(0.0, 10.0 * uS, uSize.y - o.y)) * 0.6);
-    col = over(col, base, inside);
+    col.rgb += add * inside * (1.0 - 0.5 * col.rgb);
 
     float band = inside * (1.0 - smoothstep(2.0 * uS - aa * 0.5, 2.0 * uS + aa * 0.5, -d));
-    if (!act) col = over(col, hex(100.0, 116.0, 139.0), 0.3 * band);
+    if (!act) col = over(col, uLine, 0.16 * band);
     else {
       float ang = fract(atan(c.x, -c.y) / (2.0 * PI) - (uMotion > 0.5 ? uTime / 4.0 : 0.0));
       vec3 g1 = hex(250.0, 204.0, 21.0);
@@ -220,6 +202,8 @@ uniform vec3 uAuraCol;
 uniform float uTime;
 uniform float uVh;      // 1vh (px ของระนาบ): เส้นแสงลอยขึ้น 34vh
 uniform float uOpacity;
+uniform float uCut;     // ธีมที่แยกโซน: ช่องข้างตัดมุม (px) · แอ่ง Field ไม่มีเส้นขอบสี่เหลี่ยม
+uniform vec3 uLine;     // เส้นขอบช่อง Field (สีธีมของฝั่งนี้)
 float sdRB(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + r;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
@@ -230,29 +214,27 @@ vec4 over(vec4 dst, vec3 c, float a) {
 void main() {
   vec2 p = vUv * uSize;
   float d = sdRB(p - uSize * 0.5, uSize * 0.5, uR);
+  if (uCut > 0.0 && uKind < 0.5) { vec2 cq = abs(p - uSize * 0.5); d = max(d, (cq.x + cq.y - uSize.x * 0.5 - uSize.y * 0.5 + uCut) * 0.7071); }
   float inside = clamp(0.5 - d / uAA, 0.0, 1.0);
   if (inside <= 0.0) discard;
   vec2 o = uTop > 0.5 ? uSize - p : p;
   float oy = o.y / uSize.y;
   vec4 col = vec4(0.0);
   if (uKind < 0.5) {
-    // linear-gradient(180deg, rgba(15,23,42,.85), rgba(2,6,23,.75))
-    vec3 c = mix(vec3(15.0, 23.0, 42.0), vec3(2.0, 6.0, 23.0), oy) / 255.0;
-    col = over(col, c, mix(0.85, 0.75, oy));
-    // เงาด้านใน: inset 0 6px 14px rgba(0,0,0,.9) + inset 0 2px 2px rgba(0,0,0,.7)
-    col = over(col, vec3(0.0), 0.9 * (1.0 - smoothstep(0.0, 14.0, o.y + 2.0)) * 0.8);
-    col = over(col, vec3(0.0), 0.7 * (1.0 - smoothstep(0.0, 3.0, o.y)));
-    col = over(col, vec3(1.0), 0.12 * (1.0 - smoothstep(0.0, 1.5, uSize.y - o.y)));
+    // ช่องข้าง (เด็ค / แทรช / ไลฟ์ ฯลฯ): ฟิล์มมืดโปร่ง เห็นแผ่นหินของธีมข้างใต้ แต่ตัวหนังสือยังอ่านออก
+    col = over(col, vec3(7.0, 8.0, 12.0) / 255.0, mix(0.74, 0.68, oy));
+    col = over(col, vec3(0.0), 0.4 * (1.0 - smoothstep(0.0, 9.0, p.y)));
+    col = over(col, vec3(0.0), 0.18 * ((1.0 - smoothstep(0.0, 6.0, p.x)) + (1.0 - smoothstep(0.0, 6.0, uSize.x - p.x))));
+    col = over(col, uLine, 0.22 * smoothstep(-1.6, -0.4, d));
   } else if (uKind < 1.5) {
-    col = over(col, vec3(0.0), 0.15);
+    // ช่อง Field: เห็นลายพื้นของธีมเต็ม ๆ + เส้นขอบสีธีมจาง ๆ
     if (uTint.a > 0.0) col = over(col, uTint.rgb, uTint.a);
-    // inset 0 6px 16px rgba(0,0,0,.7) + inset 0 2px 3px rgba(0,0,0,.6)
-    col = over(col, vec3(0.0), 0.7 * (1.0 - smoothstep(0.0, 16.0, o.y + 2.0)) * 0.8);
-    col = over(col, vec3(0.0), 0.6 * (1.0 - smoothstep(0.0, 4.0, o.y)));
+    float edge = min(min(p.x, uSize.x - p.x), min(p.y, uSize.y - p.y));
+    if (uCut <= 0.0) col = over(col, uLine, 0.18 * (1.0 - smoothstep(0.0, 1.5, edge)));
     if (uAura > 0.5) {
       // ไล่สีจากขอบนอก (ขอบล่างของแอ่งในพิกัดของแผ่น): .55 → .24 (45%) → .08 (75%) → 0 (98%) · กระพริบ 2.6 วิ · screen
       float y = 1.0 - oy;
-      float a = y < 0.45 ? mix(0.55, 0.24, y / 0.45) : y < 0.75 ? mix(0.24, 0.08, (y - 0.45) / 0.3) : mix(0.08, 0.0, clamp((y - 0.75) / 0.23, 0.0, 1.0));
+      float a = 0.62 * (y < 0.45 ? mix(0.55, 0.24, y / 0.45) : y < 0.75 ? mix(0.24, 0.08, (y - 0.45) / 0.3) : mix(0.08, 0.0, clamp((y - 0.75) / 0.23, 0.0, 1.0)));
       float pulse = mix(0.75, 1.0, 0.5 - 0.5 * cos(6.2831853 * uTime / 2.6));
       float yb = uSize.y - o.y;
       // ขอบนอกเป็นเส้นแสง + เรืองด้านใน (inset 0 -3px / inset 0 -26px 40px -18px / inset 0 0 22px)
@@ -260,6 +242,8 @@ void main() {
       a += 0.75 * exp(-yb / 14.0) * 0.6;
       float edge = min(min(o.x, uSize.x - o.x), min(o.y, yb));
       a += 0.35 * exp(-edge / 9.0);
+      // ธีมที่แยกโซน: ไม่มีกรอบสี่เหลี่ยม = แสงนุ่มจากขอบนอก จางหายก่อนถึงขอบแอ่ง
+      if (uCut > 0.0) a = 0.30 * smoothstep(0.75, 0.0, y) * smoothstep(0.0, 90.0, min(o.x, uSize.x - o.x)) * smoothstep(0.0, 34.0, yb);
       vec3 add = uAuraCol * clamp(a, 0.0, 1.2) * pulse;
       // เส้นแสงลอย 16 เส้น (FIELD_STREAKS ใน Board.tsx: ตำแหน่ง/ความยาว/จังหวะเดียวกัน)
       for (int i = 0; i < 16; i++) {
@@ -352,6 +336,21 @@ function liftBackgrounds(img: Element) {
   }
 }
 
+/** ข้อความในภาพรอยร้าว จำไว้ 400 ms (แปลง SVG เป็นข้อความทุกเฟรม = หนัก · รอยร้าวเปลี่ยนตอนไลฟ์ลดเท่านั้น) */
+const crackMemo = new WeakMap<Element, { at: number; text: string }>();
+function crackText(svg: Element, now: number): string {
+  let m = crackMemo.get(svg);
+  if (!m || now - m.at > 400) crackMemo.set(svg, (m = { at: now, text: svg.innerHTML }));
+  return m.text;
+}
+
+/** ระดับการอ่านกระดานต่อเฟรม (ดู readNow ใน NewGenBoard) */
+const CAMERA = 1;
+const CARDS = 2;
+const ALL = 3;
+/** กล่องที่ฉากวาดนอกจากการ์ด: ขยับ/เปลี่ยน = ต้องอ่านทั้งกระดาน */
+const STRUCT = "[data-mat], .slot-frame, .field-well, [data-ng-bg], svg[data-ng-cracks]";
+
 /** z-index ของกล่องนี้ในบริบทการซ้อน (ไม่ได้กำหนด = 0 = ตามลำดับ DOM) */
 function zOf(el: Element): number {
   const s = cs(el);
@@ -392,6 +391,9 @@ function paintOrder(imgs: HTMLImageElement[], stop: Element): HTMLImageElement[]
 const MARK_W = 320;
 const MARK_H = 120;
 /** ตัวหนังสือกลางแอ่ง Field วาดลง canvas ด้วยฟอนต์/ข้อความจาก DOM (ng-field-mark: ภาษาตามที่ตั้ง) */
+/** 2VS2 / 1VS2 (ใช้สนามแบบเดิม) */
+const isTeam = () => useGame.getState().state.mode === "2v2";
+
 function markTexture(THREE: typeof import("three"), el: HTMLElement): THREE_NS.Texture {
   const k = 2;
   const cv = document.createElement("canvas");
@@ -441,6 +443,8 @@ void main() {
   gl_FragColor = vec4(c.rgb * c.a, c.a) * uOpacity;
 }`;
 type CardMesh = {
+  /** ชื่อการ์ดของพื้นผิวตอนนี้ (img.alt): ภาพเต็มยังเตรียมไม่เสร็จ = ใช้ภาพเดิมของใบเดียวกันต่อ */
+  name: string;
   mesh: THREE_NS.Mesh;
   front: THREE_NS.ShaderMaterial;
   side: THREE_NS.ShaderMaterial;
@@ -469,6 +473,23 @@ export function NewGenBoard() {
     const panels = new Map<Element, PanelMesh>();
     const cracks = new Map<Element, CrackMesh>();
     const marks = new Map<Element, FloorMesh>();
+    /** พื้นอารีนาทั้งจอ (arena.ts): ภาพที่วาดไว้ + กรอบแผ่นสนามตอนที่วาด (กระดานย่อ/เลื่อน = ยืดภาพตาม ไม่วาดใหม่) */
+    let arena: { mesh: THREE_NS.Mesh; mat: THREE_NS.ShaderMaterial } | null = null;
+    type Baked = { bake: ArenaBake; key: string; board: Rect; res: number };
+    let baked: Baked | null = null;
+    /** ภาพพื้นที่เก็บไว้ (ล่าสุดก่อน · รวม baked) */
+    let bakes: Baked[] = [];
+    let cardGeo: THREE_NS.BoxGeometry | null = null;
+    let firstBake = false;
+    /** ภาพพื้นพร้อมครั้งแรกเมื่อไร (จางเข้า 0.6 วิ) */
+    let arenaAt = 0;
+    const arenaIn = () => (arenaAt ? Math.min(1, (performance.now() - arenaAt) / 600) : 0);
+    /** รอบวาดที่กำลังทำ (เลขเปลี่ยน = รอบเก่าเลิก) · wantKey/wantAt = รูปแบบที่ต้องการ + เริ่มนิ่งเมื่อไร */
+    let bakeRun = 0;
+    let baking = "";
+    let wantKey = "";
+    let wantAt = 0;
+    let arenaFailed = false;
     const textures = new Map<string, THREE_NS.Texture>();
     let imgTex: THREE_NS.Texture | null = null;
     let imgAspect = 1;
@@ -487,15 +508,41 @@ export function NewGenBoard() {
       z: number,
       rotDeg: number,
     ) => {
-      const local = new DOMMatrix()
-        .translate(cx, cy, z)
-        .rotate(0, 0, rotDeg)
-        .scale(w, h, depth);
-      const full = new DOMMatrix()
-        .scale(1, -1, 1)
-        .multiply(sp.full)
-        .multiply(local);
-      mesh.matrix.fromArray(full.toFloat32Array());
+      let p = placed.get(mesh);
+      if (!p) placed.set(mesh, (p = { cx, cy, w, h, depth, z, c: 1, s: 0 }));
+      p.cx = cx;
+      p.cy = cy;
+      p.w = w;
+      p.h = h;
+      p.depth = depth;
+      p.z = z;
+      const a = (rotDeg * Math.PI) / 180;
+      p.c = Math.cos(a);
+      p.s = Math.sin(a);
+      applyPlace(sp, mesh, p);
+    };
+    type Placed = { cx: number; cy: number; w: number; h: number; depth: number; z: number; c: number; s: number };
+    /** ตำแหน่งบนระนาบล่าสุดของวัตถุแต่ละชิ้น: จอสั่น/เอียงกระดาน = คูณเมทริกซ์ใหม่อย่างเดียว ไม่ต้องอ่าน DOM */
+    const placed = new Map<THREE_NS.Object3D, Placed>();
+    let camSrc: DOMMatrix | null = null;
+    let cam: Float32Array = new Float32Array(16);
+    /** mesh.matrix = กลับแกน y × กระดาน → จอ × (เลื่อน · หมุน · ขนาด) · คูณเอง (DOMMatrix ทีละชิ้นช้าบนมือถือ) */
+    const applyPlace = (sp: BoardSpace, mesh: THREE_NS.Object3D, p: Placed) => {
+      if (camSrc !== sp.full) {
+        camSrc = sp.full;
+        cam = sp.full.toFloat32Array();
+        for (const i of [1, 5, 9, 13]) cam[i] = -cam[i]!;
+      }
+      const e = mesh.matrix.elements;
+      for (let i = 0; i < 4; i++) {
+        const X = cam[i]!;
+        const Y = cam[i + 4]!;
+        const Z = cam[i + 8]!;
+        e[i] = (X * p.c + Y * p.s) * p.w;
+        e[i + 4] = (Y * p.c - X * p.s) * p.h;
+        e[i + 8] = Z * p.depth;
+        e[i + 12] = X * p.cx + Y * p.cy + Z * p.z + cam[i + 12]!;
+      }
       mesh.matrixWorldNeedsUpdate = true;
     };
 
@@ -511,15 +558,8 @@ export function NewGenBoard() {
       const key = `${src}|${tw}`;
       let tx = textures.get(key);
       if (!tx) {
-        const cv = document.createElement("canvas");
-        cv.width = tw;
-        cv.height = Math.max(1, Math.round((img.naturalHeight / img.naturalWidth) * tw));
-        const g = cv.getContext("2d");
-        if (g) {
-          g.imageSmoothingEnabled = true;
-          g.imageSmoothingQuality = "high";
-          g.drawImage(img, 0, 0, cv.width, cv.height);
-        }
+        const cv = cardCanvas(img, tw, () => readSoon(0));
+        if (!cv) return null;
         tx = new st.THREE.CanvasTexture(cv);
         // ไม่ตั้ง SRGBColorSpace: shader ที่เขียนเองไม่แปลงกลับเป็น sRGB ตอนวาด → อ่านค่าสีตรง ๆ แล้ววาดตรง ๆ (ตั้งแล้วภาพการ์ดมืด · เจ้าของโปรเจกต์ทัก)
         tx.generateMipmaps = false;
@@ -536,6 +576,24 @@ export function NewGenBoard() {
      * เมาส์ขยับ / ย่อขยาย / เลื่อนจอ / ฉากเปิดเกม · ไม่เปลี่ยน = ใช้ตำแหน่งเดิม อัปเดตแค่เวลาของแอนิเมชันใน shader
      */
     let dirtyUntil = 0;
+    /**
+     * สิ่งที่ต้องทำเฟรมถัดไป: 0 = ไม่มี · CAMERA = กระดานขยับทั้งแผ่น (จอสั่น / เอียง) คูณเมทริกซ์ใหม่ ·
+     * CARDS = อ่านเฉพาะการ์ด · ALL = อ่านทั้งกระดาน (แผ่นสนาม ช่อง พื้นอารีนา รอยร้าว + การ์ด)
+     */
+    let readNow = 0;
+    /** อ่านทั้งกระดานเมื่อถึงเวลา (เปลี่ยนหลายครั้งติดกัน = รวมเป็นครั้งเดียว) */
+    let readAt = Infinity;
+    const readSoon = (ms: number) => {
+      readAt = Math.min(readAt, performance.now() + ms);
+    };
+    /**
+     * element ที่ตำแหน่ง/สไตล์ของมันมีผลกับสิ่งที่ฉากวาด (การ์ด กล่องช่อง แผ่นสนาม รอยร้าว + ทุกกล่องที่ครอบ) · สร้างใหม่ทุกครั้งที่อ่านกระดาน
+     * ป้าย / แสง / ตัวเลขที่ขยับอยู่บนการ์ดไม่อยู่ในนี้ = ไม่ต้องอ่านกระดานใหม่ (มือถือ: เคยอ่านทุกเฟรมตลอดฉากโจมตี = เหลือ ~10 FPS)
+     */
+    let watched = new Set<Element>();
+    const watch = (x: Element) => {
+      for (let a: Element | null = x; a && !watched.has(a); a = a.parentElement) watched.add(a);
+    };
     const markDirty = (ms = 120) => {
       dirtyUntil = Math.max(dirtyUntil, performance.now() + ms);
     };
@@ -547,8 +605,18 @@ export function NewGenBoard() {
       const tilt = lastSp?.tiltEl;
       if (!tilt || !tilt.isConnected) return markDirty(120);
       for (const r of recs) {
-        const tg = r.target;
-        if (tilt.contains(tg) || tg.contains(tilt)) return markDirty(120);
+        const tg = r.target as Element;
+        const own = watched.has(tg);
+        if (!own && !tilt.contains(tg)) continue;
+        const crack = tg.closest("svg[data-ng-cracks]");
+        if (crack) crackMemo.delete(crack);
+        if (own) lifted = new WeakSet();
+        // การ์ด/กล่องที่วาดเปลี่ยนเอง หรือมีของใหม่: อ่านเฟรมนี้ (ระหว่าง transition = animState อ่านให้ทุกเฟรม)
+        if (crack || (own && r.type === "attributes" && tg.matches(STRUCT))) readNow = ALL;
+        else if (!tilt.contains(tg)) readNow = Math.max(readNow, CAMERA);
+        else if (own || r.type === "childList") readNow = Math.max(readNow, CARDS);
+        // ผังของช่องอาจขยับตาม: อ่านทั้งกระดานอีกครั้งหลังเลย์เอาต์นิ่ง
+        readSoon(own || r.type === "childList" ? 120 : 200);
       }
     });
     mo.observe(root, {
@@ -564,8 +632,14 @@ export function NewGenBoard() {
         "src",
       ],
     });
-    const onMove = () => markDirty(150);
+    const onLoad = () => readSoon(0);
+    // เมาส์ชี้การ์ด (:hover): transition = animState อ่านให้เอง · ที่เปลี่ยนทันที = อ่านตามห่าง ๆ · นิ้วไม่มี hover = ไม่ต้องอ่าน
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === "mouse") readSoon(80);
+    };
     const onResize = () => markDirty(400);
+    // ภาพการ์ดโหลดเสร็จทีหลัง (event load ไม่ลอยขึ้น = ฟังแบบ capture)
+    root.addEventListener("load", onLoad, true);
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("resize", onResize);
     document.addEventListener("scroll", onResize, {
@@ -574,25 +648,49 @@ export function NewGenBoard() {
     });
     /** แอนิเมชันที่ไม่วนซ้ำกำลังเล่นอยู่ไหม · เป้าหมายของแอนิเมชันที่วนไม่จบ (เช่น หลังการ์ดเบิร์สที่จางเป็นจังหวะ) */
     const animState = () => {
-      let finite = false;
-      const loops = new Set<Element>();
+      let finite = 0;
+      const loops: Element[] = [];
+      const tilt = lastSp?.tiltEl;
       // แอนิเมชันของฉาก Fx ที่อยู่นอกกระดาน (การ์ดบิน ป้าย แสง) ไม่ขยับอะไรบนกระดาน: ไม่ต้องอ่านกระดานใหม่ทุกเฟรม
       // (ฉากโจมตีบนมือถือ: เคยอ่านใหม่ทุกเฟรมตลอดฉาก = เฟรมสะดุด) · นับเฉพาะที่อยู่ในกระดาน หรือครอบกระดาน (จอสั่น)
-      const tilt = lastSp?.tiltEl ?? null;
+      // และเฉพาะ element ที่ครอบสิ่งที่วาด (watched) · แอนิเมชันของ ::before/::after ไม่ขยับตัว element เอง
       for (const a of document.getAnimations()) {
-        if (a.playState !== "running") continue;
-        const end = a.effect?.getComputedTiming().endTime;
-        const tg = (a.effect as KeyframeEffect | null)?.target;
-        if (end === Infinity) {
-          if (tg) loops.add(tg);
-        } else if (!finite && (!tg || !tilt || !tilt.isConnected || tilt.contains(tg) || tg.contains(tilt))) finite = true;
+        const ef = a.effect as KeyframeEffect | null;
+        const tg = ef?.target;
+        if (!tg || ef.pseudoElement || !watched.has(tg) || a.playState !== "running") continue;
+        if (ef.getComputedTiming().endTime === Infinity) loops.push(tg);
+        else if (finite < ALL)
+          finite = Math.max(
+            finite,
+            !tilt ? ALL : tg.contains(tilt) ? CAMERA : tg.matches(STRUCT) || tg.querySelector(STRUCT) || tg.parentElement?.querySelector("[data-ng-bg]") ? ALL : CARDS,
+          );
       }
       return { finite, loops };
     };
     /** การ์ดที่ความทึบขยับตามแอนิเมชันวนไม่จบ: อ่านความทึบใหม่ทุกเฟรม */
+    /** การ์ดที่ตรวจพื้นหลังของกล่องที่ครอบแล้ว (ตรวจซ้ำเมื่อการ์ดย้ายกล่อง = img ใหม่ หรือทุก ~1 วิ) */
+    let lifted = new WeakSet<Element>();
+    let liftedAt = 0;
     let live: { img: HTMLImageElement; cm: CardMesh }[] = [];
     let lastSp: BoardSpace | null = null;
     let lastHr = "";
+    let lastW = 0;
+    let lastH = 0;
+    let lastDraw = 0;
+    let lastMotion = -1;
+    let wasFinite = 0;
+
+    /** ผังของแผ่นสนาม + กล่องช่องที่วาดอยู่ (อ่านหลังเลย์เอาต์ที่การอ่านการ์ดต้องคำนวณอยู่แล้ว = ถูก) */
+    let lastLayout = "";
+    const layoutKey = () => {
+      let k = "";
+      for (const m of [floors, panels])
+        for (const x of m.keys()) {
+          const b = x as HTMLElement;
+          k += `${b.offsetTop},${b.offsetLeft},${b.offsetWidth},${b.offsetHeight};`;
+        }
+      return k;
+    };
 
     const frame = (t: number, st: Stage): boolean => {
       const { THREE, scene } = st;
@@ -600,24 +698,72 @@ export function NewGenBoard() {
       const hrKey = `${hr.left},${hr.top},${hr.width},${hr.height}`;
       if (hrKey !== lastHr) {
         lastHr = hrKey;
+        // ขยับอย่างเดียว (จอสั่น) = ผังเดิม · ขนาดเปลี่ยน = อ่านใหม่
+        if (Math.abs(hr.width - lastW) > 0.5 || Math.abs(hr.height - lastH) > 0.5) markDirty(200);
+        else readNow = Math.max(readNow, CAMERA);
+        lastW = hr.width;
+        lastH = hr.height;
+      }
+      const motion = effects().matMotion ? 1 : 0;
+      if (motion !== lastMotion) {
+        lastMotion = motion;
         markDirty(200);
       }
       const anim = animState();
-      const full =
-        anim.finite ||
-        performance.now() < dirtyUntil ||
+      const nowMs = performance.now();
+      // แอนิเมชันเพิ่งจบ: อ่านท่าสุดท้ายอีกครั้ง
+      if (wasFinite > anim.finite) {
+        readNow = Math.max(readNow, wasFinite);
+        if (wasFinite > CAMERA) readSoon(50);
+      }
+      wasFinite = anim.finite;
+      let level =
+        nowMs >= readAt ||
+        nowMs < dirtyUntil ||
         !!document.documentElement.dataset.boardSetup ||
-        !lastSp;
-      const time = (t - t0) / 1000;
-      if (!full) {
-        // กระดานนิ่ง: เดินเวลาของแสงกวาด/กรอบหมุน/ออร่า + ความทึบของการ์ดที่จางเป็นจังหวะ
-        const motion = effects().matMotion ? 1 : 0;
+        !lastSp
+          ? ALL
+          : Math.max(anim.finite, readNow);
+      // อ่านเฉพาะการ์ด แต่ช่องขยับ/สูงเปลี่ยนไปพร้อมกัน (แถบกลางสูงไม่เท่าเดิม): อ่านทั้งกระดานเฟรมนี้เลย
+      // (รอ readSoon = กรอบช่องตามการ์ดไม่ทัน ~0.1–0.2 วิ เลื่อนกันได้ ~20 px)
+      if (level === CARDS && layoutKey() !== lastLayout) level = ALL;
+      // ปิดแสงเคลื่อนไหว = เวลาหยุดที่จังหวะออร่าสว่างสุด (ไม่งั้นแสงกระโดดทุกครั้งที่กระดานวาดใหม่)
+      const time = motion ? (t - t0) / 1000 : 1.3;
+      /** เดินเวลาของแสงกวาด/กรอบหมุน/ออร่า */
+      const tick = () => {
+        if (arena) {
+          arena.mat.uniforms.uTime!.value = time;
+          arena.mat.uniforms.uMotion!.value = motion;
+        }
         for (const m of floors.values()) {
           m.mat.uniforms.uTime!.value = time;
           m.mat.uniforms.uMotion!.value = motion;
         }
         // แอ่ง Field: ออร่า (กระพริบ + เส้นแสงลอย) เดินตามเวลา
         for (const m of panels.values()) m.mat.uniforms.uTime!.value = time;
+      };
+      if (level === CAMERA) {
+        readNow = 0;
+        const sp = boardSpace(hr);
+        if (sp) {
+          lastSp = sp;
+          for (const [mesh, p] of placed) applyPlace(sp, mesh, p);
+          tick();
+          lastDraw = t;
+          return true;
+        }
+      }
+      if (level < CARDS) {
+        // กระดานนิ่ง: วาดเท่าที่ชุดกราฟิกต้องการ (gfx.ts idleFrameMs · ชุดต่ำ = ไม่วาดเลย ภาพเดิมค้างอยู่บนแคนวาส)
+        // การ์ดที่ความทึบขยับวนตลอด (live) ยังต้องวาด ~30 เฟรม
+        // ระหว่างฉาก FX บนชุดกลาง/ต่ำ: แสงของพื้นเดินช้าลง (สายตาอยู่ที่ฉาก) เก็บเวลาไว้ให้ฉาก
+        const base = idleFrameMs();
+        const amb = base > 20 && useGame.getState().fx.length > 0 ? Math.max(base, 100) : base;
+        const every = live.length > 0 ? Math.min(1000 / 30, amb) : amb;
+        if (t - lastDraw < every - 2) return false;
+        lastDraw = t;
+        tick();
+        // ความทึบของการ์ดที่จางเป็นจังหวะ
         for (const { img, cm } of live) {
           if (!lastSp || !img.isConnected) continue;
           const ch = chainOf(img, lastSp.tiltEl);
@@ -630,23 +776,39 @@ export function NewGenBoard() {
         }
         return true;
       }
+      const all = level === ALL;
+      readNow = 0;
+      lastDraw = t;
+      if (nowMs >= readAt) readAt = Infinity;
+      if (all) watched = new Set();
+      else tick();
       const sp = boardSpace(hr);
       lastSp = sp;
+      if (sp) watch(sp.tiltEl);
       live = [];
-      for (const m of floors.values()) m.seen = false;
+      if (nowMs - liftedAt > 1000) {
+        liftedAt = nowMs;
+        lifted = new WeakSet();
+      }
       for (const m of cards.values()) m.seen = false;
-      for (const m of panels.values()) m.seen = false;
-      if (sp) {
+      if (all) {
+        for (const m of floors.values()) m.seen = false;
+        for (const m of panels.values()) m.seen = false;
+      }
+      const aa = sp ? 1 / Math.max(0.3, sp.k) : 1;
+      if (sp && !all) {
+        // จอสั่นพร้อมการ์ดขยับ: แผ่นสนาม/ช่องใช้ตำแหน่งเดิม คูณเมทริกซ์ใหม่
+        for (const [mesh, p] of placed) applyPlace(sp, mesh, p);
+      }
+      if (sp && all) {
         if (IMG.playmat && !imgTex) {
           imgTex = new THREE.TextureLoader().load(IMG.playmat, (tx) => {
             const im = tx.image as HTMLImageElement;
             imgAspect = im.width / Math.max(1, im.height);
+            markDirty(200);
           });
           // อ่านค่าสีตรง ๆ (ดูหมายเหตุที่พื้นผิวการ์ด)
         }
-        const aa = 1 / Math.max(0.3, sp.k);
-        const motion = effects().matMotion ? 1 : 0;
-
         // พื้นสนาม
         for (const mat of document.querySelectorAll<HTMLElement>(
           "[data-mat]",
@@ -675,6 +837,9 @@ export function NewGenBoard() {
                 uImg: { value: null },
                 uHasImg: { value: 0 },
                 uImgAspect: { value: 1 },
+                uReady: { value: 0 },
+                uBase: { value: new THREE.Vector3() },
+                uLine: { value: new THREE.Vector3() },
               },
             });
             const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), sm);
@@ -686,6 +851,7 @@ export function NewGenBoard() {
             floors.set(mat, fm);
           }
           fm.seen = true;
+          watch(mat);
           const ch = chainOf(mat, sp.tiltEl);
           const r = mat.getBoundingClientRect();
           const [cx, cy] = sp.toPlane(
@@ -710,8 +876,160 @@ export function NewGenBoard() {
           u.uImg!.value = imgTex;
           u.uHasImg!.value = imgTex ? 1 : 0;
           u.uImgAspect!.value = imgAspect;
+          {
+            const side = mat.classList.contains("mat-top") ? "top" : "bottom";
+            const th = fieldThemeOf(side, isTeam());
+            u.uReady!.value = arenaIn();
+            (u.uBase!.value as THREE_NS.Vector3).set(...th.fog);
+            (u.uLine!.value as THREE_NS.Vector3).set(...th.line);
+          }
           // แผ่นคู่แข่งหมุน 180° = สี่เหลี่ยมเดิม (shader ใช้พิกัดของแผ่นเองแล้ว) · ไม่หมุน mesh
           place(st, sp, fm.mesh, cx, cy, w + 2 * M, h + 2 * M, 1, 0, 0);
+        }
+
+        // พื้นอารีนา: ตำแหน่งแผ่นสนาม/ช่องต่าง ๆ จาก DOM → วาดภาพ (ครั้งแรก / ธีมหรือเลย์เอาต์เปลี่ยน) → แสดงใต้แผ่นสนาม
+        {
+          const rectOf = (x: HTMLElement, scale: number): Rect => {
+            const r = x.getBoundingClientRect();
+            const [cx, cy] = sp.toPlane(r.left - hr.left + r.width / 2, r.top - hr.top + r.height / 2);
+            const w = x.offsetWidth * scale;
+            const h = x.offsetHeight * scale;
+            return { x: cx - w / 2, y: cy - h / 2, w, h };
+          };
+          const sides = { top: [] as { rect: Rect; el: HTMLElement; scale: number }[], bottom: [] as { rect: Rect; el: HTMLElement; scale: number }[] };
+          let op = 0;
+          for (const m of document.querySelectorAll<HTMLElement>("[data-mat]")) {
+            if (m.offsetWidth === 0) continue;
+            const ch = chainOf(m, sp.tiltEl);
+            op = Math.max(op, ch.hidden ? 0 : ch.opacity);
+            sides[m.classList.contains("mat-top") ? "top" : "bottom"].push({ rect: rectOf(m, ch.scale), el: m, scale: ch.scale });
+          }
+          const all = [...sides.top, ...sides.bottom];
+          if (sides.top.length && sides.bottom.length && !arenaFailed) {
+            const x0 = Math.min(...all.map((m) => m.rect.x));
+            const y0 = Math.min(...all.map((m) => m.rect.y));
+            const board: Rect = {
+              x: x0,
+              y: y0,
+              w: Math.max(...all.map((m) => m.rect.x + m.rect.w)) - x0,
+              h: Math.max(...all.map((m) => m.rect.y + m.rect.h)) - y0,
+            };
+            const scale = all[0]!.scale;
+            const mid = (Math.max(...sides.top.map((m) => m.rect.y + m.rect.h)) + Math.min(...sides.bottom.map((m) => m.rect.y))) / 2;
+            const zonesOf = (side: "top" | "bottom"): (Rect | null)[] | undefined => {
+              const theme = fieldThemeOf(side, isTeam());
+              if (!theme.zones) return undefined;
+              const m = sides[side][0]!;
+              const found = ["spirit", "nexus", "outside", "song"].map((z) => m.el.querySelector<HTMLElement>(`[data-ng-zone="${z}"]`));
+              if (found[0]) return found.map((x) => (x && x.offsetWidth > 0 ? rectOf(x, m.scale) : null));
+              return undefined;
+            };
+            const half = (side: "top" | "bottom") => {
+              const boxes = sides[side].flatMap((m) => [...m.el.querySelectorAll<HTMLElement>(".slot-frame, .field-well")].filter((x) => x.offsetWidth > 0).map((x) => ({ well: x.classList.contains("field-well"), rect: rectOf(x, m.scale) })));
+              return { theme: fieldThemeOf(side, isTeam()), field: boxes.find((b) => b.well)?.rect ?? null, slots: boxes.filter((b) => !b.well).map((b) => b.rect), zones: zonesOf(side) };
+            };
+            const top = half("top");
+            const bottom = half("bottom");
+            // ส่วนของระนาบที่มองเห็นบนจอ (มุมจอ 4 มุม) · จำกัดไม่ให้กว้างเกินเมื่อเอียงมาก
+            const cs4 = ([[0, 0], [hr.width, 0], [0, hr.height], [hr.width, hr.height]] as const).map(([x, y]) => sp.toPlane(x, y));
+            const lim = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+            const vx0 = lim(Math.min(...cs4.map((c) => c[0])), board.x - board.w * 0.9, board.x);
+            const vx1 = lim(Math.max(...cs4.map((c) => c[0])), board.x + board.w, board.x + board.w * 1.9);
+            const vy0 = lim(Math.min(...cs4.map((c) => c[1])), board.y - board.h * 0.9, board.y);
+            const vy1 = lim(Math.max(...cs4.map((c) => c[1])), board.y + board.h, board.y + board.h * 1.9);
+            // กุญแจ = ธีม + ตำแหน่งช่องเทียบกับกระดาน (ปัดทีละ 3 px · ไม่ขึ้นกับการย่อของฉากเปิดเกม)
+            const rel = (q: Rect | null) => (q ? [q.x - board.x, q.y - board.y, q.w, q.h].map((v) => Math.round(v / scale / 3)).join(",") : "-");
+            const key = [top, bottom].map((q) => `${q.theme.id}:${rel(q.field)}:${q.slots.map(rel).join(";")}:${(q.zones ?? []).map(rel).join(";")}`).join("|") + `|${rel(board)}`;
+            const res = sp.k * scale * (st.renderer.getPixelRatio() / resScale());
+            // ผังนี้เคยวาดแล้ว (แถบกลางสูงไม่เท่ากันระหว่างเมนสเต็ป/การต่อสู้ = ช่องขยับ ~12 px ไปมาทั้งเกม) = สลับภาพทันที
+            const cur = baked as Baked | null;
+            if (cur && cur.key !== key) {
+              const hit = bakes.find((b) => b.key === key && res <= b.res * 1.35);
+              if (hit) {
+                baked = hit;
+                bakes = [hit, ...bakes.filter((b) => b !== hit)];
+                if (arena) {
+                  arena.mat.uniforms.uColor!.value = hit.bake.color.texture;
+                  arena.mat.uniforms.uEmis!.value = hit.bake.emis.texture;
+                }
+              }
+            }
+            const bk = baked as Baked | null;
+            const mx = bk ? board.w / bk.board.w : 1;
+            const my = bk ? board.h / bk.board.h : 1;
+            const shown: Rect | null = bk ? { x: board.x + (bk.bake.view.x - bk.board.x) * mx, y: board.y + (bk.bake.view.y - bk.board.y) * my, w: bk.bake.view.w * mx, h: bk.bake.view.h * my } : null;
+            const covers = !!shown && shown.x <= vx0 + 2 && shown.y <= vy0 + 2 && shown.x + shown.w >= vx1 - 2 && shown.y + shown.h >= vy1 - 2;
+            const need = !bk || bk.key !== key || !covers || res > bk.res * 1.35;
+            const want = need ? `${key}#${Math.round(res * 10)}#${Math.round((vx1 - vx0) / scale / 60)}` : "";
+            const now = performance.now();
+            if (want !== wantKey) {
+              wantKey = want;
+              wantAt = now;
+            }
+            // รอเลย์เอาต์นิ่งก่อน (ฉากเปิด / กำลังเอียงกระดาน / ย่อหน้าต่าง) แล้วค่อยวาด
+            // มีภาพเดิมแสดงอยู่ = รอจนไม่มีฉากเล่นด้วย (วาดพื้นใหม่กลางฉากโจมตี = มือถือเหลือ ~10 FPS)
+            if (want && want !== baking && now - wantAt > (bk ? 600 : 60) && (!bk || useGame.getState().fx.length === 0)) {
+              baking = want;
+              const run = ++bakeRun;
+              const release = holdProbe();
+              const px = board.w * 0.04;
+              // ล่างเผื่อเพิ่ม: ของสูงที่อยู่ต่ำกว่าขอบจอโผล่ขึ้นมาในภาพ (มองเฉียง)
+              const view: Rect = { x: vx0 - px, y: vy0 - px, w: vx1 - vx0 + px * 2, h: vy1 - vy0 + px * 2 + 40 * scale };
+              const lay: ArenaLayout = { view, board, mid, scale, top, bottom };
+              const maxW = lightFx() ? 1600 : window.matchMedia("(pointer: coarse)").matches ? 2048 : 3072;
+              void bakeArena(THREE, st.renderer, lay, res / scale, maxW, () => !disposed && run === bakeRun)
+                .then((b) => {
+                  if (!b) return;
+                  firstBake = !baked;
+                  baked = { bake: b, key, board, res };
+                  // เก็บผังที่ใช้ล่าสุดไว้สลับ (2 ผัง) · ผังเดียวกันที่วาดใหม่ = แทนที่
+                  const keep: Baked[] = [baked, ...bakes.filter((x) => x.key !== key)].slice(0, 2);
+                  for (const x of bakes) if (!keep.includes(x)) x.bake.dispose();
+                  bakes = keep;
+                  arenaAt ||= performance.now();
+                  if (!arena) {
+                    const am = new THREE.ShaderMaterial({
+                      vertexShader: VERT,
+                      fragmentShader: ARENA_SHOW_FRAG,
+                      transparent: true,
+                      premultipliedAlpha: true,
+                      depthTest: false,
+                      depthWrite: false,
+                      side: THREE.DoubleSide,
+                      uniforms: { uColor: { value: null }, uEmis: { value: null }, uTime: { value: 0 }, uMotion: { value: 1 }, uOpacity: { value: 1 } },
+                    });
+                    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), am);
+                    mesh.matrixAutoUpdate = false;
+                    mesh.frustumCulled = false;
+                    mesh.renderOrder = -2;
+                    mesh.visible = false;
+                    scene.add(mesh);
+                    arena = { mesh, mat: am };
+                  }
+                  arena.mat.uniforms.uColor!.value = b.color.texture;
+                  arena.mat.uniforms.uEmis!.value = b.emis.texture;
+                })
+                .catch(() => {
+                  arenaFailed = true; // การ์ดจอวาดไม่ได้ = ใช้พื้นสีเรียบของธีม
+                })
+                .finally(() => {
+                  release();
+                  if (run === bakeRun) baking = "";
+                  // ครั้งแรก = ภาพค่อย ๆ ขึ้น (arenaIn) · ครั้งต่อไป = สลับเฉย ๆ
+                  if (firstBake) markDirty(900);
+                  else readNow = ALL;
+                });
+            }
+            if (want) bk ? readSoon(150) : markDirty(120);
+            if (arena && shown) {
+              const u = arena.mat.uniforms;
+              u.uOpacity!.value = op * arenaIn();
+              u.uTime!.value = time;
+              u.uMotion!.value = motion;
+              place(st, sp, arena.mesh, shown.x + shown.w / 2, shown.y + shown.h / 2, shown.w, shown.h, 1, 0, 0);
+              arena.mesh.visible = true;
+            }
+          }
         }
 
         // รอยร้าวตามไลฟ์: เหนือพื้นสนาม ใต้กล่องช่อง/การ์ด · แปลง SVG ใหม่เฉพาะตอนเนื้อหาเปลี่ยน (ภาพใหม่โหลดเสร็จค่อยสลับ = ไม่กระพริบ)
@@ -741,10 +1059,11 @@ export function NewGenBoard() {
             cracks.set(svg, cm);
           }
           cm.seen = true;
+          watch(svg);
           const ch = chainOf(host2, sp.tiltEl);
           const w = host2.offsetWidth * ch.scale;
           const h = host2.offsetHeight * ch.scale;
-          const key = `${Math.round(w)}x${Math.round(h)}:${svg.innerHTML}`;
+          const key = `${Math.round(w)}x${Math.round(h)}:${crackText(svg, nowMs)}`;
           if (key !== cm.key) {
             cm.key = key;
             const clone = svg.cloneNode(true) as SVGSVGElement;
@@ -780,6 +1099,7 @@ export function NewGenBoard() {
         for (const [k, m] of cracks) {
           if (m.seen) continue;
           scene.remove(m.mesh);
+          placed.delete(m.mesh);
           m.mesh.geometry.dispose();
           m.mat.dispose();
           m.tex?.dispose();
@@ -808,6 +1128,8 @@ export function NewGenBoard() {
                 uAA: { value: 1 },
                 uKind: { value: 0 },
                 uTop: { value: 0 },
+                uCut: { value: 0 },
+                uLine: { value: new THREE.Vector3() },
                 uTint: { value: new THREE.Vector4() },
                 uAura: { value: 0 },
                 uAuraCol: { value: new THREE.Vector3() },
@@ -824,6 +1146,7 @@ export function NewGenBoard() {
             panels.set(box, pm);
           }
           pm.seen = true;
+          watch(box);
           const ch = chainOf(box, sp.tiltEl);
           const r = box.getBoundingClientRect();
           const [cx, cy] = sp.toPlane(
@@ -840,6 +1163,8 @@ export function NewGenBoard() {
           u.uAA!.value = aa;
           u.uKind!.value = lifted ? 2 : field ? 1 : 0;
           u.uTop!.value = box.closest(".mat-top") ? 1 : 0;
+          u.uCut!.value = box.closest("[data-mat]")?.querySelector("[data-ng-zone]") ? 15 * ch.scale : 0;
+          (u.uLine!.value as THREE_NS.Vector3).set(...fieldThemeOf(box.closest(".mat-top") ? "top" : "bottom", isTeam()).line);
           // ลากการ์ดมาปล่อยบนสนาม: พื้นเหลือง (Board.tsx PlayerMat: bg-yellow-300/15)
           (u.uTint!.value as THREE_NS.Vector4).set(
             253 / 255,
@@ -904,6 +1229,8 @@ export function NewGenBoard() {
           );
         }
 
+      }
+      if (sp) {
         // การ์ด: ลำดับการวาดแบบ CSS (z-index ของกล่องที่ซ้อนกัน แล้วลำดับ DOM) · เบรฟอยู่หลังการ์ดหลัก ฯลฯ
         // (เดิมใช้ลำดับ DOM อย่างเดียว: กลุ่มอิมาจิน [ซ้าย z-2][อิมาจิน z-1][ขวา z-2] = อิมาจินทับผู้รวมร่างขวา · เจ้าของโปรเจกต์ทัก 86.10.0)
         let order = 10;
@@ -941,17 +1268,16 @@ export function NewGenBoard() {
             const side = mk(1);
             // BoxGeometry: +x, -x, +y, -y, +z (หน้าการ์ด), -z
             // ไม่ใช้ depth test: วาดตามลำดับกลุ่ม → ด้านหลัง/ด้านข้างก่อน หน้าการ์ด (+z) วาดหลังสุด
-            const geo = new THREE.BoxGeometry(1, 1, 1);
-            geo.clearGroups();
-            for (const i of [5, 0, 1, 2, 3, 4]) geo.addGroup(i * 6, 6, i);
-            const mesh = new THREE.Mesh(geo, [
-              side,
-              side,
-              side,
-              side,
-              front,
-              side,
-            ]);
+            // ทุกใบใช้รูปทรงเดียวกัน · ด้านหลัง/ข้าง 5 ด้านรวมเป็นคำสั่งวาดเดียว (เดิมใบละ 6 คำสั่ง: หนักบนมือถือ)
+            if (!cardGeo) {
+              cardGeo = new THREE.BoxGeometry(1, 1, 1);
+              const ix = [...cardGeo.index!.array];
+              cardGeo.setIndex([5, 0, 1, 2, 3, 4].flatMap((f) => ix.slice(f * 6, f * 6 + 6)));
+              cardGeo.clearGroups();
+              cardGeo.addGroup(0, 30, 0);
+              cardGeo.addGroup(30, 6, 1);
+            }
+            const mesh = new THREE.Mesh(cardGeo, [side, front]);
             mesh.matrixAutoUpdate = false;
             mesh.frustumCulled = false;
             const shadowMat = new THREE.ShaderMaterial({
@@ -1004,14 +1330,23 @@ export function NewGenBoard() {
               shadowMat,
               pile,
               pileMat,
+              name: "",
               seen: false,
             };
             cards.set(img, cm);
           }
           cm.seen = true;
-          liftBackgrounds(img);
+          watch(img);
+          if (!lifted.has(img)) {
+            lifted.add(img);
+            liftBackgrounds(img);
+          }
           // ขนาดที่เห็นจริงบนจอ (px จริง) = กว้างในระนาบ × ย่อกระดาน × ความละเอียดจอ
-          const tx = texFor(st, img, face.offsetWidth * ch.scale * sp.k * Math.min(2, window.devicePixelRatio || 1));
+          // ภาพเต็มยังเตรียมไม่เสร็จ = ใช้ภาพเดิมของใบนี้ไปก่อน
+          const tx =
+            texFor(st, img, face.offsetWidth * ch.scale * sp.k * Math.min(2, window.devicePixelRatio || 1)) ??
+            (cm.name === img.alt ? (cm.front.uniforms.uTex!.value as THREE_NS.Texture | null) : null);
+          cm.name = img.alt;
           const r = face.getBoundingClientRect();
           const [cx, cy] = sp.toPlane(
             r.left - hr.left + r.width / 2,
@@ -1076,9 +1411,7 @@ export function NewGenBoard() {
           }
           place(st, sp, cm.mesh, cx, cy, w, h, th, th / 2 + 0.6, ch.rot);
           if (
-            anim.loops.size > 0 &&
-            img.closest("[data-mat]") &&
-            [...anim.loops].some((x) => x.contains(img))
+            anim.loops.some((x) => x.contains(img))
           )
             live.push({ img, cm });
         }
@@ -1086,6 +1419,7 @@ export function NewGenBoard() {
       for (const [k, m] of floors) {
         if (m.seen) continue;
         scene.remove(m.mesh);
+        placed.delete(m.mesh);
         m.mesh.geometry.dispose();
         m.mat.dispose();
         floors.delete(k);
@@ -1093,22 +1427,25 @@ export function NewGenBoard() {
       for (const [k, m] of panels) {
         if (m.seen) continue;
         scene.remove(m.mesh);
+        placed.delete(m.mesh);
         m.mesh.geometry.dispose();
         m.mat.dispose();
         panels.delete(k);
         const mm = marks.get(k);
         if (mm) {
           scene.remove(mm.mesh);
+          placed.delete(mm.mesh);
           mm.mesh.geometry.dispose();
           (mm.mat.uniforms.uTex!.value as THREE_NS.Texture | null)?.dispose();
           mm.mat.dispose();
           marks.delete(k);
         }
       }
+      if (all) lastLayout = layoutKey();
       for (const [k, m] of cards) {
         if (m.seen) continue;
         scene.remove(m.mesh, m.shadow, m.pile);
-        m.mesh.geometry.dispose();
+        for (const o of [m.mesh, m.shadow, m.pile]) placed.delete(o);
         m.shadow.geometry.dispose();
         m.pile.geometry.dispose();
         m.pileMat.dispose();
@@ -1129,21 +1466,32 @@ export function NewGenBoard() {
       return true;
     };
 
-    void createStage(el, frame).then((st) => {
+    void createStage(el, frame, { everyFrame: true }).then((st) => {
       if (!st) return;
       // วัตถุใช้เมทริกซ์ projective ของ CSS (มี w): ขยายช่วงลึกของกล้องไม่ให้ถูกตัด
       st.camera.near = -1e5;
       st.camera.far = 1e5;
       st.camera.updateProjectionMatrix();
+      // context หลุดแล้วกลับมา: ภาพพื้นหายไปด้วย → วาดใหม่
+      st.renderer.domElement.addEventListener("webglcontextrestored", () => {
+        baked = null;
+        bakes = [];
+        baking = "";
+        bakeRun++;
+        if (arena) arena.mesh.visible = false;
+        markDirty(500);
+      });
       if (disposed) st.dispose();
       else stage = st;
     });
     return () => {
       disposed = true;
       mo.disconnect();
+      root.removeEventListener("load", onLoad, true);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("resize", onResize);
       document.removeEventListener("scroll", onResize, { capture: true });
+      for (const b of bakes) b.bake.dispose();
       imgTex?.dispose();
       for (const tx of textures.values()) tx.dispose();
       stage?.dispose();

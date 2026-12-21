@@ -6,7 +6,7 @@
  */
 import { useEffect, useLayoutEffect, useState, type CSSProperties, type RefObject } from 'react';
 import type { PlayerId } from '@bs/engine';
-import { hiddenFrom, useGame } from './store';
+import { hiddenFrom, peekShown, useGame } from './store';
 
 const LONG_PRESS_MS = 350;
 /** นิ้วขยับเกินนี้ (พิกเซลบนจอจริง) = ไม่ใช่กดค้าง · เท่ากับระยะเริ่มลากการ์ด (TOUCH_DRAG_PX ใน DragGhost) */
@@ -85,7 +85,7 @@ function inspectable(el: Element): string | null {
   const card = s.state.cards[id];
   if (!card) return null;
   // การ์ดในมือที่คว่ำอยู่ดูไม่ได้ ยกเว้นใบที่วางแสดงนอกมือ (ทั้งสองฝ่ายเห็น)
-  if (s.state.players[card.owner].hand.includes(id) && hiddenFrom(s, card.owner) && !(s.state.shownCards ?? []).includes(id)) return null;
+  if (s.state.players[card.owner].hand.includes(id) && hiddenFrom(s, card.owner) && !(s.state.shownCards ?? []).includes(id) && !peekShown(s, id)) return null;
   return id;
 }
 

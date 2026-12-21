@@ -7,7 +7,7 @@
  * - action ที่ส่งแล้วยังไม่กลับมา (ออนไลน์ action มีผลเมื่อเซิร์ฟเวอร์ส่งกลับ): pendingSince → ป้าย "กำลังส่ง…"
  * - หลุดจากเซิร์ฟเวอร์ (Firebase .info/connected) → connected = false
  * - pf = แพลตฟอร์มของเครื่องนั้น (platform.ts) แสดงข้างปิงบนป้ายชื่อ · เวอร์ชันเก่าไม่ส่ง = ไม่แสดง
- * - a = จำนวนครั้งที่ผู้เล่นแตะ/คลิก/กดปุ่มในหน้าเกม (นับเพิ่มเมื่อมีการกระทำในเครื่องตั้งแต่ปิงครั้งก่อน) → activeAt ของที่นั่งนั้น
+ * - a = จำนวนครั้งที่ผู้เล่นแตะ/คลิก/กดปุ่ม/ขยับเมาส์ในหน้าเกม (นับเพิ่มเมื่อมีการกระทำในเครื่องตั้งแต่ปิงครั้งก่อน) → activeAt ของที่นั่งนั้น
  *   AfkWatch ใช้แยก "ยังคิด/จัดคอร์อยู่" (ร่างในเครื่องยังไม่ส่ง action) ออกจาก "ไม่อยู่หน้าจอ" · เครื่องเวอร์ชันเก่าไม่ส่ง a = ดูแค่ action
  * ไม่กระทบ engine (ข้อมูลแสดงผลเท่านั้น)
  */
@@ -23,6 +23,31 @@ export const STALE_MS = 20_000;
 /** เวลาที่ผู้เล่นเครื่องนี้แตะ/คลิก/กดปุ่มล่าสุด (นาฬิกา: เครื่องที่ถูกทิ้งไว้ห้ามตัดสินว่าคู่แข่งหมดเวลา) */
 let lastLocalInput = Date.now();
 export const localIdleMs = (now = Date.now()) => now - lastLocalInput;
+
+/** ขยับจริงเท่านี้ (px บนจอ) จากจุดที่จดไว้ = ยังเล่นอยู่ (เมาส์สั่นเอง / โต๊ะสะเทือนไม่นับ) */
+const MOVE_PX = 12;
+
+/**
+ * ฟังว่าผู้เล่นยังอยู่หน้าจอ: แตะ/คลิก/กดปุ่ม/ล้อเมาส์/ลาก + ขยับเมาส์ (ชี้อ่านการ์ดบนคอมไม่ต้องคลิก · ผู้เล่นแจ้ง 86.13.3)
+ * ใช้ตัวเดียวกันทั้งป้ายเตือนในเครื่อง (AfkWatch) และปิงที่บอกเครื่องคู่แข่ง (startNet) · คืนฟังก์ชันหยุด
+ */
+export function watchInput(onInput: () => void): () => void {
+  const events = ['pointerdown', 'keydown', 'wheel', 'dragstart'] as const;
+  // เทียบตำแหน่งบนจอ: เบราว์เซอร์ส่ง pointermove เองได้เมื่อของใต้เมาส์ขยับ (แอนิเมชัน) ทั้งที่เมาส์อยู่กับที่
+  let at: { x: number; y: number } | null = null;
+  const onMove = (e: PointerEvent) => {
+    if (at && Math.hypot(e.screenX - at.x, e.screenY - at.y) < MOVE_PX) return;
+    const first = !at;
+    at = { x: e.screenX, y: e.screenY };
+    if (!first) onInput();
+  };
+  for (const e of events) window.addEventListener(e, onInput, { capture: true, passive: true });
+  window.addEventListener('pointermove', onMove, { capture: true, passive: true });
+  return () => {
+    for (const e of events) window.removeEventListener(e, onInput, { capture: true });
+    window.removeEventListener('pointermove', onMove, { capture: true });
+  };
+}
 
 /** ms = ปิงที่เขาวัดได้ · gone = ค่าของเขาถูกลบ (หลุด/ออกจากเกม) · seenAt = ได้ข่าวล่าสุด · activeAt = เห็นว่าเขาแตะหน้าจอล่าสุด */
 export type PeerPing = { ms: number; seenAt: number; gone?: boolean; activeAt?: number; pf?: Platform };
@@ -116,12 +141,10 @@ export function startNet(transport: Transport, code: string, seat: TableSeat | n
   // การกระทำในเครื่อง (แตะ/คลิก/กดปุ่ม/ลาก) ตั้งแต่ปิงครั้งก่อน
   let acts = 0;
   let touched = false;
-  const onInput = () => {
+  const unwatchInput = watchInput(() => {
     touched = true;
     lastLocalInput = Date.now();
-  };
-  const inputEvents = ['pointerdown', 'keydown', 'wheel', 'dragstart'] as const;
-  for (const e of inputEvents) window.addEventListener(e, onInput, { capture: true, passive: true });
+  });
   const samples: number[] = [];
   const probe = () => {
     if (stopped || !seat || useNet.getState().probeSince !== null) return;
@@ -152,7 +175,7 @@ export function startNet(transport: Transport, code: string, seat: TableSeat | n
   return () => {
     stopped = true;
     clearInterval(timer);
-    for (const e of inputEvents) window.removeEventListener(e, onInput, { capture: true });
+    unwatchInput();
     unsubPeers();
     unsubConn();
     if (seat) void transport.removePath(`${path}/${seat}`).catch(() => {});

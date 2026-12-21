@@ -72,7 +72,7 @@ export const RUNTIME_EXACT: Record<string, string> = {
   'เซ็ทการ์ดที่มีเอฟเฟกต์ Burst ในมือ: สปิริตนี้ฟื้นสภาพ': 'Set a card with a Burst effect from your hand: refresh this Spirit',
   'ย้าย Soul Core บนเน็กซัสนี้ไปสปิริตเรา: ส่งคอร์ 2 เม็ดบนสปิริตคู่แข่ง 1 ตัวไปรีเสิร์ฟ': 'Move the Soul Core on this Nexus to your Spirit: send 2 cores on 1 opposing Spirit to their Reserve',
   'วางแสดงการ์ดสปิริต/เมจิคในมือ 1 ใบ: จั่วการ์ด 1 ใบ': 'Reveal 1 Spirit/Magic card from your hand: draw 1 card',
-  'ย้าย Soul Core ไปสปิริตเรา: ในเทิร์นนี้การ์ดที่มีเจ็มตั้งแต่ 2 เม็ดถือว่ามีเจ็ม 0': 'Move Soul Core to your Spirit: this turn, cards with 2 or more Gems are treated as having 0 Gems',
+  'ย้าย Soul Core ไปสปิริตเรา: ในเทิร์นนี้ สปิริต/อัลติเมทของทั้งสองฝ่าย (รวมของเรา) ที่มีเจ็มตั้งแต่ 2 เม็ดถือว่ามีเจ็ม 0': 'Move Soul Core to your Spirit: this turn, all Spirits/Ultimates on both sides (yours too) with 2 or more Gems are treated as having 0',
   'ส่งคอร์ 2 เม็ด หรือ Soul Core บนสปิริตนี้ลงรีเสิร์ฟ: เสื่อมสภาพสปิริตคู่แข่ง 1 ตัว': 'Send 2 cores or the Soul Core on this Spirit to the Reserve: exhaust 1 opposing Spirit',
   'ส่งคอร์ 2 เม็ดลงรีเสิร์ฟ': 'Send 2 cores to the Reserve',
   'ส่ง Soul Core 1 เม็ดลงรีเสิร์ฟ': 'Send 1 Soul Core to the Reserve',

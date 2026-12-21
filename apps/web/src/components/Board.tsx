@@ -3,6 +3,7 @@ import { cardName } from '../i18n/cards';
 import { Icon, type IconName } from './Icon';
 import type { TextEffect } from '@bs/cards';
 import { autoRenderer, markNewgenTipSeen, setRenderer, useGfx } from '../gfx';
+import { fieldThemeOf } from './newgen/fieldThemes';
 import { type CSSProperties, createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
@@ -1655,17 +1656,17 @@ function TrashSlot({ player, partner }: { player: PlayerId; partner?: boolean })
  * การ์ดซ้อนกันเป็นแถว ชี้/แตะค้างดูรายละเอียดได้
  */
 const NO_SONGS: string[] = [];
-function SongZone({ player, partner, compact }: { player: PlayerId; partner?: boolean; compact?: boolean }) {
+function SongZone({ player, partner, compact, zoned }: { player: PlayerId; partner?: boolean; compact?: boolean; /** ธีมที่แยกโซน: เฉพาะเพลง การ์ดใหญ่เท่าโซนนอกมือ */ zoned?: boolean }) {
   const songs = useGame((s) => zoneOf(s.state, player, partner).songs) ?? NO_SONGS;
   const hover = useGame((s) => s.hover);
   // การ์ดที่ยังเล่นแอนิเมชันอยู่ (บินจากเวที/มือ): ซ่อนตัวจริงไว้จนภาพมาถึง
   const busy = useGame((s) => s.fx.flatMap((f) => ((f.kind === 'spell' && f.exit === 'song') || (f.kind === 'fly' && f.hideTarget) ? [f.cardId] : [])).join('|')).split('|');
   return (
-    <div className={`flex shrink-0 flex-col items-end gap-1 ${compact ? "" : "w-36"}`}>
+    <div className={`flex shrink-0 flex-col gap-1 ${zoned ? 'items-center' : 'items-end'} ${compact || zoned ? "" : "w-36"}`}>
       {/* นอกมือ (กติกา 14) อยู่เหนือโซนเพลง · กำหนดโซนแยกกันชัดเจน */}
-      <OutsideZone player={player} partner={partner} />
+      {!zoned && <OutsideZone player={player} partner={partner} />}
       {songs.length > 0 && (
-        <div data-song-zone={player} className="flex flex-col items-end gap-0.5" title={t('เมจิคไทป์ [เพลง] บนฟิลด์ (วางแสดง ใช้งานไม่ได้)')}>
+        <div data-song-zone={player} className={`flex flex-col gap-0.5 ${zoned ? 'items-center' : 'items-end'}`} title={t('เมจิคไทป์ [เพลง] บนฟิลด์ (วางแสดง ใช้งานไม่ได้)')}>
           <span className="relative flex items-center gap-1 rounded bg-fuchsia-600/80 px-1.5 text-[10px] font-black tracking-wide text-white shadow">
             {/* โน้ตลอยขึ้นเบา ๆ ตลอดที่มีเพลงบนฟิลด์ */}
             <Note size={12} color="#fde047" style={{ position: 'absolute', left: -10, top: -6, animation: 'idol-note-float 2.4s ease-in-out infinite' }} />
@@ -1677,7 +1678,7 @@ function SongZone({ player, partner, compact }: { player: PlayerId; partner?: bo
               <div
                 key={id}
                 data-song-card={id}
-                className={`h-14 w-10 shrink-0 cursor-pointer rounded shadow-[0_2px_8px_rgba(0,0,0,0.6)] transition hover:-translate-y-1 ${busy.includes(id) ? 'invisible' : ''}`}
+                className={`${zoned ? 'h-20 w-14' : 'h-14 w-10'} shrink-0 cursor-pointer rounded shadow-[0_2px_8px_rgba(0,0,0,0.6)] transition hover:-translate-y-1 ${busy.includes(id) ? 'invisible' : ''}`}
                 style={{ marginLeft: i === 0 ? 0 : songs.length > 3 ? -28 : -18, zIndex: i }}
                 onMouseEnter={() => hover(id)}
                 onMouseLeave={() => hover(null)}
@@ -1698,6 +1699,31 @@ function SongZone({ player, partner, compact }: { player: PlayerId; partner?: bo
 /** เส้นแสงลอยบนพื้น Field ของฝั่งที่ถือเทิร์น (ตำแหน่ง/ความสูง/จังหวะคงที่) */
 const FIELD_STREAKS = Array.from({ length: 16 }, (_, i) => ({ left: (i * 6.3 + (i % 3) * 5 + 2) % 98, delay: (i * 0.41) % 3, dur: 2 + (i % 4) * 0.45, h: 36 + ((i * 17) % 50) }));
 
+/** แถวเดียวที่ย่อให้พอดีโซน (เน็กซัสของธีมที่แยกโซน) · data-field-scale ให้แอนิเมชันวัดขนาดการ์ดที่ย่อแล้วได้ถูก */
+function FitRow({ children }: { children: React.ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  useLayoutEffect(() => {
+    const o = outer.current;
+    const i = inner.current;
+    if (!o || !i) return;
+    const fit = () => setScale(Math.min(1, o.clientWidth / Math.max(1, i.offsetWidth), o.clientHeight / Math.max(1, i.offsetHeight)));
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(o);
+    ro.observe(i);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div ref={outer} className="absolute inset-x-6 inset-y-3">
+      <div ref={inner} data-field-scale={scale} className="absolute top-1/2 left-1/2 flex w-max items-center gap-2" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /**
  * แผ่นรองเล่นของผู้เล่น
  *  ซ้าย: Burst / Life / Reserve · กลาง: Field · ขวา: Deck / Trash
@@ -1711,6 +1737,9 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
   const fxBlocking = useGame((s) => isFxBlocking(s.fx));
   const depleting = useDepletingWhileDragging();
   const col = 'flex-col';
+  const { newgen } = useGfx();
+  /** ธีมที่แยกโซน (สปิริต / เน็กซัส / นอกมือ / เพลง): ทุกโซนขนาดคงที่ พื้นใต้โซนวาดใน newgen/arena.ts · 2VS2 ใช้ผังเดิม */
+  const zoned = newgen && !!fieldThemeOf(top ? 'top' : 'bottom', state.mode === '2v2').zones;
   const handDrag = useGame((s) => s.handDrag);
   const handActions = handDrag && state.cards[handDrag]!.owner === player ? handFieldActions(state, handDrag) : [];
   const handAction = handActions[0] ?? null;
@@ -1920,14 +1949,19 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
           </div>
         )}
         {/* ng-field-mark: NewGen วาดตัวหนังสือนี้ในฉากใต้การ์ด */}
-        <div className="ng-field-mark pointer-events-none absolute inset-0 flex flex-col items-center justify-center select-none">
+        {!zoned && <div className="ng-field-mark pointer-events-none absolute inset-0 flex flex-col items-center justify-center select-none">
           <span className="text-[11px] tracking-[0.4em] text-white/15">{t('สนาม')}</span>
           <span className="font-serif text-6xl font-bold tracking-wide text-white/10 [text-shadow:0_2px_0_rgba(0,0,0,0.3)]">Field</span>
-        </div>
+        </div>}
         {/* แถวล่างของสนาม (ฝั่งขอบนอก · order-last: สปิริต/อัลติเมทอยู่บน ใกล้กลางกระดาน): ป้ายผู้เล่น (ซ้าย) + ช่อง Nexus (กลาง) + นอกมือ/เพลง (ขวา)
             นอกมือ/เพลงลอยอยู่มุมขวา (absolute): ความสูงของแถว = ช่อง Nexus เสมอ ไม่ดันแผ่นสนามลงไปใต้การ์ดในมือ */}
-        <div className="relative order-last flex shrink-0 items-end gap-2">
-          <div className="upright flex w-36 shrink-0 flex-wrap items-center gap-1.5">
+        <div className={`relative order-last flex shrink-0 gap-2 ${zoned ? 'h-[39%] items-stretch' : 'items-end'}`}>
+          {zoned && (
+            <div data-ng-zone="outside" className="relative flex w-[17%] shrink-0 items-start justify-center pt-2">
+              <OutsideZone player={player} />
+            </div>
+          )}
+          <div className={`upright flex flex-wrap items-center gap-1.5 ${zoned ? 'absolute bottom-0 left-0 z-10' : 'w-36 shrink-0'}`}>
             <span className={`rounded px-2 py-0.5 text-xs font-black ${acting ? 'player-tag-active' : 'player-tag text-slate-200'}`}>
               {playerLabel(player)}
             </span>
@@ -1948,6 +1982,18 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
             <>
               <TeamNexusRow player={player} top={!!top} nexus={nexus} depleting={depleting} />
               <div className="w-36 shrink-0" aria-hidden="true" />
+            </>
+          ) : zoned ? (
+            <>
+              <div data-ng-zone="nexus" className="relative min-w-0 flex-1">
+                <FitRow>
+                  {nexus.map((id) => <FieldCard key={id} cardId={id} depleting={depleting.has(id)} />)}
+                  {waiting.nexus.map((id) => <WaitingCard key={`wait-${id}`} cardId={id} />)}
+                </FitRow>
+              </div>
+              <div data-ng-zone="song" className="relative flex w-[17%] shrink-0 items-center justify-center">
+                <SongZone player={player} zoned />
+              </div>
             </>
           ) : (
             <>
@@ -1975,7 +2021,7 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
 
         {/* แถว Spirit / Ultimate: แถวเดียว ย่อตามจำนวนตัว (data-field-scale ให้แอนิเมชันวัดขนาดการ์ดที่ย่อแล้วได้ถูก) */}
         {/* แถวลอยกลางพื้นที่ (absolute): ความสูงของแถวไม่ดันแผ่นสนามให้สูงขึ้น ย่อให้พอดีพื้นที่แทน */}
-        <div ref={rowOuter} className="relative min-h-0 min-w-0 flex-1" style={rowNeedH ? { minHeight: Math.ceil(rowNeedH * MIN_HEIGHT_SCALE) } : undefined}>
+        <div ref={rowOuter} data-ng-zone={zoned ? 'spirit' : undefined} className="relative min-h-0 min-w-0 flex-1" style={rowNeedH ? { minHeight: Math.ceil(rowNeedH * MIN_HEIGHT_SCALE) } : undefined}>
           <div
             ref={rowInner}
             data-field-scale={fieldScale}

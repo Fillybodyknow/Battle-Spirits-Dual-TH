@@ -120,6 +120,13 @@ export async function acceptMatch(tp: Transport, ranked: NonNullable<RoomSetup['
   await tp.setPath(path, true).catch(() => {});
 }
 
+/** อีกฝ่ายกดรับเกมแล้วหรือยัง (เข้าห้องเกมจริง) · ยังไม่รับ = กฎไม่ให้นับผลแบบอีกฝ่ายเงียบ */
+export async function opponentAccepted(tp: Transport, ranked: NonNullable<RoomSetup['ranked']>, uid: string): Promise<boolean> {
+  const m = (await tp.readPath(M(ranked.season, ranked.match))) as RankedMatch | null;
+  if (!m) return false;
+  return !!m.accept?.[m.p1 === uid ? m.p2 : m.p1];
+}
+
 function pendingList(): Pending[] {
   try {
     const v = JSON.parse(localStorage.getItem(PENDING_KEY) ?? '[]');

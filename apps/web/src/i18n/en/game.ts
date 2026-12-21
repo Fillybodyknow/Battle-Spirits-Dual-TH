@@ -366,6 +366,16 @@ export const GAME: Record<string, string> = {
   'เปิดไพ่': 'Revealed',
   'ปิดไพ่': 'Hidden',
   'ออกจาก Replay': 'Exit Replay',
+  'การ์ดในมือของ{player}': "{player}'s hand",
+  'การ์ดในมือของ{player}ที่ถูกเปิด': "{player}'s revealed hand",
+  'แตะเพื่อดูการ์ดในมือที่ถูกเปิดอีกครั้ง': 'Tap to see the revealed hand again',
+  'กดค้างที่การ์ดเพื่ออ่าน': 'Long-press a card to read it',
+  'ชี้ที่การ์ดเพื่ออ่าน': 'Hover a card to read it',
+  'ย่อ': 'Minimize',
+  '{name} (ไม่อยู่ในมือแล้ว)': '{name} (no longer in hand)',
+  '<1 วิ': '<1s',
+  '{player} ใช้เวลาคิด {time} ก่อน action นี้': '{player} took {time} to think before this action',
+  'เวลาที่ใช้คิดก่อน action ล่าสุด': 'Thinking time before the latest action',
 
   // ---------------------------------------------------------------- การเชื่อมต่อ (NetStatus / AfkWatch)
   'หลุด': 'Offline',
@@ -390,9 +400,9 @@ export const GAME: Record<string, string> = {
   '{name} ไม่ตอบสนอง (ถือว่าหลุดการเชื่อมต่อ) · เกมนี้ไม่นับผลใน {sec} วิ': "{name} is not responding (treated as disconnected) · this game won't count in {sec}s",
   'ดูตัวเลือก': 'Show options',
   'ยังอยู่ไหม?': 'Still there?',
-  'แตะจอเพื่อเล่นต่อ · ไม่ทำอะไร = แพ้อัตโนมัติ': 'Tap the screen to keep playing · No action = automatic loss',
+  'แตะจอหรือขยับเมาส์เพื่อเล่นต่อ · ไม่ทำอะไร = แพ้อัตโนมัติ': 'Tap or move the mouse to keep playing · No action = automatic loss',
   'เวลาของคุณใกล้หมด': 'You are running out of time',
-  'หมดเวลา = แพ้': 'Time out = loss',
+  'นับทุกครั้งที่เกมรอคุณ · กดแล้วไม่เริ่มนับใหม่ · หมดเวลา = แพ้': 'Runs whenever the game waits for you · acting does not reset it · zero = you lose',
 
   // ---------------------------------------------------------------- ฉากเปิดเกม (MatchIntro)
   'คุณชนะการเสี่ยง!': 'You won the toss!',

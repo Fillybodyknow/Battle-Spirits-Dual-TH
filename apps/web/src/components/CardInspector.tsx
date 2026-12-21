@@ -5,7 +5,7 @@ import { baseCost, bpOf, braveBpFor, cardLevel, currentBp, imagineSide, isImagin
 import { cardArt, GEM_IMG, IMG, REDUCE_IMG } from '../assets';
 import { braveBanner, braveText, COLOR_BG, COLOR_LABEL, RARITY_BADGE, TYPE_LABEL, playerLabel } from '../format';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { actingPlayer, db, useGame, hiddenFrom, resolvingEffect } from '../store';
+import { actingPlayer, db, useGame, hiddenFrom, peekShown, resolvingEffect } from '../store';
 import { CardBack, CardFace } from './CardFace';
 import { CoreRow } from './Core';
 import { CardSheet } from './CardSheet';
@@ -925,7 +925,7 @@ export function InGameCardSheet({ cardId, onClose }: { cardId: string; onClose: 
   if (!card) return null;
   const place = whereIs(state, cardId);
   const shownOut = (state.shownCards ?? []).includes(cardId);
-  if ((place === 'hand' || place === 'burst') && !shownOut && hiddenFrom(useGame.getState(), card.owner)) return null;
+  if ((place === 'hand' || place === 'burst') && !shownOut && hiddenFrom(useGame.getState(), card.owner) && !peekShown(useGame.getState(), cardId)) return null;
   const def = db.get(card.cardNo);
   const onField = place === 'field';
   const level = onField ? cardLevel(state, db, cardId) : null;
@@ -989,7 +989,7 @@ export function CardInspector({ zoom = false }: { zoom?: boolean } = {}) {
   // ซ่อนมือ/Burst ของฝ่ายที่ไม่ได้ตัดสินใจ (กันการ์ดที่ปักไว้ตั้งแต่เทิร์นก่อนโผล่ให้อีกฝ่ายเห็น)
   // การ์ดที่วางแสดงนอกมือ = ทั้งสองฝ่ายเห็น
   const shownOut = (state.shownCards ?? []).includes(card.id);
-  if ((place === 'hand' || place === 'burst') && !shownOut && hiddenFrom(useGame.getState(), card.owner)) {
+  if ((place === 'hand' || place === 'burst') && !shownOut && hiddenFrom(useGame.getState(), card.owner) && !peekShown(useGame.getState(), card.id)) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-sm text-slate-500">
         <span className="text-3xl">🂠</span>

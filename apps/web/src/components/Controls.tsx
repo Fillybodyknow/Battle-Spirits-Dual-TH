@@ -1139,7 +1139,10 @@ function MultiTrashFan({ owner }: { owner: PlayerId }) {
 
 /** หัวพัดการ์ดที่แสดง (ต่อท้ายด้วยข้อความเลือก): ปกติ = "แสดงการ์ดจากเด็ค" · BS30 การ์ด Advent ต้นทาง (ใต้การ์ดบนสนาม) = ข้อความเลือกบอกอยู่แล้ว */
 function revealFrom(player: PlayerId, step: string): string {
-  return step === 'discardAdventSource' ? `${t('ใต้การ์ดบนสนาม')} · ` : `${t('{player} แสดงการ์ดจากเด็ค', { player: playerLabel(player) })} · `;
+  if (step === 'discardAdventSource') return `${t('ใต้การ์ดบนสนาม')} · `;
+  // ดูมือคู่แข่งแล้วเลือกทิ้ง (เทพมารคำราม / ฟีนิกซ์โกเล็ม ฯลฯ): การ์ดมาจากมือ ไม่ใช่เด็ค
+  if (step === 'peekHandDiscard') return `${t('การ์ดในมือของ{player}', { player: playerLabel(opponentOf(player)) })} · `;
+  return `${t('{player} แสดงการ์ดจากเด็ค', { player: playerLabel(player) })} · `;
 }
 
 /** หน้าต่างเลือกการ์ดที่ไม่ได้อยู่บนกระดาน (การ์ดที่เปิดจากเด็ค / ใน Trash) */

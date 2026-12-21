@@ -1,6 +1,6 @@
 import type { Foil } from '@bs/cards';
 import { isXRare } from '@bs/cards';
-import { cardArt, retryImage } from '../assets';
+import { cardArt, cardThumb, retryImage } from '../assets';
 import { CardFace } from '../components/CardFace';
 import { db, type DeckId } from '../store';
 import { deckInfo, deckSizeOf } from '../decks';
@@ -36,11 +36,15 @@ export const GLOW: Record<string, string> = {
   blue: '#38bdf8',
 };
 
-/** ภาพการ์ดเต็มใบ (ใช้ภาพจริงถ้ามี ไม่งั้นการ์ดข้อความ) */
-export function CardArt({ cardNo, className = '', foil }: { cardNo: string; className?: string; foil?: Foil | null }) {
-  const art = cardArt(cardNo);
+/**
+ * ภาพการ์ดเต็มใบ (ใช้ภาพจริงถ้ามี ไม่งั้นการ์ดข้อความ)
+ * thumb = รายการการ์ดเยอะ ๆ (หน้าจัดเด็ค ฯลฯ): ภาพย่อ 360px + โหลดเมื่อเลื่อนมาเห็น
+ * (วัดบน iPad จริง 2026-12-21: รายการ 2,525 ใบใช้ภาพเต็ม ~700×1000 = ค้าง 4–5 วิทุกครั้งที่เลื่อน · ถอดรหัสภาพใหญ่ใหม่ซ้ำเพราะเก็บไว้ไม่พอ)
+ */
+export function CardArt({ cardNo, className = '', foil, thumb }: { cardNo: string; className?: string; foil?: Foil | null; thumb?: boolean }) {
+  const art = thumb ? cardThumb(cardNo) : cardArt(cardNo);
   const face = art ? (
-    <img src={art} alt={cardName(db.get(cardNo))} draggable={false} onError={retryImage} className={`rounded-xl object-cover ${foil ? 'h-full w-full' : className}`} />
+    <img src={art} alt={cardName(db.get(cardNo))} draggable={false} onError={retryImage} {...(thumb ? { loading: 'lazy' as const, decoding: 'async' as const } : {})} className={`rounded-xl object-cover ${foil ? 'h-full w-full' : className}`} />
   ) : (
     <div className={foil ? 'h-full w-full' : className}>
       <CardFace def={db.get(cardNo)} />

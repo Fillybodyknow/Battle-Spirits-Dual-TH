@@ -3,7 +3,7 @@ export const BOARD: Record<string, string> = {
   // ---------------------------------------------------------------- format.ts: Log (formatEvent) + ผลจบเกม
   'Life เป็น 0': 'Life reached 0',
   'เด็คหมด': 'Deck out',
-  'ไม่ตอบสนองเกินเวลา': 'No response (timed out)',
+  'หมดเวลา / ไม่ตอบสนองเกินเวลา': 'Out of time / no response',
   'ชนะด้วยเอฟเฟกต์การ์ด': 'Won by a card effect',
   'เริ่มเกม: {player} เริ่มก่อน': 'Game start: {player} goes first',
   '{player} รีมือ': '{player} mulligans',
@@ -40,7 +40,7 @@ export const BOARD: Record<string, string> = {
   '✦ เอฟเฟกต์ถาวรของ {name} ทำงาน': "✦ {name}'s constant effect applies",
   '{name} BP+{n} ในเทิร์นนี้': '{name} gets BP +{n} this turn',
   '[True-Rage] {name}: คู่แข่งต้องป้องกันถ้าทำได้': '[True-Rage] {name}: the opponent must block if able',
-  '{player} แสดงการ์ดบนสุดเด็ค: {names}': '{player} reveals the top of the deck: {names}',
+  '{player} แสดงการ์ด: {names}': '{player} reveals: {names}',
   '{player} นำ {name} จากเด็คขึ้นมือ': '{player} adds {name} from the deck to the hand',
   '{player} นำ {name} จากแทรชขึ้นมือ': '{player} adds {name} from the trash to the hand',
   '{player} ทิ้ง {n} ใบจากเด็คลง Trash': '{player} discards {n} card(s) from the deck to the trash',

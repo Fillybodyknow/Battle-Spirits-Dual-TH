@@ -90,7 +90,9 @@ const listeners = new Set<() => void>();
 const reducedMotionMq = typeof window !== 'undefined' ? window.matchMedia?.('(prefers-reduced-motion: reduce)') : undefined;
 const reducedMotion = () => !!reducedMotionMq?.matches;
 /** ชุดที่ auto เลือกตอนนี้ */
-const touchOnly = () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches && !window.matchMedia?.('(any-pointer: fine)').matches;
+const coarseMq = typeof window !== 'undefined' ? window.matchMedia?.('(pointer: coarse)') : undefined;
+const anyFineMq = typeof window !== 'undefined' ? window.matchMedia?.('(any-pointer: fine)') : undefined;
+const touchOnly = () => !!coarseMq?.matches && !anyFineMq?.matches;
 /** auto: เครื่องช้า/ขอลดการเคลื่อนไหว = ต่ำ · จอสัมผัส (มือถือ, iPad) = กลาง · คอม = สูง */
 export const autoPreset = (): 'low' | 'medium' | 'high' => (slow || reducedMotion() ? 'low' : touchOnly() ? 'medium' : 'high');
 
@@ -100,6 +102,8 @@ export function effects(): Effects {
   return q === 'custom' ? settings.custom : PRESETS[q === 'auto' ? autoPreset() : q];
 }
 export const gfx = () => settings;
+/** ชุดกราฟิก "ต่ำ" (เลือกเอง หรือ auto ลดให้) = ฉากที่เกิดครั้งเดียวก็ใช้แบบเบาด้วย (เศษการ์ดน้อยลง ฯลฯ) */
+export const lightFx = (): boolean => settings.quality === 'low' || (settings.quality === 'auto' && autoPreset() === 'low');
 
 /**
  * โหมดแสดงผล (แผน docs/plans/threejs-board/): legacy = DOM/CSS แบบเดิม · newgen = กระดาน/ฉากวาดด้วย WebGL (three.js) · newgen เปิด pixiFx / threeFx ให้เอง
@@ -191,7 +195,10 @@ export function setComfort(next: Partial<Pick<GfxSettings, 'shake' | 'flash' | '
 /** คืนค่าเริ่มต้นทั้งหมด (รวมลืมผลวัดว่าเครื่องช้า) */
 export function resetGfx() {
   slow = false;
+  resStep = 0;
+  resLocked = false;
   try {
+    localStorage.removeItem(RES_KEY);
     localStorage.removeItem(SLOW_KEY);
   } catch {
     /* ไม่มี storage */
@@ -216,37 +223,105 @@ const WINDOW_MS = 2000;
 const BAD_WINDOWS = 2;
 const MAX_WINDOWS = 60;
 let probing = false;
-/** auto: เฝ้าดูเฟรมเรตระหว่างเล่นจริงช่วงแรก กระตุกซ้ำ = ใช้ชุดต่ำและจำไว้ · หยุดนับระหว่างสลับไปแท็บอื่น */
-export function probeGfx() {
-  if (probing || settings.quality !== 'auto' || autoPreset() === 'low' || typeof requestAnimationFrame === 'undefined') return;
+/** งานเตรียมฉากที่ทำครั้งเดียวกำลังทำอยู่กี่งาน (วาดพื้นสนาม NewGen · แปล shader): เฟรมตกช่วงนี้ไม่ใช่เครื่องช้า = ไม่นับ */
+let probeHolds = 0;
+export const holdProbe = (): (() => void) => {
+  let on = true;
+  probeHolds++;
+  return () => {
+    if (on) probeHolds--;
+    on = false;
+  };
+};
+/**
+ * ความละเอียดของแคนวาส NewGen (กระดาน + ฉาก) เทียบกับจอจริง: เฟรมตก = ลดทีละขั้น (ตัวหนังสือ/ปุ่ม/คอร์เป็น DOM คมเท่าเดิม)
+ * · เฉพาะคุณภาพ อัตโนมัติ / ต่ำ (เลือก กลาง / สูง / กำหนดเอง = ไม่แตะ) · ลดแล้วเฟรมไม่ดีขึ้น (ไม่ได้ติดที่การ์ดจอ) = คืนเต็ม แล้วเลิกลดในรอบนี้
+ * · จำต่อเครื่อง RES_KEEP_MS แล้วลองเต็มใหม่ (กันเครื่องที่แค่กระตุกชั่วคราวค้างที่ภาพไม่คม)
+ */
+const RES_STEPS = [1, 0.75, 0.6] as const;
+const RES_KEY = 'bs-gfx-res';
+const RES_KEEP_MS = 3 * 24 * 3600 * 1000;
+const RES_FPS = 45;
+let resStep = (() => {
+  const [n, at] = (read(RES_KEY) ?? '').split('@').map(Number);
+  return n && RES_STEPS[n] && at && Date.now() - at < RES_KEEP_MS ? n : 0;
+})();
+let resLocked = false;
+/** เฟรมเรตช่วงที่ทำให้ลดขั้นแรก (ไว้เทียบว่าลดแล้วดีขึ้นไหม) */
+let resFrom = 0;
+const resAllowed = () => settings.quality === 'auto' || settings.quality === 'low';
+export const resScale = (): number => (resAllowed() ? RES_STEPS[resStep]! : 1);
+function setRes(step: number) {
+  resStep = step;
+  write(RES_KEY, `${step}@${Date.now()}`);
+}
+
+/**
+ * กระดานนิ่ง (ไม่มีอะไรขยับนอกจากแสงที่วนตลอด) วาดถี่แค่ไหน: ปิดแสงเคลื่อนไหว (ชุดต่ำ) = ไม่ต้องวาด (Infinity) ·
+ * ชุดกลาง = ทุก 33 ms · อื่น ๆ = ไม่เกิน ~60 เฟรม
+ */
+export function idleFrameMs(): number {
+  if (!effects().matMotion) return Infinity;
+  return (settings.quality === 'auto' ? autoPreset() : settings.quality) === 'medium' ? 1000 / 30 : 1000 / 60;
+}
+
+/** เฝ้าดูเฟรมเรตระหว่างอยู่บนกระดาน: ตกซ้ำ = ลดความละเอียด NewGen ก่อน (ถึง 60%) → ยังไม่ถึง 30 (auto) = ใช้ชุดต่ำและจำไว้ · คืนตัวหยุด */
+export function probeGfx(): () => void {
+  if (probing || typeof requestAnimationFrame === 'undefined') return () => {};
   probing = true;
+  let raf = 0;
   let windows = 0;
   let bad = 0;
+  /** ช่วงที่เฟรมตกล่าสุด (นับ 2 ใน 5 ช่วงท้าย) */
+  let resBad: { at: number; fps: number }[] = [];
+  let n = 0;
   let frames = 0;
   let start = performance.now();
   const tick = (t: number) => {
-    if (settings.quality !== 'auto' || autoPreset() === 'low') return; // ผู้เล่นเลือกเอง / ลดแล้ว: เลิกวัด
-    frames++;
-    if (t - start >= WINDOW_MS) {
-      const fps = (frames * 1000) / (t - start);
-      if (!document.hidden && t - start < WINDOW_MS * 2) {
-        windows++;
-        if (fps < FPS_THRESHOLD) bad++;
-      }
+    raf = requestAnimationFrame(tick);
+    if (probeHolds > 0) {
       frames = 0;
       start = t;
-      if (bad >= BAD_WINDOWS) {
-        slow = true;
-        write(SLOW_KEY, '1');
-        autoJustLowered = true;
-        apply();
-        return;
-      }
-      if (windows >= MAX_WINDOWS) return;
+      return;
     }
-    requestAnimationFrame(tick);
+    frames++;
+    if (t - start < WINDOW_MS) return;
+    const span = t - start;
+    const fps = (frames * 1000) / span;
+    frames = 0;
+    start = t;
+    if (document.hidden || span >= WINDOW_MS * 2) return;
+    n++;
+    if (isNewGen() && resAllowed() && !resLocked) {
+      if (fps < RES_FPS) resBad.push({ at: n, fps });
+      resBad = resBad.filter((b) => n - b.at < 5);
+      if (resBad.length < BAD_WINDOWS) return;
+      const avg = resBad.reduce((s, b) => s + b.fps, 0) / resBad.length;
+      resBad = [];
+      bad = 0;
+      if (resStep === 0) resFrom = avg;
+      if (resStep < RES_STEPS.length - 1) setRes(resStep + 1);
+      else {
+        // ลดสุดแล้วยังตก: ไม่ช่วยเลย = คืนเต็ม · ช่วยบ้าง = คงไว้ แล้วให้ขั้นถัดไป (ชุดต่ำ) จัดการ
+        resLocked = true;
+        if (resFrom > 0 && avg < resFrom * 1.1) setRes(0);
+      }
+      return;
+    }
+    if (settings.quality !== 'auto' || autoPreset() === 'low' || windows >= MAX_WINDOWS) return; // ผู้เล่นเลือกเอง / ลดแล้ว / ดูพอแล้ว
+    windows++;
+    if (fps < FPS_THRESHOLD && ++bad >= BAD_WINDOWS) {
+      slow = true;
+      write(SLOW_KEY, '1');
+      autoJustLowered = true;
+      apply();
+    }
   };
-  requestAnimationFrame(tick);
+  raf = requestAnimationFrame(tick);
+  return () => {
+    cancelAnimationFrame(raf);
+    probing = false;
+  };
 }
 
 /** ค่าที่ใช้กับ Fx: แรงจอสั่น (0 = ไม่สั่น) / ความแรงแสงวาบเต็มจอ */

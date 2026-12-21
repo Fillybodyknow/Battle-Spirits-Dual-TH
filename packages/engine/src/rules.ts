@@ -1136,12 +1136,12 @@ function currentBpRaw(state: GameState, db: CardDatabase, cardId: string): numbe
       if (timingLocked(state, db, srcId, ab)) continue;
       if (!conditionHolds(state, holder, ab.if, false, false, db)) continue;
       const scope = ab.scope;
-      const isSpirit = def.type === 'spirit' || def.type === 'brave';
+      const isSpirit = def.type === 'spirit' || def.type === 'brave' || !!nexusSp;
       const applies =
         'self' in scope
           ? holder === cardId
           : 'ownFamily' in scope
-            ? def.type === 'spirit' && cardFamilies(state, db, cardId).includes(scope.ownFamily)
+            ? (def.type === 'spirit' || !!nexusSp) && cardFamilies(state, db, cardId).includes(scope.ownFamily)
             : 'ownNamed' in scope
               ? isSpirit && nameHas(def, scope.ownNamed)
               : 'own' in scope
@@ -1150,7 +1150,7 @@ function currentBpRaw(state: GameState, db: CardDatabase, cardId: string): numbe
                   ? isSpirit && (holder === cardId || shareTeam(db.get(state.cards[holder]!.cardNo), def))
                   : isSpirit &&
                     (!scope.ownSpirits.color || cardColors(state, db, cardId).includes(scope.ownSpirits.color)) &&
-                    (!scope.ownSpirits.family || def.family.includes(scope.ownSpirits.family)) &&
+                    (!scope.ownSpirits.family || (nexusSp?.families ?? def.family).includes(scope.ownSpirits.family)) &&
                     (!scope.ownSpirits.soul || card.cores.some((x) => state.cores[x]!.isSoul));
       const perAllies = ab.perAllies ? countAllies(state, db, card.owner, ab.perAllies, ownerP.field) : 1;
       const perGem = ab.perGemColors ? gemColorCount(state, db, card.owner) : 1;
@@ -1167,7 +1167,7 @@ function currentBpRaw(state: GameState, db: CardDatabase, cardId: string): numbe
     }
   }
   // BS10 สวนลอยฟ้า Lv2: แอทแท็คสเต็ป สปิริตของคู่แข่งที่ต่อสู้อยู่ BP-N
-  if (state.phase === 'attack' && state.battle && (state.battle.attackerId === cardId || state.battle.blockers.includes(cardId)) && (def.type === 'spirit' || def.type === 'brave')) {
+  if (state.phase === 'attack' && state.battle && (state.battle.attackerId === cardId || state.battle.blockers.includes(cardId)) && (def.type === 'spirit' || def.type === 'brave' || !!nexusSp)) {
     for (const src of staticSources(state, db, [card.owner === 'p1' ? 'p2' : 'p1'], 'oppBattleBp')) {
       const ab = db.get(state.cards[src.cardId]!.cardNo).abilities.find((a) => a.kind === 'oppBattleBp' && a.source === src.source);
       // ไม่รับผลเอฟเฟกต์ของการ์ดนั้น (ทาเคะนาชิ ฟอร์เทรส / Ultra Shield ฯลฯ) = ไม่โดน (ผู้เล่นรายงาน 86.7.2)
@@ -1523,9 +1523,9 @@ let checkingNexusSpirit = false;
  * BS27 (BS36-XX02) แพนเจีย: เน็กซัสนี้ตอนนี้ "ถือว่าเป็นสปิริต" ไหม (คอร์ตั้งแต่ 1 เม็ด + ความสามารถ nexusAsSpirit ของการ์ดเราที่ใช้ได้)
  * ระหว่างนั้น: ประเภท = สปิริต · คอสต์ / เผ่า / Lv1 / BP ตามความสามารถ · ไม่มีเอฟเฟกต์ (สูญเสียเอฟเฟกต์ในฐานะเน็กซัส)
  */
-export function nexusSpiritOf(state: GameState, db: CardDatabase, cardId: string): { cost: number; families: string[]; bp: number; src: StaticSource } | null {
+export function nexusSpiritOf(state: GameState, db: CardDatabase, cardId: string, /** ตรวจแม้คอร์หมดแล้ว (Q5973) */ noCores = false): { cost: number; families: string[]; bp: number; src: StaticSource } | null {
   const card = state.cards[cardId];
-  if (!card || checkingNexusSpirit || card.waiting || card.cores.length < 1 || db.get(card.cardNo).type !== 'nexus') return null;
+  if (!card || checkingNexusSpirit || card.waiting || (card.cores.length < 1 && !noCores) || db.get(card.cardNo).type !== 'nexus') return null;
   const owner = state.players[card.owner];
   if (!owner.field.includes(cardId) || !owner.field.some((id) => db.get(state.cards[id]!.cardNo).abilities.some((a) => a.kind === 'nexusAsSpirit'))) return null;
   checkingNexusSpirit = true;
@@ -1855,7 +1855,8 @@ function fieldSymbolsRaw(state: GameState, db: CardDatabase, player: PlayerId): 
   const out: Partial<Record<SymbolColor, number>> = {};
   // ทิพบอล: ในเทิร์นนี้การ์ดที่มีเจ็มตั้งแต่ N เม็ด ถือว่ามีเจ็ม 0
   const zero = state.symbolsZero?.turn === state.turn ? state.symbolsZero.minSymbols : null;
-  const zeroed = (id: string) => zero !== null && cardSymbolTotal(state, db, id) >= zero;
+  // ข้อความ "สปิริต/อัลติเมททั้งหมด" = ทั้งสองฝ่าย แต่ไม่รวมเน็กซัส (เน็กซัสเจ็ม 2 เม็ดยังนับตามปกติ)
+  const zeroed = (id: string) => zero !== null && isSpiritCard(state, db, id) && cardSymbolTotal(state, db, id) >= zero;
   // เจ็มของการ์ดนี้ถูกเปลี่ยน (โอคิดาคุ: ในการต่อสู้นี้ / ดรากุ-แม็กนา): ใช้ค่าที่เปลี่ยนแทนเจ็มของการ์ดและ Brave ทั้งหมด
   const overridden = new Set<string>();
   // Brave ที่รวมร่าง: ผู้รวมร่างได้รับ gem symbol ของ Brave ด้วย
@@ -1980,7 +1981,7 @@ export function cardGems(state: GameState, db: CardDatabase, cardId: string): { 
   const card = state.cards[cardId];
   if (!card) return { gems: [], zeroed: false };
   const zero = state.symbolsZero?.turn === state.turn ? state.symbolsZero.minSymbols : null;
-  if (zero !== null && cardSymbolTotal(state, db, cardId) >= zero) return { gems: [], zeroed: true };
+  if (zero !== null && isSpiritCard(state, db, cardId) && cardSymbolTotal(state, db, cardId) >= zero) return { gems: [], zeroed: true };
   const override = symbolOverrideOf(state, db, cardId);
   if (override?.colors) return { gems: override.colors.map((color) => ({ color, count: 1, also: [] })), zeroed: false };
   if (override) return { gems: override.count > 0 ? [{ color: override.color, count: override.count, also: [] }] : [], zeroed: false };
@@ -2017,14 +2018,22 @@ export function cardGems(state: GameState, db: CardDatabase, cardId: string): { 
     const ult = (own.ultimate ?? 0) + (added.ultimate ?? 0);
     return { gems: [...(total ? [{ color: all as SymbolColor, count: total, also: [] }] : []), ...(ult ? [{ color: 'ultimate' as SymbolColor, count: ult, also: [] }] : [])], zeroed: false };
   }
-  const lv = cardLevel(state, db, cardId);
-  const also = effectsNegated(state, db, cardId) ? [] : def.abilities.flatMap((a) => (a.kind === 'symbolAlsoColor' && a.levels.includes(lv) ? [a.color as SymbolColor] : []));
-  // "เจ็มของสปิริตนี้ถือว่าเป็นสี...ด้วย" มีผลกับทุกเจ็มของการ์ดนี้ (รวมเจ็มจากเบรฟ/เอฟเฟกต์) · เจ็มอัลติเมทไม่เปลี่ยน
-  const ultAlso = ultimateAlsoColors(state, db, card.owner, cardId);
-  const alsoFor = (c: SymbolColor) => (c === 'ultimate' ? ultAlso : [...new Set(also.filter((x) => x !== c))]);
+  const alsoFor = (c: SymbolColor) => gemAlsoColors(state, db, cardId, c);
   const gems: CardGem[] = list(own).map(([c, n]) => ({ color: c, count: n, also: alsoFor(c) }));
   for (const [c, n] of list(added)) gems.push({ color: c, count: n, also: alsoFor(c), added: true });
   return { gems, zeroed: false };
+}
+
+/**
+ * สีที่เจ็มสี c ของการ์ดบนสนามใบนี้ถือว่าเป็นด้วย: "เจ็มของสปิริตนี้ถือว่าเป็นสี...ด้วย" มีผลกับทุกเจ็มของการ์ดนี้
+ * (รวมเจ็มจากเบรฟ/เอฟเฟกต์/ที่ได้เพิ่มตอนอัญเชิญ) · เจ็มอัลติเมทใช้ผลของเจ็มอัลติเมทแทน
+ */
+function gemAlsoColors(state: GameState, db: CardDatabase, cardId: string, c: SymbolColor): SymbolColor[] {
+  const card = state.cards[cardId]!;
+  if (c === 'ultimate') return ultimateAlsoColors(state, db, card.owner, cardId);
+  if (!hasSymbolAlso(db, card.cardNo) || effectsNegated(state, db, cardId)) return [];
+  const lv = cardLevel(state, db, cardId);
+  return [...new Set(db.get(card.cardNo).abilities.flatMap((a) => (a.kind === 'symbolAlsoColor' && a.levels.includes(lv) && a.color !== c ? [a.color as SymbolColor] : [])))];
 }
 
 /** คอสต์ที่ต้องจ่ายจริงหลังลดด้วย gem symbol บนสนาม (หมวด 3 ข้อ 1-4) */
@@ -3122,7 +3131,7 @@ function payableCostInner(state: GameState, db: CardDatabase, player: PlayerId, 
   const reductionTotal = Object.values(def.reduction).reduce<number>((n, v) => n + (v ?? 0), 0);
   if (reductionTotal === 0) return base;
   // "เมื่ออัญเชิญการ์ดที่ชื่อมีคำ ... สปิริตนี้เจ็มเพิ่ม" (ปะกุกุ)
-  const summonGems: SymbolColor[] = [];
+  const summonGems: { color: SymbolColor; from: string }[] = [];
   for (const id of state.players[player].field) {
     for (const ab of db.get(state.cards[id]!.cardNo).abilities) {
       if (ab.kind !== 'summonSymbol' || effectsNegated(state, db, id)) continue;
@@ -3139,7 +3148,7 @@ function payableCostInner(state: GameState, db: CardDatabase, player: PlayerId, 
       if (!ab.levels.includes(cardLevel(state, db, id)) || !conditionHolds(state, id, ab.if, false, false, db)) continue;
       // BS15 นางฟ้าร่อน: สปิริตดีว่าทุกตัวของเราได้รับเจ็ม = เจ็ม × จำนวนตัว
       const k = ab.perAllies ? countAllies(state, db, player, ab.perAllies) : 1;
-      for (let i = 0; i < ab.count * k; i++) summonGems.push(ab.color);
+      for (let i = 0; i < ab.count * k; i++) summonGems.push({ color: ab.color, from: id });
     }
   }
   // ไม่มีการ์ด "เจ็มถือว่าเป็นสี...ด้วย" บนสนาม: เจ็มแต่ละเม็ดมีสีเดียว นับตามสีได้เลย (เร็ว)
@@ -3159,13 +3168,14 @@ function payableCostInner(state: GameState, db: CardDatabase, player: PlayerId, 
   }
   if (extraSlotColors.length === 0 && !state.players[player].field.some((id) => hasSymbolAlso(db, state.cards[id]!.cardNo)) && ultimateAlsoColors(state, db, player).length === 0) {
     const symbols = { ...fieldSymbols(state, db, player) };
-    for (const c of summonGems) symbols[c] = (symbols[c] ?? 0) + 1;
+    for (const { color } of summonGems) symbols[color] = (symbols[color] ?? 0) + 1;
     let reduced = 0;
     for (const [color, max] of Object.entries(def.reduction) as [SymbolColor, number][]) reduced += Math.min(max, symbols[color] ?? 0);
     return Math.max(0, base - reduced);
   }
   // เจ็มทีละเม็ด: สีที่เม็ดนั้นใช้ได้ ("เจ็มถือว่าเป็นสี...ด้วย" = หลายสี แต่ยังเป็นเจ็ม 1 เม็ด ลดคอสต์ได้ 1 ช่องเท่านั้น)
-  const gems: string[][] = summonGems.map((c) => [c]);
+  // เจ็มที่ได้เพิ่มตอนอัญเชิญเป็นเจ็มของสปิริตนั้น = "เจ็มถือว่าเป็นสี...ด้วย" มีผลด้วย (คาเมเลโอปุส · Q&A ทางการ Q30324 · ผู้เล่นรายงาน 86.13.3)
+  const gems: string[][] = summonGems.map(({ color, from }) => [color, ...gemAlsoColors(state, db, from, color)]);
   for (const id of state.players[player].field) {
     for (const g of cardGems(state, db, id).gems) for (let i = 0; i < g.count; i++) gems.push([g.color, ...g.also]);
   }

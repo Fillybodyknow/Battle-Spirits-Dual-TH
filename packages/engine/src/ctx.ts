@@ -1,5 +1,5 @@
 import type { BraveDest, CardDatabase, CardDef } from '@bs/cards';
-import { quickExtraCores, soulPaysTwoSource, oppLifeVoidSource, symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, isImagine, payableCost, removeCore, removeFrom, summonLevelCostBoost, staticSources, type StaticSource } from './rules';
+import { quickExtraCores, soulPaysTwoSource, oppLifeVoidSource, symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, nexusSpiritOf, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, isImagine, payableCost, removeCore, removeFrom, summonLevelCostBoost, staticSources, type StaticSource } from './rules';
 import { PLAYERS, opponentOf, type CardInstance, type EndReason, type GameEvent, type GameState, type Phase, type PlayerId } from './types';
 import { enqueue, guardedLifeLoss, handSnap, newBatch, noteHandGains, queueLifeLostTriggers, queueTriggers } from './effects';
 import { activeSeat, allZones, ownerZones, seatOfCard, zonesOf } from './seats';
@@ -348,9 +348,14 @@ export function separateBraves(ctx: Ctx, cardId: string, hostState: CardInstance
  */
 export function splitWaitingBraves(ctx: Ctx, player: PlayerId): boolean {
   const { s } = ctx;
+  // ร่างต้นที่เอฟเฟกต์ของตัวเองยังรอคิว ("เมื่อถูกทำลาย: นำสปิริตนี้กลับขึ้นมือ" ฯลฯ) = ยังไม่แยก: ปลายทางอาจเปลี่ยน
+  // กฎทางการ: เบรฟเลือกคงอยู่/ตามร่างต้นตอนร่างต้นย้ายจริง หลังเอฟเฟกต์ที่เกิดต่อจบ (Q27523 / Q31071 · Q389 รวมร่างอยู่ระหว่างรอ)
+  // → finishWaiting แยกให้ทีหลังด้วยปลายทางจริง (ผู้เล่นรายงาน 86.13.3: ดร็อปล็อปกลับขึ้นมือ แต่แกครักซ์ที่รวมร่างอยู่ถูกส่งลงแทรช
+  // เพราะเบรฟอีกใบบนสปิริตตัวอื่นเลือกคงอยู่ → ถามวางคอร์ → แยกเบรฟของทุกร่างที่รอไปก่อน)
+  const ownPending = (id: string) => s.queue.some((q) => q.sourceId === id && !q.started);
   const ids = (s.depleting ?? []).filter((id) => {
     const c = s.cards[id];
-    return !!c?.waiting && c.owner === player && !c.waiting.detached && c.braves.length > 0 && !c.waiting.braveHold;
+    return !!c?.waiting && c.owner === player && !c.waiting.detached && c.braves.length > 0 && !c.waiting.braveHold && !ownPending(id);
   });
   if (ids.length === 0) return false;
   for (const id of [...ids].reverse()) {
@@ -600,6 +605,24 @@ export function checkDepletion(ctx: Ctx): string[] {
       const def = ctx.db.get(card.cardNo);
       // คอร์ไม่ถึงเลเวลต่ำสุด (รวม "Lv คอสต์ +N" จากเอฟเฟกต์ เช่นราโชว) = สูญสลาย ทั้งสปิริตและเน็กซัส
       const counts = isSpiritLike(def) || (def.type === 'nexus' && def.levels.length > 0);
+      // แพนเจีย: เน็กซัสที่ถือว่าเป็นสปิริตอยู่แล้วคอร์หมด = สูญสลายในฐานะสปิริต (Q&A ทางการ Q5973)
+      if (
+        def.type === 'nexus' &&
+        card.cores.length === 0 &&
+        ctx.start?.players[player].field.includes(cardId) &&
+        nexusSpiritOf(ctx.start, ctx.db, cardId) &&
+        nexusSpiritOf(ctx.s, ctx.db, cardId, true)
+      ) {
+        depleteToTrash(ctx, cardId, 1);
+        emit(ctx, { type: 'depleted', cardId });
+        depleted.push(cardId);
+        const batch = newBatch(ctx);
+        for (const id of [...ctx.s.players[opponentOf(player)].field]) {
+          queueTriggers(ctx, id, 'oppDepleted', batch, { subject: cardId, underCount: 0 });
+          queueTriggers(ctx, id, 'oppSelfDepleted', batch, { subject: cardId, underCount: 0 });
+        }
+        continue;
+      }
       // BSC03 กิ-กาชา: คอสต์ Lv1 เป็น 0 = ไม่สูญสลาย
       if (counts && (levelOf(def, card.cores.length) === 0 || cardLevel(ctx.s, ctx.db, cardId) === 0) && !lv1CostZeroSource(ctx.s, ctx.db, cardId)) {
         // สูญสลายเพราะ "Lv คอสต์ +N" (คอร์ถึง Lv1 ตามที่พิมพ์ แต่ไม่ถึงเมื่อรวม +N) → เรืองแสงการ์ดต้นเหตุก่อน

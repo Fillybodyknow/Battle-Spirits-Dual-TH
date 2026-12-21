@@ -38,6 +38,7 @@ import { ReportButton } from './components/ReportDialog';
 import { FriendToasts } from './components/Friends';
 import { ReplayBar } from './components/ReplayBar';
 import { AutoDeclineBar } from './components/QuickDecline';
+import { HandPeek } from './components/HandPeek';
 import { ConfirmHost, askConfirm } from './components/ConfirmDialog';
 import { PackLab } from './screens/PackLab';
 
@@ -386,7 +387,7 @@ function GameScreen() {
   // โหมดลดเอฟเฟกต์อัตโนมัติ: วัดเฟรมเรตบนกระดานหลังฉากเปิดเกม/แอนิเมชันจบ
   const settled = useGame((s) => !s.fx.some((f) => f.kind === 'intro') && !(s.pregame && !s.pregame.chosen));
   useEffect(() => {
-    if (settled) probeGfx();
+    if (settled) return probeGfx();
   }, [settled]);
   // จอเตี้ยจนกระดานล้น: เข้าเกม (ฉากเปิดจบ) = เลื่อนให้เห็นสนามฝั่งเราครบ (Reserve / Life อยู่ล่าง) ไม่ต้องเลื่อนเอง · ครั้งเดียวต่อเกม
   useEffect(() => {
@@ -445,6 +446,8 @@ function GameScreen() {
         {bottomTeam && !partnerHidden && <HandFan player={bottom} partner />}
         {/* ปฏิเสธเบิร์ส/แฟลชที่จำไว้: ป้ายเหนือการ์ดในมือ + ตอบให้เอง */}
         {!replay && <AutoDeclineBar />}
+        {/* การ์ดในมือคู่แข่งที่ถูกเอฟเฟกต์เปิดให้ดู: อ่านต่อได้หลังฉากพัดการ์ดจบ */}
+        <HandPeek />
       </div>
 
       {/* HUD: ป้ายผู้เล่น / รายละเอียดการ์ดลอย / ปุ่มมุมขวาล่าง */}
