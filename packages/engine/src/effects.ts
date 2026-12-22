@@ -1232,7 +1232,7 @@ export function destroyCard(
       // BS26 โบนริตเตอร์ / เดวิด: บังคับ (ไม่ถาม) ผลออกมาแล้วค่อยตัดสินว่าอยู่ต่อหรือถูกทำลาย
       if (ab.millSelfIf || ab.uTriggerStay) {
         const stay: Step = { do: 'destroyedButStays', cardId, by, state, ...(opts.bySource ? { bySource: opts.bySource } : {}) };
-        const die: Step = { do: 'destroyCard', cardId, by, ...(opts.bySource ? { bySource: opts.bySource } : {}) };
+        const die: Step = { do: 'destroyCard', cardId, by, ...(opts.bySource ? { bySource: opts.bySource } : {}), ...(opts.effect ? {} : { effect: false }) };
         const steps: Step[] = ab.millSelfIf
           ? [{ do: 'millSelf', count: 1 }, { do: 'ifMilled', filter: ab.millSelfIf, steps: [stay], else: [die] }]
           : [{ do: 'uTrigger', then: [] }, { do: 'when', if: { uTriggerHitsAtLeast: 1 }, steps: [...(ab.then ?? []), stay], else: [die] } as Step];
@@ -1316,7 +1316,8 @@ export function destroyCard(
             do: 'chooseOne',
             options: [
               { label: `${price}: ${name} อยู่ต่อแบบ${state === 'refresh' ? 'ฟื้นสภาพ' : 'เสื่อมสภาพ'}`, steps: [...pay, stay] },
-              { label: `ให้ ${name} ถูกทำลาย`, steps: [{ do: 'destroyCard', cardId, by, ...(opts.bySource ? { bySource: opts.bySource } : {}) }] },
+              // แพ้การเทียบ BP = ไม่ใช่เอฟเฟกต์ (ผู้เล่นรายงาน 86.13.4: ราเควล Lv3 กันเคปเพนตันที่แพ้ BP ไว้ได้)
+              { label: `ให้ ${name} ถูกทำลาย`, steps: [{ do: 'destroyCard', cardId, by, ...(opts.bySource ? { bySource: opts.bySource } : {}), ...(opts.effect ? {} : { effect: false }) }] },
             ],
           },
         ],

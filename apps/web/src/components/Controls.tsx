@@ -703,9 +703,16 @@ export function PromptBar() {
   const fighter = (id: string) => <Fighter key={id} id={id} />;
   const lifePerBlocker = battle ? battle.lifeOnBlockerDestroyed + (battle.consecutiveBlade ? battle.lifeOnBlockerDestroyedByBlade : 0) : 0;
   const sourceDef = source && state.cards[source] ? db.get(state.cards[source]!.cardNo) : null;
-  // การ์ดในมือที่คว่ำอยู่ (ยกเว้นนอกมือ) = ไม่แสดง
+  // การ์ดที่คว่ำอยู่ = ไม่แสดง: ในมือ (ยกเว้นนอกมือ) · เบิร์สที่เซ็ทไว้ · เด็ค
+  // (ผู้เล่นแจ้ง 86.13.4: คู่แข่งกำลังเลือกเปิดเบิร์ส = sourceId คือเบิร์สที่เซ็ท → แถบรอโชว์ภาพ/ชื่อเบิร์สของคู่แข่ง)
   const waitCard = waitSource && state.cards[waitSource] ? state.cards[waitSource]! : null;
-  const waitVisible = !!waitCard && !(state.players[waitCard.owner].hand.includes(waitSource!) && hiddenFrom(useGame.getState(), waitCard.owner) && !(state.shownCards ?? []).includes(waitSource!));
+  const waitZones = waitCard ? [state.players[waitCard.owner], ...(state.players[waitCard.owner].partner ? [state.players[waitCard.owner].partner!] : [])] : [];
+  const waitFaceDown =
+    !!waitCard &&
+    hiddenFrom(useGame.getState(), waitCard.owner) &&
+    !(state.shownCards ?? []).includes(waitSource!) &&
+    waitZones.some((z) => z.hand.includes(waitSource!) || z.burst === waitSource || z.deck.includes(waitSource!));
+  const waitVisible = !!waitCard && !waitFaceDown;
 
   return (
     <div ref={barRef} data-prompt-bar className="relative">
