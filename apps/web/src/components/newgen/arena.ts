@@ -1974,6 +1974,7 @@ void main() {
 const surfFrag = (id: number) => /* glsl */ `${COMMON}
 layout(location = 0) out highp uvec4 o0; uint pack8(vec3 v) { uvec3 q = uvec3(clamp(v, 0.0, 1.0) * 255.0 + 0.5); return q.x | (q.y << 8) | (q.z << 16); }
 ${SURF_LIB}${SURF[id] ?? SURF[0]}${wreckGlsl(id)}
+float fin(float x) { return ((floatBitsToUint(x) >> 23u) & 255u) == 255u ? 0.0 : x; }
 void main() {
   vec2 l = (uOrigin + vUv * uSpan - uCtr) / uS * uSign;
   float h; vec3 a; vec3 e;
@@ -1989,11 +1990,24 @@ void main() {
     a = mix(a, uRail * (0.72 + 0.5 * fbm(l * vec2(0.03, 0.2))) * (0.5 + 0.5 * t), 1.0 - smoothstep(4.4, 6.0, r)); e *= smoothstep(4.0, 7.0, r);
   }
   float in_ = 1.0 - smoothstep(-0.5, 0.5, pit(l));
+  // กันค่าเสีย (NaN จาก pow/sqrt ค่าติดลบในลายบางธีม): จุดเดียวลามทั้งภาพตอนย่อภาพ (mipmap) = พื้นหายทั้งแผ่น
+  // (isnan ถูกตัดทิ้งบน D3D: ตรวจจากบิตเลขชี้กำลังแทน)
+  h = fin(h); a = vec3(fin(a.x), fin(a.y), fin(a.z)); e = vec3(fin(e.x), fin(e.y), fin(e.z));
   o0 = uvec4(floatBitsToUint(h), pack8(a), pack8(e), floatBitsToUint(in_));
 }`;
 
+/**
+ * ระดับอ้างอิงของการฉาย (หน่วยความสูงของธีม) = ความสูงพื้นในช่องข้าง (เด็ค/แทรช/ไลฟ์ ฯลฯ) → ภาพพื้นตรงช่องอยู่ตรงกับกล่องบนกระดานพอดี
+ * (เจ้าของโปรเจกต์เห็น 2026-12-22: ธีมที่ลานยกสูง 22 หน่วย ทั้งลานเลื่อนขึ้นจากกล่องจริง ~15–20px · ธีมอื่น ~5px)
+ * ของสูงกว่านี้เลื่อนขึ้น / ต่ำกว่า (ห้วงอวกาศ ทะเลลาวา เหว) เลื่อนลง · ใช้ใน SHADE_FRAG และ arenaProps.ts
+ */
+export function arenaRef(shader: number): number {
+  return shader === 9 || shader === 11 || shader === 12 || shader === 13 ? 31 : 9;
+}
+
 const SHADE_FRAG = /* glsl */ `${COMMON}
-uniform float uOut;   // 0 = ภาพลงแสงแล้ว · 1 = แสงในตัว
+uniform float uOut;
+uniform vec2 uRef;    // ระดับอ้างอิงของการฉาย (ฝั่งบน, ล่าง) · arenaRef()   // 0 = ภาพลงแสงแล้ว · 1 = แสงในตัว
 varying vec2 vUv;
 uniform sampler2D uH;
 uniform sampler2D uA;
@@ -2016,15 +2030,16 @@ void main() {
   vec2 l = (p - uCtr) / uS;
   // มองจากฝั่งผู้เล่น: ของสูงเลื่อนขึ้นบน และแผ่ออกจากกลางจอ → ไล่ตามรังสีจากสูงลงต่ำจนชนพื้นผิว
   vec2 V = vec2(l.x / uHalf.x * 0.42, -0.72);
+  float ref = mix(uRef.x, uRef.y, smoothstep(-3.0, 3.0, l.y));
   float z = HM, pz = HM, ph = 0.0, hh = 0.0;
   for (int i = 0; i < uSteps; i++) {
-    hh = H(vUv - V * z * k);
+    hh = H(vUv - V * (z - ref) * k);
     if (hh >= z) break;
     pz = z; ph = hh; z -= 1.0;
   }
   float t = clamp((pz - ph) / max((pz - ph) + (hh - z), 0.001), 0.0, 1.0);
   z = mix(pz, z, t);
-  vec2 uv = vUv - V * z * k;
+  vec2 uv = vUv - V * (z - ref) * k;
   float h0 = H(uv);
   vec3 emis = texture2D(uE, uv).rgb;
   vec2 q = (uOrigin + uv * uSpan - uCtr) / uS;
@@ -2327,6 +2342,7 @@ export async function bakeArena(THREE: typeof THREE_NS, renderer: THREE_NS.WebGL
       uShadow: v2(tt.shadow ?? 1, tb.shadow ?? 1),
       uFogT: v3(tt.fog),
       uFogB: v3(tb.fog),
+      uRef: v2(arenaRef(tt.shader), arenaRef(tb.shader)),
     },
   });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), shade);

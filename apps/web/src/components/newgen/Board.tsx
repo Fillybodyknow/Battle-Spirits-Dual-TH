@@ -1183,7 +1183,8 @@ export function NewGenBoard() {
                   arena.mat.uniforms.uColor!.value = b.color.texture;
                   arena.mat.uniforms.uEmis!.value = b.emis.texture;
                 })
-                .catch(() => {
+                .catch((err) => {
+                  if (import.meta.env.DEV) console.warn("arena bake failed", err);
                   arenaFailed = true; // การ์ดจอวาดไม่ได้ = ใช้พื้นสีเรียบของธีม
                 })
                 .finally(() => {
@@ -1198,6 +1199,11 @@ export function NewGenBoard() {
             if (arena && shown) {
               const u = arena.mat.uniforms;
               u.uOpacity!.value = op * arenaIn();
+              // ภาพพื้นค่อย ๆ ขึ้น: อ่านกระดานต่อทุกเฟรมจนขึ้นเต็ม (เดิมพึ่ง markDirty อย่างเดียว · เฟรมช้า/กระดานนิ่ง = ค้างที่ ~1% พื้นหายทั้งแผ่น · เจอ 2026-12-22)
+              if (arenaIn() < 1) {
+                readNow = ALL;
+                markDirty(60);
+              }
               u.uTime!.value = time;
               u.uMotion!.value = motion;
               place(st, sp, arena.mesh, shown.x + shown.w / 2, shown.y + shown.h / 2, shown.w, shown.h, 1, 0, 0);

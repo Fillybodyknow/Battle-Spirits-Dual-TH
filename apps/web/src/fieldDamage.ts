@@ -67,6 +67,13 @@ function compute(state: GameState, player: PlayerId): FieldHit[] {
     const old = out[k];
     out[k] = old ? { ...old, sev: Math.min(1, Math.max(old.sev, sev) + 0.12) } : { x: x + (r(1) - 0.5) * 0.12, y: y + (r(2) - 0.5) * 0.08, sev, seed: Math.round(r(3) * 900) / 10 };
   });
+  // แพ้ = สนามถูกทำลาย: พังครบทุกจุดแรงสุด (แทนเส้นร้าวตอนแพ้ของสนามธีม · เจ้าของโปรเจกต์ 2026-12-22)
+  if (state.winner && state.winner !== player) {
+    for (let k = 0; k < MAX_HITS; k++) {
+      const [x, y] = SPOTS[k]!;
+      out[k] = out[k] ? { ...out[k]!, sev: 1 } : { x, y, sev: 1, seed: 50 + k * 7.3 };
+    }
+  }
   return out;
 }
 

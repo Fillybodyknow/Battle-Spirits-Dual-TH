@@ -44,8 +44,7 @@ function Shatter({ rect, loser }: { rect: Rect; loser: string }) {
   );
   return (
     <div className="pointer-events-none absolute overflow-visible" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}>
-      {/* แผ่นสนามมืดลง */}
-      <div className="absolute inset-0 rounded-xl bg-black/55" style={{ animation: 'result-dim 0.5s 0.15s ease-out both' }} />
+      {/* (เดิมมีแผ่นดำทับสนามของผู้แพ้ · เจ้าของโปรเจกต์ให้เอาออก 2026-12-22: เห็นรอยร้าวตามธีมชัด) */}
       {/* รอยร้าวลายเดียวกับ FINAL BLOW: ร้าวต่อจากเดิม (70%) จนสุดแผ่น + ร่องกว้างขึ้น (DefeatCracks.tsx) */}
       <MatCracks loser={loser} width={10} from={0.7} to={1.05} delay={30} dur={450} />
       {/* แสงวาบตอนแตก: ที่จุดกระทบเดียวกับ FINAL BLOW (เดิมกลางแผ่น) */}
@@ -304,7 +303,6 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
         />
       )}
       {mat && step !== 'panel' && step !== 'summary' && <Shatter rect={mat} loser={loser} />}
-      {mat && step === 'panel' && <div className="pointer-events-none absolute rounded-xl bg-black/55" style={{ left: mat.x, top: mat.y, width: mat.w, height: mat.h }} />}
 
       {(step === 'word' || step === 'panel') && (
         <div className="absolute inset-0 flex flex-col items-center justify-center" style={{ background: step === 'panel' ? 'radial-gradient(ellipse at center, rgba(2,6,23,0.72), rgba(2,6,23,0.92))' : 'radial-gradient(ellipse at center, rgba(2,6,23,0.35), rgba(2,6,23,0.8))', transition: 'background 0.5s', animation: 'fx-fade-in 0.4s ease-out both' }}>

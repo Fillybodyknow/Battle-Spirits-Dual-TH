@@ -7,6 +7,9 @@
  */
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { fieldThemeOf } from "./newgen/fieldThemes";
+import { isNewGen } from "../gfx";
+import { useGame } from "../store";
 
 type Pt = [number, number];
 const f1 = (n: number) => n.toFixed(1);
@@ -162,7 +165,16 @@ export function MatCracks({
     setDefeatOrigin(loser, ox, oy);
     return { ox, oy };
   });
-  if (!mat) return null;
+  // สนามธีม (NewGen + สนามแบบใหม่) = สนามพังยับทั้งครึ่งด้วยลายพังของธีมเอง (fieldDamage.ts) แทนเส้นร้าว · เจ้าของโปรเจกต์ 2026-12-22
+  const [themed] = useState(() => {
+    if (!mat || !isNewGen()) return false;
+    try {
+      return !!fieldThemeOf(mat.classList.contains("mat-top") ? "top" : "bottom", useGame.getState().state.mode === "2v2").zones;
+    } catch {
+      return false;
+    }
+  });
+  if (!mat || themed) return null;
   return createPortal(
     <div className="pointer-events-none absolute inset-0 z-[45] overflow-hidden rounded-xl">
       <DefeatCracks

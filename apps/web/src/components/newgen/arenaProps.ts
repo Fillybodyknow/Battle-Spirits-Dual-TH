@@ -2,6 +2,7 @@
  * ของประกอบฉาก 3 มิติจริงของพื้นอารีนา (วัตถุแยกจากภาพพื้นที่วาดไว้ · เจ้าของโปรเจกต์ 2026-12-22)
  * พื้นอารีนาเป็นภาพจากแผนที่ความสูง (arena.ts) = ทุกจุดต้องต่อกับพื้น ทำของ "ลอย" ไม่ได้ → ของที่ลอยอยู่วาดที่นี่เป็นโมเดลจริง
  * ตอนนี้: จักรวาล (shader 9) = อุกกาบาต · มิติภาพลวงตา (shader 13) = เกาะลอยฟ้า + ผลึกเรืองแสง · เมืองดิสโทเปีย (shader 14) = โดรนสอดแนม
+ *        แอตแลนเทีย (shader 8) = แมงกะพรุนเรืองแสง (ระฆังพองหด + หนวดพลิ้ว · โปร่งแสง) + ฝูงปลาว่ายวน
  * หมุน/ลอยขึ้นลงช้า ๆ เฉพาะกราฟิกระดับสูง (effects().bgMotion)
  *
  * มุมมอง: ใช้การฉายแบบเดียวกับพื้น (SHADE_FRAG ใน arena.ts) = ของสูง z เลื่อนขึ้นบนจอ 0.72·z และแผ่ออกจากกลางกระดาน 0.42·z·(x/ครึ่งกว้าง)
@@ -11,7 +12,7 @@
  * เพิ่มของให้ธีมอื่น: ชนิดรูปทรงใน SHAPES + ตำแหน่งใน PLAN (ตามเลข shader)
  */
 import type * as THREE_NS from 'three';
-import type { ArenaLayout } from './arena';
+import { arenaRef, type ArenaLayout } from './arena';
 
 export type ArenaProps = {
   key: string;
@@ -52,9 +53,10 @@ const sdCham = (px: number, py: number, bx: number, by: number, c: number) => {
 const VERT = /* glsl */ `
 attribute vec3 aCenter;   // กลางชิ้น (พิกัดระนาบ px) · z = ความสูงลอย
 attribute vec4 aAxis;     // แกนหมุน + ความเร็ว (rad/วิ) · แผ่นเงา: w = รัศมี
-attribute vec2 aMisc;     // เฟส · ระยะลอยขึ้นลง
+attribute vec3 aMisc;     // เฟส · ระยะลอยขึ้นลง · ระดับอ้างอิงของการฉาย (px · arenaRef ของฝั่งนั้น)
 attribute vec3 aCol;      // สีผิว
 attribute vec2 aSG;       // ความมืดหลุม · แสงในตัว
+attribute vec4 aFx;       // หนวดพลิ้ว (px) · สะบัดตามแนวรัศมี (หางปลา px) · พองหด (สัดส่วน) · ความทึบ
 uniform float uTime; uniform float uAnim; uniform float uCx; uniform float uHw; uniform float uShadow;
 varying vec3 vN; varying vec3 vCol; varying vec2 vSG; varying vec3 vD; varying float vA;
 vec3 rotA(vec3 p, vec3 a, float ang) { float c = cos(ang), s = sin(ang); return p * c + cross(a, p) * s + a * dot(a, p) * (1.0 - c); }
@@ -69,13 +71,22 @@ void main() {
     w = vec3(aCenter.xy - L.xy / L.z * zc + position.xy * vec2(1.15, 0.85) * aAxis.w * (1.0 + zc * 0.004), 0.0);
     vA = 1.0 / (1.0 + zc * 0.012); vN = position;
   } else {
-    vec3 p = rotA(position, aAxis.xyz, ang); vN = rotA(normal, aAxis.xyz, ang);
-    w = aCenter + p; w.z += bob; vA = 1.0;
+    // ท่าในตัวชิ้น (ก่อนหมุน): ระฆังพองหด · หนวดพลิ้วตามความยาว · หางปลาสะบัดตั้งฉากกับทิศว่าย (= แนวรัศมีของวงว่าย)
+    float ph = aMisc.x * 6.2832; float pl = sin(t * 1.8 + ph);
+    vec3 q = position;
+    q.xy *= 1.0 + aFx.z * pl; q.z *= 1.0 - aFx.z * pl * 0.8;
+    q.x += sin(t * 1.3 + ph + position.z * 0.06) * aFx.x;
+    q.y += cos(t * 1.1 + ph + position.z * 0.05) * aFx.x * 0.6;
+    float rl = length(q.xy);
+    if (rl > 0.001) q.xy += q.xy / rl * sin(t * 7.0 + ph * 3.0 + rl * 0.3) * aFx.y;
+    vec3 p = rotA(q, aAxis.xyz, ang); vN = rotA(normal, aAxis.xyz, ang);
+    w = aCenter + p; w.z += bob; vA = aFx.w;
   }
   vCol = aCol; vSG = aSG;
   float ox = (w.x - uCx) / uHw * 0.42;
   vD = normalize(vec3(-ox, 0.72, 1.0));
-  vec2 s = vec2(w.x + ox * w.z, w.y - 0.72 * w.z);
+  float zr = w.z - aMisc.z;
+  vec2 s = vec2(w.x + ox * zr, w.y - 0.72 * zr);
   vec4 clip = projectionMatrix * modelViewMatrix * vec4(s, 0.0, 1.0);
   // ใกล้ผู้ดู (สูง / ล่างจอ) = z น้อย · อยู่ไกลค่อนระนาบไกล ไม่ชนของอื่น
   float dz = 0.97 - clamp(dot(w, vD) * 0.000012, -0.02, 0.02);
@@ -95,10 +106,10 @@ void main() {
   vec3 col = alb * (uAmb * (0.55 + 0.45 * max(N.z, 0.0)) + uSun * dif * 1.25) + vCol * vSG.y;
   float rim = pow(1.0 - clamp(dot(N, vD), 0.0, 1.0), 3.0);
   col += uRim * rim * 0.45;
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(col, min(1.0, vA + rim * 0.35));
 }`;
 
-type Shape = { p: Float32Array; nm: Float32Array; sh: Float32Array; n: number };
+type Shape = { p: Float32Array; nm: Float32Array; sh: Float32Array; n: number; fx?: Float32Array };
 
 /** ผิวโค้งจาก icosphere: P(ทิศ) = จุดบนผิว · S(ทิศ) = ความมืด · normal จากผลต่างบนผิว (เรียบ ไม่เห็นเหลี่ยม) */
 function surface(THREE: typeof THREE_NS, detail: number, P: (x: number, y: number, z: number) => [number, number, number], S: (x: number, y: number, z: number) => number): Shape {
@@ -191,8 +202,115 @@ function droneShape(THREE: typeof THREE_NS): Shape {
   return surface(THREE, 1, (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, (z / l) * 0.38]; }, () => 0);
 }
 
-type Kind = 'rock' | 'rockS' | 'island' | 'crystal' | 'drone';
-type Piece = { x: number; y: number; z: number; r: number; seed: number; kind: Kind };
+/** ต่อรูปทรงหลายชิ้นเป็นชิ้นเดียว (geometry ของ three ในนี้ไม่มี index = ต่ออาร์เรย์ได้ตรง ๆ) */
+function joinShapes(list: Shape[]): Shape {
+  const n = list.reduce((a, g) => a + g.n, 0);
+  const out: Shape = { p: new Float32Array(n * 3), nm: new Float32Array(n * 3), sh: new Float32Array(n), n, fx: new Float32Array(n * 4) };
+  let o = 0;
+  for (const g of list) {
+    out.p.set(g.p, o * 3);
+    out.nm.set(g.nm, o * 3);
+    out.sh.set(g.sh, o);
+    if (g.fx) out.fx!.set(g.fx, o * 4);
+    else for (let i = 0; i < g.n; i++) out.fx![(o + i) * 4 + 3] = 1;
+    o += g.n;
+  }
+  return out;
+}
+
+/** แถบบาง (หนวด) ห้อยลงจาก (x0,y0,z0) ยาว len · สองแผ่นไขว้ให้เห็นจากทุกมุม · fx: พลิ้วมากขึ้นตามระยะจากโคน */
+function ribbon(x0: number, y0: number, z0: number, len: number, wid: number, seg: number, curl: number, alpha: number): Shape {
+  const tri: number[] = [], nor: number[] = [], fx: number[] = [];
+  for (const [dx, dy] of [[1, 0], [0, 1]] as const) {
+    for (let k = 0; k < seg; k++) {
+      const a = k / seg, b = (k + 1) / seg;
+      // ม้วนเล็กน้อยเป็นเกลียว · เรียวลงที่ปลาย
+      const at = (u: number, sd: number): [number, number, number] => {
+        const wv = wid * (1 - u * 0.8) * sd;
+        return [x0 + Math.sin(u * 5 + curl) * u * 0.18 + dx * wv, y0 + Math.cos(u * 4 + curl) * u * 0.12 + dy * wv, z0 - u * len];
+      };
+      const p1 = at(a, -1), p2 = at(a, 1), p3 = at(b, 1), p4 = at(b, -1);
+      for (const [p, u] of [[p1, a], [p2, a], [p3, b], [p1, a], [p3, b], [p4, b]] as const) {
+        tri.push(...p);
+        nor.push(dy, dx, 0.3);
+        fx.push(Math.pow(u, 1.3) * 0.22, 0, 0, alpha);
+      }
+    }
+  }
+  const n = tri.length / 3;
+  return { p: new Float32Array(tri), nm: new Float32Array(nor), sh: new Float32Array(n), n, fx: new Float32Array(fx) };
+}
+
+/** แมงกะพรุน: ระฆังโดมขอบหยัก (พองหด · โปร่งแสง) + หนวดรอบขอบ + แขนกลางยาว · หนวดอยู่ก่อนระฆังในอาร์เรย์ = วาดก่อน มองทะลุระฆังเห็น */
+function jellyShape(THREE: typeof THREE_NS, seed: number, detail: number): Shape {
+  const bell = surface(
+    THREE,
+    detail,
+    (x, y, z) => {
+      const l = Math.hypot(x, y, z) || 1;
+      x /= l; y /= l; z /= l;
+      const sc = 1 + 0.045 * Math.cos(8 * Math.atan2(y, x) + seed) * Math.max(0, 1 - Math.abs(z) * 4);
+      if (z >= 0) return [x * sc, y * sc, z * 0.78];
+      // ใต้ระฆังเว้าขึ้นเล็กน้อย
+      return [x * sc * 0.96, y * sc * 0.96, 0.1 * (1 + z)];
+    },
+    () => 0,
+  );
+  bell.fx = new Float32Array(bell.n * 4);
+  for (let i = 0; i < bell.n; i++) bell.fx.set([0, 0, 0.07, 0.5], i * 4);
+  const parts: Shape[] = [];
+  const K = 8;
+  for (let k = 0; k < K; k++) {
+    const a = (k / K) * Math.PI * 2 + h1(seed + k) * 0.3;
+    parts.push(ribbon(Math.cos(a) * 0.78, Math.sin(a) * 0.78, 0.02, 1.7 + h2(seed, k) * 0.9, 0.035, 8, a * 3, 0.55));
+  }
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + 0.4;
+    parts.push(ribbon(Math.cos(a) * 0.18, Math.sin(a) * 0.18, 0.06, 1.2 + h2(seed + 3, k) * 0.5, 0.09, 8, a, 0.7));
+  }
+  return joinShapes([...parts, bell]);
+}
+
+/** ฝูงปลา: ปลาตัวเล็กหลายตัวกระจุกเป็นแนวโค้งบนวงรัศมี ~1 หันหัวไปทางที่วงหมุน (หมุนรอบแกนตั้งด้วยความเร็วบวก) · หางสะบัดด้วย aFx.y */
+function schoolShape(THREE: typeof THREE_NS, seed: number): Shape {
+  const body = surface(THREE, 1, (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; }, () => 0);
+  const fish: Shape[] = [];
+  const N = 7 + Math.floor(h1(seed) * 4);
+  const arc = 0.9 + h1(seed * 3) * 0.7;
+  for (let i = 0; i < N; i++) {
+    const a = (h2(seed, i) - 0.5) * arc;
+    const R = 0.7 + h2(seed + 1, i) * 0.35, zz = (h2(seed + 2, i) - 0.5) * 0.3;
+    const L = 0.13 + h2(seed + 3, i) * 0.05;
+    const cx = Math.cos(a) * R, cy = Math.sin(a) * R;
+    const hx = -Math.sin(a), hy = Math.cos(a); // ทิศว่าย (สัมผัสวง)
+    const rx = Math.cos(a), ry = Math.sin(a); // ข้างลำตัว (แนวรัศมี)
+    const n = body.n;
+    const g: Shape = { p: new Float32Array(n * 3 + 9), nm: new Float32Array(n * 3 + 9), sh: new Float32Array(n + 3), n: n + 3, fx: new Float32Array((n + 3) * 4) };
+    for (let v = 0; v < n; v++) {
+      const bx = body.p[v * 3]!, by = body.p[v * 3 + 1]!, bz = body.p[v * 3 + 2]!;
+      // ลำตัวรูปกระสวย: ยาวตามแกน bx (หัว = +) แบนข้าง
+      const taper = 1 - Math.max(0, -bx) * 0.45;
+      const fl = bx * L, sd = by * L * 0.32 * taper, up = bz * L * 0.4 * taper;
+      g.p.set([cx + hx * fl + rx * sd, cy + hy * fl + ry * sd, zz + up], v * 3);
+      g.nm.set([hx * body.nm[v * 3]! * 0.4 + rx * body.nm[v * 3 + 1]!, hy * body.nm[v * 3]! * 0.4 + ry * body.nm[v * 3 + 1]!, body.nm[v * 3 + 2]!], v * 3);
+      g.sh[v] = bz > 0.35 ? 1 : 0; // หลังปลา = สีเข้ม
+      g.fx!.set([0, Math.max(0, -bx) * L * 0.25, 0, 1], v * 4);
+    }
+    // ครีบหาง: สามเหลี่ยมตั้งที่ท้ายลำตัว
+    const tx = cx - hx * L, ty = cy - hy * L;
+    g.p.set([tx, ty, zz, tx - hx * L * 0.55, ty - hy * L * 0.55, zz + L * 0.35, tx - hx * L * 0.55, ty - hy * L * 0.55, zz - L * 0.35], n * 3);
+    for (let v = 0; v < 3; v++) {
+      g.nm.set([rx, ry, 0.2], (n + v) * 3);
+      g.sh[n + v] = 1;
+      g.fx!.set([0, v === 0 ? L * 0.2 : L * 0.5, 0, 1], (n + v) * 4);
+    }
+    fish.push(g);
+  }
+  return joinShapes(fish);
+}
+
+type Kind = 'rock' | 'rockS' | 'island' | 'crystal' | 'drone' | 'jelly' | 'school';
+type Piece = { x: number; y: number; z: number; r: number; seed: number; kind: Kind; ref: number };
 
 /** แผนการวางของแต่ละธีม (หน่วยของธีม): ขนาดช่องตาราง · โอกาสมี · ระยะห่างลานขั้นต่ำ · รัศมี · ความสูงลอย */
 type Layer = { kind: Kind; C: number; keep: number; clear: number; r: [number, number]; z: (r: number, u: number) => number; patch?: number };
@@ -207,6 +325,14 @@ const PLAN: Record<number, { pit: (lx: number, ly: number, hx: number, hy: numbe
   14: {
     pit: (lx, ly, hx, hy) => Math.min(sdCham(lx, ly, hx + 30, hy + 22, 0), sdCham(lx, ly - (hy + 18), hx * 0.28, 40, 0)),
     layers: [{ kind: 'drone', C: 150, keep: 0.4, clear: 70, r: [13, 18], z: (_r, u) => 80 + u * 70 }],
+  },
+  8: {
+    pit: (lx, ly, hx, hy) => Math.min(sdCham(lx, ly, hx + 30, hy + 22, 30), sdCham(lx, ly - (hy + 18), hx * 0.3, 40, 26)),
+    layers: [
+      // แมงกะพรุนลอยสูง (หนวดห้อยลงยาว ~2 เท่ารัศมี) · ฝูงปลาว่ายต่ำเหนือพื้นทะเล
+      { kind: 'jelly', C: 170, keep: 0.5, clear: 80, r: [16, 28], z: (r, u) => r * 2.4 + 50 + u * 60 },
+      { kind: 'school', C: 230, keep: 0.5, clear: 40, r: [44, 70], z: (_r, u) => 34 + u * 34 },
+    ],
   },
   13: {
     pit: (lx, ly, hx, hy) => Math.min(sdCham(lx, ly, hx + 30, hy + 24, 30), sdCham(lx, ly - (hy + 18), hx * 0.3, 40, 26)),
@@ -237,7 +363,7 @@ function piecesOf(lay: ArenaLayout, side: 'top' | 'bottom'): Piece[] {
         const r = L.r[0] + h2(seed, 3) * (L.r[1] - L.r[0]);
         const x = cx + lx * S * sign, y = mid + ly * S * sign;
         if (x < view.x - 80 * S || x > view.x + view.w + 80 * S || y < view.y - 80 * S || y > view.y + view.h + 160 * S) continue;
-        out.push({ x, y, z: L.z(r, h2(seed, 4)) * S, r: r * S, seed, kind: L.kind });
+        out.push({ x, y, z: L.z(r, h2(seed, 4)) * S, r: r * S, seed, kind: L.kind, ref: arenaRef(lay[side].theme.shader) * S });
       }
   });
   return out;
@@ -249,14 +375,17 @@ export function buildArenaProps(THREE: typeof THREE_NS, lay: ArenaLayout, key: s
   if (pieces.length === 0) return null;
   const theme = (PLAN[lay.bottom.theme.shader] ? lay.bottom : lay.top).theme;
   const mirage = theme.shader === 13;
+  const sea = theme.shader === 8;
   const dys = theme.shader === 14;
   // รูปทรงต้นแบบหมุนเวียน (สร้างเร็ว) · ความละเอียด icosphere 2 = ~960 จุดต่อชิ้น (3 = ช้าลงบนเครื่องสเปกต่ำโดยแทบไม่เห็นต่าง · วัด 2026-12-22)
-  const shapes: Record<Kind, Shape[]> = { rock: [], rockS: [], island: [], crystal: [], drone: [] };
+  const shapes: Record<Kind, Shape[]> = { rock: [], rockS: [], island: [], crystal: [], drone: [], jelly: [], school: [] };
   const want = new Set(pieces.map((p) => p.kind));
   if (want.has('rock')) shapes.rock = Array.from({ length: 6 }, (_, i) => rockShape(THREE, i * 13.7 + 3, 2));
   if (want.has('rockS')) shapes.rockS = Array.from({ length: 4 }, (_, i) => rockShape(THREE, i * 7.1 + 50, 1));
   if (want.has('island')) shapes.island = Array.from({ length: 4 }, (_, i) => islandShape(THREE, i * 9.3 + 21, light ? 1 : 2));
   if (want.has('drone')) shapes.drone = [droneShape(THREE)];
+  if (want.has('jelly')) shapes.jelly = Array.from({ length: 3 }, (_, i) => jellyShape(THREE, i * 4.7 + 2, light ? 1 : 2));
+  if (want.has('school')) shapes.school = Array.from({ length: 3 }, (_, i) => schoolShape(THREE, i * 6.3 + 5));
   if (want.has('crystal')) shapes.crystal = Array.from({ length: 3 }, (_, i) => crystalShape(THREE, i * 5.1 + 7));
   let total = 0;
   const pick = pieces.map((r) => {
@@ -265,7 +394,7 @@ export function buildArenaProps(THREE: typeof THREE_NS, lay: ArenaLayout, key: s
     total += g.n;
     return g;
   });
-  const P = new Float32Array(total * 3), N = new Float32Array(total * 3), C = new Float32Array(total * 3), A = new Float32Array(total * 4), M = new Float32Array(total * 2), CO = new Float32Array(total * 3), SG = new Float32Array(total * 2);
+  const P = new Float32Array(total * 3), N = new Float32Array(total * 3), C = new Float32Array(total * 3), A = new Float32Array(total * 4), M = new Float32Array(total * 3), CO = new Float32Array(total * 3), SG = new Float32Array(total * 2), FX = new Float32Array(total * 4);
   let o = 0;
   pieces.forEach((r, k) => {
     const g = pick[k]!;
@@ -280,6 +409,14 @@ export function buildArenaProps(THREE: typeof THREE_NS, lay: ArenaLayout, key: s
       // เกาะลอย: หมุนรอบแกนตั้งช้ามาก ลอยขึ้นลงเบา ๆ
       spd = 0.03 * (h2(r.seed, 10) < 0.5 ? -1 : 1);
       bob = r.r * 0.08;
+    } else if (r.kind === 'jelly') {
+      // แมงกะพรุน: หมุนช้ามาก ลอยขึ้นลงช้าและสูง
+      spd = 0.12 * (h2(r.seed, 10) < 0.5 ? -1 : 1);
+      bob = r.r * 0.45;
+    } else if (r.kind === 'school') {
+      // ฝูงปลา: ว่ายวนรอบจุดกลาง (ความเร็วบวกเสมอ = หันหัวตามทิศ)
+      spd = 0.16 + 0.12 * h2(r.seed, 9);
+      bob = r.r * 0.06;
     } else if (r.kind === 'drone') {
       // โดรน: หมุนรอบแกนตั้ง ลอยขึ้นลงเบา ๆ
       spd = 0.6 * (h2(r.seed, 10) < 0.5 ? -1 : 1);
@@ -299,7 +436,10 @@ export function buildArenaProps(THREE: typeof THREE_NS, lay: ArenaLayout, key: s
       N.set([g.nm[i * 3]!, g.nm[i * 3 + 1]!, g.nm[i * 3 + 2]!], j * 3);
       C.set([r.x, r.y, r.z], j * 3);
       A.set([ax[0]!, ax[1]!, ax[2]!, spd], j * 4);
-      M.set([h2(r.seed, 11), bob], j * 2);
+      M.set([h2(r.seed, 11), bob, r.ref], j * 3);
+      // ท่าในตัวชิ้น: หน่วยในรูปทรง = รัศมี 1 → คูณรัศมีจริง (ความทึบไม่คูณ)
+      if (g.fx) FX.set([g.fx[i * 4]! * r.r, g.fx[i * 4 + 1]! * r.r, g.fx[i * 4 + 2]!, g.fx[i * 4 + 3]!], j * 4);
+      else FX[j * 4 + 3] = 1;
       let col: number[], shade = g.sh[i]!, glow = 0;
       if (r.kind === 'rock' || r.kind === 'rockS') col = mix3([0.3, 0.27, 0.27], [0.58, 0.53, 0.49], tint);
       else if (r.kind === 'island') {
@@ -311,6 +451,24 @@ export function buildArenaProps(THREE: typeof THREE_NS, lay: ArenaLayout, key: s
         const spark = top && n3(g.p[i * 3]! * 9 + r.seed, g.p[i * 3 + 1]! * 9, 2) > 0.74;
         col = top ? (spark ? [0.7, 0.95, 1.0] : mix3(mix3([0.32, 0.56, 0.88], [0.54, 0.4, 0.88], tint), [0.7, 0.78, 0.98], tn * 0.5)) : vein ? [0.55, 0.9, 1.0] : mix3([0.52, 0.48, 0.66], [0.3, 0.28, 0.42], Math.min(1, -zz / 1.8));
         glow = spark ? 0.6 : top ? 0.08 : vein ? 0.55 : 0;
+        shade = 0;
+      } else if (r.kind === 'jelly') {
+        // ระฆัง: ฟ้าน้ำแข็ง / ม่วงชมพู เรืองในตัว ยอดสว่าง ขอบหยักมีจุดไฟ · หนวด = สีเดียวกันอ่อนลง
+        const zz = g.p[i * 3 + 2]!;
+        const base = tint < 0.55 ? [0.3, 0.82, 1.0] : [0.85, 0.42, 1.0];
+        if (zz < -0.02) { col = base; glow = 0.7; }
+        else {
+          const rr = Math.hypot(g.p[i * 3]!, g.p[i * 3 + 1]!);
+          const dot = zz < 0.12 && rr > 0.9 && Math.cos(16 * Math.atan2(g.p[i * 3 + 1]!, g.p[i * 3]!)) > 0.6;
+          col = dot ? [1, 1, 1] : mix3(base, [0.9, 1, 1], Math.max(0, zz) * 0.3);
+          glow = dot ? 1.3 : 0.5 + Math.max(0, zz) * 0.3;
+        }
+        shade = 0;
+      } else if (r.kind === 'school') {
+        // ปลาเงินหลังฟ้าเข้ม / ปลาเหลืองส้มเขตร้อน (ทั้งฝูงสีเดียว) · ท้องสว่าง
+        const back = shade > 0.5;
+        col = tint < 0.6 ? (back ? [0.2, 0.36, 0.5] : [0.78, 0.88, 0.92]) : back ? [0.9, 0.5, 0.12] : [1.0, 0.86, 0.36];
+        glow = back ? 0.05 : 0.18;
         shade = 0;
       } else if (r.kind === 'drone') {
         const zz = g.p[i * 3 + 2]!; const rr = Math.hypot(g.p[i * 3]!, g.p[i * 3 + 1]!);
@@ -331,30 +489,34 @@ export function buildArenaProps(THREE: typeof THREE_NS, lay: ArenaLayout, key: s
   geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
   geo.setAttribute('aCenter', new THREE.BufferAttribute(C, 3));
   geo.setAttribute('aAxis', new THREE.BufferAttribute(A, 4));
-  geo.setAttribute('aMisc', new THREE.BufferAttribute(M, 2));
+  geo.setAttribute('aMisc', new THREE.BufferAttribute(M, 3));
   geo.setAttribute('aCol', new THREE.BufferAttribute(CO, 3));
   geo.setAttribute('aSG', new THREE.BufferAttribute(SG, 2));
+  geo.setAttribute('aFx', new THREE.BufferAttribute(FX, 4));
   // เงา: แผ่นวงรี 2 สามเหลี่ยมต่อชิ้น
   const cnt = pieces.length * 6;
-  const sp = new Float32Array(cnt * 3), sc = new Float32Array(cnt * 3), sa = new Float32Array(cnt * 4), sm = new Float32Array(cnt * 2), sco = new Float32Array(cnt * 3), ssg = new Float32Array(cnt * 2);
+  const sp = new Float32Array(cnt * 3), sc = new Float32Array(cnt * 3), sa = new Float32Array(cnt * 4), sm = new Float32Array(cnt * 3), sco = new Float32Array(cnt * 3), ssg = new Float32Array(cnt * 2);
   const quad = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
   pieces.forEach((r, k) => {
-    const bob = r.kind === 'island' ? r.r * 0.08 : r.kind === 'crystal' ? r.r * 0.7 : r.r * (0.12 + 0.12 * h2(r.seed, 12));
+    const bob = r.kind === 'island' ? r.r * 0.08 : r.kind === 'crystal' ? r.r * 0.7 : r.kind === 'jelly' ? r.r * 0.45 : r.kind === 'school' ? r.r * 0.06 : r.r * (0.12 + 0.12 * h2(r.seed, 12));
+    // ฝูงปลากระจายเป็นวง = ไม่มีเงาก้อนเดียว · แมงกะพรุนโปร่งแสง = เงาเล็ก
+    const sr = r.kind === 'school' ? 0 : r.kind === 'crystal' ? r.r * 0.6 : r.kind === 'jelly' ? r.r * 0.7 : r.r;
     quad.forEach(([x, y], j) => {
       const i = k * 6 + j;
       sp.set([x!, y!, 0], i * 3);
       sc.set([r.x, r.y, r.z], i * 3);
-      sa.set([0, 0, 1, r.kind === 'crystal' ? r.r * 0.6 : r.r], i * 4);
-      sm.set([h2(r.seed, 11), bob], i * 2);
+      sa.set([0, 0, 1, sr], i * 4);
+      sm.set([h2(r.seed, 11), bob, r.ref], i * 3);
     });
   });
   const sgeo = new THREE.BufferGeometry();
   sgeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
   sgeo.setAttribute('aCenter', new THREE.BufferAttribute(sc, 3));
   sgeo.setAttribute('aAxis', new THREE.BufferAttribute(sa, 4));
-  sgeo.setAttribute('aMisc', new THREE.BufferAttribute(sm, 2));
+  sgeo.setAttribute('aMisc', new THREE.BufferAttribute(sm, 3));
   sgeo.setAttribute('aCol', new THREE.BufferAttribute(sco, 3));
   sgeo.setAttribute('aSG', new THREE.BufferAttribute(ssg, 2));
+  sgeo.setAttribute('aFx', new THREE.BufferAttribute(new Float32Array(cnt * 4), 4));
   const cx = lay.board.x + lay.board.w / 2;
   const uni = () => ({
     uTime: { value: 0 },
@@ -363,10 +525,10 @@ export function buildArenaProps(THREE: typeof THREE_NS, lay: ArenaLayout, key: s
     uHw: { value: lay.board.w / 2 },
     uSun: { value: new THREE.Vector3(...theme.sun) },
     uAmb: { value: new THREE.Vector3(...theme.ambient) },
-    uRim: { value: mirage ? new THREE.Vector3(0.55, 0.85, 1.0) : dys ? new THREE.Vector3(0.9, 0.2, 0.35) : new THREE.Vector3(0.5, 0.36, 0.95) },
+    uRim: { value: mirage ? new THREE.Vector3(0.55, 0.85, 1.0) : sea ? new THREE.Vector3(0.4, 0.95, 1.0) : dys ? new THREE.Vector3(0.9, 0.2, 0.35) : new THREE.Vector3(0.5, 0.36, 0.95) },
     uShadow: { value: 0 },
     // ท้องฟ้าความฝันสว่าง = เงาจางกว่าอวกาศ
-    uShadowA: { value: mirage ? 0.3 : 0.6 },
+    uShadowA: { value: mirage ? 0.3 : sea ? 0.35 : 0.6 },
   });
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: uni(), transparent: true, depthTest: true, depthWrite: true, side: THREE.DoubleSide });
   const smat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...uni(), uShadow: { value: 1 } }, transparent: true, depthTest: false, depthWrite: false });
