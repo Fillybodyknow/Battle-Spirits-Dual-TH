@@ -246,7 +246,17 @@ export const BSC05_SCRIPTS: Record<string, CardScript> = {
       kind: 'trigger',
       on: ['destroyedByOpponent', 'depletedByOpponent'],
       levels: ALL2,
-      steps: [may('วางคอร์จากวอยด์ 1 เม็ดบนสปิริตทีม ทไวไลท์โกธิค ของเรา แล้วนำสปิริตนี้กลับขึ้นมือ', [{ do: 'voidCore', to: 'ally', count: 1, filter: { types: SPIRIT, team: TG } }, { do: 'returnSelfToHand' }], { alliesMatchAtLeast: { filter: { types: SPIRIT, team: TG }, count: 1 } })],
+      // สปิริตนี้เองก็เป็น "สปิริตทีม ทไวไลท์โกธิค ของเรา" (การ์ดที่รอยังเป็นเป้าของเอฟเฟกต์ที่เกี่ยวกับการออกจากสนาม: Q&A ทางการ Q31511) = วางบนตัวเองได้ (คอร์กลับรีเสิร์ฟ)
+      steps: [
+        {
+          do: 'chooseOne',
+          options: [
+            { label: 'วางคอร์จากวอยด์ 1 เม็ดบนสปิริตนี้ แล้วนำสปิริตนี้กลับขึ้นมือ', steps: [{ do: 'voidCore', to: 'self', count: 1 }, { do: 'returnSelfToHand' }] },
+            { label: 'วางคอร์จากวอยด์ 1 เม็ดบนสปิริตทีม ทไวไลท์โกธิค ตัวอื่นของเรา แล้วนำสปิริตนี้กลับขึ้นมือ', if: { alliesMatchAtLeast: { filter: { types: SPIRIT, team: TG }, count: 1 } }, steps: [{ do: 'voidCore', to: 'ally', count: 1, filter: { types: SPIRIT, team: TG } }, { do: 'returnSelfToHand' }] },
+            { label: 'ไม่ใช้', steps: [] },
+          ],
+        },
+      ],
     },
     friend([2], [2, 4, 6]),
   ],

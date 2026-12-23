@@ -16,6 +16,7 @@ import { useGame } from '../store';
 import { Icon } from './Icon';
 import { BTN, Modal } from './Modal';
 import { t } from '../i18n';
+import { clearCrash, crashText, recentCrash } from '../crash';
 
 const env = import.meta.env;
 const ALL_CATEGORIES = ['แจ้งบั๊ก', 'การ์ดทำงานผิด', 'ข้อเสนอแนะ'] as const;
@@ -136,6 +137,8 @@ async function sendReport(category: Category, text: string, attachGame: boolean)
   const name = useGame.getState().playerName;
   // ในเกม = เกมตอนนี้ · หน้าอื่น = เกมล่าสุดที่เพิ่งออกมา
   const game = attachGame ? (gameAttachment() ?? loadLastGame()) : null;
+  // หน้าจอเพิ่งพัง (CrashGuard): แนบรายละเอียดข้อผิดพลาดเป็น crash.txt เสมอ
+  const crash = recentCrash();
   const firstLine = text.split('\n')[0]!.trim().slice(0, 60) || category;
   const embed = {
     title: `[${category}] ${firstLine}`.slice(0, 250),
@@ -145,6 +148,7 @@ async function sendReport(category: Category, text: string, attachGame: boolean)
       { name: 'ผู้เล่น', value: `${name || '-'}${user ? ` · ID ${playerId(user.uid)}` : ''}`.slice(0, 1000), inline: true },
       { name: 'เวอร์ชัน', value: showVersion(WIRE_VERSION), inline: true },
       { name: 'อุปกรณ์', value: `${navigator.userAgent.slice(0, 200)}\nจอ ${window.innerWidth}×${window.innerHeight}`, inline: false },
+      ...(crash ? [{ name: 'ข้อผิดพลาด', value: `${crash.message}\n(หน้า ${crash.screen} · ${agoText(crash.at)})`.slice(0, 1000), inline: false }] : []),
       ...(game ? [{ name: 'เกม', value: (('at' in game ? `(เกมล่าสุด ${agoText((game as GameSnap).at)})\n` : '') + game.summary).slice(0, 1000), inline: false }] : []),
     ],
     timestamp: new Date().toISOString(),
@@ -163,6 +167,7 @@ async function sendReport(category: Category, text: string, attachGame: boolean)
       }),
     );
     if (game) form.append('files[0]', new Blob([game.json], { type: 'application/json' }), 'game-state.json');
+    if (crash) form.append(game ? 'files[1]' : 'files[0]', new Blob([crashText(crash)], { type: 'text/plain' }), 'crash.txt');
     return fetch(`${WEBHOOKS[category]}?wait=true`, { method: 'POST', body: form });
   };
   let res = await post(true);
@@ -171,6 +176,7 @@ async function sendReport(category: Category, text: string, attachGame: boolean)
   // ห้องข้อความธรรมดาไม่รับ thread_name: ส่งใหม่แบบไม่มี
   if (res.status === 400) res = await post(false);
   if (!res.ok) throw new Error(t('Discord ตอบ {status}', { status: res.status }));
+  if (crash) clearCrash();
   try {
     localStorage.setItem(LAST_KEY, String(Date.now()));
   } catch {
@@ -185,7 +191,7 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
   const [last] = useState(() => (inGame ? null : loadLastGame()));
   const canAttach = inGame || !!last;
   const [category, setCategory] = useState<Category>(() => {
-    const want: Category = inGame ? 'การ์ดทำงานผิด' : 'แจ้งบั๊ก';
+    const want: Category = inGame && !recentCrash() ? 'การ์ดทำงานผิด' : 'แจ้งบั๊ก';
     return CATEGORIES.includes(want) ? want : CATEGORIES[0]!;
   });
   const [text, setText] = useState('');
@@ -193,6 +199,7 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [err, setErr] = useState('');
   const [copied, setCopied] = useState(false);
+  const [crashed] = useState(() => !!recentCrash());
   const copyInfo = async () => {
     try {
       await navigator.clipboard.writeText(reportInfoText());
@@ -270,6 +277,7 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
         </span>
       </div>
       <p className="text-xs text-slate-500">{canAttach && attach ? t('ข้อมูลที่ส่งไปด้วย: ชื่อผู้เล่น, Player ID, เวอร์ชันแอป, ชนิดเบราว์เซอร์และขนาดจอ, สถานะเกมและบันทึกเกมล่าสุด') : t('ข้อมูลที่ส่งไปด้วย: ชื่อผู้เล่น, Player ID, เวอร์ชันแอป, ชนิดเบราว์เซอร์และขนาดจอ')}</p>
+      {crashed && <p className="text-xs text-amber-200/80">{t('แนบรายละเอียดข้อผิดพลาดของหน้าจอที่เพิ่งเกิดไปด้วย')}</p>}
       {status === 'error' && <p className="text-sm text-rose-300">{err}</p>}
       <div className="flex items-center justify-end gap-2">
         {/* โพสต์เองใน Discord (แนบรูป/คลิปได้): คัดลอกเวอร์ชัน อุปกรณ์ Player ID ไปวาง */}

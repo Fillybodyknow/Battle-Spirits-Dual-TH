@@ -40,6 +40,7 @@ import { AfkWatch } from './components/AfkWatch';
 import { ClockDriver } from './components/MatchClock';
 import { t } from './i18n';
 import { ReportButton } from './components/ReportDialog';
+import { CrashGuard } from './components/CrashGuard';
 import { FriendToasts } from './components/Friends';
 import { ReplayBar } from './components/ReplayBar';
 import { AutoDeclineBar } from './components/QuickDecline';
@@ -308,7 +309,8 @@ export function App() {
     );
   }
   return (
-    <>
+    // error ตอน render จุดไหนก็ตาม = แผงเกิดข้อผิดพลาด + ปุ่มเล่นต่อ แทนจอดำทั้งแอป (components/CrashGuard.tsx)
+    <CrashGuard>
       {/* เพิ่งเข้าจากหน้าไตเติล: แสงวาบจางออก */}
       <div className="pointer-events-none fixed inset-0 z-[150] bg-white" style={{ animation: 'login-flash-out 0.6s ease-out both' }} />
       {screen === 'home' ? <Home /> : screen === 'solo' ? <Solo /> : screen === 'lobby' ? <Lobby /> : screen === 'decks' ? <DeckViewer /> : screen === 'mydeck' ? <MyDeck /> : screen === 'builder' ? <DeckBuilder /> : screen === 'packs' ? <PackLab /> : <GameScreen />}
@@ -329,7 +331,7 @@ export function App() {
       <ConfirmHost />
       {/* มือถือ: เล่นแนวนอนเท่านั้น (ทุกหน้า) · แท็บเล็ต/iPad: เฉพาะหน้าเล่นเกม */}
       <RotateHint tablet={screen === 'game'} />
-    </>
+    </CrashGuard>
   );
 }
 

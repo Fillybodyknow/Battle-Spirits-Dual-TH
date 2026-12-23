@@ -31,4 +31,13 @@ export const COMMON: Record<string, string> = {
   'ปิดปรับปรุง': 'Maintenance',
   'คาดว่าเปิดอีกครั้ง {time}': 'Expected to reopen {time}',
   'ตรวจอีกครั้ง': 'Check again',
+  // แผงเกิดข้อผิดพลาด (CrashGuard)
+  'เกิดข้อผิดพลาด': 'Something went wrong',
+  'ยังเกิดข้อผิดพลาดซ้ำ ลองรีเฟรชหน้า หรือกลับหน้าหลัก': 'The error happened again. Try reloading the page or going back to Home.',
+  'หน้าจอมีปัญหาระหว่างแสดงผล เกมออนไลน์ยังอยู่ในห้อง กด "เล่นต่อ" เพื่อกลับไปที่กระดาน': 'The screen hit a problem while drawing. Your online game is still in the room. Press "Continue" to return to the board.',
+  'หน้าจอมีปัญหาระหว่างแสดงผล กด "เล่นต่อ" เพื่อกลับไปที่หน้าเดิม': 'The screen hit a problem while drawing. Press "Continue" to return to where you were.',
+  'ช่วยกด "แจ้งปัญหา" ด้วยครับ ระบบจะแนบรายละเอียดข้อผิดพลาดไปให้ทีมดูสาเหตุ': 'Please press "Report a problem". The error details will be attached so the team can find the cause.',
+  'รีเฟรชหน้า': 'Reload page',
+  'เล่นต่อ': 'Continue',
+  'แนบรายละเอียดข้อผิดพลาดของหน้าจอที่เพิ่งเกิดไปด้วย': 'Details of the screen error that just happened will be attached.',
 };

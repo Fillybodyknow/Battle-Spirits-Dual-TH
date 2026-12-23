@@ -90,4 +90,42 @@ describe('Forum 2026-12-23 (รอบเย็น)', () => {
     const id = put(s, 'p1', no('เทพรวมร่างจักรกลลำดับที่หก แมมโม-อีจิส'), 4);
     expect(hasUltraShield(s, db, id)).toBe(true);
   });
+  it('เทพมารสายฟ้ารวมร่างทันทีโดยจ่ายคอสต์ด้วยคอร์ของผู้รวมร่างจนสูญสลาย: "เมื่อเบรฟนี้ถูกอัญเชิญ" ยังทำงาน และ Ultra Shield (สปิริต/อัลติเมท/เน็กซัส/เมจิค) ไม่กันเอฟเฟกต์ของเบรฟ', () => {
+    let s = setup();
+    const host = put(s, 'p1', no('ยาชิอุม'), 1);
+    const shiranui = put(s, 'p2', no('นักรบเครื่องกล ชิรานุอิ'), 1);
+    const th = s.players.p1.deck.shift()!;
+    s.cards[th]!.cardNo = no('เทพมารสายฟ้า');
+    s.players.p1.hand.push(th);
+    const reserve = s.players.p1.reserve.filter((c) => !s.cores[c]!.isSoul);
+    s = act(s, { type: 'summon', player: 'p1', cardId: th, payment: [...reserve.slice(0, 2), s.cards[host]!.cores[0]!], placement: [], braveOnto: host });
+    expect(s.choice?.kind).toBe('option');
+    // ตัวเลือกแรก = ทำลายสปิริตทั้งหมดที่มี Shield/Ultra Shield
+    s = act(s, { type: 'choose', player: 'p1', pick: 0 });
+    expect(s.players.p2.field).not.toContain(shiranui);
+    // แล้วจึงถามว่าให้เบรฟอยู่บนสนามต่อหรือไม่
+    expect(s.choice?.prompt).toContain('ไม่ได้รวมร่างแล้ว');
+  });
+  it('[ชุดนักเรียน] โซเนีย-เอ-วาสป์ ถูกทำลายโดยคู่แข่ง: วางคอร์จากวอยด์บนตัวเองได้ (Q31511) แล้วกลับขึ้นมือ คอร์ไปรีเสิร์ฟ', () => {
+    let s = setup();
+    const sonia = put(s, 'p1', no('[ชุดนักเรียน] โซเนีย-เอ-วาสป์'), 1);
+    const blocker = put(s, 'p2', DARIU, 1);
+    s = act(s, { type: 'endMain', player: 'p1' });
+    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: sonia });
+    const before = s.players.p1.reserve.length;
+    for (let i = 0; i < 30 && s.battle; i++) {
+      if (s.choice) {
+        const opts = (s.choice as { options?: string[] }).options ?? [];
+        const idx = opts.findIndex((o) => o.includes('บนสปิริตนี้'));
+        s = act(s, { type: 'choose', player: s.choice.player, pick: idx >= 0 ? idx : null });
+      } else if (s.battle.step === 'declareBlock') s = act(s, { type: 'declareBlock', player: 'p2', blockerId: blocker });
+      else {
+        const r = applyAction(s, { type: 'passFlash', player: 'p2' }, db);
+        s = r.ok ? r.state : act(s, { type: 'passFlash', player: 'p1' });
+      }
+    }
+    expect(s.players.p1.hand).toContain(sonia);
+    // คอร์เดิม 1 + จากวอยด์ 1 กลับรีเสิร์ฟ
+    expect(s.players.p1.reserve.length).toBe(before + 2);
+  });
 });

@@ -978,7 +978,9 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
         delete flash.seatsPassed;
       }
       checkDepletion(ctx);
-      if (host.braves.includes(cardId) && p.field.includes(braveOnto)) {
+      // ผู้รวมร่างสูญสลายเพราะจ่ายคอสต์ด้วยคอร์ของตัวเอง = "เมื่อเบรฟนี้ถูกอัญเชิญ" ยังทำงาน (ต่อจากการเลือกให้เบรฟอยู่ต่อ)
+      // หน้ากติกาเบรฟทางการ Q.2: เอฟเฟกต์นี้เกิดก่อนถือเป็นสปิริตรวมร่าง (ผู้เล่นรายงาน 86.14.0: เทพมารสายฟ้า + ยาชิอุม)
+      if (host.braves.includes(cardId)) {
         const lowest = Math.min(...def.levels.map((l) => l.level));
         queueSummonTriggers(ctx, cardId, newBatch(ctx), { paidWithSoul, from: 'hand', level: Number.isFinite(lowest) ? lowest : 1 });
         runQueue(ctx);

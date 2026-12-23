@@ -6,7 +6,7 @@
  */
 import type { BraveDest, CardDef, CardFilter, Condition, CountPer, Step, SubjectFilter, TriggerEvent } from '@bs/cards';
 import { braveKillLife, normalizeImagine, splitWaitingBraves, assertUsableCore, beginWaiting, checkDepletion, depleteToTrash, destroy, finishWaiting, flushDepleting, flushDueWaiting, queueBehind, drawCard, emit, emitStatic, endGame, handIncreasedByEffect, leaveField, lifeZeroLose, loseLife, newCore, payCost, pendBurst, sendToTrash, type Ctx } from './ctx';
-import { grantedForHost, grantSources, isImagine, imagineOptions, gainLockSource, voidStealerOf, millBlockSources, cardColors,
+import { waitingOf, grantedForHost, grantSources, isImagine, imagineOptions, gainLockSource, voidStealerOf, millBlockSources, cardColors,
   bpDestroyBoostFor,
   bounceImmuneSource,
   cardBanSource,
@@ -3620,7 +3620,9 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         s.players[me].trashCores.push(...got);
         if (got.length > 0) emit(ctx, { type: 'voidCore', player: me, cardId: null, count: got.length, trash: true });
       } else if (step.to === 'self') {
-        if (onField(ctx, self)) addVoidCores(ctx, me, self, step.count);
+        // การ์ดที่รอ (ถูกทำลาย/สูญสลาย) ยังเป็นเป้าของเอฟเฟกต์ที่เกี่ยวกับการออกจากสนามได้ (Q&A ทางการ Q31511) = วางบนตัวเองได้ คอร์กลับรีเสิร์ฟตอนย้ายจริง
+        // (ผู้เล่นรายงาน 86.14.0: [ชุดนักเรียน] โซเนีย-เอ-วาสป์)
+        if (onField(ctx, self) || waitingOf(s, me).includes(self)) addVoidCores(ctx, me, self, step.count);
       } else if (step.to === 'refreshedByThis') {
         for (const id of item.refreshedByThis ?? []) if (onField(ctx, id)) addVoidCores(ctx, me, id, step.count);
       } else if (step.to === 'allAllies') {
