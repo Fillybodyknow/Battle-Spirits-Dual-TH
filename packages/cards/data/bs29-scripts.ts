@@ -1000,7 +1000,8 @@ export const BS29_SCRIPTS: Record<string, CardScript> = {
   [JUGGLING]: [
     [
       { kind: 'allyCostSet', levels: ALL3, if: sealed, filter: { names: [JUGGLING] }, cost: 2 },
-      { kind: 'handCostSet', levels: [], self: true, filter: {}, cost: 2, if: sealed },
+      // "การ์ดสปิริตนี้" ไม่จำกัดโซน = นอกมือด้วย (withShown)
+      { kind: 'handCostSet', levels: [], self: true, filter: { withShown: true }, cost: 2, if: sealed },
     ],
     { kind: 'trigger', on: 'ownSealed', levels: ALL3, steps: [{ do: 'bounceOpponent', filter: { types: SPIRITISH } }] },
     { kind: 'unblockedVsCost', levels: L23, if: OWN_ATTACK_STEP, attacker: { types: SPIRIT, family: FRUIT }, minCost: 4 },

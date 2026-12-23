@@ -1388,7 +1388,7 @@ export function matchesFilter(state: GameState, db: CardDatabase, cardId: string
   if (
     filter.textIncludes &&
     // BS24 หอดนตรีริธมิค: สปิริตคอสต์ต่ำถือว่าไม่มี Spirit Soul (รวมที่ได้รับจากการ์ดอื่น)
-    !filter.textIncludes.some((w) => (w !== 'Spirit Soul' || !spiritSoulNullSource(state, db, cardId)) && (textHas(textDefAtLevel(state, db, cardId, def, filter.textAtLevel), w) || grantedText(state, db, cardId, w)))
+    !filter.textIncludes.some((w) => (w !== 'Spirit Soul' || !spiritSoulNullSource(state, db, cardId)) && (textHas(textDefAtLevel(state, db, cardId, def, filter.textAtLevel), w) || grantedText(state, db, cardId, w) || braveGrantedText(state, db, cardId, w)))
   )
     return false;
   if (filter.noTextIncludes && filter.noTextIncludes.some((w) => textHas(def, w))) return false;
@@ -2102,6 +2102,13 @@ function baseCostInner(state: GameState, db: CardDatabase, cardId: string, zone:
         const v = ab.cost === 'life' ? owner.life.length : ab.cost;
         shownCost = shownCost === null ? v : Math.min(shownCost, v);
       }
+    }
+    // การ์ดนี้เอง "สปิริตนี้/การ์ดสปิริตนี้ ถือว่ามีคอสต์ N" ที่ไม่จำกัดว่าอยู่ในมือ (ตัวกรอง withShown · BS38 จักกลิงกาเรียน ระหว่าง Seal · Forum 2026-12-22)
+    for (const ab of def.abilities) {
+      if (ab.kind !== 'handCostSet' || !ab.self || ab.deckOnly || !ab.filter.withShown) continue;
+      if (!conditionHolds(state, cardId, ab.if, false, false, db)) continue;
+      const v = ab.cost === 'life' ? owner.life.length : ab.cost;
+      shownCost = shownCost === null ? v : Math.min(shownCost, v);
     }
     return shownCost ?? def.cost;
   }
@@ -4461,6 +4468,21 @@ function grantedText(state: GameState, db: CardDatabase, cardId: string, word: s
     const a = db.get(state.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'grantText' && x.source === src.source);
     if (a?.kind === 'grantText' && a.excludeSelf && src.cardId === cardId) continue;
     if (a?.kind === 'grantText' && a.text === word && conditionHolds(state, src.cardId, a.if, false, false, db) && matchesFilter(state, db, cardId, a.filter)) return true;
+  }
+  return false;
+}
+
+/** บรรทัด [รวมร่าง] ที่เบรฟ (และการ์ดที่ยืมเอฟเฟกต์) ให้การ์ดบนสนามนี้ = ความสามารถของการ์ดนี้ด้วย (อิมาจิน: เฉพาะฝั่งของผู้รวมร่างตัวนี้)
+ * (Forum 2026-12-22: ควีน เมดูค "สปิริตที่มี Curse" ไม่นับ [รวมร่าง] Curse ของอาร์เมอร์ดฮาร์เลย์) */
+function braveGrantedText(state: GameState, db: CardDatabase, cardId: string, word: string): boolean {
+  const owner = state.cards[cardId]?.owner;
+  if (!owner || !state.players[owner].field.includes(cardId)) return false;
+  for (const b of grantSources(state, cardId)) {
+    const bc = state.cards[b];
+    if (!bc) continue;
+    const bdef = db.get(bc.cardNo);
+    const lines = (bdef.effects as { granted?: boolean; side?: 'right' | 'left' }[]).filter((e) => e.granted && grantedForHost(state, e, b, cardId));
+    if (lines.length > 0 && textHas({ ...bdef, effects: lines } as CardDef, word)) return true;
   }
   return false;
 }

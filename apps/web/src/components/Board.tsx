@@ -351,7 +351,10 @@ function GemIcon({ color, className }: { color: string; className: string }) {
   );
 }
 
-/** ป้ายคอสต์ ณ ตอนนี้ของการ์ดบนสนาม (มุมซ้ายบน ทับเลขคอสต์ที่พิมพ์บนการ์ด) */
+/**
+ * ป้ายคอสต์ ณ ตอนนี้ของการ์ดบนสนาม (มุมซ้ายบน ทับเลขคอสต์ที่พิมพ์บนการ์ด)
+ * อยู่ในขอบการ์ด (เดิม -top/-left ยื่นออกนอกการ์ด = ชนป้าย BP ของการ์ดใบข้าง ๆ / ใบถัดไปวาดทับ · ผู้เล่นแจ้ง 2026-12-23)
+ */
 function CostBadgeImpl({ cardId, top, compact }: { cardId: string; top?: boolean; compact?: boolean }) {
   const cost = useGame((s) => (s.state.cards[cardId] && s.state.players[s.state.cards[cardId]!.owner].field.includes(cardId) ? fieldCost(s.state, db, cardId) : null));
   const printed = useGame((s) => (s.state.cards[cardId] ? db.get(s.state.cards[cardId]!.cardNo).cost : 0));
@@ -363,7 +366,7 @@ function CostBadgeImpl({ cardId, top, compact }: { cardId: string; top?: boolean
       data-cost={cardId}
       title={changed ? t('คอสต์ตอนนี้ {n} (บนการ์ด {printed})', { n: cost, printed }) : t('คอสต์ {n}', { n: cost })}
       className={`pointer-events-auto absolute z-[6] flex items-center justify-center rounded-full font-black shadow ring-2 ${top ? 'rotate-180' : ''} ${
-        compact ? '-top-1.5 -left-1.5 h-5 min-w-5 px-1 text-[11px]' : '-top-2.5 -left-2.5 h-7 min-w-7 px-1.5 text-sm'
+        compact ? 'top-0.5 left-0.5 h-5 min-w-5 px-1 text-[11px]' : 'top-0.5 left-0.5 h-7 min-w-7 px-1.5 text-sm'
       } ${changed ? 'bg-yellow-300 text-slate-900 ring-yellow-100' : 'bg-black/85 text-white ring-white/40'}`}
     >
       {cost}
@@ -991,7 +994,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
         {card.under && card.under.length > 0 && <UnderCount count={card.under.length} flip={matTop} />}
         {spirit && (
           <div data-arrow-avoid
-            className={`absolute -top-2.5 -right-2.5 z-[3] rounded-md px-1.5 py-0.5 text-sm font-black shadow ${matTop ? 'rotate-180' : ''} ${
+            className={`absolute top-0.5 right-0.5 z-[3] rounded-md px-1.5 py-0.5 text-sm font-black shadow ${matTop ? 'rotate-180' : ''} ${
               card.turnBp > 0 || bp > (def.levels.find((l) => l.level === level)?.bp ?? 0) ? 'bg-yellow-300 text-slate-900' : 'bg-black/85 text-yellow-300'
             }`}
           >
@@ -2223,7 +2226,8 @@ function ImagineBadges({ cardId, flip }: { cardId: string; flip: boolean }) {
   });
   if (items.length === 0) return null;
   return (
-    <div className={`pointer-events-auto absolute left-1/2 z-[3] flex -translate-x-1/2 gap-1 ${flip ? '-bottom-2.5 rotate-180' : '-top-2.5'}`}>
+    // กลางการ์ด (เดิมกลางขอบบน = ทับป้ายคอสต์/BP ของผู้รวมร่าง · เจ้าของโปรเจกต์แจ้ง 2026-12-23)
+    <div className={`pointer-events-auto absolute top-1/2 left-1/2 z-[3] flex -translate-x-1/2 -translate-y-1/2 gap-1 ${flip ? 'rotate-180' : ''}`}>
       {items.map((it) => (
         <span
           key={it.b}
@@ -2249,7 +2253,7 @@ function ImagineGroup({ imagine, left, right, depleting, linkedLeft, wrapRight }
     // แบบการ์ดจริง: อิมาจินอยู่ตรงกลางต่ำลงมา ผู้รวมร่างซ้าย/ขวาซ้อนทับมุมบนของอิมาจิน (ข้อความด้านล่างของอิมาจินยังเห็น)
     <div data-imagine-group={imagine} className="relative flex shrink-0 items-start">
       {/* ผู้รวมร่างฝั่งซ้ายอยู่ในกลุ่มก่อนหน้า (อิมาจิน 2 ใบ): ชิดกลุ่มนั้นแทนการวาดซ้ำ */}
-      {linkedLeft ? <div className="w-7 shrink-0" /> : <div className="relative z-[2]">{left ? <ImagineHost imagine={imagine} host={left} side="left" depleting={depleting} /> : <ImagineSlot imagine={imagine} side="left" />}</div>}
+      {linkedLeft ? <div className="w-7 shrink-0" /> : <div className={`relative ${left ? 'z-[2]' : 'z-0'}`}>{left ? <ImagineHost imagine={imagine} host={left} side="left" depleting={depleting} /> : <ImagineSlot imagine={imagine} side="left" />}</div>}
       <div className="relative z-[1] -mx-7 mt-[4.5rem]">
         <ImagineCenter imagine={imagine} left={left} right={right} depleting={depleting} />
       </div>
@@ -2259,7 +2263,7 @@ function ImagineGroup({ imagine, left, right, depleting, linkedLeft, wrapRight }
           {t('ขวา = ใบแรก')}
         </div>
       ) : (
-        <div className="relative z-[2]">{right ? <ImagineHost imagine={imagine} host={right} side="right" depleting={depleting} /> : <ImagineSlot imagine={imagine} side="right" />}</div>
+        <div className={`relative ${right ? 'z-[2]' : 'z-0'}`}>{right ? <ImagineHost imagine={imagine} host={right} side="right" depleting={depleting} /> : <ImagineSlot imagine={imagine} side="right" />}</div>
       )}
       <ImagineLink imagine={imagine} host={left} />
       <ImagineLink imagine={imagine} host={right} />

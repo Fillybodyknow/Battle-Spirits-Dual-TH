@@ -44,6 +44,11 @@ export type Stage = {
   /** ขนาด host (px) ตอนนี้ */
   W: number;
   H: number;
+  /**
+   * ตัววาดร่วมเท่านั้น: กรอบที่มีของจริงในเฟรมนี้ (px ของ host) · ตั้งใน frame()
+   * = วาด/ล้าง/คัดลอกเฉพาะกรอบนี้ (การ์ดในฉากกินที่ส่วนเล็กของจอ: วาดทั้งจอทุกเฟรม = มือถือเสียแรงเปล่า) · ไม่ตั้ง = ทั้งจอ
+   */
+  region?: { x: number; y: number; w: number; h: number } | null;
   dispose: () => void;
 };
 
@@ -92,9 +97,30 @@ export function guardContextLoss(canvas: HTMLCanvasElement, onRestored?: () => v
  * (เดิมชั้นละ context = ฉากใหม่ที่ z ไม่ซ้ำสร้างเพิ่มเรื่อย ๆ ไม่ปล่อยจนจบเกม → เกินจำนวนที่ Chrome ยอม → กระดานถูกตัด = จอขาว)
  */
 let shared: { renderer: THREE_NS.WebGLRenderer; lost: boolean } | null = null;
+/**
+ * shader ที่เคยแปลแล้วต้องไม่ถูกลบ: three.js ลบ program ทันทีที่ไม่มี material ใช้ (dispose ครบทุกตัว)
+ * → ฉากถัดไป (ท่าพุ่งโจมตี / เศษสนามพัง) ต้องแปล shader ใหม่กลางฉาก = มือถือค้าง ~100–200 ms ทุกครั้ง (วัดบน vivo V60 Lite)
+ * keepShader(mat) ตอนสร้าง · releaseMaterial(mat) แทน mat.dispose(): ตัวแรกของแต่ละ shader ถูกเก็บไว้ (ล้างภาพที่อ้างอยู่) ไม่ dispose
+ */
+const keptShaders = new Map<string, THREE_NS.ShaderMaterial>();
+export function keepShader(mat: THREE_NS.ShaderMaterial): void {
+  const k = `${mat.vertexShader}\0${mat.fragmentShader}`;
+  if (!keptShaders.has(k)) keptShaders.set(k, mat);
+}
+export function releaseMaterial(mat: THREE_NS.Material): void {
+  const sm = mat as THREE_NS.ShaderMaterial;
+  if (sm.isShaderMaterial && keptShaders.get(`${sm.vertexShader}\0${sm.fragmentShader}`) === sm) {
+    for (const u of Object.values(sm.uniforms)) if (u.value && (u.value as THREE_NS.Texture).isTexture) u.value = null;
+    return;
+  }
+  mat.dispose();
+}
+
 function sharedRenderer(THREE: Three) {
   if (shared) return shared;
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "high-performance" });
+  // build จริง: ไม่ถามผลแปล shader (getProgramParameter / InfoLog = รอการ์ดจอแบบหยุดรอ · three.js แนะนำปิดใน production)
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
   renderer.setClearColor(0x000000, 0);
   const sh = { renderer, lost: false };
   const cv = renderer.domElement;
@@ -141,6 +167,7 @@ export async function createStage(
         premultipliedAlpha: true,
         powerPreference: "high-performance",
       });
+      renderer.debug.checkShaderErrors = import.meta.env.DEV;
       renderer.setClearColor(0x000000, 0);
     }
   } catch {
@@ -203,13 +230,16 @@ export async function createStage(
   };
   layout(0);
 
+  /** กรอบที่วาดไว้เฟรมก่อน (px ของแคนวาส) · null = ทั้งจอ */
+  let prevRect: [number, number, number, number] | null = null;
   const draw = () => {
     if (!sh) {
       renderer.render(scene, opts.camera ?? camera);
       return;
     }
     if (!g2) return;
-    g2.clearRect(0, 0, canvas.width, canvas.height);
+    if (prevRect) g2.clearRect(prevRect[0], prevRect[1], prevRect[2], prevRect[3]);
+    else g2.clearRect(0, 0, canvas.width, canvas.height);
     if (sh.lost) return;
     // ตัววาดร่วม: ตั้งขนาดตามชั้นนี้ → วาด → คัดลอก (ภายในงานเดียวกัน = ยังอ่านภาพได้โดยไม่ต้อง preserveDrawingBuffer)
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
@@ -217,8 +247,29 @@ export async function createStage(
       renderer.setPixelRatio(1);
       renderer.setSize(canvas.width, canvas.height, false);
     }
+    const rg = st.region;
+    if (!rg) {
+      renderer.render(scene, opts.camera ?? camera);
+      g2.drawImage(renderer.domElement, 0, 0);
+      prevRect = null;
+      return;
+    }
+    // เฉพาะกรอบ: ล้างกรอบเฟรมก่อน (ส่วนที่เหลือของแคนวาสว่างอยู่แล้ว) · วาดด้วย scissor · คัดลอกเฉพาะกรอบ
+    const k = canvas.width / Math.max(1, st.W);
+    const x0 = Math.max(0, Math.floor(rg.x * k) - 2);
+    const y0 = Math.max(0, Math.floor(rg.y * k) - 2);
+    const x1 = Math.min(canvas.width, Math.ceil((rg.x + rg.w) * k) + 2);
+    const y1 = Math.min(canvas.height, Math.ceil((rg.y + rg.h) * k) + 2);
+    if (x1 <= x0 || y1 <= y0) {
+      prevRect = [0, 0, 0, 0];
+      return;
+    }
+    renderer.setScissorTest(true);
+    renderer.setScissor(x0, canvas.height - y1, x1 - x0, y1 - y0);
     renderer.render(scene, opts.camera ?? camera);
-    g2.drawImage(renderer.domElement, 0, 0);
+    renderer.setScissorTest(false);
+    g2.drawImage(renderer.domElement, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+    prevRect = [x0, y0, x1 - x0, y1 - y0];
   };
 
   let raf = 0;

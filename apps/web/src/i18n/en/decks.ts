@@ -288,6 +288,8 @@ export const DECKS: Record<string, string> = {
   'น้อย': 'Small',
   'มาก': 'Large',
   'แสดง FPS': 'Show FPS',
+  'เอฟเฟกต์ธาตุ': 'Element effects',
+  'FX ตอนโจมตีและตอนการ์ดถูกทำลาย · WebGL = แสงเรืองและอนุภาคเต็ม · Canvas = เบากว่า (ไม่มีแสงเรือง อนุภาคน้อยลง) · ตั้งแยกแต่ละเครื่อง (ค่าเริ่มต้น: คอม = WebGL · มือถือ/แท็บเล็ต = Canvas)': 'Effects when attacking and when cards are destroyed · WebGL = full glow and particles · Canvas = lighter (no glow, fewer particles) · Set per device (default: computer = WebGL · phone/tablet = Canvas)',
   'ตัวเลขเฟรมต่อวินาทีที่ขอบขวาของจอ (ใช้บอกอาการกระตุก)': 'Frames per second at the right edge of the screen (to diagnose stutter)',
   'คืนค่ากราฟิกทั้งหมดเป็นค่าเริ่มต้น?': 'Reset all graphics settings to default?',
   'คืนค่า': 'Reset',

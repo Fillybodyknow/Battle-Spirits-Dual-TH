@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Login } from './screens/Login';
 import { useAccount } from './account/account';
 import { opponentOf } from '@bs/engine';
@@ -6,6 +6,11 @@ import { lessonRunning, useGame, viewPlayer } from './store';
 import { BottomHand, HandFan, PlayerMat } from './components/Board';
 import { ChoiceDialog, ErrorToast, FlashCue, PromptBar, SummonPanel, ShownFan, TrashDialog, TrashSummonFan } from './components/Controls';
 import { UpdateNotice, WhatsNew } from './components/Updates';
+import { AnnounceBar, AnnouncePopup, MaintenanceScreen } from './announce/AnnounceUi';
+import { isAdminDevice, useAnnounce } from './announce/client';
+/** หน้าแอดมินป้ายประกาศ (?admin=announce) โหลดแยก: ผู้เล่นทั่วไปไม่ต้องดาวน์โหลด */
+const AdminAnnounce = lazy(() => import('./announce/AdminAnnounce'));
+const ADMIN_PAGE = new URLSearchParams(location.search).get('admin') === 'announce';
 import { CornerButtons, FinalBlowWarning, FloatingInspector, PlayerPlate, TeamMiniPlate, TurnAura } from './components/Hud';
 import { InGameCardSheetHost } from './components/CardInspector';
 import { NewGenBoard } from './components/newgen/Board';
@@ -267,16 +272,34 @@ export function App() {
     if (!user && !fieldTest) setEntered(false);
   }, [user, fieldTest]);
   const gated = !entered || !user;
+  // ป้ายประกาศ: ปิดปรับปรุง = แทนทั้งแอป (กำลังดวลอยู่ = เล่นจบก่อน · เครื่องแอดมินผ่านได้)
+  const { maintenance } = useAnnounce(5000);
   // มือถือแนวนอน: กระดานเกมต้องการความสูง 860 ส่วนหน้าเมนูใช้น้อยกว่า (ย่อน้อยลง ปุ่ม/ตัวหนังสือใหญ่ขึ้น)
   useEffect(() => {
     const w = window as unknown as { __fitH?: number; __refit?: () => void };
     w.__fitH = screen === 'game' && !gated ? 860 : 640;
     w.__refit?.();
   }, [screen, gated]);
+  if (ADMIN_PAGE) {
+    return (
+      <Suspense fallback={null}>
+        <AdminAnnounce />
+      </Suspense>
+    );
+  }
+  if (maintenance && !isAdminDevice() && !(screen === 'game' && !gated)) {
+    return (
+      <>
+        <MaintenanceScreen m={maintenance} />
+        <RotateHint />
+      </>
+    );
+  }
   if (gated) {
     return (
       <>
         <Login onEnter={() => setEntered(true)} />
+        <AnnounceBar />
         <UpdateNotice />
         <GameDataPill />
         <RotateHint />
@@ -292,6 +315,9 @@ export function App() {
       {screen !== 'game' && <ErrorToast />}
       {/* คำชวนเข้าห้องดวล / คำขอเป็นเพื่อน: ทุกหน้านอกกระดานเกม */}
       {screen !== 'game' && <FriendToasts />}
+      {/* ป้ายประกาศจากเซิร์ฟเวอร์: แถบบน (นอกเกม) / แถบเล็ก (ระหว่างดวล) · ป๊อปอัปไม่เด้งกลางเกม */}
+      <AnnounceBar inGame={screen === 'game'} />
+      {screen !== 'game' && <AnnouncePopup />}
       {/* อัปเดตแอป: แจ้งเวอร์ชันใหม่ / มีอะไรใหม่หลังอัปเดต */}
       <UpdateNotice />
       {/* ดาวน์โหลดข้อมูลเกมทั้งหมด: ชวนครั้งแรก (หน้าหลัก) + ป้ายความคืบหน้า */}

@@ -1469,8 +1469,9 @@ const fBez = (p0: FlightPt, p1: FlightPt, p2: FlightPt, p3: FlightPt, t: number)
  * ท่าเดียวกับฉากวาง Advent (เจ้าของโปรเจกต์ 86.9.1 · AdventFx.tsx) เริ่มจากการ์ดในมือเลย (ไม่ยกขึ้นกลางจอ):
  * ง้างตัว → บินไปเหนือช่อง → ลอยเหนือช่อง (ยกตัวนิด) → ทิ้งตัวลง → ยุบแล้วเด้งเข้าที่ (slam = 0.8)
  */
-export function playPose(from: Rect, to: Rect, heavy: boolean, fromRotate: number): { at: (u: number) => FlightPose; land: FlightPose } {
-  const land: FlightPose = { x: to.x + to.w / 2, y: to.y + to.h / 2, r: 0, rx: 0, ry: 0, s: 1 };
+export function playPose(from: Rect, to: Rect, heavy: boolean, fromRotate: number, landRot = 0): { at: (u: number) => FlightPose; land: FlightPose } {
+  // landRot 90 = ลงในรูปแบบเสื่อมสภาพ: บินมาแนวตั้ง แล้วหมุนนอนตอนทิ้งตัวลง (to = กรอบการ์ดแนวตั้ง · playFlightTarget)
+  const land: FlightPose = { x: to.x + to.w / 2, y: to.y + to.h / 2, r: landRot, rx: 0, ry: 0, s: 1 };
   const start: FlightPose = { x: from.x + from.w / 2, y: from.y + from.h / 2, r: fromRotate, rx: 0, ry: 0, s: from.w / to.w };
   const center = start;
   const sCenter = start.s;
@@ -1532,12 +1533,21 @@ export function playPose(from: Rect, to: Rect, heavy: boolean, fromRotate: numbe
  * ให้รู้สึกเป็นการ์ดจริง ไม่ใช่กระดาษ (เจ้าของโปรเจกต์ 86.9.1): ความหนา (แผ่นขอบด้านหลัง translateZ) · แสงสะท้อนวิ่งตามมุมเอียง · เงาบนพื้นใต้ช่อง ชัดขึ้นเมื่อใกล้แตะ
  * คืน 3 ชุด keyframe เวลาเดียวกัน: card (กล่องการ์ด) · glare (แถบแสงในการ์ด) · ground (เงาบนพื้น) — ทุกชุด transform / opacity ล้วน
  */
-function playFlight(el: HTMLElement, from: Rect, to: Rect, heavy: boolean, fromRotate: number): { card: Keyframe[]; glare: Keyframe[]; ground: Keyframe[] } {
+/**
+ * ช่องปลายทางของการ์ดที่ลงในรูปแบบเสื่อมสภาพ (อัญเชิญเสื่อมสภาพ) เป็นแนวนอน: การ์ดที่บินต้องเป็นแนวตั้งขนาดเดิมแล้วหมุน 90° ตอนลง
+ * (เดิมใช้กรอบแนวนอนตรง ๆ = ภาพการ์ดยืดเป็นแผ่นนอน · เจ้าของโปรเจกต์แจ้ง 2026-12-23)
+ */
+function playFlightTarget(slot: Rect): { to: Rect; landRot: number } {
+  if (slot.w <= slot.h * 1.05) return { to: slot, landRot: 0 };
+  return { to: { x: slot.x + (slot.w - slot.h) / 2, y: slot.y + (slot.h - slot.w) / 2, w: slot.h, h: slot.w }, landRot: 90 };
+}
+
+function playFlight(el: HTMLElement, from: Rect, to: Rect, heavy: boolean, fromRotate: number, landRot = 0): { card: Keyframe[]; glare: Keyframe[]; ground: Keyframe[] } {
   Object.assign(el.style, { left: '0px', top: '0px', width: `${to.w}px`, height: `${to.h}px`, transformOrigin: '50% 50%', transformStyle: 'preserve-3d' });
   el.dataset.fxBox = '1';
   const tf = (p: FlightPose) =>
     `perspective(1400px) translate(${(p.x - to.w / 2).toFixed(1)}px, ${(p.y - to.h / 2).toFixed(1)}px) rotate(${p.r.toFixed(2)}deg) rotateX(${p.rx.toFixed(2)}deg) rotateY(${p.ry.toFixed(2)}deg) scale(${p.s.toFixed(4)})`;
-  const { at, land } = playPose(from, to, heavy, fromRotate);
+  const { at, land } = playPose(from, to, heavy, fromRotate, landRot);
   const card: Keyframe[] = [];
   const glare: Keyframe[] = [];
   const ground: Keyframe[] = [];
@@ -2002,7 +2012,8 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
         // ลงสนามแบบเดียวกับท่าวางของ Advent (เจ้าของโปรเจกต์ขอ 86.9.1 · ไม่รวม Cut-in): transform ล้วน (การ์ดจอทำ ลื่นบนมือถือ)
         // 0–0.1 ยกตัวจากต้นทาง (ขยายนิด) → 0.1–0.58 บินโค้งลงมา เอียง 3 มิติกลางทาง → 0.58–0.7 ลอยค้างเหนือช่อง (ยกตัวนิด) → 0.7–slam ทิ้งตัวลง → ยุบแล้วเด้งเข้าที่
         const total = fx.heavy ? PLAY_HIT.heavy : PLAY_HIT.normal;
-        const flight = playFlight(el, from, to, !!fx.heavy, fx.fromRotate ?? 0);
+        const pt = playFlightTarget(to);
+        const flight = playFlight(el, from, pt.to, !!fx.heavy, fx.fromRotate ?? 0, pt.landRot);
         const timing: KeyframeAnimationOptions = { duration: total, delay: fx.delay, fill: 'forwards' };
         anim = el.animate(flight.card, timing);
         const glareEl = el.querySelector<HTMLElement>('[data-fx-glare]');
@@ -2015,7 +2026,7 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
           const c3 = useGame.getState().state.cards[fx.cardId];
           const faceUrl = c3 ? cardThumb(c3.cardNo) : undefined;
           if (!threeFxReady()) void preloadThreeFx(IMG.cardBack);
-          else if (c3 && faceUrl && !faceDown && threePlayFlight({ faceUrl, w: to.w, h: to.h, delay: fx.delay, total, upside: upsideFor(c3.owner), heavy: !!fx.heavy, pose: playPose(from, to, !!fx.heavy, fx.fromRotate ?? 0).at })) {
+          else if (c3 && faceUrl && !faceDown && threePlayFlight({ faceUrl, w: pt.to.w, h: pt.to.h, delay: fx.delay, total, upside: upsideFor(c3.owner), heavy: !!fx.heavy, pose: playPose(from, pt.to, !!fx.heavy, fx.fromRotate ?? 0, pt.landRot).at })) {
             el.style.visibility = 'hidden';
             if (groundEl) groundEl.style.visibility = 'hidden';
           }

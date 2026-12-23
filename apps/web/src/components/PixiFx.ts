@@ -11,12 +11,14 @@
  * พิกัด: px ของหน้าเว็บ (getBoundingClientRect ที่ index.html แปลงให้แล้ว) · canvas อยู่ใน portalRoot() ขนาดเท่ากรอบแอป
  */
 import type { Application, Container, Graphics, Particle, ParticleContainer, Sprite, Texture } from 'pixi.js';
-import { gfx, isNewGen } from '../gfx';
+import { elementFx, gfx, isNewGen } from '../gfx';
 import { portalRoot } from '../portal';
 import { effectivePixelRatio, guardContextLoss } from './newgen/Stage';
 import { PixiCanvas2D } from './PixiCanvas';
 
 export const pixiFxEnabled = (): boolean => {
+  // ตั้งค่า → กราฟิก → เอฟเฟกต์ธาตุ = Canvas: ไม่ใช้ Pixi เลย (ฉากวาดด้วย canvas 2D แบบเดิม)
+  if (elementFx() === 'canvas') return false;
   if (gfx().pixiFx || isNewGen()) return true;
   try {
     return localStorage.getItem('bs-fx-pixi') === '1';

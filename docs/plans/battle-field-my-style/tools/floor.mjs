@@ -26,6 +26,9 @@ for (const t of ids) {
     const d = r.domElement.toDataURL('image/jpeg', 0.9); r.dispose(); return [d, Math.round(performance.now() - t0), g.getParameter(ei.UNMASKED_RENDERER_WEBGL)];
   })()` });
   const v = r.result?.result?.value; if (!v) { console.log(t, JSON.stringify(r).slice(0, 600)); continue; }
-  writeFileSync(`${out}/${t}${HB + HT ? '-' + HB + '-' + HT : ''}.jpg`, Buffer.from(v[0].split(',')[1], 'base64')); console.log(t, v[1] + 'ms', v[2]);
+  const file = `${out}/${t}${HB + HT ? '-' + HB + '-' + HT : ''}.jpg`; let buf = Buffer.from(v[0].split(',')[1], 'base64');
+  // ตัดแถบริมภาพ 30 หน่วยทิ้ง (แถบที่กดความสูงลงกันฉายเลยขอบภาพ · ในเกมอยู่ในส่วนที่วาดเผื่อนอกจอเสมอ: Board.tsx เผื่อ 4% ของกว้างกระดาน ≈ 51 + 40 ล่าง) · FULL=1 = ทั้งแผ่น
+  if (!process.env.FULL) { const sharp = (await import('../../../../node_modules/sharp/lib/index.js')).default; const m = 30; buf = await sharp(buf).extract({ left: m, top: m, width: 1700 - 2 * m, height: 1160 - 2 * m }).jpeg({ quality: 90 }).toBuffer(); }
+  writeFileSync(file, buf); console.log(t, v[1] + 'ms', v[2]);
 }
 await done(0);

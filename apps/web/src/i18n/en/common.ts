@@ -21,4 +21,14 @@ export const COMMON: Record<string, string> = {
   'ไทย': 'ไทย',
   'อังกฤษ': 'English',
   'ภาษาอังกฤษยังแปลไม่ครบ: ข้อความการ์ดยังเป็นภาษาไทย': 'English is a work in progress: card text is still in Thai.',
+  // ป้ายประกาศ (announce/)
+  'อีก {d} วัน {time}': '{d}d {time} left',
+  'อีก {time}': '{time} left',
+  '(เวลาประเทศไทย)': '(Thailand time)',
+  'ประกาศ': 'Notice',
+  'รับทราบ': 'Got it',
+  'ซ่อนประกาศนี้': 'Hide this notice',
+  'ปิดปรับปรุง': 'Maintenance',
+  'คาดว่าเปิดอีกครั้ง {time}': 'Expected to reopen {time}',
+  'ตรวจอีกครั้ง': 'Check again',
 };

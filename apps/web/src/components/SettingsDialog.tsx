@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
-import { resetGfx, resScale, setComfort, setEffect, setQuality, useGfx, type Quality } from '../gfx';
+import { elementFx, resetGfx, resScale, setComfort, setEffect, setElementFx, setQuality, useGfx, type Quality } from '../gfx';
 import { setSfx, sfx, sfxSettings } from '../sfx';
 import { bgmSettings, hasBgm, setBgmSettings } from '../bgm';
 import { useGame, type CutInMode } from '../store';
@@ -192,6 +192,18 @@ function GraphicsTab() {
             onChange={(v) => setComfort({ renderer: v })}
           />
         </Row>
+        {newgen && (
+          <Row title={t('เอฟเฟกต์ธาตุ')} hint={t('FX ตอนโจมตีและตอนการ์ดถูกทำลาย · WebGL = แสงเรืองและอนุภาคเต็ม · Canvas = เบากว่า (ไม่มีแสงเรือง อนุภาคน้อยลง) · ตั้งแยกแต่ละเครื่อง (ค่าเริ่มต้น: คอม = WebGL · มือถือ/แท็บเล็ต = Canvas)')}>
+            <Segmented
+              value={elementFx()}
+              options={[
+                { v: 'webgl', label: 'WebGL' },
+                { v: 'canvas', label: 'Canvas' },
+              ]}
+              onChange={(v) => setElementFx(v)}
+            />
+          </Row>
+        )}
       </Section>
 
       <Section title={t('หน้าจอ')}>

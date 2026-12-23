@@ -13,7 +13,7 @@ import { useEffect, useRef } from "react";
 import type * as THREE_NS from "three";
 import { chainOf, cs } from "./boardSpace";
 import { cardCanvas } from "./cardBitmap";
-import { createStage, type Stage } from "./Stage";
+import { createStage, keepShader, releaseMaterial, type Stage } from "./Stage";
 
 const VERT = /* glsl */ `
 varying vec2 vUv;
@@ -385,9 +385,17 @@ export function NewGenFxMirror() {
         for (const m of lv.meshes.values()) m.seen = false;
         let order = 0;
         let any = false;
+        // กรอบรวมของการ์ดในชั้นนี้ (Stage วาด/คัดลอกเฉพาะกรอบนี้)
+        let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
         for (const it of items) {
           if (it.z !== z) continue;
           any = true;
+          for (const [cx, cy] of it.corners) {
+            if (cx < bx0) bx0 = cx;
+            if (cx > bx1) bx1 = cx;
+            if (cy < by0) by0 = cy;
+            if (cy > by1) by1 = cy;
+          }
           let m = lv.meshes.get(it.img);
           if (!m) {
             const mk = (edge: number) =>
@@ -410,6 +418,7 @@ export function NewGenFxMirror() {
               });
             const fm = mk(0);
             const em = mk(1);
+            keepShader(fm);
             const face = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), fm);
             const edge = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), em);
             for (const o of [face, edge]) {
@@ -487,9 +496,12 @@ export function NewGenFxMirror() {
           scene.remove(m.face, m.edge);
           m.face.geometry.dispose();
           m.edge.geometry.dispose();
-          m.mats.forEach((x) => x.dispose());
+          m.mats.forEach(releaseMaterial);
           lv.meshes.delete(k);
         }
+        // เผื่อขอบหนาใต้การ์ด (~2.2% ของความกว้าง) + ขอบนุ่ม
+        const pad = 6 + (bx1 - bx0) * 0.04;
+        st.region = any ? { x: bx0 - pad, y: by0 - pad, w: bx1 - bx0 + pad * 2, h: by1 - by0 + pad * 2 } : { x: 0, y: 0, w: 0, h: 0 };
         // ไม่มีการ์ดในชั้นนี้: วาดว่างครั้งเดียว (ล้างภาพเก่า) แล้วหยุดวาด
         const draw = any || lv.wasAny;
         // ชั้นว่าง = ซ่อน (แคนวาสโปร่งเต็มจอที่ว่างก็ยังให้การ์ดจอซ้อนภาพทุกเฟรม)

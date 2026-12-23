@@ -10,6 +10,7 @@ import './legacy-colors.css';
 import { registerPwa } from './pwa';
 import { installTouch } from './touch';
 import { startUpdateCheck } from './version';
+import { startAnnounce } from './announce/client';
 import { installGfx } from './gfx';
 import { installDragCleanup, installTouchDrag } from './components/DragGhost';
 import { installAccount, useAccount } from './account/account';
@@ -23,6 +24,7 @@ installTranslateGuard();
 registerPwa();
 installTouch();
 startUpdateCheck();
+startAnnounce();
 installGfx();
 installDragCleanup();
 installTouchDrag();
@@ -55,6 +57,8 @@ if (import.meta.env.DEV || import.meta.env.VITE_PERF_HOOKS) {
   void import('./dev/scenarios');
   // หน้าทดสอบ FPS ของสนาม (เปิดจากมือถือ/iPad ได้): /?fieldtest
   if (new URLSearchParams(location.search).has('fieldtest')) void import('./dev/fieldTest');
+  // วัด FPS ตลอดเกมจริง (บอทเล่นทั้งสองฝั่ง): สคริปต์ทดสอบเรียก __perfPlay.start(...)
+  void import('./dev/perfPlay');
 }
 
 // ภาษาอังกฤษ: โหลดชื่อ/ข้อความการ์ดก่อน render (ไทย = ไม่โหลดอะไร render ทันที)

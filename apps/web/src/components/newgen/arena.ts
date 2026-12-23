@@ -843,7 +843,7 @@ void surf(vec2 l, out float h, out vec3 a, out vec3 e) {
       float cut = (dot(qb, vec2(cos(r3 * 40.0), sin(r3 * 40.0))) + (n2 - 0.5) * mn * 0.7 + (vn(l * 0.22 + 7.0) - 0.5) * 16.0 + mn * 0.2) * step(0.5, h21(gi + 31.0)) * step(0.34, tier); float gone = smoothstep(0.0, 1.5, cut);   // ยอดตึกที่หักพัง (รอยหักหยัก)
       // ตึกที่ล้ำเข้าแถบลดความสูงริมภาพ (ท้าย surf) = ไม่สร้างทั้งหลัง (เป็นลานซาก) · ไม่งั้นหลังคาถูกลดทีละน้อยจนดูเอียงลาด (เจ้าของโปรเจกต์ทัก 2026-12-22)
       vec2 uvc = vUv - qb * uSign * uS / uSpan; vec2 euc = min(uvc, 1.0 - uvc) * uSpan / uS; float ebc = min(euc.x - hbb.x, euc.y - hbb.y);
-      if (bd < 0.0 && ebc > 46.0 && pit(l - qb) - length(hbb) > 106.0) {   // ทั้งหลังต้องอยู่บนเมืองชั้นบน (พ้นทางลาด 57–66) ไม่งั้นยกครึ่งหลัง = เอียง
+      if (bd < 0.0 && ebc > 46.0 && pit(l - qb) - length(hbb) > 68.0) {   // ทั้งหลังต้องอยู่บนเมืองชั้นบน (พ้นทางลาด 57–66) ไม่งั้นยกครึ่งหลัง = เอียง
         float par = 1.0 - smoothstep(-6.0, -5.0, bd); vec2 u = qb / 24.0; vec2 ui = floor(u); float ac = step(0.66, h21(ui + gi * 5.0)); vec2 uf = abs(fract(u) - 0.5); float bx = ac * step(max(uf.x, uf.y), 0.32) * step(bd, -13.0); float fan = 1.0 - smoothstep(4.6, 5.6, length((fract(u) - 0.5) * 24.0));
         vec3 rf = mix(s0 * 1.1, s1 * 1.0, sat(n2 * 0.45 + rr * 0.6)) * (0.8 + 0.3 * n3) * mix(1.14, 0.84, par); rf = mix(rf, s1 * 1.05 * (1.0 - fan * 0.6), bx);
         float hr = ht + (1.0 - par) * 4.0 + bx * 5.0; float lamp = (1.0 - smoothstep(1.6, 2.8, length(abs(qb) - hbb + 9.0))) * step(0.5, rr);
@@ -882,21 +882,7 @@ void surf(vec2 l, out float h, out vec3 a, out vec3 e) {
       float pn = abs(fract(along(l) / 40.0) - 0.5) * 40.0; float bd2 = fract(h / 7.0);
       vec3 cw = mix(C3(56.0, 66.0, 84.0), C3(118.0, 130.0, 150.0), sat(n2 * 0.5 + 0.3)) * (0.6 + 0.4 * smoothstep(0.0, 0.2, bd2)) * (0.7 + 0.3 * smoothstep(0.5, 2.0, pn));
       a = mix(a, cw, wf); e += CY * line(d - 65.5, 1.6) * 0.45 * smoothstep(0.35, 0.5, fbm(l * 0.02 + 4.0)); h = h + up2 * 40.0; }
-    // แนวตึกริมเมืองชั้นบน รอบสนาม (ระยะ 69–111 = แถบที่เห็นได้ใต้กำแพงขอบล่างจอ): ตึกต่อกันเป็นแถว สูง 52–70 > กำแพงสนาม · เว้นทางประตู + คานเส้นกลาง
-    { float sf = along(l); float sid; float jf = joint(sf, 88.0, 5.0, sid); float dep = 24.0 + 18.0 * h11(sid + 9.0);
-      float ok = step(0.18, h11(sid * 1.7 + 3.0)) * (1.0 - step(abs(l.x), GW + 6.0) * step(uHalf.y, l.y)) * step(18.0, abs(l.y));
-      float bdf = max(max(69.0 - d, d - 69.0 - dep), 5.0 - jf);
-      if (ok > 0.5 && bdf < 0.0) {
-        float r1 = h11(sid + 21.0), r4 = h11(sid + 33.0); float hs = 8.0 + 18.0 * r1; float par = 1.0 - smoothstep(-6.0, -5.0, bdf);
-        vec2 fq = vec2(fract(sf / 22.0) - 0.5, fract((d - 69.0) / 22.0) - 0.5) * 22.0; float ac = step(0.6, h21(floor(vec2(sf, d) / 22.0) + sid)) * step(max(abs(fq.x), abs(fq.y)), 6.5) * step(bdf, -10.0);
-        vec3 rf = mix(s0 * 1.1, s1 * 1.0, sat(n2 * 0.45 + r4 * 0.6)) * (0.8 + 0.3 * n3) * mix(1.14, 0.84, par); rf = mix(rf, s1 * 1.05 * (1.0 - (1.0 - smoothstep(3.5, 4.5, length(fq))) * 0.6), ac);
-        float neon = line(bdf + 2.0, 1.3) * step(0.45, r4) * step(0.4, h11(sid + 51.0));
-        vec2 sq = abs(fract(vec2(sf, d) / 13.0) - 0.5) * 13.0; float sky = step(sq.x, 4.0) * step(sq.y, 4.0) * step(bdf, -9.0) * step(0.62, h21(floor(vec2(sf, d) / 13.0) + sid * 3.0)) * (1.0 - ac);
-        a = mix(rf, C3(150.0, 236.0, 255.0), neon); a = mix(a, C3(255.0, 190.0, 110.0), sky * 0.8);
-        h = min(44.0 + hs + (1.0 - par) * 3.0 + ac * 4.0, 71.0); e = CY * neon * 0.8 + vec3(1.0, 0.58, 0.24) * sky * 0.55 + vec3(1.0, 0.16, 0.1) * step(0.75, r1) * (1.0 - smoothstep(0.8, 2.2, length(vec2(fract(sf / 88.0 + 0.5) * 88.0 - 44.0, d - 69.0 - dep * 0.5))));
-        FAC = r4 < 0.62 ? 1.0 : 0.5;
-      }
-    }
+    // (เดิมมีแถวตึกริมเมืองวางช่องเท่ากันรอบสนาม = เรียงเป็นแถวดูแปลก · เจ้าของโปรเจกต์ 2026-12-22 → ใช้ผังบล็อกเมืองด้านบนขยายเข้ามาถึงริมเมืองแทน)
     // ประตูกลางขอบบน/ล่าง (มาตรฐาน Ref ข้อ 4): สะพานเหล็กข้ามร่องพลังงาน → ทางลาดขึ้นเมืองชั้นบน
     float gx = abs(l.x), gate = (1.0 - smoothstep(GW - 6.0, GW - 4.0, gx)) * step(uHalf.y, l.y);
     // ร่องสายพลังงานรอบฐาน
@@ -934,10 +920,14 @@ void surf(vec2 l, out float h, out vec3 a, out vec3 e) {
   // เอกลักษณ์ (เจ้าของโปรเจกต์ 2026-12-22): ทั้งจอโทนฟ้าอมเขียวใต้น้ำ · แสงระยิบใต้น้ำ (caustics) ทาบทุกที่ · ขอบโซนเรืองฟ้าน้ำทะเล
   // รอบนอก = พื้นทรายก้นทะเล ปะการัง ฟองอากาศ ลำแสงจากผิวน้ำ เสาโบราณจม · มุม = หอยมุกยักษ์ไข่มุกเรือง · โซนวางการ์ดเรียบ (ลายฝัง)
   8: /* glsl */ `
-float pit(vec2 l) {
-  float d = sdR(l, uHalf + vec2(30.0, 24.0), 46.0);
-  return min(d, sdR(l - vec2(0.0, uHalf.y + 18.0), vec2(uHalf.x * 0.30, 44.0), 30.0));      // ลานบันไดด้านหลัง
-}
+// ขอบสนามทรงสนามกีฬา (อัฒจันทร์): ขอบบน/ล่างตรง · ปลายซ้าย/ขวาโค้งรี (กว้าง stadRx · สูง stadR) รอบจุด (±stadCx(), 0) · ครอบมุมช่องข้างพอดี
+// (ปลายโค้งรีแบน: ครึ่งวงกลมเต็มรัศมีโป่งเลยจอ ข้างสนามเป็นพื้นโล่ง)
+float stadR() { return uHalf.y + 34.0; }
+float stadRx() { return stadR() * 0.5; }
+float stadCx() { float R = stadR(), py = (uHalf.y + 10.0) / R; return max(uHalf.x + 24.0 - stadRx() * sqrt(max(1.0 - py * py, 0.0)), 0.0); }
+float pit(vec2 l) { vec2 p = vec2(max(abs(l.x) - stadCx(), 0.0), abs(l.y)); float k = length(p / vec2(stadRx(), stadR())); return k > 1e-4 ? (k - 1.0) * length(p) / k : -stadR(); }
+// ระยะตามแนวขอบอัฒจันทร์ (ใช้วางเสา/ทางเดิน)
+float periS(vec2 l) { float cx = stadCx(); float ax = abs(l.x); if (ax <= cx) return l.x; float an = atan(abs(l.y) / stadR(), (ax - cx) / stadRx()); return sign(l.x) * (cx + (stadR() + stadRx()) * 0.5 * (1.5707963 - an)); }
 #define AQ C3(90.0, 236.0, 240.0)
 vec3 marble(vec2 p, float n2, float n3) {
   vec2 q = warp(p, 0.02, 40.0); float v = abs(sin(q.x * 0.045 + q.y * 0.02 + fbm(q * 0.03) * 6.0)); float vein = 1.0 - smoothstep(0.0, 0.07, v);
@@ -957,7 +947,7 @@ float caust(vec2 p) {
 // หอยมุกยักษ์มุมสนาม: x = ระยะจากขอบ · yz = พิกัดจากกลาง
 vec3 clam(vec2 l, float R) {
   vec2 a = vec2(abs(l.x), l.y);
-  vec2 p1 = a - (uHalf + vec2(22.0, 16.0)), p2 = a - vec2(uHalf.x + 70.0, -uHalf.y * 0.15);
+  vec2 p1 = a - (vec2(stadCx(), 0.0) + vec2(stadRx() + 68.0, stadR() + 68.0) * 0.7071), p2 = a - vec2(0.0, stadR() + 68.0);
   float d1 = length(p1) - R, d2 = length(p2) - R * 0.7;
   return d1 < d2 ? vec3(d1, p1) : vec3(d2, p2);
 }
@@ -986,10 +976,10 @@ void surf(vec2 l, out float h, out vec3 a, out vec3 e) {
     float cp = 1.0 - smoothstep(30.0, 32.0, abs(l.x)); float cpe = line(abs(l.x) - 28.0, 2.0);
     float mz = step(0.12, min(fract(l.x / 7.0), fract(l.y / 7.0))); a = mix(a, lapis(n2 * 0.6 + 0.3 + h21(floor(l / 7.0)) * 0.25) * (0.75 + 0.25 * mz), cp * 0.92); a = mix(a, AQ * 0.8, cpe); e += AQ * cpe * 0.35; h += cp * 0.8;
     if (zk > -0.5) {
-      float in_ = 1.0 - smoothstep(-1.0, 0.4, zd); float gd = 0.0, dk = 0.0, up = 0.0, wa = 0.0, gw = 0.0; float base = 6.0; vec3 st = marble(l * 1.3 + 77.0, n2, n3);
+      float in_ = 1.0 - smoothstep(-1.0, 0.4, zd); float gd = 0.0, dk = 0.0, up = 0.0, wa = 0.0, gw = 0.0; float base = 11.0; vec3 st = marble(l * 1.3 + 77.0, n2, n3);
       if (zk < 0.5) {
         // แท่นสปิริต: ขอบเงิน + วงทอง + ดาว 8 แฉกฝังโมเสกน้ำทะเล + ตรีศูลทอง (ลายฝังเรียบ)
-        base = 8.0; up = 1.0 - smoothstep(-14.0, -12.6, zd); gd = line(zd + 18.0, 2.2); st *= mix(vec3(1.0), vec3(0.82, 0.94, 0.96), step(zd, -14.0)); dk = max(line(zd + 24.0, 1.2), line(zd + 6.0, 1.2));
+        base = 11.0; up = 1.0 - smoothstep(-14.0, -12.6, zd); gd = line(zd + 18.0, 2.2); st *= mix(vec3(1.0), vec3(0.82, 0.94, 0.96), step(zd, -14.0)); dk = max(line(zd + 24.0, 1.2), line(zd + 6.0, 1.2));
         float R = min(zh.y * 0.66, 90.0); float rr = length(zp), an = atan(zp.y, zp.x);
         float s8 = cos(an * 8.0); float star = rr - R * (0.42 + 0.16 * s8); float inl = 1.0 - smoothstep(-0.6, 0.6, star);
         st = mix(st, lapis(sat(n2 * 0.7 + 0.2)) * (0.9 + 0.5 * smoothstep(R * 0.5, 0.0, rr)), inl * 0.95); gd = max(gd, line(star, 2.2)); gd = max(gd, line(rr - R * 0.72, 2.0)); dk = max(dk, line(rr - R * 0.78, 1.1));
@@ -999,7 +989,7 @@ void surf(vec2 l, out float h, out vec3 a, out vec3 e) {
         float wx = abs(zp.x) - R - 18.0; if (wx > 0.0 && wx < zh.x - R - 50.0) { float wv = sin(wx * 0.22) * 5.0; gd = max(gd, line(zp.y - wv, 1.6) * 0.9); gw = max(gw, line(zp.y + wv, 1.4) * 0.7); }
       } else if (zk < 1.5) {
         // ลานเน็กซัส: พื้นหินเงินลายคลื่น + วงฝังทองไส้ฟ้าเรียงแถว (เรียบ ไม่มีเสา)
-        base = 6.5; up = (1.0 - smoothstep(-9.0, -7.8, zd)) * -0.4; st = mix(st, silver(n2 * 0.6 + 0.3) * 0.92, step(zd, -12.0) * 0.6);
+        base = 11.0; up = 1.0 - smoothstep(-9.0, -7.8, zd); st = mix(st, silver(n2 * 0.6 + 0.3) * 0.92, step(zd, -12.0) * 0.6);
         float wv = sin(zp.x * 0.09 + sin(zp.y * 0.2) * 1.5); dk = max(dk, line(fract(zp.y / 20.0 + wv * 0.15) - 0.5, 0.12) * step(zd, -12.0) * 0.35);
         float cx = mod(zp.x + 15.0, 30.0) - 15.0; float yy = abs(zp.y) - zh.y + 9.0; float rr = length(vec2(cx, yy)); if (abs(zp.x) < zh.x - 10.0) { gd = max(gd, line(rr - 5.0, 1.2)); float en = 1.0 - smoothstep(3.2, 4.2, rr); st = mix(st, lapis(0.5), en); gw = max(gw, en * 0.7); }
         gd = max(gd, line(zd + 13.0, 1.6));
@@ -1014,8 +1004,10 @@ void surf(vec2 l, out float h, out vec3 a, out vec3 e) {
         float shell = (1.0 - smoothstep(-0.6, 0.6, sh)) * step(sq.y, R * 0.12); gd = max(gd, shell * (0.6 + 0.4 * step(0.18, rib)));
         st = mix(st, mix(lapis(0.3), C3(40.0, 150.0, 170.0), smoothstep(0.35, 0.75, fbm(zp * 0.06 + 4.0))), wa * (1.0 - shell)); gw = max(gw, wa * (1.0 - shell) * 0.25);
       } else {
-        base = 4.5; up = 1.0 - smoothstep(-5.5, -4.4, zd); gd = line(zd + 2.6, 1.6);
+        base = 11.0; up = 1.0 - smoothstep(-5.5, -4.4, zd); gd = line(zd + 2.6, 1.6);
       }
+      // แสงของพื้นลาน (เส้นเรืองทางเดินกลาง) ไม่ทะลุขึ้นมาบนแท่น
+      e *= 1.0 - in_;
       // ขอบโซนเรืองฟ้าน้ำทะเล (เอกลักษณ์ของธีม)
       float rimG = line(zd + 3.0, 2.4); gw = max(gw, rimG);
       float worn = smoothstep(0.24, 0.42, fbm(l * 0.05 + 12.0)); gd *= mix(0.55, 1.0, worn); float ck = CK.x;
@@ -1027,79 +1019,92 @@ void surf(vec2 l, out float h, out vec3 a, out vec3 e) {
     // แสงระยิบใต้น้ำทาบทั่วลาน
     a += AQ * cs * 0.05; e += AQ * cs * 0.03;
   } else {
-    // ก้นทะเลรอบนคร: ทรายลายคลื่น ลึกลงยิ่งน้ำเงิน · ลำแสงจากผิวน้ำ · ปะการัง · ฟองอากาศ · เสาโบราณจม
-    float deep = smoothstep(50.0, 300.0, d + (n1 - 0.5) * 120.0);
+    // อัฒจันทร์จมใต้ทะเล (ขอบสนามทรงสนามกีฬา · เจ้าของโปรเจกต์ 2026-12-22: แต่ละธีมต้องมีรูปทรงขอบของตัวเอง): จากขอบลานออกไป
+    // ขั้นที่นั่งหินอ่อน 6 ขั้นวนรอบ (0–48 · สูง 7→40) มีทางเดินบันไดพรมน้ำเงินตัดขึ้นเป็นช่วง → ทางเดินแนวเสาโค้งตามวง (48–80) → ราวกันตก → ลานทะเลชั้นบน 46
+    const float TER = 46.0;
+    float s = periS(l);
     vec2 wq = warp(l, 0.012, 30.0); float rp = sin(dot(wq, vec2(0.10, 0.06)) + fbm(wq * 0.02) * 5.0); float rip = smoothstep(-0.2, 1.0, rp);
     vec3 sand = mix(C3(64.0, 108.0, 110.0), C3(150.0, 178.0, 158.0), sat(n2 * 0.7 + rip * 0.3)) * (0.88 + 0.16 * n3);
-    a = mix(sand, mix(C3(4.0, 30.0, 58.0), C3(14.0, 62.0, 90.0), n2), deep * 0.9); h = rip * 2.4 + n2 * 9.0 + fbm(l * 0.01 + 4.0) * 8.0;
-    // ลำแสงเฉียงจากผิวน้ำ
+    a = sand; h = TER + rip * 1.4 + n2 * 2.5 + fbm(l * 0.01 + 4.0) * 2.5;
     float t = dot(l, vec2(0.94, 0.34)); float shaft = pow(sat(0.5 + 0.5 * sin(t * 0.011 + vn(vec2(t * 0.003, 3.0)) * 4.0)), 6.0) * (0.6 + 0.4 * vn(l * 0.004));
     a += C3(70.0, 170.0, 180.0) * shaft * 0.12; e += C3(80.0, 200.0, 210.0) * shaft * 0.08;
-    a += AQ * cs * 0.10 * (1.0 - deep * 0.6); e += AQ * cs * 0.07 * (1.0 - deep * 0.5);
-    // ซากหินอ่อนปูพื้นจมทราย (เป็นหย่อม)
-    float ruin = smoothstep(0.56, 0.62, fbm(l * 0.006 + 21.0)) * smoothstep(60.0, 90.0, d);
-    if (ruin > 0.0) { vec4 pv = voro(warp(l, 0.04, 6.0) / 34.0); float slab = smoothstep(0.03, 0.09, pv.x) * step(0.25, pv.z); float bev = smoothstep(0.03, 0.2, pv.x); vec2 tl = (vec2(h21(vec2(pv.z, 1.0)), h21(vec2(pv.w, 2.0))) - 0.5) * 0.5;
-      vec3 mb = marble(l * 1.4, n2, n3) * vec3(0.7, 0.88, 0.9) * (0.55 + 0.45 * bev) * (0.8 + 0.3 * pv.w); a = mix(a, mb, ruin * slab * 0.9); h = mix(h, 8.0 + pv.w * 8.0 + bev * 4.0 + dot(l, tl) * 0.15 - floor(dot(l, tl) * 0.15 / 6.0) * 6.0, ruin * slab); }
-    // เสาโบราณจม (บางต้นหัก) · โคนเสามีปะการังเกาะ
-    vec2 C = vec2(130.0, 120.0); vec2 g = floor((l + 20.0) / C); vec2 r2 = h22(g + 3.0); vec2 q = l + 20.0 - (g + 0.5) * C - (r2 - 0.5) * 44.0; float cd = pit((g + 0.5) * C - 20.0);
-    if (cd > 95.0 && r2.x > 0.45) { float cr = length(q) - 13.0; float cap = length(q) - 18.0;
-      if (cap < 0.0) { a = mix(a, C3(20.0, 60.0, 70.0), 0.45); h = max(h, 1.5); }
-      if (cr < 0.0) { float an = atan(q.y, q.x); float fl = 0.85 + 0.15 * step(0.5, fract(an / 6.2831853 * 16.0)); float broken = step(0.6, r2.y); h = (broken > 0.5 ? 10.0 + r2.x * 6.0 : 22.0 + r2.y * 8.0); a = marble(q * 4.0 + g * 50.0, n2, n3) * vec3(0.72, 0.9, 0.92) * fl * mix(0.8, 1.0, smoothstep(13.0, 4.0, length(q))); a = mix(a, gold(n3), line(length(q) - 9.0, 1.4) * (1.0 - broken)); a = mix(a, C3(40.0, 120.0, 100.0), smoothstep(0.55, 0.7, fbm(q * 0.3 + g)) * 0.6); e += AQ * cs * 0.08; } }
-    // ปะการังหลากสี (กิ่งแผ่เป็นแฉก) · บางกอเรืองแสง
+    a += AQ * cs * 0.10; e += AQ * cs * 0.07;
+    float onT = smoothstep(86.0, 92.0, d);
+    // ลานทะเลชั้นบน: แผ่นหินอ่อนจมทราย · ปะการัง · สาหร่าย · ฟอง
+    float ruin = smoothstep(0.5, 0.58, fbm(l * 0.006 + 21.0)) * onT;
+    if (ruin > 0.0) { vec4 pv = voro(warp(l, 0.04, 6.0) / 34.0); float slab = smoothstep(0.03, 0.09, pv.x) * step(0.25, pv.z); float bev = smoothstep(0.03, 0.2, pv.x);
+      vec3 mb = marble(l * 1.4, n2, n3) * vec3(0.7, 0.88, 0.9) * (0.55 + 0.45 * bev) * (0.8 + 0.3 * pv.w); a = mix(a, mb, ruin * slab * 0.9); h += ruin * slab * (1.0 + bev * 2.0); }
     vec4 cv = voro(l / 60.0); vec2 cq = (l - gVc * 60.0); float crr = length(cq); float can = atan(cq.y, cq.x);
     float CR = 13.0 + cv.w * 16.0; float fing = CR * (0.55 + 0.45 * abs(cos(can * (2.5 + floor(cv.w * 3.0)) + cv.z * 6.0)));
-    float coral = step(0.5, cv.z) * smoothstep(70.0, 100.0, d) * (1.0 - smoothstep(fing - 1.0, fing + 0.5, crr));
+    float coral = step(0.5, cv.z) * onT * (1.0 - smoothstep(fing - 1.0, fing + 0.5, crr));
     if (coral > 0.0) {
       vec3 cc = cv.w < 0.33 ? C3(236.0, 110.0, 140.0) : cv.w < 0.66 ? C3(250.0, 150.0, 80.0) : C3(170.0, 110.0, 230.0);
-      float tip = smoothstep(fing * 0.5, fing, crr); a = mix(a, cc * (0.65 + 0.5 * tip) * (0.85 + 0.3 * n3), coral); h = mix(h, 8.0 + (1.0 - crr / CR) * 16.0 + tip * 2.0, coral);
+      float tip = smoothstep(fing * 0.5, fing, crr); a = mix(a, cc * (0.65 + 0.5 * tip) * (0.85 + 0.3 * n3), coral); h = mix(h, TER + 3.0 + (1.0 - crr / CR) * 11.0 + tip * 2.0, coral);
       float glow = step(0.85, cv.z); e += mix(C3(255.0, 120.0, 200.0), AQ, step(0.5, cv.w)) * coral * glow * (0.25 + 0.35 * tip);
     }
-    // สาหร่ายทะเลเป็นกอเรียวยาว
-    vec2 kg = floor(l / 38.0); vec2 kr = h22(kg + 9.0); vec2 kq = l - (kg + kr) * 38.0; kq = rot(kr.x * 6.28) * kq; float kelp = (1.0 - smoothstep(2.0, 4.0, abs(kq.x + sin(kq.y * 0.2) * 3.0))) * step(abs(kq.y), 14.0 + kr.y * 10.0) * step(0.72, kr.y) * smoothstep(70.0, 100.0, d);
-    a = mix(a, C3(30.0, 96.0, 70.0) * (0.8 + 0.3 * vn(kq * 0.3)), kelp * 0.85); h = mix(h, 3.0, kelp);
-    // ฟองอากาศ
+    vec2 kg = floor(l / 38.0); vec2 kr = h22(kg + 9.0); vec2 kq = l - (kg + kr) * 38.0; kq = rot(kr.x * 6.28) * kq; float kelp = (1.0 - smoothstep(2.0, 4.0, abs(kq.x + sin(kq.y * 0.2) * 3.0))) * step(abs(kq.y), 14.0 + kr.y * 10.0) * step(0.72, kr.y) * onT;
+    a = mix(a, C3(30.0, 96.0, 70.0) * (0.8 + 0.3 * vn(kq * 0.3)), kelp * 0.85); h = mix(h, TER + 1.5, kelp);
     vec2 bg = floor(l / 16.0); vec2 br = h22(bg + 41.0); float bR = 1.6 + br.y * 2.6; float bd = length(l - (bg + 0.25 + br * 0.5) * 16.0) - bR;
-    float bub = step(0.9, br.x) * smoothstep(50.0, 70.0, d); float bring = line(bd, 0.9) * bub; float bhi = (1.0 - smoothstep(0.0, bR * 0.4, length(l - (bg + 0.25 + br * 0.5) * 16.0 + vec2(bR * 0.35)))) * bub;
+    float bub = step(0.9, br.x) * onT; float bring = line(bd, 0.9) * bub; float bhi = (1.0 - smoothstep(0.0, bR * 0.4, length(l - (bg + 0.25 + br * 0.5) * 16.0 + vec2(bR * 0.35)))) * bub;
     a = mix(a, C3(210.0, 250.0, 255.0), (bring * 0.7 + bhi) * 0.8); e += C3(170.0, 240.0, 255.0) * (bring * 0.35 + bhi * 0.6);
-    // ลานหินชั้นบันไดลดหลั่นลงก้นทะเล
-    float st1 = smoothstep(40.0, 41.0, d) * (1.0 - smoothstep(70.0 + n1 * 30.0, 72.0 + n1 * 30.0, d)); float stp = floor((d - 40.0) / 9.0);
-    vec3 mb = marble(l, n2, n3) * vec3(0.74, 0.9, 0.92) * (0.88 - stp * 0.06); a = mix(a, mb * (1.0 - 0.5 * line(fract((d - 40.0) / 9.0) - 0.02, 0.1)) + AQ * cs * 0.08, st1); h = mix(h, 16.0 - stp * 3.5, st1);
-    // ระเบียงหินอ่อน: ราวลูกกรง + เสาเงินตามรอยต่อ · แถบเรืองฟ้าที่ขอบ
-    float w1 = 1.0 - smoothstep(39.0, 40.0, d); float s = along(l); float id1; float j1 = joint(s, 52.0, 2.0, id1); float jn = smoothstep(0.4, 2.0, j1);
-    float bal = smoothstep(14.0, 15.0, d) * (1.0 - smoothstep(26.0, 27.0, d)); float bs = abs(fract(s / 9.0) - 0.5) * 9.0; float baluster = (1.0 - smoothstep(2.4, 3.4, bs)) * bal;
-    vec3 wall = marble(l * 1.1 + 5.0, n2, n3) * vec3(0.8, 0.94, 0.96) * (0.6 + 0.4 * jn); float post = step(j1, 6.0) * bal;
-    wall = mix(wall, silver(n3) * 0.95, post); float trim = max(line(d - 4.0, 2.0), line(d - 34.0, 2.0)); wall = mix(wall, gold(n2), trim * 0.9);
-    float aqs = line(d - 8.0, 2.6); wall = mix(wall, AQ, aqs * 0.8);
-    a = mix(a, wall, w1); h = mix(h, RIM - 3.0 * (1.0 - jn) + bal * (3.0 + baluster * 3.0 + post * 6.0), w1); e = mix(e, AQ * aqs * 0.5 + AQ * cs * 0.05, w1);
-    // แนวเสาโรมันหินอ่อนตั้งตามขอบระเบียง ทุก 110 หน่วย (ร่องเสา หัวเสาทอง) · บางต้นหักเหลือตอ ปลายขรุขระ · โคนมีปะการัง/ตะไคร่เกาะ (เอกลักษณ์ขอบของธีมนี้)
-    { float cid = floor(s / 110.0 + 0.5); float cs2 = (fract(s / 110.0 + 0.5) - 0.5) * 110.0; vec2 cq = vec2(cs2, d - 52.0); float cr = length(cq); float an = atan(cq.y, cq.x);
-      float CRr = 13.0; float flute = 0.5 + 0.5 * cos(an * 20.0); float body = cr - (CRr - flute * 0.8);
-      float broke = step(0.6, h11(cid * 3.7 + 1.0)); float onC = 1.0 - smoothstep(-0.6, 0.6, body);
+    // ขั้นที่นั่งหินอ่อน 6 ขั้นวนรอบอัฒจันทร์: หน้าขั้นมืด จมูกขั้นทอง · ขั้นแรกมีแถบเรืองฟ้า · ทางเดินบันไดพรมน้ำเงินตัดขึ้นทุก 230
+    float seat = 1.0 - smoothstep(47.0, 48.0, d);
+    if (seat > 0.0) {
+      float k = floor(d / 8.0); float sf = fract(d / 8.0); float ai = abs(fract(s / 230.0) - 0.5) * 230.0; float aisle = 1.0 - smoothstep(10.0, 11.5, ai);
+      vec3 mb = marble(vec2(s * 0.8, d * 2.0) + 13.0, n2, n3) * vec3(0.8, 0.94, 0.96) * (0.66 + 0.34 * smoothstep(0.0, 0.35, sf)) * (0.9 + 0.1 * k / 5.0);
+      mb = mix(mb, gold(n2), (1.0 - smoothstep(0.0, 0.1, sf)) * 0.8);
+      float sh = 7.0 + k * 6.6;
+      // ทางเดินบันได: ขั้นถี่ ลาดต่อเนื่อง · พรมน้ำเงินลึก ขอบเงิน
+      vec3 ac = mix(lapis(0.35 + 0.2 * n2), silver(n3), smoothstep(7.0, 8.5, ai)); float ah = 7.0 + d * 0.69 - fract(d / 3.0) * 1.4;
+      a = mix(a, mix(mb, ac, aisle), seat); h = mix(h, mix(sh, ah, aisle), seat);
+      float glow1 = line(d - 1.5, 1.6) * (1.0 - aisle); a = mix(a, AQ, glow1 * 0.8); e = mix(e, AQ * glow1 * 0.6 + AQ * cs * 0.04, seat);
+    }
+    // ทางเดินแนวเสาโค้ง: พื้นหินอ่อนลายคลื่น · เสาโรมันตามแนววง ทุก 84 (บางต้นหัก) · ราวกันตกเงินที่ขอบนอก
+    float prom = smoothstep(47.0, 48.0, d) * (1.0 - smoothstep(86.0, 87.0, d));
+    if (prom > 0.0) {
+      float wv = sin(s * 0.08 + sin(d * 0.2) * 1.2); vec3 pv = marble(vec2(s, d) * 1.1 + 70.0, n2, n3) * vec3(0.82, 0.95, 0.97) * (0.85 + 0.15 * wv);
+      pv = mix(pv, lapis(0.5), line(d - 64.0, 1.6) * 0.8);
+      float rail = smoothstep(80.0, 81.0, d); float bs = abs(fract(s / 8.0) - 0.5) * 8.0; float bal = (1.0 - smoothstep(2.0, 3.0, bs)) * rail;
+      a = mix(a, mix(pv, silver(n3) * 0.95, rail), prom); h = mix(h, 41.0 + rail * (3.0 + bal * 3.0), prom); e = mix(e, AQ * line(d - 64.0, 1.6) * 0.3, prom);
+      float cid = floor(s / 84.0 + 0.5); vec2 cq2 = vec2((fract(s / 84.0 + 0.5) - 0.5) * 84.0, d - 63.0); float cr = length(cq2); float an = atan(cq2.y, cq2.x);
+      float flute = 0.5 + 0.5 * cos(an * 20.0); float body = cr - (11.0 - flute * 0.8); float broke = step(0.66, h11(cid * 3.7 + 1.0)); float onC = 1.0 - smoothstep(-0.6, 0.6, body);
       if (onC > 0.0) {
-        float tp = broke > 0.5 ? 34.0 + (vn(cq * 0.5 + cid) - 0.5) * 12.0 : 64.0 + h11(cid) * 8.0; float rr = sat(1.0 - cr / CRr);
-        vec3 cc = marble(cq * 3.0 + cid * 40.0, n2, n3) * vec3(0.78, 0.92, 0.94) * (0.7 + 0.35 * flute) * (0.75 + 0.3 * rr);
-        if (broke < 0.5) { float cap = line(cr - 10.0, 2.0) + line(cr - 5.5, 1.4); cc = mix(cc, gold(0.7), sat(cap) * 0.85); } else { cc = mix(cc, cc * 0.7, smoothstep(0.4, 0.8, vn(cq * 0.6))); }
-        cc = mix(cc, C3(40.0, 120.0, 100.0), smoothstep(0.6, 0.75, fbm(cq * 0.3 + cid)) * 0.5);
+        float tp = broke > 0.5 ? 50.0 + (vn(cq2 * 0.5 + cid) - 0.5) * 8.0 : 62.0 + h11(cid) * 6.0; float rr = sat(1.0 - cr / 11.0);
+        vec3 cc = marble(cq2 * 3.0 + cid * 40.0, n2, n3) * vec3(0.78, 0.92, 0.94) * (0.7 + 0.35 * flute) * (0.75 + 0.3 * rr);
+        if (broke < 0.5) { cc = mix(cc, gold(0.7), sat(line(cr - 8.5, 2.0) + line(cr - 4.5, 1.4)) * 0.85); } else { cc = mix(cc, cc * 0.7, smoothstep(0.4, 0.8, vn(cq2 * 0.6))); }
+        cc = mix(cc, C3(40.0, 120.0, 100.0), smoothstep(0.6, 0.75, fbm(cq2 * 0.3 + cid)) * 0.5);
         a = mix(a, cc, onC); h = mix(h, tp + rr * 3.0, onC); e = mix(e, AQ * cs * 0.05, onC); }
-      float shd = (1.0 - smoothstep(13.0, 22.0, length(cq - vec2(6.0, 6.0)))) * (1.0 - onC); a *= 1.0 - shd * 0.35; }
+      a *= 1.0 - (1.0 - smoothstep(11.0, 19.0, length(cq2 - vec2(6.0, 6.0)))) * (1.0 - onC) * 0.3;
+    }
   }
   // หอยมุกยักษ์มุมสนาม: เปลือกหอยเชลล์ซี่แผ่ ขอบหยัก ไข่มุกเรืองแสงกลาง
   vec3 cw = clam(l, 46.0); float fd = cw.x; if (fd < 0.0 && zd > 2.0) {
     vec2 q = cw.yz; float r = length(q), R = r - fd; float an = atan(q.y, q.x);
     float rib = abs(fract(an / 6.2831853 * 18.0) - 0.5) * 2.0; float edge = r - R * (0.92 + 0.06 * cos(an * 18.0));
     vec3 shellC = mix(C3(150.0, 120.0, 170.0), C3(236.0, 214.0, 232.0), sat(r / R * 0.8 + 0.2)) * (0.75 + 0.3 * rib);
-    a = shellC; h = 26.0 + (1.0 - r / R) * 10.0 + rib * 2.5; a = mix(a, gold(0.8), line(edge, 2.0)); if (edge > 0.0) { a *= 0.7; h -= 4.0; }
-    float ins = 1.0 - smoothstep(R * 0.5, R * 0.56, r); a = mix(a, mix(C3(246.0, 226.0, 240.0), C3(200.0, 240.0, 246.0), fbm(q * 0.1 + 3.0)), ins); h = mix(h, 30.0, ins);
-    float pr = R * 0.26; float pd = length(q - vec2(0.0, -R * 0.06)); if (pd < pr) { float tt = sqrt(1.0 - (pd * pd) / (pr * pr)); a = mix(C3(190.0, 236.0, 246.0), C3(255.0, 255.0, 255.0), tt); h = 34.0 + tt * 14.0; e += mix(AQ, C3(240.0, 255.0, 255.0), tt) * (0.55 + 0.4 * tt); }
+    a = shellC; h = 44.0 + (1.0 - r / R) * 10.0 + rib * 2.5; a = mix(a, gold(0.8), line(edge, 2.0)); if (edge > 0.0) { a *= 0.7; h -= 4.0; }
+    float ins = 1.0 - smoothstep(R * 0.5, R * 0.56, r); a = mix(a, mix(C3(246.0, 226.0, 240.0), C3(200.0, 240.0, 246.0), fbm(q * 0.1 + 3.0)), ins); h = mix(h, 48.0, ins);
+    float pr = R * 0.26; float pd = length(q - vec2(0.0, -R * 0.06)); if (pd < pr) { float tt = sqrt(1.0 - (pd * pd) / (pr * pr)); a = mix(C3(190.0, 236.0, 246.0), C3(255.0, 255.0, 255.0), tt); h = 52.0 + tt * 14.0; e += mix(AQ, C3(240.0, 255.0, 255.0), tt) * (0.55 + 0.4 * tt); }
     e += AQ * (1.0 - smoothstep(pr, pr * 2.2, pd)) * 0.35;
   }
+  // เส้นกลาง = คานหินอ่อนขอบทอง พาดทั้งกว้าง ทะลุขอบลานแล้วไต่ขึ้นไปตามขั้นอัฒจันทร์ · ร่องกลางคานเป็นสายน้ำเรืองฟ้า (กลางคาน = รางรวม uRail)
+  { float r = abs(l.y); if (r < 11.0) { float k = 1.0 - smoothstep(10.0, 11.0, r); float hg = d > 0.0 ? mix(26.0, max(h + 1.0, 26.0), smoothstep(0.0, 6.0, d)) : 26.0;
+      float jn = smoothstep(0.4, 1.8, abs(fract(l.x / 40.0) - 0.5) * 40.0);
+      vec3 bm = marble(l * 1.2 + 61.0, n2, n3) * vec3(0.82, 0.94, 0.96) * (0.62 + 0.38 * jn); bm = mix(bm, gold(n2), 1.0 - smoothstep(1.0, 2.0, abs(r - 8.6)));
+      float ch = line(r - 5.2, 1.0); bm = mix(bm, AQ, ch * 0.85);
+      a = mix(a, bm, k); h = mix(h, hg - smoothstep(8.0, 11.0, r) * 3.0 - (1.0 - jn) * 0.8, k); e = mix(e, AQ * (ch * 0.45 + cs * 0.04), k); } }
+  // ริมภาพ (เจ้าของโปรเจกต์ 2026-12-22: ไม่เอาทางลาดลง): แถบริมภาพเป็นทรายเรียบสูงเท่าลานทะเล (ยกนิดหนึ่ง) ไม่มีปะการัง/เสา
+  // ส่วนที่ฉายเลยขอบภาพ = ยืดจากแถวริมสุด (ทรายสีเดียว) จึงดูเป็นพื้นราบต่อไป ไม่เป็นริ้วของสูง
+  if (!I) { vec2 eu = min(vUv, 1.0 - vUv) * uSpan / uS; float eb = min(eu.x, eu.y); float fl = smoothstep(8.0, 34.0, eb);
+    h = mix(48.0, h, fl); a = mix(C3(92.0, 136.0, 130.0) * (0.92 + 0.12 * n3), a, fl); e *= fl; }
 }`,
   // ---------------------------------------------------------------- 9 สนามประลองจักรวาล
   9: /* glsl */ `
-float pit(vec2 l) {
-  float d = sdCham(l, uHalf + vec2(30.0, 22.0), 54.0);
-  return min(d, sdCham(l - vec2(0.0, uHalf.y + 20.0), vec2(uHalf.x * 0.34, 40.0), 30.0));
-}
+// ขอบสนามวงรี (เจ้าของโปรเจกต์ 2026-12-22: แต่ละธีมมีรูปทรงขอบของตัวเอง): วงรีกำลัง 2.6 ผ่านมุมช่องข้างพอดี (ตัวคูณ 2^(1/2.6))
+vec2 ellR() { return (uHalf + vec2(30.0, 26.0)) * 1.3055; }
+float pit(vec2 l) { vec2 R = ellR(); vec2 q = abs(l) / R; float k = pow(pow(q.x, 2.6) + pow(q.y, 2.6), 1.0 / 2.6); return k > 1e-4 ? (k - 1.0) * length(l) / k : -R.y; }
+// ระยะตามแนวขอบวงรี (วางท่อนวงแหวน)
+float periE(vec2 l) { vec2 R = ellR(); return atan(l.y / R.y, l.x / R.x) * (R.x + R.y) * 0.5; }
 vec3 star(float n) { return mix(C3(170.0, 120.0, 40.0), C3(255.0, 226.0, 140.0), n); }
 // ห้วงอวกาศ: เนบิวลา + ดาว (ค่าแสงในตัว)
 vec3 space(vec2 l, out vec3 em) {
@@ -1118,7 +1123,7 @@ vec4 planet(vec2 l) {
 // เสาผลึกโคจรตามมุม
 vec3 pylon(vec2 l, float R) {
   vec2 a = vec2(abs(l.x), l.y);
-  vec2 p1 = a - (uHalf + vec2(20.0, 14.0)), p2 = a - vec2(uHalf.x + 64.0, -uHalf.y * 0.1);
+  vec2 C = uHalf + vec2(30.0, 26.0); vec2 p1 = a - (C + normalize(C) * 31.0), p2 = a - vec2(1e5);
   float d1 = length(p1) - R, d2 = length(p2) - R * 0.75;
   return d1 < d2 ? vec3(d1, p1) : vec3(d2, p2);
 }
@@ -1181,31 +1186,38 @@ void surf(vec2 l, out float h, out vec3 a, out vec3 e) {
       e = e * (1.0 - in_ * 0.6) + (C3(150.0, 100.0, 255.0) * gl * mix(0.3, 0.55, worn) + C3(255.0, 200.0, 110.0) * gd * 0.12) * in_; a *= mix(1.0, 0.7, (1.0 - in_) * smoothstep(9.0, 0.0, zd));
     }
   } else {
-    // ห้วงอวกาศรอบลาน · ดาวเคราะห์ · เศษอุกกาบาตลอย
+    // นอกลาน (เจ้าของโปรเจกต์ 2026-12-22: ขอบสนามแต่ละธีมไม่ซ้ำ · ในสนามต่ำกว่านอกสนาม): ลานจมอยู่กลาง "วงแหวนโคจร" 3 ชั้นที่สูงขึ้นทีละชั้น
+    // ชั้นใน 0–26 = ขอบเกราะต่อเนื่องสองขั้น (สูงกว่าลาน) · ช่องห้วงอวกาศ · ชั้นสอง 36–54 วงแหวนแผ่นอักขระแตกเป็นท่อน · ชั้นสาม 64–78 วงทองบางแตกห่าง · ไกลออกไป = ห้วงอวกาศ ดาวเคราะห์ (อุกกาบาต = arenaProps)
     a = space(l, em); e = em; h = 0.0;
-    vec4 pl = planet(l); if (pl.x < 0.0 && d > 70.0) { vec2 q = pl.yz / pl.w; float t = sqrt(max(0.0, 1.0 - dot(q, q))); float lit = sat(0.25 + dot(vec3(q, t), normalize(vec3(-0.5, -0.6, 0.6)))); float band = fbm(vec2(q.y * 6.0, q.x * 1.5) + pl.w); vec3 pc = mix(mix(C3(60.0, 40.0, 120.0), C3(200.0, 140.0, 90.0), step(0.5, h11(pl.w))), C3(230.0, 220.0, 255.0), band * 0.4); a = pc * lit; e = pc * lit * 0.15; h = 2.0 + t * 4.0; }
-    vec4 pr = planet(l); float ringd = abs(length(pr.yz * vec2(0.45, 1.6)) - pr.w * 0.85); if (pr.w > 46.0 && ringd < 6.0 && pr.x > 0.0 && d > 70.0) { a = mix(a, C3(220.0, 190.0, 140.0), (1.0 - ringd / 6.0) * 0.7); h = max(h, 3.0); }
-    // อุกกาบาต = วัตถุ 3 มิติจริงลอยเหนือห้วงอวกาศ (arenaProps.ts · เจ้าของโปรเจกต์ 2026-12-22: แผนที่ความสูงทำของลอยไม่ได้ ดูเหมือนภูเขา)
-    // ขอบลาน (เอกลักษณ์ของธีมนี้ · เจ้าของโปรเจกต์ 2026-12-22: ขอบต้องมีมิติ แต่ละธีมไม่ซ้ำกัน): ลานลอยหุ้มแผ่นเกราะสองชั้น
-    // ชั้นบน = แผ่นเกราะยาวลบมุม รอยต่อเรืองม่วง ขอบทอง · ชั้นล่างเอียงลง แถบอักษรพลังงาน · ใต้ขอบมีผลึกแหลมม่วงห้อยชี้ออกสู่อวกาศ
-    float s = along(l); float w1 = 1.0 - smoothstep(48.0, 49.0, d);
+    vec4 pl = planet(l); if (pl.x < 0.0 && d > 90.0) { vec2 q = pl.yz / pl.w; float t = sqrt(max(0.0, 1.0 - dot(q, q))); float lit = sat(0.25 + dot(vec3(q, t), normalize(vec3(-0.5, -0.6, 0.6)))); float band = fbm(vec2(q.y * 6.0, q.x * 1.5) + pl.w); vec3 pc = mix(mix(C3(60.0, 40.0, 120.0), C3(200.0, 140.0, 90.0), step(0.5, h11(pl.w))), C3(230.0, 220.0, 255.0), band * 0.4); a = pc * (0.2 + 0.9 * lit); h = 4.0 + t * 8.0; e = pc * 0.05; }
+    float s = periE(l);
+    // ชั้นใน: ขอบเกราะสองขั้น (0–12 สูง LIFT+10 · 12–26 สูง LIFT+16) แผ่นยาวลบมุม รอยต่อเรืองม่วง ขอบทอง
+    float w1 = 1.0 - smoothstep(25.5, 26.5, d);
     if (w1 > 0.0) {
-      float tier = step(24.0, d); float fd = tier > 0.5 ? d - 24.0 : d; float TW = tier > 0.5 ? 24.0 : 24.0;
-      float PL = tier > 0.5 ? 36.0 : 58.0; float ps = fract(s / PL + tier * 0.5) * PL; float pid = h11(floor(s / PL + tier * 0.5) + tier * 9.0);
-      float eb = min(min(ps, PL - ps), min(fd, TW - fd)); float bev = smoothstep(0.5, 5.0, eb); float seam = 1.0 - smoothstep(0.6, 1.8, eb);
+      float tier = step(12.0, d); float fd = tier > 0.5 ? d - 12.0 : d; float TW = tier > 0.5 ? 14.0 : 12.0;
+      float PL = tier > 0.5 ? 40.0 : 62.0; float ps = fract(s / PL + tier * 0.5) * PL; float pid = h11(floor(s / PL + tier * 0.5) + tier * 9.0);
+      float eb = min(min(ps, PL - ps), min(fd, TW - fd)); float bev = smoothstep(0.5, 4.0, eb); float seam = 1.0 - smoothstep(0.6, 1.8, eb);
       vec3 wall = mix(C3(20.0, 18.0, 38.0), C3(74.0, 66.0, 116.0), sat(n2 * 0.4 + pid * 0.3 + bev * 0.3)) * (0.5 + 0.5 * bev);
-      float trim = line(eb - 3.0, 1.0) * step(tier, 0.5); wall = mix(wall, star(n3), trim * 0.8);
-      float rune = line(fd - 12.0, 2.6) * tier * step(0.35, abs(fract(s / 30.0) - 0.5) * 2.0); wall = mix(wall, C3(170.0, 120.0, 255.0), rune * 0.85);
+      float trim = line(eb - 2.6, 0.9); wall = mix(wall, star(n3), trim * 0.8 * (1.0 - tier * 0.5));
       wall = mix(wall, C3(130.0, 80.0, 255.0), seam * 0.8);
-      float top = tier > 0.5 ? LIFT - 4.0 - fd * 0.45 : LIFT + 8.0; float hw = top + bev * 3.0 - seam * 3.0;
-      a = mix(a, wall, w1); h = mix(h, hw, w1); e = mix(e, C3(140.0, 90.0, 255.0) * (seam * 0.7 + rune * 0.6) + C3(255.0, 200.0, 110.0) * trim * 0.15, w1);
+      a = wall; h = LIFT + (tier > 0.5 ? 16.0 : 10.0) + bev * 2.0 - seam * 2.5; e = C3(140.0, 90.0, 255.0) * seam * 0.7 + C3(255.0, 200.0, 110.0) * trim * 0.12;
     }
-    // ผลึกแหลมห้อยใต้ขอบ ทุก 70 หน่วย (สามเหลี่ยมชี้ออก)
-    { float cs = (fract(s / 70.0) - 0.5) * 70.0; float cid = h11(floor(s / 70.0) + 3.0); float L = 26.0 + cid * 30.0; float k = (d - 46.0) / L;
-      float shard = step(0.0, k) * step(k, 1.0) * step(abs(cs), (1.0 - k) * (7.0 + cid * 4.0)) * step(0.35, h11(floor(s / 70.0) + 11.0));
-      if (shard > 0.0) { float side = cs / max((1.0 - k) * (7.0 + cid * 4.0), 0.01); vec3 cc = mix(C3(90.0, 50.0, 200.0), C3(230.0, 200.0, 255.0), (1.0 - k) * 0.5 + (side > 0.0 ? 0.35 : 0.0));
-        a = cc; h = LIFT - 8.0 - k * 18.0 + (1.0 - abs(side)) * 4.0; e = C3(150.0, 100.0, 255.0) * (0.35 + 0.4 * (1.0 - k)); } }
-
+    // ช่องห้วงอวกาศระหว่างวง: แสงเนบิวลาเรืองจาง ๆ
+    float gap1 = smoothstep(26.0, 30.0, d) * (1.0 - smoothstep(32.0, 36.0, d)); e += C3(120.0, 80.0, 255.0) * gap1 * 0.18;
+    // ชั้นสอง: วงแหวนแผ่นอักขระลอย แตกเป็นท่อน ท่อนละ ~150 ช่องว่าง 26 · ผิวบนเส้นอักขระเรืองกลางวง · ขอบทอง
+    { float L = 150.0; float u = fract(s / L) * L; float sid = floor(s / L); float on = step(26.0, u) * step(36.0, d) * step(d, 54.0) * step(0.12, h11(sid * 2.7 + 5.0));
+      if (on > 0.0) { float eb = min(min(u - 26.0, L - u), min(d - 36.0, 54.0 - d)); float bev = smoothstep(0.5, 4.0, eb);
+        vec3 rc = mix(C3(28.0, 24.0, 52.0), C3(86.0, 76.0, 132.0), sat(n2 * 0.5 + h11(sid) * 0.3 + bev * 0.3)) * (0.55 + 0.45 * bev);
+        float rune = line(d - 45.0, 1.6) * step(0.3, abs(fract(s / 24.0) - 0.5) * 2.0); float tr = line(eb - 2.4, 0.9);
+        rc = mix(rc, C3(180.0, 130.0, 255.0), rune * 0.9); rc = mix(rc, star(n3), tr * 0.85);
+        a = rc; h = LIFT + 24.0 + bev * 2.5 + (h11(sid + 3.0) - 0.5) * 4.0; e = C3(150.0, 100.0, 255.0) * rune * 0.6 + C3(255.0, 200.0, 110.0) * tr * 0.15; } }
+    // ชั้นสาม: วงทองบาง แตกห่างกว่า (ท่อนละ ~110 ช่องว่าง 40)
+    { float L = 110.0; float u = fract(s / L + 0.37) * L; float sid = floor(s / L + 0.37); float on = step(40.0, u) * step(64.0, d) * step(d, 78.0) * step(0.2, h11(sid * 1.9 + 41.0));
+      if (on > 0.0) { float eb = min(min(u - 40.0, L - u), min(d - 64.0, 78.0 - d)); float bev = smoothstep(0.5, 3.5, eb);
+        vec3 gc = star(sat(n2 * 0.6 + bev * 0.4)) * (0.55 + 0.45 * bev); float dots = line(length(vec2((fract(s / 18.0) - 0.5) * 18.0, d - 71.0)) - 2.0, 1.0);
+        gc = mix(gc, C3(230.0, 210.0, 255.0), dots); a = gc; h = LIFT + 32.0 + bev * 2.0; e = C3(255.0, 200.0, 110.0) * (0.08 + dots * 0.4); } }
+    // ริมภาพ: ห้วงอวกาศ (ต่ำ) อยู่แล้ว · วงแหวนที่ชิดขอบภาพค่อย ๆ จบลง ไม่ฉายเลยขอบเป็นริ้ว (ในเกมแถบนี้อยู่นอกจอ)
+    { vec2 eu = min(vUv, 1.0 - vUv) * uSpan / uS; float eb2 = min(eu.x, eu.y); float fl = smoothstep(6.0, 28.0, eb2); h *= fl; a = mix(space(l, em), a, fl); e = mix(em, e, fl); }
   }
   // เสาผลึกโคจรตามมุม
   vec3 tw = pylon(l, 36.0); float td = tw.x; if (td < 0.0 && zd > 2.0) {
@@ -1444,9 +1456,11 @@ void surf(vec2 l, out float h, out vec3 a, out vec3 e) {
 }`,
   // ---------------------------------------------------------------- 11 ดินแดนมังกร (ภูเขาไฟรังมังกร: บะซอลต์ดำ ลาวาเรือง ทะเลลาวา กระดูกมังกร · ลายมังกรกางปีกเส้นลาวาบนแท่น)
   11: /* glsl */ `
+// ขอบปล่องภูเขาไฟรูปทรงอิสระ (เจ้าของโปรเจกต์ 2026-12-22: แต่ละธีมมีรูปทรงขอบของตัวเอง): ก้อนรูปทรงไม่สม่ำเสมอ (noise ความถี่ต่ำ ±40) รวมกับกรอบที่ครอบช่องทั้งหมด (ช่องอยู่ในลานเสมอ)
 float pit(vec2 l) {
-  float d = sdR(l, uHalf + vec2(30.0, 24.0), 40.0);
-  return d + (fbm(l * 0.02 + 5.0) - 0.5) * 14.0 * smoothstep(-10.0, 30.0, sdR(l, uHalf, 30.0));
+  float core = sdR(l, uHalf + vec2(24.0, 18.0), 30.0);
+  float blob = sdR(l, uHalf + vec2(96.0, 74.0), 160.0) + (fbm(l * 0.006 + 5.0) - 0.5) * 96.0 + (fbm(l * 0.03 + 9.0) - 0.5) * 16.0;
+  return min(core, blob);
 }
 vec3 dgold(float n) { return mix(C3(130.0, 84.0, 24.0), C3(250.0, 204.0, 92.0), n); }
 vec3 crim(float n) { return mix(C3(66.0, 12.0, 14.0), C3(178.0, 44.0, 32.0), n); }
@@ -1623,45 +1637,46 @@ void surf(vec2 l, out float h, out vec3 a, out vec3 e) {
       h = mix(h, LIFT + base + up * 5.0 - dk * 1.5 + gd * 0.6 - ck * 2.0 - smoothstep(-2.5, 0.0, zd) * 1.4 + n3 * 0.3, in_); a *= mix(1.0, 0.7, (1.0 - in_) * smoothstep(9.0, 0.0, zd));
     }
   } else {
-    // ถ้ำรังมังกร: กองสมบัติ + โครงกระดูกมังกรนอนข้างสนาม + หินถ้ำมืดรอบลาน
-    vec3 em; float hv; a = lavaSea(l, hv, em); e = em; h = hv;
-    float bx = abs(l.x) - (uHalf.x + 120.0); float by = abs(l.y);
-    if (by < uHalf.y * 0.8 && abs(bx) < 80.0) {
+    // ปล่องภูเขาไฟ (เจ้าของโปรเจกต์ 2026-12-22: ขอบสนามแต่ละธีมไม่ซ้ำ · ในสนามต่ำกว่านอกสนาม): ลานอยู่ก้นปล่อง
+    // ร่องลาวารอบฐาน (0–9) → ผนังปล่องเสาหินบะซอลต์หกเหลี่ยมไต่สูง (9–34) → สันขอบปล่องหยักขรุขระ (34–62 · สูงสุด) → ทุ่งหินลาวาบนที่สูง (ลาดลงเล็กน้อย ยังสูงกว่าลาน) มีธารลาวาไหลออก
+    vec3 em; float hv; vec3 sea = lavaSea(l, hv, em);
+    float ridge = fbm(l * 0.018 + 4.0); float pk = vn(l * 0.05 + 11.0);
+    // ทุ่งหินลาวาบนที่สูง: ใช้ลายทะเลลาวาแต่ยกทั้งผืน (ร่องลาวา 40 · หิน 44–58)
+    a = sea; e = em; h = 40.0 + hv * 0.5;
+    // สันขอบปล่อง: ยอดหินหยักไม่เท่ากัน ผิวบะซอลต์ดำ ไหม้แดงที่ปลาย
+    float rim = smoothstep(30.0, 38.0, d) * (1.0 - smoothstep(56.0 + ridge * 18.0, 70.0 + ridge * 18.0, d));
+    if (rim > 0.0) { vec4 rv = voro(warp(l, 0.04, 8.0) / 16.0); float crag = smoothstep(0.02, 0.3, rv.x);
+      vec3 rc = mix(C3(18.0, 15.0, 16.0), C3(84.0, 72.0, 70.0), sat(crag * 0.6 + n3 * 0.4)) * (0.6 + 0.4 * crag);
+      rc = mix(rc, C3(120.0, 34.0, 14.0), smoothstep(0.7, 0.95, pk) * 0.5);
+      a = mix(a, rc, rim); h = mix(h, 50.0 + ridge * 10.0 + pk * 8.0 + crag * 4.0, rim); e *= 1.0 - rim * 0.8; }
+    // ผนังปล่อง: เสาหินบะซอลต์หกเหลี่ยม (columnar basalt) สูงขึ้นทีละเสาจากฐานถึงสัน · รอยต่อเสาร้อนแดง
+    float wall = smoothstep(7.0, 10.0, d) * (1.0 - smoothstep(32.0, 38.0, d));
+    if (wall > 0.0) { vec4 hv2 = voro(l / 9.0); float jt = 1.0 - smoothstep(0.02, 0.07, hv2.x); float k = sat((d - 9.0) / 25.0);
+      vec3 bc = mix(C3(22.0, 20.0, 22.0), C3(70.0, 62.0, 62.0), sat(hv2.w * 0.6 + n3 * 0.3)) * (1.0 - 0.6 * jt); bc = mix(bc, lava(0.3), jt * step(0.6, hv2.z) * 0.6);
+      float ch = LIFT + 6.0 + k * 26.0 + hv2.w * 5.0 - jt * 3.0;
+      a = mix(a, bc, wall); h = mix(h, ch, wall); e = mix(e, lava(0.35) * jt * step(0.6, hv2.z) * 0.4, wall); }
+    // ร่องลาวารอบฐานปล่อง: ลาวาไหลวน · ม่านลาวาตกจากสันเป็นช่วง ๆ
+    float moat = 1.0 - smoothstep(8.0, 10.0, d); float fl = fbm(vec2(along(l) * 0.03, d * 0.2) + 3.0);
+    a = mix(a, lava(0.35 + 0.5 * fl), moat); h = mix(h, LIFT - 2.0 + fl * 1.5, moat); e = mix(e, lava(0.45 + 0.4 * fl) * 0.85, moat);
+    // สายลาวาไหลลงผนังปล่องเป็นบางช่วง (สายไหลคดเคี้ยว ไม่เป็นลายทาง)
+    float fs2 = along(l) + (vn(vec2(d * 0.08, along(l) * 0.01)) - 0.5) * 10.0; float fall = step(0.7, vn(vec2(along(l) * 0.015, 7.0))) * smoothstep(8.0, 12.0, d) * (1.0 - smoothstep(28.0, 36.0, d)) * (1.0 - smoothstep(1.5, 3.5, abs(fract(fs2 / 23.0) - 0.5) * 23.0));
+    a = mix(a, lava(0.55 + 0.3 * n3), fall * 0.85); e += lava(0.65) * fall * 0.55; h -= fall * 1.5;
+    // โครงกระดูกมังกรนอนบนทุ่งหินข้างสนาม
+    float bx = abs(l.x) - (uHalf.x + 150.0); float by = abs(l.y);
+    if (by < uHalf.y * 0.8 && abs(bx) < 80.0 && d > 70.0) {
       float cx = bx - sin(l.y * 0.012 + sign(l.x)) * 10.0; float vy = l.y / 15.0; float vi = floor(vy), vf = fract(vy) - 0.5;
       float vert = length(vec2(cx / 8.5, vf * 15.0 / 6.0)) - 1.0; float vt = sat(-vert); float von = 1.0 - smoothstep(-0.08, 0.08, vert);
       float ry = l.y / 30.0; float ri = floor(ry); float fy = (fract(ry) - 0.5) * 30.0; float ax2 = abs(cx); float rl = 50.0 + 16.0 * h11(ri * 3.1 + sign(cx));
       float broken = step(0.8, h11(ri * 7.7 + sign(cx) * 2.0)) * step(rl * 0.55, ax2);
-      float rd = abs(fy - ax2 * ax2 * 0.0055) ; float rw = mix(3.6, 1.2, sat(ax2 / rl)); float rt = sat(1.0 - rd / rw) * step(6.0, ax2) * (1.0 - smoothstep(rl - 4.0, rl, ax2)) * (1.0 - broken);
+      float rd = abs(fy - ax2 * ax2 * 0.0055); float rw = mix(3.6, 1.2, sat(ax2 / rl)); float rt = sat(1.0 - rd / rw) * step(6.0, ax2) * (1.0 - smoothstep(rl - 4.0, rl, ax2)) * (1.0 - broken);
       float ron = step(0.001, rt); float cyl = sqrt(max(vt, rt));
       float bo = max(von, ron) * (1.0 - smoothstep(uHalf.y * 0.66, uHalf.y * 0.8, by));
-      float buried = smoothstep(0.62, 0.72, fbm(l * 0.012 + 3.0) + (h21(vec2(ri, sign(cx))) - 0.5) * 0.25) * step(18.0, ax2); bo *= 1.0 - buried;
       vec3 bc = IVORY * (0.5 + 0.55 * cyl) * (0.85 + 0.2 * n3); bc = mix(bc, C3(120.0, 100.0, 76.0), smoothstep(0.55, 0.8, n3) * 0.5);
-      bc = mix(bc, bc * C3(255.0, 170.0, 120.0) * 1.2, 0.5); a = mix(a, bc, bo); h = mix(h, max(h, 9.0 + cyl * 5.0 + von * 3.0), bo); e *= 1.0 - bo; e += C3(255.0, 90.0, 20.0) * bo * 0.05;
+      a = mix(a, bc, bo); h = mix(h, max(h, 50.0) + 3.0 + cyl * 5.0 + von * 3.0, bo); e *= 1.0 - bo; e += C3(255.0, 90.0, 20.0) * bo * 0.05;
     }
-    // ขอบลาน (เจ้าของโปรเจกต์ส่งภาพอ้างอิง 2026-12-22): กำแพงก้อนหินสี่เหลี่ยมก้อนใหญ่ก่อซ้อน ลดหลั่นเป็นขั้นลงสู่ทะเลลาวา
-    // แต่ละก้อนสูงไม่เท่ากัน ขอบลบมุม ผิวมีรอยแตก · บางก้อนหลุดหาย/แตก · ร่องระหว่างก้อนมีแสงลาวาลอด
-    float s = along(l); float WB = 76.0 + (n1 - 0.5) * 18.0;
-    if (d < WB) {
-      float RW = 17.0; float row = floor(d / RW); float fd = d - row * RW;
-      float BL = 40.0 + 12.0 * h11(row * 3.3); float off = h11(row * 7.1) * BL; float col = floor((s + off) / BL); float fs = s + off - col * BL;
-      float bid = h11(row * 17.0 + col * 1.37 + 0.5), bid2 = h11(row * 5.0 + col * 3.1 + 9.0);
-      float eb = min(min(fs, BL - fs), min(fd, RW - fd)); float bev = smoothstep(0.6, 4.6, eb); float mort = 1.0 - smoothstep(0.6, 1.6, eb);
-      float gone = step(0.9, bid) * step(1.0, row);                           // ก้อนที่หลุดหาย
-      vec4 cr = voro(l / 9.0 + bid * 11.0); float crk = (1.0 - smoothstep(0.02, 0.06, cr.x)) * step(0.55, bid2);
-      vec3 bc = mix(C3(26.0, 22.0, 24.0), C3(86.0, 76.0, 74.0), sat(0.35 + bid * 0.4 + n3 * 0.3)) * (0.55 + 0.45 * bev) * (1.0 - 0.5 * crk);
-      float top = LIFT + 16.0 - row * 5.0 + (bid - 0.5) * 6.0;                  // ขั้นลดหลั่นออกด้านนอก
-      float bh = top + bev * 2.6 - crk * 1.2 + vn(l * 0.3) * 0.8;
-      float glow = mort * step(0.55, bid2) + gone * 0.8;                        // ลาวาลอดตามร่อง / ใต้ก้อนที่หาย
-      bc = mix(bc, C3(16.0, 12.0, 12.0), mort * 0.85); bc = mix(bc, lava(0.35 + 0.3 * n3), glow * 0.75);
-      bc = mix(bc, mix(C3(30.0, 20.0, 18.0), lava(0.3), 0.4), gone);
-      float hw = mix(bh, top - 8.0, max(mort * 0.9, gone));
-      float edgeOut = smoothstep(WB - 6.0, WB, d);                              // ปลายกำแพงจมลงลาวา
-      a = mix(bc, a, edgeOut); h = mix(hw, h, edgeOut); e = mix(lava(0.45) * glow * 0.6 + C3(255.0, 80.0, 20.0) * smoothstep(WB - 18.0, WB, d) * 0.25, e, edgeOut);
-      // ขอบบนสุดติดลาน: แถบทองบาง ๆ
-      float trim = line(d - 2.0, 2.0); a = mix(a, dgold(n3), trim * 0.85); h += trim * 1.0;
-    }
-    // แสงลาวาจากฐานกำแพง
-    float under = smoothstep(WB + 30.0, WB, d) * step(WB, d); e += C3(255.0, 70.0, 10.0) * under * 0.3;
+    // ริมภาพ (ไม่ลาดลง): แถบริมภาพเป็นหินเรียบสูงเท่าทุ่งหิน · ส่วนที่ฉายเลยขอบยืดจากแถวริมสุด = พื้นราบต่อไป (ในเกมอยู่นอกจอ)
+    { vec2 eu = min(vUv, 1.0 - vUv) * uSpan / uS; float eb = min(eu.x, eu.y); float fe = smoothstep(8.0, 34.0, eb);
+      h = mix(46.0, h, fe); a = mix(C3(40.0, 34.0, 34.0) * (0.85 + 0.3 * n3), a, fe); e *= fe; }
   }
   if (!I) { vec2 eg = floor(l / 12.0); vec2 er = h22(eg + 51.0); float ember = step(0.92, er.x) * (1.0 - smoothstep(0.3, 1.2, length(l - (eg + 0.2 + er * 0.6) * 12.0))) * smoothstep(30.0, 60.0, d); a = mix(a, C3(255.0, 190.0, 80.0), ember); e += C3(255.0, 150.0, 40.0) * ember * 1.2; }
   // มุมลาน: แท่นหินเหลี่ยม + กรงเล็บมังกรสีทองกำลูกแก้วไฟ (มองจากบน)
@@ -1687,7 +1702,17 @@ void surf(vec2 l, out float h, out vec3 a, out vec3 e) {
 }`,
   // ---------------------------------------------------------------- 12 มรดกราชันย์ (Legacy of the Clash King: ลานพิธีโบราณผสมเทคโนโลยี · แดงเข้ม / น้ำเงินกรมท่า / ทองโบราณ / หินดำ)
   12: /* glsl */ `
-float pit(vec2 l) { return sdR(l, uHalf + vec2(30.0, 24.0), 22.0); }
+// ขอบป้อมดาวแปดแฉก (เจ้าของโปรเจกต์ 2026-12-22: แต่ละธีมมีรูปทรงขอบของตัวเอง): กรอบครอบช่อง + แฉกป้อมข้าวหลามตัดยื่นออก 8 จุด
+// (4 มุม · กลางขอบบน/ล่าง · ปลายเส้นกลางซ้าย/ขวา) = ขอบหักเข้าออกแบบป้อมปราการรูปดาว
+#define BST 86.0
+vec2 fortC() { return uHalf + vec2(30.0, 24.0); }
+float pit(vec2 l) {
+  vec2 C = fortC(); vec2 a = abs(l); float d = sdR(l, C, 22.0);
+  d = min(d, (abs(a.x - C.x) + abs(a.y - C.y) - BST) * 0.7071);
+  d = min(d, (abs(a.x) + abs(a.y - C.y) - BST) * 0.7071);
+  d = min(d, (abs(a.x - C.x) + abs(a.y) - BST) * 0.7071);
+  return d;
+}
 vec3 agold(float n) { return mix(C3(108.0, 78.0, 34.0), C3(218.0, 180.0, 104.0), n); }
 vec3 navy(float n) { return mix(C3(12.0, 18.0, 38.0), C3(42.0, 60.0, 104.0), n); }
 const vec3 CRIM_E = vec3(0.72, 0.08, 0.12);
@@ -1701,7 +1726,7 @@ float circuit(vec2 p, float sc, float w) {
 }
 // เสาไฟพลังงานตามมุม (เสาเหลี่ยมยอดผลึกแดง)
 vec3 pylon(vec2 l) {
-  vec2 a = vec2(abs(l.x), abs(l.y)) - (uHalf + vec2(24.0, 20.0)); return vec3(sdB(a, vec2(22.0)), a);
+  vec2 a = vec2(abs(l.x), abs(l.y)) - (fortC() + vec2(BST * 0.5 + 22.0)); return vec3(sdB(a, vec2(22.0)), a);
 }
 void surf(vec2 l, out float h, out vec3 a, out vec3 e) {
   e = vec3(0.0);
@@ -1789,6 +1814,8 @@ void surf(vec2 l, out float h, out vec3 a, out vec3 e) {
       a = mix(a, dstone(0.6 + 0.25 * fl + n3 * 0.15) * (0.85 + 0.25 * sat(-col / 6.0)), pon); a = mix(a, agold(0.6), line(pr - 19.0, 1.6) * far * step(pr, 22.0) * 0.8); h = mix(h, top, pon); }
     else if (pc.w < -1.0 && far > 0.0) { vec2 fp = rot(pc.z * 6.2832) * pv; float lg = sdR(fp, vec2(64.0, 14.0), 13.0); float lon = (1.0 - smoothstep(-0.6, 0.6, lg)) * far;
       float rnd = sqrt(sat(1.0 - (fp.y / 14.0) * (fp.y / 14.0))); a = mix(a, dstone(0.5 + 0.35 * rnd) * (0.8 + 0.25 * step(0.5, fract(fp.y / 3.5))), lon); h = mix(h, 4.0 + rnd * 12.0, lon); }
+    // ลานพิธีชั้นบน (เจ้าของโปรเจกต์ 2026-12-22: ในสนามต่ำกว่านอกสนาม): ยกพื้น/เสาทั้งผืนขึ้น UP · ไม่มีหุบเหวแล้ว
+    const float UP = 46.0; h += UP;
     // ---- รอบนอก (เจ้าของโปรเจกต์: เดิมธรรมดาไป) ----
     // ร่องพลังงานแดงแผ่ออกจากลานเป็นรัศมี (ตั้งฉากกับกำแพง) ขอบทอง ความสว่างไม่เท่ากันตลอดเส้น
     // เว้นที่รอบดาบยักษ์และวงผนึก: ไม่มีร่องพลังงาน/เสามาทับ (เจ้าของโปรเจกต์: ดาบทับเสาดูแปลก)
@@ -1801,7 +1828,7 @@ void surf(vec2 l, out float h, out vec3 a, out vec3 e) {
     // แนวเสาหินใหญ่ (colonnade) ระหว่างร่องพลังงาน: เสามีร่อง หัวเสาวงทอง · บางต้นหักเหลือตอ
     float ps = (fract(sA / 96.0 + 0.5) - 0.5) * 96.0; vec2 pv2 = vec2(ps, d - 78.0); float pr2 = length(pv2); float pid = h11(floor(sA / 96.0 + 0.5) + 17.0);
     float flt = 0.5 + 0.5 * cos(atan(pv2.y, pv2.x) * 16.0); float colD = pr2 - (16.0 - flt * 1.2); float con2 = (1.0 - smoothstep(-0.6, 0.6, colD)) * step(clr, 0.01);
-    if (con2 > 0.0) { bool broke = pid > 0.72; float tp = broke ? 10.0 + (vn(pv2 * 0.4) - 0.5) * 8.0 : 30.0;
+    if (con2 > 0.0) { bool broke = pid > 0.72; float tp = broke ? UP + 8.0 + (vn(pv2 * 0.4) - 0.5) * 6.0 : UP + 22.0;
       vec3 cc = dstone(0.55 + 0.25 * flt + n3 * 0.1) * (0.85 + 0.2 * sat(-colD / 6.0)); if (!broke) { cc = mix(cc, agold(0.65 + 0.25 * n3), line(pr2 - 12.5, 2.4)); cc = mix(cc, CRIM_E, 1.0 - smoothstep(4.0, 5.0, pr2)); e += C3(230.0, 20.0, 40.0) * (1.0 - smoothstep(4.0, 5.0, pr2)) * 0.5 * con2; }
       a = mix(a, cc, con2); h = mix(h, tp, con2); }
     float shadowRing = (1.0 - smoothstep(16.0, 24.0, pr2)) * (1.0 - con2) * step(clr, 0.01); a *= 1.0 - shadowRing * 0.35;
@@ -1814,31 +1841,22 @@ void surf(vec2 l, out float h, out vec3 a, out vec3 e) {
         float core = 1.0 - smoothstep(SR * 0.12, SR * 0.14, sr); float glow = max(rg, max(rn, hx));
         a = mix(a, agold(0.6 + 0.3 * n3), glow * 0.9); a = mix(a, C3(90.0, 140.0, 255.0), core * 0.8); h += glow * 0.4;
         e += C3(50.0, 100.0, 255.0) * (glow * 0.18 + core * 0.5 + ins * 0.03); } }
-    // ขอบแท่นพิธี → หุบเหวมืดเบื้องล่าง มีสายพลังงานแดงไหลอยู่ลึก ๆ และหินลอย
-    float cliffT = smoothstep(166.0, 180.0, d + (vn(l * 0.03) - 0.5) * 16.0);
-    if (cliffT > 0.0) { vec2 wq = warp(l, 0.01, 60.0); float vein = pow(1.0 - abs(fbm(wq * 0.008 + 5.0) - 0.5) * 2.0, 10.0);
-      float mist = smoothstep(0.4, 0.8, fbm(wq * 0.004 + 9.0)); vec3 abyss = mix(navy(0.05) * 0.45 + C3(90.0, 6.0, 20.0) * mist * 0.6, C3(255.0, 40.0, 60.0), vein * 0.85); float deep = -30.0;
-      vec4 fr = voro(l / 46.0); float isl = (1.0 - smoothstep(0.24, 0.32, fr.y)) * step(0.72, fr.w) * step(200.0, d);
-      abyss = mix(abyss, dstone(0.3 + fr.z * 0.3) * (0.6 + 0.4 * smoothstep(0.0, 0.2, fr.x)), isl);
-      float rim3 = 1.0 - smoothstep(0.0, 0.4, cliffT); a = mix(a, abyss, cliffT); a = mix(a, a * 0.5, rim3 * cliffT);
-      h = mix(h, mix(deep, -12.0, isl), cliffT); e = mix(e, (C3(255.0, 30.0, 50.0) * vein * 1.0 + C3(200.0, 10.0, 30.0) * mist * 0.25) * (1.0 - isl), cliffT); }
-    float lip = smoothstep(150.0, 172.0, d) * (1.0 - cliffT); e += C3(255.0, 30.0, 50.0) * lip * 0.25;
     // ขอบลาน: กำแพงหินดำ ขอบทอง แถบพลังงานแดงเรือง (สถาปัตยกรรมขับด้วยพลังงาน)
     // ขอบลาน (ของธีมนี้เอง · เจ้าของโปรเจกต์: ห้ามเหมือนกำแพงหินก่อของดินแดนมังกร): ขั้นบันไดหินขัดเงา 3 ชั้นตรงเป๊ะ
     // ขอบขั้นแถบทอง · หน้าตั้งของขั้นมีเส้นพลังงานแดงเรืองตลอดแนว · ขั้นบนสุด = เชิงเทิน (ก้อนตั้งเว้นช่อง) ฝังผลึกแดง
     float s = along(l); float WB = 60.0;
     if (d < WB) {
       e = vec3(0.0); float TW = 20.0; float tier = floor(d / TW); float fd = d - tier * TW;
-      float top = LIFT + 10.0 - tier * 9.0;
+      float top = LIFT + 8.0 + tier * 9.0;   // ไต่ขึ้นออกด้านนอก (เดิมลดหลั่นลง)
       float pan = abs(fract(s / 64.0 + tier * 0.5) - 0.5) * 64.0; float seam = 1.0 - smoothstep(0.4, 1.4, pan);
       vec3 pc = mix(dstone(sat(0.28 + n2 * 0.3 + h11(floor(s / 64.0 + tier * 0.5) + tier * 7.0) * 0.2)), navy(0.3), step(1.0, tier) * 0.35) * (0.8 + 0.25 * smoothstep(0.0, 6.0, fd));
       pc = mix(pc, C3(10.0, 10.0, 16.0), seam * 0.8);
-      float riser = 1.0 - smoothstep(TW - 3.0, TW - 1.4, fd);             // หน้าตั้งตกลงขั้นถัดไป
-      float gEdge = line(fd - (TW - 4.0), 1.6); float rLine = line(fd - (TW - 1.6), 1.4) * step(tier, 1.5);
+      float riser = smoothstep(1.4, 3.0, fd);             // หน้าตั้งขึ้นจากขั้นล่าง (ด้านในของขั้น) หันเข้าหาลาน
+      float gEdge = line(fd - 4.0, 1.6); float rLine = line(fd - 1.6, 1.4);
       pc = mix(pc, agold(0.55 + 0.35 * n3), gEdge * 0.9); pc = mix(pc, mix(CRIM_E, C3(255.0, 110.0, 110.0), 0.35), rLine);
       float hh = top - (1.0 - riser) * 4.0 + gEdge * 0.8;
       // เชิงเทินบนขั้นในสุด: ก้อนตั้งเว้นช่อง ทุก 52 หน่วย ขอบทอง · หน้าก้อนฝังผลึกแดง
-      float mer = 0.0; if (tier < 0.5) { float ms = abs(fract(s / 52.0) - 0.5) * 52.0; mer = step(ms, 15.0) * step(4.0, fd) * step(fd, 16.0);
+      float mer = 0.0; if (tier > 1.5) { float ms = abs(fract(s / 52.0) - 0.5) * 52.0; mer = step(ms, 15.0) * step(4.0, fd) * step(fd, 16.0);
         float mb = min(15.0 - ms, min(fd - 4.0, 16.0 - fd)); float mbev = smoothstep(0.0, 3.0, mb);
         pc = mix(pc, dstone(0.5 + 0.3 * mbev + n3 * 0.1) * (0.7 + 0.3 * mbev), mer); hh = mix(hh, top + 14.0 + mbev * 2.0, mer);
         float gem = (1.0 - smoothstep(2.4, 3.4, length(vec2(ms, fd - 10.0)))) * mer; pc = mix(pc, agold(0.7), line(mb - 2.0, 1.0) * mer * 0.8); pc = mix(pc, C3(255.0, 70.0, 80.0), gem); e += C3(255.0, 30.0, 45.0) * gem * 0.9; }
@@ -1857,13 +1875,16 @@ void surf(vec2 l, out float h, out vec3 a, out vec3 e) {
       vec3 steel = mix(C3(70.0, 74.0, 86.0), C3(176.0, 182.0, 196.0), ridge * 0.8 + n3 * 0.2);
       float fuller = line(p.x, 2.4) * step(p.y, Ls * 0.2); float rune = fuller * step(0.45, fract(p.y / 11.0)) * step(0.2, h11(floor(p.y / 11.0)));
       steel = mix(steel, C3(40.0, 40.0, 50.0), fuller * 0.6); steel = mix(steel, C3(255.0, 70.0, 80.0), rune); e += C3(230.0, 20.0, 40.0) * rune * 0.6 * bon;
-      a = mix(a, steel, bon); h = mix(h, 8.0 + ridge * 8.0, bon);
-      float gon = 1.0 - smoothstep(-0.5, 0.5, guard); a = mix(a, agold(0.5 + 0.4 * sat(-guard / 6.0)), gon); a = mix(a, CRIM_E * 0.9, (1.0 - smoothstep(4.5, 5.5, length(p - vec2(0.0, -Ls - 6.0)))) * gon); h = mix(h, 18.0 + sat(-guard / 5.0) * 4.0, gon);
-      float gpn = 1.0 - smoothstep(-0.5, 0.5, grip); a = mix(a, mix(C3(60.0, 14.0, 18.0), C3(130.0, 34.0, 36.0), step(0.5, fract((p.y + p.x * 0.6) / 5.0))), gpn); h = mix(h, 14.0, gpn);
+      a = mix(a, steel, bon); h = mix(h, UP + 8.0 + ridge * 8.0, bon);
+      float gon = 1.0 - smoothstep(-0.5, 0.5, guard); a = mix(a, agold(0.5 + 0.4 * sat(-guard / 6.0)), gon); a = mix(a, CRIM_E * 0.9, (1.0 - smoothstep(4.5, 5.5, length(p - vec2(0.0, -Ls - 6.0)))) * gon); h = mix(h, UP + 18.0 + sat(-guard / 5.0) * 4.0, gon);
+      float gpn = 1.0 - smoothstep(-0.5, 0.5, grip); a = mix(a, mix(C3(60.0, 14.0, 18.0), C3(130.0, 34.0, 36.0), step(0.5, fract((p.y + p.x * 0.6) / 5.0))), gpn); h = mix(h, UP + 14.0, gpn);
       float pon = 1.0 - smoothstep(-0.5, 0.5, pom); float pg = 1.0 - smoothstep(-0.5, 0.5, length(p - vec2(0.0, -Ls - 64.0)) - 5.0);
-      a = mix(a, agold(0.7), pon); a = mix(a, C3(255.0, 80.0, 90.0), pg); e += C3(230.0, 20.0, 40.0) * pg * 0.7; h = mix(h, 18.0 + pg * 3.0, pon);
+      a = mix(a, agold(0.7), pon); a = mix(a, C3(255.0, 80.0, 90.0), pg); e += C3(230.0, 20.0, 40.0) * pg * 0.7; h = mix(h, UP + 18.0 + pg * 3.0, pon);
       e *= 1.0; }
   }
+  // ริมภาพ (ไม่ลาดลง): แถบริมภาพเป็นพื้นหินเรียบสูงเท่าลานชั้นบน · ส่วนที่ฉายเลยขอบยืดจากแถวริมสุด = พื้นราบต่อไป (ในเกมอยู่นอกจอ)
+  if (!I) { vec2 eu = min(vUv, 1.0 - vUv) * uSpan / uS; float eb = min(eu.x, eu.y); float fe = smoothstep(8.0, 34.0, eb);
+    h = mix(50.0, h, fe); a = mix(dstone(0.3 + 0.1 * n3), a, fe); e *= fe; }
   // เสาพลังงานตามมุม: เสาเหลี่ยมยอดปิรามิด ขอบทอง ยอดผลึกแดงเรือง
   vec3 py = pylon(l); if (py.x < 0.0 && zd > 2.0) { vec2 p = py.yz; float m = max(abs(p.x), abs(p.y)); float t = 1.0 - m / 22.0;
     a = dstone(0.35 + t * 0.4 + n3 * 0.1) * (0.75 + 0.3 * step(abs(p.x), abs(p.y))); h = LIFT + 34.0 + t * 30.0;
@@ -1872,10 +1893,10 @@ void surf(vec2 l, out float h, out vec3 a, out vec3 e) {
 }`,
   // ---------------------------------------------------------------- 13 มิติภาพลวงตา (Mirage Dimension: ท้องฟ้าความฝันพาสเทล ลานกระจกเงินสีรุ้ง ผลึกปริซึมแตกตัวลอยหาย · ของลอย = arenaProps.ts)
   13: /* glsl */ `
-float pit(vec2 l) {
-  float d = sdR(l, uHalf + vec2(30.0, 24.0), 36.0);
-  return min(d, sdR(l - vec2(0.0, uHalf.y + 18.0), vec2(uHalf.x * 0.3, 40.0), 26.0));
-}
+// ขอบแอ่งกระจกหกเหลี่ยม (เจ้าของโปรเจกต์ 2026-12-22: แต่ละธีมมีรูปทรงขอบของตัวเอง): ขอบบน/ล่างตรง · ปลายซ้าย/ขวาแหลม ผ่านมุมช่องข้าง
+// + รอยหยักผลึกแตกตามขอบ (voronoi) · hexD = หกเหลี่ยมเรียบ (ใช้วัดระยะชั้นนอก)
+float hexD(vec2 l) { vec2 a = abs(l); float W = 0.866 * (uHalf.x + 30.0) + 0.5 * (uHalf.y + 26.0); return max(a.y - (uHalf.y + 34.0), a.x * 0.866 + a.y * 0.5 - W); }
+float pit(vec2 l) { float d = hexD(l); vec4 v = voro(l / 26.0); return d + (v.z - 0.5) * 10.0 * smoothstep(-30.0, 0.0, d); }
 #define MCY C3(110.0, 232.0, 255.0)
 #define MVI C3(176.0, 132.0, 255.0)
 vec3 msil(float n) { return mix(C3(150.0, 160.0, 200.0), C3(232.0, 236.0, 252.0), sat(n)); }
@@ -1960,30 +1981,70 @@ void surf(vec2 l, out float h, out vec3 a, out vec3 e) {
       h = mix(h, LIFT + base + upz * 5.0 - dk * 1.5 + gd * 0.5 - ck * 2.0 - smoothstep(-2.5, 0.0, zd) * 1.4 + n3 * 0.3, in_); a *= mix(1.0, 0.75, (1.0 - in_) * smoothstep(9.0, 0.0, zd));
     }
   } else {
-    // ท้องฟ้าความฝันใต้ลาน (ลานลอย)
-    a = dream(l, em); e = em; h = 0.0;
-    // ขอบลาน (เอกลักษณ์ของธีมนี้): แท่งผลึกปริซึมสูงต่ำไม่เท่ากันเรียงชิด → ยิ่งห่างลานยิ่งแตกเป็นก้อนเล็กกระจายลอยหาย
-    float s = along(l); float WB = 90.0;
-    if (d < WB) {
-      float k = sat(d / WB); vec2 pq = vec2(s / mix(16.0, 26.0, k), d / 14.0); vec4 pv = voro(pq + vec2(0.0, 0.0)); float ed = pv.x;
-      float keep = 1.0 - smoothstep(0.35, 0.95, k + (pv.z - 0.5) * 0.5);                     // แตกตัวหายออกด้านนอก
-      float bev = smoothstep(0.02, 0.22, ed);
-      vec3 pc = mix(mix(C3(200.0, 214.0, 245.0), C3(250.0, 252.0, 255.0), bev), irid(pv.z + k * 0.6) * 0.55 + 0.45, 0.35) * (0.75 + 0.25 * bev);
-      pc = mix(pc, mix(MCY, MVI, pv.w), (1.0 - bev) * 0.6);
-      float ph = LIFT + 10.0 - k * 30.0 + pv.w * 14.0 * (1.0 - k * 0.5) + bev * 4.0;
-      float on = keep * smoothstep(0.02, 0.05, ed + 0.04);
-      a = mix(a, pc, on); h = mix(h, max(ph, 2.0), on); e = mix(e, mix(MCY, MVI, pv.w) * ((1.0 - bev) * 0.45 + 0.08), on);
-      float trim = line(d - 2.0, 2.2); a = mix(a, msil(0.9), trim * 0.9); e += MCY * trim * 0.3;
+    // นอกแอ่ง (ในสนามต่ำกว่านอกสนาม): แนวแท่งผลึกปริซึมสูงล้อมรอบ (0–34) → ที่ราบผลึกมุกสูงกว่าลาน (34+) มีกอผลึกใหญ่ · รอยแตกเผยแสงท้องฟ้าความฝัน
+    const float PLAT = 44.0;
+    // รอบนอก (เจ้าของโปรเจกต์ 2026-12-22: "รอบนอกยังว่าง" · รอบ 3: กระจกใส): แผ่นกระจกหกเหลี่ยมใสสีรุ้งลอยเป็นขั้นไต่ขึ้นสู่ท้องฟ้า
+    // เห็นท้องฟ้าความฝันทะลุผ่านแผ่น (สีแผ่น = ท้องฟ้าใต้แผ่น + เหลือบรุ้ง) ขอบบางสว่าง · ยิ่งห่างแอ่งยิ่งสูง
+    vec3 rem; vec3 sky = dream(l * 0.7 + 40.0, rem);
+    a = sky * 0.72; h = LIFT + 6.0; e = rem * 0.8;
+    vec2 hq = l / 30.0; vec2 hr = vec2(1.0, 1.7320508); vec2 ha = mod(hq, hr) - hr * 0.5, hb = mod(hq - hr * 0.5, hr) - hr * 0.5; vec2 hg = dot(ha, ha) < dot(hb, hb) ? ha : hb; vec2 hid = hq - hg;
+    float hx = max(abs(hg.x) * 0.5 + abs(hg.y) * 0.866, abs(hg.x)); float r1 = h21(floor(hid * 2.0 + 0.5) + 7.0), r2 = h21(floor(hid * 2.0 + 0.5) + 19.0);
+    float cd = pit(hid * 30.0);
+    float tile = (1.0 - smoothstep(0.40, 0.43, hx)) * step(0.12, r1) * smoothstep(60.0, 80.0, cd);
+    if (tile > 0.0) {
+      float edge = 1.0 - smoothstep(0.035, 0.07, 0.43 - hx);
+      vec3 tc = sky * 1.08 + irid(r2 + hx * 0.8 + n2 * 0.3) * 0.22 + vec3(0.05);
+      tc = mix(tc, mix(vec3(1.0), irid(r2 * 2.0 + 0.2), 0.3), edge * 0.85);
+      a = mix(a, tc, tile); h = mix(h, PLAT - 6.0 + min(cd - 60.0, 120.0) * 0.12 + r1 * 10.0 + edge * 0.8, tile);
+      e = mix(e, rem * 0.6 + irid(r2 + 0.1) * edge * 0.35 + mix(MCY, MVI, r2) * 0.05, tile);
     }
-    // แสงเรืองใต้ลานลอย
-    e += mix(MCY, MVI, 0.5) * smoothstep(120.0, 40.0, d) * 0.12;
+    // กรอบกระจกซ้อนมิติ (รอบ 3: ใสจริง): กรอบหกเหลี่ยม 4 ชั้นหมุนเหลื่อมกัน แต่ละกรอบเป็นบันไดไม่รู้จบ 16 ขั้น (กรอบติดกันไต่สวนทิศ)
+    // เนื้อกรอบ = กระจกใส เห็นท้องฟ้าด้านล่างทะลุ + เหลือบรุ้ง · ขอบเงินบางสว่างเหลือบสีรุ้งตามมุม · รอยต่อขั้นเป็นเส้นแสง
+    // พื้นระหว่างกรอบ = กระจกเงา มีเงาสะท้อนกลับหัวของขอบกรอบ (จาง ๆ เลื่อนออกด้านนอก)
+    if (d < 76.0) {
+      vec3 gem2; vec3 gsky = dream(vec2(l.x, -l.y) * 0.6 + 120.0, gem2);
+      float gapOn = 1.0 - smoothstep(68.0, 76.0, d);
+      a = mix(a, gsky * 0.82, gapOn); h = mix(h, LIFT + 6.0, gapOn); e = mix(e, gem2 * 0.8, gapOn);
+      float shade = 0.0, refl = 0.0; vec3 reflC = vec3(0.0);
+      for (int k = 0; k < 4; k++) {
+        float fk = float(k); float ang = (fk - 1.5) * 0.035 * (mod(fk, 2.0) < 0.5 ? 1.0 : -1.0);
+        vec2 rl = rot(ang) * l; float dk = hexD(rl) - (11.0 + fk * 17.0);
+        float an = atan(rl.y, rl.x) / 6.2831853 + 0.5;
+        // เงาสะท้อนกลับหัว: ขอบกรอบปรากฏซ้ำจาง ๆ เลื่อนออกด้านนอก 9 หน่วย
+        float rd = abs(dk - 9.0); float rr2 = (1.0 - smoothstep(5.6, 7.4, rd)) * (1.0 - (1.0 - smoothstep(4.0, 5.6, rd)));
+        refl = max(refl, rr2); reflC = irid(an * 3.0 + fk * 0.2) * 0.6 + 0.4;
+        shade = max(shade, (1.0 - smoothstep(0.0, 8.0, dk - 7.0)) * step(7.0, dk) * 0.35);
+        float band = 1.0 - smoothstep(6.8, 7.8, abs(dk));
+        if (band > 0.0) {
+          float dir = mod(fk, 2.0) < 0.5 ? 1.0 : -1.0; float u = fract(an * dir + fk * 0.13);
+          float stepI = floor(u * 16.0); float sf = fract(u * 16.0); float seam = 1.0 - smoothstep(0.0, 0.05, sf);
+          float rim = (1.0 - smoothstep(0.9, 2.0, 7.0 - abs(dk))) * band;                   // ขอบบางสองข้าง
+          vec3 under; vec3 below = dream(l * 0.7 + 40.0 + vec2(0.0, 18.0), under);            // ท้องฟ้าใต้กรอบ (เห็นทะลุ)
+          vec3 glass = below * 1.12 + irid(an * 2.0 + fk * 0.25 + stepI / 16.0) * 0.18 + vec3(0.06, 0.07, 0.1);
+          vec3 rimC = mix(vec3(1.0), irid(an * 4.0 + fk * 0.3), 0.4);
+          vec3 fc = mix(glass, rimC, rim); fc = mix(fc, vec3(1.0), seam * 0.75);
+          float base = LIFT + 12.0 + fk * 8.0 + stepI * 1.1;
+          a = mix(a, fc, band); h = mix(h, base + rim * 2.5 + seam * 0.4, band);
+          e = mix(e, under * 0.5 + rimC * rim * 0.45 + vec3(1.0) * seam * 0.4 + mix(MCY, MVI, fk / 3.0) * 0.06, band);
+          shade = 0.0; refl = 0.0;
+        }
+      }
+      a *= 1.0 - shade * gapOn; a = mix(a, reflC, refl * 0.35 * gapOn); e += reflC * refl * 0.12 * gapOn;
+      float trim = line(d - 1.0, 2.0); a = mix(a, msil(0.9), trim * 0.9); e += MCY * trim * 0.3;
+    }
+    // ริมภาพ (ไม่ลาดลง): แถบริมภาพเป็นที่ราบผลึกมุกเรียบ · ส่วนที่ฉายเลยขอบยืดจากแถวริมสุด = พื้นราบต่อไป (ในเกมอยู่นอกจอ)
+    { vec2 eu = min(vUv, 1.0 - vUv) * uSpan / uS; float eb = min(eu.x, eu.y); float fe = smoothstep(8.0, 34.0, eb);
+      h = mix(PLAT + 2.0, h, fe); a = mix(msil(0.6 + 0.2 * n3), a, fe); e *= fe; }
   }
 }`,
   // ---------------------------------------------------------------- 14 เมืองดิสโทเปีย (Dystopian City: เมืองเปียกฝนยามค่ำ คอนกรีตเปียก แอ่งน้ำสะท้อนนีออนแดง/ม่วง · แบริเออร์แตกเหล็กเส้นโผล่ · ตึกสูง · ของลอย = โดรน arenaProps.ts)
   14: /* glsl */ `
+// ขอบหลุมระเบิดกลางเมือง (เจ้าของโปรเจกต์ 2026-12-22: แต่ละธีมมีรูปทรงขอบของตัวเอง): รูปทรงอิสระหักเหลี่ยมแบบคอนกรีตแตก
+// = min(กรอบครอบช่อง, ก้อนหลุม + noise ความถี่ต่ำ + เหลี่ยมจาก voronoi) · ช่องอยู่ในลานเสมอ
 float pit(vec2 l) {
-  float d = sdB(l, uHalf + vec2(30.0, 22.0)) - 4.0;
-  return min(d, sdB(l - vec2(0.0, uHalf.y + 18.0), vec2(uHalf.x * 0.28, 40.0)) - 4.0);
+  float core = sdB(l, uHalf + vec2(26.0, 20.0)) - 4.0;
+  float blob = sdR(l, uHalf + vec2(84.0, 66.0), 120.0) + (fbm(l * 0.007 + 8.0) - 0.5) * 80.0 + (voro(l / 46.0).z - 0.5) * 22.0;
+  return min(core, blob);
 }
 #define DCR C3(255.0, 40.0, 70.0)
 #define DVI C3(150.0, 60.0, 255.0)
@@ -2065,46 +2126,51 @@ void surf(vec2 l, out float h, out vec3 a, out vec3 e) {
       h = mix(h, base + upz * 5.0 - dk * 1.5 + gd * 0.5 - ck * 2.0 - smoothstep(-2.5, 0.0, zd) * 1.4 + n3 * 0.3, in_); a *= mix(1.0, 0.7, (1.0 - in_) * smoothstep(9.0, 0.0, zd));
     }
   } else {
-    // ถนนเปียกระหว่างตึก
-    a = conc(0.15 + 0.2 * n2) * (0.8 + 0.3 * n3); h = 0.0;
+    // นอกหลุม (ในสนามต่ำกว่านอกสนาม): ผนังหลุม = แผ่นคอนกรีตแตกยกตัวเอียงขึ้นเป็นสันปากหลุม (0–40) → ระดับถนนเมือง ST (สูงกว่าลาน)
+    const float ST = 34.0;   // ระดับถนน = สันปากหลุม (เจ้าของโปรเจกต์ 2026-12-22: ยกพื้นนอกหลุมให้เท่าขอบสนาม)
+    // ถนนเปียก: แอ่งน้ำสะท้อนนีออน · รอยร้าวแตกแผ่ออกจากหลุม
+    a = conc(0.15 + 0.2 * n2) * (0.8 + 0.3 * n3); h = ST;
     float pm = puddle(l + 77.0, ref); a = mix(a, C3(6.0, 6.0, 12.0) + ref * 0.55, pm * 0.85); e += ref * 0.4;
-    // ตึกสูง: หลังคาคอนกรีต ขอบหลังคา เครื่องปรับอากาศ เสาอากาศไฟแดง · บางตึกหลังคาพังเห็นโครงเหล็ก · ป้ายนีออนม่วง/แดงที่ขอบตึก
+    vec4 cr = voro(warp(l, 0.02, 10.0) / 34.0); float crk = (1.0 - smoothstep(0.01, 0.04, cr.x)) * (1.0 - smoothstep(40.0, 140.0, d)); a = mix(a, C3(8.0, 7.0, 10.0), crk * 0.8); h -= crk * 2.0;
+    // ตึกสูง: หลังคาคอนกรีต ขอบหลังคา เครื่องปรับอากาศ เสาอากาศไฟแดง · บางตึกหลังคาพังเห็นโครงเหล็ก · ป้ายนีออน
     vec2 tp; vec4 tw = tower(l, tp);
     if (tw.x < 0.0 && d > 90.0) {
-      float H = tw.y; float edgeR = 1.0 - smoothstep(2.0, 5.0, -tw.x);
+      float H = max(tw.y, ST + 14.0); float edgeR = 1.0 - smoothstep(2.0, 5.0, -tw.x);
       vec3 roof = conc(0.3 + 0.25 * tw.z + n3 * 0.2) * (0.75 + 0.25 * vn(tp * 0.1));
       vec2 ac = mod(tp + 8.0, 22.0) - 11.0; float acb = step(max(abs(ac.x), abs(ac.y)), 5.0) * step(0.55, h21(floor((tp + 8.0) / 22.0) + tw.z * 9.0)) * step(-tw.x, 40.0) * step(6.0, -tw.x);
       roof = mix(roof, steel(0.5), acb); float hh = H + acb * 4.0 + edgeR * 2.0;
-      if (tw.w > 0.82) { vec4 rv = voro(tp / 9.0); float hole = smoothstep(0.55, 0.65, fbm(tp * 0.04 + tw.z * 20.0)); float girder = line(fract(tp.x / 14.0) - 0.5, 0.12) * hole; roof = mix(roof, C3(10.0, 8.0, 12.0), hole * 0.85); roof = mix(roof, C3(70.0, 46.0, 40.0), girder); hh -= hole * (12.0 - girder * 10.0); }
       roof = mix(roof, conc(0.55), edgeR);
       float ant = (1.0 - smoothstep(1.2, 2.4, length(tp - vec2(10.0, -8.0) * (tw.z - 0.5) * 3.0))) * step(0.4, tw.z); roof = mix(roof, C3(255.0, 40.0, 60.0), ant); hh += ant * 14.0; e = DCR * ant * 1.2;
-      a = roof; h = hh;
+      a = roof; h = min(hh, 71.0);
     } else if (tw.x < 6.0 && d > 90.0) {
-      // ป้ายนีออนเรืองบนผนังตึก (เห็นเป็นแถบที่ฐาน) + เงาตึก
       float sign2 = step(0.55, h21(floor(tp / 18.0) + tw.z)) * (1.0 - smoothstep(0.0, 6.0, tw.x)); vec3 nc = mix(DVI, DCR, step(0.5, tw.z));
       a = mix(a, nc, sign2 * 0.8); e += nc * sign2 * 0.7; a *= 0.6;
     }
-    // ขอบลาน (เอกลักษณ์ของธีมนี้): แบริเออร์คอนกรีตต่อกันเป็นท่อน บางท่อนแตก/ล้ม เหล็กเส้นโผล่ · รั้วตาข่าย + เสาไฟเตือนแดง
+    // รั้วตาข่าย + เสาไฟเตือนแดงทุก 88 บนถนนรอบปากหลุม
     float s = along(l);
-    if (d < 70.0) {
-      float BL = 44.0; float bi = floor(s / BL); float fs = s - bi * BL; float bid = h11(bi * 3.3 + 1.0); float gone = step(0.86, bid); float tilt2 = step(0.7, bid) * (1.0 - gone);
-      float bw = 22.0; float bd = d - 2.0; float inB = step(0.0, bd) * step(bd, bw) * step(2.0, fs) * step(fs, BL - 2.0) * (1.0 - gone);
-      if (inB > 0.0) {
-        float prof = 1.0 - abs(bd / bw - 0.5) * 2.0; float bev = smoothstep(0.0, 3.0, min(fs - 2.0, BL - 2.0 - fs));
-        float chip = smoothstep(0.62, 0.72, fbm(vec2(s, d) * 0.09 + bid * 30.0));
-        vec3 bc = conc(0.5 + 0.2 * n3) * (0.6 + 0.4 * prof) * (0.7 + 0.3 * bev); bc = mix(bc, C3(110.0, 26.0, 40.0), step(0.5, fract(s / 10.0)) * line(bd - 4.0, 2.5) * 0.7);
-        bc = mix(bc, C3(18.0, 16.0, 20.0), chip * 0.8);
-        float hb = 2.0 + 16.0 * pow(prof, 0.6) * bev * (1.0 - tilt2 * 0.55) - chip * 6.0;
-        a = bc; h = hb;
-        float rebar = line(fract(s / 5.0) - 0.5, 0.18) * chip * step(0.3, bid); a = mix(a, C3(90.0, 46.0, 30.0), rebar); h += rebar * 8.0;
-      } else if (gone > 0.5 && d < 26.0) { vec4 rv = voro(vec2(s, d) / 6.0); float rub = smoothstep(0.1, 0.3, rv.x); a = conc(0.3 + rv.z * 0.4) * (0.5 + 0.5 * rub); h = 3.0 + rv.w * 6.0 * rub; }
-      // รั้วตาข่าย (เตี้ย ทอดเงา) + เสาไฟเตือนแดงทุก 88
-      float fd2 = abs(d - 34.0); float mesh = max(line(fract((s + d) / 5.0) - 0.5, 0.12), line(fract((s - d) / 5.0) - 0.5, 0.12)) * step(fd2, 1.5);
-      a = mix(a, steel(0.4), mesh * 0.7); h = max(h, mesh * 12.0);
-      float ps = (fract(s / 88.0) - 0.5) * 88.0; float post = 1.0 - smoothstep(1.4, 2.4, length(vec2(ps, d - 34.0))); float lamp = 1.0 - smoothstep(0.0, 1.6, length(vec2(ps, d - 34.0)));
-      a = mix(a, steel(0.3), post); h = max(h, post * 26.0); a = mix(a, DCR, lamp); e += DCR * (lamp * 1.4 + exp(-dot(vec2(ps, d - 34.0), vec2(ps, d - 34.0)) / 300.0) * 0.25);
-      float trim = line(d - 1.0, 2.0); a = mix(a, steel(0.6), trim * 0.8);
+    { float fd2 = abs(d - 54.0); float mesh = max(line(fract((s + d) / 5.0) - 0.5, 0.12), line(fract((s - d) / 5.0) - 0.5, 0.12)) * step(fd2, 1.5) * step(0.25, h11(floor(s / 60.0) + 4.0));
+      a = mix(a, steel(0.4), mesh * 0.7); h = max(h, ST + mesh * 12.0);
+      float ps = (fract(s / 88.0) - 0.5) * 88.0; vec2 pq = vec2(ps, d - 54.0); float post = 1.0 - smoothstep(1.4, 2.4, length(pq)); float lamp = 1.0 - smoothstep(0.0, 1.6, length(pq));
+      a = mix(a, steel(0.3), post); h = max(h, ST + post * 26.0); a = mix(a, DCR, lamp); e += DCR * (lamp * 1.4 + exp(-dot(pq, pq) / 300.0) * 0.25); }
+    // ผนังหลุม: แผ่นคอนกรีตแตกเป็นก้อน ยกตัวเอียงขึ้นตามระยะ → สันปากหลุมสูงกว่าถนน · ร่องระหว่างก้อนลึกมืด บางร่องเรืองแดง (ไฟยังคุ) · เหล็กเส้นโผล่ที่ขอบก้อน · เขม่าไหม้ด้านในหลุม
+    if (d < 46.0) {
+      vec4 sv = voro(warp(l, 0.025, 6.0) / 21.0); float k = sat(d / 36.0); float gap = 1.0 - smoothstep(0.02, 0.07, sv.x);
+      float lift = mix(5.0, ST, pow(k, 0.85)) + (sv.w - 0.5) * 9.0 + smoothstep(0.05, 0.4, sv.x) * 3.0;   // ก้อนยกเอียง: กลางก้อนนูน
+      vec3 sc = conc(0.32 + sv.z * 0.35 + n3 * 0.2) * (0.65 + 0.35 * smoothstep(0.02, 0.25, sv.x));
+      sc = mix(sc, C3(18.0, 14.0, 16.0), (1.0 - k) * 0.55);                                                     // เขม่าไหม้ใกล้ก้นหลุม
+      float paint = step(0.94, sv.z) * line(fract((l.x + l.y) / 9.0) - 0.5, 0.25) * step(0.1, sv.x);           // เศษเส้นจราจรเหลืองบนแผ่นถนนที่ยกขึ้น
+      sc = mix(sc, C3(170.0, 150.0, 60.0) * 0.7, paint * 0.5);
+      float rb = line(fract(atan(l.y, l.x) * 40.0) - 0.5, 0.2) * (1.0 - smoothstep(0.02, 0.06, sv.x)) * step(0.5, sv.w);   // เหล็กเส้นโผล่ตามรอยแตก
+      vec3 wc = mix(sc, C3(8.0, 6.0, 8.0), gap * 0.85); wc = mix(wc, C3(110.0, 56.0, 34.0), rb);
+      float wh = lift - gap * 10.0 + rb * 7.0;
+      float hot = gap * step(0.72, sv.z) * (1.0 - k * 0.5);
+      float blend = 1.0 - smoothstep(38.0, 46.0, d + (sv.w - 0.5) * 6.0);                                        // ขอบปากหลุมหยักต่อกับถนน
+      a = mix(a, wc, blend); h = mix(h, wh, blend); e = mix(e, DCR * hot * 0.55 + C3(255.0, 120.0, 40.0) * hot * 0.2, blend);
+      float trim = line(d - 1.0, 2.0); a = mix(a, steel(0.6), trim * 0.6);
     }
+    // ริมภาพ (ไม่ลาดลง): แถบริมภาพเป็นถนนเรียบ · ส่วนที่ฉายเลยขอบยืดจากแถวริมสุด = พื้นราบต่อไป (ในเกมอยู่นอกจอ)
+    { vec2 eu = min(vUv, 1.0 - vUv) * uSpan / uS; float eb = min(eu.x, eu.y); float fe = smoothstep(8.0, 34.0, eb);
+      h = mix(ST, h, fe); a = mix(conc(0.18 + 0.1 * n3), a, fe); e *= fe; }
   }
 }`,
 };
@@ -2153,7 +2219,7 @@ void main() {
  * ของสูงกว่านี้เลื่อนขึ้น / ต่ำกว่า (ห้วงอวกาศ ทะเลลาวา เหว) เลื่อนลง · ใช้ใน SHADE_FRAG และ arenaProps.ts
  */
 export function arenaRef(shader: number): number {
-  return shader === 9 || shader === 11 || shader === 12 || shader === 13 ? 31 : shader === 10 || shader === 6 || shader === 7 ? 16 : 9;
+  return shader === 9 || shader === 11 || shader === 12 || shader === 13 ? 31 : shader === 10 || shader === 6 || shader === 7 || shader === 8 ? 16 : 9;
 }
 
 const SHADE_FRAG = /* glsl */ `${COMMON}
@@ -2411,6 +2477,17 @@ export async function bakeArena(THREE: typeof THREE_NS, renderer: THREE_NS.WebGL
       const dt = performance.now() - t0;
       if (dt > 24) band = Math.max(1 / 24, band / 2);
       else if (dt < 18) band = Math.min(patch ? 1 / 4 : 1 / 3, band * 1.3);
+    }
+    // ภาพย่อ (mipmap) สร้างเองหลังวาดครบทุกแถบ: ให้ three สร้างตอนแถบสุดท้าย (scissor) = การ์ดจอมือถือบางรุ่น (Mali · vivo V60 Lite)
+    // ได้ภาพย่อดำทั้งแผ่น → ความละเอียดแคนวาสลดลง (gfx resScale) = พื้นสนามมืดเหลือแถบสว่างแถบเดียว (ผู้เล่นเห็น "แถบดำ" · 2026-12-23)
+    if (target.texture.generateMipmaps && !whole) {
+      const gl = renderer.getContext();
+      const wt = (renderer.properties.get(target.texture) as { __webglTexture?: WebGLTexture }).__webglTexture;
+      if (wt) {
+        renderer.state.bindTexture(gl.TEXTURE_2D, wt);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        renderer.state.unbindTexture();
+      }
     }
     return true;
   };

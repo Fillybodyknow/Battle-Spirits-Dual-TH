@@ -11,3 +11,7 @@ assets/sounds/sound_effect/
 
 # บอทอ่าน Forum ของ Discord: Token + โพสต์ของผู้เล่น (ห้าม commit)
 .discord/
+
+# ภาพอ้างอิงสนามจาก Master Duel (เกมอื่น) ห้าม commit
+docs/plans/battle-field-my-style/field_ref/
+docs/plans/battle-field-my-style/ref/

@@ -3007,12 +3007,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       // คิชูด็อก: จั่วตั้งแต่ 2 ใบในครั้งเดียวโดยเอฟเฟกต์ → การ์ดบนสนามและในมือทั้งหมดของฝ่ายนี้ไปใต้สุดเด็ค
       // การ์ดที่รอ (待機状態 · ถูกทำลายในเอฟเฟกต์เดียวกัน เช่น ชิฟฟอนทำลายแล้วจั่ว) ใช้ได้เฉพาะเอฟเฟกต์ที่เกี่ยวกับการถูกทำลาย/ออกจากสนาม
       // = คิชูด็อกที่รอไม่ทำงาน (กฎทางการ Ver.17.0 「待機状態の統一」 · ผู้เล่นรายงาน 86.11.1)
-      const punishers = n >= 2 && multiDrawPunished(s, db) ? staticSources(s, db, PLAYERS, 'multiDrawPunish').filter((x) => !s.cards[x.cardId]?.waiting) : [];
-      if (punishers.length > 0) {
-        emitStatic(ctx, punishers);
-        massToDeckBottom(ctx, me, punishers.map((x) => x.cardId));
-        return;
-      }
+      if (punishMultiDraw(ctx, n, me)) return;
       // "เมื่อมือของคู่แข่งเพิ่มขึ้นโดยเอฟเฟกต์" ตรวจรวมที่ noteHandGains (ทุกทางที่การ์ดขึ้นมือ ไม่ใช่แค่การจั่ว)
       return;
     }
@@ -4534,7 +4529,9 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       }
       // "การ์ดบนมือคู่แข่ง" ไม่นับการ์ดที่วางแสดงนอกมือ (กติกา 14 ข้อ 1 · ผู้เล่นรายงาน: เท็ปโปนานะฟุชิ นับนอกมือด้วย)
       const n = handCards(s, opp).length;
+      const hb = p.hand.length;
       if (!gainLocked(ctx, item.sourceId)) for (let i = 0; i < n; i++) drawCard(ctx, me, true);
+      if (punishMultiDraw(ctx, p.hand.length - hb, me)) return;
       for (const id of thrown) offerSummonOnDiscard(ctx, item, id);
       return;
     }
@@ -6266,7 +6263,10 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         s.players[opp].trashCards.push(id);
         emit(ctx, { type: 'discarded', player: opp, cardId: id });
       }
+      const hb = s.players[opp].hand.length;
       if (!gainLocked(ctx, item.sourceId)) for (let i = 0; i < step.draw; i++) drawCard(ctx, opp, true);
+      // คิชูด็อก: คู่แข่งจั่ว 2 ใบโดยเอฟเฟกต์ของเรา = "ฝ่ายที่เอฟเฟกต์นั้นทำงาน" คือเรา (Forum 2026-12-22: เมียวโอสยบมาร Catalyze)
+      punishMultiDraw(ctx, s.players[opp].hand.length - hb, me);
       return;
     }
 
@@ -11935,6 +11935,18 @@ function kagemusha(ctx: Ctx, cur: QueuedEffect, step: Step, pick: string, fromEx
 }
 
 /** คิชูด็อก: การ์ดบนสนาม (รวมเบรฟ) และในมือทั้งหมดของผู้เล่นนี้ไปใต้สุดเด็ค (Core บนการ์ดกลับรีเสิร์ฟ) */
+/** คิชูด็อก: จั่วตั้งแต่ 2 ใบในครั้งเดียวโดยเอฟเฟกต์ → การ์ดบนสนามและในมือทั้งหมดของฝ่ายที่เอฟเฟกต์นั้นทำงาน (side) ไปใต้สุดเด็ค
+ * การ์ดที่รอ (待機状態 · ถูกทำลายในเอฟเฟกต์เดียวกัน เช่น ชิฟฟอนทำลายแล้วจั่ว) ใช้ได้เฉพาะเอฟเฟกต์ที่เกี่ยวกับการถูกทำลาย/ออกจากสนาม
+ * = คิชูด็อกที่รอไม่ทำงาน (กฎทางการ Ver.17.0 「待機状態の統一」 · ผู้เล่นรายงาน 86.11.1) · ทุกทางที่จั่วด้วยเอฟเฟกต์ต้องเรียกตัวนี้ · คืน true ถ้าเกิดผล */
+function punishMultiDraw(ctx: Ctx, drawn: number, side: PlayerId): boolean {
+  const { s, db } = ctx;
+  const punishers = drawn >= 2 && multiDrawPunished(s, db) ? staticSources(s, db, PLAYERS, 'multiDrawPunish').filter((x) => !s.cards[x.cardId]?.waiting) : [];
+  if (punishers.length === 0) return false;
+  emitStatic(ctx, punishers);
+  massToDeckBottom(ctx, side, punishers.map((x) => x.cardId));
+  return true;
+}
+
 function massToDeckBottom(ctx: Ctx, player: PlayerId, sources: string[] = []): void {
   const { s, db } = ctx;
   const p = s.players[player];

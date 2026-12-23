@@ -462,6 +462,9 @@ export function destroy(ctx: Ctx, cardId: string, by?: PlayerId, bySource?: stri
 
 /** ไลฟ์ไปรีเสิร์ฟของเจ้าของ; คืน true ถ้าไลฟ์หมดแล้วจบเกม */
 export function loseLife(ctx: Ctx, player: PlayerId, amount: number, winner: PlayerId, to: 'reserve' | 'trash' | 'void' = 'reserve', attack = false, opts: { selfOnly?: boolean; /** BS26 ควีนไนท์แมร์ */ noBurst?: boolean; /** การ์ดต้นเหตุ (เอฟเฟกต์ ไม่ใช่การโจมตี) */ bySource?: string } = {}): boolean {
+  // ผู้ที่ไลฟ์เป็น 0 แพ้เสมอ: เอฟเฟกต์ที่ "คู่แข่ง" ถูกเปลี่ยนเป็น "เรา" (BS26 อิลลูชันมิเรอร์) ส่งผู้ชนะ = ผู้ควบคุมเอฟเฟกต์ = ผู้เสียไลฟ์เอง
+  // (Forum 2026-12-22: ลีฟ-ซีดรา U Trigger ฮิตโดนมิเรอร์ ไลฟ์เจ้าของอัลติเมทหมด แต่เจ้าของอัลติเมทชนะ)
+  if (winner === player) winner = opponentOf(player);
   // SD20 โลการ์ด: เอฟเฟกต์ของอัลติเมทคู่แข่งทำให้ไลฟ์ลดรวมได้ไม่เกิน 1 ต่อเทิร์น
   const src = opts.bySource ? ctx.s.cards[opts.bySource] : undefined;
   const ultCap =
@@ -557,6 +560,7 @@ export function loseLife(ctx: Ctx, player: PlayerId, amount: number, winner: Pla
 
 /** ไลฟ์ (ทั้งทีม) เป็น 0: แพ้ เว้นแต่มี "ไลฟ์ 0 แล้วไม่แพ้" (BS13 เอล-ราฟิล) · คืน true ถ้าจบเกม */
 export function lifeZeroLose(ctx: Ctx, player: PlayerId, winner: PlayerId): boolean {
+  if (winner === player) winner = opponentOf(player);
   const keep = noLoseSource(ctx.s, ctx.db, player);
   if (keep) {
     emitStatic(ctx, keep);

@@ -4,6 +4,7 @@
  *   ซากหิน = ก้อนหิน + ฝุ่น · ป่า = ใบไม้ + ดิน · หิมะ = เศษน้ำแข็ง + ละอองหิมะ · กรงพิธี = ผลึกม่วงลอยขึ้น · วิหาร = ทรายพุ่ง + ทอง · ภูเขาไฟ = ลาวากระเด็น + ถ่านไฟ · แกรนด์โรโล = อิฐ + ฝุ่นทอง
  */
 import type * as THREE_NS from 'three';
+import { keepShader, releaseMaterial } from './Stage';
 
 /** ต่อธีม (ตามเลข shader): ระยะเวลา (วิ) · ความเร็วแนวพัง (หน่วย/วิ) · ธีมใหม่ต้องเพิ่ม + ท่าใน ARENA_SHOW_FRAG */
 export const BREAK_POP: readonly (readonly [number, number])[] = [
@@ -153,6 +154,7 @@ export function createBurst(THREE: typeof THREE_NS, shader: number, sev: number,
     blendDst: THREE.OneMinusSrcAlphaFactor,
     uniforms: { uAge: { value: 0 }, uSev: { value: sev }, uMove: { value: new THREE.Vector4(s.up, s.out, s.grav, 0) }, uSize: { value: new THREE.Vector2(s.size, s.long) }, uDraw: { value: 1 }, uCa: v(s.a), uCb: v(s.b), uCd: v(s.dust), uCs: v(s.spark), uGlow: { value: s.glow }, uCut: { value: s.cut } },
   });
+  keepShader(mat);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.matrixAutoUpdate = false;
   mesh.frustumCulled = false;
@@ -164,7 +166,7 @@ export function createBurst(THREE: typeof THREE_NS, shader: number, sev: number,
     },
     dispose: () => {
       geo.dispose();
-      mat.dispose();
+      releaseMaterial(mat);
     },
   };
 }

@@ -6,6 +6,8 @@
  *        เซ็นโงคุ (shader 10) = กลีบซากุระปลิวตามลม (ทั้งกระดาน) + ลูกไฟลอยขึ้นจากสวนที่ไหม้ (นอกสนาม)
  *        แกรนด์โรโล (shader 6) = เศษเสาหินทรายมีมอสลอยหมุนช้า (นอกสนาม) + หิ่งห้อยลอยวน (ทั้งกระดาน บางลงในลาน)
  *        ซากเมืองอนาคต (shader 7) = แผงโฮโลแกรมลอยหมุนช้าเหนือเมืองชั้นบน + ประกายข้อมูลสีฟ้าลอยขึ้น
+ *        ดินแดนมังกร (shader 11) = หินลาวาลอยหมุนเหนือสันปากปล่อง (รอยแตกเรืองลาวา) + เถ้าถ่านลุกไฟลอยขึ้น
+ *        มรดกราชันย์ (shader 12) = ดาบศึกปลายชี้ลงลอยหมุนช้าเหนือลานพิธี + ประกายทองลอยขึ้น
  * ชิ้นที่ "ล่องลอย" (aDrift): เลื่อนตามความเร็วคงที่ วนกลับเมื่อครบรอบ จางเข้า/ออกที่ปลายรอบ = ไม่เห็นรอยวน
  * หมุน/ลอยขึ้นลงช้า ๆ เฉพาะกราฟิกระดับสูง (effects().bgMotion)
  *
@@ -47,6 +49,13 @@ const n3 = (x: number, y: number, z: number) => {
   );
 };
 const mix3 = (a: readonly number[], b: readonly number[], t: number) => [a[0]! + (b[0]! - a[0]!) * t, a[1]! + (b[1]! - a[1]!) * t, a[2]! + (b[2]! - a[2]!) * t];
+
+/** ระยะถึงกล่อง / กล่องมุมมน (เหมือน sdB / sdR ใน arena.ts) */
+const sdB = (px: number, py: number, bx: number, by: number) => {
+  const dx = Math.abs(px) - bx, dy = Math.abs(py) - by;
+  return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0);
+};
+const sdR = (px: number, py: number, bx: number, by: number, r: number) => sdB(px, py, bx - r, by - r) - r;
 
 /** ระยะถึงกรอบสี่เหลี่ยมตัดมุม (เหมือน sdCham ใน arena.ts) */
 const sdCham = (px: number, py: number, bx: number, by: number, c: number) => {
@@ -383,6 +392,44 @@ function holoShape(seed: number): Shape {
   return { p: new Float32Array(tri), nm: new Float32Array(nor), sh: new Float32Array(sh), n, fx: new Float32Array(fx) };
 }
 
+/** ดาบศึกลอย: ใบดาบปลายแหลมชี้ลง (แกน z: ปลาย -1 → โคน 0.5) + กระบังทอง + ด้ามพันหนัง + ปุ่มท้ายทอง · ความมืด: 0 = เหล็ก · 1 = ทอง · 0.5 = ด้าม */
+function bladeShape(seed: number): Shape {
+  const tri: number[] = [], nor: number[] = [], sh: number[] = [];
+  const face = (a: number[], b: number[], c: number[], s: number) => {
+    const u = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!], v = [c[0]! - a[0]!, c[1]! - a[1]!, c[2]! - a[2]!];
+    let nx = u[1]! * v[2]! - u[2]! * v[1]!, ny = u[2]! * v[0]! - u[0]! * v[2]!, nz = u[0]! * v[1]! - u[1]! * v[0]!;
+    const cx = (a[0]! + b[0]! + c[0]!) / 3, cy = (a[1]! + b[1]! + c[1]!) / 3;
+    if (nx * cx + ny * cy < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    const l = Math.hypot(nx, ny, nz) || 1;
+    for (const p of [a, b, c]) { tri.push(...p); nor.push(nx / l, ny / l, nz / l); sh.push(s); }
+  };
+  const box = (w: number, d: number, z0: number, z1: number, s: number) => {
+    const v = (x: number, y: number, z: number) => [x * w, y * d, z];
+    const q = (a: number[], b: number[], c: number[], e: number[]) => { face(a, b, c, s); face(a, c, e, s); };
+    q(v(-1, -1, z0), v(1, -1, z0), v(1, -1, z1), v(-1, -1, z1));
+    q(v(-1, 1, z0), v(1, 1, z0), v(1, 1, z1), v(-1, 1, z1));
+    q(v(-1, -1, z0), v(-1, 1, z0), v(-1, 1, z1), v(-1, -1, z1));
+    q(v(1, -1, z0), v(1, 1, z0), v(1, 1, z1), v(1, -1, z1));
+    q(v(-1, -1, z1), v(1, -1, z1), v(1, 1, z1), v(-1, 1, z1));
+    q(v(-1, -1, z0), v(1, -1, z0), v(1, 1, z0), v(-1, 1, z0));
+  };
+  const W = 0.1 + h1(seed) * 0.05, T = 0.025;
+  // ใบดาบ: หน้าตัดข้าวหลามตัด (สันกลาง) · ปลายแหลม
+  const tip = [0, 0, -1], z0 = -0.72, z1 = 0.5;
+  const ring = (z: number, s: number) => [[s * W, 0, z], [0, T, z], [-s * W, 0, z], [0, -T, z]];
+  const lo = ring(z0, 1), hi = ring(z1, 1);
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    face(lo[i]!, lo[j]!, hi[j]!, 0); face(lo[i]!, hi[j]!, hi[i]!, 0);
+    face(tip, lo[j]!, lo[i]!, 0);
+  }
+  box(0.36 + h1(seed * 3) * 0.12, 0.06, 0.5, 0.58, 1); // กระบัง
+  box(0.04, 0.04, 0.58, 0.9, 0.5); // ด้าม
+  box(0.075, 0.075, 0.9, 0.98, 1); // ปุ่มท้าย
+  const n = tri.length / 3;
+  return { p: new Float32Array(tri), nm: new Float32Array(nor), sh: new Float32Array(sh), n };
+}
+
 /** ลูกไฟ: ก้อนกลมเล็กเรืองแสง (พองหดเบา ๆ = กระพริบ) */
 function emberShape(THREE: typeof THREE_NS): Shape {
   const g = surface(THREE, 0, (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; }, () => 0);
@@ -391,29 +438,32 @@ function emberShape(THREE: typeof THREE_NS): Shape {
   return g;
 }
 
-type Kind = 'rock' | 'rockS' | 'island' | 'crystal' | 'drone' | 'jelly' | 'school' | 'petal' | 'ember' | 'pillar' | 'firefly' | 'holo' | 'mote';
+type Kind = 'rock' | 'rockS' | 'island' | 'crystal' | 'drone' | 'jelly' | 'school' | 'petal' | 'ember' | 'pillar' | 'firefly' | 'holo' | 'mote' | 'lavaRock' | 'cinder' | 'blade' | 'goldMote';
 type Piece = { x: number; y: number; z: number; r: number; seed: number; kind: Kind; ref: number };
 
 /** แผนการวางของแต่ละธีม (หน่วยของธีม): ขนาดช่องตาราง · โอกาสมี · ระยะห่างลานขั้นต่ำ · รัศมี · ความสูงลอย */
 type Layer = { kind: Kind; C: number; keep: number; clear: number; r: [number, number]; z: (r: number, u: number) => number; patch?: number };
 const PLAN: Record<number, { pit: (lx: number, ly: number, hx: number, hy: number) => number; layers: Layer[] }> = {
   9: {
-    pit: (lx, ly, hx, hy) => Math.min(sdCham(lx, ly, hx + 30, hy + 22, 54), sdCham(lx, ly - (hy + 20), hx * 0.34, 40, 30)),
+    // ขอบวงรีเดียวกับ pit() ของ SURF[9]
+    pit: (lx, ly, hx, hy) => { const Rx = (hx + 30) * 1.3055, Ry = (hy + 26) * 1.3055; const k = (Math.abs(lx / Rx) ** 2.6 + Math.abs(ly / Ry) ** 2.6) ** (1 / 2.6); return k > 1e-4 ? ((k - 1) * Math.hypot(lx, ly)) / k : -Ry; },
     layers: [
       { kind: 'rock', C: 120, keep: 0.62, clear: 76, r: [22, 44], z: (r, u) => r * 1.3 + 16 + u * 26 },
       { kind: 'rockS', C: 54, keep: 0.4, clear: 58, r: [6, 15], z: (r, u) => r * 1.3 + 16 + u * 26, patch: 0.38 },
     ],
   },
   14: {
-    pit: (lx, ly, hx, hy) => Math.min(sdCham(lx, ly, hx + 30, hy + 22, 0), sdCham(lx, ly - (hy + 18), hx * 0.28, 40, 0)),
+    // หลุมระเบิดเดียวกับ pit() ของ SURF[14] (ไม่รวม noise ±40 · clear เผื่อไว้แล้ว)
+    pit: (lx, ly, hx, hy) => Math.min(sdB(lx, ly, hx + 26, hy + 20) - 4, sdR(lx, ly, hx + 84, hy + 66, 120)),
     layers: [{ kind: 'drone', C: 150, keep: 0.4, clear: 70, r: [13, 18], z: (_r, u) => 80 + u * 70 }],
   },
   8: {
-    pit: (lx, ly, hx, hy) => Math.min(sdCham(lx, ly, hx + 30, hy + 22, 30), sdCham(lx, ly - (hy + 18), hx * 0.3, 40, 26)),
+    // ขอบทรงสนามกีฬา (เหมือน pit() ของ SURF[8] ใน arena.ts)
+    pit: (lx, ly, hx, hy) => { const R = hy + 34, Rx = R * 0.5, cx = Math.max(hx + 24 - Rx * Math.sqrt(Math.max(1 - ((hy + 10) / R) ** 2, 0)), 0); const px = Math.max(Math.abs(lx) - cx, 0), py = Math.abs(ly); const k = Math.hypot(px / Rx, py / R); return k > 1e-4 ? ((k - 1) * Math.hypot(px, py)) / k : -R; },
     layers: [
       // แมงกะพรุนลอยสูง (หนวดห้อยลงยาว ~2 เท่ารัศมี) · ฝูงปลาว่ายต่ำเหนือพื้นทะเล
       { kind: 'jelly', C: 170, keep: 0.5, clear: 80, r: [16, 28], z: (r, u) => r * 2.4 + 50 + u * 60 },
-      { kind: 'school', C: 230, keep: 0.5, clear: 40, r: [44, 70], z: (_r, u) => 34 + u * 34 },
+      { kind: 'school', C: 230, keep: 0.5, clear: 40, r: [44, 70], z: (_r, u) => 58 + u * 30 },
     ],
   },
   7: {
@@ -442,8 +492,32 @@ const PLAN: Record<number, { pit: (lx: number, ly: number, hx: number, hy: numbe
       { kind: 'ember', C: 70, keep: 0.4, clear: 70, r: [3, 4.6], z: (_r, u) => 60 + u * 30, patch: 0.42 },
     ],
   },
+  11: {
+    // ปากปล่องเดียวกับ pit() ของ SURF[11] (ไม่รวม noise ±48) · หินลาวาลอยหมุนเหนือสันปากปล่อง (สูงกว่าสัน ~68) · เถ้าถ่านลุกไฟลอยขึ้นจากลาวาทั้งกระดาน (บางลงในลาน)
+    pit: (lx, ly, hx, hy) => Math.min(sdR(lx, ly, hx + 24, hy + 18, 30), sdR(lx, ly, hx + 96, hy + 74, 160)),
+    layers: [
+      { kind: 'lavaRock', C: 110, keep: 0.6, clear: 34, r: [20, 38], z: (r, u) => r * 1.3 + 90 + u * 40 },
+      { kind: 'cinder', C: 40, keep: 0.55, clear: 6, r: [3, 5], z: (_r, u) => 40 + u * 30 },
+      { kind: 'cinder', C: 64, keep: 0.45, clear: -1e6, r: [2.4, 4], z: (_r, u) => 50 + u * 40, patch: 0.4 },
+    ],
+  },
+  12: {
+    // ป้อมดาวเดียวกับ pit() ของ SURF[12] · ดาบศึกปลายชี้ลงลอยหมุนช้าเหนือลานพิธี (สูง UP 46 + เสา) · ประกายทองลอยขึ้นช้า ๆ
+    pit: (lx, ly, hx, hy) => {
+      const Cx = hx + 30, Cy = hy + 24, ax = Math.abs(lx), ay = Math.abs(ly), B = 86;
+      let d = sdR(lx, ly, Cx, Cy, 22);
+      d = Math.min(d, (Math.abs(ax - Cx) + Math.abs(ay - Cy) - B) * 0.7071);
+      d = Math.min(d, (ax + Math.abs(ay - Cy) - B) * 0.7071);
+      return Math.min(d, (Math.abs(ax - Cx) + ay - B) * 0.7071);
+    },
+    layers: [
+      { kind: 'blade', C: 120, keep: 0.65, clear: 30, r: [40, 56], z: (r, u) => r * 1.05 + 96 + u * 40 },
+      { kind: 'goldMote', C: 46, keep: 0.55, clear: 10, r: [2.6, 4], z: (_r, u) => 50 + u * 30 },
+    ],
+  },
   13: {
-    pit: (lx, ly, hx, hy) => Math.min(sdCham(lx, ly, hx + 30, hy + 24, 30), sdCham(lx, ly - (hy + 18), hx * 0.3, 40, 26)),
+    // ขอบหกเหลี่ยมเดียวกับ hexD() ของ SURF[13]
+    pit: (lx, ly, hx, hy) => { const ax = Math.abs(lx), ay = Math.abs(ly); const W = 0.866 * (hx + 30) + 0.5 * (hy + 26); return Math.max(ay - (hy + 34), ax * 0.866 + ay * 0.5 - W); },
     layers: [
       { kind: 'island', C: 190, keep: 0.6, clear: 110, r: [34, 62], z: (r, u) => r * 1.6 + 40 + u * 40 },
       { kind: 'crystal', C: 66, keep: 0.42, clear: 70, r: [6, 13], z: (r, u) => r * 3 + 50 + u * 70, patch: 0.3 },
@@ -488,8 +562,10 @@ export function buildArenaProps(THREE: typeof THREE_NS, lay: ArenaLayout, key: s
   const sengoku = theme.shader === 10;
   const rolo = theme.shader === 6;
   const ruins = theme.shader === 7;
+  const dragon = theme.shader === 11;
+  const king = theme.shader === 12;
   // รูปทรงต้นแบบหมุนเวียน (สร้างเร็ว) · ความละเอียด icosphere 2 = ~960 จุดต่อชิ้น (3 = ช้าลงบนเครื่องสเปกต่ำโดยแทบไม่เห็นต่าง · วัด 2026-12-22)
-  const shapes: Record<Kind, Shape[]> = { rock: [], rockS: [], island: [], crystal: [], drone: [], jelly: [], school: [], petal: [], ember: [], pillar: [], firefly: [], holo: [], mote: [] };
+  const shapes: Record<Kind, Shape[]> = { rock: [], rockS: [], island: [], crystal: [], drone: [], jelly: [], school: [], petal: [], ember: [], pillar: [], firefly: [], holo: [], mote: [], lavaRock: [], cinder: [], blade: [], goldMote: [] };
   const want = new Set(pieces.map((p) => p.kind));
   if (want.has('rock')) shapes.rock = Array.from({ length: 6 }, (_, i) => rockShape(THREE, i * 13.7 + 3, 2));
   if (want.has('rockS')) shapes.rockS = Array.from({ length: 4 }, (_, i) => rockShape(THREE, i * 7.1 + 50, 1));
@@ -498,7 +574,9 @@ export function buildArenaProps(THREE: typeof THREE_NS, lay: ArenaLayout, key: s
   if (want.has('jelly')) shapes.jelly = Array.from({ length: 3 }, (_, i) => jellyShape(THREE, i * 4.7 + 2, light ? 1 : 2));
   if (want.has('school')) shapes.school = Array.from({ length: 3 }, (_, i) => schoolShape(THREE, i * 6.3 + 5));
   if (want.has('petal')) shapes.petal = Array.from({ length: 4 }, (_, i) => petalShape(i * 3.3 + 1));
-  if (want.has('ember') || want.has('firefly') || want.has('mote')) shapes.ember = shapes.firefly = shapes.mote = [emberShape(THREE)];
+  if (want.has('ember') || want.has('firefly') || want.has('mote') || want.has('cinder') || want.has('goldMote')) shapes.ember = shapes.firefly = shapes.mote = shapes.cinder = shapes.goldMote = [emberShape(THREE)];
+  if (want.has('lavaRock')) shapes.lavaRock = Array.from({ length: 4 }, (_, i) => rockShape(THREE, i * 11.3 + 70, light ? 1 : 2));
+  if (want.has('blade')) shapes.blade = Array.from({ length: 3 }, (_, i) => bladeShape(i * 4.1 + 3));
   if (want.has('holo')) shapes.holo = Array.from({ length: 4 }, (_, i) => holoShape(i * 5.7 + 2));
   if (want.has('pillar')) shapes.pillar = Array.from({ length: 4 }, (_, i) => pillarShape(THREE, i * 8.9 + 4));
   if (want.has('crystal')) shapes.crystal = Array.from({ length: 3 }, (_, i) => crystalShape(THREE, i * 5.1 + 7));
@@ -545,16 +623,32 @@ export function buildArenaProps(THREE: typeof THREE_NS, lay: ArenaLayout, key: s
       ax = [Math.sin(b) * Math.cos(a), Math.sin(b) * Math.sin(a), Math.cos(b)];
       spd = 0.07 * (0.6 + h2(r.seed, 9)) * (h2(r.seed, 10) < 0.5 ? -1 : 1);
       bob = r.r * 0.18;
+    } else if (r.kind === 'cinder') {
+      // เถ้าถ่านลุกไฟ: ลอยขึ้นเร็วจากความร้อน ส่ายตามลมร้อน · รอบสั้น
+      spd = 0; bob = 0;
+      const v = 0.8 + 0.6 * h2(r.seed, 14);
+      drift = [(h2(r.seed, 7) - 0.5) * 10 * S, (h2(r.seed, 8) - 0.5) * 5 * S, 26 * v * S, 3.5 + 2.5 * h2(r.seed, 15)];
+    } else if (r.kind === 'goldMote') {
+      // ประกายทอง: ลอยขึ้นช้า ๆ ส่ายเบา
+      spd = 0; bob = 0;
+      const v = 0.7 + 0.5 * h2(r.seed, 14);
+      drift = [(h2(r.seed, 7) - 0.5) * 5 * S, (h2(r.seed, 8) - 0.5) * 3 * S, 11 * v * S, 6 + 4 * h2(r.seed, 15)];
+    } else if (r.kind === 'blade') {
+      // ดาบศึก: ชี้ลงเกือบตรง (เอียงเล็กน้อย) หมุนรอบแกนตัวเองช้า ๆ ลอยขึ้นลง
+      const a = h2(r.seed, 7) * Math.PI * 2, b = 0.12 * h2(r.seed, 8);
+      ax = [Math.sin(b) * Math.cos(a), Math.sin(b) * Math.sin(a), Math.cos(b)];
+      spd = 0.35 * (0.6 + h2(r.seed, 9)) * (h2(r.seed, 10) < 0.5 ? -1 : 1);
+      bob = r.r * 0.12;
     } else if (r.kind === 'ember') {
       // ลูกไฟ: ลอยขึ้นและเอียงตามลม · รอบสั้น
       spd = 0; bob = 0;
       const v = 0.7 + 0.6 * h2(r.seed, 14);
       drift = [7 * v * S, -2 * S, 20 * v * S, 4.5 + 3 * h2(r.seed, 15)];
-    } else if (r.kind === 'rock' || r.kind === 'rockS') {
-      // อุกกาบาต: หมุนรอบแกนสุ่ม · ก้อนเล็กหมุนเร็วกว่า
+    } else if (r.kind === 'rock' || r.kind === 'rockS' || r.kind === 'lavaRock') {
+      // อุกกาบาต / หินลาวา: หมุนรอบแกนสุ่ม · ก้อนเล็กหมุนเร็วกว่า
       const a = h2(r.seed, 7) * Math.PI * 2, b = Math.acos(2 * h2(r.seed, 8) - 1);
       ax = [Math.sin(b) * Math.cos(a), Math.sin(b) * Math.sin(a), Math.cos(b)];
-      spd = (r.kind === 'rockS' ? 0.25 : 0.1) * (0.5 + h2(r.seed, 9)) * (h2(r.seed, 10) < 0.5 ? -1 : 1);
+      spd = (r.kind === 'rockS' ? 0.25 : r.kind === 'lavaRock' ? 0.14 : 0.1) * (0.5 + h2(r.seed, 9)) * (h2(r.seed, 10) < 0.5 ? -1 : 1);
     } else if (r.kind === 'island') {
       // เกาะลอย: หมุนรอบแกนตั้งช้ามาก ลอยขึ้นลงเบา ๆ
       spd = 0.03 * (h2(r.seed, 10) < 0.5 ? -1 : 1);
@@ -593,6 +687,22 @@ export function buildArenaProps(THREE: typeof THREE_NS, lay: ArenaLayout, key: s
       else FX[j * 4 + 3] = 1;
       let col: number[], shade = g.sh[i]!, glow = 0;
       if (r.kind === 'rock' || r.kind === 'rockS') col = mix3([0.3, 0.27, 0.27], [0.58, 0.53, 0.49], tint);
+      else if (r.kind === 'lavaRock') {
+        // บะซอลต์ดำ · หลุม/รอยแตก = ลาวาเรืองส้มเหลือง (ลึกสุดสว่างสุด)
+        const hot = shade > 0.3;
+        col = hot ? mix3([1.0, 0.3, 0.05], [1.0, 0.78, 0.3], Math.min(1, (shade - 0.3) * 1.6)) : mix3([0.1, 0.085, 0.08], [0.22, 0.18, 0.16], tint);
+        glow = hot ? 0.9 + shade * 0.6 : 0; shade = 0;
+      } else if (r.kind === 'cinder') {
+        col = tint < 0.35 ? [1.0, 0.22, 0.04] : tint < 0.75 ? [1.0, 0.45, 0.08] : [1.0, 0.75, 0.25];
+        glow = 1.3; shade = 0;
+      } else if (r.kind === 'goldMote') {
+        col = tint < 0.5 ? [1.0, 0.82, 0.38] : [1.0, 0.92, 0.6];
+        glow = 1.2; shade = 0;
+      } else if (r.kind === 'blade') {
+        // เหล็กเงินสันสว่าง · กระบัง/ปุ่มท้าย = ทองโบราณ · ด้าม = หนังแดงเข้ม
+        col = shade > 0.75 ? [0.86, 0.68, 0.32] : shade > 0.25 ? [0.42, 0.08, 0.08] : mix3([0.62, 0.66, 0.74], [0.86, 0.9, 0.96], tint);
+        glow = shade > 0.75 ? 0.12 : shade > 0.25 ? 0 : 0.08; shade = 0;
+      }
       else if (r.kind === 'island') {
         // หน้าบน = ทุ่งผลึกสีฟ้าอมม่วงพาสเทล · ข้างล่าง = หินม่วงเทา ปลายเข้ม มีสายแร่ฟ้าเรือง
         const top = shade > 0.5;
@@ -678,7 +788,7 @@ export function buildArenaProps(THREE: typeof THREE_NS, lay: ArenaLayout, key: s
   pieces.forEach((r, k) => {
     const bob = r.kind === 'island' ? r.r * 0.08 : r.kind === 'crystal' ? r.r * 0.7 : r.kind === 'jelly' ? r.r * 0.45 : r.kind === 'school' ? r.r * 0.06 : r.r * (0.12 + 0.12 * h2(r.seed, 12));
     // ฝูงปลากระจายเป็นวง = ไม่มีเงาก้อนเดียว · แมงกะพรุนโปร่งแสง = เงาเล็ก
-    const sr = r.kind === 'school' || r.kind === 'petal' || r.kind === 'ember' || r.kind === 'firefly' || r.kind === 'mote' ? 0 : r.kind === 'holo' ? r.r * 0.35 : r.kind === 'pillar' ? r.r * 0.6 : r.kind === 'crystal' ? r.r * 0.6 : r.kind === 'jelly' ? r.r * 0.7 : r.r;
+    const sr = r.kind === 'school' || r.kind === 'petal' || r.kind === 'ember' || r.kind === 'firefly' || r.kind === 'mote' || r.kind === 'cinder' || r.kind === 'goldMote' ? 0 : r.kind === 'blade' ? r.r * 0.3 : r.kind === 'holo' ? r.r * 0.35 : r.kind === 'pillar' ? r.r * 0.6 : r.kind === 'crystal' ? r.r * 0.6 : r.kind === 'jelly' ? r.r * 0.7 : r.r;
     quad.forEach(([x, y], j) => {
       const i = k * 6 + j;
       sp.set([x!, y!, 0], i * 3);
@@ -704,10 +814,10 @@ export function buildArenaProps(THREE: typeof THREE_NS, lay: ArenaLayout, key: s
     uHw: { value: lay.board.w / 2 },
     uSun: { value: new THREE.Vector3(...theme.sun) },
     uAmb: { value: new THREE.Vector3(...theme.ambient) },
-    uRim: { value: mirage ? new THREE.Vector3(0.55, 0.85, 1.0) : sea ? new THREE.Vector3(0.4, 0.95, 1.0) : dys ? new THREE.Vector3(0.9, 0.2, 0.35) : sengoku ? new THREE.Vector3(1.0, 0.7, 0.8) : rolo ? new THREE.Vector3(1.0, 0.88, 0.6) : ruins ? new THREE.Vector3(0.4, 0.9, 1.0) : new THREE.Vector3(0.5, 0.36, 0.95) },
+    uRim: { value: mirage ? new THREE.Vector3(0.55, 0.85, 1.0) : sea ? new THREE.Vector3(0.4, 0.95, 1.0) : dys ? new THREE.Vector3(0.9, 0.2, 0.35) : sengoku ? new THREE.Vector3(1.0, 0.7, 0.8) : rolo ? new THREE.Vector3(1.0, 0.88, 0.6) : ruins ? new THREE.Vector3(0.4, 0.9, 1.0) : dragon ? new THREE.Vector3(1.0, 0.45, 0.15) : king ? new THREE.Vector3(1.0, 0.85, 0.5) : new THREE.Vector3(0.5, 0.36, 0.95) },
     uShadow: { value: 0 },
     // ท้องฟ้าความฝันสว่าง = เงาจางกว่าอวกาศ
-    uShadowA: { value: mirage ? 0.3 : sea ? 0.35 : rolo ? 0.4 : ruins ? 0.3 : 0.6 },
+    uShadowA: { value: mirage ? 0.3 : sea ? 0.35 : rolo ? 0.4 : ruins ? 0.3 : king ? 0.4 : 0.6 },
   });
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: uni(), transparent: true, depthTest: true, depthWrite: true, side: THREE.DoubleSide });
   const smat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...uni(), uShadow: { value: 1 } }, transparent: true, depthTest: false, depthWrite: false });

@@ -192,6 +192,20 @@ export function setComfort(next: Partial<Pick<GfxSettings, 'shake' | 'flash' | '
   if (renderer) setRenderer(renderer);
   if (Object.keys(rest).length > 0) save({ ...settings, ...rest });
 }
+/**
+ * FX ธาตุตอนโจมตี + ระเบิดการ์ดถูกทำลายบน NewGen (ตั้งค่า → กราฟิก → เอฟเฟกต์ธาตุ · เจ้าของโปรเจกต์ 2026-12-23):
+ * webgl = PixiJS (แสงเรือง + อนุภาคเต็ม) · canvas = canvas 2D แบบเดิม (ไม่มี WebGL เพิ่มอีก 2 ชั้น · vivo V60 Lite ฉากโจมตี 35 → 40 FPS)
+ * ตั้งแยกแต่ละเครื่อง (ไม่ซิงก์ตามบัญชี เหมือนโหมดแสดงผล) · ไม่เคยเลือก = จอสัมผัส (มือถือ/แท็บเล็ต) Canvas · คอม WebGL
+ */
+const EFX_KEY = 'bs-element-fx';
+export function elementFx(): 'webgl' | 'canvas' {
+  const v = read(EFX_KEY);
+  return v === 'webgl' || v === 'canvas' ? v : touchOnly() ? 'canvas' : 'webgl';
+}
+export function setElementFx(v: 'webgl' | 'canvas') {
+  write(EFX_KEY, v);
+  apply();
+}
 /** คืนค่าเริ่มต้นทั้งหมด (รวมลืมผลวัดว่าเครื่องช้า) */
 export function resetGfx() {
   slow = false;
@@ -200,6 +214,7 @@ export function resetGfx() {
   try {
     localStorage.removeItem(RES_KEY);
     localStorage.removeItem(SLOW_KEY);
+    localStorage.removeItem(EFX_KEY);
   } catch {
     /* ไม่มี storage */
   }
