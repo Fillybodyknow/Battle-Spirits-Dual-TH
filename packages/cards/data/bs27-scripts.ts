@@ -300,7 +300,8 @@ export const BS27_SCRIPTS: Record<string, CardScript> = {
     onAttack(L23, [may('นำสปิริตของคู่แข่ง 1 ตัวกลับขึ้นมือ: ฟื้นสภาพสปิริตนี้', [bounce({ types: SPIRIT }), { do: 'ifBounced', steps: [{ do: 'refreshSelf' }] }], { opponentHas: { types: SPIRIT } })], {
       all: [braved, { selfBraveHas: { family: IMAGINE } }],
     }),
-    { kind: 'effectImmune', levels: L3, scope: 'self', colors: ['purple'] },
+    // Ultra Shield = กันสปิริต/อัลติเมท/เน็กซัส/เมจิค (ไม่กันเบรฟ) · เดิมไม่ใส่ types = hasUltraShield ไม่นับ (Forum 2026-12-23: เทพมารเครื่องกลไม่ทำลาย)
+    { kind: 'effectImmune', levels: L3, scope: 'self', colors: ['purple'], types: ['spirit', 'ultimate', 'nexus', 'magic'] },
   ],
   // BS36-XX01 เทิร์นละ 1 ครั้ง (รวมเมจิค/เบิร์ส) · ระหว่าง Seal Lv2: หลังแอทแท็คสเต็ปเข้ารีเฟรชสเต็ป · Lv3: ไม่รับผลเอฟเฟกต์ของคู่แข่ง
   // BS36-XX02 (เพิ่มทีหลัง: ตกหล่นตอนนำเข้าฟ้า) · เน็กซัสที่มีคอร์ = สปิริต "คอสต์ 6 / [สิบมงกุฎ] / Lv1 BP20000 / ไม่มีเอฟเฟกต์" ในแอทแท็คสเต็ปของผู้เล่นทุกคน (nexusSpiritOf ใน rules.ts)

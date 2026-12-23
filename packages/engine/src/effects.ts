@@ -117,6 +117,7 @@ import { grantedForHost, grantSources, isImagine, imagineOptions, gainLockSource
   millCostReduceAb,
   accelCostDef,
   accelAbility,
+  isFirstAttackOfTurn,
 } from './rules';
 import { shuffle } from './rng';
 import { teamHand, teamTrash } from './seats';
@@ -567,7 +568,7 @@ function subjectMatches(
   if (f.byBattle && !extra.subjectByBattle) return false;
   if (f.sourceTypes && !(extra.sourceType && (f.sourceTypes as string[]).includes(extra.sourceType))) return false;
   if (f.cause && !(extra.causeId && ctx.s.cards[extra.causeId] && matchesFilter(ctx.s, ctx.db, extra.causeId, f.cause))) return false;
-  if (f.firstAttackOfTurn && !(ctx.s.firstAttack?.turn === ctx.s.turn && ctx.s.firstAttack.cardId === cardId)) return false;
+  if (f.firstAttackOfTurn && !isFirstAttackOfTurn(ctx.s, cardId)) return false;
   // SD24 อเล็กซานโดรา: การ์ดที่ถูกเลือกด้วย markChosenAlly ในเทิร์นนี้
   if (f.marked && !(ctx.s.usedOncePerTurn ?? []).includes(`${cardId}:mark:${f.marked}`)) return false;
   if (f.byOnStage && !extra.subjectByOnStage) return false;

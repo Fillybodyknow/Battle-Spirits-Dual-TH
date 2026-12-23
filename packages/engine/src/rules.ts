@@ -956,7 +956,7 @@ export function conditionHolds(
     return owner.field.some((id) => id !== sourceId && (f.types || isSpiritCard(state, db, id)) && matchesFilter(state, db, id, f));
   }
   if ('selfBravesAtLeast' in cond) return card.braves.length >= cond.selfBravesAtLeast;
-  if ('firstAttackOfTurn' in cond) return state.firstAttack?.turn === state.turn && state.firstAttack.cardId === sourceId;
+  if ('firstAttackOfTurn' in cond) return isFirstAttackOfTurn(state, sourceId);
   if ('allyInBattle' in cond) {
     const b = state.battle;
     if (!b || !db) return false;
@@ -1316,6 +1316,9 @@ export function matchesFilter(state: GameState, db: CardDatabase, cardId: string
     filter.types &&
     // แพนเจีย: เน็กซัสที่ถือว่าเป็นสปิริต = ประเภทสปิริต (ไม่ใช่เน็กซัสแล้ว)
     !filter.types.includes(def.type === 'nexus' && nexusSpiritOf(state, db, cardId) ? 'spirit' : def.type) &&
+    // เบรฟที่อยู่เดี่ยวบนสนาม = สปิริต (กติกา 03/04) · สคริปต์ส่วนใหญ่เขียน types ['spirit'] = เคยเล็ง/นับเบรฟเดี่ยวไม่ได้
+    // (Forum 2026-12-23: มังกรศรชัย เบียวฮะ ทำลายฟีนิกซ์-แคนนอนที่อยู่เดี่ยวไม่ได้) · ในมือ/แทรช/เด็ค การ์ดเบรฟไม่ใช่การ์ดสปิริต
+    !(def.type === 'brave' && filter.types.includes('spirit') && state.players[state.cards[cardId]!.owner].field.includes(cardId)) &&
     !(filter.types.includes('magic') && def.abilities.some((a) => a.kind === 'alsoMagic')) &&
     // BS24 อัลติเมท บีฮีมอธ: ในมือถือว่าเป็นการ์ดสปิริตด้วย
     !(filter.types.includes('spirit') && def.abilities.some((a) => a.kind === 'alsoSpiritInHand' && !a.summonBoltOnly) && ownerZones(state, cardId).hand.includes(cardId))
@@ -5499,3 +5502,11 @@ export function adventUsable(state: GameState, db: CardDatabase, player: PlayerI
   return adventSoulCores(state, player).length > 0 && adventTargets(state, db, player, cardId).length > 0;
 }
 
+/**
+ * "เมื่อเป็นการโจมตีครั้งแรกในเทิร์น": การโจมตีที่กำลังเกิด = ครั้งแรกของเทิร์น และผู้โจมตีคือการ์ดนี้
+ * (เดิมตรวจแค่ผู้โจมตีคนแรกของเทิร์น = การ์ดที่ฟื้นสภาพตัวเองแล้วโจมตีซ้ำเข้าเงื่อนไขทุกครั้ง · ทวินเฮด-คอลลี่ Forum 2026-12-23)
+ */
+export function isFirstAttackOfTurn(state: GameState, cardId: string): boolean {
+  const a = state.attackedThisTurn;
+  return state.firstAttack?.turn === state.turn && state.firstAttack.cardId === cardId && a?.turn === state.turn && a.ids.length === 1;
+}

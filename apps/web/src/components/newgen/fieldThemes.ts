@@ -62,6 +62,14 @@ export const FIELD_THEMES: Record<string, FieldTheme> = {
   mirageDimension: { id: 'mirageDimension', name: 'มิติภาพลวงตา', shader: 13, rail: rgb(150, 170, 230), shadow: 0.36, sun: [0.56, 0.58, 0.7], ambient: [0.3, 0.32, 0.46], fog: rgb(96, 104, 176), line: rgb(150, 230, 255), zones: true },
   // เมืองดิสโทเปีย · คอนกรีตเปียก แอ่งน้ำสะท้อนนีออนแดง/ม่วง ขอบโซนนีออนแดง · แบริเออร์แตกเหล็กเส้นโผล่ รั้วตาข่ายไฟเตือน · ตึกสูงหลังคาพัง · โดรนลอย (arenaProps)
   dystopianCity: { id: 'dystopianCity', name: 'เมืองดิสโทเปีย', shader: 14, rail: rgb(110, 30, 46), shadow: 0.5, sun: [0.46, 0.42, 0.56], ambient: [0.2, 0.18, 0.27], fog: rgb(22, 12, 30), line: rgb(255, 60, 90), zones: true },
+  // จักรพรรดิเทพ · วิหารกลไกบนฟ้ายามเช้า: ลานสิบสองเหลี่ยมแกรนิตขาวฝังวงจรทอง ขั้นบันไดขาวขอบทอง 3 ชั้น ตราประจำด้าน 12 ดวง · รูปปั้นอัศวินกลถือหอก ทะเลเมฆทอง · เฟืองทองลอยหมุน (arenaProps)
+  emperorGods: { id: 'emperorGods', name: 'จักรพรรดิเทพ', shader: 15, rail: rgb(214, 182, 112), shadow: 0.55, sun: [0.7, 0.67, 0.6], ambient: [0.34, 0.35, 0.4], fog: rgb(200, 160, 110), line: rgb(255, 214, 120), zones: true },
+  // ดีว่า: ไชนิ่งฮาท · เวทีไอดอลไซเบอร์ป๊อปนีออน: โลหะม่วง แท่นกระจกฟ้า ท่อนีออนฟ้า/ชมพูรอบเวที ลำโพงวูฟเฟอร์ · ลานเครื่องจักรเวที ป้ายไฟหัวใจ · ลูกโป่งหัวใจ + คอนเฟตตีดาว (arenaProps)
+  divaShiningHeart: { id: 'divaShiningHeart', name: 'ไชนิ่งฮาท', shader: 16, rail: rgb(120, 220, 255), shadow: 0.45, sun: [0.68, 0.64, 0.7], ambient: [0.36, 0.32, 0.46], fog: rgb(40, 26, 80), line: rgb(120, 220, 255), zones: true },
+  // จอมมารสวรรค์ · วังมารบนเกาะลอยเหนือทะเลเมฆพายุ: หินลาวาดำ วงอักษรเวทแดง แท่นออบซิเดียนขอบทองหม่น · หน้าผาลาวาเย็นตัว ชั้นหินสวรรค์ 6 ชั้น · หอเจดีย์มาร 6 หอยอดลูกแก้ว 6 สี (arenaProps)
+  heavenlyDemonLord: { id: 'heavenlyDemonLord', name: 'จอมมารสวรรค์', shader: 17, rail: rgb(60, 54, 66), shadow: 0.55, sun: [0.6, 0.54, 0.56], ambient: [0.26, 0.22, 0.28], fog: rgb(40, 20, 26), line: rgb(255, 70, 50), zones: true },
+  // สุสานผีอมตะ (เผ่าผีอมตะ) · ห้องใต้ดินกลางซากสัตว์ยักษ์: หินเก่าแตกร้าว ฝาหลุมศพ โลงหิน · ขอบซี่โครงยักษ์ เส้นกลางกระดูกสันหลัง · เนินสุสาน ป้ายหลุม หมอกผี กะโหลกมังกรที่มุม · ไฟวิญญาณ + ค้างคาว (arenaProps)
+  undeadGraveyard: { id: 'undeadGraveyard', name: 'สุสานผีอมตะ', shader: 18, rail: rgb(200, 190, 170), shadow: 0.5, sun: [0.52, 0.5, 0.62], ambient: [0.26, 0.24, 0.34], fog: rgb(40, 30, 60), line: rgb(170, 120, 255), zones: true },
 };
 
 /** สนามแบบเดิม (ตารางช่อง) = ตั้งค่าปิดสนามแบบใหม่ / 2VS2 · ไม่ใช่ตัวเลือกของเด็คแล้ว */
@@ -71,7 +79,7 @@ export const DEFAULT_FIELD_THEME = FIELD_THEMES.brokenRuins!;
 export const DEFAULT_PICK = 'grandRolo';
 
 /** ธีมที่ผู้เล่นเลือกให้เด็คได้ (ของตกแต่งเด็ค · เจ้าของโปรเจกต์ 2026-12-22: เลือกต่อเด็ค) ตามลำดับที่แสดง */
-export const PICKABLE_FIELDS = ['grandRolo', 'futuristicRuins', 'kingdomAtlantia', 'galacticArena', 'sengoku', 'dragonFrontier', 'clashKing', 'mirageDimension', 'dystopianCity'] as const;
+export const PICKABLE_FIELDS = ['grandRolo', 'futuristicRuins', 'kingdomAtlantia', 'galacticArena', 'sengoku', 'dragonFrontier', 'clashKing', 'mirageDimension', 'dystopianCity', 'emperorGods', 'divaShiningHeart', 'heavenlyDemonLord', 'undeadGraveyard'] as const;
 
 /**
  * ธีมของแต่ละฝั่ง = ธีมสนามของเด็คที่ฝั่งนั้นใช้ (ของตกแต่งเด็ค · มากับรหัสเด็ค "|f:<id>" ในเกมออนไลน์)

@@ -51,7 +51,7 @@ import { COLOR_LABEL } from '../format';
 import { deckInfo, STARTER_DECKS } from '../decks';
 import { startVsBot } from '../bot/vsBot';
 import { casualHistory, getReplay, oppDeckOf, type CasualRecord } from '../casualHistory';
-import { DeckDetail } from './MyDeck';
+import { DeckDetail, openDeckAccessories } from './MyDeck';
 import { Modal } from '../components/Modal';
 import { Icon } from '../components/Icon';
 import { db, replayPlayable, startReplay } from '../store';
@@ -300,6 +300,7 @@ function DeckMenu({
           <div className="flex flex-col gap-3 bg-gradient-to-b from-sky-900/30 to-transparent px-16 py-6">
             {item(custom ? t('แก้ไขเด็ค') : t('จัดเด็คใหม่จากเด็คนี้'), lockedReason ?? (custom ? t('เปิดหน้าจัดเด็ค') : t('คัดลอก Starter Deck ไปจัดเอง')), lockedReason ? undefined : onEdit)}
             {item(t('เปลี่ยนเด็ค'), lockedReason ?? t('ไปหน้าเด็คของฉันเพื่อเลือกเด็คที่จะใช้ดวล'), lockedReason ? undefined : onChange && (() => pickDeckScreen(deck)))}
+            {item(t('เปลี่ยนของตกแต่ง'), lockedReason ?? t('สีกล่องเด็ค · การ์ดเด่น · สนาม'), lockedReason ? undefined : () => openDeckAccessories(deck, 'lobby'))}
             {item(t('ดูการ์ดในเด็ค'), t('รายการการ์ดทั้งหมดของเด็คนี้'), onView)}
           </div>
         <div className="flex justify-center pt-2">

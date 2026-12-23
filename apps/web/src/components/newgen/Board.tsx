@@ -1164,7 +1164,7 @@ export function NewGenBoard() {
                       depthTest: false,
                       depthWrite: false,
                       side: THREE.DoubleSide,
-                      uniforms: { uColor: { value: null }, uEmis: { value: null }, uTime: { value: 0 }, uMotion: { value: 1 }, uOpacity: { value: 1 }, uAge: { value: 0 }, uColor2: { value: null }, uEmis2: { value: null }, uHit: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uPop: { value: Array.from({ length: 16 }, (_, i) => new THREE.Vector2(...(BREAK_POP[i] ?? BREAK_POP[0]!))) }, uUnits: { value: new THREE.Vector2(1, 1) }, uMid: { value: 0.5 } },
+                      uniforms: { uColor: { value: null }, uEmis: { value: null }, uTime: { value: 0 }, uMotion: { value: 1 }, uOpacity: { value: 1 }, uAge: { value: 0 }, uColor2: { value: null }, uEmis2: { value: null }, uHit: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uPop: { value: Array.from({ length: 24 }, (_, i) => new THREE.Vector2(...(BREAK_POP[i] ?? BREAK_POP[0]!))) }, uUnits: { value: new THREE.Vector2(1, 1) }, uMid: { value: 0.5 } },
                     });
                     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), am);
                     mesh.matrixAutoUpdate = false;

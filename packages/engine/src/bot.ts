@@ -32,12 +32,39 @@ import {
   quickSummonExhaust,
   fieldCost,
   symbolCount,
+  isImagine,
+  imagineBattles,
+  imagineOptions,
+  imagineSide,
+  isSealed,
+  braveFits,
+  braveRoom,
+  lifeShielded,
 } from './rules';
 import type { Action, ChoicePick, GameState, PendingChoice, PlayerId, Seat } from './types';
 import { burstSetDone } from './seats';
 import { activeSeat, allZones, itemSeat, ownField, seatOfCard, seatsOf, useSeat } from './seats';
 
 const opp = (p: PlayerId): PlayerId => (p === 'p1' ? 'p2' : 'p1');
+
+/** ข้อความสคริปต์ของการ์ด (แคชตามรหัส · ไว้หาว่าการ์ดใช้โซลคอร์ / นับการ์ดนอกมือ ฯลฯ) */
+const scriptText = new Map<string, string>();
+function scriptOf(def: CardDef): string {
+  let t = scriptText.get(def.cardNo);
+  if (t === undefined) scriptText.set(def.cardNo, (t = JSON.stringify(def.abilities)));
+  return t;
+}
+/** การ์ดที่ได้ประโยชน์จากโซลคอร์บนตัวเอง (Seal / Soul Drive / เงื่อนไขมีโซลคอร์ / ส่งโซลคอร์ลงแทรช) */
+const usesSoulOnSelf = (def: CardDef) => /"do":"seal"|soulOnSelf|"do":"soulToVoid"|"do":"soulToTrash"|soulDrive/.test(scriptOf(def));
+/** การ์ดที่ได้ผลเพิ่มเมื่อจ่ายคอสต์ด้วยโซลคอร์ */
+const wantsSoulPay = (def: CardDef) => scriptOf(def).includes('paidWithSoul');
+/** การ์ดที่นับจำนวนการ์ดนอกมือ */
+const countsOutside = (def: CardDef) => /perOutside|outsideCards|outsideCount|outsideSymbol/.test(scriptOf(def));
+/** Seal จากโซลคอร์ของตัวเอง ("self" / "any") · จากรีเสิร์ฟ ("reserve" / "any") */
+const sealFrom = (def: CardDef): { self: boolean; reserve: boolean } => {
+  const t = scriptOf(def);
+  return { self: /"do":"seal","from":"(self|any|allies)"/.test(t), reserve: /"do":"seal","from":"(reserve|any)"/.test(t) };
+};
 
 /** ผู้เล่นที่ต้องทำอะไรสักอย่างตอนนี้ (null = เกมจบ) */
 export function actorOf(s: GameState): PlayerId | null {
@@ -125,15 +152,34 @@ function side(s: GameState, db: CardDatabase, p: PlayerId, isMe: boolean): numbe
   if (zones.length > 1) v += (zones.reduce((n, z) => n + z.life.length, 0) - life) * 250;
   /** คู่แข่งมีสปิริตที่จะโจมตีเราได้ในเทิร์นหน้า */
   const threat = s.players[opp(p)].field.filter((id) => isSpiritCard(s, db, id)).length;
+  const sealed = isSealed(s, p);
+  const reserveSoul = allZones(s, p).some((z) => z.reserve.some((c) => s.cores[c]?.isSoul));
+  let sealReady = false;
   for (const id of pl.field) {
     const c = s.cards[id]!;
     const def = db.get(c.cardNo);
     v += c.cores.length * 60;
+    // อิมาจินเบรฟที่อยู่เดี่ยว: โจมตี/ป้องกันไม่ได้ (กติกา 17) = มีค่าน้อย → บอทเอาไปรวมร่าง
+    if (def.type === 'brave' && isImagine(def) && !imagineBattles(s, db, id)) {
+      v += 120;
+      continue;
+    }
+    // Seal: สปิริตที่ Seal ได้ตอนโจมตีและมีโซลคอร์พร้อม (บนตัว / ในรีเสิร์ฟ) = ไลฟ์ +1 ในอนาคต
+    if (!sealed && !sealReady && isSpiritCard(s, db, id) && cardLevel(s, db, id) > 0) {
+      const sf = sealFrom(def);
+      if ((sf.self && c.cores.some((x) => s.cores[x]?.isSoul)) || (sf.reserve && reserveSoul)) sealReady = true;
+    }
     if (isSpiritLike(def)) {
       const lv = cardLevel(s, db, id);
       if (lv <= 0) continue;
       v += 350 + currentBp(s, db, id) / 25 + lv * 80 + symbolCount(def) * 120 + abilityValue(s, db, id, lv);
-      for (const b of c.braves) v += 250 + symbolCount(db.get(s.cards[b]!.cardNo)) * 120;
+      for (const b of c.braves) {
+        const bd = db.get(s.cards[b]!.cardNo);
+        v += 250 + symbolCount(bd) * 120;
+        // เอฟเฟกต์ที่เบรฟให้ผู้รวมร่าง (อิมาจิน = เฉพาะฝั่งที่รวมร่างอยู่)
+        const side = imagineSide(s, b, id);
+        v += (bd.effects as { granted?: boolean; side?: string }[]).filter((e) => e.granted && (!e.side || !side || e.side === side)).length * 150;
+      }
       // เทิร์นของเรา: ตัวที่เสื่อมสภาพป้องกันในเทิร์นคู่แข่งไม่ได้ (ไลฟ์ยิ่งน้อย ตัวป้องกันยิ่งมีค่า)
       if (c.state === 'exhausted' && s.turnPlayer === p && threat > 0) v -= 120 + Math.max(0, 5 - life) * 160;
     } else {
@@ -150,6 +196,42 @@ function side(s: GameState, db: CardDatabase, p: PlayerId, isMe: boolean): numbe
     const dmg = incoming.slice(blockers).reduce((n, k) => n + k, 0);
     if (dmg >= life) v -= 7000;
     else v -= dmg * 150;
+  }
+  // แอทแท็คสเต็ปของคู่แข่งตอนนี้: ตัวที่ยังโจมตีเราได้ในเทิร์นนี้ (หักตัวป้องกันที่ฟื้นสภาพ · ไม่นับตัวที่ไลฟ์เราไม่ลด / จบแอทแท็คสเต็ปแล้ว)
+  // → บอทเห็นค่าของ Accel / Flash ตั้งรับ (ไลฟ์ไม่ลด · จบแอทแท็คสเต็ป · เสื่อมสภาพผู้โจมตี)
+  if (s.turnPlayer === opp(p) && s.phase === 'attack' && !s.battle?.endAttackStepAfter) {
+    const coming = s.players[opp(p)].field
+      .filter((id) => id !== s.battle?.attackerId && canAttackWith(s, db, id) && !lifeShielded(s, db, p, id))
+      .map((id) => symbolCount(db.get(s.cards[id]!.cardNo)) + s.cards[id]!.braves.reduce((n, b) => n + symbolCount(db.get(s.cards[b]!.cardNo)), 0))
+      .sort((a, b) => b - a);
+    const guards = pl.field.filter((id) => isSpiritCard(s, db, id) && s.cards[id]!.state === 'refresh' && cardLevel(s, db, id) > 0).length;
+    const dmg = coming.slice(guards).reduce((n, k) => n + k, 0);
+    if (dmg >= life) v -= 6000;
+    else v -= dmg * 150;
+  }
+  if (sealReady) v += 350;
+  // เก็บคอร์ไว้ใช้ Flash Accel ตั้งรับในเทิร์นคู่แข่ง: ในมือมี Flash Accel ที่รีเสิร์ฟพอจ่าย = มีค่า (สูงสุด 2 ใบ)
+  // (เดิมบอทใช้คอร์หมดในเทิร์นตัวเอง → ถึงเทิร์นคู่แข่งจ่าย Accel ไม่ไหวเกือบทุกครั้ง)
+  {
+    const costs: number[] = [];
+    for (const id of pl.hand) {
+      if ((s.shownCards ?? []).includes(id)) continue;
+      const def = db.get(s.cards[id]!.cardNo);
+      if (accelAbility(def)?.timing !== 'flash') continue;
+      costs.push(payableCost(s, db, p, accelCostDef(def)));
+    }
+    costs.sort((a, b) => a - b);
+    const free = pl.reserve.length;
+    let ready = 0;
+    for (const c of costs) if (c <= free && ready < 2) ready++;
+    // คู่แข่งมีสปิริตที่จะโจมตีเราได้ = Accel ตั้งรับมีค่ามากขึ้น
+    v += ready * (threat > 0 ? 520 : 200);
+  }
+  // การ์ดนอกมือ (Accel ฯลฯ): มีค่าเล็กน้อย · มีการ์ดที่นับการ์ดนอกมือ = มีค่ามากขึ้น
+  const shown = (s.shownCards ?? []).filter((x) => s.cards[x]?.owner === p).length;
+  if (shown > 0) {
+    const counter = [...pl.field, ...pl.hand].some((x) => countsOutside(db.get(s.cards[x]!.cardNo)));
+    v += shown * (counter ? 220 : 70);
   }
   for (const z of zones) {
     v += z.reserve.length * 55;
@@ -175,7 +257,10 @@ function abilityValue(s: GameState, db: CardDatabase, id: string, lv: number): n
     const levels = (a as { levels?: number[] }).levels;
     if (!levels || !levels.includes(lv)) continue;
     const cond = (a as { if?: unknown }).if;
-    if (!soul && cond && JSON.stringify(cond).includes('"soulOnSelf"')) continue;
+    const ct = cond ? JSON.stringify(cond) : '';
+    if (!soul && ct.includes('"soulOnSelf"')) continue;
+    // "ระหว่าง Seal": ยังไม่ Seal = ยังไม่ทำงาน (บอทจึงเห็นค่าของการ Seal)
+    if (ct.includes('"sealed"') && !isSealed(s, card.owner)) continue;
     v += 120;
   }
   return v;
@@ -229,20 +314,20 @@ function coresAnywhere(s: GameState, db: CardDatabase, p: PlayerId, n: number, e
  * จ่ายคอสต์: รีเสิร์ฟก่อน แล้วค่อยใช้คอร์ส่วนเกินบนการ์ดของเรา (ไม่ให้ตัวไหนต่ำกว่า Lv1 · คอร์ธรรมดาก่อนโซลคอร์)
  * → คอร์ที่ย้ายขึ้นสนามเพื่อเพิ่มเลเวลยังใช้จ่ายการ์ดแพงในเทิร์นถัดไปได้ (null = ไม่พอ)
  */
-function payAny(s: GameState, db: CardDatabase, p: PlayerId, n: number): string[] | null {
+function payAny(s: GameState, db: CardDatabase, p: PlayerId, n: number, exclude: string[] = []): string[] | null {
   if (n <= 0) return [];
-  const free = s.players[p].reserve.length;
-  const out = payFrom(s, p, Math.min(n, free)) ?? [];
+  const free = s.players[p].reserve.filter((c) => !exclude.includes(c)).length;
+  const out = payFrom(s, p, Math.min(n, free), exclude) ?? [];
   if (out.length >= n) return out;
   const surplus: string[] = waitingCores(s, p);
   for (const id of ownField(s, p)) {
     const card = s.cards[id]!;
     const def = db.get(card.cardNo);
     const keep = def.type === 'nexus' ? 0 : (def.levels[0]?.cores ?? 1);
-    const cores = [...card.cores.filter((c) => !s.cores[c]!.isSoul), ...card.cores.filter((c) => s.cores[c]!.isSoul)];
+    const cores = [...card.cores.filter((c) => !s.cores[c]!.isSoul), ...card.cores.filter((c) => s.cores[c]!.isSoul)].filter((c) => !exclude.includes(c));
     surplus.push(...cores.slice(0, Math.max(0, card.cores.length - keep)));
   }
-  for (const c of surplus) {
+  for (const c of surplus.filter((c) => !exclude.includes(c))) {
     if (out.length >= n) break;
     out.push(c);
   }
@@ -350,11 +435,26 @@ function mainPlays(s: GameState, db: CardDatabase, me: PlayerId): Action[] {
         const place = payFrom(s, me, n, pay);
         if (place && place.length === n) out.push({ type: 'summon', player: me, cardId: id, payment: pay, placement: place });
       }
+      // โซลคอร์: วางบนการ์ดที่ใช้โซลคอร์ (Seal / Soul Drive …) · จ่ายด้วยโซลคอร์ให้การ์ดที่ได้ผลเพิ่ม
+      const soulRes = p.reserve.find((c) => s.cores[c]!.isSoul);
+      if (soulRes && def.type !== 'brave' && !pay.includes(soulRes)) {
+        if (usesSoulOnSelf(def)) {
+          const rest = payFrom(s, me, lv1 - 1, [...pay, soulRes]);
+          if (rest) out.push({ type: 'summon', player: me, cardId: id, payment: pay, placement: [soulRes, ...rest] });
+        }
+        if (wantsSoulPay(def) && cost > 0) {
+          const restPay = payAny(s, db, me, cost - 1, [soulRes]);
+          const place = restPay ? payFrom(s, me, lv1, [soulRes, ...restPay]) : null;
+          if (restPay && place) out.push({ type: 'summon', player: me, cardId: id, payment: [soulRes, ...restPay], placement: place });
+        }
+      }
       if (def.type === 'brave') {
         for (const host of p.field) {
-          if (db.get(s.cards[host]!.cardNo).type === 'spirit' || db.get(s.cards[host]!.cardNo).type === 'ultimate') {
-            out.push({ type: 'summon', player: me, cardId: id, payment: pay, placement: [], braveOnto: host });
-          }
+          const hd = db.get(s.cards[host]!.cardNo);
+          if (hd.type !== 'spirit' && hd.type !== 'ultimate') continue;
+          // อิมาจิน: ลองทั้งสองฝั่ง (เอฟเฟกต์ที่ได้คนละอย่าง) · เบรฟทั่วไป: ข้ามผู้รวมร่างที่เงื่อนไขไม่ตรง (ไม่ต้องจำลอง)
+          if (isImagine(def)) for (const side of ['right', 'left'] as const) out.push({ type: 'summon', player: me, cardId: id, payment: pay, placement: [], braveOnto: host, braveSide: side });
+          else if (braveFits(def, hd, { state: s, db, hostId: host })) out.push({ type: 'summon', player: me, cardId: id, payment: pay, placement: [], braveOnto: host });
         }
       }
     } else if (def.type === 'nexus') {
@@ -371,8 +471,43 @@ function mainPlays(s: GameState, db: CardDatabase, me: PlayerId): Action[] {
       if (ap) out.push({ type: 'accel', player: me, cardId: id, payment: ap });
     }
   }
+  out.push(...braveMoves(s, db, me));
   out.push(...coreMoves(s, db, me));
   out.push(...activations(s, db, me));
+  return out;
+}
+
+/**
+ * เบรฟที่อยู่บนสนามแล้ว: เบรฟเดี่ยวไปรวมร่าง · อิมาจินรวมร่างฝั่งที่ยังว่าง (ฝั่งที่สอง)
+ * (ย้ายเบรฟระหว่างผู้รวมร่าง / แยกร่าง ไม่ลอง: แทบไม่คุ้มและเพิ่มท่าที่ต้องจำลองมาก)
+ */
+function braveMoves(s: GameState, db: CardDatabase, me: PlayerId): Action[] {
+  const out: Action[] = [];
+  const mine = ownField(s, me);
+  const hosts = mine.filter((h) => {
+    const t = db.get(s.cards[h]!.cardNo).type;
+    return t === 'spirit' || t === 'ultimate';
+  });
+  const braves = new Set<string>();
+  for (const id of mine) if (db.get(s.cards[id]!.cardNo).type === 'brave') braves.add(id);
+  // อิมาจินที่รวมร่างอยู่ฝั่งเดียว (ไม่อยู่ใน field)
+  for (const h of hosts) for (const b of s.cards[h]!.braves) if (isImagine(db.get(s.cards[b]!.cardNo))) braves.add(b);
+  for (const b of braves) {
+    const def = db.get(s.cards[b]!.cardNo);
+    if (isImagine(def)) {
+      const im = s.cards[b]!.imagine ?? {};
+      for (const o of imagineOptions(s, db, b)) {
+        // ฝั่งที่มีผู้รวมร่างอยู่แล้ว = ย้าย (ไม่ลอง)
+        if (im[o.side]) continue;
+        out.push({ type: 'brave', player: me, braveId: b, hostId: o.hostId, side: o.side });
+      }
+    } else if (mine.includes(b)) {
+      for (const h of hosts) {
+        if (h === b) continue;
+        if (braveFits(def, db.get(s.cards[h]!.cardNo), { state: s, db, hostId: h, braveId: b }) && braveRoom(s, db, h, b)) out.push({ type: 'brave', player: me, braveId: b, hostId: h });
+      }
+    }
+  }
   return out;
 }
 
@@ -398,6 +533,22 @@ function coreMoves(s: GameState, db: CardDatabase, me: PlayerId): Action[] {
       out.push({ type: 'moveCores', player: me, moves: [{ coreId: soul, to: { cardId: id } }] });
       const plain = card.cores.find((c) => !s.cores[c]!.isSoul);
       if (plain) out.push({ type: 'moveCores', player: me, moves: [{ coreId: soul, to: { cardId: id } }, { coreId: plain, to: { area: 'reserve' } }] });
+    }
+  }
+  // โซลคอร์บนการ์ดหนึ่ง → การ์ดที่ได้ประโยชน์จากโซลคอร์ (Seal / เงื่อนไขมีโซลคอร์ / Soul Drive)
+  // แบบย้ายเฉย ๆ และแบบสลับเอาคอร์ธรรมดาของปลายทางคืนให้ใบเดิม (เลเวลใบเดิมไม่ลด)
+  const mine = ownField(s, me);
+  for (const from of mine) {
+    const sc = s.cards[from]!.cores.find((c) => s.cores[c]!.isSoul);
+    // ย้ายออกเฉพาะจากการ์ดที่ไม่ใช้โซลคอร์เอง (สองใบที่ใช้ทั้งคู่ = บอทย้ายสลับไปมาไม่จบ)
+    if (!sc || usesSoulOnSelf(db.get(s.cards[from]!.cardNo))) continue;
+    for (const to of mine) {
+      if (to === from) continue;
+      const card = s.cards[to]!;
+      if (card.cores.some((c) => s.cores[c]!.isSoul) || !usesSoulOnSelf(db.get(card.cardNo))) continue;
+      out.push({ type: 'moveCores', player: me, moves: [{ coreId: sc, to: { cardId: to } }] });
+      const plain = card.cores.find((c) => !s.cores[c]!.isSoul);
+      if (plain) out.push({ type: 'moveCores', player: me, moves: [{ coreId: sc, to: { cardId: to } }, { coreId: plain, to: { cardId: from } }] });
     }
   }
   return out;

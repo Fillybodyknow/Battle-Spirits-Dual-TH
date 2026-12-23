@@ -420,7 +420,8 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
   // BS35-C080
   'นครกำแพงเมือง วอลชีพส์': [
     { kind: 'extraSteps', levels: ALL2, if: { allyHas: { types: SPIRIT, color: 'white', families: [EMPEROR, CROWN] } }, steps: ['draw'], once: 'turn' },
-    { kind: 'trigger', on: 'ownDeckMilled', levels: L2, oppTurnOnly: true, milled: { types: SPIRIT }, steps: [{ do: 'summonFromTrashFree', filter: { types: SPIRIT }, fromMilled: true }] },
+    // "การ์ดสปิริต" ที่ถูกทิ้ง = ประเภทสปิริตเท่านั้น (SPIRIT ของไฟล์นี้รวมเบรฟ = เคยอัญเชิญเทพมารขาว (เบรฟ) ได้ · Forum 2026-12-23)
+    { kind: 'trigger', on: 'ownDeckMilled', levels: L2, oppTurnOnly: true, milled: { types: ['spirit'] }, steps: [{ do: 'summonFromTrashFree', filter: { types: ['spirit'] }, fromMilled: true }] },
   ],
   // BS35-C094 บรรทัด 1 = trigger ในแทรช (เอนด์สเต็ปของเรา) · บรรทัด 2 = ใช้จากมือเมื่อเริ่มแอทแท็คสเต็ปของคู่แข่ง (จ่ายคอสต์ ทำเอฟเฟกต์ [Flash])
   มาจิกโรป: [

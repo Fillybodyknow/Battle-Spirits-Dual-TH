@@ -26,6 +26,14 @@ let lastView: View = { kind: 'grid' };
 const valid = (id: DeckId) => validateDeck(deckInfo(id).entries, db).valid;
 
 /** ไปหน้าจัดเด็ค แล้วกลับมาที่หน้านี้ (deckView: '' = เด็คใหม่ / sdXX = สำเนา Starter / u:<id> = แก้ไข) */
+/** เปิดหน้า "เปลี่ยนของตกแต่ง" ของเด็คจากหน้าอื่น (เมนูเด็คในหน้า DUEL: Casual / Rank / ห้องดวล) · ย้อนกลับ = กลับหน้านั้น */
+let accReturn: 'lobby' | null = null;
+export function openDeckAccessories(deck: DeckId, from: 'lobby') {
+  lastView = { kind: 'acc', deck };
+  accReturn = from;
+  useGame.getState().setScreen('mydeck');
+}
+
 function openBuilder(deckView: DeckId) {
   useGame.setState({ deckView, deckReturn: 'mydeck' });
   useGame.getState().setScreen('builder');
@@ -579,6 +587,13 @@ export function MyDeck() {
     leavePick();
   };
   const back = () => {
+    // เปิดของตกแต่งมาจากหน้า DUEL: ย้อนกลับ = กลับหน้า DUEL
+    if (view.kind === 'acc' && accReturn) {
+      const to = accReturn;
+      accReturn = null;
+      lastView = { kind: 'grid' };
+      return setScreen(to);
+    }
     if (view.kind !== 'grid') return setView({ kind: 'grid' });
     if (starters) return setStarters(false);
     lastView = { kind: 'grid' };

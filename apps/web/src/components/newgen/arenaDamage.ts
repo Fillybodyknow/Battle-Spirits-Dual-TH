@@ -251,6 +251,68 @@ void wreck(vec2 l, inout float h, inout vec3 a, inout vec3 e) {
   float M = gM + (n2 - 0.5) * 0.4 * step(0.001, gM); float pool = smoothstep(0.7, 0.85, M); vec3 ref; float pm = puddle(l, ref); a = mix(a, C3(6.0, 6.0, 12.0) + ref * 0.6 + DVI * 0.08, pool * 0.85); h -= pool * 4.0;
   float spark = gp * step(0.86, n2) ; e += mix(DCR, C3(255.0, 200.0, 150.0), n2) * (spark * 0.6 + gp * 0.15) * (0.5 + 0.5 * gSev);
 }`,
+  // แกรนิตขาวแตกเป็นแผ่นหลายเหลี่ยม เผยชั้นเฟืองทองเหลืองใต้พื้น (หยุดนิ่ง) + ประกายไฟกลไกฟ้า
+  15: /* glsl */ `
+vec2 breakAt(vec2 l) { hitField(l, 5.0, 400.0, 4.5, 30.0); shards(l, 44.0, 8.0, 0.75); return slide(l, 12.0, 0.45); }
+void wreck(vec2 l, inout float h, inout vec3 a, inout vec3 e) {
+  float n2 = fbm(l * 0.05 + 6.0); float ed = gV.x * 44.0;
+  h += gBrk * gMc * (gV.w * 9.0 - 4.0) + tilt(l, 0.3);
+  float gone = gBrk * step(gV.w, gMc * 0.75 - 0.15);
+  float M = gM + (n2 - 0.5) * 0.4 * step(0.001, gM); gone = max(gone, smoothstep(0.72, 0.86, M));
+  // ขอบชิ้นที่แตก = รอยร้าวบางแบบเดียวกับแฉกร้าว (ไม่เป็นช่องดำหนา)
+  float ckl = max(gC, gBrk * (1.0 - smoothstep(0.6, 1.4 + 1.5 * gMc, ed))) * (1.0 - gone); h -= ckl * 3.0; a = mix(a, C3(72.0, 76.0, 88.0), ckl * 0.85); e += MB * ckl * (0.25 + 0.5 * step(0.55, vn(l * 0.08 + 3.0))) * (0.5 + 0.5 * gSev);
+  vec2 gc = floor(l / 30.0); vec2 gf = (fract(l / 30.0) - 0.5) * 30.0 + (h22(gc) - 0.5) * 8.0; float R = 9.0 + h21(gc + 4.0) * 5.0;
+  float gd = gearD(rot(h21(gc) * 6.28) * gf, R, 10.0, 2.5); float gin = 1.0 - smoothstep(-0.5, 0.5, gd); float hub = 1.0 - smoothstep(2.0, 3.0, length(gf));
+  vec3 under = mix(C3(38.0, 44.0, 60.0), mix(C3(110.0, 78.0, 34.0), C3(190.0, 146.0, 70.0), n2) * (0.7 + 0.3 * sat(-gd / 4.0)), gin); under = mix(under, C3(40.0, 40.0, 46.0), hub);
+  h = mix(h, -4.0 - 8.0 * gMc + gin * 4.0, gone); a = mix(a, under, gone); e = mix(e, vec3(0.0), gone);
+  float spark = gone * (1.0 - gin) * step(0.8, h21(floor(l / 6.0) + 9.0)); e += MB * spark * 0.7 * (0.5 + 0.5 * gSev);
+  float rim = (1.0 - gone) * gBrk * (1.0 - smoothstep(0.5, 3.0, ed)); a = mix(a, a * 0.7, rim); e += MB * rim * 0.25 * gSev;
+  float soot = smoothstep(0.15, 0.8, M) * (1.0 - gone); a = mix(a, a * 0.55, soot * 0.6);
+}`,
+  // พื้นโลหะ/กระจกแตกเป็นแผ่นยุบ เห็นโครงสีม่วงเข้มกับสายไฟฟ้าเรือง · ประกายไฟช็อตชมพู
+  16: /* glsl */ `
+vec2 breakAt(vec2 l) { hitField(l, 5.0, 380.0, 4.5, 26.0); shards(l, 40.0, 8.0, 0.75); return slide(l, 12.0, 0.45); }
+void wreck(vec2 l, inout float h, inout vec3 a, inout vec3 e) {
+  float n2 = fbm(l * 0.05 + 6.0); float ed = gV.x * 40.0;
+  h += gBrk * gMc * (gV.w * 9.0 - 4.0) + tilt(l, 0.3);
+  float gone = gBrk * step(gV.w, gMc * 0.75 - 0.15);
+  float M = gM + (n2 - 0.5) * 0.4 * step(0.001, gM); gone = max(gone, smoothstep(0.72, 0.86, M));
+  float ckl = max(gC, gBrk * (1.0 - smoothstep(0.6, 1.4 + 1.5 * gMc, ed))) * (1.0 - gone); h -= ckl * 3.0; a = mix(a, C3(64.0, 52.0, 66.0), ckl * 0.85); e += PK * ckl * (0.15 + 0.4 * step(0.6, vn(l * 0.08 + 3.0))) * (0.5 + 0.5 * gSev);
+  vec2 sf = abs(fract(l / 24.0) - 0.5) * 24.0; float beam = 1.0 - smoothstep(2.0, 3.0, min(sf.x, sf.y)); vec3 under = mix(C3(22.0, 14.0, 40.0), C3(96.0, 64.0, 150.0) * (0.7 + 0.3 * n2), beam); float wire = line(fract((l.x - l.y) / 11.0) - 0.5, 0.08) * (1.0 - beam); under = mix(under, CY * 0.8, wire);
+  h = mix(h, -4.0 - 8.0 * gMc + beam * 4.0, gone); a = mix(a, under, gone); e = mix(e, vec3(0.0), gone);
+  float spark = gone * (1.0 - beam) * step(0.82, h21(floor(l / 6.0) + 9.0)); e += mix(PK, vec3(1.0), 0.4) * spark * 0.7 * (0.5 + 0.5 * gSev) + CY * gone * wire * 0.5;
+  float soot = smoothstep(0.15, 0.8, M) * (1.0 - gone); a = mix(a, a * 0.6, soot * 0.6);
+}`,
+  // จอมมารสวรรค์: แผ่นเกราะแตกหลุดร่วงลงเมฆ เห็นช่องโหว่มองลงไปถึงพายุม่วงข้างล่าง (สายฟ้าม่วงขาว) · ขอบรูเรืองม่วงแดง
+  17: /* glsl */ `
+vec2 breakAt(vec2 l) { hitField(l, 5.0, 400.0, 4.5, 30.0); shards(l, 46.0, 9.0, 0.75); return slide(l, 12.0, 0.45); }
+void wreck(vec2 l, inout float h, inout vec3 a, inout vec3 e) {
+  float n2 = fbm(l * 0.05 + 6.0); float ed = gV.x * 46.0;
+  h += gBrk * gMc * (gV.w * 9.0 - 4.0) + tilt(l, 0.3);
+  float gone = gBrk * step(gV.w, gMc * 0.75 - 0.15);
+  float M = gM + (n2 - 0.5) * 0.4 * step(0.001, gM); gone = max(gone, smoothstep(0.72, 0.86, M));
+  float ckl = max(gC, gBrk * (1.0 - smoothstep(0.6, 1.4 + 1.5 * gMc, ed))) * (1.0 - gone); h -= ckl * 3.0; a = mix(a, C3(50.0, 24.0, 60.0), ckl * 0.85); e += PV * ckl * (0.3 + 0.5 * step(0.55, vn(l * 0.08 + 3.0))) * (0.5 + 0.5 * gSev);
+  float cl = fbm(l * 0.012 + 50.0); float bolt = 1.0 - smoothstep(0.0, 0.03, abs(fbm(l * 0.03 + 9.0) - 0.5));
+  vec3 under = mix(C3(14.0, 8.0, 26.0), C3(90.0, 70.0, 130.0), smoothstep(0.35, 0.8, cl)) + mix(PV, vec3(1.0), 0.5) * bolt * 0.6;
+  h = mix(h, -10.0 - 8.0 * gMc + cl * 4.0, gone); a = mix(a, under, gone); e = mix(e, PV * bolt * 0.7, gone);
+  float rim = (1.0 - gone) * gBrk * (1.0 - smoothstep(0.5, 3.5, ed)); a = mix(a, mix(a, C3(200.0, 60.0, 140.0), 0.7), rim); e += mix(PV, RD, 0.4) * rim * (0.5 + 0.5 * gSev);
+  float soot = smoothstep(0.15, 0.8, M) * (1.0 - gone); a = mix(a, a * 0.55, soot * 0.6);
+}`,
+  // สุสานผีอมตะ: พื้นหินทรุดเป็นหลุม เห็นเหวมืดมีไฟวิญญาณม่วง/ฟ้าลุกขึ้นมา · ขอบหลุมเรืองม่วงจาง · มีกระดูกโผล่ในหลุม
+  18: /* glsl */ `
+vec2 breakAt(vec2 l) { hitField(l, 5.0, 380.0, 4.5, 28.0); shards(l, 42.0, 8.0, 0.75); return slide(l, 12.0, 0.45); }
+void wreck(vec2 l, inout float h, inout vec3 a, inout vec3 e) {
+  float n2 = fbm(l * 0.05 + 6.0); float ed = gV.x * 42.0;
+  h += gBrk * gMc * (gV.w * 9.0 - 4.0) + tilt(l, 0.3);
+  float gone = gBrk * step(gV.w, gMc * 0.75 - 0.15);
+  float M = gM + (n2 - 0.5) * 0.4 * step(0.001, gM); gone = max(gone, smoothstep(0.72, 0.86, M));
+  float ckl = max(gC, gBrk * (1.0 - smoothstep(0.6, 1.4 + 1.5 * gMc, ed))) * (1.0 - gone); h -= ckl * 3.0; a = mix(a, C3(30.0, 24.0, 40.0), ckl * 0.85); e += PU * ckl * (0.2 + 0.4 * step(0.6, vn(l * 0.08 + 3.0))) * (0.5 + 0.5 * gSev);
+  float fl = fbm(l * 0.05 + vec2(0.0, 7.0)); float flame = smoothstep(0.5, 0.8, fl); float bn2 = step(0.86, vn(l * 0.12 + 40.0));
+  vec3 under = mix(C3(8.0, 4.0, 14.0), mix(PU, SC, n2) * 0.8, flame); under = mix(under, bone(0.3), bn2 * 0.7);
+  h = mix(h, -8.0 - 8.0 * gMc + flame * 3.0 + bn2 * 2.0, gone); a = mix(a, under, gone); e = mix(e, mix(PU, SC, n2) * flame * 0.8, gone);
+  float rim = (1.0 - gone) * gBrk * (1.0 - smoothstep(0.5, 3.0, ed)); a = mix(a, a * 0.6, rim); e += PU * rim * 0.3 * gSev;
+  float soot = smoothstep(0.15, 0.8, M) * (1.0 - gone); a = mix(a, a * 0.55, soot * 0.6);
+}`,
 };
 
 /** ต่อท้ายผิวของธีม (ใช้ voro / vn / heat / gem ของธีมนั้นได้) */

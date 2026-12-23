@@ -118,6 +118,11 @@
         window.__refit = fit;
         window.addEventListener('orientationchange', function () { setTimeout(fit, 250); });
         window.addEventListener('resize', fit);
+        // กลับมาที่แท็บ/แอป (สลับไปแอปอื่นแล้วกลับมา): บางเครื่องไม่ยิง resize = หน้าไม่ย่อพอดีจอ กระดานล้นจอ (Forum 2026-12-23 "ค้าง")
+        // → คำนวณใหม่ทันทีและอีกครั้งหลังเบราว์เซอร์จัดหน้าเสร็จ
+        function refitSoon() { fit(); setTimeout(fit, 300); setTimeout(fit, 1000); }
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) refitSoon(); });
+        window.addEventListener('pageshow', refitSoon);
       })();
     </script>
     <title>Battle Eternal Duel</title>
