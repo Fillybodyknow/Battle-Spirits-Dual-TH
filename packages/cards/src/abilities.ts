@@ -921,7 +921,7 @@ export type Step =
       withBurst?: true;
     }
   /** นำ Core จากวอยด์มาวาง */
-  | { do: 'voidCore'; to: VoidTarget; count: number; filter?: CardFilter; if?: Condition; /** จำนวนเม็ด = จำนวนสปิริตของเรา */ countPerAlly?: true; per?: CountPer; /** BS27 ลูริ-โอสะ: ห้ามเลือกตัวที่ voidCore ก่อนหน้าในเอฟเฟกต์นี้เลือกไปแล้ว */ notChosen?: true; /** "วางบนฟิลด์เรา" (No.2 บลูฟอเรส) = แบ่งวางบนการ์ดเราหลายใบได้ (choice distribute) */ spread?: true }
+  | { do: 'voidCore'; to: VoidTarget; count: number; filter?: CardFilter; if?: Condition; /** จำนวนเม็ด = จำนวนสปิริตของเรา */ countPerAlly?: true; per?: CountPer; /** BS27 ลูริ-โอสะ: ห้ามเลือกตัวที่ voidCore ก่อนหน้าในเอฟเฟกต์นี้เลือกไปแล้ว */ notChosen?: true; /** "วางบนฟิลด์เรา" (No.2 บลูฟอเรส) = แบ่งวางบนการ์ดเราหลายใบได้ (choice distribute) */ spread?: true; /** การ์ดนี้ที่กำลังรอ (ถูกทำลาย/สูญสลาย) เป็นเป้าได้ด้วย (Q&A ทางการ Q31511 · [ชุดนักเรียน] โซเนีย-เอ-วาสป์) */ withWaitingSelf?: true }
   /** ส่ง Soul Core บนสปิริตนี้ไปที่รีเสิร์ฟเรา */
   | { do: 'soulToReserve' }
   /** SD35 เนซาโดวะ: ส่งคอร์ในรีเสิร์ฟของเรา count เม็ดไปที่แทรชของเรา (คอร์ปกติ · soul = โซลคอร์) */

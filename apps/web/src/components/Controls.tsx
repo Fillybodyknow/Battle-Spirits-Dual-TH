@@ -34,7 +34,6 @@ import {
 import { useCardSheet } from './CardInspector';
 import { CardFace } from './CardFace';
 import { playOptions } from './Board';
-import { useHeld } from './useHeld';
 import { CardInfoButton, ChainTracker, FAN_ZONE, fanZoneOf, RevealFan, type FanZone } from './Fx';
 import { burstDeclineIndex, useQuickDecline } from './QuickDecline';
 import { useCardMenuStyle, useLastInputTouch, useTouchZoom } from '../touch';
@@ -116,15 +115,6 @@ function TagChip({ tag }: { tag: PromptTag }) {
         {t.icon}
       </svg>
       {t.label}
-    </span>
-  );
-}
-
-/** เส้นคั่นแนวตั้งระหว่างปุ่มบนแถบกับป้ายเทิร์นกลางแถบ: เส้นแสงจางหัวท้าย + จุดกลาง */
-function BarDivider() {
-  return (
-    <span aria-hidden className="relative flex h-7 w-px shrink-0 items-center justify-center bg-gradient-to-b from-transparent via-sky-300/70 to-transparent">
-      <span className="absolute h-1.5 w-1.5 rotate-45 bg-sky-300 shadow-[0_0_6px_rgba(125,211,252,0.9)]" />
     </span>
   );
 }
@@ -549,7 +539,7 @@ export function PromptBar() {
     }
     // จำ: PASS ให้เองจนจบแอทแท็คสเต็ปนี้
     if (mine && state.phase === 'attack' && !playing) {
-      add('passAll', t('ผ่านจนจบแอทแท็คสเต็ปนี้'), () => {
+      add('passAll', t('ผ่านทั้งสเต็ป'), () => {
         setAutoDecline('flash', { player: fp, turn: state.turn });
         dispatch({ type: 'passFlash', player: fp });
       }, 'secondary');
@@ -607,10 +597,12 @@ export function PromptBar() {
 
   // พัดการ์ด (RevealFan): แตะการ์ด = เลือกค้าง → ยืนยันที่ปุ่มนี้ (กันมือลั่น · อ่านการ์ดก่อนได้)
   // อยู่ในแถบเสมอ ขวาป้ายเทิร์น (ไม่นับรวม actions = ไม่ถูกย้ายเข้าแผงกาง · เจ้าของโปรเจกต์ 2026-12-19)
-  const fanBtn: PromptAction | null =
-    fanArmed && !blocking
-      ? { key: 'fanConfirm', label: `${fanArmed.label} · ${fanArmed.blindIndex !== undefined ? t('ใบที่ {n}', { n: fanArmed.blindIndex }) : cardName(state, fanArmed.cardId)}`, onClick: () => fanArmed.run(), kind: 'primary', disabled: false }
-      : null;
+  //  ปุ่ม = แค่คำสั่ง (ยืนยัน / อัญเชิญ …) · ใบที่เลือกอยู่ขึ้นที่บรรทัดรองของปีกซ้าย (ปุ่มไม่ถูกตัด · เจ้าของโปรเจกต์ 2026-12-24)
+  if (fanArmed && !blocking) {
+    const armedName = fanArmed.blindIndex !== undefined ? t('ใบที่ {n}', { n: fanArmed.blindIndex }) : cardName(state, fanArmed.cardId);
+    detail = `${t('เลือกอยู่: {card}', { card: armedName })}${typeof detail === 'string' && detail ? ` · ${detail}` : ''}`;
+  }
+  const fanBtn: PromptAction | null = fanArmed && !blocking ? { key: 'fanConfirm', label: fanArmed.label, onClick: () => fanArmed.run(), kind: 'primary', disabled: false } : null;
 
   useQuickDecline(mine && !blocking ? quick : null);
 
@@ -627,26 +619,33 @@ export function PromptBar() {
   const titleRef = useRef<HTMLSpanElement>(null);
   const detailRef = useRef<HTMLSpanElement>(null);
   const [truncated, setTruncated] = useState(false);
+  /** ปุ่มในปีกขวา: มีปุ่มที่ชื่อถูกตัด = ย้ายปุ่มชุดนี้เข้าแผงกาง (แบบเดียวกับตอนมี 3 ปุ่ม) · จำตาม panelKey (อยู่ในแผงแล้ววัดไม่ได้) */
+  const btnRowRef = useRef<HTMLDivElement>(null);
+  const [overflowKey, setOverflowKey] = useState<string | null>(null);
   const panelKey = `${tag}|${typeof title === 'string' ? title : ''}|${source}|${actions.map((a) => a.key).join(',')}`;
   // วัดว่าข้อความถูกตัดไหม เฉพาะตอนข้อความ / ชุดปุ่ม / ความกว้างจอเปลี่ยน และวัดหลังจอวาดเสร็จ (setTimeout)
   // เดิมวัดใน useLayoutEffect ทุกครั้งที่วาดใหม่: อ่าน scrollWidth ทันทีหลังแก้ DOM = บังคับคำนวณ layout ทั้งหน้า → กระตุกระหว่างแอนิเมชัน
   // (textContent อ่านได้โดยไม่บังคับ layout · หลังวาดเสร็จ layout คำนวณไว้แล้ว อ่านได้แทบฟรี)
   const measuredKey = useRef('');
   useEffect(() => {
-    const key = `${titleRef.current?.textContent ?? ''}${detailRef.current?.textContent ?? ''}${panelKey}${window.innerWidth}`;
+    const key = `${titleRef.current?.textContent ?? ''}${detailRef.current?.textContent ?? ''}${btnRowRef.current?.textContent ?? ''}${panelKey}${window.innerWidth}`;
     if (key === measuredKey.current) return;
     const t = setTimeout(() => {
       measuredKey.current = key;
       const cut = (el: HTMLElement | null) => !!el && el.scrollWidth > el.clientWidth + 1;
       setTruncated(cut(titleRef.current) || cut(detailRef.current));
+      const row = btnRowRef.current;
+      if (row && [...row.children].some((c) => cut(c as HTMLElement))) setOverflowKey(panelKey);
     }, 0);
     return () => clearTimeout(t);
   });
-  const actionsInPanel = mine && (tag === 'option' || actions.length >= 3) && actions.length > 0;
+  const actionsInPanel = mine && (tag === 'option' || actions.length >= 3 || (overflowKey === panelKey && !lessonRunning())) && actions.length > 0;
   const [hiddenKey, setHiddenKey] = useState<string | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const canExpand = mine && !blocking && (actionsInPanel || truncated);
-  const panelOpen = canExpand && (actionsInPanel ? hiddenKey !== panelKey : openKey === panelKey);
+  /** กางแผงเอง: คำถามแบบตัวเลือก / ปุ่มตั้งแต่ 3 ปุ่ม · ย้ายเข้าแผงเพราะชื่อปุ่มยาว (เช่น Flash ภาษาอังกฤษ) = ไม่กางเอง (ปุ่ม "ตัวเลือก N") ไม่ให้บังสนามทุกครั้ง */
+  const autoOpen = tag === 'option' || actions.length >= 3;
+  const panelOpen = canExpand && (actionsInPanel && autoOpen ? hiddenKey !== panelKey : openKey === panelKey);
   useLayoutEffect(() => {
     if (panelOpen && touchZoom > 1) setBarRect(barRef.current?.getBoundingClientRect() ?? null);
   }, [panelOpen, panelKey, touchZoom]);
@@ -700,8 +699,6 @@ export function PromptBar() {
       </button>
     );
 
-  const fighter = (id: string) => <Fighter key={id} id={id} />;
-  const lifePerBlocker = battle ? battle.lifeOnBlockerDestroyed + (battle.consecutiveBlade ? battle.lifeOnBlockerDestroyedByBlade : 0) : 0;
   const sourceDef = source && state.cards[source] ? db.get(state.cards[source]!.cardNo) : null;
   // การ์ดที่คว่ำอยู่ = ไม่แสดง: ในมือ (ยกเว้นนอกมือ) · เบิร์สที่เซ็ทไว้ · เด็ค
   // (ผู้เล่นแจ้ง 86.13.4: คู่แข่งกำลังเลือกเปิดเบิร์ส = sourceId คือเบิร์สที่เซ็ท → แถบรอโชว์ภาพ/ชื่อเบิร์สของคู่แข่ง)
@@ -714,108 +711,89 @@ export function PromptBar() {
     waitZones.some((z) => z.hand.includes(waitSource!) || z.burst === waitSource || z.deck.includes(waitSource!));
   const waitVisible = !!waitCard && !waitFaceDown;
 
+  // แบบ A (เจ้าของโปรเจกต์ 2026-12-24): ขนาดคงที่ ไม่ยืดหดตามข้อความ · ปีกซ้าย = ใคร/อะไร · ป้ายเทิร์นตัวจริงตรงกลาง · ปีกขวา = ปุ่ม + ปุ่ม ?
+  //  คำแนะนำยาว ๆ ของจังหวะปกติ (Main / Attack Step) อยู่ในปุ่ม ? · แถว BATTLE ตัดทิ้ง (อ่านใน Log)
+  const oursTurn = state.turnPlayer === bottom;
+  const tipColor = oursTurn ? 'bg-sky-300 shadow-[0_0_10px_rgba(125,211,252,0.95)]' : 'bg-rose-400 shadow-[0_0_10px_rgba(251,113,133,0.95)]';
+  /** จังหวะปกติของเรา (ไม่มีอะไรต้องตัดสินใจ): บรรทัดคำแนะนำไปอยู่ในปุ่ม ? */
+  const idleHint = mine && !highlight && !choice && !blocking;
+  const showDetail = !!detail && !idleHint;
+  const helpText = [typeof title === 'string' ? title : '', typeof detail === 'string' ? detail : ''].filter(Boolean).join('\n');
+  const wingGlow = highlight && tagStyle ? ({ animation: 'fx-tag-glow 1.8s ease-in-out infinite', '--tag-glow': tagStyle.glow } as React.CSSProperties) : undefined;
+  const wing = `bar-wing relative flex h-[46px] min-w-0 flex-1 basis-0 items-center gap-2 border border-slate-400/35 bg-gradient-to-b from-slate-800/95 to-slate-950/95 shadow-[0_4px_18px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)] ${highlight && tagStyle ? tagStyle.ring : ''}`;
+  /** ป้ายจังหวะ (กว้างคงที่): ประเภทที่ต้องทำ (ของเรา) หรือ ตาของใคร */
+  const whoChip =
+    tag && mine ? (
+      <TagChip tag={tag} />
+    ) : actor ? (
+      <span className={`block w-full truncate rounded-md px-2 py-0.5 text-center text-xs font-black ${actor === bottom ? 'player-tag-active' : 'bg-rose-500 text-white shadow'}`}>{t('ตาของ {player}', { player: playerLabel(actor) })}</span>
+    ) : null;
+
   return (
-    <div ref={barRef} data-prompt-bar className="relative">
+    <div ref={barRef} data-prompt-bar data-docked={docked || undefined} className="relative mx-auto w-[856px] max-w-full">
       {docked && <TouchDock width={dockW} phase={phaseBtn} actions={[...(actionsInPanel ? (panelOpen ? [] : [{ key: 'openPanel', label: t('ดูตัวเลือก'), onClick: togglePanel, kind: 'primary', disabled: false } as PromptAction]) : [...sideActions, ...mainActions]), ...(fanBtn ? [fanBtn] : [])]} renderBtn={renderBtn} />}
-      {/* แถบบางบรรทัดเดียวบนเส้นกลางกระดาน */}
-      <div
-        className={`hud-panel flex flex-col gap-1 rounded-xl py-1 pr-1.5 pl-3 ${highlight && tagStyle ? tagStyle.ring : ''}`}
-        style={highlight && tagStyle ? ({ animation: 'fx-tag-glow 1.8s ease-in-out infinite', '--tag-glow': tagStyle.glow } as React.CSSProperties) : undefined}
-      >
-        {battle && (
-          <div className="flex items-center gap-2.5 text-xs whitespace-nowrap">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <span className="shrink-0 rounded bg-rose-600 px-2 text-[10px] font-black tracking-wide">BATTLE</span>
-              {fighter(battle.attackerId)}
-              <span className="shrink-0 text-slate-500">vs</span>
-              {battle.blockers.length === 0 ? <span className="min-w-0 truncate text-slate-500">{t('ยังไม่มีผู้ป้องกัน')}</span> : battle.blockers.map(fighter)}
-            </div>
-            <div className="w-[76px] shrink-0" />
-            <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
-              {battle.consecutiveBlade && <span className="shrink-0 rounded bg-orange-600 px-1.5 font-bold">Consecutive Blade</span>}
-              {battle.mustBlock && !battle.consecutiveBlade && <span className="shrink-0 rounded bg-orange-600 px-1.5 font-bold">True-Rage</span>}
-              {battle.endAttackStepAfter && <span title={t('จบ Attack Step หลังการต่อสู้นี้')} className="min-w-0 truncate rounded bg-slate-600 px-1.5">{t('จบ Attack Step หลังการต่อสู้นี้')}</span>}
-              {lifePerBlocker > 0 && <span title={t('ผู้ป้องกันถูกทำลาย → ไลฟ์ −{n}/ตัว', { n: lifePerBlocker })} className="min-w-0 truncate rounded bg-slate-600 px-1.5">{t('ผู้ป้องกันถูกทำลาย → ไลฟ์ −{n}/ตัว', { n: lifePerBlocker })}</span>}
-            </div>
-          </div>
-        )}
-        {/* ซ้าย: ใคร/ทำอะไร · กลาง: ป้ายเทิร์น (เว้นช่องไว้) · ขวา: ปุ่ม */}
-        <div className="relative flex min-h-8 items-center gap-2.5">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            {actor && <span className="player-tag-active shrink-0 rounded-md px-2 py-0.5 text-xs font-black">{t('ตาของ {player}', { player: playerLabel(actor) })}</span>}
-            <ChainTracker side="self" />
-            {tag && mine && <TagChip tag={tag} />}
-            {waitVisible && waitCard && (
-              <button
-                type="button"
-                data-wait-source={waitSource!}
-                title={t('การ์ดที่กำลังทำงาน · แตะเพื่ออ่าน')}
-                onClick={() => useCardSheet.setState({ id: waitSource })}
-                onMouseEnter={() => useGame.getState().hover(waitSource)}
-                onMouseLeave={() => useGame.getState().hover(null)}
-                className="-my-1 h-9 w-[26px] shrink-0 cursor-zoom-in overflow-hidden rounded ring-1 ring-amber-300/80 transition hover:ring-2 hover:ring-amber-200"
-              >
-                <CardFace def={db.get(waitCard.cardNo)} size="xs" />
-              </button>
-            )}
-            {/* คำถาม: ข้อความยาวจนถูกตัด = ทั้งกล่องเป็นปุ่มกาง/ซ่อน (กรอบครอบทั้งข้อความ + ลูกศรท้ายกล่อง) */}
-            <div
-              role={canExpand ? 'button' : undefined}
-              tabIndex={canExpand ? 0 : undefined}
-              className={`flex min-w-0 flex-1 items-center gap-2 ${
-                canExpand ? `-my-0.5 cursor-pointer rounded-md py-0.5 pr-1 pl-2 ring-1 ring-white/25 transition hover:bg-white/10 ${panelOpen ? 'bg-white/5' : ''}` : ''
-              }`}
-              title={
-                canExpand
-                  ? panelOpen
-                    ? t('กดเพื่อซ่อน (ดูกระดาน)')
-                    : t('กดเพื่ออ่านทั้งหมด')
-                  : [typeof title === 'string' ? title : '', typeof detail === 'string' ? detail : ''].filter(Boolean).join(' · ') || undefined
-              }
-              onClick={togglePanel}
-              onKeyDown={canExpand ? (e) => (e.key === 'Enter' || e.key === ' ') && togglePanel() : undefined}
+      <div className="relative flex items-center">
+        {/* ปีกซ้าย: ป้ายจังหวะ · Chain ของเรา · การ์ดที่คู่แข่งกำลังใช้ · คำถาม/สเต็ป */}
+        <div className={`${wing} rounded-l-[10px] rounded-r-sm pr-7 pl-3`} style={wingGlow}>
+          <span aria-hidden className={`pointer-events-none absolute top-1.5 right-2.5 bottom-1.5 w-[3px] rounded-full ${tipColor}`} />
+          <div className="flex w-[104px] shrink-0 justify-center [&>*]:w-full [&>*]:justify-center">{whoChip}</div>
+          <ChainTracker side="self" />
+          {waitVisible && waitCard && (
+            <button
+              type="button"
+              data-wait-source={waitSource!}
+              title={t('การ์ดที่กำลังทำงาน · แตะเพื่ออ่าน')}
+              onClick={() => useCardSheet.setState({ id: waitSource })}
+              onMouseEnter={() => useGame.getState().hover(waitSource)}
+              onMouseLeave={() => useGame.getState().hover(null)}
+              className="-my-1 h-9 w-[26px] shrink-0 cursor-zoom-in overflow-hidden rounded ring-1 ring-amber-300/80 transition hover:ring-2 hover:ring-amber-200"
             >
-              <span className="flex min-w-0 flex-1 items-baseline gap-2">
-                <span ref={titleRef} className="min-w-0 truncate text-sm font-black tracking-wide text-white [text-shadow:0_1px_0_#000,0_0_12px_rgba(56,189,248,0.35)]">
-                  {title}
-                </span>
-                {detail && (
-                  <span ref={detailRef} className={`min-w-0 flex-1 truncate text-xs ${highlight ? 'font-semibold text-slate-200' : 'text-slate-400'}`}>
-                    {detail}
-                  </span>
-                )}
+              <CardFace def={db.get(waitCard.cardNo)} size="xs" />
+            </button>
+          )}
+          {/* คำถาม: ข้อความยาวจนถูกตัด = ทั้งกล่องเป็นปุ่มกาง/ซ่อน */}
+          <div
+            role={canExpand ? 'button' : undefined}
+            tabIndex={canExpand ? 0 : undefined}
+            className={`flex min-w-0 flex-1 flex-col justify-center leading-tight ${canExpand ? 'cursor-pointer rounded-md px-1 hover:bg-white/10' : ''}`}
+            title={canExpand ? (panelOpen ? t('กดเพื่อซ่อน (ดูกระดาน)') : t('กดเพื่ออ่านทั้งหมด')) : helpText || undefined}
+            onClick={togglePanel}
+            onKeyDown={canExpand ? (e) => (e.key === 'Enter' || e.key === ' ') && togglePanel() : undefined}
+          >
+            <span ref={titleRef} className={`min-w-0 truncate font-black tracking-wide text-white [text-shadow:0_1px_0_#000,0_0_12px_rgba(56,189,248,0.35)] ${showDetail ? 'text-sm' : 'text-base'}`}>
+              {title}
+            </span>
+            {showDetail && (
+              <span ref={detailRef} className={`min-w-0 truncate text-[11px] ${highlight ? 'font-semibold text-slate-200' : 'text-slate-400'}`}>
+                {detail}
               </span>
-              {canExpand && (
-                <span className={`shrink-0 rounded px-1.5 text-xs font-bold ${panelOpen ? 'text-slate-300' : 'text-white'}`}>
-                  {panelOpen ? `${t('ซ่อน')} ` : actionsInPanel ? `${t('ตัวเลือก {n}', { n: actions.length })} ` : ''}
-                  {panelOpen === dropDown ? '▴' : '▾'}
-                </span>
-              )}
-            </div>
-            {/* ปุ่มรอง (ไม่ใช้ / ยกเลิก / ย้อนกลับ) ชิดป้ายเทิร์นด้านซ้าย */}
-            {!actionsInPanel && !docked && sideActions.length > 0 && <div className="btn-row flex shrink-0 gap-1.5">{sideActions.map((a) => renderBtn(a))}</div>}
-          </div>
-          {/* ช่องของป้ายเทิร์น (ป้ายวางทับกึ่งกลาง): เส้นคั่นที่ขอบซ้าย/ขวาของช่อง ระยะเท่ากันทั้งสองข้าง */}
-          {/* กว้าง 106 + px 6: ปุ่ม→เส้น = เส้น→ป้าย = 16px (ป้ายตาเรา 60px) */}
-          <div className="flex w-[106px] shrink-0 items-center justify-between px-1.5">
-            {!docked && !actionsInPanel && sideActions.length > 0 ? <BarDivider /> : <span />}
-            {!docked && (fanBtn || (!actionsInPanel && mainActions.length > 0)) ? <BarDivider /> : <span />}
-          </div>
-          {/* ปุ่มหลักชิดป้ายเทิร์นด้านขวา (สายตาอยู่กลางจอ) · Chain ของคู่แข่ง / ปุ่มจบสเต็ปอยู่ขวาสุด */}
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            {!docked && (fanBtn || (!actionsInPanel && mainActions.length > 0)) && (
-              <div className="btn-row flex min-w-0 gap-1.5">
-                {fanBtn && renderBtn(fanBtn)}
-                {!actionsInPanel && mainActions.map((a) => renderBtn(a))}
-              </div>
             )}
-            <span className="flex-1" />
-            <ChainTracker side="opp" />
-            <AutoPill />
-            {!docked && <PhaseButton btn={phaseBtn} />}
           </div>
-          <TurnBadge />
         </div>
+        {/* ช่องของป้ายเทิร์น (ป้ายวางทับกึ่งกลาง) */}
+        <div className="w-[76px] shrink-0" />
+        {/* ปีกขวา: PASS (ปุ่มทองชิดป้ายเทิร์น = ตำแหน่งที่ผู้เล่นชิน · เจ้าของโปรเจกต์ 2026-12-24) · ปุ่ม (ไม่เกิน 2 · 3 ขึ้นไป = แผงกาง) · Chain ของคู่แข่ง · ปุ่ม ? */}
+        <div className={`${wing} justify-end rounded-l-sm rounded-r-[10px] pr-2.5 pl-7`} style={wingGlow}>
+          <span aria-hidden className={`pointer-events-none absolute top-1.5 bottom-1.5 left-2.5 w-[3px] rounded-full ${tipColor}`} />
+          {!docked && <PhaseButton btn={phaseBtn} />}
+          {!docked && !actionsInPanel && (sideActions.length > 0 || mainActions.length > 0) && (
+            <div ref={btnRowRef} className="btn-row flex min-w-0 gap-1.5">
+              {sideActions.map((a) => renderBtn(a))}
+              {mainActions.map((a) => renderBtn(a))}
+            </div>
+          )}
+          {!docked && fanBtn && <div className="btn-row flex min-w-0">{renderBtn(fanBtn)}</div>}
+          {!docked && actionsInPanel && (
+            <button type="button" onClick={togglePanel} className={`shrink-0 rounded-lg px-3 py-1.5 text-sm font-black ring-1 transition ${panelOpen ? 'bg-slate-700/80 text-slate-200 ring-white/20 hover:bg-slate-600' : 'bg-yellow-400 text-slate-950 ring-yellow-200 hover:bg-yellow-300'}`}>
+              {panelOpen ? `${t('ซ่อน')} ${dropDown ? '▴' : '▾'}` : `${actions.length === 1 ? t('ตัวเลือก') : t('ตัวเลือก {n}', { n: actions.length })} ${dropDown ? '▾' : '▴'}`}
+            </button>
+          )}
+          <span className="flex-1" />
+          <ChainTracker side="opp" />
+          <AutoPill />
+          {helpText && <HelpButton text={helpText} down={dropDown} />}
+        </div>
+        <TurnBadge />
       </div>
 
       {/* แผงกาง: ลอยทับกระดาน ไปทางฝั่งของคนที่ต้องตัดสินใจ */}
@@ -908,6 +886,43 @@ function OptionList({ actions, renderBtn }: { actions: PromptAction[]; renderBtn
         </div>
       )}
       {!compact && rest.length > 0 && <div className="flex flex-wrap justify-end gap-1.5">{rest.map((a) => renderBtn(a))}</div>}
+    </div>
+  );
+}
+
+/** ปุ่ม ? ท้ายแถบกลาง: แตะ = คำแนะนำ/ข้อความเต็มของจังหวะนี้ (แทนข้อความยาวในแถบเดิม) · แตะที่อื่น = ปิด */
+function HelpButton({ text, down }: { text: string; /** กางลง: ทิศเดียวกับแผงกางของแถบ (ไม่บังการ์ดที่ต้องคลิก) */ down: boolean }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', close, true);
+    return () => document.removeEventListener('pointerdown', close, true);
+  }, [open]);
+  // ข้อความเปลี่ยน (จังหวะใหม่) = ปิดเอง
+  useEffect(() => setOpen(false), [text]);
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <button
+        type="button"
+        data-prompt-help
+        onClick={() => setOpen(!open)}
+        title={t('คำแนะนำ')}
+        className={`flex h-8 w-8 items-center justify-center rounded-full border-[1.5px] text-[15px] font-black transition ${open ? 'border-amber-300 text-amber-300' : 'border-slate-500 text-slate-300 hover:border-slate-300 hover:text-white'}`}
+      >
+        ?
+      </button>
+      {open && (
+        <div
+          className={`absolute right-0 z-40 w-[380px] max-w-[80vw] rounded-xl border-[1.5px] border-slate-400/45 bg-slate-950/97 px-3 py-2.5 text-[12.5px] leading-relaxed whitespace-pre-line text-slate-200 shadow-[0_8px_24px_rgba(0,0,0,0.6)] ${down ? 'top-full mt-2' : 'bottom-full mb-2'}`}
+          style={{ animation: 'fx-chain-pop 0.2s ease-out both' }}
+        >
+          {text}
+        </div>
+      )}
     </div>
   );
 }
@@ -1102,7 +1117,7 @@ export function ErrorToast() {
 }
 
 /** การ์ดในรายการเลือก (หน้าต่าง Trash): ชี้เพื่อดูรายละเอียด · แตะ = หน้าขยายการ์ด / อัญเชิญ */
-function PickCard({ cardId, disabled, onPick, note }: { cardId: string; disabled?: boolean; onPick?: () => void; note?: React.ReactNode }) {
+function PickCard({ cardId, disabled, onPick, note, fill }: { cardId: string; disabled?: boolean; onPick?: () => void; note?: React.ReactNode; /** กว้างเต็มช่อง (ตารางในแผง Trash) */ fill?: boolean }) {
   const state = useGame((s) => s.state);
   const hover = useGame((s) => s.hover);
   const c = state.cards[cardId]!;
@@ -1116,9 +1131,9 @@ function PickCard({ cardId, disabled, onPick, note }: { cardId: string; disabled
       onClick={() => (!disabled && onPick ? onPick() : useCardSheet.setState({ id: cardId }))}
       onMouseEnter={() => hover(cardId)}
       onMouseLeave={() => hover(null)}
-      className={`relative flex flex-col items-center gap-1 rounded-lg p-1.5 transition ${onPick && !disabled ? 'hover:bg-yellow-300/20' : 'cursor-zoom-in'} ${disabled ? 'opacity-35' : ''}`}
+      className={`relative flex flex-col items-center gap-1 rounded-lg transition ${fill ? 'w-full p-1' : 'p-1.5'} ${onPick && !disabled ? 'hover:bg-yellow-300/20' : `cursor-zoom-in ${fill ? 'hover:bg-white/10' : ''}`} ${disabled ? 'opacity-35' : ''}`}
     >
-      <div className="h-44 w-32">
+      <div className={fill ? 'aspect-[5/7] w-full' : 'h-44 w-32'}>
         <CardFace def={db.get(c.cardNo)} />
       </div>
       {onPick && !disabled && <CardInfoButton cardId={cardId} className="top-0 right-0" />}
@@ -1680,7 +1695,11 @@ export function TrashSummonFan() {
   );
 }
 
-/** ดูการ์ดใน Trash */
+/**
+ * ดูการ์ดใน Trash: แผงแถบข้างจอ (เจ้าของโปรเจกต์ 2026-12-24 · เดิมหน้าต่างกลางจอบังสนาม)
+ *  ของเรา = ขอบขวา (แผงรายละเอียดการ์ดอยู่ซ้ายบนตามเดิม) · คู่แข่ง = ขอบซ้าย (แผงรายละเอียดย้ายไปขวา: SideInspector)
+ *  กว้างตามที่ว่างข้างกระดาน (240–320) · ตาราง 2 คอลัมน์ ใหม่สุดอยู่บน · กดนอกแผง = ปิด (การกดนั้นทำงานต่อตามปกติ)
+ */
 export function TrashDialog() {
   const state = useGame((s) => s.state);
   const player = useGame((s) => s.trashView);
@@ -1690,21 +1709,75 @@ export function TrashDialog() {
   const openPlay = useGame((s) => s.openPlay);
   const mine = useGame((s) => !!player && controls(s, player) && !s.trashViewPartner);
   const busy = useGame((s) => !!s.state.choice || isFxBlocking(s.fx));
+  const bottom = useGame(viewPlayer);
+  const left = !!player && player !== bottom;
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(300);
+  useLayoutEffect(() => {
+    if (!player) return;
+    const measure = () => {
+      const mats = [...document.querySelectorAll('[data-mat]')].map((e) => e.getBoundingClientRect());
+      if (mats.length === 0) return setWidth(300);
+      const gap = left ? Math.min(...mats.map((r) => r.left)) : window.innerWidth - Math.max(...mats.map((r) => r.right));
+      setWidth(Math.round(Math.max(240, Math.min(320, gap - 16))));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [player, left]);
+  useEffect(() => {
+    if (!player) return;
+    const onDown = (e: PointerEvent) => {
+      const el = e.target as Element | null;
+      if (!el || panelRef.current?.contains(el)) return;
+      // ช่อง Trash ใบเดิม: ให้การคลิกของช่องสลับเปิด/ปิดเอง
+      if (el.closest(`[data-trash="${player}"]`)) return;
+      // หน้าขยายการ์ดที่เปิดจากแผงนี้ (แตะการ์ด) ไม่ปิดแผง
+      if (useCardSheet.getState().id) return;
+      useGame.getState().openTrash(null);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    return () => document.removeEventListener('pointerdown', onDown, true);
+  }, [player]);
   if (!player) return null;
   const cards = (partner ? (state.players[player].partner ?? state.players[player]) : state.players[player]).trashCards;
   // อัญเชิญจากแทรชได้ (ร็อคแฮนด์ / มุเมอิ)
   const summonable = (id: string) => mine && !busy && !state.winner && !!trashSummonRule(state, db, player, id);
+  const ownerName = partner ? t('คนที่สองของทีม') : playerLabel(player);
   return (
-    <Modal title={t('Trash ของ{player}', { player: partner ? t('คนที่สองของทีม') : playerLabel(player) })} subtitle={t('{n} ใบ · ชี้การ์ดเพื่อดูรายละเอียด', { n: cards.length })} onClose={() => openTrash(null)} wide>
+    <div
+      ref={panelRef}
+      data-trash-panel={player}
+      className={`fixed top-[84px] z-[45] flex flex-col rounded-2xl border-[1.5px] border-slate-400/45 bg-slate-950/92 shadow-[0_10px_40px_rgba(0,0,0,0.7)] ${left ? 'bottom-[112px] left-2.5' : 'right-2.5 bottom-[76px]'}`}
+      style={{ width, animation: `${left ? 'lobby-in-left' : 'lobby-in-right'} 0.25s ease-out both` }}
+    >
+      <div className="flex items-center gap-2 border-b border-slate-700/80 px-3 pt-2.5 pb-2">
+        <b className="text-[15px] font-black tracking-wide text-white">TRASH</b>
+        <span title={t('Trash ของ{player}', { player: ownerName })} className={`min-w-0 truncate rounded-md px-2 py-px text-[11px] font-black ${left ? 'bg-rose-500 text-white' : 'bg-sky-400 text-slate-950'}`}>
+          {ownerName}
+        </span>
+        <span className="ml-auto shrink-0 text-xs font-bold text-slate-400">{t('{n} ใบ', { n: cards.length })}</span>
+        <button
+          type="button"
+          data-touch-close
+          onClick={() => openTrash(null)}
+          title={t('ปิด')}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-800 font-black text-slate-300 hover:bg-rose-600 hover:text-white"
+        >
+          ✕
+        </button>
+      </div>
+      <div className="px-3 pt-1.5 text-[11px] text-slate-400">{left ? t('ใหม่สุดอยู่บน · ชี้การ์ด = ดูรายละเอียดทางขวา') : t('ใหม่สุดอยู่บน · ชี้การ์ด = ดูรายละเอียดทางซ้าย')}</div>
       {cards.length === 0 ? (
-        <p className="text-sm text-slate-500">{t('ยังไม่มีการ์ดใน Trash')}</p>
+        <p className="p-3 text-sm text-slate-500">{t('ยังไม่มีการ์ดใน Trash')}</p>
       ) : (
-        <div className="flex flex-wrap gap-1">
+        <div className="grid min-h-0 flex-1 grid-cols-2 content-start gap-1 overflow-y-auto overscroll-contain px-2 pt-1.5 pb-2">
           {[...cards].reverse().map((id) =>
             summonable(id) ? (
               <PickCard
                 key={id}
                 cardId={id}
+                fill
                 onPick={() => {
                   openTrash(null);
                   openPlay(id, 'summon');
@@ -1712,24 +1785,12 @@ export function TrashDialog() {
                 note={<span className="font-bold text-purple-300">{t('แตะเพื่ออัญเชิญ')}</span>}
               />
             ) : (
-              <PickCard key={id} cardId={id} />
+              <PickCard key={id} cardId={id} fill />
             ),
           )}
         </div>
       )}
-    </Modal>
+    </div>
   );
 }
 
-/** ผู้ต่อสู้ในแถบ BATTLE: BP ตามจังหวะแอนิเมชัน (ค่าที่หน่วงไว้แบบเดียวกับป้าย BP บนการ์ด) */
-function Fighter({ id }: { id: string }) {
-  const state = useGame((s) => s.state);
-  const held = useHeld(id);
-  const bp = held?.bp ?? currentBp(state, db, id);
-  return (
-    <span title={cardName(state, id)} className="flex min-w-0 items-baseline gap-1 rounded bg-black/40 px-2 py-0.5">
-      <span className="min-w-0 truncate">{cardName(state, id)}</span>
-      <b className="shrink-0 text-yellow-300">{bp.toLocaleString()}</b>
-    </span>
-  );
-}

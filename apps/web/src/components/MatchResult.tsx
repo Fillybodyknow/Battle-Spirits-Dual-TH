@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { opponentOf, type PlayerId } from '@bs/engine';
+import { SnowLayer } from './SeasonFx';
 import { sfx } from '../sfx';
 import { layoutRect, useGame, type Fx, type Rect } from '../store';
 import { deckInfo, deckToken } from '../decks';
@@ -272,6 +273,8 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
 
   return (
     <div className="fixed inset-0 z-[66] overflow-hidden">
+      {/* ธีมเทศกาล: หิมะบนหน้าผล (components/SeasonFx.tsx) */}
+      <SnowLayer z={40} />
       {step === 'summary' && summaryMe && (
         <DuelSummary
           state={useGame.getState().state}

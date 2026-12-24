@@ -228,7 +228,15 @@ export function FloatingInspector({ enabled }: { enabled: boolean }) {
   return wide && !isCoarsePointer() ? <WideInspector enabled={enabled} /> : <SideInspector enabled={enabled} />;
 }
 
-/** แผงรายละเอียดการ์ดลอยมุมซ้ายบน: กดค้าง/ชี้การ์ด = แสดง, คลิกการ์ด = ปักไว้ (✕ ปิด) */
+/** ของที่กดได้ (กดแล้วไม่ปิดแผงรายละเอียดที่ปักไว้) · นอกจากนี้ = "ที่ว่าง" */
+const INTERACTIVE = [
+  'button', 'a', 'input', 'select', 'textarea', '[role="button"]', '[draggable="true"]',
+  '[data-field-card]', '[data-hand-card]', '[data-brave-card]', '[data-waiting-card]', '[data-core]',
+  '[data-reveal-card]', '[data-pick-card]', '[data-deck]', '[data-life]', '[data-reserve]', '[data-trash]',
+  '[data-burst-card]', '[data-burst-seat]', '[data-trash-panel]', '[data-prompt-bar]', '[data-touch-dock]', '[data-touch-panel]',
+].join(',');
+
+/** แผงรายละเอียดการ์ดลอยมุมซ้ายบน: กดค้าง/ชี้การ์ด = แสดง, คลิกการ์ด = ปักไว้ (✕ / กดที่ว่าง = ปิด) */
 function SideInspector({ enabled }: { enabled: boolean }) {
   const hovered = useGame((s) => s.hovered);
   const pinned = useGame((s) => s.pinned);
@@ -240,13 +248,57 @@ function SideInspector({ enabled }: { enabled: boolean }) {
   const coreBusy = useCoreBusy();
   // จอสัมผัส = มาตรฐานเดียวกับคอม (เจ้าของโปรเจกต์กำหนด 86.10.4): กดค้าง = แผงรายละเอียดลอยมุมซ้ายบน (เห็นสนามไปด้วย) · แตะภาพการ์ดในแผง = หน้าขยายเต็มจอ (CardSheet)
   const show = enabled && !!shown && !coreBusy;
-  if (!show) return null;
+  // ลากการ์ด (จากมือ / เบรฟ / เบิร์ส) ไปชนแผง = แผงหลบไปอีกฝั่ง ไม่บังสนาม (เจ้าของโปรเจกต์ 2026-12-24) · จบการลาก = กลับที่เดิม
+  const dragId = useGame((s) => s.handDrag ?? s.braveDrag ?? s.burstDrag);
+  // แผง Trash ของคู่แข่งกางจากขอบซ้าย (TrashDialog) = แผงนี้ไปขวา ไม่ทับกัน
+  const trashLeft = useGame((s) => !!s.trashView && s.trashView !== viewPlayer(s));
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [dodge, setDodge] = useState(false);
+  useEffect(() => {
+    setDodge(false);
+    if (!dragId) return;
+    let flipAt = 0;
+    const onOver = (e: DragEvent) => {
+      // dragover ยิงถี่กว่าการวาดใหม่: เว้นช่วงหลังย้าย ไม่งั้นอ่านตำแหน่งแผงเดิมแล้วสลับกลับทันที
+      if ((e.clientX === 0 && e.clientY === 0) || performance.now() - flipAt < 300) return;
+      const r = panelRef.current?.getBoundingClientRect();
+      if (!r) return;
+      // กรอบการ์ดที่ลอยตามเมาส์ (DragGhost: กว้าง 136 สูง 190 · จุดจับอยู่ 35% จากบน)
+      const gl = e.clientX - 68;
+      const gr = e.clientX + 68;
+      const gt = e.clientY - 66;
+      const gb = e.clientY + 124;
+      if (gl < r.right && gr > r.left && gt < r.bottom && gb > r.top) {
+        flipAt = performance.now();
+        setDodge((d) => !d);
+      }
+    };
+    document.addEventListener('dragover', onOver);
+    return () => document.removeEventListener('dragover', onOver);
+  }, [dragId]);
   const sticky = touch || (!!pinned && !hovered);
+  // ปักไว้ / เปิดด้วยการกดค้าง: กด "ที่ว่าง" (พื้นสนาม / พื้นหลัง) = ปิด (เจ้าของโปรเจกต์ 2026-12-24)
+  //  กดของที่กดได้ (การ์ด / ปุ่ม / คอร์ / ช่องบนสนาม / แผงอื่น) = ทำงานตามเดิม ไม่ปิด (กดการ์ดใบอื่น = ปักใบนั้นแทน)
+  const closeOnBlank = show && sticky;
+  useEffect(() => {
+    if (!closeOnBlank) return;
+    const onDown = (e: PointerEvent) => {
+      const el = e.target as Element | null;
+      if (!el || panelRef.current?.contains(el)) return;
+      if (el.closest(INTERACTIVE)) return;
+      if (touch) setTouchInspected(null);
+      else pin(null);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    return () => document.removeEventListener('pointerdown', onDown, true);
+  }, [closeOnBlank, touch, pin]);
+  if (!show) return null;
   // การ์ดในพัด (RevealFan) ที่กำลังดูอยู่ใต้ตำแหน่งแผง (ซ้ายบน) = ย้ายแผงไปมุมขวาบน ไม่บังการ์ด (เจ้าของโปรเจกต์ 2026-12-19)
   const fanRect = document.querySelector(`[data-reveal-card="${shown}"]`)?.getBoundingClientRect();
-  const onRight = !!fanRect && fanRect.left < 360;
+  const onRight = ((!!fanRect && fanRect.left < 360) || trashLeft) !== dodge;
   return (
     <div
+      ref={panelRef}
       // อยู่เหนือภาพเอฟเฟกต์ระหว่างเกม: ผู้เล่นเปิดดูเอง ต้องอ่านได้เสมอ
       // ขนาดเป็น rem: ผู้เล่นที่ตั้งตัวอักษรเบราว์เซอร์ใหญ่ขึ้น แผงขยายตามเนื้อหา (เดิม 320px ตายตัว = เนื้อหาล้นกรอบ)
       className={`fixed top-14 ${onRight ? 'right-2' : 'left-2'} z-[60] flex h-[min(37.5rem,calc(var(--app-h,100vh)-150px))] w-[20rem] max-w-[calc(var(--app-w,100vw)-1rem)] flex-col rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.7)] ${sticky ? 'pointer-events-auto' : 'pointer-events-none'}`}

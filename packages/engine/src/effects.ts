@@ -3639,6 +3639,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
             (!step.filter || matchesFilter(s, db, id, step.filter)) &&
             !(step.notChosen && id === item.chosenId),
         );
+        // การ์ดนี้ที่กำลังรอยังเป็นเป้าของเอฟเฟกต์ที่เกี่ยวกับการออกจากสนาม (Q31511): เลือกได้รวมกับตัวบนสนาม (หน้าเว็บ: WaitingCard คลิกได้)
+        if (step.withWaitingSelf && step.to === 'ally' && waitingOf(s, me).includes(self) && (!step.filter || matchesFilter(s, db, self, step.filter))) candidates.push(self);
         if (candidates.length === 0) return;
         const onlyNexus = toNexus && candidates.every((id) => db.get(s.cards[id]!.cardNo).type === 'nexus');
         const what = onlyNexus ? 'เน็กซัส' : toNexus ? 'การ์ดบนฟิลด์' : 'สปิริต';

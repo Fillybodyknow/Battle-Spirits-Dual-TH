@@ -115,8 +115,17 @@ describe('Forum 2026-12-23 (รอบเย็น)', () => {
     const before = s.players.p1.reserve.length;
     for (let i = 0; i < 30 && s.battle; i++) {
       if (s.choice) {
-        const opts = (s.choice as { options?: string[] }).options ?? [];
-        const idx = opts.findIndex((o) => o.includes('บนสปิริตนี้'));
+        const c = s.choice as { kind: string; options?: string[]; candidates?: string[] };
+        if (c.kind === 'card') {
+          // เป้า = ตัวที่รอ (ไม่มีสปิริตทีมอื่นบนสนาม)
+          expect(c.candidates).toEqual([sonia]);
+          s = act(s, { type: 'choose', player: s.choice.player, pick: sonia });
+          continue;
+        }
+        const opts = c.options ?? [];
+        // ตัวเลือกเดียวตามข้อความการ์ด (+ ไม่ใช้)
+        if (opts.some((o) => o.includes('ทไวไลท์โกธิค'))) expect(opts.length).toBe(2);
+        const idx = opts.findIndex((o) => o.includes('วางคอร์จากวอยด์'));
         s = act(s, { type: 'choose', player: s.choice.player, pick: idx >= 0 ? idx : null });
       } else if (s.battle.step === 'declareBlock') s = act(s, { type: 'declareBlock', player: 'p2', blockerId: blocker });
       else {

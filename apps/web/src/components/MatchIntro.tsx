@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { sfx, sfxHit } from '../sfx';
+import { SnowLayer } from './SeasonFx';
 import { effects, flashScale, shakeScale } from '../gfx';
 import { CASUAL_PREFIX, db, pregameTimeout, PREGAME_CHOOSE_MS, PREGAME_GRACE_MS, useGame, type Fx, type IntroSide } from '../store';
 import { CardFace } from './CardFace';
@@ -1674,6 +1675,8 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
     <div className="fixed inset-0 z-[70] overflow-hidden select-none">
       {/* พื้นหลังฉาก (หายตอนประกอบกระดาน/DUEL ให้เห็นกระดาน) */}
       {phase !== 'gate' && phase !== 'kaiho' && <IntroBackdrop />}
+      {/* ธีมเทศกาล: หิมะตกในฉากเปิด (components/SeasonFx.tsx) */}
+      <SnowLayer z={6} density={0.8} />
       {/* เส้นสแกน */}
       <div className="pointer-events-none absolute inset-0 z-[5] opacity-40" style={{ background: 'repeating-linear-gradient(0deg, rgba(255,255,255,0.05) 0 1px, transparent 1px 4px)' }} />
 

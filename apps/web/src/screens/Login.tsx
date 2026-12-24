@@ -437,7 +437,9 @@ export function Login({ onEnter }: { onEnter: () => void }) {
         </div>
       )}
       {/* ฉากหลัง: ไล่สีน้ำเงิน-ม่วง · แถบแสงเฉียง · เส้นสแกน · ประกาย */}
-      <div className="absolute inset-0" style={{ background: 'linear-gradient(160deg, #070b1f 0%, #0a1033 45%, #120a2e 80%, #1e0f3d 100%)' }} />
+      <div data-season-bg className="absolute inset-0" style={{ background: 'linear-gradient(160deg, #070b1f 0%, #0a1033 45%, #120a2e 80%, #1e0f3d 100%)' }} />
+      {/* ธีมเทศกาล: ภูเขาหิมะ/ต้นสน (index.css .season-scenery · ไม่มีธีม = ว่าง) */}
+      <div className="season-scenery pointer-events-none absolute inset-0" />
       <Bands />
       <div className="absolute inset-0 opacity-[0.07]" style={{ background: 'repeating-linear-gradient(0deg, #fff 0 1px, transparent 1px 3px)' }} />
       {MOTES.map((m, i) => (

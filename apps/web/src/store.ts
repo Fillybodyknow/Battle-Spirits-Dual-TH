@@ -49,7 +49,7 @@ import {
   trashSummonRule,
   applyAction,
   attackLifeDamage,
-  extraSymbols,
+  cardGems,
   onStageAbilities,
   blockersFor,
   magicUsedUp,
@@ -351,7 +351,9 @@ export function isInlineChoice(s: GameState): boolean {
   const c = s.choice;
   if (!c || c.kind !== 'card' || c.revealed) return false;
   // Brave ที่รวมร่างอยู่ (ไม่อยู่ใน field) ก็เลือกบนกระดานได้
-  const onBoard = (id: string) => PLAYERS.some((p) => s.players[p].field.some((f) => f === id || s.cards[f]!.braves.includes(id)));
+  // การ์ดที่รอ (ถูกทำลาย/สูญสลาย · ยังแสดงจางบนสนาม = WaitingCard) ก็เลือกบนกระดานได้ (โซเนีย Q31511 · เจ้าของโปรเจกต์ 2026-12-24)
+  const waiting = (id: string) => (s.depleting ?? []).includes(id) && !!s.cards[id]?.waiting && !s.cards[id]!.waiting!.detached;
+  const onBoard = (id: string) => waiting(id) || PLAYERS.some((p) => s.players[p].field.some((f) => f === id || s.cards[f]!.braves.includes(id)));
   return c.candidates.every((id) => onBoard(id) || s.players[c.player].hand.includes(id));
 }
 
@@ -389,18 +391,38 @@ function attackStyle(s: GameState, attackerId: string): { element: AttackElement
   return { element, big: (rarityOf(def.rarity)?.rank ?? 0) >= 4 || currentBp(s, db, attackerId) >= ATTACK_BIG_BP };
 }
 
-/** สีของ Gem Symbol ทั้งหมดของผู้โจมตี (ตัวเอง + Brave ที่รวมร่าง + ที่ได้เพิ่มจากเอฟเฟกต์) สูงสุด 12 เม็ด */
-
-function attackGemColors(s: GameState, attackerId: string): string[] {
-  const card = s.cards[attackerId];
-  if (!card) return [];
+/**
+ * สีของ Gem Symbol ทั้งหมดของผู้โจมตี สูงสุด 12 เม็ด = ตัวเดียวกับเจ็มที่แสดงบนการ์ด (cardGems: เบรฟ, เจ็มจากเอฟเฟกต์,
+ * "เจ็มกลายเป็น…" เช่น Six Heaven Rush ของก็อด-เซคส์ -รูปแบบจุดจบ- = 6 สี, เจ็มเป็น 0)
+ * (เจ้าของโปรเจกต์แจ้ง 86.14.2: Six Heaven Rush โจมตีเป็น 6 เจ็ม แต่แอนิเมชันลอยไปแค่เจ็มเดียว · เดิมนับแค่เจ็มที่พิมพ์บนการ์ด/เบรฟ/เจ็มเพิ่ม)
+ */
+function attackGemColors(prev: GameState, attackerId: string): string[] {
+  if (!prev.cards[attackerId]) return [];
+  // ประกาศโจมตีแล้วตัดสินจบใน action เดียว (ไม่มี Flash / ไม่มีตัวป้องกัน): state ก่อน action ยังไม่มีการต่อสู้
+  // → ผลที่ขึ้นกับ "สปิริตที่กำลังโจมตี" (Six Heaven Rush ฯลฯ) ไม่ทำงาน = ใส่การต่อสู้แบบตอนเพิ่งประกาศโจมตี (game.ts declareAttack) ให้ก่อนนับ
+  // (ผู้เล่นรายงาน 2026-12-24: อิจิบันสเปียโจมตีขณะก็อด-เซคส์ -รูปแบบจุดจบ- Lv3 อยู่ = เจ็มลอยแค่เม็ดเดียว)
+  const s: GameState =
+    prev.battle?.attackerId === attackerId
+      ? prev
+      : {
+          ...prev,
+          battle: {
+            attackerId,
+            blockers: [],
+            maxBlockers: 1,
+            consecutiveBlade: false,
+            chosenBlockers: [],
+            step: 'flashBeforeBlock',
+            flash: { priority: opponentOf(prev.cards[attackerId]!.owner), consecutivePasses: 0 },
+            mustBlock: false,
+            endAttackStepAfter: false,
+            endEffects: [],
+            lifeOnBlockerDestroyed: 0,
+            lifeOnBlockerDestroyedByBlade: 0,
+          },
+        };
   const out: string[] = [];
-  const add = (map: Partial<Record<string, number>>) => {
-    for (const [color, n] of Object.entries(map)) for (let i = 0; i < (n ?? 0); i++) out.push(color);
-  };
-  add(db.get(card.cardNo).symbols);
-  for (const b of card.braves) add(db.get(s.cards[b]!.cardNo).symbols);
-  add(extraSymbols(s, db, attackerId));
+  for (const g of cardGems(s, db, attackerId).gems) for (let i = 0; i < g.count; i++) out.push(g.color);
   return out.slice(0, 12);
 }
 
@@ -760,6 +782,8 @@ export type Fx =
       braveOnto?: string;
       /** BS30 Advent (X-Rare ขึ้นไป): ชื่อการ์ดต้น Advent ที่ถูกซ้อนทับ */
       advent?: string;
+      /** BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: สลับจากมือ (ไม่ใช่การอัญเชิญ) · ชื่อการ์ดบนสนามที่ถูกสลับออก */
+      swapFrom?: string;
       /** ธาตุของเสียง Cut-in (สีแรกของการ์ด · เผ่าดีว่า = ไม่มี) */
       element?: AttackElement;
       /** เผ่าดีว่า: เสียง Cut-in ธีมเวทีไอดอล (cutinIdol) */
@@ -1292,7 +1316,8 @@ function wantCutIn(s: GameState, events: GameEvent[], e: GameEvent, cardNo: stri
   if (cutInMode === 'off') return false;
   if (cutInMode === 'always') return true;
   const at = s.log.length - events.length + events.indexOf(e);
-  return !s.log.slice(0, at).some((x) => (x.type === 'summoned' || x.type === 'nexusDeployed') && s.cards[x.cardId]?.cardNo === cardNo);
+  // สลับจากมือ (ก็อด-เซคส์ -รูปแบบจุดจบ-) นับเป็นการลงสนามของการ์ดใบนั้นด้วย
+  return !s.log.slice(0, at).some((x) => ((x.type === 'summoned' || x.type === 'nexusDeployed') && s.cards[x.cardId]?.cardNo === cardNo) || (x.type === 'cardSwapped' && s.cards[x.fieldId]?.cardNo === cardNo));
 }
 
 /** เวลาบนไทม์ไลน์ FX ของแต่ละ event ในชุดล่าสุด (ms) ใช้หน่วงการแสดงผลบนกระดานให้ตรงกับแอนิเมชัน */
@@ -2251,6 +2276,17 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
       }
       case 'cardSwapped': {
         // BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: การ์ดบนสนามเปลี่ยนเป็นใบจากมือ (ตำแหน่งเดิม)
+        // X-Rare ขึ้นไป: ฉากเดียวกับอัญเชิญ X-Rare = Cut-in แล้วการ์ดทุบลงช่องเดิม (เจ้าของโปรเจกต์ขอ 86.14.2 · ตามตั้งค่า Cut-in การ์ด X)
+        const swapped = s.cards[e.fieldId];
+        const swapRank = swapped ? (rarityOf(db.get(swapped.cardNo).rarity)?.rank ?? 0) : 0;
+        if (swapped && swapRank >= 5 && wantCutIn(s, events, e, swapped.cardNo)) {
+          const special = swapRank >= 6;
+          const oldNo = s.cards[e.handId]?.cardNo;
+          out.push({ kind: 'summon', cardId: e.fieldId, level: cardLevel(s, db, e.fieldId), bp: currentBpSafe(s, e.fieldId), ...cutinElement(swapped.cardNo), delay: t, special, ...(oldNo ? { swapFrom: shownName(db.get(oldNo)) } : {}) });
+          t += special ? T.cutInSpecial : T.cutIn;
+          out.push({ kind: 'fly', cardId: e.fieldId, from: 'center', to: `[data-field-card="${e.fieldId}"] > div:first-child`, mode: 'play', heavy: true, delay: t, hideTarget: true });
+          t += T.landHeavy;
+        }
         out.push({ kind: 'float', anchor: `[data-field-card="${e.fieldId}"]`, text: i18n.t('สลับจากมือ!'), tone: 'good', delay: t });
         t += 600;
         break;

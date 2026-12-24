@@ -116,11 +116,7 @@ function Showcase() {
           </div>
         );
       })}
-      {/* ชื่อการ์ดที่แสดง */}
-      <div className="absolute right-8 bottom-8 text-right">
-        <div className="text-[11px] tracking-[0.4em] text-sky-200/70">X-RARE</div>
-        <div className="text-lg font-black text-white drop-shadow">{pairs[i]!.map((no) => cardName(db.get(no))).join(' · ')}</div>
-      </div>
+      {/* ชื่อการ์ดที่แสดง (X-RARE · ชื่อ 3 ใบ) มุมขวาล่าง: เอาออก (เจ้าของโปรเจกต์ 2026-12-24) */}
     </div>
   );
 }

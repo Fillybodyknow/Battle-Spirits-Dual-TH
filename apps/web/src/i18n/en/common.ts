@@ -31,6 +31,8 @@ export const COMMON: Record<string, string> = {
   'ปิดปรับปรุง': 'Maintenance',
   'คาดว่าเปิดอีกครั้ง {time}': 'Expected to reopen {time}',
   'ตรวจอีกครั้ง': 'Check again',
+  // Cut-in การสลับจากมือ (ก็อด-เซคส์ -รูปแบบจุดจบ-)
+  'สลับจากมือ ← {name}': 'Swapped in from hand ← {name}',
   // แผงเกิดข้อผิดพลาด (CrashGuard)
   'เกิดข้อผิดพลาด': 'Something went wrong',
   'ยังเกิดข้อผิดพลาดซ้ำ ลองรีเฟรชหน้า หรือกลับหน้าหลัก': 'The error happened again. Try reloading the page or going back to Home.',

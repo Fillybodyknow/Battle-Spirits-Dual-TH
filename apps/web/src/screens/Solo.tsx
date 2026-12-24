@@ -3,6 +3,7 @@
  * ข้อมูลด่าน: solo/gates.ts · ความคืบหน้า: solo/progress.ts
  */
 import { useEffect, useRef, useState } from 'react';
+import { SEASON } from '../components/SeasonFx';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
 import { BTN } from '../components/Modal';
@@ -34,7 +35,8 @@ export function Solo() {
   return (
     <div className="relative flex h-screen min-w-[1200px] flex-col overflow-hidden bg-[#05030c]">
       {/* พื้นหลัง = ฉากวาร์ปเดียวกับหน้าโหลดก่อนเข้าเมนูหลัก (วนค้าง ไม่มีแสงวาบ) + ชั้นมืดบาง ๆ ให้อ่านง่าย */}
-      <WarpOut hold layer="z-0" cards={5} slow={1.65} />
+      {/* ธีมเทศกาล = ฉากฤดูหนาวเดียวกับหน้าเมนูอื่น (.game-bg ใน index.css) แทนฉากวาร์ป */}
+      {SEASON ? <div className="game-bg absolute inset-0 z-0" /> : <WarpOut hold layer="z-0" cards={5} slow={1.65} />}
       <div className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_center,rgba(2,1,10,0.25),rgba(2,1,10,0.6))]" />
       <div className="relative z-10 flex min-h-0 flex-1 flex-col">
         {view === 'home' ? <SoloHome /> : view === 'stories' ? <Stories /> : <GateMap />}

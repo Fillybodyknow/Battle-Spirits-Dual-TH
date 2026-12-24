@@ -47,6 +47,7 @@ import { AutoDeclineBar } from './components/QuickDecline';
 import { HandPeek } from './components/HandPeek';
 import { ConfirmHost, askConfirm } from './components/ConfirmDialog';
 import { PackLab } from './screens/PackLab';
+import { SeasonLayer } from './components/SeasonFx';
 
 const ICON_BTN =
   'flex h-[var(--icon,2.5rem)] w-[var(--icon,2.5rem)] items-center justify-center rounded-full border border-sky-300/50 bg-gradient-to-b from-slate-700 to-slate-900 text-[length:calc(var(--icon,2.5rem)*0.45)] text-sky-200 shadow-[0_0_12px_rgba(56,189,248,0.25),inset_0_1px_0_rgba(255,255,255,0.15)] transition hover:scale-105 hover:text-white hover:shadow-[0_0_16px_rgba(56,189,248,0.55)] disabled:opacity-40';
@@ -300,6 +301,8 @@ export function App() {
     return (
       <>
         <Login onEnter={() => setEntered(true)} />
+        {/* ธีมเทศกาล: หิมะ (components/SeasonFx.tsx) */}
+        <SeasonLayer />
         <AnnounceBar />
         <UpdateNotice />
         <GameDataPill />
@@ -314,6 +317,8 @@ export function App() {
       {/* เพิ่งเข้าจากหน้าไตเติล: แสงวาบจางออก */}
       <div className="pointer-events-none fixed inset-0 z-[150] bg-white" style={{ animation: 'login-flash-out 0.6s ease-out both' }} />
       {screen === 'home' ? <Home /> : screen === 'solo' ? <Solo /> : screen === 'lobby' ? <Lobby /> : screen === 'decks' ? <DeckViewer /> : screen === 'mydeck' ? <MyDeck /> : screen === 'builder' ? <DeckBuilder /> : screen === 'packs' ? <PackLab /> : <GameScreen />}
+      {/* ธีมเทศกาล: หิมะ ทุกหน้านอกกระดานเกม (ฉากเปิด/หน้าผลการดวลใส่เองใน MatchIntro / MatchResult) */}
+      {screen !== 'game' && <SeasonLayer />}
       {screen !== 'game' && <ErrorToast />}
       {/* คำชวนเข้าห้องดวล / คำขอเป็นเพื่อน: ทุกหน้านอกกระดานเกม */}
       {screen !== 'game' && <FriendToasts />}
@@ -448,7 +453,7 @@ function GameScreen() {
   const replay = useGame((s) => !!s.replay);
 
   return (
-    <div className="game-bg relative flex h-screen min-w-[1200px] overflow-hidden">
+    <div data-no-season className="game-bg relative flex h-screen min-w-[1200px] overflow-hidden">
       {/* ออร่าฝั่งที่ต้องตัดสินใจ: อยู่หลังกระดาน ไม่บังการ์ด */}
       <TurnAura />
       {/* NewGen: พื้นสนาม + การ์ดบนสนามวาดด้วย WebGL ใต้กระดาน (DOM ของแผ่นสนาม/ภาพการ์ดโปร่งใส · ป้าย/ปุ่ม/คอร์ยังเป็น DOM) */}

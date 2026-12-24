@@ -1149,6 +1149,9 @@ html.touch-ui [data-touch-dock] > button:not([data-tutorial='phase-btn']) { font
 /* ปุ่มในแถบกลาง (ไม่มีที่ว่างข้างกระดาน เช่น iPad) */
 html.touch-ui [data-prompt-bar] .btn-row > button,
 html.touch-ui [data-prompt-bar] [data-tutorial='phase-btn'] { min-height: 56px; padding-inline: 20px; font-size: 17px; }
+/* แถบแบบ A ขนาดคงที่: จอสัมผัสที่ปุ่มอยู่ในแถบ = ปีกสูงคงที่ตามปุ่ม (ไม่ยืดตามเนื้อหา) · ปุ่ม ? ใหญ่ขึ้น */
+html.touch-ui [data-prompt-bar]:not([data-docked]) .bar-wing { height: 64px; }
+html.touch-ui [data-prompt-bar] [data-prompt-help] { width: 44px; height: 44px; }
 /* ป้ายเทิร์น: รูปเท่าเดิม พื้นที่แตะกว้างขึ้นรอบป้าย */
 html.touch-ui [data-tutorial='turn-badge']::after { content: ''; position: absolute; inset: calc((60px - var(--tap, 60px)) / 2); }
 /* แผงจ่ายคอสต์ / อัญเชิญ */
@@ -1672,3 +1675,28 @@ html.gfx-newgen .ng-mirrored-face {
 }
 /* ทดลองเปิดซอง (screens/PackLab): ป้าย X-RARE เด้งเข้าแล้วจาง */
 @keyframes packBanner { 0% { opacity: 0; transform: scale(1.6); } 12% { opacity: 1; transform: scale(0.95); } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-12px); } }
+
+/* ================================================================ ธีมเทศกาล: ฤดูหนาว (components/SeasonFx.tsx ตั้งคลาส season-winter บน <html>)
+ * พื้นหลังหน้าเมนู (.game-bg ยกเว้นหน้าเล่นเกม [data-no-season]) + หน้าไตเติล ([data-season-bg] / .season-scenery)
+ * ท้องฟ้าคืนฤดูหนาว + แสงออโรราเขียวฟ้า + ภูเขาหิมะ/ต้นสน (ภาพนิ่ง season/winter-scenery.svg สร้างจาก scripts/winter-scenery.mjs) · ปิดธีม = SEASON เป็น null (คลาสไม่ถูกตั้ง กฎชุดนี้ไม่มีผล) */
+html.season-winter .game-bg:not([data-no-season]) {
+  background:
+    url('./season/winter-scenery.svg') center bottom / 100% auto no-repeat,
+    radial-gradient(ellipse at 50% 115%, rgba(186, 230, 253, 0.28), transparent 60%),
+    radial-gradient(ellipse at 15% 0%, rgba(45, 212, 191, 0.16), transparent 55%),
+    linear-gradient(180deg, #060d22 0%, #0b1a3c 45%, #123058 80%, #1a4170 100%);
+}
+html.season-winter .game-bg:not([data-no-season])::before {
+  background: conic-gradient(from 0deg at 50% 50%, transparent 0deg, rgba(45, 212, 191, 0.10) 50deg, transparent 110deg, rgba(56, 189, 248, 0.09) 190deg, transparent 250deg, rgba(167, 243, 208, 0.07) 300deg, transparent 340deg);
+}
+html.season-winter [data-season-bg] {
+  background: radial-gradient(ellipse at 15% 0%, rgba(45, 212, 191, 0.18), transparent 55%), linear-gradient(180deg, #060d22 0%, #0b1a3c 45%, #123058 80%, #1a4170 100%) !important;
+}
+html.season-winter .season-scenery {
+  background: url('./season/winter-scenery.svg') center bottom / 100% auto no-repeat;
+}
+/* จอเตี้ย (มือถือแนวนอน = หน้าถูกจัดที่สูง 640 แล้วย่อ · คอมจอเตี้ย): ภาพภูเขาสูงเกือบครึ่งจอ = ดันลงให้ยอดเขาไม่ทับข้อความกลางจอ */
+@media (max-height: 700px) {
+  html.season-winter .game-bg:not([data-no-season]) { background-position: center calc(100% + 65px), 0 0, 0 0, 0 0; }
+  html.season-winter .season-scenery { background-position: center calc(100% + 65px); }
+}

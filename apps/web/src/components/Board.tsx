@@ -546,6 +546,8 @@ function WaitingCard({ cardId }: { cardId: string }) {
   const matTop = useContext(MatTopCtx);
   /** คอร์บนการ์ดที่รอเลือกจ่าย/วางได้ (engine: locateCore) = ไม่จาง ให้เห็นแสงเรือง */
   const pickable = useGame((s) => !!card?.waiting && card.cores.some((id) => canSelectCore(s.state, s.evolveCard, id, s.multi)));
+  /** เป้าของเอฟเฟกต์ที่เกี่ยวกับการออกจากสนาม (Q31511 · โซเนีย "วางคอร์…บนสปิริตทีม ทไวไลท์โกธิค") = คลิกเลือกบนกระดาน (isInlineChoice นับการ์ดที่รอ) */
+  const candidate = useGame((s) => isChoiceCandidate(s.state, cardId) && !isFxBlocking(s.fx));
   if (!card?.waiting) return null;
   const def = db.get(card.cardNo);
   const label = WAIT_LABEL[card.waiting.to ?? 'trash'];
@@ -557,8 +559,18 @@ function WaitingCard({ cardId }: { cardId: string }) {
       onMouseEnter={() => hover(cardId)}
       onMouseLeave={() => hover(null)}
     >
-      <div className="relative h-24 w-[4.2rem] shrink-0 opacity-45 grayscale-[60%]">
+      <div
+        data-waiting-face
+        className={`relative h-24 w-[4.2rem] shrink-0 rounded ${candidate ? 'cursor-pointer ring-4 ring-fuchsia-400' : 'opacity-45 grayscale-[60%]'}`}
+        style={candidate ? { animation: 'fx-choice-glow 1.4s ease-in-out infinite' } : undefined}
+        onClick={candidate ? () => useGame.getState().clickFieldCard(cardId) : undefined}
+      >
         <CardFace def={def} size="xs" level={card.waiting.level} />
+        {candidate && (
+          <div className={`absolute inset-x-0.5 z-[2] rounded py-px text-center text-[10px] leading-tight font-bold text-white shadow bg-fuchsia-500 ${matTop ? 'top-1/2 -translate-y-1/2 rotate-180' : 'bottom-0.5'}`}>
+            {t('คลิกเพื่อเลือก')}
+          </div>
+        )}
         {braveNo && (
           <div className="absolute -right-2 -bottom-2 h-12 w-[2.1rem] opacity-90">
             <CardFace def={db.get(braveNo)} size="xs" />
@@ -1097,7 +1109,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
         )}
         {candidate && allocN === 0 && (
           <div data-arrow-avoid
-            className={`absolute inset-x-1 rounded py-0.5 text-center text-xs font-bold shadow ${matTop ? 'top-1 rotate-180' : 'bottom-1'} ${picked ? 'bg-yellow-300 text-slate-900' : 'bg-fuchsia-500 text-white'}`}
+            className={`absolute inset-x-1 rounded py-0.5 text-center text-xs font-bold shadow ${matTop ? 'top-1/2 -translate-y-1/2 rotate-180' : 'bottom-1'} ${picked ? 'bg-yellow-300 text-slate-900' : 'bg-fuchsia-500 text-white'}`}
           >
             {picked ? t('เลือกแล้ว ✓') : t('คลิกเพื่อเลือก')}
           </div>
@@ -1651,7 +1663,11 @@ function TrashSlot({ player, partner }: { player: PlayerId; partner?: boolean })
       onClick={() => {
         useGame.setState({ trashViewPartner: !!partner });
         if (summonable > 0) useGame.setState({ trashFan: player });
-        else openTrash(player);
+        else {
+          // แผงเปิดอยู่ (ใบเดิม) = ปิด
+          const st = useGame.getState();
+          openTrash(st.trashView === player && st.trashViewPartner === !!partner ? null : player);
+        }
       }}
       title={summonable > 0 ? t('อัญเชิญจาก Trash ได้ {n} ใบ · คลิกเพื่อเลือก', { n: summonable }) : t('คลิกดูการ์ดใน Trash')}
     >

@@ -1071,7 +1071,7 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
         <div className="flex skew-x-12 flex-col items-center gap-1">
           {fx.special && (
             <span className="bg-gradient-to-r from-rose-400 via-yellow-200 to-sky-400 bg-clip-text text-sm font-black tracking-[0.5em] text-transparent">
-              {rarity} RARE · SPECIAL {fx.advent ? 'ADVENT' : 'SUMMON'}
+              {rarity} RARE · SPECIAL {fx.advent ? 'ADVENT' : fx.swapFrom ? 'SWAP' : 'SUMMON'}
             </span>
           )}
           {fx.advent && !fx.special && (
@@ -1084,6 +1084,11 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
             {fx.advent ? (
               <>
                 {t('Advent → ซ้อนบน {name}', { name: fx.advent })} · Lv{fx.level}
+                {fx.bp > 0 && <span className="ml-2 font-bold text-yellow-300">BP {fx.bp.toLocaleString()}</span>}
+              </>
+            ) : fx.swapFrom ? (
+              <>
+                {t('สลับจากมือ ← {name}', { name: fx.swapFrom })} · Lv{fx.level}
                 {fx.bp > 0 && <span className="ml-2 font-bold text-yellow-300">BP {fx.bp.toLocaleString()}</span>}
               </>
             ) : fx.braveOnto ? (
