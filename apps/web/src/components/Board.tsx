@@ -1932,7 +1932,7 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
         {/* แสงฝั่งที่ต้องตัดสินใจ (สีเดียวกับออร่าขอบจอ) ฉายจากขอบนอกเข้ามาบนพื้นสนาม: อยู่ใต้การ์ดทุกอย่าง */}
         {acting && !fxBlocking && !state.winner && (
           <div
-            className="absolute inset-0"
+            className="aura-pulse-el absolute inset-0"
             style={{
               background: `linear-gradient(0deg, rgba(${top ? '244,63,94' : '56,189,248'},0.38), rgba(${top ? '244,63,94' : '56,189,248'},0.14) 45%, transparent 80%)`,
               mixBlendMode: 'screen',
@@ -2009,7 +2009,7 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
             {FIELD_STREAKS.map((s, i) => (
               <span
                 key={i}
-                className="absolute bottom-0 w-[2px] rounded-full"
+                className="aura-streak absolute bottom-0 w-[2px] rounded-full"
                 style={{
                   left: `${s.left}%`,
                   height: s.h,
@@ -2020,7 +2020,7 @@ export function PlayerMat({ player, top }: { player: PlayerId; top?: boolean }) 
               />
             ))}
           <div
-            className="absolute inset-0 rounded-md"
+            className="aura-pulse-el absolute inset-0 rounded-md"
             style={{
               background: `linear-gradient(0deg, rgba(${top ? '244,63,94' : '56,189,248'},0.55), rgba(${top ? '244,63,94' : '56,189,248'},0.24) 45%, rgba(${top ? '244,63,94' : '56,189,248'},0.08) 75%, transparent 98%)`,
               // ขอบนอกสว่างเป็นเส้นแสง + เรืองรอบขอบช่อง

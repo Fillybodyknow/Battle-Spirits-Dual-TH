@@ -1917,9 +1917,11 @@ export function cardSymbolTotal(state: GameState, db: CardDatabase, cardId: stri
   const override = symbolOverrideOf(state, db, cardId);
   if (override) return override.count;
   let n = 0;
-  for (const id of [cardId, ...card.braves]) n += symbolCount(db.get(state.cards[id]!.cardNo));
+  // แอบโซลูทซีโร่ / โทฟุบอย ฯลฯ: "ในเทิร์นนี้เจ็มเป็น 0" = เจ็มของการ์ดและเบรฟเป็น 0 (เหมือน cardGems) · เจ็มที่ได้จากเอฟเฟกต์ยังนับ
+  // (ผู้เล่นรายงาน 86.14.1: เอ็กซ์ซี้ดโดนแอบโซลูทซีโร่แล้ว Run The Distance ยังส่งไลฟ์ 4 เม็ด)
+  if (!symbolsZeroCard(state, cardId, db)) for (const id of [cardId, ...card.braves]) n += symbolCount(db.get(state.cards[id]!.cardNo));
   for (const v of Object.values(extraSymbols(state, db, cardId))) n += v ?? 0;
-  return n;
+  return Math.max(0, n);
 }
 
 /** BSC03 เบรดร้า: สีที่เจ็มอัลติเมทของผู้เล่นนี้ถือว่าเป็นด้วย */

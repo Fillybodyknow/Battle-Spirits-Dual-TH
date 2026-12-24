@@ -11564,7 +11564,10 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       emit(ctx, { type: 'discarded', player: opp, cardId: pick });
       if (step.count > 1) cur.steps.unshift({ ...step, count: step.count - 1 });
       // BS30 Plunder (強奪): ใช้เอฟเฟกต์ของการ์ดที่ทิ้งได้ทันทีโดยไม่จ่ายคอสต์
-      if (step.plunder) {
+      // การ์ดอยู่ในแทรชตอนใช้เอฟเฟกต์ (Q6304) → "การ์ดในแทรชใช้เอฟเฟกต์ไม่ได้" (ป่าหินหน้ายักษ์ ฯลฯ) = ใช้ไม่ได้ (Q&A ทางการ Q6300 · ผู้เล่นรายงาน 86.14.1)
+      const plunderLock = step.plunder ? trashLockSource(s, ctx.db, pick) : null;
+      if (plunderLock) emitStatic(ctx, plunderLock);
+      if (step.plunder && !plunderLock) {
         const def = ctx.db.get(s.cards[pick]!.cardNo);
         const opts: { label: string; steps: Step[] }[] = [];
         for (const t of ['main', 'flash'] as const) if (def.abilities.some((a) => a.kind === 'magic' && a.timing === t)) opts.push({ label: `ใช้เอฟเฟกต์ [${t === 'main' ? 'Main' : 'Flash'}] ของ ${def.name} (ไม่จ่ายคอสต์)`, steps: [{ do: 'plunderUse', cardId: pick, timing: t }] });

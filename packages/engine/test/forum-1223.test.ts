@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadAllCards } from '@bs/cards';
 import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
-import { hasUltraShield, matchesFilter } from '../src/rules';
+import { cardSymbolTotal, hasUltraShield, matchesFilter } from '../src/rules';
 
 const db = loadAllCards();
 const no = (name: string) => db.all().find((c) => c.name === name)!.cardNo;
@@ -127,5 +127,39 @@ describe('Forum 2026-12-23 (รอบเย็น)', () => {
     expect(s.players.p1.hand).toContain(sonia);
     // คอร์เดิม 1 + จากวอยด์ 1 กลับรีเสิร์ฟ
     expect(s.players.p1.reserve.length).toBe(before + 2);
+  });
+  for (const locked of [false, true]) {
+    it(`กรีด-ด็อก Plunder: ${locked ? 'มีป่าหินหน้ายักษ์ (การ์ดในแทรชใช้เอฟเฟกต์ไม่ได้) = ใช้เอฟเฟกต์เมจิคที่ทิ้งไม่ได้ (Q6300)' : 'ไม่มีเน็กซัส = ใช้เอฟเฟกต์เมจิคที่ทิ้งได้'}`, () => {
+      let s = setup();
+      const dog = put(s, 'p1', no('สิบสองจักรพรรดิเทพแห่งปีจอ กรีด-ด็อก'), 3);
+      // ระหว่าง Seal: โซลคอร์อยู่ที่ไลฟ์เรา
+      const soul = 'pl-soul';
+      s.cores[soul] = { id: soul, owner: 'p1', isSoul: true };
+      s.players.p1.life.push(soul);
+      if (locked) put(s, 'p2', no('ป่าหินหน้ายักษ์'), 1);
+      const magic = s.players.p2.deck.shift()!;
+      s.cards[magic]!.cardNo = no('โอเชียนเอนเนอร์จี');
+      s.players.p2.hand = [magic];
+      s = act(s, { type: 'endMain', player: 'p1' });
+      s = act(s, { type: 'declareAttack', player: 'p1', attackerId: dog });
+      const seen: string[] = [];
+      for (let i = 0; i < 12 && s.choice; i++) {
+        const c = s.choice as { kind: string; options?: string[]; candidates?: string[] };
+        if (c.options) seen.push(...c.options);
+        const pick = c.kind === 'order' ? 0 : c.kind === 'card' ? (c.candidates?.includes(magic) ? magic : (c.candidates?.[0] ?? null)) : c.options ? Math.max(0, c.options.findIndex((o) => o.includes('โอเชียนเอนเนอร์จี'))) : null;
+        s = act(s, { type: 'choose', player: s.choice.player, pick });
+      }
+      expect(s.players.p2.trashCards).toContain(magic);
+      expect(seen.some((o) => o.includes('โอเชียนเอนเนอร์จี'))).toBe(!locked);
+    });
+  }
+  it('แอบโซลูทซีโร่ "ในเทิร์นนี้เจ็มเป็น 0": ตัวนับเจ็มของการ์ด (Run The Distance ต่อจำนวนเจ็ม ฯลฯ) = 0 · เทิร์นถัดไปกลับปกติ', () => {
+    const s = setup();
+    const ex = put(s, 'p1', no('สิบสองจักรพรรดิเทพแห่งปีมะเมีย เอ็กซ์ซี้ด'), 3);
+    expect(cardSymbolTotal(s, db, ex)).toBe(2);
+    s.symbolsZeroCards = [{ cardId: ex, turn: s.turn }];
+    expect(cardSymbolTotal(s, db, ex)).toBe(0);
+    s.turn += 1;
+    expect(cardSymbolTotal(s, db, ex)).toBe(2);
   });
 });

@@ -1179,6 +1179,11 @@ html.gfx-bg-static .game-bg::after {
 html.gfx-bg-static .game-bg::before {
   inset: 0;
 }
+/* ออร่าฝั่งที่ต้องตัดสินใจนิ่ง (แสงเรืองนิ่ง / กราฟิกต่ำ-กลาง · จอสัมผัสที่ตั้งอัตโนมัติ = กลาง):
+   แอนิเมชันวนตลอดใต้กระดาน = Chrome ต้องแยกทุกอย่างที่ทับอยู่เป็นชั้นของตัวเอง (วัดบนมือถือ Mali-G615 กราฟิกต่ำ:
+   78 → 25 ชั้น · พื้นที่ชั้นภาพครึ่งเดียว) · ผู้เล่นรายงาน 86.14.0 สนามกระพริบ / ป้ายหาย / จอดำบนมือถือ */
+html.gfx-aura-static .aura-streak { display: none; }
+html.gfx-aura-static .aura-pulse-el { animation: none !important; }
 /* กรอบสนาม + แสงกวาดนิ่ง */
 html.gfx-mat-static .mat-ring-spin,
 html.gfx-mat-static .mat-sheen::before {

@@ -382,7 +382,7 @@ export function TurnAura() {
     <div key={low ? 'low' : 'high'} className="pointer-events-none absolute inset-0 z-0 overflow-hidden" style={{ animation: 'aura-in 0.6s ease-out both' }}>
       {/* ม่านแสงจากขอบจอ */}
       <div
-        className={`absolute inset-x-0 h-[42%] ${low ? 'bottom-0' : 'top-0'}`}
+        className={`aura-pulse-el absolute inset-x-0 h-[42%] ${low ? 'bottom-0' : 'top-0'}`}
         style={{
           background: `linear-gradient(${low ? '0deg' : '180deg'}, rgba(${rgb},0.55), rgba(${rgb},0.2) 35%, transparent 100%)`,
           mixBlendMode: 'screen',
@@ -395,7 +395,7 @@ export function TurnAura() {
       {streaks.map((s, i) => (
         <span
           key={i}
-          className={`absolute w-[2px] rounded-full ${low ? 'bottom-0' : 'top-0'}`}
+          className={`aura-streak absolute w-[2px] rounded-full ${low ? 'bottom-0' : 'top-0'}`}
           style={{
             left: `${s.left}%`,
             height: s.h,

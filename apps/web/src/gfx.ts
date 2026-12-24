@@ -164,6 +164,8 @@ function apply() {
     c.toggle('gfx-bg-static', !e.bgMotion);
     c.toggle('gfx-mat-static', !e.matMotion);
     c.toggle('gfx-glow-static', !e.glowPulse);
+    // ออร่าฝั่งที่ต้องตัดสินใจ (TurnAura / แสงบนแผ่นสนาม): แสงนิ่ง ไม่มีเส้นแสงลอย (index.css gfx-aura-static)
+    c.toggle('gfx-aura-static', !e.glowPulse);
     c.toggle('gfx-foil-static', e.foil === 'static');
     c.toggle('gfx-foil-off', e.foil === 'off');
     c.toggle('gfx-no-blur', !e.blur);
