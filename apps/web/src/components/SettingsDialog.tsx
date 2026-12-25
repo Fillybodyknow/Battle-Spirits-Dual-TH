@@ -331,7 +331,7 @@ function PlayTab({ extra }: { extra?: React.ReactNode }) {
         </Row>
       </Section>
       <Section title={t('การ์ดในมือ')}>
-        <Row title={t('เรียงการ์ด')} hint={t('จัดเอง = ลากการ์ดไปวางบนใบอื่นในมือ (หรือปุ่มย้ายในเมนูการ์ด)')}>
+        <Row title={t('เรียงการ์ด')} hint={t('จัดเอง = ลากการ์ดไปวางบนใบอื่นในมือ')}>
           <Segmented
             value={p.handSort}
             options={[

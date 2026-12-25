@@ -1494,6 +1494,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     // BS29 การ์ด-อูล: ป้องกันโดยไม่เสื่อมสภาพ
     const noEx = battle.exhaustedBlock ? null : blockNoExhaustSource(ctx.s, ctx.db, blockerId);
     if (noEx) emitStatic(ctx, noEx);
+    const wasRefresh = card.state === 'refresh';
     card.state = battle.exhaustedBlock ? 'refresh' : noEx ? card.state : 'exhausted';
     battle.blockers.push(blockerId);
     emit(ctx, { type: 'blockDeclared', blockerId });
@@ -1518,7 +1519,8 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     queueTriggers(ctx, blockerId, 'allyBlock', batch, { subject: blockerId });
     queueBlockedTriggers(ctx, battle.attackerId, blockerId, batch);
     lifeOnBlocked(ctx);
-    queueExhaustTriggers(ctx, blockerId, false);
+    // "เมื่อเสื่อมสภาพ" เฉพาะตัวที่เปลี่ยนจากฟื้นสภาพเป็นเสื่อมสภาพจริง (ป้องกันโดยไม่เสื่อมสภาพ / ป้องกันทั้งที่เสื่อมสภาพอยู่ = ไม่ทำงาน)
+    if (wasRefresh && card.state === 'exhausted') queueExhaustTriggers(ctx, blockerId, false);
     runQueue(ctx);
   },
 
@@ -2500,7 +2502,7 @@ function resolveBattle(ctx: Ctx): void {
       enqueue(ctx, { controller: attacker.owner, sourceId: attacker.id, steps: [{ do: 'opponentLifeToReserve', count: 1 }], paidWithSoul: false, trashWhenDone: false, announce: false });
     }
     // BS17 ซาราตี: "ในการต่อสู้นี้ เมื่อการโจมตีของอัลติเมทนี้ทำให้ไลฟ์คู่แข่งลดลง"
-    for (const hs of battle.hitLifeSteps ?? []) if (hs.cardId === attacker.id) enqueue(ctx, { controller: hs.controller, sourceId: attacker.id, steps: [...hs.steps], paidWithSoul: false, trashWhenDone: false });
+    for (const hs of battle.hitLifeSteps ?? []) if (hs.cardId === attacker.id) enqueue(ctx, { controller: hs.controller, sourceId: attacker.id, ...(hs.source !== undefined ? { source: hs.source } : {}), steps: [...hs.steps], paidWithSoul: false, trashWhenDone: false });
     const batch = newBatch(ctx);
     queueTriggers(ctx, attacker.id, 'attackHitLife', batch);
     // BS24 แมนทิส: "ในเทิร์นนี้ เมื่อการโจมตีของสปิริต/อัลติเมท…ของเราทำให้ไลฟ์ของคู่แข่งลดลง"

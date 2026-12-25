@@ -3006,6 +3006,10 @@ export function quickAnyCores(state: GameState, db: CardDatabase, player: Player
   });
 }
 
+/** ผล "คอร์นำออกไม่ได้" ของคู่แข่ง ไม่ถึงการ์ดนี้ (Shield / ไม่รับผลเอฟเฟกต์ของคู่แข่ง · Q13452) */
+const coreLockShielded = (state: GameState, db: CardDatabase, sourceId: string, cardId: string): boolean =>
+  state.cards[sourceId]!.owner !== state.cards[cardId]!.owner && effectBlocked(state, db, sourceId, cardId);
+
 /** การ์ดนี้ไม่ถูกถอดคอร์โดยคู่แข่ง (คานิคอง) */
 export function coreRemovalImmune(state: GameState, db: CardDatabase, cardId: string): boolean {
   const owner = state.cards[cardId]!.owner;
@@ -3022,7 +3026,8 @@ export function coreRemovalImmune(state: GameState, db: CardDatabase, cardId: st
           (a.bothSides || state.cards[id]!.owner === owner) &&
           a.levels.includes(level) &&
           conditionHolds(state, id, a.if, false, false, db) &&
-          matchesFilter(state, db, cardId, a.filter),
+          matchesFilter(state, db, cardId, a.filter) &&
+          !coreLockShielded(state, db, id, cardId),
       );
   });
 }
@@ -3083,6 +3088,7 @@ function payableCostRaw(state: GameState, db: CardDatabase, player: PlayerId, de
   if (def.cardNo.endsWith('#accel')) {
     const down = (state.battle?.accelCostDown ?? []).filter((x) => x.player === player).reduce((n, x) => n + x.amount, 0);
     if (down > 0) base = Math.max(0, base - down);
+    return accelPayable(state, db, player, def, base);
   }
   const n = payableCostInner(state, db, player, def, base);
   // BS12 ทรูธ-อีเด็น: อัญเชิญไม่ได้ถ้าไม่จ่ายอย่างน้อย N คอสต์
@@ -3090,10 +3096,19 @@ function payableCostRaw(state: GameState, db: CardDatabase, player: PlayerId, de
   return min?.kind === 'minSummonPay' ? Math.max(min.min, n) : n;
 }
 
+/**
+ * คอสต์ Accel: ใช้ช่องลดคอสต์ของ Accel กับเจ็มที่มีจริงบนสนามเท่านั้น · Accel ไม่ใช่การอัญเชิญ และไม่ใช่ช่องลดคอสต์มุมซ้ายบนของการ์ด
+ * = ไม่รับผล "เมื่อเราอัญเชิญการ์ดสปิริต เจ็มเพิ่ม" (No.24 ทริปเปิลเฮฟวี่ · Q14986) และผลที่เปลี่ยน/ห้าม/เพิ่มสัญลักษณ์ลดคอสต์ของการ์ด (Q1005 / Q307 / Q30311) · Forum 1586006338591395932
+ */
+function accelPayable(state: GameState, db: CardDatabase, player: PlayerId, def: CardDef, base: number): number {
+  return payableCostInner(state, db, player, { ...def, abilities: [] }, base);
+}
+
 let reductionAltDepth = 0;
 function payableCostInner(state: GameState, db: CardDatabase, player: PlayerId, def: CardDef, base: number): number {
   // BS16 แนวกางเขนแห่งดวงดาว: สัญลักษณ์ลดคอสต์สีหนึ่งถือว่าเป็นอีกสีด้วย = ลองทั้งสองแบบ เอาที่ถูกกว่า
-  if (reductionAltDepth === 0) {
+  const accel = def.cardNo.endsWith('#accel');
+  if (reductionAltDepth === 0 && !accel) {
     for (const id of state.players[player].field) {
       if (effectsNegated(state, db, id)) continue;
       const lv = cardLevel(state, db, id);
@@ -3120,10 +3135,10 @@ function payableCostInner(state: GameState, db: CardDatabase, player: PlayerId, 
   );
   if (full) return Math.max(0, base - Object.values(def.reduction).reduce<number>((n, v) => n + (v ?? 0), 0));
   // ฮาคุโดวโทคาเงะ: คู่แข่งอัญเชิญการ์ดสปิริตคอสต์ดั้งเดิมไม่เกิน N ใช้สัญลักษณ์ลดคอสต์ไม่ได้
-  if (def.type === 'spirit' && noReductionFor(state, db, player, def)) return base;
+  if (!accel && def.type === 'spirit' && noReductionFor(state, db, player, def)) return base;
   // BS16 ไวท์แคร็ก: ระหว่างที่คู่แข่งไม่ได้เซ็ทเบิร์ส ได้รับสัญลักษณ์ลดคอสต์เพิ่ม
   // BS24 เด็คเมาน์เทน: เมนสเต็ป สัญลักษณ์ลดคอสต์สีอื่นของการ์ดสปิริต/อัลติเมทคอสต์ต่ำ ถือว่าไม่มี
-  if (state.phase === 'main' && (def.type === 'spirit' || def.type === 'ultimate')) {
+  if (!accel && state.phase === 'main' && (def.type === 'spirit' || def.type === 'ultimate')) {
     for (const src of staticSources(state, db, ['p1', 'p2'], 'reductionOnlyColors')) {
       const a = db.get(state.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'reductionOnlyColors' && x.source === src.source);
       if (a?.kind !== 'reductionOnlyColors' || def.cost > a.maxCost || !conditionHolds(state, src.cardId, a.if, false, false, db)) continue;
@@ -3146,7 +3161,7 @@ function payableCostInner(state: GameState, db: CardDatabase, player: PlayerId, 
   const summonGems: { color: SymbolColor; from: string }[] = [];
   for (const id of state.players[player].field) {
     for (const ab of db.get(state.cards[id]!.cardNo).abilities) {
-      if (ab.kind !== 'summonSymbol' || effectsNegated(state, db, id)) continue;
+      if (accel || ab.kind !== 'summonSymbol' || effectsNegated(state, db, id)) continue;
       // BS24 หอดนตรีริธมิค: Spirit Soul ของสปิริตคอสต์ต่ำถือว่าไม่มี
       if (ab.filter?.types?.includes('ultimate') && spiritSoulNullSource(state, db, id)) continue;
       if (ab.nameIncludes && !nameHas(def, ab.nameIncludes)) continue;
@@ -3172,7 +3187,7 @@ function payableCostInner(state: GameState, db: CardDatabase, player: PlayerId, 
     if (effectsNegated(state, db, id)) continue;
     const lv = cardLevel(state, db, id);
     for (const a of db.get(state.cards[id]!.cardNo).abilities) {
-      if (a.kind !== 'reductionAlsoColors' || !a.allies || !a.levels.includes(lv)) continue;
+      if (accel || a.kind !== 'reductionAlsoColors' || !a.allies || !a.levels.includes(lv)) continue;
       if (a.attackStepOnly && state.phase !== 'attack') continue;
       if (a.allies.types && !a.allies.types.includes(def.type)) continue;
       for (const c of a.colors) if (!extraSlotColors.includes(c)) extraSlotColors.push(c);
@@ -3846,13 +3861,14 @@ export function summonExhaustedSource(state: GameState, db: CardDatabase, cardId
 /**
  * BS23 เซฟิโร-แอรีส Lv3: คอร์บนสปิริตของผู้เล่นทุกคนถูกนำออกไม่ได้ทุกกรณี (เอฟเฟกต์ของใครก็ได้ / จ่ายคอสต์ / ย้ายคอร์เอง) ยกเว้น Tribute
  * (Tribute ยังไม่มีการ์ดในเกม) · คืนการ์ดต้นเหตุ
+ * สปิริตที่ไม่รับผลเอฟเฟกต์ของเซฟิโร-แอรีสคู่แข่ง (Ultra Shield : เขียว ฯลฯ) = นำคอร์ออกได้ตามปกติ (Q&A ทางการ Q13452 · ผู้เล่นรายงาน 86.15.0)
  */
 export function coreTakeLock(state: GameState, db: CardDatabase, cardId: string): StaticSource | null {
   const card = state.cards[cardId];
   if (!card || !state.players[card.owner].field.includes(cardId)) return null;
   for (const src of staticSources(state, db, ['p1', 'p2'], 'coreRemovalImmune')) {
     const a = db.get(state.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'coreRemovalImmune' && x.source === src.source);
-    if (a?.kind === 'coreRemovalImmune' && a.bothSides && conditionHolds(state, src.cardId, a.if, false, false, db) && matchesFilter(state, db, cardId, a.filter)) return src;
+    if (a?.kind === 'coreRemovalImmune' && a.bothSides && conditionHolds(state, src.cardId, a.if, false, false, db) && matchesFilter(state, db, cardId, a.filter) && !coreLockShielded(state, db, src.cardId, cardId)) return src;
   }
   return null;
 }
@@ -4400,6 +4416,17 @@ export function hasHolyLife(state: GameState, db: CardDatabase, cardId: string):
     }
   }
   return false;
+}
+
+/** จำนวนคอร์ที่ Holy Life ของสปิริตผู้เล่นนี้วางที่ไลฟ์ตอนนี้ (ซึกิอุซางิ Lv2 = 2 · แอทแท็คสเต็ปของเราเท่านั้น) · null = ตามที่เขียนบนการ์ด */
+export function holyLifeCores(state: GameState, db: CardDatabase, player: PlayerId): { count: number; src: StaticSource } | null {
+  if (state.phase !== 'attack' || state.turnPlayer !== player) return null;
+  let best: { count: number; src: StaticSource } | null = null;
+  for (const src of staticSources(state, db, [player], 'holyLifeCores')) {
+    const a = db.get(state.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'holyLifeCores' && x.source === src.source);
+    if (a?.kind === 'holyLifeCores' && conditionHolds(state, src.cardId, a.if, false, false, db) && (!best || a.count > best.count)) best = { count: a.count, src };
+  }
+  return best;
 }
 
 /** อองเมียววาราชิ: ตอนนี้คอร์จากวอยด์ที่วางโดยเอฟเฟกต์มาจากไลฟ์ของเจ้าของเอฟเฟกต์แทน */

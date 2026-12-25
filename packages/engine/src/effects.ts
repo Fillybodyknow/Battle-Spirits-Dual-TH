@@ -78,6 +78,7 @@ import { waitingOf, grantedForHost, grantSources, isImagine, imagineOptions, gai
   extraBurstEvents,
   burstLifeAs,
   coreRemovalImmune,
+  holyLifeCores,
   fieldCost,
   conditionHolds,
   currentBp,
@@ -1620,7 +1621,8 @@ function depleteByOpponent(ctx: Ctx, item: QueuedEffect, cardId: string, level: 
  * ต้นเหตุ = ทุกใบที่เอฟเฟกต์เดียวกันอัญเชิญ · ตัวที่ใบเหล่านั้นอัญเชิญต่อ (Mealtiply) ไม่นับ (Q&A ทางการ Q6224) · อัลติเมทไม่นับ
  */
 function pendSummonedByEffect(ctx: Ctx, cardId: string, bySource: string): void {
-  if (ctx.db.get(ctx.s.cards[cardId]!.cardNo).type === 'ultimate') return;
+  // เน็กซัสที่เบิร์ส/เอฟเฟกต์วางลงสนาม (ปราสาทมังกรใหญ่-ฮนมารุ) = การวาง ไม่ใช่การอัญเชิญ (ผู้เล่นรายงาน 86.15.0: โกโดลฟินเปิดเบิร์สมาทำลายเน็กซัสได้)
+  if (!['spirit', 'brave'].includes(ctx.db.get(ctx.s.cards[cardId]!.cardNo).type)) return;
   const player = opponentOf(ctx.s.cards[cardId]!.owner);
   const on = 'afterOpponentSummonedByEffect';
   const find = () => ctx.s.pendingBursts.find((b) => b.player === player && b.on === on);
@@ -4953,7 +4955,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
 
     case 'onBattleHitLife': {
       const who = step.target === 'subject' ? item.subjectId : self;
-      if (who && s.battle && s.battle.attackerId === who) s.battle.hitLifeSteps = [...(s.battle.hitLifeSteps ?? []), { cardId: who, controller: me, steps: step.steps }];
+      if (who && s.battle && s.battle.attackerId === who) s.battle.hitLifeSteps = [...(s.battle.hitLifeSteps ?? []), { cardId: who, controller: me, steps: step.steps, ...(item.source !== undefined ? { source: item.source } : {}) }];
       return;
     }
 
@@ -5600,7 +5602,16 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         return;
       }
       // BS26 ซีคเวิร์ม โนวา: ไลฟ์มีได้สูงสุด maxLife เม็ด
-      const gain = step.maxLife !== undefined ? Math.max(0, Math.min(step.count, step.maxLife - s.players[me].life.length)) : step.count;
+      // ซึกิอุซางิ: Holy Life ของสปิริตเราวางคอร์ 2 เม็ด (บรรทัดต้นเหตุมีคำว่า Holy Life รวม Holy Life ที่ได้รับจากการ์ดอื่น)
+      let count = step.count;
+      if (count > 0 && item.source !== undefined && (db.get(s.cards[item.sourceId]!.cardNo).effects[item.source] as { text?: string } | undefined)?.text?.includes('Holy Life')) {
+        const more = holyLifeCores(s, db, me);
+        if (more && more.count > count) {
+          count = more.count;
+          emitStatic(ctx, more.src);
+        }
+      }
+      const gain = step.maxLife !== undefined ? Math.max(0, Math.min(count, step.maxLife - s.players[me].life.length)) : count;
       if (gain <= 0) return;
       for (let i = 0; i < gain; i++) s.players[me].life.push(newCore(ctx, me));
       if (!item.inCoreStep) s.voidGained = { ...(s.voidGained ?? {}), [me]: (s.voidGained?.[me] ?? 0) + gain };
@@ -8007,10 +8018,10 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       // ตัวที่ BP น้อยกว่าหรือเท่ากันถูกทำลาย (เท่ากัน = ทั้งคู่)
       const oppLoses = targetBp <= bp;
       const selfLoses = bp <= targetBp;
-      if (oppLoses) {
-        destroyRecorded(ctx, item, t, me, { bySource: self, effect: true });
-      }
-      if (selfLoses) destroyCard(ctx, self, me, { bySource: self, effect: true });
+      // ถูกทำลายใน Showdown = จากการเทียบ BP ไม่ใช่โดยเอฟเฟกต์ของคู่แข่ง (Q&A ทางการ Q972 / Q973 · ผู้เล่นรายงาน 86.15.0: อัทไลอา-ไฮดราคงอยู่ + ทิ้งมือ)
+      // ตัวที่ใช้ Showdown แล้วแพ้ = ถูกทำลายโดยคู่แข่ง (เปิดเบิร์ส "หลังจากสปิริตของเราถูกทำลายโดยคู่แข่ง" ได้ · Q974)
+      if (oppLoses) destroyRecorded(ctx, item, t, me, { bySource: self });
+      if (selfLoses) destroyCard(ctx, self, opp, { bySource: t });
       // "เมื่อทำลายเฉพาะสปิริตคู่แข่ง": เอฟเฟกต์ถัดไปทำงาน
       if (oppLoses && !selfLoses && !onField(ctx, t)) item.steps.unshift(...step.then);
       return;

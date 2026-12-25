@@ -2782,7 +2782,8 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
   /** เลือกหลายใบทีเดียว: ใบนี้ถูกเลือกไว้ */
   const picked = useGame((s) => pickedOf(s).includes(cardId));
   /** ถาม Kagemusha: ใช้ได้ 2 แบบ (จ่ายคอสต์ / ฟรี) = เมนูเล็กบนการ์ด */
-  const [kageMenu, setKageMenu] = useState(false);
+  // เก็บคำถาม (choice) ที่เปิดเมนูไว้: คำถามเปลี่ยน/ตอบไปแล้ว = เมนูปิดเอง ไม่ค้างไปถึงครั้งหน้า
+  const [kageMenu, setKageMenu] = useState<GameState['choice'] | null>(null);
   const flashUsable = useFlashUsable(cardId);
   /** BS30 Advent: ใช้ Advent ได้ตอนนี้ (ป้าย ADVENT แทน FLASH) */
   const adventOk = useGame((s) => !!s.state.cards[cardId] && mine(s.state.cards[cardId]!.owner) && adventUsable(s.state, db, s.state.cards[cardId]!.owner, cardId));
@@ -2904,7 +2905,7 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
           if (kage) {
             useGame.setState({ pinned: cardId });
             if (kage.length === 1) useGame.getState().choose(kage[0]!.index);
-            else setKageMenu((v) => !v);
+            else setKageMenu((v) => (v === state.choice ? null : state.choice));
             return;
           }
           // คลิกเดียวเล่นเลย (ตั้งค่า): มีทางเล่นทางเดียว = เปิดแผงเล่นการ์ดทันที
@@ -3023,15 +3024,15 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
           </div>
         )}
       </div>
-      {kage && kageMenu && (
-        <HandMenuPortal anchor={cardRef} below={!!fan?.top}>
+      {kage && kageMenu && kageMenu === state.choice && (
+        <HandMenuPortal anchor={cardRef} below={!!fan?.top} onClose={() => setKageMenu(null)}>
           {kage.map((o) => (
             <button
               key={o.index}
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                setKageMenu(false);
+                setKageMenu(null);
                 useGame.getState().choose(o.index);
               }}
               className="rounded bg-yellow-300 px-2 py-1 text-left text-sm font-semibold text-slate-900 hover:bg-yellow-200"
@@ -3043,13 +3044,14 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
                   : t('อัญเชิญ (จ่ายคอสต์)')}
             </button>
           ))}
-          <button type="button" onClick={() => setKageMenu(false)} className="rounded px-2 py-0.5 text-xs text-slate-400 hover:bg-white/10">
-            {t('ยกเลิก')}
-          </button>
         </HandMenuPortal>
       )}
       {selected && (
-        <HandMenuPortal anchor={cardRef} below={!!fan?.top}>
+        <HandMenuPortal
+          anchor={cardRef}
+          below={!!fan?.top}
+          onClose={() => useGame.setState((g) => (g.selectedHandCard === cardId ? { selectedHandCard: null, ...(g.pinned === cardId ? { pinned: null } : {}) } : {}))}
+        >
           {options.length === 0 && <span className="px-1 text-xs text-slate-400">{t('ใช้ตอนนี้ไม่ได้')}</span>}
           {options.map((o) => (
             <button
@@ -3065,32 +3067,6 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
               {o.label}
             </button>
           ))}
-          {order && order.length > 1 && (
-            <div className="flex gap-1">
-              {([-1, 1] as const).map((d) => {
-                const i = order.indexOf(cardId);
-                const ok = i + d >= 0 && i + d < order.length;
-                return (
-                  <button
-                    key={d}
-                    type="button"
-                    disabled={!ok}
-                    title={d < 0 ? t('ย้ายการ์ดไปทางซ้าย') : t('ย้ายการ์ดไปทางขวา')}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      useGame.getState().reorderHand(card.owner, order, cardId, i + d);
-                    }}
-                    className="flex-1 rounded bg-slate-700 py-0.5 text-xs font-bold text-slate-200 hover:bg-slate-600 disabled:opacity-30"
-                  >
-                    {d < 0 ? `◀ ${t('ย้าย')}` : `${t('ย้าย')} ▶`}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          <button type="button" onClick={() => clickHandCard(cardId)} className="rounded px-2 py-0.5 text-xs text-slate-400 hover:bg-white/10">
-            {t('ยกเลิก')}
-          </button>
         </HandMenuPortal>
       )}
     </div>
@@ -3101,7 +3077,7 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
  * เมนูของการ์ดในมือ: วาดบนชั้นบนสุดของหน้า (portal) เพราะพัดการ์ดในมืออยู่ชั้นต่ำกว่าแถบคำสั่งกลางกระดาน
  * (เดิมเมนูที่เด้งขึ้นไปโดนแถบทับ ปุ่มบนสุดกดไม่ได้) · ตามตำแหน่งการ์ดทุกเฟรม (การ์ดยกขึ้น/พัดเลื่อน)
  */
-function HandMenuPortal({ anchor, below, children }: { anchor: React.RefObject<HTMLDivElement | null>; below: boolean; children: React.ReactNode }) {
+function HandMenuPortal({ anchor, below, onClose, children }: { anchor: React.RefObject<HTMLDivElement | null>; below: boolean; onClose: () => void; children: React.ReactNode }) {
   const [rect, setRect] = useState<DOMRect | null>(() => anchor.current?.getBoundingClientRect() ?? null);
   useEffect(() => {
     let raf = 0;
@@ -3115,6 +3091,18 @@ function HandMenuPortal({ anchor, below, children }: { anchor: React.RefObject<H
   }, [anchor]);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuStyle = useCardMenuStyle(menuRef, rect, Math.max(rect?.width ?? 0, 136), below, 16);
+  // กดนอกเมนู = ปิด (ไม่มีปุ่มยกเลิก · เจ้าของโปรเจกต์ 2026-12-25) · การกดนั้นยังทำงานต่อ · กดการ์ดใบเดิม = ปิดด้วย click ของการ์ดเอง · บทเรียนไม่ปิด (ขั้นตอนรอปุ่มในเมนู)
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      const el = e.target as Node | null;
+      if (!el || lessonRunning() || menuRef.current?.contains(el) || anchor.current?.contains(el)) return;
+      close.current();
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    return () => document.removeEventListener('pointerdown', onDown, true);
+  }, [anchor]);
   if (!rect) return null;
   return createPortal(
     <div

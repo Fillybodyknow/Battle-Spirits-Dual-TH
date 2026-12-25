@@ -160,7 +160,7 @@ function MenuItem({ title, sub, onClick, big, disabled, badge }: { title: string
         onClick();
       }}
       onMouseEnter={() => !disabled && sfx('hover')}
-      className="group relative flex items-baseline gap-4 py-1 text-left transition disabled:cursor-not-allowed disabled:opacity-40"
+      className="group relative flex items-baseline gap-4 self-start py-1 text-left transition disabled:cursor-not-allowed disabled:opacity-40"
     >
       <span className="absolute top-1/2 -left-6 h-[70%] w-1.5 -translate-y-1/2 rounded-full bg-gradient-to-b from-yellow-200 to-amber-500 shadow-[0_0_12px_rgba(250,204,21,0.8)] transition-all group-hover:-left-8 group-hover:h-full group-disabled:opacity-0" />
       <span

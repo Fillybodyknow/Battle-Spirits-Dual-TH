@@ -108,8 +108,12 @@ export type SfxName =
   | CutinSfx
   /** Cut-in X-Rare เผ่าดีว่า (ธีมเวทีไอดอล · ไฟล์ xrare_cut-in/IDOL.wav · ไม่มีไฟล์ = ชุดเสียงกลางเดิม) */
   | 'cutinIdol'
+  /** ท่าปิดเกม "ศรปิดดาราจักร" (finishers.ts · จังหวะใน SAGITTO_MS): ดาวผุด / คันธนูกาง / ง้าง / ปล่อยศร / ศรปักไลฟ์ / แสงทองระเบิดตอนปล่อยสโลว์ · ไม่มีไฟล์ = ยืมเสียงเดิม */
+  | SagittoSfx
   /** หน้าทดลองเปิดซอง (ธีมแท่นผนึกคอร์ · prompt + จังหวะ = assets/sounds/SFX-PROMPTS.md) · ไม่มีไฟล์ = ยืมเสียงเดิม (ALIAS) หรือเงียบ */
   | PackSfx;
+
+export type SagittoSfx = 'sagittoRise' | 'sagittoBow' | 'sagittoDraw' | 'sagittoShot' | 'sagittoHit' | 'sagittoNova';
 
 export type PackSfx =
   /** หมุนวงซองไปหนึ่งช่อง */
@@ -228,6 +232,12 @@ const ALIAS: Partial<Record<SfxName, SfxName>> = {
   directAttack: 'bigdamage',
   destinyDraw: 'magic',
   bpUp: 'buff',
+  sagittoRise: 'gemForm',
+  sagittoBow: 'buff',
+  sagittoDraw: 'buff',
+  sagittoShot: 'whoosh',
+  sagittoHit: 'attackHit',
+  sagittoNova: 'burst',
   // หน้าทดลองเปิดซอง
   packSpin: 'hover',
   packPick: 'swish',
@@ -266,6 +276,18 @@ const SFX_HIT_AT: Partial<Record<SfxName, number>> = {
   cutinDivine: 220,
   // ดีว่า (ElevenLabs แบบ A มีเสียงเชียร์ · ต้นฉบับ source/IDOL-original.wav เบา → ดัง +4.75 dB + soft limit ให้ RMS เท่า WATER -16.9 dB · 2026-12-19)
   cutinIdol: 40,
+  // ศรปิดดาราจักร (ElevenLabs · เจ้าของโปรเจกต์ 2026-12-25): Draw = จุดที่เสียงตัดจบ (ตรงกับเริ่มกลั้นหายใจ) · ที่เหลือ = จุดเริ่มดัง
+  sagittoDraw: 1050,
+  sagittoShot: 155,
+  sagittoHit: 110,
+};
+/** ปรับความดังของไฟล์ที่อัดมาเบา/ดังกว่าเสียงอื่น (คูณ · ไม่แก้ไฟล์ต้นฉบับ · ใช้เฉพาะเมื่อมีไฟล์ของเสียงนั้นเอง) */
+const SFX_GAIN: Partial<Record<SfxName, number>> = {
+  sagittoBow: 0.85,
+  sagittoDraw: 0.3, // แค่ประกายบาง ๆ บนเสียงรวมพลัง
+  sagittoShot: 1,
+  sagittoHit: 1.35,
+  sagittoNova: 0.9,
 };
 /** เล่นเสียงให้จุดดังของไฟล์ (SFX_HIT_AT) ตรงกับเวลา hitMs (เริ่มเล่นก่อนได้ · ติดลบ = เริ่มทันที) */
 export function sfxHit(name: SfxName, hitMs: number, opts?: SfxOptions) {
@@ -273,7 +295,7 @@ export function sfxHit(name: SfxName, hitMs: number, opts?: SfxOptions) {
   sfx(name, Math.max(0, hitMs - lead), opts);
 }
 /** เสียงที่ออกแบบให้ยาวครอบช่วงสโลว์ทั้งหมดเอง = ไม่ช้าตามภาพ (เฉพาะเมื่อมีไฟล์ของตัวเอง · ยืมไฟล์อื่นอยู่ = ช้าตามเดิม) */
-const NO_SLOW = new Set<SfxName>(['lethalRing']);
+const NO_SLOW = new Set<SfxName>(['lethalRing', 'sagittoHit', 'sagittoNova']);
 const lastPick = new Map<SfxName, number>();
 function fileFor(name: SfxName): string | undefined {
   const list = FILE[name] ?? (ALIAS[name] ? FILE[ALIAS[name]!] : undefined);
@@ -714,6 +736,12 @@ const SYNTH: Record<SfxName, (t: number) => void> = {
   duelStart: (t) => SYNTH.xrare(t),
   kaiho: (t) => SYNTH.bigdamage(t),
   lethalRing: (t) => SYNTH.bigdamage(t),
+  sagittoRise: (t) => SYNTH.gemForm(t),
+  sagittoBow: (t) => SYNTH.buff(t),
+  sagittoDraw: (t) => SYNTH.buff(t),
+  sagittoShot: (t) => SYNTH.whoosh(t),
+  sagittoHit: (t) => SYNTH.attackHit(t),
+  sagittoNova: (t) => SYNTH.burst(t),
   titleWarp: (t) => SYNTH.whoosh(t),
   gateDrone: (t) => gateDrone(t),
   gateGrind: (t) => gateGrind(t),
@@ -857,6 +885,8 @@ export type SfxOptions = {
   offset?: number;
   /** หยุดที่วินาทีนี้ของไฟล์ (เฟดออก STOP_FADE วิก่อนถึง) */
   stopAt?: number;
+  /** คูณความดังเฉพาะครั้งนี้ (ซ้อนกับ SFX_GAIN) */
+  gain?: number;
 };
 const STOP_FADE = 0.1;
 /** สโลว์ของ fillMs: เล่นความเร็วจริง head วิ → ลดความเร็วถึง rate ภายใน ramp วิ → เฟดหาย fade วิก่อนครบ fillMs (ปรับฟีลสโลว์ที่นี่) */
@@ -914,8 +944,14 @@ async function playFile(name: SfxName, url: string, opts?: SfxOptions) {
     out = g;
     stopAt = end + 0.05;
   }
-  if (out !== s) out.connect(master!);
-  else s.connect(master!);
+  const gain = (FILE[name]?.length ? (SFX_GAIN[name] ?? 1) : 1) * (opts?.gain ?? 1);
+  if (gain !== 1) {
+    const g = c.createGain();
+    g.gain.value = gain;
+    out.connect(g);
+    out = g;
+  }
+  out.connect(master!);
   if (slow) {
     playing.add(s);
     s.onended = () => playing.delete(s);

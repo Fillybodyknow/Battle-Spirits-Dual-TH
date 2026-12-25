@@ -407,6 +407,7 @@ export const BS04_SCRIPTS: Record<string, CardScript> = {
   ซึกิอุซางิ: [
     // Holy Life: การโจมตีของสปิริตนี้ทำให้ไลฟ์คู่แข่งได้รับความเสียหาย → คอร์วอยด์วางไลฟ์เรา
     { kind: 'trigger', on: 'attackHitLife', levels: [1, 2], steps: [{ do: 'gainLifeFromVoid', count: 1 }] },
-    { kind: 'trigger', on: 'attackHitLife', levels: [2], if: soulOnSelf, steps: [{ do: 'gainLifeFromVoid', count: 1 }] },
+    // "Holy Life ของสปิริตเรา" = ทุกตัว ไม่ใช่แค่ตัวเอง (ทางการ BSC20-016 / Q11689 · ผู้เล่นรายงาน 86.15.0)
+    { kind: 'holyLifeCores', levels: [2], if: soulOnSelf, count: 2 },
   ],
 };

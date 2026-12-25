@@ -21,6 +21,7 @@ import { createStage, type Stage } from "./Stage";
 import { fieldThemeOf } from "./fieldThemes";
 import { ARENA_SHOW_FRAG, bakeArena, type ArenaBake, type ArenaLayout, type Rect } from "./arena";
 import { buildArenaProps, type ArenaProps } from "./arenaProps";
+import { slowNow } from "../../slowClock";
 import { BREAK_POP, createBurst, type BreakBurst } from "./fieldBreak";
 import { damagePending, fieldHits, hitSig, type FieldHit } from "../../fieldDamage";
 
@@ -562,7 +563,7 @@ export function NewGenBoard() {
     };
     /** เดินเรื่องสนามพังทุกเฟรม · คืน true = กำลังมีภาพเคลื่อนไหว (ต้องวาดทุกเฟรม) */
     const stepDamage = (st: Stage, motion: number): boolean => {
-      const now = performance.now();
+      const now = slowNow(); // ช้าตามสโลว์โมชันของ FINAL BLOW
       const bk = baked as Baked | null;
       if (!bk || !arena || arenaFailed) return false;
       let busy = false;

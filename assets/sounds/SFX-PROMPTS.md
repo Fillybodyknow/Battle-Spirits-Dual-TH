@@ -17,6 +17,31 @@ Fantasy trading card game sound effect, polished mobile game quality, punchy and
 - สร้าง 3–4 แบบต่อ prompt แล้วเลือกแบบที่เข้ากับเสียงอื่นที่สุด
 - Prompt Influence: ยาวเกิน/มีดนตรีปน → เพิ่ม 10–20% · จืด/เหมือนกันทุกรอบ → ลดลง
 
+## ใหม่: `sagitto…` ท่าปิดเกม "ศรปิดดาราจักร" ของซาจิตโต้-อพอลโลดราก้อน (REVIVAL) (2026-12-25 · มีไฟล์ครบแล้ว)
+
+แนวเสียง: **พลังงานแสงทอง + กลุ่มดาว** ยิ่งใหญ่ อุ่น คม · ห้ามเสียงธนูไม้/ลูกธนูจริง โลหะ เพลง เสียงร้องหรือคณะประสานเสียง
+ทดสอบ: `?scenario=sagittofinal` · prompt ครบในตัว **ไม่ต้องต่อท้ายข้อความกลาง** · เสียงหลักอยู่ต้นไฟล์ ห้ามเงียบนำ
+"เริ่มที่" = วินาทีนับจากเริ่มท่า (ค่าใน `SAGITTO_MS` · finishers.ts) · เปลี่ยนไฟล์ = วัดจุดดังใหม่ใน `SFX_HIT_AT` และความดังใน `SFX_GAIN` (sfx.ts)
+
+| ไฟล์ | ยาว | Influence | เริ่มที่ (วิ) | ภาพ | Prompt |
+|---|---|---|---|---|---|
+| `sagittoRise-1` | 1.3s | 55% | 0.00 | ดาวผุดแล้วลากเส้นต่อกันตั้งแต่ 0.75 วิของไฟล์ | Celestial fantasy: a deep cosmic swell as night falls, then tiny stars lighting up one by one with soft glassy pings that quicken and link together, airy and majestic, no voice, no music |
+| `sagittoRise-2` | 1.3s | 55% | 0.00 | เหมือนข้างบน (ลองเทียบ) | A holy constellation awakening in a dark sky, low warm hum rising with sparkling star glints connecting in a fast sequence, magical and grand, no melody, no voice, no music |
+| `sagittoBow-1` | 0.6s | 60% | 1.35 | คันธนูแสงกางปีก | A giant bow of pure golden light snapping open like dragon wings, quick fiery whoosh with a bright energy ignition, powerful and clean, no metal clank, no voice, no music |
+| `sagittoDraw-1` | 1.2s | 60% | 1.80 | ง้างสาย + ดูดพลังเข้าศร · ท้ายไฟล์ต้องตัดห้วน | Drawing a colossal energy bow: a taut string creaking under strain while golden energy is sucked inward, rising pitch and pressure building fast, cut off abruptly at the peak, no release, no voice, no music |
+| `sagittoDraw-2` | 1.2s | 60% | 1.80 | เหมือนข้างบน (ลองเทียบ) | Magical power charging into an arrow of light, reverse suction whoosh with crackling plasma and a tightening string, tension climbing to the very end, abrupt stop, no explosion, no voice, no music |
+| `sagittoShot-1` | 0.8s | 65% | 3.42 | ปล่อยศร · เสียงดีดอยู่ต้นไฟล์ แล้วพุ่งไกลออกไป 0.28 วิ | A massive bowstring snap at the very first instant, launching a blazing arrow of light, sharp thunderous twang into a searing high-speed whoosh racing away, tight tail, no impact, no voice, no music |
+| `sagittoShot-2` | 0.8s | 65% | 3.42 | เหมือนข้างบน (ลองเทียบ) | Supersonic golden energy arrow fired, instant explosive crack with a deep punch, then a piercing beam streak flying into the distance, fast and fierce, no impact at the end, no voice, no music |
+| `sagittoHit-1` | 1.0s | 65% | 3.70 | ศรปักไลฟ์ · ซ้อนบน `lethalRing` เดิม = เอาแค่เสียงแหลม ไม่เอาเบส | A blazing arrow of light piercing a crystal barrier, instant sharp stab with bright crystalline cracks spreading outward and sizzling golden energy, quick decay, no bass boom, no explosion, no voice, no music |
+| `sagittoNova-1` | 1.5s | 60% | 7.94 | จังหวะปล่อยสโลว์ · ซ้อนบนเสียงแตกเดิม | A golden star bursting into light, radiant energy blast blooming outward with shimmering stardust scattering and fading, bright and triumphant, light on bass, no choir, no voice, no music |
+
+- **ฟีดแบ็กเจ้าของโปรเจกต์ 2026-12-25: ชุดนี้ฟังตลก** (Rise = กริ่ง 3 โน้ต · Draw/Shot แหลมบาง) → ตอนนี้ Rise ไม่ได้ใช้ (ใช้ `gateDrone`) · Draw เบาลง ซ้อน `attackLightBig` · Shot ซ้อน `impact` · ทำไฟล์ใหม่ต้องหนัก มีเบส ห้ามเป็นโน้ต
+- **3.00–3.42 วิ ต้องเงียบ** (กลั้นหายใจก่อนปล่อย) = ไม่มีไฟล์ช่วงนี้ และ `sagittoDraw` ห้ามมีหางเกิน 1.2 วิ
+- `sagittoHit` เล่นพร้อม `lethalRing` (กระแทกหนัก + สโลว์) และ `sagittoNova` เล่นพร้อม `shatter` + `bigdamage` + `burst` ที่มีอยู่แล้ว = สองไฟล์นี้ห้ามมีเบสหนัก ไม่งั้นขุ่น
+- `sagittoHit` ต้องเล่นความเร็วจริง ไม่ช้าตามสโลว์ (`NO_SLOW` · รวม `sagittoNova`)
+
+**ทำก่อน:** `sagittoShot` → `sagittoDraw` → `sagittoHit` (ได้ยินชัดสุด) · **ฟังเทียบก่อนเลือก:** Draw → เงียบ → Shot ต่อกันต้องรู้สึกว่า "อั้นแล้วระเบิดออก"
+
 ## ใหม่: ชุดเปิดซอง "แท่นผนึกคอร์" (2026-12-20 · มีไฟล์ครบแล้ว)
 
 แนวเสียงเดียวกับ `gemForm` / `gemShatter`: **Dark Fantasy หินเวท/ผลึกโบราณ** · ห้ามเสียงซองพลาสติกฉีก / กาชา / เหรียญ / คาสิโน / เพลง / เสียงคน (ต้องไม่เหมือนเกมอื่น)

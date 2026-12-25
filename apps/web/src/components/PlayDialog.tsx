@@ -1,21 +1,29 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { isCoarsePointer } from '../touch';
 import { accelCostDef, accelFreeSource, exhaustPaySources, millCostReduceAb, oppReservePaySource, soulPaysTwoSource, braveFits, imagineSideDef, isImagine, magicSoulPaySource, baseCost, bpOf, cardLevel, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, quickExtraCores, quickSummonExhaust, handFreeCostSource, summonDestroyReduce, fieldCost, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
+import type { CardDef } from '@bs/cards';
 import { cardName, playerLabel } from '../format';
 import { db, flashPlayer, layoutRect, useGame, type MagicTiming, type PlayKind } from '../store';
 import { CardFace } from './CardFace';
-import { Core } from './Core';
+import { IMG } from '../assets';
 import { BTN } from './Modal';
 import { useTouchZoom } from '../touch';
 import { t } from '../i18n';
 import { cardName as shownName } from '../i18n/cards';
 
-type SoulUse = 'keep' | 'pay' | 'place';
+export type SoulUse = 'keep' | 'pay' | 'place';
 
 const TITLE: Record<PlayKind, string> = { summon: t('อัญเชิญ'), deployNexus: t('วาง Nexus'), useMagic: t('ใช้ Magic'), accel: t('ใช้ Accel') };
 
-const PANEL_W = 400;
+/** ปุ่มเลือกในแผง (เจ้าของโปรเจกต์ 2026-12-25: อ่านง่าย กดง่าย): สูง ~32px ตัว 13px · เลือกอยู่ = สีเต็ม */
+const optBtn = (on: boolean, tone: 'emerald' | 'rose' | 'violet' | 'sky') =>
+  `min-h-8 rounded-md px-2.5 py-1 text-[13px] leading-tight font-bold transition disabled:opacity-35 ${on ? `${{ emerald: 'bg-emerald-400', rose: 'bg-rose-400', violet: 'bg-violet-400', sky: 'bg-sky-400' }[tone]} text-slate-950 shadow` : 'bg-slate-700/90 text-slate-100 ring-1 ring-white/10 hover:bg-slate-600'}`;
+
+const PANEL_W = 440;
 /** มือถือ (หน้าถูกย่อ ~0.45): กว้างขึ้นให้ปุ่มใหญ่เรียงแถวเดียว แผงเตี้ยลง */
 const PANEL_W_PHONE = 600;
+/** ความกว้างแผงเล่นการ์ด / แผงอัญเชิญด้วยเอฟเฟกต์ (เท่ากัน) */
+export const usePanelWidth = () => (useTouchZoom() > 1.5 ? PANEL_W_PHONE : PANEL_W);
 
 /**
  * ตำแหน่งแผงลงการ์ด/อัญเชิญ: มุมขวาของสนามผู้เล่น (ก่อนคอลัมน์ Deck/Trash) ชิดขอบที่ติดแถบกลาง
@@ -115,6 +123,90 @@ export function usePanelStyle(player: string, width: number, height: number): Re
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [player, width, height]);
   return style;
+}
+
+/**
+ * โซลคอร์จะไปอยู่ที่ไหน: 3 ช่อง = ภาพปลายทาง (รีเสิร์ฟ / คอสต์ / การ์ดใบนี้) · เม็ดโซลคอร์อยู่ในช่องที่เลือกช่องเดียว
+ * = มองผ่าน ๆ ก็รู้ ไม่ต้องอ่าน (เจ้าของโปรเจกต์ 2026-12-25) · สีเดียวกับวงบนกระดาน: จ่าย = แดง, วาง = เขียว
+ */
+export function SoulSlot({ use, label, note, on, disabled, cost, def, onClick }: { use: SoulUse; label: string; note?: string; on: boolean; disabled?: boolean; cost: number; def: CardDef; onClick: () => void }) {
+  const tone = {
+    keep: 'border-sky-300 bg-sky-500/25 text-sky-100',
+    pay: 'border-rose-400 bg-rose-500/25 text-rose-100',
+    place: 'border-emerald-400 bg-emerald-500/25 text-emerald-100',
+  }[use];
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={on}
+      data-soul-slot={use}
+      disabled={disabled}
+      title={`${t('โซลคอร์')}: ${label}`}
+      onClick={onClick}
+      className={`flex min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-1 rounded-lg border-2 px-1 py-1 leading-none font-bold transition disabled:opacity-35 ${on ? `${tone} shadow-[0_0_12px_rgba(255,255,255,0.12)]` : 'border-slate-600/70 bg-slate-800/70 text-slate-400 hover:border-slate-400 hover:text-slate-200'}`}
+    >
+      <span className="flex h-10 items-center justify-center">
+        <span className={`flex shrink-0 items-center justify-center transition ${on ? '' : 'opacity-55'}`}>
+          {use === 'keep' ? (
+            <span className="flex h-9 w-11 flex-wrap content-center items-center justify-center gap-0.5 rounded-md border border-slate-400/60 bg-slate-950/80">
+              {[0, 1, 2, 3].map((n) => (
+                <img key={n} src={IMG.core} alt="" draggable={false} className="h-3.5 w-3.5" />
+              ))}
+            </span>
+          ) : use === 'pay' ? (
+            <span className="flex h-9 w-9 items-center justify-center rounded-md border border-rose-300/60 bg-slate-950/80 text-xl font-black text-rose-300">{cost}</span>
+          ) : (
+            <span className="h-10 w-7 overflow-hidden rounded-sm ring-1 ring-white/40">
+              <CardFace def={def} size="xs" />
+            </span>
+          )}
+        </span>
+        {on && <img src={IMG.soulCore} alt="" draggable={false} className="soul-glow relative z-10 -ml-2.5 h-8 w-8 shrink-0" style={{ animation: 'fx-chain-pop 0.18s ease-out both' }} />}
+      </span>
+      <span className={`max-w-full truncate text-[13px] ${on ? 'text-white' : ''}`}>{label}</span>
+      {note && <span className="max-w-full truncate text-[11px] text-amber-300">{note}</span>}
+    </button>
+  );
+}
+
+/** กล่องโซลคอร์: แยกจากแถวเลเวลด้วยกรอบ + หัวข้อ (เจ้าของโปรเจกต์ 2026-12-25: วางติดกันเฉย ๆ ผู้เล่นนึกว่าเป็นส่วนหนึ่งของการกำหนด Lv) */
+export function SoulBox({ note, children }: { /** หมายเหตุเรื่องโซลคอร์ (ต่อท้ายหัวข้อ ไม่เพิ่มแถว) */ note?: string; children: React.ReactNode }) {
+  return (
+    <div data-soul-use className="flex flex-col gap-1.5 rounded-lg bg-rose-950/35 p-1.5 ring-1 ring-rose-300/35">
+      <div className="flex items-center gap-1 text-[13px] leading-none font-bold text-rose-100">
+        <img src={IMG.soulCore} alt="" draggable={false} className="h-4 w-4" />
+        <span className="shrink-0">{t('โซลคอร์ของคุณ ไว้ที่ไหน?')}</span>
+        {note && <span className="ml-auto truncate text-xs text-amber-300">{note}</span>}
+      </div>
+      <div role="radiogroup" aria-label={t('โซลคอร์')} className="flex gap-1.5">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** ช่องเลือกเลเวล: Lv + จำนวน Core ที่ต้องวาง + BP (แผงเล่นการ์ด / แผงอัญเชิญด้วยเอฟเฟกต์) */
+export function LevelTile({ level, need, bp, on, disabled, onClick }: { level: number; need: number; bp?: number; on: boolean; disabled?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      data-level-tile={level}
+      disabled={disabled}
+      onClick={onClick}
+      title={t('วาง Core {n} ดวง', { n: need }) + (bp !== undefined ? ` · BP ${bp.toLocaleString()}` : '')}
+      className={`${optBtn(on, 'emerald')} flex min-h-11 min-w-0 flex-1 basis-0 flex-col items-center justify-center !px-1`}
+    >
+      <span className="flex items-center gap-1.5 text-[15px] leading-none font-black">
+        Lv{level}
+        <span className="flex items-center gap-0.5 text-[13px]">
+          <span aria-hidden className="h-2.5 w-2 bg-sky-500 ring-1 ring-sky-100 [clip-path:polygon(50%_0,100%_25%,100%_75%,50%_100%,0_75%,0_25%)]" />
+          {need}
+        </span>
+      </span>
+      {bp !== undefined && <span className="mt-1 text-xs leading-none font-bold opacity-85">BP {bp.toLocaleString()}</span>}
+    </button>
+  );
 }
 
 export function PlayDialog() {
@@ -339,7 +431,8 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
     const src = oppReservePaySource(state, db, player, cardId);
     if (src) costNotes.push(t('จ่ายด้วยคอร์ในรีเสิร์ฟคู่แข่งได้ · คลิกคอร์ฝั่งคู่แข่งเพื่อเลือก (จ่ายอย่างเดียว) ({card})', { card: cardName(state, src.cardId) }));
   }
-  if (mainSeal) costNotes.push(t('Quick Seal: จ่าย/วางด้วยคอร์จากรีเสิร์ฟทั้งหมด + วาง (โซลคอร์) บนการ์ดนี้ = Seal ได้หลังอัญเชิญ'));
+  // จัดอัตโนมัติ (คอร์จากรีเสิร์ฟอยู่แล้ว) = บอกในกล่องโซลคอร์ · ปรับเอง = บอกเต็ม
+  if (mainSeal && (manual || !soul)) costNotes.push(t('Quick Seal: ใช้คอร์จากรีเสิร์ฟ + วางโซลคอร์ = Seal ได้'));
   if (soulTwo) {
     const src = soulPaysTwoSource(state, db, player, def);
     if (src) costNotes.push(t('จ่ายด้วย (โซลคอร์) 1 เม็ด = คอสต์ 2 ({card})', { card: cardName(state, src.cardId) }));
@@ -367,6 +460,10 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   useEffect(() => () => setPlayCores(null), [setPlayCores]);
   const backToAuto = () => playCores && setPlayCores({ ...playCores, manual: false });
   const used = new Set([...payment, ...placement]);
+  /** คอสต์ก่อนลด (ขีดฆ่าหน้าคอสต์ที่จ่ายจริง) */
+  const fullCost = kind === 'accel' ? accelCostDef(def).cost : base;
+  /** คอร์ในรีเสิร์ฟของเราที่จะถูกใช้ (จ่าย + วาง) */
+  const reserveUsed = p.reserve.filter((id) => used.has(id)).length;
   const depletingNow = p.field.filter((id) => {
     const c = state.cards[id]!;
     const d = db.get(c.cardNo);
@@ -402,16 +499,16 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
     else dispatch({ type: kind, player, cardId, payment, placement });
   };
 
-  const soulOptions: { id: SoulUse; label: string; show: boolean }[] = [
-    { id: 'keep', label: t('เก็บไว้ใน Reserve'), show: !mustSoul },
-    { id: 'pay', label: soulBonus ? t('ใช้จ่ายคอสต์ (ได้ผลเพิ่ม)') : t('ใช้จ่ายคอสต์'), show: cost > 0 },
-    { id: 'place', label: t('วางบนการ์ดนี้'), show: !mustSoul && allowPlace && chosen.need > 0 },
+  const soulOptions: { id: SoulUse; label: string; note?: string; show: boolean }[] = [
+    { id: 'keep', label: t('เก็บไว้'), show: !mustSoul },
+    { id: 'pay', label: t('จ่ายคอสต์'), ...(soulBonus ? { note: t('ได้ผลเพิ่ม') } : {}), show: cost > 0 },
+    { id: 'place', label: t('วางบนการ์ด'), show: !mustSoul && allowPlace && chosen.need > 0 },
   ];
 
   // มุมขวาของสนามผู้เล่น (เหมือนแผงอัญเชิญด้วยเอฟเฟกต์): ไม่บังกระดาน และไม่โดนหน้าต่างรายละเอียดการ์ด (มุมซ้าย) บังบนจอเล็ก
   const panelRef = useRef<HTMLDivElement>(null);
   const panelH = usePanelHeight(panelRef, 210);
-  const panelW = useTouchZoom() > 1.5 ? PANEL_W_PHONE : PANEL_W;
+  const panelW = usePanelWidth();
   const style = fitPanel(usePanelStyle(player, panelW, panelH), panelH);
   const after =
     allowPlace && level !== undefined && level > 0 ? (def.type === 'nexus' ? `Lv${level}` : `Lv${level} · BP ${bpOf(def, placement.length - boost).toLocaleString()}`) : null;
@@ -423,12 +520,13 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
           <div className="h-34 w-24" onMouseEnter={() => hover(cardId)} onMouseLeave={() => hover(null)}>
             <CardFace def={def} level={level} />
           </div>
-          {after && <div className="text-center text-[11px] font-black text-emerald-300">→ {after}</div>}
+          {after && manual && <div className="text-center text-xs font-black text-emerald-300">→ {after}</div>}
         </div>
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 text-xs text-slate-200">
-          <div data-panel-body className="flex min-h-0 flex-col gap-2 overflow-y-auto pb-0.5">
-          <div>
-            <div className="text-[11px] font-bold text-emerald-300">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 text-[13px] text-slate-200">
+          <div data-panel-body className="flex min-h-0 flex-col gap-2 overflow-y-auto p-px pb-0.5">
+          <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="text-xs font-bold text-emerald-300">
               {playerLabel(player)} · {braveOnto ? t('รวมร่าง') : TITLE[kind]}
               {timing && <span className="ml-1 text-yellow-300">[{timing === 'main' ? 'Main' : 'Flash'}]</span>}
               {quickAb && <span className="ml-1 text-emerald-200">[{soulQuick ? 'Soul Quick' : intenseQuick ? t('Intense Quick: แบ่งคอร์ในแทรชวาง แล้วอัญเชิญไม่จ่ายคอสต์') : 'Quick'}]</span>}
@@ -436,7 +534,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
               {ignoreCond && <span className="ml-1 text-purple-300">[{t('ไม่สนเงื่อนไขอัญเชิญ')} · {t('ต้องใช้ Soul Core จ่าย')}]</span>}
               {tax > 0 && <span className="ml-1 text-rose-300">[{t('จ่ายเพิ่ม {n}', { n: tax })}]</span>}
             </div>
-            <div className="truncate text-sm font-black text-white">{shownName(def)}</div>
+            <div className="truncate text-lg leading-snug font-black text-white" title={shownName(def)}>{shownName(def)}</div>
             {braveOnto && <div className="truncate text-emerald-300">→ {cardName(state, braveOnto)}</div>}
             {imagineSides.length > 0 && (
               <div className="mt-1 flex gap-1">
@@ -447,13 +545,23 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
                     data-imagine-side={x}
                     disabled={!imagineSides.includes(x)}
                     onClick={() => setBraveSide(x)}
-                    className={`rounded px-2 py-0.5 text-[11px] font-bold ${braveSide === x ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'} disabled:opacity-30`}
+                    className={`${optBtn(braveSide === x, 'emerald')}`}
                   >
                     {x === 'right' ? t('รวมร่างขวา') : t('รวมร่างซ้าย')}
                   </button>
                 ))}
               </div>
             )}
+          </div>
+          {!soulQuick && (
+            <div data-play-cost className="flex shrink-0 flex-col items-center rounded-lg bg-slate-950/70 px-3 py-1 ring-1 ring-rose-300/40">
+              <span className="text-[11px] leading-none font-bold text-slate-300">{t('คอสต์')}</span>
+              <span className="flex items-baseline gap-1.5" title={cost < fullCost ? t('(ลดจาก {n})', { n: fullCost }) : undefined}>
+                {cost < fullCost && <s className="text-sm leading-none text-slate-400">{fullCost}</s>}
+                <b className="text-2xl leading-none text-rose-300">{cost}</b>
+              </span>
+            </div>
+          )}
           </div>
           <div>
             {soulQuick ? (
@@ -462,21 +570,21 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
               </>
             ) : (
               <>
-                {t('คอสต์')} <b className="text-base text-rose-300">{cost}</b>
-                {cost < (kind === 'accel' ? accelCostDef(def).cost : base) && <span className="text-slate-400"> {t('(ลดจาก {n})', { n: kind === 'accel' ? accelCostDef(def).cost : base })}</span>}
+                <span className="text-slate-300">{t('Reserve {n} ดวง', { n: p.reserve.length })}</span>
+                {reserveUsed > 0 && <b className="text-white"> → {t('เหลือ {n}', { n: p.reserve.length - reserveUsed })}</b>}
+                {isCoarsePointer() && <span className="text-xs text-slate-400"> · {t('ปรับเอง: คลิก Core บนกระดาน')}</span>}
                 {cost === base && fromTrash && base !== def.cost && <span className="text-slate-400"> {t('(คอสต์ในแทรช)')}</span>}
-                <span className="ml-2 text-slate-400">{t('Reserve {n} ดวง', { n: p.reserve.length })}</span>
               </>
             )}
           </div>
 
           {qx && qxNeed > 0 && (
-            <div data-quick-exhaust className="flex items-center gap-1.5 rounded bg-yellow-950/50 px-1.5 py-1 text-[11px] ring-1 ring-yellow-300/40">
+            <div data-quick-exhaust className="flex items-center gap-1.5 rounded bg-yellow-950/50 px-1.5 py-1 text-xs ring-1 ring-yellow-300/40">
               <span className="flex-1 text-yellow-100">
                 {shownName(db.get(state.cards[qx.sources[0]!.cardId]!.cardNo))}: {t('เสื่อมสภาพ {cards} · คอสต์ −{n}', { cards: qxPicks.map((id) => shownName(db.get(state.cards[id]!.cardNo))).join(', '), n: qxCut })}
               </span>
               {qx.candidates.length > qxNeed && (
-                <button type="button" onClick={() => useGame.getState().repickQuickExhaust()} className="shrink-0 rounded bg-slate-700 px-1.5 py-0.5 font-black text-slate-200 hover:bg-slate-600">
+                <button type="button" onClick={() => useGame.getState().repickQuickExhaust()} className="shrink-0 rounded min-h-8 bg-slate-700 px-2.5 py-1 text-[13px] font-bold text-slate-100 hover:bg-slate-600">
                   {t('เลือกใหม่')}
                 </button>
               )}
@@ -484,11 +592,11 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
           )}
 
           {sdr && sdr.candidates.length > 0 && (
-            <div data-destroy-reduce className="flex items-center gap-1.5 rounded bg-yellow-950/50 px-1.5 py-1 text-[11px] ring-1 ring-yellow-300/40">
+            <div data-destroy-reduce className="flex items-center gap-1.5 rounded bg-yellow-950/50 px-1.5 py-1 text-xs ring-1 ring-yellow-300/40">
               <span className="flex-1 text-yellow-100">
                 {sdrPicks.length > 0 ? t('ทำลาย {cards} · คอสต์ −{n}', { cards: sdrPicks.map((id) => shownName(db.get(state.cards[id]!.cardNo))).join(', '), n: sdrCut }) : t('ไม่ทำลายสปิริตเพื่อลดคอสต์')}
               </span>
-              <button type="button" onClick={() => useGame.getState().repickQuickExhaust()} className="shrink-0 rounded bg-slate-700 px-1.5 py-0.5 font-black text-slate-200 hover:bg-slate-600">
+              <button type="button" onClick={() => useGame.getState().repickQuickExhaust()} className="shrink-0 rounded min-h-8 bg-slate-700 px-2.5 py-1 text-[13px] font-bold text-slate-100 hover:bg-slate-600">
                 {t('เลือกใหม่')}
               </button>
             </div>
@@ -505,18 +613,18 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
                     // คอสต์เปลี่ยน: กลับไปเลือก Core ให้อัตโนมัติ
                     if (on !== useAlt) backToAuto();
                   }}
-                  className={`rounded px-1.5 py-0.5 text-[11px] font-black transition ${on === useAlt ? 'bg-rose-400 text-slate-950' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}`}
+                  className={`${optBtn(on === useAlt, 'rose')}`}
                 >
                   {on ? t('ในฐานะคอสต์ {n}', { n: altCost }) : t('คอสต์เดิม {n}', { n: def.cost })}
                 </button>
               ))}
-              {useAlt && <span className="text-[10px] text-rose-200">{t('เอฟเฟกต์ "จ่ายคอสต์เดิม" ไม่ทำงาน')}</span>}
+              {useAlt && <span className="text-xs text-rose-200">{t('เอฟเฟกต์ "จ่ายคอสต์เดิม" ไม่ทำงาน')}</span>}
             </div>
           )}
 
           {millMax > 0 && (
             <div className="flex flex-wrap items-center gap-1">
-              <span className="text-[11px] text-slate-400">{t('ทิ้งเด็คลดคอสต์')}</span>
+              <span className="text-xs text-slate-300">{t('ทิ้งเด็คลดคอสต์')}</span>
               {Array.from({ length: millMax + 1 }, (_, n) => (
                 <button
                   key={n}
@@ -526,7 +634,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
                     // คอสต์เปลี่ยน: Core ที่คลิกเลือกเองไว้ (จ่ายตามคอสต์เดิม) ไม่ตรงแล้ว = กลับไปเลือกให้อัตโนมัติ (ผู้เล่นรายงาน: เลือกทิ้ง 3 ใบแล้วกดอัญเชิญไม่ได้)
                     if (n !== mill) backToAuto();
                   }}
-                  className={`rounded px-1.5 py-0.5 text-[11px] font-black transition ${n === mill ? 'bg-violet-400 text-slate-950' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}`}
+                  className={`${optBtn(n === mill, 'violet')}`}
                 >
                   {n === 0 ? t('ไม่ทิ้ง') : n === 1 ? t('1 ใบ') : t('{n} ใบ', { n })}
                 </button>
@@ -535,7 +643,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
           )}
 
           {nexusMax > 0 && (
-            <div className="rounded bg-sky-950/60 px-1.5 py-1 text-[11px] ring-1 ring-sky-400/40">
+            <div className="rounded bg-sky-950/60 px-1.5 py-1 text-xs ring-1 ring-sky-400/40">
               <b className="text-sky-200">{t('เสื่อมสภาพเน็กซัสแทนคอสต์: {n}/{max} ใบ', { n: nexusPay, max: nexusMax })}</b>
               <span className="text-slate-400"> · {t('คลิกเน็กซัสที่เรืองแสงบนสนามเพื่อเลือก/ยกเลิก (ใบละ 1 คอสต์)')}</span>
             </div>
@@ -543,7 +651,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
 
           {exPaySrc && (
             <div data-exhaust-pay className="flex flex-wrap items-center gap-1 rounded bg-sky-950/60 px-1.5 py-1 ring-1 ring-sky-400/40">
-              <span className="text-[11px] text-sky-100">
+              <span className="text-xs text-sky-100">
                 <b>
                   {t('เสื่อมสภาพ{name}: จ่ายคอสต์แล้วสูงสุด {n}', { name: cardName(state, exPaySrc.cardId), n: exPaySrc.amount })}
                 </b>
@@ -553,7 +661,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
                   key={String(on)}
                   type="button"
                   onClick={() => setExPayOn(on)}
-                  className={`rounded px-1.5 py-0.5 text-[11px] font-black transition ${on === exPayOn ? 'bg-sky-400 text-slate-950' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}`}
+                  className={`${optBtn(on === exPayOn, 'sky')}`}
                 >
                   {on ? t('ใช้') : t('ไม่ใช้')}
                 </button>
@@ -563,7 +671,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
 
           {fullRedSrc && (
             <div data-full-reduction className="flex flex-wrap items-center gap-1 rounded bg-sky-950/60 px-1.5 py-1 ring-1 ring-sky-400/40">
-              <span className="text-[11px] text-sky-100">
+              <span className="text-xs text-sky-100">
                 <b>{t('เสื่อมสภาพ{name}: ลดคอสต์ครบ', { name: shownName(db.get(state.cards[fullRedSrc]!.cardNo)) })}</b>
                 {fullRedSave > 0 && <span className="text-sky-300"> {t('(คอสต์ −{n})', { n: fullRedSave })}</span>}
               </span>
@@ -572,7 +680,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
                   key={String(on)}
                   type="button"
                   onClick={() => setFullRed(on)}
-                  className={`rounded px-1.5 py-0.5 text-[11px] font-black transition ${on === fullRed ? 'bg-sky-400 text-slate-950' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}`}
+                  className={`${optBtn(on === fullRed, 'sky')}`}
                 >
                   {on ? t('ใช้') : t('ไม่ใช้')}
                 </button>
@@ -581,38 +689,21 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
           )}
 
           {!manual && allowPlace && (
-            <div className="flex flex-wrap gap-1">
+            <div className="flex gap-1.5">
               {levelChoices.map((l, i) => (
-                <button
-                  key={l.level}
-                  type="button"
-                  disabled={!affordable(l.need)}
-                  onClick={() => setPick(i)}
-                  title={t('วาง Core {n} ดวง', { n: l.need }) + (l.bp !== undefined ? ` · BP ${l.bp.toLocaleString()}` : '')}
-                  className={`rounded px-1.5 py-0.5 text-[11px] font-black transition disabled:opacity-30 ${i === pick ? 'bg-emerald-400 text-slate-950' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}`}
-                >
-                  Lv{l.level} · {l.need}
-                </button>
+                <LevelTile key={l.level} level={l.level} need={l.need} bp={def.type === 'nexus' ? undefined : l.bp} on={i === pick} disabled={!affordable(l.need)} onClick={() => setPick(i)} />
               ))}
             </div>
           )}
 
           {!manual && soul && (
-            <div className="flex flex-wrap items-center gap-1">
-              <Core coreId={soul} size="sm" noFlip />
+            <SoulBox note={mainSeal ? t('วาง = Seal ได้') : undefined}>
               {soulOptions
                 .filter((o) => o.show)
                 .map((o) => (
-                  <button
-                    key={o.id}
-                    type="button"
-                    onClick={() => setSoulUse(o.id)}
-                    className={`rounded px-1.5 py-0.5 text-[11px] font-bold transition ${soulUse === o.id ? 'bg-rose-400 text-slate-950' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}`}
-                  >
-                    {o.label}
-                  </button>
+                  <SoulSlot key={o.id} use={o.id} label={o.label} note={o.note} on={soulUse === o.id} cost={cost} def={def} onClick={() => setSoulUse(o.id)} />
                 ))}
-            </div>
+            </SoulBox>
           )}
 
           {manual ? (
@@ -645,12 +736,13 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
             </div>
           ))}
           {depletingNow.length > 0 && <div className="font-bold text-rose-300">{t('{cards} จะสูญสลาย', { cards: depletingNow.map((id) => cardName(state, id)).join(', ') })}</div>}
-          <div className="text-slate-400">
-            {t('คลิก Core บนกระดานเพื่อปรับ:')} {t('ว่าง')} → <span className="text-rose-300">{t('จ่าย')}</span>
+          {/* จอสัมผัส: คำแนะนำนี้อยู่ท้ายบรรทัด Reserve แทน (แผงสูงจนทับแถบกลาง) */}
+          <div className="text-xs text-slate-400" hidden={isCoarsePointer()}>
+            {t('ปรับเอง: คลิก Core บนกระดาน')} · <span className="font-bold text-rose-300">{t('จ่าย')}</span>
             {allowPlace && (
               <>
                 {' '}
-                → <span className="text-emerald-300">{t('วาง')}</span>
+                → <span className="font-bold text-emerald-300">{t('วาง')}</span>
               </>
             )}{' '}
             → {t('ว่าง')}
@@ -658,22 +750,21 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
           </div>
 
           </div>
-          <div data-panel-actions className="mt-auto flex shrink-0 items-center gap-1.5">
+          <div data-panel-actions className="mt-auto flex shrink-0 items-stretch gap-2">
             {manual && (
-              <button type="button" onClick={backToAuto} className={`${BTN.ghost} !px-2 !py-1 text-xs`}>
+              <button type="button" onClick={backToAuto} className={`${BTN.ghost} !px-2 !py-1 text-[13px]`}>
                 {t('อัตโนมัติ')}
               </button>
             )}
-            <span className="flex-1" />
             {soulPayCore && (
-              <button type="button" onClick={() => dispatch({ type: 'useMagic', player, cardId, payment: [soulPayCore], timing })} className={`${BTN.secondary} !px-3 !py-1 text-xs`} title={t('จ่ายคอสต์ทั้งหมดด้วยโซลคอร์ 1 เม็ด')}>
+              <button type="button" onClick={() => dispatch({ type: 'useMagic', player, cardId, payment: [soulPayCore], timing })} className={`${BTN.secondary} !px-3 !py-1 text-[13px]`} title={t('จ่ายคอสต์ทั้งหมดด้วยโซลคอร์ 1 เม็ด')}>
                 {t('จ่ายด้วยโซลคอร์ 1 เม็ด')}
               </button>
             )}
-            <button type="button" onClick={closePlay} className={`${BTN.secondary} !px-3 !py-1 text-xs`}>
+            <button type="button" onClick={closePlay} className={`${BTN.secondary} min-h-10 shrink-0 !px-4 !py-1 text-sm`}>
               {t('ยกเลิก')}
             </button>
-            <button type="button" disabled={!ok || (soulQuick && !reserveSoul)} onClick={confirm} className={`${accelFree ? `${BTN.secondary.replace('btn-steel', 'btn-accel')} shrink-0 whitespace-nowrap font-bold !px-2` : `${BTN.primary} !px-3`} !py-1 text-xs`}>
+            <button type="button" disabled={!ok || (soulQuick && !reserveSoul)} onClick={confirm} className={`${accelFree ? `${BTN.secondary.replace('btn-steel', 'btn-accel')} shrink-0 whitespace-nowrap font-bold !px-2 text-[13px]` : `${BTN.primary} min-w-0 flex-1 !px-3 text-base`} min-h-10 !py-1`}>
               {!ok && manual && manualPay.length !== cost
                 ? t('จ่ายให้ครบ {cost} ({n})', { cost, n: manualPay.length })
                 : !ok && manual && allowPlace && manualPlace.length < needLv1

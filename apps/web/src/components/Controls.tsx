@@ -21,6 +21,9 @@ import {
   flashPlayer,
   isFxBlocking,
   isInlineChoice,
+  autoCores,
+  canSelectCore,
+  multiAssigned,
   multiNeedsHost,
   multiTax,
   responseOptions,
@@ -36,10 +39,10 @@ import { CardFace } from './CardFace';
 import { playOptions } from './Board';
 import { CardInfoButton, ChainTracker, FAN_ZONE, fanZoneOf, RevealFan, type FanZone } from './Fx';
 import { burstDeclineIndex, useQuickDecline } from './QuickDecline';
-import { useCardMenuStyle, useLastInputTouch, useTouchZoom } from '../touch';
+import { isCoarsePointer, useCardMenuStyle, useLastInputTouch, useTouchZoom } from '../touch';
 import { BTN, Modal } from './Modal';
 import { usePrefs } from '../prefs';
-import { fitPanel, panelStyle, usePanelHeight } from './PlayDialog';
+import { fitPanel, LevelTile, SoulBox, SoulSlot, usePanelHeight, usePanelStyle, usePanelWidth, type SoulUse } from './PlayDialog';
 import { TurnBadge } from './StepSelect';
 import { t, tr } from '../i18n';
 import { cardName as shownName, effectText } from '../i18n/cards';
@@ -418,8 +421,9 @@ export function PromptBar() {
         title = t('อัญเชิญ: จ่ายคอสต์ {n}', { n: choice.cost });
       }
       detail = `${src} · ${t('คลิก Core ใน Reserve หรือบนการ์ดเพื่อจ่าย (เลือกแล้ว {n}/{cost})', { n: selectedCores.length, cost: choice.cost })}${summonId ? ` · ${t('ถัดไป: วาง Core กำหนด Lv')}` : ''}`;
-      add('skip', t('ไม่จ่าย'), () => choose(null), 'secondary');
-      add(
+      // อัญเชิญ: ปุ่มอยู่ในแผงอัญเชิญที่เดียว (SummonPanel · เหมือนเล่นการ์ดจากมือ) ไม่ซ้ำสองที่คนละชื่อ
+      if (!summonId || lessonRunning()) add('skip', t('ไม่จ่าย'), () => choose(null), 'secondary');
+      if (!summonId || lessonRunning()) add(
         'pay',
         t('จ่าย {n}', { n: choice.cost }),
         () => choose({ pay: selectedCores }),
@@ -444,8 +448,8 @@ export function PromptBar() {
         source = cur;
         const last = m.index + 1 >= m.picks.length;
         const step = t('ใบที่ {n}/{total}', { n: m.index + 1, total: m.picks.length });
-        add('back', t('ย้อนกลับ'), multiBack, 'secondary');
         if (multiNeedsHost(state, m)) {
+          add('back', t('ย้อนกลับ'), multiBack, 'secondary');
           tag = 'target';
           title = t('{card}: คลิกสปิริตที่จะรวมร่าง ({step})', { card: cardName(state, cur), step });
           detail = `${src} · ${t('หรือกด "ลงเป็นสปิริต" เพื่อวาง Core เอง')}`;
@@ -458,7 +462,7 @@ export function PromptBar() {
           detail = tax > 0
             ? `${src} · ${t('เลือก {n} ดวง: {tax} ดวงแรกจ่ายคอสต์เพิ่ม (ลงแทรช) ที่เหลือวางบนการ์ด (ขั้นต่ำ {min}) · ไม่อยากจ่าย = ย้อนกลับไปเอาการ์ดนี้ออก', { n: selectedCores.length, tax, min })}`
             : `${src} · ${t('เลือก {n} ดวง (ขั้นต่ำ {min}) · ปรับ Lv ได้ที่แผงมุมสนาม', { n: selectedCores.length, min })}`;
-          add('next', last ? t('ลงสนาม {n} ใบ', { n: m.picks.length }) : t('ถัดไป'), multiNext, 'primary', selectedCores.length < min, t('เลือก Core อีก {n} ดวง', { n: min - selectedCores.length }));
+          if (lessonRunning()) add('next', last ? t('ลงสนาม {n} ใบ', { n: m.picks.length }) : t('ถัดไป'), multiNext, 'primary', selectedCores.length < min, t('เลือก Core อีก {n} ดวง', { n: min - selectedCores.length }));
         }
       }
     } else if (choice.kind === 'placeCores') {
@@ -466,7 +470,7 @@ export function PromptBar() {
       source = choice.cardId;
       title = t('อัญเชิญ: วาง Core กำหนด Lv');
       detail = `${src} · ${t('เลือก {n} ดวง (ขั้นต่ำ {min}) · ปรับ Lv ได้ที่แผงมุมสนาม', { n: selectedCores.length, min: choice.min })}`;
-      add('place', t('วาง {n} ดวง', { n: selectedCores.length }), () => choose({ pay: selectedCores }), 'primary', selectedCores.length < choice.min, t('เลือก Core อีก {n} ดวง', { n: choice.min - selectedCores.length }));
+      if (lessonRunning()) add('place', t('วาง {n} ดวง', { n: selectedCores.length }), () => choose({ pay: selectedCores }), 'primary', selectedCores.length < choice.min, t('เลือก Core อีก {n} ดวง', { n: choice.min - selectedCores.length }));
     } else if (choice.kind === 'arrange') {
       tag = 'target';
       detail = `${src} · ${t('คลิกการ์ดตามลำดับ แล้วกดยืนยัน')}`;
@@ -549,22 +553,29 @@ export function PromptBar() {
     highlight = true;
     tag = 'block';
     source = battle.attackerId;
+    // ป้องกันไปแล้ว 1 ตัว และตัวถัดไปไม่บังคับ ([Consecutive Blade] ที่ตัวที่เหลือมีชีลด์) = ถามว่าจะป้องกันเพิ่มไหม + ปุ่ม (ผู้เล่นเข้าใจว่าถูกบังคับ 2026-12-25)
+    const optionalMore = battle.blockers.length > 0 && !battle.levelBlock && !(blockForced(state, db) && candidates.length > 0);
     const lvSum = battle.blockers.reduce((n, id) => n + cardLevel(state, db, id), 0);
     title = battle.levelBlock
       ? battle.blockers.length > 0
         ? t('ป้องกันเพิ่ม: Lv รวม {sum}/{need}', { sum: lvSum, need: battle.levelBlock })
         : t('ถูกโจมตี! ต้องป้องกันด้วย Lv รวมตั้งแต่ {n}', { n: battle.levelBlock })
       : battle.blockers.length > 0
-        ? t('ป้องกันตัวที่ 2 ด้วยสปิริตตัวไหน?')
+        ? optionalMore
+          ? t('จะป้องกันตัวที่ 2 ด้วยไหม?')
+          : t('ป้องกันตัวที่ 2 ด้วยสปิริตตัวไหน?')
         : t('ถูกโจมตี! จะป้องกันด้วยสปิริตตัวไหน?');
     detail = battle.levelBlock
       ? t('ใช้สปิริต/อัลติเมทกี่ตัวก็ได้ที่ Lv รวมถึงเกณฑ์ แล้วผู้โจมตีเลือกสู้ 1 ตัว · คลิกสปิริตที่มีกรอบสีฟ้า')
+      : optionalMore
+      ? t('ไม่บังคับ · คลิกสปิริตที่มีกรอบสีฟ้าเพื่อป้องกันเพิ่ม')
       : battle.consecutiveBlade
       ? t('[Consecutive Blade] ต้องป้องกัน 2 ตัวถ้าทำได้ · คลิกสปิริตที่มีกรอบสีฟ้า')
       : battle.mustBlock
         ? t('[True-Rage] ต้องป้องกันถ้าทำได้ · คลิกสปิริตที่มีกรอบสีฟ้า')
         : t('คลิกสปิริตที่มีกรอบสีฟ้าบนสนามเพื่อป้องกัน');
-    // ไม่ป้องกัน = คลิกแผง Life ของฝ่ายป้องกัน (ไม่มีปุ่มแล้ว)
+    // ไม่ป้องกัน = คลิกแผง Life ของฝ่ายป้องกัน (ไม่มีปุ่ม ยกเว้นตัวที่ 2 ที่ไม่บังคับ)
+    if (optionalMore && mine) add('noMoreBlock', t('ไม่ป้องกันเพิ่ม'), () => dispatch({ type: 'noBlock', player: opponentOf(state.turnPlayer) }));
     if (!(blockForced(state, db) && candidates.length > 0) && !(battle.levelBlock && battle.blockers.length > 0)) {
       detail += ' · ' + (battle.blockers.length > 0 ? t('คลิกแผง Life = ไม่ป้องกันเพิ่ม') : t('คลิกแผง Life = ไม่ป้องกัน (รับด้วย Life)'));
     }
@@ -670,7 +681,7 @@ export function PromptBar() {
   const tagStyle = tag ? TAGS[tag] : null;
   const touchPanel = useCardMenuStyle(panelRef, barRect, Math.min(600, (barRect?.width ?? 600) / touchZoom), dropDown, 6);
 
-  /** แถบ: ปุ่มรอง (เทา) อยู่ซ้ายป้ายเทิร์น · ปุ่มหลัก/คำแนะนำอยู่ขวาป้ายเทิร์น */
+  /** แถบ: ปุ่มหลัก (ทอง) ชิดป้ายเทิร์น · ปุ่มรอง (เทา) ถัดไปทางขวา */
   const sideActions = actions.filter((a) => a.kind !== 'primary');
   const mainActions = actions.filter((a) => a.kind === 'primary');
   const renderBtn = (a: PromptAction, wide = false) =>
@@ -776,13 +787,14 @@ export function PromptBar() {
         <div className={`${wing} justify-end rounded-l-sm rounded-r-[10px] pr-2.5 pl-7`} style={wingGlow}>
           <span aria-hidden className={`pointer-events-none absolute top-1.5 bottom-1.5 left-2.5 w-[3px] rounded-full ${tipColor}`} />
           {!docked && <PhaseButton btn={phaseBtn} />}
+          {/* ปุ่มทองชิดป้ายเทิร์นเสมอ แล้วค่อยปุ่มเทา (เจ้าของโปรเจกต์ 2026-12-25) */}
+          {!docked && fanBtn && <div className="btn-row flex min-w-0">{renderBtn(fanBtn)}</div>}
           {!docked && !actionsInPanel && (sideActions.length > 0 || mainActions.length > 0) && (
             <div ref={btnRowRef} className="btn-row flex min-w-0 gap-1.5">
-              {sideActions.map((a) => renderBtn(a))}
               {mainActions.map((a) => renderBtn(a))}
+              {sideActions.map((a) => renderBtn(a))}
             </div>
           )}
-          {!docked && fanBtn && <div className="btn-row flex min-w-0">{renderBtn(fanBtn)}</div>}
           {!docked && actionsInPanel && (
             <button type="button" onClick={togglePanel} className={`shrink-0 rounded-lg px-3 py-1.5 text-sm font-black ring-1 transition ${panelOpen ? 'bg-slate-700/80 text-slate-200 ring-white/20 hover:bg-slate-600' : 'bg-yellow-400 text-slate-950 ring-yellow-200 hover:bg-yellow-300'}`}>
               {panelOpen ? `${t('ซ่อน')} ${dropDown ? '▴' : '▾'}` : `${actions.length === 1 ? t('ตัวเลือก') : t('ตัวเลือก {n}', { n: actions.length })} ${dropDown ? '▾' : '▴'}`}
@@ -1344,7 +1356,8 @@ function MultiPickFan() {
 
 /**
  * แผงอัญเชิญที่มุมสนามของผู้เลือก (มาตรฐานเดียวกันทุกการอัญเชิญด้วยเอฟเฟกต์: เบิร์ส / มือ / เด็ค / แทรช)
- * ไม่บังกระดาน: เลือก Core บนกระดานโดยตรง แผงนี้แสดงการ์ดที่จะลงสนาม · ปุ่มเลือก Lv · ผลที่จะได้ · คำเตือนสูญสลาย
+ * หน้าตาและปุ่มแบบเดียวกับแผงเล่นการ์ดจากมือ (PlayDialog.tsx · เจ้าของโปรเจกต์ 2026-12-25): ช่อง Lv · ช่องโซลคอร์ · ปุ่มทองท้ายแผง
+ * คลิก Core บนกระดานปรับเองได้ตลอด · ปุ่มยืนยัน/ไม่จ่าย/ย้อนกลับอยู่ในแผงนี้ที่เดียว (แถบกลางมีแค่ข้อความ ยกเว้นในบทเรียน)
  */
 export function SummonPanel() {
   const state = useGame((s) => s.state);
@@ -1378,93 +1391,169 @@ export function SummonPanel() {
   return <SummonPanelBox player={c.player} state={state} cardId={cardId} selected={selected} min={min} pay={pay} tax={tax} />;
 }
 
-function SummonPanelBox({ player, ...detail }: { player: string } & Parameters<typeof SummonCoreDetail>[0]) {
+function SummonPanelBox({ player, state, cardId, selected, min, pay, tax }: { player: PlayerId; state: GameState; cardId: string; selected: string[]; min: number; pay: number | null; /** สิงโตควันม่วง: Core ที่เลือก tax ดวงแรกจ่ายคอสต์เพิ่ม */ tax: number }) {
+  const { choose, multiNext, multiBack, hover } = useGame.getState();
+  const multi = useGame((s) => s.multi);
   const ref = useRef<HTMLDivElement>(null);
-  const h = usePanelHeight(ref, 150);
-  const style = fitPanel(panelStyle(player, 288, h), h);
-  return (
-    <div className="pointer-events-none fixed inset-y-0 left-0 right-[var(--sidebar)] z-[38]">
-      <div ref={ref} data-summon-panel className="hud-panel pointer-events-auto absolute flex w-72 gap-2.5 overflow-y-auto rounded-xl p-2.5" style={style}>
-        <SummonCoreDetail {...detail} />
-      </div>
-    </div>
-  );
-}
+  const h = usePanelHeight(ref, 210);
+  const w = usePanelWidth();
+  const style = fitPanel(usePanelStyle(player, w, h), h);
 
-function SummonCoreDetail({ state, cardId, selected, min, pay, tax = 0 }: { state: GameState; cardId: string; selected: string[]; min: number; pay: number | null; /** สิงโตควันม่วง: Core ที่เลือก tax ดวงแรกจ่ายคอสต์เพิ่ม */ tax?: number }) {
-  const autoSelectCores = useGame((s) => s.autoSelectCores);
-  const hover = useGame((s) => s.hover);
+  const choice = state.choice!;
   const def = db.get(state.cards[cardId]!.cardNo);
-  const owner = state.cards[cardId]!.owner;
+  const p = state.players[player];
   // "Lv คอสต์ +N" จากเอฟเฟกต์คู่แข่ง (อาเมะโอชิโนะมิโคโตะ): ต้องวาง Core เพิ่มต่อเลเวล ไม่งั้นลงมาแล้วสูญสลาย
   const boost = summonLevelCostBoost(state, db, cardId);
-  const needLv1 = minCores(def) + boost;
-  const lv = levelOf(def, selected.length - tax - boost);
-  const bp = bpOf(def, selected.length - tax - boost);
+  const placed = Math.max(0, selected.length - tax);
+  const lv = levelOf(def, placed - boost);
   // Core ที่ดึงจากการ์ดบนสนาม: การ์ดที่ Core เหลือไม่ถึง Lv1 จะสูญสลาย
-  const depleting = state.players[owner].field.filter((id) => {
+  const depleting = p.field.filter((id) => {
     const c = state.cards[id]!;
     const d = db.get(c.cardNo);
     if (!isSpiritLike(d) || !c.cores.some((x) => selected.includes(x))) return false;
     return levelOf(d, c.cores.filter((x) => !selected.includes(x)).length - summonLevelCostBoost(state, db, id)) === 0;
   });
+  const reserveUsed = p.reserve.filter((id) => selected.includes(id)).length;
+
+  // โซลคอร์: อยู่ในกองที่เลือกให้อัตโนมัติได้ (รีเสิร์ฟ) หรือผู้เล่นคลิกมาจากการ์ดบนสนามแล้ว
+  const free = autoCores(state, player, Infinity, multiAssigned(state, multi)).filter((id) => canSelectCore(state, null, id, multi));
+  const isSoul = (id: string) => state.cores[id]!.isSoul;
+  const soul = selected.find(isSoul) ?? free.find(isSoul);
+  const at = soul ? selected.indexOf(soul) : -1;
+  // tax ดวงแรกของที่เลือก = จ่าย · ที่เหลือ = วางบนการ์ด
+  const soulUse: SoulUse = at < 0 ? 'keep' : pay !== null || at < tax ? 'pay' : 'place';
+  /** จัดโซลคอร์ในชุดที่เลือก โดยจำนวนเท่าเดิม (เก็บไว้ = ใช้ Core ธรรมดาในรีเสิร์ฟแทน) · ทำไม่ได้ = null */
+  const withSoul = (list: string[], use: SoulUse): string[] | null => {
+    if (!soul) return null;
+    const normal = list.filter((id) => id !== soul);
+    for (const id of free) if (normal.length < list.length && id !== soul && !normal.includes(id)) normal.push(id);
+    if (use === 'keep') return normal.length === list.length ? normal : null;
+    const rest = normal.slice(0, Math.max(0, list.length - 1));
+    if (use === 'pay') return [soul, ...rest];
+    return rest.length >= tax ? [...rest, soul] : null;
+  };
+  const size = Math.max(selected.length, pay ?? min);
+  const base = selected.length === size ? selected : [...selected, ...free.filter((id) => !selected.includes(id))].slice(0, size);
+  const soulOptions = (
+    [
+      { id: 'keep', label: t('เก็บไว้'), show: true },
+      { id: 'pay', label: t('จ่ายคอสต์'), show: (pay ?? tax) > 0 },
+      { id: 'place', label: t('วางบนการ์ด'), show: pay === null },
+    ] as { id: SoulUse; label: string; show: boolean }[]
+  )
+    .filter((o) => o.show)
+    .map((o) => ({ ...o, cores: withSoul(base, o.id) }));
+  const setCores = (cores: string[]) => useGame.setState({ selectedCores: cores });
+  /** เลือก Lv: ใช้ Core ในรีเสิร์ฟให้พอดี · โซลคอร์ยังอยู่ช่องเดิม */
+  const pickLevel = (need: number) => {
+    const auto = free.slice(0, need + tax);
+    setCores((soulUse === 'keep' ? null : withSoul(auto, soulUse)) ?? auto);
+  };
+
+  const sources = (list: { cardId: string }[]) => [...new Set(list.map((x) => cardName(state, x.cardId)))].join(', ');
+  const last = choice.kind === 'multiSummon' && multi ? multi.index + 1 >= multi.picks.length : true;
+  const stay = choice.kind === 'placeCores' && choice.step.do === 'placeCores' && !!(choice.step.noSummon || choice.step.clone);
+  const missing = (pay ?? min) - selected.length;
+  const ok = pay !== null ? missing === 0 : missing <= 0;
+  const confirm = () => (choice.kind === 'multiSummon' ? multiNext() : choose({ pay: selected }));
+  const confirmLabel =
+    missing > 0
+      ? t('เลือก Core อีก {n} ดวง', { n: missing })
+      : pay !== null
+        ? missing < 0
+          ? t('เลือกเกิน {n} ดวง', { n: -missing })
+          : t('จ่าย {n}', { n: pay })
+        : choice.kind === 'multiSummon' && multi
+          ? last
+            ? t('ลงสนาม {n} ใบ', { n: multi.picks.length })
+            : t('ถัดไป')
+          : stay
+            ? t('วาง {n} ดวง', { n: selected.length })
+            : t('อัญเชิญ');
+  const notes = [
+    tax > 0 && t('จ่ายคอสต์เพิ่ม {tax} ({sources}) · Core {n}/{tax} ดวงแรกลงแทรช', { tax, sources: sources(effectSummonTax(state, db, cardId).sources), n: Math.min(selected.length, tax) }),
+    pay === null && boost > 0 && t('Lv คอสต์ +{boost} ({sources}): Lv1 ต้องวาง {n} ดวง', { boost, sources: sources(levelBoostSources(state, db, cardId)), n: minCores(def) + boost }),
+  ].filter((x): x is string => !!x);
+
   return (
-    <>
-      <div className="h-28 w-20 shrink-0" onMouseEnter={() => hover(cardId)} onMouseLeave={() => hover(null)}>
-        <CardFace def={def} level={pay === null && lv > 0 ? lv : undefined} />
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-xs text-slate-200">
-        <div className="text-[11px] font-bold text-emerald-300">{t('อัญเชิญ')}</div>
-        <div className="truncate text-sm font-black text-white">{shownName(def)}</div>
-        {pay !== null ? (
-          <div>
-            {t('จ่ายคอสต์')} <b className="text-amber-300">{pay}</b> · {t('เลือกแล้ว {n}/{total}', { n: selected.length, total: pay })}
-            <div className="text-slate-400">{t('คลิก Core ใน Reserve หรือบนการ์ดในสนาม · ถัดไป: วาง Core กำหนด Lv')}</div>
-          </div>
-        ) : (
-          <>
-            <div className="flex flex-wrap gap-1">
-              {def.levels.map((l) => (
-                <button
-                  key={l.level}
-                  type="button"
-                  onClick={() => autoSelectCores(l.cores + boost + tax)}
-                  className={`rounded px-1.5 py-0.5 text-[11px] font-black ${lv === l.level ? 'bg-emerald-400 text-slate-950' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}`}
-                  title={tax > 0 ? t('จ่ายเพิ่ม {tax} + วาง Core {n} ดวงจาก Reserve', { tax, n: l.cores + boost }) : t('วาง Core {n} ดวงจาก Reserve', { n: l.cores + boost })}
-                >
-                  Lv{l.level} · {l.cores + boost + tax}
-                </button>
-              ))}
-            </div>
-            {tax > 0 && (
-              <div className="font-bold text-amber-300">
-                {t('จ่ายคอสต์เพิ่ม {tax} ({sources}) · Core {n}/{tax} ดวงแรกลงแทรช', { tax, sources: [...new Set(effectSummonTax(state, db, cardId).sources.map((x) => cardName(state, x.cardId)))].join(', '), n: Math.min(selected.length, tax) })}
+    <div className="pointer-events-none fixed inset-y-0 left-0 right-[var(--sidebar)] z-[38]">
+      <div ref={ref} data-summon-panel className="hud-panel pointer-events-auto absolute flex gap-3 rounded-xl p-3" style={{ ...style, width: w }}>
+        <div className="h-34 w-24 shrink-0" onMouseEnter={() => hover(cardId)} onMouseLeave={() => hover(null)}>
+          <CardFace def={def} level={pay === null && lv > 0 ? lv : undefined} />
+        </div>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 text-[13px] text-slate-200">
+          <div data-panel-body className="flex min-h-0 flex-col gap-2 overflow-y-auto p-px pb-0.5">
+            <div className="flex items-start gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-bold text-emerald-300">
+                  {playerLabel(player)} · {stay ? t('วางบนการ์ด') : t('อัญเชิญ')}
+                  {choice.kind === 'multiSummon' && multi && <span className="ml-1 text-yellow-300">[{t('ใบที่ {n}/{total}', { n: multi.index + 1, total: multi.picks.length })}]</span>}
+                </div>
+                <div className="truncate text-lg leading-snug font-black text-white" title={shownName(def)}>{shownName(def)}</div>
               </div>
-            )}
-            {boost > 0 && (
-              <div className="font-bold text-amber-300">
-                {t('Lv คอสต์ +{boost} ({sources}): Lv1 ต้องวาง {n} ดวง', { boost, sources: [...new Set(levelBoostSources(state, db, cardId).map((x) => cardName(state, x.cardId)))].join(', '), n: needLv1 })}
-              </div>
-            )}
-            <div>
-              {t('เลือก')} <b>{selected.length}</b> {t('ดวง')}
-              {tax > 0 ? ` ${t('(วางบนการ์ด {n})', { n: Math.max(0, selected.length - tax) })}` : ''} {t('(ขั้นต่ำ {min})', { min })}
-              {lv > 0 ? (
-                <b className="text-emerald-300">
-                  {' '}
-                  → Lv{lv}
-                  {bp ? ` · BP ${bp.toLocaleString()}` : ''}
-                </b>
-              ) : (
-                <b className="text-rose-300"> · {t('ยังไม่ถึง Lv1')}{boost > 0 && selected.length >= min ? ` ${t('(จะสูญสลายทันที)')}` : ''}</b>
+              {(pay ?? tax) > 0 && (
+                <div className="flex shrink-0 flex-col items-center rounded-lg bg-slate-950/70 px-3 py-1 ring-1 ring-rose-300/40">
+                  <span className="text-[11px] leading-none font-bold text-slate-300">{t('คอสต์')}</span>
+                  <b className="text-2xl leading-none text-rose-300">{pay ?? tax}</b>
+                </div>
               )}
             </div>
+            <div className="text-sm">
+              <span className="text-slate-300">{t('Reserve {n} ดวง', { n: p.reserve.length })}</span>
+              {reserveUsed > 0 && <b className="text-white"> → {t('เหลือ {n}', { n: p.reserve.length - reserveUsed })}</b>}
+              {pay !== null && !(choice.kind === 'payCost' && choice.step.do === 'payForSummon' && choice.step.braveOnto) && <span className="text-slate-400"> · {t('ถัดไป: วาง Core')}</span>}
+              {isCoarsePointer() && <span className="text-xs text-slate-400"> · {t('ปรับเอง: คลิก Core บนกระดาน')}</span>}
+            </div>
+            {pay === null && (
+              <div className="flex gap-1.5">
+                {def.levels.map((l) => {
+                  const need = l.cores + boost;
+                  return <LevelTile key={l.level} level={l.level} need={need} bp={bpOf(def, l.cores)} on={lv === l.level} disabled={lv !== l.level && free.length < need + tax} onClick={() => pickLevel(need)} />;
+                })}
+              </div>
+            )}
+            {soul && (
+              <SoulBox>
+                {soulOptions.map((o) => (
+                  <SoulSlot key={o.id} use={o.id} label={o.label} on={soulUse === o.id} disabled={soulUse !== o.id && !o.cores} cost={pay ?? tax} def={def} onClick={() => soulUse !== o.id && o.cores && setCores(o.cores)} />
+                ))}
+              </SoulBox>
+            )}
+            {pay === null && lv === 0 && (
+              <div className="font-bold text-rose-300">
+                {t('ยังไม่ถึง Lv1')}
+                {boost > 0 && selected.length >= min ? ` ${t('(จะสูญสลายทันที)')}` : ''}
+              </div>
+            )}
+            {notes.map((n) => (
+              <div key={n} className="font-bold text-amber-300">
+                {n}
+              </div>
+            ))}
             {depleting.length > 0 && <div className="font-bold text-rose-300">{t('{cards} จะสูญสลาย', { cards: depleting.map((id) => cardName(state, id)).join(', ') })}</div>}
-            <div className="text-slate-400">{t('คลิก Core ใน Reserve หรือบนการ์ดในสนามเพื่อปรับ')}</div>
-          </>
-        )}
+            {/* จอสัมผัส: อยู่ท้ายบรรทัด Reserve แทน (แผงสูงจนทับแถบกลาง · เหมือนแผงเล่นการ์ด) */}
+            <div className="text-xs text-slate-400" hidden={isCoarsePointer()}>
+              {t('ปรับเอง: คลิก Core บนกระดาน')}
+            </div>
+          </div>
+          <div data-panel-actions className="mt-auto flex shrink-0 items-stretch gap-2">
+            {pay !== null && (
+              <button type="button" onClick={() => choose(null)} className={`${BTN.secondary} min-h-10 shrink-0 !px-4 !py-1 text-sm`}>
+                {t('ไม่จ่าย')}
+              </button>
+            )}
+            {choice.kind === 'multiSummon' && (
+              <button type="button" onClick={multiBack} className={`${BTN.secondary} min-h-10 shrink-0 !px-4 !py-1 text-sm`}>
+                {t('ย้อนกลับ')}
+              </button>
+            )}
+            <button type="button" data-summon-confirm disabled={!ok} onClick={confirm} className={`${BTN.primary} min-h-10 min-w-0 flex-1 !px-3 !py-1 text-base`}>
+              {confirmLabel}
+            </button>
+          </div>
+        </div>
       </div>
-    </>
+    </div>
   );
 }
 

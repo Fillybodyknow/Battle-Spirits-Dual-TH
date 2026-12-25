@@ -589,6 +589,20 @@ describe('BS30 แดง', () => {
     expect(s.players.p2.field).toContain(g);
   });
 
+  it('โกโดลฟิน เบิร์ส: เน็กซัสที่ถูกวางด้วยเบิร์ส (ปราสาทมังกรใหญ่-ฮนมารุ) ไม่ใช่การอัญเชิญ = เปิดไม่ได้ (ผู้เล่นรายงาน 86.15.0)', () => {
+    const { s: s0, g } = godolSet();
+    let s = s0;
+    const honmaru = card(s, 'p1', no('ปราสาทมังกรใหญ่-ฮนมารุ'), 'hand');
+    s.players.p1.hand.splice(s.players.p1.hand.indexOf(honmaru), 1);
+    s.players.p1.burst = honmaru;
+    const foe = put(s, 'p1', DARIU, 1);
+    const src = put(s, 'p2', DARIU, 1);
+    queue(s, 'p2', src, [{ do: 'destroyChosenOpponent', filter: { types: ['spirit'], maxBp: 3000 } }]);
+    s = resolve(run(s), [foe], 'เปิด Burst');
+    expect(s.players.p1.field).toContain(honmaru);
+    expect(s.players.p2.burst).toBe(g);
+  });
+
   it('โกโดลฟิน เบิร์ส: ทำลายสปิริตที่คู่แข่งอัญเชิญด้วยเอฟเฟกต์ แล้วอัญเชิญตัวเอง', () => {
     let s = setup();
     const g = card(s, 'p1', GODOL, 'hand');

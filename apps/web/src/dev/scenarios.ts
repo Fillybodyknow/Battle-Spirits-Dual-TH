@@ -86,6 +86,20 @@ const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
       for (let i = 0; i < 3; i++) hand('p2', FILLER);
     },
   },
+  kagemusha: {
+    // ใช้พลิกเสื่อทาทามิเล็งสปิริตที่มีโซลคอร์ของผู้เล่น 2 → การ์ด Kagemusha ในมือใช้ได้ 2 แบบ (จ่ายคอสต์ / เสื่อมสภาพเน็กซัส) = เมนูบนการ์ด
+    title: 'Kagemusha (เลือก จ่ายคอสต์ / ไม่จ่ายคอสต์)',
+    setup: (s, put, hand) => {
+      put('p1', FILLER, 1);
+      hand('p1', 'เคล็ดวิชาพลิกเสื่อทาทามิ');
+      hand('p1', 'เคล็ดวิชาพลิกเสื่อทาทามิ');
+      put('p2', FILLER, 1, { soul: true });
+      put('p2', 'อู่พิทักษ์สวรรค์', 0);
+      hand('p2', 'นักรบเครื่องกล S23');
+      hand('p2', 'แปดอัศวินเก็นจิ ทสึคิดาสุ แลนเซอร์');
+      hand('p2', FILLER);
+    },
+  },
   handpeek: {
     // ฟีนิกซ์โกเล็มลงสนาม = ดูมือคู่แข่ง ทิ้งเมจิค 1 ใบ · มือคู่แข่งไม่มีเมจิค = แค่เปิดให้ดู (แผง HandPeek อ่านต่อได้)
     title: 'เปิดมือคู่แข่ง (ฟีนิกซ์โกเล็ม · ไม่มีเมจิคให้ทิ้ง)',
@@ -474,6 +488,36 @@ const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
       put('p1', FILLER, 3);
       hand('p1', 'ริโวลดรอว์');
       for (let i = 0; i < 4; i++) hand('p1', FILLER);
+    },
+  },
+  sagittofinal1: {
+    title: 'ท่าปิดเกม ซาจิตโต้ (ใบเดิม BS13-X01): ศรปิดดาราจักร',
+    setup: (s, put, hand) => {
+      // ใบเดิมรวมร่างกับเบรฟ 2 ใบ · ผู้เล่น 2 ไลฟ์ 1 ไม่มีตัวป้องกัน (ไม่ป้องกัน)
+      const a = put('p1', 'เทพอัศวินมังกรแสง ซาจิตโต้-อพอลโลดราก้อน', 4);
+      const b1 = put('p1', 'ดาบแห่งการพิพากษาที่แท้จริง ทรูธ-อีเด็น', 0);
+      const b2 = put('p1', 'ดาบสมบัติแห่งรัตติกาลสีขาว มิดไนท์-ซัน', 0);
+      s.players.p1.field = s.players.p1.field.filter((x) => x !== b1 && x !== b2);
+      s.cards[a]!.braves.push(b1, b2);
+      put('p1', FILLER, 2);
+      lifeTo(s, 'p2', 1);
+      for (let i = 0; i < 4; i++) hand('p2', FILLER);
+    },
+  },
+  sagittofinal: {
+    title: 'ท่าปิดเกม ซาจิตโต้ REVIVAL: ศรปิดดาราจักร',
+    setup: (s, put, hand) => {
+      // ผู้เล่น 1 โจมตีด้วยซาจิตโต้ (อิมาจินซ้าย + ขวา) · ผู้เล่น 2 ไลฟ์ 1 ไม่มีตัวป้องกัน = ฉากศรปิดเกม (ไม่ป้องกัน)
+      const a = put('p1', 'เทพอัศวินมังกรแสง ซาจิตโต้-อพอลโลดราก้อน (REVIVAL)', 3);
+      const left = put('p1', 'สุดยอด-เทพมารอัคคี', 0);
+      const right = put('p1', 'เทพมารระเบิด', 0);
+      s.players.p1.field = s.players.p1.field.filter((x) => x !== left && x !== right);
+      s.cards[left]!.imagine = { left: a };
+      s.cards[right]!.imagine = { right: a };
+      s.cards[a]!.braves.push(left, right);
+      put('p1', FILLER, 2);
+      lifeTo(s, 'p2', 1);
+      for (let i = 0; i < 4; i++) hand('p2', FILLER);
     },
   },
   lethaldirect: {

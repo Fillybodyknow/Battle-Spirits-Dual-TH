@@ -22,7 +22,7 @@ const GALAXY = 'ดาราจักร';
 /** 星魂 */
 const STAR_SOUL = 'วิญญาณดวงดาว';
 /** 起導者 */
-const GUIDE = 'ผู้ชี้นำ';
+const GUIDE = 'ผู้ปลุกกระตุ้น';
 /** 異魔神 */
 const IMAGINE = 'อิมาจิน';
 const RIVOL_TIGA = 'สิบสองจักรพรรดิเทพแห่งปีขาล ริโวล-ทีก้า';

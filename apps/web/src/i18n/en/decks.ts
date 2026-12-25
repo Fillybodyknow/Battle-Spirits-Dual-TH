@@ -318,7 +318,7 @@ export const DECKS: Record<string, string> = {
   'กดสปิริตแล้วขึ้นปุ่มให้ยืนยัน · กดปุ่ม "โจมตี" / "ป้องกัน" เพื่อยืนยัน · คลิกสปิริตตัวเดิมอีกครั้งเพื่อยกเลิก': 'Tapping a Spirit shows a confirm button · press "Attack" / "Block" to confirm · click the same Spirit again to cancel',
   'การ์ดในมือ': 'HAND',
   'เรียงการ์ด': 'Sort cards',
-  'จัดเอง = ลากการ์ดไปวางบนใบอื่นในมือ (หรือปุ่มย้ายในเมนูการ์ด)': 'Manual = drag a card onto another card in your hand (or use the move buttons in the card menu)',
+  'จัดเอง = ลากการ์ดไปวางบนใบอื่นในมือ': 'Manual = drag a card onto another card in your hand',
   'ตามที่ได้มา': 'Drawn order',
   'คอสต์': 'Cost',
   'สี': 'Colour',

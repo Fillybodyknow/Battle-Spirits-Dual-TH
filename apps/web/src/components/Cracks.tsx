@@ -4,6 +4,7 @@
  * Life เหลือไม่ถึง 2 = ก้นเหวเรืองแดงเต้นเป็นจังหวะ · ได้ Life คืน = รอยแตกยังอยู่ตลอดเกม (เจ้าของโปรเจกต์กำหนด 2026-12-21 · fieldDamage.ts)
  * NewGen: พื้นอารีนาวาดความเสียหายของแต่ละธีมเอง (newgen/arenaDamage.ts) · ไฟล์นี้แค่บอกจังหวะที่ไลฟ์ลด (damagePending) + ภาพสำรอง
  */
+import { slowNow, slowTimeout } from '../slowClock';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PlayerId } from '@bs/engine';
 import { damagePending, fieldHits } from '../fieldDamage';
@@ -129,11 +130,11 @@ function useTween(targets: number[], ms: number): number[] {
   const from = useRef(targets);
   const key = targets.join(',');
   useEffect(() => {
-    const start = performance.now();
+    const start = slowNow();
     const a = from.current;
     let raf = 0;
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / ms);
+    const tick = () => {
+      const t = Math.min(1, (slowNow() - start) / ms);
       const e = 1 - Math.pow(1 - t, 3);
       const v = targets.map((b, i) => (a[i] ?? 0) + (b - (a[i] ?? 0)) * e);
       from.current = v;
@@ -207,9 +208,9 @@ export function FieldCracks({ player, top }: { player: PlayerId; top?: boolean }
       const at = (x: number, y: number) => ({ translate: `${f1(x * k)}px ${f1(y * k)}px` });
       if (!isNewGen())
         svgRef.current?.closest('[data-mat]')?.animate([at(0, 0), at(-6, 3), at(5, -3), at(-3, 2), at(2, -1), at(0, 0)], { duration: 380, easing: 'ease-out' });
-      const t = setTimeout(() => setFresh(null), 800);
+      const stop = slowTimeout(() => setFresh(null), 800);
       seen.current = lost;
-      return () => clearTimeout(t);
+      return stop;
     }
     seen.current = lost;
   }, [lost]);

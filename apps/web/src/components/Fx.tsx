@@ -1,3 +1,4 @@
+import { BlastSprite, RING_SCALE, warmBlast } from './blastSprites';
 import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
@@ -13,6 +14,8 @@ import { Icon } from './Icon';
 import { lastInputWasTouch, setTouchInspected } from '../touch';
 import { usePrefs } from '../prefs';
 import { setSfxTimeScale, sfx } from '../sfx';
+import { setSlowRate } from '../slowClock';
+import { SagittoFinisher } from './SagittoFinisher';
 import { effects, flashScale, isNewGen, lightFx, shakeScale, shakeTarget } from '../gfx';
 import { CutIn3D, hasCutIn3D } from './newgen/CutIn3D';
 import { playBraveLink } from './newgen/BraveLink3D';
@@ -1353,7 +1356,7 @@ export function FxLayer() {
         ) : f.kind === 'ghost' ? (
           <Ghost key={f.id} fx={f} onDone={() => dismiss(f.id)} />
         ) : f.kind === 'charge' ? (
-          <Charge key={f.id} fx={f} onDone={() => dismiss(f.id)} />
+          f.finisher ? <FinisherCharge key={f.id} fx={f} onDone={() => dismiss(f.id)} /> : <Charge key={f.id} fx={f} onDone={() => dismiss(f.id)} />
         ) : f.kind === 'imaginePower' ? (
           <ImaginePower key={f.id} fx={f} onDone={() => dismiss(f.id)} />
         ) : f.kind === 'drawReveal' ? (
@@ -2442,6 +2445,8 @@ function FinalBlow({ fx, onDone }: { fx: Extract<Fx, { kind: 'finalBlow' }>; onD
         for (const x of document.getAnimations()) if (!(x as Animation & { _noSlow?: boolean })._noSlow && x.playbackRate !== r) x.playbackRate = r;
         // เสียงช้าตามภาพ
         setSfxTimeScale(r);
+        // เศษสนาม / พื้นแตก ช้าตามภาพ
+        setSlowRate(r);
       }
       if (u < 1) raf = requestAnimationFrame(tick);
     };
@@ -2465,6 +2470,7 @@ function FinalBlow({ fx, onDone }: { fx: Extract<Fx, { kind: 'finalBlow' }>; onD
       clearTimeout(shake);
       document.getAnimations().forEach((x) => (x.playbackRate = 1));
       setSfxTimeScale(1);
+      setSlowRate(1);
     };
   }, [on]);
   if (!on) return null;
@@ -2491,7 +2497,7 @@ function FinalBlow({ fx, onDone }: { fx: Extract<Fx, { kind: 'finalBlow' }>; onD
         }}
       />
       {/* รอยฟันเฉียง 2 เส้น */}
-      {[-24, 156].map((deg, i) => (
+      {(fx.finisher ? [] : [-24, 156]).map((deg, i) => (
         <div
           key={deg}
           className="absolute top-1/2 left-1/2 h-2 w-[140%] rounded-full bg-white"
@@ -2505,7 +2511,7 @@ function FinalBlow({ fx, onDone }: { fx: Extract<Fx, { kind: 'finalBlow' }>; onD
         />
       ))}
       {/* แสงวาบ */}
-      <div className="absolute inset-0" style={{ opacity: flashScale() }}>
+      <div className="absolute inset-0" style={{ opacity: flashScale() * (fx.finisher ? 0.14 : 1) }}>
         <div className="absolute inset-0 bg-white" style={{ animation: 'fx-fb-flash 0.55s 60ms ease-out both' }} />
       </div>
     </div>
@@ -4049,6 +4055,7 @@ function Damage({ fx, onDone }: { fx: Extract<Fx, { kind: 'damage' }>; onDone: (
   const [pos, setPos] = useState<{ x: number; y: number; textDy: number } | null>(null);
   useLayoutEffect(() => {
     let cancelWait = () => {};
+    if (fx.big || fx.lethal) warmBlast(!!fx.finisher);
     const t = setTimeout(() => (cancelWait = fx.big ? whenChargeHits(fx.player, start) : (start(), () => {})), fx.delay);
     function start() {
       window.dispatchEvent(new CustomEvent(DAMAGE_SHOWN, { detail: fx.player }));
@@ -4106,57 +4113,25 @@ function Damage({ fx, onDone }: { fx: Extract<Fx, { kind: 'damage' }>; onDone: (
     <>
       {/* ครั้งที่ Life หมด: แสงขาวแดงวาบทั้งจอ */}
       {fx.lethal && (
-        <div className="pointer-events-none fixed inset-0 z-[44]" style={{ opacity: flashScale() }}>
+        <div className="pointer-events-none fixed inset-0 z-[44]" style={{ opacity: flashScale() * (fx.finisher ? 0.14 : 1) }}>
           <div className="absolute inset-0" style={{ background: 'radial-gradient(circle, #fff 0%, rgba(254,205,211,0.9) 35%, rgba(190,18,60,0.55) 70%, rgba(127,29,29,0.35) 100%)', animation: 'fx-dmg-flash 0.9s 60ms ease-out both' }} />
         </div>
       )}
       <div className="pointer-events-none fixed z-[45]" style={{ left: pos.x, top: pos.y }}>
         {boom > 0 && (
           <>
-            {/* ลูกระเบิดขาว → ชมพู → แดง */}
-            <div
-              className="absolute rounded-full"
-              style={{
-                width: `${boom * 0.9}rem`,
-                height: `${boom * 0.9}rem`,
-                translate: '-50% -50%',
-                background:
-                  'radial-gradient(circle, #fff 0%, #fff 16%, rgba(255,228,230,0.95) 28%, rgba(251,113,133,0.85) 44%, rgba(225,29,72,0.7) 58%, rgba(136,19,55,0.35) 68%, transparent 74%)',
-                animation: `fx-dmg-sphere ${fx.lethal ? 1.3 : 0.9}s cubic-bezier(.15,.9,.3,1) both`,
-              }}
-            />
-            {/* วงแหวนแดงขยายออก */}
+            {/* ลูกระเบิดขาว → ชมพู → แดง (ท่าปิดเกมเฉพาะใบ: แกนทอง) · วงแหวนแดงขยายออก · เส้นแสงพุ่งรอบด้าน = ภาพที่วาดไว้ก่อน (blastSprites.tsx) */}
+            <BlastSprite part="sphere" gold={fx.finisher} style={{ width: `${boom * 0.9}rem`, height: `${boom * 0.9}rem`, translate: '-50% -50%', animation: `fx-dmg-sphere ${fx.lethal ? 1.3 : 0.9}s cubic-bezier(.15,.9,.3,1) both` }} />
             {(fx.lethal ? [0, 0.12, 0.24] : [0]).map((d) => (
-              <div
-                key={d}
-                className="absolute rounded-full border-[6px] border-rose-500/90"
-                style={{
-                  width: `${boom * 0.8}rem`,
-                  height: `${boom * 0.8}rem`,
-                  translate: '-50% -50%',
-                  boxShadow: '0 0 30px rgba(244,63,94,0.9), inset 0 0 30px rgba(255,255,255,0.6)',
-                  animation: `fx-dmg-ring ${fx.lethal ? 1.1 : 0.8}s ${d}s ease-out both`,
-                }}
-              />
+              <BlastSprite key={d} part="ring" style={{ width: `${boom * 0.8 * RING_SCALE}rem`, height: `${boom * 0.8 * RING_SCALE}rem`, translate: '-50% -50%', animation: `fx-dmg-ring ${fx.lethal ? 1.1 : 0.8}s ${d}s ease-out both` }} />
             ))}
-            {/* เส้นแสงพุ่งออกรอบด้าน */}
-            <div
-              className="absolute rounded-full"
-              style={{
-                // fx-sunburst จัดกึ่งกลางด้วย transform ในคีย์เฟรมเอง (ไม่ต้องใส่ translate ซ้ำ)
-                width: `${boom}rem`,
-                height: `${boom}rem`,
-                background: 'repeating-conic-gradient(from 0deg, rgba(254,226,226,0.95) 0deg 2.5deg, rgba(225,29,72,0.8) 2.5deg 6deg, transparent 6deg 13deg)',
-                maskImage: 'radial-gradient(circle, transparent 12%, black 22%, transparent 62%)',
-                WebkitMaskImage: 'radial-gradient(circle, transparent 12%, black 22%, transparent 62%)',
-                animation: `fx-sunburst ${fx.lethal ? 1.4 : 1}s ease-out both`,
-              }}
-            />
+            {/* fx-sunburst จัดกึ่งกลางด้วย transform ในคีย์เฟรมเอง (ไม่ต้องใส่ translate ซ้ำ) */}
+            <BlastSprite part="rays" gold={fx.finisher} style={{ width: `${boom}rem`, height: `${boom}rem`, animation: `fx-sunburst ${fx.lethal ? 1.4 : 1}s ease-out both` }} />
           </>
         )}
         <div className="absolute -translate-x-1/2 -translate-y-1/2 text-center" style={{ top: pos.textDy, animation: 'fx-damage 1.5s cubic-bezier(.2,.9,.3,1) both' }}>
           <div
-            className={`${fx.lethal ? 'text-[150px]' : 'text-[110px]'} leading-none font-black text-rose-500 italic [-webkit-text-stroke:4px_#fff] [text-shadow:0_6px_0_#7f1d1d,0_0_30px_rgba(0,0,0,0.8)]`}
+            className={`${fx.lethal ? 'text-[150px]' : 'text-[110px]'} leading-none font-black italic text-rose-500 [-webkit-text-stroke:4px_#fff] ${fx.finisher ? '[text-shadow:0_6px_0_#7f1d1d,0_0_44px_#f59e0b]' : '[text-shadow:0_6px_0_#7f1d1d,0_0_30px_rgba(0,0,0,0.8)]'}`}
           >
             −{fx.amount}
           </div>
@@ -4553,6 +4528,62 @@ function ImaginePowerRun({ fx, onDone }: { fx: Extract<Fx, { kind: 'imaginePower
         </div>
       )}
     </div>
+  );
+}
+
+/** ท่าปิดเกมเฉพาะใบ: เตรียมตำแหน่ง/การ์ดให้ฉาก แล้วบอกจุดกระทบให้ Damage / FinalBlow (directHits) */
+function FinisherCharge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: () => void }) {
+  const [init] = useState(() => {
+    const st = useGame.getState().state;
+    const card = st.cards[fx.cardId];
+    const player = (typeof fx.target === 'string' ? /data-player-target="(p[12])"/.exec(fx.target)?.[1] : undefined) as PlayerId | undefined;
+    return {
+      owner: card?.owner,
+      onBoard: !!card && st.players[card.owner].field.includes(fx.cardId),
+      player,
+      target: player ? lethalPoint(player) : null,
+    };
+  });
+  const real = useRef<HTMLElement | null>(null);
+  /** เบรฟไม่มาในฉาก (เจ้าของโปรเจกต์กำหนด): รออยู่ที่ช่องเดิมบนสนาม แม้การ์ดผู้รวมร่างถูกซ่อนไว้ */
+  const showBoardCard = (show: boolean) => {
+    if (!real.current) return;
+    real.current.style.visibility = show ? '' : 'hidden';
+    for (const b of real.current.querySelectorAll<HTMLElement>('[data-brave-card]')) b.style.visibility = show ? '' : 'visible';
+  };
+  useEffect(() => {
+    if (!init.target) onDone();
+    return () => showBoardCard(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!init.target || !init.player) return null;
+  const player = init.player;
+  return (
+    <SagittoFinisher
+      cx={fx.from.x + fx.from.w / 2}
+      cy={fx.from.y + fx.from.h / 2}
+      w={fx.fromExhausted ? fx.from.h : fx.from.w}
+      h={fx.fromExhausted ? fx.from.w : fx.from.h}
+      target={init.target}
+      delay={fx.delay}
+      startLying={fx.fromExhausted || !!fx.startLying}
+      endLying={fx.toExhausted}
+      gems={(fx.gems ?? []).map((g) => ({ hex: COLOR_HEX[g] ?? '#facc15', img: GEM_IMG[g] }))}
+      limbs={fx.finisher!.limbs}
+      hidden={init.onBoard}
+      onStart={(hit) => (directHits[player] = { x: hit.x, y: hit.y, at: performance.now() + hit.time, anim: hit.anim, hitTime: hit.time })}
+      onSwap={() => {
+        real.current = init.onBoard ? document.querySelector<HTMLElement>(`[data-field-card="${fx.cardId}"]`) : null;
+        showBoardCard(false);
+      }}
+      onDone={onDone}
+    >
+      <Upside on={upsideFor(init.owner)}>
+        <div className="relative h-full w-full">
+          <CardFace def={db.get(fx.cardNo)} />
+        </div>
+      </Upside>
+    </SagittoFinisher>
   );
 }
 

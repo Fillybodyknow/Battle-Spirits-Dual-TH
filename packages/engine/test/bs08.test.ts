@@ -193,6 +193,34 @@ describe('Booster Set 08', () => {
     expect(s.summonBans ?? []).toHaveLength(0);
   });
 
+  it('Showdown = ถูกทำลายจากการเทียบ BP ไม่ใช่เอฟเฟกต์ของคู่แข่ง: อัทไลอา-ไฮดราคงอยู่ไม่ได้ มือไม่ถูกทิ้ง (Q972 · ผู้เล่นรายงาน 86.15.0)', () => {
+    let s = setup();
+    const hyo = put(s, 'p1', no('ขุนศึกผู้งามสง่า เฮียวจินดราก้อน'), 1); // BP 4000
+    const hydra = put(s, 'p2', no('อัทไลอา-ไฮดรา'), 1); // BP 3000
+    inHand(s, 'p1', DARIU);
+    s = toP2Turn(s);
+    const hand = s.players.p1.hand.length;
+    s = choose(s, hydra);
+    expect(s.choice?.kind === 'option' && s.choice.options.some((o) => o.includes('สุ่มทิ้ง'))).toBe(false);
+    expect(s.players.p2.trashCards).toContain(hydra);
+    expect(s.players.p1.field).toContain(hyo);
+    expect(s.players.p1.hand).toHaveLength(hand);
+    expect(s.summonBans).toHaveLength(1);
+  });
+
+  it('Showdown: ตัวที่ใช้แพ้ = ถูกทำลายโดยคู่แข่ง เปิดเบิร์ส "หลังจากสปิริตของเราถูกทำลายโดยคู่แข่ง" ได้ (Q974)', () => {
+    let s = setup();
+    put(s, 'p1', no('ขุนศึกผู้งามสง่า เฮียวจินดราก้อน'), 1);
+    const strong = put(s, 'p2', DARIU, 5);
+    const honmaru = inHand(s, 'p1', no('ปราสาทมังกรใหญ่-ฮนมารุ'));
+    s.players.p1.hand.splice(s.players.p1.hand.indexOf(honmaru), 1);
+    s.players.p1.burst = honmaru;
+    s = toP2Turn(s);
+    s = choose(s, strong);
+    expect(s.choice).toMatchObject({ kind: 'option', player: 'p1' });
+    expect((s.choice as { options: string[] }).options).toContain('เปิด Burst');
+  });
+
   it('ไกชูว: ขณะ Showdown BP+5000 · ชนะแล้วคู่แข่งเสียเจ็มสีที่เลือก', () => {
     let s = setup();
     const gai = put(s, 'p1', no('ขุนศึกมังกรอัศวิน ไกชูว'), 2); // Lv2 BP 8000 (+5000 ขณะ Showdown)

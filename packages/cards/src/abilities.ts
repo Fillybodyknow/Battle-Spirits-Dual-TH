@@ -2683,6 +2683,8 @@ type AbilityCore =
   | { kind: 'grantMagic'; source: number; levels: number[]; filter: CardFilter; timing: 'flash'; steps: Step[]; label: string; attackStepOnly?: true }
   /** เมนสเต็ปของผู้เล่นทุกคน: คอร์จากวอยด์ที่วางโดยเอฟเฟกต์ มาจากไลฟ์ของเจ้าของเอฟเฟกต์แทน (เสียไลฟ์นี้สั่งใช้เบิร์สไม่ได้) */
   | { kind: 'voidFromLife'; source: number; levels: number[] }
+  /** แอทแท็คสเต็ปของเรา: Holy Life ของสปิริตเราวางคอร์ที่ไลฟ์ count เม็ด (ซึกิอุซางิ · ทุกตัวรวมตัวเอง Q11689 · หลายใบไม่ซ้อนกัน) */
+  | { kind: 'holyLifeCores'; source: number; levels: number[]; count: number; if?: Condition }
   /** เทิร์นของคู่แข่ง: ทำลายสปิริตสีที่ระบุทั้งหมดที่ฟื้นสภาพโดยเอฟเฟกต์ของสปิริต/อัลติเมท/เมจิค (ประตูปราสาทแห่งแคว้นบุปผาเหลือง) */
   | {
       kind: 'destroyRefreshedByEffect';

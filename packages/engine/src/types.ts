@@ -255,7 +255,7 @@ export interface Battle {
   /** BS17: การ์ดที่ถูกทำลายจากการเทียบ BP ในการต่อสู้นี้ */
   bpDestroyed?: string[];
   /** BS17 ซาราตี: เมื่อการโจมตีของ cardId ทำให้ไลฟ์คู่แข่งลด */
-  hitLifeSteps?: { cardId: string; controller: PlayerId; steps: Step[] }[];
+  hitLifeSteps?: { cardId: string; controller: PlayerId; steps: Step[]; /** บรรทัดเอฟเฟกต์ต้นเหตุ (Holy Life) */ source?: number }[];
   /** BS16 ริวแมน ไลท์นิ่ง: ในการต่อสู้นี้ "เมื่อสปิริตนี้ถูกทำลาย" ของสปิริตผู้เล่นนี้ไม่ทำงาน */
   noDestroyTriggers?: PlayerId;
   /** BS16 ไก-อสุรา: ในการต่อสู้นี้ สปิริตของคู่แข่งของผู้เล่นนี้ที่ถูกทำลาย คอร์ไปวอยด์ */
