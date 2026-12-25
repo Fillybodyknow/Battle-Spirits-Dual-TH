@@ -21,6 +21,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '86.15.2',
+    date: '2026-12-26',
+    engine: 138,
+    items: [
+      'แก้การ์ด: Team Battle · สิบสองจักรพรรดิเทพแห่งปีจอ กรีด-ด็อก Lv3 ไม่ฟื้นสภาพสปิริตเองแล้วเมื่อมือของคู่แข่งไม่ได้ลดลง',
+    ],
+  },
+  {
     version: '86.15.1',
     date: '2026-12-26',
     engine: 137,

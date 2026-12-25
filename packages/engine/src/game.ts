@@ -1,6 +1,6 @@
 import type { CardDatabase, CardDef, Step } from '@bs/cards';
 import { normalizeImagine, assertUsableCore, checkDepletion, checkLifeZero, destroy, flushDepleting, drawCard, emit, emitStatic, endGame, lifeDamageLeft, loseLife, newCore, payCost, pendBurst, setPhase, trashBannedBraves, type Ctx } from './ctx';
-import { destroyCard, enqueue, exhaustHostOnBraveSummon, guardedLifeLoss, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, holdExhaustForBlade, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue, handCapPending } from './effects';
+import { destroyCard, enqueue, exhaustHostOnBraveSummon, guardedLifeLoss, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, holdExhaustForBlade, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue, handCapPending, handSnap } from './effects';
 import { nextRandom, shuffle } from './rng';
 import { normalizeSeats } from './seats';
 import { burstSetDone } from './seats';
@@ -2810,10 +2810,12 @@ export function applyAction(state: GameState, input: Action, db: CardDatabase): 
     // ดูว่ามีการ์ดที่อยู่ในมือตอนเริ่ม action หายไปจากมือไหม (ไม่ใช่เทียบจำนวน: ทิ้ง 1 แล้วเบิร์สจั่ว 2 ใน action เดียวกัน
     //  = จำนวนไม่ลด แต่มือ "ลดลง" แล้วจริง · ผู้เล่นรายงาน 86.10.1: หมาคอส 4 + เทพมารคำรามทิ้งสปิริตในมือคู่แข่ง แต่กรีด-ด็อกไม่ทำงาน)
     if (!ctx.s.winner && ctx.start) {
-      const inHand = (st: GameState, pl: PlayerId) => st.players[pl].hand.filter((id) => !(st.shownCards ?? []).includes(id));
+      // 2VS2: รวมมือของทั้งสองที่นั่ง (handSnap) · players[pl].hand สลับตามที่นั่งที่กำลังทำ action = เทียบคนละมือ
+      // (Forum 1586066650363596993: ที่นั่งที่สองแค่ PASS กรีด-ด็อกก็ฟื้นสภาพ)
+      const start = handSnap(ctx.start);
+      const now = handSnap(ctx.s);
       for (const pl of ['p1', 'p2'] as const) {
-        const after = new Set(inHand(ctx.s, pl));
-        if (!inHand(ctx.start, pl).some((id) => !after.has(id))) continue;
+        if (![...start[pl]].some((id) => !now[pl].has(id))) continue;
         const other = pl === 'p1' ? 'p2' : 'p1';
         const n0 = ctx.s.queue.length;
         const batch = newBatch(ctx);
