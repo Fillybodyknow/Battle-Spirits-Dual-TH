@@ -8,10 +8,21 @@ import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 type Part = 'sphere' | 'ring' | 'rays';
 const SIZE: Record<Part, number> = { sphere: 384, ring: 640, rays: 768 };
 
+/** โทนระเบิด: ปกติ / ทอง (ซาจิตโต้) / ม่วง (แม็กนาไมเซอร์) */
+export type BlastTone = 'normal' | 'gold' | 'violet';
 type Stops = [number, string][];
 const SPHERE: Stops = [[0, '#fff'], [0.16, '#fff'], [0.28, 'rgba(255,228,230,0.95)'], [0.44, 'rgba(251,113,133,0.85)'], [0.58, 'rgba(225,29,72,0.7)'], [0.68, 'rgba(136,19,55,0.35)'], [0.74, 'rgba(136,19,55,0)']];
 /** ท่าปิดเกมเฉพาะใบ (ศรทอง): ระเบิดแบบปกติ แต่แกนเป็นแสงทอง */
 const SPHERE_GOLD: Stops = [[0, '#fff'], [0.12, '#fffbeb'], [0.24, 'rgba(253,224,71,0.95)'], [0.36, 'rgba(251,146,60,0.88)'], [0.48, 'rgba(244,63,94,0.8)'], [0.59, 'rgba(225,29,72,0.65)'], [0.68, 'rgba(136,19,55,0.32)'], [0.74, 'rgba(136,19,55,0)']];
+
+const SPHERE_VIOLET: Stops = [[0, '#fff'], [0.12, '#fffbeb'], [0.22, 'rgba(253,230,138,0.95)'], [0.33, 'rgba(232,121,249,0.88)'], [0.46, 'rgba(168,85,247,0.8)'], [0.58, 'rgba(109,40,217,0.62)'], [0.68, 'rgba(59,7,100,0.32)'], [0.74, 'rgba(59,7,100,0)']];
+const SPHERES: Record<BlastTone, Stops> = { normal: SPHERE, gold: SPHERE_GOLD, violet: SPHERE_VIOLET };
+/** เส้นแสงรอบด้าน: เส้นบางสว่าง / เส้นหนา */
+const RAYS: Record<BlastTone, [string, string]> = {
+  normal: ['rgba(254,226,226,0.95)', 'rgba(225,29,72,0.8)'],
+  gold: ['rgba(254,243,199,0.95)', 'rgba(249,115,22,0.75)'],
+  violet: ['rgba(254,243,199,0.95)', 'rgba(147,51,234,0.8)'],
+};
 
 /** รัศมีวงแหวนในภาพ (ที่เหลือ = เผื่อแสงฟุ้งรอบวง) */
 const RING_R = 0.88;
@@ -19,8 +30,8 @@ const RING_R = 0.88;
 export const RING_SCALE = 1 / RING_R;
 
 const cache = new Map<string, HTMLCanvasElement>();
-function sprite(part: Part, gold: boolean): HTMLCanvasElement {
-  const key = `${part}${part !== 'ring' && gold ? ':gold' : ''}`;
+function sprite(part: Part, tone: BlastTone): HTMLCanvasElement {
+  const key = `${part}${part !== 'ring' ? `:${tone}` : ''}`;
   const had = cache.get(key);
   if (had) return had;
   const n = SIZE[part];
@@ -39,7 +50,7 @@ function sprite(part: Part, gold: boolean): HTMLCanvasElement {
     c.beginPath();
     c.arc(h, h, h, 0, Math.PI * 2);
     c.clip();
-    radial(gold ? SPHERE_GOLD : SPHERE, h * Math.SQRT2);
+    radial(SPHERES[tone], h * Math.SQRT2);
   } else if (part === 'ring') {
     // แสงฟุ้งแดงด้านนอก + ขาวด้านใน แล้วเส้นวงทับ
     const a = RING_R;
@@ -59,8 +70,8 @@ function sprite(part: Part, gold: boolean): HTMLCanvasElement {
       c.fill();
     };
     for (let d = 0; d < 360; d += 13) {
-      wedge(d, Math.min(360, d + 2.5), gold ? 'rgba(254,243,199,0.95)' : 'rgba(254,226,226,0.95)');
-      if (d + 2.5 < 360) wedge(d + 2.5, Math.min(360, d + 6), gold ? 'rgba(249,115,22,0.75)' : 'rgba(225,29,72,0.8)');
+      wedge(d, Math.min(360, d + 2.5), RAYS[tone][0]);
+      if (d + 2.5 < 360) wedge(d + 2.5, Math.min(360, d + 6), RAYS[tone][1]);
     }
     // หน้ากากวงกลม: โปร่งตรงกลาง → ทึบ → จางออก
     c.globalCompositeOperation = 'destination-in';
@@ -71,18 +82,18 @@ function sprite(part: Part, gold: boolean): HTMLCanvasElement {
 }
 
 /** วาดภาพเก็บไว้ก่อนใช้ */
-export function warmBlast(gold: boolean) {
-  for (const p of ['sphere', 'ring', 'rays'] as const) sprite(p, gold);
+export function warmBlast(tone: BlastTone) {
+  for (const p of ['sphere', 'ring', 'rays'] as const) sprite(p, tone);
 }
 
 /** แผ่นภาพระเบิด 1 ชิ้น (ขยาย/จางด้วย animation ใน style) */
-export function BlastSprite({ part, gold = false, style }: { part: Part; gold?: boolean; style: CSSProperties }) {
+export function BlastSprite({ part, tone = 'normal', style }: { part: Part; tone?: BlastTone; style: CSSProperties }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const cv = ref.current;
     if (!cv) return;
     cv.width = cv.height = SIZE[part];
-    cv.getContext('2d')!.drawImage(sprite(part, gold), 0, 0);
-  }, [part, gold]);
+    cv.getContext('2d')!.drawImage(sprite(part, tone), 0, 0);
+  }, [part, tone]);
   return <canvas ref={ref} className="absolute max-w-none" style={{ willChange: 'transform, opacity', ...style }} />;
 }

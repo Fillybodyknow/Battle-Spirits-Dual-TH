@@ -14,7 +14,8 @@
 import { useEffect, useRef } from 'react';
 import { CARD_H, easeIn, easeInOut, easeOut, makeBackdrop, Sprites, type Ramp, makeCard, makeFlash, makeGlow, makeRainbow, makeTextures, rng, span } from './cutinKit';
 import { IDOL } from './cutinThemes';
-import { createStage, loadThree, type Stage } from './Stage';
+import type * as THREE_NS from 'three';
+import { createStage, loadThree, type Stage, type Three } from './Stage';
 
 const FOV = 34;
 const CAM_DIST = 3.2;
@@ -169,6 +170,15 @@ const FLASH_RAMP: Ramp = [
   [1, 1, 1, 0],
 ];
 
+/** วัสดุของฉากเวที (ใช้ทั้งฉากจริงและการแปล shader ไว้ก่อน: cutinWarm.ts) */
+type Uniforms = Record<string, THREE_NS.IUniform>;
+const STAGE_MAT = {
+  pillar: (THREE: Three, uniforms: Uniforms) => new THREE.ShaderMaterial({ uniforms, vertexShader: PLANE_VERT, fragmentShader: PILLAR_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
+  curtain: (THREE: Three, uniforms: Uniforms) => new THREE.ShaderMaterial({ uniforms, vertexShader: PLANE_VERT, fragmentShader: CURTAIN_FRAG, transparent: true, depthWrite: false, depthTest: false }),
+  spot: (THREE: Three, uniforms: Uniforms) => new THREE.ShaderMaterial({ uniforms, vertexShader: PLANE_VERT, fragmentShader: SPOT_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
+};
+export const stageMaterials = (THREE: Three) => Object.values(STAGE_MAT).map((make) => make(THREE, {}));
+
 export function OnStage3D({ thumb, art, back, dur, curtainAt, revealAt, handoffAt, punchAt, special, rich, seed, onFail }: {
   thumb?: string;
   art?: string;
@@ -266,7 +276,7 @@ export function OnStage3D({ thumb, art, back, dur, curtainAt, revealAt, handoffA
       const pu = { uAmt: { value: 0 }, uTime: { value: 0 } };
       const pillar = new THREE.Mesh(
         new THREE.PlaneGeometry(1.1, 3.2),
-        new THREE.ShaderMaterial({ uniforms: pu, vertexShader: PLANE_VERT, fragmentShader: PILLAR_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
+        STAGE_MAT.pillar(THREE, pu),
       );
       pillar.geometry.translate(0, 1.6, 0);
       pillar.position.set(0, -0.62, -0.25);
@@ -276,7 +286,7 @@ export function OnStage3D({ thumb, art, back, dur, curtainAt, revealAt, handoffA
       const cu = { uRainbow: { value: 0 }, uOpen: { value: 0 }, uSpot: { value: 0 }, uSeam: { value: 0 }, uLit: { value: 0 }, uTime: { value: 0 }, uAspect: { value: 1 }, uOp: { value: 1 } };
       const curtain = new THREE.Mesh(
         new THREE.PlaneGeometry(1, 1),
-        new THREE.ShaderMaterial({ uniforms: cu, vertexShader: PLANE_VERT, fragmentShader: CURTAIN_FRAG, transparent: true, depthWrite: false, depthTest: false }),
+        STAGE_MAT.curtain(THREE, cu),
       );
       curtain.position.z = -CURTAIN_Z;
       curtain.renderOrder = 7.5;
@@ -287,7 +297,7 @@ export function OnStage3D({ thumb, art, back, dur, curtainAt, revealAt, handoffA
       const su = { uAmt: { value: 0 } };
       const spot = new THREE.Mesh(
         new THREE.PlaneGeometry(1.9, 3.6),
-        new THREE.ShaderMaterial({ uniforms: su, vertexShader: PLANE_VERT, fragmentShader: SPOT_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
+        STAGE_MAT.spot(THREE, su),
       );
       spot.position.set(0, 1.05, -0.35);
       spot.renderOrder = -2;

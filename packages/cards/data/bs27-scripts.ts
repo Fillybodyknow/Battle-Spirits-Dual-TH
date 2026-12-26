@@ -706,11 +706,11 @@ export const BS27_SCRIPTS: Record<string, CardScript> = {
     onAttack(ALL2, [{ do: 'chooseBlockers', direct: true, charge: true, filter: { types: SPIRIT, lowestCost: true } }], sealed),
     {
       kind: 'trigger',
-      on: ['oppDestroyed', 'oppDepleted'],
+      on: ['oppSpiritDestroyed', 'oppDepleted'],
       levels: L2,
       ownTurnOnly: true,
       attackStepOnly: true,
-      subject: { inBattle: true },
+      subject: { types: SPIRIT, inBattle: true },
       if: { battleAttacker: EMPEROR_OR_CROWN },
       steps: [{ do: 'mill', count: 8 }],
     },

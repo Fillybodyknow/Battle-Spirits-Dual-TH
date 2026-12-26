@@ -883,10 +883,10 @@ export const BS29_SCRIPTS: Record<string, CardScript> = {
       ],
     },
   ],
-  // BS38-XCP02 อิมาจินเบรฟ · Double Drive [จักรพรรดิเทพ]: คู่แข่งใช้การ์ดในมือไม่ได้ (ในการต่อสู้นี้)
+  // BS38-XCP02 อิมาจินเบรฟ · Double Drive [จักรพรรดิเทพ]: คู่แข่งใช้การ์ดในมือไม่ได้ (ไม่มีระยะเวลา = เฉพาะระหว่างที่เบรฟยังให้ผลอยู่ · Q7633)
   'สุดยอด-เทพมารวายุ': [
     IMAGINE_RULE,
-    ...(['right', 'left'] as const).map(() => onAttack([], [{ do: 'battleNoBurst' }, when({ doubleDrive: EMPEROR }, [{ do: 'battleNoHandFlash', all: true }])])),
+    ...(['right', 'left'] as const).map(() => onAttack([], [{ do: 'battleNoBurst' }, when({ doubleDrive: EMPEROR }, [{ do: 'battleNoHandFlash', all: true, while: { doubleDrive: EMPEROR } }])])),
   ],
   'ผู้สำรวจลมนรก คาเงโร่-ซีคเกอร์': [
     onSummon([3, 4], [when({ paidWithSoul: true }, [{ do: 'revealPickRestTrash', count: 3, filter: ULT }])]),

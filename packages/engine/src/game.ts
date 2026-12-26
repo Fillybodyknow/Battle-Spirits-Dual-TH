@@ -65,6 +65,7 @@ import {
   attackAgainOk,
   hostSideTaken,
   imagineSideDef,
+  handUseBanned,
   imagineSide,
   isImagine,
   braveIgnoreSource,
@@ -867,7 +868,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       if (!quick && !trashRule) fail('WRONG_PHASE', 'อัญเชิญใน Flash timing ได้เฉพาะการ์ดที่มี [Quick]');
       if (quick?.intense && s.players[player].trashCores.length < quick.intense) fail('NOT_ENOUGH_CORES', `[Intense Quick] ต้องมีคอร์ในแทรชตั้งแต่ ${quick.intense} เม็ด`);
       if (s.battle?.noFlash === player) fail('NO_FLASH', 'ในการต่อสู้นี้ใช้เอฟเฟกต์แฟลชไม่ได้');
-      if (!inTrash && s.battle?.noHandFlash === player && !(s.shownCards ?? []).includes(cardId)) fail('NO_FLASH', 'ในการต่อสู้นี้ใช้การ์ดในมือในช่วง Flash ไม่ได้');
+      if (!inTrash && handUseBanned(s, ctx.db, player) && !(s.shownCards ?? []).includes(cardId)) fail('NO_FLASH', 'ในการต่อสู้นี้ใช้การ์ดในมือในช่วง Flash ไม่ได้');
       // เบรฟที่มี [Quick] อัญเชิญมารวมร่างทันทีในแอทแท็คสเต็ปได้ (กติกา 04)
       if (braveOnto && !quick) fail('WRONG_PHASE', 'รวมร่าง Brave ได้เฉพาะ Main Step');
     }
@@ -1131,7 +1132,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     if (!flash || s.phase !== 'attack') fail('WRONG_TIMING', 'Advent ใช้ได้ในจังหวะ Flash ของแอทแท็คสเต็ป');
     if (flash!.priority !== player) fail('NOT_YOUR_PRIORITY', 'ยังไม่ถึงตาคุณใน Flash timing');
     if (s.battle?.noFlash === player) fail('NO_FLASH', 'ในการต่อสู้นี้ใช้เอฟเฟกต์แฟลชไม่ได้');
-    if (s.battle?.noHandFlash === player) fail('NO_FLASH', 'ในการต่อสู้นี้ใช้การ์ดในมือในช่วง Flash ไม่ได้');
+    if (handUseBanned(s, ctx.db, player)) fail('NO_FLASH', 'ในการต่อสู้นี้ใช้การ์ดในมือในช่วง Flash ไม่ได้');
     const def = cardInHand(ctx, player, cardId);
     if ((s.shownCards ?? []).includes(cardId)) fail('NOT_IN_HAND', 'Advent จากการ์ดที่วางนอกมือไม่ได้');
     if (!adventAbility(def)) fail('NO_SUCH_EFFECT', 'การ์ดนี้ไม่มี Advent');
@@ -1208,15 +1209,15 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     if (flash) {
       if (flash.priority !== player) fail('NOT_YOUR_PRIORITY', 'ยังไม่ถึงตาคุณใน Flash timing');
       if (s.battle?.noFlash === player) fail('NO_FLASH', 'ในการต่อสู้นี้ใช้เอฟเฟกต์แฟลชไม่ได้');
-      if (s.battle?.noHandFlash === player && !(s.shownCards ?? []).includes(cardId)) fail('NO_FLASH', 'ในการต่อสู้นี้ใช้การ์ดในมือในช่วง Flash ไม่ได้');
+      if (handUseBanned(s, ctx.db, player) && !(s.shownCards ?? []).includes(cardId)) fail('NO_FLASH', 'ในการต่อสู้นี้ใช้การ์ดในมือในช่วง Flash ไม่ได้');
     } else {
       requireMain(ctx, player);
     }
     const def = cardInHand(ctx, player, cardId);
     // BS09 วัดอรุณ: ในเทิร์นนี้ใช้งานการ์ดเมจิคไม่ได้
-    if (magicBanned(s, player)) fail('MAGIC_BANNED', 'ในเทิร์นนี้ใช้งานการ์ดเมจิคไม่ได้ (เอฟเฟกต์ของคู่แข่ง)');
+    if (magicBanned(s, player, ctx.db, undefined, !(s.shownCards ?? []).includes(cardId))) fail('MAGIC_BANNED', 'ในเทิร์นนี้ใช้งานการ์ดเมจิคไม่ได้ (เอฟเฟกต์ของคู่แข่ง)');
     // BS12 เมียวโอบัวม่วง / อาบิส-อโพคาลิพส์: ห้ามเมจิคตามคอสต์/สี
-    if (magicBanned(s, player, ctx.db, def)) fail('MAGIC_BANNED', 'ใช้งานการ์ดเมจิคนี้ไม่ได้ (เอฟเฟกต์ของคู่แข่ง)');
+    if (magicBanned(s, player, ctx.db, def, !(s.shownCards ?? []).includes(cardId))) fail('MAGIC_BANNED', 'ใช้งานการ์ดเมจิคนี้ไม่ได้ (เอฟเฟกต์ของคู่แข่ง)');
     // เมจิค / การ์ดสปิริตที่ "ถือว่าเป็นการ์ดเมจิคด้วย" / การ์ดที่ได้รับเอฟเฟกต์เมจิคจากการ์ดบนสนาม (คาฉะเนโกะ-อิคุสะ)
     const asMagic = handMagic(s, ctx.db, cardId);
     if (def.type !== 'magic' && asMagic.length === 0) fail('WRONG_CARD_TYPE', 'ใช้ได้เฉพาะ Magic');

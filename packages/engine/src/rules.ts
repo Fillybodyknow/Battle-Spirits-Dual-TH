@@ -1,5 +1,5 @@
 import type { Ability, CardDatabase, CardDef, CardFilter, Condition, Step, SymbolColor } from '@bs/cards';
-import type { CardInstance, GameState, PlayerId } from './types';
+import type { BattleBanKind, BattleBanSource, CardInstance, GameState, PlayerId } from './types';
 import { activeSeat, allZones, ownField, ownerZones, teamTrash } from './seats';
 
 /** ข้อผิดพลาดจากการทำ action ผิดกติกา */
@@ -148,6 +148,20 @@ export function twoImaginesOk(state: GameState, db: CardDatabase, hostId: string
 export function imagineFreeSides(state: GameState, braveId: string): ('right' | 'left')[] {
   const im = state.cards[braveId]?.imagine;
   return (['right', 'left'] as const).filter((x) => !im?.[x]);
+}
+
+/** ฝั่งของอิมาจินที่สปิริตนี้เข้าเงื่อนไขและยังไม่ได้ใช้ (ไม่ใช่อิมาจิน = ไม่มี) */
+export function imagineSidesFor(state: GameState, db: CardDatabase, braveId: string, hostId: string): ('right' | 'left')[] {
+  const def = db.get(state.cards[braveId]!.cardNo);
+  if (!isImagine(def)) return [];
+  const hd = db.get(state.cards[hostId]!.cardNo);
+  return (['right', 'left'] as const).filter((side) => !hostSideTaken(state, hostId, braveId, side) && braveFits(imagineSideDef(def, side), hd, { state, db, hostId, braveId }));
+}
+
+/** เบรฟใบนี้เข้าเงื่อนไขรวมร่างกับสปิริตนี้ (อิมาจิน = ฝั่งใดฝั่งหนึ่งก็ได้) */
+export function braveFitsHost(state: GameState, db: CardDatabase, braveId: string, hostId: string): boolean {
+  const def = db.get(state.cards[braveId]!.cardNo);
+  return isImagine(def) ? imagineSidesFor(state, db, braveId, hostId).length > 0 : braveFits(def, db.get(state.cards[hostId]!.cardNo), { state, db, hostId, braveId });
 }
 
 /** อิมาจินเบรฟ: ผู้รวมร่าง × ฝั่ง ที่นำไปรวมร่างได้ตอนนี้ (ไม่ตรวจเฟส · ฝั่งที่มีผู้รวมร่างแล้ว = ย้ายมา) */
@@ -2201,7 +2215,7 @@ export function activatableOptions(state: GameState, db: CardDatabase, player: P
   if (!mainNow && (!flash || flash.priority !== player || state.phase !== 'attack')) return [];
   // BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: Flash ที่ใช้จากการ์ดใบนี้ในมือ (ไม่ดูเลเวล · ดีไวน์เชน "ใช้การ์ดในมือในช่วง Flash ไม่ได้" = ใช้ไม่ได้)
   if (handCards(state, player).includes(cardId)) {
-    if (state.battle?.noHandFlash === player) return [];
+    if (handUseBanned(state, db, player)) return [];
     return db
       .get(card.cardNo)
       .abilities.filter((a): a is Extract<Ability, { kind: 'activated' }> => a.kind === 'activated' && a.zone === 'hand')
@@ -2709,11 +2723,23 @@ export function ownGemColors(state: GameState, db: CardDatabase, player: PlayerI
 }
 
 /** BS09 วัดอรุณ: ในเทิร์นนี้ผู้เล่นนี้ใช้งานการ์ดเมจิคไม่ได้ */
-export function magicBanned(state: GameState, player: PlayerId, db?: CardDatabase, def?: CardDef): boolean {
+export function magicBanned(state: GameState, player: PlayerId, db?: CardDatabase, def?: CardDef, fromHand = true): boolean {
+  // "การ์ดในมือเราไม่รับผลเอฟเฟกต์ของคู่แข่ง" = เมจิคในมือใช้ได้แม้คู่แข่งห้ามใช้เมจิค (Q&A ทางการ Q22639 · การห้ามทั้งหมดนี้มาจากคู่แข่ง) · การ์ดนอกมือไม่ใช่การ์ดในมือ
+  const immune = fromHand && !!db && handImmune(state, db, player);
+  if (!immune && magicBannedByOpponent(state, player, db, def)) return true;
+  // BS35 ดีเอส-เรย์ส: ต้องนำคอร์ของสปิริตตัวเองไปวอยด์ N เม็ด · มีไม่พอ = ใช้ไม่ได้
+  if (db && def && def.type === 'magic') {
+    const tax = magicCoreTax(state, db, player);
+    if (tax.count > 0 && state.players[player].field.reduce((n, id) => n + (isSpiritCard(state, db, id) ? state.cards[id]!.cores.length : 0), 0) < tax.count) return true;
+  }
+  return !!db && !!def && cardBanSource(state, db, player, def, false, immune) !== null;
+}
+
+function magicBannedByOpponent(state: GameState, player: PlayerId, db?: CardDatabase, def?: CardDef): boolean {
   if ((state.magicBans ?? []).some((b) => b.player === player && b.turn === state.turn && (b.maxCost === undefined || (!!def && def.type === 'magic' && def.cost <= b.maxCost)) && (b.colors === undefined || (!!def && def.type === 'magic' && def.colors.some((c) => b.colors!.includes(c)))))) return true;
   // BS27 คลอเดียส: ในการต่อสู้นี้ (คอสต์ 3/4: คอสต์ที่พิมพ์บนการ์ด)
   const mb = state.battle?.magicBan;
-  if (mb && mb.player === player && def && def.type === 'magic') {
+  if (mb && mb.player === player && def && def.type === 'magic' && (!db || battleBanActive(state, db, 'magic'))) {
     const f = mb.filter;
     if (!f.costIn || f.costIn.includes(def.cost)) return true;
   }
@@ -2723,23 +2749,19 @@ export function magicBanned(state: GameState, player: PlayerId, db?: CardDatabas
     const gems = ownGemColors(state, db, player);
     if (!def.colors.some((c) => gems.has(c))) return true;
   }
-  // BS35 ดีเอส-เรย์ส: ต้องนำคอร์ของสปิริตตัวเองไปวอยด์ N เม็ด · มีไม่พอ = ใช้ไม่ได้
-  if (db && def && def.type === 'magic') {
-    const tax = magicCoreTax(state, db, player);
-    if (tax.count > 0 && state.players[player].field.reduce((n, id) => n + (isSpiritCard(state, db, id) ? state.cards[id]!.cores.length : 0), 0) < tax.count) return true;
-  }
-  return !!db && !!def && cardBanSource(state, db, player, def) !== null;
+  return false;
 }
 
 /**
  * BS12 เมียวโอบัวม่วง / อาบิส-อโพคาลิพส์: การ์ดของคู่แข่งที่ห้ามผู้เล่นนี้สั่งใช้เบิร์ส/ใช้งานการ์ดเมจิคใบนี้ (คืนต้นเหตุ)
  *  nexusCost = คอสต์เท่ากับคอสต์ของเน็กซัสของคู่แข่ง (เจ้าของเอฟเฟกต์) · gemColor = ไม่มีสีเดียวกับสีเจ็มบนฟิลด์ของผู้เล่นนี้
  */
-export function cardBanSource(state: GameState, db: CardDatabase, player: PlayerId, def: CardDef, forBurst = false): StaticSource | null {
+export function cardBanSource(state: GameState, db: CardDatabase, player: PlayerId, def: CardDef, forBurst = false, /** การ์ดในมือไม่รับผลของคู่แข่ง: ดูเฉพาะการ์ดของผู้เล่นนี้เอง */ ownOnly = false): StaticSource | null {
   const opp = player === 'p1' ? 'p2' : 'p1';
   // BS28 วิชูเทน (bothPlayers): ความสามารถบนสนามของผู้เล่นนี้เองก็ห้ามด้วย
   for (const id of [...state.players[opp].field, ...state.players[player].field]) {
     const ownSide = state.cards[id]!.owner === player;
+    if (ownOnly && !ownSide) continue;
     if (effectsNegated(state, db, id)) continue;
     const level = cardLevel(state, db, id);
     const entries = [
@@ -2960,6 +2982,42 @@ export function handImmune(state: GameState, db: CardDatabase, player: PlayerId)
       .get(state.cards[id]!.cardNo)
       .abilities.some((a) => a.kind === 'handImmune' && a.levels.includes(level) && conditionHolds(state, id, a.if, false, false, db));
   });
+}
+
+/**
+ * การห้ามในการต่อสู้ยังมีผลอยู่ไหม (กฎทางการ): ข้อความมีระยะเวลา "ในการต่อสู้นี้" = มีผลแม้ต้นเหตุออกจากสนามแล้ว (Q31518) ·
+ * ไม่มีระยะเวลา ("คู่แข่งสั่งใช้เบิร์สไม่ได้") = เฉพาะระหว่างที่ต้นเหตุยังให้ผล: ออกจากสนาม / Advent ทับ / Lv ไม่ถึง / เบรฟหลุด = หมดผลทันที
+ * และกลับมาเข้าเงื่อนไขในการต่อสู้เดิม = มีผลอีก (Q7633 / Q29563 / Q1353)
+ */
+export function battleBanActive(state: GameState, db: CardDatabase, kind: BattleBanKind): boolean {
+  const from = state.battle?.banFrom?.[kind];
+  return !from || from.some((b) => banSourceActive(state, db, b));
+}
+function banSourceActive(state: GameState, db: CardDatabase, b: BattleBanSource): boolean {
+  const battle = state.battle!;
+  const onField = (id: string) => state.players.p1.field.includes(id) || state.players.p2.field.includes(id);
+  const card = state.cards[b.cardId];
+  if (!card || card.cardNo !== b.cardNo) return false;
+  if (!onField(b.fighter) || battle.left?.includes(b.fighter) || (battle.attackerId !== b.fighter && !battle.blockers.includes(b.fighter))) return false;
+  const holder = b.host ?? b.cardId;
+  if (!onField(holder) || effectsNegated(state, db, holder)) return false;
+  if (b.host && !grantSources(state, b.host).includes(b.cardId)) return false;
+  const gives = db.get(card.cardNo).abilities.some((ab) => {
+    if (ab.kind !== 'trigger' || ab.source !== b.source) return false;
+    if (b.host ? !grantedForHost(state, ab, b.cardId, b.host) : !ab.levels.includes(cardLevel(state, db, b.cardId))) return false;
+    // "ระหว่าง Seal" / "ขณะรวมร่าง" ต้องยังจริงอยู่ · "ถ้ามีโซลคอร์วางอยู่" ตรวจตอนโจมตีครั้งเดียว
+    return !ab.if || JSON.stringify(ab.if).includes('"soulOnSelf"') || conditionHolds(state, holder, ab.if, false, false, db);
+  });
+  if (!gives) return false;
+  return !b.while || conditionHolds(state, b.cardId, b.while, false, false, db);
+}
+
+/**
+ * ในการต่อสู้นี้ผู้เล่นนี้ใช้การ์ดในมือไม่ได้ (ดีไวน์เชน = ช่วง Flash · สุดยอด-เทพมารวายุ `all` = ทุกทาง)
+ * "การ์ดในมือเราไม่รับผลเอฟเฟกต์ของคู่แข่ง" = ใช้ได้ตามปกติ (Q&A ทางการ Q7632 / Q20746 / Q25635)
+ */
+export function handUseBanned(state: GameState, db: CardDatabase, player: PlayerId, all = false): boolean {
+  return (all ? state.battle?.noHandAll : state.battle?.noHandFlash) === player && battleBanActive(state, db, all ? 'handAll' : 'hand') && !handImmune(state, db, player);
 }
 
 /** Quick ของผู้เล่นนี้ใช้คอร์จากการ์ดบนสนามได้ (ไซเลนท์ฮิล: แอทแท็คสเต็ปของเรา) */
@@ -3925,7 +3983,7 @@ export function kagemushaOptions(state: GameState, db: CardDatabase, targetId: s
   const p = state.players[owner];
   if (!p.field.includes(targetId) || !isSpiritLike(db.get(target.cardNo))) return [];
   // ในการต่อสู้นี้ใช้การ์ดในมือไม่ได้ (สุดยอด-เทพมารวายุ) = ใช้ Kagemusha จากมือไม่ได้
-  if (state.battle?.noHandAll === owner) return [];
+  if (handUseBanned(state, db, owner, true)) return [];
   const soul = target.cores.some((c) => state.cores[c]!.isSoul);
   if (!soul) {
     const fam = db.get(target.cardNo).family;
@@ -4006,7 +4064,7 @@ export function fieldCard(state: GameState, player: PlayerId, cardId: string): C
 
 /** Burst ของผู้เล่นนี้ถูกห้ามทำงานตอนนี้หรือไม่ (เช่น โทบิคาเงะ: แอทแท็คสเต็ปของคู่แข่ง) */
 export function burstBlocked(state: GameState, db: CardDatabase, player: PlayerId, burstDef?: CardDef): boolean {
-  if (state.battle?.noBurst === player) return true;
+  if (state.battle?.noBurst === player && battleBanActive(state, db, 'burst')) return true;
   // BS12 เมียวโอบัวม่วง / อาบิส-อโพคาลิพส์: ห้ามเบิร์สใบนี้ตามคอสต์/สี
   if (burstDef && cardBanSource(state, db, player, burstDef, true)) return true;
   // BS09 ไดบีท: ในเทิร์นนี้คู่แข่งสั่งใช้เบิร์สไม่ได้ · BS28 เทพมารด้วง: เฉพาะระหว่างที่สปิริตรวมร่างของผู้ห้ามโจมตี
@@ -4052,7 +4110,7 @@ export function burstSealOf(state: GameState, db: CardDatabase, player: PlayerId
   if ((state.burstBans ?? []).some((b) => b.player === player && b.turn === state.turn && burstBanActive(state, b))) return { scope: 'turn', sources: [] };
   if (attackStep.length) return { scope: 'attackStep', sources: attackStep };
   const b = state.battle;
-  if (b?.noBurst === player) return { scope: 'battle', sources: [b.attackerId, ...b.blockers].filter((id) => state.cards[id]?.owner === opp) };
+  if (b?.noBurst === player && battleBanActive(state, db, 'burst')) return { scope: 'battle', sources: [b.attackerId, ...b.blockers].filter((id) => state.cards[id]?.owner === opp) };
   return null;
 }
 
@@ -4603,7 +4661,7 @@ export function showdownBp(state: GameState, db: CardDatabase, cardId: string): 
 
 /** การ์ดนี้ของ player อัญเชิญไม่ได้ในเทิร์นนี้ (เฮียวจินดราก้อน) */
 export function summonBanned(state: GameState, db: CardDatabase, player: PlayerId, def: CardDef): boolean {
-  if (handColorBanned(state, player, def)) return true;
+  if (handColorBanned(state, player, def) && !handImmune(state, db, player)) return true;
   if (summonCapReached(state, db, player, def)) return true;
   return summonBanHit(state, player, def);
 }
@@ -5373,7 +5431,7 @@ export function accelUsable(state: GameState, db: CardDatabase, player: PlayerId
   const flash = state.battle?.flash;
   if (flash) {
     if (a.timing !== 'flash' || flash.priority !== player) return false;
-    if (state.battle?.noFlash === player || state.battle?.noHandFlash === player) return false;
+    if (state.battle?.noFlash === player || handUseBanned(state, db, player)) return false;
     return true;
   }
   return state.turnPlayer === player && state.phase === 'main' && !state.battle;
@@ -5527,7 +5585,7 @@ export function adventUsable(state: GameState, db: CardDatabase, player: PlayerI
   if (!adventAbility(db.get(card.cardNo)) || state.winner || state.choice || state.queue.length > 0) return false;
   const flash = state.battle?.flash;
   if (!flash || state.phase !== 'attack' || flash.priority !== player) return false;
-  if (state.battle?.noFlash === player || state.battle?.noHandFlash === player) return false;
+  if (state.battle?.noFlash === player || handUseBanned(state, db, player)) return false;
   return adventSoulCores(state, player).length > 0 && adventTargets(state, db, player, cardId).length > 0;
 }
 

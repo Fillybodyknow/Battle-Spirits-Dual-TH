@@ -613,7 +613,11 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
   const qxChosen = useGame((s) => !!s.quickExhaustPick?.picked.includes(cardId) || !!s.play?.quickExhaust?.includes(cardId) || !!s.play?.destroyForReduction?.includes(cardId));
   const candidate = useGame((s) => (isChoiceCandidate(s.state, cardId) || isMultiHostCandidate(s, cardId) || isDistributeCandidate(s.state, cardId) || isMultiCardCandidate(s.state, cardId)) && !isFxBlocking(s.fx)) || qxCand;
   /** กำลังถาม Kagemusha: สปิริตตัวนี้คือตัวที่ถูกเล็ง */
-  const kageTarget = useGame((s) => kagemushaChoice(s.state)?.target === cardId && !isFxBlocking(s.fx));
+  const kageTarget = useGame((s) => {
+    const k = kagemushaChoice(s.state);
+    // คู่แข่งกำลังเลือก = ไม่ขึ้นป้าย (บอกว่าเขามี Kagemusha ในมือ)
+    return k?.target === cardId && !hiddenFrom(s, k.player) && !isFxBlocking(s.fx);
+  });
   /** เลือกหลายใบทีเดียว: ตัวนี้ถูกเลือกไว้ */
   const picked = useGame((s) => pickedOf(s).includes(cardId)) || qxChosen;
   /** BS12 คาเมะมิสึ: เน็กซัสนี้คลิกเลือกเสื่อมสภาพแทนคอสต์ได้ / เลือกไว้แล้ว */
@@ -2687,7 +2691,7 @@ export function playOptions(state: GameState, cardId: string): { label: string; 
   if (main && def.type === 'nexus') options.push({ label: t('วาง Nexus'), run: () => openPlay(cardId, 'deployNexus') });
   // วัดอรุณ: ในเทิร์นนี้ใช้งานการ์ดเมจิคไม่ได้ (รวมสปิริตที่ใช้เป็นเมจิค)
   // BS12 เมียวโอบัวม่วง / อาบิส-อโพคาลิพส์: ห้ามเมจิคตามคอสต์/สีของการ์ดใบนี้
-  const noMagic = magicBanned(state, card.owner, db, def);
+  const noMagic = magicBanned(state, card.owner, db, def, !(state.shownCards ?? []).includes(card.id));
   if (noMagic) {
     // ไม่แสดงตัวเลือกใช้เมจิค
   } else if (def.type === 'magic') {

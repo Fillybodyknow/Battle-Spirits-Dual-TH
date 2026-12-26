@@ -1,5 +1,5 @@
 import type { BraveDest, CardDatabase, CardDef } from '@bs/cards';
-import { quickExtraCores, soulPaysTwoSource, oppLifeVoidSource, symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, nexusSpiritOf, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, isImagine, payableCost, removeCore, removeFrom, summonLevelCostBoost, staticSources, type StaticSource } from './rules';
+import { quickExtraCores, soulPaysTwoSource, oppLifeVoidSource, symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, nexusSpiritOf, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, isImagine, imagineSidesFor, payableCost, removeCore, removeFrom, summonLevelCostBoost, staticSources, type StaticSource } from './rules';
 import { PLAYERS, opponentOf, type CardInstance, type EndReason, type GameEvent, type GameState, type Phase, type PlayerId } from './types';
 import { enqueue, guardedLifeLoss, handSnap, newBatch, noteHandGains, queueLifeLostTriggers, queueTriggers } from './effects';
 import { activeSeat, allZones, ownerZones, seatOfCard, zonesOf } from './seats';
@@ -223,7 +223,10 @@ export function normalizeImagine(ctx: Ctx): void {
       if (im.right === h || im.left === h) continue;
       // BS29 ซาจิตโต้ REVIVAL: ผู้รวมร่างที่อยู่ฝั่งหนึ่งของอิมาจินอีกใบแล้ว = ใช้อีกฝั่ง
       const taken = (side: 'right' | 'left') => s.cards[h]!.braves.some((o) => o !== b && s.cards[o]?.imagine?.[side] === h);
-      if (!im.right && !taken('right')) im.right = h;
+      // ฝั่งขวาก่อน · เข้าเงื่อนไขแค่ฝั่งซ้าย (ฟีนิกซ์-แคนนอน REVIVAL: ขวาคอสต์ 5+ / ซ้ายคอสต์ 3+) = ฝั่งซ้าย
+      const fits = imagineSidesFor(s, db, b, h);
+      const leftOnly = fits.includes('left') && !fits.includes('right');
+      if (!im.right && !taken('right') && !(leftOnly && !im.left)) im.right = h;
       else if (!im.left && !taken('left')) im.left = h;
       else removeFrom(s.cards[h]!.braves, b);
     }

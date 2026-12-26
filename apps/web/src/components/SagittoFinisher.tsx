@@ -9,65 +9,10 @@
  * ภาพบน canvas เป็นฟังก์ชันของเวลาในแอนิเมชันการ์ด: FINAL BLOW ทำแอนิเมชันการ์ดช้าลง = ฉากนี้ช้าตามพอดี
  * แสงเรือง = ภาพที่วาดไว้ก่อน / รูปซ้อนหลายชั้น (ห้าม shadowBlur บน canvas เต็มจอ)
  */
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { FINISHER_MS, SAGITTO_MS as M } from '../finishers';
 import { flashScale, lightFx, shakeScale } from '../gfx';
-
-export interface FinisherHit {
-  x: number;
-  y: number;
-  anim: Animation;
-  /** เวลาในแอนิเมชันที่ศรถึงเป้า */
-  time: number;
-}
-
-interface Props {
-  /** ช่องของการ์ดบนสนาม (กลาง) + ขนาดตั้งตรง */
-  cx: number;
-  cy: number;
-  w: number;
-  h: number;
-  /** กลางเป้า */
-  target: { x: number; y: number };
-  delay: number;
-  startLying: boolean;
-  endLying: boolean;
-  /** สีเจ็มทั้งหมดของการโจมตี (hex) + ภาพ */
-  gems: { hex: string; img?: string }[];
-  /** สีของอิมาจินแต่ละฝั่ง (ไม่มี = ทอง) */
-  limbs: { left?: string; right?: string };
-  /** แสดงการ์ดบนสนามจนถึงคิว */
-  hidden: boolean;
-  onStart: (hit: FinisherHit) => void;
-  onSwap: () => void;
-  onDone: () => void;
-  children: ReactNode;
-}
-
-type Pt = [number, number];
-const TAU = Math.PI * 2;
-const clamp = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
-const ease = (v: number) => {
-  const x = clamp(v);
-  return x * x * (3 - 2 * x);
-};
-/** 0 → 1 ระหว่าง a → b */
-const seg = (t: number, a: number, b: number) => ease((t - a) / (b - a));
-const lin = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
-const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-const outCubic = (v: number) => 1 - (1 - clamp(v)) ** 3;
-/** เลยเป้าเล็กน้อยแล้วกลับ */
-const outBack = (v: number, s = 1.5) => {
-  const x = clamp(v) - 1;
-  return 1 + (s + 1) * x * x * x + s * x * x;
-};
-/** แรงกระตุก: พุ่งขึ้นเร็ว (สูงสุด 1 ที่ peak) แล้วคลาย */
-const kick = (t: number, peak: number) => (t <= 0 ? 0 : (t / peak) * Math.exp(1 - t / peak));
-/** เลขสุ่มคงที่ต่อดัชนี (ภาพเดิมทุกเฟรม) */
-const rnd = (i: number, k = 0) => {
-  const v = Math.sin(i * 127.1 + k * 311.7 + 17.3) * 43758.5453;
-  return v - Math.floor(v);
-};
+import { clamp, ease, glowSprite, kick, lin, mix, outBack, outCubic, rgbOf, rnd, seg, sprite, streakSprite, TAU, type FinisherProps, type Pt } from './finisherKit';
 
 /** กลุ่มดาวคนยิงธนู (ขวาง, หน้า) หน่วย = ครึ่งความยาวคันธนู · เรียงจากปลายซ้ายไปปลายขวาของคันธนูที่จะกลายเป็น */
 const STARS: Pt[] = [
@@ -91,24 +36,6 @@ const EXTRA: Pt[] = [
   [2, 4],
 ];
 
-const sprite = (w: number, h: number, paint: (g: CanvasRenderingContext2D) => void) => {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  paint(c.getContext('2d')!);
-  return c;
-};
-const glowSprite = (rgb: string, core = 0.16) =>
-  sprite(128, 128, (g) => {
-    const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    r.addColorStop(0, 'rgba(255,255,255,1)');
-    r.addColorStop(core, `rgba(${rgb},0.85)`);
-    r.addColorStop(0.42, `rgba(${rgb},0.24)`);
-    r.addColorStop(0.7, `rgba(${rgb},0.06)`);
-    r.addColorStop(1, `rgba(${rgb},0)`);
-    g.fillStyle = r;
-    g.fillRect(0, 0, 128, 128);
-  });
 /** ดาวแฉก: แฉกจางหายที่ปลาย (ขยายใหญ่ได้ไม่เห็นขอบภาพ) */
 const starSprite = () =>
   sprite(320, 320, (g) => {
@@ -137,28 +64,6 @@ const starSprite = () =>
       g.fill();
       g.restore();
     }
-  });
-/** เส้นแสงเรียวหัวสว่าง (หัวอยู่ขวา): เรืองนุ่มทั้งแนวขวางและท้าย */
-const streakSprite = (rgb: string) =>
-  sprite(256, 64, (g) => {
-    const im = g.createImageData(256, 64);
-    const [r, gr, b] = rgb.split(',').map(Number) as [number, number, number];
-    for (let y = 0; y < 64; y++)
-      for (let x = 0; x < 256; x++) {
-        const k = x / 255;
-        const env = Math.pow(k, 1.6) * ease((1 - k) / 0.07);
-        const v = (y - 31.5) / 32;
-        const wide = Math.exp(-((v / (0.12 + 0.24 * k)) ** 2)) * (1 - v * v);
-        const hot = Math.exp(-((v / (0.03 + 0.07 * k)) ** 2));
-        const o = (y * 256 + x) * 4;
-        const a = clamp((wide * 0.55 + hot * 0.75) * env);
-        const w = clamp(hot * env * 1.2);
-        im.data[o] = mix(r, 255, w);
-        im.data[o + 1] = mix(gr, 253, w);
-        im.data[o + 2] = mix(b, 235, w);
-        im.data[o + 3] = a * 255;
-      }
-    g.putImageData(im, 0, 0);
   });
 /** หัวศรพลังงาน: ใบแสงขอบคม ใจกลางขาวร้อน ขอบฟุ้งออกเป็นทอง (ปลายอยู่ขวาที่ x = HW-30) · ไม่มีเส้นขอบ */
 const HW = 420;
@@ -209,9 +114,7 @@ const headSprite = () =>
       }
     g.putImageData(im, 0, 0);
   });
-const rgbOf = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',');
-
-export function SagittoFinisher(p: Props) {
+export function SagittoFinisher(p: FinisherProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const auraRef = useRef<HTMLDivElement>(null);
   const darkRef = useRef<HTMLDivElement>(null);
@@ -294,7 +197,7 @@ export function SagittoFinisher(p: Props) {
       Array.from({ length: FR + 1 }, (_, i) => ({ transform: pose((i / FR) * END), opacity: 1 })),
       { duration: END, delay: p.delay, easing: 'linear', fill: p.hidden ? 'forwards' : 'both' },
     );
-    p.onStart({ x: target.x, y: target.y, anim, time: p.delay + M.hit });
+    p.onStart({ x: target.x, y: target.y, anim, time: p.delay + M.hit, dir: Math.atan2(u.y, u.x) });
 
     // กระดานขยับตามกล้อง (เบากว่าฉากหน้า = มีมิติ) · จบก่อนกระทบ ให้จอสั่นของ FINAL BLOW ทำต่อ
     const main = document.querySelector<HTMLElement>('main');
@@ -850,6 +753,7 @@ export function SagittoFinisher(p: Props) {
       <canvas ref={skyRef} className="pointer-events-none fixed inset-0 z-[41] h-full w-full" style={{ opacity: 0 }} />
       <div
         ref={cardRef}
+        data-ng-dom=""
         className="pointer-events-none fixed z-[42] rounded-lg"
         style={{ left: p.cx - p.w / 2, top: p.cy - p.h / 2, width: p.w, height: p.h, ...(p.hidden ? { opacity: 0 } : {}) }}
       >

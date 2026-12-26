@@ -7,7 +7,7 @@ import { isImagine, opponentOf, type GameState, type PlayerId } from '@bs/engine
 import { cardArt, cardThumb, cutinArt, GEM_IMG, IMG } from '../assets';
 import { pixiFxEnabled, preloadPixiFx } from './PixiFx';
 import { preloadThreeFx, threeDrawReveal, threeFxEnabled, threeFxReady, threePlayFlight, warmFaces } from './ThreeFx';
-import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_LEAD, CUTIN_MS, CUTIN_SCENE, CUTIN_SHATTER, CUTIN_SLAM, cutinLeadIn, castCards, fxSkippable, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, fieldScaleOf, GHOST_MS, elementGhostTimes, IMAGINE_POWER_MS, isFxBlocking, layoutRect, MILL_GHOST, millBreakAt, millDuration, millTiming, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
+import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_LEAD, CUTIN_MS, CUTIN_SCENE, CUTIN_SHATTER, CUTIN_SLAM, cutinLeadIn, cutInThemes, castCards, fxSkippable, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, fieldScaleOf, GHOST_MS, elementGhostTimes, IMAGINE_POWER_MS, isFxBlocking, layoutRect, MILL_GHOST, millBreakAt, millDuration, millTiming, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
 import { CardBack, CardFace } from './CardFace';
 import { useCardSheet } from './CardInspector';
 import { Icon } from './Icon';
@@ -16,8 +16,14 @@ import { usePrefs } from '../prefs';
 import { setSfxTimeScale, sfx } from '../sfx';
 import { setSlowRate } from '../slowClock';
 import { SagittoFinisher } from './SagittoFinisher';
+import type { FinisherHit } from './finisherKit';
+import { LifeTarget } from './LifeTarget';
+import { MagnaFinisher } from './MagnaFinisher';
+import { MagnaStar } from './MagnaStar';
+import { FINISHER_BLAST } from '../finishers';
 import { effects, flashScale, isNewGen, lightFx, shakeScale, shakeTarget } from '../gfx';
 import { CutIn3D, hasCutIn3D } from './newgen/CutIn3D';
+import { warmCutIn } from './newgen/cutinWarm';
 import { playBraveLink } from './newgen/BraveLink3D';
 import { BRAVE_DOCK, BRAVE_MS, braveMotion, type BraveMotion } from './newgen/bravePose';
 import { ELEMENT_DESTROY_READY, ELEMENT_FX_READY, ELEMENT_TINT, ElementFx, CardShatter } from './ElementFx';
@@ -1327,6 +1333,33 @@ export function FxLayer() {
   const fx = useGame((s) => s.fx);
   const dismiss = useGame((s) => s.dismissFx);
   const introDone = useGame((s) => s.introDone);
+  // แปล shader ของฉาก Cut-in ที่เกมนี้อาจเล่นไว้ก่อน ทีละธีม ตอนไม่มีฉากเล่น (แปลตอนฉากเริ่ม = ค้างครั้งแรกของแต่ละสี)
+  const gameKey = useGame((s) => Object.keys(s.state.cards).length > 0);
+  useEffect(() => {
+    if (!gameKey) return;
+    let stop = false;
+    const nap = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+    void (async () => {
+      await nap(1200);
+      const done = new Set<string>();
+      for (;;) {
+        while (!stop && (document.hidden || useGame.getState().fx.length > 0)) await nap(250);
+        if (stop) return;
+        const next = cutInThemes(useGame.getState().state, isNewGen()).find((x) => !done.has(x));
+        // ครบแล้ว: คอยดูเกมใหม่ (เด็คใหม่ = สีใหม่)
+        if (!next) {
+          await nap(4000);
+          continue;
+        }
+        done.add(next);
+        await warmCutIn(next);
+        await nap(200);
+      }
+    })();
+    return () => {
+      stop = true;
+    };
+  }, [gameKey]);
   const current = fx.find((f) => f.kind === 'banner' || f.kind === 'summon');
   const toasts = fx.filter((f): f is Extract<Fx, { kind: 'activate' }> => f.kind === 'activate').slice(0, 3);
   const floats = fx.filter((f): f is Extract<Fx, { kind: 'float' }> => f.kind === 'float');
@@ -4053,9 +4086,12 @@ function ChainDisplay({ fx, onDone }: { fx: Extract<Fx, { kind: 'chain' }>; onDo
 /** ตัวเลขดาเมจใหญ่กลางฝั่งที่เสียไลฟ์ + ช่อง Life กะพริบแดง (โจมตีตรง: รัศมีแตกกระจาย) */
 function Damage({ fx, onDone }: { fx: Extract<Fx, { kind: 'damage' }>; onDone: () => void }) {
   const [pos, setPos] = useState<{ x: number; y: number; textDy: number } | null>(null);
+  /** ท่าปิดเกมเฉพาะใบ: สีระเบิด + ระเบิดช้ากว่าจังหวะกระทบ (แม็กนาไมเซอร์: รอยฟันค้างก่อน) */
+  const blast = fx.finisher ? FINISHER_BLAST[fx.finisher] : ({ tone: 'normal', delay: 0 } as const);
+  const bd = blast.delay / 1000;
   useLayoutEffect(() => {
     let cancelWait = () => {};
-    if (fx.big || fx.lethal) warmBlast(!!fx.finisher);
+    if (fx.big || fx.lethal) warmBlast(blast.tone);
     const t = setTimeout(() => (cancelWait = fx.big ? whenChargeHits(fx.player, start) : (start(), () => {})), fx.delay);
     function start() {
       window.dispatchEvent(new CustomEvent(DAMAGE_SHOWN, { detail: fx.player }));
@@ -4065,7 +4101,13 @@ function Damage({ fx, onDone }: { fx: Extract<Fx, { kind: 'damage' }>; onDone: (
       const hit = directHits[fx.player];
       // ตัวเลข −N LIFE เลื่อนลงให้อยู่ในแผ่นสนาม (ระเบิดยังอยู่ที่จุดกระทบ)
       const lifeAt = fx.lethal && !fx.big ? lethalPoint(fx.player) : null;
-      if (fx.big && hit && performance.now() - hit.at < CHARGE_MS + 4000) setPos({ x: hit.x, y: hit.y, textDy: Math.max(0, mat.y + Math.min(95, mat.h / 2) - hit.y) - Math.max(0, hit.y - (mat.y + mat.h - Math.min(95, mat.h / 2))) });
+      if (fx.big && hit && performance.now() - hit.at < CHARGE_MS + 4000) {
+        // ดาวธุลีดับชีวา: เลื่อนตัวเลขไปทางกลางสนาม ไม่บังไลฟ์ที่กำลังถูกหลุมดำกลืน
+        // ท่าดาบก็เช่นกัน: ไม่ทับคอร์ที่ถูกฟันขาด
+        const far = fx.finisher === 'magnaStar' ? 0.2 : fx.finisher === 'magna' ? 0.23 : 0;
+        const aside = window.innerHeight * (hit.y < window.innerHeight / 2 ? far : -far);
+        setPos({ x: hit.x, y: hit.y, textDy: Math.max(0, mat.y + Math.min(95, mat.h / 2) - hit.y) - Math.max(0, hit.y - (mat.y + mat.h - Math.min(95, mat.h / 2))) + aside });
+      }
       // ไลฟ์หมดจากเอฟเฟกต์: ระเบิดที่จุดเดียวกับโจมตีตรง (ไม่ใช่กลางสนาม · เจ้าของโปรเจกต์กำหนด 86.7.5) · ตัวเลขเลื่อนเข้าแผ่นสนาม
       else if (lifeAt) setPos({ x: lifeAt.x, y: lifeAt.y, textDy: Math.max(0, mat.y + Math.min(95, mat.h / 2) - lifeAt.y) - Math.max(0, lifeAt.y - (mat.y + mat.h - Math.min(95, mat.h / 2))) });
       else setPos({ x: mat.x + mat.w / 2, y: mat.y + mat.h / 2, textDy: 0 });
@@ -4098,7 +4140,7 @@ function Damage({ fx, onDone }: { fx: Extract<Fx, { kind: 'damage' }>; onDone: (
           { duration: 900, easing: 'ease-out' },
         );
     }
-    const done = setTimeout(onDone, fx.delay + 1500 + (fx.lethal ? LETHAL_SLOW_EXTRA : 0));
+    const done = setTimeout(onDone, fx.delay + 1500 + blast.delay + (fx.lethal ? LETHAL_SLOW_EXTRA : 0));
     return () => {
       cancelWait();
       clearTimeout(t);
@@ -4121,12 +4163,12 @@ function Damage({ fx, onDone }: { fx: Extract<Fx, { kind: 'damage' }>; onDone: (
         {boom > 0 && (
           <>
             {/* ลูกระเบิดขาว → ชมพู → แดง (ท่าปิดเกมเฉพาะใบ: แกนทอง) · วงแหวนแดงขยายออก · เส้นแสงพุ่งรอบด้าน = ภาพที่วาดไว้ก่อน (blastSprites.tsx) */}
-            <BlastSprite part="sphere" gold={fx.finisher} style={{ width: `${boom * 0.9}rem`, height: `${boom * 0.9}rem`, translate: '-50% -50%', animation: `fx-dmg-sphere ${fx.lethal ? 1.3 : 0.9}s cubic-bezier(.15,.9,.3,1) both` }} />
+            <BlastSprite part="sphere" tone={blast.tone} style={{ width: `${boom * 0.9}rem`, height: `${boom * 0.9}rem`, translate: '-50% -50%', animation: `fx-dmg-sphere ${fx.lethal ? 1.3 : 0.9}s ${bd}s cubic-bezier(.15,.9,.3,1) ${bd ? 'forwards' : 'both'}`, ...(bd ? { opacity: 0 } : {}) }} />
             {(fx.lethal ? [0, 0.12, 0.24] : [0]).map((d) => (
-              <BlastSprite key={d} part="ring" style={{ width: `${boom * 0.8 * RING_SCALE}rem`, height: `${boom * 0.8 * RING_SCALE}rem`, translate: '-50% -50%', animation: `fx-dmg-ring ${fx.lethal ? 1.1 : 0.8}s ${d}s ease-out both` }} />
+              <BlastSprite key={d} part="ring" style={{ width: `${boom * 0.8 * RING_SCALE}rem`, height: `${boom * 0.8 * RING_SCALE}rem`, translate: '-50% -50%', animation: `fx-dmg-ring ${fx.lethal ? 1.1 : 0.8}s ${d + bd}s ease-out both` }} />
             ))}
             {/* fx-sunburst จัดกึ่งกลางด้วย transform ในคีย์เฟรมเอง (ไม่ต้องใส่ translate ซ้ำ) */}
-            <BlastSprite part="rays" gold={fx.finisher} style={{ width: `${boom}rem`, height: `${boom}rem`, animation: `fx-sunburst ${fx.lethal ? 1.4 : 1}s ease-out both` }} />
+            <BlastSprite part="rays" tone={blast.tone} style={{ width: `${boom}rem`, height: `${boom}rem`, animation: `fx-sunburst ${fx.lethal ? 1.4 : 1}s ${bd}s ease-out both` }} />
           </>
         )}
         <div className="absolute -translate-x-1/2 -translate-y-1/2 text-center" style={{ top: pos.textDy, animation: 'fx-damage 1.5s cubic-bezier(.2,.9,.3,1) both' }}>
@@ -4394,7 +4436,7 @@ function SmokeTrail({ follow, hex, from, until, size }: { follow: React.RefObjec
 const HIT_AT = CHARGE_HIT; // สัดส่วนเวลาที่ชนเป้าหมาย (ค่าเดียวกับ store)
 
 /** จุดที่ผู้โจมตีชนตอนโจมตีตรง (ต่อผู้เล่นที่ถูกตี) · Charge เขียนตอนเริ่ม Damage อ่านตอนระเบิด */
-const directHits: Partial<Record<PlayerId, { x: number; y: number; at: number; anim?: Animation; hitTime: number }>> = {};
+const directHits: Partial<Record<PlayerId, { x: number; y: number; at: number; anim?: Animation; hitTime: number; /** ท่าปิดเกมเฉพาะใบ: รอจนถึงจังหวะโดนจริง (ms) เครื่องช้าฉากเดินช้ากว่านาฬิกาได้มาก */ wait?: number }>> = {};
 
 /**
  * รอให้การ์ดที่โจมตีตรงถึงจุดกระทบจริง (ตามเวลาของแอนิเมชันการ์ด) แล้วค่อยเรียก cb
@@ -4420,7 +4462,7 @@ function whenChargeHits(player: PlayerId, cb: () => void): () => void {
   const t0 = performance.now();
   let raf = 0;
   const tick = () => {
-    if (Number(anim.currentTime ?? 0) >= h.hitTime || anim.playState !== 'running' || performance.now() - t0 > 400) cb();
+    if (Number(anim.currentTime ?? 0) >= h.hitTime || anim.playState !== 'running' || performance.now() - t0 > (h.wait ?? 400)) cb();
     else raf = requestAnimationFrame(tick);
   };
   tick();
@@ -4537,14 +4579,19 @@ function FinisherCharge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; o
     const st = useGame.getState().state;
     const card = st.cards[fx.cardId];
     const player = (typeof fx.target === 'string' ? /data-player-target="(p[12])"/.exec(fx.target)?.[1] : undefined) as PlayerId | undefined;
+    const point = player ? lethalPoint(player) : null;
+    const zone = player ? layoutRect(document.querySelector(`[data-life="${player}"]`)) : null;
     return {
       owner: card?.owner,
       onBoard: !!card && st.players[card.owner].field.includes(fx.cardId),
       player,
-      target: player ? lethalPoint(player) : null,
+      // เป้าเลื่อนเข้ามาในจอพอให้เห็นไลฟ์คอร์ + ระเบิดเต็มวง (จุดเดิมชิดขอบสนาม)
+      target: point && { x: point.x, y: Math.max(window.innerHeight * 0.11, Math.min(window.innerHeight * 0.89, point.y)) },
+      life: zone && { x: zone.x + zone.w / 2, y: zone.y + zone.h / 2 },
     };
   });
   const real = useRef<HTMLElement | null>(null);
+  const started = useRef<FinisherHit | null>(null);
   /** เบรฟไม่มาในฉาก (เจ้าของโปรเจกต์กำหนด): รออยู่ที่ช่องเดิมบนสนาม แม้การ์ดผู้รวมร่างถูกซ่อนไว้ */
   const showBoardCard = (show: boolean) => {
     if (!real.current) return;
@@ -4558,20 +4605,27 @@ function FinisherCharge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; o
   }, []);
   if (!init.target || !init.player) return null;
   const player = init.player;
+  const target = init.target;
+  const Scene = { magna: MagnaFinisher, magnaStar: MagnaStar, sagitto: SagittoFinisher }[fx.finisher!.id];
   return (
-    <SagittoFinisher
+    <>
+    <Scene
       cx={fx.from.x + fx.from.w / 2}
       cy={fx.from.y + fx.from.h / 2}
       w={fx.fromExhausted ? fx.from.h : fx.from.w}
       h={fx.fromExhausted ? fx.from.w : fx.from.h}
-      target={init.target}
+      target={target}
       delay={fx.delay}
       startLying={fx.fromExhausted || !!fx.startLying}
       endLying={fx.toExhausted}
       gems={(fx.gems ?? []).map((g) => ({ hex: COLOR_HEX[g] ?? '#facc15', img: GEM_IMG[g] }))}
       limbs={fx.finisher!.limbs}
+      hits={fx.finisher!.hits}
       hidden={init.onBoard}
-      onStart={(hit) => (directHits[player] = { x: hit.x, y: hit.y, at: performance.now() + hit.time, anim: hit.anim, hitTime: hit.time })}
+      onStart={(hit) => {
+        started.current = hit;
+        directHits[player] = { x: hit.x, y: hit.y, at: performance.now() + hit.time, anim: hit.anim, hitTime: hit.time, wait: 5000 };
+      }}
       onSwap={() => {
         real.current = init.onBoard ? document.querySelector<HTMLElement>(`[data-field-card="${fx.cardId}"]`) : null;
         showBoardCard(false);
@@ -4583,7 +4637,9 @@ function FinisherCharge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; o
           <CardFace def={db.get(fx.cardNo)} />
         </div>
       </Upside>
-    </SagittoFinisher>
+    </Scene>
+    <LifeTarget id={fx.finisher!.id} x={target.x} y={target.y} from={init.life ?? target} screen={window.innerHeight} count={fx.finisher!.life} soul={fx.finisher!.soulLife} hit={started} />
+    </>
   );
 }
 

@@ -74,6 +74,9 @@ import { waitingOf, grantedForHost, grantSources, isImagine, imagineOptions, gai
   negatedBy,
   staticSources,
   handImmune,
+  handUseBanned,
+  imagineSidesFor,
+  braveFitsHost,
   levelOf,
   extraBurstEvents,
   burstLifeAs,
@@ -124,7 +127,7 @@ import { shuffle } from './rng';
 import { teamHand, teamTrash } from './seats';
 import { allZones } from './seats';
 import { activeSeat, asSeat, itemSeat, normalizeSeats, ownField, ownerZones, seatOfCard, seatsOf, useSeat, zonesOf } from './seats';
-import { PLAYERS, opponentOf, type ChoicePick, type GameState, type PendingChoice, type PlayerId, type QueuedEffect, type Seat } from './types';
+import { PLAYERS, opponentOf, type ChoicePick, type BattleBanKind, type GameState, type PendingChoice, type PlayerId, type QueuedEffect, type Seat } from './types';
 import type { Ability, Color } from '@bs/cards';
 
 /**
@@ -676,7 +679,7 @@ function queueRightAfterCurrent(ctx: Ctx, fn: () => void): void {
 /** BS26 Trigger Counter: การ์ดในมือของผู้เล่นนี้ที่ใช้ตอบ U Trigger ที่ฮิตได้ (เมจิคต้องไม่ถูกห้ามใช้) */
 function triggerCounterCards(ctx: Ctx, player: PlayerId): string[] {
   const { s, db } = ctx;
-  if (s.battle?.noHandAll === player) return [];
+  if (handUseBanned(s, db, player, true)) return [];
   return handCards(s, player).filter((id) => {
     const def = db.get(s.cards[id]!.cardNo);
     if (!triggerCounterOf(ctx, id)) return false;
@@ -1830,7 +1833,7 @@ function flushBursts(ctx: Ctx): boolean {
     };
     // BS28 U Hand: การ์ดสีที่ระบุในมือที่เข้าเงื่อนไขเบิร์ส (เทิร์นละ 1 ครั้ง · ไม่รับผล "สั่งใช้เบิร์สไม่ได้")
     const uHandColors = (s.usedOncePerTurn ?? []).includes(`${player}:uhand`) ? [] : uHandColorsOf(s, ctx.db, player);
-    const handBursts = uHandColors.length === 0 || s.battle?.noHandAll === player ? [] : handCards(s, player).flatMap((id) => {
+    const handBursts = uHandColors.length === 0 || handUseBanned(s, ctx.db, player, true) ? [] : handCards(s, player).flatMap((id) => {
       const def = ctx.db.get(s.cards[id]!.cardNo);
       if (!def.colors.some((c) => uHandColors.includes(c))) return [];
       const hb = burstOf(def.cardNo);
@@ -2252,7 +2255,7 @@ function drainQueue(ctx: Ctx): void {
     }
     // เอฟเฟกต์ตอนประกาศโจมตีจบไปหนึ่งอัน (ยังมีอันอื่นรอ): Seal / เลเวลเปลี่ยน = "เมื่อโจมตี" ที่เพิ่งครบเงื่อนไขแทรกหน้าคิว (9-4-1-1)
     if (s.queue[0] && !s.queue[0].started && s.battle?.attackWindow && recheckAttackLevel(ctx, true)) continue;
-    const noHand = s.battle?.noHandAll;
+    const noHand = s.battle?.noHandAll && handUseBanned(s, ctx.db, s.battle.noHandAll, true) ? s.battle.noHandAll : undefined;
     const handBanned = noHand ? s.queue.filter((q) => !q.started && q.zone === 'hand' && q.controller === noHand && !(s.shownCards ?? []).includes(q.sourceId)) : [];
     if (handBanned.length > 0) {
       s.queue = s.queue.filter((q) => !handBanned.includes(q));
@@ -2410,6 +2413,12 @@ function startEffect(ctx: Ctx, item: QueuedEffect): void {
   const first = item.steps[0];
   if (item.batch !== undefined && item.source !== undefined && first?.do === 'chooseOne' && first.options.some((o) => o.steps.length === 0)) {
     item.announceOnUse = true;
+    return;
+  }
+  // การ์ดในมือที่ถามก่อนใช้แบบอื่น (มาจิกโรป = ถามจ่ายคอสต์ · แอคทีออน = ถามเลือกการ์ด): ยังไม่ประกาศจนกว่าจะเลือกใช้
+  // ไม่งั้นคู่แข่งเห็นการ์ดในมือทั้งที่เลือกไม่ใช้ / จ่ายไม่ไหว (ผู้เล่นรายงาน 86.15.2)
+  if (item.source !== undefined && (first?.do === 'payToUseCounter' || (first?.do === 'summonFromHand' && first.thisCard)) && handCards(ctx.s, item.controller).includes(item.sourceId)) {
+    if (first.do === 'summonFromHand') item.announceOnUse = true; // payToUseCounter ประกาศเองตอนจ่าย
     return;
   }
   emit(ctx, { type: 'effectResolving', player: item.controller, cardId: item.sourceId, source: item.source ?? null });
@@ -2740,6 +2749,28 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
   }
   const self = selfOf(ctx, item);
+  /** จดที่มาของการห้ามในการต่อสู้ (เรียกก่อนตั้งค่าห้าม · already = ถูกห้ามแบบเดียวกันอยู่แล้ว) · ดู battleBanActive */
+  const noteBan = (kind: BattleBanKind, already: boolean, cond?: Parameters<typeof conditionHolds>[2]): void => {
+    const battle = s.battle!;
+    const cur = battle.banFrom?.[kind];
+    if (already && !cur) return; // ห้ามจนจบการต่อสู้อยู่แล้ว
+    const srcDef = db.get(s.cards[item.sourceId]!.cardNo);
+    const text = item.source === undefined ? '' : ((srcDef.effects[item.source] as { text?: string } | undefined)?.text ?? '');
+    if (item.source === undefined || srcDef.type === 'magic' || /ในการต่อสู้(?:นี้|นั้น)/.test(text)) {
+      if (battle.banFrom) delete battle.banFrom[kind];
+      return;
+    }
+    const ally = srcDef.abilities.some((a) => a.kind === 'trigger' && a.source === item.source && (Array.isArray(a.on) ? a.on : [a.on]).some((e) => e.startsWith('ally')));
+    const entry = {
+      cardId: item.sourceId,
+      cardNo: srcDef.cardNo,
+      source: item.source,
+      fighter: ally ? (item.subjectId ?? item.sourceId) : (item.grantedHost ?? item.sourceId),
+      ...(item.grantedHost ? { host: item.grantedHost } : {}),
+      ...(cond ? { while: cond } : {}),
+    };
+    battle.banFrom = { ...battle.banFrom, [kind]: [...((already && cur) || []), entry] };
+  };
   const holds = (cond: Parameters<typeof conditionHolds>[2]): boolean => {
     // การ์ดที่ออกจากสนามไปแล้ว: ใช้สภาพ Soul Core ตอนเกิด trigger
     if (cond && 'soulOnSelf' in cond && item.soulSnapshot !== undefined) return item.soulSnapshot;
@@ -3288,8 +3319,14 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     case 'battleNoHandFlash':
-      if (s.battle) s.battle.noHandFlash = opp;
-      if (s.battle && step.all) s.battle.noHandAll = opp;
+      if (s.battle) {
+        noteBan('hand', s.battle.noHandFlash === opp, step.while);
+        s.battle.noHandFlash = opp;
+      }
+      if (s.battle && step.all) {
+        noteBan('handAll', s.battle.noHandAll === opp, step.while);
+        s.battle.noHandAll = opp;
+      }
       return;
 
     case 'battleStaysOnDestroy':
@@ -3298,10 +3335,10 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
 
     case 'useMagicFromHandFree': {
       // กติกา 14 ห้ามเมจิค: ร่ายเมจิคจากในมือ/นอกมือไม่ได้เลย (วัดอรุณ)
-      if (magicBanned(s, me)) return;
+      if (magicBanned(s, me, db)) return;
       const candidates = handPool(me, step).filter((id) => {
         const d = db.get(s.cards[id]!.cardNo);
-        return !magicBanned(s, me, db, d) && d.type === 'magic' && d.abilities.some((a) => a.kind === 'magic' && a.timing === 'flash');
+        return !magicBanned(s, me, db, d, !(s.shownCards ?? []).includes(id)) && d.type === 'magic' && d.abilities.some((a) => a.kind === 'magic' && a.timing === 'flash');
       });
       if (candidates.length === 0) return;
       ask(ctx, item, { kind: 'card', prompt: 'เลือกการ์ดเมจิคในมือที่จะใช้งานไม่จ่ายคอสต์ ([Flash])', candidates, optional: true, skipLabel: 'ไม่ใช้', step });
@@ -6762,6 +6799,12 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       return;
     }
 
+    case 'imagineSide': {
+      const brave = s.cards[step.braveId];
+      if (brave && s.cards[step.hostId]?.braves.includes(step.braveId)) brave.imagine = { [step.side]: step.hostId };
+      return;
+    }
+
     case 'imagineJoinApply': {
       const brave = s.cards[step.braveId];
       const host = s.cards[step.hostId];
@@ -6828,7 +6871,10 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       return;
 
     case 'battleNoBurst':
-      if (s.battle && holds(step.if)) s.battle.noBurst = opp;
+      if (s.battle && holds(step.if)) {
+        noteBan('burst', s.battle.noBurst === opp);
+        s.battle.noBurst = opp;
+      }
       return;
 
     case 'opponentNexusCoresToTrash':
@@ -7975,7 +8021,11 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       return;
 
     case 'opponentMagicBanThisBattle':
-      if (s.battle) s.battle.magicBan = { player: opp, filter: step.filter };
+      if (s.battle) {
+        const mb = s.battle.magicBan;
+        noteBan('magic', !!mb && mb.player === opp && JSON.stringify(mb.filter) === JSON.stringify(step.filter));
+        s.battle.magicBan = { player: opp, filter: step.filter };
+      }
       return;
 
     case 'blockExhaustedThisTurn': {
@@ -9581,13 +9631,30 @@ function moveTrashCores(ctx: Ctx, player: PlayerId, cardId: string, n: number): 
  * (เดิม ask() ตัดตัวเลือกทิ้งจนว่าง = step braveOrSpirit หายไปทั้งข้อ รวมทางเลือก "ลงสนามเป็นสปิริต" → การ์ดเบิร์สหายไปจากเกม)
  */
 function braveHostsFor(ctx: Ctx, player: PlayerId, braveId: string, sourceId?: string): string[] {
-  const braveDef = ctx.db.get(ctx.s.cards[braveId]!.cardNo);
   return ctx.s.players[player].field.filter(
     (id) =>
-      braveFits(braveDef, ctx.db.get(ctx.s.cards[id]!.cardNo), { state: ctx.s, db: ctx.db, hostId: id, braveId }) &&
+      braveFitsHost(ctx.s, ctx.db, braveId, id) &&
       braveRoom(ctx.s, ctx.db, id, braveId) &&
       (!sourceId || !namedOnlyBlocker(ctx.s, ctx.db, sourceId, id)),
   );
+}
+
+/**
+ * อิมาจินเบรฟที่เอฟเฟกต์เพิ่งนำมารวมร่างกับ hostId: เข้าเงื่อนไขได้ทั้งสองฝั่ง = ถามผู้เล่นว่าฝั่งไหน (ก่อนเอฟเฟกต์อื่น · ผู้เล่นขอ 86.15.2)
+ * ฝั่งเดียว / อีกฝั่งมีผู้รวมร่างอยู่แล้ว = normalizeImagine จัดให้
+ */
+function askImagineSide(ctx: Ctx, item: QueuedEffect | undefined, braveId: string, hostId: string): void {
+  const { s, db } = ctx;
+  if (!item || !isImagine(db.get(s.cards[braveId]!.cardNo))) return;
+  if (PLAYERS.some((p) => s.players[p].field.some((id) => id !== hostId && s.cards[id]!.braves.includes(braveId)))) return;
+  const sides = imagineSidesFor(s, db, braveId, hostId);
+  if (sides.length < 2) return;
+  const name = db.get(s.cards[hostId]!.cardNo).name;
+  item.steps.unshift({
+    do: 'chooseOne',
+    prompt: `${db.get(s.cards[braveId]!.cardNo).name}: เลือกฝั่งที่จะรวมร่าง`,
+    options: sides.map((side) => ({ label: `รวมร่างกับ ${name} ${side === 'right' ? '[รวมร่างขวา]' : '[รวมร่างซ้าย]'}`, steps: [{ do: 'imagineSide', braveId, hostId, side }] })),
+  });
 }
 
 /** Core ที่ผู้เล่นใช้วางได้: ในรีเสิร์ฟ บนการ์ดในสนามของตัวเอง และบนการ์ดของตัวเองที่รอออกจากสนาม (locateCore) */
@@ -9765,6 +9832,7 @@ function braveOntoDirect(ctx: Ctx, item: QueuedEffect, player: PlayerId, braveId
     item.chosenId = hostId;
     item.steps.unshift(...then);
   }
+  askImagineSide(ctx, item, braveId, hostId);
 }
 
 /** วางการ์ดลงสนามพร้อม Core (อัญเชิญไม่จ่ายคอสต์ / Brave ที่อยู่ต่อ) แล้วยิง trigger "ถูกอัญเชิญ" */
@@ -10023,6 +10091,7 @@ function multiSummon(ctx: Ctx, player: PlayerId, choice: Extract<PendingChoice, 
   checkDepletion(ctx);
   const batch = newBatch(ctx);
   const cur = s.queue[0];
+  for (const pk of [...picks].reverse()) if (pk.braveOnto && s.cards[pk.braveOnto]?.braves.includes(pk.cardId)) askImagineSide(ctx, cur, pk.cardId, pk.braveOnto);
   for (const id of summoned.filter((x) => s.players[player].field.includes(x) || braveHostOf(s, x)))
     queueSummonTriggers(ctx, id, batch, {
       from,
@@ -11017,6 +11086,10 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       break;
     }
     case 'summonFromHand': {
+      if (cur.announceOnUse) {
+        cur.announceOnUse = undefined;
+        emit(ctx, { type: 'effectResolving', player: cur.controller, cardId: cur.sourceId, source: cur.source ?? null });
+      }
       const def = ctx.db.get(s.cards[pick]!.cardNo);
       const full = step.fullReductionIf && conditionHoldsFor(ctx, cur, step.fullReductionIf);
       const reduce = Object.values(def.reduction).reduce<number>((n, v) => n + (v ?? 0), 0);
@@ -11309,6 +11382,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       emit(ctx, { type: 'summoned', player, cardId: step.cardId, paid: 0, from });
       emit(ctx, { type: 'braved', cardId: step.cardId, hostId: pick });
       queueSummonTriggers(ctx, step.cardId, newBatch(ctx), { from, bySource: cur.sourceId, level: braveSummonLevel(ctx, step.cardId) });
+      askImagineSide(ctx, cur, step.cardId, pick);
       break;
     }
     case 'toDeckTop': {
@@ -11795,6 +11869,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       emit(ctx, { type: 'braved', cardId: braveId, hostId: pick });
       cur.chosenId = pick;
       if (step.then) cur.steps.unshift(...step.then);
+      askImagineSide(ctx, cur, braveId, pick);
       break;
     }
     case 'imagineJoin':

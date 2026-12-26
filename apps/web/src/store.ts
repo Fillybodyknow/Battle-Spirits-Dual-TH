@@ -1,4 +1,4 @@
-import { FINISHER_MS, finisherOf, SAGITTO_MS, type FinisherId } from './finishers';
+import { burnFinisherOf, FINISHER_MS, finisherOf, MAGNA_MS, SAGITTO_MS, STAR_MS, type FinisherId } from './finishers';
 import * as i18n from './i18n';
 import { cardName as shownName, effectText as cardEffectText } from './i18n/cards';
 import { create } from 'zustand';
@@ -62,6 +62,8 @@ import {
   effectSummonTax,
   payableCost,
   magicBanned,
+  handUseBanned,
+  braveFitsHost,
   magicBurstTax,
   createGame,
   isSpiritLike,
@@ -319,7 +321,7 @@ function responseOptionsRaw(s: GameState, player: PlayerId): ResponseOptions {
     return (
       handMagicTimings(s, id).includes('flash') &&
       // วัดอรุณ: ในเทิร์นนี้ใช้งานการ์ดเมจิคไม่ได้
-      !magicBanned(s, player, db, def) &&
+      !magicBanned(s, player, db, def, !(s.shownCards ?? []).includes(id)) &&
       // คอสต์ในมือ (ทริคสเตอร์ -1) + จ่ายเพิ่ม (จินเบร์) ตรงกับที่ engine เรียกเก็บตอนใช้จริง
       (payableCost(s, db, player, def, baseCost(s, db, id)) + magicBurstTax(s, db, player).amount <= cores || !!handFreeCostSource(s, db, player, id)) &&
       !magicUsedUp(s, db, player, def.cardNo, 'flash')
@@ -332,7 +334,7 @@ function responseOptionsRaw(s: GameState, player: PlayerId): ResponseOptions {
       own.some((o) => o !== id && isSpiritLike(db.get(s.cards[o]!.cardNo)) && s.cards[o]!.cores.length > 0 && !coreTakeLock(s, db, o)),
   );
   // ดีไวน์เชน: ในการต่อสู้นี้ใช้การ์ดในมือในช่วง Flash ไม่ได้
-  const noHand = s.battle?.noHandFlash === player;
+  const noHand = handUseBanned(s, db, player);
   const quick = noHand ? [] : p.hand.filter((id) => canQuickSummon(s, id));
   // BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: Flash ที่ใช้จากการ์ดในมือ (activated zone 'hand')
   const activate = [...own, ...(noHand ? [] : handCards(s, player))].filter((id) => activatableAbilities(s, db, player, id).length > 0);
@@ -397,13 +399,15 @@ function attackStyle(s: GameState, attackerId: string): { element: AttackElement
  * "เจ็มกลายเป็น…" เช่น Six Heaven Rush ของก็อด-เซคส์ -รูปแบบจุดจบ- = 6 สี, เจ็มเป็น 0)
  * (เจ้าของโปรเจกต์แจ้ง 86.14.2: Six Heaven Rush โจมตีเป็น 6 เจ็ม แต่แอนิเมชันลอยไปแค่เจ็มเดียว · เดิมนับแค่เจ็มที่พิมพ์บนการ์ด/เบรฟ/เจ็มเพิ่ม)
  */
+const soulInLife = (s: GameState, p: PlayerId) => s.players[p].life.some((c) => s.cores[c]?.isSoul);
 /** ท่าปิดเกมเฉพาะใบ: ไลฟ์หมดเพราะการโจมตีนี้เอง (ไม่มีไลฟ์ลดด้วยเอฟเฟกต์ต่อจากนั้น) แล้วจบเกม */
-function finisherFor(prev: GameState, events: GameEvent[], attackerId: string, defender: PlayerId): { finisher?: { id: FinisherId; limbs: { left?: string; right?: string } } } {
+function finisherFor(prev: GameState, events: GameEvent[], attackerId: string, defender: PlayerId): { finisher?: { id: FinisherId; limbs: { left?: string; right?: string }; life: number; soulLife: boolean } } {
   const host = prev.cards[attackerId];
   const id = host && finisherOf(db.get(host.cardNo).name);
   if (!id || !events.some((e) => e.type === 'gameOver' && e.reason === 'lifeZero' && e.winner !== defender)) return {};
   const lost = events.filter((e): e is Extract<GameEvent, { type: 'lifeLost' }> => e.type === 'lifeLost' && e.player === defender && e.amount > 0);
-  if (!lost[lost.length - 1]?.attack) return {};
+  const end = lost[lost.length - 1];
+  if (!end?.attack) return {};
   const limbs: { left?: string; right?: string } = {};
   for (const b of host.braves) {
     const im = prev.cards[b];
@@ -411,7 +415,28 @@ function finisherFor(prev: GameState, events: GameEvent[], attackerId: string, d
     const side = imagineSide(prev, b, attackerId);
     if (side) limbs[side] = POWER_HEX[db.get(im.cardNo).colors[0] ?? 'yellow'] ?? '#facc15';
   }
-  return { finisher: { id, limbs } };
+  return { finisher: { id, limbs, life: end.amount, soulLife: soulInLife(prev, defender) } };
+}
+
+/**
+ * ท่าปิดเกมด้วยเอฟเฟกต์: ไลฟ์ที่หายใน event ลำดับ idx คือเม็ดสุดท้าย และต้นเหตุ = เอฟเฟกต์ของการ์ดที่มีท่า ซึ่งยังอยู่บนสนาม
+ * อ่านต้นเหตุจาก log (เอฟเฟกต์อาจเริ่มตั้งแต่ action ก่อน: รอผู้เล่นเลือกเป้าถอดคอร์)
+ */
+function burnFinisherFor(s: GameState, events: GameEvent[], idx: number): { cardId: string; id: FinisherId; hits: number } | null {
+  const e = events[idx]!;
+  if (e.type !== 'lifeLost' || e.attack) return null;
+  if (!events.some((x) => x.type === 'gameOver' && x.reason === 'lifeZero' && x.winner !== e.player)) return null;
+  if (events.some((x, i) => i > idx && x.type === 'lifeLost' && x.player === e.player && x.amount > 0)) return null;
+  let hits = 0;
+  for (let i = s.log.length - events.length + idx; i >= 0; i--) {
+    const x = s.log[i]!;
+    if (x.type === 'uTrigger' && x.hit) hits++;
+    if (x.type !== 'effectResolving') continue;
+    const card = s.cards[x.cardId];
+    const id = card && card.owner !== e.player && s.players[card.owner].field.includes(x.cardId) ? burnFinisherOf(db.get(card.cardNo).name) : undefined;
+    return id ? { cardId: x.cardId, id, hits } : null;
+  }
+  return null;
 }
 
 function attackGemColors(prev: GameState, attackerId: string): string[] {
@@ -570,9 +595,7 @@ export function multiHosts(s: GameState, m: MultiPlan | null, braveId: string): 
   if (def.type !== 'brave') return [];
   const taken = new Set(Object.entries(m.plans).flatMap(([id, p]) => (id !== braveId && 'host' in p ? [p.host] : [])));
   return s.players[c.player].field.filter((id) => {
-    const card = s.cards[id]!;
-    const d = db.get(card.cardNo);
-    return braveFits(def, d, { state: s, db, hostId: id, braveId }) && braveRoom(s, db, id, braveId) && !taken.has(id);
+    return braveFitsHost(s, db, braveId, id) && braveRoom(s, db, id, braveId) && !taken.has(id);
   });
 }
 
@@ -760,7 +783,7 @@ export type Fx =
       noDim?: boolean;
     }
   /** FINAL BLOW: จังหวะที่ Life เป็น 0 (สโลว์โมชัน แสงวาบ รอยฟัน ฝั่งที่แพ้ร้าว) */
-  | { id: number; kind: 'finalBlow'; loser: PlayerId; winner: PlayerId; delay: number; /** ไลฟ์หมดเพราะโจมตีตรง (มีจุดชน) · ไม่ใช่ = เอฟเฟกต์ → ฉากอยู่ที่ช่อง Life ของคนแพ้ */ direct?: boolean; /** ท่าปิดเกมเฉพาะใบ: ไม่มีรอยฟัน / เส้นความเร็ว / แสงขาวเต็มจอ */ finisher?: boolean }
+  | { id: number; kind: 'finalBlow'; loser: PlayerId; winner: PlayerId; delay: number; /** ไลฟ์หมดเพราะโจมตีตรง (มีจุดชน) · ไม่ใช่ = เอฟเฟกต์ → ฉากอยู่ที่ช่อง Life ของคนแพ้ */ direct?: boolean; /** ท่าปิดเกมเฉพาะใบ: ไม่มีรอยฟัน / เส้นความเร็ว / แสงขาวเต็มจอ */ finisher?: FinisherId }
   /**
    * แถบ "Final Blow !" สองข้างจอ: ประกาศโจมตีที่ถ้าไม่ถูกป้องกัน Life ของคู่แข่งจะเป็น 0 (นับเฉพาะความเสียหายจากการโจมตี)
    * ค้างไว้จนการต่อสู้นี้จบ (ถูกป้องกัน / ชนเข้า Life / ฉาก FINAL BLOW เล่นจบ)
@@ -885,7 +908,7 @@ export type Fx =
   | { id: number; kind: 'negate'; cardId: string; bySource?: string; delay: number; duration: number }
   /** ตัวเลขดาเมจใหญ่กลางฝั่งที่เสียไลฟ์ (big = โดนโจมตีตรง มีรัศมีแตกกระจาย) */
   /** big = โจมตีตรงเข้า Life (ระเบิด) · lethal = ครั้งที่ทำให้ Life หมด (ระเบิดใหญ่มาก ไม่ว่าจากการโจมตีหรือเอฟเฟกต์) */
-  | { id: number; kind: 'damage'; player: PlayerId; amount: number; big: boolean; lethal?: boolean; /** ท่าปิดเกมเฉพาะใบวาดระเบิดเอง: เหลือแค่ตัวเลข (โทนทอง) */ finisher?: boolean; delay: number }
+  | { id: number; kind: 'damage'; player: PlayerId; amount: number; big: boolean; lethal?: boolean; /** ท่าปิดเกมเฉพาะใบ: โทนระเบิด + จังหวะตาม FINISHER_BLAST */ finisher?: FinisherId; delay: number }
   | { id: number; kind: 'float'; anchor: string; text: string; tone: 'bad' | 'good'; delay?: number; /** เสียงแทนเสียงประจำ tone */ sound?: SfxName }
   /**
    * การ์ดบินจากจุดหนึ่งไปอีกจุด: from = ตำแหน่งที่จับไว้ก่อน action (หรือ selector), to = selector ปลายทาง หรือ 'center'
@@ -963,7 +986,7 @@ export type Fx =
       /** ผู้ป้องกันถูกทำลายจากการชน (Big = ภาพการ์ดถูกทำลายเฉพาะธาตุ) */
       kill?: boolean;
       /** ท่าปิดเกมเฉพาะใบ (finishers.ts) แทนท่าพุ่งชน · limbs = สีอิมาจินที่รวมร่างแต่ละฝั่ง */
-      finisher?: { id: FinisherId; limbs: { left?: string; right?: string } };
+      finisher?: { id: FinisherId; limbs: { left?: string; right?: string }; hits?: number; /** ไลฟ์ที่เหลือก่อนโดน (เป้าของฉาก: LifeTarget) */ life: number; soulLife: boolean };
       delay: number;
     }
   /**
@@ -1330,6 +1353,22 @@ let cutInMode: CutInMode = (() => {
     return 'always';
   }
 })();
+
+/** ธีมฉากเต็มจอที่เกมนี้อาจเล่น (สีของการ์ด X-Rare ขึ้นไป + เวที On Stage ในเด็คทั้งสองฝ่าย): ใช้แปล shader ไว้ก่อน (newgen/cutinWarm.ts) */
+export function cutInThemes(s: GameState, stage3D: boolean): string[] {
+  const out = new Set<string>();
+  const THEME: Partial<Record<string, string>> = { red: 'fire', blue: 'water', purple: 'dark', green: 'wind', white: 'ice', yellow: 'holy' };
+  for (const no of new Set(Object.values(s.cards).map((c) => c.cardNo))) {
+    const def = db.get(no);
+    const stage = def.abilities.some((a) => a.kind === 'onStage');
+    const cut = cutInMode !== 'off' && (rarityOf(def.rarity)?.rank ?? 0) >= 5 && def.type !== 'magic';
+    if (stage && (stage3D || cutInMode !== 'off')) out.add('idol').add('onstage');
+    if (!cut) continue;
+    const th = def.family.includes('ดีว่า') ? 'idol' : THEME[def.colors[0] ?? 'red'];
+    if (th) out.add(th);
+  }
+  return [...out];
+}
 
 /** ควรเล่น cut-in ให้การอัญเชิญนี้ไหม (first: ดูจาก log ว่าการ์ดชนิดนี้เคยลงสนามมาก่อนในเกมนี้หรือยัง) */
 function wantCutIn(s: GameState, events: GameEvent[], e: GameEvent, cardNo: string): boolean {
@@ -2148,18 +2187,43 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
       }
       case 'lifeLost':
         if (e.amount > 0) {
+          const burnAt = events.indexOf(e);
+          const burn: ReturnType<typeof burnFinisherFor> = hitAt === null ? burnFinisherFor(s, events, burnAt) : null;
+          const burnFrom = burn && rects[`field:${burn.cardId}`];
+          if (burn && burnFrom) {
+            // ท่าปิดเกมด้วยเอฟเฟกต์ (แม็กนาไมเซอร์ Double Hit): ฉากของการ์ดต้นเหตุยิงใส่ไลฟ์ แทนตัวเลขลดไลฟ์เฉย ๆ
+            const was = prev.cards[burn.cardId]?.state === 'exhausted';
+            const landAt: number = t + FINISHER_MS[burn.id].hit;
+            hitAt = landAt;
+            out.push({
+              kind: 'charge',
+              cardId: burn.cardId,
+              cardNo: s.cards[burn.cardId]!.cardNo,
+              from: burnFrom,
+              target: `[data-player-target="${e.player}"]`,
+              fromExhausted: was,
+              ...(!was && exhaustedAt(burn.cardId, burnAt) ? { startLying: true } : {}),
+              toExhausted: s.cards[burn.cardId]!.state === 'exhausted',
+              dies: false,
+              finisher: { id: burn.id, limbs: {}, hits: burn.hits, life: e.amount, soulLife: soulInLife(prev, e.player) },
+              delay: t,
+            });
+            out.push({ kind: 'damage', player: e.player, amount: e.amount, big: true, delay: landAt, finisher: burn.id });
+            t = landAt + 250;
+            break;
+          }
           const direct = !!charge && e.player === defender && blockers.length === 0;
           // เสีย Life จากการโจมตีเอง = จังหวะชน, จากเอฟเฟกต์ที่ทำงานทีหลัง (เช่น ส่งไลฟ์ลงรีเสิร์ฟ) = ตามคิวเอฟเฟกต์
           // ไม่ถูกป้องกัน: นับเป็นจังหวะชนเฉพาะไลฟ์ที่หายเพราะการโจมตีจริง (เอฟเฟกต์ "เมื่อโจมตี" ส่งไลฟ์ เช่น มิสึรุกิ = ตามคิวเอฟเฟกต์)
           const fromBattle = e.player === defender && !effectAfterHit && (blockers.length > 0 || !!e.attack);
-          const hitAt = at(fromBattle);
-          out.push({ kind: 'damage', player: e.player, amount: e.amount, big: direct && fromBattle, delay: hitAt, ...(direct && fromBattle && charge?.kind === 'charge' && charge.finisher ? { finisher: true } : {}) });
+          const lossAt = at(fromBattle);
+          out.push({ kind: 'damage', player: e.player, amount: e.amount, big: direct && fromBattle, delay: lossAt, ...(direct && fromBattle && charge?.kind === 'charge' && charge.finisher ? { finisher: charge.finisher.id } : {}) });
           // กติกา 16: โซลคอร์หลุดจากไลฟ์ = Seal สลาย (เทียบ state ก่อน/หลัง · ครั้งเดียวต่อ action)
           const soulIn = (st: GameState) => st.players[e.player].life.some((c) => st.cores[c]?.isSoul);
           if (!unsealShown.has(e.player) && soulIn(prev) && !soulIn(s)) {
             unsealShown.add(e.player);
-            out.push({ kind: 'idol', variant: 'unseal', lifeOf: e.player, delay: hitAt + 250, duration: T.unseal });
-            out.push({ kind: 'float', anchor: `[data-life="${e.player}"]`, text: i18n.t('Seal สลาย'), tone: 'bad', delay: hitAt + 450 });
+            out.push({ kind: 'idol', variant: 'unseal', lifeOf: e.player, delay: lossAt + 250, duration: T.unseal });
+            out.push({ kind: 'float', anchor: `[data-life="${e.player}"]`, text: i18n.t('Seal สลาย'), tone: 'bad', delay: lossAt + 450 });
           }
           if (!fromBattle) t += 700;
         }
@@ -2520,7 +2584,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           const hit = [...out].reverse().find((f): f is Extract<FxInput, { kind: 'damage' }> => f.kind === 'damage' && f.player === loser);
           const fb = hit?.delay ?? end;
           if (hit) hit.lethal = true;
-          out.push({ kind: 'finalBlow', loser, winner: e.winner, delay: fb, direct: !!hit?.big, ...(hit?.finisher ? { finisher: true } : {}) });
+          out.push({ kind: 'finalBlow', loser, winner: e.winner, delay: fb, direct: !!hit?.big, ...(hit?.finisher ? { finisher: hit.finisher } : {}) });
           at = Math.max(end + 300, fb + T.finalBlow);
         }
         out.push({ kind: 'result', winner: e.winner, reason: e.reason, delay: at });
@@ -3196,7 +3260,8 @@ export function playFxSounds(list: Fx[]) {
         sfx('shatter', f.delay + LETHAL_RELEASE - 80);
         sfx('bigdamage', f.delay + LETHAL_RELEASE);
         sfx('burst', f.delay + LETHAL_RELEASE + 40);
-        if (f.finisher) sfx('sagittoNova', f.delay + LETHAL_RELEASE - 120);
+        if (f.finisher === 'magna' || f.finisher === 'magnaStar') sfx('gateOpen', f.delay + LETHAL_RELEASE - 60);
+        else if (f.finisher) sfx('sagittoNova', f.delay + LETHAL_RELEASE - 120);
         break;
       case 'idol':
         // Soul Drive: พลังรวม → บีบ (ล็อก) → แตก (กระจก + ระเบิด) → ป้ายกระแทก
@@ -3350,6 +3415,44 @@ export function playFxSounds(list: Fx[]) {
         sfx('swish', f.delay + 260);
         break;
       case 'charge': {
+        if (f.finisher?.id === 'magna') {
+          // ดาบเดียวคืนธุลี: เสียงหนักที่มีอยู่ทั้งหมด (ห้ามกริ่ง/โน้ตใส) · hush → release เงียบสนิท · gateOpen ตอนระเบิดอยู่ใน finalBlow
+          const M = MAGNA_MS;
+          sfx('gateDrone', f.delay, { stopAt: M.hush / 1000, gain: 0.45 });
+          M.seals.forEach((at, i) => {
+            sfx('impact', f.delay + at, { gain: 0.6 + i * 0.25 });
+            sfx('chainLockHeavy', f.delay + at - 40, { gain: 0.45 + i * 0.25 });
+          });
+          sfx('gateGrind', f.delay + M.shatter - 60);
+          sfx('attackDarkBig', f.delay + M.hush - 960, { offset: 0.5, stopAt: 1.46, gain: 1 }); // เฉพาะช่วงรวมพลัง (ก่อนเสียงระเบิดในไฟล์ 1.5)
+          // ชีพจรชาร์จ 3 จังหวะ หนักขึ้นเรื่อย ๆ
+          M.pulses.forEach((at, i) => sfx('impact', f.delay + at, { gain: 0.4 + i * 0.2 }));
+          // พุ่งตัว → ดาบเร็วสุด → คมดาบโดนไลฟ์ (M.hit)
+          sfx('swish', f.delay + M.release - 20);
+          sfx('whoosh', f.delay + M.release + 40);
+          sfx('fieldCrumble', f.delay + M.hit - 180, { gain: 0.6, stopAt: 0.7 });
+          sfxHit('soulClash', f.delay + M.hit, { gain: 0.85 });
+          sfxHit('directAttack', f.delay + M.hit, { gain: 0.9 });
+          sfxHit('sagittoHit', f.delay + M.hit);
+          break;
+        }
+        if (f.finisher?.id === 'magnaStar') {
+          // ดาวธุลีดับชีวา: ดาบปักหนัก → เสียงดูด/บดหิน → เงียบ (hush → release) → ยิง · เสียงหนักที่มีอยู่ทั้งหมด
+          const M = STAR_MS;
+          sfx('gateDrone', f.delay, { stopAt: M.hush / 1000, gain: 0.45 });
+          sfx('swish', f.delay + M.plant - 200);
+          sfx('impact', f.delay + M.plant);
+          sfx('chainLockHeavy', f.delay + M.plant - 40, { gain: 0.9 });
+          sfx('gateGrind', f.delay + M.cores[0]);
+          M.pulses.forEach((at, i) => sfx('impact', f.delay + at, { gain: 0.4 + i * 0.2 }));
+          sfx('attackDarkBig', f.delay + M.hush - 960, { offset: 0.5, stopAt: 1.46, gain: 1 });
+          sfx('whoosh', f.delay + M.release - 20);
+          sfx('burst', f.delay + M.release);
+          sfx('fieldCrumble', f.delay + M.release, { gain: 0.6, stopAt: 0.7 });
+          sfxHit('directAttack', f.delay + M.hit, { gain: 0.9 });
+          sfxHit('sagittoHit', f.delay + M.hit);
+          break;
+        }
         if (f.finisher) {
           // ศรปิดดาราจักร: เสียงง้างตัดจบที่ freeze · ช่วงกลั้นหายใจ (freeze → release) เงียบ · sagittoNova อยู่ใน finalBlow
           // ตัวหลัก = เสียงหนักที่มีอยู่แล้ว (เจ้าของโปรเจกต์ทักว่าชุดเดิมฟังตลก: Rise เป็นกริ่ง 3 โน้ต · Draw / Shot แหลมบางไม่มีเบส)

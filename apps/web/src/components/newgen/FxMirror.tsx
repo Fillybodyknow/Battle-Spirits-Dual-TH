@@ -297,7 +297,7 @@ export function NewGenFxMirror() {
       for (const img of document.querySelectorAll<HTMLImageElement>(
         "[data-ng-fx] img[data-ng-img]",
       )) {
-        if (img.closest("[data-mat]")) continue;
+        if (img.closest("[data-mat], [data-ng-dom]")) continue; // data-ng-dom = การ์ดที่พุ่งเร็วมาก (ท่าปิดเกม): ภาพ WebGL ตามกรอบ DOM ไม่ทัน เห็นพื้นดำ → DOM วาดเอง
         const face =
           (img.closest("[data-ng-face]") as HTMLElement | null) ?? null;
         if (!face || face.offsetWidth === 0) continue;

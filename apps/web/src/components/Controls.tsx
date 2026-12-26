@@ -162,6 +162,26 @@ function optionCard(state: GameState, step: unknown, i: number): string | undefi
   return undefined;
 }
 
+/** การ์ดคว่ำที่ผู้ชมจอนี้ไม่ควรเห็น: ในมือ (ยกเว้นนอกมือ) · เบิร์สที่เซ็ท · เด็ค */
+function faceDownToMe(state: GameState, id: string): boolean {
+  const c = state.cards[id];
+  if (!c || !hiddenFrom(useGame.getState(), c.owner) || (state.shownCards ?? []).includes(id)) return false;
+  const p = state.players[c.owner];
+  return [p, ...(p.partner ? [p.partner] : [])].some((z) => z.hand.includes(id) || z.burst === id || z.deck.includes(id));
+}
+/** คำถามของคู่แข่งที่บอกข้อความแล้วเท่ากับเปิดเผยการ์ดในมือ/เบิร์สของเขา (ผู้เล่นเสนอ 2026-12-26) */
+function secretChoice(state: GameState): boolean {
+  const c = state.choice;
+  if (!c || !hiddenFrom(useGame.getState(), c.player)) return false;
+  if (faceDownToMe(state, c.sourceId) || kagemushaChoice(state) || burstUseChoice(state)) return true;
+  // คำถามจากการ์ดที่เปิดอยู่ แต่ข้อความมีชื่อการ์ดคว่ำของเขา ("จ่ายคอสต์ N เพื่ออัญเชิญ X?") · เอฟเฟกต์ที่รอเรียงลำดับมีการ์ดในมืออยู่ด้วย
+  if (c.kind === 'order' && c.effects.some((e) => faceDownToMe(state, e.sourceId))) return true;
+  const pl = state.players[c.player];
+  const zones = [pl, ...(pl.partner ? [pl.partner] : [])];
+  if (zones.some((z) => [...z.hand, ...(z.burst ? [z.burst] : [])].some((id) => faceDownToMe(state, id) && c.prompt.includes(db.get(state.cards[id]!.cardNo).name)))) return true;
+  return c.kind === 'option' && c.step.do === 'chooseOne' && c.step.options.some((o) => o.steps.some((st) => st.do === 'triggerCounterUse'));
+}
+
 /**
  * แถบกลางกระดาน: ที่เดียวของทุกการตัดสินใจ
  *  - แถบ: บรรทัดเดียวเสมอ = ใครต้องทำ · ป้ายประเภท (สี) · คำถามสั้น · ปุ่มไม่เกิน 2 + ปุ่มหลักของสเต็ป
@@ -254,7 +274,8 @@ export function PromptBar() {
   } else if (!mine) {
     // ออนไลน์: ตาของคู่แข่ง
     title = t('รอ{name}…', { name: actor ? playerLabel(actor) : t('คู่แข่ง') });
-    detail = choice ? t('กำลังเลือก: {prompt}', { prompt: tr(choice.prompt) }) : battle?.flash ? t('Flash Timing ของคู่แข่ง') : battle?.step === 'declareBlock' ? t('คู่แข่งกำลังเลือกการป้องกัน') : t('ตาของคู่แข่ง');
+    // คำถามที่มาจากการ์ดคว่ำ (ในมือ / เบิร์สที่เซ็ท / Trigger Counter / Kagemusha) = ไม่บอกข้อความ (มีชื่อการ์ด) จนกว่าจะเลือกใช้
+    detail = choice ? (secretChoice(state) ? t('กำลังเลือก…') : t('กำลังเลือก: {prompt}', { prompt: tr(choice.prompt) })) : battle?.flash ? t('Flash Timing ของคู่แข่ง') : battle?.step === 'declareBlock' ? t('คู่แข่งกำลังเลือกการป้องกัน') : t('ตาของคู่แข่ง');
     // การ์ดของเอฟเฟกต์ที่คู่แข่งกำลังทำ = ภาพเล็กในแถบ แตะอ่านได้ (ผู้เล่นเสนอ 86.11.1: อีกฝ่ายใช้เอฟเฟกต์ค้างอยู่ไม่รู้ว่าเกิดอะไรขึ้น)
     waitSource = choice?.sourceId ?? state.queue[0]?.sourceId ?? null;
   } else if (attackConfirm && state.phase === 'attack' && !battle) {
@@ -714,13 +735,7 @@ export function PromptBar() {
   // การ์ดที่คว่ำอยู่ = ไม่แสดง: ในมือ (ยกเว้นนอกมือ) · เบิร์สที่เซ็ทไว้ · เด็ค
   // (ผู้เล่นแจ้ง 86.13.4: คู่แข่งกำลังเลือกเปิดเบิร์ส = sourceId คือเบิร์สที่เซ็ท → แถบรอโชว์ภาพ/ชื่อเบิร์สของคู่แข่ง)
   const waitCard = waitSource && state.cards[waitSource] ? state.cards[waitSource]! : null;
-  const waitZones = waitCard ? [state.players[waitCard.owner], ...(state.players[waitCard.owner].partner ? [state.players[waitCard.owner].partner!] : [])] : [];
-  const waitFaceDown =
-    !!waitCard &&
-    hiddenFrom(useGame.getState(), waitCard.owner) &&
-    !(state.shownCards ?? []).includes(waitSource!) &&
-    waitZones.some((z) => z.hand.includes(waitSource!) || z.burst === waitSource || z.deck.includes(waitSource!));
-  const waitVisible = !!waitCard && !waitFaceDown;
+  const waitVisible = !!waitCard && !faceDownToMe(state, waitSource!) && !secretChoice(state);
 
   // แบบ A (เจ้าของโปรเจกต์ 2026-12-24): ขนาดคงที่ ไม่ยืดหดตามข้อความ · ปีกซ้าย = ใคร/อะไร · ป้ายเทิร์นตัวจริงตรงกลาง · ปีกขวา = ปุ่ม + ปุ่ม ?
   //  คำแนะนำยาว ๆ ของจังหวะปกติ (Main / Attack Step) อยู่ในปุ่ม ? · แถว BATTLE ตัดทิ้ง (อ่านใน Log)

@@ -1163,6 +1163,7 @@ export const RUNTIME_PATTERNS: [RegExp, To][] = [
   [/^แยก (?<name>.+)$/, 'Separate {name}'],
   [/^(?<name>.+): เลือกสปิริตที่จะรวมร่าง \(ลงเป็นสปิริตไม่ได้\)$/, '{name}: choose a Spirit to Brave with (cannot enter as a Spirit)'],
   [/^(?<name>.+): เลือกสปิริตที่จะรวมร่าง หรือลงสนามเป็นสปิริต$/, '{name}: choose a Spirit to Brave with, or put it on the field as a Spirit'],
+  [/^(?<name>.+): เลือกฝั่งที่จะรวมร่าง$/, '{name}: choose which side to Brave on'],
   [/^(?<name>.+): เลือก(?<t>สปิริต|อัลติเมท)ที่จะรวมร่าง$/, (m) => `${G(m).name}: choose ${G(m).t === 'สปิริต' ? 'a Spirit' : 'an Ultimate'} to Brave with`],
   [/^(?<name>.+) ไม่ได้รวมร่างแล้ว: ให้อยู่บนสนามต่อเป็นสปิริต หรือไม่$/, '{name} is no longer braved: keep it on the field as a Spirit?'],
   [/^เลือกเบรฟบนฟิลด์เราที่จะรวมร่างกับ (?<name>.+)$/, 'Choose your Braves on the field to Brave with {name}'],

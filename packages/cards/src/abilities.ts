@@ -637,6 +637,8 @@ export type Step =
   /** BSC06 แอสเซมเบิลวินด์: สามารถให้สปิริตที่ไม่ได้รวมร่างของเรา 1 ตัวรวมร่างกับอิมาจินเบรฟ (ตรงตัวกรอง) ของเรา แล้วทำ then (chosenId = สปิริตนั้น) */
   | { do: 'imagineJoin'; filter: CardFilter; then?: Step[]; hostId?: string }
   /** (engine ใช้ภายใน) imagineJoin: รวมร่างอิมาจิน braveId ฝั่ง side กับ hostId */
+  /** ภายใน: ฝั่งของอิมาจินที่เอฟเฟกต์เพิ่งนำมารวมร่าง (ผู้เล่นเลือก) */
+  | { do: 'imagineSide'; braveId: string; hostId: string; side: 'right' | 'left' }
   | { do: 'imagineJoinApply'; braveId: string; hostId: string; side: 'right' | 'left'; then?: Step[] }
   /** (engine ใช้ภายใน) นำการ์ด cardId ในเด็คเราขึ้นมือ */
   | { do: 'deckCardToHand'; cardId: string }
@@ -1060,7 +1062,7 @@ export type Step =
   /** ในเทิร์นนี้ เลือกสปิริตเราที่ตรงตัวกรอง N ตัวให้ไม่ถูกป้องกัน (countPerNexus = จำนวนเน็กซัสของผู้เล่นทุกคน) */
   | { do: 'unblockableThisTurn'; filter: CardFilter; count?: number; countPerNexus?: true }
   /** ในการต่อสู้นี้ คู่แข่งใช้การ์ดในมือในช่วง Flash ไม่ได้ */
-  | { do: 'battleNoHandFlash'; /** BS29 สุดยอด-เทพมารวายุ: "คู่แข่งใช้การ์ดในมือไม่ได้" ทุกทาง (ไม่ใช่แค่ช่วง Flash): trigger จากมือ / U Hand / Trigger Counter / Kagemusha */ all?: true }
+  | { do: 'battleNoHandFlash'; /** BS29 สุดยอด-เทพมารวายุ: "คู่แข่งใช้การ์ดในมือไม่ได้" ทุกทาง (ไม่ใช่แค่ช่วง Flash): trigger จากมือ / U Hand / Trigger Counter / Kagemusha */ all?: true; /** "ระหว่างที่…" ของท่อนนี้: ไม่จริงแล้ว = หมดผล */ while?: Condition }
   /** ในการต่อสู้นี้ สปิริตเราที่ถูกทำลายโดยคู่แข่งจะยังอยู่บนสนามในรูปแบบเสื่อมสภาพ */
   | { do: 'battleStaysOnDestroy'; if?: Condition }
   /** ใช้งานการ์ดเมจิค [Flash] 1 ใบในมือเราโดยไม่จ่ายคอสต์ */

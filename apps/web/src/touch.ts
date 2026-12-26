@@ -132,7 +132,9 @@ export function useCardMenuStyle(ref: RefObject<HTMLElement | null>, rect: DOMRe
   const z = useTouchZoom();
   const [h, setH] = useState(0);
   useLayoutEffect(() => {
-    const n = (ref.current?.offsetHeight ?? 0) * z;
+    const el = ref.current;
+    // ความสูงเต็มของเนื้อหา (ไม่ใช่ความสูงหลังถูก maxHeight จำกัด): วัดหลังจำกัด = ค่าลดลง → เลิกจำกัด → สูงเกินอีก วนไม่จบ (React error #185 · ผู้เล่นรายงาน 86.15.2)
+    const n = el ? (el.scrollHeight + el.offsetHeight - el.clientHeight) * z : 0;
     if (Math.abs(n - h) > 1) setH(n);
   });
   if (!rect) return {};

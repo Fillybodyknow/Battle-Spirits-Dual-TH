@@ -130,9 +130,43 @@ function sharedRenderer(THREE: Three) {
   });
   cv.addEventListener("webglcontextrestored", () => {
     sh.lost = false;
+    // โปรแกรมเดิมหายไปกับ context: แปลไว้ก่อนใหม่ได้
+    warmed.clear();
   });
   shared = sh;
   return sh;
+}
+
+/** ฉากที่แปล shader ไว้แล้ว → วัสดุที่เก็บไว้ (ห้าม dispose: three ลบโปรแกรมเมื่อไม่มีวัสดุใช้) */
+const warmed = new Map<string, THREE_NS.Material[]>();
+/**
+ * แปล shader ของฉากที่ใช้ตัววาดร่วมไว้ก่อนฉากจริง (เบื้องหลัง ไม่วาด ไม่ส่งภาพขึ้นการ์ดจอ)
+ * build = ใส่ของลง scene / camera แบบเดียวกับฉากจริง (วัสดุ + ชนิด geometry ต้องตรง ไม่งั้นได้คนละโปรแกรม)
+ */
+export async function warmShared(key: string, build: (THREE: Three, scene: THREE_NS.Scene, camera: THREE_NS.PerspectiveCamera) => void): Promise<void> {
+  if (warmed.has(key)) return;
+  const THREE = await loadThree();
+  const { renderer, lost } = sharedRenderer(THREE);
+  if (lost || warmed.has(key)) return;
+  const mats: THREE_NS.Material[] = [];
+  warmed.set(key, mats);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 60);
+  scene.add(camera);
+  build(THREE, scene, camera);
+  scene.traverse((o) => {
+    const m = (o as THREE_NS.Mesh).material as THREE_NS.Material | THREE_NS.Material[] | undefined;
+    if (m) for (const x of Array.isArray(m) ? m : [m]) if (!mats.includes(x)) mats.push(x);
+  });
+  await renderer.compileAsync(scene, camera);
+  for (const m of mats) {
+    // อ่านรายการ uniform ไว้ด้วย (ไม่งั้นรอการ์ดจออีกรอบตอนฉากเริ่ม) · ทีละวัสดุ คืนตัววาดให้เกมระหว่างกัน
+    (renderer.properties.get(m) as { currentProgram?: { getUniforms: () => unknown; getAttributes: () => unknown } }).currentProgram?.getUniforms();
+    // ภาพที่สร้างไว้ไม่ต้องใช้แล้ว: ปล่อยอ้างอิง
+    const u = (m as THREE_NS.ShaderMaterial).uniforms;
+    if (u) for (const v of Object.values(u)) if ((v.value as THREE_NS.Texture | null)?.isTexture) v.value = null;
+    await new Promise((ok) => setTimeout(ok, 0));
+  }
 }
 
 /**

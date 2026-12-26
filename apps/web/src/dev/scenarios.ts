@@ -490,6 +490,40 @@ const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
       for (let i = 0; i < 4; i++) hand('p1', FILLER);
     },
   },
+  magnafinal: {
+    title: 'ท่าปิดเกม แม็กนาไมเซอร์: ดาบเดียวคืนธุลี',
+    setup: (s, put, hand) => {
+      // เด็คผู้เล่น 2 = คอสต์ต่ำทั้งหมด → Triple U Trigger ฮิต (ไลฟ์ 2 → 1 ด้วยเอฟเฟกต์) → โจมตีเข้าไลฟ์สุดท้าย = ฉากดาบเดียวคืนธุลี (ไม่ป้องกัน)
+      put('p1', 'สี่ขุนนางมารแห่งดินนรก แม็กนาไมเซอร์', 4);
+      put('p1', FILLER, 2);
+      lifeTo(s, 'p2', 2);
+      for (let i = 0; i < 4; i++) hand('p2', FILLER);
+    },
+  },
+  magnafinal3: {
+    title: 'ท่าปิดเกม แม็กนาไมเซอร์: ดาบเดียวคืนธุลี (หลายเจ็ม · ไลฟ์ 4)',
+    setup: (s, put, hand) => {
+      // Double Hit เอาไป 1 → โจมตีด้วยเจ็มเพิ่ม 2 เม็ด เข้าไลฟ์ที่เหลือ 3 เม็ดหมดในครั้งเดียว
+      const a = put('p1', 'สี่ขุนนางมารแห่งดินนรก แม็กนาไมเซอร์', 4);
+      s.turnSymbols = [{ cardId: a, turn: s.turn, color: 'purple', count: 2 }];
+      put('p1', FILLER, 2);
+      lifeTo(s, 'p2', 4);
+      for (let i = 0; i < 4; i++) hand('p2', FILLER);
+    },
+  },
+  magnastar: {
+    title: 'ท่าปิดเกมด้วยเอฟเฟกต์ แม็กนาไมเซอร์: ดาวธุลีดับชีวา',
+    setup: (s, put, hand) => {
+      // ไลฟ์ 1 + เด็คผู้เล่น 2 คอสต์ต่ำ → Triple U Trigger ฮิต → Double Hit ส่งไลฟ์เม็ดสุดท้ายลงแทรช = ฉาก
+      put('p1', 'สี่ขุนนางมารแห่งดินนรก แม็กนาไมเซอร์', 4);
+      put('p1', FILLER, 2);
+      // มีคอร์ให้ถอด = ไลฟ์หมดใน action ถัดไป (หลังเลือกเป้า) ฉากต้องยังหาต้นเหตุเจอ
+      put('p2', FILLER, 3);
+      put('p2', FILLER, 3);
+      lifeTo(s, 'p2', 1);
+      for (let i = 0; i < 4; i++) hand('p2', FILLER);
+    },
+  },
   sagittofinal1: {
     title: 'ท่าปิดเกม ซาจิตโต้ (ใบเดิม BS13-X01): ศรปิดดาราจักร',
     setup: (s, put, hand) => {
@@ -507,7 +541,7 @@ const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
   sagittofinal: {
     title: 'ท่าปิดเกม ซาจิตโต้ REVIVAL: ศรปิดดาราจักร',
     setup: (s, put, hand) => {
-      // ผู้เล่น 1 โจมตีด้วยซาจิตโต้ (อิมาจินซ้าย + ขวา) · ผู้เล่น 2 ไลฟ์ 1 ไม่มีตัวป้องกัน = ฉากศรปิดเกม (ไม่ป้องกัน)
+      // ผู้เล่น 1 โจมตีด้วยซาจิตโต้ (อิมาจินซ้าย + ขวา) · ผู้เล่น 2 ไลฟ์ 2 ไม่มีตัวป้องกัน = ฉากศรปิดเกม (ไม่ป้องกัน)
       const a = put('p1', 'เทพอัศวินมังกรแสง ซาจิตโต้-อพอลโลดราก้อน (REVIVAL)', 3);
       const left = put('p1', 'สุดยอด-เทพมารอัคคี', 0);
       const right = put('p1', 'เทพมารระเบิด', 0);
@@ -516,7 +550,7 @@ const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
       s.cards[right]!.imagine = { right: a };
       s.cards[a]!.braves.push(left, right);
       put('p1', FILLER, 2);
-      lifeTo(s, 'p2', 1);
+      lifeTo(s, 'p2', 2);
       for (let i = 0; i < 4; i++) hand('p2', FILLER);
     },
   },

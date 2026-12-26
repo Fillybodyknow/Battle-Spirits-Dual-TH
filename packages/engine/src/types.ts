@@ -323,6 +323,11 @@ export interface Battle {
   noFlash?: PlayerId;
   /** ผู้เล่นที่สั่งใช้เบิร์สไม่ได้ในการต่อสู้นี้ */
   noBurst?: PlayerId;
+  /**
+   * ที่มาของการห้าม (noBurst / noHandFlash / noHandAll / magicBan) ที่ข้อความการ์ดไม่ได้เขียน "ในการต่อสู้นี้":
+   * มีผลเฉพาะระหว่างที่ต้นเหตุยังให้ผลอยู่ (Q7633 / Q29563) · ไม่มีรายการ = มีผลจนจบการต่อสู้ (Q31518) · ดู battleBanActive
+   */
+  banFrom?: Partial<Record<BattleBanKind, BattleBanSource[]>>;
   /** ส่งคอร์ไลฟ์คู่แข่งลงแทรช ต่อผู้ป้องกัน 1 ตัวที่ถูกทำลายจากการเทียบ BP (อุสึบะคาเงโร่) */
   lifeOnBlockerDestroyedTrash?: number;
   /** ในการต่อสู้นี้ การ์ดนี้ไม่รับผลเอฟเฟกต์ของการ์ดประเภทเหล่านี้ของคู่แข่ง (ฮิสะมารุ บัสเตอร์) */
@@ -360,6 +365,20 @@ export interface Battle {
 }
 
 /** เอฟเฟกต์ที่รอประมวลผล (หัวคิวคือที่กำลังทำ) */
+export type BattleBanKind = 'burst' | 'hand' | 'handAll' | 'magic';
+export interface BattleBanSource {
+  /** การ์ดต้นเหตุ + การ์ดตอนนั้น (Advent ทับ = คนละการ์ด) + บรรทัดเอฟเฟกต์ */
+  cardId: string;
+  cardNo: string;
+  source: number;
+  /** เอฟเฟกต์ [รวมร่าง]: ผู้รวมร่าง */
+  host?: string;
+  /** การ์ดที่ต้องยังต่อสู้อยู่ */
+  fighter: string;
+  /** "ระหว่างที่…" ของท่อนนั้น (Double Drive) */
+  while?: Condition;
+}
+
 export interface QueuedEffect {
   /** ค่า leftField ของการ์ดต้นเหตุตอนเอฟเฟกต์นี้ถูกตั้ง (atBattleEnd) · ไม่ตรงกับตอนนี้ = การ์ดออกจากสนามแล้วกลับมาใหม่ ("สปิริตนี้" ไม่ใช่ใบนี้แล้ว) */
   selfLeft?: number;
