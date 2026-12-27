@@ -289,3 +289,105 @@ describe('เทพมารสายฟ้า "ที่มี Shield/Ultra Shi
     expect([a, b, c, d].map((x) => matchesFilter(s, db, x, { hasShield: true }))).toEqual([false, false, false, true]);
   });
 });
+
+describe('"เมื่อป้องกัน/โจมตี: เมื่อจบการต่อสู้" ของตัวที่ออกจากสนามแล้ว = ไม่ทำงาน (Q8737 / Q15748 · faizter 1586568620904026193)', () => {
+  const GERM = no('เทพยักษ์จักรกล สไลด์-เกิร์ม');
+  const passAll = (s: GameState): GameState => {
+    let n = s;
+    for (let i = 0; i < 6 && n.battle?.flash; i++) n = act(n, { type: 'passFlash', player: n.battle.flash.priority });
+    return n;
+  };
+  const fight = (attackerCores: number): { s: GameState; germ: string; atk: string } => {
+    let s = setup();
+    const atk = put(s, 'p1', BIG, attackerCores);
+    const germ = put(s, 'p2', GERM, 2);
+    s = act(s, { type: 'endMain', player: 'p1' });
+    if (attackerCores > 1) s.cards[atk]!.turnBp = 50000;
+    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: atk });
+    s = passAll(s);
+    s = act(s, { type: 'declareBlock', player: 'p2', blockerId: germ });
+    return { s: passAll(s), germ, atk };
+  };
+  it('แพ้การเทียบ BP = ไม่นำสปิริตของคู่แข่งกลับขึ้นมือ', () => {
+    const { s, germ, atk } = fight(2);
+    expect(s.players.p2.field).not.toContain(germ);
+    expect(s.choice).toBeNull();
+    expect(s.battle).toBeNull();
+    expect(s.players.p1.field).toContain(atk);
+  });
+  it('ยังอยู่บนสนาม = ทำงานตามเดิม', () => {
+    let s = setup();
+    const atk = put(s, 'p1', DARIU, 1);
+    const other = put(s, 'p1', DARIU, 1);
+    const germ = put(s, 'p2', GERM, 2);
+    s = act(s, { type: 'endMain', player: 'p1' });
+    s = passAll(act(s, { type: 'declareAttack', player: 'p1', attackerId: atk }));
+    s = passAll(act(s, { type: 'declareBlock', player: 'p2', blockerId: germ }));
+    if (s.choice) s = choose(s, other);
+    expect(s.players.p1.hand).toContain(other);
+  });
+});
+
+describe('ภูตแห่งรสเลิศ โรเซตต์ + วิแอร์เจ (REVIVAL) (1586570432302153760)', () => {
+  const ROSE = no('ภูตแห่งรสเลิศ โรเซตต์');
+  const VIERGE = no('เทพสงครามกันย์ วิแอร์เจ (REVIVAL)');
+  const run = (cores: number, vierge: boolean) => {
+    let s = setup();
+    const rose = put(s, 'p1', ROSE, cores);
+    if (vierge) put(s, 'p1', VIERGE, 2);
+    const big = put(s, 'p2', BIG, 2);
+    s.cards[big]!.turnBp = 50000;
+    const pass = (x: GameState) => {
+      let n = x;
+      for (let i = 0; i < 6 && n.battle?.flash; i++) { const r = applyAction(n, { type: 'passFlash', player: n.battle.flash.priority }, db); if (r.ok) n = r.state; }
+      return n;
+    };
+    s = act(s, { type: 'endMain', player: 'p1' });
+    s = pass(act(s, { type: 'declareAttack', player: 'p1', attackerId: rose }));
+    s = pass(act(s, { type: 'declareBlock', player: 'p2', blockerId: big }));
+    return { s, rose };
+  };
+  it('Lv2 = จั่วและคงอยู่บนสนาม · Lv1 = ถูกทำลาย', () => {
+    const a = run(2, false);
+    expect(a.s.players.p1.field).toContain(a.rose);
+    const b = run(1, false);
+    expect(b.s.players.p1.field).not.toContain(b.rose);
+  });
+  it('Lv2 พร้อมวิแอร์เจ = เจ้าของเลือกลำดับได้', () => {
+    const { s } = run(2, true);
+    expect(s.choice?.kind).toBe('order');
+    expect(s.choice?.player).toBe('p1');
+  });
+});
+
+describe('คอร์จะไม่ถูกนำออกโดยคู่แข่ง กันเอฟเฟกต์ "ทุกตัว" ด้วย (1586595588156424258)', () => {
+  const TWIN = no('สัตว์แปลกประหลาดลำดับที่แปด ทวินเฮดไลอ้อน');
+  const run = (pisces: string, hand: number) => {
+    let s = setup();
+    const twin = put(s, 'p2', TWIN, 1);
+    const plain = put(s, 'p2', DARIU, 1);
+    s.players.p2.hand = s.players.p2.hand.slice(0, hand);
+    while (s.players.p2.hand.length < hand) s.players.p2.hand.push(s.players.p2.deck.shift()!);
+    const id = s.players.p1.hand[0]!;
+    s.cards[id]!.cardNo = no(pisces);
+    const free = reserveFree(s, 'p1');
+    const cost = payableCost(s, db, 'p1', db.get(s.cards[id]!.cardNo));
+    const before = s.players.p1.hand.length;
+    s = act(s, { type: 'summon', player: 'p1', cardId: id, payment: free.slice(0, cost), placement: free.slice(cost, cost + 1) });
+    return { s, twin, plain, drawn: s.players.p1.hand.length - (before - 1) };
+  };
+  it('พิสเคกาเลออน (REVIVAL): มือ 3 ใบ = คอร์ไม่ออก · มือ 4 ใบ = ถูกถอดตามปกติ', () => {
+    const a = run('เทพโจรมัจฉาคู่ พิสเคกาเลออน (REVIVAL)', 3);
+    expect(a.s.players.p2.field).toContain(a.twin);
+    expect(a.s.cards[a.twin]!.cores).toHaveLength(1);
+    expect(a.s.players.p2.field).not.toContain(a.plain);
+    expect(a.s.log.some((e) => e.type === 'staticApplied' && e.cardId === a.twin)).toBe(true);
+    const b = run('เทพโจรมัจฉาคู่ พิสเคกาเลออน (REVIVAL)', 4);
+    expect(b.s.players.p2.field).not.toContain(b.twin);
+  });
+  it('พิสเคกาเลออน (ใบเดิม): จั่วเฉพาะตัวที่คอร์กลายเป็น 0 จริง', () => {
+    const a = run('เทพโจรมัจฉาคู่ พิสเคกาเลออน', 3);
+    expect(a.s.players.p2.field).toContain(a.twin);
+    expect(a.drawn).toBe(1);
+  });
+});

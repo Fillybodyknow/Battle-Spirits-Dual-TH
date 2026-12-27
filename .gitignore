@@ -12,6 +12,9 @@ assets/sounds/sound_effect/
 # บอทอ่าน Forum ของ Discord: Token + โพสต์ของผู้เล่น (ห้าม commit)
 .discord/
 
+# สถิติเด็คแรงก์ที่ Export จาก Firebase + รายงาน (npm run meta · ห้าม commit)
+.meta/
+
 # ภาพอ้างอิงสนามจาก Master Duel (เกมอื่น) ห้าม commit
 docs/plans/battle-field-my-style/field_ref/
 docs/plans/battle-field-my-style/ref/

@@ -9,6 +9,8 @@ import { restartVsBot, vsBotExit, vsBotInfo } from '../bot/vsBot';
 import { addExp, matchExp } from '../progression/level';
 import { ExpGain } from './LevelBadge';
 import { RankedResult } from './RankMedal';
+import { ENGINE_VERSION } from '../changelog';
+import { packDeck } from '../ranked/deckStats';
 import { reportResult } from '../ranked/ranked';
 import { MatCracks, defeatScreenOrigin } from './DefeatCracks';
 import { AddFriendButton } from './Friends';
@@ -159,7 +161,12 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
     if (!ranked || !online) return;
     const winnerUid = online.uids?.[fx.winner];
     if (!winnerUid) return;
-    void rankedDeps().then((d) => reportResult(d, ranked, winnerUid));
+    const { decks, first } = online.setup!;
+    const stat =
+      decks.p2 && first
+        ? { a: packDeck(deckInfo(decks.p1).entries), b: packDeck(deckInfo(decks.p2).entries), win: fx.winner, first, turn: useGame.getState().state.turn, reason: fx.reason, engine: ENGINE_VERSION }
+        : undefined;
+    void rankedDeps().then((d) => reportResult(d, ranked, winnerUid, stat));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fx.id]);
 

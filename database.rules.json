@@ -197,6 +197,44 @@
           }
         }
       }
+    },
+    "deckStats": {
+      "$season": {
+        "$id": {
+          ".write": "(auth != null) && (auth.token.email != null) && (!data.exists()) && (newData.exists()) && ((root.child('ranked').child($season).child('matches').child($id).child('p1').val() === auth.uid) || (root.child('ranked').child($season).child('matches').child($id).child('p2').val() === auth.uid)) && (root.child('ranked').child($season).child('matches').child($id).child('result').exists())",
+          ".validate": "(newData.hasChildren(['a', 'b', 'win', 'first', 'turn', 'reason', 'major', 'engine', 'at'])) && (((newData.child('win').val() === 'p1') && (root.child('ranked').child($season).child('matches').child($id).child('result').val() === root.child('ranked').child($season).child('matches').child($id).child('p1').val())) || ((newData.child('win').val() === 'p2') && (root.child('ranked').child($season).child('matches').child($id).child('result').val() === root.child('ranked').child($season).child('matches').child($id).child('p2').val())))",
+          "a": {
+            ".validate": "newData.isString() && newData.val().length <= 2000"
+          },
+          "b": {
+            ".validate": "newData.isString() && newData.val().length <= 2000"
+          },
+          "win": {
+            ".validate": "newData.isString()"
+          },
+          "first": {
+            ".validate": "newData.val() === 'p1' || newData.val() === 'p2'"
+          },
+          "turn": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+          },
+          "reason": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "major": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7"
+          },
+          "engine": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+          },
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }

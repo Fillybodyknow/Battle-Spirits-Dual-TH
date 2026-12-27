@@ -81,6 +81,7 @@ import { waitingOf, grantedForHost, grantSources, isImagine, imagineOptions, gai
   extraBurstEvents,
   burstLifeAs,
   coreRemovalImmune,
+  coreRemovalImmuneSource,
   holyLifeCores,
   fieldCost,
   conditionHolds,
@@ -2906,6 +2907,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
   };
   /** ตัวกรองตัวเลือก: สปิริตที่คอร์นำออกได้ (ไม่ขึ้นป้าย) */
   const coreFree = (id: string): boolean => !coreTakeLock(s, db, id);
+  /** การ์ดของคู่แข่งที่เรานำคอร์ออกได้ (ไม่ใช่ "คอร์จะไม่ถูกนำออกโดยคู่แข่ง" · ไม่ขึ้นป้าย) */
+  const oppCoreFree = (id: string): boolean => coreFree(id) && !coreRemovalImmune(s, db, id);
   /** การ์ดในแทรชที่เอฟเฟกต์ส่งผลได้ (เทปเปคิวอลล์ไม่รับผล) */
   // การ์ดที่อยู่ในสถานะรอ (card.waiting) ยังไม่อยู่ในแทรช = ไม่โดน "การ์ดในแทรชไม่รับผลเอฟเฟกต์" (ป่าหินหน้ายักษ์ / เมียวโอสยบมาร · ルールマニュアル Ver.17.0 待機状態)
   const inTrashOk = (id: string) => !!s.cards[id]?.waiting || !trashImmune(db, s, id);
@@ -4762,6 +4765,14 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
           return;
         }
       }
+      // "คอร์จะไม่ถูกนำออกโดยคู่แข่ง" (ทวินเฮดไลอ้อน / คานิคอง …): ตรวจที่นี่ที่เดียว = กันได้ทุกเอฟเฟกต์ รวม "ทุกตัว ตัวละ 1 เม็ด" (ผู้เล่นรายงาน 86.16.1)
+      if (step.byOpponent && card.owner !== me) {
+        const im = coreRemovalImmuneSource(s, db, step.cardId);
+        if (im) {
+          emitStatic(ctx, im);
+          return;
+        }
+      }
       // BS23 ชไตน์-บอร์ก: คอร์ที่จะไปรีเสิร์ฟของคู่แข่งโดยเอฟเฟกต์ของเรา ลงแทรชคู่แข่งแทน
       if (step.byOpponent && step.to === 'reserve' && card.owner !== me) {
         const red = staticSources(s, db, [me], 'oppReserveToTrash')[0];
@@ -6150,7 +6161,14 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const id = item.subjectId;
       // BS29 เครื่องมือมารอาบเลือด: การ์ดของคู่แข่งด้วย (ไปแทรชของเจ้าของการ์ด · Shield กันได้)
       if (!id || !onField(ctx, id) || coreLocked(id)) return;
-      if (s.cards[id]!.owner !== me && !hits(id)) return;
+      if (s.cards[id]!.owner !== me) {
+        if (!hits(id)) return;
+        const im = coreRemovalImmuneSource(s, db, id);
+        if (im) {
+          emitStatic(ctx, im);
+          return;
+        }
+      }
       const card = s.cards[id]!;
       const pick = [...card.cores].sort((a, b) => Number(s.cores[a]!.isSoul) - Number(s.cores[b]!.isSoul)).slice(0, step.count);
       card.cores = card.cores.filter((c) => !pick.includes(c));
@@ -7192,7 +7210,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     case 'moveOpponentCore': {
       const pool = s.players[opp].field.filter((id) => spiritLike(id) && hits(id));
       if (!step.fromId) {
-        const from = pool.filter((id) => s.cards[id]!.cores.length > 0 && coreFree(id) && pool.some((o) => o !== id));
+        const from = pool.filter((id) => s.cards[id]!.cores.length > 0 && oppCoreFree(id) && pool.some((o) => o !== id));
         if (from.length === 0) return;
         ask(ctx, item, { kind: 'card', prompt: 'เลือกสปิริตของคู่แข่งที่จะนำคอร์ออก 1 เม็ด', candidates: from, step });
         return;
@@ -8366,7 +8384,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
           // BS27 พอยซันเบรธ: ส่งออกจนเหลือ downTo เม็ด
           const n = step.downTo !== undefined ? s.cards[id]!.cores.length - step.downTo : 1 + (p !== me ? (step.oppExtra ?? 0) : 0);
           if (n <= 0) continue;
-          if (s.cards[id]!.cores.length <= n) emptied++;
+          // นับเฉพาะตัวที่คอร์ออกจนหมดได้จริง (คอร์นำออกไม่ได้ / มีจำนวนขั้นต่ำ = ไม่กลายเป็น 0)
+          if (s.cards[id]!.cores.length <= n && (p === me ? coreFree(id) : oppCoreFree(id)) && !coreFloorOf(s, db, id, p === me)) emptied++;
           steps.push({ do: 'coresOff', cardId: id, n, to: step.to ?? 'trash', byOpponent: p !== me });
         }
       }
@@ -8868,7 +8887,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     case 'swapOpponentCores': {
-      const candidates = s.players[opp].field.filter((id) => spiritLike(id) && id !== step.first && hits(id));
+      const candidates = s.players[opp].field.filter((id) => spiritLike(id) && id !== step.first && hits(id) && oppCoreFree(id));
       if (step.first ? !onField(ctx, step.first) || candidates.length === 0 : candidates.length < 2) return;
       ask(ctx, item, { kind: 'card', prompt: step.first ? 'เลือกสปิริต/อัลติเมทของคู่แข่งตัวที่ 2 (สลับคอร์ทั้งหมด)' : 'เลือกสปิริต/อัลติเมทของคู่แข่ง 2 ตัวที่จะสลับคอร์ทั้งหมด (ตัวที่ 1)', candidates, step });
       return;
@@ -8904,7 +8923,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     case 'opponentClearsOwnCores': {
-      const candidates = s.players[opp].field.filter((id) => spiritLike(id) && s.cards[id]!.cores.length > 0 && matchesFilter(s, db, id, step.filter) && hits(id) && coreFree(id));
+      const candidates = s.players[opp].field.filter((id) => spiritLike(id) && s.cards[id]!.cores.length > 0 && matchesFilter(s, db, id, step.filter) && hits(id) && oppCoreFree(id));
       if (candidates.length === 0) return;
       ask(ctx, item, { kind: 'card', prompt: 'เลือกสปิริต/อัลติเมทของตัวเอง 1 ตัว ที่จะส่งคอร์ทั้งหมดลงรีเสิร์ฟ', candidates, step }, opp);
       return;
@@ -9039,7 +9058,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       // BS28 บับบลี่คอนฟิวส์: ระบุ count ตัวก่อน (ทีละตัว) แล้วถามว่าจะจัดคอร์ใหม่ไหม
       const picked = (step.picked ?? []).filter((id) => onField(ctx, id));
       if (picked.length < step.count) {
-        const candidates = s.players[opp].field.filter((id) => spiritLike(id) && matchesFilter(s, db, id, step.filter) && !picked.includes(id) && hits(id));
+        const candidates = s.players[opp].field.filter((id) => spiritLike(id) && matchesFilter(s, db, id, step.filter) && !picked.includes(id) && hits(id) && oppCoreFree(id));
         if (candidates.length > 0) {
           ask(ctx, item, { kind: 'card', prompt: `ระบุสปิริต/อัลติเมทของคู่แข่ง (${picked.length + 1}/${step.count})`, candidates, step: { ...step, picked } });
           return;

@@ -63,7 +63,7 @@ export const NO_LOSS_MAJORS = 1;
 export const MAJOR_START: readonly number[] = MAJORS.map((_, m) => RANKS.findIndex((r) => r.major === m));
 
 export const rankIndex = (pts: number) => Math.min(TOP, Math.max(0, Math.floor(pts / RP_STEP)));
-const majorOf = (pts: number) => RANKS[rankIndex(pts)]!.major;
+export const majorOf = (pts: number) => RANKS[rankIndex(pts)]!.major;
 /** RP ที่ได้เมื่อชนะ (ไม่รวมโบนัสชนะติด) / เสียเมื่อแพ้ ที่ RP นี้ */
 export const winRp = (pts: number) => WIN_BY_MAJOR[majorOf(pts)]!;
 export const lossRp = (pts: number) => LOSS_BY_MAJOR[majorOf(pts)]!;

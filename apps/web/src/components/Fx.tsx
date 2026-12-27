@@ -1282,7 +1282,7 @@ function ActivateToast({ fx, onDone }: { fx: Extract<Fx, { kind: 'activate' }>; 
       className="pointer-events-auto flex w-full cursor-pointer gap-3 rounded-xl border border-yellow-300/50 bg-slate-950/95 p-2.5 shadow-2xl"
       style={{ animation: `fx-toast 3.2s ${fx.delay}ms ease both` }}
       onClick={onDone}
-      onMouseEnter={() => hover(fx.cardId)}
+      data-hover={fx.cardId} onMouseEnter={() => hover(fx.cardId)}
       onMouseLeave={() => hover(null)}
     >
       <div className="h-24 w-17 shrink-0">
@@ -2638,7 +2638,7 @@ export function ChainTracker({ side, tight = 0 }: { side: 'self' | 'opp'; /** �
             data-chain-slot={i}
             className={`relative h-12 w-[2.15rem] shrink-0 cursor-help ${hidden ? 'invisible' : ''}`}
             style={{ marginLeft: i === myIdx[myIdx.length - shown.size] ? 0 : -6, zIndex: i, animation: hidden ? undefined : 'fx-chain-pop 0.35s ease-out both' }}
-            onMouseEnter={() => hover(e.cardId)}
+            data-hover={e.cardId} onMouseEnter={() => hover(e.cardId)}
             onMouseLeave={() => hover(null)}
             title={cardName(db.get(card.cardNo))}
           >
@@ -2832,31 +2832,14 @@ function SpellCardBody({ cardId, tone, flipRef, pulse }: { cardId: string; tone:
 /**
  * ชี้/คลิกการ์ดที่กำลังร่ายเพื่ออ่านรายละเอียด (ผู้เล่นรายงาน 2026-12-26: คู่แข่งเปิดเบิร์สแล้วอ่านการ์ดไม่ได้)
  *  - ใช้ mousemove ด้วย: เมาส์ที่วางรออยู่ก่อนการ์ดโผล่มาใต้เมาส์ ไม่ได้ mouseenter
- *  - การ์ดออกจากเวทีขณะกำลังอ่าน = แผงค้างไว้จนกว่าจะขยับเมาส์ไปที่อื่น
+ *  - การ์ดออกจากเวทีขณะกำลังอ่าน = แผงค้างไว้จนกว่าจะขยับเมาส์ไปที่อื่น (hoverWatch.ts)
  */
 function useCastHover(cardId: string) {
-  useEffect(
-    () => () => {
-      if (useGame.getState().hovered !== cardId) return;
-      let from: { x: number; y: number } | null = null;
-      const onMove = (e: PointerEvent) => {
-        if (useGame.getState().hovered === cardId) {
-          from ??= { x: e.clientX, y: e.clientY };
-          if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < 24) return;
-          // ย้ายไปชี้การ์ดใบเดิมที่ปลายทาง (บนสนาม / ค้างบนเวที) = ไม่ต้องปิด
-          if (!(e.target as Element | null)?.closest?.(`[data-spell-card="${cardId}"],[data-field-card="${cardId}"],[data-hand-card="${cardId}"]`)) useGame.getState().hover(null);
-        }
-        window.removeEventListener('pointermove', onMove, true);
-      };
-      window.addEventListener('pointermove', onMove, true);
-    },
-    [cardId],
-  );
   const show = () => {
     const st = useGame.getState();
     if (st.hovered !== cardId) st.hover(cardId);
   };
-  return { onMouseEnter: show, onMouseMove: show, onMouseLeave: () => useGame.getState().hover(null), onClick: () => useGame.getState().pin(cardId) };
+  return { 'data-hover': cardId, onMouseEnter: show, onMouseMove: show, onMouseLeave: () => useGame.getState().hover(null), onClick: () => useGame.getState().pin(cardId) };
 }
 
 /** การ์ดที่ค้างรอบนเวที: ชี้/คลิก/กดค้างดูความสามารถได้ */
@@ -3956,7 +3939,7 @@ export function RevealFan({
             }}
             // ใบที่เลือกไม่ได้ / พัดดูอย่างเดียว: แตะ = เปิดรายละเอียดการ์ด (ผู้เล่นเสนอ 86.11.1: อ่านการ์ดนอกมือของคู่แข่งไม่ได้)
             onClick={can ? () => tapPick(id) : faceDown ? undefined : () => useCardSheet.setState({ id })}
-            onMouseEnter={() => !faceDown && hover(id)}
+            data-hover={faceDown ? undefined : id} onMouseEnter={() => !faceDown && hover(id)}
             onMouseLeave={() => !faceDown && hover(null)}
           >
             {/* ทุกใบโผล่พร้อมกัน (เจ้าของโปรเจกต์ 2026-12-19 · เดิมทีละใบห่าง 90ms = แทรช 30 ใบรอ ~3 วิ) */}

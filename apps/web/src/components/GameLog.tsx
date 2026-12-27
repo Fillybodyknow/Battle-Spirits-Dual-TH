@@ -352,6 +352,7 @@ function Thumb({ cardId, lines = [], big }: { cardId: string | null; lines?: num
     <button
       type="button"
       data-log-card={cardId}
+      data-hover={cardId}
       title={cardName(def)}
       className={`${size} shrink-0 rounded-md transition hover:-translate-y-0.5 hover:ring-2 hover:ring-yellow-300/80`}
       onClick={() => inspect(cardId, lines, touch)}

@@ -3070,15 +3070,19 @@ const coreLockShielded = (state: GameState, db: CardDatabase, sourceId: string, 
 
 /** การ์ดนี้ไม่ถูกถอดคอร์โดยคู่แข่ง (คานิคอง) */
 export function coreRemovalImmune(state: GameState, db: CardDatabase, cardId: string): boolean {
+  return coreRemovalImmuneSource(state, db, cardId) !== null;
+}
+
+/** การ์ดต้นเหตุที่ทำให้การ์ดนี้ไม่ถูกถอดคอร์โดยคู่แข่ง (ไว้เรืองแสงตอนกันได้จริง) */
+export function coreRemovalImmuneSource(state: GameState, db: CardDatabase, cardId: string): StaticSource | null {
   const owner = state.cards[cardId]!.owner;
   // BS23 เซฟิโร-แอรีส (bothSides): การ์ดของผู้เล่นทุกคน = ดูผู้ให้ผลทั้งสองฝ่าย
-  return [...state.players.p1.field, ...state.players.p2.field].some((id) => {
-    if (state.cards[id]!.owner !== owner && !db.get(state.cards[id]!.cardNo).abilities.some((a) => a.kind === 'coreRemovalImmune' && a.bothSides)) return false;
-    if (effectsNegated(state, db, id)) return false;
+  for (const id of [...state.players.p1.field, ...state.players.p2.field]) {
+    const abilities = db.get(state.cards[id]!.cardNo).abilities;
+    if (!abilities.some((a) => a.kind === 'coreRemovalImmune' && (a.bothSides || state.cards[id]!.owner === owner))) continue;
+    if (effectsNegated(state, db, id)) continue;
     const level = cardLevel(state, db, id);
-    return db
-      .get(state.cards[id]!.cardNo)
-      .abilities.some(
+    const hit = abilities.find(
         (a) =>
           a.kind === 'coreRemovalImmune' &&
           (a.bothSides || state.cards[id]!.owner === owner) &&
@@ -3087,7 +3091,9 @@ export function coreRemovalImmune(state: GameState, db: CardDatabase, cardId: st
           matchesFilter(state, db, cardId, a.filter) &&
           !coreLockShielded(state, db, id, cardId),
       );
-  });
+    if (hit) return { cardId: id, source: hit.source };
+  }
+  return null;
 }
 
 /** เงื่อนไขเบิร์สเพิ่มเติมของผู้เล่นนี้ (อากุนิอัส) */

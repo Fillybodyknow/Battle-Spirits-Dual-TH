@@ -284,7 +284,7 @@ function FlashMenu({ cardId, anchor, onClose }: { cardId: string; anchor: React.
               hover(null);
               useGame.getState().openEvolve(cardId);
             }}
-            onMouseEnter={() => hover(cardId)}
+            data-hover={cardId} onMouseEnter={() => hover(cardId)}
             onMouseLeave={() => hover(null)}
             className="flex items-start gap-1.5 rounded-lg bg-emerald-400 p-1 pr-1.5 text-left text-slate-900 shadow hover:bg-emerald-200"
           >
@@ -308,7 +308,7 @@ function FlashMenu({ cardId, anchor, onClose }: { cardId: string; anchor: React.
               key={`${from}-${ab.source}`}
               type="button"
               onClick={() => run(ab.source, from)}
-              onMouseEnter={() => hover(from)}
+              data-hover={from} onMouseEnter={() => hover(from)}
               onMouseLeave={() => hover(null)}
               title={ab.label}
               className="flex items-start gap-1.5 rounded-lg bg-cyan-300 p-1 pr-1.5 text-left text-slate-900 shadow hover:bg-cyan-100"
@@ -556,7 +556,7 @@ function WaitingCard({ cardId }: { cardId: string }) {
       data-waiting-card={cardId}
       className="relative flex shrink-0 items-center gap-1 select-none"
       title={`${cardName(def)} · ${label}: ${t('ออกจากสนามแล้ว ย้ายจริงเมื่อเอฟเฟกต์ที่เกี่ยวข้องจบ (ยังนับเจ็มและจำนวนสปิริต)')}`}
-      onMouseEnter={() => hover(cardId)}
+      data-hover={cardId} onMouseEnter={() => hover(cardId)}
       onMouseLeave={() => hover(null)}
     >
       <div
@@ -773,7 +773,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
                   ? 'ring-2 ring-slate-300'
                   : 'ring-1 ring-white/10'
         }`}
-        onMouseEnter={() => hover(cardId)}
+        data-hover={cardId} onMouseEnter={() => hover(cardId)}
         onMouseLeave={() => hover(null)}
         onClick={() => {
           // กำลังจ่ายคอสต์ (คาเมะมิสึ): คลิกเน็กซัส = เลือก/ยกเลิกเสื่อมสภาพแทน 1 คอสต์
@@ -889,6 +889,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
               braveCandidate ? 'cursor-pointer ring-4 ring-fuchsia-400' : 'ring-2 ring-emerald-300'
             }`}
             title={`Brave: ${cardName(db.get(state.cards[b]!.cardNo))}${braveMain ? ` · ${t('คลิกเพื่อแยกร่าง/ย้าย')}` : ''}`}
+            data-hover={b}
             onMouseEnter={(e) => {
               e.stopPropagation();
               hover(b);
@@ -934,7 +935,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
       className={`flex shrink-0 flex-col items-center gap-1 transition-[width,margin] duration-300 ${exhausted ? 'w-40' : 'w-28'} ${flying ? 'invisible' : ''}`}
       // เบรฟที่รวมร่างโผล่ด้านบน (เสื่อมสภาพ = โผล่ด้านขวา): เผื่อที่ไว้ไม่ให้ทับการ์ดใบอื่น
       style={braveMargins(shownBraves.length, exhausted)}
-      onMouseEnter={() => hover(cardId)}
+      data-hover={cardId} onMouseEnter={() => hover(cardId)}
       onMouseLeave={() => hover(null)}
       {...(braveDrop
         ? dropHandlers(true, () => {
@@ -1527,7 +1528,7 @@ function BurstSlot({ player, partner }: { player: PlayerId; partner?: boolean })
           data-burst-card={partner ? undefined : player}
           data-burst-seat={`${player}:${slotSeat}`}
           className={`relative h-24 w-[4.2rem] shrink-0 ${burst ? 'rounded-lg ring-2 ring-orange-400' : ''} ${visible ? 'cursor-pointer' : ''}`}
-          onMouseEnter={() => visible && hover(burst)}
+          data-hover={visible ? burst ?? undefined : undefined} onMouseEnter={() => visible && hover(burst)}
           onMouseLeave={() => hover(null)}
           onClick={() => {
             if (burstPickable) {
@@ -1688,7 +1689,7 @@ function TrashSlot({ player, partner }: { player: PlayerId; partner?: boolean })
         <div
           className="relative h-16 w-11 shrink-0"
           data-trash-top={partner ? undefined : player}
-          onMouseEnter={() => top && hover(top)}
+          data-hover={top ? top ?? undefined : undefined} onMouseEnter={() => top && hover(top)}
           onMouseLeave={() => hover(null)}
         >
           {top ? (
@@ -1744,7 +1745,7 @@ function SongZone({ player, partner, compact, zoned }: { player: PlayerId; partn
                 data-song-card={id}
                 className={`${zoned ? 'h-20 w-14' : 'h-14 w-10'} shrink-0 cursor-pointer rounded shadow-[0_2px_8px_rgba(0,0,0,0.6)] transition hover:-translate-y-1 ${busy.includes(id) ? 'invisible' : ''}`}
                 style={{ marginLeft: i === 0 ? 0 : songs.length > 3 ? -28 : -18, zIndex: i }}
-                onMouseEnter={() => hover(id)}
+                data-hover={id} onMouseEnter={() => hover(id)}
                 onMouseLeave={() => hover(null)}
                 // แตะ = หน้าขยายการ์ด (เดิมปักไว้ที่แผงข้าง = จอสัมผัสไม่เห็นอะไร · ผู้เล่นรายงาน)
                 onClick={() => useCardSheet.setState({ id })}
@@ -2446,7 +2447,7 @@ function ImagineCenter({ imagine, left, right, depleting }: { imagine: string; l
           data-imagine-center={imagine}
           className={`relative h-40 w-28 shrink-0 rounded-lg shadow-[0_4px_14px_rgba(0,0,0,0.75)] ${candidate ? 'cursor-pointer ring-4 ring-fuchsia-400' : 'ring-2 ring-emerald-300'}`}
           style={candidate ? { animation: 'fx-choice-glow 1.4s ease-in-out infinite' } : undefined}
-          onMouseEnter={() => hover(imagine)}
+          data-hover={imagine} onMouseEnter={() => hover(imagine)}
           onMouseLeave={() => hover(null)}
           onClick={() => {
             if (candidate) useGame.getState().choose(imagine);
@@ -2763,7 +2764,7 @@ function OutsideZone({ player, partner }: { player: PlayerId; partner?: boolean 
             data-hand-card={id}
             className={`block h-20 w-14 shrink-0 rounded shadow-[0_2px_8px_rgba(0,0,0,0.6)] ring-1 ring-amber-300/70 ${flying.split('|').includes(id) ? 'invisible' : ''}`}
             style={{ marginLeft: i === 0 ? 0 : ids.length > 3 ? -36 : -20, zIndex: i }}
-            onMouseEnter={() => hover(id)}
+            data-hover={id} onMouseEnter={() => hover(id)}
             onMouseLeave={() => hover(null)}
           >
             <CardFace def={db.get(state.cards[id]!.cardNo)} size="xs" />
@@ -2881,6 +2882,7 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
       data-hand-card={cardId}
       className={`relative ${size} pointer-events-auto shrink-0 ${flying ? 'invisible' : ''}`}
       style={style}
+      data-hover={cardId}
       onMouseEnter={() => {
         hover(cardId);
         setHovering(true);
@@ -3137,6 +3139,7 @@ function CastSlot({ cardId, top, fan }: { cardId: string; top?: boolean; fan: Fa
       data-cast-slot={cardId}
       className={`${top ? 'h-32 w-[5.75rem]' : 'h-48 w-34'} pointer-events-auto shrink-0`}
       style={fanStyle(fan, hovering, false)}
+      data-hover={cardId}
       onMouseEnter={() => {
         hover(cardId);
         setHovering(true);
@@ -3903,7 +3906,7 @@ function AdventFan({ hostId, anchor, onClose }: { hostId: string; anchor: React.
             type="button"
             data-advent-source={id}
             className="relative h-[8.4rem] w-24 rounded-lg ring-1 ring-amber-300/40 transition hover:-translate-y-1 hover:ring-2 hover:ring-amber-300"
-            onMouseEnter={() => hover(id)}
+            data-hover={id} onMouseEnter={() => hover(id)}
             onMouseLeave={() => hover(null)}
             onClick={() => useGame.setState({ pinned: id, hovered: null })}
           >

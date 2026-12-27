@@ -7,7 +7,8 @@
  */
 import { create } from 'zustand';
 import { SERVER_TIME, type RoomSetup, type Transport } from '../online/transport';
-import { applyResult, carryOver, emptyRecord, seasonKey, seasonOf, type RankRecord } from './rank';
+import type { DeckStat } from './deckStats';
+import { applyResult, carryOver, emptyRecord, majorOf, seasonKey, seasonOf, type RankRecord } from './rank';
 
 /** ต้องตรงกับ SILENT_MS ใน scripts/ranked-rules.ts */
 export const SILENT_MS = 180_000;
@@ -71,7 +72,7 @@ const serverNowOf = (d: RankedDeps) => d.now + (d.localAt === undefined ? 0 : Da
 /** ระหว่างรออีกฝ่ายรายงาน: เช็กซ้ำทุกเท่านี้ (อีกฝ่ายรายงานตามมาไม่กี่วินาที = นับได้ทันที ไม่ต้องรอครบ SILENT_MS) */
 const POLL_MS = 5000;
 
-type Pending = NonNullable<RoomSetup['ranked']> & { winner?: string };
+type Pending = NonNullable<RoomSetup['ranked']> & { winner?: string; stat?: DeckStat };
 
 export const currentSeason = (now: number) => seasonKey(seasonOf(now));
 
@@ -147,10 +148,12 @@ const addPending = (r: Pending) => setPending([...pendingList().filter((x) => x.
 const dropPending = (match: string) => setPending(pendingList().filter((x) => x.match !== match));
 
 /** จบเกมแรงก์: รายงานผู้ชนะ แล้วพยายามนับผล */
-export async function reportResult(d: RankedDeps, ranked: NonNullable<RoomSetup['ranked']>, winnerUid: string): Promise<void> {
+export async function reportResult(d: RankedDeps, ranked: NonNullable<RoomSetup['ranked']>, winnerUid: string, stat?: Omit<DeckStat, 'major'>): Promise<void> {
   const won = winnerUid === d.uid;
   useRanked.setState({ outcome: { match: ranked.match, status: 'waiting', won } });
-  addPending({ season: ranked.season, match: ranked.match, winner: winnerUid });
+  // สถิติเด็ค: ผู้ชนะเป็นคนบันทึก หลังนับผลแล้ว (settle → writeStat) · เก็บไว้กับรายการค้าง = ปิดแอปก่อนนับก็ยังบันทึกได้
+  const withStat = won && stat ? { stat: { ...stat, major: majorOf(useRanked.getState().me?.pts ?? 0) } } : {};
+  addPending({ season: ranked.season, match: ranked.match, winner: winnerUid, ...withStat });
   await writeReport(d, ranked, winnerUid);
   await settle(d, ranked);
 }
@@ -180,6 +183,12 @@ async function writeReport(d: RankedDeps, ranked: NonNullable<RoomSetup['ranked'
   }
 }
 
+/** บันทึกสถิติเด็คของเกมที่นับผลแล้ว · ล้มเหลว (ยังไม่วางกฎใหม่ / มีแล้ว / เน็ตหลุด) = ข้าม ไม่กระทบ RP */
+async function writeStat(d: RankedDeps, ranked: NonNullable<RoomSetup['ranked']>, stat: DeckStat | undefined): Promise<void> {
+  if (!stat) return;
+  await d.tp.setPath(`deckStats/${ranked.season}/${ranked.match}`, { ...stat, at: SERVER_TIME }).catch(() => {});
+}
+
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
 /**
@@ -204,7 +213,8 @@ export async function settle(d: RankedDeps, ranked: NonNullable<RoomSetup['ranke
   }
   const opp = m.p1 === d.uid ? m.p2 : m.p1;
   // รายงานของเราหาย (เขียนไม่สำเร็จตอนจบเกม): เขียนใหม่จากผู้ชนะที่จำไว้
-  const myWinner = pendingList().find((x) => x.match === match)?.winner;
+  const pending = pendingList().find((x) => x.match === match);
+  const myWinner = pending?.winner;
   if (!m.reports?.[d.uid] && myWinner && !m.result && attempt < 2) {
     await writeReport(d, ranked, myWinner);
     return settle(d, ranked, attempt + 1);
@@ -242,8 +252,10 @@ export async function settle(d: RankedDeps, ranked: NonNullable<RoomSetup['ranke
     winner = only.winner;
   }
   const won = winner === d.uid;
+  const stat = won ? pending?.stat : undefined;
   if (m.applied?.[d.uid]) {
     dropPending(match);
+    void writeStat(d, ranked, stat);
     const me = (await d.tp.readPath(P(season, d.uid)).catch(() => null)) as RankedPlayer | null;
     if (me) useRanked.setState({ me });
     if (cur?.match === match && cur.status === 'done') return;
@@ -270,6 +282,7 @@ export async function settle(d: RankedDeps, ranked: NonNullable<RoomSetup['ranke
     }
     await d.tp.updatePaths(updates);
     dropPending(match);
+    void writeStat(d, ranked, stat);
     const me = (await d.tp.readPath(P(season, d.uid))) as RankedPlayer | null;
     if (me) useRanked.setState({ me });
     setOutcome({ status: 'done', won, ...(before ? { before } : {}), ...(after ? { after } : {}) });

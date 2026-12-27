@@ -154,7 +154,7 @@ function WideInspector({ enabled }: { enabled: boolean }) {
     if (!sticky) return;
     const down = (e: PointerEvent) => {
       const at = e.target as Element;
-      if (!box.current?.contains(at) && !at.closest?.('[data-field-card],[data-hand-card],[data-brave-card]')) pin(null);
+      if (!box.current?.contains(at) && !at.closest?.(KEEPS_PIN)) pin(null);
     };
     document.addEventListener('pointerdown', down, true);
     return () => document.removeEventListener('pointerdown', down, true);
@@ -203,7 +203,7 @@ function WideInspector({ enabled }: { enabled: boolean }) {
       {sticky && (
         <button
           type="button"
-          onClick={() => pin(null)}
+          onClick={() => useGame.setState({ pinned: null, hovered: null })}
           className="pointer-events-auto absolute -top-2 -right-2 flex h-7 w-7 items-center justify-center rounded-full bg-slate-800 text-sm text-slate-200 ring-1 ring-white/30 hover:bg-rose-600"
           title={t('ปิดรายละเอียดการ์ด')}
         >
@@ -228,15 +228,14 @@ export function FloatingInspector({ enabled }: { enabled: boolean }) {
   return wide && !isCoarsePointer() ? <WideInspector enabled={enabled} /> : <SideInspector enabled={enabled} />;
 }
 
-/** ของที่กดได้ (กดแล้วไม่ปิดแผงรายละเอียดที่ปักไว้) · นอกจากนี้ = "ที่ว่าง" */
-const INTERACTIVE = [
-  'button', 'a', 'input', 'select', 'textarea', '[role="button"]', '[draggable="true"]',
-  '[data-field-card]', '[data-hand-card]', '[data-brave-card]', '[data-waiting-card]', '[data-core]',
-  '[data-reveal-card]', '[data-pick-card]', '[data-deck]', '[data-life]', '[data-reserve]', '[data-trash]',
-  '[data-burst-card]', '[data-burst-seat]', '[data-trash-panel]', '[data-prompt-bar]', '[data-touch-dock]', '[data-touch-panel]',
-].join(',');
+/**
+ * กดนอกแผงรายละเอียดที่ปักไว้ = ปิดเสมอ แล้วการกดนั้นยังทำงานตามปกติ (เจ้าของโปรเจกต์ 2026-12-27) ยกเว้น
+ *  การ์ด (data-hover): คลิกการ์ดใบอื่น = ปักใบนั้นแทน / ใบเดิม = เลิกปักเอง (togglePinned · ปิดก่อนตรงนี้ = คลิกจะปักกลับ)
+ *  หน้าขยายการ์ด (CardSheet): เปิดจากแผงนี้ ปิดแล้วต้องกลับมาที่แผง
+ */
+const KEEPS_PIN = '[data-hover],[data-card-sheet]';
 
-/** แผงรายละเอียดการ์ดลอยมุมซ้ายบน: กดค้าง/ชี้การ์ด = แสดง, คลิกการ์ด = ปักไว้ (✕ / กดที่ว่าง = ปิด) */
+/** แผงรายละเอียดการ์ดลอยมุมซ้ายบน: กดค้าง/ชี้การ์ด = แสดง, คลิกการ์ด = ปักไว้ (✕ / กดที่ไหนก็ได้นอกแผง = ปิด) */
 function SideInspector({ enabled }: { enabled: boolean }) {
   const hovered = useGame((s) => s.hovered);
   const pinned = useGame((s) => s.pinned);
@@ -277,21 +276,20 @@ function SideInspector({ enabled }: { enabled: boolean }) {
     return () => document.removeEventListener('dragover', onOver);
   }, [dragId]);
   const sticky = touch || (!!pinned && !hovered);
-  // ปักไว้ / เปิดด้วยการกดค้าง: กด "ที่ว่าง" (พื้นสนาม / พื้นหลัง) = ปิด (เจ้าของโปรเจกต์ 2026-12-24)
-  //  กดของที่กดได้ (การ์ด / ปุ่ม / คอร์ / ช่องบนสนาม / แผงอื่น) = ทำงานตามเดิม ไม่ปิด (กดการ์ดใบอื่น = ปักใบนั้นแทน)
-  const closeOnBlank = show && sticky;
+  // ปักไว้ / เปิดด้วยการกดค้าง: กดที่ไหนก็ได้นอกแผง = ปิด (ดู KEEPS_PIN) · จอสัมผัส: แตะการ์ดก็ปิด (กดค้างใบอื่น = เปิดใบนั้น)
+  const closeOutside = show && sticky;
   useEffect(() => {
-    if (!closeOnBlank) return;
+    if (!closeOutside) return;
     const onDown = (e: PointerEvent) => {
       const el = e.target as Element | null;
       if (!el || panelRef.current?.contains(el)) return;
-      if (el.closest(INTERACTIVE)) return;
+      if (el.closest(touch ? '[data-card-sheet]' : KEEPS_PIN)) return;
       if (touch) setTouchInspected(null);
       else pin(null);
     };
     document.addEventListener('pointerdown', onDown, true);
     return () => document.removeEventListener('pointerdown', onDown, true);
-  }, [closeOnBlank, touch, pin]);
+  }, [closeOutside, touch, pin]);
   if (!show) return null;
   // การ์ดในพัด (RevealFan) ที่กำลังดูอยู่ใต้ตำแหน่งแผง (ซ้ายบน) = ย้ายแผงไปมุมขวาบน ไม่บังการ์ด (เจ้าของโปรเจกต์ 2026-12-19)
   const fanRect = document.querySelector(`[data-reveal-card="${shown}"]`)?.getBoundingClientRect();
@@ -308,7 +306,7 @@ function SideInspector({ enabled }: { enabled: boolean }) {
       {(touch || pinned) && (
         <button
           type="button"
-          onClick={() => (touch ? setTouchInspected(null) : pin(null))}
+          onClick={() => (touch ? setTouchInspected(null) : useGame.setState({ pinned: null, hovered: null }))}
           className="pointer-events-auto absolute -top-2 -right-2 flex h-7 w-7 items-center justify-center rounded-full bg-slate-800 text-sm text-slate-200 ring-1 ring-white/30 hover:bg-rose-600"
           title={t('ปิดรายละเอียดการ์ด')}
         >
@@ -400,7 +398,7 @@ function ChainList() {
           const def = db.get(card.cardNo);
           const text = e.source === null ? '' : effectText(def, e.source, (def.effects as TextEffect[])[e.source]?.text ?? '');
           return (
-            <li key={i} className="flex gap-2 rounded-lg bg-black/40 p-2 ring-1 ring-white/10" onMouseEnter={() => hover(e.cardId)} onMouseLeave={() => hover(null)}>
+            <li key={i} className="flex gap-2 rounded-lg bg-black/40 p-2 ring-1 ring-white/10" data-hover={e.cardId} onMouseEnter={() => hover(e.cardId)} onMouseLeave={() => hover(null)}>
               <div className="relative h-20 w-14 shrink-0">
                 <CardFace def={def} size="xs" />
                 <span className="absolute -top-1.5 -left-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-xs font-black text-slate-900">{i + 1}</span>

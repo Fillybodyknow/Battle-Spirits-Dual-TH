@@ -781,7 +781,7 @@ export function PromptBar() {
               data-wait-source={waitSource!}
               title={t('การ์ดที่กำลังทำงาน · แตะเพื่ออ่าน')}
               onClick={() => useCardSheet.setState({ id: waitSource })}
-              onMouseEnter={() => useGame.getState().hover(waitSource)}
+              data-hover={waitSource} onMouseEnter={() => useGame.getState().hover(waitSource)}
               onMouseLeave={() => useGame.getState().hover(null)}
               className="-my-1 h-9 w-[26px] shrink-0 cursor-zoom-in overflow-hidden rounded ring-1 ring-amber-300/80 transition hover:ring-2 hover:ring-amber-200"
             >
@@ -1168,7 +1168,7 @@ function PickCard({ cardId, disabled, onPick, note, fill }: { cardId: string; di
       data-pick-card={cardId}
       // เลือกไม่ได้ (เช่นดูการ์ดใน Trash): แตะ = หน้าขยายการ์ด (เดิมปักไว้ที่แผงข้าง = จอสัมผัสไม่เห็นอะไร · ผู้เล่นรายงาน)
       onClick={() => (!disabled && onPick ? onPick() : useCardSheet.setState({ id: cardId }))}
-      onMouseEnter={() => hover(cardId)}
+      data-hover={cardId} onMouseEnter={() => hover(cardId)}
       onMouseLeave={() => hover(null)}
       className={`relative flex flex-col items-center gap-1 rounded-lg transition ${fill ? 'w-full p-1' : 'p-1.5'} ${onPick && !disabled ? 'hover:bg-yellow-300/20' : `cursor-zoom-in ${fill ? 'hover:bg-white/10' : ''}`} ${disabled ? 'opacity-35' : ''}`}
     >
@@ -1505,7 +1505,7 @@ function SummonPanelBox({ player, state, cardId, selected, min, pay, tax }: { pl
   return (
     <div className="pointer-events-none fixed inset-y-0 left-0 right-[var(--sidebar)] z-[38]">
       <div ref={ref} data-summon-panel className="hud-panel pointer-events-auto absolute flex gap-3 rounded-xl p-3" style={{ ...style, width: w }}>
-        <div className="h-34 w-24 shrink-0" onMouseEnter={() => hover(cardId)} onMouseLeave={() => hover(null)}>
+        <div className="h-34 w-24 shrink-0" data-hover={cardId} onMouseEnter={() => hover(cardId)} onMouseLeave={() => hover(null)}>
           <CardFace def={def} level={pay === null && lv > 0 ? lv : undefined} />
         </div>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 text-[13px] text-slate-200">
@@ -1638,7 +1638,7 @@ function OrderPanel() {
                 type="button"
                 data-tutorial={`order-${k}`}
                 onClick={() => tap(k)}
-                onMouseEnter={() => hover(eff.sourceId)}
+                data-hover={eff.sourceId} onMouseEnter={() => hover(eff.sourceId)}
                 onMouseLeave={() => hover(null)}
                 className={`group relative flex w-64 cursor-pointer gap-2 rounded-lg bg-slate-900/90 p-2 text-left ring-2 transition hover:-translate-y-1 ${
                   no >= 0 ? 'ring-amber-300 shadow-[0_0_18px_rgba(252,211,77,0.45)]' : 'ring-fuchsia-400/60 hover:ring-fuchsia-300 hover:shadow-[0_0_20px_rgba(232,121,249,0.5)]'

@@ -3,6 +3,7 @@ import { controls, isFxBlocking, useGame } from '../store';
 import { sfx } from '../sfx';
 import { t } from '../i18n';
 import { CardBack } from './CardFace';
+import { cardUnder, lastInputWasTouch } from '../touch';
 import { currentStep, useTutorial } from '../tutorial/tutorial';
 
 /**
@@ -23,6 +24,7 @@ export function DrawPrompt() {
   const draw = () => {
     if (!player) return;
     sfx('draw');
+    if (useGame.getState().hovered) useGame.getState().hover(null);
     useGame.getState().dispatch({ type: 'drawStep', player });
   };
 
@@ -32,9 +34,16 @@ export function DrawPrompt() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mine, animations, player]);
 
+  // ฉากนี้คลุมทั้งจอ แต่ยังอ่านการ์ดบนกระดาน/มือได้ (ผู้เล่นรายงาน 2026-12-27): เมาส์ = ชี้ · นิ้ว = กดค้าง (touch.ts · data-see-through)
+  const peek = (e: React.MouseEvent) => {
+    if (lastInputWasTouch()) return;
+    const id = cardUnder(e.clientX, e.clientY);
+    if (id !== useGame.getState().hovered) useGame.getState().hover(id);
+  };
+
   if (!mine || busy || !animations || tutorialHide) return null;
   return (
-    <div className="fixed inset-0 z-[45] flex cursor-pointer items-center justify-center bg-black/40" onClick={draw} style={{ animation: 'fx-fade-in 0.25s ease-out both' }}>
+    <div data-see-through onMouseMove={peek} className="fixed inset-0 z-[45] flex cursor-pointer items-center justify-center bg-black/40" onClick={draw} style={{ animation: 'fx-fade-in 0.25s ease-out both' }}>
       <div className="flex flex-col items-center gap-5">
         <div data-draw-prompt className="relative h-[238px] w-[170px]" style={{ animation: 'draw-rise 0.65s cubic-bezier(.2,.9,.3,1.15) both' }}>
           {/* แสงรอบการ์ด */}

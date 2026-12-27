@@ -2551,6 +2551,20 @@ function boltOnBattleLoss(ctx: Ctx): void {
   });
 }
 
+/**
+ * "เมื่อสปิริต/อัลติเมทนี้โจมตี/ป้องกัน: เมื่อจบการต่อสู้, …" ของการ์ดที่ออกจากสนามไปก่อนจบการต่อสู้ = ไม่ทำงาน
+ * (Q&A ทางการ Q8737 / Q15748 / Q3211 · ผู้เล่นรายงาน สไลด์-เกิร์ม 1586568620904026193)
+ * ยกเว้น Curse (ทำลายผู้ป้องกันเมื่อจบการต่อสู้): ทางการไม่ได้ตอบตรง ๆ คงแบบเดิม
+ */
+function fighterGone(ctx: Ctx, e: NonNullable<GameState['battle']>['endEffects'][number]): boolean {
+  if (e.grantedHost || e.selfLeft === undefined) return false;
+  const { s, db } = ctx;
+  const c = s.cards[e.sourceId];
+  if (!c || (onFieldAny(s, e.sourceId) && (c.leftField ?? 0) === e.selfLeft)) return false;
+  const own = db.get(c.cardNo).abilities.some((a) => a.kind === 'trigger' && a.source === e.source && !a.granted && [a.on].flat().some((on) => on === 'attack' || on === 'block'));
+  return own && !e.steps.some((st) => st.do === 'curseResolve');
+}
+
 function endBattle(ctx: Ctx): void {
   const battle = ctx.s.battle!;
   // BS27 [Stampede]: ทำลายผู้ป้องกันได้ = ระบุสปิริตคอสต์ต่ำที่สุดตัวถัดไปของคู่แข่งให้ป้องกัน (การต่อสู้ยังไม่จบ)
@@ -2587,7 +2601,7 @@ function endBattle(ctx: Ctx): void {
   // เอฟเฟกต์ "เมื่อจบการต่อสู้นี้" (ไฮวินด์)
   if (battle.endEffects.length > 0 || ended) {
     // [รวมร่าง] "เมื่อจบการต่อสู้" ของผู้รวมร่างที่ออกจากสนามไปแล้ว = ไม่ทำงาน (สปิริตนี้ไม่อยู่แล้ว · ไม่ตกไปที่เบรฟที่เหลือเดี่ยว)
-    ctx.s.queue.push(...battle.endEffects.filter((e) => !e.grantedHost || onFieldAny(ctx.s, e.grantedHost)));
+    ctx.s.queue.push(...battle.endEffects.filter((e) => (!e.grantedHost || onFieldAny(ctx.s, e.grantedHost)) && !fighterGone(ctx, e)));
     battle.endEffects = [];
     runQueue(ctx);
     if (ctx.s.winner) return;

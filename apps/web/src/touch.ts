@@ -89,6 +89,16 @@ function inspectable(el: Element): string | null {
   return id;
 }
 
+/** การ์ดที่อยู่ใต้ฉากคลุมจอ (ฉากที่ใส่ data-see-through เช่น รอกดจั่ว): ยังชี้/กดค้างอ่านการ์ดบนกระดานได้ */
+export function cardUnder(x: number, y: number): string | null {
+  for (const el of document.elementsFromPoint(x, y)) {
+    if (el.closest('[data-see-through]')) continue;
+    const card = el.closest(CARD_SELECTOR);
+    return card ? inspectable(card) : null;
+  }
+  return null;
+}
+
 /**
  * ขนาดปุ่มบนจอสัมผัส (ผู้เล่นขอ + เจ้าของโปรเจกต์เห็นด้วย 2026-12-20): หน้าเกมถูกย่อทั้งหน้าให้พอดีจอ (มือถือ ~0.45 · iPad ~0.9)
  * ปุ่มขนาดคงที่จึงเหลือไม่กี่มิลลิเมตร → คูณกลับด้วยอัตราย่อจริงของเครื่องนั้น · คอม (เมาส์) = 1 ไม่เปลี่ยน
@@ -193,9 +203,16 @@ export function installTouch(): void {
         listeners.forEach((fn) => fn(touch));
       }
       cancel();
+      suppressClick = false;
       if (!touch) return;
+      const veil = (e.target as Element | null)?.closest('[data-see-through]');
+      // แผงรายละเอียดเปิดอยู่: แตะฉากคลุมจอ = ปิดแผงอย่างเดียว ไม่นับเป็นการกดฉาก (เช่น จั่วการ์ด)
+      if (veil && inspected) {
+        suppressClick = true;
+        setTouchInspected(null);
+      }
       const el = (e.target as Element | null)?.closest(CARD_SELECTOR);
-      const id = el ? inspectable(el) : null;
+      const id = veil ? cardUnder(e.clientX, e.clientY) : el ? inspectable(el) : null;
       if (!id) return;
       start = { x: e.clientX, y: e.clientY };
       timer = setTimeout(() => {

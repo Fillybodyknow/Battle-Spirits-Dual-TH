@@ -71,7 +71,7 @@ export function HandPeek() {
               data-reveal-card={id}
               title={gone ? t('{name} (ไม่อยู่ในมือแล้ว)', { name: cardName(def) }) : cardName(def)}
               className={`relative h-[104px] w-[74px] shrink-0 rounded-md transition hover:-translate-y-0.5 hover:ring-2 hover:ring-amber-300 ${gone ? 'opacity-40' : ''}`}
-              onMouseEnter={() => useGame.getState().hover(id)}
+              data-hover={id} onMouseEnter={() => useGame.getState().hover(id)}
               onMouseLeave={() => useGame.getState().hover(null)}
               onClick={() => {
                 useGame.getState().pin(id);

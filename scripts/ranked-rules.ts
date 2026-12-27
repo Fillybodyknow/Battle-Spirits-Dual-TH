@@ -9,10 +9,12 @@
  * โครงข้อมูล ranked/<ซีซัน S001>/
  *   players/<uid> = { pts, w, l, streak, best, name, avatar?, last?, carry? }  (อ่านได้ทุกคน · indexOn pts = กระดานอันดับ)
  *   matches/<id>  = { p1, p2, at, accept/<uid>, reports/<uid> = { winner, at }, applied/<uid> }
+ * deckStats/<ซีซัน>/<id> = สถิติเด็ค (เขียนอย่างเดียว · สรุปด้วย npm run meta)
  * นับผล: รายงานของสองฝ่ายตรงกัน หรือรายงานฝ่ายเดียวเกิน SILENT_MS (ทั้งคู่กดรับเกมแล้ว) · ขัดกัน = ไม่นับ
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { DECK_STAT_MAX } from '../apps/web/src/ranked/deckStats.ts';
 import { carryOver, LOSS_BY_MAJOR, MAJOR_START, RANKS, RP_STEP, STREAK_BONUS, STREAK_FROM, WIN_BY_MAJOR } from '../apps/web/src/ranked/rank.ts';
 
 /** อีกฝ่ายไม่รายงานผลเกินเท่านี้ = นับตามรายงานที่มี (ต้องตรงกับ SILENT_MS ใน apps/web/src/ranked/ranked.ts) */
@@ -184,6 +186,29 @@ export function buildRankedRules() {
         },
       },
     },
+    // สถิติเด็คสำหรับตัดสิน Banlist (apps/web/src/ranked/deckStats.ts): ไม่มีใครอ่านได้จากแอป (เจ้าของโปรเจกต์ Export จาก Console)
+    //  เขียนได้ครั้งเดียว โดยผู้เล่นของ match ที่นับผลแล้ว และผู้ชนะต้องตรงกับผลที่นับ
+    deckStats: {
+      $season: {
+        $id: {
+          '.write': and('auth != null', 'auth.token.email != null', '!data.exists()', 'newData.exists()', member('auth.uid'), `${mRoot}.child('result').exists()`),
+          '.validate': and(
+            `newData.hasChildren(['a', 'b', 'win', 'first', 'turn', 'reason', 'major', 'engine', 'at'])`,
+            or(and(`${n('win')} === 'p1'`, `${mRoot}.child('result').val() === ${mA}`), and(`${n('win')} === 'p2'`, `${mRoot}.child('result').val() === ${mB}`)),
+          ),
+          a: { '.validate': `newData.isString() && newData.val().length <= ${DECK_STAT_MAX}` },
+          b: { '.validate': `newData.isString() && newData.val().length <= ${DECK_STAT_MAX}` },
+          win: { '.validate': 'newData.isString()' },
+          first: { '.validate': `newData.val() === 'p1' || newData.val() === 'p2'` },
+          turn: num,
+          reason: { '.validate': 'newData.isString() && newData.val().length <= 20' },
+          major: { '.validate': 'newData.isNumber() && newData.val() >= 0 && newData.val() <= 7' },
+          engine: num,
+          at: { '.validate': 'newData.val() === now' },
+          $other: { '.validate': false },
+        },
+      },
+    },
     rqueue: { $major: { '.read': 'auth != null', $uid: { '.write': 'auth != null' } } },
     rfound: { $uid: { '.read': 'auth != null && auth.uid === $uid', '.write': 'auth != null' } },
   };
@@ -196,6 +221,7 @@ export function renderRulesFile(current: string): string {
   const json = JSON.parse(current.replace(/\r\n/g, '\n'));
   const r = buildRankedRules();
   json.rules.ranked = r.ranked;
+  json.rules.deckStats = r.deckStats;
   json.rules.match.rqueue = r.rqueue;
   json.rules.match.rfound = r.rfound;
   return JSON.stringify(json, null, 2) + '\n';
