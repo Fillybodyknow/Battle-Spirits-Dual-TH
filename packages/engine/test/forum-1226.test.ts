@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadAllCards } from '@bs/cards';
 import { applyAction, createGame, payableCost, type Action, type GameState, type PlayerId } from '../src';
-import { burstBlocked, burstSealOf, handUseBanned, magicBanned } from '../src/rules';
+import { burstBlocked, burstSealOf, handUseBanned, magicBanned, matchesFilter } from '../src/rules';
 
 /** รายงานจากผู้เล่น 86.15.2 (Forum 2026-12-26) */
 const db = loadAllCards();
@@ -250,5 +250,42 @@ describe('เอฟเฟกต์ "สามารถ" ของการ์ด
       }),
     );
     expect(bad.map((c) => c.name)).toEqual([]);
+  });
+});
+
+describe('เทพมารสายฟ้า "ที่มี Shield/Ultra Shield" (faizter 1586327627835117620 / 1586327900708409476)', () => {
+  const THUNDER = no('เทพมารสายฟ้า');
+  const COLEON = no('สมิงปีขาลลำดับที่หนึ่ง ริโวล-โคเลออน');
+  const link = (s: GameState, host: string, braveNo: string, side?: 'left' | 'right') => {
+    const b = put(s, s.cards[host]!.owner, braveNo, 0);
+    s.players[s.cards[host]!.owner].field = s.players[s.cards[host]!.owner].field.filter((x) => x !== b);
+    s.cards[host]!.braves.push(b);
+    if (side) s.cards[b]!.imagine = { [side]: host };
+    return b;
+  };
+  const play = (s: GameState) => {
+    const t = card(s, 'p1', THUNDER, 'hand');
+    const pay = s.players.p1.reserve.filter((c) => !s.cores[c]!.isSoul).slice(0, payableCost(s, db, 'p1', db.get(THUNDER)));
+    return act(s, { type: 'summon', player: 'p1', cardId: t, payment: pay, placement: [] } as never);
+  };
+
+  it.each(['left', 'right'] as const)('ชิลด์ที่ได้จากเทพมารมายา (ฝั่ง %s) นับว่ามี Ultra Shield = ถูกทำลาย แม้ชิลด์สีแดง (Ultra Shield ไม่กันเบรฟ)', (side) => {
+    const s0 = setup();
+    const c = put(s0, 'p2', COLEON, 1);
+    link(s0, c, no('เทพมารมายา'), side);
+    let s = play(s0);
+    while (s.choice?.kind === 'option' && s.choice.player === 'p1') s = act(s, { type: 'choose', player: 'p1', pick: s.choice.options.findIndex((o) => o.includes('Shield')) } as never);
+    expect(s.players.p2.field).not.toContain(c);
+  });
+
+  it('เบรฟที่ไม่ให้ชิลด์ / "ไม่รับผลเอฟเฟกต์" เฉย ๆ / ชิลด์ "ระหว่าง Seal" ที่ยังไม่ Seal = ไม่นับ', () => {
+    const s = setup();
+    const a = put(s, 'p2', COLEON, 1);
+    link(s, a, no('เทพมารขาว'), 'left');
+    const b = put(s, 'p2', no('ม้าดาว โคลุตโต'), 1);
+    const c = put(s, 'p2', no('เอพิการ์อุรุส'), 1);
+    const d = put(s, 'p2', BIG, 3);
+    link(s, d, no('เกราะดาวโล่ ชิลด์แทงก์'));
+    expect([a, b, c, d].map((x) => matchesFilter(s, db, x, { hasShield: true }))).toEqual([false, false, false, true]);
   });
 });

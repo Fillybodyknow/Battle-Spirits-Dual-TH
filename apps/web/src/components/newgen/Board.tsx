@@ -490,6 +490,7 @@ export function NewGenBoard() {
     let bakes: Baked[] = [];
     let cardGeo: THREE_NS.BoxGeometry | null = null;
     let firstBake = false;
+    let arenaShow: Promise<{ mesh: THREE_NS.Mesh; mat: THREE_NS.ShaderMaterial }> | null = null;
     /** ภาพพื้นพร้อมครั้งแรกเมื่อไร (จางเข้า 0.6 วิ) */
     let arenaAt = 0;
     const arenaIn = () => (arenaAt ? Math.min(1, (performance.now() - arenaAt) / 600) : 0);
@@ -1146,9 +1147,34 @@ export function NewGenBoard() {
               const hits = bk ? bk.hits : targetHits();
               const lay: ArenaLayout = { view, board, mid, scale, top: { ...top, hits: hits.top }, bottom: { ...bottom, hits: hits.bottom } };
               const maxW = lightFx() ? 1600 : window.matchMedia("(pointer: coarse)").matches ? 2048 : 3072;
+              // แปล shader ที่ใช้แสดงพื้นไปพร้อมกับวาดภาพ (แปลตอนแสดงครั้งแรก = จอค้างราว 2 วินาที)
+              const shown0 = (arenaShow ??= (async () => {
+                const am = new THREE.ShaderMaterial({
+                  vertexShader: VERT,
+                  fragmentShader: ARENA_SHOW_FRAG,
+                  transparent: true,
+                  premultipliedAlpha: true,
+                  depthTest: false,
+                  depthWrite: false,
+                  side: THREE.DoubleSide,
+                  uniforms: { uColor: { value: null }, uEmis: { value: null }, uTime: { value: 0 }, uMotion: { value: 1 }, uOpacity: { value: 1 }, uAge: { value: 0 }, uColor2: { value: null }, uEmis2: { value: null }, uHit: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uPop: { value: Array.from({ length: 24 }, (_, i) => new THREE.Vector2(...(BREAK_POP[i] ?? BREAK_POP[0]!))) }, uUnits: { value: new THREE.Vector2(1, 1) }, uMid: { value: 0.5 } },
+                });
+                const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), am);
+                mesh.matrixAutoUpdate = false;
+                mesh.frustumCulled = false;
+                mesh.renderOrder = -2;
+                mesh.visible = false;
+                const box = new THREE.Scene();
+                box.add(mesh);
+                await st.renderer.compileAsync(box, st.camera);
+                box.remove(mesh);
+                return { mesh, mat: am };
+              })());
               void bakeArena(THREE, st.renderer, lay, res / scale, maxW, () => !disposed && run === bakeRun)
-                .then((b) => {
+                .then(async (b) => {
                   if (!b) return;
+                  const ready = await shown0;
+                  if (disposed || run !== bakeRun) return b.dispose();
                   firstBake = !baked;
                   baked = { bake: b, key, board, res, hits, lay, px: res / scale, maxW };
                   // เก็บผังที่ใช้ล่าสุดไว้สลับ (2 ผัง) · ผังเดียวกันที่วาดใหม่ = แทนที่
@@ -1157,23 +1183,8 @@ export function NewGenBoard() {
                   bakes = keep;
                   arenaAt ||= performance.now();
                   if (!arena) {
-                    const am = new THREE.ShaderMaterial({
-                      vertexShader: VERT,
-                      fragmentShader: ARENA_SHOW_FRAG,
-                      transparent: true,
-                      premultipliedAlpha: true,
-                      depthTest: false,
-                      depthWrite: false,
-                      side: THREE.DoubleSide,
-                      uniforms: { uColor: { value: null }, uEmis: { value: null }, uTime: { value: 0 }, uMotion: { value: 1 }, uOpacity: { value: 1 }, uAge: { value: 0 }, uColor2: { value: null }, uEmis2: { value: null }, uHit: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uPop: { value: Array.from({ length: 24 }, (_, i) => new THREE.Vector2(...(BREAK_POP[i] ?? BREAK_POP[0]!))) }, uUnits: { value: new THREE.Vector2(1, 1) }, uMid: { value: 0.5 } },
-                    });
-                    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), am);
-                    mesh.matrixAutoUpdate = false;
-                    mesh.frustumCulled = false;
-                    mesh.renderOrder = -2;
-                    mesh.visible = false;
-                    scene.add(mesh);
-                    arena = { mesh, mat: am };
+                    arena = ready;
+                    scene.add(ready.mesh);
                     // แปล shader ของเศษกระเด็นไว้ก่อน (แปลตอนโดนครั้งแรก = ภาพสะดุด)
                     const warm = createBurst(THREE, 0, 0, 1, true);
                     const box = new THREE.Scene();
@@ -1196,7 +1207,8 @@ export function NewGenBoard() {
                   else readNow = ALL;
                 });
             }
-            if (want) bk ? readSoon(150) : markDirty(120);
+            // นัดอ่านซ้ำด้วย readSoon (ไม่ใช่ markDirty): เฟรมค้างยาวกว่าช่วง markDirty = ไม่มีใครอ่านอีก พื้นธีมไม่ขึ้นเลย
+            if (want) readSoon(bk ? 150 : 80);
             if (arena && shown) {
               const u = arena.mat.uniforms;
               u.uOpacity!.value = op * arenaIn();

@@ -3,7 +3,7 @@ import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
 import { activatableOptions, baseCost, blockForced, bpOf, cardLevel, currentBp, effectSummonTax, isSpiritLike, levelOf, minCores, onStageAbilities, opponentOf, PLAYERS, levelBoostSources, summonLevelCostBoost, summonMinCores, trashSummonRule, quickSummonExhaust, summonDestroyReduce, type GameState, type PlayerId } from '@bs/engine';
 import { cardName, formatEvent, playerLabel } from '../format';
-import {
+import { chainEntries,
   actingPlayer,
   isChoiceCandidate,
   kagemushaChoice,
@@ -671,13 +671,24 @@ export function PromptBar() {
     }, 0);
     return () => clearTimeout(t);
   });
+  const [hiddenPanelKey, setHiddenKey] = useState<string | null>(null);
   const actionsInPanel = mine && (tag === 'option' || actions.length >= 3 || (overflowKey === panelKey && !lessonRunning())) && actions.length > 0;
-  const [hiddenKey, setHiddenKey] = useState<string | null>(null);
+  // ปีกขวาแคบไป (PASS + ตัวเลือก + Chain + AUTO พร้อมกัน): ย่อของรองทีละขั้น ปุ่มทองต้องเห็นเต็มเสมอ
+  //  1 = ซ่อนป้าย "คลิกขวา" + คำว่า CHAIN · 2 = Chain เหลือใบล่าสุด + AUTO ย่อ · วัดเฉพาะตอนของในปีกเปลี่ยน
+  const wingRef = useRef<HTMLDivElement>(null);
+  const fitKey = [phaseBtn?.label, phaseBtn?.sub, !!phaseBtn?.shortcut, fanBtn?.label, panelKey, actionsInPanel, hiddenPanelKey, docked, !!state.battle, chainEntries(state).length].join('|');
+  const [fit, setFit] = useState({ key: '', level: 0 });
+  const tight = fit.key === fitKey ? fit.level : 0;
+  useLayoutEffect(() => {
+    const el = wingRef.current;
+    if (!el || tight >= 3) return;
+    if (el.scrollWidth > el.clientWidth + 1) setFit({ key: fitKey, level: tight + 1 });
+  }, [fitKey, tight]);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const canExpand = mine && !blocking && (actionsInPanel || truncated);
   /** กางแผงเอง: คำถามแบบตัวเลือก / ปุ่มตั้งแต่ 3 ปุ่ม · ย้ายเข้าแผงเพราะชื่อปุ่มยาว (เช่น Flash ภาษาอังกฤษ) = ไม่กางเอง (ปุ่ม "ตัวเลือก N") ไม่ให้บังสนามทุกครั้ง */
   const autoOpen = tag === 'option' || actions.length >= 3;
-  const panelOpen = canExpand && (actionsInPanel && autoOpen ? hiddenKey !== panelKey : openKey === panelKey);
+  const panelOpen = canExpand && (actionsInPanel && autoOpen ? hiddenPanelKey !== panelKey : openKey === panelKey);
   useLayoutEffect(() => {
     if (panelOpen && touchZoom > 1) setBarRect(barRef.current?.getBoundingClientRect() ?? null);
   }, [panelOpen, panelKey, touchZoom]);
@@ -799,9 +810,9 @@ export function PromptBar() {
         {/* ช่องของป้ายเทิร์น (ป้ายวางทับกึ่งกลาง) */}
         <div className="w-[76px] shrink-0" />
         {/* ปีกขวา: PASS (ปุ่มทองชิดป้ายเทิร์น = ตำแหน่งที่ผู้เล่นชิน · เจ้าของโปรเจกต์ 2026-12-24) · ปุ่ม (ไม่เกิน 2 · 3 ขึ้นไป = แผงกาง) · Chain ของคู่แข่ง · ปุ่ม ? */}
-        <div className={`${wing} justify-end rounded-l-sm rounded-r-[10px] pr-2.5 pl-7`} style={wingGlow}>
+        <div ref={wingRef} data-tight={tight || undefined} className={`${wing} rounded-l-sm rounded-r-[10px] pr-2.5 pl-7`} style={wingGlow}>
           <span aria-hidden className={`pointer-events-none absolute top-1.5 bottom-1.5 left-2.5 w-[3px] rounded-full ${tipColor}`} />
-          {!docked && <PhaseButton btn={phaseBtn} />}
+          {!docked && <PhaseButton btn={tight && phaseBtn ? { ...phaseBtn, shortcut: undefined, sub: tight >= 3 && phaseBtn.label ? '' : phaseBtn.sub } : phaseBtn} />}
           {/* ปุ่มทองชิดป้ายเทิร์นเสมอ แล้วค่อยปุ่มเทา (เจ้าของโปรเจกต์ 2026-12-25) */}
           {!docked && fanBtn && <div className="btn-row flex min-w-0">{renderBtn(fanBtn)}</div>}
           {!docked && !actionsInPanel && (sideActions.length > 0 || mainActions.length > 0) && (
@@ -816,8 +827,8 @@ export function PromptBar() {
             </button>
           )}
           <span className="flex-1" />
-          <ChainTracker side="opp" />
-          <AutoPill />
+          <ChainTracker side="opp" tight={tight} />
+          <AutoPill compact={tight >= 2} />
           {helpText && <HelpButton text={helpText} down={dropDown} />}
         </div>
         <TurnBadge />
@@ -1039,7 +1050,7 @@ function ShortcutTag() {
 }
 
 /** มือมุมขวาล่าง: ปุ่ม AUTO ย้ายจากมุมขวาล่างมาอยู่ข้างปุ่ม PASS (2VS2 / บทเรียน = ปุ่มมุมเดิม) */
-function AutoPill() {
+function AutoPill({ compact }: { compact?: boolean }) {
   const dock = usePrefs((p) => p.handDock);
   const online = useGame((s) => s.online);
   const autoPass = useGame((s) => s.autoPass);
@@ -1051,10 +1062,11 @@ function AutoPill() {
       type="button"
       disabled={!!online}
       onClick={() => useGame.getState().toggleAutoPass()}
-      className={`h-7 shrink-0 rounded-full border-2 px-2.5 text-[11px] font-black transition disabled:cursor-default ${auto ? 'border-sky-300 bg-sky-900/60 text-sky-100' : 'border-slate-600 bg-slate-900/70 text-slate-500 hover:text-slate-300'}`}
+      aria-label="AUTO"
+      className={`h-7 shrink-0 rounded-full border-2 ${compact ? 'w-7 px-0' : 'px-2.5'} text-[11px] font-black transition disabled:cursor-default ${auto ? 'border-sky-300 bg-sky-900/60 text-sky-100' : 'border-slate-600 bg-slate-900/70 text-slate-500 hover:text-slate-300'}`}
       title={online ? t('Auto Pass (ออนไลน์เปิดตลอด)') : t('Auto Pass: Pass/ไม่ป้องกันให้เองเมื่อไม่มีอะไรใช้ได้')}
     >
-      AUTO
+      {compact ? 'A' : 'AUTO'}
     </button>
   );
 }
@@ -1111,7 +1123,7 @@ function PhaseButton({ btn }: { btn: { label: string; sub: string; onClick: () =
       style={{ animation: 'phase-btn-pulse 2s ease-in-out infinite' }}
     >
       <span className="rounded-full bg-slate-950/85 px-2 py-0.5 text-[10px] leading-none tracking-wider text-amber-200">{btn.label}</span>
-      <span className="text-sm leading-none">{btn.sub}</span>
+      {btn.sub && <span className="text-sm leading-none">{btn.sub}</span>}
       <span className="text-xs leading-none">▶</span>
       {btn.shortcut && <ShortcutTag />}
     </button>

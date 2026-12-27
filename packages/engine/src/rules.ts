@@ -3424,12 +3424,28 @@ const PLAIN_SHIELD = (e: unknown) => {
   return typeof t === 'string' && /Shield\s*:/.test(t.replace(/(Ultra|Heavy) Shield/g, ''));
 };
 
+/** บรรทัดนี้คือ Ultra Shield จริง (กันอัลติเมท + เมจิค และเขียนคำว่า Ultra Shield) · "ไม่รับผลเอฟเฟกต์ของคู่แข่ง" เฉย ๆ (โคลุตโต / เดสเปียร์ส) ไม่ใช่ Ultra Shield */
+const isUltraShield = (def: CardDef, a: { source: number; types?: readonly string[] }) =>
+  !!a.types?.includes('ultimate') && a.types.includes('magic') && /Ultra Shield/.test((def.effects[a.source] as { text?: string } | undefined)?.text ?? '');
+
+/** Shield ที่เบรฟที่รวมร่างให้ผู้รวมร่างนี้ นับว่า "มี" ด้วย (ทางการ Q3268 · อิมาจิน = เฉพาะฝั่งนั้น · Forum 1586327627835117620 เทพมารมายา) */
+function braveGivesShield(state: GameState, db: CardDatabase, cardId: string, test: (def: CardDef, a: Extract<CardDef['abilities'][number], { kind: 'effectImmune' }>) => boolean): boolean {
+  if (effectsNegated(state, db, cardId)) return false;
+  return grantSources(state, cardId).some((b) => {
+    const def = db.get(state.cards[b]!.cardNo);
+    return def.abilities.some(
+      (a) => a.kind === 'effectImmune' && !!a.granted && a.scope === 'self' && test(def, a) && grantedForHost(state, a as { side?: 'right' | 'left' }, b, cardId) && conditionHolds(state, cardId, a.if, false, false, db),
+    );
+  });
+}
+
 /** BS39 เทพมารสายฟ้า "ที่มี Shield/Ultra Shield": มี Shield ธรรมดา (ของตัวเอง หรือได้รับจากการ์ดของเรา เช่น สถานที่ศักดิ์สิทธิ์ต้องห้าม / อควา-เอลิซิออน) = effectImmune ที่บรรทัดข้อความเป็น "Shield :" */
 export function hasPlainShield(state: GameState, db: CardDatabase, cardId: string): boolean {
   const card = state.cards[cardId];
   if (!card) return false;
   const owner = state.players[card.owner];
   if (!owner.field.includes(cardId)) return false;
+  if (braveGivesShield(state, db, cardId, (def, a) => PLAIN_SHIELD(def.effects[a.source]))) return true;
   const tDef = db.get(card.cardNo);
   for (const id of owner.field) {
     if (effectsNegated(state, db, id)) continue;
@@ -3461,16 +3477,18 @@ export function hasUltraShield(state: GameState, db: CardDatabase, cardId: strin
   if (!card) return false;
   const owner = state.players[card.owner];
   if (!owner.field.includes(cardId)) return false;
+  if (braveGivesShield(state, db, cardId, isUltraShield)) return true;
   const tDef = db.get(card.cardNo);
   const lv = cardLevel(state, db, cardId);
   // ของตัวเอง: Ultra Shield = effectImmune scope self ที่กันอัลติเมทด้วย
-  if (!effectsNegated(state, db, cardId) && tDef.abilities.some((a) => a.kind === 'effectImmune' && a.scope === 'self' && !a.granted && a.levels.includes(lv) && !!a.types?.includes('ultimate') && !!a.types.includes('magic')))
+  if (!effectsNegated(state, db, cardId) && tDef.abilities.some((a) => a.kind === 'effectImmune' && a.scope === 'self' && !a.granted && a.levels.includes(lv) && isUltraShield(tDef, a) && conditionHolds(state, cardId, a.if, false, false, db)))
     return true;
   for (const id of owner.field) {
     if (id === cardId || effectsNegated(state, db, id)) continue;
     const hl = cardLevel(state, db, id);
-    for (const a of db.get(state.cards[id]!.cardNo).abilities) {
-      if (a.kind !== 'effectImmune' || a.scope === 'self' || a.scope === 'allNexus' || !a.levels.includes(hl) || !a.types?.includes('ultimate') || !a.types.includes('magic')) continue;
+    const src = db.get(state.cards[id]!.cardNo);
+    for (const a of src.abilities) {
+      if (a.kind !== 'effectImmune' || a.scope === 'self' || a.scope === 'allNexus' || a.granted || !a.levels.includes(hl) || !isUltraShield(src, a)) continue;
       if (!conditionHolds(state, id, a.if, false, false, db)) continue;
       const sc = a.scope;
       const ok =

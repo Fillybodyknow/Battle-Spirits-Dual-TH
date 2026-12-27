@@ -2609,7 +2609,7 @@ function FinalBlowBanner({ fx, onDone }: { fx: Extract<Fx, { kind: 'finalBlowBan
  * แถบ Chain ในแถบกลางจอ: เอฟเฟกต์ที่ทำงานไปแล้วในการโจมตีนี้ เรียงต่อกันพร้อมเลขลำดับ
  * แสดงตั้งแต่ประกาศโจมตีจนสปิริตวิ่งชนจบ (การ์ดที่กำลังบินเข้ามาจะยังซ่อนช่องไว้)
  */
-export function ChainTracker({ side }: { side: 'self' | 'opp' }) {
+export function ChainTracker({ side, tight = 0 }: { side: 'self' | 'opp'; /** แถบแคบ: 1 = ไม่มีคำว่า CHAIN · 2 = เหลือใบล่าสุด (ที่เหลือดูใน Log) */ tight?: number }) {
   const state = useGame((s) => s.state);
   const fx = useGame((s) => s.fx);
   const hover = useGame((s) => s.hover);
@@ -2622,12 +2622,12 @@ export function ChainTracker({ side }: { side: 'self' | 'opp' }) {
   const color = side === 'self' ? 'text-amber-300 ring-amber-300/40' : 'text-sky-300 ring-sky-300/40';
   // Chain ยาวมาก (ผู้เล่นรายงาน 86.8.5: 26 ใบดันแถบคำสั่งจนกดยืนยันไม่ได้) = แสดงล่าสุด CHAIN_MAX ใบ + ป้ายจำนวนที่ซ่อน
   const myIdx = entries.flatMap((e, i) => (mine(e.player) && state.cards[e.cardId] ? [i] : []));
-  const shown = new Set(myIdx.slice(-CHAIN_MAX));
+  const shown = new Set(myIdx.slice(tight >= 2 ? -1 : side === 'self' ? -CHAIN_MAX_SELF : -CHAIN_MAX));
   const more = myIdx.length - shown.size;
   return (
     <div className={`flex shrink-0 items-center gap-1 rounded-lg bg-black/40 py-0.5 pr-1.5 pl-1 ring-1 ${color} ${side === 'opp' ? 'flex-row-reverse' : ''}`}>
-      <span className="px-1 text-[10px] leading-tight font-black tracking-widest [writing-mode:vertical-rl] rotate-180">CHAIN</span>
-      {more > 0 && <span className="shrink-0 rounded bg-white/10 px-1 text-[11px] font-black">+{more}</span>}
+      {!tight && <span className="px-1 text-[10px] leading-tight font-black tracking-widest [writing-mode:vertical-rl] rotate-180">CHAIN</span>}
+      {tight < 2 && more > 0 && <span className="shrink-0 rounded bg-white/10 px-1 text-[11px] font-black">+{more}</span>}
       {entries.map((e, i) => {
         const card = state.cards[e.cardId];
         if (!card || !mine(e.player) || !shown.has(i)) return null;
@@ -2657,6 +2657,8 @@ export function ChainTracker({ side }: { side: 'self' | 'opp' }) {
 
 /** จำนวนการ์ดในแถบ Chain ที่แสดง (ที่เกิน = ป้าย +N) */
 const CHAIN_MAX = 8;
+/** ปีกซ้ายมีคำถามอยู่ด้วย: Chain ของเราเกินนี้ = +n (ไม่งั้นทับคำถามและมุดใต้ป้ายเทิร์น) */
+const CHAIN_MAX_SELF = 2;
 const CHAIN_LINK_MS = 2600;
 const CHAIN_HOLD_END = 0.83; // สัดส่วนเวลาที่การ์ดค้างในกอง Chain ก่อนจางหาย
 /** ขนาดการ์ดในกอง Chain (ใบที่ต่อมาก่อนจะถูกย่ออีกตอนแสดง: OLD_SCALE) */
@@ -2828,6 +2830,51 @@ function SpellCardBody({ cardId, tone, flipRef, pulse }: { cardId: string; tone:
 }
 
 /**
+ * ชี้/คลิกการ์ดที่กำลังร่ายเพื่ออ่านรายละเอียด (ผู้เล่นรายงาน 2026-12-26: คู่แข่งเปิดเบิร์สแล้วอ่านการ์ดไม่ได้)
+ *  - ใช้ mousemove ด้วย: เมาส์ที่วางรออยู่ก่อนการ์ดโผล่มาใต้เมาส์ ไม่ได้ mouseenter
+ *  - การ์ดออกจากเวทีขณะกำลังอ่าน = แผงค้างไว้จนกว่าจะขยับเมาส์ไปที่อื่น
+ */
+function useCastHover(cardId: string) {
+  useEffect(
+    () => () => {
+      if (useGame.getState().hovered !== cardId) return;
+      let from: { x: number; y: number } | null = null;
+      const onMove = (e: PointerEvent) => {
+        if (useGame.getState().hovered === cardId) {
+          from ??= { x: e.clientX, y: e.clientY };
+          if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < 24) return;
+          // ย้ายไปชี้การ์ดใบเดิมที่ปลายทาง (บนสนาม / ค้างบนเวที) = ไม่ต้องปิด
+          if (!(e.target as Element | null)?.closest?.(`[data-spell-card="${cardId}"],[data-field-card="${cardId}"],[data-hand-card="${cardId}"]`)) useGame.getState().hover(null);
+        }
+        window.removeEventListener('pointermove', onMove, true);
+      };
+      window.addEventListener('pointermove', onMove, true);
+    },
+    [cardId],
+  );
+  const show = () => {
+    const st = useGame.getState();
+    if (st.hovered !== cardId) st.hover(cardId);
+  };
+  return { onMouseEnter: show, onMouseMove: show, onMouseLeave: () => useGame.getState().hover(null), onClick: () => useGame.getState().pin(cardId) };
+}
+
+/** การ์ดที่ค้างรอบนเวที: ชี้/คลิก/กดค้างดูความสามารถได้ */
+function StageCard({ id, blocking, rect, children }: { id: string; blocking: boolean; rect: Rect; children: React.ReactNode }) {
+  const handlers = useCastHover(id);
+  return (
+    <div
+      data-spell-card={id}
+      className={`fixed z-[42] transition-opacity ${blocking ? 'pointer-events-none opacity-35' : 'pointer-events-auto cursor-pointer'}`}
+      style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h, animation: 'fx-spell-idle 2.4s ease-in-out infinite' }}
+      {...handlers}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
  * เมจิก / เบิร์สที่กำลังร่าย (ดู Fx 'spell' ใน store)
  *  มือ: ยกขึ้นเหนือการ์ดใบอื่น (มือที่คว่ำ = พลิกหงายระหว่างยก) → ขยายไปที่เวที → เรืองแสง
  *  เบิร์ส: พลิกหงายที่ช่อง Burst → ขยายไปที่เวที → เรืองแสง
@@ -2838,6 +2885,15 @@ function SpellFx({ fx, onDone }: { fx: Extract<Fx, { kind: 'spell' }>; onDone: (
   const flipRef = useRef<HTMLDivElement>(null);
   const [pulse, setPulse] = useState(0);
   const [dim, setDim] = useState(0);
+  // ระหว่างแอนิเมชันก็ชี้/กดค้างอ่านได้ (ยกเว้นตอนเรากำลังเลือก Core: ภาพที่ขยายไม่บัง Core)
+  // อ่านได้หลังการ์ดพลิกหงายแล้วเท่านั้น (ก่อนหน้านั้นยังคว่ำ / ยังไม่ขึ้นเวที)
+  const handlers = useCastHover(fx.cardId);
+  const [shown, setShown] = useState(fx.from === 'stage');
+  useEffect(() => {
+    const id = setTimeout(() => setShown(true), fx.delay + CAST_MS.lift);
+    return () => clearTimeout(id);
+  }, [fx.delay]);
+  const blocking = useGame((s) => pickingCores(s) && (!!s.play || !!s.evolveCard || (!!s.state.choice && controls(s, s.state.choice.player))));
   useLayoutEffect(() => {
     const el = ref.current;
     const flip = flipRef.current;
@@ -2971,7 +3027,7 @@ function SpellFx({ fx, onDone }: { fx: Extract<Fx, { kind: 'spell' }>; onDone: (
   return (
     <>
       {dim > 0 && <div key={dim} className={`${BOARD} pointer-events-none z-[41] bg-slate-950/55`} style={{ animation: 'fx-spell-dim 1.1s ease-out both' }} />}
-      <div ref={ref} data-spell-card={fx.cardId} className="pointer-events-none fixed z-[42]" style={{ opacity: 0, perspective: 900 }}>
+      <div ref={ref} data-spell-card={fx.cardId} className={`fixed z-[42] ${blocking || !shown ? 'pointer-events-none' : 'pointer-events-auto cursor-pointer'}`} style={{ opacity: 0, perspective: 900 }} {...handlers}>
         <SpellCardBody cardId={fx.cardId} tone={fx.tone} flipRef={flipRef} pulse={pulse} />
       </div>
     </>
@@ -3009,8 +3065,6 @@ export function SpellStage() {
     (id) => id !== panelCard && !inHandSlot.includes(`${id}:`) && !fx.some((f) => (f.kind === 'spell' || f.kind === 'fly' || f.kind === 'chainAdd') && f.cardId === id),
   );
   const picking = useGame(pickingCores);
-  const hover = useGame((s) => s.hover);
-  const pin = useGame((s) => s.pin);
   if (ids.length === 0) return null;
   return (
     <>
@@ -3022,17 +3076,9 @@ export function SpellStage() {
         // ชี้/คลิก/กดค้างดูความสามารถได้ (เช่น เบิร์สที่รอจ่าย Flash) · ตอนเลือก Core เมจิกที่พักไม่ขวาง Core บนสนาม (โปร่งและคลิกทะลุ)
         const blocking = picking && tone !== 'burst';
         return (
-          <div
-            key={id}
-            data-spell-card={id}
-            className={`fixed z-[42] transition-opacity ${blocking ? 'pointer-events-none opacity-35' : 'pointer-events-auto cursor-pointer'}`}
-            style={{ left: r.x, top: r.y, width: r.w, height: r.h, animation: 'fx-spell-idle 2.4s ease-in-out infinite' }}
-            onMouseEnter={() => hover(id)}
-            onMouseLeave={() => hover(null)}
-            onClick={() => pin(id)}
-          >
+          <StageCard key={id} id={id} blocking={blocking} rect={r}>
             <SpellCardBody cardId={id} tone={tone} pulse={0} />
-          </div>
+          </StageCard>
         );
       })}
     </>
