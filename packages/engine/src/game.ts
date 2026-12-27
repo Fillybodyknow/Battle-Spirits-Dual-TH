@@ -946,6 +946,8 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     }
     // BS30 เกล-ฟีนิกซ์ Z (Thunder Quick): อัญเชิญด้วย Quick ในฐานะคอสต์ N
     const summonBase = Math.max(0, (asCostAb?.kind === 'summonAsCost' ? asCostAb.cost : flash && quick?.asCost !== undefined ? quick.asCost : baseCost(s, db, cardId)) - qxCut);
+    // "เมื่ออัญเชิญโดยจ่ายคอสต์เดิม": คอสต์ถูกเปลี่ยนด้วยเอฟเฟกต์ใด ๆ = ไม่ใช่คอสต์เดิม (Q6084 อามาเทราสึ / Q5864 ห้าปราชญ์) · ลดคอสต์ด้วยเจ็มยังนับ
+    const originalCost = !asCost && summonBase === def.cost && !(mill && mill > 0);
     // BS10 สิงโตควันม่วง: อัญเชิญโดยเอฟเฟกต์ ([Quick] / [Soul Quick] / อัญเชิญจากแทรชด้วยเอฟเฟกต์) ต้องจ่ายคอสต์เพิ่ม
     const effTax = flash || trashRule ? effectSummonTax(s, db, cardId) : { cost: 0, sources: [] };
     emitStatic(ctx, effTax.sources);
@@ -1099,7 +1101,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     if ((flash || quickInMain) && !inTrash && quick?.then && p.field.includes(cardId)) {
       enqueue(ctx, { controller: player, sourceId: cardId, source: quick.source, steps: [...quick.then], paidWithSoul: false, trashWhenDone: false });
     }
-    if (p.field.includes(cardId)) queueSummonTriggers(ctx, cardId, newBatch(ctx), { paidWithSoul, fromTrash: inTrash, from: inTrash ? 'trash' : 'hand', ...(fromOutside ? { fromOutside: true } : {}), ...(asCost ? {} : { paidOriginal: true }) });
+    if (p.field.includes(cardId)) queueSummonTriggers(ctx, cardId, newBatch(ctx), { paidWithSoul, fromTrash: inTrash, from: inTrash ? 'trash' : 'hand', ...(fromOutside ? { fromOutside: true } : {}), ...(originalCost ? { paidOriginal: true } : {}) });
     runQueue(ctx);
   },
 

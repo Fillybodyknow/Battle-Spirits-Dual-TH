@@ -248,7 +248,7 @@ export const BS20_SCRIPTS: Record<string, CardScript> = {
   'แทงก์โมบิล ทีเกอร์': [
     { kind: 'braveIgnoreCondition', levels: ALL3, filter: { types: SPIRIT, ...MOBILE } },
     // "ทิ้งเบิร์ส…เพื่อนำอัลติเมท…กลับขึ้นมือ" (ไม่มี "สามารถ") = บังคับ เมื่อทำได้ทั้งสองท่อน
-    bravedAttack(L23, [when({ all: [{ opponentHasBurst: true, discardable: true }, { opponentHas: { types: ['ultimate'] } }] }, [{ do: 'discardOpponentBurst' }, { do: 'bounceOpponent', filter: { types: ['ultimate'] } }])]),
+    bravedAttack(L23, [when({ all: [{ opponentHasBurst: true, discardable: true }, { opponentHas: { types: ['ultimate'] } }] }, [{ do: 'discardOpponentBurst' }, { do: 'ifBurstDiscarded', steps: [{ do: 'bounceOpponent', filter: { types: ['ultimate'] } }] }])]),
   ],
   'สาวศึก วาลคิรี่': [
     {

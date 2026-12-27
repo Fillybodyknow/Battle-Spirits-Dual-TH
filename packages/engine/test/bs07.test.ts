@@ -439,7 +439,9 @@ describe('Booster Set 07', () => {
     expect(s.choice).toMatchObject({ kind: 'card', player: 'p1' });
     expect((s.choice as { candidates: string[] }).candidates.sort()).toEqual([a, b].sort());
     s = choose(s, b);
-    expect(s.cards[b]!.waiting?.to).toBe('deckBottom'); // 待機状態: ย้ายไปใต้สุดเด็คจริงเมื่อเอฟเฟกต์จบ
+    // "หลังจากเอฟเฟกต์นี้ทำงาน" = ใบที่ถูกนำกลับไปถึงใต้สุดเด็คจริงก่อนอัญเชิญมาคินะ (Q282)
+    expect(s.players.p2.deck.at(-1)).toBe(b);
+    expect(s.players.p2.field).not.toContain(b);
     expect(s.players.p2.field).toContain(a);
     // หลังจากนั้นอัญเชิญมาคินะไม่จ่ายคอสต์
     expect(s.choice).toMatchObject({ kind: 'placeCores', cardId: makina });
@@ -459,7 +461,9 @@ describe('Booster Set 07', () => {
     s = fire(s);
     expect((s.choice as { candidates: string[] }).candidates).toEqual([hk]);
     s = choose(s, hk);
-    expect(s.cards[hk]!.waiting?.to).toBe('deckBottom');
+    // "หลังจากเอฟเฟกต์นี้ทำงาน" = ใบที่ถูกนำกลับไปถึงใต้สุดเด็คจริงก่อนอัญเชิญมาคินะ (Q282)
+    expect(s.players.p2.deck.at(-1)).toBe(hk);
+    expect(s.players.p2.field).not.toContain(hk);
 
     let t = setup();
     const h1 = put(t, 'p2', no('นัมบังมุฉะฮาคุไร'), 1);
@@ -588,7 +592,9 @@ describe('Booster Set 07', () => {
     expect(s.choice).toMatchObject({ kind: 'card', player: 'p2' });
     expect((s.choice as { candidates: string[] }).candidates).toContain(shining);
     s = choose(s, shining);
-    expect(s.cards[shining]!.waiting?.to).toBe('deckBottom'); // 待機状態: ย้ายไปใต้สุดเด็คจริงเมื่อเอฟเฟกต์จบ
+    // "หลังจากเอฟเฟกต์นี้ทำงาน" = ใบที่ถูกนำกลับไปถึงใต้สุดเด็คจริงก่อนอัญเชิญมาคินะ (Q282)
+    expect(s.players.p1.deck.at(-1)).toBe(shining);
+    expect(s.players.p1.field).not.toContain(shining);
     s = choose(s, { pay: normalCores(s, 'p2').slice(0, 1) });
     expect(s.players.p2.field).toContain(makina);
     expect(s.players.p1.deck.at(-1)).toBe(shining);

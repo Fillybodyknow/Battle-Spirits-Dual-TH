@@ -954,7 +954,9 @@ export function conditionHolds(
     const opp = card.owner === 'p1' ? 'p2' : 'p1';
     if (!allZones(state, opp).some((z) => !!z.burst)) return false;
     // ทิ้งไม่ได้ (ทันโปโปะ) = "สามารถทิ้ง…เพื่อ…" ทำไม่ได้ทั้งสองท่อน (ผู้เล่นรายงาน 86.7.4)
-    return !(cond.discardable && db && burstProtectSource(state, db, opp));
+    // เบิร์สกันตัวเองทั้งที่คว่ำอยู่ (แอสเคลปิโอซ REVIVAL) = ผู้ใช้ยังไม่รู้ เลือกใช้ได้ แล้วค่อยหงายให้ดู (Q6321 · ท่อนหลังรอ ifBurstDiscarded)
+    const prot = cond.discardable && db ? burstProtectSource(state, db, opp) : null;
+    return !prot || prot.cardId === state.players[opp].burst;
   }
   if ('opponentHandAtLeast' in cond) return handCards(state, card.owner === 'p1' ? 'p2' : 'p1').length >= cond.opponentHandAtLeast;
   if ('opponentColorsAtLeast' in cond) {

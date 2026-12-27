@@ -375,6 +375,8 @@ export const GAME: Record<string, string> = {
   'เปิดไพ่': 'Revealed',
   'ปิดไพ่': 'Hidden',
   'ออกจาก Replay': 'Exit Replay',
+  'เบิร์สของ{player} · ไม่ถูกทิ้ง': "{player}'s Burst · not discarded",
+  'เบิร์สของ{player}': "{player}'s Burst",
   'การ์ดในมือของ{player}': "{player}'s hand",
   'การ์ดในมือของ{player}ที่ถูกเปิด': "{player}'s revealed hand",
   'แตะเพื่อดูการ์ดในมือที่ถูกเปิดอีกครั้ง': 'Tap to see the revealed hand again',

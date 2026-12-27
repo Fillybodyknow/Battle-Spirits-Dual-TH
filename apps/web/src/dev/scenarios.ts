@@ -110,6 +110,21 @@ const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
       for (let i = 0; i < 5; i++) hand('p2', i === 2 ? 'ยาริสควิด' : FILLER);
     },
   },
+  burstkeep: {
+    // Q6321: เบิร์สที่กันตัวเองระหว่าง Seal ถูกหงายให้ดูแล้วคว่ำกลับ
+    title: 'เบิร์สไม่ถูกทิ้ง (แอสเคลปิโอซ REVIVAL ระหว่าง Seal)',
+    setup: (s, put, hand) => {
+      for (let i = 0; i < 4; i++) put('p1', FILLER, 1);
+      hand('p1', 'สุดยอด-เทพมารอัคคี');
+      put('p2', FILLER, 1);
+      hand('p2', 'เทพจักรพรรดิราชันอสรพิษ แอสเคลปิโอซ (REVIVAL)');
+      const z = s.players.p2;
+      z.burst = z.hand.pop()!;
+      const soul = z.reserve.find((c) => s.cores[c]!.isSoul)!;
+      z.reserve = z.reserve.filter((c) => c !== soul);
+      z.life.unshift(soul);
+    },
+  },
   handpeek2: {
     title: 'เปิดมือคู่แข่ง (ฟีนิกซ์โกเล็ม · มีเมจิคให้เลือกทิ้ง)',
     setup: (s, put, hand) => {

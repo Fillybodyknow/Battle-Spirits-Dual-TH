@@ -160,7 +160,7 @@ export const BS12_SCRIPTS: Record<string, CardScript> = {
       granted: true,
       levels: [],
       steps: [
-        may('ทิ้งเบิร์สคู่แข่ง: ทำลายสปิริตคู่แข่ง 1 ตัว', [{ do: 'discardOpponentBurst' }, { do: 'destroyChosenOpponent', filter: { types: SPIRIT } }], {
+        may('ทิ้งเบิร์สคู่แข่ง: ทำลายสปิริตคู่แข่ง 1 ตัว', [{ do: 'discardOpponentBurst' }, { do: 'ifBurstDiscarded', steps: [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT } }] }], {
           all: [{ opponentHasBurst: true, discardable: true }, { opponentHas: { types: SPIRIT } }],
         }),
       ],

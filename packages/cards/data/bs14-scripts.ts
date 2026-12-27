@@ -170,7 +170,7 @@ export const BS14_SCRIPTS: Record<string, CardScript> = {
       kind: 'trigger',
       on: 'attack',
       levels: ALL2,
-      steps: [may('ทิ้งเบิร์สของคู่แข่ง 1 ใบ: นำสปิริตคู่แข่ง 1 ตัวกลับขึ้นมือ', [{ do: 'discardOpponentBurst' }, bounce({ types: SPIRIT })], { all: [{ opponentHasBurst: true, discardable: true }, { opponentHas: { types: SPIRIT } }] })],
+      steps: [may('ทิ้งเบิร์สของคู่แข่ง 1 ใบ: นำสปิริตคู่แข่ง 1 ตัวกลับขึ้นมือ', [{ do: 'discardOpponentBurst' }, { do: 'ifBurstDiscarded', steps: [bounce({ types: SPIRIT })] }], { all: [{ opponentHasBurst: true, discardable: true }, { opponentHas: { types: SPIRIT } }] })],
     },
     [
       { kind: 'colorAlso', levels: [2], color: 'purple' },

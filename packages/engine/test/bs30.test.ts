@@ -1429,3 +1429,78 @@ describe('BS39 ตรวจเทียบข้อความการ์ด',
     expect(s.cards[rin]!.state).toBe('exhausted');
   });
 });
+
+describe('ผู้เล่นรายงาน 2026-12-27', () => {
+  const HONMARU = no('ปราสาทมังกรใหญ่-ฮนมารุ');
+  const NEEDLE = no('คริสตานีเดิล');
+  /** p1 ทำลายสปิริตของ p2 → p2 เปิดเบิร์สฮนมารุ → ทำลายคริสตานีเดิล ("เมื่อถูกทำลาย: ทำลายเน็กซัสของคู่แข่ง 1 ใบ") */
+  const honmaru = (withNexus: boolean) => {
+    let s = setup();
+    const needle = put(s, 'p1', NEEDLE, 1);
+    const victim = put(s, 'p2', DARIU, 1);
+    const nexus = withNexus ? put(s, 'p2', no('ศาลเจ้าสิบสองจักรพรรดิเทพ'), 0) : '';
+    const h = card(s, 'p2', HONMARU, 'hand');
+    s.players.p2.hand = s.players.p2.hand.filter((x) => x !== h);
+    s.players.p2.burst = h;
+    queue(s, 'p1', needle, [{ do: 'destroyChosenOpponent', filter: { types: ['spirit'] } }]);
+    s = resolve(run(s), [victim], 'เปิด Burst');
+    return { s, h, needle, nexus };
+  };
+  it('ฮนมารุ "หลังจากเอฟเฟกต์นี้ทำงาน": เอฟเฟกต์ของตัวที่ถูกทำลายทำงานจบก่อน แล้วค่อยวางเน็กซัส (Q282)', () => {
+    const { s, h, needle } = honmaru(false);
+    expect(s.players.p1.trashCards).toContain(needle);
+    expect(s.players.p2.field).toContain(h);
+    expect(s.queue).toHaveLength(0);
+  });
+  it('ฮนมารุ: มีเน็กซัสอื่นอยู่ก่อน = คริสตานีเดิลทำลายใบนั้น ฮนมารุยังอยู่', () => {
+    const { s, h, nexus } = honmaru(true);
+    expect(s.players.p2.trashCards).toContain(nexus);
+    expect(s.players.p2.field).toContain(h);
+  });
+  it('อามาเทราสึ: คอสต์ถูกลดด้วยเอฟเฟกต์ของศาลเจ้า = ไม่ใช่คอสต์เดิม ไม่ทำลายใคร (Q6084) · ลดด้วยเจ็มยังนับ', () => {
+    for (const shrine of [true, false]) {
+      let s = setup();
+      const foe = put(s, 'p2', DARIU, 1);
+      put(s, 'p1', DARIU, 1); // เจ็มแดง = ลดคอสต์
+      if (shrine) put(s, 'p1', no('ศาลเจ้าสิบสองจักรพรรดิเทพ'), 0);
+      const a = card(s, 'p1', no('มังกรต้นกำเนิดแห่งเพลิง อามาเทราสึ'), 'hand');
+      expect(costOf(s, a)).toBeLessThan(10);
+      s = resolve(summon(s, a));
+      expect(s.players.p1.field).toContain(a);
+      expect(s.players.p2.field.includes(foe)).toBe(shrine);
+    }
+  });
+  for (const use of [true, false]) {
+    it(`เดสเปียร์สส่งโซลคอร์ในไลฟ์ลงแทรช = ไลฟ์ลด: กลอเรียส-ชีพ${use ? 'ทิ้งเด็ค 6 ใบกันได้' : ' ไม่ใช้ = โซลคอร์ลงแทรช'}`, () => {
+      let s = setup();
+      const d = put(s, 'p1', DESPIARS, 1);
+      put(s, 'p2', no('สิบสองจักรพรรดิเทพแห่งปีมะแม กลอเรียส-ชีพ'), 1);
+      seal(s, 'p2');
+      const life = s.players.p2.life.length;
+      const deck = s.players.p2.deck.length;
+      s = attack(s, d);
+      s = option(s, use ? 'ทิ้งการ์ด 6 ใบ' : 'ไม่ใช้');
+      expect(s.players.p2.life).toHaveLength(use ? life : life - 1);
+      expect(s.players.p2.deck).toHaveLength(use ? deck - 6 : deck);
+      expect(s.players.p2.trashCores.some((c) => s.cores[c]!.isSoul)).toBe(!use);
+    });
+  }
+  it('แอสเคลปิโอซ (REVIVAL) ระหว่าง Seal: ถูกสั่งทิ้ง = หงายให้ดูแล้วคว่ำกลับ (Q6321) · ท่อน "เพื่อ…" ไม่เกิด', () => {
+    const ASC = no('เทพจักรพรรดิราชันอสรพิษ แอสเคลปิโอซ (REVIVAL)');
+    for (const sealedNow of [true, false]) {
+      const s = setup();
+      const src = put(s, 'p1', DARIU, 1);
+      const foe = put(s, 'p2', DARIU, 1);
+      const b = card(s, 'p2', ASC, 'hand');
+      s.players.p2.hand.pop();
+      s.players.p2.burst = b;
+      if (sealedNow) seal(s, 'p2');
+      s.queue.push({ controller: 'p1', sourceId: src, steps: [{ do: 'discardOpponentBurst' }, { do: 'ifBurstDiscarded', steps: [{ do: 'destroyAllOpponent', filter: { types: ['spirit'] } }] }], paidWithSoul: false, trashWhenDone: false });
+      const r = applyAction(s, { type: 'moveCores', player: 'p1', moves: [] }, db);
+      if (!r.ok) throw new Error(r.error.message);
+      expect(r.events.some((e) => e.type === 'cardsRevealed' && e.cardIds[0] === b)).toBe(sealedNow);
+      expect(r.state.players.p2.burst).toBe(sealedNow ? b : null);
+      expect(r.state.players.p2.field.includes(foe)).toBe(sealedNow);
+    }
+  });
+});

@@ -965,7 +965,7 @@ export type Step =
   /** (engine ใช้ภายใน) คอร์ข้างเด็ค 1 เม็ดไปรีเสิร์ฟ */
   | { do: 'sideCoreToReserve' }
   /** (Burst) หลังเอฟเฟกต์นี้ อัญเชิญการ์ดสปิริตนี้ไม่จ่ายคอสต์ */
-  | { do: 'summonThisFree'; /** BSC05: อัญเชิญในรูปแบบเสื่อมสภาพ */ exhausted?: true }
+  | { do: 'summonThisFree'; /** ข้อความ "หลังจากเอฟเฟกต์นี้ทำงาน" (attachScripts ใส่ให้เอง): เอฟเฟกต์ที่เกิดจากท่อนหน้าทำงานจบก่อน (กติกา 13 ข้อ 4 · Q282) */ after?: true; /** BSC05: อัญเชิญในรูปแบบเสื่อมสภาพ */ exhausted?: true }
   /** ทิ้งการ์ดบนมือเราทั้งหมด แล้วจั่วการ์ดเท่าจำนวนการ์ดบนมือคู่แข่ง */
   | { do: 'discardHandDrawOpponentCount' }
   /** SD22 นีโอ แฮนด์รีเวิร์ส: ทิ้งการ์ดในมือเราทั้งหมด (ไม่รวมนอกมือ) */
@@ -1147,7 +1147,7 @@ export type Step =
   /** สามารถอัญเชิญการ์ดในแทรชเรา 1 ใบที่ตรงตัวกรอง (จ่ายคอสต์ตามคอสต์ในแทรช) repeat = กี่ใบก็ได้ */
   | { do: 'summonFromTrash'; filter: CardFilter; repeat?: true; /** ถ้าเงื่อนไขจริง การลดคอสต์ถือว่าลดจนครบแล้ว */ fullReductionIf?: Condition }
   /** ส่งคอร์ไลฟ์คู่แข่ง N เม็ดไปที่รีเสิร์ฟคู่แข่ง */
-  | { do: 'opponentLifeToReserve'; count: number; /** ส่งลงแทรชคู่แข่งแทนรีเสิร์ฟ · void = ไปวอยด์ (BS15 ไกเซอร์แอตลาส) · reserve = รีเสิร์ฟโดยไม่ผ่านเอฟเฟกต์เปลี่ยนปลายทาง (engine: guardedLifeLoss) */ to?: 'trash' | 'void' | 'reserve'; /** BS12: count × จำนวนนี้ */ per?: CountPer }
+  | { do: 'opponentLifeToReserve'; count: number; /** เฉพาะโซลคอร์ในไลฟ์ (เดสเปียร์ส) */ soulOnly?: true; /** ส่งลงแทรชคู่แข่งแทนรีเสิร์ฟ · void = ไปวอยด์ (BS15 ไกเซอร์แอตลาส) · reserve = รีเสิร์ฟโดยไม่ผ่านเอฟเฟกต์เปลี่ยนปลายทาง (engine: guardedLifeLoss) */ to?: 'trash' | 'void' | 'reserve'; /** BS12: count × จำนวนนี้ */ per?: CountPer }
   /** ส่ง Core บนสปิริตนี้ N ดวงลงแทรชเรา (เลือก Core ธรรมดาก่อน) */
   | { do: 'selfCoresToTrash'; count: number; /** ส่งไปรีเสิร์ฟเราแทนแทรช · BSC04 กาแล็กซี่เอ็กซ์โป: ไปวอยด์ */ to?: 'reserve' | 'void' }
   /** เมื่อจบการต่อสู้นี้ ทำ steps */
@@ -3349,7 +3349,7 @@ export function attachScripts<T extends { name: string; effects?: unknown[] }>(
       return side ? { side, granted: true } : {};
     };
     const abilities = script.flatMap((a, source) =>
-      a ? (Array.isArray(a) ? a : [a]).map((x0) => ({ ...x0, ...sideOf(source) }) as typeof x0).map((x) => destroyBatchWording(allyDestroyedSelfWording(exhaustBatchWording(onceByNameWording(flashStepWording(spiritWording({ ...x, source } as Ability, textOf(source)), textOf(source)), textOf(source)), textOf(source)), textOf(source)), textOf(source))) : [],
+      a ? (Array.isArray(a) ? a : [a]).map((x0) => ({ ...x0, ...sideOf(source) }) as typeof x0).map((x) => afterEffectWording(destroyBatchWording(allyDestroyedSelfWording(exhaustBatchWording(onceByNameWording(flashStepWording(spiritWording({ ...x, source } as Ability, textOf(source)), textOf(source)), textOf(source)), textOf(source)), textOf(source)), textOf(source)), textOf(source))) : [],
     );
     return { ...card, abilities };
   });
@@ -3380,6 +3380,21 @@ function destroyBatchWording(ab: Ability, text: string): Ability {
   if (!on.some((e) => e === 'allyDestroyed' || e === 'allyDepletedByOpponent')) return ab;
   if (/ต่อจำนวน|ทุกครั้ง/.test(text)) return ab;
   return { ...ab, oncePerBatch: true };
+}
+
+/**
+ * "X. หลังจากเอฟเฟกต์นี้ทำงาน, อัญเชิญ/วางการ์ดนี้": เอฟเฟกต์ที่เกิดจาก X ทำงานจบก่อน แล้วค่อยอัญเชิญ
+ * (กฎทางการ Q282 「召喚する。この効果発揮後、召喚する」…前の効果から派生する効果の解決も挟む · กติกา 13 ข้อ 4) · "หลังจากนั้น" = ต่อเนื่องทันที ไม่ใส่
+ */
+function afterEffectWording(ab: Ability, text: string): Ability {
+  if (!/หลังจากเอฟเ[ก-๙]{2,6}นี้ทำงาน/.test(text)) return ab;
+  const walk = (x: unknown): unknown => {
+    if (Array.isArray(x)) return x.map(walk);
+    if (!x || typeof x !== 'object') return x;
+    const o = Object.fromEntries(Object.entries(x).map(([k, v]) => [k, walk(v)]));
+    return o.do === 'summonThisFree' ? { ...o, after: true } : o;
+  };
+  return JSON.stringify(ab).includes('"summonThisFree"') ? (walk(ab) as Ability) : ab;
 }
 
 function exhaustBatchWording(ab: Ability, text: string): Ability {

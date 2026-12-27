@@ -140,7 +140,7 @@ function WideInspector({ enabled }: { enabled: boolean }) {
   const pinned = useGame((s) => (s.state.battle || s.state.choice || s.play || s.selectedHandCard || s.adventPick ? null : s.pinned));
   const pin = useGame((s) => s.pin);
   const coreBusy = useCoreBusy();
-  const shown = enabled && !coreBusy ? (hovered ?? pinned) : null;
+  const shown = enabled && coreBusy !== 'hide' ? (hovered ?? (coreBusy === 'place' ? null : pinned)) : null;
   const box = useRef<HTMLDivElement>(null);
   const [extra, setExtra] = useState(0);
   // กวาดเมาส์ผ่านการ์ดเร็ว ๆ = ไม่กะพริบ (รอนิดเดียวก่อนขึ้นครั้งแรก · เปลี่ยนใบระหว่างเปิดอยู่ = ทันที)
@@ -214,12 +214,19 @@ function WideInspector({ enabled }: { enabled: boolean }) {
   );
 }
 
-/** จังหวะที่ต้องคลิกคอร์ (วาง/จ่ายคอร์, เลือกหรือลากคอร์): ซ่อนแผงชั่วคราว ไม่บังคอร์/การ์ดที่จะวาง */
-const useCoreBusy = () =>
+/**
+ * จังหวะที่ต้องคลิกคอร์ = แผงรายละเอียดต้องไม่บังคอร์ แต่ยังเปิดอ่านการ์ดได้ (เจ้าของโปรเจกต์ 2026-12-27: คำถามจ่ายคอสต์แล้วอ่านการ์ดไม่ได้)
+ *  hide = กำลังลาก/ถือคอร์ (ซ่อนทั้งหมด) · place = วางคอร์/แบ่งคอร์/เล่นการ์ด (ชี้/กดค้างอ่านได้ · ใบที่ปักไม่แสดง: คลิกการ์ดคือการเลือกเป้า)
+ *  pay = คำถามจ่ายคอสต์ (อ่านได้ทุกแบบ) · แผงแนวตั้งย้ายไปขวา ไม่บัง Reserve
+ */
+const useCoreBusy = (): 'hide' | 'place' | 'pay' | null =>
   useGame((s) => {
-    if (s.playCores || s.multi || s.selectedCores.length > 0 || s.dragging) return true;
+    if (s.dragging) return 'hide';
     const k = s.state.choice?.kind;
-    return k === 'payCost' || k === 'placeCores' || k === 'distribute';
+    // selectedCores ระหว่างคำถามจ่ายคอสต์ = คอร์ที่เลือกจ่าย (เกมเลือกให้เองด้วย) ไม่ใช่การถือคอร์ไปย้าย
+    if (k === 'payCost') return 'pay';
+    if (s.playCores || s.multi || k === 'placeCores' || k === 'distribute') return 'place';
+    return s.selectedCores.length > 0 ? 'hide' : null;
   });
 
 /** แผงรายละเอียดการ์ด: แนวตั้งมุมซ้ายบน (ค่าเริ่มต้น) · ตั้งค่า "แนวนอน" บนคอม = WideInspector */
@@ -243,10 +250,10 @@ function SideInspector({ enabled }: { enabled: boolean }) {
   // ใช้นิ้ว: เปิดเฉพาะการ์ดที่กดค้าง (การแตะทั่วไปไม่เปิดแผงค้างไว้บังกระดาน)
   const touch = useLastInputTouch();
   const touchInspected = useTouchInspected();
-  const shown = touch ? touchInspected : (hovered ?? pinned);
   const coreBusy = useCoreBusy();
+  const shown = touch ? touchInspected : (hovered ?? (coreBusy === 'place' ? null : pinned));
   // จอสัมผัส = มาตรฐานเดียวกับคอม (เจ้าของโปรเจกต์กำหนด 86.10.4): กดค้าง = แผงรายละเอียดลอยมุมซ้ายบน (เห็นสนามไปด้วย) · แตะภาพการ์ดในแผง = หน้าขยายเต็มจอ (CardSheet)
-  const show = enabled && !!shown && !coreBusy;
+  const show = enabled && !!shown && coreBusy !== 'hide';
   // ลากการ์ด (จากมือ / เบรฟ / เบิร์ส) ไปชนแผง = แผงหลบไปอีกฝั่ง ไม่บังสนาม (เจ้าของโปรเจกต์ 2026-12-24) · จบการลาก = กลับที่เดิม
   const dragId = useGame((s) => s.handDrag ?? s.braveDrag ?? s.burstDrag);
   // แผง Trash ของคู่แข่งกางจากขอบซ้าย (TrashDialog) = แผงนี้ไปขวา ไม่ทับกัน
@@ -293,7 +300,10 @@ function SideInspector({ enabled }: { enabled: boolean }) {
   if (!show) return null;
   // การ์ดในพัด (RevealFan) ที่กำลังดูอยู่ใต้ตำแหน่งแผง (ซ้ายบน) = ย้ายแผงไปมุมขวาบน ไม่บังการ์ด (เจ้าของโปรเจกต์ 2026-12-19)
   const fanRect = document.querySelector(`[data-reveal-card="${shown}"]`)?.getBoundingClientRect();
-  const onRight = ((!!fanRect && fanRect.left < 360) || trashLeft) !== dodge;
+  // ระหว่างวาง/จ่ายคอร์: ไปขวา (Reserve อยู่ซ้าย) เว้นแต่การ์ดที่ดูอยู่ใต้แผงขวาเอง
+  const cardRect = coreBusy ? [...document.querySelectorAll(`[data-hover="${shown}"]`)].map((e) => e.getBoundingClientRect()).find((r) => r.width > 0) : undefined;
+  const coreRight = !!coreBusy && !(cardRect && cardRect.right > window.innerWidth - 336);
+  const onRight = ((!!fanRect && fanRect.left < 360) || trashLeft || coreRight) !== dodge;
   return (
     <div
       ref={panelRef}

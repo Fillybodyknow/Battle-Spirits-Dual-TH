@@ -2477,9 +2477,13 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           // เปิดการ์ดในมือ (เทพมารคำราม ฯลฯ ที่ไม่มีใบให้ทิ้ง): หัวข้อบอกว่าเป็นมือ (เดิมขึ้นว่า "จากเด็ค") + นานขึ้น · อ่านต่อได้ที่แผง HandPeek
           const fromHand = e.cardIds.every((id) => prev.players[e.player].hand.includes(id) || !!prev.players[e.player].partner?.hand.includes(id));
           const toTrash = events.some((x) => x.type === 'milled');
-          const title = fromHand ? i18n.t('การ์ดในมือของ{player}', { player: who(e.player) }) : toTrash ? undefined : i18n.t('แสดงการ์ดจากเด็ค · ไม่มีใบที่เลือกได้ ไว้ใต้สุดเด็ค');
-          out.push({ kind: 'reveal', owner: e.player, cardIds: e.cardIds, chosen: null, delay: t, duration: fromHand ? 2400 : 1550, title });
-          t += fromHand ? 2050 : 1200;
+          // เบิร์สที่คว่ำอยู่ถูกหงายให้ดู (เอฟเฟกต์ดูเบิร์ส / กันการทิ้งแล้วคว่ำกลับ / กลับขึ้นมือ)
+          const fromBurst = e.cardIds.length === 1 && [prev.players[e.player], prev.players[e.player].partner].some((z) => z?.burst === e.cardIds[0]);
+          const kept = fromBurst && events.some((x) => x.type === 'staticApplied' && x.cardId === e.cardIds[0]);
+          const long = fromHand || fromBurst;
+          const title = kept ? i18n.t('เบิร์สของ{player} · ไม่ถูกทิ้ง', { player: who(e.player) }) : fromBurst ? i18n.t('เบิร์สของ{player}', { player: who(e.player) }) : fromHand ? i18n.t('การ์ดในมือของ{player}', { player: who(e.player) }) : toTrash ? undefined : i18n.t('แสดงการ์ดจากเด็ค · ไม่มีใบที่เลือกได้ ไว้ใต้สุดเด็ค');
+          out.push({ kind: 'reveal', owner: e.player, cardIds: e.cardIds, chosen: null, delay: t, duration: long ? 2400 : 1550, title });
+          t += long ? 2050 : 1200;
         }
         break;
       case 'milled': {

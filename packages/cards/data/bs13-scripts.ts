@@ -134,7 +134,7 @@ export const BS13_SCRIPTS: Record<string, CardScript> = {
       on: 'attack',
       levels: L23,
       steps: [
-        may('ทิ้งเบิร์สคู่แข่ง 1 ใบ: ฟื้นสภาพสปิริตเรา 1 ตัว', [{ do: 'discardOpponentBurst' }, { do: 'refreshChosenAlly', filter: { types: SPIRIT, state: 'exhausted' } }], {
+        may('ทิ้งเบิร์สคู่แข่ง 1 ใบ: ฟื้นสภาพสปิริตเรา 1 ตัว', [{ do: 'discardOpponentBurst' }, { do: 'ifBurstDiscarded', steps: [{ do: 'refreshChosenAlly', filter: { types: SPIRIT, state: 'exhausted' } }] }], {
           all: [{ opponentHasBurst: true, discardable: true }, { allyHas: { types: SPIRIT, state: 'exhausted' } }],
         }),
       ],

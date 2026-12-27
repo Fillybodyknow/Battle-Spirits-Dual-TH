@@ -668,6 +668,27 @@ export function guardedLifeLoss(ctx: Ctx, player: PlayerId, amount: number, winn
   return true;
 }
 
+/**
+ * "…หลังจากเอฟเฟกต์นี้ทำงาน, …" (กติกา 13 ข้อ 4 · Q282): เอฟเฟกต์ที่เกิดจากท่อนหน้าทำงานจบ + การ์ดที่รอออกจากสนามจริง ก่อนทำท่อนหลัง
+ * คืน true = เลื่อนตัวเองไปหลังเอฟเฟกต์เหล่านั้น (step เดิมถูกใส่กลับ แล้วตรวจซ้ำเมื่อถึงคิวอีกครั้ง)
+ */
+function yieldToDerived(ctx: Ctx, item: QueuedEffect, step: Step): boolean {
+  const { s } = ctx;
+  if (s.queue[0] !== item || item.behind === undefined) return false;
+  const derived = s.queue.length - 1 - item.behind;
+  if (derived > 0) {
+    item.steps.unshift(step);
+    s.queue.shift();
+    s.queue.splice(derived, 0, item);
+    return true;
+  }
+  const held = (s.depleting ?? []).filter((id) => id !== item.sourceId && (s.cards[id]?.waiting?.behind ?? -1) >= item.behind!);
+  if (held.length === 0) return false;
+  item.steps.unshift(step);
+  for (const id of held) finishWaiting(ctx, id);
+  return true;
+}
+
 function queueRightAfterCurrent(ctx: Ctx, fn: () => void): void {
   const q = ctx.s.queue;
   const before = q.length;
@@ -2408,6 +2429,7 @@ export function flushChoiceHands(ctx: Ctx): void {
 function startEffect(ctx: Ctx, item: QueuedEffect): void {
   item.started = true;
   item.logStart = ctx.s.log.length;
+  item.behind = ctx.s.queue.length - 1;
   if (item.shownAccel) emit(ctx, { type: 'accelUsed', player: item.controller, cardId: item.sourceId, paid: 0 });
   if (item.announce === false) return;
   // trigger "สามารถ…" (ขั้นแรกเป็นคำถามที่มีตัวเลือกไม่ใช้): ประกาศเมื่อเลือกใช้ (resolveChoice) · เลือกไม่ใช้ = ไม่ได้ทำงาน (กฎ 9-1-2)
@@ -3276,6 +3298,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
           const all = [...ids];
           const burst = s.players[opp].burst;
           if (step.withBurst && burst && !burstProtectSource(s, db, opp)) {
+            emit(ctx, { type: 'cardsRevealed', player: opp, cardIds: [burst] }); // Q470
             s.players[opp].burst = null;
             s.players[opp].deck.unshift(burst);
             all.push(burst);
@@ -3992,12 +4015,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
 
     case 'opponentLifeSoulToTrash': {
       const life = s.players[opp].life;
-      const soul = life.find((c) => s.cores[c]?.isSoul);
-      if (!soul) return;
-      removeFrom(life, soul);
-      s.players[opp].trashCores.push(soul);
-      emit(ctx, { type: 'lifeLost', player: opp, amount: 1 });
-      queueLifeLostTriggers(ctx, opp, 1);
+      // โซลคอร์ในไลฟ์ลงแทรช = ไลฟ์ลด (Q1048 / Q6216) → กลอเรียส-ชีพ ฯลฯ กันได้ (ผู้เล่นรายงาน 86.16.2)
+      if (life.some((c) => s.cores[c]?.isSoul)) item.steps.unshift({ do: 'opponentLifeToReserve', count: 1, to: 'trash', soulOnly: true });
       return;
     }
 
@@ -4350,6 +4369,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     case 'summonThisFree':
+      if (step.after && yieldToDerived(ctx, item, step)) return;
       item.trashWhenDone = false;
       item.steps.unshift({ do: 'placeCores', cardId: item.sourceId, ...(step.exhausted ? { state: 'exhausted' as const } : {}) });
       return;
@@ -4640,6 +4660,16 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
           });
           return;
         }
+      }
+      if (step.soulOnly) {
+        const life = s.players[opp].life;
+        const soul = life.find((c) => s.cores[c]?.isSoul);
+        if (!soul) return;
+        removeFrom(life, soul);
+        s.players[opp].trashCores.push(soul);
+        emit(ctx, { type: 'lifeLost', player: opp, amount: 1 });
+        queueLifeLostTriggers(ctx, opp, 1);
+        return;
       }
       // BS23 ชไตน์-บอร์ก: ไปรีเสิร์ฟคู่แข่ง → แทรชคู่แข่งแทน
       const red = !step.to ? staticSources(s, db, [me], 'oppReserveToTrash')[0] : undefined;
@@ -5579,6 +5609,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
           if (added.length > 0) s.queue.splice(Math.max(0, s.queue.indexOf(item)), 0, ...added);
         }
       }
+      // "หลังจากเบิร์สถูกสั่งใช้" ข้างบน = ทำหลังเบิร์สจบ ไม่ใช่เอฟเฟกต์ที่เกิดจากท่อนหน้า (yieldToDerived)
+      item.behind = s.queue.length - 1 - s.queue.indexOf(item);
       return;
     }
 
@@ -5629,6 +5661,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
           }
         }
       }
+      // "หลังจากเบิร์สถูกสั่งใช้" ข้างบน = ทำหลังเบิร์สจบ ไม่ใช่เอฟเฟกต์ที่เกิดจากท่อนหน้า (yieldToDerived)
+      item.behind = s.queue.length - 1 - s.queue.indexOf(item);
       return;
     }
 
@@ -6652,6 +6686,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     case 'bounceOpponentBurst': {
       const id = s.players[opp].burst;
       if (!id) return;
+      // เบิร์สที่ถูกนำกลับมือ/เด็คต้องเปิดให้ดู (Q470)
+      emit(ctx, { type: 'cardsRevealed', player: opp, cardIds: [id] });
       s.players[opp].burst = null;
       s.players[opp].hand.push(id);
       emit(ctx, { type: 'burstToHand', player: opp, cardId: id });
@@ -6665,6 +6701,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       {
         const prot = burstProtectSource(s, db, opp);
         if (prot) {
+          // เบิร์สกันตัวเอง (แอสเคลปิโอซ REVIVAL): หงายให้ดูว่าไม่ถูกทิ้ง แล้วคว่ำกลับ (Q6321 / Q460)
+          if (prot.cardId === id) emit(ctx, { type: 'cardsRevealed', player: opp, cardIds: [id] });
           emitStatic(ctx, prot);
           return;
         }
@@ -11116,7 +11154,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       const asN = !step.asCost && !matchesFilter(s, ctx.db, pick, step.filter) ? def.abilities.find((x) => x.kind === 'summonAsCost') : undefined;
       const base = step.asCost ?? (asN?.kind === 'summonAsCost' ? asN.cost : def.cost);
       const cost = full ? Math.max(0, base - reduce) : payableCost(s, ctx.db, player, def, base);
-      cur.steps.unshift({ do: 'payForSummon', cardId: pick, cost, ...(asN ? { notOriginal: true as const } : {}) });
+      cur.steps.unshift({ do: 'payForSummon', cardId: pick, cost, ...(asN || base !== def.cost ? { notOriginal: true as const } : {}) });
       break;
     }
     case 'peekOneHandDestroy': {
