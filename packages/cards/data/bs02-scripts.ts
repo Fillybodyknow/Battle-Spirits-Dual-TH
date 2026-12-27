@@ -166,7 +166,8 @@ export const BS02_SCRIPTS: Record<string, CardScript> = {
             {
               label: 'นำคอร์วอยด์วางบนสปิริตเรา 2 ตัว: เสื่อมสภาพสปิริต/อัลติเมทคู่แข่ง 1 ตัว',
               if: { all: [{ alliesAtLeast: 2 }, { opponentHas: { types: SPIRITISH, state: 'refresh' } }] },
-              steps: [{ do: 'voidCore', to: 'self', count: 1 }, { do: 'voidCore', to: 'otherAlly', count: 1 }, exhaust(SPIRITISH)],
+              // "สปิริตของเรา 2 ตัว" = ตัวไหนก็ได้คนละตัว (Q5295: นับตัวเองได้ แต่ไม่ได้บังคับ)
+              steps: [{ do: 'voidCore', to: 'ally', count: 1 }, { do: 'voidCore', to: 'ally', count: 1, notChosen: true }, exhaust(SPIRITISH)],
             },
             { label: 'ไม่ใช้', steps: [] },
           ],

@@ -12,7 +12,7 @@ type Hand = (player: PlayerId, name: string) => string;
 
 const FILLER = 'มุฉะดาริว'; // สีแดง คอสต์ 1 ไม่มีเอฟเฟกต์
 
-const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
+const SCENARIOS: Record<string, { title: string; fixedView?: boolean; setup: Setup }> = {
   cutin: {
     // ลองฉาก Cut-in X-Rare ทุกสี: __cutin(สี) ในคอนโซล (เล่นฉากของการ์ดบนสนามซ้ำ ไม่เปลี่ยน state)
     title: 'Cut-in X-Rare ทุกสี (เรียก __cutin("red") ฯลฯ)',
@@ -569,6 +569,56 @@ const SCENARIOS: Record<string, { title: string; setup: Setup }> = {
       for (let i = 0; i < 4; i++) hand('p2', FILLER);
     },
   },
+  sagitto: {
+    title: 'ลองท่าปิดเกม ซาจิตโต้ ทั้งสองมุม (มุมมองล็อกฝั่งผู้เล่น 1)',
+    fixedView: true,
+    setup: (s, put, hand) => {
+      // ผู้เล่น 1 = ใบเดิม โจมตีเลย = มุมฝั่งเรา · จบเทิร์นแล้วให้ผู้เล่น 2 (REVIVAL + อิมาจิน) โจมตี = มุมคนโดน
+      const a = put('p1', 'เทพอัศวินมังกรแสง ซาจิตโต้-อพอลโลดราก้อน', 4);
+      const b1 = put('p1', 'ดาบแห่งการพิพากษาที่แท้จริง ทรูธ-อีเด็น', 0);
+      const b2 = put('p1', 'ดาบสมบัติแห่งรัตติกาลสีขาว มิดไนท์-ซัน', 0);
+      s.players.p1.field = s.players.p1.field.filter((x) => x !== b1 && x !== b2);
+      s.cards[a]!.braves.push(b1, b2);
+      const r = put('p2', 'เทพอัศวินมังกรแสง ซาจิตโต้-อพอลโลดราก้อน (REVIVAL)', 3);
+      const left = put('p2', 'สุดยอด-เทพมารอัคคี', 0);
+      const right = put('p2', 'เทพมารระเบิด', 0);
+      s.players.p2.field = s.players.p2.field.filter((x) => x !== left && x !== right);
+      s.cards[left]!.imagine = { left: r };
+      s.cards[right]!.imagine = { right: r };
+      s.cards[r]!.braves.push(left, right);
+      lifeTo(s, 'p1', 2);
+      lifeTo(s, 'p2', 1);
+      for (let i = 0; i < 3; i++) {
+        hand('p1', FILLER);
+        hand('p2', FILLER);
+      }
+    },
+  },
+  sagitto3: {
+    title: 'ลองท่าปิดเกม ซาจิตโต้ ตอนไลฟ์เหลือ 3 ทั้งสองมุม (มุมมองล็อกฝั่งผู้เล่น 1)',
+    fixedView: true,
+    setup: (s, put, hand) => {
+      // ผู้เล่น 1 = ใบเดิม โจมตีเลย = มุมฝั่งเรา · จบเทิร์นแล้วให้ผู้เล่น 2 (REVIVAL + อิมาจิน) โจมตี = มุมคนโดน
+      const a = put('p1', 'เทพอัศวินมังกรแสง ซาจิตโต้-อพอลโลดราก้อน', 4);
+      const b1 = put('p1', 'ดาบแห่งการพิพากษาที่แท้จริง ทรูธ-อีเด็น', 0);
+      const b2 = put('p1', 'ดาบสมบัติแห่งรัตติกาลสีขาว มิดไนท์-ซัน', 0);
+      s.players.p1.field = s.players.p1.field.filter((x) => x !== b1 && x !== b2);
+      s.cards[a]!.braves.push(b1, b2);
+      const r = put('p2', 'เทพอัศวินมังกรแสง ซาจิตโต้-อพอลโลดราก้อน (REVIVAL)', 3);
+      const left = put('p2', 'สุดยอด-เทพมารอัคคี', 0);
+      const right = put('p2', 'เทพมารระเบิด', 0);
+      s.players.p2.field = s.players.p2.field.filter((x) => x !== left && x !== right);
+      s.cards[left]!.imagine = { left: r };
+      s.cards[right]!.imagine = { right: r };
+      s.cards[r]!.braves.push(left, right);
+      lifeTo(s, 'p1', 3);
+      lifeTo(s, 'p2', 3);
+      for (let i = 0; i < 3; i++) {
+        hand('p1', FILLER);
+        hand('p2', FILLER);
+      }
+    },
+  },
   lethaldirect: {
     title: 'ไลฟ์หมดจากการโจมตีตรง (ไว้เทียบกับ lethal)',
     setup: (s, put, hand) => {
@@ -680,6 +730,7 @@ export function startScenario(name: string): string {
   sc.setup(s, put, hand);
   useGame.setState({ fixedView: false });
   useGame.getState().startScripted(s);
+  if (sc.fixedView) useGame.setState({ fixedView: true });
   return `เริ่มสนาม "${sc.title}" · เทิร์นของผู้เล่น 1 (เมนสเต็ป)`;
 }
 

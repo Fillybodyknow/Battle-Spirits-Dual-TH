@@ -202,6 +202,27 @@ describe('Booster Set 02 / 03', () => {
     expect(x.players.p2.life.length).toBe(some.life - 1);
   });
 
+  it('เบ็คโด อัญเชิญ: วางคอร์จากวอยด์บนสปิริตเราตัวไหนก็ได้ 2 ตัว · คู่แข่งไม่มีตัวให้เสื่อมสภาพ = ไม่ทำงาน (Q5295)', () => {
+    const BEKKO = no('นินจาชั้นสูงผีเสื้อราตรีสวมเกราะ เบ็คโด');
+    const run = (withTarget: boolean) => {
+      const s = setup();
+      const a = put(s, 'p1', DARIU, 1);
+      const b = put(s, 'p1', DARIU, 1);
+      const target = withTarget ? put(s, 'p2', DARIU, 1) : null;
+      const bekko = inHand(s, 'p1', BEKKO);
+      return { x: act(s, { type: 'summon', player: 'p1', cardId: bekko, ...pay(s, BEKKO, false, 1) }), a, b, bekko, target };
+    };
+    expect(run(false).x.choice).toBeFalsy();
+    const r = run(true);
+    let x = choose(r.x, 0);
+    x = choose(x, r.a);
+    expect(x.choice?.kind === 'card' && x.choice.candidates).not.toContain(r.a);
+    x = choose(x, r.b);
+    if (x.choice) x = choose(x, r.target!);
+    expect([r.a, r.b, r.bekko].map((id) => x.cards[id]!.cores.length)).toEqual([2, 2, 1]);
+    expect(x.cards[r.target!]!.state).toBe('exhausted');
+  });
+
   it('"ในเทิร์นนี้ สปิริตเราทั้งหมด BP+" (โซลออร่า): ตัวที่ลงสนามทีหลังในเทิร์นเดียวกันก็ได้ด้วย และหายเมื่อจบเทิร์น', () => {
     let s = setup();
     const before = put(s, 'p1', DARIU, 1);

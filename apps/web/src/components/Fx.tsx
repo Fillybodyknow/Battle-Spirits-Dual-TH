@@ -20,7 +20,8 @@ import type { FinisherHit } from './finisherKit';
 import { LifeTarget } from './LifeTarget';
 import { MagnaFinisher } from './MagnaFinisher';
 import { MagnaStar } from './MagnaStar';
-import { FINISHER_BLAST } from '../finishers';
+import { MillBreak, SHARD_CENTER, SHARD_EDGE } from './MillBreak';
+import { FINISHER_BLAST, slowLead } from '../finishers';
 import { effects, flashScale, isNewGen, lightFx, shakeScale, shakeTarget } from '../gfx';
 import { CutIn3D, hasCutIn3D } from './newgen/CutIn3D';
 import { warmCutIn } from './newgen/cutinWarm';
@@ -2460,7 +2461,8 @@ function FinalBlow({ fx, onDone }: { fx: Extract<Fx, { kind: 'finalBlow' }>; onD
     // สโลว์โมชันทั้งจอ: ทุกแอนิเมชัน (รวมระเบิด ตัวเลข การ์ดที่ชน และฉากนี้เอง) ช้าลง ค้างไว้ แล้วค่อย ๆ เร่งกลับปกติ
     // ตั้งทุกเฟรม เพื่อให้แอนิเมชันที่เพิ่งเริ่มระหว่างนี้ช้าตามด้วย
     const { rate, hold, ramp } = LETHAL_SLOW;
-    const t0 = performance.now();
+    const lead = slowLead(fx.finisher);
+    const t0 = performance.now() + lead;
     let raf = 0;
     let lastScan = -Infinity;
     let lastR = -1;
@@ -2470,7 +2472,7 @@ function FinalBlow({ fx, onDone }: { fx: Extract<Fx, { kind: 'finalBlow' }>; onD
       const u = t <= hold ? 0 : Math.min(1, (t - hold) / ramp);
       // ปัดความเร็วเป็นขั้น 0.05 และไล่ทุกแอนิเมชันแค่ตอนความเร็วเปลี่ยน / ทุก 100ms (จับแอนิเมชันที่เพิ่งเริ่ม):
       // ตั้ง playbackRate ทุกเฟรม = แอนิเมชันบนการ์ดจอถูกส่งใหม่ทุกเฟรม + getAnimations ทั้งหน้า = เครื่องช้ากระตุก
-      const r = u >= 1 ? 1 : Math.round((rate + (1 - rate) * u * u) * 20) / 20;
+      const r = u >= 1 || t < 0 ? 1 : Math.round((rate + (1 - rate) * u * u) * 20) / 20;
       if (r !== lastR || now - lastScan >= 100) {
         lastScan = now;
         lastR = r;
@@ -2497,7 +2499,7 @@ function FinalBlow({ fx, onDone }: { fx: Extract<Fx, { kind: 'finalBlow' }>; onD
         650,
       );
       if (a) (a as Animation & { _noSlow?: boolean })._noSlow = true;
-    }, LETHAL_RELEASE);
+    }, LETHAL_RELEASE + lead);
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(shake);
@@ -4114,7 +4116,7 @@ function ChainDisplay({ fx, onDone }: { fx: Extract<Fx, { kind: 'chain' }>; onDo
 
 /** ตัวเลขดาเมจใหญ่กลางฝั่งที่เสียไลฟ์ + ช่อง Life กะพริบแดง (โจมตีตรง: รัศมีแตกกระจาย) */
 function Damage({ fx, onDone }: { fx: Extract<Fx, { kind: 'damage' }>; onDone: () => void }) {
-  const [pos, setPos] = useState<{ x: number; y: number; textDy: number } | null>(null);
+  const [pos, setPos] = useState<{ x: number; y: number; textDx?: number; textDy: number } | null>(null);
   /** ท่าปิดเกมเฉพาะใบ: สีระเบิด + ระเบิดช้ากว่าจังหวะกระทบ (แม็กนาไมเซอร์: รอยฟันค้างก่อน) */
   const blast = fx.finisher ? FINISHER_BLAST[fx.finisher] : ({ tone: 'normal', delay: 0 } as const);
   const bd = blast.delay / 1000;
@@ -4133,9 +4135,11 @@ function Damage({ fx, onDone }: { fx: Extract<Fx, { kind: 'damage' }>; onDone: (
       if (fx.big && hit && performance.now() - hit.at < CHARGE_MS + 4000) {
         // ดาวธุลีดับชีวา: เลื่อนตัวเลขไปทางกลางสนาม ไม่บังไลฟ์ที่กำลังถูกหลุมดำกลืน
         // ท่าดาบก็เช่นกัน: ไม่ทับคอร์ที่ถูกฟันขาด
-        const far = fx.finisher === 'magnaStar' ? 0.2 : fx.finisher === 'magna' ? 0.23 : 0;
+        const far = fx.finisher === 'magnaStar' ? 0.2 : fx.finisher === 'magna' ? 0.23 : fx.finisher === 'sagitto' ? 0.1 : 0;
+        // ศรปิดดาราจักร: เลื่อนไปข้าง ๆ ไม่ทับศรที่ปักไลฟ์ค้าง
+        const textDx = fx.finisher === 'sagitto' ? Math.min(window.innerHeight * 0.44, (window.innerWidth - hit.x) * 0.5) : 0;
         const aside = window.innerHeight * (hit.y < window.innerHeight / 2 ? far : -far);
-        setPos({ x: hit.x, y: hit.y, textDy: Math.max(0, mat.y + Math.min(95, mat.h / 2) - hit.y) - Math.max(0, hit.y - (mat.y + mat.h - Math.min(95, mat.h / 2))) + aside });
+        setPos({ x: hit.x, y: hit.y, textDx, textDy: Math.max(0, mat.y + Math.min(95, mat.h / 2) - hit.y) - Math.max(0, hit.y - (mat.y + mat.h - Math.min(95, mat.h / 2))) + aside });
       }
       // ไลฟ์หมดจากเอฟเฟกต์: ระเบิดที่จุดเดียวกับโจมตีตรง (ไม่ใช่กลางสนาม · เจ้าของโปรเจกต์กำหนด 86.7.5) · ตัวเลขเลื่อนเข้าแผ่นสนาม
       else if (lifeAt) setPos({ x: lifeAt.x, y: lifeAt.y, textDy: Math.max(0, mat.y + Math.min(95, mat.h / 2) - lifeAt.y) - Math.max(0, lifeAt.y - (mat.y + mat.h - Math.min(95, mat.h / 2))) });
@@ -4179,7 +4183,7 @@ function Damage({ fx, onDone }: { fx: Extract<Fx, { kind: 'damage' }>; onDone: (
   }, []);
   if (!pos) return null;
   // ขนาดระเบิด: โจมตีตรง (big) / ครั้งที่ Life หมด (lethal: ใหญ่เกือบเต็มจอ)
-  const boom = fx.lethal ? 72 : fx.big ? 34 : 0;
+  const boom = 'bare' in blast && blast.bare ? 0 : fx.lethal ? 72 : fx.big ? 34 : 0;
   return (
     <>
       {/* ครั้งที่ Life หมด: แสงขาวแดงวาบทั้งจอ */}
@@ -4200,7 +4204,7 @@ function Damage({ fx, onDone }: { fx: Extract<Fx, { kind: 'damage' }>; onDone: (
             <BlastSprite part="rays" tone={blast.tone} style={{ width: `${boom}rem`, height: `${boom}rem`, animation: `fx-sunburst ${fx.lethal ? 1.4 : 1}s ${bd}s ease-out both` }} />
           </>
         )}
-        <div className="absolute -translate-x-1/2 -translate-y-1/2 text-center" style={{ top: pos.textDy, animation: 'fx-damage 1.5s cubic-bezier(.2,.9,.3,1) both' }}>
+        <div className="absolute -translate-x-1/2 -translate-y-1/2 text-center" style={{ top: pos.textDy, left: pos.textDx ?? 0, animation: 'fx-damage 1.5s cubic-bezier(.2,.9,.3,1) both' }}>
           <div
             className={`${fx.lethal ? 'text-[150px]' : 'text-[110px]'} leading-none font-black italic text-rose-500 [-webkit-text-stroke:4px_#fff] ${fx.finisher ? '[text-shadow:0_6px_0_#7f1d1d,0_0_44px_#f59e0b]' : '[text-shadow:0_6px_0_#7f1d1d,0_0_30px_rgba(0,0,0,0.8)]'}`}
           >
@@ -5225,11 +5229,6 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
 
 /** การ์ดที่ออกจากสนาม: แตกกระจาย (ถูกทำลาย) / จางหายลงพื้น (สูญสลาย) */
 /** จุดรอบขอบการ์ด (%) ใช้ทั้งรอยร้าวและเศษการ์ดที่แตก */
-const SHARD_EDGE: [number, number][] = [
-  [0, 0], [38, 0], [72, 0], [100, 0], [100, 34], [100, 70], [100, 100], [62, 100], [28, 100], [0, 100], [0, 64], [0, 28],
-];
-const SHARD_CENTER: [number, number] = [52, 46];
-
 /** ฝุ่นแสงของการ์ดที่สูญสลาย: ตำแหน่งเริ่ม (% ของการ์ด) */
 const DUST = Array.from({ length: 22 }, (_, i) => ({ x: 8 + ((i * 37) % 84), y: 6 + ((i * 53) % 88), s: 3 + (i % 3) * 2 }));
 
@@ -5464,6 +5463,9 @@ function MillFx({ fx, onDone }: { fx: Extract<Fx, { kind: 'mill' }>; onDone: () 
     return fx.cardIds.map((_, i) => ({ x: left + gap * i, y: top, w, h }));
   });
   const [broken, setBroken] = useState(0);
+  /** เวลาที่แต่ละใบเริ่มแตก + ใบที่ MillBreak ตัดภาพไว้แล้ว (อ่านทุกเฟรมในแคนวาส ไม่ต้อง render) */
+  const breakAt = useRef<(number | undefined)[]>([]);
+  const cut = useRef<boolean[]>([]);
   const refs = useRef<(HTMLDivElement | null)[]>([]);
   useLayoutEffect(() => {
     const deck = rectOf(document.querySelector(`[data-deck="${fx.owner}"]`));
@@ -5483,7 +5485,10 @@ function MillFx({ fx, onDone }: { fx: Extract<Fx, { kind: 'mill' }>; onDone: () 
         { duration: millTiming(n).fly, delay: fx.delay + i * millTiming(n).show, easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'backwards' },
       );
     });
-    const timers = fx.cardIds.map((_, i) => setTimeout(() => setBroken(i + 1), fx.delay + millBreakAt(n, i)));
+    const timers = fx.cardIds.map((_, i) => setTimeout(() => {
+      breakAt.current[i] = performance.now();
+      setBroken(i + 1);
+    }, fx.delay + millBreakAt(n, i)));
     return () => {
       timers.forEach(clearTimeout);
       anims.forEach((a) => a?.cancel());
@@ -5502,11 +5507,14 @@ function MillFx({ fx, onDone }: { fx: Extract<Fx, { kind: 'mill' }>; onDone: () 
           {fx.title}
         </div>
       )}
+      <MillBreak slots={slots} cardNos={fx.cardIds.map((id) => cards[id]?.cardNo)} owner={fx.owner} startedAt={breakAt.current} ready={cut.current} cutAt={fx.delay + (n - 1) * millTiming(n).show + millTiming(n).fly + 40} />
       {fx.cardIds.map((id, i) => {
         const s = slots[i]!;
         const card = cards[id];
         if (!card) return null;
         if (i < broken) {
+          // แตกบนแคนวาสแผ่นเดียว (MillBreak) · ไม่มีภาพ / โหลดไม่ทัน = แบบ DOM เดิม
+          if (cut.current[i]) return null;
           return (
             <Ghost
               key={id}

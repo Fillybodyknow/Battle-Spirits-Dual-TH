@@ -19,7 +19,7 @@ const RIFT = 90;
 const BITE = 0.78;
 
 /** เศษผลึก / หิน: เหลี่ยมมีแสงด้านเดียว */
-export const shardSprite = (seed: number, crystal: boolean) =>
+export const shardSprite = (seed: number, crystal: boolean, colors?: string[]) =>
   sprite(72, 72, (g) => {
     g.translate(36, 36);
     const n = crystal ? 5 : 6;
@@ -29,7 +29,7 @@ export const shardSprite = (seed: number, crystal: boolean) =>
       return [Math.cos(a) * r * (crystal ? 0.55 : 0.95), Math.sin(a) * r * (crystal ? 1.12 : 0.9)];
     });
     const mid: Pt = [(rnd(seed, 30) - 0.5) * 9, (rnd(seed, 31) - 0.5) * 12];
-    const tones = crystal ? ['#f0d9ff', '#c084fc', '#8b3fe0', '#5b1fa8', '#a855f7'] : ['#8d7a9c', '#5c4b6b', '#3a2d49', '#2a1f38', '#4b3c5b', '#6d5a7e'];
+    const tones = colors ?? (crystal ? ['#f0d9ff', '#c084fc', '#8b3fe0', '#5b1fa8', '#a855f7'] : ['#8d7a9c', '#5c4b6b', '#3a2d49', '#2a1f38', '#4b3c5b', '#6d5a7e']);
     pts.forEach((a, i) => {
       const b = pts[(i + 1) % n]!;
       g.fillStyle = tones[i % tones.length]!;

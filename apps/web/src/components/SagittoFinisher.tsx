@@ -10,9 +10,11 @@
  * แสงเรือง = ภาพที่วาดไว้ก่อน / รูปซ้อนหลายชั้น (ห้าม shadowBlur บน canvas เต็มจอ)
  */
 import { useLayoutEffect, useRef } from 'react';
-import { FINISHER_MS, SAGITTO_MS as M } from '../finishers';
+import { FINISHER_MS, SAGITTO_HIT, SAGITTO_MS as M } from '../finishers';
 import { flashScale, lightFx, shakeScale } from '../gfx';
 import { clamp, ease, glowSprite, kick, lin, mix, outBack, outCubic, rgbOf, rnd, seg, sprite, streakSprite, TAU, type FinisherProps, type Pt } from './finisherKit';
+import { ARCHER, BAND, GALAXY_AT, galaxySprite, innerSprite, outerSprite, signSprite, type Paint } from './sagittoWheel';
+import { RING_AT, shardSprite, waveSprite } from './MagnaFinisher';
 
 /** กลุ่มดาวคนยิงธนู (ขวาง, หน้า) หน่วย = ครึ่งความยาวคันธนู · เรียงจากปลายซ้ายไปปลายขวาของคันธนูที่จะกลายเป็น */
 const STARS: Pt[] = [
@@ -68,8 +70,12 @@ const starSprite = () =>
 /** หัวศรพลังงาน: ใบแสงขอบคม ใจกลางขาวร้อน ขอบฟุ้งออกเป็นทอง (ปลายอยู่ขวาที่ x = HW-30) · ไม่มีเส้นขอบ */
 const HW = 420;
 const HH = 280;
-const headSprite = () =>
-  sprite(HW, HH, (g) => {
+let headImg: HTMLCanvasElement | null = null;
+/** วาดครั้งเดียวต่อการเปิดแอป ทีละแถบ (คำนวณทุกจุด = หนัก) */
+function* headSprite(done: (img: HTMLCanvasElement) => void): Paint {
+  if (!headImg) {
+    const cv = sprite(HW, HH, () => {});
+    const g = cv.getContext('2d')!;
     const im = g.createImageData(HW, HH);
     const tip = HW - 30;
     // แสง = ผลรวมของใบ (เรียวไปปลาย) + ปีกคู่กวาดไปหลัง
@@ -78,7 +84,8 @@ const headSprite = () =>
       const k = i / 26;
       wing.push([mix(tip - 118, 40, k), 18 + 92 * Math.pow(k, 1.25)]);
     }
-    for (let y = 0; y < HH; y++)
+    for (let y = 0; y < HH; y++) {
+      if (y % 20 === 19) yield;
       for (let x = 0; x < HW; x++) {
         const v = Math.abs(y - HH / 2 + 0.5);
         // ใบ: กว้างสุดที่ 70% นับจากปลาย
@@ -112,14 +119,19 @@ const headSprite = () =>
         im.data[o + 2] = mix(mix(16, 56, clamp(e * 2)), 232, hot);
         im.data[o + 3] = clamp(e) * 255;
       }
+    }
     g.putImageData(im, 0, 0);
-  });
+    headImg = cv;
+  }
+  done(headImg);
+}
 export function SagittoFinisher(p: FinisherProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const auraRef = useRef<HTMLDivElement>(null);
   const darkRef = useRef<HTMLDivElement>(null);
   const skyRef = useRef<HTMLCanvasElement>(null);
   const front = useRef<HTMLCanvasElement>(null);
+  const wheelRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     const el = cardRef.current!;
@@ -131,35 +143,43 @@ export function SagittoFinisher(p: FinisherProps) {
     const boardW = darkRef.current!.clientWidth || W;
     const { target } = p;
     const END = FINISHER_MS.sagitto.end;
+    /** ระเบิด · ซูเปอร์โนวา (ms หลังกระทบ) */
+    const { boom: HOLD, nova: NOVA } = SAGITTO_HIT;
 
     // ---- ที่ยืนยิง: กลางสนามฝั่งผู้โจมตี หันหัวไปหาเป้า ----
     const down = target.y > p.cy ? 1 : -1;
-    const S = { x: mix(p.cx, boardW / 2, 0.8), y: H / 2 - down * H * 0.25 };
+    const S = { x: mix(p.cx, boardW / 2, 0.8), y: H / 2 - down * H * 0.3 };
     const dist = Math.hypot(target.x - S.x, target.y - S.y) || 1;
     const u = { x: (target.x - S.x) / dist, y: (target.y - S.y) / dist };
     const n = { x: -u.y, y: u.x };
     const ang = Math.atan2(u.y, u.x);
-    const scale = Math.min(1.9, (H * 0.27) / p.h);
+    const scale = Math.min(1.9, (H * 0.25) / p.h);
     const aim = (Math.atan2(-down * u.x, Math.abs(u.y)) * 180) / Math.PI;
     const L = Math.min(boardW * 0.27, H * 0.36);
     const G = p.h * scale * 0.5 + L * 0.1;
+    /** ระยะยิงในฉาก: ไกลกว่าจอหลายเท่า กล้องวิ่งตามศรไป (dist = ระยะบนจอ) */
+    const D = dist * 6;
 
     // ---- ฟังก์ชันเวลาของทั้งฉาก ----
     const rel = (t: number) => t - M.release;
-    /** ง้างสาย: ดึงพรวดครึ่งแรก → ฝืนแรงจนสุด · ปล่อย = ดีดเลยแล้วสั่นหาย */
+    /** จังหวะง้างทั้งสาม: แรงกระตุกตอนกระชากสาย (เบา → หนัก) */
+    const beat = (t: number) => M.pulls.reduce((a, at, i) => a + (0.55 + 0.35 * i) * kick(t - at, 55), 0);
+    /** พลังสะสม 0 → 1 ขึ้นเป็นขั้นตามจังหวะง้าง */
+    const charge = (t: number) => M.pulls.reduce((a, at) => a + outCubic(lin(t, at, at + 260)) / 3, 0);
+    /** ง้างสาย: กระชาก 3 ครั้ง ค้างฝืนระหว่างครั้ง · ปล่อย = ดีดเลยแล้วสั่นหาย */
     const pull = (t: number) => {
       const r = rel(t);
       if (r >= 0) return Math.exp(-r / 150) * Math.cos(r / 30);
-      return 0.56 * outCubic(lin(t, M.draw + 180, M.draw + 640)) + 0.44 * ease(lin(t, M.draw + 560, M.freeze + 60));
+      return M.pulls.reduce((a, at, i) => a + [0.34, 0.33, 0.33][i]! * outBack(lin(t, at - 30, at + 230), 2.2), 0) - 0.02 * Math.sin(t / 60) * lin(t, M.pulls[0], M.freeze) * (1 - seg(t, M.freeze, M.freeze + 80));
     };
     /** แรงเกร็ง (การ์ด/ศรสั่น) เพิ่มขึ้นตอนใกล้สุด */
-    const strain = (t: number) => (rel(t) >= 0 ? 0 : lin(t, M.draw + 500, M.freeze) ** 2 * (1 - 0.75 * seg(t, M.freeze, M.freeze + 120)));
+    const strain = (t: number) => (rel(t) >= 0 ? 0 : (0.25 * charge(t) + 0.75 * lin(t, M.pulls[1], M.freeze) ** 2 + 0.9 * beat(t)) * (1 - 0.9 * seg(t, M.freeze, M.freeze + 90)));
     /** กล้อง: ดันเข้าช้า ๆ ตลอดการง้าง → ปล่อยแล้วกระชากออก */
     const cam = (t: number) => {
       const r = rel(t);
-      const push = 0.05 * seg(t, 0, 900) + 0.07 * seg(t, M.draw, M.freeze) + 0.1 * lin(t, M.freeze - 200, M.release);
+      const push = 0.05 * seg(t, 0, 900) + 0.1 * charge(t) + 0.045 * beat(t) + 0.07 * lin(t, M.freeze, M.release);
       if (r < 0) return 1 + push;
-      return 1 + 0.22 * Math.exp(-r / 55) - 0.05 * kick(r, 130);
+      return 1 + (0.22 * Math.exp(-r / 55) - 0.07 * kick(r, 130)) * (1 - seg(t, M.hit - 150, M.hit));
     };
     /** กล้องไถล (px ตามแนวยิง): ยืนต่ำ → ระหว่างง้างเลื่อนขึ้นให้หางศรไม่ตกขอบจอ → ปล่อยแล้วไถลตามศร · ศรถึงเป้า = 0 (ตรงจุดชนพอดี) */
     const pan = (t: number) => {
@@ -167,6 +187,10 @@ export function SagittoFinisher(p: FinisherProps) {
       const up = H * 0.11 * seg(t, M.draw + 100, M.freeze);
       return r < 0 ? up : (up * Math.exp(-r / 150) - L * 0.16 * kick(r, 110)) * (1 - seg(t, M.hit - 130, M.hit));
     };
+
+    const flight = (t: number) => Math.pow(lin(t, M.release, M.hit), 1.35);
+    /** กล้องวิ่งตามศร: เลื่อนไปแล้วกี่ px (การ์ด/คันธนูหลุดไปข้างหลัง · กลับมาตอนการ์ดเดินทางกลับช่อง) */
+    const chase = (t: number) => (D - dist) * Math.pow(flight(t), 1.12);
 
     // ---- การ์ด: ท่าจากฟังก์ชันเดียว ----
     const pose = (t: number) => {
@@ -177,12 +201,12 @@ export function SagittoFinisher(p: FinisherProps) {
       const on = rise * (1 - home);
       const swing = Math.sin(lin(t, 0, 880) * Math.PI);
       const float = seg(t, 700, 1100) * (1 - home) * (r < 0 ? 1 - 0.8 * seg(t, M.draw, M.freeze) : seg(r, 300, 900));
-      const back = r < 0 ? 0.13 * d : 0.36 * kick(r, 85);
+      const back = r < 0 ? 0.13 * d : 0.62 * kick(r, 80);
       const jit = strain(t) * 2.2;
       const fwd = -L * back + Math.sin(t / 330) * 7 * float + jit * Math.sin(t * 0.21);
       const lat = L * 0.3 * swing + Math.sin(t / 470) * 6 * float + jit * Math.sin(t * 0.29 + 1);
       const c = mix(1, cam(t), on);
-      const f = fwd * on * c + pan(t) * on;
+      const f = fwd * on * c + pan(t) * on - Math.min(chase(t), dist + H) * (1 - home);
       const l = lat * c * (1 - home);
       const sc = mix(1, scale, on) * c * (1 + 0.05 * (r < 0 ? d : 0) + 0.06 * kick(r, 70));
       // เอนหลังตามแรงดึง → สะบัดไปข้างหน้าตอนปล่อย
@@ -213,10 +237,10 @@ export function SagittoFinisher(p: FinisherProps) {
       camOn = setTimeout(() => {
         main.style.transformOrigin = `${S.x - r.left}px ${S.y - r.top}px`;
         board = main.animate(
-          Array.from({ length: 61 }, (_, i) => {
-            const t = (i / 60) * M.hit;
+          Array.from({ length: 121 }, (_, i) => {
+            const t = (i / 120) * M.hit;
             const z = 1 + (cam(t) - 1) * 0.55 * sk * (1 - seg(t, M.hit - 90, M.hit));
-            const s = strain(t) * sk;
+            const s = strain(t) * 1.5 * sk;
             return { transform: `translate(${(Math.sin(i * 5.1) * 1.6 * s).toFixed(2)}px,${(Math.cos(i * 4.3) * 1.6 * s).toFixed(2)}px) scale(${z.toFixed(4)})` };
           }),
           { duration: M.hit },
@@ -232,7 +256,7 @@ export function SagittoFinisher(p: FinisherProps) {
         { duration: END, delay: p.delay, fill: 'both' },
       );
     const layers = [
-      fade(darkRef.current, [[0, 0], [700, 0.84], [M.draw, 0.86], [M.freeze, 0.95], [M.release, 0.96], [M.hit, 0.86], [M.hit + 520, 0.7], [END - 200, 0], [END, 0]]),
+      fade(darkRef.current, [[0, 0], [700, 0.84], [M.draw, 0.86], [M.freeze, 0.95], [M.release, 0.97], [M.release + 90, 1], [M.hit - 110, 1], [M.hit, 0.86], [M.hit + 200, 0.8], [M.hit + NOVA - 40, 0.94], [M.hit + NOVA + 480, 0.86], [END - 60, 0], [END, 0]]),
       fade(sky, [[0, 0], [900, 1], [M.hit, 0.9], [M.hit + 700, 0.5], [END - 300, 0], [END, 0]]),
       fade(auraRef.current, [[0, 0], [M.rise, 0.4], [M.draw, 0.5], [M.freeze, 1], [M.release + 120, 1], [M.hit + 500, 0.3], [END - 300, 0], [END, 0]]),
     ];
@@ -242,7 +266,24 @@ export function SagittoFinisher(p: FinisherProps) {
     const gold = glowSprite('255,190,60');
     const orange = glowSprite('255,120,24');
     const streak = streakSprite('255,170,40');
-    const head = headSprite();
+    let head: HTMLCanvasElement | null = null;
+    const wave = waveSprite('255,150,40');
+    const rocks = [1, 2, 3, 4].map((i) => shardSprite(i + 40, false, ['#c98a4a', '#7a4a26', '#3d2414', '#2a180e', '#59351c', '#94602f']));
+    /** เสาแสง: ขอบฟุ้งสองข้าง หัวท้ายจาง */
+    const pillar = sprite(256, 64, (g) => {
+      const v = g.createLinearGradient(0, 0, 0, 64);
+      for (const [k, col] of [[0, 'rgba(255,130,20,0)'], [0.25, 'rgba(255,160,40,0.4)'], [0.42, 'rgba(255,226,140,0.95)'], [0.5, '#fff'], [0.58, 'rgba(255,226,140,0.95)'], [0.75, 'rgba(255,160,40,0.4)'], [1, 'rgba(255,130,20,0)']] as const) v.addColorStop(k, col);
+      g.fillStyle = v;
+      g.fillRect(0, 0, 256, 64);
+      g.globalCompositeOperation = 'destination-in';
+      const e = g.createLinearGradient(0, 0, 256, 0);
+      for (const [k, a] of [[0, 0], [0.3, 0.9], [0.62, 1], [1, 0]] as const) e.addColorStop(k, `rgba(0,0,0,${a})`);
+      g.fillStyle = e;
+      g.fillRect(0, 0, 256, 64);
+    });
+    /** เวลาจริงตั้งแต่กระทบ (ไม่คลานตามสโลว์ของ FINAL BLOW) */
+    let hr = -1;
+    let lastNow = 0;
     const sideRgb = { l: rgbOf(p.limbs.left ?? '#fbbf24'), r: rgbOf(p.limbs.right ?? '#fbbf24') };
     const sideGlow = { l: glowSprite(sideRgb.l), r: glowSprite(sideRgb.r) };
     const gemGlow = p.gems.map((g) => glowSprite(rgbOf(g.hex)));
@@ -386,22 +427,42 @@ export function SagittoFinisher(p: FinisherProps) {
     const nockOf = (d: number, o: number) => bow(1, d, o)[1] - L * 0.46 * d;
 
     const gemsIn = p.gems.slice(0, 12);
-    const absorbAt = gemsIn.map((_, i) => M.draw + 420 + (i / Math.max(1, gemsIn.length)) * 560);
-    const SUCK = low ? 24 : 90;
-    const DUST = low ? 36 : 130;
+    const absorbAt = gemsIn.map((_, i) => M.pulls[Math.min(2, Math.floor((i * 3) / Math.max(1, gemsIn.length)))]! - 10 + (i % 4) * 45);
+    const SUCK = low ? 36 : 170;
+    const DUST = low ? 90 : 440;
     const SPIKE = low ? 14 : 30;
+    /** รอยแตกรอบตัวการ์ดตอนง้าง (ขวาง, หน้า) · เส้นที่ i แตกในจังหวะ i % 3 ยาวขึ้นทุกจังหวะ */
+    const cracks = Array.from({ length: low ? 9 : 21 }, (_, i) => {
+      const a = (i / (low ? 9 : 21)) * TAU + (rnd(i, 81) - 0.5) * 0.35;
+      const R = L * (0.75 + 0.35 * (i % 3) + 0.4 * rnd(i, 82));
+      return Array.from({ length: 8 }, (_, k): Pt => {
+        const q = 0.24 + (k / 7) * 0.76;
+        const w = a + (rnd(i * 9 + k, 83) - 0.5) * 0.24;
+        return [Math.cos(w) * R * q, Math.sin(w) * R * q * 0.7];
+      });
+    });
     /** หัวศรบนทางบิน */
     const from = nockOf(1, 1) + arrowLen;
     const FLY = M.hit - M.release;
-    const flight = (t: number) => Math.pow(lin(t, M.release, M.hit), 1.35);
+    /** ร่องไฟที่พื้นตามทางยิง: (ขวาง, k ของทาง) + กิ่ง */
+    const RIFT_N = low ? 60 : 128;
+    const rift = Array.from({ length: RIFT_N + 1 }, (_, i): Pt => [(rnd(i, 51) - 0.5) * L * 0.09, i / RIFT_N]);
+    const twigs = Array.from({ length: low ? 26 : 84 }, (_, i) => {
+      const at = 1 + Math.floor(rnd(i, 52) * (RIFT_N - 1));
+      const side = i % 2 ? 1 : -1;
+      const reach = L * (0.12 + 0.3 * rnd(i, 53));
+      return { at, pts: [0, 0.35, 0.7, 1].map((k): Pt => [side * reach * k + (rnd(i * 5 + k * 10, 54) - 0.5) * L * 0.05 * k, (rnd(i, 55) - 0.25) * reach * 0.8 * k]) };
+    });
 
+    /** ศรหนา/สว่างขึ้นตามพลังสะสม (เงียบวูบ = บีบเหลือเส้นคม · ปล่อย = เต็มแรง) */
+    let boost = 1;
     /** ศรพลังงาน: หัวที่ระยะ headF ยาว len · build = หลอมถึงไหน */
     const energyArrow = (headF: number, len: number, build: number, al: number, ft: number, power: number, flying: number) => {
       const tipF = headF - len * (1 - build);
       const body = len * build;
       const tailF = tipF - body;
       const [hx, hy] = pt(0, tipF);
-      const sc = arrowScale * (0.92 + 0.08 * Math.sin(ft / 60)) * (1 + power * 0.25);
+      const sc = arrowScale * (0.92 + 0.08 * Math.sin(ft / 60)) * (1 + power * 0.25) * boost;
       // แสงฟุ้งตลอดลำ
       for (let i = 0; i < 6; i++) {
         const [x, y] = pt(0, mix(tailF, tipF, (i + 0.6) / 6));
@@ -445,11 +506,45 @@ export function SagittoFinisher(p: FinisherProps) {
         c.globalAlpha = Math.min(1, al * hk);
         c.translate(hx, hy);
         c.rotate(ang);
-        c.drawImage(head, (-w * (HW - 30)) / HW, -h / 2, w, h);
+        if (head) c.drawImage(head, (-w * (HW - 30)) / HW, -h / 2, w, h);
         c.restore();
       }
       blob(gold, hx, hy, L * (0.14 + 0.1 * power) * sc, 0.6 * al);
     };
+
+    // ---- วงล้อ 12 ราศีหลังการ์ด: ภาพวาดไว้ก่อน แค่หมุน/ย่อขยายทุกเฟรม ----
+    const wheelR = Math.min(H * 0.385, boardW * 0.42);
+    // ต่ำพอให้ราศีธนูที่ล็อกบนสุดไม่ทับไลฟ์
+    const wheelAt = G * 0.3;
+    const wheel = wheelRef.current!;
+    const wq = low ? 0.6 : Math.min(window.devicePixelRatio || 1, 1.25);
+    const lay = (img: HTMLCanvasElement, size: number) => {
+      Object.assign(img.style, { position: 'absolute', left: `${-size / 2}px`, top: `${-size / 2}px`, width: `${size}px`, height: `${size}px`, willChange: 'transform, opacity' });
+      wheel.appendChild(img);
+      return img;
+    };
+    const [outerImg, outerPaint] = outerSprite(Math.round(wheelR * 2 * wq), low);
+    const outer = lay(outerImg, wheelR * 2);
+    const inner = lay(innerSprite(Math.round(wheelR * 2 * wq)), wheelR * 2);
+    const signSize = wheelR * 0.34;
+    const signs = Array.from({ length: 12 }, (_, i) => ({
+      dim: lay(signSprite(i, Math.round(signSize * wq), false), signSize),
+      lit: lay(signSprite(i, Math.round(signSize * wq), true), signSize),
+      // จังหวะละ 4 ราศี ไล่รอบวง · ราศีธนูติดเป็นดวงสุดท้าย
+      at: M.pulls[Math.floor(((i - ARCHER + 11) % 12) / 4)]! + (((i - ARCHER + 11) % 12) % 4) * 55,
+    }));
+    /** วงล้อล็อก: ราศีธนูชี้ไปทางเป้า */
+    const LOCK = M.pulls[2] + 230;
+    const wheelTurn = (t: number) =>
+      ang - (ARCHER / 12) * TAU - (1.1 * (1 - ease(lin(t, 500, LOCK))) + M.pulls.reduce((a, at) => a + 0.52 * (1 - outBack(lin(t, at - 20, at + 250), 1.6)), 0));
+    const signPos = (i: number, t: number): Pt => {
+      const a = wheelTurn(t) + (i / 12) * TAU;
+      return [S.x + u.x * wheelAt + Math.cos(a) * wheelR * BAND, S.y + u.y * wheelAt + Math.sin(a) * wheelR * BAND];
+    };
+    let galaxy: HTMLCanvasElement | null = null;
+    // ภาพใหญ่วาดทีละส่วน เฟรมละส่วน ตามลำดับที่ใช้ (วงล้อ → หัวศร → ดาราจักร) · รวมทีเดียวตอนเริ่ม = ฉากค้างครึ่งวินาที
+    const paints: Paint[] = [outerPaint, headSprite((i) => (head = i)), galaxySprite(low, (i) => (galaxy = i))];
+    let warmed = false;
 
     let raf = 0;
     const draw = () => {
@@ -457,17 +552,58 @@ export function SagittoFinisher(p: FinisherProps) {
       const t = Number(anim.currentTime ?? 0) - p.delay;
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.clearRect(0, 0, canvas.width, canvas.height);
+      if (paints[0]?.next().done) paints.shift();
       if (t <= 0 || t >= END) return;
+      // ส่งดาราจักรเข้าการ์ดจอก่อนถึงซูเปอร์โนวา
+      if (galaxy && !warmed) {
+        warmed = true;
+        c.globalAlpha = 0.004;
+        c.drawImage(galaxy, 0, 0, 8, 8);
+      }
       const z = cam(t);
-      const slide = pan(t);
+      const slide = pan(t) - chase(t);
       c.setTransform(res * z, 0, 0, res * z, res * (S.x + u.x * slide - S.x * z), res * (S.y + u.y * slide - S.y * z));
       c.globalCompositeOperation = 'lighter';
       const r = rel(t);
       const h = t - M.hit;
+      // วงล้อ: ผุดตอนกลุ่มดาวขึ้น → ปล่อยศร = ขยายพุ่งออกแล้วหาย
+      {
+        const show = seg(t, 520, 1150) * (1 - lin(r, 0, 260));
+        wheel.style.opacity = String(show * (r < 0 ? 0.5 + 0.32 * charge(t) + 0.3 * beat(t) - 0.25 * seg(t, M.freeze, M.freeze + 160) : 1));
+        if (show > 0) {
+          const s = z * mix(0.72, 1, outBack(lin(t, 520, 1200), 1.3)) * (1 + 0.035 * beat(t)) * (1 + 1.3 * outCubic(lin(r, 0, 300)));
+          const f = slide + wheelAt * z;
+          wheel.style.transform = `translate(${(S.x + u.x * f).toFixed(1)}px,${(S.y + u.y * f).toFixed(1)}px) scale(${s.toFixed(4)})`;
+          const turn = wheelTurn(t);
+          outer.style.transform = `rotate(${turn.toFixed(4)}rad)`;
+          inner.style.transform = `rotate(${(-turn * 1.6 + t / 2600).toFixed(4)}rad)`;
+          signs.forEach((sg, i) => {
+            const a = turn + (i / 12) * TAU;
+            const on = lin(t, sg.at, sg.at + 110);
+            const pop = kick(t - sg.at, 90);
+            const chief = i === ARCHER ? 0.35 * seg(t, LOCK - 60, LOCK + 120) + 0.35 * kick(t - LOCK, 90) : 0;
+            const at = `translate(${(Math.cos(a) * wheelR * BAND).toFixed(1)}px,${(Math.sin(a) * wheelR * BAND).toFixed(1)}px) rotate(${(a + Math.PI / 2).toFixed(4)}rad)`;
+            sg.dim.style.transform = at;
+            sg.dim.style.opacity = String(1 - on);
+            sg.lit.style.transform = `${at} scale(${(1 + 0.45 * pop + chief).toFixed(3)})`;
+            sg.lit.style.opacity = String(on);
+          });
+        }
+      }
+      if (h >= 0) {
+        const now = performance.now();
+        hr = hr < 0 ? 0 : hr + Math.min(30, now - lastNow);
+        lastNow = now;
+        // ปล่อยสโลว์: ขึ้นเหนือแผ่นมืดของ FINAL BLOW (z 60) ไม่งั้นเสาแสงหมองครึ่งจอ
+        if (h >= HOLD && front.current) front.current.style.zIndex = '61';
+      }
       // เวลาของพลังงาน: ช้าลงมากตอนกลั้นหายใจ (ไม่หยุดสนิท)
       const hold = clamp((t - M.freeze) / (M.release - M.freeze));
       const ft = t < M.freeze ? t : M.freeze + hold * (M.release - M.freeze) * 0.22 + Math.max(0, r);
       const d = pull(t);
+      const lv = charge(t);
+      const hush = r < 0 ? seg(t, M.freeze, M.freeze + 160) : 0;
+      boost = r >= 0 ? 1.75 : (0.72 + 0.78 * lv + 0.22 * beat(t)) * (1 - 0.45 * hush);
       const jx = strain(t) * 1.8 * Math.sin(t * 0.23);
       const open = outBack(lin(t, M.bow + 60, M.draw + 60), 1.9);
       const gone = seg(t, M.hit + 420, M.hit + 900);
@@ -499,12 +635,89 @@ export function SagittoFinisher(p: FinisherProps) {
       for (let i = 0; i < 10; i++) link(pos[i]!, pos[i + 1]!, outCubic(lin(t, M.lines + i * 42, M.lines + i * 42 + 190)), lineA);
       EXTRA.forEach(([a, b], i) => link(pos[a]!, pos[b]!, outCubic(lin(t, M.lines + 160 + i * 60, M.lines + 360 + i * 60)), lineA * 0.8));
 
+      // ---- พื้นใต้การ์ดรับแรงง้าง: รอยแตกลามทีละจังหวะ + คลื่นอัดเข้าแล้วกระแทกออก + หินลอย ----
+      const groundA = (r < 0 ? 1 - 0.65 * hush : 1) * (1 - seg(r, 200, 420));
+      if (t > M.pulls[0] - 260 && groundA > 0) {
+        const o = pt(0, L * 0.12);
+        blob(orange, o[0], o[1], L * (1.2 + 1.7 * lv + 0.5 * beat(t)), groundA * (0.3 * lv + 0.4 * beat(t)));
+        for (const [i, cr] of cracks.entries()) {
+          const at = M.pulls[i % 3]!;
+          const g = outCubic(lin(t, at, at + 200));
+          if (g <= 0) continue;
+          const n0 = Math.max(2, Math.ceil(g * (cr.length - 1)) + 1);
+          wire(cr.slice(0, n0).map(([x, y]) => pt(x, y + L * 0.12)), 1.5 + 0.9 * lv + 2 * beat(t), groundA * (0.45 + 0.4 * beat(t)), '255,110,20');
+        }
+        M.pulls.forEach((at, i) => {
+          const g = pt(0, G);
+          const into = lin(t, at - 230, at);
+          const out = lin(t, at, at + 420);
+          const put = (R: number, al: number) => {
+            const s = R / RING_AT;
+            c.globalAlpha = Math.min(1, Math.max(0, al));
+            c.drawImage(wave, g[0] - s, g[1] - s, s * 2, s * 2);
+          };
+          if (into > 0 && into < 1) put(L * mix(1.7 + 0.25 * i, 0.15, into * into), 0.6 * into);
+          if (out > 0 && out < 1) {
+            put(L * (0.15 + (1.5 + 0.55 * i) * outCubic(out)), (0.65 + 0.15 * i) * (1 - out) ** 1.5);
+            blob(star, g[0], g[1], L * (1.3 + 0.5 * i) * (1 - out) ** 2, (1 - out) ** 2);
+          }
+        });
+        // หินหลุดจากพื้นลอยขึ้นสูงขึ้นทีละจังหวะ → ปล่อยศร = ถูกกวาดออก
+        c.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < (low ? 12 : 40); i++) {
+          const at = M.pulls[i % 3]! + rnd(i, 91) * 120;
+          const up = outCubic(lin(t, at, at + 900));
+          if (up <= 0) continue;
+          const side = rnd(i, 92) < 0.5 ? -1 : 1;
+          const blown = r > 0 ? outCubic(lin(r, 0, 320)) : 0;
+          const [x, y] = pt(side * L * (0.42 + 1.0 * rnd(i, 93) + 1.1 * blown), L * (rnd(i, 94) * 1.0 - 0.45) - L * 0.7 * blown);
+          const s = (20 + 46 * rnd(i, 95) ** 2) * outBack(lin(t, at, at + 200));
+          c.save();
+          c.globalAlpha = 0.95 * (1 - blown);
+          c.translate(x + Math.sin(t / 17 + i) * strain(t) * 1.5, y - (26 + 60 * rnd(i, 96)) * up - 5 * Math.sin(ft / 260 + i));
+          c.rotate(rnd(i, 97) * TAU + (side * ft) / 900);
+          c.drawImage(rocks[i % 4]!, -s / 2, -s / 2, s, s);
+          c.restore();
+        }
+        c.globalCompositeOperation = 'lighter';
+      }
+
+      // ---- ราศีที่ติดแล้วส่งแสงเข้าศร · ล็อกครบ = ลำแสงจากราศีธนูลงหัวศร ----
+      if (r < 0 && t > M.pulls[0]) {
+        const goal = pt(0, G + L * 0.1);
+        signs.forEach((sg, i) => {
+          for (let j = 0; j < 3; j++) {
+            const q = lin(t, sg.at + 40 + j * 70, sg.at + 400 + j * 70);
+            if (q <= 0 || q >= 1) continue;
+            const o = signPos(i, t);
+            const k = q * q;
+            dart(mix(o[0], goal[0], k), mix(o[1], goal[1], k), Math.atan2(goal[1] - o[1], goal[0] - o[0]), L * (0.12 + 0.45 * q), 20 - j * 4, Math.sin(q * Math.PI) ** 0.6);
+          }
+        });
+        const lk = seg(t, LOCK, LOCK + 140) * (1 - 0.6 * hush);
+        if (lk > 0) {
+          const o = signPos(ARCHER, t);
+          wire([o, goal], 2 + 3 * kick(t - LOCK, 100), lk * 0.55, '255,150,30');
+          blob(star, o[0], o[1], L * (0.35 + 0.9 * kick(t - LOCK, 90)), lk);
+        }
+      }
+
+      // ---- กล้องวิ่งตามศร: เส้นความเร็วสองข้างทาง ----
+      if (r > 0 && h < 120) {
+        const v = Math.sin(Math.PI * Math.min(1, 0.12 + 0.8 * lin(t, M.release, M.hit))) * (1 - seg(h, 0, 120));
+        for (let i = 0; i < (low ? 70 : 280); i++) {
+          const side = i % 2 ? 1 : -1;
+          const [x, y] = pt(side * boardW * (0.05 + 0.5 * rnd(i, 101)), mix(-dist * 0.2, D + dist * 0.4, rnd(i, 102)));
+          dart(x, y, ang, L * (1.1 + 2.4 * rnd(i, 103)) * v, 5 + 13 * rnd(i, 104), v * (0.25 + 0.5 * rnd(i, 105)));
+        }
+      }
+
       // ---- วงเวทเรียงตามทางยิง: ก่อตัวระหว่างง้าง · ศรทะลุ = แตกออก ----
-      [0.3, 0.52, 0.74].forEach((k, i) => {
-        const born = seg(t, 2420 + i * 170, 2760 + i * 170);
-        const pass = M.release + FLY * Math.pow(lin(dist * k, from, dist), 1 / 1.35);
+      [0.085, 0.118, 0.165, 0.23, 0.31, 0.4, 0.5, 0.61, 0.73, 0.86].forEach((k, i) => {
+        const born = seg(t, M.pulls[Math.min(i, 2)]! - 40, M.pulls[Math.min(i, 2)]! + 280);
+        const pass = M.release + FLY * Math.pow(lin(D * k, from, D), 1 / 1.35);
         const q = lin(t, pass, pass + 380);
-        ring(dist * k, L * (0.4 - i * 0.07) * outBack(born) * (1 + 1.5 * outCubic(q)), born * (0.75 + 0.25 * Math.sin(ft / 90 + i)) * (1 - q) ** 1.6, ft / (420 - i * 60) * (i % 2 ? -1 : 1), 1.6 + 5 * q * (1 - q));
+        ring(D * k, L * (0.42 - (i % 3) * 0.05) * outBack(born) * (1 + 1.5 * outCubic(q)), born * (0.75 + 0.25 * Math.sin(ft / 90 + i)) * (1 - q) ** 1.6, ft / (420 - i * 45) * (i % 2 ? -1 : 1), 1.6 + 5 * q * (1 - q));
       });
 
       // ---- คันธนูพลังงาน ----
@@ -516,7 +729,7 @@ export function SagittoFinisher(p: FinisherProps) {
           const mid = Array.from({ length: N + 1 }, (_, i): Pt => pt(...bow((side * i) / N, d, open)));
           for (let i = 1; i <= 5; i++) {
             const g = mid[Math.round((i / 5) * N)]!;
-            blob(spr, g[0], g[1], L * 0.5, bowA * (0.16 + 0.12 * d + 0.1 * pulse));
+            blob(spr, g[0], g[1], L * 0.5, bowA * (0.16 + 0.12 * d + 0.1 * pulse) * (1 - 0.6 * hush));
           }
           // ปีกเปลวแสง: แผ่นกว้างลู่ตามลำไปทางปลาย ซ้อนกันแบบปีกมังกร (ห้ามเป็นเส้นบางเรียงถี่ = ดูเป็นขนตา)
           for (let j = 0; j < 3; j++) {
@@ -570,7 +783,7 @@ export function SagittoFinisher(p: FinisherProps) {
       });
 
       // ---- พลังรอบสนามถูกดูดเข้าศร ----
-      const build = seg(t, M.draw + 260, 2700);
+      const build = 0.42 * seg(t, M.pulls[0] - 120, M.pulls[0] + 240) + 0.38 * seg(t, M.pulls[1] - 60, M.pulls[1] + 200) + 0.2 * seg(t, M.pulls[2] - 60, M.pulls[2] + 180);
       const nockF = nockOf(d, open);
       const tipF = nockF + arrowLen;
       if (t > M.draw && r < 0) {
@@ -594,7 +807,7 @@ export function SagittoFinisher(p: FinisherProps) {
       }
       // ---- เจ็ม: โคจรแล้วเหวี่ยงเข้าไปหลอมในศร ----
       gemsIn.forEach((_, i) => {
-        const born = M.draw - 320 + i * 45;
+        const born = M.draw - 420 + i * 45;
         const inAt = absorbAt[i]!;
         if (t < born || t > inAt) return;
         const at = (tt: number): Pt => {
@@ -619,29 +832,6 @@ export function SagittoFinisher(p: FinisherProps) {
         }
       });
 
-      // ---- ศร ----
-      if (build > 0 && h < 640) {
-        const f = flight(t);
-        const flying = r >= 0 ? Math.min(1, r / 60) : 0;
-        const headF = r >= 0 ? mix(from, dist, f) : tipF;
-        const len = r >= 0 ? Math.max(arrowLen, Math.min(dist * 0.62, arrowLen * (1 + 1.1 * flying))) : arrowLen;
-        const a = build > 0.02 ? clamp(build * 3) * (1 - seg(h, 380, 620)) : 0;
-        c.save();
-        c.translate(n.x * jx, n.y * jx);
-        energyArrow(headF, len, r >= 0 ? 1 : build, a, ft, Math.min(1, pulse * 0.6) + flying * 0.3, flying);
-        c.restore();
-        // กลั้นหายใจ: ประกายปลายศรบานช้า ๆ + เส้นเล็ง
-        const hk = seg(t, M.freeze - 40, M.freeze + 140) * (1 - seg(t, M.release, M.release + 70));
-        if (hk > 0) {
-          const [hx, hy] = pt(0, headF);
-          const g = Math.sin(clamp(hold * 1.05) * Math.PI);
-          blob(star, hx, hy, L * (0.3 + 0.95 * g), hk);
-          const e = pt(0, mix(headF, dist, outCubic(hold * 1.6)));
-          wire([[hx, hy], e], 0.6, 0.55 * hk);
-          blob(star, target.x, target.y, 150 * g, hk);
-        }
-      }
-
       // ---- ปล่อย: คลื่นกระแทก + ทางแสงเกลียว + ละอองดาว ----
       if (r >= 0) {
         const f = flight(t);
@@ -649,6 +839,11 @@ export function SagittoFinisher(p: FinisherProps) {
         const q = lin(r, 0, 460);
         blob(gold, g[0], g[1], L * (0.8 + 1.7 * outCubic(q)), 0.95 * (1 - q) ** 2.2);
         ring(G, L * (0.2 + 1.15 * outCubic(q)), (1 - q) ** 1.8, r / 200, 3);
+        {
+          const s = (L * (0.3 + 1.9 * outCubic(lin(r, 0, 380)))) / RING_AT;
+          c.globalAlpha = 0.9 * (1 - lin(r, 0, 380)) ** 1.5;
+          c.drawImage(wave, g[0] - s, g[1] - s, s * 2, s * 2);
+        }
         for (let i = 0; i < SPIKE; i++) {
           // แสงแตกจากสายไปด้านหลัง/ข้าง
           const a0 = ang + Math.PI + (rnd(i, 11) - 0.5) * 3.6;
@@ -656,14 +851,14 @@ export function SagittoFinisher(p: FinisherProps) {
           dart(g[0] + Math.cos(a0) * R, g[1] + Math.sin(a0) * R, a0, L * 0.3 * (1 - q), 12, (1 - q) ** 1.5);
         }
         const wakeA = (1 - seg(h, 120, 700)) * Math.min(1, r / 50);
-        const N = low ? 26 : 64;
+        const N = low ? 110 : 240;
         for (let s = 0; s < 3; s++) {
           const pts: Pt[] = [];
           for (let i = 0; i <= N; i++) {
             const k = (i / N) * f;
             const age = Math.max(0, t - (M.release + FLY * Math.pow(k, 1 / 1.35)));
             const amp = (7 + age * 0.14) * (0.4 + 0.6 * Math.sin(Math.min(1, k * 1.3) * Math.PI));
-            pts.push(pt(Math.sin(k * 17 + (s * TAU) / 3 - age / 120) * amp, mix(from, dist, k)));
+            pts.push(pt(Math.sin(k * 80 + (s * TAU) / 3 - age / 120) * amp, mix(from, D, k)));
           }
           wire(pts, 1.5, wakeA * 0.6);
         }
@@ -675,46 +870,212 @@ export function SagittoFinisher(p: FinisherProps) {
           const v = age / life;
           const a0 = rnd(i, 1) * TAU + age / 260;
           const sp = (12 + 105 * outCubic(v) * (0.4 + rnd(i, 3))) * arrowScale;
-          const [x, y] = pt(Math.cos(a0) * sp, mix(from, dist, k) + Math.sin(a0) * sp * 0.4 - 50 * v);
+          const [x, y] = pt(Math.cos(a0) * sp, mix(from, D, k) + Math.sin(a0) * sp * 0.4 - 50 * v);
           const sz = i % 5 === 0;
           blob(sz ? star : i % 2 ? gold : orange, x, y, (sz ? 34 : 26) * (1 - v * 0.7), 0.9 * (1 - v));
         }
       }
 
-      // ---- กระทบ: แสงทองปริออกจากจุดชน (ช้าตาม FINAL BLOW) → ระเบิดเต็มตอนปล่อยสโลว์ ----
-      if (h >= 0) {
-        const grow = outCubic(h / 430);
-        const boom = lin(h, 500, 1080);
-        const B = outCubic(boom);
-        const live = 1 - seg(h, 560, 1000);
-        const { x: tx, y: ty } = target;
-        const breathe = 1 + 0.05 * Math.sin(h / 11);
-        blob(orange, tx, ty, L * (0.6 + 2.6 * grow + 2.4 * B) * breathe, 0.85 * live);
-        blob(gold, tx, ty, L * (0.4 + 1.7 * grow + 2.2 * B) * breathe, live);
-        blob(gold, tx, ty, L * (0.3 + 0.7 * grow), live);
-        for (let i = 0; i < SPIKE; i++) {
-          const a0 = (i / SPIKE) * TAU + (rnd(i, 21) - 0.5) * 0.3 + h * 0.00035 * (i % 2 ? 1 : -1);
-          const len = L * (0.35 + 1.5 * rnd(i, 22) ** 1.6) * (0.25 + 0.75 * outCubic((h - rnd(i, 23) * 120) / 380)) * (1 + 1.2 * B);
-          const mid: Pt[] = [];
-          for (let k = 0; k <= 6; k++) mid.push([tx + Math.cos(a0 + 0.05 * k * 0.3) * len * (k / 6), ty + Math.sin(a0 + 0.05 * k * 0.3) * len * (k / 6)]);
-          blade(mid, (k) => (2 + 5 * rnd(i, 24)) * (1 - k) ** 1.2, '255,140,30', live * (h > rnd(i, 23) * 120 ? 0.75 : 0));
+      const boom = lin(h, HOLD, HOLD + 760);
+      const B = outCubic(boom);
+      // ---- ร่องไฟผ่าพื้นตามทางยิง: ขาวร้อน → ส้ม → ปะทุอีกครั้งตอนระเบิด ----
+      if (r > 0) {
+        const f = flight(t);
+        const riftA = 1 - seg(h, NOVA, NOVA + 580);
+        const flare = boom > 0 ? (1 - boom) ** 1.5 : 0;
+        if (riftA > 0) {
+          const at = (q: Pt): Pt => pt(q[0], mix(G + L * 0.1, D, q[1]));
+          const line = rift.filter((q) => q[1] <= f).map(at);
+          wire(line, 3.2 + 5 * flare, riftA * (0.75 + 0.25 * Math.sin(r / 40)), '255,110,20');
+          for (const tw of twigs) {
+            const root = rift[tw.at]!;
+            if (root[1] > f) continue;
+            const g = outCubic(lin(t, M.release + FLY * Math.pow(root[1], 1 / 1.35), M.release + FLY * Math.pow(root[1], 1 / 1.35) + 170));
+            const o = at(root);
+            wire(tw.pts.map(([lx, fy]): Pt => [o[0] + (n.x * lx + u.x * fy) * g, o[1] + (n.y * lx + u.y * fy) * g]), 1.3 + 2 * flare, riftA * 0.7, '255,110,20');
+          }
+          // ม่านไฟลุกจากร่อง
+          for (let i = 1; i < rift.length; i++) {
+            if (rift[i]![1] > f) break;
+            const o = at(rift[i]!);
+            blob(orange, o[0], o[1], L * (0.2 + 0.07 * Math.sin(r / 50 + i * 2) + 0.4 * flare), riftA * (0.24 + 0.6 * flare));
+          }
         }
-        // รอยแตกเป็นรูปกลุ่มดาว แผ่จากจุดชน
-        const net = STARS.map(([x, y]): Pt => [tx + (n.x * x + u.x * (y - 0.2)) * L * 1.25 * grow, ty + (n.y * x + u.y * (y - 0.2)) * L * 1.25 * grow]);
-        const na = live * seg(h, 60, 240);
-        for (let i = 0; i < 10; i++) wire([net[i]!, net[i + 1]!], 1.2, na * 0.8);
-        EXTRA.forEach(([a, b]) => wire([net[a]!, net[b]!], 1, na * 0.6));
-        net.forEach(([x, y], i) => blob(star, x, y, 44 + 16 * Math.sin(h / 14 + i), na));
+        // หินถูกแรงศรดีดออกสองข้างทาง
+        c.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < (low ? 40 : 190); i++) {
+          const k = 0.12 + 0.86 * rnd(i, 61);
+          const age = t - (M.release + FLY * Math.pow(k, 1 / 1.35)) + Math.max(0, Math.min(hr, 900) - Math.max(0, h)) * 0.45;
+          const life = 620 + 520 * rnd(i, 62);
+          if (age < 0 || age > life) continue;
+          const v = age / life;
+          const side = i % 2 ? 1 : -1;
+          const [x, y] = pt(side * L * (0.06 + (0.35 + 0.85 * rnd(i, 63)) * outCubic(v)), mix(G, D, k) + L * 0.22 * rnd(i, 64) * v);
+          const sz = (14 + 30 * rnd(i, 65) ** 2) * (1 - 0.4 * v);
+          c.save();
+          c.globalAlpha = 1 - v * v;
+          c.translate(x, y - Math.sin(v * Math.PI) * 26);
+          c.rotate(rnd(i, 66) * TAU + side * v * 7);
+          c.drawImage(rocks[i % 4]!, -sz / 2, -sz / 2, sz, sz);
+          c.restore();
+        }
+        c.globalCompositeOperation = 'lighter';
+      }
+
+      // ---- ศร ----
+      if (build > 0 && h < HOLD + 260) {
+        const f = flight(t);
+        const flying = r >= 0 ? Math.min(1, r / 60) : 0;
+        const headF = r >= 0 ? mix(from, D + L * 0.07, f) : tipF;
+        const len = r >= 0 ? Math.max(arrowLen, Math.min(dist * 0.62, arrowLen * (1 + 1.1 * flying))) : arrowLen;
+        const a = build > 0.02 ? clamp(build * 3) * (1 - seg(h, HOLD + 20, HOLD + 240)) : 0;
+        c.save();
+        // ปักแล้ว: ก้านสั่นถี่คลายลง แล้วฝืนสั่นอีกก่อนแตก (เวลาจริง)
+        const quiver = hr >= 0 ? 9 * Math.exp(-hr / 160) * Math.sin(hr / 6) : jx;
+        c.translate(n.x * quiver, n.y * quiver);
+        energyArrow(headF, len, r >= 0 ? 1 : build, a, ft, Math.min(1, pulse * 0.6) + flying * 0.3, flying);
+        c.restore();
+        // กลั้นหายใจ: ประกายปลายศรบานช้า ๆ + เส้นเล็ง
+        const hk = seg(t, M.freeze - 40, M.freeze + 140) * (1 - seg(t, M.release, M.release + 70));
+        if (hk > 0) {
+          const [hx, hy] = pt(0, headF);
+          const g = Math.sin(clamp(hold * 1.05) * Math.PI);
+          blob(star, hx, hy, L * (0.3 + 0.95 * g), hk);
+          const e = pt(0, mix(headF, dist, outCubic(hold * 1.6)));
+          wire([[hx, hy], e], 0.9, 0.7 * hk);
+          blob(star, target.x, target.y, 150 * g, hk);
+        }
+      }
+
+      // ---- กระทบ: ไม่มีลูกกลมบังไลฟ์ · รอยร้าวรูปกลุ่มดาวลามออกจากจุดปัก → เสาแสงทอง ----
+      if (h >= 0) {
+        // กล้องเลื่อนไปแล้ว: ตำแหน่งในฉากของไลฟ์ (บนจอ = target)
+        const [tx, ty] = pt(0, D);
+        /** วงคลื่น: ขอบอยู่ที่รัศมี R */
+        const shock = (R: number, al: number, sq = 1) => {
+          if (al <= 0.004) return;
+          c.save();
+          c.globalAlpha = Math.min(1, al);
+          c.translate(tx, ty);
+          c.rotate(ang);
+          c.scale(sq, 1);
+          const s = R / RING_AT;
+          c.drawImage(wave, -s, -s, s * 2, s * 2);
+          c.restore();
+        };
+        // ชน: วาบสั้น คลื่นแรก ประกายพุ่งเลยไปด้านหลังไลฟ์
+        const snap = Math.exp(-hr / 70);
+        blob(star, tx, ty, L * 1.9 * snap, snap);
+        shock(L * (0.25 + 1.5 * outCubic(hr / 420)), 0.9 * (1 - lin(hr, 0, 420)) ** 1.4, 0.8);
+        for (let i = 0; i < SPIKE; i++) {
+          const v = lin(hr, 0, 260 + 320 * rnd(i, 71));
+          const a0 = ang + (rnd(i, 72) - 0.5) * 2.3;
+          const R = L * (0.15 + 1.35 * rnd(i, 73)) * outCubic(v);
+          dart(tx + Math.cos(a0) * R, ty + Math.sin(a0) * R, a0, L * 0.3 * (1 - v), 13, (1 - v) * 1.2);
+        }
+        // รอยร้าวรูปกลุ่มดาว: ลามทีละเส้นระหว่างศรปักค้าง
+        const spread = clamp(hr / 620);
+        const na = (1 - seg(h, NOVA - 260, NOVA)) * (1 + B);
+        const net = STARS.map(([x, y]): Pt => [tx + (n.x * x + u.x * (y - 0.2)) * L * 1.15 * (1 + 0.5 * B), ty + (n.y * x + u.y * (y - 0.2)) * L * 1.15 * (1 + 0.5 * B)]);
+        const crackTo = (a: Pt, b: Pt, k: number, seed: number, w: number) => {
+          if (k <= 0) return;
+          const pts: Pt[] = [];
+          const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          for (let i = 0; i <= 5; i++) {
+            const q = (i / 5) * k;
+            const o = i % 5 ? (rnd(seed, i) - 0.5) * len * 0.12 : 0;
+            pts.push([mix(a[0], b[0], q) + (o * (b[1] - a[1])) / len, mix(a[1], b[1], q) - (o * (b[0] - a[0])) / len]);
+          }
+          wire(pts, w, na * 0.85, '255,130,24');
+        };
+        for (let i = 0; i < STARS.length; i++) if (i % 2 === 0) crackTo([tx, ty], net[i]!, outCubic(lin(spread, 0, 0.45)), i + 80, 1.8);
+        for (let i = 0; i < 10; i++) crackTo(net[i]!, net[i + 1]!, outCubic(lin(spread, 0.3 + Math.abs(i - 5) * 0.06, 0.6 + Math.abs(i - 5) * 0.06)), i + 95, 1.5);
+        net.forEach(([x, y], i) => blob(star, x, y, (40 + 12 * Math.sin(hr / 40 + i)) * outBack(lin(spread, 0.35, 0.6)), na));
+        // ระเบิด (คลื่นแผ่ช้า ๆ ตลอดสโลว์): เสาแสงพุ่งตลอดแนวยิง + คลื่นสองชั้น + ดาวกระจาย
         if (boom > 0) {
-          blob(gold, tx, ty, L * 5.2 * B, 0.9 * flashScale() * (1 - boom) ** 1.4);
-          for (let i = 0; i < (low ? 30 : 110); i++) {
+          const beam = (1 - boom) ** 1.6 * (1 - seg(h, NOVA - 170, NOVA - 20));
+          const wide = L * (0.16 + 0.5 * Math.min(1, boom * 6)) * (0.3 + 0.7 * beam);
+          c.save();
+          c.translate(tx, ty);
+          c.rotate(ang);
+          for (const [m, al] of [[1.9, 0.35], [1, 0.75], [0.4, 1]] as const) {
+            c.globalAlpha = Math.min(1, al * beam * (0.55 + 0.45 * flashScale()));
+            c.drawImage(pillar, -dist * 1.5, (-wide * m) / 2, dist * 2.6, wide * m);
+          }
+          c.restore();
+          blob(star, tx, ty, L * (1.2 + 2.2 * B), beam);
+          shock(L * (0.3 + 2.7 * B), 0.95 * beam);
+          shock(L * (0.2 + 1.7 * outCubic(lin(boom, 0.12, 1))), 0.7 * (boom > 0.12 ? beam : 0));
+          for (let i = 0; i < (low ? 34 : 130); i++) {
             const a0 = rnd(i, 31) * TAU;
-            const R = L * (0.2 + 2.6 * rnd(i, 32)) * B;
+            const R = L * (0.25 + 2.7 * rnd(i, 32)) * B;
             const x = tx + Math.cos(a0) * R;
             const y = ty + Math.sin(a0) * R + 60 * boom * boom;
-            if (i % 3) dart(x, y, a0, L * 0.28 * (1 - boom), 12, (1 - boom) * 1.2);
-            else blob(star, x, y, 20 + 34 * rnd(i, 33) * (1 - boom), 1 - boom);
+            if (i % 3) dart(x, y, a0, L * 0.3 * (1 - boom), 13, (1 - boom) * 1.2);
+            else blob(star, x, y, 24 + 40 * rnd(i, 33) * (1 - boom), 1 - boom);
           }
+        }
+      }
+      // ---- ซูเปอร์โนวา: แสงยุบเหลือจุดเดียว → ระเบิดเป็นวงแหวนดาราจักรกวาดทั้งจอ → กลุ่มดาวคนยิงธนูค้างบนฟ้า ----
+      if (h > NOVA - 230) {
+        const [tx, ty] = pt(0, D);
+        const suck = lin(h, NOVA - 230, NOVA);
+        if (suck < 1) {
+          for (let i = 0; i < (low ? 26 : 90); i++) {
+            const q = lin(suck, rnd(i, 111) * 0.4, 1);
+            if (q <= 0) continue;
+            const a = rnd(i, 112) * TAU + q * 0.9;
+            const R = L * (0.9 + 2 * rnd(i, 113)) * (1 - q * q);
+            dart(tx + Math.cos(a) * R, ty + Math.sin(a) * R, a + Math.PI, L * (0.12 + 0.5 * q), 12, 0.9 * q);
+          }
+          blob(star, tx, ty, L * mix(1.6, 0.25, suck), suck);
+        }
+        const v = lin(h, NOVA, NOVA + 760);
+        if (v > 0) {
+          const V = outCubic(v);
+          const fadeN = 1 - v * v;
+          const reach = Math.hypot(boardW, H) * 1.05;
+          blob(gold, tx, ty, L * (2 + 7 * V), 0.85 * flashScale() * (1 - lin(v, 0, 0.45)) ** 1.6);
+          blob(star, tx, ty, L * (3.4 - 1.4 * V), (1 - v) ** 2);
+          // วงแหวนดาราจักรสองระนาบ หมุนคลี่ออก
+          for (const [tilt, sq, m, al] of [[-0.35, 0.42, 1, 1], [0.5, 0.3, 0.72, 0.65]] as const) {
+            const s = (reach * m * mix(0.04, 1, V)) / GALAXY_AT;
+            c.save();
+            c.globalAlpha = Math.min(1, al * fadeN * 1.5);
+            c.translate(tx, ty);
+            c.rotate(ang + Math.PI / 2 + tilt);
+            c.scale(1, sq);
+            c.rotate(-1.4 * V);
+            if (galaxy) c.drawImage(galaxy, -s, -s, s * 2, s * 2);
+            c.rotate(0.5);
+            if (galaxy) c.drawImage(galaxy, -s * 0.8, -s * 0.8, s * 1.6, s * 1.6);
+            c.restore();
+          }
+          const s = (reach * V) / RING_AT;
+          c.globalAlpha = Math.min(1, fadeN * 1.4);
+          c.drawImage(wave, tx - s, ty - s, s * 2, s * 2);
+          c.drawImage(wave, tx - s * 0.62, ty - s * 0.62, s * 1.24, s * 1.24);
+          for (let i = 0; i < (low ? 36 : 140); i++) {
+            const a = rnd(i, 121) * TAU;
+            const R = reach * (0.1 + 0.9 * rnd(i, 122)) * V;
+            dart(tx + Math.cos(a) * R, ty + Math.sin(a) * R, a, L * (0.25 + 0.7 * rnd(i, 123)) * (1 - v), 8 + 12 * rnd(i, 124), fadeN);
+          }
+        }
+        // กลุ่มดาวคนยิงธนูใหญ่กลางจอ
+        const k = lin(h, NOVA + 60, NOVA + 380);
+        const ka = 1 - seg(h, NOVA + 640, NOVA + 980);
+        if (k > 0 && ka > 0) {
+          const mid = (D * 2 - dist) / 2 + dist * 0.12;
+          const big = L * 1.5;
+          const net = STARS.map(([x, y]): Pt => {
+            const e = pt(x * big, mid + y * big);
+            const m = outCubic(lin(k, 0, 0.75));
+            return [mix(tx, e[0], m), mix(ty, e[1], m)];
+          });
+          const la = ka * seg(k, 0.5, 1);
+          for (let i = 0; i < 10; i++) wire([net[i]!, net[i + 1]!], 1.7, la * 0.85);
+          EXTRA.forEach(([a, q]) => wire([net[a]!, net[q]!], 1.4, la * 0.6));
+          net.forEach(([x, y], i) => blob(star, x, y, 86 + 26 * Math.sin(h / 60 + i * 2), ka));
         }
       }
       // คันธนูสลายเป็นละอองดาวลอยขึ้น
@@ -733,6 +1094,7 @@ export function SagittoFinisher(p: FinisherProps) {
     anim.onfinish = p.onDone;
     return () => {
       cancelAnimationFrame(raf);
+      wheel.replaceChildren();
       clearTimeout(swap);
       clearTimeout(camOn);
       board?.cancel();
@@ -751,6 +1113,7 @@ export function SagittoFinisher(p: FinisherProps) {
         style={{ opacity: 0, background: 'radial-gradient(ellipse at 50% 55%, #1a0f2e 0%, #0a0716 55%, #020108 100%)' }}
       />
       <canvas ref={skyRef} className="pointer-events-none fixed inset-0 z-[41] h-full w-full" style={{ opacity: 0 }} />
+      <div ref={wheelRef} className="pointer-events-none fixed top-0 left-0 z-[41]" style={{ opacity: 0 }} />
       <div
         ref={cardRef}
         data-ng-dom=""

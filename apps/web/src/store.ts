@@ -1,4 +1,4 @@
-import { burnFinisherOf, FINISHER_MS, finisherOf, MAGNA_MS, SAGITTO_MS, STAR_MS, type FinisherId } from './finishers';
+import { burnFinisherOf, FINISHER_MS, finisherOf, MAGNA_MS, SAGITTO_MS, STAR_MS, type FinisherId, SAGITTO_HIT, slowLead } from './finishers';
 import * as i18n from './i18n';
 import { cardName as shownName, effectText as cardEffectText } from './i18n/cards';
 import { create } from 'zustand';
@@ -3261,11 +3261,20 @@ export function playFxSounds(list: Fx[]) {
         sfx('impact', f.delay);
         // ฝั่งที่แพ้เริ่มร้าว (FinalBlow ใน Fx.tsx: fx-fb-crack เริ่ม 450ms)
         sfx('fieldCrumble', f.delay + 450);
+        if (f.finisher === 'sagitto') {
+          // ระเบิด + ไลฟ์แตกทันทีที่ศรโดน → เข้าสโลว์ → ซูเปอร์โนวาตอนปล่อย (SAGITTO_HIT)
+          const nova = f.delay + slowLead(f.finisher) + LETHAL_RELEASE;
+          sfx('burst', f.delay + SAGITTO_HIT.boom);
+          sfx('shatter', f.delay + SAGITTO_HIT.boom + 20);
+          sfx('sagittoNova', nova - 160);
+          sfx('bigdamage', nova);
+          sfx('burst', nova + 40);
+          break;
+        }
         sfx('shatter', f.delay + LETHAL_RELEASE - 80);
         sfx('bigdamage', f.delay + LETHAL_RELEASE);
         sfx('burst', f.delay + LETHAL_RELEASE + 40);
-        if (f.finisher === 'magna' || f.finisher === 'magnaStar') sfx('gateOpen', f.delay + LETHAL_RELEASE - 60);
-        else if (f.finisher) sfx('sagittoNova', f.delay + LETHAL_RELEASE - 120);
+        if (f.finisher) sfx('gateOpen', f.delay + LETHAL_RELEASE - 60);
         break;
       case 'idol':
         // Soul Drive: พลังรวม → บีบ (ล็อก) → แตก (กระจก + ระเบิด) → ป้ายกระแทก
@@ -3460,13 +3469,22 @@ export function playFxSounds(list: Fx[]) {
         if (f.finisher) {
           // ศรปิดดาราจักร: เสียงง้างตัดจบที่ freeze · ช่วงกลั้นหายใจ (freeze → release) เงียบ · sagittoNova อยู่ใน finalBlow
           // ตัวหลัก = เสียงหนักที่มีอยู่แล้ว (เจ้าของโปรเจกต์ทักว่าชุดเดิมฟังตลก: Rise เป็นกริ่ง 3 โน้ต · Draw / Shot แหลมบางไม่มีเบส)
-          sfx('gateDrone', f.delay, { stopAt: 1.6, gain: 0.4 });
+          sfx('gateDrone', f.delay, { stopAt: SAGITTO_MS.freeze / 1000, gain: 0.45 });
           sfx('sagittoBow', f.delay + SAGITTO_MS.bow);
+          // วงล้อ 12 ราศีหมุน → ล็อก
+          sfx('gateGrind', f.delay + SAGITTO_MS.draw, { gain: 0.35, stopAt: 1.8 });
+          sfx('chainLockHeavy', f.delay + SAGITTO_MS.pulls[2] + 190);
+          // ง้าง 3 จังหวะ: หนักขึ้นทีละขั้น + พื้นแตก
+          SAGITTO_MS.pulls.forEach((at, i) => sfx('impact', f.delay + at, { gain: 0.45 + i * 0.25 }));
+          sfx('fieldCrumble', f.delay + SAGITTO_MS.pulls[1], { gain: 0.4, stopAt: 0.6 });
+          sfx('fieldCrumble', f.delay + SAGITTO_MS.pulls[2], { gain: 0.6, stopAt: 0.65 });
           sfx('attackLightBig', f.delay + SAGITTO_MS.freeze - 680, { offset: 0.56, stopAt: 1.24, gain: 0.8 }); // เฉพาะช่วงรวมพลังในไฟล์ (หลังเสียงชน 0.5 · ก่อนระเบิด 1.26)
           sfxHit('sagittoDraw', f.delay + SAGITTO_MS.freeze);
           sfxHit('sagittoShot', f.delay + SAGITTO_MS.release);
           sfx('whoosh', f.delay + SAGITTO_MS.release - 20);
+          sfx('whoosh', f.delay + SAGITTO_MS.release + 220, { gain: 0.8 }); // ศรวิ่งไกล
           sfx('impact', f.delay + SAGITTO_MS.release); // น้ำหนักตอนปล่อยศร
+          sfx('burst', f.delay + SAGITTO_MS.release, { gain: 0.8 });
           sfxHit('sagittoHit', f.delay + SAGITTO_MS.hit);
           break;
         }
