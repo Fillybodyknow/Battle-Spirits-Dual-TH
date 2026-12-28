@@ -28,6 +28,8 @@ html[data-edge] #app {
 
 html,
 body {
+  /* เลื่อนสุดแล้วไม่ดึงทั้งหน้าตาม (iPad / iPhone) */
+  overscroll-behavior: none;
   background: #0f1117;
   color: #e5e7eb;
   font-family: 'Noto Sans Thai Variable', 'Noto Sans Thai', 'Segoe UI', system-ui, sans-serif;

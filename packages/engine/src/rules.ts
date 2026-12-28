@@ -510,7 +510,7 @@ function maxLevelAllySourceInner(state: GameState, db: CardDatabase, cardId: str
 }
 
 /** "Lv คอสต์ +N" ที่การ์ดของคู่แข่งให้การ์ดนี้ (เทียบจำนวน Core ที่ต้องมีต่อเลเวล) */
-function levelCostBoost(state: GameState, db: CardDatabase, cardId: string): number {
+export function levelCostBoost(state: GameState, db: CardDatabase, cardId: string): number {
   const card = state.cards[cardId]!;
   if (!state.players[card.owner].field.includes(cardId)) return 0;
   return summonLevelCostBoost(state, db, cardId);

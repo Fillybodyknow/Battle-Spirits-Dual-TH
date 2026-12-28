@@ -19,7 +19,12 @@ export interface CasualRecord {
   /** รหัสเด็คของคู่แข่ง (c:... / Starter) · ประวัติก่อน 86.3.0 ไม่มี = ใช้จาก Replay ถ้ายังเก็บอยู่ (`oppDeckOf`) */
   oppDeckCode?: string;
   turns: number;
+  /** โหมด: true = เกมแรงก์ที่นับ RP · false = Casual (รวมเกมที่เล่นต่อหลังเกมแรงก์) · เกมก่อน 86.16.6 ไม่มี = ไม่รู้โหมด */
+  ranked?: boolean;
 }
+
+export type HistoryTab = 'all' | 'ranked' | 'casual';
+export const historyOf = (list: CasualRecord[], tab: HistoryTab) => (tab === 'all' ? list : list.filter((r) => r.ranked === (tab === 'ranked')));
 
 /** รหัสเด็คของคู่แข่งในเกมนั้น (ไม่มีทั้งในประวัติและ Replay = null) */
 export function oppDeckOf(r: CasualRecord): string | null {
@@ -29,6 +34,7 @@ export function oppDeckOf(r: CasualRecord): string | null {
 }
 
 const KEY = 'bs-casual-history';
+/** เก็บโหมดละไม่เกินเท่านี้ (เล่นโหมดหนึ่งเยอะ ไม่ดันประวัติอีกโหมดหาย) */
 const MAX = 50;
 
 export function casualHistory(): CasualRecord[] {
@@ -79,7 +85,13 @@ export function saveReplay(id: string, d: ReplayData): void {
 export function recordCasual(r: CasualRecord): void {
   const list = casualHistory();
   if (list.some((x) => x.id === r.id)) return;
-  const json = JSON.stringify([r, ...list].slice(0, MAX));
+  const count = new Map<boolean | undefined, number>();
+  const kept = [r, ...list].filter((x) => {
+    const n = (count.get(x.ranked) ?? 0) + 1;
+    count.set(x.ranked, n);
+    return n <= MAX;
+  });
+  const json = JSON.stringify(kept);
   // ที่เก็บในเครื่องเต็ม (Replay กินที่มากสุด): ทิ้ง Replay เก่าสุดทีละเกมจนบันทึกประวัติได้ (ผู้เล่นรายงาน 86.13.2: เล่นจบแล้วไม่มีในประวัติ)
   for (;;) {
     try {

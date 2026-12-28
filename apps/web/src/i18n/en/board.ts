@@ -1,6 +1,12 @@
 /** คำแปล: กระดาน แอนิเมชัน รายละเอียดการ์ด Log (Board, Fx, CardInspector, GameLog, format.ts …) */
 export const BOARD: Record<string, string> = {
   // ---------------------------------------------------------------- format.ts: Log (formatEvent) + ผลจบเกม
+  'ลดคอร์ 1 เม็ด': 'Remove 1 core',
+  'เพิ่มคอร์ 1 เม็ด': 'Add 1 core',
+  'คอร์ {n} เม็ด': '{n} core(s)',
+  'เอาโซลคอร์ออก': 'Remove Soul Core',
+  'วางโซลคอร์': 'Place Soul Core',
+  'ใช้เอฟเฟกต์ของการ์ดนี้': 'Use this card\'s effect',
   'Life เป็น 0': 'Life reached 0',
   'เด็คหมด': 'Deck out',
   'หมดเวลา / ไม่ตอบสนองเกินเวลา': 'Out of time / no response',
@@ -17,6 +23,12 @@ export const BOARD: Record<string, string> = {
   '{player} วาง Nexus {name} (จ่าย {n})': '{player} deploys Nexus {name} (paid {n})',
   '{player} ใช้ Magic {name} [{timing}] (จ่าย {n})': '{player} uses Magic {name} [{timing}] (paid {n})',
   '{player} ย้าย Core {n} ดวง': '{player} moves {n} core',
+  'น้อยสุด': 'Min',
+  'มากสุด': 'Max',
+  'ลดจำนวน': 'Decrease',
+  'เพิ่มจำนวน': 'Increase',
+  'ยืนยัน {n} ใบ': 'Confirm {n}',
+  'เลือกจำนวนใบ': 'Choose how many cards',
   '{player} Bunshin: นำใบบนสุดเด็ค {n} ใบมาเป็นสปิริตร่างแยก': '{player} Bunshin: {n} card(s) from the top of the deck become clone Spirits',
   '{player} สปิริตร่างแยกลงสนาม (จาก {name})': "{player}'s clone Spirit enters the field (from {name})",
   '{player} นำใบบนสุดเด็ค {n} ใบไปวางคว่ำใต้ {name}': '{player} puts the top {n} card(s) of the deck face down under {name}',

@@ -233,13 +233,25 @@ export const localTransport: Transport = {
     return subscribe(check);
   },
   async readPath(path) {
-    return getAt(readTree(), path);
+    const v = getAt(readTree(), path);
+    // ห้องเกมในเครื่องเก็บแยกจากต้นไม้ path (Firebase = ที่เดียวกัน): ชื่อ/รูป/เลเวลอ่านจากห้อง
+    const m = /^rooms\/([^/]+)\/(names|avatars|levels)$/.exec(path);
+    return v ?? (m ? (read()[m[1]!]?.[m[2] as 'names'] ?? null) : null);
   },
   async setPath(path, value) {
     await lag();
     setAt(path, value);
   },
   async removePath(path) {
+    // ลบทั้งห้องเกม: ห้องในเครื่องเก็บแยกจากต้นไม้ path (Firebase = หายไปด้วยกัน)
+    const room = /^rooms\/([^/]+)$/.exec(path)?.[1];
+    if (room) {
+      const s = read();
+      if (s[room]) {
+        delete s[room];
+        write(s);
+      }
+    }
     setAt(path, null);
   },
   async transactPath(path, fn) {

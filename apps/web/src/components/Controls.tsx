@@ -3,7 +3,7 @@ import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
 import { activatableOptions, baseCost, blockForced, bpOf, cardLevel, currentBp, effectSummonTax, isSpiritLike, levelOf, minCores, onStageAbilities, opponentOf, PLAYERS, levelBoostSources, summonLevelCostBoost, summonMinCores, trashSummonRule, quickSummonExhaust, summonDestroyReduce, type GameState, type PlayerId } from '@bs/engine';
 import { cardName, formatEvent, playerLabel } from '../format';
-import { chainEntries,
+import {
   actingPlayer,
   isChoiceCandidate,
   kagemushaChoice,
@@ -37,7 +37,7 @@ import { chainEntries,
 import { useCardSheet } from './CardInspector';
 import { CardFace } from './CardFace';
 import { playOptions } from './Board';
-import { CardInfoButton, ChainTracker, FAN_ZONE, fanZoneOf, RevealFan, type FanZone } from './Fx';
+import { CardInfoButton, FAN_ZONE, fanZoneOf, RevealFan, type FanZone } from './Fx';
 import { burstDeclineIndex, useQuickDecline } from './QuickDecline';
 import { isCoarsePointer, useCardMenuStyle, useLastInputTouch, useTouchZoom } from '../touch';
 import { BTN, Modal } from './Modal';
@@ -136,7 +136,17 @@ type PromptAction = {
   cardNo?: string;
   /** ตัวเลือกข้อความเดียวกันซ้ำ (การ์ดชื่อเดียวกันหลายใบ) รวมเป็นปุ่มเดียว */
   count?: number;
+  /** ตัวเลือกที่ต่างกันแค่จำนวนใบจากบนสุดเด็ค (ชีรุ / โซดิแอค / Bunshin): แสดงเป็นตัวนับ (NumberPick) */
+  num?: number;
 };
+
+/** ตัวเลือกทุกอันเหมือนกันหมดยกเว้นจำนวนใบ ("แสดงใบบนสุดเด็ค N ใบ (…)") = จำนวนของแต่ละอัน · ไม่ใช่ = null */
+function deckCounts(labels: string[]): number[] | null {
+  const parts = labels.map((l) => /^(.*?เด็ค\S*\s+)(\d+)(\s+ใบ.*)$/s.exec(l));
+  const first = parts[0];
+  if (parts.length < 2 || !first || !parts.every((p) => p && p[1] === first[1] && p[3] === first[3])) return null;
+  return parts.map((p) => +p![2]!);
+}
 
 /** ตัวเลือกที่ "ไม่ทำ" (ไม่ใช้ / ไม่อัญเชิญ / ข้าม / ยกเลิก): ปุ่มสีเทาแยกไว้ท้าย ไม่ให้เด่นเท่าตัวเลือกที่ทำอะไรจริง */
 const DECLINE = /^(ไม่|ข้าม|ยกเลิก)/;
@@ -416,6 +426,11 @@ export function PromptBar() {
         byLabel.set(label, a);
         (decline ? declines : actions).push(a);
       });
+      const nums = deckCounts([...byLabel].filter(([, a]) => a.kind === 'primary').map(([label]) => label));
+      if (nums) {
+        actions.forEach((a, i) => (a.num = nums[i]));
+        title = t('เลือกจำนวนใบ');
+      }
       // ปฏิเสธเร็ว: ตัวเลือกปฏิเสธอันแรก (คำถามเปิดเบิร์ส = "ไม่เปิด")
       const bd = burstDeclineIndex(state);
       const first = bd >= 0 ? declines.find((d) => d.key === `opt${bd}`) : declines[0];
@@ -673,16 +688,18 @@ export function PromptBar() {
   });
   const [hiddenPanelKey, setHiddenKey] = useState<string | null>(null);
   const actionsInPanel = mine && (tag === 'option' || actions.length >= 3 || (overflowKey === panelKey && !lessonRunning())) && actions.length > 0;
-  // ปีกขวาแคบไป (PASS + ตัวเลือก + Chain + AUTO พร้อมกัน): ย่อของรองทีละขั้น ปุ่มทองต้องเห็นเต็มเสมอ
-  //  1 = ซ่อนป้าย "คลิกขวา" + คำว่า CHAIN · 2 = Chain เหลือใบล่าสุด + AUTO ย่อ · วัดเฉพาะตอนของในปีกเปลี่ยน
+  // ปีกขวาแคบไป (PASS + ตัวเลือก + AUTO พร้อมกัน): ย่อของรองทีละขั้น ปุ่มทองต้องเห็นเต็มเสมอ
+  //  1 = ซ่อนป้าย "คลิกขวา" · 2 = AUTO ย่อ · 3 = ซ่อนคำรองใต้ PASS · วัดเฉพาะตอนของในปีกเปลี่ยน
   const wingRef = useRef<HTMLDivElement>(null);
-  const fitKey = [phaseBtn?.label, phaseBtn?.sub, !!phaseBtn?.shortcut, fanBtn?.label, panelKey, actionsInPanel, hiddenPanelKey, docked, !!state.battle, chainEntries(state).length].join('|');
+  const fitKey = [phaseBtn?.label, phaseBtn?.sub, !!phaseBtn?.shortcut, fanBtn?.label, panelKey, actionsInPanel, hiddenPanelKey, docked, !!state.battle].join('|');
   const [fit, setFit] = useState({ key: '', level: 0 });
   const tight = fit.key === fitKey ? fit.level : 0;
   useLayoutEffect(() => {
     const el = wingRef.current;
     if (!el || tight >= 3) return;
-    if (el.scrollWidth > el.clientWidth + 1) setFit({ key: fitKey, level: tight + 1 });
+    // ชื่อปุ่มถูกตัด = ย่อของรองให้ก่อน (ยังไม่พอค่อยย้ายเข้าแผง "ตัวเลือก": overflowKey)
+    const cut = [...(btnRowRef.current?.children ?? [])].some((c) => c.scrollWidth > c.clientWidth + 1);
+    if (cut || el.scrollWidth > el.clientWidth + 1) setFit({ key: fitKey, level: tight + 1 });
   }, [fitKey, tight]);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const canExpand = mine && !blocking && (actionsInPanel || truncated);
@@ -710,8 +727,24 @@ export function PromptBar() {
   const towardActor = tag === 'option' || targetsAllOpp;
   const actorBelow = actor ? actor === bottom : true;
   const dropDown = towardActor ? actorBelow : !actorBelow;
+  // คอม: แผงสูงได้ไม่เกินขอบจอ (ตัวเลือกเยอะ = เลื่อนในแผง · ปุ่ม "ไม่ใช้" อยู่ล่างเสมอ) · จอสัมผัสจำกัดด้วย touchPanel แล้ว
+  const [panelMax, setPanelMax] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!panelOpen || touchZoom > 1) return;
+    const measure = () => {
+      const bar = barRef.current;
+      if (!bar) return;
+      const r = bar.getBoundingClientRect();
+      // กระดานถูกย่อทั้งแผ่น: แปลงพิกเซลจอกลับเป็นพิกเซลในกระดาน
+      const scale = r.width / bar.offsetWidth || 1;
+      setPanelMax(Math.max(200, ((dropDown ? window.innerHeight - r.bottom : r.top) - 36) / scale));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [panelOpen, panelKey, touchZoom, dropDown]);
   const tagStyle = tag ? TAGS[tag] : null;
-  const touchPanel = useCardMenuStyle(panelRef, barRect, Math.min(600, (barRect?.width ?? 600) / touchZoom), dropDown, 6);
+  const touchPanel = useCardMenuStyle(panelRef, barRect, Math.min(600, Math.min(DOCK_BAR, barRect?.width ?? 600) / touchZoom), dropDown, 6);
 
   /** แถบ: ปุ่มหลัก (ทอง) ชิดป้ายเทิร์น · ปุ่มรอง (เทา) ถัดไปทางขวา */
   const sideActions = actions.filter((a) => a.kind !== 'primary');
@@ -767,14 +800,13 @@ export function PromptBar() {
     ) : null;
 
   return (
-    <div ref={barRef} data-prompt-bar data-docked={docked || undefined} className="relative mx-auto w-[856px] max-w-full">
+    <div ref={barRef} data-prompt-bar data-docked={docked || undefined} className="relative w-full">
       {docked && <TouchDock width={dockW} phase={phaseBtn} actions={[...(actionsInPanel ? (panelOpen ? [] : [{ key: 'openPanel', label: t('ดูตัวเลือก'), onClick: togglePanel, kind: 'primary', disabled: false } as PromptAction]) : [...sideActions, ...mainActions]), ...(fanBtn ? [fanBtn] : [])]} renderBtn={renderBtn} />}
       <div className="relative flex items-center">
-        {/* ปีกซ้าย: ป้ายจังหวะ · Chain ของเรา · การ์ดที่คู่แข่งกำลังใช้ · คำถาม/สเต็ป */}
+        {/* ปีกซ้าย: ป้ายจังหวะ · การ์ดที่คู่แข่งกำลังใช้ · คำถาม/สเต็ป */}
         <div className={`${wing} rounded-l-[10px] rounded-r-sm pr-7 pl-3`} style={wingGlow}>
           <span aria-hidden className={`pointer-events-none absolute top-1.5 right-2.5 bottom-1.5 w-[3px] rounded-full ${tipColor}`} />
           <div className="flex w-[104px] shrink-0 justify-center [&>*]:w-full [&>*]:justify-center">{whoChip}</div>
-          <ChainTracker side="self" />
           {waitVisible && waitCard && (
             <button
               type="button"
@@ -827,7 +859,6 @@ export function PromptBar() {
             </button>
           )}
           <span className="flex-1" />
-          <ChainTracker side="opp" tight={tight} />
           <AutoPill compact={tight >= 2} />
           {helpText && <HelpButton text={helpText} down={dropDown} />}
         </div>
@@ -839,12 +870,12 @@ export function PromptBar() {
         <div
           ref={panelRef}
           data-touch-panel
-          className={`${touchZoom > 1 ? 'fixed z-[46]' : 'absolute left-1/2 z-40 w-[min(600px,92%)] -translate-x-1/2'} rounded-xl border-2 bg-slate-950/95 p-3 shadow-[0_12px_40px_rgba(0,0,0,0.7)] ${
+          className={`${touchZoom > 1 ? 'fixed z-[46]' : 'absolute left-1/2 z-40 flex w-[min(600px,92%)] -translate-x-1/2 flex-col overflow-y-auto'} rounded-xl border-2 bg-slate-950/95 p-3 shadow-[0_12px_40px_rgba(0,0,0,0.7)] ${
             tagStyle ? tagStyle.border : 'border-slate-500'
           } ${touchZoom > 1 ? '' : dropDown ? 'top-full mt-1.5' : 'bottom-full mb-1.5'}`}
-          style={{ animation: 'fx-chain-pop 0.2s ease-out both', ...(touchZoom > 1 ? touchPanel : {}) }}
+          style={{ animation: 'fx-chain-pop 0.2s ease-out both', ...(touchZoom > 1 ? touchPanel : panelMax ? { maxHeight: panelMax } : {}) }}
         >
-          <div className="flex gap-3">
+          <div className="flex shrink-0 gap-3">
             {/* มือถือ: ไม่แสดงภาพการ์ดในแผง = แผงเตี้ยลง เห็นสนามมากขึ้น (ชื่อการ์ดอยู่บรรทัดบน) */}
             {sourceDef && !docked && (
               <div className="h-28 w-20 shrink-0">
@@ -880,12 +911,13 @@ export function PromptBar() {
 function OptionList({ actions, renderBtn }: { actions: PromptAction[]; renderBtn: (a: PromptAction, wide?: boolean) => React.ReactNode }) {
   const main = actions.filter((a) => a.kind === 'primary');
   const rest = actions.filter((a) => a.kind !== 'primary');
-  const tiles = main.filter((a) => a.cardNo);
-  const plain = main.filter((a) => !a.cardNo);
+  const nums = main.filter((a) => a.num !== undefined).sort((a, b) => a.num! - b.num!);
+  const tiles = main.filter((a) => a.cardNo && a.num === undefined);
+  const plain = main.filter((a) => !a.cardNo && a.num === undefined);
   // ตัวเลือกที่มีภาพการ์ดหลายแผ่น (U Hand หลายใบ ฯลฯ): แผ่นเล็กลง 4 คอลัมน์ + เลื่อนดูได้ในกรอบ ไม่ให้แผงยาวลงไปชนพัดมือ
   const compact = tiles.length > 4;
   return (
-    <div className="mt-3 flex flex-col gap-2">
+    <div className="mt-3 flex min-h-0 flex-col gap-2">
       {/* หลายแผ่น: ปุ่ม "ไม่..." ไว้ด้านบน (แผงสูง = ด้านล่างอาจโดนพัดมือบัง) */}
       {compact && rest.length > 0 && <div className="flex flex-wrap justify-end gap-1.5">{rest.map((a) => renderBtn(a))}</div>}
       {tiles.length > 0 && (
@@ -913,17 +945,63 @@ function OptionList({ actions, renderBtn }: { actions: PromptAction[]; renderBtn
           ))}
         </div>
       )}
+      {nums.length > 0 && <NumberPick key={nums.map((a) => a.key).join() + nums[0]!.label} actions={nums} decline={rest.map((a) => renderBtn(a))} />}
       {plain.length > 0 && (
-        <div className="flex flex-col gap-1.5">
+        <div className={`flex flex-col gap-1.5 ${plain.length > 3 ? 'min-h-[7rem] overflow-y-auto pr-1' : 'shrink-0'}`}>
           {plain.map((a) => (
-            <div key={a.key} className="relative">
+            <div key={a.key} className="relative shrink-0">
               {renderBtn(a, true)}
               {(a.count ?? 1) > 1 && <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-slate-900/80 px-1.5 text-[11px] font-black text-yellow-200">×{a.count}</span>}
             </div>
           ))}
         </div>
       )}
-      {!compact && rest.length > 0 && <div className="flex flex-wrap justify-end gap-1.5">{rest.map((a) => renderBtn(a))}</div>}
+      {!compact && nums.length === 0 && rest.length > 0 && <div className="flex shrink-0 flex-wrap justify-end gap-1.5">{rest.map((a) => renderBtn(a))}</div>}
+    </div>
+  );
+}
+
+/** เลือกจำนวนใบจากบนสุดเด็ค: ตัวนับ − N + (เริ่มที่มากสุด) แล้วกดยืนยัน · ข้อความเอฟเฟกต์เปลี่ยนตามตัวเลข */
+function NumberPick({ actions, decline }: { actions: PromptAction[]; decline: React.ReactNode }) {
+  const [i, setI] = useState(actions.length - 1);
+  const end = actions.length - 1;
+  const a = actions[Math.min(i, end)]!;
+  const at = a.label.indexOf(String(a.num));
+  const btn = 'flex h-12 items-center justify-center rounded-lg border-2 border-slate-400/50 bg-slate-800/90 font-black text-white transition hover:border-slate-200 hover:bg-slate-700 active:scale-95 disabled:opacity-30';
+  return (
+    <div data-number-pick className="flex shrink-0 flex-col gap-2.5">
+      <p className="text-[13px] leading-relaxed font-bold text-slate-100">
+        {at < 0 ? a.label : (
+          <>
+            {a.label.slice(0, at)}
+            <span className="mx-0.5 font-black text-yellow-300">{a.num}</span>
+            {a.label.slice(at + String(a.num).length)}
+          </>
+        )}
+      </p>
+      <div className="flex items-center justify-center gap-2">
+        {actions.length > 3 && (
+          <button type="button" className={`${btn} px-3 text-xs`} disabled={i <= 0} onClick={() => setI(0)}>{t('น้อยสุด')}</button>
+        )}
+        <button type="button" aria-label={t('ลดจำนวน')} className={`${btn} w-14 text-2xl`} disabled={i <= 0} onClick={() => setI(i - 1)}>−</button>
+        <span aria-live="polite" className="w-20 text-center text-4xl leading-none font-black text-yellow-200 tabular-nums [text-shadow:0_2px_0_#000]">{a.num}</span>
+        <button type="button" aria-label={t('เพิ่มจำนวน')} className={`${btn} w-14 text-2xl`} disabled={i >= end} onClick={() => setI(i + 1)}>+</button>
+        {actions.length > 3 && (
+          <button type="button" className={`${btn} px-3 text-xs`} disabled={i >= end} onClick={() => setI(end)}>{t('มากสุด')}</button>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {decline}
+        <button
+          type="button"
+          data-tutorial={`prompt-${a.key}`}
+          onClick={a.onClick}
+          disabled={a.disabled}
+          className="rounded-lg bg-gradient-to-b from-yellow-300 to-amber-500 px-5 py-2 text-sm font-black text-slate-950 shadow transition hover:brightness-110 active:scale-95 disabled:opacity-40"
+        >
+          {t('ยืนยัน {n} ใบ', { n: a.num! })}
+        </button>
+      </div>
     </div>
   );
 }
@@ -1077,6 +1155,8 @@ function AutoPill({ compact }: { compact?: boolean }) {
  * PASS / จบสเต็ป อยู่ล่างสุด เว้นห่างจากปุ่มอื่น = ไม่กดพลาด
  */
 const DOCK_MIN = 230;
+/** ความกว้างช่วงกลางแถบที่ใช้คิดขนาดปุ่มข้างจอ / แผงกางบนจอสัมผัส */
+const DOCK_BAR = 856;
 function useTouchDock(bar: React.RefObject<HTMLDivElement | null>): number {
   const zoom = useTouchZoom();
   const [w, setW] = useState(0);
@@ -1084,7 +1164,10 @@ function useTouchDock(bar: React.RefObject<HTMLDivElement | null>): number {
     const el = bar.current;
     if (!el || zoom <= 1) return setW(0);
     const measure = () => {
-      const free = window.innerWidth - el.getBoundingClientRect().right - 24;
+      // แถบยาวเท่ากระดาน แต่ปุ่มข้างจอล้ำขอบกระดานได้: คิดจากช่วงกลางแถบ (DOCK_BAR) ไม่ใช่ขอบแถบ
+      const r = el.getBoundingClientRect();
+      const half = (Math.min(DOCK_BAR, el.offsetWidth) / 2) * (r.width / el.offsetWidth || 1);
+      const free = window.innerWidth - (r.left + r.width / 2 + half) - 24;
       setW(free >= DOCK_MIN ? Math.round(Math.min(free, 340)) : 0);
     };
     measure();

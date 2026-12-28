@@ -9,6 +9,7 @@ import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { lastInputWasTouch, useCardMenuStyle } from '../touch';
 import { portalRoot } from '../portal';
+import { LevelMenu } from './LevelMenu';
 import { createPortal } from 'react-dom';
 import { nexusSpiritOf, accelCostDef, accelFreeSource, accelUsable, exhaustPaySources, millCostReduceAb, oppReservePaySource, isImagine, imagineOptions, imagineSide, burstSetDone, quickAbility, fieldCost, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId, adventUsable, adventTargets, quickSummonExhaust, summonDestroyReduce } from '@bs/engine';
 import { COLOR_LABEL, playerLabel } from '../format';
@@ -669,6 +670,8 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
   const [braveMenu, setBraveMenu] = useState<string | null>(null);
   /** เมนูเอฟเฟกต์ Flash ที่กดใช้เอง (เปิดเมื่อคลิกการ์ด) */
   const [flashOpen, setFlashOpen] = useState(false);
+  /** เมนูปรับ Lv (จอสัมผัส · เมนสเต็ปของเรา) */
+  const [levelOpen, setLevelOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   /** ตอนนี้การ์ดนี้ไม่มีเอฟเฟกต์ (ถูกทำให้สูญเสียเอฟเฟกต์): ป้ายค้าง กันผู้เล่นสงสัยว่าทำไมไม่ทำงาน */
   const negatedRaw = useNegated(cardId);
@@ -718,6 +721,32 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
     if (flashOpen && (menuCount === 0 || adventCand)) setFlashOpen(false);
   }, [flashOpen, menuCount, adventCand]);
   const dropTarget = ownTurnMain && (!!dragging || hasSelection);
+  // เมนูปรับ Lv: ปิดเองเมื่อพ้นเมนสเต็ป / มีเรื่องอื่นให้ทำบนกระดาน (จ่ายคอสต์ เลือกเป้า ลากคอร์)
+  const levelBusy = useGame((s) => !!(s.state.choice || s.play || s.playCores || s.multi || s.dragging || s.evolveCard || s.imagineLink || s.adventPick || s.quickExhaustPick || s.selectedHandCard));
+  const levelUsable = ownTurnMain && !levelBusy && !fxBlocking && !state.winner;
+  useEffect(() => {
+    if (levelOpen && !levelUsable) setLevelOpen(false);
+  }, [levelOpen, levelUsable]);
+  const closeLevel = useCallback(() => setLevelOpen(false), []);
+  /** แตะการ์ดด้วยนิ้วในเมนสเต็ป = เมนูปรับ Lv (มีทางไปเมนู Flash / รวมร่างเดิม) · คืน true = จัดการแล้ว */
+  const tapLevel = (): boolean => {
+    if (!levelUsable || hasSelection || !lastInputWasTouch() || lessonRunning()) return false;
+    setFlashOpen(false);
+    setBraveMenu(null);
+    setLevelOpen(!levelOpen);
+    return true;
+  };
+  const levelMenu = levelOpen && levelUsable && (
+    <LevelMenu
+      cardId={cardId}
+      anchor={boxRef}
+      onClose={closeLevel}
+      extra={[
+        ...(menuCount > 0 ? [{ key: 'flash', label: evo && flashOpts.length === 0 ? 'Evolution' : t('ใช้เอฟเฟกต์ของการ์ดนี้'), onClick: () => (setLevelOpen(false), evo && flashOpts.length === 0 ? useGame.getState().openEvolve(cardId) : setFlashOpen(true)) }] : []),
+        ...(def.type === 'brave' ? [{ key: 'brave', label: t('รวมร่าง'), onClick: () => (setLevelOpen(false), setBraveMenu(cardId)) }] : []),
+      ]}
+    />
+  );
 
   const target = useMemo<CoreTarget>(() => ({ cardId }), [cardId]);
   const preview = useDropPreview((dragging || hasSelection) && ownTurnMain && !evolveMode ? target : null);
@@ -785,6 +814,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
             return;
           }
           // เน็กซัสที่มีเอฟเฟกต์ Flash กดใช้ได้ (BSC02 งานขอบคุณแฟนคลับ): เปิด/ปิดเมนู Flash เหมือนสปิริต
+          if (tapLevel()) return;
           const st = useGame.getState();
           if (menuCount > 0 && !st.state.choice && !isChoiceCandidate(st.state, cardId) && st.selectedCores.length === 0) {
             togglePinned(cardId);
@@ -807,6 +837,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
           </div>
         )}
         {flashOpen && menuCount > 0 && <FlashMenu cardId={cardId} anchor={boxRef} onClose={() => setFlashOpen(false)} />}
+      {levelMenu}
         {/* จ่ายคอสต์ด้วยการเสื่อมสภาพเน็กซัส (คาเมะมิสึ) */}
         {nexusPayPick && (
           <div
@@ -955,6 +986,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
       {/* กล่องนอกมีขนาดเท่าการ์ดที่เห็นจริง (เสื่อมสภาพ = นอน 90°) ป้ายทั้งหมดอยู่ในกล่องนี้ จึงไม่หมุนตาม */}
       <div
         onClick={() => {
+          if (tapLevel()) return;
           // Brave เดี่ยวของเราใน Main Step: เปิดเมนูรวมร่าง
           const st = useGame.getState();
           if (def.type === 'brave' && ownTurnMain && st.selectedCores.length === 0 && !st.state.choice && !isChoiceCandidate(st.state, cardId)) {
@@ -1265,6 +1297,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
       )}
       {/* เอฟเฟกต์ Flash ที่กดใช้เอง (โซอุม / โอกุมะ / Assault / ที่ Brave ให้) + [Evolution]: คลิกการ์ด → เมนูลอยเหนือการ์ด */}
       {flashOpen && menuCount > 0 && <FlashMenu cardId={cardId} anchor={boxRef} onClose={() => setFlashOpen(false)} />}
+      {levelMenu}
       {corePicker}
     </div>
   );

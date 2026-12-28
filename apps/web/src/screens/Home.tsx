@@ -1,5 +1,5 @@
 import { FriendsButton } from '../components/Friends';
-import { isXRare, rarityOf, type CardDef } from '@bs/cards';
+import { rarityOf, type CardDef } from '@bs/cards';
 import type { SymbolColor } from '@bs/cards';
 import { browserKind, useInstall } from '../pwa';
 import { VersionBadge } from '../components/Updates';
@@ -29,65 +29,57 @@ import { portalRoot } from '../portal';
 import { ReportButton } from '../components/ReportDialog';
 import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
-import { cardEra } from '../eras';
+import { loadShowcase, setShowcasePos, showcasePos, showcaseSets } from '../showcase';
 import { packLabEnabled } from '../packs/packLogic';
 
 /** ช่องทางคอมมูนิตี้ของเกม (Discord) */
 export const COMMUNITY_URL = 'https://discord.gg/8PASnBSGdm';
 
-/**
- * ชุดการ์ด X-Rare ที่หมุนแสดงทางขวาของหน้าหลัก: ชุดละ 3 ใบ คนละสี เฉพาะการ์ดภาคล่าสุด (เจ้าของโปรเจกต์ 2026-12-22)
- * ภาคล่าสุด = cardEra สูงสุดที่มี X-Rare มีภาพ (eras.ts) · ไม่ครบ 3 สี = ชุดที่มีเท่าที่หาได้
- */
-function useShowcase(): string[][] {
-  return useMemo(() => {
-    const all = db.all().filter((c) => isXRare(c) && cardArt(c.cardNo) && !/-2$/.test(c.cardNo));
-    const top = Math.max(...all.map((c) => cardEra(c.cardNo)));
-    const pool = all.filter((c) => cardEra(c.cardNo) === top);
-    const sets: string[][] = [];
-    // สุ่มลำดับทุกครั้งที่เปิดหน้า (เจ้าของโปรเจกต์ 2026-12-22) · หน้าเว็บล้วน ไม่กระทบ engine
-    const left = [...pool];
-    for (let k = left.length - 1; k > 0; k--) {
-      const j = Math.floor(Math.random() * (k + 1));
-      [left[k], left[j]] = [left[j]!, left[k]!];
-    }
-    while (left.length > 0) {
-      const set: CardDef[] = [];
-      for (let i = 0; i < left.length && set.length < 3; ) {
-        const col = left[i]!.colors[0];
-        if (set.some((x) => x.colors[0] === col)) i++;
-        else set.push(...left.splice(i, 1));
-      }
-      if (set.length < 3 && sets.length > 0) break;
-      sets.push(set.map((c) => c.cardNo));
-    }
-    return sets.length > 0 ? sets : [[db.all()[0]!.cardNo]];
-  }, []);
-}
-
 /** ภาพการ์ดคู่ลอยทางขวา: สลับชุดทุก 7 วินาที
  * วาดแค่ชุดที่แสดง + ชุดที่กำลังจางออก (เดิมวาดทุกชุดแล้วซ่อนด้วย opacity: ภาพเต็ม X-Rare ทุกใบถูกถอดรหัสค้างในหน่วยความจำ
  * + แสงเบลอ/แอนิเมชันของทุกชุดวิ่งตลอด = หน้าหลักหนักมากบนมือถือ) */
 function Showcase() {
-  const pairs = useShowcase();
-  const [i, setI] = useState(0);
+  const pairs = showcaseSets();
+  const [i, setI] = useState(showcasePos);
   const [prev, setPrev] = useState<number | null>(null);
+  // ชุดแรก: ภาพเต็มยังไม่มา = แสดงภาพย่อไปก่อน · ยังไม่มีอะไรมาเลย = รอ (ไม่แสดงการ์ดว่าง)
+  const [art, setArt] = useState<'none' | 'thumb' | 'full'>('none');
   useEffect(() => {
-    const t = setInterval(() => {
-      setI((x) => {
-        setPrev(x);
-        return (x + 1) % pairs.length;
+    let live = true;
+    const first = showcasePos();
+    void loadShowcase(first).then(() => live && setArt('full'));
+    void loadShowcase(first, true).then(() => live && setArt((x) => (x === 'none' ? 'thumb' : x)));
+    return () => {
+      live = false;
+    };
+  }, []);
+  // ครบ 7 วินาทีแล้วสลับ เมื่อภาพของชุดถัดไปโหลดครบเท่านั้น (เน็ตช้า = ค้างชุดเดิมไว้ก่อน)
+  useEffect(() => {
+    if (art !== 'full' || pairs.length < 2) return;
+    let live = true;
+    const next = (i + 1) % pairs.length;
+    const loaded = loadShowcase(next);
+    setShowcasePos(next);
+    const t = setTimeout(() => {
+      void loaded.then(() => {
+        if (!live) return;
+        setPrev(i);
+        setI(next);
       });
     }, 7000);
-    return () => clearInterval(t);
-  }, [pairs.length]);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [i, art, pairs.length]);
   // ชุดเดิมจางออกจบแล้ว: เอาออกจากหน้า
   useEffect(() => {
     if (prev === null) return;
     const t = setTimeout(() => setPrev(null), 1000);
     return () => clearTimeout(t);
   }, [prev, i]);
-  const shown = prev !== null && prev !== i ? [prev, i] : [i];
+  const shown = art === 'none' ? [] : prev !== null && prev !== i ? [prev, i] : [i];
+  const thumb = art === 'thumb';
   return (
     <div className="pointer-events-none absolute inset-y-0 right-0 w-[62%]">
       {shown.map((k) => {
@@ -97,7 +89,7 @@ function Showcase() {
         const side = (no: string | undefined, pos: string, rot: string, delay: string) =>
           no && (
             <div className={`absolute top-[48%] ${pos} w-[min(19vw,40vh)] -translate-y-1/2`} style={{ animation: 'home-float 7s ease-in-out infinite', animationDelay: delay }}>
-              <CardArt cardNo={no} className={`w-full ${rot} opacity-90 shadow-[0_30px_60px_rgba(0,0,0,0.7)]`} />
+              <CardArt cardNo={no} thumb={thumb} className={`w-full ${rot} opacity-90 shadow-[0_30px_60px_rgba(0,0,0,0.7)]`} />
             </div>
           );
         const on = k === i;
@@ -109,7 +101,7 @@ function Showcase() {
             {side(pair[2], 'left-[62%]', 'rotate-[12deg]', '-4s')}
             {/* ขนาดตามทั้งกว้างและสูงของจอ (จอสูง = การ์ดใหญ่ขึ้น) · กึ่งกลางแนวตั้ง (เจ้าของโปรเจกต์: จอสูงเหลือที่ว่างด้านล่าง) */}
             <div className="absolute top-[47%] left-[33%] w-[min(24vw,50vh)] -translate-y-1/2" style={{ animation: 'home-float 6s ease-in-out infinite' }}>
-              <CardArt cardNo={pair[0]!} className="w-full shadow-[0_40px_80px_rgba(0,0,0,0.75)] ring-2 ring-white/20" />
+              <CardArt cardNo={pair[0]!} thumb={thumb} className="w-full shadow-[0_40px_80px_rgba(0,0,0,0.75)] ring-2 ring-white/20" />
               <div className="absolute inset-0 overflow-hidden rounded-xl">
                 <div className="absolute inset-y-0 -left-1/2 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent" style={{ animation: 'home-sheen 5s ease-in-out infinite' }} />
               </div>

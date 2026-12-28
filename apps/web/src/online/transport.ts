@@ -94,6 +94,8 @@ export interface LobbyEntry {
   clock?: number;
   /** ห้องไม่ใช้ Banlist */
   noBanlist?: true;
+  /** ให้คนนอกห้องเข้าชมการดวลได้ (หน้า "ชมการดวล") */
+  watch?: true;
 }
 
 /**
@@ -127,6 +129,7 @@ export interface DuelRoom {
     version: string;
     /** Team Battle: โต๊ะละ 4 ที่นั่ง (2VS2) */ team?: boolean;
     /** นาฬิกาจับเวลา: เวลารวมต่อฝ่าย (วินาที) · ไม่มี = ไม่จำกัด (Team Battle ยังไม่ใช้) */ clock?: number;
+    /** ให้คนนอกห้องเข้าชมได้ (online/watchList.ts · ไม่มี = ไม่ให้) */ watch?: true;
     /** ไม่ใช้ Banlist (เด็คที่มีการ์ดเกินจำนวนตาม Banlist ใช้ในห้องนี้ได้) */ noBanlist?: true;
   };
   members?: Record<string, DuelMember>;

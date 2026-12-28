@@ -6,13 +6,12 @@
  *  4. ฟอนต์
  * ความคืบหน้า = งานที่เสร็จ / งานทั้งหมด (ถ่วงน้ำหนัก) · งานที่ค้างนานเกิน TIMEOUT ถือว่าจบ (ไม่ให้ผู้เล่นติดหน้าโหลด)
  */
-import { isXRare } from '@bs/cards';
 import { account, useAccount } from './account/account';
 import { GEM_IMG, IMG, cardArt } from './assets';
 import { deckChoices } from './decks';
 import { deckCover } from './screens/shared';
 import { preloadSfx, sfxPreloadList } from './sfx';
-import { db } from './store';
+import { loadShowcase, showcasePos } from './showcase';
 
 export type PreloadProgress = { done: number; total: number; label: string };
 
@@ -35,9 +34,6 @@ function loadImage(url: string): Promise<void> {
 /** ภาพที่หน้าหลักใช้ทันที (ไม่ซ้ำ) */
 function homeImages(): string[] {
   const urls: (string | undefined)[] = [IMG.cardBack, IMG.core, IMG.soulCore, IMG.playmat, ...Object.values(GEM_IMG)];
-  // ภาพการ์ดคู่ทางขวา (ชุดแรก + ชุดถัดไปที่จะสลับมา) = ลำดับเดียวกับ useShowcase ใน Home.tsx
-  const xr = db.all().filter((c) => isXRare(c) && cardArt(c.cardNo));
-  urls.push(...xr.slice(0, 4).map((c) => cardArt(c.cardNo)));
   // ปกเด็ค (Starter + เด็คที่จัดเอง) และรูปโปรไฟล์
   for (const id of deckChoices()) urls.push(cardArt(deckCover(id)));
   const avatar = useAccount.getState().avatar;
@@ -77,10 +73,11 @@ export async function preloadAll(onProgress: (p: PreloadProgress) => void): Prom
   } catch (e) {
     console.error('preload: homeImages', e);
   }
-  total += images.length;
+  // การ์ดที่หมุนแสดงทางขวาของหน้าหลัก: ชุดแรกที่จะเห็นจริง (showcase.ts)
+  total += images.length + 1;
   label = 'โหลดภาพ';
   report();
-  const imagesDone = Promise.all(images.map((u) => withTimeout(loadImage(u)).then(() => tick())));
+  const imagesDone = Promise.all([withTimeout(loadShowcase(showcasePos())).then(() => tick()), ...images.map((u) => withTimeout(loadImage(u)).then(() => tick()))]);
 
   label = 'โหลดภาพและเสียง';
   report();

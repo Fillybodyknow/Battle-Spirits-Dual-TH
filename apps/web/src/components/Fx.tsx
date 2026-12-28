@@ -2605,62 +2605,8 @@ function FinalBlowBanner({ fx, onDone }: { fx: Extract<Fx, { kind: 'finalBlowBan
   );
 }
 
-// ---------------------------------------------------------------- CHAIN (แถบสะสมระหว่างการโจมตี)
+// ---------------------------------------------------------------- CHAIN (ฉากต่อ Chain กลางจอ · รายการเต็มอยู่ที่ปุ่ม Chain มุมจอ)
 
-/**
- * แถบ Chain ในแถบกลางจอ: เอฟเฟกต์ที่ทำงานไปแล้วในการโจมตีนี้ เรียงต่อกันพร้อมเลขลำดับ
- * แสดงตั้งแต่ประกาศโจมตีจนสปิริตวิ่งชนจบ (การ์ดที่กำลังบินเข้ามาจะยังซ่อนช่องไว้)
- */
-export function ChainTracker({ side, tight = 0 }: { side: 'self' | 'opp'; /** แถบแคบ: 1 = ไม่มีคำว่า CHAIN · 2 = เหลือใบล่าสุด (ที่เหลือดูใน Log) */ tight?: number }) {
-  const state = useGame((s) => s.state);
-  const fx = useGame((s) => s.fx);
-  const hover = useGame((s) => s.hover);
-  const me = useGame(viewPlayer);
-  const entries = chainEntries(state);
-  const flying = new Set(fx.flatMap((f) => (f.kind === 'chainAdd' ? [f.index] : [])));
-  const active = !!state.battle || fx.some((f) => f.kind === 'charge' || f.kind === 'chainAdd');
-  const mine = (p: string) => (side === 'self' ? p === me : p !== me);
-  if (!active || !entries.some((e) => mine(e.player))) return null;
-  const color = side === 'self' ? 'text-amber-300 ring-amber-300/40' : 'text-sky-300 ring-sky-300/40';
-  // Chain ยาวมาก (ผู้เล่นรายงาน 86.8.5: 26 ใบดันแถบคำสั่งจนกดยืนยันไม่ได้) = แสดงล่าสุด CHAIN_MAX ใบ + ป้ายจำนวนที่ซ่อน
-  const myIdx = entries.flatMap((e, i) => (mine(e.player) && state.cards[e.cardId] ? [i] : []));
-  const shown = new Set(myIdx.slice(tight >= 2 ? -1 : side === 'self' ? -CHAIN_MAX_SELF : -CHAIN_MAX));
-  const more = myIdx.length - shown.size;
-  return (
-    <div className={`flex shrink-0 items-center gap-1 rounded-lg bg-black/40 py-0.5 pr-1.5 pl-1 ring-1 ${color} ${side === 'opp' ? 'flex-row-reverse' : ''}`}>
-      {!tight && <span className="px-1 text-[10px] leading-tight font-black tracking-widest [writing-mode:vertical-rl] rotate-180">CHAIN</span>}
-      {tight < 2 && more > 0 && <span className="shrink-0 rounded bg-white/10 px-1 text-[11px] font-black">+{more}</span>}
-      {entries.map((e, i) => {
-        const card = state.cards[e.cardId];
-        if (!card || !mine(e.player) || !shown.has(i)) return null;
-        const hidden = flying.has(i);
-        return (
-          <div
-            key={i}
-            data-chain-slot={i}
-            className={`relative h-12 w-[2.15rem] shrink-0 cursor-help ${hidden ? 'invisible' : ''}`}
-            style={{ marginLeft: i === myIdx[myIdx.length - shown.size] ? 0 : -6, zIndex: i, animation: hidden ? undefined : 'fx-chain-pop 0.35s ease-out both' }}
-            data-hover={e.cardId} onMouseEnter={() => hover(e.cardId)}
-            onMouseLeave={() => hover(null)}
-            title={cardName(db.get(card.cardNo))}
-          >
-            <div className={`h-full w-full overflow-hidden rounded ring-2 ${side === 'self' ? 'ring-amber-300' : 'ring-sky-300'}`}>
-              <CardFace def={db.get(card.cardNo)} size="xs" />
-            </div>
-            <span className="absolute -top-1.5 -left-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-0.5 text-[10px] font-black text-slate-900 shadow">
-              {i + 1}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/** จำนวนการ์ดในแถบ Chain ที่แสดง (ที่เกิน = ป้าย +N) */
-const CHAIN_MAX = 8;
-/** ปีกซ้ายมีคำถามอยู่ด้วย: Chain ของเราเกินนี้ = +n (ไม่งั้นทับคำถามและมุดใต้ป้ายเทิร์น) */
-const CHAIN_MAX_SELF = 2;
 const CHAIN_LINK_MS = 2600;
 const CHAIN_HOLD_END = 0.83; // สัดส่วนเวลาที่การ์ดค้างในกอง Chain ก่อนจางหาย
 /** ขนาดการ์ดในกอง Chain (ใบที่ต่อมาก่อนจะถูกย่ออีกตอนแสดง: OLD_SCALE) */

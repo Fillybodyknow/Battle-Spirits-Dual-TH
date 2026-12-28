@@ -339,6 +339,8 @@ let master: GainNode | null = null;
 let noiseBuf: AudioBuffer | null = null;
 const buffers = new Map<string, AudioBuffer>();
 
+const isRunning = (c: AudioContext) => c.state === 'running';
+
 function audio(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   if (!ctx) {
@@ -354,7 +356,8 @@ function audio(): AudioContext | null {
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  if (ctx.state === 'suspended') void ctx.resume();
+  // iOS มีสถานะ 'interrupted' ด้วย (สลับแอป / ล็อกจอ / สายเข้า) = ต้อง resume เหมือนกัน
+  if (!isRunning(ctx)) void ctx.resume().catch(() => {});
   return ctx;
 }
 
@@ -397,14 +400,23 @@ function decodePrimed() {
   }
 }
 
-// เบราว์เซอร์ให้เริ่มเสียงได้หลังผู้ใช้กด/คลิกครั้งแรก
-if (typeof window !== 'undefined') {
-  const unlock = () => {
-    audio();
-    decodePrimed();
-  };
-  window.addEventListener('pointerdown', unlock, { once: true });
-  window.addEventListener('keydown', unlock, { once: true });
+/**
+ * จังหวะที่เบราว์เซอร์ยอมให้เริ่มเสียง: เมาส์ = pointerdown · นิ้ว = ตอนยกนิ้ว (touchend / click) **ไม่ใช่ pointerdown**
+ * iPad/iPhone: เดิมฟัง pointerdown ครั้งเดียว = ถูกปฏิเสธแล้วไม่ลองอีก เสียงเงียบไปจนกว่าจะบังเอิญเล่นในจังหวะที่กดพอดี
+ * → ฟังทุกครั้งที่แตะตลอดการเล่น (สลับแอปกลับมาแล้วเสียงถูกพัก = แตะครั้งถัดไปกลับมาเอง) · งานต่อครั้งน้อยมาก
+ */
+export function onUserGesture(run: () => void) {
+  if (typeof window === 'undefined') return;
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, run, { capture: true, passive: true });
+}
+onUserGesture(() => {
+  audio();
+  if (raw.size) decodePrimed();
+});
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && ctx) audio();
+  });
 }
 
 type Osc = OscillatorType;
@@ -960,6 +972,7 @@ async function playFile(name: SfxName, url: string, opts?: SfxOptions) {
   if (stopAt) s.stop(stopAt);
 }
 
+const LATE_MS = 400;
 /** เล่นเสียง (delayMs = หน่วงตามไทม์ไลน์แอนิเมชัน) */
 export function sfx(name: SfxName, delayMs = 0, opts?: SfxOptions) {
   if (!settings.on) return;
@@ -972,8 +985,11 @@ export function sfx(name: SfxName, delayMs = 0, opts?: SfxOptions) {
     const c = audio();
     if (!c) return;
     // แตะครั้งแรกของหน้า: AudioContext เพิ่งสร้าง/กำลัง resume = รอให้พร้อมแล้วเล่นทันที (เดิมทิ้งเสียงนั้นไปเลย)
-    if (c.state === 'suspended' && delayMs <= 0) return void c.resume().then(() => play(c));
-    if (c.state !== 'running') return;
+    // resume ค้างได้นาน (iOS รอการแตะครั้งถัดไป): ช้าเกิน LATE_MS = ทิ้ง ไม่ให้เสียงเก่าดังรวดเดียว
+    if (!isRunning(c)) {
+      const at = performance.now();
+      return void c.resume().then(() => performance.now() - at < LATE_MS && play(c), () => {});
+    }
     play(c);
   };
   if (delayMs <= 0) return run();

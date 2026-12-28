@@ -4,7 +4,7 @@
  *  - สร้างห้อง: ตั้งชื่อห้อง ความคิดเห็น แสดงในรายการห้อง เด็คที่ใช้
  *  - หน้าห้อง: โต๊ะ 1 โต๊ะ 2 ที่นั่ง กด ENTRY เพื่อนั่ง (ครบสองคน = เริ่มเกม)
  */
-import { useEffect, useRef, useState } from 'react';
+import { useMemo, useEffect, useRef, useState } from 'react';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
 import type { DuelRoom, LobbyEntry, TableSeat } from '../online/transport';
@@ -26,6 +26,9 @@ import {
   type ChatMsg,
   duelSit,
   duelSpectate,
+  listWatchable,
+  watchableOf,
+  watchDuelGame,
   duelStand,
   listRooms,
   sweepRooms,
@@ -50,7 +53,7 @@ import { DeckBox, keyCards } from '../components/DeckBox';
 import { COLOR_LABEL } from '../format';
 import { deckInfo, STARTER_DECKS } from '../decks';
 import { startVsBot } from '../bot/vsBot';
-import { casualHistory, getReplay, oppDeckOf, type CasualRecord } from '../casualHistory';
+import { casualHistory, getReplay, historyOf, oppDeckOf, type CasualRecord, type HistoryTab } from '../casualHistory';
 import { DeckDetail, openDeckAccessories } from './MyDeck';
 import { Modal } from '../components/Modal';
 import { Icon } from '../components/Icon';
@@ -61,12 +64,13 @@ import { AddFriendButton, FriendsPanel } from '../components/Friends';
 import { askConfirm } from '../components/ConfirmDialog';
 import { CasualSearch } from '../components/CasualSearch';
 import { OnlineCount } from '../components/OnlineCount';
+import { MAX_WATCHERS, type WatchEntry } from '../online/watchList';
 import { isEn, t } from '../i18n';
 
 const LOBBY_DECK_KEY = 'bs-lobby-deck';
 const COMMENTS = ['', 'ยินดีต้อนรับทุกคน', 'มือใหม่ ฝึกเล่น', 'เด็คสนุก ๆ', 'ดวลจริงจัง', 'Starter Deck เท่านั้น', 'ทดสอบเด็ค'];
 
-type View = { kind: 'menu' } | { kind: 'create' } | { kind: 'list' } | { kind: 'room'; code: string } | { kind: 'casual' } | { kind: 'ranked' } | { kind: 'rankTop' } | { kind: 'casualHistory'; from?: 'ranked' } | { kind: 'casualDeck'; id: string; from?: 'ranked' };
+type View = { kind: 'menu' } | { kind: 'create' } | { kind: 'list' } | { kind: 'watch' } | { kind: 'room'; code: string } | { kind: 'casual' } | { kind: 'ranked' } | { kind: 'rankTop' } | { kind: 'casualHistory'; from?: 'ranked'; tab?: HistoryTab } | { kind: 'casualDeck'; id: string; from?: 'ranked'; tab?: HistoryTab };
 
 /** หน้าที่เปิดอยู่ (จำไว้ตอนไปหน้าดู/จัดเด็คแล้วกลับมา) */
 let lastView: View = { kind: 'menu' };
@@ -570,8 +574,11 @@ function CasualDetails({ onClose }: { onClose: () => void }) {
 }
 
 /** หน้าประวัติการดวล Casual Match (ในเครื่องนี้) · แต่ละเกมกดดูเด็คคู่แข่ง / ดู Replay ได้ */
-function CasualHistoryPage({ onDeck }: { onDeck: (id: string) => void }) {
-  const list = casualHistory();
+function CasualHistoryPage({ initial, onDeck }: { initial: HistoryTab; onDeck: (id: string, tab: HistoryTab) => void }) {
+  const [tab, setTab] = useState(initial);
+  const all = useMemo(casualHistory, []);
+  const list = historyOf(all, tab);
+  const unknown = all.filter((r) => r.ranked === undefined).length;
   const wins = list.filter((r) => r.won).length;
   const rate = list.length ? Math.round((wins / list.length) * 100) : 0;
   const stat = (label: string, value: string | number, cls: string) => (
@@ -582,19 +589,35 @@ function CasualHistoryPage({ onDeck }: { onDeck: (id: string) => void }) {
   );
   return (
     <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-4 px-8 py-6">
+      <div className="flex gap-2" role="tablist">
+        {([['all', t('ทั้งหมด')], ['ranked', 'Ranked'], ['casual', 'Casual']] as const).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            data-history-tab={id}
+            onClick={() => (sfx('click'), setTab(id))}
+            className={`flex min-w-32 items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-black transition ${tab === id ? 'border-yellow-300 bg-yellow-300/15 text-yellow-100' : 'border-white/15 bg-black/50 text-slate-300 hover:border-white/40 hover:text-white'}`}
+          >
+            {label}
+            <span className="rounded-full bg-white/10 px-1.5 text-xs font-bold">{historyOf(all, id).length}</span>
+          </button>
+        ))}
+      </div>
       <div className="flex gap-3">
         {stat(t('เกมทั้งหมด'), list.length, 'text-white')}
         {stat(t('ชนะ'), wins, 'text-emerald-300')}
         {stat(t('แพ้'), list.length - wins, 'text-rose-300')}
         {stat(t('อัตราชนะ'), `${rate}%`, 'text-yellow-200')}
       </div>
-      <div className="text-xs text-slate-500">{t('เก็บในเครื่องนี้ 50 เกมล่าสุด · Replay 30 เกมล่าสุด')}</div>
+      <div className="text-xs text-slate-500">{t('เก็บในเครื่องนี้โหมดละ 50 เกมล่าสุด · Replay 30 เกมล่าสุด')}{tab !== 'all' && unknown > 0 && ` · ${t('เกมก่อนเวอร์ชัน 86.16.6 ไม่ได้จดโหมดไว้ ดูได้ในแท็บ "ทั้งหมด"')}`}</div>
       {list.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center rounded-xl border-2 border-dashed border-white/10 bg-black/40 text-slate-400">{t('ยังไม่มีประวัติการดวล · กด DUEL ในหน้า Casual Match เพื่อเริ่มหาคู่')}</div>
+        <div className="flex flex-1 items-center justify-center rounded-xl border-2 border-dashed border-white/10 bg-black/40 text-slate-400">{tab === 'all' ? t('ยังไม่มีประวัติการดวล · กด DUEL ในหน้า Casual Match เพื่อเริ่มหาคู่') : t('ยังไม่มีเกมในโหมดนี้')}</div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1 pb-6">
           {list.map((r) => (
-            <HistoryRow key={r.id} r={r} onDeck={() => onDeck(r.id)} />
+            <HistoryRow key={r.id} r={r} onDeck={() => onDeck(r.id, tab)} />
           ))}
         </div>
       )}
@@ -612,6 +635,7 @@ function HistoryRow({ r, onDeck }: { r: CasualRecord; onDeck: () => void }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 text-base font-bold text-white">
           <span className="truncate">vs {r.opponent}</span>
+          {r.ranked !== undefined && <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] leading-none font-black ${r.ranked ? 'bg-amber-300/20 text-amber-200 ring-1 ring-amber-300/50' : 'bg-sky-400/15 text-sky-200 ring-1 ring-sky-300/40'}`}>{r.ranked ? 'RANKED' : 'CASUAL'}</span>}
           <AddFriendButton uid={r.opponentUid} name={r.opponent} />
         </div>
         <div className="truncate text-xs text-slate-400">
@@ -668,7 +692,7 @@ function ReplayButton({ id, onOpen }: { id: string; onOpen?: () => void }) {
 }
 
 /** หน้าต่าง Room Match: สร้างห้อง / เข้าห้อง / ชมการดวล */
-function RoomMatch({ onClose, onCreate, onEnter, team }: { onClose: () => void; onCreate: () => void; onEnter: () => void; team: boolean }) {
+function RoomMatch({ onClose, onCreate, onEnter, onWatch, team }: { onClose: () => void; onCreate: () => void; onEnter: () => void; onWatch: () => void; team: boolean }) {
   const item = (label: string, sub: string, onClick?: () => void) => (
     <button
       type="button"
@@ -689,7 +713,7 @@ function RoomMatch({ onClose, onCreate, onEnter, team }: { onClose: () => void; 
           {team && <div className="text-center text-sm text-slate-300">{t('ทีมละ 2 คน · สนามใช้ร่วมกันทั้งทีม · ต้องมีผู้เล่นครบ 4 คนต่อโต๊ะ')}</div>}
           {item(t('สร้างห้อง'), team ? t('ตั้งชื่อห้อง เลือกเด็ค แล้วรอเพื่อนอีก 3 คน') : t('ตั้งชื่อห้อง เลือกเด็ค แล้วรอคู่แข่ง'), onCreate)}
           {item(t('เข้าห้อง'), t('เลือกจากรายการห้อง หรือใส่รหัสห้อง'), onEnter)}
-          {item(t('ชมการดวล'), t('เร็ว ๆ นี้'))}
+          {!team && item(t('ชมการดวล'), t('เลือกดูโต๊ะที่กำลังดวลอยู่ ไม่ต้องเข้าห้อง'), onWatch)}
         </div>
         <div className="flex justify-center">
           <button type="button" onClick={onClose} className="w-96 rounded-lg border border-white/40 bg-black py-2.5 text-lg font-black text-lime-300 hover:border-lime-300">
@@ -706,6 +730,7 @@ function CreateRoom({ deck, team }: { deck: DeckId; team: boolean }) {
   const [roomName, setRoomName] = useState(team ? t('ทีมของ {name}', { name: playerName }) : t('ห้องของ {name}', { name: playerName }));
   const [comment, setComment] = useState('');
   const [listed, setListed] = useState(true);
+  const [watch, setWatch] = useState(true);
   const [max, setMax] = useState(team ? 4 : 6);
   const [clock, setClock] = useState<number>(0);
   const [banlist, setBanlist] = useState(true);
@@ -714,7 +739,7 @@ function CreateRoom({ deck, team }: { deck: DeckId; team: boolean }) {
   const create = async () => {
     setBusy(true);
     sfx('click');
-    await duelCreate({ name: roomName, comment, listed, max, team, clock: team ? 0 : clock, noBanlist: !banlist }, deck);
+    await duelCreate({ name: roomName, comment, listed, max, team, clock: team ? 0 : clock, noBanlist: !banlist, watch }, deck);
     setBusy(false);
   };
   return (
@@ -760,6 +785,11 @@ function CreateRoom({ deck, team }: { deck: DeckId; team: boolean }) {
         <SettingRow label={t('แสดงในรายการห้อง')} hint={t('ปิด = เข้าได้ด้วยรหัสห้องเท่านั้น')}>
           <Toggle on={listed} onChange={setListed} />
         </SettingRow>
+        {!team && (
+          <SettingRow label={t('ให้คนนอกเข้าชม')} hint={listed ? t('โต๊ะที่กำลังดวลแสดงในหน้า "ชมการดวล" · ผู้ชมไม่กินที่ในห้อง และไม่เห็นการ์ดในมือ') : t('ห้องไม่แสดงในรายการ: เข้าชมได้เฉพาะคนที่มีรหัสห้อง')}>
+            <Toggle on={watch} onChange={setWatch} />
+          </SettingRow>
+        )}
       </div>
       {/* เด็คเลือก/เปลี่ยนในหน้าห้อง (สร้างห้องด้วยเด็คที่เลือกล่าสุด) */}
       <button
@@ -844,6 +874,136 @@ function RoomList({ onOpen, team }: { onOpen: (code: string) => void; team: bool
                 <span className="font-mono text-xs text-slate-400">#{r.code}</span>
               </div>
               <span className="text-2xl text-slate-300 transition group-hover:translate-x-1">›</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** ผู้เล่นหนึ่งฝั่งในแถวของหน้าชมการดวล */
+function WatchPlayer({ side, right }: { side: WatchEntry['p1']; right?: boolean }) {
+  return (
+    <div className={`flex min-w-0 flex-1 items-center gap-3 ${right ? '' : 'flex-row-reverse text-right'}`}>
+      <Avatar name={side.name} avatar={side.avatar} size="sm" />
+      <div className="min-w-0">
+        <div className="truncate text-lg font-black text-white">{side.name}</div>
+        {!!side.level && <div className="text-xs font-bold text-slate-400">Lv.{side.level}</div>}
+      </div>
+    </div>
+  );
+}
+
+/** ชมการดวล: โต๊ะที่กำลังดวลอยู่ (Room Match ที่เปิดให้คนนอกชม) · แตะ = เข้าชมเลย ไม่ต้องเข้าห้อง */
+function WatchPage() {
+  const online = useGame((s) => s.online);
+  const setScreen = useGame((s) => s.setScreen);
+  const [list, setList] = useState<WatchEntry[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  /** กำลังดูเฉพาะห้องตามรหัสนี้ (null = ทุกห้องในรายการ) */
+  const [only, setOnly] = useState<string | null>(null);
+  const [joining, setJoining] = useState<string | null>(null);
+  // กดรีเฟรช/ค้นซ้อนกัน: ใช้ผลของครั้งล่าสุดเท่านั้น
+  const seq = useRef(0);
+  const load = (room: string | null) => {
+    const n = ++seq.current;
+    setOnly(room);
+    setList(null);
+    setError(null);
+    (room ? watchableOf(room) : listWatchable()).then(
+      (v) => n === seq.current && setList(v),
+      (e: Error) => {
+        if (n !== seq.current) return;
+        setList([]);
+        setError(room ? e.message : t('โหลดรายการไม่ได้ ({error})', { error: e.message }));
+      },
+    );
+  };
+  useEffect(() => {
+    load(null);
+    return () => void seq.current++;
+  }, []);
+  // เข้าห้องเกมแล้ว = ไปกระดาน
+  const go = !!online?.spectator && online.status !== 'waiting';
+  useEffect(() => {
+    if (go) setScreen('game');
+  }, [go, setScreen]);
+  const watch = async (e: WatchEntry) => {
+    if (joining) return;
+    sfx('click');
+    setJoining(e.game);
+    const ok = await watchDuelGame(e);
+    // เข้าไม่ได้ (จบไปแล้ว / เต็ม): โหลดรายการใหม่ให้ตรงกับตอนนี้
+    if (!ok) {
+      setJoining(null);
+      load(only);
+    }
+  };
+  return (
+    <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center gap-4 px-16 py-5">
+      <div className="flex w-full max-w-5xl items-center gap-3">
+        <div className="flex flex-1 items-center gap-2 rounded-full border border-white/30 bg-slate-200/10 px-4">
+          <input
+            data-watch-code
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+            onKeyDown={(e) => e.key === 'Enter' && code.length === 5 && load(code)}
+            maxLength={5}
+            placeholder={t('ใส่รหัสห้อง (5 ตัว)')}
+            className="flex-1 bg-transparent py-2.5 font-mono text-lg font-black tracking-[0.3em] text-white uppercase outline-none placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-slate-400"
+          />
+          <button type="button" disabled={code.length !== 5} onClick={() => load(code)} className="rounded-full bg-lime-300 px-4 py-1 text-sm font-black text-slate-950 disabled:opacity-30">
+            {t('ค้นหา')}
+          </button>
+        </div>
+        <button type="button" onClick={() => load(only)} title={t('รีเฟรช')} className="flex h-11 w-16 items-center justify-center rounded-full border border-white/40 bg-black text-white hover:border-lime-300">
+          <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+            <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" />
+          </svg>
+        </button>
+      </div>
+      {only && (
+        <div className="flex w-full max-w-5xl items-center gap-3 text-sm text-slate-300">
+          <span>
+            {t('ห้อง')} <b className="font-mono tracking-widest text-lime-300">{only}</b>
+          </span>
+          <button type="button" onClick={() => (setCode(''), load(null))} className="rounded-full border border-white/30 px-3 py-1 font-bold text-white hover:border-lime-300">
+            {t('ดูทุกห้อง')}
+          </button>
+        </div>
+      )}
+      {error && <div className="text-sm text-amber-300">{error}</div>}
+      <div className="flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-3 overflow-y-auto pr-1">
+        {list === null && <div className="py-10 text-center text-slate-400">{t('กำลังโหลด…')}</div>}
+        {list?.length === 0 && !error && <div className="py-10 text-center text-slate-400">{only ? t('ห้องนี้ยังไม่มีโต๊ะที่กำลังดวล') : t('ตอนนี้ยังไม่มีการดวลที่เปิดให้ชม')}</div>}
+        {list?.map((e) => {
+          const full = e.watchers >= MAX_WATCHERS;
+          return (
+            <button
+              key={e.game}
+              type="button"
+              data-watch-game={e.game}
+              disabled={full || !!joining}
+              onClick={() => void watch(e)}
+              className="flex shrink-0 flex-col gap-2 border-l-4 border-sky-300 bg-sky-950/70 px-5 py-3 text-left transition enabled:hover:bg-sky-900/80 disabled:opacity-60"
+            >
+              <div className="flex w-full items-center gap-3 text-sm text-slate-300">
+                <span className="truncate font-bold text-sky-200">{e.roomName}</span>
+                <span className="shrink-0">{t('โต๊ะ {n}', { n: e.table })}</span>
+                <RoomRuleChips clock={e.clock} noBanlist={e.noBanlist} />
+                <span className="ml-auto shrink-0">{t('ผู้ชม {n}', { n: `${e.watchers}/${MAX_WATCHERS}` })}</span>
+              </div>
+              <div className="flex w-full items-center gap-5">
+                <WatchPlayer side={e.p1} />
+                <div className="flex w-28 shrink-0 flex-col items-center">
+                  <span className="text-xl font-black text-amber-300">VS</span>
+                  <span className="text-xs font-bold text-slate-300">{t('เทิร์น {n}', { n: e.turn })}</span>
+                </div>
+                <WatchPlayer side={e.p2} right />
+                <span className={`w-28 shrink-0 text-right font-black ${full ? 'text-slate-400' : 'text-lime-300'}`}>{joining === e.game ? t('กำลังเข้า…') : full ? t('ผู้ชมเต็ม') : t('เข้าชม ›')}</span>
+              </div>
             </button>
           );
         })}
@@ -1234,11 +1394,13 @@ export function Lobby() {
       });
       return;
     }
+    // กำลังเข้าชมค้างอยู่ (ห้องเกมยังไม่ตอบ) = ยกเลิก
+    if (online?.spectator) useGame.getState().onlineLeave();
     if (current.kind === 'menu') return setScreen('home');
     // ประวัติเปิดจากหน้า Ranked = กลับไปหน้า Ranked (ผู้เล่นรายงาน: เคยเด้งไปหน้า Casual)
     if (current.kind === 'casualHistory') return setView({ kind: current.from ?? 'casual' });
     if (current.kind === 'rankTop') return setView({ kind: 'ranked' });
-    if (current.kind === 'casualDeck') return setView({ kind: 'casualHistory', ...(current.from ? { from: current.from } : {}) });
+    if (current.kind === 'casualDeck') return setView({ kind: 'casualHistory', ...(current.from ? { from: current.from } : {}), ...(current.tab ? { tab: current.tab } : {}) });
     if (current.kind === 'casual' || current.kind === 'ranked') {
       if (casual?.status === 'searching') casualCancel();
       return setView({ kind: 'menu' });
@@ -1252,10 +1414,11 @@ export function Lobby() {
     create: [team ? 'CREATE TEAM ROOM' : 'CREATE ROOM', team ? t('สร้างห้อง Team Battle') : t('สร้างห้อง')],
     list: [team ? 'TEAM BATTLE' : 'ROOM LIST', team ? t('รายการห้อง Team Battle') : t('รายการห้อง')],
     room: [roomTeam ? 'TEAM BATTLE' : 'ROOM MATCH', roomTeam ? t('ห้อง Team Battle (2VS2)') : t('ห้องดวล')],
+    watch: ['WATCH DUELS', t('ชมการดวล')],
     casual: ['CASUAL MATCH', t('จับคู่ดวลอัตโนมัติ')],
     ranked: ['RANKED DUEL', t('ดวลจัดอันดับ')],
     rankTop: ['RANKING', t('อันดับ Top 100')],
-    casualHistory: ['DUEL HISTORY', current.kind === 'casualHistory' && current.from === 'ranked' ? t('ประวัติการดวล') : t('ประวัติการดวล Casual Match')],
+    casualHistory: ['DUEL HISTORY', t('ประวัติการดวล')],
     casualDeck: ['OPPONENT DECK', deckRecord ? t('เด็คของ {name}', { name: deckRecord.opponent }) : t('เด็คคู่แข่ง')],
   }[current.kind];
 
@@ -1277,9 +1440,11 @@ export function Lobby() {
       ) : current.kind === 'rankTop' ? (
         <LeaderboardPage />
       ) : current.kind === 'casualHistory' ? (
-        <CasualHistoryPage onDeck={(id) => setView({ kind: 'casualDeck', id, ...(current.from ? { from: current.from } : {}) })} />
+        <CasualHistoryPage initial={current.tab ?? (current.from === 'ranked' ? 'ranked' : 'casual')} onDeck={(id, tab) => setView({ kind: 'casualDeck', id, tab, ...(current.from ? { from: current.from } : {}) })} />
       ) : current.kind === 'casualDeck' ? (
         <OpponentDeck record={deckRecord} />
+      ) : current.kind === 'watch' ? (
+        <WatchPage />
       ) : current.kind === 'list' ? (
         <RoomList key={String(team)} onOpen={(code) => void duelJoin(code, deck)} team={team} />
       ) : (
@@ -1291,6 +1456,7 @@ export function Lobby() {
           onClose={() => setRoomMatch(false)}
           onCreate={() => (setRoomMatch(false), setView({ kind: 'create' }))}
           onEnter={() => (setRoomMatch(false), setView({ kind: 'list' }))}
+          onWatch={() => (setRoomMatch(false), setView({ kind: 'watch' }))}
         />
       )}
     </div>

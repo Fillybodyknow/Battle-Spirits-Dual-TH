@@ -135,7 +135,7 @@ function Toolbar({ extra }: { extra?: React.ReactNode }) {
             className={ICON_BTN}
             title={t('ออกจากการชม')}
             onClick={() => {
-              void askConfirm(t('ออกจากการชมแล้วกลับห้องดวล?'), { confirm: t('ออกจากการชม') }).then((ok) => ok && useGame.getState().onlineLeave());
+              void askConfirm((useGame.getState().duel ? t('ออกจากการชมแล้วกลับห้องดวล?') : t('ออกจากการชมแล้วกลับหน้าชมการดวล?')), { confirm: t('ออกจากการชม') }).then((ok) => ok && useGame.getState().onlineLeave());
             }}
           >
             <Icon name="back" />
@@ -217,7 +217,7 @@ function OnlineExit() {
         onClick={() => {
           if (playing) {
             void askConfirm(t('ยอมแพ้เกมนี้?'), { confirm: t('ยอมแพ้'), danger: true }).then((ok) => ok && useGame.getState().dispatch({ type: 'concede', player: online.me }));
-          } else void askConfirm(online.spectator ? t('ออกจากการชมแล้วกลับห้องดวล?') : t('ออกจากเกม?'), { confirm: online.spectator ? t('ออกจากการชม') : t('ออกจากเกม') }).then((ok) => ok && useGame.getState().onlineLeave());
+          } else void askConfirm(online.spectator ? (useGame.getState().duel ? t('ออกจากการชมแล้วกลับห้องดวล?') : t('ออกจากการชมแล้วกลับหน้าชมการดวล?')) : t('ออกจากเกม?'), { confirm: online.spectator ? t('ออกจากการชม') : t('ออกจากเกม') }).then((ok) => ok && useGame.getState().onlineLeave());
         }}
       >
         {playing ? t('ยอมแพ้') : online.spectator ? t('ออกจากการชม') : t('ออกจากเกม')}

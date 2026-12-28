@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { casualHistory, getReplay, recordCasual, saveReplay, type CasualRecord } from './casualHistory';
+import { casualHistory, getReplay, historyOf, recordCasual, saveReplay, type CasualRecord } from './casualHistory';
 import type { ReplayData } from './store';
 
 /** localStorage จำลองที่มีโควตา (ตัวอักษรรวม) */
@@ -17,6 +17,20 @@ function quotaStorage(limit: number) {
 }
 const rec = (id: string): CasualRecord => ({ id, at: 1, won: true, opponent: 'x', myDeck: 'a', oppDeck: 'b', turns: 3 });
 const replay = (size: number) => ({ me: 'p1', pad: 'x'.repeat(size) }) as unknown as ReplayData;
+
+describe('แยกประวัติตามโหมด', () => {
+  beforeEach(() => void (globalThis.localStorage = quotaStorage(1e6) as unknown as Storage));
+  it('แรงก์ / Casual เก็บแยกโหมดละ 50 · เกมเก่าที่ไม่รู้โหมดอยู่แค่ในแท็บทั้งหมด', () => {
+    recordCasual(rec('old'));
+    recordCasual({ ...rec('r1'), ranked: true });
+    for (let i = 0; i < 60; i++) recordCasual({ ...rec(`c${i}`), ranked: false });
+    const all = casualHistory();
+    expect(historyOf(all, 'ranked').map((r) => r.id)).toEqual(['r1']);
+    expect(historyOf(all, 'casual')).toHaveLength(50);
+    expect(historyOf(all, 'casual')[0]!.id).toBe('c59');
+    expect(historyOf(all, 'all')).toHaveLength(52);
+  });
+});
 
 describe('ประวัติการดวลเมื่อที่เก็บเต็ม', () => {
   beforeEach(() => void (globalThis.localStorage = quotaStorage(4000) as unknown as Storage));

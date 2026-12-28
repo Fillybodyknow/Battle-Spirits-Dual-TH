@@ -11,6 +11,7 @@ import { primeCoreMotion, snapCores } from './motion';
 import { prefs, setPrefs, type HandSort } from './prefs';
 import { firebaseConfigured, firebaseTransport } from './online/firebase';
 import { localTransport } from './online/local';
+import { addWatcher, liveTables, MAX_WATCHERS, watchAllowed, watchEntries, type LiveInfo, type WatchEntry } from './online/watchList';
 import type { DuelMember, DuelRoom, DuelTable, LobbyEntry, RoomInfo, RoomSetup, TableSeat, Transport } from './online/transport';
 import { CASUAL_CLOCK, clockConfig, gameSeats, keySeat, keySide, seatKey, TEAM_SEATS, type ClockConfig } from './online/transport';
 import { newTally, resetPending, spentOf, tallyClock, takeSpent, type ClockTally } from './online/clock';
@@ -3954,6 +3955,8 @@ interface Store {
   dropBrave(on: string | 'field'): void;
   /** ย้าย Core ที่ลาก/เลือกไว้ไปที่ปลายทาง (Main Step = จัดในภาพร่าง ยังไม่สูญสลาย) */
   moveCoresTo(to: CoreTarget): void;
+  /** จัดคอร์หลายเม็ดทีเดียวเป็นภาพร่าง (เมนูปรับ Lv) */
+  draftCores(moves: { coreId: string; to: CoreTarget }[]): void;
   /**
    * สถานะจริงของ engine ระหว่างจัด Core (null = ไม่ได้จัดอยู่)
    * ระหว่างจัด state คือภาพร่างที่แสดงบนกระดาน
@@ -4208,7 +4211,8 @@ function onRoom(code: string, info: RoomInfo | null) {
   if (!info) {
     stopSync();
     clearSession();
-    useGame.setState({ online: null, error: 'ห้องนี้ถูกปิดแล้ว' });
+    // ผู้ชม: ผู้เล่นออกครบแล้ว ห้องเกมถูกลบ = กลับหน้า DUEL (ไม่ค้างอยู่บนกระดานเปล่า)
+    useGame.setState({ online: null, error: on.spectator ? i18n.t('การดวลนี้จบแล้ว') : 'ห้องนี้ถูกปิดแล้ว', ...(on.spectator ? { screen: 'lobby' as const, fx: [] } : {}) });
     return;
   }
   const team = !!info.setup.partnerDecks;
@@ -4352,13 +4356,26 @@ function restoreDraft(moves: { coreId: string; to: CoreTarget }[]) {
   if (netMoves(state, view).length > 0) useGame.setState({ state: view, truth: state });
 }
 
+/** สถานะย่อของเกมสำหรับหน้า "ชมการดวล": เครื่อง p1 ของเกมในห้องดวลเขียนเมื่อเทิร์นเปลี่ยน / จบเกม */
+let liveSent = '';
+function publishLive(on: OnlineState) {
+  const st = useGame.getState();
+  if (on.spectator || on.me !== 'p1' || on.seat || !on.setup || !st.duel?.room?.meta.watch) return;
+  const s = st.truth ?? st.state;
+  const live: LiveInfo = { round: on.setup.round, turn: s.turn, ...(s.winner ? { over: true as const } : {}) };
+  const key = `${on.code}:${live.round}:${live.turn}:${!!live.over}`;
+  if (key === liveSent) return;
+  liveSent = key;
+  void transport.setPath(`rooms/${on.code}/live`, live).catch(() => {});
+}
+
 function applyBuffered(code: string, round: number, draft: { coreId: string; to: CoreTarget }[]) {
   for (;;) {
     const st = useGame.getState();
     const on = st.online;
     if (!on || on.code !== code || on.setup?.round !== round) return;
     const a = buffer.get(on.applied);
-    if (!a) return;
+    if (!a) return void publishLive(on);
     buffer.delete(on.applied);
     // action ที่มาถึงทับภาพร่างการจัด Core ของเรา: ใช้สถานะจริงแล้วทำตามลำดับในห้อง
     // แล้วจัดภาพร่างเดิมกลับให้ (2VS2: เพื่อนกดยืนยันการจัดของเขา ภาพร่างของเราต้องไม่หาย)
@@ -4578,6 +4595,22 @@ function lobbyCount(code: string, room: DuelRoom | null) {
   void transport.transactPath(`lobby/${code}`, (cur: Record<string, unknown> | null) => (cur ? { ...cur, count } : undefined)).catch(() => {});
 }
 
+/** รายการห้อง (lobby/<code>) จากข้อมูลห้อง: ใช้ทั้งตอนสร้างและตอนลงใหม่ (ป้ายกติกาจะได้ไม่หาย) */
+const lobbyEntry = (code: string, room: DuelRoom, host: string): LobbyEntry => ({
+  code,
+  name: room.meta.name,
+  comment: room.meta.comment,
+  host,
+  createdAt: room.meta.createdAt,
+  version: WIRE_VERSION,
+  count: Math.max(1, Object.keys(room.members ?? {}).length),
+  max: room.meta.max,
+  ...(room.meta.team ? { team: true } : {}),
+  ...(room.meta.clock ? { clock: room.meta.clock } : {}),
+  ...(room.meta.noBanlist ? { noBanlist: true as const } : {}),
+  ...(room.meta.watch ? { watch: true as const } : {}),
+});
+
 /**
  * เจ้าของห้องกลับเข้าห้อง (รีเฟรชหน้า / เน็ตหลุดแล้วต่อใหม่): รายการห้อง lobby/<code> ถูกลบไปตอนหลุด (onDisconnect ของ publishRoom)
  * → ลงรายการใหม่ ไม่งั้นห้องหายจากรายการทั้งที่ยังเล่นกันอยู่
@@ -4586,21 +4619,11 @@ function relistRoom(code: string, room: DuelRoom | null, uid: string) {
   if (!room?.meta.listed || room.host !== uid) return;
   const name = useGame.getState().playerName;
   void transport
-    .publishRoom({
-      code,
-      name: room.meta.name,
-      comment: room.meta.comment,
-      host: name,
-      createdAt: room.meta.createdAt,
-      version: WIRE_VERSION,
-      count: Math.max(1, Object.keys(room.members ?? {}).length),
-      max: room.meta.max,
-      ...(room.meta.team ? { team: true } : {}),
-    })
+    .publishRoom(lobbyEntry(code, room, name))
     .catch(() => {});
 }
 
-export async function duelCreate(meta: { name: string; comment: string; listed: boolean; max: number; team?: boolean; clock?: number; noBanlist?: boolean }, deck: DeckId): Promise<void> {
+export async function duelCreate(meta: { name: string; comment: string; listed: boolean; max: number; team?: boolean; clock?: number; noBanlist?: boolean; watch?: boolean }, deck: DeckId): Promise<void> {
   try {
     const uid = await transport.signIn();
     const code = randomCode();
@@ -4622,6 +4645,8 @@ export async function duelCreate(meta: { name: string; comment: string; listed: 
         // นาฬิกาจับเวลา: Team Battle ยังไม่ใช้
         ...(meta.clock && !meta.team ? { clock: meta.clock } : {}),
         ...(meta.noBanlist ? { noBanlist: true as const } : {}),
+        // ชมการดวล: เฉพาะ Room Match (Team Battle ยังไม่ใช้)
+        ...(meta.watch && !meta.team ? { watch: true as const } : {}),
       },
       members: { [uid]: myMember(deck) },
     };
@@ -4630,7 +4655,7 @@ export async function duelCreate(meta: { name: string; comment: string; listed: 
     void transport.removeOnDisconnect(`${roomPath(code)}/members/${uid}`).catch(() => {});
     if (room.meta.listed) {
       void transport
-        .publishRoom({ code, name: room.meta.name, comment: room.meta.comment, host: name, createdAt: room.meta.createdAt, version: WIRE_VERSION, count: 1, max, ...(meta.team ? { team: true } : {}), ...(room.meta.clock ? { clock: room.meta.clock } : {}), ...(room.meta.noBanlist ? { noBanlist: true } : {}) })
+        .publishRoom(lobbyEntry(code, room, name))
         .catch(() => {});
     }
     watchDuel(code, uid);
@@ -5183,6 +5208,50 @@ export function duelSpectate(t: string) {
   enterRoom(game, 'p1', d.uid, true);
 }
 
+/** โต๊ะที่กำลังดวลในห้องที่เปิดให้คนนอกชม (หน้า "ชมการดวล") */
+export async function listWatchable(): Promise<WatchEntry[]> {
+  return watchEntries(transport, await listRooms(), compatibleVersion);
+}
+
+/** โต๊ะที่กำลังดวลของห้องตามรหัส (ห้องที่ไม่แสดงในรายการด้วย) · ชมไม่ได้ = โยนข้อความบอกเหตุผล */
+export async function watchableOf(rawCode: string): Promise<WatchEntry[]> {
+  await transport.signIn();
+  const code = rawCode.trim().toUpperCase();
+  const meta = (await transport.readPath(`${roomPath(code)}/meta`)) as DuelRoom['meta'] | null;
+  if (!meta) throw new Error(i18n.t('ไม่พบห้องนี้'));
+  if (!watchAllowed(meta)) throw new Error(i18n.t('ห้องนี้ไม่เปิดให้คนนอกเข้าชม'));
+  if (!compatibleVersion(meta.version)) throw new Error(i18n.t('ห้องนี้ใช้เกมคนละเวอร์ชัน เข้าชมไม่ได้'));
+  return liveTables(transport, { code, ...meta });
+}
+
+/** เข้าชมโต๊ะโดยไม่เป็นสมาชิกห้อง (ไม่กินที่ในห้อง ไม่ต้องมีเด็ค) */
+export async function watchDuelGame(e: Pick<WatchEntry, 'room' | 'game'>): Promise<boolean> {
+  const busy = () => {
+    const st = useGame.getState();
+    return !!(st.online || st.duel || st.casual);
+  };
+  if (busy()) return false;
+  try {
+    const uid = await transport.signIn();
+    const [meta, tables] = await Promise.all([transport.readPath(`${roomPath(e.room)}/meta`), transport.readPath(`${roomPath(e.room)}/tables`)]);
+    if (!watchAllowed(meta as DuelRoom['meta'] | null)) throw new Error(i18n.t('ห้องนี้ไม่เปิดให้คนนอกเข้าชม'));
+    if (!Object.values((tables ?? {}) as Record<string, DuelTable | null>).some((tb) => tb?.game === e.game)) throw new Error(i18n.t('การดวลนี้จบแล้ว'));
+    const res = await transport.transactPath(watcherPath(e.game), (cur: Record<string, string> | null) => addWatcher(cur, uid, useGame.getState().playerName));
+    if (!res.committed) throw new Error(i18n.t('ผู้ชมเต็มแล้ว ({n} คน)', { n: MAX_WATCHERS }));
+    // ระหว่างรอเซิร์ฟเวอร์ไปทำอย่างอื่นแล้ว (เข้าห้อง / หาคู่): คืนที่ผู้ชม
+    if (busy()) {
+      void transport.removePath(watcherPath(e.game, uid)).catch(() => {});
+      return false;
+    }
+    leftGames.delete(e.game);
+    enterRoom(e.game, 'p1', uid, true);
+    return true;
+  } catch (err) {
+    useGame.setState({ error: i18n.t('เข้าชมไม่สำเร็จ: {error}', { error: (err as Error).message }) });
+    return false;
+  }
+}
+
 /** รีเฟรชหน้า: กลับเข้าห้องดวลเดิม */
 async function resumeDuel() {
   const code = sessionStorage.getItem(DUEL_SESSION);
@@ -5506,7 +5575,7 @@ export const useGame = create<Store>((set, get) => {
       }
       // ผู้ชมออกจากเกม: เอาชื่อออกจากรายชื่อผู้ชมทันที (ไม่ต้องรอหลุดการเชื่อมต่อ)
       if (on?.spectator) void transport.removePath(watcherPath(on.code, on.uid)).catch(() => {});
-      if (on?.me === 'p1' && !duel && !on.code.startsWith(CASUAL_PREFIX)) void transport.unpublishRoom(on.code).catch(() => {});
+      if (on?.me === 'p1' && !on.spectator && !duel && !on.code.startsWith(CASUAL_PREFIX)) void transport.unpublishRoom(on.code).catch(() => {});
       // ผู้เล่นออกจากเกมของโต๊ะ: โต๊ะกลับไปรอพร้อมใหม่ (ยังนั่งที่เดิม)
       if (duel && on && !on.spectator) {
         void transport
@@ -5523,7 +5592,7 @@ export const useGame = create<Store>((set, get) => {
           .catch(() => {});
       }
       const casualGame = !!on?.code.startsWith(CASUAL_PREFIX);
-      set({ online: null, casual: null, screen: duel || casualGame || (on && on.status === 'waiting') ? 'lobby' : 'home', localInProgress: false });
+      set({ online: null, casual: null, screen: duel || casualGame || on?.spectator || (on && on.status === 'waiting') ? 'lobby' : 'home', localInProgress: false });
       get().newGame();
     },
     onlineSetDeck: async (deck) => {
@@ -6143,6 +6212,18 @@ export const useGame = create<Store>((set, get) => {
       const base = truth ?? state;
       const changed = netMoves(base, view).length > 0;
       if (changed) sfx('core');
+      if (get().animations) primeCoreMotion(snapCores());
+      set({ state: changed ? view : base, truth: changed ? base : null, selectedCores: [], dragging: null, error: null });
+    },
+
+    draftCores(moves) {
+      const { state, truth } = get();
+      // ย้ายไม่ได้แม้เม็ดเดียว = ไม่ทำเลย (กันได้ครึ่งเดียว เช่น โซลคอร์ออกแต่คอร์เติมไม่มา)
+      if (moves.length === 0 || moves.some((m) => !canMoveCore(state, m.coreId))) return;
+      const view = moves.reduce((s, m) => draftMove(s, [m.coreId], m.to), state);
+      const base = truth ?? state;
+      const changed = netMoves(base, view).length > 0;
+      sfx('core');
       if (get().animations) primeCoreMotion(snapCores());
       set({ state: changed ? view : base, truth: changed ? base : null, selectedCores: [], dragging: null, error: null });
     },

@@ -58,8 +58,47 @@ const TOUCH_DRAG_PX = 10;
 const TOUCH_LIFT_PX = 36;
 /** ระยะบนจอจริง → ระยะ CSS (หน้าเว็บถูกย่อให้พอดีจอบนมือถือ: 10px บนจอ = ~24px CSS) */
 const screenPx = (px: number) => px / (window.visualViewport?.scale || 1);
+/** จุดที่แตะเลื่อนได้เองไหม (รายการยาว / แถบเลื่อนค่า) = ปล่อยให้เบราว์เซอร์จัดการ */
+function scrollsNatively(target: Element | null): boolean {
+  for (let el = target; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) return true;
+    // กรอบกระดานล้นได้ไม่กี่ px: ไม่นับ (ตัวนี้เองที่ถูกดึงขึ้นลงตามนิ้ว)
+    if (el.hasAttribute('data-game-main')) return false;
+    const st = getComputedStyle(el);
+    if (/auto|scroll/.test(st.overflowY) && el.scrollHeight > el.clientHeight + 1) return true;
+    if (/auto|scroll/.test(st.overflowX) && el.scrollWidth > el.clientWidth + 1) return true;
+  }
+  return false;
+}
+
+/**
+ * iPad / iPhone: ลากนิ้วบนกระดาน = Safari ดึงทั้งหน้าขึ้นลงตาม (ผู้เล่นรายงาน 2026-12-29)
+ * Safari ตัดสินใจเลื่อนตั้งแต่ touchmove ลูกแรก ห้ามทีหลัง (ตอนเริ่มนับว่าลาก) ไม่ทัน → ห้ามตั้งแต่ลูกแรก
+ * นอกกระดาน: หน้าที่ยาวเกินจอยังเลื่อนได้ตามปกติ
+ */
+function installScrollGuard() {
+  let block = false;
+  document.addEventListener(
+    'touchstart',
+    (e) => {
+      const page = document.documentElement;
+      const onBoard = !!document.querySelector('[data-game-main]');
+      block = e.touches.length === 1 && (onBoard || page.scrollHeight <= page.clientHeight + 1) && !scrollsNatively(e.target as Element | null);
+    },
+    { capture: true, passive: true },
+  );
+  document.addEventListener(
+    'touchmove',
+    (e) => {
+      if (block && e.touches.length === 1 && e.cancelable) e.preventDefault();
+    },
+    { capture: true, passive: false },
+  );
+}
+
 export function installTouchDrag() {
   if (typeof document === 'undefined') return;
+  installScrollGuard();
   let src: HTMLElement | null = null;
   let start = { x: 0, y: 0 };
   /** การ์ดในมือที่เริ่มเป็นการเลื่อนพัด */

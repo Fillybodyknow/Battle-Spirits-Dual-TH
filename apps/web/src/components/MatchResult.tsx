@@ -189,6 +189,7 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
       oppDeck: deckInfo(decks[opp]).label,
       oppDeckCode: deckToken(decks[opp]),
       turns: g.state.turn,
+      ranked: !!ranked,
     });
     if (data) saveReplay(id, data);
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -16,6 +16,7 @@ import { AccountDialog, AvatarImg, AvatarPicker, SignInForm } from '../component
 import { SettingsDialog } from '../components/SettingsDialog';
 import { Icon } from '../components/Icon';
 import { primeSfx, sfx } from '../sfx';
+import { primeShowcase } from '../showcase';
 import { deckCover } from './shared';
 import { BTN } from '../components/Modal';
 import { useNeedsWelcome } from '../tutorial/TutorialMenu';
@@ -395,7 +396,7 @@ export function Login({ onEnter }: { onEnter: () => void }) {
   }, [loaded, needsWelcome, onEnter]);
 
   // เสียงวาร์ปต้องดังพร้อมการแตะเริ่ม: โหลดไฟล์ไว้ก่อน (ถอดรหัสตอนนิ้วแตะจอ ก่อน click)
-  useEffect(() => primeSfx(['click', 'titleWarp', 'titleEnter']), []);
+  useEffect(() => (primeShowcase(), primeSfx(['click', 'titleWarp', 'titleEnter'])), []);
   const start = useCallback(() => {
     if (!ready || phase !== 'title' || dialog) return;
     sfx('click');

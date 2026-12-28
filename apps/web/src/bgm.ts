@@ -8,7 +8,7 @@
  * - ไม่มีไฟล์ของช่วงไหน = ใช้เพลงของช่วงก่อนหน้า (pinch → ace → duel) · ไม่มีไฟล์เลย = เงียบ
  * - เล่นวนซ้ำ เปลี่ยนเพลงแบบ crossfade · ความดังแยกจาก SFX
  */
-import { audioContext } from './sfx';
+import { audioContext, onUserGesture } from './sfx';
 
 export type BgmTrack = 'duel' | 'ace' | 'pinch' | 'lobby';
 
@@ -70,10 +70,15 @@ interface Voice {
   url: string;
   el: HTMLAudioElement;
   gain: GainNode;
+  /** เคยเล่นในจังหวะที่ผู้ใช้กดแล้ว (iOS อนุญาตเป็นราย element) */
+  unlocked: boolean;
+  stop: ReturnType<typeof setTimeout> | null;
 }
 let current: Voice | null = null;
 let want: string | null = null;
 let hidden = false;
+/** เครื่องเล่น 2 ตัวใช้สลับกันตลอด (crossfade) · iOS: สร้าง Audio ใหม่ทุกเพลง = ต้องขออนุญาตใหม่ทุกครั้ง เพลงที่เปลี่ยนกลางเกมจึงเงียบ */
+const pool: Voice[] = [];
 
 function voice(url: string): Voice | null {
   const c = audioContext();
@@ -83,13 +88,23 @@ function voice(url: string): Voice | null {
     bus.gain.value = settings.volume;
     bus.connect(c.destination);
   }
-  const el = new Audio(url);
-  el.loop = true;
-  el.preload = 'auto';
-  const gain = c.createGain();
-  gain.gain.value = 0.0001;
-  c.createMediaElementSource(el).connect(gain).connect(bus);
-  return { url, el, gain };
+  while (pool.length < 2) {
+    const el = new Audio();
+    el.loop = true;
+    el.preload = 'auto';
+    const gain = c.createGain();
+    gain.gain.value = 0.0001;
+    c.createMediaElementSource(el).connect(gain).connect(bus);
+    pool.push({ url: '', el, gain, unlocked: false, stop: null });
+  }
+  // ตัวที่ว่าง (หรือกำลังเฟดออก = ตัดมาใช้เลย)
+  const v = pool.find((x) => x !== current && !x.stop) ?? pool.find((x) => x !== current)!;
+  if (v.stop) clearTimeout(v.stop);
+  v.stop = null;
+  v.el.pause();
+  v.url = url;
+  v.el.src = url;
+  return v;
 }
 
 function fadeOut(v: Voice) {
@@ -99,9 +114,10 @@ function fadeOut(v: Voice) {
   g.cancelScheduledValues(c.currentTime);
   g.setValueAtTime(Math.max(g.value, 0.0001), c.currentTime);
   g.exponentialRampToValueAtTime(0.0001, c.currentTime + FADE);
-  setTimeout(() => {
+  if (v.stop) clearTimeout(v.stop);
+  v.stop = setTimeout(() => {
+    v.stop = null;
     v.el.pause();
-    v.el.src = '';
   }, FADE * 1000 + 100);
 }
 
@@ -112,9 +128,31 @@ function fadeIn(v: Voice) {
   g.cancelScheduledValues(c.currentTime);
   g.setValueAtTime(0.0001, c.currentTime);
   g.exponentialRampToValueAtTime(1, c.currentTime + FADE);
-  // เบราว์เซอร์ยังไม่ให้เล่น (ยังไม่เคยแตะจอ) → ลองใหม่ตอนแตะครั้งถัดไป
-  v.el.play().catch(() => window.addEventListener('pointerdown', () => current === v && void v.el.play().catch(() => {}), { once: true }));
+  // เบราว์เซอร์ยังไม่ให้เล่น (ยังไม่เคยแตะจอ) → onUserGesture ด้านล่างลองใหม่ทุกครั้งที่แตะจนกว่าจะเล่นได้
+  v.el.play().catch(() => {});
 }
+
+/** ไฟล์เงียบสั้น ๆ: ใช้ขออนุญาตให้เครื่องเล่นตัวที่ยังว่าง */
+const SILENT = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==';
+onUserGesture(() => {
+  if (current && want && current.el.paused && !hidden) {
+    const v = current;
+    v.el.play().then(() => (v.unlocked = true), () => {});
+  }
+  if (pool.every((v) => v.unlocked)) return;
+  for (const v of pool) {
+    if (v.unlocked || v === current || v.stop) continue;
+    v.el.src = SILENT;
+    v.el.play().then(
+      () => {
+        v.unlocked = true;
+        // ระหว่างรอ อาจถูกหยิบไปเล่นเพลงจริงแล้ว
+        if (v !== current) v.el.pause();
+      },
+      () => {},
+    );
+  }
+});
 
 /** ทำให้เพลงที่เล่นอยู่ตรงกับ want / ตั้งค่า / แท็บที่ซ่อน */
 function apply() {
