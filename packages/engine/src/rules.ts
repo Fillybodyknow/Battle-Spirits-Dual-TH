@@ -1761,14 +1761,11 @@ export function distinctTeams(state: GameState, db: CardDatabase, player: Player
 }
 
 /**
- * เอฟเฟกต์ของการ์ดบนสนามนี้ถูกปิดหรือไม่ (เมียวโอดาบแดง: "แอทแท็คสเต็ปของเรา: สปิริต/อัลติเมทคอสต์ไม่เกิน N ของคู่แข่ง เอฟเฟกต์จะไม่ทำงาน")
- * การ์ดที่ปิดได้คือของฝ่ายที่ไม่ใช่ผู้เล่นเทิร์น จึงไม่วนตรวจกันเอง
+ * การ์ดนี้สูญเสียเอฟเฟกต์ไปแล้วโดยผล "ในเทิร์นนี้" / ขณะอัญเชิญแจ็คโอแลนเทิร์น (ไม่ขึ้นกับความสามารถถาวรของใบอื่น = ไม่วน)
+ * ตัวปิดเอฟเฟกต์ถาวรทุกแบบ (โดจิ ห้ามงคล / เมียวโอดาบแดง / เอลชา / แอปเปิลกู้ด ฯลฯ) ต้องข้ามการ์ดที่เป็นแบบนี้
+ * (ผู้เล่นรายงาน 86.16.4: โดจิที่โดนแจ็คโอแลนเทิร์นปิดแล้วยังห้ามเอฟเฟกต์ได้)
  */
-function effectsNegatedRaw(state: GameState, db: CardDatabase, cardId: string): boolean {
-  // แพนเจีย: เน็กซัสที่ถือว่าเป็นสปิริต "ไม่มีเอฟเฟกต์" (สูญเสียเอฟเฟกต์ในฐานะเน็กซัส)
-  if (state.cards[cardId] && db.get(state.cards[cardId]!.cardNo).type === 'nexus' && nexusSpiritOf(state, db, cardId)) return true;
-  // BS29 สกอร์-สเปียร์ REVIVAL: อิมาจินเบรฟที่ถือว่าเป็นสปิริต สูญเสียเอฟเฟกต์ในฐานะเบรฟ
-  if (state.cards[cardId] && db.get(state.cards[cardId]!.cardNo).type === 'brave' && braveSpiritStatsOf(state, db, cardId)?.loseBraveEffects) return true;
+function effectsLostNow(state: GameState, db: CardDatabase, cardId: string): boolean {
   // BS27 แจ็คโอแลนเทิร์น: ขณะการ์ดนี้ถูกอัญเชิญ สปิริตทั้งหมดของคู่แข่ง (ของผู้อัญเชิญ) สูญเสียเอฟเฟกต์ทั้งหมด
   if (summonNegating) {
     const c = state.cards[cardId];
@@ -1786,6 +1783,19 @@ function effectsNegatedRaw(state: GameState, db: CardDatabase, cardId: string): 
       if (onField && t !== 'magic' && t !== 'ultimate') return true;
     }
   }
+  return false;
+}
+
+/**
+ * เอฟเฟกต์ของการ์ดบนสนามนี้ถูกปิดหรือไม่ (เมียวโอดาบแดง: "แอทแท็คสเต็ปของเรา: สปิริต/อัลติเมทคอสต์ไม่เกิน N ของคู่แข่ง เอฟเฟกต์จะไม่ทำงาน")
+ * การ์ดที่ปิดได้คือของฝ่ายที่ไม่ใช่ผู้เล่นเทิร์น จึงไม่วนตรวจกันเอง
+ */
+function effectsNegatedRaw(state: GameState, db: CardDatabase, cardId: string): boolean {
+  // แพนเจีย: เน็กซัสที่ถือว่าเป็นสปิริต "ไม่มีเอฟเฟกต์" (สูญเสียเอฟเฟกต์ในฐานะเน็กซัส)
+  if (state.cards[cardId] && db.get(state.cards[cardId]!.cardNo).type === 'nexus' && nexusSpiritOf(state, db, cardId)) return true;
+  // BS29 สกอร์-สเปียร์ REVIVAL: อิมาจินเบรฟที่ถือว่าเป็นสปิริต สูญเสียเอฟเฟกต์ในฐานะเบรฟ
+  if (state.cards[cardId] && db.get(state.cards[cardId]!.cardNo).type === 'brave' && braveSpiritStatsOf(state, db, cardId)?.loseBraveEffects) return true;
+  if (effectsLostNow(state, db, cardId)) return true;
   // เน็กซัส: "เน็กซัสทั้งหมดของคู่แข่งที่ไม่มีคำว่า ... ในชื่อจะสูญเสียเอฟเฟกต์ทั้งหมด"
   {
     const c = state.cards[cardId];
@@ -1794,7 +1804,7 @@ function effectsNegatedRaw(state: GameState, db: CardDatabase, cardId: string): 
       const opp = state.players[c.owner === 'p1' ? 'p2' : 'p1'];
       checkingNegation = true;
       try {
-        const hit = opp.field.some((id) =>
+        const hit = opp.field.filter((id) => !effectsLostNow(state, db, id)).some((id) =>
           db
             .get(state.cards[id]!.cardNo)
             .abilities.some(
@@ -1833,6 +1843,7 @@ function effectsNegatedRaw(state: GameState, db: CardDatabase, cardId: string): 
     let cost: number | undefined;
     return state.players[state.turnPlayer].field.some((id) => {
       const srcDef = db.get(state.cards[id]!.cardNo);
+      if (effectsLostNow(state, db, id)) return false;
       const level = cardLevel(state, db, id);
       // Ultra Shield ฯลฯ ที่ไม่รับผลเอฟเฟกต์ของการ์ดนี้ = ไม่ถูกปิด (แบบเดียวกับโดจิ · ผู้เล่นรายงาน 86.7.4: ฮิดาสุดีเฟนเดอร์)
       return srcDef.abilities.some((a) => a.kind === 'negateOpponentEffects' && a.levels.includes(level) && (cost ??= fieldCost(state, db, cardId)) <= a.maxCost) && !effectBlocked(state, db, id, cardId);
@@ -3647,6 +3658,7 @@ function underOppAttackNegator(state: GameState, db: CardDatabase, cardId: strin
   checkingNegation = true;
   try {
     for (const id of state.players[holder].field) {
+      if (effectsLostNow(state, db, id)) continue;
       const level = cardLevel(state, db, id);
       for (const a of db.get(state.cards[id]!.cardNo).abilities) {
         if (a.kind === 'negateUnderOppAttackStep' && a.levels.includes(level) && matchesFilter(state, db, cardId, a.filter)) return { cardId: id, source: a.source };
@@ -3673,7 +3685,7 @@ function dojiNegator(state: GameState, db: CardDatabase, cardId: string): Static
   try {
     for (const p of ['p1', 'p2'] as const) {
       for (const id of state.players[p].field) {
-        if (id === cardId) continue;
+        if (id === cardId || effectsLostNow(state, db, id)) continue;
         for (const a of db.get(state.cards[id]!.cardNo).abilities) {
           if (a.kind !== 'noSummonTriggers' || a.all || a.triggerOnly || !a.levels.includes(cardLevel(state, db, id))) continue;
           if (effectBlocked(state, db, id, cardId)) continue;
@@ -3700,6 +3712,7 @@ export function negatedBy(state: GameState, db: CardDatabase, cardId: string): S
   const def = db.get(c.cardNo);
   const opp = c.owner === 'p1' ? 'p2' : 'p1';
   for (const id of state.players[opp].field) {
+    if (effectsLostNow(state, db, id)) continue;
     const level = cardLevel(state, db, id);
     for (const a of db.get(state.cards[id]!.cardNo).abilities) {
       if (
@@ -5377,6 +5390,7 @@ function costNegator(state: GameState, db: CardDatabase, cardId: string): Static
   checkingNegation = true;
   try {
     for (const id of state.players[opp].field) {
+      if (effectsLostNow(state, db, id)) continue;
       for (const a of db.get(state.cards[id]!.cardNo).abilities) {
         if (a.kind !== 'negateOpponentSpirits') continue;
         if (a.ownTurnOnly && state.turnPlayer !== opp) continue;

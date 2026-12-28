@@ -675,6 +675,8 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
 
   const card = state.cards[cardId]!;
   const def = db.get(card.cardNo);
+  const corePick = useCardCorePicker(cardId);
+  const corePicker = corePick.open ? <CorePicker cores={card.cores} anchor={corePick.open} title={cardName(def)} onClose={corePick.close} /> : null;
   // BS10 Bunshin: ฝั่งที่มองเห็นการ์ดจริงที่คว่ำอยู่ = หน้าการ์ดจางสลับกับหลังการ์ด (เหมือนเบิร์สที่เซ็ท)
   const realHidden = useGame((s) => hiddenFrom(s, card.owner));
   const bunshinReal = card.realCardNo && !realHidden ? db.get(card.realCardNo) : undefined;
@@ -755,6 +757,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
       <div
         ref={boxRef}
         data-field-card={cardId}
+        onClickCapture={corePick.onClickCapture}
         data-nexus-pay={nexusPayPick ? (nexusPayPicked ? 'picked' : 'pickable') : undefined}
         className={`relative flex shrink-0 items-center gap-1 rounded-lg bg-black/40 p-1 transition ${flying ? 'invisible' : ''} ${
           nexusPayPicked
@@ -863,6 +866,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
             {previewText === 'สูญสลาย!' ? t('สูญสลาย!') : previewText}
           </span>
         )}
+        {corePicker}
       </div>
     );
   }
@@ -932,6 +936,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
   return (
     <div
       data-field-card={cardId}
+      onClickCapture={corePick.onClickCapture}
       className={`flex shrink-0 flex-col items-center gap-1 transition-[width,margin] duration-300 ${exhausted ? 'w-40' : 'w-28'} ${flying ? 'invisible' : ''}`}
       // เบรฟที่รวมร่างโผล่ด้านบน (เสื่อมสภาพ = โผล่ด้านขวา): เผื่อที่ไว้ไม่ให้ทับการ์ดใบอื่น
       style={braveMargins(shownBraves.length, exhausted)}
@@ -1260,6 +1265,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
       )}
       {/* เอฟเฟกต์ Flash ที่กดใช้เอง (โซอุม / โอกุมะ / Assault / ที่ Brave ให้) + [Evolution]: คลิกการ์ด → เมนูลอยเหนือการ์ด */}
       {flashOpen && menuCount > 0 && <FlashMenu cardId={cardId} anchor={boxRef} onClose={() => setFlashOpen(false)} />}
+      {corePicker}
     </div>
   );
 }
@@ -1433,6 +1439,31 @@ function LifeSlot({ player, partner }: { player: PlayerId; partner?: boolean }) 
       </div>
     </MatSlot>
   );
+}
+
+/**
+ * จอสัมผัส: ระหว่างจ่ายคอสต์/วางคอร์ แตะการ์ดบนสนามที่มีคอร์เลือกได้ = กางแผงคอร์เม็ดใหญ่ของการ์ดใบนั้น (แบบเดียวกับช่อง Reserve)
+ * คอร์บนการ์ดกว้างแค่ ~11px บนมือถือและซ้อนกัน แตะเม็ดหนึ่งโดนอีกเม็ด (ผู้เล่นรายงาน 2026-12-28: กดจ่ายคอสต์ในมือถือไม่ได้)
+ */
+function useCardCorePicker(cardId: string) {
+  const usable = useGame((s) => {
+    if (!s.playCores && s.state.choice?.kind !== 'payCost' && s.state.choice?.kind !== 'placeCores') return false;
+    if (s.playCores?.nexus?.pickable.includes(cardId)) return false;
+    return !!s.state.cards[cardId]?.cores.some((c) => (s.playCores ? s.playCores.pool.includes(c) : canSelectCore(s.state, s.evolveCard, c, s.multi)));
+  });
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const close = useCallback(() => setAnchor(null), []);
+  useEffect(() => {
+    if (!usable) setAnchor(null);
+  }, [usable]);
+  const onClickCapture = (e: React.MouseEvent<HTMLElement>) => {
+    // แผงเป็น portal: การแตะในแผงขึ้นมาถึงตรงนี้ด้วย (React) = ปล่อยผ่าน
+    if (!usable || lessonRunning() || !lastInputWasTouch() || !e.currentTarget.contains(e.target as Node)) return;
+    e.stopPropagation();
+    const el = e.currentTarget;
+    setAnchor((x) => (x ? null : el));
+  };
+  return { onClickCapture, open: usable ? anchor : null, close };
 }
 
 function ReserveSlot({ player, partner }: { player: PlayerId; partner?: boolean }) {

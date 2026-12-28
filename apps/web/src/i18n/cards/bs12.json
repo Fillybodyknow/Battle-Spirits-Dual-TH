@@ -205,7 +205,7 @@
     "th": "โดจิ ห้ามงคล",
     "name": "Doji Forbidden Blessing",
     "effects": [
-      "The [When this Spirit is Summoned] effects of all players' Spirits do not activate.",
+      "All effects of every player's Spirits that have a [When this Spirit is Summoned] effect do not activate (including their other effects).",
       "If this Spirit has a Soul Core on it, when this Spirit is destroyed by an opposing effect, discard the top 5 cards of your opponent's deck. For each Spirit card among the cards discarded this way, send 1 core from your opponent's Life to their Reserve."
     ]
   },

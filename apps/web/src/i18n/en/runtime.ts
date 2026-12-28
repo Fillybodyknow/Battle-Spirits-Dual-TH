@@ -1381,3 +1381,10 @@ export const RUNTIME_PATTERNS: [RegExp, To][] = [
     },
   ],
 ];
+
+/** engine ตัด "/อัลติเมท" ออกจากคำถามเมื่อเลือกได้แค่สปิริต (ask ใน effects.ts) → ใช้คำแปลของข้อความเต็มแล้วตัดเหมือนกัน */
+export function spiritOnlyPrompt(th: string, find: (th: string) => string | undefined): string | undefined {
+  if (!th.includes('สปิริต')) return undefined;
+  const full = find(th.replace(/สปิริต(?!\/อัลติเมท)/g, 'สปิริต/อัลติเมท'));
+  return full?.replace(/Spirits\/Ultimates/g, 'Spirits').replace(/Spirit\/Ultimate/g, 'Spirit');
+}

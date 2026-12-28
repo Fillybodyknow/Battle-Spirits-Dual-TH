@@ -21,7 +21,7 @@ import { LifeTarget } from './LifeTarget';
 import { MagnaFinisher } from './MagnaFinisher';
 import { MagnaStar } from './MagnaStar';
 import { MillBreak, SHARD_CENTER, SHARD_EDGE } from './MillBreak';
-import { FINISHER_BLAST, slowLead } from '../finishers';
+import { FINISHER_BLAST, isBowFinisher, slowLead } from '../finishers';
 import { effects, flashScale, isNewGen, lightFx, shakeScale, shakeTarget } from '../gfx';
 import { CutIn3D, hasCutIn3D } from './newgen/CutIn3D';
 import { warmCutIn } from './newgen/cutinWarm';
@@ -4135,9 +4135,9 @@ function Damage({ fx, onDone }: { fx: Extract<Fx, { kind: 'damage' }>; onDone: (
       if (fx.big && hit && performance.now() - hit.at < CHARGE_MS + 4000) {
         // ดาวธุลีดับชีวา: เลื่อนตัวเลขไปทางกลางสนาม ไม่บังไลฟ์ที่กำลังถูกหลุมดำกลืน
         // ท่าดาบก็เช่นกัน: ไม่ทับคอร์ที่ถูกฟันขาด
-        const far = fx.finisher === 'magnaStar' ? 0.2 : fx.finisher === 'magna' ? 0.23 : fx.finisher === 'sagitto' ? 0.1 : 0;
+        const far = fx.finisher === 'magnaStar' ? 0.2 : fx.finisher === 'magna' ? 0.23 : isBowFinisher(fx.finisher) ? 0.1 : 0;
         // ศรปิดดาราจักร: เลื่อนไปข้าง ๆ ไม่ทับศรที่ปักไลฟ์ค้าง
-        const textDx = fx.finisher === 'sagitto' ? Math.min(window.innerHeight * 0.44, (window.innerWidth - hit.x) * 0.5) : 0;
+        const textDx = isBowFinisher(fx.finisher) ? Math.min(window.innerHeight * 0.44, (window.innerWidth - hit.x) * 0.5) : 0;
         const aside = window.innerHeight * (hit.y < window.innerHeight / 2 ? far : -far);
         setPos({ x: hit.x, y: hit.y, textDx, textDy: Math.max(0, mat.y + Math.min(95, mat.h / 2) - hit.y) - Math.max(0, hit.y - (mat.y + mat.h - Math.min(95, mat.h / 2))) + aside });
       }
@@ -4639,10 +4639,31 @@ function FinisherCharge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; o
   if (!init.target || !init.player) return null;
   const player = init.player;
   const target = init.target;
-  const Scene = { magna: MagnaFinisher, magnaStar: MagnaStar, sagitto: SagittoFinisher }[fx.finisher!.id];
+  const Scene = { magna: MagnaFinisher, magnaStar: MagnaStar, sagitto: SagittoFinisher, sagittoPierce: SagittoFinisher }[fx.finisher!.id];
+  const hurt = fx.finisher!.victim;
+  const lay = !!hurt && hurt.rect.w > hurt.rect.h;
   return (
     <>
     <Scene
+      id={fx.finisher!.id}
+      victim={
+        hurt && {
+          cx: hurt.rect.x + hurt.rect.w / 2,
+          cy: hurt.rect.y + hurt.rect.h / 2,
+          w: lay ? hurt.rect.h : hurt.rect.w,
+          h: lay ? hurt.rect.w : hurt.rect.h,
+          lying: lay,
+          img: cardThumb(hurt.cardNo),
+          flip: upsideFor(hurt.owner),
+          face: (
+            <Upside on={upsideFor(hurt.owner)}>
+              <div className="relative h-full w-full">
+                <CardFace def={db.get(hurt.cardNo)} />
+              </div>
+            </Upside>
+          ),
+        }
+      }
       cx={fx.from.x + fx.from.w / 2}
       cy={fx.from.y + fx.from.h / 2}
       w={fx.fromExhausted ? fx.from.h : fx.from.w}

@@ -509,8 +509,8 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
   ],
   // BS39-MRV006
   'เทพจักรพรรดิราชันอสรพิษ แอสเคลปิโอซ (REVIVAL)': [
-    { kind: 'burstSelfProtect', levels: [], if: sealed },
     { kind: 'burst', on: 'afterAllyDestroyedByOpponent', steps: [when({ lifeAtMost: 2 }, [{ do: 'removeOpponentCores', count: 1, perPick: 99, filter: { types: SPIRITISH }, to: 'void' } as Step]), { do: 'summonThisFree' }] },
+    { kind: 'burstSelfProtect', levels: [], if: sealed },
     { kind: 'replaceDestroy', levels: L23, subject: { card: { types: SPIRIT, families: [EMPEROR, 'ภูตอสรพิษ'] } }, battle: true, battleOnly: true, state: 'refresh', if: OWN_ATTACK_STEP },
   ],
   // BS39-RRV024

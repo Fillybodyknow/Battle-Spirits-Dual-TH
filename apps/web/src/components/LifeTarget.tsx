@@ -2,16 +2,17 @@
  * เป้าของท่าปิดเกมทุกท่า (เจ้าของโปรเจกต์ขอ 2026-12-26): ไลฟ์คอร์ที่คนโดนเหลืออยู่จริง ลอยจากช่อง Life มารวมที่จุดกระทบ + ตัวเลข
  * สั่นแรงขึ้นเมื่อพลังใกล้มาถึง → พังตามท่า (END_STYLE · เวลาจริง ไม่คลานตามสโลว์ของ FINAL BLOW):
  * shatter = ร้าววูบเดียวแล้วแตกเป็นเสี่ยงทันทีที่ศรโดน (BREAK) เศษลอยแยกช้า ๆ ตลอดสโลว์ แล้วปลิวหายตอนซูเปอร์โนวา · cut = เรียงแถวตามแนวดาบ ถูกฟันขาดสองซีกทีละเม็ด ค้าง แล้วแหลกตอนระเบิด
+ * pierce = ศรทะลุเป็นรู แสงทองรั่วออกจากรูตลอดสโลว์ → รูกินออกจนทั้งเม็ดสลายเป็นละอองดาวปลิวตามศร
  * devour = ไหม้ดำ ลอยวนรอบหลุมดำ แล้วถูกยืดกลืนลงไปทีละเม็ด เหลือธุลี
  * อยู่ใต้การ์ด/แสงของฉาก (z 41 ต่อจากพื้นของฉาก) · ฉากใหม่ได้เป้านี้เองจาก FinisherCharge
  */
 import { useLayoutEffect, useRef } from 'react';
 import { IMG } from '../assets';
-import { MAGNA_HOLD, type FinisherId, SAGITTO_HIT, SAGITTO_MS } from '../finishers';
+import { MAGNA_HOLD, PIERCE_MS, type FinisherId, SAGITTO_HIT, SAGITTO_MS } from '../finishers';
 import { lightFx } from '../gfx';
-import { clamp, ease, glowSprite, lin, mix, outBack, outCubic, rnd, seg, TAU, type FinisherHit, type Pt } from './finisherKit';
+import { clamp, ease, glowSprite, lin, mix, outBack, outCubic, rnd, seg, streakSprite, TAU, type FinisherHit, type Pt } from './finisherKit';
 
-const END_STYLE: Record<FinisherId, 'shatter' | 'cut' | 'devour'> = { sagitto: 'shatter', magna: 'cut', magnaStar: 'devour' };
+const END_STYLE: Record<FinisherId, 'shatter' | 'pierce' | 'cut' | 'devour'> = { sagitto: 'shatter', sagittoPierce: 'pierce', magna: 'cut', magnaStar: 'devour' };
 
 interface Props {
   id: FinisherId;
@@ -37,6 +38,8 @@ export function LifeTarget({ id, x, y, from, screen, count, soul, hit }: Props) 
   // คอร์เยอะ = เม็ดเล็กลง วงกว้างขึ้น
   const size = screen * (count === 1 ? 0.1 : count <= 5 ? 0.074 : 0.056);
   const style = END_STYLE[id];
+  /** ท่าธนู: ไลฟ์อยู่ไกลแล้วพุ่งเข้ามาตามกล้อง · พังทันทีที่โดน */
+  const bowShot = style === 'shatter' || style === 'pierce';
   /** ท่าฟัน: เรียงเป็นแถวตามแนวดาบ */
   const gap = size * 1.1;
   const row = style === 'cut' ? ((count - 1) / 2) * gap : 0;
@@ -55,6 +58,7 @@ export function LifeTarget({ id, x, y, from, screen, count, soul, hit }: Props) 
     const violet = glowSprite('190,90,255');
     const white = glowSprite('225,240,255');
     const goldGlow = glowSprite('255,176,50');
+    const ray = style === 'pierce' ? streakSprite('255,190,70') : null;
     const load = (src: string) => Object.assign(new Image(), { src });
     const blue = load(IMG.core);
     const red = soul ? load(IMG.soulCore) : blue;
@@ -81,6 +85,8 @@ export function LifeTarget({ id, x, y, from, screen, count, soul, hit }: Props) 
     label.current!.style.left = `${X}px`;
     label.current!.style.top = `${Y + side * (R + size * 0.5 + screen * 0.034)}px`;
     const o: Pt = [from.x - X, from.y - Y];
+    /** ศรทะลวงดารา: ไลฟ์โผล่หลังการ์ดเป้าแรกแตกแล้วเท่านั้น ไม่แย่งสายตากับการ์ด (เจ้าของโปรเจกต์กำหนด 2026-12-28) */
+    const late = style === 'pierce' ? PIERCE_MS.burst - 120 : 0;
     let hr = -1;
     /** เวลาจริงตั้งแต่ระเบิด (cut) */
     let burst = -1;
@@ -102,7 +108,7 @@ export function LifeTarget({ id, x, y, from, screen, count, soul, hit }: Props) 
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.globalAlpha = 1;
       c.clearRect(0, 0, cv.width, cv.height);
-      if (style !== 'devour' && t - H >= (style === 'shatter' ? SAGITTO_HIT.nova : MAGNA_HOLD)) {
+      if (style !== 'devour' && t - H >= (bowShot ? SAGITTO_HIT.nova : MAGNA_HOLD)) {
         const now = performance.now();
         burst = burst < 0 ? 0 : burst + Math.min(30, now - last);
       }
@@ -116,16 +122,16 @@ export function LifeTarget({ id, x, y, from, screen, count, soul, hit }: Props) 
         last = now;
       }
       // หลังโดน: ขึ้นมาอยู่หน้าระเบิดและม่านของ FINAL BLOW ไม่งั้นมองไม่เห็นว่าไลฟ์พังแบบไหน (ท่าฟันอยู่ใต้แนวฟันเหมือนเดิม)
-      if (hr >= 0 && style !== 'cut') cv.style.zIndex = style === 'shatter' ? '62' : '60';
+      if (hr >= 0 && style !== 'cut') cv.style.zIndex = bowShot ? '62' : '60';
       c.setTransform(q, 0, 0, q, cv.width / 2, cv.height / 2);
       /** ภัยใกล้ถึง: สั่นถี่ */
-      const fear = seg(t, H - 900, H - 60);
-      label.current!.style.opacity = String(seg(t, 620, 860) * (hr >= 0 ? 0 : 1));
-      label.current!.style.transform = `translate(-50%,-50%) translate(${(Math.sin(t / 11) * fear * 2.5).toFixed(1)}px,${(Math.cos(t / 9) * fear * 2.5).toFixed(1)}px) scale(${mix(0.6, 1, outBack(lin(t, 620, 860))).toFixed(3)})`;
+      const fear = seg(t, H - (late ? 480 : 900), H - 60);
+      label.current!.style.opacity = String(seg(t, late + 620, late + 860) * (hr >= 0 ? 0 : 1));
+      label.current!.style.transform = `translate(-50%,-50%) translate(${(Math.sin(t / 11) * fear * 2.5).toFixed(1)}px,${(Math.cos(t / 9) * fear * 2.5).toFixed(1)}px) scale(${mix(0.6, 1, outBack(lin(t, late + 620, late + 860))).toFixed(3)})`;
       // ศรปิดดาราจักร: ไลฟ์อยู่ไกล (เล็ก) ระหว่างง้าง → พุ่งเข้ามาตามกล้องที่วิ่งตามศร
-      if (style === 'shatter') cv.style.transform = label.current!.style.scale = '';
-      if (style === 'shatter' && hr < 0) {
-        const near = mix(0.46, 1, lin(t, SAGITTO_MS.release, SAGITTO_MS.hit) ** 2.6);
+      if (bowShot) cv.style.transform = label.current!.style.scale = '';
+      if (bowShot && hr < 0) {
+        const near = style === 'pierce' ? 0.52 + 0.48 * lin(t, PIERCE_MS.relaunch, PIERCE_MS.hit) ** 2.2 : mix(0.46, 1, lin(t, SAGITTO_MS.release, SAGITTO_MS.hit) ** 2.6);
         cv.style.transform = `scale(${near.toFixed(3)})`;
         label.current!.style.scale = near.toFixed(3);
         label.current!.style.top = `${Y + side * near * (R + size * 0.5 + screen * 0.034)}px`;
@@ -134,7 +140,7 @@ export function LifeTarget({ id, x, y, from, screen, count, soul, hit }: Props) 
       for (let i = 0; i < count; i++) {
         const img = i === 0 ? red : blue;
         const ready = img.complete && img.naturalWidth > 0;
-        const k = lin(t, 220 + i * 60, 760 + i * 60);
+        const k = lin(t, late + 220 + i * 60, late + 760 + i * 60);
         if (k <= 0) continue;
         const [px, py] = pos(i, t);
         if (hr < 0) {
@@ -236,6 +242,109 @@ export function LifeTarget({ id, x, y, from, screen, count, soul, hit }: Props) 
             c.globalAlpha = Math.exp(-g / 120);
             const f = s * 2.6;
             c.drawImage(white, px - f / 2, py - f / 2, f, f);
+          }
+          continue;
+        }
+        if (style === 'pierce') {
+          if (!ready) continue;
+          const g = hr - i * 40;
+          const b = Math.max(0, burst);
+          const eat = ease(b / 620);
+          /** รัศมีรู: ผุดทันที คุกว้างช้า ๆ ตลอดสโลว์ → กินออกทั้งเม็ด */
+          const hole = size * (0.19 * outBack(lin(g, 0, 110), 2.4) + 0.035 * lin(g, 0, 3200) + 0.42 * eat);
+          const shove = size * (0.16 * outCubic(g / 90) - 0.07 * outCubic((g - 90) / 500));
+          const jit = size * 0.05 * Math.exp(-g / 220) + size * 0.012;
+          const qx = px + Math.cos(h.dir) * shove + Math.sin(hr / 8) * jit;
+          const qy = py + Math.sin(h.dir) * shove + Math.cos(hr / 7) * jit;
+          /** ขอบรูหยัก */
+          const rim = (m: number) => {
+            c.beginPath();
+            for (let j = 0; j <= 18; j++) {
+              const a = (j / 18) * TAU;
+              const r1 = hole * m * (0.84 + 0.32 * rnd(j % 18, 21 + i));
+              const x1 = Math.cos(a) * r1 * 1.16;
+              const y1 = Math.sin(a) * r1;
+              if (j) c.lineTo(x1, y1);
+              else c.moveTo(x1, y1);
+            }
+          };
+          if (eat < 1) {
+            c.globalCompositeOperation = 'source-over';
+            c.globalAlpha = 1;
+            c.drawImage(img, qx - size / 2, qy - size / 2, size, size);
+            c.save();
+            c.translate(qx, qy);
+            c.rotate(h.dir);
+            // เจาะทะลุ: เห็นข้างหลังจริง
+            c.globalCompositeOperation = 'destination-out';
+            rim(1);
+            c.fill();
+            c.globalCompositeOperation = 'lighter';
+            const heat = 0.75 + 0.25 * Math.sin(hr / 55);
+            for (const [w, col, al] of [[0.17, '#ff8a1c', 0.35], [0.085, '#ffb63c', 0.7], [0.032, '#fff4cf', 1]] as const) {
+              c.globalAlpha = al * heat * (1 - eat);
+              c.strokeStyle = col;
+              c.lineWidth = size * w;
+              rim(1);
+              c.stroke();
+            }
+            // รอยร้าวสั้นจากขอบรู
+            for (let j = 0; j < 7; j++) {
+              const a = (j / 7) * TAU + rnd(j, 22 + i) * 0.7;
+              const e = mix(hole, size * 0.46, outCubic(g / 420) * (0.55 + 0.45 * rnd(j, 23)));
+              c.globalAlpha = 0.9 * (1 - eat);
+              c.strokeStyle = '#ffd98a';
+              c.lineWidth = size * 0.022;
+              c.beginPath();
+              c.moveTo(Math.cos(a) * hole, Math.sin(a) * hole);
+              c.lineTo(Math.cos(a + 0.13) * mix(hole, e, 0.55), Math.sin(a + 0.13) * mix(hole, e, 0.55));
+              c.lineTo(Math.cos(a) * e, Math.sin(a) * e);
+              c.stroke();
+            }
+            c.restore();
+          }
+          c.globalCompositeOperation = 'lighter';
+          // แสงรั่ว: ลำใหญ่ทะลุหน้า-หลังตามทางศร + ลำเล็กรอบรูหมุนช้า ๆ
+          const leak = outCubic(g / 260) * (1 - ease(b / 480));
+          for (let j = 0; j < (low ? 7 : 13); j++) {
+            const main = j < 2;
+            const a = main ? h.dir + j * Math.PI : (j / 11) * TAU + hr / 2600 + rnd(j, 24);
+            const len = size * (main ? 1.75 : 0.75 + 0.75 * rnd(j, 25)) * leak * (0.86 + 0.14 * Math.sin(hr / (70 + j * 9) + j));
+            const th = size * (main ? 0.5 : 0.17 + 0.12 * rnd(j, 26));
+            c.save();
+            c.translate(qx, qy);
+            c.rotate(a);
+            c.scale(-1, 1);
+            c.globalAlpha = clamp(leak * (main ? 0.95 : 0.7));
+            if (ray && len > 1) c.drawImage(ray, -len, -th / 2, len, th);
+            c.restore();
+          }
+          const gl = size * (0.75 + 0.25 * Math.sin(hr / 90)) * (1 + 0.7 * eat);
+          c.globalAlpha = 0.8 * leak;
+          c.drawImage(goldGlow, qx - gl / 2, qy - gl / 2, gl, gl);
+          const pop = Math.exp(-Math.max(0, g) / 80) + (burst >= 0 ? Math.exp(-b / 140) : 0);
+          const f = size * 2.6;
+          c.globalAlpha = Math.min(1, pop);
+          c.drawImage(white, qx - f / 2, qy - f / 2, f, f);
+          // ละอองดาว: หลุดเมื่อรูกินมาถึง แล้วปลิวไปตามทางศร · ระหว่างสโลว์หลุดทีละนิดจากขอบรู
+          for (let j = 0; j < (low ? 34 : 130); j++) {
+            const id = i * 211 + j;
+            const a = rnd(id, 31) * TAU;
+            const rho = Math.sqrt(rnd(id, 32)) * 0.48;
+            const drip = j % 5 === 0 && burst < 0;
+            const age = drip ? (hr + rnd(id, 33) * 900) % 900 : burst < 0 ? -1 : b - 620 * ease(rho / 0.5) * 0.75;
+            if (age <= 0) continue;
+            const life = drip ? 900 : 520 + 420 * rnd(id, 34);
+            const q = age / life;
+            if (q >= 1) continue;
+            const r1 = drip ? hole : rho * size;
+            const go = size * (drip ? 0.7 : 0.7 + 1.9 * rnd(id, 35)) * outCubic(q);
+            const sw = Math.sin(q * 5 + id) * size * 0.16;
+            const x1 = qx + Math.cos(a) * (r1 + go * 0.45) + Math.cos(h.dir) * go * 0.8 - Math.sin(h.dir) * sw;
+            const y1 = qy + Math.sin(a) * (r1 + go * 0.45) + Math.sin(h.dir) * go * 0.8 + Math.cos(h.dir) * sw;
+            const w = size * (0.1 + 0.16 * rnd(id, 36)) * (1 - 0.6 * q);
+            c.globalAlpha = clamp((1 - q) * 1.3) * (0.6 + 0.4 * Math.sin(age / 40 + j));
+            c.drawImage(j % 4 ? goldGlow : glow, x1 - w / 2, y1 - w / 2, w, w);
           }
           continue;
         }

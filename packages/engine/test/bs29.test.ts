@@ -395,6 +395,34 @@ describe('BS29 ขาว', () => {
     expect(s.players.p2.life.length).toBe(life - 1);
   });
 
+  for (const use of [true, false])
+    it(`รีแอคทีฟแบริเออร์ 2 ใบ: True - Consecutive Blade ทำลาย 2 ตัวพร้อมกัน = ไลฟ์ลดครั้งเดียว 2 เม็ด ถามครั้งเดียว (${use ? 'ทิ้ง = ลด 1' : 'ไม่ทิ้ง = ลด 2'})`, () => {
+      let s = setup();
+      const burning = put(s, 'p1', no('จักรพรรดิมังกรเซ็นโงคุ เบิร์นนิ่ง-โซลดราก้อน'), 5, true);
+      const foes = [put(s, 'p2', DARIU, 1), put(s, 'p2', DARIU, 1)];
+      const rbs = [card(s, 'p2', REACTIVE, 'hand'), card(s, 'p2', REACTIVE, 'hand')];
+      const life = s.players.p2.life.length;
+      s = act(s, { type: 'endMain', player: 'p1' });
+      s = act(s, { type: 'declareAttack', player: 'p1', attackerId: burning });
+      s = option(s, 'ส่ง Soul Core');
+      let asked = 0;
+      for (let i = 0; i < 40 && s.battle; i++) {
+        const c = s.choice;
+        if (!c) {
+          s = act(s, { type: 'passFlash', player: s.battle.flash!.priority });
+        } else if (c.kind === 'option' && c.options.some((o) => (typeof o === 'string' ? o : (o as { label: string }).label).includes('ทิ้ง รีแอคทีฟแบริเออร์'))) {
+          asked++;
+          s = option(s, use ? 'ทิ้ง รีแอคทีฟแบริเออร์' : 'ไม่ใช้');
+        } else if (c.kind === 'multiCard') s = choose(s, { cards: foes });
+        else if (c.kind === 'card') s = choose(s, c.candidates[0]!);
+        else s = choose(s, null);
+      }
+      expect(s.players.p2.trashCards).toEqual(expect.arrayContaining(foes));
+      expect(asked).toBe(1);
+      expect(s.players.p2.life.length).toBe(life - (use ? 1 : 2));
+      expect(s.players.p2.hand.filter((id) => rbs.includes(id)).length).toBe(use ? 1 : 2);
+    });
+
   it('เดลต้าแบริเออร์: ในเทิร์นนี้ไลฟ์ไม่กลายเป็น 0 จากเอฟเฟกต์ของคู่แข่ง', () => {
     let s = setup();
     const m = card(s, 'p2', DELTA, 'hand');

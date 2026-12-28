@@ -178,6 +178,12 @@ export function formatEvent(e: GameEvent, s: GameState): string | null {
     case 'soulFromTrash':
       return t('นำ Soul Core จากแทรชวางบน {name}', { name: name(e.cardId) });
     case 'lifeShield':
+      // ข้อความต้องบอกเงื่อนไขจริงของการ์ด (มัสเซิลวอลล์: เฉพาะตัวที่ฟื้นสภาพอยู่ · เดิมเขียน "คอสต์ 0 ขึ้นไป" = ผู้เล่นเข้าใจว่ากันทุกตัว)
+      if (e.refreshedOnly) return t('ในเทิร์นนี้ ไลฟ์ของ{player}ไม่ลดจากการโจมตีของสปิริตที่ฟื้นสภาพอยู่ (ตัวที่เสื่อมสภาพยังทำให้ไลฟ์ลด)', { player: playerLabel(e.player) });
+      if (e.braved) return t('ในเทิร์นนี้ ไลฟ์ของ{player}ไม่ลดจากการโจมตีของตัวที่รวมร่างกับเบรฟ', { player: playerLabel(e.player) });
+      if (e.costs) return t('ในเทิร์นนี้ ไลฟ์ของ{player}ไม่ลดจากการโจมตีของสปิริตคอสต์ {n}', { player: playerLabel(e.player), n: e.costs.join('/') });
+      if (e.maxAttackerCores !== undefined) return t('ในเทิร์นนี้ ไลฟ์ของ{player}ไม่ลดจากการโจมตีของตัวที่มีคอร์ไม่เกิน {n} เม็ด', { player: playerLabel(e.player), n: e.maxAttackerCores });
+      if (e.all) return t('ในเทิร์นนี้ ไลฟ์ของ{player}ไม่ลดจากการโจมตี', { player: playerLabel(e.player) });
       return e.maxCost !== undefined
         ? t('ในเทิร์นนี้ ไลฟ์ของ{player}ไม่ลดลงจากการโจมตีของสปิริตคอสต์ไม่เกิน {n}', { player: playerLabel(e.player), n: e.maxCost })
         : t('ในเทิร์นนี้ ไลฟ์ของ{player}ไม่ได้รับความเสียหายจากการโจมตีของสปิริตคอสต์ {n} ขึ้นไป', { player: playerLabel(e.player), n: String(e.minCost) });

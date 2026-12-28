@@ -380,6 +380,8 @@ export interface BattleBanSource {
 }
 
 export interface QueuedEffect {
+  /** ไลฟ์ลดเพราะตัวที่ต่อสู้อยู่ถูกทำลาย/สูญสลาย (lifeOnBattlerGone): หลายตัวพร้อมกันรวมเป็นครั้งเดียว */
+  battlerGoneLife?: true;
   /** ค่า leftField ของการ์ดต้นเหตุตอนเอฟเฟกต์นี้ถูกตั้ง (atBattleEnd) · ไม่ตรงกับตอนนี้ = การ์ดออกจากสนามแล้วกลับมาใหม่ ("สปิริตนี้" ไม่ใช่ใบนี้แล้ว) */
   selfLeft?: number;
   controller: PlayerId;
@@ -1154,7 +1156,7 @@ export type GameEvent =
   /** นำ Soul Core จากแทรชมาวางบนการ์ดนี้ (โอเทนตะ) */
   | { type: 'soulFromTrash'; cardId: string }
   /** ในเทิร์นนี้ ไลฟ์ไม่ได้รับความเสียหายจากการโจมตีของสปิริตคอสต์ตั้งแต่ minCost (ลิมิเต็ดบาเรีย) */
-  | { type: 'lifeShield'; player: PlayerId; minCost: number; maxCost?: number }
+  | { type: 'lifeShield'; player: PlayerId; minCost: number; maxCost?: number; /** เฉพาะตัวที่ฟื้นสภาพอยู่ (มัสเซิลวอลล์) */ refreshedOnly?: true; /** เฉพาะตัวที่รวมร่าง */ braved?: true; /** เฉพาะคอสต์เหล่านี้ */ costs?: number[]; /** เฉพาะตัวที่มีคอร์ไม่เกิน N */ maxAttackerCores?: number; /** ทุกการโจมตี */ all?: true }
   /** สปิริตนี้ต้องโจมตีมาที่ holder เป็นใบแรกของสเต็ป (อิจิโกะฮิโทฟุริ) */
   | { type: 'forcedAttack'; cardId: string; holderId: string }
   /** สปิริตของ player ตกเป็นเป้า: เปิดให้ใช้ Kagemusha */

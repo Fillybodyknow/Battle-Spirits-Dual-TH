@@ -10,7 +10,7 @@
  * - ภาษาเก็บต่อเครื่อง (`bs-lang`) ไม่ซิงก์บัญชี: หน้าไตเติลก่อนล็อกอินต้องรู้ภาษาแล้ว · ค่าเริ่มต้น = ไทย
  */
 import { EN } from './en';
-import { RUNTIME_EXACT, RUNTIME_PATTERNS } from './en/runtime';
+import { RUNTIME_EXACT, RUNTIME_PATTERNS, spiritOnlyPrompt } from './en/runtime';
 import { replaceCardNames } from './cards';
 
 export type Lang = 'th' | 'en';
@@ -76,12 +76,20 @@ export function tr(th: string): string {
 }
 
 function trRaw(th: string): string {
+  const hit = lookup(th);
+  if (hit !== undefined) return hit;
+  const spirits = spiritOnlyPrompt(th, lookup);
+  if (spirits !== undefined) return spirits;
+  warnMissing(th);
+  return th;
+}
+
+function lookup(th: string): string | undefined {
   const exact = RUNTIME_EXACT[th] ?? EN[th];
   if (exact !== undefined) return exact;
   for (const [re, to] of RUNTIME_PATTERNS) {
     const m = re.exec(th);
     if (m) return typeof to === 'string' ? fill(to, m.groups) : to(m);
   }
-  warnMissing(th);
-  return th;
+  return undefined;
 }

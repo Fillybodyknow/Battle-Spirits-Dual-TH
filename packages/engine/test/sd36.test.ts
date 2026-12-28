@@ -205,12 +205,34 @@ describe('SD36 (Starter Deck เทพผู้ชั่วร้าย · อ�
       if (c.kind === 'option') s = choose(s, Math.max(0, c.options.findIndex((o) => o.startsWith('เปิด'))));
       else if (c.kind === 'card' || c.kind === 'multiCard') {
         seen.push([...c.candidates]);
+        expect(c.prompt).not.toContain('อัลติเมท'); // คำถามต้องไม่ชวนให้เข้าใจว่าเลือกอัลติเมทได้ (86.16.4)
         s = choose(s, c.kind === 'card' ? c.candidates[0]! : { cards: [c.candidates[0]!] });
       } else break; // วางคอร์อัญเชิญเมทาริเฟล = ทำลายจบแล้ว
     }
     expect(seen.flat()).not.toContain(ult);
     expect(s.players.p1.field).toContain(ult);
     expect(s.players.p1.field).not.toContain(spirit);
+  });
+
+  it('เมทาริเฟล ที่ฮิกันสั่งใช้ด้วย Catalyze: เลือกอัลติเมทของคู่แข่งได้ด้วย (ผู้เล่นรายงาน 86.16.4)', () => {
+    let s = setup();
+    const higan = put(s, 'p1', no('มือปืนผู้ชี้นำ ฮิกัน'), 3, true);
+    const spirit = put(s, 'p2', DARIU, 1);
+    const ult = put(s, 'p2', no('อัลติเมท ซันเด-มิลเลียน'), 1);
+    const burst = card(s, 'p1', no('เคานต์เปลือกแข็ง เมทาริเฟล'), 'hand');
+    s.players.p1.hand = s.players.p1.hand.filter((c) => c !== burst);
+    s.players.p1.burst = burst;
+    s = act(s, { type: 'endMain', player: 'p1' });
+    s = act(s, { type: 'declareAttack', player: 'p1', attackerId: higan });
+    s = option(s, 'ส่ง (โซลคอร์) ลงแทรช');
+    for (let i = 0; i < 5 && s.choice && s.choice.kind !== 'multiCard'; i++) s = s.choice.kind === 'card' ? choose(s, s.choice.candidates[0]!) : option(s, '');
+    const c = s.choice!;
+    if (c.kind !== 'multiCard') throw new Error(`ไม่ใช่การเลือกเป้า: ${c.kind} ${c.prompt}`);
+    expect([...c.candidates].sort()).toEqual([spirit, ult].sort());
+    expect(c.prompt).toContain('สปิริต/อัลติเมท');
+    s = choose(s, { cards: [ult, spirit] });
+    expect(s.players.p2.field).not.toContain(ult);
+    expect(s.players.p2.field).not.toContain(spirit);
   });
 
   it('อีวิลดรอว์: จ่ายด้วยโซลคอร์ = จั่ว 2 + ทำลายสปิริต BP ไม่เกิน 4000', () => {

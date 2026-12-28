@@ -3,6 +3,7 @@ import { isXRare, rarityOf, type CardDef } from '@bs/cards';
 import type { SymbolColor } from '@bs/cards';
 import { browserKind, useInstall } from '../pwa';
 import { VersionBadge } from '../components/Updates';
+import { OnlineCount } from '../components/OnlineCount';
 import { CHANGELOG } from '../changelog';
 import { SettingsDialog } from '../components/SettingsDialog';
 import { Icon } from '../components/Icon';
@@ -608,6 +609,7 @@ export function Home() {
             title={onlineAvailable ? t('● เซิร์ฟเวอร์พร้อม') : t('○ ออฟไลน์')}
             className={`h-2 w-2 shrink-0 rounded-full ${onlineAvailable ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]' : 'bg-slate-500'}`}
           />
+          <OnlineCount className="ml-2 mr-1" />
           <VersionBadge compact />
           <span className="mx-1.5 h-6 w-px bg-gradient-to-b from-transparent via-white/25 to-transparent" />
           <BarTip label="Discord">

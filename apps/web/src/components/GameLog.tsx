@@ -36,7 +36,7 @@ interface Card {
   /** การ์ดที่เปิดให้เห็นในกลุ่มนี้ (หยิบขึ้นมือแล้วแสดงหน้าได้) */
   revealed: Set<string>;
 }
-type Row = Card | { kind: 'turn'; id: number; text: string } | { kind: 'line'; id: number; text: string };
+type Row = Card | { kind: 'turn'; id: number; text: string } | { kind: 'line'; id: number; text: string; cards?: (string | null)[] };
 
 /** การ์ดของ owner ที่คนดูจอนี้ไม่ควรเห็น (มือ/จั่ว): ออนไลน์ / บอท / รีเพลย์ · เล่นเครื่องเดียว = เห็นหมด */
 function secretFor(st: ReturnType<typeof useGame.getState>, owner: PlayerId): boolean {
@@ -56,6 +56,7 @@ function effectLines(log: GameEvent[], at: number, cardId: string, source: numbe
   for (let i = at; i >= Math.max(0, at - 12); i--) {
     const e = log[i]!;
     if (e.type === 'burstActivated' && e.cardId === cardId) return idx((x) => x.timing === 'burst');
+    if (e.type === 'accelUsed' && e.cardId === cardId) return idx((x) => /Accel/.test(x.keyword ?? ''));
     if (e.type === 'magicUsed' && e.cardId === cardId) {
       const t = idx((x) => x.timing === e.timing);
       return t.length ? t : idx((x) => x.timing !== 'burst');
@@ -83,7 +84,7 @@ export function buildRows(state: GameState, secret: (owner: PlayerId) => boolean
     const target = into ?? cur ?? battle;
     if (!target) {
       // ไม่มีบัตรรองรับ: บรรทัดเล็ก
-      rows.push({ kind: 'line', id: id++, text: label + (after ? ` ${after}` : '') });
+      rows.push({ kind: 'line', id: id++, text: label + (after ? ` ${after}` : ''), ...(cards.length ? { cards: [...cards] } : {}) });
       return;
     }
     const last = target.items[target.items.length - 1];
@@ -117,7 +118,8 @@ export function buildRows(state: GameState, secret: (owner: PlayerId) => boolean
         cur = null;
         break;
       case 'effectResolving': {
-        if (fresh() && cur!.cardId === e.cardId) {
+        // Accel: บัตร Accel มีแค่บรรทัดจ่ายคอสต์ = เอฟเฟกต์ของมันเอง ไม่แยกอีกบัตร
+        if ((fresh() || log[i - 1]?.type === 'accelUsed') && cur!.cardId === e.cardId) {
           cur!.lines = effectLines(log, i, e.cardId, e.source);
           break;
         }
@@ -136,6 +138,10 @@ export function buildRows(state: GameState, secret: (owner: PlayerId) => boolean
         }
         cur = newCard({ cardId: e.cardId, player: e.player, tag: e.timing === 'flash' ? 'Magic · Flash' : 'Magic', tagTone: 'magic', lines: effectLines(log, i, e.cardId, null) });
         add(cur, t('ใช้ Magic (จ่าย {n})', { n: e.paid }), 'mute', []);
+        break;
+      case 'accelUsed':
+        cur = newCard({ cardId: e.cardId, player: e.player, tag: 'Accel', tagTone: 'magic', lines: effectLines(log, i, e.cardId, null) });
+        add(cur, t('จ่ายคอสต์ {n}', { n: e.paid }), 'mute', []);
         break;
       case 'burstActivated':
         cur = newCard({ cardId: e.cardId, player: e.player, tag: 'Burst', tagTone: 'burst', lines: effectLines(log, i, e.cardId, null) });
@@ -159,6 +165,14 @@ export function buildRows(state: GameState, secret: (owner: PlayerId) => boolean
       case 'attackDeclared':
         cur = null;
         battle = newCard({ cardId: e.attackerId, player: owner(e.attackerId), tag: t('โจมตี'), tagTone: 'attack' });
+        // ภาษีโจมตี (No.26 แคพิทัลแคพิทัล ฯลฯ): engine จดเป็น staticApplied → coresMoved → attackDeclared ติดกัน
+        {
+          const paid = log[i - 1];
+          const src = log[i - 2];
+          if (paid?.type === 'coresMoved' && src?.type === 'staticApplied') {
+            add(battle, t('{player} ส่งคอร์รีเสิร์ฟ {n} เม็ดลงแทรชเพื่อโจมตี', { player: playerLabel(paid.player), n: paid.count }), 'info', [src.cardId]);
+          }
+        }
         break;
       case 'blockDeclared':
         cur = null;
@@ -395,7 +409,7 @@ function EventCard({ row }: { row: Card }) {
           {row.items.map((it) => (
             <li key={it.key} className="flex items-center gap-1.5">
               <span className="w-1 shrink-0 self-stretch rounded-full bg-white/15" />
-              <span className={`shrink-0 text-xs font-semibold ${TONE[it.tone]}`}>{it.label}</span>
+              <span className={`${it.cards.length > 0 ? 'max-w-[60%] shrink-0' : 'min-w-0'} text-xs font-semibold ${TONE[it.tone]}`}>{it.label}</span>
               {it.cards.length > 0 && (
                 <span className="flex min-w-0 flex-wrap gap-1">
                   {it.cards.slice(0, 8).map((c, k) => (
@@ -434,8 +448,11 @@ export function GameLog() {
       );
     else if (r.kind === 'line')
       list.push(
-        <li key={r.id} className="px-1 text-xs text-slate-400">
-          · {r.text}
+        <li key={r.id} className="flex flex-wrap items-center gap-1 px-1 text-xs text-slate-400">
+          <span>· {r.text}</span>
+          {r.cards?.slice(0, 8).map((c, k) => (
+            <Thumb key={k} cardId={c} />
+          ))}
         </li>,
       );
     else list.push(<EventCard key={r.id} row={r} />);

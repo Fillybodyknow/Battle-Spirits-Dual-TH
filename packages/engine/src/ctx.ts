@@ -405,7 +405,16 @@ function battleGoneEffects(ctx: Ctx, cardId: string): () => void {
       });
       return;
     }
-    if (!guardedLifeLoss(ctx, owner, amount, opponentOf(owner), to === 'trash' ? 'trash' : 'reserve', battle.attackerId) && !loseLife(ctx, owner, amount, opponentOf(owner), to)) queueLifeLostTriggers(ctx, owner, amount, battle.attackerId); // เอฟเฟกต์ ไม่ใช่การโจมตี (Q189)
+    // "ต่อจำนวนตัวที่ถูกทำลาย 1 ตัว ส่งคอร์ไลฟ์ 1 เม็ด" (เบิร์นนิ่ง-โซลดราก้อน): ถูกทำลายพร้อมกันหลายตัว = ไลฟ์ลดครั้งเดียวรวมกัน
+    // (รีแอคทีฟแบริเออร์ 1 ใบ = ลดเพียง 1 ทั้งก้อน ไม่ถามแยกทีละตัว · ผู้เล่นรายงาน 86.16.4)
+    const pending = ctx.s.queue.find((q) => q.battlerGoneLife && !q.started && q.sourceId === battle.attackerId);
+    const life = pending?.steps[0];
+    if (life?.do === 'opponentLifeToReserve') {
+      life.count += amount;
+      return;
+    }
+    if (guardedLifeLoss(ctx, owner, amount, opponentOf(owner), to === 'trash' ? 'trash' : 'reserve', battle.attackerId, true)) return;
+    if (!loseLife(ctx, owner, amount, opponentOf(owner), to)) queueLifeLostTriggers(ctx, owner, amount, battle.attackerId); // เอฟเฟกต์ ไม่ใช่การโจมตี (Q189)
   }
   };
 }

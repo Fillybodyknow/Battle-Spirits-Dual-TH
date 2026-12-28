@@ -1504,3 +1504,31 @@ describe('ผู้เล่นรายงาน 2026-12-27', () => {
     }
   });
 });
+
+describe('แอสเคลปิโอซ (REVIVAL): เบิร์สเลือกอัลติเมทของคู่แข่งได้ (โพสต์ 1586961892423897160)', () => {
+  it('สนามคู่แข่งมีแต่อัลติเมท ไลฟ์เราไม่เกิน 2: ถามเลือกเป้า แล้วคอร์ทั้งหมดไปวอยด์', () => {
+    let s = setup();
+    const ult = put(s, 'p1', no('บีทเทิลกอน'), 1);
+    const other = put(s, 'p1', no('อัลติเมท มุเก็นดราก้อน'), 1);
+    const mine = put(s, 'p2', DARIU, 1);
+    s.players.p2.life = s.players.p2.life.slice(0, 2);
+    const b = card(s, 'p2', no('เทพจักรพรรดิราชันอสรพิษ แอสเคลปิโอซ (REVIVAL)'), 'hand');
+    s.players.p2.hand = s.players.p2.hand.filter((c) => c !== b);
+    s.players.p2.burst = b;
+    s = passFlashes(attack(s, ult));
+    s = passFlashes(act(s, { type: 'declareBlock', player: 'p2', blockerId: mine }));
+    s = choose(s, (s.choice as { options: string[] }).options.indexOf('เปิด Burst'));
+    expect(s.choice?.kind).toBe('card');
+    expect((s.choice as { candidates: string[] }).candidates).toEqual(expect.arrayContaining([ult, other]));
+    s = choose(s, other);
+    expect(s.players.p1.field).not.toContain(other);
+    expect(s.choice).toMatchObject({ kind: 'placeCores', cardId: b });
+  });
+});
+
+describe('สคริปต์การ์ดจับคู่กับบรรทัดเอฟเฟกต์ถูกบรรทัด', () => {
+  it('ความสามารถเบิร์สอยู่ช่องเดียวกับบรรทัด Burst ทุกใบ (สลับช่อง = ถูกอ่านด้วยข้อความบรรทัดอื่น)', () => {
+    const wrong = db.all().filter((c) => (c.abilities ?? []).some((a) => a.kind === 'burst' && (c.effects as { timing?: string }[])[(a as { source?: number }).source ?? -1]?.timing !== 'burst'));
+    expect(wrong.map((c) => `${c.cardNo} ${c.name}`)).toEqual([]);
+  });
+});

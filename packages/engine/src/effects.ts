@@ -659,10 +659,10 @@ function selfOf(ctx: Ctx, item: QueuedEffect): string {
  * มีเอฟเฟกต์ทิ้งเด็คแทนการเสียไลฟ์ = เลื่อนเป็นเอฟเฟกต์ "ส่งคอร์ไลฟ์คู่แข่ง" เข้าคิว (ถามเจ้าของไลฟ์ใน step opponentLifeToReserve) แล้วคืน true
  * ไม่มี = คืน false (ผู้เรียกลดไลฟ์ตามปกติ)
  */
-export function guardedLifeLoss(ctx: Ctx, player: PlayerId, amount: number, winner: PlayerId, to: 'reserve' | 'trash', bySource?: string): boolean {
+export function guardedLifeLoss(ctx: Ctx, player: PlayerId, amount: number, winner: PlayerId, to: 'reserve' | 'trash', bySource?: string, battlerGone = false): boolean {
   const { s, db } = ctx;
   if (amount <= 0 || winner === player || s.players[player].life.length === 0 || (!lifeMillGuardSource(s, db, player) && lifeOutsideGuardCards(s, db, player).length === 0 && lifeHandGuardCards(s, db, player).length === 0)) return false;
-  const item: QueuedEffect = { controller: winner, sourceId: bySource ?? s.battle?.attackerId ?? '', steps: [{ do: 'opponentLifeToReserve', count: amount, to }], paidWithSoul: false, trashWhenDone: false, announce: false };
+  const item: QueuedEffect = { controller: winner, sourceId: bySource ?? s.battle?.attackerId ?? '', steps: [{ do: 'opponentLifeToReserve', count: amount, to }], paidWithSoul: false, trashWhenDone: false, announce: false, ...(battlerGone ? { battlerGoneLife: true as const } : {}) };
   if (s.queue[0]?.started) queueRightAfterCurrent(ctx, () => enqueue(ctx, item));
   else enqueue(ctx, item);
   return true;
@@ -2467,6 +2467,14 @@ function ask(ctx: Ctx, item: QueuedEffect, choice: DistributiveOmit<PendingChoic
       choice = choice.kind === 'multiCard' ? { ...choice, candidates: kept, count: Math.min(choice.count, kept.length) } : { ...choice, candidates: kept };
     }
   }
+  // ข้อความการ์ดพูดถึงแค่สปิริต = คำถามต้องไม่ชวนให้เข้าใจว่าเลือกอัลติเมทได้ (ผู้เล่นรายงาน 86.16.4: เมทาริเฟล)
+  if ((choice.kind === 'card' || choice.kind === 'multiCard') && choice.prompt.includes('สปิริต/อัลติเมท')) {
+    const types = ('step' in choice ? (choice.step as { filter?: { types?: string[] } }).filter?.types : undefined) ?? [];
+    const only = !types.includes('ultimate') && (types.includes('spirit') || itemSpiritsOnly(ctx, item));
+    if (only && !choice.candidates.some((id) => ctx.s.cards[id] && ctx.db.get(ctx.s.cards[id]!.cardNo).type === 'ultimate')) {
+      choice = { ...choice, prompt: choice.prompt.split('สปิริต/อัลติเมท').join('สปิริต') };
+    }
+  }
   // Kagemusha: การเลือกครั้งถัดไปของเอฟเฟกต์นี้ต้องเล็งการ์ด Kagemusha ที่อัญเชิญมา (ไม่อัญเชิญ = เป้าเดิม)
   const onField = (id: string) => PLAYERS.some((p) => ctx.s.players[p].field.includes(id));
   if (item.kageForce && choice.kind === 'card' && (player === item.controller || ownerPicksTarget(choice, player, item))) {
@@ -2676,6 +2684,10 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     const by = f0.types?.includes('spirit') && !f0.types.includes('ultimate') ? oppUltimatesTargetable(ctx, item, step.do) : null;
     // ultBy: การ์ดที่ทำให้เล็งอัลติเมทได้ (ขึ้นป้ายเอฟเฟกต์ถาวรตอนเลือกอัลติเมทจริง · applyCardPick)
     if (by) step = { ...step, filter: { ...f0, types: [...(f0.types ?? []), 'ultimate'] }, ultBy: by } as unknown as Step;
+  } else if (KAGE_STEPS.has(step.do) && itemSpiritsOnly(ctx, item)) {
+    // สคริปต์ไม่ได้ระบุประเภท (สปิริตเพราะ spiritsOnly เช่น เมทาริเฟล "ทำลายสปิริต…BP รวม"): spiritLike ด้านล่างรับอัลติเมทเมื่อมี ultBy (ผู้เล่นรายงาน 86.16.4)
+    const by = oppUltimatesTargetable(ctx, item, step.do);
+    if (by) step = { ...step, ultBy: by } as unknown as Step;
   }
   if (s.mode === '2v2') {
     if (step.do === 'oppSeat') {
@@ -2884,7 +2896,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
   // อัลติเมทไม่ใช่สปิริต: บรรทัดเอฟเฟกต์ที่ไม่พูดถึงอัลติเมท "สปิริต" = สปิริต + เบรฟ (การ์ดนี้เองยังนับ เช่น "อัลติเมทนี้")
   // ตัวกรองของ step ที่ระบุ 'ultimate' เอง ("สปิริต/อัลติเมท" ในบรรทัดที่มีสปิริตเดี่ยว ๆ ด้วย) = รวมอัลติเมท
   const stepTypes = (step as { filter?: { types?: string[] } }).filter?.types;
-  const spiritsOnly = !stepTypes?.includes('ultimate') && itemSpiritsOnly(ctx, item);
+  const spiritsOnly = !stepTypes?.includes('ultimate') && !(step as { ultBy?: StaticSource }).ultBy && itemSpiritsOnly(ctx, item);
   const spiritLike = (id: string) => {
     const d = db.get(s.cards[id]!.cardNo);
     return isSpiritCard(s, db, id) && !(spiritsOnly && d.type === 'ultimate' && id !== self);
@@ -8684,7 +8696,17 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         ...(s.lifeShields ?? []).filter((l) => l.turn === s.turn),
         { player: me, minCost: step.minCost ?? 0, turn: s.turn, ...(step.maxCost !== undefined ? { maxCost: step.maxCost } : {}), ...(step.spiritsOnly ? { spiritsOnly: true as const } : {}), ...(step.braved ? { braved: true as const } : {}), ...(step.costs ? { costs: step.costs } : {}), ...(step.refreshedOnly ? { refreshedOnly: true as const } : {}), ...(step.all ? { all: true as const } : {}), ...(step.maxAttackerCores !== undefined ? { maxAttackerCores: step.maxAttackerCores } : {}) },
       ];
-      emit(ctx, { type: 'lifeShield', player: me, minCost: step.minCost ?? 0, ...(step.maxCost !== undefined ? { maxCost: step.maxCost } : {}) });
+      emit(ctx, {
+        type: 'lifeShield',
+        player: me,
+        minCost: step.minCost ?? 0,
+        ...(step.maxCost !== undefined ? { maxCost: step.maxCost } : {}),
+        ...(step.refreshedOnly ? { refreshedOnly: true as const } : {}),
+        ...(step.braved ? { braved: true as const } : {}),
+        ...(step.costs ? { costs: [...step.costs] } : {}),
+        ...(step.maxAttackerCores !== undefined ? { maxAttackerCores: step.maxAttackerCores } : {}),
+        ...(step.all ? { all: true as const } : {}),
+      });
       return;
 
     case 'kageSet': {

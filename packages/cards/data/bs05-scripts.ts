@@ -286,7 +286,7 @@ export const BS05_SCRIPTS: Record<string, CardScript> = {
     },
   ],
   'ดาบสวรรค์แห่งจินตนาการ ทไวไลท์-แฟนตาเซีย': [
-    { kind: 'trigger', on: 'summon', levels: [1], steps: [may('นำคอร์รีเสิร์ฟ 1 เม็ดไปวางไลฟ์', [{ do: 'reserveToLife', count: 1 }], { lifeAtMost: 5 })] },
+    { kind: 'trigger', on: 'summon', levels: [1], steps: [may('นำคอร์รีเสิร์ฟ 1 เม็ดไปวางไลฟ์', [{ do: 'reserveToLife', count: 1 }], { all: [{ lifeAtMost: 5 }, { reserveAtLeast: 1, normalOnly: true }] })] },
     [
       { kind: 'trigger', on: 'blocked', granted: true, levels: [], blocker: { types: SPIRIT }, steps: [{ do: 'refreshSelf' }] },
       { kind: 'trigger', on: 'unblocked', granted: true, levels: [], steps: [{ do: 'gainLifeFromVoid', count: 1 }] },

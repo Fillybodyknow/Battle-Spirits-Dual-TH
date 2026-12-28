@@ -601,4 +601,5 @@ export const MENUS: Record<string, string> = {
   "จับคู่ตามแรงก์ · 1VS1 · ซีซัน 2 เดือน": "Rank-based matchmaking · 1VS1 · 2-month seasons",
   "อันดับ Top 100 ของซีซัน": "Season Top 100",
   "ดวลจัดอันดับ": "Ranked duels",
+  "ออนไลน์ {n} คน": "{n} online",
 };

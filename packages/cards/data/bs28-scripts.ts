@@ -301,7 +301,7 @@ export const BS28_SCRIPTS: Record<string, CardScript> = {
   ครูเซเดอร์ดราก้อน: [accel('flash', 4, { purple: 2 }, [{ do: 'removeOpponentCores', count: 2, oneTarget: true, filter: { types: SPIRIT }, to: 'reserve' }])],
   มิสต์แบท: [
     // "หลังจากเอฟเฟกต์ Accel ของเราทำงาน" (accelDone) · ไม่แสดงผลซ้ำซ้อน
-    { kind: 'trigger', on: 'allyAccelResolved', levels: ALL2, noStack: true, steps: [may('นำคอร์ 1 เม็ดจากรีเสิร์ฟไปวางที่ไลฟ์เรา', [{ do: 'reserveToLife', count: 1 }], { reserveAtLeast: 1 })] },
+    { kind: 'trigger', on: 'allyAccelResolved', levels: ALL2, noStack: true, steps: [may('นำคอร์ 1 เม็ดจากรีเสิร์ฟไปวางที่ไลฟ์เรา', [{ do: 'reserveToLife', count: 1 }], { reserveAtLeast: 1, normalOnly: true })] },
   ],
   'อสูรงาม อาระ': [accel('flash', 3, { purple: 2 }, [draw(1)]), onSummon(ALL2, [{ do: 'draw', count: 1, per: { outsideCards: ACCEL_SPIRIT } }])],
   'ราชามังกรสิงห์มรณะ ริชาร์ดที่ 1': [

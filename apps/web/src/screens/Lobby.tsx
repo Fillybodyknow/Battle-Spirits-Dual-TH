@@ -60,6 +60,7 @@ import { AvatarImg } from '../components/AccountDialog';
 import { AddFriendButton, FriendsPanel } from '../components/Friends';
 import { askConfirm } from '../components/ConfirmDialog';
 import { CasualSearch } from '../components/CasualSearch';
+import { OnlineCount } from '../components/OnlineCount';
 import { isEn, t } from '../i18n';
 
 const LOBBY_DECK_KEY = 'bs-lobby-deck';
@@ -125,6 +126,7 @@ function TopBar({ title, sub, onBack }: { title: string; sub: string; onBack: ()
         <div className="text-[11px] tracking-[0.4em] text-sky-300">{sub}</div>
         <div className="text-2xl font-black text-white">{title}</div>
       </div>
+      <OnlineCount dot className="ml-auto" />
     </header>
   );
 }

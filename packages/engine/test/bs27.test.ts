@@ -2201,3 +2201,54 @@ describe('นักวิจัย อาร์เชีย "ไม่ถูก�
     expect(run2(true)).toBe(true);
   });
 });
+
+describe('ตัวปิดเอฟเฟกต์ที่เสียเอฟเฟกต์ไปแล้วในเทิร์นนี้ ปิดใบอื่นไม่ได้ (โพสต์ 1586977007970025566)', () => {
+  it('แจ็คโอแลนเทิร์นปิดโดจิ ห้ามงคล: [เมื่อสปิริตนี้ถูกอัญเชิญ] ของเราทำงานในเทิร์นนั้น · เทิร์นถัดไปโดจิกลับมา', async () => {
+    const { effectsNegated, negatedBy } = await import('../src/rules');
+    let s = setup();
+    const jack = put(s, 'p1', no('แจ็คโอแลนเทิร์น'), 2);
+    const doji = put(s, 'p2', no('โดจิ ห้ามงคล'), 1);
+    const before = structuredClone(s);
+    s = resolve(act(s, { type: 'activate', player: 'p1', cardId: jack, source: 2 }), [doji]);
+    expect(effectsNegated(s, db, doji)).toBe(true);
+    const ringo = card(s, 'p1', no('ฟรุตเซล ริงโกสตาร์'), 'hand');
+    s = summon(s, ringo);
+    expect(effectsNegated(s, db, ringo)).toBe(false);
+    expect(negatedBy(s, db, ringo)).toBeNull();
+    expect(s.choice).not.toBeNull(); // Mealtiply ถามเปิดการ์ด
+    const later = structuredClone(s);
+    later.choice = null;
+    later.turn += 1;
+    expect(effectsNegated(later, db, ringo)).toBe(true);
+    // ไม่ได้ปิดโดจิ = ห้ามตามเดิม
+    const r2 = card(before, 'p1', no('ฟรุตเซล ริงโกสตาร์'), 'hand');
+    const t = summon(before, r2);
+    expect(t.choice).toBeNull();
+    expect(effectsNegated(t, db, r2)).toBe(true);
+  });
+
+  it('เมียวโอดาบแดง / เอลชา / แอปเปิลกู้ด / ตัวปิดเน็กซัส: ตัวปิดเสียเอฟเฟกต์ = ไม่ปิดใบอื่นแล้ว', async () => {
+    const { effectsNegated } = await import('../src/rules');
+    for (const kind of ['negateOpponentEffects', 'negateUnderOppAttackStep', 'negateOpponentSpirits', 'negateOpponentNexus'] as const) {
+      const srcs = db.all().filter((c) => c.abilities.some((a) => a.kind === kind));
+      expect(srcs.length).toBeGreaterThan(0);
+      let checked = 0;
+      for (const src of srcs)
+        for (const phase of ['main', 'attack'] as const)
+          for (const turnPlayer of ['p1', 'p2'] as const) {
+            const s = setup();
+            s.phase = phase;
+            s.turnPlayer = turnPlayer;
+            const x = put(s, 'p1', src.cardNo, 6, true);
+            const foes = [put(s, 'p2', DARIU, 1), put(s, 'p2', no('แจ็คโอแลนเทิร์น'), 1), put(s, 'p2', no('No.14 ก็อดแอปเปิลริเวอร์'), 0)];
+            s.cards[foes[0]!]!.under = [s.players.p2.deck.shift()!, s.players.p2.deck.shift()!];
+            const hit = foes.filter((f) => effectsNegated(s, db, f));
+            if (!hit.length) continue;
+            checked++;
+            s.negatedCards = [{ cardId: x, turn: s.turn }];
+            for (const f of hit) expect(effectsNegated(s, db, f), `${kind} ${src.name}`).toBe(false);
+          }
+      expect(checked, kind).toBeGreaterThan(0);
+    }
+  });
+});

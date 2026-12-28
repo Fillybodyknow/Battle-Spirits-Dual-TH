@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { RUNTIME_EXACT, translateRuntime } from './en/runtime';
+import { RUNTIME_EXACT, spiritOnlyPrompt, translateRuntime } from './en/runtime';
 
 const ROOT = join(__dirname, '../../../..');
 const THAI = /[\u0E00-\u0E7F]/;
@@ -67,5 +67,12 @@ describe('runtime i18n', () => {
   it('ข้อความที่ไม่รู้จักไม่ถูกแปลผิด', () => {
     expect(translateRuntime('ข้อความที่ไม่มีในระบบ')).toBeUndefined();
     expect(translateRuntime('ไม่รู้จัก: ไม่รู้จักเหมือนกัน')).toBe('ไม่รู้จัก: ไม่รู้จักเหมือนกัน');
+  });
+});
+
+describe('คำถามที่เลือกได้แค่สปิริต (engine ตัด "/อัลติเมท")', () => {
+  it('ใช้คำแปลของข้อความเต็มแล้วตัด Ultimate ออก', () => {
+    const find = (s: string) => translateRuntime(s) ?? undefined;
+    expect(spiritOnlyPrompt('เลือกสปิริตของคู่แข่งที่จะทำลาย (BP รวมไม่เกิน 20,000)', find)).toBe('Choose opposing Spirits to destroy (total BP 20,000 or less)');
   });
 });

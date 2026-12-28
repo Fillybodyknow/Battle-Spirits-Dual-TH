@@ -248,6 +248,20 @@ describe('Booster Set 05', () => {
     expect(blockersFor(t, db, 'p2')).toEqual([]);
   });
 
+  it('ทไวไลท์-แฟนตาเซีย ถูกอัญเชิญ: รีเสิร์ฟเหลือแต่โซลคอร์ = ไม่ถาม (โซลคอร์วางไลฟ์ด้วยเอฟเฟกต์ทั่วไปไม่ได้ · Q519)', () => {
+    for (const extra of [0, 1]) {
+      let s = setup();
+      const id = inHand(s, 'p1', no('ดาบสวรรค์แห่งจินตนาการ ทไวไลท์-แฟนตาเซีย'));
+      const cost = payableCost(s, db, 'p1', db.get(no('ดาบสวรรค์แห่งจินตนาการ ทไวไลท์-แฟนตาเซีย')));
+      const soul = s.players.p1.reserve.find((c) => s.cores[c]!.isSoul)!;
+      const normal = normalCores(s);
+      s.players.p1.reserve = [soul, ...normal.slice(0, cost + 1 + extra)];
+      s.players.p1.life = s.players.p1.life.slice(0, 5);
+      s = act(s, { type: 'summon', player: 'p1', cardId: id, payment: normal.slice(0, cost), placement: normal.slice(cost, cost + 1) });
+      expect(!!s.choice).toBe(extra === 1);
+    }
+  });
+
   it('ทไวไลท์-แฟนตาเซีย: ไม่ถูกป้องกัน → คอร์วอยด์วางไลฟ์เรา', () => {
     let s = setup();
     const host = put(s, 'p1', no('แม่ทัพโยวไค คาฉะเนโกะ-อิคุสะ'), 1);

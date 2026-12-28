@@ -594,6 +594,26 @@ const SCENARIOS: Record<string, { title: string; fixedView?: boolean; setup: Set
       }
     },
   },
+  sagittopierce: {
+    title: 'ท่าปิดเกมด้วยเอฟเฟกต์ ซาจิตโต้ REVIVAL: ศรทะลวงดารา ทั้งสองมุม (มุมมองล็อกฝั่งผู้เล่น 1)',
+    fixedView: true,
+    setup: (s, put, hand) => {
+      // โจมตีด้วยซาจิตโต้ → เลือก "ทำลาย…" → เลือกเป้า = ฉาก · จบเทิร์นแล้วให้ผู้เล่น 2 ทำแบบเดียวกัน = มุมคู่แข่ง
+      for (const p of ['p1', 'p2'] as const) {
+        const a = put(p, 'เทพอัศวินมังกรแสง ซาจิตโต้-อพอลโลดราก้อน (REVIVAL)', 3);
+        const left = put(p, 'สุดยอด-เทพมารอัคคี', 0);
+        const right = put(p, 'เทพมารระเบิด', 0);
+        s.players[p].field = s.players[p].field.filter((x) => x !== left && x !== right);
+        s.cards[left]!.imagine = { left: a };
+        s.cards[right]!.imagine = { right: a };
+        s.cards[a]!.braves.push(left, right);
+        put(p, 'ขุนพลมังกรป่าเถื่อน ฮะกุนดราก้อน', 1);
+        put(p, FILLER, 1);
+        lifeTo(s, p, 1);
+        for (let i = 0; i < 3; i++) hand(p, FILLER);
+      }
+    },
+  },
   sagitto3: {
     title: 'ลองท่าปิดเกม ซาจิตโต้ ตอนไลฟ์เหลือ 3 ทั้งสองมุม (มุมมองล็อกฝั่งผู้เล่น 1)',
     fixedView: true,

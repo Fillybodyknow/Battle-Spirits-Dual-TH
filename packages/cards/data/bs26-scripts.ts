@@ -714,7 +714,7 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
         {
           do: 'chooseOne',
           options: [
-            { label: 'นำคอร์จากรีเสิร์ฟ 1 เม็ดวางที่ไลฟ์', if: { reserveAtLeast: 1 }, steps: [{ do: 'reserveToLife', count: 1 }] },
+            { label: 'นำคอร์จากรีเสิร์ฟ 1 เม็ดวางที่ไลฟ์', if: { reserveAtLeast: 1, normalOnly: true }, steps: [{ do: 'reserveToLife', count: 1 }] },
             { label: 'นำคอร์จากสปิริตของเรา 1 เม็ดวางที่ไลฟ์', if: { allyHas: { types: SPIRIT, minNormalCores: 1 } }, steps: [{ do: 'allyCoreToLife', filter: { types: SPIRIT } }] },
             { label: 'ไม่นำคอร์วางที่ไลฟ์', steps: [] },
           ],
@@ -733,7 +733,7 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
   // BS35-C081
   ซากโบราณสถานคิทเช่นเฮนจ์: [
     { kind: 'staticBp', levels: ALL2, scope: { ownFamily: GANDHARVA }, amount: 2000 },
-    { kind: 'trigger', on: 'allyBurstSet', levels: L2, mainStepOnly: true, ownTurnOnly: true, steps: [may('นำคอร์จากรีเสิร์ฟ 1 เม็ดวางที่ไลฟ์', [{ do: 'reserveToLife', count: 1 }], { reserveAtLeast: 1 })] },
+    { kind: 'trigger', on: 'allyBurstSet', levels: L2, mainStepOnly: true, ownTurnOnly: true, steps: [may('นำคอร์จากรีเสิร์ฟ 1 เม็ดวางที่ไลฟ์', [{ do: 'reserveToLife', count: 1 }], { reserveAtLeast: 1, normalOnly: true })] },
   ],
   // BS35-C082
   'No.19 เมาท์เทนแพร์': [

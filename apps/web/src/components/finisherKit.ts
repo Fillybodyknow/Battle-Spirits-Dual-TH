@@ -3,6 +3,7 @@
  * ภาพบน canvas ของทุกฉากต้องเป็นฟังก์ชันของเวลาในแอนิเมชันการ์ด (FINAL BLOW ทำให้ช้าลง = ฉากช้าตามพอดี) · ห้าม shadowBlur บน canvas เต็มจอ
  */
 import type { ReactNode } from 'react';
+import type { FinisherId } from '../finishers';
 
 export interface FinisherHit {
   x: number;
@@ -17,6 +18,7 @@ export interface FinisherHit {
 }
 
 export interface FinisherProps {
+  id: FinisherId;
   /** ช่องของการ์ดบนสนาม (กลาง) + ขนาดตั้งตรง */
   cx: number;
   cy: number;
@@ -35,6 +37,8 @@ export interface FinisherProps {
   hits?: number;
   /** แสดงการ์ดบนสนามจนถึงคิว */
   hidden: boolean;
+  /** ศรทะลวงดารา: การ์ดที่ศรเจาะก่อนถึงไลฟ์ (ช่องเดิมบนสนาม · ขนาดตั้งตรง · flip = กลับหัว (การ์ดฝั่งตรงข้ามของจอ)) */
+  victim?: { cx: number; cy: number; w: number; h: number; lying: boolean; img?: string; flip: boolean; face: ReactNode };
   onStart: (hit: FinisherHit) => void;
   onSwap: () => void;
   onDone: () => void;

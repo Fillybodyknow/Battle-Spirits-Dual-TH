@@ -11,7 +11,7 @@ import { useGame } from '../store';
 import { lastInputWasTouch } from '../touch';
 import { Core } from './Core';
 
-export function CorePicker({ cores, anchor, onClose }: { cores: string[]; anchor: HTMLElement; onClose: () => void }) {
+export function CorePicker({ cores, anchor, title = 'Reserve', onClose }: { cores: string[]; anchor: HTMLElement; /** ชื่อที่หัวแผง (การ์ดบนสนาม = ชื่อการ์ด) */ title?: string; onClose: () => void }) {
   const all = useGame((s) => s.state.cores);
   const dragging = useGame((s) => !!s.dragging);
   const picked = useGame((s) => cores.filter((c) => s.selectedCores.includes(c) || !!s.playCores?.marks[c]).length);
@@ -35,12 +35,12 @@ export function CorePicker({ cores, anchor, onClose }: { cores: string[]; anchor
     const fit = (left: number, top: number) => ({ left: Math.max(8, Math.min(window.innerWidth - w - 8, left)), top: Math.max(8, Math.min(window.innerHeight - h - 8, top)) });
     const at = fit(mine.left, floor - 6 - h);
     // จอเล็ก: ทับแผงเล่นการ์ด/แผงอัญเชิญ (ปุ่มยืนยัน) = ไปอยู่ข้างช่อง Reserve แทน
-    const hit = [...document.querySelectorAll('[data-tutorial="play-panel"], [data-summon-panel]')].some((x) => {
-      const r = x.getBoundingClientRect();
-      return r.width > 0 && r.left < at.left + w && r.right > at.left && r.top < at.top + h && r.bottom > at.top;
-    });
+    const panels = [...document.querySelectorAll('[data-tutorial="play-panel"], [data-summon-panel]')].map((x) => x.getBoundingClientRect());
+    const hitAt = (p: { left: number; top: number }) => panels.some((r) => r.width > 0 && r.left < p.left + w && r.right > p.left && r.top < p.top + h && r.bottom > p.top);
     const slot = anchor.getBoundingClientRect();
-    setPos(hit ? fit(slot.right + 8, slot.bottom - h) : at);
+    // การ์ดบนสนามอยู่กลางจอ: ข้างการ์ดอาจยังทับแผง (ปุ่มยืนยันโดนบัง) = ลองใต้การ์ด / ซ้าย / มุมล่างของสนามเรา
+    const spots = [at, fit(slot.right + 8, slot.bottom - h), fit(slot.left - w - 8, slot.bottom - h), fit(slot.left, slot.bottom + 8), fit(mine.left, mine.bottom - h), fit(mine.right - w, mine.bottom - h)];
+    setPos(spots.find((p) => !hitAt(p)) ?? spots[1]!);
   }, [anchor, cores.length, cell]);
 
   useLayoutEffect(() => {
@@ -61,8 +61,8 @@ export function CorePicker({ cores, anchor, onClose }: { cores: string[]; anchor
       onClick={(e) => e.stopPropagation()}
     >
       <div className="mb-2 flex items-center justify-between gap-3 text-slate-100" style={{ fontSize: Math.max(15, tap * 0.3) }}>
-        <span className="font-bold">
-          Reserve {picked > 0 ? t('· เลือก {n}/{all}', { n: picked, all: cores.length }) : cores.length}
+        <span className="max-w-[11em] truncate font-bold">
+          {title} {picked > 0 ? t('· เลือก {n}/{all}', { n: picked, all: cores.length }) : cores.length}
         </span>
         <button type="button" onClick={onClose} className="rounded-lg bg-slate-700 px-4 font-bold" style={{ minHeight: tap * 0.8 }}>
           {t('ปิด')}
