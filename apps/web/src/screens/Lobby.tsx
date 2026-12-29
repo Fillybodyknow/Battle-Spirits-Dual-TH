@@ -56,7 +56,7 @@ import { startVsBot } from '../bot/vsBot';
 import { casualHistory, getReplay, historyOf, oppDeckOf, type CasualRecord, type HistoryTab } from '../casualHistory';
 import { DeckDetail, openDeckAccessories } from './MyDeck';
 import { Modal } from '../components/Modal';
-import { Icon } from '../components/Icon';
+import { Icon, type IconName } from '../components/Icon';
 import { db, replayPlayable, startReplay } from '../store';
 import { BackButton, CardArt, deckColor, deckSize } from './shared';
 import { AvatarImg } from '../components/AccountDialog';
@@ -122,7 +122,7 @@ function useLobbyDeck(): [DeckId, (id: DeckId) => void] {
 // ---------------------------------------------------------------- ส่วนประกอบ
 
 /** หัวข้อหน้า (ปุ่มย้อนกลับ + ชื่อหน้า) */
-function TopBar({ title, sub, onBack }: { title: string; sub: string; onBack: () => void }) {
+function TopBar({ title, sub, onBack, right }: { title: string; sub: string; onBack: () => void; right?: React.ReactNode }) {
   return (
     <header className="relative z-10 flex items-center gap-5 border-b border-white/10 bg-gradient-to-r from-slate-950/90 via-slate-950/60 to-transparent py-4 pr-6">
       <BackButton onClick={onBack} label={t('ย้อนกลับ')} />
@@ -130,7 +130,10 @@ function TopBar({ title, sub, onBack }: { title: string; sub: string; onBack: ()
         <div className="text-[11px] tracking-[0.4em] text-sky-300">{sub}</div>
         <div className="text-2xl font-black text-white">{title}</div>
       </div>
-      <OnlineCount dot className="ml-auto" />
+      <div className="ml-auto flex min-w-0 items-center gap-6">
+        {right}
+        <OnlineCount dot className="shrink-0" />
+      </div>
     </header>
   );
 }
@@ -231,7 +234,7 @@ function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void 
 }
 
 /** กล่องเด็คที่ใช้ (มุมขวาล่างของหน้าห้อง): ชี้ = การ์ดเด่นโผล่ · กด = เมนูเด็ค */
-function DeckCard({ deck, onChange, lockedReason, onEdit, onView }: { deck: DeckId; onChange?: (id: DeckId) => void; lockedReason?: string; onEdit?: () => void; onView: () => void }) {
+function DeckCard({ deck, onChange, lockedReason, onEdit, onView, row }: { /** แนวนอน (เตี้ย): หน้าห้องดวล */ row?: boolean; deck: DeckId; onChange?: (id: DeckId) => void; lockedReason?: string; onEdit?: () => void; onView: () => void }) {
   const [menu, setMenu] = useState(false);
   return (
     <>
@@ -239,12 +242,14 @@ function DeckCard({ deck, onChange, lockedReason, onEdit, onView }: { deck: Deck
         type="button"
         onClick={() => (sfx('click'), setMenu(true))}
         onMouseEnter={() => sfx('hover')}
-        className="group flex w-full flex-col items-center rounded-2xl bg-slate-700/40 px-4 pt-2 pb-3 ring-1 ring-white/10 transition hover:bg-slate-600/45 hover:ring-lime-300/60"
+        className={`group flex w-full items-center rounded-2xl ${row ? 'gap-4 bg-slate-900/85 px-4 py-2 text-left' : 'flex-col bg-slate-700/40 px-4 pt-2 pb-3'} ring-1 ring-white/10 transition hover:bg-slate-600/45 hover:ring-lime-300/60`}
         title={t('เมนูเด็ค')}
       >
-        <DeckBox deck={deck} />
-        <div className="mt-1 max-w-full truncate text-lg font-black text-white">{deckInfo(deck).label}</div>
-        <div className="text-xs text-slate-400">{t('{n} ใบ · กดเพื่อเปิดเมนูเด็ค', { n: deckSize(deck) })}</div>
+        <DeckBox deck={deck} {...(row ? { size: 0.6 } : {})} />
+        <div className={row ? 'min-w-0 flex-1' : 'contents'}>
+          <div className="mt-1 max-w-full truncate text-lg font-black text-white">{deckInfo(deck).label}</div>
+          <div className="text-xs text-slate-300">{t('{n} ใบ · กดเพื่อเปิดเมนูเด็ค', { n: deckSize(deck) })}</div>
+        </div>
       </button>
       {menu && <DeckMenu deck={deck} onClose={() => setMenu(false)} onChange={onChange} lockedReason={lockedReason} onEdit={onEdit} onView={onView} />}
     </>
@@ -760,7 +765,7 @@ function CreateRoom({ deck, team }: { deck: DeckId; team: boolean }) {
         </SettingRow>
         <SettingRow label={t('จำนวนคนในห้องสูงสุด')} hint={`${t('โต๊ะ {n} โต๊ะ', { n: team ? Math.floor(max / 4) : Math.ceil(max / 2) })}${team ? ` ${t('(โต๊ะละ 4 คน: 2VS2)')}` : ''} · ${t('คนที่ไม่ได้นั่งโต๊ะเข้าชมการดวลได้')}`}>
           <select value={max} onChange={(e) => setMax(Number(e.target.value))} className={input}>
-            {(team ? [4, 5, 6, 7, 8] : [2, 3, 4, 5, 6]).map((n) => (
+            {(team ? [4, 5, 6, 7, 8] : [2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20]).map((n) => (
               <option key={n} value={n}>
                 {t('{n} คน', { n })}
               </option>
@@ -1049,17 +1054,17 @@ function Avatar({ name, avatar, size = 'md' }: { name: string; avatar?: string; 
 
 const HEX = 'polygon(25% 2%, 75% 2%, 100% 50%, 75% 98%, 25% 98%, 0 50%)';
 
-/** ที่นั่งบนโต๊ะ: กดที่ว่างเพื่อนั่ง · ที่นั่งของเรามีปุ่มลุก */
-function Seat({ name, avatar, me, ready, onSit, onStand, locked }: { name?: string; avatar?: string; me?: boolean; ready?: boolean; onSit?: () => void; onStand?: () => void; locked?: boolean }) {
+/** ที่นั่งบนโต๊ะ: กดที่ว่างเพื่อนั่ง (ปุ่มลุกอยู่กลางโต๊ะ: ใหญ่พอสำหรับนิ้ว) */
+function Seat({ name, avatar, me, ready, onSit, compact }: { compact?: boolean; name?: string; avatar?: string; me?: boolean; ready?: boolean; onSit?: () => void }) {
   const filled = !!name;
   return (
-    <div className="flex w-36 flex-col items-center gap-1.5">
+    <div className={`flex shrink-0 flex-col items-center ${compact ? 'w-24 gap-1' : 'w-36 gap-1.5'}`}>
       <button
         type="button"
         disabled={filled || !onSit}
         onClick={() => (sfx('click'), onSit?.())}
         title={filled ? name : t('กดเพื่อนั่งที่นี่')}
-        className={`group relative h-24 w-28 p-[3px] transition ${me ? 'bg-lime-300' : filled ? 'bg-slate-400' : 'bg-slate-600 enabled:hover:bg-lime-300'}`}
+        className={`group relative ${compact ? 'h-[4.5rem] w-[5.25rem]' : 'h-24 w-28'} p-[3px] transition ${me ? 'bg-lime-300' : filled ? 'bg-slate-400' : 'bg-slate-600 enabled:hover:bg-lime-300'}`}
         style={{ clipPath: HEX }}
       >
         <div className="flex h-full w-full items-center justify-center overflow-hidden bg-slate-800" style={{ clipPath: HEX }}>
@@ -1069,18 +1074,13 @@ function Seat({ name, avatar, me, ready, onSit, onStand, locked }: { name?: stri
       <div className={`max-w-full truncate text-sm font-bold ${filled ? 'text-white' : 'text-slate-500'}`}>{name ?? t('ว่าง')}</div>
       <div className="flex h-5 items-center gap-1">
         {filled && <span className={`rounded px-1.5 text-[11px] font-black ${ready ? 'bg-lime-300 text-slate-950' : 'bg-slate-700 text-slate-300'}`}>{ready ? t('พร้อม') : t('ยังไม่พร้อม')}</span>}
-        {me && onStand && !locked && (
-          <button type="button" onClick={() => (sfx('click'), onStand())} className="rounded px-1.5 text-[11px] font-bold text-slate-300 ring-1 ring-white/20 hover:text-white">
-            {t('ลุก')}
-          </button>
-        )}
       </div>
     </div>
   );
 }
 
 /** โต๊ะหนึ่งโต๊ะ: ที่นั่ง 2 ฝั่ง + ตรงกลาง (พร้อม / เข้าชมการดวล / รอ) */
-function TableCard({ room, t: tid, uid }: { room: DuelRoom; t: string; uid: string }) {
+function TableCard({ room, t: tid, uid, compact }: { room: DuelRoom; t: string; uid: string; /** ห้องหลายโต๊ะ: การ์ดโต๊ะเล็กลง วาง 2 คอลัมน์ */ compact?: boolean }) {
   const online = useGame((s) => s.online);
   const tb = room.tables?.[tid] ?? {};
   const keys = tableSeats(room);
@@ -1098,6 +1098,18 @@ function TableCard({ room, t: tid, uid }: { room: DuelRoom; t: string; uid: stri
   const solo = team && players?.length === 3 ? (players.filter((k) => k.startsWith('p1')).length === 1 ? t('ทีม A') : t('ทีม B')) : null;
   const starting = !!game && !!online && online.code === game && online.status === 'waiting';
 
+  // ลุกจากที่นั่งของเรา (กดพร้อมแล้ว = ยกเลิกพร้อมก่อน)
+  const stand = mySeat && !game && !iAmReady && (
+    <button
+      type="button"
+      data-stand
+      onClick={() => (sfx('click'), duelStand())}
+      className="min-h-14 w-full rounded-xl border-2 border-white/30 bg-slate-900/85 px-2 text-base font-black text-slate-100 transition hover:border-rose-300 hover:text-rose-200"
+    >
+      {t('ลุกจากที่นั่ง')}
+    </button>
+  );
+
   let center: React.ReactNode;
   if (game && mySeat) {
     center = <div className="lobby-vs text-3xl font-black text-yellow-300 italic">{starting ? t('กำลังเริ่ม…') : t('กำลังดวล')}</div>;
@@ -1106,7 +1118,7 @@ function TableCard({ room, t: tid, uid }: { room: DuelRoom; t: string; uid: stri
       <button
         type="button"
         onClick={() => (sfx('click'), duelSpectate(tid))}
-        className="w-full rounded-xl border-2 border-sky-300/60 bg-black py-3 text-xl font-black text-sky-200 transition hover:border-lime-300 hover:text-lime-300 hover:shadow-[0_0_24px_rgba(190,242,100,0.45)]"
+        className={`w-full rounded-xl border-2 border-sky-300/60 bg-black py-3 ${compact ? 'text-base' : 'text-xl'} font-black text-sky-200 transition hover:border-lime-300 hover:text-lime-300 hover:shadow-[0_0_24px_rgba(190,242,100,0.45)]`}
       >
         {t('เข้าชมการดวล')}
       </button>
@@ -1117,7 +1129,7 @@ function TableCard({ room, t: tid, uid }: { room: DuelRoom; t: string; uid: stri
         <button
           type="button"
           onClick={() => (sfx('click'), duelReady(!iAmReady))}
-          className={`w-full rounded-xl border-2 py-3 text-2xl font-black tracking-widest transition ${
+          className={`w-full rounded-xl border-2 py-3 ${compact ? 'text-lg' : 'text-2xl tracking-widest'} font-black transition ${
             iAmReady ? 'border-lime-300 bg-lime-300 text-slate-950' : 'border-white/30 bg-black text-lime-300 hover:border-lime-300 hover:shadow-[0_0_24px_rgba(190,242,100,0.5)]'
           }`}
         >
@@ -1129,6 +1141,7 @@ function TableCard({ room, t: tid, uid }: { room: DuelRoom; t: string; uid: stri
           </div>
         )}
         <div className="text-xs text-slate-300">{allReady ? t('กำลังเริ่มเกม…') : iAmReady ? t('รอคนอื่นกดพร้อม (กดอีกครั้งเพื่อยกเลิก)') : team ? t('กดพร้อมเมื่อเลือกเด็คเสร็จ · ทุกคนพร้อม = เริ่มดวล') : t('กดพร้อมเมื่อเลือกเด็คเสร็จ · ทั้งสองฝ่ายพร้อม = เริ่มดวล')}</div>
+        {stand}
       </>
     ) : (
       <div className="text-sm text-slate-300">{allReady ? t('กำลังเริ่มเกม…') : t('รอผู้เล่นกดพร้อม…')}</div>
@@ -1138,6 +1151,7 @@ function TableCard({ room, t: tid, uid }: { room: DuelRoom; t: string; uid: stri
       <>
         <div className="text-3xl font-black text-white/40 italic">VS</div>
         <div className="text-sm text-sky-200">{mySeat ? (team ? t('รอผู้เล่น (3 คน = 1VS2 · 4 คน = 2VS2)…') : t('รอคู่แข่งมานั่ง…')) : t('กดที่นั่งว่างเพื่อนั่ง')}</div>
+        {stand}
       </>
     );
   }
@@ -1148,7 +1162,7 @@ function TableCard({ room, t: tid, uid }: { room: DuelRoom; t: string; uid: stri
         <span>{t('โต๊ะ {n}', { n: tid })}</span>
         {game && <span className="text-xs font-bold text-rose-600">{t('● กำลังดวล')}</span>}
       </div>
-      <div className="flex items-center justify-center gap-8 px-6 py-4">
+      <div className={`flex items-center justify-center ${compact ? 'gap-2 px-3 py-3' : 'gap-8 px-6 py-4'}`}>
         {(['p1', 'p2'] as const).map((side, i) => {
           const seats = keys.filter((k) => k.startsWith(side));
           const col = (
@@ -1157,7 +1171,7 @@ function TableCard({ room, t: tid, uid }: { room: DuelRoom; t: string; uid: stri
               <div className="flex gap-2">
                 {seats.map((k) => {
                   const u = seatUid(room, tid, k);
-                  return <Seat key={k} name={name(u)} avatar={avatar(u)} me={mySeat === k} ready={ready(k)} onSit={canSit ? () => duelSit(tid, k) : undefined} onStand={duelStand} locked={!!game || iAmReady} />;
+                  return <Seat key={k} compact={compact} name={name(u)} avatar={avatar(u)} me={mySeat === k} ready={ready(k)} onSit={canSit ? () => duelSit(tid, k) : undefined} />;
                 })}
               </div>
             </div>
@@ -1166,12 +1180,31 @@ function TableCard({ room, t: tid, uid }: { room: DuelRoom; t: string; uid: stri
             col
           ) : (
             <div key="rest" className="contents">
-              <div className="flex w-64 flex-col items-center gap-2 text-center">{center}</div>
+              <div className={`flex flex-col items-center gap-2 text-center ${compact ? 'min-w-0 flex-1' : 'w-64'}`}>{center}</div>
               {col}
             </div>
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/** ข้อมูลห้องบนแถบบนสุด: ชื่อห้อง รหัส จำนวนคน ผู้ชม กติกา */
+function RoomHead({ room, code }: { room: DuelRoom; code: string }) {
+  const members = Object.keys(room.members ?? {});
+  const seated = new Set(tableIds(room).flatMap((id) => tableSeats(room).map((p) => seatUid(room, id, p)).filter((x): x is string => !!x)));
+  return (
+    <div data-room-head className="flex min-w-0 items-center gap-6 text-sm whitespace-nowrap text-slate-200">
+      <span className="min-w-0 truncate text-lg font-black text-white" title={room.meta.name}>{room.meta.name}</span>
+      <span className="shrink-0">
+        {t('รหัสห้อง')} <b className="font-mono tracking-widest text-lime-300">{code}</b>
+      </span>
+      <span className="shrink-0">{t('คนในห้อง {n}/{max}', { n: members.length, max: room.meta.max })}</span>
+      <span className="shrink-0">{t('ผู้ชม {n}', { n: members.filter((u) => !seated.has(u)).length })}</span>
+      <span className="shrink-0">
+        <RoomRuleChips clock={room.meta.clock} noBanlist={room.meta.noBanlist} />
+      </span>
     </div>
   );
 }
@@ -1204,51 +1237,43 @@ function RoomView({ deck, setDeck }: { deck: DeckId; setDeck: (id: DeckId) => vo
   if (!room) return <div className="relative z-10 flex flex-1 items-center justify-center text-slate-300">{t('กำลังโหลดห้อง {code}…', { code: duel.code })}</div>;
 
   const members = Object.entries(room.members ?? {}).sort((a, b) => a[1].joinedAt - b[1].joinedAt);
-  const seated = new Set(tableIds(room).flatMap((t) => tableSeats(room).map((p) => seatUid(room, t, p)).filter((x): x is string => !!x)));
-  const watchers = members.filter(([u]) => !seated.has(u)).length;
   const mine = seatOf(room, uid);
   const myTable = mine ? room.tables?.[mine.t] : undefined;
   const locked = !!myTable?.game ? t('กำลังดวลอยู่ เปลี่ยนเด็คไม่ได้') : mine && myTable?.ready?.[mine.seat] ? t('กดยกเลิก "พร้อม" ก่อนเปลี่ยนเด็ค') : undefined;
   const host = room.host === uid;
+  const manyTables = !room.meta.team && room.meta.tables > 3;
 
-  const menu = (label: string, onClick: () => void, danger?: boolean) => (
+  const menu = (icon: IconName, label: string, onClick: () => void, danger?: boolean) => (
     <button
       type="button"
       onClick={() => (sfx('click'), onClick())}
-      className={`flex items-center justify-between border border-white/40 bg-black px-5 py-3 text-left font-bold transition hover:border-lime-300 ${danger ? 'text-rose-400' : 'text-white'}`}
+      className={`flex shrink-0 items-center gap-3 border border-white/40 bg-black px-5 py-3 text-left font-bold transition hover:border-lime-300 [@media(max-height:800px)]:px-3 [@media(max-height:800px)]:text-sm ${danger ? 'text-rose-400' : 'text-white'}`}
     >
-      {label} <span className="text-slate-400">›</span>
+      <Icon name={icon} className={`text-2xl ${danger ? '' : 'text-sky-300'}`} />
+      <span className="min-w-0 flex-1">{label}</span>
+      <span className="text-slate-400 [@media(max-height:800px)]:hidden">›</span>
     </button>
   );
 
   return (
     <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-end gap-6 px-16 pt-3 text-sm text-slate-200">
-        <span className="text-lg font-black text-white">{room.meta.name}</span>
-        <span>
-          {t('รหัสห้อง')} <b className="font-mono tracking-widest text-lime-300">{duel.code}</b>
-        </span>
-        <span>
-          {t('คนในห้อง {n}/{max}', { n: members.length, max: room.meta.max })}
-        </span>
-        <span>{t('ผู้ชม {n}', { n: watchers })}</span>
-        <RoomRuleChips clock={room.meta.clock} noBanlist={room.meta.noBanlist} />
-      </div>
       {!deckPlayable(deck, !!room.meta.noBanlist) && (
         <div className="mx-16 mt-2 rounded-lg border border-rose-400/60 bg-rose-950/80 px-4 py-2 text-sm font-bold text-rose-100">
           {t('เด็คที่เลือกผิดกติกาของห้องนี้ (Banlist) · เปลี่ยนเด็คก่อนกดพร้อม')}
         </div>
       )}
       <div className="flex min-h-0 flex-1 gap-10 px-16 py-4">
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
+        <div className={manyTables ? 'grid min-h-0 flex-1 auto-rows-max grid-cols-2 content-start gap-3 overflow-y-auto pr-1' : 'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1'}>
           {tableIds(room).map((t) => (
-            <TableCard key={t} room={room} t={t} uid={uid} />
+            <TableCard key={t} room={room} t={t} uid={uid} compact={manyTables} />
           ))}
         </div>
-        <div className="flex w-[22rem] shrink-0 flex-col gap-3">
-          {menu(details ? t('ซ่อนรายละเอียดห้อง') : t('รายละเอียดห้อง / สมาชิก'), () => setDetails((v) => !v))}
+        <div className="flex min-h-0 w-[22rem] shrink-0 flex-col gap-3 overflow-y-auto">
+          {/* จอเตี้ย (มือถือ / โน้ตบุ๊ก): ปุ่ม 2×2 ไม่งั้นกล่องเด็คตกขอบจอ */}
+          <div className="flex shrink-0 flex-col gap-3 [@media(max-height:800px)]:grid [@media(max-height:800px)]:grid-cols-2 [@media(max-height:800px)]:gap-2">
+          {menu('log', details ? t('ซ่อนรายละเอียดห้อง') : t('รายละเอียดห้อง / สมาชิก'), () => setDetails((v) => !v))}
           {details && (
-            <div className="flex max-h-64 flex-col gap-2 overflow-y-auto rounded-lg border border-white/10 bg-black/70 p-3 text-sm text-slate-300">
+            <div className="order-last col-span-2 flex max-h-64 flex-col gap-2 overflow-y-auto rounded-lg border border-white/10 bg-black/70 p-3 [@media(min-height:801px)]:order-none text-sm text-slate-300">
               <div>{t('ความคิดเห็น: {comment}', { comment: room.meta.comment ? t(room.meta.comment) : t('ไม่มี') })}</div>
               <div>
                 {t('เปิดเมื่อ {time}', { time: timeText(room.meta.createdAt) })} · {room.meta.listed ? t('แสดงในรายการห้อง') : t('เข้าด้วยรหัสเท่านั้น')} · {t('ผ่าน {via}', { via: t(onlineVia) })}
@@ -1270,18 +1295,20 @@ function RoomView({ deck, setDeck }: { deck: DeckId; setDeck: (id: DeckId) => vo
               })}
             </div>
           )}
-          {menu(copied ? t('คัดลอกรหัสห้องแล้ว ✓') : t('คัดลอกรหัสห้อง (ส่งให้เพื่อน)'), () => {
+          {menu(copied ? 'check' : 'copy', copied ? t('คัดลอกรหัสห้องแล้ว ✓') : t('คัดลอกรหัสห้อง (ส่งให้เพื่อน)'), () => {
             void navigator.clipboard?.writeText(duel.code).then(() => {
               setCopied(true);
               setTimeout(() => setCopied(false), 1500);
             });
           })}
-          {menu(t('ชวนเพื่อนเข้าห้อง'), () => setFriends(true))}
+          {menu('invite', t('ชวนเพื่อนเข้าห้อง'), () => setFriends(true))}
           {friends && <FriendsPanel onClose={() => setFriends(false)} />}
-          {menu(host ? t('ยุบห้อง') : t('ออกจากห้อง'), () => void askConfirm(host ? t('ยุบห้องนี้? (ทุกคนจะถูกพาออก)') : t('ออกจากห้อง?'), { confirm: host ? t('ยุบห้อง') : t('ออกจากห้อง'), danger: host }).then((ok) => { if (ok) void duelLeave(); }), true)}
+          {menu('exit', host ? t('ยุบห้อง') : t('ออกจากห้อง'), () => void askConfirm(host ? t('ยุบห้องนี้? (ทุกคนจะถูกพาออก)') : t('ออกจากห้อง?'), { confirm: host ? t('ยุบห้อง') : t('ออกจากห้อง'), danger: host }).then((ok) => { if (ok) void duelLeave(); }), true)}
+          </div>
           <RoomChat code={duel.code} uid={uid} />
           <div className="shrink-0">
             <DeckCard
+              row
               deck={deck}
               lockedReason={locked}
               onChange={(id) => {
@@ -1321,7 +1348,7 @@ function RoomChat({ code, uid }: { code: string; uid: string }) {
     setText('');
   };
   return (
-    <div className="flex min-h-40 flex-1 flex-col overflow-hidden rounded-lg border border-white/15 bg-black/60">
+    <div className="flex min-h-40 flex-[1_0_10rem] flex-col overflow-hidden rounded-lg border border-white/15 bg-black/60">
       <div className="border-b border-white/10 px-3 py-1.5 text-xs font-bold tracking-wider text-sky-300">{t('แชตในห้อง')}</div>
       <div ref={list} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-3 py-2 text-sm">
         {msgs.length === 0 && <div className="m-auto text-xs text-slate-500">{t('ยังไม่มีข้อความ · ทักทายเพื่อนในห้องได้เลย')}</div>}
@@ -1428,7 +1455,7 @@ export function Lobby() {
         <div className="absolute -top-1/4 left-[46%] h-[150%] w-72 rotate-[28deg] bg-gradient-to-b from-sky-400/0 via-sky-400/10 to-sky-400/0" />
         <div className="absolute -top-1/4 left-[56%] h-[150%] w-10 rotate-[28deg] bg-gradient-to-b from-indigo-400/0 via-indigo-400/15 to-indigo-400/0" />
       </div>
-      <TopBar sub={title[1]!} title={title[0]!} onBack={back} />
+      <TopBar sub={title[1]!} title={title[0]!} onBack={back} right={current.kind === 'room' && duel?.room ? <RoomHead room={duel.room} code={duel.code} /> : undefined} />
       {!onlineAvailable ? (
         <div className="flex flex-1 items-center justify-center text-amber-300">{t('ยังไม่ได้ตั้งค่า Firebase (apps/web/.env.local)')}</div>
       ) : current.kind === 'menu' ? (

@@ -442,7 +442,7 @@ export const MENUS: Record<string, string> = {
   'นั่งที่นี่': 'Sit here',
   'ว่าง': 'Empty',
   'ยังไม่พร้อม': 'Not ready',
-  'ลุก': 'Stand',
+  'ลุกจากที่นั่ง': 'Leave seat',
   'ทีม A': 'Team A',
   'ทีม B': 'Team B',
   'กำลังเริ่ม…': 'Starting…',

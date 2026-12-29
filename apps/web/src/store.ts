@@ -4623,13 +4623,16 @@ function relistRoom(code: string, room: DuelRoom | null, uid: string) {
     .catch(() => {});
 }
 
+/** คนในห้องดวลสูงสุด (โต๊ะละ 2 คน = 10 โต๊ะ · ผู้เล่นขอไว้จัดแข่ง · เจ้าของโปรเจกต์ 2026-12-29) */
+export const DUEL_MAX = 20;
+
 export async function duelCreate(meta: { name: string; comment: string; listed: boolean; max: number; team?: boolean; clock?: number; noBanlist?: boolean; watch?: boolean }, deck: DeckId): Promise<void> {
   try {
     const uid = await transport.signIn();
     const code = randomCode();
     const name = useGame.getState().playerName;
     // Team Battle: โต๊ะละ 4 คน (2VS2) · ห้องละ 4–8 คน
-    const max = meta.team ? Math.max(4, Math.min(8, meta.max)) : Math.max(2, Math.min(6, meta.max));
+    const max = meta.team ? Math.max(4, Math.min(8, meta.max)) : Math.max(2, Math.min(DUEL_MAX, meta.max));
     const room: DuelRoom = {
       kind: 'duel',
       host: uid,

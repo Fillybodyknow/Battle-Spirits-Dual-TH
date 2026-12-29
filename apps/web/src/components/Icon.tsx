@@ -115,6 +115,20 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.2a6 6 0 0 1 3.5 5.3" />
     </>
   ),
+  // ห้องดวล: คัดลอกรหัส / ชวนเพื่อน (คน + บวก) / ออกจากห้อง (ประตู + ลูกศร)
+  copy: (
+    <>
+      <rect x="9" y="9" width="11" height="11.5" rx="2" />
+      <path d="M5.5 15H5a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 5 3.5h8.5A1.5 1.5 0 0 1 15 5v.5" />
+    </>
+  ),
+  invite: (
+    <>
+      <circle cx="9.5" cy="8.5" r="3.5" />
+      <path d="M3 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6" />
+    </>
+  ),
+  exit: <path d="M13.5 4H6a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 6 20h7.5M10 12h10.5M16.5 8l4 4-4 4" />,
   // เสียง: ลำโพง + คลื่น · ปิดเสียง: ลำโพง + กากบาท (แทนอีโมจิ 🔊 ที่เป็นกล่องว่างบน Windows 7)
   volume: (
     <>
@@ -137,7 +151,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
   ),
 };
 
-export type IconName = 'home' | 'settings' | 'undo' | 'restart' | 'globe' | 'info' | 'chain' | 'log' | 'eye' | 'back' | 'book' | 'cap' | 'swords' | 'sword' | 'shield' | 'armor' | 'flag' | 'lock' | 'check' | 'star' | 'chevron' | 'close' | 'download' | 'chat' | 'alert' | 'fullscreen' | 'fullscreen-exit' | 'friends' | 'volume' | 'mute';
+export type IconName = 'copy' | 'invite' | 'exit' | 'home' | 'settings' | 'undo' | 'restart' | 'globe' | 'info' | 'chain' | 'log' | 'eye' | 'back' | 'book' | 'cap' | 'swords' | 'sword' | 'shield' | 'armor' | 'flag' | 'lock' | 'check' | 'star' | 'chevron' | 'close' | 'download' | 'chat' | 'alert' | 'fullscreen' | 'fullscreen-exit' | 'friends' | 'volume' | 'mute';
 
 export function Icon({ name, className = '' }: { name: IconName; className?: string }) {
   return (

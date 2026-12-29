@@ -1914,7 +1914,7 @@ function fieldSymbolsRaw(state: GameState, db: CardDatabase, player: PlayerId): 
     for (const [color, n] of Object.entries(def.symbols) as [SymbolColor, number][]) out[color] = (out[color] ?? 0) + n;
   }
   for (const id of presentIds(state, player)) {
-    if (overridden.has(id) || zeroed(id)) continue;
+    if (overridden.has(id) || zeroed(id) || symbolsZeroCard(state, id, db)) continue;
     for (const [color, n] of Object.entries(extraSymbols(state, db, id)) as [SymbolColor, number][]) {
       out[color] = (out[color] ?? 0) + n;
     }
@@ -1944,9 +1944,10 @@ export function cardSymbolTotal(state: GameState, db: CardDatabase, cardId: stri
   const override = symbolOverrideOf(state, db, cardId);
   if (override) return override.count;
   let n = 0;
-  // แอบโซลูทซีโร่ / โทฟุบอย ฯลฯ: "ในเทิร์นนี้เจ็มเป็น 0" = เจ็มของการ์ดและเบรฟเป็น 0 (เหมือน cardGems) · เจ็มที่ได้จากเอฟเฟกต์ยังนับ
+  // แอบโซลูทซีโร่ / โทฟุบอย ฯลฯ: "ในเทิร์นนี้เจ็มเป็น 0" = เจ็มทั้งหมดของการ์ดเป็น 0 รวมเบรฟและเจ็มที่ได้จากเอฟเฟกต์ (เหมือนดาเมจใน resolveBattle)
   // (ผู้เล่นรายงาน 86.14.1: เอ็กซ์ซี้ดโดนแอบโซลูทซีโร่แล้ว Run The Distance ยังส่งไลฟ์ 4 เม็ด)
-  if (!symbolsZeroCard(state, cardId, db)) for (const id of [cardId, ...card.braves]) n += symbolCount(db.get(state.cards[id]!.cardNo));
+  if (symbolsZeroCard(state, cardId, db)) return 0;
+  for (const id of [cardId, ...card.braves]) n += symbolCount(db.get(state.cards[id]!.cardNo));
   for (const v of Object.values(extraSymbols(state, db, cardId))) n += v ?? 0;
   return Math.max(0, n);
 }
@@ -2023,11 +2024,10 @@ export function cardGems(state: GameState, db: CardDatabase, cardId: string): { 
   const add = (into: Partial<Record<SymbolColor, number>>, color: SymbolColor, n: number) => {
     if (n > 0) into[color] = (into[color] ?? 0) + n;
   };
-  const baseZero = symbolsZeroCard(state, cardId, db);
-  if (!baseZero) {
-    for (const [c, n] of Object.entries(def.symbols) as [SymbolColor, number][]) add(own, c, n);
-    for (const b of card.braves) for (const [c, n] of Object.entries(db.get(state.cards[b]!.cardNo).symbols) as [SymbolColor, number][]) add(added, c, n);
-  }
+  // เจ็มเป็น 0 ในเทิร์นนี้ = รวมเจ็มที่ได้จากเอฟเฟกต์ (เซ็นจู โดนเรซซิ่งเพนตัน · Forum 1587280254660255747)
+  if (symbolsZeroCard(state, cardId, db)) return { gems: [], zeroed: symbolCount(def) > 0 || Object.values(extraSymbols(state, db, cardId)).some((n) => (n ?? 0) > 0) };
+  for (const [c, n] of Object.entries(def.symbols) as [SymbolColor, number][]) add(own, c, n);
+  for (const b of card.braves) for (const [c, n] of Object.entries(db.get(state.cards[b]!.cardNo).symbols) as [SymbolColor, number][]) add(added, c, n);
   for (const [c, n] of Object.entries(extraSymbols(state, db, cardId)) as [SymbolColor, number][]) {
     if (n >= 0) add(added, c, n);
     // BS30 แวคคั่มซิมโบล: เสียเจ็ม (หักจากเจ็มที่เพิ่ม แล้วเจ็มของการ์ด)
@@ -2042,7 +2042,7 @@ export function cardGems(state: GameState, db: CardDatabase, cardId: string): { 
     }
   }
   const list = (m: Partial<Record<SymbolColor, number>>) => Object.entries(m) as [SymbolColor, number][];
-  if (list(own).length === 0 && list(added).length === 0) return { gems: [], zeroed: baseZero && symbolCount(def) > 0 };
+  if (list(own).length === 0 && list(added).length === 0) return { gems: [], zeroed: false };
   // ยาเท็นโดว: เจ็มทั้งหมดเป็นสีเดียว (เจ็มอัลติเมทคงเดิม)
   const all = allColorOverride(state, db);
   if (all) {

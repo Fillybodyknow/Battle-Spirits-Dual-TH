@@ -1269,7 +1269,10 @@ export function destroyCard(
       if (ab.auto) {
         stayDestroyed(ctx, cardId, by, opts.bySource, state);
         if (ab.then) {
-          s.queue.unshift({ controller: owner, sourceId: repl.id, source: ab.source, steps: [...ab.then], paidWithSoul: false, trashWhenDone: false });
+          // ผล "เมื่อถูกทำลาย" ทำงานหลังเอฟเฟกต์ที่ทำลายจบทั้งข้อความ (ซาจิตโต้ RV ทำลายซีคฟรีด "เพื่อส่งคอร์ไลฟ์": ไลฟ์ 0 = แพ้ทันที
+          // เอฟเฟกต์อื่นทำต่อไม่ได้ · Q31490 · Forum 1587246527951405140)
+          const later: QueuedEffect = { controller: owner, sourceId: repl.id, source: ab.source, steps: [...ab.then], paidWithSoul: false, trashWhenDone: false };
+          s.queue.splice(s.queue[0]?.started ? 1 : 0, 0, later);
         }
         return;
       }

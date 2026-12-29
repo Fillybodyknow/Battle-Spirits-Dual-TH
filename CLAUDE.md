@@ -416,7 +416,7 @@ cd /d && npx vitest run --root /d/Coding/Battle-Spirits-Dual-TH   # เทสต
 - **เว้นขอบจอ** (ตั้งค่า bs-edge เฉพาะเครื่อง, จอขอบโค้ง): `#app` ใน index.html หดเข้าจากขอบ + `transform` = กรอบอ้างอิงของ `position: fixed` · สคริปต์ viewport แปลงพิกัด (getBoundingClientRect / clientX / elementFromPoint / innerWidth) ให้นับจากมุม `#app` ·
   **ของลอยทุกชนิด (createPortal / element ที่ appendChild) ต้องวางใน `portalRoot()` ห้าม `document.body`** ไม่งั้นตำแหน่งเพี้ยนเท่าระยะเว้นขอบ
 - หน้า DUEL (`screens/Lobby.tsx`, screen `'lobby'`): เมนูการดวล → Room Match → สร้างห้อง / รายการห้อง → หน้าห้อง
-  ห้องดวล (`store.duel`, ฟังก์ชัน `duel*` ใน store) อยู่ที่ `rooms/<code>` = `DuelRoom`: สมาชิก ≤6 (`members`, ลบเองเมื่อหลุด), โต๊ะ (`tables/<n>`: seats / ready / game)
+  ห้องดวล (`store.duel`, ฟังก์ชัน `duel*` ใน store) อยู่ที่ `rooms/<code>` = `DuelRoom`: สมาชิก ≤20 = 10 โต๊ะ (`DUEL_MAX` · เกิน 3 โต๊ะ = การ์ดโต๊ะเล็ก 2 คอลัมน์ · Team Battle ≤8) (`members`, ลบเองเมื่อหลุด), โต๊ะ (`tables/<n>`: seats / ready / game)
   ทั้งสองที่นั่งกดพร้อม → เครื่องที่นั่ง p1 สร้างห้องเกม `rooms/<code>-<id>` (โครงสร้างห้องเกม 2 คนเดิม: setup/actions) แล้วตั้ง `tables/<n>/game`
   ผู้เล่นทั้งสองเข้าด้วย `enterRoom` เดิม · ผู้ชม = `enterRoom(..., spectator)` (`online.spectator`: mine/controls เป็น false, มือคว่ำทั้งสองฝ่าย)
   ผู้เล่นออกจากเกม = โต๊ะกลับไปรอพร้อมใหม่ · รายการห้องอยู่ที่ `lobby/<code>` (count/max) · โหมด `?online=local` ใช้ path tree ใน localStorage
