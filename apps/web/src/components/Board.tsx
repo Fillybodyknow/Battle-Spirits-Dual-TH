@@ -11,7 +11,7 @@ import { lastInputWasTouch, useCardMenuStyle } from '../touch';
 import { portalRoot } from '../portal';
 import { LevelMenu } from './LevelMenu';
 import { createPortal } from 'react-dom';
-import { nexusSpiritOf, accelCostDef, accelFreeSource, accelUsable, exhaustPaySources, millCostReduceAb, oppReservePaySource, isImagine, imagineOptions, imagineSide, burstSetDone, quickAbility, fieldCost, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId, adventUsable, adventTargets, quickSummonExhaust, summonDestroyReduce } from '@bs/engine';
+import { nexusSpiritOf, accelCostDef, accelFreeSource, accelUsable, exhaustPaySources, millCostReduceAb, oppReservePaySource, isImagine, imagineOptions, imagineSide, burstReplaceLocked, burstSetDone, quickAbility, fieldCost, activatableOptions, blockForced, nexusExhaustPayMax, fullReductionExhaustSources, onStageAbilities, baseCost, braveToSwap, canAttackWith, cardColors, cardGems, cardLevel, currentBp, isSpiritLike, magicBanned, payableCost, summonConditionOk, trashSummonRule, type CoreTarget, type GameState, type PlayerId, adventUsable, adventTargets, quickSummonExhaust, summonDestroyReduce } from '@bs/engine';
 import { COLOR_LABEL, playerLabel } from '../format';
 import { GEM_IMG, IMG } from '../assets';
 import type { Fx } from '../store';
@@ -2767,7 +2767,7 @@ export function playOptions(state: GameState, cardId: string): { label: string; 
     // การ์ดสปิริตที่ใช้เป็นเมจิคได้ (ยูคิเกิร์ล / ได้รับจากคาฉะเนโกะ-อิคุสะ)
     options.push({ label: t('ใช้เป็นเมจิค [Flash]'), run: () => openPlay(cardId, 'useMagic', 'flash') });
   }
-  if (main && def.burst && !shownOut) options.push({ label: t('เซ็ทเป็น Burst'), run: () => dispatch({ type: 'setBurst', player: card.owner, cardId }) });
+  if (main && def.burst && !burstReplaceLocked(state, db, card.owner) && !shownOut) options.push({ label: t('เซ็ทเป็น Burst'), run: () => dispatch({ type: 'setBurst', player: card.owner, cardId }) });
   // BS28 Accel: ใช้จากในมือเท่านั้น (นอกมือใช้ไม่ได้ · accelUsable ตรวจจังหวะ/นอกมือ)
   if (mine(card.owner) && accelUsable(state, db, card.owner, cardId)) {
     const ab = def.abilities.find((a) => a.kind === 'accel');

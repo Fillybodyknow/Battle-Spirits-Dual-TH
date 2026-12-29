@@ -1,7 +1,7 @@
 import { isEn, t } from '../i18n';
 import { cardName, effectText, familyName } from '../i18n/cards';
 import { rarityOf, type CardDef, type SymbolColor, type TextEffect } from '@bs/cards';
-import { baseCost, bpOf, braveBpFor, cardLevel, currentBp, imagineSide, isImagine, payableCost, type GameState } from '@bs/engine';
+import { baseCost, bpOf, braveBpFor, cardLevel, currentBp, imagineSide, isImagine, levelDef, payableCost, type GameState } from '@bs/engine';
 import { cardArt, GEM_IMG, IMG, REDUCE_IMG } from '../assets';
 import { braveBanner, braveText, COLOR_BG, COLOR_LABEL, RARITY_BADGE, TYPE_LABEL, playerLabel } from '../format';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -1007,7 +1007,7 @@ export function CardInspector({ zoom = false, wide = false }: { zoom?: boolean; 
   const pay = place === 'hand' ? payableCost(state, db, card.owner, def, baseCost(state, db, card.id)) : null;
   const spirit = def.type !== 'nexus' && def.type !== 'magic';
   const bpNow = onField && spirit ? currentBp(state, db, card.id) : null;
-  const bpBase = onField ? bpOf(def, card.cores.length) : 0;
+  const bpBase = onField ? bpOf(levelDef(state, db, card.id), card.cores.length) : 0;
   const art = cardArt(def.cardNo);
   const scripted = new Set(def.abilities.map((a) => a.source));
   const effects = def.effects as TextEffect[];
@@ -1160,7 +1160,7 @@ export function CardInspector({ zoom = false, wide = false }: { zoom?: boolean; 
         )}
         {def.levels.length > 0 && (
           <div className="flex flex-wrap gap-1">
-            {def.levels.map((lv) => (
+            {(cardId ? levelDef(state, db, cardId) : def).levels.map((lv) => (
               <span
                 key={lv.level}
                 className={`rounded px-1.5 py-0.5 ${lv.level === level ? 'bg-yellow-300 font-bold text-slate-900' : 'bg-slate-800 text-slate-300'}`}

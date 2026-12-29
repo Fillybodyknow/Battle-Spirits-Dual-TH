@@ -184,6 +184,8 @@ export type Condition =
   | { battleBlocker: CardFilter }
   /** กติกา 16: ระหว่าง Seal = โซลคอร์ของเราอยู่ในไลฟ์ของเรา */
   | { sealed: true }
+  /** PR01 เน็กซัสฤดูกาล: วันที่ของเกม (config.date = MMDD ตอนเริ่มเกม) อยู่ในช่วง [เริ่ม, จบ] · คร่อมปีได้ (1201–229) */
+  | { dateBetween: [number, number] }
   /** SD33 Run The Distance: การต่อสู้นี้ถูกป้องกันโดยตัวที่ผู้โจมตีเลือกระบุ (chooseBlockers) */
   | { blockedByDesignated: true }
   /** BS26 โปรคิวัน: การต่อสู้ตอนนี้มีอัลติเมทของคู่แข่งร่วมต่อสู้ */
@@ -1168,6 +1170,8 @@ export type Step =
   /** BS17 เบียคุ-กาโร: "เมื่อตัดสินผลการต่อสู้" (バトル解決時) = ทำ steps ก่อนเทียบ BP / ไลฟ์ลดของการต่อสู้นี้ */
   | { do: 'atBattleResolve'; steps: Step[] }
   /** BS17 ซาราตี: ในการต่อสู้นี้ เมื่อการโจมตีของการ์ดนี้ทำให้ไลฟ์คู่แข่งลดลง ทำ steps */
+  /** SJ16 อัลติเมท ดราโกนิก-ทอรัส: ในการต่อสู้นี้ เมื่อการ์ดนี้ (ผู้โจมตี) ถูกป้องกัน ทำ steps (ครั้งเดียว · ทันทีตอนถูกป้องกัน Q19945) */
+  | { do: 'onBattleBlocked'; steps: Step[] }
   | { do: 'onBattleHitLife'; steps: Step[]; /** BS26 สคูลด์: การ์ดต้นเหตุ (subject) แทนการ์ดนี้ */ target?: 'subject' }
   /** BS17 คู-ซี: ในการต่อสู้นี้ ผู้โจมตี (การ์ดนี้) ไม่ถูกป้องกันโดยสปิริต/อัลติเมทที่มี Lv ต่ำกว่าการ์ดนี้ */
   | { do: 'battleUnblockableLowerLevel' }
@@ -1336,7 +1340,7 @@ export type Step =
   /** นำการ์ดของเรา 1 ใบที่ตรงตัวกรองกลับขึ้นมือ (บังคับถ้ามี) other = ไม่ใช่สปิริตนี้ */
   | { do: 'returnOwnToHand'; filter: CardFilter; other?: true } /* ตั้ง chosenId = การ์ดที่นำกลับ */
   /** สามารถย้าย Soul Core บนสปิริตของเรา ไปวางบนสปิริตอื่นของเรา (fromId: engine ใช้ภายใน) */
-  | { do: 'moveAllySoul'; fromId?: string; /** ย้ายจากสปิริตที่ตรงตัวกรองเท่านั้น */ filter?: CardFilter; /** BSC22 กีก้า: ย้ายจากรีเสิร์ฟได้ด้วย (fromId 'reserve') */ withReserve?: true; /** BSC22 กีก้า: วางบนเน็กซัสของเราได้ด้วย */ toNexus?: true; /** (engine ใช้ภายใน) ถามแหล่งแล้ว */ asked?: true }
+  | { do: 'moveAllySoul'; /** SJ16 กัปปะ คาวาอิทาโร่: ทำต่อเมื่อย้ายจากสปิริตได้จริง ("เมื่อทำเช่นนั้น") */ then?: Step[]; fromId?: string; /** ย้ายจากสปิริตที่ตรงตัวกรองเท่านั้น */ filter?: CardFilter; /** BSC22 กีก้า: ย้ายจากรีเสิร์ฟได้ด้วย (fromId 'reserve') */ withReserve?: true; /** BSC22 กีก้า: วางบนเน็กซัสของเราได้ด้วย */ toNexus?: true; /** (engine ใช้ภายใน) ถามแหล่งแล้ว */ asked?: true }
   /** สามารถนำสปิริตของเราที่ตรงตัวกรอง 1 ตัวไปเซ็ทเบิร์ส */
   | { do: 'setBurstFromField'; filter: CardFilter; /** BS27 อินุวัชเชอร์: เซ็ทสปิริตนี้เอง (ไม่ถาม) · ทำสำเร็จ = ทำ then */ self?: true; then?: Step[] }
   /** BS27 โซนิควอสป์-เอ: ระบุประเภทการ์ด 1 ประเภท แล้วนำการ์ดประเภทนั้นทั้งหมดในแทรชของผู้เล่นทุกคนออกจากเกม (type = engine ใช้ภายใน หลังเลือก) */
@@ -1459,7 +1463,13 @@ export type Step =
   /** (engine ใช้ภายใน) ทิ้งการ์ดนี้ถ้ายังอยู่ในเด็ค */
   | { do: 'deckCardToTrash'; cardId: string }
   /** BS26 เบรฟพิสเกส: ส่งคอร์บนสปิริตและอัลติเมททั้งหมดของคู่แข่งตัวละ 1 เม็ดไปรีเสิร์ฟคู่แข่ง */
-  | { do: 'coresOffEveryOpponent'; /** BS24: เฉพาะที่ตรงตัวกรอง */ filter?: CardFilter }
+  | { do: 'coresOffEveryOpponent'; /** BS24: เฉพาะที่ตรงตัวกรอง */ filter?: CardFilter; /** ใบละ N เม็ด (ไม่ระบุ = 1) */ count?: number; to?: 'reserve' | 'trash'; /** P16 บรัม-ซันด์-นัวร์: เน็กซัสด้วย */ nexus?: true }
+  /** P16 บรัม-ซันด์-นัวร์: รีเฟรชสเต็ปครั้งถัดไปของคู่แข่ง คอร์ในแทรชของเขากลับรีเสิร์ฟไม่ได้ */
+  | { do: 'opponentTrashCoreLock' }
+  /** P16 ราชันบุปผา ทันโปโปะ: ในเทิร์นนี้ สปิริตทั้งหมดของคู่แข่งกลายเป็น BP0 (รวมตัวที่ลงทีหลัง · ไม่ถูกทำลายเอง) */
+  | { do: 'opponentBpZeroThisTurn' }
+  /** P16 วันชมซากุระ: การ์ดต้นเหตุ (เพิ่งถูกอัญเชิญ) ลงสนามในรูปแบบเสื่อมสภาพ (ไม่ใช่การถูกเสื่อมสภาพโดยเอฟเฟกต์) */
+  | { do: 'subjectEntersExhausted' }
   /** BS26 ไฮม์แคนนอน: อัลติเมทของเราที่กำลังต่อสู้ 1 ตัวฟื้นสภาพ และในเทิร์นนี้โจมตีไม่ได้ */
   | { do: 'refreshBattlingUltimateNoAttack' }
   /** BS26 แอมเบอร์ เลออน / อควาเรียส: นำเบรฟที่รวมร่างกับสปิริตของเรา 1 ใบที่ตรงตัวกรองกลับขึ้นมือ (then = ทำต่อเมื่อนำกลับได้) */
@@ -1585,7 +1595,7 @@ export type Step =
   /** ในเทิร์นนี้ เอฟเฟกต์ [เมื่อสปิริต/อัลติเมทนี้ป้องกัน] ทั้งหมดทำงานตอนโจมตีแทน */
   | { do: 'attackShiftThisTurn' }
   /** ทำลายการ์ดของทั้งสองฝ่ายที่ตรงตัวกรองทั้งหมด */
-  | { do: 'destroyAllBoth'; filter: CardFilter }
+  | { do: 'destroyAllBoth'; filter: CardFilter; /** P16 ก็อด-เซคส์ -รูปแบบโรโลโนะ-: เฉพาะการ์ดของเรา */ ownOnly?: true }
   /** นำคอร์ (ไม่ใช่โซลคอร์) count เม็ดในแทรชเราไปรีเสิร์ฟ */
   | { do: 'trashCoreToReserve'; count: number; /** BS11: รวมโซลคอร์ด้วย */ withSoul?: true }
   /** นำการ์ดนี้ (ในแทรช) กลับขึ้นมือ */
@@ -1736,6 +1746,11 @@ export type Step =
   /** (engine ใช้ภายใน) BS28 ฮะนุมาริน: Accel ที่ใช้ฟรี = ไม่วางนอกมือ แต่อัญเชิญการ์ดนี้โดยไม่จ่ายคอสต์แทน */
   | { do: 'accelSummonSelf' }
   /** ในเทิร์นนี้ สปิริตของคู่แข่ง 1 ตัว (เลือก) เจ็มกลายเป็น 0 */
+  /**
+   * SJ16 อัลติเมท สไตรค์เวิร์ม-เลโอ: ในเทิร์นนี้ เจ็มอัลติเมทของอัลติเมทของเรา 1 ตัว (เลือก) กลายเป็น count เม็ด
+   * (Q19942: เจ็มสีอื่นคงเดิม · ได้เจ็มอัลติเมทเพิ่มอีกก็ยังเท่า count)
+   */
+  | { do: 'ultimateSymbolsSetChosen'; count: number }
   | { do: 'symbolsZeroChosen'; filter: CardFilter; /** BS17 โกลเด้นเคาน์เตอร์: ใช้ตัวที่เอฟเฟกต์นี้เพิ่งเลือก (chosenId) ไม่ถาม */ chosen?: true }
   /** นำคอร์ที่ไม่ใช่โซลคอร์ในแทรชเรา count เม็ดไปวางไลฟ์ */
   | { do: 'trashCoreToLife'; count: number; /** BS27 ทราจานุส: count × จำนวนนี้ */ per?: CountPer; /** BS27 ทราจานุส: ไลฟ์มีได้สูงสุด maxLife เม็ด */ maxLife?: number }
@@ -2118,6 +2133,8 @@ export type TriggerEvent =
   | 'oppBurstUse'
   /** BS27 อุโรโวเรียส: เมื่อเริ่มแต่ละสเต็ปของคู่แข่ง (สตาร์ท/คอร์/ดรอว์/รีเฟรช/เมน/แอทแท็ค/เอนด์) */
   | 'oppStepStart'
+  /** P16 อุโรโวเรียส-สการ์เล็ต: เมื่อเริ่มแต่ละสเต็ปของเรา */
+  | 'ownStepStart'
   // ---------------- BS09
   /** สปิริต/อัลติเมทของเรา (subject) ชนะและทำลายสปิริตคู่แข่งจากการต่อสู้เทียบ BP */
   | 'allyWonBattle'
@@ -2287,7 +2304,9 @@ export type BurstEvent =
    * หลังจากคู่แข่งอัญเชิญสปิริต/เบรฟ "ด้วยเอฟเฟกต์" (相手の効果によるスピリット/ブレイヴの召喚後 · BS39 โกโดลฟิน)
    * คนละเงื่อนไขกับ afterOpponentSummonEffect: อัญเชิญปกติแล้วเอฟเฟกต์ "เมื่อถูกอัญเชิญ" ทำงาน = ไม่นับ
    */
-  | 'afterOpponentSummonedByEffect';
+  | 'afterOpponentSummonedByEffect'
+  /** PX16: หลังจากเราหรือคู่แข่ง Seal */
+  | 'afterSeal';
 
 /**
  * ข้อมูลที่ attachScripts ใส่ให้ตามข้อความการ์ด (ปกติสคริปต์ไม่ต้องเขียนเอง)
@@ -2335,6 +2354,8 @@ type AbilityCore =
       oncePerTurnByName?: true;
       /** การ์ดหลายใบเป็นต้นเหตุพร้อมกันในครั้งเดียว (เช่น อัญเชิญหลายตัวพร้อมกัน): ทำงานครั้งเดียว ไม่ใช่ใบละครั้ง */
       oncePerBatch?: true;
+      /** allySummoned: อัญเชิญหลายใบพร้อมกัน = ทำงานแยกทีละใบ (วันชมซากุระ "เมื่อเราอัญเชิญการ์ด… สามารถอัญเชิญในรูปแบบเสื่อมสภาพ") */
+      eachSubject?: true;
       /** "เอฟเฟกต์นี้ไม่แสดงผลซ้ำซ้อน" (ต่อเหตุการณ์): การ์ดชื่อเดียวกันของเจ้าของเดียวกันหลายใบทำงานแค่ใบเดียวต่อเหตุการณ์ (ไม่จำกัดต่อเทิร์น) */
       noStack?: true;
       /** oppDeckMilled: การ์ดที่ถูกทิ้งต้องมีอย่างน้อย 1 ใบตรงตัวกรองนี้ */
@@ -2409,6 +2430,8 @@ type AbilityCore =
       oppUltCore?: true;
       /** BS26 โบนริตเตอร์: (บังคับ ไม่ถาม) ทิ้งใบบนสุดเด็คเรา 1 ใบ ถ้าตรงตัวกรอง = อยู่ต่อ ไม่งั้นถูกทำลาย */
       millSelfIf?: CardFilter;
+      /** P16 ฤดูร้อน ไปเล่นทะเลกันเถอะ: ทิ้งใบบนสุดเด็คคู่แข่ง 1 ใบ ตรงตัวกรองนี้ = คงอยู่ (บังคับ ไม่ถาม) */
+      millIf?: CardFilter;
       /** BS26 เดวิด: (บังคับ ไม่ถาม) U Trigger ถ้าฮิต = then แล้วอยู่ต่อ ไม่งั้นถูกทำลาย */
       uTriggerStay?: true;
       /** BS28 ไดโกกุ: จ่ายด้วยการส่งคอร์ N เม็ดของการ์ดที่ถูกทำลายนั้นไปแทรชเรา */
@@ -2530,7 +2553,7 @@ type AbilityCore =
   /** "เจ็มของสปิริตนี้ถือว่าเป็นเจ็มสี color ด้วย" */
   | { kind: 'symbolAlsoColor'; source: number; levels: number[]; color: Color }
   /** "เมื่ออัญเชิญการ์ดที่ชื่อมีคำ ... สปิริตนี้เจ็มสี color เพิ่ม count" (นับเฉพาะตอนจ่ายคอสต์การ์ดนั้น) */
-  | { kind: 'summonSymbol'; source: number; levels: number[]; if?: Condition; /** BS15 นางฟ้าร่อน: เจ็ม × จำนวนการ์ดของเราที่ตรงตัวกรอง (สปิริตดีว่าทุกตัวได้รับเจ็ม) */ perAllies?: CardFilter; nameIncludes?: string[]; /** การ์ดที่อัญเชิญตรงตัวกรอง (Spirit Soul: การ์ดอัลติเมท) */ filter?: CardFilter; /** BS30 ด็อกโครสลีปเปอร์: 'ultimate' = เจ็มอัลติเมท */ color: SymbolColor; count: number }
+  | { kind: 'summonSymbol'; source: number; levels: number[]; if?: Condition; /** P16 เอ็กซ์ซี้ดร้า: สปิริตของเราที่ตรงตัวกรองได้รับ Spirit Soul (ตัวละ count เม็ด · แทนตัวการ์ดนี้) */ allies?: CardFilter; /** BS15 นางฟ้าร่อน: เจ็ม × จำนวนการ์ดของเราที่ตรงตัวกรอง (สปิริตดีว่าทุกตัวได้รับเจ็ม) */ perAllies?: CardFilter; nameIncludes?: string[]; /** การ์ดที่อัญเชิญตรงตัวกรอง (Spirit Soul: การ์ดอัลติเมท) */ filter?: CardFilter; /** BS30 ด็อกโครสลีปเปอร์: 'ultimate' = เจ็มอัลติเมท */ color: SymbolColor; count: number }
   /** "การ์ดของคู่แข่งที่ตรงตัวกรองทั้งหมด Lv คอสต์ +amount" */
   | { kind: 'levelCostBoost'; source: number; levels: number[]; if?: Condition; filter: CardFilter; amount: number }
   /** "สปิริตของเราที่ตรงตัวกรองจะไม่ถูกถอดคอร์โดยคู่แข่ง" */
@@ -2680,7 +2703,7 @@ type AbilityCore =
   /** เบรฟนี้ไม่ถูกนับในจำนวนเบรฟที่รวมร่างได้ของสปิริตชื่อนี้ (ฮิเมะสึรุอิจิมอนจิ → ชีรุ) */
   | { kind: 'braveNotCounted'; source: number; hostName: string }
   /** สปิริตนี้โจมตีไม่ได้ */
-  | { kind: 'cannotAttack'; source: number; levels: number[]; if?: Condition }
+  | { kind: 'cannotAttack'; source: number; levels: number[]; if?: Condition; /** "เอฟเฟกต์นี้จะไม่ถูกทำให้ไร้ผล" */ cannotNegate?: true }
   /** การ์ดในมือเราที่ตรงตัวกรอง ถือว่าเป็นการ์ดเมจิคที่มีเอฟเฟกต์ [Flash] steps (attackStepOnly = แอทแท็คสเต็ปของผู้เล่นทุกคน) */
   | { kind: 'grantMagic'; source: number; levels: number[]; filter: CardFilter; timing: 'flash'; steps: Step[]; label: string; attackStepOnly?: true }
   /** เมนสเต็ปของผู้เล่นทุกคน: คอร์จากวอยด์ที่วางโดยเอฟเฟกต์ มาจากไลฟ์ของเจ้าของเอฟเฟกต์แทน (เสียไลฟ์นี้สั่งใช้เบิร์สไม่ได้) */
@@ -2920,7 +2943,11 @@ type AbilityCore =
   /** BS16 เวลซันดี: รีเฟรชสเต็ปของคู่แข่ง เราก็ทำรีเฟรชสเต็ปด้วย */
   | { kind: 'refreshWithOpponent'; source: number; levels: number[] }
   /** BS16 โนวา-เรมแนนต์: สปิริตทั้งหมดจะรวมร่างไม่ได้ */
-  | { kind: 'noBraving'; source: number; levels: number[] }
+  | { kind: 'noBraving'; source: number; levels: number[]; /** P16 ก็อด-เซคส์ -รูปแบบโรโลโนะ-: เฉพาะการ์ดนี้ และไม่ถูกทำให้ไร้ผล */ selfOnly?: true }
+  /** P16 ฤดูร้อน ไปเล่นทะเลกันเถอะ: คอสต์ (คอร์ที่ต้องมี) ของเลเวล level ของการ์ดเราที่ตรงตัวกรอง กลายเป็น cost */
+  | { kind: 'levelCostSet'; source: number; levels: number[]; filter: CardFilter; level: number; cost: number }
+  /** P16 ซาวาเอล: การ์ดนี้ที่ถูกเปิดด้วย Friend ของเรา ถือว่ามีคอสต์ N ด้วย (คอสต์เดิมก็ยังนับ) */
+  | { kind: 'friendAlsoCost'; source: number; levels: number[]; cost: number }
   /** BS16 ไอนี่: การ์ดนี้ในมือ ใน [ดรอว์สเต็ปของเรา] สามารถทิ้งการ์ดนี้ เพื่อจำนวนจั่ว +amount */
   | { kind: 'handDrawBoost'; source: number; levels: number[]; amount: number }
   /** บรรทัดที่ไม่มีผลเอง (ผลอยู่ในสคริปต์ของการ์ดอื่น เช่น โฟคาลอร์ → เบลเซบีท) */
@@ -2989,7 +3016,7 @@ type AbilityCore =
   | { kind: 'magicBurstTax'; source: number; levels: number[]; if?: Condition; amount: number }
   // ---------------- BS10
   /** แอทแท็คสเต็ปของผู้เล่นทุกคน: เบิร์สของเราถูกทิ้งไม่ได้ */
-  | { kind: 'burstProtect'; source: number; levels: number[] }
+  | { kind: 'burstProtect'; source: number; levels: number[]; /** P16 ราชันบุปผา ทันโปโปะ: ทุกสเต็ป (ไม่ใช่เฉพาะแอทแท็คสเต็ป) */ always?: true }
   /** BS30 แอสเคลปิโอซ (REVIVAL): การ์ดนี้ที่เซ็ทเป็นเบิร์สอยู่ ไม่ถูกคู่แข่งทิ้ง (เมื่อเงื่อนไขจริง) */
   | { kind: 'burstSelfProtect'; source: number; levels: number[]; if?: Condition }
   /** BS30 กันเนอร์-ฮัสกี้: ผู้เล่นทุกคนใช้เอฟเฟกต์ Main/Flash ด้วยเอฟเฟกต์เบิร์สของเมจิคไม่ได้ (step payToUseFlash) */
@@ -3037,7 +3064,7 @@ type AbilityCore =
   /** แอทแท็คสเต็ปของผู้เล่นทุกคน: สปิริตคู่แข่งที่จะกลับขึ้นมือโดยเอฟเฟกต์ของเรา → ส่งโซลคอร์ลงแทรช เพื่อไปไว้บนสุด/ใต้สุดเด็คแทน (กู๊ดลัคฮิล) */
   | { kind: 'bounceRedirect'; source: number; levels: number[] }
   /** [เอฟเฟกต์ทำลาย BP] ของการ์ดเราที่ชื่อมีคำเหล่านี้ ขอบเขต +amount (pierceShield = Ultra Shield ป้องกันไม่ได้) */
-  | { kind: 'bpDestroyBoost'; source: number; levels: number[]; /** ไม่ระบุ = ทุกการ์ดของเรา */ nameIncludes?: string[]; amount: number; pierceShield?: true; ownAttackStepOnly?: true; /** BS12 */ if?: Condition; /** BS12: เฉพาะเอฟเฟกต์ของการ์ดเราประเภทเหล่านี้ (Charge "ไม่ใช่ของอัลติเมท" / "ของสปิริต/เบรฟ/เมจิค") */ fromTypes?: CardType[]; /** BS12: Brave ให้ผู้รวมร่าง */ granted?: true }
+  | { kind: 'bpDestroyBoost'; source: number; levels: number[]; /** ไม่ระบุ = ทุกการ์ดของเรา */ nameIncludes?: string[]; amount: number; pierceShield?: true; ownAttackStepOnly?: true; /** BS12 */ if?: Condition; /** BS12: เฉพาะเอฟเฟกต์ของการ์ดเราประเภทเหล่านี้ (Charge "ไม่ใช่ของอัลติเมท" / "ของสปิริต/เบรฟ/เมจิค") */ fromTypes?: CardType[]; /** P16 ฤดูใบไม้ร่วง: เฉพาะการ์ดบนสนามของเราที่ตรงตัวกรอง */ from?: CardFilter; /** BS12: Brave ให้ผู้รวมร่าง */ granted?: true }
   /** สปิริตของเราที่ตรงตัวกรองทั้งหมดมี Lv / BP / เจ็ม เหมือนการ์ดนี้ (ฮะจิริว) */
   | { kind: 'copyStatsAllies'; source: number; levels: number[]; if?: Condition; filter: CardFilter }
   // ---------------- BS12
@@ -3230,7 +3257,7 @@ type AbilityCore =
   /** เอล-ราฟิล: สปิริต/อัลติเมทของคู่แข่งทั้งหมดกลายเป็น BP0 */
   | { kind: 'opponentBpZero'; source: number; levels: number[]; if?: Condition }
   /** ดรากุ-แม็กนา: เจ็มของการ์ดของเราที่ตรงตัวกรองทั้งหมดกลายเป็นเจ็มสี color จำนวน count เม็ด (แทนเจ็มทั้งหมดรวมเบรฟ) */
-  | { kind: 'symbolOverrideAllies'; source: number; levels: number[]; if?: Condition; filter: CardFilter; color: Color; count: number; /** BS30 ลูลุยเอะ-โกเล็ม: สีเดียวกับเจ็มที่การ์ดนั้นมี (ไม่ใช้ color) */ sameColor?: true; /** BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: กลายเป็นเจ็มหลายสี สีละ 1 เม็ด (ไม่ใช้ color/count) */ colors?: Color[] }
+  | { kind: 'symbolOverrideAllies'; source: number; levels: number[]; if?: Condition; /** เฉพาะการ์ดนี้ (P16 มิโนคาโมชิกะ) */ self?: true; filter: CardFilter; color: Color; count: number; /** BS30 ลูลุยเอะ-โกเล็ม: สีเดียวกับเจ็มที่การ์ดนั้นมี (ไม่ใช้ color) */ sameColor?: true; /** BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: กลายเป็นเจ็มหลายสี สีละ 1 เม็ด (ไม่ใช้ color/count) */ colors?: Color[] }
   /** ชโตรม-ไฮด์: ผู้เล่นทุกคน เพิ่มการ์ดในมือจากเด็ค / เพิ่มคอร์จากวอยด์ ด้วยเอฟเฟกต์ที่ไม่ใช่สี color ไม่ได้ */
   | { kind: 'gainLockExceptColor'; source: number; levels: number[]; color: Color }
   // ---------------- BS14 ม่วง
@@ -3239,7 +3266,7 @@ type AbilityCore =
   /** ควีน เมดูค: สปิริตของเราที่ตรงตัวกรองทำให้ไลฟ์คู่แข่งลดลง (โจมตี) = คอร์ไลฟ์ไปวอยด์แทนรีเสิร์ฟ/แทรช */
   | { kind: 'lifeToVoidOnHit'; source: number; levels: number[]; filter: CardFilter }
   /** BS35 No.7 เกาะกู๊ดลัค: เมื่อไลฟ์คู่แข่งลดลง (โจมตี/เอฟเฟกต์ ทุกทาง) คอร์ไลฟ์ของคู่แข่งไปวอยด์แทนรีเสิร์ฟ */
-  | { kind: 'oppLifeToVoid'; source: number; levels: number[]; if?: Condition }
+  | { kind: 'oppLifeToVoid'; source: number; levels: number[]; if?: Condition; /** P16 อุโรโวเรียส-สการ์เล็ต: เฉพาะไลฟ์ที่ลดเพราะการ์ดของเราที่ตรงตัวกรอง (โจมตี/เอฟเฟกต์) */ by?: CardFilter }
   /** BS35 เทือกเขาซากมังกร: เมนสเต็ปของเรา จ่ายคอสต์อัญเชิญการ์ดสปิริตเผ่า family ด้วย (โซลคอร์) 1 เม็ด = นับเป็นคอสต์ 2 */
   | { kind: 'soulPaysTwo'; source: number; levels: number[]; family: string }
   /** BS35 ดีเอส-เรย์ส: แอทแท็คสเต็ปของเรา ขณะสปิริตรวมร่างของเราโจมตีอยู่ คู่แข่งใช้การ์ดเมจิคต้องนำคอร์ count เม็ดของสปิริตตัวเองไปวอยด์ (ไม่พอ = ใช้ไม่ได้) */

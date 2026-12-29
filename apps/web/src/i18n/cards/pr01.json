@@ -1,0 +1,451 @@
+{
+  "P16-P27": {
+    "th": "การผจญภัยครั้งใหญ่ของสองผู้กล้า!",
+    "name": "Great Adventure of the Two Heroes!",
+    "effects": [
+      "You can summon 1 Spirit card with \"Twelve Emperor God\" in its name from your hand without paying its cost. Also, when you summon a \"Twelve Emperor God\" Spirit with \"Exceed\" in its name by this effect, you can summon 1 \"Twelve Emperor God\" Spirit card with \"Gale-Phoenix\" in its name from your hand without paying its cost.",
+      "This turn, 1 Spirit gets BP +3000."
+    ]
+  },
+  "P16-P03": {
+    "th": "วันชมซากุระในฤดูใบไม้ผลิ",
+    "name": "Spring Cherry Blossom Viewing",
+    "effects": [
+      "[Your Turn]: From March 1 to May 31, when you summon a green Spirit card, you can summon it exhausted. When you summon it exhausted, exhaust 1 opposing Spirit.",
+      "[Your End Step]: Refresh 1 of your green Spirits."
+    ]
+  },
+  "P16-P06": {
+    "th": "ฤดูร้อน ไปเล่นทะเลกันเถอะ",
+    "name": "Summer, Let's Go to the Beach",
+    "effects": [
+      "From June 1 to August 31, when your blue Spirit is destroyed, discard the top card of your opponent's deck. If a Spirit card is discarded by this effect, that Spirit stays on the field exhausted.",
+      "The LV2 cost of all your blue Spirits becomes 2."
+    ]
+  },
+  "P16-P10": {
+    "th": "ฤดูใบไม้ร่วง ไปชมใบไม้แดง",
+    "name": "Autumn, Let's See the Red Leaves",
+    "effects": [
+      "From September 1 to November 30, the range of your red Spirits' [BP destruction effects] gets +3000.",
+      "[Your Draw Step]: Draw 1 additional card. After drawing, discard 1 card from your hand."
+    ]
+  },
+  "P16-P19": {
+    "th": "ฤดูหนาว ไปแข่งสกีบนภูเขาหิมะ",
+    "name": "Winter, Let's Ski on the Snowy Mountain",
+    "effects": [
+      "[Your End Step]: From December 1 to February 29, refresh all your white Spirits.",
+      "When your opponent's hand increases by the effect of an opposing Spirit/Ultimate, for each card it increased by, you can draw 1 card."
+    ]
+  },
+  "P16-P23": {
+    "th": "พิธีจบการศึกษาแห่งน้ำตา",
+    "name": "Tearful Graduation Ceremony",
+    "effects": [
+      "(When Deployed): From February 1 to March 31, you can return 1 opposing Spirit with cost 7 or more to its owner's hand to draw 1 card.",
+      "[Your Start Step]: You can summon 1 Spirit card with cost 2 or less from your trash without paying its cost."
+    ]
+  },
+  "P16-P01": {
+    "th": "แจ็คคอล",
+    "name": "Jackal",
+    "effects": [
+      "(When Attacking): For each of your [Beast Lord] Spirits, destroy 1 opposing Spirit with 3000 BP or less. During Seal: Also draw 1 card."
+    ]
+  },
+  "P16-P02": {
+    "th": "มังกรมรณะดำ บลัดโบน",
+    "name": "Black Death Dragon Bloodbone",
+    "effects": [
+      "(When Summoned): Put 1 core from each opposing Spirit with cost 3 or less into your opponent's Reserve. If you paid its summon cost with the Soul Core, put 1 core on your opponent's field into their Reserve instead.",
+      "[Braved] (When Attacking): Destroy 1 opposing Nexus with no cores on it."
+    ]
+  },
+  "P16-X04": {
+    "th": "อาชาเทพสีคราม เอ็กซ์ซี้ด-บลู",
+    "name": "Azure Divine Steed Exceed-Blue",
+    "effects": [
+      "Seal (When Attacking): You can put the Soul Core on this Spirit onto your Life.",
+      "During Seal: (When Attacking): You can destroy 1 opposing Spirit/Ultimate with 12000 BP or less. If you destroy it, once per turn, refresh this Spirit.",
+      "[Your Attack Step]: This Spirit gains 1 additional red Gem."
+    ]
+  },
+  "P16-P05": {
+    "th": "ไนท์สวอลโลว์",
+    "name": "Night Swallow",
+    "effects": [
+      "While this Spirit card is in your hand, During Seal: [Each Player's Attack Step]: This card is treated as having cost 2.",
+      "Flash Quick: You can summon this Spirit card from your hand, but the cores used to pay its cost and set its level must come from your Reserve only.",
+      "(When Summoned): Put 1 core from the Void on 1 of your Spirits."
+    ]
+  },
+  "P16-P07": {
+    "th": "มิโนคาโมชิกะ",
+    "name": "Minokamoshika",
+    "effects": [
+      "(When Summoned): Draw 1 card. Then, discard 1 card from your hand.",
+      "During Seal: This Spirit's Gems become 2 blue Gems."
+    ]
+  },
+  "P16-P08": {
+    "th": "จักรพรรดิสมิงลำดับที่เจ็ด วิกตอรี่-กริฟฟิน",
+    "name": "Seventh Beast Emperor Victory-Griffin",
+    "effects": [
+      "(When Summoned): Destroy all opposing Spirits with 5000 BP or less. For each Spirit destroyed by this effect, put 1 core from the Void on this Spirit.",
+      "During Seal: This Spirit gains 1 additional green Gem."
+    ]
+  },
+  "P16-P09A": {
+    "th": "จักรพรรดิเทพไร้มายา เซมเรียส",
+    "name": "Illusionless Emperor God Semreus",
+    "effects": [
+      "Seal (When Attacking): You can put the Soul Core on this Spirit onto your Life.",
+      "During Seal: (When Attacking): Put 1 core from the Void on this Spirit.",
+      "During Seal: This Spirit gets BP +10000."
+    ]
+  },
+  "P16-P09D": {
+    "th": "จักรพรรดิเทพไร้มายา เซมเรียส",
+    "name": "Illusionless Emperor God Semreus",
+    "effects": [
+      "Seal (When Attacking): You can put the Soul Core on this Spirit onto your Life.",
+      "During Seal: (When Attacking): Put 1 core from the Void on this Spirit.",
+      "During Seal: This Spirit gets BP +10000."
+    ]
+  },
+  "P16-P09E": {
+    "th": "จักรพรรดิเทพไร้มายา เซมเรียส",
+    "name": "Illusionless Emperor God Semreus",
+    "effects": [
+      "Seal (When Attacking): You can put the Soul Core on this Spirit onto your Life.",
+      "During Seal: (When Attacking): Put 1 core from the Void on this Spirit.",
+      "During Seal: This Spirit gets BP +10000."
+    ]
+  },
+  "P16-P09R": {
+    "th": "จักรพรรดิเทพไร้มายา เซมเรียส",
+    "name": "Illusionless Emperor God Semreus",
+    "effects": [
+      "Seal (When Attacking): You can put the Soul Core on this Spirit onto your Life.",
+      "During Seal: (When Attacking): Put 1 core from the Void on this Spirit.",
+      "During Seal: This Spirit gets BP +10000."
+    ]
+  },
+  "P16-P09S": {
+    "th": "จักรพรรดิเทพไร้มายา เซมเรียส",
+    "name": "Illusionless Emperor God Semreus",
+    "effects": [
+      "Seal (When Attacking): You can put the Soul Core on this Spirit onto your Life.",
+      "During Seal: (When Attacking): Put 1 core from the Void on this Spirit.",
+      "During Seal: This Spirit gets BP +10000."
+    ]
+  },
+  "P16-P09T": {
+    "th": "จักรพรรดิเทพไร้มายา เซมเรียส",
+    "name": "Illusionless Emperor God Semreus",
+    "effects": [
+      "Seal (When Attacking): You can put the Soul Core on this Spirit onto your Life.",
+      "During Seal: (When Attacking): Put 1 core from the Void on this Spirit.",
+      "During Seal: This Spirit gets BP +10000."
+    ]
+  },
+  "P16-X11": {
+    "th": "ราชามังกรสีชาด อุโรโวเรียส-สการ์เล็ต",
+    "name": "Crimson Dragon King Ourovorius-Scarlet",
+    "effects": [
+      "Seal (When Summoned): You can put the Soul Core in your Reserve onto your Life.",
+      "During Seal: [Your Turn]: At the start of each of your steps, you can destroy 1 opposing Spirit with 5000 BP or less.",
+      "[Your Attack Step]: When your opponent's Life is reduced by your [Emperor God]/[Ten Crowns] Spirit, cores other than the Soul Core from your opponent's Life go to the Void."
+    ]
+  },
+  "P16-P12": {
+    "th": "สัตว์กระโดดลำดับที่สิบ เบลเจียน",
+    "name": "Tenth Leaping Beast Belgian",
+    "effects": [
+      "(When Attacking): Put 1 core from the Void into your Reserve. If you have another [Emperor God]/[Ten Crowns] Spirit, also put 1 more core from the Void into your Reserve.",
+      "(When Attacking): Return 1 exhausted opposing Spirit to its owner's hand."
+    ]
+  },
+  "P16-P13": {
+    "th": "เอ็กซ์ซี้ดร้า",
+    "name": "Exceedra",
+    "effects": [
+      "All your [Dragonkin]/[Beast Lord] Spirits gain \"Spirit Soul: Red When you summon an Ultimate card, this Spirit gains 1 additional red Gem.\""
+    ]
+  },
+  "P16-X14": {
+    "th": "จักรพรรดิเทพจอมปลอม มิเคกามิ",
+    "name": "False Emperor God Mikegami",
+    "effects": [
+      "Seal (When Summoned): You can put the Soul Core in your Reserve onto your Life.",
+      "(When Summoned): Draw 1 card.",
+      "During Seal: (When this Spirit is destroyed by your opponent): You can summon 1 [Jade Emperor Dragon]/[Emperor God]/[Ten Crowns] Spirit card from your hand without paying its cost."
+    ]
+  },
+  "P16-X15": {
+    "th": "ราชันบุปผา ทันโปโปะ",
+    "name": "Flower Monarch Tanpopo",
+    "effects": [
+      "[Soul Burst] After an opposing Spirit/Ultimate attacks: This turn, all opposing Spirits become BP 0. After this effect resolves, summon this Spirit card without paying its cost.",
+      "While your Burst is set, this Spirit is not affected by opposing effects, and your Burst cannot be discarded."
+    ]
+  },
+  "P16-X16": {
+    "th": "จอมมารสวรรค์ ก็อด-เซคส์ -รูปแบบโรโลโนะ-",
+    "name": "Heavenly Demon King God-Zechs -Rorono Form-",
+    "effects": [
+      "This Spirit cannot attack or be Braved. This effect cannot be negated.",
+      "(When Summoned): Destroy all your other Spirits and all your Nexuses. Six Heaven Rush: <6-Color Gem> When you have Gems of 6 colors, summon any number of [Heavenly Demon King] Spirit cards from your trash without paying their costs."
+    ]
+  },
+  "P16-P17": {
+    "th": "[สาวดาบศักดิ์สิทธิ์] จาโคมินา-คิท",
+    "name": "[Sacred Sword Girl] Jacomina-Kit",
+    "effects": [
+      "(When Summoned): You can reveal the top 4 cards of your deck. Add 1 Team Absolute or Team Sacred Swords Spirit card among them to your hand. Discard the remaining cards. If you paid its summon cost with the Soul Core, return 1 opposing Spirit to its owner's hand instead."
+    ]
+  },
+  "P16-P18": {
+    "th": "สมิงจักรกลลำดับที่สิบ สเลด-บลิทเซน",
+    "name": "Tenth Mech Beast Sled-Blitzen",
+    "effects": [
+      "(When Summoned/Blocking): Put 1 core from the Void on this Spirit.",
+      "[Your End Step]: Refresh all your [Mech Beast] Spirits."
+    ]
+  },
+  "P16-P20": {
+    "th": "สัตว์ดวงดาวลำดับที่สาม สตาร์-แคมเบล",
+    "name": "Third Star Beast Star-Cambell",
+    "effects": [
+      "When your Life would be reduced by an opposing effect, you can discard this Spirit card in your Removed Zone so that your Life is not reduced.",
+      "Flash Accel: Cost 4 (Reduction: Yellow 2) (From hand only): Return 3 [Processed]/[Illusion Beast] Spirit cards other than \"Third Star Beast Star-Cambell\" from your trash to your hand. After this effect resolves, put this card in your Removed Zone."
+    ]
+  },
+  "P16-P22": {
+    "th": "มังกรไอน้ำ สตีมดราก้อน",
+    "name": "Steam Dragon",
+    "effects": [
+      "While this Spirit card is in your hand, when your [Emperor God]/[Ten Crowns] Spirit is summoned, you can summon this card without paying its cost. This effect does not stack.",
+      "(When Summoned): Draw 1 card."
+    ]
+  },
+  "P16-P24": {
+    "th": "สัตว์ดีเดือดลำดับที่หก บลูเบรอส",
+    "name": "Sixth Blazing Beast Blueberos",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit of each cost 1/2/3. During Seal: For each Spirit destroyed by this effect, discard the top 2 cards of your opponent's deck."
+    ]
+  },
+  "P16-P25": {
+    "th": "[บุปผาวารีในฝัน] ซาวาเอล",
+    "name": "[Dreaming Water Flower] Sawael",
+    "effects": [
+      "This Spirit card revealed by your Friend is also treated as having cost 3.",
+      "(When Summoned): You can return 1 Magic card from your trash to your hand. If you do, refresh this Spirit."
+    ]
+  },
+  "P16-P26": {
+    "th": "บูบูแมน",
+    "name": "Bubuman",
+    "effects": [
+      "You can put any number of [Bubuman] cards in your deck.",
+      "Mealtiply: Cost 3 (When Summoned): You can reveal the top 2 cards of your deck. You can summon 1 [Processed] Spirit card with cost 3 among them without paying its cost. Discard the remaining cards."
+    ]
+  },
+  "P16-X21": {
+    "th": "ดยุคแห่งเพลิงนรก บรัม-ซันด์-นัวร์",
+    "name": "Hellfire Duke Brum-Sund-Noir",
+    "effects": [
+      "(When Attacking): Soul Drive: You can remove the Soul Core on this Ultimate from the game to send 2 cores from each opposing Spirit/Nexus to your opponent's trash. In the next [Opponent's Refresh Step], your opponent cannot return any cores from their trash to their Reserve.",
+      "(When Attacking): Send cores from 1 opposing Spirit to your opponent's trash until it has 1 left."
+    ]
+  },
+  "PX16-P01": {
+    "th": "จักรพรรดิเทพโบราณแห่งเสือดาว ไบรกัน",
+    "name": "Ancient Leopard Emperor God Briegan",
+    "effects": [
+      "[Soul Burst] After you or your opponent Seals: Summon this Spirit card without paying its cost.",
+      "(When Summoned): You can destroy 1 opposing Spirit with no Soul Core on it.",
+      "(When Attacking): Draw 1 card. During Seal: Also, once per turn, refresh this Spirit."
+    ]
+  },
+  "PX16-P02": {
+    "th": "จักรพรรดิเทพโบราณแห่งวาฬ เอลดาเรโอ",
+    "name": "Ancient Whale Emperor God Eldareo",
+    "effects": [
+      "[Soul Burst] After you or your opponent Seals: Summon this Spirit card without paying its cost.",
+      "(When Summoned): Put 3 cores from 1 opposing Spirit into your opponent's Reserve. If a Spirit is depleted by this effect, draw 3 cards.",
+      "(When Attacking): You can target 1 opposing Spirit with 3 or more cores and attack it. During Seal: Also, this Spirit gets BP +10000."
+    ]
+  },
+  "PX16-P03": {
+    "th": "จักรพรรดิเทพโบราณแห่งวิหคเทพ การ์ดาร่า",
+    "name": "Ancient Divine Bird Emperor God Gardara",
+    "effects": [
+      "[Soul Burst] After you or your opponent Seals: Summon this Spirit card without paying its cost.",
+      "(When Summoned): You can put 3 cores from the Void on your [Emperor God]/[Ten Crowns] Spirits.",
+      "During Seal: (When Attacking): When the battle ends, once per turn, you can put 1 core from your opponent's Life into their Reserve to refresh this Spirit."
+    ]
+  },
+  "PX16-P04": {
+    "th": "จักรพรรดิเทพโบราณแห่งแพะภูเขา มาร์คอล",
+    "name": "Ancient Mountain Goat Emperor God Markhor",
+    "effects": [
+      "[Soul Burst] After you or your opponent Seals: Summon this Spirit card without paying its cost.",
+      "(When Summoned): For each of your [Emperor God]/[Ten Crowns] Spirits, return 1 opposing Spirit to its owner's hand.",
+      "During Seal: [Opponent's Attack Step]: All your [Emperor God]/[Ten Crowns] Spirits can block even while exhausted."
+    ]
+  },
+  "PX16-P05": {
+    "th": "จักรพรรดิเทพโบราณแห่งเพียงพอน ทสึอิตาจิ",
+    "name": "Ancient Weasel Emperor God Tsuitachi",
+    "effects": [
+      "[Soul Burst] After you or your opponent Seals: Summon this Spirit card without paying its cost.",
+      "(When Summoned): Put any number of cores, up to 3, from your trash onto your Life.",
+      "During Seal: [Each Player's Attack Step]: After your Accel resolves, refresh 1 of your [Emperor God]/[Ten Crowns] Spirits."
+    ]
+  },
+  "PX16-P06": {
+    "th": "จักรพรรดิเทพโบราณแห่งควายป่า เอนเชียนต์-บัฟฟา",
+    "name": "Ancient Buffalo Emperor God Ancient-Buffa",
+    "effects": [
+      "[Soul Burst] After you or your opponent Seals: Summon this Spirit card without paying its cost.",
+      "(When Summoned): Destroy 1 opposing Spirit/Ultimate with cost 7 or more.",
+      "During Seal: [Your Attack Step]: When your [Blazing Indigo] Spirit is blocked, discard the top 5 cards of your opponent's deck."
+    ]
+  },
+  "SJ16-X01": {
+    "th": "อาชาเทพสีแดงเพลิง เอ็กซ์ซี้ด-เรด",
+    "name": "Crimson Divine Steed Exceed-Red",
+    "effects": [
+      "Seal (When Attacking): You can put the Soul Core on this Spirit onto your Life.",
+      "During Seal: (When Attacking): You can designate 1 opposing Spirit/Ultimate and attack it. When a blocked battle ends, send 1 core from your opponent's Life to their Reserve, and draw 1 card.",
+      "(When Attacking): This Spirit gets BP +10000."
+    ]
+  },
+  "SJ16-X02": {
+    "th": "เกล-ฟีนิกซ์-พีค็อก",
+    "name": "Gale-Phoenix-Peacock",
+    "effects": [
+      "(When Summoned): Put 2 cores from the Void on your Spirits.",
+      "Seal (When Attacking): You can put the Soul Core on this Spirit onto your Life.",
+      "During Seal: (When Attacking): When the battle ends, refresh this Spirit. (Once per turn)",
+      "(When Attacking): Your opponent cannot activate Bursts."
+    ]
+  },
+  "SJ16-P03": {
+    "th": "เทพมารสัตว์วิหค",
+    "name": "Bird Beast Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): For each core on this Spirit, destroy 1 opposing Spirit with 5000 BP or less.",
+      "[Braved Left] (When Attacking): Put 1 core from the Void on one of your Braved Spirits, and exhaust 1 opposing Spirit."
+    ]
+  },
+  "SJ16-P04": {
+    "th": "เกลโรดวินด์",
+    "name": "Gale Road Wind",
+    "effects": [
+      "Exhaust 1 opposing Spirit. During Seal: Then, return 1 exhausted opposing Spirit to its owner's hand."
+    ]
+  },
+  "SJ16-P05": {
+    "th": "ลิงจ่าฝูงสุดแกร่ง อาราชิ",
+    "name": "Strongest Boss Monkey Arashi",
+    "effects": [
+      "(When Attacking): This Spirit gets BP +10000.",
+      "This Spirit cannot be destroyed.",
+      "During Seal: (When Attacking): You can destroy 1 opposing Spirit with 20000 BP or less."
+    ]
+  },
+  "SJ16-P06": {
+    "th": "กัปปะ คาวาอิทาโร่",
+    "name": "Kappa Kawaitaro",
+    "effects": [
+      "(When Attacking): You can move the Soul Core on one of your Spirits onto another one of your Spirits. When you do so, refresh 1 of your Spirits that has a Soul Core on it. (Once per turn)"
+    ]
+  },
+  "SJ16-X07": {
+    "th": "วิหคสีชาด เกล-ฟีนิกซ์-อิกนา",
+    "name": "Scarlet Bird Gale-Phoenix-Igna",
+    "effects": [
+      "Seal (When Attacking): You can put the Soul Core on this Spirit onto your Life.",
+      "During Seal: (When Attacking): Refresh 1 of your [Emperor God]/[Ten Crowns] Spirits. (Once per turn)",
+      "[Your Attack Step]: When one of your [Emperor God]/[Ten Crowns] Spirits attacks, draw 1 card."
+    ]
+  },
+  "SJ16-P08": {
+    "th": "อัศวินแดง ชิกเก้นไนท์",
+    "name": "Red Knight Chicken Knight",
+    "effects": [
+      "This Spirit's color and Gem are also treated as green.",
+      "[Your Main Step]: When you summon \"Scarlet Bird Gale-Phoenix-Igna\" from your hand, that card's cost gets -1."
+    ]
+  },
+  "SJ16-X09": {
+    "th": "อาชาเทพสีมรกต เอ็กซ์ซี้ด-กรีน",
+    "name": "Emerald Divine Steed Exceed-Green",
+    "effects": [
+      "Seal (When Attacking): You can put the Soul Core on this Spirit onto your Life.",
+      "During Seal: While one of your [Emperor God]/[Ten Crowns] Spirits is attacking, your opponent cannot activate Bursts.",
+      "(When Attacking): When this Spirit destroys only an opposing Spirit by BP comparison, refresh this Spirit."
+    ]
+  },
+  "SJ16-P10": {
+    "th": "นักรบสมิงเขียว โคเลออน",
+    "name": "Green Beast Warrior Koleon",
+    "effects": [
+      "This Spirit's color and Gem are also treated as red.",
+      "[Your Main Step]: When you summon \"Emerald Divine Steed Exceed-Green\" from your hand, that card's cost gets -1."
+    ]
+  },
+  "SJ16-P11": {
+    "th": "เทพมารทั้งปวง",
+    "name": "All Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] (When Attacking): You can discard the top 1 card of your opponent's deck. When a Spirit card is discarded by this effect, this Spirit cannot be blocked.",
+      "[Braved Left] (When Attacking): You can return 1 opposing Spirit with 5000 BP or less to the top of its owner's deck to draw 1 card."
+    ]
+  },
+  "SJ16-P12": {
+    "th": "เทพมารสองเศียร",
+    "name": "Dual-Headed Demon God",
+    "effects": [
+      "This Brave cannot be exhausted. While in Spirit form, it cannot attack or block.",
+      "[Braved Right] Assault: 1 (When Attacking): Up to 1 time per turn, you can exhaust 1 of your Nexuses to refresh this Spirit.",
+      "[Braved Left] (When Attacking): You can send 1 core on an opposing Spirit to your opponent's Reserve to deploy 1 Nexus card from your trash without paying its cost."
+    ]
+  },
+  "SJ16-P13": {
+    "th": "อัลติเมท สไตรค์เวิร์ม-เลโอ",
+    "name": "Ultimate-Strikeworm-Leo",
+    "effects": [
+      "U Trigger (When Attacking/Blocking): When U Trigger hits, this turn, the Ultimate Gems of 1 of your Ultimates become 2. After the U Trigger, if your Life is 3 or less, also do an XU Trigger. XU Trigger: When XU Trigger hits, refresh 1 of your Ultimates. (Once per turn) (U Trigger / XU Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SJ16-P14": {
+    "th": "อัลติเมท ดราโกนิก-ทอรัส",
+    "name": "Ultimate-Draconic-Taurus",
+    "effects": [
+      "Double U Trigger (When Attacking): For each time the U Trigger hits, this Ultimate gains 1 additional red Gem. Double Hit: When the U Trigger hits 2 times, also, you can designate 1 opposing Spirit and attack it. Compare the number of Gems with the opposing Spirit that blocks. For each Gem you have more, send 1 core from your opponent's Life to their Reserve. (Double U Trigger: Put the top 2 cards of your opponent's deck into the trash. Each card with a cost lower than this Ultimate's is treated as a hit.)"
+    ]
+  },
+  "SJ16-P15": {
+    "th": "อัลติเมท แคนเซิร์ด",
+    "name": "Ultimate-Cancerd",
+    "effects": [
+      "U Trigger (When Attacking): When U Trigger hits, your opponent can block only with 2 Spirits or 2 Ultimates. When this Ultimate is blocked, it battles only one of them. Critical Hit: When the card that hit is a Spirit card, also when an attack by this Ultimate reduces your opponent's Life, send 2 cores from your opponent's Life to their Reserve. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+    ]
+  },
+  "SJ16-P16": {
+    "th": "จักรพรรดิม้าลำดับที่เก้า เอ็กเซชูเบิร์น",
+    "name": "Ninth Horse Emperor Exeschburn",
+    "effects": [
+      "(When Summoned): This turn, this Spirit is treated as being at its maximum LV.",
+      "(When Attacking): You can designate 1 opposing Spirit/Ultimate and attack it.",
+      "During Seal: (When Attacking): You can destroy 1 opposing Spirit/Ultimate with BP no higher than this Spirit's BP to send 1 core from your opponent's Life to their Reserve."
+    ]
+  }
+}

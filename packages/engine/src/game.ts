@@ -122,6 +122,7 @@ import {
   adventSoulCores,
   adventTargets,
   effectBlocker,
+  burstReplaceLocked,
 } from './rules';
 import {
   DEFAULT_CONFIG,
@@ -279,8 +280,10 @@ function beginTurn(ctx: Ctx): void {
   afterStart(ctx);
 }
 
+/** ('ownStepStart' = P16 อุโรโวเรียส-สการ์เล็ต "เมื่อเริ่มแต่ละสเต็ปของเรา") */
 /** BS27 อุโรโวเรียส: "เมื่อเริ่มแต่ละสเต็ปของคู่แข่ง" (การ์ดบนสนามของฝ่ายที่ไม่ใช่เจ้าของเทิร์น) */
 function queueOppStepStart(ctx: Ctx, batch: number = newBatch(ctx)): void {
+  for (const id of [...ctx.s.players[ctx.s.turnPlayer].field]) queueTriggers(ctx, id, 'ownStepStart', batch);
   for (const id of [...ctx.s.players[opponentOf(ctx.s.turnPlayer)].field]) queueTriggers(ctx, id, 'oppStepStart', batch);
 }
 
@@ -613,10 +616,13 @@ function refreshStep(ctx: Ctx, started = false): void {
     s.cards[id]!.state = 'refresh';
   }
   if (locks.length > 0) s.refreshLocks = locks.filter((id) => s.cards[id]!.owner !== player);
-  for (const z of allZones(s, player)) {
-    z.reserve.push(...z.trashCores);
-    z.trashCores = [];
-  }
+  // P16 บรัม-ซันด์-นัวร์: รีเฟรชสเต็ปนี้คอร์ในแทรชกลับรีเสิร์ฟไม่ได้ (ครั้งเดียว)
+  if (s.trashCoreLocks?.includes(player)) s.trashCoreLocks = s.trashCoreLocks.filter((x) => x !== player);
+  else
+    for (const z of allZones(s, player)) {
+      z.reserve.push(...z.trashCores);
+      z.trashCores = [];
+    }
   emit(ctx, { type: 'refreshed', player });
   // BS16 เวลซันดี: รีเฟรชสเต็ปของคู่แข่ง เราก็ทำรีเฟรชสเต็ปด้วย
   const other = opponentOf(player);
@@ -1344,6 +1350,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     if (!def.burst) fail('NO_BURST_EFFECT', 'การ์ดที่ไม่มีเอฟเฟกต์ Burst เซ็ทไม่ได้');
     if ((ctx.s.shownCards ?? []).includes(cardId)) fail('SHOWN_CARD', 'การ์ดที่วางแสดงนอกมือเซ็ทเป็น Burst ไม่ได้ (กติกา 06 Q&A 5)');
 
+    if (burstReplaceLocked(ctx.s, ctx.db, player)) fail('BURST_PROTECTED', 'เบิร์สที่เซ็ทอยู่ถูกทิ้งไม่ได้ จึงเซ็ทใบใหม่ทับไม่ได้');
     const p = ctx.s.players[player];
     const replaced = p.burst;
     if (replaced) p.trashCards.push(replaced);
@@ -2009,6 +2016,14 @@ function lifeOnBlocked(ctx: Ctx): void {
       b.ultBlockedLifeDone = true;
       const defender = opponentOf(atk.owner);
       for (const m of marks) if (!guardedLifeLoss(ctx, defender, 1, atk.owner, 'reserve', m.sourceId) && !loseLife(ctx, defender, 1, atk.owner, 'reserve', false, { bySource: m.sourceId })) queueLifeLostTriggers(ctx, defender, 1, b.attackerId);
+    }
+  }
+  // SJ16 อัลติเมท ดราโกนิก-ทอรัส: "ในการต่อสู้นี้ เมื่อถูกป้องกัน" ที่จดไว้ (step onBattleBlocked) เข้าคิวครั้งเดียว
+  if (b && b.blockers.length > 0) {
+    for (const bs of b.blockedSteps ?? []) {
+      if (bs.done || bs.cardId !== b.attackerId) continue;
+      bs.done = true;
+      enqueue(ctx, { controller: bs.controller, sourceId: bs.cardId, ...(bs.source !== undefined ? { source: bs.source } : {}), steps: [...bs.steps], paidWithSoul: false, trashWhenDone: false });
     }
   }
   const lb = b?.lifeOnBlocked;

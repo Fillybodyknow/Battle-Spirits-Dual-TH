@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
-import { activatableOptions, baseCost, blockForced, bpOf, cardLevel, currentBp, effectSummonTax, isSpiritLike, levelOf, minCores, onStageAbilities, opponentOf, PLAYERS, levelBoostSources, summonLevelCostBoost, summonMinCores, trashSummonRule, quickSummonExhaust, summonDestroyReduce, type GameState, type PlayerId } from '@bs/engine';
+import { activatableOptions, baseCost, blockForced, bpOf, cardLevel, currentBp, effectSummonTax, isSpiritLike, levelOf, minCores, onStageAbilities, opponentOf, PLAYERS, levelBoostSources, levelDef, summonLevelCostBoost, summonMinCores, trashSummonRule, quickSummonExhaust, summonDestroyReduce, type GameState, type PlayerId } from '@bs/engine';
 import { cardName, formatEvent, playerLabel } from '../format';
 import {
   actingPlayer,
@@ -1510,7 +1510,7 @@ function SummonPanelBox({ player, state, cardId, selected, min, pay, tax }: { pl
   const style = fitPanel(usePanelStyle(player, w, h), h);
 
   const choice = state.choice!;
-  const def = db.get(state.cards[cardId]!.cardNo);
+  const def = levelDef(state, db, cardId);
   const p = state.players[player];
   // "Lv คอสต์ +N" จากเอฟเฟกต์คู่แข่ง (อาเมะโอชิโนะมิโคโตะ): ต้องวาง Core เพิ่มต่อเลเวล ไม่งั้นลงมาแล้วสูญสลาย
   const boost = summonLevelCostBoost(state, db, cardId);
@@ -1521,7 +1521,7 @@ function SummonPanelBox({ player, state, cardId, selected, min, pay, tax }: { pl
     const c = state.cards[id]!;
     const d = db.get(c.cardNo);
     if (!isSpiritLike(d) || !c.cores.some((x) => selected.includes(x))) return false;
-    return levelOf(d, c.cores.filter((x) => !selected.includes(x)).length - summonLevelCostBoost(state, db, id)) === 0;
+    return levelOf(levelDef(state, db, id), c.cores.filter((x) => !selected.includes(x)).length - summonLevelCostBoost(state, db, id)) === 0;
   });
   const reserveUsed = p.reserve.filter((id) => selected.includes(id)).length;
 

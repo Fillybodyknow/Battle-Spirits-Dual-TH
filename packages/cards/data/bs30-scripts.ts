@@ -101,7 +101,7 @@ export const BS30_SCRIPTS: Record<string, CardScript> = {
   ],
   // BS39-M037: ชินชิลล่า "X เพื่อ Y" (ไม่มี "สามารถ") = บังคับเมื่อทำได้
   'ตัวตลกลำดับที่เก้า ชินชิลล่า': [
-    onSummon(ALL3, [when({ all: [{ opponentHas: { types: SPIRIT } }, { opponentTrashAtLeast: 1 }] }, [{ do: 'bounceOpponent', filter: { types: SPIRIT }, to: 'deckBottom' }, { do: 'ifBounced', steps: [{ do: 'summonOppTrashFree', filter: {} }] }])]),
+    onSummon(ALL3, [may('นำสปิริตของคู่แข่ง 1 ตัวกลับไปไว้ใต้สุดเด็ค: อัญเชิญการ์ดสปิริตในแทรชของคู่แข่ง 1 ใบ', [{ do: 'bounceOpponent', filter: { types: SPIRIT }, to: 'deckBottom' }, { do: 'ifBounced', steps: [{ do: 'summonOppTrashFree', filter: {} }] }], { all: [{ opponentHas: { types: SPIRIT } }, { opponentTrashAtLeast: 1 }] })]),
     {
       kind: 'trigger',
       on: ['destroyedByOpponent', 'depletedByOpponent'],

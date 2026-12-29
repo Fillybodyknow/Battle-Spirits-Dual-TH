@@ -35,7 +35,7 @@ export function cardEra(cardNo: string): number {
   if (m) return byMax(+m[1]!, [9, 13, 16, 18, 28, 32]);
   m = /^BSC(\d+)$/.exec(pre);
   if (m) return byMax(+m[1]!, [0, 0, 7, 15, 19, 23]);
-  m = /^(?:P|PX|CP|PB|LM)(\d\d)$/.exec(pre);
+  m = /^(?:P|PX|CP|PB|LM|SJ)(\d\d)$/.exec(pre);
   if (m) return byMax(+m[1]!, [10, 11, 12, 13, 14, 15]);
   return LATEST_ERA;
 }

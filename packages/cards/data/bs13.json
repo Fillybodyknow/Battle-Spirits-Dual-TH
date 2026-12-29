@@ -199,6 +199,7 @@
     "type": "nexus",
     "cost": 5,
     "colors": [
+      "purple",
       "white"
     ],
     "reduction": {
@@ -2439,7 +2440,12 @@
     "type": "spirit",
     "cost": 3,
     "colors": [
-      "green"
+      "red",
+      "purple",
+      "green",
+      "white",
+      "yellow",
+      "blue"
     ],
     "reduction": {
       "red": 1,
@@ -3185,7 +3191,7 @@
       "red"
     ],
     "reduction": {
-      "red": 4
+      "red": 3
     },
     "symbols": {
       "red": 1
@@ -3634,6 +3640,7 @@
     "type": "spirit",
     "cost": 9,
     "colors": [
+      "purple",
       "white"
     ],
     "reduction": {

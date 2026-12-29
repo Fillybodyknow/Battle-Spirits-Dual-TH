@@ -522,7 +522,7 @@ export function loseLife(ctx: Ctx, player: PlayerId, amount: number, winner: Pla
   };
   // BS35 No.7 เกาะกู๊ดลัค: คอร์ไลฟ์ที่จะไปรีเสิร์ฟ ไปวอยด์แทน (โซลคอร์ไปวอยด์ไม่ได้ = รีเสิร์ฟตามเดิม ด้านล่าง)
   if (to === 'reserve') {
-    const lv = oppLifeVoidSource(ctx.s, ctx.db, player);
+    const lv = oppLifeVoidSource(ctx.s, ctx.db, player, opts.bySource ?? ctx.s.battle?.attackerId);
     if (lv) {
       emitStatic(ctx, lv);
       to = 'void';
@@ -681,26 +681,37 @@ export function depleteToTrash(ctx: Ctx, cardId: string, level?: number): void {
   // Lv ก่อนรอ: สูญสลาย = Lv ก่อนคอร์หาย (ผู้เรียกส่งมา / สถานะก่อน action) · ถูกทำลาย = Lv ตอนนี้
   const lv = level ?? (levelOf(ctx.db.get(card.cardNo), card.cores.length) > 0 ? cardLevel(s, ctx.db, cardId) : ctx.start?.players[card.owner].field.includes(cardId) ? cardLevel(ctx.start, ctx.db, cardId) : 1);
   const after = battleGoneEffects(ctx, cardId);
-  beginWaiting(ctx, cardId, { level: Math.max(1, lv), behind: queueBehind(ctx) });
+  beginWaiting(ctx, cardId, { level: Math.max(1, lv), behind: queueBehind(ctx, cardId) });
   after();
 }
 
 /** จำนวนเอฟเฟกต์ที่รออยู่หลังเอฟเฟกต์ที่กำลังทำงาน (ไม่เกี่ยวกับการรอที่เพิ่งเกิด) */
-export function queueBehind(ctx: Ctx): number {
+export function queueBehind(ctx: Ctx, cardId: string): number {
   const q = ctx.s.queue;
+  for (const x of q) forgetApart(x, cardId);
   // นับจากเอฟเฟกต์ที่กำลังทำงาน (อาจมีคำถาม "คงอยู่บนฟิลด์" แทรกอยู่ข้างหน้า) ·
   // ไม่มีเอฟเฟกต์ทำงานอยู่ (ถูกทำลายจากการเทียบ BP พร้อมกันทั้งสองฝ่าย) = ทุกอย่างในคิวเกิดพร้อมกัน → รอจนจบทั้งหมด
   // (Forum 1587274147816538246: โซเนีย-เอ-วาสป์ลงแทรชก่อนเอฟเฟกต์ของตัวเองทำงาน เลยไม่กลับขึ้นมือ)
   const at = q.findIndex((x) => x.started);
-  return at >= 0 ? q.length - 1 - at : 0;
+  if (at < 0) return 0;
+  // จำว่าเอฟเฟกต์ไหน "ไม่เกี่ยว" กับการ์ดที่รอใบนี้ (flushDueWaiting) · นับแค่จำนวนไม่พอ: ผู้เล่นเลือกให้อันที่รออยู่ก่อนทำก่อนได้
+  // (Forum 1587361769536618568: โซเนีย-เอ-วาสป์สูญสลาย แล้วเอฟเฟกต์ถอดคอร์อีกอันทำก่อน = ลงแทรชก่อนเอฟเฟกต์ของตัวเอง)
+  for (const x of q.slice(at + 1)) x.apart = [...(x.apart ?? []), cardId];
+  return q.length - 1 - at;
+}
+
+function forgetApart(x: GameState['queue'][number], cardId: string): void {
+  if (!x.apart?.includes(cardId)) return;
+  x.apart = x.apart.filter((id) => id !== cardId);
+  if (x.apart.length === 0) delete x.apart;
 }
 
 /** การ์ดที่รอซึ่งเอฟเฟกต์ต้นเหตุ + trigger ที่เกิดจากมันจบแล้ว: ย้ายจริง · คืน true ถ้ามีการ์ดย้าย */
 export function flushDueWaiting(ctx: Ctx): boolean {
   const held = ctx.s.depleting;
   if (!held || held.length === 0) return false;
-  const n = ctx.s.queue.length;
-  const due = held.filter((id) => (ctx.s.cards[id]?.waiting?.behind ?? 0) >= n);
+  // เหลือแต่เอฟเฟกต์ที่ไม่เกี่ยวกับการ์ดใบนี้ = ย้ายได้
+  const due = held.filter((id) => ctx.s.queue.every((q) => q.apart?.includes(id)));
   for (const id of due) finishWaiting(ctx, id);
   return due.length > 0;
 }
@@ -727,6 +738,7 @@ export function finishWaiting(ctx: Ctx, cardId: string): void {
   if (!card || !s.depleting?.includes(cardId)) return;
   s.depleting = s.depleting.filter((x) => x !== cardId);
   if (s.depleting.length === 0) s.depleting = undefined;
+  for (const x of s.queue) forgetApart(x, cardId);
   if (!card.waiting || card.waiting.detached) {
     // เบรฟที่รวมร่างอยู่ถูกทำลาย: ไม่ได้อยู่บนสนามในรูปแบบสปิริต
     delete card.waiting;

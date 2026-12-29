@@ -95,7 +95,7 @@ function toInfo(v: unknown): RoomInfo | null {
     avatars?: RoomInfo['avatars'];
     levels?: RoomInfo['levels'];
     meta?: RoomInfo['meta'];
-    setup?: { round: number; seed: number; decks?: { p1?: string; p2?: string }; first?: 'p1' | 'p2'; partnerDecks?: { p1?: string; p2?: string }; clock?: RoomSetup['clock']; ranked?: RoomSetup['ranked'] };
+    setup?: { round: number; seed: number; decks?: { p1?: string; p2?: string }; first?: 'p1' | 'p2'; partnerDecks?: { p1?: string; p2?: string }; clock?: RoomSetup['clock']; date?: number; ranked?: RoomSetup['ranked'] };
   };
   // Team Battle (2VS2): เด็คของคนที่สองของแต่ละทีม · ต้องส่งต่อ ไม่งั้นทุกเครื่องสร้างเกม 1VS1
   const pd = r.setup?.partnerDecks;
@@ -116,6 +116,7 @@ function toInfo(v: unknown): RoomInfo | null {
       ...(pd?.p1 || pd?.p2 ? { partnerDecks: { ...(pd.p1 ? { p1: pd.p1 } : {}), ...(pd.p2 ? { p2: pd.p2 } : {}) } } : {}),
       // นาฬิกาจับเวลา (เดิมตกหล่นตรงนี้ = ออนไลน์จริงไม่มีนาฬิกา · ทดสอบ ?online=local ไม่เจอเพราะส่งข้อมูลครบ) + เกมแรงก์
       ...(r.setup.clock ? { clock: r.setup.clock } : {}),
+      ...(r.setup.date ? { date: r.setup.date } : {}),
       ...(r.setup.ranked ? { ranked: r.setup.ranked } : {}),
     },
   };

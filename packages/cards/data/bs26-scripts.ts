@@ -170,7 +170,11 @@ export const BS26_SCRIPTS: Record<string, CardScript> = {
     ]),
   ],
   // BS35-C009 จบการต่อสู้ที่ถูกป้องกัน (โดยตัวไหนก็ได้) = คอร์ไลฟ์ลงรีเสิร์ฟ
-  'วิ่งระห่ำ ราพีด': [onAttack(ALL3, [designate({ types: SPIRIT }), lifeWhenBlockedAtEnd]), onAttack(L23, [draw()])],
+  // ผลตอนจบการต่อสู้ผูกกับการเลือกระบุ: โจมตีปกติแล้วถูกป้องกัน = ไลฟ์ไม่ลด (Q&A ทางการ Q5773)
+  'วิ่งระห่ำ ราพีด': [
+    onAttack(ALL3, [may('เลือกระบุสปิริตของคู่แข่ง 1 ตัวที่จะโจมตี', [{ do: 'chooseBlockers', direct: true, filter: { types: SPIRIT } }, lifeWhenBlockedAtEnd], { opponentHas: { types: SPIRIT } })]),
+    onAttack(L23, [draw()]),
+  ],
   // BS35-C010 แอทแท็คสเต็ปของเรา: ขณะตัวนี้มีโซลคอร์ สปิริตเผ่า [มังกรดิน] ของเรา (รวมตัวนี้) ถูกป้องกัน = คอร์ไลฟ์ลงรีเสิร์ฟ
   'มังกรดาบคลั่ง ไดนาซอร์ด': [
     { kind: 'trigger', on: 'allyBlocked', subject: { family: EARTH_DRAGON }, levels: ALL3, ownTurnOnly: true, attackStepOnly: true, if: soulOnSelf, steps: [{ do: 'opponentLifeToReserve', count: 1 }] },

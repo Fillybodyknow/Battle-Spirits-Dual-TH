@@ -53,7 +53,6 @@ export const FAMILIES: Record<string, string> = {
   // จักรกล / เครื่องกล
   'เครื่องกล': 'Machine',
   'มนุษย์จักรกล': 'Mechanoid',
-  'จักรกลมีชีวิต': 'Living Mech',
   'รถศึกมีชีวิต': 'Living Chariot',
   'เรือเหาะ': 'Airship',
 
@@ -66,7 +65,6 @@ export const FAMILIES: Record<string, string> = {
   'แมลงดาบ': 'Sword Insect',
   'แมลงปีกแข็ง': 'Beetle',
   'แมลงเล่นแสง': 'Glow Insect',
-  'แมลงประหลาด': 'Strange Insect',
   'หมู่ภมร': 'Bee Swarm',
   'ปรสิต': 'Parasite',
   'ภูตอสรพิษ': 'Serpent Sprite',
@@ -94,7 +92,6 @@ export const FAMILIES: Record<string, string> = {
   'ขุนพลดวงดาว': 'Star General',
   'ดาราจักร': 'Galaxy',
   'วิญญาณนักรบ': 'Warrior Spirit',
-  'วิญญาณนักสู้': 'Fighter Spirit',
 
   // นักรบ / ทหาร / บุคคล
   'นักรบ': 'Warrior',
@@ -114,7 +111,6 @@ export const FAMILIES: Record<string, string> = {
   'ผู้ประดิษฐ์': 'Inventor',
   'นักวิจัย': 'Researcher',
   'นักล่า': 'Hunter',
-  'นักล่าสนุก': 'Thrill Hunter',
   'นักเดินทาง': 'Wanderer',
   'ตัวตลก': 'Jester',
   'เจ้าหญิงหิมะ': 'Snow Princess',
@@ -131,8 +127,6 @@ export const FAMILIES: Record<string, string> = {
   'สคูลไอเทม': 'School Item',
   'ไพรเวทแวร์': 'Private Ware',
   'ของเล่น': 'Toy',
-  'ของเล่นจิ๋ว': 'Tiny Toy',
-  'ของเล่นกล': 'Trick Toy',
   'ขนม': 'Sweets',
   'ไพ่': 'Playing Card',
   // ใช้ทั้ง "เผ่า: ไม่มี" และ 《เงื่อนไขอัญเชิญ : ไม่มี》
@@ -197,6 +191,4 @@ export const FAMILIES: Record<string, string> = {
   // เผ่าของร่างแยก (Bunshin · การ์ดเสมือน SMP-BUNSHIN)
   'ร่างแยก': 'Bunshin',
   // เผ่าที่อ้างในข้อความการ์ด (BS12-X03)
-  'แมลงอสูร': 'Fiend Insect',
-  'แมลงเปลือกแข็ง': 'Shelled Insect',
 };

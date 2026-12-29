@@ -193,7 +193,7 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
     {
       kind: 'trigger',
       on: 'allyWonBattle',
-      subject: { families: ['แมลงอสูร', 'แมลงเปลือกแข็ง', 'มนุษย์แมลง'] },
+      subject: { families: ['ปรสิต', 'แมลงปีกแข็ง', 'มนุษย์แมลง'] },
       ownTurnOnly: true,
       attackStepOnly: true,
       levels: [2],
@@ -228,11 +228,11 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
   // BS13-R060
   'ทเรส-เบลูก้า': [
     granted('attack', [
-      when({ deckAtLeast: 6 }, [
+      may('ทิ้งเด็คเราจากบนสุด 6 ใบ: สปิริตนี้ BP+6000', [
         { do: 'millSelf', count: 6 },
         { do: 'buffSelf', amount: 6000, untilBattleEnd: true },
         { do: 'refreshSelf', if: { milledByThisMatch: { types: ['spirit'], family: GALAXY } } },
-      ]),
+      ], { deckAtLeast: 6 }),
     ]),
   ],
   // BS13-U062
@@ -264,8 +264,7 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
   ],
   // BS13-X02
   'เทพจักรพรรดิราชันอสรพิษ แอสเคลปิโอซ': [
-    // "X, เพื่อให้ Y" (ไม่มี "สามารถ") = บังคับเมื่อทำได้
-    { kind: 'trigger', on: 'summon', levels: ALL3, steps: [when({ allyHas: { types: SPIRIT, family: STAR_SOUL } }, [{ do: 'destroyOwn', filter: { types: SPIRIT, family: STAR_SOUL }, then: [draw(3)] }])] },
+    { kind: 'trigger', on: 'summon', levels: ALL3, steps: [may('ทำลายสปิริตเผ่า [วิญญาณดวงดาว] ของเรา 1 ตัว: จั่วการ์ด 3 ใบ', [{ do: 'destroyOwn', filter: { types: SPIRIT, family: STAR_SOUL }, then: [draw(3)] }], { allyHas: { types: SPIRIT, family: STAR_SOUL } })] },
     { kind: 'replaceDestroy', levels: L23, subject: { card: { types: SPIRIT, families: [GALAXY, 'ภูตอสรพิษ'] } }, battle: true, battleOnly: true, auto: true, state: 'refresh', if: { ownAttackStep: true } },
     { kind: 'trigger', on: 'block', levels: [3], steps: [{ do: 'battleOpponentCoresToVoid' }] },
   ],
@@ -848,7 +847,7 @@ export const BS23_SCRIPTS: Record<string, CardScript> = {
     uTrigger(U45, [{ do: 'buffSelf', amount: 10000, untilBattleEnd: true }]),
   ],
   'อัลติเมท แกรน-ทอร์ทัส': [
-    uTrigger(U345, [{ do: 'buffSelf', amount: 10000, untilBattleEnd: true }, { do: 'refreshAllAllies', filter: { types: SPIRIT, family: 'สัตว์ร้ายหุ้มเกราะ' } }], 'block'),
+    uTrigger(U345, [{ do: 'buffSelf', amount: 10000, untilBattleEnd: true }, { do: 'refreshAllAllies', filter: { types: SPIRIT, family: 'มังกรติดเกราะ' } }], 'block'),
     {
       kind: 'blockWhileExhausted',
       levels: U45,

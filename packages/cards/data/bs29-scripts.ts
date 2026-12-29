@@ -183,7 +183,7 @@ export const BS29_SCRIPTS: Record<string, CardScript> = {
   // BS38-PCP03
   เทพมารระเบิด: [
     IMAGINE_RULE,
-    ...(['right', 'left'] as const).map(() => onAttack([], [destroy(bp(5000)), when({ doubleDrive: EMPEROR }, [draw(), { do: 'voidCore', to: 'self', count: 1 }])])),
+    ...(['right', 'left'] as const).map(() => onAttack([], [destroy(bp(5000)), when({ doubleDrive: [EMPEROR, CROWN] }, [draw(), { do: 'voidCore', to: 'self', count: 1 }])])),
   ],
   // BS38-RRV022: ทำลาย (สปิริต ≤7000 + เน็กซัส) หรือ อัญเชิญอิมาจินเบรฟสีแดงจากมือฟรี
   'มังกรปืนใหญ่วิหคเพลิง ฟีนิกซ์-แคนนอน (REVIVAL)': [
@@ -571,7 +571,7 @@ export const BS29_SCRIPTS: Record<string, CardScript> = {
     onSummon([1], [{ do: 'summonFromHandFree', filter: { types: ['spirit'], family: FUSED } }, { do: 'summonFromHandFree', filter: { types: ['spirit'], family: SHELL } }]),
   ],
   'ราชาสัตว์ดำ เคเฟอุส': [
-    accel('flash', 4, { blue: 3 }, [{ do: 'revealSummon', count: 3, filter: { types: ['brave'], family: IMAGINE }, max: null, rest: 'trash' }]),
+    accel('flash', 4, { blue: 2, green: 1 }, [{ do: 'revealSummon', count: 3, filter: { types: ['brave'], family: IMAGINE }, max: null, rest: 'trash' }]),
     { kind: 'maxLevelAllies', levels: L2, ownAttackStepOnly: true, filter: { types: SPIRITISH, hasBraves: true } },
   ],
   // BS38-CRV020: เบิร์ส ทำลายคอสต์ 5 / 6 / 7 อย่างละ 1 ตัว · โจมตี: ทำลายคอสต์ ≤4 เพื่อกลับขึ้นมือ · Lv2 คอสต์ ≤4 ของคู่แข่งโจมตีไม่ได้ (แอทแท็คสเต็ปของคู่แข่ง)

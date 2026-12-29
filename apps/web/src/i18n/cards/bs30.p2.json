@@ -446,7 +446,7 @@
     "th": "ตัวตลกลำดับที่เก้า ชินชิลล่า",
     "name": "Ninth Jester Chinchilla",
     "effects": [
-      "(When Summoned): Return 1 opposing Spirit to the bottom of its owner's deck to summon 1 Spirit card from your opponent's trash without paying its cost. However, your opponent moves the cores for that summon.",
+      "(When Summoned): You can return 1 opposing Spirit to the bottom of its owner's deck to summon 1 Spirit card from your opponent's trash without paying its cost. However, your opponent moves the cores for that summon.",
       "(When Destroyed/Depleted by the Opponent): You can discard 1 yellow Spirit card from your hand to return this Spirit to your hand."
     ]
   },

@@ -127,6 +127,22 @@ describe('BSC01 (BSC15)', () => {
     expect(s.cards[tour]!.state).toBe('exhausted');
   });
 
+  // Forum 1587454369278992486: เคยช่วยการ์ดใบอื่นด้วย (คอร์จากรีเสิร์ฟ + ฟื้นสภาพ แบบคิงฟอร์เทรส)
+  it.each([
+    ['ทัวร์มาลีนดรากูน', 2],
+    ['เบทเรเยอร์-เดมอน', 4],
+  ])('%s: ช่วยเฉพาะตัวเอง การ์ดใบอื่นของเราที่คอร์หมดสูญสลายตามปกติ', (name, cores) => {
+    let s = setup();
+    const src = put(s, 'p1', DARIU, 1);
+    const saver = put(s, 'p2', db.all().find((c) => c.name.includes(name))!.cardNo, cores);
+    const other = put(s, 'p2', DARIU, 1);
+    queue(s, 'p1', src, [{ do: 'removeOpponentCores', count: 1, filter: { types: ['spirit', 'brave'] } }]);
+    s = act(s, { type: 'endMain', player: 'p1' });
+    if (s.choice?.kind === 'card') s = choose(s, other);
+    expect(s.players.p2.field).toContain(saver);
+    expect(s.players.p2.field).not.toContain(other);
+  });
+
   it('ทัวร์มาลีนดรากูน Lv2: ถูกทำลายโดยเอฟเฟกต์ของคู่แข่ง → อยู่ต่อแบบเสื่อมสภาพ', () => {
     let s = setup();
     const src = put(s, 'p1', DARIU, 1);

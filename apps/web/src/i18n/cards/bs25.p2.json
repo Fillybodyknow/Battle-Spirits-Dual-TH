@@ -235,7 +235,7 @@
     "th": "ริวแมน เดอะ ฟอร์มูลาร์",
     "name": "Ryuman The Formular",
     "effects": [
-      "U Trigger (When Attacking): When U Trigger hits, destroy 1 opposing Ultimate with 15000 BP or less to send 1 core from your opponent's Life to your opponent's Reserve. After the U Trigger, if your Life is 3 or less, also do an XU Trigger. XU Trigger: When XU Trigger hits, destroy 1 opposing Spirit with 15000 BP or less to refresh this Ultimate. (U Trigger / XU Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+      "U Trigger (When Attacking): When U Trigger hits, you can destroy 1 opposing Ultimate with 15000 BP or less to send 1 core from your opponent's Life to your opponent's Reserve. After the U Trigger, if your Life is 3 or less, also do an XU Trigger. XU Trigger: When XU Trigger hits, you can destroy 1 opposing Spirit with 15000 BP or less to refresh this Ultimate. (U Trigger / XU Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
     ]
   },
   "BS30-U046": {
@@ -257,7 +257,7 @@
     "th": "ไวท์ฟ็อกซ์",
     "name": "White Fox",
     "effects": [
-      "U Trigger (When Attacking): When U Trigger hits, this Ultimate cannot be blocked by opposing Spirits. After the U Trigger, if your Life is 3 or less, also do an XU Trigger. XU Trigger: When XU Trigger hits, return 1 opposing Ultimate to its owner's hand to refresh this Ultimate. (U Trigger / XU Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
+      "U Trigger (When Attacking): When U Trigger hits, this Ultimate cannot be blocked by opposing Spirits. After the U Trigger, if your Life is 3 or less, also do an XU Trigger. XU Trigger: When XU Trigger hits, you can return 1 opposing Ultimate to its owner's hand to refresh this Ultimate. (U Trigger / XU Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)"
     ]
   },
   "BS30-M043": {

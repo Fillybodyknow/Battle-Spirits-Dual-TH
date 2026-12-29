@@ -8,7 +8,7 @@ import { CHANGELOG } from '../changelog';
 import { SettingsDialog } from '../components/SettingsDialog';
 import { Icon } from '../components/Icon';
 import { useEffect, useMemo, useState } from 'react';
-import { cardArt } from '../assets';
+import { DISCORD_ICON, cardArt } from '../assets';
 import { BTN } from '../components/Modal';
 import { setSfx, sfx, sfxSettings } from '../sfx';
 import { DECKS, db, onlineAvailable, useGame, type DeckId, playableDecks } from '../store';
@@ -606,7 +606,12 @@ export function Home() {
           <span className="mx-1.5 h-6 w-px bg-gradient-to-b from-transparent via-white/25 to-transparent" />
           <BarTip label="Discord">
             <a href={COMMUNITY_URL} target="_blank" rel="noopener noreferrer" className={`${BAR_BTN} ${BAR_TONE.indigo}`} title={t('เข้าร่วมคอมมูนิตี้ Discord')}>
-              <Icon name="chat" />
+              <span
+                aria-hidden="true"
+                data-discord-icon
+                className="inline-block h-[1.2em] w-[1.2em] shrink-0 bg-current"
+                style={{ maskImage: `url("${DISCORD_ICON}")`, WebkitMaskImage: `url("${DISCORD_ICON}")`, maskSize: 'contain', WebkitMaskSize: 'contain', maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat', maskPosition: 'center', WebkitMaskPosition: 'center' }}
+              />
             </a>
           </BarTip>
           <BarTip label={t('เพื่อน')}>

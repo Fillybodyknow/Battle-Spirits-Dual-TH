@@ -25,6 +25,8 @@ export interface GameConfig {
   firstPlayerSkipsAttackStep: boolean;
   /** Draw Step รอให้ผู้เล่นกดจั่วเอง (action 'drawStep') แทนจั่วอัตโนมัติ (หน้าเว็บเปิดไว้) */
   manualDraw?: boolean;
+  /** วันที่จริงตอนเริ่มเกม = เดือน×100 + วัน (เวลาไทย · 301 = 1 มี.ค.) สำหรับเน็กซัสฤดูกาล (PR01) · คงที่ทั้งเกม ทุกเครื่องต้องได้ค่าเดียวกัน · ไม่มี = นอกฤดูทุกใบ */
+  date?: number;
   /**
    * รีมือ (初期手札の引き直し · ルールマニュアル エターナル Ver.17.0 ใช้ตั้งแต่ 2026-04-11):
    * หลังตัดสินผู้เริ่มก่อน/หลัง ผู้เริ่มก่อน → ผู้เริ่มหลัง เลือกรีมือได้คนละ 1 ครั้ง (action 'mulligan') ก่อนเริ่มเทิร์นแรก
@@ -255,6 +257,8 @@ export interface Battle {
   /** BS17: การ์ดที่ถูกทำลายจากการเทียบ BP ในการต่อสู้นี้ */
   bpDestroyed?: string[];
   /** BS17 ซาราตี: เมื่อการโจมตีของ cardId ทำให้ไลฟ์คู่แข่งลด */
+  /** SJ16 อัลติเมท ดราโกนิก-ทอรัส: เมื่อ cardId (ผู้โจมตี) ถูกป้องกันในการต่อสู้นี้ ทำ steps (ครั้งเดียว) */
+  blockedSteps?: { cardId: string; controller: PlayerId; steps: Step[]; source?: number; done?: true }[];
   hitLifeSteps?: { cardId: string; controller: PlayerId; steps: Step[]; /** บรรทัดเอฟเฟกต์ต้นเหตุ (Holy Life) */ source?: number }[];
   /** BS16 ริวแมน ไลท์นิ่ง: ในการต่อสู้นี้ "เมื่อสปิริตนี้ถูกทำลาย" ของสปิริตผู้เล่นนี้ไม่ทำงาน */
   noDestroyTriggers?: PlayerId;
@@ -482,6 +486,8 @@ export interface QueuedEffect {
   logStart?: number;
   /** จำนวนเอฟเฟกต์ที่รอคิวอยู่ก่อนตอนเอฟเฟกต์นี้เริ่ม (ที่เกินจากนี้ = เกิดจากเอฟเฟกต์นี้ · "หลังจากเอฟเฟกต์นี้ทำงาน") */
   behind?: number;
+  /** การ์ดที่กำลังรอ (waiting) ซึ่งเอฟเฟกต์นี้ไม่เกี่ยวด้วย: รอคิวอยู่ก่อนการ์ดเข้ารอ (flushDueWaiting) */
+  apart?: string[];
   /** สปิริตที่เป็นต้นเหตุของ trigger นี้ */
   subjectId?: string;
   /** เบิร์ส: การ์ดต้นเหตุทุกใบ (destroySubject.all) */
@@ -755,6 +761,10 @@ export interface GameState {
   usedOncePerTurn?: string[];
   /** การ์ดที่ฟื้นสภาพไม่ได้ในรีเฟรชสเต็ปครั้งถัดไปของเจ้าของ (ล้างเมื่อผ่านรีเฟรชสเต็ปนั้น) */
   refreshLocks?: string[];
+  /** P16 บรัม-ซันด์-นัวร์: ผู้เล่นที่คอร์ในแทรชกลับรีเสิร์ฟไม่ได้ในรีเฟรชสเต็ปครั้งถัดไป */
+  trashCoreLocks?: PlayerId[];
+  /** P16 ราชันบุปผา ทันโปโปะ: ในเทิร์นนี้ สปิริตของ player กลายเป็น BP0 (sourceId = การ์ดต้นเหตุ ใช้ตรวจ "ไม่รับผลเอฟเฟกต์") */
+  spiritsBpZero?: { player: PlayerId; turn: number; sourceId: string; source: number }[];
   /** BS26 ไฮเพรสเชอร์ / อีเกรต: ฟื้นสภาพไม่ได้ทุกทาง (รีเฟรชสเต็ป + เอฟเฟกต์) จนถึงตอนเริ่มแอทแท็คสเต็ปครั้งถัดไปของเจ้าของ · by = การ์ดต้นเหตุ (เรืองแสง) */
   refreshLocksUntilAttack?: { cardId: string; by: string; source: number }[];
   /** BS13 สถานที่ศักดิ์สิทธิ์ต้องห้าม: จำนวนการ์ดในเด็คของแต่ละฝ่ายที่ถูกทิ้งโดยเอฟเฟกต์ของคู่แข่งในเทิร์นนี้ */
@@ -923,6 +933,8 @@ export interface GameState {
   // ---------------- BS10
   /** ในเทิร์นนี้ เจ็มของการ์ดนี้เป็น 0 (โทฟุบอย) */
   symbolsZeroCards?: { cardId: string; turn: number }[];
+  /** SJ16 อัลติเมท สไตรค์เวิร์ม-เลโอ: ในเทิร์นนี้ เจ็มอัลติเมทของการ์ดนี้เป็น count เม็ด (ดู extraSymbolsRaw) */
+  ultSymbolSet?: { cardId: string; turn: number; count: number }[];
   /** ในเทิร์นนี้ สปิริตทั้งหมดของ player ถือว่าเป็น Lv1 (สวนลอยฟ้า) */
   levelOneTurn?: { player: PlayerId; turn: number; /** BS24 บีฮีมอธ: อัลติเมทด้วย */ ultimates?: true }[];
   /** BS12 อาบิส-อโพคาลิพส์ / พันหัตถ์คันนนจู่โจม: ในเทิร์นนี้ถือว่าเป็น Lv สูงสุด (cardId ว่าง = สปิริตทั้งหมดของผู้เล่นนี้) */

@@ -207,6 +207,8 @@ export const DECKS: Record<string, string> = {
   'เผ่า': 'Family',
   'พิมพ์ชื่อเผ่าเพื่อหา': 'Type a family name',
   'ไม่พบเผ่านี้': 'No such family',
+  'พิมพ์ชื่อความสามารถเพื่อหา': 'Type an ability name',
+  'ไม่พบความสามารถนี้': 'No such ability',
   'ทีม': 'Team',
   'การ์ดในเด็ค': 'Cards in deck',
   'ดูการ์ด {n} ใบ': 'Show {n} cards',

@@ -91,8 +91,7 @@ export const BS20_SCRIPTS: Record<string, CardScript> = {
       on: 'summon',
       levels: ALL2,
       steps: [
-        // "ทำลาย…เพื่อให้เราจั่ว" (ไม่มี "สามารถ") = บังคับ · ไม่มีเป้า = ไม่จั่ว
-        when({ opponentHas: { types: SPIRIT, maxBp: 5000 } }, [destroy({ types: SPIRIT, maxBp: 5000 }), draw()]),
+        may('ทำลายสปิริต BP ไม่เกิน 5000 ของคู่แข่ง 1 ตัว: จั่วการ์ด 1 ใบ', [destroy({ types: SPIRIT, maxBp: 5000 }), draw()], { opponentHas: { types: SPIRIT, maxBp: 5000 } }),
         when(rush('green'), [{ do: 'voidCore', to: 'self', count: 1 }]),
         when(rush('green', 2), [{ do: 'voidCore', to: 'self', count: 1 }]),
       ],
@@ -247,8 +246,7 @@ export const BS20_SCRIPTS: Record<string, CardScript> = {
   ],
   'แทงก์โมบิล ทีเกอร์': [
     { kind: 'braveIgnoreCondition', levels: ALL3, filter: { types: SPIRIT, ...MOBILE } },
-    // "ทิ้งเบิร์ส…เพื่อนำอัลติเมท…กลับขึ้นมือ" (ไม่มี "สามารถ") = บังคับ เมื่อทำได้ทั้งสองท่อน
-    bravedAttack(L23, [when({ all: [{ opponentHasBurst: true, discardable: true }, { opponentHas: { types: ['ultimate'] } }] }, [{ do: 'discardOpponentBurst' }, { do: 'ifBurstDiscarded', steps: [{ do: 'bounceOpponent', filter: { types: ['ultimate'] } }] }])]),
+    bravedAttack(L23, [may('ทิ้งเบิร์สของคู่แข่ง 1 ใบ: นำอัลติเมทของคู่แข่ง 1 ตัวกลับขึ้นมือ', [{ do: 'discardOpponentBurst' }, { do: 'ifBurstDiscarded', steps: [{ do: 'bounceOpponent', filter: { types: ['ultimate'] } }] }], { all: [{ opponentHasBurst: true, discardable: true }, { opponentHas: { types: ['ultimate'] } }] })]),
   ],
   'สาวศึก วาลคิรี่': [
     {

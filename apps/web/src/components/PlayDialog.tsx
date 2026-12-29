@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isCoarsePointer } from '../touch';
-import { accelCostDef, accelFreeSource, exhaustPaySources, millCostReduceAb, oppReservePaySource, soulPaysTwoSource, braveFits, imagineSideDef, isImagine, magicSoulPaySource, baseCost, bpOf, cardLevel, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, quickExtraCores, quickSummonExhaust, handFreeCostSource, summonDestroyReduce, fieldCost, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
+import { accelCostDef, accelFreeSource, exhaustPaySources, millCostReduceAb, oppReservePaySource, soulPaysTwoSource, braveFits, imagineSideDef, isImagine, magicSoulPaySource, baseCost, bpOf, cardLevel, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelDef, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, quickExtraCores, quickSummonExhaust, handFreeCostSource, summonDestroyReduce, fieldCost, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
 import type { CardDef } from '@bs/cards';
 import { cardName, playerLabel } from '../format';
 import { db, flashPlayer, layoutRect, useGame, type MagicTiming, type PlayKind } from '../store';
@@ -310,7 +310,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
     for (const id of p.field) {
       if (id === cardId || (state.cards[id]!.seat ?? 0) !== (p.active ?? 0)) continue;
       const c = state.cards[id]!;
-      const d = db.get(c.cardNo);
+      const d = levelDef(state, db, id);
       const normals = c.cores.filter((x) => !state.cores[x]!.isSoul);
       const lv = cardLevel(state, db, id);
       const atLevel = d.levels.find((l) => l.level === lv)?.cores ?? 0;
@@ -366,7 +366,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   // "Lv คอสต์ +N" จากเอฟเฟกต์คู่แข่ง (อาเมะโอชิโนะมิโคโตะ): ต้องวาง Core เพิ่มต่อเลเวล ไม่งั้นลงมาแล้วสูญสลาย
   const boost = allowPlace ? summonLevelCostBoost(state, db, cardId) : 0;
   // ตัวเลือกเลเวลที่จะวาง (จำนวน Core บนการ์ด)
-  const levelChoices = allowPlace ? def.levels.map((l) => ({ level: l.level, need: l.cores + boost, bp: l.bp })) : [{ level: 0, need: 0, bp: undefined }];
+  const levelChoices = allowPlace ? levelDef(state, db, cardId).levels.map((l) => ({ level: l.level, need: l.cores + boost, bp: l.bp })) : [{ level: 0, need: 0, bp: undefined }];
   // BS35 เทือกเขาซากมังกร: เมนสเต็ป จ่ายคอสต์อัญเชิญด้วยโซลคอร์ = นับเป็นคอสต์ 2
   const soulTwo = kind === 'summon' && !braveOnto && cost >= 2 && !!soulPaysTwoSource(state, db, player, def);
   const affordable = (need: number) => normal.length + (soul ? 1 : 0) + (soulTwo && soul ? 1 : 0) >= cost + need && normal.length - oppPool.length + (soul ? 1 : 0) >= need;
@@ -414,7 +414,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   // วาง Core ไม่ถึง Lv1 จริง (รวม Lv คอสต์ +N) = กดอัญเชิญไม่ได้ (engine ก็ไม่รับ)
   const manualPayOk = manualPay.length === cost || (soulTwo && soulPaid && manualPay.length === cost - 1);
   const ok = (manual ? manualPayOk && manualPlace.length >= needLv1 : auto.ok) && (!mustSoul || soulPaid);
-  const level = allowPlace ? levelOf(def, placement.length - boost) : undefined;
+  const level = allowPlace ? levelOf(levelDef(state, db, cardId), placement.length - boost) : undefined;
   // คอสต์เปลี่ยนเพราะการ์ดบนสนาม: บอกก่อนตัดสินใจ (ตอนลงจริงการ์ดต้นเหตุจะเรืองแสงให้อีกฝ่ายเห็น)
   const sourceNames = (list: { cardId: string }[]) => [...new Set(list.map((x) => cardName(state, x.cardId)))].join(', ');
   const costNotes: string[] = [];
@@ -467,7 +467,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   const depletingNow = p.field.filter((id) => {
     const c = state.cards[id]!;
     const d = db.get(c.cardNo);
-    return d.type !== 'nexus' && c.cores.some((core) => used.has(core)) && levelOf(d, c.cores.filter((core) => !used.has(core)).length - summonLevelCostBoost(state, db, id)) === 0;
+    return d.type !== 'nexus' && c.cores.some((core) => used.has(core)) && levelOf(levelDef(state, db, id), c.cores.filter((core) => !used.has(core)).length - summonLevelCostBoost(state, db, id)) === 0;
   });
 
   // PX15 นางกำนัลมิคาฟาร์: ใช้เมจิคโดยจ่ายคอสต์ทั้งหมดด้วยโซลคอร์ 1 เม็ด (รีเสิร์ฟก่อน แล้วบนสนาม)
@@ -511,7 +511,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   const panelW = usePanelWidth();
   const style = fitPanel(usePanelStyle(player, panelW, panelH), panelH);
   const after =
-    allowPlace && level !== undefined && level > 0 ? (def.type === 'nexus' ? `Lv${level}` : `Lv${level} · BP ${bpOf(def, placement.length - boost).toLocaleString()}`) : null;
+    allowPlace && level !== undefined && level > 0 ? (def.type === 'nexus' ? `Lv${level}` : `Lv${level} · BP ${bpOf(levelDef(state, db, cardId), placement.length - boost).toLocaleString()}`) : null;
 
   return (
     <div className="pointer-events-none fixed inset-y-0 left-0 right-[var(--sidebar)] z-[38]">

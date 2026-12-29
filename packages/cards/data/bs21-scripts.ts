@@ -326,8 +326,7 @@ export const BS21_SCRIPTS: Record<string, CardScript> = {
       on: 'attack',
       granted: true,
       levels: [],
-      // "ทำลาย…เพื่อวางคอร์" (ไม่มี "สามารถ") = ทำเมื่อมีเป้า
-      steps: [when({ opponentHas: { types: SPIRIT, maxCost: 3 } }, [destroy({ types: SPIRIT, maxCost: 3 }), { do: 'voidCore', to: 'self', count: 1 }])],
+      steps: [may('ทำลายสปิริตคอสต์ไม่เกิน 3 ของคู่แข่ง 1 ตัว: นำคอร์จากวอยด์ 1 เม็ดวางบนสปิริตนี้', [destroy({ types: SPIRIT, maxCost: 3 }), { do: 'voidCore', to: 'self', count: 1 }], { opponentHas: { types: SPIRIT, maxCost: 3 } })],
     },
   ],
   'เมืองท่าทหาร ออสเทีย': [

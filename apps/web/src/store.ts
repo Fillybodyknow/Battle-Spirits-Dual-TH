@@ -13,7 +13,7 @@ import { firebaseConfigured, firebaseTransport } from './online/firebase';
 import { localTransport } from './online/local';
 import { addWatcher, liveTables, MAX_WATCHERS, watchAllowed, watchEntries, type LiveInfo, type WatchEntry } from './online/watchList';
 import type { DuelMember, DuelRoom, DuelTable, LobbyEntry, RoomInfo, RoomSetup, TableSeat, Transport } from './online/transport';
-import { CASUAL_CLOCK, clockConfig, gameSeats, keySeat, keySide, seatKey, TEAM_SEATS, type ClockConfig } from './online/transport';
+import { CASUAL_CLOCK, clockConfig, gameSeats, keySeat, keySide, seatKey, TEAM_SEATS, todayMMDD, type ClockConfig } from './online/transport';
 import { newTally, resetPending, spentOf, tallyClock, takeSpent, type ClockTally } from './online/clock';
 import { clearPending, markEchoed, markSent, startNet } from './online/net';
 import { createCardDatabase, DEFAULT_DECK_RULES, expandDeck, loadAllCards, validateDeck } from '@bs/cards';
@@ -29,6 +29,7 @@ import {
   actorOf,
   actorSeats,
   seatFree,
+  burstReplaceLocked,
   burstSetDone,
   ownField,
   seatOfCard,
@@ -3686,7 +3687,7 @@ export function sortHand(s: GameState, hand: string[], mode: HandSort, manual?: 
 export function canDropBurst(s: GameState, cardId: string): boolean {
   const card = s.cards[cardId];
   if (!card || !s.players[card.owner].hand.includes(cardId) || !mine(card.owner)) return false;
-  return inMain(s) && card.owner === s.turnPlayer && db.get(card.cardNo).burst && !burstSetDone(s, card.owner);
+  return inMain(s) && card.owner === s.turnPlayer && db.get(card.cardNo).burst && !burstSetDone(s, card.owner) && !burstReplaceLocked(s, db, card.owner);
 }
 
 // ---------------------------------------------------------------- จัด Core (ร่าง)
@@ -4291,7 +4292,7 @@ async function startRound(code: string, setup: RoomSetup, opponentHere: boolean)
   // ยังไม่ได้เลือก: แสดงกระดานชั่วคราว (ผู้ชนะการเสี่ยงเริ่มก่อน) ระหว่างรอคนชนะเลือก
   useGame.setState({
     ...resetUi,
-    state: asMySeat(startGame(setup.seed, decks, winner, setup.partnerDecks ?? null)),
+    state: asMySeat(startGame(setup.seed, decks, winner, setup.partnerDecks ?? null, setup.date)),
     truth: null,
     seed: setup.seed,
     decks,
@@ -4319,7 +4320,7 @@ function beginPlay(code: string, setup: RoomSetup, opponentHere: boolean, existi
   resetPending();
   useGame.setState({
     ...resetUi,
-    state: asMySeat(startGame(setup.seed, decks, setup.first, setup.partnerDecks ?? null)),
+    state: asMySeat(startGame(setup.seed, decks, setup.first, setup.partnerDecks ?? null, setup.date)),
     truth: null,
     seed: setup.seed,
     decks,
@@ -4550,6 +4551,7 @@ async function startTable(code: string, room: DuelRoom, t: string, uid: string) 
     const setup: RoomSetup = {
       round: 1,
       seed: randomSeed(),
+      date: todayMMDD(),
       decks: { p1: members.p1!.deck, p2: members.p2!.deck },
       // Team Battle: เด็คของคนที่สองของแต่ละทีม
       // 1VS2: ฝั่งที่ไม่มีคนที่สอง = เล่นคนเดียว (ไม่มีเด็คคนที่สองของฝั่งนั้น)
@@ -4857,6 +4859,8 @@ export interface ReplayData {
   names: Partial<Record<PlayerId, string>>;
   /** action มี _t (ms) = เวลาที่ผู้เล่นใช้คิดก่อนกด (นาฬิกาจับเวลา · ห้องที่มีนาฬิกาเท่านั้น) */
   actions: Action[];
+  /** วันที่เริ่มเกม (RoomSetup.date) */
+  date?: number;
   /** นาฬิกาของห้อง (Replay เก่าก่อนมีช่องนี้ = ใช้ CASUAL_CLOCK ถ้า action มี _t) */
   clock?: ClockConfig;
 }
@@ -4896,6 +4900,7 @@ export function currentReplayData(): ReplayData | null {
     names: { p1: on.names.p1, p2: on.names.p2 },
     actions: [...replayLog.actions],
     ...(on.setup.clock ? { clock: on.setup.clock } : {}),
+    ...(on.setup.date ? { date: on.setup.date } : {}),
   };
 }
 
@@ -4904,7 +4909,7 @@ export const replayPlayable = (d: ReplayData) => engineOf(d.v) === ENGINE_VERSIO
 
 /** สถานะหลังเล่น action ไป k ตัว (ไม่มีแอนิเมชัน) */
 function replayStateAt(d: ReplayData, k: number): GameState {
-  let st = startGame(d.seed, d.decks, d.first);
+  let st = startGame(d.seed, d.decks, d.first, null, d.date);
   for (const a of d.actions.slice(0, k)) {
     const r = applyAction(st, a, db);
     if (r.ok) st = autoAdvance(r.state, r.events);
@@ -4920,7 +4925,7 @@ function replayTimes(d: ReplayData): { clock: ClockConfig; times: ReplayTime[] }
   if (!d.actions.some((a) => spentOf(a) > 0)) return null;
   const clock = d.clock ?? CASUAL_CLOCK;
   const times: ReplayTime[] = [];
-  let st = startGame(d.seed, d.decks, d.first);
+  let st = startGame(d.seed, d.decks, d.first, null, d.date);
   let tally = newTally();
   for (const a of d.actions) {
     const before = { turn: st.turn, turnPlayer: st.turnPlayer };
@@ -5178,7 +5183,7 @@ async function casualCreateGame(me: CasualEntry, opp: CasualEntry) {
   const ranked = useGame.getState().casual?.ranked ? await createMatch(transport, currentSeason(await serverNow()), me.uid, opp.uid) : undefined;
   await transport.createRoom(game, {
     seats: { p1: me.uid, p2: opp.uid },
-    setup: { round: 1, seed: randomSeed(), decks: { p1: me.deck, p2: opp.deck }, clock: CASUAL_CLOCK, ...(ranked ? { ranked } : {}) },
+    setup: { round: 1, seed: randomSeed(), date: todayMMDD(), decks: { p1: me.deck, p2: opp.deck }, clock: CASUAL_CLOCK, ...(ranked ? { ranked } : {}) },
     names: { p1: me.name, p2: opp.name },
     versions: { p1: me.version, p2: opp.version },
     ...(Object.keys(avatars).length ? { avatars } : {}),
@@ -5320,7 +5325,7 @@ export function setLocalPartners(p: Partial<DeckChoice> | null): void {
   localPartners = p;
 }
 
-function startGame(seed: number, decks: DeckChoice, firstPlayer?: PlayerId, partners: Partial<DeckChoice> | null = null): GameState {
+function startGame(seed: number, decks: DeckChoice, firstPlayer?: PlayerId, partners: Partial<DeckChoice> | null = null, date?: number): GameState {
   return createGame({
     db,
     seed,
@@ -5333,7 +5338,7 @@ function startGame(seed: number, decks: DeckChoice, firstPlayer?: PlayerId, part
       : {}),
     ...(firstPlayer ? { firstPlayer } : {}),
     // Draw Step รอผู้เล่นกดจั่วเอง (DrawPrompt) · รีมือก่อนเริ่มเกม (กติกาเอเทอร์นัล Ver.17.0 · MulliganPrompt) ยกเว้นโหมดมีเพื่อนร่วมทีม
-    config: { manualDraw: true, mulligan: !partners },
+    config: { manualDraw: true, mulligan: !partners, ...(date ? { date } : {}) },
   }).state;
 }
 
@@ -5420,7 +5425,7 @@ const resetUi: Pick<Store, 'selectedHandCard' | 'selectedCores' | 'dragging' | '
 export const useGame = create<Store>((set, get) => {
   const seed = randomSeed();
   const decks: DeckChoice = { p1: 'sd01', p2: 'sd01' };
-  const initial = startGame(seed, decks);
+  const initial = startGame(seed, decks, undefined, null, todayMMDD());
   return {
     state: initial,
     seed,
@@ -5491,7 +5496,7 @@ export const useGame = create<Store>((set, get) => {
         return;
       }
       // เล่นเครื่องเดียว: สร้างเกมใหม่ด้วย seed เดิมและผู้เริ่มก่อนที่เลือก
-      const state = startGame(seed, decks, first, localPartners);
+      const state = startGame(seed, decks, first, localPartners, todayMMDD());
       set({ ...resetUi, state, truth: null, history: [], pregame: { ...pregame, chosen: first }, viewTurn: state.turnPlayer });
     },
     introDone: (id) => {
@@ -5508,7 +5513,7 @@ export const useGame = create<Store>((set, get) => {
       try {
         const uid = await transport.signIn();
         const code = randomCode();
-        const setup: RoomSetup = { round: 1, seed: randomSeed(), decks: { p1: deckToken(deck), p2: null } };
+        const setup: RoomSetup = { round: 1, seed: randomSeed(), date: todayMMDD(), decks: { p1: deckToken(deck), p2: null } };
         const name = get().playerName;
         const roomMeta = { name: meta?.name.trim() || `ห้องของ ${name}`, comment: meta?.comment ?? '', listed: meta?.listed ?? false, createdAt: Date.now() };
         await transport.createRoom(code, { seats: { p1: uid }, setup, names: { p1: name }, meta: roomMeta });
@@ -5612,7 +5617,7 @@ export const useGame = create<Store>((set, get) => {
       if (!on || on.spectator || on.me !== 'p1' || !on.setup) return;
       // รอบใหม่: โยนเหรียญและเลือกผู้เริ่มก่อนใหม่ (ไม่เอา first ของรอบก่อน)
       // Team Battle: เก็บเด็คของคนที่สองไว้ด้วย ไม่งั้นรอบใหม่กลายเป็น 1VS1
-      void transport.setSetup(on.code, { round: on.setup.round + 1, seed: randomSeed(), decks: on.setup.decks, ...(on.setup.partnerDecks ? { partnerDecks: on.setup.partnerDecks } : {}), ...(on.setup.clock ? { clock: on.setup.clock } : {}) });
+      void transport.setSetup(on.code, { round: on.setup.round + 1, seed: randomSeed(), date: todayMMDD(), decks: on.setup.decks, ...(on.setup.partnerDecks ? { partnerDecks: on.setup.partnerDecks } : {}), ...(on.setup.clock ? { clock: on.setup.clock } : {}) });
     },
     fx: [{ id: ++fxSeq, kind: 'banner', tone: 'turn', title: i18n.t('เทิร์นที่ {n}', { n: 1 }), sub: i18n.t('เริ่มเกม') }],
     selectedHandCard: null,
@@ -5760,7 +5765,7 @@ export const useGame = create<Store>((set, get) => {
 
     newGame() {
       const seed = randomSeed();
-      const state = startGame(seed, get().decks, undefined, localPartners);
+      const state = startGame(seed, get().decks, undefined, localPartners, todayMMDD());
       const d = get().decks;
       // ดวลกับบอท: ชื่อเรา / ชื่อและรูปของบอท · สองคนเครื่องเดียว: ผู้เล่น 1 / 2
       const { botSeat, botName, botAvatar, playerName } = get();

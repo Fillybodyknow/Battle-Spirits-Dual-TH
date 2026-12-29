@@ -138,7 +138,7 @@
     "th": "มังกรปราชญ์ ไครอน",
     "name": "Sage Dragon Chiron",
     "effects": [
-      "(When Summoned): Destroy 1 opposing Spirit with 5000 BP or less to draw 1 card. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Put 1 core from the Void on this Spirit. (2 green Gems): Put 1 core from the Void on this Spirit.",
+      "(When Summoned): You can destroy 1 opposing Spirit with 5000 BP or less to draw 1 card. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Put 1 core from the Void on this Spirit. (2 green Gems): Put 1 core from the Void on this Spirit.",
       "(When Attacking while Braved): This Spirit gets BP +3000."
     ]
   },
@@ -223,7 +223,7 @@
     "name": "Tank Mobile Tiger",
     "effects": [
       "All your Spirits with \"Mobile\" in their card names can be Braved with Braves while ignoring the Brave conditions.",
-      "(When Attacking while Braved): Discard 1 of your opponent's Bursts to return 1 opposing Ultimate to its owner's hand."
+      "(When Attacking while Braved): You can discard 1 of your opponent's Bursts to return 1 opposing Ultimate to its owner's hand."
     ]
   },
   "BS27-C009": {

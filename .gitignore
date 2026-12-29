@@ -18,3 +18,6 @@ assets/sounds/sound_effect/
 # ภาพอ้างอิงสนามจาก Master Duel (เกมอื่น) ห้าม commit
 docs/plans/battle-field-my-style/field_ref/
 docs/plans/battle-field-my-style/ref/
+
+# แคช + ผลเทียบการ์ดกับเว็บทางการ (scripts/card-audit.mjs · ห้าม commit เนื้อหาเว็บเขา)
+.card-audit/

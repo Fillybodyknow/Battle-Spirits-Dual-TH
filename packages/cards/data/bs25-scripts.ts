@@ -290,15 +290,17 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
         {
           do: 'uTrigger',
           then: [
-            { do: 'destroyChosenOpponent', filter: { types: ['ultimate'], maxBp: 15000 } },
-            { do: 'ifDestroyed', filter: { types: ['ultimate'], opponent: true }, steps: [{ do: 'opponentLifeToReserve', count: 1 }] },
+            may('ทำลายอัลติเมท BP ไม่เกิน 15000 ของคู่แข่ง 1 ตัว: ส่งไลฟ์คู่แข่ง 1 เม็ดไปที่รีเสิร์ฟ', [
+              { do: 'destroyChosenOpponent', filter: { types: ['ultimate'], maxBp: 15000 } },
+              { do: 'ifDestroyed', filter: { types: ['ultimate'], opponent: true }, steps: [{ do: 'opponentLifeToReserve', count: 1 }] },
+            ], { opponentHas: { types: ['ultimate'], maxBp: 15000 } }),
           ],
         },
         // หลัง U Trigger (ฮิตหรือไม่ก็ได้): ไลฟ์เราไม่เกิน 3 = XU Trigger
         when({ lifeAtMost: 3 }, [
           {
             do: 'uTrigger',
-            then: [destroyBp(15000), { do: 'ifDestroyed', filter: { types: ['spirit', 'brave'], opponent: true }, steps: [{ do: 'refreshSelf' }] }],
+            then: [may('ทำลายสปิริต BP ไม่เกิน 15000 ของคู่แข่ง 1 ตัว: อัลติเมทนี้ฟื้นสภาพ', [destroyBp(15000), { do: 'ifDestroyed', filter: { types: ['spirit', 'brave'], opponent: true }, steps: [{ do: 'refreshSelf' }] }], { opponentHas: { types: SPIRIT, maxBp: 15000 } })],
           },
         ]),
       ],
@@ -332,7 +334,7 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
   ],
   'มังกรมารเกราะ ฟาฟเนอร์': [
     { kind: 'trigger', on: 'oppSummoned', subject: { card: { types: ['ultimate'], maxBp: 5000 } }, levels: ALL2, steps: [{ do: 'voidCore', to: 'reserve', count: 1 }] },
-    { kind: 'trigger', on: 'attack', levels: L2, steps: [{ do: 'discardOpponentBurst' }, { do: 'ifBurstDiscarded', steps: [{ do: 'battleUnblockable' }] }] },
+    { kind: 'trigger', on: 'attack', levels: L2, steps: [may('ทิ้งเบิร์สของคู่แข่ง 1 ใบ: สปิริตนี้ไม่ถูกป้องกัน', [{ do: 'discardOpponentBurst' }, { do: 'ifBurstDiscarded', steps: [{ do: 'battleUnblockable' }] }], { opponentHasBurst: true, discardable: true })] },
   ],
   'แอร์เรด อีเกิล': [
     {
@@ -394,7 +396,7 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
       steps: [
         { do: 'uTrigger', then: [{ do: 'battleUnblockable', by: 'spirits' }] },
         // หลัง U Trigger (ฮิตหรือไม่ก็ได้): ไลฟ์เราไม่เกิน 3 = XU Trigger
-        when({ lifeAtMost: 3 }, [{ do: 'uTrigger', then: [{ do: 'bounceOpponent', filter: { types: ['ultimate'] } }, { do: 'ifBounced', steps: [{ do: 'refreshSelf' }] }] }]),
+        when({ lifeAtMost: 3 }, [{ do: 'uTrigger', then: [may('นำอัลติเมทของคู่แข่ง 1 ตัวกลับขึ้นมือ: อัลติเมทนี้ฟื้นสภาพ', [{ do: 'bounceOpponent', filter: { types: ['ultimate'] } }, { do: 'ifBounced', steps: [{ do: 'refreshSelf' }] }], { opponentHas: { types: ['ultimate'] } })] }]),
       ],
     },
   ],

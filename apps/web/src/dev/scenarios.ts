@@ -648,6 +648,30 @@ const SCENARIOS: Record<string, { title: string; fixedView?: boolean; setup: Set
       for (let i = 0; i < 4; i++) hand('p2', FILLER);
     },
   },
+  sj16: {
+    title: 'การ์ด SJ16 (Saikyo Jump): Seal + เลือกระบุ / อิมาจินเบรฟ / U Trigger',
+    setup: (s, put, hand) => {
+      // ผู้เล่น 1: เอ็กซ์ซี้ด-เรด (มีโซลคอร์ = Seal ได้) · อาราชิ + เทพมารสัตว์วิหค (ขวา) · เอ็กเซชูเบิร์น + เทพมารทั้งปวง (ซ้าย) · อัลติเมท 2 ใบ
+      // (สปิริตตัวเดียวรวมร่างกับอิมาจินได้ใบเดียว: สองใบ = engine ให้แยกออก)
+      put('p1', 'อาชาเทพสีแดงเพลิง เอ็กซ์ซี้ด-เรด', 2, { soul: true });
+      const a = put('p1', 'ลิงจ่าฝูงสุดแกร่ง อาราชิ', 3);
+      const right = put('p1', 'เทพมารสัตว์วิหค', 0);
+      const b = put('p1', 'จักรพรรดิม้าลำดับที่เก้า เอ็กเซชูเบิร์น', 3);
+      const left = put('p1', 'เทพมารทั้งปวง', 0);
+      s.players.p1.field = s.players.p1.field.filter((x) => x !== left && x !== right);
+      s.cards[right]!.imagine = { right: a };
+      s.cards[left]!.imagine = { left: b };
+      s.cards[a]!.braves.push(right);
+      s.cards[b]!.braves.push(left);
+      put('p1', 'อัลติเมท ดราโกนิก-ทอรัส', 1);
+      put('p1', 'อัลติเมท สไตรค์เวิร์ม-เลโอ', 1);
+      for (const n of ['วิหคสีชาด เกล-ฟีนิกซ์-อิกนา', 'อัศวินแดง ชิกเก้นไนท์', 'เกล-ฟีนิกซ์-พีค็อก', 'อาชาเทพสีมรกต เอ็กซ์ซี้ด-กรีน', 'เกลโรดวินด์', 'เทพมารสองเศียร', 'กัปปะ คาวาอิทาโร่', 'อัลติเมท แคนเซิร์ด']) hand('p1', n);
+      put('p2', FILLER, 1);
+      put('p2', FILLER, 3);
+      put('p2', FILLER, 1, { exhausted: true });
+      for (let i = 0; i < 4; i++) hand('p2', FILLER);
+    },
+  },
 };
 
 /** ไลฟ์ของผู้เล่นเหลือ n เม็ด (ที่เกินย้ายไปรีเสิร์ฟ · โซลคอร์ไม่อยู่ในไลฟ์) */

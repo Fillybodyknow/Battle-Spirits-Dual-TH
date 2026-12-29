@@ -8,6 +8,17 @@
  * เพิ่ม label ใหม่ในสคริปต์การ์ด/engine = เพิ่มคำแปลที่นี่ (เทสต์ runtime.test.ts ตรวจ)
  */
 export const RUNTIME_EXACT: Record<string, string> = {
+  'ทำลายสปิริตคอสต์ไม่เกิน 5 ของคู่แข่ง 1 ตัว: นำคอร์จากวอยด์ 1 เม็ดวางที่รีเสิร์ฟ': 'Destroy 1 opposing Spirit with cost 5 or less: put 1 core from the Void into your Reserve',
+  'ทำลายสปิริต BP ไม่เกิน 5000 ของคู่แข่ง 1 ตัว: จั่วการ์ด 1 ใบ': 'Destroy 1 opposing Spirit with 5000 BP or less: draw 1 card',
+  'ทิ้งเบิร์สของคู่แข่ง 1 ใบ: นำอัลติเมทของคู่แข่ง 1 ตัวกลับขึ้นมือ': 'Discard 1 opposing Burst: return 1 opposing Ultimate to hand',
+  'ทำลายสปิริตคอสต์ไม่เกิน 3 ของคู่แข่ง 1 ตัว: นำคอร์จากวอยด์ 1 เม็ดวางบนสปิริตนี้': 'Destroy 1 opposing Spirit with cost 3 or less: put 1 core from the Void on this Spirit',
+  'ทิ้งเด็คเราจากบนสุด 6 ใบ: สปิริตนี้ BP+6000': 'Discard the top 6 cards of your deck: this Spirit gets BP +6000',
+  'ทำลายสปิริตเผ่า [วิญญาณดวงดาว] ของเรา 1 ตัว: จั่วการ์ด 3 ใบ': 'Destroy 1 of your [Star Spirit] Spirits: draw 3 cards',
+  'ทำลายอัลติเมท BP ไม่เกิน 15000 ของคู่แข่ง 1 ตัว: ส่งไลฟ์คู่แข่ง 1 เม็ดไปที่รีเสิร์ฟ': "Destroy 1 opposing Ultimate with 15000 BP or less: send 1 of your opponent's Life to their Reserve",
+  'ทำลายสปิริต BP ไม่เกิน 15000 ของคู่แข่ง 1 ตัว: อัลติเมทนี้ฟื้นสภาพ': 'Destroy 1 opposing Spirit with 15000 BP or less: refresh this Ultimate',
+  'ทิ้งเบิร์สของคู่แข่ง 1 ใบ: สปิริตนี้ไม่ถูกป้องกัน': 'Discard 1 opposing Burst: this Spirit cannot be blocked',
+  'นำอัลติเมทของคู่แข่ง 1 ตัวกลับขึ้นมือ: อัลติเมทนี้ฟื้นสภาพ': 'Return 1 opposing Ultimate to hand: refresh this Ultimate',
+  'นำสปิริตของคู่แข่ง 1 ตัวกลับไปไว้ใต้สุดเด็ค: อัญเชิญการ์ดสปิริตในแทรชของคู่แข่ง 1 ใบ': "Return 1 opposing Spirit to the bottom of the deck: summon 1 Spirit card from your opponent's trash",
   // BSC06 (การ์ดพิมพ์ BSC25)
   'อัญเชิญการ์ดสปิริตในแทรช (คอสต์ไม่เกินจำนวนคอร์ในไลฟ์) 1 ใบไม่จ่ายคอสต์': 'Summon 1 Spirit card from your trash (cost up to the number of cores in your Life) without paying its cost',
   'ทำลายสปิริตคอสต์ไม่เกิน 4 ของคู่แข่ง 1 ตัว: คู่แข่งใช้เมจิคสีเดียวกับตัวที่ถูกทำลายไม่ได้': 'Destroy 1 opposing Spirit with cost 4 or less: your opponent cannot use Magic cards of the same color as the destroyed Spirit',
@@ -28,6 +39,21 @@ export const RUNTIME_EXACT: Record<string, string> = {
   'เปิดการ์ดบนสุดเด็ค 3 ใบ: นำการ์ดเมจิค 1 ใบขึ้นมือ': 'Reveal the top 3 cards of your deck: add 1 Magic card to your hand',
   'ทิ้งเบิร์สของคู่แข่ง 1 ใบ: ในเทิร์นนี้ สปิริตทั้งหมดของเรา BP+5000': "Discard 1 opposing Burst: all your Spirits get BP+5000 this turn",
   // ── label ในสคริปต์การ์ด / engine (label:, skipLabel:, may(…) ฯลฯ) ──
+  'อัญเชิญในรูปแบบเสื่อมสภาพ: เสื่อมสภาพสปิริตของคู่แข่ง 1 ตัว': "Summon it exhausted: exhaust 1 opposing Spirit",
+  'ทำลายสปิริต/อัลติเมท BP ไม่เกิน 12000 ของคู่แข่ง 1 ตัว': "Destroy 1 opposing Spirit/Ultimate with 12000 BP or less",
+  'อัญเชิญการ์ดสปิริตเผ่า [มังกรจักรพรรดิหยก]/[จักรพรรดิเทพ]/[สิบมงกุฎ] ในมือ 1 ใบโดยไม่จ่ายคอสต์': "Summon 1 [Jade Emperor Dragon]/[Emperor God]/[Ten Crowns] Spirit card from your hand without paying its cost",
+  'เปิดการ์ดบนสุดเด็ค 4 ใบ: สปิริตทีม แอปโซลูท/เซเคร็ดซอร์ดส 1 ใบขึ้นมือ ที่เหลือทิ้ง': "Reveal the top 4 cards of your deck: add 1 Team Absolute/Sacred Swords Spirit to your hand, discard the rest",
+  'Soul Drive: นำโซลคอร์ออกจากเกม เพื่อส่งคอร์ของสปิริต/เน็กซัสทั้งหมดของคู่แข่ง ใบละ 2 เม็ดลงแทรช': "Soul Drive: Remove the Soul Core from the game to send 2 cores from each opposing Spirit/Nexus to the trash",
+  'นำสปิริตคอสต์ตั้งแต่ 7 ของคู่แข่ง 1 ตัวกลับขึ้นมือ: เราจั่วการ์ด 1 ใบ': "Return 1 opposing Spirit with cost 7 or more to its owner's hand: draw 1 card",
+  'นำการ์ดเมจิคในแทรช 1 ใบกลับขึ้นมือ: ฟื้นสภาพสปิริตนี้': "Return 1 Magic card from your trash to your hand: refresh this Spirit",
+  'Mealtiply: เปิดการ์ดจากบนสุดเด็ค 2 ใบ (อัญเชิญสปิริตเผ่า [แปรรูป] คอสต์ 3 1 ใบ)': "Mealtiply: Reveal the top 2 cards of your deck (summon 1 [Processed] Spirit with cost 3)",
+  'ทำลายสปิริตของคู่แข่งที่ไม่มี (โซลคอร์) วางอยู่ 1 ตัว': "Destroy 1 opposing Spirit with no Soul Core on it",
+  'เลือกโจมตีไปที่สปิริตของคู่แข่งที่มีคอร์ตั้งแต่ 3 เม็ด 1 ตัว': "Target 1 opposing Spirit with 3 or more cores and attack it",
+  'นำคอร์จากวอยด์ 3 เม็ดวางบนสปิริตเผ่า [จักรพรรดิเทพ]/[สิบมงกุฎ] ของเรา': "Put 3 cores from the Void on your [Emperor God]/[Ten Crowns] Spirits",
+  'ส่งคอร์จากไลฟ์ของคู่แข่ง 1 เม็ดไปรีเสิร์ฟ: ฟื้นสภาพสปิริตนี้ (เทิร์นละ 1 ครั้ง)': "Send 1 core from your opponent's Life to their Reserve: refresh this Spirit (once per turn)",
+  'นำคอร์ในแทรช 1 เม็ดไปวางที่ไลฟ์': "Put 1 core from your trash onto your Life",
+  'นำคอร์ในแทรช 2 เม็ดไปวางที่ไลฟ์': "Put 2 cores from your trash onto your Life",
+  'นำคอร์ในแทรช 3 เม็ดไปวางที่ไลฟ์': "Put 3 cores from your trash onto your Life",
   'ทำลายสปิริต BP ไม่เกิน 5000 ของคู่แข่ง 1 ตัว': 'Destroy 1 opposing Spirit with 5000 BP or less',
   'ทำลายอัลติเมท BP ไม่เกิน 10000 ของคู่แข่ง 1 ตัว': 'Destroy 1 opposing Ultimate with 10000 BP or less',
   'ส่ง Soul Core ลงแทรช: สปิริตนี้ฟื้นสภาพ': 'Send Soul Core to the trash: refresh this Spirit',
@@ -1001,6 +1027,14 @@ export const RUNTIME_EXACT: Record<string, string> = {
   'เข้าห้องไม่สำเร็จ': 'Failed to join room',
   'เปลี่ยนเด็คไม่สำเร็จ': 'Failed to change deck',
   'เริ่มเกมไม่สำเร็จ': 'Failed to start game',
+  // SJ16
+  'เลือกระบุสปิริตของคู่แข่ง 1 ตัวที่จะโจมตี': 'Designate 1 opposing Spirit to attack',
+  'ทำลายสปิริต BP ไม่เกิน 20000 ของคู่แข่ง 1 ตัว': 'Destroy 1 opposing Spirit with 20000 BP or less',
+  'ย้าย (โซลคอร์) บนสปิริตของเราไปวางบนสปิริตตัวอื่นของเรา': 'Move the Soul Core on one of your Spirits onto another one of your Spirits',
+  'ทิ้งการ์ดใบบนสุดเด็คคู่แข่ง 1 ใบ': "Discard the top 1 card of your opponent's deck",
+  'นำสปิริต BP ไม่เกิน 5000 ของคู่แข่ง 1 ตัวกลับไปไว้บนสุดเด็ค: เราจั่วการ์ด 1 ใบ': "Return 1 opposing Spirit with 5000 BP or less to the top of its owner's deck: draw 1 card",
+  'นำคอร์บนสปิริตของคู่แข่ง 1 เม็ดไปที่รีเสิร์ฟคู่แข่ง: วางการ์ดเน็กซัสในแทรชเรา 1 ใบโดยไม่จ่ายคอสต์': "Send 1 core on an opposing Spirit to your opponent's Reserve: deploy 1 Nexus card from your trash without paying its cost",
+  'ทำลายสปิริต/อัลติเมทของคู่แข่งที่มี BP ไม่เกิน BP ของสปิริตนี้ 1 ตัว: ไลฟ์คู่แข่ง 1 เม็ดลงรีเสิร์ฟ': "Destroy 1 opposing Spirit/Ultimate with BP no higher than this Spirit's BP: send 1 core from your opponent's Life to their Reserve",
 };
 
 /** สีในข้อความ engine → อังกฤษ (หลายสีคั่นด้วย /) */
@@ -1222,6 +1256,7 @@ export const RUNTIME_PATTERNS: [RegExp, To][] = [
   [/^เลือกสปิริตของคู่แข่งที่จะป้องกัน \(เหลือ (?<n>\d+) ตัว, เลือกตัวที่เสื่อมสภาพได้\)$/, 'Choose opposing Spirits that will block ({n} left, exhausted ones can be chosen)'],
   [/^เลือกระบุ(?<t>สปิริต\/อัลติเมท|สปิริต)ของคู่แข่ง 1 ตัวที่จะโจมตี$/, (m) => `Designate 1 opposing ${G(m).t === 'สปิริต' ? 'Spirit' : 'Spirit/Ultimate'} to attack`],
   [/^ระบุสปิริต\/อัลติเมทของคู่แข่ง \((?<a>\d+)\/(?<b>\d+)\)$/, 'Designate opposing Spirits/Ultimates ({a}/{b})'],
+  [/^เลือกอัลติเมทของเรา: ในเทิร์นนี้เจ็มอัลติเมทกลายเป็น (?<n>\d+) เม็ด$/, 'Choose 1 of your Ultimates: this turn, its Ultimate Gems become {n}'],
   [/^เลือกสปิริต\/อัลติเมทของคู่แข่งที่จะวางการ์ด (?<n>\d+) ใบไว้ใต้$/, 'Choose an opposing Spirit/Ultimate to put {n} card(s) under'],
   [/^เลือกการ์ดของเรา: ในเทิร์นนี้ถือว่ามีคอสต์ (?<n>\d+)$/, 'Choose your card: this turn, it is treated as having cost {n}'],
   [/^เลือกสปิริต 1 ตัว ได้ BP\+(?<n>\d+) (?<w>ในการต่อสู้นี้|ในเทิร์นนี้)$/, (m) => `Choose 1 Spirit to get BP +${G(m).n} ${G(m).w === 'ในเทิร์นนี้' ? 'this turn' : 'this battle'}`],

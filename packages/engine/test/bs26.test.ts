@@ -253,6 +253,18 @@ describe('BS26 (การ์ดพิมพ์ BS35) · แดง', () => {
     s = finishBattle(s);
     expect(s.players.p2.life).toHaveLength(life - 1);
   });
+  it('Q5773: ราพีดไม่เลือกระบุ (โจมตีปกติ) แล้วถูกป้องกัน = จบการต่อสู้ไลฟ์ไม่ลด', () => {
+    let s = setup();
+    const r = put(s, 'p1', no('วิ่งระห่ำ ราพีด'), 1);
+    const foe = put(s, 'p2', DARIU, 3); // BP สูงกว่าราพีดหรือไม่ก็ตาม: ผลไม่เกิดเพราะไม่ได้เลือกระบุ
+    const life = s.players.p2.life.length;
+    s = option(attack(s, r), 'ไม่');
+    s = passFlashes(s);
+    s = act(s, { type: 'declareBlock', player: 'p2', blockerId: foe });
+    s = finishBattle(s);
+    expect(s.battle).toBeNull();
+    expect(s.players.p2.life).toHaveLength(life);
+  });
 
   it('ไดนาซอร์ด: มีโซลคอร์ · สปิริตเผ่า [มังกรดิน] ของเราถูกป้องกัน = คอร์ไลฟ์คู่แข่งลงรีเสิร์ฟ · Lv2 True-Rage', () => {
     let s = setup();
@@ -770,9 +782,9 @@ describe('BS26 (การ์ดพิมพ์ BS35) · ขาว', () => {
     const r = put(s, 'p2', no('วิ่งระห่ำ ราพีด'), 1); // ถูกป้องกัน = จบการต่อสู้ คอร์ไลฟ์ลงรีเสิร์ฟ
     const life = s.players.p1.life.length;
     s = p2Attack(s, r);
-    s = settle(s); // ไม่เลือกระบุ
-    s = passFlashes(s);
-    s = act(s, { type: 'declareBlock', player: 'p1', blockerId: blocker });
+    // ต้องเลือกระบุ ผลตอนจบการต่อสู้ถึงเกิด (Q&A ทางการ Q5773)
+    s = option(s, 'เลือกระบุสปิริต');
+    if (s.choice?.kind === 'card') s = choose(s, blocker);
     s = passFlashes(s);
     s = option(s, 'ทิ้งการ์ด 6 ใบ');
     s = finishBattle(s);

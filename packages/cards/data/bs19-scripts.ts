@@ -374,8 +374,10 @@ export const BS19_SCRIPTS: Record<string, CardScript> = {
   'จักรพรรดิสมิงน้ำเงิน แพนเซอร์': [
     nextGen([3, 4, 5], 'blue'),
     uTrigger([4, 5], [
-      { do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxCost: 5 } },
-      when({ destroyedByThisMatch: { types: SPIRIT } }, [{ do: 'voidCore', to: 'reserve', count: 1 }]),
+      may('ทำลายสปิริตคอสต์ไม่เกิน 5 ของคู่แข่ง 1 ตัว: นำคอร์จากวอยด์ 1 เม็ดวางที่รีเสิร์ฟ', [
+        { do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxCost: 5 } },
+        when({ destroyedByThisMatch: { types: SPIRIT } }, [{ do: 'voidCore', to: 'reserve', count: 1 }]),
+      ], { opponentHas: { types: SPIRIT, maxCost: 5 } }),
     ]),
   ],
   'เกราะดาวนาวา เบรฟอาร์โก': [

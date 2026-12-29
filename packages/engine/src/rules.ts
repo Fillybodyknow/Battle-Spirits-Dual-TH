@@ -24,6 +24,8 @@ export function isSpiritLike(def: CardDef): boolean {
 
 /** เลเวลตามจำนวน Core บนการ์ด; 0 = ต่ำกว่าเลเวลต่ำสุด */
 export function levelOf(def: CardDef, coreCount: number): number {
+  // ไม่ถึงคอสต์ Lv1 = ไม่มีเลเวล แม้คอสต์ Lv2 จะถูกทำให้น้อยกว่า Lv1 (Q&A ทางการ Q24386)
+  if (coreCount < (def.levels[0]?.cores ?? 0)) return 0;
   for (let i = def.levels.length - 1; i >= 0; i--) {
     const lv = def.levels[i]!;
     if (coreCount >= lv.cores) return lv.level;
@@ -97,7 +99,14 @@ export function braveIgnoreSource(state: GameState, db: CardDatabase, hostId: st
 export function noBravingSource(state: GameState, db: CardDatabase, hostId: string): StaticSource | null {
   const host = state.cards[hostId];
   if (!host || db.get(host.cardNo).type === 'ultimate') return null;
-  return staticSources(state, db, ['p1', 'p2'], 'noBraving')[0] ?? null;
+  // P16 ก็อด-เซคส์ -รูปแบบโรโลโนะ-: "สปิริตนี้รวมร่างไม่ได้" (ไม่ถูกทำให้ไร้ผล)
+  const own = db.get(host.cardNo).abilities.find((a) => a.kind === 'noBraving' && a.selfOnly);
+  if (own?.kind === 'noBraving' && own.levels.includes(cardLevel(state, db, hostId))) return { cardId: hostId, source: own.source };
+  return (
+    staticSources(state, db, ['p1', 'p2'], 'noBraving').find((src) =>
+      db.get(state.cards[src.cardId]!.cardNo).abilities.some((a) => a.kind === 'noBraving' && a.source === src.source && !a.selfOnly),
+    ) ?? null
+  );
 }
 
 /** อิมาจินเบรฟ (กติกา 17): รวมร่างได้ 2 ฝั่ง */
@@ -333,7 +342,7 @@ function cardLevelRaw(state: GameState, db: CardDatabase, cardId: string): numbe
     const set = levelSetFor(state, db, cardId);
     if (set !== null) return set;
   }
-  let level = levelOf(def, card.cores.length - levelCostBoost(state, db, cardId));
+  let level = levelOf(levelDef(state, db, cardId), card.cores.length - levelCostBoost(state, db, cardId));
   // BSC03 กิ-กาชา: คอสต์ Lv1 เป็น 0 (คอร์ไม่ถึง Lv1 ก็ยังเป็น Lv1)
   if (level === 0 && lv1CostZeroSource(state, db, cardId)) level = def.levels[0]?.level ?? 1;
   // BS11 ฮะจิริว: สปิริต "เก็นจิ" ของเรามี Lv เหมือนฮะจิริว
@@ -426,7 +435,8 @@ export function depletionSaveSource(state: GameState, db: CardDatabase, cardId: 
   for (const src of staticSources(state, db, [owner], 'depletionSave')) {
     const ab = db.get(state.cards[src.cardId]!.cardNo).abilities.find((a) => a.kind === 'depletionSave' && a.source === src.source);
     // BS26 เนินโซลูจ (lifeCore) เป็นอีกแบบ: ถามเจ้าของใน depleteByOpponent
-    if (ab?.kind === 'depletionSave' && !ab.lifeCore && matchesFilter(state, db, cardId, ab.filter)) return src;
+    // ทัวร์มาลีน (selfVoid) / เบทเรเยอร์-เดมอน (selfDiscardVoid) = ช่วยเฉพาะตัวเอง ตรวจแยกใน depleteByOpponent เช่นกัน
+    if (ab?.kind === 'depletionSave' && !ab.lifeCore && !ab.selfVoid && !ab.selfDiscardVoid && matchesFilter(state, db, cardId, ab.filter)) return src;
   }
   return null;
 }
@@ -493,7 +503,7 @@ function maxLevelAllySourceInner(state: GameState, db: CardDatabase, cardId: str
     const def = db.get(state.cards[id]!.cardNo);
     if (!def.abilities.some((a) => a.kind === 'maxLevelAllies')) continue;
     if (effectsNegated(state, db, id)) continue;
-    const base = levelOf(def, state.cards[id]!.cores.length - levelCostBoost(state, db, id));
+    const base = levelOf(levelDef(state, db, id), state.cards[id]!.cores.length - levelCostBoost(state, db, id));
     // BS22 อัลติเมท ดรายแอน: Lv ที่สูงขึ้นจากเอฟเฟกต์ (Double U Trigger ฮิต → Lv6) นับด้วย
     const plus = base > 0 ? levelPlusFor(state, db, id) : 0;
     const lv = plus > 0 ? Math.min(def.levels.at(-1)?.level ?? base, base + plus) : base;
@@ -507,6 +517,42 @@ function maxLevelAllySourceInner(state: GameState, db: CardDatabase, cardId: str
     }
   }
   return null;
+}
+
+const levelCostSetCards = new WeakMap<CardDatabase, Set<string>>();
+let checkingLevelCost = false;
+/**
+ * ข้อมูลการ์ดที่คอสต์เลเวลถูกเปลี่ยนโดยการ์ดของเจ้าของ (P16 ฤดูร้อน ไปเล่นทะเลกันเถอะ: "คอสต์ Lv2 ของสปิริตสีฟ้าของเรากลายเป็น 2")
+ * ไม่มีผล = def เดิม · ใช้กับการ์ดที่กำลังจะลงสนามได้ด้วย (หน้าเว็บแสดงคอร์ที่ต้องวาง)
+ */
+export function levelDef(state: GameState, db: CardDatabase, cardId: string): CardDef {
+  const card = state.cards[cardId]!;
+  const def = db.get(card.cardNo);
+  if (checkingLevelCost || def.levels.length < 2) return def;
+  let set = levelCostSetCards.get(db);
+  if (!set) {
+    set = new Set(db.all().filter((d) => d.abilities.some((a) => a.kind === 'levelCostSet')).map((d) => d.cardNo));
+    levelCostSetCards.set(db, set);
+  }
+  const field = state.players[card.owner].field;
+  if (set.size === 0 || !field.some((id) => set!.has(state.cards[id]!.cardNo))) return def;
+  checkingLevelCost = true;
+  try {
+    let out = def;
+    // ผู้เรียกหัก "Lv คอสต์ +N" ของคู่แข่งออกจากจำนวนคอร์ แต่คอสต์ที่ถูกกำหนดเป็น N ไม่โดนบวก (Q&A ทางการ Q24386)
+    const boost = summonLevelCostBoost(state, db, cardId);
+    for (const id of field) {
+      if (!set.has(state.cards[id]!.cardNo) || effectsNegated(state, db, id)) continue;
+      const lv = cardLevel(state, db, id);
+      for (const a of db.get(state.cards[id]!.cardNo).abilities) {
+        if (a.kind !== 'levelCostSet' || !a.levels.includes(lv) || !matchesFilter(state, db, cardId, a.filter)) continue;
+        out = { ...out, levels: out.levels.map((l) => (l.level === a.level ? { ...l, cores: a.cost - boost } : l)) };
+      }
+    }
+    return out;
+  } finally {
+    checkingLevelCost = false;
+  }
 }
 
 /** "Lv คอสต์ +N" ที่การ์ดของคู่แข่งให้การ์ดนี้ (เทียบจำนวน Core ที่ต้องมีต่อเลเวล) */
@@ -797,6 +843,14 @@ function extraSymbolsGain(state: GameState, db: CardDatabase, cardId: string): P
       out[ab.color] = (out[ab.color] ?? 0) + ab.count;
     }
   }
+  // SJ16 อัลติเมท สไตรค์เวิร์ม-เลโอ: "ในเทิร์นนี้ เจ็มอัลติเมทเป็น N เม็ด" = ปรับส่วนที่เพิ่มให้รวมกับเจ็มอัลติเมทบนการ์ด (+ เบรฟ) ได้ N พอดี
+  // (ทำท้ายสุด: ได้เจ็มอัลติเมทเพิ่มจากทางอื่นก็ยัง N · เจ็มสีอื่นไม่เปลี่ยน · Q&A ทางการ Q19942)
+  const set = (state.ultSymbolSet ?? []).find((t) => t.cardId === cardId && t.turn === state.turn);
+  if (set) {
+    const base = [cardId, ...state.cards[cardId]!.braves].reduce((n, x) => n + (db.get(state.cards[x]!.cardNo).symbols.ultimate ?? 0), 0);
+    out.ultimate = set.count - base;
+    if (out.ultimate === 0) delete out.ultimate;
+  }
   return out;
 }
 
@@ -895,6 +949,11 @@ export function conditionHolds(
     return !!b && !!db && b.blockers.some((x) => state.cards[x] && matchesFilter(state, db, x, cond.battleBlocker));
   }
   // กติกา 16 ข้อ 2: ระหว่าง Seal = โซลคอร์ของเราอยู่ในไลฟ์ของเรา
+  if ('dateBetween' in cond) {
+    const d = state.config.date;
+    const [from, to] = cond.dateBetween;
+    return d !== undefined && (from <= to ? d >= from && d <= to : d >= from || d <= to);
+  }
   if ('sealed' in cond) return isSealed(state, state.cards[sourceId]?.owner ?? 'p1');
   // SD33 Run The Distance: ถูกป้องกันโดยตัวที่ผู้โจมตีเลือกระบุ
   if ('blockedByDesignated' in cond) {
@@ -1491,7 +1550,7 @@ function cardFamiliesRaw(state: GameState, db: CardDatabase, cardId: string): st
   const def = braveStats ? { ...printed, family: braveStats.families } : printed;
   // BS23 รีน: ได้รับเผ่าทั้งหมดที่สปิริตทั้งหมดของเรามี
   if (!checkingFamiliesFromAllies && def.abilities.some((a) => a.kind === 'familiesFromAllies') && !effectsNegated(state, db, cardId)) {
-    const lv = levelOf(def, card.cores.length - levelCostBoost(state, db, cardId));
+    const lv = levelOf(levelDef(state, db, cardId), card.cores.length - levelCostBoost(state, db, cardId));
     if (def.abilities.some((a) => a.kind === 'familiesFromAllies' && a.levels.includes(lv) && (!a.braved || card.braves.length > 0))) {
       checkingFamiliesFromAllies = true;
       try {
@@ -1509,7 +1568,7 @@ function cardFamiliesRaw(state: GameState, db: CardDatabase, cardId: string): st
     const sdef = db.get(state.cards[src]!.cardNo);
     if (!sdef.abilities.some((a) => a.kind === 'familyAlso' && a.allies)) continue;
     if (effectsNegated(state, db, src)) continue;
-    const slv = levelOf(sdef, state.cards[src]!.cores.length - levelCostBoost(state, db, src));
+    const slv = levelOf(levelDef(state, db, src), state.cards[src]!.cores.length - levelCostBoost(state, db, src));
     for (const a of sdef.abilities) {
       if (a.kind !== 'familyAlso' || !a.allies || !a.levels.includes(slv) || !conditionHolds(state, src, a.if, false, false, db)) continue;
       if (def.type === a.allies.types?.[0] || (!a.allies.types && isSpiritLike(def))) given.push(a.family);
@@ -1523,7 +1582,7 @@ function cardFamiliesRaw(state: GameState, db: CardDatabase, cardId: string): st
   }
   if (given.length) return [...new Set([...def.family, ...given])];
   if (!def.abilities.some((a) => a.kind === 'familyAlso') || effectsNegated(state, db, cardId)) return def.family;
-  const lv = levelOf(def, card.cores.length - levelCostBoost(state, db, cardId));
+  const lv = levelOf(levelDef(state, db, cardId), card.cores.length - levelCostBoost(state, db, cardId));
   const extra = def.abilities.flatMap((a) => (a.kind === 'familyAlso' && !a.allies && a.levels.includes(lv) && conditionHolds(state, cardId, a.if, false, false, db) ? [a.family] : []));
   return extra.length ? [...def.family, ...extra.filter((f) => !def.family.includes(f))] : def.family;
 }
@@ -2691,6 +2750,14 @@ export function battleAllySource(state: GameState, db: CardDatabase, cardId: str
   return null;
 }
 
+/**
+ * เบิร์สที่เซ็ทอยู่ของผู้เล่นนี้ถูกทิ้งไม่ได้แม้โดยตัวเอง = เซ็ทใบใหม่ทับไม่ได้ (Q&A ทางการ Q17994)
+ * · "ไม่ถูกคู่แข่งทิ้ง" (burstSelfProtect) ไม่นับ
+ */
+export function burstReplaceLocked(state: GameState, db: CardDatabase, player: PlayerId): boolean {
+  return !!state.players[player].burst && !!burstZoneProtect(state, db, player);
+}
+
 /** BS10 ทันโปโปะ: แอทแท็คสเต็ป เบิร์สของผู้เล่นนี้ถูกทิ้งไม่ได้ */
 export function burstProtectSource(state: GameState, db: CardDatabase, player: PlayerId): StaticSource | null {
   // BS30 แอสเคลปิโอซ (REVIVAL): การ์ดที่เซ็ทเองไม่ถูกคู่แข่งทิ้งเมื่อเงื่อนไขจริง (ทุกสเต็ป)
@@ -2699,8 +2766,15 @@ export function burstProtectSource(state: GameState, db: CardDatabase, player: P
     const ab = db.get(state.cards[set]!.cardNo).abilities.find((a) => a.kind === 'burstSelfProtect');
     if (ab?.kind === 'burstSelfProtect' && (!ab.if || conditionHolds(state, set, ab.if, false, false, db))) return { cardId: set, source: ab.source };
   }
-  if (state.phase !== 'attack') return null;
-  return staticSources(state, db, [player], 'burstProtect')[0] ?? null;
+  return burstZoneProtect(state, db, player);
+}
+function burstZoneProtect(state: GameState, db: CardDatabase, player: PlayerId): StaticSource | null {
+  return (
+    staticSources(state, db, [player], 'burstProtect').find((src) => {
+      const a = db.get(state.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'burstProtect' && x.source === src.source);
+      return state.phase === 'attack' || (a?.kind === 'burstProtect' && !!a.always);
+    }) ?? null
+  );
 }
 
 /** สีเจ็มทั้งหมดบนฟิลด์ของผู้เล่น (รวม "เจ็มถือว่าเป็นสี...ด้วย") */
@@ -3251,6 +3325,15 @@ function payableCostInner(state: GameState, db: CardDatabase, player: PlayerId, 
       if (ab.filter?.maxCost !== undefined && def.cost > ab.filter.maxCost) continue;
       if (!ab.levels.includes(cardLevel(state, db, id)) || !conditionHolds(state, id, ab.if, false, false, db)) continue;
       // BS15 นางฟ้าร่อน: สปิริตดีว่าทุกตัวของเราได้รับเจ็ม = เจ็ม × จำนวนตัว
+      // P16 เอ็กซ์ซี้ดร้า: สปิริตที่ตรงตัวกรองแต่ละตัวให้เจ็มเอง (ตัวที่เอฟเฟกต์ไร้ผล / ถูกลบ Spirit Soul = ไม่ให้)
+      if (ab.allies) {
+        for (const x of state.players[player].field) {
+          if (!matchesFilter(state, db, x, ab.allies) || effectsNegated(state, db, x)) continue;
+          if (ab.filter?.types?.includes('ultimate') && spiritSoulNullSource(state, db, x)) continue;
+          for (let i = 0; i < ab.count; i++) summonGems.push({ color: ab.color, from: x });
+        }
+        continue;
+      }
       const k = ab.perAllies ? countAllies(state, db, player, ab.perAllies) : 1;
       for (let i = 0; i < ab.count * k; i++) summonGems.push({ color: ab.color, from: id });
     }
@@ -3567,6 +3650,7 @@ export function bpDestroyBoostFor(state: GameState, db: CardDatabase, cardId: st
       if (ab.kind !== 'bpDestroyBoost') continue;
       if (ab.nameIncludes && !nameHas(def, ab.nameIncludes)) continue;
       if (ab.fromTypes && !ab.fromTypes.includes(def.type)) continue;
+      if (ab.from && !matchesFilter(state, db, cardId, ab.from)) continue;
       if (ab.ownAttackStepOnly && !(state.phase === 'attack' && state.turnPlayer === card.owner)) continue;
       if (!conditionHolds(state, id, ab.if, false, false, db)) continue;
       out.amount += ab.amount;
@@ -4183,9 +4267,10 @@ export function canAttackWith(state: GameState, db: CardDatabase, cardId: string
     return a?.kind === 'attackBanAll' && conditionHolds(state, src.cardId, a.if, false, false, db) && matchesFilter(state, db, cardId, a.filter);
   })) return false;
   if (attackOnceLocked(state, db, cardId)) return false;
-  if (!effectsNegated(state, db, cardId)) {
+  {
+    const negated = effectsNegated(state, db, cardId);
     const level = cardLevel(state, db, cardId);
-    if (def.abilities.some((a) => a.kind === 'cannotAttack' && a.levels.includes(level) && conditionHolds(state, cardId, a.if, false, false, db))) return false;
+    if (def.abilities.some((a) => a.kind === 'cannotAttack' && (!negated || a.cannotNegate) && a.levels.includes(level) && conditionHolds(state, cardId, a.if, false, false, db))) return false;
   }
   if ((state.turnNoAttack ?? []).some((t) => t.cardId === cardId && t.turn === state.turn)) return false;
   if (opponentAttackBanned(state, db, cardId)) return false;
@@ -4931,7 +5016,7 @@ export function freezeForCache(state: GameState): void {
 }
 let checkingMaxLevelIf = false;
 function memo<T>(state: GameState, db: CardDatabase, key: string, compute: () => T): T {
-  if (!frozenStates.has(state) || checkingMaxLevel || checkingMaxLevelIf || checkingLevelPlus || boostingLevel.size > 0 || levelBoostDepth > 0 || checkingNegation || checkingAllColor || checkingCopy || checkingBpZero || checkingTurnDebuff || checkingLevelSet || checkingSymbolOverride || checkingLv1Zero || checkingUltAlso || checkingBravesZero || checkingFamiliesFromAllies || checkingBraveStats || checkingNexusSpirit || checkingAsBraved || summonNegating) return compute();
+  if (!frozenStates.has(state) || checkingMaxLevel || checkingMaxLevelIf || checkingLevelPlus || boostingLevel.size > 0 || levelBoostDepth > 0 || checkingNegation || checkingAllColor || checkingCopy || checkingBpZero || checkingTurnDebuff || checkingLevelSet || checkingSymbolOverride || checkingLv1Zero || checkingLevelCost || checkingUltAlso || checkingBravesZero || checkingFamiliesFromAllies || checkingBraveStats || checkingNexusSpirit || checkingAsBraved || summonNegating) return compute();
   let entry = memoStore.get(state);
   if (!entry || entry.db !== db) {
     entry = { db, map: new Map() };
@@ -5043,6 +5128,16 @@ export function opponentBpZeroSource(state: GameState, db: CardDatabase, cardId:
   const card = state.cards[cardId];
   if (!card || !state.players[card.owner].field.includes(cardId) || !isSpiritLike(db.get(card.cardNo))) return null;
   const opp = card.owner === 'p1' ? 'p2' : 'p1';
+  // P16 ราชันบุปผา ทันโปโปะ: ทั้งเทิร์น (สปิริตเท่านั้น)
+  for (const z of state.spiritsBpZero ?? []) {
+    if (z.player !== card.owner || z.turn !== state.turn || !isSpiritCard(state, db, cardId) || db.get(card.cardNo).type === 'ultimate') continue;
+    checkingBpZero = true;
+    try {
+      if (!effectBlocked(state, db, z.sourceId, cardId)) return { cardId: z.sourceId, source: z.source };
+    } finally {
+      checkingBpZero = false;
+    }
+  }
   for (const src of state.players[opp].field) {
     const abs = db.get(state.cards[src]!.cardNo).abilities.filter((a) => a.kind === 'opponentBpZero');
     if (abs.length === 0) continue;
@@ -5084,7 +5179,7 @@ export function symbolOverrideOf(state: GameState, db: CardDatabase, cardId: str
       const level = cardLevel(state, db, src);
       for (const a of abs) {
         // ตัวกรองก่อนเงื่อนไข: เงื่อนไขอย่าง "เจ็มครบ 6 สี" (gemColorCount) หนัก · ตัวกรองอย่าง "กำลังโจมตี" ตัดได้เร็ว
-        if (a.kind !== 'symbolOverrideAllies' || !a.levels.includes(level) || !matchesFilter(state, db, cardId, a.filter)) continue;
+        if (a.kind !== 'symbolOverrideAllies' || !a.levels.includes(level) || (a.self && src !== cardId) || !matchesFilter(state, db, cardId, a.filter)) continue;
         if (!conditionHolds(state, src, a.if, false, false, db)) continue;
         // BS30 ลูลุยเอะ-โกเล็ม: สีเดียวกับเจ็มที่การ์ดนั้นมี (ไม่มีเจ็ม = ไม่เปลี่ยน)
         if (a.sameColor) {
@@ -5156,10 +5251,12 @@ export function lifeVoidSource(state: GameState, db: CardDatabase, attackerId: s
 }
 
 /** BS35 No.7 เกาะกู๊ดลัค: การ์ดของคู่แข่งของ player ที่ทำให้คอร์ไลฟ์ของ player ที่ลดลงไปวอยด์แทนรีเสิร์ฟ */
-export function oppLifeVoidSource(state: GameState, db: CardDatabase, player: PlayerId): StaticSource | null {
+export function oppLifeVoidSource(state: GameState, db: CardDatabase, player: PlayerId, byId?: string): StaticSource | null {
   for (const src of staticSources(state, db, [player === 'p1' ? 'p2' : 'p1'], 'oppLifeToVoid')) {
     const a = db.get(state.cards[src.cardId]!.cardNo).abilities.find((x) => x.kind === 'oppLifeToVoid' && x.source === src.source);
-    if (a?.kind === 'oppLifeToVoid' && conditionHolds(state, src.cardId, a.if, false, false, db)) return src;
+    if (a?.kind !== 'oppLifeToVoid' || !conditionHolds(state, src.cardId, a.if, false, false, db)) continue;
+    if (a.by && !(byId && state.cards[byId] && state.cards[byId]!.owner !== player && matchesFilter(state, db, byId, a.by))) continue;
+    return src;
   }
   return null;
 }

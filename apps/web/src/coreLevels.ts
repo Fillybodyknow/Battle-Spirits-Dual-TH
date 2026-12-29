@@ -1,4 +1,4 @@
-import { cardLevel, coreLocked, currentBp, isSpiritCard, levelCostBoost, locateCore, type CoreTarget, type GameState } from '@bs/engine';
+import { cardLevel, coreLocked, currentBp, isSpiritCard, levelCostBoost, levelDef, locateCore, type CoreTarget, type GameState } from '@bs/engine';
 import type { CardDatabase } from '@bs/cards';
 
 /**
@@ -13,7 +13,7 @@ export interface CoreMove {
 /** คอร์ที่ต้องมีของแต่ละเลเวล (รวมคอสต์เลเวลที่ถูกเพิ่ม/ลดด้วยเอฟเฟกต์) */
 export function levelNeeds(s: GameState, db: CardDatabase, cardId: string): { level: number; need: number }[] {
   const boost = levelCostBoost(s, db, cardId);
-  return db.get(s.cards[cardId]!.cardNo).levels.map((l) => ({ level: l.level, need: Math.max(0, l.cores + boost) }));
+  return levelDef(s, db, cardId).levels.map((l) => ({ level: l.level, need: Math.max(0, l.cores + boost) }));
 }
 
 /** คอร์น้อยสุดที่ไม่สูญสลาย */

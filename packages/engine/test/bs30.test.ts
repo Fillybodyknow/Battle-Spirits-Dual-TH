@@ -1342,7 +1342,7 @@ describe('BS30 เหลือง (BS39)', () => {
     const inTrash = card(s, 'p2', DARIU, 'trashCards');
     const ch = card(s, 'p1', no('ตัวตลกลำดับที่เก้า ชินชิลล่า'), 'hand');
     s = summon(s, ch);
-    s = resolve(s, [foe, inTrash]);
+    s = resolve(s, [foe, inTrash], 'นำสปิริต');
     expect(s.players.p2.deck[s.players.p2.deck.length - 1]).toBe(foe);
     expect(s.players.p2.field).toContain(inTrash);
     expect(s.cards[inTrash]!.owner).toBe('p2');

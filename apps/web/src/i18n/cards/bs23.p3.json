@@ -248,7 +248,7 @@
     "th": "อัลติเมท แกรน-ทอร์ทัส",
     "name": "Ultimate-Gran-Tortus",
     "effects": [
-      "U Trigger (When Blocking): When U Trigger hits, this Ultimate gets BP +10000 and refresh all your [Armored Beast] Spirits. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
+      "U Trigger (When Blocking): When U Trigger hits, this Ultimate gets BP +10000 and refresh all your [Armored Dragon] Spirits. (U Trigger: Put the top card of your opponent's deck into the trash. If that card's cost is lower than this Ultimate's, it hits.)",
       "[Opponent's Attack Step]: This Ultimate can block opposing LV1 Spirits/opposing LV3 Ultimates even while exhausted."
     ]
   },

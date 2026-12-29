@@ -36,6 +36,12 @@ export const gameSeats = (setup: Pick<RoomSetup, 'partnerDecks'>): TableSeat[] =
   ...(setup.partnerDecks?.p2 ? (['p2b'] as const) : []),
 ];
 
+/** วันนี้ตามเวลาไทย เป็นเดือน×100+วัน (29 ธ.ค. = 1229) */
+export function todayMMDD(now: number = Date.now()): number {
+  const d = new Date(now + 7 * 3600_000);
+  return (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+}
+
 export interface RoomSetup {
   round: number;
   seed: number;
@@ -46,6 +52,8 @@ export interface RoomSetup {
   first?: PlayerId;
   /** นาฬิกาจับเวลา (ไม่มี = ไม่จำกัดเวลา) · online/clock.ts */
   clock?: ClockConfig;
+  /** วันที่เริ่มรอบนี้ เวลาไทย (เดือน×100+วัน) สำหรับการ์ดที่มีผลตามฤดู (ชุด PR01) · ทุกเครื่องต้องใช้ค่าเดียวกัน */
+  date?: number;
   /** เกมแรงก์ (เฉพาะรอบแรกของห้อง Casual ที่จับคู่จากคิวแรงก์): ซีซัน + id ของ match ที่ ranked/<season>/matches/<match> · ranked/ranked.ts */
   ranked?: { season: string; match: string };
 }

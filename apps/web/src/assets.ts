@@ -2,6 +2,10 @@
 import cardBack from '../../../assets/images/app/BS_back.webp';
 import core from '../../../assets/images/app/core.webp';
 import soulCore from '../../../assets/images/app/soul-core.webp';
+import discordIcon from '../../../assets/images/app/discord_icon.webp';
+
+/** โลโก้ Discord (ภาพดำพื้นใส: ใช้เป็น mask แล้วทาสีตามปุ่ม) */
+export const DISCORD_ICON = discordIcon;
 
 /** ภาพแผ่นรองเล่น (ไม่บังคับ): วางไฟล์ assets/images/app/playmat.webp|png|jpg แล้วจะใช้เป็นพื้นสนามแทนลายเริ่มต้น */
 const playmatFiles = import.meta.glob('../../../assets/images/app/playmat.{webp,png,jpg,jpeg}', {

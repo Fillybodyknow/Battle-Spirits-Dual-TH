@@ -80,6 +80,8 @@ import bs29 from '../data/bs29.json';
 import { BS29_SCRIPTS } from '../data/bs29-scripts';
 import bs30 from '../data/bs30.json';
 import { BS30_SCRIPTS } from '../data/bs30-scripts';
+import pr01 from '../data/pr01.json';
+import { PR01_SCRIPTS } from '../data/pr01-scripts';
 import sd19 from '../data/sd19.json';
 import { SD19_SCRIPTS } from '../data/sd19-scripts';
 import sd20 from '../data/sd20.json';
@@ -216,6 +218,7 @@ export function loadAllCards(): CardDatabase {
     ...loadBS28Cards().all(),
     ...loadBS29Cards().all(),
     ...loadBS30Cards().all(),
+    ...loadPR01Cards().all(),
     ...loadSD19Cards().all(),
     ...loadSD20Cards().all(),
     ...loadSD22Cards().all(),
@@ -352,6 +355,11 @@ export function loadBS28Cards(): CardDatabase {
 /** การ์ดชุด Booster Set 29 (การ์ด "ชุด: BS29" = BS38 ใน assets/files/cards/ + data/bs29-scripts.ts) */
 export function loadBS29Cards(): CardDatabase {
   return createCardDatabase(attachScripts(bs29, BS29_SCRIPTS));
+}
+
+/** โปรโมยุค Double Drive (การ์ด "ชุด: PR01" = P16 / PX16 ใน assets/files/cards/ + data/pr01-scripts.ts) */
+export function loadPR01Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(pr01, PR01_SCRIPTS));
 }
 
 /** การ์ดชุด Booster Set 30 (การ์ด "ชุด: BS30" = BS39 ใน assets/files/cards/ + data/bs30-scripts.ts) */

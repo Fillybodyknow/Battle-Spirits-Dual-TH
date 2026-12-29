@@ -103,7 +103,7 @@
     "effects": [
       "[Either Attack Step]: Cores on all Spirits cannot decrease below the LV1 number of cores.",
       "(When Attacking): Put 2 cores from the Void into your Reserve or onto this Spirit.",
-      "[Your Attack Step]: When your [Fiend Insect]/[Shelled Insect]/[Insectoid] Spirit destroys only an opposing Spirit by BP comparison, send 1 core from your opponent's Life to their Reserve."
+      "[Your Attack Step]: When your [Parasite]/[Beetle]/[Insectoid] Spirit destroys only an opposing Spirit by BP comparison, send 1 core from your opponent's Life to their Reserve."
     ]
   },
   "BS12-X04": {
@@ -137,7 +137,7 @@
     "th": "ทเรส-เบลูก้า",
     "name": "Tres-Beluga",
     "effects": [
-      "[Braved] (When Attacking while Braved): Discard the top 6 cards of your deck to give this Spirit BP +6000. When 1 or more [Galaxy] Spirit cards are put into your trash by this effect, refresh this Spirit."
+      "[Braved] (When Attacking while Braved): You can discard the top 6 cards of your deck to give this Spirit BP +6000. When 1 or more [Galaxy] Spirit cards are put into your trash by this effect, refresh this Spirit."
     ]
   },
   "BS13-R074": {
@@ -169,7 +169,7 @@
     "th": "เทพจักรพรรดิราชันอสรพิษ แอสเคลปิโอซ",
     "name": "Serpent King Emperor God Asclepios",
     "effects": [
-      "(When Summoned): Destroy 1 of your [Star Spirit] Spirits to draw 3 cards.",
+      "(When Summoned): You can destroy 1 of your [Star Spirit] Spirits to draw 3 cards.",
       "[Your Attack Step]: When your [Galaxy]/[Serpent Sprite] Spirit is destroyed by BP comparison in battle, return that Spirit to your field refreshed.",
       "(When Blocking): Send all cores on the opposing Spirit that this Spirit is blocking to the Void."
     ]

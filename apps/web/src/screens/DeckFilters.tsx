@@ -129,6 +129,7 @@ const symbolCount = (c: CardDef) => Math.min(2, Object.values(c.symbols as Recor
 
 /** ความสามารถ/คำสำคัญ (ค้นจากข้อความการ์ด) · ตัวที่ไม่มีการ์ดเลยจะไม่แสดง */
 const has = (word: string) => (_c: CardDef, t: string) => t.includes(word);
+const hasRe = (re: RegExp) => (_c: CardDef, t: string) => re.test(t);
 const KEYWORDS: { id: string; label: string; test: (c: CardDef, text: string) => boolean }[] = [
   { id: 'burst', label: 'Burst', test: (c) => !!c.burst },
   { id: 'soul', label: 'Soul Burst', test: has('Soul Burst') },
@@ -173,6 +174,29 @@ const KEYWORDS: { id: string; label: string; test: (c: CardDef, text: string) =>
   { id: 'plunder', label: 'Plunder', test: has('Plunder') },
   { id: 'soar', label: 'Soar', test: has('Soar') },
   { id: 'rtd', label: 'Run The Distance', test: has('Run The Distance') },
+  // เพิ่ม 2026-12-29 (เจ้าของโปรเจกต์ขอ): ชื่อความสามารถที่มีป้ายในหน้ารายละเอียด (KEYWORDS ใน CardInspector) แต่ยังกรองไม่ได้
+  { id: 'ultrashield', label: 'Ultra Shield', test: has('Ultra Shield') },
+  { id: 'heavyshield', label: 'Heavy Shield', test: has('Heavy Shield') },
+  { id: 'plainrage', label: 'Rage', test: hasRe(/(?<!True-)\bRage\b/) },
+  { id: 'guard', label: 'Guard', test: hasRe(/\bGuard\b/) },
+  { id: 'critical', label: 'Critical Hit', test: has('Critical Hit') },
+  { id: 'doublehit', label: 'Double Hit', test: has('Double Hit') },
+  { id: 'triplehit', label: 'Triple Hit', test: has('Triple Hit') },
+  { id: 'xutrigger', label: 'XU Trigger', test: has('XU Trigger') },
+  { id: 'curse', label: 'Curse', test: hasRe(/(?<!Destructive )\bCurse\b(?! (?:Bind|Song))/) },
+  { id: 'destcurse', label: 'Destructive Curse', test: has('Destructive Curse') },
+  { id: 'cursebind', label: 'Curse Bind', test: has('Curse Bind') },
+  { id: 'cursesong', label: 'Curse Song', test: has('Curse Song') },
+  { id: 'holylife', label: 'Holy Life', test: has('Holy Life') },
+  { id: 'brilliant', label: 'Brilliant', test: hasRe(/\bBrillian(?:t|ce)\b/) },
+  { id: 'constseal', label: 'Constellation Seal', test: has('Constellation Seal') },
+  { id: 'superseal', label: 'Super Seal', test: has('Super Seal') },
+  { id: 'burstseal', label: 'Burst Seal', test: has('Burst Seal') },
+  { id: 'sixheaven', label: 'Six Heaven Rush', test: has('Six Heaven Rush') },
+  { id: 'ultenergy', label: 'Ultimate Energy', test: has('Ultimate Energy') },
+  { id: 'fortress', label: 'Fortress', test: has('Fortress') },
+  { id: 'divinestrike', label: 'Divine Strike', test: has('Divine Strike') },
+  { id: 'godarmy', label: 'God Army', test: has('God Army') },
   { id: 'imagine', label: t('อิมาจินเบรฟ'), test: (c) => !!(c.braveCondition as { imagine?: unknown } | undefined)?.imagine },
   { id: 'soulcore', label: t('ใช้ Soul Core'), test: (_c, t) => t.includes('โซลคอร์') || t.includes('Soul Core') },
   { id: 'song', label: t('เพลง'), test: (c) => c.magicTypes.includes('เพลง') },
@@ -181,6 +205,11 @@ const KEYWORDS: { id: string; label: string; test: (c: CardDef, text: string) =>
   // ไม่มีข้อความเอฟเฟกต์ (นับแบบเดียวกับ engine ตัวกรอง noEffectText · ผู้เล่นขอ 86.10.4: หาสปิริตไม่มีเอฟเฟกต์)
   { id: 'noeffect', label: t('ไม่มีเอฟเฟกต์'), test: (c) => (c.effects as { text?: string }[]).every((e) => !(e.text ?? '').trim()) },
 ];
+/** เรียงชื่ออังกฤษ A–Z ให้ไล่หาง่าย แล้วต่อด้วยหมวดภาษาไทยตามลำดับเดิม */
+const LATIN = /^[A-Z]/;
+KEYWORDS.sort((a, b) => (LATIN.test(a.label) && LATIN.test(b.label) ? a.label.localeCompare(b.label, 'en') : Number(LATIN.test(b.label)) - Number(LATIN.test(a.label))));
+/** เทียบคำค้นชื่อความสามารถ: ไม่สนตัวเล็กใหญ่ / เว้นวรรค / ขีด ("truerage" เจอ True-Rage) */
+const plain = (s: string) => s.toLowerCase().replace(/[\s-]+/g, '');
 const cardText = (c: CardDef) => (c.effects as { text?: string }[]).map((e) => e.text ?? '').join(' ');
 /** EN: ข้อความอังกฤษของการ์ด (ค้นหาในข้อความเพิ่มจากไทย · ตัวกรองคีย์เวิร์ดยังใช้ข้อความไทย) */
 const cardTextEn = (c: CardDef) => (c.effects as { text?: string }[]).map((e, i) => effectText(c, i, e.text ?? '')).join(' ');
@@ -541,11 +570,33 @@ export function FilterBar({ fl }: { fl: FilterState }) {
 const COLS: Record<number, string> = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4', 5: 'grid-cols-5', 8: 'grid-cols-8' };
 const Grid = ({ cols, children }: { cols: number; children: React.ReactNode }) => <div className={`grid gap-1 text-xs ${COLS[cols]}`}>{children}</div>;
 
+/** ช่องพิมพ์หาตัวเลือกในหัวข้อ (เผ่า / ความสามารถ) */
+function FindBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+  return (
+    <div className="relative">
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="w-full rounded-md bg-slate-900 py-1.5 pr-7 pl-2 text-xs text-white ring-1 ring-slate-700 focus:ring-sky-300 focus:outline-none"
+      />
+      {value && (
+        <button type="button" onClick={() => onChange('')} className="absolute top-1/2 right-1 h-5 w-5 -translate-y-1/2 rounded-full text-slate-400 hover:bg-slate-700 hover:text-white">
+          ×
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** แผงตัวกรองเพิ่มเติม: แสดงแทนที่คลังการ์ดตอนเปิด */
 export function FilterPanel({ fl }: { fl: FilterState }) {
   const { f, update, count } = fl;
   const [familyQuery, setFamilyQuery] = useState('');
   const familyList = fl.families.filter((x) => !familyQuery.trim() || x.includes(familyQuery.trim()) || (isEn && familyName(x).toLowerCase().includes(familyQuery.trim().toLowerCase())));
+  const [keywordQuery, setKeywordQuery] = useState('');
+  // ตัวที่เลือกไว้แสดงเสมอ (ไม่งั้นพิมพ์หาอันอื่นแล้วเอาออกไม่ได้)
+  const keywordShown = fl.keywords.filter((k) => plain(k.label).includes(plain(keywordQuery)) || f.keywords.includes(k.id));
   const familyShown = [...new Set([...f.families, ...familyList])];
 
   return (
@@ -615,36 +666,28 @@ export function FilterPanel({ fl }: { fl: FilterState }) {
         </div>
 
         <Section title={t('ความสามารถ')} hint={t('เลือกหลายอัน = ต้องมีครบทุกอัน')} picked={f.keywords.length} onClear={() => update({ keywords: [] })}>
-          <Grid cols={3}>
-            {fl.keywords.map((k) => (
-              <Chip
-                key={k.id}
-                on={f.keywords.includes(k.id)}
-                n={count('keywords', (x) => k.test(x, fl.texts.get(x.cardNo) ?? ''))}
-                tone="bg-emerald-500 text-white ring-emerald-300"
-                title={k.label}
-                onClick={() => update({ keywords: toggle(f.keywords, k.id) })}
-              >
-                {k.label}
-              </Chip>
-            ))}
-          </Grid>
+          <FindBox value={keywordQuery} onChange={setKeywordQuery} placeholder={t('พิมพ์ชื่อความสามารถเพื่อหา')} />
+          <div data-keyword-list className="max-h-72 overflow-y-auto pr-1">
+            <Grid cols={3}>
+              {keywordShown.map((k) => (
+                <Chip
+                  key={k.id}
+                  on={f.keywords.includes(k.id)}
+                  n={count('keywords', (x) => k.test(x, fl.texts.get(x.cardNo) ?? ''))}
+                  tone="bg-emerald-500 text-white ring-emerald-300"
+                  title={k.label}
+                  onClick={() => update({ keywords: toggle(f.keywords, k.id) })}
+                >
+                  {k.label}
+                </Chip>
+              ))}
+            </Grid>
+            {keywordShown.length === 0 && <div className="py-2 text-center text-xs text-slate-500">{t('ไม่พบความสามารถนี้')}</div>}
+          </div>
         </Section>
 
         <Section title={t('เผ่า')} picked={f.families.length} onClear={() => update({ families: [] })}>
-          <div className="relative">
-            <input
-              value={familyQuery}
-              onChange={(e) => setFamilyQuery(e.target.value)}
-              placeholder={t('พิมพ์ชื่อเผ่าเพื่อหา')}
-              className="w-full rounded-md bg-slate-900 py-1.5 pr-7 pl-2 text-xs text-white ring-1 ring-slate-700 focus:ring-sky-300 focus:outline-none"
-            />
-            {familyQuery && (
-              <button type="button" onClick={() => setFamilyQuery('')} className="absolute top-1/2 right-1 h-5 w-5 -translate-y-1/2 rounded-full text-slate-400 hover:bg-slate-700 hover:text-white">
-                ×
-              </button>
-            )}
-          </div>
+          <FindBox value={familyQuery} onChange={setFamilyQuery} placeholder={t('พิมพ์ชื่อเผ่าเพื่อหา')} />
           <div className="max-h-40 overflow-y-auto pr-1">
             <Grid cols={3}>
               {familyShown.map((x) => (
