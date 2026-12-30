@@ -47,8 +47,9 @@ jobs:
         run: |
           if [ -z "$VITE_FIREBASE_API_KEY" ]; then echo "::warning::ยังไม่ได้ตั้ง VITE_FIREBASE_API_KEY: เว็บจะเล่นออนไลน์ไม่ได้"; fi
           if [ -z "$VITE_FIREBASE_APP_ID" ]; then echo "::warning::ยังไม่ได้ตั้ง VITE_FIREBASE_APP_ID"; fi
-          if [ -z "$VITE_REPORT_WEBHOOK_BUG$VITE_REPORT_WEBHOOK_CARD$VITE_REPORT_WEBHOOK_IDEA" ]; then echo "::warning::ยังไม่ได้ตั้ง VITE_REPORT_WEBHOOK_*: ปุ่มแจ้งปัญหาจะถูกซ่อน"; fi
           npm run build
+          # ความลับห้ามอยู่ในไฟล์หน้าเว็บ (webhook เคยหลุดทาง VITE_*)
+          if grep -rlE 'discord(app)?\.com/api/webhooks/[0-9]|BEGIN PRIVATE KEY' apps/web/dist; then echo "::error::พบ Discord webhook / private key ในไฟล์ build"; exit 1; fi
         env:
           # Cloudflare Pages เสิร์ฟที่รากโดเมน
           VITE_BASE: /
@@ -57,10 +58,6 @@ jobs:
           VITE_FIREBASE_DATABASE_URL: ${{ vars.VITE_FIREBASE_DATABASE_URL }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
-          # Discord Webhook ของห้องแจ้งปัญหา ห้องละตัว (ปุ่มแจ้งปัญหาในเกม · ไม่ตั้ง = ไม่มีประเภทนั้น)
-          VITE_REPORT_WEBHOOK_BUG: ${{ vars.VITE_REPORT_WEBHOOK_BUG }}
-          VITE_REPORT_WEBHOOK_CARD: ${{ vars.VITE_REPORT_WEBHOOK_CARD }}
-          VITE_REPORT_WEBHOOK_IDEA: ${{ vars.VITE_REPORT_WEBHOOK_IDEA }}
       # โปรเจกต์ Pages ยังไม่มี = สร้างแบบอัปโหลดตรง (มีแล้ว = คำสั่งนี้ error เฉย ๆ ข้ามไป)
       - name: Create Pages project (first time)
         continue-on-error: true
