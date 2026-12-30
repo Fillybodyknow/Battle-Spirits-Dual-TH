@@ -1,0 +1,73 @@
+{
+  "SD16-C007": {
+    "th": "โหลดเดอร์-อาร์มส์",
+    "name": "Loader-Arms",
+    "effects": [
+      "(When this Brave is Summoned): Put 1 core from the Void onto one of your Nexuses.",
+      "[Braved] (When Attacking): Destroy 1 opposing Spirit with cost 3 or less."
+    ]
+  },
+  "SD16-U008": {
+    "th": "ป้อมปราการยักษ์เหล็กไหล",
+    "name": "The Impregnable Giant Fortress",
+    "effects": [
+      "When one of your Nexuses is destroyed, you can exhaust this Nexus to keep 1 destroyed blue Nexus on the field exhausted.",
+      "All your [Warrior Spirit] Spirits gain \"Crush (When Attacking): Discard cards from the top of your opponent's deck equal to this Spirit's LV\"."
+    ]
+  },
+  "SD16-C001": {
+    "th": "หมู่ทหารยักษ์",
+    "name": "The Giant Platoon",
+    "effects": [
+      "When one of your [Warrior Spirit] Spirits is destroyed by your opponent, discard 2 cards from the top of your opponent's deck."
+    ]
+  },
+  "SD16-C002": {
+    "th": "โรเจอร์หมัดทรงพลัง",
+    "name": "Roger the Mighty Fist",
+    "effects": [
+      "Charge: Your [Effects that Discard from the Opposing Deck]: The number of cards discarded +1.",
+      "(When Destroyed): Destroy 1 opposing Spirit with cost 4 or less."
+    ]
+  },
+  "SD16-C003": {
+    "th": "ยักษ์หอกหนัก แลนซ์",
+    "name": "The Heavy Spear Giant Lance",
+    "effects": [
+      "Charge: Your [Effects that Discard from the Opposing Deck]: The number of cards discarded +1.",
+      "All your blue Nexuses cannot be destroyed by opposing Spirit/Brave/Nexus/Magic effects."
+    ]
+  },
+  "SD16-C004": {
+    "th": "กอร์ดอนค้อนศึก",
+    "name": "Gordon the War Hammer",
+    "effects": [
+      "Crush (When Attacking): Discard cards from the top of your opponent's deck equal to this Spirit's LV.",
+      "[Opponent's Attack Step]: When an opposing Spirit with cost 3 or less would attack, your opponent cannot attack unless they send 1 core from their Reserve to their trash."
+    ]
+  },
+  "SD16-R005": {
+    "th": "เบิร์นฮาร์ดผู้ใช้มังกรสองหัว",
+    "name": "Bernhard the Twin-Headed Dragon Tamer",
+    "effects": [
+      "(When Summoned): Destroy 2 opposing Spirits with cost 3 or less. For each 1 Spirit destroyed by this effect, discard 3 cards from the top of your opponent's deck."
+    ]
+  },
+  "SD16-R006": {
+    "th": "โคลวิสผู้ใช้ดาบมาร",
+    "name": "Clovis the Demon Sword Wielder",
+    "effects": [
+      "(When Summoned): You can destroy 1 opposing Nexus to discard 7 cards from the top of your opponent's deck.",
+      "[Braved] [Opponent's Attack Step]: Opposing Spirits with cost 4 or less cannot attack."
+    ]
+  },
+  "SD16-X01": {
+    "th": "จักรพรรดิยักษ์ อเล็กซานเดอร์ที่ 13",
+    "name": "The Giant Emperor Alexander XIII",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit with cost 5 or less.",
+      "(When Attacking): Discard 5 cards from the top of your opponent's deck.",
+      "(When Attacking): Up to 1 time per turn, you can exhaust 1 of your [Warrior Spirit] Spirits to refresh this Spirit."
+    ]
+  }
+}

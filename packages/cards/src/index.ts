@@ -118,6 +118,14 @@ import sd35 from '../data/sd35.json';
 import { SD35_SCRIPTS } from '../data/sd35-scripts';
 import sd36 from '../data/sd36.json';
 import sd17 from '../data/sd17.json';
+import sd13 from '../data/sd13.json';
+import { SD13_SCRIPTS } from '../data/sd13-scripts';
+import sd14 from '../data/sd14.json';
+import { SD14_SCRIPTS } from '../data/sd14-scripts';
+import sd15 from '../data/sd15.json';
+import { SD15_SCRIPTS } from '../data/sd15-scripts';
+import sd16 from '../data/sd16.json';
+import { SD16_SCRIPTS } from '../data/sd16-scripts';
 import sd10 from '../data/sd10.json';
 import { SD10_SCRIPTS } from '../data/sd10-scripts';
 import sd11 from '../data/sd11.json';
@@ -254,6 +262,10 @@ export function loadAllCards(): CardDatabase {
     ...loadSD35Cards().all(),
     ...loadSD36Cards().all(),
     ...loadSD17Cards().all(),
+    ...loadSD13Cards().all(),
+    ...loadSD14Cards().all(),
+    ...loadSD15Cards().all(),
+    ...loadSD16Cards().all(),
     ...loadSD10Cards().all(),
     ...loadSD11Cards().all(),
   ]);
@@ -485,6 +497,26 @@ export function loadSD10Cards(): CardDatabase {
 /** การ์ดชุด SD11 (白夜王ヤイバデッキ【ダークラッシュ】 · ภาค Sword Eyes) */
 export function loadSD11Cards(): CardDatabase {
   return createCardDatabase(attachScripts(sd11, SD11_SCRIPTS));
+}
+
+/** การ์ดชุด SD13 (属性開眼デッキ · ภาค Sword Eyes) */
+export function loadSD13Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(sd13, SD13_SCRIPTS));
+}
+
+/** การ์ดชุด SD14 (属性開眼デッキ · ภาค Sword Eyes) */
+export function loadSD14Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(sd14, SD14_SCRIPTS));
+}
+
+/** การ์ดชุด SD15 (属性開眼デッキ · ภาค Sword Eyes) */
+export function loadSD15Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(sd15, SD15_SCRIPTS));
+}
+
+/** การ์ดชุด SD16 (属性開眼デッキ · ภาค Sword Eyes) */
+export function loadSD16Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(sd16, SD16_SCRIPTS));
 }
 
 export function loadSD36Cards(): CardDatabase {

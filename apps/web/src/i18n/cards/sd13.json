@@ -1,0 +1,68 @@
+{
+  "SD13-C007": {
+    "th": "ชาโดว์-เมเดน",
+    "name": "Shadow-Maiden",
+    "effects": [
+      "(When this Brave is Summoned): Draw 1 card.",
+      "[Braved] (When Attacking): Destroy 1 exhausted opposing Spirit that is not Braved."
+    ]
+  },
+  "SD13-C008": {
+    "th": "โซลลีป",
+    "name": "Soul Reap",
+    "effects": [
+      "Destroy 1 exhausted opposing Spirit with cost 4 or less. Rush: <Yellow Gem> (While you have a yellow Gem, the effects below activate) (1 yellow Gem): Declare 1 color from red/purple/green/white/yellow/blue. This turn, 1 of your Spirits is treated as a Spirit of the declared color."
+    ]
+  },
+  "SD13-C001": {
+    "th": "อเมทิสแบต",
+    "name": "Amethysbat",
+    "effects": [
+      "(When Destroyed): Destroy 1 exhausted opposing Spirit with cost 3 or less."
+    ]
+  },
+  "SD13-C002": {
+    "th": "โบน-แคต",
+    "name": "Bone-Cat",
+    "effects": [
+      "When one of your purple Spirits with cost 3 or less is destroyed by the effect of an opposing Spirit, send all cores on the Spirit that used that effect to your opponent's trash."
+    ]
+  },
+  "SD13-C003": {
+    "th": "โบน-ไบซัน",
+    "name": "Bone-Bison",
+    "effects": [
+      "(When Destroyed): Destroy 1 exhausted opposing Spirit. Rush: <Yellow Gem> (While you have a yellow Gem, the effects below activate) (1 yellow Gem): Draw 1 card."
+    ]
+  },
+  "SD13-U004": {
+    "th": "ซอมบี้-ฮอว์ก",
+    "name": "Zombie-Hawk",
+    "effects": [
+      "(When Summoned): Draw 1 card. Rush: <Yellow Gem> (While you have a yellow Gem, the effects below activate) (1 yellow Gem): This turn, 1 opposing Spirit is treated as LV1."
+    ]
+  },
+  "SD13-M005": {
+    "th": "เคานต์มังกรซาก โดคู-รอน",
+    "name": "The Skeletal Dragon Count Doku-Ron",
+    "effects": [
+      "(When Summoned): Draw 1 card. Rush: <Yellow Gem> (While you have a yellow Gem, the effects below activate) (1 yellow Gem): Exhaust 1 opposing Spirit with the highest LV.",
+      "(When Attacking): Destroy 1 exhausted opposing Spirit."
+    ]
+  },
+  "SD13-R006": {
+    "th": "ดยุกอสูรมรณะ เดธไลออน",
+    "name": "The Death Beast Duke Deathlion",
+    "effects": [
+      "(When Attacking): Destroy 1 exhausted opposing Spirit with cost 6 or less. Rush: <Yellow Gem> (While you have a yellow Gem, the effects below activate) (1 yellow Gem): This Spirit cannot be blocked by opposing LV2/LV3 Spirits."
+    ]
+  },
+  "SD13-X01": {
+    "th": "ราชามังกรชั่วร้าย เคิร์สดราก้อน",
+    "name": "The Evil Dragon King Cursedragon",
+    "effects": [
+      "(When Summoned): Destroy 2 exhausted opposing Spirits. For each 1 opposing Spirit destroyed by this effect, draw 1 card.",
+      "(When Attacking): Send 1 core from each of 2 opposing Spirits to your opponent's Reserve."
+    ]
+  }
+}

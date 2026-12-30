@@ -2388,6 +2388,8 @@ function resolveBattle(ctx: Ctx): void {
   if (battle.levelUnblock === attacker.owner && blockers.length > 0 && blockers.every((id) => cardLevel(s, db, attacker.id) >= cardLevel(s, db, id))) blockers = [];
   // BS28 โลกจันทราฯ: ไม่เทียบ BP และถือว่าไม่ถูกป้องกัน
   if (battle.asUnblocked) blockers = [];
+  // SD15 แอกเซลา: ผู้ป้องกันทุกตัว BP ต่ำกว่าผู้โจมตี = ไม่เทียบ BP ถือว่าไม่ถูกป้องกัน
+  if (battle.asUnblockedBelowAtk && blockers.length > 0 && blockers.every((id) => currentBp(s, db, id) < currentBp(s, db, attacker.id))) blockers = [];
   // BS19 กาเบรียลเลน: ผู้ป้องกัน BP ไม่เกิน N ตอนตัดสินผล = ไม่เทียบ BP ถือว่าไม่ถูกป้องกัน (ผู้ป้องกันไม่ฟื้นสภาพ Q4100)
   if (battle.asUnblockedMaxBp !== undefined && blockers.length > 0 && blockers.every((id) => db.get(s.cards[id]!.cardNo).type !== 'ultimate' && currentBp(s, db, id) <= battle.asUnblockedMaxBp!)) blockers = [];
   // BS29 จักกลิงกาเรียน: เทียบ BP กับผู้ป้องกันคอสต์ตั้งแต่ N = ไม่เทียบ BP ถือว่าไม่ถูกป้องกัน

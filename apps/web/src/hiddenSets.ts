@@ -7,6 +7,6 @@
  */
 // 86.8.0: เปิดให้เล่นครบทุกชุดแล้ว (SD33–36 + BS26–BS30 = การ์ดพิมพ์ BS35–BS39)
 // 86.13.0: เปิด BSC06 (การ์ดพิมพ์ BSC25) แล้ว
-export const HIDDEN_SETS: readonly string[] = ['PR01', 'BS31', 'BS32', 'BS33', 'BS34', 'BS35', 'SD17', 'SD10', 'SD11'];
+export const HIDDEN_SETS: readonly string[] = ['PR01', 'BS31', 'BS32', 'BS33', 'BS34', 'BS35', 'SD17', 'SD10', 'SD11', 'SD13', 'SD14', 'SD15', 'SD16'];
 
 export const showHiddenSets = (): boolean => import.meta.env.DEV;

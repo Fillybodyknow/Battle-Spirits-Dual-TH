@@ -1595,6 +1595,12 @@ export function matchesFilter(state: GameState, db: CardDatabase, cardId: string
     const cost = fieldCost(state, db, cardId);
     if (owner.field.some((x) => x !== cardId && db.get(state.cards[x]!.cardNo).type === type && fieldCost(state, db, x) > cost)) return false;
   }
+  if (filter.highestLevel) {
+    const owner = state.players[card.owner];
+    if (!owner.field.includes(cardId)) return false;
+    const lv = cardLevel(state, db, cardId);
+    if (owner.field.some((x) => x !== cardId && isSpiritCard(state, db, x) && cardLevel(state, db, x) > lv)) return false;
+  }
   if (filter.highestBp) {
     const owner = state.players[card.owner];
     if (!owner.field.includes(cardId)) return false;
@@ -1779,7 +1785,9 @@ export function destroyImmuneSource(state: GameState, db: CardDatabase, cardId: 
       if (ab.fromTypes && (!fromType || !ab.fromTypes.includes(fromType))) continue;
       const ok = 'ownNamed' in ab.scope ? nameHas(def, ab.scope.ownNamed) : 'self' in ab.scope ? id === cardId : matchesFilter(state, db, cardId, ab.scope.own);
       // การ์ดนี้เอง (self) ใช้กับเน็กซัสได้ด้วย (BS28 ปราสาทสวรรค์เกราะตระหง่าน)
-      if (ok && (isSpiritLike(def) || 'self' in ab.scope)) return { cardId: id, source: ab.source };
+      // SD16 ยักษ์หอกหนัก แลนซ์: ตัวกรองระบุประเภทเน็กซัสเอง = ใช้กับเน็กซัสได้
+      const typed = 'own' in ab.scope && !!ab.scope.own.types?.includes(def.type);
+      if (ok && (isSpiritLike(def) || 'self' in ab.scope || typed)) return { cardId: id, source: ab.source };
     }
   }
   return null;
@@ -2053,6 +2061,13 @@ function fieldSymbolsRaw(state: GameState, db: CardDatabase, player: PlayerId): 
     for (const id of [f, ...state.cards[f]!.braves]) {
       // BS20 สไปรัลเวน: ไร้สี = เจ็มของตัวนั้นไม่นับเป็นสีเดิม (Q25154 / Q25155)
       if (id === f && state.turnColorless?.turn === state.turn && state.turnColorless.ids.includes(f)) continue;
+      // SD13 โซลลีป: เจ็มของตัวนั้นนับเป็นสีที่ระบุอย่างเดียว (Q26542)
+      const setColor = id === f && state.turnColorSet?.turn === state.turn ? state.turnColorSet.colors[f] : undefined;
+      if (setColor) {
+        const n = Object.values(db.get(state.cards[id]!.cardNo).symbols).reduce((a: number, b) => a + (b ?? 0), 0);
+        if (n > 0) out[setColor as SymbolColor] = (out[setColor as SymbolColor] ?? 0) + n;
+        continue;
+      }
       const def = db.get(state.cards[id]!.cardNo);
       for (const [color, n] of Object.entries(def.symbols) as [SymbolColor, number][]) {
         out[color] = (out[color] ?? 0) + n;
@@ -2667,6 +2682,8 @@ function cardColorsRaw(state: GameState, db: CardDatabase, cardId: string): Card
   if (!card) return [];
   // BS20 สไปรัลเวน: ในเทิร์นนี้ถือว่าไร้สี (Q25153)
   if (state.turnColorless?.turn === state.turn && state.turnColorless.ids.includes(cardId)) return [];
+  // SD13 โซลลีป: ในเทิร์นนี้ถือว่าเป็นสีที่ระบุ (แทนสีเดิม Q26541)
+  if (state.turnColorSet?.turn === state.turn && state.turnColorSet.colors[cardId]) return [state.turnColorSet.colors[cardId]!];
   // BS11 ยาเท็นโดว: แอทแท็คสเต็ป สีของสปิริต/อัลติเมท/เน็กซัสทั้งหมดบนสนามกลายเป็นสีขาว
   if (state.players[card.owner].field.includes(cardId)) {
     const all = allColorOverride(state, db);

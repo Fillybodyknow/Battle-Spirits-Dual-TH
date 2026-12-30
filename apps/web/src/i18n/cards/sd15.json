@@ -1,0 +1,74 @@
+{
+  "SD15-C006": {
+    "th": "แองเจลอยด์",
+    "name": "Angeloid",
+    "effects": [
+      "(When this Brave is Summoned): Summon 3 [Divine Spirit] Spirit cards with cost 3 or less from your trash without paying their costs.",
+      "[Braved] (When Attacking): Target 1 opposing Spirit. This turn, that Spirit cannot block."
+    ]
+  },
+  "SD15-C007": {
+    "th": "แอสเซนชันซีโร่",
+    "name": "Ascension Zero",
+    "effects": [
+      "This turn, when opposing Spirits become BP 0, exhaust all Spirits that became BP 0. Then, this turn, 1 opposing Spirit gets BP -2000."
+    ]
+  },
+  "SD15-U008": {
+    "th": "เมจิคัลดรอว์",
+    "name": "Magical Draw",
+    "effects": [
+      "Draw 1 card. Then, reveal the top 5 cards of your deck and add all Spirit cards with Charge among them to your hand. Return the remaining cards to the top of your deck in any order.",
+      "This turn, 1 Spirit gets BP -3000."
+    ]
+  },
+  "SD15-C001": {
+    "th": "นางฟ้าพาทิเอล",
+    "name": "The Angel Patiel",
+    "effects": [
+      "Charge: Your [BP- Effects] get an additional -1000."
+    ]
+  },
+  "SD15-C002": {
+    "th": "นางฟ้ามาคาเอล",
+    "name": "The Angel Macael",
+    "effects": [
+      "Charge: Your [BP- Effects] get an additional -1000.",
+      "When opposing Spirits become BP 0, exhaust all Spirits that became BP 0."
+    ]
+  },
+  "SD15-C003": {
+    "th": "นางฟ้าอาร์เชล",
+    "name": "The Angel Archel",
+    "effects": [
+      "(When Attacking): This turn, 1 opposing Spirit gets BP -1000.",
+      "(When Destroyed): This turn, opposing Spirits with cost 3 or less cannot attack."
+    ]
+  },
+  "SD15-R004": {
+    "th": "นางฟ้าแอกเซลา",
+    "name": "The Angel Accela",
+    "effects": [
+      "(When Attacking): This turn, 1 opposing Spirit gets BP -2000.",
+      "(When Attacking): When comparing BP with an opposing Spirit that has lower BP than this Spirit, do not compare BP and treat this Spirit as unblocked."
+    ]
+  },
+  "SD15-M005": {
+    "th": "นางฟ้าบลาสทิเอล",
+    "name": "The Angel Blastiel",
+    "effects": [
+      "Charge: Your [BP- Effects] get an additional -1000.",
+      "[Opponent's Attack Step]: Your Life is not reduced by attacks from opposing Spirits with 4000 BP or less.",
+      "(When Destroyed): Return this Spirit to the hand."
+    ]
+  },
+  "SD15-X01": {
+    "th": "นางฟ้านักรบ อิกเซล",
+    "name": "The Battle Angel Ixel",
+    "effects": [
+      "(When Attacking): This turn, 1 opposing Spirit gets BP -3000.",
+      "When one of your Spirits with cost 3 or less is destroyed by an opposing effect, return that Spirit to the hand. Then, draw 1 card.",
+      "(When Attacking): When opposing Spirits become BP 0 due to this Spirit's effect, destroy all Spirits that became BP 0."
+    ]
+  }
+}

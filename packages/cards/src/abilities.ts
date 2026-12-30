@@ -319,6 +319,8 @@ export interface CountPer {
   distinctTeams?: true;
   /** จำนวนการ์ดของคู่แข่งที่เอฟเฟกต์นี้ทำลาย */
   destroyedByThis?: true;
+  /** SD14 แอนต์แมน: จำนวนคอร์ในรีเสิร์ฟเรา */
+  reserveCores?: true;
   /** BS39 เอแคลร์-ชิฟฟอน "ต่อสปิริตที่ถูกทำลาย": เฉพาะสปิริต (ไม่นับอัลติเมท) ของคู่แข่งที่เอฟเฟกต์นี้ทำลาย */
   destroyedSpiritsByThis?: true;
   /** BS28 ริโวล-เรด: สปิริตของเราที่ตรงตัวกรอง นับเฉพาะชื่อการ์ดที่ต่างกัน */
@@ -508,6 +510,8 @@ export interface CardFilter {
   notFamilies?: string[];
   /** มี BP มากที่สุดในบรรดาสปิริตของเจ้าของ (เท่ากันหลายตัว = นับทุกตัว) */
   highestBp?: true;
+  /** SD13 โดคู-รอน: Lv สูงที่สุดในบรรดาสปิริตของเจ้าของ (เท่ากันหลายตัว = ทุกตัว Q16619) */
+  highestLevel?: true;
   /** BS30 คิด: คอสต์สูงที่สุดในบรรดาการ์ดประเภทเดียวกันของเจ้าของ (เท่ากันหลายตัว = นับทุกตัว) */
   highestCost?: true;
   /** BS29 ดิลกัน: มีคอร์มากที่สุดในบรรดาสปิริต/อัลติเมทของเจ้าของ (เท่ากันหลายตัว = นับทุกตัว) */
@@ -1211,6 +1215,12 @@ export type Step =
   | { do: 'bpStayThisTurn'; filter: CardFilter; /** BS28 สุครีพ: ถูกทำลายโดยคู่แข่งทุกทาง (เอฟเฟกต์ด้วย) */ anyWay?: true; /** "สามารถคงอยู่" = ถามเจ้าของการ์ด */ may?: true }
   /** BS27 ดีเฟนส์เนบิวลา: ในเทิร์นนี้ สปิริตของคู่แข่ง 1 ตัว (เลือก) ถือว่าเป็น Lv1 */
   | { do: 'levelOneChosenThisTurn'; filter: CardFilter }
+  /** SD13 โซลลีป: ระบุสี 1 สี แล้วเลือกสปิริตของเรา 1 ตัว: ในเทิร์นนี้ถือว่าเป็นสีนั้น (แทนสีเดิม · เจ็มของตัวนั้นเป็นสีนั้นด้วย Q26541–26543 · state.turnColorSet) */
+  | { do: 'colorSetChosenThisTurn'; filter: CardFilter; color?: Color }
+  /** SD15 แอสเซนชันซีโร่: ในเทิร์นนี้ สปิริตของคู่แข่งกลายเป็น BP0 = เสื่อมสภาพตัวที่กลายเป็น BP0 ทั้งหมด (state.exhaustZeroTurn · ตัวที่ BP0 อยู่ก่อนไม่โดน Q26547) */
+  | { do: 'exhaustAtZeroThisTurn' }
+  /** SD13 โบน-แคต: ส่งคอร์ทั้งหมดบนสปิริตที่ใช้เอฟเฟกต์ทำลาย (item.destroyerId) ไปแทรชของเจ้าของ */
+  | { do: 'destroyerCoresToTrash' }
   /** BS17 เบียคุ-กาโร: "เมื่อตัดสินผลการต่อสู้" (バトル解決時) = ทำ steps ก่อนเทียบ BP / ไลฟ์ลดของการต่อสู้นี้ */
   | { do: 'atBattleResolve'; steps: Step[] }
   /** BS17 ซาราตี: ในการต่อสู้นี้ เมื่อการโจมตีของการ์ดนี้ทำให้ไลฟ์คู่แข่งลดลง ทำ steps */
@@ -2031,7 +2041,7 @@ export type Step =
   /** แบทเทิลแคนเซิล: ตอนตัดสินผลการต่อสู้ จบการต่อสู้โดยไม่เทียบ BP */
   | { do: 'battleNoCompare' }
   /** BS28 โลกจันทราฯ: ตอนตัดสินผลการต่อสู้นี้ ไม่เทียบ BP และถือว่าผู้โจมตีของเราไม่ถูกป้องกัน */
-  | { do: 'battleAsUnblocked'; /** BS19 กาเบรียลเลน: เฉพาะเมื่อผู้ป้องกันทุกตัวมี BP ไม่เกินค่านี้ตอนตัดสินผล */ maxBlockerBp?: number }
+  | { do: 'battleAsUnblocked'; /** SD15 แอกเซลา: เฉพาะเมื่อผู้ป้องกันทุกตัวมี BP ต่ำกว่าผู้โจมตีตอนตัดสินผล (Q16641) */ belowAttackerBp?: true; /** BS19 กาเบรียลเลน: เฉพาะเมื่อผู้ป้องกันทุกตัวมี BP ไม่เกินค่านี้ตอนตัดสินผล */ maxBlockerBp?: number }
   /** BS28 สวอลโลว์เทล (Trigger Counter): การ์ดที่ U Trigger ของคู่แข่งฮิตตรงตัวกรอง = ทำ steps */
   | { do: 'ifUTriggerCard'; filter: CardFilter; steps: Step[] }
   /** จดว่าใช้แล้ว (เกมละ 1 ครั้ง · เงื่อนไข oncePerGameFree) */
@@ -2870,6 +2880,8 @@ type AbilityCore =
   | { kind: 'oppMustAttack'; source: number; levels: number[]; filter: CardFilter }
   /** SD11 แบร์-โพลาร์: แอทแท็คสเต็ปของคู่แข่ง คู่แข่งต้องโจมตีอย่างน้อยเทิร์นละ 1 ครั้งถ้าทำได้ (ยังไม่มีการโจมตีในเทิร์นนี้ = จบแอทแท็คสเต็ปไม่ได้ขณะมีตัวที่โจมตีได้ · ไม่บังคับอัญเชิญ Q16597) */
   | { kind: 'oppMustAttackOnce'; source: number; levels: number[] }
+  /** SD14 ทารันไซเดอร์: เมื่อจะนำคอร์จากวอยด์มาวางบนการ์ดนี้ จำนวน +amount (addVoidCores) */
+  | { kind: 'voidGainPlus'; source: number; levels: number[]; amount: number }
   /** BS21 ยาชิกานิด: Charge ของสปิริตคู่แข่งไม่ทำงาน (chargeBonus / bpDestroyBoostFor / millBoostFor) */
   | { kind: 'oppChargeOff'; source: number; levels: number[] }
   /** BS21 ดิสต์-ลักเซียน: เงื่อนไขรวมร่างของเบรฟคู่แข่งทั้งหมดกลายเป็น "คอสต์ตั้งแต่ cost" (braveFits · ตัวที่ไม่ผ่านถูกแยกออก: checkExcessBraves) */

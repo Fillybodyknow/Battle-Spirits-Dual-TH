@@ -1,0 +1,70 @@
+{
+  "SD14-C007": {
+    "th": "ด้วงบิน นิโทคุวากาตะ",
+    "name": "The Flying Beetle Nitoukuwagata",
+    "effects": [
+      "Flash Quick: This Brave card in your hand can be summoned using only cores from your Reserve to pay its summon cost and set its LV.",
+      "[Braved] (When Attacking/Blocking): At the end of the battle, put 1 core from the Void onto one of your Spirits."
+    ]
+  },
+  "SD14-U008": {
+    "th": "อินเซกต์แอสเซมเบิล",
+    "name": "Insect Assemble",
+    "effects": [
+      "Refresh 3 of your [Parasite] Spirits. Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (1 blue Gem): Destroy 1 opposing Spirit with cost 3 or less."
+    ]
+  },
+  "SD14-C001": {
+    "th": "พลหอก แอนต์แมน",
+    "name": "The Spearman Antman",
+    "effects": [
+      "(When Attacking): For each 1 core in your Reserve, this Spirit gets BP +1000."
+    ]
+  },
+  "SD14-C002": {
+    "th": "ทาเคะยันมะ",
+    "name": "Takeyanma",
+    "effects": [
+      "(When Destroyed): Refresh 1 of your [Parasite] Spirits. Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (1 blue Gem): Destroy 1 opposing Spirit with cost 2 or less."
+    ]
+  },
+  "SD14-C003": {
+    "th": "อิเนโกะบัตตะ",
+    "name": "Inegobatta",
+    "effects": [
+      "Flash Quick: This Spirit card in your hand can be summoned using only cores from your Reserve to pay its summon cost and set its LV.",
+      "(When Attacking): Put 1 core from the Void onto one of your Spirits. Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (1 blue Gem): This battle, your opponent cannot use white Magic cards."
+    ]
+  },
+  "SD14-C004": {
+    "th": "ดาร์ก-จิกะวอสป์",
+    "name": "Dark-Jigawasp",
+    "effects": [
+      "Flash Quick: This Spirit card in your hand can be summoned using only cores from your Reserve to pay its summon cost and set its LV. Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (1 blue Gem): Destroy 1 opposing Spirit with cost 3 or less."
+    ]
+  },
+  "SD14-R005": {
+    "th": "ทารันไซเดอร์",
+    "name": "Tarancider",
+    "effects": [
+      "(When Summoned): Exhaust 1 opposing Spirit.",
+      "When cores would be put from the Void onto this Spirit, that number is +1."
+    ]
+  },
+  "SD14-M006": {
+    "th": "แมลงดาบคู่ โนโคจิราฟา",
+    "name": "The Twin Blade Insect Nokogirafa",
+    "effects": [
+      "(When Summoned): Your opponent exhausts 2 of their Spirits.",
+      "(When Attacking): Put 1 core from the Void onto each of 2 of your Spirits with Quick."
+    ]
+  },
+  "SD14-X01": {
+    "th": "เทพพฤกษาเกราะ เฮราค-ไดนัส",
+    "name": "The Armored Tree God Herac-Dinas",
+    "effects": [
+      "[Your Attack Step]: When this Spirit or one of your Spirits with Quick attacks, your opponent cannot block unless they block with 2 Spirits. When that Spirit is blocked, it battles only 1 of them.",
+      "All your [Parasite] Spirits get BP +2000."
+    ]
+  }
+}

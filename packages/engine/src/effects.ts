@@ -6312,6 +6312,31 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       return;
     }
 
+    case 'exhaustAtZeroThisTurn':
+      s.exhaustZeroTurn = { turn: s.turn, player: me, sourceId: item.sourceId };
+      return;
+
+    case 'destroyerCoresToTrash': {
+      const d = item.destroyerId;
+      if (!d || !s.cards[d] || s.cards[d]!.owner !== opp || !onField(ctx, d) || !hits(d)) return;
+      const cores = s.cards[d]!.cores.splice(0);
+      s.players[opp].trashCores.push(...cores);
+      if (cores.length > 0) emit(ctx, { type: 'coresToTrash', cardId: d, count: cores.length });
+      return;
+    }
+
+    case 'colorSetChosenThisTurn': {
+      if (!step.color) {
+        const colors: [Color, string][] = [['red', 'แดง'], ['purple', 'ม่วง'], ['green', 'เขียว'], ['white', 'ขาว'], ['yellow', 'เหลือง'], ['blue', 'ฟ้า']];
+        item.steps.unshift({ do: 'chooseOne', options: colors.map(([c, th]) => ({ label: `สี${th}`, steps: [{ do: 'colorSetChosenThisTurn', filter: step.filter, color: c }] })) });
+        return;
+      }
+      const candidates = s.players[me].field.filter((id) => matchesFilter(s, db, id, step.filter));
+      if (candidates.length === 0) return;
+      ask(ctx, item, { kind: 'card', prompt: 'เลือกสปิริตของเรา: ในเทิร์นนี้ถือว่าเป็นสีที่ระบุ', candidates, step });
+      return;
+    }
+
     case 'destroyAttacker': {
       const a = s.battle?.attackerId;
       if (!a || !s.cards[a] || s.cards[a]!.owner !== opp || !onField(ctx, a)) return;
@@ -9710,7 +9735,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       return;
 
     case 'battleAsUnblocked':
-      if (s.battle && step.maxBlockerBp !== undefined) s.battle.asUnblockedMaxBp = Math.max(s.battle.asUnblockedMaxBp ?? 0, step.maxBlockerBp);
+      if (s.battle && step.belowAttackerBp) s.battle.asUnblockedBelowAtk = true;
+      else if (s.battle && step.maxBlockerBp !== undefined) s.battle.asUnblockedMaxBp = Math.max(s.battle.asUnblockedMaxBp ?? 0, step.maxBlockerBp);
       else if (s.battle) s.battle.asUnblocked = true;
       return;
 
@@ -10617,6 +10643,16 @@ function usableCores(ctx: Ctx, player: PlayerId): string[] {
 }
 
 function addVoidCores(ctx: Ctx, player: PlayerId, cardId: string, count: number): void {
+  // SD14 ทารันไซเดอร์: วางบนการ์ดนี้ = จำนวน +N
+  const card = ctx.s.cards[cardId]!;
+  if (count > 0 && ctx.s.players[card.owner].field.includes(cardId) && !effectsNegated(ctx.s, ctx.db, cardId)) {
+    const lv = cardLevel(ctx.s, ctx.db, cardId);
+    for (const a of ctx.db.get(card.cardNo).abilities) {
+      if (a.kind !== 'voidGainPlus' || !a.levels.includes(lv)) continue;
+      count += a.amount;
+      emitStatic(ctx, { cardId, source: a.source });
+    }
+  }
   const got = takeVoid(ctx, player, count);
   ctx.s.cards[cardId]!.cores.push(...got);
   if (got.length > 0) emit(ctx, { type: 'voidCore', player, cardId, count: got.length });
@@ -11188,6 +11224,7 @@ function countPer(ctx: Ctx, item: QueuedEffect, per: CountPer): number {
   } else if (per.trashCards) n = myTrash(s, me).filter((id) => matchesFilter(s, db, id, per.trashCards!)).length;
   // BS28 (ฟ้า): การ์ดนอกมือของเรา
   else if (per.outsideCards) n = outsideCount(s, db, me, per.outsideCards);
+  else if (per.reserveCores) n = s.players[me].reserve.length;
   else if (per.songs) n = (s.players[me].songs ?? []).length;
   else if (per.subjectBraves) n = item.subjectId && s.cards[item.subjectId] ? s.cards[item.subjectId]!.braves.length : 0;
   // BS23 ซาจิตโต้-อพอลโลดราก้อน: เบรฟที่รวมร่างอยู่กับการ์ดนี้
@@ -11909,6 +11946,10 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       }
       break;
     }
+    case 'colorSetChosenThisTurn':
+      s.turnColorSet = { turn: s.turn, colors: { ...(s.turnColorSet?.turn === s.turn ? s.turnColorSet.colors : {}), [pick]: step.color! } };
+      emit(ctx, { type: 'bpBuffed', cardId: pick, amount: 0 });
+      break;
     case 'levelOneChosenThisTurn':
       s.levelOneCards = [...(s.levelOneCards ?? []).filter((t) => t.turn === s.turn), { cardId: pick, turn: s.turn }];
       emit(ctx, { type: 'bpBuffed', cardId: pick, amount: 0 });
@@ -13436,11 +13477,14 @@ function deckTopAtZero(ctx: Ctx, item: QueuedEffect, player: PlayerId, ids: stri
 }
 
 function exhaustAtZero(ctx: Ctx, player: PlayerId, ids: string[]): void {
+  // SD15 แอสเซนชันซีโร่: ผลตลอดเทิร์นของเมจิค (ไม่มีการ์ดบนสนาม)
+  const turnSrc = ctx.s.exhaustZeroTurn?.turn === ctx.s.turn && ctx.s.exhaustZeroTurn.player === player ? ctx.s.exhaustZeroTurn.sourceId : undefined;
   const src = exhaustOppAtZeroSource(ctx.s, ctx.db, player);
-  if (!src) return;
-  const hit = ids.filter((id) => onField(ctx, id) && ctx.s.cards[id]!.owner !== player && ctx.s.cards[id]!.state === 'refresh' && currentBp(ctx.s, ctx.db, id) <= 0 && !effectBlocked(ctx.s, ctx.db, src.cardId, id));
+  if (!src && !turnSrc) return;
+  const by = src?.cardId ?? turnSrc!;
+  const hit = ids.filter((id) => onField(ctx, id) && ctx.s.cards[id]!.owner !== player && ctx.s.cards[id]!.state === 'refresh' && currentBp(ctx.s, ctx.db, id) <= 0 && !(ctx.s.cards[by] && effectBlocked(ctx.s, ctx.db, by, id)));
   if (hit.length === 0) return;
-  emitStatic(ctx, src);
+  if (src) emitStatic(ctx, src);
   for (const id of hit) {
     ctx.s.cards[id]!.state = 'exhausted';
     emit(ctx, { type: 'exhausted', cardId: id });
@@ -13659,8 +13703,8 @@ function isChargeTarget(ctx: Ctx, id: string, ultimate = false): boolean {
 /** การ์ดที่คอสต์ (บนสนาม) ต่ำที่สุด (เท่ากันหลายใบ = ทุกใบ) */
 /** ตัวกรองที่ตัด "มากที่สุด/น้อยที่สุด" ออก (ตรวจทีหลังด้วย superlative ในกลุ่มที่รับผลได้) */
 function plainFilter(f: CardFilter): CardFilter {
-  if (!f.lowestCost && !f.highestCost && !f.highestBp && !f.mostCores) return f;
-  return { ...f, lowestCost: undefined, highestCost: undefined, highestBp: undefined, mostCores: undefined };
+  if (!f.lowestCost && !f.highestCost && !f.highestBp && !f.mostCores && !f.highestLevel) return f;
+  return { ...f, lowestCost: undefined, highestCost: undefined, highestBp: undefined, mostCores: undefined, highestLevel: undefined };
 }
 
 /**
@@ -13678,6 +13722,7 @@ function superlative(ctx: Ctx, ids: string[], f: CardFilter): string[] {
   if (f.lowestCost) pick((id) => fieldCost(s, db, id), false);
   if (f.highestCost) pick((id) => fieldCost(s, db, id), true);
   if (f.highestBp) pick((id) => currentBp(s, db, id), true);
+  if (f.highestLevel) pick((id) => cardLevel(s, db, id), true);
   if (f.mostCores) pick((id) => s.cards[id]!.cores.length, true);
   return ids;
 }
