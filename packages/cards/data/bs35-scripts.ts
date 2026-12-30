@@ -94,7 +94,7 @@ export const BS35_SCRIPTS: Record<string, CardScript> = {
     { kind: 'trigger', on: 'allyAttack', subject: { types: SPIRIT, anyOf: [{ family: SWORDSMAN }, { family: EARTH_DRAGON }] }, levels: L23, if: braved, ...OWN_ATTACK_STEP, steps: [draw()] },
   ],
   // เลือกการ์ดตอนเอฟเฟกต์ทำงาน (Q4458) · คอสต์ = จำนวนไลฟ์ แล้วยังลดคอสต์ได้ (Q4457)
-  'ไชนิ่ง-เบรดรา': [onSummon(ALL3, [{ do: 'handCostLifeThisTurn', filter: { types: ['spirit'], nameIncludes: ['ไชนิ่ง-ดราก้อน'] } } as Step]), chargeBp(ALL3)],
+  'ไชนิ่ง-เบรดรา': [onSummon(ALL3, [{ do: 'chosenHandCostLifeThisTurn', filter: { types: ['spirit'], nameIncludes: ['ไชนิ่ง-ดราก้อน'] } } as Step]), chargeBp(ALL3)],
   'โซเอ็น-ดรากูน': [exhaustMinus2(ALL3, { types: ['spirit'], family: 'มังกรล้างสังหาร', minCost: 9 }), onAttack(ALL3, [{ do: 'onBattleBlocked', steps: [draw()] }])],
   'จอมดาบดาวตก ชูตติ้งสตาร์': [
     // ในแทรชหลายใบ = กลับขึ้นมือทุกใบ (Q4462)

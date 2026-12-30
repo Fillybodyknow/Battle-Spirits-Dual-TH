@@ -68,7 +68,7 @@ export const SD16_SCRIPTS: Record<string, CardScript> = {
   'โหลดเดอร์-อาร์มส์': [onSummon([1], [{ do: 'voidCore', to: 'ally', count: 1, filter: { types: ['nexus'] } }]), { kind: 'trigger', on: 'attack', granted: true, levels: [], steps: [destroyCost(3)] }],
   [FORT]: [
     // ใช้กับตัวเองไม่ได้ (Q24170)
-    { kind: 'replaceDestroy', levels: ALL2, subject: { types: ['nexus'], color: 'blue', other: true }, exhaustOwn: { types: ['nexus'], nameIncludes: [FORT] }, state: 'exhausted' },
+    { kind: 'replaceDestroy', levels: ALL2, subject: { types: ['nexus'], color: 'blue', other: true }, exhaustOwn: { types: ['nexus'], nameIncludes: [FORT] }, payOnce: 'one', state: 'exhausted' },
     // ตัวที่มี Crush อยู่แล้วก็ได้เพิ่มอีก (Q24172)
     [
       { kind: 'grantText', levels: L2, filter: { types: SPIRIT, family: WAR }, text: 'Crush' },

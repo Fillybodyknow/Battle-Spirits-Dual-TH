@@ -916,7 +916,7 @@ export const BS25_SCRIPTS: Record<string, CardScript> = {
   'อัทไลอา-ไฮดรา': [
     { kind: 'noSummonTriggers', levels: ALL2, triggerOnly: true },
     // สปิริต [ร่างประกอบ]/[มนุษย์แมลง] ของเราถูกทำลายโดยเอฟเฟกต์ของคู่แข่ง: สุ่มทิ้งมือคู่แข่ง 1 ใบ = อยู่ต่อแบบเสื่อมสภาพ
-    { kind: 'replaceDestroy', levels: ALL2, subject: { types: SPIRIT, families: [COMPOSITE, INSECTOID] }, oppRandomDiscard: true },
+    { kind: 'replaceDestroy', levels: ALL2, subject: { types: SPIRIT, families: [COMPOSITE, INSECTOID] }, oppRandomDiscard: true, payOnce: 'all' },
     { kind: 'trigger', on: ['attack', 'block'], levels: L2, steps: [{ do: 'buffSelf', amount: 2000, untilBattleEnd: true }] },
   ],
   บิยาคี: [

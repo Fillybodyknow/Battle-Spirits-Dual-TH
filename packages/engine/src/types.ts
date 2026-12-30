@@ -477,6 +477,8 @@ export interface QueuedEffect {
   millBlockedByOpp?: boolean;
   /** batch ของ trigger "เมื่อสปิริตของเราถูกทำลาย/สูญสลาย" ที่เอฟเฟกต์นี้ทำให้เกิด (ทำลายหลายตัวพร้อมกัน = ครั้งเดียว · Q22359) */
   destroyBatch?: number;
+  /** replaceDestroy.payOnce: การ์ดที่ถูกทำลายพร้อมกันและรอคำตอบเดียวกัน (saveOnceSteps) */
+  saveOnce?: { batch: number; mode: 'all' | 'one'; price: string; pay: Step[]; state: 'refresh' | 'exhausted'; cards: { cardId: string; by: PlayerId; bySource?: string; effect: boolean }[] };
   /** [เมื่อถูกอัญเชิญ] ที่ถูกห้ามตอนอัญเชิญด้วยเอฟเฟกต์: ตรวจอีกครั้งเมื่อเอฟเฟกต์นั้นจบ (summonTriggerBan) */
   summonBanCheck?: true;
   /** เรียงลำดับทั้งชุดไว้แล้ว (choice order แบบ { order }): ไม่ถามลำดับซ้ำ */

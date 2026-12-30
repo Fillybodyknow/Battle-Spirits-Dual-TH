@@ -290,7 +290,7 @@ export const BS17_SCRIPTS: Record<string, CardScript> = {
   'นักดาบยักษ์ อาร์ชิบอลด์': [
     { kind: 'trigger', on: 'summon', levels: ALL2, steps: [may('จั่วการ์ด 2 ใบ แล้วทิ้งการ์ดในมือ 2 ใบ', [draw(2), { do: 'discard', count: 2 }], { deckAtLeast: 1 })] },
     // แทนการถูกทำลาย (รวมที่ทำลายตัวเองด้วย Summon Bolt): ทำลายอาร์ชิบอลด์ สปิริตนั้นอยู่ต่อแบบเสื่อมสภาพ
-    { kind: 'replaceDestroy', levels: [2], subject: { card: { types: SPIRIT, textIncludes: [SUMMON_BOLT] } }, battle: true, ownToo: true, destroySource: true, state: 'exhausted' },
+    { kind: 'replaceDestroy', levels: [2], subject: { card: { types: SPIRIT, textIncludes: [SUMMON_BOLT] } }, battle: true, ownToo: true, destroySource: true, payOnce: 'one', state: 'exhausted' },
   ],
   'นกศึก พาราคีต': [{ kind: 'staticBp', levels: ALL2, if: { attackStep: true }, scope: { own: { types: SPIRIT, family: WARRIOR, inBattle: true } }, amount: 2000 }],
   'นักปืนยักษ์ คลิฟฟอร์ด': [
