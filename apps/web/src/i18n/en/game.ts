@@ -343,6 +343,7 @@ export const GAME: Record<string, string> = {
   'คลิกเน็กซัสที่เรืองแสงเพื่อจ่ายแทน': 'click a glowing Nexus to pay instead',
   'Lv คอสต์ +{boost} ({sources}): ต้องวาง Core อย่างน้อย {n} ดวงถึงจะเป็น Lv1': 'Lv cost +{boost} ({sources}): place at least {n} cores to reach Lv1',
   'ปรับเอง: คลิก Core บนกระดาน': 'Adjust: click cores',
+  'Core ใน Reserve ไม่พอ: คลิก Core ที่เรืองแสงบนการ์ดของเราในสนาม': 'Not enough cores in Reserve: click the glowing cores on your cards',
   'จ่าย': 'pay',
   'วาง': 'place',
   '[Quick] ใช้ได้เฉพาะ Core ใน Reserve': '[Quick] can only use cores in the Reserve',

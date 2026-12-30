@@ -95,3 +95,36 @@ describe('อวาลานช์-ไบซัน + ผลที่ห้าม
     });
   }
 });
+
+describe('1587703260788166720: เบิร์สอัญเชิญ มีแต่คอร์ที่เซฟิโร-แอรีส Lv3 ล็อก', () => {
+  const run = (reserve: number) => {
+    const s0 = setup();
+    put(s0, 'p2', no('เทพพฤกษาแกะขาว เซฟิโร-แอรีส (REVIVAL)'), 4);
+    s0.players.p2.reserve = s0.players.p2.reserve.filter((c) => !s0.cores[c]!.isSoul).slice(0, reserve);
+    const vishnu = `f30-card-${++seq}`;
+    s0.cards[vishnu] = { id: vishnu, cardNo: no('เทพผู้พิทักษ์ วิชูเทน'), owner: 'p2', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s0.players.p2.burst = vishnu;
+    const nega = `f30-card-${++seq}`;
+    s0.cards[nega] = { id: nega, cardNo: no('เนก้า-ไทฟอน'), owner: 'p1', state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s0.players.p1.hand.push(nega);
+    const res = s0.players.p1.reserve;
+    let s = act(s0, { type: 'summon', player: 'p1', cardId: nega, payment: res.slice(0, 5), placement: res.slice(5, 6) } as Action);
+    for (let i = 0; i < 20 && s.choice; i++) {
+      const c = s.choice as { kind: string; player: PlayerId; min?: number; options?: string[] };
+      if (c.kind === 'placeCores') s = act(s, { type: 'choose', player: c.player, pick: { pay: s.players.p2.reserve.slice(0, c.min) } } as Action);
+      else if (c.kind === 'option') s = act(s, { type: 'choose', player: c.player, pick: 0 } as Action);
+      else s = act(s, { type: 'choose', player: c.player, pick: null } as Action);
+    }
+    return { s, vishnu };
+  };
+  it('ไม่มีคอร์ที่ใช้ได้ = ไม่ถามให้วางคอร์ การ์ดลงแทรช เกมเดินต่อ', () => {
+    const { s, vishnu } = run(0);
+    expect(s.choice).toBeNull();
+    expect(s.players.p2.trashCards).toContain(vishnu);
+    expect(s.turnPlayer).toBe('p2');
+  });
+  it('มีคอร์ในรีเสิร์ฟ = อัญเชิญได้ตามปกติ', () => {
+    const { s, vishnu } = run(1);
+    expect(s.players.p2.field).toContain(vishnu);
+  });
+});

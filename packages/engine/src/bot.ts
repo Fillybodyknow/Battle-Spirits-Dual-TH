@@ -11,6 +11,7 @@
 import { CLONE_CARD_NO, type CardDatabase, type CardDef } from '@bs/cards';
 import { applyAction } from './game';
 import {
+  coreTakeLock,
   activatableOptions,
   baseCost,
   blockersFor,
@@ -296,6 +297,7 @@ function coresAnywhere(s: GameState, db: CardDatabase, p: PlayerId, n: number, e
   const surplus: string[] = waitingCores(s, p).filter((c) => !exclude.includes(c));
   const rest: string[] = [];
   for (const id of ownField(s, p)) {
+    if (coreTakeLock(s, db, id)) continue;
     const card = s.cards[id]!;
     const def = db.get(card.cardNo);
     const keep = def.type === 'nexus' ? 0 : (def.levels[0]?.cores ?? 1);
@@ -321,6 +323,7 @@ function payAny(s: GameState, db: CardDatabase, p: PlayerId, n: number, exclude:
   if (out.length >= n) return out;
   const surplus: string[] = waitingCores(s, p);
   for (const id of ownField(s, p)) {
+    if (coreTakeLock(s, db, id)) continue;
     const card = s.cards[id]!;
     const def = db.get(card.cardNo);
     const keep = def.type === 'nexus' ? 0 : (def.levels[0]?.cores ?? 1);

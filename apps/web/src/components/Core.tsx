@@ -40,6 +40,13 @@ function CoreImpl({ coreId, size = 'md', board, onClick, mark: markProp, noFlip 
   );
   const selectable = useGame((s) => !!board && canSelectCore(s.state, s.evolveCard, coreId, s.multi));
   /** อัญเชิญหลายใบ: Core ที่จัดให้ใบอื่นไปแล้ว */
+  /** Reserve ไม่พอสำหรับที่ต้องวาง/จ่าย: Core บนการ์ดที่คลิกได้เรืองแสงให้เห็นว่าหยิบจากตรงนี้ได้ */
+  const callOut = useGame((s) => {
+    const c = s.state.choice;
+    if (!board || (c?.kind !== 'placeCores' && c?.kind !== 'payCost')) return false;
+    const need = c.kind === 'placeCores' ? c.min : c.cost;
+    return s.selectedCores.length < need && s.state.players[c.player].reserve.length < need && canSelectCore(s.state, s.evolveCard, coreId, s.multi);
+  });
   const assigned = useGame((s) => !!board && multiAssigned(s.state, s.multi).includes(coreId));
   const selected = useGame((s) => s.selectedCores.includes(coreId));
   const dragging = useGame((s) => s.dragging?.includes(coreId) ?? false);
@@ -69,7 +76,9 @@ function CoreImpl({ coreId, size = 'md', board, onClick, mark: markProp, noFlip 
           ? 'ring-2 ring-yellow-300 rounded-full bg-yellow-300/30 -translate-y-0.5'
           : assigned
             ? 'ring-2 ring-emerald-400 rounded-full bg-emerald-500/30 opacity-70'
-            : '';
+            : callOut
+              ? 'ring-2 ring-amber-300 rounded-full bg-amber-300/40 shadow-[0_0_10px_rgba(252,211,77,0.95)]'
+              : '';
   // โหมดเลือก Core: ดวงที่คลิกได้แต่ยังไม่เลือก = ปกติ, ดวงที่คลิกไม่ได้ = จาง
   const dimmed = (picking && !selectable && !mark) || (playOn && !playPick && !mark);
   const pic = (

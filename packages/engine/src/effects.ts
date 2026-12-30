@@ -10709,7 +10709,9 @@ function usableCores(ctx: Ctx, player: PlayerId): string[] {
     const card = s.cards[id];
     return !!card && card.owner === player && !card.waiting?.detached && (seat === null || seatOfCard(card) === seat);
   });
-  return [...p.reserve, ...[...ownField(s, player), ...waiting].flatMap((id) => s.cards[id]!.cores)];
+  // คอร์ที่ถูกล็อก (เซฟิโร-แอรีส Lv3) ใช้จ่าย/วางไม่ได้ = ไม่นับ (ผู้เล่นรายงาน 86.16.7: เบิร์สอัญเชิญ มีแต่คอร์ที่ถูกล็อก = ถามให้วางแล้วค้าง)
+  const free = ownField(s, player).filter((id) => s.cards[id]!.cores.length > 0 && !coreTakeLock(s, ctx.db, id));
+  return [...p.reserve, ...[...free, ...waiting].flatMap((id) => s.cards[id]!.cores)];
 }
 
 function addVoidCores(ctx: Ctx, player: PlayerId, cardId: string, count: number): void {

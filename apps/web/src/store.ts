@@ -337,7 +337,9 @@ function responseOptionsRaw(s: GameState, player: PlayerId): ResponseOptions {
   );
   // ดีไวน์เชน: ในการต่อสู้นี้ใช้การ์ดในมือในช่วง Flash ไม่ได้
   const noHand = handUseBanned(s, db, player);
-  const quick = noHand ? [] : p.hand.filter((id) => canQuickSummon(s, id));
+  // การ์ดนอกมือไม่ใช่การ์ดในมือ = ยังใช้ได้ (engine ยอมอยู่แล้ว · ผู้เล่นรายงาน 86.16.7: เดิมหน้าเว็บตัดทิ้ง แล้ว AUTO กดผ่านให้)
+  const usable = (id: string) => !noHand || (s.shownCards ?? []).includes(id);
+  const quick = p.hand.filter((id) => usable(id) && canQuickSummon(s, id));
   // BS35 ก็อด-เซคส์ -รูปแบบจุดจบ-: Flash ที่ใช้จากการ์ดในมือ (activated zone 'hand')
   const activate = [...own, ...(noHand ? [] : handCards(s, player))].filter((id) => activatableAbilities(s, db, player, id).length > 0);
   // BS28 Accel จังหวะ Flash (ในมือเท่านั้น ไม่ใช่นอกมือ · จ่ายคอสต์ Accel ไหว) = นับรวมกับ Flash จากการ์ดในมือ
@@ -345,7 +347,7 @@ function responseOptionsRaw(s: GameState, player: PlayerId): ResponseOptions {
   // BS30 Advent (煌臨): การ์ดในมือวางซ้อนบนสปิริตของเรา (จังหวะ Flash ของแอทแท็คสเต็ป)
   if (!noHand) for (const id of p.hand) if (adventUsable(s, db, player, id) && !activate.includes(id)) activate.push(id);
   const trash = p.trashCards.filter((id) => trashSummonRule(s, db, player, id) !== null);
-  return { magic: noHand ? [] : magic, evolve, quick, activate, trash };
+  return { magic: magic.filter(usable), evolve, quick, activate, trash };
 }
 
 /**
@@ -652,6 +654,8 @@ export function canSelectCore(s: GameState, evolveCard: string | null, coreId: s
   const core = s.cores[coreId];
   const loc = core ? locateCore(s, coreId) : null;
   if (!core || !loc || !mine(core.owner)) return false;
+  // เซฟิโร-แอรีส Lv3: คอร์บนการ์ดที่ถูกล็อกใช้จ่าย/วางไม่ได้ (engine ปฏิเสธ)
+  if ((s.choice || evolveCard) && loc.area === 'card' && coreTakeLock(s, db, loc.cardId)) return false;
   if (s.choice?.kind === 'multiSummon') {
     if (!multiCurrent(s, multi) || multiNeedsHost(s, multi) || multiAssigned(s, multi).includes(coreId)) return false;
     return core.owner === s.choice.player && loc.player === s.choice.player && (loc.area === 'reserve' || loc.area === 'card');

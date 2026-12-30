@@ -1581,6 +1581,8 @@ function SummonPanelBox({ player, state, cardId, selected, min, pay, tax }: { pl
             ? t('วาง {n} ดวง', { n: selected.length })
             : t('อัญเชิญ');
   const notes = [
+    // Reserve ไม่พอ = ปุ่ม Lv กดไม่ได้ทั้งแถว: บอกให้ชัดว่าต้องคลิก Core บนการ์ดของเรา (ผู้เล่นรายงาน 86.16.7 "เลือกคอร์ไม่ได้")
+    !stay && missing > 0 && free.length < (pay ?? min) && t('Core ใน Reserve ไม่พอ: คลิก Core ที่เรืองแสงบนการ์ดของเราในสนาม'),
     tax > 0 && t('จ่ายคอสต์เพิ่ม {tax} ({sources}) · Core {n}/{tax} ดวงแรกลงแทรช', { tax, sources: sources(effectSummonTax(state, db, cardId).sources), n: Math.min(selected.length, tax) }),
     pay === null && boost > 0 && t('Lv คอสต์ +{boost} ({sources}): Lv1 ต้องวาง {n} ดวง', { boost, sources: sources(levelBoostSources(state, db, cardId)), n: minCores(def) + boost }),
   ].filter((x): x is string => !!x);
