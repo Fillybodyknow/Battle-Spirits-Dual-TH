@@ -1,0 +1,129 @@
+{
+  "SD11-C011": {
+    "th": "เจ็ต-แกนเน็ต",
+    "name": "Jet-Gannet",
+    "effects": [
+      "(When this Brave is Summoned): Return 1 opposing Nexus to the hand.",
+      "[Braved] [Opponent's Attack Step]: When an opposing Spirit with 4000 BP or more attacks, refresh this Spirit."
+    ]
+  },
+  "SD11-C014": {
+    "th": "วินด์วอลล์",
+    "name": "Wind Wall",
+    "effects": [
+      "When this battle ends, end the Attack Step. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Exhaust 1 opposing Spirit."
+    ]
+  },
+  "SD11-U015": {
+    "th": "ดรีมฮอไรซัน",
+    "name": "Dream Horizon",
+    "effects": [
+      "Return 1 opposing Spirit to the hand. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Refresh 1 of your white Spirits."
+    ]
+  },
+  "SD11-R016": {
+    "th": "เบิร์สต์เบรก",
+    "name": "Burst Break",
+    "effects": [
+      "Return any number of opposing Spirits with total BP of 5000 or less to the hand. Or, discard 1 opposing Burst. This effect cannot be used during the Main Step."
+    ]
+  },
+  "SD11-U012": {
+    "th": "ทะเลสาบใต้พิภพคมน้ำแข็ง",
+    "name": "The Underground Lake of Ice Blades",
+    "effects": [
+      "[Opponent's Attack Step]: All your [Mech Beast] Spirits get BP +2000.",
+      "[Opponent's Attack Step]: When one of your [Mech Beast] Spirits blocks, put 1 core from the Void onto that Spirit."
+    ]
+  },
+  "SD11-U013": {
+    "th": "คริสตัลหลงทาง",
+    "name": "The Lost Crystal",
+    "effects": [
+      "(When this Nexus is Destroyed): You can summon 1 white Spirit card from your hand without paying its cost.",
+      "All your [Mech Beast] Spirits gain \"Heavy Shield: Red\"."
+    ]
+  },
+  "SD11-C001": {
+    "th": "ชไรคุน",
+    "name": "Shrikun",
+    "effects": [
+      "Heavy Shield: Red — This Spirit is unaffected by opposing red Spirit/Brave/Nexus/Magic effects.",
+      "This Spirit is also treated as a green Spirit."
+    ]
+  },
+  "SD11-C002": {
+    "th": "บ็อบแคตส์",
+    "name": "Bobcats",
+    "effects": []
+  },
+  "SD11-C003": {
+    "th": "ดาร์ก-คาริบู",
+    "name": "Dark-Caribou",
+    "effects": [
+      "(When Blocking): This Spirit gets BP +3000.",
+      "(When Blocking): Put 1 core from the Void onto this Spirit. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Exhaust 1 opposing Spirit."
+    ]
+  },
+  "SD11-C004": {
+    "th": "ไรโนโกลด์",
+    "name": "Rhinogold",
+    "effects": [
+      "This Spirit can block even while exhausted.",
+      "(When Blocking): This Spirit gets BP +3000."
+    ]
+  },
+  "SD11-C005": {
+    "th": "ดาร์ก-แกดแฟนต์",
+    "name": "Dark-Gadphant",
+    "effects": [
+      "(When Summoned): Return 1 opposing Spirit with 2000 BP or less to the hand. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Put 1 core from the Void onto this Spirit.",
+      "Heavy Shield: Red/Blue — This Spirit is unaffected by opposing red/blue Spirit/Brave/Nexus/Magic effects."
+    ]
+  },
+  "SD11-C006": {
+    "th": "บลัง-ฟอลคอน",
+    "name": "Blanc-Falcon",
+    "effects": [
+      "[Opponent's Attack Step]: All your white Spirits get BP +2000."
+    ]
+  },
+  "SD11-U007": {
+    "th": "แบร์-โพลาร์",
+    "name": "Bear-Polar",
+    "effects": [
+      "[Opponent's Attack Step]: Your opponent must attack at least 1 time per turn if able.",
+      "(When Blocking): This Spirit gets BP +3000. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Exhaust 1 opposing Spirit."
+    ]
+  },
+  "SD11-U008": {
+    "th": "ไวส์-มังกี้",
+    "name": "Wise-Monkey",
+    "effects": [
+      "[Your Attack Step]: All (When Blocking) effects of all your [Mech Beast] Spirits also activate (When Attacking)."
+    ]
+  },
+  "SD11-U009": {
+    "th": "สมิงจักรกลล่าเหยื่อ ซิลเวอร์-แจ็กคัล",
+    "name": "The Hunting Mech Beast Silver-Jackal",
+    "effects": [
+      "(When Blocking): When this Spirit destroys only opposing Spirits by BP comparison, send 1 core from your opponent's Life to their Reserve. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Your opponent cannot activate Bursts."
+    ]
+  },
+  "SD11-M010": {
+    "th": "ดาร์ก-อูรานอส",
+    "name": "Dark-Uranos",
+    "effects": [
+      "This Spirit is also treated as a green Spirit.",
+      "[Braved] (When Attacking): You can exhaust 1 opposing Spirit with 7000 BP or more to refresh this Spirit. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Put 1 core from the Void onto one of your Spirits."
+    ]
+  },
+  "SD11-X01": {
+    "th": "ราชันแห่งความมืด ไนน์เทล-ดาร์ก",
+    "name": "The Dark Emperor Ninetail-Dark",
+    "effects": [
+      "(When Blocking): When this Spirit destroys only opposing Spirits by BP comparison, refresh this Spirit, and this turn, this Spirit gets BP +3000.",
+      "(When Attacking/Blocking): Return 1 opposing Spirit with cost 6 or less to the hand. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Exhaust 1 opposing Spirit."
+    ]
+  }
+}

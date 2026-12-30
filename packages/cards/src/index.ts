@@ -118,6 +118,10 @@ import sd35 from '../data/sd35.json';
 import { SD35_SCRIPTS } from '../data/sd35-scripts';
 import sd36 from '../data/sd36.json';
 import sd17 from '../data/sd17.json';
+import sd10 from '../data/sd10.json';
+import { SD10_SCRIPTS } from '../data/sd10-scripts';
+import sd11 from '../data/sd11.json';
+import { SD11_SCRIPTS } from '../data/sd11-scripts';
 import { SD17_SCRIPTS } from '../data/sd17-scripts';
 import { SD36_SCRIPTS } from '../data/sd36-scripts';
 import bsc01 from '../data/bsc01.json';
@@ -250,6 +254,8 @@ export function loadAllCards(): CardDatabase {
     ...loadSD35Cards().all(),
     ...loadSD36Cards().all(),
     ...loadSD17Cards().all(),
+    ...loadSD10Cards().all(),
+    ...loadSD11Cards().all(),
   ]);
 }
 
@@ -469,6 +475,16 @@ export function loadSD35Cards(): CardDatabase {
 /** การ์ดชุด SD17 (Structure Deck ภาค Sword Eyes · การ์ด "ชุด: SD17" ใน assets/files/cards/SD17/ + data/sd17-scripts.ts) */
 export function loadSD17Cards(): CardDatabase {
   return createCardDatabase(attachScripts(sd17, SD17_SCRIPTS));
+}
+
+/** การ์ดชุด SD10 (ツルギデッキ【シャイニングチャージ】 · ภาค Sword Eyes) */
+export function loadSD10Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(sd10, SD10_SCRIPTS));
+}
+
+/** การ์ดชุด SD11 (白夜王ヤイバデッキ【ダークラッシュ】 · ภาค Sword Eyes) */
+export function loadSD11Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(sd11, SD11_SCRIPTS));
 }
 
 export function loadSD36Cards(): CardDatabase {

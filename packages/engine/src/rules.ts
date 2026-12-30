@@ -94,7 +94,8 @@ export function braveFits(braveDef: CardDef, hostDef: CardDef, at?: { state: Gam
     // BS09 ไดกิว-อาร์มส์: รวมร่างกับสปิริตที่ไม่มีข้อความเอฟเฟกต์
     (!c?.noEffectText || effectText(hostDef).trim() === '') &&
     // BS26 เบรฟอาร์โก: ผู้รวมร่างต้องมีคีย์เวิร์ดนี้
-    (!c?.textIncludes || textHas(hostDef, c.textIncludes)) &&
+    // SD10 ดัสต์เวิร์ล: ผู้รวมร่างบนสนามต้องมีคีย์เวิร์ดที่เลเวลตอนนั้น (Q21585)
+    (!c?.textIncludes || textHas(at && at.state.cards[at.hostId] ? textDefAtLevel(at.state, at.db, at.hostId, hostDef, true) : hostDef, c.textIncludes) || (!!at && !!at.state.cards[at.hostId] && grantedText(at.state, at.db, at.hostId, c.textIncludes))) &&
     // BS21 คาราคุริเพลิแกน: ผู้รวมร่างต้องมีเจ็มสีนี้ (ของการ์ดเอง + ที่ได้รับเพิ่ม + เบรฟที่รวมร่างอยู่)
     (!c?.symbol || hostHasSymbol(hostDef, c.symbol, at))
   );
@@ -2709,6 +2710,12 @@ export function forcedAttackers(state: GameState, db: CardDatabase, player: Play
   for (const src of staticSources(state, db, [player === 'p1' ? 'p2' : 'p1'], 'oppMustAttack')) {
     const ab = db.get(state.cards[src.cardId]!.cardNo).abilities.find((a) => a.kind === 'oppMustAttack' && a.source === src.source);
     if (ab?.kind === 'oppMustAttack' && state.players[state.cards[src.cardId]!.owner].field.includes(src.cardId)) filters.push(ab.filter);
+  }
+  // SD11 แบร์-โพลาร์: ต้องโจมตีอย่างน้อยเทิร์นละ 1 ครั้ง = ยังไม่มีการโจมตีในเทิร์นนี้ ทุกตัวที่โจมตีได้ถือว่าต้องโจมตี (ตัวใดตัวหนึ่งโจมตีแล้ว = หมดผล)
+  const attacked = state.attackedThisTurn?.turn === state.turn && state.attackedThisTurn.ids.length > 0;
+  if (!attacked && staticSources(state, db, [player === 'p1' ? 'p2' : 'p1'], 'oppMustAttackOnce').length > 0) {
+    const able = state.players[player].field.filter((id) => canAttackWith(state, db, id));
+    if (able.length > 0) return [...new Set([...must, ...able])];
   }
   if (filters.length === 0) return must;
   return [...new Set([...must, ...state.players[player].field.filter((id) => canAttackWith(state, db, id) && filters.some((f) => matchesFilter(state, db, id, f)))])];

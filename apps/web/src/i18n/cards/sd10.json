@@ -1,0 +1,130 @@
+{
+  "SD10-C011": {
+    "th": "ดัสต์เวิร์ล",
+    "name": "Dustwhirl",
+    "effects": [
+      "(When this Brave is Summoned): Destroy 1 opposing Nexus.",
+      "[Braved] (When Attacking): Destroy 1 opposing Spirit with 3000 BP or less."
+    ]
+  },
+  "SD10-C014": {
+    "th": "ทวินเฟลม",
+    "name": "Twin Flame",
+    "effects": [
+      "Destroy 2 opposing Spirits with 2000 BP or less."
+    ]
+  },
+  "SD10-U015": {
+    "th": "ไฟร์วอลล์",
+    "name": "Fire Wall",
+    "effects": [
+      "You can destroy 1 of your red Spirits to end the Attack Step when this battle ends. This effect can only be used during your opponent's Attack Step."
+    ]
+  },
+  "SD10-R016": {
+    "th": "ชาร์จดรอว์",
+    "name": "Charge Draw",
+    "effects": [
+      "Draw 2 cards. Then, reveal the top 2 cards of your deck and add all Spirit cards/Brave cards with Charge among them to your hand. Return the remaining cards to the top of your deck in any order.",
+      "This turn, 1 Spirit gets BP +3000."
+    ]
+  },
+  "SD10-U012": {
+    "th": "นครดาราแห่งแมกมาปะทุ",
+    "name": "The Star Capital of Erupting Magma",
+    "effects": [
+      "[Your Attack Step]: All your [Star Dragon] Spirits get BP +2000.",
+      "[Either Attack Step]: When an opposing Spirit is destroyed by the effect of one of your Spirits, draw 1 card."
+    ]
+  },
+  "SD10-U013": {
+    "th": "แท่นยิงมังกรมุ่งสู่ฟ้า",
+    "name": "The Dragon Launch Pad Aiming for the Sky",
+    "effects": [
+      "[Opponent's Attack Step]: When your Life is reduced by an opposing Spirit's attack, destroy that attacking Spirit if it has 5000 BP or less.",
+      "[Your Attack Step]: When one of your Spirits with Charge destroys an opposing Spirit, destroy 1 opposing Nexus."
+    ]
+  },
+  "SD10-C001": {
+    "th": "ไลท์-เบลดรา",
+    "name": "Light-Bladra",
+    "effects": [
+      "Charge: Your [BP Destruction Effects] get an additional +1000 to their destruction range."
+    ]
+  },
+  "SD10-C002": {
+    "th": "กลอรี่-การ์ดเลอร์",
+    "name": "Glory-Guardler",
+    "effects": [
+      "(When Attacking): This Spirit gets BP +2000.",
+      "Charge: Your [BP Destruction Effects] get an additional +1000 to their destruction range."
+    ]
+  },
+  "SD10-U003": {
+    "th": "มิราจ-ไวเวิร์น",
+    "name": "Mirage-Wyvern",
+    "effects": [
+      "(When Attacking): Draw 1 card."
+    ]
+  },
+  "SD10-C004": {
+    "th": "มังกรไอน้ำ ซีสโมกเกอร์",
+    "name": "The Steam Dragon Seasmoker",
+    "effects": [
+      "(When Destroyed): Destroy 1 opposing Spirit with 4000 BP or less."
+    ]
+  },
+  "SD10-C005": {
+    "th": "บรอนซ์-เวิร์ม",
+    "name": "Bronze-Wurm",
+    "effects": [
+      "Charge: Your [BP Destruction Effects] get an additional +1000 to their destruction range."
+    ]
+  },
+  "SD10-C006": {
+    "th": "มง-โดซูน",
+    "name": "Mon-Dosoon",
+    "effects": []
+  },
+  "SD10-U007": {
+    "th": "มังกรเพลิงหมุน ไฟร์สตอร์ม",
+    "name": "The Fire Whirl Dragon Firestorm",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Spirit with 3000 BP or less."
+    ]
+  },
+  "SD10-C008": {
+    "th": "ดราก้อน-แอนนูลาร์",
+    "name": "Dragon-Annular",
+    "effects": [
+      "[Your Attack Step]: All your Spirits with Charge get BP +2000.",
+      "Charge: Your [BP Destruction Effects] get an additional +1000 to their destruction range."
+    ]
+  },
+  "SD10-U009": {
+    "th": "ซันพิลลาร์-ดราก้อน",
+    "name": "Sunpillar-Dragon",
+    "effects": [
+      "(When Summoned): Return 1 [Star Dragon] Spirit card/Brave card from your trash to your hand.",
+      "Charge: Your [BP Destruction Effects] get an additional +1000 to their destruction range."
+    ]
+  },
+  "SD10-M010": {
+    "th": "มังกรฟ้าคะนอง ซูเปอร์เซลล์-ดรากูน",
+    "name": "The Storm Dragon Supercell-Dragoon",
+    "effects": [
+      "(When Summoned): Destroy 2 opposing Spirits with 4000 BP or less.",
+      "(When Attacking): For each 1 of your Spirits with Charge, this Spirit gets BP +2000.",
+      "(When Attacking): You can target 1 opposing Spirit and attack it."
+    ]
+  },
+  "SD10-X01": {
+    "th": "มังกรเจิดจรัส ไชนิ่ง-ดราก้อน",
+    "name": "The Shining Dragon Shining-Dragon",
+    "effects": [
+      "(When Summoned): You can summon 1 red Brave card from your hand without paying its cost.",
+      "(When Attacking): Destroy 1 opposing Spirit with 5000 BP or less.",
+      "Charge: Your [BP Destruction Effects] get an additional +1000 to their destruction range."
+    ]
+  }
+}

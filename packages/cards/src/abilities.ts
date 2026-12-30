@@ -1887,7 +1887,7 @@ export type Step =
   /** โรลไมไม: นำคอร์ 1 เม็ดจากการ์ดต้นเหตุ (สปิริตที่ถูกทำลาย · ยังรออยู่) มาวางที่ไลฟ์เรา */
   | { do: 'subjectCoreToLife' }
   /** เอตัวล์: ทำลายสปิริตของคู่แข่งที่กำลังโจมตี (เมื่อตรงตัวกรอง) */
-  | { do: 'destroyAttacker'; filter?: CardFilter }
+  | { do: 'destroyAttacker'; filter?: CardFilter; /** SD10 แท่นยิงมังกร: BP ไม่เกิน N = [เอฟเฟกต์ทำลาย BP] (Charge เพิ่มขอบเขต Q24168) */ maxBp?: number }
   /** แกรนดิส: เลือกการ์ดสปิริตในแทรชเรา 1 ใบ แล้วทำเอฟเฟกต์ "เมื่อสปิริตนี้ถูกอัญเชิญ" 1 อย่างของใบนั้นเป็นเอฟเฟกต์ของการ์ดนี้ (cardId: engine ใช้ภายใน) */
   | { do: 'copyTrashSummonEffect'; excludeNames?: string[]; cardId?: string }
   /** ไอออน: แสดงการ์ดในมือเรา 1 ใบที่ตรงตัวกรองให้คู่แข่งเห็น (ตั้ง chosenId) แล้วทำ then */
@@ -2868,6 +2868,8 @@ type AbilityCore =
   | { kind: 'trashCoreLock'; source: number; levels: number[]; if?: Condition }
   /** BS21 ดีอารีน: แอทแท็คสเต็ปของคู่แข่ง สปิริตของคู่แข่งที่ตรงตัวกรองต้องโจมตีถ้าทำได้ (forcedAttackers) */
   | { kind: 'oppMustAttack'; source: number; levels: number[]; filter: CardFilter }
+  /** SD11 แบร์-โพลาร์: แอทแท็คสเต็ปของคู่แข่ง คู่แข่งต้องโจมตีอย่างน้อยเทิร์นละ 1 ครั้งถ้าทำได้ (ยังไม่มีการโจมตีในเทิร์นนี้ = จบแอทแท็คสเต็ปไม่ได้ขณะมีตัวที่โจมตีได้ · ไม่บังคับอัญเชิญ Q16597) */
+  | { kind: 'oppMustAttackOnce'; source: number; levels: number[] }
   /** BS21 ยาชิกานิด: Charge ของสปิริตคู่แข่งไม่ทำงาน (chargeBonus / bpDestroyBoostFor / millBoostFor) */
   | { kind: 'oppChargeOff'; source: number; levels: number[] }
   /** BS21 ดิสต์-ลักเซียน: เงื่อนไขรวมร่างของเบรฟคู่แข่งทั้งหมดกลายเป็น "คอสต์ตั้งแต่ cost" (braveFits · ตัวที่ไม่ผ่านถูกแยกออก: checkExcessBraves) */

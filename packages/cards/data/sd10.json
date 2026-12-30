@@ -1,0 +1,747 @@
+[
+  {
+    "cardNo": "SD10-C011",
+    "name": "ดัสต์เวิร์ล",
+    "type": "brave",
+    "cost": 3,
+    "colors": [
+      "red"
+    ],
+    "reduction": {
+      "red": 2
+    },
+    "symbols": {},
+    "family": [
+      "มังกรดวงดาว",
+      "มังกรจักรกล"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 1,
+        "bp": 3000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          1
+        ],
+        "text": "เมื่อเบรฟนี้ถูกอัญเชิญ: ทำลายเน็กซัสของคู่แข่ง 1 ใบ."
+      },
+      {
+        "text": "[รวมร่าง] เมื่อสปิริตนี้โจมตี: ทำลายสปิริต BP ไม่เกิน 3000 ของคู่แข่ง 1 ตัว.",
+        "granted": true
+      }
+    ],
+    "rarity": "C",
+    "braveCondition": {
+      "maxSpirits": 1,
+      "textIncludes": "Charge",
+      "bp": 3000
+    },
+    "set": "SD10"
+  },
+  {
+    "cardNo": "SD10-C014",
+    "name": "ทวินเฟลม",
+    "type": "magic",
+    "cost": 3,
+    "colors": [
+      "red"
+    ],
+    "reduction": {
+      "red": 1
+    },
+    "symbols": {},
+    "family": [],
+    "levels": [],
+    "burst": false,
+    "effects": [
+      {
+        "timing": "flash",
+        "text": "ทำลายสปิริต BP ไม่เกิน 2000 ของคู่แข่ง 2 ตัว."
+      }
+    ],
+    "rarity": "C",
+    "set": "SD10"
+  },
+  {
+    "cardNo": "SD10-U015",
+    "name": "ไฟร์วอลล์",
+    "type": "magic",
+    "cost": 4,
+    "colors": [
+      "red"
+    ],
+    "reduction": {
+      "red": 2,
+      "white": 1
+    },
+    "symbols": {},
+    "family": [],
+    "levels": [],
+    "burst": false,
+    "effects": [
+      {
+        "timing": "flash",
+        "text": "สามารถทำลายสปิริตสีแดงของเรา 1 ตัว, เพื่อให้เมื่อจบการต่อสู้นี้, จบแอทแท็คสเต็ป. เอฟเฟกต์นี้, ใช้ได้เฉพาะในแอทแท็คสเต็ปของคู่แข่ง."
+      }
+    ],
+    "rarity": "U",
+    "set": "SD10"
+  },
+  {
+    "cardNo": "SD10-R016",
+    "name": "ชาร์จดรอว์",
+    "type": "magic",
+    "cost": 5,
+    "colors": [
+      "red"
+    ],
+    "reduction": {
+      "red": 3
+    },
+    "symbols": {},
+    "family": [],
+    "levels": [],
+    "burst": false,
+    "effects": [
+      {
+        "timing": "main",
+        "text": "เราจั่วการ์ด 2 ใบ. หลังจากนั้น, เปิดใบบนสุดเด็คเรา 2 ใบ, นำการ์ดสปิริต/การ์ดเบรฟที่มี Charge ในนั้นทั้งหมดขึ้นมือ. การ์ดที่เหลือนำกลับไปไว้บนสุดเด็คโดยเรียงลำดับได้."
+      },
+      {
+        "timing": "flash",
+        "text": "ในเทิร์นนี้ สปิริต 1 ตัว BP+3000."
+      }
+    ],
+    "rarity": "R",
+    "set": "SD10"
+  },
+  {
+    "cardNo": "SD10-U012",
+    "name": "นครดาราแห่งแมกมาปะทุ",
+    "type": "nexus",
+    "cost": 3,
+    "colors": [
+      "red"
+    ],
+    "reduction": {
+      "red": 2
+    },
+    "symbols": {
+      "red": 1
+    },
+    "family": [],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 0
+      },
+      {
+        "level": 2,
+        "cores": 2
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          1,
+          2
+        ],
+        "text": "แอทแท็คสเต็ปของเรา: สปิริตเผ่า [มังกรดวงดาว] ของเราทั้งหมด BP+2000."
+      },
+      {
+        "levels": [
+          2
+        ],
+        "text": "แอทแท็คสเต็ปของผู้เล่นทุกคน: เมื่อทำลายสปิริตของคู่แข่งด้วยเอฟเฟกต์ของสปิริตเรา, เราจั่วการ์ด 1 ใบ."
+      }
+    ],
+    "rarity": "U",
+    "set": "SD10"
+  },
+  {
+    "cardNo": "SD10-U013",
+    "name": "แท่นยิงมังกรมุ่งสู่ฟ้า",
+    "type": "nexus",
+    "cost": 4,
+    "colors": [
+      "red"
+    ],
+    "reduction": {
+      "red": 3
+    },
+    "symbols": {
+      "red": 1
+    },
+    "family": [],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 0
+      },
+      {
+        "level": 2,
+        "cores": 1
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          1,
+          2
+        ],
+        "text": "แอทแท็คสเต็ปของคู่แข่ง: เมื่อไลฟ์เราลดลงจากการโจมตีของสปิริตคู่แข่ง, ทำลายสปิริตของคู่แข่งที่โจมตีนั้น ถ้ามี BP ไม่เกิน 5000."
+      },
+      {
+        "levels": [
+          2
+        ],
+        "text": "แอทแท็คสเต็ปของเรา: เมื่อสปิริตที่มี Charge ของเราทำลายสปิริตของคู่แข่ง, ทำลายเน็กซัสของคู่แข่ง 1 ใบ."
+      }
+    ],
+    "rarity": "U",
+    "set": "SD10"
+  },
+  {
+    "cardNo": "SD10-C001",
+    "name": "ไลท์-เบลดรา",
+    "type": "spirit",
+    "cost": 0,
+    "colors": [
+      "red"
+    ],
+    "reduction": {},
+    "symbols": {
+      "red": 1
+    },
+    "family": [
+      "มังกรดวงดาว"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 1,
+        "bp": 1000
+      },
+      {
+        "level": 2,
+        "cores": 3,
+        "bp": 2000
+      },
+      {
+        "level": 3,
+        "cores": 5,
+        "bp": 3000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          1,
+          2,
+          3
+        ],
+        "text": "Charge: [เอฟเฟกต์ทำลาย BP] ของเรา ขอบเขตเพิ่มขึ้น +1000"
+      }
+    ],
+    "rarity": "C",
+    "set": "SD10"
+  },
+  {
+    "cardNo": "SD10-C002",
+    "name": "กลอรี่-การ์ดเลอร์",
+    "type": "spirit",
+    "cost": 1,
+    "colors": [
+      "red"
+    ],
+    "reduction": {
+      "red": 1
+    },
+    "symbols": {
+      "red": 1
+    },
+    "family": [
+      "มังกรดวงดาว"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 1,
+        "bp": 1000
+      },
+      {
+        "level": 2,
+        "cores": 2,
+        "bp": 2000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          1,
+          2
+        ],
+        "text": "เมื่อสปิริตนี้โจมตี: สปิริตนี้ BP+2000."
+      },
+      {
+        "levels": [
+          2
+        ],
+        "text": "Charge: [เอฟเฟกต์ทำลาย BP] ของเรา ขอบเขตเพิ่มขึ้น +1000"
+      }
+    ],
+    "rarity": "C",
+    "set": "SD10"
+  },
+  {
+    "cardNo": "SD10-U003",
+    "name": "มิราจ-ไวเวิร์น",
+    "type": "spirit",
+    "cost": 2,
+    "colors": [
+      "red"
+    ],
+    "reduction": {
+      "red": 1
+    },
+    "symbols": {
+      "red": 1
+    },
+    "family": [
+      "มังกรดวงดาว"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 1,
+        "bp": 2000
+      },
+      {
+        "level": 2,
+        "cores": 2,
+        "bp": 3000
+      },
+      {
+        "level": 3,
+        "cores": 5,
+        "bp": 4000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          2,
+          3
+        ],
+        "text": "เมื่อสปิริตนี้โจมตี: เราจั่วการ์ด 1 ใบ."
+      }
+    ],
+    "rarity": "U",
+    "set": "SD10"
+  },
+  {
+    "cardNo": "SD10-C004",
+    "name": "มังกรไอน้ำ ซีสโมกเกอร์",
+    "type": "spirit",
+    "cost": 2,
+    "colors": [
+      "red"
+    ],
+    "reduction": {
+      "red": 2
+    },
+    "symbols": {
+      "red": 1
+    },
+    "family": [
+      "มังกรดวงดาว"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 1,
+        "bp": 1000
+      },
+      {
+        "level": 2,
+        "cores": 3,
+        "bp": 2000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          1,
+          2
+        ],
+        "text": "เมื่อสปิริตนี้ถูกทำลาย: ทำลายสปิริต BP ไม่เกิน 4000 ของคู่แข่ง 1 ตัว."
+      }
+    ],
+    "rarity": "C",
+    "set": "SD10"
+  },
+  {
+    "cardNo": "SD10-C005",
+    "name": "บรอนซ์-เวิร์ม",
+    "type": "spirit",
+    "cost": 3,
+    "colors": [
+      "red"
+    ],
+    "reduction": {
+      "red": 2
+    },
+    "symbols": {
+      "red": 1
+    },
+    "family": [
+      "มังกรดวงดาว"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 1,
+        "bp": 3000
+      },
+      {
+        "level": 2,
+        "cores": 3,
+        "bp": 5000
+      },
+      {
+        "level": 3,
+        "cores": 5,
+        "bp": 8000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          1,
+          2,
+          3
+        ],
+        "text": "Charge: [เอฟเฟกต์ทำลาย BP] ของเรา ขอบเขตเพิ่มขึ้น +1000"
+      }
+    ],
+    "rarity": "C",
+    "set": "SD10"
+  },
+  {
+    "cardNo": "SD10-C006",
+    "name": "มง-โดซูน",
+    "type": "spirit",
+    "cost": 3,
+    "colors": [
+      "red"
+    ],
+    "reduction": {
+      "red": 3
+    },
+    "symbols": {
+      "red": 1
+    },
+    "family": [
+      "มังกรดวงดาว"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 1,
+        "bp": 3000
+      },
+      {
+        "level": 2,
+        "cores": 2,
+        "bp": 5000
+      },
+      {
+        "level": 3,
+        "cores": 3,
+        "bp": 6000
+      }
+    ],
+    "burst": false,
+    "effects": [],
+    "rarity": "C",
+    "set": "SD10"
+  },
+  {
+    "cardNo": "SD10-U007",
+    "name": "มังกรเพลิงหมุน ไฟร์สตอร์ม",
+    "type": "spirit",
+    "cost": 4,
+    "colors": [
+      "red"
+    ],
+    "reduction": {
+      "red": 2
+    },
+    "symbols": {
+      "red": 1
+    },
+    "family": [
+      "มังกรดวงดาว"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 1,
+        "bp": 3000
+      },
+      {
+        "level": 2,
+        "cores": 3,
+        "bp": 5000
+      },
+      {
+        "level": 3,
+        "cores": 5,
+        "bp": 7000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          1,
+          2,
+          3
+        ],
+        "text": "เมื่อสปิริตนี้โจมตี: ทำลายสปิริต BP ไม่เกิน 3000 ของคู่แข่ง 1 ตัว."
+      }
+    ],
+    "rarity": "U",
+    "set": "SD10"
+  },
+  {
+    "cardNo": "SD10-C008",
+    "name": "ดราก้อน-แอนนูลาร์",
+    "type": "spirit",
+    "cost": 4,
+    "colors": [
+      "red"
+    ],
+    "reduction": {
+      "red": 2
+    },
+    "symbols": {
+      "red": 1
+    },
+    "family": [
+      "มังกรดวงดาว"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 1,
+        "bp": 3000
+      },
+      {
+        "level": 2,
+        "cores": 2,
+        "bp": 4000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          1,
+          2
+        ],
+        "text": "แอทแท็คสเต็ปของเรา: สปิริตที่มี Charge ของเราทั้งหมด BP+2000."
+      },
+      {
+        "levels": [
+          2
+        ],
+        "text": "Charge: [เอฟเฟกต์ทำลาย BP] ของเรา ขอบเขตเพิ่มขึ้น +1000"
+      }
+    ],
+    "rarity": "C",
+    "set": "SD10"
+  },
+  {
+    "cardNo": "SD10-U009",
+    "name": "ซันพิลลาร์-ดราก้อน",
+    "type": "spirit",
+    "cost": 4,
+    "colors": [
+      "red"
+    ],
+    "reduction": {
+      "red": 3
+    },
+    "symbols": {
+      "red": 1
+    },
+    "family": [
+      "มังกรดวงดาว"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 1,
+        "bp": 2000
+      },
+      {
+        "level": 2,
+        "cores": 3,
+        "bp": 5000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          1,
+          2
+        ],
+        "text": "เมื่อสปิริตนี้ถูกอัญเชิญ: นำการ์ดสปิริต/การ์ดเบรฟเผ่า [มังกรดวงดาว] ในแทรชเรา 1 ใบกลับขึ้นมือ."
+      },
+      {
+        "levels": [
+          2
+        ],
+        "text": "Charge: [เอฟเฟกต์ทำลาย BP] ของเรา ขอบเขตเพิ่มขึ้น +1000"
+      }
+    ],
+    "rarity": "U",
+    "set": "SD10"
+  },
+  {
+    "cardNo": "SD10-M010",
+    "name": "มังกรฟ้าคะนอง ซูเปอร์เซลล์-ดรากูน",
+    "type": "spirit",
+    "cost": 5,
+    "colors": [
+      "red"
+    ],
+    "reduction": {
+      "red": 2
+    },
+    "symbols": {
+      "red": 1
+    },
+    "family": [
+      "มังกรดวงดาว"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 1,
+        "bp": 4000
+      },
+      {
+        "level": 2,
+        "cores": 3,
+        "bp": 6000
+      },
+      {
+        "level": 3,
+        "cores": 5,
+        "bp": 7000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          1,
+          2,
+          3
+        ],
+        "text": "เมื่อสปิริตนี้ถูกอัญเชิญ: ทำลายสปิริต BP ไม่เกิน 4000 ของคู่แข่ง 2 ตัว."
+      },
+      {
+        "levels": [
+          2,
+          3
+        ],
+        "text": "เมื่อสปิริตนี้โจมตี: ต่อจำนวนสปิริตที่มี Charge ของเรา 1 ตัว, สปิริตนี้ BP+2000."
+      },
+      {
+        "levels": [
+          3
+        ],
+        "text": "เมื่อสปิริตนี้โจมตี: เลือกระบุสปิริตคู่แข่ง 1 ตัว, สามารถโจมตีไปที่สปิริตนั้นได้."
+      }
+    ],
+    "rarity": "M",
+    "set": "SD10"
+  },
+  {
+    "cardNo": "SD10-X01",
+    "name": "มังกรเจิดจรัส ไชนิ่ง-ดราก้อน",
+    "type": "spirit",
+    "cost": 6,
+    "colors": [
+      "red"
+    ],
+    "reduction": {
+      "red": 3
+    },
+    "symbols": {
+      "red": 1
+    },
+    "family": [
+      "มังกรดวงดาว"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "cores": 1,
+        "bp": 5000
+      },
+      {
+        "level": 2,
+        "cores": 3,
+        "bp": 8000
+      },
+      {
+        "level": 3,
+        "cores": 4,
+        "bp": 11000
+      }
+    ],
+    "burst": false,
+    "effects": [
+      {
+        "levels": [
+          1,
+          2,
+          3
+        ],
+        "text": "เมื่อสปิริตนี้ถูกอัญเชิญ: สามารถอัญเชิญการ์ดเบรฟสีแดงในมือเรา 1 ใบ โดยไม่จ่ายคอสต์."
+      },
+      {
+        "levels": [
+          2,
+          3
+        ],
+        "text": "เมื่อสปิริตนี้โจมตี: ทำลายสปิริต BP ไม่เกิน 5000 ของคู่แข่ง 1 ตัว."
+      },
+      {
+        "levels": [
+          3
+        ],
+        "text": "Charge: [เอฟเฟกต์ทำลาย BP] ของเรา ขอบเขตเพิ่มขึ้น +1000"
+      }
+    ],
+    "rarity": "X",
+    "set": "SD10"
+  }
+]

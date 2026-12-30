@@ -1040,7 +1040,7 @@ function queueDestroyTriggers(
     const byAccel = !!cause.effect && !!cur0?.started && !!cur0.accel && cur0.sourceId === cause.bySource;
     if (by !== owner && destroyedSpirit && cause.bySource && s.cards[cause.bySource]) {
       for (const id of [...s.players[by].field]) {
-        queueTriggers(ctx, id, 'oppDestroyed', batch, { subject: cause.bySource, subjectByEffect: !!cause.effect, victimSoul: hadSoul, subjectByAccel: byAccel });
+        queueTriggers(ctx, id, 'oppDestroyed', allyBatch, { subject: cause.bySource, subjectByEffect: !!cause.effect, victimSoul: hadSoul, subjectByAccel: byAccel });
       }
     }
   });
@@ -2225,6 +2225,22 @@ function recheckAttackLevel(ctx: Ctx, mid = false): boolean {
  * เจ้าของเลือกเบรฟที่จะแยกออก → ให้อยู่ต่อเป็นสปิริต (วางคอร์จากรีเสิร์ฟ) หรือลงแทรช
  * (กฎทางการ Q17922: 「このスピリットの持ち主が、2つあるうちどちらかのブレイヴを選んで分離させてください」 · ผู้เล่นรายงาน 86.3.1)
  */
+/** SD10 ดัสต์เวิร์ล: มีเบรฟที่ผู้รวมร่างไม่มีคีย์เวิร์ดตามเงื่อนไขรวมร่างแล้ว (ย้ายคอร์จนเลเวลลด = ต้องเข้า runQueue เพื่อแยกออก) */
+export function keywordBraveLost(ctx: Ctx): boolean {
+  const { s, db } = ctx;
+  return PLAYERS.some((p) =>
+    s.players[p].field.some((host) => {
+      const hc = s.cards[host]!;
+      if (hc.braves.length === 0) return false;
+      const hd = db.get(hc.cardNo);
+      return hc.braves.some((b) => {
+        const bd = db.get(s.cards[b]!.cardNo);
+        return !isImagine(bd) && !!bd.braveCondition?.textIncludes && !braveFits(bd, hd, { state: s, db, hostId: host, braveId: b });
+      });
+    }),
+  );
+}
+
 function checkExcessBraves(ctx: Ctx): void {
   const { s, db } = ctx;
   for (const p of PLAYERS) {
@@ -2247,6 +2263,18 @@ function checkExcessBraves(ctx: Ctx): void {
       const out = hc.braves.filter((b) => !isImagine(db.get(s.cards[b]!.cardNo)));
       if (out.length === 0) continue;
       emitStatic(ctx, nb);
+      enqueue(ctx, { controller: hc.owner, sourceId: host, steps: out.map((b) => ({ do: 'separateBraveId', braveId: b }) as Step), paidWithSoul: false, trashWhenDone: false, announce: false, excessBraveFor: host });
+    }
+    // SD10 ดัสต์เวิร์ล: ผู้รวมร่างไม่มีคีย์เวิร์ดตามเงื่อนไขรวมร่างแล้ว (เลเวลลด) = แยกเบรฟนั้นออก (Q21585)
+    for (const host of s.players[p].field) {
+      const hc = s.cards[host]!;
+      if (hc.braves.length === 0 || s.queue.some((q) => q.excessBraveFor === host)) continue;
+      const hd = db.get(hc.cardNo);
+      const out = hc.braves.filter((b) => {
+        const bd = db.get(s.cards[b]!.cardNo);
+        return !isImagine(bd) && !!bd.braveCondition?.textIncludes && !braveFits(bd, hd, { state: s, db, hostId: host, braveId: b });
+      });
+      if (out.length === 0) continue;
       enqueue(ctx, { controller: hc.owner, sourceId: host, steps: out.map((b) => ({ do: 'separateBraveId', braveId: b }) as Step), paidWithSoul: false, trashWhenDone: false, announce: false, excessBraveFor: host });
     }
     for (const host of s.players[p].field) {
@@ -6288,6 +6316,11 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const a = s.battle?.attackerId;
       if (!a || !s.cards[a] || s.cards[a]!.owner !== opp || !onField(ctx, a)) return;
       if (step.filter && !matchesFilter(s, db, a, step.filter)) return;
+      if (step.maxBp !== undefined) {
+        const boost = s.cards[self] ? bpDestroyBoostFor(s, db, self) : null;
+        if (currentBp(s, db, a) > step.maxBp + (boost?.amount ?? 0)) return;
+        if (boost && currentBp(s, db, a) > step.maxBp) for (const src of boost.src) emitStatic(ctx, src);
+      }
       if (!hits(a)) return;
       destroyRecorded(ctx, item, a, me, { bySource: item.sourceId, effect: true });
       return;

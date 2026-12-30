@@ -1,7 +1,7 @@
 import type { CardDatabase, CardDef, Step } from '@bs/cards';
 import { attackEffectTaxSource } from './rules';
 import { normalizeImagine, assertUsableCore, checkDepletion, checkLifeZero, destroy, flushDepleting, drawCard, emit, emitStatic, endGame, lifeDamageLeft, loseLife, newCore, payCost, pendBurst, setPhase, trashBannedBraves, type Ctx } from './ctx';
-import { destroyCard, enqueue, exhaustHostOnBraveSummon, guardedLifeLoss, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, holdExhaustForBlade, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue, handCapPending, handSnap } from './effects';
+import { destroyCard, enqueue, keywordBraveLost, exhaustHostOnBraveSummon, guardedLifeLoss, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, holdExhaustForBlade, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue, handCapPending, handSnap } from './effects';
 import { nextRandom, shuffle } from './rng';
 import { normalizeSeats } from './seats';
 import { burstSetDone } from './seats';
@@ -2958,7 +2958,7 @@ export function applyAction(state: GameState, input: Action, db: CardDatabase): 
     // งานค้าง (Brave ที่ผู้รวมร่างสูญสลายจากการย้าย Core, Burst ที่เงื่อนไขเกิด)
     // + trigger ที่จดไว้รอปลุกใน runQueue (รวมร่าง = วิหารบูชาจักรพรรดิเทพ / ทิ้งการ์ดในมือ): action ที่ไม่มีเอฟเฟกต์อื่นในคิว เช่น action brave
     //   นำเบรฟบนสนามมารวมร่าง เดิมไม่เข้า runQueue = trigger หายไป (ผู้เล่นรายงาน 86.9.2)
-    if (!ctx.s.choice && !ctx.s.winner && (ctx.s.queue.length > 0 || ctx.s.pendingBursts.length > 0 || handCapPending(ctx) || (ctx.braveds?.length ?? 0) > 0 || (ctx.discards?.size ?? 0) > 0)) runQueue(ctx);
+    if (!ctx.s.choice && !ctx.s.winner && (ctx.s.queue.length > 0 || ctx.s.pendingBursts.length > 0 || handCapPending(ctx) || keywordBraveLost(ctx) || (ctx.braveds?.length ?? 0) > 0 || (ctx.discards?.size ?? 0) > 0)) runQueue(ctx);
     selfDepleteGuard(ctx, action);
     coreGainExhaust(ctx);
     checkBattleParticipants(ctx);

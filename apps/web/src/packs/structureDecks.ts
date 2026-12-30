@@ -6,6 +6,56 @@
 export type StructureDeck = { id: string; title: string; entries: { cardNo: string; count: number; own?: true }[] };
 
 export const STRUCTURE_DECKS: StructureDeck[] = [
+  // SD10 ツルギデッキ【シャイニングチャージ】: การ์ดของกล่องล้วน 40 ใบ (X/M/เบรฟ/เน็กซัส 2 ใบ · C และ U บางใบลดเหลือ 2)
+  {
+    id: 'SD10',
+    title: 'SD10 · ไชนิ่งชาร์จ',
+    entries: [
+      { cardNo: 'SD10-C014', count: 2, own: true },
+      { cardNo: 'SD10-U015', count: 3, own: true },
+      { cardNo: 'SD10-R016', count: 3, own: true },
+      { cardNo: 'SD10-U012', count: 2, own: true },
+      { cardNo: 'SD10-U013', count: 2, own: true },
+      { cardNo: 'SD10-C011', count: 2, own: true },
+      { cardNo: 'SD10-X02', count: 2, own: true },
+      { cardNo: 'SD10-C001', count: 2, own: true },
+      { cardNo: 'SD10-C002', count: 2, own: true },
+      { cardNo: 'SD10-U003', count: 2, own: true },
+      { cardNo: 'SD10-C004', count: 2, own: true },
+      { cardNo: 'SD10-C005', count: 2, own: true },
+      { cardNo: 'SD10-C006', count: 2, own: true },
+      { cardNo: 'SD10-U007', count: 3, own: true },
+      { cardNo: 'SD10-C008', count: 2, own: true },
+      { cardNo: 'SD10-U009', count: 3, own: true },
+      { cardNo: 'SD10-M010', count: 2, own: true },
+      { cardNo: 'SD10-X01', count: 2, own: true },
+    ],
+  },
+  // SD11 白夜王ヤイバデッキ【ダークラッシュ】: การ์ดของกล่องล้วน 40 ใบ (หลักเดียวกับ SD10)
+  {
+    id: 'SD11',
+    title: 'SD11 · ดาร์กรัช',
+    entries: [
+      { cardNo: 'SD11-C014', count: 2, own: true },
+      { cardNo: 'SD11-U015', count: 3, own: true },
+      { cardNo: 'SD11-R016', count: 3, own: true },
+      { cardNo: 'SD11-U012', count: 2, own: true },
+      { cardNo: 'SD11-U013', count: 2, own: true },
+      { cardNo: 'SD11-C011', count: 2, own: true },
+      { cardNo: 'SD11-X02', count: 2, own: true },
+      { cardNo: 'SD11-C001', count: 2, own: true },
+      { cardNo: 'SD11-C002', count: 2, own: true },
+      { cardNo: 'SD11-C003', count: 2, own: true },
+      { cardNo: 'SD11-C004', count: 2, own: true },
+      { cardNo: 'SD11-C005', count: 2, own: true },
+      { cardNo: 'SD11-C006', count: 2, own: true },
+      { cardNo: 'SD11-U007', count: 3, own: true },
+      { cardNo: 'SD11-U008', count: 2, own: true },
+      { cardNo: 'SD11-U009', count: 3, own: true },
+      { cardNo: 'SD11-M010', count: 2, own: true },
+      { cardNo: 'SD11-X01', count: 2, own: true },
+    ],
+  },
   // SD17 新ツルギデッキ【ダークネスファング】: การ์ดของกล่องครบ 40 ใบพอดี (X/M/เบรฟ/เน็กซัส 2 ใบ · C และ U บางใบลดเหลือ 2) ไม่ต้องเติมจากชุดอื่น
   {
     id: 'SD17',
