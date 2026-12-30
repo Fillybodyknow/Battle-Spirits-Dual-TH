@@ -118,6 +118,8 @@ import sd35 from '../data/sd35.json';
 import { SD35_SCRIPTS } from '../data/sd35-scripts';
 import sd36 from '../data/sd36.json';
 import sd17 from '../data/sd17.json';
+import pr02 from '../data/pr02.json';
+import { PR02_SCRIPTS } from '../data/pr02-scripts';
 import sd13 from '../data/sd13.json';
 import { SD13_SCRIPTS } from '../data/sd13-scripts';
 import sd14 from '../data/sd14.json';
@@ -262,6 +264,7 @@ export function loadAllCards(): CardDatabase {
     ...loadSD35Cards().all(),
     ...loadSD36Cards().all(),
     ...loadSD17Cards().all(),
+    ...loadPR02Cards().all(),
     ...loadSD13Cards().all(),
     ...loadSD14Cards().all(),
     ...loadSD15Cards().all(),
@@ -517,6 +520,11 @@ export function loadSD15Cards(): CardDatabase {
 /** การ์ดชุด SD16 (属性開眼デッキ · ภาค Sword Eyes) */
 export function loadSD16Cards(): CardDatabase {
   return createCardDatabase(attachScripts(sd16, SD16_SCRIPTS));
+}
+
+/** การ์ดชุด PR02 (โปรโมภาค Sword Eyes: LM13 / PX13 …) */
+export function loadPR02Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(pr02, PR02_SCRIPTS));
 }
 
 export function loadSD36Cards(): CardDatabase {

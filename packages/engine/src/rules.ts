@@ -501,9 +501,29 @@ export function lifeImmuneLowCostSource(state: GameState, db: CardDatabase, atta
     if (ab.maxCost !== undefined && fieldCost(state, db, attackerId) > ab.maxCost) continue;
     if (ab.maxBp !== undefined && currentBp(state, db, attackerId) > ab.maxBp) continue;
     if (ab.filter && !matchesFilter(state, db, attackerId, ab.filter)) continue;
+    if (ab.unblockableOnly && !hasUnblockableEffect(state, db, attackerId)) continue;
     return src;
   }
   return null;
+}
+
+/** PX13 เนปจูน-ไคชิน: ผู้โจมตีมีเอฟเฟกต์ "ไม่ถูกป้องกัน" (ข้อความของตัวเองที่เลเวลตอนนี้ / เบรฟที่รวมร่าง / ได้รับจากการ์ดอื่น / กำลังมีผลในการต่อสู้หรือเทิร์นนี้) */
+export function hasUnblockableEffect(state: GameState, db: CardDatabase, cardId: string): boolean {
+  const card = state.cards[cardId];
+  if (!card) return false;
+  const W = 'ไม่ถูกป้องกัน';
+  const def = db.get(card.cardNo);
+  if (textHas(textDefAtLevel(state, db, cardId, def, true), W) || grantedText(state, db, cardId, W)) return true;
+  if (card.braves.some((b) => (db.get(state.cards[b]!.cardNo).effects as { text?: string }[]).some((e) => (e.text ?? '').includes(W)))) return true;
+  if (state.battle?.attackerId === cardId && state.battle.unblockable) return true;
+  return (state.unblockableTurn ?? []).some((u) => u.cardId === cardId && u.turn === state.turn);
+}
+
+/** PX13 ไบ-เรอัน: การ์ดสปิริตใบนี้อัญเชิญโดยไม่จ่ายคอสต์ด้วยเอฟเฟกต์ไม่ได้ (ต้นเหตุ) */
+export function freeSummonBanSource(state: GameState, db: CardDatabase, cardId: string): StaticSource | null {
+  const card = state.cards[cardId];
+  if (!card || db.get(card.cardNo).type !== 'spirit') return null;
+  return staticSources(state, db, ['p1', 'p2'], 'noFreeSpiritSummon')[0] ?? null;
 }
 
 /** BS04 No.1 นอร์ธซีโรด: การ์ดของผู้ป้องกันที่ทำให้ไลฟ์ไม่ได้รับความเสียหายจากการโจมตีของการ์ดนี้ */

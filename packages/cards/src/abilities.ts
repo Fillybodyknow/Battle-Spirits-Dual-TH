@@ -2880,6 +2880,12 @@ type AbilityCore =
   | { kind: 'oppMustAttack'; source: number; levels: number[]; filter: CardFilter }
   /** SD11 แบร์-โพลาร์: แอทแท็คสเต็ปของคู่แข่ง คู่แข่งต้องโจมตีอย่างน้อยเทิร์นละ 1 ครั้งถ้าทำได้ (ยังไม่มีการโจมตีในเทิร์นนี้ = จบแอทแท็คสเต็ปไม่ได้ขณะมีตัวที่โจมตีได้ · ไม่บังคับอัญเชิญ Q16597) */
   | { kind: 'oppMustAttackOnce'; source: number; levels: number[] }
+  /** PX13 (5 ใบ): จะถูกนำกลับขึ้นมือ/เด็คโดยเอฟเฟกต์ของคู่แข่ง = คงอยู่บนฟิลด์ในรูปแบบฟื้นสภาพ (ไม่ใช่การฟื้นสภาพ Q18477 · ใน returnCard) */
+  | { kind: 'stayOnReturn'; source: number; levels: number[] }
+  /** PX13 ไบ-เรอัน: ผู้เล่นทุกคนอัญเชิญการ์ดสปิริตโดยไม่จ่ายคอสต์ด้วยเอฟเฟกต์ไม่ได้ (รวมเบิร์สที่อัญเชิญตัวเอง Q18487 · Quick / Immortality จ่ายคอสต์ = ได้ Q18489) */
+  | { kind: 'noFreeSpiritSummon'; source: number; levels: number[] }
+  /** PX13 คัทลียา: เอฟเฟกต์ "เมื่อสปิริตนี้โจมตี" ของสปิริตทั้งหมดไม่ทำงาน (รวมโจมตีขณะรวมร่าง / โจมตี-ป้องกันตอนโจมตี Q18483 · เอฟเฟกต์ป้องกันที่ทำงานตอนโจมตียังได้ Q18485 · ตัวที่ไม่รับผลเอฟเฟกต์ของการ์ดนี้ไม่โดน Q18482) */
+  | { kind: 'noAttackTriggers'; source: number; levels: number[] }
   /** SD14 ทารันไซเดอร์: เมื่อจะนำคอร์จากวอยด์มาวางบนการ์ดนี้ จำนวน +amount (addVoidCores) */
   | { kind: 'voidGainPlus'; source: number; levels: number[]; amount: number }
   /** BS21 ยาชิกานิด: Charge ของสปิริตคู่แข่งไม่ทำงาน (chargeBonus / bpDestroyBoostFor / millBoostFor) */
@@ -3442,7 +3448,7 @@ type AbilityCore =
   /** คิงรู: "เมื่อสปิริต BP ไม่เกิน maxBp ถูกทำลาย ผู้เล่นทุกคนสั่งใช้เบิร์ส 'หลังจากสปิริตของเราถูกทำลายโดยคู่แข่ง' ไม่ได้" */
   | { kind: 'destroyBurstBan'; source: number; levels: number[]; maxBp: number }
   /** เอคลิปส์ ดราก้อน: แอทแท็คสเต็ปของผู้เล่นทุกคน การโจมตีของสปิริตคอสต์ไม่เกิน maxCost ไลฟ์ของผู้เล่นทุกคนไม่ลดลง */
-  | { kind: 'lifeImmuneLowCost'; source: number; levels: number[]; /** BS23 ชาร์ล: เฉพาะไลฟ์ของเจ้าของการ์ดนี้ */ ownOnly?: true; if?: Condition; maxCost?: number; /** BS19 ถ้ำน้ำแข็งของสมิง: ผู้โจมตี BP ไม่เกินค่านี้ */ maxBp?: number; /** BS24 โมโมเอล: สปิริตที่ตรงตัวกรอง (เช่น มี Rush) */ filter?: CardFilter }
+  | { kind: 'lifeImmuneLowCost'; source: number; levels: number[]; /** PX13 เนปจูน-ไคชิน: เฉพาะผู้โจมตีที่มีเอฟเฟกต์ "ไม่ถูกป้องกัน" (ของตัวเอง / ที่เบรฟหรือการ์ดอื่นให้ / ที่กำลังมีผล Q18478–18480) */ unblockableOnly?: true; /** BS23 ชาร์ล: เฉพาะไลฟ์ของเจ้าของการ์ดนี้ */ ownOnly?: true; if?: Condition; maxCost?: number; /** BS19 ถ้ำน้ำแข็งของสมิง: ผู้โจมตี BP ไม่เกินค่านี้ */ maxBp?: number; /** BS24 โมโมเอล: สปิริตที่ตรงตัวกรอง (เช่น มี Rush) */ filter?: CardFilter }
   /**
    * คิงฟอร์เทรส: สปิริตของเราที่ตรงตัวกรอง เมื่อจะสูญสลายโดยเอฟเฟกต์ที่ไม่ใช่ของอัลติเมทของคู่แข่ง
    * นำคอร์จากรีเสิร์ฟมาวางให้ถึง Lv1 แล้วอยู่ต่อในรูปแบบฟื้นสภาพ (ทำเองเมื่อรีเสิร์ฟพอ)

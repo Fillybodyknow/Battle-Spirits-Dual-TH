@@ -1,0 +1,73 @@
+{
+  "LM13-P01": {
+    "th": "ดาบศักดิ์สิทธิ์แห่งแสงและความมืด ไชนิ่ง-ออฟ-ดาร์ก",
+    "name": "The Holy Sword of Light and Darkness Shining-of-Dark",
+    "effects": [
+      "Charge: Your [BP Destruction Effects] get an additional +1000 to their destruction range.",
+      "[Braved] (When Attacking): Destroy 1 opposing Spirit with 5000 BP or less. After this effect resolves, you can target 1 opposing Spirit and attack it."
+    ]
+  },
+  "LM13-P02": {
+    "th": "ดาบอาถรรพ์แห่งสายลม อุสึบะ-ฮายาเตะ",
+    "name": "The Gale Cursed Blade Usuba-Hayate",
+    "effects": [
+      "Flash Quick: This Brave card in your hand can be summoned using only cores from your Reserve to pay its summon cost and set its LV.",
+      "(When this Brave is Summoned): Exhaust 1 opposing Spirit.",
+      "[Braved] Charge: Your [Effects that Exhaust Opposing Spirits]: The number of Spirits exhausted +1."
+    ]
+  },
+  "LM13-P03": {
+    "th": "ดาบแสงแห่งรัตติกาลสีขาว มิดไนท์-โซลาร์",
+    "name": "The White Night Light Sword Midnight-Solar",
+    "effects": [
+      "Charge: Your [Effects that Refresh Spirits]: The number of Spirits refreshed +1.",
+      "[Braved] This Spirit's Rush activates ignoring its condition.",
+      "[Braved] (When Attacking/Blocking): Refresh 1 of your Spirits that is not Braved."
+    ]
+  },
+  "PX13-P01": {
+    "th": "สมิงศักดิ์สิทธิ์เพลิง อิกนิส-ทีเกอร์",
+    "name": "The Flame Holy Beast Ignis-Tiger",
+    "effects": [
+      "[Either Main Step]: Neither player can gain cores from the Void.",
+      "When this Spirit would be returned to the hand or deck by an opposing effect, it stays on the field refreshed.",
+      "(When Attacking): Destroy 2 opposing Spirits with 3000 BP or less."
+    ]
+  },
+  "PX13-P02": {
+    "th": "เทพนักรบเขา เนปจูน-ไคชิน",
+    "name": "The Horned War God Neptune-Kaishin",
+    "effects": [
+      "[Either Attack Step]: Neither player's Life is reduced by attacks from Spirits that have a \"cannot be blocked\" effect.",
+      "When this Spirit would be returned to the hand or deck by an opposing effect, it stays on the field refreshed.",
+      "(When Attacking): Exhaust 1 opposing Spirit with 10000 BP or less."
+    ]
+  },
+  "PX13-P03": {
+    "th": "ราชินีแห่งบุปผา คัทลียา",
+    "name": "The Flower Queen Cattleya",
+    "effects": [
+      "The (When Attacking) effects of all Spirits do not activate.",
+      "When this Spirit would be returned to the hand or deck by an opposing effect, it stays on the field refreshed.",
+      "(When Attacking/Blocking): This turn, 1 opposing Spirit gets BP -3000."
+    ]
+  },
+  "PX13-P04": {
+    "th": "ดยุกหมาป่าเงิน ไบ-เรอัน",
+    "name": "The Silver Wolf Duke Bai-Lean",
+    "effects": [
+      "Neither player can summon Spirits without paying their cost through effects/Burst effects.",
+      "When this Spirit would be returned to the hand or deck by an opposing effect, it stays on the field refreshed.",
+      "(When Attacking): Destroy 1 opposing Spirit with cost 4 or less."
+    ]
+  },
+  "PX13-P05": {
+    "th": "จักรพรรดิยมโลก ฮาเดอุส",
+    "name": "The Underworld Emperor Hadeus",
+    "effects": [
+      "[Either Attack Step]: All Spirits of both players cannot refresh.",
+      "When this Spirit would be returned to the hand or deck by an opposing effect, it stays on the field refreshed.",
+      "(When Attacking): Destroy 1 exhausted opposing Spirit."
+    ]
+  }
+}

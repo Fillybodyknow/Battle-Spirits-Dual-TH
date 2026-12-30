@@ -42,6 +42,7 @@ import { waitingOf, grantedForHost, grantSources, isImagine, imagineOptions, gai
   burstBlocked,
   cardLevel,
   effectsNegated,
+  freeSummonBanSource,
   handCards,
   trashImmune,
   trashLockSource,
@@ -334,6 +335,10 @@ export function queueTriggers(
   const { s, db } = ctx;
   // BS20 ปากมหึมาของเจ้าสมุทร: ยังไม่จ่ายคอร์ = เอฟเฟกต์ [เมื่อสปิริตนี้โจมตี] ของผู้โจมตีไม่ทำงาน
   if (on === 'attack' && s.battle?.attackEffectsOff && s.battle.attackerId === cardId) return;
+  // PX13 คัทลียา: เอฟเฟกต์ "เมื่อสปิริตนี้โจมตี" ของสปิริตทั้งหมดไม่ทำงาน (ตัวที่ไม่รับผลเอฟเฟกต์ของการ์ดนั้นไม่โดน)
+  const noAtkSrc = on === 'attack' && s.cards[cardId] && ['spirit', 'brave'].includes(db.get(s.cards[cardId]!.cardNo).type) ? staticSources(s, db, PLAYERS, 'noAttackTriggers').find((x) => s.cards[x.cardId]!.owner === s.cards[cardId]!.owner || !effectBlocked(s, db, x.cardId, cardId)) : undefined;
+  const noAtk = !!noAtkSrc;
+  if (noAtkSrc && db.get(s.cards[cardId]!.cardNo).abilities.some((a) => a.kind === 'trigger' && (Array.isArray(a.on) ? a.on : [a.on]).includes('attack'))) emitStatic(ctx, noAtkSrc);
   const card = s.cards[cardId]!;
   const def = db.get(card.cardNo);
   const inHand = ownerZones(s, cardId).hand.includes(cardId);
@@ -420,7 +425,7 @@ export function queueTriggers(
         ? on === 'attack'
         : shift && on === 'block'
           ? false
-          : ons.includes(on) || (shift && on === 'attack' && ons.includes('block')) || alsoBlock || bravedOnBlock;
+          : (ons.includes(on) && !(on === 'attack' && noAtk)) || (shift && on === 'attack' && ons.includes('block')) || alsoBlock || bravedOnBlock;
       if (!ok) continue;
     }
     // เบรฟที่รวมร่างทันทีไม่ใช่สปิริต: ปลุกเฉพาะความสามารถที่เขียน "เบรฟ…ถูกอัญเชิญ" (BS25 แอคทีออน · ผู้เล่นรายงาน 86.7.3)
@@ -1532,6 +1537,16 @@ function returnCard(ctx: Ctx, cardId: string, to: 'hand' | 'deckTop' | 'deckBott
     const lock = fieldRuleSource(s, db, 'noHandGain');
     if (lock) {
       emitStatic(ctx, lock);
+      return;
+    }
+  }
+  // PX13 (5 ใบ): จะกลับขึ้นมือ/เด็คโดยเอฟเฟกต์ของคู่แข่ง = คงอยู่บนฟิลด์ในรูปแบบฟื้นสภาพ
+  if (byOppEffect && s.players[s.cards[cardId]!.owner].field.includes(cardId) && !effectsNegated(s, db, cardId)) {
+    const lv = cardLevel(s, db, cardId);
+    const stay = db.get(s.cards[cardId]!.cardNo).abilities.find((a) => a.kind === 'stayOnReturn' && a.levels.includes(lv));
+    if (stay) {
+      s.cards[cardId]!.state = 'refresh';
+      emitStatic(ctx, { cardId, source: stay.source });
       return;
     }
   }
@@ -3170,7 +3185,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
   /** อัลติเมทที่อัญเชิญด้วยเอฟเฟกต์ต้องผ่านเงื่อนไขอัญเชิญ เว้นแต่เอฟเฟกต์ระบุว่าไม่สนเงื่อนไข (เจ้าของโปรเจกต์กำหนด) */
   // การห้ามอัญเชิญ (summonBans / โคโตเนะ) ใช้กับทุกการอัญเชิญ รวม "โดยไม่สนเงื่อนไขอัญเชิญ"
   const conditionOk = (id: string, ignore?: boolean) => !effectSummonBanned(s, db, id) && (ignore || effectSummonConditionOk(s, db, id, !!item.isBurst));
-  const freeSummonOk = (id: string, ignore?: boolean) => !db.get(s.cards[id]!.cardNo).abilities.some((a) => a.kind === 'minSummonPay') && conditionOk(id, ignore);
+  const freeSummonOk = (id: string, ignore?: boolean) => !db.get(s.cards[id]!.cardNo).abilities.some((a) => a.kind === 'minSummonPay') && !freeSummonBanSource(s, db, id) && conditionOk(id, ignore);
   /**
    * Dispersion: เมจิคของเราที่เล็งเป้าการ์ดคู่แข่ง 1 ตัว ระหว่างที่ไรกะโจมตี/ป้องกัน = เล็งได้ N ตัว
    * คืน true ถ้าขยายแล้ว (step ใหม่เข้าคิวแทน)
@@ -4706,7 +4721,10 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       }
       // BS12 ทรูธ-อีเด็น: อัญเชิญไม่ได้ถ้าไม่จ่ายคอสต์อย่างน้อย N (การอัญเชิญด้วยเอฟเฟกต์ทั้งหมดไม่จ่ายคอสต์) → การ์ดอยู่ที่เดิม
       // อัลติเมทไม่ผ่านเงื่อนไขอัญเชิญ (เช่น เบิร์สของเซเบอร์ "อัญเชิญไม่จ่ายคอสต์การ์ดอัลติเมทนี้" ตอนไม่มีสปิริตสีแดง) → อัญเชิญไม่ได้ การ์ดอยู่ที่เดิม
-      if (!step.noSummon && (def.abilities.some((a) => a.kind === 'minSummonPay') || !conditionOk(step.cardId, step.ignoreCondition))) {
+      // PX13 ไบ-เรอัน: อัญเชิญสปิริตโดยไม่จ่ายคอสต์ด้วยเอฟเฟกต์ไม่ได้ (การ์ดยังไม่อยู่บนสนาม = การอัญเชิญ ไม่ใช่การวางคอร์ของตัวที่อยู่แล้ว)
+      const freeBan = !step.noSummon && !step.paidOriginal && !onField(ctx, step.cardId) ? freeSummonBanSource(s, db, step.cardId) : null;
+      if (freeBan) emitStatic(ctx, freeBan);
+      if (!step.noSummon && (!!freeBan || def.abilities.some((a) => a.kind === 'minSummonPay') || !conditionOk(step.cardId, step.ignoreCondition))) {
         if (step.cardId === item.sourceId && !inAnyZone(ctx, me, step.cardId)) item.trashWhenDone = true;
         return;
       }
@@ -11034,6 +11052,7 @@ function multiSummon(ctx: Ctx, player: PlayerId, choice: Extract<PendingChoice, 
     const def = db.get(s.cards[pk.cardId]!.cardNo);
     const tax = effectSummonTax(s, db, pk.cardId).cost;
     if (tax > 0) taxOf.set(pk.cardId, tax);
+    if (freeSummonBanSource(s, ctx.db, pk.cardId)) fail('INVALID_PICK', `${def.name} อัญเชิญไม่จ่ายคอสต์ไม่ได้`);
     if (def.abilities.some((a) => a.kind === 'minSummonPay')) fail('INVALID_PICK', `${def.name} อัญเชิญไม่จ่ายคอสต์ไม่ได้`);
     const ignoreCond = (choice.step as { ignoreCondition?: true } | undefined)?.ignoreCondition;
     if (effectSummonBanned(s, db, pk.cardId)) fail('SUMMON_BANNED', `ในเทิร์นนี้อัญเชิญ ${def.name} ไม่ได้ (เอฟเฟกต์ของคู่แข่ง)`);
