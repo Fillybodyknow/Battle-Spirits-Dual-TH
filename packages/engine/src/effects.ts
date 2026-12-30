@@ -3185,7 +3185,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
   /** อัลติเมทที่อัญเชิญด้วยเอฟเฟกต์ต้องผ่านเงื่อนไขอัญเชิญ เว้นแต่เอฟเฟกต์ระบุว่าไม่สนเงื่อนไข (เจ้าของโปรเจกต์กำหนด) */
   // การห้ามอัญเชิญ (summonBans / โคโตเนะ) ใช้กับทุกการอัญเชิญ รวม "โดยไม่สนเงื่อนไขอัญเชิญ"
   const conditionOk = (id: string, ignore?: boolean) => !effectSummonBanned(s, db, id) && (ignore || effectSummonConditionOk(s, db, id, !!item.isBurst));
-  const freeSummonOk = (id: string, ignore?: boolean) => !db.get(s.cards[id]!.cardNo).abilities.some((a) => a.kind === 'minSummonPay') && !freeSummonBanSource(s, db, id) && conditionOk(id, ignore);
+  const freeSummonOk = (id: string, ignore?: boolean) => !db.get(s.cards[id]!.cardNo).abilities.some((a) => a.kind === 'minSummonPay' || a.kind === 'summonDiscardCost') && !freeSummonBanSource(s, db, id) && conditionOk(id, ignore);
   /**
    * Dispersion: เมจิคของเราที่เล็งเป้าการ์ดคู่แข่ง 1 ตัว ระหว่างที่ไรกะโจมตี/ป้องกัน = เล็งได้ N ตัว
    * คืน true ถ้าขยายแล้ว (step ใหม่เข้าคิวแทน)
@@ -5518,7 +5518,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         if (!id) return false;
         const d = db.get(s.cards[id]!.cardNo);
         const b = d.abilities.find((x) => x.kind === 'burst');
-        return !!b && b.kind === 'burst' && (!!b.soul || !!step.anyBurst) && !(step.color && !d.colors.includes(step.color)) && !(step.colors && !step.colors.some((c) => d.colors.includes(c)));
+        return !!b && b.kind === 'burst' && (!!b.soul || !!step.anyBurst) && !(step.color && !d.colors.includes(step.color)) && !(step.colors && !step.colors.some((c) => d.colors.includes(c))) && !(step.maxCost !== undefined && d.cost > step.maxCost);
       };
       // 2VS2: สั่งใช้เบิร์สของเพื่อนร่วมทีมได้ (เจ้าของโปรเจกต์กำหนด) · ใช้ได้ทั้งสองใบ = เลือก
       if (step.burstSeat === undefined && s.players[me].partner) {
@@ -6833,11 +6833,20 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
           ? braveHostsFor(ctx, me, braveId).filter((id) => id === self)
           : braveHostsFor(ctx, me, braveId).filter((id) => {
               const t = db.get(s.cards[id]!.cardNo).type;
-              return (t === 'spirit' ? spiritLike(id) : t === 'ultimate' && !!step.host.types?.includes('ultimate')) && matchesFilter(s, db, id, step.host);
+              return (!step.onlyHost || id === step.onlyHost) && (t === 'spirit' ? spiritLike(id) : t === 'ultimate' && !!step.host.types?.includes('ultimate')) && matchesFilter(s, db, id, step.host);
             });
+      // X13 ซอร์ดเดสทินี: เลือกสปิริตที่กำลังต่อสู้ก่อน (ตัวนั้นรวมร่างได้เพิ่ม 1 ใบในการต่อสู้นี้)
+      if (step.battleHost && !step.onlyHost) {
+        const b = s.battle;
+        if (!b) return;
+        const fighting = s.players[me].field.filter((id) => (b.attackerId === id || b.blockers.includes(id)) && spiritLike(id) && matchesFilter(s, db, id, step.host));
+        if (fighting.length === 0 || !handCards(s, me).some((id) => db.get(s.cards[id]!.cardNo).type === 'brave' && matchesFilter(s, db, id, step.filter))) return;
+        ask(ctx, item, { kind: 'card', prompt: 'เลือกสปิริตของเราที่กำลังต่อสู้: รวมร่างกับเบรฟได้เพิ่มอีก 1 ใบ', candidates: fighting, step });
+        return;
+      }
       if (step.braveId && step.hostId) {
         if (!s.players[me].hand.includes(step.braveId) || !hostsFor(step.braveId).includes(step.hostId)) return;
-        braveOntoDirect(ctx, item, me, step.braveId, step.hostId, step.then);
+        braveOntoDirect(ctx, item, me, step.braveId, step.hostId, step.then, step);
         return;
       }
       if (!step.braveId) {
@@ -8068,7 +8077,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       return;
 
     case 'reserveToLife': {
-      const p = s.players[me];
+      const p = s.players[step.opponent ? opp : me];
       // กติกา 07 ข้อ 5: โซลคอร์จะไม่ถูกนำไปวางที่ไลฟ์
       const normals = p.reserve.filter((c) => !s.cores[c]!.isSoul);
       const n = Math.min(step.count, normals.length);
@@ -8076,7 +8085,24 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const pick = normals.slice(0, n);
       for (const id of pick) removeFrom(p.reserve, id);
       p.life.push(...pick);
-      emit(ctx, { type: 'lifeGained', player: me, amount: n });
+      emit(ctx, { type: 'lifeGained', player: step.opponent ? opp : me, amount: n });
+      return;
+    }
+
+    case 'exhaustOwnForBp': {
+      const candidates = s.players[me].field.filter((id) => id !== self && spiritLike(id) && s.cards[id]!.state === 'refresh' && matchesFilter(s, db, id, step.filter));
+      if (candidates.length === 0 || !onField(ctx, self)) return;
+      ask(ctx, item, { kind: 'card', prompt: 'เลือกสปิริตของเราที่จะเสื่อมสภาพ: สปิริตนี้ BP+ เท่า BP ของตัวนั้น', candidates, step });
+      return;
+    }
+
+    case 'returnOwnForBurst': {
+      const burstId = s.players[me].burst;
+      if (!burstId) return;
+      const bd = db.get(s.cards[burstId]!.cardNo);
+      const candidates = s.players[me].field.filter((id) => spiritLike(id) && fieldCost(s, db, id) >= bd.cost && cardColors(s, db, id).some((c) => bd.colors.includes(c)));
+      if (candidates.length === 0) return;
+      ask(ctx, item, { kind: 'card', prompt: 'เลือกสปิริตของเราที่จะนำกลับไปไว้ใต้สุดเด็ค: สั่งใช้เบิร์สของเรา', candidates, step });
       return;
     }
 
@@ -8577,7 +8603,9 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       for (const id of s.players[opp].field) {
         const okType = (step.nexus && db.get(s.cards[id]!.cardNo).type === 'nexus') || (step.filter ? isSpiritCard(s, db, id) && matchesFilter(s, db, id, step.filter) : spiritLike(id));
         if (!okType || s.cards[id]!.cores.length === 0 || !hits(id)) continue;
-        steps.push({ do: 'coresOff', cardId: id, n: step.count ?? 1, to: step.to ?? 'reserve', byOpponent: true });
+        const n = step.downTo !== undefined ? s.cards[id]!.cores.length - step.downTo : (step.count ?? 1);
+        if (n <= 0) continue;
+        steps.push({ do: 'coresOff', cardId: id, n, to: step.to ?? 'reserve', byOpponent: true });
       }
       item.steps.unshift(...steps);
       return;
@@ -10707,6 +10735,26 @@ function destroyOwnBraveNow(ctx: Ctx, braveId: string, hostId: string): void {
   emit(ctx, { type: 'destroyed', cardId: braveId, bySource: s.queue[0]?.sourceId ?? braveId });
 }
 
+/** X13 ซอร์ดเดสทินี: จบการต่อสู้ = เบรฟที่อัญเชิญด้วยเอฟเฟกต์นั้นถูกทำลาย (เบรฟที่ถูกทำลายไม่ได้ = อยู่ต่อ แล้วเบรฟเกินจำนวนถูกแยกตามปกติ Q26785 / Q26786) */
+export function destroyTempBraves(ctx: Ctx): void {
+  const { s, db } = ctx;
+  const list = s.battle?.tempBraves ?? [];
+  if (s.battle) {
+    delete s.battle.tempBraves;
+    delete s.battle.extraBraveSlots;
+  }
+  for (const b of list) {
+    const host = braveHostOf(s, b);
+    if (!host || !s.cards[b]) continue;
+    const owner = s.cards[host]!.owner;
+    const keep = staticSources(s, db, [owner], 'bravesIndestructible').some((x) => {
+      const a = db.get(s.cards[x.cardId]!.cardNo).abilities.find((y) => y.kind === 'bravesIndestructible' && y.source === x.source);
+      return a?.kind === 'bravesIndestructible' && conditionHolds(s, x.cardId, a.if, false, false, db);
+    });
+    if (!keep) destroyOwnBraveNow(ctx, b, host);
+  }
+}
+
 /** BS22: จำนวนใบของ Bunshin ที่การ์ดนี้มีตอนนี้ (บรรทัด Bunshin ที่เลเวลนี้ใช้ได้ · 0 = ไม่มี) */
 function bunshinMaxOf(ctx: Ctx, cardId: string): number {
   const { s, db } = ctx;
@@ -10877,7 +10925,7 @@ export function exhaustHostOnBraveSummon(ctx: Ctx, braveId: string, hostId: stri
  * อัญเชิญการ์ดเบรฟจากมือโดยรวมร่างกับ hostId โดยตรง (ไม่วางคอร์) · "เมื่อเบรฟนี้ถูกอัญเชิญ" ทำงานตามปกติ (กติกา 04)
  * then = ทำต่อในเอฟเฟกต์นี้ (chosenId = ผู้รวมร่าง)
  */
-function braveOntoDirect(ctx: Ctx, item: QueuedEffect, player: PlayerId, braveId: string, hostId: string, then?: Step[]): void {
+function braveOntoDirect(ctx: Ctx, item: QueuedEffect, player: PlayerId, braveId: string, hostId: string, then?: Step[], opts: { noTriggers?: boolean; tempBattle?: boolean } = {}): void {
   const { s } = ctx;
   const from = detach(ctx, player, braveId);
   const host = s.cards[hostId]!;
@@ -10889,7 +10937,8 @@ function braveOntoDirect(ctx: Ctx, item: QueuedEffect, player: PlayerId, braveId
   brave.state = host.state;
   emit(ctx, { type: 'summoned', player, cardId: braveId, paid: 0, from });
   emit(ctx, { type: 'braved', cardId: braveId, hostId });
-  queueSummonTriggers(ctx, braveId, newBatch(ctx), { from, bySource: item.sourceId, level: braveSummonLevel(ctx, braveId) });
+  if (!opts.noTriggers) queueSummonTriggers(ctx, braveId, newBatch(ctx), { from, bySource: item.sourceId, level: braveSummonLevel(ctx, braveId) });
+  if (opts.tempBattle && s.battle) s.battle.tempBraves = [...(s.battle.tempBraves ?? []), braveId];
   if (then?.length) {
     item.chosenId = hostId;
     item.steps.unshift(...then);
@@ -12007,7 +12056,28 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       s.turnImmune = [...(s.turnImmune ?? []).filter((t) => t.turn === s.turn), { cardId: pick, turn: s.turn }];
       emit(ctx, { type: 'bpBuffed', cardId: pick, amount: 0 });
       break;
+    case 'exhaustOwnForBp': {
+      const bp = currentBp(s, ctx.db, pick);
+      s.cards[pick]!.state = 'exhausted';
+      emit(ctx, { type: 'exhausted', cardId: pick });
+      queueExhaustTriggers(ctx, pick);
+      const me2 = s.cards[cur.sourceId];
+      const host = me2 && braveHostOf(s, cur.sourceId) ? s.cards[braveHostOf(s, cur.sourceId)!] : me2;
+      if (host && bp > 0) {
+        host.battleBp = (host.battleBp ?? 0) + bp;
+        emit(ctx, { type: 'bpBuffed', cardId: host.id, amount: bp });
+      }
+      break;
+    }
+    case 'returnOwnForBurst': {
+      const cost = fieldCost(s, ctx.db, pick);
+      const colors = cardColors(s, ctx.db, pick);
+      returnCard(ctx, pick, 'deckBottom');
+      cur.steps.unshift({ do: 'catalyze', anyBurst: true, colors, maxCost: cost });
+      break;
+    }
     case 'destroyOwn': {
+      if (step.noEffects) cur.destroyNoEffects = true;
       // BS30 เดดลี่แอช: ตัวที่ตรง stayIf คงอยู่ในรูปแบบเสื่อมสภาพ (ตรวจก่อนทำลาย: เผ่าตอนอยู่บนสนาม)
       const stay = step.stayIf && matchesFilter(s, ctx.db, pick, step.stayIf);
       // ทำลายของตัวเองเพราะเอฟเฟกต์ของการ์ดคู่แข่ง (ซันเด-มิลเลียน "ป้องกันไม่ได้ถ้าไม่ทำลาย…ของตัวเอง") = ถูกทำลายโดยเอฟเฟกต์ของการ์ดนั้น = โดยคู่แข่ง
@@ -12551,6 +12621,11 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       break;
     }
     case 'braveFromHandOnto': {
+      if (step.battleHost && !step.onlyHost) {
+        if (s.battle) s.battle.extraBraveSlots = { ...(s.battle.extraBraveSlots ?? {}), [pick]: (s.battle.extraBraveSlots?.[pick] ?? 0) + 1 };
+        cur.steps.unshift({ ...step, onlyHost: pick });
+        break;
+      }
       if (!step.braveId) {
         cur.steps.unshift({ ...step, braveId: pick });
         break;
@@ -12561,7 +12636,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
         cur.steps.unshift({ do: 'payForSummon', cardId: step.braveId, cost: payableCost(s, ctx.db, player, bdef), braveOnto: { hostId: pick, ...(step.then ? { then: step.then } : {}) } });
         break;
       }
-      braveOntoDirect(ctx, cur, player, step.braveId, pick, step.then);
+      braveOntoDirect(ctx, cur, player, step.braveId, pick, step.then, step);
       break;
     }
     case 'braveOrSpirit': {

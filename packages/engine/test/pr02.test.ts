@@ -338,3 +338,228 @@ describe('PR02 PX13', () => {
     expect(x.cards[ally]!.state).toBe('exhausted');
   });
 });
+
+describe('PR02 X13', () => {
+  const HOST = no('เอลเดอร์มูส'); // เขียว คอสต์ 6
+  it('Q18910: อพอลโล-แกนดิโนส โจมตี ทำลาย BP ไม่เกิน 5000 แล้วฟื้นสภาพ (เทิร์นละ 1 ครั้ง)', () => {
+    const s = setup();
+    const a = put(s, 'p1', no('มังกรร้ายสุริยัน อพอลโล-แกนดิโนส'), 1);
+    const t1 = put(s, 'p2', DARIU, 1);
+    const t2 = put(s, 'p2', DARIU, 1);
+    let x = settle(attack(toAttack(s), a), [t1]);
+    expect([x.players.p2.field.includes(t1), x.cards[a]!.state]).toEqual([false, 'refresh']);
+    x = finish(x);
+    x = settle(attack(x, a), [t2]);
+    expect([x.players.p2.field.includes(t2), x.cards[a]!.state]).toEqual([false, 'exhausted']);
+  });
+  it('Q18911: เพนโดครูส ถูกอัญเชิญ สปิริตคู่แข่งทุกตัวเหลือคอร์ 1 เม็ด · Lv2 โจมตี ถอดคอร์จนเหลือ 0 = จั่ว 1 ใบ', () => {
+    const s = setup();
+    const c = card(s, 'p1', no('ราชันอสรพิษแห่งความมืด เพนโดครูส'), 'hand');
+    const a = put(s, 'p2', DARIU, 4);
+    const b = put(s, 'p2', DARIU, 2);
+    const x = settle(summon(s, c));
+    expect([x.cards[a]!.cores.length, x.cards[b]!.cores.length]).toEqual([1, 1]);
+    const z = setup();
+    const p = put(z, 'p1', no('ราชันอสรพิษแห่งความมืด เพนโดครูส'), 2);
+    const t = put(z, 'p2', DARIU, 1);
+    put(z, 'p2', BIG, 1);
+    const hand = z.players.p1.hand.length;
+    const y = settle(attack(toAttack(z), p), [t]);
+    expect(y.players.p2.field).not.toContain(t);
+    expect(y.players.p1.hand.length).toBe(hand + 1);
+  });
+  it('มัคโฮโอกะ Lv3 โจมตี เสื่อมสภาพ 1 ตัว + ส่งคอร์รีเสิร์ฟ 1 เม็ดไปวอยด์เพื่อฟื้นสภาพ (เทิร์นละ 1 ครั้ง)', () => {
+    const s = setup();
+    const m = put(s, 'p1', no('จักรพรรดิเทพ มัคโฮโอกะ'), 6);
+    const t = put(s, 'p2', DARIU, 1);
+    const res = s.players.p1.reserve.length;
+    let x = attack(toAttack(s), m);
+    for (let i = 0; i < 6 && x.choice; i++) x = x.choice.kind === 'option' ? option(x, 'ส่งคอร์ในรีเสิร์ฟ') : settle(x, [t]);
+    expect([x.cards[t]!.state, x.cards[m]!.state, res - x.players.p1.reserve.length]).toEqual(['exhausted', 'refresh', 1]);
+  });
+  it('Q18914: วัลฮาแลนซ์-เลโอ สปิริตคู่แข่งโจมตี ฟื้นสภาพสปิริตเรา 1 ตัว · Lv2 ป้องกัน เสื่อมสภาพสปิริตขาวเพื่อ BP+ เท่า BP ตัวนั้น', () => {
+    const s = setupP2();
+    const v = put(s, 'p1', no('เทพเกราะสิงห์จักรกล วัลฮาแลนซ์-เลโอ'), 2, 'exhausted'); // 7000
+    const w = put(s, 'p1', no('บ็อบแคตส์'), 1); // ขาว 2000
+    const a = put(s, 'p2', DARIU, 1);
+    let x = settle(p2Attack(s, a), [v]);
+    expect(x.cards[v]!.state).toBe('refresh');
+    x = p1Block(x, v);
+    for (let i = 0; i < 6 && x.choice; i++) x = x.choice.kind === 'option' ? option(x, 'เสื่อมสภาพสปิริตสีขาว') : settle(x, [w]);
+    expect([x.cards[w]!.state, bpOf(x, v)]).toEqual(['exhausted', 9000]);
+  });
+  it('Q18917: มิคารีน รวมร่างได้โดยไม่สนเงื่อนไขรวมร่าง · Lv3 โจมตี เปิด 3 ใบ นำการ์ดเมจิค 1 ใบขึ้นมือ', () => {
+    const s = setup();
+    const m = put(s, 'p1', no('นางฟ้าดารา มิคารีน'), 3); // คอสต์ 4
+    const bd = db.get(no('ดาบเทพแห่งการพิพากษา รี-เจเนซิส')); // เงื่อนไขคอสต์ตั้งแต่ 8
+    expect(braveFits(bd, db.get(s.cards[m]!.cardNo), { state: s, db, hostId: m })).toBe(true);
+    const mg = top(s, 'p1', no('ซอร์ดเดสทินี'));
+    const x = settle(attack(toAttack(s), m), [mg]);
+    expect(x.players.p1.hand).toContain(mg);
+  });
+  it('Q18921: อเล็ก-คาสเซิล Assault: 2 + Lv2 ทิ้งเด็คตามจำนวนเจ็มฟ้าของเรา', () => {
+    const s = setup();
+    const a = put(s, 'p1', no('มหาจักรพรรดิเคลื่อนที่ อเล็ก-คาสเซิล'), 5);
+    put(s, 'p1', GEM.blue, 1);
+    put(s, 'p1', no('สะพานส่งน้ำนิรันดร์'), 0);
+    put(s, 'p1', no('สะพานส่งน้ำนิรันดร์'), 0);
+    put(s, 'p2', DARIU, 1, 'exhausted');
+    const deck = s.players.p2.deck.length;
+    const blue = fieldSymbols(s, db, 'p1').blue ?? 0;
+    let x = attack(toAttack(s), a);
+    for (let i = 0; i < 8 && x.choice; i++) x = x.choice.kind === 'option' && x.choice.options.some((o) => o.startsWith('[Assault')) ? option(x, '[Assault') : settle(x);
+    expect(deck - x.players.p2.deck.length).toBe(blue);
+    expect(x.cards[a]!.state).toBe('refresh');
+    x = finish(x);
+    x = attack(x, a);
+    for (let i = 0; i < 8 && x.choice; i++) x = x.choice.kind === 'option' && x.choice.options.some((o) => o.startsWith('[Assault')) ? option(x, '[Assault') : settle(x);
+    expect(x.cards[a]!.state).toBe('refresh');
+  });
+  it('Q21813: จัสติสซอร์ด ถูกอัญเชิญ ทำลาย BP รวมไม่เกิน 5000 จั่วตามจำนวน · แอทแท็คสเต็ปของเรา ตัวที่มี Charge BP+1000 (ทั้งอยู่เดี่ยวและรวมร่าง)', () => {
+    const s = setup();
+    const b = card(s, 'p1', no('ดาบศักดิ์สิทธิ์แห่งความยุติธรรม จัสติสซอร์ด'), 'hand');
+    const t1 = put(s, 'p2', DARIU, 1);
+    const t2 = put(s, 'p2', B2000, 1);
+    const hand = s.players.p1.hand.length;
+    let x = summon(s, b);
+    for (let i = 0; i < 6 && x.choice; i++) x = x.choice.kind === 'multiCard' ? choose(x, { cards: [t1, t2] } as never) : settle(x, [t1, t2]);
+    expect(x.players.p2.field).toEqual([]);
+    expect(x.players.p1.hand.length).toBe(hand - 1 + 2);
+    const z = setup();
+    const ch = put(z, 'p1', no('บรอนซ์-เวิร์ม'), 1); // Charge 3000
+    const h = put(z, 'p1', HOST, 1);
+    brave(z, h, no('ดาบศักดิ์สิทธิ์แห่งความยุติธรรม จัสติสซอร์ด'));
+    expect(bpOf(toAttack(z), ch)).toBe(4000);
+  });
+  it('กาแล็กซีซอร์ด ตัวที่มี Rush BP+1000 · [รวมร่าง] Assault: 1', () => {
+    const s = setup();
+    const r = put(s, 'p1', no('บรอนซอร์ดซอรัส'), 1); // Rush 2000
+    const h = put(s, 'p1', HOST, 1);
+    brave(s, h, no('ดาบดาราแห่งกาแล็กซี กาแล็กซีซอร์ด'));
+    put(s, 'p1', no('สะพานส่งน้ำนิรันดร์'), 0);
+    put(s, 'p2', DARIU, 1, 'exhausted');
+    let x = toAttack(s);
+    expect(bpOf(x, r)).toBe(3000);
+    x = attack(x, h);
+    for (let i = 0; i < 6 && x.choice; i++) x = x.choice.kind === 'option' ? option(x, '[Assault') : settle(x);
+    expect(x.cards[h]!.state).toBe('refresh');
+  });
+  it('Q18924: เวียร์เจ สปิริตชื่อมี "ชายหาด" ของเราถูกทำลายโดยคู่แข่ง ไลฟ์ไม่เกิน 5 = ไลฟ์ +1 · ทริกสเตอร์ นำเมจิคในแทรชขึ้นมือ', () => {
+    const s = setup();
+    put(s, 'p1', no('ธิดาแห่งชายหาด เวียร์เจ'), 1);
+    const t = put(s, 'p1', no('ทริกสเตอร์แห่งชายหาด'), 1);
+    const src = put(s, 'p2', DARIU, 1);
+    const life = s.players.p1.life.length;
+    const x = effect(s, 'p2', src, [{ do: 'destroyChosenOpponent', filter: {} }], [t]);
+    expect(x.players.p1.life.length).toBe(life + 1);
+    const z = setup();
+    const mg = card(z, 'p1', no('ซอร์ดเดสทินี'), 'trashCards');
+    const c = card(z, 'p1', no('ทริกสเตอร์แห่งชายหาด'), 'hand');
+    expect(settle(summon(z, c), [mg]).players.p1.hand).toContain(mg);
+  });
+  it('Q26787: ซอร์ดเดสทินี สปิริต [จอมดาบ] ที่กำลังต่อสู้รวมร่างเพิ่ม 1 ใบ อัญเชิญเบรฟจากมือรวมร่างโดยตรง (เอฟเฟกต์เมื่อถูกอัญเชิญไม่ทำงาน) จบการต่อสู้เบรฟถูกทำลาย', () => {
+    const s = setup();
+    const h = put(s, 'p1', no('นักดาบเปลือกแข็ง ลามินิเฟนเซอร์'), 1); // [จอมดาบ] คอสต์ 5
+    const b0 = brave(s, h, no('ดาบแสงเหนือ โซลเบรกเกอร์'));
+    const m = card(s, 'p1', no('ซอร์ดเดสทินี'), 'hand');
+    const b = card(s, 'p1', no('ดาบอาถรรพ์แห่งสายลม อุสึบะ-ฮายาเตะ'), 'hand'); // ถูกอัญเชิญ: เสื่อมสภาพ (ต้องไม่ทำงาน)
+    const o = put(s, 'p2', DARIU, 1);
+    let x = settle(flashMagic(toP1Flash(settle(attack(toAttack(s), h), [o])), m), [h, b]);
+    expect(x.cards[h]!.braves).toEqual([b0, b]);
+    expect(x.cards[o]!.state).toBe('refresh');
+    x = finish(x, undefined, [o]);
+    expect(x.cards[h]!.braves).toEqual([b0]);
+    expect(x.players.p1.trashCards).toContain(b);
+  });
+  it('รี-เจเนซิส อัญเชิญต้องทิ้งการ์ดสปิริตในมือ 1 ใบ (ไม่มี = อัญเชิญไม่ได้) · เจ็มแดง 2 เม็ด', () => {
+    const s = setup();
+    s.players.p1.hand = [];
+    const b = card(s, 'p1', no('ดาบเทพแห่งการพิพากษา รี-เจเนซิส'), 'hand');
+    expect(() => summon(s, b)).toThrow();
+    const sp = card(s, 'p1', DARIU, 'hand');
+    const x = settle(summon(s, b), [sp]);
+    expect(x.players.p1.field).toContain(b);
+    expect(x.players.p1.trashCards).toContain(sp);
+    expect(db.get(no('ดาบเทพแห่งการพิพากษา รี-เจเนซิส')).symbols).toEqual({ red: 2 });
+  });
+  it('Q18927: โอเวอร์เร็กซ์ โจมตีต้องเลือกระบุ · Rush เขียว ชนะการเทียบ BP = ไลฟ์คู่แข่ง 1 เม็ดไปรีเสิร์ฟ', () => {
+    const s = setup();
+    put(s, 'p1', GEM.green, 1);
+    const r = put(s, 'p1', no('ดาร์ก-ไทแรนโนซอเรอร์-โอเวอร์เร็กซ์'), 1);
+    const t = put(s, 'p2', DARIU, 1, 'exhausted');
+    const life = s.players.p2.life.length;
+    let x = settle(attack(toAttack(s), r), [t]);
+    expect(x.battle?.blockers).toEqual([t]);
+    x = finish(x);
+    expect(x.players.p2.field).not.toContain(t);
+    expect(life - x.players.p2.life.length).toBe(1);
+  });
+  it('Q21817: บอมเบอร์แฮมเมอร์ ทำลายสปิริตของเราเพื่อจั่ว 1 ใบ เอฟเฟกต์เมื่อถูกทำลายไม่ทำงาน', () => {
+    const s = setup();
+    const h = put(s, 'p1', HOST, 1);
+    brave(s, h, no('บอมเบอร์แฮมเมอร์'));
+    const v = put(s, 'p1', no('มังกรไอน้ำ ซีสโมกเกอร์'), 1); // ถูกทำลาย: ทำลาย BP ไม่เกิน 4000
+    const t = put(s, 'p2', DARIU, 1);
+    const hand = s.players.p1.hand.length;
+    let x = attack(toAttack(s), h);
+    for (let i = 0; i < 6 && x.choice; i++) x = x.choice.kind === 'option' ? option(x, 'ทำลายสปิริตของเรา') : settle(x, [v]);
+    expect([x.players.p1.field.includes(v), x.players.p2.field.includes(t), x.players.p1.hand.length]).toEqual([false, true, hand + 1]);
+  });
+  it('Q21818: เมจิคัลแฮมเมอร์ คู่แข่งเลือกวางคอร์รีเสิร์ฟที่ไลฟ์ แล้วเราวางได้เช่นกัน', () => {
+    const s = setup();
+    const h = put(s, 'p1', HOST, 1);
+    brave(s, h, no('เมจิคัลแฮมเมอร์'));
+    put(s, 'p2', DARIU, 1, 'exhausted');
+    const l1 = s.players.p1.life.length;
+    const l2 = s.players.p2.life.length;
+    let x = attack(toAttack(s), h);
+    expect(x.choice?.player).toBe('p2');
+    x = option(x, 'นำคอร์ในรีเสิร์ฟ 1 เม็ดมาวางที่ไลฟ์');
+    expect(x.choice?.player).toBe('p1');
+    x = option(x, 'นำคอร์ในรีเสิร์ฟเรา');
+    expect([x.players.p1.life.length - l1, x.players.p2.life.length - l2]).toEqual([1, 1]);
+  });
+  it('Q18930: มานากะ เบิร์ส สปิริตของเรามี 2 สีขึ้นไป = อัญเชิญ · Lv2 คู่แข่งเซ็ทเบิร์ส BP+10000', () => {
+    const run = (two: boolean) => {
+      const s = setup();
+      const m = card(s, 'p1', no('วีรบุรุษ มานากะ'), 'hand');
+      s.players.p1.hand = s.players.p1.hand.filter((c) => c !== m);
+      s.players.p1.burst = m;
+      const v = put(s, 'p1', DARIU, 1);
+      put(s, 'p1', two ? no('พินาโคชาซอรัส') : DARIU, 1);
+      const src = put(s, 'p2', DARIU, 1);
+      let x = effect(s, 'p2', src, [{ do: 'destroyChosenOpponent', filter: {} }], [v]);
+      for (let i = 0; i < 8 && x.choice; i++) x = x.choice.kind === 'option' && x.choice.options.some((o) => o.includes('เปิด') || o.includes('ใช้')) ? choose(x, 0) : settle(x);
+      return x.players.p1.field.includes(m);
+    };
+    expect([run(false), run(true)]).toEqual([false, true]);
+    const s = setup();
+    const m = put(s, 'p1', no('วีรบุรุษ มานากะ'), 3);
+    expect(bpOf(s, m)).toBe(10000);
+    const b = card(s, 'p2', burstOf('red').cardNo, 'hand');
+    s.players.p2.hand = s.players.p2.hand.filter((c) => c !== b);
+    s.players.p2.burst = b;
+    expect(bpOf(s, m)).toBe(20000);
+  });
+  it('Q18934 / Q18937 / Q18943: เคย์ 6 สี อัญเชิญไม่จ่ายคอสต์ไม่ได้ · Lv3 เอนด์สเต็ป นำสปิริตกลับใต้เด็คเพื่อสั่งใช้เบิร์สของเรา', () => {
+    const kd = db.get(no('จักรพรรดิหกโล่ เคย์'));
+    expect(kd.colors.length).toBe(6);
+    expect(kd.symbols).toEqual({ red: 1 });
+    const s = setup();
+    const k = put(s, 'p1', no('จักรพรรดิหกโล่ เคย์'), 3);
+    const sp = put(s, 'p1', DARIU, 1); // แดง คอสต์ 1
+    const bc = db.all().find((c) => !!c.burst && c.colors.length === 1 && c.colors[0] === 'red' && c.cost <= 6 && c.type === 'magic')!;
+    const b = card(s, 'p1', bc.cardNo, 'hand');
+    s.players.p1.hand = s.players.p1.hand.filter((c) => c !== b);
+    s.players.p1.burst = b;
+    let x = act(toAttack(s), { type: 'endAttackStep', player: 'p1' });
+    expect(x.choice?.kind).toBe('option');
+    x = option(x, 'นำสปิริตของเรา 1 ตัวกลับใต้สุดเด็ค');
+    expect(x.choice?.kind === 'card' ? x.choice.candidates.includes(k) : false).toBe(true);
+    expect(x.choice?.kind === 'card' ? x.choice.candidates.includes(sp) : true).toBe(bc.cost <= 1);
+    x = settle(choose(x, k));
+    expect(x.players.p1.field).not.toContain(k);
+    expect(x.players.p1.deck).toContain(k);
+    expect(x.players.p1.burst).not.toBe(b);
+  });
+});

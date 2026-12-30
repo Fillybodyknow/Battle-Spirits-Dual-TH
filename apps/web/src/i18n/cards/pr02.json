@@ -69,5 +69,141 @@
       "When this Spirit would be returned to the hand or deck by an opposing effect, it stays on the field refreshed.",
       "(When Attacking): Destroy 1 exhausted opposing Spirit."
     ]
+  },
+  "X13-P07": {
+    "th": "ดาบศักดิ์สิทธิ์แห่งความยุติธรรม จัสติสซอร์ด",
+    "name": "The Holy Sword of Justice Justice Sword",
+    "effects": [
+      "(When this Brave is Summoned): Destroy any number of opposing Spirits with total BP of 5000 or less. For each 1 Spirit destroyed, draw 1 card.",
+      "[Your Attack Step]: All your Spirits with Charge get BP +1000.",
+      "[Braved] [Your Attack Step]: All your Spirits with Charge get BP +1000."
+    ]
+  },
+  "X13-P08": {
+    "th": "ดาบดาราแห่งกาแล็กซี กาแล็กซีซอร์ด",
+    "name": "The Star Sword of the Galaxy Galaxy Sword",
+    "effects": [
+      "[Your Attack Step]: All your Spirits with Rush get BP +1000.",
+      "[Braved] [Your Attack Step]: All your Spirits with Rush get BP +1000.",
+      "[Braved] Assault: 1 (When Attacking): Up to 1 time per turn, you can exhaust 1 of your Nexuses to refresh this Spirit."
+    ]
+  },
+  "X13-P12": {
+    "th": "ดาบเทพแห่งการพิพากษา รี-เจเนซิส",
+    "name": "The Divine Sword of Judgment Re-Genesis",
+    "effects": [
+      "This Brave card cannot be summoned unless you discard 1 Spirit card from your hand."
+    ]
+  },
+  "X13-P14": {
+    "th": "บอมเบอร์แฮมเมอร์",
+    "name": "Bomber Hammer",
+    "effects": [
+      "[Braved] (When Attacking): You can destroy 1 of your Spirits to draw 1 card. However, its (When Destroyed) effects do not activate."
+    ]
+  },
+  "X13-P15": {
+    "th": "เมจิคัลแฮมเมอร์",
+    "name": "Magical Hammer",
+    "effects": [
+      "[Braved] (When Attacking): Your opponent can put 1 core from their Reserve onto their Life. When a core is put onto your opponent's Life by this effect, you can put 1 core from your Reserve onto your Life."
+    ]
+  },
+  "X13-P11": {
+    "th": "ซอร์ดเดสทินี",
+    "name": "Sword Destiny",
+    "effects": [
+      "1 of your battling [Sword Master] Spirits can Brave with 1 additional Brave, and summon 1 Brave card from your hand without paying its cost, directly Braving it with that Spirit. However, its (When this Brave is Summoned) effects do not activate. The Brave summoned by this effect cannot stay on the field and is destroyed when the battle ends. (Once per turn)"
+    ]
+  },
+  "X13-P01": {
+    "th": "มังกรร้ายสุริยัน อพอลโล-แกนดิโนส",
+    "name": "The Sun Evil Dragon Apollo-Gandinos",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Spirit with 5000 BP or less. When a Spirit is destroyed by this effect, up to 1 time per turn, refresh this Spirit.",
+      "(When Attacking): You can target 1 opposing Spirit and attack it."
+    ]
+  },
+  "X13-P02": {
+    "th": "ราชันอสรพิษแห่งความมืด เพนโดครูส",
+    "name": "The Dark King Snake Pendoculus",
+    "effects": [
+      "(When Summoned): Send cores from all opposing Spirits to your opponent's Reserve until each has 1 core left.",
+      "(When Attacking): Send 1 core from an opposing Spirit to your opponent's Reserve. When that Spirit is reduced to 0 cores by this effect, draw 1 card."
+    ]
+  },
+  "X13-P03": {
+    "th": "จักรพรรดิเทพ มัคโฮโอกะ",
+    "name": "The God Emperor Mach-Hououga",
+    "effects": [
+      "Flash Quick: This Spirit card in your hand can be summoned using only cores from your Reserve to pay its summon cost and set its LV.",
+      "(When Attacking): Exhaust 1 opposing Spirit.",
+      "(When Attacking): Up to 1 time per turn, you can send 1 core from your Reserve to the Void to refresh this Spirit."
+    ]
+  },
+  "X13-P04": {
+    "th": "เทพเกราะสิงห์จักรกล วัลฮาแลนซ์-เลโอ",
+    "name": "The Lion Mech Armor God Valhalance-Leo",
+    "effects": [
+      "Heavy Shield: Purple/Green/White/Yellow — This Spirit is unaffected by opposing purple/green/white/yellow Spirit/Brave/Nexus/Magic effects.",
+      "[Opponent's Attack Step]: When an opposing Spirit attacks, refresh 1 of your Spirits.",
+      "(When Attacking/Blocking): You can exhaust 1 of your white Spirits to give this Spirit BP + (the exhausted Spirit's BP)."
+    ]
+  },
+  "X13-P05": {
+    "th": "นางฟ้าดารา มิคารีน",
+    "name": "The Star Angel Mikarin",
+    "effects": [
+      "(When Summoned): This turn, 1 opposing Spirit gets BP -3000.",
+      "This Spirit can Brave ignoring Brave conditions.",
+      "(When Attacking): Reveal the top 3 cards of your deck and add 1 Magic card among them to your hand. Return the remaining cards to the top of your deck in any order."
+    ]
+  },
+  "X13-P06": {
+    "th": "มหาจักรพรรดิเคลื่อนที่ อเล็ก-คาสเซิล",
+    "name": "The Mobile Emperor Alex-Castle",
+    "effects": [
+      "Assault: 2 (When Attacking): Up to 2 times per turn, you can exhaust 1 of your Nexuses to refresh this Spirit.",
+      "(When Attacking): For each 1 of your blue Gems, discard 1 card from the top of your opponent's deck."
+    ]
+  },
+  "X13-P09": {
+    "th": "ทริกสเตอร์แห่งชายหาด",
+    "name": "The Trickster of the Beach",
+    "effects": [
+      "(When Summoned): Return 1 Magic card from your trash to your hand."
+    ]
+  },
+  "X13-P10": {
+    "th": "ธิดาแห่งชายหาด เวียร์เจ",
+    "name": "The Maiden of the Beach Vierge",
+    "effects": [
+      "When one of your Spirits with \"Beach\" in its name is destroyed by your opponent, if you have 5 or fewer Life, put 1 core from the Void onto your Life."
+    ]
+  },
+  "X13-P13": {
+    "th": "ดาร์ก-ไทแรนโนซอเรอร์-โอเวอร์เร็กซ์",
+    "name": "Dark-Tyrannosaura-Overrex",
+    "effects": [
+      "(When Attacking): Target 1 opposing Spirit and attack it. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): When this Spirit destroys only opposing Spirits by BP comparison, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "X13-P16": {
+    "th": "วีรบุรุษ มานากะ",
+    "name": "The Hero Manaka",
+    "effects": [
+      "After one of your Spirits is destroyed by the opponent: When your Spirits have 2 or more colors, summon this Spirit card.",
+      "(When Attacking): Destroy 1 opposing [Great Hero] Spirit.",
+      "While your opponent has a Burst set/while there is an opposing Spirit with a Burst effect, this Spirit gets BP +10000."
+    ]
+  },
+  "X13-P17": {
+    "th": "จักรพรรดิหกโล่ เคย์",
+    "name": "The Six-Shield Emperor Kei",
+    "effects": [
+      "This Spirit card cannot be summoned unless at least 1 cost or more is paid.",
+      "[Either Attack Step]: All your Spirits are unaffected by opposing Burst effects.",
+      "[Your End Step]: You can return 1 of your Spirits to the bottom of the deck to activate your set Burst with cost equal to or less than that Spirit's cost and of the same color, ignoring its Burst condition."
+    ]
   }
 }

@@ -1,7 +1,7 @@
 import type { CardDatabase, CardDef, Step } from '@bs/cards';
 import { attackEffectTaxSource } from './rules';
 import { normalizeImagine, assertUsableCore, checkDepletion, checkLifeZero, destroy, flushDepleting, drawCard, emit, emitStatic, endGame, lifeDamageLeft, loseLife, newCore, payCost, pendBurst, setPhase, trashBannedBraves, type Ctx } from './ctx';
-import { destroyCard, enqueue, keywordBraveLost, exhaustHostOnBraveSummon, guardedLifeLoss, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, holdExhaustForBlade, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue, handCapPending, handSnap } from './effects';
+import { destroyCard, destroyTempBraves, enqueue, keywordBraveLost, exhaustHostOnBraveSummon, guardedLifeLoss, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, holdExhaustForBlade, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue, handCapPending, handSnap } from './effects';
 import { nextRandom, shuffle } from './rng';
 import { normalizeSeats } from './seats';
 import { burstSetDone } from './seats';
@@ -888,6 +888,15 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     // อัญเชิญจากแทรช (ร็อคแฮนด์ / มุเมอิ): ต้องมีเอฟเฟกต์อนุญาตในจังหวะนี้
     const inTrash = s.players[player].trashCards.includes(cardId);
     const fromOutside = !inTrash && (s.shownCards ?? []).includes(cardId);
+    // X13 รี-เจเนซิส: ต้องทิ้งการ์ดในมือที่ตรงตัวกรอง 1 ใบ ไม่งั้นอัญเชิญไม่ได้ (เลือกใบที่จะทิ้งหลังอัญเชิญ)
+    {
+      const c0 = s.cards[cardId];
+      const dc = c0 ? db.get(c0.cardNo).abilities.find((a) => a.kind === 'summonDiscardCost') : undefined;
+      if (dc?.kind === 'summonDiscardCost') {
+        if (!handCards(s, player).some((id) => id !== cardId && matchesFilter(s, db, id, dc.filter))) fail('CANNOT_SUMMON', `${db.get(c0!.cardNo).name} อัญเชิญไม่ได้ถ้าไม่ทิ้งการ์ดในมือตามที่กำหนด`);
+        enqueue(ctx, { controller: player, sourceId: cardId, steps: [{ do: 'discard', count: 1, filter: dc.filter }], paidWithSoul: false, trashWhenDone: false, announce: false });
+      }
+    }
     const trashRule = inTrash ? trashSummonRule(s, db, player, cardId) : null;
     if (inTrash && !trashRule) fail('NOT_IN_HAND', 'อัญเชิญการ์ดนี้จากแทรชไม่ได้ในตอนนี้');
     if (inTrash && braveOnto) fail('WRONG_PHASE', 'การ์ดจากแทรชรวมร่างทันทีไม่ได้');
@@ -2754,6 +2763,8 @@ function fighterGone(ctx: Ctx, e: NonNullable<GameState['battle']>['endEffects']
 
 function endBattle(ctx: Ctx): void {
   const battle = ctx.s.battle!;
+  // X13 ซอร์ดเดสทินี: เบรฟชั่วคราวถูกทำลายเมื่อจบการต่อสู้ (ไม่ใช่ตอนป้องกันต่อของ Stampede)
+  if (battle.tempBraves && !battle.chargeNext) destroyTempBraves(ctx);
   // BS27 [Stampede]: ทำลายผู้ป้องกันได้ = ระบุสปิริตคอสต์ต่ำที่สุดตัวถัดไปของคู่แข่งให้ป้องกัน (การต่อสู้ยังไม่จบ)
   if (battle.chargeNext) {
     const next = battle.chargeNext;

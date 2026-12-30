@@ -118,6 +118,8 @@ export const FAMILIES: Record<string, string> = {
   'เจ้าหญิงหิมะ': 'Snow Princess',
   'สุดยอดราชินี': 'Supreme Queen',
   'ยอดวีรบุรุษ': 'Great Hero',
+  'อัศวินขี่มังกร': 'Dragoon Knight',
+  'จักรพรรดิหกโล่': 'Six-Shield Emperor',
 
   // อื่น ๆ
   'ร่างประกอบ': 'Composite',

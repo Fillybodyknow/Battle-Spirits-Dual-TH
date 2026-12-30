@@ -249,7 +249,7 @@ export function braveRoom(state: GameState, db: CardDatabase, hostId: string, br
   if (braves.length > 0 && (isImagine(db.get(state.cards[braveId]!.cardNo)) || braves.some((b) => isImagine(db.get(state.cards[b]!.cardNo))))) return false;
   if (!braveCounts(state, db, hostId, braveId)) return true;
   const counted = braves.filter((b) => braveCounts(state, db, hostId, b));
-  return counted.length < Math.max(braveLimit(state, db, hostId), grantedBraveSlots(state, db, hostId, [...counted, braveId]), distinctColorSlots(state, db, hostId, [...counted, braveId]));
+  return counted.length < Math.max(braveLimit(state, db, hostId), grantedBraveSlots(state, db, hostId, [...counted, braveId]), distinctColorSlots(state, db, hostId, [...counted, braveId])) + (state.battle?.extraBraveSlots?.[hostId] ?? 0);
 }
 
 /** จำนวนเบรฟ (ที่นับ) ที่สปิริตนี้มีได้พร้อมกันตอนนี้ (ใช้ตรวจเบรฟเกินเมื่อความสามารถ "รวมร่างได้ N ใบ" หายไป) */
@@ -257,7 +257,7 @@ export function braveSlotsNow(state: GameState, db: CardDatabase, hostId: string
   const counted = state.cards[hostId]!.braves.filter((b) => braveCounts(state, db, hostId, b));
   // BS29 ซาจิตโต้ REVIVAL: อิมาจิน 2 ใบ
   if (counted.length === 2 && counted.every((b) => isImagine(db.get(state.cards[b]!.cardNo))) && twoImaginesOk(state, db, hostId)) return 2;
-  return Math.max(braveLimit(state, db, hostId), grantedBraveSlots(state, db, hostId, counted), distinctColorSlots(state, db, hostId, counted));
+  return Math.max(braveLimit(state, db, hostId), grantedBraveSlots(state, db, hostId, counted), distinctColorSlots(state, db, hostId, counted)) + (state.battle?.extraBraveSlots?.[hostId] ?? 0);
 }
 
 /** BS30 อาวริเอล: รวมร่างกับเบรฟสีละ 1 ใบ = ได้หลายใบเมื่อทุกใบ (รวมใบที่จะเพิ่ม) ไม่มีสีซ้ำกัน */
@@ -1196,6 +1196,7 @@ export function conditionHolds(
   }
   // ตรวจได้เฉพาะตอนประมวลผลเอฟเฟกต์ในคิว (ดู holds ใน effects.ts)
   if ('subjectIs' in cond || 'chosenIs' in cond || 'lifeLostByOpponentEffect' in cond) return false;
+  if ('allyColorsAtLeast' in cond) return !!db && new Set(state.players[card.owner].field.filter((id) => isSpiritCard(state, db, id)).flatMap((id) => cardColors(state, db, id))).size >= cond.allyColorsAtLeast;
   if ('ownGemColorsAtLeast' in cond) return !!db && gemColorCount(state, db, card.owner) >= cond.ownGemColorsAtLeast;
   if ('selfIs' in cond) return !!db && matchesFilter(state, db, sourceId, cond.selfIs);
   if ('usedFewerThan' in cond) {
