@@ -328,7 +328,7 @@ export const BS18_SCRIPTS: Record<string, CardScript> = {
   ],
 
   // ---------------------------------------------------------------- ม่วง (BS26)
-  สม็อกชีพ: [{ kind: 'replaceDestroy', levels: ALL3, subject: { card: { types: SPIRIT } }, oppUltCore: true }],
+  สม็อกชีพ: [{ kind: 'replaceDestroy', levels: ALL3, subject: { card: { types: SPIRIT } }, oppUltCore: true, payOnce: 'all' }],
   ฮอร์นไวเปอร์: [
     { kind: 'trigger', on: 'summon', levels: ALL2, steps: [draw()] },
     { kind: 'trigger', on: ['attack', 'block'], levels: [2], if: braved, steps: [draw()] },

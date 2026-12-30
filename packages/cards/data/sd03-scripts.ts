@@ -24,7 +24,7 @@ export const SD03_SCRIPTS: Record<string, CardScript> = {
   ],
   // [Crush]: ทิ้งเด็คคู่แข่งเท่าเลเวลของสปิริตนี้
   โดจิทะเลฟ้า: [{ kind: 'trigger', on: 'attack', levels: [1, 2, 3], steps: [mill('level')] }],
-  โดจินกาขาว: [{ kind: 'replaceDestroy', levels: [1, 2], subject: { nameIncludes: [MYOO, DOJI] }, mill: 3 }],
+  โดจินกาขาว: [{ kind: 'replaceDestroy', levels: [1, 2], subject: { nameIncludes: [MYOO, DOJI] }, mill: 3, payOnce: 'all' }],
   ยาริสควิด: [],
   เมียวโอญาณวารี: [
     { kind: 'staticBp', levels: [1, 2, 3], if: soulOnSelf, scope: { ownNamed: [MYOO, DOJI] }, amount: 4000 },

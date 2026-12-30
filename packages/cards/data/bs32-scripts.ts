@@ -304,7 +304,7 @@ export const BS32_SCRIPTS: Record<string, CardScript> = {
     // โจมตีครั้งเดียวไลฟ์ลดกี่เม็ดก็จั่วใบเดียว (Q22501)
     { kind: 'trigger', on: 'allyAttackHitLife', subject: { types: SPIRIT, family: DIVINE }, levels: ALL2, ...OWN_ATTACK_STEP, steps: [draw()] },
     // ถูกทำลายโดยคู่แข่ง = เทียบ BP หรือเอฟเฟกต์ (Q22502)
-    { kind: 'replaceDestroy', levels: L2, subject: { card: { types: SPIRIT, textIncludes: ['Charge'], textAtLevel: true } }, battle: true, exhaustOwn: { types: ['nexus'], names: ['เนินเขาแสงส่อง'] }, state: 'exhausted' },
+    { kind: 'replaceDestroy', levels: L2, subject: { card: { types: SPIRIT, textIncludes: ['Charge'], textAtLevel: true } }, battle: true, exhaustOwn: { types: ['nexus'], names: ['เนินเขาแสงส่อง'] }, payOnce: 'one', state: 'exhausted' },
   ],
   ปากมหึมาของเจ้าสมุทร: [
     { kind: 'attackBanAll', levels: ALL2, if: { attackStep: true }, filter: { types: SPIRIT, maxCost: 2 } },

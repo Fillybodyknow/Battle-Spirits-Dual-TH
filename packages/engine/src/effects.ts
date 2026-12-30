@@ -935,6 +935,25 @@ function findReplacements(
   return out;
 }
 
+/**
+ * replaceDestroy.payOnce: คำถามเดียวสำหรับการ์ดทุกใบที่ถูกทำลายพร้อมกัน
+ *  - all: จ่าย 1 ครั้ง ทุกใบคงอยู่ (Q7895 / Q5323) · one: เลือกให้คงอยู่ได้ใบเดียว (Q22359 / Q12821)
+ */
+function saveOnceSteps(ctx: Ctx, so: NonNullable<QueuedEffect['saveOnce']>): Step[] {
+  const { s, db } = ctx;
+  const nm = (id: string) => db.get(s.cards[id]!.cardNo).name;
+  const src = (c: (typeof so.cards)[number]) => (c.bySource ? { bySource: c.bySource } : {});
+  const stay = (c: (typeof so.cards)[number]): Step => ({ do: 'destroyedButStays', cardId: c.cardId, by: c.by, state: so.state, ...src(c) });
+  const die = (c: (typeof so.cards)[number]): Step => ({ do: 'destroyCard', cardId: c.cardId, by: c.by, ...src(c), ...(c.effect ? {} : { effect: false }) });
+  const how = so.state === 'refresh' ? 'ฟื้นสภาพ' : 'เสื่อมสภาพ';
+  const all = so.cards.map((c) => nm(c.cardId)).join(', ');
+  const saves =
+    so.mode === 'all'
+      ? [{ label: `${so.price}: ${all} อยู่ต่อแบบ${how}`, steps: [...structuredClone(so.pay), ...so.cards.map(stay)] }]
+      : so.cards.map((c) => ({ label: `${so.price}: ${nm(c.cardId)} อยู่ต่อแบบ${how}`, steps: [...structuredClone(so.pay), stay(c), ...so.cards.filter((x) => x !== c).map(die)] }));
+  return [{ do: 'chooseOne', options: [...saves, { label: `ให้ ${all} ถูกทำลาย`, steps: so.cards.map(die) }] }];
+}
+
 /** replaceDestroy.afterDestroy: เอฟเฟกต์ "นำการ์ดที่ถูกทำลายจากแทรชกลับขึ้นมือ" ของการ์ดต้นเหตุ (ask = "สามารถ…") */
 function afterDestroyReturn(ctx: Ctx, cardId: string, by: { id: string; source: number; ask: boolean }, batch?: number): QueuedEffect {
   const owner = ctx.s.cards[cardId]!.owner;
@@ -1044,8 +1063,10 @@ function queueDestroyTriggers(
     const cur0 = s.queue[0];
     const byAccel = !!cause.effect && !!cur0?.started && !!cur0.accel && cur0.sourceId === cause.bySource;
     if (by !== owner && destroyedSpirit && cause.bySource && s.cards[cause.bySource]) {
+      // เอฟเฟกต์ [รวมร่าง] ของเบรฟ = ผู้รวมร่างเป็นผู้ทำลาย (ทางการ Q3987 / Q16808 · "เมื่อเบรฟนี้ถูกอัญเชิญ" ยังเป็นของเบรฟเอง)
+      const doer = (cur0?.started && cur0.viaBrave && cur0.sourceId === cause.bySource && (cur0.grantedHost ?? braveHostOf(s, cause.bySource))) || cause.bySource;
       for (const id of [...s.players[by].field]) {
-        queueTriggers(ctx, id, 'oppDestroyed', allyBatch, { subject: cause.bySource, subjectByEffect: !!cause.effect, victimSoul: hadSoul, subjectByAccel: byAccel });
+        queueTriggers(ctx, id, 'oppDestroyed', allyBatch, { subject: doer, subjectByEffect: !!cause.effect, victimSoul: hadSoul, subjectByAccel: byAccel });
       }
     }
   });
@@ -1340,6 +1361,16 @@ export function destroyCard(
         }
         return;
       }
+      // จ่ายครั้งเดียวต่อการถูกทำลายพร้อมกัน: รวมกับคำถามของตัวก่อนหน้าในชุดเดียวกัน
+      const saveBatch = ab.payOnce ? lossBatch(ctx) : 0;
+      if (ab.payOnce) {
+        const q = s.queue.find((x) => !x.started && x.saveOnce?.batch === saveBatch && x.sourceId === repl.id && x.source === ab.source);
+        if (q) {
+          q.saveOnce!.cards.push({ cardId, by, ...(opts.bySource ? { bySource: opts.bySource } : {}), effect: !!opts.effect });
+          q.steps = saveOnceSteps(ctx, q.saveOnce!);
+          return;
+        }
+      }
       const name = db.get(card.cardNo).name;
       const stay: Step = { do: 'destroyedButStays', cardId, by, state, ...(opts.bySource ? { bySource: opts.bySource } : {}) };
       const pay: Step[] = ab.underCost
@@ -1410,6 +1441,14 @@ export function destroyCard(
                                 : ab.returnTrashAll
                                   ? 'นำการ์ดในแทรชที่ตรงเงื่อนไขทั้งหมดขึ้นมือ'
                                   : 'ใช้เอฟเฟกต์';
+      if (ab.payOnce) {
+        const saveOnce: NonNullable<QueuedEffect['saveOnce']> = {
+          batch: saveBatch, mode: ab.payOnce, price, pay, state,
+          cards: [{ cardId, by, ...(opts.bySource ? { bySource: opts.bySource } : {}), effect: !!opts.effect }],
+        };
+        s.queue.unshift({ controller: owner, sourceId: repl.id, source: ab.source, saveOnce, steps: saveOnceSteps(ctx, saveOnce), paidWithSoul: false, trashWhenDone: false });
+        return;
+      }
       s.queue.unshift({
         controller: owner,
         sourceId: repl.id,
@@ -1945,7 +1984,9 @@ export function newBatch(ctx: Ctx): number {
  * (กฎทางการ Q22359: 「1度に2体以上破壊されても「破壊されたとき」は1回と数えます」 · เจ้าของโปรเจกต์สั่ง 86.9.2 · ผู้เล่นรายงาน No.16 ริชเมาน์เทน)
  */
 function lossBatch(ctx: Ctx): number {
-  const parent = ctx.s.queue[0]?.started ? ctx.s.queue[0] : undefined;
+  // ตัวก่อนหน้าในชุดเดียวกันอาจแทรกคำถาม "คงอยู่" ไว้หน้าคิวแล้ว (ยังไม่เริ่ม) → ข้ามไปหาเอฟเฟกต์ที่กำลังทำลาย
+  const head = ctx.s.queue.find((q) => !q.saveOnce || q.started);
+  const parent = head?.started ? head : undefined;
   return parent ? (parent.destroyBatch ??= newBatch(ctx)) : (ctx.destroyBatch ??= newBatch(ctx));
 }
 
@@ -6459,7 +6500,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     }
 
     // ---------------- BS35 (การ์ดพิมพ์ BS23)
-    case 'handCostLifeThisTurn': {
+    case 'chosenHandCostLifeThisTurn': {
       const candidates = handCards(s, me).filter((id) => matchesFilter(s, db, id, step.filter));
       if (candidates.length === 0) return;
       ask(ctx, item, { kind: 'card', prompt: 'เลือกการ์ดในมือ 1 ใบ: ในเทิร์นนี้คอสต์ของใบนั้นเท่ากับจำนวนไลฟ์เรา', candidates, step });
@@ -12249,7 +12290,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       break;
     }
     // ---------------- BS35 (การ์ดพิมพ์ BS23)
-    case 'handCostLifeThisTurn':
+    case 'chosenHandCostLifeThisTurn':
       emit(ctx, { type: 'cardsRevealed', player, cardIds: [pick] });
       s.handCostTurn = [...(s.handCostTurn ?? []).filter((h) => h.turn === s.turn && h.cardId !== pick), { cardId: pick, turn: s.turn, cost: s.players[player].life.length }];
       break;
