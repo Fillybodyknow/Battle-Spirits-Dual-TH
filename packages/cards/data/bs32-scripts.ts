@@ -65,7 +65,7 @@ const VOID_ALLY: Step = { do: 'voidCore', to: 'ally', count: 1, filter: { types:
 /** สปิริตนี้ถือว่ามีเลเวลสูงขึ้น 1 เลเวล (ไม่บอกระยะเวลา = จนจบการต่อสู้) */
 const LEVEL_UP: Step = { do: 'levelPlusThisTurn', target: 'self', amount: 1, untilBattleEnd: true };
 /** สปิริตที่มีเอฟเฟกต์ "ไม่ถูกป้องกัน" */
-const UNBLOCKABLE: CardFilter = { types: SPIRIT, textIncludes: ['ไม่ถูกป้องกัน'] };
+const UNBLOCKABLE: CardFilter = { types: SPIRIT, unblockableEffect: true };
 /** Holy Life (แบบ BS31) */
 const holyLife = (levels: number[]) => ({ kind: 'trigger' as const, on: 'attackHitLife' as const, levels, steps: [{ do: 'gainLifeFromVoid', count: 1 } as Step] });
 
@@ -422,7 +422,7 @@ export const BS32_SCRIPTS: Record<string, CardScript> = {
       steps: [{ do: 'chooseOne', options: [{ label: 'อัญเชิญการ์ดสปิริตนี้จากมือไม่จ่ายคอสต์', steps: [{ do: 'summonThisFree' }] }, { label: 'ไม่อัญเชิญ', steps: [] }] }],
     },
     // BP รวมไม่เกิน BP ของตัวนี้ (Q4192 / Q4193) · เจ็มเขียวและเหลืองมีทั้งคู่ = ทำงานทั้งคู่ (Q4190)
-    onBattle(L23, [{ do: 'opponentTotalBp', maxTotal: 0, maxFrom: 'selfBp', action: 'bounce' }, rush('green', [{ do: 'battleNoBurst' }]), rush('yellow', [{ do: 'battleUnblockable', by: 'spirits' }])]),
+    onBattle(L23, [{ do: 'opponentTotalBp', maxTotal: 0, maxFrom: 'selfBp', action: 'bounce' }, { do: 'battleRushWhile', color: 'green', effect: 'noBurst' }, { do: 'battleRushWhile', color: 'yellow', effect: 'unblockable', by: 'spirits' }]),
   ],
   'อัครเทวดา ลาลาฟาเอล': [
     // ตัวนี้เองโจมตีก็ทำงาน (Q4197) · BP0 ไม่ถูกทำลาย (Q4198)

@@ -56,7 +56,8 @@ export const SD15_SCRIPTS: Record<string, CardScript> = {
     { kind: 'replaceDestroy', levels: L3, subject: { self: true }, toHand: true, afterDestroy: true, battle: true, auto: true },
   ],
   แองเจลอยด์: [
-    onSummon([1], [{ do: 'summonFromTrashFree', filter: { types: ['spirit'], family: ANGEL, maxCost: 3 }, max: 3 }]),
+    // ภาคบังคับ: ต้องอัญเชิญเท่าที่ทำได้ (Q21604)
+    onSummon([1], [{ do: 'summonFromTrashFree', filter: { types: ['spirit'], family: ANGEL, maxCost: 3 }, max: 3, mandatory: true }]),
     // ป้องกันไม่ได้ตลอดเทิร์น (Q21605)
     { kind: 'trigger', on: 'attack', granted: true, levels: [], steps: [{ do: 'disableChosenOpponent', filter: { types: SPIRIT }, blockOnly: true }] },
   ],

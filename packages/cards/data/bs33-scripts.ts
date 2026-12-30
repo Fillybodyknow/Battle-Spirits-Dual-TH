@@ -137,7 +137,7 @@ export const BS33_SCRIPTS: Record<string, CardScript> = {
   ],
   'ผู้ใช้ดาบมรณะ ดูราโบน': [
     onSummon(ALL3, [draw()]),
-    onAttack(L23, [destroy({ types: SPIRIT, state: 'exhausted' }), rush('white', [bounce({ types: SPIRIT, maxCost: 5 })]), rush('yellow', [{ do: 'battleUnblockable', by: 'spirits', maxLevel: 2 }])], braved),
+    onAttack(L23, [destroy({ types: SPIRIT, state: 'exhausted' }), rush('white', [bounce({ types: SPIRIT, maxCost: 5 })]), { do: 'battleRushWhile', color: 'yellow', effect: 'unblockable', by: 'spirits', maxLevel: 2 }], braved),
   ],
   // ตัวนี้เองโจมตีก็ทำงาน (Q4238)
   'เดธ-ไฮดรา': [{ kind: 'trigger', on: 'allyAttack', subject: { types: SPIRIT, family: STAR_SOUL }, levels: ALL3, ...OWN_ATTACK_STEP, steps: [CORE_OFF] }],

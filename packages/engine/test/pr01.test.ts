@@ -1,6 +1,6 @@
 /** ชุด PR01 = โปรโมยุค Double Drive (P16 / PX16 / SJ16) */
 import { describe, expect, it } from 'vitest';
-import { loadAllCards } from '@bs/cards';
+import { loadAllCards, validateDeck } from '@bs/cards';
 import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
 import { baseCost, canAttackWith, cardLevel, currentBp, fieldSymbols, isSealed, levelDef, payableCost } from '../src/rules';
 
@@ -481,6 +481,12 @@ describe('การ์ดอื่นในชุด', () => {
     expect(x.choice).toMatchObject({ kind: 'multiSummon', max: 1, candidates: [t] });
     const core = x.players.p1.reserve.find((c) => !x.cores[c]!.isSoul)!;
     expect(choose(x, { summons: [{ cardId: t, cores: [core] }] } as never).players.p1.field).toContain(t);
+  });
+  it('Q18003: บูบูแมน ใส่ในเด็คได้ไม่เกิน 20 ใบ', () => {
+    const filler = db.all().filter((c) => c.set === 'BS01' && c.type === 'spirit').slice(0, 10).map((c) => ({ cardNo: c.cardNo, count: 3 }));
+    const deck = (n: number) => validateDeck([...filler, { cardNo: no('บูบูแมน'), count: n }], db);
+    expect(deck(20).errors.filter((e) => e.code === 'TOO_MANY_COPIES')).toEqual([]);
+    expect(deck(21).errors.filter((e) => e.code === 'TOO_MANY_COPIES')).toHaveLength(1);
   });
   it('สเลด-บลิทเซน / สตาร์-แคมเบล: คอร์ตอนลง · Accel นำแปรรูปขึ้นมือ', () => {
     const s = setup();

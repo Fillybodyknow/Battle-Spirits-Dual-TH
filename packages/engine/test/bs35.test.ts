@@ -243,6 +243,13 @@ describe('BS35 แดง', () => {
     const x = settle(summon(s, b), [x1]);
     expect([baseCost(x, db, x1), baseCost(x, db, x2)]).toEqual([5, 8]);
   });
+  it('Q4582: ไชนิ่ง-ดราก้อน-โอเวอร์เลย์ "การ์ดสปิริตนี้ถือว่ามี Charge" = ในเด็คก็ถูกนับเป็นการ์ดสปิริตที่มี Charge', () => {
+    const s = setup();
+    const src = put(s, 'p1', DARIU, 1);
+    const o = top(s, 'p1', no('เทพมังกรเจิดจรัส ไชนิ่ง-ดราก้อน-โอเวอร์เลย์'));
+    const x = effect(s, 'p1', src, [{ do: 'revealTakeAll', count: 1, filter: { types: ['spirit'], textIncludes: ['Charge'] }, rest: 'top' } as never]);
+    expect(x.players.p1.hand).toContain(o);
+  });
   it('Q4459 / Q4460: โซเอ็น-ดรากูน เสื่อมสภาพเพื่อให้การ์ดสปิริตเผ่า [มังกรล้างสังหาร] คอสต์ตั้งแต่ 9 คอสต์ -2 · ถูกป้องกัน = จั่ว 1', () => {
     const s = setup();
     const d = put(s, 'p1', no('โซเอ็น-ดรากูน'), 1);
@@ -253,6 +260,19 @@ describe('BS35 แดง', () => {
     const x = act(s, { type: 'summon', player: 'p1', cardId: h, payment: res.slice(0, full - 2), placement: res.slice(full - 2, full - 1), exhaustForPay: d } as never);
     expect(x.players.p1.field).toContain(h);
     expect(x.cards[d]!.state).toBe('exhausted');
+    // Q4460: เสื่อมสภาพ 2 ใบ = ลดรวม 4
+    {
+      const w = setup();
+      const d1 = put(w, 'p1', no('โซเอ็น-ดรากูน'), 1);
+      const d2 = put(w, 'p1', no('โซเอ็น-ดรากูน'), 1);
+      const h2 = card(w, 'p1', big.cardNo, 'hand');
+      const cost = payableCost(w, db, 'p1', big, Math.max(0, baseCost(w, db, h2) - 4));
+      const r2 = w.players.p1.reserve.filter((c) => !w.cores[c]!.isSoul);
+      const v = act(w, { type: 'summon', player: 'p1', cardId: h2, payment: r2.slice(0, cost), placement: r2.slice(cost, cost + 1), exhaustForPay: d1, exhaustForPayMore: [d2] } as never);
+      expect(v.players.p1.field).toContain(h2);
+      expect([v.cards[d1]!.state, v.cards[d2]!.state]).toEqual(['exhausted', 'exhausted']);
+      expect(v.players.p1.trashCores.length).toBe(cost);
+    }
     const z = setup();
     const a = put(z, 'p1', no('โซเอ็น-ดรากูน'), 1);
     const b = put(z, 'p2', DARIU, 1);
@@ -384,6 +404,17 @@ describe('BS35 เขียว', () => {
     let x = summon(s, br);
     for (let i = 0; i < 6 && x.choice; i++) x = x.choice.kind === 'option' && x.choice.options.some((o) => o.startsWith('Bunshin')) ? option(x, 'Bunshin') : settle(x);
     expect(x.players.p1.field.filter((id) => !!x.cards[id]!.realCardNo)).toHaveLength(1);
+    // Q4503: Bunshin ที่ถูกสั่งให้ทำงานแบบนี้ = คู่แข่งเปิดเบิร์ส "หลังจากเอฟเฟกต์เมื่อถูกอัญเชิญ" ได้
+    const z = setup();
+    put(z, 'p1', no('นินจาอัคคี ฮาชิบิโร'), 2);
+    const br2 = card(z, 'p1', SWORD_BRAVE, 'hand');
+    const bu = card(z, 'p2', no('เซ็นโงคุฮิเมะ มาคินะ'), 'hand');
+    z.players.p2.hand.pop();
+    z.players.p2.burst = bu;
+    put(z, 'p2', DARIU, 1);
+    let y = summon(z, br2);
+    for (let i = 0; i < 8 && y.choice && y.choice.player === 'p1'; i++) y = y.choice.kind === 'option' && y.choice.options.some((o) => o.startsWith('Bunshin')) ? option(y, 'Bunshin') : act(y, { type: 'choose', player: 'p1', pick: y.choice.kind === 'card' ? y.choice.candidates[0]! : y.choice.kind === 'placeCores' ? ({ pay: y.players.p1.reserve.slice(0, 1) } as never) : 0 } as never);
+    expect(y.choice?.kind === 'option' && y.choice.player === 'p2' && (y.choice as { options: string[] }).options.includes('เปิด Burst')).toBe(true);
   });
   it('Q4505 / Q4507: เกรซแคเทอร์พิลลาร์ ดรอว์สเต็ป เปิดใบบนสุดแทนการจั่ว เป็นการ์ดสปิริตคอสต์ 8/9 = คอร์วอยด์ 1 เม็ด แล้วขึ้นมือ', () => {
     const s = setupP2();
@@ -569,6 +600,16 @@ describe('BS35 เหลือง', () => {
     const x = finish(attack(toAttack(s), c2), b);
     expect(x.players.p1.field).not.toContain(c2);
     expect(x.players.p2.field).not.toContain(b);
+    // Q4553: แคปพรินเมลถูกทำลายในแฟลชก่อนตัดสินผล = ผู้ป้องกัน Lv1 ไม่ถูกทำลาย
+    const z = setup();
+    const cap = put(z, 'p1', no('แคปพรินเมล'), 1);
+    const c3 = put(z, 'p1', no('โรลไมไม'), 1);
+    const b2 = put(z, 'p2', BIG, 1);
+    let y = settle(attack(toAttack(z), c3));
+    y = effect(y, 'p2', b2, [{ do: 'destroyChosenOpponent', filter: {} }], [cap]);
+    expect(y.players.p1.field).not.toContain(cap);
+    y = finish(y, b2);
+    expect(y.players.p2.field).toContain(b2);
   });
   it('Q4556: อมัลเธีย ให้ Holy Life กับตัวเองและเบรฟเผ่า [ดาบกระบี่] ในสถานะสปิริต', () => {
     const s = setup();
@@ -693,6 +734,22 @@ describe('BS35 เบรฟ', () => {
     expect([run(true), run(false)]).toEqual([false, true]);
     const z = setup();
     expect(fits(z, no('ดาบสุริยัน คาร์ดินัล-ซัน'), put(z, 'p1', BIG, 1))).toBe(false);
+    // ลงเป็นสปิริต = เอฟเฟกต์เมื่อถูกอัญเชิญไม่ได้ทำงาน คู่แข่งเปิดเบิร์ส "หลังจากเอฟเฟกต์เมื่อถูกอัญเชิญ" ไม่ได้ · รวมร่างโดยตรง = เปิดได้
+    const burstAsked = (direct: boolean) => {
+      const s = setup();
+      const host = put(s, 'p1', no('จอมดาบไดโนเสาร์ ดราโกเร็กซ์'), 1);
+      const c = card(s, 'p1', no('ดาบสุริยัน คาร์ดินัล-ซัน'), 'hand');
+      put(s, 'p2', DARIU, 1);
+      const b = card(s, 'p2', no('เซ็นโงคุฮิเมะ มาคินะ'), 'hand');
+      s.players.p2.hand.pop();
+      s.players.p2.burst = b;
+      const res = s.players.p1.reserve.filter((x) => !s.cores[x]!.isSoul);
+      const n = payableCost(s, db, 'p1', db.get(s.cards[c]!.cardNo), baseCost(s, db, c));
+      let x = act(s, { type: 'summon', player: 'p1', cardId: c, payment: res.slice(0, n), placement: direct ? [] : res.slice(n, n + 1), ...(direct ? { braveOnto: host } : {}) } as never);
+      for (let i = 0; i < 6 && x.choice && x.choice.player === 'p1'; i++) x = act(x, { type: 'choose', player: 'p1', pick: x.choice.kind === 'card' ? x.choice.candidates[0]! : 0 } as never);
+      return x.choice?.kind === 'option' && x.choice.player === 'p2' && (x.choice as { options: string[] }).options.includes('เปิด Burst');
+    };
+    expect([burstAsked(true), burstAsked(false)]).toEqual([true, false]);
   });
   it('Q20339 / Q20340 / Q20342: สการ์เล็ต-มูน รวมร่างเพิ่มกับตัวที่มี [คาร์ดินัล-ซัน] ได้อีก 1 ใบ ไม่สนเงื่อนไข/จำนวนเบรฟ', () => {
     const s = setup();
@@ -708,6 +765,9 @@ describe('BS35 เบรฟ', () => {
     expect(x.cards[host]!.braves).toHaveLength(2);
     expect(fits(x, moon, host)).toBe(false);
     expect(x.choice).toBeNull();
+    // Q20342: มีคาร์ดินัล-ซัน 2 ใบ ก็ไม่สนจำนวนเบรฟได้ใบเดียว
+    brave(x, host, no('ดาบสุริยัน คาร์ดินัล-ซัน'));
+    expect(fits(x, moon, host)).toBe(false);
   });
   it('Q20344: เดธไซธ์ ถูกอัญเชิญ เปิดเด็คจนเจอการ์ดสปิริตชื่อ "ดาร์กเนส" (ไม่เกิน 6 ใบ) ขึ้นมือ ที่เหลือทิ้ง', () => {
     const s = setup();
@@ -844,6 +904,22 @@ describe('BS35 เน็กซัส / เมจิค', () => {
     const y = effect(z, 'p1', src, [{ do: 'exhaustOpponent', count: 1, filter: {} }], [e]);
     expect(y.cards[e]!.state).toBe('refresh');
   });
+  it('Q22554: มหาวิหารเซนต์มิคาฟาร์ Lv2 จั่ว 2 ใบเมื่อสปิริต [วิญญาณเทพ] คอสต์ 5+ ถูกทำลายแล้วลงแทรชจริง · ตัวที่คงอยู่บนสนาม (กาเบรียลเลน) = ไม่จั่วจากเน็กซัส', () => {
+    const run = (name: string) => {
+      const s = setup();
+      put(s, 'p1', no('มหาวิหารเซนต์มิคาฟาร์'), 2);
+      const a = put(s, 'p1', DARIU, 1);
+      const v = put(s, 'p1', no(name), 3);
+      const foe = put(s, 'p2', BIG, 1);
+      let x = settle(attack(toAttack(s), a));
+      const hand = x.players.p1.hand.length;
+      x = effect(x, 'p2', foe, [{ do: 'destroyChosenOpponent', filter: {} }], [v]);
+      return [x.players.p1.field.includes(v), x.players.p1.hand.length - hand];
+    };
+    expect(run('นางฟ้ามาร์เชล')).toEqual([false, 2]);
+    // กาเบรียลเลน: คงอยู่บนสนาม + จั่ว 1 ใบของตัวเอง (ไม่ได้ 2 ใบจากเน็กซัส)
+    expect(run('อัครทูตสวรรค์ กาเบรียลเลน')).toEqual([true, 1]);
+  });
   it('Q25237: ซอร์ดเรด เปิด 3 ใบ +1 ต่อสปิริตที่มี Draw Blade ของเรา นำการ์ดสปิริตที่มี Draw Blade / เบรฟ [ดาบกระบี่] ขึ้นมือ', () => {
     const s = setup();
     put(s, 'p1', no('แม่ทัพจอมดาบ ฟิแลนเดอร์'), 1);
@@ -935,6 +1011,18 @@ describe('BS35 เน็กซัส / เมจิค', () => {
     const d2 = x.players.p2.deck.length;
     x = settle(flashMagic(toP1Flash(x), m2));
     expect(x.players.p2.deck.length).toBe(d2);
+    // Q25251: Charge (ทิ้งเด็ค +1) บวกครั้งเดียวต่อเอฟเฟกต์ = คอสต์ + 5 + 1 (เอเดรียนของ BS31 มี Charge ทิ้งเด็ค)
+    const z = setup();
+    const a2 = put(z, 'p1', no('แม่ทัพจอมดาบ ฟิแลนเดอร์'), 1);
+    put(z, 'p1', no('องครักษ์แห่งแสง เอเดรียน'), 1);
+    const m3 = card(z, 'p1', no('สปินนิ่งซอร์ด'), 'hand');
+    const b3 = card(z, 'p2', bdef.cardNo, 'hand');
+    z.players.p2.hand.pop();
+    z.players.p2.burst = b3;
+    put(z, 'p2', BIG, 1);
+    const deck3 = z.players.p2.deck.length;
+    const y = settle(flashMagic(toP1Flash(settle(attack(toAttack(z), a2))), m3));
+    expect(deck3 - y.players.p2.deck.length).toBe(bdef.cost + 5 + 1);
   });
   it('Q25253 / Q25255: ดีปซีอิลลูชัน เทิร์นนี้ อัญเชิญการ์ดสปิริต/เบรฟ 1 ใบ เสื่อมสภาพเน็กซัสแทนการจ่ายคอสต์ได้ (ครั้งเดียว)', () => {
     const s = setup();
@@ -1011,6 +1099,14 @@ describe('BS35 X', () => {
     expect([res - x.players.p1.reserve.length, x.players.p1.trashCores.length - tr]).toEqual([1, 1]);
     expect(x.choice).toBeNull();
     expect(x.players.p1.hand).toContain(sw);
+    // Q4611 (หลักเดียวกับ Q22557): คอร์ที่ส่งลงแทรชไม่ใช่การจ่ายคอสต์ของเบรฟ = ศาลเจ้าเวหาฯ ไม่ได้คอร์
+    const z = setup();
+    const av2 = put(z, 'p1', no('อัครเทวดา อัฟรีเอล'), 1);
+    const sh = put(z, 'p1', no('ศาลเจ้าเวหาแห่งการตักเตือน'), 0);
+    const br2 = card(z, 'p1', no('ดาบวงแสง แองเจิลเฮโล'), 'hand');
+    const y = settle(act(z, { type: 'summon', player: 'p1', cardId: br2, payment: [], placement: [], braveOnto: av2, exhaustForPay: av2 } as never));
+    expect(y.cards[av2]!.braves).toEqual([br2]);
+    expect(y.cards[sh]!.cores).toHaveLength(0);
   });
   it('Q4610: อัฟรีเอล [รวมร่าง] Lv2 โจมตี BP-5000 1 ตัว หรือ BP-3000 3 ตัว · ตัวที่กลายเป็น BP0 ถูกทำลาย', () => {
     const s = setup();
@@ -1020,6 +1116,20 @@ describe('BS35 X', () => {
     let x = attack(toAttack(s), a);
     x = settle(option(x, 'ในเทิร์นนี้ สปิริตของคู่แข่ง 3 ตัว BP-3000'), ts);
     expect(x.players.p2.field).toEqual([]);
+    // ตัวที่ BP0 อยู่ก่อนแล้วไม่ถูกทำลาย · ตัวที่กลายเป็น BP0 ระหว่างการต่อสู้ด้วยเอฟเฟกต์ของเบรฟที่รวมร่างก็ถูกทำลาย
+    const z = setup();
+    const a2 = put(z, 'p1', no('อัครเทวดา อัฟรีเอล'), 2);
+    const br = brave(z, a2, BRAVE);
+    const zero = put(z, 'p2', DARIU, 1);
+    const later = put(z, 'p2', DARIU, 1);
+    const big = put(z, 'p2', BIG, 1);
+    z.cards[zero]!.turnBp = -3000;
+    let y = attack(toAttack(z), a2);
+    y = settle(option(y, 'ในเทิร์นนี้ สปิริตของคู่แข่ง 1 ตัว BP-5000'), [zero]);
+    expect(y.players.p2.field).toContain(zero);
+    y = effect(y, 'p1', br, [{ do: 'debuffChosenOpponent', amount: 3000, count: 1, filter: {} } as never], [later]);
+    expect(y.players.p2.field).not.toContain(later);
+    expect(y.players.p2.field).toContain(big);
   });
   it('Q4613 / Q4617 / Q4620: ฮัสทาร์ก [ร่างประกอบ] โจมตี คู่แข่งต้องทิ้งมือ 1 ใบจึงป้องกันได้ · Lv2 เจ็มของตัวที่มี Rush/[ร่างประกอบ] เป็น 2 เม็ด', () => {
     const s = setup();

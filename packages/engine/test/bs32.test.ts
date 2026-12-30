@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadAllCards } from '@bs/cards';
 import type { Step } from '@bs/cards';
 import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
+import { hasUnblockableEffect } from '../src/rules';
 import { baseCost, blockersFor, burstBlocked, canAttackWith, cardColors, cardLevel, effectBlocked, effectsNegated, magicBanned, currentBp, fieldSymbols, payableCost } from '../src/rules';
 
 const db = loadAllCards();
@@ -617,6 +618,19 @@ describe('BS32 เขียว', () => {
       return x.players.p2.field.includes(small);
     };
     expect([run(false), run(true)]).toEqual([true, false]);
+    // เมนสเต็ป: ใช้ Quick = Rush ทำงาน · เลือกอัญเชิญตามปกติ (noQuick) = ไม่ทำงาน
+    const main = (noQuick: boolean) => {
+      const s = setup();
+      put(s, 'p1', GEM.white, 1);
+      const h = card(s, 'p1', no('ยาโกะอิโซบานะ'), 'hand');
+      const small = put(s, 'p2', DARIU, 1);
+      const res = s.players.p1.reserve.filter((c) => !s.cores[c]!.isSoul);
+      const n = payableCost(s, db, 'p1', db.get(s.cards[h]!.cardNo));
+      const x = settle(act(s, { type: 'summon', player: 'p1', cardId: h, payment: res.slice(0, n), placement: res.slice(n, n + 1), ...(noQuick ? { noQuick: true } : {}) } as never), [small]);
+      expect(x.players.p1.field).toContain(h);
+      return x.players.p2.field.includes(small);
+    };
+    expect([main(false), main(true)]).toEqual([false, true]);
   });
   it('โทบิมารุ Lv2 โจมตี: คู่แข่งเลือกเสื่อมสภาพสปิริตตัวเอง 1 ตัว · ชินจูเลียส โจมตี: คอร์วอยด์ 1 เม็ดไปรีเสิร์ฟหรือบนสปิริตเรา', () => {
     const s = setup();
@@ -886,6 +900,27 @@ describe('BS32 ขาว', () => {
     expect(run(false, false)).toEqual([false, 1]);
     expect(run(true, true)).toEqual([true, 0]);
   });
+  it('Q4194 / Q4195 / Q4177: เนก้า-ไนน์เทล Rush เป็นผลต่อเนื่อง: เจ็มเหลืองหายก่อนป้องกัน = ป้องกันได้ · เจ็มเขียวมาทีหลัง = ห้ามเบิร์สเริ่มมีผล · ไม่มีเจ็มเหลือง = ไม่นับว่ามีเอฟเฟกต์ไม่ถูกป้องกัน', () => {
+    const X04 = no('จิ้งจอกสวรรค์ทมิฬ เนก้า-ไนน์เทล');
+    const s = setup();
+    const y = put(s, 'p1', GEM.yellow, 1);
+    const a = put(s, 'p1', X04, 3);
+    const blk = put(s, 'p2', BIG, 1);
+    let x = attack(toAttack(s), a);
+    for (let i = 0; i < 4 && x.choice; i++) x = x.choice.kind === 'multiCard' ? choose(x, { cards: [] } as never) : settle(x);
+    expect(blockersFor(x, db, 'p2')).toEqual([]);
+    expect(hasUnblockableEffect(x, db, a)).toBe(true);
+    expect(burstBlocked(x, db, 'p2', burstOf('red'))).toBe(false);
+    // เจ็มเหลืองหาย (ตัวสีเหลืองถูกทำลายในแฟลช) = ป้องกันได้อีก และไม่นับว่ามีเอฟเฟกต์ไม่ถูกป้องกัน
+    x = effect(x, 'p2', blk, [{ do: 'destroyChosenOpponent', filter: {} }], [y]);
+    expect(x.players.p1.field).not.toContain(y);
+    expect(blockersFor(x, db, 'p2')).toEqual([blk]);
+    expect(hasUnblockableEffect(x, db, a)).toBe(false);
+    // เจ็มเขียวมาทีหลัง = ห้ามเบิร์สเริ่มมีผล
+    put(x, 'p1', GEM.green, 1);
+    x = effect(x, 'p1', a, []);
+    expect(burstBlocked(x, db, 'p2', burstOf('red'))).toBe(true);
+  });
 });
 
 describe('BS32 เหลือง', () => {
@@ -1097,6 +1132,16 @@ describe('BS32 ฟ้า', () => {
     const y = settle(flashMagic(toP1Flash(settle(attack(toAttack(z), a2))), m), [u2, o]);
     expect(y.players.p2.field).not.toContain(u2);
     expect(y.cards[o]!.state).toBe('exhausted');
+    // Q25198: ตัวที่ได้รับผล "ไม่ถูกป้องกัน" จากเอฟเฟกต์ในเทิร์นนี้ ก็นับว่ามีเอฟเฟกต์ไม่ถูกป้องกัน
+    const w = setup();
+    put(w, 'p1', GEM.green, 1);
+    const a3 = put(w, 'p1', DARIU, 1);
+    const t3 = put(w, 'p2', DARIU, 1);
+    const o3 = put(w, 'p2', DARIU, 1);
+    w.unblockableTurn = [{ cardId: t3, turn: w.turn } as never];
+    const m3 = card(w, 'p1', no('คอลล์ออฟดีพ'), 'hand');
+    const v = settle(flashMagic(toP1Flash(settle(attack(toAttack(w), a3))), m3), [t3, o3]);
+    expect(v.players.p2.field).not.toContain(t3);
   });
   it('พาโทรคลอส โจมตี: เสื่อมสภาพสปิริตที่มี Charge ตัวอื่นของเราเพื่อฟื้นสภาพ · ซีโพลิป Lv2 ทำลายคอสต์ไม่เกิน 4 + Rush เจ็มเขียว เสื่อมสภาพ', () => {
     const s = setup();

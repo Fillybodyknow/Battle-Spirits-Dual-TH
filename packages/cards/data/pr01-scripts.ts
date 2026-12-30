@@ -286,7 +286,8 @@ export const PR01_SCRIPTS: Record<string, CardScript> = {
     ]),
   ],
   บูบูแมน: [
-    { kind: 'unlimitedCopies' },
+    // ทางการจำกัด 20 ใบ (Q18003)
+    { kind: 'unlimitedCopies', max: 20 },
     onSummon(ALL3, [
       may(
         'Mealtiply: เปิดการ์ดจากบนสุดเด็ค 2 ใบ (อัญเชิญสปิริตเผ่า [แปรรูป] คอสต์ 3 1 ใบ)',

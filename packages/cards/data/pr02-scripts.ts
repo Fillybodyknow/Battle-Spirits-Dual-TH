@@ -234,13 +234,18 @@ export const PR02_P13_SCRIPTS: Record<string, CardScript> = {
     { kind: 'magic', timing: 'flash', steps: [{ do: 'buffChosen', amount: 3000 }] },
   ],
   // เบรฟนี้เองคอร์หมดจากเอฟเฟกต์นี้ = Rush ไม่ทำงาน (Q21782)
-  แฮมเมอร์เบรก: [onSummon([1], [{ do: 'ownCoreToVoid' }, when({ selfOnField: true }, [rushOf('blue', [{ do: 'opponentNoBpPlusThisTurn' }])])])],
+  // ลงในรูปแบบสปิริตแล้วส่งคอร์ของตัวเองจนเหลือ 0 = สูญสลาย Rush ไม่ทำงาน (Q21782) · รวมร่างอยู่ (ไม่มีคอร์เป็นปกติ) = ทำงาน
+  แฮมเมอร์เบรก: [onSummon([1], [{ do: 'ownCoreToVoid' }, when({ any: [{ all: [{ selfOnField: true }, { selfCoresAtLeast: 1 }] }, { not: { selfOnField: true } }] }, [rushOf('blue', [{ do: 'opponentNoBpPlusThisTurn' }])])])],
   // ต้องทำลายได้และจั่วได้ทั้งคู่ (Q17841 / Q17843)
   'เรย์-ไพธอน': [
     onAttack(ALL2, [may('ทำลายสปิริตคอสต์ไม่เกิน 3 ที่เสื่อมสภาพของคู่แข่ง 1 ตัว: จั่วการ์ด 1 ใบ', [{ do: 'destroyChosenOpponent', filter: EXHAUSTED_LOW }, { do: 'ifDestroyed', filter: { opponent: true }, steps: [DRAW] }], { all: [{ opponentHas: EXHAUSTED_LOW }, { deckAtLeast: 1 }] })]),
     { kind: 'trigger', on: 'destroyed', levels: L2, steps: [CORE_OFF] },
   ],
-  'วิหคกาขาว ยาตะกรอส': [onAttack(ALL3, [{ do: 'opponentExhaustsOwn', count: 1 }, when({ selfLevelAtLeast: 2 }, [{ do: 'voidCore', to: 'self', count: 1, per: { exhaustedByThis: true } } as Step])]), []],
+  // บรรทัด 2: นับตัวที่เสื่อมสภาพด้วยเอฟเฟกต์ของเบรฟที่รวมร่างกับตัวนี้ด้วย (Q17844) · ต่อจำนวน = ตัวละ 1 เม็ด
+  'วิหคกาขาว ยาตะกรอส': [
+    onAttack(ALL3, [{ do: 'opponentExhaustsOwn', count: 1 }]),
+    { kind: 'trigger', on: 'oppExhausted', subject: { types: SPIRIT, byThisSpirit: true }, levels: L23, if: { selfAttacking: true }, steps: [{ do: 'voidCore', to: 'self', count: 1 }] },
+  ],
   // ฟื้นสภาพตัวที่รวมร่างกับเบรฟนี้เองได้ (Q21783)
   'จักรกลแสง เมียวล์เนียร์': [{ kind: 'trigger', on: 'blocked', granted: true, levels: [], blocker: { types: SPIRIT, maxCost: 4 }, steps: [{ do: 'refreshChosenAlly', filter: { types: SPIRIT, hasBraves: true }, count: 1 }] }],
   // ไม่ทิ้ง Rush ก็ทำงาน (Q21786)
@@ -327,7 +332,8 @@ export const PR02_SJ13_SCRIPTS: Record<string, CardScript> = {
   // โจมตีรอบใหม่ทำตัวอื่นเป็น BP0 = จั่วอีก (Q21822) · เฉพาะ BP0 จากเอฟเฟกต์นี้ (Q21823)
   'ธนูศักดิ์สิทธิ์สวรรค์ เซเครด-โบว์': [grantedAttack([{ ...debuffP(2000), zeroFirstThen: [DRAW] } as Step])],
   // ทางการ Q21824: เบรฟของผู้ป้องกันถูกทำลายทีหลัง = BP+ หาย (ยังไม่รองรับ: ได้จนจบการต่อสู้)
-  'ค้อนสุดสมุทร เกรทเทสต์-โอเชียน': [{ kind: 'trigger', on: 'blocked', granted: true, levels: [], blocker: { types: SPIRIT, hasBraves: true }, steps: [{ do: 'buffSelf', amount: 5000, untilBattleEnd: true }] }],
+  // BP+ หายเมื่อเบรฟของผู้ป้องกันถูกทำลายหลังป้องกัน (Q21824) = ผลต่อเนื่องระหว่างถูกสปิริตรวมร่างป้องกัน
+  'ค้อนสุดสมุทร เกรทเทสต์-โอเชียน': [{ kind: 'staticBp', levels: [], granted: true, if: { all: [{ battleRole: 'attacker' }, { battleOpponentHas: { types: SPIRIT, hasBraves: true } }] }, scope: { self: true }, amount: 5000 }],
   'หุ่นยนต์มิตรภาพ ไซเคียว-เลออน': [onSummon(ALL2, [BOUNCE1, rushOf('yellow', [{ do: 'returnFromTrash', filter: { types: ['spirit'], costs: [2] } }])])],
   // นับตัวเอง (Q18645)
   'รวมร่างความพยายาม ไซเคียวโอ': [
@@ -417,8 +423,11 @@ export const PR02_PB13_SCRIPTS: Record<string, CardScript> = {
     },
     [{ kind: 'colorAlso', levels: L23, color: 'red' }, { kind: 'symbolAlsoColor', levels: L23, color: 'red' }],
   ],
-  // วางโดยไม่จ่ายคอสต์ไม่ได้ (Q24447) · เอฟเฟกต์เริ่มเกมใหม่ยังไม่รองรับ
-  'กราวนด์-ออฟ-โรโร': [{ kind: 'minSummonPay', min: 6 }, null],
+  // วางโดยไม่จ่ายคอสต์ไม่ได้ (Q24447) · ครบเงื่อนไข = ทำงานเสมอ (Q24450) · เกมละครั้งรวมทั้งสองฝ่าย
+  'กราวนด์-ออฟ-โรโร': [
+    { kind: 'minSummonPay', min: 6 },
+    { kind: 'trigger', on: 'endStep', levels: [1], ownTurnOnly: true, if: { all: [{ gameNotRestarted: true }, { ownSpiritOfEachColor: true }] }, steps: [{ do: 'restartGame' }] },
+  ],
   // ใส่เด็คได้กี่ใบก็ได้ (Q18244) · นับตัวเอง (Q18247)
   [MINNIES]: [{ kind: 'unlimitedCopies' }, { kind: 'bpDestroyBoost', levels: [1], amount: 1000 }, { kind: 'staticBp', levels: [1], scope: { self: true }, amount: 1000, perAllies: { names: [MINNIES] } }],
 };

@@ -98,8 +98,9 @@ export const BS34_SCRIPTS: Record<string, CardScript> = {
   'เกรทแอตแทรกเตอร์-ดราก้อน': [onSummon(ALL2, [destroy({ types: SPIRIT, maxBp: 5000 }, { count: 3 })])],
   'ดาวดาบ เมสไซอาห์-ดราก้อน': [
     onAttack(ALL3, [destroy({ types: SPIRIT, maxBp: 7000 })]),
-    // เอฟเฟกต์ "[รวมร่าง] เมื่อสปิริตนี้โจมตี" ของเบรฟที่รวมร่าง 1 อย่าง ทำซ้ำได้อีกครั้งเดียว (Q4332)
-    onAttack(L23, [{ do: 'rerunBraveAttack' } as Step], braved),
+    // ทางการ Q4332: ทำซ้ำเอฟเฟกต์ "เมื่อสปิริตนี้โจมตี" ของเบรฟไม่ได้ · เป้าของบรรทัดนี้คือ "เมื่อโจมตีขณะรวมร่าง" (合体アタック時)
+    // ซึ่งกติกาปัจจุบันเปลี่ยนเป็น "เมื่อสปิริตนี้โจมตี" ทั้งหมดแล้ว = ไม่มีเอฟเฟกต์ให้ทำซ้ำ (บรรทัดนี้ไม่มีผล)
+    [],
   ],
   // ---------- ม่วง ----------
   'จอมเวทนรก ชาคุส': [onDestroyed(ALL2, [destroy({ ...BRAVED_SPIRIT, state: 'exhausted', maxCost: 12 })])],
@@ -187,7 +188,8 @@ export const BS34_SCRIPTS: Record<string, CardScript> = {
   'ดาร์ก-ไบซัน': [onBlock(ALL2, [{ do: 'buffSelf', amount: 4000, untilBattleEnd: true }, rush('purple', [destroy({ ...EXHAUSTED_SPIRIT, maxCost: 5 })])]), heavy(L2, 'red', 'green', 'white')],
   'ผู้ใช้ดาบน้ำแข็ง มอร์ริแกน': [
     { kind: 'blockWhileExhausted', levels: ALL2 },
-    onBlock(ALL2, [when({ opponentHas: { ...BRAVED_SPIRIT, attacking: true } }, [{ do: 'buffSelf', amount: 8000, untilBattleEnd: true }])]),
+    // BP+ หายเมื่อเบรฟของผู้โจมตีถูกทำลายหลังป้องกัน (Q4387) = ผลต่อเนื่องระหว่างป้องกันสปิริตรวมร่าง
+    { kind: 'staticBp', levels: ALL2, if: { all: [{ battleRole: 'blocker' }, { battleOpponentHas: BRAVED_SPIRIT }] }, scope: { self: true }, amount: 8000 },
     // ทำงานแล้ว เบิร์สหายทีหลังก็ยังไม่ถูกป้องกัน (Q4388)
     onAttack(L2, [when({ oppBurstSet: true }, [{ do: 'battleUnblockable' }])], braved),
   ],
@@ -343,7 +345,7 @@ export const BS34_SCRIPTS: Record<string, CardScript> = {
       kind: 'magic',
       timing: 'main',
       // นับเฉพาะตัวที่ถูกทำลายแล้วลงแทรชจริง (Q25205) · จ่ายส่วนที่เหลือตามปกติ (Q25204)
-      steps: [{ do: 'destroyAllOpponent', filter: { types: SPIRIT, maxBp: 3000 } }, { do: 'summonFromHand', filter: { types: ['spirit'] }, prepaidPer: { destroyedByThis: true } } as Step],
+      steps: [{ do: 'destroyAllOpponent', filter: { types: SPIRIT, maxBp: 3000 } }, { do: 'summonFromHand', filter: { types: ['spirit'] }, prepaidPer: { destroyedToTrashByThis: true } } as Step],
     },
     FLASH(3000),
   ],

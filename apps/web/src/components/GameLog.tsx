@@ -104,6 +104,11 @@ export function buildRows(state: GameState, secret: (owner: PlayerId) => boolean
         battle = null;
         rows.push({ kind: 'turn', id: id++, text: t('เทิร์น {n}: {player}', { n: e.turn, player: playerLabel(e.player) }) });
         break;
+      case 'gameRestarted':
+        cur = null;
+        battle = null;
+        rows.push({ kind: 'line', id: id++, text: t('เริ่มเกมใหม่ตั้งแต่เทิร์น 1: {player} เริ่มก่อน', { player: playerLabel(e.firstPlayer) }), cards: [e.cardId] });
+        break;
       case 'gameStarted':
         rows.push({ kind: 'line', id: id++, text: t('เริ่มเกม: {player} เริ่มก่อน', { player: playerLabel(e.firstPlayer) }) });
         break;

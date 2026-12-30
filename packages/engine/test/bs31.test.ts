@@ -1530,6 +1530,42 @@ describe('BS31 ขาว', () => {
     expect([r1, r2].filter((id) => y.players.p1.hand.includes(id))).toEqual([r2]);
     expect(y.players.p1.trashCards).toContain(r1);
   });
+  it('หอคอยน้ำแข็งย้อยกลับหัว Q22476: สปิริตที่ไม่มี Rush ซึ่งถูกทำลายพร้อมกับตัวที่มี Rush ก็เลือกนำกลับได้', () => {
+    for (const rushFirst of [true, false]) {
+      const z = setup();
+      put(z, 'p1', no('หอคอยน้ำแข็งย้อยกลับหัว'), 2);
+      const r = rushFirst ? put(z, 'p1', RUSHER, 1) : '';
+      const d = put(z, 'p1', DARIU, 1);
+      const r2 = rushFirst ? r : put(z, 'p1', RUSHER, 1);
+      const foe = put(z, 'p2', BIG, 1);
+      const y = effect(z, 'p2', foe, [{ do: 'destroyAllOpponent', filter: { types: ['spirit'], maxBp: 3000 } }], [d]);
+      expect(y.players.p1.hand, String(rushFirst)).toContain(d);
+      expect(y.players.p1.trashCards, String(rushFirst)).toContain(r2);
+    }
+    // ไม่มีตัวที่มี Rush ถูกทำลาย = ไม่ทำงาน
+    const z = setup();
+    put(z, 'p1', no('หอคอยน้ำแข็งย้อยกลับหัว'), 2);
+    const d = put(z, 'p1', DARIU, 1);
+    const foe = put(z, 'p2', BIG, 1);
+    const y = effect(z, 'p2', foe, [{ do: 'destroyAllOpponent', filter: { types: ['spirit'], maxBp: 3000 } }]);
+    expect(y.players.p1.trashCards).toContain(d);
+  });
+  it('เฟลมฟิลด์ Q25119: ระหว่างมีผล สปิริตสลับกับการ์ดในมือไม่ได้', () => {
+    const run = (field: boolean) => {
+      const s = setup();
+      const on = put(s, 'p1', DARIU, 1);
+      const h = card(s, 'p1', BIG, 'hand');
+      if (field) {
+        const m = card(s, 'p2', no('เฟลมฟิลด์'), 'hand');
+        s.players.p2.hand = s.players.p2.hand.filter((x) => x !== m);
+        s.players.p2.fieldMagics = [m];
+      }
+      const x = effect(s, 'p1', h, [{ do: 'swapFromHand', filter: { types: ['spirit'] } }]);
+      return x.cards[on]!.cardNo;
+    };
+    expect(run(false)).toBe(BIG);
+    expect(run(true)).toBe(DARIU);
+  });
   it('ไอซ์เอจชิลด์: ระบุสปิริตคู่แข่ง 1 ตัว ในเทิร์นนี้ไลฟ์เราไม่ลดจากการโจมตีของตัวนั้น · ตัวอื่นยังลดได้', () => {
     const s = setupP2();
     const m = card(s, 'p1', no('ไอซ์เอจชิลด์'), 'hand');

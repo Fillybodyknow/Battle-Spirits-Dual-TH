@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BAN_LABEL, BANLIST, copyLimit, deckName, DEFAULT_DECK_RULES, rarityOf, unlimitedNames, validateDeck, type DeckEntry, type DeckError } from '@bs/cards';
+import { BAN_LABEL, BANLIST, copyLimit, deckName, DEFAULT_DECK_RULES, rarityOf, unlimitedCap, unlimitedNames, validateDeck, type DeckEntry, type DeckError } from '@bs/cards';
 import { RARITY_BADGE } from '../format';
 import { db, useGame } from '../store';
 import { deckInfo, deckSizeOf, deleteMyDeck, loadMyDecks, newDeckId, saveMyDeck, STARTER_DECKS, type SavedDeck } from '../decks';
@@ -15,7 +15,7 @@ import { cardName, replaceCardNames } from '../i18n/cards';
 const MAX = DEFAULT_DECK_RULES.maxCopiesPerName;
 const MIN = DEFAULT_DECK_RULES.minCards;
 /** ใส่ได้กี่ใบ (Banlist: ห้าม 0 / จำกัด 1 / จำกัด 2 · ไม่อยู่ในลิสต์ = 3 · การ์ดที่ใส่กี่ใบก็ได้ = ไม่จำกัด) */
-const limitOf = (name: string) => copyLimit(name, unlimitedNames(db).has(deckName(name)) ? Infinity : MAX);
+const limitOf = (name: string) => copyLimit(name, unlimitedNames(db).has(deckName(name)) ? unlimitedCap(db, name) : MAX);
 /** แสดงจำนวนสูงสุด (ไม่จำกัด = ∞) */
 const limText = (lim: number) => (lim === Infinity ? '∞' : String(lim));
 function errorText(e: DeckError): string {

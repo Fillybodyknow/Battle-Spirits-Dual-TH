@@ -405,7 +405,7 @@ export const BS31_SCRIPTS: Record<string, CardScript> = {
   หอคอยน้ำแข็งย้อยกลับหัว: [
     { kind: 'trigger', on: 'allySummoned', subject: { color: 'green', types: SPIRIT }, levels: ALL2, ownTurnOnly: true, mainStepOnly: true, steps: [{ do: 'voidCore', to: 'ally', count: 1, filter: { types: SPIRIT, color: 'white' } }] },
     // ถูกทำลายพร้อมกันหลายตัว = นำกลับได้ 1 ตัว (Q22474) · "มี Rush" ที่เลเวลนั้น (Q22475)
-    { kind: 'trigger', on: 'allyDestroyed', subject: { types: SPIRIT, byOpponentEffect: true, card: has('Rush') }, levels: L2, steps: [{ do: 'subjectToHand', batch: true, one: true }] },
+    { kind: 'trigger', on: 'allyDestroyed', subject: { types: SPIRIT, byOpponentEffect: true, card: has('Rush') }, levels: L2, steps: [{ do: 'subjectToHand', batch: true, one: true, anyDestroyed: true }] },
   ],
   ไอซ์เอจชิลด์: [{ kind: 'magic', timing: 'flash', steps: [{ do: 'noLifeDamageChosen', count: 1, filter: { types: SPIRIT } }] }],
   รีเกน: [

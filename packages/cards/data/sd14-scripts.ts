@@ -60,8 +60,8 @@ export const SD14_SCRIPTS: Record<string, CardScript> = {
   'เทพพฤกษาเกราะ เฮราค-ไดนัส': [
     // สปิริตตัวเดียวป้องกันไม่ได้ (Q16628) · เราเลือกตัวที่จะสู้ (Q16629) · Shield กันไม่ได้ (Q16631)
     [
-      { kind: 'trigger', on: 'attack', levels: ALL3, ownTurnOnly: true, steps: [{ do: 'pairBlock' }] },
-      { kind: 'trigger', on: 'allyAttack', levels: ALL3, ownTurnOnly: true, subject: { other: true, types: SPIRIT, card: has('Quick') }, steps: [{ do: 'pairBlock', attacker: 'subject' }] },
+      { kind: 'trigger', on: 'attack', levels: ALL3, ownTurnOnly: true, steps: [{ do: 'pairBlock', ultimateFree: true }] },
+      { kind: 'trigger', on: 'allyAttack', levels: ALL3, ownTurnOnly: true, subject: { other: true, types: SPIRIT, card: has('Quick') }, steps: [{ do: 'pairBlock', attacker: 'subject', ultimateFree: true }] },
     ],
     // ตัวนี้เองได้ด้วย (Q16634)
     { kind: 'staticBp', levels: L23, scope: { own: { types: SPIRIT, family: BUG } }, amount: 2000 },

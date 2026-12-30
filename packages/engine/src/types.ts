@@ -98,6 +98,8 @@ export interface CardInstance {
   kageTurn?: number;
   /** BP+ จากเอฟเฟกต์ที่ไม่บอกระยะเวลา ([เมื่อสปิริตนี้โจมตี]): มีผลจนจบการต่อสู้นั้น */
   battleBp?: number;
+  /** PX13 วัลฮาแลนซ์-เลโอ: ในการต่อสู้นี้ BP+ เท่า BP "ปัจจุบัน" ของการ์ดเหล่านี้ (เปลี่ยนตามเมื่อ BP ของตัวนั้นเปลี่ยน · Q18915) · ล้างพร้อม battleBp */
+  battleBpFrom?: string[];
   /** เจ็มที่เพิ่มจากเอฟเฟกต์ที่ไม่บอกระยะเวลา: มีผลจนจบการต่อสู้นั้น */
   battleSymbols?: { color: string; count: number }[];
   /** BS30 ไบรออน: เอฟเฟกต์ [รวมร่างซ้าย/ขวา] ที่ยืมจากการ์ดนอกมือ (จนจบการต่อสู้) */
@@ -259,6 +261,8 @@ export interface Battle {
   refreshOnWinUlt?: string[];
   /** BS22 สตาร์ดัสต์-คาลิเบิร์น: "ผู้รวมร่าง BP+" ของสปิริตรวมร่างของผู้เล่นนี้เป็น 0 จนจบการต่อสู้ */
   braveBpZeroBattle?: PlayerId;
+  /** เบรฟต้นเหตุของ braveBpZeroBattle: เบรฟนั้นหลุดจากการรวมร่าง (ถูกทำลาย ฯลฯ) = BP+ ของเบรฟคู่แข่งกลับมา (Q20311) */
+  braveBpZeroBy?: string;
   blockTax?: { /** BS22 ซานเด-มิลเลียน: destroyBraved นับสปิริตตัวไหนก็ได้ (ไม่ต้องรวมร่าง) */ destroyAny?: true; /** BS25 ซันเดะ-มิลเลียน: จำนวนสปิริต/อัลติเมทรวมร่างที่ต้องทำลายก่อนป้องกัน (หลายใบทำงาน = นับซ้อน · เจ้าของโปรเจกต์กำหนด) */ destroyBraved?: number; /** การ์ดต้นเหตุของ destroyBraved (ตรวจ Ultra Shield ของตัวที่จะทำลาย) */ destroyBravedSrc?: string; discardFilter?: CardFilter; lifeToReserve?: number; /** BS30 เทียมาโด: คอร์ไลฟ์ไปวอยด์ */ lifeToVoid?: true; /** ควีนไนท์แมร์: "ในเอฟเฟกต์นี้ คู่แข่งสั่งใช้เบิร์สไม่ได้" */ noBurst?: true; ultimatesOnly?: true; reserveToTrash: number; discard?: number; /** BSC02: คอร์บนฟิลด์ (สนาม/รีเสิร์ฟ) ไปแทรช */ fieldToTrash?: number; /** SD34 บาสคาร์ล: คอร์ N เม็ดจากสปิริตตัวเดียวไปแทรช */ spiritCoresToTrash?: number; /** BS28 ชามีราม */ spiritAllCores?: true; /** การ์ดต้นเหตุของภาษีแบบส่งคอร์ของสปิริต (spiritCoresToTrash / spiritAllCores): ตัวที่ไม่รับผลเอฟเฟกต์ของการ์ดนี้ใช้จ่ายไม่ได้ */ spiritTaxSrc?: string; /** BSC06 โนโคกิริ: เสื่อมสภาพสปิริตของตัวเอง N ตัว (ไม่ใช่ตัวที่ป้องกัน) */ exhaustOwn?: number; exhaustOwnSrc?: string; paid?: boolean };
   /** BSC02 โซโลวิง: ผู้โจมตีไม่ถูกป้องกันโดยสปิริตเลเวลเหล่านี้ */
   unblockLevels?: number[];
@@ -351,6 +355,8 @@ export interface Battle {
   noFlash?: PlayerId;
   /** ผู้เล่นที่สั่งใช้เบิร์สไม่ได้ในการต่อสู้นี้ */
   noBurst?: PlayerId;
+  /** Rush ที่ให้ผลต่อเนื่องในการต่อสู้นี้ (step battleRushWhile): on = ตอนนี้กำลังมีผลและเป็นตัวที่ตั้งค่า unblockable / unblockMaxLevel / noBurst ไว้ */
+  rushEffects?: { src: string; color: import('@bs/cards').Color; effect: 'unblockable' | 'noBurst'; by?: 'spirits' | 'ultimates' | 'all'; maxLevel?: number; player: PlayerId; on?: boolean }[];
   /** BS19 มิโนตา-คอร์ส: ผู้เล่นนี้สั่งใช้เบิร์สสีเหล่านี้ไม่ได้ในการต่อสู้นี้ */
   noBurstColors?: { player: PlayerId; colors: string[] };
   /** BS19 สัตว์ทะเล กูโร: การ์ดเมจิคในมือผู้เล่นนี้ถือว่าไม่มีสัญลักษณ์ลดคอสต์ในการต่อสู้นี้ */
@@ -376,6 +382,8 @@ export interface Battle {
   levelBlock?: number;
   /** BS09 ไดบีท: ต้องป้องกันด้วยสปิริต 2 ตัว หรืออัลติเมท 2 ตัว (ใช้กลไกเดียวกับ levelBlock: levelBlock = 2) */
   pairBlock?: boolean;
+  /** SD14 เฮราค-ไดนัส: pairBlock จำกัดเฉพาะสปิริต อัลติเมทป้องกันตัวเดียวได้ (Q16635) */
+  pairUltimateFree?: boolean;
   /** BS30 เอ็กซ์ซี้ด ฟอร์มูล่า: จำนวนสปิริต/อัลติเมทของคู่แข่งที่ฝ่ายโจมตีทำลายในการต่อสู้นี้ */
   attackerKills?: number;
   /** BS10 เจเนอรัล: ในการต่อสู้นี้เทียบ Lv แทน BP */
@@ -477,6 +485,8 @@ export interface QueuedEffect {
   shownAccel?: true;
   /** เริ่มทำงานแล้ว (ประกาศ effectResolving แล้ว) */
   started?: boolean;
+  /** Charge (ขอบเขตทำลาย BP +N) ที่มีอยู่ตอนเอฟเฟกต์นี้เริ่ม: Charge ที่เพิ่งได้ระหว่างเอฟเฟกต์ไม่เพิ่มขอบเขต (Q18642) */
+  boostAtStart?: number;
   /** เอฟเฟกต์ Infinite Blade ที่ตัดสินว่าผู้โจมตีเสื่อมสภาพหรือไม่ (battle.exhaustHeld) */
   holdExhaust?: true;
   /** false = ไม่ประกาศตอนเริ่ม (Burst: ประกาศตอนเปิดจริง) */
@@ -653,6 +663,12 @@ export interface QueuedEffect {
   onSummon?: boolean;
   /** ผู้ควบคุมเลือกไม่ใช้เอฟเฟกต์ "สามารถ" นี้ */
   declined?: boolean;
+  /** เอฟเฟกต์นี้สั่งให้ "เมื่อถูกอัญเชิญ" (Bunshin) ของการ์ดใบนี้ทำงาน = จบแล้วคู่แข่งเปิดเบิร์สหลังเอฟเฟกต์อัญเชิญได้ (Q4503 / Q25215) */
+  summonEffectOf?: string;
+  /** BS22 อิมป์: เอฟเฟกต์นี้ส่งคอร์รีเสิร์ฟไปวอยด์เพื่ออัญเชิญแล้ว (อัญเชิญหลายใบพร้อมกัน = ครั้งเดียว Q4337) */
+  surVoidDone?: boolean;
+  /** จำนวน step ที่เอฟเฟกต์นี้ทำไปแล้ว (ใช้ดูว่า step แรกเป็นเงื่อนไขที่ไม่ผ่าน = เอฟเฟกต์ไม่ได้ทำงาน · Q20338) */
+  ran?: number;
 }
 
 /** การตัดสินใจที่ engine รอจากผู้เล่น (ระหว่างนี้ทำได้แค่ choose หรือ concede) */
@@ -1035,6 +1051,12 @@ export interface GameState {
   magicOwnColorsTurn?: { turn: number; player: PlayerId };
   /** P13 แฮมเมอร์เบรก: ในเทิร์นนี้เอฟเฟกต์ BP+ ของผู้เล่นนี้ไม่ทำงาน */
   noBpPlus?: { turn: number; player: PlayerId };
+  /** การ์ดที่ถูกทำลายพร้อมกันครั้งล่าสุด (batch เดียวกัน · BS19 หอคอยน้ำแข็งย้อยกลับหัว Q22476) */
+  destroyedTogether?: { batch: number; ids: string[] };
+  /** PB13 กราวนด์-ออฟ-โรโร: รอเริ่มเกมใหม่ (การ์ดต้นเหตุ) */
+  restartNow?: string;
+  /** PB13 กราวนด์-ออฟ-โรโร: เกมนี้ใช้เอฟเฟกต์เริ่มเกมใหม่ไปแล้ว */
+  restartUsed?: boolean;
   exhaustZeroTurn?: { turn: number; player: PlayerId; sourceId: string };
   /** ในเทิร์นนี้ เจ็มของสปิริต/อัลติเมทของ player ที่ตรงตัวกรองเปลี่ยน count เม็ด (ลบได้) */
   turnSymbolBuffs?: { player: PlayerId; turn: number; filter?: CardFilter; color: string; count: number }[];
@@ -1083,7 +1105,7 @@ type ActionBody =
    * อัญเชิญจากมือ: Main Step หรือ (การ์ดที่มี [Quick]) ใน Flash timing
    * braveOnto = Brave รวมร่างกับสปิริตนี้ (ไม่วาง Core บน Brave)
    */
-  | { type: 'summon'; player: PlayerId; cardId: string; payment: string[]; placement: string[]; /** BS30 คราวน์-เครน: สปิริตของคู่แข่งที่เลือกเสื่อมสภาพ (ใบละ 1 ตัว · ลดคอสต์ตามคอสต์ของตัวนั้น) */ quickExhaust?: string[]; /** BS30 พิทาย่า: สปิริตของเราที่ทำลายเพื่อลดคอสต์ (summonDestroyReduce) */ destroyForReduction?: string[]; braveOnto?: string; /** อิมาจินเบรฟ (กติกา 17): รวมร่างฝั่งไหน (ไม่ระบุ = ฝั่งแรกที่ว่างและเข้าเงื่อนไข) */ braveSide?: 'right' | 'left'; /** สิงโตควันม่วง: ทิ้งใบบนสุดเด็คก่อนจ่าย ใบละคอสต์ -1 */ mill?: number; /** BS27 ห้าปราชญ์จักรพรรดิมังกร: อัญเชิญเป็นคอสต์ตาม summonAsCost (ไม่ใช่การจ่ายคอสต์เดิม) */ asCost?: true; /** BS12 คาเมะมิสึ: เสื่อมสภาพเน็กซัสของเรา ใบละ = จ่ายแล้ว 1 คอสต์ · จำนวน (engine เลือกใบให้) หรือรายชื่อเน็กซัสที่ผู้เล่นเลือก */ exhaustNexus?: number | string[]; /** SD27 เอริดานัส: เสื่อมสภาพการ์ดนี้ = ลดคอสต์ครบทุกช่อง */ exhaustForReduction?: string; /** BS28 เนโร-ดรากดิอุส: เสื่อมสภาพการ์ดนี้ = ถือว่าจ่ายคอสต์แล้วสูงสุด N */ exhaustForPay?: string }
+  | { type: 'summon'; player: PlayerId; cardId: string; payment: string[]; placement: string[]; /** เมนสเต็ป: อัญเชิญตามปกติ ไม่ใช้ Quick (ผล "หลังอัญเชิญด้วย Quick" เช่น Rush / Seal ไม่ทำงาน · ทางการ Q4135 / Q4498) · ไม่ระบุ = จ่าย/วางจากรีเสิร์ฟล้วนถือว่าใช้ Quick */ noQuick?: true; /** BS23 โซเอ็น-ดรากูน ฯลฯ: การ์ดใบอื่นที่เสื่อมสภาพเพิ่มเพื่อลดคอสต์การอัญเชิญครั้งเดียวกัน (ต่อจาก exhaustForPay · Q4460) */ exhaustForPayMore?: string[]; /** BS30 คราวน์-เครน: สปิริตของคู่แข่งที่เลือกเสื่อมสภาพ (ใบละ 1 ตัว · ลดคอสต์ตามคอสต์ของตัวนั้น) */ quickExhaust?: string[]; /** BS30 พิทาย่า: สปิริตของเราที่ทำลายเพื่อลดคอสต์ (summonDestroyReduce) */ destroyForReduction?: string[]; braveOnto?: string; /** อิมาจินเบรฟ (กติกา 17): รวมร่างฝั่งไหน (ไม่ระบุ = ฝั่งแรกที่ว่างและเข้าเงื่อนไข) */ braveSide?: 'right' | 'left'; /** สิงโตควันม่วง: ทิ้งใบบนสุดเด็คก่อนจ่าย ใบละคอสต์ -1 */ mill?: number; /** BS27 ห้าปราชญ์จักรพรรดิมังกร: อัญเชิญเป็นคอสต์ตาม summonAsCost (ไม่ใช่การจ่ายคอสต์เดิม) */ asCost?: true; /** BS12 คาเมะมิสึ: เสื่อมสภาพเน็กซัสของเรา ใบละ = จ่ายแล้ว 1 คอสต์ · จำนวน (engine เลือกใบให้) หรือรายชื่อเน็กซัสที่ผู้เล่นเลือก */ exhaustNexus?: number | string[]; /** SD27 เอริดานัส: เสื่อมสภาพการ์ดนี้ = ลดคอสต์ครบทุกช่อง */ exhaustForReduction?: string; /** BS28 เนโร-ดรากดิอุส: เสื่อมสภาพการ์ดนี้ = ถือว่าจ่ายคอสต์แล้วสูงสุด N */ exhaustForPay?: string }
   | { type: 'deployNexus'; player: PlayerId; cardId: string; payment: string[]; placement: string[] }
   /** timing: เอฟเฟกต์ที่จะใช้ ([Main] หรือ [Flash]) ไม่ระบุ = [Main] ถ้ามี ไม่งั้น [Flash]; ระหว่าง Flash timing ใช้ได้แค่ [Flash] */
   | { type: 'useMagic'; player: PlayerId; cardId: string; payment: string[]; timing?: 'main' | 'flash'; /** BS19 นักปราชญ์เพนตัน: การ์ดของเราที่เสื่อมสภาพแทนการจ่ายคอสต์ */ exhaustForPay?: string[] }
@@ -1138,6 +1160,8 @@ export type ChoicePick = number | string | { pay: string[] } | { summons: Summon
 
 export type GameEvent =
   | { type: 'gameStarted'; firstPlayer: PlayerId }
+  /** PB13 กราวนด์-ออฟ-โรโร: เริ่มเกมใหม่ตั้งแต่เทิร์น 1 (การ์ดทุกใบกลับเข้าเด็ค · ไลฟ์คงเดิม) */
+  | { type: 'gameRestarted'; firstPlayer: PlayerId; cardId: string }
   /** ตัดสินใจรีมือแล้ว (redraw = รีมือ: ตามด้วย cardDrawn ของมือใหม่) */
   | { type: 'mulliganDecided'; player: PlayerId; redraw: boolean }
   | { type: 'turnStarted'; turn: number; player: PlayerId }

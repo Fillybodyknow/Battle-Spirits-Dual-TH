@@ -246,7 +246,8 @@ export const BS35_SCRIPTS: Record<string, CardScript> = {
   'เทวดาแห่งแสง ดาริเอล': [{ kind: 'bpMinusBoost', levels: ALL3, amount: 1000 }, { kind: 'trigger', on: 'oppFirstBpZero', levels: L23, ...OWN_ATTACK_STEP, steps: [GAIN_LIFE] }],
   แคปพรินเมล: [
     // ตัวคอสต์ 2 ของเราแพ้การเทียบ BP ก็ยังทำลายผู้ป้องกัน Lv1 ตอนจบการต่อสู้ (Q4550 / Q4551)
-    { kind: 'trigger', on: 'allyAttack', subject: { types: SPIRIT, cost: 2 }, levels: ALL3, ...OWN_ATTACK_STEP, steps: [{ do: 'atBattleEnd', steps: [{ do: 'curseResolve', filter: { maxLevel: 1 } } as Step] }] },
+    // ตัวนี้ออกจากสนามก่อนจบการต่อสู้ = ไม่ทำงาน (Q4553)
+    { kind: 'trigger', on: 'allyAttack', subject: { types: SPIRIT, cost: 2 }, levels: ALL3, ...OWN_ATTACK_STEP, steps: [{ do: 'atBattleEnd', steps: [when({ selfOnField: true }, [{ do: 'curseResolve', filter: { maxLevel: 1 } } as Step])] }] },
     // สูญสลายไม่นับ (Q4555)
     { kind: 'trigger', on: 'allyDestroyed', subject: { types: SPIRIT, cost: 2, byOpponent: true }, levels: L23, steps: [draw()] },
   ],
@@ -278,7 +279,8 @@ export const BS35_SCRIPTS: Record<string, CardScript> = {
     { kind: 'exhaustFullReduction', levels: L2, filter: { types: ['spirit'], family: CHIMERA, minCost: 8 }, destroy: true },
   ],
   // ผู้โจมตีเหลือเจ็มเม็ดเดียวทีหลัง = BP+7000 หาย (Q4568: ที่นี่ให้ผลจนจบการต่อสู้)
-  ฟัลโคแพนเธอร์: [onBlock(ALL3, [when({ battleOpponentHas: { minSymbols: 2 } }, [{ do: 'buffSelf', amount: 7000, untilBattleEnd: true }]), rush('purple', [draw()])])],
+  // BP+ หายเมื่อผู้โจมตีเหลือเจ็ม 1 เม็ดหลังป้องกัน (Q4568) = ผลต่อเนื่องระหว่างป้องกัน
+  ฟัลโคแพนเธอร์: [[{ kind: 'staticBp', levels: ALL3, if: { all: [{ battleRole: 'blocker' }, { battleOpponentHas: { minSymbols: 2 } }] }, scope: { self: true }, amount: 7000 }, onBlock(ALL3, [rush('purple', [draw()])])]],
   'มนุษย์หมูป่า โบอาโบอา': [onAttack(ALL3, [{ do: 'levelPlusThisTurn', amount: 1, target: 'self', untilBattleEnd: true }, rush('green', [VOID_SELF])])],
   'จอมดาบทะเลต่างภพ ชุบ-นิกรา': [
     drawBladeAttack(ALL3),
@@ -378,8 +380,8 @@ export const BS35_SCRIPTS: Record<string, CardScript> = {
   มหาวิหารเซนต์มิคาฟาร์: [
     // เอฟเฟกต์ของเราเองก็เสื่อมสภาพไม่ได้ (Q22552 / Q22553)
     [{ kind: 'noMill', levels: ALL2 }, { kind: 'noEffectExhaustAll', levels: ALL2 }],
-    // สูญสลายไม่นับ (Q22555)
-    { kind: 'trigger', on: 'allyDestroyed', subject: { types: SPIRIT, family: 'วิญญาณเทพ', minCost: 5, byOpponent: true }, levels: L2, attackStepOnly: true, steps: [draw(2)] },
+    // สูญสลายไม่นับ (Q22555) · ต้องลงแทรชจริง: คงอยู่บนสนาม/กลับขึ้นมือ = ไม่จั่ว (Q22554)
+    { kind: 'trigger', on: 'allyDestroyed', subject: { types: SPIRIT, family: 'วิญญาณเทพ', minCost: 5, byOpponent: true }, levels: L2, attackStepOnly: true, steps: [when({ subjectInOwnTrash: true }, [draw(2)])] },
   ],
   [SHRINE]: [
     // วางคอร์เองไม่ได้ (รวมตอนวาง) · ไม่ถูกทำให้ไร้ผล (Q22558)
@@ -471,7 +473,7 @@ export const BS35_SCRIPTS: Record<string, CardScript> = {
     {
       kind: 'magic',
       timing: 'flash',
-      steps: [when({ usedFewerThan: { key: '@bs23-spinning', max: 1 } }, [{ do: 'markOnce', key: '@bs23-spinning' }, peek({}, { millByCost: true, millThen: [when({ allyHas: { types: SPIRIT, family: SWORDSMAN } }, [{ do: 'mill', count: 5 }])] })])],
+      steps: [when({ usedFewerThan: { key: '@bs23-spinning', max: 1 } }, [{ do: 'markOnce', key: '@bs23-spinning' }, peek({}, { millByCost: true, millThen: [when({ allyHas: { types: SPIRIT, family: SWORDSMAN } }, [{ do: 'mill', count: 5, noBoost: true }])] })])],
     },
   ],
   // อัญเชิญได้ใบเดียวต่อการใช้ 1 ครั้ง (Q25255) · จ่ายส่วนที่เหลือด้วยคอร์ได้ (Q25254)
@@ -505,20 +507,23 @@ export const BS35_SCRIPTS: Record<string, CardScript> = {
   'อัครเทวดา อัฟรีเอล': [
     // ส่งคอร์รีเสิร์ฟ 1 เม็ดลงแทรช = อัญเชิญการ์ดเบรฟในมือ/นอกมือไม่จ่ายคอสต์ (เอฟเฟกต์เมื่อเบรฟถูกอัญเชิญไม่ทำงาน · ทุกครั้งที่อัญเชิญ Q4609)
     { kind: 'exhaustPaysCost', levels: ALL3, filter: { types: ['brave'], withShown: true }, amount: 99, reserveTrash: true },
-    // ทำลายเฉพาะตัวที่กลายเป็น BP0 ระหว่างการต่อสู้นี้ (Q4610)
-    onAttack(
-      L23,
-      [
-        {
-          do: 'chooseOne',
-          options: [
-            { label: 'ในเทิร์นนี้ สปิริตของคู่แข่ง 1 ตัว BP-5000', steps: [debuff(5000, 1, { destroyAtZero: true })] },
-            { label: 'ในเทิร์นนี้ สปิริตของคู่แข่ง 3 ตัว BP-3000', steps: [debuff(3000, 3, { destroyAtZero: true })] },
-          ],
-        },
-      ],
-      braved,
-    ),
+    // ทำลายตัวที่ "กลายเป็น BP0 ระหว่างการต่อสู้นี้" ด้วยเอฟเฟกต์ไหนของเราก็ได้ รวมของเบรฟที่รวมร่าง (Q4610) = ผลต่อเนื่องระหว่างตัวนี้โจมตี
+    [
+      onAttack(
+        L23,
+        [
+          {
+            do: 'chooseOne',
+            options: [
+              { label: 'ในเทิร์นนี้ สปิริตของคู่แข่ง 1 ตัว BP-5000', steps: [debuff(5000, 1)] },
+              { label: 'ในเทิร์นนี้ สปิริตของคู่แข่ง 3 ตัว BP-3000', steps: [debuff(3000, 3)] },
+            ],
+          },
+        ],
+        braved,
+      ),
+      { kind: 'destroyOppAtZero', levels: L23, if: { all: [braved, { selfAttacking: true }] } },
+    ],
   ],
   'มังกรคู่ทะเลต่างภพ ฮัสทาร์ก': [
     // ตัวนี้เองด้วย (Q4613) · มือไม่รับผล = ทิ้งไม่ได้ = ป้องกันไม่ได้ (Q4615)

@@ -1,5 +1,5 @@
 import type { BraveDest, CardDatabase, CardDef } from '@bs/cards';
-import { fieldRuleSource, quickExtraCores, soulPaysTwoSource, oppLifeVoidSource, symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, nexusSpiritOf, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, isImagine, imagineSidesFor, payableCost, removeCore, removeFrom, summonLevelCostBoost, staticSources, type StaticSource } from './rules';
+import { conditionHolds, effectLifeCapSource, minPayBlocked, fieldRuleSource, quickExtraCores, soulPaysTwoSource, oppLifeVoidSource, symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, nexusSpiritOf, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, isImagine, imagineSidesFor, payableCost, removeCore, removeFrom, summonLevelCostBoost, staticSources, type StaticSource } from './rules';
 import { PLAYERS, opponentOf, type CardInstance, type EndReason, type GameEvent, type GameState, type Phase, type PlayerId } from './types';
 import { enqueue, guardedLifeLoss, handSnap, newBatch, noteHandGains, queueLifeLostTriggers, queueTriggers } from './effects';
 import { activeSeat, allZones, ownerZones, seatOfCard, zonesOf } from './seats';
@@ -33,6 +33,31 @@ export function lifeDamageLeft(s: GameState, player: PlayerId): number {
  * ความสามารถถาวรของการ์ดบนสนามลงมือ: ให้หน้าเว็บเรืองแสงการ์ดต้นเหตุ (ไม่เปลี่ยน state)
  * บรรทัดเอฟเฟกต์เดียวกันแจ้งครั้งเดียวต่อ action (เช่น Shield กันหลายเอฟเฟกต์ติดกัน)
  */
+/**
+ * Rush ที่ให้ผลต่อเนื่องในการต่อสู้ (battle.rushEffects): ปรับ unblockable / unblockMaxLevel / noBurst ตามเจ็มตอนนี้
+ * (เรียกหลังทุก step ของเอฟเฟกต์ และท้าย applyAction · ไม่แตะค่าที่เอฟเฟกต์อื่นตั้งไว้)
+ */
+export function syncRushEffects(ctx: Ctx): void {
+  const b = ctx.s.battle;
+  if (!b?.rushEffects?.length) return;
+  for (const e of b.rushEffects) {
+    const src = ctx.s.cards[e.src];
+    const active = !!src && ctx.s.players[src.owner].field.includes(e.src) && (b.attackerId === e.src || (e.effect === 'noBurst' && b.blockers.includes(e.src))) && conditionHolds(ctx.s, e.src, { rush: { color: e.color, count: 1 } }, false, false, ctx.db);
+    if (active && !e.on) {
+      if (e.effect === 'noBurst') {
+        if (b.noBurst === undefined) (b.noBurst = e.player), (e.on = true);
+      } else if (e.maxLevel !== undefined) {
+        if (b.unblockMaxLevel === undefined) (b.unblockMaxLevel = e.maxLevel), (e.on = true);
+      } else if (!b.unblockable) (b.unblockable = e.by ?? 'all'), (e.on = true);
+    } else if (!active && e.on) {
+      if (e.effect === 'noBurst') delete b.noBurst;
+      else if (e.maxLevel !== undefined) delete b.unblockMaxLevel;
+      else delete b.unblockable;
+      e.on = false;
+    }
+  }
+}
+
 export function emitStatic(ctx: Ctx, src: StaticSource | StaticSource[] | 'battle' | null | undefined): void {
   if (!src || src === 'battle') return;
   for (const { cardId, source } of Array.isArray(src) ? src : [src]) {
@@ -273,6 +298,7 @@ export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts:
   card.state = 'refresh';
   card.turnBp = 0;
   delete card.battleBp;
+  delete card.battleBpFrom;
   delete card.battleSymbols;
   delete card.borrowed;
   delete card.battleBpDestroy;
@@ -509,6 +535,14 @@ export function loseLife(ctx: Ctx, player: PlayerId, amount: number, winner: Pla
     if (amount > left) emitStatic(ctx, ultCap);
     amount = Math.min(amount, left);
     ultRec.used += amount;
+  }
+  // BS22 ซิลลิมาไนต์: ไลฟ์ลดจากเอฟเฟกต์ของสปิริตที่มีเจ็มตั้งแต่ 2 เม็ดก็ได้ไม่เกิน 1 (Q4377)
+  if (src && !attack && opts.bySource && amount > 1) {
+    const cap = effectLifeCapSource(ctx.s, ctx.db, player, opts.bySource);
+    if (cap) {
+      emitStatic(ctx, cap);
+      amount = 1;
+    }
   }
   // BS24 ซิลลิมาไนต์: เอฟเฟกต์ของสปิริตคู่แข่งที่มีเจ็ม N เม็ด ทำให้ไลฟ์ลดไม่ได้
   if (src && !attack && opts.bySource) {
@@ -826,6 +860,7 @@ export function payCost(
   placement: string[],
   opts: { noPlacement?: boolean; reserveOnly?: boolean; /** คอสต์ก่อนลด (การ์ดในแทรช) */ baseCost?: number; /** Core ขั้นต่ำที่ต้องวาง (รวม Lv คอสต์ +N) */ minPlacement?: number; /** คอสต์ที่ต้องจ่ายเพิ่ม (จินเบร์) */ extra?: number; /** BS27 ไวท์ไรเดอร์: จ่ายด้วยคอร์ในรีเสิร์ฟของคู่แข่ง (ไม่ใช่โซลคอร์) ได้ */ oppReserve?: boolean } = {},
 ): { paid: number; placed: string[] } {
+  if (minPayBlocked(ctx.s, ctx.db, player, def, opts.baseCost ?? def.cost)) fail('CANNOT_PAY', `${def.name}: คอสต์ถูกลดจนไม่ต้องจ่ายตามที่การ์ดกำหนด = อัญเชิญ/วางไม่ได้`);
   const cost = payableCost(ctx.s, ctx.db, player, def, opts.baseCost ?? def.cost) + (opts.extra ?? 0);
   // BS35 เทือกเขาซากมังกร: โซลคอร์ 1 เม็ดนับเป็นคอสต์ 2 (จ่ายน้อยกว่าคอสต์ 1 เม็ดเมื่อมีโซลคอร์ในที่จ่าย)
   const soulTwo = !opts.noPlacement && payment.length === cost - 1 && cost >= 2 && payment.some((id) => ctx.s.cores[id]?.isSoul) ? soulPaysTwoSource(ctx.s, ctx.db, player, def) : null;

@@ -296,6 +296,25 @@ describe('SD11', () => {
     expect(x.players.p2.field).not.toContain(a);
     expect(life - x.players.p2.life.length).toBe(1);
   });
+  it('Q16601: ซิลเวอร์-แจ็กคัล ชนะซีคฟรีด Lv3 = ไลฟ์ลดกับผลของซีคฟรีดเกิดพร้อมกัน เจ้าของเทิร์นเลือกลำดับ (ไลฟ์ 6: ลดก่อนแล้วซีคฟรีดคงอยู่ +2)', () => {
+    const run = (life: number) => {
+      const s = setupP2();
+      const j = put(s, 'p1', no('สมิงจักรกลล่าเหยื่อ ซิลเวอร์-แจ็กคัล'), 1);
+      s.cards[j]!.turnBp = 30000;
+      const sf = put(s, 'p2', no('จักรพรรดิมังกร ซีคฟรีด'), 5);
+      while (s.players.p2.life.length < life) {
+        const id = 't-life-' + s.players.p2.life.length;
+        s.cores[id] = { id, owner: 'p2', isSoul: false };
+        s.players.p2.life.push(id);
+      }
+      s.players.p2.life = s.players.p2.life.slice(0, life);
+      const x = finish(settle(p1Block(p2Attack(s, sf), j)));
+      return [x.players.p2.field.includes(sf), x.players.p2.life.length];
+    };
+    expect(run(6)).toEqual([true, 7]);
+    expect(run(5)).toEqual([true, 6]);
+    expect(run(8)).toEqual([false, 7]);
+  });
   it('Q16608: ดาร์ก-อูรานอส [รวมร่าง] Lv2 โจมตี เสื่อมสภาพ BP ตั้งแต่ 7000 เพื่อฟื้นสภาพ · ไม่มีเป้า Rush ก็ยังทำงาน (ตัวเองเป็นสีเขียว)', () => {
     const run = (target: boolean) => {
       const s = setup();

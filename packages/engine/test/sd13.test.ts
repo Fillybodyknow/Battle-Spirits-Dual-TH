@@ -292,4 +292,13 @@ describe('SD13', () => {
     const y = settle(attack(toAttack(z), k), [t1, t2]);
     expect([y.cards[t1]!.cores.length, y.cards[t2]!.cores.length]).toEqual([1, 1]);
   });
+  it('Q16617: ถูกถือว่าเป็น Lv1 แล้วได้รับ "เลเวลสูงขึ้น 1" = Lv2 (นับจาก Lv1)', () => {
+    const s = setup();
+    const t = put(s, 'p2', DARIU, 5);
+    expect(cardLevel(s, db, t)).toBe(3);
+    s.levelOneCards = [{ cardId: t, turn: s.turn }];
+    expect(cardLevel(s, db, t)).toBe(1);
+    s.turnLevelPlus = [{ player: 'p2', turn: s.turn, filter: { types: ['spirit'] }, amount: 1 }];
+    expect(cardLevel(s, db, t)).toBe(2);
+  });
 });

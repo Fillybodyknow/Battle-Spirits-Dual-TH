@@ -43,6 +43,18 @@ export interface DeckValidation {
 
 /** ชื่อการ์ดที่ใส่ในเด็คได้กี่ใบก็ได้ (ability unlimitedCopies · คาเมจูจิ แห่งสี่เกราะสวรรค์) */
 const unlimitedCache = new WeakMap<CardDatabase, Set<string>>();
+/** จำนวนใบสูงสุดของการ์ด unlimitedCopies ที่ระบุเพดาน (บูบูแมน 20 ใบ) · ไม่มีในนี้ = ไม่จำกัด */
+const capCache = new WeakMap<CardDatabase, Map<string, number>>();
+export function unlimitedCap(db: CardDatabase, name: string): number {
+  let map = capCache.get(db);
+  if (!map) {
+    map = new Map();
+    for (const c of db.all()) for (const a of c.abilities) if (a.kind === 'unlimitedCopies' && a.max !== undefined) map.set(deckName(c.name), a.max);
+    capCache.set(db, map);
+  }
+  return map.get(deckName(name)) ?? Infinity;
+}
+
 export function unlimitedNames(db: CardDatabase): Set<string> {
   let set = unlimitedCache.get(db);
   if (!set) {
@@ -85,8 +97,8 @@ export function validateDeck(
     const restrictedMax = rules.restricted[name];
     if (restrictedMax !== undefined && count > restrictedMax) {
       errors.push({ code: 'RESTRICTED', name, count, max: restrictedMax });
-    } else if (count > rules.maxCopiesPerName && !unlimitedNames(db).has(name)) {
-      errors.push({ code: 'TOO_MANY_COPIES', name, count, max: rules.maxCopiesPerName });
+    } else if (unlimitedNames(db).has(name) ? count > unlimitedCap(db, name) : count > rules.maxCopiesPerName) {
+      errors.push({ code: 'TOO_MANY_COPIES', name, count, max: unlimitedNames(db).has(name) ? unlimitedCap(db, name) : rules.maxCopiesPerName });
     }
   }
 

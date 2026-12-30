@@ -285,6 +285,17 @@ describe('SD16', () => {
       return deck - x.players.p2.deck.length;
     };
     expect([run(false), run(true)]).toEqual([0, 7]);
+    // Q16654: เด็คคู่แข่งเหลือน้อยกว่า 7 = ทิ้งเท่าที่มี · เด็คหมด = ใช้ไม่ได้ (เน็กซัสไม่ถูกทำลาย)
+    const few = (left: number) => {
+      const s = setup();
+      const c = card(s, 'p1', no('โคลวิสผู้ใช้ดาบมาร'), 'hand');
+      const n = put(s, 'p2', NEXUS, 0);
+      s.players.p2.deck = s.players.p2.deck.slice(0, left);
+      let x = summon(s, c);
+      for (let i = 0; i < 4 && x.choice; i++) x = x.choice.kind === 'option' ? option(x, 'ทำลายเน็กซัส') : settle(x, [n]);
+      return [x.players.p2.field.includes(n), x.players.p2.deck.length];
+    };
+    expect([few(3), few(0)]).toEqual([[false, 0], [true, 0]]);
     const z = setupP2();
     const k = put(z, 'p1', no('โคลวิสผู้ใช้ดาบมาร'), 3);
     brave(z, k, no('โหลดเดอร์-อาร์มส์'));

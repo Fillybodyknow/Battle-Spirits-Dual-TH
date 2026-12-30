@@ -304,6 +304,13 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
     kind === 'useMagic' ? (magicExhaustPaySources(state, db, player)[0] ?? null) : kind === 'summon' && !fromTrash && !quickAb ? (exhaustPaySources(state, db, player, cardId).find((x) => !braveOnto || x.reserveTrash) ?? null) : null;
   const [exPayOn, setExPayOn] = useState(() => !!exPaySrc && payableCost(state, db, player, def, baseCost(state, db, cardId)) + (def.levels[0]?.cores ?? 0) > p.reserve.length);
   const useExPay = exPayOn && !!exPaySrc;
+  // BS23 โซเอ็น-ดรากูน ฯลฯ: มีใบอื่นที่เสื่อมสภาพเพิ่มได้ = เลือกจำนวนใบ ลดคอสต์รวมกัน (ทางการ Q4460)
+  const exPayPlain = !!exPaySrc && !('reserveTrash' in exPaySrc && exPaySrc.reserveTrash) && !('destroyBrave' in exPaySrc && exPaySrc.destroyBrave);
+  const exPayMoreAll =
+    kind === 'summon' && exPaySrc && exPayPlain && !braveOnto ? exhaustPaySources(state, db, player, cardId).filter((x) => x.cardId !== exPaySrc.cardId && !x.reserveTrash && !x.destroyBrave) : [];
+  const [exPayExtra, setExPayExtra] = useState(0);
+  const exPayMore = useExPay ? exPayMoreAll.slice(0, exPayExtra) : [];
+  const exPayTotal = useExPay ? exPaySrc!.amount + exPayMore.reduce((n, x) => n + x.amount, 0) : 0;
   // คอร์ส่วนเกินบนการ์ดในสนามของเรา (ไม่ใช่โซลคอร์): ใช้เมื่อรีเสิร์ฟไม่พอ · ไม่ลดเลเวลก่อน แล้วค่อยลดได้ถึง Lv1 (ไม่ทำให้สูญสลาย)
   const surplus = (() => {
     if (quickAb) return [];
@@ -331,7 +338,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   // ค่าเริ่มต้น: จ่ายคอสต์เดิมถ้าจ่าย + วาง Lv1 ไหว ไม่งั้นใช้คอสต์ N
   const [useAlt, setUseAlt] = useState(() => altCost !== null && payableCost(state, db, player, def, baseCost(state, db, cardId)) + (def.levels[0]?.cores ?? 0) > reserveNormal + surplus.length);
   const alt = altCost !== null && useAlt;
-  const baseWith = (n: number) => Math.max(0, (alt ? altCost! : quickAb?.asCost !== undefined ? quickAb.asCost : baseCost(state, db, cardId)) - qxCut - sdrCut - Math.min(mill, millMax) - n - (useFullRed ? reductionTotal : 0) - (useExPay ? exPaySrc!.amount : 0));
+  const baseWith = (n: number) => Math.max(0, (alt ? altCost! : quickAb?.asCost !== undefined ? quickAb.asCost : baseCost(state, db, cardId)) - qxCut - sdrCut - Math.min(mill, millMax) - n - (useFullRed ? reductionTotal : 0) - exPayTotal);
   // เลือกให้อัตโนมัติ (ผู้เล่นยังไม่คลิกเน็กซัสเอง): จำนวนน้อยที่สุดที่ทำให้อัญเชิญ Lv1 ได้ ใช้รีเสิร์ฟก่อน แล้วค่อยคอร์ส่วนเกินบนสนาม
   const nexusAuto = (() => {
     if (nexusMax === 0) return 0;
@@ -379,6 +386,10 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   // ค่าเริ่มต้นวางโซลคอร์บนการ์ดเมื่อรีเสิร์ฟพอ (ผู้เล่นแจ้ง 86.8.10: มิสทรัล-บิทกด Seal ในเมนไม่ได้ เพราะแผงเก็บโซลคอร์ไว้ในรีเสิร์ฟ)
   const mainSealAb = kind === 'summon' && !quickAb && !braveOnto && !fromTrash && state.phase === 'main' && state.turnPlayer === player ? quickAbility(state, db, cardId) : undefined;
   const mainSeal = mainSealAb?.kind === 'quick' && !!mainSealAb.then && JSON.stringify(mainSealAb.then).includes('"seal"');
+  // เมนสเต็ป: การ์ดที่มีผล "หลังอัญเชิญด้วย Quick" เลือกได้ว่าจะใช้ Quick หรืออัญเชิญตามปกติ (ทางการ Q4135 / Q4498 · ค่าเริ่มต้น = ใช้)
+  const mainQuick = mainSealAb?.kind === 'quick' && !!mainSealAb.then;
+  const [mainQuickOn, setMainQuickOn] = useState(true);
+  const nq = mainQuick && !mainQuickOn ? { noQuick: true as const } : {};
   const reserveNoSoul = p.reserve.filter((id) => !state.cores[id]!.isSoul).length;
   // การ์ดที่ได้ผลเพิ่มเมื่อจ่ายคอสต์ด้วยโซลคอร์ (เงื่อนไข paidWithSoul ในเอฟเฟกต์ที่ใช้ตอนนี้: เมจิค / Accel / "เมื่อสปิริตนี้ถูกอัญเชิญ")
   // = ค่าเริ่มต้นใช้โซลคอร์จ่ายคอสต์ (ผู้เล่นเสนอ 86.11.3: รีบ ๆ แล้วลืมเลือกโซลคอร์)
@@ -495,9 +506,12 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
         ...(nexusPay > 0 && nexusMax > 0 ? { exhaustNexus: nexusPicked } : {}),
         ...(useFullRed && fullRedSrc ? { exhaustForReduction: fullRedSrc } : {}),
         ...(useExPay && exPaySrc ? { exhaustForPay: exPaySrc.cardId } : {}),
+        ...(exPayMore.length > 0 ? { exhaustForPayMore: exPayMore.map((x) => x.cardId) } : {}),
         ...(alt ? { asCost: true as const } : {}),
         ...qxField,
+        ...nq,
       });
+    else if (kind === 'summon') dispatch({ type: 'summon', player, cardId, payment, placement, ...nq });
     else dispatch({ type: kind, player, cardId, payment, placement });
   };
 
@@ -651,6 +665,19 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
             </div>
           )}
 
+          {mainQuick && (
+            <div data-main-quick className="flex flex-wrap items-center gap-1 rounded bg-sky-950/60 px-1.5 py-1 ring-1 ring-sky-400/40">
+              <span className="text-xs text-sky-100">
+                <b>{t('อัญเชิญด้วย Quick (จ่าย/วางจากรีเสิร์ฟเท่านั้น): ผลหลังอัญเชิญด้วย Quick ทำงาน')}</b>
+              </span>
+              {[true, false].map((on) => (
+                <button key={String(on)} type="button" onClick={() => setMainQuickOn(on)} className={`${optBtn(on === mainQuickOn, 'sky')}`}>
+                  {on ? t('ใช้ Quick') : t('อัญเชิญตามปกติ')}
+                </button>
+              ))}
+            </div>
+          )}
+
           {exPaySrc && (
             <div data-exhaust-pay className="flex flex-wrap items-center gap-1 rounded bg-sky-950/60 px-1.5 py-1 ring-1 ring-sky-400/40">
               <span className="text-xs text-sky-100">
@@ -672,6 +699,12 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
                   {on ? t('ใช้') : t('ไม่ใช้')}
                 </button>
               ))}
+              {useExPay &&
+                exPayMoreAll.map((x, i) => (
+                  <button key={x.cardId} type="button" data-exhaust-pay-more={i + 2} onClick={() => setExPayExtra(exPayExtra === i + 1 ? i : i + 1)} className={`${optBtn(exPayExtra >= i + 1, 'sky')}`}>
+                    {t('ใช้ {n} ใบ', { n: i + 2 })}
+                  </button>
+                ))}
             </div>
           )}
 

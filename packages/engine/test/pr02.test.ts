@@ -213,7 +213,7 @@ describe('ข้อมูลชุด PR02', () => {
   it('ทุกบรรทัดเอฟเฟกต์มีสคริปต์', () => {
     expect(set.length).toBeGreaterThanOrEqual(8);
     const missing = set.flatMap((c) => c.effects.map((_, i) => i).filter((i) => !c.abilities.some((a) => a.source === i)).map((i) => `${c.name}#${i}`));
-    expect(missing.sort()).toEqual(['กราวนด์-ออฟ-โรโร#1', 'ยักษ์แสงระเบิด ไลท์-ดักลาส#1', 'วิหคกาขาว ยาตะกรอส#1'].sort()); // 2 บรรทัดรวมอยู่ในบรรทัดก่อนหน้า · กราวนด์-ออฟ-โรโร (เริ่มเกมใหม่) ยังไม่รองรับ
+    expect(missing.sort()).toEqual(['ยักษ์แสงระเบิด ไลท์-ดักลาส#1'].sort()); // รวมอยู่ในบรรทัดก่อนหน้า
   });
 });
 
@@ -387,6 +387,9 @@ describe('PR02 X13', () => {
     x = p1Block(x, v);
     for (let i = 0; i < 6 && x.choice; i++) x = x.choice.kind === 'option' ? option(x, 'เสื่อมสภาพสปิริตสีขาว') : settle(x, [w]);
     expect([x.cards[w]!.state, bpOf(x, v)]).toEqual(['exhausted', 9000]);
+    // Q18915: BP ของตัวที่เสื่อมสภาพเปลี่ยนทีหลัง = BP+ เปลี่ยนตาม
+    x.cards[w]!.turnBp += 3000;
+    expect(bpOf(x, v)).toBe(12000);
   });
   it('Q18917: มิคารีน รวมร่างได้โดยไม่สนเงื่อนไขรวมร่าง · Lv3 โจมตี เปิด 3 ใบ นำการ์ดเมจิค 1 ใบขึ้นมือ', () => {
     const s = setup();
@@ -562,6 +565,24 @@ describe('PR02 X13', () => {
     expect(x.players.p1.deck).toContain(k);
     expect(x.players.p1.burst).not.toBe(b);
   });
+  it('Q18942: เคย์ Lv3 เบิร์สที่สั่งใช้ ทำหลังเอฟเฟกต์อื่นที่รออยู่ทั้งหมด (ไม่แทรกก่อน)', () => {
+    const s = setup();
+    const k = put(s, 'p1', no('จักรพรรดิหกโล่ เคย์'), 3);
+    const sp = put(s, 'p1', DARIU, 1);
+    const bc = db.all().find((c) => !!c.burst && c.colors.length === 1 && c.colors[0] === 'red' && c.cost <= 6 && c.type === 'magic')!;
+    const b = card(s, 'p1', bc.cardNo, 'hand');
+    s.players.p1.hand = s.players.p1.hand.filter((c) => c !== b);
+    s.players.p1.burst = b;
+    let x = act(toAttack(s), { type: 'endAttackStep', player: 'p1' });
+    x = option(x, 'นำสปิริตของเรา 1 ตัวกลับใต้สุดเด็ค');
+    // เอฟเฟกต์อื่นที่รออยู่ในคิว (จำลอง: ถามตัวเลือก)
+    x.queue.push({ controller: 'p1', sourceId: sp, steps: [{ do: 'chooseOne', options: [{ label: 'ทดสอบ ก', steps: [] }, { label: 'ทดสอบ ข', steps: [{ do: 'draw', count: 1 }] }] }], paidWithSoul: false, trashWhenDone: false } as never);
+    x = choose(x, k);
+    expect(x.choice?.kind === 'option' ? x.choice.options : []).toEqual(['ทดสอบ ก', 'ทดสอบ ข']);
+    expect(x.players.p1.burst).toBe(b);
+    x = settle(choose(x, 0));
+    expect(x.players.p1.burst).not.toBe(b);
+  });
 });
 
 describe('PR02 P13', () => {
@@ -673,6 +694,25 @@ describe('PR02 P13', () => {
     const t = put(s, 'p2', DARIU, 1);
     const x = settle(attack(toAttack(s), y), [t]);
     expect([x.cards[t]!.state, x.cards[y]!.cores.length]).toEqual(['exhausted', 4]);
+    // Lv1 = ไม่ได้คอร์
+    const z = setup();
+    const y1 = put(z, 'p1', no('วิหคกาขาว ยาตะกรอส'), 1);
+    const t1 = put(z, 'p2', DARIU, 1);
+    expect(settle(attack(toAttack(z), y1), [t1]).cards[y1]!.cores.length).toBe(1);
+  });
+  it('Q17844: ยาตะกรอส Lv2 นับสปิริตคู่แข่งที่เสื่อมสภาพด้วยเอฟเฟกต์ของเบรฟที่รวมร่างกับตัวนี้ด้วย', () => {
+    const s = setup();
+    const y = put(s, 'p1', no('วิหคกาขาว ยาตะกรอส'), 3);
+    const t = [put(s, 'p2', DARIU, 1), put(s, 'p2', DARIU, 1)];
+    const before = s.cards[y]!.cores.length;
+    let x = settle(attack(toAttack(s), y), t);
+    // เอฟเฟกต์ของเบรฟที่รวมร่าง (จำลอง: เอฟเฟกต์ที่ต้นเหตุคือเบรฟบนตัวนี้) ทำให้เสื่อมสภาพอีก 1 ตัว
+    const br = brave(x, y, no('จักรกลแสง เมียวล์เนียร์'));
+    const left = t.filter((id) => x.cards[id]!.state === 'refresh');
+    expect(left).toHaveLength(1);
+    x = effect(x, 'p1', br, [{ do: 'exhaustOpponent', count: 1, filter: {} }], left);
+    expect(x.cards[left[0]!]!.state).toBe('exhausted');
+    expect(x.cards[y]!.cores.length).toBe(before + 2);
   });
   it('Q21783: เมียวล์เนียร์ ถูกป้องกันโดยสปิริตคอสต์ไม่เกิน 4 ฟื้นสภาพสปิริตรวมร่างของเรา', () => {
     const run = (low: boolean) => {
@@ -968,11 +1008,11 @@ describe('PR02 SJ13', () => {
 });
 
 describe('PR02 PB13 / CP13', () => {
-  it('เอฟเฟกต์ที่ยังไม่รองรับมี 1 บรรทัด (กราวนด์-ออฟ-โรโร เริ่มเกมใหม่)', () => {
+  it('PB13 / CP13 มี 6 ใบ ทุกบรรทัดมีสคริปต์', () => {
     const cards = set.filter((c) => /^(PB13|CP13)-/.test(c.cardNo));
     expect(cards).toHaveLength(6);
     const missing = cards.flatMap((c) => c.effects.map((_, i) => i).filter((i) => !c.abilities.some((a) => a.source === i)).map((i) => `${c.name}#${i}`));
-    expect(missing).toEqual(['กราวนด์-ออฟ-โรโร#1']);
+    expect(missing).toEqual([]);
     const g = db.get(no('กราวนด์-ออฟ-โรโร'));
     expect([g.colors.length, g.symbols, g.reduction ?? {}]).toEqual([6, {}, {}]);
   });
@@ -1052,5 +1092,112 @@ describe('PR02 PB13 / CP13', () => {
     put(s, 'p1', m, 1);
     put(s, 'p1', m, 1);
     expect(bpOf(s, a)).toBe(4000);
+  });
+});
+
+describe('PR02 กราวนด์-ออฟ-โรโร: เริ่มเกมใหม่', () => {
+  const SIX = () => [DARIU, GEM.purple, GEM.green, GEM.white, GEM.yellow, GEM.blue];
+  const endTurn = (s: GameState) => act(toAttack(s), { type: 'endAttackStep', player: 'p1' });
+  const allCards = (x: GameState, p: PlayerId) => [...x.players[p].deck, ...x.players[p].hand, ...x.players[p].trashCards, ...x.players[p].field, ...(x.players[p].burst ? [x.players[p].burst!] : [])];
+  it('Q24449 / Q24451: มีสปิริตครบ 6 สี สีละตัว = ทำงาน · ขาดสี / สปิริต 6 สีตัวเดียว = ไม่ทำงาน', () => {
+    const run = (cards: string[]) => {
+      const s = setup();
+      put(s, 'p1', no('กราวนด์-ออฟ-โรโร'), 0);
+      for (const c of cards) put(s, 'p1', c, 1);
+      return endTurn(s).log.some((e) => e.type === 'gameRestarted');
+    };
+    expect(run(SIX())).toBe(true);
+    expect(run([...SIX(), DARIU])).toBe(true);
+    expect(run(SIX().slice(0, 5))).toBe(false);
+    expect(run([no('จักรพรรดิหกโล่ เคย์')])).toBe(false);
+    expect(run([no('จักรพรรดิหกโล่ เคย์'), ...SIX().slice(0, 5)])).toBe(true); // เคย์ (6 สี) นับเป็นสีฟ้าที่ขาด
+  });
+  it('Q24452 / Q24455 / Q24454: การ์ดทุกใบกลับเข้าเด็ค คอร์ที่ไม่ใช่ไลฟ์กลับวอยด์ ได้คอร์ 6 เม็ด (โซลคอร์ 1 + 5) จั่ว 2 ใบ เริ่มเทิร์น 1 · ไลฟ์คงเดิม', () => {
+    const s = setup();
+    const g = put(s, 'p1', no('กราวนด์-ออฟ-โรโร'), 0);
+    for (const c of SIX()) put(s, 'p1', c, 2);
+    const h = put(s, 'p2', no('เอลเดอร์มูส'), 3, 'exhausted');
+    const b = brave(s, h, no('ดาบเพลิงคู่ เบลซ-เอดจ์'));
+    card(s, 'p2', DARIU, 'trashCards');
+    s.players.p2.life = s.players.p2.life.slice(0, 3); // ไลฟ์เหลือ 3
+    const total = { p1: allCards(s, 'p1').length, p2: allCards(s, 'p2').length + 1 }; // +1 = เบรฟที่รวมร่าง
+    const x = endTurn(s);
+    expect(x.log.filter((e) => e.type === 'gameRestarted')).toHaveLength(1);
+    for (const p of ['p1', 'p2'] as PlayerId[]) {
+      const z = x.players[p];
+      expect([z.field.length, z.trashCards.length, z.burst, z.trashCores.length], p).toEqual([0, 0, null, 0]);
+      expect(z.hand.length + z.deck.length, p).toBe(total[p]);
+      expect(z.reserve.length + z.hand.length, p).toBeGreaterThanOrEqual(6);
+      const res = z.reserve.map((c) => x.cores[c]!);
+      // ผู้เล่นก่อนไม่มีคอร์สเต็ปในเทิร์น 1 = รีเสิร์ฟ 6 เม็ดพอดี (โซลคอร์ 1)
+      if (p === x.firstPlayer) expect([res.length, res.filter((c) => c.isSoul).length], p).toEqual([6, 1]);
+    }
+    expect([x.turn, x.turnPlayer === x.firstPlayer, x.players.p2.life.length, x.players.p1.life.length]).toEqual([1, true, 3, s.players.p1.life.length]);
+    // มือ: จั่ว 2 ใบ (ผู้เล่นก่อนจั่วในดรอว์สเต็ปอีก 1)
+    expect(x.players[x.firstPlayer === 'p1' ? 'p2' : 'p1'].hand.length).toBe(2);
+    expect(x.players[x.firstPlayer].hand.length).toBe(3);
+    // การ์ดกลับสภาพเริ่มต้น
+    expect([x.cards[h]!.braves, x.cards[h]!.cores, x.cards[b]!.cores, x.cards[g]!.state]).toEqual([[], [], [], 'refresh']);
+    expect(Object.keys(x.cores).length).toBe(x.players.p1.life.length + x.players.p2.life.length + x.players.p1.reserve.length + x.players.p2.reserve.length);
+  });
+  it('เกมละ 1 ครั้งรวมทั้งสองฝ่าย: เริ่มใหม่แล้ว ครบเงื่อนไขอีกก็ไม่ทำงาน', () => {
+    const s = setup();
+    put(s, 'p1', no('กราวนด์-ออฟ-โรโร'), 0);
+    for (const c of SIX()) put(s, 'p1', c, 1);
+    const x = endTurn(s);
+    expect(x.restartUsed).toBe(true);
+    const tp = x.turnPlayer;
+    put(x, tp, no('กราวนด์-ออฟ-โรโร'), 0);
+    for (const c of SIX()) put(x, tp, c, 1);
+    let y = x;
+    for (let i = 0; i < 12 && y.turnPlayer === tp && !y.winner; i++) {
+      if (y.choice) y = settle(y);
+      else if (y.phase === 'main') y = act(y, { type: 'endMain', player: tp });
+      else if (y.phase === 'attack') y = act(y, { type: 'endAttackStep', player: tp });
+      else if (y.phase === 'draw') y = act(y, { type: 'drawStep', player: tp } as never);
+      else break;
+    }
+    expect(y.log.filter((e) => e.type === 'gameRestarted')).toHaveLength(1);
+    expect(y.turn).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('PR02 ไล่ Q&A ทางการ (รอบ 2026-12-30)', () => {
+  it('Q18936: เคย์ คอสต์ถูกลดจนเหลือ 0 = อัญเชิญไม่ได้ (ไม่ใช่จ่าย 1) · ยังเหลือคอสต์ = อัญเชิญได้', () => {
+    const run = (n: number) => {
+      const s = setup();
+      for (const c of [DARIU, GEM.purple, GEM.green, GEM.white, GEM.yellow, GEM.blue].slice(0, n)) put(s, 'p1', c, 1);
+      const k = card(s, 'p1', no('จักรพรรดิหกโล่ เคย์'), 'hand');
+      const def = db.get(s.cards[k]!.cardNo);
+      const r = applyAction(s, { type: 'summon', player: 'p1', cardId: k, payment: s.players.p1.reserve.filter((c) => !s.cores[c]!.isSoul).slice(0, payableCost(s, db, 'p1', def)), placement: s.players.p1.reserve.filter((c) => !s.cores[c]!.isSoul).slice(6, 7) } as never, db);
+      return r.ok;
+    };
+    expect([run(0), run(6)]).toEqual([true, false]);
+  });
+  it('Q18642: เวพอนมาสเตอร์-ดราก้อน อัญเชิญไชนิ่ง-ซอร์ด = Charge ของดาบที่เพิ่งลงไม่เพิ่มขอบเขตของเอฟเฟกต์เดียวกัน (BP 8000 ไม่ถูกทำลาย · 6000 ถูกทำลาย)', () => {
+    const run = (cores: number) => {
+      const s = setup();
+      const w = card(s, 'p1', no('เวพอนมาสเตอร์-ดราก้อน'), 'hand');
+      const b = card(s, 'p1', no('ดาบศักดิ์สิทธิ์แห่งแสง ไชนิ่ง-ซอร์ด'), 'hand');
+      const t = put(s, 'p2', DARIU, cores);
+      let x = summon(s, w);
+      x = option(x, 'อัญเชิญเบรฟเผ่า [ดาบกระบี่]');
+      for (let i = 0; i < 8 && x.choice; i++) x = settle(x, [b, w, t]);
+      expect(x.players.p1.field.includes(b) || x.cards[w]!.braves.includes(b)).toBe(true);
+      return x.players.p2.field.includes(t);
+    };
+    expect([run(5), run(3)]).toEqual([true, false]);
+  });
+  it('Q21782: แฮมเมอร์เบรก ลงในรูปแบบสปิริตแล้วส่งคอร์ของตัวเองจนสูญสลาย = Rush ไม่ทำงาน · ส่งคอร์ของตัวอื่น = ทำงาน', () => {
+    const run = (own: boolean) => {
+      const s = setup();
+      const g = put(s, 'p1', GEM.blue, 2);
+      const b = card(s, 'p1', no('แฮมเมอร์เบรก'), 'hand');
+      let x = summon(s, b);
+      expect(x.choice).toMatchObject({ kind: 'card' });
+      x = settle(choose(x, own ? b : g));
+      return [x.noBpPlus?.turn === x.turn, x.players.p1.field.includes(b)];
+    };
+    expect([run(true), run(false)]).toEqual([[false, false], [true, true]]);
   });
 });

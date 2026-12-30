@@ -276,4 +276,33 @@ describe('SD14', () => {
     while (y.battle?.flash) y = act(y, { type: 'passFlash', player: y.battle.flash.priority });
     expect(blockersFor(y, db, 'p2').length).toBe(2);
   });
+  it('Q16635: เฮราค-ไดนัส "สปิริต 2 ตัว" ไม่จำกัดอัลติเมท = อัลติเมทตัวเดียวป้องกันได้ และป้องกันครบทันที', () => {
+    const ULT = 'BS29-U053'; // อัลติเมท อิมพีเรียลไฮดรา
+    const s = setup();
+    const h = put(s, 'p1', no('เทพพฤกษาเกราะ เฮราค-ไดนัส'), 1);
+    const u = put(s, 'p2', ULT, 1);
+    const sp = put(s, 'p2', DARIU, 1);
+    let x = settle(attack(toAttack(s), h));
+    while (x.battle?.flash) x = act(x, { type: 'passFlash', player: x.battle.flash.priority });
+    // สปิริตตัวเดียวป้องกันไม่ได้ แต่อัลติเมทป้องกันได้
+    expect(blockersFor(x, db, 'p2')).toEqual([u]);
+    x = act(x, { type: 'declareBlock', player: 'p2', blockerId: u });
+    expect(x.battle?.blockers).toEqual([u]);
+    expect(x.battle?.step).toBe('flashAfterBlock');
+    expect(x.cards[sp]!.state).toBe('refresh');
+  });
+  it('Q16632: สปิริต 2 ตัวป้องกัน เอฟเฟกต์ "เมื่อป้องกัน" ทำงานเฉพาะตัวที่ผู้โจมตีเลือกสู้ด้วย', () => {
+    const s = setup();
+    const h = put(s, 'p1', no('เทพพฤกษาเกราะ เฮราค-ไดนัส'), 1);
+    const b1 = put(s, 'p2', no('เทอร์ควอยซ์ดราก้อน'), 1);
+    const b2 = put(s, 'p2', no('เทอร์ควอยซ์ดราก้อน'), 1);
+    let x = settle(attack(toAttack(s), h));
+    while (x.battle?.flash) x = act(x, { type: 'passFlash', player: x.battle.flash.priority });
+    x = act(x, { type: 'declareBlock', player: 'p2', blockerId: b1 });
+    expect(x.cards[b1]!.cores).toHaveLength(1); // ยังไม่ทำงานตอนประกาศ
+    x = act(x, { type: 'declareBlock', player: 'p2', blockerId: b2 });
+    expect(x.choice).toMatchObject({ kind: 'card', player: 'p1' });
+    x = settle(act(x, { type: 'choose', player: 'p1', pick: b2 } as never));
+    expect([x.cards[b1]!.cores.length, x.cards[b2]!.cores.length]).toEqual([1, 3]);
+  });
 });

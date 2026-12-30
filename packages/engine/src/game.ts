@@ -1,11 +1,11 @@
 import type { CardDatabase, CardDef, Step } from '@bs/cards';
 import { attackEffectTaxSource } from './rules';
-import { normalizeImagine, assertUsableCore, checkDepletion, checkLifeZero, destroy, flushDepleting, drawCard, emit, emitStatic, endGame, lifeDamageLeft, loseLife, newCore, payCost, pendBurst, setPhase, trashBannedBraves, type Ctx } from './ctx';
+import { normalizeImagine, syncRushEffects, assertUsableCore, checkDepletion, checkLifeZero, destroy, flushDepleting, drawCard, emit, emitStatic, endGame, lifeDamageLeft, loseLife, newCore, payCost, pendBurst, setPhase, trashBannedBraves, type Ctx } from './ctx';
 import { destroyCard, destroyTempBraves, enqueue, keywordBraveLost, exhaustHostOnBraveSummon, guardedLifeLoss, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, holdExhaustForBlade, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue, handCapPending, handSnap } from './effects';
 import { nextRandom, shuffle } from './rng';
 import { normalizeSeats } from './seats';
 import { burstSetDone } from './seats';
-import { activeSeat, allZones, asSeat, ownField, restoreSeats, seatOfCard, seatsOf, teamHand, teamTrash, useSeat } from './seats';
+import { activeSeat, allZones, asSeat, ownField, restoreSeats, seatOfCard, seatsOf, teamHand, teamTrash, useSeat, zonesOf } from './seats';
 import {
   bravedTaxPool,
   spiritTaxPool,
@@ -764,6 +764,11 @@ function endTurn(ctx: Ctx): void {
 /** ส่งเทิร์นให้อีกฝ่าย */
 function finishTurn(ctx: Ctx): void {
   const { s } = ctx;
+  // PB13 กราวนด์-ออฟ-โรโร: เริ่มเกมใหม่ก่อนผลท้ายเทิร์นอื่น
+  if (s.restartNow) {
+    restartGame(ctx);
+    return;
+  }
   // BS29 แคสซิโอเปียซีล: เอนด์สเต็ปของผู้ควบคุมผ่านไป 1 ครั้ง
   if (s.refreshLocksGame?.some((l) => l.endSteps && l.player === s.turnPlayer)) {
     s.refreshLocksGame = s.refreshLocksGame.map((l) => (l.endSteps && l.player === s.turnPlayer ? { ...l, endSteps: l.endSteps - 1 } : l)).filter((l) => l.endSteps !== 0);
@@ -808,8 +813,91 @@ function turnEndExtraDone(ctx: Ctx): void {
   passTurn(ctx);
 }
 
+/**
+ * PB13 กราวนด์-ออฟ-โรโร: เริ่มเกมใหม่ตั้งแต่เทิร์น 1 (Q&A ทางการ Q24452–24456)
+ *  - การ์ดทุกใบในทุกโซน (มือ/นอกมือ/แทรช/เบิร์ส/สนาม/เบรฟ/การ์ดใต้) กลับเข้าเด็คของเจ้าของแล้วสับ · การ์ดที่ออกจากเกมคงเดิม
+ *  - คอร์ที่ไม่ใช่ไลฟ์กลับวอยด์ · ทุกคนได้คอร์ 6 เม็ดในรีเสิร์ฟ (มีโซลคอร์ = โซลคอร์ 1 + คอร์ปกติ 5) · ไลฟ์คงเดิม
+ *  - จั่ว 2 ใบ · สุ่มผู้เล่นก่อน · เทิร์น 1 (ข้ามคอร์สเต็ป/แอทแท็คสเต็ปตามปกติของเทิร์นแรก) · ผลค้างทั้งหมดของเกมเดิมหาย
+ */
+function restartGame(ctx: Ctx): void {
+  const { s } = ctx;
+  const sourceId = s.restartNow!;
+  restoreSeats(s);
+  // การ์ดที่อยู่ในโซนใดโซนหนึ่ง (ไล่เบรฟ / การ์ดใต้ / การ์ดต้นทาง Advent ด้วย)
+  const ids = new Set<string>();
+  const add = (id?: string | null) => {
+    if (!id || ids.has(id) || !s.cards[id]) return;
+    ids.add(id);
+    const c = s.cards[id]!;
+    for (const x of [...c.braves, ...(c.under ?? []), ...(c.advented ?? [])]) add(x);
+  };
+  for (const p of PLAYERS) {
+    for (const z of allZones(s, p)) for (const id of [...z.deck, ...z.hand, ...z.trashCards, z.burst, ...(z.songs ?? []), ...(z.fieldMagics ?? [])]) add(id);
+    s.players[p].field.forEach(add);
+  }
+  (s.depleting ?? []).forEach(add);
+  // คอร์: ไลฟ์คงเดิม ที่เหลือกลับวอยด์ (จำโซลคอร์ของแต่ละที่นั่งไว้คืนให้)
+  const life = new Set(PLAYERS.flatMap((p) => allZones(s, p).flatMap((z) => z.life)));
+  const souls = new Map<string, (typeof s.cores)[string]>();
+  for (const c of Object.values(s.cores)) {
+    if (life.has(c.id)) continue;
+    if (c.isSoul) souls.set(c.owner + ':' + (c.seat ?? 0), c);
+    delete s.cores[c.id];
+  }
+  // การ์ด: คืนเป็นการ์ดจริง สภาพเริ่มต้น
+  const decks = new Map<string, string[]>();
+  for (const id of ids) {
+    const c = s.cards[id]!;
+    s.cards[id] = { id, cardNo: c.realCardNo ?? c.cardNo, owner: c.owner, ...(c.seat ? { seat: c.seat } : {}), state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    const key = c.owner + ':' + (c.seat ?? 0);
+    decks.set(key, [...(decks.get(key) ?? []), id]);
+  }
+  // ล้างสถานะของเกมเดิมทั้งหมด (ผลในเทิร์น/ในเกม การต่อสู้ คิว ฯลฯ)
+  const keep = new Set(['config', 'rng', 'cards', 'cores', 'nextCoreId', 'log', 'mode', 'solo', 'players']);
+  for (const k of Object.keys(s)) if (!keep.has(k)) delete (s as unknown as Record<string, unknown>)[k];
+  Object.assign(s, { turn: 1, phase: 'start', battle: null, queue: [], choice: null, pendingBursts: [], resume: null, burstSetThisTurn: false, winner: null, endReason: null, restartUsed: true });
+  for (const p of PLAYERS) {
+    s.players[p].field = [];
+    for (const seat of seatsOf(s, p)) {
+      const z = zonesOf(s, p, seat);
+      const key = p + ':' + seat;
+      [z.deck, s.rng] = shuffle([...(decks.get(key) ?? [])].sort(), s.rng);
+      z.hand = [];
+      z.trashCards = [];
+      z.burst = null;
+      z.trashCores = [];
+      delete z.sideCores;
+      delete z.sideCoresBy;
+      delete z.songs;
+      delete z.fieldMagics;
+      const soul = souls.get(key);
+      z.reserve = [];
+      if (soul) {
+        s.cores[soul.id] = soul;
+        z.reserve.push(soul.id);
+      }
+      while (z.reserve.length < 6) z.reserve.push(newCore(ctx, p, false, seat));
+      useSeat(s, p, seat);
+      for (let i = 0; i < 2; i++) drawCard(ctx, p);
+    }
+    useSeat(s, p, 0);
+  }
+  // "เป่ายิ้งฉุบตัดสินผู้เล่นก่อน" = สุ่มด้วย seed ของเกม
+  const [r, next] = nextRandom(s.rng);
+  s.rng = next;
+  const first: PlayerId = r < 0.5 ? 'p1' : 'p2';
+  s.firstPlayer = first;
+  s.turnPlayer = first;
+  emit(ctx, { type: 'gameRestarted', firstPlayer: first, cardId: sourceId });
+  beginTurn(ctx);
+}
+
 function passTurn(ctx: Ctx): void {
   const { s } = ctx;
+  if (s.restartNow) {
+    restartGame(ctx);
+    return;
+  }
   for (const card of Object.values(s.cards)) {
     card.turnBp = 0;
     card.usedThisTurn = [];
@@ -881,7 +969,7 @@ function cardInHand(ctx: Ctx, player: PlayerId, cardId: string): CardDef {
 type Handler<T extends Action['type']> = (ctx: Ctx, action: Extract<Action, { type: T }>) => void;
 
 const handlers: { [T in Action['type']]: Handler<T> } = {
-  summon(ctx, { player, cardId, payment, placement, braveOnto, braveSide, mill, exhaustNexus, exhaustForReduction, exhaustForPay, asCost, quickExhaust, destroyForReduction }) {
+  summon(ctx, { player, cardId, payment, placement, braveOnto, braveSide, mill, exhaustNexus, exhaustForReduction, exhaustForPay, exhaustForPayMore, asCost, quickExhaust, destroyForReduction, noQuick }) {
     const { s, db } = ctx;
     const flash = s.battle?.flash;
     if (!flash) requireMain(ctx, player);
@@ -964,7 +1052,8 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     const card = s.cards[cardId]!;
     const paidWithSoul = payment.some((id) => s.cores[id]?.isSoul);
     // SD35 [Quick Seal] ในเมนสเต็ป: Flash ใช้ในเมนสเต็ปได้ = อัญเชิญด้วยคอร์จากรีเสิร์ฟเท่านั้น ถือว่าใช้ Quick → "หลังจากนั้น" ทำงาน (ผู้เล่นแจ้ง 86.8.6: มิสทรัล-บิท Seal ในเมนไม่ได้)
-    const quickInMain = !flash && !inTrash && !braveOnto && !!quick?.then && [...payment, ...placement].every((id) => p.reserve.includes(id));
+    // ผู้เล่นเลือกอัญเชิญตามปกติได้ (noQuick · Q4135 / Q4498: ผลหลัง Quick ทำงานเฉพาะตอนอัญเชิญด้วย Quick)
+    const quickInMain = !noQuick && !flash && !inTrash && !braveOnto && !!quick?.then && [...payment, ...placement].every((id) => p.reserve.includes(id));
     // BS27 ห้าปราชญ์จักรพรรดิมังกร: อัญเชิญจากมือเป็นคอสต์ N (ไม่ใช่การจ่ายคอสต์เดิม)
     const asCostAb = asCost ? def.abilities.find((a) => a.kind === 'summonAsCost') : undefined;
     if (asCost && (asCostAb?.kind !== 'summonAsCost' || inTrash || braveOnto || quick?.soul)) fail('NO_SUCH_EFFECT', 'การ์ดนี้อัญเชิญเป็นคอสต์อื่นไม่ได้');
@@ -1067,7 +1156,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       // หน้ากติกาเบรฟทางการ Q.2: เอฟเฟกต์นี้เกิดก่อนถือเป็นสปิริตรวมร่าง (ผู้เล่นรายงาน 86.14.0: เทพมารสายฟ้า + ยาชิอุม)
       if (host.braves.includes(cardId)) {
         const lowest = Math.min(...def.levels.map((l) => l.level));
-        queueSummonTriggers(ctx, cardId, newBatch(ctx), { paidWithSoul, from: 'hand', level: Number.isFinite(lowest) ? lowest : 1, ...(altNoTrigger ? { noSummonTrigger: true } : {}) });
+        queueSummonTriggers(ctx, cardId, newBatch(ctx), { paidWithSoul, from: 'hand', level: Number.isFinite(lowest) ? lowest : 1, ...(altNoTrigger ? { noSummonTrigger: true, unpaid: true } : {}) });
         runQueue(ctx);
       }
       return;
@@ -1163,6 +1252,15 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
         if (src!.reserveTrash) altNoTrigger = true;
         emitStatic(ctx, { cardId: exhaustForPay, source: src!.source });
         milled += src!.amount;
+        // เสื่อมสภาพใบอื่นเพิ่มได้ ลดคอสต์รวมกัน (ทางการ Q4460 / Q4470 / Q4534) · เฉพาะแบบเสื่อมสภาพธรรมดา
+        for (const more of [...new Set(exhaustForPayMore ?? [])]) {
+          const ms = more === exhaustForPay || src!.reserveTrash || src!.destroyBrave ? undefined : exhaustPaySources(s, db, player, cardId).find((x) => x.cardId === more && !x.reserveTrash && !x.destroyBrave);
+          if (!ms) fail('NO_SUCH_EFFECT', 'เสื่อมสภาพการ์ดนี้แทนการจ่ายคอสต์ไม่ได้');
+          s.cards[more]!.state = 'exhausted';
+          emit(ctx, { type: 'exhausted', cardId: more });
+          emitStatic(ctx, { cardId: more, source: ms!.source });
+          milled += ms!.amount;
+        }
       }
       // ฮาคุโดวโทคาเงะ: สัญลักษณ์บนสนามลดคอสต์ได้แต่ถูกห้าม = จ่ายแพงขึ้นจริง → เรืองแสงก่อนการ์ดลงสนาม
       if (!exhaustForReduction) emitStatic(ctx, noReductionBlocked(s, db, player, def, summonBase));
@@ -1200,7 +1298,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     if ((flash || quickInMain) && !inTrash && quick?.then && p.field.includes(cardId)) {
       enqueue(ctx, { controller: player, sourceId: cardId, source: quick.source, steps: [...quick.then], paidWithSoul: false, trashWhenDone: false });
     }
-    if (p.field.includes(cardId)) queueSummonTriggers(ctx, cardId, newBatch(ctx), { ...(altNoTrigger ? { noSummonTrigger: true } : {}), paidWithSoul, fromTrash: inTrash, from: inTrash ? 'trash' : 'hand', ...(fromOutside ? { fromOutside: true } : {}), ...(originalCost ? { paidOriginal: true } : {}) });
+    if (p.field.includes(cardId)) queueSummonTriggers(ctx, cardId, newBatch(ctx), { ...(altNoTrigger ? { noSummonTrigger: true, unpaid: true } : {}), paidWithSoul, fromTrash: inTrash, from: inTrash ? 'trash' : 'hand', ...(fromOutside ? { fromOutside: true } : {}), ...(originalCost ? { paidOriginal: true } : {}) });
     runQueue(ctx);
   },
 
@@ -1617,6 +1715,9 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     emit(ctx, { type: 'blockDeclared', blockerId });
     if (battle.exhaustedBlock) refreshByEffect(ctx, blockerId);
     const batch = newBatch(ctx);
+    // ต้องป้องกันหลายตัว (pairBlock / Lv รวม): "เมื่อป้องกัน" ทำงานเฉพาะตัวที่ผู้โจมตีเลือกสู้ด้วย (Q16632 / Q18724)
+    // = ยังไม่ปลุกตอนประกาศ · ป้องกันครบด้วยตัวเดียว = ปลุกตอนนี้ · หลายตัว = ปลุกหลังเลือก (chooseBattleBlocker)
+    const blockLater = !!battle.levelBlock && !(blockLevelTotal(ctx) >= battle.levelBlock && battle.blockers.length === 1);
     if (battle.levelBlock) {
       // แคนดี้-ซาร์ด: Lv รวมถึงแล้ว = ป้องกันครบ ผู้โจมตีเลือกสู้ 1 ตัว (ยังไม่ถึง = ต้องประกาศตัวถัดไป)
       if (blockLevelTotal(ctx) >= battle.levelBlock) {
@@ -1631,7 +1732,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     }
     // Q372: จำเบรฟที่รวมร่างอยู่ตอนประกาศป้องกัน
     if (battle.bravesSeen) battle.bravesSeen[blockerId] = [...ctx.s.cards[blockerId]!.braves];
-    queueTriggers(ctx, blockerId, 'block', batch);
+    if (!blockLater) queueTriggers(ctx, blockerId, 'block', batch);
     for (const id of [...ctx.s.players[player].field]) if (id !== blockerId) queueTriggers(ctx, id, 'allyBlock', batch, { subject: blockerId });
     queueTriggers(ctx, blockerId, 'allyBlock', batch, { subject: blockerId });
     queueBlockedTriggers(ctx, battle.attackerId, blockerId, batch);
@@ -2618,8 +2719,11 @@ function resolveBattle(ctx: Ctx): void {
     {
       const batch = newBatch(ctx);
       const winners: string[] = [];
-      if (!attackerLoses && destroyedBlockers.length > 0) winners.push(attacker.id);
-      for (const r of results) if (!blockerLost(r) && attackerLost(r)) winners.push(r.id);
+      // BS22 คีรีเอล: เทียบ Lv แทน BP = ไม่ใช่ "ทำลายด้วยการเทียบ BP" เอฟเฟกต์แบบนั้นไม่ทำงาน (Q4402)
+      if (!battle.compareLevel) {
+        if (!attackerLoses && destroyedBlockers.length > 0) winners.push(attacker.id);
+        for (const r of results) if (!blockerLost(r) && attackerLost(r)) winners.push(r.id);
+      }
       for (const w of winners) {
         if (!s.cards[w] || !s.players[s.cards[w]!.owner].field.includes(w)) continue;
         // BS16 เอ็นเตอร์ไพรซ์: "เมื่อทำลายได้ด้วยการเทียบ BP เท่านั้น"
@@ -2667,8 +2771,8 @@ function resolveBattle(ctx: Ctx): void {
         for (const r of [...(s.winStepsCards ?? []).filter((x) => x.cardId === id && x.turn === s.turn), ...(battle.winStepsChosen ?? []).filter((x) => x.cardId === id)])
           enqueue(ctx, { controller: r.controller, sourceId: r.sourceId, steps: [...r.steps], paidWithSoul: false, trashWhenDone: false });
       };
-      if (!attackerLoses && destroyedBlockers.length > 0 && inBattle(s, attacker.id)) winSteps(attacker.id);
-      for (const r of results) if (!blockerLost(r) && attackerLost(r) && inBattle(s, r.id)) winSteps(r.id);
+      if (!battle.compareLevel && !attackerLoses && destroyedBlockers.length > 0 && inBattle(s, attacker.id)) winSteps(attacker.id);
+      if (!battle.compareLevel) for (const r of results) if (!blockerLost(r) && attackerLost(r) && inBattle(s, r.id)) winSteps(r.id);
     }
     // BS15 โคเคทริส: ผู้ป้องกันที่ชนะและทำลายผู้โจมตีจากการเทียบ BP → ฟื้นสภาพ
     for (const r of results) if (!blockerLost(r) && attackerLost(r) && inBattle(s, r.id) && winRefresh(r.id, [attacker.id])) refreshByEffect(ctx, r.id, r.id);
@@ -2818,6 +2922,7 @@ function endBattle(ctx: Ctx): void {
   // BP+ / เจ็มที่มีผล "จนจบช่วงนั้น" ([เมื่อสปิริตนี้โจมตี/ป้องกัน] ที่ไม่บอกระยะเวลา) หมดลง
   for (const c of Object.values(ctx.s.cards)) {
     delete c.battleBp;
+    delete c.battleBpFrom;
     delete c.battleSymbols;
     delete c.borrowed;
     delete c.battleBpDestroy;
@@ -2855,6 +2960,8 @@ function levelBlockFor(ctx: Ctx, attackerId: string): number | null {
 
 /** Lv รวมของผู้ป้องกันที่ประกาศแล้ว */
 function blockLevelTotal(ctx: Ctx): number {
+  const b = ctx.s.battle;
+  if (b?.pairBlock && b.pairUltimateFree && b.blockers[0] && ctx.db.get(ctx.s.cards[b.blockers[0]]!.cardNo).type === 'ultimate') return b.levelBlock ?? 2;
   if (ctx.s.battle?.pairBlock) return ctx.s.battle.blockers.length;
   return (ctx.s.battle?.blockers ?? []).reduce((n, id) => n + cardLevel(ctx.s, ctx.db, id), 0);
 }
@@ -3075,6 +3182,7 @@ export function applyAction(state: GameState, input: Action, db: CardDatabase): 
   }
   normalizeSeats(ctx.s);
   normalizeImagine(ctx);
+  syncRushEffects(ctx);
   restoreSeats(ctx.s);
   return { ok: true, state: ctx.s, events: ctx.events };
 }

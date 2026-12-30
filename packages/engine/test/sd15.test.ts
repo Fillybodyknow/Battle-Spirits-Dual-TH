@@ -253,6 +253,10 @@ describe('SD15', () => {
     const big = card(s, 'p1', no('นางฟ้าบลาสทิเอล'), 'trashCards');
     const b = card(s, 'p1', no('แองเจลอยด์'), 'hand');
     let x = summon(s, b);
+    // Q21604: ภาคบังคับ ข้ามไม่ได้
+    expect(x.choice?.kind).toBe('card');
+    expect((x.choice as { optional?: boolean }).optional ?? false).toBe(false);
+    expect(applyAction(x, { type: 'choose', player: 'p1', pick: null } as never, db).ok).toBe(false);
     for (let i = 0; i < 12 && x.choice; i++) {
       const c = x.choice;
       if (c.kind === 'multiSummon') {

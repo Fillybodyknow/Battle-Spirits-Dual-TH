@@ -95,6 +95,24 @@ describe('Booster Set 06', () => {
     expect(s.cards[target]!.state).toBe('refresh');
   });
 
+  it('Kagemusha: เอฟเฟกต์ที่เลือกระบุสปิริตคู่แข่งแบบอื่น (ถือว่าเป็น Lv1 ในเทิร์นนี้) ก็เปิดให้ใช้ และผลย้ายไปที่การ์ด Kagemusha', () => {
+    let s = setup();
+    const target = put(s, 'p2', DARIU, 3, true);
+    const s23 = inHand(s, 'p2', no('นักรบเครื่องกล S23'));
+    const magic = inHand(s, 'p1', no('ดีเฟนส์เนบิวลา'));
+    s = useMagic(s, 'p1', magic);
+    expect(s.choice).toMatchObject({ kind: 'card', player: 'p1' });
+    s = choose(s, target);
+    expect(s.choice).toMatchObject({ kind: 'option', player: 'p2' });
+    s = choose(s, optionIndex(s, 'อัญเชิญ'));
+    const cost = (s.choice as { cost: number }).cost;
+    s = choose(s, { pay: normalCores(s, 'p2').slice(0, cost) });
+    s = choose(s, { pay: normalCores(s, 'p2').slice(0, 1) });
+    expect(s.choice).toMatchObject({ kind: 'card', player: 'p1', candidates: [s23] });
+    s = choose(s, s23);
+    expect((s.levelOneCards ?? []).map((t) => t.cardId)).toEqual([s23]);
+  });
+
   it('Kagemusha + Showdown: คู่แข่งระบุสปิริตที่มี Soul Core ของตัวเอง → ใช้ Kagemusha ได้ แล้ว Showdown ต้องเทียบกับการ์ด Kagemusha', () => {
     let s = setup();
     const hyojin = put(s, 'p1', no('ขุนศึกผู้งามสง่า เฮียวจินดราก้อน'), 1);

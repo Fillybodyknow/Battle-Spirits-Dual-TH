@@ -213,7 +213,8 @@ describe('ข้อมูลชุด BS34 (การ์ดพิมพ์ BS22)
   it('มี 87 ใบ และทุกบรรทัดเอฟเฟกต์มีสคริปต์', () => {
     expect(set).toHaveLength(87);
     const missing = set.flatMap((c) => c.effects.map((_, i) => i).filter((i) => !c.abilities.some((a) => a.source === i)).map((i) => `${c.name}#${i}`));
-    expect(missing).toEqual([]);
+    // เมสไซอาห์-ดราก้อน บรรทัด 2: กติกาปัจจุบันไม่มีเอฟเฟกต์ให้ทำซ้ำ (Q4332) = ตั้งใจไม่มีผล
+    expect(missing).toEqual(['ดาวดาบ เมสไซอาห์-ดราก้อน#1']);
     for (const c of set) if (c.effects.length > 0) expect(c.abilities.length, c.name).toBeGreaterThan(0);
   });
   it('Q4331 / Q4355 / Q4403 / Q20312 / Q22532: เจ็ม 2 เม็ด 5 ใบ · ซอว์-สเนคไม่มีเจ็ม · สวนกุหลาบย้อมชาดมีเจ็มเหลือง 1 แดง 1', () => {
@@ -285,7 +286,7 @@ describe('BS34 แดง', () => {
     expect(x.players.p2.field.filter((id) => [t1, t2].includes(id))).toEqual([]);
     expect(x.cards[a]!.cores.length).toBe(2);
   });
-  it('Q4332: เมสไซอาห์-ดราก้อน Lv2 รวมร่าง: เอฟเฟกต์ "[รวมร่าง] เมื่อสปิริตนี้โจมตี" ของเบรฟ ทำซ้ำได้อีกครั้ง', () => {
+  it('Q4332: เมสไซอาห์-ดราก้อน Lv2 รวมร่าง: เอฟเฟกต์ "เมื่อสปิริตนี้โจมตี" ของเบรฟทำซ้ำไม่ได้ (ทำงานครั้งเดียวตามปกติ)', () => {
     const s = setup();
     const a = put(s, 'p1', no('ดาวดาบ เมสไซอาห์-ดราก้อน'), 3);
     brave(s, a, no('ซอว์-สเนค')); // [รวมร่าง] โจมตี: ส่งคอร์บนสปิริตคู่แข่ง 1 เม็ด
@@ -296,7 +297,7 @@ describe('BS34 แดง', () => {
       else x = settle(x, [t]);
       if (!x.choice) break;
     }
-    expect(x.cards[t]!.cores.length).toBe(3);
+    expect(x.cards[t]!.cores.length).toBe(4);
   });
 });
 
@@ -313,6 +314,29 @@ describe('BS34 ม่วง', () => {
     expect(cores()).toBe(before);
     x = summon(x, c4);
     expect(cores()).toBe(before - 1);
+    // Q4337: อัญเชิญด้วยเอฟเฟกต์ก็ต้องส่งคอร์ไปวอยด์ · 2 ใบในเอฟเฟกต์เดียว = 1 เม็ด
+    {
+      const z = setup();
+      const src = put(z, 'p1', no('มารโครงกระดูก อิมป์'), 1);
+      const t1 = card(z, 'p1', no('เฮดเลสสลิตเตอร์'), 'trashCards');
+      const t2 = card(z, 'p1', no('เฮดเลสสลิตเตอร์'), 'trashCards');
+      const n0 = Object.keys(z.cores).length;
+      const y = effect(z, 'p1', src, [{ do: 'summonFromTrashFree', filter: { types: ['spirit'], costs: [4] }, max: 2 } as never], [t1, t2]);
+      expect(y.players.p1.field).toEqual(expect.arrayContaining([t1, t2]));
+      expect(Object.keys(y.cores).length).toBe(n0 - 1);
+    }
+    // Q22536: แอตไลอา อัญเชิญคอสต์ 4 ไม่จ่ายคอสต์ด้วยเอฟเฟกต์ ต้องจ่ายเพิ่ม 1
+    {
+      const z = setup();
+      put(z, 'p1', no('จักรวรรดิสมุทรแอตไลอา'), 0);
+      const src = put(z, 'p1', DARIU, 1);
+      const t1 = card(z, 'p1', no('เฮดเลสสลิตเตอร์'), 'trashCards');
+      const trash = z.players.p1.trashCores.length;
+      let y = effect(z, 'p1', src, [{ do: 'summonFromTrashFree', filter: { types: ['spirit'], costs: [4] } } as never], [t1]);
+      for (let i = 0; i < 6 && y.choice; i++) y = y.choice.kind === 'option' ? choose(y, 0) : settle(y, [t1]);
+      expect(y.players.p1.field).toContain(t1);
+      expect(y.players.p1.trashCores.length).toBe(trash + 1);
+    }
     // ทิ้งเด็คไม่ได้
     const deck = x.players.p2.deck.length;
     x = effect(x, 'p1', c3, [{ do: 'mill', count: 3 }]);
@@ -394,6 +418,26 @@ describe('BS34 ม่วง', () => {
     expect(x.players.p2.field.includes(hb) || x.players.p2.trashCards.includes(hb)).toBe(true);
     // รวมร่างไม่ได้
     expect(braveRoom(x, db, put(x, 'p2', DARIU, 1), hb)).toBe(false); // คอสต์ 1 (ไม่เกิน 7) รวมร่างไม่ได้
+    // Q4356: เบรฟที่ถูกแยกร่าง วางคอร์จากสปิริตตัวอื่นของเจ้าของได้ (รีเสิร์ฟว่างก็คงอยู่ได้)
+    {
+      const w = setup();
+      const b2 = card(w, 'p1', no('จอมมาร บาลอร์'), 'hand');
+      const h2 = put(w, 'p2', BIG, 3);
+      const hb2 = brave(w, h2, BRAVE);
+      const other = put(w, 'p2', DARIU, 3);
+      for (const c of w.players.p2.reserve) delete w.cores[c];
+      w.players.p2.reserve = [];
+      let v = summon(w, b2);
+      for (let i = 0; i < 6 && v.choice && v.choice.player === 'p1'; i++) v = settle(v);
+      expect(v.choice).toMatchObject({ kind: 'option', player: 'p2' });
+      v = choose(v, (v.choice as { options: string[] }).options.findIndex((o) => o.includes('อยู่บนสนามต่อ')));
+      expect(v.choice).toMatchObject({ kind: 'placeCores', player: 'p2' });
+      v = choose(v, { pay: [v.cards[other]!.cores[0]!] } as never);
+      expect(v.players.p2.field).toContain(hb2);
+      expect([v.cards[hb2]!.cores.length, v.cards[other]!.cores.length]).toEqual([1, 2]);
+    }
+    // Q4359: ตัวที่มี Shield ม่วง (ไม่รับผลเอฟเฟกต์สปิริตสีม่วงของคู่แข่ง) คอสต์ไม่เกิน 7 ยังรวมร่างได้
+    expect(braveRoom(x, db, put(x, 'p2', no('นินจาเครื่องกล ชิโอมาเนกิ'), 3), hb)).toBe(true);
     // Lv2 โจมตี
     const z = setup();
     const a = put(z, 'p1', no('จอมมาร บาลอร์'), 3);
@@ -402,6 +446,16 @@ describe('BS34 ม่วง', () => {
     const y = settle(option(attack(toAttack(z), a), 'ทำลายสปิริตที่เสื่อมสภาพ'), [t]);
     expect(y.players.p2.field).not.toContain(t);
     expect(y.players.p1.hand.length).toBe(hand + 2);
+    // Q4360: จั่วด้วยเอฟเฟกต์ไม่ได้ (เอเมอรัลด์ฟิลด์) = ทำลายไม่ได้ด้วย ไม่ถาม
+    const w = setup();
+    const a2 = put(w, 'p1', no('จอมมาร บาลอร์'), 3);
+    const t2 = put(w, 'p2', DARIU, 1, 'exhausted');
+    const em = card(w, 'p2', no('เอเมอรัลด์ฟิลด์'), 'hand');
+    w.players.p2.hand = w.players.p2.hand.filter((x) => x !== em);
+    w.players.p2.fieldMagics = [em];
+    const v = attack(toAttack(w), a2);
+    expect(v.choice?.kind === 'option' && (v.choice as { options: string[] }).options.some((o) => o.includes('ทำลายสปิริตที่เสื่อมสภาพ'))).toBe(false);
+    expect(v.players.p2.field).toContain(t2);
   });
   it('ชาคุส: ถูกทำลาย = ทำลายสปิริตรวมร่างคอสต์ไม่เกิน 12 ที่เสื่อมสภาพของคู่แข่ง 1 ตัว', () => {
     const s = setup();
@@ -516,6 +570,16 @@ describe('BS34 ขาว', () => {
       return life - x.players.p2.life.length;
     };
     expect([run(false), run(true)]).toEqual([2, 1]);
+    // Q4377: ไลฟ์ลดจาก "เอฟเฟกต์" ของสปิริตเจ็ม 2 เม็ดก็ไม่เกิน 1 · สปิริตเจ็ม 1 เม็ดไม่จำกัด
+    const eff = (src: string, withCard: boolean) => {
+      const s = setup();
+      if (withCard) put(s, 'p2', no('มังกรคริสตัล ซิลลิมาไนต์'), 1);
+      const a = put(s, 'p1', src, 1);
+      const life = s.players.p2.life.length;
+      const x = effect(s, 'p1', a, [{ do: 'opponentLifeToReserve', count: 2 }]);
+      return life - x.players.p2.life.length;
+    };
+    expect([eff(RED2, false), eff(RED2, true), eff(DARIU, true)]).toEqual([2, 1, 2]);
     const z = setup();
     put(z, 'p1', no('มังกรคริสตัล ซิลลิมาไนต์'), 2);
     const ally = put(z, 'p1', DARIU, 1);
@@ -553,8 +617,13 @@ describe('BS34 ขาว', () => {
     const m = put(s, 'p1', no('ผู้ใช้ดาบน้ำแข็ง มอร์ริแกน'), 1, 'exhausted');
     const at = put(s, 'p2', BIG, 3);
     brave(s, at, BRAVE);
+    const atBrave = s.cards[at]!.braves[0]!;
     const x = settle(p1Block(p2Attack(s, at), m));
     expect(bpOf(x, m)).toBe(15000);
+    // Q4387: เบรฟของผู้โจมตีถูกทำลายหลังป้องกัน = BP+8000 หาย
+    const w = effect(x, 'p1', m, [{ do: 'destroyOpponentBrave' } as never], [atBrave]);
+    expect(w.cards[at]!.braves).toEqual([]);
+    expect(bpOf(w, m)).toBe(7000);
     const z = setup();
     const a = put(z, 'p1', no('ผู้ใช้ดาบน้ำแข็ง มอร์ริแกน'), 3);
     brave(z, a, BRAVE);
@@ -623,6 +692,15 @@ describe('BS34 เหลือง', () => {
     const x = finish(attack(toAttack(s), k), b);
     expect(x.players.p1.field).toContain(k);
     expect(x.players.p2.field).not.toContain(b);
+    // Q4402: เทียบ Lv = ไม่ใช่ "ทำลายด้วยการเทียบ BP" เอฟเฟกต์แบบนั้นไม่ทำงาน
+    const z = setup();
+    const k2 = put(z, 'p1', no('ผู้ใช้ดาบสวรรค์ คีรีเอล'), 3);
+    const b2 = put(z, 'p2', BIG, 1);
+    const hand = z.players.p1.hand.length;
+    z.turnTriggers = [{ player: 'p1', turn: z.turn, on: 'allyWonBattle', sourceId: k2, steps: [{ do: 'draw', count: 1 }], paidWithSoul: false } as never];
+    const y = finish(attack(toAttack(z), k2), b2);
+    expect(y.players.p2.field).not.toContain(b2);
+    expect(y.players.p1.hand.length).toBe(hand);
   });
   it('แกรนดิส: ถูกอัญเชิญ ใช้เอฟเฟกต์ "เมื่อสปิริตนี้ถูกอัญเชิญ" ของการ์ดสปิริตในแทรชเรา (ไม่ใช่ชื่อเดียวกัน)', () => {
     const s = setup();
@@ -712,8 +790,13 @@ describe('BS34 เบรฟ / เน็กซัส', () => {
     const t = put(s, 'p2', BIG, 1);
     brave(s, t, BRAVE); // +3000
     expect(bpOf(s, t)).toBe(16000);
+    const sd = s.cards[a]!.braves[0]!;
     const x = settle(attack(toAttack(s), a));
     expect(bpOf(x, t)).toBe(13000);
+    // Q20311: เบรฟนี้ถูกทำลายในแฟลช = "ผู้รวมร่าง BP+" ของคู่แข่งกลับมา
+    const y = effect(x, 'p2', t, [{ do: 'destroyOpponentBrave' } as never], [sd]);
+    expect(y.cards[a]!.braves).not.toContain(sd);
+    expect(bpOf(y, t)).toBe(16000);
   });
   it('รูกอปส์ [รวมร่าง]: ถูกป้องกันโดยสปิริตที่มีเจ็มเพียง 1 เม็ด = ไลฟ์คู่แข่งไปรีเสิร์ฟ', () => {
     const run = (blockerNo: string) => {
@@ -840,6 +923,18 @@ describe('BS34 เมจิค / X', () => {
     x = settle(x);
     expect(x.players.p1.field).toContain(sp);
     expect(x.players.p2.field).toEqual([]);
+    // Q25205: ตัวที่ถูกทำลายแล้วกลับขึ้นมือด้วยเอฟเฟกต์เมื่อถูกทำลายของตัวเอง ไม่นับเป็นคอสต์ที่จ่ายแล้ว
+    const z = setup();
+    const src = put(z, 'p1', DARIU, 1);
+    const sp2 = card(z, 'p1', BIG, 'hand');
+    put(z, 'p2', DARIU, 1);
+    const back = put(z, 'p2', no('เมทัลดี้-บัค'), 3); // Lv2: ถูกทำลาย = กลับขึ้นมือ
+    z.queue = [{ controller: 'p1', sourceId: src, steps: [{ do: 'destroyAllOpponent', filter: { types: ['spirit'] } }, { do: 'summonFromHand', filter: { types: ['spirit'] }, prepaidPer: { destroyedToTrashByThis: true } } as never], paidWithSoul: false, trashWhenDone: false }];
+    let y = act(z, { type: 'moveCores', player: 'p1', moves: [] } as never);
+    for (let i = 0; i < 4 && y.choice && y.choice.kind !== 'payCost'; i++) y = y.choice.kind === 'card' ? choose(y, sp2) : choose(y, 0);
+    expect(y.choice?.kind === 'payCost' ? y.choice.cost : -1).toBe(payableCost(z, db, 'p1', db.get(BIG)) - 1);
+    y = settle(y);
+    expect(y.players.p2.hand).toContain(back);
   });
   it('Q25208 / Q25210: โซลริปเปอร์ ทำลายเบรฟของสปิริตรวมร่างคู่แข่งเพื่อจั่ว 1 (ไม่มีตัวรวมร่าง = ไม่จั่ว) · Rush เจ็มฟ้ายังทำงาน', () => {
     const s = setup();

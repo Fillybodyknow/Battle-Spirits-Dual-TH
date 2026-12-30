@@ -59,7 +59,8 @@ export const SD16_SCRIPTS: Record<string, CardScript> = {
   โคลวิสผู้ใช้ดาบมาร: [
     onSummon(ALL2, [
       may('ทำลายเน็กซัสของคู่แข่ง 1 ใบ: ทิ้งใบบนสุดเด็คคู่แข่ง 7 ใบ', [{ do: 'destroyChosenOpponent', filter: { types: ['nexus'] } }, { do: 'ifDestroyed', filter: { types: ['nexus'], opponent: true }, steps: [{ do: 'mill', count: 7 }] }], {
-        opponentHas: { types: ['nexus'] },
+        // ต้องทิ้งเด็คคู่แข่งได้อย่างน้อย 1 ใบ (Q16654)
+        all: [{ opponentHas: { types: ['nexus'] } }, { opponentDeckAtLeast: 1 }],
       }),
     ]),
     { kind: 'attackBanAll', levels: L2, if: { all: [{ selfBraved: true }, IN_OPP_ATTACK_STEP] }, filter: { types: SPIRIT, maxCost: 4 } },
