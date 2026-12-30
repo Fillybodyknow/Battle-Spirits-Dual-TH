@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isCoarsePointer } from '../touch';
-import { accelCostDef, accelFreeSource, exhaustPaySources, millCostReduceAb, oppReservePaySource, soulPaysTwoSource, braveFits, imagineSideDef, isImagine, magicSoulPaySource, baseCost, bpOf, cardLevel, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelDef, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, quickExtraCores, quickSummonExhaust, handFreeCostSource, summonDestroyReduce, fieldCost, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
+import { accelCostDef, accelFreeSource, summonSurcharge, exhaustPaySources, magicExhaustPaySources, millCostReduceAb, oppReservePaySource, soulPaysTwoSource, braveFits, imagineSideDef, isImagine, magicSoulPaySource, baseCost, bpOf, cardLevel, effectSummonTax, magicBurstTax, summonConditionOk, handCostDeltaSources, levelBoostSources, levelDef, levelOf, minCores, nexusExhaustPayMax, fullReductionExhaustSources, noReductionBlocked, payableCost, quickAbility, quickAnyCores, quickExtraCores, quickSummonExhaust, handFreeCostSource, summonDestroyReduce, fieldCost, summonLevelCostBoost, trashSummonRule } from '@bs/engine';
 import type { CardDef } from '@bs/cards';
 import { cardName, playerLabel } from '../format';
 import { db, flashPlayer, layoutRect, useGame, type MagicTiming, type PlayKind } from '../store';
@@ -299,7 +299,9 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   const [fullRed, setFullRed] = useState(() => fullRedSave > 0);
   const useFullRed = fullRed && !!fullRedSrc;
   // BS28 เนโร-ดรากดิอุส: เสื่อมสภาพการ์ดนี้ = ถือว่าจ่ายคอสต์แล้วสูงสุด N (ค่าเริ่มต้นไม่ใช้: การ์ดเสื่อมสภาพ = ผู้เล่นเลือกเอง · จ่ายไม่ไหว = เปิดให้)
-  const exPaySrc = kind === 'summon' && !braveOnto && !fromTrash && !quickAb ? (exhaustPaySources(state, db, player, cardId)[0] ?? null) : null;
+  // BS19 นักปราชญ์เพนตัน: ใช้การ์ดเมจิคในแอทแท็คสเต็ป (ใช้ทีละใบ ใบแรกที่ยังฟื้นสภาพ)
+  const exPaySrc =
+    kind === 'useMagic' ? (magicExhaustPaySources(state, db, player)[0] ?? null) : kind === 'summon' && !fromTrash && !quickAb ? (exhaustPaySources(state, db, player, cardId).find((x) => !braveOnto || x.reserveTrash) ?? null) : null;
   const [exPayOn, setExPayOn] = useState(() => !!exPaySrc && payableCost(state, db, player, def, baseCost(state, db, cardId)) + (def.levels[0]?.cores ?? 0) > p.reserve.length);
   const useExPay = exPayOn && !!exPaySrc;
   // คอร์ส่วนเกินบนการ์ดในสนามของเรา (ไม่ใช่โซลคอร์): ใช้เมื่อรีเสิร์ฟไม่พอ · ไม่ลดเลเวลก่อน แล้วค่อยลดได้ถึง Lv1 (ไม่ทำให้สูญสลาย)
@@ -345,7 +347,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
   const base = baseWith(Math.min(nexusPay, nexusMax));
   // จินเบร์: แอทแท็คสเต็ปของคู่แข่ง ใช้เมจิคต้องจ่ายคอสต์เพิ่ม
   // สิงโตควันม่วง: อัญเชิญโดยเอฟเฟกต์ ([Quick] / จากแทรช) ต้องจ่ายเพิ่ม
-  const tax = kind === 'useMagic' ? magicBurstTax(state, db, player).amount : kind === 'summon' && (quickAb || fromTrash) ? effectSummonTax(state, db, cardId).cost : 0;
+  const tax = kind === 'useMagic' ? magicBurstTax(state, db, player).amount : kind === 'summon' ? (quickAb || fromTrash ? effectSummonTax(state, db, cardId).cost : 0) + summonSurcharge(state, db, player, cardId).cost : 0;
   // BS30 เอแคลร์-ชิฟฟอน: Accel / เมจิคในมือ ใช้ได้โดยไม่จ่ายคอสต์ (แอทแท็คสเต็ป)
   const handFree = (kind === 'accel' || kind === 'useMagic') && !!handFreeCostSource(state, db, player, cardId) && magicBurstTax(state, db, player).amount === 0;
   const cost = handFree
@@ -477,9 +479,9 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
       : undefined;
   const accelFree = kind === 'accel' ? accelFreeSource(state, db, player) : null;
   const confirm = () => {
-    if (kind === 'useMagic') dispatch({ type: 'useMagic', player, cardId, payment, timing });
+    if (kind === 'useMagic') dispatch({ type: 'useMagic', player, cardId, payment, timing, ...(useExPay && exPaySrc ? { exhaustForPay: [exPaySrc.cardId] } : {}) });
     else if (kind === 'accel') dispatch({ type: 'accel', player, cardId, payment });
-    else if (braveOnto) dispatch({ type: 'summon', player, cardId, payment, placement: [], braveOnto, ...(braveSide ? { braveSide } : {}), ...qxField });
+    else if (braveOnto) dispatch({ type: 'summon', player, cardId, payment, placement: [], braveOnto, ...(braveSide ? { braveSide } : {}), ...(useExPay && exPaySrc ? { exhaustForPay: exPaySrc.cardId } : {}), ...qxField });
     else if (intenseQuick) dispatch({ type: 'summon', player, cardId, payment: [], placement: [], ...qxField });
     else if (soulQuick && reserveSoul) dispatch({ type: 'summon', player, cardId, payment: [reserveSoul, ...payment.filter((id) => id !== reserveSoul)], placement, ...qxField });
     else if (kind === 'summon' && ((mill > 0 && millMax > 0) || (nexusPay > 0 && nexusMax > 0) || useFullRed || useExPay || alt || qxNeed > 0 || sdrPicks.length > 0))
@@ -653,7 +655,11 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
             <div data-exhaust-pay className="flex flex-wrap items-center gap-1 rounded bg-sky-950/60 px-1.5 py-1 ring-1 ring-sky-400/40">
               <span className="text-xs text-sky-100">
                 <b>
-                  {t('เสื่อมสภาพ{name}: จ่ายคอสต์แล้วสูงสุด {n}', { name: cardName(state, exPaySrc.cardId), n: exPaySrc.amount })}
+                  {'reserveTrash' in exPaySrc && exPaySrc.reserveTrash
+                    ? t('{name}: ส่งคอร์รีเสิร์ฟ 1 เม็ดลงแทรช แล้วอัญเชิญไม่จ่ายคอสต์ (เอฟเฟกต์เมื่อถูกอัญเชิญไม่ทำงาน)', { name: cardName(state, exPaySrc.cardId) })
+                    : 'destroyBrave' in exPaySrc && exPaySrc.destroyBrave
+                      ? t('ทำลายเบรฟของ{name}: จ่ายคอสต์แล้วสูงสุด {n}', { name: cardName(state, exPaySrc.cardId), n: exPaySrc.amount })
+                      : t('เสื่อมสภาพ{name}: จ่ายคอสต์แล้วสูงสุด {n}', { name: cardName(state, exPaySrc.cardId), n: exPaySrc.amount })}
                 </b>
               </span>
               {[false, true].map((on) => (
@@ -672,7 +678,11 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
           {fullRedSrc && (
             <div data-full-reduction className="flex flex-wrap items-center gap-1 rounded bg-sky-950/60 px-1.5 py-1 ring-1 ring-sky-400/40">
               <span className="text-xs text-sky-100">
-                <b>{t('เสื่อมสภาพ{name}: ลดคอสต์ครบ', { name: shownName(db.get(state.cards[fullRedSrc]!.cardNo)) })}</b>
+                <b>
+                  {db.get(state.cards[fullRedSrc]!.cardNo).abilities.some((a) => a.kind === 'exhaustFullReduction' && a.destroy)
+                    ? t('ทำลาย{name}: ลดคอสต์ครบ', { name: shownName(db.get(state.cards[fullRedSrc]!.cardNo)) })
+                    : t('เสื่อมสภาพ{name}: ลดคอสต์ครบ', { name: shownName(db.get(state.cards[fullRedSrc]!.cardNo)) })}
+                </b>
                 {fullRedSave > 0 && <span className="text-sky-300"> {t('(คอสต์ −{n})', { n: fullRedSave })}</span>}
               </span>
               {[false, true].map((on) => (

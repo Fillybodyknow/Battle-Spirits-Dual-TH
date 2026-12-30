@@ -1,0 +1,686 @@
+{
+  "BS23-U055": {
+    "th": "ดาบสุริยัน คาร์ดินัล-ซัน",
+    "name": "The Sun Sword Cardinal-Sun",
+    "effects": [
+      "(When this Brave is Summoned): When summoned directly Braved to one of your Spirits, destroy 1 opposing Spirit with 6000 BP or less.",
+      "[Braved] (When Attacking): Draw 1 card, and return 1 [The Flame Moon Sword Scarlet-Moon] from your trash to your hand."
+    ]
+  },
+  "BS23-U056": {
+    "th": "ดาบจันทร์เพลิง สการ์เล็ต-มูน",
+    "name": "The Flame Moon Sword Scarlet-Moon",
+    "effects": [
+      "This card can additionally Brave, as 1 extra card only, with your Braved Spirit that is Braved with [The Sun Sword Cardinal-Sun], ignoring Brave conditions and the number of Braves.",
+      "[Braved] (When Attacking): Destroy 1 opposing Spirit with 5000 BP or less. When this Spirit is Braved with [The Sun Sword Cardinal-Sun], also destroy 1 Brave of an opposing Braved Spirit."
+    ]
+  },
+  "BS23-C057": {
+    "th": "ซากนา-ออริกซ์",
+    "name": "Zaghnal-Oryx",
+    "effects": [
+      "[Braved] (When Attacking): You can target 1 exhausted opposing Spirit and attack it. Rush: <White Gem> (While you have a white Gem, the effects below activate) (1 white Gem): Put 1 core from the Void onto 1 of your [Mech Beast] Spirits."
+    ]
+  },
+  "BS23-R058": {
+    "th": "ดาบมาร เดธไซธ์",
+    "name": "The Demon Sword Death Scythe",
+    "effects": [
+      "This Brave card in your trash is unaffected by all effects.",
+      "(When this Brave is Summoned): Reveal cards from the top of your deck until a Spirit card with \"Darkness\" in its name is revealed (up to 6 cards). Add 1 Spirit card with \"Darkness\" in its name among them to your hand. Discard the remaining cards."
+    ]
+  },
+  "BS23-C059": {
+    "th": "ฮันเมียวล์",
+    "name": "Hanmyoul",
+    "effects": [
+      "[Braved] (When Attacking): Send any number of cores from this Spirit to your trash. For each core sent, this Spirit gets BP +3000. Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (1 blue Gem): Destroy 1 opposing Spirit with cost 2 or less."
+    ]
+  },
+  "BS23-M060": {
+    "th": "ดาบสั้นหยก นิจิรินมารุ",
+    "name": "The Jade Short Sword Nichirinmaru",
+    "effects": [
+      "[Braved] (When Attacking): Your opponent cannot activate Bursts.",
+      "[Braved] (When Attacking): Activate the Bunshin this Spirit has."
+    ]
+  },
+  "BS23-C061": {
+    "th": "แฟนทอมเจ็ตเตอร์",
+    "name": "Phantom Jetter",
+    "effects": [
+      "(When this Brave is Summoned): This turn, all your [Weapon] Spirits are unaffected by the effects of opposing Magic.",
+      "[Braved] (When Attacking): This Spirit gets BP +3000."
+    ]
+  },
+  "BS23-R062": {
+    "th": "ดาบแสงเหนือ โซลเบรกเกอร์",
+    "name": "The Aurora Sword Sol-Breaker",
+    "effects": [
+      "(When this Brave is Summoned): When you have 3 or fewer Spirits, you can summon 1 Spirit card with Draw Blade from your hand without paying its cost. However, its (When Summoned) effects do not activate.",
+      "[Braved] (When Attacking): Return 1 opposing Spirit with 5000 BP or less to the hand. When this Spirit is [Sword Master], return 1 opposing Spirit with 10000 BP or more to the hand instead."
+    ]
+  },
+  "BS23-R063": {
+    "th": "ดาบวงแสง แองเจิลเฮโล",
+    "name": "The Halo Sword Angel Halo",
+    "effects": [
+      "(When this Brave is Summoned): When you have 3 or fewer Spirits, you can summon 1 Spirit card with Draw Blade from your hand without paying its cost. However, its (When Summoned) effects do not activate."
+    ]
+  },
+  "BS23-U064": {
+    "th": "เทวดาล้างผลาญ เนฟิลิม",
+    "name": "The Annihilation Angel Nephilim",
+    "effects": [
+      "[Braved] (When Attacking): This turn, 1 opposing Spirit gets BP -5000. Also, when this Spirit is [The Archangel Avriel], this Spirit gains 1 additional yellow Gem and cannot be blocked by opposing LV1/LV2 Spirits."
+    ]
+  },
+  "BS23-R065": {
+    "th": "ดาบจักรพรรดิสมุทร ไทรเวฟ",
+    "name": "The Sea Emperor Sword Tri-Wave",
+    "effects": [
+      "[Braved] (When Attacking): Look at 1 opposing Burst, and if it is a Magic card, discard that Burst, and this battle, all effects of opposing Spirits/Braves/Nexuses do not activate."
+    ]
+  },
+  "BS23-C066": {
+    "th": "ไฮดรา-อาร์มส์",
+    "name": "Hydra-Arms",
+    "effects": [
+      "(When this Brave is Summoned): For each core in your opponent's Life, destroy 1 opposing Spirit with cost 3 or less.",
+      "[Braved] When you have 3 or fewer cards in your hand, this Spirit gains 1 additional blue Gem."
+    ]
+  },
+  "BS23-C073": {
+    "th": "ไดโนรีบอร์น",
+    "name": "Dino Reborn",
+    "effects": [
+      "Return up to 2 [Sword Master]/[Earth Dragon] Spirit cards from your trash to your hand. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Your opponent exhausts 2 of their Spirits.",
+      "This turn, 1 Spirit gets BP +2000."
+    ]
+  },
+  "BS23-R074": {
+    "th": "ซอร์ดเรด",
+    "name": "Sword Raid",
+    "effects": [
+      "Reveal 3 cards from the top of your deck. Add all Spirit cards with Draw Blade/[Saber] Brave cards among them to your hand. Discard the rest. For each of your Spirits with Draw Blade, the number of cards revealed by this Magic's effect +1.",
+      "This turn, 1 Spirit gets BP +3000."
+    ]
+  },
+  "BS23-C075": {
+    "th": "เดดซอร์ด",
+    "name": "Dead Sword",
+    "effects": [
+      "Destroy 1 Brave of one of your Braved Spirits/1 of your Braves in Spirit form, and your opponent destroys 2 of their exhausted Spirits with cost equal to or less than the destroyed Brave. When you have a [Sword Master] Spirit, this Magic card returns to your hand."
+    ]
+  },
+  "BS23-U076": {
+    "th": "แวนิชชิ่งคอร์",
+    "name": "Vanishing Core",
+    "effects": [
+      "Send 1 core from an opposing Spirit to your opponent's Reserve. When your opponent has a green Spirit, all cores that would be sent to your opponent's Reserve by this effect are sent to the Void instead. Rush: <White Gem> (While you have a white Gem, the effects below activate) (1 white Gem): Put 1 core from the Void onto one of your white Spirits."
+    ]
+  },
+  "BS23-R077": {
+    "th": "ควิกลี่ซอร์ด",
+    "name": "Quickly Sword",
+    "effects": [
+      "Exhaust 1 opposing Spirit. Also, this battle, 1 of your [Sword Master] Spirits gains \"(When Attacking/Blocking) When this Spirit destroys only opposing Spirits by BP comparison, send 1 core from your opponent's Life to their Reserve\"."
+    ]
+  },
+  "BS23-C078": {
+    "th": "กราสไบนด์",
+    "name": "Grass Bind",
+    "effects": [
+      "Exhaust 2 opposing Spirits with 8000 BP or less. This turn, all opposing Spirits cannot refresh."
+    ]
+  },
+  "BS23-C079": {
+    "th": "เคาน์เตอร์ซอร์ด",
+    "name": "Counter Sword",
+    "effects": [
+      "Target 1 of your Spirits. This turn, the targeted Spirit is unaffected by the effects of opposing Spirits. When that Spirit is [Sword Master], it can also block even while exhausted this turn."
+    ]
+  },
+  "BS23-U080": {
+    "th": "แบ็กแอทแท็ก",
+    "name": "Back Attack",
+    "effects": [
+      "Return 1 opposing Spirit to the hand. Rush: <Purple/Green Gem> (While you have a purple/green Gem, the effects below of the same color activate) (1 purple Gem): Destroy 1 exhausted opposing Spirit with cost 7 or less. (1 green Gem): This battle, your opponent cannot activate Bursts."
+    ]
+  },
+  "BS23-C081": {
+    "th": "ธันเดอร์วอลล์",
+    "name": "Thunder Wall",
+    "effects": [
+      "At the end of this battle, if you have 2 or fewer cores in your Life, end the Attack Step."
+    ]
+  },
+  "BS23-U082": {
+    "th": "แดนซิ่งซอร์ด",
+    "name": "Dancing Sword",
+    "effects": [
+      "Refresh all [Saber] Braves in Spirit form. Or, refresh 1 of your Braved Spirits that is Braved with a [Saber] Brave."
+    ]
+  },
+  "BS23-U083": {
+    "th": "สปินนิ่งซอร์ด",
+    "name": "Spinning Sword",
+    "effects": [
+      "Look at 1 opposing Burst, and discard cards from the top of your opponent's deck equal to that card's cost. When you have a [Sword Master] Spirit, also discard 5 cards from the top of your opponent's deck. (Once per turn)"
+    ]
+  },
+  "BS23-C084": {
+    "th": "ดีปซีอิลลูชัน",
+    "name": "Deep Sea Illusion",
+    "effects": [
+      "This turn, when you would summon 1 Spirit card/Brave card, you can exhaust any number of your Nexuses to treat 1 cost as already paid for each Nexus exhausted by this effect.",
+      "This turn, 1 Spirit gets BP +1000."
+    ]
+  },
+  "BS23-C067": {
+    "th": "นครเทพนิรันดร์",
+    "name": "The Eternal Divine Capital",
+    "effects": [
+      "(When this Nexus is Deployed): Return all red Spirit cards with cost 8 or more from your trash to your hand.",
+      "[Your Attack Step]: All your Spirits with cost 8 or more gain \"Rage (When Attacking) Your opponent must block with a Spirit if able\"."
+    ]
+  },
+  "BS23-C068": {
+    "th": "จักรวรรดิใต้พิภพจอมปลอม",
+    "name": "The False Underground Empire",
+    "effects": [
+      "[Your End Step]: You can return 1 Spirit card with \"Aldeus\" in its name from your trash to your hand.",
+      "[Your Main Step]: When you would summon a purple Spirit card with cost 10 or more from your hand, it is treated as cost 6."
+    ]
+  },
+  "BS23-U069": {
+    "th": "หอคอยบุปผาปีศาจเรียกแมลง",
+    "name": "The Bug-Luring Demon Flower Tower",
+    "effects": [
+      "[Opponent's Attack Step]: When your Life is reduced by the attack of an opposing Spirit with cost 7 or less, put 2 cores from the Void into your Reserve.",
+      "When one of your Spirits with Quick is destroyed by your opponent, you can exhaust this Nexus to return 1 destroyed Spirit to your hand and exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS23-U070": {
+    "th": "ร็อกเก็ตซิตี้",
+    "name": "Rocket City",
+    "effects": [
+      "[Either Attack Step]: All Spirits without Charge cannot refresh.",
+      "[Opponent's Attack Step]: When an opposing Spirit attacks, refresh 1 of your white Spirits with Charge."
+    ]
+  },
+  "BS23-C071": {
+    "th": "มหาวิหารเซนต์มิคาฟาร์",
+    "name": "St. Michafar Cathedral",
+    "effects": [
+      "Neither player's deck can be discarded, and all Spirits cannot be exhausted by effects.",
+      "[Either Attack Step]: When one of your [Divine Spirit] Spirits with cost 5 or more is destroyed by your opponent and put into your trash, draw 2 cards."
+    ]
+  },
+  "BS23-U072": {
+    "th": "ศาลเจ้าเวหาแห่งการตักเตือน",
+    "name": "The Shrine of the Admonishing Sky",
+    "effects": [
+      "Cores cannot be placed on this card, including when it is deployed, except by this Nexus's effect.",
+      "When one of your [Saber] Braves is summoned by paying its cost, put 1 core from the Void onto this Nexus.",
+      "[Your Main Step]: When this Nexus has 5 or more cores, you can summon 1 [Composite] Spirit card from your hand without paying its cost. (Once per turn)"
+    ]
+  },
+  "BS23-C001": {
+    "th": "มังกรดาบพัด ไดเมทรอน",
+    "name": "The Fan Sword Dragon Dimetron",
+    "effects": [
+      "(When Destroyed): Destroy 1 opposing Spirit with 4000 BP or less. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS23-R002": {
+    "th": "จอมดาบไดโนเสาร์ ดราโกเร็กซ์",
+    "name": "The Dinosaur Sword Saint Dracorex",
+    "effects": [
+      "Draw Blade (When Attacking): When this Spirit destroys only opposing Spirits by BP comparison, you can summon 1 [Saber] Brave card from your hand that can Brave with this Spirit without paying its cost, and Brave it with this Spirit.",
+      "[Braved] [Your Attack Step]: When one of your [Sword Master]/[Earth Dragon] Spirits attacks, draw 1 card."
+    ]
+  },
+  "BS23-C003": {
+    "th": "ไชนิ่ง-เบรดรา",
+    "name": "Shining-Bladra",
+    "effects": [
+      "(When Summoned): This turn, the cost of 1 Spirit card with \"Shining-Dragon\" in its name in your hand becomes equal to your Life.",
+      "Charge: Your [BP Destruction Effects] get an additional +1000 to their destruction range."
+    ]
+  },
+  "BS23-C004": {
+    "th": "โซเอ็น-ดรากูน",
+    "name": "Souen-Dragoon",
+    "effects": [
+      "[Your Main Step]: When you would summon an [Annihilation Dragon] Spirit card with cost 9 or more from your hand, you can exhaust this Spirit to give that card cost -2.",
+      "(When Attacking): When this Spirit is blocked, draw 1 card."
+    ]
+  },
+  "BS23-U005": {
+    "th": "จอมดาบดาวตก ชูตติ้งสตาร์",
+    "name": "The Meteor Sword Saint Shooting Star",
+    "effects": [
+      "When one of your Spirits with \"Shining-Dragon\" in its name is summoned, this Spirit card in your trash returns to your hand.",
+      "Draw Blade (When Summoned): You can summon 1 [Saber] Brave card from your hand that can Brave with this Spirit without paying its cost, and Brave it with this Spirit.",
+      "[Braved] (When Attacking/Blocking): Destroy 1 opposing Spirit with 4000 BP or less."
+    ]
+  },
+  "BS23-C006": {
+    "th": "การ์เดียน-ดราก้อน",
+    "name": "Guardian-Dragon",
+    "effects": [
+      "(When Attacking/Blocking): Destroy 1 opposing Spirit with 3000 BP or less. When a Spirit is destroyed by this effect, if it is your opponent's Attack Step, this Spirit refreshes."
+    ]
+  },
+  "BS23-C007": {
+    "th": "ซิลเวอร์-เวิร์ม",
+    "name": "Silver-Wurm",
+    "effects": [
+      "Charge: Your [BP Destruction Effects] get an additional +1000 to their destruction range.",
+      "Charge: Your [BP Destruction Effects] get an additional +1000 to their destruction range."
+    ]
+  },
+  "BS23-M008": {
+    "th": "มังกรเนบิวลา แอนโดรเมดา-ดราก้อน",
+    "name": "The Nebula Dragon Andromeda-Dragon",
+    "effects": [
+      "(When Summoned): You can destroy 1 opposing Spirit with 6000 BP or less to draw 1 card for each of your Spirits with Charge.",
+      "Charge: Your [BP Destruction Effects] get an additional +1000 to their destruction range.",
+      "[Your Turn]: The \"Brave BP+\" of all opposing Braved Spirits is treated as 0."
+    ]
+  },
+  "BS23-C009": {
+    "th": "คอเคซัสไทรเซรา",
+    "name": "Caucasus-Tricera",
+    "effects": [
+      "[Your Attack Step]: When one of your [Parasite] Spirits attacks, destroy 1 opposing Spirit with 5000 BP or less.",
+      "[Your Attack Step]: When one of your [Earth Dragon] Spirits attacks, put 1 core from the Void onto that Spirit."
+    ]
+  },
+  "BS23-U010": {
+    "th": "วิงไวน์เดอร์",
+    "name": "Wingwinder",
+    "effects": [
+      "[Your Main Step]: When you would summon a Spirit card with \"Aldeus\" in its name from your hand, you can exhaust this Spirit to give that card cost -2."
+    ]
+  },
+  "BS23-C011": {
+    "th": "อเมธิสเนค",
+    "name": "Amethysnake",
+    "effects": [
+      "(When Summoned): Draw 1 card.",
+      "Charge: Your [Core Removal Effects] send +1 core to the Reserve."
+    ]
+  },
+  "BS23-C012": {
+    "th": "อัศวินหมาป่า ลูเกอร์",
+    "name": "Wolf Knight Luger",
+    "effects": [
+      "(When Summoned): Draw 1 card. Rush: <White Gem> (While you have a white Gem, the effects below activate) (1 white Gem): Return 1 opposing Spirit with cost 4 or less to the hand."
+    ]
+  },
+  "BS23-M013": {
+    "th": "จอมดาบงูขาว อัลบินาคา",
+    "name": "The White Snake Sword Saint Albinaga",
+    "effects": [
+      "This Spirit can Brave with purple Braves ignoring their Brave conditions.",
+      "(When Attacking/Blocking): Send 1 core from an opposing Spirit to your opponent's Reserve.",
+      "[Braved] [Your Main Step]: When you would summon a Spirit card with \"Aldeus\" in its name from your hand, you can destroy 1 of this Spirit's Braves to treat summon cost equal to the destroyed Brave's cost as already paid."
+    ]
+  },
+  "BS23-C014": {
+    "th": "โบน-เซรัส",
+    "name": "Bone-Ceras",
+    "effects": [
+      "(When Destroyed): You can summon 1 [Sword Master] Spirit card from your trash. Rush: <Red Gem> (While you have a red Gem, the effects below activate) (1 red Gem): Draw 1 card."
+    ]
+  },
+  "BS23-U015": {
+    "th": "มังกรอัศวินขาว ไวท์-เพนดราก้อน",
+    "name": "The White Knight Dragon White-Pendragon",
+    "effects": [
+      "Charge: Your [Core Removal Effects] send +1 core to the Reserve."
+    ]
+  },
+  "BS23-R016": {
+    "th": "จอมดาบยมทูต ดาร์กเนส-แมร์",
+    "name": "The Death God Sword Saint Darkness-Mare",
+    "effects": [
+      "Draw Blade (When Summoned): You can summon 1 [Saber] Brave card from your hand that can Brave with this Spirit without paying its cost, and Brave it with this Spirit.",
+      "(When Attacking): You can summon 1 purple Spirit card with cost 0/3 from your trash without paying its cost.",
+      "[Braved] (When Attacking): Destroy 1 Brave of an opposing Braved Spirit."
+    ]
+  },
+  "BS23-C017": {
+    "th": "แชโดว์-อัลเดอุส",
+    "name": "Shadow-Aldeus",
+    "effects": [
+      "(When Summoned): Destroy 1 exhausted opposing Spirit. When a Spirit is destroyed by this effect, draw 1 card."
+    ]
+  },
+  "BS23-C018": {
+    "th": "จักรพรรดิมังกรกระดูกชั่วร้าย โบน-ไททาน็อกซ์",
+    "name": "The Evil Bone Dragon Emperor Bone-Titanox",
+    "effects": [
+      "[Either Attack Step]: When one of your [Undead]/[Earth Dragon] Spirits destroys only opposing Spirits by BP comparison, put 1 card from the top of your deck face-down under this Spirit. (Cards under this Spirit are discarded when this Spirit leaves the field)",
+      "(When Attacking): You can discard 1 card under this Spirit to have your opponent send 1 core from one of their Spirits to the Void."
+    ]
+  },
+  "BS23-C019": {
+    "th": "นินจาวารี กามอน",
+    "name": "Water Ninja Gamon",
+    "effects": [
+      "[Your Attack Step]: For each of your Bunshin Spirits, all your [Bird Talon] Spirits get BP +1000.",
+      "When one of your Bunshin Spirits appears, put 1 core from the Void onto that Spirit. (Once per turn)"
+    ]
+  },
+  "BS23-C020": {
+    "th": "โยโรอิบัตตะ",
+    "name": "Yoroi-Batta",
+    "effects": [
+      "Flash Quick: This Spirit card in your hand can be summoned using only cores from your Reserve to pay its summon cost and set its LV. Rush: <White/Blue Gem> (While you have a white/blue Gem, the effects below of the same color activate) (1 white Gem): Return 1 opposing Spirit with cost 4 or less to the hand. (1 blue Gem): This turn, this Spirit gets BP +3000."
+    ]
+  },
+  "BS23-C021": {
+    "th": "มุฉะทานุกิ",
+    "name": "Musha-Tanuki",
+    "effects": [
+      "(When Destroyed): Put 1 core from the Void onto this Spirit. Rush: <Red/White Gem> (While you have a red/white Gem, the effects below of the same color activate) (1 red Gem): Destroy 1 opposing Spirit with 4000 BP or less. (1 white Gem): Return 1 opposing Nexus to the hand."
+    ]
+  },
+  "BS23-M022": {
+    "th": "นินจาอัคคี ฮาชิบิโร",
+    "name": "Fire Ninja Hashibirou",
+    "effects": [
+      "Bunshin: 1 (When Summoned): You can place up to 1 card from the top of your deck face-down on your field, and place 1 or more cores from your Reserve on that card to have that card become, until the end of the game, a green Bunshin Spirit with \"Cost 0 / [Bunshin] family / LV1 1 core / BP 3000 / (Green Gem)\". (Bunshin Spirits cannot be Braved, and are discarded when they would return to your hand or deck.)",
+      "[Your Main Step]: When one of your [Saber] Braves is summoned, activate the Bunshin of 1 of your Spirits."
+    ]
+  },
+  "BS23-C023": {
+    "th": "เกรซแคเทอร์พิลลาร์",
+    "name": "Grace Caterpillar",
+    "effects": [
+      "[Your Draw Step]: Instead of drawing, you can reveal 1 card from the top of your deck. If that card is a Spirit card with cost 8/9, put 1 core from the Void onto this Spirit. Add the revealed card to your hand.",
+      "(When Destroyed): You can summon 1 Spirit card with \"Butterfly\" in its name from your hand without paying its cost."
+    ]
+  },
+  "BS23-R024": {
+    "th": "จอมดาบบัตเตอร์ฟลายราตรี มอร์โฟไนต์",
+    "name": "The Night Butterfly Sword Saint Morphonight",
+    "effects": [
+      "[Either Attack Step]: When you exhaust an opposing Spirit by your effect, put 1 core from the Void into your Reserve.",
+      "Draw Blade (When Attacking): When this Spirit destroys only opposing Spirits by BP comparison, you can summon 1 [Saber] Brave card from your hand that can Brave with this Spirit without paying its cost, and Brave it with this Spirit.",
+      "[Braved] (When Attacking): Exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS23-C025": {
+    "th": "วิหคนินจา จูอิจิ",
+    "name": "Ninja Bird Juichi",
+    "effects": [
+      "Bunshin: 1 (When Summoned): You can place up to 1 card from the top of your deck face-down on your field, and place 1 or more cores from your Reserve on that card to have that card become, until the end of the game, a green Bunshin Spirit with \"Cost 0 / [Bunshin] family / LV1 1 core / BP 3000 / (Green Gem)\". (Bunshin Spirits cannot be Braved, and are discarded when they would return to your hand or deck.)"
+    ]
+  },
+  "BS23-U026": {
+    "th": "จอมดาบเซียนนินจา จิไรยะ",
+    "name": "The Sword Saint Hermit Ninja Jiraiya",
+    "effects": [
+      "Draw Blade (When Summoned): You can summon 1 [Saber] Brave card from your hand that can Brave with this Spirit without paying its cost, and Brave it with this Spirit.",
+      "(When Summoned): Activate the Bunshin of 1 of your Spirits.",
+      "[Braved] (When Attacking): For each of your Bunshin Spirits, this Spirit gets BP +3000."
+    ]
+  },
+  "BS23-U027": {
+    "th": "แมลงป้อมปราการ ฟอร์ตคอเคซัส",
+    "name": "The Fortress Bug Fort-Caucasus",
+    "effects": [
+      "[Opponent's Attack Step]: When one of your Spirits with Rush blocks, this Spirit refreshes.",
+      "[Your Attack Step]: When the Rush (White Gem) of your attacking Spirit activates, exhaust 1 opposing Spirit.",
+      "[Your Attack Step]: When the Rush (Green Gem) of your attacking Spirit activates, return 1 opposing Spirit that is not Braved to the hand."
+    ]
+  },
+  "BS23-C028": {
+    "th": "อะนากุแพนเซอร์",
+    "name": "Anagu-Panzer",
+    "effects": [
+      "(When Blocking): This Spirit gets BP +3000. Rush: <Purple/Green Gem> (While you have a purple/green Gem, the effects below of the same color activate) (1 purple Gem): Draw 1 card. (1 green Gem): Put 1 core from the Void onto this Spirit."
+    ]
+  },
+  "BS23-C029": {
+    "th": "จักรกลราชองครักษ์ เรนเจอร์หมายเลข 6",
+    "name": "Imperial Guard Machine Ranger No.6",
+    "effects": []
+  },
+  "BS23-C030": {
+    "th": "อัศวินจักรกลปืนใหญ่ แม็กคลียา",
+    "name": "Bombardment Machine Knight Macleay",
+    "effects": [
+      "Flash [Opponent's Attack Step]: You can exhaust this Spirit to return 1 attacking opposing Spirit that is not Braved to the hand."
+    ]
+  },
+  "BS23-M031": {
+    "th": "จอมดาบแห่งเวหา ฟินเวล",
+    "name": "The Sky Sword Saint Finvel",
+    "effects": [
+      "[Either Attack Step]: All [Saber] Braves of your Braved Spirits cannot be destroyed by your opponent.",
+      "[Opponent's Attack Step]: This Spirit can block even while exhausted.",
+      "[Braved] [Your Attack Step]: All your [Weapon] Spirits with cost 5 or more that are not Braved gain all \"(When Attacking)\" effects of all this Spirit's Braves."
+    ]
+  },
+  "BS23-C032": {
+    "th": "เทพธิดาดำ เนวาน",
+    "name": "The Black Goddess Nemain",
+    "effects": [
+      "[Opponent's Attack Step]: At the start of the step, you can exhaust 1 of your [Snow Princess] Spirits to negate all \"[Your Attack Step]\" effects of 1 opposing Spirit this turn."
+    ]
+  },
+  "BS23-U033": {
+    "th": "จอมดาบจักรกล มิโนทอรอส",
+    "name": "The Mech Sword Saint Minotauros",
+    "effects": [
+      "Draw Blade (When Summoned): You can summon 1 [Saber] Brave card from your hand that can Brave with this Spirit without paying its cost, and Brave it with this Spirit.",
+      "When you draw by Rush, draw 1 card.",
+      "[Braved] (When Attacking): Return 1 opposing Spirit with 6000 BP or less to the hand."
+    ]
+  },
+  "BS23-R035": {
+    "th": "แคร็บแมน-AT",
+    "name": "Crabman-AT",
+    "effects": [
+      "[Opponent's Attack Step]: At the start of the step, you can target 1 opposing Spirit. That Spirit must attack first this step if able.",
+      "(When Blocking): If this is the first block of this turn, this Spirit refreshes.",
+      "(When Blocking): This Spirit gets BP +5000."
+    ]
+  },
+  "BS23-C036": {
+    "th": "มหาจักรกลราชองครักษ์ ISS",
+    "name": "The Great Imperial Guard Machine ISS",
+    "effects": [
+      "(When Summoned): For each of your Spirits with \"Imperial Guard Machine\" in its name, return 1 opposing Spirit to the hand.",
+      "Charge: Your [Effects that Refresh Spirits]: The number of Spirits refreshed +1.",
+      "The LV1/LV2/LV3 BP of all your Spirits with \"Imperial Guard Machine\" in their names other than [The Great Imperial Guard Machine ISS] is treated as equal to this Spirit's BP."
+    ]
+  },
+  "BS23-C037": {
+    "th": "แม่มดเริงระบำ มายา",
+    "name": "The Dancing Witch Maya",
+    "effects": [
+      "[Your Main Step]: When you would summon a Spirit card with \"Behemoth\" in its name, you can exhaust this Spirit to give that card cost -2.",
+      "This Spirit is also treated as a green Spirit."
+    ]
+  },
+  "BS23-R038": {
+    "th": "เทวดานักผจญภัย ชาร์ล",
+    "name": "The Adventurer Angel Charl",
+    "effects": [
+      "(When Summoned): You can put up to 3 yellow Brave cards from your hand in your Removed Zone face-up to draw 1 card for each Brave card put face-up. Until the end of the game, Brave cards put face-up this way can be used as if they were in your hand. (Once per turn)",
+      "[Opponent's Attack Step]: Your Life cannot be reduced by the attacks of refreshed opposing Spirits."
+    ]
+  },
+  "BS23-C039": {
+    "th": "นักผจญภัย แอดเพนตัน",
+    "name": "The Adventurer Adpentan",
+    "effects": [
+      "(When Summoned): Reveal 3 cards from the top of your deck. Add all [Saber] Brave cards among them to your hand. Discard the remaining cards. When you have a Spirit with \"Charl\" in its name, reveal 5 cards from your deck by this effect instead. (Once per turn)"
+    ]
+  },
+  "BS23-C040": {
+    "th": "เทวดาผู้เชิดหุ่น มาริเอล",
+    "name": "The Puppeteer Angel Mariel",
+    "effects": []
+  },
+  "BS23-C041": {
+    "th": "เทวดาแห่งแสง ดาริเอล",
+    "name": "The Angel of Light Dariel",
+    "effects": [
+      "Charge: Your [BP- Effects] get an additional -1000.",
+      "[Your Attack Step]: When an opposing Spirit becomes BP 0 for the first time in a turn, put 1 core from the Void onto your Life."
+    ]
+  },
+  "BS23-C042": {
+    "th": "แคปพรินเมล",
+    "name": "Caprin-Mel",
+    "effects": [
+      "[Your Attack Step]: When the battle resolves, destroy 1 opposing LV1 Spirit that was blocking one of your Spirits with cost 2 at the end of the battle.",
+      "When one of your Spirits with cost 2 is destroyed by your opponent, draw 1 card."
+    ]
+  },
+  "BS23-M043": {
+    "th": "จอมดาบเงาจันทร์ อมัลเธีย",
+    "name": "The Moon Shadow Sword Saint Amalthea",
+    "effects": [
+      "This Spirit and all your [Saber] Braves in Spirit form gain \"Holy Life (When Attacking) When your opponent's Life is reduced by this Spirit's attack, put 1 core from the Void onto your Life\".",
+      "[Braved] [Your Attack Step]: All your Braves in Spirit form cannot be blocked by opposing LV1/LV3 Spirits."
+    ]
+  },
+  "BS23-U044": {
+    "th": "จอมดาบน้ำแข็งเพลิง สฟีเอล",
+    "name": "The Ice-Fire Sword Saint Sphiel",
+    "effects": [
+      "Draw Blade (When Summoned): You can summon 1 [Saber] Brave card from your hand that can Brave with this Spirit without paying its cost, and Brave it with this Spirit.",
+      "[Either Attack Step]: All your Braves in Spirit form get BP +5000.",
+      "[Braved] [Your Attack Step]: When one of your [Saber] Braves in Spirit form attacks, activate all \"[Braved] (When Attacking)\" effects of that Brave."
+    ]
+  },
+  "BS23-C045": {
+    "th": "เทพมังกรวารี การ์กุยออส",
+    "name": "The Water Dragon God Gargouios",
+    "effects": [
+      "[Your Attack Step]: When one of your [Illusion Beast]/[Earth Dragon] Spirits destroys only opposing Spirits by BP comparison, put 1 core from the Void onto your Life.",
+      "[Your Attack Step]: All your [Illusion Beast]/[Earth Dragon] Spirits get BP +5000."
+    ]
+  },
+  "BS23-C046": {
+    "th": "แอตไลอาโซลเจอร์",
+    "name": "Atlaia Soldier",
+    "effects": [
+      "[Your Main Step]: When you would summon [The Sea Emperor Giant God Duranzam] from your hand, that card gets cost -1."
+    ]
+  },
+  "BS23-C047": {
+    "th": "มิโก",
+    "name": "Mi-Go",
+    "effects": [
+      "[Your Start Step]: You can look at 1 opposing Burst.",
+      "[Your Main Step]: When you would summon 1 [Composite] Spirit card with cost 8 or more from your hand, you can destroy this Spirit to treat all reductions of that Spirit card as fulfilled."
+    ]
+  },
+  "BS23-C048": {
+    "th": "ฟัลโคแพนเธอร์",
+    "name": "Falco-Panther",
+    "effects": [
+      "(When Blocking): When blocking an opposing Spirit with 2 or more Gems, this Spirit gets BP +7000. Rush: <Purple Gem> (While you have a purple Gem, the effects below activate) (1 purple Gem): Draw 1 card."
+    ]
+  },
+  "BS23-C049": {
+    "th": "มนุษย์หมูป่า โบอาโบอา",
+    "name": "Boar Man Boaboa",
+    "effects": [
+      "(When Attacking): This Spirit is treated as 1 LV higher. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Put 1 core from the Void onto this Spirit."
+    ]
+  },
+  "BS23-R050": {
+    "th": "จอมดาบทะเลต่างภพ ชุบ-นิกรา",
+    "name": "The Otherworld Sea Sword Saint Shub-Niggura",
+    "effects": [
+      "Draw Blade (When Attacking): When this Spirit destroys only opposing Spirits by BP comparison, you can summon 1 [Saber] Brave card from your hand that can Brave with this Spirit without paying its cost, and Brave it with this Spirit.",
+      "[Braved] [Your Attack Step]: When one of your [Sword Master]/[Composite] Spirits attacks, put 1 core from the Void onto this Spirit."
+    ]
+  },
+  "BS23-C051": {
+    "th": "ช่างตีเหล็ก เบต้า",
+    "name": "The Blacksmith Beta",
+    "effects": [
+      "[Your Main Step]: When a [Saber] Brave is summoned by paying its cost, you can deploy 1 Nexus card from your hand without paying its cost. (Once per turn)"
+    ]
+  },
+  "BS23-M052": {
+    "th": "แม่ทัพจอมดาบ ฟิแลนเดอร์",
+    "name": "The Sword Saint General Philander",
+    "effects": [
+      "Draw Blade (When Summoned): You can summon 1 [Saber] Brave card from your hand that can Brave with this Spirit without paying its cost, and Brave it with this Spirit.",
+      "(When Summoned): Draw 2 cards. Then, discard 2 cards from your hand.",
+      "[Braved] (When Attacking): You can destroy 1 opposing Spirit with cost equal to or less than this Spirit's cost. After this effect resolves, destroy 1 of this Spirit's Braves."
+    ]
+  },
+  "BS23-C053": {
+    "th": "ทิมเบอร์ทอล",
+    "name": "Timber-Tall",
+    "effects": [
+      "(When Summoned): Destroy all opposing Spirits with cost 3 or less. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Put 1 core from the Void onto one of your Spirits.",
+      "[Your Main Step]: All your [The Shrine of the Admonishing Sky] are treated as having 5 cores on them."
+    ]
+  },
+  "BS23-U054": {
+    "th": "ทหารยักษ์จักรพรรดิสมุทร แอตไลอา-โกเลม",
+    "name": "The Sea Emperor Giant Soldier Atlaia-Golem",
+    "effects": [
+      "(When Summoned): For each of your [Sword Master]/[Synthetic Soldier] Spirits, destroy 1 opposing Spirit with cost 7 or less.",
+      "[Either Attack Step]: All opposing Spirits with cost 1/2 cannot attack/block."
+    ]
+  },
+  "BS23-X01": {
+    "th": "เทพมังกรเจิดจรัส ไชนิ่ง-ดราก้อน-โอเวอร์เลย์",
+    "name": "The Radiant Dragon God Shining-Dragon-Overlay",
+    "effects": [
+      "This Spirit card is treated as having Charge.",
+      "All your [Sword Master] Spirits can Brave with up to 2 Braves.",
+      "(When Attacking): For each of this Spirit's Gems, destroy 1 opposing Spirit with 5000 BP or less.",
+      "(When Attacking): Destroy 1 opposing Spirit with 10000 BP or less.",
+      "All your red Spirits gain \"Charge: Your [BP Destruction Effects] get an additional +1000 to their destruction range\"."
+    ]
+  },
+  "BS23-X02": {
+    "th": "จักรพรรดิงูขาว อัลเดอุส-ไวเปอร์",
+    "name": "The White Snake Emperor Aldeus-Viper",
+    "effects": [
+      "(When Summoned): Send 3 cores from opposing Spirits to your opponent's Reserve. For each Spirit whose cores were reduced to 0 by this effect, put 1 core from the Void into your Reserve.",
+      "(When Attacking): Send 1 core from your opponent's field to their Reserve.",
+      "Charge: Your [Core Removal Effects] send +1 core to the Reserve."
+    ]
+  },
+  "BS23-X03": {
+    "th": "จักรพรรดินีบัตเตอร์ฟลาย เกรซ-ปาปิยอง",
+    "name": "The Butterfly Empress Grace-Papillon",
+    "effects": [
+      "(When Summoned): Summon any number of Spirit cards with cost 8/9 from your hand/Removed Zone without paying their costs. However, its (When Summoned) effects do not activate. Rush: <Red/White Gem> (While you have a red/white Gem, the effects below of the same color activate) (1 red Gem): Destroy 1 opposing Spirit with 10000 BP or less. (1 white Gem): For each of your Spirits with cost 8/9, return 1 opposing Spirit to the hand."
+    ]
+  },
+  "BS23-X05": {
+    "th": "อัครเทวดา อัฟรีเอล",
+    "name": "The Archangel Avriel",
+    "effects": [
+      "[Your Main Step]: When you would summon a Brave card from your hand/Removed Zone, you can send 1 core from your Reserve to your trash to summon it without paying its cost. However, its (When this Brave is Summoned) effects do not activate.",
+      "[Braved] (When Attacking): This turn, 1 opposing Spirit gets BP -5000. Or, this turn, 3 opposing Spirits get BP -3000. This battle, when opposing Spirits become BP 0, destroy all Spirits that became BP 0."
+    ]
+  },
+  "BS23-X06": {
+    "th": "มังกรคู่ทะเลต่างภพ ฮัสทาร์ก",
+    "name": "The Otherworld Sea Twin Dragon Hastark",
+    "effects": [
+      "[Your Attack Step]: When one of your [Composite] Spirits attacks, your opponent cannot block unless they discard 1 card from their hand.",
+      "[Your Attack Step]: When your opponent would activate a Burst, they cannot activate it unless they pay that card's cost.",
+      "[Your Attack Step]: The Gems of all your Spirits with Rush/[Composite] become 2 Gems of the same color as the Gems that Spirit has."
+    ]
+  }
+}

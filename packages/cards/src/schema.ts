@@ -47,6 +47,8 @@ export const BraveConditionSchema = z.object({
   ultimateOnly: z.boolean().optional(),
   /** SD27 โซดิแอคซอร์ด: "สปิริตเผ่า [X] หรืออัลติเมทคอสต์ตั้งแต่ N" = สปิริตต้องตรงเผ่า · อัลติเมทต้องคอสต์ถึง */
   orUltimateMinCost: z.boolean().optional(),
+  /** BS21 คาราคุริเพลิแกน: ผู้รวมร่างต้องมีเจ็มสีนี้ ("รวมร่างกับสปิริตที่มีเจ็มเขียว") */
+  symbol: ColorSchema.optional(),
   /** เอฟเฟกต์ติดตัวที่ให้ผู้รวมร่าง: BP+ */
   bp: z.number().int().min(0).optional(),
   /** อิมาจินเบรฟ (กติกา 17): รวมร่างได้ฝั่งขวา + ฝั่งซ้าย · เงื่อนไขหลัก = ฝั่งขวา */

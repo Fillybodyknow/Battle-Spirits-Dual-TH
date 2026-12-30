@@ -1,5 +1,5 @@
 import type { BraveDest, CardDatabase, CardDef } from '@bs/cards';
-import { quickExtraCores, soulPaysTwoSource, oppLifeVoidSource, symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, nexusSpiritOf, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, isImagine, imagineSidesFor, payableCost, removeCore, removeFrom, summonLevelCostBoost, staticSources, type StaticSource } from './rules';
+import { fieldRuleSource, quickExtraCores, soulPaysTwoSource, oppLifeVoidSource, symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, nexusSpiritOf, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, isImagine, imagineSidesFor, payableCost, removeCore, removeFrom, summonLevelCostBoost, staticSources, type StaticSource } from './rules';
 import { PLAYERS, opponentOf, type CardInstance, type EndReason, type GameEvent, type GameState, type Phase, type PlayerId } from './types';
 import { enqueue, guardedLifeLoss, handSnap, newBatch, noteHandGains, queueLifeLostTriggers, queueTriggers } from './effects';
 import { activeSeat, allZones, ownerZones, seatOfCard, zonesOf } from './seats';
@@ -79,6 +79,14 @@ export function newCore(ctx: Ctx, owner: PlayerId, isSoul = false, seat = active
 
 /** byEffect = จั่วด้วยเอฟเฟกต์ (มือเพิ่มขึ้นโดยเอฟเฟกต์ → เงื่อนไข Burst ของคู่แข่ง) */
 export function drawCard(ctx: Ctx, player: PlayerId, byEffect = false, fromBottom = false): void {
+  // BS19 เอเมอรัลด์ฟิลด์: เพิ่มการ์ดในมือนอกดรอว์สเต็ปไม่ได้
+  if (byEffect) {
+    const lock = fieldRuleSource(ctx.s, ctx.db, 'noHandGain');
+    if (lock) {
+      emitStatic(ctx, lock);
+      return;
+    }
+  }
   // BS24 สุสานที่จักรพรรดิดาบหลับใหล: จั่วด้วยเอฟเฟกต์เบิร์สของการ์ดที่ไม่ใช่สีฟ้าไม่ได้ (ผู้เล่นทุกคน)
   if (byEffect) {
     const item = ctx.s.queue[0]?.started ? ctx.s.queue[0] : undefined;
@@ -460,6 +468,8 @@ export function destroy(ctx: Ctx, cardId: string, by?: PlayerId, bySource?: stri
   }
   // ถูกทำลาย = รอ (待機状態) ลงแทรชหลังเอฟเฟกต์ที่เกี่ยวข้องจบ (กฎทางการ Ver.7.0 / Ver.11)
   depleteToTrash(ctx, cardId);
+  // BS20 ดิเอนด์ ดราโกนิส: จำว่ารอเพราะถูกทำลาย (คอร์ไปวางบนตัวนั้นตอนลงแทรชจริง)
+  if (ctx.s.cards[cardId]?.waiting && !ctx.s.cards[cardId]!.waiting!.to) ctx.s.cards[cardId]!.waiting!.destroyed = true;
   // BS12 มิสึรุกิ: ถูกทำลายโดยเอฟเฟกต์ของเบิร์สที่นับอยู่
   const bk = ctx.s.burstKills;
   if (bk && spirit && bySource === bk.burstId && owner !== bk.controller) bk.count++;
@@ -749,6 +759,17 @@ export function finishWaiting(ctx: Ctx, cardId: string): void {
   delete card.waiting;
   s.players[card.owner].field.push(cardId);
   if (!w.to) {
+    // BS20 ดิเอนด์ ดราโกนิส: คอร์ของสปิริตของเราที่ถูกทำลาย วางบนตัวนั้นแทนรีเสิร์ฟ (ตัวนั้นเองถูกทำลาย = ไปรีเสิร์ฟตามปกติ)
+    if (w.destroyed && card.cores.length > 0 && isSpiritLike(ctx.db.get(card.cardNo))) {
+      const keeper = staticSources(s, ctx.db, [card.owner], 'destroyedCoresToSelf').find((x) => x.cardId !== cardId && s.players[card.owner].field.includes(x.cardId));
+      if (keeper) {
+        const moved = card.cores.length;
+        s.cards[keeper.cardId]!.cores.push(...card.cores);
+        card.cores = [];
+        emitStatic(ctx, keeper);
+        emit(ctx, { type: 'coresMoved', player: card.owner, count: moved });
+      }
+    }
     leaveField(ctx, cardId, 'trash');
     return;
   }

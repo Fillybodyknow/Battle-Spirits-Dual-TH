@@ -1304,16 +1304,17 @@ function FloatText({ fx, onDone }: { fx: Extract<Fx, { kind: 'float' }>; onDone:
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   useLayoutEffect(() => {
     const el = document.querySelector(fx.anchor);
-    if (!el) return onDone();
-    const r = el.getBoundingClientRect();
-    setPos({ x: r.left + r.width / 2, y: r.top + r.height / 3 });
+    if (!el && !fx.rect) return onDone();
+    const b = el?.getBoundingClientRect();
+    const r = b ? { x: b.left, y: b.top, w: b.width, h: b.height } : fx.rect!;
+    setPos({ x: r.x + r.w / 2, y: r.y + r.h / 3 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useAutoDismiss(onDone, 1400 + (fx.delay ?? 0));
   if (!pos) return null;
   return (
     <div
-      className={`pointer-events-none fixed z-50 text-2xl font-black whitespace-nowrap [text-shadow:0_2px_0_#000,0_0_12px_rgba(0,0,0,0.8)] ${
+      className={`pointer-events-none fixed z-50 ${fx.small ? 'text-sm' : 'text-2xl'} font-black whitespace-nowrap [text-shadow:0_2px_0_#000,0_0_12px_rgba(0,0,0,0.8)] ${
         fx.tone === 'bad' ? 'text-rose-400' : 'text-emerald-300'
       }`}
       style={{ left: pos.x, top: pos.y, animation: `fx-float 1.4s ${fx.delay ?? 0}ms ease-out both` }}
@@ -3640,7 +3641,7 @@ export function fanZoneOf(state: GameState, id: string): FanZone | null {
     }
     if (state.players[p].field.includes(id) || state.players[p].field.some((h) => state.cards[h]?.braves.includes(id))) return 'field';
     // เพลงบนฟิลด์ (BS07 · ผู้เล่นเสนอ: ทไวไลท์โกธิคสเตอ เลือกเพลงจากแทรช/ฟิลด์ แล้วแยกไม่ออก)
-    if (state.players[p].songs?.includes(id)) return 'field';
+    if (state.players[p].songs?.includes(id) || state.players[p].fieldMagics?.includes(id)) return 'field';
   }
   return null;
 }

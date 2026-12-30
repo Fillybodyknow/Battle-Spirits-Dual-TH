@@ -144,6 +144,7 @@ export function formatEvent(e: GameEvent, s: GameState): string | null {
     case 'cardsRevealed':
       return t('{player} แสดงการ์ด: {names}', { player: playerLabel(e.player), names: e.cardIds.map(name).join(', ') });
     case 'cardToHand':
+      if (e.from === 'used') return t('{name} กลับขึ้นมือ {player}', { player: playerLabel(e.player), name: name(e.cardId) });
       return e.from === 'deck'
         ? t('{player} นำ {name} จากเด็คขึ้นมือ', { player: playerLabel(e.player), name: name(e.cardId) })
         : t('{player} นำ {name} จากแทรชขึ้นมือ', { player: playerLabel(e.player), name: name(e.cardId) });
@@ -265,8 +266,10 @@ export function formatEvent(e: GameEvent, s: GameState): string | null {
           ? t('{name} ถูกส่งคอร์ {n} เม็ดไปวอยด์', { name: name(e.cardId), n: e.count })
           : t('{name} ถูกส่งคอร์ {n} เม็ดไปรีเสิร์ฟ', { name: name(e.cardId), n: e.count });
     case 'songPlaced':
+      if (e.fieldMagic) return t('{player} วาง {name} ไว้บนฟิลด์ (มีผลต่อเนื่อง)', { player: playerLabel(e.player), name: name(e.cardId) });
       return t('{player} วาง {name} (เพลง) บนฟิลด์', { player: playerLabel(e.player), name: name(e.cardId) });
     case 'songRemoved':
+      if (e.fieldMagic) return t('{name} หมดผล ออกจากฟิลด์ไปแทรช', { name: name(e.cardId) });
       return e.to === 'trash' ? t('{name} (เพลง) ออกจากฟิลด์ไปแทรช', { name: name(e.cardId) }) : t('{name} (เพลง) ออกจากฟิลด์ไปมือ', { name: name(e.cardId) });
     case 'onStage':
       return e.exhaustedInstead ? t('[On Stage] {name} เสื่อมสภาพแทนกลับใต้เด็ค', { name: name(e.cardId) }) : t('[On Stage] {name} กลับไปใต้สุดเด็ค', { name: name(e.cardId) });

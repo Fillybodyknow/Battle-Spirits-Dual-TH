@@ -1785,6 +1785,33 @@ function TrashSlot({ player, partner }: { player: PlayerId; partner?: boolean })
  * การ์ดซ้อนกันเป็นแถว ชี้/แตะค้างดูรายละเอียดได้
  */
 const NO_SONGS: string[] = [];
+/** BS19 เมจิคที่วางบนฟิลด์และมีผลต่อเนื่อง (เฟลมฟิลด์ ฯลฯ · players[p].fieldMagics): แสดงแบบเดียวกับโซนเพลง ป้ายสีอำพัน */
+function FieldMagicZone({ player, partner, zoned, busy }: { player: PlayerId; partner?: boolean; zoned?: boolean; busy: string[] }) {
+  const cards = useGame((s) => zoneOf(s.state, player, partner).fieldMagics) ?? NO_SONGS;
+  const hover = useGame((s) => s.hover);
+  if (cards.length === 0) return null;
+  return (
+    <div data-field-magic-zone={player} className={`flex flex-col gap-0.5 ${zoned ? 'items-center' : 'items-end'}`} title={t('เมจิคที่วางบนฟิลด์ (มีผลต่อเนื่องจนกว่าจะเข้าเงื่อนไขบนการ์ด)')}>
+      <span className="rounded bg-amber-600/85 px-1.5 text-[10px] font-black tracking-wide text-white shadow">{t('เมจิคบนฟิลด์ {n}', { n: cards.length })}</span>
+      <div className="flex">
+        {cards.map((id, i) => (
+          <div
+            key={id}
+            data-song-card={id}
+            className={`${zoned ? 'h-20 w-14' : 'h-14 w-10'} shrink-0 cursor-pointer rounded shadow-[0_2px_8px_rgba(0,0,0,0.6)] ring-1 ring-amber-300/70 transition hover:-translate-y-1 ${busy.includes(id) ? 'invisible' : ''}`}
+            style={{ marginLeft: i === 0 ? 0 : -18, zIndex: i }}
+            data-hover={id}
+            onMouseEnter={() => hover(id)}
+            onMouseLeave={() => hover(null)}
+            onClick={() => useCardSheet.setState({ id })}
+          >
+            <CardFace def={db.get(useGame.getState().state.cards[id]!.cardNo)} size="xs" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 function SongZone({ player, partner, compact, zoned }: { player: PlayerId; partner?: boolean; compact?: boolean; /** ธีมที่แยกโซน: เฉพาะเพลง การ์ดใหญ่เท่าโซนนอกมือ */ zoned?: boolean }) {
   const songs = useGame((s) => zoneOf(s.state, player, partner).songs) ?? NO_SONGS;
   const hover = useGame((s) => s.hover);
@@ -1794,6 +1821,7 @@ function SongZone({ player, partner, compact, zoned }: { player: PlayerId; partn
     <div className={`flex shrink-0 flex-col gap-1 ${zoned ? 'items-center' : 'items-end'} ${compact || zoned ? "" : "w-36"}`}>
       {/* นอกมือ (กติกา 14) อยู่เหนือโซนเพลง · กำหนดโซนแยกกันชัดเจน */}
       {!zoned && <OutsideZone player={player} partner={partner} />}
+      <FieldMagicZone player={player} partner={partner} zoned={zoned} busy={busy} />
       {songs.length > 0 && (
         <div data-song-zone={player} className={`flex flex-col gap-0.5 ${zoned ? 'items-center' : 'items-end'}`} title={t('เมจิคไทป์ [เพลง] บนฟิลด์ (วางแสดง ใช้งานไม่ได้)')}>
           <span className="relative flex items-center gap-1 rounded bg-fuchsia-600/80 px-1.5 text-[10px] font-black tracking-wide text-white shadow">

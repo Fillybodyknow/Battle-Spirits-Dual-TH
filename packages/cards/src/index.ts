@@ -80,6 +80,16 @@ import bs29 from '../data/bs29.json';
 import { BS29_SCRIPTS } from '../data/bs29-scripts';
 import bs30 from '../data/bs30.json';
 import { BS30_SCRIPTS } from '../data/bs30-scripts';
+import bs31 from '../data/bs31.json';
+import { BS31_SCRIPTS } from '../data/bs31-scripts';
+import bs32 from '../data/bs32.json';
+import { BS32_SCRIPTS } from '../data/bs32-scripts';
+import bs33 from '../data/bs33.json';
+import { BS33_SCRIPTS } from '../data/bs33-scripts';
+import bs34 from '../data/bs34.json';
+import { BS34_SCRIPTS } from '../data/bs34-scripts';
+import bs35 from '../data/bs35.json';
+import { BS35_SCRIPTS } from '../data/bs35-scripts';
 import pr01 from '../data/pr01.json';
 import { PR01_SCRIPTS } from '../data/pr01-scripts';
 import sd19 from '../data/sd19.json';
@@ -107,6 +117,8 @@ import { SD34_SCRIPTS } from '../data/sd34-scripts';
 import sd35 from '../data/sd35.json';
 import { SD35_SCRIPTS } from '../data/sd35-scripts';
 import sd36 from '../data/sd36.json';
+import sd17 from '../data/sd17.json';
+import { SD17_SCRIPTS } from '../data/sd17-scripts';
 import { SD36_SCRIPTS } from '../data/sd36-scripts';
 import bsc01 from '../data/bsc01.json';
 import { BSC01_SCRIPTS } from '../data/bsc01-scripts';
@@ -218,6 +230,11 @@ export function loadAllCards(): CardDatabase {
     ...loadBS28Cards().all(),
     ...loadBS29Cards().all(),
     ...loadBS30Cards().all(),
+    ...loadBS31Cards().all(),
+    ...loadBS32Cards().all(),
+    ...loadBS33Cards().all(),
+    ...loadBS34Cards().all(),
+    ...loadBS35Cards().all(),
     ...loadPR01Cards().all(),
     ...loadSD19Cards().all(),
     ...loadSD20Cards().all(),
@@ -232,6 +249,7 @@ export function loadAllCards(): CardDatabase {
     ...loadSD34Cards().all(),
     ...loadSD35Cards().all(),
     ...loadSD36Cards().all(),
+    ...loadSD17Cards().all(),
   ]);
 }
 
@@ -357,6 +375,31 @@ export function loadBS29Cards(): CardDatabase {
   return createCardDatabase(attachScripts(bs29, BS29_SCRIPTS));
 }
 
+/** การ์ดชุด Booster Set 31 (การ์ด "ชุด: BS31" = BS19 ภาค Sword Eyes ใน assets/files/cards/ + data/bs31-scripts.ts) */
+export function loadBS31Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(bs31, BS31_SCRIPTS));
+}
+
+/** การ์ดชุด Booster Set 32 (การ์ด "ชุด: BS32" = BS20 ภาค Sword Eyes ชุดที่ 2 ใน assets/files/cards/ + data/bs32-scripts.ts) */
+export function loadBS32Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(bs32, BS32_SCRIPTS));
+}
+
+/** การ์ดชุด Booster Set 33 (การ์ด "ชุด: BS33" = BS21 ภาค Sword Eyes ชุดที่ 3 ใน assets/files/cards/ + data/bs33-scripts.ts) */
+export function loadBS33Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(bs33, BS33_SCRIPTS));
+}
+
+/** การ์ดชุด Booster Set 34 (การ์ด "ชุด: BS34" = BS22 ภาค Sword Eyes ชุดที่ 4 ใน assets/files/cards/ + data/bs34-scripts.ts) */
+export function loadBS34Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(bs34, BS34_SCRIPTS));
+}
+
+/** การ์ดชุด Booster Set 35 (การ์ด "ชุด: BS35" = BS23 ภาค Sword Eyes ชุดที่ 5 ใน assets/files/cards/ + data/bs35-scripts.ts) */
+export function loadBS35Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(bs35, BS35_SCRIPTS));
+}
+
 /** โปรโมยุค Double Drive (การ์ด "ชุด: PR01" = P16 / PX16 ใน assets/files/cards/ + data/pr01-scripts.ts) */
 export function loadPR01Cards(): CardDatabase {
   return createCardDatabase(attachScripts(pr01, PR01_SCRIPTS));
@@ -423,6 +466,11 @@ export function loadSD35Cards(): CardDatabase {
 }
 
 /** การ์ดชุด SD36 (Starter Deck เทพอสูร · อัลติเมทสีแดง/เขียว: assets/files/cards/SD36/ + data/sd36-scripts.ts) */
+/** การ์ดชุด SD17 (Structure Deck ภาค Sword Eyes · การ์ด "ชุด: SD17" ใน assets/files/cards/SD17/ + data/sd17-scripts.ts) */
+export function loadSD17Cards(): CardDatabase {
+  return createCardDatabase(attachScripts(sd17, SD17_SCRIPTS));
+}
+
 export function loadSD36Cards(): CardDatabase {
   return createCardDatabase(attachScripts(sd36, SD36_SCRIPTS));
 }

@@ -1,0 +1,126 @@
+{
+  "SD17-C011": {
+    "th": "มังกรจักรกลเกราะ ซิลวีด",
+    "name": "The Armored Mech Dragon Silveed",
+    "effects": [
+      "(When this Brave is Summoned): Return 1 Spirit card with Rush from your trash to your hand.",
+      "[Braved] Rage (When Attacking): Your opponent must block with a Spirit if able."
+    ]
+  },
+  "SD17-C014": {
+    "th": "จูราสสิกเฟลม",
+    "name": "Jurassic Flame",
+    "effects": [
+      "Destroy 1 opposing Spirit with 3000 BP or less. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Exhaust 1 opposing Spirit."
+    ]
+  },
+  "SD17-R015": {
+    "th": "ไดโนไครซิส",
+    "name": "Dino Crisis",
+    "effects": [
+      "Destroy any number of opposing Spirits with total BP of 5000 or less. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Refresh 2 of your Spirits that have only 1 Gem."
+    ]
+  },
+  "SD17-U016": {
+    "th": "รัชดรอว์",
+    "name": "Rush Draw",
+    "effects": [
+      "Draw 2 cards. Then, reveal the top 2 cards of your deck and add 1 Spirit card/Brave card with Rush among them to your hand. Return the remaining cards to the top of your deck in any order.",
+      "This turn, 1 Spirit gets BP +3000."
+    ]
+  },
+  "SD17-U012": {
+    "th": "ป่าดึกดำบรรพ์",
+    "name": "The Primeval Forest",
+    "effects": [
+      "[Your Attack Step]: When one of your Spirits destroys only opposing Spirits by BP comparison, draw 1 card.",
+      "When one of your Spirits is destroyed by your opponent, return 1 [Earth Dragon] Spirit card from your trash to your hand."
+    ]
+  },
+  "SD17-C013": {
+    "th": "ดาราจักรมืดยามสนธยา",
+    "name": "The Dark Galaxy of Twilight",
+    "effects": [
+      "[Your Attack Step]: All your [Earth Dragon] Spirits get BP +3000.",
+      "[Your End Step]: Refresh 3 of your [Earth Dragon] Spirits."
+    ]
+  },
+  "SD17-C001": {
+    "th": "พินาโคชาซอรัส",
+    "name": "Pinacochasaurus",
+    "effects": [
+      "This Spirit is also treated as a green Spirit."
+    ]
+  },
+  "SD17-C002": {
+    "th": "ดาร์ก-ไดโนนิกซอร์",
+    "name": "Dark-Dinonychusaw",
+    "effects": [
+      "This Spirit is also treated as a green Spirit."
+    ]
+  },
+  "SD17-U003": {
+    "th": "มังกรดาบ สเตโกดีตา",
+    "name": "The Sword Dragon Stegodita",
+    "effects": [
+      "Rage (When Attacking): Your opponent must block with a Spirit if able."
+    ]
+  },
+  "SD17-C004": {
+    "th": "บรอนซอร์ดซอรัส",
+    "name": "Bronswordsaurus",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Nexus. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Put 1 core from the Void onto this Spirit."
+    ]
+  },
+  "SD17-U005": {
+    "th": "มังกรขนนก เพโดเพนเนอร์",
+    "name": "The Feather Dragon Pedopenna",
+    "effects": [
+      "[Your Attack Step]: All your [Earth Dragon] Spirits get BP +2000."
+    ]
+  },
+  "SD17-U006": {
+    "th": "มังกรเกรี้ยว แลมบีออส",
+    "name": "The Raging Dragon Lambeos",
+    "effects": [
+      "Rage (When Attacking): Your opponent must block with a Spirit if able.",
+      "(When Attacking): Draw 1 card."
+    ]
+  },
+  "SD17-C007": {
+    "th": "เทราสแลชเชอร์",
+    "name": "Pteraslasher",
+    "effects": [
+      "(When Attacking): This Spirit gets BP +3000. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Put 1 core from the Void onto this Spirit."
+    ]
+  },
+  "SD17-U008": {
+    "th": "โมโนฟอร์ซซอรัส",
+    "name": "Monoforcesaurus",
+    "effects": [
+      "Rage (When Attacking): Your opponent must block with a Spirit if able. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): If this is the first attack of your turn, refresh this Spirit."
+    ]
+  },
+  "SD17-M009": {
+    "th": "มังกรทะลวง สไตราโกน",
+    "name": "The Charging Dragon Styragon",
+    "effects": [
+      "Rage (When Attacking): Your opponent must block with a Spirit if able.",
+      "(When Attacking): Destroy 1 opposing Spirit with BP equal to or less than this Spirit's BP."
+    ]
+  },
+  "SD17-C010": {
+    "th": "แลนซ์โมซอรัส",
+    "name": "Lancemosaurus",
+    "effects": []
+  },
+  "SD17-X01": {
+    "th": "มังกรแห่งความมืด ดาร์ก-ไทแรนโนซอเรอร์",
+    "name": "The Darkness Dragon Dark-Tyrannosaura",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Spirit with BP equal to or less than this Spirit's BP. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): When this Spirit destroys only opposing Spirits by BP comparison, send 1 core from your opponent's Life to their Reserve.",
+      "[Your Attack Step]: All your [Earth Dragon] Spirits get BP +3000."
+    ]
+  }
+}

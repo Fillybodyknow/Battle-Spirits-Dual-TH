@@ -916,7 +916,7 @@ export type Fx =
   /** ตัวเลขดาเมจใหญ่กลางฝั่งที่เสียไลฟ์ (big = โดนโจมตีตรง มีรัศมีแตกกระจาย) */
   /** big = โจมตีตรงเข้า Life (ระเบิด) · lethal = ครั้งที่ทำให้ Life หมด (ระเบิดใหญ่มาก ไม่ว่าจากการโจมตีหรือเอฟเฟกต์) */
   | { id: number; kind: 'damage'; player: PlayerId; amount: number; big: boolean; lethal?: boolean; /** ท่าปิดเกมเฉพาะใบ: โทนระเบิด + จังหวะตาม FINISHER_BLAST */ finisher?: FinisherId; delay: number }
-  | { id: number; kind: 'float'; anchor: string; text: string; tone: 'bad' | 'good'; delay?: number; /** เสียงแทนเสียงประจำ tone */ sound?: SfxName }
+  | { id: number; kind: 'float'; anchor: string; /** ตำแหน่งก่อน action: ใช้เมื่อการ์ดที่ป้ายเกาะออกจากสนามไปในชุดเดียวกัน */ rect?: Rect; /** ป้าย BP หลายใบขึ้นพร้อมกัน: ตัวเล็กลง ไม่ทับกัน */ small?: true; text: string; tone: 'bad' | 'good'; delay?: number; /** เสียงแทนเสียงประจำ tone */ sound?: SfxName }
   /**
    * การ์ดบินจากจุดหนึ่งไปอีกจุด: from = ตำแหน่งที่จับไว้ก่อน action (หรือ selector), to = selector ปลายทาง หรือ 'center'
    * ระหว่างบิน การ์ดจริงที่ปลายทางถูกซ่อน (hideTarget)
@@ -1476,10 +1476,12 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
 
   // การต่อสู้ที่ตัดสินใน action นี้ (ผู้โจมตี/ผู้ป้องกันอาจถูกประกาศใน action เดียวกัน เพราะ Auto Pass)
   const pb = prev.battle;
-  const destroyedIds = new Set(events.flatMap((e) => (e.type === 'destroyed' ? [e.cardId] : [])));
   const declared = events.find((e) => e.type === 'attackDeclared');
   const attackerId = pb?.attackerId ?? (declared?.type === 'attackDeclared' ? declared.attackerId : undefined);
   const blockers = [...(pb?.blockers ?? []), ...events.flatMap((e) => (e.type === 'blockDeclared' ? [e.blockerId] : []))];
+  /** ถูกทำลายจากการต่อสู้ (ไม่ใช่จากเอฟเฟกต์/เบิร์สระหว่างการต่อสู้) */
+  const byBattle = (e: GameEvent) => e.type === 'destroyed' && !!e.bySource && [attackerId, ...blockers].includes(e.bySource) && [attackerId, ...blockers].includes(e.cardId);
+  const destroyedIds = new Set(events.flatMap((e) => (e.type === 'destroyed' && byBattle(e) ? [e.cardId] : [])));
   let charge: FxInput | null = null;
   let attackerDies = false;
   let defender: PlayerId | null = null;
@@ -1492,10 +1494,19 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
     const onFieldBoth = (id: string) => PLAYERS.some((p) => prev.players[p].field.includes(id) && s.players[p].field.includes(id));
     const quietEnd =
       events.some((e) => e.type === 'battleEnded') && onFieldBoth(attackerId) && (!blocked || blockers.some(onFieldBoth)) && (!pb || (pb.step !== 'flashBeforeBlock' && !pb.resolved));
+    // ฉากวิ่งชนของการต่อสู้นี้เล่นไปแล้วใน action ก่อน (แล้วหยุดถามเบิร์ส/เอฟเฟกต์): ผู้ชนะที่ถูกทำลายต่อจากนั้นไม่ใช่ผลของการชน
+    // ไม่งั้นเสียงและท่าวิ่งชนเล่นซ้ำตั้งแต่ต้น (ผู้เล่นรายงาน 86.16.7)
+    let charged = false;
+    for (let i = prev.log.length - 1; pb?.resolved && i >= 0; i--) {
+      const x = prev.log[i]!;
+      if (x.type === 'attackDeclared' || x.type === 'blockDeclared') break;
+      if (byBattle(x)) charged = true;
+    }
     const resolved =
-      (blocked
-        ? destroyedIds.has(attackerId) || blockers.some((b) => destroyedIds.has(b))
-        : events.some((e) => e.type === 'lifeLost' && e.player === defender && e.attack)) || quietEnd;
+      !charged &&
+      ((blocked
+        ? destroyedIds.size > 0
+        : events.some((e) => e.type === 'lifeLost' && e.player === defender && e.attack)) || quietEnd);
     const from = rects[`field:${attackerId}`];
     if (resolved && from) {
       attackerDies = destroyedIds.has(attackerId);
@@ -1531,7 +1542,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
   const battleResult = (e: GameEvent) =>
     !!charge &&
     hitAt === null &&
-    ((e.type === 'destroyed' && (e.cardId === attackerId || blockers.includes(e.cardId))) || (e.type === 'lifeLost' && e.player === defender && (e.attack || blockers.length > 0)) || e.type === 'battleEnded');
+    (byBattle(e) || (e.type === 'lifeLost' && e.player === defender && (e.attack || blockers.length > 0)) || e.type === 'battleEnded');
 
   /** ภาพการ์ดแตก/สูญสลายเล่นจบเมื่อไหร่: ขั้นถัดไปต้องรอ ไม่งั้นเอฟเฟกต์ที่ตามมาจะยกเรืองแสงทับกับการ์ดที่กำลังแตก */
   let ghostsEnd = 0;
@@ -1747,8 +1758,9 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
       case 'effectResolving': {
         if (hitAt !== null) effectAfterHit = true;
         // การ์ดบนเวที (เมจิก/เบิร์ส): ครั้งแรกเรืองแสงไปแล้วตอนขึ้นเวที · ครั้งต่อ ๆ ไป (เช่น จ่ายใช้ Flash) เรืองแสงซ้ำที่เวที
+        // ออกจากเวทีแล้ว (เน็กซัส/สปิริตที่เบิร์สวางลงสนาม) = การ์ดบนสนามตามปกติ (ผู้เล่นรายงาน 86.16.7: [เมื่อเน็กซัสนี้ถูกวาง] ไม่มีแอนิเมชัน)
         const cast = casting.get(e.cardId);
-        if (cast) {
+        if (cast && !cast.exitSet) {
           if (cast.fresh) cast.fresh = false;
           else {
             // เบิร์สที่พักอยู่ในช่อง Burst: ยกขึ้น (ขยาย) ก่อนแล้วค่อยเรืองแสง
@@ -1771,7 +1783,9 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         }
         // การ์ดบนสนามยกขึ้นเรืองแสง → ผลของเอฟเฟกต์เกิดทันที → การ์ดบินไปต่อท้าย Chain
         // การ์ดบนสนาม หรือบนมือ (เอฟเฟกต์ที่ทำงานจากมือ): ยกขึ้นเรืองแสง + จอสลัว
-        const inHand = !onAnyField(e.cardId) && PLAYERS.some((p) => s.players[p].hand.includes(e.cardId) || prev.players[p].hand.includes(e.cardId));
+        // อัญเชิญจากมือไปรวมร่างใน action เดียวกัน = อยู่บนผู้รวมร่างแล้ว ไม่ใช่บนมือ (ผู้เล่นรายงาน 86.16.7: [เมื่อเบรฟนี้ถูกอัญเชิญ] ไม่มีแอนิเมชัน)
+        const landed = events.slice(0, events.indexOf(e)).some((x) => (x.type === 'summoned' || x.type === 'nexusDeployed') && x.cardId === e.cardId);
+        const inHand = !landed && !onAnyField(e.cardId) && PLAYERS.some((p) => s.players[p].hand.includes(e.cardId) || prev.players[p].hand.includes(e.cardId));
         // Brave ที่รวมร่างอยู่ (เอฟเฟกต์ที่ผู้รวมร่างได้รับ): การ์ด Brave ใบเล็กบนผู้รวมร่างยกขึ้น
         const onHost = !onAnyField(e.cardId) && !inHand && Object.values(s.cards).some((c) => c.braves.includes(e.cardId));
         // การ์ดที่ไปอยู่ใน Trash แล้ว (เอฟเฟกต์ "เมื่อถูกทำลาย" ฯลฯ): ยกขึ้นจากช่อง Trash หลังภาพแตกลง Trash เล่นจบ
@@ -1907,7 +1921,8 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           if (c && !c.exitSet) {
             const soFar = Math.max(t, ghostsEnd, ...out.filter((f) => f.kind !== 'banner' && f.kind !== 'result' && f.kind !== 'finalBlow' && f !== c).map(fxEnd));
             Object.assign(c, { end: c.from === 'stage' ? soFar : Math.max(soFar, c.delay + T.cast), exit: 'song', exitSet: true });
-            out.push({ kind: 'idol', variant: 'notes', anchor: `[data-song-zone="${e.player}"]`, delay: c.end + T.castExit, duration: 1100 });
+            // โน้ตเพลงเฉพาะเมจิคไทป์เพลง (เมจิคที่วางบนฟิลด์แบบอื่นไม่มี)
+            if (!e.fieldMagic) out.push({ kind: 'idol', variant: 'notes', anchor: `[data-song-zone="${e.player}"]`, delay: c.end + T.castExit, duration: 1100 });
           }
         } else {
           const rect = rects[`hand:${e.cardId}`];
@@ -2443,7 +2458,9 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           delay: t,
           sound: e.amount >= 0 ? 'bpUp' : 'bpDown',
         });
-        if (e.amount < 0) t += 500;
+        // ลดจนถูกทำลาย: ให้เห็นป้าย BP ก่อนการ์ดแตก · ลดหลายใบติดกัน = ป้ายขึ้นพร้อมกัน
+        const after = events[events.indexOf(e) + 1];
+        if (e.amount < 0 && !(after?.type === 'bpBuffed' && after.amount < 0)) t += events.some((x) => (x.type === 'destroyed' || x.type === 'depleted') && x.cardId === e.cardId) ? 800 : 500;
         break;
       case 'cardLocked':
         if (e.negated) {
@@ -2525,7 +2542,8 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
       // BS17 ออร์แกนปีกทองคำ: ใบบนสุดเด็คบินคว่ำไปใต้เน็กซัส / การ์ดใต้เน็กซัสบินลงแทรช
       case 'deckToUnder':
         e.cardIds.forEach((id, i) =>
-          out.push({ kind: 'fly', cardId: id, from: `[data-deck="${e.player}"]`, to: `[data-under="${e.cardId}"]`, mode: 'move', faceDown: true, shrink: true, delay: t + i * 160, hideTarget: false }),
+          // BS19 บาร็อค บอร์โดซ์: จากมือ (ตำแหน่งการ์ดในมือก่อน action ถ้ามี)
+          out.push({ kind: 'fly', cardId: id, from: (e.fromHand ? rects[`hand:${id}`] : undefined) ?? `[data-deck="${e.player}"]`, to: `[data-under="${e.cardId}"]`, mode: 'move', faceDown: true, shrink: true, delay: t + i * 160, hideTarget: false }),
         );
         t += 450 + e.cardIds.length * 160;
         break;
@@ -2676,6 +2694,14 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
     if (f.kind !== 'summon') continue;
     if (cutInEnd !== null) f.wait = Math.max(0, f.delay - cutInEnd);
     cutInEnd = f.delay + (f.special ? CUTIN_MS.special : CUTIN_MS.normal);
+  }
+  // ป้ายที่เกาะการ์ดซึ่งออกจากสนามไปในชุดเดียวกัน (เช่น BP -N แล้วถูกทำลาย): ใช้ตำแหน่งก่อน action (ผู้เล่นรายงาน 86.16.7: ไม่เห็นป้าย)
+  for (const f of out) {
+    if (f.kind !== 'float') continue;
+    const id = /^\[data-field-card="([^"]+)"\]$/.exec(f.anchor)?.[1];
+    const r = id && !PLAYERS.some((p) => s.players[p].field.includes(id)) ? rects[`field:${id}`] : undefined;
+    if (r) f.rect = r;
+    if (f.sound === 'bpDown' && out.some((g) => g !== f && g.kind === 'float' && g.sound === 'bpDown' && g.delay === f.delay)) f.small = true;
   }
   return out.map((f) => ({ ...f, id: ++fxSeq }) as Fx);
 }

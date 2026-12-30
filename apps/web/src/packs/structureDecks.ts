@@ -6,6 +6,31 @@
 export type StructureDeck = { id: string; title: string; entries: { cardNo: string; count: number; own?: true }[] };
 
 export const STRUCTURE_DECKS: StructureDeck[] = [
+  // SD17 新ツルギデッキ【ダークネスファング】: การ์ดของกล่องครบ 40 ใบพอดี (X/M/เบรฟ/เน็กซัส 2 ใบ · C และ U บางใบลดเหลือ 2) ไม่ต้องเติมจากชุดอื่น
+  {
+    id: 'SD17',
+    title: 'SD17 · ดาร์กเนสแฟง',
+    entries: [
+      { cardNo: 'SD17-R015', count: 3, own: true },
+      { cardNo: 'SD17-C014', count: 2, own: true },
+      { cardNo: 'SD17-U016', count: 2, own: true },
+      { cardNo: 'SD17-U012', count: 2, own: true },
+      { cardNo: 'SD17-C013', count: 2, own: true },
+      { cardNo: 'SD17-C011', count: 2, own: true },
+      { cardNo: 'SD17-X02', count: 2, own: true },
+      { cardNo: 'SD17-C001', count: 2, own: true },
+      { cardNo: 'SD17-C002', count: 2, own: true },
+      { cardNo: 'SD17-U003', count: 2, own: true },
+      { cardNo: 'SD17-C004', count: 2, own: true },
+      { cardNo: 'SD17-U005', count: 3, own: true },
+      { cardNo: 'SD17-U006', count: 3, own: true },
+      { cardNo: 'SD17-C007', count: 2, own: true },
+      { cardNo: 'SD17-U008', count: 3, own: true },
+      { cardNo: 'SD17-M009', count: 2, own: true },
+      { cardNo: 'SD17-C010', count: 2, own: true },
+      { cardNo: 'SD17-X01', count: 2, own: true },
+    ],
+  },
   {
     id: 'SD19',
     title: 'SD19 · อัลติเมท ซีคฟรีด',

@@ -1,4 +1,5 @@
 import type { CardDatabase, CardDef, Step } from '@bs/cards';
+import { attackEffectTaxSource } from './rules';
 import { normalizeImagine, assertUsableCore, checkDepletion, checkLifeZero, destroy, flushDepleting, drawCard, emit, emitStatic, endGame, lifeDamageLeft, loseLife, newCore, payCost, pendBurst, setPhase, trashBannedBraves, type Ctx } from './ctx';
 import { destroyCard, enqueue, exhaustHostOnBraveSummon, guardedLifeLoss, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, holdExhaustForBlade, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue, handCapPending, handSnap } from './effects';
 import { nextRandom, shuffle } from './rng';
@@ -18,6 +19,7 @@ import {
   forcedBlocker,
   attackReserveTaxFor,
   nexusExhaustPayMax,
+  summonSurcharge,
   oppReservePaySource,
   fullReductionExhaustSources,
   effectSummonTax,
@@ -27,6 +29,11 @@ import {
   underTaxSource,
   underTotal,
   symbolsZeroCard,
+  effectBlocked,
+  fieldLockSource,
+  fieldRuleSource,
+  quickFreeSource,
+  magicExhaustPaySources,
   magicBanned,
   magicBurstTax,
   magicSoulPaySource,
@@ -349,6 +356,22 @@ function coreStepBody(ctx: Ctx): void {
           }
         });
       }
+    }
+  }
+
+  // BS19 งานเลี้ยงแห่งป่าขนม: ไลฟ์ไม่เกิน N = นำคอร์ที่ได้ 1 เม็ดไปวางไลฟ์แทนรีเสิร์ฟได้
+  if (!(s.turn === 1 && s.config.firstPlayerSkipsCoreStep)) {
+    const src = p.reserve.some((c) => !coresBefore.has(c)) ? staticSources(s, ctx.db, [player], 'coreStepToLife')[0] : undefined;
+    const ab = src ? ctx.db.get(s.cards[src.cardId]!.cardNo).abilities.find((a) => a.kind === 'coreStepToLife' && a.source === src.source) : undefined;
+    if (src && ab?.kind === 'coreStepToLife' && p.life.length <= ab.maxLife) {
+      enqueue(ctx, {
+        controller: player,
+        sourceId: src.cardId,
+        source: src.source,
+        steps: [{ do: 'chooseOne', options: [{ label: 'นำคอร์ที่ได้จากคอร์สเต็ป 1 เม็ดไปวางที่ไลฟ์แทนรีเสิร์ฟ', steps: [{ do: 'reserveToLife', count: 1 }] }, { label: 'ไม่ใช้ (รับคอร์ตามปกติ)', steps: [] }] }],
+        paidWithSoul: false,
+        trashWhenDone: false,
+      });
     }
   }
 
@@ -831,6 +854,17 @@ function teamReady(ctx: Ctx, player: PlayerId, what: 'main' | 'attack'): boolean
   return true;
 }
 
+/** BS23 อัฟรีเอล: ส่งคอร์ในรีเสิร์ฟ 1 เม็ด (ที่ไม่ได้ใช้จ่าย/วาง · คอร์ปกติก่อน) ลงแทรช แทนการจ่ายคอสต์อัญเชิญ */
+function reserveTrashPay(ctx: Ctx, player: PlayerId, payment: string[], placement: string[]): void {
+  const p = ctx.s.players[player];
+  const pool = p.reserve.filter((c) => !payment.includes(c) && !placement.includes(c));
+  const core = pool.find((c) => !ctx.s.cores[c]!.isSoul) ?? pool[0];
+  if (!core) fail('NOT_ENOUGH_CORES', 'ต้องมีคอร์ในรีเสิร์ฟ 1 เม็ดเพื่อส่งลงแทรช');
+  removeFrom(p.reserve, core!);
+  p.trashCores.push(core!);
+  emit(ctx, { type: 'coresToTrash', cardId: '', count: 1 } as never);
+}
+
 function requireMain(ctx: Ctx, player: PlayerId): void {
   const { s } = ctx;
   if (s.turnPlayer !== player) fail('NOT_YOUR_TURN', 'ไม่ใช่เทิร์นของคุณ');
@@ -951,12 +985,35 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       }
     }
     // BS30 เกล-ฟีนิกซ์ Z (Thunder Quick): อัญเชิญด้วย Quick ในฐานะคอสต์ N
+    // BS19 รังของราชาแมลงมาร: อัญเชิญด้วย Quick ใบแรกของเทิร์น (แอทแท็คสเต็ป) ไม่จ่ายคอสต์ (baseCost คืน 0 ให้แล้ว)
+    const quickFree = flash && !inTrash && quick ? quickFreeSource(s, db, player) : null;
     const summonBase = Math.max(0, (asCostAb?.kind === 'summonAsCost' ? asCostAb.cost : flash && quick?.asCost !== undefined ? quick.asCost : baseCost(s, db, cardId)) - qxCut);
     // "เมื่ออัญเชิญโดยจ่ายคอสต์เดิม": คอสต์ถูกเปลี่ยนด้วยเอฟเฟกต์ใด ๆ = ไม่ใช่คอสต์เดิม (Q6084 อามาเทราสึ / Q5864 ห้าปราชญ์) · ลดคอสต์ด้วยเจ็มยังนับ
     const originalCost = !asCost && summonBase === def.cost && !(mill && mill > 0);
+    if (quickFree) {
+      s.quickFreeUsed = [...(s.quickFreeUsed ?? []).filter((u) => u.turn === s.turn), { player, turn: s.turn }];
+      emitStatic(ctx, quickFree);
+    }
     // BS10 สิงโตควันม่วง: อัญเชิญโดยเอฟเฟกต์ ([Quick] / [Soul Quick] / อัญเชิญจากแทรชด้วยเอฟเฟกต์) ต้องจ่ายคอสต์เพิ่ม
-    const effTax = flash || trashRule ? effectSummonTax(s, db, cardId) : { cost: 0, sources: [] };
+    let altNoTrigger = false;
+    const effTax = flash || trashRule ? effectSummonTax(s, db, cardId) : { cost: 0, sources: [] as { cardId: string; source: number }[] };
     emitStatic(ctx, effTax.sources);
+    // BS22 อิมป์ / จักรวรรดิสมุทรแอตไลอา: อัญเชิญการ์ดคอสต์ที่ระบุ ต้องส่งคอร์รีเสิร์ฟไปวอยด์ก่อน / จ่ายคอสต์เพิ่ม (ลดไม่ได้)
+    {
+      const sur = summonSurcharge(s, db, player, cardId);
+      if (sur.toVoid > 0 || sur.cost > 0) {
+        emitStatic(ctx, sur.sources);
+        for (let i = 0; i < sur.toVoid; i++) {
+          const pool = s.players[player].reserve.filter((c) => !payment.includes(c) && !placement.includes(c));
+          const core = pool.find((c) => !s.cores[c]!.isSoul);
+          if (!core) fail('NOT_ENOUGH_CORES', 'ต้องส่งคอร์ในรีเสิร์ฟ 1 เม็ดไปวอยด์ก่อนจึงจะอัญเชิญการ์ดนี้ได้ (เอฟเฟกต์บนสนาม)');
+          removeFrom(s.players[player].reserve, core!);
+          delete s.cores[core!];
+          emit(ctx, { type: 'coresRemoved', cardId, count: 1, to: 'void' });
+        }
+        effTax.cost += sur.cost;
+      }
+    }
     if (trashRule?.soulPayment && !paidWithSoul) fail('SOUL_REQUIRED', 'ต้องใช้ Soul Core ร่วมจ่ายคอสต์เพื่ออัญเชิญจากแทรช');
 
     if (braveOnto) {
@@ -971,7 +1028,17 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       // BS27 ไวท์ไรเดอร์: "อัญเชิญการ์ดเบรฟเผ่า [มังกรมรณะ]" รวมถึงอัญเชิญแล้วรวมร่างทันที (ผู้เล่นรายงาน 86.13.3: เทพมารมังกร)
       const oppPay = !flash ? oppReservePaySource(s, db, player, cardId) : null;
       if (oppPay && payment.some((id) => s.players[opponentOf(player)].reserve.includes(id))) emitStatic(ctx, oppPay);
-      const { paid } = payCost(ctx, player, def, payment, placement, { noPlacement: true, reserveOnly: !!flash && !quick?.anyCores && !quickAnyCores(s, db, player), extra: effTax.cost, ...(oppPay ? { oppReserve: true } : {}) });
+      // BS23 อัฟรีเอล: อัญเชิญเบรฟมารวมร่างโดยตรงก็ใช้ได้
+      let braveBase: number | undefined;
+      if (exhaustForPay) {
+        const src = flash ? undefined : exhaustPaySources(s, db, player, cardId).find((x) => x.cardId === exhaustForPay && x.reserveTrash);
+        if (!src) fail('NO_SUCH_EFFECT', 'ใช้เอฟเฟกต์นี้แทนการจ่ายคอสต์ไม่ได้');
+        reserveTrashPay(ctx, player, payment, placement);
+        emitStatic(ctx, { cardId: exhaustForPay, source: src!.source });
+        altNoTrigger = true;
+        braveBase = Math.max(0, summonBase - src!.amount);
+      }
+      const { paid } = payCost(ctx, player, def, payment, placement, { noPlacement: true, reserveOnly: !!flash && !quick?.anyCores && !quickAnyCores(s, db, player), extra: effTax.cost, ...(braveBase !== undefined ? { baseCost: braveBase } : {}), ...(oppPay ? { oppReserve: true } : {}) });
       removeFrom(p.hand, cardId);
       host.braves.push(cardId);
       if (!side) exhaustHostOnBraveSummon(ctx, cardId, braveOnto, false);
@@ -991,7 +1058,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       // หน้ากติกาเบรฟทางการ Q.2: เอฟเฟกต์นี้เกิดก่อนถือเป็นสปิริตรวมร่าง (ผู้เล่นรายงาน 86.14.0: เทพมารสายฟ้า + ยาชิอุม)
       if (host.braves.includes(cardId)) {
         const lowest = Math.min(...def.levels.map((l) => l.level));
-        queueSummonTriggers(ctx, cardId, newBatch(ctx), { paidWithSoul, from: 'hand', level: Number.isFinite(lowest) ? lowest : 1 });
+        queueSummonTriggers(ctx, cardId, newBatch(ctx), { paidWithSoul, from: 'hand', level: Number.isFinite(lowest) ? lowest : 1, ...(altNoTrigger ? { noSummonTrigger: true } : {}) });
         runQueue(ctx);
       }
       return;
@@ -1049,16 +1116,20 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
         }
         emitStatic(ctx, src);
         milled += ids.length;
+        if (s.nexusPayTurn && s.nexusPayTurn.player === player && s.nexusPayTurn.turn === s.turn) delete s.nexusPayTurn;
       }
       // SD27 เอริดานัส: เสื่อมสภาพการ์ดนี้ = ถือว่าลดคอสต์ครบทุกช่อง
       let payDef = def;
       if (exhaustForReduction) {
         if (inTrash || flash || !fullReductionExhaustSources(s, db, player, cardId).includes(exhaustForReduction)) fail('NO_SUCH_EFFECT', 'เสื่อมสภาพการ์ดนี้เพื่อลดคอสต์ครบไม่ได้');
         const ex = s.cards[exhaustForReduction]!;
-        ex.state = 'exhausted';
-        emit(ctx, { type: 'exhausted', cardId: exhaustForReduction });
         const abx = db.get(ex.cardNo).abilities.find((a) => a.kind === 'exhaustFullReduction');
         if (abx) emitStatic(ctx, { cardId: exhaustForReduction, source: abx.source });
+        if (abx?.kind === 'exhaustFullReduction' && abx.destroy) destroyCard(ctx, exhaustForReduction, player, { bySource: exhaustForReduction, effect: true });
+        else {
+          ex.state = 'exhausted';
+          emit(ctx, { type: 'exhausted', cardId: exhaustForReduction });
+        }
         milled += Object.values(def.reduction).reduce<number>((n, v) => n + (v ?? 0), 0);
         payDef = { ...def, reduction: {} };
       }
@@ -1066,8 +1137,21 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       if (exhaustForPay) {
         const src = inTrash || flash ? undefined : exhaustPaySources(s, db, player, cardId).find((x) => x.cardId === exhaustForPay);
         if (!src) fail('NO_SUCH_EFFECT', 'เสื่อมสภาพการ์ดนี้แทนการจ่ายคอสต์ไม่ได้');
-        s.cards[exhaustForPay]!.state = 'exhausted';
-        emit(ctx, { type: 'exhausted', cardId: exhaustForPay });
+        if (src!.reserveTrash) reserveTrashPay(ctx, player, payment, placement);
+        else if (src!.destroyBrave) {
+          const b = src!.destroyBrave;
+          const host = s.cards[exhaustForPay]!;
+          host.braves = host.braves.filter((x) => x !== b);
+          const moved = [...s.cards[b]!.cores];
+          s.cards[b]!.cores = [];
+          p.reserve.push(...moved);
+          p.trashCards.push(b);
+          emit(ctx, { type: 'destroyed', cardId: b, bySource: exhaustForPay });
+        } else {
+          s.cards[exhaustForPay]!.state = 'exhausted';
+          emit(ctx, { type: 'exhausted', cardId: exhaustForPay });
+        }
+        if (src!.reserveTrash) altNoTrigger = true;
         emitStatic(ctx, { cardId: exhaustForPay, source: src!.source });
         milled += src!.amount;
       }
@@ -1107,7 +1191,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     if ((flash || quickInMain) && !inTrash && quick?.then && p.field.includes(cardId)) {
       enqueue(ctx, { controller: player, sourceId: cardId, source: quick.source, steps: [...quick.then], paidWithSoul: false, trashWhenDone: false });
     }
-    if (p.field.includes(cardId)) queueSummonTriggers(ctx, cardId, newBatch(ctx), { paidWithSoul, fromTrash: inTrash, from: inTrash ? 'trash' : 'hand', ...(fromOutside ? { fromOutside: true } : {}), ...(originalCost ? { paidOriginal: true } : {}) });
+    if (p.field.includes(cardId)) queueSummonTriggers(ctx, cardId, newBatch(ctx), { ...(altNoTrigger ? { noSummonTrigger: true } : {}), paidWithSoul, fromTrash: inTrash, from: inTrash ? 'trash' : 'hand', ...(fromOutside ? { fromOutside: true } : {}), ...(originalCost ? { paidOriginal: true } : {}) });
     runQueue(ctx);
   },
 
@@ -1211,7 +1295,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     runQueue(ctx);
   },
 
-  useMagic(ctx, { player, cardId, payment, timing }) {
+  useMagic(ctx, { player, cardId, payment, timing, exhaustForPay }) {
     const { s } = ctx;
     const flash = s.battle?.flash;
     if (flash) {
@@ -1252,6 +1336,16 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     emitStatic(ctx, tax.sources);
     // PX15 นางกำนัลมิคาฟาร์: จ่ายคอสต์ทั้งหมดด้วยโซลคอร์ของเรา 1 เม็ด
     const soulPay = payment.length === 1 && s.cores[payment[0]!]?.isSoul ? magicSoulPaySource(s, ctx.db, player) : null;
+    // BS19 นักปราชญ์เพนตัน: เสื่อมสภาพการ์ดนั้น = ถือว่าจ่ายคอสต์จากรีเสิร์ฟแล้วสูงสุด N (หลายใบรวมกันได้ Q4067)
+    let exPaid = 0;
+    for (const id of [...new Set(exhaustForPay ?? [])]) {
+      const src = magicExhaustPaySources(s, ctx.db, player).find((x) => x.cardId === id);
+      if (!src) fail('NO_SUCH_EFFECT', 'เสื่อมสภาพการ์ดนี้แทนการจ่ายคอสต์ไม่ได้');
+      s.cards[id]!.state = 'exhausted';
+      emit(ctx, { type: 'exhausted', cardId: id });
+      emitStatic(ctx, { cardId: id, source: src!.source });
+      exPaid += src!.amount;
+    }
     let paid: number;
     // BS30 เอแคลร์-ชิฟฟอน: การ์ดเมจิคในมือใช้ได้โดยไม่จ่ายคอสต์ (ภาษีจินเบร์ยังต้องจ่าย = ไม่ฟรี)
     const handFree = payment.length === 0 && tax.amount === 0 ? handFreeCostSource(s, ctx.db, player, cardId) : null;
@@ -1264,7 +1358,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
       s.players[player].trashCores.push(payment[0]!);
       emitStatic(ctx, soulPay);
       paid = 1;
-    } else paid = payCost(ctx, player, def, payment, [], { noPlacement: true, baseCost: handCost, extra: tax.amount }).paid;
+    } else paid = payCost(ctx, player, def, payment, [], { noPlacement: true, baseCost: Math.max(0, handCost - exPaid), extra: tax.amount }).paid;
     const once = def.abilities.find((a) => a.kind === 'magic' && a.timing === use && a.oncePerTurn);
     if (once) s.usedOncePerTurn = [...(s.usedOncePerTurn ?? []), `${player}:${def.name}:${once.source}`];
     // ใช้จากการ์ดที่วางแสดงนอกมือ (ไม่ใช่ "จากในมือ")
@@ -1481,6 +1575,10 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
   declareBlock(ctx, { player, blockerId }) {
     const battle = requireBlockStep(ctx, player);
     const card = fieldCard(ctx.s, player, blockerId);
+    {
+      const rec = ctx.s.blocksThisTurn?.turn === ctx.s.turn ? ctx.s.blocksThisTurn : { turn: ctx.s.turn };
+      ctx.s.blocksThisTurn = { ...rec, [player]: (rec[player] ?? 0) + 1 };
+    }
     requireOwnSeat(ctx, player, blockerId);
     if (!isSpiritCard(ctx.s, ctx.db, blockerId)) fail('CANNOT_BLOCK', 'การ์ดนี้ป้องกันไม่ได้');
     if (card.state !== 'refresh' && !canBlockExhausted(ctx.s, ctx.db, blockerId)) fail('EXHAUSTED', 'การ์ดเสื่อมสภาพอยู่');
@@ -2050,6 +2148,49 @@ function requireBlockStep(ctx: Ctx, player: PlayerId) {
 }
 
 /** BS10 ผ่าวิบัติไร้ผนึก: ส่งคอร์ปกติ 1 เม็ดบนตัวที่โจมตี/ป้องกันไปวอยด์ (โซลคอร์ไปวอยด์ไม่ได้) · คืน false ถ้าตัวนั้นสูญสลาย */
+/**
+ * BS19 เอเมอรัลด์ฟิลด์: ผู้เล่นทำให้คอร์บนสปิริตเหลือ 0 เองไม่ได้ (ย้ายคอร์ / จ่ายคอสต์ / วางคอร์จากสปิริต) · ด้วยเอฟเฟกต์ยังทำได้
+ * = action ของผู้เล่น (ไม่ใช่การตอบตัวเลือกของเอฟเฟกต์) ที่ทำให้สปิริตบนสนามสูญสลาย ถูกปฏิเสธ
+ */
+function selfDepleteGuard(ctx: Ctx, action: Action): void {
+  const { s, db } = ctx;
+  if (!ctx.start || action.type === 'choose' || ctx.start.queue.length > 0) return;
+  if (!fieldRuleSource(s, db, 'noSelfDeplete')) return;
+  // เฉพาะการสูญสลาย (คอร์หมด) ที่เกิดก่อนเอฟเฟกต์ใด ๆ ของ action นี้ทำงาน = ผู้เล่นทำเอง (ถูกทำลาย / สูญสลายด้วยเอฟเฟกต์ ไม่นับ)
+  for (const e of ctx.events) {
+    if (e.type === 'effectResolving' || e.type === 'destroyed') return;
+    if (e.type !== 'depleted') continue;
+    const before = ctx.start.cards[e.cardId];
+    if (!before || !PLAYERS.some((p) => ctx.start!.players[p].field.includes(e.cardId))) continue;
+    if (db.get(before.cardNo).type === 'ultimate' || !isSpiritCard(ctx.start, db, e.cardId)) continue;
+    fail('CORE_LOCKED', 'เอเมอรัลด์ฟิลด์: ทำให้คอร์บนสปิริตเหลือ 0 เองไม่ได้');
+  }
+}
+
+/**
+ * BS19 ประตูปราสาทงูยักษ์: เมนสเต็ปของเจ้าของเทิร์น สปิริตของเจ้าของเทิร์นที่ถูกวางคอร์เพิ่ม (ไม่ใช่ตอนอัญเชิญ) เสื่อมสภาพ
+ * เทียบจำนวนคอร์กับก่อน action (ctx.start): ตัวที่เพิ่งลงสนามใน action นี้ = วางคอร์เพื่ออัญเชิญ ไม่นับ
+ */
+function coreGainExhaust(ctx: Ctx): void {
+  const { s, db } = ctx;
+  if (s.phase !== 'main' || !ctx.start || s.winner || s.choice) return;
+  const tp = s.turnPlayer;
+  const src = staticSources(s, db, [opponentOf(tp)], 'oppCoreGainExhaust')[0];
+  if (!src) return;
+  for (const id of [...s.players[tp].field]) {
+    const c = s.cards[id]!;
+    const before = ctx.start.cards[id];
+    if (!before || !ctx.start.players[tp].field.includes(id) || c.state !== 'refresh' || c.cores.length <= before.cores.length) continue;
+    if (db.get(c.cardNo).type === 'ultimate' || !isSpiritCard(s, db, id)) continue;
+    if (effectBlocked(s, db, src.cardId, id) || fieldLockSource(s, db, id, 'noExhaust')) continue;
+    c.state = 'exhausted';
+    emitStatic(ctx, src);
+    emit(ctx, { type: 'exhausted', cardId: id });
+    queueExhaustTriggers(ctx, id);
+  }
+  if (s.queue.length > 0 && !s.choice) runQueue(ctx);
+}
+
 function payCoreTax(ctx: Ctx, cardId: string): boolean {
   const { s } = ctx;
   const card = s.cards[cardId]!;
@@ -2141,6 +2282,30 @@ function beginAttack(ctx: Ctx, player: PlayerId, attackerId: string, fa: { attac
     // Q372: จำเบรฟที่รวมร่างอยู่ตอนประกาศโจมตี (เบรฟที่มาทีหลัง = checkLateBraves)
     s.battle.bravesSeen = { [attackerId]: [...s.cards[attackerId]!.braves] };
     const batch = newBatch(ctx);
+    // BS20 ปากมหึมาของเจ้าสมุทร: ผู้โจมตีต้องส่งคอร์ในรีเสิร์ฟ 1 เม็ดลงแทรช เอฟเฟกต์ [เมื่อสปิริตนี้โจมตี] ถึงทำงาน (จ่ายครั้งเดียวได้ทุกอัน Q22503)
+    const effectTax = attackEffectTaxSource(s, ctx.db, attackerId);
+    if (effectTax) {
+      s.battle.attackEffectsOff = true;
+      emitStatic(ctx, effectTax);
+      if (s.players[player].reserve.some((c) => !s.cores[c]?.isSoul)) {
+        enqueue(ctx, {
+          controller: player,
+          sourceId: effectTax.cardId,
+          steps: [
+            {
+              do: 'chooseOne',
+              options: [
+                { label: 'ส่งคอร์ในรีเสิร์ฟ 1 เม็ดลงแทรช: เอฟเฟกต์ [เมื่อสปิริตนี้โจมตี] ทำงาน', steps: [{ do: 'ownReserveToTrash', count: 1 }, { do: 'attackEffectsOn' }] },
+                { label: 'ไม่จ่าย (เอฟเฟกต์เมื่อโจมตีไม่ทำงาน)', steps: [] },
+              ],
+            },
+          ],
+          paidWithSoul: false,
+          trashWhenDone: false,
+          batch,
+        });
+      }
+    }
     queueTriggers(ctx, attackerId, 'attack', batch);
     // Infinite Blade ที่ไม่เสื่อมสภาพเมื่อระบุเป้า: ยังไม่เสื่อมสภาพจนกว่าเอฟเฟกต์นั้นตัดสิน (releaseHeldExhaust ใน effects.ts)
     const held = wasRefresh && !noEx && holdExhaustForBlade(ctx, attackerId);
@@ -2223,6 +2388,8 @@ function resolveBattle(ctx: Ctx): void {
   if (battle.levelUnblock === attacker.owner && blockers.length > 0 && blockers.every((id) => cardLevel(s, db, attacker.id) >= cardLevel(s, db, id))) blockers = [];
   // BS28 โลกจันทราฯ: ไม่เทียบ BP และถือว่าไม่ถูกป้องกัน
   if (battle.asUnblocked) blockers = [];
+  // BS19 กาเบรียลเลน: ผู้ป้องกัน BP ไม่เกิน N ตอนตัดสินผล = ไม่เทียบ BP ถือว่าไม่ถูกป้องกัน (ผู้ป้องกันไม่ฟื้นสภาพ Q4100)
+  if (battle.asUnblockedMaxBp !== undefined && blockers.length > 0 && blockers.every((id) => db.get(s.cards[id]!.cardNo).type !== 'ultimate' && currentBp(s, db, id) <= battle.asUnblockedMaxBp!)) blockers = [];
   // BS29 จักกลิงกาเรียน: เทียบ BP กับผู้ป้องกันคอสต์ตั้งแต่ N = ไม่เทียบ BP ถือว่าไม่ถูกป้องกัน
   if (blockers.length > 0) {
     const src = unblockedVsCostSource(s, db, attacker.id, blockers);
@@ -2478,7 +2645,8 @@ function resolveBattle(ctx: Ctx): void {
     }
     // BS28 บาร์บาริฮอปเปอร์ (ในเทิร์นนี้): ผู้โจมตีทำลายเฉพาะสปิริต/อัลติเมทคู่แข่งจากการเทียบ BP (ตัวเองไม่ถูกทำลาย) = ไลฟ์คู่แข่ง 1 เม็ดลงแทรช
     if (!attackerLoses && destroyedBlockers.length > 0 && inBattle(s, attacker.id) && (s.lifeOnWinCards ?? []).some((r) => r.cardId === attacker.id && r.turn === s.turn)) {
-      enqueue(ctx, { controller: attacker.owner, sourceId: attacker.id, steps: [{ do: 'opponentLifeToReserve', count: 1, to: 'trash' }], paidWithSoul: false, trashWhenDone: false });
+      const toRes = (s.lifeOnWinCards ?? []).some((r) => r.cardId === attacker.id && r.turn === s.turn && r.toReserve);
+      enqueue(ctx, { controller: attacker.owner, sourceId: attacker.id, steps: [{ do: 'opponentLifeToReserve', count: 1, ...(toRes ? {} : { to: 'trash' as const }) }], paidWithSoul: false, trashWhenDone: false });
     }
     // BS29 ดรีมรีเวนจ์: สปิริตที่ฟื้นสภาพด้วยเมจิคนี้ทำลายเฉพาะฝ่ายคู่แข่งด้วยการเทียบ BP (โจมตี/ป้องกัน)
     {
@@ -2629,6 +2797,8 @@ function endBattle(ctx: Ctx): void {
   }
   // BSC06 เทพมารวายุ: ห้ามใช้เมจิคที่มีผลจนจบการต่อสู้นี้
   if (ctx.s.magicBans?.some((b) => b.battle)) ctx.s.magicBans = ctx.s.magicBans.filter((b) => !b.battle);
+  // BS20: Lv +1 ที่มีผลจนจบการต่อสู้นี้
+  if (ctx.s.turnLevelPlus?.some((t) => t.battle)) ctx.s.turnLevelPlus = ctx.s.turnLevelPlus.filter((t) => !t.battle);
   ctx.s.battle = null;
   // BP+ / เจ็มที่มีผล "จนจบช่วงนั้น" ([เมื่อสปิริตนี้โจมตี/ป้องกัน] ที่ไม่บอกระยะเวลา) หมดลง
   for (const c of Object.values(ctx.s.cards)) {
@@ -2789,6 +2959,8 @@ export function applyAction(state: GameState, input: Action, db: CardDatabase): 
     // + trigger ที่จดไว้รอปลุกใน runQueue (รวมร่าง = วิหารบูชาจักรพรรดิเทพ / ทิ้งการ์ดในมือ): action ที่ไม่มีเอฟเฟกต์อื่นในคิว เช่น action brave
     //   นำเบรฟบนสนามมารวมร่าง เดิมไม่เข้า runQueue = trigger หายไป (ผู้เล่นรายงาน 86.9.2)
     if (!ctx.s.choice && !ctx.s.winner && (ctx.s.queue.length > 0 || ctx.s.pendingBursts.length > 0 || handCapPending(ctx) || (ctx.braveds?.length ?? 0) > 0 || (ctx.discards?.size ?? 0) > 0)) runQueue(ctx);
+    selfDepleteGuard(ctx, action);
+    coreGainExhaust(ctx);
     checkBattleParticipants(ctx);
     // ตีระบุ / ราดัน: ไม่มีแฟลชหลังโจมตี ตัวที่ถูกเลือกป้องกันทันที (กติกา 14 ตีระบุ ข้อ 3-4)
     {

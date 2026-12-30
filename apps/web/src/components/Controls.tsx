@@ -35,7 +35,7 @@ import {
   hiddenFrom,
 } from '../store';
 import { useCardSheet } from './CardInspector';
-import { CardFace } from './CardFace';
+import { CardBack, CardFace } from './CardFace';
 import { playOptions } from './Board';
 import { CardInfoButton, FAN_ZONE, fanZoneOf, RevealFan, type FanZone } from './Fx';
 import { burstDeclineIndex, useQuickDecline } from './QuickDecline';
@@ -1713,7 +1713,9 @@ function OrderPanel() {
           {entries.map(({ eff, indices }, k) => {
             const card = state.cards[eff.sourceId]!;
             const def = db.get(card.cardNo);
-            const text = eff.source === null ? '' : effectText(def, eff.source, (def.effects as { text: string }[])[eff.source]?.text ?? '');
+            // การ์ดในมือ/เบิร์สของอีกฝ่าย: เจ้าของเทิร์นเรียงลำดับได้ แต่ไม่เห็นว่าเป็นใบไหน (ผู้เล่นรายงาน 86.16.7: มาจิกโรป)
+            const secret = faceDownToMe(state, eff.sourceId);
+            const text = secret ? t('เอฟเฟกต์จากการ์ดที่ยังไม่เปิดเผย') : eff.source === null ? '' : effectText(def, eff.source, (def.effects as { text: string }[])[eff.source]?.text ?? '');
             const no = seq.indexOf(k);
             return (
               <button
@@ -1721,7 +1723,7 @@ function OrderPanel() {
                 type="button"
                 data-tutorial={`order-${k}`}
                 onClick={() => tap(k)}
-                data-hover={eff.sourceId} onMouseEnter={() => hover(eff.sourceId)}
+                data-hover={secret ? undefined : eff.sourceId} onMouseEnter={() => !secret && hover(eff.sourceId)}
                 onMouseLeave={() => hover(null)}
                 className={`group relative flex w-64 cursor-pointer gap-2 rounded-lg bg-slate-900/90 p-2 text-left ring-2 transition hover:-translate-y-1 ${
                   no >= 0 ? 'ring-amber-300 shadow-[0_0_18px_rgba(252,211,77,0.45)]' : 'ring-fuchsia-400/60 hover:ring-fuchsia-300 hover:shadow-[0_0_20px_rgba(232,121,249,0.5)]'
@@ -1731,11 +1733,11 @@ function OrderPanel() {
                   <span className="absolute -top-3 -left-3 z-10 grid size-8 place-items-center rounded-full bg-amber-300 text-base font-black text-slate-900 shadow-lg ring-2 ring-slate-900">{no + 1}</span>
                 )}
                 <div className="h-24 w-[4.3rem] shrink-0">
-                  <CardFace def={def} size="xs" />
+                  {secret ? <CardBack /> : <CardFace def={def} size="xs" />}
                 </div>
                 <div className="flex min-w-0 flex-col gap-1">
                   <span className="flex items-center gap-1.5">
-                    <span className="truncate text-sm font-bold text-white">{shownName(def)}</span>
+                    <span className="truncate text-sm font-bold text-white">{secret ? t('การ์ดของ{player}', { player: playerLabel(card.owner) }) : shownName(def)}</span>
                     {indices.length > 1 && (
                       <span className="shrink-0 rounded-full bg-amber-400 px-1.5 text-[11px] font-black text-slate-900" title={t('เกิดขึ้น {n} ครั้ง (ผลเหมือนกัน ทำงานต่อกัน)', { n: indices.length })}>
                         ×{indices.length}

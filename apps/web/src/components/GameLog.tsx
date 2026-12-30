@@ -290,10 +290,10 @@ export function buildRows(state: GameState, secret: (owner: PlayerId) => boolean
         add(null, t('วางนอกมือ'), 'info', [e.cardId]);
         break;
       case 'songPlaced':
-        add(null, t('วางเพลงบนฟิลด์'), 'good', [e.cardId]);
+        add(null, e.fieldMagic ? t('วางเมจิคบนฟิลด์') : t('วางเพลงบนฟิลด์'), 'good', [e.cardId]);
         break;
       case 'songRemoved':
-        add(null, e.to === 'hand' ? t('เพลงกลับขึ้นมือ') : t('เพลงลงแทรช'), 'info', [e.cardId]);
+        add(null, e.fieldMagic ? t('เมจิคบนฟิลด์หมดผล ลงแทรช') : e.to === 'hand' ? t('เพลงกลับขึ้นมือ') : t('เพลงลงแทรช'), 'info', [e.cardId]);
         break;
       case 'onStage':
         add(null, e.exhaustedInstead ? t('On Stage (เสื่อมสภาพแทน)') : 'On Stage', 'info', [e.cardId]);

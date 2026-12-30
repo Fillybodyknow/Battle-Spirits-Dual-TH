@@ -379,7 +379,10 @@ function parseCardBlock(block: Line[], autoCardNo: string, errors: string[]): Ca
     const ultimate = braveField.value.includes('สปิริต/อัลติเมท') || ultimateOnly || orUltimateMinCost;
     // "รวมร่างกับสปิริตที่มี Summon Bolt" (BS26 เบรฟอาร์โก)
     const keyword = braveField.value.match(/สปิริตที่มี\s+([A-Za-z][A-Za-z ]*?)\s*,/);
-    if (!minCost && !maxCost && !exactCost && !family && !noEffectText && !keyword) errIn(braveField.line, 'Brave ต้องระบุ "คอสต์ตั้งแต่ N ขึ้นไป" หรือ "สปิริตเผ่า..." หรือ "สปิริตที่ไม่มีข้อความเอฟเฟกต์"');
+    // BS21: "รวมร่างกับสปิริตที่มีเจ็มเขียว" (《合体条件：緑のシンボルを持つ》)
+    const symbolM = braveField.value.match(/สปิริตที่มีเจ็ม(แดง|ม่วง|เขียว|ขาว|เหลือง|ฟ้า)/);
+    const SYMBOL_COLOR = { แดง: 'red', ม่วง: 'purple', เขียว: 'green', ขาว: 'white', เหลือง: 'yellow', ฟ้า: 'blue' } as const;
+    if (!minCost && !maxCost && !exactCost && !family && !noEffectText && !keyword && !symbolM) errIn(braveField.line, 'Brave ต้องระบุ "คอสต์ตั้งแต่ N ขึ้นไป" หรือ "สปิริตเผ่า..." หรือ "สปิริตที่ไม่มีข้อความเอฟเฟกต์"');
     braveCondition = {
       maxSpirits: 1,
       ...(minCost ? { minCost: Number(minCost[1]) } : {}),
@@ -390,6 +393,7 @@ function parseCardBlock(block: Line[], autoCardNo: string, errors: string[]): Ca
       ...(orUltimateMinCost ? { orUltimateMinCost: true } : {}),
       ...(noEffectText ? { noEffectText: true } : {}),
       ...(keyword ? { textIncludes: keyword[1]!.trim() } : {}),
+      ...(symbolM ? { symbol: SYMBOL_COLOR[symbolM[1] as keyof typeof SYMBOL_COLOR] } : {}),
       ...(ultimate ? { ultimate: true } : {}),
       ...(ultimateOnly ? { ultimateOnly: true } : {}),
       ...(bp ? { bp: Number(bp[1]) } : {}),

@@ -1,0 +1,652 @@
+{
+  "BS22-M055": {
+    "th": "มังกรดาวดาบ สตาร์ดัสต์-คาลิเบิร์น",
+    "name": "The Sword Star Dragon Stardust-Caliburn",
+    "effects": [
+      "[Braved] (When Attacking): The \"Brave BP+\" of all opposing Braved Spirits is treated as 0. Then, destroy 1 opposing Spirit with 4000 BP or less."
+    ]
+  },
+  "BS22-C056": {
+    "th": "มังกรเกราะฟัน รูกอปส์",
+    "name": "The Slashing Armor Dragon Rugops",
+    "effects": [
+      "[Braved] (When Attacking): When this Spirit is blocked by a Spirit with only 1 Gem, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS22-C058": {
+    "th": "ซอว์-สเนค",
+    "name": "Saw-Snake",
+    "effects": [
+      "(When this Brave is Summoned): This turn, when cores on an opposing Spirit are sent to the Reserve by the effect of your Spirit/Brave/Nexus/Magic, exhaust that opposing Spirit.",
+      "[Braved] (When Attacking): Send 1 core from an opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BS22-C059": {
+    "th": "ว่าวโอโทกิ",
+    "name": "Otoki Kite",
+    "effects": [
+      "(When this Brave is Summoned): Exhaust 2 opposing Spirits with cost 4 or less. Or, exhaust 1 opposing Braved Spirit."
+    ]
+  },
+  "BS22-U060": {
+    "th": "กระบองเพชรกรรไกร",
+    "name": "Scissor Cactus",
+    "effects": [
+      "[Braved] (When Attacking): When your opponent's Life is reduced by this Spirit's attack, put 1 core from the Void into your Reserve. Rush: <Yellow Gem> (While you have a yellow Gem, the effects below activate) (1 yellow Gem): When your opponent's Life is reduced by this Spirit's attack, put 1 core from the Void onto your Life."
+    ]
+  },
+  "BS22-C061": {
+    "th": "จักรกลราชองครักษ์ ฮอร์นอตหมายเลข 1",
+    "name": "Imperial Guard Machine Hornaut No.1",
+    "effects": [
+      "[Braved] Your hand is unaffected by your opponent's effects."
+    ]
+  },
+  "BS22-M062": {
+    "th": "สมิงระเบิด มานาที-มาโรเดอร์",
+    "name": "The Blast Beast Manatee-Marauder",
+    "effects": [
+      "(When this Brave is Summoned): Return 1 opposing Spirit to the hand. When a Braved Spirit returns to the hand by this effect, its Brave cannot stay on the field."
+    ]
+  },
+  "BS22-U063": {
+    "th": "เพนตันเบรฟ",
+    "name": "Pentan Brave",
+    "effects": [
+      "[Braved] When this Spirit is destroyed by your opponent, you can exhaust 1 of your yellow Spirits to have this Spirit stay on the field exhausted."
+    ]
+  },
+  "BS22-C064": {
+    "th": "สวีตส์ไฟเตอร์",
+    "name": "Sweets Fighter",
+    "effects": [
+      "(When this Brave is Summoned): This turn, 1 opposing Spirit gets BP -4000."
+    ]
+  },
+  "BS22-C065": {
+    "th": "บูล-อาร์มส์",
+    "name": "Bull-Arms",
+    "effects": [
+      "[Braved] (When Attacking/Blocking): While battling an opposing Braved Spirit, this Spirit gets BP +10000."
+    ]
+  },
+  "BS22-U066": {
+    "th": "คอรัล-จากัวร์",
+    "name": "Coral-Jaguar",
+    "effects": [
+      "(When this Brave is Summoned): Destroy 1 opposing Spirit with the lowest cost."
+    ]
+  },
+  "BS22-C073": {
+    "th": "เจเนอเรตไฟร์",
+    "name": "Generate Fire",
+    "effects": [
+      "Destroy all opposing Spirits with 3000 BP or less. After this effect resolves, you can summon 1 Spirit card from your hand, treating 1 cost as already paid for each Spirit destroyed by this effect.",
+      "This turn, 1 Spirit gets BP +3000."
+    ]
+  },
+  "BS22-U074": {
+    "th": "เฟลมดิแซสเตอร์",
+    "name": "Flame Disaster",
+    "effects": [
+      "Destroy 2 opposing Spirits with 5000 BP or less. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Your opponent exhausts 2 of their Spirits."
+    ]
+  },
+  "BS22-R075": {
+    "th": "โซลริปเปอร์",
+    "name": "Soul Ripper",
+    "effects": [
+      "You can destroy 1 Brave of an opposing Braved Spirit to draw 1 card. Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (1 blue Gem): Destroy 1 opposing Spirit with cost 4 or less."
+    ]
+  },
+  "BS22-C076": {
+    "th": "ทริปเปิลเดดลี่",
+    "name": "Triple Deadly",
+    "effects": [
+      "You can send all cores from 3 of your Spirits to your Reserve to have your opponent send all cores from 3 of their Spirits to their Reserve."
+    ]
+  },
+  "BS22-C077": {
+    "th": "ไชนิ่งแชโดว์",
+    "name": "Shining Shadow",
+    "effects": [
+      "Exhaust 1 opposing Spirit. After this effect resolves, when you have [The Light Fang Phoenix Rekkumaru], activate the Bunshin: 2 of 1 of your [The Light Fang Phoenix Rekkumaru]."
+    ]
+  },
+  "BS22-C078": {
+    "th": "ไบน์ดิ้งแบรนช์",
+    "name": "Binding Branch",
+    "effects": [
+      "Exhaust any number of opposing Spirits with a total cost of 8 or less. Rush: <Yellow Gem> (While you have a yellow Gem, the effects below activate) (1 yellow Gem): Target 1 opposing Braved Spirit. This turn, the targeted Braved Spirit cannot attack/block."
+    ]
+  },
+  "BS22-U079": {
+    "th": "คริสตัลฟิลด์",
+    "name": "Crystal Field",
+    "effects": [
+      "Your hand is unaffected by your opponent's effects, and the cores on your Spirits cannot be reduced to 0 by your opponent. This Magic card stays on your field until your Life is reduced by an opposing Spirit's attack, and its effect continues during that time. When this effect is negated, this card is discarded.",
+      "This turn, 1 Spirit gets BP +2000."
+    ]
+  },
+  "BS22-R080": {
+    "th": "เฟสเชนจ์",
+    "name": "Phase Change",
+    "effects": [
+      "This turn, your Life cannot be reduced to 0 by the effects of opposing Spirits or the attacks of opposing Spirits with cost 4 or more. Rush: <Purple Gem> (While you have a purple Gem, the effects below activate) (1 purple Gem): You can summon 1 Spirit card with cost 8 or more from your trash."
+    ]
+  },
+  "BS22-U081": {
+    "th": "ดรีมมิ่งบัตเตอร์ฟลาย",
+    "name": "Dreaming Butterfly",
+    "effects": [
+      "Your opponent chooses 1 of the effects below. Then, that effect activates. (Once per turn) \"Refresh all your purple/yellow Spirits\" \"This turn, all opposing Spirits cannot attack\""
+    ]
+  },
+  "BS22-R082": {
+    "th": "ไลฟ์เรโวลูชัน",
+    "name": "Life Revolution",
+    "effects": [
+      "Put 1 core from the Void onto your Life. (Once per turn) Rush: <Red Gem> (While you have a red Gem, the effects below activate) (1 red Gem): Destroy any number of opposing Spirits with a total BP of 5000 or less.",
+      "This turn, 1 Spirit gets BP +3000."
+    ]
+  },
+  "BS22-R083": {
+    "th": "อะบิสเบรก",
+    "name": "Abyss Break",
+    "effects": [
+      "Destroy 1 opposing Spirit with cost 4 or less. This effect cannot be used in the Main Step. Rush: <White Gem> (While you have a white Gem, the effects below activate) (1 white Gem): Discard 1 opposing Burst."
+    ]
+  },
+  "BS22-C084": {
+    "th": "เรโซลูชัน",
+    "name": "Resolution",
+    "effects": [
+      "You can destroy 1 of your Spirits that is not Braved to destroy 1 opposing Spirit with cost equal to or less than that Spirit."
+    ]
+  },
+  "BS22-C067": {
+    "th": "เทือกเขาดาบศักดิ์สิทธิ์",
+    "name": "The Holy Sword Mountain Range",
+    "effects": [
+      "[Your Attack Step]: All your Braved Spirits that are Braved with a [Saber] Brave get BP +3000.",
+      "[Your Attack Step]: Each time any of your Braved Spirits with cost 13 or more are targeted by the effect of an opposing Spirit/Magic, you can discard 1 card from your hand to have them be unaffected by that effect."
+    ]
+  },
+  "BS22-C068": {
+    "th": "สุสานหมื่นมาร",
+    "name": "The Mausoleum of Myriad Demons",
+    "effects": [
+      "(When this Nexus is Deployed): Separate all Braves that are not [Saber] from Braved Spirits. However, the owner moves the cores when separating.",
+      "All Spirits with cost 4/6/7 cannot Brave."
+    ]
+  },
+  "BS22-C069": {
+    "th": "หมู่บ้านนินจาเขี้ยวแสง",
+    "name": "The Hidden Village of Light Fangs",
+    "effects": [
+      "[Either Attack Step]: All your [Bird Talon] Spirits and all your Bunshin Spirits get BP +2000.",
+      "[Either Attack Step]: While you have a Bunshin Spirit, all your [Bird Talon] Spirits are unaffected by the effects of opposing Spirits/Nexuses."
+    ]
+  },
+  "BS22-C071": {
+    "th": "สวนกุหลาบย้อมชาด",
+    "name": "The Vermilion-Dyed Rose Garden",
+    "effects": [
+      "[Your Attack Step]: When your Life increases, draw 1 card.",
+      "[Your Main Step]: All reduction symbols of all red Spirit cards/Brave cards in your hand are also treated as yellow."
+    ]
+  },
+  "BS22-U072": {
+    "th": "จักรวรรดิสมุทรแอตไลอา",
+    "name": "The Atlaia Sea Empire",
+    "effects": [
+      "[Either Main Step]: When either player summons a Spirit card/Brave card with cost 0/3/4, they must pay 1 additional cost.",
+      "[Opponent's Main Step]: When your opponent summons a Spirit card/Brave card with cost 6/7, they must pay 3 additional cost."
+    ]
+  },
+  "BS22-C001": {
+    "th": "พิสโตจาซอรัส",
+    "name": "Pistojasaurus",
+    "effects": []
+  },
+  "BS22-C002": {
+    "th": "อัลฟาร์ตาเซราทอปส์",
+    "name": "Alfartaceratops",
+    "effects": [
+      "Rage (When Attacking): Your opponent must block with a Spirit if able. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): For each of your [Earth Dragon] Spirits, this Spirit gets BP +1000."
+    ]
+  },
+  "BS22-R003": {
+    "th": "โพรเฟต-ดราก้อน",
+    "name": "Prophet-Dragon",
+    "effects": [
+      "(When Summoned): You can put any number of Spirit cards with cost 8 or more from your hand in your Removed Zone face-up to draw 1 card for each card put face-up. Until the end of the game, Spirit cards put face-up this way can be used as if they were in your hand."
+    ]
+  },
+  "BS22-C004": {
+    "th": "โคปิชเทอรัส",
+    "name": "Kopishpterus",
+    "effects": [
+      "[Your Main Step]: When one of your yellow Spirits is summoned, destroy 1 opposing Spirit with 3000 BP or less."
+    ]
+  },
+  "BS22-C005": {
+    "th": "โฟตอน-ดราก้อน",
+    "name": "Photon-Dragon",
+    "effects": [
+      "(When Attacking/Blocking): Destroy 1 opposing Spirit with 3000 BP or less."
+    ]
+  },
+  "BS22-U006": {
+    "th": "มังกรดาบดำ เร็กซ์บีต-ซอเรอร์",
+    "name": "The Black Sword Dragon Rexbeat-Saurer",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit with Charge.",
+      "[Braved] (When Attacking): Draw 1 card. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS22-U007": {
+    "th": "มังกรเกราะ เอ็ดมอนโต-ซอร์ด",
+    "name": "The Armored Dragon Edmonto-Sword",
+    "effects": [
+      "(When Attacking): For each of your [Earth Dragon] Spirits, destroy 1 opposing Spirit with 4000 BP or less. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Put 1 core from the Void onto one of your Spirits."
+    ]
+  },
+  "BS22-C008": {
+    "th": "เกรทแอตแทรกเตอร์-ดราก้อน",
+    "name": "Great Attractor-Dragon",
+    "effects": [
+      "(When Summoned): Destroy 3 opposing Spirits with 5000 BP or less."
+    ]
+  },
+  "BS22-M009": {
+    "th": "ดาวดาบ เมสไซอาห์-ดราก้อน",
+    "name": "The Sword Star Messiah-Dragon",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Spirit with 7000 BP or less.",
+      "[Braved] (When Attacking): When a \"(When Attacking)\" effect of this Spirit's Brave activates, after that effect resolves, you can activate that same effect 1 more time."
+    ]
+  },
+  "BS22-C011": {
+    "th": "จอมเวทนรก ชาคุส",
+    "name": "Netherworld Sorcerer Shax",
+    "effects": [
+      "(When Destroyed): Destroy 1 exhausted opposing Braved Spirit with cost 12 or less."
+    ]
+  },
+  "BS22-U012": {
+    "th": "มารโครงกระดูก อิมป์",
+    "name": "Skeleton Fiend Imp",
+    "effects": [
+      "Neither player's deck can be discarded.",
+      "[Either Main Step]: When either player would summon a Spirit card with cost 4/6/7, they cannot summon it unless they send 1 core from their Reserve to the Void."
+    ]
+  },
+  "BS22-C013": {
+    "th": "เซกุโร-สเนค",
+    "name": "Seguro-Snake",
+    "effects": []
+  },
+  "BS22-U014": {
+    "th": "นักมายากล ฮาคุจะ",
+    "name": "The Magician Hakuja",
+    "effects": [
+      "Neither player's deck can be discarded.",
+      "When either player gains cores from the Void by the effect of a green Spirit, send all of the gained cores to the Void. Also, send all cores on the Spirit that used that effect to the Void.",
+      "Charge: Your [Core Removal Effects] send +1 core to the Reserve."
+    ]
+  },
+  "BS22-C015": {
+    "th": "มัมมี่-แฟนท์",
+    "name": "Mummy-Phant",
+    "effects": [
+      "(When Summoned): Draw 1 card. Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (1 blue Gem): Look at 1 opposing Burst, and if its Burst condition is \"After your Life is reduced\", your opponent cannot activate Bursts this turn."
+    ]
+  },
+  "BS22-M016": {
+    "th": "ผู้ใช้ดาบมาร พริสซิลลา",
+    "name": "Demon Sword Wielder Priscilla",
+    "effects": [
+      "(When Summoned): Draw 1 card.",
+      "All Spirits with a \"(When Summoned)\" effect cannot return from the field to the hand/deck.",
+      "[Braved] (When Attacking): Destroy 1 exhausted opposing Spirit. When a Braved Spirit is destroyed by this effect, its Brave cannot stay on the field."
+    ]
+  },
+  "BS22-C017": {
+    "th": "โบน-แบร์",
+    "name": "Bone-Bear",
+    "effects": [
+      "(When Attacking): Send 1 core from an opposing Spirit to your opponent's trash. Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (1 blue Gem): Look at 1 opposing Burst, and if it is a Spirit card, discard it."
+    ]
+  },
+  "BS22-R018": {
+    "th": "จอมมาร บาลอร์",
+    "name": "The Demon King Balor",
+    "effects": [
+      "(When Summoned): Separate the Braves from all Braved Spirits with cost 13 or less. However, the owner moves the cores when separating.",
+      "All Spirits with cost 7 or less cannot Brave.",
+      "(When Attacking): You can destroy 1 exhausted opposing Spirit to draw 2 cards."
+    ]
+  },
+  "BS22-C019": {
+    "th": "เกะนิน-สุซุเมะ",
+    "name": "Genin-Suzume",
+    "effects": [
+      "(When Destroyed): Your opponent exhausts 2 of their Spirits."
+    ]
+  },
+  "BS22-C020": {
+    "th": "อาไรโกยะ",
+    "name": "Araigoya",
+    "effects": [
+      "The cores on all your Spirits with cost 5 or less cannot be sent to the Reserve by your opponent.",
+      "(When Destroyed): Put 1 core from the Void into your Reserve."
+    ]
+  },
+  "BS22-C021": {
+    "th": "จูนิน-สึบาเมะ",
+    "name": "Chunin-Tsubame",
+    "effects": [
+      "Your opponent cannot remove cores from this Spirit.",
+      "Charge: Your [Effects that Exhaust Opposing Spirits]: The number of Spirits exhausted +1."
+    ]
+  },
+  "BS22-C022": {
+    "th": "คาบุโตะเซมิ",
+    "name": "Kabutozemi",
+    "effects": []
+  },
+  "BS22-R023": {
+    "th": "เมกะ-นิวเรอร์",
+    "name": "Mega-Neurer",
+    "effects": [
+      "Flash Quick: This Spirit card in your hand can be summoned using only cores from your Reserve to pay its summon cost and set its LV.",
+      "(When Summoned): Put 1 core from the Void onto one of your red/white Spirits."
+    ]
+  },
+  "BS22-U024": {
+    "th": "โจนิน-ทอมบิ",
+    "name": "Jonin-Tonbi",
+    "effects": [
+      "Charge: Your [Effects that Exhaust Opposing Spirits]: The number of Spirits exhausted +1.",
+      "Bunshin: 1 (When Destroyed by the Opponent): You can place up to 1 card from the top of your deck face-down on your field, and place 1 or more cores from your Reserve on that card to have that card become, until the end of the game, a green Bunshin Spirit with \"Cost 0 / [Bunshin] family / LV1 1 core / BP 3000 / (Green Gem)\". (Bunshin Spirits cannot be Braved, and are discarded when they would return to your hand or deck.)"
+    ]
+  },
+  "BS22-M025": {
+    "th": "ผู้ใช้ดาบวายุ มุรามาสะ",
+    "name": "Wind Sword Wielder Muramasa",
+    "effects": [
+      "Charge: Your [Effects that Exhaust Opposing Spirits]: The number of Spirits exhausted +1.",
+      "[Braved] [Your Attack Step]: When one of your [Bird Talon] Spirits destroys only opposing Spirits by BP comparison, send 1 core from your opponent's Life to their Reserve."
+    ]
+  },
+  "BS22-C026": {
+    "th": "โกสต์-แมนทิส",
+    "name": "Ghost-Mantis",
+    "effects": [
+      "(When Attacking): When your opponent's Life is reduced by this Spirit's attack, exhaust any number of opposing Spirits with a total cost of 8 or less. Rush: <Yellow Gem> (While you have a yellow Gem, the effects below activate) (1 yellow Gem): When your opponent's Life is reduced by this Spirit's attack, put 1 core from the Void onto your Life."
+    ]
+  },
+  "BS22-U027": {
+    "th": "วิหคเจ้าน้อย ซอนสะฮอว์ก",
+    "name": "The Little Conqueror Bird Sonsahawk",
+    "effects": [
+      "(When Summoned): Exhaust 2 opposing Spirits with cost 12 or less. For each Spirit exhausted by this effect, put 1 core from the Void onto this Spirit.",
+      "(When Attacking/Blocking): Exhaust 1 opposing Braved Spirit."
+    ]
+  },
+  "BS22-U028": {
+    "th": "คาลิบาเรอร์",
+    "name": "Caliburrer",
+    "effects": [
+      "This Spirit cannot attack.",
+      "This Spirit is unaffected by the effects of opposing Spirits."
+    ]
+  },
+  "BS22-C029": {
+    "th": "ดาร์ก-โดเบล",
+    "name": "Dark-Dober",
+    "effects": [
+      "(When Blocking): Return 1 opposing Spirit with Charge to the hand."
+    ]
+  },
+  "BS22-C030": {
+    "th": "เต่าแก้วใส มาตามาตะ",
+    "name": "The Clear Turtle Matamata",
+    "effects": [
+      "Heavy Shield: Purple — This Spirit is unaffected by opposing purple Spirit/Brave/Nexus/Magic effects.",
+      "All your [Composite] Spirits gain \"Heavy Shield: Purple\"."
+    ]
+  },
+  "BS22-R031": {
+    "th": "มังกรคริสตัล ซิลลิมาไนต์",
+    "name": "The Crystal Dragon Sillimanite",
+    "effects": [
+      "Each turn, either player's Life can only be reduced by up to 1 by each Spirit with 2 or more Gems.",
+      "Heavy Shield: Red/Green/White — This Spirit is unaffected by opposing red/green/white Spirit/Brave/Nexus/Magic effects.",
+      "All your Spirits that are not Braved gain \"Heavy Shield: Red/Green/White\"."
+    ]
+  },
+  "BS22-C032": {
+    "th": "จักรกลราชองครักษ์ มาริเนอร์หมายเลข 2",
+    "name": "Imperial Guard Machine Mariner No.2",
+    "effects": []
+  },
+  "BS22-M033": {
+    "th": "จาโค-แคท",
+    "name": "Jakou-Cat",
+    "effects": [
+      "(When Summoned): Return 1 opposing Spirit to the hand. Rush: <Purple Gem> (While you have a purple Gem, the effects below activate) (1 purple Gem): Draw 1 card.",
+      "Your hand is unaffected by your opponent's effects."
+    ]
+  },
+  "BS22-R034": {
+    "th": "เทพจักรกลยุทธวิธี โคนัน-บาวล์",
+    "name": "The Tactical Machine God Conan-Bowl",
+    "effects": [
+      "Heavy Shield: Purple/Green/White — This Spirit is unaffected by opposing purple/green/white Spirit/Brave/Nexus/Magic effects.",
+      "[Opponent's Attack Step]: When an opposing Spirit attacks, refresh 1 of your [Weapon] Spirits.",
+      "(When Blocking): You can return 1 Brave of the attacking opposing Braved Spirit to the hand."
+    ]
+  },
+  "BS22-C035": {
+    "th": "ดาร์ก-ไบซัน",
+    "name": "Dark-Bison",
+    "effects": [
+      "(When Blocking): This Spirit gets BP +4000. Rush: <Purple Gem> (While you have a purple Gem, the effects below activate) (1 purple Gem): Destroy 1 exhausted opposing Spirit with cost 5 or less.",
+      "Heavy Shield: Red/Green/White — This Spirit is unaffected by opposing red/green/white Spirit/Brave/Nexus/Magic effects."
+    ]
+  },
+  "BS22-U036": {
+    "th": "ผู้ใช้ดาบน้ำแข็ง มอร์ริแกน",
+    "name": "Ice Sword Wielder Morrigan",
+    "effects": [
+      "[Opponent's Attack Step]: This Spirit can block even while exhausted.",
+      "(When Blocking): When blocking an opposing Braved Spirit, this Spirit gets BP +8000.",
+      "[Braved] (When Attacking): When your opponent has a Burst set, this Spirit cannot be blocked this battle."
+    ]
+  },
+  "BS22-C037": {
+    "th": "คามาวีเซล",
+    "name": "Kamaweasel",
+    "effects": []
+  },
+  "BS22-C038": {
+    "th": "โรลไมไม",
+    "name": "Roll-Maimai",
+    "effects": [
+      "When one of your green Spirits is destroyed by your opponent, you can put 1 core from the destroyed Spirit onto your Life."
+    ]
+  },
+  "BS22-C039": {
+    "th": "สัตว์ร้าย เทาเที่ย",
+    "name": "Vicious Beast Taotie",
+    "effects": [
+      "(When Destroyed): Refresh 2 of your [Illusion Beast] Spirits. Rush: <Red Gem> (While you have a red Gem, the effects below activate) (1 red Gem): Destroy 1 opposing Spirit with 4000 BP or less."
+    ]
+  },
+  "BS22-C040": {
+    "th": "ผู้เฝ้าสมบัติ ซลาโทร็อก",
+    "name": "Treasure Keeper Zlatorog",
+    "effects": [
+      "[Opponent's Attack Step]: Opposing Spirits with cost 3/4 cannot attack.",
+      "[Opponent's Attack Step]: Opposing Spirits with cost 7/8 cannot attack."
+    ]
+  },
+  "BS22-U041": {
+    "th": "อัลมิราจ",
+    "name": "Almiraj",
+    "effects": [
+      "Holy Life (When Attacking): When your opponent's Life is reduced by this Spirit's attack, put 1 core from the Void onto your Life.",
+      "When any of your Spirits with Holy Life are destroyed by your opponent's effects, they stay on the field exhausted."
+    ]
+  },
+  "BS22-M042": {
+    "th": "ฮาร์ปี้เกิร์ล",
+    "name": "Harpy Girl",
+    "effects": [
+      "Holy Life (When Attacking): When your opponent's Life is reduced by this Spirit's attack, put 1 core from the Void onto your Life.",
+      "(When Attacking): This Spirit cannot be blocked by opposing LV2/LV3 Spirits. Rush: <Red Gem> (While you have a red Gem, the effects below activate) (1 red Gem): Destroy 1 opposing Spirit with 3000 BP or less."
+    ]
+  },
+  "BS22-C043": {
+    "th": "เทวดาศักดิ์สิทธิ์ เอตัวล์",
+    "name": "Holy Angel Etoile",
+    "effects": [
+      "[Opponent's Attack Step]: When one of your yellow Spirits blocks a refreshed opposing Spirit, destroy that opposing Spirit.",
+      "(When Attacking): This turn, 1 opposing Spirit gets BP -3000."
+    ]
+  },
+  "BS22-R044": {
+    "th": "ผู้ใช้ดาบสวรรค์ คีรีเอล",
+    "name": "Heaven Sword Wielder Kyriel",
+    "effects": [
+      "[Your Attack Step]: When one of your [Divine Spirit] Spirits compares BP, compare LV instead of BP, and the Spirit with the lower LV is destroyed. When the LVs are the same, both Spirits are destroyed.",
+      "Charge: Your [BP- Effects] get an additional -1000.",
+      "[Braved] (When Attacking/Blocking): When this Spirit destroys an opposing Spirit, draw 1 card."
+    ]
+  },
+  "BS22-C045": {
+    "th": "แม่มดแห่งกาลอวกาศ แกรนดิส",
+    "name": "The Space-Time Witch Grandis",
+    "effects": [
+      "(When Summoned): You can activate 1 \"(When Summoned)\" effect of a Spirit card other than [The Space-Time Witch Grandis] in your trash as this Spirit's effect."
+    ]
+  },
+  "BS22-C046": {
+    "th": "คนขายยา คาร์ซา",
+    "name": "Medicine Seller Kasa",
+    "effects": []
+  },
+  "BS22-C047": {
+    "th": "อะทรัค-นาชา",
+    "name": "Atlach-Nacha",
+    "effects": [
+      "[Your Turn]: All your [Undead] Spirits are treated as 1 LV higher."
+    ]
+  },
+  "BS22-C048": {
+    "th": "ยักษ์เลือดร้อน ดีน",
+    "name": "Hot-Blooded Giant Dean",
+    "effects": [
+      "[Opponent's Attack Step]: When an opposing Spirit attacks, discard 1 card from the top of your opponent's deck. If that card is a Spirit card, this Spirit refreshes."
+    ]
+  },
+  "BS22-U049": {
+    "th": "เจ้าชายสมุทร ไอออน",
+    "name": "The Sea Prince Ion",
+    "effects": [
+      "(When Summoned): You can reveal 1 Spirit card/Brave card from your hand to your opponent to destroy 1 opposing Spirit with the same cost as that card.",
+      "The effects of all Spirits with cost 6/7 other than [The Sea Prince Ion] do not activate."
+    ]
+  },
+  "BS22-M050": {
+    "th": "จักรพรรดิสมุทร ไอแวน",
+    "name": "The Sea Emperor Ivan",
+    "effects": [
+      "All Braves of both players' Braved Spirits are treated as cost 0.",
+      "(When Attacking/Blocking): Destroy 1 opposing Spirit with cost 3/4.",
+      "[Either Attack Step]: All Spirits with cost 6/7 cannot attack/block."
+    ]
+  },
+  "BS22-C051": {
+    "th": "พูมาอูรอส",
+    "name": "Pumauros",
+    "effects": [
+      "(When Summoned): Destroy all opposing Spirits with cost 4. Rush: <White Gem> (While you have a white Gem, the effects below activate) (1 white Gem): Return 1 opposing Spirit to the hand."
+    ]
+  },
+  "BS22-R052": {
+    "th": "ผู้ใช้ดาบโบราณ ไทกริส",
+    "name": "Ancient Sword Wielder Tigris",
+    "effects": [
+      "[Your Attack Step]: All your Spirits with cost 5 get BP +4000.",
+      "[Braved] (When Attacking): Destroy 1 opposing Spirit with a Burst effect. Rush: <Green/White Gem> (While you have a green/white Gem, the effects below of the same color activate) (1 green Gem): Your opponent cannot activate Bursts. (1 white Gem): You can declare 1 Nexus color. Return all opposing Nexuses of the declared color to the hand."
+    ]
+  },
+  "BS22-C053": {
+    "th": "ขุนพลหายนะ นากูเรียส",
+    "name": "The Calamity General Nagurias",
+    "effects": [
+      "Charge: Your [Effects that Discard from the Opposing Deck]: The number of cards discarded +1."
+    ]
+  },
+  "BS22-R054": {
+    "th": "อิมพีเรียล-ไฮดรา",
+    "name": "Imperial-Hydra",
+    "effects": [
+      "(When Summoned): All Braves of both players' Braved Spirits are treated as cost 0, and declare 1 cost among 4/6/7. Destroy all Spirits with the declared cost. The effects of Spirits destroyed by this effect do not activate.",
+      "[Your Attack Step]: When one of your [Warrior Spirit]/[Sea Lord] Spirits attacks, look at 1 opposing Burst, and if it is a card with cost 6 or more, discard it."
+    ]
+  },
+  "BS22-X01": {
+    "th": "ราชาแห่งบรรพกาล กิกาโน-เร็กซ์",
+    "name": "The Primeval King Gigano-Rex",
+    "effects": [
+      "Rage (When Attacking): Your opponent must block with a Spirit if able. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Once per turn, refresh all your [Earth Dragon] Spirits.",
+      "(When Attacking): For each of your [Earth Dragon] Spirits, this Spirit gets BP +5000."
+    ]
+  },
+  "BS22-X02": {
+    "th": "สามผู้ยิ่งใหญ่แห่งยมโลก ซานเด-มิลเลียน",
+    "name": "The Netherworld Triumvirate Zande-Million",
+    "effects": [
+      "[Your Attack Step]: When one of your [Undead] Spirits attacks, your opponent cannot block unless they destroy 1 of their Spirits.",
+      "[Your Attack Step]: When one of your [Undead] Spirits is destroyed by your opponent, you can summon 1 Spirit card from your trash with a lower cost than the destroyed Spirit without paying its cost. However, its (When Summoned) effects do not activate."
+    ]
+  },
+  "BS22-X03": {
+    "th": "หงส์เขี้ยวแสง เร็กคูมารุ",
+    "name": "The Light Fang Phoenix Rekkumaru",
+    "effects": [
+      "Bunshin: 2 (When Summoned): You can place up to 2 cards from the top of your deck face-down on your field, and place 1 or more cores from your Reserve on those cards to have those cards become, until the end of the game, green Bunshin Spirits with \"Cost 0 / [Bunshin] family / LV1 1 core / BP 3000 / (Green Gem)\". (Bunshin Spirits cannot be Braved, and are discarded when they would return to your hand or deck.)",
+      "Charge: Your [Effects that Exhaust Opposing Spirits]: The number of Spirits exhausted +1.",
+      "(When Attacking): Exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS22-X04": {
+    "th": "สมิงจักรกลจักรพรรดิดำ ดาร์กเนส-กริฟฟอน",
+    "name": "The Black Emperor Mech Beast Darkness-Griffon",
+    "effects": [
+      "(When Summoned): Return up to 2 opposing Spirits to the hand. Rush: <Purple Gem> (While you have a purple Gem, the effects below activate) (1 purple Gem): Draw 2 cards.",
+      "[Braved] (When Attacking/Blocking): Once per turn, this Spirit refreshes. Rush: <Purple Gem> (While you have a purple Gem, the effects below activate) (1 purple Gem): Send 2 cores from an opposing Spirit to your opponent's trash."
+    ]
+  },
+  "BS22-X05": {
+    "th": "สัตว์เทพร้าย เคออส-เพกาซารอส",
+    "name": "The Vicious God Beast Chaos-Pegasauros",
+    "effects": [
+      "[Your Attack Step]: Instead of increasing your Life by Holy Life, you can send 1 core from your opponent's Life to their trash.",
+      "Holy Life (When Attacking): When your opponent's Life is reduced by this Spirit's attack, put 1 core from the Void onto your Life. Rush: <Red Gem> (While you have a red Gem, the effects below activate) (1 red Gem): Return 1 Spirit card from your trash to your hand."
+    ]
+  },
+  "BS22-X06": {
+    "th": "มหาเทพจักรพรรดิสมุทร ดูแรนซัม",
+    "name": "The Sea Emperor Giant God Duranzam",
+    "effects": [
+      "Great Crush (When Attacking): Discard 5 cards from the top of your opponent's deck for each LV of this Spirit, and when a card with a Burst effect is discarded, destroy 1 opposing Spirit.",
+      "All your [Warrior Spirit] Spirits get BP +5000.",
+      "All your [Warrior Spirit] Spirits with cost 5 or more that are not Braved gain Great Crush."
+    ]
+  }
+}

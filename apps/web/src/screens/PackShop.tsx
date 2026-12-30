@@ -64,7 +64,8 @@ type DeckItem = { id: string; title: string; kind: 'starter' | 'box'; entries: {
 function structureDecks(): DeckItem[] {
   const out: DeckItem[] = Object.entries(STARTER_DECKS).map(([id, d]) => ({ id, title: d.label, kind: 'starter', entries: d.entries.map((e) => ({ cardNo: e.cardNo, count: e.count })) }));
   // กล่อง SD อื่น: เด็ค 40 ใบที่จัดให้ (ใหม่ล่าสุดก่อน) · Starter Deck 01–04 ต่อท้าย
-  const boxes: DeckItem[] = [...STRUCTURE_DECKS].sort((a, b) => Number(b.id.slice(2)) - Number(a.id.slice(2))).map((d) => ({ id: d.id, title: d.title, kind: 'box', entries: d.entries }));
+  // กล่องที่การ์ดยังไม่เปิดให้เล่น (HIDDEN_SETS: ไม่อยู่ใน db ของเว็บจริง) = ไม่แสดง
+  const boxes: DeckItem[] = STRUCTURE_DECKS.filter((d) => d.entries.every((e) => db.find(e.cardNo))).sort((a, b) => Number(b.id.slice(2)) - Number(a.id.slice(2))).map((d) => ({ id: d.id, title: d.title, kind: 'box', entries: d.entries }));
   return [...boxes, ...out.reverse()];
 }
 

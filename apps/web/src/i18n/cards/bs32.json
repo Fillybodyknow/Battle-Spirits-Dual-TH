@@ -1,0 +1,664 @@
+{
+  "BS20-C055": {
+    "th": "ทีล็อก-เคฟาเล",
+    "name": "Tylock-Kephale",
+    "effects": [
+      "[Braved] (When Attacking): This Spirit gets BP +4000."
+    ]
+  },
+  "BS20-R056": {
+    "th": "ฮอตจูปิเตอร์ ดราก้อน",
+    "name": "Hot-Jupiter-Dragon",
+    "effects": [
+      "(When this Brave is Summoned): Destroy any number of opposing Spirits with total BP 5000 or less.",
+      "[Braved] (When Attacking): Draw 1 card."
+    ]
+  },
+  "BS20-C057": {
+    "th": "สเนคเคิร์ส",
+    "name": "Snakers",
+    "effects": [
+      "[Braved] (When Attacking): Send 1 core from an opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BS20-U058": {
+    "th": "สกัลเพลน",
+    "name": "Skull-Plane",
+    "effects": [
+      "[Braved] (When Attacking): Send cores from 1 opposing Spirit to your opponent's Reserve until only 1 core remains on it. Rush: <Red Gem> (While you have a red Gem, the effects below activate) (1 red Gem): You can target 1 opposing Spirit and attack it."
+    ]
+  },
+  "BS20-R059": {
+    "th": "ซูซูคินเค",
+    "name": "Susukinkei",
+    "effects": [
+      "[Braved] (When Attacking): Once per turn, you can send 3 cores from your Reserve to your trash to refresh this Spirit."
+    ]
+  },
+  "BS20-C060": {
+    "th": "คาราคุริบัตตะ",
+    "name": "Karakuri-Batta",
+    "effects": [
+      "[Braved] [Your End Step]: This Spirit refreshes."
+    ]
+  },
+  "BS20-R061": {
+    "th": "จักรกลราชองครักษ์ เมสเซนเจอร์",
+    "name": "Imperial Guard Machine Messenger",
+    "effects": [
+      "[Braved] (When Attacking): Once per turn, refresh 1 of your Spirits with cost lower than this Spirit's cost."
+    ]
+  },
+  "BS20-C062": {
+    "th": "คาตาพาซีล",
+    "name": "Catapaseal",
+    "effects": [
+      "(When this Brave is Summoned): Return 1 opposing Spirit to the hand. Rush: <Yellow Gem> (While you have a yellow Gem, the effects below activate) (1 yellow Gem): This turn, 1 opposing Spirit gets BP -3000."
+    ]
+  },
+  "BS20-C063": {
+    "th": "อาแวงเคิล",
+    "name": "Afancle",
+    "effects": [
+      "[Braved] (When Attacking): This Spirit cannot be blocked by opposing LV1 Spirits. Rush: <Purple Gem> (While you have a purple Gem, the effects below activate) (1 purple Gem): Send 1 core from your opponent's field to their Reserve."
+    ]
+  },
+  "BS20-U064": {
+    "th": "แองเจิลเอ้ก",
+    "name": "Angel Egg",
+    "effects": [
+      "(When this Brave is Summoned): You can summon 1 yellow Spirit card with Charge from your hand without paying its cost."
+    ]
+  },
+  "BS20-C065": {
+    "th": "ไซโคล-อาร์มส์",
+    "name": "Cyclo-Arms",
+    "effects": [
+      "[Braved] (When Destroyed): You can destroy 1 of your Nexuses to have this Spirit stay on the field exhausted."
+    ]
+  },
+  "BS20-R066": {
+    "th": "โคโนฮะกานิน",
+    "name": "Konoha-Ganin",
+    "effects": [
+      "[Braved] (When Attacking): This Spirit is treated as being 1 LV higher. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Put 1 core from the Void onto one of your Spirits."
+    ]
+  },
+  "BS20-U073": {
+    "th": "พาวเวอร์บูสต์",
+    "name": "Power Boost",
+    "effects": [
+      "This turn, 1 of your Spirits gets BP +3000. Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (1 blue Gem): You can destroy 1 of your Nexuses to refresh 1 of your Spirits."
+    ]
+  },
+  "BS20-C074": {
+    "th": "ไชนิ่งเฟลม",
+    "name": "Shining Flame",
+    "effects": [
+      "Destroy 1 opposing Spirit with 10000 BP or less."
+    ]
+  },
+  "BS20-R075": {
+    "th": "สไปรัลเวน",
+    "name": "Spiral Vein",
+    "effects": [
+      "This turn, all your Spirits with cost 4 or more are treated as colorless. Rush: <Red Gem> (While you have a red Gem, the effects below activate) (1 red Gem): Destroy 1 opposing Nexus.",
+      "This turn, 1 Spirit gets BP +2000."
+    ]
+  },
+  "BS20-C076": {
+    "th": "เดธอะคอมพานี",
+    "name": "Death Accompany",
+    "effects": [
+      "This turn, when one of your Spirits is destroyed by your opponent, send 2 cores from opposing Spirits to your opponent's Reserve.",
+      "This turn, 1 Spirit gets BP +3000."
+    ]
+  },
+  "BS20-C077": {
+    "th": "วินด์เพรสเชอร์",
+    "name": "Wind Pressure",
+    "effects": [
+      "This turn, all your [Bird Talon] Spirits get BP +2000.",
+      "Exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS20-U078": {
+    "th": "แอบซอร์บพาวเวอร์",
+    "name": "Absorb Power",
+    "effects": [
+      "Target 1 of your Spirits. This turn, when that Spirit destroys only opposing Spirits by BP comparison, it refreshes. Rush: <White Gem> (While you have a white Gem, the effects below activate) (1 white Gem): Return 1 opposing Spirit to the hand."
+    ]
+  },
+  "BS20-C079": {
+    "th": "ดาร์กเนสออร่า",
+    "name": "Darkness Aura",
+    "effects": [
+      "This turn, 1 of your Spirits gets BP +3000. Rush: <Yellow Gem> (While you have a yellow Gem, the effects below activate) (1 yellow Gem): This turn, 1 opposing Spirit gets BP -3000."
+    ]
+  },
+  "BS20-U080": {
+    "th": "เพอร์เฟกต์รีแพร์",
+    "name": "Perfect Repair",
+    "effects": [
+      "Refresh 1 of your Spirits. Then, this turn, all your Spirits refreshed by this effect are unaffected by the effects of opposing Spirits."
+    ]
+  },
+  "BS20-R081": {
+    "th": "สตีลฮาร์ต",
+    "name": "Steal Heart",
+    "effects": [
+      "This turn, 1 opposing Spirit's Gems become 0. This effect cannot be used during the Main Step."
+    ]
+  },
+  "BS20-C082": {
+    "th": "ไลท์นิ่งแอทแท็ค",
+    "name": "Lightning Attack",
+    "effects": [
+      "This turn, 1 opposing Spirit gets BP -3000. Rush: <Purple Gem> (While you have a purple Gem, the effects below activate) (1 purple Gem): Destroy 1 exhausted opposing Spirit with 5000 BP or less."
+    ]
+  },
+  "BS20-U083": {
+    "th": "คอลล์ออฟดีพ",
+    "name": "Call of Deep",
+    "effects": [
+      "Destroy 1 opposing Spirit that has a \"cannot be blocked\" effect. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Exhaust 1 opposing Spirit. Or, exhaust 2 opposing Spirits with cost 4 or less."
+    ]
+  },
+  "BS20-C084": {
+    "th": "ฟินิชโบลว์",
+    "name": "Finish Blow",
+    "effects": [
+      "This battle, 1 of your Spirits gets BP +3000. When that Spirit destroys only opposing Spirits by BP comparison, discard 7 cards from the top of your opponent's deck."
+    ]
+  },
+  "BS20-C067": {
+    "th": "โวลคานิกแคนยอน",
+    "name": "Volcanic Canyon",
+    "effects": [
+      "[Your Attack Step]: For each of your [Earth Dragon] Spirits, all your Spirits get BP +1000.",
+      "[Your Attack Step]: When one of your red Spirits destroys only opposing Spirits by BP comparison, it refreshes."
+    ]
+  },
+  "BS20-C068": {
+    "th": "มหาน้ำตกกัดกร่อน",
+    "name": "The Corroding Great Waterfall",
+    "effects": [
+      "All your purple Spirits get BP +1000.",
+      "[Opponent's Attack Step]: When an opposing Spirit with 6000 BP or less attacks, your opponent sends 1 core from one of their Spirits to their trash."
+    ]
+  },
+  "BS20-C069": {
+    "th": "เทือกเขาเมฆคิวมูโลนิมบัส",
+    "name": "Thunderhead Mountain Range",
+    "effects": [
+      "[Opponent's Attack Step]: When one of your green Spirits destroys only opposing Spirits by BP comparison, it refreshes.",
+      "[Your Turn]: When an opposing Spirit is exhausted by the effect of one of your Spirits, put 1 core from the Void onto one of your Spirits."
+    ]
+  },
+  "BS20-C070": {
+    "th": "ทางเข้าสู่โลกกระจก",
+    "name": "Entrance to the Mirror World",
+    "effects": [
+      "Cards in your hand are unaffected by opposing Spirit/Brave/Nexus/Magic effects.",
+      "[Opponent's Attack Step]: When an opposing Spirit attacks, refresh 1 of your Spirits with cost no higher than that Spirit's cost."
+    ]
+  },
+  "BS20-C071": {
+    "th": "เนินเขาแสงส่อง",
+    "name": "The Sunlit Hill",
+    "effects": [
+      "[Your Attack Step]: When your opponent's Life is reduced by an attack from one of your [Divine Spirit] Spirits, draw 1 card.",
+      "When one of your Spirits with Charge is destroyed by your opponent, you can exhaust this Nexus to have that Spirit stay on the field exhausted."
+    ]
+  },
+  "BS20-U072": {
+    "th": "ปากมหึมาของเจ้าสมุทร",
+    "name": "Great Maw of the Sea Lord",
+    "effects": [
+      "[Either Attack Step]: Spirits with cost 2 or less cannot attack.",
+      "[Opponent's Attack Step]: When an opposing Spirit attacks, unless your opponent sends 1 core from their Reserve to their trash, none of that Spirit's (When Attacking) / (When Attacking/Blocking) effects activate."
+    ]
+  },
+  "BS20-C001": {
+    "th": "ชิจิโนมุส",
+    "name": "Shichinomus",
+    "effects": []
+  },
+  "BS20-R002": {
+    "th": "ผู้พิทักษ์โล่เพลิง โคโรน่า ดราก้อน",
+    "name": "Flame Shield Guardian Corona-Dragon",
+    "effects": [
+      "When any of your Spirits with cost 3 or less are destroyed by opposing effects, they can stay on the field exhausted.",
+      "[Your Attack Step]: All your [Star Dragon] Spirits get BP +2000."
+    ]
+  },
+  "BS20-C003": {
+    "th": "ฮัลพาร์โดนิกซ์",
+    "name": "Halpardonyx",
+    "effects": [
+      "This Spirit cannot block.",
+      "(When Attacking): This Spirit gets BP +3000."
+    ]
+  },
+  "BS20-C004": {
+    "th": "ชินทาล-ซอร์",
+    "name": "Syntar-Saur",
+    "effects": [
+      "Rage (When Attacking): Your opponent must block with a Spirit if able. Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (1 blue Gem): Your opponent cannot use white Magic cards."
+    ]
+  },
+  "BS20-C005": {
+    "th": "ควิกแซนด์ ดราก้อน",
+    "name": "Quicksand-Dragon",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit with 4000 BP or less."
+    ]
+  },
+  "BS20-U006": {
+    "th": "ผู้ใช้ดาบเพลิงมาร ชูมาลด์",
+    "name": "Demon Flame Sword Wielder Schmald",
+    "effects": [
+      "[Your Attack Step]: All your red Spirits cannot be returned from the field to the hand/deck by opposing Magic effects.",
+      "(When Attacking while Braved): Destroy 1 opposing Spirit with 6000 BP or less."
+    ]
+  },
+  "BS20-M007": {
+    "th": "สเลฟ ไก-อสุรา",
+    "name": "Slave-Gai-Asura",
+    "effects": [
+      "Players cannot remove cores from this Spirit.",
+      "Flash Ultimate-Evolution: You can move any number of cores from your Spirits onto this Spirit. When a core is placed by this effect, this Spirit refreshes."
+    ]
+  },
+  "BS20-U008": {
+    "th": "เนบิวลา ดราก้อน",
+    "name": "Nebula-Dragon",
+    "effects": [
+      "Charge: Your [BP Destruction Effects] get an additional +1000 to their destruction range."
+    ]
+  },
+  "BS20-M009": {
+    "th": "ไดโนเสาร์ทำลายล้าง ไดโน-เบรกเกอร์",
+    "name": "Destruction Dinosaur Dino-Breaker",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing [Great Hero] Spirit.",
+      "(When Attacking): You can target 1 opposing Spirit and attack it. Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (1 blue Gem): All effects of the Spirit blocking this Spirit do not activate."
+    ]
+  },
+  "BS20-C010": {
+    "th": "คีย์ลิซาร์ด",
+    "name": "Key-Lizard",
+    "effects": []
+  },
+  "BS20-C011": {
+    "th": "สม็อกเพ็กเกอร์",
+    "name": "Smog-Pecker",
+    "effects": [
+      "(When Destroyed): Draw 1 card."
+    ]
+  },
+  "BS20-C012": {
+    "th": "โบน-ท็อปส์",
+    "name": "Bone-Tops",
+    "effects": [
+      "(When Summoned): Draw 1 card. Rush: <Red Gem> (While you have a red Gem, the effects below activate) (1 red Gem): Destroy 1 opposing Nexus."
+    ]
+  },
+  "BS20-R013": {
+    "th": "ผู้พิทักษ์โล่ความมืด นาแกน",
+    "name": "Dark Shield Guardian Nagan",
+    "effects": [
+      "When any of your Spirits with cost 3 or less are destroyed by opposing effects, they can stay on the field exhausted.",
+      "(When Blocking): Send cores from 1 opposing Spirit to your opponent's Reserve until only 1 core remains on it."
+    ]
+  },
+  "BS20-C014": {
+    "th": "ผู้นำทางนรก ฟลาวโร",
+    "name": "Netherworld Guide Flauro",
+    "effects": [
+      "(When Attacking): Return 1 Spirit card with Rush from your trash to your hand."
+    ]
+  },
+  "BS20-C015": {
+    "th": "ไนท์-เฮดเลส",
+    "name": "Knight-Headless",
+    "effects": [
+      "(When Attacking): Destroy 1 exhausted opposing Braved Spirit. Rush: <Red Gem> (While you have a red Gem, the effects below activate) (1 red Gem): Draw 1 card."
+    ]
+  },
+  "BS20-U016": {
+    "th": "ไวโบน",
+    "name": "Wybone",
+    "effects": [
+      "(When Attacking): Send 1 core from an opposing Spirit to your opponent's Reserve. Rush: <Red Gem> (While you have a red Gem, the effects below activate) (1 red Gem): You can target 1 opposing Spirit and attack it."
+    ]
+  },
+  "BS20-M017": {
+    "th": "สิบปรมาจารย์ดาบ คอบราจา",
+    "name": "Ten Sword Saints Cobraja",
+    "effects": [
+      "(When Summoned): Return 1 Brave card from your trash to your hand.",
+      "(When Attacking): Send 1 core from an opposing Spirit to your opponent's Reserve.",
+      "[Braved] [Your Attack Step]: When the cores on an opposing Spirit are reduced to 0 by the effect of one of your Spirits, this Spirit refreshes."
+    ]
+  },
+  "BS20-U018": {
+    "th": "อสรพิษติดปีก อนาคองเกอร์",
+    "name": "Winged Serpent Anaconger",
+    "effects": [
+      "Charge: Your [Core Removal Effects] that send cores to the Reserve remove +1 core.",
+      "(When Attacking): Send 1 core from an opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "BS20-C019": {
+    "th": "โซมาริน",
+    "name": "Somarin",
+    "effects": []
+  },
+  "BS20-C020": {
+    "th": "เค็นโกคิจิ",
+    "name": "Kengo-Kiji",
+    "effects": [
+      "Charge: Your [Effects that Exhaust Opposing Spirits]: The number of Spirits exhausted +1."
+    ]
+  },
+  "BS20-C021": {
+    "th": "ยาโกะอิโซบานะ",
+    "name": "Yago-Isobana",
+    "effects": [
+      "Flash Quick: This Spirit card in your hand can be summoned using only cores from your Reserve to pay its summon cost and set its LV. Rush: <White Gem> (While you have a white Gem, the effects below activate) (1 white Gem): Return 1 opposing Spirit with 3000 BP or less to the hand."
+    ]
+  },
+  "BS20-R022": {
+    "th": "ผู้พิทักษ์โล่วายุ โทบิมารุ",
+    "name": "Wind Shield Guardian Tobimaru",
+    "effects": [
+      "When any of your Spirits with cost 3 or less are destroyed by opposing effects, they can stay on the field exhausted.",
+      "(When Attacking/Blocking): Your opponent exhausts 1 of their Spirits."
+    ]
+  },
+  "BS20-C023": {
+    "th": "ชินจูเลียส",
+    "name": "Shinjulius",
+    "effects": [
+      "(When Attacking): Put 1 core from the Void into your Reserve or onto one of your Spirits."
+    ]
+  },
+  "BS20-C024": {
+    "th": "เบียกโค-ฮายาโตะ",
+    "name": "Byakko-Hayato",
+    "effects": [
+      "(When Summoned): Exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS20-U025": {
+    "th": "ผู้ใช้ดาบมรกต วาโอโนะชิน",
+    "name": "Emerald Blade Sword Wielder Waonoshin",
+    "effects": [
+      "When your opponent draws a card, this Spirit refreshes.",
+      "[Braved] [Either Attack Step]: Your battling Spirits get BP +1000 for each core on them."
+    ]
+  },
+  "BS20-U026": {
+    "th": "ชิโนบิ-ชูฮิ",
+    "name": "Shinobi-Chuhi",
+    "effects": [
+      "(When Summoned): Exhaust 1 opposing Spirit. Or, put 1 core from the Void onto one of your Spirits.",
+      "(When Attacking/Blocking): At the end of the battle, you can return this Spirit to your hand."
+    ]
+  },
+  "BS20-M027": {
+    "th": "อมารันทัส ไพเพอร์",
+    "name": "Amaranthus-Piper",
+    "effects": [
+      "(When Attacking): Exhaust all Spirits with 3000 BP or less. Rush: <White Gem> (While you have a white Gem, the effects below activate) (1 white Gem): Return 1 opposing Spirit to the hand."
+    ]
+  },
+  "BS20-C028": {
+    "th": "จักรกลราชองครักษ์ โอธ-มี",
+    "name": "Imperial Guard Machine Oath-Me",
+    "effects": []
+  },
+  "BS20-C029": {
+    "th": "แซทเทลแรต",
+    "name": "Satellrat",
+    "effects": [
+      "Cards cannot be discarded from the decks of any player.",
+      "Heavy Shield: Purple/Blue — This Spirit is unaffected by opposing purple/blue Spirit/Brave/Nexus/Magic effects."
+    ]
+  },
+  "BS20-R030": {
+    "th": "ผู้พิทักษ์โล่น้ำแข็ง โอชิน",
+    "name": "Ice Shield Guardian Ohshin",
+    "effects": [
+      "When any of your Spirits with cost 3 or less are destroyed by opposing effects, they can stay on the field exhausted.",
+      "[Opponent's Main Step]: When your opponent's hand increases, for each card added, your opponent discards 1 card from their hand."
+    ]
+  },
+  "BS20-C031": {
+    "th": "มิสไซลิส",
+    "name": "Missilis",
+    "effects": [
+      "(When Blocking): This Spirit gets BP +3000. Rush: <Yellow Gem> (While you have a yellow Gem, the effects below activate) (1 yellow Gem): This turn, 1 opposing Spirit gets BP -3000."
+    ]
+  },
+  "BS20-U032": {
+    "th": "ผู้ใช้ดาบน้ำแข็ง บริกิต",
+    "name": "Ice Blade Sword Wielder Brigit",
+    "effects": [
+      "For each of your Spirits, this Spirit gets BP +1000.",
+      "(When Blocking while Braved): Put 1 core from the Void onto one of your Spirits."
+    ]
+  },
+  "BS20-U033": {
+    "th": "เนก้า-เคอร์เบรอส",
+    "name": "Nega-Cerberus",
+    "effects": [
+      "(When Attacking/Blocking): Return 1 opposing Spirit with 8000 BP or more to the hand. Rush: <Yellow Gem> (While you have a yellow Gem, the effects below activate) (1 yellow Gem): Target 1 opposing Spirit. This turn, that Spirit cannot attack/block."
+    ]
+  },
+  "BS20-M034": {
+    "th": "เนก้า-เซเบอร์ไทเกอร์",
+    "name": "Nega-Sabertiger",
+    "effects": [
+      "[Opponent's Attack Step]: This Spirit can block even while exhausted.",
+      "(When Blocking): For each of your Spirits, this Spirit gets BP +2000. Rush: <Yellow Gem> (While you have a yellow Gem, the effects below activate) (1 yellow Gem): Draw 1 card."
+    ]
+  },
+  "BS20-C035": {
+    "th": "เนก้า-สปริงเกอร์",
+    "name": "Nega-Springer",
+    "effects": [
+      "Heavy Shield: Purple/Green/White/Yellow — This Spirit is unaffected by effects of your opponent's purple/green/white/yellow Spirits/Braves/Nexuses/Magic."
+    ]
+  },
+  "BS20-M036": {
+    "th": "อัศวินเกราะหนัก กอล-แม็ค",
+    "name": "Heavy Armor Knight Goll-Mac",
+    "effects": [
+      "Charge: Your [Spirit Refresh Effects]: The number of Spirits refreshed +1.",
+      "(When Attacking): You can reveal 4 cards from the top of your deck. For each [Weapon] Spirit card among them, return 1 opposing Spirit to the hand. Discard the revealed cards."
+    ]
+  },
+  "BS20-C037": {
+    "th": "นางฟ้าสปีเอล",
+    "name": "Angel Spiel",
+    "effects": [
+      "Charge: Your [BP- Effects] get an additional -1000."
+    ]
+  },
+  "BS20-C038": {
+    "th": "ยูมิพิด",
+    "name": "Yumipid",
+    "effects": [
+      "Charge: Your [BP- Effects] get an additional -1000."
+    ]
+  },
+  "BS20-R039": {
+    "th": "ผู้พิทักษ์โล่แสง อีดิธ",
+    "name": "Light Shield Guardian Edith",
+    "effects": [
+      "When any of your Spirits with cost 3 or less are destroyed by opposing effects, they can stay on the field exhausted.",
+      "Charge: Your [BP- Effects] get an additional -1000."
+    ]
+  },
+  "BS20-C040": {
+    "th": "บานิแลป",
+    "name": "Vanillap",
+    "effects": []
+  },
+  "BS20-U041": {
+    "th": "นางฟ้าพรีมา",
+    "name": "Angel Prima",
+    "effects": [
+      "Flash (When Attacking): You can discard 1 card from your hand to give 1 opposing Spirit BP -1000 this turn.",
+      "[Either Attack Step]: When an opposing Spirit becomes BP 0, destroy all Spirits that became BP 0."
+    ]
+  },
+  "BS20-C042": {
+    "th": "เจ้าหญิงนางฟ้า เอตัวล์",
+    "name": "Angel Princess Etoile",
+    "effects": [
+      "Cards cannot be discarded from the decks of any player.",
+      "(When Attacking): This turn, 1 opposing Spirit gets BP -2000."
+    ]
+  },
+  "BS20-C043": {
+    "th": "สัตว์ร้าย คิวกิ",
+    "name": "Vicious Beast Kyuki",
+    "effects": [
+      "When one of your [Illusion Beast] Spirits is destroyed by your opponent, draw 1 card."
+    ]
+  },
+  "BS20-U044": {
+    "th": "นักดาบเพนตัน",
+    "name": "Swordsman Pentan",
+    "effects": [
+      "(When Destroyed): You can exhaust 1 of your yellow Spirits to have this Spirit stay on the field exhausted.",
+      "(When Attacking/Blocking while Braved): This turn, 1 opposing Spirit gets BP -3000."
+    ]
+  },
+  "BS20-M045": {
+    "th": "จักรพรรดิมังกรมายา ซิลันต์",
+    "name": "Phantom Dragon Emperor Zilant",
+    "effects": [
+      "(When Attacking): This Spirit cannot be blocked by Spirits other than cost 5/6. Rush: <Purple Gem> (While you have a purple Gem, the effects below activate) (1 purple Gem): Send 2 cores from opposing Spirits to your opponent's trash.",
+      "Holy Life (When Attacking): When your opponent's Life is reduced by this Spirit's attack, put 1 core from the Void onto your Life."
+    ]
+  },
+  "BS20-C046": {
+    "th": "แดรตฟิช",
+    "name": "Dratfish",
+    "effects": []
+  },
+  "BS20-R047": {
+    "th": "ผู้พิทักษ์โล่สมุทร ไจลส์",
+    "name": "Sea Shield Guardian Giles",
+    "effects": [
+      "When any of your Spirits with cost 3 or less are destroyed by opposing effects, they can stay on the field exhausted.",
+      "(When Attacking/Blocking): Discard 2 cards from the top of your opponent's deck."
+    ]
+  },
+  "BS20-C048": {
+    "th": "ทัตสึโนะ-ดราโก",
+    "name": "Tatsuno-Draco",
+    "effects": [
+      "(When Attacking): This Spirit is treated as being 1 LV higher."
+    ]
+  },
+  "BS20-U049": {
+    "th": "คาโมโอเนะ",
+    "name": "Kamo-One",
+    "effects": [
+      "(When Attacking): Put 1 core from the Void onto one of your Nexuses. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Put 1 core from the Void onto one of your Spirits."
+    ]
+  },
+  "BS20-C050": {
+    "th": "เดทัสแห่งตรีศูล",
+    "name": "Datus of the Trident",
+    "effects": [
+      "Crush (When Attacking): Discard from the top of your opponent's deck a number of cards equal to this Spirit's LV."
+    ]
+  },
+  "BS20-C051": {
+    "th": "ผู้ใช้ดาบคลื่นคลั่ง อาคาชิ",
+    "name": "Raging Wave Sword Wielder Akashi",
+    "effects": [
+      "(When Summoned): Destroy 1 opposing Spirit with cost 4 or less.",
+      "[Braved] [Your Attack Step]: When one of your blue Spirits attacks, destroy 1 opposing Spirit with cost 3 or less."
+    ]
+  },
+  "BS20-C052": {
+    "th": "พระนอกรีต ซังโกะโจ",
+    "name": "Apostate Monk Sangojo",
+    "effects": [
+      "Flash [Either Attack Step]: You can send 1 core from your field to your trash to destroy 1 opposing Spirit that has a \"cannot be blocked\" effect."
+    ]
+  },
+  "BS20-C053": {
+    "th": "สัตว์ทะเลต่างภพ ซีโพลิป",
+    "name": "Otherworld Sea Beast Sea-Polyp",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Spirit with cost 4 or less. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Exhaust 1 opposing Spirit."
+    ]
+  },
+  "BS20-M054": {
+    "th": "ขุนพลอัศวินศึก พาโทรคลอส",
+    "name": "War Knight General Patroclus",
+    "effects": [
+      "Charge: Your [Effects that Discard the Opponent's Deck]: The number of cards discarded +1.",
+      "(When Attacking): You can exhaust 1 of your Spirits with Charge other than [War Knight General Patroclus] to refresh this Spirit."
+    ]
+  },
+  "BS20-X01": {
+    "th": "จักรพรรดิมังกรล้างสังหาร ดิเอนด์ ดราโกนิส",
+    "name": "The Annihilation Dragon Emperor The-End-Dragonis",
+    "effects": [
+      "All cores on your Spirits that are destroyed are placed on this Spirit instead of your Reserve.",
+      "[Your Attack Step]: When one of your Spirits other than [The Annihilation Dragon Emperor The-End-Dragonis] is blocked by an opposing Spirit, this Spirit refreshes.",
+      "Flash (When Attacking): You can destroy 1 of your Spirits to refresh this Spirit. This effect can be used up to 3 times per turn."
+    ]
+  },
+  "BS20-X02": {
+    "th": "ราชาซากศพทมิฬ บัลท์อันเดอร์ส",
+    "name": "The Black Corpse King Baldanders",
+    "effects": [
+      "(When Attacking): Destroy 1 exhausted opposing Spirit with cost 7 or less. Rush: <Red Gem> (While you have a red Gem, the effects below activate) (1 red Gem): Your opponent must block if able.",
+      "(When Destroyed): Discard 1 card from your opponent's hand. When a Spirit card is discarded by this effect, this Spirit stays on the field refreshed."
+    ]
+  },
+  "BS20-X03": {
+    "th": "เทพนักรบวิหค ชิชิกุย",
+    "name": "The Bird War God Shishigui",
+    "effects": [
+      "[Your Attack Step]: When one of your [Bird Talon] Spirits attacks, exhaust 1 opposing Spirit with BP no higher than that Spirit's BP.",
+      "[Your Attack Step]: For each of your [Bird Talon] Spirits, all your green Spirits get BP +1000.",
+      "[Your End Step]: Refresh all your [Bird Talon] Spirits."
+    ]
+  },
+  "BS20-X04": {
+    "th": "จิ้งจอกสวรรค์ทมิฬ เนก้า-ไนน์เทล",
+    "name": "The Black Sky Fox Nega-Ninetail",
+    "effects": [
+      "When one of your white Spirits with cost 6 or more is destroyed by your opponent, this Spirit card in your hand can be summoned without paying its cost.",
+      "(When Attacking/Blocking): Return any number of opposing Spirits with total BP no higher than this Spirit's BP to the hand. Rush: <Green/Yellow Gem> (While you have a green/yellow Gem, the effects below of the same color activate) (1 green Gem): Your opponent cannot activate Bursts. (1 yellow Gem): This Spirit cannot be blocked by opposing Spirits."
+    ]
+  },
+  "BS20-X05": {
+    "th": "อัครเทวดา ลาลาฟาเอล",
+    "name": "The Archangel Lalaphael",
+    "effects": [
+      "[Your Attack Step]: When one of your [Divine Spirit] Spirits attacks, this turn, 1 opposing Spirit gets BP -3000.",
+      "(When Attacking): When an opposing Spirit becomes BP 0, you can return all Spirits that became BP 0 to the top of the deck.",
+      "Charge: Your [BP- Effects] get an additional -1000."
+    ]
+  },
+  "BS20-X06": {
+    "th": "มังกรพฤกษาสรรพสิ่ง ลีฟ-ซีดรา",
+    "name": "The All-Creation Dragon Tree Leaf-Seadra",
+    "effects": [
+      "Your opponent can only activate Bursts of the same color as the Gems on their field.",
+      "(When Attacking): Your opponent cannot use Magic cards. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): When this Spirit destroys only opposing Spirits by BP comparison, send 2 cores from your opponent's Life to their Reserve."
+    ]
+  }
+}
