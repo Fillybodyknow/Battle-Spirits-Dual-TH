@@ -12004,9 +12004,9 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
     case 'opponentExhaustsOwn':
       // คู่แข่งเป็นคนเลือก แต่เสื่อมสภาพโดยเอฟเฟกต์ของเรา
       cur.exhaustedChosen = pick;
+      cur.exhaustedCount = (cur.exhaustedCount ?? 0) + 1;
       s.cards[pick]!.state = 'exhausted';
       emit(ctx, { type: 'exhausted', cardId: pick });
-      cur.exhaustedCount = (cur.exhaustedCount ?? 0) + 1;
       queueExhaustTriggers(ctx, pick);
       if (step.count > 1) cur.steps.unshift({ ...step, count: step.count - 1 });
       break;
