@@ -5675,7 +5675,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     case 'destroyOpponentBrave': {
       if (!holds(step.if)) return;
       // ข้อความ "เบรฟของสปิริตรวมร่าง" (ไม่พูดถึงอัลติเมท) = ไม่รวมเบรฟของอัลติเมทรวมร่าง (spiritLike · รายงานผู้เล่น 83.0.0: โซดิแอคซอร์ด)
-      const candidates = [...new Set(s.players[opp].field.filter((id) => (step.anyHost || spiritLike(id)) && (!step.hostFilter || matchesFilter(s, db, id, step.hostFilter))).flatMap((id) => s.cards[id]!.braves))].filter(hits);
+      const candidates = [...new Set(s.players[opp].field.filter((id) => (step.anyHost || spiritLike(id)) && (!step.hostFilter || matchesFilter(s, db, id, step.hostFilter))).flatMap((id) => s.cards[id]!.braves))].filter((b) => step.braveMaxCost === undefined || db.get(s.cards[b]!.cardNo).cost <= step.braveMaxCost).filter(hits);
       if (candidates.length === 0) return;
       ask(ctx, item, { kind: 'card', prompt: 'เลือกเบรฟที่รวมร่างอยู่ของคู่แข่ง 1 ใบที่จะทำลาย', candidates, step });
       return;
@@ -9681,7 +9681,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const backFilter = step.destroyed?.length ? { ...step.filter, excludeIds: [...(step.filter.excludeIds ?? []), ...step.destroyed] } : step.filter;
       const back = myTrash(s, me).filter((id) => matchesFilter(s, db, id, backFilter) && inTrashOk(id));
       if (candidates.length === 0) {
-        if (n > 0) for (let i = 0; i < n; i++) item.steps.unshift({ do: 'returnFromTrash', filter: backFilter });
+        if (n > 0) for (let i = 0; i < n; i++) item.steps.unshift(step.each ? { ...step.each } : { do: 'returnFromTrash', filter: backFilter });
         return;
       }
       ask(ctx, item, {
@@ -11739,7 +11739,7 @@ export function resolveChoice(ctx: Ctx, player: PlayerId, pick: ChoicePick): voi
       // ไม่ทำลายเพิ่ม: นำการ์ดกลับขึ้นมือตามจำนวนที่ทำลาย
       if (step.do === 'destroyOwnForReturn') {
         const filter = step.destroyed?.length ? { ...step.filter, excludeIds: [...(step.filter.excludeIds ?? []), ...step.destroyed] } : step.filter;
-        for (let i = 0; i < (step.count ?? 0); i++) cur.steps.unshift({ do: 'returnFromTrash', filter });
+        for (let i = 0; i < (step.count ?? 0); i++) cur.steps.unshift(step.each ? { ...step.each } : { do: 'returnFromTrash', filter });
       }
       if (step.do === 'ownCoreToVoid') cur.steps.unshift({ do: 'ownCoreToVoid', fromId: 'trash' });
       // BSC02 มิเรีย: ส่งคอร์จากรีเสิร์ฟ (คอร์ปกติก่อน)

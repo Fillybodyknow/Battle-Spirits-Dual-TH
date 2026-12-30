@@ -1,6 +1,6 @@
 /** ชุด PR02 (ภาค Sword Eyes) · เทสต์ตาม Q&A ทางการอ้างเลข Q ในชื่อเทสต์ */
 import { describe, expect, it } from 'vitest';
-import { loadAllCards } from '@bs/cards';
+import { loadAllCards, validateDeck } from '@bs/cards';
 import type { Step } from '@bs/cards';
 import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
 import { baseCost, blockersFor, braveFits, burstBlocked, canAttackWith, cardColors, cardFamilies, cardLevel, effectBlocked, effectsNegated, fieldCost, braveRoom, forcedAttackers, currentBp, fieldSymbols, magicBanned, payableCost } from '../src/rules';
@@ -213,7 +213,7 @@ describe('ข้อมูลชุด PR02', () => {
   it('ทุกบรรทัดเอฟเฟกต์มีสคริปต์', () => {
     expect(set.length).toBeGreaterThanOrEqual(8);
     const missing = set.flatMap((c) => c.effects.map((_, i) => i).filter((i) => !c.abilities.some((a) => a.source === i)).map((i) => `${c.name}#${i}`));
-    expect(missing.sort()).toEqual(['ยักษ์แสงระเบิด ไลท์-ดักลาส#1', 'วิหคกาขาว ยาตะกรอส#1'].sort()); // รวมอยู่ในบรรทัดก่อนหน้า
+    expect(missing.sort()).toEqual(['กราวนด์-ออฟ-โรโร#1', 'ยักษ์แสงระเบิด ไลท์-ดักลาส#1', 'วิหคกาขาว ยาตะกรอส#1'].sort()); // 2 บรรทัดรวมอยู่ในบรรทัดก่อนหน้า · กราวนด์-ออฟ-โรโร (เริ่มเกมใหม่) ยังไม่รองรับ
   });
 });
 
@@ -570,9 +570,9 @@ describe('PR02 P13', () => {
     const p13 = set.filter((c) => c.cardNo.startsWith('P13-'));
     expect(p13).toHaveLength(28);
   });
-  it('ไลท์-ซีควูร์ม Lv2 สปิริตที่มี Charge ของเราได้รับ Rage', () => {
+  it('ไลท์-ซีคเวิร์ม Lv2 สปิริตที่มี Charge ของเราได้รับ Rage', () => {
     const s = setup();
-    put(s, 'p1', no('มังกรสายฟ้า ไลท์-ซีควูร์ม'), 3);
+    put(s, 'p1', no('มังกรสายฟ้า ไลท์-ซีคเวิร์ม'), 3);
     const c = put(s, 'p1', no('บรอนซ์-เวิร์ม'), 1);
     put(s, 'p2', BIG, 1);
     let x = settle(attack(toAttack(s), c));
@@ -964,5 +964,93 @@ describe('PR02 SJ13', () => {
     const z = setup();
     const f = card(z, 'p1', no('ฟาราออน'), 'hand');
     expect(settle(summon(z, f)).cards[f]!.cores.length).toBe(2);
+  });
+});
+
+describe('PR02 PB13 / CP13', () => {
+  it('เอฟเฟกต์ที่ยังไม่รองรับมี 1 บรรทัด (กราวนด์-ออฟ-โรโร เริ่มเกมใหม่)', () => {
+    const cards = set.filter((c) => /^(PB13|CP13)-/.test(c.cardNo));
+    expect(cards).toHaveLength(6);
+    const missing = cards.flatMap((c) => c.effects.map((_, i) => i).filter((i) => !c.abilities.some((a) => a.source === i)).map((i) => `${c.name}#${i}`));
+    expect(missing).toEqual(['กราวนด์-ออฟ-โรโร#1']);
+    const g = db.get(no('กราวนด์-ออฟ-โรโร'));
+    expect([g.colors.length, g.symbols, g.reduction ?? {}]).toEqual([6, {}, {}]);
+  });
+  it('Q18322: ซีโร่ Curse + Lv2 โจมตี ทำลายเบรฟคอสต์ไม่เกิน 4 ของสปิริตรวมร่างคู่แข่ง · Rush เหลือง ไลฟ์คู่แข่งลดจากการโจมตี = ไลฟ์เรา +1', () => {
+    const s = setup();
+    put(s, 'p1', GEM.yellow, 1);
+    const z = put(s, 'p1', no('สุนัขมาร ซีโร่'), 3);
+    const h = put(s, 'p2', no('เอลเดอร์มูส'), 1, 'exhausted');
+    const b4 = brave(s, h, no('ดาบเพลิงคู่ เบลซ-เอดจ์')); // คอสต์ 4
+    const h2 = put(s, 'p2', no('เอลเดอร์มูส'), 1, 'exhausted');
+    const b7 = brave(s, h2, no('ดาบศักดิ์สิทธิ์แห่งความยุติธรรม จัสติสซอร์ด')); // คอสต์ 7
+    const life = s.players.p1.life.length;
+    let x = attack(toAttack(s), z);
+    expect(x.choice?.kind === 'card' ? x.choice.candidates : []).toEqual([b4]);
+    x = finish(settle(x, [b4]));
+    expect(x.cards[h]!.braves).toEqual([]);
+    expect(x.cards[h2]!.braves).toEqual([b7]);
+    expect(x.players.p1.life.length).toBe(life + 1);
+  });
+  it('Q18324 / Q18326: เพกาซีโอเน-คัสตอม ถูกอัญเชิญ ทำลายสปิริตเรากี่ตัวก็ได้ นำสปิริตคู่แข่งกลับมือตามจำนวน · Lv3 Flash ทำลายตัวเองเพื่อทำลายสปิริตคู่แข่ง', () => {
+    const s = setup();
+    const p = card(s, 'p1', no('เทพอัศวินปีกแสง เพกาซีโอเน-คัสตอม'), 'hand');
+    const own = put(s, 'p1', DARIU, 1);
+    const t1 = put(s, 'p2', DARIU, 1);
+    const t2 = put(s, 'p2', DARIU, 1);
+    let x = summon(s, p);
+    x = choose(x, own);
+    x = choose(x, null as never);
+    x = settle(x, [t1]);
+    expect([x.players.p1.field.includes(own), x.players.p2.hand.includes(t1), x.players.p2.field.includes(t2)]).toEqual([false, true, true]);
+    const z = setup();
+    const c = put(z, 'p1', no('เทพอัศวินปีกแสง เพกาซีโอเน-คัสตอม'), 6);
+    const a = put(z, 'p1', DARIU, 1);
+    const t = put(z, 'p2', BIG, 1);
+    const y = settle(activate(settle(attack(toAttack(z), a)), c, 2), [t]);
+    expect([y.players.p1.field.includes(c), y.players.p2.field.includes(t)]).toEqual([false, false]);
+    expect(y.players.p1.trashCards).toContain(c);
+  });
+  it('Q18328 / Q18330: โฮชา เบิร์สหลังเสียไลฟ์ ฟื้นสภาพสปิริตเหลืองทั้งหมดแล้วอัญเชิญ · Lv2 ถูกทำลายโดยคู่แข่ง เสื่อมสภาพ [วิญญาณเทพ] เพื่อคงอยู่ในรูปแบบฟื้นสภาพ', () => {
+    const s = setupP2();
+    const hc = card(s, 'p1', no('ไข่นางฟ้า โฮชา'), 'hand');
+    s.players.p1.hand = s.players.p1.hand.filter((c) => c !== hc);
+    s.players.p1.burst = hc;
+    const y1 = put(s, 'p1', GEM.yellow, 1, 'exhausted');
+    const a = put(s, 'p2', DARIU, 1);
+    let x = finish(p2Attack(s, a));
+    for (let i = 0; i < 8 && x.choice; i++) x = x.choice.kind === 'option' ? choose(x, 0) : settle(x);
+    expect([x.players.p1.field.includes(hc), x.cards[y1]!.state]).toEqual([true, 'refresh']);
+    const z = setup();
+    const h = put(z, 'p1', no('ไข่นางฟ้า โฮชา'), 3, 'exhausted');
+    const an = put(z, 'p1', no('นางฟ้าพาทิเอล'), 1);
+    const src = put(z, 'p2', DARIU, 1);
+    let w = effect(z, 'p2', src, [{ do: 'destroyChosenOpponent', filter: {} }], [h]);
+    for (let i = 0; i < 6 && w.choice; i++) w = w.choice.kind === 'option' ? choose(w, 0) : settle(w, [an]);
+    expect([w.players.p1.field.includes(h), w.cards[h]!.state, w.cards[an]!.state]).toEqual([true, 'refresh', 'exhausted']);
+  });
+  it('Q18331: คุชินะ Lv2 สีเหลืองและแดง · ไม่มี [ซีคเวิร์ม-โนวา] ในมือ = ใช้ Flash ไม่ได้', () => {
+    const s = setup();
+    const k = put(s, 'p1', no('มิโกะแห่งดวงดาว คุชินะ'), 2);
+    expect(cardColors(s, db, k).sort()).toEqual(['red', 'yellow']);
+    const a = put(s, 'p1', DARIU, 1);
+    expect(() => activate(settle(attack(toAttack(s), a)), k, 0)).toThrow();
+  });
+  it('Q24447: กราวนด์-ออฟ-โรโร วางโดยไม่จ่ายคอสต์ไม่ได้ · จ่าย 6 วางได้', () => {
+    const s = setup();
+    const g = card(s, 'p1', no('กราวนด์-ออฟ-โรโร'), 'hand');
+    const src = put(s, 'p1', DARIU, 1);
+    const x = effect(s, 'p1', src, [{ do: 'summonFromHandFree', filter: { types: ['nexus'] } } as never], [g]);
+    expect(x.players.p1.field).not.toContain(g);
+    expect(payableCost(s, db, 'p1', db.get(no('กราวนด์-ออฟ-โรโร')), baseCost(s, db, g))).toBe(6);
+  });
+  it('Q18244 / Q18247: มินนี่ส์ ใส่เด็คได้กี่ใบก็ได้ · BP+1000 ต่อจำนวนมินนี่ส์ (นับตัวเอง) · Charge', () => {
+    const m = no('หน่วยจู่โจมมินนี่ส์');
+    expect(validateDeck([{ cardNo: m, count: 37 }, { cardNo: DARIU, count: 3 }], db).valid).toBe(true);
+    const s = setup();
+    const a = put(s, 'p1', m, 1);
+    put(s, 'p1', m, 1);
+    put(s, 'p1', m, 1);
+    expect(bpOf(s, a)).toBe(4000);
   });
 });

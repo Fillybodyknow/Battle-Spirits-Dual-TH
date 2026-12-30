@@ -282,7 +282,7 @@
     ]
   },
   "P13-P01": {
-    "th": "มังกรสายฟ้า ไลท์-ซีควูร์ม",
+    "th": "มังกรสายฟ้า ไลท์-ซีคเวิร์ม",
     "name": "The Thunder Dragon Light-Siegwurm",
     "effects": [
       "(When Attacking): Destroy 1 opposing Spirit with 4000 BP or less.",
@@ -592,6 +592,57 @@
     "name": "Pharaon",
     "effects": [
       "(When Summoned): Put 1 core from the Void onto this Spirit."
+    ]
+  },
+  "CP13-P01": {
+    "th": "หน่วยจู่โจมมินนี่ส์",
+    "name": "The Minnies Assault Squad",
+    "effects": [
+      "Any number of [The Minnies Assault Squad] can be included in a deck.",
+      "Charge: Your [BP Destruction Effects] get an additional +1000 to their destruction range.",
+      "For each 1 of your [The Minnies Assault Squad], this Spirit gets BP +1000."
+    ]
+  },
+  "PB13-X05": {
+    "th": "กราวนด์-ออฟ-โรโร",
+    "name": "Ground of Rolo",
+    "effects": [
+      "This Nexus card cannot be deployed unless 6 cost is paid.",
+      "[Your End Step]: When you have 1 each of red/purple/green/white/yellow/blue Spirits, both players return all cards to their decks and shuffle, and return all cores other than Life to the Void. Then, both players put 6 cores from the Void into their Reserve, draw 2 cards, decide who goes first by rock-paper-scissors, and restart the game from turn 1. This effect can only be used 1 time per game by either you or your opponent."
+    ]
+  },
+  "PB13-X01": {
+    "th": "สุนัขมาร ซีโร่",
+    "name": "The Demon Dog Zero",
+    "effects": [
+      "Curse (When Attacking): At the end of the battle, destroy 1 opposing Spirit that was blocking when the battle resolved.",
+      "(When Attacking): Destroy 1 Brave with cost 4 or less on an opposing Braved Spirit. Rush: <Yellow Gem> (While you have a yellow Gem, the effects below activate) (1 yellow Gem): When your opponent's Life is reduced by this Spirit's attack, put 1 core from the Void onto your Life."
+    ]
+  },
+  "PB13-X02": {
+    "th": "เทพอัศวินปีกแสง เพกาซีโอเน-คัสตอม",
+    "name": "The Light Wing Knight God Pegasione-Custom",
+    "effects": [
+      "(When Summoned): You can destroy any number of your Spirits to return 1 opposing Spirit to the hand for each 1 Spirit destroyed.",
+      "[Opponent's Attack Step]: This Spirit can block even while exhausted.",
+      "[Flash] [Either Attack Step]: You can destroy this Spirit and put it into your trash to destroy 1 opposing Spirit."
+    ]
+  },
+  "PB13-X03": {
+    "th": "ไข่นางฟ้า โฮชา",
+    "name": "The Angel Egg Hocha",
+    "effects": [
+      "After you lose Life: Refresh all your yellow Spirits. Then, summon this Spirit card.",
+      "(When Attacking/Blocking): This turn, 1 opposing Spirit gets BP -3000.",
+      "When this Spirit is destroyed by your opponent, you can exhaust 1 of your [Divine Spirit] Spirits to have this Spirit stay on the field refreshed."
+    ]
+  },
+  "PB13-X04": {
+    "th": "มิโกะแห่งดวงดาว คุชินะ",
+    "name": "The Star Shrine Maiden Kushina",
+    "effects": [
+      "[Flash] [Either Attack Step]: You can destroy this Spirit to summon 1 [The Super God Star Dragon Siegwurm-Nova] from your hand without paying its cost.",
+      "This Spirit is also treated as a red Spirit."
     ]
   }
 }

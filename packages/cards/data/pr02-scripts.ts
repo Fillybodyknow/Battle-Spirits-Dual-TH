@@ -202,7 +202,7 @@ const EXHAUSTED_LOW: CardFilter = { types: SPIRIT, state: 'exhausted', maxCost: 
 const ownAttackBp = (levels: number[], amount: number, own: CardFilter = { types: SPIRIT }) => ({ kind: 'staticBp' as const, levels, if: { ownAttackStep: true } as Condition, scope: { own }, amount });
 
 export const PR02_P13_SCRIPTS: Record<string, CardScript> = {
-  'มังกรสายฟ้า ไลท์-ซีควูร์ม': [
+  'มังกรสายฟ้า ไลท์-ซีคเวิร์ม': [
     onAttack(ALL3, [destroy(4000)]),
     [
       { kind: 'grantText', levels: L23, filter: CHARGED, text: 'Rage' },
@@ -370,4 +370,57 @@ export const PR02_SJ13_SCRIPTS: Record<string, CardScript> = {
   ฟาราออน: [onSummon(ALL2, [VOID_SELF])],
 };
 
-export const PR02_SCRIPTS: Record<string, CardScript> = { ...PR02_BASE_SCRIPTS, ...PR02_X13_SCRIPTS, ...PR02_P13_SCRIPTS, ...PR02_SJ13_SCRIPTS };
+
+// ---------- PB13 / CP13 ----------
+const ANGEL = 'วิญญาณเทพ';
+const NOVA = 'มังกรเทพดาราสูงสุด ซีคเวิร์ม-โนวา';
+const MINNIES = 'หน่วยจู่โจมมินนี่ส์';
+
+export const PR02_PB13_SCRIPTS: Record<string, CardScript> = {
+  'สุนัขมาร ซีโร่': [
+    onAttack(ALL2, [{ do: 'atBattleEnd', steps: [{ do: 'curseResolve' }] }]),
+    // คอสต์เดิมของเบรฟไม่เกิน 4 (Q18322) · Rush ตรวจตอนไลฟ์ลด
+    [
+      onAttack(L2, [{ do: 'destroyOpponentBrave', braveMaxCost: 4 }]),
+      { kind: 'trigger', on: 'attackHitLife', levels: L2, if: { rush: { color: 'yellow', count: 1 } }, steps: [{ do: 'gainLifeFromVoid', count: 1 }] },
+    ],
+  ],
+  'เทพอัศวินปีกแสง เพกาซีโอเน-คัสตอม': [
+    // ทำลายตัวนี้เองได้ (Q18324)
+    onSummon(ALL3, [{ do: 'destroyOwnForReturn', filter: {}, each: BOUNCE1 }]),
+    // เสื่อมสภาพอยู่ก็ป้องกันได้ทุกครั้ง (Q18325)
+    { kind: 'blockWhileExhausted', levels: L23, if: IN_OPP_ATTACK_STEP },
+    {
+      kind: 'activated',
+      levels: L3,
+      timing: 'attackFlash',
+      label: 'ทำลายสปิริตนี้: ทำลายสปิริตของคู่แข่ง 1 ตัว',
+      if: { opponentHas: { types: SPIRIT } },
+      steps: [{ do: 'destroySelf' }, { do: 'destroyChosenOpponent', filter: { types: SPIRIT } }],
+    },
+  ],
+  // ไม่มีสปิริตสีเหลืองก็ยังอัญเชิญ (Q18328) · สูญสลายไม่นับ (Q18330)
+  'ไข่นางฟ้า โฮชา': [
+    { kind: 'burst', on: 'afterLifeLost', steps: [{ do: 'refreshAllAllies', filter: { types: SPIRIT, color: 'yellow' } }, { do: 'summonThisFree' }] },
+    { kind: 'trigger', on: ['attack', 'block'], levels: L23, steps: [debuffP(3000)] },
+    { kind: 'replaceDestroy', levels: L23, subject: { self: true }, exhaustOwn: { types: SPIRIT, family: ANGEL }, state: 'refresh', battle: true },
+  ],
+  // สีเหลืองและแดงพร้อมกัน (Q18331) · [ซีคเวิร์ม-โนวา] ยังไม่มีในเกม = ยังไม่มีการ์ดให้อัญเชิญ
+  'มิโกะแห่งดวงดาว คุชินะ': [
+    {
+      kind: 'activated',
+      levels: ALL3,
+      timing: 'attackFlash',
+      label: 'ทำลายสปิริตนี้: อัญเชิญ [มังกรเทพดาราสูงสุด ซีคเวิร์ม-โนวา] ในมือ ไม่จ่ายคอสต์',
+      if: { handHas: { names: [NOVA] } },
+      steps: [{ do: 'destroySelf' }, { do: 'summonFromHandFree', filter: { names: [NOVA] } }],
+    },
+    [{ kind: 'colorAlso', levels: L23, color: 'red' }, { kind: 'symbolAlsoColor', levels: L23, color: 'red' }],
+  ],
+  // วางโดยไม่จ่ายคอสต์ไม่ได้ (Q24447) · เอฟเฟกต์เริ่มเกมใหม่ยังไม่รองรับ
+  'กราวนด์-ออฟ-โรโร': [{ kind: 'minSummonPay', min: 6 }, null],
+  // ใส่เด็คได้กี่ใบก็ได้ (Q18244) · นับตัวเอง (Q18247)
+  [MINNIES]: [{ kind: 'unlimitedCopies' }, { kind: 'bpDestroyBoost', levels: [1], amount: 1000 }, { kind: 'staticBp', levels: [1], scope: { self: true }, amount: 1000, perAllies: { names: [MINNIES] } }],
+};
+
+export const PR02_SCRIPTS: Record<string, CardScript> = { ...PR02_BASE_SCRIPTS, ...PR02_X13_SCRIPTS, ...PR02_P13_SCRIPTS, ...PR02_SJ13_SCRIPTS, ...PR02_PB13_SCRIPTS };

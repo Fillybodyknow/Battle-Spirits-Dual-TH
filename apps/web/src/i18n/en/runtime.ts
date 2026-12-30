@@ -209,6 +209,8 @@ export const RUNTIME_EXACT: Record<string, string> = {
   'อัญเชิญเบรฟอื่นในมือ ไม่จ่ายคอสต์': 'Summon another Brave from your hand without paying its cost',
   'นำสปิริตคอสต์ 4 ของคู่แข่งกลับขึ้นมือ: คอร์จากวอยด์ 1 เม็ดมาวางที่รีเสิร์ฟเรา': 'Return an opposing Spirit with cost 4 to the hand: put 1 core from the Void into your Reserve',
   'นำสปิริตคอสต์ไม่เกิน 3 ของคู่แข่งกลับขึ้นมือ': 'Return an opposing Spirit with cost 3 or less to the hand',
+  'ทำลายสปิริตนี้: ทำลายสปิริตของคู่แข่ง 1 ตัว': 'Destroy this Spirit: destroy 1 opposing Spirit',
+  'ทำลายสปิริตนี้: อัญเชิญ [มังกรเทพดาราสูงสุด ซีคเวิร์ม-โนวา] ในมือ ไม่จ่ายคอสต์': 'Destroy this Spirit: summon [The Super God Star Dragon Siegwurm-Nova] from your hand without paying its cost',
   'ทิ้งเบิร์สคู่แข่ง: ทำลายสปิริตคู่แข่ง 1 ตัว': "Discard your opponent's Burst: destroy 1 opposing Spirit",
   'นำ Soul Core บนเน็กซัสนี้วางที่สปิริตเรา: ทำลายสปิริตคู่แข่งที่ BP ไม่เกินสปิริตนั้น': "Put the Soul Core on this Nexus on your Spirit: destroy an opposing Spirit with BP equal to or less than that Spirit's",
   'ทิ้งการ์ดสีฟ้าในมือ 1 ใบ: จั่ว 2 ใบ แล้วทิ้ง 1 ใบ': 'Discard 1 blue card from your hand: draw 2 cards, then discard 1',
