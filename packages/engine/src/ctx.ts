@@ -466,6 +466,13 @@ export function destroy(ctx: Ctx, cardId: string, by?: PlayerId, bySource?: stri
     for (const c of gone) delete ctx.s.cores[c];
     if (gone.length > 0) emit(ctx, { type: 'coresRemoved', cardId, count: gone.length, to: 'void' });
   }
+  // SJ13 เดธ-ซิสเซอร์: คอร์บนสปิริตคู่แข่งที่ถูกทำลายจากการเทียบ BP ไปแทรชของเจ้าของ
+  if (by && by !== owner && b?.coresToTrashBy === by && b.bpDestroying) {
+    const card = ctx.s.cards[cardId]!;
+    const moved = card.cores.splice(0);
+    ownerZones(ctx.s, cardId).trashCores.push(...moved);
+    if (moved.length > 0) emit(ctx, { type: 'coresToTrash', cardId, count: moved.length });
+  }
   // ถูกทำลาย = รอ (待機状態) ลงแทรชหลังเอฟเฟกต์ที่เกี่ยวข้องจบ (กฎทางการ Ver.7.0 / Ver.11)
   depleteToTrash(ctx, cardId);
   // BS20 ดิเอนด์ ดราโกนิส: จำว่ารอเพราะถูกทำลาย (คอร์ไปวางบนตัวนั้นตอนลงแทรชจริง)

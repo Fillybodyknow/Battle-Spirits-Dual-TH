@@ -2552,7 +2552,7 @@ function resolveBattle(ctx: Ctx): void {
       // BS14 ควีน เมดูค: สปิริตที่มี Destructive Curse ทำให้ไลฟ์ลด = คอร์ไลฟ์ไปวอยด์
       const toVoid = lifeVoidSource(s, db, attacker.id);
       if (toVoid && dmg > 0) emitStatic(ctx, toVoid);
-      if (loseLife(ctx, defender, dmg, attacker.owner, toVoid ? 'void' : 'reserve', true)) return;
+      if (loseLife(ctx, defender, dmg, attacker.owner, toVoid ? 'void' : battle.coresToTrashBy === attacker.owner ? 'trash' : 'reserve', true)) return;
       lostLife = true;
       battle.lifeHitBy = attacker.id;
       // BS24 ไดเมนชันชิลด์: ไลฟ์ลดจากผู้โจมตีที่ตรงตัวกรอง = ทำลายผู้โจมตีนั้น
@@ -2601,7 +2601,9 @@ function resolveBattle(ctx: Ctx): void {
     const attackerLoses = results.some(attackerLost);
     // BS17 ธงโจรสลัดมังกรสามหัว: จดการ์ดที่ถูกทำลายจากการเทียบ BP
     battle.bpDestroyed = [...destroyedBlockers, ...(attackerLoses ? [attacker.id] : [])];
+    battle.bpDestroying = true;
     for (const id of destroyedBlockers) destroyCard(ctx, id, attacker.owner, { bySource: attacker.id });
+    delete battle.bpDestroying;
     if (s.winner) return;
     if (attackerLoses) destroyCard(ctx, attacker.id, defender, { bySource: results.find(attackerLost)!.id });
     if (s.winner) return;

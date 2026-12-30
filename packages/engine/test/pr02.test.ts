@@ -805,3 +805,164 @@ describe('PR02 P13', () => {
     expect([y.players.p1.field.includes(r1), y.players.p1.field.includes(r2)]).toEqual([true, true]);
   });
 });
+
+describe('PR02 SJ13', () => {
+  const HOST = no('เอลเดอร์มูส'); // เขียว คอสต์ 6
+  const braved = (s: GameState, name: string, player: PlayerId = 'p1') => {
+    const h = put(s, player, HOST, 1);
+    brave(s, h, no(name));
+    return h;
+  };
+  it('การ์ด SJ13 มี 26 ใบ (7 ใบไม่มีเอฟเฟกต์)', () => {
+    const sj = set.filter((c) => c.cardNo.startsWith('SJ13-'));
+    expect([sj.length, sj.filter((c) => c.effects.length === 0).length]).toEqual([26, 6]);
+  });
+  it('เบลซ-เอดจ์ ทำลาย BP ไม่เกิน 3000 2 ตัว · เกล-แอกซ์ เสื่อมสภาพ Lv1 2 ตัว', () => {
+    const s = setup();
+    const h = braved(s, 'ดาบเพลิงคู่ เบลซ-เอดจ์');
+    const a = put(s, 'p2', DARIU, 1);
+    const b = put(s, 'p2', DARIU, 1);
+    let x = attack(toAttack(s), h);
+    for (let i = 0; i < 4 && x.choice; i++) x = x.choice.kind === 'multiCard' ? choose(x, { cards: [a, b] } as never) : settle(x, [a, b]);
+    expect(x.players.p2.field).toEqual([]);
+    const z = setup();
+    const h2 = braved(z, 'ขวานพายุหมุน เกล-แอกซ์');
+    const l1 = put(z, 'p2', DARIU, 1);
+    const l1b = put(z, 'p2', DARIU, 1);
+    const l2 = put(z, 'p2', DARIU, 3);
+    let y = attack(toAttack(z), h2);
+    for (let i = 0; i < 4 && y.choice; i++) y = y.choice.kind === 'multiCard' ? choose(y, { cards: [l1, l1b] } as never) : settle(y, [l1, l1b]);
+    expect([y.cards[l1]!.state, y.cards[l1b]!.state, y.cards[l2]!.state]).toEqual(['exhausted', 'exhausted', 'refresh']);
+  });
+  it('Q18642: เวพอนมาสเตอร์-ดราก้อน อัญเชิญเบรฟ [ดาบกระบี่] จากมือ แล้วทำลาย BP ไม่เกิน 7000', () => {
+    const s = setup();
+    const w = card(s, 'p1', no('เวพอนมาสเตอร์-ดราก้อน'), 'hand');
+    const b = card(s, 'p1', no('ดาบเพลิงคู่ เบลซ-เอดจ์'), 'hand');
+    const t = put(s, 'p2', GEM.green, 1);
+    let x = summon(s, w);
+    x = option(x, 'อัญเชิญเบรฟเผ่า [ดาบกระบี่]');
+    for (let i = 0; i < 8 && x.choice; i++) x = settle(x, [b, w, t]);
+    expect(x.players.p1.field.includes(b) || x.cards[w]!.braves.includes(b)).toBe(true);
+    expect(x.players.p2.field).not.toContain(t);
+  });
+  it('Q21820: เดธ-ซิสเซอร์ คอร์ของสปิริตที่ถูกทำลายจากการเทียบ BP และคอร์ไลฟ์ที่ลดจากการโจมตี ไปแทรชคู่แข่ง', () => {
+    const s = setup();
+    const h = braved(s, 'กรรไกรมารยักษ์ เดธ-ซิสเซอร์');
+    const blk = put(s, 'p2', DARIU, 2);
+    const x = finish(settle(attack(toAttack(s), h)), blk);
+    expect(x.players.p2.field).not.toContain(blk);
+    expect(x.players.p2.trashCores.length).toBe(2);
+    const z = setup();
+    const h2 = braved(z, 'กรรไกรมารยักษ์ เดธ-ซิสเซอร์');
+    const y = finish(settle(attack(toAttack(z), h2)));
+    // ผู้รวมร่าง 1 เจ็ม + เบรฟ 1 เจ็ม = ไลฟ์ลด 2 (ไปแทรชทั้งคู่)
+    expect([z.players.p2.life.length - y.players.p2.life.length, y.players.p2.trashCores.length]).toEqual([2, 2]);
+  });
+  it('คริสตัล-แลนซ์ คอสต์ไม่เกิน 3 โจมตี = ฟื้นสภาพ · คอสต์ตั้งแต่ 6 โจมตี = BP+5000', () => {
+    const run = (big: boolean) => {
+      const s = setupP2();
+      const h = put(s, 'p1', HOST, 1, 'exhausted');
+      brave(s, h, no('หอกอัศวินน้ำแข็ง คริสตัล-แลนซ์'));
+      const base = bpOf(s, h);
+      const a = put(s, 'p2', big ? BIG : DARIU, 1);
+      const x = settle(p2Attack(s, a));
+      return [x.cards[h]!.state, bpOf(x, h) - base];
+    };
+    expect(run(false)).toEqual(['refresh', 0]);
+    expect(run(true)).toEqual(['exhausted', 5000]);
+  });
+  it('Q21822: เซเครด-โบว์ BP-2000 แล้วตัวนั้นกลายเป็น BP0 ครั้งแรก = จั่ว 1 · เกรทเทสต์-โอเชียน ถูกสปิริตรวมร่างป้องกัน BP+5000', () => {
+    const s = setup();
+    const h = braved(s, 'ธนูศักดิ์สิทธิ์สวรรค์ เซเครด-โบว์');
+    const t = put(s, 'p2', B2000, 1);
+    put(s, 'p2', BIG, 1);
+    const hand = s.players.p1.hand.length;
+    const x = settle(attack(toAttack(s), h), [t]);
+    expect([bpOf(x, t), x.players.p1.hand.length]).toEqual([0, hand + 1]);
+    const z = setup();
+    const h2 = braved(z, 'ค้อนสุดสมุทร เกรทเทสต์-โอเชียน');
+    const blk = braved(z, 'ดาบเพลิงคู่ เบลซ-เอดจ์', 'p2');
+    const base = bpOf(z, h2);
+    const y = settle(blockWith(settle(attack(toAttack(z), h2)), blk));
+    expect(bpOf(y, h2) - base).toBe(5000);
+  });
+  it('ไซเคียว-เลออน Rush เหลือง นำการ์ดสปิริตคอสต์ 2 ในแทรชขึ้นมือ · ไซเคียวโอ ต่อสู้ BP+1000 ต่อ [อาวุธ]', () => {
+    const s = setup();
+    put(s, 'p1', GEM.yellow, 1);
+    const c = card(s, 'p1', no('หุ่นยนต์มิตรภาพ ไซเคียว-เลออน'), 'hand');
+    const two = card(s, 'p1', no('คอนเซิร์ด-แคนนอน'), 'trashCards');
+    const t = put(s, 'p2', DARIU, 1);
+    const x = settle(summon(s, c), [t, two]);
+    expect([x.players.p2.hand.includes(t), x.players.p1.hand.includes(two)]).toEqual([true, true]);
+    const z = setup();
+    const o = put(z, 'p1', no('รวมร่างความพยายาม ไซเคียวโอ'), 2); // 5000
+    put(z, 'p1', no('เอตตี้-เอเตอร์'), 1);
+    put(z, 'p2', DARIU, 1);
+    expect(bpOf(settle(attack(toAttack(z), o)), o)).toBe(7000);
+  });
+  it('Q18647 / Q18650: ก็อด-เคนชิง Lv2 สีขาวและเหลือง · ทิวบ์-คาสเซิล เด็คของทุกคนไม่ถูกทิ้ง', () => {
+    const s = setup();
+    const g1 = put(s, 'p1', no('ก็อด-เคนชิง'), 1);
+    const g2 = put(s, 'p1', no('ก็อด-เคนชิง'), 3);
+    expect([cardColors(s, db, g1), cardColors(s, db, g2).sort()]).toEqual([['white'], ['white', 'yellow']]);
+    put(s, 'p1', no('ทิวบ์-คาสเซิล'), 1);
+    const src = put(s, 'p2', DARIU, 1);
+    const d1 = s.players.p1.deck.length;
+    const d2 = s.players.p2.deck.length;
+    let x = effect(s, 'p2', src, [{ do: 'mill', count: 3 }]);
+    x = effect(x, 'p1', g1, [{ do: 'mill', count: 3 }]);
+    expect([x.players.p1.deck.length, x.players.p2.deck.length]).toEqual([d1, d2]);
+  });
+  it('Q18651: ฟอร์โมซา-101 คู่แข่งใช้เมจิคคอสต์ 3 ในแอทแท็คสเต็ป = หลังเอฟเฟกต์ นำสปิริตคู่แข่งกลับมือ · คอสต์อื่นไม่ทำงาน', () => {
+    const run = (name: string) => {
+      const s = setup();
+      put(s, 'p2', no('ฟอร์โมซา-101'), 1);
+      const m = card(s, 'p1', no(name), 'hand');
+      const a = put(s, 'p1', DARIU, 1);
+      const o = put(s, 'p1', DARIU, 1);
+      let x = flashMagic(toP1Flash(settle(attack(toAttack(s), a))), m);
+      for (let i = 0; i < 8 && x.choice; i++) x = settle(x, [o]);
+      return x.players.p1.hand.includes(o) || x.players.p1.hand.includes(a);
+    };
+    expect(db.get(no('ทวินเฟลม')).cost).toBe(3);
+    expect([run('ทวินเฟลม'), run('วินด์วอลล์')]).toEqual([true, false]);
+  });
+  it('Q18655: แกนเล็ต-เอจ Lv2 สปิริตของเราถูกทำลายจากการเทียบ BP ในแอทแท็คสเต็ปของเรา ฟื้นสภาพ 1 ตัว (+Charge = 2 ตัว)', () => {
+    const s = setup();
+    const g = put(s, 'p1', no('จักรพรรดิจักรกลขาว แกนเล็ต-เอจ'), 3, 'exhausted');
+    const o = put(s, 'p1', DARIU, 1, 'exhausted');
+    const a = put(s, 'p1', DARIU, 1);
+    const blk = put(s, 'p2', BIG, 1);
+    const x = finish(settle(attack(toAttack(s), a)), blk, [g, o]);
+    expect(x.players.p1.field).not.toContain(a);
+    expect([x.cards[g]!.state, x.cards[o]!.state]).toEqual(['refresh', 'refresh']);
+  });
+  it('เลออนเอกซ์คาลิเบอร์ นำสปิริตคอสต์ 4 กลับมือ = คอร์วอยด์ 1 เม็ดเข้ารีเสิร์ฟ · มาเจสติก-เกาลูน / สกาย-ไซต์', () => {
+    const s = setup();
+    const b = card(s, 'p1', no('ดาบวิญญาณสิงห์ เลออนเอกซ์คาลิเบอร์'), 'hand');
+    const four = put(s, 'p2', no('ฟาราออน'), 1);
+    let x = summon(s, b);
+    const res = x.players.p1.reserve.length;
+    for (let i = 0; i < 6 && x.choice; i++) x = x.choice.kind === 'option' ? option(x, 'นำสปิริตคอสต์ 4') : settle(x, [four]);
+    expect([x.players.p2.hand.includes(four), x.players.p1.reserve.length - res]).toEqual([true, 1]);
+    const z = setup();
+    const sky = put(z, 'p1', no('สกาย-ไซต์'), 1);
+    const src = put(z, 'p2', DARIU, 1);
+    const y = effect(z, 'p2', src, [{ do: 'destroyChosenOpponent', filter: {} }], [sky, src]);
+    expect(y.players.p2.hand).toContain(src);
+  });
+  it('จินไร Bunshin: 1 · คุโรสึรุ โจมตี BP+2000 + มีร่างแยก = คู่แข่งเสื่อมสภาพ 1 ตัว · ฟาราออน คอร์วอยด์', () => {
+    const s = setup();
+    const j = card(s, 'p1', no('วิหคนินจุตสึ จินไร'), 'hand');
+    let x = summon(s, j);
+    for (let i = 0; i < 8 && x.choice; i++) x = x.choice.kind === 'option' && x.choice.options.some((o) => o.startsWith('Bunshin')) ? option(x, 'Bunshin') : settle(x);
+    expect(x.players.p1.field.some((id) => x.cards[id]!.cardNo === 'SMP-BUNSHIN')).toBe(true);
+    const k = put(x, 'p1', no('คุโรสึรุเคียวโซ่'), 1);
+    const t = put(x, 'p2', DARIU, 1);
+    const y = settle(attack(toAttack(x), k), [t]);
+    expect([bpOf(y, k), y.cards[t]!.state]).toEqual([5000, 'exhausted']);
+    const z = setup();
+    const f = card(z, 'p1', no('ฟาราออน'), 'hand');
+    expect(settle(summon(z, f)).cards[f]!.cores.length).toBe(2);
+  });
+});

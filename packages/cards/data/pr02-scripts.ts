@@ -291,4 +291,83 @@ export const PR02_P13_SCRIPTS: Record<string, CardScript> = {
   'ชมรมแบทสปิ กำลังสู้สุดใจ!!': [ownAttackBp(ALL2, 2000), { kind: 'trigger', on: 'allyWonBattle', subject: { types: SPIRIT }, levels: L2, ...OWN_ATTACK_STEP, steps: [DRAW] }],
 };
 
-export const PR02_SCRIPTS: Record<string, CardScript> = { ...PR02_BASE_SCRIPTS, ...PR02_X13_SCRIPTS, ...PR02_P13_SCRIPTS };
+
+// ---------- SJ13 ----------
+const SWORD = 'ดาบกระบี่';
+const WEAPON = 'อาวุธ';
+const grantedAttack = (steps: Step[]) => ({ kind: 'trigger' as const, on: 'attack' as const, granted: true as const, levels: [] as number[], steps });
+const BOUNCE1: Step = { do: 'bounceOpponent', filter: { types: SPIRIT } };
+const REFRESH1: Step = { do: 'refreshChosenAlly', filter: { types: SPIRIT }, count: 1 };
+
+export const PR02_SJ13_SCRIPTS: Record<string, CardScript> = {
+  'ดาบเพลิงคู่ เบลซ-เอดจ์': [grantedAttack([destroy(3000, 2)])],
+  // เบรฟที่อัญเชิญมี Charge = ขอบเขตของการทำลายต่อจากนั้นเพิ่มด้วย (Q18642)
+  'เวพอนมาสเตอร์-ดราก้อน': [
+    onSummon(ALL3, [
+      {
+        do: 'chooseOne',
+        options: [
+          { label: 'อัญเชิญเบรฟเผ่า [ดาบกระบี่] ในมือ ไม่จ่ายคอสต์: ทำลายสปิริต BP ไม่เกิน 7000 ของคู่แข่ง 1 ตัว', if: { handHas: { types: ['brave'], family: SWORD } }, steps: [{ do: 'summonFromHandFree', filter: { types: ['brave'], family: SWORD }, then: [destroy(7000)] }] },
+          { label: 'อัญเชิญเบรฟอื่นในมือ ไม่จ่ายคอสต์', if: { handHas: { types: ['brave'], notFamilies: [SWORD] } }, steps: [{ do: 'summonFromHandFree', filter: { types: ['brave'], notFamilies: [SWORD] } }] },
+          NO,
+        ],
+      },
+    ]),
+    { kind: 'trigger', on: 'attack', levels: L23, if: { selfBraved: true }, steps: [destroy(5000)] },
+  ],
+  // ไม่ใช่เอฟเฟกต์ที่ลงกับสปิริต: Heavy Shield กันไม่ได้ (Q21820)
+  'กรรไกรมารยักษ์ เดธ-ซิสเซอร์': [grantedAttack([{ do: 'battleCoresToTrash' }])],
+  'ขวานพายุหมุน เกล-แอกซ์': [grantedAttack([{ do: 'exhaustOpponent', count: 2, filter: { types: SPIRIT, maxLevel: 1 } }])],
+  'หอกอัศวินน้ำแข็ง คริสตัล-แลนซ์': [
+    [
+      { kind: 'trigger', on: 'oppAttack', granted: true, levels: [], subject: { types: SPIRIT, card: { maxCost: 3 } }, ...OPP_ATTACK_STEP, steps: [{ do: 'refreshSelf' }] },
+      { kind: 'trigger', on: 'oppAttack', granted: true, levels: [], subject: { types: SPIRIT, card: { minCost: 6 } }, ...OPP_ATTACK_STEP, steps: [{ do: 'buffSelf', amount: 5000, untilBattleEnd: true }] },
+    ],
+  ],
+  // โจมตีรอบใหม่ทำตัวอื่นเป็น BP0 = จั่วอีก (Q21822) · เฉพาะ BP0 จากเอฟเฟกต์นี้ (Q21823)
+  'ธนูศักดิ์สิทธิ์สวรรค์ เซเครด-โบว์': [grantedAttack([{ ...debuffP(2000), zeroFirstThen: [DRAW] } as Step])],
+  // ทางการ Q21824: เบรฟของผู้ป้องกันถูกทำลายทีหลัง = BP+ หาย (ยังไม่รองรับ: ได้จนจบการต่อสู้)
+  'ค้อนสุดสมุทร เกรทเทสต์-โอเชียน': [{ kind: 'trigger', on: 'blocked', granted: true, levels: [], blocker: { types: SPIRIT, hasBraves: true }, steps: [{ do: 'buffSelf', amount: 5000, untilBattleEnd: true }] }],
+  'หุ่นยนต์มิตรภาพ ไซเคียว-เลออน': [onSummon(ALL2, [BOUNCE1, rushOf('yellow', [{ do: 'returnFromTrash', filter: { types: ['spirit'], costs: [2] } }])])],
+  // นับตัวเอง (Q18645)
+  'รวมร่างความพยายาม ไซเคียวโอ': [
+    { kind: 'refreshCountBoost', levels: ALL2, amount: 1 },
+    { kind: 'trigger', on: ['attack', 'block'], levels: L2, steps: [{ do: 'buffSelf', amount: 1000, per: { allies: { types: SPIRIT, family: WEAPON } }, untilBattleEnd: true }] },
+  ],
+  'เอตตี้-เอเตอร์': [],
+  'ซันดา-ไซฟ์': [],
+  'เรด-อิตสึคุชิมาร์': [heavy(L2, 'red')],
+  'คอนเซิร์ด-แคนนอน': [],
+  'ซันไลต์-ชีซาร์': [],
+  'มาซามุ-นีออส': [],
+  // สีขาวและเหลืองพร้อมกัน (Q18647)
+  'ก็อด-เคนชิง': [[{ kind: 'colorAlso', levels: L2, color: 'yellow' }, { kind: 'symbolAlsoColor', levels: L2, color: 'yellow' }]],
+  'สกาย-ไซต์': [{ kind: 'trigger', on: 'destroyed', levels: ALL2, steps: [BOUNCE1] }],
+  // เอฟเฟกต์ที่ต้องทิ้งเด็คตัวเองเป็นค่าใช้จ่ายก็ใช้ไม่ได้ (Q18650)
+  'ทิวบ์-คาสเซิล': [{ kind: 'noMill', levels: ALL2 }],
+  'สึเท็น-ไทเกอร์': [],
+  // เฉพาะคอสต์ 3 (Q18651) · ตัวนี้ถูกเมจิคนั้นทำลาย = ไม่ทำงาน (Q18652)
+  'ฟอร์โมซา-101': [{ kind: 'trigger', on: 'oppMagicUsed', levels: ALL3, attackStepOnly: true, subject: { cost: 3 }, steps: [BOUNCE1] }],
+  'มาเจสติก-เกาลูน': [onBlock(ALL2, [onWin([REFRESH1])])],
+  // แพ้การเทียบ BP หรือ BP เท่ากันจนถูกทำลายทั้งคู่ (Q18655)
+  'จักรพรรดิจักรกลขาว แกนเล็ต-เอจ': [
+    { kind: 'refreshCountBoost', levels: ALL3, amount: 1 },
+    { kind: 'trigger', on: 'allyDestroyed', subject: { types: SPIRIT, byBattle: true }, levels: L23, ...OWN_ATTACK_STEP, steps: [REFRESH1] },
+  ],
+  'ดาบวิญญาณสิงห์ เลออนเอกซ์คาลิเบอร์': [
+    onSummon([1], [
+      {
+        do: 'chooseOne',
+        options: [
+          { label: 'นำสปิริตคอสต์ 4 ของคู่แข่งกลับขึ้นมือ: คอร์จากวอยด์ 1 เม็ดมาวางที่รีเสิร์ฟเรา', if: { opponentHas: { types: SPIRIT, costs: [4] } }, steps: [{ do: 'bounceOpponent', filter: { types: SPIRIT, costs: [4] } }, { do: 'voidCore', to: 'reserve', count: 1 }] },
+          { label: 'นำสปิริตคอสต์ไม่เกิน 3 ของคู่แข่งกลับขึ้นมือ', if: { opponentHas: { types: SPIRIT, maxCost: 3 } }, steps: [{ do: 'bounceOpponent', filter: { types: SPIRIT, maxCost: 3 } }] },
+        ],
+      },
+    ]),
+  ],
+  คุโรสึรุเคียวโซ่: [onAttack(ALL2, [{ do: 'buffSelf', amount: 2000, untilBattleEnd: true }]), onAttack(ALL2, [when({ allyHas: { family: 'ร่างแยก' } }, [{ do: 'opponentExhaustsOwn', count: 1 }])])],
+  'วิหคนินจุตสึ จินไร': [onSummon(ALL2, [{ do: 'bunshin', max: 1 }])],
+  ฟาราออน: [onSummon(ALL2, [VOID_SELF])],
+};
+
+export const PR02_SCRIPTS: Record<string, CardScript> = { ...PR02_BASE_SCRIPTS, ...PR02_X13_SCRIPTS, ...PR02_P13_SCRIPTS, ...PR02_SJ13_SCRIPTS };

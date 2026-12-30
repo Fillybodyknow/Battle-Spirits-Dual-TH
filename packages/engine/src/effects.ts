@@ -1930,6 +1930,8 @@ export function queueMagicUsedTriggers(ctx: Ctx, player: PlayerId, magicId?: str
   // BS10 คิวบิฟ็อกซ์: การ์ดในมือทำงานได้ด้วย
   for (const id of [...ctx.s.players[player].field, ...teamHand(ctx.s, player)])
     queueTriggers(ctx, id, 'allyMagicUsed', batch, magicId ? { subject: magicId, subjectFromHand: fromHand, subjectPaidSoul: paidWithSoul, subjectPaid: paid } : {});
+  // SJ13 ฟอร์โมซา-101: "เมื่อคู่แข่งใช้การ์ดเมจิค…หลังเอฟเฟกต์นั้นทำงาน"
+  if (magicId) for (const id of [...ctx.s.players[opponentOf(player)].field]) queueTriggers(ctx, id, 'oppMagicUsed', batch, { subject: magicId });
 }
 
 /** id ของกลุ่มเอฟเฟกต์ที่เกิดพร้อมกัน (ตำแหน่งใน log ตอนนี้: deterministic) */
@@ -6347,6 +6349,10 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       item.steps.unshift(...step.steps);
       return;
     }
+
+    case 'battleCoresToTrash':
+      if (s.battle) s.battle.coresToTrashBy = me;
+      return;
 
     case 'exhaustAtZeroThisTurn':
       s.exhaustZeroTurn = { turn: s.turn, player: me, sourceId: item.sourceId };
