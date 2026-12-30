@@ -319,6 +319,8 @@ export interface Battle {
   asUnblocked?: boolean;
   /** BS19 กาเบรียลเลน: ผู้ป้องกันทุกตัว BP ไม่เกินค่านี้ตอนตัดสินผล = ไม่เทียบ BP ถือว่าไม่ถูกป้องกัน */
   asUnblockedMaxBp?: number;
+  /** P13 battleOnce: key ที่ทำไปแล้วในการต่อสู้นี้ */
+  onceKeys?: string[];
   /** X13 ซอร์ดเดสทินี: ในการต่อสู้นี้ การ์ดนี้รวมร่างกับเบรฟได้เพิ่ม N ใบ */
   extraBraveSlots?: Record<string, number>;
   /** X13 ซอร์ดเดสทินี: เบรฟที่ถูกทำลายเมื่อจบการต่อสู้ */
@@ -1025,6 +1027,10 @@ export interface GameState {
   /** SD13 โซลลีป: ในเทิร์นนี้การ์ดเหล่านี้ถือว่าเป็นสีที่ระบุ (แทนสีเดิม) */
   turnColorSet?: { turn: number; colors: Record<string, 'red' | 'purple' | 'green' | 'white' | 'yellow' | 'blue'> };
   /** SD15 แอสเซนชันซีโร่: ในเทิร์นนี้ สปิริตของคู่แข่ง (ของ player) กลายเป็น BP0 = เสื่อมสภาพ */
+  /** P13 ดาร์ก-มิตสึจาราชิ: ในเทิร์นนี้ผู้เล่นนี้ใช้เมจิคได้เฉพาะสีที่ตรงกับเจ็มบนฟิลด์ตัวเอง */
+  magicOwnColorsTurn?: { turn: number; player: PlayerId };
+  /** P13 แฮมเมอร์เบรก: ในเทิร์นนี้เอฟเฟกต์ BP+ ของผู้เล่นนี้ไม่ทำงาน */
+  noBpPlus?: { turn: number; player: PlayerId };
   exhaustZeroTurn?: { turn: number; player: PlayerId; sourceId: string };
   /** ในเทิร์นนี้ เจ็มของสปิริต/อัลติเมทของ player ที่ตรงตัวกรองเปลี่ยน count เม็ด (ลบได้) */
   turnSymbolBuffs?: { player: PlayerId; turn: number; filter?: CardFilter; color: string; count: number }[];

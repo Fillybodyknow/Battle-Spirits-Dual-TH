@@ -192,4 +192,103 @@ export const PR02_X13_SCRIPTS: Record<string, CardScript> = {
   ],
 };
 
-export const PR02_SCRIPTS: Record<string, CardScript> = { ...PR02_BASE_SCRIPTS, ...PR02_X13_SCRIPTS };
+
+// ---------- P13 ----------
+const RAGE: Step = { do: 'mustBlock', spiritsOnly: true };
+const CORE_OFF: Step = { do: 'removeOpponentCores', count: 1, filter: { types: SPIRIT }, to: 'reserve' };
+const CHARGED = { types: SPIRIT, ...has('Charge') } as CardFilter;
+const debuffP = (amount: number): Step => ({ do: 'debuffChosenOpponent', amount, filter: { types: SPIRIT } });
+const EXHAUSTED_LOW: CardFilter = { types: SPIRIT, state: 'exhausted', maxCost: 3 };
+const ownAttackBp = (levels: number[], amount: number, own: CardFilter = { types: SPIRIT }) => ({ kind: 'staticBp' as const, levels, if: { ownAttackStep: true } as Condition, scope: { own }, amount });
+
+export const PR02_P13_SCRIPTS: Record<string, CardScript> = {
+  'มังกรสายฟ้า ไลท์-ซีควูร์ม': [
+    onAttack(ALL3, [destroy(4000)]),
+    [
+      { kind: 'grantText', levels: L23, filter: CHARGED, text: 'Rage' },
+      { kind: 'trigger', on: 'allyAttack', levels: L23, subject: { types: SPIRIT, card: has('Charge') }, steps: [{ do: 'mustBlock', spiritsOnly: true, subject: true }] },
+    ],
+    { kind: 'bpDestroyBoost', levels: L3, amount: 1000 },
+  ],
+  // ถอดคอร์ไม่ได้ Rush ก็ทำงาน (Q17831)
+  'ดาร์ก-ริบรีปเปอร์': [{ kind: 'trigger', on: 'destroyed', levels: L2, steps: [CORE_OFF, rushOf('yellow', [when({ usedFewerThan: { key: 'ribreaper', max: 1 } }, [{ do: 'markOnce', key: 'ribreaper' }, { do: 'staySelfFromWaiting', voidCores: 0 }])])] }],
+  // วางคอร์ไม่ได้ Rush ก็ทำงาน (Q17833)
+  'ดาร์ก-มิตสึจาราชิ': [onSummon(ALL2, [{ do: 'voidCore', to: 'ally', count: 1, filter: { types: SPIRIT } }, rushOf('blue', [{ do: 'opponentMagicOwnColorsThisTurn' }])])],
+  // Rush มีผลตลอดขณะมีเจ็มเขียว (รวมเมนสเต็ป Q17835)
+  'ดาร์ก-สโนพาร์ด': [
+    [
+      { kind: 'lifeImmuneLowCost', levels: ALL2, maxBp: 4000 },
+      { kind: 'coreFloor', levels: ALL2, if: { rush: { color: 'green', count: 1 } }, filter: { types: SPIRIT }, min: 'lv1', anyPlayer: true, bothSides: true },
+    ],
+  ],
+  'นางฟ้าแห่งแสง เอนจู-ไลท์': [{ kind: 'bpMinusBoost', levels: ALL3, amount: 1000 }],
+  // Charge เพิ่มครั้งเดียว +1 ใบ (Lv3 = 4 ใบ Q17838)
+  'ยักษ์แสงระเบิด ไลท์-ดักลาส': [
+    onAttack(ALL3, [{ do: 'mill', count: 'level' }, when({ milledByThisMatch: { hasBurst: true } }, [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxCost: 5 } }])]),
+    [],
+    { kind: 'millBoost', levels: L3, amount: 1 },
+  ],
+  'นางฟ้าไซเบอร์ เรนา': [{ kind: 'trigger', on: 'destroyedByOpponent', levels: ALL3, steps: [DRAW] }, onAttack(L23, [debuffP(2000)])],
+  เฟลมชาร์จ: [
+    { kind: 'magic', timing: 'main', steps: [{ do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxBp: 2000 }, per: { allies: CHARGED } } as Step] },
+    { kind: 'magic', timing: 'flash', steps: [{ do: 'buffChosen', amount: 3000 }] },
+  ],
+  // เบรฟนี้เองคอร์หมดจากเอฟเฟกต์นี้ = Rush ไม่ทำงาน (Q21782)
+  แฮมเมอร์เบรก: [onSummon([1], [{ do: 'ownCoreToVoid' }, when({ selfOnField: true }, [rushOf('blue', [{ do: 'opponentNoBpPlusThisTurn' }])])])],
+  // ต้องทำลายได้และจั่วได้ทั้งคู่ (Q17841 / Q17843)
+  'เรย์-ไพธอน': [
+    onAttack(ALL2, [may('ทำลายสปิริตคอสต์ไม่เกิน 3 ที่เสื่อมสภาพของคู่แข่ง 1 ตัว: จั่วการ์ด 1 ใบ', [{ do: 'destroyChosenOpponent', filter: EXHAUSTED_LOW }, { do: 'ifDestroyed', filter: { opponent: true }, steps: [DRAW] }], { all: [{ opponentHas: EXHAUSTED_LOW }, { deckAtLeast: 1 }] })]),
+    { kind: 'trigger', on: 'destroyed', levels: L2, steps: [CORE_OFF] },
+  ],
+  'วิหคกาขาว ยาตะกรอส': [onAttack(ALL3, [{ do: 'opponentExhaustsOwn', count: 1 }, when({ selfLevelAtLeast: 2 }, [{ do: 'voidCore', to: 'self', count: 1, per: { exhaustedByThis: true } } as Step])]), []],
+  // ฟื้นสภาพตัวที่รวมร่างกับเบรฟนี้เองได้ (Q21783)
+  'จักรกลแสง เมียวล์เนียร์': [{ kind: 'trigger', on: 'blocked', granted: true, levels: [], blocker: { types: SPIRIT, maxCost: 4 }, steps: [{ do: 'refreshChosenAlly', filter: { types: SPIRIT, hasBraves: true }, count: 1 }] }],
+  // ไม่ทิ้ง Rush ก็ทำงาน (Q21786)
+  'สัตว์เทพมาร โคคุทาคุ': [
+    {
+      kind: 'trigger',
+      on: 'attack',
+      granted: true,
+      levels: [],
+      steps: [may('ทิ้งการ์ดในมือเรา 1 ใบ: จั่วการ์ด 1 ใบ', [{ do: 'discard', count: 1 }, DRAW], { all: [{ handAtLeast: 1 }, { deckAtLeast: 1 }] }), rushOf('white', [{ do: 'bounceOpponent', filter: { types: SPIRIT, maxCost: 4 } }])],
+    },
+  ],
+  // ไม่ใช้ Assault Rush ก็ทำงาน (Q17848)
+  'ดาร์ก-เคอร์เบโรด': [onAttack(ALL2, [assaultStep(1), rushOf('red', [RAGE])])],
+  // เฉพาะ BP0 ที่เกิดจากเอฟเฟกต์นี้ (Q26734)
+  เมจิคสวีตส์: [{ kind: 'magic', timing: 'flash', steps: [{ ...debuffP(1000), zeroThen: [{ do: 'refreshChosenAlly', filter: { types: SPIRIT }, count: 1 }] } as Step] }],
+  ผืนแผ่นดินแห่งดาบศักดิ์สิทธิ์: [
+    // สูญสลายไม่นับ (Q24373) · เบรฟเลือกคงอยู่ตามปกติ
+    { kind: 'trigger', on: 'allyDestroyed', subject: { types: SPIRIT, braved: true, byOpponent: true }, levels: ALL2, steps: [may('นำสปิริตที่ถูกทำลายกลับขึ้นมือ', [{ do: 'subjectToHand' }])] },
+    // ไม่ซ้อนกัน: 2 ใบก็ทำลาย 1 ตัวต่อการโจมตี (Q24374 / Q24375)
+    { kind: 'trigger', on: 'allyAttack', subject: { types: SPIRIT, braved: true }, levels: L2, ...OWN_ATTACK_STEP, steps: [{ do: 'battleOnce', key: 'swordLand', steps: [destroy(4000)] }] },
+  ],
+  ดาบเทพที่ถูกผนึก: [{ kind: 'trigger', on: 'attack', granted: true, levels: [], steps: [DRAW, destroy(3000)] }],
+  // โจมตีครั้งเดียวไลฟ์ลด 2 ก็จั่ว 1 ใบ (Q24376)
+  สวรรค์แห่งการละเล่น: [ownAttackBp(ALL2, 2000), { kind: 'trigger', on: 'allyAttackHitLife', subject: { types: SPIRIT }, levels: L2, ...OWN_ATTACK_STEP, steps: [DRAW] }],
+  // นับตัวเอง (Q17850)
+  'ราชันสีเงิน กลานซ์-เคอนิก': [
+    { kind: 'trigger', on: ['attack', 'block'], levels: ALL2, steps: [onWin([{ do: 'bounceOpponent', filter: { types: SPIRIT } }])] },
+    { kind: 'staticBp', levels: L2, scope: { self: true }, amount: 1000, perAllies: { types: SPIRIT, family: 'อาวุธ' } },
+  ],
+  // นับตัวเอง (Q17852)
+  'ดาร์ก-บรอนไทรเดนต์': [onAttack(ALL2, [{ do: 'buffSelf', amount: 1000, per: { allies: { types: SPIRIT, ...has('Rush') } }, untilBattleEnd: true }, rushOf('green', [{ do: 'exhaustOpponent', count: 1, filter: { types: SPIRIT, maxBp: 7000 } }])])],
+  // นับตัวเอง (Q17853)
+  'อัลบิโน-ไซโคลไวน์เดอร์': [
+    { kind: 'staticBp', levels: ALL3, if: { attackStep: true }, scope: { self: true }, amount: 1000, perAllies: { types: SPIRIT, color: 'purple' } },
+    { kind: 'trigger', on: 'oppDepleted', levels: L23, ...OWN_ATTACK_STEP, steps: [DRAW] },
+  ],
+  // นับตัวเอง (Q17855)
+  ฮาคุบิชามอน: [{ kind: 'exhaustCountBoost', levels: ALL2, amount: 1 }, { kind: 'staticBp', levels: ALL2, scope: { self: true }, amount: 1000, perAllies: CHARGED }],
+  'ดาร์ก-ไลโอไรเดอร์ V ทวิน': [onBlock(ALL2, [{ do: 'buffSelf', amount: 3000, untilBattleEnd: true }, rushOf('purple', [DRAW])]), onBlock(L2, [onWin([{ do: 'refreshSelf' }])])],
+  'คินกิน-ชีซาร์': [onSummon(ALL3, [{ do: 'summonFromHandFree', filter: { types: ['spirit'], costs: [2] } } as Step, rushOf('red', [destroy(2000, 2)])])],
+  ก็อดฟรีย์รุ่นที่สิบสอง: [onSummon(ALL2, [{ do: 'summonFreeHandOrTrash', filter: { types: ['spirit'], color: 'blue', maxCost: 3, textIncludes: ['Charge'] }, max: 99 }]), { kind: 'millBoost', levels: ALL2, amount: 1 }],
+  'ยินดีต้อนรับสู่ชมรมแบทสปิ!': [
+    { kind: 'trigger', on: 'allySummoned', subject: { types: SPIRIT }, levels: ALL2, ownTurnOnly: true, mainStepOnly: true, steps: [destroy(2000)] },
+    ownAttackBp(L2, 2000, { types: SPIRIT, attacking: true }),
+  ],
+  มังกรวี: [onAttack(ALL3, [RAGE]), onAttack(L23, [DRAW])],
+  'ชมรมแบทสปิ กำลังสู้สุดใจ!!': [ownAttackBp(ALL2, 2000), { kind: 'trigger', on: 'allyWonBattle', subject: { types: SPIRIT }, levels: L2, ...OWN_ATTACK_STEP, steps: [DRAW] }],
+};
+
+export const PR02_SCRIPTS: Record<string, CardScript> = { ...PR02_BASE_SCRIPTS, ...PR02_X13_SCRIPTS, ...PR02_P13_SCRIPTS };

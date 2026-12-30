@@ -203,6 +203,8 @@ export const RUNTIME_EXACT: Record<string, string> = {
   'นำคอร์ในรีเสิร์ฟ 1 เม็ดมาวางที่ไลฟ์ (คู่แข่งวางได้เช่นกัน)': 'Put 1 core from your Reserve onto your Life (your opponent may do the same)',
   'นำคอร์ในรีเสิร์ฟเรา 1 เม็ดมาวางที่ไลฟ์เรา': 'Put 1 core from your Reserve onto your Life',
   'นำสปิริตของเรา 1 ตัวกลับใต้สุดเด็ค: สั่งใช้เบิร์สของเรา': 'Return 1 of your Spirits to the bottom of the deck: activate your Burst',
+  'ทำลายสปิริตคอสต์ไม่เกิน 3 ที่เสื่อมสภาพของคู่แข่ง 1 ตัว: จั่วการ์ด 1 ใบ': 'Destroy 1 exhausted opposing Spirit with cost 3 or less: draw 1 card',
+  'ทิ้งการ์ดในมือเรา 1 ใบ: จั่วการ์ด 1 ใบ': 'Discard 1 card from your hand: draw 1 card',
   'ทิ้งเบิร์สคู่แข่ง: ทำลายสปิริตคู่แข่ง 1 ตัว': "Discard your opponent's Burst: destroy 1 opposing Spirit",
   'นำ Soul Core บนเน็กซัสนี้วางที่สปิริตเรา: ทำลายสปิริตคู่แข่งที่ BP ไม่เกินสปิริตนั้น': "Put the Soul Core on this Nexus on your Spirit: destroy an opposing Spirit with BP equal to or less than that Spirit's",
   'ทิ้งการ์ดสีฟ้าในมือ 1 ใบ: จั่ว 2 ใบ แล้วทิ้ง 1 ใบ': 'Discard 1 blue card from your hand: draw 2 cards, then discard 1',

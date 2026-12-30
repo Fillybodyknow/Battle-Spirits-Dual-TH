@@ -1280,6 +1280,8 @@ function currentBpRaw(state: GameState, db: CardDatabase, cardId: string): numbe
     if ((b.filter && !matchesFilter(state, db, cardId, b.filter)) || namedOnlyBlocker(state, db, b.sourceId, cardId)) continue;
     // "ในเทิร์นนี้ ทั้งหมดของคู่แข่ง BP-" (เอแคลร์-ชิฟฟอน / เยลโล่ซัน ฯลฯ): ตัวที่ไม่รับผลเอฟเฟกต์ของการ์ดต้นเหตุ (Shield) ไม่โดน
     if (b.opp && b.sourceId && turnDebuffBlocked(state, db, b.sourceId, cardId)) continue;
+    // P13 แฮมเมอร์เบรก: เอฟเฟกต์ BP+ ของฝ่ายนี้ไม่ทำงานในเทิร์นนี้
+    if (b.amount > 0 && state.noBpPlus?.turn === state.turn && state.noBpPlus.player === card.owner) continue;
     bp += b.amount;
   }
   // เอฟเฟกต์ติดตัวที่ Brave ให้ผู้รวมร่าง
@@ -1332,6 +1334,7 @@ function currentBpRaw(state: GameState, db: CardDatabase, cardId: string): numbe
         if (stacked.has(key)) continue;
         stacked.add(key);
       }
+      if (applies && ab.amount > 0 && state.noBpPlus?.turn === state.turn && state.noBpPlus.player === card.owner) continue;
       if (applies) bp += ab.amount * (ab.perSongs ? (ownerP.songs ?? []).length : 1) * perAllies * perGem * perPile * perOut * (ab.perTargetCores ? card.cores.length : 1);
     }
   }
@@ -2968,7 +2971,7 @@ export function magicBanned(state: GameState, player: PlayerId, db?: CardDatabas
   // "การ์ดในมือเราไม่รับผลเอฟเฟกต์ของคู่แข่ง" = เมจิคในมือใช้ได้แม้คู่แข่งห้ามใช้เมจิค (Q&A ทางการ Q22639 · การห้ามทั้งหมดนี้มาจากคู่แข่ง) · การ์ดนอกมือไม่ใช่การ์ดในมือ
   const immune = fromHand && !!db && handImmune(state, db, player);
   // BS19 โอเชียนฟิลด์: ใช้การ์ดเมจิคได้เฉพาะสีที่ตรงกับเจ็มบนฟิลด์ของตัวเอง (ไม่มีเจ็มเลย = ใช้ไม่ได้ Q25142 · เจ็มของเน็กซัสนับ Q25144)
-  if (db && def && def.type === 'magic' && fieldRuleSource(state, db, 'magicOwnSymbolColors')) {
+  if (db && def && def.type === 'magic' && (fieldRuleSource(state, db, 'magicOwnSymbolColors') || (state.magicOwnColorsTurn?.turn === state.turn && state.magicOwnColorsTurn.player === player && !immune))) {
     const sym = fieldSymbols(state, db, player) as Record<string, number | undefined>;
     if (!def.colors.some((c) => (sym[c] ?? 0) > 0)) return true;
   }

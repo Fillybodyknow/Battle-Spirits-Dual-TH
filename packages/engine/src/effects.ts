@@ -3119,6 +3119,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
   /** เอฟเฟกต์นี้ส่งผลถึงการ์ดนี้ได้ (ไม่ติด Ultra Shield ฯลฯ) */
   // ทุกจุดเรียกหลังกรองเป้าตามเอฟเฟกต์แล้ว: ถูกกัน = การ์ดนี้ควรโดนแต่ Shield กันไว้ → เรืองแสงการ์ดที่ให้ Shield
   // BS11 โฮมุระแมนดริล: [เอฟเฟกต์ทำลาย BP] ของการ์ดที่ระบุ ขอบเขต +N และ Ultra Shield ป้องกันไม่ได้
+  // P13 แฮมเมอร์เบรก: เอฟเฟกต์ BP+ ของฝ่ายนี้ไม่ทำงานในเทิร์นนี้
+  if (s.noBpPlus?.turn === s.turn && s.noBpPlus.player === me && (step.do === 'buffSelf' || step.do === 'buffChosen' || step.do === 'buffAllies' || step.do === 'buffAlliesNow') && step.amount > 0) return;
   const bpBoost =
     (step.do === 'destroyChosenOpponent' || step.do === 'destroyAllOpponent') && step.filter.maxBp !== undefined && s.cards[self]
       ? bpDestroyBoostFor(s, db, self)
@@ -6327,6 +6329,22 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       s.players[me].life.push(core);
       emit(ctx, { type: 'lifeGained', player: me, amount: 1 });
       lifeGainedTriggers(ctx, me);
+      return;
+    }
+
+    case 'opponentMagicOwnColorsThisTurn':
+      s.magicOwnColorsTurn = { turn: s.turn, player: opp };
+      return;
+
+    case 'opponentNoBpPlusThisTurn':
+      s.noBpPlus = { turn: s.turn, player: opp };
+      return;
+
+    case 'battleOnce': {
+      const b = s.battle;
+      if (!b || b.onceKeys?.includes(step.key)) return;
+      b.onceKeys = [...(b.onceKeys ?? []), step.key];
+      item.steps.unshift(...step.steps);
       return;
     }
 
@@ -11988,6 +12006,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       cur.exhaustedChosen = pick;
       s.cards[pick]!.state = 'exhausted';
       emit(ctx, { type: 'exhausted', cardId: pick });
+      cur.exhaustedCount = (cur.exhaustedCount ?? 0) + 1;
       queueExhaustTriggers(ctx, pick);
       if (step.count > 1) cur.steps.unshift({ ...step, count: step.count - 1 });
       break;

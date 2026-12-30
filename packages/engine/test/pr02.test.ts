@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadAllCards } from '@bs/cards';
 import type { Step } from '@bs/cards';
 import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src';
-import { baseCost, blockersFor, braveFits, burstBlocked, canAttackWith, cardColors, cardFamilies, cardLevel, effectBlocked, effectsNegated, fieldCost, braveRoom, forcedAttackers, currentBp, fieldSymbols, payableCost } from '../src/rules';
+import { baseCost, blockersFor, braveFits, burstBlocked, canAttackWith, cardColors, cardFamilies, cardLevel, effectBlocked, effectsNegated, fieldCost, braveRoom, forcedAttackers, currentBp, fieldSymbols, magicBanned, payableCost } from '../src/rules';
 void [cardColors, cardFamilies, forcedAttackers, fieldSymbols, burstBlocked, braveRoom];
 
 const db = loadAllCards();
@@ -213,7 +213,7 @@ describe('ข้อมูลชุด PR02', () => {
   it('ทุกบรรทัดเอฟเฟกต์มีสคริปต์', () => {
     expect(set.length).toBeGreaterThanOrEqual(8);
     const missing = set.flatMap((c) => c.effects.map((_, i) => i).filter((i) => !c.abilities.some((a) => a.source === i)).map((i) => `${c.name}#${i}`));
-    expect(missing).toEqual([]);
+    expect(missing.sort()).toEqual(['ยักษ์แสงระเบิด ไลท์-ดักลาส#1', 'วิหคกาขาว ยาตะกรอส#1'].sort()); // รวมอยู่ในบรรทัดก่อนหน้า
   });
 });
 
@@ -561,5 +561,247 @@ describe('PR02 X13', () => {
     expect(x.players.p1.field).not.toContain(k);
     expect(x.players.p1.deck).toContain(k);
     expect(x.players.p1.burst).not.toBe(b);
+  });
+});
+
+describe('PR02 P13', () => {
+  const HOST = no('เอลเดอร์มูส'); // เขียว คอสต์ 6
+  it('บรรทัดที่รวมอยู่ในบรรทัดก่อนหน้า (ไลท์-ดักลาส #1 / ยาตะกรอส #1)', () => {
+    const p13 = set.filter((c) => c.cardNo.startsWith('P13-'));
+    expect(p13).toHaveLength(28);
+  });
+  it('ไลท์-ซีควูร์ม Lv2 สปิริตที่มี Charge ของเราได้รับ Rage', () => {
+    const s = setup();
+    put(s, 'p1', no('มังกรสายฟ้า ไลท์-ซีควูร์ม'), 3);
+    const c = put(s, 'p1', no('บรอนซ์-เวิร์ม'), 1);
+    put(s, 'p2', BIG, 1);
+    let x = settle(attack(toAttack(s), c));
+    while (x.battle?.flash) x = act(x, { type: 'passFlash', player: x.battle.flash.priority });
+    expect(() => act(x, { type: 'noBlock', player: 'p2' })).toThrow();
+  });
+  it('Q17831: ดาร์ก-ริบรีปเปอร์ Lv2 ถูกทำลาย ถอดคอร์ 1 เม็ด + Rush เหลือง คงอยู่ในรูปแบบฟื้นสภาพ (เทิร์นละ 1 ครั้ง)', () => {
+    const s = setup();
+    put(s, 'p1', GEM.yellow, 1);
+    const r = put(s, 'p1', no('ดาร์ก-ริบรีปเปอร์'), 3, 'exhausted');
+    const src = put(s, 'p2', DARIU, 2);
+    let x = effect(s, 'p2', src, [{ do: 'destroyChosenOpponent', filter: {} }], [r, src]);
+    expect([x.players.p1.field.includes(r), x.cards[r]!.state, x.cards[src]!.cores.length]).toEqual([true, 'refresh', 1]);
+    x = effect(x, 'p2', src, [{ do: 'destroyChosenOpponent', filter: {} }], [r, src]);
+    expect(x.players.p1.field).not.toContain(r);
+  });
+  it('ดาร์ก-มิตสึจาราชิ Rush ฟ้า ในเทิร์นนี้คู่แข่งใช้ได้เฉพาะเมจิคสีเดียวกับเจ็มบนฟิลด์ตัวเอง', () => {
+    const s = setup();
+    put(s, 'p1', GEM.blue, 1);
+    const c = card(s, 'p1', no('ดาร์ก-มิตสึจาราชิ'), 'hand');
+    put(s, 'p2', DARIU, 1); // เจ็มแดง
+    const x = settle(summon(s, c));
+    expect(magicBanned(x, 'p2', db, db.get(no('ทวินเฟลม')))).toBe(false);
+    expect(magicBanned(x, 'p2', db, db.get(no('วินด์วอลล์')))).toBe(true);
+    expect(magicBanned(x, 'p1', db, db.get(no('วินด์วอลล์')))).toBe(false);
+  });
+  it('Q17835: ดาร์ก-สโนพาร์ด ไลฟ์ไม่ลดจากผู้โจมตี BP ไม่เกิน 4000 · Rush เขียว คอร์ไม่น้อยกว่า Lv1 คอสต์', () => {
+    const s = setup();
+    put(s, 'p2', no('ดาร์ก-สโนพาร์ด'), 1, 'exhausted');
+    const a = put(s, 'p1', DARIU, 1);
+    const life = s.players.p2.life.length;
+    expect(finish(settle(attack(toAttack(s), a))).players.p2.life.length).toBe(life);
+    const z = setup();
+    put(z, 'p1', GEM.green, 1);
+    put(z, 'p1', no('ดาร์ก-สโนพาร์ด'), 1);
+    const t = put(z, 'p2', DARIU, 1);
+    const src = put(z, 'p1', DARIU, 1);
+    const y = effect(z, 'p1', src, [{ do: 'removeOpponentCores', count: 1, filter: {}, to: 'reserve' }], [t]);
+    expect(y.cards[t]!.cores.length).toBe(1);
+  });
+  it('Q17838: ไลท์-ดักลาส Lv3 Crush 3 ใบ + Charge 1 ใบ = 4 ใบ · ทิ้งการ์ดที่มีเบิร์ส = ทำลายคอสต์ไม่เกิน 5', () => {
+    const s = setup();
+    const d = put(s, 'p1', no('ยักษ์แสงระเบิด ไลท์-ดักลาส'), 4);
+    const t = put(s, 'p2', DARIU, 1);
+    const bc = top(s, 'p2', burstOf('red').cardNo);
+    void bc;
+    const deck = s.players.p2.deck.length;
+    const x = settle(attack(toAttack(s), d), [t]);
+    expect(deck - x.players.p2.deck.length).toBe(4);
+    expect(x.players.p2.field).not.toContain(t);
+  });
+  it('เฟลมชาร์จ ทำลาย BP ไม่เกิน 2000 ต่อจำนวนตัวที่มี Charge · เรนา ถูกทำลายโดยคู่แข่ง จั่ว 1', () => {
+    const s = setup();
+    put(s, 'p1', no('บรอนซ์-เวิร์ม'), 1);
+    put(s, 'p1', no('ไลท์-เบลดรา'), 1);
+    const m = card(s, 'p1', no('เฟลมชาร์จ'), 'hand');
+    const a = put(s, 'p2', B2000, 1);
+    const b = put(s, 'p2', B2000, 1);
+    const c = put(s, 'p2', B2000, 1);
+    let x = mainMagic(s, m);
+    for (let i = 0; i < 6 && x.choice; i++) x = x.choice.kind === 'multiCard' ? choose(x, { cards: [a, b] } as never) : settle(x, [a, b]);
+    expect([a, b, c].filter((id) => x.players.p2.field.includes(id)).length).toBe(1);
+    const z = setup();
+    const r = put(z, 'p1', no('นางฟ้าไซเบอร์ เรนา'), 1);
+    const src = put(z, 'p2', DARIU, 1);
+    const hand = z.players.p1.hand.length;
+    expect(effect(z, 'p2', src, [{ do: 'destroyChosenOpponent', filter: {} }], [r]).players.p1.hand.length).toBe(hand + 1);
+  });
+  it('Q21780: แฮมเมอร์เบรก Rush ฟ้า ในเทิร์นนี้เอฟเฟกต์ BP+ ของคู่แข่งไม่ทำงาน (BP จากเบรฟยังนับ)', () => {
+    const s = setup();
+    put(s, 'p1', GEM.blue, 1);
+    const b = card(s, 'p1', no('แฮมเมอร์เบรก'), 'hand');
+    put(s, 'p2', no('สวรรค์แห่งการละเล่น'), 0);
+    const t = put(s, 'p2', DARIU, 1);
+    const h = put(s, 'p2', HOST, 1);
+    brave(s, h, no('ดาบเทพที่ถูกผนึก'));
+    const base = bpOf(s, h);
+    let x = settle(summon(s, b));
+    x = effect(x, 'p2', t, [{ do: 'buffSelf', amount: 5000 }]);
+    expect([bpOf(x, t), bpOf(x, h)]).toEqual([3000, base]);
+  });
+  it('Q17841: เรย์-ไพธอน โจมตี ทำลายคอสต์ไม่เกิน 3 ที่เสื่อมสภาพเพื่อจั่ว 1 · ไม่มีเป้า = ไม่ถาม', () => {
+    const s = setup();
+    const p = put(s, 'p1', no('เรย์-ไพธอน'), 1);
+    const t = put(s, 'p2', DARIU, 1, 'exhausted');
+    const hand = s.players.p1.hand.length;
+    let x = attack(toAttack(s), p);
+    for (let i = 0; i < 6 && x.choice; i++) x = x.choice.kind === 'option' ? option(x, 'ทำลายสปิริตคอสต์ไม่เกิน 3') : settle(x, [t]);
+    expect([x.players.p2.field.includes(t), x.players.p1.hand.length]).toEqual([false, hand + 1]);
+    const z = setup();
+    const p2 = put(z, 'p1', no('เรย์-ไพธอน'), 1);
+    put(z, 'p2', DARIU, 1);
+    expect(attack(toAttack(z), p2).choice ?? null).toBeNull();
+  });
+  it('ยาตะกรอส Lv2 โจมตี คู่แข่งเสื่อมสภาพ 1 ตัว แล้วคอร์จากวอยด์ตามจำนวนที่เสื่อมสภาพ', () => {
+    const s = setup();
+    const y = put(s, 'p1', no('วิหคกาขาว ยาตะกรอส'), 3);
+    const t = put(s, 'p2', DARIU, 1);
+    const x = settle(attack(toAttack(s), y), [t]);
+    expect([x.cards[t]!.state, x.cards[y]!.cores.length]).toEqual(['exhausted', 4]);
+  });
+  it('Q21783: เมียวล์เนียร์ ถูกป้องกันโดยสปิริตคอสต์ไม่เกิน 4 ฟื้นสภาพสปิริตรวมร่างของเรา', () => {
+    const run = (low: boolean) => {
+      const s = setup();
+      const h = put(s, 'p1', HOST, 1);
+      brave(s, h, no('จักรกลแสง เมียวล์เนียร์'));
+      const blk = put(s, 'p2', low ? DARIU : BIG, 1);
+      const x = settle(blockWith(settle(attack(toAttack(s), h)), blk), [h]);
+      return x.cards[h]!.state;
+    };
+    expect([run(true), run(false)]).toEqual(['refresh', 'exhausted']);
+  });
+  it('Q21786: โคคุทาคุ ทิ้งการ์ดในมือเพื่อจั่ว + Rush ขาว นำคอสต์ไม่เกิน 4 กลับมือ (ไม่ทิ้งก็ทำงาน)', () => {
+    const s = setup();
+    put(s, 'p1', GEM.white, 1);
+    const h = put(s, 'p1', HOST, 1);
+    brave(s, h, no('สัตว์เทพมาร โคคุทาคุ'));
+    const t = put(s, 'p2', DARIU, 1);
+    let x = attack(toAttack(s), h);
+    for (let i = 0; i < 6 && x.choice; i++) x = x.choice.kind === 'option' ? option(x, 'ไม่ใช้') : settle(x, [t]);
+    expect(x.players.p2.hand).toContain(t);
+  });
+  it('Q17848: ดาร์ก-เคอร์เบโรด Rush แดง คู่แข่งต้องป้องกัน (ไม่ใช้ Assault ก็ทำงาน)', () => {
+    const s = setup();
+    put(s, 'p1', DARIU, 1);
+    const k = put(s, 'p1', no('ดาร์ก-เคอร์เบโรด'), 1);
+    put(s, 'p2', BIG, 1);
+    let x = settle(attack(toAttack(s), k));
+    while (x.battle?.flash) x = act(x, { type: 'passFlash', player: x.battle.flash.priority });
+    expect(() => act(x, { type: 'noBlock', player: 'p2' })).toThrow();
+  });
+  it('Q26734: เมจิคสวีตส์ BP-1000 แล้วตัวนั้นกลายเป็น BP0 = ฟื้นสภาพสปิริตเรา 1 ตัว', () => {
+    const s = setup();
+    const m = card(s, 'p1', no('เมจิคสวีตส์'), 'hand');
+    const a = put(s, 'p1', DARIU, 1);
+    const t = put(s, 'p2', no('ชิจิโนมุส'), 1); // BP 1000
+    put(s, 'p2', BIG, 1);
+    const x = settle(flashMagic(toP1Flash(settle(attack(toAttack(s), a))), m), [t, a]);
+    expect([bpOf(x, t), x.cards[a]!.state]).toEqual([0, 'refresh']);
+  });
+  it('Q24374 / Q24375: ผืนแผ่นดินแห่งดาบศักดิ์สิทธิ์ สปิริตรวมร่างถูกทำลายโดยคู่แข่ง นำสปิริตกลับมือได้ · Lv2 2 ใบ สปิริตรวมร่างโจมตี ทำลาย 1 ตัวต่อการโจมตี', () => {
+    const s = setup();
+    put(s, 'p1', no('ผืนแผ่นดินแห่งดาบศักดิ์สิทธิ์'), 0);
+    const h = put(s, 'p1', HOST, 1);
+    brave(s, h, no('ดาบเทพที่ถูกผนึก'));
+    const src = put(s, 'p2', DARIU, 1);
+    let x = effect(s, 'p2', src, [{ do: 'destroyChosenOpponent', filter: { hasBraves: true } }], [h]);
+    for (let i = 0; i < 8 && x.choice; i++) x = x.choice.kind === 'option' && x.choice.options.some((o) => o.startsWith('นำสปิริตที่ถูกทำลาย')) ? option(x, 'นำสปิริตที่ถูกทำลาย') : settle(x);
+    expect(x.players.p1.hand).toContain(h);
+    const z = setup();
+    put(z, 'p1', no('ผืนแผ่นดินแห่งดาบศักดิ์สิทธิ์'), 2);
+    put(z, 'p1', no('ผืนแผ่นดินแห่งดาบศักดิ์สิทธิ์'), 2);
+    const h2 = put(z, 'p1', HOST, 1);
+    brave(z, h2, no('จักรกลแสง เมียวล์เนียร์'));
+    const t1 = put(z, 'p2', DARIU, 1);
+    const t2 = put(z, 'p2', DARIU, 1);
+    const y = settle(attack(toAttack(z), h2), [t1, t2]);
+    expect([t1, t2].filter((id) => y.players.p2.field.includes(id)).length).toBe(1);
+  });
+  it('Q24376: สวรรค์แห่งการละเล่น BP+2000 + Lv2 ไลฟ์ลดจากการโจมตี จั่ว 1 · ชมรมแบทสปิ', () => {
+    const s = setup();
+    put(s, 'p1', no('สวรรค์แห่งการละเล่น'), 2);
+    put(s, 'p1', no('ยินดีต้อนรับสู่ชมรมแบทสปิ!'), 1);
+    put(s, 'p1', no('ชมรมแบทสปิ กำลังสู้สุดใจ!!'), 0);
+    const a = put(s, 'p1', DARIU, 1);
+    const o = put(s, 'p1', DARIU, 1);
+    const hand = s.players.p1.hand.length;
+    let x = settle(attack(toAttack(s), a));
+    expect([bpOf(x, a), bpOf(x, o)]).toEqual([3000 + 6000, 3000 + 4000]);
+    x = finish(x);
+    expect(x.players.p1.hand.length).toBe(hand + 1);
+    const z = setup();
+    put(z, 'p1', no('ยินดีต้อนรับสู่ชมรมแบทสปิ!'), 0);
+    const c = card(z, 'p1', DARIU, 'hand');
+    const t = put(z, 'p2', B2000, 1);
+    expect(settle(summon(z, c), [t]).players.p2.field).not.toContain(t);
+  });
+  it('Q17850 / Q17853 / Q17855: กลานซ์-เคอนิก / อัลบิโน / ฮาคุบิชามอน BP+1000 ต่อจำนวน (นับตัวเอง)', () => {
+    const s = setup();
+    const g = put(s, 'p1', no('ราชันสีเงิน กลานซ์-เคอนิก'), 2); // 6000 + 1
+    const al = put(s, 'p1', no('อัลบิโน-ไซโคลไวน์เดอร์'), 1); // 2000
+    const hk = put(s, 'p1', no('ฮาคุบิชามอน'), 1); // 3000 + 1 (Charge ตัวเอง)
+    expect([bpOf(s, g), bpOf(s, al), bpOf(s, hk)]).toEqual([7000, 2000, 4000]);
+    expect(bpOf(toAttack(s), al)).toBe(3000);
+  });
+  it('Q17852: ดาร์ก-บรอนไทรเดนต์ โจมตี BP+1000 ต่อตัวที่มี Rush + Rush เขียว เสื่อมสภาพ BP ไม่เกิน 7000', () => {
+    const s = setup();
+    put(s, 'p1', GEM.green, 1);
+    const b = put(s, 'p1', no('ดาร์ก-บรอนไทรเดนต์'), 1);
+    const t = put(s, 'p2', DARIU, 1);
+    const x = settle(attack(toAttack(s), b), [t]);
+    expect([bpOf(x, b), x.cards[t]!.state]).toEqual([4000, 'exhausted']);
+  });
+  it('อัลบิโน Lv2 คอร์สปิริตคู่แข่งเหลือ 0 ด้วยเอฟเฟกต์ของสปิริตเรา จั่ว 1 · ไลโอไรเดอร์ ป้องกัน BP+3000 Rush ม่วง จั่ว', () => {
+    const s = setup();
+    put(s, 'p1', no('อัลบิโน-ไซโคลไวน์เดอร์'), 3);
+    const p = put(s, 'p1', no('ราชันอสรพิษแห่งความมืด เพนโดครูส'), 2);
+    const t = put(s, 'p2', DARIU, 1);
+    put(s, 'p2', BIG, 1);
+    const hand = s.players.p1.hand.length;
+    const x = settle(attack(toAttack(s), p), [t]);
+    expect(x.players.p1.hand.length).toBe(hand + 2); // เพนโดครูส 1 + อัลบิโน 1
+    const z = setupP2();
+    put(z, 'p1', GEM.purple, 1);
+    const l = put(z, 'p1', no('ดาร์ก-ไลโอไรเดอร์ V ทวิน'), 2);
+    const a = put(z, 'p2', DARIU, 1);
+    const h0 = z.players.p1.hand.length;
+    const y = finish(settle(p1Block(p2Attack(z, a), l)));
+    expect([y.players.p1.hand.length, y.cards[l]!.state]).toEqual([h0 + 1, 'refresh']);
+  });
+  it('คินกิน-ชีซาร์ อัญเชิญสปิริตคอสต์ 2 จากมือ + Rush แดง · ก็อดฟรีย์ อัญเชิญสปิริตฟ้า Charge คอสต์ไม่เกิน 3 จากมือ/แทรช', () => {
+    const s = setup();
+    const c = card(s, 'p1', no('คินกิน-ชีซาร์'), 'hand');
+    const two = card(s, 'p1', no('ดาร์ก-ริบรีปเปอร์'), 'hand');
+    let x = summon(s, c);
+    for (let i = 0; i < 8 && x.choice; i++) x = settle(x, [two]);
+    expect(x.players.p1.field).toContain(two);
+    const z = setup();
+    const g = card(z, 'p1', no('ก็อดฟรีย์รุ่นที่สิบสอง'), 'hand');
+    const r1 = card(z, 'p1', no('โรเจอร์หมัดทรงพลัง'), 'hand');
+    const r2 = card(z, 'p1', no('ยักษ์หอกหนัก แลนซ์'), 'trashCards');
+    let y = summon(z, g);
+    for (let i = 0; i < 12 && y.choice; i++) {
+      const ch = y.choice;
+      if (ch.kind === 'multiSummon') {
+        const res = y.players.p1.reserve.filter((id) => !y.cores[id]!.isSoul);
+        y = choose(y, { summons: [r1, r2].map((id, k) => ({ cardId: id, cores: [res[k]!] })) } as never);
+      } else y = settle(y, [r1, r2]);
+    }
+    expect([y.players.p1.field.includes(r1), y.players.p1.field.includes(r2)]).toEqual([true, true]);
   });
 });

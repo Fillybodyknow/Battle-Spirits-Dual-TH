@@ -205,5 +205,219 @@
       "[Either Attack Step]: All your Spirits are unaffected by opposing Burst effects.",
       "[Your End Step]: You can return 1 of your Spirits to the bottom of the deck to activate your set Burst with cost equal to or less than that Spirit's cost and of the same color, ignoring its Burst condition."
     ]
+  },
+  "P13-P09": {
+    "th": "แฮมเมอร์เบรก",
+    "name": "Hammer Break",
+    "effects": [
+      "(When this Brave is Summoned): Send 1 core from your field or your trash to the Void. Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (1 blue Gem): This turn, the \"BP +\" effects of opposing Spirits/Braves/Nexuses/Magic do not activate."
+    ]
+  },
+  "P13-P12": {
+    "th": "จักรกลแสง เมียวล์เนียร์",
+    "name": "The Light Machine Mjolnir",
+    "effects": [
+      "[Braved] (When Attacking): When blocked by an opposing Spirit with cost 4 or less, refresh 1 of your Braved Spirits."
+    ]
+  },
+  "P13-P13": {
+    "th": "สัตว์เทพมาร โคคุทาคุ",
+    "name": "The Demon God Beast Kokutaku",
+    "effects": [
+      "[Braved] (When Attacking): You can discard 1 card from your hand to draw 1 card. Rush: <White Gem> (While you have a white Gem, the effects below activate) (1 white Gem): Return 1 opposing Spirit with cost 4 or less to the hand."
+    ]
+  },
+  "P13-P17": {
+    "th": "ดาบเทพที่ถูกผนึก",
+    "name": "The Sealed Divine Sword",
+    "effects": [
+      "[Braved] (When Attacking): Draw 1 card, and destroy 1 opposing Spirit with 3000 BP or less."
+    ]
+  },
+  "P13-P08": {
+    "th": "เฟลมชาร์จ",
+    "name": "Flame Charge",
+    "effects": [
+      "For each 1 of your Spirits with Charge, destroy 1 opposing Spirit with 2000 BP or less.",
+      "This turn, 1 Spirit gets BP +3000."
+    ]
+  },
+  "P13-P15": {
+    "th": "เมจิคสวีตส์",
+    "name": "Magic Sweets",
+    "effects": [
+      "This turn, 1 opposing Spirit gets BP -1000. When that Spirit becomes BP 0 for the first time this turn by this effect, refresh 1 of your Spirits."
+    ]
+  },
+  "P13-P16": {
+    "th": "ผืนแผ่นดินแห่งดาบศักดิ์สิทธิ์",
+    "name": "The Land of the Holy Sword",
+    "effects": [
+      "When one of your Braved Spirits is destroyed by your opponent, you can leave that Braved Spirit's Brave on the field and return only the Spirit to the hand.",
+      "[Your Attack Step]: When one of your Braved Spirits attacks, destroy 1 opposing Spirit with 4000 BP or less. This effect does not stack."
+    ]
+  },
+  "P13-P18": {
+    "th": "สวรรค์แห่งการละเล่น",
+    "name": "The Paradise of Play",
+    "effects": [
+      "[Your Attack Step]: All your Spirits get BP +2000.",
+      "[Your Attack Step]: When your opponent's Life is reduced by an attack from one of your Spirits, draw 1 card."
+    ]
+  },
+  "P13-P26": {
+    "th": "ยินดีต้อนรับสู่ชมรมแบทสปิ!",
+    "name": "Welcome to the Battle Spirits Club!",
+    "effects": [
+      "[Your Main Step]: When one of your Spirits is summoned, destroy 1 opposing Spirit with 2000 BP or less.",
+      "[Your Attack Step]: All your attacking Spirits get BP +2000."
+    ]
+  },
+  "P13-P28": {
+    "th": "ชมรมแบทสปิ กำลังสู้สุดใจ!!",
+    "name": "The Battle Spirits Club Fights On!!",
+    "effects": [
+      "[Your Attack Step]: All your Spirits get BP +2000.",
+      "[Your Attack Step]: When one of your Spirits destroys only opposing Spirits by BP comparison, draw 1 card."
+    ]
+  },
+  "P13-P01": {
+    "th": "มังกรสายฟ้า ไลท์-ซีควูร์ม",
+    "name": "The Thunder Dragon Light-Siegwurm",
+    "effects": [
+      "(When Attacking): Destroy 1 opposing Spirit with 4000 BP or less.",
+      "All your Spirits with Charge gain \"Rage (When Attacking): Your opponent must block with a Spirit if able\".",
+      "Charge: Your [BP Destruction Effects] get an additional +1000 to their destruction range."
+    ]
+  },
+  "P13-P02": {
+    "th": "ดาร์ก-ริบรีปเปอร์",
+    "name": "Dark-Ribreaper",
+    "effects": [
+      "(When Destroyed): Send 1 core from an opposing Spirit to your opponent's Reserve. Rush: <Yellow Gem> (While you have a yellow Gem, the effects below activate) (1 yellow Gem): Up to 1 time per turn, this Spirit stays on the field refreshed."
+    ]
+  },
+  "P13-P03": {
+    "th": "ดาร์ก-มิตสึจาราชิ",
+    "name": "Dark-Mitsujarashi",
+    "effects": [
+      "(When Summoned): Put 1 core from the Void onto one of your Spirits. Rush: <Blue Gem> (While you have a blue Gem, the effects below activate) (1 blue Gem): This turn, your opponent can only use Magic cards of the same color as the Gems on their field."
+    ]
+  },
+  "P13-P04": {
+    "th": "ดาร์ก-สโนพาร์ด",
+    "name": "Dark-Snopard",
+    "effects": [
+      "Neither player's Life is reduced by attacks from Spirits with 4000 BP or less. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): The number of cores on all Spirits cannot become less than their LV1 cost."
+    ]
+  },
+  "P13-P05": {
+    "th": "นางฟ้าแห่งแสง เอนจู-ไลท์",
+    "name": "The Angel of Light Enju-Light",
+    "effects": [
+      "Charge: Your [BP- Effects] get an additional -1000."
+    ]
+  },
+  "P13-P06": {
+    "th": "ยักษ์แสงระเบิด ไลท์-ดักลาส",
+    "name": "The Blast Light Giant Light-Douglas",
+    "effects": [
+      "Crush (When Attacking): Discard cards from the top of your opponent's deck equal to this Spirit's LV.",
+      "When a card with a Burst effect is discarded by this Spirit's Crush, destroy 1 opposing Spirit with cost 5 or less.",
+      "Charge: Your [Effects that Discard from the Opposing Deck]: The number of cards discarded +1."
+    ]
+  },
+  "P13-P07": {
+    "th": "นางฟ้าไซเบอร์ เรนา",
+    "name": "The Cyber Angel Rena",
+    "effects": [
+      "When this Spirit is destroyed by your opponent, draw 1 card.",
+      "(When Attacking): This turn, 1 opposing Spirit gets BP -2000."
+    ]
+  },
+  "P13-P10": {
+    "th": "เรย์-ไพธอน",
+    "name": "Ray-Python",
+    "effects": [
+      "(When Attacking): You can destroy 1 exhausted opposing Spirit with cost 3 or less to draw 1 card.",
+      "(When Destroyed): Send 1 core from an opposing Spirit to your opponent's Reserve."
+    ]
+  },
+  "P13-P11": {
+    "th": "วิหคกาขาว ยาตะกรอส",
+    "name": "The White Crow Yatagross",
+    "effects": [
+      "(When Attacking): Your opponent exhausts 1 of their Spirits.",
+      "(When Attacking): When opposing Spirits are exhausted by this Spirit's effect, for each 1 Spirit exhausted, put 1 core from the Void onto this Spirit."
+    ]
+  },
+  "P13-P14": {
+    "th": "ดาร์ก-เคอร์เบโรด",
+    "name": "Dark-Kerberord",
+    "effects": [
+      "Assault: 1 (When Attacking): Up to 1 time per turn, you can exhaust 1 of your Nexuses to refresh this Spirit. Rush: <Red Gem> (While you have a red Gem, the effects below activate) (1 red Gem): Your opponent must block with a Spirit if able."
+    ]
+  },
+  "P13-P19": {
+    "th": "ราชันสีเงิน กลานซ์-เคอนิก",
+    "name": "The Silver Champion Glanz-Konig",
+    "effects": [
+      "(When Attacking/Blocking): When this Spirit destroys only opposing Spirits by BP comparison, return 1 opposing Spirit to the hand.",
+      "For each 1 of your [Weapon] Spirits, this Spirit gets BP +1000."
+    ]
+  },
+  "P13-P20": {
+    "th": "ดาร์ก-บรอนไทรเดนต์",
+    "name": "Dark-Brontrident",
+    "effects": [
+      "(When Attacking): For each 1 of your Spirits with Rush, this Spirit gets BP +1000. Rush: <Green Gem> (While you have a green Gem, the effects below activate) (1 green Gem): Exhaust 1 opposing Spirit with 7000 BP or less."
+    ]
+  },
+  "P13-P21": {
+    "th": "อัลบิโน-ไซโคลไวน์เดอร์",
+    "name": "Albino-Cyclowinder",
+    "effects": [
+      "[Either Attack Step]: For each 1 of your purple Spirits, this Spirit gets BP +1000.",
+      "[Your Attack Step]: When an opposing Spirit is reduced to 0 cores by the effect of one of your Spirits, draw 1 card."
+    ]
+  },
+  "P13-P22": {
+    "th": "ฮาคุบิชามอน",
+    "name": "Hakubishamon",
+    "effects": [
+      "Charge: Your [Effects that Exhaust Opposing Spirits]: The number of Spirits exhausted +1.",
+      "For each 1 of your Spirits with Charge, this Spirit gets BP +1000."
+    ]
+  },
+  "P13-R23": {
+    "th": "ดาร์ก-ไลโอไรเดอร์ V ทวิน",
+    "name": "Dark-Lioraider V-Twin",
+    "effects": [
+      "(When Blocking): This Spirit gets BP +3000. Rush: <Purple Gem> (While you have a purple Gem, the effects below activate) (1 purple Gem): Draw 1 card.",
+      "(When Blocking): When this Spirit destroys only opposing Spirits by BP comparison, refresh this Spirit."
+    ]
+  },
+  "P13-P24": {
+    "th": "คินกิน-ชีซาร์",
+    "name": "Kingin-Shisas",
+    "effects": [
+      "(When Summoned): You can summon 1 Spirit card with cost 2 from your hand without paying its cost. Rush: <Red Gem> (While you have a red Gem, the effects below activate) (1 red Gem): Destroy 2 opposing Spirits with 2000 BP or less."
+    ]
+  },
+  "P13-P25": {
+    "th": "ก็อดฟรีย์รุ่นที่สิบสอง",
+    "name": "Godfrey the Twelfth",
+    "effects": [
+      "(When Summoned): Summon any number of blue Spirit cards with cost 3 or less that have Charge from your hand/trash without paying their costs.",
+      "Charge: Your [Effects that Discard from the Opposing Deck]: The number of cards discarded +1."
+    ]
+  },
+  "P13-P27": {
+    "th": "มังกรวี",
+    "name": "V Dragon",
+    "effects": [
+      "Rage (When Attacking): Your opponent must block with a Spirit if able.",
+      "(When Attacking): Draw 1 card."
+    ]
   }
 }
