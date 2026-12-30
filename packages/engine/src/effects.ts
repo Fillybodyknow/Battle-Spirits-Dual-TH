@@ -526,8 +526,8 @@ export function queueTriggers(
       ...(opts.handIncrease ? { handIncrease: opts.handIncrease } : {}),
       ...(opts.handSeat !== undefined ? { handSeat: opts.handSeat } : {}),
       // เบิร์ส "หลังจาก [เมื่อสปิริต/เบรฟนี้ถูกอัญเชิญ] ของคู่แข่งทำงาน" (กติกา 06 ข้อ 3.3): ชนิดการ์ดที่เปิดได้ดูที่เบิร์สแต่ละใบ (summonedTypes)
-      // ไม่นับ "เมื่อเน็กซัสนี้ถูกวาง" (trigger summon เหมือนกัน)
-      ...(on === 'summon' && ['spirit', 'brave', 'ultimate'].includes(db.get(s.cards[src]!.cardNo).type) ? { onSummon: true } : {}),
+      // ไม่นับ "เมื่อเน็กซัสนี้ถูกวาง" (trigger summon เหมือนกัน) และ 「…召喚されたとき」 ที่ไม่มีป้าย【召喚時】(ฮอร์เน็ตส์ผู้ใช้หอก · Q510 แยกสองคำนี้ · เทียบ BS38-020 ที่มีป้าย)
+      ...(on === 'summon' && !(ab.kind === 'trigger' && ab.notSummonTag) && ['spirit', 'brave', 'ultimate'].includes(db.get(s.cards[src]!.cardNo).type) ? { onSummon: true } : {}),
       ...(on === 'summon' && opts.byOnStage ? { summonByOnStage: true } : {}),
       ...(on === 'summon' && opts.byFriend ? { summonByFriend: true } : {}),
       ...(on === 'summon' && opts.fromOutside ? { summonFromOutside: true } : {}),
@@ -9603,7 +9603,7 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       }
       // เบรฟที่ "เมื่อถูกอัญเชิญ" ทั้งบรรทัดเป็น [รวมร่าง] แต่ลงในรูปแบบสปิริต = เอฟเฟกต์ไม่ได้ทำงาน
       // → คู่แข่งเปิดเบิร์ส "หลังจากเอฟเฟกต์เมื่อถูกอัญเชิญทำงาน" ไม่ได้ (ทางการ Q20338 คาร์ดินัล-ซัน)
-      if (!ok && !step.else?.length && item.onSummon && item.ran === 1 && item.steps.length === 0 && step.if && 'selfBraved' in step.if) item.declined = true;
+      if (!ok && !step.else?.length && item.onSummon && item.ran === 1 && item.steps.length === 0 && step.if && ('selfBraved' in step.if || Object.keys(step.if).some((k) => k.startsWith('summonedFrom')))) item.declined = true; // summonedFrom… = อัญเชิญจากที่อื่น เอฟเฟกต์ไม่ทำงาน (Q12098)
       item.steps.unshift(...(ok ? step.steps : (step.else ?? [])));
       return;
     }
@@ -12331,8 +12331,9 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       );
       break;
     case 'summonFromTrashFree':
-      // BS29 ดราฟติงคอล: "สปิริตที่อัญเชิญด้วยเอฟเฟกต์นี้" (chosenIs)
-      cur.chosenId = pick;
+      // BS29 ดราฟติงคอล: "สปิริตที่อัญเชิญด้วยเอฟเฟกต์นี้" (chosenIs) = ตั้งหลังลงสนามจริงเท่านั้น (ifSummoned)
+      // (ผู้เล่นรายงาน 86.16.8: อัญเชิญไม่สำเร็จแต่ยังนำสปิริตคู่แข่งกลับมือ)
+      delete cur.chosenId;
       // SD34 เนโครรีเบิร์ธ: เมื่อจบการต่อสู้ ทำลายสปิริตที่อัญเชิญด้วยเอฟเฟกต์นี้
       if (step.destroyAtBattleEnd && s.battle) s.battle.endEffects.push({ controller: player, sourceId: cur.sourceId, steps: [{ do: 'destroyCard', cardId: pick, by: player }], paidWithSoul: false, trashWhenDone: false });
       {
@@ -12341,6 +12342,7 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
         const batch = step.batch ?? ((step.max ?? 1) > 1 ? newBatch(ctx) : undefined);
         cur.steps.unshift(
           { do: 'placeCores', cardId: pick, ...(batch !== undefined ? { batch } : {}), ...(step.noTriggers ? { noTriggers: true as const } : {}), ...(step.ignoreCondition ? { ignoreCondition: true as const } : {}), ...(step.asPaidOriginal ? { paidOriginal: true as const } : {}) },
+          { do: 'ifSummoned', cardId: pick, steps: [] },
           // BSC04 ชูว: อัญเชิญต่ออีก (สูงสุด max ใบ)
           ...((step.max ?? 1) > 1 ? [{ ...step, max: (step.max ?? 1) - 1, ...(batch !== undefined ? { batch } : {}) }] : []),
         );

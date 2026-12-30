@@ -23,6 +23,7 @@ import { rarityOf, type TextEffect } from '@bs/cards';
 import { ENGINE_VERSION, WIRE_VERSION, engineOf, showVersion } from './changelog';
 import { acceptMatch, createMatch, currentSeason, loadMyRank, opponentAccepted, reportLoss, type RankedDeps } from './ranked/ranked';
 import { rankIndex, sameMajor as sameRankTier } from './ranked/rank';
+import { avoidRepeats, noteOpponent, recentOpponents, type QueueMode } from './online/recentOpponents';
 import {
   activatableAbilities,
   activeSeat,
@@ -5060,6 +5061,9 @@ interface CasualEntry {
   claimedBy?: string;
   /** คิวแรงก์: RP ของซีซันนี้ (จับคู่ขั้นใกล้กันก่อน) */
   pts?: number;
+  /** คู่ล่าสุดของเจ้าของ (uid) + รอมานานเท่าไร (ms เจ้าของจับเอง): เลี่ยงเจอคนซ้ำ (online/recentOpponents.ts) */
+  recent?: string[];
+  waited?: number;
 }
 export const CASUAL_PREFIX = 'cm-';
 /** คิวแรงก์แยกจาก Casual (match/rqueue · match/rfound) */
@@ -5067,6 +5071,7 @@ type QueueOf = { ranked?: boolean; format?: string } | null | undefined;
 /** คิว: แรงก์ = match/rqueue/<engine> · Casual = match/queue/<engine>[-<ช่วงการ์ด>] (ช่วงการ์ดต่างกัน = คนละคิว) */
 const casualQueuePath = (uid?: string, c: QueueOf = useGame.getState().casual) =>
   `match/${c?.ranked ? 'rqueue' : 'queue'}/${ENGINE_VERSION}${!c?.ranked && c?.format ? `-${c.format}` : ''}${uid ? `/${uid}` : ''}`;
+const queueMode = (c: QueueOf): QueueMode => (c?.ranked ? 'ranked' : 'casual');
 const casualFoundPath = (uid: string, c: QueueOf = useGame.getState().casual) => `match/${c?.ranked ? 'rfound' : 'found'}/${uid}`;
 
 /** ข้อมูลที่ ranked/ranked.ts ต้องใช้ (uid / เวลาเซิร์ฟเวอร์ / ชื่อ / รูป) */
@@ -5107,7 +5112,7 @@ export async function casualStart(deck: DeckId, opts: { ranked?: boolean; format
   try {
     const uid = await transport.signIn();
     const avatar = storedAvatar();
-    const me: CasualEntry = { uid, name: st.playerName, deck: deckToken(deck), version: WIRE_VERSION, level: myLevel(), at: Date.now(), seen: Date.now(), ...(avatar ? { avatar } : {}) };
+    const me: CasualEntry = { uid, name: st.playerName, deck: deckToken(deck), version: WIRE_VERSION, level: myLevel(), at: Date.now(), seen: Date.now(), waited: 0, recent: recentOpponents(uid, queueMode(opts)), ...(avatar ? { avatar } : {}) };
     if (opts.ranked) {
       // บันทึกแรงก์ของซีซันนี้ (ยังไม่มี = สร้าง) · RP ใช้จับคู่ขั้นใกล้กัน
       const rec = await loadMyRank(await rankedDeps());
@@ -5146,7 +5151,8 @@ async function casualTick(uid: string) {
   casualBusy = true;
   try {
     // สัญญาณชีพของเรา
-    await transport.transactPath(casualQueuePath(uid), (cur: CasualEntry | null) => (cur ? { ...cur, seen: Date.now() } : cur));
+    const waited = Date.now() - useGame.getState().casual!.since;
+    await transport.transactPath(casualQueuePath(uid), (cur: CasualEntry | null) => (cur ? { ...cur, seen: Date.now(), waited } : cur));
     const all = ((await transport.readPath(casualQueuePath())) ?? {}) as Record<string, CasualEntry>;
     const mine = all[uid];
     if (!mine) return;
@@ -5180,14 +5186,16 @@ async function casualTick(uid: string) {
     const cs = useGame.getState().casual;
     const tierOk = (e: CasualEntry) => !cs?.ranked || sameRankTier(e.pts ?? 0, mine.pts ?? 0);
     const dist = (e: CasualEntry) => (cs?.ranked ? Math.abs(rankIndex(e.pts ?? 0) - rankIndex(mine.pts ?? 0)) : 0);
-    const cands = Object.entries(all)
+    const inOrder = Object.entries(all)
       .filter(([id, e]) => id !== uid && e && !e.claimedBy && alive.has(id) && older(e, id) && tierOk(e))
       .sort(([a, x], [b, y]) => dist(x) - dist(y) || x.at - y.at || (a < b ? -1 : 1));
+    // คนที่เพิ่งเจอกัน = ไว้ท้ายสุด และยังไม่จับจนกว่าฝ่ายใดรอนานพอ
+    const cands = avoidRepeats(inOrder.map(([id, e]) => ({ ...e, uid: id })), { ...mine, uid }, queueMode(cs));
     if (cands.length === 0) return;
     // ล็อกตัวเองก่อน: ระหว่างนี้คนอื่นจองเราไม่ได้
     const self = await transport.transactPath(casualQueuePath(uid), (cur: CasualEntry | null) => (cur && !cur.claimedBy ? { ...cur, claimedBy: uid } : cur ? undefined : cur));
     if (!self.committed || (self.value as CasualEntry | null)?.claimedBy !== uid) return;
-    for (const [oid] of cands) {
+    for (const { uid: oid } of cands) {
       const r = await transport.transactPath(casualQueuePath(oid), (cur: CasualEntry | null) => (cur && !cur.claimedBy ? { ...cur, claimedBy: uid } : cur ? undefined : cur));
       const opp = r.value as CasualEntry | null;
       if (r.committed && opp?.claimedBy === uid) {
@@ -5222,6 +5230,7 @@ async function casualCreateGame(me: CasualEntry, opp: CasualEntry) {
   await transport.setPath(casualFoundPath(opp.uid), game);
   await transport.removePath(casualQueuePath(opp.uid)).catch(() => {});
   await transport.removePath(casualQueuePath(me.uid)).catch(() => {});
+  noteOpponent(me.uid, queueMode(useGame.getState().casual), opp.uid);
   casualStopLocal();
   useGame.setState({ casual: { ...useGame.getState().casual!, status: 'found' } });
   enterRoom(game, 'p1', me.uid);
@@ -5235,6 +5244,7 @@ async function casualMatched(game: string, uid: string) {
   useGame.setState({ casual: { ...c, status: 'found' } });
   void transport.removePath(casualFoundPath(uid)).catch(() => {});
   void transport.removePath(casualQueuePath(uid)).catch(() => {});
+  void transport.readPath(`${roomPath(game)}/seats/p1`).then((v) => typeof v === 'string' && noteOpponent(uid, queueMode(c), v)).catch(() => {});
   enterRoom(game, 'p2', uid);
 }
 

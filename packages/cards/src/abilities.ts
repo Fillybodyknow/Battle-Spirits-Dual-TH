@@ -3657,7 +3657,7 @@ export function attachScripts<T extends { name: string; effects?: unknown[] }>(
       return side ? { side, granted: true } : {};
     };
     const abilities = script.flatMap((a, source) =>
-      a ? (Array.isArray(a) ? a : [a]).map((x0) => ({ ...x0, ...sideOf(source) }) as typeof x0).map((x) => afterEffectWording(destroyBatchWording(allyDestroyedSelfWording(exhaustBatchWording(onceByNameWording(flashStepWording(spiritWording({ ...x, source } as Ability, textOf(source)), textOf(source)), textOf(source)), textOf(source)), textOf(source)), textOf(source)), textOf(source))) : [],
+      a ? (Array.isArray(a) ? a : [a]).map((x0) => ({ ...x0, ...sideOf(source) }) as typeof x0).map((x) => afterEffectWording(destroyBatchWording(allyDestroyedSelfWording(exhaustBatchWording(onceByNameWording(flashStepWording(spiritCardWording(spiritWording({ ...x, source } as Ability, textOf(source)), textOf(source)), textOf(source)), textOf(source)), textOf(source)), textOf(source)), textOf(source)), textOf(source))) : [],
     );
     return { ...card, abilities };
   });
@@ -3839,6 +3839,31 @@ function stripUltimates(v: unknown): unknown {
  * - บรรทัดที่มีทั้ง "สปิริต" เดี่ยว ๆ และ "สปิริต/อัลติเมท" = spiritsOnly (ส่วนที่เป็นอัลติเมทสคริปต์ต้องระบุ types เอง)
  * - ท่อน "เมื่อสปิริต..." ของ trigger = ต้นเหตุต้องเป็นสปิริต · ท่อน "หลังจากสปิริต..." ของเบิร์ส = subjectSpiritsOnly
  */
+/** step / เงื่อนไขที่เลือกการ์ดจากมือ แทรช หรือเด็ค (ไม่ใช่การ์ดบนสนาม) */
+const CARD_ZONE_STEP = /^(summonFrom|summonFree|revealPick|revealTake|revealSummon|returnFromTrash|swapFromHand|millTopBranch|alliesToBottomReveal|discard$)/;
+
+/**
+ * "การ์ดสปิริต" (スピリットカード) ในมือ/แทรช/เด็ค ไม่รวมการ์ดเบรฟ: ข้อความที่ไม่พูดถึงเบรฟเลย = ตัด 'brave' ออกจากตัวกรองของ step เหล่านั้น
+ * (ผู้เล่นรายงาน 86.16.9: แมนทิสโรว์อัญเชิญเทพมารนินจาจากมือได้ · บนสนามไม่ต้องแก้ เบรฟที่อยู่เดี่ยวนับเป็นสปิริตใน matchesFilter)
+ */
+function spiritCardWording(ab: Ability, text: string): Ability {
+  if (!text.includes('การ์ดสปิริต') || text.includes('เบรฟ')) return ab;
+  const strip = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(strip);
+    if (!v || typeof v !== 'object') return v;
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'types' && Array.isArray(x) && x.includes('spirit') ? x.filter((t) => t !== 'brave') : strip(x)]));
+  };
+  const walk = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(walk);
+    if (!v || typeof v !== 'object') return v;
+    const o = v as Record<string, unknown>;
+    const zoneStep = typeof o.do === 'string' && CARD_ZONE_STEP.test(o.do);
+    return Object.fromEntries(Object.entries(o).map(([k, x]) => [k, k === 'handHas' || k === 'trashHas' || (zoneStep && k === 'filter') ? strip(x) : walk(x)]));
+  };
+  const out = walk(ab) as Ability;
+  return out.kind === 'handCostDelta' || out.kind === 'handCostSet' || out.kind === 'handCostPer' ? (strip(out) as Ability) : out;
+}
+
 function spiritWording(ab: Ability, text: string): Ability {
   if (!text) return ab;
   let out = ab;

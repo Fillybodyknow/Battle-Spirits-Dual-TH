@@ -234,9 +234,11 @@ export const localTransport: Transport = {
   },
   async readPath(path) {
     const v = getAt(readTree(), path);
-    // ห้องเกมในเครื่องเก็บแยกจากต้นไม้ path (Firebase = ที่เดียวกัน): ชื่อ/รูป/เลเวลอ่านจากห้อง
-    const m = /^rooms\/([^/]+)\/(names|avatars|levels)$/.exec(path);
-    return v ?? (m ? (read()[m[1]!]?.[m[2] as 'names'] ?? null) : null);
+    // ห้องเกมในเครื่องเก็บแยกจากต้นไม้ path (Firebase = ที่เดียวกัน): ชื่อ/รูป/เลเวล/ที่นั่งอ่านจากห้อง
+    const m = /^rooms\/([^/]+)\/(names|avatars|levels|seats)(?:\/(\w+))?$/.exec(path);
+    if (v != null || !m) return v ?? null;
+    const part = read()[m[1]!]?.[m[2] as 'names'] ?? null;
+    return m[3] ? (part?.[m[3] as 'p1'] ?? null) : part;
   },
   async setPath(path, value) {
     await lag();
