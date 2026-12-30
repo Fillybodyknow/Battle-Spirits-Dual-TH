@@ -1,9 +1,6 @@
 /**
- * แจ้งปัญหา / ข้อเสนอแนะ → ห้องใน Discord ผ่าน Webhook (ตั้งตอน build: ห้องละ 1 ตัว)
- *   VITE_REPORT_WEBHOOK_BUG = ห้อง "แจ้งบั๊ก" · VITE_REPORT_WEBHOOK_CARD = ห้อง "การ์ดทำงานผิด" · VITE_REPORT_WEBHOOK_IDEA = ห้อง "ข้อเสนอแนะ"
- *   (ประเภทที่ไม่ได้ตั้ง webhook = ไม่แสดงให้เลือก · ไม่ตั้งเลย = ซ่อนปุ่ม)
- * เว็บนี้ไม่มีเซิร์ฟเวอร์: URL ของ webhook อยู่ในโค้ดหน้าเว็บ → ปิดการ @ ทุกแบบ + จำกัดความถี่ต่อเครื่อง (โดนสแปม = ลบ webhook แล้วสร้างใหม่)
- * ห้องแบบ Forum: แต่ละรายงานเป็นกระทู้ของตัวเอง (thread_name) · ห้องข้อความธรรมดา: ส่งซ้ำโดยไม่ใส่ thread_name
+ * แจ้งปัญหา / ข้อเสนอแนะ → `POST /api/report` (server/report.ts) → ห้อง Forum ใน Discord
+ * URL ของ webhook อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น ห้ามใส่ใน VITE_* (ค่าพวกนั้นอยู่ในไฟล์หน้าเว็บที่ทุกคนเปิดดูได้)
  * ในเกม: แนบไฟล์สถานะเกม (game-state.json) ให้เปิดกระดานเดียวกันซ้ำได้
  */
 import { useState } from 'react';
@@ -18,43 +15,16 @@ import { BTN, Modal } from './Modal';
 import { t } from '../i18n';
 import { clearCrash, crashText, recentCrash } from '../crash';
 
-const env = import.meta.env;
 const ALL_CATEGORIES = ['แจ้งบั๊ก', 'การ์ดทำงานผิด', 'ข้อเสนอแนะ'] as const;
 type Category = (typeof ALL_CATEGORIES)[number];
-/** webhook ของแต่ละห้อง (ตรงกับห้องในหมวด "แจ้งปัญหา" ของ Discord) */
-const WEBHOOKS: Record<Category, string> = {
-  'แจ้งบั๊ก': (env.VITE_REPORT_WEBHOOK_BUG as string | undefined) ?? '',
-  'การ์ดทำงานผิด': (env.VITE_REPORT_WEBHOOK_CARD as string | undefined) ?? '',
-  'ข้อเสนอแนะ': (env.VITE_REPORT_WEBHOOK_IDEA as string | undefined) ?? '',
-};
-const CATEGORIES = ALL_CATEGORIES.filter((c) => WEBHOOKS[c].startsWith('https://'));
-/** มี webhook ให้ส่งไหม (ไม่ตั้งเลย = ซ่อนปุ่ม) */
-export const reportAvailable = CATEGORIES.length > 0;
+const KIND: Record<Category, 'bug' | 'card' | 'idea'> = { 'แจ้งบั๊ก': 'bug', 'การ์ดทำงานผิด': 'card', 'ข้อเสนอแนะ': 'idea' };
 const HINT: Record<Category, string> = {
   'แจ้งบั๊ก': t('หน้าเว็บค้าง / กดไม่ได้ / ภาพผิดปกติ / ออนไลน์หลุด'),
   'การ์ดทำงานผิด': t('เอฟเฟกต์ไม่ทำงาน / ทำงานไม่ตรงข้อความการ์ด'),
   'ข้อเสนอแนะ': t('อยากให้เพิ่มหรือปรับอะไร'),
 };
-const COLOR: Record<Category, number> = { 'แจ้งบั๊ก': 0xfb923c, 'การ์ดทำงานผิด': 0xf87171, 'ข้อเสนอแนะ': 0x60a5fa };
 
-/**
- * รหัสแท็กของห้อง Forum ใน Discord (ติดให้โพสต์ใหม่อัตโนมัติ · webhook รับเฉพาะรหัส ไม่รับชื่อ)
- * ว่าง = ไม่ติดแท็กนั้น · รหัสผิด/ลบแท็กไปแล้ว = ส่งใหม่แบบไม่ติดแท็ก (ไม่ให้แจ้งปัญหาไม่ได้เพราะแท็ก)
- */
-const TAGS: Record<Category, { pending?: string; mobile?: string; online?: string }> = {
-  // ห้อง "🐞┃แจ้งบั๊ก": รอตรวจ / มือถือ / ออนไลน์ (กำลังแก้ 1575758376762216579 · แก้แล้ว 1575758416411107398 = ทีมงานติดเอง)
-  'แจ้งบั๊ก': { pending: '1575755883676311562', mobile: '1575758448782606417', online: '1575758485260472531' },
-  // ห้อง "🃏┃การ์ดทำงานผิด": รอตรวจ (แก้แล้ว 1575759195851202560 · ตามกติกาแล้ว 1575759228512247958 = ทีมงานติดเอง)
-  'การ์ดทำงานผิด': { pending: '1575759158236676208' },
-  'ข้อเสนอแนะ': {},
-};
 const isMobile = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
-/** แท็กของโพสต์นี้: รอตรวจ + มือถือ (ส่งจากมือถือ/แท็บเล็ต) + ออนไลน์ (ส่งระหว่างเกมออนไลน์) */
-function tagsFor(category: Category): string[] {
-  const t = TAGS[category];
-  const out = [t.pending, isMobile() ? t.mobile : undefined, useGame.getState().online ? t.online : undefined];
-  return out.filter((x): x is string => !!x).slice(0, 5);
-}
 const MAX_TEXT = 1500;
 /** ส่งได้ครั้งละห่างกันเท่านี้ต่อเครื่อง (ms) */
 const COOLDOWN = 60_000;
@@ -139,43 +109,26 @@ async function sendReport(category: Category, text: string, attachGame: boolean)
   const game = attachGame ? (gameAttachment() ?? loadLastGame()) : null;
   // หน้าจอเพิ่งพัง (CrashGuard): แนบรายละเอียดข้อผิดพลาดเป็น crash.txt เสมอ
   const crash = recentCrash();
-  const firstLine = text.split('\n')[0]!.trim().slice(0, 60) || category;
-  const embed = {
-    title: `[${category}] ${firstLine}`.slice(0, 250),
-    description: text.slice(0, MAX_TEXT),
-    color: COLOR[category],
-    fields: [
-      { name: 'ผู้เล่น', value: `${name || '-'}${user ? ` · ID ${playerId(user.uid)}` : ''}`.slice(0, 1000), inline: true },
-      { name: 'เวอร์ชัน', value: showVersion(WIRE_VERSION), inline: true },
-      { name: 'อุปกรณ์', value: `${navigator.userAgent.slice(0, 200)}\nจอ ${window.innerWidth}×${window.innerHeight}`, inline: false },
-      ...(crash ? [{ name: 'ข้อผิดพลาด', value: `${crash.message}\n(หน้า ${crash.screen} · ${agoText(crash.at)})`.slice(0, 1000), inline: false }] : []),
-      ...(game ? [{ name: 'เกม', value: (('at' in game ? `(เกมล่าสุด ${agoText((game as GameSnap).at)})\n` : '') + game.summary).slice(0, 1000), inline: false }] : []),
-    ],
-    timestamp: new Date().toISOString(),
-  };
-  const tags = tagsFor(category);
-  const post = async (forum: boolean, withTags = true) => {
-    const form = new FormData();
-    form.append(
-      'payload_json',
-      JSON.stringify({
-        username: 'แจ้งปัญหา · Battle Eternal Duel',
-        embeds: [embed],
-        allowed_mentions: { parse: [] },
-        ...(forum ? { thread_name: `[${category}] ${firstLine}`.slice(0, 100) } : {}),
-        ...(forum && withTags && tags.length ? { applied_tags: tags } : {}),
-      }),
-    );
-    if (game) form.append('files[0]', new Blob([game.json], { type: 'application/json' }), 'game-state.json');
-    if (crash) form.append(game ? 'files[1]' : 'files[0]', new Blob([crashText(crash)], { type: 'text/plain' }), 'crash.txt');
-    return fetch(`${WEBHOOKS[category]}?wait=true`, { method: 'POST', body: form });
-  };
-  let res = await post(true);
-  // แท็กใช้ไม่ได้ (รหัสผิด / ถูกลบ): ส่งใหม่แบบไม่ติดแท็ก
-  if (res.status === 400 && tags.length) res = await post(true, false);
-  // ห้องข้อความธรรมดาไม่รับ thread_name: ส่งใหม่แบบไม่มี
-  if (res.status === 400) res = await post(false);
-  if (!res.ok) throw new Error(t('Discord ตอบ {status}', { status: res.status }));
+  const form = new FormData();
+  form.append(
+    'report',
+    JSON.stringify({
+      kind: KIND[category],
+      text: text.slice(0, MAX_TEXT),
+      player: `${name || '-'}${user ? ` · ID ${playerId(user.uid)}` : ''}`,
+      version: showVersion(WIRE_VERSION),
+      device: `${navigator.userAgent.slice(0, 200)}\nจอ ${window.innerWidth}×${window.innerHeight}`,
+      crash: crash ? `${crash.message}\n(หน้า ${crash.screen} · ${agoText(crash.at)})` : '',
+      game: game ? ('at' in game ? `(เกมล่าสุด ${agoText((game as GameSnap).at)})\n` : '') + game.summary : '',
+      mobile: isMobile(),
+      online: !!useGame.getState().online,
+    }),
+  );
+  if (game) form.append('game', new Blob([game.json], { type: 'application/json' }), 'game-state.json');
+  if (crash) form.append('crash', new Blob([crashText(crash)], { type: 'text/plain' }), 'crash.txt');
+  const res = await fetch('/api/report', { method: 'POST', body: form });
+  if (res.status === 429) throw new Error(t('ส่งถี่เกินไป รอสักครู่'));
+  if (!res.ok) throw new Error(t('เซิร์ฟเวอร์ตอบ {status}', { status: res.status }));
   if (crash) clearCrash();
   try {
     localStorage.setItem(LAST_KEY, String(Date.now()));
@@ -192,7 +145,7 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
   const canAttach = inGame || !!last;
   const [category, setCategory] = useState<Category>(() => {
     const want: Category = inGame && !recentCrash() ? 'การ์ดทำงานผิด' : 'แจ้งบั๊ก';
-    return CATEGORIES.includes(want) ? want : CATEGORIES[0]!;
+    return want;
   });
   const [text, setText] = useState('');
   const [attach, setAttach] = useState(canAttach);
@@ -241,7 +194,7 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
   return (
     <Modal front title={t('แจ้งปัญหา / ข้อเสนอแนะ')} subtitle={t('ส่งเข้าห้องแจ้งปัญหาใน Discord ของเกม')} onClose={onClose}>
       <div className="flex flex-wrap gap-2">
-        {CATEGORIES.map((c) => (
+        {ALL_CATEGORIES.map((c) => (
           <button
             key={c}
             type="button"
@@ -295,10 +248,9 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** ปุ่มแจ้งปัญหา (ซ่อนถ้าไม่ได้ตั้งค่า webhook) */
+/** ปุ่มแจ้งปัญหา */
 export function ReportButton({ className, label }: { className: string; label?: string }) {
   const [open, setOpen] = useState(false);
-  if (!reportAvailable) return null;
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)} title={t('แจ้งปัญหา / ข้อเสนอแนะ')}>

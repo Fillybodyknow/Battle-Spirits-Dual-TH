@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '86.16.11',
+    date: '2026-12-30',
+    items: [
+      'ปรับความปลอดภัยของระบบแจ้งปัญหาในเกม ถ้าส่งเรื่องไม่ได้ ให้อัปเดตเป็นเวอร์ชันนี้ก่อน',
+    ],
+  },
+  {
     version: '86.16.10',
     engine: 148,
     date: '2026-12-30',
