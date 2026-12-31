@@ -127,4 +127,6 @@ export default defineConfig({
   base: process.env.VITE_BASE ?? '/',
   plugins: [react(), tailwindcss(), versionFile(), assetManifest(), donateAvatars()],
   css: { postcss: { plugins: [viewportUnitVars()] } },
+  // เซิร์ฟเวอร์เกมในเครื่อง (npm run dev -w @bs/server) · ใช้เมื่อเปิด ?online=cf (src/online/server.ts)
+  server: { proxy: { '/srv': { target: 'http://127.0.0.1:8790', ws: true, rewrite: (p) => p.replace(/^\/srv/, '') } } },
 });

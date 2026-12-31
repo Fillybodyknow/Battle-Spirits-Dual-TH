@@ -1,19 +1,22 @@
 /**
  * Worker + Durable Object ของห้องเกม
+ *   /auth/* , /me*         ล็อกอิน + ข้อมูลบัญชี (auth.ts / account.ts · ฐานข้อมูล D1)
  *   POST /rooms            สร้างห้อง (ตอนนี้เฉพาะ DEV_OPEN · ขั้นถัดไประบบจับคู่/ห้องดวลเป็นคนเรียก)
- *   GET  /rooms/<code>/ws  WebSocket ของห้อง (ผู้เล่น = uid ตรงกับที่นั่ง · คนอื่น = ผู้ชมถ้าห้องเปิดให้ชม)
+ *   GET  /rooms/<code>/ws  WebSocket ของห้อง (ผู้เล่น = uid ของ session ตรงกับที่นั่ง · คนอื่น = ผู้ชมถ้าห้องเปิดให้ชม)
  * ใช้ WebSocket Hibernation: ห้องที่เงียบไม่คิดค่าเวลา · state อยู่ใน storage เสมอ (ห้ามพึ่งตัวแปรในหน่วยความจำ)
  */
 import { cryptoRandom, GameRoom, RoomError, serverDb, type Out, type RoomData } from './room';
 import type { ClientMsg, RoomInit } from './protocol';
+import { handleAccount } from './account';
+import { currentUser, handleAuth, methods } from './auth';
+import { allowedOrigin, fail, isDev, json, readJson, withCors, type Env as BaseEnv } from './http';
 import type { TableSeat } from '../../web/src/online/transport';
 
 interface DoStub {
   fetch(req: Request): Promise<Response>;
 }
-export interface Env {
+export interface Env extends BaseEnv {
   GAME_ROOM: { idFromName(name: string): unknown; get(id: unknown): DoStub };
-  DEV_OPEN?: string;
 }
 interface Socket {
   send(data: string): void;
@@ -43,21 +46,55 @@ const MAX_WATCHERS = 10;
 const MAX_MESSAGE = 32_000;
 const CODE = /^[A-Za-z0-9-]{4,40}$/;
 
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+/** API ทั้งหมด (แยกจาก export default ให้เทสต์ใส่ fetch จำลองได้) */
+export async function handle(req: Request, env: Env, http: typeof fetch = (u, o) => fetch(u, o), now = Date.now()): Promise<Response> {
+  const url = new URL(req.url);
+  const path = url.pathname;
+  const origin = req.headers.get('origin');
+  if (req.method === 'OPTIONS') return new Response(null, { status: allowedOrigin(env, origin) ? 204 : 403 });
+  const socket = req.headers.get('upgrade') === 'websocket';
+  // คำขอที่เปลี่ยนข้อมูล / WebSocket ต้องมาจากหน้าเว็บของเรา (คุกกี้ถูกแนบไปเองได้: กันเว็บอื่นสั่งแทนผู้เล่น)
+  if ((req.method !== 'GET' || socket) && !allowedOrigin(env, origin) && !(isDev(env) && !origin)) return fail(403, 'BAD_ORIGIN');
+  if (path.startsWith('/auth/')) return handleAuth(env, req, path, now, http);
+
+  const me = await currentUser(env, req, now);
+  const room = (code: string) => env.GAME_ROOM.get(env.GAME_ROOM.idFromName(code));
+  const renewed = (res: Response): Response => {
+    if (!me?.renew) return res;
+    const out = new Response(res.body, res);
+    out.headers.append('set-cookie', me.renew);
+    return out;
+  };
+  if (path === '/me' && req.method === 'GET') return renewed(json({ user: me?.user ?? null, methods: methods(env) }));
+  if (path.startsWith('/me/')) return me ? renewed(await handleAccount(env, req, path, me.user.uid, now)) : fail(401, 'SIGNED_OUT');
+
+  if (req.method === 'POST' && path === '/rooms') {
+    if (!isDev(env)) return fail(403, 'NOT_OPEN');
+    const init = (await readJson(req, 100_000)) as RoomInit | null;
+    if (!init || !CODE.test(init.code ?? '')) return fail(400, 'BAD_ROOM');
+    return room(init.code).fetch(new Request('https://room/create', { method: 'POST', body: JSON.stringify(init) }));
+  }
+  const m = /^\/rooms\/([^/]+)\/ws$/.exec(path);
+  if (m && CODE.test(m[1]!) && socket) {
+    // ห้องเชื่อ uid จากหัวข้อนี้เท่านั้น: ตั้งทับทุกครั้ง (ค่าที่ผู้เล่นส่งมาเองใช้ไม่ได้)
+    const uid = me?.user.uid ?? (isDev(env) ? url.searchParams.get('uid') : null);
+    if (!uid) return fail(401, 'SIGNED_OUT');
+    const headers = new Headers(req.headers);
+    headers.set('x-uid', uid);
+    headers.delete('cookie');
+    return room(m[1]!).fetch(new Request(req, { headers }));
+  }
+  return fail(404, 'NOT_FOUND');
+}
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
-    const url = new URL(req.url);
-    if (env.DEV_OPEN !== '1') return json({ error: 'NOT_OPEN' }, 403);
-    const room = (code: string) => env.GAME_ROOM.get(env.GAME_ROOM.idFromName(code));
-    if (req.method === 'POST' && url.pathname === '/rooms') {
-      const init = (await req.json().catch(() => null)) as RoomInit | null;
-      if (!init || !CODE.test(init.code ?? '')) return json({ error: 'BAD_ROOM' }, 400);
-      return room(init.code).fetch(new Request('https://room/create', { method: 'POST', body: JSON.stringify(init) }));
+    try {
+      return withCors(env, req, await handle(req, env));
+    } catch (e) {
+      console.error(e);
+      return withCors(env, req, fail(500, 'SERVER_ERROR'));
     }
-    const m = /^\/rooms\/([^/]+)\/ws$/.exec(url.pathname);
-    if (m && CODE.test(m[1]!)) return room(m[1]!).fetch(req);
-    return json({ error: 'NOT_FOUND' }, 404);
   },
 };
 
@@ -86,7 +123,7 @@ export class GameRoomObject {
     }
     if (req.headers.get('upgrade') !== 'websocket') return json({ error: 'WEBSOCKET_ONLY' }, 426);
     if (!this.room) return json({ error: 'NO_ROOM' }, 404);
-    const uid = url.searchParams.get('uid') ?? '';
+    const uid = req.headers.get('x-uid') ?? '';
     const seat = this.room.seatOf(uid);
     if (!seat && (!this.room.data.watch || this.sockets().filter((x) => x.at.to === 'watch').length >= MAX_WATCHERS)) return json({ error: 'NOT_ALLOWED' }, 403);
     // บัญชีเดียวกันต่อซ้ำ (เปิดสองเครื่อง / เน็ตกลับมา) = ใช้อันใหม่

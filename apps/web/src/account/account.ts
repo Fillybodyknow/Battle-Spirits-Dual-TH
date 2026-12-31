@@ -16,15 +16,17 @@ import { reloadTutorialProgress } from '../tutorial/tutorial';
 import { reloadSoloProgress } from '../solo/progress';
 import { mergeExpJson, reloadLevel } from '../progression/level';
 import { useGame, type CutInMode } from '../store';
-import { AccountError, type CloudBackend, type CloudProfile, type CloudUser } from './cloud';
+import { AccountError, type CloudBackend, type CloudProfile, type CloudUser, type LoginMethod } from './cloud';
 import { firebaseCloud } from './firebaseCloud';
 import { localCloud } from './localCloud';
+import { workerCloud } from './workerCloud';
+import { SERVER_URL } from '../online/server';
 import { mergeDecks, mergeSettings, settingsHash, type SettingsState, type SyncDeck } from './merge';
 import { t } from '../i18n';
 
 const useLocal = typeof location !== 'undefined' && new URLSearchParams(location.search).get('online') === 'local';
 /** ?online=local หรือยังไม่ได้ตั้งค่า Firebase = บัญชีจำลองในเครื่อง */
-export const cloud: CloudBackend = useLocal || !firebaseConfigured ? localCloud : firebaseCloud;
+export const cloud: CloudBackend = useLocal ? localCloud : SERVER_URL ? workerCloud : firebaseConfigured ? firebaseCloud : localCloud;
 
 /** การตั้งค่าที่ซิงก์ (คีย์ localStorage เก็บค่าดิบ) · ไม่ซิงก์: เกมที่ค้าง, เวอร์ชันที่ดูแล้ว, ผลวัดความเร็วเครื่อง */
 const SETTING_KEYS = ['bs-play-prefs', 'bs-sfx', 'bs-bgm', 'bs-gfx', 'bs-cutin', 'bs-lobby-deck', 'bs-deck-acc', 'bs-tutorial', 'bs-solo', 'bs-exp', 'bs-deck-order'] as const;
@@ -155,6 +157,10 @@ export interface AccountState {
   /** เพิ่มทุกครั้งที่ดึงข้อมูลจากคลาวด์ลงเครื่อง: หน้าที่แสดงเด็คใช้รีเฟรช */
   pulledAt: number;
   backend: string;
+  /** ปุ่มล็อกอินที่แสดง */
+  methods: LoginMethod[];
+  /** ผลการผูกบัญชีที่เพิ่งกลับมา (หน้าไตเติลเปิดหน้าบัญชีให้เห็น) */
+  linkResult: { ok: boolean; message: string } | null;
 }
 
 export const useAccount = create<AccountState>(() => ({
@@ -166,6 +172,8 @@ export const useAccount = create<AccountState>(() => ({
   avatar: store.get(AVATAR_KEY) ?? '',
   pulledAt: 0,
   backend: cloud.name,
+  methods: cloud.methods,
+  linkResult: null,
 }));
 
 /** ซิงก์ที่กำลังทำอยู่ (เรียกซ้ำระหว่างทำ = รอตัวเดิมจบ) */
@@ -326,12 +334,12 @@ export function installAccount() {
     cloud.onUser(
       (user) => {
         const prev = useAccount.getState().user;
-        useAccount.setState({ ready: true, user, ...(user ? { error: null } : {}) });
+        useAccount.setState({ ready: true, user, methods: cloud.methods, ...(user ? { error: null } : {}) });
         if (!user) return stopSync();
         if (prev?.uid !== user.uid) startSync(user.uid);
       },
       // กลับมาจากล็อกอินแบบเปลี่ยนหน้าแล้วไม่สำเร็จ: แสดงที่หน้าล็อกอิน
-      (message) => useAccount.setState({ error: message }),
+      (message, about) => useAccount.setState(about ? { linkResult: { ok: about === 'linked', message } } : { error: message }),
     );
   } catch {
     // ตั้งค่า Firebase ไม่ครบ: ใช้แบบไม่ล็อกอิน
@@ -360,6 +368,9 @@ async function run(f: () => Promise<void>): Promise<boolean> {
 
 export const account = {
   signInGoogle: () => run(() => cloud.signInGoogle()),
+  signInDiscord: () => run(async () => cloud.signInDiscord?.()),
+  signInDev: () => run(async () => cloud.signInDev?.()),
+  link: (provider: LoginMethod) => run(async () => cloud.link?.(provider)),
   signInEmail: (email: string, password: string) => run(() => cloud.signInEmail(email, password)),
   signUpEmail: (email: string, password: string) => run(() => cloud.signUpEmail(email, password)),
   resetPassword: (email: string) => run(() => cloud.resetPassword(email)),

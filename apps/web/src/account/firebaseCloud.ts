@@ -95,6 +95,7 @@ async function signInExisting(e: unknown): Promise<boolean> {
 
 export const firebaseCloud: CloudBackend = {
   name: 'Firebase',
+  methods: ['google', 'password'],
 
   onUser(cb, onNotice) {
     const a = auth();

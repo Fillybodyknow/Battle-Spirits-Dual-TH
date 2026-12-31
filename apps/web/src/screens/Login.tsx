@@ -342,6 +342,15 @@ const PILL_BTN =
 export function Login({ onEnter }: { onEnter: () => void }) {
   const { ready, user, error } = useAccount();
   const [phase, setPhase] = useState<'title' | 'login' | 'entering'>('title');
+  // กลับจากหน้าอนุญาตของ Google / Discord แล้วไม่สำเร็จ: เปิดแผงล็อกอินให้เห็นเหตุผลเลย
+  useEffect(() => {
+    if (ready && !user && error) setPhase((p) => (p === 'title' ? 'login' : p));
+  }, [ready, user, error]);
+  // กลับจากการผูกบัญชี: เปิดหน้าบัญชีบอกผล
+  const linkResult = useAccount((s) => s.linkResult);
+  useEffect(() => {
+    if (linkResult) setDialog('account');
+  }, [linkResult]);
   // ID ใหม่: ค้างฉากการ์ดพุ่งไว้ แล้วชวนเล่นบทเรียน (เริ่ม = เข้าบทที่ 1 · ข้าม = หน้าหลัก)
   const needsWelcome = useNeedsWelcome();
   const [hold, setHold] = useState(false);
@@ -574,7 +583,7 @@ export function Login({ onEnter }: { onEnter: () => void }) {
 
       {dialog && (
         <div onClick={(e) => e.stopPropagation()}>
-          {dialog === 'settings' ? <SettingsDialog onClose={() => setDialog(null)} /> : <AccountDialog onClose={() => setDialog(null)} fallbackAvatar={deckCover('sd02')} allowSyncNow />}
+          {dialog === 'settings' ? <SettingsDialog onClose={() => setDialog(null)} /> : <AccountDialog onClose={() => (setDialog(null), useAccount.setState({ linkResult: null }))} fallbackAvatar={deckCover('sd02')} allowSyncNow />}
         </div>
       )}
 

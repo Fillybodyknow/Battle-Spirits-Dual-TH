@@ -37,6 +37,7 @@ const delay = () => new Promise((r) => setTimeout(r, 150));
 
 export const localCloud: CloudBackend = {
   name: 'ในเครื่อง (ทดสอบ)',
+  methods: ['google', 'password'],
 
   onUser(cb) {
     listeners.add(cb);

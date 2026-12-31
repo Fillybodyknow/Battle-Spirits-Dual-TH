@@ -1,7 +1,19 @@
-# เซิร์ฟเวอร์เกม (Cloudflare Worker + Durable Objects) · แผน docs/plans/cloudflare-realtime/
+# เซิร์ฟเวอร์เกม (Cloudflare Worker + Durable Objects + D1) · แผน docs/plans/cloudflare-realtime/
 name = "battle-eternal-duel-server"
 main = "src/worker.ts"
 compatibility_date = "2026-10-01"
+
+[vars]
+PUBLIC_URL = "https://api.battle-eternal-duel.app"
+APP_ORIGINS = "https://battle-eternal-duel.app"
+# Secret (ใส่ใน Cloudflare เท่านั้น ห้ามเขียนลงไฟล์นี้): GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET
+
+[[d1_databases]]
+binding = "DB"
+database_name = "battle-eternal-duel"
+# ยังไม่ได้สร้างฐานข้อมูลจริง: ใส่รหัสตอนขั้น 5
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
 
 [[durable_objects.bindings]]
 name = "GAME_ROOM"
@@ -11,4 +23,21 @@ class_name = "GameRoomObject"
 tag = "v1"
 new_sqlite_classes = ["GameRoomObject"]
 
-# DEV_OPEN=1 (ใส่ตอนรันในเครื่องเท่านั้น: --var DEV_OPEN:1) = สร้างห้อง/ระบุ uid เองได้โดยไม่ต้องล็อกอิน
+# ทดสอบในเครื่อง: npm run dev -w @bs/server (หน้าเว็บ dev ส่งต่อ /srv มาที่นี่ · vite.config.ts)
+[env.local]
+name = "battle-eternal-duel-local"
+[env.local.vars]
+PUBLIC_URL = "http://localhost:4352/srv"
+APP_ORIGINS = "http://localhost:4352"
+DEV_OPEN = "1"
+[[env.local.d1_databases]]
+binding = "DB"
+database_name = "battle-eternal-duel-local"
+database_id = "00000000-0000-0000-0000-000000000001"
+migrations_dir = "migrations"
+[[env.local.durable_objects.bindings]]
+name = "GAME_ROOM"
+class_name = "GameRoomObject"
+[[env.local.migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameRoomObject"]

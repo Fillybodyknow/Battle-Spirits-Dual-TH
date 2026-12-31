@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "npx wrangler@4 dev --port 8790 --var DEV_OPEN:1"
+    "dev": "npx wrangler@4 d1 migrations apply DB --local --env local && npx wrangler@4 dev --env local --port 8790 --ip 127.0.0.1"
   },
   "dependencies": {
     "@bs/cards": "0.1.0",

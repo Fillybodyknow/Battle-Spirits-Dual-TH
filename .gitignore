@@ -21,3 +21,5 @@ docs/plans/battle-field-my-style/ref/
 
 # แคช + ผลเทียบการ์ดกับเว็บทางการ (scripts/card-audit.mjs · ห้าม commit เนื้อหาเว็บเขา)
 .card-audit/
+# รหัสลับของเซิร์ฟเวอร์ตอนทดสอบในเครื่อง (OAuth)
+.dev.vars*

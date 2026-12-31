@@ -7,15 +7,20 @@
  *     decks/<id>     { code: รหัสเด็ค "c:..." (ชื่อ + การ์ด + ฟอย), updated } · ลบ = { deleted: true, updated }
  *     settings       { values: { <คีย์ localStorage>: ค่าดิบ }, updated }
  *
- * มีสองตัว: Firebase (ใช้จริง) / ในเครื่อง (?online=local หรือยังไม่ได้ตั้งค่า Firebase: ทดสอบโดยไม่ต้องมีเน็ต)
+ * มีสามตัว: Cloudflare (workerCloud.ts · ระบบใหม่ กำลังทำ) / Firebase (เว็บจริงตอนนี้) / ในเครื่อง (?online=local หรือยังไม่ได้ตั้งค่า Firebase: ทดสอบโดยไม่ต้องมีเน็ต)
  */
+
+/** วิธีล็อกอิน · dev = บัญชีทดสอบของเซิร์ฟเวอร์ในเครื่อง */
+export type LoginMethod = 'google' | 'discord' | 'password' | 'dev';
 
 export interface CloudUser {
   uid: string;
   /** อีเมลของบัญชี (แสดงในหน้าบัญชีของเจ้าของเท่านั้น ไม่เก็บลงโปรไฟล์) */
   email: string | null;
   /** ล็อกอินด้วยอะไร */
-  provider: 'google' | 'password';
+  provider: LoginMethod;
+  /** วิธีล็อกอินทั้งหมดที่ผูกกับบัญชีนี้ (เฉพาะ Cloudflare) */
+  providers?: LoginMethod[];
   /** เวลาที่สร้างบัญชี (ms) · ไม่รู้ = undefined (บัญชีจำลองในเครื่อง) */
   createdAt?: number;
 }
@@ -51,12 +56,18 @@ export class AccountError extends Error {}
 
 export interface CloudBackend {
   name: string;
+  /** ปุ่มล็อกอินที่แสดง */
+  methods: LoginMethod[];
   /**
    * แจ้งทุกครั้งที่สถานะล็อกอินเปลี่ยน (null = ยังไม่ล็อกอิน / ล็อกอินแบบไม่ระบุตัว)
    * onNotice = ข้อความให้ผู้เล่น (เช่น กลับมาจากล็อกอินแบบเปลี่ยนหน้าแล้วไม่สำเร็จ)
    */
-  onUser(cb: (user: CloudUser | null) => void, onNotice?: (message: string) => void): () => void;
+  onUser(cb: (user: CloudUser | null) => void, onNotice?: (message: string, about?: 'linked' | 'linkFailed') => void): () => void;
   signInGoogle(): Promise<void>;
+  signInDiscord?(): Promise<void>;
+  signInDev?(): Promise<void>;
+  /** ผูกวิธีล็อกอินเพิ่มกับบัญชีที่ล็อกอินอยู่ */
+  link?(provider: LoginMethod): Promise<void>;
   signInEmail(email: string, password: string): Promise<void>;
   signUpEmail(email: string, password: string): Promise<void>;
   resetPassword(email: string): Promise<void>;
