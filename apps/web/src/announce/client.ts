@@ -22,7 +22,24 @@ let loaded = false;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((f) => f());
 
+/** dev server เท่านั้น: ?announce=demo = ประกาศตัวอย่าง (ดูป้ายวิ่งได้โดยไม่ต้องบันทึกจากหน้าแอดมิน) */
+function demoDoc(): AnnounceDoc | null {
+  if (!import.meta.env.DEV || new URLSearchParams(location.search).get('announce') !== 'demo') return null;
+  const close = new Date('2027-01-01T00:00:00+07:00').getTime();
+  const at = close > Date.now() ? close : Date.now() + 6 * 3600 * 1000;
+  return {
+    updated: 1,
+    maintenance: null,
+    items: [
+      { id: 'demo-close', tone: 'warn', bar: true, inGame: true, countdown: at, title: { th: 'ปิดปรับปรุงคืนนี้ เวลา 00:00 น.' }, body: { th: 'Battle Eternal Duel จะปิดปรับปรุงชั่วคราวเพื่อย้ายไปเซิร์ฟเวอร์ใหม่ และคาดว่าจะเปิดอีกครั้งไม่เกินเดือนกุมภาพันธ์ 2027\nเล่นได้ตามปกติจนถึงเวลาปิด' } },
+      { id: 'demo-short', bar: true, inGame: true, title: { th: 'ขอบคุณทุกคนที่ร่วมสนุกครับ' }, body: { th: 'แล้วพบกันใหม่' } },
+    ],
+  };
+}
+
 function readDev(): AnnounceDoc {
+  const demo = demoDoc();
+  if (demo) return demo;
   try {
     const raw = localStorage.getItem(DEV_KEY);
     return raw ? (JSON.parse(raw) as AnnounceDoc) : EMPTY_DOC;

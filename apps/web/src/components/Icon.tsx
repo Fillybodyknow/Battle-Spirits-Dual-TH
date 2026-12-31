@@ -82,6 +82,8 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="m9 12 2 2 4-4" />
     </>
   ),
+  /** ป้ายประกาศ */
+  megaphone: <path d="M4 10v4h3l9 4.5v-13L7 10H4ZM7.5 14l1.5 5.5h2.5L10 15.2M19 9.5a3.5 3.5 0 0 1 0 5" />,
   flag: (
     <>
       <path d="M6 21V4" />
@@ -151,7 +153,8 @@ const PATHS: Record<IconName, React.ReactNode> = {
   ),
 };
 
-export type IconName = 'copy' | 'invite' | 'exit' | 'home' | 'settings' | 'undo' | 'restart' | 'globe' | 'info' | 'chain' | 'log' | 'eye' | 'back' | 'book' | 'cap' | 'swords' | 'sword' | 'shield' | 'armor' | 'flag' | 'lock' | 'check' | 'star' | 'chevron' | 'close' | 'download' | 'chat' | 'alert' | 'fullscreen' | 'fullscreen-exit' | 'friends' | 'volume' | 'mute';
+export type IconName = 'copy' | 'invite' | 'exit' | 'home' | 'settings' | 'undo' | 'restart' | 'globe' | 'info' | 'chain' | 'log' | 'eye' | 'back' | 'book' | 'cap' | 'swords' | 'sword' | 'shield' | 'armor' | 'megaphone'
+  | 'flag' | 'lock' | 'check' | 'star' | 'chevron' | 'close' | 'download' | 'chat' | 'alert' | 'fullscreen' | 'fullscreen-exit' | 'friends' | 'volume' | 'mute';
 
 export function Icon({ name, className = '' }: { name: IconName; className?: string }) {
   return (

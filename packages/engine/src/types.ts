@@ -98,10 +98,12 @@ export interface CardInstance {
   kageTurn?: number;
   /** BP+ จากเอฟเฟกต์ที่ไม่บอกระยะเวลา ([เมื่อสปิริตนี้โจมตี]): มีผลจนจบการต่อสู้นั้น */
   battleBp?: number;
+  /** BP+ ของเอฟเฟกต์ที่ไม่บอกระยะเวลา ผูกกับต้นเหตุ: มีผลเฉพาะตอนต้นเหตุยังให้ผล (เลเวลตก = หาย · กลับมาถึงเลเวล = มีผลอีก · Q29238) */
+  battleBpBy?: { amount: number; by: BattleBanSource }[];
   /** PX13 วัลฮาแลนซ์-เลโอ: ในการต่อสู้นี้ BP+ เท่า BP "ปัจจุบัน" ของการ์ดเหล่านี้ (เปลี่ยนตามเมื่อ BP ของตัวนั้นเปลี่ยน · Q18915) · ล้างพร้อม battleBp */
   battleBpFrom?: string[];
   /** เจ็มที่เพิ่มจากเอฟเฟกต์ที่ไม่บอกระยะเวลา: มีผลจนจบการต่อสู้นั้น */
-  battleSymbols?: { color: string; count: number }[];
+  battleSymbols?: { color: string; count: number; /** ต้นเหตุที่ต้องยังให้ผลอยู่ (Q13339 / Q15695) */ by?: BattleBanSource }[];
   /** BS30 ไบรออน: เอฟเฟกต์ [รวมร่างซ้าย/ขวา] ที่ยืมจากการ์ดนอกมือ (จนจบการต่อสู้) */
   borrowed?: { ids: string[]; side: 'right' | 'left' };
   /** BS26 อัลโลเบลดเดอร์: ในการต่อสู้นี้ขอบเขต [เอฟเฟกต์ทำลาย BP] ของการ์ดนี้ +amount (source = บรรทัดที่ให้ผล) */
@@ -366,6 +368,8 @@ export interface Battle {
    * มีผลเฉพาะระหว่างที่ต้นเหตุยังให้ผลอยู่ (Q7633 / Q29563) · ไม่มีรายการ = มีผลจนจบการต่อสู้ (Q31518) · ดู battleBanActive
    */
   banFrom?: Partial<Record<BattleBanKind, BattleBanSource[]>>;
+  /** ผลต่อการป้องกันที่ไม่บอกระยะเวลา (ไม่ถูกป้องกัน / ต้องจ่ายก่อนป้องกัน / ต้องป้องกัน 2 ตัว): ค่าที่ตั้งไว้ + ค่าก่อนหน้า · ต้นเหตุหมดผล = คืนค่าเดิม (`syncWhileFlags`) */
+  whileFlags?: { by: BattleBanSource; set: Record<string, unknown>; prev: Record<string, unknown>; on: boolean }[];
   /** ส่งคอร์ไลฟ์คู่แข่งลงแทรช ต่อผู้ป้องกัน 1 ตัวที่ถูกทำลายจากการเทียบ BP (อุสึบะคาเงโร่) */
   lifeOnBlockerDestroyedTrash?: number;
   /** ในการต่อสู้นี้ การ์ดนี้ไม่รับผลเอฟเฟกต์ของการ์ดประเภทเหล่านี้ของคู่แข่ง (ฮิสะมารุ บัสเตอร์) */

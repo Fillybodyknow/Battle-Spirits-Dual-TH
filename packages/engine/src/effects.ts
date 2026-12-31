@@ -5,8 +5,8 @@
  * action `choose` จะทำ step นั้นให้จบแล้วเดินคิวต่อ ระหว่างรอเลือก action อื่นถูกปฏิเสธ
  */
 import type { BraveDest, CardDef, CardFilter, Condition, CountPer, Step, SubjectFilter, TriggerEvent } from '@bs/cards';
-import { braveKillLife, syncRushEffects, normalizeImagine, splitWaitingBraves, assertUsableCore, beginWaiting, checkDepletion, depleteToTrash, destroy, finishWaiting, flushDepleting, flushDueWaiting, queueBehind, drawCard, emit, emitStatic, endGame, handIncreasedByEffect, leaveField, lifeZeroLose, loseLife, newCore, payCost, pendBurst, sendToTrash, type Ctx } from './ctx';
-import { waitingOf, grantedForHost, grantSources, isImagine, imagineOptions, gainLockSource, voidStealerOf, millBlockSources, cardColors,
+import { braveKillLife, syncRushEffects, syncWhileFlags, normalizeImagine, splitWaitingBraves, assertUsableCore, beginWaiting, checkDepletion, depleteToTrash, destroy, finishWaiting, flushDepleting, flushDueWaiting, queueBehind, drawCard, emit, emitStatic, endGame, handIncreasedByEffect, leaveField, lifeZeroLose, loseLife, newCore, payCost, pendBurst, sendToTrash, type Ctx } from './ctx';
+import { whileSourceActive, waitingOf, grantedForHost, grantSources, isImagine, imagineOptions, gainLockSource, voidStealerOf, millBlockSources, cardColors,
   bpDestroyBoostFor,
   bounceImmuneSource,
   cardBanSource,
@@ -139,7 +139,7 @@ import { shuffle } from './rng';
 import { teamHand, teamTrash } from './seats';
 import { allZones } from './seats';
 import { activeSeat, asSeat, itemSeat, normalizeSeats, ownField, ownerZones, seatOfCard, seatsOf, useSeat, zonesOf } from './seats';
-import { PLAYERS, opponentOf, type ChoicePick, type BattleBanKind, type GameState, type PendingChoice, type PlayerId, type QueuedEffect, type Seat } from './types';
+import { PLAYERS, opponentOf, type ChoicePick, type BattleBanKind, type BattleBanSource, type GameState, type PendingChoice, type PlayerId, type QueuedEffect, type Seat } from './types';
 import type { Ability, Color } from '@bs/cards';
 
 /**
@@ -2619,13 +2619,16 @@ function drainQueue(ctx: Ctx): void {
       continue;
     }
     const hands = handSnap(s);
+    const flags = WHILE_STEPS.has(step.do) && s.battle ? blockFlags(s) : null;
     execStep(ctx, item, step);
+    if (flags) noteWhileFlags(ctx, item, flags);
     const gainBy = item.handGainBy === undefined ? item.controller : item.handGainBy;
     if (gainBy) noteHandGains(ctx, hands, gainBy);
     flushDiscards(ctx);
     normalizeSeats(s);
     normalizeImagine(ctx);
     syncRushEffects(ctx);
+    syncWhileFlags(ctx);
   }
 }
 
@@ -2978,6 +2981,36 @@ function drawAsks(ctx: Ctx, item: QueuedEffect, step: Step): boolean {
 /** การ์ดต้นเหตุยังเป็นร่างเดิมที่ตั้งเอฟเฟกต์นี้ (ไม่ได้ออกจากสนามแล้วกลับมาใหม่) */
 function sameSelf(ctx: Ctx, item: QueuedEffect): boolean {
   return item.selfLeft === undefined || (ctx.s.cards[item.sourceId]?.leftField ?? 0) === item.selfLeft;
+}
+
+/**
+ * ต้นเหตุของผลที่ไม่บอกระยะเวลา (undefined = ผูกไม่ได้ / ข้อความมีระยะเวลา = มีผลจนจบการต่อสู้ตามเดิม)
+ * ผูกเฉพาะ trigger ของการ์ดบนสนามที่กำลังให้ผลอยู่จริงตอนนี้ (เมจิค / เบิร์ส / เอฟเฟกต์ที่ยืมมา = ไม่ผูก)
+ */
+function whileSource(ctx: Ctx, item: QueuedEffect): BattleBanSource | undefined {
+  const { s, db } = ctx;
+  const card = s.cards[item.sourceId];
+  if (!card || item.source === undefined) return undefined;
+  const def = db.get(card.cardNo);
+  const text = (def.effects[item.source] as { text?: string } | undefined)?.text ?? '';
+  if (def.type === 'magic' || /ในการต่อสู้(?:นี้|นั้น)|ในเทิร์นนี้/.test(text)) return undefined;
+  const by: BattleBanSource = { cardId: item.sourceId, cardNo: card.cardNo, source: item.source, fighter: s.battle?.attackerId ?? item.sourceId, ...(item.grantedHost ? { host: item.grantedHost } : {}) };
+  return whileSourceActive(s, db, by) ? by : undefined;
+}
+
+/** step ที่ตั้งผลต่อการป้องกันของการต่อสู้นี้ (จดต้นเหตุใน battle.whileFlags) */
+const WHILE_STEPS = new Set<string>(['blockTax', 'pairBlock', 'battleUnblockable', 'battleUnblockableLevel', 'battleUnblockableLowerLevel']);
+const BLOCK_FLAGS = ['blockTax', 'pairBlock', 'pairUltimateFree', 'levelBlock', 'maxBlockers', 'unblockable', 'unblockMaxCost', 'unblockMaxLevel', 'unblockLevels', 'unblockLowerLevel'] as const;
+const blockFlags = (s: GameState): Record<string, unknown> => JSON.parse(JSON.stringify(Object.fromEntries(BLOCK_FLAGS.map((k) => [k, s.battle?.[k]])))) as Record<string, unknown>;
+function noteWhileFlags(ctx: Ctx, item: QueuedEffect, before: Record<string, unknown>): void {
+  const b = ctx.s.battle;
+  if (!b) return;
+  const after = blockFlags(ctx.s);
+  const keys = BLOCK_FLAGS.filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
+  const by = keys.length > 0 ? whileSource(ctx, item) : undefined;
+  if (!by) return;
+  const pick = (from: Record<string, unknown>) => Object.fromEntries(keys.filter((k) => from[k] !== undefined).map((k) => [k, from[k]]));
+  b.whileFlags = [...(b.whileFlags ?? []), { by, set: pick(after), prev: pick(before), on: true }];
 }
 
 function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
@@ -5721,15 +5754,20 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     case 'buffSelf':
       if (!onField(ctx, self) || !holds(step.if)) return;
       if (step.untilBattleEnd) {
-        // ไม่บอกระยะเวลา: มีผลจนจบการต่อสู้นั้น (หรือออกจากสนาม)
-        s.cards[self]!.battleBp = (s.cards[self]!.battleBp ?? 0) + step.amount;
+        // ไม่บอกระยะเวลา: มีผลจนจบการต่อสู้นั้น (หรือออกจากสนาม / ต้นเหตุหมดผล เช่น เลเวลตก)
+        const by = s.battle ? whileSource(ctx, item) : undefined;
+        if (by) s.cards[self]!.battleBpBy = [...(s.cards[self]!.battleBpBy ?? []), { amount: step.amount, by }];
+        else s.cards[self]!.battleBp = (s.cards[self]!.battleBp ?? 0) + step.amount;
         emit(ctx, { type: 'bpBuffed', cardId: self, amount: step.amount });
       } else addTurnBp(ctx, self, step.amount);
       return;
 
     case 'buffSubject':
       if (item.subjectId && onField(ctx, item.subjectId) && step.untilBattleEnd && s.battle) {
-        s.cards[item.subjectId]!.battleBp = (s.cards[item.subjectId]!.battleBp ?? 0) + step.amount;
+        const c = s.cards[item.subjectId]!;
+        const by = whileSource(ctx, item);
+        if (by) c.battleBpBy = [...(c.battleBpBy ?? []), { amount: step.amount, by }];
+        else c.battleBp = (c.battleBp ?? 0) + step.amount;
         emit(ctx, { type: 'bpBuffed', cardId: item.subjectId, amount: step.amount });
       } else if (item.subjectId && onField(ctx, item.subjectId)) addTurnBp(ctx, item.subjectId, step.amount);
       return;
@@ -9049,7 +9087,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const color = step.color === 'own' ? db.get(s.cards[tgt]!.cardNo).colors[0]! : step.color;
       if (step.untilBattleEnd) {
         const c = s.cards[tgt]!;
-        c.battleSymbols = [...(c.battleSymbols ?? []), { color, count: step.count }];
+        const by = s.battle ? whileSource(ctx, item) : undefined;
+        c.battleSymbols = [...(c.battleSymbols ?? []), { color, count: step.count, ...(by ? { by } : {}) }];
         return;
       }
       s.turnSymbols = [...(s.turnSymbols ?? []).filter((t) => t.turn === s.turn), { cardId: tgt, turn: s.turn, color, count: step.count, ...(step.thisStep ? { phase: s.phase } : {}) }];
@@ -13727,7 +13766,8 @@ function effectSummonConditionOk(s: GameState, db: Ctx['db'], cardId: string, by
   if (db.get(s.cards[cardId]!.cardNo).type !== 'ultimate') return true;
   // BS28 ดาบเทพเพลิงเจิดจ้า: อัญเชิญด้วยเอฟเฟกต์เบิร์ส = ไม่สนเงื่อนไขอัญเชิญ
   if (byBurst && staticSources(s, db, [s.cards[cardId]!.owner], 'burstSummonIgnoreCondition').length > 0) return true;
-  return summonConditionOk(s, db, cardId, { paidWithSoul: false });
+  // อัญเชิญตัวเองจากเบิร์ส: การ์ดที่ให้ "ไม่สนเงื่อนไขอัญเชิญ" ใช้ไม่ได้ เพราะการ์ดเบิร์สไม่ใช่เป้าของผลนั้น (Q19187 / Q24211 / Q19740)
+  return summonConditionOk(s, db, cardId, { paidWithSoul: false, ownBurst: byBurst && s.queue[0]?.sourceId === cardId });
 }
 
 /** SD36 อาณาเขตเทพผู้ชั่วร้าย: อัญเชิญด้วยเอฟเฟกต์ที่ผ่านเงื่อนไขเพราะเสื่อมสภาพเน็กซัส = เสื่อมสภาพเน็กซัสนั้นตอนนี้ (นับการอัญเชิญทุกรูปแบบ · เจ้าของโปรเจกต์กำหนด) */

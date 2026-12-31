@@ -1166,6 +1166,50 @@ html.touch-ui [data-touch-close] { min-width: var(--tap, 44px); min-height: var(
 html.touch-ui [data-toolbar-docked] { --icon: 56px; }
 @keyframes rotate-hint { 0%, 20% { transform: rotate(0deg); } 50%, 70% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
 
+/* ================================================================ ป้ายประกาศแบบป้ายวิ่ง (announce/Ticker.tsx) */
+/* กรอบโลหะปลายแหลมแบบแถบกลาง + ช่องข้อความจมลึก · ขนาดทั้งหมดเป็น em = เปลี่ยนที่ font-size จุดเดียว */
+.ann-bar {
+  --ann-a: #7dd3fc; --ann-b: #0369a1; --ann-c: #bae6fd;
+  position: fixed; top: 6px; left: 50%; z-index: 55; width: 36%; height: 2.7em;
+  margin-left: -18%; padding: 0 0.95em 0 0.5em;
+  display: flex; align-items: center; gap: 0.45em;
+  font-size: 13px; line-height: 1; color: #e2e8f0;
+}
+.ann-warn { --ann-a: #fde68a; --ann-b: #b45309; --ann-c: #fde68a; }
+/* หน้าหลัก: แถวบนมีปุ่มเต็ม = อยู่ใต้กรอบโปรไฟล์ */
+.ann-at-home { top: 113px; left: 1.5%; width: 38%; margin-left: 0; }
+.ann-at-game { top: 3px; width: 40%; margin-left: -20%; font-size: 12px; }
+html.touch-ui .ann-bar { font-size: calc(var(--icon, 42px) * 0.34); }
+.ann-frame, .ann-frame::before { position: absolute; clip-path: polygon(1.1em 0, calc(100% - 1.1em) 0, 100% 50%, calc(100% - 1.1em) 100%, 1.1em 100%, 0 50%); }
+.ann-frame { inset: 0; background: linear-gradient(180deg, var(--ann-a), var(--ann-b) 48%, #1e293b 52%, var(--ann-a)); }
+.ann-frame::before { content: ''; inset: 1.5px; background: linear-gradient(180deg, #55657f 0%, #2b3850 14%, #1a2438 55%, #0f1728 88%, #33425c 100%); }
+.ann-gem {
+  position: relative; display: grid; place-items: center; flex: none; width: 2em; height: 1.75em; margin-left: 0.25em;
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  background: linear-gradient(160deg, var(--ann-a), var(--ann-b) 75%); color: #0b1220;
+}
+.ann-gem svg { font-size: 1.1em; stroke-width: 2.4; }
+.ann-channel {
+  position: relative; height: 1.85em; border-radius: 0.28em; overflow: hidden;
+  background: linear-gradient(180deg, #02050b, #0a1322 60%, #0f1b2e);
+  /* ขอบล่างรับแสง = มองเห็นเป็นร่องที่เจาะลงไปในกรอบ */
+  box-shadow: 0 1px 0 rgba(203, 213, 225, 0.42), 0 -1px 0 rgba(0, 0, 0, 0.85), 1px 0 0 rgba(148, 163, 184, 0.18), -1px 0 0 rgba(0, 0, 0, 0.6);
+}
+/* เงาของกรอบที่ทอดลงบนข้อความ + ข้อความค่อย ๆ หายเข้าใต้กรอบที่สองข้าง */
+.ann-channel::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0.35em 0.45em rgba(0, 0, 0, 0.8), inset 0 -1px 0 rgba(148, 163, 184, 0.16);
+}
+.ann-main { flex: 1; min-width: 0; cursor: pointer; text-align: left; }
+.ann-main::after { background: linear-gradient(90deg, #04080f, transparent 2em, transparent calc(100% - 2em), #04080f); }
+.ann-window { display: block; position: relative; height: 100%; overflow: hidden; }
+.ann-run { position: absolute; left: 0; top: 0; height: 100%; display: inline-flex; align-items: center; padding-top: 0.12em; white-space: nowrap; line-height: 1.85em; will-change: transform; }
+.ann-title { font-weight: 800; color: var(--ann-c); }
+.ann-sep { display: inline-block; width: 0.42em; height: 0.42em; margin: 0 1em 0.12em; vertical-align: middle; transform: rotate(45deg); background: var(--ann-a); }
+.ann-time { flex: none; padding: 0.12em 0.6em 0; line-height: 1.8em; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--ann-c); }
+.ann-close { position: relative; flex: none; display: grid; place-items: center; width: 1.6em; height: 1.85em; color: #94a3b8; cursor: pointer; }
+.ann-close:hover { color: #fff; }
+
 /* ================================================================ ตั้งค่ากราฟิก (gfx.ts: คลาส gfx-* บน <html>) */
 /* ฉากหลังนิ่ง */
 /* ไม่ขยับแล้ว = ไม่ต้องจองชั้นแยกบนการ์ดจอ (will-change ค้างไว้ = เท็กซ์เจอร์ใหญ่กว่าจอหลายเท่าค้างในหน่วยความจำการ์ดจอ:

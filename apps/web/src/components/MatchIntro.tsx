@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { sfx, sfxHit } from '../sfx';
 import { SnowLayer } from './SeasonFx';
-import { effects, flashScale, shakeScale } from '../gfx';
+import { effects, flashScale, isNewGen, shakeScale } from '../gfx';
+import { COIN } from './coinMotion';
+import { CoinToss2D } from './CoinToss2D';
+import { CoinToss3D } from './newgen/CoinToss3D';
 import { CASUAL_PREFIX, db, pregameTimeout, PREGAME_CHOOSE_MS, PREGAME_GRACE_MS, useGame, type Fx, type IntroSide } from '../store';
 import { CardFace } from './CardFace';
 import { playerId } from '../account/account';
@@ -12,38 +15,9 @@ import { RankMedal, rankName, useRankPts } from './RankMedal';
 import { ConnectingTag } from './CasualSearch';
 import { isEn, t } from '../i18n';
 
-/** ลายบนเหรียญ: แกนคอร์หกเหลี่ยม + วงแหวน (ด้านทอง = หัว, ด้านเทา = ก้อย) */
-export function CoinFace({ gold }: { gold: boolean }) {
-  const ink = gold ? '#7c4a03' : '#334155';
-  const hi = gold ? '#fff7cc' : '#f8fafc';
-  return (
-    <div
-      className="absolute inset-0 flex items-center justify-center rounded-full"
-      style={{
-        background: gold
-          ? 'radial-gradient(circle at 35% 30%, #fffbe6 0%, #fde68a 18%, #f5b72a 48%, #c27c0e 78%, #8a5208 100%)'
-          : 'radial-gradient(circle at 35% 30%, #ffffff 0%, #e2e8f0 18%, #a3afc0 50%, #6b7789 78%, #3f4856 100%)',
-        boxShadow: `inset 0 0 0 6px ${gold ? '#b8740c' : '#5b6575'}, inset 0 0 0 10px ${hi}55, inset 0 0 0 16px ${gold ? '#d99a1e' : '#8792a3'}, inset 0 -10px 24px rgba(0,0,0,0.35)`,
-        backfaceVisibility: 'hidden',
-        transform: gold ? 'none' : 'rotateX(180deg)',
-      }}
-    >
-      <svg viewBox="0 0 100 100" className="h-[62%] w-[62%]" style={{ filter: `drop-shadow(0 1px 0 ${hi})` }}>
-        <circle cx="50" cy="50" r="44" fill="none" stroke={ink} strokeWidth="2.5" strokeDasharray="4 5" opacity="0.7" />
-        <polygon points="50,14 81,32 81,68 50,86 19,68 19,32" fill="none" stroke={ink} strokeWidth="5" strokeLinejoin="round" />
-        <polygon points="50,28 68,39 68,61 50,72 32,61 32,39" fill={ink} opacity="0.85" />
-        <polygon points="50,36 60,42 50,48 40,42" fill={hi} opacity="0.8" />
-        {[0, 60, 120, 180, 240, 300].map((a) => (
-          <line key={a} x1="50" y1="14" x2="50" y2="6" stroke={ink} strokeWidth="3" strokeLinecap="round" transform={`rotate(${a} 50 50)`} />
-        ))}
-      </svg>
-    </div>
-  );
-}
-
 type Phase = 'ready' | 'link' | 'vs' | 'coin' | 'result' | 'choose' | 'final' | 'gate' | 'kaiho';
 /** ช่วงก่อนเลือก (ms นับจากต้นฉาก ไม่รวม READY): ประตูเชื่อมต่อ → VS → เหรียญ → ผล → เลือก */
-const AT = { vs: 1300, coin: 2900, result: 4600, choose: 5700 };
+const AT = { vs: 1300, coin: 2900, result: 2900 + COIN.faced, choose: 6300 };
 /** READY ก่อนประตูเชื่อมต่อ (โหมดอื่น · Casual Match แสดง READY ในหน้าค้นหาคู่แล้ว) */
 const READY_MS = 900;
 /** เวลาหลังเลือกผู้เริ่มก่อนแล้ว (ms นับจากตอนเลือก): ประกาศ → ประตูหกสี (GateSequence · ช่วงย่อยใน GATE_T) → KAIHO!! */
@@ -61,7 +35,6 @@ function setBoardSetup(v: 'pre' | 'run' | null) {
   if (v) el.dataset.boardSetup = v;
   else delete el.dataset.boardSetup;
 }
-const COIN_FLIGHT = 1700;
 /** จุดดังที่สุดของเสียง coin (ms นับจากต้นไฟล์) ให้ตรงกับจังหวะเหรียญตก */
 const COIN_SFX_HIT = 780;
 
@@ -1541,8 +1514,9 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
   // Casual Match: READY แสดงไปแล้วในหน้าค้นหาคู่ = เริ่มที่ประตูเชื่อมต่อเลย
   const [skipReady] = useState(() => !!online?.code.startsWith(CASUAL_PREFIX));
   const o = skipReady ? 0 : READY_MS;
+  const [coinAt] = useState(() => performance.now() + o + AT.coin);
+  const [coin3d, setCoin3d] = useState(isNewGen);
   const [phase, setPhase] = useState<Phase>(skipReady ? 'link' : 'ready');
-  const [landed, setLanded] = useState(false);
   /** ถึงช่วงเลือกแล้ว (ค้างเป็น true ตลอด) */
   const [reached, setReached] = useState(false);
   /** น้ำวนยุบ + จอมืดลง ก่อนเข้าฉากประตู */
@@ -1567,9 +1541,11 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
       setTimeout(() => (setPhase('vs'), sfx('whoosh')), o + AT.vs),
       setTimeout(() => sfx('impact'), o + AT.vs + 250),
       setTimeout(() => (setPhase('coin'), sfx('swish')), o + AT.coin),
-      // เสียงเหรียญ: จุดเหรียญตกพื้นในไฟล์อยู่ที่ ~COIN_SFX_HIT → เริ่มก่อนเหรียญตกเท่านั้น
-      setTimeout(() => sfx('coin'), o + AT.coin + COIN_FLIGHT - COIN_SFX_HIT),
-      setTimeout(() => (setLanded(true), sfx('impact'), sfx(fx.heads ? 'buff' : 'fade', 120)), o + AT.coin + COIN_FLIGHT),
+      // เสียงเหรียญ: จุดเหรียญตกพื้นในไฟล์อยู่ที่ ~COIN_SFX_HIT → เริ่มก่อนเหรียญกระทบเท่านั้น
+      setTimeout(() => sfx('coin'), o + AT.coin + COIN.hit - COIN_SFX_HIT),
+      setTimeout(() => sfx('impact'), o + AT.coin + COIN.hit),
+      setTimeout(() => sfx('place'), o + AT.coin + COIN.hit2),
+      setTimeout(() => sfx(fx.heads ? 'buff' : 'fade'), o + AT.coin + COIN.lift + 120),
       setTimeout(() => setPhase('result'), o + AT.result),
       setTimeout(() => (setPhase('choose'), setReached(true)), o + AT.choose),
     ];
@@ -1661,7 +1637,6 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
   // ข้ามฉาก: ก่อนเลือก = ไปที่ช่วงเลือกเลย / เลือกแล้ว = จบฉาก
   const skip = () => {
     if (chosen === null) {
-      setLanded(true);
       setPhase('choose');
       setReached(true);
     } else onDone();
@@ -1733,25 +1708,13 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
               VS
             </div>
           )}
-          {(phase === 'coin' || phase === 'result') && (
-            <div className="absolute top-[44%] left-1/2 -translate-x-1/2 -translate-y-1/2" style={{ perspective: '800px' }}>
-              <div style={{ animation: landed && phase !== 'coin' ? undefined : `intro-coin-arc ${COIN_FLIGHT}ms cubic-bezier(.25,.6,.35,1) both` }}>
-                <div
-                  className="relative h-28 w-28"
-                  style={{
-                    transformStyle: 'preserve-3d',
-                    ['--spin' as string]: fx.heads ? '2160deg' : '2340deg',
-                    ...(landed && phase !== 'coin'
-                      ? { transform: `rotateX(${fx.heads ? 0 : 180}deg)` }
-                      : { animation: `coin-spin ${COIN_FLIGHT}ms cubic-bezier(.2,.75,.3,1) both` }),
-                  }}
-                >
-                  <CoinFace gold />
-                  <CoinFace gold={false} />
-                </div>
-              </div>
-              {landed && phase === 'coin' && (
-                <div className="absolute top-1/2 left-1/2 h-80 w-80 rounded-full" style={{ background: `radial-gradient(circle, ${tone}66, transparent 62%)`, animation: 'coin-burst 0.9s ease-out both' }} />
+          {/* เหรียญ: สร้างไว้ตั้งแต่ช่วง VS (ยังไม่แสดง) · ช่วงเลือก = จางออกแล้วคืนที่ให้ตัวนับถอยหลัง */}
+          {(phase === 'vs' || phase === 'coin' || phase === 'result' || phase === 'choose') && (
+            <div className="pointer-events-none absolute inset-0" style={{ transition: 'opacity 0.3s ease-in, transform 0.3s ease-in', transformOrigin: '50% 44%', ...(phase === 'choose' ? { opacity: 0, transform: 'scale(1.25)' } : {}) }}>
+              {coin3d ? (
+                <CoinToss3D heads={fx.heads} startAt={coinAt} onFail={() => setCoin3d(false)} />
+              ) : (
+                <CoinToss2D heads={fx.heads} startAt={coinAt} />
               )}
             </div>
           )}

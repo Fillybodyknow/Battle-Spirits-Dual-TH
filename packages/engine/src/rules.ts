@@ -907,7 +907,7 @@ function extraSymbolsGain(state: GameState, db: CardDatabase, cardId: string): P
     }
   }
   // เจ็มที่เพิ่มจนจบการต่อสู้นี้ (เอฟเฟกต์ไม่บอกระยะเวลา)
-  for (const t of state.cards[cardId]!.battleSymbols ?? []) out[t.color as SymbolColor] = (out[t.color as SymbolColor] ?? 0) + t.count;
+  for (const t of state.cards[cardId]!.battleSymbols ?? []) if (!t.by || whileSourceActive(state, db, t.by)) out[t.color as SymbolColor] = (out[t.color as SymbolColor] ?? 0) + t.count;
   // "ในเทิร์นนี้ สปิริตของเรา...ทั้งหมดได้รับเจ็มเพิ่ม" / "สปิริตคู่แข่งทั้งหมดสูญเสียเจ็มสี..." (BS08)
   for (const t of state.turnSymbolBuffs ?? []) {
     const c = state.cards[cardId]!;
@@ -1327,6 +1327,7 @@ function currentBpRaw(state: GameState, db: CardDatabase, cardId: string): numbe
   const asSelf = bpAsSelfSource(state, db, cardId);
   let bp = (card.battleStack?.bp ?? nexusSp?.bp ?? cloneBase ?? braveStats?.bp ?? ultSet ?? (asSelf ? currentBp(state, db, asSelf) : undefined) ?? baseDef.levels.find((l) => l.level === ownLevel)?.bp ?? 0) + card.turnBp + (card.battleBp ?? 0);
   // PX13 วัลฮาแลนซ์-เลโอ: BP+ เท่า BP ปัจจุบันของตัวที่เสื่อมสภาพไป (ตัวนั้นออกจากสนาม = ไม่ได้)
+  for (const w of card.battleBpBy ?? []) if (whileSourceActive(state, db, w.by)) bp += w.amount;
   if (card.battleBpFrom?.length && !bpFromDepth) {
     bpFromDepth++;
     try {
@@ -3323,6 +3324,26 @@ export function battleBanActive(state: GameState, db: CardDatabase, kind: Battle
   const from = state.battle?.banFrom?.[kind];
   return !from || from.some((b) => banSourceActive(state, db, b));
 }
+/**
+ * เอฟเฟกต์ "เมื่อโจมตี/ป้องกัน" ที่ไม่บอกระยะเวลา ยังให้ผลอยู่ไหม (BP+ / เจ็ม / ไม่ถูกป้องกัน / เงื่อนไขการป้องกัน)
+ * Q&A ทางการ: เลเวลตก (Q29238 BP+ · Q13339 / Q15695 เจ็ม · Q14949 ไม่ถูกป้องกัน) / Advent ทับ / ออกจากสนาม (Q7633) = หมดผล · กลับมาถึงเลเวล = มีผลอีก
+ * เงื่อนไขที่ตรวจครั้งเดียวตอนโจมตี (จำนวนการ์ดในมือ ฯลฯ) ไม่ตรวจซ้ำ (Q8050) · เฉพาะ "ระหว่าง Seal" / "ขณะรวมร่าง" ต้องยังจริง (Q9751)
+ */
+export function whileSourceActive(state: GameState, db: CardDatabase, b: BattleBanSource): boolean {
+  const card = state.cards[b.cardId];
+  if (!card || card.cardNo !== b.cardNo) return false;
+  const holder = b.host ?? b.cardId;
+  if (!(state.players.p1.field.includes(holder) || state.players.p2.field.includes(holder)) || effectsNegated(state, db, holder)) return false;
+  if (b.host && !grantSources(state, b.host).includes(b.cardId)) return false;
+  return db.get(card.cardNo).abilities.some((ab) => {
+    if (ab.kind !== 'trigger' || ab.source !== b.source) return false;
+    if (b.host ? !grantedForHost(state, ab, b.cardId, b.host) : !ab.levels.includes(cardLevel(state, db, b.cardId))) return false;
+    const cond = ab.if ? JSON.stringify(ab.if) : '';
+    if (!cond || cond.includes('"any"') || cond.includes('"not"')) return true;
+    if (cond.includes('"sealed":true') && !isSealed(state, card.owner)) return false;
+    return !cond.includes('"selfBraved":true') || state.cards[holder]!.braves.length > 0;
+  });
+}
 function banSourceActive(state: GameState, db: CardDatabase, b: BattleBanSource): boolean {
   const battle = state.battle!;
   const onField = (id: string) => state.players.p1.field.includes(id) || state.players.p2.field.includes(id);
@@ -5294,10 +5315,10 @@ export function handColorBanned(state: GameState, player: PlayerId, def: CardDef
 }
 
 /** เงื่อนไขอัญเชิญของอัลติเมท ("ไลฟ์เราไม่เกิน N") ผ่านไหม */
-export function summonConditionOk(state: GameState, db: CardDatabase, cardId: string, opts: { paidWithSoul?: boolean; /** false = ไม่นับ "เสื่อมสภาพเน็กซัสเพื่อไม่สนเงื่อนไข" (SD36) */ exhaust?: boolean } = {}): boolean {
+export function summonConditionOk(state: GameState, db: CardDatabase, cardId: string, opts: { /** อัลติเมทที่อัญเชิญจากเบิร์สของตัวเอง: การ์ดที่ให้ "ไม่สนเงื่อนไขอัญเชิญ" ใช้ไม่ได้ (Q19187 / Q24211) */ ownBurst?: boolean; paidWithSoul?: boolean; /** false = ไม่นับ "เสื่อมสภาพเน็กซัสเพื่อไม่สนเงื่อนไข" (SD36) */ exhaust?: boolean } = {}): boolean {
   if (summonConditionOkBase(state, db, cardId, opts)) return true;
   // SD36 อาณาเขตเทพอสูร: เสื่อมสภาพเน็กซัสนี้ = ไม่สนเงื่อนไขอัญเชิญ
-  return opts.exhaust !== false && !!exhaustIgnoreSource(state, db, cardId);
+  return opts.exhaust !== false && !opts.ownBurst && !!exhaustIgnoreSource(state, db, cardId);
 }
 
 /** SD36 อาณาเขตเทพอสูร (ฟื้นสภาพอยู่): เสื่อมสภาพเพื่ออัญเชิญการ์ดอัลติเมทโดยไม่สนเงื่อนไข */
@@ -5310,13 +5331,13 @@ export function exhaustIgnoreSource(state: GameState, db: CardDatabase, cardId: 
   return null;
 }
 
-function summonConditionOkBase(state: GameState, db: CardDatabase, cardId: string, opts: { paidWithSoul?: boolean } = {}): boolean {
+function summonConditionOkBase(state: GameState, db: CardDatabase, cardId: string, opts: { paidWithSoul?: boolean; ownBurst?: boolean } = {}): boolean {
   const cond = db.get(state.cards[cardId]!.cardNo).summonCondition as (Condition & { text?: string }) | undefined;
   if (!cond) return true;
   // BS09 เหล่าคนใกล้ชิด: ใช้โซลคอร์ร่วมจ่ายคอสต์ = อัญเชิญโดยไม่สนเงื่อนไข (opts.paidWithSoul ไม่ระบุ = ถามว่า "อัญเชิญได้ถ้าจ่ายด้วยโซลคอร์" ด้วย)
   if (opts.paidWithSoul !== false && ignoreSummonConditionSource(state, db, cardId)) return true;
   // BS26 ฮิโนโกะ: ไม่สนเงื่อนไขอัญเชิญ (ไม่ต้องจ่ายด้วยโซลคอร์)
-  if (ignoreSummonConditionSource(state, db, cardId, true)) return true;
+  if (!opts.ownBurst && ignoreSummonConditionSource(state, db, cardId, true)) return true;
   const { text: _t, ...c } = cond as Condition & { text?: string };
   // 《เงื่อนไขอัญเชิญ : ไม่มี》
   if (Object.keys(c).length === 0) return true;

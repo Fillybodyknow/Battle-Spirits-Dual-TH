@@ -1,5 +1,5 @@
 import type { BraveDest, CardDatabase, CardDef } from '@bs/cards';
-import { conditionHolds, effectLifeCapSource, minPayBlocked, fieldRuleSource, quickExtraCores, soulPaysTwoSource, oppLifeVoidSource, symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, nexusSpiritOf, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, isImagine, imagineSidesFor, payableCost, removeCore, removeFrom, summonLevelCostBoost, staticSources, type StaticSource } from './rules';
+import { whileSourceActive, conditionHolds, effectLifeCapSource, minPayBlocked, fieldRuleSource, quickExtraCores, soulPaysTwoSource, oppLifeVoidSource, symbolLifeShieldSource, ultEffectLifeCapSource, cardLevel, currentBp, destroyBurstBanSource, fail, noLoseSource, noRefreshSource, fieldCost, isSpiritLike, nexusSpiritOf, levelOf, locateCore, minCores, levelBoostSources, lv1CostZeroSource, coreTakeLock, braveSpiritBanSource, isImagine, imagineSidesFor, payableCost, removeCore, removeFrom, summonLevelCostBoost, staticSources, type StaticSource } from './rules';
 import { PLAYERS, opponentOf, type CardInstance, type EndReason, type GameEvent, type GameState, type Phase, type PlayerId } from './types';
 import { enqueue, guardedLifeLoss, handSnap, newBatch, noteHandGains, queueLifeLostTriggers, queueTriggers } from './effects';
 import { activeSeat, allZones, ownerZones, seatOfCard, zonesOf } from './seats';
@@ -55,6 +55,31 @@ export function syncRushEffects(ctx: Ctx): void {
       else delete b.unblockable;
       e.on = false;
     }
+  }
+}
+
+/** ผลต่อการป้องกันที่ผูกกับต้นเหตุ (battle.whileFlags): ต้นเหตุหมดผลก่อนประกาศป้องกัน = คืนค่าเดิม · กลับมามีผล = ตั้งใหม่ */
+export function syncWhileFlags(ctx: Ctx): void {
+  const b = ctx.s.battle;
+  if (!b?.whileFlags?.length || b.blockers.length > 0) return;
+  const cur = b as unknown as Record<string, unknown>;
+  const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
+  const assign = (k: string, v: unknown) => {
+    if (v === undefined) delete cur[k];
+    else cur[k] = v;
+  };
+  // ตัวหลังทับตัวก่อน: ไล่จากอันล่าสุด
+  for (const e of [...b.whileFlags].reverse()) {
+    const active = whileSourceActive(ctx.s, ctx.db, e.by);
+    if (active === e.on) continue;
+    const [from, to] = active ? [e.prev, e.set] : [e.set, e.prev];
+    // ค่าถูกเอฟเฟกต์อื่นยกเลิก/ทับไปแล้ว = ไม่แตะ และไม่ตั้งกลับ
+    if (!Object.keys(e.set).every((k) => same(cur[k], from[k]))) {
+      if (!active) b.whileFlags = b.whileFlags.filter((x) => x !== e);
+      continue;
+    }
+    for (const k of Object.keys(e.set)) assign(k, to[k]);
+    e.on = active;
   }
 }
 
@@ -298,6 +323,7 @@ export function leaveField(ctx: Ctx, cardId: string, to: 'trash' | 'hand', opts:
   card.state = 'refresh';
   card.turnBp = 0;
   delete card.battleBp;
+  delete card.battleBpBy;
   delete card.battleBpFrom;
   delete card.battleSymbols;
   delete card.borrowed;

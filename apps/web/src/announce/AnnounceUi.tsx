@@ -2,12 +2,14 @@
  * ป้ายประกาศในเกม (หน้าเว็บ): ป๊อปอัปตอนเปิดแอป · แถบบนสุดทุกหน้า (นอกเกม) · แถบเล็กระหว่างดวล · หน้าปิดปรับปรุง
  * ข้อมูลจาก client.ts (เซิร์ฟเวอร์ /api/announce) · เจ้าของโปรเจกต์แก้ที่หน้าแอดมิน ?admin=announce
  */
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BTN } from '../components/Modal';
 import { portalRoot } from '../portal';
 import { lang, t } from '../i18n';
-import { markPopupSeen, pick, refreshAnnounce, seenPopups, useAnnounce } from './client';
+import { Icon } from '../components/Icon';
+import { TickerText } from './Ticker';
+import { markPopupSeen, pick, refreshAnnounce, seenPopups, serverNow, useAnnounce } from './client';
 import type { Announcement, Maintenance } from './schema';
 
 /** แถบที่ผู้เล่นกด ✕ (ซ่อนถึงเปิดแอปครั้งหน้า) */
@@ -49,8 +51,8 @@ export function RichText({ text }: { text: string }) {
 }
 
 const TONE = {
-  info: { pill: 'border-sky-300/60 bg-slate-950/90 text-sky-100', dot: 'bg-sky-300', tag: 'bg-sky-400 text-slate-950' },
-  warn: { pill: 'border-amber-300/70 bg-slate-950/92 text-amber-100', dot: 'bg-amber-300', tag: 'bg-amber-400 text-slate-950' },
+  info: { tag: 'bg-sky-400 text-slate-950' },
+  warn: { tag: 'bg-amber-400 text-slate-950' },
 };
 
 /** หน้าต่างอ่านประกาศเต็ม */
@@ -100,44 +102,59 @@ export function AnnouncePopup() {
   );
 }
 
+/** ระหว่างดวล: วิ่งกี่รอบแล้วเก็บป้าย (ไม่บังมือคู่แข่งตลอดเกม) · กลับมาอีกทุกกี่นาที */
+const GAME_PASSES = 2;
+const GAME_REST_MS = 4 * 60 * 1000;
+
 /**
- * แถบประกาศ: นอกเกม = แถบบนสุดกลางจอ (ประกาศที่ติ๊ก "แถบบน") · ระหว่างดวล = แถบเล็ก (ติ๊ก "ในเกม" + แจ้งเมื่อเริ่มปิดปรับปรุงกลางเกม)
- * หลายประกาศ = สลับทุก 8 วิ · ✕ = ซ่อนจนเปิดแอปครั้งหน้า · แตะ = อ่านเต็ม
+ * ป้ายประกาศแบบป้ายวิ่ง (Ticker.tsx): นอกเกม = บนสุดของจอ วนตลอด · ระหว่างดวล = วิ่ง GAME_PASSES รอบแล้วหายไปพัก
+ * หลายประกาศ = ขึ้นทีละอันเมื่ออันก่อนวิ่งจบ · ✕ = ซ่อนจนเปิดแอปครั้งหน้า · แตะ = อ่านเต็ม
  */
-export function AnnounceBar({ inGame = false }: { inGame?: boolean }) {
+export function AnnounceBar({ place = 'page' }: { place?: 'home' | 'page' | 'game' }) {
   const { items, now, maintenance } = useAnnounce();
+  const inGame = place === 'game';
   const [, setHidden] = useState(0);
   const [open, setOpen] = useState<Announcement | null>(null);
+  const [turn, setTurn] = useState(0);
+  const [restUntil, setRestUntil] = useState(0);
   const list: Announcement[] = items.filter((a) => (inGame ? a.inGame : a.bar) && !hiddenBars.has(a.id));
   // เริ่มปิดปรับปรุงระหว่างดวล: เล่นจบเกมนี้ได้ แต่แจ้งไว้
   if (inGame && maintenance && !hiddenBars.has('~maint')) list.unshift(maintAsItem(maintenance));
-  if (list.length === 0) return open ? <AnnounceDialog a={open} now={now} onClose={() => setOpen(null)} /> : null;
-  const a = list[Math.floor(now / 8000) % list.length]!;
-  const tone = TONE[a.tone ?? 'info'];
+  const n = list.length;
+  const onDone = useCallback(() => {
+    setTurn((x) => {
+      if (inGame && (x + 1) % (n * GAME_PASSES) === 0) setRestUntil(serverNow() + GAME_REST_MS);
+      return x + 1;
+    });
+  }, [inGame, n]);
+  const dialog = open && <AnnounceDialog a={open} now={now} onClose={() => setOpen(null)} />;
+  if (n === 0 || (inGame && now < restUntil)) return dialog;
+  const a = list[turn % n]!;
   const cd = a.countdown ? countdownText(a.countdown, now) : null;
-  const pos = inGame ? 'top-1 max-w-[46%] py-0.5 text-[11px]' : 'top-1.5 max-w-[min(70%,760px)] py-1 text-xs';
   return (
     <>
-      <div data-announce-bar className={`fixed left-1/2 z-[55] flex -translate-x-1/2 items-center gap-2 rounded-full border pr-1 pl-3 shadow-lg backdrop-blur-sm ${pos} ${tone.pill}`}>
-        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${tone.dot}`} />
-        <button type="button" className="min-w-0 truncate text-left font-bold hover:underline" onClick={() => setOpen(a)}>
-          {pick(a.title)}
+      <div data-announce-bar className={`ann-bar ann-${a.tone ?? 'info'} ann-at-${place}`}>
+        <span className="ann-frame" />
+        <span className="ann-gem">
+          <Icon name="megaphone" />
+        </span>
+        <button type="button" className="ann-channel ann-main" title={t('แตะเพื่ออ่านประกาศ')} onClick={() => setOpen(a)}>
+          <TickerText key={a.id} a={a} onDone={onDone} />
         </button>
-        {cd && <span className="shrink-0 font-black tabular-nums opacity-90">{cd}</span>}
-        {list.length > 1 && <span className="shrink-0 text-[10px] opacity-60">{list.indexOf(a) + 1}/{list.length}</span>}
+        {cd && <span className="ann-channel ann-time">{cd}</span>}
         <button
           type="button"
           title={t('ซ่อนประกาศนี้')}
-          className="shrink-0 rounded-full px-1.5 text-slate-400 hover:text-white"
+          className="ann-close"
           onClick={() => {
             hiddenBars.add(a.id);
-            setHidden((n) => n + 1);
+            setHidden((x) => x + 1);
           }}
         >
-          ✕
+          <Icon name="close" />
         </button>
       </div>
-      {open && <AnnounceDialog a={open} now={now} onClose={() => setOpen(null)} />}
+      {dialog}
     </>
   );
 }

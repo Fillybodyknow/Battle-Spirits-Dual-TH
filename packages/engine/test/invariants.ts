@@ -6,6 +6,7 @@
  */
 import type { CardDatabase } from '@bs/cards';
 import { cardLevel, currentBp, isSpiritCard, type GameState, type PlayerId } from '../src';
+import { noLoseSource } from '../src/rules';
 
 const PLAYERS: PlayerId[] = ['p1', 'p2'];
 
@@ -135,7 +136,8 @@ export function checkInvariants(s: GameState, db: CardDatabase): string[] {
     for (const b of s.battle.blockers) if (!s.cards[b]) bad.push(`ผู้ป้องกัน ${b} ไม่มีใน s.cards`);
   }
   if (s.winner && !s.endReason) bad.push('มีผู้ชนะแต่ไม่มี endReason');
+  // ยกเว้นเอล-ราฟิล (ไลฟ์ 0 แล้วยังไม่แพ้)
   // 2VS2: ทีมแพ้เมื่อไลฟ์ของทั้งสองคนเป็น 0 (กติกา 15)
-  for (const p of PLAYERS) if (!s.winner && idle && s.players[p].life.length === 0 && (s.players[p].partner?.life.length ?? 0) === 0) bad.push(`${p} ไลฟ์ 0 แต่เกมยังไม่จบ`);
+  for (const p of PLAYERS) if (!s.winner && idle && s.players[p].life.length === 0 && (s.players[p].partner?.life.length ?? 0) === 0 && !noLoseSource(s, db, p)) bad.push(`${p} ไลฟ์ 0 แต่เกมยังไม่จบ`);
   return bad;
 }
