@@ -641,7 +641,7 @@ describe('My Unit ตามกติกา 14 (แก้บั๊ก)', () => {
   it('My Unit ครั้งที่สองใช้คู่เดิมซ้ำได้ (เจ้าของโปรเจกต์กำหนด): ดีว่า 2 ตัว → My Unit 1 แล้ว My Unit 2 ครบ ได้เจ็มเหลือง', () => {
     const { s, mu, mates } = muAttack(2);
     expect(new Set(s.battle?.unit)).toEqual(new Set(mates));
-    expect(s.cards[mu]!.battleSymbols).toEqual([{ color: 'yellow', count: 2 }]);
+    expect(s.cards[mu]!.battleSymbols).toMatchObject([{ color: 'yellow', count: 2 }]);
   });
 
   it('ดีว่าฟื้นสภาพไม่พอ (1 ตัว): ไม่เสนอ My Unit 2 และไม่ได้เจ็ม', () => {

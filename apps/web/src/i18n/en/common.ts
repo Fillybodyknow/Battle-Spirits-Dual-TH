@@ -28,6 +28,7 @@ export const COMMON: Record<string, string> = {
   'ประกาศ': 'Notice',
   'รับทราบ': 'Got it',
   'ซ่อนประกาศนี้': 'Hide this notice',
+  'แตะเพื่ออ่านประกาศ': 'Tap to read the notice',
   'ปิดปรับปรุง': 'Maintenance',
   'คาดว่าเปิดอีกครั้ง {time}': 'Expected to reopen {time}',
   'ตรวจอีกครั้ง': 'Check again',

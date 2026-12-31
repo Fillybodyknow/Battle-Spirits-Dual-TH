@@ -323,7 +323,7 @@ export function App() {
       {/* คำชวนเข้าห้องดวล / คำขอเป็นเพื่อน: ทุกหน้านอกกระดานเกม */}
       {screen !== 'game' && <FriendToasts />}
       {/* ป้ายประกาศจากเซิร์ฟเวอร์: แถบบน (นอกเกม) / แถบเล็ก (ระหว่างดวล) · ป๊อปอัปไม่เด้งกลางเกม */}
-      <AnnounceBar inGame={screen === 'game'} />
+      <AnnounceBar place={screen === 'game' ? 'game' : screen === 'home' ? 'home' : 'page'} />
       {screen !== 'game' && <AnnouncePopup />}
       {/* อัปเดตแอป: แจ้งเวอร์ชันใหม่ / มีอะไรใหม่หลังอัปเดต */}
       <UpdateNotice />

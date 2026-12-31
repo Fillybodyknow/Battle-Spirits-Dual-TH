@@ -1,6 +1,6 @@
 import type { CardDatabase, CardDef, Step } from '@bs/cards';
 import { attackEffectTaxSource } from './rules';
-import { normalizeImagine, assertUsableCore, checkDepletion, checkLifeZero, destroy, flushDepleting, drawCard, emit, emitStatic, endGame, lifeDamageLeft, loseLife, newCore, payCost, pendBurst, setPhase, trashBannedBraves, type Ctx } from './ctx';
+import { normalizeImagine, syncWhileFlags, assertUsableCore, checkDepletion, checkLifeZero, destroy, flushDepleting, drawCard, emit, emitStatic, endGame, lifeDamageLeft, loseLife, newCore, payCost, pendBurst, setPhase, trashBannedBraves, type Ctx } from './ctx';
 import { destroyCard, destroyTempBraves, enqueue, keywordBraveLost, exhaustHostOnBraveSummon, guardedLifeLoss, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, holdExhaustForBlade, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue, handCapPending, handSnap } from './effects';
 import { nextRandom, shuffle } from './rng';
 import { normalizeSeats } from './seats';
@@ -2818,6 +2818,7 @@ function endBattle(ctx: Ctx): void {
   // BP+ / เจ็มที่มีผล "จนจบช่วงนั้น" ([เมื่อสปิริตนี้โจมตี/ป้องกัน] ที่ไม่บอกระยะเวลา) หมดลง
   for (const c of Object.values(ctx.s.cards)) {
     delete c.battleBp;
+    delete c.battleBpBy;
     delete c.battleSymbols;
     delete c.borrowed;
     delete c.battleBpDestroy;
@@ -3075,6 +3076,7 @@ export function applyAction(state: GameState, input: Action, db: CardDatabase): 
   }
   normalizeSeats(ctx.s);
   normalizeImagine(ctx);
+  syncWhileFlags(ctx);
   restoreSeats(ctx.s);
   return { ok: true, state: ctx.s, events: ctx.events };
 }
