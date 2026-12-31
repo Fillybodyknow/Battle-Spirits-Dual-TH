@@ -35,6 +35,8 @@ export interface RoomData {
   season?: number;
   /** แรงก์จบแล้วแต่ยังไม่ได้บันทึกผล (จำนวนครั้งที่ลองแล้ว) */
   unsaved?: number;
+  /** บันทึกล่าสุดเมื่อ (ห้องเงียบนาน = ลบ) */
+  savedAt?: number;
   /** ผลแรงก์ที่บันทึกแล้ว */
   ranks?: Record<PlayerId, RankChange>;
   status: RoomStatus;

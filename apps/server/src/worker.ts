@@ -247,8 +247,9 @@ export class GameRoomObject extends SocketRoom<Attachment> {
   }
   private async save(): Promise<void> {
     const room = this.room!;
+    // เก็บเป็นก้อนเดียว: คิดเงินตามจำนวนแถวที่เขียน และตรงนี้ทำทุกครั้งที่กด
+    room.data.savedAt = Date.now();
     await this.ctx.storage.put('room', room.data);
-    await this.ctx.storage.put('savedAt', Date.now());
     await this.ctx.storage.setAlarm(Math.max(Date.now() + 50, room.nextDeadline() ?? Date.now() + (room.data.unsaved === undefined ? IDLE_MS : 10_000 * 2 ** room.data.unsaved)));
   }
 
@@ -312,7 +313,7 @@ export class GameRoomObject extends SocketRoom<Attachment> {
     if (!this.room) return;
     const now = Date.now();
     if (this.room.data.unsaved !== undefined) return this.saveRank();
-    const saved = (await this.ctx.storage.get<number>('savedAt')) ?? 0;
+    const saved = this.room.data.savedAt ?? 0;
     if (this.room.nextDeadline() === null) {
       if (now - saved >= IDLE_MS && this.sockets().length === 0) {
         await this.ctx.storage.deleteAll();
