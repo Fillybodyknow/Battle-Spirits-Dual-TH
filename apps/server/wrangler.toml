@@ -3,32 +3,41 @@ name = "battle-eternal-duel-server"
 main = "src/worker.ts"
 compatibility_date = "2026-10-01"
 
-[vars]
+# ของจริง: เซิร์ฟเวอร์อย่างเดียว (หน้าเว็บอยู่บน Cloudflare Pages) · ขึ้นด้วย .github/workflows/deploy.yml → scripts/deploy-server.mjs live
+[env.live]
+name = "battle-eternal-duel-server"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "api.battle-eternal-duel.app", custom_domain = true }]
+[env.live.observability]
+enabled = true
+[env.live.vars]
 PUBLIC_URL = "https://api.battle-eternal-duel.app"
 APP_ORIGINS = "https://battle-eternal-duel.app"
 # Secret (ใส่ใน Cloudflare เท่านั้น ห้ามเขียนลงไฟล์นี้): GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET
+#   ANNOUNCE_ADMIN_KEY / REPORT_WEBHOOK_BUG / REPORT_WEBHOOK_CARD / REPORT_WEBHOOK_IDEA
 
-[[d1_databases]]
+[[env.live.d1_databases]]
 binding = "DB"
 database_name = "battle-eternal-duel"
-# ยังไม่ได้สร้างฐานข้อมูลจริง: ใส่รหัสตอนขั้น 5
+# deploy-server.mjs สร้างฐานข้อมูล (ครั้งแรก) แล้วใส่รหัสจริงให้
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
-[[durable_objects.bindings]]
+[[env.live.durable_objects.bindings]]
 name = "GAME_ROOM"
 class_name = "GameRoomObject"
-[[durable_objects.bindings]]
+[[env.live.durable_objects.bindings]]
 name = "DUEL_ROOM"
 class_name = "DuelRoomObject"
-[[durable_objects.bindings]]
+[[env.live.durable_objects.bindings]]
 name = "MATCH_QUEUE"
 class_name = "MatchQueueObject"
-[[durable_objects.bindings]]
+[[env.live.durable_objects.bindings]]
 name = "USER_LIVE"
 class_name = "UserObject"
 
-[[migrations]]
+[[env.live.migrations]]
 tag = "v1"
 new_sqlite_classes = ["GameRoomObject", "DuelRoomObject", "MatchQueueObject", "UserObject"]
 
@@ -39,6 +48,8 @@ name = "battle-eternal-duel-local"
 PUBLIC_URL = "http://localhost:4352/srv"
 APP_ORIGINS = "http://localhost:4352"
 DEV_OPEN = "1"
+# รหัสหน้าแอดมินประกาศของเครื่องทดสอบเท่านั้น (ของจริง = Secret ใน Cloudflare)
+ANNOUNCE_ADMIN_KEY = "local-test-admin-key-0123456789"
 [[env.local.d1_databases]]
 binding = "DB"
 database_name = "battle-eternal-duel-local"
@@ -86,7 +97,7 @@ enabled = true
 [[env.test.d1_databases]]
 binding = "DB"
 database_name = "battle-eternal-duel-test"
-# scripts/deploy-test-server.mjs สร้างฐานข้อมูล (ครั้งแรก) แล้วใส่รหัสจริงให้
+# scripts/deploy-server.mjs สร้างฐานข้อมูล (ครั้งแรก) แล้วใส่รหัสจริงให้
 database_id = "00000000-0000-0000-0000-000000000002"
 migrations_dir = "migrations"
 [[env.test.durable_objects.bindings]]

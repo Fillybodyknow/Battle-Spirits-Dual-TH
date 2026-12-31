@@ -2,6 +2,7 @@ import type { D1, D1Statement } from '../src/http';
 import accounts from '../migrations/0001_accounts.sql?raw';
 import rooms from '../migrations/0002_rooms.sql?raw';
 import match from '../migrations/0003_match.sql?raw';
+import site from '../migrations/0004_site.sql?raw';
 
 interface Sqlite {
   exec(sql: string): void;
@@ -12,7 +13,7 @@ declare const process: { getBuiltinModule(n: 'node:sqlite'): { DatabaseSync: new
 /** D1 จำลองบน SQLite จริงของ node (SQL และข้อจำกัดของตารางทำงานเหมือนจริง) */
 export function fakeD1(): D1 & { raw: Sqlite } {
   const raw = new (process.getBuiltinModule('node:sqlite').DatabaseSync)(':memory:');
-  for (const sql of [accounts, rooms, match]) raw.exec(sql);
+  for (const sql of [accounts, rooms, match, site]) raw.exec(sql);
   const stmt = (sql: string, args: unknown[] = []): D1Statement => ({
     bind: (...v) => stmt(sql, v),
     first: async <T>() => (raw.prepare(sql).get(...args) as T | undefined) ?? null,

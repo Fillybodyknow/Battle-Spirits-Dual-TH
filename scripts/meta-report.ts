@@ -1,15 +1,17 @@
 /**
  * สรุปสถิติเด็คของเกมแรงก์ ไว้ตัดสิน Banlist (ข้อมูล = apps/web/src/ranked/deckStats.ts)
  *
- *   1. Firebase Console → Realtime Database → deckStats → ⋮ → Export JSON → วางไฟล์ในโฟลเดอร์ .meta/
- *   2. npm run meta                       (ทุกไฟล์ .json ใน .meta/ · ได้ .meta/report.html)
+ *   npm run meta -- --fetch               ดึงเกมจากฐานข้อมูลเว็บจริง (Cloudflare D1) ลง .meta/ แล้วทำรายงาน .meta/report.html
+ *      --fetch test = เว็บทดสอบ · --fetch local = เซิร์ฟเวอร์ในเครื่อง · ครั้งแรกต้อง `npx wrangler@4 login` (เปิดเบราว์เซอร์ให้กดอนุญาต)
+ *   npm run meta                          ทำรายงานใหม่จากไฟล์ .json ที่มีใน .meta/ (รวมไฟล์ Export deckStats ของ Firebase เดิม)
  *      npm run meta -- --season S002      เฉพาะซีซัน
  *      npm run meta -- --since 2027-01-01 เฉพาะเกมตั้งแต่วันที่ (เวลาไทย · เช่น หลังประกาศ Banlist)
  *      npm run meta -- --major 3          เฉพาะผู้ชนะตั้งแต่ขั้นใหญ่ที่ N (0 Bronze … 3 Platinum … 7 Extra Supreme)
  *
  * อัตราชนะไม่นับเกมที่ทั้งสองฝ่ายใส่การ์ดใบเดียวกัน (ชนะ 1 แพ้ 1 เสมอ = ดึงตัวเลขเข้าหา 50%)
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { unpackDeck, type DeckStat } from '../apps/web/src/ranked/deckStats.ts';
@@ -126,6 +128,30 @@ export function readExport(json: unknown, file = ''): Stat[] {
   return out;
 }
 
+/** แถวจากตาราง ranked_games (เซิร์ฟเวอร์ใหม่) → รูปแบบเดียวกับไฟล์ Export */
+export type GameRow = Omit<DeckStat, 'a' | 'b'> & { game: string; season: number; deck_a: string; deck_b: string; at: number };
+export function fromRows(rows: GameRow[]): Record<string, Record<string, Stat>> {
+  const out: Record<string, Record<string, Stat>> = {};
+  for (const { game, season, deck_a, deck_b, ...r } of rows) (out[`S${String(season).padStart(3, '0')}`] ??= {})[game] = { ...r, a: deck_a, b: deck_b };
+  return out;
+}
+
+const PAGE = 2000;
+/** อ่านทุกเกมจาก D1 (ไม่ดึงรหัสผู้เล่น) · อ่านอย่างเดียว */
+function fetchGames(site: string): GameRow[] {
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  // เว็บจริง/เว็บทดสอบ: สั่งจากโฟลเดอร์ที่ไม่มี wrangler.toml = หาฐานข้อมูลตามชื่อ (รหัสในไฟล์เป็นค่าว่างไว้)
+  const [cwd, db] = site === 'local' ? [join(root, 'apps/server'), 'DB --local --env local'] : [join(root, '.meta'), `battle-eternal-duel${site === 'test' ? '-test' : ''} --remote`];
+  const rows: GameRow[] = [];
+  for (;;) {
+    const sql = `SELECT game, season, win, first, turn, reason, major, engine, deck_a, deck_b, at FROM ranked_games ORDER BY at, game LIMIT ${PAGE} OFFSET ${rows.length}`;
+    const text = execSync(`npx --yes wrangler@4 d1 execute ${db} --json --command "${sql}"`, { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] });
+    const page = (JSON.parse(text) as { results: GameRow[] }[])[0]!.results;
+    rows.push(...page);
+    if (page.length < PAGE) return rows;
+  }
+}
+
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 export function renderHtml(r: ReturnType<typeof summarize>, title: string): string {
@@ -162,27 +188,41 @@ function main() {
     return i > 0 ? process.argv[i + 1] : undefined;
   };
   const dir = fileURLToPath(new URL('../.meta/', import.meta.url));
+  if (process.argv.includes('--fetch')) {
+    const site = arg('fetch') ?? 'live';
+    if (!['live', 'test', 'local'].includes(site) && !site.startsWith('--')) throw new Error('--fetch ใช้ได้กับ live / test / local');
+    const name = site.startsWith('--') ? 'live' : site;
+    mkdirSync(dir, { recursive: true });
+    const rows = fetchGames(name);
+    // ข้อมูลเว็บทดสอบ/ในเครื่องต้องไม่ปนกับรายงานของเว็บจริง
+    if (name === 'live') writeFileSync(join(dir, 'd1.json'), JSON.stringify(fromRows(rows)));
+    else return report(dir, readExport(fromRows(rows)), arg, `ข้อมูล ${name}`);
+  }
   const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')) : [];
   if (!files.length) {
-    console.log('ยังไม่มีข้อมูล: Firebase Console → Realtime Database → deckStats → ⋮ → Export JSON แล้ววางไฟล์ไว้ในโฟลเดอร์ .meta/ ของโปรเจกต์');
+    console.log('ยังไม่มีข้อมูล: ใช้ npm run meta -- --fetch เพื่อดึงจากฐานข้อมูลของเว็บ');
     process.exitCode = 1;
     return;
   }
   // ไฟล์ Export ซ้อนช่วงกัน = เกมเดียวกันนับครั้งเดียว
   const all = new Map<string, Stat>();
   for (const f of files) for (const s of readExport(JSON.parse(readFileSync(join(dir, f), 'utf8')), f)) all.set(s.id!, s);
+  report(dir, [...all.values()], arg);
+}
+
+function report(dir: string, all: Stat[], arg: (k: string) => string | undefined, note = '') {
   const season = arg('season');
   const since = arg('since');
   const from = since ? Date.parse(`${since}T00:00:00+07:00`) : 0;
   if (Number.isNaN(from)) throw new Error('--since ต้องเป็นวันที่แบบ 2027-01-01');
   const major = Number(arg('major') ?? 0);
-  const stats = [...all.values()].filter((s) => (!season || s.season === season) && (s.at ?? 0) >= from && s.major >= major);
+  const stats = all.filter((s) => (!season || s.season === season) && (s.at ?? 0) >= from && s.major >= major);
   const names = loadCardNames();
   const r = summarize(stats, (no) => names.get(no));
-  const title = [season ?? 'ทุกซีซัน', since ? `ตั้งแต่ ${since}` : '', major ? `ขั้นใหญ่ ${major} ขึ้นไป` : ''].filter(Boolean).join(' · ');
+  const title = [note, season ?? 'ทุกซีซัน', since ? `ตั้งแต่ ${since}` : '', major ? `ขั้นใหญ่ ${major} ขึ้นไป` : ''].filter(Boolean).join(' · ');
   const out = join(dir, 'report.html');
   writeFileSync(out, renderHtml(r, title));
-  console.log(`${title} · ${r.games} เกม (อ่านได้ ${all.size})`);
+  console.log(`${title} · ${r.games} เกม (อ่านได้ ${all.length})`);
   for (const c of r.rows.filter((x) => /^พิจารณา|^จำกัด 1|^เฝ้าดู/.test(x.advice)).slice(0, 20)) console.log(`- ${c.name}: ในเด็ค ${c.use.toFixed(1)}% · ชนะ ${c.win!.toFixed(1)}% · ${c.games} เกม → ${c.advice}`);
   console.log(`ตารางเต็ม: ${out}`);
 }

@@ -10,6 +10,7 @@ import { WIRE_VERSION, showVersion } from '../changelog';
 import { playerId, useAccount } from '../account/account';
 import { formatEvent } from '../format';
 import { useGame } from '../store';
+import { siteApi } from '../online/server';
 import { Icon } from './Icon';
 import { BTN, Modal } from './Modal';
 import { t } from '../i18n';
@@ -126,7 +127,7 @@ async function sendReport(category: Category, text: string, attachGame: boolean)
   );
   if (game) form.append('game', new Blob([game.json], { type: 'application/json' }), 'game-state.json');
   if (crash) form.append('crash', new Blob([crashText(crash)], { type: 'text/plain' }), 'crash.txt');
-  const res = await fetch('/api/report', { method: 'POST', body: form });
+  const res = await fetch(siteApi('report'), { method: 'POST', body: form });
   if (res.status === 429) throw new Error(t('ส่งถี่เกินไป รอสักครู่'));
   if (!res.ok) throw new Error(t('เซิร์ฟเวอร์ตอบ {status}', { status: res.status }));
   if (crash) clearCrash();

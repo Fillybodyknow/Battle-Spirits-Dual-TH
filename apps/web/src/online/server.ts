@@ -7,6 +7,9 @@ const fromEnv = import.meta.env.VITE_SERVER_URL as string | undefined;
 const devCf = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).get('online') === 'cf';
 export const SERVER_URL: string | null = (devCf ? '/srv' : fromEnv?.replace(/\/$/, '')) || null;
 
+/** API ของเว็บ (ประกาศ / แจ้งปัญหา): เซิร์ฟเวอร์ใหม่ · ยังไม่ตั้ง = Pages Functions ของเว็บเดิม */
+export const siteApi = (name: 'announce' | 'report'): string => (SERVER_URL ? `${SERVER_URL}/api/${name}` : `${import.meta.env.BASE_URL}api/${name}`);
+
 /** เซิร์ฟเวอร์ตอบว่าทำไม่ได้ (code = รหัสจาก apps/server) · ต่อไม่ได้เลย = code 'OFFLINE' */
 export class ServerError extends Error {
   constructor(

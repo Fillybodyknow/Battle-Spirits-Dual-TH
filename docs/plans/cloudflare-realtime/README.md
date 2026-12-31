@@ -43,7 +43,7 @@
 - **ไม่เก็บอีเมล** (ขอแค่ `openid` / `identify`) · ผูก Google + Discord กับบัญชีเดียวกันได้ (หน้าบัญชี) · uid ของห้องเกมมาจาก session เท่านั้น (`x-uid` ที่ worker ตั้งทับ)
 - หน้าเว็บ: `account/workerCloud.ts` (ใช้เมื่อมี `VITE_SERVER_URL` หรือ dev `?online=cf`) · `online/server.ts` = ที่อยู่เซิร์ฟเวอร์ + `serverCall` · ปุ่มล็อกอินแสดงตาม `cloud.methods` · การรวมข้อมูลหลายเครื่องใช้ `merge.ts` เดิม · ไม่มีเน็ต = ใช้บัญชีที่จำไว้ (`bs-last-user`)
 - เซิร์ฟเวอร์จริงอยู่ที่โดเมนย่อย `api.battle-eternal-duel.app` (โดเมนเดียวกับเว็บ = คุกกี้ใช้ได้บน Safari)
-- **ต้องตัดสินใจก่อนเปิดจริง (ขั้น 6)**: ข้อมูลในเครื่องผู้เล่นยังอยู่ (เด็ค / EXP `bs-exp` / Solo) และจะซิงก์เข้าบัญชีใหม่เอง · ประกาศไว้ว่าล้างทั้งหมด = ต้องล้าง EXP ในเครื่องตอนเข้าระบบใหม่ครั้งแรก (เด็คปล่อยไว้ได้) · EXP ยังเชื่อค่าจากเครื่องผู้เล่น ต้องย้ายไปคิดที่เซิร์ฟเวอร์ก่อนใช้แจกซอง
+- **ต้องตัดสินใจก่อนเปิดจริง (ขั้น 6)**: ข้อมูลในเครื่องผู้เล่นยังอยู่ (เด็ค / EXP `bs-exp` / Solo) และจะซิงก์เข้าบัญชีใหม่เอง · **ทำแล้ว**: `apps/web/src/freshStart.ts` ล้าง EXP / ด่าน SOLO / บทเรียน + สิ่งที่อ้างบัญชีเดิม ครั้งเดียวต่อเครื่อง (เด็ค ชื่อ รูป ตั้งค่า ประวัติ Replay ยังอยู่) · EXP ยังเชื่อค่าจากเครื่องผู้เล่น ต้องย้ายไปคิดที่เซิร์ฟเวอร์ก่อนใช้แจกซอง
 - ยังไม่มี: ลบบัญชี, ออกจากระบบทุกเครื่อง, จำกัดความถี่คำขอ (ตั้งที่ Cloudflare ตอนขั้น 5)
 
 ลองในเครื่อง: `npm run dev -w @bs/server` + `npm run dev -- --port 4352` แล้วเปิด `http://localhost:4352/?online=cf` (`&dev=<ชื่อ>` = เลือกบัญชีทดสอบ)
@@ -70,7 +70,7 @@
 - **ออกจากเกมบอกทาง HTTP เสมอ** (`cfLeaveLate` ลองซ้ำเมื่อเน็ตหลุด): ส่งทาง WebSocket ที่กำลังปิด/ขาดเงียบ ๆ = หายโดยไม่มี error (เจอตอนทดสอบ: อีกฝ่ายกลายเป็นคนแพ้แรงก์)
 - Replay = เซิร์ฟเวอร์ส่ง seed + ลำดับเด็ค + action ให้ผู้เล่นตอนเกมจบ (ระหว่างเล่นไม่ส่ง)
 - ทดสอบแล้ว (เบราว์เซอร์ 2 ตัว บอทเล่น): จับคู่/ยกเลิก/เจอคนซ้ำต้องรอ 30 วิ, รีเฟรชกลางเกม, Replay ผลตรงกัน, RP + Top 100, ออกตอนเน็ตหลุด = แพ้, ขอเป็นเพื่อน → ชวนเข้าห้อง
-- ยังไม่ทำ: `npm run meta` ยังอ่านไฟล์ Export ของ Firebase (ต้องเพิ่มทางอ่านจาก `ranked_games`) · จำลองคนเยอะ + เครื่องจริง (ขั้น 5)
+- สถิติเด็คสำหรับ Banlist: `npm run meta -- --fetch` (เว็บจริง) / `--fetch test` / `--fetch local` อ่านจาก `ranked_games` (ไม่ดึงรหัสผู้เล่น) · ครั้งแรกต้อง `npx wrangler@4 login`
 
 ## ขั้น 5: จำลองคนเยอะ (ในเครื่อง 2027-01-01)
 
@@ -98,14 +98,28 @@ LOAD=38 LOAD_ID=a LOAD_SECS=60 LOAD_THINK=800 SERVER_URL=http://127.0.0.1:8791 n
 ### เว็บทดสอบ (ขึ้นแล้ว 2027-01-01 · ล็อกอินจริงได้)
 
 - ที่อยู่: https://test.battle-eternal-duel.app (หน้าเว็บ) + https://api-test.battle-eternal-duel.app (เซิร์ฟเวอร์) = Worker ตัวเดียว `battle-eternal-duel-test` + D1 ของตัวเอง (`[env.test]` ใน `apps/server/wrangler.toml`) · ไม่เกี่ยวกับเว็บจริง
-- ขึ้น/อัปเดต = `git push origin Dev:test-site` (เฉพาะเมื่อเจ้าของโปรเจกต์สั่ง) → `.github/workflows/deploy-test.yml` → `scripts/deploy-test-server.mjs` (สร้าง D1 ครั้งแรก + ปรับตารางให้เอง · `--dry` = ตรวจอย่างเดียว)
+- ขึ้น/อัปเดต = `git push origin Dev:test-site` (เฉพาะเมื่อเจ้าของโปรเจกต์สั่ง) → `.github/workflows/deploy-test.yml` → `scripts/deploy-server.mjs test` (สร้าง D1 ครั้งแรก + ปรับตารางให้เอง · `--dry` = ตรวจอย่างเดียว)
 - ลองในเครื่องแล้วด้วย build จริง: เปิดเว็บ → ล็อกอินจำลอง → ตั้งชื่อ/รูป → Casual จับคู่เข้าเกม · ไม่มีการเรียก Firebase
 - เจ้าของโปรเจกต์ต้องทำ: (1) GitHub → Settings → Environments → github-pages → อนุญาต branch `test-site` (ก่อน push) (2) หลังขึ้นครั้งแรก ใส่ Secret 4 ตัว `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` ใน Worker (3) เพิ่ม redirect `https://api-test.battle-eternal-duel.app/auth/callback/google` และ `…/discord`
 - เจอตอนเจ้าของโปรเจกต์ลองจริง (คอม + มือถือ): มือถือสายขาดแล้วขึ้นว่า "คู่แข่งหลุด" แทน + ป้ายกราฟิกทับป้าย "ขาดการเชื่อมต่อ" + รู้ตัวช้า → แก้ใน `online/link.ts` (รู้ตัวทันทีเมื่อเครื่องบอกว่าไม่มีเน็ต · สายเงียบ ≤ 16 วิ · เปลี่ยนเครือข่าย = เช็กสายใน 2.5 วิ), `AfkWatch.tsx`, เทสต์ `link.test.ts`
 - **วัดจริงครั้งแรก 2027-01-01** (GameRoomObject · ~3 เกมสั้น · 222 ข้อความเข้า): Billable duration 0.36 GB-s = ห้องหลับจริง (ไม่หลับจะเป็นหลายสิบ GB-s) → ~0.4 GB-s ต่อเกม 250 ข้อความ · เขียน 231 แถว (~1 ต่อการกด) · CPU p50 2.2 / p90 5.1 / p99 234 ms (p99 น่าจะเป็นการสร้างฐานข้อมูลการ์ดตอนเริ่ม · ดูสัดส่วนอีกครั้งเมื่อมีคนเล่นมากขึ้น) · หน่วยความจำสูงสุด 56 MB · error 2 (client disconnected 1 = โหมดเครื่องบิน · อีก 1 ไม่ระบุ · ไม่มี exception)
 - **หน้านโยบายความเป็นส่วนตัว** `/privacy/` (`apps/web/public/privacy/` · Google บังคับก่อน Publish app): เก็บข้อมูลอะไรเพิ่ม = แก้หน้านี้ทั้งสองภาษา · สัญญาว่าลบบัญชีให้เมื่อขอทาง Discord (ยังไม่มีปุ่มในเกม) · เปิดจริงแล้ว = เปลี่ยนลิงก์ใน Google Branding เป็น `https://battle-eternal-duel.app/privacy/`
 - ก่อนเปิดจริง: สร้างที่อยู่ `api.` ให้พร้อมก่อนปล่อยหน้าเว็บ และห้ามเรียกก่อนสร้างเสร็จ (เราเตอร์จำว่า "ไม่มีที่อยู่นี้" ~30 นาที)
-- ยังไม่มีบนเว็บทดสอบ: ประกาศ / แจ้งปัญหา / ใบขอบคุณ (`/api/*` อยู่บน Pages ของเว็บจริง)
+- **ประกาศ + แจ้งปัญหา** (ขั้น 5b · 2027-01-01 · ยังไม่ขึ้นเว็บทดสอบ): `apps/server/src/site.ts` = `/api/announce`, `/api/report` ไม่ต้องล็อกอิน · ใช้ตรรกะเดิม `server/announce.ts` / `server/report.ts` ร่วมกับ Pages Functions ของเว็บเดิม · ประกาศเก็บใน D1 ตาราง `site` · หน้าเว็บเลือกที่อยู่ด้วย `siteApi()` (online/server.ts) · Secret ที่ต้องใส่ใน Worker: `ANNOUNCE_ADMIN_KEY` (≥ 24 ตัว) + `REPORT_WEBHOOK_BUG` / `_CARD` / `_IDEA` (ไม่ใส่ = แค่ส่งไม่ได้ อย่างอื่นปกติ) · รหัสแอดมินในเครื่องทดสอบอยู่ใน `[env.local.vars]`
+- **ตอนเปิดจริง**: ประกาศ/หน้าปิดปรับปรุงที่ตั้งไว้บนเว็บเดิม (KV) ไม่ตามมา = หน้าเว็บใหม่เปิดให้เล่นทันทีที่ขึ้น · อยากให้ปิดต่อ ต้องตั้งที่ `?admin=announce` ของเว็บใหม่อีกครั้ง
+- ใบขอบคุณสนับสนุน (`/api/easydonate`, `/api/donate-image`) ยังอยู่บน Pages ของเว็บจริง ไม่ได้ใช้ Firebase จึงไม่ต้องย้าย
+
+## ขั้น 6: เปิดจริง (เตรียมไว้แล้ว 2027-01-01 · ยังไม่ได้ขึ้น)
+
+- `Dev` ใช้เซิร์ฟเวอร์ใหม่แล้ว = **รวม `Dev` เข้า `main` เมื่อไร คือเปิดระบบใหม่เมื่อนั้น** · แก้เว็บเดิมด่วนก่อนเปิด ต้องแตกจาก `main`
+- `deploy.yml`: เทสต์ → build → `scripts/deploy-server.mjs live` (Worker `battle-eternal-duel-server` + D1 `battle-eternal-duel` + `api.battle-eternal-duel.app`) → เช็กว่าล็อกอินได้ทั้งสองทาง → หน้าเว็บขึ้น Pages · ยังไม่มี Secret = หยุดก่อนหน้าเว็บขึ้น ใส่แล้วกด Re-run jobs
+- ลำดับวันเปิด:
+  1. เพิ่ม redirect ที่ Google + Discord: `https://api.battle-eternal-duel.app/auth/callback/google` และ `…/discord`
+  2. push `main` → หยุดเองที่ขั้น Deploy game server (ครั้งแรก)
+  3. ใส่ Secret ใน Worker `battle-eternal-duel-server`: 4 ตัวของล็อกอิน + `ANNOUNCE_ADMIN_KEY` + `REPORT_WEBHOOK_BUG` / `_CARD` / `_IDEA` → Re-run jobs
+  4. ลองล็อกอิน + เล่น 1 เกม · เปลี่ยนลิงก์นโยบายใน Google Branding · ใส่ไอคอนแอป Discord · ตั้งแจ้งเตือนค่าใช้จ่าย + วงเงิน Durable Objects
+- ก่อนรวมเข้า `main`: เปิดชุดการ์ดที่ซ่อนหรือยัง (`hidden-sets.ts`), เพิ่มเลข `engine` + `engine-version.ts`, changelog ให้เจ้าของโปรเจกต์ดู
+- ระบบใหม่นิ่งแล้ว: เตือนเรื่อง Export Firebase → ลบโค้ด/ตัวแปร Firebase
 
 ### คำสั่ง
 

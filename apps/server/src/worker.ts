@@ -1,6 +1,7 @@
 /**
  * Worker + Durable Object ของห้องเกม
  *   /auth/* , /me*         ล็อกอิน + ข้อมูลบัญชี (auth.ts / account.ts · ฐานข้อมูล D1)
+ *   /api/announce , /api/report   ป้ายประกาศ + แจ้งปัญหา (site.ts · ไม่ต้องล็อกอิน)
  *   POST /rooms            สร้างห้อง (ตอนนี้เฉพาะ DEV_OPEN · ขั้นถัดไประบบจับคู่/ห้องดวลเป็นคนเรียก)
  *   GET  /rooms/<code>     เข้าห้องเกมนี้ได้ไหม · /rooms/<code>/ws = WebSocket (ผู้เล่น = uid ของ session ตรงกับที่นั่ง · คนอื่น = ผู้ชมถ้าห้องเปิดให้ชม)
  *   GET  /duels            รายการห้องดวล · /duels/watch โต๊ะที่ชมได้ · /duels/<code>/watch ของห้องนี้
@@ -10,6 +11,7 @@
  * ใช้ WebSocket Hibernation: ห้องที่เงียบไม่คิดค่าเวลา · state อยู่ใน storage เสมอ (ห้ามพึ่งตัวแปรในหน่วยความจำ)
  */
 import { cryptoRandom, GameRoom, RoomError, serverDb, type Out, type RoomData } from './room';
+import { handleSite } from './site';
 import type { ClientMsg, DuelClientMsg, DuelServerMsg, RoomInit, ServerMsg } from './protocol';
 import { DuelLobby, type DuelData, type DuelResult, type Person } from './duel';
 import { dropLive, dropRoom, listRooms, listWatch, saveLive, saveRoom } from './rooms-db';
@@ -52,6 +54,7 @@ export async function handle(req: Request, env: Env, http: typeof fetch = (u, o)
   // คำขอที่เปลี่ยนข้อมูล / WebSocket ต้องมาจากหน้าเว็บของเรา (คุกกี้ถูกแนบไปเองได้: กันเว็บอื่นสั่งแทนผู้เล่น)
   if ((req.method !== 'GET' || socket) && !allowedOrigin(env, origin) && !(isDev(env) && !origin)) return fail(403, 'BAD_ORIGIN');
   if (path.startsWith('/auth/')) return handleAuth(env, req, path, now, http);
+  if (path.startsWith('/api/')) return handleSite(env, req, path, now, http);
 
   const me = await currentUser(env, req, now);
   const room = (code: string) => env.GAME_ROOM.get(env.GAME_ROOM.idFromName(code));

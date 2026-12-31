@@ -38,7 +38,7 @@ jobs:
           VITE_BASE: /
           VITE_SERVER_URL: https://api-test.battle-eternal-duel.app
       - name: Deploy
-        run: node scripts/deploy-test-server.mjs
+        run: node scripts/deploy-server.mjs test
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

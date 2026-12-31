@@ -5,16 +5,17 @@
  */
 import { useEffect, useState } from 'react';
 import { lang } from '../i18n';
+import { SERVER_URL, siteApi } from '../online/server';
 import { EMPTY_DOC, activeItems, activeMaintenance, sanitizeDoc, type Announcement, type AnnounceDoc, type Maintenance, type Text2 } from './schema';
 
-const API = `${import.meta.env.BASE_URL}api/announce`;
+const API = siteApi('announce');
 const DEV_KEY = 'bs-announce-dev';
 const ADMIN_KEY = 'bs-announce-key';
 const SEEN_KEY = 'bs-announce-seen';
 const POLL_MS = 5 * 60 * 1000;
 
 /** ไม่มีเซิร์ฟเวอร์จริง (dev server / ทดสอบออนไลน์ในเครื่อง) */
-export const localAnnounce = import.meta.env.DEV || new URLSearchParams(location.search).get('online') === 'local';
+export const localAnnounce = (import.meta.env.DEV && !SERVER_URL) || new URLSearchParams(location.search).get('online') === 'local';
 
 let doc: AnnounceDoc = EMPTY_DOC;
 let offset = 0;
@@ -38,8 +39,6 @@ function demoDoc(): AnnounceDoc | null {
 }
 
 function readDev(): AnnounceDoc {
-  const demo = demoDoc();
-  if (demo) return demo;
   try {
     const raw = localStorage.getItem(DEV_KEY);
     return raw ? (JSON.parse(raw) as AnnounceDoc) : EMPTY_DOC;
@@ -50,8 +49,9 @@ function readDev(): AnnounceDoc {
 
 export async function refreshAnnounce(): Promise<void> {
   try {
-    if (localAnnounce) {
-      doc = readDev();
+    const demo = demoDoc();
+    if (demo || localAnnounce) {
+      doc = demo ?? readDev();
       offset = 0;
     } else {
       const res = await fetch(`${API}?t=${Date.now()}`, { cache: 'no-store' });

@@ -1,7 +1,7 @@
 # Build เว็บเกมแล้ว deploy ขึ้น Cloudflare Pages ทุกครั้งที่ push เข้า main (หรือกดรันเองในแท็บ Actions)
-# ค่า Firebase (VITE_FIREBASE_*) อ่านจาก Environment variables ของ environment "github-pages" (ชื่อเดิมตั้งแต่ใช้ GitHub Pages: ค่าที่ตั้งไว้ยังอยู่ที่นี่)
-# (หรือ Repository variables ก็ได้) ที่ Settings → Environments → github-pages
-# Cloudflare: Secret CLOUDFLARE_API_TOKEN (สิทธิ์ Account → Cloudflare Pages: Edit) + CLOUDFLARE_ACCOUNT_ID
+# ลำดับ: เทสต์ → build → เซิร์ฟเวอร์เกม (Worker api.battle-eternal-duel.app) → หน้าเว็บ (Pages) → โพสต์ Discord
+# Secret ของ Cloudflare อยู่ใน environment "github-pages" (Settings → Environments)
+# Cloudflare: Secret CLOUDFLARE_API_TOKEN (สิทธิ์ Pages / Workers / D1: Edit) + CLOUDFLARE_ACCOUNT_ID
 # ชื่อโปรเจกต์ Pages = ค่าคงที่ PAGES_PROJECT ด้านล่าง (ยังไม่มี = สร้างให้เอง) · เว็บอยู่ที่ https://battle-eternal-duel.app/ (Custom domain ของโปรเจกต์) และ https://<PAGES_PROJECT>.pages.dev
 name: Deploy to Cloudflare Pages
 
@@ -28,7 +28,7 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    # ผูกกับ environment นี้ทั้ง job เพื่อให้ขั้น build อ่าน Environment variables ได้
+    # ผูกกับ environment นี้ทั้ง job เพื่อให้อ่าน Secret ได้
     environment:
       name: github-pages
       url: ${{ steps.site.outputs.url }}
@@ -45,19 +45,19 @@ jobs:
       - run: npm test
       - name: Build
         run: |
-          if [ -z "$VITE_FIREBASE_API_KEY" ]; then echo "::warning::ยังไม่ได้ตั้ง VITE_FIREBASE_API_KEY: เว็บจะเล่นออนไลน์ไม่ได้"; fi
-          if [ -z "$VITE_FIREBASE_APP_ID" ]; then echo "::warning::ยังไม่ได้ตั้ง VITE_FIREBASE_APP_ID"; fi
           npm run build
           # ความลับห้ามอยู่ในไฟล์หน้าเว็บ (webhook เคยหลุดทาง VITE_*)
           if grep -rlE 'discord(app)?\.com/api/webhooks/[0-9]|BEGIN PRIVATE KEY' apps/web/dist; then echo "::error::พบ Discord webhook / private key ในไฟล์ build"; exit 1; fi
         env:
           # Cloudflare Pages เสิร์ฟที่รากโดเมน
           VITE_BASE: /
-          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
-          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
-          VITE_FIREBASE_DATABASE_URL: ${{ vars.VITE_FIREBASE_DATABASE_URL }}
-          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
-          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+          VITE_SERVER_URL: https://api.battle-eternal-duel.app
+      # เซิร์ฟเวอร์ต้องขึ้นและล็อกอินได้ก่อนหน้าเว็บ (ยังไม่ได้ใส่ Secret = หยุดตรงนี้ เว็บเดิมไม่เปลี่ยน)
+      - name: Deploy game server
+        run: node scripts/deploy-server.mjs live
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       # โปรเจกต์ Pages ยังไม่มี = สร้างแบบอัปโหลดตรง (มีแล้ว = คำสั่งนี้ error เฉย ๆ ข้ามไป)
       - name: Create Pages project (first time)
         continue-on-error: true

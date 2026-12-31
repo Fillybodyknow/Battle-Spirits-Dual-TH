@@ -21,6 +21,12 @@ export interface Env {
   GOOGLE_CLIENT_SECRET?: string;
   DISCORD_CLIENT_ID?: string;
   DISCORD_CLIENT_SECRET?: string;
+  /** รหัสหน้าแอดมินป้ายประกาศ (?admin=announce) */
+  ANNOUNCE_ADMIN_KEY?: string;
+  /** Webhook ห้องแจ้งปัญหาใน Discord */
+  REPORT_WEBHOOK_BUG?: string;
+  REPORT_WEBHOOK_CARD?: string;
+  REPORT_WEBHOOK_IDEA?: string;
   /** '1' = ทดสอบในเครื่อง: มีบัญชีทดสอบ + สร้างห้องเองได้ */
   DEV_OPEN?: string;
 }
@@ -41,7 +47,7 @@ export function withCors(env: Env, req: Request, res: Response): Response {
     out.headers.set('access-control-allow-origin', origin);
     out.headers.set('access-control-allow-credentials', 'true');
     out.headers.set('access-control-allow-methods', 'GET, POST, PUT, DELETE');
-    out.headers.set('access-control-allow-headers', 'content-type');
+    out.headers.set('access-control-allow-headers', 'content-type, x-admin-key');
     out.headers.set('access-control-max-age', '86400');
   }
   return out;
