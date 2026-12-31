@@ -1,41 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { handle, type Env } from '../src/worker';
 import { SESSION_MS } from '../src/auth';
-import type { D1, D1Statement } from '../src/http';
 import type { CloudData } from '../../web/src/account/cloud';
-import schema from '../migrations/0001_accounts.sql?raw';
-
-interface Sqlite {
-  exec(sql: string): void;
-  prepare(sql: string): { get(...v: unknown[]): unknown; all(...v: unknown[]): unknown[]; run(...v: unknown[]): { changes: number } };
-}
-declare const process: { getBuiltinModule(n: 'node:sqlite'): { DatabaseSync: new (path: string) => Sqlite } };
-
-/** D1 จำลองบน SQLite จริงของ node (SQL และข้อจำกัดของตารางทำงานเหมือนจริง) */
-function fakeD1(): D1 & { raw: Sqlite } {
-  const raw = new (process.getBuiltinModule('node:sqlite').DatabaseSync)(':memory:');
-  raw.exec(schema);
-  const stmt = (sql: string, args: unknown[] = []): D1Statement => ({
-    bind: (...v) => stmt(sql, v),
-    first: async <T>() => (raw.prepare(sql).get(...args) as T | undefined) ?? null,
-    all: async <T>() => ({ results: raw.prepare(sql).all(...args) as T[] }),
-    run: async () => ({ meta: { changes: Number(raw.prepare(sql).run(...args).changes) } }),
-  });
-  return {
-    raw,
-    prepare: (sql) => stmt(sql),
-    async batch(list) {
-      raw.exec('BEGIN');
-      try {
-        for (const s of list) await s.run();
-        raw.exec('COMMIT');
-      } catch (e) {
-        raw.exec('ROLLBACK');
-        throw e;
-      }
-    },
-  };
-}
+import { fakeD1 } from './d1';
 
 const APP = 'https://app.test';
 const API = 'https://api.test';
@@ -54,6 +21,8 @@ beforeEach(() => {
     DISCORD_CLIENT_SECRET: 'dsecret',
     GAME_ROOM: { idFromName: (n) => n, get: () => ({ fetch: async (r) => ((forwarded = r), new Response('room')) }) },
     DUEL_ROOM: { idFromName: (n) => n, get: () => ({ fetch: async () => new Response('duel') }) },
+    MATCH_QUEUE: { idFromName: (n) => n, get: () => ({ fetch: async () => new Response('queue') }) },
+    USER_LIVE: { idFromName: (n) => n, get: () => ({ fetch: async () => new Response('live') }) },
   };
 });
 

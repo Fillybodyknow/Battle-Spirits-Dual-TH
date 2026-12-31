@@ -132,13 +132,7 @@ function fromSync(d: SyncDeck): SavedDeck | null {
   return x ? { id: d.id, name: x.label, entries: x.entries, updated: d.updated } : null;
 }
 
-/** Player ID 9 หลักจาก uid (อ่านง่าย ใช้อ้างอิงบัญชี: หน้าไตเติล / ป้ายโปรไฟล์ / หน้าบัญชี) */
-export function playerId(uid: string): string {
-  let h = 2166136261;
-  for (let i = 0; i < uid.length; i++) h = Math.imul(h ^ uid.charCodeAt(i), 16777619) >>> 0;
-  const n = String(h % 1_000_000_000).padStart(9, '0');
-  return `${n.slice(0, 3)}-${n.slice(3, 6)}-${n.slice(6)}`;
-}
+export { playerId } from './playerId';
 
 const localProfile = () => ({ name: useGame.getState().playerName, avatar: store.get(AVATAR_KEY) ?? '' });
 const profileHash = (p: { name: string; avatar: string }) => JSON.stringify([p.name, p.avatar]);
@@ -240,11 +234,14 @@ async function doSync(uid: string) {
     const mine = localProfile();
     const changed = !same || profileHash(mine) !== st.profile;
     let profile: CloudProfile;
+    // แฮชของชื่อ/รูปที่ส่งขึ้นไปจริง: ผู้เล่นเปลี่ยนชื่อระหว่างซิงก์ = ต้องยังต่างอยู่ push รอบหน้าจะได้ส่งให้
+    let sentHash = profileHash(mine);
     if (data.profile && (!same || !changed) && (!same || data.profile.updated > st.profileUpdated)) {
       profile = data.profile;
       useGame.getState().setPlayerName(profile.name);
       store.set(AVATAR_KEY, profile.avatar);
       useAccount.setState({ avatar: profile.avatar });
+      sentHash = profileHash(localProfile());
     } else if (changed || !data.profile) {
       profile = { ...mine, updated: now };
       await cloud.saveProfile(uid, profile);
@@ -253,7 +250,7 @@ async function doSync(uid: string) {
       profile = data.profile;
     }
 
-    writeState({ uid, known: decks.known, settings: settings.state, profile: profileHash(localProfile()), profileUpdated: profile.updated });
+    writeState({ uid, known: decks.known, settings: settings.state, profile: sentHash, profileUpdated: profile.updated });
     if (wrote) await bumpRev(uid);
     fullAt = Date.now();
     useAccount.setState((s) => ({ lastSync: Date.now(), pulledAt: s.pulledAt + 1 }));

@@ -9,13 +9,18 @@
  *   invites/<ผู้รับ>/<ผู้ชวน> { name, avatar?, room, roomName, team?, at } คำชวนเข้าห้องดวล (ชวนได้เฉพาะคนที่มีเราในรายชื่อเพื่อน)
  *   presence/<uid>           { state: online | room | game, at } สถานะ (ลบเองเมื่อหลุด: onDisconnect) · ไม่เก็บรหัสห้อง (ห้องที่ไม่แสดงในรายการเป็นความลับ)
  *
+ * เซิร์ฟเวอร์ใหม่ (onCloudflare): ข้อมูลเดียวกันอยู่ที่ apps/server/src/friends.ts · สาย /live ค้างไว้ = บอกสถานะของเรา + ถูกบอกให้โหลดใหม่เมื่อมีอะไรเปลี่ยน
+ *
  * เครื่องที่ล็อกอินอยู่ฟัง friends / friendReq / invites ของตัวเองค้างไว้ตลอด (เจ้าของโปรเจกต์เลือก: เห็นคำชวนทุกหน้านอกเกม)
  * สถานะเพื่อนอ่านเฉพาะตอนเปิดรายชื่อเพื่อน (useFriendPresence)
  */
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { playerId, useAccount } from '../account/account';
-import { duelJoin, duelLeave, firebaseOnline, onlineTransport, playableDecks, storedAvatar, useGame, type DeckId } from '../store';
+import type { LiveClientMsg, LiveServerMsg } from '../../../server/src/protocol';
+import { openLink, type Link } from './link';
+import { serverCall, ServerError } from './server';
+import { duelJoin, duelLeave, firebaseOnline, onCloudflare, onlineTransport, playableDecks, storedAvatar, useGame, type DeckId } from '../store';
 import { t } from '../i18n';
 
 export type PresenceState = 'online' | 'room' | 'game';
@@ -178,20 +183,98 @@ function stop() {
   for (const s of stops) s();
   stops = [];
   presenceNow = null;
-  if (uid) void tp().removePath(`presence/${uid}`).catch(() => {});
+  if (uid && !onCloudflare) void tp().removePath(`presence/${uid}`).catch(() => {});
   useFriends.setState({ uid: null, friends: {}, requests: {}, invites: {} });
 }
 
+// ---- เซิร์ฟเวอร์ใหม่
+
+interface ServerFace {
+  uid: string;
+  name: string;
+  avatar?: string;
+  at: number;
+}
+interface ServerFriends {
+  uid: string;
+  friends: ServerFace[];
+  requests: ServerFace[];
+  invites: (ServerFace & { room: string; roomName: string; team: boolean })[];
+}
+const byUid = <T extends { uid: string }>(list: T[]): Record<string, Omit<T, 'uid'>> => Object.fromEntries(list.map(({ uid, ...r }) => [uid, r]));
+let live: Link<LiveClientMsg> | null = null;
+let loadNo = 0;
+
+async function cfLoad(): Promise<void> {
+  const no = ++loadNo;
+  const r = await serverCall<ServerFriends>('GET', '/friends').catch(() => null);
+  // ออกจากระบบ / มีการโหลดใหม่กว่าระหว่างรอ
+  if (!r || no !== loadNo) return;
+  useFriends.setState({
+    uid: r.uid,
+    friends: byUid(r.friends),
+    requests: byUid(r.requests),
+    invites: byUid(r.invites),
+    profiles: Object.fromEntries(r.friends.map((f) => [f.uid, { name: f.name, avatar: f.avatar ?? '' }])),
+  });
+}
+function cfStart() {
+  stop();
+  const tell = (force = false) => {
+    const state = currentPresence();
+    if (!force && state === presenceNow) return;
+    // ส่งไม่ได้ (หลุดอยู่) = ส่งใหม่ตอนต่อติด
+    presenceNow = live?.send({ t: 'state', state }) ? state : null;
+  };
+  live = openLink<LiveServerMsg, LiveClientMsg>('/live', '', {
+    onState: (connected) => {
+      if (!connected) return;
+      tell(true);
+      void cfLoad();
+    },
+    onMessage: () => void cfLoad(),
+    onEnd: () => {},
+  });
+  stops = [useGame.subscribe(() => tell()), () => (live?.close(), (live = null), loadNo++)];
+}
+const cfPost = (path: string, body: object) => serverCall<{ ok: true; name?: string; friend?: boolean }>('POST', `/friends/${path}`, body);
+function cfWhy(e: unknown): string {
+  const text: Record<string, string> = {
+    NO_PLAYER: t('ไม่พบ Player ID นี้ (เพื่อนต้องเปิดเกมเวอร์ชันล่าสุดอย่างน้อย 1 ครั้ง)'),
+    SELF: t('นี่คือ ID ของคุณเอง'),
+    ALREADY_FRIENDS: t('{name} เป็นเพื่อนอยู่แล้ว', { name: t('ผู้เล่นนี้') }),
+    FRIENDS_FULL: t('มีเพื่อนครบ {n} คนแล้ว', { n: MAX_FRIENDS }),
+    THEIR_FRIENDS_FULL: t('รายชื่อเพื่อนของอีกฝ่ายเต็มแล้ว'),
+    TOO_MANY: t('มีคำขอที่ยังไม่ตอบกลับมากเกินไป รอให้เพื่อนตอบก่อน'),
+    NO_REQUEST: t('คำขอนี้ถูกยกเลิกไปแล้ว'),
+    NOT_FRIENDS: t('ชวนได้เฉพาะเพื่อน'),
+    NOT_MEMBER: t('ต้องอยู่ในห้องดวลก่อนถึงจะชวนเพื่อนได้'),
+    OFFLINE: t('ต่อเซิร์ฟเวอร์ไม่ได้: เช็กอินเทอร์เน็ตแล้วลองใหม่'),
+  };
+  return text[e instanceof ServerError ? e.code : ''] ?? t('เกิดข้อผิดพลาด ลองใหม่อีกครั้ง');
+}
+/** ทำคำสั่งเพื่อน แล้วโหลดรายการใหม่ */
+async function cfDo(path: string, body: object, done: (name: string, friend: boolean) => string): Promise<FriendResult> {
+  try {
+    const r = await cfPost(path, body);
+    void cfLoad();
+    return { ok: true, message: done(r.name ?? t('ผู้เล่นนี้'), !!r.friend) };
+  } catch (e) {
+    return { ok: false, message: cfWhy(e) };
+  }
+}
+const cfAsk = (to: { uid: string } | { id: string }) => cfDo('request', to, (name, friend) => (friend ? t('{name} เป็นเพื่อนกับคุณแล้ว', { name }) : t('ส่งคำขอเป็นเพื่อนถึง {name} แล้ว', { name })));
+
 /** เรียกครั้งเดียวตอนเปิดแอป: เริ่มเมื่อล็อกอิน หยุดเมื่อออกจากระบบ */
 export function installFriends() {
-  // เซิร์ฟเวอร์ใหม่: ระบบเพื่อนยังไม่ย้าย (docs/plans/cloudflare-realtime ขั้น 4)
-  if (!firebaseOnline) return;
+  if (!firebaseOnline && !onCloudflare) return;
   let last: string | null = null;
   const apply = () => {
     const u = useAccount.getState().user?.uid ?? null;
     if (u === last) return;
     last = u;
-    if (u) void start().catch(() => {});
+    if (u && onCloudflare) cfStart();
+    else if (u) void start().catch(() => {});
     else stop();
   };
   useAccount.subscribe(apply);
@@ -211,6 +294,7 @@ function me(): string {
 
 /** ส่งคำขอเป็นเพื่อนถึง uid (อีกฝ่ายขอเรามาก่อน = รับเลย) */
 export async function sendFriendRequest(to: string, toName?: string): Promise<FriendResult> {
+  if (onCloudflare) return cfAsk({ uid: to });
   try {
     const uid = me();
     const st = useFriends.getState();
@@ -229,6 +313,7 @@ export async function sendFriendRequest(to: string, toName?: string): Promise<Fr
 export async function addFriendById(raw: string): Promise<FriendResult> {
   const pid = normalizePlayerId(raw);
   if (!pid) return { ok: false, message: t('Player ID ต้องเป็นตัวเลข 9 หลัก เช่น 123-456-789') };
+  if (onCloudflare) return cfAsk({ id: pid });
   try {
     const v = await tp().readPath(`ids/${pid}`);
     // ตรวจว่า uid นี้เป็นเจ้าของ ID จริง (กันคนเขียน ID ของคนอื่นไว้)
@@ -241,6 +326,7 @@ export async function addFriendById(raw: string): Promise<FriendResult> {
 }
 
 export async function acceptFriend(from: string): Promise<FriendResult> {
+  if (onCloudflare) return cfDo('accept', { uid: from }, (name) => t('{name} เป็นเพื่อนกับคุณแล้ว', { name }));
   try {
     const uid = me();
     const req = useFriends.getState().requests[from];
@@ -256,11 +342,13 @@ export async function acceptFriend(from: string): Promise<FriendResult> {
 }
 
 export async function declineFriend(from: string): Promise<void> {
+  if (onCloudflare) return void (await cfDo('decline', { uid: from }, () => ''));
   const uid = useFriends.getState().uid;
   if (uid) await tp().removePath(`friendReq/${uid}/${from}`).catch(() => {});
 }
 
 export async function removeFriend(other: string): Promise<void> {
+  if (onCloudflare) return void (await cfDo('remove', { uid: other }, () => ''));
   const uid = useFriends.getState().uid;
   if (!uid) return;
   await tp().removePath(`friends/${uid}/${other}`).catch(() => {});
@@ -276,6 +364,7 @@ export async function inviteFriend(to: string): Promise<FriendResult> {
     const uid = me();
     const duel = useGame.getState().duel;
     if (!duel?.room) return { ok: false, message: t('ต้องอยู่ในห้องดวลก่อนถึงจะชวนเพื่อนได้') };
+    if (onCloudflare) return cfDo('invite', { uid: to, room: duel.code }, () => t('ส่งคำชวนแล้ว'));
     const inv: RoomInvite = withAvatar({ name: myName(), room: duel.code, roomName: duel.room.meta.name, at: Date.now(), ...(duel.room.meta.team ? { team: true } : {}) });
     await tp().setPath(`invites/${to}/${uid}`, inv);
     return { ok: true, message: t('ส่งคำชวนแล้ว') };
@@ -296,12 +385,16 @@ function lobbyDeck(): DeckId {
   return saved && ids.includes(saved) ? saved : (ids[0] ?? 'sd01');
 }
 
+function dropInvite(uid: string, from: string) {
+  if (onCloudflare) void cfDo('uninvite', { uid: from }, () => '');
+  else void tp().removePath(`invites/${uid}/${from}`).catch(() => {});
+}
 /** รับคำชวน: ออกจากห้องเดิม (ถ้ามี) แล้วเข้าห้องของเพื่อน */
 export async function acceptInvite(from: string): Promise<void> {
   const st = useFriends.getState();
   const inv = st.invites[from];
   if (!inv || !st.uid) return;
-  void tp().removePath(`invites/${st.uid}/${from}`).catch(() => {});
+  dropInvite(st.uid, from);
   const g = useGame.getState();
   if (g.duel?.code === inv.room) return g.setScreen('lobby');
   if (g.duel) await duelLeave();
@@ -317,7 +410,7 @@ export function dismissInvite(from: string) {
   const st = useFriends.getState();
   const inv = st.invites[from];
   if (!inv || !st.uid) return;
-  void tp().removePath(`invites/${st.uid}/${from}`).catch(() => {});
+  dropInvite(st.uid, from);
   useFriends.setState((s) => ({ dismissed: [...s.dismissed, `${from}:${inv.at}`] }));
 }
 
@@ -328,6 +421,20 @@ export function useFriendPresence(uids: string[]): Record<string, Presence | nul
   const [map, setMap] = useState<Record<string, Presence | null>>({});
   const key = [...uids].sort().join(',');
   useEffect(() => {
+    if (onCloudflare) {
+      if (!key) return;
+      let off = false;
+      const load = () =>
+        void serverCall<{ presence: Record<string, Presence> }>('GET', '/friends/presence')
+          .then((r) => !off && setMap(Object.fromEntries(key.split(',').map((u) => [u, r.presence[u] ?? null]))))
+          .catch(() => {});
+      load();
+      const id = setInterval(load, 20_000);
+      return () => {
+        off = true;
+        clearInterval(id);
+      };
+    }
     const tr = tp();
     const unsubs = uids.map((u) =>
       tr.watchPath(`presence/${u}`, (v) => {

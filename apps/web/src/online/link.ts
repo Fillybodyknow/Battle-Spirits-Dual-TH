@@ -140,7 +140,8 @@ export function openLink<In, Out>(path: string, query: string, h: LinkHandlers<I
     },
     send(m, later) {
       if (done) return false;
-      if (open && ws) return (ws.send(JSON.stringify(m)), true);
+      // กำลังปิดอยู่ (ยังไม่มี onclose) = ส่งแล้วหายเงียบ ๆ
+      if (open && ws?.readyState === 1) return (ws.send(JSON.stringify(m)), true);
       if (later) queue.push(m);
       return false;
     },

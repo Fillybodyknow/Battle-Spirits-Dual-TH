@@ -15,7 +15,7 @@ import { reportResult } from '../ranked/ranked';
 import { MatCracks, defeatScreenOrigin } from './DefeatCracks';
 import { AddFriendButton } from './Friends';
 import { recordCasual, saveReplay } from '../casualHistory';
-import { CASUAL_PREFIX, currentReplayData, exitReplay, rankedDeps, replaySeek, storedAvatar } from '../store';
+import { CASUAL_PREFIX, currentReplayData, exitReplay, onCloudflare, rankedDeps, replaySeek, storedAvatar } from '../store';
 import { DuelSummary } from './DuelSummary';
 import { t } from '../i18n';
 
@@ -158,7 +158,8 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
   // แรงก์: รายงานผู้ชนะ + นับ RP (ranked/ranked.ts · หน้าผลขึ้นซ้ำ = รายงานซ้ำไม่ได้ตามกฎ ข้ามเอง)
   const ranked = online && !online.spectator && online.setup?.round === 1 ? online.setup.ranked : undefined;
   useEffect(() => {
-    if (!ranked || !online) return;
+    // เซิร์ฟเวอร์ใหม่นับผลเอง (cfRanked ใน store)
+    if (!ranked || !online || onCloudflare) return;
     const winnerUid = online.uids?.[fx.winner];
     if (!winnerUid) return;
     const { decks, first } = online.setup!;

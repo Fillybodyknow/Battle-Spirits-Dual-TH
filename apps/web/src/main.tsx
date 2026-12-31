@@ -16,6 +16,7 @@ import { installGfx } from './gfx';
 import { installDragCleanup, installTouchDrag } from './components/DragGhost';
 import { installAccount, useAccount } from './account/account';
 import { installFriends } from './online/friends';
+import { SERVER_URL } from './online/server';
 import { checkGameData } from './gameData';
 import { installTranslateGuard } from './translateGuard';
 import { loadCardsEn } from './i18n/cards';
@@ -36,7 +37,7 @@ installFriends();
 {
   let done = false;
   const resume = () => {
-    if (done || !useAccount.getState().user) return;
+    if (done || SERVER_URL || !useAccount.getState().user) return;
     let pending = false;
     try {
       pending = (localStorage.getItem('bs-ranked-pending') ?? '[]') !== '[]';

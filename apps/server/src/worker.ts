@@ -5,47 +5,29 @@
  *   GET  /rooms/<code>     เข้าห้องเกมนี้ได้ไหม · /rooms/<code>/ws = WebSocket (ผู้เล่น = uid ของ session ตรงกับที่นั่ง · คนอื่น = ผู้ชมถ้าห้องเปิดให้ชม)
  *   GET  /duels            รายการห้องดวล · /duels/watch โต๊ะที่ชมได้ · /duels/<code>/watch ของห้องนี้
  *   POST /duels            สร้างห้องดวล · /duels/<code>/join เข้าห้อง · GET /duels/<code>/ws WebSocket ของห้อง
+ *   GET  /queue/<casual|ranked>/ws   หาคู่ (live.ts) · GET /match/current เกมที่เล่นค้างอยู่ · /ranked/* (ranked.ts)
+ *   /friends/* , /online , /live/ws  เพื่อน + สถานะออนไลน์ (friends.ts / live.ts)
  * ใช้ WebSocket Hibernation: ห้องที่เงียบไม่คิดค่าเวลา · state อยู่ใน storage เสมอ (ห้ามพึ่งตัวแปรในหน่วยความจำ)
  */
 import { cryptoRandom, GameRoom, RoomError, serverDb, type Out, type RoomData } from './room';
-import type { ClientMsg, DuelClientMsg, DuelServerMsg, RoomInit } from './protocol';
+import type { ClientMsg, DuelClientMsg, DuelServerMsg, RoomInit, ServerMsg } from './protocol';
 import { DuelLobby, type DuelData, type DuelResult, type Person } from './duel';
 import { dropLive, dropRoom, listRooms, listWatch, saveLive, saveRoom } from './rooms-db';
 import { handleAccount } from './account';
 import { currentUser, handleAuth, methods } from './auth';
-import { allowedOrigin, fail, isDev, json, readJson, withCors, type Env as BaseEnv } from './http';
+import { allowedOrigin, fail, isDev, json, readJson, withCors } from './http';
+import { ENGINE_VERSION } from './engine-version';
+import { handleFriends, onlineCount } from './friends';
+import { handleRanked, saveRanked } from './ranked';
+import { ongoingGame } from './live';
+import { personOf, quietly, randomCode, SocketRoom, stub, upgraded, type DoState, type DoStub, type Env, type Socket } from './sockets';
+import { CASUAL_FORMATS } from '../../web/src/cardEras';
+import { keySide } from '../../web/src/online/transport';
+
+export type { Env };
+export { MatchQueueObject, UserObject } from './live';
 import type { TableSeat } from '../../web/src/online/transport';
 
-interface DoStub {
-  fetch(req: Request): Promise<Response>;
-}
-export interface Env extends BaseEnv {
-  GAME_ROOM: DoNamespace;
-  DUEL_ROOM: DoNamespace;
-}
-interface DoNamespace {
-  idFromName(name: string): unknown;
-  get(id: unknown): DoStub;
-}
-const stub = (ns: DoNamespace, name: string): DoStub => ns.get(ns.idFromName(name));
-interface Socket {
-  send(data: string): void;
-  close(code?: number, reason?: string): void;
-  serializeAttachment(v: unknown): void;
-  deserializeAttachment(): unknown;
-}
-interface DoState {
-  storage: {
-    get<T>(key: string): Promise<T | undefined>;
-    put(key: string, value: unknown): Promise<void>;
-    deleteAll(): Promise<void>;
-    setAlarm(at: number): Promise<void>;
-  };
-  acceptWebSocket(ws: unknown): void;
-  getWebSockets(): Socket[];
-  setWebSocketAutoResponse?(pair: unknown): void;
-  blockConcurrencyWhile<T>(fn: () => Promise<T>): Promise<T>;
-}
 interface Attachment {
   uid: string;
   to: TableSeat | 'watch';
@@ -58,24 +40,8 @@ interface Attachment {
 /** ห้องเงียบเกินนี้ = ลบทิ้ง */
 const IDLE_MS = 12 * 3600_000;
 const MAX_WATCHERS = 10;
-const MAX_MESSAGE = 32_000;
 const CODE = /^[A-Za-z0-9-]{4,40}$/;
 const DUEL_CODE = /^[A-Z0-9]{5}$/;
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const randomCode = (): string => Array.from(crypto.getRandomValues(new Uint8Array(5)), (x) => ALPHABET[x % 32]!).join('');
-
-/** ปิง/ปอง: Cloudflare ตอบให้เองโดยไม่ปลุกห้อง (ไม่คิดค่าเวลา) */
-function autoPong(ctx: DoState): void {
-  const Pair = (globalThis as { WebSocketRequestResponsePair?: new (a: string, b: string) => unknown }).WebSocketRequestResponsePair;
-  if (Pair) ctx.setWebSocketAutoResponse?.(new Pair('ping', 'pong'));
-}
-
-async function personOf(env: Env, uid: string, level?: unknown): Promise<Person> {
-  const u = await env.DB.prepare('SELECT name, avatar FROM users WHERE id = ?').bind(uid).first<{ name: string | null; avatar: string | null }>();
-  const lv = typeof level === 'number' && Number.isInteger(level) && level > 0 && level < 1000 ? level : 0;
-  return { uid, name: u?.name || 'นักดวล', ...(u?.avatar ? { avatar: u.avatar } : {}), ...(lv ? { level: lv } : {}) };
-}
-
 /** API ทั้งหมด (แยกจาก export default ให้เทสต์ใส่ fetch จำลองได้) */
 export async function handle(req: Request, env: Env, http: typeof fetch = (u, o) => fetch(u, o), now = Date.now()): Promise<Response> {
   const url = new URL(req.url);
@@ -113,8 +79,30 @@ export async function handle(req: Request, env: Env, http: typeof fetch = (u, o)
     headers.delete('cookie');
     return to.fetch(new Request(req, { headers }));
   };
-  const m = /^\/rooms\/([^/]+?)(\/ws)?$/.exec(path);
-  if (m && CODE.test(m[1]!) && req.method === 'GET' && !!m[2] === socket) return forward(room(m[1]!));
+  const m = /^\/rooms\/([^/]+?)(\/ws|\/leave)?$/.exec(path);
+  if (m && CODE.test(m[1]!)) {
+    if (m[2] === '/leave' ? req.method === 'POST' : req.method === 'GET' && !!m[2] === socket) return forward(room(m[1]!));
+  }
+
+  const q = /^\/queue\/(casual|ranked)(\/ws)?$/.exec(path);
+  if (q && req.method === 'GET' && !!q[2] === socket) {
+    const format = q[1] === 'casual' ? (url.searchParams.get('format') ?? '') : '';
+    if (!CASUAL_FORMATS.some((f) => f.key === format)) return fail(400, 'BAD_DATA');
+    return socket ? forward(stub(env.MATCH_QUEUE, `${q[1]}/${format}/${ENGINE_VERSION}`)) : json({ ok: true });
+  }
+  if (path === '/match/current' && req.method === 'GET') return json({ game: await ongoingGame(env, uid), uid });
+  if (path.startsWith('/ranked/') && req.method === 'GET') return handleRanked(env.DB, url, uid, now);
+  if (path === '/online' && req.method === 'GET') return json({ n: await onlineCount(env.DB, now) });
+  if (path === '/live' || path === '/live/ws') return req.method !== 'GET' || (path === '/live/ws') !== socket ? fail(404, 'NOT_FOUND') : socket ? forward(stub(env.USER_LIVE, uid)) : json({ ok: true });
+  if (path === '/friends' || path.startsWith('/friends/'))
+    return handleFriends(env.DB, req, path, uid, now, {
+      roomOf: async (code, who) => {
+        if (!DUEL_CODE.test(code)) return null;
+        const res = await stub(env.DUEL_ROOM, code).fetch(new Request(`https://duel/member?uid=${encodeURIComponent(who)}`));
+        return res.ok ? ((await res.json()) as { name: string; team: boolean }) : null;
+      },
+      poke: (who) => quietly(stub(env.USER_LIVE, who).fetch(new Request('https://user/poke', { method: 'POST' }))),
+    });
 
   if (path === '/duels' && req.method === 'GET') return json({ rooms: await listRooms(env.DB, now) });
   if (path === '/duels/watch' && req.method === 'GET') return json({ games: await listWatch(env.DB, now) });
@@ -157,61 +145,12 @@ export default {
   },
 };
 
-/** ส่วนที่ห้องทุกแบบใช้ร่วมกัน: ส่งข้อความ / รายชื่อที่ต่ออยู่ */
-abstract class SocketRoom<A extends { uid: string }> {
-  constructor(
-    protected readonly ctx: DoState,
-    protected readonly env: Env,
-  ) {
-    autoPong(ctx);
-  }
-  protected sockets(except?: Socket): { ws: Socket; at: A }[] {
-    return this.ctx.getWebSockets().flatMap((ws) => {
-      const at = ws === except ? null : (ws.deserializeAttachment() as A | null);
-      return at ? [{ ws, at }] : [];
-    });
-  }
-  protected push(ws: Socket, msg: unknown): void {
-    try {
-      ws.send(typeof msg === 'string' ? msg : JSON.stringify(msg));
-    } catch {
-      // ปิดไปแล้ว: webSocketClose จัดการ
-    }
-  }
-  protected accept(at: A): { client: unknown; server: Socket } {
-    const { 0: client, 1: server } = new (globalThis as unknown as { WebSocketPair: new () => { 0: unknown; 1: Socket } }).WebSocketPair();
-    this.ctx.acceptWebSocket(server);
-    server.serializeAttachment(at);
-    return { client, server };
-  }
-  /** อ่านข้อความ JSON (ผิดรูปแบบ / ใหญ่เกิน = ตัดการเชื่อมต่อ) */
-  protected read<M>(ws: Socket, data: string | ArrayBuffer): M | null {
-    if (typeof data !== 'string' || data.length > MAX_MESSAGE) return (ws.close(1009, 'too big'), null);
-    try {
-      const m = JSON.parse(data) as M | null;
-      if (m && typeof m === 'object') return m;
-    } catch {
-      // ด้านล่าง
-    }
-    ws.close(1003, 'bad json');
-    return null;
-  }
-  abstract webSocketClose(ws: Socket): Promise<void>;
-  webSocketError(ws: Socket): Promise<void> {
-    return this.webSocketClose(ws);
-  }
-  /** ต้องปิดตอบเอง ไม่งั้นฝั่งผู้เล่นค้างรอจนหมดเวลา (ปิดไปแล้ว = เรียกซ้ำได้) */
-  protected bye(ws: Socket): void {
-    try {
-      ws.close(1000, 'bye');
-    } catch {
-      // ปิดไปแล้ว
-    }
-  }
-}
-const upgraded = (client: unknown): Response => new Response(null, { status: 101, webSocket: client } as ResponseInit);
-/** งานเสริมที่ล้มเหลวได้โดยไม่กระทบการเล่น (รายการห้อง / แจ้งห้องดวล) */
-const quietly = (p: Promise<unknown>): Promise<void> => p.then(() => {}, (e: unknown) => console.error(e));
+/** บันทึกผลแรงก์ไม่ได้: ลองใหม่กี่ครั้ง (ห่างขึ้นเรื่อย ๆ รวม ~3 ชม.) */
+const MAX_SAVE_TRIES = 11;
+const endReason = (d: RoomData): string => {
+  const e = [...d.state!.log].reverse().find((x) => x.type === 'gameOver');
+  return e?.type === 'gameOver' ? e.reason : '';
+};
 
 export class GameRoomObject extends SocketRoom<Attachment> {
   private room: GameRoom | null = null;
@@ -237,7 +176,14 @@ export class GameRoomObject extends SocketRoom<Attachment> {
       await this.save();
       return json({ ok: true });
     }
+    if (url.pathname === '/status') return json({ status: this.room?.data.status ?? null });
     const uid = req.headers.get('x-uid') ?? '';
+    if (req.method === 'POST') {
+      // ออกจากเกมตอนที่ WebSocket หลุดอยู่
+      const seat = this.room?.seatOf(uid);
+      if (seat) await this.run((room) => room.handle(seat, { t: 'leave' }, Date.now(), this.online()));
+      return json({ ok: true });
+    }
     const entry = await this.admit(uid);
     if ('error' in entry) return json({ error: entry.error }, entry.error === 'NO_ROOM' ? 404 : 403);
     if (req.headers.get('upgrade') !== 'websocket') return json({ ok: true, uid });
@@ -303,7 +249,7 @@ export class GameRoomObject extends SocketRoom<Attachment> {
     const room = this.room!;
     await this.ctx.storage.put('room', room.data);
     await this.ctx.storage.put('savedAt', Date.now());
-    await this.ctx.storage.setAlarm(Math.max(Date.now() + 50, room.nextDeadline() ?? Date.now() + IDLE_MS));
+    await this.ctx.storage.setAlarm(Math.max(Date.now() + 50, room.nextDeadline() ?? Date.now() + (room.data.unsaved === undefined ? IDLE_MS : 10_000 * 2 ** room.data.unsaved)));
   }
 
   /** ทำงานกับห้องหนึ่งครั้ง: เก็บก่อนส่ง (ถ้าเซิร์ฟเวอร์ล้มระหว่างนี้ ผู้เล่นจะไม่เห็นผลที่ไม่ได้ถูกบันทึก) แล้วบอกส่วนอื่นเมื่อเทิร์น/สถานะเปลี่ยน */
@@ -318,7 +264,28 @@ export class GameRoomObject extends SocketRoom<Attachment> {
     if (ended) {
       if (d.room) await quietly(stub(this.env.DUEL_ROOM, d.room).fetch(new Request(`https://duel/over?game=${encodeURIComponent(d.code)}`, { method: 'POST' })));
       if (d.watch) await quietly(dropLive(this.env.DB, d.code));
+      if (d.kind !== 'duel') await quietly(this.env.DB.prepare('DELETE FROM playing WHERE game = ?').bind(d.code).run());
+      if (d.unsaved !== undefined) await this.saveRank();
     } else if (d.state?.turn !== was.turn) await this.publishLive();
+  }
+
+  /** บันทึกผลแรงก์แล้วบอกทั้งสองคน · ฐานข้อมูลขัดข้อง = ลองใหม่ด้วย alarm (บันทึกซ้ำไม่ได้: ดู saveRanked) */
+  private async saveRank(): Promise<void> {
+    const d = this.room!.data;
+    try {
+      d.ranks = await saveRanked(
+        this.env.DB,
+        { game: d.code, season: d.season!, p1: d.seats.p1!.uid, p2: d.seats.p2!.uid, decks: { p1: d.start.decks.p1!, p2: d.start.decks.p2! }, win: d.state!.winner!, first: d.first!, turn: d.state!.turn, reason: endReason(d), engine: ENGINE_VERSION },
+        Date.now(),
+      );
+      delete d.unsaved;
+    } catch (e) {
+      console.error(e);
+      d.unsaved = (d.unsaved ?? 0) + 1;
+      if (d.unsaved >= MAX_SAVE_TRIES) delete d.unsaved;
+    }
+    await this.save();
+    if (d.ranks) for (const x of this.sockets()) if (x.at.to !== 'watch') this.push(x.ws, { t: 'ranked', rank: d.ranks[keySide(x.at.to)] } satisfies ServerMsg);
   }
 
   async webSocketMessage(ws: Socket, data: string | ArrayBuffer): Promise<void> {
@@ -344,6 +311,7 @@ export class GameRoomObject extends SocketRoom<Attachment> {
   async alarm(): Promise<void> {
     if (!this.room) return;
     const now = Date.now();
+    if (this.room.data.unsaved !== undefined) return this.saveRank();
     const saved = (await this.ctx.storage.get<number>('savedAt')) ?? 0;
     if (this.room.nextDeadline() === null) {
       if (now - saved >= IDLE_MS && this.sockets().length === 0) {
@@ -379,7 +347,7 @@ export class DuelRoomObject extends SocketRoom<{ uid: string }> {
     }
     const lobby = this.lobby;
     if (!lobby) return json({ error: 'NO_ROOM' }, 404);
-    if (url.pathname === '/member') return lobby.isMember(url.searchParams.get('uid') ?? '') ? json({ ok: true }) : json({ error: 'NOT_MEMBER' }, 403);
+    if (url.pathname === '/member') return lobby.isMember(url.searchParams.get('uid') ?? '') ? json({ name: lobby.data.room.meta.name, team: !!lobby.data.room.meta.team }) : json({ error: 'NOT_MEMBER' }, 403);
     if (url.pathname === '/over') {
       if (lobby.gameOver(url.searchParams.get('game') ?? '')) await this.changed(now);
       return json({ ok: true });

@@ -188,9 +188,15 @@ describe('ห้องเกมบนเซิร์ฟเวอร์', () => {
     expect(casual.data.status).toBe('void');
 
     const ranked = start({ kind: 'ranked' });
+    ranked.data.activeAt = { p1: T0, p2: T0 };
     const idle = ranked.data.state!.mulligan![0]!;
     ranked.tick(T0 + AFK_MS, ALL);
     expect(ranked.data.state!.winner).toBe(idle === 'p1' ? 'p2' : 'p1');
+
+    // ไม่เคยต่อเข้าห้องแรงก์เลย = ไม่นับผล
+    const absent = start({ kind: 'ranked' });
+    absent.tick(T0 + AFK_MS, ALL);
+    expect(absent.data.status).toBe('void');
 
     const live = start({ kind: 'casual' });
     live.handle(live.data.state!.mulligan![0]!, { t: 'active' }, T0 + 50_000, ALL);

@@ -7,6 +7,7 @@
  */
 import { create } from 'zustand';
 import { SERVER_TIME, type RoomSetup, type Transport } from '../online/transport';
+import { serverCall } from '../online/server';
 import type { DeckStat } from './deckStats';
 import { applyResult, carryOver, emptyRecord, majorOf, seasonKey, seasonOf, type RankRecord } from './rank';
 
@@ -104,6 +105,23 @@ export async function loadMyRank(d: RankedDeps): Promise<RankedPlayer | null> {
     return null;
   }
 }
+
+/** เซิร์ฟเวอร์ใหม่: บันทึกของเราในซีซันนี้ (RP คิดที่เซิร์ฟเวอร์ ไม่ต้องรายงานผลเอง) */
+export async function loadServerRank(): Promise<RankRecord | null> {
+  useRanked.setState({ loading: true, error: null });
+  try {
+    const r = await serverCall<{ season: number; uid: string; me: RankRecord }>('GET', '/ranked/me');
+    useRanked.setState({ season: seasonKey(r.season), uid: r.uid, me: { ...r.me, name: '' }, loading: false });
+    return r.me;
+  } catch (e) {
+    useRanked.setState({ loading: false, error: (e as Error).message });
+    return null;
+  }
+}
+/** เซิร์ฟเวอร์ใหม่: RP ของเราในซีซันเก่า (ไม่ได้เล่น = null) */
+export const serverSeasonPts = async (season: string): Promise<number | null> => (await serverCall<{ me: RankRecord | null }>('GET', `/ranked/me?season=${Number(season.slice(1))}`)).me?.pts ?? null;
+/** เซิร์ฟเวอร์ใหม่: 100 อันดับแรก */
+export const serverTop = async (season: string): Promise<LeaderRow[]> => (await serverCall<{ rows: LeaderRow[] }>('GET', `/ranked/top?season=${Number(season.slice(1))}`)).rows;
 
 const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => (b % 36).toString(36)).join('');
 

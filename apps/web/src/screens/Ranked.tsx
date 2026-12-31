@@ -10,8 +10,8 @@ import { AvatarImg } from '../components/AccountDialog';
 import { Icon } from '../components/Icon';
 import { RankMedal, RpBar, rankKeyName, rankName, winsToNext } from '../components/RankMedal';
 import { LOSS_BY_MAJOR, MAJORS, RANKS, rankIndex, rankOf, RP_STEP, seasonEnd, seasonKey, STREAK_BONUS, STREAK_FROM, WIN_BY_MAJOR } from '../ranked/rank';
-import { fetchTop, useRanked, type LeaderRow } from '../ranked/ranked';
-import { onlineTransport } from '../store';
+import { fetchTop, serverSeasonPts, serverTop, useRanked, type LeaderRow } from '../ranked/ranked';
+import { onCloudflare, onlineTransport } from '../store';
 import { sfx } from '../sfx';
 import { t } from '../i18n';
 
@@ -208,7 +208,7 @@ export function LeaderboardPage() {
     if (!key) return;
     setRows(null);
     setErr(null);
-    fetchTop(onlineTransport(), key)
+    (onCloudflare ? serverTop(key) : fetchTop(onlineTransport(), key))
       .then(setRows)
       .catch((e: Error) => setErr(e.message));
   }, [key]);
@@ -218,9 +218,8 @@ export function LeaderboardPage() {
     if (pick === cur) return setMyPts(me ? me.pts : null);
     let off = false;
     setMyPts(null);
-    void onlineTransport()
-      .readPath(`ranked/${key}/players/${myUid}`)
-      .then((v) => !off && setMyPts(v ? (v as { pts: number }).pts : null))
+    void (onCloudflare ? serverSeasonPts(key) : onlineTransport().readPath(`ranked/${key}/players/${myUid}`).then((v) => (v ? (v as { pts: number }).pts : null)))
+      .then((p) => !off && setMyPts(p))
       .catch(() => {});
     return () => {
       off = true;

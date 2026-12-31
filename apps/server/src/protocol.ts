@@ -3,6 +3,7 @@ import type { Action, GameEvent, GameState, PlayerId } from '@bs/engine';
 import type { ClockConfig, DuelRoom, TableSeat } from '../../web/src/online/transport';
 import type { ChatMsg } from '../../web/src/online/duelRoom';
 import type { ClockTally } from '../../web/src/online/clock';
+import type { RankRecord } from '../../web/src/ranked/rank';
 
 /** ผู้เล่นหนึ่งที่นั่งตอนสร้างห้อง */
 export interface SeatInit {
@@ -12,6 +13,8 @@ export interface SeatInit {
   deck: string;
   avatar?: string;
   level?: number;
+  /** แรงก์: RP ก่อนเกมนี้ */
+  pts?: number;
 }
 /** ข้อมูลที่นั่งที่ทุกคนเห็นได้ (ไม่มีรายการเด็ค) */
 export interface SeatInfo {
@@ -19,6 +22,8 @@ export interface SeatInfo {
   name: string;
   avatar?: string;
   level?: number;
+  /** แรงก์: RP ก่อนเกมนี้ */
+  pts?: number;
   /** ธีมสนามของเด็คที่ใช้ (ไม่บอกอย่างอื่นของเด็ค) */
   field?: string;
   /** แพลตฟอร์มของเครื่อง (platform.ts) */
@@ -41,6 +46,21 @@ export interface RoomInit {
   watch?: boolean;
   /** ห้องดวลที่สร้างเกมนี้ (สมาชิกห้องเข้าชมได้เสมอ · จบเกมแล้วบอกห้อง) */
   room?: string;
+  /** แรงก์: ซีซันของเกมนี้ */
+  season?: number;
+}
+/** ผลแรงก์ของเกมนี้ (RP ก่อน → หลัง) */
+export interface RankChange {
+  before: RankRecord;
+  after: RankRecord;
+}
+/** ข้อมูลเล่นซ้ำของเกมที่จบแล้ว (เด็ค = รายการการ์ดที่เซิร์ฟเวอร์สับไว้) */
+export interface ReplaySource {
+  seed: number;
+  date: number;
+  lists: { p1: string[]; p2: string[] };
+  first: PlayerId;
+  actions: Action[];
 }
 
 export type ClientMsg =
@@ -80,9 +100,15 @@ export type ServerMsg =
       state: GameState | null;
       log: GameEvent[];
       clock?: { config: ClockConfig; tally: ClockTally };
+      season?: number;
+      /** จบเกม Casual / Ranked แล้ว (เฉพาะผู้เล่น) */
+      replay?: ReplaySource;
+      rank?: RankChange;
     }
   /** ผลของ action หนึ่งครั้ง (รวมที่กดผ่านให้อัตโนมัติ) · log ใหม่ต่อท้ายจาก logFrom */
-  | { t: 'upd'; seq: number; choiceNo: number; status: RoomStatus; action: Action; state: GameState; events: GameEvent[]; log: GameEvent[]; logFrom: number; clock?: ClockTally; /** จบเกมแล้ว: เด็คของทุกคน */ decks?: Partial<Record<TableSeat, string>> }
+  | { t: 'upd'; seq: number; choiceNo: number; status: RoomStatus; action: Action; state: GameState; events: GameEvent[]; log: GameEvent[]; logFrom: number; clock?: ClockTally; /** จบเกมแล้ว: เด็คของทุกคน */ decks?: Partial<Record<TableSeat, string>>; replay?: ReplaySource }
+  /** นับผลแรงก์แล้ว */
+  | { t: 'ranked'; rank: RankChange }
   /** ที่นั่งนี้ยังอยู่หน้าจอ */
   | { t: 'alive'; seat: TableSeat; ms?: number }
   /** ชื่อผู้ชมตอนนี้ */
@@ -110,3 +136,14 @@ export type DuelServerMsg =
   | { t: 'chat'; list: ChatMsg[]; /** true = แทนที่ทั้งหมด */ all?: true }
   | { t: 'closed' }
   | { t: 'err'; code: string };
+
+// ---------------------------------------------------------------- คิวจับคู่ (queue.ts)
+
+export type QueueClientMsg = { t: 'join'; deck: string; engine: number; level?: number };
+export type QueueServerMsg = { t: 'found'; game: string; uid: string } | { t: 'err'; code: string };
+
+// ---------------------------------------------------------------- เพื่อน / สถานะ (friends.ts)
+
+export type LiveClientMsg = { t: 'state'; state: 'online' | 'room' | 'game' };
+/** รายการเพื่อน / คำขอ / คำชวนเปลี่ยน: โหลดใหม่ */
+export type LiveServerMsg = { t: 'friends' };

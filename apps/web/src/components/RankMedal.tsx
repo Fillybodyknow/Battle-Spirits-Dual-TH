@@ -2,8 +2,8 @@
 import { useEffect, useState } from 'react';
 import { RANK_MEDAL_IMG } from '../assets';
 import { applyResult, rankIndex, rankOf, RANKS, winRp } from '../ranked/rank';
-import { currentSeason, peekRankPts, useRanked } from '../ranked/ranked';
-import { firebaseOnline, onlineTransport, rankedDeps } from '../store';
+import { currentSeason, loadServerRank, peekRankPts, useRanked } from '../ranked/ranked';
+import { firebaseOnline, onCloudflare, onlineTransport, rankedDeps, useGame } from '../store';
 import { sfx } from '../sfx';
 import { t } from '../i18n';
 
@@ -22,7 +22,9 @@ export function useMyRankPts(): number | null {
   const me = useRanked((s) => s.me);
   const [pts, setPts] = useState<number | null>(null);
   useEffect(() => {
-    if (me || !firebaseOnline) return;
+    if (me) return;
+    if (onCloudflare) return void loadServerRank();
+    if (!firebaseOnline) return;
     let off = false;
     rankedDeps()
       .then((d) => peekRankPts(d.tp, currentSeason(d.now), d.uid))
@@ -38,8 +40,9 @@ export function useMyRankPts(): number | null {
 /** แต้มแรงก์ของผู้เล่นคนใดก็ได้ (เหรียญในฉากเปิดเกม: อ่านใหม่ทุกครั้ง ไม่ใช้ค่าที่จำไว้) · ยังไม่ได้ = null */
 export function useRankPts(uid: string | undefined, season: string | undefined): number | null {
   const [pts, setPts] = useState<number | null>(null);
+  const online = useGame((s) => s.online);
   useEffect(() => {
-    if (!uid || !season) return;
+    if (!uid || !season || onCloudflare) return;
     let off = false;
     peekRankPts(onlineTransport(), season, uid, true)
       .then((p) => !off && setPts(p))
@@ -48,6 +51,8 @@ export function useRankPts(uid: string | undefined, season: string | undefined):
       off = true;
     };
   }, [uid, season]);
+  // เซิร์ฟเวอร์ใหม่ส่ง RP ก่อนเกมมากับข้อมูลที่นั่ง
+  if (onCloudflare) return season && uid ? ((['p1', 'p2'] as const).flatMap((k) => (online?.uids?.[k] === uid ? [online.pts?.[k] ?? null] : []))[0] ?? null) : null;
   return pts;
 }
 

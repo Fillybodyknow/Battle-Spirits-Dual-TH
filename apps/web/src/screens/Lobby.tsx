@@ -32,8 +32,8 @@ import {
   duelStand,
   listRooms,
   sweepRooms,
-  firebaseOnline,
   onlineAvailable,
+  onCloudflare,
   onlineVia,
   playableDecks,
   deckPlayable,
@@ -48,7 +48,7 @@ import {
 } from '../store';
 import { RankedHero, RankedDetails, LeaderboardPage, RankedTile, BetaNotice } from './Ranked';
 import { RankMedal, useMyRankPts } from '../components/RankMedal';
-import { currentSeason, useRanked } from '../ranked/ranked';
+import { currentSeason, loadServerRank, useRanked } from '../ranked/ranked';
 import { CASUAL_FORMATS, ERA_NAMES, deckOverEra, formatOf, storeFormat, storedFormat } from '../eras';
 import { DeckBox, keyCards } from '../components/DeckBox';
 import { COLOR_LABEL } from '../format';
@@ -335,7 +335,7 @@ function DuelMenu({ onRoom, onTeam, onCasual, onRanked }: { onRoom: () => void; 
     <div className="relative z-10 grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] gap-10 px-16 py-6">
       <div className="flex min-h-0 flex-col gap-2">
         <h2 className="text-lg font-black text-white">Ranked Duel</h2>
-        {firebaseOnline ? (
+        {onlineAvailable ? (
           <RankedTile pts={rankPts} season={currentSeason(Date.now())} onClick={onRanked} className="h-[46%] min-h-60 shrink-0" />
         ) : (
           <DuelTile title="Ranked Duel" icon="rank" color="#38bdf8" status={t('เปิดเร็ว ๆ นี้')} className="h-[46%] min-h-60 shrink-0" big />
@@ -343,7 +343,7 @@ function DuelMenu({ onRoom, onTeam, onCasual, onRanked }: { onRoom: () => void; 
         <h2 className="mt-2 text-lg font-black text-white">Free Duel</h2>
         <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-4">
           <DuelTile title="Duel Room" icon="room" color="#38bdf8" status={t('ใช้งานได้')} onClick={onRoom} className="row-span-2" big />
-          <DuelTile title="Casual Match" tag={t('ใหม่')} icon="casual" color="#facc15" status={firebaseOnline ? t('จับคู่อัตโนมัติ · 1VS1') : t('เปิดเร็ว ๆ นี้')} onClick={firebaseOnline ? onCasual : undefined} />
+          <DuelTile title="Casual Match" tag={t('ใหม่')} icon="casual" color="#facc15" status={onlineAvailable ? t('จับคู่อัตโนมัติ · 1VS1') : t('เปิดเร็ว ๆ นี้')} onClick={onlineAvailable ? onCasual : undefined} />
           <DuelTile title="Team Battle" tag={t('ทดลอง')} icon="team" color="#c084fc" status={t('2VS2 · ใช้งานได้')} onClick={onTeam} />
         </div>
       </div>
@@ -377,6 +377,7 @@ function CasualPage({ deck, onHistory, onTop, ranked = false }: { deck: DeckId; 
   // แรงก์: โหลดบันทึกของซีซันนี้ + นับผลเกมที่ค้าง
   useEffect(() => {
     if (!ranked) return;
+    if (onCloudflare) return void loadServerRank();
     void rankedDeps().then(async (d) => {
       const { loadMyRank, resumePending } = await import('../ranked/ranked');
       await resumePending(d);
@@ -1306,7 +1307,7 @@ function RoomView({ deck, setDeck }: { deck: DeckId; setDeck: (id: DeckId) => vo
               setTimeout(() => setCopied(false), 1500);
             });
           })}
-          {firebaseOnline && menu('invite', t('ชวนเพื่อนเข้าห้อง'), () => setFriends(true))}
+          {onlineAvailable && menu('invite', t('ชวนเพื่อนเข้าห้อง'), () => setFriends(true))}
           {friends && <FriendsPanel onClose={() => setFriends(false)} />}
           {menu('exit', host ? t('ยุบห้อง') : t('ออกจากห้อง'), () => void askConfirm(host ? t('ยุบห้องนี้? (ทุกคนจะถูกพาออก)') : t('ออกจากห้อง?'), { confirm: host ? t('ยุบห้อง') : t('ออกจากห้อง'), danger: host }).then((ok) => { if (ok) void duelLeave(); }), true)}
           </div>

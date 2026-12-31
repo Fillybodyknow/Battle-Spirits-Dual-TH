@@ -20,14 +20,14 @@ import { clearPending, markEchoed, markSent, startLinkNet, startNet, useNet, typ
 import { SERVER_URL, ServerError, serverCall } from './online/server';
 import { openLink, type Link } from './online/link';
 import { asPlatform, detectPlatform } from './platform';
-import type { ClientMsg, DuelClientMsg, DuelServerMsg, SeatInfo, ServerMsg } from '../../server/src/protocol';
+import type { ClientMsg, DuelClientMsg, DuelServerMsg, QueueClientMsg, QueueServerMsg, RankChange, ReplaySource, SeatInfo, ServerMsg } from '../../server/src/protocol';
 import { createCardDatabase, DEFAULT_DECK_RULES, encodeDeck, expandDeck, loadAllCards, validateDeck } from '@bs/cards';
 import { HIDDEN_SETS, showHiddenSets } from './hiddenSets';
 import { deckChoices, deckInfo, deckToken, STARTER_DECKS, type DeckId } from './decks';
 import { rarityOf, type TextEffect } from '@bs/cards';
 import { ENGINE_VERSION, WIRE_VERSION, engineOf, showVersion } from './changelog';
-import { acceptMatch, createMatch, currentSeason, loadMyRank, opponentAccepted, reportLoss, type RankedDeps } from './ranked/ranked';
-import { rankIndex, sameMajor as sameRankTier } from './ranked/rank';
+import { acceptMatch, createMatch, currentSeason, loadMyRank, opponentAccepted, reportLoss, useRanked, type RankedDeps } from './ranked/ranked';
+import { rankIndex, sameMajor as sameRankTier, seasonKey } from './ranked/rank';
 import { avoidRepeats, noteOpponent, recentOpponents, type QueueMode } from './online/recentOpponents';
 import {
   activatableAbilities,
@@ -3918,6 +3918,8 @@ export interface OnlineState {
   uids?: Partial<Record<TableSeat, string>>;
   /** นาฬิกาจับเวลา: เวลาที่ใช้ไปตาม action ในห้อง (มีเมื่อ setup.clock) · online/clock.ts */
   clock?: ClockTally;
+  /** แรงก์บนเซิร์ฟเวอร์ใหม่: RP ก่อนเกมของแต่ละที่นั่ง (เหรียญในฉากเปิดเกม) */
+  pts?: Partial<Record<TableSeat, number>>;
   /** เซิร์ฟเวอร์ตัดสินว่าเกมนี้ไม่นับผล (คู่แข่งหลุด/ออกก่อนได้เล่น) */
   voided?: boolean;
 }
@@ -3975,6 +3977,13 @@ export const compatibleVersion = (v: string | undefined) => !v || engineOf(v) ==
 const SESSION = 'bs-online';
 const randomCode = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
 const clearSession = () => sessionStorage.removeItem(SESSION);
+const rememberMatch = (code: string) => {
+  try {
+    sessionStorage.setItem(SESSION, JSON.stringify({ code }));
+  } catch {
+    /* ที่เก็บปิดไว้: รีเฟรชแล้วกลับเข้าได้ทางหน้าหาคู่ */
+  }
+};
 
 let unsubRoom: (() => void) | null = null;
 let unsubActions: (() => void) | null = null;
@@ -4585,6 +4594,8 @@ function setChat(list: ChatMsg[]) {
 function cfEnter(code: string, uid: string, spectator: boolean) {
   stopSync();
   actedSides = new Set();
+  // รีเฟรชหน้า = กลับเข้าเกม Casual / Ranked เดิม (resumeSession)
+  if (code.startsWith(CASUAL_PREFIX)) rememberMatch(code);
   useGame.setState({
     online: { code, me: 'p1', uid, via: onlineVia, status: 'waiting', setup: null, applied: 0, opponentHere: true, names: {}, avatars: {}, ...(spectator ? { spectator } : {}) },
     error: null,
@@ -4612,7 +4623,8 @@ function cfEnter(code: string, uid: string, spectator: boolean) {
       if (!here()) return;
       stopSync();
       leftGames.add(code);
-      const back = useGame.getState().duel || spectator ? ('lobby' as const) : ('home' as const);
+      clearSession();
+      const back = useGame.getState().duel || spectator || code.startsWith(CASUAL_PREFIX) ? ('lobby' as const) : ('home' as const);
       const text = reason === 'NO_ROOM' ? i18n.t('การดวลนี้จบแล้ว') : cfReason(reason);
       useGame.setState({ online: null, screen: back, fx: [], error: text });
     },
@@ -4635,7 +4647,7 @@ function cfSeats(on: OnlineState, seats: Partial<Record<TableSeat, SeatInfo>>): 
   }
   useNet.setState({ peers });
   lastSeats = pick((s) => s.uid);
-  return { ...on, names: pick((s) => s.name), avatars: pick((s) => s.avatar), levels: pick((s) => s.level), uids: lastSeats };
+  return { ...on, names: pick((s) => s.name), avatars: pick((s) => s.avatar), levels: pick((s) => s.level), pts: pick((s) => s.pts), uids: lastSeats };
 }
 
 function cfGame(m: ServerMsg) {
@@ -4652,11 +4664,20 @@ function cfGame(m: ServerMsg) {
     return;
   }
   if (m.t === 'ok') return markEchoed(m.id);
+  if (m.t === 'ranked') return cfRanked(on, m.rank);
   if (m.id !== undefined) markEchoed(m.id);
   // STALE = กดซ้ำ/กดช้ากว่าที่เกมเดินไปแล้ว: ไม่ใช่ความผิดของผู้เล่น
   if (m.code === 'STALE') return;
   sfx('error');
   useGame.setState({ error: m.message });
+}
+
+/** ผลแรงก์ของเกมนี้: rank = เซิร์ฟเวอร์นับแล้ว · ไม่มี = จบเกมแล้วกำลังบันทึก */
+function cfRanked(on: OnlineState, rank?: RankChange) {
+  const winner = useGame.getState().state.winner;
+  if (rank) return useRanked.setState((s) => ({ me: s.me && { ...s.me, ...rank.after }, outcome: { match: on.code, status: 'done', won: rank.after.w > rank.before.w, before: rank.before, after: rank.after } }));
+  const { outcome } = useRanked.getState();
+  if (outcome?.match !== on.code) useRanked.setState({ outcome: { match: on.code, status: 'waiting', won: winner === on.me } });
 }
 
 /** สถานะทั้งหมด: ตอนเข้าห้อง / ต่อกลับมา / เริ่มรอบใหม่ / เลือกผู้เริ่มก่อนแล้ว */
@@ -4677,7 +4698,9 @@ function cfSnap(m: Extract<ServerMsg, { t: 'snap' }>) {
     ...(m.seats.p1b || m.seats.p2b ? { partnerDecks: { ...(m.seats.p1b ? { p1: deckOf('p1b') } : {}), ...(m.seats.p2b ? { p2: deckOf('p2b') } : {}) } } : {}),
     ...(m.first ? { first: m.first } : {}),
     ...(m.clock ? { clock: m.clock.config } : {}),
+    ...(m.season ? { ranked: { season: seasonKey(m.season), match: on.code } } : {}),
   };
+  if (m.replay) cfReplay = { ...m.replay, code: on.code };
   const intro = m.status === 'choosing' && introShown !== key;
   if (intro) introShown = key;
   // เริ่มเล่นต่อจากฉากเปิดที่กำลังแสดงอยู่: ฉากเล่นจนจบเอง
@@ -4708,6 +4731,7 @@ function cfSnap(m: Extract<ServerMsg, { t: 'snap' }>) {
     online: { ...on, setup, status: m.status === 'choosing' ? 'choosing' : 'playing', applied: m.seq, opponentHere: true, clock: m.clock?.tally, ...(m.status === 'void' ? { voided: true } : { voided: false }) },
     ...(first && g.screen !== 'lobby' ? { screen: 'game' as const } : {}),
   });
+  if (over && setup.ranked && m.you) cfRanked(on, m.rank);
 }
 /** เด็คที่เซิร์ฟเวอร์ยังไม่บอก (ของคนอื่นระหว่างเล่น): รู้แค่ธีมสนาม */
 const hiddenDeck = (s: SeatInfo | undefined): DeckId => encodeDeck('?', [], s?.field);
@@ -4741,6 +4765,8 @@ function cfUpdate(m: Extract<ServerMsg, { t: 'upd' }>) {
   if (!CHAIN_CONTINUES.has(a.type)) chainFloor = prev.log.length;
   g.present(prev, next, m.events, a);
   const decks = m.decks ? { p1: m.decks.p1 ?? g.decks.p1, p2: m.decks.p2 ?? g.decks.p2 } : null;
+  if (m.replay) cfReplay = { ...m.replay, code: on.code };
+  if (m.status === 'over' && on.setup.ranked && !on.spectator) cfRanked(on);
   useGame.setState({ online: { ...on, applied: m.seq, ...(m.clock ? { clock: m.clock } : {}), ...(decks ? { setup: { ...on.setup, decks } } : {}) }, ...(decks ? { decks } : {}) });
   if (draft.length) restoreDraft(draft);
 }
@@ -5018,6 +5044,8 @@ export interface ReplayData {
   actions: Action[];
   /** วันที่เริ่มเกม (RoomSetup.date) */
   date?: number;
+  /** เด็คที่สับแล้ว (เกมจากเซิร์ฟเวอร์ใหม่ · ใช้แทนรหัสเด็คตอนเล่นซ้ำ) */
+  lists?: { p1: string[]; p2: string[] };
   /** นาฬิกาของห้อง (Replay เก่าก่อนมีช่องนี้ = ใช้ CASUAL_CLOCK ถ้า action มี _t) */
   clock?: ClockConfig;
 }
@@ -5042,10 +5070,18 @@ export interface ReplayState {
 }
 /** action ของเกมออนไลน์ที่กำลังเล่น (จดใน applyBuffered) */
 let replayLog: { code: string; round: number; actions: Action[] } | null = null;
+/** ข้อมูลเล่นซ้ำที่เซิร์ฟเวอร์ใหม่ส่งมาตอนจบเกม */
+let cfReplay: (ReplaySource & { code: string }) | null = null;
 
 /** ข้อมูล Replay ของเกมออนไลน์ที่เพิ่งจบ (เรียกจากหน้าผลการดวล) */
 export function currentReplayData(): ReplayData | null {
   const on = useGame.getState().online;
+  if (onCloudflare) {
+    if (!on?.setup || on.spectator || cfReplay?.code !== on.code) return null;
+    const { code: _, ...src } = cfReplay;
+    const { decks: d, clock } = on.setup;
+    return { v: WIRE_VERSION, ...src, decks: { p1: d.p1, p2: d.p2 ?? d.p1 }, me: on.me, names: { p1: on.names.p1, p2: on.names.p2 }, ...(clock ? { clock } : {}) };
+  }
   if (!on?.setup?.first || on.spectator || !replayLog || replayLog.code !== on.code || replayLog.round !== on.setup.round) return null;
   const d = on.setup.decks;
   return {
@@ -5064,9 +5100,10 @@ export function currentReplayData(): ReplayData | null {
 /** Replay นี้ดูได้ไหม (engine เปลี่ยนเมื่อขึ้น MAJOR = เล่นซ้ำไม่ตรง) */
 export const replayPlayable = (d: ReplayData) => engineOf(d.v) === ENGINE_VERSION;
 
+const replayStart = (d: ReplayData): GameState => startGame(d.seed, d.decks, d.first, null, d.date, d.lists);
 /** สถานะหลังเล่น action ไป k ตัว (ไม่มีแอนิเมชัน) */
 function replayStateAt(d: ReplayData, k: number): GameState {
-  let st = startGame(d.seed, d.decks, d.first, null, d.date);
+  let st = replayStart(d);
   for (const a of d.actions.slice(0, k)) {
     const r = applyAction(st, a, db);
     if (r.ok) st = autoAdvance(r.state, r.events);
@@ -5082,7 +5119,7 @@ function replayTimes(d: ReplayData): { clock: ClockConfig; times: ReplayTime[] }
   if (!d.actions.some((a) => spentOf(a) > 0)) return null;
   const clock = d.clock ?? CASUAL_CLOCK;
   const times: ReplayTime[] = [];
-  let st = startGame(d.seed, d.decks, d.first, null, d.date);
+  let st = replayStart(d);
   let tally = newTally();
   for (const a of d.actions) {
     const before = { turn: st.turn, turnPlayer: st.turnPlayer };
@@ -5209,6 +5246,8 @@ export async function rankedDeps(): Promise<RankedDeps> {
 
 let casualTimer: ReturnType<typeof setInterval> | null = null;
 let casualUnsub: (() => void) | null = null;
+/** เซิร์ฟเวอร์ใหม่: สายที่ต่อกับคิว */
+let queueLink: Link<QueueClientMsg> | null = null;
 let casualBusy = false;
 /** เห็นว่าถูกจองไว้แต่ยังไม่มีห้องตั้งแต่เมื่อไร (ผู้จองหลุดกลางทาง = ปลดเอง) */
 let casualClaimedAt = 0;
@@ -5222,6 +5261,8 @@ function casualStopLocal() {
   casualTimer = null;
   casualUnsub?.();
   casualUnsub = null;
+  queueLink?.close();
+  queueLink = null;
   casualBusy = false;
   casualClaimedAt = 0;
   casualSeen.clear();
@@ -5229,13 +5270,14 @@ function casualStopLocal() {
 
 /** เริ่มหาคู่ดวลด้วยเด็คนี้ · ranked = คิวแรงก์ (Ranked Duel) */
 export async function casualStart(deck: DeckId, opts: { ranked?: boolean; format?: string } = {}): Promise<void> {
-  if (!firebaseOnline) return;
+  if (!onlineAvailable) return;
   const st = useGame.getState();
   if (st.casual || st.online || st.duel) return;
   if (!deckPlayable(deck)) {
     useGame.setState({ error: i18n.t('เด็คนี้ผิดกติกา (Banlist) ใช้ใน Casual Match ไม่ได้ · เปลี่ยนเด็คก่อน') });
     return;
   }
+  if (onCloudflare) return cfQueue(deck, opts);
   try {
     const uid = await transport.signIn();
     const avatar = storedAvatar();
@@ -5262,12 +5304,52 @@ export async function casualStart(deck: DeckId, opts: { ranked?: boolean; format
   }
 }
 
+/** หาคู่บนเซิร์ฟเวอร์ใหม่: ต่อสายค้างไว้ เซิร์ฟเวอร์จับคู่แล้วบอกรหัสห้องเกม */
+function cfQueue(deck: DeckId, { ranked, format }: { ranked?: boolean; format?: string }) {
+  casualStopLocal();
+  useGame.setState({ casual: { status: 'searching', since: Date.now(), deck, uid: '', ...(ranked ? { ranked: true } : format ? { format } : {}) }, error: null });
+  const stop = (error: string) => {
+    casualStopLocal();
+    useGame.setState({ casual: null, error });
+  };
+  const join = () => link.send({ t: 'join', deck: deckToken(deck), engine: ENGINE_VERSION, level: myLevel() });
+  const link: Link<QueueClientMsg> = openLink<QueueServerMsg, QueueClientMsg>(`/queue/${ranked ? 'ranked' : 'casual'}`, ranked ? '' : `?format=${format ?? ''}`, {
+    onState: (connected) => connected && join(),
+    onMessage: (m) => {
+      if (queueLink !== link) return;
+      if (m.t === 'found') {
+        casualStopLocal();
+        // เกมที่เคยกดออกไปแล้วแต่เซิร์ฟเวอร์ยังไม่รู้ = ไม่พากลับเข้าไป
+        if (leftGames.has(m.game)) return void cfLeaveLate(m.game).then(() => useGame.getState().casual?.status === 'searching' && cfQueue(deck, { ranked, format }));
+        useGame.setState({ casual: { ...useGame.getState().casual!, uid: m.uid, status: 'found' } });
+        cfEnter(m.game, m.uid, false);
+      } else if (m.code === 'TRY_AGAIN') setTimeout(() => queueLink === link && join(), 1500);
+      else if (m.code === 'OUTDATED') stop(i18n.t('เกมมีเวอร์ชันใหม่แล้ว · รีเฟรชหน้านี้เพื่ออัปเดตก่อนดวลออนไลน์'));
+      else stop(m.code === 'BAD_DECK' ? i18n.t('เด็คนี้ผิดกติกา (Banlist) ใช้ใน Casual Match ไม่ได้ · เปลี่ยนเด็คก่อน') : cfReason(m.code));
+    },
+    onEnd: (reason) => queueLink === link && stop(cfReason(reason)),
+  });
+  queueLink = link;
+}
+/** ออกจากเกม: บอกทาง HTTP เสมอ (รู้ผลว่าถึงเซิร์ฟเวอร์จริง · สายที่ขาดแบบเงียบ ๆ ส่งแล้วหาย) เน็ตหลุด = ลองซ้ำ */
+async function cfLeaveLate(code: string): Promise<void> {
+  for (const wait of [0, 2000, 5000, 15_000, 30_000]) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    try {
+      return void (await serverCall('POST', `/rooms/${code}/leave`));
+    } catch (e) {
+      // เซิร์ฟเวอร์ตอบแล้วว่าทำไม่ได้ (ไม่มีห้องแล้ว ฯลฯ) = ไม่ต้องลองอีก
+      if (e instanceof ServerError && e.status >= 400 && e.status < 500) return;
+    }
+  }
+}
+
 /** ยกเลิกการหาคู่ */
 export function casualCancel(): void {
   const c = useGame.getState().casual;
   casualStopLocal();
   useGame.setState({ casual: null });
-  if (!c) return;
+  if (!c || onCloudflare) return;
   void transport.removePath(casualQueuePath(c.uid, c)).catch(() => {});
   void transport.removePath(casualFoundPath(c.uid, c)).catch(() => {});
 }
@@ -5454,8 +5536,15 @@ if (typeof window !== 'undefined') setTimeout(() => void resumeDuel(), 0);
 /** รีเฟรชหน้า: กลับเข้าห้องเดิม (ถ้ายังนั่งที่เดิมอยู่) */
 async function resumeSession() {
   const raw = sessionStorage.getItem(SESSION);
-  // เซิร์ฟเวอร์ใหม่: กลับเข้าเกมผ่านห้องดวล (resumeDuel)
-  if (!raw || !firebaseOnline) return;
+  if (!raw) return;
+  // เซิร์ฟเวอร์ใหม่: เกม Casual / Ranked ที่ยังไม่จบ (เกมของห้องดวลกลับเข้าทาง resumeDuel)
+  if (onCloudflare) {
+    const cur = await serverCall<{ game: string | null; uid: string }>('GET', '/match/current').catch(() => null);
+    if (!cur?.game) return clearSession();
+    if (!useGame.getState().online) cfEnter(cur.game, cur.uid, false);
+    return;
+  }
+  if (!firebaseOnline) return;
   try {
     const { code, me, via, seat = 0 } = JSON.parse(raw) as { code: string; me: PlayerId; via: string; seat?: Seat };
     if (via !== transport.name) return;
@@ -5503,13 +5592,13 @@ export function setLocalPartners(p: Partial<DeckChoice> | null): void {
   localPartners = p;
 }
 
-function startGame(seed: number, decks: DeckChoice, firstPlayer?: PlayerId, partners: Partial<DeckChoice> | null = null, date?: number): GameState {
+function startGame(seed: number, decks: DeckChoice, firstPlayer?: PlayerId, partners: Partial<DeckChoice> | null = null, date?: number, lists?: { p1: string[]; p2: string[] }): GameState {
   return createGame({
     db,
     seed,
     // เด็คที่ไม่มีแล้ว (เช่น เด็คตัวอย่างเดิมจากห้องออนไลน์เก่า) ใช้ Starter Deck 01 แทน
     // เด็คที่จัดเอง/หาไม่เจอ: deckInfo จัดการให้ (หาไม่เจอ = Starter Deck 01)
-    decks: { p1: expandDeck(deckInfo(decks.p1).entries), p2: expandDeck(deckInfo(decks.p2).entries) },
+    decks: lists ?? { p1: expandDeck(deckInfo(decks.p1).entries), p2: expandDeck(deckInfo(decks.p2).entries) },
     // 1VS2: ระบุเด็คคนที่สองแค่ฝั่งเดียว = อีกฝั่งเล่นคนเดียว
     ...(partners
       ? { partnerDecks: Object.fromEntries((['p1', 'p2'] as const).filter((p) => partners[p]).map((p) => [p, expandDeck(deckInfo(partners[p]!).entries)])) }
@@ -5745,14 +5834,14 @@ export const useGame = create<Store>((set, get) => {
       const on = get().online;
       const duel = get().duel;
       if (onCloudflare && on && !on.spectator) {
-        gameLink?.send({ t: 'leave' });
+        void cfLeaveLate(on.code);
         duelLink?.send({ t: 'left', game: on.code }, true);
       }
       stopSync();
       clearSession();
       if (on) leftGames.add(on.code);
       if (onCloudflare) {
-        set({ online: null, casual: null, screen: duel || on?.spectator ? 'lobby' : 'home', localInProgress: false });
+        set({ online: null, casual: null, screen: duel || on?.spectator || on?.code.startsWith(CASUAL_PREFIX) ? 'lobby' : 'home', localInProgress: false });
         get().newGame();
         return;
       }

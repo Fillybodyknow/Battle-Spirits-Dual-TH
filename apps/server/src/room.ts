@@ -9,7 +9,7 @@ import { actorOf, applyAction, autoAdvance, createGame, knownAfter, opponentOf, 
 import { clockMin, CLOCK_GRACE_MS, newTally, tallyClock, type ClockTally } from '../../web/src/online/clock';
 import { keySeat, keySide, TEAM_SEATS, todayMMDD, type ClockConfig, type TableSeat } from '../../web/src/online/transport';
 import { ENGINE_VERSION } from './engine-version';
-import type { ClientMsg, RoomInit, RoomStatus, SeatInfo, SeatInit, ServerMsg } from './protocol';
+import type { ClientMsg, RankChange, ReplaySource, RoomInit, RoomStatus, SeatInfo, SeatInit, ServerMsg } from './protocol';
 
 /** เลือกเริ่มก่อน/หลัง: ฉากเปิด ~7 วิ + เลือก 10 วิ (เครื่องผู้เล่นส่งเองเมื่อหมดเวลา) + เผื่อเข้าห้อง/เน็ตช้า */
 export const CHOOSE_MS = 25_000;
@@ -31,6 +31,12 @@ export interface RoomData {
   noBanlist: boolean;
   /** ห้องดวลที่สร้างเกมนี้ */
   room?: string;
+  /** แรงก์: ซีซันของเกมนี้ */
+  season?: number;
+  /** แรงก์จบแล้วแต่ยังไม่ได้บันทึกผล (จำนวนครั้งที่ลองแล้ว) */
+  unsaved?: number;
+  /** ผลแรงก์ที่บันทึกแล้ว */
+  ranks?: Record<PlayerId, RankChange>;
   status: RoomStatus;
   round: number;
   /** ลำดับของการเปลี่ยนแปลงในรอบนี้ */
@@ -135,6 +141,7 @@ export class GameRoom {
         watch: init.kind === 'duel' && !!init.watch,
         noBanlist: init.kind === 'duel' && !!init.noBanlist,
         ...(init.room ? { room: init.room } : {}),
+        ...(init.kind === 'ranked' && init.season ? { season: init.season } : {}),
         round: 0,
         ...blankRound(),
       },
@@ -195,7 +202,7 @@ export class GameRoom {
         const s = this.data.seats[k]!;
         const field = decodeDeck(s.deck)?.field;
         const pf = online.get?.(k);
-        return [k, { uid: s.uid, name: s.name, ...(s.avatar ? { avatar: s.avatar } : {}), ...(s.level ? { level: s.level } : {}), ...(field ? { field } : {}), ...(pf ? { pf } : {}), online: online.has(k), ...(this.data.rematch[k] ? { rematch: true as const } : {}) }];
+        return [k, { uid: s.uid, name: s.name, ...(s.avatar ? { avatar: s.avatar } : {}), ...(s.level ? { level: s.level } : {}), ...(s.pts === undefined ? {} : { pts: s.pts }), ...(field ? { field } : {}), ...(pf ? { pf } : {}), online: online.has(k), ...(this.data.rematch[k] ? { rematch: true as const } : {}) }];
       }),
     );
   }
@@ -220,7 +227,17 @@ export class GameRoom {
       state: d.state && redactState(d.state, this.deps.db, asViewer(v), d.known[v]),
       log: d.state ? redactEvents(d.state.log, d.state, this.deps.db, asViewer(v), d.known[v]) : [],
       ...(d.clockConfig ? { clock: { config: d.clockConfig, tally: d.tally } } : {}),
+      ...(d.season ? { season: d.season } : {}),
+      ...(to !== 'watch' ? this.replay() : {}),
+      ...(to !== 'watch' && d.ranks ? { rank: d.ranks[keySide(to)] } : {}),
     };
+  }
+
+  /** ข้อมูลเล่นซ้ำ: เฉพาะเกม Casual / Ranked ที่จบแล้ว (มีลำดับเด็คของทั้งสองฝ่าย ห้ามส่งก่อนจบ) */
+  private replay(): { replay?: ReplaySource } {
+    const { kind, status, start, first, actions } = this.data;
+    if (kind === 'duel' || status !== 'over' || !first) return {};
+    return { replay: { seed: start.seed, date: start.date, lists: { p1: start.decks.p1!, p2: start.decks.p2! }, first, actions } };
   }
 
   /** รหัสเด็คที่คนนี้รู้ได้: ของตัวเอง · จบเกมแล้ว = ทุกคน (ประวัติ / หน้าผลการดวล) */
@@ -248,7 +265,12 @@ export class GameRoom {
         return d.status === 'playing' ? this.everyone({ t: 'alive', seat, ...(typeof msg.ms === 'number' && msg.ms >= 0 && msg.ms < 60_000 ? { ms: Math.round(msg.ms) } : {}) }) : [];
       case 'leave':
         // ออกจากเกมเอง: ยังไม่เริ่ม = ไม่นับผล · กำลังเล่น = ยอมแพ้ทันที (อีกฝ่ายไม่ต้องรอตัวจับหลุด)
-        if (d.status === 'choosing') return this.voidGame();
+        if (d.status === 'choosing') {
+          if (d.kind !== 'ranked') return this.voidGame();
+          // แรงก์: เห็นคู่แข่งแล้วหนีก่อนเริ่ม = แพ้
+          this.begin(d.coin, now);
+          return [...this.snapAll(online), ...this.apply({ type: 'concede', player: keySide(seat) }, now)];
+        }
         return d.status === 'playing' ? this.apply({ type: 'concede', player: keySide(seat) }, now) : [];
       case 'sync':
         return [{ to: seat, msg: this.snapshot(seat, online) }];
@@ -336,7 +358,10 @@ export class GameRoom {
     // ตอบแล้วถูกถามแบบเดิมอีกครั้ง = คำถามใหม่
     else if (action.type === 'choose') d.choiceNo += 1;
     d.waitSince = now;
-    if (next.winner) d.status = 'over';
+    if (next.winner) {
+      d.status = 'over';
+      if (d.kind === 'ranked') d.unsaved = 0;
+    }
     const logFrom = next.log.length >= prev.log.length ? prev.log.length : 0;
     const views = {} as Record<(typeof VIEWERS)[number], ServerMsg>;
     for (const v of VIEWERS) {
@@ -354,6 +379,7 @@ export class GameRoom {
         logFrom,
         ...(d.clockConfig ? { clock: d.tally } : {}),
         ...(d.status === 'over' ? { decks: this.shownDecks('watch') } : {}),
+        ...(v === 'watch' ? {} : this.replay()),
       };
     }
     return { ok: true, out: [...this.seatKeys().map((to) => ({ to, msg: views[keySide(to)] })), { to: 'watch', msg: views.watch }] };
@@ -397,7 +423,8 @@ export class GameRoom {
     const c = d.state.choice;
     if (now >= w.arrangeAt && now < Math.min(w.afkAt, w.clockAt) && c?.kind === 'arrange') return this.apply({ type: 'choose', player: c.player, pick: { order: c.cardIds } }, now);
     // หลุดก่อนได้เล่น: แรงก์ = คนที่รอชนะ · Casual / ห้องดวล = ไม่นับผล (เจ้าของโปรเจกต์กำหนด 2026-12-21)
-    if (d.kind !== 'ranked' && now < w.clockAt && !d.acted[w.player]) {
+    // แรงก์ที่ไม่เคยต่อเข้าห้องเลย (ยังไม่เห็นคู่แข่ง) = ไม่นับผลเหมือนกัน
+    if (now < w.clockAt && !d.acted[w.player] && (d.kind !== 'ranked' || d.activeAt[w.player] === undefined)) {
       return this.voidGame();
     }
     return this.apply({ type: 'concede', player: w.player, timeout: true }, now);

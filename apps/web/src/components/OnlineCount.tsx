@@ -1,10 +1,13 @@
 /**
  * "ออนไลน์ N คน" (หน้าแรก / หน้า DUEL): ดึงจาก /api/online (server/online.ts) เฉพาะตอนหน้านั้นเปิดอยู่ ทุก 2 นาที
+ * เซิร์ฟเวอร์ใหม่ = GET /online ของเซิร์ฟเวอร์เกม (ต้องล็อกอิน)
  * ยังไม่ได้ตั้งค่าเซิร์ฟเวอร์ / อ่านไม่ได้ / น้อยกว่า MIN_SHOWN = ไม่แสดง
  * dev server / ?online=local ไม่มี Pages Function = ใช้เลขจำลองใน localStorage `bs-online-dev`
  */
 import { useEffect, useState } from 'react';
 import { localAnnounce } from '../announce/client';
+import { serverCall } from '../online/server';
+import { onCloudflare } from '../store';
 import { t } from '../i18n';
 
 const POLL_MS = 2 * 60 * 1000;
@@ -18,6 +21,10 @@ async function refresh(): Promise<void> {
   if (Date.now() - at < 60_000) return;
   at = Date.now();
   try {
+    if (onCloudflare) {
+      count = (await serverCall<{ n: number }>('GET', '/online')).n;
+      return;
+    }
     if (localAnnounce) {
       count = Number(localStorage.getItem('bs-online-dev')) || null;
       return;
