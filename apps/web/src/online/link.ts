@@ -6,7 +6,9 @@
 import { SERVER_URL, ServerError, serverCall } from './server';
 
 const PING_MS = 10_000;
-const DEAD_MS = 8_000;
+const DEAD_MS = 5_000;
+/** หลังเครือข่ายเปลี่ยน (Wi-Fi ↔ เน็ตมือถือ) สายเดิมมักตายเงียบ ๆ = รอคำตอบสั้นกว่าปกติ */
+const CHECK_MS = 2_500;
 const RETRY_MS = [300, 1000, 2000, 4000, 8000];
 /** เซิร์ฟเวอร์ปิดเพราะบัญชีเดียวกันต่อเข้ามาใหม่จากที่อื่น */
 const REPLACED = 4001;
@@ -40,6 +42,7 @@ export function openLink<In, Out>(path: string, query: string, h: LinkHandlers<I
   let tries = 0;
   let retry: ReturnType<typeof setTimeout> | null = null;
   let pingAt: number | null = null;
+  let deadMs = DEAD_MS;
   let samples: number[] = [];
   const queue: Out[] = [];
 
@@ -59,6 +62,7 @@ export function openLink<In, Out>(path: string, query: string, h: LinkHandlers<I
     ws = null;
     open = false;
     pingAt = null;
+    deadMs = DEAD_MS;
     if (done) return;
     if (was) h.onState?.(false);
     if (code === REPLACED) return end('REPLACED');
@@ -91,6 +95,7 @@ export function openLink<In, Out>(path: string, query: string, h: LinkHandlers<I
         if (pingAt === null) return;
         samples = [...samples, Date.now() - pingAt].slice(-3);
         pingAt = null;
+        deadMs = DEAD_MS;
         h.onPing?.({ ms: [...samples].sort((a, b) => a - b)[samples.length >> 1]!, pending: null });
         return;
       }
@@ -105,24 +110,49 @@ export function openLink<In, Out>(path: string, query: string, h: LinkHandlers<I
     s.send('ping');
     h.onPing?.({ ms: null, pending: pingAt });
   };
+  /** ทิ้งสายนี้โดยไม่รอเบราว์เซอร์ยืนยันว่าปิดแล้ว (เน็ตหาย = รอนานเป็นนาที) */
+  const drop = () => {
+    const s = ws;
+    if (!s) return;
+    s.close();
+    down(s, 0);
+  };
   const watch = setInterval(() => {
-    if (ws && open && pingAt !== null && Date.now() - pingAt > DEAD_MS) {
-      const s = ws;
-      s.close();
-      down(s, 0);
-    }
-  }, 1000);
+    if (ws && open && pingAt !== null && Date.now() - pingAt > deadMs) drop();
+  }, 500);
   const timer = setInterval(ping, PING_MS);
+  const check = () => {
+    ping();
+    deadMs = CHECK_MS;
+  };
+  /** เครื่องบอกว่าไม่มีเน็ตแล้ว (โหมดเครื่องบิน / Wi-Fi หลุด): บอกผู้เล่นทันที ไม่ต้องรอปิงเงียบ */
+  const offline = () => {
+    if (open) drop();
+  };
   /** เน็ตกลับมา / กลับมาที่แท็บ: ไม่ต้องรอรอบต่อใหม่ · ยังต่ออยู่ = เช็กทันทีว่าสายยังไม่ตาย */
   const wake = () => {
     if (document.visibilityState !== 'visible') return;
-    if (ws) return ping();
+    if (ws && open) return check();
+    // ค้างระหว่างต่อด้วยเครือข่ายเดิม = เริ่มใหม่ · ws = null ก่อนปิด: down() ของสายเก่าไม่ต้องทำอะไร
+    const old = ws;
+    ws = null;
+    old?.close();
     if (retry) clearTimeout(retry);
     retry = null;
     tries = 0;
     connect();
   };
+  // Android บอกชนิดเครือข่าย: เปลี่ยน = เช็กสาย (ค่าอื่นของ connection เปลี่ยนบ่อย ไม่เกี่ยว)
+  const conn = (navigator as { connection?: EventTarget & { type?: string } }).connection;
+  let kind = conn?.type;
+  const moved = () => {
+    if (conn?.type === kind) return;
+    kind = conn?.type;
+    if (kind !== 'none') wake();
+  };
   window.addEventListener('online', wake);
+  window.addEventListener('offline', offline);
+  conn?.addEventListener?.('change', moved);
   document.addEventListener('visibilitychange', wake);
   const stop = () => {
     done = true;
@@ -130,6 +160,8 @@ export function openLink<In, Out>(path: string, query: string, h: LinkHandlers<I
     clearInterval(timer);
     if (retry) clearTimeout(retry);
     window.removeEventListener('online', wake);
+    window.removeEventListener('offline', offline);
+    conn?.removeEventListener?.('change', moved);
     document.removeEventListener('visibilitychange', wake);
   };
 

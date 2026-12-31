@@ -95,12 +95,15 @@ cd apps/server && npx wrangler@4 d1 migrations apply DB --local --env local --pe
 LOAD=38 LOAD_ID=a LOAD_SECS=60 LOAD_THINK=800 SERVER_URL=http://127.0.0.1:8791 npx vitest run --root <โปรเจกต์> apps/server/test/load.test.ts --silent=false --reporter=verbose --pool=threads
 ```
 
-### เว็บทดสอบ (เตรียมไฟล์แล้ว 2027-01-01 · ยังไม่ได้ขึ้น)
+### เว็บทดสอบ (ขึ้นแล้ว 2027-01-01 · ล็อกอินจริงได้)
 
 - ที่อยู่: https://test.battle-eternal-duel.app (หน้าเว็บ) + https://api-test.battle-eternal-duel.app (เซิร์ฟเวอร์) = Worker ตัวเดียว `battle-eternal-duel-test` + D1 ของตัวเอง (`[env.test]` ใน `apps/server/wrangler.toml`) · ไม่เกี่ยวกับเว็บจริง
 - ขึ้น/อัปเดต = `git push origin Dev:test-site` (เฉพาะเมื่อเจ้าของโปรเจกต์สั่ง) → `.github/workflows/deploy-test.yml` → `scripts/deploy-test-server.mjs` (สร้าง D1 ครั้งแรก + ปรับตารางให้เอง · `--dry` = ตรวจอย่างเดียว)
 - ลองในเครื่องแล้วด้วย build จริง: เปิดเว็บ → ล็อกอินจำลอง → ตั้งชื่อ/รูป → Casual จับคู่เข้าเกม · ไม่มีการเรียก Firebase
 - เจ้าของโปรเจกต์ต้องทำ: (1) GitHub → Settings → Environments → github-pages → อนุญาต branch `test-site` (ก่อน push) (2) หลังขึ้นครั้งแรก ใส่ Secret 4 ตัว `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` ใน Worker (3) เพิ่ม redirect `https://api-test.battle-eternal-duel.app/auth/callback/google` และ `…/discord`
+- เจอตอนเจ้าของโปรเจกต์ลองจริง (คอม + มือถือ): มือถือสายขาดแล้วขึ้นว่า "คู่แข่งหลุด" แทน + ป้ายกราฟิกทับป้าย "ขาดการเชื่อมต่อ" + รู้ตัวช้า → แก้ใน `online/link.ts` (รู้ตัวทันทีเมื่อเครื่องบอกว่าไม่มีเน็ต · สายเงียบ ≤ 16 วิ · เปลี่ยนเครือข่าย = เช็กสายใน 2.5 วิ), `AfkWatch.tsx`, เทสต์ `link.test.ts`
+- **วัดจริงครั้งแรก 2027-01-01** (GameRoomObject · ~3 เกมสั้น · 222 ข้อความเข้า): Billable duration 0.36 GB-s = ห้องหลับจริง (ไม่หลับจะเป็นหลายสิบ GB-s) → ~0.4 GB-s ต่อเกม 250 ข้อความ · เขียน 231 แถว (~1 ต่อการกด) · CPU p50 2.2 / p90 5.1 / p99 234 ms (p99 น่าจะเป็นการสร้างฐานข้อมูลการ์ดตอนเริ่ม · ดูสัดส่วนอีกครั้งเมื่อมีคนเล่นมากขึ้น) · หน่วยความจำสูงสุด 56 MB · error 2 (client disconnected 1 = โหมดเครื่องบิน · อีก 1 ไม่ระบุ · ไม่มี exception)
+- ก่อนเปิดจริง: สร้างที่อยู่ `api.` ให้พร้อมก่อนปล่อยหน้าเว็บ และห้ามเรียกก่อนสร้างเสร็จ (เราเตอร์จำว่า "ไม่มีที่อยู่นี้" ~30 นาที)
 - ยังไม่มีบนเว็บทดสอบ: ประกาศ / แจ้งปัญหา / ใบขอบคุณ (`/api/*` อยู่บน Pages ของเว็บจริง)
 
 ### คำสั่ง

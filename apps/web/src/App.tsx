@@ -364,7 +364,7 @@ function GfxNotice() {
   }, [autoJustLowered, dismissNotice]);
   if (!autoJustLowered) return null;
   return (
-    <div className="fixed top-14 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-3 rounded-xl border border-sky-300/50 bg-slate-950/95 py-2 pr-2 pl-4 text-sm shadow-xl">
+    <div className="fixed top-36 left-1/2 z-[58] flex -translate-x-1/2 items-center gap-3 rounded-xl border border-sky-300/50 bg-slate-950/95 py-2 pr-2 pl-4 text-sm shadow-xl">
       <span className="text-slate-200">
         {t('เครื่องนี้แสดงภาพไม่ทัน: ปรับคุณภาพกราฟิกเป็น')} <b className="text-sky-200">{t('ต่ำ')}</b> {t('ให้อัตโนมัติ (เปลี่ยนได้ในตั้งค่า → กราฟิก)')}
       </span>

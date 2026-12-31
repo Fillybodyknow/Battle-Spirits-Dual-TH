@@ -10,7 +10,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { actorOf, opponentOf } from '@bs/engine';
-import { actedInRound, autoArrangeOpponent, forfeitNoShow, forfeitOpponent, isFxBlocking, pregameTimeout, PREGAME_CHOOSE_MS, PREGAME_GRACE_MS, useGame } from '../store';
+import { onCloudflare, actedInRound, autoArrangeOpponent, forfeitNoShow, forfeitOpponent, isFxBlocking, pregameTimeout, PREGAME_CHOOSE_MS, PREGAME_GRACE_MS, useGame } from '../store';
 import { useNow } from './NetStatus';
 import { useNet, watchInput } from '../online/net';
 import { TimeWarning, useMyClockLeft } from './MatchClock';
@@ -77,7 +77,11 @@ export function AfkWatch() {
   // คู่แข่งแตะหน้าจออยู่ (จัดคอร์/คิด) = ยังไม่นับว่าหลุด · เราเอง = เวลาที่แตะล่าสุดในเครื่อง
   const oppActive = useNet((s) => s.peers[seatKey(opp, 0)]?.activeAt ?? 0);
   const myActive = useLocalActivity(playing);
-  const elapsed = now - Math.max(since.current.at, actor === opp ? oppActive : myActive);
+  // เราหลุดเอง (เซิร์ฟเวอร์ใหม่ตัดสินคนหลุด): ไม่รู้ว่าคู่แข่งทำอะไรอยู่ ห้ามขึ้นว่าเขาหลุด · NetWarning บอกว่าเราหลุดแทน · ต่อติดแล้วค่อยเริ่มนับใหม่
+  const cut = useNet((s) => onCloudflare && !s.connected);
+  const back = useRef(0);
+  if (cut) back.current = now;
+  const elapsed = now - Math.max(back.current, since.current.at, actor === opp ? oppActive : myActive);
   const waitOpp = playing && actor === opp;
   const waitMe = playing && actor === me;
   // ค้างหน้าต่างเรียงลำดับ: นับจากตอนเริ่มรอ ไม่สนการแตะจอ
@@ -140,7 +144,7 @@ export function AfkWatch() {
     if (clockSec !== null) return <TimeWarning key="clock" sec={clockSec} of={CLOCK_WARN_MS / 1000} title={t('เวลาของคุณใกล้หมด')} text={t('นับทุกครั้งที่เกมรอคุณ · กดแล้วไม่เริ่มนับใหม่ · หมดเวลา = แพ้')} />;
     return null;
   }
-  if (elapsed < AFK_MS || !waitOpp) return null;
+  if (elapsed < AFK_MS || !waitOpp || cut) return null;
   const ranked = online!.setup?.round === 1 && !!online!.setup.ranked;
   const text = actedInRound(opp) || ranked
       ? t('{name} ไม่ตอบสนอง (ถือว่าหลุดการเชื่อมต่อ) · ชนะอัตโนมัติใน {sec} วิ', { name: oppName, sec: left })
