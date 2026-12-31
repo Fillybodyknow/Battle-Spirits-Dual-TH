@@ -219,16 +219,16 @@ describe('ห้องเกมบนเซิร์ฟเวอร์', () => {
     room.handle('p1', { t: 'rematch' }, T0, ALL);
     expect(room.data.round).toBe(1);
     const out = room.handle('p2', { t: 'rematch' }, T0, ALL);
-    expect(room.data).toMatchObject({ round: 2, status: 'choosing', state: null });
+    expect(room.data).toMatchObject({ round: 2, status: 'choosing', first: null });
     expect(msgs(out, 'watch', 'snap')).toHaveLength(1);
   });
 
-  it('snapshot ไม่มีรายการเด็ค / uid / seed', () => {
+  it('snapshot ไม่มีรายการเด็คของคนอื่น / seed', () => {
     const room = start();
     const m = room.snapshot('p1', ALL) as Extract<ServerMsg, { t: 'snap' }>;
     const text = JSON.stringify(m);
     expect(text).not.toContain('"deck":"');
-    expect(text).not.toContain('uid');
+    expect(m.decks.p2).toBeUndefined();
     expect(text).not.toContain(String(room.data.start.seed));
   });
 });

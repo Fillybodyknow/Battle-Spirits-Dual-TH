@@ -122,7 +122,7 @@ describe.skipIf(!URL_)('เซิร์ฟเวอร์จริงในเ�
     const c = code();
     await create({ code: c });
     const a = await new Client(c, 'a', false).open();
-    await until(() => a.status === 'playing', 20_000);
+    await until(() => a.status === 'playing', 30_000);
     a.ws.close();
-  }, 25_000);
+  }, 35_000);
 });

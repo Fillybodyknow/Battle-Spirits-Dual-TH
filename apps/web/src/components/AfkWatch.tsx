@@ -107,11 +107,10 @@ export function AfkWatch() {
   // มี action ใหม่ (คู่แข่งกลับมา) / เกมใหม่ = ล้างสถานะไม่นับผล
   useEffect(() => setVoided(false), [key]);
 
-  if (!playing) return null;
+  const oppName = online?.names[opp] ?? t('คู่แข่ง');
+  if (!playing && !(player && online!.voided)) return null;
   const left = Math.max(0, Math.ceil((FORFEIT_MS - elapsed) / 1000));
-  const oppName = online!.names[opp] ?? t('คู่แข่ง');
-
-  if (voided && waitOpp)
+  if ((voided && waitOpp) || online!.voided)
     return (
       <div className="fixed top-1/2 left-1/2 z-[70] flex w-[420px] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-3 rounded-2xl border border-amber-300/60 bg-slate-950/95 p-5 text-center shadow-2xl">
         <div className="text-lg font-black text-amber-200">{t('{name} หลุดการเชื่อมต่อก่อนได้เล่น', { name: oppName })}</div>

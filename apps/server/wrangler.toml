@@ -18,10 +18,13 @@ migrations_dir = "migrations"
 [[durable_objects.bindings]]
 name = "GAME_ROOM"
 class_name = "GameRoomObject"
+[[durable_objects.bindings]]
+name = "DUEL_ROOM"
+class_name = "DuelRoomObject"
 
 [[migrations]]
 tag = "v1"
-new_sqlite_classes = ["GameRoomObject"]
+new_sqlite_classes = ["GameRoomObject", "DuelRoomObject"]
 
 # ทดสอบในเครื่อง: npm run dev -w @bs/server (หน้าเว็บ dev ส่งต่อ /srv มาที่นี่ · vite.config.ts)
 [env.local]
@@ -38,6 +41,12 @@ migrations_dir = "migrations"
 [[env.local.durable_objects.bindings]]
 name = "GAME_ROOM"
 class_name = "GameRoomObject"
+[[env.local.durable_objects.bindings]]
+name = "DUEL_ROOM"
+class_name = "DuelRoomObject"
 [[env.local.migrations]]
 tag = "v1"
 new_sqlite_classes = ["GameRoomObject"]
+[[env.local.migrations]]
+tag = "v2"
+new_sqlite_classes = ["DuelRoomObject"]

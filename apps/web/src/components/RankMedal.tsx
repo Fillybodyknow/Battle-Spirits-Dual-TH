@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { RANK_MEDAL_IMG } from '../assets';
 import { applyResult, rankIndex, rankOf, RANKS, winRp } from '../ranked/rank';
 import { currentSeason, peekRankPts, useRanked } from '../ranked/ranked';
-import { onlineAvailable, onlineTransport, rankedDeps } from '../store';
+import { firebaseOnline, onlineTransport, rankedDeps } from '../store';
 import { sfx } from '../sfx';
 import { t } from '../i18n';
 
@@ -22,7 +22,7 @@ export function useMyRankPts(): number | null {
   const me = useRanked((s) => s.me);
   const [pts, setPts] = useState<number | null>(null);
   useEffect(() => {
-    if (me || !onlineAvailable) return;
+    if (me || !firebaseOnline) return;
     let off = false;
     rankedDeps()
       .then((d) => peekRankPts(d.tp, currentSeason(d.now), d.uid))

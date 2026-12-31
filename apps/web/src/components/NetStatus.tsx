@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import type { PlayerId } from '@bs/engine';
 import { pingLevel, shownRtt, STALE_MS, useNet } from '../online/net';
 import { seatKey, type TableSeat } from '../online/transport';
-import { useGame } from '../store';
+import { onCloudflare, useGame } from '../store';
 import { t } from '../i18n';
 import { detectPlatform, PLATFORM_LABEL, platformKind, type Platform } from '../platform';
 import iconDesktop from '../../../../assets/images/app/icons/platform-desktop.webp';
@@ -59,7 +59,7 @@ function useSeatPing(key: TableSeat | null): { ms: number | null; level: 0 | 1 |
   if (!p) return null;
   const stale = p.gone || now - p.seenAt > STALE_MS;
   const level = pingLevel(p.ms, !stale);
-  return { ms: p.ms, level, label: p.gone ? t('หลุด') : stale ? t('ไม่ตอบสนอง') : `${p.ms} ms`, pf: p.pf };
+  return { ms: p.ms, level, label: p.gone ? t('หลุด') : stale ? t('ไม่ตอบสนอง') : p.ms === null ? t('ออนไลน์') : `${p.ms} ms`, pf: p.pf };
 }
 
 /** ป้ายปิงเล็ก ๆ ข้างชื่อผู้เล่น */
@@ -112,7 +112,7 @@ export function NetWarning() {
   );
   if (!net.connected) {
     tone = 'red';
-    text = t('ขาดการเชื่อมต่อกับเซิร์ฟเวอร์ · กำลังเชื่อมต่อใหม่… (สิ่งที่กดระหว่างนี้จะส่งเมื่อต่อติด)');
+    text = onCloudflare ? t('ขาดการเชื่อมต่อกับเซิร์ฟเวอร์ · กำลังเชื่อมต่อใหม่…') : t('ขาดการเชื่อมต่อกับเซิร์ฟเวอร์ · กำลังเชื่อมต่อใหม่… (สิ่งที่กดระหว่างนี้จะส่งเมื่อต่อติด)');
   } else if (waited > 2500) {
     tone = 'amber';
     text = t('เน็ตช้า · รอเซิร์ฟเวอร์ตอบกลับ {sec} วิ (ไม่ต้องกดซ้ำ)', { sec: (waited / 1000).toFixed(1) });

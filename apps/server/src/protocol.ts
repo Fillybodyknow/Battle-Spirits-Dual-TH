@@ -1,6 +1,7 @@
 /** ข้อความระหว่างหน้าเว็บกับเซิร์ฟเวอร์ห้องเกม (WebSocket · JSON) */
 import type { Action, GameEvent, GameState, PlayerId } from '@bs/engine';
-import type { ClockConfig, TableSeat } from '../../web/src/online/transport';
+import type { ClockConfig, DuelRoom, TableSeat } from '../../web/src/online/transport';
+import type { ChatMsg } from '../../web/src/online/duelRoom';
 import type { ClockTally } from '../../web/src/online/clock';
 
 /** ผู้เล่นหนึ่งที่นั่งตอนสร้างห้อง */
@@ -14,9 +15,14 @@ export interface SeatInit {
 }
 /** ข้อมูลที่นั่งที่ทุกคนเห็นได้ (ไม่มีรายการเด็ค) */
 export interface SeatInfo {
+  uid: string;
   name: string;
   avatar?: string;
   level?: number;
+  /** ธีมสนามของเด็คที่ใช้ (ไม่บอกอย่างอื่นของเด็ค) */
+  field?: string;
+  /** แพลตฟอร์มของเครื่อง (platform.ts) */
+  pf?: string;
   /** ต่ออยู่ตอนนี้ */
   online: boolean;
   /** ขอเล่นอีกรอบแล้ว */
@@ -33,6 +39,8 @@ export interface RoomInit {
   noBanlist?: boolean;
   /** ให้คนนอกเข้าชม */
   watch?: boolean;
+  /** ห้องดวลที่สร้างเกมนี้ (สมาชิกห้องเข้าชมได้เสมอ · จบเกมแล้วบอกห้อง) */
+  room?: string;
 }
 
 export type ClientMsg =
@@ -40,11 +48,13 @@ export type ClientMsg =
   | { t: 'act'; id: number; actions: Action[]; spent?: number; choiceNo?: number }
   /** ผู้ชนะการเสี่ยงเลือกผู้เริ่มก่อน */
   | { t: 'first'; first: PlayerId }
-  /** ยังอยู่หน้าจอ (แตะ/ขยับเมาส์) */
-  | { t: 'active' }
+  /** ยังอยู่หน้าจอ (แตะ/ขยับเมาส์) · ms = ปิงของเรา */
+  | { t: 'active'; ms?: number }
   /** เวลาของเราหมด */
   | { t: 'timeout' }
   | { t: 'rematch' }
+  /** ออกจากเกม (กำลังเล่น = ยอมแพ้) */
+  | { t: 'leave' }
   /** ขอสถานะทั้งหมดใหม่ */
   | { t: 'sync' };
 
@@ -62,14 +72,41 @@ export type ServerMsg =
       /** ผู้ชนะการเสี่ยง */
       coin: PlayerId;
       first: PlayerId | null;
+      /** เลขกติกาของเซิร์ฟเวอร์ (หน้าเว็บคนละเลข = ต้องอัปเดต) */
+      engine: number;
+      /** ที่นั่งที่เคยทำ action แล้วในรอบนี้ */
+      acted: TableSeat[];
+      decks: Partial<Record<TableSeat, string>>;
       state: GameState | null;
       log: GameEvent[];
       clock?: { config: ClockConfig; tally: ClockTally };
     }
   /** ผลของ action หนึ่งครั้ง (รวมที่กดผ่านให้อัตโนมัติ) · log ใหม่ต่อท้ายจาก logFrom */
-  | { t: 'upd'; seq: number; choiceNo: number; status: RoomStatus; action: Action; state: GameState; events: GameEvent[]; log: GameEvent[]; logFrom: number; clock?: ClockTally }
+  | { t: 'upd'; seq: number; choiceNo: number; status: RoomStatus; action: Action; state: GameState; events: GameEvent[]; log: GameEvent[]; logFrom: number; clock?: ClockTally; /** จบเกมแล้ว: เด็คของทุกคน */ decks?: Partial<Record<TableSeat, string>> }
+  /** ที่นั่งนี้ยังอยู่หน้าจอ */
+  | { t: 'alive'; seat: TableSeat; ms?: number }
+  /** ชื่อผู้ชมตอนนี้ */
+  | { t: 'watchers'; names: string[] }
   | { t: 'seats'; seats: Partial<Record<TableSeat, SeatInfo>> }
   /** สถานะห้องเปลี่ยนโดยไม่มี action (ไม่นับผล) */
   | { t: 'status'; status: RoomStatus }
   | { t: 'ok'; id: number; seq: number }
   | { t: 'err'; id?: number; code: string; message: string };
+
+// ---------------------------------------------------------------- ห้องดวล (duel.ts)
+
+export type DuelClientMsg =
+  | { t: 'sit'; table: string; seat: TableSeat }
+  | { t: 'stand' }
+  | { t: 'ready'; on: boolean }
+  | { t: 'deck'; deck: string }
+  | { t: 'chat'; text: string }
+  /** ออกจากเกมของโต๊ะแล้ว: โต๊ะกลับไปรอพร้อมใหม่ */
+  | { t: 'left'; game: string }
+  /** ออกจากห้อง (เจ้าของ = ยุบห้อง) */
+  | { t: 'leave' };
+export type DuelServerMsg =
+  | { t: 'room'; room: DuelRoom; engine: number }
+  | { t: 'chat'; list: ChatMsg[]; /** true = แทนที่ทั้งหมด */ all?: true }
+  | { t: 'closed' }
+  | { t: 'err'; code: string };

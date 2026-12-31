@@ -53,6 +53,7 @@ beforeEach(() => {
     DISCORD_CLIENT_ID: 'did',
     DISCORD_CLIENT_SECRET: 'dsecret',
     GAME_ROOM: { idFromName: (n) => n, get: () => ({ fetch: async (r) => ((forwarded = r), new Response('room')) }) },
+    DUEL_ROOM: { idFromName: (n) => n, get: () => ({ fetch: async () => new Response('duel') }) },
   };
 });
 

@@ -50,7 +50,7 @@ export function watchInput(onInput: () => void): () => void {
 }
 
 /** ms = ปิงที่เขาวัดได้ · gone = ค่าของเขาถูกลบ (หลุด/ออกจากเกม) · seenAt = ได้ข่าวล่าสุด · activeAt = เห็นว่าเขาแตะหน้าจอล่าสุด */
-export type PeerPing = { ms: number; seenAt: number; gone?: boolean; activeAt?: number; pf?: Platform };
+export type PeerPing = { /** null = ต่ออยู่แต่ยังไม่รู้ปิง */ ms: number | null; seenAt: number; gone?: boolean; activeAt?: number; pf?: Platform };
 
 export interface NetState {
   /** ต่อกับเซิร์ฟเวอร์อยู่ (หลุด = false) */
@@ -103,6 +103,21 @@ export function clearPending() {
  * เริ่มวัดการเชื่อมต่อของห้องเกม · seat = ที่นั่งของเรา (ผู้ชม = ไม่มี: ไม่เขียนปิงของตัวเอง แต่ยังเห็นของผู้เล่น)
  * คืนฟังก์ชันหยุด
  */
+/** ห้องบนเซิร์ฟเวอร์ของเรา: สถานะมาจาก WebSocket (store.ts) · ที่นี่ฟังแค่การแตะจอ · คืนฟังก์ชันหยุด */
+export function startLinkNet(onInput: () => void): () => void {
+  useNet.setState({ ...initial, connected: false });
+  clearPending();
+  const unwatch = watchInput(() => {
+    lastLocalInput = Date.now();
+    onInput();
+  });
+  return () => {
+    unwatch();
+    clearPending();
+    useNet.setState(initial);
+  };
+}
+
 export function startNet(transport: Transport, code: string, seat: TableSeat | null): () => void {
   useNet.setState(initial);
   clearPending();

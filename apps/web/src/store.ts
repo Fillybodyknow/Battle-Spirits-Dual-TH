@@ -14,9 +14,14 @@ import { localTransport } from './online/local';
 import { addWatcher, liveTables, MAX_WATCHERS, watchAllowed, watchEntries, type LiveInfo, type WatchEntry } from './online/watchList';
 import type { DuelMember, DuelRoom, DuelTable, LobbyEntry, RoomInfo, RoomSetup, TableSeat, Transport } from './online/transport';
 import { CASUAL_CLOCK, clockConfig, gameSeats, keySeat, keySide, seatKey, TEAM_SEATS, todayMMDD, type ClockConfig } from './online/transport';
+import { CHAT_MAX, DUEL_MAX, gameSeatOf, seatOf, seatUid, tableIds, tablePlayers, tableSeats, vacate, type ChatMsg } from './online/duelRoom';
 import { newTally, resetPending, spentOf, tallyClock, takeSpent, type ClockTally } from './online/clock';
-import { clearPending, markEchoed, markSent, startNet } from './online/net';
-import { createCardDatabase, DEFAULT_DECK_RULES, expandDeck, loadAllCards, validateDeck } from '@bs/cards';
+import { clearPending, markEchoed, markSent, startLinkNet, startNet, useNet, type PeerPing } from './online/net';
+import { SERVER_URL, ServerError, serverCall } from './online/server';
+import { openLink, type Link } from './online/link';
+import { asPlatform, detectPlatform } from './platform';
+import type { ClientMsg, DuelClientMsg, DuelServerMsg, SeatInfo, ServerMsg } from '../../server/src/protocol';
+import { createCardDatabase, DEFAULT_DECK_RULES, encodeDeck, expandDeck, loadAllCards, validateDeck } from '@bs/cards';
 import { HIDDEN_SETS, showHiddenSets } from './hiddenSets';
 import { deckChoices, deckInfo, deckToken, STARTER_DECKS, type DeckId } from './decks';
 import { rarityOf, type TextEffect } from '@bs/cards';
@@ -3736,6 +3741,8 @@ interface Store {
   dispatch(action: Action): boolean;
   /** ทำ action กับ state ในเครื่อง (silent = ไม่มีแอนิเมชัน/เสียง, remote = มาจากห้องออนไลน์: ไม่แสดง error) */
   applyLocal(action: Action, opts?: { silent?: boolean; remote?: boolean }): boolean;
+  /** แสดงผลของ action: state (ก่อน) → next + แอนิเมชัน/เสียงจาก events */
+  present(state: GameState, next: GameState, events: GameEvent[], action: Action, silent?: boolean): void;
   /** การเล่นออนไลน์ (null = เล่นเครื่องเดียว) */
   online: OnlineState | null;
   /** กำลังดู Replay (อ่านอย่างเดียว: กด/เลือกอะไรบนกระดานไม่ได้) */
@@ -3911,6 +3918,8 @@ export interface OnlineState {
   uids?: Partial<Record<TableSeat, string>>;
   /** นาฬิกาจับเวลา: เวลาที่ใช้ไปตาม action ในห้อง (มีเมื่อ setup.clock) · online/clock.ts */
   clock?: ClockTally;
+  /** เซิร์ฟเวอร์ตัดสินว่าเกมนี้ไม่นับผล (คู่แข่งหลุด/ออกก่อนได้เล่น) */
+  voided?: boolean;
 }
 
 /** รูปโปรไฟล์ที่เลือกไว้ (เก็บโดย account.ts) · ยังไม่เลือก = undefined */
@@ -3926,13 +3935,18 @@ export const storedAvatar = (): string | undefined => {
 const useLocal = typeof location !== 'undefined' && new URLSearchParams(location.search).get('online') === 'local';
 const transport: Transport = useLocal ? localTransport : firebaseTransport;
 /** เล่นออนไลน์ได้หรือไม่ (ตั้งค่า Firebase แล้ว หรือใช้โหมดทดสอบในเครื่อง) */
-export const onlineAvailable = useLocal || firebaseConfigured;
-export const onlineVia = transport.name;
+/** ใช้ห้องบนเซิร์ฟเวอร์ของเราเอง (apps/server) แทน Firebase: ห้องดวล / Team Battle / ชม / แชต */
+export const onCloudflare = !!SERVER_URL && !useLocal;
+/** ส่วนที่ยังพึ่ง Firebase เท่านั้น (Casual / Ranked / เพื่อน) ใช้ได้ไหม */
+export const firebaseOnline = !onCloudflare && (useLocal || firebaseConfigured);
+export const onlineAvailable = onCloudflare || firebaseOnline;
+export const onlineVia = onCloudflare ? 'Cloudflare' : transport.name;
 /** transport ที่ใช้อยู่ (ระบบเพื่อน online/friends.ts ใช้ตัวเดียวกับห้อง) */
 export const onlineTransport = (): Transport => transport;
 
 /** รายการห้องที่เปิดให้เห็น (ใหม่สุดก่อน · ตัดห้องเก่าเกิน 6 ชั่วโมง) */
 export async function listRooms(): Promise<LobbyEntry[]> {
+  if (onCloudflare) return (await cfCall<{ rooms: LobbyEntry[] }>('GET', '/duels')).rooms;
   await transport.signIn(); // กฎฐานข้อมูลให้อ่านรายการห้องได้เฉพาะเครื่องที่ล็อกอินแล้ว
   const all = await transport.listRooms();
   const fresh = Date.now() - 6 * 3600_000;
@@ -3975,6 +3989,8 @@ const buffer = new Map<number, Action>();
 let silentBelow = 0;
 
 function stopSync() {
+  gameLink?.close();
+  gameLink = null;
   unsubRoom?.();
   unsubActions?.();
   unsubWatchers?.();
@@ -4304,6 +4320,7 @@ function applyBuffered(code: string, round: number, draft: { coreId: string; to:
 async function sendActions(list: Action[]) {
   const on = useGame.getState().online;
   if (!on?.setup) return;
+  if (onCloudflare) return cfAct(list);
   // นาฬิกาจับเวลา: เวลาที่ใช้คิดตั้งแต่ส่งครั้งก่อน แนบไปกับ action แรก (online/clock.ts)
   if (on.setup.clock && list.length > 0) list = [Object.assign({}, list[0]!, { _t: takeSpent() }) as Action, ...list.slice(1)];
   for (const a of list) {
@@ -4343,38 +4360,11 @@ const leftGames = new Set<string>();
 /** กำลังสร้างเกมของโต๊ะ (กันสร้างซ้ำ) */
 let startingTable = false;
 
-/** สมาชิกที่ยังอยู่ในห้อง (คนที่หลุดถูกลบออกจาก members แล้ว ที่นั่งของเขาถือว่าว่าง) */
-export function seatUid(room: DuelRoom, t: string, seat: TableSeat): string | undefined {
-  const uid = room.tables?.[t]?.seats?.[seat];
-  return uid && room.members?.[uid] ? uid : undefined;
-}
-export const tableIds = (room: DuelRoom) => Array.from({ length: room.meta.tables }, (_, i) => String(i + 1));
-/** ที่นั่งของโต๊ะในห้องนี้: Team Battle = 4 ที่นั่ง (ทีม p1: p1/p1b · ทีม p2: p2/p2b) */
-export const tableSeats = (room: DuelRoom): readonly TableSeat[] => (room.meta.team ? TEAM_SEATS : PLAYERS);
-/**
- * ที่นั่งที่จะเข้าเกมของโต๊ะนี้ · null = ยังเริ่มไม่ได้
- * 1VS1 = ครบ 2 ที่นั่ง · Team Battle = p1 + p2 ต้องมีคน และคนที่สองอย่างน้อยหนึ่งฝั่ง (ครบ 4 = 2VS2, 3 คน = 1VS2: ฝั่งที่ไม่มีคนที่สองเล่นคนเดียว)
- */
-export function tablePlayers(room: DuelRoom, t: string): TableSeat[] | null {
-  const keys = tableSeats(room).filter((k) => !!seatUid(room, t, k));
-  if (!room.meta.team) return keys.length === 2 ? keys : null;
-  // ทีมละอย่างน้อย 1 คน (นั่งช่องไหนก็ได้) รวมอย่างน้อย 3 คน
-  const has = (side: PlayerId) => keys.some((k) => keySide(k) === side);
-  return has('p1') && has('p2') && keys.length >= 3 ? keys : null;
-}
-/** ที่นั่งในเกมของที่นั่งโต๊ะนี้: ฝั่งที่มีคนเดียวแต่นั่งช่องที่สอง = ผู้เล่นหลักของฝั่ง (p1/p2) */
-export function gameSeatOf(room: DuelRoom, t: string, seat: TableSeat): TableSeat {
-  if (!room.meta.team || keySeat(seat) === 0) return seat;
-  const side = keySide(seat);
-  return seatUid(room, t, side) ? seat : side;
-}
-/** ที่นั่งของ uid ในห้อง */
-export function seatOf(room: DuelRoom, uid: string): { t: string; seat: TableSeat } | null {
-  for (const t of tableIds(room)) for (const seat of tableSeats(room)) if (seatUid(room, t, seat) === uid) return { t, seat };
-  return null;
-}
+export { CHAT_MAX, DUEL_MAX, gameSeatOf, seatOf, seatUid, tableIds, tablePlayers, tableSeats, type ChatMsg };
 
 function stopDuel() {
+  duelLink?.close();
+  duelLink = null;
   unsubDuel?.();
   unsubDuel = null;
 }
@@ -4482,6 +4472,285 @@ async function startTable(code: string, room: DuelRoom, t: string, uid: string) 
   }
 }
 
+// ---------------------------------------------------------------- ห้องบนเซิร์ฟเวอร์ของเรา (apps/server)
+// เซิร์ฟเวอร์เป็นเจ้าของเกม: ส่ง action ไป แล้วแสดง state ที่ส่งกลับมา (ไม่มีมือ/เด็คของคนอื่นอยู่ในเครื่องนี้)
+
+let gameLink: Link<ClientMsg> | null = null;
+let duelLink: Link<DuelClientMsg> | null = null;
+/** ฝั่งที่เคยทำ action แล้วในรอบนี้ */
+let actedSides = new Set<PlayerId>();
+let choiceNo = 0;
+let actId = 0;
+/** รอบที่เล่นฉากเปิดเกมไปแล้ว */
+let introShown = '';
+let chatLog: ChatMsg[] = [];
+const chatListeners = new Set<(m: ChatMsg[]) => void>();
+
+/** เหตุผลที่เซิร์ฟเวอร์ตอบว่าทำไม่ได้ */
+function cfReason(code: string): string {
+  const msg: Record<string, string> = {
+    OFFLINE: i18n.t('ต่อเซิร์ฟเวอร์ไม่ได้: เช็กอินเทอร์เน็ตแล้วลองใหม่'),
+    SIGNED_OUT: i18n.t('หมดเวลาเข้าสู่ระบบ: เข้าสู่ระบบใหม่อีกครั้ง'),
+    NO_ROOM: i18n.t('ไม่พบห้องนี้'),
+    FULL: i18n.t('ห้องนี้เต็มแล้ว'),
+    NOT_ALLOWED: i18n.t('ห้องนี้ไม่เปิดให้คนนอกเข้าชม'),
+    WATCH_FULL: i18n.t('ผู้ชมเต็มแล้ว ({n} คน)', { n: MAX_WATCHERS }),
+    SEAT_TAKEN: i18n.t('นั่งที่นี่ไม่ได้ (มีคนนั่งแล้ว)'),
+    BAD_DECK: i18n.t('เด็คนี้ผิดกติกาของห้อง (Banlist) ใช้ดวลในห้องนี้ไม่ได้ · เปลี่ยนเด็คก่อน'),
+    DECK_LOCKED: i18n.t('กดพร้อมแล้วเปลี่ยนเด็คไม่ได้ · ยกเลิกพร้อมก่อน'),
+    TOO_FAST: i18n.t('ส่งข้อความถี่เกินไป รอสักครู่'),
+    REPLACED: i18n.t('บัญชีนี้เปิดเกมจากแท็บหรือเครื่องอื่นแล้ว'),
+    NOT_MEMBER: i18n.t('คุณออกจากห้องนี้แล้ว'),
+  };
+  return msg[code] ?? i18n.t('เกิดข้อผิดพลาด ลองใหม่อีกครั้ง');
+}
+async function cfCall<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+  try {
+    return await serverCall<T>(method, path, body);
+  } catch (e) {
+    throw new Error(cfReason(e instanceof ServerError ? e.code : ''));
+  }
+}
+/** เลขกติกาของเซิร์ฟเวอร์ไม่ตรงกับหน้าเว็บที่เปิดค้างไว้: ออกจากห้องแล้วบอกให้อัปเดต */
+function cfOutdated(engine: number): boolean {
+  if (engine === ENGINE_VERSION) return false;
+  stopSync();
+  stopDuel();
+  sessionStorage.removeItem(DUEL_SESSION);
+  const playing = !!useGame.getState().online;
+  useGame.setState({ online: null, duel: null, error: i18n.t('เกมมีเวอร์ชันใหม่แล้ว · รีเฟรชหน้านี้เพื่ออัปเดตก่อนดวลออนไลน์'), ...(playing ? { screen: 'home' as const, fx: [] } : {}) });
+  return true;
+}
+
+// ---- ห้องดวล
+
+async function cfDuelEnter(path: string, body: object, deck: DeckId, failed: string): Promise<boolean> {
+  lastLobbyDeck = deck;
+  try {
+    const { code, uid } = await cfCall<{ code: string; uid: string }>('POST', path, { ...body, deck: deckToken(deck), level: myLevel() });
+    cfWatchDuel(code, uid);
+    return true;
+  } catch (e) {
+    useGame.setState({ error: i18n.t(failed, { error: (e as Error).message }) });
+    return false;
+  }
+}
+function cfDuelSend(m: DuelClientMsg) {
+  if (!duelLink?.send(m, m.t === 'deck')) useGame.setState({ error: cfReason('OFFLINE') });
+}
+function cfWatchDuel(code: string, uid: string) {
+  stopDuel();
+  try {
+    sessionStorage.setItem(DUEL_SESSION, code);
+  } catch {
+    /* */
+  }
+  setChat([]);
+  useGame.setState({ duel: { code, uid, room: null }, error: null });
+  const here = () => useGame.getState().duel?.code === code;
+  duelLink = openLink<DuelServerMsg, DuelClientMsg>(`/duels/${code}`, '', {
+    onMessage: (m) => {
+      if (!here()) return;
+      if (m.t === 'chat') setChat(m.all ? m.list : [...chatLog, ...m.list].slice(-100));
+      else if (m.t === 'err') useGame.setState({ error: cfReason(m.code) });
+      else if (m.t === 'closed') cfDuelGone(i18n.t('ห้องนี้ถูกปิดแล้ว'));
+      else if (!cfOutdated(m.engine)) cfDuelRoom(code, uid, m.room);
+    },
+    onEnd: (reason) => {
+      if (!here()) return;
+      // หลุดนานจนถูกเอาออกจากห้อง: เข้าใหม่ให้เอง
+      if (reason === 'NOT_MEMBER') void duelJoin(code, lastLobbyDeck).then((ok) => !ok && cfDuelGone());
+      else cfDuelGone(reason === 'NO_ROOM' ? i18n.t('ห้องนี้ถูกปิดแล้ว') : cfReason(reason));
+    },
+  });
+}
+function cfDuelGone(error?: string) {
+  stopDuel();
+  sessionStorage.removeItem(DUEL_SESSION);
+  useGame.setState({ duel: null, ...(error ? { error } : {}) });
+}
+function cfDuelRoom(code: string, uid: string, room: DuelRoom) {
+  useGame.setState({ duel: { code, uid, room } });
+  const mine = seatOf(room, uid);
+  const game = mine && room.tables?.[mine.t]?.game;
+  if (game && !leftGames.has(game) && useGame.getState().online?.code !== game) cfEnter(game, uid, false);
+}
+function setChat(list: ChatMsg[]) {
+  chatLog = list;
+  chatListeners.forEach((f) => f(list));
+}
+
+// ---- ห้องเกม
+
+function cfEnter(code: string, uid: string, spectator: boolean) {
+  stopSync();
+  actedSides = new Set();
+  useGame.setState({
+    online: { code, me: 'p1', uid, via: onlineVia, status: 'waiting', setup: null, applied: 0, opponentHere: true, names: {}, avatars: {}, ...(spectator ? { spectator } : {}) },
+    error: null,
+  });
+  const here = () => useGame.getState().online?.code === code;
+  // "ยังอยู่หน้าจอ": ส่งเฉพาะตอนเกมรอเรา และไม่ถี่ (ทุกข้อความปลุกห้องบนเซิร์ฟเวอร์ = ค่าใช้จ่าย)
+  let touched = false;
+  let sentAt = 0;
+  const offInput = startLinkNet(() => (touched = true));
+  const beat = setInterval(() => {
+    const g = useGame.getState();
+    const on = g.online;
+    if (!on || on.spectator || on.status !== 'playing' || Date.now() - sentAt < 20_000) return;
+    const s = g.truth ?? g.state;
+    if (s.winner || (!touched && !isFxBlocking(g.fx)) || !cfMyTurn(s, on)) return;
+    const ms = useNet.getState().rtt;
+    if (gameLink?.send({ t: 'active', ...(ms === null ? {} : { ms }) })) [touched, sentAt] = [false, Date.now()];
+  }, 2000);
+  unsubNet = () => (clearInterval(beat), offInput());
+  gameLink = openLink<ServerMsg, ClientMsg>(`/rooms/${code}`, `?pf=${detectPlatform()}`, {
+    onMessage: (m) => here() && cfGame(m),
+    onState: (connected) => useNet.setState(connected ? { connected } : { connected, pendingSince: null }),
+    onPing: (p) => useNet.setState(p.pending !== null ? { probeSince: p.pending } : { rtt: p.ms, probeSince: null }),
+    onEnd: (reason) => {
+      if (!here()) return;
+      stopSync();
+      leftGames.add(code);
+      const back = useGame.getState().duel || spectator ? ('lobby' as const) : ('home' as const);
+      const text = reason === 'NO_ROOM' ? i18n.t('การดวลนี้จบแล้ว') : cfReason(reason);
+      useGame.setState({ online: null, screen: back, fx: [], error: text });
+    },
+  });
+}
+/** เกมกำลังรอเครื่องนี้กดอยู่ (Team Battle: คนใดคนหนึ่งในทีม = นับด้วย) */
+const cfMyTurn = (s: GameState, on: OnlineState) => actorOf(s) === on.me;
+
+/** ชื่อ/รูป/การเชื่อมต่อของแต่ละที่นั่ง */
+function cfSeats(on: OnlineState, seats: Partial<Record<TableSeat, SeatInfo>>): OnlineState {
+  const list = Object.entries(seats) as [TableSeat, SeatInfo][];
+  const pick = <T,>(f: (s: SeatInfo) => T | undefined) => Object.fromEntries(list.flatMap(([k, s]) => (f(s) === undefined ? [] : [[k, f(s)]]))) as Partial<Record<TableSeat, T>>;
+  const mine = on.spectator ? null : seatKey(on.me, on.seat);
+  const prev = useNet.getState().peers;
+  const peers: Partial<Record<TableSeat, PeerPing>> = {};
+  for (const [k, s] of list) {
+    if (k === mine) continue;
+    const pf = asPlatform(s.pf) ?? prev[k]?.pf;
+    peers[k] = { ms: s.online ? (prev[k]?.ms ?? null) : null, seenAt: Infinity, ...(s.online ? {} : { gone: true }), ...(prev[k]?.activeAt ? { activeAt: prev[k].activeAt } : {}), ...(pf ? { pf } : {}) };
+  }
+  useNet.setState({ peers });
+  lastSeats = pick((s) => s.uid);
+  return { ...on, names: pick((s) => s.name), avatars: pick((s) => s.avatar), levels: pick((s) => s.level), uids: lastSeats };
+}
+
+function cfGame(m: ServerMsg) {
+  const on = useGame.getState().online!;
+  if (m.t === 'snap') return cfSnap(m);
+  if (m.t === 'upd') return cfUpdate(m);
+  if (m.t === 'seats') return useGame.setState({ online: cfSeats(on, m.seats) });
+  if (m.t === 'watchers') return useGame.setState({ online: { ...on, watchers: Object.fromEntries(m.names.map((n, i) => [`${i}`, n])) } });
+  if (m.t === 'status') return useGame.setState({ online: { ...on, ...(m.status === 'void' ? { voided: true } : {}) } });
+  if (m.t === 'alive') {
+    const { peers } = useNet.getState();
+    const p = peers[m.seat];
+    if (p) useNet.setState({ peers: { ...peers, [m.seat]: { ...p, activeAt: Date.now(), ms: m.ms ?? p.ms } } });
+    return;
+  }
+  if (m.t === 'ok') return markEchoed(m.id);
+  if (m.id !== undefined) markEchoed(m.id);
+  // STALE = กดซ้ำ/กดช้ากว่าที่เกมเดินไปแล้ว: ไม่ใช่ความผิดของผู้เล่น
+  if (m.code === 'STALE') return;
+  sfx('error');
+  useGame.setState({ error: m.message });
+}
+
+/** สถานะทั้งหมด: ตอนเข้าห้อง / ต่อกลับมา / เริ่มรอบใหม่ / เลือกผู้เริ่มก่อนแล้ว */
+function cfSnap(m: Extract<ServerMsg, { t: 'snap' }>) {
+  if (cfOutdated(m.engine)) return;
+  const g = useGame.getState();
+  const me = m.you ? keySide(m.you) : 'p1';
+  const seat = m.you ? keySeat(m.you) : 0;
+  const on = cfSeats({ ...g.online!, me, ...(seat ? { seat } : {}) }, m.seats);
+  const key = `${on.code}-${m.round}`;
+  const first = g.online!.status === 'waiting';
+  const deckOf = (k: TableSeat) => m.decks[k] ?? hiddenDeck(m.seats[k]);
+  const decks: DeckChoice = { p1: deckOf('p1'), p2: deckOf('p2') };
+  const setup: RoomSetup = {
+    round: m.round,
+    seed: 0,
+    decks,
+    ...(m.seats.p1b || m.seats.p2b ? { partnerDecks: { ...(m.seats.p1b ? { p1: deckOf('p1b') } : {}), ...(m.seats.p2b ? { p2: deckOf('p2b') } : {}) } } : {}),
+    ...(m.first ? { first: m.first } : {}),
+    ...(m.clock ? { clock: m.clock.config } : {}),
+  };
+  const intro = m.status === 'choosing' && introShown !== key;
+  if (intro) introShown = key;
+  // เริ่มเล่นต่อจากฉากเปิดที่กำลังแสดงอยู่: ฉากเล่นจนจบเอง
+  const fromIntro = g.online!.status === 'choosing' && g.online!.setup?.round === m.round && m.status === 'playing' && m.seq === 0;
+  choiceNo = m.choiceNo;
+  actedSides = new Set(m.acted.map(keySide));
+  clearPending();
+  resetPending();
+  if (!m.state) return;
+  // asMySeat อ่านที่นั่งจาก online: ต้องตั้งก่อนแปลง state
+  useGame.setState({ online: { ...on, setup } });
+  const state = asMySeat({ ...m.state, log: m.log });
+  const over = m.status === 'over' && !!state.winner;
+  const result: Fx[] = over && first ? eventsToFx(m.log.filter((e) => e.type === 'gameOver'), state, state, {}).filter((f) => f.kind === 'result').map((f) => ({ ...f, delay: 0 })) : [];
+  useGame.setState({
+    ...resetUi,
+    state,
+    truth: null,
+    seed: 0,
+    decks,
+    history: [],
+    error: null,
+    pinned: null,
+    holds: {},
+    viewTurn: state.turnPlayer,
+    pregame: { winner: m.coin, chosen: m.status === 'choosing' ? null : m.first },
+    ...(intro ? { fx: g.animations ? cfIntro(m, on, decks) : [] } : fromIntro ? {} : { fx: result }),
+    online: { ...on, setup, status: m.status === 'choosing' ? 'choosing' : 'playing', applied: m.seq, opponentHere: true, clock: m.clock?.tally, ...(m.status === 'void' ? { voided: true } : { voided: false }) },
+    ...(first && g.screen !== 'lobby' ? { screen: 'game' as const } : {}),
+  });
+}
+/** เด็คที่เซิร์ฟเวอร์ยังไม่บอก (ของคนอื่นระหว่างเล่น): รู้แค่ธีมสนาม */
+const hiddenDeck = (s: SeatInfo | undefined): DeckId => encodeDeck('?', [], s?.field);
+
+function cfIntro(m: Extract<ServerMsg, { t: 'snap' }>, on: OnlineState, decks: DeckChoice): Fx[] {
+  const opp = opponentOf(on.me);
+  const side = (k: TableSeat, deck: DeckId, fallback: string): IntroSide => ({ name: on.names[k] ?? fallback, deck, avatar: on.avatars[k], level: on.levels?.[k], uid: on.uids?.[k] });
+  const withMate = (s: IntroSide, k: TableSeat): IntroSide => (m.seats[k] ? { ...s, mate: { name: on.names[k]!, avatar: on.avatars[k], level: on.levels?.[k], uid: on.uids?.[k] } } : s);
+  return matchIntro(
+    m.coin === on.me,
+    withMate(side(seatKey(on.me, on.seat), decks[on.me], 'ผู้เล่น'), seatKey(on.me, on.seat ? 0 : 1)),
+    withMate(side(opp, decks[opp], 'คู่แข่ง'), seatKey(opp, 1)),
+  );
+}
+
+/** ผลของ action หนึ่งครั้งจากเซิร์ฟเวอร์ */
+function cfUpdate(m: Extract<ServerMsg, { t: 'upd' }>) {
+  const g = useGame.getState();
+  const on = g.online!;
+  // ข้อความหายไประหว่างทาง: ขอสถานะเต็มใหม่
+  if (m.seq !== on.applied + 1 || !on.setup) return void gameLink?.send({ t: 'sync' });
+  const a = m.action;
+  const own = !on.spectator && a.player === on.me && (a.seat ?? 0) === (on.seat ?? 0);
+  // ภาพร่างการจัด Core ของเรา: ของคนอื่นมาถึง = จัดกลับหลังแสดงผล · ของเราเอง = ส่งไปแล้ว
+  const draft = g.truth && !own ? netMoves(g.truth, g.state) : [];
+  if (g.truth) useGame.setState({ state: g.truth, truth: null });
+  const prev = useGame.getState().state;
+  const next = asMySeat({ ...m.state, log: [...prev.log.slice(0, m.logFrom), ...m.log] });
+  choiceNo = m.choiceNo;
+  if ('player' in a) actedSides.add(a.player);
+  if (!CHAIN_CONTINUES.has(a.type)) chainFloor = prev.log.length;
+  g.present(prev, next, m.events, a);
+  const decks = m.decks ? { p1: m.decks.p1 ?? g.decks.p1, p2: m.decks.p2 ?? g.decks.p2 } : null;
+  useGame.setState({ online: { ...on, applied: m.seq, ...(m.clock ? { clock: m.clock } : {}), ...(decks ? { setup: { ...on.setup, decks } } : {}) }, ...(decks ? { decks } : {}) });
+  if (draft.length) restoreDraft(draft);
+}
+
+function cfAct(actions: Action[]) {
+  const id = ++actId;
+  const clock = useGame.getState().online?.setup?.clock;
+  if (gameLink?.send({ t: 'act', id, actions, choiceNo, ...(clock ? { spent: takeSpent() } : {}) })) markSent(id);
+}
+
 /** เด็คที่เลือกล่าสุดในหน้าห้อง (ใช้ตอนกลับเข้าห้องเอง) */
 let lastLobbyDeck: DeckId = 'sd01';
 function myMember(deck: DeckId): DuelMember {
@@ -4525,10 +4794,8 @@ function relistRoom(code: string, room: DuelRoom | null, uid: string) {
     .catch(() => {});
 }
 
-/** คนในห้องดวลสูงสุด (โต๊ะละ 2 คน = 10 โต๊ะ · ผู้เล่นขอไว้จัดแข่ง · เจ้าของโปรเจกต์ 2026-12-29) */
-export const DUEL_MAX = 20;
-
 export async function duelCreate(meta: { name: string; comment: string; listed: boolean; max: number; team?: boolean; clock?: number; noBanlist?: boolean; watch?: boolean }, deck: DeckId): Promise<void> {
+  if (onCloudflare) return void (await cfDuelEnter('/duels', { meta }, deck, 'สร้างห้องไม่สำเร็จ: {error}'));
   try {
     const uid = await transport.signIn();
     const code = randomCode();
@@ -4570,6 +4837,7 @@ export async function duelCreate(meta: { name: string; comment: string; listed: 
 }
 
 export async function duelJoin(rawCode: string, deck: DeckId): Promise<boolean> {
+  if (onCloudflare) return cfDuelEnter(`/duels/${encodeURIComponent(rawCode.trim().toUpperCase())}/join`, {}, deck, 'เข้าห้องไม่สำเร็จ: {error}');
   try {
     const uid = await transport.signIn();
     const code = rawCode.trim().toUpperCase();
@@ -4616,27 +4884,16 @@ async function duelUpdate(fn: (room: DuelRoom, uid: string) => DuelRoom | undefi
   return res.committed;
 }
 
-/** ลุกจากทุกที่นั่งของ uid (ในห้องที่แก้อยู่) */
-function vacate(room: DuelRoom, uid: string) {
-  for (const t of Object.keys(room.tables ?? {})) {
-    const tb = room.tables![t]!;
-    for (const seat of TEAM_SEATS) {
-      if (tb.seats?.[seat] === uid) {
-        delete tb.seats[seat];
-        if (tb.ready) delete tb.ready[seat];
-      }
-    }
-  }
-}
-
 export async function duelLeave(): Promise<void> {
   const st = useGame.getState();
   const d = st.duel;
   if (!d) return;
   if (st.online) st.onlineLeave();
+  duelLink?.send({ t: 'leave' });
   stopDuel();
   sessionStorage.removeItem(DUEL_SESSION);
   useGame.setState({ duel: null });
+  if (onCloudflare) return;
   const host = d.room?.host === d.uid;
   try {
     if (host) {
@@ -4663,6 +4920,7 @@ export async function duelLeave(): Promise<void> {
 }
 
 export function duelSit(t: string, seat: TableSeat) {
+  if (onCloudflare) return cfDuelSend({ t: 'sit', table: t, seat });
   void duelUpdate((room, uid) => {
     const tb = room.tables?.[t] ?? {};
     const taken = tb.seats?.[seat];
@@ -4675,6 +4933,7 @@ export function duelSit(t: string, seat: TableSeat) {
 }
 
 export function duelStand() {
+  if (onCloudflare) return cfDuelSend({ t: 'stand' });
   void duelUpdate((room, uid) => {
     const s = seatOf(room, uid);
     if (s && room.tables?.[s.t]?.game) return undefined;
@@ -4688,6 +4947,7 @@ export function duelReady(ready: boolean) {
     useGame.setState({ error: i18n.t('เด็คนี้ผิดกติกาของห้อง (Banlist) ใช้ดวลในห้องนี้ไม่ได้ · เปลี่ยนเด็คก่อน') });
     return;
   }
+  if (onCloudflare) return cfDuelSend({ t: 'ready', on: ready });
   void duelUpdate((room, uid) => {
     const s = seatOf(room, uid);
     if (!s || room.tables?.[s.t]?.game) return undefined;
@@ -4701,6 +4961,7 @@ export function duelSetDeck(deck: DeckId) {
   const d = useGame.getState().duel;
   lastLobbyDeck = deck;
   if (!d) return;
+  if (onCloudflare) return cfDuelSend({ t: 'deck', deck: deckToken(deck) });
   void transport.setPath(`${roomPath(d.code)}/members/${d.uid}/deck`, deckToken(deck)).catch((e: Error) => useGame.setState({ error: `เปลี่ยนเด็คไม่สำเร็จ: ${e.message}` }));
 }
 
@@ -4708,20 +4969,15 @@ export function duelSetDeck(deck: DeckId) {
 // เก็บแยกจากข้อมูลห้องที่ rooms/<code>-chat (ใช้กฎ Realtime Database ของ rooms เดิม ·
 // ไม่ชนกับทรานแซกชันของห้อง และหน้าห้องไม่ต้องวาดใหม่ทุกข้อความ)
 
-export interface ChatMsg {
-  uid: string;
-  name: string;
-  text: string;
-  at: number;
-  avatar?: string;
-}
-
-/** ความยาวข้อความแชตสูงสุด */
-export const CHAT_MAX = 200;
 const chatPath = (code: string) => `rooms/${code}-chat`;
 
 /** ติดตามแชตของห้องดวล (เรียงตามเวลา เก็บ 100 ข้อความล่าสุด) */
 export function watchDuelChat(code: string, cb: (msgs: ChatMsg[]) => void): () => void {
+  if (onCloudflare) {
+    chatListeners.add(cb);
+    cb(chatLog);
+    return () => void chatListeners.delete(cb);
+  }
   // โหลดแค่ 100 ข้อความล่าสุด (คีย์ = เวลา: เรียงตามเวลาอยู่แล้ว)
   return transport.watchPath(chatPath(code), (v) => {
     const all = Object.values((v ?? {}) as Record<string, ChatMsg>).filter((m) => m && typeof m.text === 'string');
@@ -4734,6 +4990,7 @@ export function duelChatSend(text: string) {
   const d = useGame.getState().duel;
   const msg = text.trim().slice(0, CHAT_MAX);
   if (!d || !msg) return;
+  if (onCloudflare) return cfDuelSend({ t: 'chat', text: msg });
   const at = Date.now();
   const avatar = storedAvatar();
   const m: ChatMsg = { uid: d.uid, name: useGame.getState().playerName, text: msg, at, ...(avatar ? { avatar } : {}) };
@@ -4972,6 +5229,7 @@ function casualStopLocal() {
 
 /** เริ่มหาคู่ดวลด้วยเด็คนี้ · ranked = คิวแรงก์ (Ranked Duel) */
 export async function casualStart(deck: DeckId, opts: { ranked?: boolean; format?: string } = {}): Promise<void> {
+  if (!firebaseOnline) return;
   const st = useGame.getState();
   if (st.casual || st.online || st.duel) return;
   if (!deckPlayable(deck)) {
@@ -5122,16 +5380,19 @@ export function duelSpectate(t: string) {
   const game = d?.room?.tables?.[t]?.game;
   if (!d || !game) return;
   leftGames.delete(game);
+  if (onCloudflare) return cfEnter(game, d.uid, true);
   enterRoom(game, 'p1', d.uid, true);
 }
 
 /** โต๊ะที่กำลังดวลในห้องที่เปิดให้คนนอกชม (หน้า "ชมการดวล") */
 export async function listWatchable(): Promise<WatchEntry[]> {
+  if (onCloudflare) return (await cfCall<{ games: WatchEntry[] }>('GET', '/duels/watch')).games;
   return watchEntries(transport, await listRooms(), compatibleVersion);
 }
 
 /** โต๊ะที่กำลังดวลของห้องตามรหัส (ห้องที่ไม่แสดงในรายการด้วย) · ชมไม่ได้ = โยนข้อความบอกเหตุผล */
 export async function watchableOf(rawCode: string): Promise<WatchEntry[]> {
+  if (onCloudflare) return (await cfCall<{ games: WatchEntry[] }>('GET', `/duels/${encodeURIComponent(rawCode.trim().toUpperCase())}/watch`)).games;
   await transport.signIn();
   const code = rawCode.trim().toUpperCase();
   const meta = (await transport.readPath(`${roomPath(code)}/meta`)) as DuelRoom['meta'] | null;
@@ -5149,6 +5410,13 @@ export async function watchDuelGame(e: Pick<WatchEntry, 'room' | 'game'>): Promi
   };
   if (busy()) return false;
   try {
+    if (onCloudflare) {
+      const { uid } = await cfCall<{ uid: string }>('GET', `/rooms/${e.game}`);
+      if (busy()) return false;
+      leftGames.delete(e.game);
+      cfEnter(e.game, uid, true);
+      return true;
+    }
     const uid = await transport.signIn();
     const [meta, tables] = await Promise.all([transport.readPath(`${roomPath(e.room)}/meta`), transport.readPath(`${roomPath(e.room)}/tables`)]);
     if (!watchAllowed(meta as DuelRoom['meta'] | null)) throw new Error(i18n.t('ห้องนี้ไม่เปิดให้คนนอกเข้าชม'));
@@ -5186,7 +5454,8 @@ if (typeof window !== 'undefined') setTimeout(() => void resumeDuel(), 0);
 /** รีเฟรชหน้า: กลับเข้าห้องเดิม (ถ้ายังนั่งที่เดิมอยู่) */
 async function resumeSession() {
   const raw = sessionStorage.getItem(SESSION);
-  if (!raw || !onlineAvailable) return;
+  // เซิร์ฟเวอร์ใหม่: กลับเข้าเกมผ่านห้องดวล (resumeDuel)
+  if (!raw || !firebaseOnline) return;
   try {
     const { code, me, via, seat = 0 } = JSON.parse(raw) as { code: string; me: PlayerId; via: string; seat?: Seat };
     if (via !== transport.name) return;
@@ -5267,10 +5536,14 @@ export const PREGAME_GRACE_MS = 3_000;
 export function pregameTimeout() {
   const { online, pregame } = useGame.getState();
   if (!online || online.spectator || online.status !== 'choosing' || !online.setup || online.setup.first || pregame?.chosen) return;
+  // เซิร์ฟเวอร์ใหม่: เครื่องของคนที่ต้องเลือกสุ่มให้ (เครื่องเงียบ = เซิร์ฟเวอร์สุ่มเอง)
+  if (onCloudflare) return void (online.me === pregame?.winner && !online.seat && gameLink?.send({ t: 'first', first: Math.random() < 0.5 ? 'p1' : 'p2' }));
   void transport.setFirst(online.code, online.setup.round, randomFirst(online.setup.seed)).catch(() => {});
 }
 /** ออนไลน์: คู่แข่งไม่มีการกระทำเกินเวลา = ส่ง concede (timeout) แทนเขา ที่ช่อง action ถัดไป (มีคนเขียนก่อน = เขากลับมาแล้ว ไม่ต้องทำอะไร) */
 export function forfeitOpponent() {
+  // เซิร์ฟเวอร์ใหม่ตัดสินคนหลุด/หมดเวลาเอง
+  if (onCloudflare) return;
   const on = useGame.getState().online;
   if (!on?.setup || on.spectator || on.status !== 'playing') return;
   void transport.pushAction(on.code, on.setup.round, on.applied, { type: 'concede', player: opponentOf(on.me), timeout: true }).catch(() => {});
@@ -5280,6 +5553,7 @@ export function forfeitOpponent() {
  * คืน false = ไม่นับผล (ไม่ใช่แรงก์ / เขาไม่เคยเข้าห้องเกมจึงยังไม่รับเกม = กฎนับ RP ไม่ได้)
  */
 export async function forfeitNoShow(): Promise<boolean> {
+  if (onCloudflare) return true;
   const on = useGame.getState().online;
   const ranked = on?.setup?.round === 1 ? on.setup.ranked : undefined;
   if (!on || !ranked || !(await opponentAccepted(transport, ranked, on.uid))) return false;
@@ -5292,19 +5566,21 @@ export async function forfeitNoShow(): Promise<boolean> {
 export function concedeTimeout() {
   const on = useGame.getState().online;
   if (!on?.setup || on.spectator || on.status !== 'playing' || useGame.getState().state.winner) return;
+  if (onCloudflare) return void gameLink?.send({ t: 'timeout' }, true);
   void transport.pushAction(on.code, on.setup.round, on.applied, { type: 'concede', player: on.me, timeout: true }).catch(() => {});
 }
 /** คู่แข่งค้างหน้าต่างเรียงลำดับการ์ด (choice arrange) นานเกิน: เครื่องเราส่ง "ตามลำดับที่แสดง" แทน (AfkWatch · เจ้าของโปรเจกต์กำหนด) */
 export function autoArrangeOpponent() {
   const g = useGame.getState();
   const on = g.online;
-  if (!on?.setup || on.spectator || on.status !== 'playing') return;
+  if (onCloudflare || !on?.setup || on.spectator || on.status !== 'playing') return;
   const c = (g.truth ?? g.state).choice;
   if (c?.kind !== 'arrange' || c.player !== opponentOf(on.me)) return;
   void transport.pushAction(on.code, on.setup.round, on.applied, { type: 'choose', player: c.player, pick: { order: c.cardIds } }).catch(() => {});
 }
 /** ผู้เล่นนี้มี action ในรอบนี้แล้วหรือยัง (ยังไม่เคยเลย = หลุดก่อนได้เล่น → ไม่นับผล) */
 export function actedInRound(p: PlayerId): boolean {
+  if (onCloudflare) return actedSides.has(p);
   const on = useGame.getState().online;
   return !!on?.setup && replayLog?.code === on.code && replayLog.round === on.setup.round && replayLog.actions.some((a) => 'player' in a && a.player === p);
 }
@@ -5401,7 +5677,8 @@ export const useGame = create<Store>((set, get) => {
       sfx('click');
       if (online) {
         if (online.spectator || online.me !== pregame.winner || !online.setup) return;
-        void transport.setFirst(online.code, online.setup.round, first);
+        if (onCloudflare) gameLink?.send({ t: 'first', first });
+        else void transport.setFirst(online.code, online.setup.round, first);
         return;
       }
       // เล่นเครื่องเดียว: สร้างเกมใหม่ด้วย seed เดิมและผู้เริ่มก่อนที่เลือก
@@ -5467,9 +5744,18 @@ export const useGame = create<Store>((set, get) => {
     onlineLeave: (opts) => {
       const on = get().online;
       const duel = get().duel;
+      if (onCloudflare && on && !on.spectator) {
+        gameLink?.send({ t: 'leave' });
+        duelLink?.send({ t: 'left', game: on.code }, true);
+      }
       stopSync();
       clearSession();
       if (on) leftGames.add(on.code);
+      if (onCloudflare) {
+        set({ online: null, casual: null, screen: duel || on?.spectator ? 'lobby' : 'home', localInProgress: false });
+        get().newGame();
+        return;
+      }
       // Casual / Ranked: ออกกลางเกม = ยอมแพ้ (อีกฝ่ายชนะทันที ไม่ต้องรอตัวจับหลุด) · แรงก์ = รายงานผลแพ้ของเราด้วย
       // (ผู้เล่นรายงาน 86.11.1: กดออกเกมแล้วประวัติไม่ถูกนับ แต้มไม่ลด · ฝั่งชนะรอแล้วแต้มไม่ขึ้น)
       // เกมไม่นับผล (AfkWatch voided) = ห้ามส่งยอมแพ้: เดิมคนที่รอถูกรายงานว่าแพ้แรงก์ ทั้งที่คู่แข่งเป็นฝ่ายหลุด
@@ -5722,6 +6008,13 @@ export const useGame = create<Store>((set, get) => {
         set({ error: 'ยังไม่ถึงตาคุณ' });
         return false;
       }
+      // ส่งไปแล้วยังไม่ได้คำตอบ (กดซ้ำ) / สายหลุด: ไม่ส่งซ้อน
+      if (onCloudflare && useNet.getState().pendingSince !== null) return false;
+      if (onCloudflare && !gameLink?.connected) {
+        sfx('error');
+        set({ error: 'ยังต่อเซิร์ฟเวอร์ไม่ได้ รอสักครู่แล้วลองใหม่' });
+        return false;
+      }
       const { truth, state } = get();
       const list: Action[] = [];
       let base = truth ?? state;
@@ -5751,11 +6044,7 @@ export const useGame = create<Store>((set, get) => {
 
     applyLocal(action, opts = {}) {
       const silent = !!opts.silent;
-      const animate = get().animations && !silent;
-      const { truth, history } = get();
-      const view = get().state;
-      const rects = animate ? snapRects() : {};
-      const coreRects = animate ? snapCores() : new Map();
+      const { truth, state: view } = get();
       // มีการจัด Core ค้างอยู่: ยืนยันการจัดก่อน แล้วค่อยทำ action
       const state = truth ?? view;
       let base = state;
@@ -5786,6 +6075,15 @@ export const useGame = create<Store>((set, get) => {
       if (!CHAIN_CONTINUES.has(action.type)) chainFloor = base.log.length;
       // ออนไลน์: Auto Pass เปิดเสมอ (ทั้งสองเครื่องต้องเดิน state เหมือนกัน)
       const next = asMySeat(get().autoPass || get().online || get().replay ? autoAdvance(result.state, events) : result.state);
+      get().present(state, next, events, action, silent);
+      return true;
+    },
+
+    present(state, next, events, action, silent = false) {
+      const animate = get().animations && !silent;
+      const { history } = get();
+      const rects = animate ? snapRects() : {};
+      const coreRects = animate ? snapCores() : new Map();
       const newFx = eventsToFx(events, next, state, rects, action.type === 'choose' ? action.pick : undefined);
       const peek = handPeekOf(events, state, next);
       // ไม่มีแอนิเมชัน (ปิดแอนิเมชัน / เล่นซ้ำแบบเงียบตอนกลับเข้าห้อง) แต่เกมจบใน action นี้ = ยังต้องขึ้นหน้าผลการดวล
@@ -5811,7 +6109,7 @@ export const useGame = create<Store>((set, get) => {
         else primeCoreMotion(new Map(), new Map([...delays].filter(([id]) => !state.cores[id])));
         holds = { ...get().holds, ...computeHolds(state, next, events, delays) };
       }
-      else if (!silent && pre.length + result.events.length > 0) sfx('click');
+      else if (!silent && events.length > 0) sfx('click');
       const c = next.choice;
       const preselect =
         c?.kind === 'payCost'
@@ -5822,7 +6120,6 @@ export const useGame = create<Store>((set, get) => {
       // กระดานพลิกเมื่อแอนิเมชันที่กำลังเล่นจบแล้ว (ดู settleView)
       const viewTurn = viewHeld(fx) ? get().viewTurn : next.turnPlayer;
       set({ ...resetUi, state: next, truth: null, history: [...history, state].slice(-100), error: null, fx, holds, selectedCores: preselect, viewTurn, ...(peek ? { handPeek: peek } : {}) });
-      return true;
     },
 
     confirmCores() {

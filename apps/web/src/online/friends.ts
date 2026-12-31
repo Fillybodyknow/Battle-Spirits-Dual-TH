@@ -15,7 +15,7 @@
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { playerId, useAccount } from '../account/account';
-import { duelJoin, duelLeave, onlineAvailable, onlineTransport, playableDecks, storedAvatar, useGame, type DeckId } from '../store';
+import { duelJoin, duelLeave, firebaseOnline, onlineTransport, playableDecks, storedAvatar, useGame, type DeckId } from '../store';
 import { t } from '../i18n';
 
 export type PresenceState = 'online' | 'room' | 'game';
@@ -184,7 +184,8 @@ function stop() {
 
 /** เรียกครั้งเดียวตอนเปิดแอป: เริ่มเมื่อล็อกอิน หยุดเมื่อออกจากระบบ */
 export function installFriends() {
-  if (!onlineAvailable) return;
+  // เซิร์ฟเวอร์ใหม่: ระบบเพื่อนยังไม่ย้าย (docs/plans/cloudflare-realtime ขั้น 4)
+  if (!firebaseOnline) return;
   let last: string | null = null;
   const apply = () => {
     const u = useAccount.getState().user?.uid ?? null;

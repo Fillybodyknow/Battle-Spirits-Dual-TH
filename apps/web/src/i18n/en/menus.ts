@@ -128,6 +128,16 @@ export const MENUS: Record<string, string> = {
   'ห้องนี้เต็มแล้ว': 'This room is full',
   'คุณเป็นเจ้าของห้องนี้อยู่แล้ว': 'You are already the host of this room',
   'ไม่พบห้องนี้': 'Room not found',
+  'ขาดการเชื่อมต่อกับเซิร์ฟเวอร์ · กำลังเชื่อมต่อใหม่…': 'Lost connection to the server · reconnecting…',
+  'กดพร้อมแล้วเปลี่ยนเด็คไม่ได้ · ยกเลิกพร้อมก่อน': 'You cannot change decks while ready · cancel ready first',
+  'ส่งข้อความถี่เกินไป รอสักครู่': 'You are sending messages too fast, please wait',
+  'บัญชีนี้เปิดเกมจากแท็บหรือเครื่องอื่นแล้ว': 'This account opened the game in another tab or device',
+  'คุณออกจากห้องนี้แล้ว': 'You have left this room',
+  'เกมมีเวอร์ชันใหม่แล้ว · รีเฟรชหน้านี้เพื่ออัปเดตก่อนดวลออนไลน์': 'A new version is available · refresh this page before dueling online',
+  'สร้างห้องไม่สำเร็จ: {error}': 'Could not create the room: {error}',
+  'เข้าห้องไม่สำเร็จ: {error}': 'Could not join the room: {error}',
+  'ยังต่อเซิร์ฟเวอร์ไม่ได้ รอสักครู่แล้วลองใหม่': 'Not connected to the server yet, wait a moment and try again',
+  'เปิดเร็ว ๆ นี้': 'Coming soon',
   'เข้าห้องไม่สำเร็จ': 'Could not join the room',
   'ทดสอบในเครื่อง': 'Local test',
 
@@ -637,4 +647,6 @@ export const MENUS: Record<string, string> = {
   "อันดับ Top 100 ของซีซัน": "Season Top 100",
   "ดวลจัดอันดับ": "Ranked duels",
   "ออนไลน์ {n} คน": "{n} online",
+  "นั่งที่นี่ไม่ได้ (มีคนนั่งแล้ว)": "This seat is already taken",
+  "ห้องนี้ถูกปิดแล้ว": "This room has been closed",
 };
