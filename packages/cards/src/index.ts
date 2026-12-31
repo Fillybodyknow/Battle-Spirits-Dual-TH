@@ -6,6 +6,8 @@ export * from './text-format';
 export * from './abilities';
 export * from './rarity';
 export * from './legacy-card-no';
+export * from './deck-code';
+export * from './hidden-sets';
 
 import sampleSet from '../data/sample-set.json';
 import sd01 from '../data/sd01.json';

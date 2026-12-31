@@ -4797,6 +4797,13 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       const deckOwner = s.cards[step.cardIds[0]!]?.owner ?? me;
       settleWaiting(ctx, step.cardIds);
       const left = step.cardIds.filter((id) => s.players[deckOwner].deck.includes(id));
+      // 2VS2: การ์ดของเพื่อนร่วมทีมไปใต้สุดเด็คของเพื่อน (เจ้าของการ์ด)
+      for (const id of step.cardIds) {
+        const deck = left.includes(id) ? null : ownerZones(s, id).deck;
+        if (!deck?.includes(id)) continue;
+        removeFrom(deck, id);
+        deck.push(id);
+      }
       if (left.length === 0) return;
       // ใบเดียว หรือการ์ดชื่อเดียวกันทั้งหมด: ลำดับไม่มีผล ไม่ต้องถาม
       if (left.length === 1 || left.every((id) => s.cards[id]!.cardNo === s.cards[left[0]!]!.cardNo)) {
@@ -8189,7 +8196,8 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
 
     case 'showSubjectFromTrash': {
       const id = item.subjectId;
-      if (!id || !inMyTrash(s, me, id) || !inTrashOk(id)) return;
+      // เมจิคที่ใช้แล้ว "ไม่ลงแทรช แต่ไปนอกมือ" (Q&A ทางการ Q5428) = ผลที่ล็อกการ์ดในแทรช (ป่าหินหน้ายักษ์) ห้ามไม่ได้
+      if (!id || !inMyTrash(s, me, id)) return;
       takeFromTrash(ctx, id);
       // 2VS2: เมจิคของเพื่อนร่วมทีม = วางแสดงนอกมือของเพื่อน (เจ้าของการ์ด) · เดิมใส่มือเราก่อน แล้ว event cardToHand
       // เห็นว่าการ์ดไม่อยู่ในมือเจ้าของ จึงลบออกจาก shownCards → การ์ดกลายเป็นการ์ดในมือเพื่อนธรรมดา
@@ -11705,10 +11713,9 @@ export function resolveChoice(ctx: Ctx, player: PlayerId, pick: ChoicePick): voi
     }
     // BSC05 บันริ X: การ์ดที่เลือกจากแทรช → บนสุดเด็คโดยเรียงลำดับได้
     if (choice.step.do === 'trashToDeckTop') {
-      const deck = s.players[player].deck;
       for (const id of picks) {
         takeFromTrash(ctx, id);
-        deck.unshift(id);
+        ownerZones(s, id).deck.unshift(id);
       }
       if (picks.length > 0) cur.steps.unshift({ do: 'toDeckTop', cardIds: picks });
       s.choice = null;
@@ -11718,10 +11725,10 @@ export function resolveChoice(ctx: Ctx, player: PlayerId, pick: ChoicePick): voi
     // BS25 ดาร์คแมทเทอร์: การ์ดที่เลือกจากแทรช → บนสุดเด็ค แล้วเลือกว่าจะไว้บนสุดหรือใต้สุด (เรียงลำดับได้)
     if (choice.step.do === 'trashToDeckChosen') {
       if (picks.length > 0) {
-        const deck = s.players[player].deck;
+        // 2VS2: การ์ดในแทรชของเพื่อนกลับเด็คของเจ้าของการ์ด
         for (const id of picks) {
           takeFromTrash(ctx, id);
-          deck.unshift(id);
+          ownerZones(s, id).deck.unshift(id);
         }
         cur.steps.unshift({
           do: 'chooseOne',

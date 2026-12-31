@@ -1,0 +1,13 @@
+{
+  "name": "@bs/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx wrangler@4 dev --port 8790 --var DEV_OPEN:1"
+  },
+  "dependencies": {
+    "@bs/cards": "0.1.0",
+    "@bs/engine": "0.1.0"
+  }
+}

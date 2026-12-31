@@ -1,0 +1,14 @@
+# เซิร์ฟเวอร์เกม (Cloudflare Worker + Durable Objects) · แผน docs/plans/cloudflare-realtime/
+name = "battle-eternal-duel-server"
+main = "src/worker.ts"
+compatibility_date = "2026-10-01"
+
+[[durable_objects.bindings]]
+name = "GAME_ROOM"
+class_name = "GameRoomObject"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameRoomObject"]
+
+# DEV_OPEN=1 (ใส่ตอนรันในเครื่องเท่านั้น: --var DEV_OPEN:1) = สร้างห้อง/ระบุ uid เองได้โดยไม่ต้องล็อกอิน

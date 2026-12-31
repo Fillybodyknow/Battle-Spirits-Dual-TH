@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
-import { activatableOptions, baseCost, blockForced, bpOf, cardLevel, currentBp, effectSummonTax, isSpiritLike, levelOf, minCores, onStageAbilities, opponentOf, PLAYERS, levelBoostSources, levelDef, summonLevelCostBoost, summonMinCores, trashSummonRule, quickSummonExhaust, summonDestroyReduce, type GameState, type PlayerId } from '@bs/engine';
+import { activatableOptions, baseCost, blockForced, bpOf, cardLevel, currentBp, effectSummonTax, isSpiritLike, levelOf, minCores, onStageAbilities, opponentOf, PLAYERS, levelBoostSources, levelDef, summonLevelCostBoost, summonMinCores, trashSummonRule, quickSummonExhaust, summonDestroyReduce, teamTrash, type GameState, type PlayerId } from '@bs/engine';
 import { cardName, formatEvent, playerLabel } from '../format';
 import {
   actingPlayer,
@@ -1310,7 +1310,7 @@ export function ChoiceDialog() {
   if (!blocking && choice?.kind === 'arrange') return <ArrangeFan key={choice.cardIds.join('|')} />;
   // เลือกหลายใบจากแทรช (BS25 ดาร์คแมทเทอร์): พัดการ์ด คลิกเพื่อเลือก/เลิกเลือก แล้วยืนยันที่แถบคำสั่ง
   if (!blocking && choice?.kind === 'multiCard') {
-    const owner = PLAYERS.find((p) => choice.candidates.length > 0 && choice.candidates.every((id) => state.players[p].trashCards.includes(id)));
+    const owner = PLAYERS.find((p) => choice.candidates.length > 0 && choice.candidates.every((id) => teamTrash(state, p).includes(id)));
     if (owner) return <MultiTrashFan owner={owner} />;
     return null;
   }
@@ -1345,10 +1345,10 @@ export function ChoiceDialog() {
   }
 
   // การ์ดในแทรช: เรียงเป็นพัดบนกระดานเหมือนการ์ดที่เปิดจากเด็ค (ไม่บังกระดานด้วยหน้าต่าง)
-  const trashOwner = PLAYERS.find((p) => choice.candidates.length > 0 && choice.candidates.every((id) => state.players[p].trashCards.includes(id)));
+  const trashOwner = PLAYERS.find((p) => choice.candidates.length > 0 && choice.candidates.every((id) => teamTrash(state, p).includes(id)));
   // เมจิคไทป์ [เพลง] บนฟิลด์ (และในแทรช): เรียงเป็นพัดเหมือนกัน
   const songOwner = PLAYERS.find(
-    (p) => choice.candidates.length > 0 && choice.candidates.every((id) => state.players[p].trashCards.includes(id) || (state.players[p].songs ?? []).includes(id)),
+    (p) => choice.candidates.length > 0 && choice.candidates.every((id) => teamTrash(state, p).includes(id) || (state.players[p].songs ?? []).includes(id)),
   );
   if (!trashOwner && songOwner) {
     return (
