@@ -22,7 +22,7 @@ import { TIER_RANK } from '../components/newgen/packMesh';
 import { PackOpen3D, type PackCard, type PackPhase } from '../components/newgen/PackOpen3D';
 import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
-import { ALL_SETS, buildPools, cryptoRand, DEFAULT_RATES, type MixedCard, openMixedPack, rateUp, PACK_RARITIES, type PackShow, planShows, type PackPool, packRarity, type PackRarity, type PackRates, type PityState, rarityRank, realOdds } from '../packs/packLogic';
+import { ALL_SETS, buildPools, cryptoRand, DEFAULT_RATES, type MixedCard, openMixedPack, rateUp, xxLeft, PACK_RARITIES, type PackShow, planShows, type PackPool, packRarity, type PackRarity, type PackRates, type PityState, rarityRank, realOdds } from '../packs/packLogic';
 import { db, useGame } from '../store';
 import { sourceOf } from '../packs/source';
 import { HighRow, highCards, PackBanner } from '../packs/PackBanner';
@@ -163,7 +163,7 @@ export function PackLab({ want, onExit }: { want?: string; onExit?: () => void }
     const st = { ...stats, top: { ...stats.top }, all: { ...stats.all } };
     const alb = new Map(album);
     for (let i = 0; i < count; i++) {
-      const cards: Opened['cards'] = openMixedPack(pool, pools[0]!, rates, cryptoRand, pity.current);
+      const cards: Opened['cards'] = openMixedPack(pool, pools[0]!, rates, cryptoRand, pity.current, (no) => alb.has(no));
       packs.push(cards);
       st.packs++;
       for (const c of cards) {
@@ -218,6 +218,7 @@ export function PackLab({ want, onExit }: { want?: string; onExit?: () => void }
   const high = useMemo(() => highCards(pool), [pool]);
   const [shopC1] = packColors(pool);
   const pityLeft = rates.pity > 0 ? Math.max(1, rates.pity - ((packsOn ? wallet?.pity : pity.current)?.[pool.set] ?? 0)) : null;
+  const xxLeftNow = xxLeft(pool, rates, packsOn ? wallet?.pity : pity.current);
   // การ์ดที่มี: ของจริง = ทั้งคอลเลกชัน · ทดลอง = ที่เปิดได้ในหน้านี้
   const shownAlbum: [string, { n: number; foil: number }][] = packsOn ? Object.entries(owned).map(([no, [n, w, r]]) => [no, { n, foil: w + r }]) : [...album.entries()];
   const soldIdx = Math.max(0, sold.findIndex((p) => p.set === pool.set));
@@ -346,6 +347,7 @@ export function PackLab({ want, onExit }: { want?: string; onExit?: () => void }
                 <PriceTag n={10} />
               </button>
               {pityLeft != null && <div className="text-center text-sm font-bold text-lime-300">{t('ประกัน X-Rare ขึ้นไปของชุดนี้ภายใน {n} ซอง', { n: pityLeft })}</div>}
+              {xxLeftNow != null && <div data-xx-left className="-mt-2 text-center text-sm font-bold text-fuchsia-300">{t('ประกัน XX-Rare ของชุดนี้ภายใน {n} ซอง', { n: xxLeftNow })}</div>}
             </div>
           </div>
         </div>
@@ -488,6 +490,7 @@ export function PackLab({ want, onExit }: { want?: string; onExit?: () => void }
           color={c1}
           note={noGl ? t('เครื่องนี้ใช้ฉาก 3 มิติไม่ได้: แสดงผลแบบรายการ') : undefined}
           pityLeft={pityLeft}
+          xxLeft={xxLeftNow}
           again={{ price: <PriceTag n={batch.length} />, disabled: !canBuy(batch.length), run: () => open(batch.length) }}
           onSheet={(no, foil) => setSheet(db.find(no) ?? null, foil)}
           onDone={toShop}
@@ -612,6 +615,12 @@ function RatesInfo({ rates, pool, all }: { rates: PackRates; pool: PackPool; all
         {head(t('ใบการันตี เมื่อครบประกัน X-Rare'), t('ถ้าไม่ได้ X-Rare ขึ้นไปของชุดนี้ {k} ซองติดกัน ใบการันตีของซองที่ {n} จะเป็น X-Rare ขึ้นไปจากชุดนี้', { k: rates.pity - 1, n: rates.pity }))}
         {table(pool, rates.last, 'X')}
       </section>
+      {xxLeft(pool, rates, {}) != null && (
+        <section>
+          {head(t('ใบการันตี เมื่อครบประกัน XX-Rare'), t('ถ้าไม่ได้ XX-Rare ของชุดนี้ {k} ซองติดกัน ใบการันตีของซองที่ {n} จะเป็น XX-Rare จากชุดนี้', { k: rates.pityXX - 1, n: rates.pityXX }))}
+          {table(pool, rates.last, 'XX')}
+        </section>
+      )}
       <section>
         {head(t('ใบจากทุกชุด ({n} ใบ)', { n: k }), t('สุ่มจากการ์ดทุกใบในเกม รวม Structure Deck และโปรโม'))}
         {table(all, rates.outside)}
@@ -639,6 +648,8 @@ function RatesInfo({ rates, pool, all }: { rates: PackRates; pool: PackPool; all
         <li>* {t('ทุกใบสุ่มระดับแยกกัน ซองเดียวจึงได้ X-Rare ขึ้นไปหลายใบได้')}</li>
         <li>* {t('ในซองเดียวกันไม่ได้ใบเดิมซ้ำ แต่คนละซองซ้ำได้')}</li>
         <li>* {t('ประกันนับแยกแต่ละชุด และเริ่มนับใหม่เมื่อได้ X-Rare ขึ้นไปของชุดนั้น (X-Rare จากส่วนทุกชุดไม่นับ)')}</li>
+        {xxLeft(pool, rates, {}) != null && <li>* {t('ประกัน XX-Rare นับแยกจากประกัน X-Rare และเริ่มนับใหม่เมื่อได้ XX-Rare ของชุดนี้')}</li>}
+        {packsOn && <li>* {t('ในระดับเดียวกัน การ์ดที่ยังไม่มีออกบ่อยกว่าใบที่มีแล้ว {n} เท่า', { n: rates.newBoost })}</li>}
         <li>* {t('ตัวเลขปัดเศษ ผลรวมอาจไม่เท่ากับ 100% พอดี')}</li>
         <li>* {t('Eternal Coin ได้จากการเล่นเท่านั้น ไม่มีการขายด้วยเงินจริง')}</li>
       </ul>
@@ -670,6 +681,8 @@ function RatesPanel({ rates, setRates, stats }: { rates: PackRates; setRates: (r
           <input type="number" className="w-16 rounded bg-slate-800 px-1" value={rates.foilRainbow} step={0.5} onChange={(e) => setRates({ ...rates, foilRainbow: num(e.target.value) })} />
           <span>{t('ประกันทุก (ซอง · 0 = ปิด)')}</span>
           <input type="number" className="w-16 rounded bg-slate-800 px-1" value={rates.pity} min={0} max={100} onChange={(e) => setRates({ ...rates, pity: num(e.target.value, 0, 100) })} />
+          <span>{t('ประกัน XX ทุก (ซอง · 0 = ปิด)')}</span>
+          <input type="number" className="w-16 rounded bg-slate-800 px-1" value={rates.pityXX} min={0} max={200} onChange={(e) => setRates({ ...rates, pityXX: num(e.target.value, 0, 200) })} />
         </div>
         <button className="mt-2 text-[11px] text-slate-400 underline hover:text-white" onClick={() => setRates(DEFAULT_RATES)}>
           {t('คืนค่าเริ่มต้น')}

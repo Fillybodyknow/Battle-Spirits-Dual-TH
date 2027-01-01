@@ -40,7 +40,7 @@ function run(games: number, scrap: boolean, up = UPGRADE): { days: number; packs
   const pity: Record<string, number> = {};
   const open = () => {
     packs++;
-    for (const c of openMixedPack(mine[packs % 3]!, all, RATES, rand, pity)) {
+    for (const c of openMixedPack(mine[packs % 3]!, all, RATES, rand, pity, (no) => !!col[no]?.[0])) {
       col[c.cardNo] = addCard(col[c.cardNo] ?? NONE, c.foil);
     }
   };

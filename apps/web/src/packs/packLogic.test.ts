@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPools, DEFAULT_RATES, openMixedPack, openPack, packRarity, rateUp, realOdds, PACK_RARITIES, type PackPool, type PityState, planPackShow, planShows } from './packLogic';
+import { buildPools, DEFAULT_RATES, openMixedPack, openPack, packRarity, rateUp, realOdds, xxLeft, PACK_RARITIES, type PackPool, type PityState, planPackShow, planShows } from './packLogic';
 
 /** mulberry32 (เทสต์ต้องได้ผลเดิมทุกครั้ง) */
 function seeded(seed: number) {
@@ -107,6 +107,39 @@ describe('ทดลองเปิดซอง', () => {
       expect(p.some((x) => x.src === 'set' && x.rarity === 'X')).toBe(i % 10 === 0);
       expect(pity).toEqual({ BS01: i % 10 });
     }
+  });
+
+  it('ประกัน XX: ครบ 60 ซองได้ XX ของ Box แน่ · นับใหม่เมื่อได้ · ครบพร้อมประกัน X = ใบเดียว · กล่องไม่มี XX ไม่นับ', () => {
+    const rand = seeded(5);
+    const c = { C: 100, U: 0, R: 0, M: 0, X: 0, XX: 0 };
+    const mix = { set: 'MIX', byRarity: { ...bs01.byRarity, XX: ['MIX-XX1', 'MIX-XX2'] }, total: 50 };
+    const r = { ...DEFAULT_RATES, base: c, outside: { ...c, C: 0, XX: 100 }, last: { R: 99, M: 0, X: 1, XX: 0 } };
+    const pity: PityState = {};
+    for (let i = 1; i <= 180; i++) {
+      const box = openMixedPack(mix, pools[0]!, r, rand, pity).filter((x) => x.src === 'set');
+      expect(box.filter((x) => x.rarity === 'XX').map((x) => x.pity)).toEqual(i % 60 === 0 ? [true] : []);
+      if (i % 60 === 0) expect(box.filter((x) => x.rarity === 'X')).toEqual([]);
+      expect(pity['XX:MIX']).toBe(i % 60);
+      expect(xxLeft(mix, r, pity)).toBe(60 - (i % 60));
+    }
+    expect(pity.MIX).toBe(0);
+    expect(xxLeft(bs01, r, {})).toBeNull();
+  });
+
+  it('ใบที่ยังไม่มีออกบ่อยกว่าใบที่มีแล้ว 1.5 เท่า · อัตราระดับไม่เปลี่ยน', () => {
+    const rand = seeded(23);
+    const has = (no: string) => Number(no.slice(6)) % 2 === 0;
+    let fresh = 0;
+    let old = 0;
+    let n = 0;
+    for (let i = 0; i < 30000; i++)
+      for (const x of openPack(bs01, { ...DEFAULT_RATES, size: 1 }, rand, undefined, undefined, has)) {
+        n++;
+        if (x.rarity === 'C') has(x.cardNo) ? old++ : fresh++;
+      }
+    expect(fresh / old).toBeGreaterThan(1.42);
+    expect(fresh / old).toBeLessThan(1.58);
+    expect(((fresh + old) / n) * 100).toBeCloseTo(DEFAULT_RATES.base.C, -0.5);
   });
 
   it('ชุดที่ไม่มีบางระดับ = ใช้ระดับใกล้สุด', () => {

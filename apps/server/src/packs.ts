@@ -136,7 +136,7 @@ export function openPacks(w: Full, set: string, n: number, rand: () => number): 
   spend(w, (n - free) * PACK_PRICE);
   w.tickets -= free;
   return Array.from({ length: n }, () =>
-    openMixedPack(pool, all, RATES, rand, w.pity).map((c) => {
+    openMixedPack(pool, all, RATES, rand, w.pity, (no) => !!w.cards[no]?.[0]).map((c) => {
       const isNew = !w.cards[c.cardNo]?.[0];
       give(w, c.cardNo, c.foil);
       return { ...c, ...(isNew ? { isNew: true as const } : {}) };

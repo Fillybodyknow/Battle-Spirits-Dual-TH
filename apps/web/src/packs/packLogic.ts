@@ -9,6 +9,8 @@
  * อัตราออก (เจ้าของโปรเจกต์ส่งภาพอ้างอิง 2027-01-01): ทุกใบสุ่มระดับเองทีละใบตาม `base` · ใบสุดท้ายของส่วน Box = ใบการันตี Rare ขึ้นไป ตาม `last`
  * Rate Up (เจ้าของโปรเจกต์ 2027-01-01): X ขึ้นไปของ Box ที่เลือกออกบ่อยกว่าใบจากทุกชุด = ส่วนทุกชุดใช้ `outside` แทน `base`
  * ชุดที่ไม่มีระดับนั้น = เลื่อนไประดับใกล้สุดที่มี (ต่ำกว่าก่อน แล้วสูงกว่า) · ในซองเดียวไม่ซ้ำใบ (ถ้าใบพอ)
+ * การ์ดที่ยังไม่มีออกบ่อยกว่าใบที่มีแล้ว `newBoost` เท่า ในระดับเดียวกัน (เจ้าของโปรเจกต์ 2027-01-02 · อัตราของแต่ละระดับไม่เปลี่ยน)
+ * ประกัน XX (เจ้าของโปรเจกต์ 2027-01-02): ไม่ได้ XX จาก Box ติดกัน `pityXX - 1` ซอง → ใบการันตีของซองที่ `pityXX` เป็น XX · เฉพาะ Box ที่มี XX · ครบพร้อมประกัน X = XX ใบเดียว
  * ประกัน: ไม่ได้ X ขึ้นไป **จาก Box ที่เลือก** ติดกัน `pity - 1` ซอง → ใบการันตีของซองที่ `pity` เป็น X ขึ้นไปแน่ (นับแยกต่อชุด · X จากส่วนทุกชุดไม่นับ: เจ้าของโปรเจกต์ 2027-01-01)
  */
 import { rarityOf } from '@bs/cards';
@@ -32,6 +34,10 @@ export type PackRates = {
   foilRainbow: number;
   /** ประกัน X ขึ้นไปทุก N ซอง (0 = ปิด) */
   pity: number;
+  /** ประกัน XX ทุก N ซอง เฉพาะ Box ที่มี XX (0 = ปิด) */
+  pityXX: number;
+  /** ใบที่ยังไม่มีออกบ่อยกว่าใบที่มีแล้วกี่เท่า (1 = เท่ากัน) */
+  newBoost: number;
 };
 
 export const DEFAULT_RATES: PackRates = {
@@ -43,6 +49,8 @@ export const DEFAULT_RATES: PackRates = {
   foilWhite: 8,
   foilRainbow: 2,
   pity: 10,
+  pityXX: 60,
+  newBoost: 1.5,
 };
 
 export type PackPool = {
@@ -154,10 +162,17 @@ function rollOdds(odds: { rarity: PackRarity; pct: number }[], rand: () => numbe
   return odds.at(-1)?.rarity ?? null;
 }
 
-function pickFrom(list: readonly string[], used: Set<string>, rand: () => number): string {
-  const fresh = list.filter((c) => !used.has(c));
-  const from = fresh.length ? fresh : list;
-  return from[Math.floor(rand() * from.length)]!;
+/** การ์ดใบนี้มีแล้วไหม (ไม่ส่งมา = ทุกใบโอกาสเท่ากัน) */
+export type HasCard = (cardNo: string) => boolean;
+
+function pickFrom(list: readonly string[], used: Set<string>, rand: () => number, boost: number, has?: HasCard): string {
+  const unused = list.filter((c) => !used.has(c));
+  const from = unused.length ? unused : list;
+  const fresh = has ? from.filter((c) => !has(c)) : [];
+  const rest = from.length - fresh.length;
+  if (!fresh.length || !rest) return from[Math.floor(rand() * from.length)]!;
+  const x = rand() * (fresh.length * boost + rest);
+  return x < fresh.length * boost ? fresh[Math.floor(x / boost)]! : from.filter((c) => has!(c))[Math.floor(x - fresh.length * boost)]!;
 }
 
 export function rollFoil(rates: PackRates, rand: () => number): Foil | undefined {
@@ -169,6 +184,12 @@ export function rollFoil(rates: PackRates, rand: () => number): Foil | undefined
 
 export type PityState = Record<string, number>;
 
+/** ช่องของตัวนับประกัน XX ใน PityState */
+export const xxKey = (set: string): string => `XX:${set}`;
+/** อีกกี่ซองถึงประกัน XX ของชุดนี้ (ชุดไม่มี XX / ปิด = null) */
+export const xxLeft = (pool: PackPool, rates: PackRates, pity: PityState | undefined): number | null =>
+  pool.byRarity.XX.length && rates.pityXX > 0 ? Math.max(1, rates.pityXX - (pity?.[xxKey(pool.set)] ?? 0)) : null;
+
 export const isTopX = (r: PackRarity): boolean => r === 'X' || r === 'XX';
 
 /** X ขึ้นไปของใบทั่วไปใน Box ออกบ่อยกว่าใบจากทุกชุดกี่เท่า (ชุดรวม / ไม่มี X = 1 ไม่มี Rate Up) */
@@ -178,8 +199,8 @@ export function rateUp(pool: PackPool, all: PackPool, rates: PackRates): number 
   return pool.set === ALL_SETS || !out ? 1 : Math.max(1, top(realOdds(pool, rates.base)) / out);
 }
 
-/** สุ่ม size ใบจากกองเดียว · sure = ใบสุดท้ายการันตี (R = Rare ขึ้นไป · X = ประกันครบ) */
-export function openPack(pool: PackPool, rates: PackRates, rand: () => number, sure?: 'R' | 'X', exclude?: ReadonlySet<string>): PulledCard[] {
+/** สุ่ม size ใบจากกองเดียว · sure = ใบสุดท้ายการันตี (R = Rare ขึ้นไป · X / XX = ประกันครบ) */
+export function openPack(pool: PackPool, rates: PackRates, rand: () => number, sure?: 'R' | 'X' | 'XX', exclude?: ReadonlySet<string>, has?: HasCard): PulledCard[] {
   const size = Math.max(1, Math.floor(rates.size));
   const used = new Set<string>(exclude);
   const base = realOdds(pool, rates.base);
@@ -189,7 +210,7 @@ export function openPack(pool: PackPool, rates: PackRates, rand: () => number, s
     const top = last && i === size - 1;
     const rarity = rollOdds(top ? last : base, rand);
     if (!rarity) break;
-    const cardNo = pickFrom(pool.byRarity[rarity], used, rand);
+    const cardNo = pickFrom(pool.byRarity[rarity], used, rand, rates.newBoost, has);
     used.add(cardNo);
     const foil = rollFoil(rates, rand);
     out.push({ cardNo, rarity, slot: top ? 'top' : 'base', ...(foil ? { foil } : {}) });
@@ -204,16 +225,18 @@ export type MixedCard = PulledCard & { src: 'set' | 'all' };
  * pity = จำนวนซองที่ไม่ได้ X ขึ้นไปจาก Box ติดกันต่อชุด (แก้ค่าใน object ที่ส่งมา) · นับใหม่เมื่อได้ X ขึ้นไปจากส่วน Box เท่านั้น
  * แต่ละส่วนเรียงระดับต่ำ → สูง (หงายใบหายากสุดท้าย)
  */
-export function openMixedPack(pool: PackPool, all: PackPool, rates: PackRates, rand: () => number, pity: PityState = {}): MixedCard[] {
+export function openMixedPack(pool: PackPool, all: PackPool, rates: PackRates, rand: () => number, pity: PityState = {}, has?: HasCard): MixedCard[] {
   const miss = pity[pool.set] ?? 0;
   const hasX = pool.byRarity.X.length + pool.byRarity.XX.length > 0;
   const due = hasX && rates.pity > 0 && miss + 1 >= rates.pity;
+  const dueXX = xxLeft(pool, rates, pity) === 1;
   const up = (a: PulledCard, b: PulledCard) => rarityRank(a.rarity) - rarityRank(b.rarity);
-  const a = openPack(pool, rates, rand, due ? 'X' : 'R')
-    .map((c): PulledCard => (due && c.slot === 'top' ? { ...c, pity: true } : c))
+  const a = openPack(pool, rates, rand, dueXX ? 'XX' : due ? 'X' : 'R', undefined, has)
+    .map((c): PulledCard => ((due || dueXX) && c.slot === 'top' ? { ...c, pity: true } : c))
     .sort(up);
-  const b = openPack(all, { ...rates, base: rates.outside }, rand, undefined, new Set(a.map((c) => c.cardNo))).sort(up);
+  const b = openPack(all, { ...rates, base: rates.outside }, rand, undefined, new Set(a.map((c) => c.cardNo)), has).sort(up);
   pity[pool.set] = a.some((c) => isTopX(c.rarity)) ? 0 : miss + 1;
+  if (pool.byRarity.XX.length) pity[xxKey(pool.set)] = a.some((c) => c.rarity === 'XX') ? 0 : (pity[xxKey(pool.set)] ?? 0) + 1;
   return [...a.map((c): MixedCard => ({ ...c, src: 'set' })), ...b.map((c): MixedCard => ({ ...c, src: 'all' }))];
 }
 

@@ -33,7 +33,7 @@ function group(cards: readonly Pulled[]): Group[] {
   return [...by.values()].sort((a, b) => rarityRank(b.rarity) - rarityRank(a.rarity) || foil(b) - foil(a) || Number(!!b.fresh) - Number(!!a.fresh));
 }
 
-export function PackResults({ cards, packs, set, setLabel, color, note, pityLeft, again, onSheet, onDone }: {
+export function PackResults({ cards, packs, set, setLabel, color, note, pityLeft, xxLeft, again, onSheet, onDone }: {
   cards: readonly Pulled[];
   packs: number;
   set: string;
@@ -42,6 +42,8 @@ export function PackResults({ cards, packs, set, setLabel, color, note, pityLeft
   note?: string;
   /** อีกกี่ซองถึงประกัน X */
   pityLeft: number | null;
+  /** อีกกี่ซองถึงประกัน XX (ชุดไม่มี XX = null) */
+  xxLeft: number | null;
   /** ปุ่มเปิดอีกเท่าเดิม */
   again: { price: ReactNode; disabled: boolean; run: () => void };
   onSheet: (cardNo: string, foil?: Foil) => void;
@@ -142,6 +144,7 @@ export function PackResults({ cards, packs, set, setLabel, color, note, pityLeft
               {foils('white') > 0 && row(t('ฟอยขาว'), foils('white'))}
             </div>
             {pityLeft != null && <div className="text-sm font-bold text-lime-300">{t('ประกัน X-Rare ขึ้นไปของชุดนี้ภายใน {n} ซอง', { n: pityLeft })}</div>}
+            {xxLeft != null && <div className="text-sm font-bold text-fuchsia-300">{t('ประกัน XX-Rare ของชุดนี้ภายใน {n} ซอง', { n: xxLeft })}</div>}
           </div>
           <div className="flex flex-col gap-2 border-t border-white/10 p-4">
             <button type="button" data-again disabled={again.disabled} onClick={again.run} className="flex h-14 flex-col items-center justify-center rounded-lg bg-white/10 font-black text-white ring-1 ring-white/30 enabled:hover:bg-white/20 disabled:opacity-40">
