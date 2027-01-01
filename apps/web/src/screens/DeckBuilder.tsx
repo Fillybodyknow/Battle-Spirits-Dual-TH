@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BAN_LABEL, BANLIST, copyLimit, deckName, DEFAULT_DECK_RULES, rarityOf, unlimitedCap, unlimitedNames, validateDeck, type DeckEntry, type DeckError } from '@bs/cards';
 import { RARITY_BADGE, TYPE_LABEL } from '../format';
 import { db, useGame } from '../store';
@@ -14,6 +15,8 @@ import { addCopy, dropCopy, inDeck } from '../packs/deckFinish';
 import { ownedFinish, type Finish } from '../packs/economy';
 import { DustBar, useLoadCollection } from '../packs/PackUi';
 import { askConfirm } from '../components/ConfirmDialog';
+import { portalRoot } from '../portal';
+import { PackLab } from './PackLab';
 import { t, tr } from '../i18n';
 import { cardName, replaceCardNames } from '../i18n/cards';
 
@@ -91,7 +94,9 @@ export function DeckBuilder() {
   const owned = useCollection((s) => s.cards);
   const hasWallet = useCollection((s) => !!s.wallet);
   const [dirty, setDirty] = useState(false);
-  const [focused, setFocused] = useState<Tile>(() => ({ cardNo: draft.entries[0]?.cardNo ?? db.all()[0]!.cardNo, finish: 'plain' }));
+  /** ไปหาการ์ดใบนี้ในร้านค้า (เปิดทับหน้านี้: เด็คที่จัดค้าง ตัวกรอง และตำแหน่งเลื่อนไม่หาย) */
+  const [finding, setFinding] = useState<string | null>(null);
+  const [focused, setFocused] = useState<Tile>(() => ({ cardNo: draft.entries[0]?.cardNo ?? db.all().find((c) => !c.cardNo.startsWith('SMP'))!.cardNo, finish: 'plain' }));
   const focus = focused.cardNo;
   const setFocus = (cardNo: string, finish: Finish = 'plain') => setFocused({ cardNo, finish });
   const has = (cardNo: string, f: Finish) => ownedFinish(ownedOf(owned, cardNo), f);
@@ -296,6 +301,13 @@ export function DeckBuilder() {
 
   return (
     <div className="game-bg relative flex h-screen min-w-[1200px] flex-col overflow-hidden">
+      {finding &&
+        createPortal(
+          <div data-find-shop className="fixed inset-0 z-40 overflow-hidden">
+            <PackLab want={finding} onExit={() => setFinding(null)} />
+          </div>,
+          portalRoot(),
+        )}
       {/* ---------------- แถบบน: ชื่อเด็ค / บันทึก (เลือก/สร้าง/คัดลอกเด็คทำที่หน้าเด็คของฉัน) */}
       <header className="flex items-center gap-4 pt-5 pr-6">
         <BackButton onClick={() => leave(() => (useGame.getState().setScreen(useGame.getState().deckReturn), useGame.setState({ deckReturn: 'home' })))} label={{ lobby: t('กลับหน้า DUEL'), mydeck: t('เด็คของฉัน'), solo: t('กลับไปที่ด่าน') }[useGame.getState().deckReturn as string] ?? t('หน้าหลัก')} />
@@ -317,6 +329,7 @@ export function DeckBuilder() {
           cardNo={focus}
           finish={finish}
           onFinish={(f) => setFocus(focus, f)}
+          onFind={setFinding}
           className="w-[320px] shrink-0"
           deckButtons={(() => {
             const n = countOf(db.get(focus).name);

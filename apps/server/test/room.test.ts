@@ -47,6 +47,10 @@ function playThrough(room: GameRoom, max = 1500) {
       for (const e of m.events) {
         if (e.type === 'cardsRevealed') e.cardIds.forEach((id) => seen[v].add(id));
         if (e.type === 'cardShown') seen[v].add(e.cardId);
+        // ใช้จากมือโดยการ์ดยังอยู่ในมือ = ประกาศแล้ว (ต้องเป็นฝั่งที่เล่นเอฟเฟกต์นั้นเอง)
+        if ((e.type === 'accelUsed' || e.type === 'effectResolving') && real.cards[e.cardId]?.owner === e.player) {
+          seen[v].add(e.cardId);
+        }
       }
       // เคยอยู่ในที่เปิดเผย
       for (const s of [before, real]) {

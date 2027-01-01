@@ -20,6 +20,7 @@ import { clearPending, markEchoed, markSent, startLinkNet, startNet, useNet, typ
 import { gotCoins, useCollection } from './packs/collection';
 import { SERVER_URL, ServerError, serverCall } from './online/server';
 import { openLink, type Link } from './online/link';
+import { inOrder, newFaces, preloadFaces, waitFaces } from './online/faces';
 import { asPlatform, detectPlatform } from './platform';
 import type { ClientMsg, DuelClientMsg, DuelServerMsg, QueueClientMsg, QueueServerMsg, RankChange, ReplaySource, SeatInfo, ServerMsg } from '../../server/src/protocol';
 import { createCardDatabase, DEFAULT_DECK_RULES, encodeDeck, expandFoilDeck, loadAllCards, validateDeck } from '@bs/cards';
@@ -4003,6 +4004,7 @@ let silentBelow = 0;
 function stopSync() {
   gameLink?.close();
   gameLink = null;
+  cfInbox.reset();
   unsubRoom?.();
   unsubActions?.();
   unsubWatchers?.();
@@ -4620,7 +4622,7 @@ function cfEnter(code: string, uid: string, spectator: boolean) {
   }, 2000);
   unsubNet = () => (clearInterval(beat), offInput());
   gameLink = openLink<ServerMsg, ClientMsg>(`/rooms/${code}`, `?pf=${detectPlatform()}`, {
-    onMessage: (m) => here() && cfGame(m),
+    onMessage: (m) => here() && cfInbox.push(m),
     onState: (connected) => useNet.setState(connected ? { connected } : { connected, pendingSince: null }),
     onPing: (p) => useNet.setState(p.pending !== null ? { probeSince: p.pending } : { rtt: p.ms, probeSince: null }),
     onEnd: (reason) => {
@@ -4654,8 +4656,12 @@ function cfSeats(on: OnlineState, seats: Partial<Record<TableSeat, SeatInfo>>): 
   return { ...on, names: pick((s) => s.name), avatars: pick((s) => s.avatar), levels: pick((s) => s.level), pts: pick((s) => s.pts), uids: lastSeats };
 }
 
+/** ข้อความจากห้องเกม: รอภาพการ์ดที่เพิ่งเปิดก่อนเล่นแอนิเมชัน (ลำดับเดิมเสมอ) */
+const cfInbox = inOrder<ServerMsg>((m) => (m.t === 'upd' && useGame.getState().online ? waitFaces(newFaces(useGame.getState().state, m.state)) : null), cfGame);
+
 function cfGame(m: ServerMsg) {
-  const on = useGame.getState().online!;
+  const on = useGame.getState().online;
+  if (!on) return;
   if (m.t === 'snap') return cfSnap(m);
   if (m.t === 'upd') return cfUpdate(m);
   if (m.t === 'seats') return useGame.setState({ online: cfSeats(on, m.seats) });
@@ -4697,6 +4703,7 @@ function cfSnap(m: Extract<ServerMsg, { t: 'snap' }>) {
   const first = g.online!.status === 'waiting';
   const deckOf = (k: TableSeat) => m.decks[k] ?? hiddenDeck(m.seats[k]);
   const decks: DeckChoice = { p1: deckOf('p1'), p2: deckOf('p2') };
+  if (m.you) preloadFaces(deckInfo(deckOf(m.you)).entries.map((e) => e.cardNo));
   const setup: RoomSetup = {
     round: m.round,
     seed: 0,

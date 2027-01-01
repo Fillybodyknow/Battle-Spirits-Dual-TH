@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { portalRoot } from '../portal';
 import { createPortal } from 'react-dom';
 import type { GameState } from '@bs/engine';
+import { useNet } from '../online/net';
 import { actingPlayer, controls, isFxBlocking, useGame, viewPlayer } from '../store';
 import { t } from '../i18n';
 
@@ -17,6 +18,37 @@ const STEPS: { id: Step; label: string; icon: string }[] = [
   { id: 'attack', label: 'Attack', icon: '⚔' },
   { id: 'end', label: 'End', icon: '⏏' },
 ];
+
+/** รอผลของ "จบ Main" นานสุดเท่านี้ */
+const END_WAIT_MS = 10_000;
+
+/**
+ * เลือกไป End Step จาก Main: จบ Attack Step ต่อให้เมื่อเข้าถึงแล้ว
+ * ออนไลน์ = ผลของ "จบ Main" มาถึงทีหลัง (เซิร์ฟเวอร์ตอบก่อน) จะเช็กทันทีไม่ได้ ไม่งั้นค้างที่ Attack Step ต้องกดจบซ้ำ (ผู้เล่นรายงาน 2027-01-01)
+ * มีอะไรให้ตัดสินใจระหว่างนั้น (เอฟเฟกต์ตอนเริ่ม Attack Step) / เปลี่ยนเทิร์น / เซิร์ฟเวอร์ไม่รับ = หยุด
+ */
+function endAttackWhenReady(player: GameState['turnPlayer'], turn: number) {
+  let done = false;
+  let offs: (() => void)[] = [];
+  const stop = () => {
+    done = true;
+    offs.forEach((f) => f());
+  };
+  const check = () => {
+    if (done) return;
+    const { state: s, online, dispatch } = useGame.getState();
+    const waiting = !!online && useNet.getState().pendingSince !== null;
+    if (s.winner || s.turn !== turn || s.turnPlayer !== player || (s.phase !== 'main' && s.phase !== 'attack') || s.choice || s.battle) return stop();
+    if (waiting) return;
+    stop();
+    if (s.phase === 'attack') dispatch({ type: 'endAttackStep', player });
+  };
+  check();
+  if (done) return;
+  offs = [useGame.subscribe(check), useNet.subscribe(check)];
+  const timer = setTimeout(stop, END_WAIT_MS);
+  offs.push(() => clearTimeout(timer));
+}
 
 /**
  * สเต็ปที่ผู้เล่นถือเทิร์นเปลี่ยนไปได้ตอนนี้ (ไม่มีอะไรค้างให้ตัดสินใจ)
@@ -40,11 +72,9 @@ export function useStepSelect(): { phase: Step; attack: 'ok' | 'skip' | null; en
   const go = (to: Step) => {
     const { dispatch } = useGame.getState();
     if (state.phase === 'main') {
-      dispatch({ type: 'endMain', player });
-      if (to !== 'end') return;
+      if (!dispatch({ type: 'endMain', player }) || to !== 'end') return;
       // ไป End: ผ่าน Attack Step ต่อเลยถ้าไม่มีอะไรค้าง (เช่นเอฟเฟกต์ตอนเริ่ม Attack Step)
-      const s = useGame.getState().state;
-      if (s.phase === 'attack' && s.turnPlayer === player && !s.choice && !s.battle) dispatch({ type: 'endAttackStep', player });
+      endAttackWhenReady(player, state.turn);
     } else if (state.phase === 'attack' && to === 'end') {
       dispatch({ type: 'endAttackStep', player });
     }

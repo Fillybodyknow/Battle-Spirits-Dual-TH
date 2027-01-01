@@ -45,13 +45,19 @@ interface Row {
   bought: string;
   cards: string;
   mail: string | null;
+  /** ผลของคำขอรหัสนี้ที่เคยทำไปแล้ว (อ่านพร้อมกระเป๋าในรอบเดียว) */
+  done: string | null;
 }
 /** mail = สถานะจดหมาย (mail.ts) */
 export type Full = Wallet & { rev: number; cards: Collection; mail: Record<string, number> };
 /** ทำไม่ได้ตามกติกา (ไม่มีอะไรถูกบันทึก) */
 export class Refused extends Error {}
 
-const readRow = (db: D1, uid: string) => db.prepare('SELECT rev, coins, dust, tickets, pity, daily, weekly, login, bought, cards, mail FROM wallets WHERE user_id = ?').bind(uid).first<Row>();
+const readRow = (db: D1, uid: string, ref = '') =>
+  db
+    .prepare('SELECT rev, coins, dust, tickets, pity, daily, weekly, login, bought, cards, mail, (SELECT result FROM wallet_log WHERE user_id = ?1 AND ref = ?2) AS done FROM wallets WHERE user_id = ?1')
+    .bind(uid, ref)
+    .first<Row>();
 const unpack = (r: Row, uid: string, now: number): Full => ({
   rev: r.rev,
   coins: r.coins,
@@ -67,23 +73,23 @@ const unpack = (r: Row, uid: string, now: number): Full => ({
 });
 
 /** กระเป๋าของผู้เล่น · ยังไม่มี = สร้างพร้อมของต้อนรับ */
-export async function loadWallet(db: D1, uid: string, now: number): Promise<Full> {
-  let row = await readRow(db, uid);
+export const loadWallet = async (db: D1, uid: string, now: number): Promise<Full> => (await load(db, uid, now)).wallet;
+async function load(db: D1, uid: string, now: number, ref?: string): Promise<{ wallet: Full; done: string | null }> {
+  let row = await readRow(db, uid, ref);
   if (!row) {
     const cards: Record<string, Owned> = {};
     for (const [no, [n, w, r]] of Object.entries(STARTER)) cards[no] = [Math.min(MAX_COPIES, n), Math.min(MAX_COPIES, w), Math.min(MAX_COPIES - Math.min(MAX_COPIES, w), r)];
     await db.prepare("INSERT INTO wallets (user_id, rev, coins, dust, tickets, pity, bought, cards) VALUES (?, 0, ?, ?, ?, '{}', '[]', ?) ON CONFLICT (user_id) DO NOTHING").bind(uid, WELCOME.coins, JSON.stringify(WELCOME.dust), WELCOME.tickets, JSON.stringify(cards)).run();
-    row = (await readRow(db, uid))!;
+    row = (await readRow(db, uid, ref))!;
   }
-  return unpack(row, uid, now);
+  return { wallet: unpack(row, uid, now), done: row.done };
 }
 
 /** เปลี่ยนกระเป๋าหนึ่งครั้ง (fn แก้ค่าใน object ที่ได้ แล้วคืนผลลัพธ์) · ref เดิม = คืนผลเดิมโดยไม่ทำซ้ำ */
 export async function change<T extends object>(db: D1, uid: string, ref: string, now: number, fn: (w: Full) => T): Promise<{ result: T; wallet: Full; again: boolean }> {
   for (let i = 0; ; i++) {
-    const w = await loadWallet(db, uid, now);
-    const done = await db.prepare('SELECT result FROM wallet_log WHERE user_id = ? AND ref = ?').bind(uid, ref).first<{ result: string }>();
-    if (done) return { result: JSON.parse(done.result) as T, wallet: w, again: true };
+    const { wallet: w, done } = await load(db, uid, now, ref);
+    if (done !== null) return { result: JSON.parse(done) as T, wallet: w, again: true };
     const { rev, coins } = w;
     const dust = { ...w.dust };
     const result = fn(w);

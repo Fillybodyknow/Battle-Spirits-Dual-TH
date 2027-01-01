@@ -6,8 +6,9 @@
  *
  * ซองจริงในหน้าทดลอง = `openMixedPack` (เจ้าของโปรเจกต์ 2026-12-19): 10 ใบ = 5 ใบจากชุดที่เลือก + 5 ใบจากทุกชุดรวมกัน (เคยเป็น 8 · เจ้าของโปรเจกต์เปลี่ยนเป็น 10 เมื่อ 2027-01-01) (แต่ละส่วนใช้โครงด้านล่าง)
  * อัตราออก (เจ้าของโปรเจกต์ส่งภาพอ้างอิง 2027-01-01): ทุกใบสุ่มระดับเองทีละใบตาม `base` · ใบสุดท้ายของส่วน Box = ใบการันตี Rare ขึ้นไป ตาม `last`
+ * Rate Up (เจ้าของโปรเจกต์ 2027-01-01): X ขึ้นไปของ Box ที่เลือกออกบ่อยกว่าใบจากทุกชุด = ส่วนทุกชุดใช้ `outside` แทน `base`
  * ชุดที่ไม่มีระดับนั้น = เลื่อนไประดับใกล้สุดที่มี (ต่ำกว่าก่อน แล้วสูงกว่า) · ในซองเดียวไม่ซ้ำใบ (ถ้าใบพอ)
- * ประกัน: ไม่ได้ X ขึ้นไปติดกัน `pity - 1` ซอง → ใบการันตีของซองที่ `pity` เป็น X ขึ้นไปแน่ (นับแยกต่อชุด)
+ * ประกัน: ไม่ได้ X ขึ้นไป **จาก Box ที่เลือก** ติดกัน `pity - 1` ซอง → ใบการันตีของซองที่ `pity` เป็น X ขึ้นไปแน่ (นับแยกต่อชุด · X จากส่วนทุกชุดไม่นับ: เจ้าของโปรเจกต์ 2027-01-01)
  */
 import { rarityOf } from '@bs/cards';
 
@@ -19,8 +20,10 @@ export type Foil = 'white' | 'rainbow';
 export type PackRates = {
   /** จำนวนใบต่อส่วน (Box / ทุกชุด) */
   size: number;
-  /** อัตราของใบทั่วไปทุกใบ (เปอร์เซ็นต์ · รวมไม่ต้องเท่า 100 = ปรับสัดส่วนให้เอง) */
+  /** อัตราของใบทั่วไปจาก Box ที่เลือก (เปอร์เซ็นต์ · รวมไม่ต้องเท่า 100 = ปรับสัดส่วนให้เอง) */
   base: Record<PackRarity, number>;
+  /** อัตราของใบจากทุกชุด (X ขึ้นไปต่ำกว่า `base` = Rate Up ของ Box) */
+  outside: Record<PackRarity, number>;
   /** อัตราของใบการันตี Rare ขึ้นไป (ซองละ 1 ใบ จาก Box ที่เลือก) */
   last: Record<TopRarity, number>;
   /** โอกาสเป็นฟอยต่อใบ (เปอร์เซ็นต์) */
@@ -32,8 +35,10 @@ export type PackRates = {
 
 export const DEFAULT_RATES: PackRates = {
   size: 5,
-  base: { C: 61.6, U: 22.6, R: 9.25, M: 3.75, X: 2.55, XX: 0.25 },
-  last: { R: 81.5, M: 14.25, X: 3.9, XX: 0.35 },
+  // X ขึ้นไปรวมทั้งซอง = 5×4 + 5.5 + 1.25×5 = 31.75% (เจ้าของโปรเจกต์เคยบอกว่า 32% ออกง่ายเกิน)
+  base: { C: 56.5, U: 23.5, R: 10.5, M: 4.5, X: 4.55, XX: 0.45 },
+  outside: { C: 60.25, U: 23.5, R: 10.5, M: 4.5, X: 1.15, XX: 0.1 },
+  last: { R: 79, M: 15.5, X: 5, XX: 0.5 },
   foilWhite: 8,
   foilRainbow: 2,
   pity: 10,
@@ -164,6 +169,13 @@ export type PityState = Record<string, number>;
 
 export const isTopX = (r: PackRarity): boolean => r === 'X' || r === 'XX';
 
+/** X ขึ้นไปของใบทั่วไปใน Box ออกบ่อยกว่าใบจากทุกชุดกี่เท่า (ชุดรวม / ไม่มี X = 1 ไม่มี Rate Up) */
+export function rateUp(pool: PackPool, all: PackPool, rates: PackRates): number {
+  const top = (odds: { rarity: PackRarity; pct: number }[]) => odds.reduce((n, o) => n + (isTopX(o.rarity) ? o.pct : 0), 0);
+  const out = top(realOdds(all, rates.outside));
+  return pool.set === ALL_SETS || !out ? 1 : Math.max(1, top(realOdds(pool, rates.base)) / out);
+}
+
 /** สุ่ม size ใบจากกองเดียว · sure = ใบสุดท้ายการันตี (R = Rare ขึ้นไป · X = ประกันครบ) */
 export function openPack(pool: PackPool, rates: PackRates, rand: () => number, sure?: 'R' | 'X', exclude?: ReadonlySet<string>): PulledCard[] {
   const size = Math.max(1, Math.floor(rates.size));
@@ -187,7 +199,7 @@ export type MixedCard = PulledCard & { src: 'set' | 'all' };
 
 /**
  * ซอง 10 ใบ (ส่วนละ size): ส่วนแรกจากชุดที่เลือก (มีใบการันตี) + ส่วนหลังจากทุกชุดรวมกัน (ไม่ซ้ำใบกับส่วนแรก)
- * pity = จำนวนซองที่ไม่ได้ X ขึ้นไปติดกันต่อชุด (แก้ค่าใน object ที่ส่งมา) · ได้ X ขึ้นไปใบไหนในซองก็นับใหม่
+ * pity = จำนวนซองที่ไม่ได้ X ขึ้นไปจาก Box ติดกันต่อชุด (แก้ค่าใน object ที่ส่งมา) · นับใหม่เมื่อได้ X ขึ้นไปจากส่วน Box เท่านั้น
  * แต่ละส่วนเรียงระดับต่ำ → สูง (หงายใบหายากสุดท้าย)
  */
 export function openMixedPack(pool: PackPool, all: PackPool, rates: PackRates, rand: () => number, pity: PityState = {}): MixedCard[] {
@@ -198,8 +210,8 @@ export function openMixedPack(pool: PackPool, all: PackPool, rates: PackRates, r
   const a = openPack(pool, rates, rand, due ? 'X' : 'R')
     .map((c): PulledCard => (due && c.slot === 'top' ? { ...c, pity: true } : c))
     .sort(up);
-  const b = openPack(all, rates, rand, undefined, new Set(a.map((c) => c.cardNo))).sort(up);
-  pity[pool.set] = [...a, ...b].some((c) => isTopX(c.rarity)) ? 0 : miss + 1;
+  const b = openPack(all, { ...rates, base: rates.outside }, rand, undefined, new Set(a.map((c) => c.cardNo))).sort(up);
+  pity[pool.set] = a.some((c) => isTopX(c.rarity)) ? 0 : miss + 1;
   return [...a.map((c): MixedCard => ({ ...c, src: 'set' })), ...b.map((c): MixedCard => ({ ...c, src: 'all' }))];
 }
 
@@ -231,6 +243,21 @@ export type PackShow = {
   /** ฉากแทรกภาพการ์ดเด่นของชุด (เฉพาะซองที่มี X ขึ้นไป) */
   cutin: boolean;
 };
+/**
+ * บทลุ้นของทุกซองที่ซื้อครั้งเดียว · ซื้อครบรอบประกัน (10 ซอง) = ต้องมีซองที่มี X ขึ้นไปของ Box และเห็นเป็นรุ้งตั้งแต่ตอนเรียงซองอย่างน้อย 1 ซอง
+ * (เจ้าของโปรเจกต์ 2027-01-01 "การันตีต้องไม่ใช่ซองหลอก": X ที่ออกเองก่อนครบประกันเคยซ่อนระดับได้ = ไม่เห็นซองรุ้งเลยทั้งที่มี)
+ */
+export function planShows(packs: readonly (readonly { rarity: PackRarity; src: 'set' | 'all'; pity?: true }[])[], rates: PackRates, rand: () => number): PackShow[] {
+  const best = packs.map((cards) => cards.reduce<PackRarity>((m, c) => (rarityRank(c.rarity) > rarityRank(m) ? c.rarity : m), 'C'));
+  const shows = packs.map((cards, i) => planPackShow(best[i]!, rand, cards.some((c) => c.pity)));
+  const boxX = packs.map((cards) => cards.some((c) => c.src === 'set' && isTopX(c.rarity)));
+  if (rates.pity > 0 && packs.length >= rates.pity && !shows.some((s, i) => boxX[i] && s.shown === 2)) {
+    const i = boxX.indexOf(true);
+    if (i >= 0) shows[i] = planPackShow(best[i]!, rand, true);
+  }
+  return shows;
+}
+
 export function planPackShow(best: PackRarity, rand: () => number, sure = false): PackShow {
   const rank = rarityRank(best);
   const tier: PackTier = rank >= rarityRank('X') ? 2 : rank >= rarityRank('M') ? 1 : 0;

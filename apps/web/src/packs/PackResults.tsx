@@ -141,7 +141,7 @@ export function PackResults({ cards, packs, set, setLabel, color, note, pityLeft
               {foils('rainbow') > 0 && row(t('ฟอยรุ้ง'), foils('rainbow'))}
               {foils('white') > 0 && row(t('ฟอยขาว'), foils('white'))}
             </div>
-            {pityLeft != null && <div className="text-sm font-bold text-lime-300">{t('ประกัน X-Rare ขึ้นไปภายใน {n} ซอง', { n: pityLeft })}</div>}
+            {pityLeft != null && <div className="text-sm font-bold text-lime-300">{t('ประกัน X-Rare ขึ้นไปของชุดนี้ภายใน {n} ซอง', { n: pityLeft })}</div>}
           </div>
           <div className="flex flex-col gap-2 border-t border-white/10 p-4">
             <button type="button" data-again disabled={again.disabled} onClick={again.run} className="flex h-14 flex-col items-center justify-center rounded-lg bg-white/10 font-black text-white ring-1 ring-white/30 enabled:hover:bg-white/20 disabled:opacity-40">

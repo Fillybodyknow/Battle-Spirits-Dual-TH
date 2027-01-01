@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPools, DEFAULT_RATES, openMixedPack, openPack, packRarity, realOdds, PACK_RARITIES, type PackPool, type PityState, planPackShow } from './packLogic';
+import { buildPools, DEFAULT_RATES, openMixedPack, openPack, packRarity, rateUp, realOdds, PACK_RARITIES, type PackPool, type PityState, planPackShow, planShows } from './packLogic';
 
 /** mulberry32 (เทสต์ต้องได้ผลเดิมทุกครั้ง) */
 function seeded(seed: number) {
@@ -56,9 +56,10 @@ describe('ทดลองเปิดซอง', () => {
     }
   });
 
-  it('ตารางอัตรารวม 100 ทั้งสองแบบ', () => {
+  it('ตารางอัตรารวม 100 ทุกแบบ', () => {
     const sum = (o: object) => Object.values(o).reduce((a: number, b: number) => a + b, 0);
     expect(sum(DEFAULT_RATES.base)).toBeCloseTo(100);
+    expect(sum(DEFAULT_RATES.outside)).toBeCloseTo(100);
     expect(sum(DEFAULT_RATES.last)).toBeCloseTo(100);
   });
 
@@ -81,11 +82,25 @@ describe('ทดลองเปิดซอง', () => {
 
   it('ประกัน: ไม่ได้ X ขึ้นไปครบ 9 ซอง → ซองที่ 10 ได้จาก Box ที่เลือกแน่ · นับแยกต่อชุด', () => {
     const rand = seeded(3);
-    const none = { ...DEFAULT_RATES, base: { C: 100, U: 0, R: 0, M: 0, X: 0, XX: 0 }, last: { R: 100, M: 0, X: 0, XX: 0 } };
+    const c = { C: 100, U: 0, R: 0, M: 0, X: 0, XX: 0 };
+    const none = { ...DEFAULT_RATES, base: c, outside: c, last: { R: 100, M: 0, X: 0, XX: 0 } };
     const pity: PityState = {};
     for (let i = 1; i <= 50; i++) {
       const xs = openMixedPack(bs01, pools[0]!, none, rand, pity).filter((c) => c.rarity === 'X' || c.rarity === 'XX');
       expect(xs.map((c) => c.src)).toEqual(i % 10 === 0 ? ['set'] : []);
+      expect(pity).toEqual({ BS01: i % 10 });
+    }
+  });
+
+  it('ประกันนับเฉพาะ X ขึ้นไปจาก Box: ได้ X จากส่วนทุกชุดไม่เริ่มนับใหม่ · ทุก 10 ซองได้ X ของ Box แน่', () => {
+    const rand = seeded(17);
+    const c = { C: 100, U: 0, R: 0, M: 0, X: 0, XX: 0 };
+    const r = { ...DEFAULT_RATES, base: c, outside: { ...c, C: 0, X: 100 }, last: { R: 100, M: 0, X: 0, XX: 0 } };
+    const pity: PityState = {};
+    for (let i = 1; i <= 30; i++) {
+      const p = openMixedPack(bs01, pools[0]!, r, rand, pity);
+      expect(p.some((x) => x.src === 'all' && x.rarity === 'X')).toBe(true);
+      expect(p.some((x) => x.src === 'set' && x.rarity === 'X')).toBe(i % 10 === 0);
       expect(pity).toEqual({ BS01: i % 10 });
     }
   });
@@ -112,11 +127,26 @@ describe('ทดลองเปิดซอง', () => {
   it('X ขึ้นไปได้หลายใบในซองเดียว ตรงกับที่คิดจากอัตรา', () => {
     const rand = seeded(21);
     const xs = Array.from({ length: 20000 }, () => openMixedPack(bs01, pools[0]!, DEFAULT_RATES, rand, {}).filter((c) => c.rarity === 'X' || c.rarity === 'XX').length);
-    // 9 ใบทั่วไป + การันตี 1 ใบ: 1 − ไม่มีเลย − มีใบเดียว
-    const [p, q] = [DEFAULT_RATES.base, DEFAULT_RATES.last].map((r) => (r.X + r.XX) / 100) as [number, number];
-    const two = 1 - (1 - p) ** 9 * (1 - q) - (9 * p * (1 - p) ** 8 * (1 - q) + (1 - p) ** 9 * q);
+    // ใบใน Box 4 + การันตี 1 + ใบจากทุกชุด 5: 1 − ไม่มีเลย − มีใบเดียว
+    const [p, q, o] = [DEFAULT_RATES.base, DEFAULT_RATES.last, DEFAULT_RATES.outside].map((r) => (r.X + r.XX) / 100) as [number, number, number];
+    const each = [p, p, p, p, q, o, o, o, o, o];
+    const none = each.reduce((n, x) => n * (1 - x), 1);
+    const two = 1 - none - each.reduce((n, x) => n + (none / (1 - x)) * x, 0);
     expect(xs.filter((n) => n >= 2).length / xs.length).toBeCloseTo(two, 2);
     expect(Math.max(...xs)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('Rate Up: X ขึ้นไปของ Box ที่เลือกออกบ่อยกว่าใบจากทุกชุด · ชุดรวมไม่มี Rate Up', () => {
+    const all = pools[0]!;
+    const rand = seeded(31);
+    const n = 20000;
+    const hit = { set: 0, all: 0 };
+    for (let i = 0; i < n; i++) for (const c of openMixedPack(bs01, all, DEFAULT_RATES, rand, {})) if (c.slot === 'base' && (c.rarity === 'X' || c.rarity === 'XX')) hit[c.src]++;
+    const top = (r: { X: number; XX: number }) => r.X + r.XX;
+    expect(Math.abs((hit.set / (n * 4)) * 100 - top(DEFAULT_RATES.base))).toBeLessThan(0.4);
+    expect(Math.abs((hit.all / (n * 5)) * 100 - top(DEFAULT_RATES.outside))).toBeLessThan(0.3);
+    expect(rateUp(bs01, all, DEFAULT_RATES)).toBeGreaterThan(3);
+    expect(rateUp(all, all, DEFAULT_RATES)).toBe(1);
   });
 });
 
@@ -139,6 +169,21 @@ describe('planPackShow: บทลุ้น', () => {
     }
     expect(cut).toBeGreaterThan(0);
     expect(hidden).toBeGreaterThan(0);
+  });
+  it('ซื้อ 10 ซอง = เห็นซองรุ้งอย่างน้อย 1 ซองเสมอ (X ออกเองก่อนครบประกันก็ด้วย) · ซื้อซองเดียวยังซ่อนได้', () => {
+    const rand = seeded(13);
+    const pools = buildPools(cards, 0);
+    const box = pools.find((p) => p.set === 'BS01')!;
+    let single = 0;
+    for (let i = 0; i < 3000; i++) {
+      const pity: PityState = { BS01: i % DEFAULT_RATES.pity };
+      const packs = Array.from({ length: 10 }, () => openMixedPack(box, pools[0]!, DEFAULT_RATES, rand, pity));
+      const shows = planShows(packs, DEFAULT_RATES, rand);
+      expect(shows.some((s, k) => s.shown === 2 && packs[k]!.some((c) => c.src === 'set' && (c.rarity === 'X' || c.rarity === 'XX')))).toBe(true);
+      for (const s of shows) expect(s.shown).toBeLessThanOrEqual(s.tier);
+      if (planShows([[{ rarity: 'X', src: 'set' }]], DEFAULT_RATES, rand)[0]!.shown < 2) single++;
+    }
+    expect(single).toBeGreaterThan(0);
   });
   it('ซองที่ประกันครบไม่ซ่อนระดับ', () => {
     const rand = seeded(11);

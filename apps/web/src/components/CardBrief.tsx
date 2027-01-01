@@ -17,7 +17,7 @@ import { CardSheet } from './CardSheet';
 
 const BAND: Record<string, string> = { red: '#b91c1c', purple: '#7e22ce', green: '#15803d', white: '#64748b', yellow: '#a16207', blue: '#0369a1' };
 
-export function CardBrief({ cardNo, finish, onFinish, deckButtons, className = '' }: { cardNo: string; finish: Finish; onFinish: (f: Finish) => void; deckButtons: ReactNode; className?: string }) {
+export function CardBrief({ cardNo, finish, onFinish, onFind, deckButtons, className = '' }: { cardNo: string; /** ไปหน้าซองที่มีการ์ดใบนี้ */ onFind?: (cardNo: string) => void; finish: Finish; onFinish: (f: Finish) => void; deckButtons: ReactNode; className?: string }) {
   const def = db.get(cardNo);
   const own = useOwn(cardNo, finish, onFinish);
   const [zoom, setZoom] = useState(false);
@@ -90,7 +90,7 @@ export function CardBrief({ cardNo, finish, onFinish, deckButtons, className = '
       </div>
       <div className="flex flex-col gap-2 border-t border-white/10 bg-black/30 p-3">
         {deckButtons}
-        <CraftButtons own={own} />
+        <CraftButtons own={own} cardNo={cardNo} onFind={onFind} />
       </div>
       {zoom && <CardSheet def={def} foil={finish === 'plain' ? null : finish} onClose={() => setZoom(false)} />}
     </aside>

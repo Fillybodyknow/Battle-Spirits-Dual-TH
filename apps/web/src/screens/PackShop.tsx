@@ -79,7 +79,9 @@ function structureDecks(): DeckItem[] {
 
 type Tab = 'rec' | 'pack' | 'deck';
 
-export function PackShop({ pools, packSize, onPickPool, onBack, onAlbum, albumCount, onSheet }: {
+export function PackShop({ pools, packSize, onPickPool, onBack, onAlbum, albumCount, onSheet, openDeck }: {
+  /** เปิดมาที่ Structure Deck นี้เลย */
+  openDeck?: string;
   pools: PackPool[];
   /** ใบต่อซอง */
   packSize: number;
@@ -89,10 +91,10 @@ export function PackShop({ pools, packSize, onPickPool, onBack, onAlbum, albumCo
   albumCount: number;
   onSheet: (cardNo: string) => void;
 }) {
-  const [tab, setTab] = useState<Tab>('rec');
+  const [tab, setTab] = useState<Tab>(openDeck ? 'deck' : 'rec');
   const [packFilter, setPackFilter] = useState<'bs' | 'bsc' | 'all'>('bs');
-  const [deck, setDeck] = useState<DeckItem | null>(null);
   const decks = useMemo(structureDecks, []);
+  const [deck, setDeck] = useState<DeckItem | null>(() => decks.find((d) => d.id === openDeck) ?? null);
   const wallet = useCollection((s) => s.wallet);
   const [busy, setBusy] = useState(false);
   const ace = packsOn && deck?.kind === 'box' ? structureAce(deck) : null;

@@ -22,8 +22,9 @@ import { TIER_RANK } from '../components/newgen/packMesh';
 import { PackOpen3D, type PackCard, type PackPhase } from '../components/newgen/PackOpen3D';
 import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
-import { ALL_SETS, buildPools, cryptoRand, DEFAULT_RATES, type MixedCard, openMixedPack, PACK_RARITIES, type PackShow, planPackShow, type PackPool, packRarity, type PackRarity, type PackRates, type PityState, rarityRank, realOdds } from '../packs/packLogic';
+import { ALL_SETS, buildPools, cryptoRand, DEFAULT_RATES, type MixedCard, openMixedPack, rateUp, PACK_RARITIES, type PackShow, planShows, type PackPool, packRarity, type PackRarity, type PackRates, type PityState, rarityRank, realOdds } from '../packs/packLogic';
 import { db, useGame } from '../store';
+import { sourceOf } from '../packs/source';
 import { HighRow, highCards, PackBanner } from '../packs/PackBanner';
 import { CardListDialog } from './Home';
 import { PackShop } from './PackShop';
@@ -79,7 +80,8 @@ function featuredOf(pool: PackPool, n: number): string[] {
 
 type View = 'home' | 'shop' | 'lineup' | 'open' | 'summary';
 
-export function PackLab() {
+/** want / onExit: เปิดทับหน้าจัดเด็คเพื่อหาการ์ดใบนี้ (ไปหน้ากล่องหรือ Structure Deck ที่มีใบนั้นเลย · กลับ = ปิด เด็คที่จัดค้างอยู่ไม่หาย) */
+export function PackLab({ want, onExit }: { want?: string; onExit?: () => void } = {}) {
   const setScreen = useGame((s) => s.setScreen);
   // ของจริง: เฉพาะการ์ดที่เปิดให้เล่นแล้ว (เซิร์ฟเวอร์ไม่มีชุดที่ซ่อน)
   const pools = useMemo(() => buildPools(packsOn ? db.all().filter((c) => !HIDDEN_SETS.includes(c.set ?? '')) : db.all()), []);
@@ -88,13 +90,15 @@ export function PackLab() {
   const owned = useCollection((s) => s.cards);
   const [busy, setBusy] = useState(false);
   const sold = packsOn ? pools.slice(1) : pools;
-  const [setId, setSetId] = useState(packsOn ? (pools.at(-1)?.set ?? ALL_SETS) : ALL_SETS);
+  const [wantSrc] = useState(() => (want ? sourceOf(want) : null));
+  const wantDef = want ? db.find(want) : undefined;
+  const [setId, setSetId] = useState(wantSrc?.kind === 'box' ? wantSrc.set : packsOn ? (pools.at(-1)?.set ?? ALL_SETS) : ALL_SETS);
   const poolIdx = Math.max(0, pools.findIndex((p) => p.set === setId));
   const pool = pools[poolIdx]!;
   const [rates, setRates] = useState<PackRates>(DEFAULT_RATES);
   const pity = useRef<PityState>({});
   const [stats, setStats] = useState<Stats>(newStats);
-  const [view, setView] = useState<View>('home');
+  const [view, setView] = useState<View>(wantSrc?.kind === 'box' ? 'shop' : 'home');
   /** ซองที่เปิดในรอบนี้ + ลำดับที่จะเปิด (เลือกจากฉากเรียงซอง) */
   const [batch, setBatch] = useState<Opened[]>([]);
   const [order, setOrder] = useState<number[]>([]);
@@ -120,13 +124,11 @@ export function PackLab() {
     setCollect((n) => n + 1);
   };
 
-  const showOf = (cards: readonly { rarity: PackRarity; pity?: true }[], i = 0): Pick<Opened, 'show' | 'cutNo'> => {
-    const best = cards.reduce<PackRarity>((m, c) => (rarityRank(c.rarity) > rarityRank(m) ? c.rarity : m), 'C');
+  const showsOf = (packs: readonly (readonly Pick<MixedCard, 'rarity' | 'src' | 'pity'>[])[]): Pick<Opened, 'show' | 'cutNo'>[] => {
     // dev: กำหนดบทเองเพื่อทดสอบ (window.__packShow · array = ซองละบท)
     const dev = import.meta.env.DEV ? (window as unknown as { __packShow?: Partial<PackShow> | Partial<PackShow>[] }).__packShow : undefined;
-    const forced = Array.isArray(dev) ? dev[i] : dev;
     const heroes = featuredOf(pool, 5);
-    return { show: { ...planPackShow(best, cryptoRand, cards.some((c) => c.pity)), ...forced }, cutNo: heroes[Math.floor(cryptoRand() * heroes.length)] };
+    return planShows(packs, rates, cryptoRand).map((show, i) => ({ show: { ...show, ...(Array.isArray(dev) ? dev[i] : dev) }, cutNo: heroes[Math.floor(cryptoRand() * heroes.length)] }));
   };
   const play = (out: Opened[]) => {
     setBatch(out);
@@ -148,7 +150,8 @@ export function PackLab() {
     setBusy(true);
     try {
       const packs = await buyPacks(pool.set, count);
-      play(packs.map((cards, i) => ({ set: pool.set, cards: cards.map(({ isNew, ...c }) => ({ ...c, ...(isNew ? { fresh: true } : {}) })), ...showOf(cards, i) })));
+      const shows = showsOf(packs);
+      play(packs.map((cards, i) => ({ set: pool.set, cards: cards.map(({ isNew, ...c }) => ({ ...c, ...(isNew ? { fresh: true } : {}) })), ...shows[i]! })));
     } catch (e) {
       void notice((e as Error).message);
     }
@@ -156,12 +159,12 @@ export function PackLab() {
   };
   const open = (count: number) => {
     if (packsOn) return void buy(count);
-    const out: Opened[] = [];
+    const packs: Opened['cards'][] = [];
     const st = { ...stats, top: { ...stats.top }, all: { ...stats.all } };
     const alb = new Map(album);
     for (let i = 0; i < count; i++) {
       const cards: Opened['cards'] = openMixedPack(pool, pools[0]!, rates, cryptoRand, pity.current);
-      out.push({ set: pool.set, cards, ...showOf(cards) });
+      packs.push(cards);
       st.packs++;
       for (const c of cards) {
         st.all[c.rarity]++;
@@ -178,7 +181,8 @@ export function PackLab() {
     }
     setStats(st);
     setAlbum(alb);
-    play(out);
+    const shows = showsOf(packs);
+    play(packs.map((cards, i) => ({ set: pool.set, cards, ...shows[i]! })));
   };
   const pickFromLineup = (i: number) => {
     setOrder([i, ...batch.map((_, k) => k).filter((k) => k !== i)]);
@@ -244,7 +248,8 @@ export function PackLab() {
             setSetId(set);
             setView('shop');
           }}
-          onBack={() => setScreen('home')}
+          onBack={onExit ?? (() => setScreen('home'))}
+          openDeck={wantSrc?.kind === 'deck' ? wantSrc.id : undefined}
           onAlbum={() => setDrawer('album')}
           albumCount={shownAlbum.length}
           onSheet={(no) => setSheet(db.find(no) ?? null)}
@@ -257,7 +262,7 @@ export function PackLab() {
           {/* ลายเส้นเฉียงจาง ๆ */}
           <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'repeating-linear-gradient(120deg, #fff 0 1px, transparent 1px 46px)' }} />
           <header className="relative z-10 flex items-center gap-3 border-b border-white/10 px-6 py-3">
-            <button className="flex h-9 w-9 items-center justify-center rounded-full bg-lime-300 text-lg font-black text-slate-900 hover:bg-lime-200" onClick={() => setView('home')} title={t('กลับ')}>
+            <button className="flex h-9 w-9 items-center justify-center rounded-full bg-lime-300 text-lg font-black text-slate-900 hover:bg-lime-200" onClick={onExit ?? (() => setView('home'))} title={onExit ? t('กลับไปจัดเด็ค') : t('กลับ')}>
               ‹
             </button>
             <div className="text-lg font-bold">
@@ -310,6 +315,7 @@ export function PackLab() {
                   ? t('รวมการ์ดจากทุกชุดในเกม {n} ใบ · X-Rare {x} ใบ · XX {xx} ใบ', { n: pool.total, x: pool.byRarity.X.length, xx: pool.byRarity.XX.length })
                   : t('บูสเตอร์ชุด {set} รวมการ์ด {n} ใบ · X-Rare {x} ใบ · XX {xx} ใบ · Master Rare {m} ใบ', { set: pool.set, n: pool.total, x: pool.byRarity.X.length, xx: pool.byRarity.XX.length, m: pool.byRarity.M.length })}
                 <div className="mt-2 text-amber-200/90">{t('ซองละ {n} ใบ: {k} ใบจากชุดที่เลือก + {k} ใบจากทุกชุด', { n: rates.size * 2, k: rates.size })}</div>
+                <RateUpNote pool={pool} all={pools[0]!} rates={rates} className="mt-2" />
                 <div className="mt-2 text-[11px] text-slate-400">{packsOn ? t('ใบที่ไม่ใช้ย่อยเป็น Spirit Dust ได้ในหน้าจัดเด็ค แล้วใช้สร้างการ์ดที่ต้องการ') : t('ใช้ทดสอบเท่านั้น: ไม่มีเหรียญ ไม่บันทึกการ์ด ไม่กระทบเด็คและออนไลน์ ปิดหน้า = ผลหาย')}</div>
               </div>
               <button className="flex items-center justify-between bg-black/70 px-4 py-2.5 text-left font-bold ring-1 ring-white/20 hover:bg-black/90" onClick={() => setDrawer('rates')}>
@@ -318,6 +324,19 @@ export function PackLab() {
               <button className="flex items-center justify-between bg-black/70 px-4 py-2.5 text-left font-bold ring-1 ring-white/20 hover:bg-black/90" onClick={() => setListOpen(true)}>
                 {t('การ์ดในชุด')} <span>›</span>
               </button>
+              {wantDef && pool.byRarity[packRarityOf(wantDef.cardNo)].includes(wantDef.cardNo) && (
+                <button data-want={wantDef.cardNo} className="flex items-center gap-3 rounded-md bg-violet-950/80 p-2 text-left ring-1 ring-violet-400/60 hover:bg-violet-900" onClick={() => setSheet(wantDef)}>
+                  <img src={cardThumb(wantDef.cardNo)} alt="" className="h-16 w-11 shrink-0 rounded object-cover" />
+                  <span className="min-w-0 flex-1 leading-tight">
+                    <span className="block text-xs font-bold text-violet-200">{t('การ์ดที่ตามหา')}</span>
+                    <span className="line-clamp-2 text-sm font-bold">{cardName(wantDef)}</span>
+                  </span>
+                  <span className="shrink-0 text-right text-xs text-slate-300">
+                    <span className={`inline-block rounded px-1.5 font-black ${RARITY_STYLE[packRarityOf(wantDef.cardNo)]}`}>{packRarityOf(wantDef.cardNo)}</span>
+                    <span className="block">{t('มี {n} ใบ', { n: owned[wantDef.cardNo]?.[0] ?? 0 })}</span>
+                  </span>
+                </button>
+              )}
               <button className="mt-3 flex items-center justify-between rounded-md bg-gradient-to-r from-cyan-400 to-sky-500 px-6 py-3 text-lg font-black text-slate-900 shadow-[0_0_20px_rgba(56,189,248,0.5)] hover:brightness-110 disabled:opacity-40 disabled:shadow-none" data-buy="1" disabled={!canBuy(1)} onClick={() => open(1)}>
                 <span>{t('1 ซอง')}</span>
                 <PriceTag n={1} />
@@ -326,7 +345,7 @@ export function PackLab() {
                 <span>{t('10 ซอง')}</span>
                 <PriceTag n={10} />
               </button>
-              {pityLeft != null && <div className="text-center text-sm font-bold text-lime-300">{t('ประกัน X-Rare ขึ้นไปภายใน {n} ซอง', { n: pityLeft })}</div>}
+              {pityLeft != null && <div className="text-center text-sm font-bold text-lime-300">{t('ประกัน X-Rare ขึ้นไปของชุดนี้ภายใน {n} ซอง', { n: pityLeft })}</div>}
             </div>
           </div>
         </div>
@@ -524,6 +543,18 @@ export function PackLab() {
   );
 }
 
+/** ป้าย RATE UP: X ขึ้นไปของชุดนี้ออกบ่อยกว่าใบจากทุกชุดกี่เท่า (คิดจากอัตราที่ใช้สุ่มจริง) */
+function RateUpNote({ pool, all, rates, className = '' }: { pool: PackPool; all: PackPool; rates: PackRates; className?: string }) {
+  const x = rateUp(pool, all, rates);
+  if (x < 1.05) return null;
+  return (
+    <div data-rate-up className={`flex items-center gap-2 text-sm font-bold text-amber-200 ${className}`}>
+      <span className="shrink-0 rounded bg-gradient-to-r from-rose-500 to-amber-400 px-1.5 py-0.5 text-[11px] font-black whitespace-nowrap text-slate-950">RATE UP</span>
+      <span>{t('X-Rare ขึ้นไปของชุดนี้ ออกบ่อยกว่านอกชุด {n} เท่า', { n: Number(x.toFixed(1)) })}</span>
+    </div>
+  );
+}
+
 /** อัตราออกที่ใช้จริง (แก้ไม่ได้) */
 function RatesInfo({ rates, pool, all }: { rates: PackRates; pool: PackPool; all: PackPool }) {
   const pct = (n: number, d = 2) => `${Number(n.toFixed(d))}%`;
@@ -568,6 +599,7 @@ function RatesInfo({ rates, pool, all }: { rates: PackRates; pool: PackPool; all
   return (
     <div data-rates className="flex flex-col gap-4">
       <p className="leading-relaxed text-slate-300">{t('ซองละ {n} ใบ: {k} ใบจากชุดที่เลือก + {k} ใบจากทุกชุด', { n: k * 2, k })}</p>
+      <RateUpNote pool={pool} all={all} rates={rates} />
       <section>
         {head(t('ใบจากชุดนี้ ({n} ใบ)', { n: k - 1 }))}
         {table(pool, rates.base)}
@@ -577,12 +609,12 @@ function RatesInfo({ rates, pool, all }: { rates: PackRates; pool: PackPool; all
         {table(pool, rates.last, 'R')}
       </section>
       <section>
-        {head(t('ใบการันตี เมื่อครบประกัน X-Rare'), t('ถ้าไม่ได้ X-Rare ขึ้นไปเลย {k} ซองติดกัน ใบการันตีของซองที่ {n} จะเป็น X-Rare ขึ้นไปจากชุดนี้', { k: rates.pity - 1, n: rates.pity }))}
+        {head(t('ใบการันตี เมื่อครบประกัน X-Rare'), t('ถ้าไม่ได้ X-Rare ขึ้นไปของชุดนี้ {k} ซองติดกัน ใบการันตีของซองที่ {n} จะเป็น X-Rare ขึ้นไปจากชุดนี้', { k: rates.pity - 1, n: rates.pity }))}
         {table(pool, rates.last, 'X')}
       </section>
       <section>
         {head(t('ใบจากทุกชุด ({n} ใบ)', { n: k }))}
-        {table(all, rates.base)}
+        {table(all, rates.outside)}
       </section>
       <section>
         {head(t('แบบของใบ (ทุกใบ ทุกระดับ)'))}
@@ -606,7 +638,7 @@ function RatesInfo({ rates, pool, all }: { rates: PackRates; pool: PackPool; all
       <ul className="flex flex-col gap-1 text-xs leading-relaxed text-slate-400">
         <li>* {t('ทุกใบสุ่มระดับแยกกัน ซองเดียวจึงได้ X-Rare ขึ้นไปหลายใบได้')}</li>
         <li>* {t('ในซองเดียวกันไม่ได้ใบเดิมซ้ำ แต่คนละซองซ้ำได้')}</li>
-        <li>* {t('ประกันนับแยกแต่ละชุด และเริ่มนับใหม่เมื่อได้ X-Rare ขึ้นไปใบไหนก็ได้ในซองของชุดนั้น')}</li>
+        <li>* {t('ประกันนับแยกแต่ละชุด และเริ่มนับใหม่เมื่อได้ X-Rare ขึ้นไปของชุดนั้น (X-Rare จากส่วนทุกชุดไม่นับ)')}</li>
         <li>* {t('ตัวเลขปัดเศษ ผลรวมอาจไม่เท่ากับ 100% พอดี')}</li>
         <li>* {t('Eternal Coin ได้จากการเล่นเท่านั้น ไม่มีการขายด้วยเงินจริง')}</li>
       </ul>
@@ -625,6 +657,9 @@ function RatesPanel({ rates, setRates, stats }: { rates: PackRates; setRates: (r
           <input type="number" className="w-16 rounded bg-slate-800 px-1" value={rates.size} min={1} max={10} onChange={(e) => setRates({ ...rates, size: num(e.target.value, 1, 10) })} />
           {PACK_RARITIES.map((k) => (
             <RateRow key={k} label={`${t('ใบทั่วไป')} ${k} %`} value={rates.base[k]} onChange={(v) => setRates({ ...rates, base: { ...rates.base, [k]: num(v) } })} />
+          ))}
+          {PACK_RARITIES.map((k) => (
+            <RateRow key={`out-${k}`} label={`${t('ใบจากทุกชุด')} ${k} %`} value={rates.outside[k]} onChange={(v) => setRates({ ...rates, outside: { ...rates.outside, [k]: num(v) } })} />
           ))}
           {(['R', 'M', 'X', 'XX'] as const).map((k) => (
             <RateRow key={`last-${k}`} label={`${t('ใบการันตี')} ${k} %`} value={rates.last[k]} onChange={(v) => setRates({ ...rates, last: { ...rates.last, [k]: num(v) } })} />

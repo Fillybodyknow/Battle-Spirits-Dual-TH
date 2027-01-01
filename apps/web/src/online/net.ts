@@ -85,13 +85,21 @@ export function pingLevel(ms: number | null, ok = true): 0 | 1 | 2 | 3 {
 }
 
 /** action ที่ส่งไปแล้วยังไม่กลับมา */
-const pending = new Set<number>();
+const pending = new Map<number, number>();
+/** ตอบช้ากว่านี้ = จดไว้ใน console (หาสาเหตุ: เน็ตช้า หรือห้องบนเซิร์ฟเวอร์เพิ่งตื่น) */
+const SLOW_ACT_MS = 400;
+let lastEcho = 0;
 export function markSent(index: number) {
-  pending.add(index);
+  pending.set(index, Date.now());
   if (useNet.getState().pendingSince === null) useNet.setState({ pendingSince: Date.now() });
 }
 export function markEchoed(index: number) {
-  if (!pending.delete(index)) return;
+  const sent = pending.get(index);
+  if (sent === undefined) return;
+  pending.delete(index);
+  const now = Date.now();
+  if (now - sent > SLOW_ACT_MS) console.info(`[net] action ${now - sent} ms · ping ${useNet.getState().rtt ?? '-'} ms · idle ${lastEcho ? Math.round((sent - lastEcho) / 1000) : '-'} s`);
+  lastEcho = now;
   useNet.setState({ pendingSince: pending.size ? Date.now() : null });
 }
 export function clearPending() {

@@ -132,3 +132,9 @@ LEAK_ALL=1 LEAK_SHARD=0/4 npx vitest run … apps/server -t "เด็คชุ�
 ## หน้าเว็บทดสอบโหลดไฟล์ค้าง (2027-01-01)
 - อาการ: หลัง deploy ไฟล์ใหม่บางไฟล์ใน Worker assets (`test.`) ค้าง ~47 วิแล้วตอบ 500 ราว 10 นาที (เกิด 2/2 รอบ) + ภาพที่ยังไม่มีในแคชช้า 3–10 วิ · เว็บจริง (Pages) ไม่เป็น
 - กำลังทำ: deploy-test.yml ขึ้นหน้าเว็บที่ Pages โปรเจกต์ `battle-eternal-duel-test-web` ด้วย → วัดเทียบ → ดีกว่าจริงค่อยย้ายโดเมน `test.` จาก Worker ไป Pages (แก้ routes + เอา `[env.test.assets]` ออก) · ที่อยู่ .pages.dev ล็อกอินไม่ได้ (ไม่อยู่ใน APP_ORIGINS) ใช้วัดความเร็วเท่านั้น
+
+## แก้จากการเล่นทดสอบ (2027-01-01)
+- เลือก End จาก Main ค้างที่ Attack Step: ผลของ endMain มาถึงทีหลัง → `endAttackWhenReady` (StepSelect.tsx) รอผลแล้วส่ง endAttackStep ต่อ · **ส่ง action ต่อกันหลายอันต้องรอผลของอันก่อน** (`useNet.pendingSince`) ห้ามอ่าน state ทันทีหลัง dispatch
+- การ์ดในมือคู่แข่งที่ใช้แล้วแต่ยังอยู่ในมือ (Accel / เอฟเฟกต์จากมือ) ถูกส่งเป็นการ์ดคว่ำ "ร่างแยก" → `knownAfter` (redact.ts) นับ accelUsed / effectResolving เป็นการเปิดเผย
+- ภาพ: โหลดเด็คตัวเองไว้ก่อน + รอภาพใบที่เพิ่งเปิด ≤0.7 วิ (`online/faces.ts`) · sw.js ขอภาพซ้ำเมื่อเงียบ 2.5 วิ
+- วัดความหน่วง: action ที่ตอบช้ากว่า 400 ms ขึ้นใน Console `[net] action …` (ยังไม่เคยวัดการปลุกห้องที่หลับบน Cloudflare จริง)

@@ -9,9 +9,11 @@ import { cardName } from '../i18n/cards';
 import { portalRoot } from '../portal';
 import { sfx } from '../sfx';
 import { db } from '../store';
+import { isCoarsePointer } from '../touch';
 import { craftCards, dustCards, dustExtras, loadCollection, ownedOf, packsOn, upgradeDust, useCollection, useMissing } from './collection';
 import { BACK, CRAFT, dustKey, extras, LEVELS, MAX_COPIES, nextLevel, noDust, ownedFinish, UPGRADE, type Finish, type Level } from './economy';
 import { locked } from './locked';
+import { sourceOf } from './source';
 
 /** สีละอองวิญญาณตามระดับ [เปลว, แกนสว่าง] (โทนเดียวกับป้ายระดับการ์ด) */
 const DUST_TONE: Record<Level, [string, string]> = {
@@ -97,7 +99,6 @@ export function WalletBar({ className = '' }: { className?: string }) {
 export function DustDialog({ onClose }: { onClose: () => void }) {
   const dust = useCollection((s) => s.wallet?.dust);
   const cards = useCollection((s) => s.cards);
-  const [busy, setBusy] = useState(false);
   if (!dust) return null;
   const extra = extras(cards);
   const extraN = extra.reduce((n, x) => n + x.n, 0);
@@ -106,26 +107,14 @@ export function DustDialog({ onClose }: { onClose: () => void }) {
   const scrapExtras = async () => {
     const got = LEVELS.filter((l) => gain[l]).map((l) => `${l} +${gain[l].toLocaleString()}`).join(' · ');
     if (!(await askConfirm(t('ย่อยใบธรรมดาที่เกิน {k} ใบ ทั้งหมด {n} ใบ ได้ Spirit Dust {got}? (ใบฟอยไม่ถูกย่อย)', { k: MAX_COPIES, n: extraN.toLocaleString(), got }), { confirm: t('ย่อย'), danger: true }))) return;
-    setBusy(true);
-    try {
-      await dustExtras(extra);
-      sfx('activate');
-    } catch (e) {
-      void notice((e as Error).message);
-    }
-    setBusy(false);
+    sfx('activate');
+    dustExtras(extra, levelOf).catch(tell);
   };
   const up = async (from: Level, n: number, ask: boolean) => {
     const to = nextLevel(from)!;
     if (ask && !(await askConfirm(t('อัปเกรด Spirit Dust {from} {cost} เป็น Spirit Dust {to} {n}?', { from, cost: (n * UPGRADE).toLocaleString(), to, n: n.toLocaleString() }), { confirm: t('อัปเกรด') }))) return;
-    setBusy(true);
-    try {
-      await upgradeDust(from, n);
-      sfx('activate');
-    } catch (e) {
-      void notice((e as Error).message);
-    }
-    setBusy(false);
+    sfx('activate');
+    upgradeDust(from, n).catch(tell);
   };
   const btn = 'flex h-10 items-center justify-center gap-1.5 rounded-lg bg-cyan-400 px-3 text-sm font-black whitespace-nowrap text-slate-950 enabled:hover:bg-cyan-300 disabled:bg-white/10 disabled:text-slate-400';
   return createPortal(
@@ -153,10 +142,10 @@ export function DustDialog({ onClose }: { onClose: () => void }) {
               </div>
               {to && (
                 <>
-                  <button type="button" disabled={busy || all < step} onClick={() => void up(l, step, false)} className={btn}>
+                  <button type="button" disabled={all < step} onClick={() => void up(l, step, false)} className={btn}>
                     {(step * UPGRADE).toLocaleString()} → {step} <DustGem level={to} />
                   </button>
-                  <button type="button" disabled={busy || all < 1} onClick={() => void up(l, all, true)} className={`${btn} min-w-32`}>
+                  <button type="button" disabled={all < 1} onClick={() => void up(l, all, true)} className={`${btn} min-w-32`}>
                     {t('ทั้งหมด')} → {all.toLocaleString()} <DustGem level={to} />
                   </button>
                 </>
@@ -166,7 +155,7 @@ export function DustDialog({ onClose }: { onClose: () => void }) {
         })}
         <div className="flex shrink-0 items-center gap-3 border-t border-white/10 pt-3">
           <span className="flex-1 text-sm leading-snug text-slate-300">{extraN ? t('มีใบธรรมดาที่เกิน {k} ใบอยู่ {n} ใบ', { k: MAX_COPIES, n: extraN.toLocaleString() }) : t('ไม่มีใบธรรมดาที่เกิน {k} ใบ', { k: MAX_COPIES })}</span>
-          <button type="button" data-scrap-extras disabled={busy || !extraN} onClick={() => void scrapExtras()} className="h-10 rounded-lg bg-rose-700 px-4 text-sm font-black whitespace-nowrap enabled:hover:brightness-125 disabled:opacity-35">
+          <button type="button" data-scrap-extras disabled={!extraN} onClick={() => void scrapExtras()} className="h-10 rounded-lg bg-rose-700 px-4 text-sm font-black whitespace-nowrap enabled:hover:brightness-125 disabled:opacity-35">
             {t('ย่อยใบที่เกินทั้งหมด')}
           </button>
         </div>
@@ -178,10 +167,11 @@ export function DustDialog({ onClose }: { onClose: () => void }) {
 
 const levelOf = (cardNo: string): Level => dustKey(db.find(cardNo)?.rarity);
 const finishText = (f: Finish): string => ({ plain: t('ใบธรรมดา'), white: t('ฟอยขาว'), rainbow: t('ฟอยรุ้ง') })[f];
-/** สร้างการ์ด + บอกเมื่อได้ฟอย */
+const tell = (e: unknown) => void notice((e as Error).message);
+/** สร้างการ์ด + บอกเมื่อได้ฟอย (ผลแสดงทันที · ฟอยรู้เมื่อเซิร์ฟเวอร์ตอบ) */
 async function craftAndTell(cards: { cardNo: string; n: number }[]): Promise<void> {
-  const { made } = await craftCards(cards);
   sfx('activate');
+  const { made } = await craftCards(cards, levelOf);
   const foils = made.filter((m) => m.finish !== 'plain').sort((a) => (a.finish === 'rainbow' ? -1 : 1));
   if (!foils.length) return;
   const names = foils.slice(0, 4).map((m) => `${cardName(db.get(m.cardNo))} (${finishText(m.finish)})`);
@@ -191,32 +181,22 @@ async function craftAndTell(cards: { cardNo: string; n: number }[]): Promise<voi
 /** การ์ดใบนี้ในคอลเลกชัน + สร้าง / ย่อย (หน้าจัดเด็ค · null = ไม่ได้ต่อระบบซอง) */
 export function useOwn(cardNo: string, pick: Finish, setPick: (f: Finish) => void) {
   const { wallet, cards } = useCollection();
-  const [busy, setBusy] = useState(false);
   if (!packsOn || !wallet) return null;
   const own = ownedOf(cards, cardNo);
   const level = levelOf(cardNo);
-  const run = async (fn: () => Promise<unknown>) => {
-    setBusy(true);
-    try {
-      await fn();
-    } catch (e) {
-      void notice((e as Error).message);
-    }
-    setBusy(false);
-  };
   return {
     own,
     level,
     pick,
     setPick,
-    busy,
     dust: wallet.dust[level],
     /** ย่อยได้อีกกี่ใบ (ของ Starter / Structure Deck ต้องเก็บไว้) */
     spare: Math.max(0, own[0] - locked(wallet.bought, cardNo)),
-    craft: () => run(() => craftAndTell([{ cardNo, n: 1 }])),
-    scrap: async () => {
-      const ok = await askConfirm(t('ย่อย {name} ({finish}) 1 ใบ เป็น Spirit Dust {level} {dust}?', { name: cardName(db.get(cardNo)), finish: finishText(pick), level, dust: BACK[pick] }), { confirm: t('ย่อย'), danger: true });
-      if (ok) await run(() => dustCards([{ cardNo, n: 1, ...(pick === 'plain' ? {} : { foil: pick }) }]).then(() => sfx('activate')));
+    craft: () => void craftAndTell([{ cardNo, n: 1 }]).catch(tell),
+    title: `${cardName(db.get(cardNo))} (${finishText(pick)})`,
+    scrap: (n: number) => {
+      sfx('activate');
+      dustCards([{ cardNo, n, ...(pick === 'plain' ? {} : { foil: pick }) }], levelOf).catch(tell);
     },
   };
 }
@@ -259,25 +239,120 @@ export function OwnCounts({ own: o }: { own: Own }) {
   );
 }
 
-/** ปุ่ม ย่อย / สร้าง ของการ์ดที่เลือก */
-export function CraftButtons({ own: o }: { own: Own }) {
+/** ยืนยันการย่อย + พิมพ์จำนวนเองได้ (เจ้าของโปรเจกต์ 2027-01-01) · เห็น Dust ที่จะได้และใบที่เหลือก่อนกด */
+function ScrapDialog({ own: o, max, onClose }: { own: NonNullable<Own>; max: number; onClose: () => void }) {
+  const [text, setText] = useState('1');
+  const n = Math.min(max, Math.max(0, Number(text) || 0));
+  const left = o.own[0] - n;
+  const set = (v: number) => setText(String(Math.min(max, Math.max(1, v))));
+  const go = () => {
+    if (!n) return;
+    onClose();
+    o.scrap(n);
+  };
+  const step = 'flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-white/10 text-2xl font-black enabled:hover:bg-white/20 disabled:opacity-35';
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-6" onClick={onClose}>
+      <form
+        data-scrap-dialog
+        className="flex max-h-full w-full max-w-md flex-col gap-4 overflow-y-auto rounded-xl bg-slate-900 p-5 text-white ring-1 ring-white/20"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.key === 'Escape' && onClose()}
+        onSubmit={(e) => {
+          e.preventDefault();
+          go();
+        }}
+      >
+        <div>
+          <h2 className="text-xl font-black">{t('ย่อยการ์ดกี่ใบ?')}</h2>
+          <p className="mt-1 text-sm leading-snug text-slate-300">{o.title}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button type="button" aria-label={t('ลดจำนวน')} disabled={n <= 1} onClick={() => set(n - 1)} className={step}>
+            −
+          </button>
+          <input
+            data-scrap-n
+            aria-label={t('จำนวนที่จะย่อย')}
+            inputMode="numeric"
+            autoComplete="off"
+            // จอสัมผัส: ไม่เปิดคีย์บอร์ดเองจนกว่าจะแตะช่อง
+            autoFocus={!isCoarsePointer()}
+            value={text}
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => {
+              const v = e.target.value.replace(/\D/g, '').slice(0, 4);
+              setText(v && Number(v) > max ? String(max) : v);
+            }}
+            onBlur={() => !n && setText('1')}
+            className="h-12 min-w-0 flex-1 rounded-lg bg-black/50 text-center text-2xl font-black tabular-nums ring-1 ring-white/25 outline-none focus:ring-2 focus:ring-lime-300"
+          />
+          <button type="button" aria-label={t('เพิ่มจำนวน')} disabled={n >= max} onClick={() => set(n + 1)} className={step}>
+            +
+          </button>
+          <button type="button" data-scrap-max disabled={n >= max} onClick={() => set(max)} className="h-12 shrink-0 rounded-lg bg-white/10 px-4 text-sm font-black whitespace-nowrap enabled:hover:bg-white/20 disabled:opacity-35">
+            {t('ทั้งหมด')} {max}
+          </button>
+        </div>
+        <div className="flex items-center justify-between text-sm">
+          <span className={left < MAX_COPIES ? 'font-bold text-amber-300' : 'text-slate-300'}>{t('เหลือการ์ดนี้ {n} ใบ', { n: left })}</span>
+          <span className="flex items-center gap-1.5 text-lg font-black tabular-nums">
+            <DustGem level={o.level} /> +{(n * BACK[o.pick]).toLocaleString()}
+          </span>
+        </div>
+        <div className="flex gap-2">
+          <button type="button" onClick={onClose} className="h-12 flex-1 rounded-lg bg-white/10 font-bold hover:bg-white/20">
+            {t('ยกเลิก')}
+          </button>
+          <button type="submit" data-scrap-go disabled={!n} className="h-12 flex-1 rounded-lg bg-rose-700 font-black enabled:hover:brightness-125 disabled:opacity-35">
+            {t('ย่อย {n} ใบ', { n })}
+          </button>
+        </div>
+      </form>
+    </div>,
+    portalRoot(),
+  );
+}
+
+/** ปุ่ม ย่อย / สร้าง ของการ์ดที่เลือก + ทางลัดไปซอง (หรือ Structure Deck) ที่มีการ์ดใบนี้ */
+export function CraftButtons({ own: o, cardNo, onFind }: { own: Own; cardNo: string; onFind?: (cardNo: string) => void }) {
+  const [asking, setAsking] = useState(false);
   if (!o) return null;
+  const max = Math.min(o.spare, ownedFinish(o.own, o.pick));
   const btn = 'flex h-12 flex-1 flex-col items-center justify-center rounded-lg text-sm leading-tight font-black whitespace-nowrap text-white transition enabled:hover:brightness-125 enabled:active:scale-95 disabled:opacity-35';
   return (
     <div className="flex gap-2">
-      <button type="button" data-scrap={o.pick} disabled={o.busy || !o.spare || !ownedFinish(o.own, o.pick)} onClick={() => void o.scrap()} className={`${btn} bg-rose-700`}>
+      <button type="button" data-scrap={o.pick} disabled={!max} onClick={() => setAsking(true)} className={`${btn} bg-rose-700`}>
         {t('ย่อย')}
         <span className="flex items-center gap-1 tabular-nums">
           <DustGem level={o.level} className="h-4 w-[15px]" /> +{BACK[o.pick]}
         </span>
       </button>
-      <button type="button" data-craft disabled={o.busy || o.own[0] >= MAX_COPIES || o.dust < CRAFT} onClick={() => void o.craft()} className={`${btn} bg-cyan-700`}>
+      <button type="button" data-craft disabled={o.own[0] >= MAX_COPIES || o.dust < CRAFT} onClick={o.craft} className={`${btn} bg-cyan-700`}>
         {t('สร้าง')}
         <span className="flex items-center gap-1 tabular-nums">
           <DustGem level={o.level} className="h-4 w-[15px]" /> −{CRAFT}
         </span>
       </button>
+      {onFind && <FindButton cardNo={cardNo} onFind={onFind} className={btn} />}
+      {asking && max > 0 && <ScrapDialog own={o} max={max} onClose={() => setAsking(false)} />}
     </div>
+  );
+}
+
+function FindButton({ cardNo, onFind, className }: { cardNo: string; onFind: (cardNo: string) => void; className: string }) {
+  const src = sourceOf(cardNo);
+  const to = src.kind === 'box' ? src.set : src.kind === 'deck' ? src.id : null;
+  // ไม่มีหน้าซองให้ไป = กดแล้วบอกว่าหาได้ทางไหน
+  const go = () =>
+    to
+      ? onFind(cardNo)
+      : void notice(src.kind === 'any' ? t('ชุดนี้ไม่มีซองของตัวเอง: การ์ดใบนี้ออกได้จากครึ่ง "ทุกชุด" ของทุกซอง หรือสร้างด้วย Spirit Dust') : t('การ์ดใบนี้ไม่มีในซอง: สร้างด้วย Spirit Dust ได้'));
+  return (
+    <button type="button" data-find={to ?? src.kind} onClick={go} title={to ? t('ไปหน้าร้านที่มีการ์ดใบนี้ ({to})', { to }) : undefined} className={`${className} ${to ? 'bg-violet-700' : 'bg-slate-700 text-slate-300'}`}>
+      {src.kind === 'deck' ? t('หาในเด็ค') : to ? t('หาในซอง') : t('ไม่มีซอง')}
+      <span className="tabular-nums">{to ? `${to} ›` : '?'}</span>
+    </button>
   );
 }
 

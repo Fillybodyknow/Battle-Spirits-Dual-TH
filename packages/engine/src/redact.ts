@@ -44,7 +44,7 @@ function seenByChoice(c: PendingChoice | null, viewer: Viewer): string[] {
 
 /**
  * การ์ดในโซนปิดที่ผู้ชมรู้หน้าแล้ว หลัง action หนึ่งครั้ง
- *  - เพิ่งถูกเปิด (cardsRevealed / cardShown) = รู้ · มาจากที่เปิดเผย (สนาม/แทรช) เข้ามือ = รู้ · รู้อยู่แล้วและยังอยู่ในมือ = รู้ต่อ
+ *  - เพิ่งถูกเปิด (cardsRevealed / cardShown) หรือเพิ่งถูกใช้จากมือ (accelUsed / effectResolving) = รู้ · มาจากที่เปิดเผย (สนาม/แทรช) เข้ามือ = รู้ · รู้อยู่แล้วและยังอยู่ในมือ = รู้ต่อ
  *  - เซ็ทเบิร์สจากมือ = ไม่รู้ว่าใบไหน · อยู่ในเด็ค = รู้เฉพาะตอนที่เปิดอยู่
  */
 export function knownAfter(prev: GameState | null, known: readonly string[], next: GameState, events: readonly GameEvent[], viewer: Viewer): string[] {
@@ -52,7 +52,8 @@ export function knownAfter(prev: GameState | null, known: readonly string[], nex
   const pub = new Set<string>();
   for (const e of events) {
     if (e.type === 'cardsRevealed') e.cardIds.forEach((id) => pub.add(id));
-    else if (e.type === 'cardShown') pub.add(e.cardId);
+    // ใช้จากมือโดยการ์ดยังอยู่ในมือ (Accel / เอฟเฟกต์จากมือ): engine ประกาศเมื่อเลือกใช้จริงแล้วเท่านั้น = เปิดเผย
+    else if (e.type === 'cardShown' || e.type === 'accelUsed' || e.type === 'effectResolving') pub.add(e.cardId);
   }
   const was = prev ? hiddenByZone(prev, viewer) : null;
   const knew = new Set(known);

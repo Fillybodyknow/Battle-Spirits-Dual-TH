@@ -61,7 +61,10 @@ async function rangeFromCache(req, hit) {
  * (ที่เก็บไฟล์ของ Cloudflare บางครั้งค้างเฉพาะคำขอแรก ขอใหม่แล้วได้ทันที · 2027-01-01)
  */
 const HEDGE_MS = 8000;
+// ภาพ (ไฟล์เล็ก): รอสั้นกว่า ไม่งั้นการ์ดว่างกลางเกม
+const HEDGE_IMAGE_MS = 2500;
 function fetchAsset(req) {
+  const hedge = /\.(webp|png|jpe?g)$/i.test(new URL(req.url).pathname) ? HEDGE_IMAGE_MS : HEDGE_MS;
   return new Promise((resolve, reject) => {
     let live = 0;
     let started = 0;
@@ -92,7 +95,7 @@ function fetchAsset(req) {
     };
     const timer = setTimeout(() => {
       if (started < 2) start();
-    }, HEDGE_MS);
+    }, hedge);
     start();
   });
 }
