@@ -3,6 +3,7 @@
  * (เดิม = DOM ต่อใบ: เศษ 6–12 ชั้นที่ตัดด้วย clip-path + เส้นร้าว SVG + แสงเรือง → หลายสิบชั้นพร้อมกัน iPad/มือถือกระตุก · 2026-12-27)
  * เวลา/ท่าทางเท่าเดิม: สั่น + ร้าว MILL_GHOST.brk → เศษกระเด็น 650 ms → ดวงวิญญาณลอยลง Trash จนครบ MILL_GHOST.total
  */
+import { performance } from '../fxClock';
 import { useEffect, useRef } from 'react';
 import { cardThumb } from '../assets';
 import { effects, lightFx } from '../gfx';

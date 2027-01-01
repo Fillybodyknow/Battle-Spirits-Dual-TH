@@ -6,6 +6,7 @@
  *  - NegatedTint / NegatedBadge: ป้ายค้างบนการ์ดที่ตอนนี้ไม่มีเอฟเฟกต์ (effectsNegated)
  * keyframes `neg-*` ใน index.css · เวลาใน NEGATE_MS (store.ts)
  */
+import { setTimeout } from '../fxClock';
 import { t } from '../i18n';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { effectsNegated } from '@bs/engine';

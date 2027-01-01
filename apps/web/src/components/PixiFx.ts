@@ -10,6 +10,7 @@
  * - ไม่มีอะไรให้วาด = หยุด ticker (ไม่กิน GPU ตอนว่าง)
  * พิกัด: px ของหน้าเว็บ (getBoundingClientRect ที่ index.html แปลงให้แล้ว) · canvas อยู่ใน portalRoot() ขนาดเท่ากรอบแอป
  */
+import { fxRate } from '../fxClock';
 import type { Application, Container, Graphics, Particle, ParticleContainer, Sprite, Texture } from 'pixi.js';
 import { elementFx, gfx, isNewGen } from '../gfx';
 import { portalRoot } from '../portal';
@@ -276,7 +277,7 @@ export function preloadPixiFx(): Promise<Layer | null> {
       back.ticker.stop();
       const L: Layer = { PIXI, app, root, under, smoke, smokeAdd, debris, add, over, tex: tex as Layer['tex'], parts: [], bursts: [], customs: [], back, holds: 0 };
       app.ticker.add((tk) => {
-        update(L, tk.deltaMS);
+        update(L, tk.deltaMS * fxRate());
         back.render();
       });
       app.ticker.stop();

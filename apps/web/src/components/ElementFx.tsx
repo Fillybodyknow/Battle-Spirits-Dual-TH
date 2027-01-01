@@ -7,6 +7,7 @@
  * ธรรมดา vs Big: จำนวน/ขนาด/ชั้นของ FX ต่างกัน · กราฟิกต่ำ (effects().blur ปิด) = อนุภาคน้อยลง
  * ความนุ่ม: ทุกอนุภาคเฟดเข้า/ออก ช่วงชีวิตสุ่ม ขยับด้วย easing (ไม่มีอะไรโผล่/หายทันที)
  */
+import { performance } from '../fxClock';
 import { useEffect, useRef, useState } from 'react';
 import { effects, flashScale } from '../gfx';
 import type { AttackElement } from '../sfx';

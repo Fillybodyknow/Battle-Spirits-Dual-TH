@@ -11,6 +11,7 @@
  *  (revealAt = จังหวะลงโพส = punchAt + HOP_MS) · ของเฉพาะ X-Rare: แสงลอดม่านสีรุ้ง · ฝนดาวทองตอนลงโพส · รัศมีรุ้งเข้มขึ้น
  * เวลาตาม ON_STAGE_* ใน store · ป้าย ON STAGE! / ชื่อการ์ด = DOM ใน IdolFx (OnStage) · สร้างไม่ได้ = onFail → ฉาก Legacy
  */
+import { performance } from '../../fxClock';
 import { foilTick, sceneFoil, sceneFoilT } from './foilShader';
 import { useEffect, useRef } from 'react';
 import { CARD_H, easeIn, easeInOut, easeOut, makeBackdrop, Sprites, type Ramp, makeCard, makeFlash, makeGlow, makeRainbow, makeTextures, rng, span } from './cutinKit';
@@ -220,9 +221,9 @@ export function OnStage3D({ thumb, art, foil, back, dur, curtainAt, revealAt, ha
       let last = 0;
       st = await createStage(
         el,
-        (now, s) => {
+        (_, s) => {
           if (!frame) return false;
-          const t = now - t0;
+          const t = performance.now() - t0;
           foilTick();
           frame(t, last ? Math.min(50, t - last) : 16, s.W, s.H);
           last = t;

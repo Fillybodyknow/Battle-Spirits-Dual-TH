@@ -8,6 +8,7 @@
  *   POST /packs/structure { req, id }            ซื้อ Structure Deck (ชุดละครั้ง)
  *   POST /packs/login                            รับ Login Bonus ของวันนี้
  *   POST /packs/mission   { id, weekly? }        รับภารกิจรายวัน / รายสัปดาห์
+ *   POST /packs/missions  { req, weekly? }       รับทุกภารกิจที่ครบแล้วในครั้งเดียว
  *   POST /packs/bot       { req, won, stars, turn }   จบเกมกับบอท (ตรวจไม่ได้ว่าจริง: มีเพดานต่อวัน)
  * req = รหัสที่หน้าเว็บสุ่ม: เน็ตหลุดแล้วส่งซ้ำ = ได้ผลเดิม ไม่เสียเหรียญ/ไม่ได้ของซ้ำ
  */
@@ -298,6 +299,13 @@ export async function handlePacks(db: D1, req: Request, path: string, uid: strin
         if (!canClaim(list, b.id as string)) throw new Refused('NOT_DONE');
         list.claimed.push(b.id as string);
         return reward(w, { coins: b.weekly === true ? WEEKLY_COINS : DAILY_COINS });
+      }
+      case 'missions': {
+        const list = b.weekly === true ? w.weekly : w.daily;
+        const ids = list.list.filter((id) => canClaim(list, id));
+        if (!ids.length) throw new Refused('NOT_DONE');
+        list.claimed.push(...ids);
+        return reward(w, { coins: ids.length * (b.weekly === true ? WEEKLY_COINS : DAILY_COINS) });
       }
       case 'login': {
         if (w.login.day === dayOf(now)) throw new Refused('NOT_DONE');

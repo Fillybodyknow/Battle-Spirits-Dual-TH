@@ -12,11 +12,14 @@ import { CardArt } from '../screens/shared';
 import { sfx } from '../sfx';
 import { act, packsOn } from './collection';
 import { claimable, removable, waiting, type Mail, type MailReward } from './mail';
-import { GOLD, Panel, rewardParts, slant, useAct } from './MissionUi';
+import { guessRewards } from './ledger';
+import { claim, GOLD, Panel, rewardParts, slant } from './MissionUi';
 
 const TONE = '#34d399';
 const useMail = create<{ uid: string | null; mails: Mail[] }>(() => ({ uid: null, mails: [] }));
 let turn = 0;
+/** คำสั่งจดหมายที่ส่งไปแล้วยังไม่ตอบ */
+let waitingReplies = 0;
 async function loadMail(): Promise<void> {
   const uid = useAccount.getState().user?.uid;
   if (!packsOn || !uid) return;
@@ -30,11 +33,23 @@ async function loadMail(): Promise<void> {
   }
 }
 async function mailDo(what: 'read' | 'claim' | 'delete', ids: number[]): Promise<void> {
-  const { uid } = useMail.getState();
+  const { uid, mails: was } = useMail.getState();
   turn++;
-  const { mails } = await act<{ mails: Mail[] }>(what, { ids }, '/mail/');
-  turn++;
-  if (uid === useAccount.getState().user?.uid) useMail.setState({ mails });
+  waitingReplies++;
+  // ผลขึ้นทันทีที่กด: ของแนบเข้ากระเป๋า (guessRewards) + สถานะจดหมาย
+  const hit = was.filter((m) => ids.includes(m.id) && (what === 'read' ? m.state === 0 : what === 'claim' ? claimable(m) : removable(m)));
+  useMail.setState({ mails: what === 'delete' ? was.filter((m) => !hit.includes(m)) : was.map((m) => (hit.includes(m) ? { ...m, state: what === 'claim' ? 2 : 1 } : m)) });
+  try {
+    const { mails } = await act<{ mails: Mail[] }>(what, { ids }, '/mail/', what === 'claim' ? guessRewards(hit.map((m) => m.reward!)) : undefined);
+    turn++;
+    // ยังมีคำสั่งหลังจากนี้รออยู่ = คำตอบนี้ยังไม่รวมผลของมัน (ใช้คำตอบสุดท้าย)
+    if (waitingReplies === 1 && uid === useAccount.getState().user?.uid) useMail.setState({ mails });
+  } catch (e) {
+    if (waitingReplies === 1) void loadMail();
+    throw e;
+  } finally {
+    waitingReplies--;
+  }
 }
 
 const date = (ms: number) => new Date(ms).toLocaleDateString(lang === 'en' ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -70,7 +85,6 @@ export function Attachments({ r, got }: { r: MailReward; got: boolean }) {
 
 function MailWindow({ onClose }: { onClose: () => void }) {
   const mails = useMail((s) => s.mails);
-  const [busy, run] = useAct();
   const [at, setAt] = useState<number | null>(mails.find(waiting)?.id ?? mails[0]?.id ?? null);
   // ฉบับที่เปิดอยู่ถูกลบ = ฉบับบนสุด
   const open = mails.find((m) => m.id === at) ?? mails[0];
@@ -138,7 +152,7 @@ function MailWindow({ onClose }: { onClose: () => void }) {
                       <Attachments r={open.reward} got={open.state === 2} />
                     </div>
                     {claimable(open) && (
-                      <button type="button" data-mail-claim disabled={busy} onClick={() => run(() => mailDo('claim', [open.id]))} className={`sticky bottom-0 mr-1 h-12 w-40 shrink-0 text-lg font-black disabled:opacity-50 ${GOLD}`} style={slant(14)}>
+                      <button type="button" data-mail-claim onClick={() => claim(mailDo('claim', [open.id]))} className={`sticky bottom-0 mr-1 h-12 w-40 shrink-0 text-lg font-black disabled:opacity-50 ${GOLD}`} style={slant(14)}>
                         {t('รับ')}
                       </button>
                     )}
@@ -151,10 +165,10 @@ function MailWindow({ onClose }: { onClose: () => void }) {
           {open && (
             <footer className="mt-4 flex h-12 shrink-0 items-center gap-4">
               <p className="flex-1 text-sm text-slate-400">{t('จดหมายที่หมดอายุจะหายไปพร้อมของที่ยังไม่ได้รับ')}</p>
-              <button type="button" data-mail-clear disabled={busy || !old.length} onClick={() => run(() => mailDo('delete', old))} className="h-12 w-44 bg-white/10 text-base font-bold enabled:hover:bg-white/20 disabled:text-slate-500" style={slant(14)}>
+              <button type="button" data-mail-clear disabled={!old.length} onClick={() => claim(mailDo('delete', old))} className="h-12 w-44 bg-white/10 text-base font-bold enabled:hover:bg-white/20 disabled:text-slate-500" style={slant(14)}>
                 {t('ลบที่อ่านแล้ว')}
               </button>
-              <button type="button" data-mail-claim-all disabled={busy || !gifts.length} onClick={() => run(() => mailDo('claim', gifts))} className={`h-12 w-56 text-lg font-black ${gifts.length ? GOLD : 'bg-white/10 text-slate-400'}`} style={slant(16)}>
+              <button type="button" data-mail-claim-all disabled={!gifts.length} onClick={() => claim(mailDo('claim', gifts))} className={`h-12 w-56 text-lg font-black ${gifts.length ? GOLD : 'bg-white/10 text-slate-400'}`} style={slant(16)}>
                 {t('รับทั้งหมด')}
               </button>
             </footer>

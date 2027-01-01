@@ -321,6 +321,9 @@ function PlayTab({ extra }: { extra?: React.ReactNode }) {
         </Section>
       )}
       <Section title={t('แอนิเมชัน')}>
+        <Row title={t('ความเร็วแอนิเมชัน')} hint={t('เร็ว = เล่นเอฟเฟกต์ Chain อัญเชิญ และโจมตีเร็วขึ้น 1.6 เท่า · ท่าปิดเกมเล่นความเร็วปกติเสมอ · ตั้งต่างจากคู่แข่งได้')}>
+          <Segmented value={p.animSpeed} options={[{ v: 'normal', label: t('ปกติ') }, { v: 'fast', label: t('เร็ว') }]} onChange={(v) => setPrefs({ animSpeed: v })} />
+        </Row>
         <Row title={t('ปุ่มข้ามแอนิเมชัน')} hint={t('แสดงปุ่ม "ข้าม ▸▸" ระหว่างแอนิเมชัน (คลิกที่อื่นบนกระดานไม่ข้าม) · ปิด = ดูแอนิเมชันจนจบเสมอ')}>
           <Segmented value={p.skipAnim ? 'on' : 'off'} options={[...onOff]} onChange={(v) => setPrefs({ skipAnim: v === 'on' })} />
         </Row>

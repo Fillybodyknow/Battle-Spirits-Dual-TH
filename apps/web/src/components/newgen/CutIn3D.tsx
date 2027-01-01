@@ -5,6 +5,7 @@
  * - วาดผ่านตัววาด WebGL ร่วม (createStage shared) = ไม่เพิ่ม context · สร้างไม่ได้ = onFail → SummonCutIn กลับไปฉาก Legacy
  * - ท้ายฉากการ์ดยุบลงกลางจอ (การ์ดบินลงสนามรับช่วงต่อจาก boardCenter เหมือนเดิม)
  */
+import { performance } from '../../fxClock';
 import { foilTick, sceneFoil, sceneFoilT } from "./foilShader";
 import { useEffect, useRef } from "react";
 import { ART_CROP, ART_FADE, ART_H, CARD_H, CARD_W, clamp01, easeIn, easeInOut, easeOut, FULL_CROP, FULL_FADE, FULL_H, FULL_ROUND, makeBackdrop, makeCard, makeCutout, makeFlash, makeGlow, makeRainbow, makeTextures, rng, span } from "./cutinKit";
@@ -65,9 +66,9 @@ export function CutIn3D({ theme, thumb, art, cutout, artCrop, foil, dur, slam, s
       let last = 0;
       st = await createStage(
         el,
-        (now, s) => {
+        (_, s) => {
           if (!frame) return false;
-          const t = now - t0;
+          const t = performance.now() - t0;
           foilTick();
           frame(t, last ? Math.min(50, t - last) : 16, s.W, s.H);
           last = t;

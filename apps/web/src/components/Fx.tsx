@@ -1,3 +1,4 @@
+import { fxRate, paceAnimations, performance, setTimeout } from '../fxClock';
 import { BlastSprite, RING_SCALE, warmBlast } from './blastSprites';
 import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
@@ -1329,6 +1330,19 @@ function FloatText({ fx, onDone }: { fx: Extract<Fx, { kind: 'float' }>; onDone:
 }
 
 /** ชั้นเอฟเฟกต์ภาพ: ป้าย/cut-in ทีละอัน, ป๊อปอัปเอฟเฟกต์ซ้อนได้ 3 อัน, ตัวเลขลอยพร้อมกันได้ */
+/** ความเร็วแอนิเมชัน (fxClock.ts): ตั้งให้ทุกแอนิเมชันที่เริ่มระหว่างมีฉาก · ต้องอยู่หลังฉากทั้งหมดใน FxLayer (effect ทำงานทีหลัง) */
+function FxPace() {
+  const fx = useGame((s) => s.fx);
+  useLayoutEffect(() => {
+    if (!fx.length || fxRate() === 1) return;
+    paceAnimations();
+    const raf = requestAnimationFrame(paceAnimations);
+    const id = setInterval(paceAnimations, 50);
+    return () => (cancelAnimationFrame(raf), clearInterval(id));
+  }, [fx]);
+  return null;
+}
+
 export function FxLayer() {
   // ทดลอง: เปิด "การ์ดลงสนามแบบ 3D" ไว้ = โหลด three.js ตั้งแต่เข้าเกม (ให้ทันการ์ดใบแรก)
   useEffect(() => {
@@ -1344,7 +1358,7 @@ export function FxLayer() {
   useEffect(() => {
     if (!gameKey) return;
     let stop = false;
-    const nap = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+    const nap = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
     void (async () => {
       await nap(1200);
       const done = new Set<string>();
@@ -1431,6 +1445,7 @@ export function FxLayer() {
         ) : null,
       )}
       {fx.map((f) => (f.kind === 'fieldShift' ? <FieldShift key={f.id} fx={f} onDone={() => dismiss(f.id)} /> : null))}
+      <FxPace />
       <WarmFaces />
       <SpellStage />
       <AdventPickBar />
@@ -3076,12 +3091,15 @@ function ChainLink({ id, from, to, colorFrom, colorTo, glow, fresh, rich }: { id
   const P = 31 * S; // ระยะหนึ่งห่วง
   const pathId = `${id}-p`;
   const sway = '.45 0 .55 1;.45 0 .55 1';
+  // แอนิเมชันของ SVG (<animate>) ไม่มี playbackRate: หารเวลาเอง
+  const [k] = useState(fxRate);
+  const sec = (s: number) => `${s / k}s`;
   /** การขยับของเส้น: ข้อใหม่ = หย่อน → กระชากตึง → แกว่ง · ข้อเก่า = แกว่งอย่างเดียว */
   const motion = (
     <>
-      {fresh && <animate attributeName="d" values={`${dSlack};${dTaut};${d1}`} keyTimes="0;0.4;1" dur={`${CL_SNAP}s`} begin={`${CL_LOCK_AT}s`} fill="freeze" calcMode="spline" keySplines=".2 .9 .3 1;.3 0 .4 1" />}
+      {fresh && <animate attributeName="d" values={`${dSlack};${dTaut};${d1}`} keyTimes="0;0.4;1" dur={sec(CL_SNAP)} begin={sec(CL_LOCK_AT)} fill="freeze" calcMode="spline" keySplines=".2 .9 .3 1;.3 0 .4 1" />}
       {/* แกว่งตลอด (ชุดกราฟิกสูง): ไม่มี filter แล้ว วาดแค่เส้นโซ่ */}
-      {rich && <animate attributeName="d" values={`${d1};${d2};${d1}`} dur="1.9s" begin={fresh ? `${CL_LOCK_AT + CL_SNAP}s` : '0s'} repeatCount="indefinite" calcMode="spline" keySplines={sway} />}
+      {rich && <animate attributeName="d" values={`${d1};${d2};${d1}`} dur="1.9s" begin={fresh ? sec(CL_LOCK_AT + CL_SNAP) : '0s'} repeatCount="indefinite" calcMode="spline" keySplines={sway} />}
     </>
   );
   const base = fresh ? dSlack : d1;
@@ -3158,11 +3176,11 @@ function ChainLink({ id, from, to, colorFrom, colorTo, glow, fresh, rich }: { id
             attributeName="opacity"
             values="0;1;1;0"
             keyTimes="0;0.1;0.85;1"
-            dur={fresh ? '0.6s' : '1.6s'}
-            begin={fresh ? `${CL_LOCK_AT + CL_SNAP + lag}s` : `${lag + 0.3}s`}
+            dur={fresh ? sec(0.6) : '1.6s'}
+            begin={fresh ? sec(CL_LOCK_AT + CL_SNAP + lag) : `${lag + 0.3}s`}
             repeatCount={fresh ? 2 : 'indefinite'}
           />
-          <animateMotion dur={fresh ? '0.6s' : '1.6s'} begin={fresh ? `${CL_LOCK_AT + CL_SNAP + lag}s` : `${lag + 0.3}s`} repeatCount={fresh ? 2 : 'indefinite'}>
+          <animateMotion dur={fresh ? sec(0.6) : '1.6s'} begin={fresh ? sec(CL_LOCK_AT + CL_SNAP + lag) : `${lag + 0.3}s`} repeatCount={fresh ? 2 : 'indefinite'}>
             <mpath href={`#${pathId}`} />
           </animateMotion>
         </g>

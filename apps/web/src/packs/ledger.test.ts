@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { noDust, type Wallet } from './economy';
-import { guessCraft, guessDust, guessUpgrade, Ledger } from './ledger';
+import { guessCraft, guessDust, guessLogin, guessMissions, guessRewards, guessUpgrade, Ledger } from './ledger';
 
 const wallet = (C: number): Wallet => ({ coins: 0, dust: { ...noDust(), C }, tickets: 0, pity: {}, daily: {} as never, weekly: {} as never, login: { n: 0, day: 0 }, bought: [] });
 const level = () => 'C' as const;
@@ -34,5 +34,21 @@ describe('กระเป๋าที่แสดงก่อนเซิร์�
     expect(l.shown()).toMatchObject({ cards: {}, wallet: { dust: { C: 100 } } });
     l.drop(g);
     expect(l.shown()).toMatchObject({ cards: { a: [1, 0, 0] }, wallet: { dust: { C: 0 } } });
+  });
+  it('รับภารกิจ / Login / ของในจดหมาย: กดซ้ำหรือเซิร์ฟเวอร์ตอบก่อนถอน = ไม่นับสองครั้ง', () => {
+    const l = new Ledger();
+    const daily = { day: 5, online: 0, side: 0, list: ['games3', 'summon10'], claimed: [], stats: { games: 3 } };
+    l.confirm({ ...wallet(0), daily });
+    const g = guessMissions(['games3', 'summon10'], false);
+    l.add(g);
+    l.add(guessMissions(['games3'], false));
+    expect(l.shown()!.wallet).toMatchObject({ coins: 30, daily: { claimed: ['games3'] } });
+    l.confirm({ ...wallet(0), coins: 30, daily: { ...daily, claimed: ['games3'] } });
+    expect(l.shown()!.wallet.coins).toBe(30);
+    l.add(guessLogin(5));
+    l.add(guessLogin(5));
+    expect(l.shown()!.wallet).toMatchObject({ coins: 60, login: { n: 1, day: 5 } });
+    l.add(guessRewards([{ coins: 5, tickets: 1, dust: { X: 50 }, cards: [{ cardNo: 'z', n: 2, foil: 'white' }] }]));
+    expect(l.shown()).toMatchObject({ cards: { z: [2, 2, 0] }, wallet: { coins: 65, tickets: 1, dust: { X: 50 } } });
   });
 });

@@ -219,6 +219,18 @@ describe('เหรียญ', () => {
     expect((await loadWallet(db, 'a', NOW + DAY)).daily).toMatchObject({ claimed: [], stats: {} });
   });
 
+  it('รับทั้งหมด = เฉพาะที่ครบ ในครั้งเดียว · ส่งซ้ำไม่ได้เพิ่ม', async () => {
+    expect(await post('missions', {})).toMatchObject({ status: 409, error: 'NOT_DONE' });
+    const { daily } = await loadWallet(db, 'a', NOW);
+    const two = [daily.list[2]!, daily.list[3]!].map((id) => missionOf(id)!);
+    await play(1, NOW, Object.fromEntries(two.map((m) => [m.stat, m.need])));
+    const done = (await loadWallet(db, 'a', NOW)).daily;
+    const ready = done.list.filter((id) => (done.stats[missionOf(id)!.stat] ?? 0) >= missionOf(id)!.need);
+    const r = await post('missions', {});
+    expect(r.wallet).toMatchObject({ coins: 100 + ready.length * DAILY_COINS, daily: { claimed: ready } });
+    expect((await post('missions', {})).status).toBe(409);
+  });
+
   it('รายสัปดาห์สะสมข้ามวัน เริ่มใหม่วันจันทร์', async () => {
     // NOW = จันทร์ 1 ก.พ. 2027 เที่ยงวันเวลาไทย
     for (let i = 0; i < 5; i++) await play(i, NOW + i * DAY);

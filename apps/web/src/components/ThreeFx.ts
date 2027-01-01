@@ -10,6 +10,7 @@
  * - three.js โหลดแบบ lazy · ยังโหลดไม่เสร็จ / WebGL ใช้ไม่ได้ = ใช้แบบเดิม (DOM) · ไม่มีการ์ดบิน = หยุดวาด
  * พิกัด: px ของหน้าเว็บ (getBoundingClientRect ที่ index.html แปลงให้แล้ว) · canvas อยู่ใน portalRoot() ขนาดเท่ากรอบแอป
  */
+import { performance } from '../fxClock';
 import { foilMaterial, foilTick } from './newgen/foilShader';
 import type * as THREE_NS from 'three';
 import { gfx, isNewGen } from '../gfx';

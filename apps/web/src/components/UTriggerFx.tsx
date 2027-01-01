@@ -1,3 +1,4 @@
+import { setTimeout } from '../fxClock';
 import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
 import { useEffect, useLayoutEffect, useRef } from 'react';

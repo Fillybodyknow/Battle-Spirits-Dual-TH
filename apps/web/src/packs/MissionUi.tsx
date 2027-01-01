@@ -9,7 +9,7 @@ import { COLOR_LABEL } from '../format';
 import { t } from '../i18n';
 import { portalRoot } from '../portal';
 import { sfx } from '../sfx';
-import { claimLogin, claimMission, loadCollection, useCollection } from './collection';
+import { claimLogin, claimMission, claimMissions, loadCollection, useCollection } from './collection';
 import type { Level, Wallet } from './economy';
 import { canClaim, COLOR_CARDS, DAILY_COINS, dayEnd, dayOf, LOGIN, loginDone, missionOf, progress, WEEKLY_COINS, weekEnd, type Reward, type Stat } from './missions';
 import { Coin, DustGem } from './PackUi';
@@ -66,19 +66,10 @@ function useNewDay(day: number | undefined): void {
   }, [day]);
 }
 
-/** ทำคำสั่งทีละอัน + บอกเมื่อทำไม่ได้ */
-export function useAct(): [busy: boolean, act: (fn: () => Promise<unknown>) => void] {
-  const [busy, setBusy] = useState(false);
-  return [
-    busy,
-    (fn) => {
-      setBusy(true);
-      fn()
-        .then(() => sfx('activate'))
-        .catch((e: Error) => (void notice(e.message), void loadCollection()))
-        .finally(() => setBusy(false));
-    },
-  ];
+/** รับของ: ผลขึ้นทันทีที่กด (ledger.ts) เซิร์ฟเวอร์ตรวจตามหลัง · ทำไม่ได้ = ถอนผลออกแล้วบอก */
+export function claim(job: Promise<unknown>): void {
+  sfx('activate');
+  job.catch((e: Error) => (void notice(e.message), void loadCollection()));
 }
 
 /** ภาพประจำภารกิจ (วาดเอง เส้นเดียวกับ Icon.tsx) */
@@ -146,7 +137,7 @@ function Gauge({ done, need, tone }: { done: number; need: number; tone: string 
   );
 }
 
-function MissionRow({ board, id, coins, tone, busy, order, wide, onClaim }: { board: Wallet['daily'] | Wallet['weekly']; id: string; coins: number; tone: string; busy: boolean; order: number; wide: boolean; onClaim: () => void }) {
+function MissionRow({ board, id, coins, tone, order, wide, onClaim }: { board: Wallet['daily'] | Wallet['weekly']; id: string; coins: number; tone: string; order: number; wide: boolean; onClaim: () => void }) {
   const m = missionOf(id);
   const need = m?.need ?? 1;
   const done = progress(board, id);
@@ -172,7 +163,7 @@ function MissionRow({ board, id, coins, tone, busy, order, wide, onClaim }: { bo
           {got ? (
             <span className={`-rotate-6 border-2 border-lime-300/80 px-2 py-0.5 text-base font-black tracking-widest text-lime-300 italic ${before.current ? '' : 'mis-stamp'}`}>CLEAR</span>
           ) : ready ? (
-            <button type="button" disabled={busy} onClick={onClaim} className={`flex h-12 w-full items-center justify-center gap-1.5 text-lg font-black disabled:opacity-50 ${GOLD}`} style={slant(10)}>
+            <button type="button" onClick={onClaim} className={`flex h-12 w-full items-center justify-center gap-1.5 text-lg font-black disabled:opacity-50 ${GOLD}`} style={slant(10)}>
               <Coin className="h-5 w-5" />
               {t('รับ')}
             </button>
@@ -237,7 +228,6 @@ type Tab = 'daily' | 'weekly' | 'login';
 function MissionWindow({ first, onClose }: { first: Tab; onClose: () => void }) {
   const wallet = useCollection((s) => s.wallet);
   const [tab, setTab] = useState<Tab>(first);
-  const [busy, act] = useAct();
   useNewDay(wallet?.daily.day);
   const close = useRef(onClose);
   close.current = onClose;
@@ -304,7 +294,7 @@ function MissionWindow({ first, onClose }: { first: Tab; onClose: () => void }) 
             ) : (
               <div key={tab} className={`relative grid min-h-0 flex-1 auto-rows-fr gap-3 ${tab === 'weekly' ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 {board.list.map((id, i) => (
-                  <MissionRow key={`${id}${tab === 'weekly' ? weekly.week : daily.day}`} board={board} id={id} coins={coins} tone={tone} busy={busy} order={i} wide={tab === 'weekly' && i === 0 && board.list.length % 2 === 1} onClaim={() => act(() => claimMission(id, tab === 'weekly'))} />
+                  <MissionRow key={`${id}${tab === 'weekly' ? weekly.week : daily.day}`} board={board} id={id} coins={coins} tone={tone} order={i} wide={tab === 'weekly' && i === 0 && board.list.length % 2 === 1} onClaim={() => claim(claimMission(id, tab === 'weekly'))} />
                 ))}
               </div>
             )}
@@ -312,19 +302,15 @@ function MissionWindow({ first, onClose }: { first: Tab; onClose: () => void }) 
             <footer className="relative mt-4 flex h-12 items-center gap-4">
               <p className="flex-1 text-sm text-slate-400">{tab === 'login' ? t('ขาดวันไหนก็รับต่อจากเดิมได้ ไม่เริ่มนับใหม่') : t('ภารกิจที่นับระหว่างการดวล นับเฉพาะเกมออนไลน์ที่เล่นถึงเทิร์น 3')}</p>
               {tab === 'login' ? (
-                <button type="button" data-login-claim disabled={busy || !gift} onClick={() => act(claimLogin)} className={`h-12 w-64 text-lg font-black ${gift ? GOLD : 'bg-white/10 text-slate-400'}`} style={slant(16)}>
+                <button type="button" data-login-claim disabled={!gift} onClick={() => claim(claimLogin())} className={`h-12 w-64 text-lg font-black ${gift ? GOLD : 'bg-white/10 text-slate-400'}`} style={slant(16)}>
                   {gift ? t('รับรางวัลวันนี้') : t('รับแล้ว มาใหม่พรุ่งนี้')}
                 </button>
               ) : (
                 <button
                   type="button"
                   data-claim-all
-                  disabled={busy || !ready.length}
-                  onClick={() =>
-                    act(async () => {
-                      for (const id of ready) await claimMission(id, tab === 'weekly');
-                    })
-                  }
+                  disabled={!ready.length}
+                  onClick={() => claim(claimMissions(ready, tab === 'weekly'))}
                   className={`h-12 w-64 text-lg font-black ${ready.length ? GOLD : 'bg-white/10 text-slate-400'}`}
                   style={slant(16)}
                 >

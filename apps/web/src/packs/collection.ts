@@ -8,8 +8,8 @@ import { useAccount } from '../account/account';
 import { t } from '../i18n';
 import { serverCall, ServerError, SERVER_URL } from '../online/server';
 import { missing, NONE, type Collection, type Dust, type Finish, type Level, type Owned, type Wallet } from './economy';
-import { guessCraft, guessDust, guessUpgrade, Ledger, type Guess } from './ledger';
-import type { Reward } from './missions';
+import { guessCraft, guessDust, guessLogin, guessMissions, guessUpgrade, Ledger, type Guess } from './ledger';
+import { dayOf, type Reward } from './missions';
 import type { PulledCard } from './packLogic';
 
 export const packsOn = !!SERVER_URL;
@@ -132,8 +132,10 @@ export async function dustExtras(list: readonly { cardNo: string; n: number }[],
 /** อัปเกรดผง: ได้ระดับถัดไป n */
 export const upgradeDust = (from: Level, n: number) => act<{ to: Level; got: number }>('upgrade', { from, n }, undefined, guessUpgrade(from, n));
 export const buyStructure = (id: string) => act('structure', { id });
-export const claimMission = (id: string, weekly: boolean) => act<{ reward: Reward }>('mission', { id, weekly });
-export const claimLogin = () => act<{ reward: Reward }>('login', {});
+export const claimMission = (id: string, weekly: boolean) => act<{ reward: Reward }>('mission', { id, weekly }, undefined, guessMissions([id], weekly));
+/** รับทุกภารกิจที่ครบแล้วในคำสั่งเดียว */
+export const claimMissions = (ids: string[], weekly: boolean) => act<{ reward: Reward }>('missions', { weekly }, undefined, guessMissions(ids, weekly));
+export const claimLogin = () => act<{ reward: Reward }>('login', {}, undefined, guessLogin(dayOf(Date.now())));
 /** จบเกมกับบอท (key = หน้าผลนี้ · เรียกซ้ำ = ครั้งเดียว) */
 let lastBot = '';
 export function botGame(key: string, won: boolean, stars: number, turnNo: number): void {

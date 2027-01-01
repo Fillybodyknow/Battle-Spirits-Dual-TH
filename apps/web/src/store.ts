@@ -5,8 +5,9 @@ import { create } from 'zustand';
 import { setSeatNames } from './format';
 import { isNewGen } from './gfx';
 import { BRAVE_DOCK, BRAVE_MS, BRAVE_SNAP, braveSettle, type BraveMotion } from './components/newgen/bravePose';
-import { ATTACK_CUES, attackBoomLag, attackBoomShape, type BoomShape, attackElementOf, attackSfxName, cancelSfx, cutinSfxName, hasSfxFile, sfx, sfxHit, type AttackElement, type AttackSfx, type SfxName } from './sfx';
+import { ATTACK_CUES, attackBoomLag, attackBoomShape, type BoomShape, attackElementOf, attackSfxName, cancelSfx, cutinSfxName, hasSfxFile, sfx, sfx as playSfx, sfxHit as playSfxHit, type AttackElement, type AttackSfx, type SfxName } from './sfx';
 import { levelOf, useLevel } from './progression/level';
+import { FAST, fxNow, fxRate, setFxRate } from './fxClock';
 import { primeCoreMotion, snapCores } from './motion';
 import { prefs, setPrefs, type HandSort } from './prefs';
 import { firebaseConfigured, firebaseTransport } from './online/firebase';
@@ -2847,14 +2848,14 @@ function viewHeld(fx: Fx[]): boolean {
   return isFxBlocking(fx) || fx.some((f) => f.kind === 'banner' && f.holdView);
 }
 
-/** เวลา (performance.now) ที่ Core เกิดใหม่แต่ละดวงต้องโผล่ ใช้ตั้งเวลาใหม่เมื่อกระดานพลิก (Core ถูกวาดใหม่ทั้งหมด) */
+/** เวลา (fxNow) ที่ Core เกิดใหม่แต่ละดวงต้องโผล่ ใช้ตั้งเวลาใหม่เมื่อกระดานพลิก (Core ถูกวาดใหม่ทั้งหมด) */
 const coreAppearAt = new Map<string, number>();
 
 /** อัปเดต fx และพลิกกระดานไปฝั่งผู้เล่นเทิร์นปัจจุบันเมื่อไม่มีแอนิเมชันที่ต้องเล่นให้จบแล้ว */
 function settleView(s: { state: GameState; viewTurn: PlayerId }, fx: Fx[]): { fx: Fx[]; viewTurn: PlayerId } {
   const viewTurn = viewHeld(fx) ? s.viewTurn : s.state.turnPlayer;
   if (viewTurn !== s.viewTurn) {
-    const now = performance.now();
+    const now = fxNow();
     const left = new Map<string, number>();
     for (const [id, at] of coreAppearAt) if (at > now) left.set(id, at - now);
     coreAppearAt.clear();
@@ -2923,6 +2924,12 @@ export function handPeekLive(peek: HandPeek | null, s: GameState): boolean {
   if (!peek || s.turn !== peek.turn || s.winner) return false;
   const e = s.log[peek.logAt];
   return !!e && e.type === 'cardsRevealed' && e.player === peek.owner && e.cardIds.join() === peek.cardIds.join();
+}
+
+/** ความเร็วของฉากชุดนี้ตามตั้งค่า · ฉากเปิดเกม / ท่าปิดเกม / หน้าผล = ความเร็วปกติ */
+function paceOf(fx: Fx[]): number {
+  if (prefs().animSpeed !== 'fast') return 1;
+  return fx.some((f) => f.kind === 'intro' || f.kind === 'result' || f.kind === 'finalBlow' || (f.kind === 'charge' && f.finisher)) ? 1 : FAST;
 }
 
 export function isFxBlocking(fx: Fx[]): boolean {
@@ -3116,7 +3123,7 @@ export type Hold = { bp?: number; level?: number; until: number; exhaustedUntil?
 
 function computeHolds(prev: GameState, next: GameState, events: GameEvent[], delays: Map<string, number>): Record<string, Hold> {
   const out: Record<string, Hold> = {};
-  const now = performance.now();
+  const now = fxNow();
   for (const p of PLAYERS) {
     for (const id of next.players[p].field) {
       const before = prev.players[p].field.includes(id) ? prev.cards[id]!.cores : [];
@@ -3161,6 +3168,10 @@ function playedUnit(cardId: string): boolean {
 }
 
 export function playFxSounds(list: Fx[]) {
+  // ฉากเร็วขึ้น (fxClock.ts): เสียงเล่นตรงจังหวะภาพ แต่ตัวเสียงไม่เร่ง (เร่งแล้วเสียงแหลม)
+  const r = fxRate();
+  const sfx: typeof playSfx = (name, ms = 0, opts) => playSfx(name, ms / r, opts);
+  const sfxHit: typeof playSfxHit = (name, ms, opts) => playSfxHit(name, ms / r, opts);
   for (const f of list) {
     switch (f.kind) {
       case 'drawReveal': {
@@ -3444,11 +3455,14 @@ export function playFxSounds(list: Fx[]) {
         const snd = f.sound && hasSfxFile(f.sound.name) ? f.sound : null;
         if (snd) {
           const cue = ATTACK_CUES[snd.name];
-          const startMs = T.hit - cue.hit * 1000;
-          sfx(snd.name, f.delay + Math.max(0, startMs), {
+          const startMs = T.hit / r - cue.hit * 1000;
+          const boom = cue.cut !== undefined && snd.explode ? cue.cut : undefined;
+          playSfx(snd.name, f.delay / r + Math.max(0, startMs), {
             offset: Math.max(0, -startMs / 1000),
-            ...(cue.cut !== undefined && !snd.explode ? { stopAt: cue.cut } : cue.stop !== undefined ? { stopAt: cue.stop } : {}),
+            ...(boom !== undefined ? (r === 1 ? {} : { stopAt: cue.hit + (boom - cue.hit) / r }) : cue.cut !== undefined ? { stopAt: cue.cut } : cue.stop !== undefined ? { stopAt: cue.stop } : {}),
           });
+          // ภาพระเบิดมาเร็วกว่าในไฟล์: ตัดช่วงกลางออก แล้วเล่นท่อนระเบิดตรงจังหวะภาพ
+          if (boom !== undefined && r !== 1) playSfx(snd.name, (f.delay + T.hit + (boom - cue.hit) * 1000) / r - 30, { offset: boom - 0.03 });
         } else {
           sfx('whoosh', f.delay + CHARGE_MS * CHARGE_WIND - 40);
           sfx('attackHit', f.delay + T.hit);
@@ -6193,6 +6207,7 @@ export const useGame = create<Store>((set, get) => {
       const fx = animate ? [...get().fx, ...newFx] : next.winner && !state.winner ? newFx.filter((f) => f.kind === 'result').map((f) => ({ ...f, delay: 0 })) : [];
       let holds: Record<string, Hold> = {};
       if (animate) {
+        setFxRate(paceOf(fx));
         playFxSounds(newFx);
         // มุมมองสลับฝั่งเมื่อเปลี่ยนเทิร์น: ไม่ให้ Core ทั้งกระดานบินข้ามฝั่ง
         // ออนไลน์กระดานไม่พลิกฝั่ง: Core บินตามปกติแม้เปลี่ยนเทิร์น
@@ -6204,7 +6219,7 @@ export const useGame = create<Store>((set, get) => {
           for (const id of next.players[e.player].life) if (next.cores[id]?.isSoul && !state.players[e.player].life.includes(id)) coreRects.delete(id);
         }
         // จำเวลาโผล่ของ Core เกิดใหม่ไว้ เผื่อกระดานพลิกทีหลัง
-        const now = performance.now();
+        const now = fxNow();
         for (const [id, d] of delays) if (!state.cores[id]) coreAppearAt.set(id, now + d);
         if (!flipped) primeCoreMotion(coreRects, delays);
         // กระดานพลิก: ไม่ให้ Core บิน แต่ Core ที่เกิดใหม่ (Core Step) ยังโผล่ตามจังหวะ

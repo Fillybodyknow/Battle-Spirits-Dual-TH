@@ -5,6 +5,7 @@
  * - เอนตามทิศที่เคลื่อน (ขอบนำกดลง) คิดจากความเร็วจริงของท่า · อยู่ใกล้พื้น = ราบ
  * - สีเส้น/คลื่น/ประกาย = สีของเบรฟ · ถอด = เส้นยืดแล้วขาดกลาง
  */
+import { performance } from '../../fxClock';
 import type * as THREE_NS from 'three';
 import { foilMaterial } from './foilShader';
 import { cardGeometry, faceTex, startThreeLayer, threeLayer } from '../ThreeFx';

@@ -2,7 +2,9 @@
  * กระเป๋าที่หน้าเว็บแสดง = ค่าล่าสุดจากเซิร์ฟเวอร์ + ผลของคำสั่งที่ส่งไปแล้วแต่ยังไม่ตอบ (ย่อย / สร้าง / อัปเกรด แสดงทันทีไม่ต้องรอ)
  * ของจริงอยู่ที่เซิร์ฟเวอร์เสมอ: ตอบว่าไม่ได้ = ผลที่เดาไว้ถูกถอนออกเอง (ฟังก์ชันล้วน + คลาสไม่มี UI)
  */
-import { addCard, BACK, CRAFT, dropCard, nextLevel, NONE, UPGRADE, type Collection, type Finish, type Level, type Wallet } from './economy';
+import { addCard, BACK, CRAFT, dropCard, nextLevel, NONE, UPGRADE, type Collection, type Finish, type Level, type Owned, type Wallet } from './economy';
+import type { MailReward } from './mail';
+import { canClaim, DAILY_COINS, nextLogin, WEEKLY_COINS } from './missions';
 
 export interface Bag {
   wallet: Wallet;
@@ -41,6 +43,27 @@ export const guessCraft = (list: readonly { cardNo: string; n: number }[], level
   return out;
 };
 export const guessUpgrade = (from: Level, n: number): Guess => (b) => withDust(withDust(b, from, -n * UPGRADE), nextLevel(from)!, n);
+
+/** ได้รางวัล (ภารกิจ / Login Bonus / จดหมาย) */
+const withReward = (b: Bag, r: MailReward): Bag => {
+  let out: Bag = { cards: { ...b.cards }, wallet: { ...b.wallet, coins: b.wallet.coins + (r.coins ?? 0), tickets: b.wallet.tickets + (r.tickets ?? 0) } };
+  for (const [l, n] of Object.entries(r.dust ?? {}) as [Level, number][]) out = withDust(out, l, n);
+  for (const c of r.cards ?? []) for (let i = 0; i < c.n; i++) (out.cards as Record<string, Owned>)[c.cardNo] = addCard(out.cards[c.cardNo] ?? NONE, c.foil);
+  return out;
+};
+export const guessRewards = (list: readonly MailReward[]): Guess => (b) => list.reduce(withReward, b);
+/** รับภารกิจ (เฉพาะที่ยังรับได้: กดซ้ำ / เซิร์ฟเวอร์ตอบแล้ว = ไม่นับซ้ำ) */
+export const guessMissions = (ids: readonly string[], weekly: boolean): Guess => (b) => {
+  const key = weekly ? 'weekly' : 'daily';
+  const list = b.wallet[key];
+  const got = ids.filter((id) => canClaim(list, id));
+  const wallet = { ...b.wallet, [key]: { ...list, claimed: [...list.claimed, ...got] } };
+  return withReward({ ...b, wallet }, { coins: got.length * (weekly ? WEEKLY_COINS : DAILY_COINS) });
+};
+export const guessLogin = (day: number): Guess => (b) => {
+  const { login } = b.wallet;
+  return login.day >= day ? b : withReward({ ...b, wallet: { ...b.wallet, login: { n: login.n + 1, day } } }, nextLogin(login));
+};
 
 export class Ledger {
   private base: Bag | null = null;

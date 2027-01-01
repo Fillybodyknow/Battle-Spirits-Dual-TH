@@ -9,6 +9,7 @@
  *  - AdventDetachFx: ถอดการ์ดข้างใต้ (ทิ้งการ์ด Advent ต้นทาง) = การ์ดบนสนามวาบ → การ์ดต้นทางเลื่อนออกจากใต้การ์ด → บินลงแทรช (หางแสงทอง · วงแสงรอบการ์ด) → แทรชวนแสงฟ้า
  *  - AdventPickBar: ยกเลิกการเลือกร่างต้นเองเมื่อจังหวะเปลี่ยน (คำแนะนำ + ปุ่มยกเลิก = แถบกลาง PromptBar)
  */
+import { setTimeout } from '../fxClock';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { cardName } from '../i18n/cards';
 import { createPortal } from 'react-dom';

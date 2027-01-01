@@ -6,6 +6,7 @@
  *  - SongWaves: คลื่นเสียง + โน้ตหมุนรอบเมจิคไทป์เพลงตอนร่าย
  * ทุกอย่างวาดด้วย CSS/SVG เอง (ไม่ใช้อีโมจิ: Windows 7 แสดงเป็นกล่องว่าง)
  */
+import { performance, setTimeout } from '../fxClock';
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { db, foilOf, layoutRect, ON_STAGE_CURTAIN, ON_STAGE_HANDOFF, ON_STAGE_REVEAL, onStageCues, SEAL_LAND, SOUL_DRIVE_BREAK, useGame, type Fx, type Rect } from '../store';
 import { IMG } from '../assets';
