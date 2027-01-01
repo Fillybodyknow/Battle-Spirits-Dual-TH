@@ -3,12 +3,17 @@
  * Claude จัดให้: การ์ดของกล่องนั้นเป็นแกน (own · X/XX/M/เบรฟ/เน็กซัส 2 ใบ อื่น 3 ใบ · เกิน 40 = ลดใบระดับต่ำก่อน) แล้วเติมการ์ด C/U/R สีและเผ่าเดียวกันจนครบ 40
  * ไม่ใช่รายการเด็คจริงของกล่อง · สร้างครั้งเดียวด้วยสคริปต์แล้วแก้มือได้ (เทสต์ structureDecks.test.ts ตรวจกติกาจัดเด็ค)
  */
+import type { DeckEntry } from '@bs/cards';
 import { STRUCTURE_PRICE } from './economy';
 
-/** price: ไม่ใส่ = STRUCTURE_PRICE */
-export type StructureDeck = { id: string; title: string; price?: number; entries: { cardNo: string; count: number; own?: true }[] };
+/** price: ไม่ใส่ = STRUCTURE_PRICE · ace: ใบเอก (ได้ฟอยรุ้ง 1 ใบ · เจ้าของโปรเจกต์ 2027-01-01) ไม่ใส่ = ใบ X01 ของกล่อง */
+export type StructureDeck = { id: string; title: string; price?: number; ace?: string; entries: { cardNo: string; count: number; own?: true }[] };
 
 export const structurePrice = (d: StructureDeck): number => d.price ?? STRUCTURE_PRICE;
+export const structureAce = (d: StructureDeck): string => d.ace ?? `${d.id}-X01`;
+/** รายการที่ได้จริงตอนซื้อ: ใบเอก 1 ใบเป็นฟอยรุ้ง */
+export const structureCards = (d: StructureDeck): DeckEntry[] =>
+  d.entries.map(({ cardNo, count }) => ({ cardNo, count, ...(cardNo === structureAce(d) ? { foils: ['rainbow' as const] } : {}) }));
 
 export const STRUCTURE_DECKS: StructureDeck[] = [
   // SD13–SD16 属性開眼デッキ (กล่องละ 9 ชนิด): การ์ดของกล่อง 24–25 ใบ + เติมสปิริต C/U/R สีและเผ่าเดียวกันจากชุดที่เปิดให้เล่นแล้ว
@@ -288,6 +293,7 @@ export const STRUCTURE_DECKS: StructureDeck[] = [
   },
   {
     id: 'SD25',
+    ace: 'SD25-X02',
     title: 'SD25 · อัลติเมท ซาจิตโต้-อพอลโลดราก้อน',
     entries: [
       { cardNo: 'SD25-R006', count: 3, own: true },
@@ -331,6 +337,7 @@ export const STRUCTURE_DECKS: StructureDeck[] = [
   },
   {
     id: 'SD27',
+    ace: 'SD27-X02',
     title: 'SD27 · อัลติเมท โซดิแอค',
     // มี X-Rare 12 ราศีครบ (เจ้าของโปรเจกต์กำหนดราคา)
     price: 1000,

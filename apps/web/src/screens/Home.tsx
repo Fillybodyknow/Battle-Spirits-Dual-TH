@@ -31,6 +31,7 @@ import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
 import { loadShowcase, setShowcasePos, showcasePos, showcaseSets } from '../showcase';
 import { packsOn, useCollection } from '../packs/collection';
+import { MailButton } from '../packs/MailUi';
 import { LoginBonusPopup, MissionStrip, useClaimable } from '../packs/MissionUi';
 import { useLoadCollection, WalletBar } from '../packs/PackUi';
 import { seasonEnd, seasonOf } from '../ranked/rank';
@@ -650,8 +651,13 @@ export function Home() {
               />
             </a>
           </BarItem>
+          {packsOn && (
+            <BarItem label={t('จดหมาย')}>
+              <MailButton className={`${BAR_BTN} ${BAR_TONE.emerald}`} />
+            </BarItem>
+          )}
           <BarItem label={t('เพื่อน')}>
-            <FriendsButton iconOnly className={`${BAR_BTN} ${BAR_TONE.emerald}`} />
+            <FriendsButton iconOnly className={`${BAR_BTN} ${BAR_TONE.sky}`} />
           </BarItem>
           <BarItem label={t('แจ้งปัญหา')}>
             <ReportButton className={`${BAR_BTN} ${BAR_TONE.rose}`} />

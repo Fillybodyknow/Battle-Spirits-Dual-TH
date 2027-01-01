@@ -6,6 +6,7 @@
  */
 import { useMemo, useState } from 'react';
 import { cardArt, cardThumb } from '../assets';
+import { CardArt } from './shared';
 import { askConfirm, notice } from '../components/ConfirmDialog';
 import { newDeckId, saveMyDeck, STARTER_DECKS } from '../decks';
 import { buyStructure, packsOn, useCollection } from '../packs/collection';
@@ -17,7 +18,7 @@ import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
 import { ALL_SETS, packRarity, type PackPool, type PackRarity, rarityRank } from '../packs/packLogic';
 import { highCards, PackBanner } from '../packs/PackBanner';
-import { STRUCTURE_DECKS, structurePrice } from '../packs/structureDecks';
+import { STRUCTURE_DECKS, structureAce, structureCards, structurePrice } from '../packs/structureDecks';
 import { db } from '../store';
 
 const RARITY_STYLE: Record<PackRarity, string> = {
@@ -66,13 +67,13 @@ export function ArtStrip({ cards, className = '' }: { cards: string[]; className
   );
 }
 
-type DeckItem = { id: string; title: string; kind: 'starter' | 'box'; entries: { cardNo: string; count: number; own?: true }[] };
+type DeckItem = { id: string; title: string; price?: number; ace?: string; kind: 'starter' | 'box'; entries: { cardNo: string; count: number; own?: true }[] };
 
 function structureDecks(): DeckItem[] {
   const out: DeckItem[] = Object.entries(STARTER_DECKS).map(([id, d]) => ({ id, title: d.label, kind: 'starter', entries: d.entries.map((e) => ({ cardNo: e.cardNo, count: e.count })) }));
   // กล่อง SD อื่น: เด็ค 40 ใบที่จัดให้ (ใหม่ล่าสุดก่อน) · Starter Deck 01–04 ต่อท้าย
   // กล่องที่การ์ดยังไม่เปิดให้เล่น (HIDDEN_SETS: ไม่อยู่ใน db ของเว็บจริง) = ไม่แสดง
-  const boxes: DeckItem[] = STRUCTURE_DECKS.filter((d) => d.entries.every((e) => db.find(e.cardNo))).sort((a, b) => Number(b.id.slice(2)) - Number(a.id.slice(2))).map((d) => ({ id: d.id, title: d.title, kind: 'box', entries: d.entries }));
+  const boxes: DeckItem[] = STRUCTURE_DECKS.filter((d) => d.entries.every((e) => db.find(e.cardNo))).sort((a, b) => Number(b.id.slice(2)) - Number(a.id.slice(2))).map((d) => ({ id: d.id, title: d.title, price: d.price, ace: d.ace, kind: 'box', entries: d.entries }));
   return [...boxes, ...out.reverse()];
 }
 
@@ -94,6 +95,7 @@ export function PackShop({ pools, packSize, onPickPool, onBack, onAlbum, albumCo
   const decks = useMemo(structureDecks, []);
   const wallet = useCollection((s) => s.wallet);
   const [busy, setBusy] = useState(false);
+  const ace = packsOn && deck?.kind === 'box' ? structureAce(deck) : null;
   const has = (d: DeckItem) => d.kind === 'starter' || !!wallet?.bought.includes(d.id);
   /** ซื้อ Structure Deck: การ์ดเข้าคอลเลกชัน + เด็คเข้า "เด็คของฉัน" */
   const buy = async (d: DeckItem) => {
@@ -101,7 +103,7 @@ export function PackShop({ pools, packSize, onPickPool, onBack, onAlbum, albumCo
     setBusy(true);
     try {
       await buyStructure(d.id);
-      saveMyDeck({ id: newDeckId(), name: d.title, entries: d.entries.map(({ cardNo, count }) => ({ cardNo, count })), updated: Date.now() });
+      saveMyDeck({ id: newDeckId(), name: d.title, entries: structureCards(d), updated: Date.now() });
       sfx('activate');
       void notice(t('ได้ {title} แล้ว · เด็คอยู่ใน "เด็คของฉัน"', { title: d.title }));
     } catch (e) {
@@ -266,6 +268,7 @@ export function PackShop({ pools, packSize, onPickPool, onBack, onAlbum, albumCo
               <div className="text-lg font-black">{deck.title}</div>
               <div className="text-sm text-slate-400">
                 {t('เด็คสำเร็จรูป {n} ใบ พร้อมเล่นได้ทันที', { n: deck.entries.reduce((s, e) => s + e.count, 0) })}
+                {ace && <span className="ml-2 font-bold text-fuchsia-200">{t('มีฟอยรุ้ง 1 ใบ')}</span>}
                 {deck.kind === 'box' && <span className="ml-2 text-amber-300/90">{t('ป้าย {box} = การ์ดของกล่องนี้ · ที่เหลือจัดเติมจากชุดอื่น', { box: deck.id })}</span>}
               </div>
               {packsOn && (
@@ -293,7 +296,8 @@ export function PackShop({ pools, packSize, onPickPool, onBack, onAlbum, albumCo
                   const r = packRarity(db.find(e.cardNo)?.rarity);
                   return (
                     <button key={e.cardNo} className="relative transition hover:-translate-y-0.5" onClick={() => onSheet(e.cardNo)} title={db.find(e.cardNo) ? cardName(db.find(e.cardNo)!) : e.cardNo}>
-                      <img src={cardThumb(e.cardNo)} alt="" className="w-full rounded" loading="lazy" />
+                      <CardArt thumb cardNo={e.cardNo} foil={e.cardNo === ace ? 'rainbow' : null} className="aspect-[0.686] w-full rounded" />
+                      {e.cardNo === ace && <span className="absolute inset-x-1 bottom-7 rounded bg-black/80 text-center text-[11px] font-black text-fuchsia-200">{t('ฟอยรุ้ง')} ×1</span>}
                       {r && <span className={`absolute top-1 right-1 rounded px-1 text-[10px] font-black ${RARITY_STYLE[r]}`}>{r}</span>}
                       {e.count > 1 && <span className="absolute bottom-1 left-1 rounded bg-black/80 px-1.5 text-sm font-black">×{e.count}</span>}
                       {e.own && <span className="absolute top-1 left-1 rounded bg-sky-500 px-1 text-[10px] font-black text-white">{deck.id}</span>}

@@ -59,11 +59,11 @@ export async function loadCollection(): Promise<void> {
 }
 
 /** สั่งเซิร์ฟเวอร์หนึ่งครั้ง · เน็ตสะดุด = ส่งรหัสคำขอเดิมซ้ำ (ไม่เสีย/ไม่ได้ซ้ำ) · ทำไม่ได้ = โยนข้อความที่แสดงได้ */
-async function act<T extends object>(what: string, body: object): Promise<T> {
+export async function act<T extends object>(what: string, body: object, at = '/packs/'): Promise<T> {
   const req = crypto.randomUUID();
   for (let i = 0; ; i++) {
     try {
-      const r = await serverCall<T & { wallet: Wallet; cards?: Collection }>('POST', `/packs/${what}`, { req, ...body });
+      const r = await serverCall<T & { wallet: Wallet; cards?: Collection }>('POST', `${at}${what}`, { req, ...body });
       turn++;
       useCollection.setState({ wallet: r.wallet, ...(r.cards ? { cards: r.cards } : {}), error: null });
       return r;
@@ -85,7 +85,7 @@ export async function dustExtras(list: readonly { cardNo: string; n: number }[])
 }
 /** อัปเกรดผง: ได้ระดับถัดไป n */
 export const upgradeDust = (from: Level, n: number) => act<{ to: Level; got: number }>('upgrade', { from, n });
-export const buyStructure = (id: string) => act<{ cards: DeckEntry[] }>('structure', { id });
+export const buyStructure = (id: string) => act('structure', { id });
 export const claimMission = (id: string, weekly: boolean) => act<{ reward: Reward }>('mission', { id, weekly });
 export const claimLogin = () => act<{ reward: Reward }>('login', {});
 /** จบเกมกับบอท (key = หน้าผลนี้ · เรียกซ้ำ = ครั้งเดียว) */

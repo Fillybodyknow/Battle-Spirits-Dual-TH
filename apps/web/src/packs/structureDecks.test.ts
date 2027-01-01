@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadAllCards, validateDeck } from '@bs/cards';
-import { STRUCTURE_DECKS } from './structureDecks';
+import { STRUCTURE_DECKS, structureCards } from './structureDecks';
 
 describe('Structure Deck (หน้าทดลองร้านค้า)', () => {
   const db = loadAllCards();
@@ -8,6 +8,8 @@ describe('Structure Deck (หน้าทดลองร้านค้า)', ()
     for (const d of STRUCTURE_DECKS) {
       const total = d.entries.reduce((s, e) => s + e.count, 0);
       expect(total, d.id).toBe(40);
+      // ใบเอกเป็นฟอยรุ้ง 1 ใบพอดี
+      expect(structureCards(d).flatMap((e) => e.foils ?? []), d.id).toEqual(['rainbow']);
       const v = validateDeck(d.entries.map((e) => ({ cardNo: e.cardNo, count: e.count })), db);
       expect(v.valid, `${d.id} ${JSON.stringify(v.errors)}`).toBe(true);
       expect(d.entries.filter((e) => e.own).every((e) => e.cardNo.startsWith(`${d.id}-`)), d.id).toBe(true);

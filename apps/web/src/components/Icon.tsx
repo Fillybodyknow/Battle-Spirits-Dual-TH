@@ -3,6 +3,8 @@
  * ใช้สีตามตัวอักษร (currentColor) ขนาดตาม font-size (1em)
  */
 const PATHS: Record<IconName, React.ReactNode> = {
+  mail: <path d="M4.5 5.5h15A1.5 1.5 0 0 1 21 7v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17V7a1.5 1.5 0 0 1 1.5-1.5ZM3.5 7l8.5 6 8.5-6" />,
+  gift: <path d="M4 12v8h16v-8M3 8h18v4H3V8ZM12 8v12M12 8C10 3.500 5.500 4 6.500 6.500 7 7.800 9.500 8 12 8ZM12 8c2-4.500 6.500-4 5.500-1.500C17 7.800 14.500 8 12 8Z" />,
   home: <path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-5.5h3V20h5V9.5" />,
   settings: (
     <>
@@ -172,7 +174,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
 };
 
 export type IconName = 'copy' | 'invite' | 'exit' | 'home' | 'settings' | 'card-one' | 'card-all' | 'filter' | 'sort' | 'trash' | 'undo' | 'restart' | 'globe' | 'info' | 'chain' | 'log' | 'eye' | 'back' | 'book' | 'cap' | 'swords' | 'sword' | 'shield' | 'armor' | 'megaphone'
-  | 'flag' | 'lock' | 'check' | 'star' | 'chevron' | 'close' | 'download' | 'chat' | 'alert' | 'fullscreen' | 'fullscreen-exit' | 'friends' | 'volume' | 'mute';
+  | 'mail' | 'gift' | 'flag' | 'lock' | 'check' | 'star' | 'chevron' | 'close' | 'download' | 'chat' | 'alert' | 'fullscreen' | 'fullscreen-exit' | 'friends' | 'volume' | 'mute';
 
 export function Icon({ name, className = '' }: { name: IconName; className?: string }) {
   return (

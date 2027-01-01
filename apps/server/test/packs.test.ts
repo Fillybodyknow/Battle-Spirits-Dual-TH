@@ -136,9 +136,12 @@ describe('ซองและคอลเลกชัน', () => {
 
   it('Structure Deck ซื้อได้ครั้งเดียว · ชุดที่ยังไม่เปิดซื้อไม่ได้', async () => {
     set(`UPDATE wallets SET coins = ${STRUCTURE_PRICE * 3}`);
+    const foils = (await loadWallet(db, 'a', NOW)).cards['SD31-X01']?.[2] ?? 0;
     const r = await post('structure', { id: 'SD31' });
     expect(r.status).toBe(200);
     expect(r.wallet).toMatchObject({ coins: STRUCTURE_PRICE * 2, bought: ['SD31'] });
+    // ใบเอกได้ฟอยรุ้ง 1 ใบ
+    expect(r.cards['SD31-X01']![2]).toBe(foils + 1);
     // SD27 ตั้งราคาเอง
     expect((await post('structure', { id: 'SD27' })).wallet).toMatchObject({ coins: STRUCTURE_PRICE * 2 - 1000, bought: ['SD31', 'SD27'] });
     expect(missing(r.cards, STRUCTURE_DECKS.find((d) => d.id === 'SD31')!.entries)).toEqual([]);

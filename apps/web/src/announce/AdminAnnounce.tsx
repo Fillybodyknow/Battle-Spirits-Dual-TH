@@ -7,11 +7,13 @@
 import { useEffect, useState } from 'react';
 import { BTN } from '../components/Modal';
 import { forgetAdminKey, localAnnounce, refreshAnnounce, savedAdminKey, saveAnnounce, useAnnounce, verifyAdminKey } from './client';
+import { SERVER_URL } from '../online/server';
+import { AdminMail } from './AdminMail';
 import { AnnounceDialog, MaintenanceScreen, countdownText } from './AnnounceUi';
 import { LIMITS, type Announcement, type AnnounceDoc, type Maintenance, type Text2 } from './schema';
 
-const input = 'w-full rounded-md border border-white/15 bg-black/40 px-2 py-1.5 text-sm text-white outline-none focus:border-sky-300/70';
-const label = 'text-xs font-semibold text-slate-300';
+export const input = 'w-full rounded-md border border-white/15 bg-black/40 px-2 py-1.5 text-sm text-white outline-none focus:border-sky-300/70';
+export const label = 'text-xs font-semibold text-slate-300';
 
 const toLocal = (ms?: number) => {
   if (!ms) return '';
@@ -20,13 +22,13 @@ const toLocal = (ms?: number) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 const fromLocal = (v: string) => (v ? new Date(v).getTime() : undefined);
-const fmt = (ms?: number) => (ms ? new Date(ms).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : '-');
+export const fmt = (ms?: number) => (ms ? new Date(ms).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : '-');
 
 function newId(items: Announcement[]): string {
   for (let i = 1; ; i++) if (!items.some((a) => a.id === `notice-${i}`)) return `notice-${i}`;
 }
 
-function TimeField({ name, value, onChange }: { name: string; value?: number; onChange: (v?: number) => void }) {
+export function TimeField({ name, value, onChange }: { name: string; value?: number; onChange: (v?: number) => void }) {
   return (
     <label className="flex flex-col gap-1">
       <span className={label}>{name}</span>
@@ -42,7 +44,7 @@ function TimeField({ name, value, onChange }: { name: string; value?: number; on
   );
 }
 
-function TextPair({ name, value, onChange, area, max }: { name: string; value: Text2; onChange: (v: Text2) => void; area?: boolean; max: number }) {
+export function TextPair({ name, value, onChange, area, max }: { name: string; value: Text2; onChange: (v: Text2) => void; area?: boolean; max: number }) {
   const field = (lang: 'th' | 'en') => {
     const v = (lang === 'th' ? value.th : value.en) ?? '';
     const set = (s: string) => onChange(lang === 'th' ? { ...value, th: s } : { ...value, en: s || undefined });
@@ -255,6 +257,9 @@ export default function AdminAnnounce() {
             </>
           )}
         </section>
+
+        {/* ---------------- จดหมาย (เซิร์ฟเวอร์ใหม่เท่านั้น · ส่งทันที ไม่เกี่ยวกับปุ่มบันทึกด้านล่าง) ---------------- */}
+        {SERVER_URL && <AdminMail />}
       </div>
 
       {/* ---------------- บันทึก ---------------- */}

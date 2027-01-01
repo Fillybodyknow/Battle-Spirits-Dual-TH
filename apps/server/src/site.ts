@@ -1,11 +1,13 @@
 /**
  * ส่วนของเว็บที่ไม่ต้องล็อกอิน (ตรรกะเดียวกับ Pages Functions เดิม: server/announce.ts, server/report.ts)
  *   GET / POST / PUT /api/announce   ป้ายประกาศ (เก็บใน D1 ตาราง site · แก้ได้เฉพาะคนมีรหัส ANNOUNCE_ADMIN_KEY)
+ *   GET / POST / DELETE /api/mail    ส่งจดหมายในเกม (mail.ts · รหัสแอดมินเดียวกัน)
  *   POST /api/report                 แจ้งปัญหา → Discord (Secret REPORT_WEBHOOK_BUG / _CARD / _IDEA)
  */
 import { checkAdmin, getAnnounce, putAnnounce, type AnnounceCache, type AnnounceKV } from '../../../server/announce';
 import { handleReport, MAX_REQUEST, type RateStore } from '../../../server/report';
 import { fail, type D1, type Env } from './http';
+import { handleMailAdmin } from './mail';
 
 const store = (db: D1): AnnounceKV => ({
   get: async (key) => (await db.prepare('SELECT value FROM site WHERE key = ?').bind(`announce:${key}`).first<{ value: string }>())?.value ?? null,
@@ -46,6 +48,7 @@ export async function handleSite(env: Env, req: Request, path: string, now: numb
     if (req.method === 'POST') return checkAdmin(e, key);
     if (req.method === 'PUT') return putAnnounce(e, await req.text(), key, cache.announce, now);
   }
+  if (path === '/api/mail') return handleMailAdmin(env, req, now);
   if (path === '/api/report' && req.method === 'POST') {
     const size = req.headers.get('content-length');
     if (!size || !(Number(size) <= MAX_REQUEST)) return fail(413, 'TOO_LARGE');

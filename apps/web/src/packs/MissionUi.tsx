@@ -67,7 +67,7 @@ function useNewDay(day: number | undefined): void {
 }
 
 /** ทำคำสั่งทีละอัน + บอกเมื่อทำไม่ได้ */
-function useAct(): [busy: boolean, act: (fn: () => Promise<unknown>) => void] {
+export function useAct(): [busy: boolean, act: (fn: () => Promise<unknown>) => void] {
   const [busy, setBusy] = useState(false);
   return [
     busy,
@@ -114,12 +114,12 @@ const HEX = 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)';
 /** กรอบตัดมุม ซ้ายบน + ขวาล่าง */
 const cut = (n: number): CSSProperties => ({ clipPath: `polygon(${n}px 0, 100% 0, 100% calc(100% - ${n}px), calc(100% - ${n}px) 100%, 0 100%, 0 ${n}px)` });
 /** ปุ่ม/แถบเฉียง */
-const slant = (n: number): CSSProperties => ({ clipPath: `polygon(${n}px 0, 100% 0, calc(100% - ${n}px) 100%, 0 100%)` });
+export const slant = (n: number): CSSProperties => ({ clipPath: `polygon(${n}px 0, 100% 0, calc(100% - ${n}px) 100%, 0 100%)` });
 const TONE = { daily: '#38bdf8', weekly: '#a78bfa', login: '#fbbf24' };
-const GOLD = 'bg-gradient-to-b from-amber-200 via-amber-400 to-amber-600 text-slate-950 enabled:hover:brightness-110';
+export const GOLD = 'bg-gradient-to-b from-amber-200 via-amber-400 to-amber-600 text-slate-950 enabled:hover:brightness-110';
 
 /** กรอบตัดมุมมีเส้นขอบ (clip-path ตัดเส้น border ทิ้ง จึงซ้อนสองชั้น) */
-function Panel({ n = 12, edge, className = '', style, children, ...rest }: { n?: number; edge: string; className?: string; style?: CSSProperties; children: ReactNode } & Omit<React.HTMLAttributes<HTMLDivElement>, 'style'>) {
+export function Panel({ n = 12, edge, className = '', style, children, ...rest }: { n?: number; edge: string; className?: string; style?: CSSProperties; children: ReactNode } & Omit<React.HTMLAttributes<HTMLDivElement>, 'style'>) {
   return (
     <div className="relative min-h-0 p-px" style={{ ...cut(n), background: edge, ...style }} {...rest}>
       <div className={`relative h-full overflow-hidden ${className}`} style={cut(n)}>
@@ -189,7 +189,7 @@ function MissionRow({ board, id, coins, tone, busy, order, wide, onClaim }: { bo
   );
 }
 
-const rewardParts = (r: Reward, big: boolean): { key: string; icon: ReactNode; n: number; name: string }[] => [
+export const rewardParts = (r: Reward, big: boolean): { key: string; icon: ReactNode; n: number; name: string }[] => [
   ...(r.coins ? [{ key: 'coins', icon: <Coin className={big ? 'h-16 w-16' : 'h-12 w-12'} />, n: r.coins, name: 'Coin' }] : []),
   ...(r.tickets ? [{ key: 'tickets', icon: <Coin kind="tickets" className={big ? 'h-16 w-[88px]' : 'h-11 w-[60px]'} />, n: r.tickets, name: 'Ticket' }] : []),
   ...(Object.entries(r.dust ?? {}) as [Level, number][]).map(([l, n]) => ({ key: l, icon: <DustGem level={l} className={big ? 'h-16 w-[58px]' : 'h-12 w-11'} />, n, name: `Dust ${l}` })),

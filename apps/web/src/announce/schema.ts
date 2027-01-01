@@ -55,7 +55,7 @@ type Obj = Record<string, unknown>;
 const isObj = (x: unknown): x is Obj => !!x && typeof x === 'object' && !Array.isArray(x);
 const time = (x: unknown): number | undefined => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.floor(x) : undefined);
 
-function text2(x: unknown, max: number, what: string): Text2 | string {
+export function text2(x: unknown, max: number, what: string): Text2 | string {
   if (!isObj(x) || typeof x.th !== 'string' || !x.th.trim()) return `${what}: ต้องมีข้อความภาษาไทย`;
   if (x.th.length > max) return `${what}: ภาษาไทยยาวเกิน ${max} ตัวอักษร`;
   if (x.en !== undefined && typeof x.en !== 'string') return `${what}: ภาษาอังกฤษไม่ถูกต้อง`;

@@ -16,7 +16,7 @@ import { addCard, BACK, botCoins, CRAFT, DAILY_CAP, dropCard, dustKey, GAME_COIN
 import { locked, STARTER } from '../../web/src/packs/locked';
 import { addStats, canClaim, DAILY_COINS, dayOf, nextLogin, thisWeek, today, WEEKLY_COINS, weekOf, type Login, type Reward, type Stats } from '../../web/src/packs/missions';
 import { ALL_SETS, buildPools, cryptoRand, openMixedPack, rollFoil, type PackPool, type PulledCard } from '../../web/src/packs/packLogic';
-import { STRUCTURE_DECKS, structurePrice } from '../../web/src/packs/structureDecks';
+import { STRUCTURE_DECKS, structureCards, structurePrice } from '../../web/src/packs/structureDecks';
 import { fail, json, readJson, type D1 } from './http';
 import type { RoomKind } from './protocol';
 import { RoomError, serverDb } from './room';
@@ -44,12 +44,14 @@ interface Row {
   login: string | null;
   bought: string;
   cards: string;
+  mail: string | null;
 }
-type Full = Wallet & { rev: number; cards: Collection };
+/** mail = สถานะจดหมาย (mail.ts) */
+export type Full = Wallet & { rev: number; cards: Collection; mail: Record<string, number> };
 /** ทำไม่ได้ตามกติกา (ไม่มีอะไรถูกบันทึก) */
-class Refused extends Error {}
+export class Refused extends Error {}
 
-const readRow = (db: D1, uid: string) => db.prepare('SELECT rev, coins, dust, tickets, pity, daily, weekly, login, bought, cards FROM wallets WHERE user_id = ?').bind(uid).first<Row>();
+const readRow = (db: D1, uid: string) => db.prepare('SELECT rev, coins, dust, tickets, pity, daily, weekly, login, bought, cards, mail FROM wallets WHERE user_id = ?').bind(uid).first<Row>();
 const unpack = (r: Row, uid: string, now: number): Full => ({
   rev: r.rev,
   coins: r.coins,
@@ -61,6 +63,7 @@ const unpack = (r: Row, uid: string, now: number): Full => ({
   login: r.login ? (JSON.parse(r.login) as Login) : { n: 0, day: 0 },
   bought: JSON.parse(r.bought) as string[],
   cards: JSON.parse(r.cards) as Collection,
+  mail: r.mail ? (JSON.parse(r.mail) as Record<string, number>) : {},
 });
 
 /** กระเป๋าของผู้เล่น · ยังไม่มี = สร้างพร้อมของต้อนรับ */
@@ -76,7 +79,7 @@ export async function loadWallet(db: D1, uid: string, now: number): Promise<Full
 }
 
 /** เปลี่ยนกระเป๋าหนึ่งครั้ง (fn แก้ค่าใน object ที่ได้ แล้วคืนผลลัพธ์) · ref เดิม = คืนผลเดิมโดยไม่ทำซ้ำ */
-async function change<T extends object>(db: D1, uid: string, ref: string, now: number, fn: (w: Full) => T): Promise<{ result: T; wallet: Full; again: boolean }> {
+export async function change<T extends object>(db: D1, uid: string, ref: string, now: number, fn: (w: Full) => T): Promise<{ result: T; wallet: Full; again: boolean }> {
   for (let i = 0; ; i++) {
     const w = await loadWallet(db, uid, now);
     const done = await db.prepare('SELECT result FROM wallet_log WHERE user_id = ? AND ref = ?').bind(uid, ref).first<{ result: string }>();
@@ -89,8 +92,8 @@ async function change<T extends object>(db: D1, uid: string, ref: string, now: n
       await db.batch([
         db.prepare('INSERT INTO wallet_log (user_id, rev, ref, coins, dust, result, at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(uid, w.rev, ref, w.coins - coins, JSON.stringify(Object.fromEntries(LEVELS.map((l) => [l, w.dust[l] - dust[l]]).filter(([, n]) => n))), JSON.stringify(result), now),
         db
-          .prepare('UPDATE wallets SET rev = ?, coins = ?, dust = ?, tickets = ?, pity = ?, daily = ?, weekly = ?, login = ?, bought = ?, cards = ? WHERE user_id = ?')
-          .bind(w.rev, w.coins, JSON.stringify(w.dust), w.tickets, JSON.stringify(w.pity), JSON.stringify(w.daily), JSON.stringify(w.weekly), JSON.stringify(w.login), JSON.stringify(w.bought), JSON.stringify(w.cards), uid),
+          .prepare('UPDATE wallets SET rev = ?, coins = ?, dust = ?, tickets = ?, pity = ?, daily = ?, weekly = ?, login = ?, bought = ?, cards = ?, mail = ? WHERE user_id = ?')
+          .bind(w.rev, w.coins, JSON.stringify(w.dust), w.tickets, JSON.stringify(w.pity), JSON.stringify(w.daily), JSON.stringify(w.weekly), JSON.stringify(w.login), JSON.stringify(w.bought), JSON.stringify(w.cards), JSON.stringify(w.mail), uid),
         ...(w.rev % 50 === 0 ? [db.prepare('DELETE FROM wallet_log WHERE user_id = ? AND rev <= ?').bind(uid, w.rev - KEEP_LOG)] : []),
       ]);
       return { result, wallet: w, again: false };
@@ -105,13 +108,14 @@ function spend(w: Full, n: number): void {
   if (w.coins < n) throw new Refused('NO_COINS');
   w.coins -= n;
 }
+export const hasCard = (cardNo: string): boolean => cardInfo().rarity.has(cardNo);
 const levelOf = (cardNo: string): Level => cardInfo().rarity.get(cardNo)!;
 function spendDust(w: Full, level: Level, n: number): void {
   if (w.dust[level] < n) throw new Refused('NO_DUST');
   w.dust[level] -= n;
 }
 /** ใส่การ์ดเข้าคอลเลกชัน */
-function give(w: Full, cardNo: string, foil?: PulledCard['foil']): void {
+export function give(w: Full, cardNo: string, foil?: PulledCard['foil']): void {
   w.cards[cardNo] = addCard(w.cards[cardNo] ?? NONE, foil);
 }
 
@@ -187,17 +191,17 @@ function upgrade(w: Full, from: unknown, n: unknown): { to: Level; got: number }
   w.dust[to] += n as number;
   return { to, got: n as number };
 }
-function buyStructure(w: Full, id: unknown): { cards: DeckEntry[] } {
+function buyStructure(w: Full, id: unknown): object {
   const deck = STRUCTURE_DECKS.find((d) => d.id === id);
   if (!deck || deck.entries.some((e) => !cardInfo().rarity.has(e.cardNo))) throw new Refused('NO_SET');
   if (w.bought.includes(deck.id)) throw new Refused('BOUGHT');
   spend(w, structurePrice(deck));
   w.bought.push(deck.id);
-  for (const e of deck.entries) for (let i = 0; i < e.count; i++) give(w, e.cardNo);
-  return { cards: deck.entries.map(({ cardNo, count }) => ({ cardNo, count })) };
+  for (const e of structureCards(deck)) for (let i = 0; i < e.count; i++) give(w, e.cardNo, e.foils?.[i] ?? undefined);
+  return {};
 }
 
-function reward(w: Full, r: Reward): { reward: Reward } {
+export function reward(w: Full, r: Reward): { reward: Reward } {
   w.coins += r.coins ?? 0;
   w.tickets += r.tickets ?? 0;
   for (const l of LEVELS) w.dust[l] += r.dust?.[l] ?? 0;
@@ -253,7 +257,7 @@ export async function ownedFoils(db: D1, uid: string, token: string, now: number
   return encodeDeck(deck.label, realFoils((await loadWallet(db, uid, now)).cards, deck.entries), deck.field);
 }
 
-const view = ({ coins, dust, tickets, pity, daily, weekly, login, bought }: Full): Wallet => ({ coins, dust, tickets, pity, daily, weekly, login, bought });
+export const view = ({ coins, dust, tickets, pity, daily, weekly, login, bought }: Full): Wallet => ({ coins, dust, tickets, pity, daily, weekly, login, bought });
 
 export async function handlePacks(db: D1, req: Request, path: string, uid: string, now: number, rand: () => number = cryptoRand): Promise<Response> {
   if (path === '/packs' && req.method === 'GET') {

@@ -7,6 +7,7 @@
  *   GET  /duels            รายการห้องดวล · /duels/watch โต๊ะที่ชมได้ · /duels/<code>/watch ของห้องนี้
  *   POST /duels            สร้างห้องดวล · /duels/<code>/join เข้าห้อง · GET /duels/<code>/ws WebSocket ของห้อง
  *   GET  /queue/<casual|ranked>/ws   หาคู่ (live.ts) · GET /match/current เกมที่เล่นค้างอยู่ · /ranked/* (ranked.ts)
+ *   /mail , /mail/*        ช่องจดหมาย (mail.ts)
  *   /packs , /packs/*      ซอง + คอลเลกชัน (packs.ts)
  *   /friends/* , /online , /live/ws  เพื่อน + สถานะออนไลน์ (friends.ts / live.ts)
  * ใช้ WebSocket Hibernation: ห้องที่เงียบไม่คิดค่าเวลา · state อยู่ใน storage เสมอ (ห้ามพึ่งตัวแปรในหน่วยความจำ)
@@ -22,6 +23,7 @@ import { allowedOrigin, fail, isDev, json, readJson, withCors } from './http';
 import { splitFoil } from '@bs/cards';
 import { ENGINE_VERSION } from './engine-version';
 import { handleFriends, onlineCount } from './friends';
+import { handleMail } from './mail';
 import { handlePacks, ownedDeck, ownedFoils, payGame } from './packs';
 import { handleRanked, saveRanked } from './ranked';
 import { ongoingGame } from './live';
@@ -99,6 +101,7 @@ export async function handle(req: Request, env: Env, http: typeof fetch = (u, o)
   if (path === '/match/current' && req.method === 'GET') return json({ game: await ongoingGame(env, uid), uid });
   if (path.startsWith('/ranked/') && req.method === 'GET') return handleRanked(env.DB, url, uid, now);
   if (path === '/packs' || path.startsWith('/packs/')) return handlePacks(env.DB, req, path, uid, now);
+  if (path === '/mail' || path.startsWith('/mail/')) return handleMail(env.DB, req, path, uid, now);
   if (path === '/online' && req.method === 'GET') return json({ n: await onlineCount(env.DB, now) });
   if (path === '/live' || path === '/live/ws') return req.method !== 'GET' || (path === '/live/ws') !== socket ? fail(404, 'NOT_FOUND') : socket ? forward(stub(env.USER_LIVE, uid)) : json({ ok: true });
   if (path === '/friends' || path.startsWith('/friends/'))
