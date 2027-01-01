@@ -7,7 +7,7 @@ import { actorOf, applyAction, botDecide, createGame, legalActions, type Action,
 import { db } from './bot-helpers';
 import { checkInvariants } from './invariants';
 
-/** ชุดที่ยังไม่เปิดให้เล่น (ตรงกับ apps/web/src/hiddenSets.ts) = การ์ดใหม่ที่ต้องตรวจหนักก่อนเปิด */
+/** การ์ดใหม่ที่ต้องตรวจหนัก (ชุดที่ยังไม่เปิด / เพิ่งเปิดพร้อมระบบใหม่) · ไม่ผูกกับ HIDDEN_SETS */
 export const NEW_SETS = ['PR01', 'BS31', 'BS32', 'BS33', 'BS34', 'BS35', 'SD17', 'SD10', 'SD11', 'SD13', 'SD14', 'SD15', 'SD16', 'PR02'];
 
 const PLAYABLE = ['spirit', 'brave', 'nexus', 'magic', 'ultimate'];

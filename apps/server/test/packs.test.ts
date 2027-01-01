@@ -134,7 +134,7 @@ describe('ซองและคอลเลกชัน', () => {
     expect([undefined, 'P', 'C', 'XX'].map(dustKey)).toEqual(['R', 'R', 'C', 'XX']);
   });
 
-  it('Structure Deck ซื้อได้ครั้งเดียว · ชุดที่ยังไม่เปิดซื้อไม่ได้', async () => {
+  it('Structure Deck ซื้อได้ครั้งเดียว · ชุดที่ไม่มีซื้อไม่ได้ · ชุดที่เปิดแล้วซื้อได้ทุกชุด', async () => {
     set(`UPDATE wallets SET coins = ${STRUCTURE_PRICE * 3}`);
     const foils = (await loadWallet(db, 'a', NOW)).cards['SD31-X01']?.[2] ?? 0;
     const r = await post('structure', { id: 'SD31' });
@@ -146,10 +146,12 @@ describe('ซองและคอลเลกชัน', () => {
     expect((await post('structure', { id: 'SD27' })).wallet).toMatchObject({ coins: STRUCTURE_PRICE * 2 - 1000, bought: ['SD31', 'SD27'] });
     expect(missing(r.cards, STRUCTURE_DECKS.find((d) => d.id === 'SD31')!.entries)).toEqual([]);
     expect(await post('structure', { id: 'SD31' })).toMatchObject({ status: 409, error: 'BOUGHT' });
-    expect(await post('structure', { id: 'SD10' })).toMatchObject({ status: 409, error: 'NO_SET' });
+    expect(await post('structure', { id: 'SD99' })).toMatchObject({ status: 409, error: 'NO_SET' });
     // ย่อยการ์ดของเด็คที่ซื้อไม่ได้
     const e = STRUCTURE_DECKS.find((d) => d.id === 'SD31')!.entries[0]!;
     expect(await post('dust', { cards: [{ cardNo: e.cardNo, n: r.cards[e.cardNo]![0] }] })).toMatchObject({ status: 409, error: 'NOT_OWNED' });
+    set(`UPDATE wallets SET coins = ${STRUCTURE_PRICE * 50}`);
+    for (const d of STRUCTURE_DECKS.filter((x) => x.id !== 'SD31' && x.id !== 'SD27')) expect((await post('structure', { id: d.id })).status, d.id).toBe(200);
   });
 
   it('เด็คที่มีการ์ดที่ยังไม่มี = ใช้ไม่ได้ · ฟอยที่ไม่มีจริงถูกตัดออก', async () => {
