@@ -6,11 +6,18 @@
  */
 import { useMemo, useState } from 'react';
 import { cardArt, cardThumb } from '../assets';
-import { STARTER_DECKS } from '../decks';
+import { askConfirm, notice } from '../components/ConfirmDialog';
+import { newDeckId, saveMyDeck, STARTER_DECKS } from '../decks';
+import { buyStructure, packsOn, useCollection } from '../packs/collection';
+import { PACK_PRICE } from '../packs/economy';
+import { MissionStrip } from '../packs/MissionUi';
+import { Coin, WalletBar } from '../packs/PackUi';
+import { sfx } from '../sfx';
 import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
 import { ALL_SETS, packRarity, type PackPool, type PackRarity, rarityRank } from '../packs/packLogic';
-import { STRUCTURE_DECKS } from '../packs/structureDecks';
+import { highCards, PackBanner } from '../packs/PackBanner';
+import { STRUCTURE_DECKS, structurePrice } from '../packs/structureDecks';
 import { db } from '../store';
 
 const RARITY_STYLE: Record<PackRarity, string> = {
@@ -85,6 +92,23 @@ export function PackShop({ pools, packSize, onPickPool, onBack, onAlbum, albumCo
   const [packFilter, setPackFilter] = useState<'bs' | 'bsc' | 'all'>('bs');
   const [deck, setDeck] = useState<DeckItem | null>(null);
   const decks = useMemo(structureDecks, []);
+  const wallet = useCollection((s) => s.wallet);
+  const [busy, setBusy] = useState(false);
+  const has = (d: DeckItem) => d.kind === 'starter' || !!wallet?.bought.includes(d.id);
+  /** ซื้อ Structure Deck: การ์ดเข้าคอลเลกชัน + เด็คเข้า "เด็คของฉัน" */
+  const buy = async (d: DeckItem) => {
+    if (!(await askConfirm(t('ซื้อ {title} ราคา {n} Eternal Coin?', { title: d.title, n: structurePrice(d) }), { confirm: t('ซื้อ') }))) return;
+    setBusy(true);
+    try {
+      await buyStructure(d.id);
+      saveMyDeck({ id: newDeckId(), name: d.title, entries: d.entries.map(({ cardNo, count }) => ({ cardNo, count })), updated: Date.now() });
+      sfx('activate');
+      void notice(t('ได้ {title} แล้ว · เด็คอยู่ใน "เด็คของฉัน"', { title: d.title }));
+    } catch (e) {
+      void notice((e as Error).message);
+    }
+    setBusy(false);
+  };
   const boxes = pools.filter((p) => p.set !== ALL_SETS);
   const newest = [...boxes].filter((p) => /^BS\d+$/.test(p.set)).at(-1) ?? boxes.at(-1) ?? pools[0]!;
   const newestDeck = decks[0];
@@ -94,22 +118,22 @@ export function PackShop({ pools, packSize, onPickPool, onBack, onAlbum, albumCo
     p.set === ALL_SETS
       ? t('รวมการ์ดจากทุกชุดในเกม {n} ใบ · X-Rare {x} ใบ · XX {xx} ใบ', { n: p.total, x: p.byRarity.X.length, xx: p.byRarity.XX.length })
       : t('บูสเตอร์ชุด {set} รวมการ์ด {n} ใบ · X-Rare {x} ใบ · XX {xx} ใบ · Master Rare {m} ใบ', { set: p.set, n: p.total, x: p.byRarity.X.length, xx: p.byRarity.XX.length, m: p.byRarity.M.length });
-  const shownPools = packFilter === 'all' ? pools.filter((p) => p.set === ALL_SETS) : boxes.filter((p) => (packFilter === 'bsc' ? p.set.startsWith('BSC') : !p.set.startsWith('BSC'))).reverse();
+  const shownPools = !packsOn && packFilter === 'all' ? pools.filter((p) => p.set === ALL_SETS) : boxes.filter((p) => (packFilter === 'bsc' ? p.set.startsWith('BSC') : !p.set.startsWith('BSC'))).reverse();
 
   const PackTile = ({ p, big }: { p: PackPool; big?: boolean }) => (
     <button className="group flex flex-col overflow-hidden rounded-md bg-black/55 text-left ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:ring-lime-300" onClick={() => onPickPool(p.set)}>
       <div className={`px-4 py-2 font-bold ${big ? 'bg-gradient-to-r from-fuchsia-700 to-violet-700 text-xl' : 'text-lg'}`}>{poolTitle(p)}</div>
       <div className="relative">
-        <ArtStrip cards={topCards(poolCards(p), 3)} className={big ? 'h-[min(38vh,340px)]' : 'h-32'} />
+        {big ? <PackBanner cards={highCards(p)} className="h-[min(38vh,340px)]" /> : <ArtStrip cards={topCards(poolCards(p), 3)} className="h-32" />}
         <span className="absolute top-1.5 left-2 rounded bg-black/60 px-1.5 text-xs font-bold text-amber-300">BOOSTER PACK</span>
-        {big && <span className="absolute right-3 bottom-3 rounded bg-black/70 px-3 py-1 text-lg font-black text-lime-300">{t('1 ซอง')} · {t('{n} ใบ', { n: packSize })}</span>}
+        {big && <span className="absolute top-3 right-3 rounded bg-black/70 px-3 py-1 text-lg font-black text-lime-300">{t('1 ซอง')} · {packsOn ? `${PACK_PRICE} ${'Coin'}` : t('{n} ใบ', { n: packSize })}</span>}
       </div>
       {!big && (
         <>
           <div className="line-clamp-2 min-h-[2.5rem] px-4 pt-2 text-xs leading-snug text-slate-300">{poolDesc(p)}</div>
           <div className="flex justify-center py-2.5">
             <span className="rounded bg-white/10 px-4 py-1 text-sm font-bold group-hover:bg-lime-300 group-hover:text-slate-900">
-              {t('1 ซอง')} · {t('{n} ใบ', { n: packSize })}
+              {t('1 ซอง')} · {packsOn ? `${PACK_PRICE} ${'Coin'}` : t('{n} ใบ', { n: packSize })}
             </span>
           </div>
         </>
@@ -135,7 +159,7 @@ export function PackShop({ pools, packSize, onPickPool, onBack, onAlbum, albumCo
           {lead && ` · ${cardName(lead)}`}
         </div>
         <div className="flex justify-center py-2.5">
-          <span className="rounded bg-white/10 px-4 py-1 text-sm font-bold group-hover:bg-lime-300 group-hover:text-slate-900">{t('ดูรายการเด็ค')}</span>
+          <span className="rounded bg-white/10 px-4 py-1 text-sm font-bold group-hover:bg-lime-300 group-hover:text-slate-900">{!packsOn ? t('ดูรายการเด็ค') : has(d) ? t('มีแล้ว') : `${structurePrice(d)} ${'Coin'}`}</span>
         </div>
       </button>
     );
@@ -148,7 +172,7 @@ export function PackShop({ pools, packSize, onPickPool, onBack, onAlbum, albumCo
         ? [
             { key: 'bs', label: t('บูสเตอร์'), on: packFilter === 'bs', go: () => setPackFilter('bs') },
             { key: 'bsc', label: t('คอลเลกชัน'), on: packFilter === 'bsc', go: () => setPackFilter('bsc') },
-            { key: 'all', label: t('ทุกชุดรวมกัน'), on: packFilter === 'all', go: () => setPackFilter('all') },
+            ...(packsOn ? [] : [{ key: 'all', label: t('ทุกชุดรวมกัน'), on: packFilter === 'all', go: () => setPackFilter('all') }]),
           ]
         : [{ key: 'deck', label: 'Structure Deck', on: true, go: () => {} }];
 
@@ -160,10 +184,15 @@ export function PackShop({ pools, packSize, onPickPool, onBack, onAlbum, albumCo
           ‹
         </button>
         <div className="text-xl font-bold">{t('ร้านค้า')}</div>
-        <span className="rounded bg-amber-500/90 px-1.5 text-[10px] font-bold text-amber-950">{t('ทดสอบ')}</span>
-        <span className="text-xs text-slate-400">{t('ใช้ทดสอบเท่านั้น: ไม่มีเหรียญ ไม่บันทึกการ์ด ไม่กระทบเด็คและออนไลน์ ปิดหน้า = ผลหาย')}</span>
-        <button className="ml-auto rounded-lg bg-white/10 px-3 py-1.5 text-sm hover:bg-white/20" onClick={onAlbum}>
-          {t('การ์ดที่ได้ ({n})', { n: albumCount })}
+        {!packsOn && (
+          <>
+            <span className="rounded bg-amber-500/90 px-1.5 text-[10px] font-bold text-amber-950">{t('ทดสอบ')}</span>
+            <span className="text-xs text-slate-400">{t('ใช้ทดสอบเท่านั้น: ไม่มีเหรียญ ไม่บันทึกการ์ด ไม่กระทบเด็คและออนไลน์ ปิดหน้า = ผลหาย')}</span>
+          </>
+        )}
+        <WalletBar className="ml-auto" />
+        <button className={`${packsOn ? '' : 'ml-auto'} rounded-lg bg-white/10 px-3 py-1.5 text-sm hover:bg-white/20`} onClick={onAlbum}>
+          {packsOn ? t('การ์ดที่มี ({n})', { n: albumCount }) : t('การ์ดที่ได้ ({n})', { n: albumCount })}
         </button>
       </header>
       {/* แท็บ */}
@@ -197,10 +226,11 @@ export function PackShop({ pools, packSize, onPickPool, onBack, onAlbum, albumCo
         <main className="min-h-0 flex-1 overflow-y-auto pr-2">
           {tab === 'rec' && (
             <div className="flex flex-col gap-4">
+              <MissionStrip />
               <h2 className="border-l-4 border-white/40 pl-2 text-lg font-bold">{t('สินค้าใหม่')}</h2>
               <PackTile p={newest} big />
               <div className="grid grid-cols-2 gap-4">
-                <PackTile p={pools[0]!} />
+                {packsOn ? decks[1] && <DeckTile d={decks[1]} /> : <PackTile p={pools[0]!} />}
                 {newestDeck && <DeckTile d={newestDeck} />}
               </div>
             </div>
@@ -238,7 +268,17 @@ export function PackShop({ pools, packSize, onPickPool, onBack, onAlbum, albumCo
                 {t('เด็คสำเร็จรูป {n} ใบ พร้อมเล่นได้ทันที', { n: deck.entries.reduce((s, e) => s + e.count, 0) })}
                 {deck.kind === 'box' && <span className="ml-2 text-amber-300/90">{t('ป้าย {box} = การ์ดของกล่องนี้ · ที่เหลือจัดเติมจากชุดอื่น', { box: deck.id })}</span>}
               </div>
-              <button className="ml-auto rounded bg-white/10 px-3 py-1 text-sm hover:bg-white/20" onClick={() => setDeck(null)}>
+              {packsOn && (
+                <button
+                  data-buy-deck
+                  className="ml-auto flex h-10 shrink-0 items-center gap-2 rounded-md whitespace-nowrap bg-lime-300 px-5 font-black text-slate-900 hover:bg-lime-200 disabled:bg-white/10 disabled:text-slate-300"
+                  disabled={busy || !wallet || has(deck) || wallet.coins < structurePrice(deck)}
+                  onClick={() => void buy(deck)}
+                >
+                  {has(deck) ? t('มีแล้ว') : <>{t('ซื้อ')} <Coin /> {structurePrice(deck)}</>}
+                </button>
+              )}
+              <button className={`${packsOn ? '' : 'ml-auto'} rounded bg-white/10 px-3 py-1 text-sm hover:bg-white/20`} onClick={() => setDeck(null)}>
                 {t('ปิด')}
               </button>
             </div>

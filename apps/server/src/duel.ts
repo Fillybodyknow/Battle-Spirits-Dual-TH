@@ -67,6 +67,7 @@ export class DuelLobby {
         ...(team ? { team: true } : {}),
         ...(clock ? { clock } : {}),
         ...(meta.noBanlist === true ? { noBanlist: true as const } : {}),
+        ...(meta.owned === true ? { owned: true as const } : {}),
         // ชมการดวล: เฉพาะ Room Match (Team Battle ยังไม่ใช้)
         ...(meta.watch === true && !team ? { watch: true as const } : {}),
       },
@@ -274,6 +275,7 @@ export class DuelLobby {
       ...(meta.team ? { team: true } : {}),
       ...(meta.clock ? { clock: meta.clock } : {}),
       ...(meta.noBanlist ? { noBanlist: true as const } : {}),
+      ...(meta.owned ? { owned: true as const } : {}),
       ...(meta.watch ? { watch: true as const } : {}),
     };
   }
@@ -286,7 +288,7 @@ export class DuelLobby {
     };
     return Object.entries(room.tables ?? {}).flatMap(([table, tb]) =>
       tb.game && !over.includes(tb.game)
-        ? [{ room: code, game: tb.game, roomName: room.meta.name, table, p1: side(tb.seats?.p1), p2: side(tb.seats?.p2), ...(room.meta.clock ? { clock: room.meta.clock } : {}), ...(room.meta.noBanlist ? { noBanlist: true as const } : {}) }]
+        ? [{ room: code, game: tb.game, roomName: room.meta.name, table, p1: side(tb.seats?.p1), p2: side(tb.seats?.p2), ...(room.meta.clock ? { clock: room.meta.clock } : {}), ...(room.meta.noBanlist ? { noBanlist: true as const } : {}), ...(room.meta.owned ? { owned: true as const } : {}) }]
         : [],
     );
   }

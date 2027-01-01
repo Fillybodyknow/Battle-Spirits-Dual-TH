@@ -49,7 +49,7 @@ export function MulliganPrompt() {
                 onClick={() => useCardSheet.setState({ id })}
                 title={t('แตะเพื่อดู')}
               >
-                <CardFace def={db.get(c.cardNo)} />
+                <CardFace def={db.get(c.cardNo)} foil={c.foil} />
               </button>
             );
           })}

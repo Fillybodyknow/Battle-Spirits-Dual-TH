@@ -186,8 +186,8 @@ void main() {
   gl_FragColor = vec4(c, clamp(alpha + cr, 0.0, 1.0));
 }`;
 
-/** ภาพคอร์: ผลึกหกเหลี่ยมเจียระไน สีเทา-ขาว (ย้อมสีด้วย material.color) */
-export function coreTexture(THREE: Three): THREE_NS.CanvasTexture {
+/** ภาพคอร์: ผลึกหกเหลี่ยมเจียระไน สีเทา-ขาว (ย้อมสีด้วย material.color) · rainbow = หลายสีในเม็ดเดียว (ระดับรุ้ง: ไม่วนสีทั้งเม็ด เพราะช่วงที่เป็นฟ้าจะเหมือนซองธรรมดา) */
+export function coreTexture(THREE: Three, rainbow = false): THREE_NS.CanvasTexture {
   const S = 128;
   const cv = document.createElement('canvas');
   cv.width = cv.height = S;
@@ -228,6 +228,14 @@ export function coreTexture(THREE: Three): THREE_NS.CanvasTexture {
   g.closePath();
   g.lineWidth = 4;
   g.stroke();
+  if (rainbow) {
+    const cg = g.createConicGradient(-Math.PI / 2, S / 2, S / 2);
+    ['#ff4d6d', '#ffb02e', '#ffe94d', '#4dff9d', '#4dc3ff', '#b36bff', '#ff4d6d'].forEach((c, i) => cg.addColorStop(i / 6, c));
+    g.globalCompositeOperation = 'source-atop';
+    g.globalAlpha = 0.68;
+    g.fillStyle = cg;
+    g.fillRect(0, 0, S, S);
+  }
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.NoColorSpace;
   return t;
@@ -236,7 +244,7 @@ export function coreTexture(THREE: Three): THREE_NS.CanvasTexture {
 export type Core = {
   mesh: THREE_NS.Mesh;
   glow: THREE_NS.Mesh;
-  /** วาง + ย้อมสี · rb = รุ้งวนสี · op 0..1 */
+  /** วาง + ย้อมสี · rb = รุ้งหลายสี · op 0..1 */
   set: (x: number, y: number, z: number, size: number, op: number, t: number) => void;
   tint: (hex: number, rb?: boolean) => void;
   order: (n: number) => void;
@@ -248,13 +256,15 @@ export function makeCore(THREE: Three, scene: THREE_NS.Object3D, coreTex: THREE_
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
   const gl = makeGlow(THREE, soft, '#ffffff', 1);
   scene.add(gl.mesh, mesh);
-  let rb = false;
+  const rbTex = coreTex.userData.rainbow as THREE_NS.Texture | undefined;
   return {
     mesh,
     glow: gl.mesh,
     tint: (hex, rainbow = false) => {
-      rb = rainbow;
-      mat.color.set(hex).lerp(new THREE.Color(0xffffff), 0.12);
+      const rb = rainbow && !!rbTex;
+      mat.map = rb ? rbTex : coreTex;
+      if (rb) mat.color.set(0xffffff);
+      else mat.color.set(hex).lerp(new THREE.Color(0xffffff), 0.12);
       gl.mat.color.set(hex);
     },
     order: (n) => {
@@ -264,11 +274,6 @@ export function makeCore(THREE: Three, scene: THREE_NS.Object3D, coreTex: THREE_
     set: (x, y, z, size, op, t) => {
       mesh.visible = gl.mesh.visible = op > 0.005;
       if (!mesh.visible) return;
-      if (rb) {
-        const h = (t * 0.00035 + x * 0.1 + 1) % 1;
-        mat.color.setHSL(h, 0.85, 0.72);
-        gl.mat.color.setHSL(h, 1, 0.6);
-      }
       mesh.position.set(x, y, z);
       mesh.scale.setScalar(size);
       mat.opacity = op;
@@ -308,7 +313,9 @@ export function makeAltar(THREE: Three, scene: THREE_NS.Scene, soft: THREE_NS.Te
   mesh.renderOrder = -5;
   scene.add(mesh);
   const coreTex = coreTexture(THREE);
-  bag.push(coreTex);
+  const rbTex = coreTexture(THREE, true);
+  coreTex.userData.rainbow = rbTex;
+  bag.push(coreTex, rbTex);
   const amb = Array.from({ length: 12 }, (_, i) => {
     const c = makeCore(THREE, scene, coreTex, soft);
     c.tint(0x4f7fd8);

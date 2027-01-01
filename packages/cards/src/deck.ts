@@ -109,3 +109,20 @@ export function validateDeck(
 export function expandDeck(entries: DeckEntry[]): string[] {
   return entries.flatMap(({ cardNo, count }) => Array<string>(count).fill(cardNo));
 }
+
+/**
+ * แบบเดียวกับ expandDeck แต่ใบที่เป็นฟอยมีป้ายต่อท้าย ("BS39-X01~r") · createGame แยกป้ายออกเก็บที่ CardInstance.foil (หน้าตาอย่างเดียว)
+ * จำนวนและลำดับเท่ากับ expandDeck ทุกใบ = การสับเหมือนกันไม่ว่าจะมีฟอยหรือไม่
+ */
+export function expandFoilDeck(entries: readonly DeckEntry[]): string[] {
+  return entries.flatMap(({ cardNo, count, foils }) =>
+    Array.from({ length: count }, (_, i) => (foils?.[i] === 'rainbow' ? `${cardNo}~r` : foils?.[i] === 'white' ? `${cardNo}~w` : cardNo)),
+  );
+}
+
+/** แยกรหัสการ์ดกับฟอยจากรายการของ expandFoilDeck */
+export function splitFoil(token: string): { cardNo: string; foil?: Foil } {
+  const i = token.indexOf('~');
+  if (i < 0) return { cardNo: token };
+  return { cardNo: token.slice(0, i), foil: token.slice(i + 1) === 'r' ? 'rainbow' : 'white' };
+}

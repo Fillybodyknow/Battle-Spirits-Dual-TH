@@ -1,7 +1,7 @@
 import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { db, layoutRect, UT_MS, uTriggerBonusAt, uTriggerDuration, uTriggerExitAt, uTriggerStampAt, type Fx, type Rect } from '../store';
+import { db, foilOf, layoutRect, UT_MS, uTriggerBonusAt, uTriggerDuration, uTriggerExitAt, uTriggerStampAt, type Fx, type Rect } from '../store';
 import { CardBack, CardFace } from './CardFace';
 
 type UFx = Extract<Fx, { kind: 'uTrigger' }>;
@@ -155,7 +155,7 @@ export function UTriggerFx({ fx, onDone }: { fx: UFx; onDone: () => void }) {
       </div>
       {/* อัลติเมทต้นเหตุ */}
       <div data-ut="ult" className="absolute rounded-xl shadow-[0_0_30px_rgba(251,191,36,0.55)] ring-2 ring-amber-300" style={{ left: L.ult.x, top: L.ult.y, width: CARD_W, height: CARD_H }}>
-        <CardFace def={ultDef} />
+        <CardFace def={ultDef} foil={foilOf(fx.cardId)} />
         <span data-ut="ultCost" className="absolute -bottom-9 left-1/2 rounded-full bg-gradient-to-b from-amber-300 to-amber-600 px-3 py-0.5 text-sm font-black whitespace-nowrap text-slate-900 opacity-0 shadow ring-1 ring-amber-100">
           {t('คอสต์ {n}', { n: fx.ultCost })}
         </span>
@@ -170,7 +170,7 @@ export function UTriggerFx({ fx, onDone }: { fx: UFx; onDone: () => void }) {
             <div data-ut={`card${i}`} className="absolute opacity-0" style={{ left: slot.x, top: slot.y, width: CARD_W, height: CARD_H, perspective: 900 }}>
               <div data-ut={`flip${i}`} className="relative h-full w-full" style={{ transformStyle: 'preserve-3d', transform: 'rotateY(180deg)' }}>
                 <div className="absolute inset-0 overflow-hidden rounded-xl" style={{ backfaceVisibility: 'hidden' }}>
-                  <CardFace def={db.get(c.cardNo)} />
+                  <CardFace def={db.get(c.cardNo)} foil={foilOf(c.cardId)} />
                   <div data-ut={`shade${i}`} className="absolute inset-0 bg-slate-950 opacity-0" />
                 </div>
                 <div className="absolute inset-0 overflow-hidden rounded-xl" style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>

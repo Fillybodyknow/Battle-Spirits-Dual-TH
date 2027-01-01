@@ -6,6 +6,7 @@
  * - สีเส้น/คลื่น/ประกาย = สีของเบรฟ · ถอด = เส้นยืดแล้วขาดกลาง
  */
 import type * as THREE_NS from 'three';
+import { foilMaterial } from './foilShader';
 import { cardGeometry, faceTex, startThreeLayer, threeLayer } from '../ThreeFx';
 import { BRAVE_DOCK, BRAVE_MS, BRAVE_SNAP, type BraveMotion, type BravePose } from './bravePose';
 
@@ -91,6 +92,8 @@ type Rect = { x: number; y: number; w: number; h: number };
 export type BraveLinkOpts = {
   kind: BraveMotion;
   faceUrl: string;
+  /** ใบนี้เป็นฟอย */
+  foil?: string | undefined;
   /** ขนาดปลายทาง (ตั้งตรง) */
   w: number;
   h: number;
@@ -133,7 +136,7 @@ export function playBraveLink(o: BraveLinkOpts): (() => void) | null {
 
   // การ์ด
   const th = Math.max(1.2, o.w * 0.022);
-  const faceMat = new THREE.MeshPhysicalMaterial({ roughness: 0.75, metalness: 0, clearcoat: 0.08, clearcoatRoughness: 0.6, envMapIntensity: 0.25 });
+  const faceMat = foilMaterial(new THREE.MeshPhysicalMaterial({ roughness: 0.75, metalness: 0, clearcoat: 0.08, clearcoatRoughness: 0.6, envMapIntensity: 0.25 }), o.foil, o.w, o.h);
   const backMat = new THREE.MeshStandardMaterial({ map: L.backTex, roughness: 0.5 });
   const card = new THREE.Mesh(cardGeometry(THREE, o.w, o.h, th), [L.edgeMat, L.edgeMat, L.edgeMat, L.edgeMat, faceMat, backMat]);
   card.castShadow = true;

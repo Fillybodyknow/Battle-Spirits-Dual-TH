@@ -5,7 +5,8 @@
  */
 import { useEffect, useRef } from 'react';
 import { cardThumb } from '../assets';
-import { lightFx } from '../gfx';
+import { effects, lightFx } from '../gfx';
+import type { Foil } from '@bs/cards';
 import { MILL_GHOST } from '../store';
 import { ease, lin, mix, sprite } from './finisherKit';
 
@@ -72,7 +73,19 @@ function shakeAt(p: number): [number, number, number, number] {
 }
 
 /** ตัดภาพการ์ด + เศษทุกชิ้นไว้ก่อน (ระหว่างที่การ์ดค้างให้อ่าน) */
-function cutCard(img: HTMLImageElement, w: number, h: number, res: number, edge: Pt[]): CardParts {
+/** ฟอยแบบนิ่งบนภาพเศษ (หน้าตาคู่กับ .gfoil ใน index.css) */
+function paintFoil(g: CanvasRenderingContext2D, w: number, h: number, foil: Foil) {
+  const lg = g.createLinearGradient(0, 0, w, h);
+  if (foil === 'rainbow') ['255,90,140', '255,235,120', '120,255,190', '110,170,255', '220,120,255'].forEach((c, i) => lg.addColorStop(i / 4, `rgba(${c},0.3)`));
+  else [0.1, 0.34, 0.12, 0.34, 0.1].forEach((a, i) => lg.addColorStop(i / 4, `rgba(236,244,255,${a})`));
+  g.fillStyle = lg;
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = lg;
+  g.lineWidth = w * 0.08;
+  g.strokeRect(0, 0, w, h);
+}
+
+function cutCard(img: HTMLImageElement, w: number, h: number, res: number, edge: Pt[], foil?: Foil): CardParts {
   const face = sprite(Math.ceil(w * res), Math.ceil(h * res), (g) => {
     g.scale(res, res);
     g.beginPath();
@@ -82,6 +95,7 @@ function cutCard(img: HTMLImageElement, w: number, h: number, res: number, edge:
     const k = Math.max(w / img.naturalWidth, h / img.naturalHeight);
     g.imageSmoothingQuality = 'high';
     g.drawImage(img, (w - img.naturalWidth * k) / 2, (h - img.naturalHeight * k) / 2, img.naturalWidth * k, img.naturalHeight * k);
+    if (foil && effects().foil !== 'off') paintFoil(g, w, h, foil);
   });
   const [cx, cy] = SHARD_CENTER;
   let sx = 0;
@@ -154,7 +168,7 @@ function drawCracks(g: CanvasRenderingContext2D, w: number, h: number, t: number
  * @param cutAt เริ่มตัดภาพเศษเมื่อไร (ms หลังฉากขึ้น) = การ์ดบินมาครบแล้ว ไม่แย่งเวลาช่วงบิน
  * @param ready ใบที่ตัดภาพเสร็จแล้ว (ใบที่ไม่มีภาพ/โหลดไม่ทัน MillFx ใช้ Ghost แบบ DOM แทน)
  */
-export function MillBreak({ slots, cardNos, owner, startedAt, ready, cutAt }: { slots: Box[]; cardNos: (string | undefined)[]; owner: string; startedAt: (number | undefined)[]; ready: boolean[]; cutAt: number }) {
+export function MillBreak({ slots, cardNos, foils, owner, startedAt, ready, cutAt }: { slots: Box[]; cardNos: (string | undefined)[]; foils: (Foil | undefined)[]; owner: string; startedAt: (number | undefined)[]; ready: boolean[]; cutAt: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const cv = ref.current;
@@ -201,7 +215,7 @@ export function MillBreak({ slots, cardNos, owner, startedAt, ready, cutAt }: { 
       const job = now - born > cutAt ? todo.shift() : undefined;
       if (job && startedAt[job.i] === undefined) {
         const s = slots[job.i]!;
-        parts[job.i] = cutCard(job.img, s.w, s.h, res, edge);
+        parts[job.i] = cutCard(job.img, s.w, s.h, res, edge, foils[job.i]);
         ready[job.i] = true;
       }
       const on = startedAt.some((a, i) => a !== undefined && ready[i] && now - a < MILL_GHOST.total + 100);

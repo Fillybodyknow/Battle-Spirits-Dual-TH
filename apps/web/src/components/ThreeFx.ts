@@ -10,6 +10,7 @@
  * - three.js โหลดแบบ lazy · ยังโหลดไม่เสร็จ / WebGL ใช้ไม่ได้ = ใช้แบบเดิม (DOM) · ไม่มีการ์ดบิน = หยุดวาด
  * พิกัด: px ของหน้าเว็บ (getBoundingClientRect ที่ index.html แปลงให้แล้ว) · canvas อยู่ใน portalRoot() ขนาดเท่ากรอบแอป
  */
+import { foilMaterial, foilTick } from './newgen/foilShader';
 import type * as THREE_NS from 'three';
 import { gfx, isNewGen } from '../gfx';
 import { portalRoot } from '../portal';
@@ -256,14 +257,14 @@ export function faceTex(L: Layer, url: string): Promise<THREE_NS.Texture> {
  * การ์ดลงสนามแบบ 3D · w/h = ขนาดช่องปลายทาง (px) · pose(u) = ท่าบิน (ตรงกับแบบเดิม) · delay/total ms
  * คืน false = ใช้ไม่ได้ (ให้ใช้แบบเดิม) · ภาพการ์ดยังโหลดไม่เสร็จ = ซ่อนไว้จนโหลดเสร็จ (ภาพย่อ 360px ส่วนใหญ่อยู่ในแคชแล้ว)
  */
-export function threePlayFlight(opts: { faceUrl: string; w: number; h: number; delay: number; total: number; upside: boolean; heavy: boolean; pose: (u: number) => ThreePose }): boolean {
+export function threePlayFlight(opts: { faceUrl: string; foil?: string | undefined; w: number; h: number; delay: number; total: number; upside: boolean; heavy: boolean; pose: (u: number) => ThreePose }): boolean {
   const L = layer;
   if (!L) return false;
   layout(L);
   const { THREE } = L;
   const th = Math.max(1.2, opts.w * 0.022);
   // ผิวด้าน เงาวาวน้อย (เจ้าของโปรเจกต์ 2026-12-17: เดิม roughness 0.32 metalness 0.12 clearcoat 0.7 = เงาวาวเกิน)
-  const faceMat = new THREE.MeshPhysicalMaterial({ roughness: 0.75, metalness: 0, clearcoat: 0.08, clearcoatRoughness: 0.6, envMapIntensity: 0.25 });
+  const faceMat = foilMaterial(new THREE.MeshPhysicalMaterial({ roughness: 0.75, metalness: 0, clearcoat: 0.08, clearcoatRoughness: 0.6, envMapIntensity: 0.25 }), opts.foil, opts.w, opts.h);
   const backMat = new THREE.MeshStandardMaterial({ map: L.backTex, roughness: 0.5 });
   // BoxGeometry: +x, -x, +y, -y, +z (หน้า = หันหากล้อง), -z (หลัง)
   const mesh = new THREE.Mesh(cardGeometry(THREE, opts.w, opts.h, th), [L.edgeMat, L.edgeMat, L.edgeMat, L.edgeMat, faceMat, backMat]);
@@ -287,7 +288,7 @@ export function threePlayFlight(opts: { faceUrl: string; w: number; h: number; d
  * ระดับ (tier 0 C/U · 1 R · 2 M · 3 X ขึ้นไป): R ขึ้นไป = โยกเบา ๆ ให้แสงวิ่งบนผิว + แสงเรืองหลังการ์ด · X ขึ้นไป = ผิวเหลือบรุ้งแบบฟอย (iridescence)
  * คืน false = ใช้ไม่ได้ (ให้ใช้แบบเดิม)
  */
-export function threeDrawReveal(opts: { thumbUrl?: string; artUrl?: string; cx: number; cy: number; w: number; h: number; k: number; total: number; flipMs: number; tier: number; glow?: string }): boolean {
+export function threeDrawReveal(opts: { foil?: string | undefined; thumbUrl?: string; artUrl?: string; cx: number; cy: number; w: number; h: number; k: number; total: number; flipMs: number; tier: number; glow?: string }): boolean {
   const L = layer;
   if (!L || !(opts.thumbUrl || opts.artUrl)) return false;
   layout(L);
@@ -296,7 +297,7 @@ export function threeDrawReveal(opts: { thumbUrl?: string; artUrl?: string; cx: 
   // การ์ดใหญ่กลางจอ: แสงสะท้อนจากผิวเคลือบต้องบาง (แรงเกิน = แถบขาวบังข้อความบนการ์ด)
   // ผิวด้าน ไม่มีเงาวาว (เจ้าของโปรเจกต์ 2026-12-17: "ตอน Draw Card เอาความเงาวาวออก" · เดิมมี clearcoat / sheen ระดับ R+ / ผิวเหลือบรุ้งระดับ X+)
   // ระดับความหายากยังแยกด้วยแสงเรืองหลังการ์ด (glow) + วงแสง/ประกายของฉากเดิม
-  const faceMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.15 });
+  const faceMat = foilMaterial(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.15 }), opts.foil, opts.w, opts.h);
   const backMat = new THREE.MeshStandardMaterial({ map: L.backTex, roughness: 1, metalness: 0, envMapIntensity: 0.15 });
   const mesh = new THREE.Mesh(cardGeometry(THREE, opts.w, opts.h, th), [L.edgeMat, L.edgeMat, L.edgeMat, L.edgeMat, faceMat, backMat]);
   mesh.position.set(opts.cx - L.W / 2, L.H / 2 - opts.cy, 0);
@@ -394,6 +395,7 @@ function start(L: Layer) {
 }
 
 function frame(L: Layer) {
+  foilTick();
   layout(L);
   const now = performance.now();
   const { W, H, D } = L;

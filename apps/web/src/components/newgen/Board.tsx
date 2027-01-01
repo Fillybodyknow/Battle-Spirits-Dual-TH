@@ -22,6 +22,7 @@ import { fieldThemeOf } from "./fieldThemes";
 import { ARENA_SHOW_FRAG, bakeArena, type ArenaBake, type ArenaLayout, type Rect } from "./arena";
 import { buildArenaProps, type ArenaProps } from "./arenaProps";
 import { slowNow } from "../../slowClock";
+import { FOIL_GLSL, foilKind, foilTick, foilUniforms } from "./foilShader";
 import { BREAK_POP, createBurst, type BreakBurst } from "./fieldBreak";
 import { damagePending, fieldHits, hitSig, type FieldHit } from "../../fieldDamage";
 
@@ -143,6 +144,7 @@ uniform float uBright;
 uniform float uOpacity;
 uniform float uSide;    // 1 = ด้านข้าง (ขอบหนา)
 uniform vec4 uRing;     // เส้นขอบรอบการ์ด (เบรฟที่รวมร่าง: ring-2 emerald · a = 0 = ไม่มี) วาดชิดขอบด้านใน
+${FOIL_GLSL}
 float sdRB(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + r;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
@@ -156,6 +158,7 @@ void main() {
   float d = sdRB(p - uSize * 0.5, uSize * 0.5, min(uSize.x, uSize.y) * 0.075);
   float a = clamp(0.5 - d / uAA, 0.0, 1.0);
   vec3 col = uHasTex > 0.5 ? texture2D(uTex, vec2(vUv.x, 1.0 - vUv.y)).rgb : vec3(0.06, 0.07, 0.1);
+  col = foilShade(col, vUv, uSize);
   // แสงสะท้อนผิวเคลือบ: มุมซ้ายบนสว่างขึ้นเล็กน้อย · ขอบมืดลงนิด (มีความลึก)
   vec2 u = vUv;
   col += vec3(1.0) * 0.07 * smoothstep(0.75, 0.0, length(u - vec2(0.15, 0.1)));
@@ -889,6 +892,7 @@ export function NewGenBoard() {
       if (level === CARDS && layoutKey() !== lastLayout) level = ALL;
       // ปิดแสงเคลื่อนไหว = เวลาหยุดที่จังหวะออร่าสว่างสุด (ไม่งั้นแสงกระโดดทุกครั้งที่กระดานวาดใหม่)
       const time = motion ? (t - t0) / 1000 : 1.3;
+      foilTick();
       /** เดินเวลาของแสงกวาด/กรอบหมุน/ออร่า */
       const tick = () => {
         if (arena) {
@@ -1470,6 +1474,7 @@ export function NewGenBoard() {
                   uOpacity: { value: 1 },
                   uSide: { value: side },
                   uRing: { value: new THREE.Vector4() },
+                  ...foilUniforms(),
                 },
               });
             const front = mk(0);
@@ -1573,6 +1578,7 @@ export function NewGenBoard() {
             u.uBright!.value = ch.bright;
             u.uOpacity!.value = op;
           }
+          cm.front.uniforms.uFoil!.value = foilKind(face);
           // เบรฟที่รวมร่าง: วงเขียว (ring-2 emerald-300) ของ DOM อยู่เหนือแคนวาส = ทับการ์ดหลัก → วาดในฉากแทน (index.css ปิดวง DOM)
           // ตอนเป็นเป้าให้เลือก (ring-4 fuchsia) ยังใช้วง DOM (ต้องเห็นชัดเสมอ)
           const braveBox = img.closest<HTMLElement>("[data-brave-card]");

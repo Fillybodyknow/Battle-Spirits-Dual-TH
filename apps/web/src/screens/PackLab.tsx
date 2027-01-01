@@ -1,5 +1,7 @@
 /**
- * หน้าทดลองเปิดซองการ์ด (screen 'packs' · เจ้าของโปรเจกต์ 2026-12-19: ใช้ทดสอบเท่านั้น · เห็นเฉพาะ dev server + ลิงก์ซ่อน `?packs=1`)
+ * หน้าร้าน + เปิดซอง (screen 'packs') · สองโหมด:
+ *  - มีเซิร์ฟเวอร์ใหม่ (packsOn) = ของจริง: เหรียญ/ซองฟรี/คอลเลกชัน สุ่มที่เซิร์ฟเวอร์ (packs/collection.ts)
+ *  - ไม่มี = หน้าทดลองเดิม (screen 'packs' · เจ้าของโปรเจกต์ 2026-12-19: ใช้ทดสอบเท่านั้น · เห็นเฉพาะ dev server + ลิงก์ซ่อน `?packs=1`)
  * ไม่มีเหรียญ / คอลเลกชัน / ไม่บันทึกขึ้นบัญชี · ไม่กระทบเด็คและออนไลน์ · ผลอยู่แค่ในหน้านี้ (ปิดหน้า = หาย)
  * ลำดับ (เจ้าของโปรเจกต์ส่งภาพอ้างอิงลำดับฉาก 2026-12-19 · หน้าตาออกแบบเอง):
  *  หน้าร้าน PackShop (แท็บ แนะนำ / ซอง / Structure Deck) → หน้าชุด (แบนเนอร์การ์ดเด่น 3 ใบ · การ์ดเด่นของชุด · คำอธิบาย · อัตราออก / การ์ดในชุด · 1 ซอง / 10 ซอง · ลูกศรเปลี่ยนชุด)
@@ -7,7 +9,12 @@
  *  → เปิดทีละซอง (newgen/PackOpen3D · ตัวนับ n/N · ข้าม) → สรุป (แยกหมวด ชุดที่เลือก / ทุกชุด)
  */
 import { useMemo, useRef, useState } from 'react';
-import type { CardDef } from '@bs/cards';
+import { notice } from '../components/ConfirmDialog';
+import { buyPacks, packsOn, useCollection } from '../packs/collection';
+import { PACK_PRICE } from '../packs/economy';
+import { PackResults } from '../packs/PackResults';
+import { Coin, useLoadCollection, WalletBar } from '../packs/PackUi';
+import { HIDDEN_SETS, type CardDef, type Foil } from '@bs/cards';
 import { cardArt, cardThumb, cutinArt, IMG } from '../assets';
 import { CardSheet } from '../components/CardSheet';
 import { PackLineup3D } from '../components/newgen/PackLineup3D';
@@ -15,8 +22,9 @@ import { TIER_RANK } from '../components/newgen/packMesh';
 import { PackOpen3D, type PackCard, type PackPhase } from '../components/newgen/PackOpen3D';
 import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
-import { ALL_SETS, buildPools, cryptoRand, DEFAULT_RATES, type MixedCard, openMixedPack, PACK_RARITIES, type PackShow, planPackShow, type PackPool, packRarity, type PackRarity, type PackRates, type PityState, rarityRank } from '../packs/packLogic';
+import { ALL_SETS, buildPools, cryptoRand, DEFAULT_RATES, type MixedCard, openMixedPack, PACK_RARITIES, type PackShow, planPackShow, type PackPool, packRarity, type PackRarity, type PackRates, type PityState, rarityRank, realOdds } from '../packs/packLogic';
 import { db, useGame } from '../store';
+import { HighRow, highCards, PackBanner } from '../packs/PackBanner';
 import { CardListDialog } from './Home';
 import { PackShop } from './PackShop';
 
@@ -44,7 +52,7 @@ const RANK: Record<PackRarity, number> = { C: 0, U: 1, R: 2, M: 3, X: 4, XX: 5 }
 const HEX_CLIP = 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)';
 /** สีคอร์ตามระดับดีสุดของซอง (ธรรมดา / M / X ขึ้นไป) */
 const CORE_FILL = ['linear-gradient(160deg,#bfdbfe,#3b82f6)', 'linear-gradient(160deg,#fef3c7,#f59e0b)', 'linear-gradient(135deg,#fb7185,#fbbf24 35%,#34d399 65%,#60a5fa)'];
-type Opened = { set: string; cards: (MixedCard & { fresh?: boolean })[]; /** บทลุ้นก่อนเปิด (ซ่อนระดับ / เสาพลัง / ฉากแทรก) */ show: PackShow; /** การ์ดเด่นของชุดในฉากแทรก */ cutNo?: string };
+type Opened = { set: string; cards: (MixedCard & { fresh?: boolean; })[]; /** บทลุ้นก่อนเปิด (ซ่อนระดับ / เสาพลัง / ฉากแทรก) */ show: PackShow; /** การ์ดเด่นของชุดในฉากแทรก */ cutNo?: string };
 /** ธีม Cut-in ตามสีหลัก (เหมือน Fx.tsx CUTIN_THEME) · เผ่าดีว่า = idol */
 const CUTIN_THEME: Partial<Record<string, string>> = { red: 'fire', blue: 'water', purple: 'dark', green: 'wind', white: 'ice', yellow: 'holy' };
 const themeOf = (cardNo: string): string | undefined => {
@@ -73,8 +81,14 @@ type View = 'home' | 'shop' | 'lineup' | 'open' | 'summary';
 
 export function PackLab() {
   const setScreen = useGame((s) => s.setScreen);
-  const pools = useMemo(() => buildPools(db.all()), []);
-  const [setId, setSetId] = useState(ALL_SETS);
+  // ของจริง: เฉพาะการ์ดที่เปิดให้เล่นแล้ว (เซิร์ฟเวอร์ไม่มีชุดที่ซ่อน)
+  const pools = useMemo(() => buildPools(packsOn ? db.all().filter((c) => !HIDDEN_SETS.includes(c.set ?? '')) : db.all()), []);
+  useLoadCollection();
+  const wallet = useCollection((s) => s.wallet);
+  const owned = useCollection((s) => s.cards);
+  const [busy, setBusy] = useState(false);
+  const sold = packsOn ? pools.slice(1) : pools;
+  const [setId, setSetId] = useState(packsOn ? (pools.at(-1)?.set ?? ALL_SETS) : ALL_SETS);
   const poolIdx = Math.max(0, pools.findIndex((p) => p.set === setId));
   const pool = pools[poolIdx]!;
   const [rates, setRates] = useState<PackRates>(DEFAULT_RATES);
@@ -93,7 +107,8 @@ export function PackLab() {
   const [collect, setCollect] = useState(0);
   const afterCollect = useRef<(() => void) | null>(null);
   const [banner, setBanner] = useState<{ rarity: PackRarity; name: string; key: number } | null>(null);
-  const [sheet, setSheet] = useState<CardDef | null>(null);
+  const [sheet, setSheetState] = useState<{ def: CardDef; foil?: Foil } | null>(null);
+  const setSheet = (def: CardDef | null, foil?: Foil) => setSheetState(def && { def, foil });
   const [drawer, setDrawer] = useState<'rates' | 'album' | null>(null);
   const [listOpen, setListOpen] = useState(false);
   const [noGl, setNoGl] = useState(false);
@@ -105,17 +120,48 @@ export function PackLab() {
     setCollect((n) => n + 1);
   };
 
+  const showOf = (cards: readonly { rarity: PackRarity; pity?: true }[], i = 0): Pick<Opened, 'show' | 'cutNo'> => {
+    const best = cards.reduce<PackRarity>((m, c) => (rarityRank(c.rarity) > rarityRank(m) ? c.rarity : m), 'C');
+    // dev: กำหนดบทเองเพื่อทดสอบ (window.__packShow · array = ซองละบท)
+    const dev = import.meta.env.DEV ? (window as unknown as { __packShow?: Partial<PackShow> | Partial<PackShow>[] }).__packShow : undefined;
+    const forced = Array.isArray(dev) ? dev[i] : dev;
+    const heroes = featuredOf(pool, 5);
+    return { show: { ...planPackShow(best, cryptoRand, cards.some((c) => c.pity)), ...forced }, cutNo: heroes[Math.floor(cryptoRand() * heroes.length)] };
+  };
+  const play = (out: Opened[]) => {
+    setBatch(out);
+    setStep(0);
+    setBanner(null);
+    setPhase('show');
+    if (noGl) return setView('summary');
+    if (out.length > 1) {
+      setOrder([]);
+      setView('lineup');
+    } else {
+      setOrder([0]);
+      setSerial((s) => s + 1);
+      setView('open');
+    }
+  };
+  /** ของจริง: เซิร์ฟเวอร์สุ่มและบันทึกก่อน แล้วค่อยเล่นฉาก */
+  const buy = async (count: number) => {
+    setBusy(true);
+    try {
+      const packs = await buyPacks(pool.set, count);
+      play(packs.map((cards, i) => ({ set: pool.set, cards: cards.map(({ isNew, ...c }) => ({ ...c, ...(isNew ? { fresh: true } : {}) })), ...showOf(cards, i) })));
+    } catch (e) {
+      void notice((e as Error).message);
+    }
+    setBusy(false);
+  };
   const open = (count: number) => {
+    if (packsOn) return void buy(count);
     const out: Opened[] = [];
     const st = { ...stats, top: { ...stats.top }, all: { ...stats.all } };
     const alb = new Map(album);
     for (let i = 0; i < count; i++) {
       const cards: Opened['cards'] = openMixedPack(pool, pools[0]!, rates, cryptoRand, pity.current);
-      const best = cards.reduce<PackRarity>((m, c) => (rarityRank(c.rarity) > rarityRank(m) ? c.rarity : m), 'C');
-      // dev: กำหนดบทเองเพื่อทดสอบ (window.__packShow)
-      const forced = import.meta.env.DEV ? (window as unknown as { __packShow?: Partial<PackShow> }).__packShow : undefined;
-      const heroes = featuredOf(pool, 5);
-      out.push({ set: pool.set, cards, show: { ...planPackShow(best, cryptoRand), ...forced }, cutNo: heroes[Math.floor(cryptoRand() * heroes.length)] });
+      out.push({ set: pool.set, cards, ...showOf(cards) });
       st.packs++;
       for (const c of cards) {
         st.all[c.rarity]++;
@@ -132,22 +178,7 @@ export function PackLab() {
     }
     setStats(st);
     setAlbum(alb);
-    setBatch(out);
-    setStep(0);
-    setBanner(null);
-    setPhase('show');
-    if (noGl) {
-      setView('summary');
-      return;
-    }
-    if (count > 1) {
-      setOrder([]);
-      setView('lineup');
-    } else {
-      setOrder([0]);
-      setSerial((s) => s + 1);
-      setView('open');
-    }
+    play(out);
   };
   const pickFromLineup = (i: number) => {
     setOrder([i, ...batch.map((_, k) => k).filter((k) => k !== i)]);
@@ -178,14 +209,28 @@ export function PackLab() {
   const openedPool = pools.find((p) => p.set === (batch[0]?.set ?? pool.set)) ?? pool;
   const [c1, c2] = packColors(openedPool);
   const last = step >= batch.length - 1;
-  const byRarity = (a: Opened['cards'][number], b: Opened['cards'][number]) => rarityRank(b.rarity) - rarityRank(a.rarity) || (b.foil ? 1 : 0) - (a.foil ? 1 : 0);
-  const sections = (['set', 'all'] as const).map((src) => ({ src, cards: batch.flatMap((b) => b.cards).filter((c) => c.src === src).sort(byRarity) }));
   const setLabel = (set: string) => (set === ALL_SETS ? t('ทุกชุดรวมกัน') : `${set} · ${t('ชุดที่เลือก')}`);
   const setTitle = (p: PackPool) => (p.set === ALL_SETS ? t('ทุกชุดรวมกัน') : p.set);
-  const featured = featuredOf(pool, 5);
-  const bannerCards = featured.slice(0, 3);
+  const high = useMemo(() => highCards(pool), [pool]);
   const [shopC1] = packColors(pool);
-  const pityLeft = rates.pity > 0 ? Math.max(1, rates.pity - (pity.current[pool.set] ?? 0)) : null;
+  const pityLeft = rates.pity > 0 ? Math.max(1, rates.pity - ((packsOn ? wallet?.pity : pity.current)?.[pool.set] ?? 0)) : null;
+  // การ์ดที่มี: ของจริง = ทั้งคอลเลกชัน · ทดลอง = ที่เปิดได้ในหน้านี้
+  const shownAlbum: [string, { n: number; foil: number }][] = packsOn ? Object.entries(owned).map(([no, [n, w, r]]) => [no, { n, foil: w + r }]) : [...album.entries()];
+  const soldIdx = Math.max(0, sold.findIndex((p) => p.set === pool.set));
+  const price = (n: number) => {
+    const free = Math.min(wallet?.tickets ?? 0, n);
+    return { free, coins: (n - free) * PACK_PRICE };
+  };
+  const canBuy = (n: number) => !packsOn || (!!wallet && !busy && wallet.coins >= price(n).coins);
+  const PriceTag = ({ n }: { n: number }) =>
+    packsOn ? (
+      <span className="flex items-center gap-1.5 text-sm font-bold">
+        {price(n).free > 0 && t('Seal Ticket {n}', { n: price(n).free })}
+        {price(n).coins > 0 && <><Coin /> {price(n).coins.toLocaleString()}</>}
+      </span>
+    ) : (
+      <span className="text-sm font-bold">{t('{n} ใบ', { n: rates.size * 2 * n })}</span>
+    );
   const inScene = view === 'lineup' || view === 'open';
 
   return (
@@ -193,7 +238,7 @@ export function PackLab() {
       {/* ---------------------------------------------------------------- ร้านค้า (แท็บ) */}
       {view === 'home' && (
         <PackShop
-          pools={pools}
+          pools={sold}
           packSize={rates.size * 2}
           onPickPool={(set) => {
             setSetId(set);
@@ -201,7 +246,7 @@ export function PackLab() {
           }}
           onBack={() => setScreen('home')}
           onAlbum={() => setDrawer('album')}
-          albumCount={album.size}
+          albumCount={shownAlbum.length}
           onSheet={(no) => setSheet(db.find(no) ?? null)}
         />
       )}
@@ -216,80 +261,46 @@ export function PackLab() {
               ‹
             </button>
             <div className="text-lg font-bold">
-              {t('ทดลองเปิดซอง')} <span className="mx-2 text-white/30">|</span>
+              {packsOn ? t('เปิดซอง') : t('ทดลองเปิดซอง')} <span className="mx-2 text-white/30">|</span>
               <span className="text-white/90">{setTitle(pool)}</span>
             </div>
-            <span className="rounded bg-amber-500/90 px-1.5 text-[10px] font-bold text-amber-950">{t('ทดสอบ')}</span>
+            {!packsOn && <span className="rounded bg-amber-500/90 px-1.5 text-[10px] font-bold text-amber-950">{t('ทดสอบ')}</span>}
             <select className="ml-4 rounded bg-white/10 px-2 py-1 text-sm text-white" value={setId} onChange={(e) => setSetId(e.target.value)}>
-              {pools.map((p) => (
+              {sold.map((p) => (
                 <option key={p.set} value={p.set} className="bg-slate-900">
                   {setTitle(p)} ({p.total})
                 </option>
               ))}
             </select>
-            <div className="ml-auto flex gap-2">
+            <div className="ml-auto flex items-center gap-3">
+              <WalletBar />
               <button className="rounded-lg bg-white/10 px-3 py-1.5 text-sm hover:bg-white/20" onClick={() => setDrawer('album')}>
-                {t('การ์ดที่ได้ ({n})', { n: album.size })}
+                {packsOn ? t('การ์ดที่มี ({n})', { n: shownAlbum.length }) : t('การ์ดที่ได้ ({n})', { n: album.size })}
               </button>
             </div>
           </header>
 
           <div className="relative z-10 flex min-h-0 flex-1 items-stretch gap-6 px-24 py-5">
             {/* ลูกศรเปลี่ยนชุด */}
-            <button className="absolute top-1/2 left-6 -translate-y-1/2 text-5xl font-black text-white/50 hover:text-white" onClick={() => setSetId(pools[(poolIdx - 1 + pools.length) % pools.length]!.set)} title={t('ชุดก่อนหน้า')}>
+            <button className="absolute top-1/2 left-6 -translate-y-1/2 text-5xl font-black text-white/50 hover:text-white" onClick={() => setSetId(sold[(soldIdx - 1 + sold.length) % sold.length]!.set)} title={t('ชุดก่อนหน้า')}>
               ‹
             </button>
-            <button className="absolute top-1/2 right-6 -translate-y-1/2 text-5xl font-black text-white/50 hover:text-white" onClick={() => setSetId(pools[(poolIdx + 1) % pools.length]!.set)} title={t('ชุดถัดไป')}>
+            <button className="absolute top-1/2 right-6 -translate-y-1/2 text-5xl font-black text-white/50 hover:text-white" onClick={() => setSetId(sold[(soldIdx + 1) % sold.length]!.set)} title={t('ชุดถัดไป')}>
               ›
             </button>
 
             {/* แบนเนอร์ + การ์ดเด่น */}
             <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
-              <div className="relative min-h-0 w-full flex-1 overflow-hidden rounded-xl bg-black/40 shadow-[0_10px_40px_rgba(0,0,0,0.5)] ring-1 ring-white/10">
-                {bannerCards.map((no, i) => {
-                  const n = bannerCards.length;
-                  const w = 100 / n;
-                  const sk = n > 1 ? 7 : 0;
-                  const x0 = i * w;
-                  const x1 = (i + 1) * w;
-                  const clip = `polygon(${i === 0 ? 0 : x0 + sk}% 0, ${i === n - 1 ? 100 : x1 + sk}% 0, ${i === n - 1 ? 100 : x1 - sk}% 100%, ${i === 0 ? 0 : x0 - sk}% 100%)`;
-                  return (
-                    <div key={no} className="absolute inset-0" style={{ clipPath: clip }}>
-                      <img src={cardArt(no) ?? cardThumb(no)} alt="" className="absolute max-w-none object-cover" style={{ left: `${x0 + w / 2}%`, transform: 'translateX(-50%)', top: '-26%', height: '235%', width: 'auto', minWidth: `${w + 14}%`, objectPosition: '50% 20%' }} />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-                    </div>
-                  );
-                })}
-                {/* เส้นคั่น: พิกัดเดียวกับรอยตัดภาพ (x ± 7% บน/ล่าง) · วาดใน SVG ยืดตามกล่อง = ตรงกันทุกสัดส่วนจอ */}
-                {bannerCards.length > 1 && (
-                  <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-                    {bannerCards.slice(1).map((_, i) => {
-                      const x = ((i + 1) * 100) / bannerCards.length;
-                      return (
-                        <g key={i}>
-                          <line x1={x + 7} y1={0} x2={x - 7} y2={100} stroke="white" strokeOpacity={0.35} strokeWidth={9} vectorEffect="non-scaling-stroke" />
-                          <line x1={x + 7} y1={0} x2={x - 7} y2={100} stroke="white" strokeOpacity={0.9} strokeWidth={3} vectorEffect="non-scaling-stroke" />
-                        </g>
-                      );
-                    })}
-                  </svg>
-                )}
-                <div className="absolute top-3 left-3 rounded bg-black/60 px-2 py-0.5 text-sm font-bold text-amber-300">BOOSTER PACK</div>
-                <div className="absolute bottom-3 left-3 rounded bg-black/60 px-2 py-1 text-sm font-bold">
-                  {setTitle(pool)} · {t('{n} ใบ', { n: pool.total })}
+              <div className="relative min-h-0 w-full flex-1">
+                <PackBanner key={pool.set} cards={high} onCard={(no) => setSheet(db.find(no) ?? null)} className="h-full rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.5)] ring-1 ring-white/10" />
+                <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 text-sm font-bold">
+                  <span className="rounded bg-black/60 px-2 py-0.5 text-amber-300">BOOSTER PACK</span>
+                  <span className="rounded bg-black/60 px-2 py-0.5">
+                    {setTitle(pool)} · {t('{n} ใบ', { n: pool.total })}
+                  </span>
                 </div>
               </div>
-              <div className="flex h-[34%] shrink-0 justify-center gap-3 rounded-xl bg-black/30 p-3 ring-1 ring-white/10">
-                {featured.map((no) => {
-                  const r = packRarity(db.find(no)?.rarity) ?? 'C';
-                  return (
-                    <button key={no} className="relative h-full shrink-0 transition hover:-translate-y-1" onClick={() => setSheet(db.find(no) ?? null)} title={db.find(no) ? cardName(db.find(no)!) : no}>
-                      <img src={cardThumb(no)} alt="" className="h-full w-auto rounded" loading="lazy" />
-                      <span className={`absolute top-1 right-1 rounded px-1 text-[10px] font-black ${RARITY_STYLE[r]}`}>{r}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <HighRow key={pool.set} cards={high} onCard={(no) => setSheet(db.find(no) ?? null)} className="h-[34%] shrink-0" />
             </div>
 
             {/* คำอธิบาย + ปุ่ม */}
@@ -298,8 +309,8 @@ export function PackLab() {
                 {pool.set === ALL_SETS
                   ? t('รวมการ์ดจากทุกชุดในเกม {n} ใบ · X-Rare {x} ใบ · XX {xx} ใบ', { n: pool.total, x: pool.byRarity.X.length, xx: pool.byRarity.XX.length })
                   : t('บูสเตอร์ชุด {set} รวมการ์ด {n} ใบ · X-Rare {x} ใบ · XX {xx} ใบ · Master Rare {m} ใบ', { set: pool.set, n: pool.total, x: pool.byRarity.X.length, xx: pool.byRarity.XX.length, m: pool.byRarity.M.length })}
-                <div className="mt-2 text-amber-200/90">{t('ซองละ {n} ใบ: {k} ใบจากชุดที่เลือก (แถวบน) + {k} ใบจากทุกชุด (แถวล่าง)', { n: rates.size * 2, k: rates.size })}</div>
-                <div className="mt-2 text-[11px] text-slate-400">{t('ใช้ทดสอบเท่านั้น: ไม่มีเหรียญ ไม่บันทึกการ์ด ไม่กระทบเด็คและออนไลน์ ปิดหน้า = ผลหาย')}</div>
+                <div className="mt-2 text-amber-200/90">{t('ซองละ {n} ใบ: {k} ใบจากชุดที่เลือก + {k} ใบจากทุกชุด', { n: rates.size * 2, k: rates.size })}</div>
+                <div className="mt-2 text-[11px] text-slate-400">{packsOn ? t('ใบที่ไม่ใช้ย่อยเป็น Spirit Dust ได้ในหน้าจัดเด็ค แล้วใช้สร้างการ์ดที่ต้องการ') : t('ใช้ทดสอบเท่านั้น: ไม่มีเหรียญ ไม่บันทึกการ์ด ไม่กระทบเด็คและออนไลน์ ปิดหน้า = ผลหาย')}</div>
               </div>
               <button className="flex items-center justify-between bg-black/70 px-4 py-2.5 text-left font-bold ring-1 ring-white/20 hover:bg-black/90" onClick={() => setDrawer('rates')}>
                 {t('อัตราออก')} <span>›</span>
@@ -307,13 +318,13 @@ export function PackLab() {
               <button className="flex items-center justify-between bg-black/70 px-4 py-2.5 text-left font-bold ring-1 ring-white/20 hover:bg-black/90" onClick={() => setListOpen(true)}>
                 {t('การ์ดในชุด')} <span>›</span>
               </button>
-              <button className="mt-3 flex items-center justify-between rounded-md bg-gradient-to-r from-cyan-400 to-sky-500 px-6 py-3 text-lg font-black text-slate-900 shadow-[0_0_20px_rgba(56,189,248,0.5)] hover:brightness-110" onClick={() => open(1)}>
+              <button className="mt-3 flex items-center justify-between rounded-md bg-gradient-to-r from-cyan-400 to-sky-500 px-6 py-3 text-lg font-black text-slate-900 shadow-[0_0_20px_rgba(56,189,248,0.5)] hover:brightness-110 disabled:opacity-40 disabled:shadow-none" data-buy="1" disabled={!canBuy(1)} onClick={() => open(1)}>
                 <span>{t('1 ซอง')}</span>
-                <span className="text-sm font-bold">{t('{n} ใบ', { n: rates.size * 2 })}</span>
+                <PriceTag n={1} />
               </button>
-              <button className="flex items-center justify-between rounded-md bg-gradient-to-r from-yellow-300 to-lime-300 px-6 py-3 text-lg font-black text-slate-900 shadow-[0_0_20px_rgba(250,204,21,0.5)] hover:brightness-110" onClick={() => open(10)}>
+              <button className="flex items-center justify-between rounded-md bg-gradient-to-r from-yellow-300 to-lime-300 px-6 py-3 text-lg font-black text-slate-900 shadow-[0_0_20px_rgba(250,204,21,0.5)] hover:brightness-110 disabled:opacity-40 disabled:shadow-none" data-buy="10" disabled={!canBuy(10)} onClick={() => open(10)}>
                 <span>{t('10 ซอง')}</span>
-                <span className="text-sm font-bold">{t('{n} ใบ', { n: rates.size * 20 })}</span>
+                <PriceTag n={10} />
               </button>
               {pityLeft != null && <div className="text-center text-sm font-bold text-lime-300">{t('ประกัน X-Rare ขึ้นไปภายใน {n} ซอง', { n: pityLeft })}</div>}
             </div>
@@ -357,7 +368,7 @@ export function PackLab() {
           onReveal={(_, c) => {
             if (c.rarity === 'X' || c.rarity === 'XX') setBanner({ rarity: c.rarity, name: db.find(c.cardNo)?.name ?? c.cardNo, key: Date.now() });
           }}
-          onInspect={(c) => setSheet(db.find(c.cardNo) ?? null)}
+          onInspect={(c) => setSheet(db.find(c.cardNo) ?? null, c.foil)}
           collect={collect}
           onCollected={() => {
             const fn = afterCollect.current;
@@ -391,7 +402,7 @@ export function PackLab() {
               <span className="ml-2 text-sm font-bold text-slate-200">{`${step + 1}/${batch.length}`}</span>
             </div>
           )}
-          <button className="absolute right-6 bottom-6 z-20 flex items-center gap-3 rounded-md bg-black/70 px-5 py-2 font-bold ring-1 ring-white/40 hover:bg-black/90" onClick={() => (batch.length > 1 ? setView('summary') : toShop())}>
+          <button className="absolute right-6 bottom-6 z-20 flex items-center gap-3 rounded-md bg-black/70 px-5 py-2 font-bold ring-1 ring-white/40 hover:bg-black/90" onClick={() => setView('summary')}>
             {t('ข้าม')} <span className="text-white/60">»</span>
           </button>
         </>
@@ -438,8 +449,8 @@ export function PackLab() {
                 </button>
               )}
               {last && (
-                <button className="rounded-lg bg-white/90 px-4 py-2 font-bold text-slate-900 hover:bg-white" onClick={() => collectThen(() => (batch.length > 1 ? setView('summary') : toShop()))}>
-                  {batch.length > 1 ? t('สรุป') : t('เสร็จ')}
+                <button className="rounded-lg bg-white/90 px-4 py-2 font-bold text-slate-900 hover:bg-white" onClick={() => collectThen(() => setView('summary'))}>
+                  {t('สรุป')}
                 </button>
               )}
             </>
@@ -449,52 +460,36 @@ export function PackLab() {
 
       {/* ---------------------------------------------------------------- สรุป */}
       {view === 'summary' && (
-        <div className="absolute inset-0 flex flex-col bg-slate-950/95 p-5">
-          <div className="mb-3 flex items-center gap-3">
-            <h2 className="text-lg font-bold">{t('สรุป {n} ซอง', { n: batch.length })}</h2>
-            {noGl && <span className="text-xs text-amber-300">{t('เครื่องนี้ใช้ฉาก 3 มิติไม่ได้: แสดงผลแบบรายการ')}</span>}
-            <button className="ml-auto rounded-lg bg-white/90 px-4 py-1.5 font-bold text-slate-900 hover:bg-white" onClick={toShop}>
-              {t('เสร็จ')}
-            </button>
-          </div>
-          <div className="flex min-h-0 flex-col gap-4 overflow-y-auto pr-1">
-            {sections.map((sec) => (
-              <section key={sec.src}>
-                <h3 className="mb-2 flex items-center gap-2 text-sm font-bold">
-                  <span className={`h-4 w-1.5 rounded ${sec.src === 'set' ? 'bg-amber-400' : 'bg-violet-300'}`} />
-                  {sec.src === 'set' ? setLabel(batch[0]?.set ?? pool.set) : t('ทุกชุดรวมกัน')}
-                  <span className="font-normal text-slate-400">({sec.cards.length})</span>
-                </h3>
-                <div className="grid auto-rows-min grid-cols-5 gap-3 xl:grid-cols-10">
-                  {sec.cards.map((c, i) => (
-                    <button key={i} className="relative transition hover:-translate-y-1" onClick={() => setSheet(db.find(c.cardNo) ?? null)}>
-                      <img src={cardThumb(c.cardNo)} className={`w-full rounded ${c.foil === 'rainbow' ? 'ring-2 ring-fuchsia-300' : c.foil === 'white' ? 'ring-2 ring-slate-200' : ''}`} alt="" loading="lazy" />
-                      <span className={`absolute top-1 left-1 rounded px-1 text-[10px] font-bold ${RARITY_STYLE[c.rarity]}`}>{c.rarity}</span>
-                      {c.foil && <span className="absolute top-1 right-1 rounded bg-black/70 px-1 text-[9px]">{c.foil === 'rainbow' ? t('ฟอยรุ้ง') : t('ฟอยขาว')}</span>}
-                    </button>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        </div>
+        <PackResults
+          key={batch[0]?.cards[0]?.cardNo}
+          cards={batch.flatMap((b) => b.cards)}
+          packs={batch.length}
+          set={setTitle(openedPool)}
+          setLabel={setLabel(openedPool.set)}
+          color={c1}
+          note={noGl ? t('เครื่องนี้ใช้ฉาก 3 มิติไม่ได้: แสดงผลแบบรายการ') : undefined}
+          pityLeft={pityLeft}
+          again={{ price: <PriceTag n={batch.length} />, disabled: !canBuy(batch.length), run: () => open(batch.length) }}
+          onSheet={(no, foil) => setSheet(db.find(no) ?? null, foil)}
+          onDone={toShop}
+        />
       )}
 
       {/* ---------------------------------------------------------------- แผงเลื่อน: อัตราออก + สถิติ / การ์ดที่ได้ */}
       {drawer && (
         <div className="absolute inset-0 z-30 bg-black/50" onClick={() => setDrawer(null)}>
-          <aside className={`absolute inset-y-0 flex w-[340px] flex-col gap-3 overflow-y-auto bg-slate-900/95 p-4 text-sm shadow-2xl ${drawer === 'rates' ? 'right-0' : 'left-0'}`} onClick={(e) => e.stopPropagation()}>
+          <aside className={`absolute inset-y-0 flex max-w-full ${drawer === 'rates' && packsOn ? 'w-[560px]' : 'w-[340px]'} flex-col gap-3 overflow-y-auto bg-slate-900/95 p-4 text-sm shadow-2xl ${drawer === 'rates' ? 'right-0' : 'left-0'}`} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center">
-              <h3 className="text-base font-bold">{drawer === 'rates' ? t('อัตราออก (ปรับได้)') : t('การ์ดที่ได้ในหน้านี้ ({n} ใบไม่ซ้ำ)', { n: album.size })}</h3>
+              <h3 className="text-base font-bold">{drawer === 'rates' ? (packsOn ? t('อัตราออก') : t('อัตราออก (ปรับได้)')) : packsOn ? t('การ์ดที่มี ({n})', { n: shownAlbum.length }) : t('การ์ดที่ได้ในหน้านี้ ({n} ใบไม่ซ้ำ)', { n: album.size })}</h3>
               <button className="ml-auto rounded bg-white/10 px-2 py-0.5 hover:bg-white/20" onClick={() => setDrawer(null)}>
                 {t('ปิด')}
               </button>
             </div>
             {drawer === 'rates' ? (
-              <RatesPanel rates={rates} setRates={setRates} stats={stats} />
+              packsOn ? <RatesInfo pool={pool} all={pools[0]!} rates={DEFAULT_RATES} /> : <RatesPanel rates={rates} setRates={setRates} stats={stats} />
             ) : (
               <>
-                {album.size > 0 && (
+                {!packsOn && album.size > 0 && (
                   <button
                     className="self-start text-xs text-slate-400 underline hover:text-white"
                     onClick={() => {
@@ -507,7 +502,7 @@ export function PackLab() {
                   </button>
                 )}
                 <div className="grid auto-rows-min grid-cols-4 gap-1.5">
-                  {[...album.entries()]
+                  {[...shownAlbum]
                     .sort((a, b) => rarityRank(packRarityOf(b[0])) - rarityRank(packRarityOf(a[0])))
                     .map(([no, a]) => (
                       <button key={no} className="relative" onClick={() => setSheet(db.find(no) ?? null)} title={db.find(no)?.name}>
@@ -524,13 +519,103 @@ export function PackLab() {
       )}
 
       {listOpen && <CardListDialog title={setTitle(pool)} cardNos={PACK_RARITIES.flatMap((r) => pool.byRarity[r])} onClose={() => setListOpen(false)} />}
-      {sheet && <CardSheet def={sheet} onClose={() => setSheet(null)} />}
+      {sheet && <CardSheet def={sheet.def} foil={sheet.foil} onClose={() => setSheet(null)} />}
+    </div>
+  );
+}
+
+/** อัตราออกที่ใช้จริง (แก้ไม่ได้) */
+function RatesInfo({ rates, pool, all }: { rates: PackRates; pool: PackPool; all: PackPool }) {
+  const pct = (n: number, d = 2) => `${Number(n.toFixed(d))}%`;
+  const head = (title: string, note?: string) => (
+    <div className="mb-1.5 rounded-l border-l-4 border-amber-300 bg-slate-950/80 px-3 py-2">
+      <h4 className="font-bold">{title}</h4>
+      {note && <p className="text-xs leading-snug text-slate-400">{note}</p>}
+    </div>
+  );
+  const th = 'bg-white/10 px-2 py-1.5 text-left text-xs font-semibold text-slate-200';
+  const td = 'border-t border-white/10 px-2 py-1.5 tabular-nums';
+  const table = (from: PackPool, odds: Partial<Record<PackRarity, number>>, min?: PackRarity) => (
+    <table className="w-full border border-white/10 text-sm">
+      <thead>
+        <tr>
+          <th className={th}>{t('ระดับ')}</th>
+          <th className={th}>{t('โอกาสต่อใบ')}</th>
+          <th className={th}>{t('จำนวนแบบ (โอกาสต่อแบบ)')}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {realOdds(from, odds, min)
+          .reverse()
+          .map((o) => (
+            <tr key={o.rarity}>
+              <td className={td}>{RARITY_LABEL[o.rarity]}</td>
+              <td className={`${td} font-bold`}>{pct(o.pct)}</td>
+              <td className={`${td} text-slate-300`}>
+                {t('{n} แบบ', { n: from.byRarity[o.rarity].length })} ({pct(o.pct / from.byRarity[o.rarity].length, 3)})
+              </td>
+            </tr>
+          ))}
+      </tbody>
+    </table>
+  );
+  const foils: [string, number][] = [
+    [t('ฟอยรุ้ง'), rates.foilRainbow],
+    [t('ฟอยขาว'), rates.foilWhite],
+    [t('ธรรมดา'), 100 - rates.foilRainbow - rates.foilWhite],
+  ];
+  const k = rates.size;
+  return (
+    <div data-rates className="flex flex-col gap-4">
+      <p className="leading-relaxed text-slate-300">{t('ซองละ {n} ใบ: {k} ใบจากชุดที่เลือก + {k} ใบจากทุกชุด', { n: k * 2, k })}</p>
+      <section>
+        {head(t('ใบจากชุดนี้ ({n} ใบ)', { n: k - 1 }))}
+        {table(pool, rates.base)}
+      </section>
+      <section>
+        {head(t('ใบการันตี Rare ขึ้นไป (1 ใบ)'), t('ได้จากชุดนี้ทุกซอง'))}
+        {table(pool, rates.last, 'R')}
+      </section>
+      <section>
+        {head(t('ใบการันตี เมื่อครบประกัน X-Rare'), t('ถ้าไม่ได้ X-Rare ขึ้นไปเลย {k} ซองติดกัน ใบการันตีของซองที่ {n} จะเป็น X-Rare ขึ้นไปจากชุดนี้', { k: rates.pity - 1, n: rates.pity }))}
+        {table(pool, rates.last, 'X')}
+      </section>
+      <section>
+        {head(t('ใบจากทุกชุด ({n} ใบ)', { n: k }))}
+        {table(all, rates.base)}
+      </section>
+      <section>
+        {head(t('แบบของใบ (ทุกใบ ทุกระดับ)'))}
+        <table className="w-full border border-white/10 text-sm">
+          <thead>
+            <tr>
+              <th className={th}>{t('แบบ')}</th>
+              <th className={th}>{t('โอกาสต่อใบ')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {foils.map(([name, n]) => (
+              <tr key={name}>
+                <td className={td}>{name}</td>
+                <td className={`${td} font-bold`}>{pct(n)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      <ul className="flex flex-col gap-1 text-xs leading-relaxed text-slate-400">
+        <li>* {t('ทุกใบสุ่มระดับแยกกัน ซองเดียวจึงได้ X-Rare ขึ้นไปหลายใบได้')}</li>
+        <li>* {t('ในซองเดียวกันไม่ได้ใบเดิมซ้ำ แต่คนละซองซ้ำได้')}</li>
+        <li>* {t('ประกันนับแยกแต่ละชุด และเริ่มนับใหม่เมื่อได้ X-Rare ขึ้นไปใบไหนก็ได้ในซองของชุดนั้น')}</li>
+        <li>* {t('ตัวเลขปัดเศษ ผลรวมอาจไม่เท่ากับ 100% พอดี')}</li>
+        <li>* {t('Eternal Coin ได้จากการเล่นเท่านั้น ไม่มีการขายด้วยเงินจริง')}</li>
+      </ul>
     </div>
   );
 }
 
 function RatesPanel({ rates, setRates, stats }: { rates: PackRates; setRates: (r: PackRates) => void; stats: Stats }) {
-  const topSum = rates.top.R + rates.top.M + rates.top.X + rates.top.XX || 1;
+  const topSum = rates.last.R + rates.last.M + rates.last.X + rates.last.XX || 1;
   const num = (v: string, min = 0, max = 100) => Math.max(min, Math.min(max, Number(v) || 0));
   return (
     <div className="flex flex-col gap-4 text-xs">
@@ -538,10 +623,11 @@ function RatesPanel({ rates, setRates, stats }: { rates: PackRates; setRates: (r
         <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1.5">
           <span>{t('ใบต่อส่วน (ชุด / ทุกชุด)')}</span>
           <input type="number" className="w-16 rounded bg-slate-800 px-1" value={rates.size} min={1} max={10} onChange={(e) => setRates({ ...rates, size: num(e.target.value, 1, 10) })} />
-          <span>{t('ช่อง U')}</span>
-          <input type="number" className="w-16 rounded bg-slate-800 px-1" value={rates.uncommons} min={0} max={rates.size - 1} onChange={(e) => setRates({ ...rates, uncommons: num(e.target.value, 0, rates.size - 1) })} />
+          {PACK_RARITIES.map((k) => (
+            <RateRow key={k} label={`${t('ใบทั่วไป')} ${k} %`} value={rates.base[k]} onChange={(v) => setRates({ ...rates, base: { ...rates.base, [k]: num(v) } })} />
+          ))}
           {(['R', 'M', 'X', 'XX'] as const).map((k) => (
-            <RateRow key={k} label={`${t('ช่องหายาก')} ${k} %`} value={rates.top[k]} onChange={(v) => setRates({ ...rates, top: { ...rates.top, [k]: num(v) } })} />
+            <RateRow key={`last-${k}`} label={`${t('ใบการันตี')} ${k} %`} value={rates.last[k]} onChange={(v) => setRates({ ...rates, last: { ...rates.last, [k]: num(v) } })} />
           ))}
           <span>{t('ฟอยขาว %')}</span>
           <input type="number" className="w-16 rounded bg-slate-800 px-1" value={rates.foilWhite} step={0.5} onChange={(e) => setRates({ ...rates, foilWhite: num(e.target.value) })} />
@@ -560,7 +646,7 @@ function RatesPanel({ rates, setRates, stats }: { rates: PackRates; setRates: (r
           <thead className="text-slate-400">
             <tr>
               <th className="text-left font-normal">{t('ระดับ')}</th>
-              <th className="text-right font-normal">{t('ช่องหายาก')}</th>
+              <th className="text-right font-normal">{t('ใบการันตี')}</th>
               <th className="text-right font-normal">{t('ตั้งไว้')}</th>
               <th className="text-right font-normal">{t('ทั้งหมด')}</th>
             </tr>
@@ -574,7 +660,7 @@ function RatesPanel({ rates, setRates, stats }: { rates: PackRates; setRates: (r
                   </span>
                 </td>
                 <td className="text-right">{k === 'C' || k === 'U' ? '-' : stats.tops ? `${((stats.top[k] / stats.tops) * 100).toFixed(1)}%` : '-'}</td>
-                <td className="text-right text-slate-400">{k === 'C' || k === 'U' ? '-' : `${((rates.top[k] / topSum) * 100).toFixed(1)}%`}</td>
+                <td className="text-right text-slate-400">{k === 'C' || k === 'U' ? '-' : `${((rates.last[k] / topSum) * 100).toFixed(1)}%`}</td>
                 <td className="text-right">{stats.all[k]}</td>
               </tr>
             ))}

@@ -16,6 +16,7 @@ import { startAnnounce } from './announce/client';
 import { installGfx } from './gfx';
 import { installDragCleanup, installTouchDrag } from './components/DragGhost';
 import { installAccount, useAccount } from './account/account';
+import { installCollection } from './packs/collection';
 import { installFriends } from './online/friends';
 import { SERVER_URL } from './online/server';
 import { checkGameData } from './gameData';
@@ -33,6 +34,7 @@ installGfx();
 installDragCleanup();
 installTouchDrag();
 installAccount();
+installCollection();
 installFriends();
 // แรงก์: ผลที่ค้างรอนับ (ชนะตอนคู่แข่งหลุด/หมดเวลา แล้วปิดหน้าไปก่อนครบเวลารอ) = นับให้ตอนเปิดแอปครั้งถัดไป (ผู้เล่นรายงาน 86.11.3 · เดิมนับเฉพาะตอนเข้าหน้า Ranked)
 {

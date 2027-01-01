@@ -78,7 +78,7 @@ export function HandPeek() {
                 if (touch) setTouchInspected(id);
               }}
             >
-              <CardFace def={def} size="sm" />
+              <CardFace def={def} size="sm" foil={card.foil} />
             </button>
           );
         })}

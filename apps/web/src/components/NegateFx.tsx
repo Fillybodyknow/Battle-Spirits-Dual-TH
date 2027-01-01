@@ -9,7 +9,7 @@
 import { t } from '../i18n';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { effectsNegated } from '@bs/engine';
-import { db, useGame, type Fx, type Rect } from '../store';
+import { db, foilOf, useGame, type Fx, type Rect } from '../store';
 import { flashScale } from '../gfx';
 import { CardFace } from './CardFace';
 
@@ -147,7 +147,7 @@ export function NegateFxView({ fx, onDone }: { fx: Extract<Fx, { kind: 'negate' 
       <div className="pointer-events-none fixed z-[47]" data-negate-fx={fx.cardId} style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}>
         <div ref={cloneRef} className="relative h-full w-full rounded-lg">
           <div ref={faceRef} className="h-full w-full overflow-hidden rounded-lg">
-            <CardFace def={db.get(cardNo)} size={rect.w > 130 ? 'md' : 'sm'} />
+            <CardFace def={db.get(cardNo)} size={rect.w > 130 ? 'md' : 'sm'} foil={foilOf(fx.cardId)} />
           </div>
           <ShockOverlay from={D * SHOCK_FROM} to={D * SHOCK_TO} seed={fx.id} />
           <div

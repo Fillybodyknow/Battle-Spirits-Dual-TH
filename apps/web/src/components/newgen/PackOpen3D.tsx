@@ -1170,6 +1170,7 @@ export function PackOpen3D({ cards, show, cutArt, slideIn, groupLabels, fromLine
           u.uTime.value = t;
           u.uTilt.value.set(tiltX * 0.5 + pack.rotation.y, tiltY * 0.5);
           u.uWhite.value = white;
+          u.uTier.value = tierNow;
           u.uDis.value = tear;
           u.uBreak.value = ot < 0 ? 0 : span(ot, 0, 440);
           u.uOp.value = (ot < 0 ? 1 : packOp) * intro;

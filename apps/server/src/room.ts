@@ -4,10 +4,11 @@
  * เซิร์ฟเวอร์เป็นเจ้าของ state จริง: สับเด็คเอง ตรวจทุก action ด้วย engine แล้วส่งให้แต่ละคนเฉพาะสิ่งที่มองเห็นได้
  * ข้อมูลทั้งหมดอยู่ใน RoomData (JSON ล้วน) → Durable Object เก็บลง storage หลังทุกข้อความ แล้วหลับ/ตื่นได้โดยไม่เสียอะไร
  */
-import { decodeDeck, DEFAULT_DECK_RULES, expandDeck, HIDDEN_SETS, loadAllCards, createCardDatabase, SD01_DECK, SD02_DECK, SD03_DECK, SD04_DECK, validateDeck, type CardDatabase, type DeckEntry } from '@bs/cards';
+import { decodeDeck, DEFAULT_DECK_RULES, expandFoilDeck, splitFoil, HIDDEN_SETS, loadAllCards, createCardDatabase, SD01_DECK, SD02_DECK, SD03_DECK, SD04_DECK, validateDeck, type CardDatabase, type DeckEntry } from '@bs/cards';
 import { actorOf, applyAction, autoAdvance, createGame, knownAfter, opponentOf, redactEvents, redactState, type Action, type GameEvent, type GameState, type PlayerId, type Viewer } from '@bs/engine';
 import { clockMin, CLOCK_GRACE_MS, newTally, tallyClock, type ClockTally } from '../../web/src/online/clock';
-import { keySeat, keySide, TEAM_SEATS, todayMMDD, type ClockConfig, type TableSeat } from '../../web/src/online/transport';
+import { addStats, COLOR_CARDS, MISSION_COLORS, type ActStat, type Stats } from '../../web/src/packs/missions';
+import { keySeat, keySide, seatKey, TEAM_SEATS, todayMMDD, type ClockConfig, type TableSeat } from '../../web/src/online/transport';
 import { ENGINE_VERSION } from './engine-version';
 import type { ClientMsg, RankChange, ReplaySource, RoomInit, RoomStatus, SeatInfo, SeatInit, ServerMsg } from './protocol';
 
@@ -56,6 +57,8 @@ export interface RoomData {
   /** ตั้งแต่เมื่อไรที่เกมรอผู้เล่นคนปัจจุบัน */
   waitSince: number;
   activeAt: Partial<Record<TableSeat, number>>;
+  /** สิ่งที่แต่ละคนทำในรอบนี้ (ภารกิจ) */
+  stats: Partial<Record<TableSeat, Stats>>;
   acted: Partial<Record<TableSeat, true>>;
   rematch: Partial<Record<TableSeat, true>>;
 }
@@ -100,12 +103,13 @@ function cardNos(db: CardDatabase): Set<string> {
   return set;
 }
 
+/** รายการการ์ดทีละใบ (มีป้ายฟอย: อ่านรหัสการ์ดด้วย splitFoil) */
 export function readDeck(db: CardDatabase, token: string, noBanlist: boolean): string[] {
   const entries = Object.hasOwn(STARTERS, token) ? STARTERS[token]! : token.length < 20_000 ? decodeDeck(token)?.entries : null;
   if (!entries) throw new RoomError('BAD_DECK', 'อ่านรหัสเด็คไม่ได้');
   if (entries.some((e) => !cardNos(db).has(e.cardNo))) throw new RoomError('BAD_DECK', 'เด็คมีการ์ดที่ยังไม่เปิดให้เล่น');
   if (!validateDeck([...entries], db, noBanlist ? { ...DEFAULT_DECK_RULES, restricted: {} } : undefined).valid) throw new RoomError('BAD_DECK', 'เด็คไม่ถูกกติกา');
-  return expandDeck([...entries]);
+  return expandFoilDeck(entries);
 }
 
 /** สับด้วยเลขสุ่มของเซิร์ฟเวอร์ก่อนส่งเข้า engine: rng ของ engine มีแค่ 32 บิต ไล่ลองทุกค่าเทียบกับมือตัวเองได้ */
@@ -353,6 +357,7 @@ export class GameRoom {
       return { ok: false, code: 'BAD_ACTION', message: 'ทำ action นี้ไม่ได้' };
     }
     if (d.clockConfig) d.tally = tallyClock(d.tally, d.clockConfig, timed(action, spent), { turn: prev.turn, turnPlayer: prev.turnPlayer }, next.turn);
+    this.count(events, next);
     d.state = next;
     d.actions.push(d.clockConfig ? timed(action, spent) : action);
     d.seq += 1;
@@ -437,6 +442,36 @@ export class GameRoom {
     return this.everyone({ t: 'status', status: 'void' });
   }
 
+  /** นับสิ่งที่เกิดขึ้นเข้าภารกิจของแต่ละคน (Team Battle: ทำลาย / ลดไลฟ์ นับให้ทั้งทีม) */
+  private count(events: GameEvent[], s: GameState): void {
+    // ห้องที่สร้างก่อนมีภารกิจยังไม่มีช่องนี้
+    const stats = (this.data.stats ??= {});
+    const add = (k: TableSeat, stat: ActStat, n = 1) => this.data.seats[k] && addStats((stats[k] ??= {}), { [stat]: n });
+    const by = (cardId: string, stat: ActStat, player = s.cards[cardId]?.owner) => player && add(seatKey(player, s.cards[cardId]?.seat ?? 0), stat);
+    const against = (player: PlayerId, stat: ActStat, n = 1) => this.seatKeys().filter((k) => keySide(k) !== player).forEach((k) => add(k, stat, n));
+    for (const e of events) {
+      if (e.type === 'summoned') by(e.cardId, 'summon', e.player);
+      else if (e.type === 'burstActivated') by(e.cardId, 'burst', e.player);
+      else if (e.type === 'magicUsed') by(e.cardId, 'magic', e.player);
+      else if (e.type === 'nexusDeployed') by(e.cardId, 'nexus', e.player);
+      else if (e.type === 'braved') by(e.cardId, 'brave');
+      else if (e.type === 'lifeLost') against(e.player, 'life', e.amount);
+      else if (e.type === 'destroyed') {
+        const c = s.cards[e.cardId];
+        const type = c && this.deps.db.find(c.realCardNo ?? c.cardNo)?.type;
+        // ทำลายการ์ดของตัวเองไม่นับให้คู่แข่ง
+        if (c && (type === 'spirit' || type === 'ultimate') && (!e.bySource || s.cards[e.bySource]?.owner !== c.owner)) against(c.owner, 'destroy');
+      }
+    }
+  }
+  /** ของคนนี้ในเกมที่จบ + สีของเด็คที่ใช้ */
+  statsOf(k: TableSeat): Stats {
+    const out: Stats = { ...this.data.stats?.[k] };
+    const deck = (this.data.start.decks[k] ?? []).map((no) => this.deps.db.get(splitFoil(no).cardNo).colors as readonly string[]);
+    for (const c of MISSION_COLORS) if (deck.filter((x) => x.includes(c)).length >= COLOR_CARDS) out[`c:${c}`] = 1;
+    return out;
+  }
+
   winner(): PlayerId | null {
     return this.data.state?.winner ?? null;
   }
@@ -449,7 +484,7 @@ export class GameRoom {
 /** แนบเวลาคิดไว้กับ action (นาฬิกา + Replay อ่าน · engine ไม่อ่าน) */
 const timed = (a: Action, ms: number): Action => Object.assign({}, a, { _t: ms });
 
-function blankRound(): Pick<RoomData, 'status' | 'seq' | 'choiceNo' | 'coin' | 'first' | 'start' | 'state' | 'actions' | 'known' | 'tally' | 'waitSince' | 'activeAt' | 'acted' | 'rematch'> {
+function blankRound(): Pick<RoomData, 'status' | 'seq' | 'choiceNo' | 'coin' | 'first' | 'start' | 'state' | 'actions' | 'known' | 'tally' | 'waitSince' | 'activeAt' | 'stats' | 'acted' | 'rematch'> {
   return {
     status: 'choosing',
     seq: 0,
@@ -463,6 +498,7 @@ function blankRound(): Pick<RoomData, 'status' | 'seq' | 'choiceNo' | 'coin' | '
     tally: newTally(),
     waitSince: 0,
     activeAt: {},
+    stats: {},
     acted: {},
     rematch: {},
   };

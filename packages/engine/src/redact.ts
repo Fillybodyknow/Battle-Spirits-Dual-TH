@@ -101,9 +101,11 @@ export function redactState(s: GameState, db: CardDatabase, viewer: Viewer, know
     if (hidden.has(id)) {
       c = { ...card, cardNo: CLONE_CARD_NO };
       delete c.realCardNo;
+      delete c.foil;
     } else if (card.realCardNo && card.owner !== viewer) {
       c = { ...card };
       delete c.realCardNo;
+      delete c.foil;
     }
     cards[id] = c;
   }

@@ -170,6 +170,7 @@ export function DuelSummary({
   win,
   conceded,
   award,
+  coins,
   ranked,
   avatar,
   name,
@@ -182,6 +183,8 @@ export function DuelSummary({
   /** เราเป็นฝ่ายยอมแพ้ (ไม่ได้คะแนน "ดวลจนจบเกม") */
   conceded?: boolean;
   award: ExpAward | null;
+  /** เหรียญที่ได้ (ระบบซอง) */
+  coins?: React.ReactNode;
   ranked: boolean;
   avatar?: string;
   name: string;
@@ -234,6 +237,7 @@ export function DuelSummary({
               {avatar ? <AvatarImg cardNo={avatar} className="h-16 w-16 shrink-0 rotate-0 rounded-xl ring-2 ring-white/30" /> : <div className="h-16 w-16 shrink-0 rounded-xl bg-slate-700" />}
               {award ? <ExpGain award={award} className="min-w-0 flex-1" /> : <span className="text-sm text-slate-400">{t('เกมนี้ไม่ได้รับ EXP')}</span>}
             </div>
+            {coins && <div className="flex justify-end px-2 pb-1">{coins}</div>}
           </Panel>
         </div>
       </div>

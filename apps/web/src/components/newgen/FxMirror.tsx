@@ -13,6 +13,7 @@ import { useEffect, useRef } from "react";
 import type * as THREE_NS from "three";
 import { chainOf, cs } from "./boardSpace";
 import { cardCanvas } from "./cardBitmap";
+import { FOIL_GLSL, foilKind, foilTick, foilUniforms } from "./foilShader";
 import { createStage, keepShader, releaseMaterial, type Stage } from "./Stage";
 
 const VERT = /* glsl */ `
@@ -32,6 +33,7 @@ uniform vec2 uSize;
 uniform float uBright;
 uniform float uOpacity;
 uniform float uEdge;
+${FOIL_GLSL}
 float sdRB(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + r;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
@@ -45,6 +47,7 @@ void main() {
   if (uEdge > 0.5) col = vec3(0.06, 0.07, 0.1);
   else {
     col = uHasTex > 0.5 ? texture2D(uTex, vUv).rgb : vec3(0.06, 0.07, 0.1);
+    col = foilShade(col, vec2(vUv.x, 1.0 - vUv.y), uSize);
     col *= 1.0 - 0.12 * smoothstep(-5.0, 0.0, d);
     col *= uBright;
   }
@@ -382,6 +385,7 @@ export function NewGenFxMirror() {
       (t: number, st: Stage): boolean => {
         const { THREE, scene } = st;
         scan(t, THREE);
+        foilTick();
         for (const m of lv.meshes.values()) m.seen = false;
         let order = 0;
         let any = false;
@@ -414,6 +418,7 @@ export function NewGenFxMirror() {
                   uBright: { value: 1 },
                   uOpacity: { value: 1 },
                   uEdge: { value: edge },
+                  ...foilUniforms(),
                 },
               });
             const fm = mk(0);
@@ -488,6 +493,7 @@ export function NewGenFxMirror() {
             u.uBright!.value = it.bright;
             u.uOpacity!.value = it.op;
           }
+          m.mats[0]!.uniforms.uFoil!.value = foilKind(it.face);
           m.edge.renderOrder = order++;
           m.face.renderOrder = order++;
         }

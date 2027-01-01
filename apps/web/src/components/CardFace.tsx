@@ -1,6 +1,6 @@
 import { t } from '../i18n';
 import { cardName, familyName } from '../i18n/cards';
-import type { CardDef, SymbolColor } from '@bs/cards';
+import type { CardDef, Foil, SymbolColor } from '@bs/cards';
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CARD_THUMB_W, IMG, cardArt, cardThumb, retryImage } from '../assets';
 import { COLOR_BG, COLOR_BORDER, TYPE_LABEL } from '../format';
@@ -33,6 +33,8 @@ interface CardFaceProps {
   payCost?: number;
   /** BS10 Bunshin: การ์ดจริงที่คว่ำอยู่ (เฉพาะฝั่งที่มองเห็น) = หน้าการ์ดจางสลับกับหลังการ์ด แบบเบิร์สที่เซ็ท */
   real?: CardDef;
+  /** ใบนี้เป็นฟอย (CardInstance.foil) */
+  foil?: Foil | undefined;
 }
 
 /**
@@ -62,11 +64,13 @@ function ArtImg({ def, art }: { def: CardDef; art: string }) {
   return <img ref={ref} data-ng-img src={full ? art : thumb} alt={cardName(def)} draggable={false} decoding="async" onError={retryImage} className="h-full w-full object-cover" />;
 }
 
-function CardArt({ def, art, level, payCost }: { def: CardDef; art: string; level?: number; payCost?: number }) {
+function CardArt({ def, art, level, payCost, foil, still }: { def: CardDef; art: string; level?: number; payCost?: number; foil?: Foil | undefined; /** ใบจิ๋ว (Log / รายการ): ฟอยไม่เคลื่อนไหว */ still?: boolean }) {
   const reduced = payCost !== undefined && payCost < def.cost;
   return (
-    <div data-ng-face className="relative h-full w-full overflow-hidden rounded-lg bg-black shadow-md">
+    <div data-ng-face data-ng-foil={foil} className="relative h-full w-full overflow-hidden rounded-lg bg-black shadow-md">
       <ArtImg def={def} art={art} />
+      {/* NewGen วาดฟอยในฉากแทน (newgen/foilShader.ts) ชั้นนี้ถูกซ่อน */}
+      {foil && <div className={`gfoil gfoil-${foil}${still ? ' gfoil-still' : ''}`} />}
       {reduced && (
         <span
           className="absolute top-0.5 left-0.5 flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-full bg-emerald-400 px-1 text-sm font-black text-slate-900 shadow"
@@ -115,14 +119,14 @@ export function PeekBack() {
 }
 
 /** หน้าการ์ด: ใช้ภาพการ์ดถ้ามี (assets/images/cards) ไม่งั้นแสดงแบบข้อความ */
-function CardFaceImpl({ def, level, size = 'md', payCost, real }: CardFaceProps) {
+function CardFaceImpl({ def, level, size = 'md', payCost, real, foil }: CardFaceProps) {
   // BS10 Bunshin: สปิริตร่างแยก = การ์ดคว่ำ + ป้าย "ร่างแยก"
   if (def.cardNo === 'SMP-BUNSHIN') {
     return (
       <div className="relative h-full w-full">
         {real ? (
           <>
-            <CardFace def={real} size={size} />
+            <CardFace def={real} size={size} foil={foil} />
             <PeekBack />
           </>
         ) : (
@@ -135,7 +139,7 @@ function CardFaceImpl({ def, level, size = 'md', payCost, real }: CardFaceProps)
     );
   }
   const art = cardArt(def.cardNo);
-  if (art) return <CardArt def={def} art={art} level={level} payCost={payCost} />;
+  if (art) return <CardArt def={def} art={art} level={level} payCost={payCost} foil={foil} still={size === 'xs'} />;
   if (size === 'xs') return <CardChip def={def} />;
   const main = def.colors[0] ?? 'white';
   const sm = size === 'sm';

@@ -1,4 +1,4 @@
-import type { BurstEvent, CardFilter, Condition, Step } from '@bs/cards';
+import type { BurstEvent, CardFilter, Condition, Foil, Step } from '@bs/cards';
 
 export type PlayerId = 'p1' | 'p2';
 export const PLAYERS: readonly PlayerId[] = ['p1', 'p2'];
@@ -55,6 +55,8 @@ export interface CardInstance {
   id: string;
   cardNo: string;
   owner: PlayerId;
+  /** ใบนี้เป็นฟอย (หน้าตาอย่างเดียว ไม่มีผลกับกติกา) · ติดกับการ์ดจริง: สลับ cardNo ระหว่างใบต้องสลับด้วย (swapFoil) · ผู้ที่ไม่เห็นหน้าการ์ดต้องไม่ได้ค่านี้ (redact.ts) */
+  foil?: Foil;
   /** BS30 Advent: การ์ดต้นทาง (煌臨元) ที่อยู่ใต้การ์ดนี้ (เก่าสุดก่อน) · ออกจากสนาม = ไปที่เดียวกัน */
   advented?: string[];
   /**

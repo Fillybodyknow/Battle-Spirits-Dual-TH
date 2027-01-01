@@ -233,7 +233,7 @@ export function AdventFx({ fx, onDone }: { fx: Extract<Fx, { kind: 'advent' }>; 
       {/* การ์ดเดิม (ร่างต้น) ค้างที่ช่องเป้า จนการ์ดใหม่วางลง · กลายเป็นแผ่นแสงขาวทอง */}
       <div style={seen(0, { transformOrigin: '50% 100%', ...LAYER, animation: `adv-a-lift ${A}ms ease-in ${D}ms both` })}>
         <div className="relative" style={{ position: 'absolute', left: (seenW - geo.w) / 2, top: (seenH - geo.h) / 2, width: geo.w, height: geo.h, transform: fieldRot }}>
-          <CardFace def={db.get(fx.oldCardNo)} size="sm" />
+          <CardFace def={db.get(fx.oldCardNo)} size="sm" foil={fx.oldFoil} />
           <div className="absolute inset-0 rounded-lg" style={{ background: 'radial-gradient(circle at 50% 45%, #fff 0, #fffbeb 55%, rgba(253,224,71,0.9) 100%)', boxShadow: `0 0 0 2px #fff, 0 0 26px 10px ${gold}`, opacity: 0, animation: `adv-a-glow ${A}ms ease-out ${D}ms both` }} />
         </div>
       </div>
@@ -303,7 +303,7 @@ export function AdventFx({ fx, onDone }: { fx: Extract<Fx, { kind: 'advent' }>; 
       <div ref={cardRef} className="absolute" style={{ left: mx - BW / 2, top: my - BH / 2, width: BW, height: BH, ...LAYER, opacity: fx.cut ? 0 : 1 }}>
         <div className="h-full w-full" style={fx.cut ? undefined : { animation: `adv-b-float ${M}ms ease-in-out ${tB}ms both` }}>
         <div className="relative h-full w-full rounded-xl" style={{ ...(fx.cut ? {} : { opacity: 0, animation: `adv-b-card ${M}ms ease-out ${tB}ms both` }), boxShadow: x ? '0 0 0 2px rgba(255,255,255,0.8), 0 0 30px 8px rgba(167,139,250,0.6), 0 18px 40px rgba(0,0,0,0.55)' : '0 0 0 2px rgba(255,251,235,0.75), 0 0 26px 6px rgba(253,224,71,0.5), 0 18px 40px rgba(0,0,0,0.55)' }}>
-          <CardFace def={def} size="md" />
+          <CardFace def={def} size="md" foil={fx.foil} />
           {/* ตอนตัดมา: ขาวจ้าแล้วสีค่อยกลับ */}
           {!fx.cut && <div className="absolute inset-0 rounded-xl bg-white" style={{ opacity: 0, animation: `adv-b-white ${M}ms ease-out ${tB}ms both` }} />}
           {/* ตอนวางลง: วาบขาว */}
@@ -432,14 +432,14 @@ export function AdventDetachFx({ fx, onDone }: { fx: Extract<Fx, { kind: 'advDet
       {/* การ์ดต้นทาง: เลื่อนออกจากใต้การ์ด → บินลงแทรช */}
       <div ref={srcRef} style={{ ...box, ...LAYER, opacity: 0 }}>
         <div className="relative h-full w-full rounded-lg" style={{ transform: upside ? 'rotate(180deg)' : undefined, boxShadow: '0 6px 16px rgba(0,0,0,0.55)' }}>
-          <CardFace def={db.get(fx.sourceNo)} size="sm" />
+          <CardFace def={db.get(fx.sourceNo)} size="sm" foil={fx.sourceFoil} />
           <div className="absolute -inset-[3px] rounded-lg border-[3px] border-cyan-200" style={{ boxShadow: '0 0 16px 4px rgba(34,211,238,0.85)', opacity: 0, animation: `adv-d-srcglow ${T}ms ease-out ${D}ms both` }} />
         </div>
       </div>
       {/* การ์ดบนสนาม (ทับการ์ดต้นทางช่วงที่ยังอยู่ข้างใต้) · วาบตอนเอฟเฟกต์ทำงาน */}
       <div style={{ ...box, animation: `adv-d-host ${T}ms linear ${D}ms both` }}>
         <div className="relative h-full w-full" style={{ transform: fieldRot }}>
-          <CardFace def={db.get(fx.hostNo)} size="sm" />
+          <CardFace def={db.get(fx.hostNo)} size="sm" foil={fx.hostFoil} />
           <div className="absolute inset-0 rounded-lg" style={{ background: 'radial-gradient(circle, #fff 0, rgba(255,251,235,0.9) 60%, rgba(253,224,71,0.8))', opacity: 0, animation: `adv-d-hostflash ${T}ms ease-out ${D}ms both` }} />
         </div>
       </div>

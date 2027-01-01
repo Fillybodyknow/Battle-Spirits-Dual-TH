@@ -314,7 +314,7 @@ export function DragGhost() {
         filter: 'drop-shadow(0 18px 22px rgba(0,0,0,0.6)) drop-shadow(0 0 12px rgba(250,204,21,0.45))',
       }}
     >
-      {faceDown ? <CardBack /> : <CardFace def={db.get(card.cardNo)} />}
+      {faceDown ? <CardBack /> : <CardFace def={db.get(card.cardNo)} foil={card.foil} />}
     </div>
   );
 }

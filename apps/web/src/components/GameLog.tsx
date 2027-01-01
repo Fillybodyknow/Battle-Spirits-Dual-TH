@@ -385,7 +385,7 @@ function Thumb({ cardId, lines = [], big }: { cardId: string | null; lines?: num
         if (s.pinned !== cardId || !lines.length) useGame.setState({ inspectLines: s.pinned && s.inspectLines?.cardId === s.pinned ? s.inspectLines : null });
       }}
     >
-      <CardFace def={def} size="xs" />
+      <CardFace def={def} size="xs" foil={card.foil} />
     </button>
   );
 }

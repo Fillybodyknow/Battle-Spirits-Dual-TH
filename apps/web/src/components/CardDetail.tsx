@@ -1,7 +1,7 @@
 import { t } from '../i18n';
 import { useState } from 'react';
 import { CardSheet } from './CardSheet';
-import { BAN_LABEL, BANLIST, deckName, rarityOf, type CardDef, type TextEffect } from '@bs/cards';
+import { BAN_LABEL, BANLIST, deckName, rarityOf, type CardDef, type Foil, type TextEffect } from '@bs/cards';
 import { COLOR_LABEL, RARITY_BADGE, TYPE_LABEL } from '../format';
 import { db } from '../store';
 import { CardArt } from '../screens/shared';
@@ -9,7 +9,7 @@ import { timingSplit, TimingChips, ultOf, UltBadge, sameHeadAsPrev, AbilityText,
 import { cardName, familyName } from '../i18n/cards';
 
 /** แผงรายละเอียดการ์ด (ภาพ, ระดับ, ประเภท/สี/คอสต์, เลเวล, เอฟเฟกต์) ใช้ในหน้าดูเด็คและหน้าจัดเด็ค */
-export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string; className?: string }) {
+export function CardDetail({ cardNo, foil, className = 'w-[360px]' }: { cardNo: string; foil?: Foil | null; className?: string }) {
   const def = db.get(cardNo);
   const focus = cardNo;
   const [zoom, setZoom] = useState(false);
@@ -22,13 +22,13 @@ export function CardDetail({ cardNo, className = 'w-[360px]' }: { cardNo: string
         title={t('แตะเพื่อดูการ์ดเต็มใบ')}
         className="group relative mx-auto block cursor-zoom-in rounded-xl focus-visible:outline-2 focus-visible:outline-cyan-300"
       >
-        <CardArt cardNo={focus} className="w-60 shadow-2xl" />
+        <CardArt cardNo={focus} foil={foil} className="aspect-[63/88] w-60 shadow-2xl" />
         <span className="pointer-events-none absolute right-1.5 bottom-1.5 rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-bold text-white opacity-80 ring-1 ring-white/30 transition-opacity group-hover:opacity-100">
           {t('ขยาย')}
         </span>
       </button>
       {/* หน้าขยายการ์ด: ภาพใหญ่ + ข้อมูลแบบตาราง (CardSheet · แทนภาพเต็มใบอย่างเดียว) */}
-      {zoom && <CardSheet def={def} onClose={() => setZoom(false)} />}
+      {zoom && <CardSheet def={def} foil={foil} onClose={() => setZoom(false)} />}
       <div>
         <div className="text-xl font-black text-white">{cardName(def)}</div>
         {(() => {

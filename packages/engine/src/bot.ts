@@ -117,6 +117,7 @@ export function botView(s: GameState, me: PlayerId): GameState {
     if (!c) return;
     c.cardNo = CLONE_CARD_NO;
     delete c.realCardNo;
+    delete c.foil;
   };
   const o = v.players[opp(me)];
   o.hand.forEach(blank);
@@ -129,7 +130,12 @@ export function botView(s: GameState, me: PlayerId): GameState {
   }
   for (const p of ['p1', 'p2'] as const) v.players[p].partner?.deck.forEach(blank);
   // สปิริตร่างแยกของคู่แข่ง: ไม่รู้การ์ดจริง
-  for (const id of o.field) delete v.cards[id]!.realCardNo;
+  for (const id of o.field) {
+    const c = v.cards[id]!;
+    if (!c.realCardNo) continue;
+    delete c.realCardNo;
+    delete c.foil;
+  }
   return v;
 }
 

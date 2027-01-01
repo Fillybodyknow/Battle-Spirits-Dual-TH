@@ -534,7 +534,7 @@ function PlayDialogInner({ cardId, kind, timing, braveOnto }: { cardId: string; 
       <div ref={panelRef} data-tutorial="play-panel" className="hud-panel pointer-events-auto absolute flex gap-3 rounded-xl p-3" style={{ ...style, width: panelW }}>
         <div className="flex w-24 shrink-0 flex-col gap-1">
           <div className="h-34 w-24" data-hover={cardId} onMouseEnter={() => hover(cardId)} onMouseLeave={() => hover(null)}>
-            <CardFace def={def} level={level} />
+            <CardFace def={def} level={level} foil={card.foil} />
           </div>
           {after && manual && <div className="text-center text-xs font-black text-emerald-300">→ {after}</div>}
         </div>

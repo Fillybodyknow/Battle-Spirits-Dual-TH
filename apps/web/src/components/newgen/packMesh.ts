@@ -2,6 +2,7 @@
  * ซองฟอยล์ + ค่าที่ฉากทดลองเปิดซองใช้ร่วมกัน (PackLineup3D = เลือกซอง · PackOpen3D = เปิดซองทีละซอง · ห้อง/วงเวท/คอร์ = packAltar.ts)
  * - ซองออกแบบเอง (ไม่ใช้ภาพซองจริง): ไล่สีตามชุด + ลายฟอยล์ + หยักซีล + หน้าต่างภาพการ์ดเด่น + ตัวหนังสือ
  *   uDis = รอยต่อหกเหลี่ยมเรือง (ลาก/แตะปลดผนึก) · uBreak = ซองแตกเป็นช่อง · uLeak = แสงรุ้งลอดขอบซีล (มี X ขึ้นไป)
+ *   uTier = ฟอยล์ของทั้งซองตามระดับที่เผยแล้ว 0 ธรรมดา · 1 ทอง · 2 โฮโลแกรมรุ้ง (เจ้าของโปรเจกต์ 2027-01-01: แค่คอร์เหนือซองไม่เด่นพอ)
  */
 import type * as THREE_NS from 'three';
 
@@ -67,6 +68,7 @@ uniform float uLeak;
 uniform float uWhite;
 uniform float uBreak;
 uniform float uRefl;
+uniform float uTier;
 varying vec2 vUv;
 ${GLSL_UTIL}
 ${HEX}
@@ -77,6 +79,19 @@ void main() {
   if (p.y > 0.992 - teeth || p.y < 0.008 + teeth) discard;
   float seal = step(0.955, p.y) + step(p.y, 0.045);
   vec3 base = mix(uCol2, uCol, smoothstep(0.0, 1.0, p.y));
+  // เนื้อฟอยล์ตามระดับ: ทอง = โลหะทองไล่แสง · รุ้ง = โฮโลแกรมทั้งใบ (เหลี่ยมหกเหลี่ยมเหลื่อมสี)
+  float gold = clamp(uTier, 0.0, 1.0) * (1.0 - clamp(uTier - 1.0, 0.0, 1.0));
+  float holo = clamp(uTier - 1.0, 0.0, 1.0);
+  float facet = 0.0;
+  if (uTier > 0.0) {
+    vec4 fx = hexGrid((p - 0.5) * vec2(${PW.toFixed(3)}, ${PH.toFixed(3)}) * 9.0);
+    facet = hash(fx.zw);
+    float sh = 0.5 + 0.5 * sin((p.x * 0.8 + p.y * 1.3) * 5.0 + uTilt.x * 3.0 + facet * 0.8);
+    base = mix(base, mix(vec3(0.5, 0.25, 0.02), vec3(1.0, 0.76, 0.24), sh), gold * 0.92);
+    base = mix(base, rainbow(p.x * 0.55 + p.y * 0.75 + facet * 0.16 + uTilt.x * 0.4 - uTime * 0.00012) * 0.8 + 0.06, holo * 0.92);
+    // ใต้ตัวหนังสือบน/ล่าง = เข้มลง ให้อ่านออกบนพื้นทอง/รุ้ง
+    base *= 1.0 - 0.55 * smoothstep(0.3, 0.16, p.y) - 0.3 * smoothstep(0.76, 0.84, p.y);
+  }
   float k = (p.x * 0.9 + p.y * 0.5) * 3.0 + uTilt.x * 2.2 + uTilt.y * 1.4 + uTime * 0.00015;
   float streak = pow(0.5 + 0.5 * sin(k * 6.2832), 6.0);
   vec3 foil = mix(vec3(1.0), rainbow(k * 0.5), 0.35 + 0.4 * uAll);
@@ -92,9 +107,16 @@ void main() {
     c = mix(c * 0.35, art, uArtHas) + foil * streak * 0.12;
   }
   float frame = 1.0 - smoothstep(0.0, 0.008, abs(wd + 0.004));
-  c = mix(c, vec3(1.0, 0.84, 0.45) * (0.8 + 0.4 * streak), frame);
+  c = mix(c, mix(vec3(1.0, 0.84, 0.45), vec3(1.0), holo) * (0.8 + 0.4 * streak), frame);
   c *= 1.0 - seal * 0.25 * (0.5 + 0.5 * sin(p.y * 900.0));
   c += seal * foil * 0.12;
+  if (uTier > 0.0) {
+    // แสงกวาดเฉียงผ่านทั้งซองเป็นจังหวะ + เกล็ดวิบวับ
+    float sw = fract(uTime * 0.00042) * 2.6 - 0.8;
+    float band = exp(-pow((p.x * 0.7 + p.y - sw) * 9.0, 2.0));
+    float glint = pow(0.5 + 0.5 * sin(uTime * 0.004 + facet * 60.0), 24.0);
+    c += mix(vec3(1.0, 0.88, 0.55), vec3(1.0), holo) * (band * 0.6 + glint * 0.35 * (wd < 0.0 ? 0.25 : 1.0));
+  }
   vec4 lg = texture2D(uLogo, p);
   c = mix(c, lg.rgb, lg.a);
   // ปลดผนึก: รอยต่อหกเหลี่ยมเรืองจากกลางซองออกไป (uDis) แล้วซองแตกเป็นช่อง ๆ (uBreak)
@@ -182,6 +204,8 @@ export type PackUniforms = {
   /** ซองแตกเป็นช่องหกเหลี่ยม 0..1 */
   uBreak: { value: number };
   uRefl: { value: number };
+  /** ฟอยล์ตามระดับ 0 ธรรมดา · 1 ทอง · 2 รุ้ง */
+  uTier: { value: number };
 };
 
 export type PackMesh = {
@@ -219,6 +243,7 @@ export function makePack(THREE: typeof THREE_NS, o: { set: string; count: number
     uWhite: { value: 0 },
     uBreak: { value: 0 },
     uRefl: { value: refl },
+    uTier: { value: 0 },
   });
   const mkPart = (u: PackUniforms, y0: number, y1: number) => {
     const h = PH * (y1 - y0);
@@ -266,6 +291,7 @@ export function makePack(THREE: typeof THREE_NS, o: { set: string; count: number
         u.uOp.value = src.uOp.value;
         u.uLeak.value = src.uLeak.value * 0.5;
         u.uWhite.value = src.uWhite.value;
+        u.uTier.value = src.uTier.value;
       });
     },
   };

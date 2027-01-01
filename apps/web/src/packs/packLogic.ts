@@ -4,10 +4,10 @@
  *   เฉพาะกล่องบูสเตอร์ BS / คอลเลกชัน BSC ที่มีการ์ดในเกมตั้งแต่ MIN_BOX_CARDS ใบ · Starter Deck (SD) / โปรโม (P, PX, CP, LM, PB) ไม่อยู่ในซอง
  * ฟังก์ชันล้วน: ไม่แตะ engine / บัญชี / เด็ค · สุ่มด้วยตัวสุ่มที่ส่งเข้ามา (หน้าเว็บใช้ crypto · เทสต์ใช้ seed)
  *
- * ซองจริงในหน้าทดลอง = `openMixedPack` (เจ้าของโปรเจกต์ 2026-12-19): 8 ใบ = 4 ใบจากชุดที่เลือก + 4 ใบจากทุกชุดรวมกัน (เดิม 10 ใบ · เจ้าของโปรเจกต์เปลี่ยนเป็น 8) (แต่ละส่วนใช้โครงด้านล่าง)
- * ส่วนละ `size` ใบ: ช่อง C × commons → ช่อง U × uncommons → ช่องหายาก 1 ใบ (R / M / X / XX ตาม `top`)
+ * ซองจริงในหน้าทดลอง = `openMixedPack` (เจ้าของโปรเจกต์ 2026-12-19): 10 ใบ = 5 ใบจากชุดที่เลือก + 5 ใบจากทุกชุดรวมกัน (เคยเป็น 8 · เจ้าของโปรเจกต์เปลี่ยนเป็น 10 เมื่อ 2027-01-01) (แต่ละส่วนใช้โครงด้านล่าง)
+ * อัตราออก (เจ้าของโปรเจกต์ส่งภาพอ้างอิง 2027-01-01): ทุกใบสุ่มระดับเองทีละใบตาม `base` · ใบสุดท้ายของส่วน Box = ใบการันตี Rare ขึ้นไป ตาม `last`
  * ชุดที่ไม่มีระดับนั้น = เลื่อนไประดับใกล้สุดที่มี (ต่ำกว่าก่อน แล้วสูงกว่า) · ในซองเดียวไม่ซ้ำใบ (ถ้าใบพอ)
- * ประกัน: ไม่ได้ X ขึ้นไปติดกัน `pity - 1` ซอง → ซองที่ `pity` ช่องหายากได้ X ขึ้นไปแน่ (นับแยกต่อชุด)
+ * ประกัน: ไม่ได้ X ขึ้นไปติดกัน `pity - 1` ซอง → ใบการันตีของซองที่ `pity` เป็น X ขึ้นไปแน่ (นับแยกต่อชุด)
  */
 import { rarityOf } from '@bs/cards';
 
@@ -17,12 +17,12 @@ export type TopRarity = 'R' | 'M' | 'X' | 'XX';
 export type Foil = 'white' | 'rainbow';
 
 export type PackRates = {
-  /** จำนวนใบต่อซอง */
+  /** จำนวนใบต่อส่วน (Box / ทุกชุด) */
   size: number;
-  /** จำนวนช่อง U (ที่เหลือ = C · ช่องหายาก 1 ใบเสมอ) */
-  uncommons: number;
-  /** อัตราช่องหายาก (เปอร์เซ็นต์ · รวมไม่ต้องเท่า 100 = ปรับสัดส่วนให้เอง) */
-  top: Record<TopRarity, number>;
+  /** อัตราของใบทั่วไปทุกใบ (เปอร์เซ็นต์ · รวมไม่ต้องเท่า 100 = ปรับสัดส่วนให้เอง) */
+  base: Record<PackRarity, number>;
+  /** อัตราของใบการันตี Rare ขึ้นไป (ซองละ 1 ใบ จาก Box ที่เลือก) */
+  last: Record<TopRarity, number>;
   /** โอกาสเป็นฟอยต่อใบ (เปอร์เซ็นต์) */
   foilWhite: number;
   foilRainbow: number;
@@ -31,9 +31,9 @@ export type PackRates = {
 };
 
 export const DEFAULT_RATES: PackRates = {
-  size: 4,
-  uncommons: 1,
-  top: { R: 70, M: 20, X: 9, XX: 1 },
+  size: 5,
+  base: { C: 61.6, U: 22.6, R: 9.25, M: 3.75, X: 2.55, XX: 0.25 },
+  last: { R: 81.5, M: 14.25, X: 3.9, XX: 0.35 },
   foilWhite: 8,
   foilRainbow: 2,
   pity: 10,
@@ -52,8 +52,10 @@ export type PulledCard = {
   cardNo: string;
   rarity: PackRarity;
   foil?: Foil;
-  /** ช่องที่ได้ (top = ช่องหายาก) */
-  slot: 'C' | 'U' | 'top';
+  /** top = ใบการันตี Rare ขึ้นไป */
+  slot: 'base' | 'top';
+  /** ใบการันตีที่เป็น X ขึ้นไปเพราะประกันครบ */
+  pity?: true;
 };
 
 /** ชุดรวมทุกชุด */
@@ -123,16 +125,26 @@ function nearest(p: PackPool, want: PackRarity, min: PackRarity = 'C'): PackRari
   return null;
 }
 
-export function rollTop(top: Record<TopRarity, number>, rand: () => number, minX = false): TopRarity {
-  const keys: TopRarity[] = minX ? ['X', 'XX'] : ['R', 'M', 'X', 'XX'];
-  const sum = keys.reduce((s, k) => s + Math.max(0, top[k] || 0), 0);
-  if (sum <= 0) return minX ? 'X' : 'R';
-  let x = rand() * sum;
-  for (const k of keys) {
-    x -= Math.max(0, top[k] || 0);
-    if (x < 0) return k;
+/**
+ * อัตราจริงของกองนี้ (รวมเป็น 100 · ระดับที่ไม่มีถูกย้ายไประดับใกล้สุดแล้ว) · min = ระดับต่ำสุดที่การันตี
+ * ใช้ทั้งตอนสุ่มและตอนแสดงหน้าอัตราออก = ตัวเลขที่ผู้เล่นเห็นตรงกับที่สุ่มเสมอ
+ */
+export function realOdds(pool: PackPool, odds: Partial<Record<PackRarity, number>>, min: PackRarity = 'C'): { rarity: PackRarity; pct: number }[] {
+  const from = PACK_RARITIES.slice(PACK_RARITIES.indexOf(min));
+  const sum = from.reduce((n, k) => n + Math.max(0, odds[k] || 0), 0);
+  const out = new Map<PackRarity, number>();
+  for (const k of from) {
+    const pct = sum > 0 ? (Math.max(0, odds[k] || 0) / sum) * 100 : k === min ? 100 : 0;
+    const r = pct > 0 ? (nearest(pool, k, min) ?? nearest(pool, k)) : null;
+    if (r) out.set(r, (out.get(r) ?? 0) + pct);
   }
-  return keys[keys.length - 1]!;
+  return PACK_RARITIES.filter((r) => out.has(r)).map((rarity) => ({ rarity, pct: out.get(rarity)! }));
+}
+
+function rollOdds(odds: { rarity: PackRarity; pct: number }[], rand: () => number): PackRarity | null {
+  let x = rand() * 100;
+  for (const o of odds) if ((x -= o.pct) < 0) return o.rarity;
+  return odds.at(-1)?.rarity ?? null;
 }
 
 function pickFrom(list: readonly string[], used: Set<string>, rand: () => number): string {
@@ -141,7 +153,7 @@ function pickFrom(list: readonly string[], used: Set<string>, rand: () => number
   return from[Math.floor(rand() * from.length)]!;
 }
 
-function rollFoil(rates: PackRates, rand: () => number): Foil | undefined {
+export function rollFoil(rates: PackRates, rand: () => number): Foil | undefined {
   const x = rand() * 100;
   if (x < rates.foilRainbow) return 'rainbow';
   if (x < rates.foilRainbow + rates.foilWhite) return 'white';
@@ -150,47 +162,45 @@ function rollFoil(rates: PackRates, rand: () => number): Foil | undefined {
 
 export type PityState = Record<string, number>;
 
-/**
- * เปิด 1 ซอง · pity = จำนวนซองที่ไม่ได้ X ขึ้นไปติดกันต่อชุด (แก้ค่าใน object ที่ส่งมา)
- * คืนการ์ดเรียง: C → U → ช่องหายาก (หงายใบหายากสุดท้าย)
- */
-export function openPack(pool: PackPool, rates: PackRates, rand: () => number, pity: PityState = {}, exclude?: ReadonlySet<string>): PulledCard[] {
+export const isTopX = (r: PackRarity): boolean => r === 'X' || r === 'XX';
+
+/** สุ่ม size ใบจากกองเดียว · sure = ใบสุดท้ายการันตี (R = Rare ขึ้นไป · X = ประกันครบ) */
+export function openPack(pool: PackPool, rates: PackRates, rand: () => number, sure?: 'R' | 'X', exclude?: ReadonlySet<string>): PulledCard[] {
   const size = Math.max(1, Math.floor(rates.size));
-  const unc = Math.max(0, Math.min(size - 1, Math.floor(rates.uncommons)));
-  const com = size - 1 - unc;
   const used = new Set<string>(exclude);
+  const base = realOdds(pool, rates.base);
+  const last = sure && realOdds(pool, rates.last, sure);
   const out: PulledCard[] = [];
-  const pull = (want: PackRarity, slot: PulledCard['slot'], min?: PackRarity) => {
-    const r = nearest(pool, want, min) ?? nearest(pool, want);
-    if (!r) return;
-    const cardNo = pickFrom(pool.byRarity[r], used, rand);
+  for (let i = 0; i < size; i++) {
+    const top = last && i === size - 1;
+    const rarity = rollOdds(top ? last : base, rand);
+    if (!rarity) break;
+    const cardNo = pickFrom(pool.byRarity[rarity], used, rand);
     used.add(cardNo);
     const foil = rollFoil(rates, rand);
-    out.push({ cardNo, rarity: r, slot, ...(foil ? { foil } : {}) });
-  };
-  for (let i = 0; i < com; i++) pull('C', 'C');
-  for (let i = 0; i < unc; i++) pull('U', 'U');
-  const miss = pity[pool.set] ?? 0;
-  const hasX = pool.byRarity.X.length + pool.byRarity.XX.length > 0;
-  const forced = rates.pity > 0 && hasX && miss + 1 >= rates.pity;
-  const top = rollTop(rates.top, rand, forced);
-  pull(top, 'top', forced ? 'X' : 'R');
-  const gotX = out.some((c) => c.rarity === 'X' || c.rarity === 'XX');
-  pity[pool.set] = gotX ? 0 : miss + 1;
+    out.push({ cardNo, rarity, slot: top ? 'top' : 'base', ...(foil ? { foil } : {}) });
+  }
   return out;
 }
 
 export type MixedCard = PulledCard & { src: 'set' | 'all' };
 
 /**
- * ซอง 8 ใบ (ส่วนละ size): ส่วนแรกจากชุดที่เลือก (ประกันนับที่ส่วนนี้) + ส่วนหลังจากทุกชุดรวมกัน (ไม่ซ้ำใบกับส่วนแรก)
- * ส่วนหลังได้ X ขึ้นไป = นับประกันของชุดนี้ใหม่ด้วย
+ * ซอง 10 ใบ (ส่วนละ size): ส่วนแรกจากชุดที่เลือก (มีใบการันตี) + ส่วนหลังจากทุกชุดรวมกัน (ไม่ซ้ำใบกับส่วนแรก)
+ * pity = จำนวนซองที่ไม่ได้ X ขึ้นไปติดกันต่อชุด (แก้ค่าใน object ที่ส่งมา) · ได้ X ขึ้นไปใบไหนในซองก็นับใหม่
+ * แต่ละส่วนเรียงระดับต่ำ → สูง (หงายใบหายากสุดท้าย)
  */
 export function openMixedPack(pool: PackPool, all: PackPool, rates: PackRates, rand: () => number, pity: PityState = {}): MixedCard[] {
-  const a: MixedCard[] = openPack(pool, rates, rand, pity).map((c) => ({ ...c, src: 'set' }));
-  const b: MixedCard[] = openPack(all, rates, rand, {}, new Set(a.map((c) => c.cardNo))).map((c) => ({ ...c, src: 'all' }));
-  if (b.some((c) => c.rarity === 'X' || c.rarity === 'XX')) pity[pool.set] = 0;
-  return [...a, ...b];
+  const miss = pity[pool.set] ?? 0;
+  const hasX = pool.byRarity.X.length + pool.byRarity.XX.length > 0;
+  const due = hasX && rates.pity > 0 && miss + 1 >= rates.pity;
+  const up = (a: PulledCard, b: PulledCard) => rarityRank(a.rarity) - rarityRank(b.rarity);
+  const a = openPack(pool, rates, rand, due ? 'X' : 'R')
+    .map((c): PulledCard => (due && c.slot === 'top' ? { ...c, pity: true } : c))
+    .sort(up);
+  const b = openPack(all, rates, rand, undefined, new Set(a.map((c) => c.cardNo))).sort(up);
+  pity[pool.set] = [...a, ...b].some((c) => isTopX(c.rarity)) ? 0 : miss + 1;
+  return [...a.map((c): MixedCard => ({ ...c, src: 'set' })), ...b.map((c): MixedCard => ({ ...c, src: 'all' }))];
 }
 
 /** ตัวสุ่มจาก crypto (หน้าเว็บ) */
@@ -203,16 +213,11 @@ export function cryptoRand(): number {
 /** อันดับระดับ (ใช้เรียงสรุป: หายากก่อน) */
 export const rarityRank = (r: PackRarity): number => PACK_RARITIES.indexOf(r);
 
-/** เปิดหน้าทดลองเปิดซองได้ไหม: dev server หรือ URL มี ?packs */
-export function packLabEnabled(): boolean {
-  if (import.meta.env?.DEV) return true;
-  return typeof location !== 'undefined' && new URLSearchParams(location.search).has('packs');
-}
-
 /**
  * บทลุ้นของซอง (เจ้าของโปรเจกต์ 2026-12-20 · ภาพอ้างอิงใช้แค่จังหวะ): สุ่มตอนซื้อ ใช้ร่วมกันทั้งฉากเรียงซองและฉากเปิดซอง
  * ระดับ: 0 ธรรมดา · 1 ทอง (มี M) · 2 รุ้ง (มี X ขึ้นไป)
  * สีที่ใบ้ไม่เกินระดับจริงเสมอ (ไม่หลอกให้หวังแล้วผิดหวัง) แต่ซองดีอาจซ่อนระดับไว้แล้วค่อยเผยกลางเวที
+ * sure = ซองที่ประกันครบ: เห็นระดับจริงตั้งแต่แรก ไม่ซ่อน (เจ้าของโปรเจกต์ 2027-01-01)
  */
 export type PackTier = 0 | 1 | 2;
 export type PackShow = {
@@ -226,11 +231,11 @@ export type PackShow = {
   /** ฉากแทรกภาพการ์ดเด่นของชุด (เฉพาะซองที่มี X ขึ้นไป) */
   cutin: boolean;
 };
-export function planPackShow(best: PackRarity, rand: () => number): PackShow {
+export function planPackShow(best: PackRarity, rand: () => number, sure = false): PackShow {
   const rank = rarityRank(best);
   const tier: PackTier = rank >= rarityRank('X') ? 2 : rank >= rarityRank('M') ? 1 : 0;
   const a = rand();
-  const shown: PackTier = tier === 2 ? (a < 0.35 ? 0 : a < 0.6 ? 1 : 2) : tier === 1 ? (a < 0.45 ? 0 : 1) : 0;
+  const shown: PackTier = sure ? tier : tier === 2 ? (a < 0.35 ? 0 : a < 0.6 ? 1 : 2) : tier === 1 ? (a < 0.45 ? 0 : 1) : 0;
   const upgrades: PackTier[] = [];
   if (shown < tier) {
     // ธรรมดา → รุ้ง: บางครั้งผ่านทองก่อน (เผยสองขั้น)

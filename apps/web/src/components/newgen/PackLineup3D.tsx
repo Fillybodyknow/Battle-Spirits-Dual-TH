@@ -1,14 +1,15 @@
 /**
  * เลือกซองก่อนเปิด (เปิดหลายซอง): ซองลอยเป็นวงรอบแท่นผนึก (ธีม packAltar.ts · เจ้าของโปรเจกต์ 2026-12-20 แทนแถวซองยืนบนเวที)
- * เหนือซองแต่ละใบมีคอร์บอกระดับที่เห็น (ฟ้า / ทอง / รุ้ง · บทลุ้นอาจซ่อนระดับจริงไว้)
+ * ระดับที่เห็น (บทลุ้นอาจซ่อนระดับจริงไว้): ธรรมดา = ซองสีชุด + คอร์ฟ้า · ทอง = ซองฟอยล์ทอง + วงเวททองหลังซอง + ละออง ·
+ *   รุ้ง = ซองโฮโลแกรม + วงเวทรุ้งใหญ่สองชั้น + คอร์บริวารโคจร 3 เม็ด (เจ้าของโปรเจกต์ 2027-01-01: เดิมมีแค่คอร์เม็ดเล็ก ไม่เด่นพอ)
  * ปัดซ้าย-ขวา / ล้อเมาส์ = หมุนวง · แตะซอง = เปิดซองนั้นก่อน · open (เพิ่มค่า) = เปิดซองที่อยู่หน้าสุด · ไม่แตะเลย = วงหมุนช้า ๆ เอง
  * เลือกแล้ว: ซองอื่นจมลงวงเวท · ซองที่เลือกลอยมากลางแท่น (ท่าเดียวกับต้นฉาก PackOpen3D) → onPick(index)
  */
 import { useEffect, useRef } from 'react';
 import type * as THREE_NS from 'three';
 import { sfx } from '../../sfx';
-import { easeInOut, easeOut, makeTextures, rng, span, Sprites } from './cutinKit';
-import { ALTAR_CAM, CHAMBER_FRAG, type Core, CORE_ABOVE, CORE_HINT, makeAltar, makeCore, PACK_S } from './packAltar';
+import { easeInOut, easeOut, makeGlow, makeTextures, rng, span, Sprites } from './cutinKit';
+import { ALTAR_CAM, CHAMBER_FRAG, type Core, CORE_ABOVE, CORE_HINT, makeAltar, makeCircle, makeCore, PACK_S } from './packAltar';
 import { CAM_DIST, FOV, logoTexture, makePack, PW, tierColors, VERT } from './packMesh';
 import { createStage, loadThree, type Stage } from './Stage';
 
@@ -88,20 +89,51 @@ export function PackLineup3D({ packs, set, cover, color, color2, cardCount, open
       const dust = new Sprites(THREE, tex.soft, 60, true, -6);
       scene.add(dust.mesh);
       let dustAcc = 0;
+      // ละอองจากซองทอง / รุ้ง
+      const spark = new Sprites(THREE, tex.soft, 120, true, 40);
+      scene.add(spark.mesh);
+      const sparkCol = new THREE.Color();
 
       const logo = logoTexture(THREE, set, cardCount);
       bag.push(logo);
-      type P = { idx: number; mesh: ReturnType<typeof makePack>; core: Core; hover: number };
+      type Aura = { rings: ReturnType<typeof makeCircle>[]; glow: ReturnType<typeof makeGlow>; moons: Core[]; acc: number };
+      type P = { idx: number; tier: 0 | 1 | 2; mesh: ReturnType<typeof makePack>; core: Core; aura: Aura | null; hover: number; /** ตำแหน่งบนจอ / ความลึก / ขนาด ของเฟรมก่อน (เช็กซองที่บัง) */ sx: number; z: number; s: number };
       const live = packs.map((rank, idx) => ({ rank, idx })).filter((p) => p.rank != null) as { rank: number; idx: number }[];
       const items: P[] = live.map(({ rank, idx }) => {
         const mesh = makePack(THREE, { set, count: cardCount, color, color2, cover, logo, bag });
         scene.add(mesh.group);
         mesh.group.children.forEach((c) => (c.userData.idx = idx));
         const core = makeCore(THREE, scene, altar.coreTex, tex.soft);
-        core.tint(rank >= 4 ? 0xff9be0 : rank >= 3 ? CORE_HINT[1] : CORE_HINT[0], rank >= 4);
-        return { idx, mesh, core, hover: 0 };
+        const tier = rank >= 4 ? 2 : rank >= 3 ? 1 : 0;
+        core.tint(tier === 2 ? 0xff9be0 : CORE_HINT[tier], tier === 2);
+        mesh.parts.forEach((u) => (u.uTier.value = tier));
+        let aura: Aura | null = null;
+        if (tier) {
+          const rings = Array.from({ length: tier }, () => makeCircle(THREE, 1));
+          rings.forEach(({ mesh: m, u }) => {
+            u.uCol.value.set(CORE_HINT[1]);
+            u.uRb.value = tier === 2 ? 1 : 0;
+            scene.add(m);
+          });
+          const glow = makeGlow(THREE, tex.soft, tier === 2 ? '#ff7ad9' : '#ffb52e', 1);
+          scene.add(glow.mesh);
+          const moons = tier === 2 ? [0, 1, 2].map(() => makeCore(THREE, scene, altar.coreTex, tex.soft)) : [];
+          moons.forEach((m, i) => m.tint([0xff5f9e, 0xffc445, 0x9d7bff][i]!));
+          aura = { rings, glow, moons, acc: 0 };
+        }
+        return { idx, tier, mesh, core, aura, hover: 0, sx: 0, z: 0, s: 0 };
       });
       const N = items.length;
+      // ซองพิเศษหลายซองพร้อมกัน = แสงแต่ละซองเบาลง (ซ้อนกันแล้วไม่ขาวเป็นก้อน)
+      const soften = Math.min(1, Math.sqrt(3 / Math.max(1, items.filter((it) => it.tier).length)));
+      /** 1 = ไม่มีซองพิเศษบังอยู่ข้างหน้า · 0 = อยู่หลังซองพิเศษอีกใบ (แสงรอบซองไม่วาดทับกัน เจ้าของโปรเจกต์ 2027-01-01) */
+      const clearOf = (me: P): number =>
+        items.reduce((v, o) => {
+          if (o === me || !o.tier) return v;
+          const behind = span(o.z - me.z, 0.02, 0.3);
+          const apart = easeInOut(span(Math.abs(o.sx - me.sx) / Math.max(0.01, o.s + me.s), 0.45, 1.05));
+          return Math.min(v, 1 - behind * (1 - apart));
+        }, 1);
       const STEP = (Math.PI * 2) / Math.max(1, N);
       let aspect = 1;
       /** มุมหมุนของวง: ซองที่ i อยู่หน้าสุดเมื่อ spin = -i·STEP */
@@ -257,19 +289,64 @@ export function PackLineup3D({ packs, set, cover, color, color2, cardCount, open
           it.mesh.group.position.set(x, y, z);
           it.mesh.group.scale.setScalar(s);
           it.mesh.group.rotation.set(0, pt < 0 ? -x * 0.12 + (ptr.in ? ptr.x * 0.1 * it.hover : 0) : 0, 0);
-          const shade = 0.55 + 0.45 * near;
+          // ซองพิเศษชัดเต็มแม้อยู่ด้านหลังวง
+          const shade = it.tier ? 0.92 + 0.08 * near : 0.5 + 0.45 * near;
           it.mesh.parts.forEach((u) => {
             u.uTime.value = t;
             u.uTilt.value.set(ptr.x * 0.4 + x * 0.3, ptr.y * 0.3);
             u.uOp.value = op * (pt >= 0 && it === picked ? 1 : shade);
           });
-          it.core.set(x, y + CORE_ABOVE * s + 0.012 * Math.sin(t * 0.003 + i), z + 0.01, 0.15 * (0.35 + 0.65 * s) * (pt >= 0 && it === picked ? 1 : 1.25), coreOp, t);
+          // ซองที่เลือก: คอร์กลับขนาดเดียวกับต้นฉากเปิดซอง + วงหลังซองจางหาย
+          const held = pt >= 0 && it === picked;
+          const calm = held ? easeInOut(span(pt, 120, PICK_MS)) : 0;
+          it.core.set(x, y + CORE_ABOVE * s + 0.012 * Math.sin(t * 0.003 + i), z + 0.01, 0.15 * (0.35 + 0.65 * s) * (held ? 1 : 1.25) * (1 + [0, 0.25, 0.5][it.tier]! * (1 - calm)), coreOp, t);
+          if (it.aura) {
+            const au = it.aura;
+            const beat = 0.5 + 0.5 * Math.sin(t * 0.0032 + i * 1.3);
+            const on = op * (1 - calm);
+            const clear = clearOf(it);
+            (it.core.glow.material as THREE_NS.MeshBasicMaterial).opacity *= 0.35 + 0.65 * clear;
+            au.rings.forEach(({ mesh: m, u }, n) => {
+              m.visible = on * clear > 0.01;
+              m.position.set(x, y, z - 0.03 - n * 0.02);
+              m.scale.setScalar(s * (it.tier === 2 ? [1.02, 1.32][n]! : 0.98) * (1 + 0.03 * beat));
+              m.rotation.z = (n ? -1 : 1) * t * 0.00025;
+              u.uTime.value = t;
+              u.uCharge.value = 0.3 + 0.45 * beat;
+              u.uAmt.value = on * clear * soften * (n ? 0.65 : 1.05);
+            });
+            au.glow.mesh.visible = on > 0.01;
+            au.glow.mesh.position.set(x, y, z - 0.08);
+            au.glow.mesh.scale.set(s * (it.tier === 2 ? 3.3 : 2.7), s * (it.tier === 2 ? 3.6 : 3), 1);
+            au.glow.mat.opacity = on * (0.2 + 0.8 * clear) * soften * soften * ((it.tier === 2 ? 0.55 : 0.42) + 0.14 * beat);
+            au.moons.forEach((m, n) => {
+              const th = t * 0.0011 + (n / 3) * Math.PI * 2 + i;
+              m.set(x + Math.cos(th) * 0.68 * s, y + Math.sin(th * 2) * 0.1 * s - 0.1 * s + Math.cos(th + n) * 0.28 * s, z + Math.sin(th) * 0.3 * s, 0.13 * s * (1 + 0.25 * Math.sin(th)), on * clear, t);
+            });
+            au.acc += (dt / 1000) * (it.tier === 2 ? 9 : 4) * on * (0.3 + 0.7 * clear);
+            while (au.acc >= 1) {
+              au.acc--;
+              if (it.tier === 2) sparkCol.setHSL(r(), 0.9, 0.72);
+              else sparkCol.set(0xffd166);
+              const { r: cr, g: cg, b: cb2 } = sparkCol;
+              spark.add({ x: x + (r() - 0.5) * 1.15 * s, y: y + (r() - 0.6) * 1.3 * s, z: z + 0.04, vy: 0.1 + 0.16 * r(), life: 1100, s0: 0.05 * s + 0.02 * r(), s1: 0.005, ramp: [[cr, cg, cb2, 0], [cr, cg, cb2, 1], [cr, cg, cb2, 0.7], [cr, cg, cb2, 0]], wob: 0.2 });
+            }
+          }
           depth.push({ it, z });
+          it.sx = (x * CAM_DIST) / (CAM_DIST + 0.75 - z);
+          it.z = z;
+          it.s = s;
         });
         // วัตถุโปร่งใสไม่เขียนความลึก: ลำดับวาดตามระยะ (ไกลก่อน)
-        depth.sort((p, q) => p.z - q.z).forEach(({ it }, k) => {
+        depth.sort((p, q) => p.z - q.z).forEach(({ it, z }, k) => {
           it.mesh.group.children.forEach((c) => (c.renderOrder = k));
           it.core.order(k + 0.5);
+          if (it.aura) {
+            // แสงนวลอยู่หลังทุกซอง: ไม่ฟอกซองที่อยู่ด้านหลังจนขาว
+            it.aura.glow.mesh.renderOrder = -2;
+            it.aura.rings.forEach((x, n) => (x.mesh.renderOrder = k - 0.3 - n * 0.05));
+            it.aura.moons.forEach((m) => m.order(m.mesh.position.z > z ? k + 0.4 : k - 0.2));
+          }
         });
         altar.u.uCharge.value = 0.15 + (pt >= 0 ? 0.35 * Math.sin(Math.PI * span(pt, 0, PICK_MS)) : 0);
         altar.update(t);
@@ -283,6 +360,7 @@ export function PackLineup3D({ packs, set, cover, color, color2, cardCount, open
         camera.position.set(px * (1 - ck), 0.95 * (1 - ck) + ALTAR_CAM.y * ck, (CAM_DIST + 0.75) * (1 - ck) + CAM_DIST * ck);
         camera.lookAt(0, -0.02 * (1 - ck) + ALTAR_CAM.look * ck, -0.3 * (1 - ck));
         dust.update(dt, t);
+        spark.update(dt, t);
       };
     })();
     return () => {

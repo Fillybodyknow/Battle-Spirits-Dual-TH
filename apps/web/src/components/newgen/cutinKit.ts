@@ -4,6 +4,7 @@
  * - shader ทุกตัวเขียนสีตรง ๆ (ไม่แปลง color space: ตัววาดร่วมใช้กับ FxMirror ด้วย ห้ามเปลี่ยนค่าของตัววาด)
  * - อนุภาค = แผ่นหันหากล้อง (instanced) อัปเดตบน CPU ทุกเฟรม · ทดสอบความลึกกับการ์ด (อยู่หลังการ์ด = ถูกบัง)
  */
+import { FOIL_GLSL, foilUniforms } from "./foilShader";
 import type * as THREE_NS from "three";
 import type { Three } from "./Stage";
 
@@ -699,6 +700,7 @@ uniform float uMode;
 uniform float uBreak;
 uniform float uTime;
 varying vec2 vUv;
+${FOIL_GLSL}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float noise(vec2 p) {
   vec2 i = floor(p);
@@ -753,6 +755,7 @@ vec3 waterTint(vec3 c, vec2 uv, vec2 w) {
 void main() {
   vec2 w = waterCells(vUv);
   vec3 c = uHas > 0.5 ? texture2D(uTex, waterWarp(vUv, w.x)).rgb : vec3(0.06, 0.07, 0.1);
+  c = foilShade(c, vec2(vUv.x, 1.0 - vUv.y), vec2(0.716, 1.0));
   c = waterTint(c, vUv, w);
   float e = min(min(vUv.x, 1.0 - vUv.x) * 1.4, min(vUv.y, 1.0 - vUv.y));
   float rim = (1.0 - smoothstep(0.0, 0.07, e)) * uRimAmt;
@@ -790,7 +793,7 @@ void main() {
 
 export type Card = {
   mesh: THREE_NS.Mesh;
-  u: { uTex: { value: THREE_NS.Texture | null }; uHas: { value: number }; uBright: { value: number }; uOp: { value: number }; uRim: { value: THREE_NS.Color }; uRimAmt: { value: number }; uSheen: { value: number }; uSheenCol: { value: THREE_NS.Color }; uReveal: { value: number }; uFrame: { value: number }; uBurn: { value: THREE_NS.Color }; uChar: { value: number }; uMode: { value: number }; uBreak: { value: number }; uTime: { value: number } };
+  u: { uTex: { value: THREE_NS.Texture | null }; uHas: { value: number }; uBright: { value: number }; uOp: { value: number }; uRim: { value: THREE_NS.Color }; uRimAmt: { value: number }; uSheen: { value: number }; uSheenCol: { value: THREE_NS.Color }; uReveal: { value: number }; uFrame: { value: number }; uBurn: { value: THREE_NS.Color }; uChar: { value: number }; uMode: { value: number }; uBreak: { value: number }; uTime: { value: number }; uFoil: { value: number }; uFoilGain: { value: number }; uFoilT: { value: number } };
   dispose: () => void;
 };
 
@@ -832,6 +835,7 @@ function roundedCard(THREE: Three, w: number, h: number, th: number) {
 /** การ์ด 3 มิติ (มีความหนา) · ภาพย่อก่อน (มักอยู่ในแคช) แล้วสลับเป็นภาพเต็ม */
 export function makeCard(THREE: Three, thumb: string | undefined, art: string | undefined, rim: string): Card {
   const u: Card["u"] = {
+    ...foilUniforms(),
     uTex: { value: null },
     uHas: { value: 0 },
     uBright: { value: 1 },
@@ -905,6 +909,7 @@ uniform float uMode;
 uniform float uBreak;
 uniform float uTime;
 varying vec2 vUv;
+${FOIL_GLSL}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float noise(vec2 p) {
   vec2 i = floor(p);
@@ -977,7 +982,7 @@ void main() {
   vec2 o = uPx * 5.0;
   float around = (texture2D(uTex, tuv + vec2(o.x, 0.0)).a + texture2D(uTex, tuv - vec2(o.x, 0.0)).a + texture2D(uTex, tuv + vec2(0.0, o.y)).a + texture2D(uTex, tuv - vec2(0.0, o.y)).a) * 0.25;
   float edge = clamp((1.0 - around) * 2.5, 0.0, 1.0);
-  vec3 c = waterTint(tx.rgb, vUv, w) * uBright + uRim * edge * uRimAmt * 1.4;
+  vec3 c = waterTint(foilShade(tx.rgb, vec2(tuv.x, 1.0 - tuv.y), 1.0 / uPx), vUv, w) * uBright + uRim * edge * uRimAmt * 1.4;
   float d = (vUv.x * 0.62 + (1.0 - vUv.y) * 0.38) - uSheen;
   c += uSheenCol * exp(-d * d * 260.0) * 0.4;
   if (uReveal < 0.999) {
@@ -1025,6 +1030,7 @@ export const ART_H = 1.22;
  */
 export function makeCutout(THREE: Three, url: string, rim: string, crop: readonly [number, number, number, number] = [0, 0, 1, 1], fade: readonly [number, number, number, number] = [0.07, 0.07, 0.22, 0.03], height = CUT_H, round = 0): Card {
   const u = {
+    ...foilUniforms(),
     uTex: { value: null as THREE_NS.Texture | null },
     uHas: { value: 0 },
     uBright: { value: 1 },

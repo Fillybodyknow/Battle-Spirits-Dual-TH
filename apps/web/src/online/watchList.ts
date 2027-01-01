@@ -33,6 +33,7 @@ export interface WatchEntry {
   watchers: number;
   clock?: number;
   noBanlist?: true;
+  owned?: true;
 }
 
 type RoomFacts = Pick<LobbyEntry, 'code' | 'name' | 'clock' | 'noBanlist'>;

@@ -88,7 +88,7 @@ export function DeckViewer() {
           </div>
         </main>
 
-        {focus ? <CardDetail cardNo={focus} /> : <aside className="w-[360px] shrink-0" />}
+        {focus ? <CardDetail cardNo={focus} foil={copies[focusIdx]?.foil} /> : <aside className="w-[360px] shrink-0" />}
       </div>
     </div>
   );

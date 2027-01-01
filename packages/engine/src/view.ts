@@ -29,6 +29,7 @@ export function getPlayerView(state: GameState, viewer: PlayerId): PlayerView {
     cards[id] = { ...card, cores: [...card.cores], cardNo: hidden.has(id) ? null : card.cardNo };
     // สปิริตร่างแยก: เจ้าของดูการ์ดที่คว่ำอยู่ได้ (กติกา 14 Bunshin ข้อ 3) คู่แข่งไม่เห็น
     if (card.realCardNo && card.owner !== viewer) delete cards[id]!.realCardNo;
+    if (hidden.has(id) || (card.realCardNo && card.owner !== viewer)) delete cards[id]!.foil;
   }
 
   const { rng: _rng, cards: _cards, ...rest } = structuredClone(state);

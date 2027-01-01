@@ -49,6 +49,8 @@ import {
 import { RankedHero, RankedDetails, LeaderboardPage, RankedTile, BetaNotice } from './Ranked';
 import { RankMedal, useMyRankPts } from '../components/RankMedal';
 import { currentSeason, loadServerRank, useRanked } from '../ranked/ranked';
+import { packsOn, useMissing } from '../packs/collection';
+import { MissingCards, useLoadCollection } from '../packs/PackUi';
 import { CASUAL_FORMATS, ERA_NAMES, deckOverEra, formatOf, storeFormat, storedFormat } from '../eras';
 import { DeckBox, keyCards } from '../components/DeckBox';
 import { COLOR_LABEL } from '../format';
@@ -75,6 +77,10 @@ type View = { kind: 'menu' } | { kind: 'create' } | { kind: 'list' } | { kind: '
 
 /** หน้าที่เปิดอยู่ (จำไว้ตอนไปหน้าดู/จัดเด็คแล้วกลับมา) */
 let lastView: View = { kind: 'menu' };
+/** หน้าหลัก → หน้า Ranked ตรง ๆ (อยู่ในห้องดวลค้างไว้ = กลับห้องเดิม ไม่ทับ) */
+export const openRankedNext = () => {
+  if (lastView.kind !== 'room') lastView = { kind: 'ranked' };
+};
 /** โหมดที่เลือกในเมนูการดวล: Team Battle (2VS2) / Duel Room (1VS1) */
 let lastTeam = false;
 /** ไปแก้เด็คจากหน้าห้อง: กลับมาแล้วส่งเด็คที่แก้ขึ้นห้องใหม่ */
@@ -374,6 +380,9 @@ function CasualPage({ deck, onHistory, onTop, ranked = false }: { deck: DeckId; 
   const [format, setFormat] = useState(() => storedFormat());
   const fmt = formatOf(format);
   const over = !ranked && format ? deckOverEra(deck, fmt.maxEra) : [];
+  // Casual / Ranked ใช้ได้เฉพาะการ์ดที่มี (เจ้าของโปรเจกต์เลือก 2027-01-01)
+  useLoadCollection();
+  const lack = useMissing(deckInfo(deck).entries);
   // แรงก์: โหลดบันทึกของซีซันนี้ + นับผลเกมที่ค้าง
   useEffect(() => {
     if (!ranked) return;
@@ -527,6 +536,7 @@ function CasualPage({ deck, onHistory, onTop, ranked = false }: { deck: DeckId; 
           {!searching && !found && <div className="text-xs font-bold text-sky-300 [@media(max-height:700px)]:hidden">{t('แตะเพื่อเปิดเมนูเด็ค (แก้ไข / เปลี่ยน / ดูการ์ด)')}</div>}
         </button>
         </div>
+        {!searching && !found && <MissingCards entries={deckInfo(deck).entries} note={t('Casual และ Ranked ใช้ได้เฉพาะการ์ดที่มี')} className="shrink-0" />}
         {searching ? (
           <button type="button" onClick={() => casualCancel()} className="rounded-xl border-2 border-white/40 bg-black py-4 text-2xl font-black tracking-widest text-lime-300 hover:border-lime-300">
             {t('ยกเลิกการหาคู่')}
@@ -534,7 +544,7 @@ function CasualPage({ deck, onHistory, onTop, ranked = false }: { deck: DeckId; 
         ) : (
           <button
             type="button"
-            disabled={found || over.length > 0}
+            disabled={found || over.length > 0 || lack.length > 0}
             onClick={() => (sfx('whoosh'), void casualStart(deck, ranked ? { ranked } : { format }))}
             className="rounded-xl bg-gradient-to-b from-lime-300 to-emerald-500 py-4 text-3xl font-black tracking-[0.3em] text-slate-900 shadow-[0_0_28px_rgba(163,230,53,0.45)] transition hover:brightness-110 disabled:opacity-50"
           >
@@ -745,12 +755,13 @@ function CreateRoom({ deck, team }: { deck: DeckId; team: boolean }) {
   const [max, setMax] = useState(team ? 4 : 6);
   const [clock, setClock] = useState<number>(0);
   const [banlist, setBanlist] = useState(true);
+  const [owned, setOwned] = useState(false);
   const [busy, setBusy] = useState(false);
   const input = 'w-72 rounded bg-slate-800 px-3 py-1.5 text-right font-bold text-lime-300 outline-none focus:ring-2 focus:ring-lime-300';
   const create = async () => {
     setBusy(true);
     sfx('click');
-    await duelCreate({ name: roomName, comment, listed, max, team, clock: team ? 0 : clock, noBanlist: !banlist, watch }, deck);
+    await duelCreate({ name: roomName, comment, listed, max, team, clock: team ? 0 : clock, noBanlist: !banlist, owned, watch }, deck);
     setBusy(false);
   };
   return (
@@ -792,6 +803,11 @@ function CreateRoom({ deck, team }: { deck: DeckId; team: boolean }) {
         <SettingRow label={t('ใช้ Banlist')} hint={t('ปิด = เด็คที่มีการ์ดเกินจำนวนตาม Banlist ใช้ในห้องนี้ได้ (ขึ้นป้ายในรายการห้อง)')}>
           <Toggle on={banlist} onChange={setBanlist} />
         </SettingRow>
+        {packsOn && (
+          <SettingRow label={t('ใช้เฉพาะการ์ดที่มี')} hint={t('เปิด = ทุกคนในห้องต้องใช้เด็คที่มีการ์ดครบในคอลเลกชัน · ปิด = ใช้การ์ดได้ทุกใบ')}>
+            <Toggle on={owned} onChange={setOwned} />
+          </SettingRow>
+        )}
         <h3 className="mt-4 mb-1 text-lg font-black text-white">{t('ตั้งค่าขั้นสูง')}</h3>
         <SettingRow label={t('แสดงในรายการห้อง')} hint={t('ปิด = เข้าได้ด้วยรหัสห้องเท่านั้น')}>
           <Toggle on={listed} onChange={setListed} />
@@ -874,7 +890,7 @@ function RoomList({ onOpen, team }: { onOpen: (code: string) => void; team: bool
                 <div className="text-sm text-slate-300">
                   {t('เจ้าของห้อง: {host} · ความคิดเห็น: {comment}', { host: r.host, comment: r.comment ? t(r.comment) : t('ไม่มี') })}
                 </div>
-                <RoomRuleChips clock={r.clock} noBanlist={r.noBanlist} />
+                <RoomRuleChips clock={r.clock} noBanlist={r.noBanlist} owned={r.owned} />
                 {!ok && <div className="text-xs font-bold text-amber-300">{t('เวอร์ชันไม่ตรงกัน ({v}) เล่นด้วยกันไม่ได้', { v: showVersion(r.version) })}</div>}
               </div>
               <div className="flex flex-col items-end gap-0.5 text-sm text-slate-300">
@@ -1003,7 +1019,7 @@ function WatchPage() {
               <div className="flex w-full items-center gap-3 text-sm text-slate-300">
                 <span className="truncate font-bold text-sky-200">{e.roomName}</span>
                 <span className="shrink-0">{t('โต๊ะ {n}', { n: e.table })}</span>
-                <RoomRuleChips clock={e.clock} noBanlist={e.noBanlist} />
+                <RoomRuleChips clock={e.clock} noBanlist={e.noBanlist} owned={e.owned} />
                 <span className="ml-auto shrink-0">{t('ผู้ชม {n}', { n: `${e.watchers}/${MAX_WATCHERS}` })}</span>
               </div>
               <div className="flex w-full items-center gap-5">
@@ -1023,9 +1039,9 @@ function WatchPage() {
   );
 }
 
-/** ป้ายกติกาของห้อง: นาฬิกาจับเวลา / ไม่ใช้ Banlist (ไม่มีทั้งสองอย่าง = ไม่แสดง) */
-function RoomRuleChips({ clock, noBanlist }: { clock?: number; noBanlist?: boolean }) {
-  if (!clock && !noBanlist) return null;
+/** ป้ายกติกาของห้อง: นาฬิกาจับเวลา / ไม่ใช้ Banlist / ใช้เฉพาะการ์ดที่มี (ไม่มีเลย = ไม่แสดง) */
+function RoomRuleChips({ clock, noBanlist, owned }: { clock?: number; noBanlist?: boolean; owned?: boolean }) {
+  if (!clock && !noBanlist && !owned) return null;
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       {!!clock && (
@@ -1036,6 +1052,11 @@ function RoomRuleChips({ clock, noBanlist }: { clock?: number; noBanlist?: boole
       {noBanlist && (
         <span data-room-nobanlist className="rounded-full border border-amber-300/70 bg-amber-950/80 px-2 py-0.5 text-xs font-black text-amber-200">
           {t('ไม่ใช้ Banlist')}
+        </span>
+      )}
+      {owned && (
+        <span data-room-owned className="rounded-full border border-cyan-300/60 bg-cyan-950/80 px-2 py-0.5 text-xs font-black text-cyan-200">
+          {t('ใช้เฉพาะการ์ดที่มี')}
         </span>
       )}
     </span>
@@ -1209,7 +1230,7 @@ function RoomHead({ room, code }: { room: DuelRoom; code: string }) {
       <span className="shrink-0">{t('คนในห้อง {n}/{max}', { n: members.length, max: room.meta.max })}</span>
       <span className="shrink-0">{t('ผู้ชม {n}', { n: members.filter((u) => !seated.has(u)).length })}</span>
       <span className="shrink-0">
-        <RoomRuleChips clock={room.meta.clock} noBanlist={room.meta.noBanlist} />
+        <RoomRuleChips clock={room.meta.clock} noBanlist={room.meta.noBanlist} owned={room.meta.owned} />
       </span>
     </div>
   );
@@ -1226,6 +1247,7 @@ function RoomView({ deck, setDeck }: { deck: DeckId; setDeck: (id: DeckId) => vo
   const room = duel.room;
   const uid = duel.uid;
   // เกมของโต๊ะเราเริ่มแล้ว / กดเข้าชม: เข้ากระดานเมื่อพร้อม
+  useLoadCollection();
   const go = !!online && online.status !== 'waiting';
   useEffect(() => {
     if (!go) return;
@@ -1268,6 +1290,7 @@ function RoomView({ deck, setDeck }: { deck: DeckId; setDeck: (id: DeckId) => vo
           {t('เด็คที่เลือกผิดกติกาของห้องนี้ (Banlist) · เปลี่ยนเด็คก่อนกดพร้อม')}
         </div>
       )}
+      {room.meta.owned && <MissingCards entries={deckInfo(deck).entries} note={t('ห้องนี้ใช้ได้เฉพาะการ์ดที่มี')} className="mx-16 mt-2" />}
       <div className="flex min-h-0 flex-1 gap-10 px-16 py-4">
         <div className={manyTables ? 'grid min-h-0 flex-1 auto-rows-max grid-cols-2 content-start gap-3 overflow-y-auto pr-1' : 'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1'}>
           {tableIds(room).map((t) => (

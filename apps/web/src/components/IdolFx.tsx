@@ -7,7 +7,7 @@
  * ทุกอย่างวาดด้วย CSS/SVG เอง (ไม่ใช้อีโมจิ: Windows 7 แสดงเป็นกล่องว่าง)
  */
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { db, layoutRect, ON_STAGE_CURTAIN, ON_STAGE_HANDOFF, ON_STAGE_REVEAL, onStageCues, SEAL_LAND, SOUL_DRIVE_BREAK, useGame, type Fx, type Rect } from '../store';
+import { db, foilOf, layoutRect, ON_STAGE_CURTAIN, ON_STAGE_HANDOFF, ON_STAGE_REVEAL, onStageCues, SEAL_LAND, SOUL_DRIVE_BREAK, useGame, type Fx, type Rect } from '../store';
 import { IMG } from '../assets';
 import { CardBack, CardFace } from './CardFace';
 import { effects, flashScale, isNewGen, shakeScale, shakeTarget } from '../gfx';
@@ -256,6 +256,7 @@ function OnStage({ fx }: { fx: IdolFx }) {
           <OnStage3D
             thumb={cardThumb(def.cardNo)}
             art={cardArt(def.cardNo)}
+            foil={foilOf(fx.cardId)}
             back={IMG.cardBack}
             dur={d}
             curtainAt={cue.curtain}
@@ -357,7 +358,7 @@ function OnStage({ fx }: { fx: IdolFx }) {
             <CardBack />
           </div>
           <div className={`absolute inset-0 overflow-hidden rounded-xl ${special ? 'shadow-[0_0_60px_18px_rgba(250,204,21,0.75)]' : 'shadow-[0_0_40px_10px_rgba(250,204,21,0.55)]'}`} style={{ animation: `ostage-front ${d}ms ease-out both` }}>
-            {def && <CardFace def={def} />}
+            {def && <CardFace def={def} foil={foilOf(fx.cardId)} />}
             {/* X-Rare: แถบฟอยรุ้งวิ่งผ่านการ์ด 2 รอบหลังเผยหน้า */}
             {special && (
               <div

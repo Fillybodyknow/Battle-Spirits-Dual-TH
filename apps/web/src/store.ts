@@ -17,14 +17,15 @@ import { CASUAL_CLOCK, clockConfig, gameSeats, keySeat, keySide, seatKey, TEAM_S
 import { CHAT_MAX, DUEL_MAX, gameSeatOf, seatOf, seatUid, tableIds, tablePlayers, tableSeats, vacate, type ChatMsg } from './online/duelRoom';
 import { newTally, resetPending, spentOf, tallyClock, takeSpent, type ClockTally } from './online/clock';
 import { clearPending, markEchoed, markSent, startLinkNet, startNet, useNet, type PeerPing } from './online/net';
+import { gotCoins, useCollection } from './packs/collection';
 import { SERVER_URL, ServerError, serverCall } from './online/server';
 import { openLink, type Link } from './online/link';
 import { asPlatform, detectPlatform } from './platform';
 import type { ClientMsg, DuelClientMsg, DuelServerMsg, QueueClientMsg, QueueServerMsg, RankChange, ReplaySource, SeatInfo, ServerMsg } from '../../server/src/protocol';
-import { createCardDatabase, DEFAULT_DECK_RULES, encodeDeck, expandDeck, loadAllCards, validateDeck } from '@bs/cards';
+import { createCardDatabase, DEFAULT_DECK_RULES, encodeDeck, expandFoilDeck, loadAllCards, validateDeck } from '@bs/cards';
 import { HIDDEN_SETS, showHiddenSets } from './hiddenSets';
 import { deckChoices, deckInfo, deckToken, STARTER_DECKS, type DeckId } from './decks';
-import { rarityOf, type TextEffect } from '@bs/cards';
+import { rarityOf, type Foil, type TextEffect } from '@bs/cards';
 import { ENGINE_VERSION, WIRE_VERSION, engineOf, showVersion } from './changelog';
 import { acceptMatch, createMatch, currentSeason, loadMyRank, opponentAccepted, reportLoss, useRanked, type RankedDeps } from './ranked/ranked';
 import { rankIndex, sameMajor as sameRankTier, seasonKey } from './ranked/rank';
@@ -642,6 +643,8 @@ export type Fx =
       cardId: string;
       cardNo: string;
       oldCardNo: string;
+      foil?: Foil | undefined;
+      oldFoil?: Foil | undefined;
       owner: PlayerId;
       delay: number;
       /** ช่วงกลาง (ms): การ์ด Advent กลางจอ (ADVENT_CENTER_MS) หรือเวลา Cut-in ของ X-Rare */
@@ -652,7 +655,7 @@ export type Fx =
       xrare?: boolean;
     }
   /** BS30 Advent: ทิ้งการ์ดต้นทาง (ถอดการ์ดข้างใต้) → การ์ดเลื่อนออกจากใต้การ์ดบนสนาม แล้วบินลงแทรช */
-  | { id: number; kind: 'advDetach'; cardId: string; hostNo: string; sourceNo: string; owner: PlayerId; delay: number }
+  | { id: number; kind: 'advDetach'; cardId: string; hostNo: string; sourceNo: string; hostFoil?: Foil | undefined; sourceFoil?: Foil | undefined; owner: PlayerId; delay: number }
   /** ฉากเปิดเกม: READY → VS → โยนเหรียญ (heads = ด้านทอง: คนที่ดูจอนี้เริ่มก่อน) → วาร์ป → DUEL */
   | { id: number; kind: 'intro'; heads: boolean; left: IntroSide; right: IntroSide }
   /** กดจั่วใน Draw Step: การ์ดที่ลอยกลางจอพลิกเปิดหน้า (ลีลาตามระดับความหายาก DRAW_TIER[tier]) ก่อนบินเข้ามือ */
@@ -872,7 +875,7 @@ export type Fx =
       /** ผู้ป้องกันถูกทำลายจากการชน (Big = ภาพการ์ดถูกทำลายเฉพาะธาตุ) */
       kill?: boolean;
       /** ท่าปิดเกมเฉพาะใบ (finishers.ts) แทนท่าพุ่งชน · limbs = สีอิมาจินที่รวมร่างแต่ละฝั่ง */
-      finisher?: { id: FinisherId; limbs: { left?: string; right?: string }; hits?: number; /** ไลฟ์ที่เหลือก่อนโดน (เป้าของฉาก: LifeTarget) */ life: number; soulLife: boolean; /** ศรทะลวงดารา: การ์ดที่เอฟเฟกต์เดียวกันทำลาย = เป้าแรกของศร (ฉากวาดการ์ดนี้เองแทนภาพถูกทำลาย) */ victim?: { cardNo: string; owner: PlayerId; rect: Rect } };
+      finisher?: { id: FinisherId; limbs: { left?: string; right?: string }; hits?: number; /** ไลฟ์ที่เหลือก่อนโดน (เป้าของฉาก: LifeTarget) */ life: number; soulLife: boolean; /** ศรทะลวงดารา: การ์ดที่เอฟเฟกต์เดียวกันทำลาย = เป้าแรกของศร (ฉากวาดการ์ดนี้เองแทนภาพถูกทำลาย) */ victim?: { cardNo: string; foil?: Foil | undefined; owner: PlayerId; rect: Rect } };
       delay: number;
     }
   /**
@@ -2112,7 +2115,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
               ...(!was && exhaustedAt(burn.cardId, burnAt) ? { startLying: true } : {}),
               toExhausted: s.cards[burn.cardId]!.state === 'exhausted',
               dies: false,
-              finisher: { id: burn.id, limbs: imagineLimbs(prev, burn.cardId), hits: burn.hits, life: e.amount, soulLife: soulInLife(prev, e.player), ...(gone ? { victim: { cardNo: gone.cardNo, owner: gone.owner, rect: gone.rect } } : {}) },
+              finisher: { id: burn.id, limbs: imagineLimbs(prev, burn.cardId), hits: burn.hits, life: e.amount, soulLife: soulInLife(prev, e.player), ...(gone ? { victim: { cardNo: gone.cardNo, foil: s.cards[gone.cardId]?.foil, owner: gone.owner, rect: gone.rect } } : {}) },
               ...(isBowFinisher(burn.id) ? { gems: attackGemColors(prev, burn.cardId) } : {}),
               delay: t,
             });
@@ -2253,7 +2256,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         const cut = xr && wantCutIn(s, events, e, advNo);
         const special = advRank >= 6;
         const mid = cut ? (special ? T.cutInSpecial : T.cutIn) : ADVENT_CENTER_MS;
-        out.push({ kind: 'advent', cardId: e.cardId, cardNo: advNo, oldCardNo: s.cards[e.sourceId]!.cardNo, owner: e.player, delay: t, mid, ...(cut ? { cut: true } : {}), ...(xr ? { xrare: true } : {}) });
+        out.push({ kind: 'advent', cardId: e.cardId, cardNo: advNo, oldCardNo: s.cards[e.sourceId]!.cardNo, foil: s.cards[e.cardId]?.foil, oldFoil: s.cards[e.sourceId]!.foil, owner: e.player, delay: t, mid, ...(cut ? { cut: true } : {}), ...(xr ? { xrare: true } : {}) });
         if (cut) out.push({ kind: 'summon', cardId: e.cardId, level: cardLevel(s, db, e.cardId), bp: currentBpSafe(s, e.cardId), delay: t + ADVENT_CALL_MS, special, advent: shownName(db.get(s.cards[e.sourceId]!.cardNo)), ...cutinElement(advNo) });
         t += ADVENT_CALL_MS + mid + ADVENT_LAND_MS;
         break;
@@ -2262,7 +2265,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
         const host = s.cards[e.cardId];
         const src = s.cards[e.sourceId];
         if (host && src) {
-          out.push({ kind: 'advDetach', cardId: e.cardId, hostNo: host.cardNo, sourceNo: src.cardNo, owner: src.owner, delay: t });
+          out.push({ kind: 'advDetach', cardId: e.cardId, hostNo: host.cardNo, sourceNo: src.cardNo, hostFoil: host.foil, sourceFoil: src.foil, owner: src.owner, delay: t });
           t += ADVENT_DETACH_MS;
         }
         break;
@@ -4505,6 +4508,7 @@ function cfReason(code: string): string {
     NOT_ALLOWED: i18n.t('ห้องนี้ไม่เปิดให้คนนอกเข้าชม'),
     WATCH_FULL: i18n.t('ผู้ชมเต็มแล้ว ({n} คน)', { n: MAX_WATCHERS }),
     SEAT_TAKEN: i18n.t('นั่งที่นี่ไม่ได้ (มีคนนั่งแล้ว)'),
+    NOT_OWNED: i18n.t('เด็คนี้มีการ์ดที่คุณยังไม่มี · สร้างการ์ดที่ขาดด้วย Spirit Dust หรือเปลี่ยนเด็คก่อน'),
     BAD_DECK: i18n.t('เด็คนี้ผิดกติกาของห้อง (Banlist) ใช้ดวลในห้องนี้ไม่ได้ · เปลี่ยนเด็คก่อน'),
     DECK_LOCKED: i18n.t('กดพร้อมแล้วเปลี่ยนเด็คไม่ได้ · ยกเลิกพร้อมก่อน'),
     TOO_FAST: i18n.t('ส่งข้อความถี่เกินไป รอสักครู่'),
@@ -4665,6 +4669,7 @@ function cfGame(m: ServerMsg) {
   }
   if (m.t === 'ok') return markEchoed(m.id);
   if (m.t === 'ranked') return cfRanked(on, m.rank);
+  if (m.t === 'coins') return gotCoins(on.code, m.got, m.coins);
   if (m.id !== undefined) markEchoed(m.id);
   // STALE = กดซ้ำ/กดช้ากว่าที่เกมเดินไปแล้ว: ไม่ใช่ความผิดของผู้เล่น
   if (m.code === 'STALE') return;
@@ -4688,6 +4693,7 @@ function cfSnap(m: Extract<ServerMsg, { t: 'snap' }>) {
   const seat = m.you ? keySeat(m.you) : 0;
   const on = cfSeats({ ...g.online!, me, ...(seat ? { seat } : {}) }, m.seats);
   const key = `${on.code}-${m.round}`;
+  if (m.status !== 'over') useCollection.setState({ gain: null });
   const first = g.online!.status === 'waiting';
   const deckOf = (k: TableSeat) => m.decks[k] ?? hiddenDeck(m.seats[k]);
   const decks: DeckChoice = { p1: deckOf('p1'), p2: deckOf('p2') };
@@ -4820,7 +4826,7 @@ function relistRoom(code: string, room: DuelRoom | null, uid: string) {
     .catch(() => {});
 }
 
-export async function duelCreate(meta: { name: string; comment: string; listed: boolean; max: number; team?: boolean; clock?: number; noBanlist?: boolean; watch?: boolean }, deck: DeckId): Promise<void> {
+export async function duelCreate(meta: { name: string; comment: string; listed: boolean; max: number; team?: boolean; clock?: number; noBanlist?: boolean; owned?: boolean; watch?: boolean }, deck: DeckId): Promise<void> {
   if (onCloudflare) return void (await cfDuelEnter('/duels', { meta }, deck, 'สร้างห้องไม่สำเร็จ: {error}'));
   try {
     const uid = await transport.signIn();
@@ -5598,10 +5604,10 @@ function startGame(seed: number, decks: DeckChoice, firstPlayer?: PlayerId, part
     seed,
     // เด็คที่ไม่มีแล้ว (เช่น เด็คตัวอย่างเดิมจากห้องออนไลน์เก่า) ใช้ Starter Deck 01 แทน
     // เด็คที่จัดเอง/หาไม่เจอ: deckInfo จัดการให้ (หาไม่เจอ = Starter Deck 01)
-    decks: lists ?? { p1: expandDeck(deckInfo(decks.p1).entries), p2: expandDeck(deckInfo(decks.p2).entries) },
+    decks: lists ?? { p1: expandFoilDeck(deckInfo(decks.p1).entries), p2: expandFoilDeck(deckInfo(decks.p2).entries) },
     // 1VS2: ระบุเด็คคนที่สองแค่ฝั่งเดียว = อีกฝั่งเล่นคนเดียว
     ...(partners
-      ? { partnerDecks: Object.fromEntries((['p1', 'p2'] as const).filter((p) => partners[p]).map((p) => [p, expandDeck(deckInfo(partners[p]!).entries)])) }
+      ? { partnerDecks: Object.fromEntries((['p1', 'p2'] as const).filter((p) => partners[p]).map((p) => [p, expandFoilDeck(deckInfo(partners[p]!).entries)])) }
       : {}),
     ...(firstPlayer ? { firstPlayer } : {}),
     // Draw Step รอผู้เล่นกดจั่วเอง (DrawPrompt) · รีมือก่อนเริ่มเกม (กติกาเอเทอร์นัล Ver.17.0 · MulliganPrompt) ยกเว้นโหมดมีเพื่อนร่วมทีม
@@ -6634,3 +6640,6 @@ if (import.meta.env.DEV || import.meta.env.VITE_PERF_HOOKS) Object.assign(global
 export function togglePinned(cardId: string): void {
   useGame.setState((s) => ({ pinned: s.pinned === cardId ? null : cardId }));
 }
+
+/** ฟอยของการ์ดใบนี้ในเกมตอนนี้ (หน้าตาอย่างเดียว) */
+export const foilOf = (id: string | null | undefined): Foil | undefined => (id ? useGame.getState().state.cards[id]?.foil : undefined);

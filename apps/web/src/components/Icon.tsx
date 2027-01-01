@@ -10,6 +10,24 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
     </>
   ),
+  filter: <path d="M4 7h9m5 0h2M4 12h2m5 0h9M4 17h7m5 0h4M15.5 5a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM8.5 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM13.5 15a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z" />,
+  'card-one': (
+    <>
+      <rect x="5.5" y="3" width="13" height="18" rx="2" />
+      <rect x="8.5" y="6" width="7" height="6" rx="0.5" fill="currentColor" stroke="none" />
+      <path d="M8.5 15h7M8.5 18h4.5" />
+    </>
+  ),
+  'card-all': (
+    <>
+      <rect x="2" y="3" width="13" height="18" rx="2" />
+      <rect x="5" y="6" width="7" height="6" rx="0.5" fill="currentColor" stroke="none" />
+      <path d="M5 15h7M5 18h4.5" />
+      <path d="M17.5 3.5h2a2 2 0 0 1 2 2v2M21.5 10.5v3M21.5 16.5v2a2 2 0 0 1-2 2h-2" />
+    </>
+  ),
+  sort: <path d="M4 6h4M4 11h7M4 16h10M18 5v14m-3-3.5 3 3.5 3-3.5" />,
+  trash: <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 10.5v5.5M14 10.5v5.5" />,
   undo: <path d="M9 7 4.5 11.5 9 16M5 11.5h9.5a5 5 0 0 1 0 10H11" />,
   restart: <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4.5H15" />,
   globe: (
@@ -153,7 +171,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
   ),
 };
 
-export type IconName = 'copy' | 'invite' | 'exit' | 'home' | 'settings' | 'undo' | 'restart' | 'globe' | 'info' | 'chain' | 'log' | 'eye' | 'back' | 'book' | 'cap' | 'swords' | 'sword' | 'shield' | 'armor' | 'megaphone'
+export type IconName = 'copy' | 'invite' | 'exit' | 'home' | 'settings' | 'card-one' | 'card-all' | 'filter' | 'sort' | 'trash' | 'undo' | 'restart' | 'globe' | 'info' | 'chain' | 'log' | 'eye' | 'back' | 'book' | 'cap' | 'swords' | 'sword' | 'shield' | 'armor' | 'megaphone'
   | 'flag' | 'lock' | 'check' | 'star' | 'chevron' | 'close' | 'download' | 'chat' | 'alert' | 'fullscreen' | 'fullscreen-exit' | 'friends' | 'volume' | 'mute';
 
 export function Icon({ name, className = '' }: { name: IconName; className?: string }) {

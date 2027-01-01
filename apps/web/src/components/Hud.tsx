@@ -410,7 +410,7 @@ function ChainList() {
           return (
             <li key={i} className="flex gap-2 rounded-lg bg-black/40 p-2 ring-1 ring-white/10" data-hover={e.cardId} onMouseEnter={() => hover(e.cardId)} onMouseLeave={() => hover(null)}>
               <div className="relative h-20 w-14 shrink-0">
-                <CardFace def={def} size="xs" />
+                <CardFace def={def} size="xs" foil={card.foil} />
                 <span className="absolute -top-1.5 -left-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-xs font-black text-slate-900">{i + 1}</span>
               </div>
               <div className="min-w-0">

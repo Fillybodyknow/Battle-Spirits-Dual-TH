@@ -88,6 +88,14 @@ describe('ห้องเกมบนเซิร์ฟเวอร์', () => {
     const r = playThrough(room);
     expect(room.data.status).toBe('over');
     expect(room.data.state!.winner).toBeTruthy();
+    // ภารกิจ: นับตรงกับที่เกิดขึ้นจริงในเกม
+    const { log } = room.data.state!;
+    for (const [k, foe] of [['p1', 'p2'], ['p2', 'p1']] as const) {
+      const s = room.statsOf(k);
+      expect(s.summon).toBe(log.filter((e) => e.type === 'summoned' && e.player === k).length);
+      expect(s.life ?? 0).toBe(log.reduce((n, e) => n + (e.type === 'lifeLost' && e.player === foe ? e.amount : 0), 0));
+      expect(Object.keys(s).some((x) => x.startsWith('c:'))).toBe(true);
+    }
     // ขนาดที่เก็บต้องไม่เกินลิมิตของ Durable Object (2 MB ต่อคีย์)
     expect(r.stored).toBeLessThan(1_500_000);
   }, 60_000);

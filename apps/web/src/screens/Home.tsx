@@ -30,7 +30,12 @@ import { ReportButton } from '../components/ReportDialog';
 import { t } from '../i18n';
 import { cardName } from '../i18n/cards';
 import { loadShowcase, setShowcasePos, showcasePos, showcaseSets } from '../showcase';
-import { packLabEnabled } from '../packs/packLogic';
+import { packsOn, useCollection } from '../packs/collection';
+import { LoginBonusPopup, MissionStrip, useClaimable } from '../packs/MissionUi';
+import { useLoadCollection, WalletBar } from '../packs/PackUi';
+import { seasonEnd, seasonOf } from '../ranked/rank';
+import { openRankedNext } from './Lobby';
+import { packLabEnabled } from '../packs/lab';
 
 /** ช่องทางคอมมูนิตี้ของเกม (Discord) */
 export const COMMUNITY_URL = 'https://discord.gg/8PASnBSGdm';
@@ -88,7 +93,7 @@ function Showcase() {
         const glow = GLOW[db.get(pair[0]!).colors[0] ?? 'blue'] ?? GLOW.blue!;
         const side = (no: string | undefined, pos: string, rot: string, delay: string) =>
           no && (
-            <div className={`absolute top-[48%] ${pos} w-[min(19vw,40vh)] -translate-y-1/2`} style={{ animation: 'home-float 7s ease-in-out infinite', animationDelay: delay }}>
+            <div className={`absolute top-[51%] ${pos} w-[min(19vw,40vh)] -translate-y-1/2`} style={{ animation: 'home-float 7s ease-in-out infinite', animationDelay: delay }}>
               <CardArt cardNo={no} thumb={thumb} className={`w-full ${rot} opacity-90 shadow-[0_30px_60px_rgba(0,0,0,0.7)]`} />
             </div>
           );
@@ -100,7 +105,7 @@ function Showcase() {
             {side(pair[1], 'left-[8%]', 'rotate-[-12deg]', '-2s')}
             {side(pair[2], 'left-[62%]', 'rotate-[12deg]', '-4s')}
             {/* ขนาดตามทั้งกว้างและสูงของจอ (จอสูง = การ์ดใหญ่ขึ้น) · กึ่งกลางแนวตั้ง (เจ้าของโปรเจกต์: จอสูงเหลือที่ว่างด้านล่าง) */}
-            <div className="absolute top-[47%] left-[33%] w-[min(24vw,50vh)] -translate-y-1/2" style={{ animation: 'home-float 6s ease-in-out infinite' }}>
+            <div className="absolute top-[50.5%] left-[33%] w-[min(24vw,50vh)] -translate-y-1/2" style={{ animation: 'home-float 6s ease-in-out infinite' }}>
               <CardArt cardNo={pair[0]!} thumb={thumb} className="w-full shadow-[0_40px_80px_rgba(0,0,0,0.75)] ring-2 ring-white/20" />
               <div className="absolute inset-0 overflow-hidden rounded-xl">
                 <div className="absolute inset-y-0 -left-1/2 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent" style={{ animation: 'home-sheen 5s ease-in-out infinite' }} />
@@ -143,7 +148,7 @@ function ProfilePlate() {
 }
 
 /** รายการเมนูตัวใหญ่ */
-function MenuItem({ title, sub, onClick, big, disabled, badge }: { title: string; sub: string; onClick: () => void; big?: boolean; disabled?: boolean; badge?: string }) {
+function MenuItem({ title, sub, onClick, big, disabled, badge, alert }: { title: string; sub: string; onClick: () => void; big?: boolean; disabled?: boolean; badge?: string; alert?: boolean }) {
   return (
     <button
       type="button"
@@ -164,6 +169,8 @@ function MenuItem({ title, sub, onClick, big, disabled, badge }: { title: string
       >
         {title}
       </span>
+      {/* มีของรอรับในเมนูนี้ */}
+      {alert && <span data-menu-alert className="-ml-2 flex h-5 w-5 shrink-0 items-center justify-center self-start rounded-full bg-rose-500 text-xs font-black text-white">!</span>}
       <span className="text-sm text-slate-300 transition group-hover:translate-x-2 group-hover:text-white">{sub}</span>
       {badge && <span className="rounded bg-rose-500 px-1.5 py-0.5 text-[10px] font-black text-white">{badge}</span>}
     </button>
@@ -171,7 +178,7 @@ function MenuItem({ title, sub, onClick, big, disabled, badge }: { title: string
 }
 
 /** สไลด์ของแบนเนอร์ข่าวสาร · open = แตะสไลด์เพื่อดูรายการการ์ดเหล่านี้ */
-type NewsSlide = { key: string; tag: string; tagClass: string; title: string; sub: string; glow: string; cards: string[]; big?: string; open?: { title: string; cardNos: string[] } };
+type NewsSlide = { key: string; tag: string; tagClass: string; title: string; sub: string; glow: string; cards: string[]; open?: { title: string; cardNos: string[] } };
 
 const rankOf = (c: CardDef) => rarityOf(c.rarity)?.rank ?? 0;
 /** การ์ดเด่น: ระดับสูงก่อน แล้วตามรหัส · เฉพาะใบที่มีภาพ */
@@ -216,7 +223,6 @@ function NewsBanner() {
       sub: latest.items[0] ?? '',
       glow: '#38bdf8',
       cards: [],
-      big: `v${latest.version}`,
     },
     // ชุดการ์ดที่เพิ่งเปิดให้เล่น: สไลด์ละ Box (BS / SD)
     ...boxes.map((b) => ({
@@ -250,7 +256,7 @@ function NewsBanner() {
   const s = slides[i % slides.length]!;
   return (
     <div className="w-[420px]" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-      <div className="relative h-36 overflow-hidden rounded-xl border border-white/15 shadow-[0_10px_30px_rgba(0,0,0,0.6)]">
+      <div className="relative h-36 overflow-hidden rounded-xl [@media(max-height:700px)]:h-[7.5rem] border border-white/15 shadow-[0_10px_30px_rgba(0,0,0,0.6)]">
         <div
           key={s.key}
           className={`absolute inset-0 ${s.open ? 'cursor-pointer' : ''}`}
@@ -260,11 +266,10 @@ function NewsBanner() {
           title={s.open ? t('ดูการ์ดทั้งหมด') : undefined}
         >
           <div className={`absolute top-0 left-0 rounded-br-lg bg-gradient-to-r px-3 py-0.5 text-xs font-black text-slate-950 ${s.tagClass}`}>{s.tag}</div>
-          <div className={`absolute top-8 left-8 z-10 ${s.cards.length > 0 || s.big ? 'max-w-[56%]' : 'right-8'}`}>
+          <div className={`absolute top-8 left-8 z-10 [@media(max-height:700px)]:top-6 ${s.cards.length > 0 ? 'max-w-[56%]' : 'right-8'}`}>
             <div className="text-2xl font-black text-white drop-shadow">{s.title}</div>
             <div className="mt-1 line-clamp-3 text-xs leading-relaxed text-slate-300">{s.sub}</div>
           </div>
-          {s.big && <div className="absolute top-1/2 right-6 -translate-y-1/2 text-5xl font-black tracking-tight text-sky-200/25 italic select-none">{s.big}</div>}
           {s.cards.length > 0 && (
             <div className="absolute top-3 right-3 flex [&>*]:origin-bottom">
               {s.cards.map((no, k) => <CardArt key={no} cardNo={no} className={`-ml-12 w-[4.6rem] shadow-xl ${['rotate-[-8deg]', 'rotate-[2deg]', 'rotate-[10deg]'][k]}`} />).reverse()}
@@ -501,7 +506,7 @@ function InstallSteps() {
 }
 
 /** ปุ่มไอคอนในแถบมุมขวาบน: ทรงเดียวกันทุกปุ่ม */
-const BAR_BTN = 'relative mx-0.5 flex h-9 w-9 items-center justify-center rounded-full text-lg transition duration-150 hover:scale-110';
+const BAR_BTN = 'relative flex h-9 w-9 items-center justify-center rounded-full text-lg transition duration-150 hover:scale-110';
 /** สีประจำปุ่ม: ไอคอนสีนั้น · ชี้ = พื้นเรืองสีเดียวกัน */
 const BAR_TONE = {
   indigo: 'text-indigo-300 bg-indigo-500/10 ring-1 ring-indigo-300/25 ring-inset hover:bg-indigo-500/30 hover:text-indigo-100 hover:shadow-[0_0_14px_rgba(129,140,248,0.55)]',
@@ -510,15 +515,36 @@ const BAR_TONE = {
   sky: 'text-sky-300 bg-sky-500/10 ring-1 ring-sky-300/25 ring-inset hover:bg-sky-500/30 hover:text-sky-100 hover:shadow-[0_0_14px_rgba(56,189,248,0.55)]',
   amber: 'text-amber-300 bg-amber-500/10 ring-1 ring-amber-300/25 ring-inset hover:bg-amber-500/30 hover:text-amber-100 hover:shadow-[0_0_14px_rgba(252,211,77,0.55)]',
 } as const;
-/** ป้ายชื่อเมื่อชี้ (ใต้ปุ่ม) · ปุ่มที่ไม่แสดง (เช่น ยังไม่ล็อกอิน) = ไม่มีอะไร */
-function BarTip({ label, children }: { label: string; children: React.ReactNode }) {
+/** ปุ่ม + ชื่อใต้ไอคอน (จอสัมผัสไม่มีการชี้: ชื่อแสดงตลอด) */
+function BarItem({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <span className="group relative flex">
+    <span className="flex w-14 flex-col items-center gap-0.5">
       {children}
-      <span className="pointer-events-none absolute top-full left-1/2 z-50 mt-2 -translate-x-1/2 rounded-md bg-slate-900/95 px-2 py-1 text-[11px] font-bold whitespace-nowrap text-slate-100 opacity-0 shadow-lg ring-1 ring-white/10 transition-opacity group-hover:opacity-100">
-        {label}
-      </span>
+      <span className="text-[11px] leading-tight font-bold whitespace-nowrap text-slate-200">{label}</span>
     </span>
+  );
+}
+
+/** ปุ่มเด่นมุมขวาล่าง: ซีซัน Ranked ตอนนี้ */
+function RankedButton() {
+  const setScreen = useGame((s) => s.setScreen);
+  const now = Date.now();
+  const n = seasonOf(now);
+  const days = Math.max(1, Math.ceil((seasonEnd(n) - now) / 86_400_000));
+  return (
+    <button
+      type="button"
+      data-home-ranked
+      onClick={() => (sfx('click'), openRankedNext(), setScreen('lobby'))}
+      onMouseEnter={() => sfx('hover')}
+      className="absolute right-6 bottom-6 flex items-center gap-4 rounded-xl border border-amber-300/70 bg-gradient-to-r from-slate-950/95 to-amber-950/90 py-3 pr-6 pl-5 text-left shadow-[0_12px_32px_rgba(0,0,0,0.6)] transition hover:border-amber-200 hover:brightness-125"
+    >
+      <Icon name="swords" className="text-4xl text-amber-300" />
+      <span>
+        <span className="block text-2xl leading-tight font-black text-white italic">RANKED DUEL</span>
+        <span className="block text-sm font-bold text-amber-200">{t('ซีซัน {n} · เหลืออีก {d} วัน', { n, d: days })}</span>
+      </span>
+    </button>
   );
 }
 
@@ -558,6 +584,9 @@ export function Home() {
   const [settings, setSettings] = useState(false);
   const [tutorial, setTutorial] = useState(false);
   const tutorialLeft = useTutorial((s) => LESSONS.some((l) => !s.progress.done.includes(l.id)));
+  useLoadCollection();
+  const claimable = useClaimable();
+  const tickets = useCollection((s) => s.wallet?.tickets ?? 0);
 
   return (
     <div className="game-bg relative h-screen min-w-[1200px] overflow-hidden">
@@ -574,37 +603,44 @@ export function Home() {
 
       {/* คอลัมน์ซ้าย: เงาไล่ให้อ่านเมนูง่าย */}
       <div className="absolute inset-y-0 left-0 w-[48%] bg-gradient-to-r from-slate-950/95 via-slate-950/70 to-transparent" />
-      <div className="relative flex h-full flex-col justify-between py-6">
+      <div className="relative flex h-full flex-col justify-between py-6 [@media(max-height:700px)]:py-4">
         <ProfilePlate />
 
-        <nav className="flex flex-col gap-1 pl-16">
+        <nav className="flex flex-col gap-1 pl-16 [@media(max-height:700px)]:gap-0">
           {localInProgress && <MenuItem title="CONTINUE" sub={t('เล่นเกมเครื่องเดียวต่อ')} onClick={() => setScreen('game')} />}
           <MenuItem big title="DUEL" sub={t('ดวลออนไลน์กับเพื่อน')} onClick={() => setScreen('lobby')} disabled={!onlineAvailable} badge={onlineAvailable ? 'ONLINE' : undefined} />
-          <MenuItem title="SOLO" sub={t('เนื้อเรื่อง · บทเรียน · ดวลกับบอท')} onClick={() => setScreen('solo')} badge={tutorialLeft ? 'NEW' : undefined} />
           <MenuItem title="DECK" sub={t('เด็คของฉัน · จัดเด็ค · ของตกแต่ง')} onClick={() => setScreen('mydeck')} />
-          {packLabEnabled() && <MenuItem title="PACKS" sub={t('ทดลองเปิดซอง (ทดสอบ)')} onClick={() => setScreen('packs')} badge="TEST" />}
+          <MenuItem title="SOLO" sub={t('เนื้อเรื่อง · บทเรียน · ดวลกับบอท')} onClick={() => setScreen('solo')} badge={tutorialLeft ? 'NEW' : undefined} />
+          {packsOn && <MenuItem title="SHOP" sub={t('เปิดซอง · Structure Deck · ภารกิจ')} onClick={() => setScreen('packs')} alert={claimable > 0 || tickets > 0} />}
+          {!packsOn && packLabEnabled() && <MenuItem title="PACKS" sub={t('ทดลองเปิดซอง (ทดสอบ)')} onClick={() => setScreen('packs')} badge="TEST" />}
           {!onlineAvailable && <p className="mt-1 text-xs text-amber-300/80">{t('ยังไม่ได้ตั้งค่า Firebase: ดวลออนไลน์ไม่ได้')}</p>}
         </nav>
 
-        <div className="pl-6">
+        <div className="flex w-[444px] flex-col gap-2.5 pl-6">
           <NewsBanner />
+          <MissionStrip />
+          <LoginBonusPopup />
         </div>
       </div>
 
-      {/* มุมขวาบน (เจ้าของโปรเจกต์ 2026-12-22: แถบกระจกไอคอนล้วน) · จุดสถานะเซิร์ฟเวอร์ + เลขเวอร์ชัน | Discord · เพื่อน · แจ้งปัญหา | เสียง · ตั้งค่า · ชี้ = ป้ายชื่อ */}
-      <div className="absolute top-5 right-6 flex items-center gap-3">
-        <InstallButton />
+      {/* ปุ่มเด่นมุมขวาล่าง */}
+      {onlineAvailable && <RankedButton />}
+
+      {/* มุมขวาบน (เจ้าของโปรเจกต์ 2027-01-01 ตามภาพอ้างอิง): กระเป๋า (ไปร้านค้า) · ปุ่มไอคอนมีชื่อใต้ปุ่ม · แถวล่าง = สถานะเซิร์ฟเวอร์ / คนออนไลน์ / เวอร์ชัน / ติดตั้งแอป */}
+      <div className="absolute top-5 right-6 flex flex-col items-end gap-2">
+        <div className="flex items-center gap-3">
+        {packsOn && (
+          <div className="flex items-center gap-1.5">
+            <WalletBar />
+            <button type="button" data-home-shop aria-label={t('ไปร้านค้า')} title={t('ไปร้านค้า')} onClick={() => (sfx('click'), setScreen('packs'))} className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-400 text-lg text-slate-950 hover:bg-amber-300">
+              <Icon name="chevron" />
+            </button>
+          </div>
+        )}
         {/* ขอบไล่สี ฟ้า → ม่วง → ชมพู (เจ้าของโปรเจกต์: แถบจืดไป ขอสีสัน) */}
-        <div className="rounded-full bg-gradient-to-r from-sky-400/70 via-violet-400/60 to-fuchsia-400/70 p-px shadow-[0_6px_24px_rgba(0,0,0,0.5),0_0_18px_rgba(139,92,246,0.25)]">
-        <div className="flex items-center gap-0.5 rounded-full bg-gradient-to-b from-slate-900/95 to-slate-950/95 p-1 pl-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
-          <span
-            title={onlineAvailable ? t('● เซิร์ฟเวอร์พร้อม') : t('○ ออฟไลน์')}
-            className={`h-2 w-2 shrink-0 rounded-full ${onlineAvailable ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]' : 'bg-slate-500'}`}
-          />
-          <OnlineCount className="ml-2 mr-1" />
-          <VersionBadge compact />
-          <span className="mx-1.5 h-6 w-px bg-gradient-to-b from-transparent via-white/25 to-transparent" />
-          <BarTip label="Discord">
+        <div className="rounded-2xl bg-gradient-to-r from-sky-400/70 via-violet-400/60 to-fuchsia-400/70 p-px shadow-[0_6px_24px_rgba(0,0,0,0.5)]">
+        <div className="flex items-center rounded-2xl bg-gradient-to-b from-slate-900/95 to-slate-950/95 px-2 pt-2 pb-1.5">
+          <BarItem label="Discord">
             <a href={COMMUNITY_URL} target="_blank" rel="noopener noreferrer" className={`${BAR_BTN} ${BAR_TONE.indigo}`} title={t('เข้าร่วมคอมมูนิตี้ Discord')}>
               <span
                 aria-hidden="true"
@@ -613,15 +649,14 @@ export function Home() {
                 style={{ maskImage: `url("${DISCORD_ICON}")`, WebkitMaskImage: `url("${DISCORD_ICON}")`, maskSize: 'contain', WebkitMaskSize: 'contain', maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat', maskPosition: 'center', WebkitMaskPosition: 'center' }}
               />
             </a>
-          </BarTip>
-          <BarTip label={t('เพื่อน')}>
+          </BarItem>
+          <BarItem label={t('เพื่อน')}>
             <FriendsButton iconOnly className={`${BAR_BTN} ${BAR_TONE.emerald}`} />
-          </BarTip>
-          <BarTip label={t('แจ้งปัญหา')}>
+          </BarItem>
+          <BarItem label={t('แจ้งปัญหา')}>
             <ReportButton className={`${BAR_BTN} ${BAR_TONE.rose}`} />
-          </BarTip>
-          <span className="mx-1.5 h-6 w-px bg-gradient-to-b from-transparent via-white/25 to-transparent" />
-          <BarTip label={t('เสียงประกอบ')}>
+          </BarItem>
+          <BarItem label={t('เสียง')}>
             <button
               type="button"
               onClick={() => {
@@ -633,13 +668,25 @@ export function Home() {
             >
               <Icon name={sound.on ? 'volume' : 'mute'} />
             </button>
-          </BarTip>
-          <BarTip label={t('ตั้งค่า')}>
+          </BarItem>
+          <BarItem label={t('ตั้งค่า')}>
             <button type="button" onClick={() => setSettings(true)} className={`${BAR_BTN} ${BAR_TONE.amber}`} title={t('ตั้งค่า (กราฟิก / เสียง / การเล่น)')}>
               <Icon name="settings" />
             </button>
-          </BarTip>
+          </BarItem>
         </div>
+        </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <InstallButton />
+          <span className="flex items-center rounded-full bg-slate-950/80 py-1 pr-1 pl-3">
+            <span
+              title={onlineAvailable ? t('● เซิร์ฟเวอร์พร้อม') : t('○ ออฟไลน์')}
+              className={`h-2 w-2 shrink-0 rounded-full ${onlineAvailable ? 'bg-emerald-400' : 'bg-slate-500'}`}
+            />
+            <OnlineCount className="ml-2 mr-1" />
+            <VersionBadge compact />
+          </span>
         </div>
       </div>
 

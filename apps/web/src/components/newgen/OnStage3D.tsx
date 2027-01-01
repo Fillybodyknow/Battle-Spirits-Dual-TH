@@ -11,6 +11,7 @@
  *  (revealAt = จังหวะลงโพส = punchAt + HOP_MS) · ของเฉพาะ X-Rare: แสงลอดม่านสีรุ้ง · ฝนดาวทองตอนลงโพส · รัศมีรุ้งเข้มขึ้น
  * เวลาตาม ON_STAGE_* ใน store · ป้าย ON STAGE! / ชื่อการ์ด = DOM ใน IdolFx (OnStage) · สร้างไม่ได้ = onFail → ฉาก Legacy
  */
+import { foilTick, sceneFoil, sceneFoilT } from './foilShader';
 import { useEffect, useRef } from 'react';
 import { CARD_H, easeIn, easeInOut, easeOut, makeBackdrop, Sprites, type Ramp, makeCard, makeFlash, makeGlow, makeRainbow, makeTextures, rng, span } from './cutinKit';
 import { IDOL } from './cutinThemes';
@@ -179,9 +180,11 @@ const STAGE_MAT = {
 };
 export const stageMaterials = (THREE: Three) => Object.values(STAGE_MAT).map((make) => make(THREE, {}));
 
-export function OnStage3D({ thumb, art, back, dur, curtainAt, revealAt, handoffAt, punchAt, special, rich, seed, onFail }: {
+export function OnStage3D({ thumb, art, foil, back, dur, curtainAt, revealAt, handoffAt, punchAt, special, rich, seed, onFail }: {
   thumb?: string;
   art?: string;
+  /** ใบนี้เป็นฟอย */
+  foil?: string | undefined;
   /** ภาพหลังการ์ด */
   back: string;
   dur: number;
@@ -220,6 +223,7 @@ export function OnStage3D({ thumb, art, back, dur, curtainAt, revealAt, handoffA
         (now, s) => {
           if (!frame) return false;
           const t = now - t0;
+          foilTick();
           frame(t, last ? Math.min(50, t - last) : 16, s.W, s.H);
           last = t;
           return true;
@@ -260,6 +264,7 @@ export function OnStage3D({ thumb, art, back, dur, curtainAt, revealAt, handoffA
       // การ์ด: หน้า (ภาพการ์ด) + หลัง (หลังการ์ด หมุน 180° ซ้อนด้านหลัง)
       const group = new THREE.Group();
       const front = makeCard(THREE, thumb, art, IDOL.rim);
+      Object.assign(front.u, sceneFoil(foil, 0.85));
       const rear = makeCard(THREE, back, back, IDOL.rim);
       rear.mesh.rotation.y = Math.PI;
       rear.mesh.position.z = -0.002;
@@ -334,6 +339,7 @@ export function OnStage3D({ thumb, art, back, dur, curtainAt, revealAt, handoffA
       }
       const end = dur * 0.86;
       frame = (t, dt, W, H) => {
+        front.u.uFoilT.value = sceneFoilT(t, P ?? S);
         if (W > 0 && H > 0 && Math.abs(camera.aspect - W / H) > 1e-4) {
           camera.aspect = W / H;
           camera.updateProjectionMatrix();

@@ -1613,7 +1613,7 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
   // (มือไม่ขึ้นกับผู้เริ่มก่อน: createGame จั่วก่อนกำหนดผู้เริ่ม) · เครื่องเดียวสองคนไม่แสดง (เห็นมือกันเอง) · ผู้ชมไม่แสดง
   const handOwner = online ? (spec ? null : online.me) : botSeat ? (botSeat === 'p1' ? 'p2' : 'p1') : null;
   const gs = useGame((s) => s.state);
-  const myHand = handOwner ? gs.players[handOwner].hand.map((id) => gs.cards[id]!.cardNo) : [];
+  const myHand = handOwner ? gs.players[handOwner].hand.map((id) => gs.cards[id]!) : [];
 
   // ออนไลน์: เลือกภายใน 10 วิ หมดเวลา = สุ่ม (คนเลือกเขียนเองตอนหมดเวลา · ฝั่งที่รอเขียนแทนหลังเผื่ออีกนิด เผื่อคนเลือกหลุด)
   const timed = !!online && !spec && phase === 'choose' && chosen === null;
@@ -1763,9 +1763,9 @@ export function MatchIntro({ fx, onDone }: { fx: Extract<Fx, { kind: 'intro' }>;
             <div data-intro-hand className="absolute inset-x-0 bottom-5 z-10 flex flex-col items-center gap-1.5" style={{ animation: leaving ? 'intro-fade-out 0.6s ease-in both' : 'fx-slide-up 0.4s ease-out both' }}>
               <div className="text-xs font-bold tracking-[0.3em] text-sky-200/80">{t('มือเริ่มต้นของคุณ')}</div>
               <div className="flex gap-2">
-                {myHand.map((no, i) => (
+                {myHand.map((c, i) => (
                   <div key={i} className="h-[126px] w-[90px] overflow-hidden rounded-md shadow-lg shadow-black/60 ring-1 ring-white/20">
-                    <CardFace def={db.get(no)} size="sm" />
+                    <CardFace def={db.get(c.cardNo)} size="sm" foil={c.foil} />
                   </div>
                 ))}
               </div>

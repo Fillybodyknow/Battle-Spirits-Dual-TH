@@ -1,13 +1,13 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { BAN_LABEL, BANLIST, deckName, rarityOf, type CardDef } from '@bs/cards';
+import { BAN_LABEL, BANLIST, deckName, rarityOf, type CardDef, type Foil } from '@bs/cards';
 import { t } from '../i18n';
 import { cardName, familyName } from '../i18n/cards';
 import { cardArt, GEM_IMG, LEVEL_BADGE_IMG, REDUCE_IMG, retryImage } from '../assets';
 import { CardFace } from './CardFace';
 import { COLOR_LABEL, TYPE_LABEL } from '../format';
 import { portalRoot } from '../portal';
-import { CardArt } from '../screens/shared';
+import { FoilLayer } from '../screens/shared';
 import { braveBps, CardEffectList } from './CardDetail';
 
 /**
@@ -16,7 +16,7 @@ import { braveBps, CardEffectList } from './CardDetail';
  * ใช้ทั้งหน้าจัดเด็ค/ดูเด็ค (CardDetail ปุ่ม "ขยาย") และในเกม (แผงรายละเอียดการ์ด / กดค้างบนจอสัมผัส)
  * level = เลเวลตอนนี้ของการ์ดบนสนาม (ไฮไลต์แถบ) · status = แถวสถานะในเกม · extra = กล่องเพิ่มท้ายสุด (เช่น ได้รับจากเบรฟ)
  */
-export function CardSheet({ def, level, status, extra, onClose }: { def: CardDef; level?: number | null; status?: ReactNode; extra?: ReactNode; onClose: () => void }) {
+export function CardSheet({ def, foil, level, status, extra, onClose }: { def: CardDef; /** ใบฟอย = ภาพมีประกายฟอยด้วย */ foil?: Foil | null; level?: number | null; status?: ReactNode; extra?: ReactNode; onClose: () => void }) {
   const [full, setFull] = useState(false);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -41,7 +41,9 @@ export function CardSheet({ def, level, status, extra, onClose }: { def: CardDef
     >
       {full ? (
         <div className="flex flex-1 cursor-zoom-out items-center justify-center" onClick={(e) => (e.stopPropagation(), setFull(false))}>
-          <CardArt cardNo={def.cardNo} className="h-[min(92vh,calc(92vw*88/63))] w-auto max-w-[92vw] shadow-[0_0_60px_rgba(0,0,0,0.8)]" />
+          <div className="flex aspect-[63/88] h-[min(92vh,calc(92vw*88/63))] items-center justify-center">
+            <SheetArt def={def} foil={foil} />
+          </div>
         </div>
       ) : (
         // จัดกลางจอ (เจ้าของโปรเจกต์ขอ): ภาพ + แผงข้อมูลกว้างรวมไม่เกิน 1500px · แผงสูงตามเนื้อหา (ยาว = เลื่อนในแผง)
@@ -56,7 +58,7 @@ export function CardSheet({ def, level, status, extra, onClose }: { def: CardDef
               onClick={(e) => (e.stopPropagation(), setFull(true))}
               title={t('ดูภาพการ์ดเต็มใบ')}
             >
-              <SheetArt def={def} />
+              <SheetArt def={def} foil={foil} />
             </button>
             <div className="relative min-w-0 max-w-[900px] flex-1">
               <div className="absolute inset-0 overflow-y-auto pr-1 select-text" onClick={(e) => e.stopPropagation()}>
@@ -221,15 +223,33 @@ function BraveBpBadge({ label, bp }: { label: string; bp: number }) {
   );
 }
 
-/** ภาพการ์ดในหน้าขยาย: object-contain = เห็นทั้งใบเสมอ (CardArt ใช้ object-cover = ตัดขอบเมื่อกรอบไม่ตรงสัดส่วน) */
-function SheetArt({ def }: { def: CardDef }) {
+/**
+ * ภาพการ์ดในหน้าขยาย (ใช้ทั้งหน้ารายละเอียดและภาพเต็มใบ · ใบธรรมดา/ฟอย = กรอบเดียวกัน เจ้าของโปรเจกต์ทัก 2027-01-01)
+ * กล่องตามสัดส่วนภาพจริง = เห็นทั้งใบ ไม่ถูกตัดขอบ และแสงฟอยไม่ล้นออกนอกภาพ · มุมโค้งตามสัดส่วนการ์ดจริง
+ */
+function SheetArt({ def, foil }: { def: CardDef; foil?: Foil | null }) {
   const art = cardArt(def.cardNo);
-  return art ? (
-    <img src={art} alt={cardName(def)} draggable={false} onError={retryImage} className="h-full w-full rounded-xl object-contain shadow-[0_10px_40px_rgba(0,0,0,0.8)]" />
-  ) : (
-    <div className="h-full w-full">
-      <CardFace def={def} />
-    </div>
+  const [ratio, setRatio] = useState(63 / 88);
+  return (
+    <span
+      data-sheet-art
+      className={`foil-large relative block overflow-hidden shadow-[0_10px_40px_rgba(0,0,0,0.8)] ${ratio < 63 / 88 ? 'h-full' : 'w-full'}`}
+      style={{ aspectRatio: ratio, borderRadius: '4.6% / 3.3%' }}
+    >
+      {art ? (
+        <img
+          src={art}
+          alt={cardName(def)}
+          draggable={false}
+          onError={retryImage}
+          onLoad={(e) => e.currentTarget.naturalHeight && setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)}
+          className="block h-full w-full"
+        />
+      ) : (
+        <CardFace def={def} />
+      )}
+      {foil && <FoilLayer foil={foil} />}
+    </span>
   );
 }
 

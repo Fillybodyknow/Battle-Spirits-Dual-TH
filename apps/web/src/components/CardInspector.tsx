@@ -1,3 +1,4 @@
+import { FoilLayer } from '../screens/shared';
 import { isEn, t } from '../i18n';
 import { cardName, effectText, familyName } from '../i18n/cards';
 import { rarityOf, type CardDef, type SymbolColor, type TextEffect } from '@bs/cards';
@@ -934,7 +935,7 @@ export function InGameCardSheet({ cardId, onClose }: { cardId: string; onClose: 
   const status = [playerLabel(card.owner), PLACE_LABEL[place], level !== null ? `Lv${level}` : null, bp !== null ? `BP ${bp.toLocaleString()}` : null, onField ? t('คอร์ {n}', { n: card.cores.length }) : null]
     .filter(Boolean)
     .join(' · ');
-  return <CardSheet def={def} level={level} status={status} extra={onField && card.braves.length > 0 ? <GrantedFromBraves hostId={cardId} /> : undefined} onClose={onClose} />;
+  return <CardSheet def={def} foil={def.cardNo === 'SMP-BUNSHIN' ? undefined : card.foil} level={level} status={status} extra={onField && card.braves.length > 0 ? <GrantedFromBraves hostId={cardId} /> : undefined} onClose={onClose} />;
 }
 
 /** ตัววางหน้าขยายการ์ดในเกม (App ข้าง FloatingInspector) */
@@ -1061,7 +1062,14 @@ export function CardInspector({ zoom = false, wide = false }: { zoom?: boolean; 
           {/* แตะภาพ = หน้าขยายการ์ด (CardSheet) */}
           <button type="button" className="group relative block w-full cursor-zoom-in" onClick={() => useCardSheet.setState({ id: card.id })} title={t('แตะเพื่อดูการ์ดเต็มใบ')}>
             {art ? (
-              <img src={art} alt={name} className="w-full rounded-md shadow-lg" draggable={false} />
+              <>
+                <img src={art} alt={name} className="w-full rounded-md shadow-lg" draggable={false} />
+                {card.foil && def.cardNo !== 'SMP-BUNSHIN' && (
+                  <div className="foil-large absolute inset-0 overflow-hidden rounded-md">
+                    <FoilLayer foil={card.foil} />
+                  </div>
+                )}
+              </>
             ) : (
               <div className="h-44">
                 <CardFace def={def} level={level ?? undefined} />

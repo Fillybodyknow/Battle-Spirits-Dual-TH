@@ -1,6 +1,6 @@
-import type { CardDatabase, CardDef, Step } from '@bs/cards';
+import { splitFoil, type CardDatabase, type CardDef, type Step } from '@bs/cards';
 import { attackEffectTaxSource } from './rules';
-import { normalizeImagine, syncRushEffects, syncWhileFlags, assertUsableCore, checkDepletion, checkLifeZero, destroy, flushDepleting, drawCard, emit, emitStatic, endGame, lifeDamageLeft, loseLife, newCore, payCost, pendBurst, setPhase, trashBannedBraves, type Ctx } from './ctx';
+import { normalizeImagine, syncRushEffects, syncWhileFlags, assertUsableCore, checkDepletion, checkLifeZero, destroy, flushDepleting, drawCard, emit, emitStatic, endGame, lifeDamageLeft, loseLife, newCore, payCost, pendBurst, setPhase, swapFoil, trashBannedBraves, type Ctx } from './ctx';
 import { destroyCard, destroyTempBraves, enqueue, keywordBraveLost, exhaustHostOnBraveSummon, guardedLifeLoss, flushChoiceHands, queueBurstSetTriggers, fireTriggers, refreshByEffect, newBatch, queueExhaustTriggers, holdExhaustForBlade, queueLifeLostTriggers, queueMagicUsedTriggers, queueSummonTriggers, queueTriggers, resolveChoice, runQueue, handCapPending, handSnap } from './effects';
 import { nextRandom, shuffle } from './rng';
 import { normalizeSeats } from './seats';
@@ -148,7 +148,7 @@ import {
 
 export interface CreateGameOptions {
   db: CardDatabase;
-  /** รายการ cardNo ทีละใบ (ใช้ expandDeck จาก @bs/cards ได้) */
+  /** รายการ cardNo ทีละใบ (expandDeck หรือ expandFoilDeck = มีป้ายฟอย) */
   decks: Record<PlayerId, string[]>;
   seed: number;
   config?: Partial<GameConfig>;
@@ -215,13 +215,14 @@ export function createGame(options: CreateGameOptions): { state: GameState; even
     for (const seat of seatsOf(s, player)) {
       const list = seat === 1 ? partners![player]! : decks[player];
       useSeat(s, player, seat);
-      for (const cardNo of list) db.get(cardNo); // โยน error ถ้าไม่มีการ์ดนี้
+      for (const x of list) db.get(splitFoil(x).cardNo); // โยน error ถ้าไม่มีการ์ดนี้
       let shuffled = list;
       if (options.shuffleDecks !== false) [shuffled, s.rng] = shuffle(list, s.rng);
       // สร้าง id หลังสับ เพื่อไม่ให้ id เผยลำดับในเด็คลิสต์
-      shuffled.forEach((cardNo, i) => {
+      shuffled.forEach((x, i) => {
+        const { cardNo, foil } = splitFoil(x);
         const id = seat === 1 ? `${player}b-${i + 1}` : `${player}-${i + 1}`;
-        s.cards[id] = { id, cardNo, owner: player, ...(seat ? { seat } : {}), state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+        s.cards[id] = { id, cardNo, owner: player, ...(foil ? { foil } : {}), ...(seat ? { seat } : {}), state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
         s.players[player].deck.push(id);
       });
 
@@ -848,7 +849,7 @@ function restartGame(ctx: Ctx): void {
   const decks = new Map<string, string[]>();
   for (const id of ids) {
     const c = s.cards[id]!;
-    s.cards[id] = { id, cardNo: c.realCardNo ?? c.cardNo, owner: c.owner, ...(c.seat ? { seat: c.seat } : {}), state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
+    s.cards[id] = { id, cardNo: c.realCardNo ?? c.cardNo, owner: c.owner, ...(c.foil ? { foil: c.foil } : {}), ...(c.seat ? { seat: c.seat } : {}), state: 'refresh', cores: [], turnBp: 0, usedThisTurn: [], braves: [] };
     const key = c.owner + ':' + (c.seat ?? 0);
     decks.set(key, [...(decks.get(key) ?? []), id]);
   }
@@ -1355,6 +1356,7 @@ const handlers: { [T in Action['type']]: Handler<T> } = {
     const f = s.cards[targetId]!;
     const h = s.cards[cardId]!;
     [f.cardNo, h.cardNo] = [h.cardNo, f.cardNo];
+    swapFoil(f, h);
     removeFrom(p.hand, cardId);
     f.advented = [...(f.advented ?? []), cardId];
     f.usedThisTurn = [];

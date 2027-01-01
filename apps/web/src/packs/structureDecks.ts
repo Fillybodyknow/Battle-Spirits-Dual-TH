@@ -3,7 +3,12 @@
  * Claude จัดให้: การ์ดของกล่องนั้นเป็นแกน (own · X/XX/M/เบรฟ/เน็กซัส 2 ใบ อื่น 3 ใบ · เกิน 40 = ลดใบระดับต่ำก่อน) แล้วเติมการ์ด C/U/R สีและเผ่าเดียวกันจนครบ 40
  * ไม่ใช่รายการเด็คจริงของกล่อง · สร้างครั้งเดียวด้วยสคริปต์แล้วแก้มือได้ (เทสต์ structureDecks.test.ts ตรวจกติกาจัดเด็ค)
  */
-export type StructureDeck = { id: string; title: string; entries: { cardNo: string; count: number; own?: true }[] };
+import { STRUCTURE_PRICE } from './economy';
+
+/** price: ไม่ใส่ = STRUCTURE_PRICE */
+export type StructureDeck = { id: string; title: string; price?: number; entries: { cardNo: string; count: number; own?: true }[] };
+
+export const structurePrice = (d: StructureDeck): number => d.price ?? STRUCTURE_PRICE;
 
 export const STRUCTURE_DECKS: StructureDeck[] = [
   // SD13–SD16 属性開眼デッキ (กล่องละ 9 ชนิด): การ์ดของกล่อง 24–25 ใบ + เติมสปิริต C/U/R สีและเผ่าเดียวกันจากชุดที่เปิดให้เล่นแล้ว
@@ -327,6 +332,8 @@ export const STRUCTURE_DECKS: StructureDeck[] = [
   {
     id: 'SD27',
     title: 'SD27 · อัลติเมท โซดิแอค',
+    // มี X-Rare 12 ราศีครบ (เจ้าของโปรเจกต์กำหนดราคา)
+    price: 1000,
     entries: [
       { cardNo: 'SD27-M006', count: 2, own: true },
       { cardNo: 'SD27-C001', count: 3, own: true },
@@ -336,13 +343,23 @@ export const STRUCTURE_DECKS: StructureDeck[] = [
       { cardNo: 'SD27-M005', count: 2, own: true },
       { cardNo: 'SD27-X01', count: 2, own: true },
       { cardNo: 'SD27-X02', count: 2, own: true },
+      // 12 ราศีเผ่า [ดาราจักร] อย่างละใบ ใบเดิมไม่ใช่ REVIVAL (เจ้าของโปรเจกต์กำหนด 2027-01-01) + ตัวช่วยลงราศี
+      { cardNo: 'BS13-X03', count: 1 }, // เมษ
+      { cardNo: 'BS12-X01', count: 1 }, // พฤษภ
+      { cardNo: 'BS11-X05', count: 1 }, // เมถุน
+      { cardNo: 'BS10-X03', count: 1 }, // กรกฎ
+      { cardNo: 'BS13-X04', count: 1 }, // สิงห์
+      { cardNo: 'BS12-X05', count: 1 }, // กันย์
+      { cardNo: 'BS11-X06', count: 1 }, // ตุลย์
+      { cardNo: 'BS10-X06', count: 1 }, // พิจิก
+      { cardNo: 'BS13-X01', count: 1 }, // ธนู
+      { cardNo: 'BS12-X02', count: 1 }, // มกร
+      { cardNo: 'BS11-X04', count: 1 }, // กุมภ์
+      { cardNo: 'BS10-X02', count: 1 }, // มีน
+      { cardNo: 'BS13-U062', count: 2 },
+      { cardNo: 'BS12-U074', count: 2 },
+      { cardNo: 'BS38-CRV001', count: 2 },
       { cardNo: 'BS29-C001', count: 3 },
-      { cardNo: 'BS27-C012', count: 3 },
-      { cardNo: 'BS38-CRV001', count: 3 },
-      { cardNo: 'BS38-CRV004', count: 3 },
-      { cardNo: 'BS38-CRV005', count: 3 },
-      { cardNo: 'BS39-CRV001', count: 3 },
-      { cardNo: 'BS26-C002', count: 3 },
     ],
   },
   {

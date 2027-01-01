@@ -5,6 +5,7 @@
  * - วาดผ่านตัววาด WebGL ร่วม (createStage shared) = ไม่เพิ่ม context · สร้างไม่ได้ = onFail → SummonCutIn กลับไปฉาก Legacy
  * - ท้ายฉากการ์ดยุบลงกลางจอ (การ์ดบินลงสนามรับช่วงต่อจาก boardCenter เหมือนเดิม)
  */
+import { foilTick, sceneFoil, sceneFoilT } from "./foilShader";
 import { useEffect, useRef } from "react";
 import { ART_CROP, ART_FADE, ART_H, CARD_H, CARD_W, clamp01, easeIn, easeInOut, easeOut, FULL_CROP, FULL_FADE, FULL_H, FULL_ROUND, makeBackdrop, makeCard, makeCutout, makeFlash, makeGlow, makeRainbow, makeTextures, rng, span } from "./cutinKit";
 import { createStage, loadThree, type Stage } from "./Stage";
@@ -25,7 +26,7 @@ export const ART_Y = -0.075;
 /** การ์ดเต็มใบ (แผ่นภาพจางขอบแบบภาพวาดครึ่งบน · FULL_CROP): เลื่อนลง ไม่ชนขอบบนจอ · ป้ายชื่อเลื่อนลงตาม (SummonCutIn) */
 export const FULL_Y = -0.12;
 
-export function CutIn3D({ theme, thumb, art, cutout, artCrop, dur, slam, special, rich, seed, onFail }: {
+export function CutIn3D({ theme, thumb, art, cutout, artCrop, foil, dur, slam, special, rich, seed, onFail }: {
   theme: string;
   thumb?: string;
   art?: string;
@@ -33,6 +34,8 @@ export function CutIn3D({ theme, thumb, art, cutout, artCrop, dur, slam, special
   cutout?: string;
   /** ใช้เฉพาะภาพวาดครึ่งบนของการ์ด (ตัดกล่องข้อความ) แทนการ์ดเต็มใบ */
   artCrop?: boolean;
+  /** ใบนี้เป็นฟอย */
+  foil?: string | undefined;
   dur: number;
   slam: number;
   special: boolean;
@@ -65,6 +68,7 @@ export function CutIn3D({ theme, thumb, art, cutout, artCrop, dur, slam, special
         (now, s) => {
           if (!frame) return false;
           const t = now - t0;
+          foilTick();
           frame(t, last ? Math.min(50, t - last) : 16, s.W, s.H);
           last = t;
           return true;
@@ -85,6 +89,7 @@ export function CutIn3D({ theme, thumb, art, cutout, artCrop, dur, slam, special
       const back = makeBackdrop(THREE, th.back, th.edge);
       if (th.backAlpha) [back.u.uA.value, back.u.uAE.value] = th.backAlpha;
       const card = cutout ? makeCutout(THREE, cutout, th.rim) : artCrop && (art ?? thumb) ? makeCutout(THREE, (art ?? thumb)!, th.rim, ART_CROP, ART_FADE, ART_H) : art ?? thumb ? makeCutout(THREE, (art ?? thumb)!, th.rim, FULL_CROP, FULL_FADE, FULL_H, FULL_ROUND) : makeCard(THREE, thumb, art, th.rim);
+      Object.assign(card.u, sceneFoil(foil));
       const glow = makeGlow(THREE, tex.soft, th.glow, 3.6);
       glow.mesh.position.set(0, 0.05, -0.6);
       const flash = makeFlash(THREE, th.flash);
@@ -125,6 +130,7 @@ export function CutIn3D({ theme, thumb, art, cutout, artCrop, dur, slam, special
       };
       const end = dur * 0.86;
       frame = (t, dt, W, H) => {
+        card.u.uFoilT.value = sceneFoilT(t, S);
         if (W > 0 && H > 0 && Math.abs(camera.aspect - W / H) > 1e-4) {
           camera.aspect = W / H;
           camera.updateProjectionMatrix();

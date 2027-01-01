@@ -17,6 +17,7 @@
     "thumbs": "node scripts/card-thumbs.mjs",
     "ranked-rules": "node scripts/ranked-rules.ts",
     "meta": "node scripts/meta-report.ts",
+    "pack-economy": "rolldown scripts/pack-economy.ts --platform=node --file=node_modules/.cache/pack-economy.mjs && node node_modules/.cache/pack-economy.mjs",
     "official": "node scripts/official.mjs",
     "forum": "node scripts/discord-forum.mjs",
     "forum-reply": "node scripts/discord-reply.mjs"

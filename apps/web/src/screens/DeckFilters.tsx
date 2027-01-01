@@ -1,7 +1,12 @@
+import { createPortal } from 'react-dom';
+import { Icon } from '../components/Icon';
+import { BTN } from '../components/Modal';
+import { portalRoot } from '../portal';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BANLIST, deckName, rarityOf, type CardDef } from '@bs/cards';
 import { COLOR_LABEL, TYPE_LABEL } from '../format';
 import { NEW_CARDS } from '../newCards';
+import type { Collection } from '../packs/economy';
 import { isEn, t, tr } from '../i18n';
 import { cardName, effectText, familyName } from '../i18n/cards';
 
@@ -239,6 +244,8 @@ interface Filters {
   query: string;
   /** ค้นในข้อความเอฟเฟกต์ด้วย */
   inText: boolean;
+  /** แสดงการ์ดที่ยังไม่มีด้วย (ปุ่มข้างช่องค้นหา · false = เฉพาะการ์ดที่มี · ไม่ใช่ตัวกรอง: ปุ่มล้างไม่แตะ) */
+  showAll: boolean;
   colors: Color[];
   /** สีของสัญลักษณ์ลดคอสต์ */
   reductions: Color[];
@@ -265,6 +272,7 @@ interface Filters {
 const EMPTY: Filters = {
   query: '',
   inText: false,
+  showAll: false,
   colors: [],
   reductions: [],
   types: [],
@@ -289,7 +297,7 @@ type Group = (typeof GROUPS)[number];
 
 /** จำตัวกรองไว้ในเครื่อง (ไม่ซิงก์บัญชี) · คำค้นไม่จำ */
 const STORE_KEY = 'bs-deck-filters';
-function loadSaved(): { f: Filters; open: boolean } {
+function loadSaved(): { f: Filters; open: boolean; before?: Filters } {
   const f = { ...EMPTY };
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null') as Record<string, unknown> | null;
@@ -301,6 +309,8 @@ function loadSaved(): { f: Filters; open: boolean } {
     }
     // 86.3.1 เอาตัวกรอง "ชุดในเกม" ออก: ค่าเก่า set:… ที่ค้างในเครื่องไม่มีปุ่มให้เห็น = ทิ้ง (ไม่งั้นกรองการ์ดหายโดยไม่รู้ตัว)
     f.sets = f.sets.filter((x) => x.startsWith('no:'));
+    // "มีแล้ว" ย้ายไปเป็นปุ่ม showAll
+    f.flags = f.flags.filter((x) => x !== 'have' && (x !== 'lack' || f.showAll));
   } catch {
     // อ่านไม่ได้ = เริ่มใหม่
   }
@@ -308,7 +318,7 @@ function loadSaved(): { f: Filters; open: boolean } {
 }
 
 /** สถานะตัวกรอง + ผลกรอง · nameCounts = จำนวนในเด็คตามชื่อการ์ด */
-export function useCardFilters(cards: CardDef[], nameCounts: Map<string, number>, limitOf: (name: string) => number) {
+export function useCardFilters(cards: CardDef[], nameCounts: Map<string, number>, limitOf: (name: string) => number, collection?: Collection) {
   const [state, setState] = useState(loadSaved);
   const f = state.f;
   useEffect(() => {
@@ -346,7 +356,7 @@ export function useCardFilters(cards: CardDef[], nameCounts: Map<string, number>
       cost: (c) => inRange('cost', f.cost, c),
       bp: (c) => inRange('bp', f.bp, c),
       cores: (c) => inRange('cores', f.cores, c),
-      flags: (c) => f.flags.every((x) => (x === 'new' ? isNewCard(c) : x === 'banlist' ? BANLIST.cards[deckName(c.name)] !== undefined : true)),
+      flags: (c) => f.flags.every((x) => (x === 'new' ? isNewCard(c) : x === 'banlist' ? BANLIST.cards[deckName(c.name)] !== undefined : x === 'lack' ? !collection || !collection[c.cardNo] : true)),
       effects: (c) => f.effects.every((x) => hasEffect(c, x)),
       symbols: (c) => !f.symbols.length || f.symbols.includes(symbolCount(c)),
       rarities: (c) => !f.rarities.length || f.rarities.includes(rarityCode(c)),
@@ -356,13 +366,14 @@ export function useCardFilters(cards: CardDef[], nameCounts: Map<string, number>
       owned: (c) => (f.owned === 'inDeck' ? inDeck(c) > 0 : f.owned === 'notInDeck' ? inDeck(c) === 0 : f.owned === 'notFull' ? inDeck(c) < limitOf(c.name) : true),
     };
     return t;
-  }, [f, names, texts, enTexts, nameCounts, limitOf, scripts]);
+  }, [f, names, texts, enTexts, nameCounts, limitOf, scripts, collection]);
 
   // แต่ละใบตกกลุ่มไหนบ้าง (นับตัวเลขข้างตัวเลือก = ถ้าเลือกตัวนี้จะเหลือกี่ใบ)
   const { pool, near } = useMemo(() => {
     const pool: CardDef[] = [];
     const near = new Map<Group, CardDef[]>(GROUPS.map((g) => [g, []]));
     for (const c of cards) {
+      if (collection && !f.showAll && !collection[c.cardNo]) continue;
       const fails = GROUPS.filter((g) => !tests[g](c));
       if (fails.length === 0) pool.push(c);
       else if (fails.length === 1) near.get(fails[0]!)!.push(c);
@@ -370,74 +381,114 @@ export function useCardFilters(cards: CardDef[], nameCounts: Map<string, number>
     const cmp = SORTS.find((s) => s.id === f.sort)?.cmp ?? byTypeCost;
     pool.sort((a, b) => (f.desc ? -cmp(a, b) : cmp(a, b)));
     return { pool, near };
-  }, [cards, tests, f.sort, f.desc]);
+  }, [cards, tests, f.sort, f.desc, f.showAll, collection]);
 
   /** จำนวนใบถ้าเลือกตัวเลือกนี้ในกลุ่ม g (ความสามารถ = เพิ่มเงื่อนไข "และ") */
   const count = (g: Group, test: (c: CardDef) => boolean) =>
     g === 'keywords' || g === 'effects' || g === 'flags' ? pool.filter(test).length : pool.filter(test).length + near.get(g)!.filter(test).length;
 
   const update = (patch: Partial<Filters>) => setState((s) => ({ ...s, f: { ...s.f, ...patch } }));
-  const clear = () => setState((s) => ({ ...s, f: { ...EMPTY, sort: s.f.sort, desc: s.f.desc } }));
-  const setOpen = (open: boolean) => setState((s) => ({ ...s, open }));
+  const clear = () => setState((s) => ({ ...s, f: { ...EMPTY, sort: s.f.sort, desc: s.f.desc, showAll: s.f.showAll } }));
+  /** สลับ เฉพาะการ์ดที่มี ⇄ รวมที่ยังไม่มี */
+  const toggleAll = () => setState((s) => ({ ...s, f: { ...s.f, showAll: !s.f.showAll, flags: s.f.flags.filter((x) => x !== 'lack') } }));
+  /** เปิดหน้าต่างตัวกรอง (จำค่าเดิมไว้) · ปิดแบบยกเลิก = คืนค่าก่อนเปิด */
+  const openMenu = () => setState((s) => ({ ...s, open: true, before: s.f }));
+  const closeMenu = (cancel: boolean) => setState((s) => ({ f: cancel && s.before ? { ...s.before, query: s.f.query } : s.f, open: false }));
 
-  return { f, open: state.open, setOpen, update, clear, pool, count, families, teams, keywords, texts, effects, setList, hasEffect };
+  return { f, open: state.open, openMenu, closeMenu, toggleAll, update, clear, pool, count, families, teams, keywords, texts, effects, setList, hasEffect, collection };
 }
 
 type FilterState = ReturnType<typeof useCardFilters>;
 
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-/** ปุ่มตัวเลือก + ตัวเลขจำนวนใบ (เต็มช่องของตาราง) */
-function Chip({ on, n, onClick, children, tone = 'bg-sky-500 text-white ring-sky-300', title }: { on: boolean; n?: number; onClick: () => void; children: React.ReactNode; tone?: string; title?: string }) {
+/** ปุ่มตัวเลือก + ตัวเลขจำนวนใบ (เต็มช่องของตาราง) · เลือกแล้ว = พื้นเหลืองทองเหมือนกันทุกหัวข้อ */
+function Chip({ on, n, onClick, children, title }: { on: boolean; n?: number; onClick: () => void; children: React.ReactNode; title?: string }) {
   return (
     <button
       type="button"
+      aria-pressed={on}
       onClick={onClick}
       title={title}
-      className={`flex min-w-0 items-center justify-between gap-1 rounded-md px-2 py-1.5 text-left font-bold ring-1 transition ${
-        on ? tone : `bg-slate-800/80 text-slate-200 ring-white/5 hover:bg-slate-700 hover:text-white ${n === 0 ? 'opacity-35' : ''}`
+      className={`flex h-11 min-w-0 items-center justify-center gap-2 rounded-md px-2 text-sm font-bold ring-1 transition ${
+        on ? 'bg-yellow-300 text-slate-950 ring-yellow-100' : `bg-slate-950/70 text-white ring-white/30 hover:bg-slate-800 hover:ring-white/60 ${n === 0 ? 'opacity-35' : ''}`
       }`}
     >
       <span className="truncate">{children}</span>
-      {n !== undefined && <span className={`shrink-0 text-[10px] font-normal tabular-nums ${on ? 'opacity-85' : 'text-slate-500'}`}>{n}</span>}
+      {n !== undefined && <span className={`shrink-0 text-[11px] font-normal tabular-nums ${on ? 'text-slate-800' : 'text-slate-400'}`}>{n}</span>}
     </button>
   );
 }
 
-/** หัวข้อตัวกรอง + ปุ่มล้างเฉพาะหัวข้อ */
+/** แถวของหัวข้อ: ชื่อหัวข้อซ้าย · ตัวเลือกขวา (เจ้าของโปรเจกต์ส่งแนวการจัดวาง 2027-01-01) */
 function Section({ title, hint, picked, onClear, children }: { title: string; hint?: string; picked: number; onClear: () => void; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-1.5">
-      <div className="flex items-baseline gap-2">
-        <h3 className="text-[13px] font-black text-white">{title}</h3>
-        {hint && <span className="text-[10px] text-slate-500">{hint}</span>}
+    <section className="grid grid-cols-[210px_1fr] gap-5 border-b border-white/20 py-4 last:border-b-0">
+      <div className="flex flex-col items-start gap-1">
+        <h3 className="text-base font-black text-white">{title}</h3>
+        {hint && <span className="text-xs leading-snug text-slate-400">{hint}</span>}
         {picked > 0 && (
-          <button type="button" onClick={onClear} className="ml-auto rounded px-1.5 text-[11px] font-bold text-sky-300 hover:bg-rose-600 hover:text-white">
+          <button type="button" onClick={onClear} className="mt-1 h-8 rounded-md bg-white/10 px-3 text-xs font-bold text-yellow-200 hover:bg-rose-600 hover:text-white">
             {t('ล้าง ({n})', { n: picked })}
           </button>
         )}
       </div>
-      {children}
+      <div className="flex min-w-0 flex-col gap-2">{children}</div>
     </section>
+  );
+}
+
+/** เรียงลำดับ: ปุ่ม → รายการเลือก */
+function SortMenu({ fl }: { fl: FilterState }) {
+  const { f, update } = fl;
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" data-sort onClick={() => setOpen(true)} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-950/80 text-sm font-bold text-white ring-1 ring-white/35 hover:bg-slate-800">
+        <Icon name="sort" className={`h-5 w-5 ${f.desc ? '' : '-scale-y-100'}`} />
+        {SORTS.find((x) => x.id === f.sort)?.label}
+      </button>
+      {open &&
+        createPortal(
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-6" onClick={() => setOpen(false)}>
+            <div data-sort-menu className="hud-panel flex w-full max-w-xl flex-col gap-4 rounded-xl p-5" onClick={(e) => e.stopPropagation()}>
+              <h2 className="text-lg font-black text-white">{t('เรียงการ์ดตาม')}</h2>
+              <Grid cols={3}>
+                {SORTS.map((x) => (
+                  <Chip key={x.id} on={f.sort === x.id} onClick={() => update({ sort: x.id })}>
+                    {x.label}
+                  </Chip>
+                ))}
+              </Grid>
+              <Grid cols={2}>
+                <Chip on={!f.desc} onClick={() => update({ desc: false })}>{t('↑ น้อย→มาก')}</Chip>
+                <Chip on={f.desc} onClick={() => update({ desc: true })}>{t('↓ มาก→น้อย')}</Chip>
+              </Grid>
+              <button type="button" onClick={() => setOpen(false)} className={`${BTN.primary} self-end px-8`}>{t('ตกลง')}</button>
+            </div>
+          </div>,
+          portalRoot(),
+        )}
+    </>
   );
 }
 
 /** แถบตัวกรองคลังการ์ด */
 export function FilterBar({ fl }: { fl: FilterState }) {
-  const { f, update, count } = fl;
+  const { f, update } = fl;
   const search = useRef<HTMLInputElement>(null);
 
   // "/" = ไปช่องค้นหา
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
-      if (e.key !== '/' || el?.closest('input, textarea, select')) return;
+      if (e.key !== '/' || fl.open || el?.closest('input, textarea, select')) return;
       e.preventDefault();
       search.current?.focus();
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, []);
+  }, [fl.open]);
 
   // ตัวกรองที่ใช้อยู่ (ป้ายกดลบทีละอัน)
   const active: { key: string; label: string; off: () => void }[] = [];
@@ -450,7 +501,7 @@ export function FilterBar({ fl }: { fl: FilterState }) {
     if (r.length === 2) active.push({ key: `r-${k}`, label: `${RANGES[k].label} ${RANGES[k].fmt(r[0]!)}–${RANGES[k].fmt(r[1]!)}`, off: () => update({ [k]: [] }) });
   });
   f.sets.forEach((x) => active.push({ key: `s${x}`, label: x.startsWith('set:') ? t('ชุด {set}', { set: x.slice(4) }) : t('รหัส {no}', { no: x.slice(3) }), off: () => update({ sets: toggle(f.sets, x) }) }));
-  f.flags.forEach((x) => active.push({ key: `g${x}`, label: x === 'new' ? t('การ์ดใหม่ ({version})', { version: NEW_CARDS.version }) : 'Banlist', off: () => update({ flags: toggle(f.flags, x) }) }));
+  f.flags.forEach((x) => active.push({ key: `g${x}`, label: x === 'new' ? t('การ์ดใหม่ ({version})', { version: NEW_CARDS.version }) : x === 'lack' ? t('ยังไม่มี') : 'Banlist', off: () => update({ flags: toggle(f.flags, x) }) }));
   f.effects.forEach((x) => active.push({ key: `e${x}`, label: t('ผล: {effect}', { effect: EFFECTS.find((e) => e.id === x)?.label ?? x }), off: () => update({ effects: toggle(f.effects, x) }) }));
   f.symbols.forEach((x) => active.push({ key: `y${x}`, label: t('สัญลักษณ์ {n}', { n: x === 2 ? '2+' : x }), off: () => update({ symbols: toggle(f.symbols, x) }) }));
   f.rarities.forEach((x) => active.push({ key: `r${x}`, label: t('ระดับ {r}', { r: x === 'X' ? t('X ขึ้นไป') : x }), off: () => update({ rarities: toggle(f.rarities, x) }) }));
@@ -458,7 +509,7 @@ export function FilterBar({ fl }: { fl: FilterState }) {
   f.teams.forEach((x) => active.push({ key: `m${x}`, label: t('ทีม {team}', { team: familyName(x) }), off: () => update({ teams: toggle(f.teams, x) }) }));
   f.keywords.forEach((x) => active.push({ key: `w${x}`, label: KEYWORDS.find((k) => k.id === x)?.label ?? x, off: () => update({ keywords: toggle(f.keywords, x) }) }));
   if (f.owned !== 'all') active.push({ key: 'o', label: OWNED.find((o) => o.id === f.owned)!.label, off: () => update({ owned: 'all' }) });
-  const panelCount = active.length - (f.query.trim() ? 1 : 0) - f.colors.length - f.types.length;
+  const menuCount = active.length - (f.query.trim() ? 1 : 0);
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -471,104 +522,77 @@ export function FilterBar({ fl }: { fl: FilterState }) {
             onChange={(e) => update({ query: e.target.value })}
             onKeyDown={(e) => e.key === 'Escape' && (update({ query: '' }), e.currentTarget.blur())}
             placeholder={f.inText ? t('ค้นหาชื่อ / เผ่า / รหัส / ข้อความเอฟเฟกต์') : t('ค้นหาชื่อ / เผ่า / ทีม / รหัส  (กด / )')}
-            className="w-full rounded-lg bg-slate-900 py-2 pr-8 pl-3 text-sm text-white ring-1 ring-slate-600 focus:ring-sky-300 focus:outline-none"
+            className="h-10 w-full rounded-lg bg-slate-900 pr-[7.25rem] pl-3 text-sm text-white ring-1 ring-slate-600 focus:ring-sky-300 focus:outline-none"
           />
           {f.query && (
             <button
               type="button"
               onClick={() => (update({ query: '' }), search.current?.focus())}
-              className="absolute top-1/2 right-1.5 h-6 w-6 -translate-y-1/2 rounded-full text-slate-400 hover:bg-slate-700 hover:text-white"
+              className="absolute top-1/2 right-[5.25rem] h-7 w-7 -translate-y-1/2 rounded-full text-slate-400 hover:bg-slate-700 hover:text-white"
               title={t('ล้างคำค้น')}
             >
               ×
             </button>
           )}
-        </div>
-        <button
-          type="button"
-          onClick={() => update({ inText: !f.inText })}
-          className={`shrink-0 rounded-lg px-2 py-2 text-xs font-bold transition ${f.inText ? 'bg-sky-500 text-white' : 'bg-slate-800 text-slate-300 hover:text-white'}`}
-          title={t('ค้นในข้อความเอฟเฟกต์ด้วย (เช่น จั่ว, ทำลาย, BP+)')}
-        >
-          {f.inText ? '✓ ' : ''}{t('ในเอฟเฟกต์')}
-        </button>
-      </div>
-
-      {/* สี + ประเภท */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {COLORS.map((c) => (
           <button
-            key={c.id}
             type="button"
-            onClick={() => update({ colors: toggle(f.colors, c.id) })}
-            title={t('สี{color} ({n} ใบ)', { color: tr(COLOR_LABEL[c.id]), n: count('colors', (x) => x.colors.includes(c.id)) })}
-            className={`h-6 w-6 rounded-full ${c.swatch} ring-2 transition ${f.colors.includes(c.id) ? 'scale-110 ring-white' : 'opacity-50 ring-transparent hover:opacity-80'}`}
-          />
-        ))}
-        <span className="mx-1 h-5 w-px bg-white/15" />
-        <div className="flex flex-wrap gap-1 text-xs">
-          {TYPE_ORDER.map((t) => (
-            <Chip key={t} on={f.types.includes(t)} n={count('types', (x) => x.type === t)} onClick={() => update({ types: toggle(f.types, t) })}>
-              {TYPE_LABEL[t]}
-            </Chip>
-          ))}
+            aria-pressed={f.inText}
+            onClick={() => update({ inText: !f.inText })}
+            className={`absolute top-1 right-1 h-8 rounded-md px-2 text-xs font-bold transition ${f.inText ? 'bg-yellow-300 text-slate-950' : 'bg-white/10 text-slate-200 hover:bg-white/20'}`}
+            title={t('ค้นในข้อความเอฟเฟกต์ด้วย (เช่น จั่ว, ทำลาย, BP+)')}
+          >
+            {t('ในเอฟเฟกต์')}
+          </button>
         </div>
+        {fl.collection && (
+          <button
+            type="button"
+            data-show-all
+            aria-pressed={f.showAll}
+            onClick={fl.toggleAll}
+            title={f.showAll ? t('แสดงทุกใบ (ใบที่ยังไม่มี = มืด) · แตะเพื่อดูเฉพาะการ์ดที่มี') : t('แสดงเฉพาะการ์ดที่มี · แตะเพื่อดูใบที่ยังไม่มีด้วย')}
+            aria-label={t('แสดงการ์ดที่ยังไม่มีด้วย')}
+            className={`flex h-10 w-[6.5rem] shrink-0 items-center justify-center gap-1.5 rounded-lg text-sm font-bold ring-1 transition ${f.showAll ? 'bg-yellow-300 text-slate-950 ring-yellow-100 hover:bg-yellow-200' : 'bg-slate-950/80 text-white ring-white/35 hover:bg-slate-800'}`}
+          >
+            <Icon name={f.showAll ? 'card-all' : 'card-one'} className="h-6 w-6 shrink-0" />
+            {f.showAll ? t('ทุกใบ') : t('ที่มี')}
+          </button>
+        )}
       </div>
 
-      {/* ปุ่มตัวกรองเพิ่มเติม / เรียง / ล้าง */}
-      <div className="flex items-center gap-1.5 text-xs">
+      {/* ตัวกรอง (หน้าต่างใหญ่) · เรียง · ล้าง */}
+      <div className="flex items-center gap-1.5">
         <button
           type="button"
-          onClick={() => fl.setOpen(!fl.open)}
-          className={`rounded px-2 py-1 font-bold transition ${fl.open || panelCount > 0 ? 'bg-sky-500/30 text-sky-100 ring-1 ring-sky-400/60' : 'bg-slate-800 text-slate-300 hover:text-white'}`}
+          data-filter-open
+          onClick={fl.openMenu}
+          className={`flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-bold ring-1 transition ${menuCount > 0 ? 'bg-yellow-300 text-slate-950 ring-yellow-100 hover:bg-yellow-200' : 'bg-slate-950/80 text-white ring-white/35 hover:bg-slate-800'}`}
         >
-          {fl.open ? t('ปิดตัวกรอง ▴') : panelCount > 0 ? t('ตัวกรองเพิ่มเติม ({n}) ▾', { n: panelCount }) : t('ตัวกรองเพิ่มเติม ▾')}
+          <Icon name="filter" className="h-5 w-5" />
+          {menuCount > 0 ? t('ตัวกรอง ({n})', { n: menuCount }) : t('ตัวกรอง')}
         </button>
-        <span className="ml-auto text-slate-400">{t('เรียง')}</span>
-        {/* ซ่อนลูกศรของเบราว์เซอร์ (ชี้แล้วขึ้นกล่องสีระบบ) ใช้ ▾ ของเราแทน */}
-        <div className="relative">
-          <select
-            value={f.sort}
-            onChange={(e) => update({ sort: e.target.value as SortKey })}
-            className="cursor-pointer appearance-none rounded bg-slate-800 py-1 pr-6 pl-2 font-bold text-slate-200 [color-scheme:dark] transition outline-none hover:bg-slate-700 hover:text-white focus-visible:ring-1 focus-visible:ring-sky-300"
-          >
-            {SORTS.map((s) => (
-              <option key={s.id} value={s.id} className="bg-slate-900">
-                {s.label}
-              </option>
-            ))}
-          </select>
-          <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-[10px] text-slate-400">▾</span>
-        </div>
-        <button
-          type="button"
-          onClick={() => update({ desc: !f.desc })}
-          className="rounded bg-slate-800 px-2 py-1 font-bold text-slate-200 transition hover:bg-slate-700 hover:text-white"
-          title={f.desc ? t('มากไปน้อย') : t('น้อยไปมาก')}
-        >
-          {f.desc ? t('↓ มาก→น้อย') : t('↑ น้อย→มาก')}
+        <SortMenu fl={fl} />
+        <button type="button" onClick={fl.clear} disabled={!active.length} title={t('ล้างตัวกรองทั้งหมด')} aria-label={t('ล้างตัวกรองทั้งหมด')} className="flex h-10 w-14 items-center justify-center rounded-lg bg-slate-950/80 text-white ring-1 ring-white/35 enabled:hover:bg-rose-700 disabled:opacity-35">
+          <Icon name="trash" className="h-5 w-5" />
         </button>
       </div>
 
       {/* ตัวกรองที่ใช้อยู่ */}
       {active.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1 text-[11px]">
+        <div className="flex items-center gap-1 overflow-x-auto pb-1 text-[11px] whitespace-nowrap">
           {active.map((a) => (
-            <button key={a.key} type="button" onClick={a.off} className="rounded-full bg-sky-900/70 py-0.5 pr-1.5 pl-2 text-sky-100 ring-1 ring-sky-400/40 hover:bg-rose-700" title={t('เอาตัวกรองนี้ออก')}>
+            <button key={a.key} type="button" onClick={a.off} className="shrink-0 rounded-full bg-sky-900/70 py-1 pr-2 pl-2.5 text-sky-100 ring-1 ring-sky-400/40 hover:bg-rose-700" title={t('เอาตัวกรองนี้ออก')}>
               {a.label} <span className="font-bold">×</span>
             </button>
           ))}
-          <button type="button" onClick={fl.clear} className="rounded-full px-2 py-0.5 font-bold text-rose-300 hover:bg-rose-600 hover:text-white">
-            {t('ล้างทั้งหมด')}
-          </button>
         </div>
       )}
     </div>
   );
 }
 
-const COLS: Record<number, string> = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4', 5: 'grid-cols-5', 8: 'grid-cols-8' };
-const Grid = ({ cols, children }: { cols: number; children: React.ReactNode }) => <div className={`grid gap-1 text-xs ${COLS[cols]}`}>{children}</div>;
+const COLS: Record<number, string> = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4', 5: 'grid-cols-5', 6: 'grid-cols-6' };
+const Grid = ({ cols, children }: { cols: number; children: React.ReactNode }) => <div className={`grid gap-2 ${COLS[cols]}`}>{children}</div>;
 
 /** ช่องพิมพ์หาตัวเลือกในหัวข้อ (เผ่า / ความสามารถ) */
 function FindBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
@@ -578,7 +602,7 @@ function FindBox({ value, onChange, placeholder }: { value: string; onChange: (v
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-md bg-slate-900 py-1.5 pr-7 pl-2 text-xs text-white ring-1 ring-slate-700 focus:ring-sky-300 focus:outline-none"
+        className="w-full h-10 rounded-md bg-slate-950 pr-7 pl-3 text-sm text-white ring-1 ring-slate-700 focus:ring-sky-300 focus:outline-none"
       />
       {value && (
         <button type="button" onClick={() => onChange('')} className="absolute top-1/2 right-1 h-5 w-5 -translate-y-1/2 rounded-full text-slate-400 hover:bg-slate-700 hover:text-white">
@@ -589,8 +613,8 @@ function FindBox({ value, onChange, placeholder }: { value: string; onChange: (v
   );
 }
 
-/** แผงตัวกรองเพิ่มเติม: แสดงแทนที่คลังการ์ดตอนเปิด */
-export function FilterPanel({ fl }: { fl: FilterState }) {
+/** หน้าต่างตัวกรอง: หัวข้อซ้าย ตัวเลือกขวา · ผลในคลังเปลี่ยนทันที · ยกเลิก / Esc = คืนค่าก่อนเปิด */
+export function FilterMenu({ fl }: { fl: FilterState }) {
   const { f, update, count } = fl;
   const [familyQuery, setFamilyQuery] = useState('');
   const familyList = fl.families.filter((x) => !familyQuery.trim() || x.includes(familyQuery.trim()) || (isEn && familyName(x).toLowerCase().includes(familyQuery.trim().toLowerCase())));
@@ -599,17 +623,63 @@ export function FilterPanel({ fl }: { fl: FilterState }) {
   const keywordShown = fl.keywords.filter((k) => plain(k.label).includes(plain(keywordQuery)) || f.keywords.includes(k.id));
   const familyShown = [...new Set([...f.families, ...familyList])];
 
-  return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-black/30 ring-1 ring-white/10">
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
-        <Section title={t('การ์ดใหม่ / Banlist')} picked={f.flags.length} onClear={() => update({ flags: [] })}>
-          <Grid cols={2}>
-            <Chip on={f.flags.includes('new')} n={count('flags', (x) => isNewCard(x))} tone="bg-lime-400 text-slate-900 ring-lime-200" onClick={() => update({ flags: toggle(f.flags, 'new') })}>
+  const close = useRef(fl.closeMenu);
+  close.current = fl.closeMenu;
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && close.current(true);
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, []);
+
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-8 py-4">
+    <div data-filter-menu role="dialog" aria-label={t('ตัวกรองการ์ด')} className="hud-panel flex h-full max-h-[900px] w-full max-w-[1240px] flex-col overflow-hidden rounded-xl">
+      <div className="flex items-baseline justify-center gap-3 border-b-2 border-sky-400/70 bg-slate-900 py-3">
+        <h2 className="text-xl font-black text-white">{t('ตัวกรองการ์ด')}</h2>
+        <span className="text-sm text-slate-300 tabular-nums">{t('พบ {n} ใบ', { n: fl.pool.length })}</span>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-8">
+        <Section title={t('สี')} hint={t('เลือกหลายสี = มีสีใดสีหนึ่ง')} picked={f.colors.length} onClear={() => update({ colors: [] })}>
+          <Grid cols={6}>
+            {COLORS.map((c) => (
+              <Chip key={c.id} on={f.colors.includes(c.id)} n={count('colors', (x) => x.colors.includes(c.id))} onClick={() => update({ colors: toggle(f.colors, c.id) })}>
+                <span className="flex items-center gap-1.5">
+                  <span className={`h-3.5 w-3.5 shrink-0 rounded-full ring-1 ring-black/40 ${c.swatch}`} />
+                  {tr(COLOR_LABEL[c.id])}
+                </span>
+              </Chip>
+            ))}
+          </Grid>
+        </Section>
+        <Section title={t('ประเภทการ์ด')} picked={f.types.length} onClear={() => update({ types: [] })}>
+          <Grid cols={5}>
+            {TYPE_ORDER.map((x) => (
+              <Chip key={x} on={f.types.includes(x)} n={count('types', (c) => c.type === x)} onClick={() => update({ types: toggle(f.types, x) })}>
+                {TYPE_LABEL[x]}
+              </Chip>
+            ))}
+          </Grid>
+        </Section>
+        <Section title={t('ระดับ')} picked={f.rarities.length} onClear={() => update({ rarities: [] })}>
+          <Grid cols={6}>
+            {RARITIES.map((r) => (
+              <Chip key={r} on={f.rarities.includes(r)} n={count('rarities', (x) => rarityCode(x) === r)} title={r === 'X' ? t('X-Rare ขึ้นไป') : undefined} onClick={() => update({ rarities: toggle(f.rarities, r) })}>
+                {r === 'X' ? 'X+' : r}
+              </Chip>
+            ))}
+          </Grid>
+        </Section>
+        <Section title={fl.collection ? t('การ์ดใหม่ / Banlist / ยังไม่มี') : t('การ์ดใหม่ / Banlist')} picked={f.flags.length} onClear={() => update({ flags: [] })}>
+          <Grid cols={3}>
+            <Chip on={f.flags.includes('new')} n={count('flags', (x) => isNewCard(x))} onClick={() => update({ flags: toggle(f.flags, 'new') })}>
               {t('การ์ดใหม่ ({version})', { version: NEW_CARDS.version })}
             </Chip>
-            <Chip on={f.flags.includes('banlist')} n={count('flags', (x) => BANLIST.cards[deckName(x.name)] !== undefined)} tone="bg-rose-500 text-white ring-rose-300" onClick={() => update({ flags: toggle(f.flags, 'banlist') })}>
+            <Chip on={f.flags.includes('banlist')} n={count('flags', (x) => BANLIST.cards[deckName(x.name)] !== undefined)} onClick={() => update({ flags: toggle(f.flags, 'banlist') })}>
               {t('อยู่ใน Banlist')}
             </Chip>
+            {fl.collection && <Chip on={f.flags.includes('lack')} n={f.showAll ? count('flags', (x) => !fl.collection![x.cardNo]) : undefined} onClick={() => update({ showAll: true, flags: toggle(f.flags, 'lack') })}>
+                {t('เฉพาะใบที่ยังไม่มี')}
+              </Chip>}
           </Grid>
         </Section>
 
@@ -620,9 +690,9 @@ export function FilterPanel({ fl }: { fl: FilterState }) {
         ))}
 
         <Section title={t('ผลของเอฟเฟกต์')} hint={t('อ่านจากเอฟเฟกต์ที่การ์ดทำได้ · เลือกหลายอัน = ต้องมีครบทุกอัน')} picked={f.effects.length} onClear={() => update({ effects: [] })}>
-          <Grid cols={3}>
+          <Grid cols={4}>
             {fl.effects.map((e) => (
-              <Chip key={e.id} on={f.effects.includes(e.id)} n={count('effects', (x) => fl.hasEffect(x, e.id))} tone="bg-violet-500 text-white ring-violet-300" title={e.label} onClick={() => update({ effects: toggle(f.effects, e.id) })}>
+              <Chip key={e.id} on={f.effects.includes(e.id)} n={count('effects', (x) => fl.hasEffect(x, e.id))} title={e.label} onClick={() => update({ effects: toggle(f.effects, e.id) })}>
                 {e.label}
               </Chip>
             ))}
@@ -632,9 +702,9 @@ export function FilterPanel({ fl }: { fl: FilterState }) {
         <SetSection fl={fl} />
 
         <Section title={t('สัญลักษณ์ลดคอสต์')} hint={t('สีของช่องลดคอสต์ · เลือกหลายสี = มีสีใดสีหนึ่ง')} picked={f.reductions.length} onClear={() => update({ reductions: [] })}>
-          <Grid cols={3}>
+          <Grid cols={6}>
             {COLORS.map((c) => (
-              <Chip key={c.id} on={f.reductions.includes(c.id)} n={count('reductions', (x) => reductionColors(x).includes(c.id))} tone="bg-sky-500 text-white ring-sky-300" onClick={() => update({ reductions: toggle(f.reductions, c.id) })}>
+              <Chip key={c.id} on={f.reductions.includes(c.id)} n={count('reductions', (x) => reductionColors(x).includes(c.id))} onClick={() => update({ reductions: toggle(f.reductions, c.id) })}>
                 <span className="flex items-center gap-1.5">
                   <span className={`h-3 w-3 shrink-0 rounded-full ${c.swatch}`} />
                   {tr(COLOR_LABEL[c.id])}
@@ -644,37 +714,26 @@ export function FilterPanel({ fl }: { fl: FilterState }) {
           </Grid>
         </Section>
 
-        <div className="grid grid-cols-[3fr_5fr] gap-3">
           <Section title={t('สัญลักษณ์')} picked={f.symbols.length} onClear={() => update({ symbols: [] })}>
-            <Grid cols={3}>
+            <Grid cols={4}>
               {SYMBOLS.map((y) => (
-                <Chip key={y} on={f.symbols.includes(y)} n={count('symbols', (x) => symbolCount(x) === y)} tone="bg-amber-500 text-white ring-amber-300" onClick={() => update({ symbols: toggle(f.symbols, y) })}>
+                <Chip key={y} on={f.symbols.includes(y)} n={count('symbols', (x) => symbolCount(x) === y)} onClick={() => update({ symbols: toggle(f.symbols, y) })}>
                   {y === 2 ? '2+' : y}
                 </Chip>
               ))}
             </Grid>
           </Section>
-          <Section title={t('ระดับ')} picked={f.rarities.length} onClear={() => update({ rarities: [] })}>
-            <Grid cols={5}>
-              {RARITIES.map((r) => (
-                <Chip key={r} on={f.rarities.includes(r)} n={count('rarities', (x) => rarityCode(x) === r)} tone="bg-fuchsia-500 text-white ring-fuchsia-300" title={r === 'X' ? t('X-Rare ขึ้นไป') : undefined} onClick={() => update({ rarities: toggle(f.rarities, r) })}>
-                  {r === 'X' ? 'X+' : r}
-                </Chip>
-              ))}
-            </Grid>
-          </Section>
-        </div>
 
         <Section title={t('ความสามารถ')} hint={t('เลือกหลายอัน = ต้องมีครบทุกอัน')} picked={f.keywords.length} onClear={() => update({ keywords: [] })}>
           <FindBox value={keywordQuery} onChange={setKeywordQuery} placeholder={t('พิมพ์ชื่อความสามารถเพื่อหา')} />
-          <div data-keyword-list className="max-h-72 overflow-y-auto pr-1">
-            <Grid cols={3}>
+          <div data-keyword-list className="max-h-64 overflow-y-auto p-0.5">
+            <Grid cols={4}>
               {keywordShown.map((k) => (
                 <Chip
                   key={k.id}
                   on={f.keywords.includes(k.id)}
                   n={count('keywords', (x) => k.test(x, fl.texts.get(x.cardNo) ?? ''))}
-                  tone="bg-emerald-500 text-white ring-emerald-300"
+                 
                   title={k.label}
                   onClick={() => update({ keywords: toggle(f.keywords, k.id) })}
                 >
@@ -688,10 +747,10 @@ export function FilterPanel({ fl }: { fl: FilterState }) {
 
         <Section title={t('เผ่า')} picked={f.families.length} onClear={() => update({ families: [] })}>
           <FindBox value={familyQuery} onChange={setFamilyQuery} placeholder={t('พิมพ์ชื่อเผ่าเพื่อหา')} />
-          <div className="max-h-40 overflow-y-auto pr-1">
-            <Grid cols={3}>
+          <div className="max-h-64 overflow-y-auto p-0.5">
+            <Grid cols={4}>
               {familyShown.map((x) => (
-                <Chip key={x} on={f.families.includes(x)} n={count('families', (c) => c.family.includes(x))} tone="bg-teal-500 text-white ring-teal-300" title={familyName(x)} onClick={() => update({ families: toggle(f.families, x) })}>
+                <Chip key={x} on={f.families.includes(x)} n={count('families', (c) => c.family.includes(x))} title={familyName(x)} onClick={() => update({ families: toggle(f.families, x) })}>
                   {familyName(x)}
                 </Chip>
               ))}
@@ -704,7 +763,7 @@ export function FilterPanel({ fl }: { fl: FilterState }) {
           <Section title={t('ทีม')} picked={f.teams.length} onClear={() => update({ teams: [] })}>
             <Grid cols={2}>
               {fl.teams.map((x) => (
-                <Chip key={x} on={f.teams.includes(x)} n={count('teams', (c) => c.teams.includes(x))} tone="bg-pink-500 text-white ring-pink-300" title={familyName(x)} onClick={() => update({ teams: toggle(f.teams, x) })}>
+                <Chip key={x} on={f.teams.includes(x)} n={count('teams', (c) => c.teams.includes(x))} title={familyName(x)} onClick={() => update({ teams: toggle(f.teams, x) })}>
                   {familyName(x)}
                 </Chip>
               ))}
@@ -715,7 +774,7 @@ export function FilterPanel({ fl }: { fl: FilterState }) {
         <Section title={t('การ์ดในเด็ค')} picked={f.owned === 'all' ? 0 : 1} onClear={() => update({ owned: 'all' })}>
           <Grid cols={4}>
             {OWNED.map((o) => (
-              <Chip key={o.id} on={f.owned === o.id} onClick={() => update({ owned: o.id })} tone="bg-indigo-500 text-white ring-indigo-300">
+              <Chip key={o.id} on={f.owned === o.id} onClick={() => update({ owned: o.id })}>
                 {o.label}
               </Chip>
             ))}
@@ -723,15 +782,21 @@ export function FilterPanel({ fl }: { fl: FilterState }) {
         </Section>
       </div>
 
-      <div className="flex items-center gap-2 border-t border-white/10 bg-slate-950/60 p-2">
-        <button type="button" onClick={fl.clear} className="rounded-lg px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-600 hover:text-white">
+      <div className="flex items-center gap-4 border-t border-white/20 bg-slate-900 px-8 py-3">
+        <button type="button" onClick={() => update({ ...EMPTY, query: f.query, inText: f.inText, showAll: f.showAll, sort: f.sort, desc: f.desc })} className="flex h-12 items-center gap-2 rounded-lg bg-slate-950 px-5 text-sm font-bold text-white ring-1 ring-white/35 hover:bg-rose-700">
+          <Icon name="trash" className="h-5 w-5" />
           {t('ล้างทั้งหมด')}
         </button>
-        <button type="button" onClick={() => fl.setOpen(false)} className="flex-1 rounded-lg bg-sky-600 py-2 text-sm font-black text-white shadow transition hover:bg-sky-500 active:scale-[0.98]">
+        <button type="button" data-filter-cancel onClick={() => fl.closeMenu(true)} className="ml-auto h-12 w-48 rounded-lg bg-slate-950 text-base font-black text-white ring-1 ring-white/35 hover:bg-slate-800">
+          {t('ยกเลิก')}
+        </button>
+        <button type="button" data-filter-ok onClick={() => fl.closeMenu(false)} className={`${BTN.primary} h-12 w-60 text-base`}>
           {t('ดูการ์ด {n} ใบ', { n: fl.pool.length })}
         </button>
       </div>
     </div>
+    </div>,
+    portalRoot(),
   );
 }
 
@@ -763,12 +828,12 @@ function SetSection({ fl }: { fl: FilterState }) {
   const test = (id: string) => (c: CardDef) => prefixOf(c) === id;
   return (
     <Section title={t('ชุด (รหัสบนการ์ด)')} hint={t('เลือกหลายชุด = ชุดใดชุดหนึ่ง')} picked={f.sets.length} onClear={() => update({ sets: [] })}>
-      <div className="max-h-40 overflow-y-auto pr-1">
+      <div className="max-h-64 overflow-y-auto p-0.5">
         <Grid cols={4}>
           {list.map((id) => {
             const key = `no:${id}`;
             return (
-              <Chip key={key} on={f.sets.includes(key)} n={count('sets', test(id))} tone="bg-cyan-500 text-white ring-cyan-300" onClick={() => update({ sets: toggle(f.sets, key) })}>
+              <Chip key={key} on={f.sets.includes(key)} n={count('sets', test(id))} onClick={() => update({ sets: toggle(f.sets, key) })}>
                 {id}
               </Chip>
             );

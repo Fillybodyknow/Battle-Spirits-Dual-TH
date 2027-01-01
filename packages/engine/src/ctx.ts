@@ -687,6 +687,15 @@ export function trashBannedBraves(ctx: Ctx): void {
   }
 }
 
+/** การ์ดสองใบสลับ cardNo กัน (Advent / สลับจากมือ): ฟอยติดไปกับการ์ดจริง */
+export function swapFoil(a: CardInstance, b: CardInstance): void {
+  const [fa, fb] = [a.foil, b.foil];
+  if (fb) a.foil = fb;
+  else delete a.foil;
+  if (fa) b.foil = fa;
+  else delete b.foil;
+}
+
 export function checkDepletion(ctx: Ctx): string[] {
   trashBannedBraves(ctx);
   const depleted: string[] = [];

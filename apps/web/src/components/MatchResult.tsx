@@ -7,6 +7,8 @@ import { deckInfo, deckToken } from '../decks';
 import { BTN } from './Modal';
 import { restartVsBot, vsBotExit, vsBotInfo } from '../bot/vsBot';
 import { addExp, matchExp } from '../progression/level';
+import { botGame } from '../packs/collection';
+import { CoinGain } from '../packs/PackUi';
 import { ExpGain } from './LevelBadge';
 import { RankedResult } from './RankMedal';
 import { ENGINE_VERSION } from '../changelog';
@@ -155,6 +157,14 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fx.id]);
 
+  // เหรียญ: ออนไลน์ = เซิร์ฟเวอร์ส่งมาเอง · บอท = แจ้งตอนหน้าผลขึ้น
+  const coinKey = online ? online.code : `bot-${useGame.getState().seed}-${fx.id}`;
+  useEffect(() => {
+    const bot = !online && !useGame.getState().replay && botSeat ? vsBotInfo() : null;
+    if (bot) botGame(coinKey, fx.winner !== botSeat, bot.stars, useGame.getState().state.turn);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fx.id]);
+
   // แรงก์: รายงานผู้ชนะ + นับ RP (ranked/ranked.ts · หน้าผลขึ้นซ้ำ = รายงานซ้ำไม่ได้ตามกฎ ข้ามเอง)
   const ranked = online && !online.spectator && online.setup?.round === 1 ? online.setup.ranked : undefined;
   useEffect(() => {
@@ -290,7 +300,7 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
           me={summaryMe}
           win={win}
           conceded={!win && fx.reason === 'concede'}
-          award={award}
+          coins={<CoinGain game={coinKey} />} award={award}
           ranked={!!ranked}
           avatar={online?.avatars?.[summaryMe] ?? storedAvatar()}
           name={label(summaryMe)}

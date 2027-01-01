@@ -14,7 +14,7 @@ import {
   pickedOf,
   blockCandidates,
   controls,
-  db,
+  db, foilOf,
   draftDepleting,
   EMPTY_MULTI,
   layoutRect,
@@ -817,7 +817,7 @@ export function PromptBar() {
               onMouseLeave={() => useGame.getState().hover(null)}
               className="-my-1 h-9 w-[26px] shrink-0 cursor-zoom-in overflow-hidden rounded ring-1 ring-amber-300/80 transition hover:ring-2 hover:ring-amber-200"
             >
-              <CardFace def={db.get(waitCard.cardNo)} size="xs" />
+              <CardFace def={db.get(waitCard.cardNo)} size="xs" foil={waitCard.foil} />
             </button>
           )}
           {/* คำถาม: ข้อความยาวจนถูกตัด = ทั้งกล่องเป็นปุ่มกาง/ซ่อน */}
@@ -879,7 +879,7 @@ export function PromptBar() {
             {/* มือถือ: ไม่แสดงภาพการ์ดในแผง = แผงเตี้ยลง เห็นสนามมากขึ้น (ชื่อการ์ดอยู่บรรทัดบน) */}
             {sourceDef && !docked && (
               <div className="h-28 w-20 shrink-0">
-                <CardFace def={sourceDef} size="xs" />
+                <CardFace def={sourceDef} size="xs" foil={foilOf(source)} />
               </div>
             )}
             <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -1256,7 +1256,7 @@ function PickCard({ cardId, disabled, onPick, note, fill }: { cardId: string; di
       className={`relative flex flex-col items-center gap-1 rounded-lg transition ${fill ? 'w-full p-1' : 'p-1.5'} ${onPick && !disabled ? 'hover:bg-yellow-300/20' : `cursor-zoom-in ${fill ? 'hover:bg-white/10' : ''}`} ${disabled ? 'opacity-35' : ''}`}
     >
       <div className={fill ? 'aspect-[5/7] w-full' : 'h-44 w-32'}>
-        <CardFace def={db.get(c.cardNo)} />
+        <CardFace def={db.get(c.cardNo)} foil={c.foil} />
       </div>
       {onPick && !disabled && <CardInfoButton cardId={cardId} className="top-0 right-0" />}
       {note && <span className="text-xs text-slate-300">{note}</span>}
@@ -1591,7 +1591,7 @@ function SummonPanelBox({ player, state, cardId, selected, min, pay, tax }: { pl
     <div className="pointer-events-none fixed inset-y-0 left-0 right-[var(--sidebar)] z-[38]">
       <div ref={ref} data-summon-panel className="hud-panel pointer-events-auto absolute flex gap-3 rounded-xl p-3" style={{ ...style, width: w }}>
         <div className="h-34 w-24 shrink-0" data-hover={cardId} onMouseEnter={() => hover(cardId)} onMouseLeave={() => hover(null)}>
-          <CardFace def={def} level={pay === null && lv > 0 ? lv : undefined} />
+          <CardFace def={def} level={pay === null && lv > 0 ? lv : undefined} foil={foilOf(cardId)} />
         </div>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 text-[13px] text-slate-200">
           <div data-panel-body className="flex min-h-0 flex-col gap-2 overflow-y-auto p-px pb-0.5">
@@ -1735,7 +1735,7 @@ function OrderPanel() {
                   <span className="absolute -top-3 -left-3 z-10 grid size-8 place-items-center rounded-full bg-amber-300 text-base font-black text-slate-900 shadow-lg ring-2 ring-slate-900">{no + 1}</span>
                 )}
                 <div className="h-24 w-[4.3rem] shrink-0">
-                  {secret ? <CardBack /> : <CardFace def={def} size="xs" />}
+                  {secret ? <CardBack /> : <CardFace def={def} size="xs" foil={foilOf(eff.sourceId)} />}
                 </div>
                 <div className="flex min-w-0 flex-col gap-1">
                   <span className="flex items-center gap-1.5">

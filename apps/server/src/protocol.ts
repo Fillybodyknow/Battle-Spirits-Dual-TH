@@ -109,6 +109,8 @@ export type ServerMsg =
   | { t: 'upd'; seq: number; choiceNo: number; status: RoomStatus; action: Action; state: GameState; events: GameEvent[]; log: GameEvent[]; logFrom: number; clock?: ClockTally; /** จบเกมแล้ว: เด็คของทุกคน */ decks?: Partial<Record<TableSeat, string>>; replay?: ReplaySource }
   /** นับผลแรงก์แล้ว */
   | { t: 'ranked'; rank: RankChange }
+  /** เหรียญที่ได้จากเกมนี้ (got) · ตอนนี้มี (coins) */
+  | { t: 'coins'; got: number; coins: number }
   /** ที่นั่งนี้ยังอยู่หน้าจอ */
   | { t: 'alive'; seat: TableSeat; ms?: number }
   /** ชื่อผู้ชมตอนนี้ */

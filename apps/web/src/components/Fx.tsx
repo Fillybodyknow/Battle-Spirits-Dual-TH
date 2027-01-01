@@ -7,7 +7,7 @@ import { isImagine, opponentOf, type GameState, type PlayerId } from '@bs/engine
 import { cardArt, cardThumb, cutinArt, GEM_IMG, IMG } from '../assets';
 import { pixiFxEnabled, preloadPixiFx } from './PixiFx';
 import { preloadThreeFx, threeDrawReveal, threeFxEnabled, threeFxReady, threePlayFlight, warmFaces } from './ThreeFx';
-import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_LEAD, CUTIN_MS, CUTIN_SCENE, CUTIN_SHATTER, CUTIN_SLAM, cutinLeadIn, cutInThemes, castCards, fxSkippable, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, fieldScaleOf, GHOST_MS, elementGhostTimes, IMAGINE_POWER_MS, isFxBlocking, layoutRect, MILL_GHOST, millBreakAt, millDuration, millTiming, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
+import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_LEAD, CUTIN_MS, CUTIN_SCENE, CUTIN_SHATTER, CUTIN_SLAM, cutinLeadIn, cutInThemes, castCards, fxSkippable, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, foilOf, fieldScaleOf, GHOST_MS, elementGhostTimes, IMAGINE_POWER_MS, isFxBlocking, layoutRect, MILL_GHOST, millBreakAt, millDuration, millTiming, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
 import { CardBack, CardFace } from './CardFace';
 import { useCardSheet } from './CardInspector';
 import { Icon } from './Icon';
@@ -888,6 +888,7 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
           art={art}
           cutout={cutout}
           artCrop={artMode}
+          foil={foilOf(fx.cardId)}
           dur={dur}
           slam={SLAM}
           special={!!fx.special}
@@ -1054,10 +1055,13 @@ function SummonCutIn({ fx, onDone }: { fx: Extract<Fx, { kind: 'summon' }>; onDo
       <div className="relative" style={{ animation: `fx-ci-card ${dur}ms linear both`, transformStyle: 'preserve-3d' }}>
         <div className="relative overflow-hidden rounded-xl" style={{ boxShadow: `0 0 0 3px ${ray}, 0 0 60px ${ray}, 0 0 120px ${ray}88` }}>
           {art ? (
+              <>
             <img src={art} alt={cardName(def)} className="block h-[54vh] max-h-[480px] rounded-xl" draggable={false} />
+              {foilOf(fx.cardId) && <div className={`gfoil gfoil-${foilOf(fx.cardId)}`} />}
+              </>
           ) : (
             <div className="h-80 w-56">
-              <CardFace def={def} level={fx.level} />
+              <CardFace def={def} level={fx.level} foil={foilOf(fx.cardId)} />
             </div>
           )}
           <div className="pointer-events-none absolute -inset-y-[20%] left-0 w-1/3" style={{ background: 'linear-gradient(100deg, transparent, rgba(255,255,255,0.9), transparent)', animation: `fx-cl-sheen 0.6s ${ms(SLAM + 0.02)} ease-in-out both` }} />
@@ -1161,7 +1165,7 @@ function DrawReveal({ fx, onDone }: { fx: Extract<Fx, { kind: 'drawReveal' }>; o
     // ทดลอง (ตั้งค่า "การ์ดแบบ 3D"): three.js วาดการ์ดแผ่น 3 มิติพลิกแทน (เวลา/ขนาดเดียวกัน) · รัศมี/วงแสง/ประกาย/พื้นมืด = ของเดิม · ยังโหลดไม่เสร็จ = แบบเดิม
     if (threeFxEnabled()) {
       if (!threeFxReady()) void preloadThreeFx(IMG.cardBack);
-      else if (threeDrawReveal({ thumbUrl: cardThumb(fx.cardNo), artUrl: cardArt(fx.cardNo), cx, cy, w, h, k, total: tier.ms, flipMs: DRAW_FLIP_MS, tier: fx.tier, glow: tier.glow }))
+      else if (threeDrawReveal({ thumbUrl: cardThumb(fx.cardNo), artUrl: cardArt(fx.cardNo), cx, cy, w, h, k, total: tier.ms, flipMs: DRAW_FLIP_MS, tier: fx.tier, glow: tier.glow, foil: foilOf(fx.cardId) }))
         el.parentElement!.style.visibility = 'hidden';
     }
     const flipEnd = DRAW_FLIP_MS / tier.ms;
@@ -1250,7 +1254,7 @@ function DrawReveal({ fx, onDone }: { fx: Extract<Fx, { kind: 'drawReveal' }>; o
         <div className="absolute" style={{ left: -w / 2, top: -h / 2, width: w, height: h, perspective: 1000 }}>
           <div ref={ref} className="relative h-full w-full" style={{ transformStyle: 'preserve-3d' }}>
             <div className="absolute inset-0 overflow-hidden rounded-lg" style={{ backfaceVisibility: 'hidden', boxShadow: glow ? `0 0 0 2px ${glow}, 0 0 30px ${glow}, 0 20px 40px rgba(0,0,0,0.6)` : '0 0 0 2px rgba(186,230,253,0.9), 0 20px 40px rgba(0,0,0,0.6)' }}>
-              <CardFace def={def} />
+              <CardFace def={def} foil={foilOf(fx.cardId)} />
               {/* R ขึ้นไป: แสงปาดหน้าการ์ด */}
               {glow && <div className="absolute -inset-y-[20%] left-0 w-1/3" style={{ background: 'linear-gradient(100deg, transparent, rgba(255,255,255,0.85), transparent)', animation: `fx-cl-sheen 0.7s ${at} ease-in-out both` }} />}
             </div>
@@ -1287,7 +1291,7 @@ function ActivateToast({ fx, onDone }: { fx: Extract<Fx, { kind: 'activate' }>; 
       onMouseLeave={() => hover(null)}
     >
       <div className="h-24 w-17 shrink-0">
-        <CardFace def={def} size="sm" />
+        <CardFace def={def} size="sm" foil={card.foil} />
       </div>
       <div className="min-w-0 flex-1">
         <div className="text-[11px] font-bold tracking-wide text-yellow-300">{fx.label}</div>
@@ -2019,7 +2023,7 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
       const onBoard = typeof fx.from !== 'string';
       const hostId = fx.via?.match(/data-field-card="([^"]+)"/)?.[1];
       const dim = slotCard && hostId && st.cards[hostId]?.state === 'exhausted' ? 0.66 : 0.86;
-      const stop3D = threeFxEnabled() && faceUrl ? playBraveLink({ kind, faceUrl, w: m.w, h: m.h, delay: fx.delay, upside, at: m.at, color: c1, color2: colors[1] ?? c1, anchor, holdStart: onBoard, dim, onShown: () => { el.style.visibility = 'hidden'; } }) : null;
+      const stop3D = threeFxEnabled() && faceUrl ? playBraveLink({ kind, faceUrl, foil: foilOf(fx.cardId), w: m.w, h: m.h, delay: fx.delay, upside, at: m.at, color: c1, color2: colors[1] ?? c1, anchor, holdStart: onBoard, dim, onShown: () => { el.style.visibility = 'hidden'; } }) : null;
       Object.assign(el.style, { left: '0px', top: '0px', width: `${m.w}px`, height: `${m.h}px`, transformOrigin: '50% 50%' });
       el.dataset.fxBox = '1';
       if (!stop3D && threeFxEnabled() && !threeFxReady()) void preloadThreeFx(IMG.cardBack);
@@ -2069,7 +2073,7 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
           const c3 = useGame.getState().state.cards[fx.cardId];
           const faceUrl = c3 ? cardThumb(c3.cardNo) : undefined;
           if (!threeFxReady()) void preloadThreeFx(IMG.cardBack);
-          else if (c3 && faceUrl && !faceDown && threePlayFlight({ faceUrl, w: pt.to.w, h: pt.to.h, delay: fx.delay, total, upside: upsideFor(c3.owner), heavy: !!fx.heavy, pose: playPose(from, pt.to, !!fx.heavy, fx.fromRotate ?? 0, pt.landRot).at })) {
+          else if (c3 && faceUrl && !faceDown && threePlayFlight({ faceUrl, foil: c3.foil, w: pt.to.w, h: pt.to.h, delay: fx.delay, total, upside: upsideFor(c3.owner), heavy: !!fx.heavy, pose: playPose(from, pt.to, !!fx.heavy, fx.fromRotate ?? 0, pt.landRot).at })) {
             el.style.visibility = 'hidden';
             if (groundEl) groundEl.style.visibility = 'hidden';
           }
@@ -2154,11 +2158,11 @@ function FlyCard({ fx, onDone }: { fx: Extract<Fx, { kind: 'fly' }>; onDone: () 
         />
       )}
       <Upside on={fx.mode !== 'magic' && fx.mode !== 'burst' && upsideFor(card?.owner)}>
-        {(faceDown && !revealed) || !flipped ? <CardBack /> : <CardFace def={def} />}
+        {(faceDown && !revealed) || !flipped ? <CardBack /> : <CardFace def={def} foil={card.foil} />}
         {/* Bunshin: เงาของการ์ดต้นทางทับอยู่ แล้วค่อย ๆ จางเหลือการ์ดคว่ำ (ร่างแยก) */}
         {fx.mode === 'split' && splitSrc && (
           <div className="absolute inset-0" style={{ animation: `fx-split-fade 1200ms ${fx.delay}ms ease-in both` }}>
-            <CardFace def={splitSrc} />
+            <CardFace def={splitSrc} foil={foilOf(fx.sourceId)} />
           </div>
         )}
       </Upside>
@@ -2392,7 +2396,7 @@ function CardActivate({ fx, onDone }: { fx: Extract<Fx, { kind: 'cardActivate' }
         <div ref={cloneRef} className="rounded-lg" style={{ width: cw, height: ch, transform: 'scale(1)', opacity: 0 }}>
           <div ref={ringRef} className="relative h-full w-full rounded-lg" style={{ transform: `${view.lying ? 'rotate(90deg)' : ''} ${view.upside ? 'rotate(180deg)' : ''}`.trim() || undefined }}>
             <div ref={faceRef} className="h-full w-full rounded-lg">
-              {view.faceDown ? <CardBack /> : <CardFace def={def} />}
+              {view.faceDown ? <CardBack /> : <CardFace def={def} foil={card.foil} />}
             </div>
             {fx.negated && <ShockOverlay from={fx.delay + fx.duration * SHOCK_FROM} to={fx.delay + fx.duration * SHOCK_TO} seed={fx.id} />}
           </div>
@@ -2754,7 +2758,7 @@ function SpellCardBody({ cardId, tone, flipRef, pulse }: { cardId: string; tone:
             animation: pulse > 0 ? 'fx-spell-glow 1.1s ease-out both' : undefined,
           }}
         >
-          <CardFace def={db.get(card.cardNo)} />
+          <CardFace def={db.get(card.cardNo)} foil={card.foil} />
           {/* แสงปาดหน้าการ์ดตอนทำงาน */}
           {pulse > 0 && (
             <div className="absolute inset-0 overflow-hidden rounded-lg">
@@ -3519,7 +3523,7 @@ function ChainAddFx({ fx, onDone }: { fx: Extract<Fx, { kind: 'chainAdd' }>; onD
                     ...(linked ? { ...pull(r, spot, 12), animation: `fx-cl-recoil 0.42s ${CL_LOCK_AT}s ease-out both` } : {}),
                   }}
                 >
-                  <CardFace def={db.get(c.cardNo)} />
+                  <CardFace def={db.get(c.cardNo)} foil={c.foil} />
                 </div>
                 <ChainBadge n={k + 1} self={self} ring={t.ring} glow={t.glow} />
               </div>
@@ -3569,7 +3573,7 @@ function ChainAddFx({ fx, onDone }: { fx: Extract<Fx, { kind: 'chainAdd' }>; onD
           className="relative h-full w-full rounded-lg"
           style={{ boxShadow: `0 0 0 2px ${tone.ring}, 0 0 34px 10px ${tone.glow}`, ...(prev ? pull(spot, prev, 12) : {}), animation: `fx-cl-recoil 0.42s ${CL_LOCK_AT}s ease-out both` }}
         >
-          <CardFace def={db.get(card.cardNo)} />
+          <CardFace def={db.get(card.cardNo)} foil={card.foil} />
           <div ref={shineRef} className="absolute inset-0 rounded-lg bg-white" style={{ opacity: 0 }} />
           <div className="absolute inset-0 overflow-hidden rounded-lg">
             <div className="absolute -inset-y-[20%] left-0 w-2/5" style={{ background: 'linear-gradient(100deg, transparent, rgba(255,255,255,0.8), transparent)', animation: 'fx-cl-sheen 0.75s 0.5s ease-in-out both' }} />
@@ -3897,7 +3901,7 @@ export function RevealFan({
               className={`relative h-full w-full rounded-lg shadow-[0_10px_25px_rgba(0,0,0,0.7)] ${can && !isChosen ? 'ring-4 ring-fuchsia-400' : ''} ${isChosen ? 'ring-4 ring-yellow-300' : ''}`}
               style={isChosen ? { boxShadow: '0 0 30px 8px rgba(250,204,21,0.7)' } : can ? { animation: 'fx-choice-glow 1.4s ease-in-out infinite' } : undefined}
             >
-              {faceDown ? <CardBack /> : <CardFace def={db.get(card.cardNo)} />}
+              {faceDown ? <CardBack /> : <CardFace def={db.get(card.cardNo)} foil={card.foil} />}
               {dim && <div className="absolute inset-0 rounded-lg bg-slate-950/65" />}
             </div>
             </div>
@@ -4037,7 +4041,7 @@ function ChainDisplay({ fx, onDone }: { fx: Extract<Fx, { kind: 'chain' }>; onDo
             style={{ left: p.x - W / 2, top: p.y - H / 2, width: W, height: H, animation: `fx-chain-in 0.45s ${i * 350}ms cubic-bezier(.2,.9,.3,1.2) both` }}
           >
             <div className={`h-full w-full rounded-lg shadow-[0_0_30px_rgba(103,232,249,0.6)] transition ${resolving ? 'brightness-125' : ''}`}>
-              <CardFace def={db.get(card.cardNo)} />
+              <CardFace def={db.get(card.cardNo)} foil={card.foil} />
             </div>
             <span
               className="absolute -bottom-6 font-black italic text-cyan-200 [text-shadow:0_0_12px_#22d3ee,0_0_4px_#fff,0_3px_0_#0e7490]"
@@ -4605,7 +4609,7 @@ function FinisherCharge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; o
           face: (
             <Upside on={upsideFor(hurt.owner)}>
               <div className="relative h-full w-full">
-                <CardFace def={db.get(hurt.cardNo)} />
+                <CardFace def={db.get(hurt.cardNo)} foil={hurt.foil} />
               </div>
             </Upside>
           ),
@@ -4635,7 +4639,7 @@ function FinisherCharge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; o
     >
       <Upside on={upsideFor(init.owner)}>
         <div className="relative h-full w-full">
-          <CardFace def={db.get(fx.cardNo)} />
+          <CardFace def={db.get(fx.cardNo)} foil={foilOf(fx.cardId)} />
         </div>
       </Upside>
     </Scene>
@@ -5041,7 +5045,7 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
         <div ref={haloRef} className="absolute inset-0 rounded-lg" style={{ opacity: 0, boxShadow: element ? ELEMENT_TINT[element].halo : '0 0 40px 14px rgba(255,244,190,0.95), 0 0 16px 4px rgba(255,255,255,0.9)' }} />
         <Upside on={upsideFor(card?.owner)}>
           <div className="relative h-full w-full">
-            <CardFace def={db.get(fx.cardNo)} />
+            <CardFace def={db.get(fx.cardNo)} foil={card?.foil} />
             {/* สว่างจ้า / ซีด (opacity อย่างเดียว) */}
             {/* ชาร์จ: การ์ดสว่างเกือบขาว (FX ธาตุ = ย้อมสีของธาตุแทนขาว ไม่กลบพลังรอบการ์ด) */}
             <div ref={whiteRef} className="absolute inset-0 rounded-lg" style={{ opacity: 0, background: element ? ELEMENT_TINT[element].card : 'radial-gradient(circle, #fff 0%, #fffbe8 55%, #fef3c7 100%)' }} />
@@ -5053,7 +5057,7 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
                 className="absolute -z-10 rounded-lg shadow-[0_4px_10px_rgba(0,0,0,0.7)] ring-2 ring-emerald-300"
                 style={(() => { const sl = braveSlot(bi, all.length); return { width: `${sl.scale * 100}%`, height: `${sl.scale * 100}%`, left: `${sl.ax - sl.scale * 50}%`, top: `${sl.ay - sl.scale * 50}%` }; })()}
               >
-                <CardFace def={db.get(useGame.getState().state.cards[b]!.cardNo)} size="sm" />
+                <CardFace def={db.get(useGame.getState().state.cards[b]!.cardNo)} size="sm" foil={useGame.getState().state.cards[b]!.foil} />
               </div>
             ))}
           </div>
@@ -5072,7 +5076,7 @@ function Charge({ fx, onDone }: { fx: Extract<Fx, { kind: 'charge' }>; onDone: (
           >
             <Upside on={upsideFor(card?.owner)}>
               <div className="h-full w-full">
-                <CardFace def={db.get(b.cardNo)} size="sm" />
+                <CardFace def={db.get(b.cardNo)} size="sm" foil={useGame.getState().state.cards[b.id]?.foil} />
               </div>
             </Upside>
           </div>
@@ -5291,7 +5295,7 @@ function Ghost({ fx, onDone }: { fx: Extract<Fx, { kind: 'ghost' }>; onDone: () 
         >
           {elementKill === 'Fire' || elementKill === 'Water' || elementKill === 'Wind' || elementKill === 'Dark' || elementKill === 'Light' || elementKill === 'Divine' ? (
             // รอยร้าวขึ้นทันทีตอนเสียงระเบิดเริ่ม → แตกตามรอยตอนตูม (เดินตามเสียงจริง: elementGhostTimes)
-            <CardShatter variant={elementKill === 'Water' ? 'water' : elementKill === 'Wind' ? 'wind' : elementKill === 'Dark' ? 'dark' : elementKill === 'Light' ? 'light' : elementKill === 'Divine' ? 'divine' : 'fire'} start={D} times={et!} w={cardW} h={cardH} rotDeg={(lying ? 90 : 0) + (!fx.upright && upsideFor(fx.owner) ? 180 : 0)} push={fx.push} face={() => <CardFace def={def} />} />
+            <CardShatter variant={elementKill === 'Water' ? 'water' : elementKill === 'Wind' ? 'wind' : elementKill === 'Dark' ? 'dark' : elementKill === 'Light' ? 'light' : elementKill === 'Divine' ? 'divine' : 'fire'} start={D} times={et!} w={cardW} h={cardH} rotDeg={(lying ? 90 : 0) + (!fx.upright && upsideFor(fx.owner) ? 180 : 0)} push={fx.push} face={() => <CardFace def={def} foil={foilOf(fx.cardId)} />} />
           ) : destroy && !fx.upright ? (
             // การ์ดบนสนามถูกทำลาย (ทั่วไป): มาตรฐานเดียวกัน (ร้าวทันที → สว่างขึ้น → แตกตามรอย) ต่างแค่ตอนแตก = แสงขาวทอง · ร้าวตรงจังหวะชน (hitLead)
             <CardShatter
@@ -5302,13 +5306,13 @@ function Ghost({ fx, onDone }: { fx: Extract<Fx, { kind: 'ghost' }>; onDone: () 
               h={cardH}
               rotDeg={(lying ? 90 : 0) + (upsideFor(fx.owner) ? 180 : 0)}
               push={fx.push}
-              face={() => <CardFace def={def} />}
+              face={() => <CardFace def={def} foil={foilOf(fx.cardId)} />}
             />
           ) : destroy ? (
             <>
               {/* การ์ดสั่น + รอยร้าว แล้วหายไปตอนแตก */}
               <div className="absolute inset-0" style={{ animation: `fx-g-crack-card ${brk}ms ${D}ms linear both` }}>
-                <CardFace def={def} />
+                <CardFace def={def} foil={foilOf(fx.cardId)} />
                 {/* สีแดง + รอยร้าว: เริ่มตอนถึงคิวแตกเท่านั้น (ก่อนหน้านั้นการ์ดดูปกติ เช่น ระหว่างรอการ์ดต้นเหตุเรืองแสง) */}
                 <div className="absolute inset-0" style={{ opacity: 0, animation: `ci-fade-in 120ms ${D}ms ease-out forwards` }}>
                 {/* ไม่ใช้ mix-blend / filter drop-shadow (วัดบน iPad 2026-12-21: ทิ้งเด็คหลายใบ = เฟรมละ 60–400 ms · Safari วาด filter ใหม่ทุกเฟรม) */}
@@ -5354,7 +5358,7 @@ function Ghost({ fx, onDone }: { fx: Extract<Fx, { kind: 'ghost' }>; onDone: () 
                       );
                     }}
                   >
-                    {shardImg ? <img src={shardImg} alt="" draggable={false} decoding="async" className="h-full w-full rounded-lg object-cover" /> : <CardFace def={def} />}
+                    {shardImg ? <img src={shardImg} alt="" draggable={false} decoding="async" className="h-full w-full rounded-lg object-cover" /> : <CardFace def={def} foil={foilOf(fx.cardId)} />}
                   </div>
                 );
               })}
@@ -5363,7 +5367,7 @@ function Ghost({ fx, onDone }: { fx: Extract<Fx, { kind: 'ghost' }>; onDone: () 
             <>
               {/* ซีด แล้วสลายจากล่างขึ้นบน */}
               <div className="absolute inset-0" style={{ animation: `fx-g-dissolve ${GHOST_MS.depleteGather}ms ${D}ms ease-in both` }}>
-                <CardFace def={def} />
+                <CardFace def={def} foil={foilOf(fx.cardId)} />
                 <div className="absolute inset-0 rounded-lg bg-indigo-400/25 mix-blend-screen" />
               </div>
               {/* ขอบที่กำลังสลาย */}
@@ -5475,7 +5479,7 @@ function MillFx({ fx, onDone }: { fx: Extract<Fx, { kind: 'mill' }>; onDone: () 
           {fx.title}
         </div>
       )}
-      <MillBreak slots={slots} cardNos={fx.cardIds.map((id) => cards[id]?.cardNo)} owner={fx.owner} startedAt={breakAt.current} ready={cut.current} cutAt={fx.delay + (n - 1) * millTiming(n).show + millTiming(n).fly + 40} />
+      <MillBreak slots={slots} cardNos={fx.cardIds.map((id) => cards[id]?.cardNo)} foils={fx.cardIds.map((id) => cards[id]?.foil)} owner={fx.owner} startedAt={breakAt.current} ready={cut.current} cutAt={fx.delay + (n - 1) * millTiming(n).show + millTiming(n).fly + 40} />
       {fx.cardIds.map((id, i) => {
         const s = slots[i]!;
         const card = cards[id];
@@ -5501,7 +5505,7 @@ function MillFx({ fx, onDone }: { fx: Extract<Fx, { kind: 'mill' }>; onDone: () 
             style={{ left: s.x, top: s.y, width: s.w, height: s.h, zIndex: 41 + i, perspective: 800 }}
           >
             {/* ตั้งตรงเสมอ ให้อ่านง่ายว่าทิ้งอะไรไปบ้าง */}
-            <CardFace def={db.get(card.cardNo)} />
+            <CardFace def={db.get(card.cardNo)} foil={card.foil} />
           </div>
         );
       })}

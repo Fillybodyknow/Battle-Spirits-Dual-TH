@@ -6,11 +6,13 @@ import { cardEra, CASUAL_FORMATS } from '../../web/src/cardEras';
 import { addRecent, freshRecent, type QueueMode } from '../../web/src/online/recentOpponents';
 import { CASUAL_CLOCK } from '../../web/src/online/transport';
 import { seasonOf } from '../../web/src/ranked/rank';
+import { splitFoil } from '@bs/cards';
 import { ENGINE_VERSION } from './engine-version';
 import { PRESENCE_RENEW, setPresence, type PresenceState } from './friends';
 import { json } from './http';
 import type { LiveClientMsg, LiveServerMsg, QueueClientMsg, QueueServerMsg, RoomInit, SeatInit } from './protocol';
 import { findPairs, nextTry, type Waiting } from './queue';
+import { ownedDeck } from './packs';
 import { rankRecord } from './ranked';
 import { readDeck, RoomError, serverDb } from './room';
 import { personOf, quietly, randomCode, SocketRoom, stub, upgraded, type Env, type Socket } from './sockets';
@@ -60,10 +62,12 @@ export class MatchQueueObject extends SocketRoom<QueueSocket> {
     const { uid } = at;
     if (msg.engine !== ENGINE_VERSION) return this.fail(ws, 'OUTDATED');
     const { mode, format } = await this.settings();
+    let deck = String(msg.deck);
     try {
-      const cards = readDeck(serverDb(), String(msg.deck), false);
+      const cards = readDeck(serverDb(), deck, false);
       const max = CASUAL_FORMATS.find((f) => f.key === format)!.maxEra;
-      if (cards.some((c) => cardEra(c) > max)) throw new RoomError('BAD_DECK', 'เด็คมีการ์ดเกินช่วงที่กำหนด');
+      if (cards.some((c) => cardEra(splitFoil(c).cardNo) > max)) throw new RoomError('BAD_DECK', 'เด็คมีการ์ดเกินช่วงที่กำหนด');
+      deck = await ownedDeck(this.env.DB, uid, deck, Date.now());
     } catch (e) {
       if (e instanceof RoomError) return this.fail(ws, e.code);
       throw e;
@@ -73,7 +77,7 @@ export class MatchQueueObject extends SocketRoom<QueueSocket> {
     if (playing) return this.push(ws, { t: 'found', game: playing, uid } satisfies QueueServerMsg);
     const now = Date.now();
     const [seat, rank] = await Promise.all([personOf(this.env, uid, msg.level), mode === 'ranked' ? rankRecord(this.env.DB, seasonOf(now), uid) : null]);
-    await this.ctx.storage.put(`deck:${uid}`, msg.deck);
+    await this.ctx.storage.put(`deck:${uid}`, deck);
     ws.serializeAttachment({ uid, wait: { at: now, pts: rank?.pts ?? 0, seat: { ...seat, ...(rank ? { pts: rank.pts } : {}) } } } satisfies QueueSocket);
     await this.match();
   }

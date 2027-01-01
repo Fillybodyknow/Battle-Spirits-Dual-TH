@@ -21,7 +21,7 @@ import { castHandSlots, lessonRunning, sortHand, canSelectCore, togglePinned } f
 import { CastRestCard, pickingCores } from './Fx';
 import { useCardSheet } from './CardInspector';
 import { allocOf, isDistributeCandidate, isMultiCardCandidate, pickedOf } from '../store';
-import { actingPlayer, burstUseChoice, burstUsePicked, canEvolve, db, isMultiHostCandidate, flashPlayer, inMain, isChoiceCandidate, isFxBlocking, handMagicTimings, kagemushaChoice, responseOptions, simulateEvolve, simulateMove, useGame } from '../store';
+import { actingPlayer, burstUseChoice, burstUsePicked, canEvolve, db, foilOf, isMultiHostCandidate, flashPlayer, inMain, isChoiceCandidate, isFxBlocking, handMagicTimings, kagemushaChoice, responseOptions, simulateEvolve, simulateMove, useGame } from '../store';
 import { useFlashUsable } from './Controls';
 import { useHeld, useShownLife } from './useHeld';
 import { CardBack, CardFace, PeekBack } from './CardFace';
@@ -290,7 +290,7 @@ function FlashMenu({ cardId, anchor, onClose }: { cardId: string; anchor: React.
             className="flex items-start gap-1.5 rounded-lg bg-emerald-400 p-1 pr-1.5 text-left text-slate-900 shadow hover:bg-emerald-200"
           >
             <div className="h-10 w-7 shrink-0 overflow-hidden rounded">
-              <CardFace def={db.get(card.cardNo)} size="xs" />
+              <CardFace def={db.get(card.cardNo)} size="xs" foil={card.foil} />
             </div>
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="flex min-w-0 items-center gap-1 text-xs font-black">
@@ -315,7 +315,7 @@ function FlashMenu({ cardId, anchor, onClose }: { cardId: string; anchor: React.
               className="flex items-start gap-1.5 rounded-lg bg-cyan-300 p-1 pr-1.5 text-left text-slate-900 shadow hover:bg-cyan-100"
             >
               <div className="h-10 w-7 shrink-0 overflow-hidden rounded">
-                <CardFace def={def} size="xs" />
+                <CardFace def={def} size="xs" foil={foilOf(from)} />
               </div>
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="flex min-w-0 items-center gap-1 text-xs font-black">
@@ -566,7 +566,7 @@ function WaitingCard({ cardId }: { cardId: string }) {
         style={candidate ? { animation: 'fx-choice-glow 1.4s ease-in-out infinite' } : undefined}
         onClick={candidate ? () => useGame.getState().clickFieldCard(cardId) : undefined}
       >
-        <CardFace def={def} size="xs" level={card.waiting.level} />
+        <CardFace def={def} size="xs" level={card.waiting.level} foil={card.foil} />
         {candidate && (
           <div className={`absolute inset-x-0.5 z-[2] rounded py-px text-center text-[10px] leading-tight font-bold text-white shadow bg-fuchsia-500 ${matTop ? 'top-1/2 -translate-y-1/2 rotate-180' : 'bottom-0.5'}`}>
             {t('คลิกเพื่อเลือก')}
@@ -574,7 +574,7 @@ function WaitingCard({ cardId }: { cardId: string }) {
         )}
         {braveNo && (
           <div className="absolute -right-2 -bottom-2 h-12 w-[2.1rem] opacity-90">
-            <CardFace def={db.get(braveNo)} size="xs" />
+            <CardFace def={db.get(braveNo)} size="xs" foil={foilOf(card.braves[0])} />
           </div>
         )}
       </div>
@@ -854,7 +854,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
           {/* BS17 ออร์แกนปีกทองคำ: การ์ดที่วางคว่ำใต้เน็กซัสนี้ (โผล่มุมซ้ายล่าง + จำนวนใบ) */}
           {card.under && card.under.length > 0 && <UnderStack nexusId={cardId} count={card.under.length} />}
           <div className={`relative z-[1] h-24 w-[4.2rem] shrink-0 transition-transform duration-300 ${exhausted ? 'rotate-90 brightness-75' : ''}`}>
-            <CardFace def={def} size="xs" level={level} {...(bunshinReal ? { real: bunshinReal } : {})} />
+            <CardFace def={def} size="xs" level={level} foil={card.foil} {...(bunshinReal ? { real: bunshinReal } : {})} />
             {negated && <NegatedTint />}
           </div>
           {card.under && card.under.length > 0 && <UnderCount count={card.under.length} flip={matTop} />}
@@ -953,7 +953,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
             onDragEnd={() => useGame.getState().endBraveDrag()}
             style={{ width: `${bw}rem`, height: `${bh}rem`, left: `calc(${slot.ax}% - ${bw / 2}rem)`, top: `calc(${slot.ay}% - ${bh / 2}rem)`, zIndex: slot.z, transform: `rotate(${rot}deg)`, transition: 'transform 0.3s', ...(braveCandidate ? { animation: 'fx-choice-glow 1.4s ease-in-out infinite' } : braveMain ? { cursor: 'pointer' } : {}) }}
           >
-            <CardFace def={db.get(state.cards[b]!.cardNo)} size="sm" />
+            <CardFace def={db.get(state.cards[b]!.cardNo)} size="sm" foil={state.cards[b]!.foil} />
             {/* อิมาจินเบรฟ: ป้ายฝั่งที่รวมร่าง */}
             {imagineSide(state, b, cardId) && (
               <span className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-emerald-600 px-1 text-[9px] font-bold text-white shadow">
@@ -1036,7 +1036,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
                 : undefined
           }
         >
-          <CardFace def={def} level={level} {...(bunshinReal ? { real: bunshinReal } : {})} />
+          <CardFace def={def} level={level} foil={card.foil} {...(bunshinReal ? { real: bunshinReal } : {})} />
           {negated && <NegatedTint />}
           {kageTarget && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg ring-4 ring-rose-500" style={{ animation: 'fx-choice-glow 1.4s ease-in-out infinite' }}>
@@ -1611,7 +1611,7 @@ function BurstSlot({ player, partner }: { player: PlayerId; partner?: boolean })
             peek ? (
               // หน้าการ์ดอยู่ด้านล่าง · หลังการ์ดทับด้านบนแล้วค่อย ๆ จาง
               <>
-                <CardFace def={db.get(state.cards[burst]!.cardNo)} size="sm" />
+                <CardFace def={db.get(state.cards[burst]!.cardNo)} size="sm" foil={state.cards[burst]!.foil} />
                 <PeekBack />
               </>
             ) : (
@@ -1760,7 +1760,7 @@ function TrashSlot({ player, partner }: { player: PlayerId; partner?: boolean })
             <>
               {p.trashCards.length > 1 && <PileEdge count={p.trashCards.length - 1} face />}
               <div className="relative h-full w-full" key={top} style={{ animation: 'fx-chain-pop 0.35s ease-out both', translate: `0 calc(var(--ly) * ${-pileDepth(p.trashCards.length - 1)}px)` }}>
-                <CardFace def={db.get(state.cards[top]!.cardNo)} size="xs" />
+                <CardFace def={db.get(state.cards[top]!.cardNo)} size="xs" foil={state.cards[top]!.foil} />
               </div>
             </>
           ) : (
@@ -1805,7 +1805,7 @@ function FieldMagicZone({ player, partner, zoned, busy }: { player: PlayerId; pa
             onMouseLeave={() => hover(null)}
             onClick={() => useCardSheet.setState({ id })}
           >
-            <CardFace def={db.get(useGame.getState().state.cards[id]!.cardNo)} size="xs" />
+            <CardFace def={db.get(useGame.getState().state.cards[id]!.cardNo)} size="xs" foil={foilOf(id)} />
           </div>
         ))}
       </div>
@@ -1842,7 +1842,7 @@ function SongZone({ player, partner, compact, zoned }: { player: PlayerId; partn
                 // แตะ = หน้าขยายการ์ด (เดิมปักไว้ที่แผงข้าง = จอสัมผัสไม่เห็นอะไร · ผู้เล่นรายงาน)
                 onClick={() => useCardSheet.setState({ id })}
               >
-                <CardFace def={db.get(useGame.getState().state.cards[id]!.cardNo)} size="xs" />
+                <CardFace def={db.get(useGame.getState().state.cards[id]!.cardNo)} size="xs" foil={foilOf(id)} />
               </div>
             ))}
           </div>
@@ -2546,7 +2546,7 @@ function ImagineCenter({ imagine, left, right, depleting }: { imagine: string; l
             else togglePinned(imagine);
           }}
         >
-          <CardFace def={db.get(card.cardNo)} size="md" />
+          <CardFace def={db.get(card.cardNo)} size="md" foil={card.foil} />
         </div>
       )}
       {/* ป้ายฝั่งใต้อิมาจิน (ด้านบนถูกผู้รวมร่างทับ) · absolute = ไม่ดันความกว้างกลุ่ม */}
@@ -2859,7 +2859,7 @@ function OutsideZone({ player, partner }: { player: PlayerId; partner?: boolean 
             data-hover={id} onMouseEnter={() => hover(id)}
             onMouseLeave={() => hover(null)}
           >
-            <CardFace def={db.get(state.cards[id]!.cardNo)} size="xs" />
+            <CardFace def={db.get(state.cards[id]!.cardNo)} size="xs" foil={state.cards[id]!.foil} />
           </span>
         ))}
       </span>
@@ -3063,7 +3063,7 @@ function HandCard({ cardId, hidden, small, fan, shown: order, dimUnusable }: { c
         style={glow ? { animation: 'fx-choice-glow 1.4s ease-in-out infinite' } : flashUsable ? { animation: 'fx-flash-glow 1.2s ease-in-out infinite' } : undefined}
       >
         <div className={`h-full w-full ${fan?.top && !(hovering || selected) ? 'rotate-180' : ''}`}>
-          <CardFace def={def} size={small || fan?.top ? 'xs' : 'md'} payCost={pay} />
+          <CardFace def={def} size={small || fan?.top ? 'xs' : 'md'} payCost={pay} foil={card.foil} />
         </div>
         {accelPay !== null && !rotated && (
           <div
@@ -3613,7 +3613,7 @@ function HandDock({ player, exclude }: { player: PlayerId; exclude?: string[] })
               className="absolute bottom-0 h-[84px] overflow-hidden rounded-md shadow-[0_4px_10px_rgba(0,0,0,0.6)] ring-1 ring-black/40"
               style={{ left: i * step, width: DOCK_CARD_W, transform: `rotate(${off * Math.min(4, 24 / Math.max(n, 1))}deg)`, transformOrigin: '50% 120%' }}
             >
-              {hidden ? <CardBack /> : <CardFace def={def} size="xs" />}
+              {hidden ? <CardBack /> : <CardFace def={def} size="xs" foil={state.cards[id]!.foil} />}
             </div>
           );
         })}
@@ -4002,7 +4002,7 @@ function AdventFan({ hostId, anchor, onClose }: { hostId: string; anchor: React.
             onMouseLeave={() => hover(null)}
             onClick={() => useGame.setState({ pinned: id, hovered: null })}
           >
-            <CardFace def={db.get(cards[id]!.cardNo)} size="sm" />
+            <CardFace def={db.get(cards[id]!.cardNo)} size="sm" foil={cards[id]!.foil} />
             <span className="absolute -top-1.5 -left-1.5 rounded-full bg-slate-950 px-1.5 text-[10px] font-black leading-4 text-amber-200 ring-1 ring-amber-300/70">{i + 1}</span>
           </button>
         ))}
