@@ -44,12 +44,8 @@ export const WELCOME: { coins: number; dust: Dust; tickets: number } = { coins: 
 export const GAME_COINS = { ranked: { win: 120, lose: 50 }, casual: { win: 100, lose: 40 }, duel: { win: 40, lose: 20 } };
 /** จบก่อนเทิร์นนี้ = ไม่ได้ทั้งสองฝ่าย (กันยอมแพ้รัว ๆ) */
 export const MIN_TURN = 3;
-/** เพดานต่อวัน: ออนไลน์จับคู่ / ห้องดวล + บอท (ปั่นเองได้ จึงน้อยกว่า) */
+/** เพดานต่อวัน: ออนไลน์จับคู่ / ห้องดวล (ปั่นเองได้ จึงน้อยกว่า) · บอท = ไม่ได้ Coin ยกเว้นด่าน SOLO ครั้งแรก (soloCoins.ts) */
 export const DAILY_CAP = { online: 1500, side: 300 };
-export const botCoins = (won: boolean, stars: number): number => {
-  const s = Math.max(1, Math.min(6, Math.floor(stars) || 1));
-  return won ? 15 + 5 * s : 5 + s;
-};
 
 /** รวมฟอยของรายการเด็คเป็นจำนวน */
 export function tally(entries: readonly DeckEntry[]): Collection {

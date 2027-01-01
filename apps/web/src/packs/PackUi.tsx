@@ -347,7 +347,7 @@ function FindButton({ cardNo, onFind, className }: { cardNo: string; onFind: (ca
   const go = () =>
     to
       ? onFind(cardNo)
-      : void notice(src.kind === 'any' ? t('ชุดนี้ไม่มีซองของตัวเอง: การ์ดใบนี้ออกได้จากครึ่ง "ทุกชุด" ของทุกซอง หรือสร้างด้วย Spirit Dust') : t('การ์ดใบนี้ไม่มีในซอง: สร้างด้วย Spirit Dust ได้'));
+      : void notice(src.kind === 'any' ? t('การ์ดใบนี้ไม่มีซองของตัวเอง: ออกได้จากส่วน "ทุกชุด" ของทุกซอง หรือสร้างด้วย Spirit Dust') : t('การ์ดใบนี้ไม่มีในซอง: สร้างด้วย Spirit Dust ได้'));
   return (
     <button type="button" data-find={to ?? src.kind} onClick={go} title={to ? t('ไปหน้าร้านที่มีการ์ดใบนี้ ({to})', { to }) : undefined} className={`${className} ${to ? 'bg-violet-700' : 'bg-slate-700 text-slate-300'}`}>
       {src.kind === 'deck' ? t('หาในเด็ค') : to ? t('หาในซอง') : t('ไม่มีซอง')}

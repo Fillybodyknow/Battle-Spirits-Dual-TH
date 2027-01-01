@@ -16,6 +16,9 @@ import { coverOf } from '../components/SeatAvatar';
 import { useAccount } from '../account/account';
 import { sfx } from '../sfx';
 import { db, playableDecks, useGame } from '../store';
+import { Coin } from '../packs/PackUi';
+import { loadCollection, useCollection } from '../packs/collection';
+import { soloCoins, soloPaid } from '../packs/soloCoins';
 import { GATES, gateById, SENGOKU_REALMS, type Gate, type GateNode } from '../solo/gates';
 import { emblemEarned, gateCleared, gateComplete, gateUnlocked, markCleared, nextNode, nodeCleared, nodeUnlocked, openGate, useSolo } from '../solo/progress';
 import { TutorialMenu } from '../tutorial/TutorialMenu';
@@ -534,6 +537,10 @@ function DuelPanel({ gate, node, onClose }: { gate: Gate; node: GateNode; onClos
   const botDeck = node.botDeck ?? 'sd02';
   const opponent = node.opponent ?? t('คู่แข่ง');
   const stars = node.stars ?? 3;
+  const wallet = useCollection((s) => s.wallet);
+  const coins = soloCoins(`${gate.id}/${node.id}`);
+  const paid = !!wallet && soloPaid(wallet.bought, `${gate.id}/${node.id}`);
+  useEffect(() => void loadCollection(), []);
   const start = () => {
     sfx('click');
     const gateId = gate.id;
@@ -544,6 +551,7 @@ function DuelPanel({ gate, node, onClose }: { gate: Gate; node: GateNode; onClos
         botName: opponent,
         botAvatar: node.avatar ?? gate.cardNo,
         story: true,
+        node: `${gateId}/${node.id}`,
         // ชนะครั้งแรก = EXP โบนัส
         ...(cleared ? {} : { firstClearBonus: 100 }),
         onEnd: (won) => {
@@ -697,6 +705,13 @@ function DuelPanel({ gate, node, onClose }: { gate: Gate; node: GateNode; onClos
                 ))}
               </span>
             </div>
+            {wallet && coins > 0 && (
+              <div data-solo-coins className={`mt-2 flex items-center justify-center gap-2 text-base font-bold ${paid ? 'text-slate-500' : 'text-slate-200'}`}>
+                {t('ชนะครั้งแรก')}
+                <Coin className="h-5 w-5" />
+                {paid ? t('รับแล้ว') : <span className="text-xl font-black text-amber-300 tabular-nums">+{coins}</span>}
+              </div>
+            )}
             <button
               type="button"
               onClick={start}

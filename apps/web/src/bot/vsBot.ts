@@ -22,6 +22,8 @@ export interface VsBotOptions {
   botAvatar?: string;
   /** ด่าน Story (EXP ×1.5) */
   story?: boolean;
+  /** ด่าน SOLO "ด่าน/โหนด" (Coin ครั้งแรกที่ชนะ) */
+  node?: string;
   /** ชนะครั้งแรกของด่านนี้ได้ EXP เพิ่ม */
   firstClearBonus?: number;
   /** จบเกม (ครั้งเดียวต่อเกม) */
@@ -164,8 +166,8 @@ export function restartVsBot() {
 }
 
 /** ข้อมูลการดวลกับบอทตอนนี้ (หน้าผลการดวลใช้คิด EXP) · null = ไม่ได้ดวลกับบอท */
-export function vsBotInfo(): { stars: number; story: boolean; firstClearBonus: number } | null {
-  return useGame.getState().botSeat ? { stars: opts.level ?? 5, story: !!opts.story, firstClearBonus: opts.firstClearBonus ?? 0 } : null;
+export function vsBotInfo(): { stars: number; story: boolean; firstClearBonus: number; node?: string } | null {
+  return useGame.getState().botSeat ? { stars: opts.level ?? 5, story: !!opts.story, firstClearBonus: opts.firstClearBonus ?? 0, node: opts.node } : null;
 }
 
 /** ปุ่มหลักในหน้าผลการดวล (null = ใช้ "กลับหน้าหลัก" ตามปกติ) */

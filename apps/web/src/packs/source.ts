@@ -9,9 +9,9 @@ export type CardSource =
   | { kind: 'box'; set: string }
   /** ไม่อยู่ในซอง แต่มีใน Structure Deck */
   | { kind: 'deck'; id: string }
-  /** กล่องเล็กที่ไม่มีซองของตัวเอง: ออกจากครึ่ง "ทุกชุด" ของทุกซอง */
+  /** โปรโม / กล่องเล็กที่ไม่มีซองของตัวเอง: ออกจากครึ่ง "ทุกชุด" ของทุกซอง */
   | { kind: 'any' }
-  /** โปรโม ฯลฯ: สร้างด้วย Spirit Dust อย่างเดียว */
+  /** ไม่มีในซองเลย */
   | { kind: 'none' };
 
 let map: Map<string, CardSource> | null = null;
@@ -21,7 +21,7 @@ function build(): Map<string, CardSource> {
   const put = (p: PackPool, src: CardSource) => Object.values(p.byRarity).forEach((l) => l.forEach((no) => out.set(no, src)));
   put(pools.find((p) => p.set === ALL_SETS)!, { kind: 'any' });
   // กล่องที่การ์ดเป็นของตัวเองก่อน แล้วค่อยกล่องที่แค่ใส่เติม
-  for (const own of [false, true]) for (const d of STRUCTURE_DECKS) for (const e of d.entries) if (!!e.own === own && (out.get(e.cardNo)?.kind ?? 'deck') === 'deck') out.set(e.cardNo, { kind: 'deck', id: d.id });
+  for (const own of [false, true]) for (const d of STRUCTURE_DECKS) for (const e of d.entries) if (!!e.own === own) out.set(e.cardNo, { kind: 'deck', id: d.id });
   for (const p of pools) if (p.set !== ALL_SETS) put(p, { kind: 'box', set: p.set });
   return out;
 }

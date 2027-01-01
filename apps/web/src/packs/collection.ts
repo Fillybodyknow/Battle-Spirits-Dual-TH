@@ -136,14 +136,14 @@ export const claimMission = (id: string, weekly: boolean) => act<{ reward: Rewar
 /** รับทุกภารกิจที่ครบแล้วในคำสั่งเดียว */
 export const claimMissions = (ids: string[], weekly: boolean) => act<{ reward: Reward }>('missions', { weekly }, undefined, guessMissions(ids, weekly));
 export const claimLogin = () => act<{ reward: Reward }>('login', {}, undefined, guessLogin(dayOf(Date.now())));
-/** จบเกมกับบอท (key = หน้าผลนี้ · เรียกซ้ำ = ครั้งเดียว) */
+/** จบเกมกับบอท (node = ด่าน SOLO "ด่าน/โหนด" · key = หน้าผลนี้ · เรียกซ้ำ = ครั้งเดียว) */
 let lastBot = '';
-export function botGame(key: string, won: boolean, stars: number, turnNo: number): void {
+export function botGame(key: string, won: boolean, turnNo: number, node?: string): void {
   if (!packsOn || lastBot === key) return;
   lastBot = key;
   useCollection.setState({ gain: null });
-  act<{ coins: number }>('bot', { won, stars, turn: turnNo }).then(
-    (r) => useCollection.setState({ gain: { game: key, got: r.coins } }),
+  act<{ coins: number }>('bot', { won, turn: turnNo, node }).then(
+    (r) => r.coins > 0 && useCollection.setState({ gain: { game: key, got: r.coins } }),
     () => {},
   );
 }

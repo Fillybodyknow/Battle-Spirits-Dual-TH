@@ -34,11 +34,15 @@ describe('ทดลองเปิดซอง', () => {
   it('กล่องที่ใบน้อยกว่าเกณฑ์ไม่แสดง (แต่ยังอยู่ในชุดรวม)', () => {
     const p = buildPools(cards);
     expect(p.map((x) => x.set)).toEqual(['ALL', 'BS01']);
-    expect(p[0]!.total).toBe(57);
+    expect(p[0]!.total).toBe(59);
   });
 
-  it('กองการ์ด: ไม่รวมโปรโม / Starter · ชุดรวมอยู่หน้าสุด', () => {
-    expect(packRarity('P')).toBeNull();
+  it('กองการ์ด: กล่องไม่รวมโปรโม / Starter · ชุดรวมมีทุกใบและอยู่หน้าสุด', () => {
+    expect(packRarity('P')).toBe('R');
+    expect(packRarity(undefined)).toBeNull();
+    expect(pools[0]!.byRarity.R).toContain('BS01-P1');
+    expect(pools[0]!.byRarity.C).toContain('SD01-1');
+    expect(bs01.byRarity.R).not.toContain('BS01-P1');
     expect(packRarity('XV')).toBe('XX');
     expect(pools[0]!.set).toBe('ALL');
     expect(pools.map((p) => p.set)).toEqual(['ALL', 'BS01', 'BS13']);

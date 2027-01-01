@@ -1,7 +1,8 @@
 /**
  * ทดลองเปิดซองการ์ด (เฉพาะทดสอบ · เจ้าของโปรเจกต์กำหนด 2026-12-19: เห็นเฉพาะ dev server + ลิงก์ซ่อน `?packs=1`)
  * ซอง = กล่องตามรหัสที่พิมพ์บนการ์ด (BS31, BSC23 … · เจ้าของโปรเจกต์ 2026-12-19 "จัดตามกล่อง") ไม่ใช่ "ชุด:" ในเกม
- *   เฉพาะกล่องบูสเตอร์ BS / คอลเลกชัน BSC ที่มีการ์ดในเกมตั้งแต่ MIN_BOX_CARDS ใบ · Starter Deck (SD) / โปรโม (P, PX, CP, LM, PB) ไม่อยู่ในซอง
+ *   เฉพาะกล่องบูสเตอร์ BS / คอลเลกชัน BSC ที่มีการ์ดในเกมตั้งแต่ MIN_BOX_CARDS ใบ · Starter / Structure Deck (SD) และโปรโม (P, PX, CP, LM, PB …) ไม่มีซองของตัวเอง
+ *   ส่วน "ทุกชุด" = การ์ดทุกใบในเกม รวม SD และโปรโม (เจ้าของโปรเจกต์ 2027-01-02)
  * ฟังก์ชันล้วน: ไม่แตะ engine / บัญชี / เด็ค · สุ่มด้วยตัวสุ่มที่ส่งเข้ามา (หน้าเว็บใช้ crypto · เทสต์ใช้ seed)
  *
  * ซองจริงในหน้าทดลอง = `openMixedPack` (เจ้าของโปรเจกต์ 2026-12-19): 10 ใบ = 5 ใบจากชุดที่เลือก + 5 ใบจากทุกชุดรวมกัน (เคยเป็น 8 · เจ้าของโปรเจกต์เปลี่ยนเป็น 10 เมื่อ 2027-01-01) (แต่ละส่วนใช้โครงด้านล่าง)
@@ -66,10 +67,11 @@ export type PulledCard = {
 /** ชุดรวมทุกชุด */
 export const ALL_SETS = 'ALL';
 
-/** ระดับของการ์ดในซอง · โปรโม (P) / ไม่มีระดับ = ไม่อยู่ในซอง */
+/** ระดับของการ์ดในซอง · โปรโม (P) = ช่อง R (เท่ากับผงที่ใช้สร้าง: `dustKey`) · ไม่มีระดับ (ร่างแยก) = ไม่อยู่ในซอง */
 export function packRarity(raw: string | undefined): PackRarity | null {
   const r = rarityOf(raw);
-  if (!r || r.code === 'P') return null;
+  if (!r) return null;
+  if (r.code === 'P') return 'R';
   if (r.rank >= 6) return 'XX';
   return (['C', 'U', 'R', 'M', 'X'] as const)[r.rank - 1] ?? null;
 }
@@ -83,21 +85,21 @@ export const MIN_BOX_CARDS = 30;
 
 const emptyByRarity = (): Record<PackRarity, string[]> => ({ C: [], U: [], R: [], M: [], X: [], XX: [] });
 
-/** สร้างกองการ์ดของแต่ละกล่อง + ชุดรวม (ALL อยู่หน้าสุด แล้วเรียงตามรหัสกล่อง) · ALL = การ์ดทุกกล่อง BS/BSC (รวมกล่องที่ใบน้อย) */
+/** สร้างกองการ์ดของแต่ละกล่อง + ชุดรวม (ALL อยู่หน้าสุด แล้วเรียงตามรหัสกล่อง) · ALL = การ์ดทุกใบในเกม · กล่อง = ไม่รวมใบโปรโม (P) ที่ใช้ต้นรหัสของกล่อง */
 export function buildPools(cards: readonly { cardNo: string; rarity?: string }[], minCards = MIN_BOX_CARDS): PackPool[] {
   const by = new Map<string, PackPool>();
   const all: PackPool = { set: ALL_SETS, byRarity: emptyByRarity(), total: 0 };
   for (const c of cards) {
     const box = boxOf(c.cardNo);
-    if (!isPackSet(box)) continue;
     const r = packRarity(c.rarity);
     if (!r) continue;
+    all.byRarity[r].push(c.cardNo);
+    all.total++;
+    if (!isPackSet(box) || rarityOf(c.rarity)?.code === 'P') continue;
     let p = by.get(box);
     if (!p) by.set(box, (p = { set: box, byRarity: emptyByRarity(), total: 0 }));
     p.byRarity[r].push(c.cardNo);
     p.total++;
-    all.byRarity[r].push(c.cardNo);
-    all.total++;
   }
   const sets = [...by.values()].filter((p) => p.total >= minCards).sort((a, b) => setOrder(a.set) - setOrder(b.set));
   for (const p of [all, ...sets]) p.cover = coverOf(p);

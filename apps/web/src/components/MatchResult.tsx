@@ -161,7 +161,7 @@ export function MatchResult({ fx, onClose }: { fx: Extract<Fx, { kind: 'result' 
   const coinKey = online ? online.code : `bot-${useGame.getState().seed}-${fx.id}`;
   useEffect(() => {
     const bot = !online && !useGame.getState().replay && botSeat ? vsBotInfo() : null;
-    if (bot) botGame(coinKey, fx.winner !== botSeat, bot.stars, useGame.getState().state.turn);
+    if (bot) botGame(coinKey, fx.winner !== botSeat, useGame.getState().state.turn, bot.node);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fx.id]);
 

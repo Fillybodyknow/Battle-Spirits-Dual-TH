@@ -314,7 +314,7 @@ export function PackLab({ want, onExit }: { want?: string; onExit?: () => void }
                 {pool.set === ALL_SETS
                   ? t('รวมการ์ดจากทุกชุดในเกม {n} ใบ · X-Rare {x} ใบ · XX {xx} ใบ', { n: pool.total, x: pool.byRarity.X.length, xx: pool.byRarity.XX.length })
                   : t('บูสเตอร์ชุด {set} รวมการ์ด {n} ใบ · X-Rare {x} ใบ · XX {xx} ใบ · Master Rare {m} ใบ', { set: pool.set, n: pool.total, x: pool.byRarity.X.length, xx: pool.byRarity.XX.length, m: pool.byRarity.M.length })}
-                <div className="mt-2 text-amber-200/90">{t('ซองละ {n} ใบ: {k} ใบจากชุดที่เลือก + {k} ใบจากทุกชุด', { n: rates.size * 2, k: rates.size })}</div>
+                <div className="mt-2 text-amber-200/90">{t('ซองละ {n} ใบ: {k} ใบจากชุดที่เลือก + {k} ใบจากการ์ดทุกใบในเกม', { n: rates.size * 2, k: rates.size })}</div>
                 <RateUpNote pool={pool} all={pools[0]!} rates={rates} className="mt-2" />
                 <div className="mt-2 text-[11px] text-slate-400">{packsOn ? t('ใบที่ไม่ใช้ย่อยเป็น Spirit Dust ได้ในหน้าจัดเด็ค แล้วใช้สร้างการ์ดที่ต้องการ') : t('ใช้ทดสอบเท่านั้น: ไม่มีเหรียญ ไม่บันทึกการ์ด ไม่กระทบเด็คและออนไลน์ ปิดหน้า = ผลหาย')}</div>
               </div>
@@ -598,7 +598,7 @@ function RatesInfo({ rates, pool, all }: { rates: PackRates; pool: PackPool; all
   const k = rates.size;
   return (
     <div data-rates className="flex flex-col gap-4">
-      <p className="leading-relaxed text-slate-300">{t('ซองละ {n} ใบ: {k} ใบจากชุดที่เลือก + {k} ใบจากทุกชุด', { n: k * 2, k })}</p>
+      <p className="leading-relaxed text-slate-300">{t('ซองละ {n} ใบ: {k} ใบจากชุดที่เลือก + {k} ใบจากการ์ดทุกใบในเกม', { n: k * 2, k })}</p>
       <RateUpNote pool={pool} all={all} rates={rates} />
       <section>
         {head(t('ใบจากชุดนี้ ({n} ใบ)', { n: k - 1 }))}
@@ -613,7 +613,7 @@ function RatesInfo({ rates, pool, all }: { rates: PackRates; pool: PackPool; all
         {table(pool, rates.last, 'X')}
       </section>
       <section>
-        {head(t('ใบจากทุกชุด ({n} ใบ)', { n: k }))}
+        {head(t('ใบจากทุกชุด ({n} ใบ)', { n: k }), t('สุ่มจากการ์ดทุกใบในเกม รวม Structure Deck และโปรโม'))}
         {table(all, rates.outside)}
       </section>
       <section>

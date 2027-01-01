@@ -9,14 +9,15 @@
  *   POST /packs/login                            รับ Login Bonus ของวันนี้
  *   POST /packs/mission   { id, weekly? }        รับภารกิจรายวัน / รายสัปดาห์
  *   POST /packs/missions  { req, weekly? }       รับทุกภารกิจที่ครบแล้วในครั้งเดียว
- *   POST /packs/bot       { req, won, stars, turn }   จบเกมกับบอท (ตรวจไม่ได้ว่าจริง: มีเพดานต่อวัน)
+ *   POST /packs/bot       { req, won, turn, node? }   จบเกมกับบอท: นับภารกิจจำนวนเกม · ชนะด่าน SOLO (node) ครั้งแรก = ได้ Coin (soloCoins.ts)
  * req = รหัสที่หน้าเว็บสุ่ม: เน็ตหลุดแล้วส่งซ้ำ = ได้ผลเดิม ไม่เสียเหรียญ/ไม่ได้ของซ้ำ
  */
 import { CLONE_CARD_NO, decodeDeck, encodeDeck, type DeckEntry } from '@bs/cards';
-import { addCard, BACK, botCoins, CRAFT, DAILY_CAP, dropCard, dustKey, GAME_COINS, LEVELS, MAX_COPIES, MIN_TURN, missing, nextLevel, noDust, NONE, PACK_PRICE, RATES, realFoils, UPGRADE, WELCOME, type Collection, type Dust, type Finish, type Level, type Owned, type Wallet } from '../../web/src/packs/economy';
+import { addCard, BACK, CRAFT, DAILY_CAP, dropCard, dustKey, GAME_COINS, LEVELS, MAX_COPIES, MIN_TURN, missing, nextLevel, noDust, NONE, PACK_PRICE, RATES, realFoils, UPGRADE, WELCOME, type Collection, type Dust, type Finish, type Level, type Owned, type Wallet } from '../../web/src/packs/economy';
 import { locked, STARTER } from '../../web/src/packs/locked';
 import { addStats, canClaim, DAILY_COINS, dayOf, nextLogin, thisWeek, today, WEEKLY_COINS, weekOf, type Login, type Reward, type Stats } from '../../web/src/packs/missions';
 import { ALL_SETS, buildPools, cryptoRand, openMixedPack, rollFoil, type PackPool, type PulledCard } from '../../web/src/packs/packLogic';
+import { paySolo } from '../../web/src/packs/soloCoins';
 import { STRUCTURE_DECKS, structureCards, structurePrice } from '../../web/src/packs/structureDecks';
 import { fail, json, readJson, type D1 } from './http';
 import type { RoomKind } from './protocol';
@@ -314,8 +315,8 @@ export async function handlePacks(db: D1, req: Request, path: string, uid: strin
         return reward(w, r);
       }
       case 'bot':
-        if (typeof b.turn !== 'number' || b.turn < MIN_TURN) return { coins: 0 };
-        return earn(w, botCoins(b.won === true, Number(b.stars)), 'side', { games: 1 });
+        if (typeof b.turn === 'number' && b.turn >= MIN_TURN) earn(w, 0, 'side', { games: 1 });
+        return { coins: b.won === true && typeof b.node === 'string' ? paySolo(w, b.node) : 0 };
       default:
         throw new Refused('NOT_FOUND');
     }

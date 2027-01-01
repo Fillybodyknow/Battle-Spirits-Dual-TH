@@ -189,14 +189,26 @@ describe('เหรียญ', () => {
     expect((await loadWallet(db, 'a', NOW)).coins).toBe(120);
   });
 
-  it('มีเพดานต่อวัน (ห้องดวล + บอทใช้ร่วมกัน) และวันใหม่เริ่มนับใหม่ตามเวลาไทย', async () => {
+  it('บอท: VS BOT ไม่ได้ Coin · ด่าน SOLO ได้เฉพาะชนะครั้งแรก (จำนวนตามด่าน ไม่ใช่ตามที่หน้าเว็บบอก)', async () => {
+    const node = 'sengoku-red/gojin';
+    expect((await post('bot', { won: true, stars: 6, turn: 9 })).coins).toBe(0);
+    expect((await post('bot', { won: false, turn: 9, node })).coins).toBe(0);
+    expect((await post('bot', { won: true, turn: 9, node: 'ไม่มีด่านนี้' })).coins).toBe(0);
+    const first = await post('bot', { won: true, stars: 6, turn: 9, node });
+    expect([first.coins, first.wallet.coins]).toEqual([25, 25]);
+    const again = await post('bot', { won: true, turn: 9, node }, 'a', NOW + 86_400_000);
+    expect([again.coins, again.wallet.coins]).toEqual([0, 25]);
+    // ภารกิจยังนับจำนวนเกม
+    expect(first.wallet.daily.stats.games).toBe(4);
+  });
+
+  it('มีเพดานต่อวัน และวันใหม่เริ่มนับใหม่ตามเวลาไทย', async () => {
     for (let i = 0; i < 20; i++) await game(i);
     expect((await loadWallet(db, 'a', NOW)).coins).toBe(1500);
     for (let i = 0; i < 10; i++) await game(100 + i, 8, 'duel');
-    const r = await post('bot', { won: true, stars: 6, turn: 9 });
-    expect(r.coins).toBe(0);
-    expect(r.wallet.coins).toBe(1800);
-    expect((await post('bot', { won: true, stars: 6, turn: 9 }, 'a', NOW + 86_400_000)).coins).toBe(45);
+    expect((await loadWallet(db, 'a', NOW)).coins).toBe(1800);
+    await payGame(db, { game: 'next-day', kind: 'duel', turn: 8, players: [{ uid: 'a', won: true }] }, NOW + 86_400_000);
+    expect((await loadWallet(db, 'a', NOW + 86_400_000)).coins).toBe(1840);
     expect(dayOf(Date.UTC(2027, 0, 1, 20))).toBe(dayOf(Date.UTC(2027, 0, 1, 19, 59)) + 1);
     // สัปดาห์ใหม่ = จันทร์ที่ 4 ม.ค. ตี 3 เวลาไทย
     expect(weekOf(Date.UTC(2027, 0, 3, 20))).toBe(weekOf(Date.UTC(2027, 0, 3, 19, 59)) + 1);
