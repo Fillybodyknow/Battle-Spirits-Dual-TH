@@ -122,10 +122,28 @@ function viewportUnitVars() {
   };
 }
 
+/**
+ * ย้าย CSS ของเกมไปท้าย <body>: CSS ใน <head> กั้นการวาดทั้งหน้า = ไฟล์ CSS ค้างแล้วจอดำ หน้ารอโหลด (#boot ใน index.html) ไม่ขึ้น
+ * (main.tsx รอ CSS เสร็จก่อนวาด = ไม่มีจังหวะหน้าไร้สไตล์)
+ */
+function cssAfterBoot(): Plugin {
+  return {
+    name: 'bs-css-after-boot',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        const links = html.match(/[ \t]*<link rel="stylesheet"[^>]*>\r?\n?/g) ?? [];
+        return links.reduce((h, l) => h.split(l).join(''), html).replace('</body>', () => `${links.join('')}  </body>`);
+      },
+    },
+  };
+}
+
 export default defineConfig({
   // GitHub Pages เสิร์ฟที่ /<repo>/ (ตั้งผ่าน VITE_BASE ใน workflow) ในเครื่องใช้ '/'
   base: process.env.VITE_BASE ?? '/',
-  plugins: [react(), tailwindcss(), versionFile(), assetManifest(), donateAvatars()],
+  plugins: [react(), tailwindcss(), versionFile(), assetManifest(), donateAvatars(), cssAfterBoot()],
   css: { postcss: { plugins: [viewportUnitVars()] } },
   // เซิร์ฟเวอร์เกมในเครื่อง (npm run dev -w @bs/server) · ใช้เมื่อเปิด ?online=cf (src/online/server.ts)
   server: { proxy: { '/srv': { target: 'http://127.0.0.1:8790', ws: true, rewrite: (p) => p.replace(/^\/srv/, '') } } },

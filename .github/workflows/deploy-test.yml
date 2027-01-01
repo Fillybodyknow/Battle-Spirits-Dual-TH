@@ -42,3 +42,20 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # หน้าเว็บทดสอบบน Cloudflare Pages (แบบเดียวกับเว็บจริง): หน้าเว็บใน Worker โหลดไฟล์ค้างหลัง deploy (2027-01-01)
+      # โดเมน test. ยังชี้ที่ Worker จนกว่าจะวัดแล้วย้าย · รันจาก apps/web = ไม่เอา functions/ ของเว็บจริงไปด้วย
+      - name: Create Pages project (first time)
+        continue-on-error: true
+        working-directory: apps/web
+        run: npx --yes wrangler@4 pages project create "$TEST_PAGES" --production-branch=test-site
+        env:
+          TEST_PAGES: battle-eternal-duel-test-web
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Deploy web to Pages
+        working-directory: apps/web
+        run: npx --yes wrangler@4 pages deploy dist --project-name="$TEST_PAGES" --branch=test-site --commit-hash="$GITHUB_SHA" --commit-dirty=true
+        env:
+          TEST_PAGES: battle-eternal-duel-test-web
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -128,3 +128,7 @@ npm run dev -w @bs/server                                   # เซิร์ฟ
 SERVER_URL=http://127.0.0.1:8790 npx vitest run --root <โปรเจกต์> apps/server/test/live.test.ts   # บอทเล่นผ่าน WebSocket จริง
 LEAK_ALL=1 LEAK_SHARD=0/4 npx vitest run … apps/server -t "เด็คชุด"                         # ตรวจข้อมูลหลุดทุกชุด (แบ่ง 4 ส่วนรันพร้อมกัน)
 ```
+
+## หน้าเว็บทดสอบโหลดไฟล์ค้าง (2027-01-01)
+- อาการ: หลัง deploy ไฟล์ใหม่บางไฟล์ใน Worker assets (`test.`) ค้าง ~47 วิแล้วตอบ 500 ราว 10 นาที (เกิด 2/2 รอบ) + ภาพที่ยังไม่มีในแคชช้า 3–10 วิ · เว็บจริง (Pages) ไม่เป็น
+- กำลังทำ: deploy-test.yml ขึ้นหน้าเว็บที่ Pages โปรเจกต์ `battle-eternal-duel-test-web` ด้วย → วัดเทียบ → ดีกว่าจริงค่อยย้ายโดเมน `test.` จาก Worker ไป Pages (แก้ routes + เอา `[env.test.assets]` ออก) · ที่อยู่ .pages.dev ล็อกอินไม่ได้ (ไม่อยู่ใน APP_ORIGINS) ใช้วัดความเร็วเท่านั้น

@@ -2,6 +2,64 @@
 <html lang="th">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // หน้ารอโหลด (#boot): ไฟล์ของเกมโหลดไม่ได้ / ค้าง = ลองโหลดหน้าใหม่เองไม่เกิน 2 ครั้ง แล้วขึ้นข้อความ + ปุ่มลองใหม่ (เดิมจอดำเฉย ๆ · 2027-01-01)
+      // ต้องอยู่ก่อนไฟล์เกมทุกไฟล์ · เอาออกเองเมื่อ React วาดหน้าแรก
+      (function () {
+        var KEY = 'bs-boot', booted = false, failed = false, en = false;
+        try { en = localStorage.getItem('bs-lang') === 'en'; } catch (e) { /* */ }
+        var TXT = en
+          ? { load: 'Loading the game…', slow: 'This is taking longer than usual. You can keep waiting or try again.', again: 'Could not load the game. Trying again…', fail: 'Could not load the game. Check your connection and try again.', btn: 'Try again' }
+          : { load: 'กำลังโหลดเกม…', slow: 'โหลดนานกว่าปกติ รอต่อได้ หรือกดลองใหม่', again: 'โหลดเกมไม่สำเร็จ กำลังลองใหม่…', fail: 'โหลดเกมไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง', btn: 'ลองใหม่' };
+        // อ่าน/จำจำนวนครั้งไม่ได้ (โหมดส่วนตัวบางรุ่น) = ไม่โหลดใหม่เอง กันวนไม่จบ
+        function tries() { try { return Number(sessionStorage.getItem(KEY) || 0); } catch (e) { return 99; } }
+        function setTries(n) { try { n ? sessionStorage.setItem(KEY, String(n)) : sessionStorage.removeItem(KEY); return true; } catch (e) { return false; } }
+        function show(msg, button) {
+          var box = document.getElementById('boot');
+          if (!box || booted) return;
+          document.getElementById('boot-text').textContent = msg;
+          document.getElementById('boot-spin').style.display = failed && button ? 'none' : '';
+          var b = document.getElementById('boot-btn');
+          b.textContent = TXT.btn;
+          b.style.display = button ? '' : 'none';
+          b.onclick = function () { setTries(0); location.reload(); };
+        }
+        // ห้ามรอ DOMContentLoaded: ไฟล์ .js ค้าง = เหตุการณ์นี้ไม่มาเลย · #boot มาหลังสคริปต์นี้นิดเดียว จึงลองใหม่จนเจอ
+        function ready(fn) { document.getElementById('boot-btn') ? fn() : setTimeout(function () { ready(fn); }, 50); }
+        function fail() {
+          if (booted || failed) return;
+          failed = window.__bootFailed = true; // main.tsx ไม่วาดหน้าเมื่อเป็น true (CSS ไม่ครบ = หน้าไร้สไตล์)
+          var n = tries();
+          if (n < 2 && setTries(n + 1)) {
+            ready(function () { show(TXT.again, false); });
+            setTimeout(function () { if (!booted) location.reload(); }, n ? 5000 : 1500);
+          } else ready(function () { show(TXT.fail, true); });
+        }
+        // ไฟล์ .js / .css หลักโหลดไม่ได้ (รวมไฟล์ที่ไฟล์หลักเรียกต่อ)
+        window.addEventListener('error', function (e) {
+          var el = e.target;
+          if (el && (el.tagName === 'SCRIPT' || (el.tagName === 'LINK' && el.rel === 'stylesheet'))) fail();
+        }, true);
+        window.addEventListener('vite:preloadError', fail);
+        // เรียกจากสคริปต์เล็กหลัง #root (ท้ายหน้า)
+        window.__bootWatch = function () {
+          var root = document.getElementById('root');
+          function done() {
+            if (booted || !root.firstChild) return;
+            booted = true;
+            setTries(0);
+            watch.disconnect();
+            var box = document.getElementById('boot');
+            if (box) box.remove();
+          }
+          var watch = new MutationObserver(done);
+          watch.observe(root, { childList: true });
+          done();
+          setTimeout(function () { if (!failed) show(TXT.load, false); }, 700);
+          setTimeout(function () { if (!failed) show(TXT.slow, true); }, 20000);
+        };
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <script>
       // จอเล็ก/จอสัมผัส (มือถือ, iPad): ให้เบราว์เซอร์ย่อทั้งหน้า ให้กระดาน (ออกแบบไว้ 1280 x 860) พอดีจอทั้งกว้างและสูง
@@ -139,10 +197,18 @@
     <meta name="apple-mobile-web-app-title" content="Eternal Duel" />
   </head>
   <body>
+    <!-- หน้ารอโหลด: สไตล์อยู่ในตัว (ขึ้นได้ก่อน CSS ของเกม) · ข้อความขึ้นเมื่อเกิน 0.7 วิ -->
+    <div id="boot" style="position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1em;padding:1em;box-sizing:border-box;background:#0b1020;color:#e2e8f0;font:600 max(18px,3.2vmin)/1.5 system-ui,sans-serif;text-align:center">
+      <style>@keyframes boot-spin{to{transform:rotate(360deg)}}</style>
+      <div id="boot-spin" style="width:2.6em;height:2.6em;border-radius:50%;border:.28em solid #334155;border-top-color:#fbbf24;box-sizing:border-box;animation:boot-spin 1s linear infinite"></div>
+      <div id="boot-text" role="status"></div>
+      <button id="boot-btn" type="button" style="display:none;font:inherit;padding:.6em 1.8em;border:0;border-radius:.4em;background:#fbbf24;color:#1c1917;cursor:pointer"></button>
+    </div>
     <div id="app">
       <div id="root"></div>
       <div id="portal"></div>
     </div>
+    <script>window.__bootWatch();</script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

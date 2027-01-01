@@ -56,6 +56,47 @@ async function rangeFromCache(req, hit) {
   return new Response(buf.slice(start, end + 1), { status: 206, statusText: 'Partial Content', headers });
 }
 
+/**
+ * โหลดไฟล์ใน assets/: เว็บตอบ 5xx = ลองใหม่ 1 ครั้ง · เงียบเกิน HEDGE_MS = ขอซ้ำอีกคำขอ ใช้อันที่ได้ก่อน
+ * (ที่เก็บไฟล์ของ Cloudflare บางครั้งค้างเฉพาะคำขอแรก ขอใหม่แล้วได้ทันที · 2027-01-01)
+ */
+const HEDGE_MS = 8000;
+function fetchAsset(req) {
+  return new Promise((resolve, reject) => {
+    let live = 0;
+    let started = 0;
+    let last = null;
+    const start = () => {
+      started++;
+      live++;
+      // คำขอที่สองต้องไม่ผ่านแคช: Chrome ให้คำขอ URL เดียวกันรอคำขอแรกที่ค้างอยู่ถึง 20 วิ
+      (started > 1 ? fetch(new Request(req, { cache: 'no-store' })) : fetch(req.clone())).then(
+        (res) => end(res, null),
+        (err) => end(null, err),
+      );
+    };
+    const end = (res, err) => {
+      live--;
+      if (res && res.status < 500) {
+        clearTimeout(timer);
+        resolve(res);
+        return;
+      }
+      last = res || last;
+      if (res && started < 2) start();
+      else if (!live) {
+        clearTimeout(timer);
+        if (last) resolve(last);
+        else reject(err);
+      }
+    };
+    const timer = setTimeout(() => {
+      if (started < 2) start();
+    }, HEDGE_MS);
+    start();
+  });
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -103,7 +144,7 @@ self.addEventListener('fetch', (event) => {
         // ของเสียที่เคยเก็บไว้ (หน้าเว็บแทนไฟล์): ลบทิ้งแล้วโหลดใหม่
         if (hit && !wrongAsset(url, hit)) return hit;
         if (hit) await cache.delete(req);
-        let res = await fetch(req);
+        let res = await fetchAsset(req);
         // ได้หน้าเว็บแทนไฟล์: แคชของเบราว์เซอร์อาจเก็บของเสียไว้ (เคยตั้ง immutable 1 ปี) → โหลดใหม่ข้ามแคชอีกครั้ง
         if (wrongAsset(url, res)) res = await fetch(new Request(req, { cache: 'reload' }));
         if (res.ok && res.status === 200 && !wrongAsset(url, res)) cache.put(req, res.clone());

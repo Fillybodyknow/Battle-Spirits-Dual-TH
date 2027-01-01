@@ -68,10 +68,16 @@ if (import.meta.env.DEV || import.meta.env.VITE_PERF_HOOKS) {
 }
 
 // ภาษาอังกฤษ: โหลดชื่อ/ข้อความการ์ดก่อน render (ไทย = ไม่โหลดอะไร render ทันที)
-void loadCardsEn().finally(() =>
+// CSS อยู่ท้าย <body> (cssAfterBoot ใน vite.config.ts): รอโหลดเสร็จก่อนวาด · โหลดไม่ได้ = หน้ารอโหลดใน index.html จัดการ
+const cssReady = Promise.all(
+  [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].filter((l) => !l.sheet).map((l) => new Promise((done) => l.addEventListener('load', done, { once: true }))),
+);
+void Promise.allSettled([loadCardsEn(), cssReady]).then(() => {
+  // CSS โหลดไม่ได้: บางเบราว์เซอร์ตั้ง link.sheet ให้ทั้งที่เสีย · หน้ากำลังจะโหลดใหม่เอง ห้ามวาดทับ
+  if ((window as { __bootFailed?: boolean }).__bootFailed) return;
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />
     </StrictMode>,
-  ),
-);
+  );
+});
