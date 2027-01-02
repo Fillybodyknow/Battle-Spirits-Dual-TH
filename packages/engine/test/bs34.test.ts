@@ -668,6 +668,16 @@ describe('BS34 เหลือง', () => {
     x = settle(effect(x, 'p2', src, DESTROY_ONE, [plain]));
     expect(x.players.p1.field).not.toContain(plain);
   });
+  it('อัลมิราจ Lv2: เคออส-เพกาซารอส มี Holy Life เฉพาะ Lv3 (Lv1 แค่พูดถึง Holy Life = ไม่คงอยู่)', () => {
+    const run = (cores: number) => {
+      const s = setup();
+      put(s, 'p1', no('อัลมิราจ'), 2);
+      const peg = put(s, 'p1', no('สัตว์เทพร้าย เคออส-เพกาซารอส'), cores);
+      const src = put(s, 'p2', DARIU, 1);
+      return settle(effect(s, 'p2', src, DESTROY_ONE, [peg])).players.p1.field.includes(peg);
+    };
+    expect([run(1), run(3)]).toEqual([false, true]);
+  });
   it('ฮาร์ปี้เกิร์ล Lv2: ไม่ถูกป้องกันโดยสปิริต Lv2/Lv3 · เอตัวล์: สปิริตสีเหลืองของเราป้องกันตัวที่ฟื้นสภาพ = ทำลายตัวนั้น', () => {
     const s = setup();
     const h = put(s, 'p1', no('ฮาร์ปี้เกิร์ล'), 2);
@@ -754,6 +764,18 @@ describe('BS34 ฟ้า', () => {
     const x = settle(attack(toAttack(s), a));
     expect(blockersFor(x, db, 'p2')).toEqual([h]);
     void c6;
+  });
+  it('ไทกริส: Rush เขียว "คู่แข่งสั่งใช้เบิร์สไม่ได้" เป็นผลต่อเนื่อง (เจ็มเขียวหาย = สั่งใช้ได้อีก · ตามแนว Q4194 / Q4195)', () => {
+    const s = setup();
+    const g = put(s, 'p1', GEM.green, 1);
+    const a = put(s, 'p1', no('ผู้ใช้ดาบโบราณ ไทกริส'), 2);
+    brave(s, a, BRAVE);
+    const blk = put(s, 'p2', BIG, 1);
+    let x = settle(attack(toAttack(s), a));
+    expect(burstBlocked(x, db, 'p2', burstOf('red'))).toBe(true);
+    x = effect(x, 'p2', blk, [{ do: 'destroyChosenOpponent', filter: {} }], [g]);
+    expect(x.players.p1.field).not.toContain(g);
+    expect(burstBlocked(x, db, 'p2', burstOf('red'))).toBe(false);
   });
   it('Q4415: ไทกริส [รวมร่าง] Lv2 โจมตี ทำลายสปิริตที่มีเอฟเฟกต์เบิร์ส · Rush ขาว ระบุสีเน็กซัส นำเน็กซัสสีนั้นของคู่แข่งกลับขึ้นมือ', () => {
     const s = setup();

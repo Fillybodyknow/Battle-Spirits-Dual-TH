@@ -778,6 +778,27 @@ describe('BS27 (การ์ดพิมพ์ BS36) · ขาว', () => {
     expect(s.players.p2.hand).toHaveLength(hand);
   });
 
+  it('Q4287: เบิร์สจากมือ (U Hand) ของผู้ที่การ์ดในมือไม่รับผลเอฟเฟกต์ = เมโทรโพลิสตาทำให้ไร้ผลไม่ได้', () => {
+    const run = (immune: boolean) => {
+      let s = setup();
+      put(s, 'p1', no('มังกรต้นกำเนิดแห่งหิมะ เมโทรโพลิสตา'), 1);
+      if (immune) put(s, 'p2', no('สมบัติลับแห่งจักรวรรดิทะเล'), 0);
+      p2Turn(s);
+      const b = card(s, 'p2', DARIU, 'hand');
+      s.players.p2.hand = s.players.p2.hand.filter((x) => x !== b);
+      s.players.p2.burst = b;
+      const hand = s.players.p2.hand.length;
+      queue(s, 'p2', b, [{ do: 'openBurst' } as Step, { do: 'draw', count: 2 }]);
+      s.queue.at(-1)!.fromHandBurst = true;
+      s = run1(s);
+      if (s.choice?.kind === 'option' && s.choice.options.some((o) => o.startsWith('ทิ้งใบบนสุดเด็คเรา 3 ใบ'))) s = option(s, 'ทิ้งใบบนสุดเด็คเรา 3 ใบ');
+      s = resolve(s);
+      return s.players.p2.hand.length - hand;
+    };
+    const run1 = (s: GameState) => act(s, { type: 'moveCores', player: s.turnPlayer, moves: [] });
+    expect([run(false), run(true)]).toEqual([0, 2]);
+  });
+
   it('เมโทรโพลิสตา: ระหว่าง Seal Lv2 หลังแอทแท็คสเต็ปของเรา = รีเฟรชสเต็ปอีกครั้ง · Lv3 ระหว่าง Seal ไม่รับผลเอฟเฟกต์ของคู่แข่ง', () => {
     let s = setup();
     const x = put(s, 'p1', no('มังกรต้นกำเนิดแห่งหิมะ เมโทรโพลิสตา'), 2);

@@ -128,7 +128,7 @@ export const BS22_SCRIPTS: Record<string, CardScript> = {
       kind: 'trigger',
       on: 'attack',
       levels: ALL3,
-      steps: [{ do: 'mustBlock' }, when(rush('green', 1), [{ do: 'voidCore', to: 'self', count: 1 }]), when(rush('green', 2), [{ do: 'battleNoBurst' }])],
+      steps: [{ do: 'mustBlock' }, when(rush('green', 1), [{ do: 'voidCore', to: 'self', count: 1 }]), { do: 'battleRushWhile', color: 'green', effect: 'noBurst', count: 2 }],
     },
   ],
   'มากัตสึ-ดรากูน': [

@@ -611,7 +611,10 @@ export type Step =
   /** ในเทิร์นนี้ เลือกสปิริต/อัลติเมท 1 ตัว (ฝ่ายใดก็ได้) BP+ */
   | {
       do: 'buffChosen';
+      /** ติดลบ = [เอฟเฟกต์ BP-] (ทั้งเทิร์น): Charge เพิ่มให้ · เล็งตัวของคู่แข่ง = คิดแบบ debuffChosenOpponent (ไม่รับผลเอฟเฟกต์ / กลายเป็น BP0) */
       amount: number;
+      /** (engine ใช้ภายใน) บวก Charge แล้ว */
+      charged?: true;
       /** เฉพาะสปิริตของเรา */
       ally?: true;
       filter?: CardFilter;
@@ -656,7 +659,12 @@ export type Step =
    */
   | { do: 'lifeOnBlockerDestroyed'; amount: number; if?: Condition; onlyConsecutiveBlade?: true; /** ส่งคอร์ไลฟ์ไปแทรชแทนรีเสิร์ฟ */ to?: 'trash' }
   /** ในการต่อสู้นี้ เมื่อสปิริตคู่แข่งที่ต่อสู้อยู่ถูกทำลาย/สูญสลาย (ด้วยเหตุใดก็ได้) ส่งคอร์ไลฟ์คู่แข่ง amount เม็ดไป to */
-  | { do: 'lifeOnBattlerGone'; amount: number; to: 'reserve' | 'trash'; /** BS35 ลามินิเฟนเซอร์: "สามารถนำโซลคอร์ของสปิริตนี้ลงแทรช เพื่อ…" (ถามตอนเกิด) */ soulCost?: true; /** SD25 ซาจิตโต้-อพอลโลดราก้อน: เฉพาะเมื่อ U Trigger ของผู้โจมตีฮิตแล้วในการต่อสู้นี้ */ ifUTriggerHit?: true }
+  | { do: 'lifeOnBattlerGone'; amount: number; to: 'reserve' | 'trash'; /** BS35 ลามินิเฟนเซอร์: "สามารถนำโซลคอร์ของสปิริตนี้ลงแทรช เพื่อ…" (ถามตอนเกิด) */ soulCost?: true }
+  /**
+   * SD25 อัลติเมท ซาจิตโต้-อพอลโลดราก้อน: เลือกสปิริตคู่แข่ง 1 ตัว (ตัวที่เพิ่งเลือกโจมตีในเอฟเฟกต์นี้ = ตัวนั้นเลย)
+   * ในการต่อสู้นี้ ถ้าเราทำลายตัวนั้น (เทียบ BP หรือเอฟเฟกต์ของเรา) ส่งคอร์ไลฟ์คู่แข่ง amount เม็ดไปรีเสิร์ฟ · Q19705–19711
+   */
+  | { do: 'lifeOnTargetDestroyed'; amount: number; filter?: CardFilter }
   /** (Draw Step) จำนวนจั่วของ Draw Step นี้ +amount */
   | {
       do: 'addDrawStepDraw';
@@ -1240,7 +1248,7 @@ export type Step =
    * เจ็มหายก่อนประกาศป้องกัน = ป้องกันได้อีก · เจ็มมาทีหลัง = เริ่มมีผล (ทางการ Q4194 / Q4195 / Q4237)
    * ลงทะเบียนเสมอ (ไม่ต้องอยู่ใน when ของ Rush) → `battle.rushEffects` + `syncRushEffects` (ctx.ts) หลังทุก step / ท้าย action
    */
-  | { do: 'battleRushWhile'; color: Color; effect: 'unblockable' | 'noBurst'; by?: 'spirits' | 'ultimates' | 'all'; /** ไม่ถูกป้องกันโดยตัวที่ Lv ไม่เกิน N */ maxLevel?: number }
+  | { do: 'battleRushWhile'; color: Color; effect: 'unblockable' | 'noBurst'; by?: 'spirits' | 'ultimates' | 'all'; /** ไม่ถูกป้องกันโดยตัวที่ Lv ไม่เกิน N */ maxLevel?: number; /** จำนวนเจ็มที่ต้องมี (ไม่ระบุ = 1) */ count?: number }
   /** PB13 กราวนด์-ออฟ-โรโร: เริ่มเกมใหม่ (state.restartNow → restartGame ใน game.ts ตอนจะส่งเทิร์น · เอฟเฟกต์อื่นที่รอคิวอยู่ถูกทิ้ง) */
   | { do: 'restartGame' }
   /** SJ13 เดธ-ซิสเซอร์: ในการต่อสู้นี้ คอร์บนสปิริตคู่แข่งที่ถูกทำลายจากการเทียบ BP และคอร์ไลฟ์คู่แข่งที่ลดจากการโจมตีนี้ ไปแทรชของคู่แข่งแทนรีเสิร์ฟ (battle.coresToTrashBy · ไม่ใช่เอฟเฟกต์ที่ลงกับสปิริต Q21820) */

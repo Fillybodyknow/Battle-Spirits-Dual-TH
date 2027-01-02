@@ -10,6 +10,7 @@ import { clockMin, CLOCK_GRACE_MS, newTally, tallyClock, type ClockTally } from 
 import { addStats, COLOR_CARDS, MISSION_COLORS, type ActStat, type Stats } from '../../web/src/packs/missions';
 import { keySeat, keySide, seatKey, TEAM_SEATS, todayMMDD, type ClockConfig, type TableSeat } from '../../web/src/online/transport';
 import { ENGINE_VERSION } from './engine-version';
+import { pressSpot } from './protocol';
 import type { ClientMsg, RankChange, ReplaySource, RoomInit, RoomStatus, SeatInfo, SeatInit, ServerMsg } from './protocol';
 
 /** เลือกเริ่มก่อน/หลัง: ฉากเปิด ~7 วิ + เลือก 10 วิ (เครื่องผู้เล่นส่งเองเมื่อหมดเวลา) + เผื่อเข้าห้อง/เน็ตช้า */
@@ -69,6 +70,8 @@ export interface RoomData {
 export interface Online {
   has(k: TableSeat): boolean;
   get?(k: TableSeat): string | undefined;
+  /** จุดของ Cloudflare ที่เครื่องนั้นเข้ามา */
+  colo?(k: TableSeat): string | undefined;
 }
 /** to: ที่นั่ง / ผู้ชม (watch) */
 export interface Out {
@@ -210,7 +213,7 @@ export class GameRoom {
         const s = this.data.seats[k]!;
         const field = decodeDeck(s.deck)?.field;
         const pf = online.get?.(k);
-        return [k, { uid: s.uid, name: s.name, ...(s.avatar ? { avatar: s.avatar } : {}), ...(s.level ? { level: s.level } : {}), ...(s.pts === undefined ? {} : { pts: s.pts }), ...(field ? { field } : {}), ...(pf ? { pf } : {}), online: online.has(k), ...(this.data.rematch[k] ? { rematch: true as const } : {}) }];
+        return [k, { uid: s.uid, name: s.name, ...(s.avatar ? { avatar: s.avatar } : {}), ...(s.level ? { level: s.level } : {}), ...(s.pts === undefined ? {} : { pts: s.pts }), ...(field ? { field } : {}), ...(pf ? { pf } : {}), ...(online.colo?.(k) ? { colo: online.colo(k)! } : {}), online: online.has(k), ...(this.data.rematch[k] ? { rematch: true as const } : {}) }];
       }),
     );
   }
@@ -319,6 +322,7 @@ export class GameRoom {
       const action = { ...rest, player: keySide(seat), ...(keySeat(seat) ? { seat: keySeat(seat) } : {}) } as unknown as Action;
       // ตอบคำถามเก่า (กดซ้ำ / เน็ตช้า) ห้ามกลายเป็นคำตอบของคำถามถัดไป
       if (action.type === 'choose' && msg.choiceNo !== d.choiceNo) return [...out, err('STALE', 'คำถามนี้ถูกตอบไปแล้ว')];
+      if (typeof msg.at === 'string' && d.state.mode === '2v2' && (action.type === 'passFlash' || action.type === 'noBlock') && msg.at !== pressSpot(d.state)) return [...out, err('STALE', 'จังหวะนี้ผ่านไปแล้ว')];
       const res = this.tryApply(action, now, spent);
       if (!res.ok) return [...out, err(res.code, res.message)];
       out.push(...res.out);

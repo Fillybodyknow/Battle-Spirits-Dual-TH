@@ -921,6 +921,64 @@ describe('BS32 ขาว', () => {
     x = effect(x, 'p1', a, []);
     expect(burstBlocked(x, db, 'p2', burstOf('red'))).toBe(true);
   });
+  it('Rush ต่อเนื่อง: แกรนดิควากา เจ็มเหลือง (สปิริต Lv1 ป้องกันไม่ได้) · เรดฟ็อกซ์ ต้องมีเจ็มเขียว 2 เม็ดถึงห้ามเบิร์ส (ตามแนว Q4194 / Q4195)', () => {
+    const s = setup();
+    const y = put(s, 'p1', GEM.yellow, 1);
+    const a = put(s, 'p1', no('แมลงจ้าวดาบ แกรนดิควากา'), 1);
+    const lv1 = put(s, 'p2', DARIU, 1);
+    const lv2 = put(s, 'p2', DARIU, 3);
+    let x = settle(attack(toAttack(s), a));
+    expect(blockersFor(x, db, 'p2')).toEqual([lv2]);
+    x = effect(x, 'p2', lv1, [{ do: 'destroyChosenOpponent', filter: {} }], [y]);
+    expect(x.players.p1.field).not.toContain(y);
+    expect(blockersFor(x, db, 'p2')).toEqual([lv1, lv2]);
+    const z = setup();
+    const g1 = put(z, 'p1', GEM.green, 1);
+    const f = put(z, 'p1', no('เรดฟ็อกซ์'), 1);
+    const src = put(z, 'p2', DARIU, 1);
+    let w = settle(attack(toAttack(z), f));
+    expect(burstBlocked(w, db, 'p2', burstOf('red'))).toBe(false);
+    put(w, 'p1', GEM.green, 1);
+    w = effect(w, 'p1', f, []);
+    expect(burstBlocked(w, db, 'p2', burstOf('red'))).toBe(true);
+    w = effect(w, 'p2', src, [{ do: 'destroyChosenOpponent', filter: {} }], [g1]);
+    expect(burstBlocked(w, db, 'p2', burstOf('red'))).toBe(false);
+  });
+  it('Q18480: "มีเอฟเฟกต์ไม่ถูกป้องกัน" นับผลถาวรของการ์ดอื่นด้วย (พาร์ฟูม Lv3 ให้สปิริตที่รวมร่างกับเบรฟเผ่า [ดาราจักร])', () => {
+    const PAR = db.get(no('เจ้าหญิงภูต พาร์ฟูม'));
+    const g = db.all().find((c) => c.type === 'brave' && c.family.includes('ดาราจักร') && !JSON.stringify(c.effects).includes('ไม่ถูกป้องกัน'))!;
+    const run = (cores: number) => {
+      const s = setup();
+      const p = put(s, 'p1', PAR.cardNo, cores);
+      brave(s, p, g.cardNo);
+      const t = put(s, 'p1', BIG, 1);
+      brave(s, t, g.cardNo);
+      const lone = put(s, 'p1', BIG, 1);
+      const x = settle(toAttack(s));
+      return [hasUnblockableEffect(x, db, t), hasUnblockableEffect(x, db, lone)];
+    };
+    expect(run(1)).toEqual([false, false]);
+    expect(run(PAR.levels[2]!.cores)).toEqual([true, false]);
+  });
+  it('เมจิคัลดรอว์ Flash BP-3000 = [เอฟเฟกต์ BP-]: Charge ของสปีเอลเพิ่ม -1000 · ตัวที่กลายเป็น BP0 โดนผลของพรีมา · เลือกตัวของเราเองได้', () => {
+    const MINUS: Step[] = [{ do: 'buffChosen', amount: -3000 }];
+    expect(JSON.stringify(db.get(no('เมจิคัลดรอว์')).effects)).toContain('BP-3000');
+    const run = (boost: string[]) => {
+      const s = setup();
+      for (const n of boost) put(s, 'p1', no(n), 1);
+      const own = put(s, 'p1', BIG, 1);
+      const t = put(s, 'p2', BIG, 1);
+      return [bpOf(effect(s, 'p1', own, MINUS, [t]), t), bpOf(effect(s, 'p1', own, MINUS, [own]), own)];
+    };
+    expect(run([])).toEqual([10000, 10000]);
+    expect(run(['นางฟ้าสปีเอล'])).toEqual([9000, 9000]);
+    const s = setup();
+    const p = put(s, 'p1', no('นางฟ้าพรีมา'), 2);
+    const weak = put(s, 'p2', B1000, 1);
+    put(s, 'p2', BIG, 1);
+    const x = effect(settle(attack(toAttack(s), p)), 'p1', p, MINUS, [weak]);
+    expect(x.players.p2.field).not.toContain(weak);
+  });
 });
 
 describe('BS32 เหลือง', () => {

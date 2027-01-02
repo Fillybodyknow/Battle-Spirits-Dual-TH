@@ -12,7 +12,7 @@
  *   /friends/* , /online , /live/ws  เพื่อน + สถานะออนไลน์ (friends.ts / live.ts)
  * ใช้ WebSocket Hibernation: ห้องที่เงียบไม่คิดค่าเวลา · state อยู่ใน storage เสมอ (ห้ามพึ่งตัวแปรในหน่วยความจำ)
  */
-import { cryptoRandom, GameRoom, RoomError, serverDb, type Out, type RoomData } from './room';
+import { cryptoRandom, GameRoom, RoomError, serverDb, type Online, type Out, type RoomData } from './room';
 import { handleSite } from './site';
 import { markActive, saveGame } from './stats';
 import type { ClientMsg, DuelClientMsg, DuelServerMsg, RoomInit, ServerMsg } from './protocol';
@@ -43,6 +43,7 @@ interface Attachment {
   name?: string;
   member?: true;
   pf?: string;
+  colo?: string;
 }
 
 /** ห้องเงียบเกินนี้ = ลบทิ้ง */
@@ -92,6 +93,10 @@ export async function handle(req: Request, env: Env, http: typeof fetch = (u, o)
     const headers = new Headers(req.headers);
     headers.set('x-uid', uid);
     headers.delete('cookie');
+    // จุดของ Cloudflare ที่รับคำขอนี้ (ตั้งทับเสมอ: ค่าที่ผู้เล่นส่งมาเองใช้ไม่ได้)
+    headers.delete('x-colo');
+    const colo = (req as { cf?: { colo?: unknown } }).cf?.colo;
+    if (typeof colo === 'string' && /^[A-Z]{3}$/.test(colo)) headers.set('x-colo', colo);
     return to.fetch(new Request(req, { headers }));
   };
   const m = /^\/rooms\/([^/]+?)(\/ws|\/leave)?$/.exec(path);
@@ -209,7 +214,8 @@ export class GameRoomObject extends SocketRoom<Attachment> {
     // บัญชีเดียวกันต่อซ้ำ (เปิดสองเครื่อง / เน็ตกลับมา) = ใช้อันใหม่
     for (const x of this.sockets()) if (x.at.uid === uid) x.ws.close(4001, 'replaced');
     const pf = url.searchParams.get('pf')?.slice(0, 16);
-    const { client, server } = this.accept({ ...entry, ...(pf ? { pf } : {}) });
+    const colo = req.headers.get('x-colo');
+    const { client, server } = this.accept({ ...entry, ...(pf ? { pf } : {}), ...(colo ? { colo } : {}) });
     if (to !== 'watch') room.data.activeAt[to] = Date.now();
     this.push(server, room.snapshot(to, this.online()));
     if (to !== 'watch') this.announceSeats(server);
@@ -230,8 +236,9 @@ export class GameRoomObject extends SocketRoom<Attachment> {
     return { uid, to: 'watch', name: (await personOf(this.env, uid)).name, ...(member ? { member: true as const } : {}) };
   }
 
-  private online(except?: Socket): Map<TableSeat, string> {
-    return new Map(this.sockets(except).flatMap((x) => (x.at.to !== 'watch' ? [[x.at.to, x.at.pf ?? ''] as const] : [])));
+  private online(except?: Socket): Online {
+    const seats = new Map(this.sockets(except).flatMap((x) => (x.at.to !== 'watch' ? [[x.at.to, x.at] as const] : [])));
+    return { has: (k) => seats.has(k), get: (k) => seats.get(k)?.pf, colo: (k) => seats.get(k)?.colo };
   }
   private send(out: Out[]): void {
     const text = new Map<unknown, string>();

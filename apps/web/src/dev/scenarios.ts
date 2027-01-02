@@ -576,6 +576,15 @@ const SCENARIOS: Record<string, { title: string; fixedView?: boolean; setup: Set
       for (let i = 0; i < 4; i++) hand('p2', FILLER);
     },
   },
+  sagittotarget: {
+    title: 'อัลติเมท ซาจิตโต้ Lv4: เลือกโจมตี / ระบุ 1 ตัว (ทำลายได้ = ไลฟ์คู่แข่งลด 1)',
+    setup: (s, put, hand) => {
+      put('p1', 'อัลติเมท ซาจิตโต้-อพอลโลดราก้อน', 3);
+      // ทนการทำลาย BP 15000 ของ U Trigger ได้ = เหลือเป็นเป้าให้ระบุ
+      for (let i = 0; i < 2; i++) s.cards[put('p2', 'หกดาวทักษิณ เบลซซิ่ง-ดราก้อน', 1)]!.turnBp = 10000;
+      for (let i = 0; i < 4; i++) hand('p2', FILLER);
+    },
+  },
   sagittofinal1: {
     title: 'ท่าปิดเกม ซาจิตโต้ (ใบเดิม BS13-X01): ศรปิดดาราจักร',
     setup: (s, put, hand) => {

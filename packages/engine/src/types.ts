@@ -237,7 +237,9 @@ export interface Battle {
   /** เหมือน lifeOnBlockerDestroyed แต่นับเฉพาะเมื่อใช้ [Consecutive Blade] */
   lifeOnBlockerDestroyedByBlade: number;
   /** สปิริตคู่แข่งที่ต่อสู้อยู่ถูกทำลาย/สูญสลาย → ส่งคอร์ไลฟ์ของเจ้าของ (ดุ๊คคิงเทารอส) */
-  lifeOnBattlerGone?: { amount: number; to: 'reserve' | 'trash'; ifUTriggerHit?: true; soulCost?: true };
+  lifeOnBattlerGone?: { amount: number; to: 'reserve' | 'trash'; soulCost?: true };
+  /** SD25 ซาจิตโต้: ถ้าผู้โจมตีทำลายการ์ดใบนี้ในการต่อสู้นี้ → ส่งคอร์ไลฟ์ของเจ้าของไปรีเสิร์ฟ */
+  lifeOnTarget?: { cardId: string; amount: number; by: string };
   /** SD25: U Trigger ของผู้โจมตีฮิตแล้วในการต่อสู้นี้ */
   uTriggerHit?: true;
   /** สปิริตที่ฟื้นสภาพเมื่อชนะและทำลายสปิริตคู่แข่งจากการเทียบ BP */
@@ -360,7 +362,7 @@ export interface Battle {
   /** ผู้เล่นที่สั่งใช้เบิร์สไม่ได้ในการต่อสู้นี้ */
   noBurst?: PlayerId;
   /** Rush ที่ให้ผลต่อเนื่องในการต่อสู้นี้ (step battleRushWhile): on = ตอนนี้กำลังมีผลและเป็นตัวที่ตั้งค่า unblockable / unblockMaxLevel / noBurst ไว้ */
-  rushEffects?: { src: string; color: import('@bs/cards').Color; effect: 'unblockable' | 'noBurst'; by?: 'spirits' | 'ultimates' | 'all'; maxLevel?: number; player: PlayerId; on?: boolean }[];
+  rushEffects?: { src: string; color: import('@bs/cards').Color; effect: 'unblockable' | 'noBurst'; by?: 'spirits' | 'ultimates' | 'all'; maxLevel?: number; count?: number; player: PlayerId; on?: boolean }[];
   /** BS19 มิโนตา-คอร์ส: ผู้เล่นนี้สั่งใช้เบิร์สสีเหล่านี้ไม่ได้ในการต่อสู้นี้ */
   noBurstColors?: { player: PlayerId; colors: string[] };
   /** BS19 สัตว์ทะเล กูโร: การ์ดเมจิคในมือผู้เล่นนี้ถือว่าไม่มีสัญลักษณ์ลดคอสต์ในการต่อสู้นี้ */

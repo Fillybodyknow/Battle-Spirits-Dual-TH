@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadAllCards, loadSD25Cards } from '@bs/cards';
 import type { Step } from '@bs/cards';
 import { applyAction, attackLifeDamage, createGame, fieldCost, payableCost, type Action, type GameState, type PlayerId } from '../src';
+import { destroy } from '../src/ctx';
 import { lifeShielded } from '../src/rules';
 
 const db = loadAllCards();
@@ -146,7 +147,9 @@ describe('SD25 (Starter Deck อัลติเมท ซาจิตโต้-�
       top(s, 'p2', cost);
       top(s, 'p2', cost);
       const life = s.players.p2.life.length;
-      s = attackFirst(toAttack(s), ult, (e) => e.source === 1);
+      // U Trigger ก่อน (ต้องฮิตแล้วตอนเลือกเป้า Q19710)
+      s = attackFirst(toAttack(s), ult, (e) => e.source === 0);
+      for (let i = 0; i < 10 && s.choice && !(s.choice.kind === 'option' && s.choice.options.some((o) => o.startsWith('เลือกโจมตี'))); i++) s = choose(s, s.choice.kind === 'card' ? s.choice.candidates[0]! : 0);
       s = settle(option(s, 'เลือกโจมตี'), [foe]);
       s = settle(s);
       while (s.battle?.flash) s = settle(act(s, { type: 'passFlash', player: s.battle.flash.priority }));
@@ -181,5 +184,66 @@ describe('SD25 (Starter Deck อัลติเมท ซาจิตโต้-�
     t = attackFirst(toAttack(t), ult2, (e) => e.source === 1);
     t = settle(option(t, 'เลือกโจมตี'), [foe]);
     expect(t.battle?.chosenBlockers ?? t.battle?.blockers).toContain(foe);
+  });
+
+  describe('ซาจิตโต้ Lv4-5: เป้าลดไลฟ์ตาม Q&A ทางการ', () => {
+    const SAG = no('อัลติเมท ซาจิตโต้-อพอลโลดราก้อน');
+    const BLAZE = no('หกดาวทักษิณ เบลซซิ่ง-ดราก้อน');
+    /** first = เอฟเฟกต์ที่ทำก่อน (0 = U Trigger, 1 = เลือกโจมตี) · ตัวแรกทนการทำลาย 15000 ได้ */
+    const start = (first: 0 | 1) => {
+      let s = setup();
+      const ult = put(s, 'p1', SAG, 3);
+      const foe = put(s, 'p2', BLAZE, 1);
+      const foe2 = put(s, 'p2', BLAZE, 1);
+      for (const f of [foe, foe2]) s.cards[f]!.turnBp = 10000;
+      top(s, 'p2', DARIU);
+      top(s, 'p2', DARIU);
+      const life = s.players.p2.life.length;
+      s = attackFirst(toAttack(s), ult, (e) => e.source === first);
+      return { s, ult, foe, foe2, life };
+    };
+    const toOption = (s: GameState) => {
+      for (let i = 0; i < 10 && s.choice && !(s.choice.kind === 'option' && s.choice.options.some((o) => o.startsWith('เลือกโจมตี'))); i++) s = choose(s, s.choice.kind === 'card' ? s.choice.candidates[0]! : 0);
+      return s;
+    };
+    const passAll = (s: GameState) => {
+      while (s.battle?.flash) s = settle(act(s, { type: 'passFlash', player: s.battle.flash.priority }));
+      return s;
+    };
+
+    it('ฮิตแล้ว ไม่เลือกโจมตี: ต้องระบุ 1 ตัว · ตัวนั้นป้องกันแล้วถูกทำลาย = ไลฟ์ลด 1 (Q19705 / Q19708)', () => {
+      for (const same of [true, false]) {
+        const g = start(0);
+        let s = option(toOption(g.s), 'ไม่เลือกโจมตี');
+        expect(s.choice?.kind).toBe('card');
+        s = settle(choose(s, same ? g.foe : g.foe2));
+        expect(s.battle?.direct).toBeFalsy();
+        s = passAll(s);
+        s = passAll(settle(act(s, { type: 'declareBlock', player: 'p2', blockerId: g.foe } as Action)));
+        expect(s.players.p2.field).not.toContain(g.foe);
+        expect(g.life - s.players.p2.life.length).toBe(same ? 1 : 0);
+      }
+    });
+
+    it('ทำเอฟเฟกต์นี้ก่อน U Trigger: แม้ฮิตทีหลังก็ไม่ลดไลฟ์ (Q19710)', () => {
+      const g = start(1);
+      let s = settle(option(toOption(g.s), 'เลือกโจมตี'), [g.foe]);
+      expect(s.battle?.uTriggerHit ?? true).toBe(true);
+      s = passAll(settle(s));
+      expect(s.players.p2.field).not.toContain(g.foe);
+      expect(s.players.p2.life.length).toBe(g.life);
+    });
+
+    it('ถูกทำลายด้วยเอฟเฟกต์ของเรา = ลดไลฟ์ · ด้วยเอฟเฟกต์ของเจ้าของเอง = ไม่ลด (Q19706 / Q19711)', () => {
+      for (const by of ['p1', 'p2'] as const) {
+        const g = start(0);
+        let s = settle(option(toOption(g.s), 'ไม่เลือกโจมตี'), [g.foe]);
+        expect(s.battle?.lifeOnTarget?.cardId).toBe(g.foe);
+        s = structuredClone(s);
+        const ctx = { s, db, events: [], start: s } as unknown as Parameters<typeof destroy>[0];
+        destroy(ctx, g.foe, by);
+        expect(g.life - s.players.p2.life.length).toBe(by === 'p1' ? 1 : 0);
+      }
+    });
   });
 });

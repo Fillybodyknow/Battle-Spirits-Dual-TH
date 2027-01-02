@@ -334,6 +334,7 @@ export const RUNTIME_EXACT: Record<string, string> = {
   'ทำลายสปิริตที่ไม่มีข้อความเอฟเฟกต์ของเรา 1 ตัว: ฟื้นสภาพสปิริตนี้': 'Destroy 1 of your Spirits without effect text: refresh this Spirit',
   'ทิ้งการ์ดสปิริตเผ่า [เทพดวงดาว]/[ดาราจักร] ในมือ 1 ใบ: สปิริตเรา 1 ตัว BP+6000 และ (เจ็มแดง) +1 ในการต่อสู้นี้': 'Discard 1 [Star God]/[Galaxy] Spirit card from your hand: 1 of your Spirits gets BP +6000 and +1 (red Gem) this battle',
   'เลือกโจมตีไปที่สปิริตของคู่แข่ง 1 ตัว': 'Choose to attack 1 opposing Spirit',
+  'ไม่เลือกโจมตี (ระบุสปิริต 1 ตัว: ทำลายได้ = ไลฟ์คู่แข่งลด 1)': 'Do not choose the target (name 1 Spirit: if destroyed, the opponent loses 1 Life)',
   'ทำลายเบรฟในรูปแบบสปิริตของคู่แข่ง 1 ตัว': 'Destroy 1 opposing Brave in Spirit form',
   '[Assault: 3] เสื่อมสภาพเน็กซัสเรา 1 ใบ: ฟื้นสภาพสปิริตนี้': '[Assault: 3] Exhaust 1 of your Nexuses: refresh this Spirit',
   'ระบุอัลติเมทของเรา 1 ตัว: สปิริตนี้ BP+ เท่ากับ BP ของอัลติเมทนั้น': "Designate 1 of your Ultimates: this Spirit gets BP + equal to that Ultimate's BP",
@@ -1234,6 +1235,7 @@ function destroyPrompt(m: RegExpExecArray): string {
 type To = string | ((m: RegExpExecArray) => string);
 
 export const RUNTIME_PATTERNS: [RegExp, To][] = [
+  [/^เลือกสปิริตคู่แข่ง 1 ตัว: ถ้าทำลายได้ในการต่อสู้นี้ ไลฟ์คู่แข่งลด (?<n>\d+)$/, 'Choose 1 opposing Spirit: if you destroy it in this battle, the opponent loses {n} Life'],
   // BSC06
   [/^รวมร่างกับ (?<n>.+) \[รวมร่างขวา\]$/, 'Brave with {n} [Braved Right]'],
   [/^รวมร่างกับ (?<n>.+) \[รวมร่างซ้าย\]$/, 'Brave with {n} [Braved Left]'],

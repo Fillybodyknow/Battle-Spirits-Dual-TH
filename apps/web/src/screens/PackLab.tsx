@@ -27,7 +27,7 @@ import { db, useGame } from '../store';
 import { sourceOf } from '../packs/source';
 import { HighRow, highCards, PackBanner } from '../packs/PackBanner';
 import { CardListDialog } from './Home';
-import { PackShop } from './PackShop';
+import { newShopAt, PackShop } from './PackShop';
 
 const COLOR_HEX: Record<string, [string, string]> = {
   red: ['#f05252', '#5b0a12'],
@@ -99,6 +99,7 @@ export function PackLab({ want, onExit }: { want?: string; onExit?: () => void }
   const pity = useRef<PityState>({});
   const [stats, setStats] = useState<Stats>(newStats);
   const [view, setView] = useState<View>(wantSrc?.kind === 'box' ? 'shop' : 'home');
+  const [shopAt] = useState(newShopAt);
   /** ซองที่เปิดในรอบนี้ + ลำดับที่จะเปิด (เลือกจากฉากเรียงซอง) */
   const [batch, setBatch] = useState<Opened[]>([]);
   const [order, setOrder] = useState<number[]>([]);
@@ -243,6 +244,7 @@ export function PackLab({ want, onExit }: { want?: string; onExit?: () => void }
       {/* ---------------------------------------------------------------- ร้านค้า (แท็บ) */}
       {view === 'home' && (
         <PackShop
+          at={shopAt}
           pools={sold}
           packSize={rates.size * 2}
           onPickPool={(set) => {

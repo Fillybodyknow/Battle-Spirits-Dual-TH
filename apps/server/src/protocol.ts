@@ -28,6 +28,8 @@ export interface SeatInfo {
   field?: string;
   /** แพลตฟอร์มของเครื่อง (platform.ts) */
   pf?: string;
+  /** จุดของ Cloudflare ที่เครื่องนั้นเข้ามา (รหัสสนามบิน เช่น BKK / SIN): ไกล = ปิงสูงเพราะเส้นทางของค่ายเน็ต */
+  colo?: string;
   /** ต่ออยู่ตอนนี้ */
   online: boolean;
   /** ขอเล่นอีกรอบแล้ว */
@@ -63,9 +65,14 @@ export interface ReplaySource {
   actions: Action[];
 }
 
+/**
+ * 2VS2: จังหวะการต่อสู้ตอนนี้ · เพื่อนร่วมทีมกดพร้อมกันแล้วเกมเดินไปจังหวะอื่นก่อนที่ข้อความของเราจะถึง
+ * = ไม่ใช้กับจังหวะใหม่ (ไม่กลายเป็นผ่านแฟลชถัดไปโดยไม่ตั้งใจ) และไม่ขึ้นข้อผิดพลาด
+ */
+export const pressSpot = (s: GameState): string => JSON.stringify([s.turn, s.battle?.attackerId, s.battle?.step, s.battle?.flash?.priority, s.battle?.flash?.consecutivePasses, !!s.choice]);
 export type ClientMsg =
   /** ทำ action (ตามลำดับ · อันไหนไม่ผ่าน = หยุดตรงนั้น) · spent = เวลาที่ใช้คิดไม่รวมแอนิเมชัน (ms) · choiceNo = คำถามที่กำลังตอบ */
-  | { t: 'act'; id: number; actions: Action[]; spent?: number; choiceNo?: number }
+  | { t: 'act'; id: number; actions: Action[]; spent?: number; choiceNo?: number; /** 2VS2: จังหวะที่เห็นตอนกดผ่านแฟลช / ไม่ป้องกัน (pressSpot) */ at?: string }
   /** ผู้ชนะการเสี่ยงเลือกผู้เริ่มก่อน */
   | { t: 'first'; first: PlayerId }
   /** ยังอยู่หน้าจอ (แตะ/ขยับเมาส์) · ms = ปิงของเรา */

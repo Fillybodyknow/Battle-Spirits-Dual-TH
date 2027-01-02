@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { AFK_MS, ANIM_MAX_MS, CHOOSE_MS, GameRoom } from '../src/room';
-import type { ServerMsg } from '../src/protocol';
-import { allZones, type GameState, type PlayerId } from './engine';
-import { ALL, CLONE, db, deps, init, msgs, seat, step } from './helpers';
+import { pressSpot, type ServerMsg } from '../src/protocol';
+import { actorOf, actorSeats, allZones, blockForced, type GameState, type PlayerId } from './engine';
+import { ALL, CLONE, db, deps, init, KEYS, msgs, seat, step } from './helpers';
 
 declare const process: { env: Record<string, string | undefined> };
 const T0 = 1_800_000_000_000;
@@ -122,6 +122,53 @@ describe('ห้องเกมบนเซิร์ฟเวอร์', () => {
     if (process.env.LEAK_ALL) console.log(set, JSON.stringify(res));
   }, 120_000);
 
+  it('2VS2: เพื่อนร่วมทีมกดผ่านแฟลช / ไม่ป้องกัน พร้อมกัน (ข้อความถึงติดกัน) = รับทั้งคู่ เกมเดินต่อ ไม่กระทบจังหวะถัดไป', () => {
+    const pairs = { passFlash: 0, noBlock: 0 };
+    let late = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const room = start({ seats: { p1: seat('a', 'sd01'), p1b: seat('c', 'sd02'), p2: seat('b', 'sd03'), p2b: seat('d', 'sd04') } }, seed);
+      for (let n = 1; n < 700 && room.data.status === 'playing'; n++) {
+        const st = room.data.state!;
+        const b = st.battle;
+        const waiting = !b || st.choice ? null : b.flash ? (b.flash.seatsPassed?.length ? null : 'passFlash') : b.step === 'declareBlock' && actorSeats(st).length === 2 ? 'noBlock' : null;
+        if (!waiting) {
+          step(room, T0 + n * 1000, 1);
+          continue;
+        }
+        const side = actorOf(st)!;
+        const at = pressSpot(st);
+        // สลับว่าใครถึงเซิร์ฟเวอร์ก่อน
+        const keys = n % 2 ? KEYS[side] : [...KEYS[side]].reverse();
+        // บังคับป้องกัน (True-Rage) = กดไม่ป้องกันไม่ได้ ให้บอทเดินแทน
+        if (waiting === 'noBlock' && blockForced(st, db)) {
+          step(room, T0 + n * 1000, 1);
+          continue;
+        }
+        for (const k of keys) {
+          if (room.data.status !== 'playing') break; // คนแรกกดแล้วเกมจบพอดี
+          const out = room.handle(k, { t: 'act', id: n, actions: [{ type: waiting, player: side }], choiceNo: room.data.choiceNo, spent: 100, at }, T0 + n * 1000, ALL);
+          // เกมเดินไปจังหวะอื่นแล้ว (เพื่อนที่เหลือไม่มีอะไรให้กด = ผ่านให้เอง) = STALE เท่านั้น: หน้าเว็บไม่ขึ้นข้อผิดพลาด และไม่นับเป็นการกดของจังหวะใหม่
+          const code = out.flatMap((o) => (o.msg.t === 'err' ? [o.msg.code] : []))[0];
+          expect([undefined, 'STALE']).toContain(code);
+          if (code) {
+            expect(k).toBe(keys[1]);
+            late++;
+          }
+        }
+        expect(pressSpot(room.data.state!)).not.toBe(at);
+        pairs[waiting]++;
+      }
+    }
+    expect(late).toBeGreaterThan(0);
+    expect(pairs.passFlash).toBeGreaterThan(20);
+    expect(pairs.noBlock).toBeGreaterThan(5);
+  });
+  it('จุดเชื่อมต่อของแต่ละเครื่อง (colo) ไปถึงทุกคน · ไม่รู้ = ไม่ส่ง', () => {
+    const room = GameRoom.create(init(), deps(7), T0);
+    const info = room.seatInfo({ has: () => true, colo: (k) => (k === 'p1' ? 'BKK' : undefined) });
+    expect(info.p1).toMatchObject({ colo: 'BKK' });
+    expect(info.p2).not.toHaveProperty('colo');
+  });
   it('2VS2: เห็นมือเพื่อนร่วมทีม ไม่เห็นมือทั้งสองคนของคู่แข่ง · เล่นต่อได้', () => {
     const room = start({ seats: { p1: seat('a', 'sd01'), p1b: seat('c', 'sd02'), p2: seat('b', 'sd03'), p2b: seat('d', 'sd04') } });
     const s = msgs([{ to: 'p1', msg: room.snapshot('p1b', ALL) }], 'p1', 'snap')[0]!.state!;

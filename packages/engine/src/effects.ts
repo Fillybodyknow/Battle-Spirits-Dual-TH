@@ -2882,6 +2882,7 @@ const MULTI_STEPS = new Set<Step['do']>([
 const KAGE_STEPS = new Set<Step['do']>([
   // ตีระบุ / เลือกผู้ป้องกัน
   'chooseBlockers',
+  'lifeOnTargetDestroyed',
   // BS27 Poison Blade (กติกา 14 Kagemusha: การเล็งเป้า)
   'poisonBlade',
   'destroyChosenOpponent',
@@ -3728,9 +3729,9 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
     case 'battleRushWhile': {
       // ไม่ถูกป้องกัน = เฉพาะตอนตัวนี้โจมตี · ห้ามเบิร์ส = ตอนโจมตีหรือป้องกัน
       if (!s.battle || !(s.battle.attackerId === self || (step.effect === 'noBurst' && s.battle.blockers.includes(self)))) return;
-      s.battle.rushEffects = [...(s.battle.rushEffects ?? []), { src: self, color: step.color, effect: step.effect, ...(step.by ? { by: step.by } : {}), ...(step.maxLevel !== undefined ? { maxLevel: step.maxLevel } : {}), player: opp }];
+      s.battle.rushEffects = [...(s.battle.rushEffects ?? []), { src: self, color: step.color, effect: step.effect, ...(step.by ? { by: step.by } : {}), ...(step.maxLevel !== undefined ? { maxLevel: step.maxLevel } : {}), ...(step.count ? { count: step.count } : {}), player: opp }];
       // เจ็มครบตอนนี้ = Rush ทำงาน (ปลุก "เมื่อ Rush ขาว/เขียวทำงาน" แบบเดียวกับ when ของ Rush)
-      if (conditionHolds(s, self, { rush: { color: step.color, count: 1 } }, false, false, db) && (step.color === 'white' || step.color === 'green')) {
+      if (conditionHolds(s, self, { rush: { color: step.color, count: step.count ?? 1 } }, false, false, db) && (step.color === 'white' || step.color === 'green')) {
         const batch = newBatch(ctx);
         for (const id of [...s.players[me].field]) queueTriggers(ctx, id, step.color === 'white' ? 'allyRushWhite' : 'allyRushGreen', batch, { subject: self });
       }
@@ -5790,10 +5791,21 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
         } else addTurnBp(ctx, id, step.amount);
         return;
       }
+      // "ในเทิร์นนี้ สปิริต 1 ตัว BP-N" (เมจิคัลดรอว์ ฯลฯ) = [เอฟเฟกต์ BP-]: Charge ของเราเพิ่มให้
+      const minus = step.amount < 0 && !step.untilBattleEnd;
+      if (minus && !step.charged) {
+        const bonus = chargeBonus(s, db, me, 'bpMinusBoost');
+        item.steps.unshift({ ...step, amount: step.amount - bonus, charged: true });
+        return;
+      }
       const candidates = (step.ally ? s.players[me].field : PLAYERS.flatMap((p) => s.players[p].field)).filter(
-        (id) => spiritLike(id) && (!step.filter || matchesFilter(s, db, id, step.filter)),
+        (id) => spiritLike(id) && (!step.filter || matchesFilter(s, db, id, step.filter)) && (!minus || s.cards[id]!.owner === me || hits(id)),
       );
       if (candidates.length === 0) return;
+      if (minus) {
+        ask(ctx, item, { kind: 'card', prompt: `เลือกสปิริต 1 ตัว BP${step.amount.toLocaleString('en-US')} ในเทิร์นนี้`, candidates, step });
+        return;
+      }
       // BSC02: BP+ เท่ากับ BP ของสปิริตที่เพิ่งเสื่อมสภาพ (ไม่มี = ไม่ทำ)
       if (step.amountFrom === 'exhaustedBp') {
         if (item.exhaustedBp === undefined) return;
@@ -7915,8 +7927,21 @@ function execStep(ctx: Ctx, item: QueuedEffect, step: Step): void {
       return;
 
     case 'lifeOnBattlerGone':
-      if (s.battle?.attackerId === self) s.battle.lifeOnBattlerGone = { amount: step.amount, to: step.to, ...(step.ifUTriggerHit ? { ifUTriggerHit: true as const } : {}), ...(step.soulCost ? { soulCost: true as const } : {}) };
+      if (s.battle?.attackerId === self) s.battle.lifeOnBattlerGone = { amount: step.amount, to: step.to, ...(step.soulCost ? { soulCost: true as const } : {}) };
       return;
+
+    case 'lifeOnTargetDestroyed': {
+      if (s.battle?.attackerId !== self) return;
+      // ตัวที่เพิ่งเลือกโจมตีด้วยเอฟเฟกต์นี้ = เป้าเดียวกัน (Q19707) · ไม่เลือกโจมตี = ต้องระบุ 1 ตัว (Q19708)
+      if (item.chosenId && s.battle.designated?.includes(item.chosenId)) {
+        s.battle.lifeOnTarget = { cardId: item.chosenId, amount: step.amount, by: self };
+        return;
+      }
+      const candidates = s.players[opp].field.filter((id) => spiritLike(id) && matchesFilter(s, db, id, step.filter ?? {}) && hits(id));
+      if (candidates.length === 0) return;
+      ask(ctx, item, { kind: 'card', prompt: `เลือกสปิริตคู่แข่ง 1 ตัว: ถ้าทำลายได้ในการต่อสู้นี้ ไลฟ์คู่แข่งลด ${step.amount}`, candidates, step });
+      return;
+    }
 
     case 'addDrawStepDraw':
       if (s.phase !== 'draw') return;
@@ -11251,6 +11276,7 @@ function putOnField(ctx: Ctx, item: QueuedEffect, step: Extract<Step, { do: 'pla
         battle.maxBlockers = 1;
       }
       delete battle.lifeOnBattlerGone;
+      delete battle.lifeOnTarget;
     } else if (step.continuesAttackOf && battle?.continuedBraves?.host === step.continuesAttackOf) {
       // เบรฟใบที่ 2 ขึ้นไปจากผู้โจมตีเดียวกัน: เป็นตัวเลือกให้เจ้าของเลือกใบที่ต่อสู้ต่อ (pickContinuingAttacker)
       battle.continuedBraves.ids.push(step.cardId);
@@ -12075,6 +12101,11 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       break;
     }
     case 'buffChosen': {
+      // [เอฟเฟกต์ BP-] ที่เล็งตัวของคู่แข่ง: "กลายเป็น BP0" และผลที่ตามมาเหมือนเอฟเฟกต์ BP- อื่น
+      if (step.amount < 0 && !step.untilBattleEnd && s.cards[pick]!.owner !== cur.controller) {
+        applyCardPick(ctx, cur, { ...choice, step: { do: 'debuffChosenOpponent', amount: -step.amount, filter: step.filter ?? {}, charged: true } }, player, pick);
+        return;
+      }
       cur.chosenId = pick;
       // BS30 นีดเดิลไรด์: ต่อสู้กับอัลติเมทของคู่แข่งอยู่ = BP+ เพิ่ม
       const b = s.battle;
@@ -12704,6 +12735,9 @@ function applyCardPick(ctx: Ctx, cur: QueuedEffect, choice: Extract<PendingChoic
       break;
     case 'pickAlly':
       cur.chosenId = pick;
+      break;
+    case 'lifeOnTargetDestroyed':
+      if (s.battle) s.battle.lifeOnTarget = { cardId: pick, amount: step.amount, by: cur.sourceId };
       break;
     case 'handToUnder': {
       removeFrom(p.hand, pick);

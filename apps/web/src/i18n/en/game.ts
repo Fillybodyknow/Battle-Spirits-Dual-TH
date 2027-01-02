@@ -472,4 +472,8 @@ export const GAME: Record<string, string> = {
   'ในการต่อสู้นี้': 'this battle',
   'ผนึก · {scope}': 'Sealed · {scope}',
   'ปลดผนึก': 'Unsealed',
+  ' · เข้าเซิร์ฟเวอร์ที่จุด {colo} (BKK = กรุงเทพฯ, SIN = สิงคโปร์)': ' · connects through {colo} (BKK = Bangkok, SIN = Singapore)',
+  'เด็คที่เลือกไว้ใช้ไม่ได้แล้ว (ถูกลบหรือผิดกติกา) · ตอนนี้ใช้ "{deck}" แทน': 'The deck you picked can no longer be used (deleted or not legal) · now using "{deck}" instead',
+  'เลือกเด็คอื่น': 'Pick another deck',
+  'ใช้เด็คนี้': 'Use this deck',
 };

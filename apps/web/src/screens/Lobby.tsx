@@ -100,8 +100,17 @@ function openDeckScreen(deck: DeckId, screen: 'decks' | 'builder') {
 }
 
 /** เด็คที่ใช้ในหน้าห้อง: จำเด็คที่เลือกล่าสุดของเครื่องนี้ */
-function useLobbyDeck(): [DeckId, (id: DeckId) => void] {
+function useLobbyDeck(): [DeckId, (id: DeckId) => void, boolean, () => void] {
   const decks = useGame((s) => s.decks);
+  /** เด็คที่เลือกไว้ใช้ไม่ได้แล้ว (ถูกลบ / ผิดกติกา) = เปลี่ยนเด็คให้เอง ต้องบอกผู้เล่น */
+  const [swapped, setSwapped] = useState(() => {
+    try {
+      const saved = localStorage.getItem(LOBBY_DECK_KEY);
+      return !!saved && !playableDecks({ noBanlist: true }).includes(saved);
+    } catch {
+      return false;
+    }
+  });
   const [deck, setDeckState] = useState<DeckId>(() => {
     const ids = playableDecks();
     const loose = playableDecks({ noBanlist: true });
@@ -117,13 +126,15 @@ function useLobbyDeck(): [DeckId, (id: DeckId) => void] {
   });
   const set = (id: DeckId) => {
     setDeckState(id);
+    setSwapped(false);
     try {
       localStorage.setItem(LOBBY_DECK_KEY, id);
     } catch {
       /* เก็บไม่ได้ก็ไม่เป็นไร */
     }
   };
-  return [deck, set];
+  // ปิดป้าย = ยอมรับเด็คที่เปลี่ยนให้ (จำเป็นเด็คที่เลือก ไม่เตือนซ้ำ)
+  return [deck, set, swapped, () => set(deck)];
 }
 
 // ---------------------------------------------------------------- ส่วนประกอบ
@@ -1432,7 +1443,7 @@ export function Lobby() {
     lastTeam = v;
     setTeamState(v);
   };
-  const [deck, setDeck] = useLobbyDeck();
+  const [deck, setDeck, deckSwapped, keepDeck] = useLobbyDeck();
   const casual = useGame((s) => s.casual);
 
   // อยู่ในห้องดวลแล้ว (สร้าง / เข้า / กลับมาจากกระดาน): แสดงหน้าห้อง
@@ -1485,6 +1496,17 @@ export function Lobby() {
         <div className="absolute -top-1/4 left-[56%] h-[150%] w-10 rotate-[28deg] bg-gradient-to-b from-indigo-400/0 via-indigo-400/15 to-indigo-400/0" />
       </div>
       <TopBar sub={title[1]!} title={title[0]!} onBack={back} right={current.kind === 'room' && duel?.room ? <RoomHead room={duel.room} code={duel.code} /> : undefined} />
+      {deckSwapped && (
+        <div data-deck-swapped className="relative z-10 mx-16 mt-4 flex items-center gap-4 rounded-lg border border-amber-300/60 bg-amber-950/80 px-4 py-2.5 text-sm font-semibold text-amber-100">
+          <span className="min-w-0 flex-1">{t('เด็คที่เลือกไว้ใช้ไม่ได้แล้ว (ถูกลบหรือผิดกติกา) · ตอนนี้ใช้ "{deck}" แทน', { deck: deckInfo(deck).label })}</span>
+          <button type="button" onClick={() => openDeckScreen(deck, 'decks')} className="shrink-0 rounded-md bg-amber-300 px-3 py-1.5 font-bold text-slate-900 hover:bg-amber-200">
+            {t('เลือกเด็คอื่น')}
+          </button>
+          <button type="button" onClick={keepDeck} className="shrink-0 rounded-md border border-amber-200/50 px-3 py-1.5 hover:bg-white/10">
+            {t('ใช้เด็คนี้')}
+          </button>
+        </div>
+      )}
       {!onlineAvailable ? (
         <div className="flex flex-1 items-center justify-center text-amber-300">{t('ยังไม่ได้ตั้งค่า Firebase (apps/web/.env.local)')}</div>
       ) : current.kind === 'menu' ? (

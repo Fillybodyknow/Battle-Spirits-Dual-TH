@@ -61,11 +61,13 @@ export interface NetState {
   probeSince: number | null;
   /** ปิงของที่นั่งอื่น (ค่าที่เขาวัดเอง) */
   peers: Partial<Record<TableSeat, PeerPing>>;
+  /** จุดของ Cloudflare ที่แต่ละที่นั่งเข้ามา (BKK / SIN …) รวมของเรา · เฉพาะเซิร์ฟเวอร์ใหม่ */
+  colo: Partial<Record<TableSeat, string>>;
   /** action ของเราที่ส่งไปแล้วยังไม่กลับมาตั้งแต่เมื่อไร (null = ไม่มีค้าง) */
   pendingSince: number | null;
 }
 
-const initial: NetState = { connected: true, rtt: null, probeSince: null, peers: {}, pendingSince: null };
+const initial: NetState = { connected: true, rtt: null, probeSince: null, peers: {}, colo: {}, pendingSince: null };
 export const useNet = create<NetState>(() => initial);
 
 /** ปิงที่แสดง: ค่าที่วัดได้ หรือเวลาที่รอการวัดครั้งนี้อยู่ถ้านานกว่า (เน็ตค้างจะเห็นตัวเลขขึ้นเรื่อย ๆ) */

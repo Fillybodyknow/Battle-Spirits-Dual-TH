@@ -42,7 +42,7 @@ export function syncRushEffects(ctx: Ctx): void {
   if (!b?.rushEffects?.length) return;
   for (const e of b.rushEffects) {
     const src = ctx.s.cards[e.src];
-    const active = !!src && ctx.s.players[src.owner].field.includes(e.src) && (b.attackerId === e.src || (e.effect === 'noBurst' && b.blockers.includes(e.src))) && conditionHolds(ctx.s, e.src, { rush: { color: e.color, count: 1 } }, false, false, ctx.db);
+    const active = !!src && ctx.s.players[src.owner].field.includes(e.src) && (b.attackerId === e.src || (e.effect === 'noBurst' && b.blockers.includes(e.src))) && conditionHolds(ctx.s, e.src, { rush: { color: e.color, count: e.count ?? 1 } }, false, false, ctx.db);
     if (active && !e.on) {
       if (e.effect === 'noBurst') {
         if (b.noBurst === undefined) (b.noBurst = e.player), (e.on = true);
@@ -437,7 +437,7 @@ export function sendToTrash(ctx: Ctx, cardId: string): void {
 /** ผลต่อการต่อสู้เมื่อตัวที่ต่อสู้อยู่ออกจากสนาม (ตรวจก่อนนำออก · ทำหลังนำออก) */
 function battleGoneEffects(ctx: Ctx, cardId: string): () => void {
   const battle = ctx.s.battle;
-  const gone = !!battle?.lifeOnBattlerGone && (!battle.lifeOnBattlerGone.ifUTriggerHit || !!battle.uTriggerHit) && battle.blockers.includes(cardId) && ctx.s.players[ctx.s.cards[cardId]!.owner].field.includes(cardId);
+  const gone = !!battle?.lifeOnBattlerGone && battle.blockers.includes(cardId) && ctx.s.players[ctx.s.cards[cardId]!.owner].field.includes(cardId);
   // BS10 บลานโบอา: ตัวที่ต่อสู้กับสปิริตนี้ถูกทำลาย/สูญสลาย → สปิริตนี้ฟื้นสภาพ
   const fighting = battle && ctx.s.players[ctx.s.cards[cardId]!.owner].field.includes(cardId) && (battle.attackerId === cardId || battle.blockers.includes(cardId));
   const refresh = fighting
@@ -535,10 +535,16 @@ export function destroy(ctx: Ctx, cardId: string, by?: PlayerId, bySource?: stri
   // BS30 เอ็กซ์ซี้ด ฟอร์มูล่า: สปิริต/อัลติเมทของคู่แข่งที่ฝ่ายโจมตีทำลายในการต่อสู้นี้ ("โดยเรา" = เอฟเฟกต์ใดก็ได้ของเรา + เทียบ BP)
   if (spirit && b && by && by !== owner && ctx.s.cards[b.attackerId]?.owner === by) b.attackerKills = (b.attackerKills ?? 0) + 1;
   if (spirit) braveKillLife(ctx, cardId);
+  // SD25 ซาจิตโต้: ตัวที่ระบุถูกทำลายโดยเรา (ถูกทำลายด้วยเอฟเฟกต์ของเจ้าของเอง / สูญสลาย = ไม่นับ · Q19711)
+  const hitLife = b?.lifeOnTarget?.cardId === cardId && by && by !== owner ? b.lifeOnTarget : undefined;
+  if (hitLife) delete b!.lifeOnTarget;
   emit(ctx, { type: 'destroyed', cardId, cost, ...(bySource ? { bySource } : {}) });
   if (bpBan) emitStatic(ctx, bpBan);
   // ต้นเหตุ = สปิริตที่ถูกทำลาย (วินด์เซอร์เคิล / คอสตูมเชนจ์: นำการ์ดที่ถูกทำลายขึ้นมือ)
   if (by && by !== owner && spirit && !bpBan && !effectBan) pendBurst(ctx, owner, 'afterAllyDestroyedByOpponent', cardId, ctx.db.get(ctx.s.cards[cardId]!.cardNo).type === 'ultimate');
+  if (hitLife && !ctx.s.winner && !guardedLifeLoss(ctx, owner, hitLife.amount, opponentOf(owner), 'reserve', hitLife.by)) {
+    if (!loseLife(ctx, owner, hitLife.amount, opponentOf(owner), 'reserve', false, { bySource: hitLife.by })) queueLifeLostTriggers(ctx, owner, hitLife.amount, hitLife.by);
+  }
 }
 
 /** ไลฟ์ไปรีเสิร์ฟของเจ้าของ; คืน true ถ้าไลฟ์หมดแล้วจบเกม */

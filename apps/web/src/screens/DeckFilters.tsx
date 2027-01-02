@@ -152,6 +152,7 @@ const KEYWORDS: { id: string; label: string; test: (c: CardDef, text: string) =>
   { id: 'spiritsoul', label: 'Spirit Soul', test: has('Spirit Soul') },
   { id: 'souldrive', label: 'Soul Drive', test: has('Soul Drive') },
   { id: 'rush', label: 'Rush', test: has('Rush') },
+  { id: 'windstorm', label: 'Windstorm', test: has('Windstorm') },
   { id: 'bolt', label: 'Summon Bolt', test: has('Summon Bolt') },
   { id: 'onstage', label: 'On Stage', test: has('On Stage') },
   { id: 'solo', label: 'Solo Part', test: has('Solo Part') },

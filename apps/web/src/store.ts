@@ -23,6 +23,7 @@ import { SERVER_URL, ServerError, serverCall } from './online/server';
 import { openLink, type Link } from './online/link';
 import { inOrder, newFaces, preloadFaces, waitFaces } from './online/faces';
 import { asPlatform, detectPlatform } from './platform';
+import { pressSpot } from '../../server/src/protocol';
 import type { ClientMsg, DuelClientMsg, DuelServerMsg, QueueClientMsg, QueueServerMsg, RankChange, ReplaySource, SeatInfo, ServerMsg } from '../../server/src/protocol';
 import { createCardDatabase, DEFAULT_DECK_RULES, encodeDeck, expandFoilDeck, loadAllCards, validateDeck } from '@bs/cards';
 import { HIDDEN_SETS, showHiddenSets } from './hiddenSets';
@@ -4666,7 +4667,7 @@ function cfSeats(on: OnlineState, seats: Partial<Record<TableSeat, SeatInfo>>): 
     const pf = asPlatform(s.pf) ?? prev[k]?.pf;
     peers[k] = { ms: s.online ? (prev[k]?.ms ?? null) : null, seenAt: Infinity, ...(s.online ? {} : { gone: true }), ...(prev[k]?.activeAt ? { activeAt: prev[k].activeAt } : {}), ...(pf ? { pf } : {}) };
   }
-  useNet.setState({ peers });
+  useNet.setState({ peers, colo: pick((s) => s.colo) });
   lastSeats = pick((s) => s.uid);
   return { ...on, names: pick((s) => s.name), avatars: pick((s) => s.avatar), levels: pick((s) => s.level), pts: pick((s) => s.pts), uids: lastSeats };
 }
@@ -4802,8 +4803,10 @@ function cfUpdate(m: Extract<ServerMsg, { t: 'upd' }>) {
 
 function cfAct(actions: Action[]) {
   const id = ++actId;
-  const clock = useGame.getState().online?.setup?.clock;
-  if (gameLink?.send({ t: 'act', id, actions, choiceNo, ...(clock ? { spent: takeSpent() } : {}) })) markSent(id);
+  const { online, state } = useGame.getState();
+  const clock = online?.setup?.clock;
+  const at = state.mode === '2v2' ? { at: pressSpot(state) } : {};
+  if (gameLink?.send({ t: 'act', id, actions, choiceNo, ...at, ...(clock ? { spent: takeSpent() } : {}) })) markSent(id);
 }
 
 /** เด็คที่เลือกล่าสุดในหน้าห้อง (ใช้ตอนกลับเข้าห้องเอง) */

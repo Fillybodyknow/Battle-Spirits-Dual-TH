@@ -4,7 +4,7 @@
  * Structure Deck = Starter Deck 01–04 + กล่อง SD อื่น (เด็ค 40 ใบที่ Claude จัดให้: packs/structureDecks.ts · การ์ดของกล่องมีป้าย)
  * เรียงกล่องใหม่ล่าสุดขึ้นก่อน (เจ้าของโปรเจกต์ 2026-12-19)
  */
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cardArt, cardThumb } from '../assets';
 import { CardArt } from './shared';
 import { askConfirm, notice } from '../components/ConfirmDialog';
@@ -78,8 +78,19 @@ function structureDecks(): DeckItem[] {
 }
 
 type Tab = 'rec' | 'pack' | 'deck';
+type PackFilter = 'bs' | 'bsc' | 'all';
+/** ตำแหน่งในร้านที่ดูค้างไว้: ออกจากหน้ากล่องแล้วกลับมาที่แท็บ / เมนูย่อย / จุดเลื่อนเดิม (เจ้าของโปรเจกต์ 2027-01-02) */
+export interface ShopAt {
+  tab: Tab;
+  filter: PackFilter;
+  /** จุดเลื่อนของแต่ละรายการ */
+  scroll: Record<string, number>;
+}
+export const newShopAt = (): ShopAt => ({ tab: 'rec', filter: 'bs', scroll: {} });
 
-export function PackShop({ pools, packSize, onPickPool, onBack, onAlbum, albumCount, onSheet, openDeck }: {
+export function PackShop({ pools, packSize, onPickPool, onBack, onAlbum, albumCount, onSheet, openDeck, at }: {
+  /** จำไว้ที่หน้าแม่ (PackShop ถูกถอดตอนเข้าหน้ากล่อง) */
+  at: ShopAt;
   /** เปิดมาที่ Structure Deck นี้เลย */
   openDeck?: string;
   pools: PackPool[];
@@ -91,8 +102,15 @@ export function PackShop({ pools, packSize, onPickPool, onBack, onAlbum, albumCo
   albumCount: number;
   onSheet: (cardNo: string) => void;
 }) {
-  const [tab, setTab] = useState<Tab>(openDeck ? 'deck' : 'rec');
-  const [packFilter, setPackFilter] = useState<'bs' | 'bsc' | 'all'>('bs');
+  const [tab, setTab] = useState<Tab>(openDeck ? 'deck' : at.tab);
+  const [packFilter, setPackFilter] = useState<PackFilter>(at.filter);
+  const list = useRef<HTMLElement>(null);
+  const listKey = tab === 'pack' ? `pack-${packFilter}` : tab;
+  useLayoutEffect(() => {
+    at.tab = tab;
+    at.filter = packFilter;
+    if (list.current) list.current.scrollTop = at.scroll[listKey] ?? 0;
+  }, [at, tab, packFilter, listKey]);
   const decks = useMemo(structureDecks, []);
   const [deck, setDeck] = useState<DeckItem | null>(() => decks.find((d) => d.id === openDeck) ?? null);
   const wallet = useCollection((s) => s.wallet);
@@ -227,7 +245,7 @@ export function PackShop({ pools, packSize, onPickPool, onBack, onAlbum, albumCo
           ))}
         </aside>
         {/* รายการสินค้า */}
-        <main className="min-h-0 flex-1 overflow-y-auto pr-2">
+        <main ref={list} data-shop-list className="min-h-0 flex-1 overflow-y-auto pr-2" onScroll={(e) => (at.scroll[listKey] = e.currentTarget.scrollTop)}>
           {tab === 'rec' && (
             <div className="flex flex-col gap-4">
               <MissionStrip />

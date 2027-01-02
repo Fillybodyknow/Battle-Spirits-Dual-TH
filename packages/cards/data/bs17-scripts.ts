@@ -132,7 +132,8 @@ export const BS17_SCRIPTS: Record<string, CardScript> = {
       steps: [
         { do: 'buffSelf', amount: 5000, untilBattleEnd: true },
         when(rush('red'), [{ do: 'destroyChosenOpponent', filter: { types: ['nexus'] } }]),
-        when(rush('yellow'), [{ do: 'battleUnblockableLevel', level: 1 }]),
+        // ผลต่อเนื่องตามเจ็มตอนนั้น (Q4194 / Q4195)
+        { do: 'battleRushWhile', color: 'yellow', effect: 'unblockable', by: 'spirits', maxLevel: 1 },
       ],
     },
   ],

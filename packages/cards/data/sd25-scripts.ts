@@ -22,6 +22,8 @@ const ALL_COLORS: Color[] = [...OTHER_COLORS, 'blue'];
 
 const when = (cond: Condition, steps: Step[], elseSteps?: Step[]): Step => ({ do: 'when', if: cond, steps, ...(elseSteps ? { else: elseSteps } : {}) });
 const may = (label: string, steps: Step[], cond?: Condition): Step => ({ do: 'chooseOne', ...(cond ? { if: cond } : {}), options: [{ label, steps }, NO] });
+/** ซาจิตโต้ Lv4-5: ทำลายสปิริตที่ระบุได้ในการต่อสู้นี้ = ไลฟ์คู่แข่ง 1 เม็ดไปรีเสิร์ฟ */
+const LIFE_ON_TARGET: Step = { do: 'lifeOnTargetDestroyed', amount: 1, filter: { types: SPIRIT } };
 const draw = (count = 1): Step => ({ do: 'draw', count });
 const destroyBp = (maxBp: number): Step => ({ do: 'destroyChosenOpponent', filter: { types: SPIRIT, maxBp } });
 /** U Trigger เมื่ออัลติเมทนี้โจมตี */
@@ -77,16 +79,27 @@ export const SD25_SCRIPTS: Record<string, CardScript> = {
       { ...destroyBp(15000), per: { uTriggerHits: true } } as Step,
       when({ uTriggerHitsAtLeast: 2 }, [{ do: 'symbolThisTurn', color: 'ultimate', count: 1, untilBattleEnd: true }]),
     ]),
-    // เลือกโจมตีสปิริตคู่แข่ง 1 ตัว · ตัวนั้นถูกทำลาย (ด้วยเหตุใดก็ได้) ขณะที่ U Trigger ฮิตแล้ว = ไลฟ์คู่แข่ง 1 เม็ดไปรีเสิร์ฟ
+    // ดูว่า U Trigger ฮิตแล้วหรือยัง "ตอนเอฟเฟกต์นี้ทำงาน" (ทำก่อน U Trigger = ไม่มีผลลดไลฟ์ Q19710)
+    // ฮิตแล้ว: เลือกโจมตี = ตัวนั้นเป็นเป้าลดไลฟ์ด้วย (Q19707) · ไม่เลือกโจมตี = ยังต้องระบุ 1 ตัวเป็นเป้าลดไลฟ์ (Q19705 / Q19708)
     {
       kind: 'trigger',
       on: 'attack',
       levels: U45,
       steps: [
-        may('เลือกโจมตีไปที่สปิริตของคู่แข่ง 1 ตัว', [
-          { do: 'chooseBlockers', filter: { types: SPIRIT }, direct: true },
-          { do: 'lifeOnBattlerGone', amount: 1, to: 'reserve', ifUTriggerHit: true },
-        ], { opponentHas: { types: SPIRIT } }),
+        when(
+          { battleUTriggerHit: true },
+          [
+            {
+              do: 'chooseOne',
+              if: { opponentHas: { types: SPIRIT } },
+              options: [
+                { label: 'เลือกโจมตีไปที่สปิริตของคู่แข่ง 1 ตัว', steps: [{ do: 'chooseBlockers', filter: { types: SPIRIT }, direct: true }, LIFE_ON_TARGET] },
+                { label: 'ไม่เลือกโจมตี (ระบุสปิริต 1 ตัว: ทำลายได้ = ไลฟ์คู่แข่งลด 1)', steps: [LIFE_ON_TARGET] },
+              ],
+            },
+          ],
+          [may('เลือกโจมตีไปที่สปิริตของคู่แข่ง 1 ตัว', [{ do: 'chooseBlockers', filter: { types: SPIRIT }, direct: true }], { opponentHas: { types: SPIRIT } })],
+        ),
       ],
     },
   ],

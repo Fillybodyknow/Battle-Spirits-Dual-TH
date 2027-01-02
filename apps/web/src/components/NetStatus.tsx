@@ -66,17 +66,19 @@ function useSeatPing(key: TableSeat | null): { ms: number | null; level: 0 | 1 |
 export function SeatPing({ player, seat }: { player: PlayerId; seat: number }) {
   const key = seatKey(player, seat ? 1 : 0);
   const ping = useSeatPing(key);
+  const colo = useNet((s) => s.colo[key]);
   if (!ping) return null;
   return (
     <span className="inline-flex shrink-0 items-center gap-1.5">
       <span
         data-ping={key}
-        title={t('การเชื่อมต่อ: {level}', { level: LEVEL_TEXT[ping.level] }) + (ping.ms !== null && ping.level > 0 ? t(' (ปิง {ms} ms)', { ms: ping.ms }) : '')}
+        title={t('การเชื่อมต่อ: {level}', { level: LEVEL_TEXT[ping.level] }) + (ping.ms !== null && ping.level > 0 ? t(' (ปิง {ms} ms)', { ms: ping.ms }) : '') + (colo ? t(' · เข้าเซิร์ฟเวอร์ที่จุด {colo} (BKK = กรุงเทพฯ, SIN = สิงคโปร์)', { colo }) : '')}
         className="inline-flex items-center gap-1 text-[10px] font-bold tabular-nums"
         style={{ color: LEVEL_COLOR[ping.level] }}
       >
         <PingBars level={ping.level} />
         {ping.label}
+        {colo && ping.level > 0 && <span data-colo className="text-[9px] font-semibold text-slate-400">{colo}</span>}
       </span>
       {ping.pf && <PlatformTag pf={ping.pf} />}
     </span>

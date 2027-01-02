@@ -254,7 +254,8 @@ export const BS34_SCRIPTS: Record<string, CardScript> = {
       L23,
       [
         destroy({ types: SPIRIT, hasBurst: true }),
-        rush('green', [{ do: 'battleNoBurst' }]),
+        // ผลต่อเนื่องตามเจ็มตอนนั้น (Q4194 / Q4195)
+        { do: 'battleRushWhile', color: 'green', effect: 'noBurst' },
         // ทั้งสอง Rush ทำงานได้พร้อมกัน (Q4415)
         rush('white', [
           {
