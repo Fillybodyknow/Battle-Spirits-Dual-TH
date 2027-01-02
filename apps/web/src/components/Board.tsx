@@ -1196,7 +1196,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
           ))}
         {/* ยืนยันโจมตี: ปุ่มวงกลมรูปดาบลอยเหนือการ์ด (กดปุ่ม หรือคลิกการ์ดซ้ำ = โจมตี) */}
         {canAttack && confirming && (
-          <button data-arrow-avoid
+          <button data-arrow-avoid data-tutorial="attack-btn"
             type="button"
             onClick={(e) => {
               e.stopPropagation();

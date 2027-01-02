@@ -22,6 +22,7 @@ import { AttackArrow, FxLayer } from './components/Fx';
 import { DrawPrompt } from './components/DrawPrompt';
 import { MulliganPrompt } from './components/MulliganPrompt';
 import { TutorialOverlay } from './tutorial/TutorialOverlay';
+import { useTutorialFocus } from './tutorial/tutorial';
 import { Icon } from './components/Icon';
 import { isCoarsePointer, usePortraitPhone } from './touch';
 import { probeGfx, useGfx } from './gfx';
@@ -425,6 +426,7 @@ function GameScreen() {
   // ตั้งค่า → ความกว้างสนาม (คอมเท่านั้น) · จอสัมผัส = กว้างเท่าเดิม (index.html ย่อหน้าให้พอดีอยู่แล้ว)
   const wideBoard = usePrefs((p) => p.wideBoard);
   const wide = wideBoard && !isCoarsePointer();
+  const tutorialFocus = useTutorialFocus();
   const [inspector, setInspector] = useState(true);
   // โหมดลดเอฟเฟกต์อัตโนมัติ: วัดเฟรมเรตบนกระดานหลังฉากเปิดเกม/แอนิเมชันจบ
   const settled = useGame((s) => !s.fx.some((f) => f.kind === 'intro') && !(s.pregame && !s.pregame.chosen));
@@ -505,7 +507,7 @@ function GameScreen() {
       {/* 2VS2: โปรไฟล์ย่อของคนที่สองของแต่ละทีม */}
       {bottomTeam && <TeamMiniPlate player={bottom} corner="bottom-right" />}
       {topTeam && <TeamMiniPlate player={top} corner="top-left" />}
-      <FloatingInspector enabled={inspector} />
+      <FloatingInspector enabled={inspector && !tutorialFocus} />
       <InGameCardSheetHost />
       {!docked && <CornerButtons inspector={inspector} setInspector={setInspector} />}
 

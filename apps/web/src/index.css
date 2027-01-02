@@ -1057,7 +1057,8 @@ input:-webkit-autofill:focus {
   0%, 15% { -webkit-mask-position: 150% 0; mask-position: 150% 0; }
   65%, 100% { -webkit-mask-position: -50% 0; mask-position: -50% 0; }
 }
-@media (prefers-reduced-motion: reduce) { .foil::before, .foil::after, .foil-band, .foil-geo-idle, .foil-edge-spin { animation: none; } }
+/* เครื่องขอลดการเคลื่อนไหว (Windows ปิดเอฟเฟกต์ภาพเคลื่อนไหว / iOS Reduce Motion): คุมที่ gfx.ts ที่เดียว = คุณภาพ "อัตโนมัติ" เป็นฟอยนิ่ง
+ * ผู้เล่นเลือก สูง / กำหนดเอง = ขยับตามที่เลือก (ห้ามใส่ media query หยุดฟอยตรงนี้ · ผู้เล่นแจ้ง 2027-01-03) */
 
 /* ---------------------------------------------------------------- ประกอบกระดานตอนเริ่มเกม (MatchIntro)
  * <html data-board-setup="pre">  ซ่อนกระดานระหว่างฉากเปิด
@@ -1308,7 +1309,7 @@ html.gfx-foil-static .gfoil::after { display: none; }
 html.gfx-foil-off .gfoil { display: none; }
 html.gfx-newgen [data-mat] .gfoil,
 html.gfx-newgen .ng-mirrored-face .gfoil { display: none; }
-@media (prefers-reduced-motion: reduce) { .gfoil::after { display: none; } }
+
 /* ไม่เบลอพื้นหลังหน้าต่าง (หนักบนเครื่องที่การ์ดจอไม่แรง) */
 html.gfx-no-blur *,
 html.gfx-no-blur *::before,
@@ -1476,6 +1477,20 @@ body.fx-soul-drive [data-attack-arrow] { opacity: 0; transition: opacity 0.2s; }
 @keyframes idol-wave { from { transform: translate(-50%, -50%) scale(0.7); opacity: 0.9; } to { transform: translate(-50%, -50%) scale(1.5); opacity: 0; } }
 /* บทเรียน: กรอบจุดที่ต้องกด */
 @keyframes tutorial-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+/* บทเรียน: คอร์นำทาง + กล่องข้อความ (tutorial/TutorialOverlay.tsx) */
+.tut-float { animation: tut-float 1.8s ease-in-out infinite; }
+.tut-tap { animation: tut-tap 1.25s ease-in-out infinite; }
+.tut-ripple { animation: tut-ripple 1.25s ease-out infinite; }
+.tut-blink { animation: tutorial-pulse 1.6s ease-in-out infinite; }
+.tut-hint { animation: tut-pop 0.3s cubic-bezier(.2,1.5,.4,1) both; }
+.tut-pop { animation: tut-pop 0.35s cubic-bezier(.2,1.4,.4,1) both; }
+.tut-rise { animation: fx-slide-up 0.35s ease-out both; }
+.tut-draw { stroke-dasharray: 1; animation: tut-draw 0.5s ease-out 0.25s both; }
+@keyframes tut-float { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(5px); } }
+@keyframes tut-tap { 0%, 100% { transform: translate(5px, 9px); } 45%, 60% { transform: translate(0, 0) scale(0.92); } }
+@keyframes tut-ripple { 0%, 42% { transform: scale(0.25); opacity: 0; } 50% { transform: scale(0.35); opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
+@keyframes tut-pop { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes tut-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 /* ---------------------------------------------------------------- โหมด Solo: ฉากเปิดการ์ดของด่าน */
 @keyframes solo-card-in {

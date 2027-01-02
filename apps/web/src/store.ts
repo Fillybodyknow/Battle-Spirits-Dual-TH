@@ -740,6 +740,8 @@ export type Fx =
        * (เช่น ผู้ป้องกันที่ "เมื่อป้องกัน" ทำงานแล้วแพ้การต่อสู้) ใน DOM ไม่มีการ์ดใบนี้แล้ว จึงยกขึ้นจากตำแหน่งนี้แทน
        */
       rect?: Rect;
+      /** การ์ดที่ออกจากสนามแล้วแต่ยังรอลงแทรช: ยกขึ้นจาก WaitingCard (ไม่มีบนจอ = ใช้ rect) */
+      waiting?: boolean;
       /** การ์ดบนสนามนอนอยู่ (เสื่อมสภาพ) ณ จังหวะที่เอฟเฟกต์ทำงาน */
       lying?: boolean;
       /** ไร้ผล (สูญเสียเอฟเฟกต์): ท่าเดียวกับเอฟเฟกต์ทำงาน แต่ไฟช็อตภายในการ์ด + เป็นสีเทา (NegateFx.tsx) */
@@ -1432,6 +1434,8 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
 
   /** ภาพการ์ดแตก/สูญสลายเล่นจบเมื่อไหร่: ขั้นถัดไปต้องรอ ไม่งั้นเอฟเฟกต์ที่ตามมาจะยกเรืองแสงทับกับการ์ดที่กำลังแตก */
   let ghostsEnd = 0;
+  /** ภาพแตกเล่นจบจริง (ช่องเดิมว่าง การ์ดที่รอลงแทรชขึ้นมาแสดงบนสนาม) */
+  let ghostsGone = 0;
 
   // ลำดับใน Chain ของการโจมตีนี้ (เอฟเฟกต์ที่ทำงานตั้งแต่ประกาศโจมตีจนจบการต่อสู้)
   // เทียบด้วยตำแหน่งใน log: events คือท้าย log พอดี (Auto Pass คัดลอก state ใหม่ จึงเทียบ object ตรง ๆ ไม่ได้)
@@ -1689,10 +1693,14 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
             ? PLAYERS.find((p) => s.players[p].trashCards.includes(e.cardId))
             : undefined;
         if (trashOwner) t = Math.max(t, ghostsEnd);
-        const field = onAnyField(e.cardId) || inHand || onHost || !!trashOwner;
+        // ออกจากสนามแล้วแต่ยังรอลงแทรช (เอฟเฟกต์ "เมื่อถูกทำลาย" ที่ต้องเลือกเป้า): ไม่อยู่ทั้งบนสนามและใน Trash
+        // = ยกขึ้นจากการ์ดที่รอบนสนาม (WaitingCard) หลังภาพแตกจบ (ผู้เล่นรายงาน: ฉากไม่เล่น)
+        const waiting = !stillOnField && !trashOwner && !inHand && !!s.cards[e.cardId]?.waiting && (s.depleting ?? []).includes(e.cardId);
+        if (waiting && leftEarlier) t = Math.max(t, ghostsGone);
+        const field = onAnyField(e.cardId) || inHand || onHost || !!trashOwner || waiting;
         // ยังอยู่บนสนามตอนนี้ แต่ไม่อยู่แล้วในสภาพสุดท้าย: ใช้ตำแหน่งก่อน action
         const goneLater = stillOnField && !PLAYERS.some((p) => s.players[p].field.includes(e.cardId));
-        const fieldRect = goneLater ? rects[`field:${e.cardId}`] : undefined;
+        const fieldRect = goneLater ? rects[`field:${e.cardId}`] : waiting ? (rects[`field:${e.cardId}`] ?? rects[`brave:${e.cardId}`]) : undefined;
         if (field)
           out.push({
             kind: 'cardActivate',
@@ -1700,11 +1708,12 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
             delay: t,
             duration: T.activate,
             hand: inHand,
-            brave: onHost && !trashOwner,
+            brave: onHost && !trashOwner && !waiting,
+            ...(waiting ? { waiting: true } : {}),
             ...(trashOwner ? { trash: trashOwner } : {}),
             ...(fieldRect ? { rect: fieldRect } : {}),
             // ท่าของการ์ดบนสนาม ณ จังหวะนี้ (เช่น ป้องกันแล้ว = นอน) ไม่ใช่จากกล่องบนจอที่อาจกำลังหมุนอยู่
-            ...(!inHand && !onHost && !trashOwner ? { lying: exhaustedAt(e.cardId, events.indexOf(e)) } : {}),
+            ...(!inHand && !onHost && !trashOwner && !waiting ? { lying: exhaustedAt(e.cardId, events.indexOf(e)) } : {}),
           });
         if (e.source !== null) {
           out.push({ kind: 'activate', cardId: e.cardId, label: i18n.t('เอฟเฟกต์ทำงาน'), text: effectText(s.cards[e.cardId]!.cardNo, e.source), delay: t });
@@ -2089,6 +2098,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
           const knock = recoil && charge?.kind === 'charge' && typeof charge.target !== 'string' ? chargeKnockRect(rect, charge.fromExhausted, charge.target) : null;
           const refreshAt = refreshedAt.get(e.cardId);
           out.push({ kind: 'ghost', cardId: e.cardId, owner, slot, cardNo: s.cards[e.cardId]!.cardNo, rect: knock ?? rect, mode: e.type === 'destroyed' ? 'destroy' : 'deplete', delay, hiddenUntilStart: recoil, ...(elementKill && boom && e.type === 'destroyed' ? { element: elementKill, boom } : {}), ...(push ? { push } : {}), ...(boomLag > 0 ? { hitLead: boomLag } : {}), ...(blockerHit && charge?.kind === 'charge' && charge.sound && hasSfxFile(charge.sound.name) && ATTACK_CUES[charge.sound.name].noShatter ? { noShatter: true as const } : {}), ...(refreshAt !== undefined && !knock ? { refreshAt } : {}) });
+          ghostsGone = Math.max(ghostsGone, delay + (boom ? elementGhostTimes(boom).total : e.type === 'destroyed' ? GHOST_MS.destroy : GHOST_MS.deplete) + 60);
           ghostsEnd = Math.max(ghostsEnd, delay + (boom ? elementGhostTimes(boom).total - (GHOST_MS.destroy - T.ghostDestroy) : e.type === 'destroyed' ? T.ghostDestroy : T.ghost));
         }
         break;

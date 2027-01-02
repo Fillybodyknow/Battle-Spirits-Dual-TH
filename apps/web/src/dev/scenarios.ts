@@ -576,6 +576,16 @@ const SCENARIOS: Record<string, { title: string; fixedView?: boolean; setup: Set
       for (let i = 0; i < 4; i++) hand('p2', FILLER);
     },
   },
+  deathfx: {
+    title: 'ฉากเอฟเฟกต์ [เมื่อสปิริตนี้ถูกทำลาย]: ไม่ต้องเลือก (โทเงะแอนท์) / ต้องเลือกเป้า (คัปปัปปะ, การ์ดยังรอลงแทรช)',
+    setup: (s, put, hand) => {
+      put('p1', 'โทเงะแอนท์', 1);
+      put('p1', 'คัปปัปปะ', 1);
+      put('p2', 'เอลเดอร์มูส', 1);
+      for (let i = 0; i < 3; i++) put('p2', FILLER, 1);
+      for (let i = 0; i < 4; i++) hand('p2', FILLER);
+    },
+  },
   sagittotarget: {
     title: 'อัลติเมท ซาจิตโต้ Lv4: เลือกโจมตี / ระบุ 1 ตัว (ทำลายได้ = ไลฟ์คู่แข่งลด 1)',
     setup: (s, put, hand) => {

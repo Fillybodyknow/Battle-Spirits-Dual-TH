@@ -4,7 +4,8 @@
 import { useAccount } from '../account/account';
 import { BTN, Modal } from '../components/Modal';
 import { sfx } from '../sfx';
-import { LESSONS } from './lessons';
+import { cardArt } from '../assets';
+import { card, LESSONS } from './lessons';
 import { markPrompted, startTutorial, useTutorial } from './tutorial';
 import { t } from '../i18n';
 
@@ -13,31 +14,47 @@ const TUTORIAL_SINCE = Date.parse('2026-11-19T00:00:00+07:00');
 
 export function TutorialMenu({ onClose }: { onClose: () => void }) {
   const done = useTutorial((s) => s.progress.done);
+  const next = LESSONS.findIndex((l) => !done.includes(l.id));
+  const passed = LESSONS.filter((l) => done.includes(l.id)).length;
+  const start = (id: string) => {
+    sfx('click');
+    if (!startTutorial(id)) return;
+    markPrompted();
+    onClose();
+  };
   return (
-    <Modal title={t('บทเรียนพื้นฐาน')} subtitle={t('TUTORIAL · เรียนวิธีเล่นบนกระดานจริง ทีละขั้น')} onClose={onClose}>
-      <div className="flex flex-col gap-2">
+    <Modal wide title={t('บทเรียนพื้นฐาน')} subtitle="TUTORIAL" onClose={onClose}>
+      <div className="flex items-center gap-3">
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
+          <div className="h-full origin-left rounded-full bg-amber-300" style={{ width: `${(passed / LESSONS.length) * 100}%` }} />
+        </div>
+        <span className="text-sm font-black text-amber-200 tabular-nums">
+          {passed}/{LESSONS.length}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {LESSONS.map((l, i) => {
           const ok = done.includes(l.id);
+          const isNext = i === next;
+          const art = l.art ? cardArt(card(l.art)) : undefined;
           return (
-            <div key={l.id} className="flex items-center gap-3 rounded-xl bg-slate-800/70 p-3 ring-1 ring-white/10">
-              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg font-black ${ok ? 'bg-emerald-400 text-slate-950' : 'bg-slate-700 text-slate-200'}`}>{ok ? '✓' : i + 1}</div>
-              <div className="min-w-0 flex-1">
-                <div className="font-black text-white">{l.title}</div>
-                <div className="text-xs text-slate-400">{l.sub}</div>
-              </div>
-              <button
-                type="button"
-                className={`${ok ? BTN.secondary : BTN.primary} px-5`}
-                onClick={() => {
-                  sfx('click');
-                  if (!startTutorial(l.id)) return;
-                  markPrompted();
-                  onClose();
-                }}
-              >
-                {ok ? t('เล่นอีกครั้ง') : t('เริ่ม')}
-              </button>
-            </div>
+            <button
+              key={l.id}
+              type="button"
+              data-lesson={l.id}
+              onClick={() => start(l.id)}
+              className={`group relative h-36 overflow-hidden rounded-xl bg-slate-800 text-left transition hover:-translate-y-0.5 ${isNext ? 'ring-2 ring-amber-300' : 'ring-1 ring-white/15 hover:ring-white/50'}`}
+            >
+              {/* ภาพการ์ดเฉพาะส่วนตัวละคร (ครึ่งบน) */}
+              {art && <img src={art} alt="" draggable={false} className={`absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105 ${ok ? 'opacity-45' : ''}`} style={{ objectPosition: '50% 20%' }} />}
+              <span className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/70 to-transparent" />
+              <span className={`absolute top-2 left-2 flex h-8 w-8 items-center justify-center rounded-full text-base font-black shadow ${ok ? 'bg-emerald-400 text-slate-950' : isNext ? 'bg-amber-300 text-slate-950' : 'bg-slate-900/90 text-white'}`}>{ok ? '✓' : i + 1}</span>
+              {isNext && <span className="absolute top-2 right-2 rounded-full bg-amber-300 px-3 py-0.5 text-sm font-black text-slate-950">{passed ? t('เรียนต่อ') : t('เริ่ม')}</span>}
+              <span className="absolute inset-x-3 bottom-2.5">
+                <span className="block text-lg leading-tight font-black text-white">{l.title}</span>
+                <span className="block text-[13px] leading-snug font-semibold text-slate-300">{l.sub}</span>
+              </span>
+            </button>
           );
         })}
       </div>

@@ -9,7 +9,7 @@ import { t } from '../i18n';
 type Step = GameState['phase'];
 
 /** ลำดับสเต็ปในเทิร์น พร้อมไอคอน (SVG กรอบ 24×24 เท่ากันทุกอัน: ตัวอักษรพิเศษขนาดไม่เท่ากัน แถวดูเอียง) และชื่อ */
-const STEPS: { id: Step; label: string; icon: ReactNode }[] = [
+export const STEPS: { id: Step; label: string; icon: ReactNode }[] = [
   { id: 'start', label: 'Start', icon: <path d="M12 3 21 12 12 21 3 12Z" /> },
   { id: 'core', label: 'Core', icon: <path d="M12 3 20 7.5V16.5L12 21 4 16.5V7.5Z M12 3V12 M4 16.5 12 12 20 16.5" /> },
   { id: 'draw', label: 'Draw', icon: <path d="M4 6.5H14V21H4Z M8 6.5V3H20V17.5H14" /> },

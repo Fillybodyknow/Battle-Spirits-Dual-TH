@@ -7,5 +7,6 @@ import { GAME } from './game';
 import { BOARD } from './board';
 import { MENUS } from './menus';
 import { DECKS } from './decks';
+import { TUTORIAL } from './tutorial';
 
-export const EN: Record<string, string> = { ...COMMON, ...MENUS, ...DECKS, ...BOARD, ...GAME };
+export const EN: Record<string, string> = { ...COMMON, ...MENUS, ...DECKS, ...BOARD, ...GAME, ...TUTORIAL };

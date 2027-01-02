@@ -50,6 +50,8 @@ interface TutorialState {
 export const useTutorial = create<TutorialState>(() => ({ lesson: null, ids: {}, step: 0, phase: 'show', failed: false, progress: loadProgress() }));
 
 export const currentStep = (t: TutorialState): TutorialStep | null => t.lesson?.steps[t.step] ?? null;
+/** ขั้นที่ส่องไฟ (ไม่ใช่เล่นอิสระ): ซ่อนแผงรายละเอียดการ์ด · จอมืดอยู่ อ่านไม่ได้ และรกจอ */
+export const useTutorialFocus = () => useTutorial((t) => !!t.lesson && !currentStep(t)?.free);
 const startPhase = (st: TutorialStep): Phase => (!st.expect && st.until ? 'wait' : 'show');
 
 /** แอนิเมชันที่ต้องรอให้จบก่อนไปขั้นถัดไป (ไม่นับหน้าผลการดวล ที่ค้างจนผู้เล่นปิด) */

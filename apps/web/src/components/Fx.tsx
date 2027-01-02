@@ -2263,6 +2263,18 @@ function SkipOverlay() {
  * การ์ดตัวจริงซ่อนไว้ระหว่างนั้น (สำเนาอยู่ชั้นบนสุด ไม่ติดลำดับชั้นของกระดาน)
  */
 function CardActivate({ fx, onDone }: { fx: Extract<Fx, { kind: 'cardActivate' }>; onDone: () => void }) {
+  // การ์ดที่รอลงแทรชขึ้นมาแสดงบนสนามหลังภาพแตกจบ: หาตำแหน่งตอนถึงคิว ไม่ใช่ตอนเริ่ม
+  const [ready, setReady] = useState(!fx.waiting);
+  useEffect(() => {
+    if (ready) return;
+    const timer = setTimeout(() => setReady(true), fx.delay);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return ready ? <CardActivateScene fx={fx.waiting ? { ...fx, delay: 0 } : fx} onDone={onDone} /> : null;
+}
+
+function CardActivateScene({ fx, onDone }: { fx: Extract<Fx, { kind: 'cardActivate' }>; onDone: () => void }) {
   const card = useGame((s) => s.state.cards[fx.cardId]);
   const [view, setView] = useState<{ rect: Rect; lift: number; k: number; lying: boolean; faceDown: boolean; upside: boolean } | null>(null);
   const [burst, setBurst] = useState(false);
@@ -2274,7 +2286,9 @@ function CardActivate({ fx, onDone }: { fx: Extract<Fx, { kind: 'cardActivate' }
   useLayoutEffect(() => {
     // fx.rect: การ์ดที่ยังอยู่บนสนามตอนเอฟเฟกต์ทำงาน แต่ออกจากสนามทีหลังในชุดเดียวกัน (ไม่มีใน DOM แล้ว)
     // ภาพที่ยืนแทนที่ช่องเดิมคือภาพแตก (Ghost) ของการ์ดใบนี้: ซ่อนภาพนั้นระหว่างยกขึ้น
-    const el = fx.rect
+    const el = fx.waiting
+      ? document.querySelector<HTMLElement>(`[data-waiting-card="${fx.cardId}"] [data-waiting-face]`)
+      : fx.rect
       ? null
       : fx.trash
         ? document.querySelector<HTMLElement>(`[data-trash-top="${fx.trash}"]`)
@@ -2287,7 +2301,7 @@ function CardActivate({ fx, onDone }: { fx: Extract<Fx, { kind: 'cardActivate' }
     if ((!el && !fx.rect) || !owner) return onDone();
     // การ์ดบนสนาม: ซ่อนแค่หน้าการ์ด (ป้าย BP / Brave ที่รวมร่างยังอยู่)
     const faceOf = () =>
-      el ? (!fx.hand && !fx.brave && !fx.trash ? (el.querySelector<HTMLElement>('[data-card-face]') ?? (el.firstElementChild as HTMLElement | null) ?? el) : el) : document.querySelector<HTMLElement>(`[data-ghost-card="${fx.cardId}"]`);
+      el ? (!fx.hand && !fx.brave && !fx.trash && !fx.waiting ? (el.querySelector<HTMLElement>('[data-card-face]') ?? (el.firstElementChild as HTMLElement | null) ?? el) : el) : document.querySelector<HTMLElement>(`[data-ghost-card="${fx.cardId}"]`);
     let face: HTMLElement | null = null;
     // ขนาดจริงของกล่อง (ไม่รวมการหมุนของพัดบนมือ) วางกลางกรอบที่เห็นบนจอ
     // (การ์ดบนสนามที่แถวถูกย่อ: ใช้ขนาดหลังย่อ)

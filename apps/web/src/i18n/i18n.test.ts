@@ -25,7 +25,7 @@ function keysIn(src: string): string[] {
   const out: string[] = [];
   const re = /\bt\(\s*(['"])((?:\\.|(?!\1).)*)\1/g;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(src))) out.push(m[2]!.replace(/\\(['"\\])/g, '$1'));
+  while ((m = re.exec(src))) out.push(m[2]!.replace(/\\n/g, '\n').replace(/\\(['"\\])/g, '$1'));
   return out;
 }
 
