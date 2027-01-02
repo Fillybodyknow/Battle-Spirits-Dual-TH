@@ -311,7 +311,7 @@ type CrackMesh = FloorMesh & { key: string; tex: THREE_NS.Texture | null };
 
 /**
  * กล่อง DOM ที่ครอบภาพการ์ดและมีพื้นหลัง (เช่น กรอบช่องเน็กซัส / โซนนอกมือ / เพลง) อยู่เหนือแคนวาส = ทับการ์ดจนมืด (เจ้าของโปรเจกต์ทัก 2026-12-17)
- * → จดสีพื้นไว้ที่ data-ng-bg แล้วทำพื้น DOM โปร่ง (index.css html.gfx-newgen .ng-lift-bg) · ฉากวาดพื้นนั้นแทนใต้การ์ด (PANEL_FRAG kind 2)
+ * → จดสีพื้นไว้ที่ data-ng-bg แล้วทำพื้น DOM โปร่ง (index.css html.gfx-newgen [data-ng-bg] · ไม่ใช้ class: React เขียน className ใหม่ตอนกรอบเปลี่ยน = class หาย พื้นดำกลับมาทับเน็กซัสให้มืด) · ฉากวาดพื้นนั้นแทนใต้การ์ด (PANEL_FRAG kind 2)
  * ทำครั้งเดียวต่อกล่อง (สีที่เปลี่ยนทีหลังไม่ตาม) · ไม่รวมกล่องที่ฉากวาดเองอยู่แล้ว (.slot-frame / .field-well / data-ng-face)
  */
 const colorProbe = typeof document !== "undefined" ? document.createElement("canvas").getContext("2d", { willReadFrequently: true }) : null;
@@ -341,7 +341,6 @@ function liftBackgrounds(img: Element) {
     const col = cssRgba(cs(a).backgroundColor);
     if (!col) continue;
     a.dataset.ngBg = col;
-    a.classList.add("ng-lift-bg");
   }
 }
 

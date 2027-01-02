@@ -30,6 +30,7 @@ import { deckChoices, deckInfo, deckToken, STARTER_DECKS, type DeckId } from './
 import { rarityOf, type Foil, type TextEffect } from '@bs/cards';
 import { ENGINE_VERSION, WIRE_VERSION, engineOf, showVersion } from './changelog';
 import { acceptMatch, createMatch, currentSeason, loadMyRank, opponentAccepted, reportLoss, useRanked, type RankedDeps } from './ranked/ranked';
+import { facesIn, keepFaces, stampFaces, type Faces } from './logFaces';
 import { rankIndex, sameMajor as sameRankTier, seasonKey } from './ranked/rank';
 import { avoidRepeats, noteOpponent, recentOpponents, type QueueMode } from './online/recentOpponents';
 import {
@@ -772,7 +773,7 @@ export type Fx =
   /** การ์ดที่เอฟเฟกต์ทำงานเสร็จ บินเข้าไปต่อท้ายแถบ Chain (index = ลำดับใน Chain) */
   | { id: number; kind: 'chainAdd'; cardId: string; index: number; delay: number; /** กอง Chain ณ จังหวะนั้น (Chain 1 ถึงใบนี้) */ stack: { cardId: string; player: PlayerId }[] }
   /** การ์ดที่เปิดจากเด็คเรียงเป็นพัด (หลังเลือก: ใบที่เลือกยกขึ้นก่อนบินขึ้นมือ / ที่เหลือบินลง Trash) */
-  | { id: number; kind: 'reveal'; owner: PlayerId; cardIds: string[]; chosen: string | null; delay: number; duration: number; title?: string }
+  | { id: number; kind: 'reveal'; owner: PlayerId; cardIds: string[]; chosen: string | null; delay: number; duration: number; title?: string; /** หน้าการ์ดตอนเปิด (เซิร์ฟเวอร์ปิดหน้าใน state ถัดไป) */ faces?: Faces }
   /**
    * ฉาก U Trigger: อัลติเมทต้นเหตุทางซ้าย → การ์ดใบบนสุดเด็คคู่แข่งบินมาพลิกหงาย → เทียบคอสต์ → ตรา HIT!/GUARD
    * (Double U Trigger = 2 ใบ) → ป้าย CRITICAL HIT / DOUBLE HIT → การ์ดบินลงแทรช (owner = เจ้าของเด็ค)
@@ -2587,7 +2588,7 @@ function eventsToFx(events: GameEvent[], s: GameState, prev: GameState, rects: R
     if (r) f.rect = r;
     if (f.sound === 'bpDown' && out.some((g) => g !== f && g.kind === 'float' && g.sound === 'bpDown' && g.delay === f.delay)) f.small = true;
   }
-  return out.map((f) => ({ ...f, id: ++fxSeq }) as Fx);
+  return out.map((f) => ({ ...f, ...(f.kind === 'reveal' ? { faces: facesIn(f.cardIds, s, prev) } : {}), id: ++fxSeq }) as Fx);
 }
 
 /** เวลาที่การ์ดทุบลงสนาม (ms หลังเริ่มบิน) = duration ของการบินใน FlyCard */
@@ -3744,7 +3745,7 @@ interface Store {
   handPeek: HandPeek | null;
   pinned: string | null;
   /** Log: บรรทัดเอฟเฟกต์ที่จะไฮไลต์ในแผงรายละเอียด เมื่อดูการ์ดใบนี้จาก Log */
-  inspectLines: { cardId: string; lines: number[] } | null;
+  inspectLines: { cardId: string; lines: number[]; /** หน้าการ์ดตอนเกิดเหตุการณ์ (logFaces.ts) */ faces?: Faces } | null;
   /** ดู Trash ของผู้เล่น */
   trashView: PlayerId | null;
   /** 2VS2: Trash ที่ดูอยู่เป็นของคนที่สองของทีม */
@@ -4739,7 +4740,8 @@ function cfSnap(m: Extract<ServerMsg, { t: 'snap' }>) {
   if (!m.state) return;
   // asMySeat อ่านที่นั่งจาก online: ต้องตั้งก่อนแปลง state
   useGame.setState({ online: { ...on, setup } });
-  const state = asMySeat({ ...m.state, log: m.log });
+  const again = !first && g.online!.code === on.code && g.online!.setup?.round === m.round;
+  const state = asMySeat({ ...m.state, log: again ? keepFaces(g.state.log, m.log) : m.log });
   const over = m.status === 'over' && !!state.winner;
   const result: Fx[] = over && first ? eventsToFx(m.log.filter((e) => e.type === 'gameOver'), state, state, {}).filter((f) => f.kind === 'result').map((f) => ({ ...f, delay: 0 })) : [];
   useGame.setState({
@@ -4786,7 +4788,7 @@ function cfUpdate(m: Extract<ServerMsg, { t: 'upd' }>) {
   const draft = g.truth && !own ? netMoves(g.truth, g.state) : [];
   if (g.truth) useGame.setState({ state: g.truth, truth: null });
   const prev = useGame.getState().state;
-  const next = asMySeat({ ...m.state, log: [...prev.log.slice(0, m.logFrom), ...m.log] });
+  const next = asMySeat({ ...m.state, log: [...prev.log.slice(0, m.logFrom), ...stampFaces(m.log, prev, m.state)] });
   choiceNo = m.choiceNo;
   if ('player' in a) actedSides.add(a.player);
   if (!CHAIN_CONTINUES.has(a.type)) chainFloor = prev.log.length;

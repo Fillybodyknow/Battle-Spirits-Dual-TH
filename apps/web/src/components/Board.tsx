@@ -489,11 +489,11 @@ function OwnerTag({ cardId, top }: { cardId: string; top: boolean }) {
  * การ์ดที่วางคว่ำใต้การ์ดบนสนาม (ออร์แกนปีกทองคำ: ใต้เน็กซัส · BS27 Poison Blade: ใต้สปิริต/อัลติเมท)
  * กองการ์ดคว่ำเหลื่อมลงมุมซ้ายล่าง + ป้ายจำนวน · data-under = ปลายทางแอนิเมชันบินเข้า/ออก
  */
-function UnderStack({ nexusId, count, big }: { nexusId: string; count: number; /** ขนาดสปิริต (h-40 w-28) */ big?: boolean }) {
+function UnderStack({ nexusId, count, big, lying }: { nexusId: string; count: number; /** ขนาดสปิริต (h-40 w-28) */ big?: boolean; /** การ์ดบนเสื่อมสภาพ: กองนอนตาม */ lying?: boolean }) {
   const shown = Math.min(count, 3);
   const size = big ? 'h-40 w-28' : 'h-24 w-[4.2rem]';
   return (
-    <div data-under={nexusId} className={`pointer-events-none absolute top-1/2 left-1/2 ${size} -translate-x-1/2 -translate-y-1/2`} title={t('การ์ดที่อยู่ใต้การ์ดนี้ {n} ใบ', { n: count })}>
+    <div data-under={nexusId} className={`pointer-events-none absolute top-1/2 left-1/2 ${size} -translate-x-1/2 -translate-y-1/2 transition-[rotate] duration-300 ${lying ? 'rotate-90' : ''}`} title={t('การ์ดที่อยู่ใต้การ์ดนี้ {n} ใบ', { n: count })}>
       {Array.from({ length: shown }, (_, i) => (
         <div
           key={i}
@@ -1020,7 +1020,7 @@ function FieldCardImpl({ cardId, depleting, trayAside, aura, nexusCompact }: { c
         {/* อิมาจินเบรฟส่งพลังให้: แสงรอบการ์ดเต้นช้า ๆ จนจบการต่อสู้ (กล่องนี้ขนาดเท่าการ์ดที่เห็นจริง = ตามท่านอน) */}
         {aura && <div className="imagine-aura pointer-events-none absolute inset-0 -z-10 rounded-lg" style={{ boxShadow: `0 0 22px 7px ${aura}` }} />}
         {/* BS27 Poison Blade: การ์ดที่วางคว่ำใต้สปิริต/อัลติเมทนี้ */}
-        {card.under && card.under.length > 0 && <UnderStack nexusId={cardId} count={card.under.length} big />}
+        {card.under && card.under.length > 0 && <UnderStack nexusId={cardId} count={card.under.length} big lying={exhausted} />}
         {/* การ์ด + เบรฟที่รวมร่างหมุนไปด้วยกันตอนเสื่อมสภาพ */}
         {/* เบรฟ (z-0) อยู่หลังการ์ด (z-1) · ป้าย BP / คอสต์ อยู่บนสุด · กล่องนี้ isolate = ไม่ซ้อนข้ามการ์ดใบอื่น */}
         {shownBraves.map((b, bi) => braveCard(b, bi))}

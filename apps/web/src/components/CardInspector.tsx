@@ -7,6 +7,7 @@ import { cardArt, GEM_IMG, IMG, REDUCE_IMG } from '../assets';
 import { braveBanner, braveText, COLOR_BG, COLOR_LABEL, RARITY_BADGE, TYPE_LABEL, playerLabel } from '../format';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { actingPlayer, db, useGame, hiddenFrom, peekShown, resolvingEffect } from '../store';
+import { facedCard, isMasked } from '../logFaces';
 import { CardBack, CardFace } from './CardFace';
 import { CoreRow } from './Core';
 import { CardSheet } from './CardSheet';
@@ -924,12 +925,16 @@ export const useCardSheet = create<{ id: string | null }>(() => ({ id: null }));
  */
 export function InGameCardSheet({ cardId, onClose }: { cardId: string; onClose: () => void }) {
   const state = useGame((s) => s.state);
+  // เปิดจาก Log: หน้าที่เห็นตอนเกิดเหตุการณ์ (จำไว้ตั้งแต่เปิด: Log ล้างค่าเมื่อเมาส์ออก)
+  const [sheetFaces] = useState(() => { const l = useGame.getState().inspectLines; return l?.cardId === cardId ? l.faces : undefined; });
   const card = state.cards[cardId];
   if (!card) return null;
   const place = whereIs(state, cardId);
   const shownOut = (state.shownCards ?? []).includes(cardId);
-  if ((place === 'hand' || place === 'burst') && !shownOut && hiddenFrom(useGame.getState(), card.owner) && !peekShown(useGame.getState(), cardId)) return null;
-  const def = db.get(card.cardNo);
+  if (!sheetFaces?.[cardId] && (place === 'hand' || place === 'burst') && !shownOut && hiddenFrom(useGame.getState(), card.owner) && !peekShown(useGame.getState(), cardId)) return null;
+  const faced = facedCard(state, cardId, sheetFaces);
+  if (!faced) return null;
+  const def = db.get(faced.cardNo);
   const onField = place === 'field';
   const level = onField ? cardLevel(state, db, cardId) : null;
   const spirit = def.type !== 'nexus' && def.type !== 'magic';
@@ -937,7 +942,7 @@ export function InGameCardSheet({ cardId, onClose }: { cardId: string; onClose: 
   const status = [playerLabel(card.owner), PLACE_LABEL[place], level !== null ? `Lv${level}` : null, bp !== null ? `BP ${bp.toLocaleString()}` : null, onField ? t('คอร์ {n}', { n: card.cores.length }) : null]
     .filter(Boolean)
     .join(' · ');
-  return <CardSheet def={def} foil={def.cardNo === 'SMP-BUNSHIN' ? undefined : card.foil} level={level} status={status} extra={onField && card.braves.length > 0 ? <GrantedFromBraves hostId={cardId} /> : undefined} onClose={onClose} />;
+  return <CardSheet def={def} foil={def.cardNo === 'SMP-BUNSHIN' ? undefined : faced.foil} level={level} status={status} extra={onField && card.braves.length > 0 ? <GrantedFromBraves hostId={cardId} /> : undefined} onClose={onClose} />;
 }
 
 /** ตัววางหน้าขยายการ์ดในเกม (App ข้าง FloatingInspector) */
@@ -954,7 +959,10 @@ export function CardInspector({ zoom = false, wide = false }: { zoom?: boolean; 
   const touch = useLastInputTouch();
   const touchInspected = useTouchInspected();
   const cardId = touch ? touchInspected : (hovered ?? pinned);
-  const card = cardId ? state.cards[cardId] : undefined;
+  // ดูจาก Log: การ์ดที่ตอนนี้ถูกปิดหน้าแล้ว (กลับเด็ค/มือ) = ใช้หน้าที่เห็นตอนเกิดเหตุการณ์
+  const logFaces = useGame((s) => (s.inspectLines?.cardId === cardId ? s.inspectLines?.faces : undefined));
+  const fromLog = !!cardId && !!logFaces?.[cardId] && isMasked(state, cardId);
+  const card = cardId ? (fromLog ? facedCard(state, cardId, logFaces) : state.cards[cardId]) : undefined;
   // บรรทัดเอฟเฟกต์ที่กำลังทำงาน: ไฮไลต์สีทอง + เลื่อนให้เห็น
   const resolving = resolvingEffect(state);
   // ดูจาก Log: ไฮไลต์บรรทัดเอฟเฟกต์ที่ทำงานในเหตุการณ์นั้น
@@ -992,7 +1000,7 @@ export function CardInspector({ zoom = false, wide = false }: { zoom?: boolean; 
   // ซ่อนมือ/Burst ของฝ่ายที่ไม่ได้ตัดสินใจ (กันการ์ดที่ปักไว้ตั้งแต่เทิร์นก่อนโผล่ให้อีกฝ่ายเห็น)
   // การ์ดที่วางแสดงนอกมือ = ทั้งสองฝ่ายเห็น
   const shownOut = (state.shownCards ?? []).includes(card.id);
-  if ((place === 'hand' || place === 'burst') && !shownOut && hiddenFrom(useGame.getState(), card.owner) && !peekShown(useGame.getState(), card.id)) {
+  if (!fromLog && (place === 'hand' || place === 'burst') && !shownOut && hiddenFrom(useGame.getState(), card.owner) && !peekShown(useGame.getState(), card.id)) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-sm text-slate-500">
         <span className="text-3xl">🂠</span>
@@ -1007,7 +1015,7 @@ export function CardInspector({ zoom = false, wide = false }: { zoom?: boolean; 
   const onField = place === 'field' && !showReal;
   const level = onField ? cardLevel(state, db, card.id) : null;
   const main = def.colors[0] ?? 'white';
-  const pay = place === 'hand' ? payableCost(state, db, card.owner, def, baseCost(state, db, card.id)) : null;
+  const pay = place === 'hand' && !fromLog ? payableCost(state, db, card.owner, def, baseCost(state, db, card.id)) : null;
   const spirit = def.type !== 'nexus' && def.type !== 'magic';
   const bpNow = onField && spirit ? currentBp(state, db, card.id) : null;
   const bpBase = onField ? bpOf(levelDef(state, db, card.id), card.cores.length) : 0;

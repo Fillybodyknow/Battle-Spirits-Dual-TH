@@ -8,6 +8,7 @@ import { isImagine, opponentOf, type GameState, type PlayerId } from '@bs/engine
 import { cardArt, cardThumb, cutinArt, GEM_IMG, IMG } from '../assets';
 import { pixiFxEnabled, preloadPixiFx } from './PixiFx';
 import { preloadThreeFx, threeDrawReveal, threeFxEnabled, threeFxReady, threePlayFlight, warmFaces } from './ThreeFx';
+import { facedCard, type Faces } from '../logFaces';
 import { braveSlot, CAST_MS, CHARGE_HIT, CHARGE_MS, CHARGE_WIND, DRAW_FLIP_MS, DRAW_TIER, LETHAL_RELEASE, LETHAL_SLOW, LETHAL_SLOW_EXTRA, CUTIN_LEAD, CUTIN_MS, CUTIN_SCENE, CUTIN_SHATTER, CUTIN_SLAM, cutinLeadIn, cutInThemes, castCards, fxSkippable, castHandSlots, castTone, controls, CHARGE_KNOCK, actingPlayer, chainEntries, viewPlayer, db, foilOf, fieldScaleOf, GHOST_MS, elementGhostTimes, IMAGINE_POWER_MS, isFxBlocking, layoutRect, MILL_GHOST, millBreakAt, millDuration, millTiming, PLAY_HIT, useGame, type Fx, type Rect, hiddenFrom, burstSeatSel } from '../store';
 import { CardBack, CardFace } from './CardFace';
 import { useCardSheet } from './CardInspector';
@@ -3717,7 +3718,10 @@ export function RevealFan({
   skipLabel,
   pickLabel,
   faceDown,
+  faces,
 }: {
+  /** หน้าการ์ดตอนเปิด (ใบที่ถูกปิดหน้าไปแล้วใน state ตอนนี้) */
+  faces?: Faces;
   owner: string;
   cardIds: string[];
   candidates?: string[];
@@ -3742,7 +3746,6 @@ export function RevealFan({
   /** การ์ดคว่ำหน้า (เลือกแบบสุ่มจากมือคู่แข่ง): ไม่แสดงหน้าการ์ดและไม่เปิดรายละเอียดตอนชี้ */
   faceDown?: boolean;
 }) {
-  const cards = useGame((s) => s.state.cards);
   const hover = useGame((s) => s.hover);
   // วิธีเลือก = "แตะการ์ด → กดปุ่มยืนยันที่แถบกลาง" ทุกพัด (เจ้าของโปรเจกต์ 2026-12-19 · กันมือลั่น + อ่านการ์ดก่อนได้)
   //  - เลือกใบเดียว (2 จังหวะ): แตะ = ยกขึ้น + เปิดรายละเอียด · ปุ่ม "ยืนยัน · ชื่อการ์ด" ที่แถบกลาง (PromptBar · fanArmed) = เลือก/ใช้ · แตะใบเดิมซ้ำ = ไม่ทำอะไร
@@ -3888,9 +3891,9 @@ export function RevealFan({
   );
 
   function renderCard(id: string, i: number) {
-        const card = cards[id];
+        const card = facedCard(gs, id, faces);
         const p = pos[i]!;
-        if (!card) return null;
+        if (!gs.cards[id]) return null;
         const can = !!onPick && !!candidates?.includes(id);
         const armedHere = can && armed === id;
         const isChosen = chosen === id || !!chosenIds?.includes(id) || armedHere;
@@ -3919,7 +3922,7 @@ export function RevealFan({
               className={`relative h-full w-full rounded-lg shadow-[0_10px_25px_rgba(0,0,0,0.7)] ${can && !isChosen ? 'ring-4 ring-fuchsia-400' : ''} ${isChosen ? 'ring-4 ring-yellow-300' : ''}`}
               style={isChosen ? { boxShadow: '0 0 30px 8px rgba(250,204,21,0.7)' } : can ? { animation: 'fx-choice-glow 1.4s ease-in-out infinite' } : undefined}
             >
-              {faceDown ? <CardBack /> : <CardFace def={db.get(card.cardNo)} foil={card.foil} />}
+              {faceDown || !card ? <CardBack /> : <CardFace def={db.get(card.cardNo)} foil={card.foil} />}
               {dim && <div className="absolute inset-0 rounded-lg bg-slate-950/65" />}
             </div>
             </div>
@@ -3947,6 +3950,7 @@ function RevealFx({ fx, onDone }: { fx: Extract<Fx, { kind: 'reveal' }>; onDone:
     <RevealFan
       owner={fx.owner}
       cardIds={fx.cardIds}
+      faces={fx.faces}
       chosen={fx.chosen}
       title={fx.title ?? (fx.chosen ? t('เลือกการ์ดจากที่แสดง') : t('แสดงการ์ดจากเด็ค · ไม่มีใบที่เลือกได้ ทิ้งลง Trash ทั้งหมด'))}
     />

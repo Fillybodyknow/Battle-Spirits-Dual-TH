@@ -1746,8 +1746,12 @@ html.gfx-newgen [data-mat] .ng-field-mark {
 html.gfx-newgen [data-mat] [data-brave-card]:not(.ring-4) {
   box-shadow: none;
 }
+/* การ์ดคว่ำใต้การ์ด (UnderStack): ฉากวาดเงาแล้ว · เงา/เส้นขอบ DOM อยู่เหนือแคนวาส = พาดทับหน้าการ์ดใบบน ดูเหมือนการ์ดโปร่ง */
+html.gfx-newgen [data-mat] [data-under] > * {
+  box-shadow: none;
+}
 /* กล่องที่ครอบการ์ดและมีพื้นหลัง (กรอบเน็กซัส / นอกมือ / เพลง ฯลฯ): ฉากวาดพื้นแทน (components/newgen/Board.tsx liftBackgrounds) */
-html.gfx-newgen .ng-lift-bg {
+html.gfx-newgen [data-ng-bg] {
   background-color: transparent !important;
 }
 /* NewGen ขั้น 3: การ์ดในฉาก FX ที่ WebGL วาดแทน (components/newgen/FxMirror.tsx) · ใบที่ถูกตัด/มาสก์ = ไม่มีคลาสนี้ (DOM วาดเอง) */
