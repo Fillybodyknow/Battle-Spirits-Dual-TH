@@ -550,6 +550,17 @@ describe('BS33 ม่วง', () => {
     expect(x.players.p1.hand).toContain(bai);
     expect(x.players.p2.field).not.toContain(ex);
   });
+  it('ไบ-จาโอ: จังโกเฮบิ / แอสเคลสเนค Lv1 (Curse ของตัวเองเริ่ม Lv2) ได้รับ Curse ด้วย', () => {
+    for (const name of ['จังโกเฮบิ', 'แอสเคลสเนค'])
+      for (const withBai of [true, false]) {
+        const s = setup();
+        if (withBai) put(s, 'p1', no('ราชามังกรสองเศียร ไบ-จาโอ'), 1);
+        const snake = put(s, 'p1', no(name), 1);
+        const blocker = put(s, 'p2', BIG, 1);
+        const x = finish(settle(attack(toAttack(s), snake)), blocker);
+        expect(x.players.p2.field.includes(blocker)).toBe(!withBai);
+      }
+  });
 });
 
 describe('BS33 เขียว', () => {

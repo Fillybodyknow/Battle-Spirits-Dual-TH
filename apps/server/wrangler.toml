@@ -17,6 +17,12 @@ APP_ORIGINS = "https://battle-eternal-duel.app"
 # Secret (ใส่ใน Cloudflare เท่านั้น ห้ามเขียนลงไฟล์นี้): GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET
 #   ANNOUNCE_ADMIN_KEY / REPORT_WEBHOOK_BUG / REPORT_WEBHOOK_CARD / REPORT_WEBHOOK_IDEA
 
+# กันคำขอถล่ม: ต่อ IP ต่อนาที (worker.ts LIMIT)
+[[env.live.ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+simple = { limit = 600, period = 60 }
+
 [[env.live.d1_databases]]
 binding = "DB"
 database_name = "battle-eternal-duel"
@@ -50,6 +56,11 @@ APP_ORIGINS = "http://localhost:4352"
 DEV_OPEN = "1"
 # รหัสหน้าแอดมินประกาศของเครื่องทดสอบเท่านั้น (ของจริง = Secret ใน Cloudflare)
 ANNOUNCE_ADMIN_KEY = "local-test-admin-key-0123456789"
+[[env.local.ratelimits]]
+name = "LIMIT"
+namespace_id = "1002"
+simple = { limit = 600, period = 60 }
+
 [[env.local.d1_databases]]
 binding = "DB"
 database_name = "battle-eternal-duel-local"
@@ -94,6 +105,11 @@ APP_ORIGINS = "https://test.battle-eternal-duel.app"
 directory = "../web/dist"
 [env.test.observability]
 enabled = true
+[[env.test.ratelimits]]
+name = "LIMIT"
+namespace_id = "1003"
+simple = { limit = 600, period = 60 }
+
 [[env.test.d1_databases]]
 binding = "DB"
 database_name = "battle-eternal-duel-test"

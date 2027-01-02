@@ -11,6 +11,8 @@ import { account, playerId, useAccount } from '../account/account';
 import { cardArt, IMG } from '../assets';
 import { effects } from '../gfx';
 import { db, useGame } from '../store';
+import { BETA } from '../beta';
+import { betaLastDay } from '../components/Beta';
 import { WIRE_VERSION, showVersion } from '../changelog';
 import { AccountDialog, AvatarImg, AvatarPicker, SignInForm } from '../components/AccountDialog';
 import { SettingsDialog } from '../components/SettingsDialog';
@@ -520,6 +522,13 @@ export function Login({ onEnter }: { onEnter: () => void }) {
             </div>
           </div>
         </div>
+
+        {BETA && (
+          <div className="mt-3 max-w-[90vw] rounded-lg border border-amber-300/50 bg-slate-950/75 px-4 py-2 text-center text-sm leading-snug text-slate-100">
+            <div className="font-black tracking-widest text-amber-200">OPEN BETA</div>
+            <div>{t('ถึงวันที่ {d} · จบแล้วล้าง Coin การ์ด และแรงก์ ส่วนบัญชีและเด็คยังอยู่', { d: betaLastDay() })}</div>
+          </div>
+        )}
 
         {/* แตะเพื่อเริ่ม: วงแหวน Soul Core + ข้อความ (ใต้โลโก้ แบบ "PRESS ⓐ") */}
         {phase !== 'login' && (

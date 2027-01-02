@@ -414,8 +414,8 @@ export const BS33_SCRIPTS: Record<string, CardScript> = {
     // ให้คีย์เวิร์ด Curse (ตัวกรอง "ที่มี Curse" เห็น) + ผลของ Curse สำหรับตัวที่ไม่มีเอง (ตัวที่มีอยู่แล้วไม่ทำงานซ้ำ)
     [
       { kind: 'grantText', levels: ALL3, filter: { types: SPIRIT, family: SNAKE }, text: 'Curse' },
-      // ตัวที่มี Curse ของตัวเองอยู่แล้วไม่ทำงานซ้ำ
-      { kind: 'trigger', on: 'allyAttack', subject: { types: SPIRIT, family: SNAKE, card: { excludeNames: ['จังโกเฮบิ', 'รูนมาสเตอร์นาคา', 'แอสเคลสเนค'] } }, levels: ALL3, steps: CURSE_STEPS },
+      // ตัวที่มี Curse ของตัวเองอยู่แล้วไม่ทำงานซ้ำ (จังโกเฮบิ / แอสเคลสเนค มีตั้งแต่ Lv2 = Lv1 ได้จากไบ-จาโอ)
+      { kind: 'trigger', on: 'allyAttack', subject: { types: SPIRIT, family: SNAKE, card: { anyOf: [{ excludeNames: ['จังโกเฮบิ', 'รูนมาสเตอร์นาคา', 'แอสเคลสเนค'] }, { names: ['จังโกเฮบิ', 'แอสเคลสเนค'], maxLevel: 1 }] } }, levels: ALL3, steps: CURSE_STEPS },
     ],
     { kind: 'replaceDestroy', levels: ALL3, subject: { self: true }, battle: true, ownToo: true, toHand: true, afterDestroy: true, ask: true },
     // ตัวนี้เองก็เลือกระบุได้ (Q4299)

@@ -30,6 +30,7 @@ describe('สถิติเด็คแรงก์', () => {
   it('อ่านไฟล์ Export ได้ทุกระดับ และเปิดชื่อการ์ดจริงได้', () => {
     const one = { m1: g('X-1:1', 'X-2:1', 'p1') };
     for (const j of [{ deckStats: { S002: one } }, { S002: one }]) expect(readExport(j)[0]).toMatchObject({ id: 'm1', season: 'S002' });
+    expect(readExport({ casual: one, S001: { r1: one.m1 } }).map((x) => [x.id, x.season])).toEqual([['m1', undefined], ['r1', 'S001']]);
     expect(readExport(one, 'app-S002-export.json')[0]!.season).toBe('S002');
     const row = { game: 'cm-1', season: 2, win: 'p1' as const, first: 'p2' as const, turn: 9, reason: 'life', major: 1, engine: 150, deck_a: 'X-1:3', deck_b: 'X-2:3', at: 5 };
     expect(readExport(fromRows([row]))).toEqual([{ id: 'cm-1', season: 'S002', win: 'p1', first: 'p2', turn: 9, reason: 'life', major: 1, engine: 150, a: 'X-1:3', b: 'X-2:3', at: 5 }]);

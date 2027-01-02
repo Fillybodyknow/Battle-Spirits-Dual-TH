@@ -8,7 +8,7 @@ import type { Dust } from './economy';
 
 const DAY = 86_400_000;
 /** ตี 3 เวลาไทย = 20:00 UTC */
-const SHIFT = 4 * 3600_000;
+export const SHIFT = 4 * 3600_000;
 export const dayOf = (now: number): number => Math.floor((now + SHIFT) / DAY);
 /** สัปดาห์เริ่มวันจันทร์ (วันที่ 0 = พฤหัสบดี) */
 export const weekOf = (now: number): number => Math.floor((dayOf(now) + 3) / 7);

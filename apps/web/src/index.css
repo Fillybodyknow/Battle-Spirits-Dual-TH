@@ -1815,3 +1815,23 @@ html.season-winter .season-scenery {
 .mis-stamp { animation: mis-stamp 0.34s ease-out both; }
 .mis-gain { animation: mis-gain 1.1s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .mis-open, .mis-in, .mis-stamp { animation: none; } .mis-gain { display: none; } }
+
+/* สร้าง / ย่อยการ์ด (packs/CraftFx.tsx) · จังหวะวาบ 0.48 วิ = Dust ลอยถึงการ์ด (GATHER_MS) */
+@keyframes craft-flash { 0% { opacity: 0; } 18% { opacity: 0.95; } 100% { opacity: 0; } }
+@keyframes craft-ring { 0% { opacity: 0; transform: scale(0.9); } 20% { opacity: 1; } 100% { opacity: 0; transform: scale(1.32); } }
+@keyframes craft-count { 0% { opacity: 0; transform: translateY(12px) scale(0.6); } 25% { opacity: 1; transform: scale(1.15); } 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-18px); } }
+@keyframes craft-foil { 0% { opacity: 0; transform: rotateY(90deg) scale(1.1); } 60% { opacity: 1; transform: rotateY(-8deg) scale(1.08); } 100% { opacity: 1; transform: none; } }
+@keyframes craft-dissolve { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 100% 0); } }
+@keyframes craft-burnline { 0% { transform: none; opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(-100%); opacity: 0; } }
+@keyframes craft-plate { 0%, 70% { opacity: 0.9; } 100% { opacity: 0; } }
+@keyframes craft-parade { 0% { opacity: 0; } 8%, 85% { opacity: 1; } 100% { opacity: 0; } }
+.craft-flash { animation: craft-flash 0.5s ease-out 0.48s both; }
+.craft-ring { animation: craft-ring 0.55s ease-out 0.48s both; }
+.craft-count { animation: craft-count 0.8s ease-out both; }
+.craft-late { animation-duration: 0.62s; animation-delay: 0.5s; }
+.craft-foil { animation: craft-foil 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.craft-dissolve { animation: craft-dissolve 0.6s ease-in both; }
+.craft-burnline { animation: craft-burnline 0.6s ease-in both; overflow: visible; }
+.craft-plate { animation: craft-plate 0.95s ease-out both; }
+.craft-parade { animation: craft-parade 2.9s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .craft-flash, .craft-ring, .craft-dissolve, .craft-burnline, .craft-plate { display: none; } .craft-foil { animation: none; } }

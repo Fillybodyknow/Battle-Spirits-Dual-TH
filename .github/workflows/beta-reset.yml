@@ -1,0 +1,40 @@
+# ล้าง Coin / การ์ด / แรงก์ หลังจบ Open Beta (apps/server/beta-reset.sql) · กดรันเองเท่านั้น ต้องพิมพ์ RESET
+# ก่อนรันกับ live: เปิดหน้าปิดปรับปรุงที่ ?admin=announce ก่อน · ย้อนกลับได้ด้วย D1 Time Travel (bookmark อยู่ใน log ของขั้นแรก)
+name: Reset after Open Beta
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "ฐานข้อมูล"
+        type: choice
+        options: [test, live]
+        default: test
+      confirm:
+        description: "พิมพ์ RESET เพื่อยืนยัน"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  reset:
+    if: inputs.confirm == 'RESET'
+    runs-on: ubuntu-latest
+    environment: github-pages
+    env:
+      DB: ${{ inputs.target == 'live' && 'battle-eternal-duel' || 'battle-eternal-duel-test' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # รันจากโฟลเดอร์ที่ไม่มี wrangler.toml = หาฐานข้อมูลตามชื่อ
+      - name: Restore point
+        run: npx --yes wrangler@4 d1 time-travel info "$DB"
+      - name: Reset
+        run: npx --yes wrangler@4 d1 execute "$DB" --remote --yes --file apps/server/beta-reset.sql
+      - name: Check
+        run: npx --yes wrangler@4 d1 execute "$DB" --remote --json --command "SELECT (SELECT count(*) FROM wallets) AS wallets, (SELECT count(*) FROM ranks) AS ranks, (SELECT count(*) FROM mails) AS mails, (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM decks) AS decks"

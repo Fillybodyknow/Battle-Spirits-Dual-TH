@@ -8,6 +8,7 @@ import { GEM_IMG, REDUCE_IMG } from '../assets';
 import { COLOR_LABEL, RARITY_BADGE, TYPE_LABEL } from '../format';
 import { t, tr } from '../i18n';
 import { cardName, familyName } from '../i18n/cards';
+import { CraftParade, CraftStage } from '../packs/CraftFx';
 import { CraftButtons, OwnCounts, useOwn } from '../packs/PackUi';
 import type { Finish } from '../packs/economy';
 import { CardArt } from '../screens/shared';
@@ -35,6 +36,7 @@ export function CardBrief({ cardNo, finish, onFinish, onFind, deckButtons, class
       <div className="flex gap-3 p-3">
         <button type="button" onClick={() => setZoom(true)} title={t('แตะเพื่อดูการ์ดเต็มใบ')} className="group relative w-[116px] shrink-0 cursor-zoom-in self-start rounded-lg">
           <CardArt cardNo={cardNo} foil={finish === 'plain' ? null : finish} className="aspect-[0.686] w-full shadow-xl" />
+          <CraftStage cardNo={cardNo} />
           <span className="pointer-events-none absolute right-1 bottom-1 rounded-full bg-black/75 px-2 py-0.5 text-[11px] font-bold text-white ring-1 ring-white/30">{t('ขยาย')}</span>
         </button>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -90,8 +92,9 @@ export function CardBrief({ cardNo, finish, onFinish, onFind, deckButtons, class
       </div>
       <div className="flex flex-col gap-2 border-t border-white/10 bg-black/30 p-3">
         {deckButtons}
-        <CraftButtons own={own} cardNo={cardNo} onFind={onFind} />
+        <CraftButtons key={cardNo + finish} own={own} cardNo={cardNo} onFind={onFind} />
       </div>
+      <CraftParade />
       {zoom && <CardSheet def={def} foil={finish === 'plain' ? null : finish} onClose={() => setZoom(false)} />}
     </aside>
   );

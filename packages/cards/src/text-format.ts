@@ -61,6 +61,7 @@ export interface ParseOptions {
 
 /**
  * รหัสที่พิมพ์บนการ์ดจริง: <ชุด>-<ระดับ><เลข> (BS31-C003, BS19-X08, BSC23-XCP01) · ต่างอาร์ตรหัสเดียวกัน = ต่อท้าย -2
+ * รหัส P (โปรโม) ใส่ระดับอื่นได้: PX / X13 = X-Rare ตามเว็บทางการ (ไม่เปลี่ยนรหัส = เด็คและคอลเลกชันเดิมไม่กระทบ)
  * ตัวอักษรท้ายเลข = การ์ดชื่อเดียวคนละสี (CP14-X01A / X01D …) · การ์ดโปรโมที่ไม่มีระดับ = ระดับ P (CP14-P01, P-P066)
  */
 const PRINTED_CODE = /^[A-Z]+\d*-[A-Z]+\d+[A-Z]?(-\d+)?$/;
@@ -155,7 +156,7 @@ export function parseCardText(text: string, options: ParseOptions): ParsedCardSe
           const n = (options.typeCounters[key] ?? 0) + 1;
           options.typeCounters[key] = n;
           card.cardNo = `${options.setCode}-${type}-${rarity}${String(n).padStart(3, '0')}`;
-        } else if (!PRINTED_CODE.test(card.cardNo) || !card.cardNo.split('-')[1]!.startsWith(rarity)) {
+        } else if (!PRINTED_CODE.test(card.cardNo) || !(card.cardNo.split('-')[1]!.startsWith(rarity) || card.cardNo.split('-')[1]!.startsWith('P'))) {
           // รหัสที่พิมพ์บนการ์ดจริง (ล่างขวา) เช่น "BS31 C 003/114" → BS31-C003, "BS19 X 08" → BS19-X08
           errors.push(
             `บรรทัด ${block[0]!.no}: (${card.name}) รหัส ${card.cardNo} ต้องเป็นรหัสที่พิมพ์บนการ์ด รูปแบบ <ชุด>-<ระดับ><เลข> เช่น BS31-${rarity}003 (ระดับต้องตรงกับ "การ์ดระดับ ${rarity}")`,

@@ -537,16 +537,18 @@ const KEYWORDS = [
   // ชื่อที่เคยครอบไม่หมด / ไม่มีกล่อง (ไล่ตรวจการ์ดทุกใบ 86.10.4 · เจ้าของโปรเจกต์ขอ)
   'True - Consecutive Blade', 'Triple U Trigger', 'Triple Hit', 'Thunder Quick', 'Thunder Soar', 'Curse Bind', 'Curse Song', 'Friend', 'Mealtiply', 'Constellation Seal',
   'Double Drive', 'Draw Blade', 'Soar', 'Stampede', 'Bombardment', 'Fortress', 'Plunder', 'Leap', 'Divine Strike', 'God Army', 'Super Seal', 'Flaming Run The Distance', 'Run The Distance', 'Shield',
+  'Great Crush', 'Windstorm', "Diva's Rush", 'Intense Quick',
 ].sort((a, b) => b.length - a.length);
 const COLOR_TH = '(?:แดง|ม่วง|เขียว|ขาว|เหลือง|ฟ้า)';
 const COLOR_EN = '(?:Red|Purple|Green|White|Yellow|Blue)';
 // " : " หรือ ": " (ไฟล์การ์ดเขียนทั้งสองแบบ เช่น "Catalyze: ทุกสี") · ข้อความอังกฤษ: "Ultra Shield: Red/Blue"
 // คอสต์: "คอสต์3/4" (Summon Bolt) · "คอสต์ 5/7/9" / "คอสต์ ไม่เกิน 3" / "คอสต์ตั้งแต่ 7" (Friend) · "คอสต์ไม่เกิน 4" (Mealtiply)
-const KW_VALUE = `(?: ?: (?:${COLOR_TH}(?:/${COLOR_TH})*|${COLOR_EN}(?:/${COLOR_EN})*|ทุกสี|เปลี่ยนแปลง|∞|\\d+|คอสต์ ?\\d+(?:[-/]\\d+)*|คอสต์ ?(?:ไม่เกิน|ตั้งแต่) ?\\d+))?`;
+const KW_VALUE = `(?: ?: (?:${COLOR_TH}(?:/${COLOR_TH})*|${COLOR_EN}(?:/${COLOR_EN})*|ทุกสี|เปลี่ยนแปลง|∞|\\d+(?:/\\d+)*|คอสต์ ?\\d+(?:[-/]\\d+)*|คอสต์ ?(?:ไม่เกิน|ตั้งแต่) ?\\d+))?`;
 // Immortality / Spirit Soul: ค่า = เผ่า/ประเภทเป็นคำไทย 1 คำ ("Immortality: ผีอมตะ" / "Spirit Soul : อัลติเมท") · ใส่ไว้หน้าสุดให้จับก่อนชื่อเปล่า
-const KW_SRC = `\\b(?:Immortality|Spirit Soul) ?: [ก-๙]+|\\b(?:${KEYWORDS.map((k) => k.replace(/[-]/g, '\\-')).join('|')})\\b${KW_VALUE}`;
+// Diva's Rush: ค่า = จำนวนทีม ("Diva's Rush : ตั้งแต่ 3 ทีม")
+const KW_SRC = `\\bDiva's Rush ?: (?:ตั้งแต่ \\d+ ทีม|\\d+ or more teams)|\\b(?:Immortality|Spirit Soul) ?: [ก-๙]+(?:/[ก-๙]+)*|\\b(?:${KEYWORDS.map((k) => k.replace(/[-]/g, '\\-')).join('|')})\\b${KW_VALUE}`;
 const KEYWORD_ONLY_RE = new RegExp(`^(?:${KW_SRC})$`);
-const SPLIT_RE = new RegExp(`(\\[[^\\]]+\\]|\\(โซลคอร์\\)|โซลคอร์|<เจ็ม[^>]*>|\\(เจ็ม${COLOR_TH}(?: \\d+ เม็ด)?\\)|ระหว่าง Seal|During Seal|\\bSeal\\b|\\bAccel\\b|${KW_SRC})`, 'g');
+export const SPLIT_RE = new RegExp(`(\\[[^\\]]+\\]|\\(โซลคอร์\\)|โซลคอร์|<เจ็ม[^>]*>|\\(เจ็ม${COLOR_TH}(?: \\d+ เม็ด)?\\)|ระหว่าง Seal|During Seal|\\bSeal\\b|\\bAccel\\b|${KW_SRC})`, 'g');
 
 /**
  * กติกา 16: ป้าย Seal / ระหว่าง Seal / Quick Seal แบบที่พิมพ์บนการ์ดจริง (วาดเอง):

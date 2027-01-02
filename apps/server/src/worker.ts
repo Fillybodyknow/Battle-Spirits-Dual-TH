@@ -14,6 +14,7 @@
  */
 import { cryptoRandom, GameRoom, RoomError, serverDb, type Out, type RoomData } from './room';
 import { handleSite } from './site';
+import { markActive, saveGame } from './stats';
 import type { ClientMsg, DuelClientMsg, DuelServerMsg, RoomInit, ServerMsg } from './protocol';
 import { DuelLobby, type DuelData, type DuelResult, type Person } from './duel';
 import { dropLive, dropRoom, listRooms, listWatch, saveLive, saveRoom } from './rooms-db';
@@ -58,6 +59,9 @@ export async function handle(req: Request, env: Env, http: typeof fetch = (u, o)
   const socket = req.headers.get('upgrade') === 'websocket';
   // คำขอที่เปลี่ยนข้อมูล / WebSocket ต้องมาจากหน้าเว็บของเรา (คุกกี้ถูกแนบไปเองได้: กันเว็บอื่นสั่งแทนผู้เล่น)
   if ((req.method !== 'GET' || socket) && !allowedOrigin(env, origin) && !(isDev(env) && !origin)) return fail(403, 'BAD_ORIGIN');
+  // กันคำขอถล่ม (ผู้เล่นปกติไม่ถึง · เน็ตมือถือหลายคนใช้ IP เดียวกันได้จึงตั้งไว้สูง)
+  const ip = req.headers.get('cf-connecting-ip');
+  if (ip && env.LIMIT && !(await env.LIMIT.limit({ key: ip })).success) return fail(429, 'SLOW_DOWN');
   if (path.startsWith('/auth/')) return handleAuth(env, req, path, now, http);
   if (path.startsWith('/api/')) return handleSite(env, req, path, now, http);
 
@@ -69,7 +73,10 @@ export async function handle(req: Request, env: Env, http: typeof fetch = (u, o)
     out.headers.append('set-cookie', me.renew);
     return out;
   };
-  if (path === '/me' && req.method === 'GET') return renewed(json({ user: me?.user ?? null, methods: methods(env) }));
+  if (path === '/me' && req.method === 'GET') {
+    if (me) await quietly(markActive(env.DB, me.user.uid, now).run());
+    return renewed(json({ user: me?.user ?? null, methods: methods(env) }));
+  }
   if (path.startsWith('/me/')) return me ? renewed(await handleAccount(env, req, path, me.user.uid, now)) : fail(401, 'SIGNED_OUT');
 
   if (req.method === 'POST' && path === '/rooms') {
@@ -269,6 +276,7 @@ export class GameRoomObject extends SocketRoom<Attachment> {
     const d = room.data;
     const was = { status: d.status, turn: d.state?.turn };
     const out = fn(room);
+    if (d.status === 'playing' && was.status !== 'playing') d.startedAt = Date.now();
     await this.save();
     this.send(out);
     const ended = (d.status === 'over' || d.status === 'void') && was.status !== d.status;
@@ -278,7 +286,22 @@ export class GameRoomObject extends SocketRoom<Attachment> {
       if (d.kind !== 'duel') await quietly(this.env.DB.prepare('DELETE FROM playing WHERE game = ?').bind(d.code).run());
       if (d.unsaved !== undefined) await this.saveRank();
       if (d.status === 'over') await quietly(this.pay());
+      await quietly(this.log());
     } else if (d.state?.turn !== was.turn) await this.publishLive();
+  }
+
+  /** จดเกมนี้ไว้เป็นสถิติ */
+  private async log(): Promise<void> {
+    const d = this.room!.data;
+    const over = d.status === 'over';
+    const now = Date.now();
+    const side = (k: 'p1' | 'p2') => d.start.decks[k]!.map((c) => splitFoil(c).cardNo);
+    const keys = this.room!.seatKeys();
+    await saveGame(
+      this.env.DB,
+      { game: `${d.code}/${d.round}`, kind: d.kind, players: keys.map((k) => d.seats[k]!.uid), win: over ? d.state!.winner! : null, first: d.first, turn: d.state?.turn ?? 0, secs: d.startedAt ? Math.round((now - d.startedAt) / 1000) : null, reason: over ? endReason(d) : 'void', engine: ENGINE_VERSION, ...(d.kind !== 'ranked' && keys.length === 2 ? { decks: [side('p1'), side('p2')] } : {}) },
+      now,
+    );
   }
 
   /** เหรียญของเกมนี้ (ไม่นับผล = ไม่ได้) */

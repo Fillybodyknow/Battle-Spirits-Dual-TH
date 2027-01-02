@@ -4,6 +4,7 @@ import type { SymbolColor } from '@bs/cards';
 import { browserKind, useInstall } from '../pwa';
 import { VersionBadge } from '../components/Updates';
 import { OnlineCount } from '../components/OnlineCount';
+import { BetaBadge } from '../components/Beta';
 import { CHANGELOG } from '../changelog';
 import { SettingsDialog } from '../components/SettingsDialog';
 import { Icon } from '../components/Icon';
@@ -685,6 +686,7 @@ export function Home() {
         </div>
         <div className="flex items-center gap-2">
           <InstallButton />
+          <BetaBadge />
           <span className="flex items-center rounded-full bg-slate-950/80 py-1 pr-1 pl-3">
             <span
               title={onlineAvailable ? t('● เซิร์ฟเวอร์พร้อม') : t('○ ออฟไลน์')}

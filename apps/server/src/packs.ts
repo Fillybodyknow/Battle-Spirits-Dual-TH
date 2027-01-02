@@ -24,7 +24,8 @@ import type { RoomKind } from './protocol';
 import { RoomError, serverDb } from './room';
 
 const MAX_OPEN = 10;
-const KEEP_LOG = 300;
+/** เก็บยาวพอให้สถิติ (stats.ts) เห็นครบทั้งช่วงเบต้า */
+const KEEP_LOG = 3000;
 let info: { pools: Map<string, PackPool>; all: PackPool; rarity: Map<string, Level> } | null = null;
 function cardInfo() {
   if (info) return info;
@@ -286,7 +287,7 @@ export async function handlePacks(db: D1, req: Request, path: string, uid: strin
     switch (what) {
       case 'open':
         if (!Number.isInteger(b.n) || (b.n as number) < 1 || (b.n as number) > MAX_OPEN) throw new Refused('BAD_DATA');
-        return { packs: openPacks(w, String(b.set), b.n as number, rand) };
+        return { set: String(b.set), packs: openPacks(w, String(b.set), b.n as number, rand) };
       case 'craft':
         return craft(w, cardList(b.cards), rand);
       case 'dust':

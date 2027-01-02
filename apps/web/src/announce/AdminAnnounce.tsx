@@ -9,6 +9,7 @@ import { BTN } from '../components/Modal';
 import { forgetAdminKey, localAnnounce, refreshAnnounce, savedAdminKey, saveAnnounce, useAnnounce, verifyAdminKey } from './client';
 import { SERVER_URL } from '../online/server';
 import { AdminMail } from './AdminMail';
+import { AdminStats } from './AdminStats';
 import { AnnounceDialog, MaintenanceScreen, countdownText } from './AnnounceUi';
 import { LIMITS, type Announcement, type AnnounceDoc, type Maintenance, type Text2 } from './schema';
 
@@ -260,6 +261,7 @@ export default function AdminAnnounce() {
 
         {/* ---------------- จดหมาย (เซิร์ฟเวอร์ใหม่เท่านั้น · ส่งทันที ไม่เกี่ยวกับปุ่มบันทึกด้านล่าง) ---------------- */}
         {SERVER_URL && <AdminMail />}
+        {SERVER_URL && <AdminStats />}
       </div>
 
       {/* ---------------- บันทึก ---------------- */}

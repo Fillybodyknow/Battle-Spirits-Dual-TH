@@ -27,6 +27,8 @@ export interface Env {
   REPORT_WEBHOOK_BUG?: string;
   REPORT_WEBHOOK_CARD?: string;
   REPORT_WEBHOOK_IDEA?: string;
+  /** ตัวนับคำขอต่อ IP ของ Cloudflare (wrangler.toml ratelimits · นับแยกแต่ละศูนย์ข้อมูล) */
+  LIMIT?: { limit(o: { key: string }): Promise<{ success: boolean }> };
   /** '1' = ทดสอบในเครื่อง: มีบัญชีทดสอบ + สร้างห้องเองได้ */
   DEV_OPEN?: string;
 }
