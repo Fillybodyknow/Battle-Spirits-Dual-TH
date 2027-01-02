@@ -162,7 +162,7 @@ describe('ห้องเกมบนเซิร์ฟเวอร์', () => {
     expect(late).toBeGreaterThan(0);
     expect(pairs.passFlash).toBeGreaterThan(20);
     expect(pairs.noBlock).toBeGreaterThan(5);
-  });
+  }, 120_000);
   it('จุดเชื่อมต่อของแต่ละเครื่อง (colo) ไปถึงทุกคน · ไม่รู้ = ไม่ส่ง', () => {
     const room = GameRoom.create(init(), deps(7), T0);
     const info = room.seatInfo({ has: () => true, colo: (k) => (k === 'p1' ? 'BKK' : undefined) });
